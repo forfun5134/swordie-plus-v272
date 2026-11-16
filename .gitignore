@@ -1,0 +1,73 @@
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Build output
+/bin/
+/build-work/
+/target/
+/run/
+dependency-reduced-pom.xml
+*.class
+*.jar
+
+# Local settings and secrets
+database.properties
+server.properties
+.env
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+
+# Game client data and generated caches
+/wz/
+/WZ/
+/dat/
+/dat_old*/
+/resources/Data.wz/
+/resources/DataTemp.wz/
+
+# Runtime state, logs and backups
+/logs/
+/control/
+/loadins/
+/rankingstats/
+/reports/
+/backups/
+*.log
+hs_err_pid*
+replay_pid*
+/missing_scripts.csv
+/unknown_opcodes.csv
+
+# Python bytecode from syntax checks of the scripts
+__pycache__/
+
+# Client-derived data files (the server builds them from the game data on first start)
+/dat265/
+/dat265-first-start/
+
+# Secrets: announcement webhook, bot and sheet links, website credentials
+discord-webhook.txt
+sheetlink.properties
+/resources/socialbots.properties
+/resources/web/
+
+# Local notes and tools
+/plans/
+/progress.md
+/changelog/
+/tools/
+/journey*/
+/probe*/
+/server-control/
+/debug/
+
+# local test logins (v271 launcher test account)
+test-credentials.properties
+
+# launcher news slide images (game screenshots; served by the server, not published)
+resources/news-images/

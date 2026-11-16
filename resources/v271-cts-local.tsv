@@ -1,0 +1,728 @@
+# v272 local buff stats (TEMPORARY_STAT_SET/RESET 165/166): server name, mask index, position in the
+# client's generic value order (empty = no generic value), join (exact name / alias = same v265 index, other
+# client name), then for an index two client stats share (v272): the second position its value is read at and that
+# stat's name, and "zero" when GMS leaves that second value empty. Positions from the v272 client's 824 generic stats (0x14153afe0); stats not listed are never sent.
+IndiePAD	0		exact	IndiePAD
+IndieMAD	1		exact	IndieMAD
+IndieDEF	2		alias	IndiePDD
+IndieMHP	3		exact	IndieMHP
+IndieMHPR	4		exact	IndieMHPR
+IndieMMP	5		exact	IndieMMP
+IndieMMPR	6		exact	IndieMMPR
+IndieACC	7		exact	IndieACC
+IndieEVA	8		exact	IndieEVA
+IndieJump	9		exact	IndieJump
+IndieSpeed	10		exact	IndieSpeed
+IndieAllStat	11		exact	IndieAllStat
+IndieAllStatR	12		alias	IndieStatRBasic
+IndieDodgeCriticalTime	13		exact	IndieDodgeCriticalTime
+IndieEXP	14		exact	IndieEXP
+IndieBooster	15		exact	IndieBooster
+IndieFixedDamageR	16		exact	IndieFixedDamageR
+PyramidStunBuff	17		exact	PyramidStunBuff
+PyramidFrozenBuff	18		exact	PyramidFrozenBuff
+PyramidFireBuff	19		exact	PyramidFireBuff
+PyramidBonusDamageBuff	20		exact	PyramidBonusDamageBuff
+IndieRelaxEXP	21		exact	IndieRelaxEXP
+IndieSTR	22		exact	IndieSTR
+IndieDEX	23		exact	IndieDEX
+IndieINT	24		exact	IndieINT
+IndieLUK	25		exact	IndieLUK
+IndieDamR	26		exact	IndieDamR
+IndieScriptBuff	27		exact	IndieScriptBuff
+IndieMDF	28		exact	IndieMDF
+IndieAsrR	29		exact	IndieAsrR
+IndieTerR	30		exact	IndieTerR
+IndieCr	31		exact	IndieCr
+IndiePDDR	32		exact	IndiePDDR
+IndieCrDmg	33		alias	IndieCD
+IndieBDR	35		exact	IndieBDR
+IndieStatR	36		exact	IndieStatR
+IndieStance	37		exact	IndieStance
+IndieIgnoreMobpdpR	38		exact	IndieIgnoreMobpdpR
+IndieEmpty	39		exact	IndieEmpty
+IndiePADR	40		exact	IndiePADR
+IndieMADR	41		exact	IndieMADR
+IndieEVAR	42		exact	IndieEVAR
+IndieDrainHP	43		exact	IndieDrainHP
+IndiePMdR	44		exact	IndiePMdR
+IndieForceJump	45		exact	IndieForceJump
+IndieForceSpeed	46		exact	IndieForceSpeed
+IndieQrPointTerm	47		exact	IndieQrPointTerm
+IndieLoopEffect	84		exact	IndieLoopEffect
+IndiePeriodicalSkillActivation	85		exact	IndiePeriodicalSkillActivation
+IndieBuffIcon	48		exact	IndieBuffIcon
+IndieCooltimeReduce	49		exact	IndieCooltimeReduce
+IndieNotDamaged	50		exact	IndieNotDamaged
+IndieKeyDownTime	51		alias	IndieKeydown
+IndieDamReduceR	52		exact	IndieDamReduceR
+IndieCrystalCharge	53		alias	IndieSpecificSkill
+IndieNegativeEVAR	54		alias	IndieEVARReduceR
+IndieHitDamage	55		alias	IndieHitDamR
+IndieNoKnockBack	56		alias	IndieApplySuperStance
+IndieGrandCross	57		alias	IndieFlyAcc
+IndieHitDamageInclHPR	58		alias	IndieAllHitDamR
+IndieArcaneForce	59		alias	IndieArc
+IndieAuthentic	60		alias	IndieAut
+IndiePowerGuard	61		exact	IndiePowerGuard
+IndieDropPer	62		exact	IndieDropPer
+IndieMesoAmountRate	63		exact	IndieMesoAmountRate
+IndieFloating	64		alias	IndieCheckTimeByClient
+IndieDotHealHP	65		exact	IndieDotHealHP
+IndieInvincibleBelief	66		alias	IndieDotHealMP
+IndieUnk212_63	67		alias	IndieNormalDamReduceR
+IndieInfiniteMDF	68		alias	IndieIgnorePCounter
+IndieProtectiveShield	69		alias	IndieBarrier
+IndieUNK218_2	70		alias	IndieStarForce
+IndieNBDR	71		exact	IndieNBDR
+IndieAntiMagicShell	74		exact	IndieAntiMagicShell
+IndiePartyDrop	82		alias	IndieWaterSmashBuff
+IndieUnk63	83		alias	IndieCharColor
+PAD	300	16	exact	PAD
+DEF	301	17	alias	PDD
+MAD	302	18	exact	MAD
+ACC	303	19	exact	ACC
+EVA	304	20	exact	EVA
+Craft	305	22	exact	Craft
+Speed	306	23	exact	Speed
+Jump	307	24	exact	Jump
+DarkSight	308	30	exact	DarkSight
+Booster	309	31	exact	Booster
+PowerGuard	310	32	exact	PowerGuard
+MaxHP	311	33	exact	MaxHP
+MaxMP	312	34	exact	MaxMP
+Invincible	313	35	exact	Invincible
+SoulArrow	314	36	exact	SoulArrow
+Stun	315	37	exact	Stun
+Poison	316	40	exact	Poison
+Seal	317	41	exact	Seal
+Darkness	318	42	exact	Darkness
+ComboCounter	319	43	exact	ComboCounter
+HammerOfTheRighteous	320	44	alias	BlessedHammer
+BigHammerOfTheRighteous	321	45	alias	BlessedHammerActive
+WeaponCharge	322	46	exact	WeaponCharge
+HolySymbol	323	48	exact	HolySymbol
+MesoUp	324	49	exact	MesoUp
+ShadowPartner	325	50	exact	ShadowPartner
+PickPocket	326	51	exact	PickPocket
+MesoGuard	327	52	alias	BloodyExplosion
+Thaw	328	53	exact	Thaw
+Weakness	329	54	exact	Weakness
+Curse	330	56	exact	Curse
+Slow	331	57	exact	Slow
+Morph	332	63	exact	Morph
+Regen	333	65	exact	Regen
+BasicStatUp	334	66	exact	BasicStatUp
+Stance	335	67	exact	Stance
+SharpEyes	336	68	exact	SharpEyes
+ManaReflection	337	69	exact	ManaReflection
+Attract	338	70	exact	Attract
+NoBulletConsume	339	80	exact	NoBulletConsume
+AdvancedBless	341	84	exact	AdvancedBless
+IllusionStep	342	85	exact	IllusionStep
+Blind	343	86	exact	Blind
+BanMap	344	87	exact	BanMap
+MaxLevelBuff	345	88	exact	MaxLevelBuff
+MesoUpByItem	346	92	exact	MesoUpByItem
+Ghost	349	64	exact	Ghost
+Barrier	350	89	exact	Barrier
+ReverseInput	351	91	exact	ReverseInput
+ItemUpByItem	352	95	exact	ItemUpByItem
+RespectPImmune	353	96	exact	RespectPImmune
+RespectMImmune	354	97	exact	RespectMImmune
+DefenseAtt	355	98	exact	DefenseAtt
+DefenseState	356	99	exact	DefenseState
+DojangBerserk	357	100	exact	DojangBerserk
+DojangInvincible	358	101	exact	DojangInvincible
+DojangShield	359	90	exact	DojangShield
+SoulMasterFinal	360	102	exact	SoulMasterFinal
+WindBreakerFinal	361	103	exact	WindBreakerFinal
+ElementalReset	364	106	exact	ElementalReset
+HideAttack	365	107	exact	HideAttack
+EventRate	366	108	exact	EventRate
+ComboAbilityBuff	367	109	exact	ComboAbilityBuff
+ComboDrain	368	110	exact	ComboDrain
+RepeatEffect	369	112	exact	RepeatEffect
+ExpBuffRate	370	113	exact	ExpBuffRate
+StopPortion	371	114	exact	StopPortion
+StopMotion	372	115	exact	StopMotion
+Fear	373	116	exact	Fear
+HiddenPieceOn	374	223	exact	HiddenPieceOn
+MagicShield	375	117	exact	MagicShield
+MagicResistance	376	118	exact	MagicResistance
+SoulStone	377	119	exact	SoulStone
+Flying	378	120	exact	Flying
+Frozen	379	124	exact	Frozen
+Enrage	381	127	exact	Enrage
+DrawBack	382	137	exact	DrawBack
+NotDamaged	384	128	exact	NotDamaged
+FinalCut	385	129	exact	FinalCut
+HowlingAttackDamage	386	130	exact	HowlingAttackDamage
+BeastFormDamageUp	387	131	alias	BeastForm
+Dance	388	132	exact	Dance
+EMHP	389	25	exact	EMHP
+EMMP	390	26	exact	EMMP
+EPAD	391	27	exact	EPAD
+EMAD	392	28	exact	EMAD
+EPDD	393	29	exact	EPDD
+Cyclone	394	435	alias	RidingExpireInfoSave
+RadiantOrb	395	447	alias	NextSpecificSkillDamageUp
+Mechanic	399	135	exact	Mechanic
+BeastFormMaxHP	400	138	exact	BeastFormMaxHP
+Dice	401	139	exact	Dice
+BlessingArmor	402	140	exact	BlessingArmor
+DamR	403	142	exact	DamR
+TeleportMasteryOn	404	143	exact	TeleportMasteryOn
+CombatOrders	405	144	exact	CombatOrders
+Beholder	406	145	exact	Beholder
+DispelItemOption	407	146	exact	DispelItemOption
+Inflation	408	148	exact	Inflation
+OnixDivineProtection	409	149	exact	OnixDivineProtection
+Web	410	126	exact	Web
+Bless	411	150	exact	Bless
+DisOrder	413	61	exact	DisOrder
+Thread	414	62	exact	Thread
+Team	415	60	exact	Team
+Explosion	416	151	exact	Explosion
+BuffLimit	417	59	exact	BuffLimit
+STR	418	12	exact	STR
+INT	419	13	exact	INT
+DEX	420	14	exact	DEX
+LUK	421	15	exact	LUK
+DispelItemOptionByField	422	147	exact	DispelItemOptionByField
+DarkTornado	423	152	exact	DarkTornado
+PVPDamage	424	155	exact	PVPDamage
+PvPScoreBonus	425	157	exact	PvPScoreBonus
+PvPInvincible	426	158	exact	PvPInvincible
+PvPRaceEffect	427	159	exact	PvPRaceEffect
+WeaknessMdamage	428	55	exact	WeaknessMdamage
+Frozen2	429	125	exact	Frozen2
+PVPDamageSkill	430	156	exact	PVPDamageSkill
+AmplifyDamage	431	162	exact	AmplifyDamage
+Shock	432	39	exact	Shock
+InfinityForce	433	161	exact	InfinityForce
+IncMaxHP	434	153	exact	IncMaxHP
+IncMaxMP	435	154	exact	IncMaxMP
+HolyMagicShell	436	160	exact	HolyMagicShell
+KeyDownTimeIgnore	437	163	exact	KeyDownTimeIgnore
+ArcaneAim	438	216	exact	ArcaneAim
+MasterMagicOn	439	164	exact	MasterMagicOn
+AsrR	440	165	exact	AsrR
+TerR	441	167	exact	TerR
+DamAbsorbShield	442	168	exact	DamAbsorbShield
+DevilishPower	443	259	exact	DevilishPower
+Roulette	445	169	exact	Roulette
+SpiritLink	447	172	exact	SpiritLink
+AsrRByItem	448	166	exact	AsrRByItem
+Event	449	171	exact	Event
+CriticalBuff	450	173	exact	CriticalBuff
+DropRate	451	174	exact	DropRate
+PlusExpRate	452	175	exact	PlusExpRate
+ItemInvincible	453	176	exact	ItemInvincible
+ItemCritical	455	177	exact	ItemCritical
+Event2	457	179	exact	Event2
+DDR	459	181	exact	DDR
+VampiricTouch	458	180	exact	VampiricTouch
+IncTerR	460	182	exact	IncTerR
+IncAsrR	461	183	exact	IncAsrR
+DeathMark	462	184	exact	DeathMark
+UsefulAdvancedBless	463	186	exact	UsefulAdvancedBless
+Lapidification	464	187	exact	Lapidification
+VenomSnake	465	190	exact	VenomSnake
+CarnivalAttack	466	191	exact	CarnivalAttack
+CarnivalDefence	467	192	exact	CarnivalDefence
+CarnivalExp	468	193	exact	CarnivalExp
+SlowAttack	469	194	exact	SlowAttack
+PyramidEffect	470	195	exact	PyramidEffect
+HollowPointBullet	471	196	exact	HollowPointBullet
+KeyDownMoving	472	197	exact	KeyDownMoving
+IgnoreTargetDEF	473	199	exact	IgnoreTargetDEF
+ReviveOnce	476	203	exact	ReviveOnce
+Invisible	477	202	exact	Invisible
+EnrageCr	478	205	exact	EnrageCr
+EnrageCrDamMin	479	206	exact	EnrageCrDamMin
+Judgement	480	208	exact	Judgement
+DojangLuckyBonus	481	209	exact	DojangLuckyBonus
+PainMark	482	185	exact	PainMark
+Magnet	483	71	exact	Magnet
+MagnetArea	484	72	exact	MagnetArea
+GuidedArrow	485	73	exact	GuidedArrow
+VampDeath	498	188	exact	VampDeath
+BlessingArmorIncPAD	499	141	exact	BlessingArmorIncPAD
+KeyDownAreaMoving	500	198	exact	KeyDownAreaMoving
+Larkness	501	211	exact	Larkness
+StackBuff	503	81	exact	StackBuff
+AntiMagicShell	504	204	exact	AntiMagicShell
+LifeTidal	505	207	exact	LifeTidal
+HitCriDamR	506	210	exact	HitCriDamR
+SmashStack	507	213	exact	SmashStack
+PartyBarrier	508	111	exact	PartyBarrier
+ReshuffleSwitch	509	214	exact	ReshuffleSwitch
+SpecialAction	510	215	exact	SpecialAction
+VampDeathSummon	511	189	exact	VampDeathSummon
+StopForceAtomInfo	512	217	exact	StopForceAtomInfo
+SoulGazeCriDamR	513	218	exact	SoulGazeCriDamR
+SoulRageCount	514	219	exact	SoulRageCount
+PowerTransferGauge	515	220	exact	PowerTransferGauge
+AffinitySlug	516	221	exact	AffinitySlug
+Trinity	517	82	exact	Trinity
+IncMaxDamage	518	772	exact	IncMaxDamage
+BossShield	519	224	exact	BossShield
+MobZoneState	520	225	exact	MobZoneState
+GiveMeHeal	521	226	exact	GiveMeHeal
+TouchMe	522	227	exact	TouchMe
+Contagion	523	228	exact	Contagion
+IgnoreAllCounter	525	229	exact	IgnoreAllCounter
+IgnorePImmune	526	230	exact	IgnorePImmune
+IgnoreAllImmune	527	231	exact	IgnoreAllImmune
+FinalJudgement	529	233	exact	FinalJudgement
+FireAura	530	234	exact	FireAura
+VengeanceOfAngel	531	235	exact	VengeanceOfAngel
+HeavensDoor	532	236	exact	HeavensDoor
+Preparation	533	237	exact	Preparation
+BullsEye	534	238	exact	BullsEye
+IncEffectHPPotion	535	239	exact	IncEffectHPPotion
+IncEffectMPPotion	536	240	exact	IncEffectMPPotion
+BleedingToxin	537	244	exact	BleedingToxin
+IgnoreMobDamR	538	245	exact	IgnoreMobDamR
+Asura	539	247	exact	Asura
+Stimulate	540	248	exact	Stimulate
+ReturnTeleport	541	249	exact	ReturnTeleport
+DropRIncrease	542	251	exact	DropRIncrease
+IgnoreMobpdpR	543	252	exact	IgnoreMobpdpR
+BdR	544	253	exact	BdR
+CapDebuff	545	250	exact	CapDebuff
+Exceed	546	254	exact	Exceed
+DiabolikRecovery	547	255	exact	DiabolikRecovery
+FinalAttackProp	549	257	exact	FinalAttackProp
+ExceedOverload	550	258	exact	ExceedOverload
+OverloadCount	551	260	exact	OverloadCount
+BuckShot	552	261	exact	BuckShot
+FireBomb	553	262	exact	FireBomb
+HalfstatByDebuff	554	263	exact	HalfstatByDebuff
+SurplusSupply	555	264	exact	SurplusSupply
+SetBaseDamage	556	265	exact	SetBaseDamage
+EVAR	557	21	exact	EVAR
+NewFlying	558	121	exact	NewFlying
+AmaranthGenerator	559	266	exact	AmaranthGenerator
+StrikerHyperElectric	560	267	exact	StrikerHyperElectric
+EventPointAbsorb	561	268	exact	EventPointAbsorb
+EventAssemble	562	269	exact	EventAssemble
+StormBringer	563	270	exact	StormBringer
+ACCR	564	271	exact	ACCR
+DEXR	565	272	exact	DEXR
+Translucence	566	273	exact	Translucence
+PoseType	567	274	exact	PoseType
+LightOfSpirit	568	275	alias	CosmicForge
+GlimmeringTime	569	276	exact	GlimmeringTime
+TrueSight	570	279	exact	TrueSight
+SoulMP	572	241	exact	SoulMP
+FullSoulMP	573	242	exact	FullSoulMP
+SoulSkillDamageUp	574	243	exact	SoulSkillDamageUp
+ElementalCharge	575	47	exact	ElementalCharge
+Restoration	576	277	exact	Restoration
+CrossOverChain	577	280	exact	CrossOverChain
+Reincarnation	578	281	exact	Reincarnation
+DotBasedBuff	581	284	exact	DotBasedBuff
+SixthDotBasedBuff	582	285	exact	SixthDotBasedBuff
+BlessEnsenble	583	286	exact	BlessEnsenble
+ComboCostInc	584	278	exact	ComboCostInc
+NaviFlying	585	122	exact	NaviFlying
+QuiverCatridge	587	287	exact	QuiverCatridge
+ExtraQuiverCatridge	588	288	exact	ExtraQuiverCatridge
+ExtraQuiverMagic	589	289	exact	ExtraQuiverMagic
+ExtraQuiverVamp	590	290	exact	ExtraQuiverVamp
+UserControlMob	591	291	exact	UserControlMob
+ImmuneBarrier	592	292	exact	ImmuneBarrier
+CriticalGrowing	593	293	exact	CriticalGrowing
+RelicEmblem	594	294	alias	LastUseSkillAttr
+QuickDraw	595	295	exact	QuickDraw
+BowMasterConcentration	596	296	exact	BowMasterConcentration
+TimeFastABuff	598	298	exact	TimeFastABuff
+TimeFastBBuff	599	299	exact	TimeFastBBuff
+GatherDropR	601	301	exact	GatherDropR
+AimBox2D	602	302	exact	AimBox2D
+PerfectShot	603	303	alias	CursorSniping
+StatusResistance	604	304	alias	DebuffTolerance
+IncMonsterBattleCaptureRate	605	305	alias	TearsOfFairy
+DotHealHPPerSecond	606	306	exact	DotHealHPPerSecond
+DotHealMPPerSecond	607	307	exact	DotHealMPPerSecond
+SpiritGuard	608	308	exact	SpiritGuard
+PreReviveOnce	610	310	exact	PreReviveOnce
+SetBaseDamageByBuff	611	311	exact	SetBaseDamageByBuff
+LimitMP	612	312	exact	LimitMP
+ReflectDamR	613	313	exact	ReflectDamR
+ComboTempest	614	314	exact	ComboTempest
+MHPCutR	615	315	exact	MHPCutR
+MMPCutR	616	316	exact	MMPCutR
+SelfWeakness	617	317	exact	SelfWeakness
+FlareTrick	618	318	exact	FlareTrick
+Dominion	619	319	exact	Dominion
+SiphonVitality	620	320	exact	SiphonVitality
+DarknessAscension	621	321	exact	DarknessAscension
+BossWaitingLinesBuff	622	322	exact	BossWaitingLinesBuff
+DamageReduce	623	323	exact	DamageReduce
+ShadowServant	624	324	exact	ShadowServant
+ShadowIllusion	625	325	exact	ShadowIllusion
+AddAttackCount	627	326	exact	AddAttackCount
+ComplusionSlant	628	327	exact	ComplusionSlant
+SSFShootingAttack	629	328	exact	SSFShootingAttack
+DevilCry	630	329	exact	DevilCry
+ShieldAttack	631	330	exact	ShieldAttack
+DarkLighting	632	331	exact	DarkLighting
+AttackCountX	633	332	exact	AttackCountX
+BMageDeath	634	333	exact	BMageDeath
+BombTime	635	334	exact	BombTime
+NoDebuff	636	335	exact	NoDebuff
+BattlePvPMikeShield	637	353	alias	BattlePvP_Mike_Shield
+BattlePvPMikeBugle	638	354	alias	BattlePvP_Mike_Bugle
+XenonAegisSystem	639	336	exact	XenonAegisSystem
+HiddenPossession	640	337	alias	EunwolFoxSpirit
+NightWalkerBat	641	338	exact	NightWalkerBat
+WizardIgnite	642	339	exact	WizardIgnite
+FireBarrier	643	379	exact	FireBarrier
+ChangeFoxMan	644	380	exact	ChangeFoxMan
+DivineEcho	645	412	alias	PairingUser
+DemonFrenzy	646	340	alias	Frenzy
+ShadowSpear	648	342	exact	ShadowSpear
+MastemasMark	649	429	alias	MastemaGuard
+RiftOfDamnation	650	431	alias	Elysion
+QuiverBarrage	651	488	alias	QuiverFullBurst
+SwordsOfConsciousness	652	489	alias	SwordBaptism
+BattlePvPLangEProtection	661	346	alias	BattlePvP_LangE_Protection
+BattlePvPLeeMalNyunScaleUp	662	347	alias	BattlePvP_LeeMalNyun_ScaleUp
+BattlePvPRevive	663	348	alias	BattlePvP_Revive
+BattlePvPHelenaMark	658	343	alias	BattlePvP_Helena_Mark
+BattlePvPHelenaWindSpirit	660	345	alias	BattlePvP_Helena_WindSpirit
+PinkbeanAttackBuff	664	349	exact	PinkbeanAttackBuff
+PinkbeanRelax	665	355	exact	PinkbeanRelax
+PinkbeanYoYoStack	667	356	exact	PinkbeanYoYoStack
+RandAreaAttack	668	350	exact	RandAreaAttack
+NextAttackEnhance	671	359	exact	NextAttackEnhance
+AranCombotempastOption	673	362	exact	AranCombotempastOption
+ViperTimeLeap	674	363	exact	ViperTimeLeap
+RoyalGuardState	675	364	exact	RoyalGuardState
+RoyalGuardPrepare	676	365	alias	BodyRectGuardPrepare
+MichaelSoulLink	677	366	exact	MichaelSoulLink
+MichaelStanceLink	678	367	exact	MichaelStanceLink
+TriflingWhimOnOff	679	368	exact	TriflingWhimOnOff
+AddRangeOnOff	680	369	exact	AddRangeOnOff
+BladeStance	681	370	exact	BladeStance
+DebuffActiveSkillHPCon	682	371	exact	DebuffActiveSkillHPCon
+DebuffIncHP	683	372	exact	DebuffIncHP
+BowMasterMortalBlow	684	373	exact	BowMasterMortalBlow
+AngelicBursterSoulResonance	685	374	exact	AngelicBursterSoulResonance
+Fever	686	375	exact	Fever
+IgnisRore	687	376	alias	RpSiksin
+TeleportMasteryRange	688	377	exact	TeleportMasteryRange
+FixCoolTime	690	381	exact	FixCoolTime
+IncMobRateDummy	691	382	exact	IncMobRateDummy
+AdrenalinBoost	692	383	exact	AdrenalinBoost
+AranDrain	693	384	exact	AranDrain
+AranBoostEndHunt	694	385	exact	AranBoostEndHunt
+RWCylinder	695	387	exact	RWCylinder
+Unk188_460	696	388	alias	RWVulkanPunch
+RWMagnumBlow	697	389	exact	RWMagnumBlow
+RWBarrier	698	390	exact	RWBarrier
+RWBarrierHeal	699	391	exact	RWBarrierHeal
+RWMaximizeCannon	700	392	exact	RWMaximizeCannon
+RWOverHeat	703	395	exact	RWOverHeat
+RWMovingEvar	706	396	exact	RWMovingEvar
+Stigma	707	397	exact	Stigma
+HeavensDoorCooltime	708	398	alias	HeavensDoorNotTime
+SealedRuneCooltime	709	399	alias	RuneStoneNoTime
+PinPointSalvo	710	400	alias	XenonRocketRunch
+MeltDown	711	401	alias	TransformOverMan
+SparkleBurstStage	712	402	alias	EnergyBust
+LightningCascade	713	403	alias	LightningUnion
+BulletParty	714	404	exact	BulletParty
+LoadedDice	716	406	exact	LoadedDice
+Benediction	717	407	alias	BishopPray
+Unk221_497	718	408	alias	ChainArtsFury
+VoidStrike	719	410	alias	MichaelFixDamDecTime
+Unk212_504	720	411	alias	PinkbeanYoYoAddDamR
+WeaponAura	721	413	alias	Warrior_AuraWeapon
+ManaOverload	722	414	alias	Wizard_OverloadMana
+RhoAias	723	415	alias	Michael_RhoAias
+SpreadThrow	724	416	alias	NightLord_SpreadThrow
+WindEnergy	725	357	alias	HowlingGaleStack
+StackOverTimeSkill	726	418	alias	CannonShooter_BFCannonBall
+ShadowAssault	729	421	alias	Shadower_ShadowAssault
+Unk188_492	730	422	alias	CreateEventMeso
+Unk188_494	731	423	alias	MesoRanger_MesoDizerX
+Unk216_516	1095	789	alias	CoronaBuffOverlap
+BlitzShield	732	424	alias	FifthAdvWarriorShield
+SplitShot	733	425	alias	SplitArrow
+FreudBlessing	734	427	exact	FreudBlessing
+OverloadMode	735	428	exact	OverloadMode
+SpotLight	736	433	alias	FifthSpotLight
+SylvidiaFlight	737	432	alias	OutSide
+MuscleMemory	738	436	alias	WeaponVariety
+WingsOfGlory	739	430	alias	LefGloryWing
+TrickBladeMobStat	740	437	alias	Shadower_Assassination
+Overdrive	741	438	alias	ConvertAD
+EtherealForm	742	439	exact	EtherealForm
+LastResort	743	440	alias	ReadyToDie
+CurseOfCreation	746	443	alias	BlackMageCreate
+CurseOfDestruction	747	444	alias	BlackMageDestroy
+BlackMageDebuff	748	445	alias	BlackMageMonochrome
+SpecterEnergy	762	460	alias	SpecterGauge
+SpecterState	763	461	alias	SpecterMode
+BasicCast	764	462	alias	SpellBullet_Plain
+ScarletCast	765	463	alias	SpellBullet_Scarlet
+GustCast	766	464	alias	SpellBullet_Gust
+AbyssalCast	767	465	alias	SpellBullet_Abyss
+ChargeSpellAmplifier	773	471	alias	LPSpellAmplification
+InfinitySpell	774	472	alias	LPInfinitySpell
+ConversionOverdrive	775	473	alias	LPMagicCircuitFullDrive
+AbyssalRecall	768	466	alias	GreatOldAbyss
+SixthPhoenix	770	468	exact	SixthPhoenix
+HolyAdvent	771	469	exact	HolyAdvent
+WillPoison	779	477	alias	BossWill_Infection
+Unk199_546	780	478	alias	PvpApcTeam
+HolyMagicShellCooltime	782	479	alias	HolyMagicShellReUse
+TridentStrike	783	480	alias	StrikerComboStack
+ComboInstinct	784	481	alias	HeroComboInstinct
+GaleBarrier	789	486	alias	WindBreakerStormGuard
+SwordOfLight	790	490	alias	MichaelSwordOfLight
+PMdReduce	797	502	alias	DecBaseDamageDebuff
+ForbidOpPotion	798	503	alias	LimitConsumeDebuff
+ForbidEquipChange	799	504	alias	LimitEquipStatDebuff
+TanadianRuin	800	505	alias	BlackMageWeaponDestruction
+AeonianRise	801	506	alias	BlackMageWeaponCreation
+BattlePvPLangEClaw	808	513	alias	BattlePvP_LangE_LiverStack
+BattlePvPMikeProtection	809	514	alias	BattlePvP_Mike_Amor
+ProtectiveShield	810	515	alias	SiphonVitalityBarrier
+AncientGuidance	811	516	alias	PathFinderAncientGuidance
+AT_Attributes	832	537	alias	AnimaThiefTaoistType
+AT_Energy	833	538	alias	AnimaThiefTaoistGauge
+AT_Clone	834	539	alias	AnimaThiefCloneAttack
+AT_HyperClone	835	540	alias	AnimaThiefFifthCloneAttack
+AT_ButterflyDream	836	541	alias	AnimaThiefButterfly
+LW_Ether	847	552	alias	LWSwordGauge
+LW_Creation	848	553	alias	LWCreation
+LW_Dike	849	554	alias	LWDike
+LW_Restore	850	555	alias	LWRestore
+LW_Nobility	851	556	alias	LefWarriorNobility
+RuneOfPurification	852	557	alias	RunePurification
+Unk214_624	853	558	alias	RuneContagion
+DuskDarkness	854	559	alias	DebuffHallucination
+HastyAura	855	560	alias	BMageAuraYellow
+DrainingAura	856	561	alias	BMageAuraDrain
+BlueAura	857	562	alias	BMageAuraBlue
+DarkAura	858	563	alias	BMageAuraDark
+WeakeningAura	859	564	alias	BMageAuraDebuff
+AuraScythe	860	565	alias	BMageAuraUnion
+IceAura	861	566	exact	IceAura
+ParashockGuard	862	567	alias	KnightsAura
+DivineForce	864	569	alias	ZeroAuraStr
+IncarnationAura	865	570	alias	NovaArcherIncanation
+WrathOfGods	866	573	alias	AnimaThiefMetaphysicsBuff
+Revenant	867	574	alias	RevenantGauge
+RevenantDamage	868	575	alias	DeathDance
+SilhouetteMirage	869	576	alias	ShadowShield
+BlizzardTempest	870	571	alias	AranComboTempestAura
+PhotonRay	871	572	alias	XenonBursterLaser
+AbyssalLightning	872	577	alias	BMageAbyssalLightning
+LightningSpearMultistrike	873	580	alias	StrikerThunderChain
+RoyalKnights	874	581	alias	MercedesRoyalKnight
+SalamanderMischief	876	583	alias	FWSalamanderMischiefAttack
+RepeatingCrossbowCartridge	877	584	alias	RepeatinCartrige
+CrystalGate	878	585	alias	LefMageCrystalGate
+ThrowBlasting	879	586	exact	ThrowBlasting
+SageThreePathsApparition	880	587	alias	AnimaThiefIllusion
+DarknessAura	881	588	exact	DarknessAura
+MuscleMemoryFinale	882	589	alias	WeaponVarietyFinale
+EgoWeaponAlpha	883	590	alias	ZeroEgoWeaponAlpha
+RelicUnbound	884	591	alias	RelicUnboundD
+AfterImageShock	885	592	alias	RWAfterImage
+Malice	886	593	alias	NADragonGauge
+Possession	887	594	alias	NADragonEnchant
+DeathBlessing	888	595	alias	NADeathBlessing
+ThanatosDescent	889	596	alias	NAThanatosDescent
+RemainIncense	891	598	alias	NARemainIncense
+MountainSeeds	913	622	alias	AMPlanting
+Unk228_691	915	624	alias	IgnoreFrictionOnOff
+NatureFriend	916	625	alias	AMLinkSkill
+DragonVeinTrace	917	626	alias	AMEVTeleport
+StormWhim	921	630	exact	StormWhim
+Holding	586	123	exact	Holding
+SerpentStone	922	632	exact	SerpentStone
+SerpentScrew	923	633	exact	SerpentScrew
+FlameSweep	925	635	exact	FlameSweep
+Cosmos	926	636	exact	Cosmos
+SixthAngelsRay	940	652	exact	SixthAngelsRay
+TranscendentLight	947	659	exact	TranscendentLight
+SixthAssassination	948	660	exact	SixthAssassination
+SixthCovertShadowBuff	950	661	exact	SixthCovertShadowBuff
+ArtificialEvolution	951	663	exact	ArtificialEvolution
+SixthFrozenLightning	952	664	exact	SixthFrozenLightning
+SacredBastion	997	720	exact	SacredBastion
+RenPlumSwordForm3Stack	1006	736	exact	RenPlumSwordForm3Stack
+RenPlumSwordForm3Shoot	1007	737	exact	RenPlumSwordForm3Shoot
+Sublimation	1008	739	exact	Sublimation
+RenPlumSwordEx	1010	741	exact	RenPlumSwordEx
+SpiritAwakening	1011	742	exact	SpiritAwakening
+SpiritAwakeningStack	1012	743	exact	SpiritAwakeningStack
+AuthenticDarkness	1013	744	exact	AuthenticDarkness
+MukHyunDivine	213	5	exact	MukHyunDivine
+MukHyun_SEON_PUNG_GAG	215	7	exact	MukHyun_SEON_PUNG_GAG
+MukHyun_HO_SIN_GANG_GI	217	9	exact	MukHyun_HO_SIN_GANG_GI
+HeroAuraBladeStack	785	482	exact	HeroAuraBladeStack
+HeroAuraBladeAdv	786	483	exact	HeroAuraBladeAdv
+HeroSongOfBlade	787	484	exact	HeroSongOfBlade
+CrusaderPanic	934	646	exact	CrusaderPanic
+FlashSlashStack	984	705	exact	FlashSlashStack
+RobotTransition	985	706	exact	RobotTransition
+GrandCross	494	487	exact	GrandCross
+ReincarnationMission	579	282	exact	ReincarnationMission
+ReincarnationOnOff	580	283	exact	ReincarnationOnOff
+HolyWater	936	648	exact	HolyWater
+EpicDungeonGauge	937	649	exact	EpicDungeonGauge
+EpicDungeonMiddleBossBarrier	938	650	exact	EpicDungeonMiddleBossBarrier
+TriumphFeather	939	651	exact	TriumphFeather
+HolyBlood	944	656	exact	HolyBlood
+ElementFlameBuff	597	297	exact	ElementFlameBuff
+OrbitalExplosion	945	657	exact	OrbitalExplosion
+FlameOrbMultiAttack	979	696	exact	FlameOrbMultiAttack
+EnhanceInfernalBreath	1000	724	exact	EnhanceInfernalBreath
+KeyDownEnable	844	549	exact	KeyDownEnable
+LefBuffMastery	487	75	exact	LefBuffMastery
+TempSecondaryStat	488	76	exact	TempSecondaryStat
+HarmonyLink	752	450	exact	HarmonyLink
+LefFastCharge	753	451	exact	LefFastCharge
+CrystalChargeBuffIcon	755	453	exact	CrystalChargeBuffIcon
+DslayerMetamorphosis	1003	729	exact	DslayerMetamorphosis
+Nightmare	993	716	exact	Nightmare
+RapidFire	995	718	exact	RapidFire
+IceAuraZone	935	647	exact	IceAuraZone
+SixthResonate	956	668	exact	SixthResonate
+SummonChakri	955	667	exact	SummonChakri
+KhaliUltimatum	788	485	exact	KhaliUltimatum
+DeceivingBlade	961	677	exact	DeceivingBlade
+Oblivion	744	441	exact	Oblivion
+LarknessStop	954	666	exact	LarknessStop
+ElementalKnight	953	665	exact	ElementalKnight
+EnhanceQuadrupleThrow	931	643	exact	EnhanceQuadrupleThrow
+EnhanceNightLordFourSeasons	957	673	exact	EnhanceNightLordFourSeasons
+DarknessShuriken	958	674	exact	DarknessShuriken
+SixthStormArrowEx	980	699	exact	SixthStormArrowEx
+ShadowAcceleration	959	675	exact	ShadowAcceleration
+PathFinderForceCompulsion	1015	678	exact	PathFinderForceCompulsion
+ShadowBurst	960	676	exact	ShadowBurst
+SixthAssassinationDarkSight	949	662	exact	SixthAssassinationDarkSight
+StrikerChainReaction	897	604	exact	StrikerChainReaction
+PhantomDefyingFate	875	582	exact	PhantomDefyingFate
+Joker	988	709	exact	Joker
+AdrenalinActivate	905	612	exact	AdrenalinActivate
+AdrenalinMaximum	989	711	exact	AdrenalinMaximum
+LPBattleMode	776	474	exact	LPBattleMode
+HitStackDamR	749	446	exact	HitStackDamR
+FifthGoddessBless	823	528	exact	FifthGoddessBless
+PinkbeanMatryoshka	825	530	exact	PinkbeanMatryoshka
+YetiCook	495	619	exact	YetiCook
+YetiFuryGauge	907	614	exact	YetiFuryGauge
+YetiFuryMode	908	615	exact	YetiFuryMode
+YetiMushroom	909	616	exact	YetiMushroom
+YetiMyFriendPepe	910	617	exact	YetiMyFriendPepe
+Siksin	1040	776	exact	Siksin	358	BossMaerinHowlingGaleStack
+FlashMirage	943	655	exact	FlashMirage
+GrandFinale	941	653	exact	GrandFinale
+WarInTheShade	942	654	exact	WarInTheShade
+EnhancePiercing	927	638	exact	EnhancePiercing
+EnhanceSniping	928	640	exact	EnhanceSniping
+UltimateSniping	929	641	exact	UltimateSniping
+UltimatePiercing	930	642	exact	UltimatePiercing
+BlasterFileBunker	1018	639	exact	BlasterFileBunker
+CannonShooter_MiniCannonBall	727	419	exact	CannonShooter_MiniCannonBall
+CannonShooter_RollingCannon	728	420	exact	CannonShooter_RollingCannon
+KarmaBlade	363	105	exact	KarmaBlade
+Mortality	362	104	exact	Mortality
+SixthJavelinStack	491	703	exact	SixthJavelinStack
+SixthGloryWingJavelinStack	492	712	exact	SixthGloryWingJavelinStack
+SixthCrystalStack	493	704	exact	SixthCrystalStack
+NAAnnihilation	890	597	exact	NAAnnihilation
+NABrutalPang	892	599	exact	NABrutalPang
+NALinkSkill	896	603	exact	NALinkSkill
+MarkingStella	1077	799	exact	MarkingStella
+RabbitStack	1078	800	exact	RabbitStack
+ShineMageStarlight	1079	805	exact	ShineMageStarlight
+ShineMageAppear	1080	803	exact	ShineMageAppear
+ConstelEagle	1081	802	exact	ConstelEagle
+ShineMageWitchHat	1082	804	exact	ShineMageWitchHat
+ConstelHornedWhelk	1083	801	exact	ConstelHornedWhelk
+ShineMageTrophy	1084	806	exact	ShineMageTrophy
+ShineMageShine	1085	807	exact	ShineMageShine
+ShineMageButterfly	1086	808	exact	ShineMageButterfly
+ShineMageWolf	1087	809	exact	ShineMageWolf
+ShineMageWolfHowling	1088	810	exact	ShineMageWolfHowling
+ShineMageCapella	1089	811	exact	ShineMageCapella
+ShineMageHourglass	1090	813	exact	ShineMageHourglass
+ShineMageCircleOfSaviour	1091	812	exact	ShineMageCircleOfSaviour
+TimeBomb	412	58	exact	TimeBomb
+AbsorptionWater	914	623	manual	AMAbsorption
+AbsorptionWind	914	623	manual	AMAbsorption
+AbsorptionSun	914	623	manual	AMAbsorption
+LamourCarte	987	708	manual	LamourCarte
+KinesisTeleport	918	627	manual	KinesisTeleport
+KinesisPsychicBoard	919	628	manual	KinesisPsychicBoard
+GlacialFury	1009	740	manual	GlacialFury
+ReleaseFrenzy	647	341	manual	ReleaseFrenzy
+Jaguar	383	136	manual	Jaguar
+SwayingBranch	1025	746	manual	SwayingBranch
+PredatorsLeap	1026	747	manual	PredatorsLeap
+WHOverbite	1027	748	manual	WHOverbite
+LuminousMemorize	502	212	manual	LuminousMemorize
+Anemoi	444	631	manual	Anemoi
+MitsuhideDebuff	1068	790	exact	MitsuhideDebuff	769	AnimaWarriorMyriadSlash
+IndieEventForSkill	86		manual	IndieEventForSkill
+MukhyunLinkSkill	219	11	manual	MukhyunLinkSkill
+Hekate	656	749	manual	Hekate
+HekateStyx	657	750	manual	HekateStyx
+IndieCalcDamageStat	88		exact	IndieCalcDamageStat
+IndieBuffTimeHold	89		manual	IndieBuffTimeHold
+IndieAutoChargeStack	90		exact	IndieAutoChargeStack
+ShineWarriorEternalGuardian	1092	814	manual	ShineWarriorEternalGuardian
+ShineWarriorPathOfFionn	1093	815	manual	ShineWarriorPathOfFionn
+ShineWarriorSixthSpearOfLugh	1094	816	manual	ShineWarriorSixthSpearOfLugh
+ShineHexaTreeOfStarlight	1097	817	manual	ShineHexaTreeOfStarlight
+Sneak	398	134	manual	Sneak
+DawnShieldExHP	1054		manual	DawnShieldExHP
+DawnShieldWillCare	1055		manual	DawnShieldWillCare
+ElementalFocus	996	719	manual	ElementalFocus
+ShineRuneAttack	670	352	manual	ShineRuneAttack
+HiddenHyperLinkMaximization	609	309	manual	HiddenHyperLinkMaximization
+OriginSkillCooltimeBuff	1030	753	manual	OriginSkillCooltimeBuff
+RenSpiritSwordExStack	1024	738	manual	RenSpiritSwordExStack
+TideOfBattle	490	79	manual	LefMageLinkSkill
+ChampionRaidEnergy	1020	731	exact	ChampionRaidEnergy
+CommonItemSkillContinuous	824	529	exact	CommonItemSkillContinuous
+RenLinkSkill	1021	732	exact	RenLinkSkill
+BaldrixHorsePenalty	968	685	exact	BaldrixHorsePenalty
+MobFlashBang	893	600	exact	MobFlashBang
+MitsuhideStigma	1069	791	exact	MitsuhideStigma	770	MobPatternNoDamageBlink
+UserTrackingAreaWarning	977	694	exact	UserTrackingAreaWarning
+IgnorePriestDispel	894	601	exact	IgnorePriestDispel
+LimitRecovery	895	602	exact	LimitRecovery
+BossFieldFinalDamR	920	629	exact	BossFieldFinalDamR
+DarkCloud	974	692	exact	DarkCloud
+BaldrixAcientGofPenalty	969	687	exact	BaldrixAcientGofPenalty
+BuffControlDebuff	750	448	exact	BuffControlDebuff
+LimitHealFactor	898	605	exact	LimitHealFactor
+BossAggro	971	688	exact	BossAggro
+GrabbedByMob	1056	779	exact	GrabbedByMob	386	AranMahaUnleashed
+MitsuhideStackView	1070	792	exact	MitsuhideStackView
+BaldrixWeakness	1022	733	exact	BaldrixWeakness
+MemoryOfJourneyWZ2	1096	501	exact	MemoryOfJourneyWZ2
+WillOfSword	846	551	exact	WillOfSword
+GiantBossDeathCnt	1033	773	exact	GiantBossDeathCnt
+DispersionDamage	751	449	exact	DispersionDamage
+KnightsAura_Local	863	568	exact	KnightsAura_Local
+DropPer	497	495	exact	DropPer
+SignOfBombard	689	378	exact	SignOfBombard
+SoulExalt	524	222	exact	SoulExalt
+DemonMageLinkSkill	1036	758	exact	DemonMageLinkSkill
+DemonMageCommandSummonStorm	1037	759	exact	DemonMageCommandSummonStorm
+DemonMageChainCommand	1038	760	exact	DemonMageChainCommand
+DemonMageSummonAttackStop	1035	756	exact	DemonMageSummonAttackStop	774	PreventSlip	zero
+DemonMageScatter	1050	757	exact	DemonMageScatter

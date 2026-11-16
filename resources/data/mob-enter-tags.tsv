@@ -1,0 +1,144 @@
+# The name GMS v272 sends before each monster that enters these maps (MOB_ENTER_FIELD, the string before the object id).
+# Lethe's story fights, bosses, Monster Park, Quanah: every MOB_ENTER_FIELD of the build 272 GMS logs (map, first log and time); an instance map GMS sends under its own id is listed under the map it copies.
+field	tag	note
+993299730	lethe_story1_	Dreamy Forest Trail, 22:39:39.548 (sent as 993299731)
+993299740	lethe_story2_	Windflower Forest, Mushmom 22:47:02.636
+993299750	lethe_story3_	Orbis Tower floor 1, 22:57:01.150 (sent as 993299753 / 751)
+993299760	lethe_story3_	Orbis Tower floor 2, 22:57:16.724
+993299770	lethe_story3_	Orbis Tower floor 3, 22:57:29.661
+993299780	lethe_story4_	Explorer spirit, 22:57:59.611 and 19:42:22.340
+993299790	lethe_story5_	Lethe's Lions, 23:15:15.998 and 19:48:10.384
+693109000	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693109500	QuanahDungeon_	Battlesim, Quanah World Bosses 22:00:28.464 (sent as 693109506)
+693110000	QuanahDungeon_	Battlesim, Quanah World Bosses 22:01:29.367 (sent as 693110006)
+693110500	QuanahDungeon_	Battlesim, Quanah World Bosses 22:03:00.774 (sent as 693110506)
+693111000	QuanahDungeon_	Battlesim, Quanah World Bosses 22:03:50.129 (sent as 693111006)
+693111500	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693112000	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693112500	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693113000	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693113500	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693114000	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693115000	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693115500	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693116000	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693116500	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693117000	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693118000	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693118500	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693119000	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693119500	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693120000	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693120500	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693121000	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693121500	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693122000	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693122500	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693123000	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+693123500	QuanahDungeon_	Battlesim (unconfirmed: a map the logged run did not visit)
+105100400	Easy_Balog	Balrog's Tomb, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:26:05.734
+105100401	Easy_Balog	Balrog's Disappearance Site, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:29:20.316
+105200510	rootaBanbanChaos_	Temporal Crevasse <Chaos>, gms-1112-v272-friend1112 4 17:35:49.121
+105200520	rootaBanbanChaos_	Von Bon's Realm <Chaos>, gms-1112-v272-friend1112 4 17:36:33.060
+105200610	rootaPierreChaos_	Afternoon Tea Table <Chaos>, gms-1112-v272-friend1112 4 17:34:56.300
+105200710	rootaQueenChaos_	Castle Crimson <Chaos>, gms-1112-v272-friend1112 4 17:33:21.024
+105200810	rootaBellumChaos_	Abyssal Cave <Chaos>, gms-1112-v272-friend1112 4 17:37:29.943
+105201000	rootaBanbanChaos_	East Garden <Chaos>, gms-1112-v272-friend1112 4 17:35:41.157
+105201100	rootaPierreChaos_	West Garden <Chaos>, gms-1112-v272-friend1112 4 17:34:51.642
+105201200	rootaQueenChaos_	South Garden <Chaos>, gms-1112-v272-friend1112 4 17:33:13.491
+105201300	rootaBellumChaos_	North Garden <Chaos>, gms-1112-v272-friend1112 4 17:37:08.256
+211042500	Chaos_ZakumBoss_	Entrance to Zakum Altar <Chaos>, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:25:47.778 (sent as 211042501)
+211070400	LionCastle03_	Audience Room <Hard>, gms-1112-v272-friend1112b lethe 6 21:33:52.457
+220080200	papulatusNormal_	Origin of Clocktower <Normal>, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:28:10.864
+220080300	papulatusChaos_	Origin of Clocktower <Chaos>, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:28:57.155
+220080400	papulatusChaos_	Deep Inside the Clocktower <Chaos>, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:28:45.421
+221030910	CaoongBoss_	Air Vent D-77 <Normal>, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:27:21.228
+262030300	hillahNormal_	Hilla's Tower <Normal>, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:52:51.444 (sent as 262030301)
+262031300	hillahHard_	Hilla's Tower <Hard>, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:26:42.512
+280030000	Chaos_ZakumBoss_	Zakum's Altar <Chaos>, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:25:59.979 (sent as 280030001)
+280030200	Easy_ZakumBoss_	Zakum's Altar <Easy>, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:25:32.448
+302010100	merchant_	Escort Hatsar's Servant, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:30:04.237
+302030200	batField_	Forest of Peace Bat Flock 1, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:33:50.795
+302030300	batField_	Forest of Peace Bat Flock 2, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:34:03.483
+302030400	batField_	Forest of Peace Bat Flock 3, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:34:17.515
+302050100	stormField_	White Mage's Trail 1, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:40:31.297
+302050200	stormField_	White Mage's Trail 2, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:40:48.627
+302050300	stormField_	White Mage's Trail 3, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:41:23.440
+350066100	bossBlackHeavenRemaster_Normal_	Guarding Core <Normal>, gms-1112-v272-friend1112 Erel Light 18:53:20.269
+350066300	bossBlackHeavenRemaster_Normal_	Liberated Core <Normal>, gms-1112-v272-friend1112 Erel Light 18:53:36.131
+350066500	bossBlackHeavenRemaster_Normal_	Frenzied Ship <Normal>, gms-1112-v272-friend1112 Erel Light 18:53:50.055
+350066600	bossBlackHeavenRemaster_Normal_	Silent Ship <Normal>, gms-1112-v272-friend1112c Quanah World Bosses 22:35:51.229
+350067100	bossBlackHeavenRemaster_Hard_	Guarding Core <Hard>, gms-1112-v272-friend1112 Erel Light 18:54:26.500
+350067300	bossBlackHeavenRemaster_Hard_	Liberated Core <Hard>, gms-1112-v272-friend1112 Erel Light 18:55:37.415
+350067500	bossBlackHeavenRemaster_Hard_	Frenzied Ship <Hard>, gms-1112-v272-friend1112 Erel Light 18:57:10.187
+350067600	bossBlackHeavenRemaster_Hard_	Silent Ship <Hard>, gms-1112-v272-friend1112 Erel Light 18:57:39.908
+350069600	bossBlackHeavenRemaster_Normal_	Core Entrance <Normal>, gms-1112-v272-friend1112 Erel Light 18:53:13.477
+350069700	bossBlackHeavenRemaster_Hard_	Core Entrance <Hard>, gms-1112-v272-friend1112 Erel Light 18:54:17.588
+350160100	Demian_Hard_	World Tree Summit <Hard>, gms-1112-v272-friend1112 Erel Light 18:58:19.030
+350160140	Demian_Hard_	World Tree Summit <Hard>, gms-1112-v272-friend1112 Erel Light 19:00:57.021
+350160180	Demian_Hard_	World Tree Summit <Hard>, gms-1112-v272-friend1112 Erel Light 19:02:03.623
+350160200	Demian_Normal_	World Tree Summit <Normal>, gms-1112-v272-friend1112c Quanah World Bosses 22:25:02.814
+350160240	Demian_Normal_	World Tree Summit <Normal>, gms-1112-v272-friend1112c Quanah World Bosses 22:27:57.739
+350160280	Demian_Normal_	World Tree Summit <Normal>, gms-1112-v272-friend1112c Quanah World Bosses 22:30:55.948
+350160500	Demian_Normal_	Path to the World Tree Summit <Normal>, gms-1112-v272-friend1112c Quanah World Bosses 22:24:53.335
+350160600	Demian_Hard_	Path to the World Tree Summit <Hard>, gms-1112-v272-friend1112 Erel Light 18:58:07.837
+401060100	MagnusHard_	Tyrant's Throne <Hard>, gms-1112-v272-friend1112 4 17:42:42.277
+401060400	MagnusHard_	Heliseum Heights Entry <Hard>, gms-1112-v272-friend1112 4 17:42:39.106
+410008120	bossKaring_easy_	Autumn of Lost Color <Easy>, gms-1112-v272-friend1112 272 End Bosses 18:39:00.134
+410009100	bossLimbo_Normal_	Space of Replicated Truth <Normal>, gms-1112-v272-friend1112 272 End Bosses 18:43:57.169
+410014100	bossBaldrix_Normal_	Hallowed Sanctuary <Normal>, gms-1112-v272-friend1112 272 End Bosses 18:48:10.617
+410014200	bossBaldrix_Normal_	Beyond Grace <Normal>, gms-1112-v272-friend1112 272 End Bosses 18:50:58.290
+410014300	bossBaldrix_Normal_	Hostile Sanctum <Normal>, gms-1112-v272-friend1112 272 End Bosses 18:49:03.575
+410020100	bossFirstAdversary_Easy_	Bountiful Bravery <Easy>, gms-1112-v272-friend1112 272 End Bosses 18:36:16.333
+410025100	bossYmir_Normal_	Decadent Banquet Hall <Normal>, gms-1112-v272-friend1112 272 End Bosses 18:40:16.670
+410030700	bossKaring_easy_	Four Seasons Pavilion <Easy>, gms-1112-v272-friend1112 272 End Bosses 18:38:47.914
+410031100	bossLimbo_Normal_	Temple of Tears <Normal>, gms-1112-v272-friend1112 272 End Bosses 18:43:49.442
+410031300	bossBaldrix_Normal_	Phantasmal Night Sanctum <Normal>, gms-1112-v272-friend1112 272 End Bosses 18:48:02.441
+410031500	bossFirstAdversary_Easy_	From Whence Will Flows <Easy>, gms-1112-v272-friend1112 272 End Bosses 18:36:06.526
+410031900	bossYmir_Normal_	Temple of the Radiant Star <Normal>, gms-1112-v272-friend1112 272 End Bosses 18:40:09.537
+693106101	Quanah_Training1_	Proving Fields: Basic 1, gms-1112-v272-friend1112c Quanah World Bosses 22:06:56.124 (sent as 693106102); also as 693106130
+693106401	Quanah_Training1_	Proving Fields: Basic 2, gms-1112-v272-friend1112c Quanah World Bosses 21:51:12.746 (sent as 693106430)
+926200005	quest_1574	Somewhere on the Azwan Lower Floor, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:08:00.838
+931010010	DangerMansion	Guarded Mansion, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:04:49.634
+953020000	mPark3020_	Stage 1: Auto Security Area 1, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:43:47.049
+953020100	mPark3020_	Stage 2: Auto Security Area 2, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:44:00.369
+953020200	mPark3020_	Stage 3: Auto Security Area 3, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:44:14.089
+953020300	mPark3020_	Stage 4: Auto Security Area 4, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:44:31.517
+953020400	mPark3020_	Stage 5: Auto Security Area 5, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:44:44.293
+953020500	mPark3020_	Stage 6: Secret Laboratory, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:44:58.462
+953030000	mPark3030_	Stage 1: Mossy Tree Forest 1, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:46:31.558
+953030100	mPark3030_	Stage 2: Mossy Tree Forest 2, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:46:43.185
+953030200	mPark3030_	Stage 3: Mossy Tree Forest 3, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:46:54.454
+953030300	mPark3030_	Stage 4: Mossy Tree Forest 4, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:47:10.150
+953030400	mPark3030_	Stage 5: Mossy Tree Forest 5, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:47:21.084
+953030500	mPark3030_	Stage 6: Deep Inside the Mossy Tree Forest, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:47:35.997
+954060000	mPark4060_	Stage 1: Spirit Valley 1, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:18:32.212
+954060100	mPark4060_	Stage 2: Spirit Valley 2, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:18:44.909
+954060200	mPark4060_	Stage 3: Spirit Valley 3, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:18:54.674
+954060300	mPark4060_	Stage 4: Spirit Valley 4, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:19:06.079
+954060400	mPark4060_	Stage 5: Spirit Valley 5, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:19:21.244
+954060500	mPark4060_	Stage 6: Spirit Valley 6, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:19:33.109
+954070000	mPark4070_	Stage 1: Weathered Land of Happiness and Rage, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:17:17.227
+954070100	mPark4070_	Stage 2: Weathered Land of Sorrow and Joy, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:17:29.357
+954070200	mPark4070_	Stage 3: Fire Rock Zone, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:17:41.188
+954070300	mPark4070_	Stage 4: Spirit Zone, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:17:55.606
+954070400	mPark4070_	Stage 5: Below the Cave, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:18:05.253
+954070500	mPark4070_	Stage 6: Arma's Hideout, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:18:18.085
+954104000	mPark4104_	Stage 1: Last Horizon, gms-1112-v272-friend1112b lethe 3 20:28:13.461
+954104100	mPark4104_	Stage 2: Last Horizon, gms-1112-v272-friend1112b lethe 3 20:28:24.983
+954104200	mPark4104_	Stage 3: Mysterious Fog, gms-1112-v272-friend1112b lethe 3 20:28:38.115
+954104300	mPark4104_	Stage 4: Mysterious Fog, gms-1112-v272-friend1112b lethe 3 20:28:50.181
+954104400	mPark4104_	Stage 5: Void Current, gms-1112-v272-friend1112b lethe 3 20:29:02.168
+954104500	mPark4104_	Stage 6: Void Current, gms-1112-v272-friend1112b lethe 3 20:29:12.640
+954105000	mPark4105_	Stage 1: Labyrinth of Suffering Interior, gms-1112-v272-friend1112 Monster Park Multi Clear 20:31:57.058
+954105100	mPark4105_	Stage 2: Labyrinth of Suffering Interior, gms-1112-v272-friend1112 Monster Park Multi Clear 20:32:12.075
+954105200	mPark4105_	Stage 3: Labyrinth of Suffering Core, gms-1112-v272-friend1112 Monster Park Multi Clear 20:32:24.431
+954105300	mPark4105_	Stage 4: Labyrinth of Suffering Core, gms-1112-v272-friend1112 Monster Park Multi Clear 20:32:33.891
+954105400	mPark4105_	Stage 5: Labyrinth of Suffering Deep Core, gms-1112-v272-friend1112 Monster Park Multi Clear 20:32:50.910
+954105500	mPark4105_	Stage 6: Labyrinth of Suffering Deep Core, gms-1112-v272-friend1112 Monster Park Multi Clear 20:33:03.738
+993217501	6thSkillStory1_	Somewhere in the Barrier Between Worlds, gms-1112-v272-friend1112b lethe 6 21:09:55.582
+993217531	6thSkillStory2_	Somewhere in the Barrier Between Worlds, gms-1112-v272-friend1112b lethe 6 21:10:19.051
+993217730	6thSkillMission1_	Somewhere Deep Within Sol Erda, gms-1112-v272-friend1112b lethe 6 21:25:54.942
+993217750	6thSkillMission3_	Somewhere Deep Within Sol Erda, gms-1112-v272-friend1112b lethe 6 21:27:35.313
+993217790	6thSkillMission6_	Somewhere Deep Within Sol Erda, gms-1112-v272-friend1112b lethe 6 21:29:37.570
+993236800	2023teraBlink_	World Inside the Hat, gms-1111-v272-lethe-friend 2026-11-11 1928 Channel 1 19:51:46.169; also as 993236802; also as 993236806

@@ -1,0 +1,6 @@
+key	value	unit	scope	source_ref
+pending_cap	5000	points	USER	v271:14458F900;GMS-v263.3.0-2025-10-23
+daily_credit_cap	5000	points	USER_RESET_DAY	Nexon-support-204088489
+monthly_credit_cap	50000	points	USER_RESET_MONTH	Nexon-support-204088489
+pending_expiry	604800000	milliseconds	EARNING	Nexon-support-204088489
+credit_expiry	END_OF_NEXT_MONTH	Pacific-calendar	CREDIT_LOT	Nexon-support-204088489

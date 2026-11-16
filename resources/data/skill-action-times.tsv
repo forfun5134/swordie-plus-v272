@@ -1,0 +1,6 @@
+# How long a cast action of the character lasts: the sum of the frame delays of the action in
+# Character.wz/00002000.img (v272). Lethe: a Dominus skill keeps the vassals sped up and in the field for its action.
+skill	action	ms
+400021168	5thOverlordTemplarOnslaught	510
+400021169	5thOverlordVargarTrident	510
+400021170	5thInvokeOverlordAzrath	510

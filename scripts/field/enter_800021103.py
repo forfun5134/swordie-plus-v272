@@ -1,0 +1,65 @@
+# Oni Forest : End of the Perilous Path (800021103)
+IBARAKI = 9111011
+KAMAITACHI = 9111012
+CRAZED_ONI = 9111019
+BERSERK_ONI = 9111020
+BOX = 37
+BOX_FLIP = 57
+END_OF_THE_PERILOUS_PATH = 800021020
+DUMMY = 62072
+A_MEETING_WITH_KAMAITACHI = 58732
+CLEAR_EXP = 5377700
+
+if sm.hasQuestCompleted(DUMMY):
+    sm.dispose()
+sm.completeQuestNoCheck(DUMMY)
+sm.startQuest(A_MEETING_WITH_KAMAITACHI)
+sm.showClearStageExpWindow(CLEAR_EXP)
+sm.lockInGameUI(True, False)
+sm.sendDelay(1000)
+ibaraki = sm.sendNpcController(IBARAKI, 194, 0)
+sm.showNpcSpecialActionByObjectId(ibaraki, "summon", 0)
+kamaitachi = sm.sendNpcController(KAMAITACHI, 1000, 70)
+sm.showNpcSpecialActionByObjectId(kamaitachi, "summon", 0)
+crazed_oni = sm.sendNpcController(CRAZED_ONI, 800, 70)
+sm.showNpcSpecialActionByObjectId(crazed_oni, "summon", 0)
+berserk_oni = sm.sendNpcController(BERSERK_ONI, 1200, 70)
+sm.showNpcSpecialActionByObjectId(berserk_oni, "summon", 0)
+sm.sendDelay(1000)
+sm.moveNpcByObjectId(ibaraki, False, 320, 200)
+sm.sendDelay(2000)
+sm.speechBalloonForUser(True, 0, 0, "#fnNanum Gothic ExtraBold##fs18#Kamaitachi?", 5000, 1, 0, 0, 0, 4, IBARAKI)
+sm.zoomCamera(900, 1800, 1000, 814, 35)
+sm.sendDelay(900)
+sm.setSpeakerType(3)
+sm.setParam(BOX)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(IBARAKI)
+sm.sendNext("#face0#Kamaitachi? That you? I thought I caught a whiff of your stink on my way here.")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(KAMAITACHI)
+sm.sendSay("#face0#Well if it isn't little Ibaraki! How have you been? Who'd've thought I'd run into you in a place like this? ")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(IBARAKI)
+sm.sendSay("#face0#Now that you mention it, what exactly are YOU doing here?")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(KAMAITACHI)
+sm.sendSay("#face0#Why don't we talk about that AFTER we've dealt with your murderous cousins, eh kiddo?  ")
+sm.showNpcSpecialActionByObjectId(kamaitachi, "attack", 1620)
+sm.sendDelay(1620)
+sm.showNpcSpecialActionByObjectId(crazed_oni, "die1", 0)
+sm.sendDelay(800)
+sm.sendNpcController(crazed_oni, False)
+sm.sendDelay(1000)
+sm.zoomCamera(900, 1800, 1000, -86, 35)
+sm.sendDelay(900)
+sm.setParam(BOX_FLIP)
+sm.sendNext("That... that weasel is talking...")
+sm.zoomCamera(900, 1000, 1000, 814, 35)
+sm.sendDelay(2000)
+sm.sendNpcController(berserk_oni, False)
+sm.sendNpcController(ibaraki, False)
+sm.sendNpcController(kamaitachi, False)
+sm.lockInGameUI(False, True)
+sm.warpInstanceIn(END_OF_THE_PERILOUS_PATH, 0)
+sm.dispose()

@@ -1,0 +1,23 @@
+# 23010 Mysterious Invitation - end
+execfile("scripts/quest/_edelstein_resistance.py")
+
+line(CLAUDINE, "#face8#Welcome, #h0#!", True)
+line(CLAUDINE, "#face2#Surprised to see me? Well, don't be. We've all been waiting for you... Look around. You'll see a lot of faces you recognize.")
+line(CLAUDINE, "#face2#Yes, we're all part of the #b#m310000000# Resistance#k. We live normal lives in town and we pretend to be subservient and meek, but we're actually preparing to fight.")
+line(CLAUDINE, "#face2#Ferdi is our training instructor.")
+line(CLAUDINE, "#face1#Now, I'm sure you're aware of our enemies, but I doubt you've seen their true face.\r\n")
+line(CLAUDINE, "#face1#I'm referring to the #rBlack Wings#k of course. They've come dressed in black to Edelstein to steal our resources...and our freedom.\r\n")
+line(CLAUDINE, "#face1#We pretend to obey the Black Wings. Things are safer that way. But here, in secret, citizens of Edelstein have banded together to fight back.")
+line(CLAUDINE, "#face1#We protect the youth like you by keeping you in the dark. But we never planned to keep it a secret forever.")
+line(CLAUDINE, "#face2#Since you've already seen a glimpse of the Black Wings evil anyway, we'd like to invite you to join the Resistance.")
+line(CLAUDINE, "#face1#But take heed. Once you join the Resistance, you will encounter endless challenges and danger.")
+line(CLAUDINE, "#face1#You could give it your all and sacrifice everything for Edelstein, and in the end...we may fail. We may not be able to defeat the Black Wings.")
+line(CLAUDINE, "#face1#But the people you see here, we've chosen this path because we believe it is the right thing to do.")
+line(CLAUDINE, "#face1#Freedom and peace are worth fighting for, even if we end up losing. That is what it means to be part of the Resistance.")
+if confirm(CLAUDINE, CLAUDINE_RESISTANCE, "#face1#So, #h0#... Will you join us in this dangerous venture?"):
+    line(CLAUDINE, "#face2#I knew you wouldn't be able to resist this opportunity. Good. Next, you must choose a path within the Resistance--a combat specialization.", True)
+    line(CLAUDINE, "#face2#Talk to each Job Instructor and carefully consider their Job descriptions before you #bchoose your path#k. Think about which one your strengths and personality fit best.")
+    line(CLAUDINE, "#face2#Once you've decided, your Job Instructor will make you an official member of the Resistance. From then on, they'll be your mentor and closest ally within the Resistance.")
+    line(CLAUDINE, "#face2#Once you're official, come see me and I'll brief you on our training regimen and your missions.")
+    sm.completeQuest(parentID)
+sm.dispose()

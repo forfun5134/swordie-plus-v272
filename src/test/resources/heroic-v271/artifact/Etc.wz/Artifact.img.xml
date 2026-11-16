@@ -1,0 +1,4081 @@
+<?xml version='1.0' encoding='utf-8'?>
+<imgdir name="Artifact.img">
+  <imgdir name="artifact">
+    <imgdir name="info">
+      <int name="extendPeriod" value="720" />
+      <int name="extendPoint" value="1000" />
+      <int name="changePoint" value="500" />
+      <int name="resetPoint" value="500" />
+      <int name="maxSlotLevel" value="5" />
+    </imgdir>
+    <imgdir name="artifacts">
+      <imgdir name="0">
+        <string name="name" value="Crystal: Orange Mushroom" />
+        <int name="reqLv" value="0" />
+      </imgdir>
+      <imgdir name="1">
+        <string name="name" value="Crystal: Slime" />
+        <int name="reqLv" value="0" />
+      </imgdir>
+      <imgdir name="2">
+        <string name="name" value="Crystal: Horny Mushroom" />
+        <int name="reqLv" value="0" />
+      </imgdir>
+      <imgdir name="3">
+        <string name="name" value="Crystal: Stump" />
+        <int name="reqLv" value="10" />
+      </imgdir>
+      <imgdir name="4">
+        <string name="name" value="Crystal: Stone Golem" />
+        <int name="reqLv" value="20" />
+      </imgdir>
+      <imgdir name="5">
+        <string name="name" value="Crystal: Balrog" />
+        <int name="reqLv" value="30" />
+      </imgdir>
+      <imgdir name="6">
+        <string name="name" value="Crystal: Zakum" />
+        <int name="reqLv" value="40" />
+      </imgdir>
+      <imgdir name="7">
+        <string name="name" value="Crystal: Pink Bean" />
+        <int name="reqLv" value="50" />
+      </imgdir>
+      <imgdir name="8">
+        <string name="name" value="Crystal: Papulatus" />
+        <int name="reqLv" value="60" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="slot">
+      <imgdir name="0">
+        <string name="name" value="Artifact Slot: Stage 1" />
+        <int name="skillLevelPlus" value="1" />
+      </imgdir>
+      <imgdir name="1">
+        <string name="name" value="Artifact Slot: Stage 2" />
+        <int name="skillLevelPlus" value="2" />
+        <int name="enforceSlotPoint" value="1" />
+      </imgdir>
+      <imgdir name="2">
+        <string name="name" value="Artifact Slot: Stage 3" />
+        <int name="skillLevelPlus" value="3" />
+        <int name="enforceSlotPoint" value="2" />
+      </imgdir>
+      <imgdir name="3">
+        <string name="name" value="Artifact Slot: Stage 4" />
+        <int name="skillLevelPlus" value="4" />
+        <int name="enforceSlotPoint" value="2" />
+      </imgdir>
+      <imgdir name="4">
+        <string name="name" value="Artifact Slot: Stage 5" />
+        <int name="skillLevelPlus" value="5" />
+        <int name="enforceSlotPoint" value="3" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="stat">
+      <imgdir name="0">
+        <string name="name" value="Increases All Stats" />
+        <int name="skillCode" value="80003516" />
+      </imgdir>
+      <imgdir name="1">
+        <string name="name" value="Increases Max HP/MP" />
+        <int name="skillCode" value="80003517" />
+      </imgdir>
+      <imgdir name="2">
+        <string name="name" value="Increases Attack Power/Magic ATT" />
+        <int name="skillCode" value="80003518" />
+      </imgdir>
+      <imgdir name="3">
+        <string name="name" value="Increases Damage" />
+        <int name="skillCode" value="80003519" />
+      </imgdir>
+      <imgdir name="4">
+        <string name="name" value="Increases Boss Damage" />
+        <int name="skillCode" value="80003520" />
+      </imgdir>
+      <imgdir name="5">
+        <string name="name" value="Increases Ignore Defense" />
+        <int name="skillCode" value="80003521" />
+      </imgdir>
+      <imgdir name="6">
+        <string name="name" value="Increases Buff Duration" />
+        <int name="skillCode" value="80003522" />
+      </imgdir>
+      <imgdir name="7">
+        <string name="name" value="Increases Skill Cooldown Bypass Chance" />
+        <int name="skillCode" value="80003523" />
+      </imgdir>
+      <imgdir name="8">
+        <string name="name" value="Increases Meso Drop" />
+        <int name="skillCode" value="80003524" />
+      </imgdir>
+      <imgdir name="9">
+        <string name="name" value="Increases Item Drop Rate" />
+        <int name="skillCode" value="80003525" />
+      </imgdir>
+      <imgdir name="10">
+        <string name="name" value="Increases Critical Rate" />
+        <int name="skillCode" value="80003526" />
+      </imgdir>
+      <imgdir name="11">
+        <string name="name" value="Increases Critical Damage" />
+        <int name="skillCode" value="80003527" />
+      </imgdir>
+      <imgdir name="12">
+        <string name="name" value="Increases Bonus EXP" />
+        <int name="skillCode" value="80003528" />
+      </imgdir>
+      <imgdir name="13">
+        <string name="name" value="Increases Status Resistance" />
+        <int name="skillCode" value="80003529" />
+      </imgdir>
+      <imgdir name="14">
+        <string name="name" value="Increases Summon Duration" />
+        <int name="skillCode" value="80003530" />
+      </imgdir>
+      <imgdir name="15">
+        <string name="name" value="Increases Damage of Final Attack Skill" />
+        <int name="skillCode" value="80003531" />
+      </imgdir>
+    </imgdir>
+  </imgdir>
+  <imgdir name="commonMission">
+    <imgdir name="0">
+      <string name="name" value="Hunt 2,000 Enemies Near Your Lv." />
+      <string name="desc" value="Hunt 2,000 Enemies Near Your Lv." />
+      <string name="type" value="mobKill" />
+      <int name="artifactPoint" value="50" />
+      <int name="artifactExp" value="50" />
+      <imgdir name="check">
+        <int name="value" value="2000" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="1">
+      <string name="name" value="Hunt 5,000 Enemies Near Your Lv." />
+      <string name="desc" value="Hunt 5,000 Enemies Near Your Lv." />
+      <string name="type" value="mobKill" />
+      <int name="artifactPoint" value="150" />
+      <int name="artifactExp" value="150" />
+      <imgdir name="check">
+        <int name="value" value="5000" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="2">
+      <string name="name" value="Hunt 10,000 Enemies Near Your Lv." />
+      <string name="desc" value="Hunt 10,000 Enemies Near Your Lv." />
+      <string name="type" value="mobKill" />
+      <int name="artifactPoint" value="200" />
+      <int name="artifactExp" value="200" />
+      <imgdir name="check">
+        <int name="value" value="10000" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="3">
+      <string name="name" value="Hunt 20,000 Enemies Near Your Lv." />
+      <string name="desc" value="Hunt 20,000 Enemies Near Your Lv." />
+      <string name="type" value="mobKill" />
+      <int name="artifactPoint" value="400" />
+      <int name="artifactExp" value="400" />
+      <imgdir name="check">
+        <int name="value" value="20000" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="4">
+      <string name="name" value="Log in 1x per week" />
+      <string name="desc" value="Log in 1x per week" />
+      <string name="type" value="weeklyAttendance" />
+      <int name="artifactPoint" value="100" />
+      <int name="artifactExp" value="100" />
+      <imgdir name="check">
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="5">
+      <string name="name" value="Log in 2x per week" />
+      <string name="desc" value="Log in 2x per week" />
+      <string name="type" value="weeklyAttendance" />
+      <int name="artifactPoint" value="200" />
+      <int name="artifactExp" value="200" />
+      <imgdir name="check">
+        <int name="value" value="2" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="6">
+      <string name="name" value="Log in 3x per week" />
+      <string name="desc" value="Log in 3x per week" />
+      <string name="type" value="weeklyAttendance" />
+      <int name="artifactPoint" value="300" />
+      <int name="artifactExp" value="300" />
+      <imgdir name="check">
+        <int name="value" value="3" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="7">
+      <string name="name" value="Log in 4x per week" />
+      <string name="desc" value="Log in 4x per week" />
+      <string name="type" value="weeklyAttendance" />
+      <int name="artifactPoint" value="600" />
+      <int name="artifactExp" value="600" />
+      <imgdir name="check">
+        <int name="value" value="4" />
+      </imgdir>
+    </imgdir>
+  </imgdir>
+  <imgdir name="huntMission">
+    <int name="maxCount" value="3" />
+    <imgdir name="rankReward">
+      <imgdir name="1">
+        <int name="artifactPoint" value="100" />
+        <int name="artifactExp" value="100" />
+      </imgdir>
+      <imgdir name="2">
+        <int name="artifactPoint" value="150" />
+        <int name="artifactExp" value="150" />
+      </imgdir>
+      <imgdir name="3">
+        <int name="artifactPoint" value="180" />
+        <int name="artifactExp" value="180" />
+      </imgdir>
+      <imgdir name="4">
+        <int name="artifactPoint" value="200" />
+        <int name="artifactExp" value="200" />
+      </imgdir>
+      <imgdir name="5">
+        <int name="artifactPoint" value="250" />
+        <int name="artifactExp" value="250" />
+      </imgdir>
+      <imgdir name="6">
+        <int name="artifactPoint" value="300" />
+        <int name="artifactExp" value="300" />
+      </imgdir>
+      <imgdir name="7">
+        <int name="artifactPoint" value="400" />
+        <int name="artifactExp" value="400" />
+      </imgdir>
+      <imgdir name="8">
+        <int name="artifactPoint" value="500" />
+        <int name="artifactExp" value="500" />
+      </imgdir>
+      <imgdir name="9">
+        <int name="artifactPoint" value="700" />
+        <int name="artifactExp" value="700" />
+      </imgdir>
+      <imgdir name="10">
+        <int name="artifactPoint" value="800" />
+        <int name="artifactExp" value="800" />
+      </imgdir>
+      <imgdir name="11">
+        <int name="artifactPoint" value="900" />
+        <int name="artifactExp" value="900" />
+      </imgdir>
+      <imgdir name="12">
+        <int name="artifactPoint" value="1000" />
+        <int name="artifactExp" value="1000" />
+      </imgdir>
+      <imgdir name="13">
+        <int name="artifactPoint" value="1200" />
+        <int name="artifactExp" value="1200" />
+      </imgdir>
+      <imgdir name="14">
+        <int name="artifactPoint" value="1400" />
+        <int name="artifactExp" value="1400" />
+      </imgdir>
+      <imgdir name="15">
+        <int name="artifactPoint" value="1500" />
+        <int name="artifactExp" value="1500" />
+      </imgdir>
+      <imgdir name="16">
+        <int name="artifactPoint" value="1800" />
+        <int name="artifactExp" value="1800" />
+      </imgdir>
+      <imgdir name="17">
+        <int name="artifactPoint" value="2000" />
+        <int name="artifactExp" value="2000" />
+      </imgdir>
+      <imgdir name="18">
+        <int name="artifactPoint" value="2500" />
+        <int name="artifactExp" value="2500" />
+      </imgdir>
+      <imgdir name="19">
+        <int name="artifactPoint" value="3000" />
+        <int name="artifactExp" value="3000" />
+      </imgdir>
+      <imgdir name="20">
+        <int name="artifactPoint" value="3500" />
+        <int name="artifactExp" value="3500" />
+      </imgdir>
+      <imgdir name="21">
+        <int name="artifactPoint" value="4000" />
+        <int name="artifactExp" value="4000" />
+      </imgdir>
+      <imgdir name="22">
+        <int name="artifactPoint" value="4500" />
+        <int name="artifactExp" value="4500" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="mission">
+      <imgdir name="0">
+        <string name="name" value="Defeat Easy Cygnus" />
+        <string name="desc" value="Defeat Easy Cygnus" />
+        <int name="rank" value="1" />
+        <int name="mobID" value="8850111" />
+      </imgdir>
+      <imgdir name="1">
+        <string name="name" value="Defeat Hard Hilla" />
+        <string name="desc" value="Defeat Hard Hilla" />
+        <int name="rank" value="1" />
+        <int name="mobID" value="8870100" />
+      </imgdir>
+      <imgdir name="2">
+        <string name="name" value="Defeat Chaos Pink Bean" />
+        <string name="desc" value="Defeat Chaos Pink Bean" />
+        <int name="rank" value="1" />
+        <int name="mobID" value="8820212" />
+      </imgdir>
+      <imgdir name="3">
+        <string name="name" value="Defeat Normal Cygnus" />
+        <string name="desc" value="Defeat Normal Cygnus" />
+        <int name="rank" value="2" />
+        <int name="mobID" value="8850011" />
+      </imgdir>
+      <imgdir name="4">
+        <string name="name" value="Defeat Chaos Zakum" />
+        <string name="desc" value="Defeat Chaos Zakum" />
+        <int name="rank" value="2" />
+        <int name="mobID" value="8800102" />
+      </imgdir>
+      <imgdir name="5">
+        <string name="name" value="Defeat Chaos Pierre" />
+        <string name="desc" value="Defeat Chaos Pierre" />
+        <int name="rank" value="3" />
+        <int name="mobID" value="8900003" />
+      </imgdir>
+      <imgdir name="6">
+        <string name="name" value="Defeat Chaos Von Bon" />
+        <string name="desc" value="Defeat Chaos Von Bon" />
+        <int name="rank" value="3" />
+        <int name="mobID" value="8910000" />
+      </imgdir>
+      <imgdir name="7">
+        <string name="name" value="Defeat Chaos Crimson Queen" />
+        <string name="desc" value="Defeat Chaos Crimson Queen" />
+        <int name="rank" value="3" />
+        <int name="mobID" value="8920006" />
+      </imgdir>
+      <imgdir name="8">
+        <string name="name" value="Defeat Hard Magnus" />
+        <string name="desc" value="Defeat Hard Magnus" />
+        <int name="rank" value="4" />
+        <int name="mobID" value="8880000" />
+      </imgdir>
+      <imgdir name="9">
+        <string name="name" value="Defeat Chaos Vellum" />
+        <string name="desc" value="Defeat Chaos Vellum" />
+        <int name="rank" value="4" />
+        <int name="mobID" value="8930000" />
+      </imgdir>
+      <imgdir name="10">
+        <string name="name" value="Defeat Chaos Papulatus" />
+        <string name="desc" value="Defeat Chaos Papulatus" />
+        <int name="rank" value="4" />
+        <int name="mobID" value="8500022" />
+      </imgdir>
+      <imgdir name="11">
+        <string name="name" value="Defeat Normal Lotus" />
+        <string name="desc" value="Defeat Normal Lotus" />
+        <int name="rank" value="5" />
+        <int name="mobID" value="8881103" />
+      </imgdir>
+      <imgdir name="12">
+        <string name="name" value="Defeat Normal Damien" />
+        <string name="desc" value="Defeat Normal Damien" />
+        <int name="rank" value="5" />
+        <int name="mobID" value="8880111" />
+      </imgdir>
+      <imgdir name="13">
+        <string name="name" value="Defeat Normal Guardian Angel Slime" />
+        <string name="desc" value="Defeat Normal Guardian Angel Slime" />
+        <int name="rank" value="5" />
+        <int name="mobID" value="8880726" />
+      </imgdir>
+      <imgdir name="14">
+        <string name="name" value="Defeat Easy Lucid" />
+        <string name="desc" value="Defeat Easy Lucid" />
+        <int name="rank" value="6" />
+        <int name="mobID" value="8880156" />
+      </imgdir>
+      <imgdir name="15">
+        <string name="name" value="Defeat Easy Will" />
+        <string name="desc" value="Defeat Easy Will" />
+        <int name="rank" value="6" />
+        <int name="mobID" value="8880362" />
+      </imgdir>
+      <imgdir name="16">
+        <string name="name" value="Defeat Normal Lucid" />
+        <string name="desc" value="Defeat Normal Lucid" />
+        <int name="rank" value="7" />
+        <int name="mobID" value="8880167" />
+      </imgdir>
+      <imgdir name="17">
+        <string name="name" value="Defeat Normal Will" />
+        <string name="desc" value="Defeat Normal Will" />
+        <int name="rank" value="7" />
+        <int name="mobID" value="8880342" />
+      </imgdir>
+      <imgdir name="18">
+        <string name="name" value="Defeat Normal Gloom" />
+        <string name="desc" value="Defeat Normal Gloom" />
+        <int name="rank" value="8" />
+        <int name="mobID" value="8644650" />
+      </imgdir>
+      <imgdir name="19">
+        <string name="name" value="Defeat Normal Darknell" />
+        <string name="desc" value="Defeat Normal Darknell" />
+        <int name="rank" value="8" />
+        <int name="mobID" value="8645009" />
+      </imgdir>
+      <imgdir name="20">
+        <string name="name" value="Defeat Hard Damien" />
+        <string name="desc" value="Defeat Hard Damien" />
+        <int name="rank" value="9" />
+        <int name="mobID" value="8880101" />
+      </imgdir>
+      <imgdir name="21">
+        <string name="name" value="Defeat Hard Lotus" />
+        <string name="desc" value="Defeat Hard Lotus" />
+        <int name="rank" value="9" />
+        <int name="mobID" value="8881153" />
+      </imgdir>
+      <imgdir name="22">
+        <string name="name" value="Defeat Hard Lucid" />
+        <string name="desc" value="Defeat Hard Lucid" />
+        <int name="rank" value="10" />
+        <int name="mobID" value="8880177" />
+      </imgdir>
+      <imgdir name="23">
+        <string name="name" value="Defeat Hard Will" />
+        <string name="desc" value="Defeat Hard Will" />
+        <int name="rank" value="10" />
+        <int name="mobID" value="8880302" />
+      </imgdir>
+      <imgdir name="24">
+        <string name="name" value="Defeat Normal Verus Hilla" />
+        <string name="desc" value="Defeat Normal Verus Hilla" />
+        <int name="rank" value="10" />
+        <int name="mobID" value="8880450" />
+      </imgdir>
+      <imgdir name="25">
+        <string name="name" value="Defeat Chaos Guardian Angel Slime" />
+        <string name="desc" value="Defeat Chaos Guardian Angel Slime" />
+        <int name="rank" value="11" />
+        <int name="mobID" value="8880725" />
+      </imgdir>
+      <imgdir name="26">
+        <string name="name" value="Defeat Chaos Gloom" />
+        <string name="desc" value="Defeat Chaos Gloom" />
+        <int name="rank" value="11" />
+        <int name="mobID" value="8644655" />
+      </imgdir>
+      <imgdir name="27">
+        <string name="name" value="Defeat Hard Darknell" />
+        <string name="desc" value="Defeat Hard Darknell" />
+        <int name="rank" value="12" />
+        <int name="mobID" value="8645066" />
+      </imgdir>
+      <imgdir name="28">
+        <string name="name" value="Defeat Hard Verus Hilla" />
+        <string name="desc" value="Defeat Hard Verus Hilla" />
+        <int name="rank" value="12" />
+        <int name="mobID" value="8880410" />
+      </imgdir>
+      <imgdir name="29">
+        <string name="name" value="Defeat Normal Chosen Seren" />
+        <string name="desc" value="Defeat Normal Chosen Seren" />
+        <int name="rank" value="13" />
+        <int name="mobID" value="8880644" />
+      </imgdir>
+      <imgdir name="30">
+        <string name="name" value="Defeat Easy Kalos the Guardian" />
+        <string name="desc" value="Defeat Easy Kalos the Guardian" />
+        <int name="rank" value="14" />
+        <int name="mobID" value="8881018" />
+      </imgdir>
+      <imgdir name="31">
+        <string name="name" value="Defeat Easy Kaling" />
+        <string name="desc" value="Defeat Easy Kaling" />
+        <int name="rank" value="15" />
+        <int name="mobID" value="8880915" />
+      </imgdir>
+      <imgdir name="32">
+        <string name="name" value="Defeat Hard Chosen Seren" />
+        <string name="desc" value="Defeat Hard Chosen Seren" />
+        <int name="rank" value="15" />
+        <int name="mobID" value="8880614" />
+      </imgdir>
+      <imgdir name="33">
+        <string name="name" value="Defeat Normal Kalos the Guardian" />
+        <string name="desc" value="Defeat Normal Kalos the Guardian" />
+        <int name="rank" value="16" />
+        <int name="mobID" value="8880808" />
+      </imgdir>
+      <imgdir name="34">
+        <string name="name" value="Defeat Normal Kaling" />
+        <string name="desc" value="Defeat Normal Kaling" />
+        <int name="rank" value="17" />
+        <int name="mobID" value="8880845" />
+      </imgdir>
+      <imgdir name="35">
+        <string name="name" value="Defeat Chaos Kalos the Guardian" />
+        <string name="desc" value="Defeat Chaos Kalos the Guardian" />
+        <int name="rank" value="19" />
+        <int name="mobID" value="8881038" />
+      </imgdir>
+      <imgdir name="36">
+        <string name="name" value="Defeat Hard Kaling" />
+        <string name="desc" value="Defeat Hard Kaling" />
+        <int name="rank" value="20" />
+        <int name="mobID" value="8880945" />
+      </imgdir>
+      <imgdir name="37">
+        <string name="name" value="Defeat Extreme Chosen Seren" />
+        <string name="desc" value="Defeat Extreme Chosen Seren" />
+        <int name="rank" value="20" />
+        <int name="mobID" value="8880664" />
+      </imgdir>
+      <imgdir name="38">
+        <string name="name" value="Defeat Extreme Kalos the Guardian" />
+        <string name="desc" value="Defeat Extreme Kalos the Guardian" />
+        <int name="rank" value="21" />
+        <int name="mobID" value="8881058" />
+      </imgdir>
+      <imgdir name="39">
+        <string name="name" value="Defeat Extreme Kaling" />
+        <string name="desc" value="Defeat Extreme Kaling" />
+        <int name="rank" value="22" />
+        <int name="mobID" value="8880975" />
+      </imgdir>
+      <imgdir name="40">
+        <string name="name" value="Defeat Extreme Lotus" />
+        <string name="desc" value="Defeat Extreme Lotus" />
+        <int name="rank" value="16" />
+        <int name="mobID" value="8881203" />
+      </imgdir>
+      <imgdir name="41">
+        <string name="name" value="Defeat Normal Limbo" />
+        <string name="desc" value="Defeat Normal Limbo" />
+        <int name="rank" value="18" />
+        <int name="mobID" value="8881334" />
+      </imgdir>
+      <imgdir name="42">
+        <string name="name" value="Defeat Hard Limbo" />
+        <string name="desc" value="Defeat Hard Limbo" />
+        <int name="rank" value="20" />
+        <int name="mobID" value="8881384" />
+      </imgdir>
+      <imgdir name="43">
+        <string name="name" value="Defeat Normal Baldrix" />
+        <string name="desc" value="Defeat Normal Baldrix" />
+        <int name="rank" value="19" />
+        <int name="mobID" value="8881624" />
+      </imgdir>
+      <imgdir name="44">
+        <string name="name" value="Defeat Hard Baldrix" />
+        <string name="desc" value="Defeat Hard Baldrix" />
+        <int name="rank" value="21" />
+        <int name="mobID" value="8881674" />
+      </imgdir>
+      <imgdir name="45">
+        <string name="name" value="Defeat Easy First Adversary" />
+        <string name="desc" value="Defeat Easy First Adversary" />
+        <int name="rank" value="14" />
+        <int name="mobID" value="8881715" />
+      </imgdir>
+      <imgdir name="46">
+        <string name="name" value="Defeat Normal First Adversary" />
+        <string name="desc" value="Defeat Normal First Adversary" />
+        <int name="rank" value="16" />
+        <int name="mobID" value="8881745" />
+      </imgdir>
+      <imgdir name="47">
+        <string name="name" value="Defeat Hard First Adversary" />
+        <string name="desc" value="Defeat Hard First Adversary" />
+        <int name="rank" value="19" />
+        <int name="mobID" value="8881775" />
+      </imgdir>
+      <imgdir name="48">
+        <string name="name" value="Defeat Extreme First Adversary" />
+        <string name="desc" value="Defeat Extreme First Adversary" />
+        <int name="rank" value="21" />
+        <int name="mobID" value="8881805" />
+      </imgdir>
+      <imgdir name="49">
+        <string name="name" value="Defeat Normal Malefic Star" />
+        <string name="desc" value="Defeat Normal Malefic Star" />
+        <int name="rank" value="17" />
+        <int name="mobID" value="8881904" />
+      </imgdir>
+      <imgdir name="50">
+        <string name="name" value="Defeat Hard Malefic Star" />
+        <string name="desc" value="Defeat Hard Malefic Star" />
+        <int name="rank" value="20" />
+        <int name="mobID" value="8881954" />
+      </imgdir>
+      <imgdir name="51">
+        <string name="name" value="Defeat Normal Jupiter" />
+        <string name="desc" value="Defeat Normal Jupiter" />
+        <int name="rank" value="19" />
+        <int name="mobID" value="8882013" />
+      </imgdir>
+      <imgdir name="52">
+        <string name="name" value="Defeat Hard Jupiter" />
+        <string name="desc" value="Defeat Hard Jupiter" />
+        <int name="rank" value="21" />
+        <int name="mobID" value="8882063" />
+      </imgdir>
+      <imgdir name="1000">
+        <string name="name" value="Defeat Princess No" />
+        <string name="desc" value="Defeat Princess No" />
+        <int name="rank" value="3" />
+        <int name="mobID" value="9450022" />
+      </imgdir>
+      <imgdir name="1001">
+        <string name="name" value="Defeat Mitsuhide" />
+        <string name="desc" value="Defeat Mitsuhide" />
+        <int name="rank" value="5" />
+        <int name="mobID" value="9601938" />
+      </imgdir>
+    </imgdir>
+  </imgdir>
+  <imgdir name="specialMission">
+    <imgdir name="0">
+      <string name="name" value="Reach Nameless Legion Rank II" />
+      <string name="desc" value="Reach Nameless Legion Rank II" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="18771" />
+        <string name="key" value="rank" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="102" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="1">
+      <string name="name" value="Reach Nameless Legion Rank IV" />
+      <string name="desc" value="Reach Nameless Legion Rank IV" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="18771" />
+        <string name="key" value="rank" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="104" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="2">
+      <string name="name" value="Reach Renowned Legion Rank I" />
+      <string name="desc" value="Reach Renowned Legion Rank I" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="18771" />
+        <string name="key" value="rank" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="201" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="3">
+      <string name="name" value="Reach Renowned Legion Rank III" />
+      <string name="desc" value="Reach Renowned Legion Rank III" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="18771" />
+        <string name="key" value="rank" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="203" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="4">
+      <string name="name" value="Reach Renowned Legion Rank V" />
+      <string name="desc" value="Reach Renowned Legion Rank V" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="18771" />
+        <string name="key" value="rank" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="205" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="5">
+      <string name="name" value="Reach Heroic Legion Rank II" />
+      <string name="desc" value="Reach Heroic Legion Rank II" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="18771" />
+        <string name="key" value="rank" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="302" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="6">
+      <string name="name" value="Reach Heroic Legion Rank IV" />
+      <string name="desc" value="Reach Heroic Legion Rank IV" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="18771" />
+        <string name="key" value="rank" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="304" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="7">
+      <string name="name" value="Reach Legendary Legion Rank I" />
+      <string name="desc" value="Reach Legendary Legion Rank I" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="18771" />
+        <string name="key" value="rank" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="401" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="8">
+      <string name="name" value="Reach Legendary Legion Rank III" />
+      <string name="desc" value="Reach Legendary Legion Rank III" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="18771" />
+        <string name="key" value="rank" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="403" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="9">
+      <string name="name" value="Reach Legendary Legion Rank V" />
+      <string name="desc" value="Reach Legendary Legion Rank V" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="2000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="18771" />
+        <string name="key" value="rank" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="405" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="10">
+      <string name="name" value="Reach Supreme Legion Rank II" />
+      <string name="desc" value="Reach Supreme Legion Rank II" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="2000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="18771" />
+        <string name="key" value="rank" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="502" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="11">
+      <string name="name" value="Reach Supreme Legion Rank IV" />
+      <string name="desc" value="Reach Supreme Legion Rank IV" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="2000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="18771" />
+        <string name="key" value="rank" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="504" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="12">
+      <string name="name" value="Complete Vanishing Journey Area Quest" />
+      <string name="desc" value="Complete Vanishing Journey Area Quest [Arcane Symbol: Vanishing Journey]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="34120" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="13">
+      <string name="name" value="Complete Reverse City Area Quest" />
+      <string name="desc" value="Complete Reverse City Area Quest [Surviving in the Backward City]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="37620" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="14">
+      <string name="name" value="Complete Chu Chu Island Area Quest" />
+      <string name="desc" value="Complete Chu Chu Island Area Quest [Goodbye, Chu Chu Island]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="34218" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="15">
+      <string name="name" value="Complete Yum Yum Island Area Quest" />
+      <string name="desc" value="Complete Yum Yum Island Area Quest [The Traveler and the Follower]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="37726" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="16">
+      <string name="name" value="Complete Lachelein Area Quest" />
+      <string name="desc" value="Complete Lachelein Area Quest [Decisive Battle]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="34331" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="17">
+      <string name="name" value="Complete Arcana Area Quest" />
+      <string name="desc" value="Complete Arcana Area Quest [The Harmony of the Forest]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="34478" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="18">
+      <string name="name" value="Complete Morass Area Quest" />
+      <string name="desc" value="Complete Morass Area Quest [The Swamp Remains]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="34272" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="19">
+      <string name="name" value="Complete Esfera Area Quest" />
+      <string name="desc" value="Complete Esfera Area Quest [Mirrors in Mirrors]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="37871" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="20">
+      <string name="name" value="Complete Sellas Area Quest" />
+      <string name="desc" value="Complete Sellas Area Quest [Secret of the Light]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="37921" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="21">
+      <string name="name" value="Complete Moonbridge Area Quest" />
+      <string name="desc" value="Complete Moonbridge Area Quest [Clear Path]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="35632" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="22">
+      <string name="name" value="Complete Labyrinth of Suffering Area Quest" />
+      <string name="desc" value="Complete Labyrinth of Suffering Area Quest [Source of Suffering]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="36772" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="23">
+      <string name="name" value="Complete Limina Area Quest" />
+      <string name="desc" value="Complete Limina Area Quest [Defying Destiny]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="35815" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="24">
+      <string name="name" value="Complete Cernium Area Quest" />
+      <string name="desc" value="Complete Cernium Area Quest [Defensive Tactics]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39921" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="25">
+      <string name="name" value="Complete Hotel Arcus Area Quest" />
+      <string name="desc" value="Complete Hotel Arcus Area Quest ['Til We Meet Again]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="38120" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="26">
+      <string name="name" value="Complete Odium Area Quest" />
+      <string name="desc" value="Complete Odium Area Quest [Chaos Laid to Rest]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="38319" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="27">
+      <string name="name" value="Complete Shangri-La Area Quest" />
+      <string name="desc" value="Complete Shangri-La Area Quest [One Who Arrived in Paradise]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="38404" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="28">
+      <string name="name" value="Complete Arteria Area Quest" />
+      <string name="desc" value="Complete Arteria Area Quest [Postwar Settlement]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="38653" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="29">
+      <string name="name" value="Complete Carcion Area Quest" />
+      <string name="desc" value="Complete Carcion Area Quest [A Message from Across the Continent]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="38702" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="30">
+      <string name="name" value="Complete Ellinel Fairy Academy Quest" />
+      <string name="desc" value="Complete Ellinel Fairy Academy Quest [Honorary Fairy Professor]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="32130" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="31">
+      <string name="name" value="Complete Gold Beach Quest" />
+      <string name="desc" value="Complete Gold Beach Quest [Beach Bum]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="2976" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="32">
+      <string name="name" value="Complete Riena Strait Quest" />
+      <string name="desc" value="Complete Riena Strait Quest [The Deckhand]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="32195" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="33">
+      <string name="name" value="Complete Secret Forest of Elodin Quest" />
+      <string name="desc" value="Complete Secret Forest of Elodin Quest [Problem Solved!]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="37179" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="34">
+      <string name="name" value="Complete Mushroom Castle Quest" />
+      <string name="desc" value="Complete Mushroom Castle Quest [Violetta's Knight]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="30071" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="35">
+      <string name="name" value="Complete Sleepywood Quest" />
+      <string name="desc" value="Complete Sleepywood Quest [Danger Seeker]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="2296" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="36">
+      <string name="name" value="Complete Orbis Quest" />
+      <string name="desc" value="Complete Orbis Quest [Helping the Orbis Locals]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3160" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="37">
+      <string name="name" value="Complete Aqua Road Quest" />
+      <string name="desc" value="Complete Aqua Road Quest [Hughes's New Experiment]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3101" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="38">
+      <string name="name" value="Complete Verne Mine Quest" />
+      <string name="desc" value="Complete Verne Mine Quest [Call from the Alliance]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="23195" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="39">
+      <string name="name" value="Complete Ariant Quest" />
+      <string name="desc" value="Complete Ariant Quest [Ariant Culture Expert]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="36000" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="40">
+      <string name="name" value="Complete Magatia's Secret Quest" />
+      <string name="desc" value="Complete Magatia's Secret Quest [Magatia's Alchemist]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3386" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="41">
+      <string name="name" value="Complete Ellin Forest Quest" />
+      <string name="desc" value="Complete Ellin Forest Quest [History Has Not Changed]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="36367" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="42">
+      <string name="name" value="Complete Leafre Quest" />
+      <string name="desc" value="Complete Leafre Quest [Getting Advice from Grendel the Really Old 2]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3710" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="43">
+      <string name="name" value="Complete Heliseum Quest" />
+      <string name="desc" value="Complete Heliseum Quest [Heliseum or Bust]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="38833" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="44">
+      <string name="name" value="Complete Ludibrium Quest" />
+      <string name="desc" value="Complete Ludibrium Quest [Ludibrium Sheriff]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3265" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="45">
+      <string name="name" value="Complete Lion King's Castle Quest" />
+      <string name="desc" value="Complete Lion King's Castle Quest [Heart of a Lion]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3154" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="46">
+      <string name="name" value="Complete Fantasy Theme World Quest" />
+      <string name="desc" value="Complete Fantasy Theme World Quest [Thrills, Chills, and Honesty]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="31386" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="47">
+      <string name="name" value="Complete Korean Folk Town Quest" />
+      <string name="desc" value="Complete Korean Folk Town Quest [Wiz's Gratitude]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="30458" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="48">
+      <string name="name" value="Complete Crimsonheart Quest" />
+      <string name="desc" value="Complete Crimsonheart Quest [Castle Visit]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="31266" />
+      </imgdir>
+      <int name="disabled" value="1" />
+    </imgdir>
+    <imgdir name="49">
+      <string name="name" value="Complete Golden Temple Quest" />
+      <string name="desc" value="Complete Golden Temple Quest [Seeker of Gilded Truth]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3872" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="50">
+      <string name="name" value="Complete Partem Ruins Quest" />
+      <string name="desc" value="Complete Partem Ruins Quest [Very Real Cursed Spellbook]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="35980" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="51">
+      <string name="name" value="Complete Temple of Time Quest" />
+      <string name="desc" value="Complete Temple of Time Quest [The One Who Walks Down the Road to Oblivion 5]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3519" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="52">
+      <string name="name" value="Complete Kerning Tower Quest" />
+      <string name="desc" value="Complete Kerning Tower Quest [Jackpot Entertainment Co-CEO?!]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="34432" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="53">
+      <string name="name" value="Complete Stone Colossus Quest" />
+      <string name="desc" value="Complete Stone Colossus Quest [An Equal Among Giants]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="31352" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="54">
+      <string name="name" value="Complete Henesys Ruins Quest" />
+      <string name="desc" value="Complete Henesys Ruins Quest [Rise from Ruins]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="31091" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="55">
+      <string name="name" value="Complete Omega Sector Quest" />
+      <string name="desc" value="Complete Omega Sector Quest [The White M-Forcer]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3496" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="56">
+      <string name="name" value="Complete Kritias Quest" />
+      <string name="desc" value="Complete Kritias Quest [The Truth Behind Kritias]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="32541" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="57">
+      <string name="name" value="Complete Detective Rave's Case Notes Quest" />
+      <string name="desc" value="Complete Detective Rave's Case Notes Quest [Why Would You Bring That?!]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="37122" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="58">
+      <string name="name" value="Complete Twilight Perion Quest" />
+      <string name="desc" value="Complete Twilight Perion Quest [Twilight Warrior]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="31093" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="59">
+      <string name="name" value="Complete Fox Valley Quest" />
+      <string name="desc" value="Complete Fox Valley Quest [Once a Crew Member, Always a Crew Member]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="34765" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="60">
+      <string name="name" value="Complete Haven Quest" />
+      <string name="desc" value="Complete Haven Quest [The Last Visit]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39209" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="61">
+      <string name="name" value="Complete Deserted Camp Quest" />
+      <string name="desc" value="Complete Deserted Camp Quest [Those Who Remained]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="15417" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="62">
+      <string name="name" value="Complete Explorer Story Quest" />
+      <string name="desc" value="Complete Explorer Story Quest [Echoes of the Mysterious Voice]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="36334" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="63">
+      <string name="name" value="Complete Blade Master Story Quest" />
+      <string name="desc" value="Complete Blade Master Story Quest [A Difficult Decision]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="2643" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="64">
+      <string name="name" value="Complete Pathfinder Story Quest" />
+      <string name="desc" value="Complete Pathfinder Story Quest [Beginning Again]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="35930" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="65">
+      <string name="name" value="Complete Cygnus Knights Story Quest" />
+      <string name="desc" value="Complete Cygnus Knights Story Quest [Cygnus, the Transcendent in Waiting]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="36537" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="66">
+      <string name="name" value="Complete Mihile Story Quest" />
+      <string name="desc" value="Complete Mihile Story Quest [The Light That Protects All]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="20320" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="67">
+      <string name="name" value="Complete The Resistance Story Quest" />
+      <string name="desc" value="Complete The Resistance Story Quest [Time To Make a Decision]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="23148" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="68">
+      <string name="name" value="Complete Demon Story Quest" />
+      <string name="desc" value="Complete The Demon Story Quest [Checking on the Temple of Time]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="23291" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="69">
+      <string name="name" value="Complete Xenon Story Quest" />
+      <string name="desc" value="Complete Xenon Story Quest [Human Enough]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="23722" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="70">
+      <string name="name" value="Complete Mercedes Story Quest" />
+      <string name="desc" value="Complete Mercedes Story Quest [Cygnus's Apology]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="24098" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="71">
+      <string name="name" value="Complete Aran Story Quest" />
+      <string name="desc" value="Complete Aran Story Quest [Commander of the Past]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="36955" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="72">
+      <string name="name" value="Complete Phantom Story Quest" />
+      <string name="desc" value="Complete Phantom Story Quest [You Are Not Alone]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="25442" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="73">
+      <string name="name" value="Complete Luminous Story Quest" />
+      <string name="desc" value="Complete Luminous Story Quest [The Tradition]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="25661" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="74">
+      <string name="name" value="Complete Evan Story Quest" />
+      <string name="desc" value="Complete Evan Story Quest [With More People]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="22614" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="75">
+      <string name="name" value="Complete Shade Story Quest" />
+      <string name="desc" value="Complete Shade Story Quest [Gift of the Fox God]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="38194" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="76">
+      <string name="name" value="Complete Kaiser Story Quest" />
+      <string name="desc" value="Complete Kaiser Story Quest [To Fenelle]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="25787" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="77">
+      <string name="name" value="Complete Angelic Buster Story Quest" />
+      <string name="desc" value="Complete Angelic Buster Story Quest [A World Apart!]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="36746" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="78">
+      <string name="name" value="Complete Cadena Story Quest" />
+      <string name="desc" value="Complete Cadena Story Quest [Farewell, Grandis]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="34654" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="79">
+      <string name="name" value="Complete Kain Story Quest" />
+      <string name="desc" value="Complete Kain Story Quest [Memory, Malice, and Death]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39429" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="80">
+      <string name="name" value="Complete Ark Story Quest" />
+      <string name="desc" value="Complete Ark Story Quest [Old Friend, New Enemy]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="34944" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="81">
+      <string name="name" value="Complete Illium Story Quest" />
+      <string name="desc" value="Complete Illium Story Quest [Intrigue]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="34843" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="82">
+      <string name="name" value="Complete Adele Story Quest" />
+      <string name="desc" value="Complete Adele Story Quest [A Hidden Memory 9(2)]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39670" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="83">
+      <string name="name" value="Complete Khali Story Quest" />
+      <string name="desc" value="Complete Khali Story Quest [Ypsilon's Identity]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="36695" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="84">
+      <string name="name" value="Complete Kinesis Story Quest" />
+      <string name="desc" value="Complete Kinesis Story Quest [Sinkhole Sunk]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="22860" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="85">
+      <string name="name" value="Complete Zero Story Quest" />
+      <string name="desc" value="Complete Zero Story Quest [Alpha and Omega]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="40980" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="86">
+      <string name="name" value="Complete Hoyoung Story Quest" />
+      <string name="desc" value="Complete Hoyoung Story Quest [Sealing the Fiends: The Final Act 2]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39568" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="87">
+      <string name="name" value="Complete Lara Story Quest" />
+      <string name="desc" value="Complete Lara Story Quest [Beyond Narin Town]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="36236" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="88">
+      <string name="name" value="Complete Black Heaven Act 1" />
+      <string name="desc" value="Complete Black Heaven Act 1: Secrets in the Wings" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="33120" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="89">
+      <string name="name" value="Complete Black Heaven Act 2" />
+      <string name="desc" value="Complete Black Heaven Act 2: To War, Lumiere!" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="33121" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="90">
+      <string name="name" value="Complete Black Heaven Act 3" />
+      <string name="desc" value="Complete Black Heaven Act 3: Clash of the Heavens" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="33122" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="91">
+      <string name="name" value="Complete Black Heaven Act 4" />
+      <string name="desc" value="Complete Black Heaven Act 4: Returning Fire" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="33123" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="92">
+      <string name="name" value="Complete Black Heaven Act 5" />
+      <string name="desc" value="Complete Black Heaven Act 5: To the Core!" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="33124" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="93">
+      <string name="name" value="Complete Black Heaven Act 6" />
+      <string name="desc" value="Complete Black Heaven Act 6: Black Heaven" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="33125" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="94">
+      <string name="name" value="Complete Heroes of Maple Act 1" />
+      <string name="desc" value="Complete Heroes of Maple Act 1: Slumbering Dragon Island" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="33910" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="95">
+      <string name="name" value="Complete Heroes of Maple Act 1.5" />
+      <string name="desc" value="Complete Heroes of Maple Act 1.5: Reunion" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="33911" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="96">
+      <string name="name" value="Complete Heroes of Maple Act 2" />
+      <string name="desc" value="Complete Heroes of Maple Act 2: Abraxas" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="33912" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="97">
+      <string name="name" value="Complete Heroes of Maple Act 3" />
+      <string name="desc" value="Complete Heroes of Maple Act 3: Unfamiliar World" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="33913" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="98">
+      <string name="name" value="Complete Heroes of Maple Act 4" />
+      <string name="desc" value="Complete Heroes of Maple Act 4: World Tree" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="33914" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="99">
+      <string name="name" value="Complete FriendStory Episode 1" />
+      <string name="desc" value="Complete FriendStory Episode 1: Cygnus and the New Kid" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="32701" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="100">
+      <string name="name" value="Complete FriendStory Episode 2" />
+      <string name="desc" value="Complete FriendStory Episode 2: Orchid and the Stalker" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="32702" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="101">
+      <string name="name" value="Complete FriendStory Episode 3" />
+      <string name="desc" value="Complete FriendStory Episode 3: Hilla and Magnus, Sittin' In A Tree" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="32703" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="102">
+      <string name="name" value="Complete FriendStory Episode 4" />
+      <string name="desc" value="Complete Episode 4: Cassandra's Tales of Totally Shocking Stuff" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="32704" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="103">
+      <string name="name" value="Complete FriendStory Episode 5" />
+      <string name="desc" value="Complete FriendStory] Episode 5: Students in Crisis" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="32705" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="104">
+      <string name="name" value="Complete FriendStory Episode 6" />
+      <string name="desc" value="Complete FriendStory] Chapter 6: Damien and the Spirit of Rock" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="33530" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="105">
+      <string name="name" value="Complete Grand Athenaeum Episode I" />
+      <string name="desc" value="Complete Grand Athenaeum Episode I: The White Mage" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="32600" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="106">
+      <string name="name" value="Complete Grand Athenaeum Episode II" />
+      <string name="desc" value="Complete Grand Athenaeum Episode II: Empress in Training" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="32601" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="107">
+      <string name="name" value="Complete Grand Athenaeum Episode III" />
+      <string name="desc" value="Complete Grand Athenaeum Episode III: The Black Witch" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="32602" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="108">
+      <string name="name" value="Complete Grand Athenaeum Episode IV" />
+      <string name="desc" value="Complete Grand Athenaeum Episode IV: Winter Bard" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="32699" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="109">
+      <string name="name" value="Complete Grand Athenaeum Episode V" />
+      <string name="desc" value="Complete Grand Athenaeum Episode V: Shadow Alchemist" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="32991" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="110">
+      <string name="name" value="Complete Grand Athenaeum Episode VI" />
+      <string name="desc" value="Complete Grand Athenaeum Episode VI: Sharenian Knights" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="37835" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="111">
+      <string name="name" value="Complete Grand Athenaeum Episode VII" />
+      <string name="desc" value="Complete Grand Athenaeum Episode VII: Sefirot's Gardener" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="38744" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="112">
+      <string name="name" value="Defeat Easy Cygnus for the first time." />
+      <string name="desc" value="Defeat Easy Cygnus for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="200" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39389" />
+        <string name="key" value="8850111" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="113">
+      <string name="name" value="Defeat Hard Hilla for the first time." />
+      <string name="desc" value="Defeat Hard Hilla for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="200" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39389" />
+        <string name="key" value="8870100" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="114">
+      <string name="name" value="Defeat Chaos Pink Bean for the first time." />
+      <string name="desc" value="Defeat Chaos Pink Bean for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="200" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39389" />
+        <string name="key" value="8820212" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="115">
+      <string name="name" value="Defeat Normal Cygnus for the first time." />
+      <string name="desc" value="Defeat Normal Cygnus for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="300" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39389" />
+        <string name="key" value="8850011" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="116">
+      <string name="name" value="Defeat Chaos Zakum for the first time." />
+      <string name="desc" value="Defeat Chaos Zakum for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="300" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39389" />
+        <string name="key" value="8800102" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="117">
+      <string name="name" value="Defeat Chaos Pierre for the first time." />
+      <string name="desc" value="Defeat Chaos Pierre for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="360" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39389" />
+        <string name="key" value="8900003" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="118">
+      <string name="name" value="Defeat Chaos Von Bon for the first time." />
+      <string name="desc" value="Defeat Chaos Von Bon for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="360" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39389" />
+        <string name="key" value="8910000" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="119">
+      <string name="name" value="Defeat Chaos Crimson Queen for the first time." />
+      <string name="desc" value="Defeat Chaos Crimson Queen for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="360" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39389" />
+        <string name="key" value="8920006" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="120">
+      <string name="name" value="Defeat Hard Magnus for the first time." />
+      <string name="desc" value="Defeat Hard Magnus for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="400" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39389" />
+        <string name="key" value="8880000" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="121">
+      <string name="name" value="Defeat Chaos Vellum for the first time." />
+      <string name="desc" value="Defeat Chaos Vellum for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="400" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39389" />
+        <string name="key" value="8930000" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="122">
+      <string name="name" value="Defeat Chaos Papulatus for the first time." />
+      <string name="desc" value="Defeat Chaos Papulatus for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="400" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39389" />
+        <string name="key" value="8500022" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="123">
+      <string name="name" value="Defeat Normal Lotus for the first time." />
+      <string name="desc" value="Defeat Normal Lotus for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39392" />
+        <string name="key" value="8881103" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="124">
+      <string name="name" value="Defeat Normal Damien for the first time." />
+      <string name="desc" value="Defeat Normal Damien for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39389" />
+        <string name="key" value="8880111" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="125">
+      <string name="name" value="Defeat Normal Guardian Angel Slime for the first time." />
+      <string name="desc" value="Defeat Normal Guardian Angel Slime for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8880726" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="126">
+      <string name="name" value="Defeat Easy Lucid for the first time." />
+      <string name="desc" value="Defeat Easy Lucid for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="600" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8880156" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="127">
+      <string name="name" value="Defeat Easy Will for the first time." />
+      <string name="desc" value="Defeat Easy Will for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="600" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8880362" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="128">
+      <string name="name" value="Defeat Normal Lucid for the first time." />
+      <string name="desc" value="Defeat Normal Lucid for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="800" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39389" />
+        <string name="key" value="8880167" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="129">
+      <string name="name" value="Defeat Normal Will for the first time." />
+      <string name="desc" value="Defeat Normal Will for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="800" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39389" />
+        <string name="key" value="8880342" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="130">
+      <string name="name" value="Defeat Normal Gloom for the first time." />
+      <string name="desc" value="Defeat Normal Gloom for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39389" />
+        <string name="key" value="8644650" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="131">
+      <string name="name" value="Defeat Normal Darknell for the first time." />
+      <string name="desc" value="Defeat Normal Darknell for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39389" />
+        <string name="key" value="8645009" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="132">
+      <string name="name" value="Defeat Hard Damien for the first time." />
+      <string name="desc" value="Defeat Hard Damien for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1400" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39389" />
+        <string name="key" value="8880101" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="133">
+      <string name="name" value="Defeat Hard Lotus for the first time." />
+      <string name="desc" value="Defeat Hard Lotus for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1400" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39392" />
+        <string name="key" value="8881153" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="134">
+      <string name="name" value="Defeat Hard Lucid for the first time." />
+      <string name="desc" value="Defeat Hard Lucid for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1600" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8880177" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="135">
+      <string name="name" value="Defeat Hard Will for the first time." />
+      <string name="desc" value="Defeat Hard Will for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1600" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8880302" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="136">
+      <string name="name" value="Defeat Normal Verus Hilla for the first time." />
+      <string name="desc" value="Defeat Normal Verus Hilla for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1600" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8880450" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="137">
+      <string name="name" value="Defeat Chaos Guardian Angel Slime for the first time." />
+      <string name="desc" value="Defeat Chaos Guardian Angel Slime for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1800" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8880725" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="138">
+      <string name="name" value="Defeat Chaos Gloom for the first time." />
+      <string name="desc" value="Defeat Chaos Gloom for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1800" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8644655" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="139">
+      <string name="name" value="Defeat Hard Darknell for the first time." />
+      <string name="desc" value="Defeat Hard Darknell for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="2000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8645066" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="140">
+      <string name="name" value="Defeat Hard Verus Hilla for the first time." />
+      <string name="desc" value="Defeat Hard Verus Hilla for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="2000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8880410" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="141">
+      <string name="name" value="Defeat Normal Chosen Seren for the first time" />
+      <string name="desc" value="Defeat Normal Chosen Seren for the first time" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="2400" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8880644" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="142">
+      <string name="name" value="Defeat Hard Black Mage for the first time." />
+      <string name="desc" value="Defeat Hard Black Mage for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="3000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8880518" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="143">
+      <string name="name" value="Defeat Easy Kalos the Guardian for the first time." />
+      <string name="desc" value="Defeat Easy Kalos the Guardian for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="2800" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8881018" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="144">
+      <string name="name" value="Defeat Easy Kaling for the first time." />
+      <string name="desc" value="Defeat Easy Kaling for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="3000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8880915" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="145">
+      <string name="name" value="Defeat Hard Chosen Seren for the first time" />
+      <string name="desc" value="Defeat Hard Chosen Seren for the first time" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="3000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8880614" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="146">
+      <string name="name" value="Defeat Normal Kalos the Guardian for the first time." />
+      <string name="desc" value="Defeat Normal Kalos the Guardian for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="3600" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8880808" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="147">
+      <string name="name" value="Defeat Normal Kaling for the first time." />
+      <string name="desc" value="Defeat Normal Kaling for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="4000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8880845" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="148">
+      <string name="name" value="Defeat Chaos Kalos the Guardian for the first time." />
+      <string name="desc" value="Defeat Chaos Kalos the Guardian for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="6000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8881038" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="149">
+      <string name="name" value="Defeat Extreme Black Mage for the first time." />
+      <string name="desc" value="Defeat Extreme Black Mage for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="7000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8880548" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="150">
+      <string name="name" value="Defeat Hard Kaling for the first time." />
+      <string name="desc" value="Defeat Hard Kaling for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="7000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8880945" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="151">
+      <string name="name" value="Defeat Extreme Chosen Seren for the first time" />
+      <string name="desc" value="Defeat Extreme Chosen Seren for the first time" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="7000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39390" />
+        <string name="key" value="8880664" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="152">
+      <string name="name" value="Defeat Extreme Kalos the Guardian for the first time." />
+      <string name="desc" value="Defeat Extreme Kalos the Guardian for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="8000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39392" />
+        <string name="key" value="8881058" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="153">
+      <string name="name" value="Defeat Extreme Kaling for the first time." />
+      <string name="desc" value="Defeat Extreme Kaling for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="9000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39392" />
+        <string name="key" value="8880975" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="154">
+      <string name="name" value="Arcane Symbol: Vanishing Journey Gain 20 Levels" />
+      <string name="desc" value="Arcane Symbol: Vanishing Journey Gain 20 Levels" />
+      <string name="type" value="symbolLevelUp" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <string name="type" value="arc" />
+        <int name="itemID" value="1712001" />
+        <int name="value" value="20" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="155">
+      <string name="name" value="Arcane Symbol: Chu Chu Island Gain 20 Levels" />
+      <string name="desc" value="Arcane Symbol: Chu Chu Island Gain 20 Levels" />
+      <string name="type" value="symbolLevelUp" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <string name="type" value="arc" />
+        <int name="itemID" value="1712002" />
+        <int name="value" value="20" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="156">
+      <string name="name" value="Arcane Symbol: Lachelein Gain 20 Levels" />
+      <string name="desc" value="Arcane Symbol: Lachelein Gain 20 Levels" />
+      <string name="type" value="symbolLevelUp" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <string name="type" value="arc" />
+        <int name="itemID" value="1712003" />
+        <int name="value" value="20" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="157">
+      <string name="name" value="Arcane Symbol: Arcana Gain 20 Levels" />
+      <string name="desc" value="Arcane Symbol: Arcana Gain 20 Levels" />
+      <string name="type" value="symbolLevelUp" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <string name="type" value="arc" />
+        <int name="itemID" value="1712004" />
+        <int name="value" value="20" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="158">
+      <string name="name" value="Arcane Symbol: Morass Gain 20 Levels" />
+      <string name="desc" value="Arcane Symbol: Morass Gain 20 Levels" />
+      <string name="type" value="symbolLevelUp" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <string name="type" value="arc" />
+        <int name="itemID" value="1712005" />
+        <int name="value" value="20" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="159">
+      <string name="name" value="Arcane Symbol: Esfera Gain 20 Levels" />
+      <string name="desc" value="Arcane Symbol: Esfera Gain 20 Levels" />
+      <string name="type" value="symbolLevelUp" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <string name="type" value="arc" />
+        <int name="itemID" value="1712006" />
+        <int name="value" value="20" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="160">
+      <string name="name" value="Sacred Symbol: Cernium Gain 11 Levels" />
+      <string name="desc" value="Sacred Symbol: Cernium Gain 11 Levels" />
+      <string name="type" value="symbolLevelUp" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <string name="type" value="aut" />
+        <int name="itemID" value="1713000" />
+        <int name="value" value="11" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="161">
+      <string name="name" value="Sacred Symbol: Arcus Gain 11 Levels" />
+      <string name="desc" value="Sacred Symbol: Arcus Gain 11 Levels" />
+      <string name="type" value="symbolLevelUp" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <string name="type" value="aut" />
+        <int name="itemID" value="1713001" />
+        <int name="value" value="11" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="162">
+      <string name="name" value="Sacred Symbol: Odium Gain 11 Levels" />
+      <string name="desc" value="Sacred Symbol: Odium Gain 11 Levels" />
+      <string name="type" value="symbolLevelUp" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <string name="type" value="aut" />
+        <int name="itemID" value="1713002" />
+        <int name="value" value="11" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="163">
+      <string name="name" value="Sacred Symbol: Shangri-La Gain 11 Levels" />
+      <string name="desc" value="Sacred Symbol: Shangri-La Gain 11 Levels" />
+      <string name="type" value="symbolLevelUp" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <string name="type" value="aut" />
+        <int name="itemID" value="1713003" />
+        <int name="value" value="11" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="164">
+      <string name="name" value="Sacred Symbol: Arteria Gain 11 Levels" />
+      <string name="desc" value="Sacred Symbol: Arteria Gain 11 Levels" />
+      <string name="type" value="symbolLevelUp" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <string name="type" value="aut" />
+        <int name="itemID" value="1713004" />
+        <int name="value" value="11" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="165">
+      <string name="name" value="Sacred Symbol: Carcion Gain 11 Levels" />
+      <string name="desc" value="Sacred Symbol: Carcion Gain 11 Levels" />
+      <string name="type" value="symbolLevelUp" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <string name="type" value="aut" />
+        <int name="itemID" value="1713005" />
+        <int name="value" value="11" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="166">
+      <string name="name" value="Complete [What the Black Mage Left Behind] Quest" />
+      <string name="desc" value="Complete Genesis Weapon Quest [What the Black Mage Left Behind]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="35652" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="167">
+      <string name="name" value="Complete [Traces of Von Leon the Lion King] Quest" />
+      <string name="desc" value="Complete Genesis Weapon Quest [Traces of Von Leon the Lion King]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="35658" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="168">
+      <string name="name" value="Complete [Traces of Arkarium, the Guardian of Time] Quest" />
+      <string name="desc" value="Complete Genesis Weapon Quest [Traces of Arkarium, the Guardian of Time]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="35659" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="169">
+      <string name="name" value="Complete [Traces of the Tyrant Magnus] Quest" />
+      <string name="desc" value="Complete Genesis Weapon Quest [Traces of the Tyrant Magnus]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="35660" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="170">
+      <string name="name" value="Complete [Traces of Lotus, the Wing Master] Quest" />
+      <string name="desc" value="Complete Genesis Weapon Quest [Traces of Lotus, the Wing Master]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="35661" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="171">
+      <string name="name" value="Complete [Traces of Damien, the Sword of Destruction] Quest" />
+      <string name="desc" value="Complete Genesis Weapon Quest [Traces of Damien, the Sword of Destruction]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="35662" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="172">
+      <string name="name" value="Complete [Traces of Will, the King of Spiders] Quest" />
+      <string name="desc" value="Complete Genesis Weapon Quest [Traces of Will, the King of Spiders]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="35663" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="173">
+      <string name="name" value="Complete [Traces of Lucid, Keeper of Nightmares] Quest" />
+      <string name="desc" value="Complete Genesis Weapon Quest [Traces of Lucid, Keeper of Nightmares]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="35664" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="174">
+      <string name="name" value="Complete [Traces of Verus Hilla the Red Witch] Quest" />
+      <string name="desc" value="Complete Genesis Weapon Quest [Traces of Verus Hilla the Red Witch]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="2000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="35665" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="175">
+      <string name="name" value="Clear Undersea Tower 10th Floor" />
+      <string name="desc" value="Clear Undersea Tower 10th Floor" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="42002" />
+        <string name="key" value="tf" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="10" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="176">
+      <string name="name" value="Clear Undersea Tower 20th Floor" />
+      <string name="desc" value="Clear Undersea Tower 20th Floor" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="42002" />
+        <string name="key" value="tf" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="20" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="177">
+      <string name="name" value="Clear Undersea Tower 30th Floor" />
+      <string name="desc" value="Clear Undersea Tower 30th Floor" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="42002" />
+        <string name="key" value="tf" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="30" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="178">
+      <string name="name" value="Clear Undersea Tower 40th Floor" />
+      <string name="desc" value="Clear Undersea Tower 40th Floor" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="42002" />
+        <string name="key" value="tf" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="40" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="179">
+      <string name="name" value="Clear Undersea Tower 50th Floor" />
+      <string name="desc" value="Clear Undersea Tower 50th Floor" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="2000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="42002" />
+        <string name="key" value="tf" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="50" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="180">
+      <string name="name" value="Clear Mu Lung Dojo 10th Floor" />
+      <string name="desc" value="Clear Mu Lung Dojo 10th Floor" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3893" />
+        <string name="key" value="Floor" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="10" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="181">
+      <string name="name" value="Clear Mu Lung Dojo 20th Floor" />
+      <string name="desc" value="Clear Mu Lung Dojo 20th Floor" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3893" />
+        <string name="key" value="Floor" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="20" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="182">
+      <string name="name" value="Clear Mu Lung Dojo 30th Floor" />
+      <string name="desc" value="Clear Mu Lung Dojo 30th Floor" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3893" />
+        <string name="key" value="Floor" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="30" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="183">
+      <string name="name" value="Clear Mu Lung Dojo 40th Floor" />
+      <string name="desc" value="Clear Mu Lung Dojo 40th Floor" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3893" />
+        <string name="key" value="Floor" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="40" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="184">
+      <string name="name" value="Clear Mu Lung Dojo 50th Floor" />
+      <string name="desc" value="Clear Mu Lung Dojo 50th Floor" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3893" />
+        <string name="key" value="Floor" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="50" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="185">
+      <string name="name" value="Clear Mu Lung Dojo 60th Floor" />
+      <string name="desc" value="Clear Mu Lung Dojo 60th Floor" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3893" />
+        <string name="key" value="Floor" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="60" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="186">
+      <string name="name" value="Clear Mu Lung Dojo 70th Floor" />
+      <string name="desc" value="Clear Mu Lung Dojo 70th Floor" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3893" />
+        <string name="key" value="Floor" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="70" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="187">
+      <string name="name" value="Clear Mu Lung Dojo 80th Floor" />
+      <string name="desc" value="Clear Mu Lung Dojo 80th Floor" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3893" />
+        <string name="key" value="Floor" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="80" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="188">
+      <string name="name" value="Clear Mu Lung Dojo 90th Floor" />
+      <string name="desc" value="Clear Mu Lung Dojo 90th Floor" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3893" />
+        <string name="key" value="Floor" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="90" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="189">
+      <string name="name" value="Clear Mu Lung Dojo 100th Floor" />
+      <string name="desc" value="Clear Mu Lung Dojo 100th Floor" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="2000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="3893" />
+        <string name="key" value="Floor" />
+        <string name="compareType" value="greater_than_or_equal_to" />
+        <int name="value" value="100" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="190">
+      <string name="name" value="Acquire [Detective] Title" />
+      <string name="desc" value="Acquire [Detective] Title" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="33309" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="191">
+      <string name="name" value="Acquire [Mission Possible] Medal" />
+      <string name="desc" value="Acquire [Mission Possible] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="33994" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="192">
+      <string name="name" value="Complete [I &lt;3 Orchid] Quest" />
+      <string name="desc" value="Complete [I &lt;3 Orchid] Quest" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="33044" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="193">
+      <string name="name" value="Obtain the [Seven Day Monster Parker] Medal" />
+      <string name="desc" value="Obtain the [Seven Day Monster Parker] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="15188" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="194">
+      <string name="name" value="Obtain the [Party Quest Legendary Collector] Medal" />
+      <string name="desc" value="Obtain the [Party Quest Legendary Collector] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="7898" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="195">
+      <string name="name" value="Obtain the [Tristan's Successor] Medal" />
+      <string name="desc" value="Obtain the [Tristan's Successor] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="2269" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="196">
+      <string name="name" value="Obtain the [Veteran Hunter] Medal" />
+      <string name="desc" value="Obtain the [Veteran Hunter] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29922" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="197">
+      <string name="name" value="Obtain the [Celebrity!] Medal" />
+      <string name="desc" value="Obtain the [Celebrity!] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29002" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="198">
+      <string name="name" value="Obtain [The One Who Has Godly Control] Medal" />
+      <string name="desc" value="Obtain [The One Who Has Godly Control] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="33570" />
+      </imgdir>
+      <int name="disabled" value="1" />
+    </imgdir>
+    <imgdir name="199">
+      <string name="name" value="Obtain the [Beginner Explorer] Medal" />
+      <string name="desc" value="Obtain the [Beginner Explorer] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29005" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="200">
+      <string name="name" value="Obtain the [Sleepywood Explorer] Medal" />
+      <string name="desc" value="Obtain the [Sleepywood Explorer] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29014" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="201">
+      <string name="name" value="Obtain the [El Nath Mts. Explorer] Medal" />
+      <string name="desc" value="Obtain the [El Nath Mts. Explorer] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29006" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="202">
+      <string name="name" value="Obtain the [Ludus Lake Explorer] Medal" />
+      <string name="desc" value="Obtain the [Ludus Lake Explorer] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29007" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="203">
+      <string name="name" value="Obtain the [Undersea Explorer] Medal" />
+      <string name="desc" value="Obtain the [Undersea Explorer] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29008" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="204">
+      <string name="name" value="Obtain the [Mu Lung Explorer] Medal" />
+      <string name="desc" value="Obtain the [Mu Lung Explorer] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29009" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="205">
+      <string name="name" value="Obtain the [Nihal Desert Explorer] Medal" />
+      <string name="desc" value="Obtain the [Nihal Desert Explorer] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29010" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="206">
+      <string name="name" value="Obtain the [Minar Forest Explorer] Medal" />
+      <string name="desc" value="Obtain the [Minar Forest Explorer] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29011" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="207">
+      <string name="name" value="Obtain the [Victoria Explorer] Medal" />
+      <string name="desc" value="Obtain the [Victoria Explorer] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29015" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="208">
+      <string name="name" value="Obtain the [Ossyria Explorer] Medal" />
+      <string name="desc" value="Obtain the [Ossyria Explorer] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29012" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="209">
+      <string name="name" value="Obtain the [Maple Explorer] Medal" />
+      <string name="desc" value="Obtain the [Maple Explorer] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29013" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="210">
+      <string name="name" value="Obtain [The One Who's Touched the Sky] Medal" />
+      <string name="desc" value="Obtain [The One Who's Touched the Sky] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29004" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="211">
+      <string name="name" value="Obtain the [Spirit Diviner] Medal" />
+      <string name="desc" value="Obtain the [Spirit Diviner] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29016" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="212">
+      <string name="name" value="Obtain the [Spirit Walker] Medal" />
+      <string name="desc" value="Obtain the [Spirit Walker] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29017" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="213">
+      <string name="name" value="Obtain the [Soul Guardian] Medal" />
+      <string name="desc" value="Obtain the [Soul Guardian] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29018" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="214">
+      <string name="name" value="Obtain the [Saint Exorcist] Medal" />
+      <string name="desc" value="Obtain the [Saint Exorcist] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29019" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="215">
+      <string name="name" value="Obtain the [Diligent Explorer] Medal" />
+      <string name="desc" value="Obtain the [Diligent Explorer] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29003" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="216">
+      <string name="name" value="Obtain the [Lovely Pet Owner] Medal" />
+      <string name="desc" value="Obtain the [Lovely Pet Owner] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="29507" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="217">
+      <string name="name" value="Obtain the [Victoria Monster Collector] Medal" />
+      <string name="desc" value="Obtain the [Victoria Monster Collector] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="15251" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="218">
+      <string name="name" value="Obtain the [Victoria Monster Master] Medal" />
+      <string name="desc" value="Obtain the [Victoria Monster Master] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="15252" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="219">
+      <string name="name" value="Obtain the [Island Explorer] Medal" />
+      <string name="desc" value="Obtain the [Island Explorer] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="15261" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="220">
+      <string name="name" value="Obtain the [Edelstein Monster Collector] Medal" />
+      <string name="desc" value="Obtain the [Edelstein Monster Collector] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="15253" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="221">
+      <string name="name" value="Obtain the [El Nath Monster Collector] Medal" />
+      <string name="desc" value="Obtain the [El Nath Monster Collector] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="15254" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="222">
+      <string name="name" value="Obtain the [Ludibrium's Collector] Medal" />
+      <string name="desc" value="Obtain the [Ludibrium's Collector] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="15255" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="223">
+      <string name="name" value="Obtain the [Deep Sea Monster Collector] Medal" />
+      <string name="desc" value="Obtain the [Deep Sea Monster Collector] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="15262" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="224">
+      <string name="name" value="Obtain the [Nihal's Collector] Medal" />
+      <string name="desc" value="Obtain the [Nihal's Collector] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="15256" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="225">
+      <string name="name" value="Obtain the [Mu Lung Garden Monster Collector] Medal" />
+      <string name="desc" value="Obtain the [Mu Lung Garden Monster Collector] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="15257" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="226">
+      <string name="name" value="Obtain the [Minar Forest Monster Collector] Medal" />
+      <string name="desc" value="Obtain the [Minar Forest Monster Collector] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="15258" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="227">
+      <string name="name" value="Obtain the [Temple's Collector] Medal" />
+      <string name="desc" value="Obtain the [Temple's Collector] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="15259" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="228">
+      <string name="name" value="Obtain the [Otherworld's Collector] Medal" />
+      <string name="desc" value="Obtain the [Otherworld's Collector] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="15260" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="229">
+      <string name="name" value="Obtain the [Arcane River Collector] Medal" />
+      <string name="desc" value="Obtain the [Arcane River Collector] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="15799" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="230">
+      <string name="name" value="Obtain the [Collector of Friends] Medal" />
+      <string name="desc" value="Obtain the [Collector of Friends] Medal" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="101307" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="231">
+      <string name="name" value="Monster Collection x200" />
+      <string name="desc" value="Monster Collection x200" />
+      <string name="type" value="monsterCollectionCount" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="count" value="200" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="232">
+      <string name="name" value="Monster Collection x400" />
+      <string name="desc" value="Monster Collection x400" />
+      <string name="type" value="monsterCollectionCount" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="count" value="400" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="233">
+      <string name="name" value="Monster Collection x600" />
+      <string name="desc" value="Monster Collection x600" />
+      <string name="type" value="monsterCollectionCount" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="count" value="600" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="234">
+      <string name="name" value="Monster Collection x800" />
+      <string name="desc" value="Monster Collection x800" />
+      <string name="type" value="monsterCollectionCount" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="count" value="800" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="235">
+      <string name="name" value="Monster Collection x1,000" />
+      <string name="desc" value="Monster Collection x1,000" />
+      <string name="type" value="monsterCollectionCount" />
+      <int name="artifactExp" value="2000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="count" value="1000" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="236">
+      <string name="name" value="Monster Collection x1,200" />
+      <string name="desc" value="Monster Collection x1,200" />
+      <string name="type" value="monsterCollectionCount" />
+      <int name="artifactExp" value="2000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="count" value="1200" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="237">
+      <string name="name" value="Complete The Pink Anthurium Quest" />
+      <string name="desc" value="Complete [Forest of Endurance] The Pink Anthurium Quest" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="2050" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="238">
+      <string name="name" value="Complete The Double-Rooted Red Ginseng Quest" />
+      <string name="desc" value="Complete [Forest of Endurance] The Double-Rooted Red Ginseng Quest" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="2051" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="239">
+      <string name="name" value="Complete John's Pink Flower Basket Quest" />
+      <string name="desc" value="Complete [Forest of Tenacity] John's Pink Flower Basket Quest" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="2052" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="240">
+      <string name="name" value="Complete John's Present Quest" />
+      <string name="desc" value="Complete [Forest of Tenacity] John's Present Quest" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="2053" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="241">
+      <string name="name" value="Complete John's Last Present Quest" />
+      <string name="desc" value="Complete [Forest of Tenacity] John's Last Present Quest" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="2054" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="242">
+      <string name="name" value="Complete Shumi's Lost Coin Quest" />
+      <string name="desc" value="Complete [Construction Site B1] Shumi's Lost Coin Quest" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="2055" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="243">
+      <string name="name" value="Complete Shumi's Lost Roll of Cash Quest" />
+      <string name="desc" value="Complete [Construction Site B2] Shumi's Lost Roll of Cash Quest" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="2056" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="244">
+      <string name="name" value="Complete Shumi's Lost Sack of Cash Quest" />
+      <string name="desc" value="Complete [Construction Site B3] Shumi's Lost Sack of Cash Quest" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="2057" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="245">
+      <string name="name" value="Complete High Mountain Quest" />
+      <string name="desc" value="Complete Epic Dungeon: Sun God Mitra Quest" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="26216" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="246">
+      <string name="name" value="Defeat Extreme Lotus for the first time." />
+      <string name="desc" value="Defeat Extreme Lotus for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="3600" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39392" />
+        <string name="key" value="8881203" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="247">
+      <string name="name" value="Complete Silent Crusade Quest" />
+      <string name="desc" value="Complete Silent Crusade Quest [Ending]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="20988" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="248">
+      <string name="name" value="Defeat Normal Limbo for the first time." />
+      <string name="desc" value="Defeat Normal Limbo for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="5000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39392" />
+        <string name="key" value="8881334" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="249">
+      <string name="name" value="Defeat Hard Limbo for the first time." />
+      <string name="desc" value="Defeat Hard Limbo for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="7000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39392" />
+        <string name="key" value="8881384" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="250">
+      <string name="name" value="Complete Angler Company Quest" />
+      <string name="desc" value="Complete [Epic Dungeon] On the Outside" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="27114" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="251">
+      <string name="name" value="Complete Tallahart Area Quest" />
+      <string name="desc" value="Complete Tallahart Area Quest [The Battle to Come]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="36996" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="252">
+      <string name="name" value="Grand Sacred Symbol: Tallahart Gain 11 Levels" />
+      <string name="desc" value="Grand Sacred Symbol: Tallahart Gain 11 Levels" />
+      <string name="type" value="symbolLevelUp" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <string name="type" value="aut" />
+        <int name="itemID" value="1714000" />
+        <int name="value" value="11" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="253">
+      <int name="disabled" value="1" />
+    </imgdir>
+    <imgdir name="254">
+      <string name="name" value="Defeat Normal Baldrix for the First Time" />
+      <string name="desc" value="Defeat Normal Baldrix for the First Time" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="6000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39392" />
+        <string name="key" value="8881624" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="255">
+      <string name="name" value="Defeat Hard Baldrix for the First Time" />
+      <string name="desc" value="Defeat Hard Baldrix for the First Time" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="8000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39392" />
+        <string name="key" value="8881674" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="256">
+      <string name="name" value="Complete Ren Story Quest" />
+      <string name="desc" value="Complete Ren Story Quest [Home's Where the Heart Is]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="36849" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="257">
+      <string name="name" value="Complete Nightmare Paradise Quest" />
+      <string name="desc" value="Complete [Epic Dungeon] Ember of Life" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="27143" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="258">
+      <string name="name" value="Defeat Easy First Adversary for the first time." />
+      <string name="desc" value="Defeat Easy First Adversary for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="2800" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39392" />
+        <string name="key" value="8881715" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="259">
+      <string name="name" value="Defeat Normal First Adversary for the first time." />
+      <string name="desc" value="Defeat Normal First Adversary for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="3600" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39392" />
+        <string name="key" value="8881745" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="260">
+      <string name="name" value="Defeat Hard First Adversary for the first time." />
+      <string name="desc" value="Defeat Hard First Adversary for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="6000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39392" />
+        <string name="key" value="8881775" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="261">
+      <string name="name" value="Defeat Extreme First Adversary for the first time." />
+      <string name="desc" value="Defeat Extreme First Adversary for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="8000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39392" />
+        <string name="key" value="8881805" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="1000">
+      <string name="name" value="Complete Mushroom Shrine Tales" />
+      <string name="desc" value="Complete [Mushroom Shrine Tales] Kino Konoko's Request" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="58720" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="1001">
+      <string name="name" value="Complete Hieizan Temple" />
+      <string name="desc" value="Complete [Princess No] Wills of the Five Planets" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="58927" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="1002">
+      <string name="name" value="Complete Sengoku Returns" />
+      <string name="desc" value="Complete [The Asura Crisis] Back to Momijigaoka" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="65817" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="1003">
+      <string name="name" value="Defeat Princess No for the first time." />
+      <string name="desc" value="Defeat Princess No for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="360" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="65468" />
+        <string name="key" value="9450022" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="1004">
+      <string name="name" value="Defeat Mitsuhide for the first time." />
+      <string name="desc" value="Defeat Mitsuhide for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="65848" />
+        <string name="key" value="9601623" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="1005">
+      <string name="name" value="Complete Hayato Story Quest" />
+      <string name="desc" value="Complete Hayato Story Quest [Resistance Across Worlds]" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="68541" />
+        <string name="key" value="story" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="1006">
+      <string name="name" value="Complete Kanna Story Quest" />
+      <string name="desc" value="Complete Kanna Story Quest [Resistance Across Worlds]" />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="68542" />
+        <string name="key" value="story" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="1007">
+      <string name="name" value="Complete Mo Xuan Story Quest" />
+      <string name="desc" value="Complete Mo Xuan Story Quest [I am Mo Xuan]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="65988" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="1008">
+      <string name="name" value="Complete Lynn Story Quest" />
+      <string name="desc" value="Complete Lynn Story Quest [To the Longing Forest]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="66935" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="1009">
+      <string name="name" value="Complete a Sia Astelle Story Quest" />
+      <string name="desc" value="Complete the Sia Astelle Story Quest 'Memories of Starlight'" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="67301" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="1010">
+      <string name="name" value="Complete an Erel Light Story Quest" />
+      <string name="desc" value="Complete the Erel Light Story Quest 'The New Head Captain'" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="61743" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="262">
+      <string name="name" value="Monster Collection x1,400" />
+      <string name="desc" value="Monster Collection x1,400" />
+      <string name="type" value="monsterCollectionCount" />
+      <int name="artifactExp" value="2000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="count" value="1400" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="263">
+      <string name="name" value="Defeat Normal Malefic Star for the first time." />
+      <string name="desc" value="Defeat Normal Malefic Star for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="4000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39392" />
+        <string name="key" value="8881904" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="264">
+      <string name="name" value="Defeat Hard Malefic Star for the first time." />
+      <string name="desc" value="Defeat Hard Malefic Star for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="7000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39392" />
+        <string name="key" value="8881954" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="265">
+      <string name="name" value="Complete Geardock regional quest" />
+      <string name="desc" value="Complete Geardock regional quest [In the Aftermath]" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="500" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="36873" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="266">
+      <string name="name" value="Grand Sacred Symbol: Geardock Gain 11 Levels" />
+      <string name="desc" value="Grand Sacred Symbol: Geardock Gain 11 Levels" />
+      <string name="type" value="symbolLevelUp" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <string name="type" value="aut" />
+        <int name="itemID" value="1714001" />
+        <int name="value" value="11" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="267">
+      <string name="name" value="Defeat Normal Jupiter for the first time." />
+      <string name="desc" value="Defeat Normal Jupiter for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="6000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39392" />
+        <string name="key" value="8882013" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="268">
+      <string name="name" value="Defeat Hard Jupiter for the first time." />
+      <string name="desc" value="Defeat Hard Jupiter for the first time." />
+      <string name="type" value="qrexIntValue" />
+      <int name="artifactExp" value="8000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39392" />
+        <string name="key" value="8882063" />
+        <string name="compareType" value="equal_to" />
+        <int name="value" value="1" />
+      </imgdir>
+    </imgdir>
+    <imgdir name="269">
+      <string name="name" value="Complete the Find Magne's Stuff Quest" />
+      <string name="desc" value="[Path of Adversity] Find Magne's Stuff" />
+      <string name="type" value="setQuestComplete" />
+      <int name="artifactExp" value="1000" />
+      <int name="artifactPoint" value="0" />
+      <imgdir name="check">
+        <int name="quest" value="39946" />
+      </imgdir>
+    </imgdir>
+  </imgdir>
+  <imgdir name="uiMissionOrder">
+    <imgdir name="common">
+      <int name="0" value="0" />
+      <int name="1" value="1" />
+      <int name="2" value="2" />
+      <int name="3" value="3" />
+      <int name="4" value="4" />
+      <int name="5" value="5" />
+      <int name="6" value="6" />
+      <int name="7" value="7" />
+    </imgdir>
+    <imgdir name="hunt">
+      <int name="0" value="0" />
+      <int name="1" value="1" />
+      <int name="2" value="2" />
+      <int name="3" value="3" />
+      <int name="4" value="4" />
+      <int name="5" value="5" />
+      <int name="6" value="6" />
+      <int name="7" value="7" />
+      <int name="8" value="8" />
+      <int name="9" value="9" />
+      <int name="10" value="10" />
+      <int name="11" value="11" />
+      <int name="12" value="12" />
+      <int name="13" value="13" />
+      <int name="14" value="14" />
+      <int name="15" value="15" />
+      <int name="16" value="16" />
+      <int name="17" value="17" />
+      <int name="18" value="18" />
+      <int name="19" value="19" />
+      <int name="20" value="20" />
+      <int name="21" value="21" />
+      <int name="22" value="22" />
+      <int name="23" value="23" />
+      <int name="24" value="24" />
+      <int name="25" value="25" />
+      <int name="26" value="26" />
+      <int name="27" value="27" />
+      <int name="28" value="28" />
+      <int name="29" value="29" />
+      <int name="30" value="30" />
+      <int name="31" value="45" />
+      <int name="32" value="31" />
+      <int name="33" value="32" />
+      <int name="34" value="33" />
+      <int name="35" value="46" />
+      <int name="36" value="40" />
+      <int name="37" value="49" />
+      <int name="38" value="34" />
+      <int name="39" value="41" />
+      <int name="40" value="43" />
+      <int name="41" value="47" />
+      <int name="42" value="35" />
+      <int name="43" value="51" />
+      <int name="44" value="36" />
+      <int name="45" value="42" />
+      <int name="46" value="50" />
+      <int name="47" value="37" />
+      <int name="48" value="38" />
+      <int name="49" value="44" />
+      <int name="50" value="48" />
+      <int name="51" value="39" />
+      <int name="52" value="52" />
+    </imgdir>
+    <imgdir name="special">
+      <int name="0" value="0" />
+      <int name="1" value="1" />
+      <int name="2" value="2" />
+      <int name="3" value="3" />
+      <int name="4" value="4" />
+      <int name="5" value="5" />
+      <int name="6" value="6" />
+      <int name="7" value="7" />
+      <int name="8" value="8" />
+      <int name="9" value="9" />
+      <int name="10" value="10" />
+      <int name="11" value="11" />
+      <int name="12" value="12" />
+      <int name="13" value="13" />
+      <int name="14" value="14" />
+      <int name="15" value="15" />
+      <int name="16" value="16" />
+      <int name="17" value="17" />
+      <int name="18" value="18" />
+      <int name="19" value="19" />
+      <int name="20" value="20" />
+      <int name="21" value="21" />
+      <int name="22" value="22" />
+      <int name="23" value="23" />
+      <int name="24" value="24" />
+      <int name="25" value="25" />
+      <int name="26" value="26" />
+      <int name="27" value="27" />
+      <int name="28" value="28" />
+      <int name="29" value="29" />
+      <int name="30" value="251" />
+      <int name="31" value="265" />
+      <int name="32" value="30" />
+      <int name="33" value="31" />
+      <int name="34" value="32" />
+      <int name="35" value="33" />
+      <int name="36" value="34" />
+      <int name="37" value="35" />
+      <int name="38" value="36" />
+      <int name="39" value="37" />
+      <int name="40" value="38" />
+      <int name="41" value="39" />
+      <int name="42" value="40" />
+      <int name="43" value="41" />
+      <int name="44" value="42" />
+      <int name="45" value="43" />
+      <int name="46" value="44" />
+      <int name="47" value="45" />
+      <int name="48" value="46" />
+      <int name="49" value="47" />
+      <int name="50" value="48" />
+      <int name="51" value="49" />
+      <int name="52" value="50" />
+      <int name="53" value="51" />
+      <int name="54" value="52" />
+      <int name="55" value="53" />
+      <int name="56" value="54" />
+      <int name="57" value="55" />
+      <int name="58" value="56" />
+      <int name="59" value="57" />
+      <int name="60" value="58" />
+      <int name="61" value="59" />
+      <int name="62" value="60" />
+      <int name="63" value="61" />
+      <int name="64" value="247" />
+      <int name="65" value="62" />
+      <int name="66" value="63" />
+      <int name="67" value="64" />
+      <int name="68" value="65" />
+      <int name="69" value="66" />
+      <int name="70" value="67" />
+      <int name="71" value="68" />
+      <int name="72" value="69" />
+      <int name="73" value="70" />
+      <int name="74" value="71" />
+      <int name="75" value="72" />
+      <int name="76" value="73" />
+      <int name="77" value="74" />
+      <int name="78" value="75" />
+      <int name="79" value="76" />
+      <int name="80" value="77" />
+      <int name="81" value="78" />
+      <int name="82" value="79" />
+      <int name="83" value="80" />
+      <int name="84" value="81" />
+      <int name="85" value="82" />
+      <int name="86" value="83" />
+      <int name="87" value="84" />
+      <int name="88" value="85" />
+      <int name="89" value="86" />
+      <int name="90" value="87" />
+      <int name="91" value="256" />
+      <int name="92" value="88" />
+      <int name="93" value="89" />
+      <int name="94" value="90" />
+      <int name="95" value="91" />
+      <int name="96" value="92" />
+      <int name="97" value="93" />
+      <int name="98" value="94" />
+      <int name="99" value="95" />
+      <int name="100" value="96" />
+      <int name="101" value="97" />
+      <int name="102" value="98" />
+      <int name="103" value="99" />
+      <int name="104" value="100" />
+      <int name="105" value="101" />
+      <int name="106" value="102" />
+      <int name="107" value="103" />
+      <int name="108" value="104" />
+      <int name="109" value="105" />
+      <int name="110" value="106" />
+      <int name="111" value="107" />
+      <int name="112" value="108" />
+      <int name="113" value="109" />
+      <int name="114" value="110" />
+      <int name="115" value="111" />
+      <int name="116" value="245" />
+      <int name="117" value="250" />
+      <int name="118" value="257" />
+      <int name="119" value="253" />
+      <int name="120" value="112" />
+      <int name="121" value="113" />
+      <int name="122" value="114" />
+      <int name="123" value="115" />
+      <int name="124" value="116" />
+      <int name="125" value="117" />
+      <int name="126" value="118" />
+      <int name="127" value="119" />
+      <int name="128" value="120" />
+      <int name="129" value="121" />
+      <int name="130" value="122" />
+      <int name="131" value="123" />
+      <int name="132" value="124" />
+      <int name="133" value="125" />
+      <int name="134" value="126" />
+      <int name="135" value="127" />
+      <int name="136" value="128" />
+      <int name="137" value="129" />
+      <int name="138" value="130" />
+      <int name="139" value="131" />
+      <int name="140" value="132" />
+      <int name="141" value="133" />
+      <int name="142" value="134" />
+      <int name="143" value="135" />
+      <int name="144" value="136" />
+      <int name="145" value="137" />
+      <int name="146" value="138" />
+      <int name="147" value="139" />
+      <int name="148" value="140" />
+      <int name="149" value="141" />
+      <int name="150" value="142" />
+      <int name="151" value="143" />
+      <int name="152" value="144" />
+      <int name="153" value="258" />
+      <int name="154" value="145" />
+      <int name="155" value="146" />
+      <int name="156" value="259" />
+      <int name="157" value="246" />
+      <int name="158" value="263" />
+      <int name="159" value="147" />
+      <int name="160" value="248" />
+      <int name="161" value="254" />
+      <int name="162" value="148" />
+      <int name="163" value="260" />
+      <int name="164" value="267" />
+      <int name="165" value="149" />
+      <int name="166" value="150" />
+      <int name="167" value="151" />
+      <int name="168" value="249" />
+      <int name="169" value="264" />
+      <int name="170" value="152" />
+      <int name="171" value="255" />
+      <int name="172" value="153" />
+      <int name="173" value="261" />
+      <int name="174" value="268" />
+      <int name="175" value="154" />
+      <int name="176" value="155" />
+      <int name="177" value="156" />
+      <int name="178" value="157" />
+      <int name="179" value="158" />
+      <int name="180" value="159" />
+      <int name="181" value="160" />
+      <int name="182" value="161" />
+      <int name="183" value="162" />
+      <int name="184" value="163" />
+      <int name="185" value="164" />
+      <int name="186" value="165" />
+      <int name="187" value="252" />
+      <int name="188" value="266" />
+      <int name="189" value="166" />
+      <int name="190" value="167" />
+      <int name="191" value="168" />
+      <int name="192" value="169" />
+      <int name="193" value="170" />
+      <int name="194" value="171" />
+      <int name="195" value="172" />
+      <int name="196" value="173" />
+      <int name="197" value="174" />
+      <int name="198" value="175" />
+      <int name="199" value="176" />
+      <int name="200" value="177" />
+      <int name="201" value="178" />
+      <int name="202" value="179" />
+      <int name="203" value="180" />
+      <int name="204" value="181" />
+      <int name="205" value="182" />
+      <int name="206" value="183" />
+      <int name="207" value="184" />
+      <int name="208" value="185" />
+      <int name="209" value="186" />
+      <int name="210" value="187" />
+      <int name="211" value="188" />
+      <int name="212" value="189" />
+      <int name="213" value="190" />
+      <int name="214" value="191" />
+      <int name="215" value="192" />
+      <int name="216" value="193" />
+      <int name="217" value="194" />
+      <int name="218" value="195" />
+      <int name="219" value="196" />
+      <int name="220" value="197" />
+      <int name="221" value="198" />
+      <int name="222" value="199" />
+      <int name="223" value="200" />
+      <int name="224" value="201" />
+      <int name="225" value="202" />
+      <int name="226" value="203" />
+      <int name="227" value="204" />
+      <int name="228" value="205" />
+      <int name="229" value="206" />
+      <int name="230" value="207" />
+      <int name="231" value="208" />
+      <int name="232" value="209" />
+      <int name="233" value="210" />
+      <int name="234" value="211" />
+      <int name="235" value="212" />
+      <int name="236" value="213" />
+      <int name="237" value="214" />
+      <int name="238" value="215" />
+      <int name="239" value="216" />
+      <int name="240" value="217" />
+      <int name="241" value="218" />
+      <int name="242" value="219" />
+      <int name="243" value="220" />
+      <int name="244" value="221" />
+      <int name="245" value="222" />
+      <int name="246" value="223" />
+      <int name="247" value="224" />
+      <int name="248" value="225" />
+      <int name="249" value="226" />
+      <int name="250" value="227" />
+      <int name="251" value="228" />
+      <int name="252" value="229" />
+      <int name="253" value="230" />
+      <int name="254" value="231" />
+      <int name="255" value="232" />
+      <int name="256" value="233" />
+      <int name="257" value="234" />
+      <int name="258" value="235" />
+      <int name="259" value="236" />
+      <int name="260" value="262" />
+      <int name="261" value="237" />
+      <int name="262" value="238" />
+      <int name="263" value="239" />
+      <int name="264" value="240" />
+      <int name="265" value="241" />
+      <int name="266" value="242" />
+      <int name="267" value="243" />
+      <int name="268" value="244" />
+      <int name="269" value="269" />
+    </imgdir>
+  </imgdir>
+</imgdir>

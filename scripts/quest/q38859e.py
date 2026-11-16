@@ -1,0 +1,10 @@
+# 38859 [Heliseum] A Time to Celebrate - end (Edea)
+execfile("scripts/quest/_heliseum_nova.py")
+
+sm.completeQuest(parentID)
+sm.giveExp(1259240)
+edea("Did you enjoy the celebratory performance? I hope you didn't let the thought of Magnus ruin it for you!")
+edea("You're right. I have a lot on my mind. Magnus is still alive. The holy relic, Outrigger, has been stolen. And Heliseum's maintenance hasn't even started yet.")
+edea("Still, I didn't want to ruin the joy of this moment. What we had hoped for for a very long time has come true. ")
+edea("I'm looking forward to our future endeavors.")
+sm.dispose()

@@ -1,0 +1,14 @@
+# Editor defaults that match the code as it is. https://editorconfig.org
+root = true
+
+[*]
+indent_style = space
+indent_size = 4
+
+# data tables: the Tab key must type a real tab
+[*.tsv]
+indent_style = tab
+
+# cmd needs Windows line endings to read labels
+[*.{bat,cmd}]
+end_of_line = crlf

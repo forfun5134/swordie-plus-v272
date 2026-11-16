@@ -1,0 +1,13 @@
+# Circulators the client treats by item id (0x145b13250): a set rank (its confirmation says "reset ... at the Unique/Legendary rank"),
+# or values only (Chaos and Black: rank and abilities stay, String Consume 2702003/2702007).
+itemId	kind	grade	name
+2702002	rank	Unique	Unique Circulator
+2702006	rank	Legendary	Legendary Circulator
+2702009	rank	Legendary	Legendary Circulator
+2702012	rank	Legendary	Legendary Circulator
+2702003	values		Chaos Circulator
+2702004	values		Chaos Circulator
+2702010	values		Chaos Circulator
+2702007	values		Black Circulator
+2702008	values		Black Circulator
+2702011	values		Black Circulator

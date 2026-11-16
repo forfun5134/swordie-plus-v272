@@ -1,0 +1,26 @@
+# Oort / Star Garden (867172062)
+SIA_LINE = 45
+ASTRONOMY_LAB_867172069 = 867172069
+SIA_ASTELLE = 9402210
+
+sm.lockInGameUI(True, False)
+sm.blind(True, 255, 0, 0, 0, 0)
+sm.forcedFlip(False)
+sm.zoomCamera(0, 1800, 0, -1125, 250)
+sm.blind(True, 255, 0, 0, 0, 0)
+sm.sendDelay(1200)
+sm.blind(False, 0, 0, 0, 0, 1000)
+sm.sendDelay(1400)
+sm.sendDelay(1000)
+sm.setSpeakerType(3)
+sm.setParam(SIA_LINE)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(SIA_ASTELLE)
+sm.sendNext("#face6#Huh? Marvin already went...?")
+sm.sendSay("#face0#Let's go to the lab.")
+sm.sendDelay(1000)
+sm.blind(True, 255, 0, 0, 0, 500)
+sm.sendDelay(500)
+sm.lockInGameUI(False, True)
+sm.warp(ASTRONOMY_LAB_867172069)
+sm.dispose()

@@ -1,0 +1,62 @@
+# Bandits! - Fox Canyon : Fox Mountain (800023410)
+CLIMBING_FOX_MOUNTAIN = 58758
+NUE = 9111004
+KUBINASHI = 9111005
+BOX_FLIP = 57
+BOX = 37
+FIELD_FOX = 9400068
+NIGHT_FOX = 9400069
+FOXES = ((FIELD_FOX, 9), (NIGHT_FOX, 9))
+
+if sm.hasQuestCompleted(CLIMBING_FOX_MOUNTAIN):
+    sm.dispose()
+sm.lockInGameUI(True, False)
+nue = sm.sendNpcController(NUE, -150, -215)
+sm.showNpcSpecialActionByObjectId(nue, "summon", 0)
+kubinashi = sm.sendNpcController(KUBINASHI, 200, -215)
+sm.showNpcSpecialActionByObjectId(kubinashi, "summon", 0)
+sm.blind(True, 255, 0, 0, 0, 0)
+sm.sendDelay(1200)
+sm.blind(False, 0, 0, 0, 0, 1000)
+sm.sendDelay(1400)
+sm.forcedMove(False, 300)
+sm.sendDelay(2000)
+sm.setSpeakerType(3)
+sm.setParam(BOX_FLIP)
+sm.setColor(1)
+sm.sendNext("#b#p9111005##k!")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(KUBINASHI)
+sm.sendSay("#face2#...How dare you speak to me!")
+sm.setParam(BOX_FLIP)
+sm.sendSay("Are you coming with us?")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(KUBINASHI)
+sm.sendSay("#face2#Didn't I tell you that the next time we met would be your end?")
+sm.forcedFlip(True)
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(NUE)
+sm.sendSay("#face0#......")
+sm.flipNpcByObjectId(nue, True)
+sm.showEffect("Effect/OnUserEff.img/emotionBalloon/noSpeak", 0, 0, 0, 0, nue, True, 0)
+sm.sendDelay(500)
+sm.showEffect("Effect/OnUserEff.img/emotion/angry", 0, 0, 0, 0, kubinashi, True, 0)
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(KUBINASHI)
+sm.sendNext("#face2#...Grr!")
+sm.sendDelay(500)
+sm.blind(True, 255, 0, 0, 0, 500)
+sm.sendDelay(500)
+sm.sendNpcController(nue, False)
+sm.sendNpcController(kubinashi, False)
+sm.blind(True, 255, 0, 0, 0, 0)
+sm.sendDelay(1200)
+sm.blind(False, 0, 0, 0, 0, 1000)
+sm.sendDelay(1400)
+sm.lockInGameUI(False, True)
+field = chr.getField()
+for mob, count in FOXES:
+    for i in range(count):
+        pos = field.getRandomPosOnWalkableFoothold(30, False)
+        sm.spawnMob(mob, pos.getX(), pos.getY())
+sm.dispose()

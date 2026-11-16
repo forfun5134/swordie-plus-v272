@@ -1,0 +1,11 @@
+# The Black Mage's falling obstacles (FieldSkill 100010 BMObstacle): what each atom type needs besides the skill data,
+# as GMS sends it (BLACK_MAGE_OBSTACLE). 75 and 77 are from the GMS v271 Hard run (phases 1 and 2); 76 and 79 never
+# showed there, so theirs are estimated from video of phase 3 (red orbs rising from the floor, blue ones falling).
+#   createType  the first byte of the packet; range  hit radius; damR  % of max HP; height, speed (random in
+#   min-max), maxP as GMS; angle  degrees off straight down (the atom drifts sideways that far); endY  where it
+#   ends (empty: the phase floor)
+atom	createType	range	damR	height	speedMin	speedMax	maxPMin	maxPMax	angle	endY	source
+75	0	50	50	0	300	300	1	1	0		GMS phase 1 (33 per burst, every ~22 s)
+77	5	95	35	1000	70	145	5	7	45		GMS phase 2
+79	0	95	10	0	300	300	1	1	0		estimated from video
+76	0	95	10	0	300	300	1	1	0	-600	estimated from video

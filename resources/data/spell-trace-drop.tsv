@@ -1,0 +1,4 @@
+# Spell Trace chance per kill by monster level (out of 10000 before the drop rate): the highest minLevel at or below the monster level applies, none below the first row
+minLevel	chance
+21	350
+131	570

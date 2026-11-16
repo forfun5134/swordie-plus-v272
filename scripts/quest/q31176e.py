@@ -1,0 +1,20 @@
+# [Silent Crusade] Traces of Arkarium - end
+execfile("scripts/quest/_silent_crusade.py")
+
+say(BASTILLE_CORRUPTED, "Ugh... What happened?")
+you(BASTILLE_CORRUPTED, "#bThat's what I want to know. Why'd you attack me? ")
+say(BASTILLE_CORRUPTED, "Considering you feel that way, I must have been controlled by Arkarium without realizing. As head of the Silent Crusade, I'm ashamed. I don't know what to say to you, #h0#. And...")
+you(BASTILLE_CORRUPTED, "#b(Even Bastille was tricked by Arkarium...) I'm glad you've come to your senses.")
+say(BASTILLE_CORRUPTED, "#h0#, do you remember? When I introduced you to the Silent Crusade, I said, #b'The Silent Crusade is a special organization within the Alliance for maintaining peace in Maple World.'#k I'm glad you remember. Actually, we're #rnot just a sub-organization of the Alliance. ")
+say(BASTILLE_CORRUPTED, "...We're a #bsecret organization#k, created by the #bformer Empress#k even before the Maple Alliance was established.")
+say(BASTILLE_CORRUPTED, "Feeling the need for an alliance, she founded the Silent Crusade, and we followed her will. But not too long after that, as you know, she was killed by an evil and cunning commander.")
+say(BASTILLE_CORRUPTED, "Since then, we have pledged ourselves to drive the sword of vengeance through the Black Mage's heart for taking the Empress's life.")
+say(BASTILLE_CORRUPTED, "We had been active in the shadows, and then came to the fore as the Maple Alliance became active in earnest. ")
+say(BASTILLE_CORRUPTED, "I'm so embarrassed, as head of the Silent Crusade, to have been controlled by Arkarium's magic.")
+you(BASTILLE_CORRUPTED, "#bIt's okay, Bastille.")
+say(BASTILLE_CORRUPTED, "Thank you for saying that.")
+you(BASTILLE_CORRUPTED, "#bWhat do we do now?")
+say(BASTILLE_CORRUPTED, "I should head back and make sure Arkarium isn't controlling any of the other agents. #h0#, I leave Arkarium to you. He's even more evil than you could imagine, so don't ever let your guard down.")
+if sm.hasQuest(parentID):
+    sm.completeQuest(parentID)
+sm.dispose()

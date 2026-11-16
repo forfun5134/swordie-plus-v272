@@ -1,0 +1,53 @@
+# Grieving Grotto : Corridor 3 (800022400)
+SPECTER_CAPTAIN = 9111025
+KAMAITACHI = 9111012
+BOX = 37
+BOX_FLIP = 57
+CORRIDOR_3 = 800022009
+INFILTRATE_GRIEVING_GROTTO = 58750
+CLEAR_EXP = 5377700
+
+if sm.hasQuestCompleted(INFILTRATE_GRIEVING_GROTTO):
+    sm.dispose()
+sm.completeQuestNoCheck(INFILTRATE_GRIEVING_GROTTO)
+sm.showClearStageExpWindow(CLEAR_EXP)
+sm.lockInGameUI(True, False)
+specter_captain = sm.sendNpcController(SPECTER_CAPTAIN, 1075, -220)
+sm.showNpcSpecialActionByObjectId(specter_captain, "summon", 0)
+kamaitachi = sm.sendNpcController(KAMAITACHI, 285, -50)
+sm.showNpcSpecialActionByObjectId(kamaitachi, "summon", 0)
+sm.setSpeakerType(3)
+sm.setParam(BOX)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(SPECTER_CAPTAIN)
+sm.sendNext("Hahaha! I found you! You rats won't leave here alive!")
+sm.showEffect("Effect/OnUserEff.img/emotionBalloon/exclamation3", 0, 0, 0, 0, kamaitachi, True, 0)
+sm.setParam(BOX_FLIP)
+sm.sendSay("...Huh? Was this a trap?")
+sm.avatarOriented("Effect/OnUserEff.img/emotionBalloon/exclamation3")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(KAMAITACHI)
+sm.sendSay("#face0#I am NOT a rat!")
+sm.setParam(BOX_FLIP)
+sm.sendSay("T-that's not important right now...")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(SPECTER_CAPTAIN)
+sm.sendSay("#b#p9111014##k was right... Whatever you're up to, it ends here! You will be punished for you schemes against Lord #b#p9111013##k!")
+sm.sendSay("You look simply delectable. I'm going to... make a meal of this. HeheHEHEHEH!")
+sm.sendSay("Behold! #eMy true form!#n")
+sm.showNpcSpecialActionByObjectId(specter_captain, "overpower", 0)
+sm.sendDelay(2100)
+specter_captain2 = sm.sendNpcController(SPECTER_CAPTAIN, 910, -30)
+sm.showNpcSpecialActionByObjectId(specter_captain2, "summon", 0)
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(KAMAITACHI)
+sm.sendNext("#face0##h0#! Let's get out of here!")
+sm.moveNpcByObjectId(kamaitachi, True, 500, 300)
+sm.blind(True, 255, 0, 0, 0, 500)
+sm.sendDelay(500)
+sm.sendNpcController(specter_captain, False)
+sm.sendNpcController(specter_captain2, False)
+sm.sendNpcController(kamaitachi, False)
+sm.lockInGameUI(False, True)
+sm.warp(CORRIDOR_3)
+sm.dispose()

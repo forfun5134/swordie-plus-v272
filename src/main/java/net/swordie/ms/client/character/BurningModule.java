@@ -1,0 +1,936 @@
+package net.swordie.ms.client.character;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import net.swordie.ms.client.Account;
+import net.swordie.ms.client.Client;
+import net.swordie.ms.client.character.BurningWindows.Kind;
+import net.swordie.ms.client.character.BurningWindows.Window;
+import net.swordie.ms.client.character.challenger.ChallengerWorld;
+import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.connection.packet.model.MessagePacket;
+import net.swordie.ms.enums.QuestStatus;
+import net.swordie.ms.util.FileTime;
+import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.connection.packet.NpcNoticePacket;
+import net.swordie.ms.connection.packet.WvsContext;
+import net.swordie.ms.connection.packet.field.FieldPacket;
+import net.swordie.ms.constants.FeatureValues;
+import net.swordie.ms.constants.GameConstants;
+import net.swordie.ms.constants.JobConstants;
+import net.swordie.ms.constants.ServerFeatures;
+import net.swordie.ms.enums.ChatType;
+import net.swordie.ms.handlers.header.OutHeader;
+import net.swordie.ms.world.AutoSave;
+import net.swordie.ms.world.field.fieldeffect.FieldEffect;
+import net.swordie.ms.util.PerfLog;
+import net.swordie.orm.dao.CharDao;
+import net.swordie.orm.dao.SworDaoFactory;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * Contributed by Arixal (from GitLab).
+ *
+ * Burning characters, as GMS Hyper Burning MAX, Tera Burning and Burning Beyond. Up to
+ * {@link #MAX_BURNING_PER_ACCOUNT} at once per account, first life only. The levels are the client's
+ * ({@link BurningWindows}, Etc.wz EventCharacterBurning).
+ * <ul>
+ * <li>Hyper Burning MAX: each level up from 10 (Zero 100) gives 4 more levels, up to 260. Started on a new character
+ * (up to {@link #NEW_CHAR_MAX_LEVEL}) or an existing one at 200-258, which burns from its current level.</li>
+ * <li>Tera Burning: Challenger World characters only (setting tera_burning), 2 more levels per level up from 10 to 200,
+ * up to 3 characters per account.</li>
+ * <li>Burning Beyond: each level up from 260 gives 1 more, up to 280. A Hyper Burning MAX character goes on into it;
+ * another character can start it at 260-278.</li>
+ * </ul>
+ * Started from the client's own Burning dialog (the character select Burning button; v271 enters the game right after
+ * creating a character, without the dialog), @burning / @menu, or {@link #startBurning(Char, int)}. A rebirth ends it for
+ * good; the player can end
+ * it early ({@link #endBurning}), which also frees the account's slot. How many burns an account can start is limited by
+ * {@link BurnAllowance}; a Burninator item is its own allowance.
+ */
+public class BurningModule {
+
+    private static final Logger log = LogManager.getLogger(BurningModule.class);
+
+    public static final int TYPE_NONE = 0;
+    public static final int TYPE_HYPER_MAX = 1;
+    public static final int TYPE_BEYOND = 2;
+    public static final int TYPE_TERA = 3;
+    /** Hyper Burning MAX of a Challenger World character (client type 100: from Lv. 11, its own window) */
+    public static final int TYPE_HYPER_CHALLENGER = 4;
+    /** for {@link #startBurning}: Burning Beyond from 260, Hyper Burning MAX below */
+    public static final int TYPE_AUTO = -1;
+
+    public static final int HYPER_MAX_LEVEL = 260;
+    /** The v272 client stops offering the Quanah World Leap choice once the world select counts one such character. */
+    static final int QUANAH_CHARACTERS_PER_ACCOUNT = 1;
+
+    /** highest level that still counts as a new character (tutorials pass level 10) */
+    public static final int NEW_CHAR_MAX_LEVEL = 30;
+    public static final int NEW_ZERO_MAX_LEVEL = 110;
+
+    // Etc.wz EventCharacterBurning LimitedJobHyper: Pink Bean, Yeti, and 12005/12100
+    private static final Set<Integer> EXCLUDED_JOBS = Set.of(13000, 13100, 13500, 12005, 12100);
+
+    /** Burninator items (Item.wz 0253 info/burning): item, min level, max level */
+    private static final int[][] BURNINATORS = {
+            {2534000, 10, 150}, {2534001, 10, 150}, {2534004, 10, 150}, // hardcode-ok
+            {2534002, 10, 200}, {2534005, 10, 200}, {2534006, 10, 200}, // hardcode-ok
+            {2534007, 11, 260}, {2534009, 10, 260}, {2534010, 10, 260}, // hardcode-ok
+    };
+
+    /** Hyper Burning MAX gift quests (Quest.wz, display only here): quest, level */
+    private static final int[][] GIFT_QUESTS = {
+            {101244, 200}, {101245, 210}, {101251, 215}, {101246, 220}, {101247, 225}, {101248, 230},
+            {101249, 235}, {101261, 240}, {101262, 245}, {101250, 250}, {101526, 255}, {101527, 260},
+    };
+    private static final String GIFT_READY = "start=1";
+    private static final String GIFT_NOTICE = "notice=1";
+    private static final String GIFT_NOTICE_TITLE = "Hyper Burning MAX";
+    private static final int GIFT_NOTICE_MS = 3000;
+    private static final int GIFT_NOTICE_ID = 1;
+    /** The burn's expiry by client type, which GMS writes for a Challenger World Hyper Burning MAX. */
+    private static final int EXPIRY_RECORD = 102449;
+    private static final DateTimeFormatter EXPIRY_TIME = DateTimeFormatter.ofPattern("yy/MM/dd/HH/mm");
+    /** [Tera Blink] Worlds Beyond, the last stage of World Inside the Hat. */
+    private static final int TERA_BLINK_RECORD = 102448;
+    private static final String TERA_BLINK_NOT_DONE = "final=0";
+    /** [Hyper Burning MAX] Check Hyper Burning MAX Progress: the level the burn started at. */
+    private static final int PROGRESS_RECORD = 101423;
+    private static final int GREETING_NPC = 9010000;
+    private static final int GREETING_NOTICE_MS = 10000;
+    private static final String START_EFFECT = "Effect/EventEffect2.img/HyperBurningMax/startEff";
+
+    // ------------------------------------------------------------------------------------------------- state
+
+    public static boolean isExcludedJob(int job) {
+        return EXCLUDED_JOBS.contains(job) || JobConstants.isPinkBean(job) || JobConstants.isGmJob(job);
+    }
+
+    private static Window window(Kind kind) {
+        return BurningWindows.of(kind);
+    }
+
+    private static int maxOf(Kind kind) {
+        Window w = window(kind);
+        return w == null ? 0 : w.maxLevel();
+    }
+
+    public static boolean isHyper(int type) {
+        return type == TYPE_HYPER_MAX || type == TYPE_HYPER_CHALLENGER;
+    }
+
+    /** @return the Hyper Burning MAX event of a hyper burning type */
+    static Kind hyperKind(int type) {
+        return type == TYPE_HYPER_CHALLENGER ? Kind.HYPER_CHALLENGER : Kind.HYPER;
+    }
+
+    /** @return the level the character's burning ends at: Tera's end, otherwise Burning Beyond's */
+    static int finalLevel(CharacterStat cs) {
+        return maxOf(cs.getBurningType() == TYPE_TERA ? Kind.TERA : Kind.BEYOND);
+    }
+
+    private static boolean burnsBelowFinal(CharacterStat cs) {
+        return cs.getBurningType() != TYPE_NONE && !cs.isBurningEnded() && cs.getLevel() < finalLevel(cs);
+    }
+
+    /** @return whether the character burns at its level (rebirth not checked: that ends it on the next level up) */
+    public static boolean isBurningNow(CharacterStat cs) {
+        return cs != null && burnsBelowFinal(cs) && !isExcludedJob(cs.getJob());
+    }
+
+    /** @return the event the character burns in at its level, or null */
+    public static Kind activeKind(CharacterStat cs) {
+        if (!isBurningNow(cs)) {
+            return null;
+        }
+        if (cs.getBurningType() == TYPE_TERA) {
+            return Kind.TERA;
+        }
+        int type = cs.getBurningType();
+        return isHyper(type) && cs.getLevel() < maxOf(hyperKind(type)) ? hyperKind(type) : Kind.BEYOND;
+    }
+
+    /** @return the account's burning character (active or done), or null */
+    public static Char getAccountBurningChar(Account acc) {
+        if (acc == null) {
+            return null;
+        }
+        for (Char c : acc.getCharacters()) {
+            if (c.getAvatarData() != null && c.getAvatarData().getCharacterStat().getBurningType() != TYPE_NONE) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    /** Burning characters an account may have at once (finished or reborn ones don't count). */
+    public static final int MAX_BURNING_PER_ACCOUNT = 5;
+
+    private static final String NOT_FOUND = "Character not found.";
+    private static final String NOT_AVAILABLE = "Burning isn't available on this server right now.";
+    private static final String COULD_NOT_CHECK = "Your account's burns couldn't be checked right now. Please try again.";
+
+    /** @return the account's characters that are still burning, besides the one with id exceptId */
+    public static List<Char> getActiveBurningChars(Account acc, int exceptId) {
+        List<Char> res = new ArrayList<>();
+        if (acc == null) {
+            return res;
+        }
+        for (Char c : acc.getCharacters()) {
+            if (c.getId() == exceptId || c.getAvatarData() == null) {
+                continue;
+            }
+            if (burnsBelowFinal(c.getAvatarData().getCharacterStat())) {
+                res.add(c);
+            }
+        }
+        return res;
+    }
+
+    /** @return the number of the account's characters that ever took Tera Burning (its max_chars counts them all) */
+    public static int teraCharacters(Account acc) {
+        return charactersOfType(acc, TYPE_TERA);
+    }
+
+    /** @return the number of the account's Quanah World Leap characters (Challenger Hyper Burning MAX, client type 100) */
+    public static int challengerHyperCharacters(Account acc) {
+        return charactersOfType(acc, TYPE_HYPER_CHALLENGER);
+    }
+
+    private static int charactersOfType(Account acc, int type) {
+        if (acc == null) {
+            return 0;
+        }
+        return (int) acc.getCharacters().stream().filter(c -> c.getAvatarData() != null
+                && c.getAvatarData().getCharacterStat().getBurningType() == type).count();
+    }
+
+    private static int firstLevel(CharacterStat cs, Window w) {
+        int min = JobConstants.isZero(cs.getJob()) && w.zeroMinLevel() > 0 ? w.zeroMinLevel() : w.minLevel();
+        return Math.max(min, cs.getBurningStartLevel());
+    }
+
+    /**
+     * The event the stat block shows: a Quanah World Leap character keeps its Hyper Burning MAX block (client type 100)
+     * past its level 260, as GMS v272 sends it; the World Transfer window offers Quanah only to such a character.
+     */
+    static Kind displayKind(CharacterStat cs) {
+        Kind kind = activeKind(cs);
+        return kind == Kind.BEYOND && cs.getBurningType() == TYPE_HYPER_CHALLENGER ? Kind.HYPER_CHALLENGER : kind;
+    }
+
+    /**
+     * @return {min level, max level, extra levels, client type} for the stat block, or null when not burning
+     */
+    public static int[] getDisplay(CharacterStat cs) {
+        Kind kind = displayKind(cs);
+        Window w = kind == null ? null : window(kind);
+        if (w == null) {
+            return null;
+        }
+        return new int[]{firstLevel(cs, w), w.maxLevel(), w.extraLevels(), w.clientType()};
+    }
+
+    /** Ends a burning that a rebirth should have ended (characters reborn before burning was first life only). */
+    private static boolean endIfReborn(Char chr, CharacterStat cs) {
+        if (cs.getBurningType() != TYPE_NONE && !cs.isBurningEnded() && chr.getQuestManager() != null
+                && RebirthModule.isReborn(chr)) {
+            cs.setBurningEnded(true);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Extra levels for a level up, called once for every level gained.
+     *
+     * @param reached the level just reached (before the extra levels)
+     */
+    public static int getExtraLevels(Char chr, int reached) {
+        CharacterStat cs = chr.getAvatarData().getCharacterStat();
+        if (cs.getBurningType() == TYPE_NONE || cs.isBurningEnded() || isExcludedJob(cs.getJob()) || endIfReborn(chr, cs)) {
+            return 0;
+        }
+        return getExtraLevels(cs, reached);
+    }
+
+    /** Pure counterpart used when planning an atomic activity reward on detached stats. */
+    public static int getExtraLevels(CharacterStat cs, int reached) {
+        if (cs.getBurningType() == TYPE_NONE || cs.isBurningEnded() || isExcludedJob(cs.getJob())) {
+            return 0;
+        }
+        int prev = reached - 1;
+        Window hyper = window(hyperKind(cs.getBurningType()));
+        Kind kind;
+        if (cs.getBurningType() == TYPE_TERA) {
+            kind = Kind.TERA;
+        } else if (isHyper(cs.getBurningType()) && hyper != null && prev < hyper.maxLevel()) {
+            kind = hyper.kind();
+        } else {
+            kind = Kind.BEYOND;
+        }
+        Window w = window(kind);
+        if (w == null || prev < firstLevel(cs, w) || prev >= w.maxLevel()) {
+            return 0;
+        }
+        int extra = Math.min(w.extraLevels(), w.maxLevel() - reached);
+        return Math.max(0, Math.min(extra, GameConstants.MAX_CHAR_LEVEL - reached));
+    }
+
+    // ------------------------------------------------------------------------------------------------- starting
+
+    /** @return why the character can't start this burning type, or null if it can */
+    public static String getBlocker(Char chr, int type) {
+        if (chr == null || chr.getAvatarData() == null) {
+            return NOT_FOUND;
+        }
+        return getBlocker(chr, type, false, ServerFeatures.forCharacter(chr));
+    }
+
+    /**
+     * @param ignoreAllowance leave out the burns the account has left: a Burninator is its own allowance
+     * @param settings        the character's world's settings
+     */
+    private static String getBlocker(Char chr, int type, boolean ignoreAllowance, FeatureValues settings) {
+        if (chr == null || chr.getAvatarData() == null) {
+            return NOT_FOUND;
+        }
+        CharacterStat cs = chr.getAvatarData().getCharacterStat();
+        if (cs.getBurningType() != TYPE_NONE) {
+            if (cs.isBurningEnded()) {
+                boolean reborn = chr.getQuestManager() != null && RebirthModule.isReborn(chr);
+                return chr.getName() + (hasFlag(chr, FLAG_ENDED) || !reborn ? " ended its Burning early." :
+                        "'s Burning ended with its rebirth.");
+            }
+            if (cs.getLevel() >= finalLevel(cs)) {
+                return chr.getName() + " has finished Burning.";
+            }
+            return String.format("%s is a Burning character: %s", chr.getName(), describe(cs));
+        }
+        if (!settings.on(ServerFeatures.Feature.BURNING)) {
+            return "Burning characters are turned off on this server.";
+        }
+        List<Char> others = getActiveBurningChars(chr.getAccount(), chr.getId());
+        if (others.size() >= MAX_BURNING_PER_ACCOUNT) {
+            return String.format("Your account already has %d Burning characters (%s); that's the most at once.",
+                    others.size(), others.stream().map(Char::getName).collect(Collectors.joining(", ")));
+        }
+        if (chr.getQuestManager() != null && RebirthModule.isReborn(chr)) {
+            return "Only a character that hasn't been reborn can burn.";
+        }
+        if (isExcludedJob(chr.getJob())) {
+            return "This class can't burn.";
+        }
+        int level = chr.getLevel();
+        int newMax = JobConstants.isZero(chr.getJob()) ? NEW_ZERO_MAX_LEVEL : NEW_CHAR_MAX_LEVEL;
+        int resolved = resolveType(chr, type);
+        if (resolved == TYPE_TERA) {
+            return teraBlocker(chr, settings, newMax);
+        }
+        if (resolved == TYPE_HYPER_CHALLENGER) {
+            return quanahBlocker(chr, newMax);
+        }
+        if (resolved == TYPE_BEYOND) {
+            Window beyond = window(Kind.BEYOND);
+            if (beyond == null) {
+                return NOT_AVAILABLE;
+            }
+            if (level < beyond.startMin() || level > beyond.startMax()) {
+                return String.format("Burning Beyond starts at level %d-%d.", beyond.startMin(), beyond.startMax());
+            }
+            return ignoreAllowance ? null : allowanceBlocker(chr, BurnType.BEYOND, settings);
+        }
+        Window existing = window(Kind.HYPER_EXISTING);
+        if (existing == null || window(Kind.HYPER) == null) {
+            return NOT_AVAILABLE;
+        }
+        if (level > newMax && (level < existing.startMin() || level > existing.startMax())) {
+            return String.format("Hyper Burning MAX is for a new character (up to level %d) or one at level %d-%d.",
+                    newMax, existing.startMin(), existing.startMax());
+        }
+        return ignoreAllowance ? null : allowanceBlocker(chr, BurnType.HYPER, settings);
+    }
+
+    private static String teraBlocker(Char chr, FeatureValues settings, int newMax) {
+        Window tera = window(Kind.TERA);
+        if (tera == null || !settings.on(ServerFeatures.Feature.TERA_BURNING)
+                || (tera.challengerOnly() && !ChallengerWorld.isChallenger(settings))) {
+            return "Tera Burning is for Challenger World characters.";
+        }
+        if (chr.getLevel() > newMax) {
+            return String.format("Tera Burning is for a new character (up to level %d).", newMax);
+        }
+        if (tera.maxChars() > 0 && teraCharacters(chr.getAccount()) >= tera.maxChars()) {
+            return String.format("Your account already has %d Tera Burning characters, the most it can have.",
+                    tera.maxChars());
+        }
+        return null;
+    }
+
+    private static String quanahBlocker(Char chr, int newMax) {
+        if (window(Kind.HYPER_CHALLENGER) == null) {
+            return NOT_AVAILABLE;
+        }
+        if (chr.getLevel() > newMax) {
+            return String.format("A Quanah World Leap character is chosen at creation (up to level %d).", newMax);
+        }
+        if (challengerHyperCharacters(chr.getAccount()) >= QUANAH_CHARACTERS_PER_ACCOUNT) {
+            return "Your account already has its Quanah World Leap character.";
+        }
+        return null;
+    }
+
+    private static String allowanceBlocker(Char chr, BurnType type, FeatureValues settings) {
+        int left = BurnAllowance.left(chr.getAccount(), type, settings);
+        if (left == BurnAllowance.UNKNOWN) {
+            return COULD_NOT_CHECK;
+        }
+        return left > 0 ? null : String.format("Your account has no %s left. Events can give more.", type.many());
+    }
+
+    private static int resolveType(Char chr, int type) {
+        if (type == TYPE_AUTO) {
+            Window beyond = window(Kind.BEYOND);
+            return beyond != null && chr.getLevel() >= beyond.minLevel() ? TYPE_BEYOND : TYPE_HYPER_MAX;
+        }
+        return type == TYPE_BEYOND || type == TYPE_TERA || type == TYPE_HYPER_CHALLENGER ? type : TYPE_HYPER_MAX;
+    }
+
+    /**
+     * Makes the character a Burning character. Works online, at character select and for bots.
+     *
+     * @param type {@link #TYPE_HYPER_MAX}, {@link #TYPE_HYPER_CHALLENGER}, {@link #TYPE_TERA}, {@link #TYPE_BEYOND}
+     *             or {@link #TYPE_AUTO}
+     * @return null if it now burns, otherwise why not
+     */
+    public static String startBurning(Char chr, int type) {
+        if (chr == null || chr.getAvatarData() == null) {
+            return NOT_FOUND;
+        }
+        return start(chr, type, false, ServerFeatures.forCharacter(chr));
+    }
+
+    /**
+     * @param fromItem a Burninator: it spends nothing, and the account is seeded first so this burn is never counted
+     * @param settings the character's world's settings, read before anything is spent
+     */
+    private static synchronized String start(Char chr, int type, boolean fromItem, FeatureValues settings) {
+        if (type == TYPE_HYPER_CHALLENGER && !ChallengerWorld.isChallenger(settings)) {
+            type = TYPE_HYPER_MAX;
+        }
+        if (fromItem && chr != null && !BurnAllowance.seed(chr.getAccount())) {
+            return COULD_NOT_CHECK;
+        }
+        String blocker = getBlocker(chr, type, fromItem, settings);
+        if (blocker != null) {
+            return blocker;
+        }
+        type = resolveType(chr, type);
+        // spent before the burn is set: a crash in between can cost a burn, but can never give a free one
+        if (!fromItem && type != TYPE_TERA && type != TYPE_HYPER_CHALLENGER && !BurnAllowance.spend(chr.getAccount(),
+                type == TYPE_BEYOND ? BurnType.BEYOND : BurnType.HYPER, settings)) {
+            return COULD_NOT_CHECK;
+        }
+        CharacterStat cs = chr.getAvatarData().getCharacterStat();
+        int level = chr.getLevel();
+        Window existing = window(Kind.HYPER_EXISTING);
+        Window startedIn;
+        int start;
+        if (type == TYPE_TERA) {
+            startedIn = window(Kind.TERA);
+            start = startedIn.minLevel();
+        } else if (type == TYPE_BEYOND) {
+            startedIn = window(Kind.BEYOND);
+            start = level;
+        } else if (level >= existing.startMin()) {
+            startedIn = existing;
+            start = level;
+        } else {
+            startedIn = window(hyperKind(type));
+            start = firstLevel(cs, startedIn);
+        }
+        cs.setBurningType(type);
+        cs.setBurningStartLevel(start);
+        cs.setBurningEnded(false);
+        setStartRecord(chr, startedIn, level);
+        if (isHyper(type)) {
+            writeHyperRecords(chr, type, level);
+        }
+        log.info(String.format("Burning: %s (%d) started %s at level %d.", chr.getName(), chr.getId(),
+                name(type), level));
+        if (isHyper(type) && !isOnline(chr)) {
+            addFlag(chr, FLAG_GREET);
+        }
+        if (isOnline(chr)) {
+            if (isHyper(type)) {
+                greet(chr);
+            }
+            BurningSkills.sync(chr);
+            AutoSave.saveNow(chr);
+            chr.chatMessage(ChatType.Notice2, String.format("%s is now a Burning character: %s", chr.getName(),
+                    describe(cs)));
+            chr.chatMessage(ChatType.Notice2, "The flame shows after you change channel or log in again.");
+        }
+        return null;
+    }
+
+    private static String name(int type) {
+        return switch (type) {
+            case TYPE_BEYOND -> "Burning Beyond";
+            case TYPE_TERA -> "Tera Burning";
+            case TYPE_HYPER_CHALLENGER -> "Hyper Burning MAX (Quanah World Leap)";
+            default -> "Hyper Burning MAX";
+        };
+    }
+
+    /** The quest-ex record the client reads the start level from (EventCharacterBurning StartLevSet). */
+    private static void setStartRecord(Char chr, Window w, int level) {
+        if (w == null || w.startRecord() == 0 || w.startRecordKey().isEmpty()) {
+            return;
+        }
+        setRecord(chr, w.startRecord(), startRecordValue(w, level));
+    }
+
+    static String startRecordValue(Window w, int level) {
+        return (w.season().isEmpty() ? "" : "season=" + w.season() + ";") + w.startRecordKey() + "=" + level;
+    }
+
+    /** The event window's records GMS v272 writes when a Hyper Burning MAX starts: the gifts still ahead and the start. */
+    private static void writeHyperRecords(Char chr, int type, int level) {
+        Window challenger = window(Kind.HYPER_CHALLENGER);
+        Window hyper = window(Kind.HYPER);
+        if (type == TYPE_HYPER_CHALLENGER && challenger != null && hyper != null) {
+            setRecord(chr, EXPIRY_RECORD, expiryValue(challenger, hyper));
+            setRecord(chr, TERA_BLINK_RECORD, TERA_BLINK_NOT_DONE);
+        }
+        for (int[] q : GIFT_QUESTS) {
+            if (q[1] > level) {
+                setRecord(chr, q[0], GIFT_READY);
+            }
+        }
+        setRecord(chr, PROGRESS_RECORD, "before=" + level);
+    }
+
+    static String expiryValue(Window challenger, Window hyper) {
+        String end = challenger.end().format(EXPIRY_TIME);
+        return challenger.clientType() + "=" + end + ";" + hyper.clientType() + "=" + end;
+    }
+
+    /** A record the client reads while the quest itself hasn't started. */
+    private static void setRecord(Char chr, int questId, String value) {
+        QuestManager qm = chr.getQuestManager();
+        if (qm == null) {
+            return;
+        }
+        try {
+            Quest quest = qm.getQuestById(questId);
+            if (quest == null) {
+                quest = new Quest(questId, QuestStatus.NotStarted);
+                qm.getQuests().put(questId, quest);
+            }
+            quest.setQrValue(value);
+            if (isOnline(chr)) {
+                chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
+            }
+        } catch (Exception e) {
+            log.error("Burning: record " + questId + " of " + chr.getName(), e);
+        }
+    }
+
+    /** The start effect and notice GMS shows at a Hyper Burning MAX character's first entry after the burn starts. */
+    private static void greet(Char chr) {
+        chr.write(FieldPacket.fieldEffect(startEffect()));
+        chr.write(WvsContext.message(MessagePacket.systemMessage(greeting())));
+        chr.write(NpcNoticePacket.show(greetingNotice()));
+    }
+
+    /** The Maple Administrator's box GMS v272 shows right after the greeting (10 s, not listed). */
+    static NpcNoticePacket.Notice greetingNotice() {
+        Window hyper = window(Kind.HYPER);
+        return new NpcNoticePacket.Notice(GREETING_NPC, "", GREETING_NOTICE_MS, String.format("You have logged in as a "
+                + "#rHyper Burning MAX character#k. Go experience unlimited growth with the #b1+%d Level Up#k perk "
+                + "until you reach #rLv. %d#k!", hyper.extraLevels(), hyper.maxLevel()), 0, false);
+    }
+
+    static FieldEffect startEffect() {
+        return FieldEffect.getFieldEffectFromWz(START_EFFECT, 0);
+    }
+
+    static String greeting() {
+        Window hyper = window(Kind.HYPER);
+        return String.format("You have logged in as a Hyper Burninator character. You can receive the 1+%d Level Up "
+                + "benefit from Lv. %d to %d.", hyper.extraLevels(), hyper.minLevel(), hyper.maxLevel());
+    }
+
+    /** At login: the start greeting of a burn that started while the character was away. */
+    public static void onLogin(Char chr) {
+        if (chr.getQuestManager() != null && hasFlag(chr, FLAG_GREET)
+                && !(JobConstants.isLethe(chr.getJob()) && StorySkipModule.choiceOpen(chr))) {
+            removeFlag(chr, FLAG_GREET);
+            greet(chr);
+        }
+    }
+
+    public static boolean isBurninator(int itemId) {
+        for (int[] row : BURNINATORS) {
+            if (row[0] == itemId) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * A Burninator item: starts the character's burning if its level is in the item's range.
+     * Every Burninator starts Hyper Burning MAX (the only burning here); the +2 ones keep their level range.
+     *
+     * @return null if burning started (the caller consumes the item), otherwise why not
+     */
+    public static String useBurninator(Char chr, int itemId) {
+        for (int[] row : BURNINATORS) {
+            if (row[0] != itemId) {
+                continue;
+            }
+            int level = chr.getLevel();
+            if (level < row[1] || level >= row[2]) {
+                return String.format("This Burninator works for levels %d-%d.", row[1], row[2] - 1);
+            }
+            return start(chr, TYPE_HYPER_MAX, true, ServerFeatures.forCharacter(chr));
+        }
+        return "This isn't a Burninator.";
+    }
+
+    /** What the character's burning does now, for messages. */
+    public static String describe(CharacterStat cs) {
+        Window hyper = window(Kind.HYPER);
+        Window beyond = window(Kind.BEYOND);
+        Window tera = window(Kind.TERA);
+        if (hyper == null || beyond == null) {
+            return NOT_AVAILABLE;
+        }
+        if (cs.getBurningType() == TYPE_TERA && tera != null) {
+            return String.format("Tera Burning, each level up from level %d gives %d more levels until level %d.",
+                    firstLevel(cs, tera), tera.extraLevels(), tera.maxLevel());
+        }
+        if (isHyper(cs.getBurningType()) && cs.getLevel() < hyper.maxLevel()) {
+            return String.format("Hyper Burning MAX, each level up from level %d gives %d more levels until level %d, "
+                    + "then Burning Beyond (+%d) until %d.", firstLevel(cs, hyper), hyper.extraLevels(),
+                    hyper.maxLevel(), beyond.extraLevels(), beyond.maxLevel());
+        }
+        return String.format("Burning Beyond, each level up gives %d more level until level %d.", beyond.extraLevels(),
+                beyond.maxLevel());
+    }
+
+    /** The rules, for the question before it's started. */
+    public static String getRules() {
+        Window hyper = window(Kind.HYPER);
+        Window existing = window(Kind.HYPER_EXISTING);
+        Window beyond = window(Kind.BEYOND);
+        if (hyper == null || existing == null || beyond == null) {
+            return NOT_AVAILABLE;
+        }
+        return String.format("#bHyper Burning MAX#k: each level up from level %d (Zero %d) gives %d more levels until "
+                        + "level %d, then #bBurning Beyond#k gives %d more per level up until %d. For a new character "
+                        + "(up to level %d) or one at level %d-%d; at %d-%d Burning Beyond alone. "
+                        + "Each start uses one of your account's burns. Up to %d characters at once per account, first life only "
+                        + "(a rebirth ends it), and it can't be moved.",
+                hyper.minLevel(), hyper.zeroMinLevel(), hyper.extraLevels(), hyper.maxLevel(), beyond.extraLevels(),
+                beyond.maxLevel(), NEW_CHAR_MAX_LEVEL, existing.startMin(), existing.startMax(), beyond.startMin(),
+                beyond.startMax(), MAX_BURNING_PER_ACCOUNT);
+    }
+
+    /** Tera Burning's rules, for Challenger World characters. */
+    public static String getTeraRules() {
+        Window tera = window(Kind.TERA);
+        if (tera == null) {
+            return NOT_AVAILABLE;
+        }
+        return String.format("#bTera Burning#k: each level up from level %d gives %d more levels until level %d. For a "
+                        + "new Challenger World character (up to level %d), up to %d characters per account; it uses "
+                        + "none of your account's burns.", tera.minLevel(), tera.extraLevels(), tera.maxLevel(),
+                NEW_CHAR_MAX_LEVEL, tera.maxChars());
+    }
+
+    /** What Burning does and what this account has left, for the question before it's started. */
+    public static String getRules(Char chr) {
+        FeatureValues settings = ServerFeatures.forCharacter(chr);
+        int hyper = BurnAllowance.left(chr.getAccount(), BurnType.HYPER, settings);
+        int beyond = BurnAllowance.left(chr.getAccount(), BurnType.BEYOND, settings);
+        return hyper == BurnAllowance.UNKNOWN || beyond == BurnAllowance.UNKNOWN ? getRules()
+                : getRules() + " " + BurnAllowance.describeLeft(hyper, beyond);
+    }
+
+    // ------------------------------------------------------------------------------------------------- offer, end
+
+    /**
+     * Server-only record: flags separated by ';' ("ended": ended early,
+     * "greet": a Hyper Burning MAX started while away, greeted at the next login).
+     */
+    private static final int BURNING_QR = 89999963;
+    private static final String FLAG_ENDED = "ended";
+    private static final String FLAG_GREET = "greet";
+
+    private static boolean hasFlag(Char chr, String flag) {
+        if (chr.getQuestManager() == null) {
+            return false;
+        }
+        String rec = chr.getQuestManager().getHiddenRecord(BURNING_QR);
+        return rec != null && Arrays.asList(rec.split(";")).contains(flag);
+    }
+
+    private static void addFlag(Char chr, String flag) {
+        if (chr.getQuestManager() == null || hasFlag(chr, flag)) {
+            return;
+        }
+        String rec = chr.getQuestManager().getHiddenRecord(BURNING_QR);
+        chr.getQuestManager().setHiddenRecord(BURNING_QR, rec == null || rec.isEmpty() ? flag : rec + ";" + flag);
+    }
+
+    private static void removeFlag(Char chr, String flag) {
+        String rec = chr.getQuestManager().getHiddenRecord(BURNING_QR);
+        chr.getQuestManager().setHiddenRecord(BURNING_QR, Arrays.stream(rec.split(";"))
+                .filter(f -> !f.isEmpty() && !f.equals(flag)).collect(Collectors.joining(";")));
+    }
+
+    /** @return why this character can't end its Burning, or null if it can */
+    public static String getEndBlocker(Char chr) {
+        if (chr == null || chr.getAvatarData() == null) {
+            return "Character not found.";
+        }
+        return isBurningNow(chr.getAvatarData().getCharacterStat()) ? null : chr.getName() + " isn't burning.";
+    }
+
+    /**
+     * Ends the character's Burning for good (GMS lets players end Hyper Burning): no more extra levels, and the
+     * account's slot is free again. Levels already gained stay.
+     *
+     * @return null when ended, otherwise why not
+     */
+    public static synchronized String endBurning(Char chr) {
+        String blocker = getEndBlocker(chr);
+        if (blocker != null) {
+            return blocker;
+        }
+        CharacterStat cs = chr.getAvatarData().getCharacterStat();
+        cs.setBurningEnded(true);
+        addFlag(chr, FLAG_ENDED);
+        log.info(String.format("Burning: %s (%d) ended it early at level %d.", chr.getName(), chr.getId(),
+                chr.getLevel()));
+        if (isOnline(chr)) {
+            BurningSkills.sync(chr);
+            chr.chatMessage(ChatType.Notice2, chr.getName() + "'s Burning has ended. The flame goes after you change "
+                    + "channel or log in again.");
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------------------------------------- hooks
+
+    /** After a level up (Char#addExp): client gift quests marked, level rewards, skills, the hand-over to Beyond. */
+    public static void onLevelUp(Char chr, int oldLevel, int newLevel) {
+        try {
+            CharacterStat cs = chr.getAvatarData().getCharacterStat();
+            if (cs.getBurningType() == TYPE_NONE || cs.isBurningEnded() || newLevel <= oldLevel) {
+                return;
+            }
+            BurningRewards.onLevelUp(chr, oldLevel, newLevel);
+            BurningSkills.sync(chr);
+            if (isHyper(cs.getBurningType())) {
+                for (int[] q : GIFT_QUESTS) {
+                    if (q[1] > oldLevel && q[1] <= newLevel) {
+                        announceGift(chr, q[0], q[1]);
+                    }
+                }
+            }
+            if (!isOnline(chr)) {
+                return;
+            }
+            int hyperMax = maxOf(Kind.HYPER);
+            Window beyond = window(Kind.BEYOND);
+            if (isHyper(cs.getBurningType()) && beyond != null && oldLevel < hyperMax && newLevel >= hyperMax) {
+                chr.chatMessage(ChatType.Notice2, String.format("Hyper Burning MAX complete! Burning Beyond goes on: "
+                        + "each level up gives %d more level until level %d.", beyond.extraLevels(), beyond.maxLevel()));
+            }
+            int end = finalLevel(cs);
+            if (oldLevel < end && newLevel >= end) {
+                chr.chatMessage(ChatType.Notice2, "Burning complete!");
+            }
+        } catch (Exception e) {
+            log.error("Burning: level up of " + chr.getName(), e);
+        }
+    }
+
+    /** A gift level reached: the Maple Administrator's notice and the gift's record. */
+    private static void announceGift(Char chr, int questId, int level) {
+        if (isOnline(chr)) {
+            chr.write(NpcNoticePacket.show(giftNotice(level)));
+        }
+        setRecord(chr, questId, GIFT_READY + ";" + GIFT_NOTICE);
+    }
+
+    static NpcNoticePacket.Notice giftNotice(int level) {
+        return new NpcNoticePacket.Notice(GREETING_NPC, GIFT_NOTICE_TITLE, GIFT_NOTICE_MS, String.format("You've reached "
+                + "#rLv. %d#k!\r\nClick on #bHyper Burning MAX#k in the Event List\r\nand claim your #rrewards#k!", level),
+                GIFT_NOTICE_ID, true);
+    }
+
+    /** At a rebirth: burning ends for good. */
+    public static void onRebirth(Char chr) {
+        CharacterStat cs = chr.getAvatarData().getCharacterStat();
+        if (cs.getBurningType() != TYPE_NONE && !cs.isBurningEnded()) {
+            cs.setBurningEnded(true);
+            BurningSkills.sync(chr);
+            chr.chatMessage(ChatType.Notice2, "Your Burning ended with the rebirth (Burning is for the first life only).");
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------- login
+
+    /**
+     * The client offers Burning (the dialog after creating a character, the character select Burning button) only
+     * while its clock is inside an Etc.wz EventCharacterBurning window. The login screen takes its clock from
+     * SELECT_WORLD_RESULT and the game resets it on SET_FIELD, so a clock moved into the window only lives on the login
+     * screen.
+     *
+     * @return now when it is inside the Hyper Burning window, otherwise the middle of the window
+     */
+    static LocalDateTime offerClock(LocalDateTime now) {
+        Window hyper = window(Kind.HYPER);
+        if (hyper == null || hyper.contains(now)) {
+            return now;
+        }
+        return hyper.start().plus(Duration.between(hyper.start(), hyper.end()).dividedBy(2));
+    }
+
+    /** @return the clock for SELECT_WORLD_RESULT: inside the Hyper Burning window while the account can pick one */
+    public static FileTime getLoginClock(Account acc) {
+        // outside the catch below: a world without settings fails the world selection instead of passing as no offer
+        FeatureValues settings = acc == null ? null : ServerFeatures.forAccount(acc);
+        try {
+            // first of all: burned characters are counted before any can be deleted at character select
+            BurnAllowance.seed(acc);
+            // Hyper only: this clock is outside the client's Burning Beyond window, so the button can't start a Beyond
+            if (offersHyper(acc, settings)) {
+                return FileTime.fromDate(offerClock(LocalDateTime.now()));
+            }
+        } catch (Exception e) {
+            log.error("Burning: login clock", e);
+        }
+        return FileTime.currentTime();
+    }
+
+    /** @return whether the account can still start a Hyper Burning MAX, so the client may offer one */
+    static boolean offersHyper(Account acc, FeatureValues settings) {
+        return acc != null && settings != null && settings.on(ServerFeatures.Feature.BURNING)
+                && getActiveBurningChars(acc, 0).size() < MAX_BURNING_PER_ACCOUNT
+                && BurnAllowance.left(acc, BurnType.HYPER, settings) > 0;
+    }
+
+    /**
+     * In-op 184 (v265 183; was read as a world status request): the answer of the client's "make this character Burning?"
+     * dialog, after creating a character or from the character select Burning button.
+     * byte 0, int (unused), int charId, byte burning type (the dialog's pick: 1 Mega, 3 Tera, 5 Hyper, 6 Hyper for
+     * 200+, 7/8 Remaster, 10 Beyond; 3 starts Tera Burning, 10 Burning Beyond, the others Hyper Burning MAX), int job.
+     * Answered with the account's new {@link BurningCounts}, then CHARACTER_BURNING: byte 1, int charId, the stat extra
+     * block (the character list entry gets the flame); a refusal shows a pop-up with the reason and sends the
+     * character's unchanged block.
+     */
+    public static void handleLoginRequest(Client c, InPacket inPacket) {
+        inPacket.decodeByte();
+        inPacket.decodeInt();
+        int charId = inPacket.decodeInt();
+        int clientType = inPacket.decodeByte();
+        inPacket.decodeInt(); // job
+        Account acc = c.getAccount();
+        Char chr = acc == null ? null : acc.getCharById(charId);
+        // a character at character select has no client yet: the settings are its account's world's
+        String blocker = chr == null || chr.getAvatarData() == null ? NOT_FOUND : start(chr, typeOfClient(clientType),
+                false, ServerFeatures.forAccount(acc));
+        if (blocker != null) {
+            log.info(String.format("Burning: request for character %d refused: %s", charId, blocker));
+            c.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage(blocker)));
+            if (chr != null && chr.getAvatarData() != null) {
+                c.write(characterBurning(BURNING_SET, charId, chr.getAvatarData().getCharacterStat()));
+            }
+            return;
+        }
+        long save = PerfLog.start();
+        try {
+            ((CharDao) SworDaoFactory.getByClass(Char.class)).saveBurningDesignation(chr);
+        } catch (Exception e) {
+            log.error("Burning: could not save " + chr.getName(), e);
+        } finally {
+            PerfLog.end("creation", "Burning designation save", save);
+        }
+        c.write(BurningCounts.of(acc).packet());
+        c.write(characterBurning(BURNING_SET, charId, chr.getAvatarData().getCharacterStat()));
+    }
+
+    static int typeOfClient(int clientType) {
+        Window w = BurningWindows.byClientType(clientType);
+        if (w == null) {
+            return TYPE_HYPER_MAX;
+        }
+        return switch (w.kind()) {
+            case TERA -> TYPE_TERA;
+            case BEYOND -> TYPE_BEYOND;
+            case HYPER_CHALLENGER -> TYPE_HYPER_CHALLENGER;
+            default -> TYPE_HYPER_MAX;
+        };
+    }
+
+    /** The only result the v272 client takes: it errors out (38) on 0 and 2, so a refusal resends the unchanged block. */
+    static final int BURNING_SET = 1;
+
+    /** CHARACTER_BURNING (login): byte result, then for 1 the character id, a byte (272) and its stat extra block. */
+    public static OutPacket characterBurning(int result, int charId, CharacterStat cs) {
+        return characterBurning(result, charId, cs, LocalDateTime.now(ZoneOffset.UTC));
+    }
+
+    static OutPacket characterBurning(int result, int charId, CharacterStat cs, LocalDateTime nowUtc) {
+        OutPacket outPacket = new OutPacket(OutHeader.CHARACTER_BURNING);
+        outPacket.encodeByte(result);
+        if (result == BURNING_SET) {
+            outPacket.encodeInt(charId);
+            outPacket.encodeByte(0);
+            cs.encodeStatExtra(outPacket, nowUtc);
+        }
+        return outPacket;
+    }
+
+    /**
+     * @return the window the client shows the burning in (FILETIME start, end): its event's, while now is before the
+     * event's end; null after it (the character keeps burning on this server)
+     */
+    public static long[] displayTimes(CharacterStat cs, LocalDateTime nowUtc) {
+        Kind kind = displayKind(cs);
+        Window w = kind == null ? null : window(kind);
+        if (w == null || nowUtc.isAfter(w.end())) {
+            return null;
+        }
+        return new long[]{fileTime(w.start()), fileTime(w.end())};
+    }
+
+    static long fileTime(LocalDateTime utc) {
+        return (utc.toEpochSecond(ZoneOffset.UTC) + FILETIME_EPOCH_OFFSET_SECONDS) * FILETIME_UNITS_PER_SECOND;
+    }
+
+    private static final long FILETIME_EPOCH_OFFSET_SECONDS = 11_644_473_600L;
+    private static final long FILETIME_UNITS_PER_SECOND = 10_000_000L;
+
+    private static boolean isOnline(Char chr) {
+        return chr.isOnline() && chr.getClient() != null && chr.getField() != null;
+    }
+}

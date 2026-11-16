@@ -1,0 +1,21 @@
+# 65940 Trials on the Path: Xiao Xiao's plan for new students
+execfile("scripts/quest/_moxuan_story.py")
+XIAO_XIAO = 9401277
+MO_XUAN = 9401275
+line(XIAO_XIAO, "#face0#Brother, there is a saying my dad always used to say.", True)
+line(MO_XUAN, "#face0#Your dad, the chair of the Merchant Guild?")
+line(XIAO_XIAO, "#face0#Yup. He said 'One who's always looking back is bound to trip!'")
+line(XIAO_XIAO, "#face4#I know I'm hurting, and I'm sure you are, too, but I don't want to trip! We've got to focus on what's ahead of us!")
+line(MO_XUAN, "#face4#Right...")
+line(XIAO_XIAO, "#face4#Promise me, Brother! ")
+line(MO_XUAN, "#face4#I promise. ")
+line(XIAO_XIAO, "#face0#Yay!")
+line(XIAO_XIAO, "#face1#Then let's get down to business! If we're going to recruit new students, shouldn't we put out some flyers?")
+line(MO_XUAN, "#face0#Are you thinking that we should test the new prospects like normal?")
+line(XIAO_XIAO, "#face1#Yeah. Even if we're desperate, I think we need to respect the traditions of the Xuanshan School, and recruit the way we always have.")
+line(MO_XUAN, "#face0#Right. When you say it like that it sounds so obvious. Thanks for keeping my head on straight.")
+line(XIAO_XIAO, "#face2#Of course. I'm off to get those ads posted. If we're going to be testing students, we'll need to use the Path of Trials.")
+line(MO_XUAN, "#face0#True, and it's been a while since it was last used. I'm sure it needs some cleaning up.")
+line(XIAO_XIAO, "#face3#Then you do that part, and we'll meet up back at the school when we're done.")
+sm.startQuest(parentID)
+sm.dispose()

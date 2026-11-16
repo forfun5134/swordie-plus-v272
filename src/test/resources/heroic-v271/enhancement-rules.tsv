@@ -1,0 +1,10 @@
+# GMS v271: https://www.nexon.com/maplestory/news/update/44597/v-271-maplestory-x-frieren-beyond-journey-s-end-patch-notes
+# Local v271 Item.wz/Consume/0204.img.xml and String.wz/Consume.img.xml identify Black 2048753, createType=7.
+# Numerical tier odds are deliberately not certified here: current server Black/Eternal weights remain 29/45/25/1.
+kind	input	expected	evidence
+meso_reset	one	3000000	v271 notes
+meso_reset	three	9000000	3 times the sourced unit price
+distribution	baseline	2048753	v271 Black-equivalent rule and local item identity
+selection	one	original plus 1 candidate	v271 notes
+selection	three	original plus 3 candidates	v271 notes; server retains existing solo x3 availability
+star_catch	window	permanent, exactly once	v271 notes; existing rollStarForce(windowBonus=true)

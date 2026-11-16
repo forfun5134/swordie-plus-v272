@@ -1,0 +1,32 @@
+# [Lion King's Castle] Lingering Suspicions (1564): J on what the castle held
+J = 2161020
+PLAYER_SPEAKS = 2
+NPC_SPEAKS = 0
+
+sm.setSpeakerType(4)
+sm.setSpeakerID(J)
+sm.setParam(NPC_SPEAKS)
+sm.sendNext("I heard a ruckus coming from the Audience Room. Was the Lion King up to something?")
+sm.setParam(PLAYER_SPEAKS)
+sm.sendSay("#b(You fill J in about everything that happened in the Lion King's castle.)")
+sm.setParam(NPC_SPEAKS)
+sm.sendSay("So, Von Leon lost his queen and kingdom to the Anti-Black Mage Alliance, and became a Commander for revenge. Now that he's had his revenge, seems he's got no reason to stir trouble in the outside world.")
+sm.sendSay("But something doesn't add up. According to the history books, he anti-Black Mage Alliance wasn't exactly a formidable force. They're barely a footnote in the chapters on the Black Mage.")
+sm.sendSay("Nobody really knows why they disappeared. Maybe they wiped themselves out attacking this kingdom. But that's weird, right? Why would they attack here and not...the Black Mage?")
+sm.sendSay("While you were going toe-to-claw with Von Leon, I took a little tour of the castle and found something interesting. Here, look at this totem. Many of the castle's monsters are lugging these around. I've got a hunch this wasn't made locally. ")
+sm.setParam(PLAYER_SPEAKS)
+sm.sendSay("#bAnd that means...?")
+sm.setParam(NPC_SPEAKS)
+sm.sendSay("What if these were left by the anti-Black Mage Alliance? I'm no mage, but even I can feel the evil magic clinging to these things. It's the type of magic that can drive a person mad.")
+sm.sendSay("And maybe that madness is what drove the anti-Black Mage Alliance to attack the kingdom. ")
+sm.setParam(PLAYER_SPEAKS)
+sm.sendSay("#b...!")
+sm.setParam(NPC_SPEAKS)
+sm.sendSay("....")
+sm.sendSay("Whatever the truth is, it's history. We can't bring the people back, we can't rebuild the kingdom, and... Von Leon is still a Commander. There's nothing we can do to reverse it. If Von Leon is really off the board, then that's enough...")
+sm.sendSay("But... it leaves a sour taste in my mouth. Just the thought that a king, who loved his kingdom and queen, has to live with this curse... ")
+sm.sendSay("Ultimately, the only thing we can do is defeat the Black Mage. If we succeed, maybe Von Leon can also be freed.")
+sm.sendSay("Why don't we get out of here? Thanks to you, we pulled off our investigation without a hitch. I'm heading back to the Alliance. ")
+sm.startQuest(parentID)
+sm.completeQuest(parentID)
+sm.dispose()

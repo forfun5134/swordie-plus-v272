@@ -1,0 +1,310 @@
+# The 5th job chain as GMS v272 plays it: gms-1113-v272-lethe-skip-arcane/2026-11-13 2022 Channel 1.txt
+# 20:37:07.000-20:40:36.100, then 20:42:41.200-20:42:44.600.
+# = what the character held on arrival (=records names the quest-ex records that are compared), > what the
+# client sent (>kill: the Happy Erda of 1466, hunted between two windows), the rest what the server sent, in
+# order. ex lines carry the keys a quest-ex message changed; items are those the scripts hand out (a quest's own
+# rewards come with its completion); packets are the spotlight, the up-arrow guide and the 5th job screen.
+=records	1460	1465	1466	1480	102619	102620	500631
+=ex	102619	m1=1;m2=1;m4=1;m5=1;m6=1;m7=1
+=ex	102620	new=1
+>enter	270010111
+ex	102620	5start=1
+ex	102620	5step=2
+ex	102620	new=0
+ex	102619	m1=2
+say	3	5	0	9063744	01	#b#e5th Job Advancement - Quest Guide#n#k\n\nHello, #b#h0##k! I'm #bSpiegelette#k. I'm the younger sister of #bSpiegelmann#k, the doofus you met in the #bWorld Inside the Hat#k.\n\nI'm glad you made it out of that hat safely--I have no idea when he washed it last. But this is the #bMemory Keeper's Room#k.
+say	3	5	0	9063744	11	You're working on your #b5th Job Advancement#k, right? Once you complete it, you'll be even more powerful than ever. And I'll be here to guide you through it, step-by-step!
+packet	FIELD_LIGHT	02000000
+packet	FIELD_LIGHT	0100000001000000
+packet	FIELD_LIGHT	0500000003000000ff000000ff000000ff000000
+packet	FIELD_LIGHT	07000000010000000100000006006c6967687430
+packet	FIELD_LIGHT	07000000040000000100000006006c6967687430ff000000ff000000ff000000ff000000
+packet	FIELD_LIGHT	07000000030000000100000006006c696768743051feffff63fcffff
+packet	FIELD_LIGHT	07000000050000000100000006006c6967687430b80b0000a00f0000
+packet	FIELD_LIGHT	0600000002000000ff000000ff000000ff00000004000000b80b0000
+packet	FIELD_LIGHT	060000000300000032000000320000003200000004000000b80b0000
+packet	FIELD_LIGHT	070000000b0000000100000006006c696768743078000000a000000004000000dc050000
+say	3	37	1	9063744	01	#face0#Great! Now first things first--talk to that #bMemory Keeper#k over there. That way, you can start your #b5th Job Advancement#k quest.
+packet	FIELD_LIGHT	02000000
+>quest	start	1460
+say	3	4	0	2140001	01	You have come far in the pursuit of rare and incredible power. But in your journeys, did you ever find yourself lost, or unsure of how to proceed?
+yesno	3	4	0	2140001	We have meditated on this problem for ages, and at last we may have a solution. Not just for finding power, but for surpassing your limits. If you are interested, come find me in the Temple of Time.\n\n#b(Accepting will take you to the Temple of Time for your #e5th Job Advancement#n.)#k
+>yes
+quest	1460	started
+ex	1480	startTime=*
+>quest	end	1460
+menu	3	4	0	2140001	#h0#... Your reputation precedes you. I have reached out to you to share what I have discovered. There is something... odd... occurring in our world.\n\n#b#L0#Something... odd? With a dramatic pause, like that?
+>pick	0
+menu	3	4	0	2140001	Have you heard of the #eErdas Flow#n, the energy that makes up this world?\n\n#b#L0#Erdas?
+>pick	0
+menu	3	4	0	2140001	I shall take that as a no, then. Erdas are like living energy, undergoing a constant cycle of creation and destruction. They are the link between Maple World and other worlds, being the most basic building block of reality.\n\n#b#L0#That sounds super important.
+>pick	0
+menu	3	4	0	2140001	Indeed. Without the Erdas, nothing would exist. And that is why we were terribly concerned to discover that Erdas seem to be slowly... disappearing.\n\n#b#L0#Wait, what? Disappearing?
+>pick	0
+say	3	4	0	2140001	01	This is something you must see for yourself. Once you do, your entire perception of our world will change.
+yesno	3	4	0	2140001	Allow me to teach you the art of observing Erdas. Please, close your eyes...\n\n#b(Accepting will take you to a place beyond perception...)
+>yes
+field	450000200
+ex	1460	see=1
+say	3	5	0	1540940	01	Hey, um, anybody? Can anybody hear me?
+say	3	17	0	0	11	Huh? This voice...
+sound	Sound/SoundEff.img/blackHeaven/toair
+say	3	5	0	1540940	01	Oh, yay! It's somebody!
+say	3	5	0	1540940	11	So... hi! I'm the... er, we're the Erdas! Me and my friends make up everything in the whole wide world. Isn't that neat? We used to flow through the World Tree like syrup... But now that the World Tree is kinda gone, the Black Mage has been stealing us away, little by little.
+say	3	5	0	1540940	11	It's super scary! There's like, this big hand that comes out of #ra giant door#k, and it's all RAR IMMA TAKE YOU AWAY! I mean, it doesn't say that... 'cause it's a hand. That's just the vibe I get.
+menu	3	5	0	1540940	...Aww, nuts! We're out of time already? Quick, do you have any questions? Make them good ones!\n\n#L0# #bWhy is the Black Mage trying to take you?#l\n#L1# What exactly ARE you?#l\n#L2# How do I accept your power?#l\n#L3# Nah, I'm good.#l
+>pick	0
+say	3	5	0	1540940	01	I'm pretty sure the Black Mage wants to use us to create a #rwhole new world#k. I forgot how long things have been super scary, but if it keeps up, we're all gonna be gone soon! And that means\n#byour world goes bye-bye#k too!
+menu	3	5	0	1540940	...Aww, nuts! We're out of time already? Quick, do you have any questions? Make them good ones!\n\n#L0# #bWhy is the Black Mage trying to take you?#l\n#L1# What exactly ARE you?#l\n#L2# How do I accept your power?#l\n#L3# Nah, I'm good.#l
+>pick	0
+say	3	5	0	1540940	01	I'm pretty sure the Black Mage wants to use us to create a #rwhole new world#k. I forgot how long things have been super scary, but if it keeps up, we're all gonna be gone soon! And that means\n#byour world goes bye-bye#k too!
+menu	3	5	0	1540940	...Aww, nuts! We're out of time already? Quick, do you have any questions? Make them good ones!\n\n#L0# #bWhy is the Black Mage trying to take you?#l\n#L1# What exactly ARE you?#l\n#L2# How do I accept your power?#l\n#L3# Nah, I'm good.#l
+>pick	0
+say	3	5	0	1540940	01	I'm pretty sure the Black Mage wants to use us to create a #rwhole new world#k. I forgot how long things have been super scary, but if it keeps up, we're all gonna be gone soon! And that means\n#byour world goes bye-bye#k too!
+menu	3	5	0	1540940	...Aww, nuts! We're out of time already? Quick, do you have any questions? Make them good ones!\n\n#L0# #bWhy is the Black Mage trying to take you?#l\n#L1# What exactly ARE you?#l\n#L2# How do I accept your power?#l\n#L3# Nah, I'm good.#l
+>pick	0
+say	3	5	0	1540940	01	I'm pretty sure the Black Mage wants to use us to create a #rwhole new world#k. I forgot how long things have been super scary, but if it keeps up, we're all gonna be gone soon! And that means\n#byour world goes bye-bye#k too!
+menu	3	5	0	1540940	...Aww, nuts! We're out of time already? Quick, do you have any questions? Make them good ones!\n\n#L0# #bWhy is the Black Mage trying to take you?#l\n#L1# What exactly ARE you?#l\n#L2# How do I accept your power?#l\n#L3# Nah, I'm good.#l
+>pick	1
+say	3	5	0	1540940	01	We're energy! Pure, formless power, propping up the whole wide world. Everything comes from us, animal, vegetable, or mineral, and returns to us when it's... y'know... done.
+menu	3	5	0	1540940	...Aww, nuts! We're out of time already? Quick, do you have any questions? Make them good ones!\n\n#L0# #bWhy is the Black Mage trying to take you?#l\n#L1# What exactly ARE you?#l\n#L2# How do I accept your power?#l\n#L3# Nah, I'm good.#l
+>pick	0
+say	3	5	0	1540940	01	I'm pretty sure the Black Mage wants to use us to create a #rwhole new world#k. I forgot how long things have been super scary, but if it keeps up, we're all gonna be gone soon! And that means\n#byour world goes bye-bye#k too!
+menu	3	5	0	1540940	...Aww, nuts! We're out of time already? Quick, do you have any questions? Make them good ones!\n\n#L0# #bWhy is the Black Mage trying to take you?#l\n#L1# What exactly ARE you?#l\n#L2# How do I accept your power?#l\n#L3# Nah, I'm good.#l
+>pick	2
+say	3	5	0	1540940	01	Just believe in yourself! Think happy thoughts! And talk to the\n#bgoddess#k of your world. She's super helpful.
+menu	3	5	0	1540940	...Aww, nuts! We're out of time already? Quick, do you have any questions? Make them good ones!\n\n#L0# #bWhy is the Black Mage trying to take you?#l\n#L1# What exactly ARE you?#l\n#L2# How do I accept your power?#l\n#L3# Nah, I'm good.#l
+>pick	3
+say	3	5	0	1540940	01	Okay, well, I'd better get back to... um, existing. Good talking to you!
+say	3	5	0	1540940	11	Remember, the fate of all existence lies in your hands. So don't mess this up!
+say	3	17	0	0	01	What... was that I just saw? I need to talk to the #bMemory Keeper#k again.
+field	270010111
+>quest	end	1460
+menu	3	4	0	2140001	Do you see now? Do you understand the importance of the Erdas?\n\n#b#L0#I... talked to them.
+>pick	0
+say	3	4	0	2140001	01	You spoke to the Erdas? Can this be true? I have observed the Erdas my whole life, but never have I communicated with them in any way.
+menu	3	4	0	2140001	If the Erdas spoke to you... Then you have a grander fate than I suspected. The Erdas wish to give you their power, so that you can protect them.\n\n#b#L0#That sounds sweet! How does it work?
+>pick	0
+quest	1460	complete
+say	3	4	0	2140001	00	Give me a minute. I must judge if you are prepared to embrace the power of another dimension.#k
+>quest	start	1461
+say	3	4	0	2140001	01	If you are ready for your new power, then it is time for you to meet the goddess.
+say	3	4	0	2140001	11	According to legend, the goddesses used Erdas in the darkness of the beginning to sculpt a soul.\n\nSome say those goddesses' #bability to control the Erda#k can be passed down.
+say	3	4	0	2140001	11	The goddesses act as the conduit between the Erda and the people of their respective worlds.\n\nI will show you the path. You will speak to them yourself.
+yesno	3	4	0	2140001	#fUI/tutorial.img/5skill/0/0#\n\nThe portal to the Goddess of Maple World can be found at the\n#bBowman Instructional School in Henesys#k. The Goddess of Grandis can be found in the #bGreat Temple Interior in Pantheon#k. And the Goddess of Tynerum can be found at the #bDeserted Camp at the Dark World Tree#k. If anyone can find their way to the goddess, it is you.
+>yes
+quest	1461	started
+say	3	5	0	2140001	01	Come back to me anytime you're lost.\n\n#b(Seek out the goddesses, who are scattered far and wide.)#k
+say	3	37	1	9063744	11	#face0#What say you pay a visit to the goddesses scattered across the lands? Start at the #bBowman Instructional School#k in Henesys.\n\n#r* You will be moved to the Henesys Bowman Instructional School.
+ex	102620	5step=3
+field	100000201
+ex	102620	pt1=1
+packet	FIELD_LIGHT	02000000
+packet	FIELD_LIGHT	02000000
+packet	FIELD_LIGHT	0100000001000000
+packet	FIELD_LIGHT	0500000003000000ff000000ff000000ff000000
+packet	FIELD_LIGHT	07000000010000000100000006006c6967687430
+packet	FIELD_LIGHT	07000000040000000100000006006c6967687430ff000000ff000000ff000000ff000000
+packet	FIELD_LIGHT	07000000030000000100000006006c6967687430e60000008cffffff
+packet	FIELD_LIGHT	07000000050000000100000006006c6967687430b80b0000a00f0000
+packet	FIELD_LIGHT	0600000002000000ff000000ff000000ff00000004000000b80b0000
+packet	FIELD_LIGHT	060000000300000032000000320000003200000004000000b80b0000
+packet	FIELD_LIGHT	070000000b0000000100000006006c696768743078000000a000000004000000dc050000
+packet	FIELD_EFFECT	510500677569646520004d61702f4f626a2f67756964652e696d672f7475746f7269616c2f6b65792f3400e60000004cfffffff0c602c02c010000ffffffff00000002000000ffffffff00000000ff000000000000
+say	3	37	1	9063744	01	#face0#Use the #bHorizon Portal#k to meet the #bGoddess of Maple World#k.\n#r#rPress the Up Arrow key in front of the portal to travel through it.#k
+packet	FIELD_LIGHT	02000000
+packet	FIELD_EFFECT	52050067756964652c010000
+>portal
+field	450000000
+>quest	start	1462
+say	3	4	0	1540942	01	You have done well. I and my sisters exist to safeguard this world and guide its heroes, but few ever come far enough to meet us.
+say	3	4	0	1540942	11	You wish to claim the power to control the Erdas, yes? It is natural, since you yourself are of the Erdas, as we all are. If you can release this energy from within you, it will unlock a new power for you to command. I shall aid you in this effort.
+quest	1462	started
+say	3	4	0	1540942	10	But there is a question I wish to ask before that.\n\n#b(What does the goddess want to know from you?)#k
+>quest	end	1462
+say	3	4	0	1540942	01	It is a simple question, really.
+menu	3	4	0	1540942	What is it that you cherish the most in this world?\n\n#L0#My vassals#l\n#L1#Helping the people I've met.#l
+>pick	0
+say	3	16	0	0	01	What I cherish, you ask?
+say	3	16	0	0	11	Well, I can't say I ever considered it when I was in Tynerum.
+say	3	16	0	0	11	There, it was a matter of conquer or be conquered. All I sought was to bring those who interested me to heel.
+say	3	16	0	0	11	But...since traveling to Maple World, I find myself bemused with the gratitude I'm showered with over such trivial things.
+say	3	16	0	0	11	Yet...I cannot deny the feeling has grown on me.
+say	3	16	0	0	11	I treated my vassals with dignity, but never thought much of the act. But to my surprise, they've repaid that dignity with thoughtfulness--albeit, at times, misplaced thoughtfulness.
+say	3	16	0	0	11	Still, they've show me that there is more to ruling than strength alone.
+say	3	16	0	0	11	Though, I'm still debating a fitting punishment for their colluding against me.
+say	3	16	0	0	11	I suppose it would be my loyal vassals.
+say	3	4	0	1540942	11	I see. That must not have been easy to answer. People have many things that are precious to them. There is no right answer... I simply wanted to know where your priorities lie.\n\n#b#i2435734:# #t2435734:# x1
+quest	1462	complete
+say	3	5	0	1540942	11	This #bArcane Stone#k will awaken a new power within you, hero.
+say	3	3	0	0	11	You passed the test of the goddess, and received the Arcane Stone. Find the other goddesses.\n\n#b#p1540943##k: Pantheon's #b#m400000001##k\n#b#p1540944##k: Dark World Tree's #b#m105300000##k
+say	3	37	1	9063744	11	#face0#Now that you've met the #bGoddess of Maple World#k, it's time to meet the #bGoddess of Grandis#k.\n\n\nI'll whisk you away to the #bGreat Temple Interior#k!\n\n#r* Accept to be moved to the Great Temple Interior.
+field	400000001
+ex	102620	pt2=1
+packet	FIELD_LIGHT	02000000
+packet	FIELD_LIGHT	0100000001000000
+packet	FIELD_LIGHT	0500000003000000ff000000ff000000ff000000
+packet	FIELD_LIGHT	07000000010000000100000006006c6967687430
+packet	FIELD_LIGHT	07000000040000000100000006006c6967687430ff000000ff000000ff000000ff000000
+packet	FIELD_LIGHT	07000000030000000100000006006c696768743000000000deffffff
+packet	FIELD_LIGHT	07000000050000000100000006006c6967687430b80b0000a00f0000
+packet	FIELD_LIGHT	0600000002000000ff000000ff000000ff00000004000000b80b0000
+packet	FIELD_LIGHT	060000000300000032000000320000003200000004000000b80b0000
+packet	FIELD_LIGHT	070000000b0000000100000006006c696768743078000000a000000004000000dc050000
+packet	FIELD_EFFECT	510500677569646520004d61702f4f626a2f67756964652e696d672f7475746f7269616c2f6b65792f34000000000095fffffff0c602c02c010000ffffffff00000000000000ffffffff00000000ff000000000000
+say	3	37	1	9063744	01	#face0#Use the #bHorizon Portal#k to meet the #bGoddess of Grandis#k.\n#r#rPress the Up Arrow key in front of the portal to travel through it.#k
+packet	FIELD_LIGHT	02000000
+packet	FIELD_EFFECT	52050067756964652c010000
+>portal
+field	450000010
+>quest	start	1463
+say	3	4	0	1540943	01	It's good to see you, unfamiliar one. You are not a part of our world, but I will lend my power if you are determined to aid us.
+say	3	4	0	1540943	11	If you would receive my help, then prove your strength and courage to me. I would have you deal with .
+menu	3	4	0	1540943	Do you have the courage to overcome every hardship and keep moving forward? \n\n#L0#I do.
+>pick	0
+menu	3	4	0	1540943	Do you have the confidence to not kneel before the most fearsome of opponents? \n\n#L0#I do.
+>pick	0
+menu	3	4	0	1540943	Do you promise to use your strength for the betterment and protection of this world? \n\n#L0#I do.
+>pick	0
+say	3	4	0	1540943	01	I believe what you say.
+say	3	4	0	1540943	11	The fact that you came here and faced me is proof enough of your worthiness.
+say	3	4	0	1540943	11	Talk to me again. I will give what you desire. 
+quest	1463	started
+>quest	end	1463
+say	3	4	0	1540943	01	This is what you need. Take it.\n\n#b#i2435735:# #t2435735:# x1
+quest	1463	complete
+say	3	3	0	0	11	You passed the test of the goddess, and received the Arcane Stone. Find the other goddesses.\n\n#b#p1540944##k: Dark World Tree's #b#m105300000##k
+say	3	37	1	9063744	11	#face0#Now that you've met the #bGoddess of Grandis#k, let's meet the #bGoddess of Tynerum#k.\nI'll take you to the #bDeserted Camp#k!\n\n#r* Accept to be moved to the Deserted Camp.
+field	105300000
+ex	102620	pt3=1
+packet	FIELD_LIGHT	02000000
+packet	FIELD_LIGHT	0100000001000000
+packet	FIELD_LIGHT	0500000003000000ff000000ff000000ff000000
+packet	FIELD_LIGHT	07000000010000000100000006006c6967687430
+packet	FIELD_LIGHT	07000000040000000100000006006c6967687430ff000000ff000000ff000000ff000000
+packet	FIELD_LIGHT	07000000030000000100000006006c696768743070fdffff02ffffff
+packet	FIELD_LIGHT	07000000050000000100000006006c6967687430b80b0000a00f0000
+packet	FIELD_LIGHT	0600000002000000ff000000ff000000ff00000004000000b80b0000
+packet	FIELD_LIGHT	060000000300000032000000320000003200000004000000b80b0000
+packet	FIELD_LIGHT	070000000b0000000100000006006c696768743078000000a000000004000000dc050000
+packet	FIELD_EFFECT	510500677569646520004d61702f4f626a2f67756964652e696d672f7475746f7269616c2f6b65792f340070fdffffdafefffff0c602c02c010000ffffffff00000000000000ffffffff00000000ff000000000000
+say	3	37	1	9063744	01	#face0#You can meet the #bGoddess of Tynerum#k by passing through the #bHorizon Portal#k up ahead. #rPress the Up Arrow key in front of the portal to travel through it.#k
+packet	FIELD_LIGHT	02000000
+packet	FIELD_EFFECT	52050067756964652c010000
+>portal
+field	450000020
+>quest	start	1464
+say	3	4	0	1540944	01	If Maple World is a world of rules and order, Tynerum is a world of chaos and uncertainty. We played as shadows do in candlelight for a very long time. You surely know this well, for you are a demon yourself.
+say	3	4	0	1540944	11	In truth, I have no interest in the affairs of Maple World. But the balance between their world and ours must be preserved. The Black Mage must be stopped.
+say	3	16	0	0	11	Is our world becoming unstable because it's merging with Maple World?
+say	3	4	0	1540944	11	That's right. But it is also why you were able to pass yourself of as an Explorer, was it not?
+say	3	16	0	0	11	I suppose that's one way to put it. Does that mean you intend to help me?
+say	3	4	0	1540944	11	Hm? I never said that.
+say	3	16	0	0	11	......
+say	3	4	0	1540944	11	......
+say	3	16	0	0	11	......
+menu	3	4	0	1540944	Fine, don't look at me like that. I'll help, okay? But you need to pass a simple test first.\n\n#L0# Test?
+>pick	0
+menu	3	4	0	1540944	It's a simple test. All you need do...is earn my favor.\n\n#L0#Wait, what...?
+>pick	0
+say	3	4	0	1540944	01	There is no need to rush. I'm sure you can come up with something to entertain me.
+say	3	16	0	0	11	......
+say	3	4	0	1540944	11	......
+say	3	4	0	1540944	11	You're no fun. I know just you're here for a social visit.
+say	3	4	0	1540944	11	I'm not giving you something for nothing. Or is Maple World's safety not worth a little effort?
+say	3	4	0	1540944	11	Talk to me again. What you desire just might...
+quest	1464	started
+>quest	end	1464
+say	3	4	0	1540944	01	I'm joking. This is what you want, right? I was going to give it to from the start. Hurry, take it.\n\n#b#i2435736:# #t2435736:# x1
+quest	1464	complete
+say	3	3	0	0	11	You've met the goddesses and collected all 3 Arcane Stones. The Memory Keeper said he would talk to you again... Time to hear his message.
+say	3	37	1	9063744	11	#face0#Now that you've met all #bthe Goddesses#k, it's time to return to the #bMemory Keeper#k.\nI'll take you straight to the #bMemory Keeper's Room#k!\n\n#r* Accept to be moved to the Memory Keeper's Room.
+ex	102620	5step=4
+field	270010111
+>quest	end	1461
+say	3	4	0	2140001	01	So, you have met with the goddesses and earned their trust. I knew you would succeed.
+quest	1461	complete
+>quest	start	1465
+say	3	4	0	2140001	01	The three Arcane Stones will guide you to a new power.
+yesno	3	4	0	2140001	Now, close your eyes. I will awaken the new potential in your power.\n\n#b(Press OK to complete your 5th job advancement.)
+>yes
+item	2435902	5
+ex	1465	phase=1
+vskills
+ex	1465	phase=2
+ex	1465	new=1
+ex	1465	new2=1
+ex	1465	new3=1
+quest	1465	complete
+ex	500631	vcheck=1
+packet	FIELD_EFFECT	1318004566666563742f35736b696c6c2e696d672f73637265656e
+sound	Sound/SoundEff.img/5thJob
+ex	102620	5step=5
+ex	102619	m1=3
+ex	102619	arcane=1
+say	3	4	0	2140001	01	You can use the Arcane Stones to accumulate hunting EXP. Once you've accumulated enough through the Arcane Stone, you'll gain your EXP in the form of an EXP potion.
+say	3	4	0	2140001	11	You have a skill that only you can use. Please check it out.
+ui	1130
+say	3	37	1	9063744	11	#face0#You've completed your 5th Job Advancement! Amazing! You can now use the #bV Matrix#k.
+yesno	3	36	1	9063744	#face0#Would you like to view the tutorial for the V Matrix?\n#r* Press 'Yes' to play the tutorial video.
+>yes
+video	https://g.nexonstatic.com/maplestory/cms/v1/ms-hyper-blink-v-matrix-igv
+ex	102619	m2=2
+>quest	start	1466
+say	3	4	0	2140001	01	I have something to say before you leave for #bArcane River#k.\n\n\n#b(You must complete\nthe following quests before you can complete later storyline.)#r\n\nRoad to the Past\nThe One Who Walks Down Memory Lane\nThe One Who Walks Down the Road of Regrets\nThe One Who Walks Down the Road to Oblivion\nLost Temple Keeper
+yesno	3	4	0	2140001	What I observed that day...must have been the #bbirth of the Arcane River#k. Would you like to hear about that day?\n\n#b(Accept to hear the Memory Keeper's memory.)
+>yes
+ex	102619	arcane=2
+field	993063092
+field	993063093
+field	993063094
+menu	3	5	0	3003147	Our priests were investigating the abnormal phenomena from when that child left through the Gate of the Present.\n\n#b#L0#That child is?#l
+>pick	0
+menu	3	5	0	3003147	Do you remember a Temple Keeper here named #bKao#k?\n\n#b#L0#I remember.#l
+>pick	0
+say	3	5	0	3003147	01	In the end, that poor youth could not discover their true identity. I imagine one would do anything to find out... Anything.
+menu	3	5	0	3003147	Wandering through the Gate of the Present without any memories is far too dangerous.\n\n#b#L0#I will go beyond the Gate and find the child.#l
+>pick	0
+menu	3	5	0	3003147	Wait. The monsters in Arcane River are born from a place that flows with the highest concentration of Erda we have ever seen...\n\nYou must possess #b#eArcane Power#n#k, or else all your strength will amount to nothing.\n\n#b#L0#Arcane Power?#l
+>pick	0
+menu	3	5	0	3003147	Seeing is believing. Go and hunt some of the monsters there. Return once you've had enough.\n\n#b#L0#(Hunt some of the monsters you first encounter at Arcane River, beyond the Gate of the Present, and then return to the Memory Keeper.)#k#l
+>pick	0
+quest	1466	started
+ex	1466	dir=end
+field	270000000
+ex	102619	arcane=3
+packet	FIELD_LIGHT	02000000
+packet	FIELD_LIGHT	0100000001000000
+packet	FIELD_LIGHT	0500000003000000ff000000ff000000ff000000
+packet	FIELD_LIGHT	07000000010000000100000006006c6967687430
+packet	FIELD_LIGHT	07000000040000000100000006006c6967687430ff000000ff000000ff000000ff000000
+packet	FIELD_LIGHT	07000000030000000100000006006c696768743090fcffff49000000
+packet	FIELD_LIGHT	07000000050000000100000006006c6967687430b80b0000a00f0000
+packet	FIELD_LIGHT	0600000002000000ff000000ff000000ff00000004000000b80b0000
+packet	FIELD_LIGHT	060000000300000032000000320000003200000004000000b80b0000
+packet	FIELD_LIGHT	070000000b0000000100000006006c696768743078000000a000000004000000dc050000
+packet	FIELD_EFFECT	510500677569646520004d61702f4f626a2f67756964652e696d672f7475746f7269616c2f6b65792f340097fcffff55000000f0c602c02c010000ffffffff00000000000000ffffffff00000000ff000000000000
+say	3	37	1	9063744	01	#face0#You can continue the quest by entering the #bGate of the Present#k up ahead. #rStand in front of the smoking gate and press Up to enter.#k
+say	3	37	1	9063744	11	#face0#Go through the Gate of the Present and keep heading #bright#k to reach the #rVanishing Journey#k. I'll see you there!
+packet	FIELD_LIGHT	02000000
+packet	FIELD_EFFECT	52050067756964652c010000
+>portal
+menu	8	4	0	1520021	At the center of the Temple of Time stands an enormous door, the Gate of the Present.\n#L0##bStep through into the Arcane River#l
+>pick	0
+field	450001003
+>kill
+>enter	270000000
+>quest	end	1466
+menu	3	4	0	2140001	So, how was it facing those monsters?\n\n#b#L0# They're stronger than expected. I don't think I can take them alone.
+>pick	0
+say	3	4	0	2140001	01	Of course... The power of the body and the power of the soul are different. Without #bArcane Power#k, you stand no chance against the threats that lie ahead. And only one tapped into the Erda Flow can wield true #bArcane Power#k
+menu	3	4	0	2140001	But there is a way. You can forge the Erda within you into the shape of an #bArcane Symbol#k.\n\n#b#L0# Arcane Symbol?
+>pick	0
+say	3	4	0	2140001	01	The #bArcane Symbol#k is a mark of sorts that protects your soul like a totem. Without it, your strength will be sapped within the Erda Flow.
+say	3	4	0	2140001	11	I will give you the most basic symbol for now. It won't be complete at first. But after you gain enough experience there, #bthe symbol will grow more elaborate, and you will be able to enhance its power.#k Don't rush the process... it will happen in time.\n#b#i1712000:# #t1712000:# x1#k
+item	1712000	1
+quest	1466	complete
+notice	You will deal more damage to monsters in the Arcane River \nwith the Arcane Symbol equipped.
+ex	102619	arcane=6
+ex	102619	m3=1
+ex	102620	new=1

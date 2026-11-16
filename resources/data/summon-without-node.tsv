@@ -1,0 +1,3 @@
+# Skills whose summon the client accepts without a summon node in Skill.wz; any other skill without the node closes the client on SUMMONED_CREATED (Summons.canSpawn).
+skill	note
+12120007	Final Flame element

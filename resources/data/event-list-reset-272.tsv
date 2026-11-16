@@ -1,0 +1,4 @@
+# The Event List's reset record, read by the client after the groups (NEW_EVENT_LIST reader 0x1410bf3e0): GMS v272's
+# values (same log as event-list-groups-272.tsv).
+date	quest	time_key	opened_key	values
+202601010000	102810	resetTime	opened	4

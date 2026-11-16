@@ -1,0 +1,20 @@
+# Boss rewards each fighter gets as their own drop (PersonalBossRewards). worlds: heroic = on Heroic worlds only (other worlds drop the mob_drops row once for the party), all = every world. amount = what each fighter gets. Source: maplestorywiki.net material acquisition tables and boss pages (Interactive shared / Heroic personal), GMS v271
+mob	item	worlds	amount	note
+8880808	2636606	heroic	2	Kalos Normal / Kalos's Residual Determination Fragment
+8881038	2634472	heroic	2	Kalos Chaos / Kalos's Residual Determination
+8881058	2634472	heroic	3	Kalos Extreme / Kalos's Residual Determination
+8881745	2830305	heroic	2	First Adversary Normal / Whisper of Ancient Resolve
+8881775	2830304	heroic	2	First Adversary Hard / Echo of Ancient Resolve
+8881805	2830304	heroic	3	First Adversary Extreme / Echo of Ancient Resolve
+8880915	2636607	heroic	1	Kaling Easy / Ferocious Entanglement Ring Fragment
+8880845	2636607	heroic	2	Kaling Normal / Ferocious Entanglement Ring Fragment
+8880945	2635747	heroic	2	Kaling Hard / Ferocious Beast Entanglement Ring
+8880975	2635747	heroic	3	Kaling Extreme / Ferocious Beast Entanglement Ring
+8881904	2831408	heroic	2	Malefic Star Normal / Blissful Fantasy Fragment
+8881954	2831103	heroic	2	Malefic Star Hard / Blissful Fantasy Shard
+8881334	2638063	all	1	Limbo Normal / Distorted Ambition
+8881384	2638063	all	2	Limbo Hard / Distorted Ambition
+8881624	2639252	all	1	Baldrix Normal / Trace of Eternal Loyalty
+8881674	2639252	all	2	Baldrix Hard / Trace of Eternal Loyalty
+8882013	2831104	all	1	Jupiter Normal / Lingering Twisted Desire
+8882063	2831104	all	2	Jupiter Hard / Lingering Twisted Desire

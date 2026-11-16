@@ -1,0 +1,6 @@
+# Izuna (9112037)
+sm.setSpeakerType(4)
+sm.setParam(4)
+sm.setInnerOverrideSpeakerTemplateID(9111007)
+sm.sendSayOkay("This might sound rude but... please help Kura first!")
+sm.dispose()

@@ -1,0 +1,33 @@
+# Skills new in v272 whose skill use effect (EFFECT 1 and 2) carries fields of its own after the skill id, character
+# level and skill level (client 0x14559d820): byte widths in read order, written as zeros until GMS shows values.
+# Every skill that existed before v272 reads as it did (compared per skill id against the v271.5 client).
+skillId	fields	name	where
+4360507	1	Whirlwind of Steel	0x1455a851e
+5241507	4,4	Tern the Tide	0x1455a80e1
+24141505	4,4,1,4,4,4,4	Fleche Retour	additional_process 118 (0x1455a8cde), then 0x1455a8de2
+24141506	4,4,1,4	Fleche Retour	additional_process 118
+11141505	4,4,1,4	Celestial Cleave	additional_process 118
+11141506	4,4,1,4	Celestial Cleave	additional_process 118
+33141502	4,4,1,4	Resonance: Wild Pierce	additional_process 118
+37141504	4,4,1,4	Overheat Punch	additional_process 118
+5341505	4,4,1,4	Bombastic Bombard	additional_process 118
+64141507	4,4,1,4	Chain Arts: Cyclone	additional_process 118
+31241507	1	Total Carnage	0x1455a3304
+164141505	4,4,1	Sage: Taotie the Peril Unleashed	0x1455a34af
+162141503	4,4,1,4	Harmonious Rhythm	root skill test at 0x1455a7d8b
+192111012	1	Sally	0x1455a8a95
+80004161	1,1,1	Luna Gather	0x1455a887a
+80004346	4,4,4,4,4,4,4,4	[Chaos] Chain Arts: Void Strike	0x1455ac4aa
+80013016	4,4,4,4,4,4,4,4	Inspector's Chain Arts: Void Strike	0x1455ac4aa
+80004347	4,4	[Chaos] Endlessly Starving Beast	0x1455ab334
+80013017	4,4	Inspector's Endlessly Starving Beast	0x1455ab334
+80004356	4	[Chaos] Luck of the Draw	0x1455a5bfd
+80004357	4	[Chaos] Luck of the Draw	0x1455a5bfd
+80004358	4	[Chaos] Luck of the Draw	0x1455a5bfd
+80004359	4	[Chaos] Luck of the Draw	0x1455a5bfd
+80004360	4	[Chaos] Luck of the Draw	0x1455a5bfd
+80013026	4	Inspector's Luck of the Draw	0x1455a5bfd
+80013027	4	Inspector's Luck of the Draw	0x1455a5bfd
+80013028	4	Inspector's Luck of the Draw	0x1455a5bfd
+80013029	4	Inspector's Luck of the Draw	0x1455a5bfd
+80013030	4	Inspector's Luck of the Draw	0x1455a5bfd

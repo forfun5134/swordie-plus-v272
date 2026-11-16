@@ -1,0 +1,51 @@
+# 58766 [Mushroom Shrine Tales] Sakura's Request - end
+BOX = 37
+SAKURA = 9112048
+BOX_FLIP = 57
+IZUNA = 9111007
+GUARDIAN_S_CAVE = 800023016
+CLEAR_EXP = 5377700
+FOX_FRIEND = 3700361
+
+sm.setSpeakerType(3)
+sm.setParam(BOX)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(SAKURA)
+sm.sendNext("#face0#Waaah! Thank you Mr. Fox God!")
+sm.setParam(BOX_FLIP)
+sm.sendSay("Just be more careful from now on. This place is dangerous.")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(SAKURA)
+sm.sendSay("#face0#B-but, what do I do if I want to see you again?")
+sm.setParam(BOX_FLIP)
+sm.sendSay("How about this, go home to your village and I'll come and visit you some time.")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(SAKURA)
+sm.sendSay("#face0#(Sniffs) That's what Daddy said before he left, but I've been waiting a hundred days! You're a liar, just like Daddy!")
+sm.setParam(BOX_FLIP)
+sm.sendSay("...(What should I do?)")
+sm.sendSay("I'm not lying! Consider it a promise. If you don't forget about your daddy or me, we'll meet again someday.")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(SAKURA)
+sm.sendSay("#face0#(Sobs) Okay... Pinky swear?")
+sm.sendSay("#face0#Here... I want you to hold onto my treasure.")
+sm.setParam(BOX_FLIP)
+sm.sendSay("Huh?")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(SAKURA)
+sm.sendSay("#face0#It means I won't forget about you!")
+sm.setParam(BOX_FLIP)
+sm.sendSay("...I won't forget about you either!")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(SAKURA)
+sm.sendSay("#face0#Okay... Thank you Mr. Fox God.")
+sm.completeQuest(parentID)
+sm.showClearStageExpWindow(CLEAR_EXP)
+sm.giveItem(FOX_FRIEND, 1)
+sm.setParam(BOX_FLIP)
+sm.sendSay("I think we've definitely earned Kurama some respect. Right Izuna? At least from Fox Yokai and little girls. Let's go see him.")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(IZUNA)
+sm.sendSay("#face1#Yeah! You were amazing! I hope Kura will be happy!")
+sm.warp(GUARDIAN_S_CAVE)
+sm.dispose()

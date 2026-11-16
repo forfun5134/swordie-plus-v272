@@ -1,0 +1,46 @@
+# id 101020400 (East Forest : Magician Association), field 101020400
+# Kinesis wakes up here after the subway story ("What the... Was that a dream?"). The scene plays only for a Kinesis
+# who hasn't seen it yet (the scene marks itself with view1=1).
+from net.swordie.ms.connection.packet.field import ScenePacket
+from net.swordie.ms.constants import JobConstants
+A_WHOLE_NEW_WORLD = 22740
+if JobConstants.isKinesis(sm.getChr().getJob()) and not sm.hasQuestCompleted(A_WHOLE_NEW_WORLD) \
+        and "view1=1" not in (sm.getQRValue(A_WHOLE_NEW_WORLD) or ""):
+    sm.lockInGameUI(True, False)
+    sm.removeAdditionalEffect()
+    sm.blind(True, 255, 0, 0, 0, 0)
+    sm.sendDelay(1000)
+    sm.zoomCamera(0, 2000, 0, 34, -923)
+    sm.sendDelay(500)
+    sm.zoomCamera(3000, 2000, 3000, 14, -933)
+    sm.blind(True, 180, 0, 0, 0, 1500)
+    sm.sendDelay(1500)
+    sm.blind(True, 255, 0, 0, 0, 1500)
+    sm.sendDelay(1500)
+    sm.sayMonologue("What the... That was a weird dream.", 1)
+    sm.zoomCamera(0, 2000, 0, -126, -350)
+    sm.sendDelay(500)
+    sm.zoomCamera(3000, 2000, 3000, -100, -373)
+    sm.blind(True, 100, 0, 0, 0, 1500)
+    sm.sendDelay(1500)
+    sm.blind(True, 255, 0, 0, 0, 1500)
+    sm.sendDelay(1500)
+    sm.sayMonologue("Ugh, so dizzy... Where am I?", 1)
+    sm.zoomCamera(0, 1000, 0, -137, -1000)
+    sm.sendDelay(500)
+    sm.blind(False, 0, 0, 0, 0, 1000)
+    sm.sendDelay(1500)
+    sm.getChr().write(ScenePacket.illustrationShow("00", "Effect/Direction44.img/kinesis_2025/illust/1", False, 0, 0, 0, 1000, False, -1, 255))
+    sm.sendDelay(3000)
+    sm.getChr().write(ScenePacket.illustrationRemove("00", 1000))
+    sm.sendDelay(2500)
+    sm.createFieldTextEffect("#fnﾳﾪﾴﾮﾰ￭ﾵ￱ ExtraBold##fs26#Ellinia, Maple World\r\n#fs14#- Magician Association -", 100, 2500, 4, 0, 0, 1, 4, 0, 0, 0)
+    sm.zoomCamera(4000, 1000, 4000, -137, -100)
+    sm.sendDelay(4000)
+    sm.showFadeTransition(0, 1000, 3000)
+    sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
+    sm.moveCamera(True, 0, 0, 0)
+    sm.sendDelay(300)
+    sm.removeOverlapScreen(1000)
+    sm.lockInGameUI(False, True)
+    sm.createQuestWithQRValue(22740, "view1=1")

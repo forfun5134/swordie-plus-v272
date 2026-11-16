@@ -1,0 +1,611 @@
+# v271 remote attack layout: the client reader 0x145699040 run on every Skill.wz skill (Skill.wz process types
+# in its skill entries), every field zero, one mob with one hit. the remote attack notes list
+# the branches. block <name> <fields b/s/i/l> <value> | extras <skill> <blocks in client order>
+# mobInt <skill>: an int per hit mob before the damage lines. shootPassive <skill>: REMOTE_SHOOT_ATTACK carries
+# the passive hyper slv (+ id when > 0) after the skill id. repeatIndex <skill>: GMS counts the packets of one
+# cast in the int after the summoned id.
+# G<skill> blocks: what GMS sends where the run reads nothing (a branch on skill data the run does not have).
+repeatIndex	161141004
+repeatIndex	400021134
+shootPassive	1120017
+shootPassive	1121008
+shootPassive	1141000
+shootPassive	1141001
+shootPassive	1211018
+shootPassive	1221009
+shootPassive	1221011
+shootPassive	1221021
+shootPassive	1241000
+shootPassive	1241003
+shootPassive	1241007
+shootPassive	1241010
+shootPassive	2121006
+shootPassive	2141000
+shootPassive	2141001
+shootPassive	2141002
+shootPassive	2221006
+shootPassive	2241000
+shootPassive	2241001
+shootPassive	3011004
+shootPassive	3121015
+shootPassive	3121020
+shootPassive	3141000
+shootPassive	3141001
+shootPassive	3141002
+shootPassive	3141003
+shootPassive	3201011
+shootPassive	3211017
+shootPassive	3221007
+shootPassive	3221019
+shootPassive	3221023
+shootPassive	3221024
+shootPassive	3221025
+shootPassive	3221026
+shootPassive	3221027
+shootPassive	3241000
+shootPassive	3241001
+shootPassive	3241002
+shootPassive	3241003
+shootPassive	3241004
+shootPassive	3241005
+shootPassive	3241006
+shootPassive	3241007
+shootPassive	3241008
+shootPassive	3241009
+shootPassive	3241010
+shootPassive	3241011
+shootPassive	3300002
+shootPassive	3301003
+shootPassive	3301004
+shootPassive	3310001
+shootPassive	3311002
+shootPassive	3311003
+shootPassive	3311013
+shootPassive	3321003
+shootPassive	3321004
+shootPassive	3321005
+shootPassive	3321006
+shootPassive	3321007
+shootPassive	3341000
+shootPassive	3341001
+shootPassive	3341004
+shootPassive	3341008
+shootPassive	3341009
+shootPassive	4121013
+shootPassive	4141000
+shootPassive	4141001
+shootPassive	4221017
+shootPassive	4241011
+shootPassive	4331011
+shootPassive	4341009
+shootPassive	4361000
+shootPassive	5121007
+shootPassive	5121016
+shootPassive	5141000
+shootPassive	5141002
+shootPassive	5141003
+shootPassive	5141015
+shootPassive	5221016
+shootPassive	5241005
+shootPassive	5241006
+shootPassive	5321000
+shootPassive	5321004
+shootPassive	5321012
+shootPassive	5341000
+shootPassive	5341001
+shootPassive	5341009
+shootPassive	12000026
+shootPassive	12100028
+shootPassive	12110028
+shootPassive	12110030
+shootPassive	12120010
+shootPassive	12120011
+shootPassive	12120017
+shootPassive	12120019
+shootPassive	12120020
+shootPassive	12121025
+shootPassive	12141000
+shootPassive	12141001
+shootPassive	12141002
+shootPassive	12141003
+shootPassive	12141004
+shootPassive	12141005
+shootPassive	12141008
+shootPassive	12141009
+shootPassive	13121016
+shootPassive	13141004
+shootPassive	14121002
+shootPassive	15111022
+shootPassive	15120003
+shootPassive	15121002
+shootPassive	15141003
+shootPassive	15141004
+shootPassive	15141006
+shootPassive	21101004
+shootPassive	21111032
+shootPassive	21111033
+shootPassive	21121016
+shootPassive	21121017
+shootPassive	21121022
+shootPassive	21141000
+shootPassive	21141001
+shootPassive	21141002
+shootPassive	22140023
+shootPassive	22201004
+shootPassive	25121005
+shootPassive	25141000
+shootPassive	31121001
+shootPassive	31141000
+shootPassive	31141001
+shootPassive	35121016
+shootPassive	35141001
+shootPassive	36121013
+shootPassive	36141005
+shootPassive	37110012
+shootPassive	37111000
+shootPassive	37111001
+shootPassive	37121000
+shootPassive	37140016
+shootPassive	37141009
+shootPassive	37141010
+shootPassive	37141011
+shootPassive	51121009
+shootPassive	51121017
+shootPassive	51141000
+shootPassive	51141001
+shootPassive	61121100
+shootPassive	61121201
+shootPassive	61141000
+shootPassive	61141001
+shootPassive	65121101
+shootPassive	65141000
+shootPassive	152001001
+shootPassive	152110004
+shootPassive	152120001
+shootPassive	152121004
+shootPassive	152121005
+shootPassive	152121006
+shootPassive	152141000
+shootPassive	152141002
+shootPassive	152141004
+shootPassive	152141005
+shootPassive	152141012
+shootPassive	152141013
+shootPassive	152141014
+shootPassive	154001000
+shootPassive	154101000
+shootPassive	154101001
+shootPassive	154101002
+shootPassive	154111002
+shootPassive	154121000
+shootPassive	154141000
+shootPassive	154141001
+shootPassive	154141002
+shootPassive	172001000
+shootPassive	172101000
+shootPassive	172111000
+shootPassive	172111007
+shootPassive	172121000
+shootPassive	172141000
+shootPassive	172141002
+shootPassive	181001000
+shootPassive	181101003
+shootPassive	181111002
+shootPassive	181121000
+shootPassive	181141000
+shootPassive	181141001
+shootPassive	182001000
+shootPassive	182101000
+shootPassive	182111000
+shootPassive	182111010
+shootPassive	182121014
+shootPassive	182121015
+shootPassive	182141000
+shootPassive	182141003
+shootPassive	400010070
+shootPassive	400011079
+shootPassive	400011080
+shootPassive	400011081
+shootPassive	400011082
+shootPassive	400041044
+shootPassive	400041087
+shootPassive	400041088
+shootPassive	400051043
+mobInt	162111005
+mobInt	162141020
+mobInt	400021122
+block	R14569a148	iii	NONE
+block	R14569a243	ii	REF_POINT
+block	R14569a25b	i	KEY_DOWN
+block	R14569a281	ii	NONE
+block	R14569a2a9	ii	NONE
+block	R14569a2cf	ii	NONE
+block	R14569a2fe	ii	NONE
+block	R14569a327	bii	NONE
+block	R14569a3ea	ii	NONE
+block	R14569a417	ii	NONE
+block	R14569a45b	ii	NONE
+block	R14569a499	ii	NONE
+block	R14569a4c2	iii	NONE
+block	R14569a508	i	NONE
+block	R14569a532	ii	NONE
+block	R14569a560	iii	NONE
+block	R14569a5ae	ii	NONE
+block	R14569a665	ii	NONE
+block	R14569a68a	iiii	NONE
+block	R14569a6ce	ii	NONE
+block	R14569a707	b	NONE
+block	R14569a75f	bii	NONE
+block	R14569a792	iiii	NONE
+block	R14569a7ed	ll	NONE
+block	R14569a81c	ii	NONE
+block	R14569a84b	ss	POSITION
+block	R14569a98d	ib	NONE
+block	R14569ac39	ii	NONE
+block	R14569ace4	i	NONE
+block	R14569ad72	ib	SHOOT_OBJECT
+block	R14569ae2d	b	NONE
+block	R14569ae80	bb	NONE
+block	R14569af02	b	NONE
+block	R14569af8c	b	NONE
+block	R14569afa9	i	NONE
+block	R14569afbd	b	NONE
+block	R14569b03c	iii	NONE
+block	R14569b11c	b	NONE
+block	R14569b21c	iib	NONE
+block	R14569b452	bb	NONE
+block	R14569b485	ii	NONE
+block	R14569b4ca	i	NONE
+block	R14569b504	b	NONE
+block	R14569b530	i	NONE
+block	G41001001	ll	NONE
+block	G42141000	iibb	NONE
+extras	1101014	R14569ae2d
+extras	1111016	R14569ad72
+extras	1141001	R14569b4ca
+extras	1141003	R14569ad72
+extras	1141004	R14569ad72
+extras	1221020	R14569a665
+extras	1241006	R14569a3ea,R14569b504
+extras	1241502	R14569a665
+extras	1321025	R14569ad72
+extras	1341009	R14569ad72
+extras	2111014	R14569af02
+extras	2141015	R14569af02
+extras	2221052	R14569a25b
+extras	2241005	R14569a25b
+extras	2341000	R14569ad72
+extras	3001004	R14569ad72
+extras	3211017	R14569ad72
+extras	3221019	R14569a243
+extras	3221023	R14569ad72
+extras	3221024	R14569a84b
+extras	3241006	R14569ad72
+extras	3241007	R14569ad72
+extras	3241008	R14569a84b
+extras	3241009	R14569a84b
+extras	3241010	R14569a243
+extras	3241011	R14569a243
+extras	3301003	R14569ad72
+extras	3301004	R14569a84b,R14569a98d
+extras	3301008	R14569ad72
+extras	3310001	R14569ad72
+extras	3311010	R14569ad72
+extras	3311011	R14569a84b,R14569a98d
+extras	3311013	R14569a84b,R14569a98d
+extras	3321004	R14569ad72
+extras	3321005	R14569a84b,R14569a98d
+extras	3321038	R14569ad72
+extras	3321039	R14569a84b,R14569a98d
+extras	3341000	R14569ad72
+extras	3341001	R14569a84b,R14569a98d
+extras	3341013	R14569ad72
+extras	3341014	R14569a84b,R14569a98d
+extras	4101013	R14569ad72
+extras	4101014	R14569a84b,R14569a98d
+extras	4141000	R14569ad72
+extras	4141001	R14569ad72
+extras	4141501	R14569ad72
+extras	4221052	R14569a243
+extras	4241013	R14569a243
+extras	5121007	R14569a75f
+extras	5121025	R14569a665
+extras	5141000	R14569a75f
+extras	5141002	R14569a75f
+extras	5141006	R14569a665
+extras	5141503	R14569a665
+extras	5211020	R14569ad72
+extras	5211021	R14569a84b,R14569a98d
+extras	5221005	R14569a3ea
+extras	5241000	R14569a7ed
+extras	5241005	R14569a7ed
+extras	5241013	R14569ad72
+extras	5241014	R14569a84b,R14569a98d
+extras	5241019	R14569a3ea
+extras	5241501	R14569a3ea
+extras	5311014	R14569a665
+extras	5311015	R14569a665
+extras	5341000	R14569ad72
+extras	5341003	R14569a665
+extras	5341004	R14569a665
+extras	11121014	R14569a75f
+extras	11141000	R14569b452
+extras	11141001	R14569b452
+extras	11141005	R14569a75f
+extras	11141007	R14569a3ea
+extras	11141200	R14569b4ca
+extras	12120023	R14569ad72
+extras	12141006	R14569a665
+extras	13121052	R14569a243
+extras	13141005	R14569a243
+extras	14111036	R14569a243
+extras	14121052	R14569a243
+extras	14141000	R14569a7ed
+extras	14141001	R14569a7ed
+extras	14141002	R14569a7ed
+extras	14141003	R14569a7ed
+extras	14141011	R14569a243
+extras	14141018	R14569a243
+extras	15121052	R14569a243
+extras	15141007	R14569a243
+extras	21121005	R14569a665
+extras	21141017	R14569a665
+extras	22170093	R14569a707
+extras	22201501	R14569a3ea
+extras	23121011	R14569af8c
+extras	27141000	R14569a508
+extras	31141006	R14569ad72
+extras	31141007	R14569ad72
+extras	31141015	R14569b485
+extras	31240014	R14569a243
+extras	33001000	R14569ad72
+extras	33100002	R14569a81c
+extras	33100005	R14569b530
+extras	33101000	R14569ad72
+extras	33101001	R14569a84b,R14569ace4
+extras	33110006	R14569a81c
+extras	33111000	R14569ad72
+extras	33111001	R14569ad72
+extras	33111007	R14569a84b,R14569ace4
+extras	33120002	R14569a81c
+extras	33120011	R14569b530
+extras	33121001	R14569ad72
+extras	33121003	R14569a84b,R14569ace4
+extras	33121004	R14569a45b
+extras	33121043	R14569a45b
+extras	33140003	R14569a81c
+extras	33140004	R14569a81c
+extras	33140005	R14569a81c
+extras	33140006	R14569b530
+extras	33141001	R14569ad72
+extras	33141002	R14569a84b,R14569ace4
+extras	33141007	R14569a45b
+extras	33141008	R14569a45b
+extras	35111007	R14569a7ed
+extras	35121016	R14569a7ed
+extras	35121019	R14569a4c2
+extras	35141001	R14569a7ed
+extras	35141002	R14569a4c2
+extras	35141010	R14569a665
+extras	36140015	R14569b485,R14569b4ca
+extras	36141000	R14569a508
+extras	36141001	R14569a508
+extras	36141008	R14569a3ea
+extras	37111006	R14569ad72
+extras	37120055	R14569a6ce
+extras	37120056	R14569a6ce
+extras	37120057	R14569a6ce
+extras	37120058	R14569a6ce
+extras	37121052	R14569a75f
+extras	37141002	R14569afa9
+extras	41001001	G41001001
+extras	42141000	G42141000
+extras	51141014	R14569ad72
+extras	63001100	R14569ad72
+extras	63101004	R14569ad72
+extras	63101100	R14569ad72
+extras	63111003	R14569ad72
+extras	63111004	R14569a84b
+extras	63111005	R14569a532
+extras	63111103	R14569ad72
+extras	63111104	R14569a84b
+extras	63111105	R14569a532
+extras	63111106	R14569a560
+extras	63141007	R14569b4ca
+extras	63141009	R14569ad72
+extras	63141018	R14569ad72
+extras	63141019	R14569a84b
+extras	63141020	R14569a532
+extras	63141107	R14569ad72
+extras	63141118	R14569ad72
+extras	63141119	R14569a84b
+extras	63141120	R14569a532
+extras	63141121	R14569a560
+extras	63141501	R14569a707
+extras	63141505	R14569a707
+extras	64111004	R14569ad72
+extras	64111012	R14569a84b
+extras	64121012	R14569a499
+extras	64141003	R14569a3ea
+extras	64141020	R14569a499
+extras	64141028	R14569ad72
+extras	64141029	R14569a84b
+extras	65121052	R14569a243
+extras	65141005	R14569a243
+extras	80001431	R14569a243
+extras	80001762	R14569a148
+extras	80001913	R14569af8c
+extras	80002212	R14569a243
+extras	80002452	R14569a2a9
+extras	80002463	R14569a243
+extras	80002691	R14569ad72
+extras	80002832	R14569ad72
+extras	80002834	R14569ad72
+extras	80002889	R14569b21c
+extras	80003017	R14569a3ea
+extras	80003075	R14569a25b
+extras	80003084	R14569a243
+extras	80003086	R14569ae2d
+extras	80003356	R14569ad72
+extras	80003357	R14569ad72
+extras	80003358	R14569ad72
+extras	80003359	R14569ad72
+extras	80003360	R14569ae2d
+extras	80003381	R14569ad72
+extras	80003382	R14569ad72
+extras	80003383	R14569ad72
+extras	80003384	R14569ad72
+extras	80003385	R14569ad72
+extras	80003386	R14569ae2d
+extras	80003387	R14569a84b
+extras	80003533	R14569ad72
+extras	80003572	R14569ae2d
+extras	80003574	R14569ad72
+extras	80003582	R14569ae2d
+extras	80003583	R14569ad72
+extras	80003773	R14569ae2d
+extras	80003956	R14569ad72
+extras	80004039	R14569ae2d
+extras	80004206	R14569b03c
+extras	80004212	R14569ad72
+extras	80004238	R14569ad72
+extras	80004239	R14569b03c
+extras	80012877	R14569ae2d
+extras	100001283	R14569a243
+extras	101000102	R14569a243
+extras	101000202	R14569a243
+extras	101141028	R14569a243
+extras	101141032	R14569a243
+extras	101141033	R14569a243
+extras	135001007	R14569ae2d
+extras	135001008	R14569ad72
+extras	135001010	R14569ae2d
+extras	135003007	R14569ae2d
+extras	142100001	R14569a281
+extras	142111002	R14569a2fe
+extras	142111003	R14569a2fe
+extras	142121002	R14569ad72
+extras	142140001	R14569a281
+extras	142141002	R14569ad72
+extras	142141004	R14569a2fe
+extras	142141005	R14569a2fe
+extras	151101001	R14569ad72
+extras	151101003	R14569ae2d
+extras	151101004	R14569ae2d
+extras	151141010	R14569ad72
+extras	151141011	R14569ae2d
+extras	151141012	R14569ae2d
+extras	152001002	R14569ad72
+extras	152110004	R14569a243
+extras	152120003	R14569ad72
+extras	152120016	R14569a243
+extras	152121004	R14569ad72
+extras	152141004	R14569a243
+extras	152141005	R14569a243
+extras	152141006	R14569a243
+extras	152141014	R14569ad72
+extras	154121001	R14569ad72
+extras	154141009	R14569ad72
+extras	155101104	R14569ae2d
+extras	155101204	R14569ae2d
+extras	155121003	R14569a243
+extras	155121007	R14569a3ea
+extras	155141018	R14569a243
+extras	155141033	R14569a3ea
+extras	161101004	R14569a81c
+extras	161111004	R14569a81c
+extras	161121002	R14569a81c
+extras	161121005	R14569ad72
+extras	161121014	R14569ad72
+extras	161141001	R14569a81c
+extras	161141006	R14569ad72
+extras	161141009	R14569ad72
+extras	161141013	R14569ad72
+extras	162101009	R14569a5ae
+extras	162121007	R14569a5ae,R14569ad72
+extras	162121017	R14569a5ae
+extras	162141007	R14569a5ae
+extras	162141016	R14569a5ae,R14569ad72
+extras	164121043	R14569a665
+extras	172101001	R14569ae2d
+extras	181121009	R14569a75f
+extras	181121010	R14569a75f
+extras	182101003	R14569ad72
+extras	182141006	R14569ad72
+extras	182141007	R14569a3ea
+extras	400001055	R14569a243
+extras	400001056	R14569a243
+extras	400001068	R14569ad72
+extras	400001069	R14569a84b,R14569ac39
+extras	400011004	R14569ad72
+extras	400011081	R14569ad72
+extras	400011082	R14569ad72
+extras	400011092	R14569afbd
+extras	400011099	R14569a665
+extras	400011101	R14569a665
+extras	400011125	R14569a3ea
+extras	400011126	R14569a3ea
+extras	400011132	R14569a2cf
+extras	400011134	R14569a2cf
+extras	400011139	R14569ae80
+extras	400011145	R14569a665
+extras	400011146	R14569a665
+extras	400021004	R14569ad72
+extras	400021028	R14569ad72
+extras	400021029	R14569a84b
+extras	400021047	R14569ad72
+extras	400021062	R14569a281
+extras	400021070	R14569ad72
+extras	400021077	R14569a84b
+extras	400021088	R14569a792
+extras	400021141	R14569a665
+extras	400021162	R14569ad72
+extras	400031016	R14569a243
+extras	400031025	R14569ad72
+extras	400031034	R14569ad72
+extras	400031035	R14569a84b,R14569a98d
+extras	400031048	R14569ad72
+extras	400031050	R14569a84b,R14569a98d
+extras	400031058	R14569ad72
+extras	400031059	R14569a84b
+extras	400031071	R14569a45b
+extras	400041002	R14569a75f
+extras	400041003	R14569a75f
+extras	400041004	R14569a75f
+extras	400041005	R14569a75f
+extras	400041017	R14569ad72
+extras	400041018	R14569ad72
+extras	400041019	R14569a243
+extras	400041020	R14569ad72
+extras	400041024	R14569a243
+extras	400041034	R14569ad72
+extras	400041043	R14569ad72
+extras	400041059	R14569ad72
+extras	400041060	R14569ad72
+extras	400041062	R14569a3ea
+extras	400041064	R14569a3ea
+extras	400041065	R14569a3ea
+extras	400041066	R14569a3ea
+extras	400041074	R14569a3ea
+extras	400041079	R14569a3ea
+extras	400041080	R14569a243
+extras	400041082	R14569a3ea
+extras	400041083	R14569a3ea
+extras	400041085	R14569b11c
+extras	400041092	R14569a68a
+extras	400041094	R14569a243
+extras	400051003	R14569ad72
+extras	400051008	R14569ad72
+extras	400051016	R14569ad72
+extras	400051042	R14569ae2d
+extras	400051065	R14569a417
+extras	400051067	R14569a417
+extras	400051075	R14569a327
+extras	400051080	R14569a3ea
+extras	500001082	R14569ad72
+extras	500001083	R14569a84b,R14569ac39
+extras	500001134	R14569a243
+extras	500001135	R14569a243
+extras	500061025	R14569a75f
+extras	500061026	R14569a75f
+extras	500061030	R14569a327

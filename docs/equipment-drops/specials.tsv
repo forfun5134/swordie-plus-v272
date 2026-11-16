@@ -1,0 +1,54 @@
+# Monster-specific equipment drops from research.md, the input of EquipDropCatalogGenerator --specials. monster_level picks the ordinary monster when names repeat (blank: the only one, or the lowest-level ordinary one). group heroic-all-classes drops for every class in class-only worlds.
+monster	monster_level	item	group	evidence
+Wraith		Cat's Eye	earring	GMS-listed (Jan 2025)
+Grupin		Blue Moon	earring	GMS-listed (Aug 2024)
+Cellion		Red-Hearted Earrings	earring	GMS-listed (Sep 2024)
+Bellflower Root		Crystal Flower Earrings	earring	GMS-listed (Apr 2025)
+Stone Goblin		Gold Drop Earrings	earring	GMS-listed (Jul 2025)
+Saitie		Metal Silver Earrings	earring	GMS-listed (Feb 2026)
+Hankie		Half Earrings	earring	Reported (2019)
+Blood Harp		Half Earrings	earring	Reported (2019)
+Red Kentaurus		Half Earrings	earring	Reported (2019)
+Cold Shark		Strawberry Earrings	earring	Reported (2019)
+Black Kentaurus		Strawberry Earrings	earring	Reported (2019)
+Shark		Rose Earrings	earring	GMS-listed (May 2024)
+Bain		Rose Earrings	earring	GMS-listed (Aug 2024)
+Blue Flower Serpent		Blue Adventurer Cape	cape	GMS-listed (Sep 2024)
+Ginseng Jar		White Adventurer Cape	cape	GMS-listed (Sep 2024)
+White Fang		Blue Gaia Cape	cape	GMS-listed (Oct 2024)
+Pepe		Black Gaia Cape	cape	GMS-listed (Sep 2024)
+Dark Rash		Blue Seraph Cape	cape	GMS-listed (Feb 2026)
+Hankie		White Seraph Cape	cape	GMS-listed (Jun 2024)
+Yakuza Soldier		Newspaper Hat	collectible	GMS-listed (Nov 2025)
+Slime		Blue Swimming Cap	collectible	GMS-listed (2024-2025)
+Orange Mushroom		Blue Swimming Cap	collectible	GMS-listed (2024-2025)
+Tiv		Blue Swimming Cap	collectible	GMS-listed (2024-2025)
+Slime		Black Swimming Cap	collectible	GMS-listed (Dec 2025)
+Blue Snail		Black Bandana	collectible	Reported (2021)
+Red Snail		Black Bandana	collectible	Reported (2021)
+Slime		Black Bandana	collectible	Reported (2021)
+Orange Mushroom		Black Bandana	collectible	Reported (2021)
+Blue Snail		Blue Bandana	collectible	Reported (2021)
+Blue Snail		Red Bandana	collectible	GMS-listed (May 2024)
+Blue Snail		Yellow Bandana	collectible	GMS-listed (Apr 2025)
+Slime		White Bandana	collectible	GMS-listed (Jan 2025)
+Tino		Work Gloves	collectible	Reported (2021)
+Red Boogie		Work Gloves	collectible	Reported (2021)
+Blue Boogie		Work Gloves	collectible	Reported (2021)
+Potted Morning Glory		Work Gloves	collectible	Reported (2021)
+Red Snail		Pan Lid	collectible	Reported (2021)
+Tiv		Pan Lid	collectible	Reported (2021)
+Sakura Genin		Pan Lid	collectible	Reported (2021)
+Yakuza Bruiser		Aluminum Baseball Bat	collectible	GMS-listed (May 2024)
+Yakuza Lieutenant	168	Squid Sword	collectible	GMS-listed (Feb 2026)
+Yakuza Lieutenant	168	Newspaper Hat	heroic-all-classes	Heroic documented
+Yakuza Lieutenant	168	Iron Knuckle	heroic-all-classes	Heroic documented
+Yakuza Lieutenant	168	Serpent's Tongue	heroic-all-classes	Heroic documented
+Yakuza Lieutenant	168	Black Paint Brush	heroic-all-classes	Heroic documented
+Yakuza Lieutenant	168	Neocora	heroic-all-classes	Heroic documented
+Yakuza Lieutenant	168	Death's Whisper	heroic-all-classes	Heroic documented
+Yakuza Lieutenant	168	Daiwa Sword	heroic-all-classes	Heroic documented
+Yakuza Lieutenant	168	Helios	heroic-all-classes	Heroic documented
+Sakura Chunin	170	Melodic Fan	heroic-all-classes	Heroic documented
+Yakuza Bruiser		Hula Hoop	heroic-report	Heroic report (Oct 2024)
+Sakura Ninto		Stonetooth Sword	heroic-report	Reboot report (2024)

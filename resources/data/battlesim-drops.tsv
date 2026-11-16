@@ -1,0 +1,11 @@
+# What a Battlesim monster drops besides the equips the server's tables give it (BattlesimInstanceHelper): no mesos.
+# chance out of 10,000 = the drops of each item over the 43 kills of the one GMS v272 run in the logs (Quanah World
+# Bosses 22:00:28-22:03:31; 46 item drops, no mesos), so unconfirmed until more runs are logged. sixth: only for a
+# killer with the 6th job (the run's character had it).
+item	chance	sixth	note
+2833562	2558	n	Quanah Crystal, 11 drops
+2833579	2791	n	Byte, 12 drops
+4009548	2093	y	Sol Erda Fragment, 9 drops
+2636420	1860	y	Faint Sol Erda Energy, 8 drops
+2435719	465	n	Nodestone, 2 drops
+2024249	233	n	50% Bonus EXP Coupon, 1 drop

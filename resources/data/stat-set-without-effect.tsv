@@ -1,0 +1,626 @@
+# The stat set packet's tail flag per source skill: 1 = the client skips the one-time effect and stance change of
+# the set. Counted over every GMS stat set that names the skill (flagged / plain); flag is the majority. A set gets the
+# flag when any skill it names has flag 1. Skills not listed keep the encoder's own rule.
+skill	name	flagged	plain	flag
+42110007	Berserk	0	29289	0
+80003342	Continuous Ring	0	11143	0
+400011148	Final Plum Blossom Sword: Thousand Blossom Flurry	0	10915	0
+161140005	HEXA Wish Unending	0	10469	0
+80000003	Moonlit Blade Learnings	0	9566	0
+400011150	Soul Immeasurable	76	8931	0
+80000004	Elementalism	7701	4	1
+80003577		0	6779	0
+80011964	Qi Cultivation	5963	0	1
+80000514	Solus	0	4203	0
+9		0	3722	0
+40020002	Elementalism	3527	0	1
+161141000	HEXA Plum Blossom Sword: Storm	0	2348	0
+161110005	First Imugi Spirit Sword: Serpent's Blessing	0	2105	0
+42110015	Resonance: Tengu	0	1996	0
+181141000	SHINE Spear of Lugh	0	1434	0
+161121005	Third Plum Blossom Sword: Riotous Heart	113	1302	0
+80000268	Tide of Battle	0	1383	0
+23110004	Ignis Roar	0	1121	0
+100000276	Doubletime Recon	1117	0	1
+161121000	Plum Blossom Sword: Storm	0	1064	0
+161001003	Lilting Petal	0	939	0
+14120009	Vitality Siphon	0	921	0
+80001985	Sword of Destruction	0	916	0
+100000277	Doubletime (Strength)	824	0	1
+42141019	HEXA Summon Orochi	0	776	0
+42100008	Crimson Flame	0	749	0
+80002770	Thief's Cunning	0	733	0
+42141013	HEXA Summon Tengu	0	711	0
+42141003	HEXA Summon Oni	0	704	0
+42120021	Rain of Darkness	0	672	0
+80003070	Nature's Friend	0	646	0
+42110014	Resonance: Oni	0	632	0
+22110016	Partners	0	624	0
+42141501	[Divine Will] Final Rest	0	585	0
+23121000	Ishtar's Ring	0	534	0
+80003844	Champion's Bond	0	494	0
+42120015	Ivory Fang	0	457	0
+14001027	Shadow Bat	15	437	0
+42101004	Peacock's Plumage	443	0	1
+400031076	Overbite	0	416	0
+400001020	Decent Holy Symbol	380	1	1
+80004091	Recall Strike	0	375	0
+42120022	Resonance: Orochi	0	351	0
+400001003	Decent Hyper Body	341	0	1
+80002420		0	329	0
+3101009	Quiver Cartridge	2	321	0
+400001002	Decent Sharp Eyes	307	1	1
+161141502	Rising Azure Dragon: Heartbound Verse - Falling Flower	0	301	0
+42141500	[Divine Will] Advent of Crimson	0	287	0
+65120006	Affinity Heart IV	0	275	0
+12120007	Final Flame Elemental	0	274	0
+42121053	Akatsuki Blessing	0	269	0
+400001004	Decent Combat Orders	266	1	1
+14121016	Ravenous Bat	8	251	0
+180000000	Stellar Marking	0	246	0
+182001001	Stellar I - Antares	0	242	0
+80003032		0	223	0
+500001011	Sol Hecate: Styx	0	207	0
+80004146	Cooldown Acceleration	0	204	0
+400021017	[Spirit] Hakumenkonmou Juubi	0	192	0
+33121000	Wild Arrow Blast: Apex	0	189	0
+172000011	Spirit Guide Unity: Pan	0	188	0
+80000169	Close Call	180	2	1
+161121041	Sublimation	76	106	0
+400021157	[Spirit] Hakumenkonmou Juubi Final Blow	0	181	0
+161101005	Blossoming Blade	0	177	0
+400021012	Elemental Barrage	0	177	0
+400011153	Final Plum Blossom Sword: Dancing Annihilation	0	173	0
+3110012	Focused Fury	0	165	0
+400011000	Weapon Aura	146	1	1
+161141009	HEXA Third Plum Blossom Sword: Riotous Heart	0	139	0
+500061069	[Spirit] Unleash the Radiant Flame	0	136	0
+182		0	136	0
+3110001	Mortal Blow	0	136	0
+172100011	Spirit Guide Unity: Penni	0	135	0
+80001455	Ring of Restraint	0	129	0
+65662		0	122	0
+27120005	Dark Crescendo	0	122	0
+22171082	Heroic Memories	0	120	0
+1507450		0	118	0
+15002		0	114	0
+22141016	Elemental Decrease	114	0	1
+161121008	Fourth Plum Blossom Sword: Unbowed Blade	0	106	0
+400001040	True Arachnid Reflection	0	104	0
+22171073	Blessing of the Onyx	103	0	1
+500001005	Sol Hecate	0	102	0
+80003341	Continuous Ring	0	99	0
+161141503	Rising Azure Dragon: Heartbound Verse - Climbing Serpent	0	97	0
+400001060	Solar Crest	0	94	0
+80002282	Sealed Rune Power	0	93	0
+400021095	Spiral of Mana	0	92	0
+161141504	Rising Azure Dragon: Heartbound Verse - Soaring Dragon	0	91	0
+161141500	Rising Azure Dragon: Divided Heavens	0	90	0
+80001155	Terms and Conditions	88	0	1
+142111007	Warp	0	82	0
+131321		0	80	0
+400011066	Impenetrable Skin	79	0	1
+400001049	Grandis Goddess's Blessing	76	0	1
+80003878	Ring of Restraint	0	72	0
+80003877	Grounded Body	0	69	0
+14001031	Dark Sight	67	0	1
+655494		0	65	0
+41001001	[Shinsoku] Grazing Cut	0	63	0
+12100024	Orbital Explosion	0	63	0
+172110011	Spirit Guide Unity: Paeon	0	63	0
+237		0	56	0
+400031024	Irkalla's Wrath	0	55	0
+51110008	Soul Link	0	54	0
+107100000		0	53	0
+5505147		0	52	0
+5439611		0	52	0
+42001003	Summon Oni	0	52	0
+3407998		0	51	0
+23121054	Elvish Blessing	51	0	1
+1		0	51	0
+80003852		0	48	0
+7667835		0	47	0
+172101001	Sweep	0	46	0
+400021073	Elemental Radiance	0	45	0
+80002280	Liberated Rune Power	44	0	1
+41100005	Akatsuki Samurai	0	43	0
+3145853		0	43	0
+1900665		0	42	0
+80003897	Power Cycle	0	40	0
+42111004	Barrier: Curse Ward	0	40	0
+23121053	Heroic Memories	0	40	0
+80001298	Riena Skiff	0	40	0
+1835140		0	38	0
+400031007	Spirit of Elluel	0	38	0
+400001061	Lotus Flower	0	38	0
+22171080	Dragon Master	21	17	1
+721016		0	37	0
+500001002	Sol Janus: Dawn	0	37	0
+160020001	Grounded Body	0	36	0
+41101002	[Battou] Crossing Draw	0	35	0
+2949245		0	33	0
+23121004	Ancient Warding	32	0	1
+181121042	Piercing of Chulainn	32	0	1
+33111004	Trap Seed	0	32	0
+65797		0	31	0
+327806		0	31	0
+65718		0	30	0
+65121003	Soul Resonance	0	30	0
+181111000	Light Enchant	29	0	1
+1310846		0	29	0
+400011169	Guardian's Gaze	0	28	0
+65785		0	28	0
+65659		0	27	0
+2860259		0	26	0
+106900004		0	25	0
+80003898		0	25	0
+42111001	Summon Tengu	0	25	0
+181121011	Helian Blessing	24	0	1
+181141502	Radiant Spear	0	24	0
+80002404		24	0	1
+300		0	24	0
+11001025	Rising Sun	6	17	0
+196790		0	22	0
+11001024	Falling Moon	8	14	0
+14120011	Vitality Siphon	0	22	0
+80003058	Nature's Friend	0	21	0
+65711		0	21	0
+2883707		0	21	0
+80004058	Clarity of the Other Side	0	21	0
+22171083	Dragon Master	0	21	0
+131262		0	21	0
+181121010	Path of Fionn	0	21	0
+80002758	Invincible Belief	20	0	1
+786564		0	20	0
+181121043	Hundred Pole	20	0	1
+2556024		0	20	0
+2210266		0	20	0
+175101007	Secret Art: Arrow Flight	0	20	0
+142001002	ESP Booster	19	0	1
+181121009	Path of Fionn	0	19	0
+12120006	Final Orbital Flame	0	19	0
+8388731		0	19	0
+80002543	Potion Use Restricted	18	0	1
+160040000		0	18	0
+400001097	Decent Holy Fountain	0	18	0
+2883709		0	18	0
+400007008	Boss Slayer I	18	0	1
+196782		0	18	0
+3473534		0	17	0
+80002902		0	17	0
+80002906		0	17	0
+100	Ice Tempest	0	17	0
+4330009	Shadow Meld	17	0	1
+80003604	Heaven's Door	17	0	1
+11101032	Equinox Cycle	0	17	0
+14111024	Dark Servant	0	17	0
+14024827		0	17	0
+1245306		0	17	0
+100200006		0	16	0
+7995515		0	16	0
+104400002		0	16	0
+8257659		0	16	0
+106900002		0	15	0
+400001057	Princess Sakuno's Blessing	0	15	0
+7929979		0	15	0
+786670		0	15	0
+41101003	Mushin	15	0	1
+80003605	Boss Practice Mode/Fog Forest Training Grounds/Training Grounds-Exclusive Hero's Echo	15	0	1
+101000002		0	15	0
+1310016	Hex of the Evil Eye	0	15	0
+500001140	HEXA Twilight Bloom	14	0	1
+131347		0	14	0
+196731		0	14	0
+8126587		0	14	0
+80002890	Liberate the Rune of Ignition	14	0	1
+2024291		0	14	0
+7471227		0	14	0
+458923		0	14	0
+65719		0	14	0
+181121014	Spear of Light	0	14	0
+181141500	Fall of Melin	0	14	0
+41111002	[Battou] Dark Moon Cut	0	14	0
+41111001	Reactive Focus	0	14	0
+80003853		0	14	0
+25121209	Spirit Ward	7	7	0
+33001005	Predator's Pounce	0	14	0
+33001001	Jaguar Rider	13	0	1
+400031028	Quiver Barrage	1	12	0
+65819		0	13	0
+23141501	Unfading Glory	0	13	0
+400031072	Wild Arrow Blast: Overdrive	0	13	0
+106900005		0	12	0
+393352		0	12	0
+721028		0	12	0
+183		0	12	0
+500		0	12	0
+400021000	Mana Overload	11	0	1
+1769593		0	11	0
+80002584	Invincibility	0	11	0
+10354811		0	11	0
+400051046	Mighty Mascot	0	11	0
+196849		0	11	0
+196869		0	10	0
+131333		0	10	0
+800		0	10	0
+11101033	Equinox Cycle	0	10	0
+400011176	Destruction of Roan	0	10	0
+42121003	Summon Orochi	0	10	0
+400011104	[Shinsoku] Light Cutter	0	10	0
+131355		0	10	0
+1000	Three Snails	0	10	0
+23141500	Unfading Glory	0	10	0
+2162814		0	10	0
+4325499		0	9	0
+10420347		0	9	0
+131261		0	9	0
+95001014	Erda Shell	9	0	1
+11100031	Equinox Cycle	0	9	0
+65715		0	9	0
+315		0	8	0
+80003414	Inducing Current	8	0	1
+100200004		0	8	0
+80003910	Liberated Rune Blessing	8	0	1
+65709		0	8	0
+101000001		0	8	0
+65720		0	8	0
+400001042	Maple World Goddess's Blessing	8	0	1
+1704072		0	8	0
+35110017	Advanced Homing Beacon	0	8	0
+852142		0	8	0
+14121003	Dark Omen	0	8	0
+786558		0	8	0
+313		0	7	0
+80002889	Liberate the Rune of Contact	7	0	1
+21111034	Permafrost	0	7	0
+80004099	Fictious Visions	0	7	0
+380		0	7	0
+3342461		0	7	0
+400011168	Eternal Guardian	0	7	0
+35121053	For Liberty	0	7	0
+14001023	Dark Sight	7	0	1
+14111030	Darkness Ascending	7	0	1
+400031074	Primal Bloom	0	7	0
+400031075	Primal Bloom	0	7	0
+33001006	Predator's Pounce	0	7	0
+314		0	6	0
+13107323		0	6	0
+80001432	Liberate the Destructive Rune	6	0	1
+400031021	Inhuman Speed	0	6	0
+181121016	Light's Blessing	0	6	0
+80003909	Power of the Adversary	6	0	1
+80003028		0	6	0
+41111010	Reactive Focus	0	6	0
+41120012	Deflection	0	6	0
+35101006	Mechanic Rage	0	6	0
+35120014	Double Down	6	0	1
+80003578	Unleash Authority	6	0	1
+2556025		0	6	0
+172121043	[Focus] Forest Protection	0	6	0
+14121012	Dark Omen	0	6	0
+1966216		0	6	0
+400031077	Overbite	0	6	0
+3321006	Cardinal Torrent	0	6	0
+5311013	Monkey Mortar	0	6	0
+2860258		0	6	0
+655483		0	6	0
+3014776		0	5	0
+80002888	Liberate the Rune of Purification	0	5	0
+65121101	Trinity	0	5	0
+3997822		0	5	0
+106900000		0	5	0
+109100012		0	5	0
+101200001		0	5	0
+100201004		0	5	0
+126		0	5	0
+65725		0	5	0
+458886		0	5	0
+7078011		0	5	0
+11121053	Glory of the Guardians	0	5	0
+181121012	Shield of Chulainn	5	0	1
+80003912	Liberate the Rune of Blessing	0	5	0
+41121001	Noto	0	5	0
+80003581	Potion Use Restricted	5	0	1
+27101202	Pressure Void	0	5	0
+172001001	[Focus] Heal	0	5	0
+1966205		0	5	0
+524423		0	5	0
+108700000		0	5	0
+33121041	For Liberty	0	5	0
+33111008	Feline Berserk	5	0	1
+600		0	5	0
+100400001		0	4	0
+3145848		0	4	0
+2450199		0	4	0
+80002303	Sealed Rune Power	0	4	0
+80001875	Liberate the Rune of Skill	4	0	1
+65121012	Soul Resonance	0	4	0
+15510		0	4	0
+400021054	[Spirit] Unleash the Radiant Flame	0	4	0
+101000005		0	4	0
+2003586		0	4	0
+65726		0	4	0
+12121053	Glory of the Guardians	0	4	0
+12120013	Fires of Creation	0	4	0
+327815		0	4	0
+131253		0	4	0
+1966208		0	4	0
+80002633	Aeonian Rise	4	0	1
+500001144	SHINE Tree of Stars	4	0	1
+2818171		0	4	0
+80002544	Altar Destruction	4	0	1
+4456571		0	4	0
+4784251		0	4	0
+80001762	Liberate the Rune of Thunder	4	0	1
+1100013	Combo Attack	0	4	0
+61120007	Advanced Tempest Blades	1	3	0
+412		0	4	0
+80003851		0	4	0
+27121006	Arcane Pitch	4	0	1
+400001093	[Power of Destiny: Might]	4	0	1
+400021137	Beak Strike	0	4	0
+14121013	Dark Evasion	4	0	1
+327853		0	4	0
+33111009	Backstep	4	0	1
+400001019	Resistance Infantry	0	4	0
+33101004	Call of the Wild	0	3	0
+80001757	Liberate the Rune of Giants	3	0	1
+151101005	Weave Infusion	0	3	0
+151100006	Aether Forge	0	3	0
+21111012	Maha Blessing	0	3	0
+21121053	Heroic Memories	0	3	0
+32101005	Staff Boost	0	3	0
+4001003	Dark Sight	3	0	1
+101200003		0	3	0
+100201002		0	3	0
+100401002		0	3	0
+3121002	Sharp Eyes	0	3	0
+327814		0	3	0
+196743		0	3	0
+80003836		0	3	0
+1179774		0	3	0
+11111029	Cosmic Shower	0	3	0
+4325502		0	3	0
+100001003	Legendary Spirit	0	3	0
+4259966		0	3	0
+22171081	Summon Onyx Dragon	0	3	0
+80012711	Travel Companions	0	3	0
+3342462		0	3	0
+1966201		0	3	0
+2162816		0	3	0
+41121002	[Shinsoku] Afterimage Slash	0	3	0
+41121053	Akatsuki Blessing	0	3	0
+400011159	[Battou] Wailing Heavens	0	3	0
+61111003	Cursebite	3	0	1
+61101004	Blaze On	3	0	1
+61121217	Advanced Tempest Blades	2	1	1
+27121053	Heroic Memories	0	3	0
+27111006	Photic Meditation	0	3	0
+400021138	[Focus] Awaken	0	3	0
+400021136	[Focus] Awaken	0	3	0
+30000227	Hidden Peace	3	0	1
+35111002	Rock 'n Shock	0	3	0
+35121009	Bots 'n Tots	0	3	0
+1048708		0	3	0
+3670139		0	3	0
+2210217		0	3	0
+2450163		0	3	0
+80003973	Nimbus Cloud	0	3	0
+80004017	Recover Lantern	3	0	1
+25101009	Fox Spirits	3	0	1
+25121132	Heroic Memories	0	3	0
+1114244		0	3	0
+100000263	Divine Aura	0	3	0
+1101014	Flash Blade	0	3	0
+9371771		0	3	0
+3145854		0	2	0
+2949248		0	2	0
+2162820		0	2	0
+1769598		0	2	0
+65121004	Star Gazer	2	0	1
+21110000	Advanced Combo Ability	0	2	0
+21101005	Drain	2	0	1
+21101006	Snow Charge	2	0	1
+21121029	Finisher - Hunter's Prey	0	2	0
+2311003	Holy Symbol	0	2	0
+4331006	Chains of Hell	0	2	0
+4331002	Mirror Image	2	0	1
+4341006	Mirrored Target	0	2	0
+4341002	Final Cut	0	2	0
+10289275		0	2	0
+101100001		0	2	0
+400001052	Blink	0	2	0
+100401005		0	2	0
+917678		0	2	0
+7864443		0	2	0
+160020000	Spirit Affinity	0	2	0
+400031053	Silhouette Mirage	1	1	0
+3111005	Phoenix	0	2	0
+66336		0	2	0
+80002201	Origami Boat Mount	0	2	0
+22140013	Return Dive	0	2	0
+12121016	Burning Conduit	0	2	0
+11121157	Luster Charge	0	2	0
+11121054	Cosmic Forge	2	0	1
+100002003		0	2	0
+100702001		0	2	0
+100701001		0	2	0
+2003607		0	2	0
+41121006	[Battou] Full Moon's Rage	0	2	0
+41121054	Bushido	1	1	0
+42111005	[Order] Standby	0	2	0
+61111002	Stone Dragon	0	2	0
+61120008	Final Form	1	1	0
+131204		0	2	0
+458887		0	2	0
+100700001		0	2	0
+100400002		0	2	0
+142121003	Breakthrough	2	0	1
+400001064	Erda Fountain	0	2	0
+104300001		0	2	0
+413		0	2	0
+105000001		0	2	0
+20040216	Sunfire	0	2	0
+27121054		2	0	1
+3932286		0	2	0
+172121042	Aura of Destiny	0	2	0
+35001002	Humanoid Mech	2	0	1
+35111013	Roll of the Dice	2	0	1
+35101012	Robo Launcher RM7	0	2	0
+35101005	Open Portal: GX-9	0	2	0
+51101004	Encourage	0	2	0
+175111003	Divine Art: Swirling Tide	0	2	0
+2210070		0	2	0
+131313		0	2	0
+721137		0	2	0
+786568		0	2	0
+25001007	Fox God's Favor	0	2	0
+20050286	Close Call	2	0	1
+25120018	Spirit Frenzy	0	2	0
+25111209	Summon Other Spirit	2	0	1
+25121131	Fox Marble Fusion	2	0	1
+42121008	Call of Unity	0	2	0
+1179770		0	2	0
+33121006	Sharp Eyes	0	2	0
+400031000	Guided Arrow	2	0	1
+30020232	Supply Surplus	0	2	0
+65830		0	2	0
+13120003	Trifling Wind III	2	0	1
+1111003	Scarring Sword	2	0	1
+1101006	Spirit Blade	0	2	0
+1210019	Parashock Guard	0	2	0
+2101010	Ignite	2	0	1
+5320007	Double Down	2	0	1
+5220019	Ahoy Mateys	0	2	0
+4211003	Pick Pocket	1	1	0
+31121005	Dark Metamorphosis	1	1	0
+30001001	Infiltrate	2	0	1
+182001003	Starlight	2	0	1
+2022458		0	2	0
+196740		0	2	0
+65717		0	2	0
+1704110		0	1	0
+2818168		0	1	0
+7405691		0	1	0
+151111001	Reign of Destruction	0	1	0
+151121004	Aether Guard	0	1	0
+151111005	True Nobility	1	0	1
+65121054	Pretty Exaltation	1	0	1
+400051072	Trinity Fusion	1	0	1
+400051011	Sparkle Burst	1	0	1
+400051018	Superstar Spotlight	1	0	1
+400051027	Superstar Spotlight	1	0	1
+400051098	Sparkle Burst	0	1	0
+21111030	Adrenaline Rush Activate	0	1	0
+21110016	Adrenaline Rush	1	0	1
+21121004	Adrenaline Overload: Iceflow	1	0	1
+2311007	Teleport Mastery	1	0	1
+2321005	Advanced Blessing	0	1	0
+4341053	Epic Adventure	0	1	0
+4341052	Asura's Anger	1	0	1
+4341054	Blade Clone	1	0	1
+101100000		0	1	0
+80003136		0	1	0
+3080312		0	1	0
+400031020	Inhuman Speed	1	0	1
+400031002	Storm of Arrows	1	0	1
+3101008	Covering Fire	0	1	0
+2097277		0	1	0
+12111023	Phoenix Run	1	0	1
+12121052	Cataclysm	0	1	0
+12121054	Phoenix Drive	1	0	1
+400011026	Shogetsu Form	0	1	0
+61121009	Grand Armor	1	0	1
+61121054	Kaiser's Majesty	1	0	1
+142121041	Mental Tempest	0	1	0
+142121042	Mental Overdrive	1	0	1
+20040220	Equilibrium	0	1	0
+20040217	Eclipse	0	1	0
+27111009	Light's Umbra	1	0	1
+65724		0	1	0
+35120002	Enhanced Support Unit	0	1	0
+35111003	Tank Mech	1	0	1
+35121003	Giant Robot SG-88 	0	1	0
+35121055	Full Spread	1	0	1
+51121006	Roiling Soul	1	0	1
+51001006	Royal Guard	0	1	0
+51121016	Install Shield	0	1	0
+51121059	Soul Majesty	1	0	1
+175111004	Secret Art: Qi Projection	1	0	1
+2004245		0	1	0
+14121054	Shadow Illusion	0	1	0
+108500005		0	1	0
+40021005	Hero's Echo	0	1	0
+25121030	Spirit Incarnation	0	1	0
+589998		0	1	0
+2031741		0	1	0
+33121005	Lure Beacon	0	1	0
+2023214		0	1	0
+2023215		0	1	0
+12121003	Flame Barrier	1	0	1
+13120007	Emerald Dust	0	1	0
+13121017	Storm Bringer	1	0	1
+13121005	Sharp Eyes	0	1	0
+1301013	Evil Eye	0	1	0
+1301007	Hyper Body	1	0	1
+1311015	Cross Surge	1	0	1
+1321020	Accept Final Pact	0	1	0
+1211011	Combat Orders	0	1	0
+1221015	Divine Blessing	1	0	1
+3111015	Speed Mirage	1	0	1
+3111020	Zephyr Shield	1	0	1
+3211005	Frostprey	0	1	0
+3211011	Pain Killer	1	0	1
+3221002	Sharp Eyes	0	1	0
+3221014	Arrow Illusion	0	1	0
+3311009	Shadow Raven	0	1	0
+3311012	Cursebound Endurance	1	0	1
+3321042	Curse Enchant Force	0	1	0
+3321022	Sharp Eyes	0	1	0
+2101001	Meditation	0	1	0
+2111011	Elemental Adaptation (Fire, Poison)	1	0	1
+2111007	Teleport Mastery	1	0	1
+2121005	Ifrit	0	1	0
+2201009	Absolute Zero Aura	1	0	1
+2201001	Meditation	0	1	0
+2211011	Thunder Sphere	0	1	0
+2211007	Teleport Mastery	1	0	1
+2221005	Elquines	0	1	0
+5121015	Crossbones	1	0	1
+5121010	Time Leap	0	1	0
+5120012	Double Down	1	0	1
+5320008	Mega Monkey Magic	0	1	0
+5311004	Forty Winks	1	0	1
+5210015	All Aboard	0	1	0
+5221029	Tempest Bombardment	1	0	1
+5221018	Jolly Roger	1	0	1
+5220014	Double Down	1	0	1
+4121017	Showdown	0	1	0
+4111002	Shadow Partner	1	0	1
+4121015	Frailty Curse	0	1	0
+4121022	Nightfall Signet	1	0	1
+4211008	Shadow Partner	1	0	1
+4221006	Smokescreen	0	1	0
+20040219	Equilibrium	0	1	0
+23111005	Water Shield	1	0	1
+23111008	Elemental Knights	1	0	1
+24111002	Final Feint	1	0	1
+31121002	Leech Aura	1	0	1
+100201006		0	1	0
+100401000		0	1	0
+2210061		0	1	0
+2022710		0	1	0
+182101005	Celestial Alignment	1	0	1
+182101001	Stellar II - Algol	0	1	0
+2450153		0	1	0
+852091		0	1	0
+2450134		0	1	0
+200		0	1	0
+327818		0	1	0
+1966203		0	1	0
+192101003	Halt	3	0	1
+192111012	Sally	3	0	1
+192111009	Fortify	1	9	0
+192121043	Dominus: Fel Tempest	46	0	1
+80003566	Tera Blink: Mystical Power of the Hat	6	0	1
+80003565	Tera Blink: Spiegelmann's Blessing	1	0	1

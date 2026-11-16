@@ -1,0 +1,23 @@
+# [Silent Crusade] Afrien, King of the Onyx Dragons - start
+execfile("scripts/quest/_silent_crusade.py")
+
+say(AFRIEN, "...Who are you?")
+you(AFRIEN, "#bYou're quite large. I'm #h0#. #p2144005# asked me to bring you his regards.")
+say(AFRIEN, "#p2144005#? Is he well? Is Aran with him?")
+you(AFRIEN, "#bHe took Aran to Rien Island. He said that the ice there would help combat the Black Mage's curse.")
+say(AFRIEN, "I see. Thank you for your attention to my comrades. I know you have returned here from the future.")
+you(AFRIEN, "#bWhat?! How did you know?")
+say(AFRIEN, "I'm the king of the Onyx Dragons, after all. So what made you go against the flow of time to come here? ")
+you(AFRIEN, "#bArkarium, commander of the Black Mage, opened a Crack in Time and traveled to the past to attack the heroes. I had to follow him, and once I did, I ran into you and Maha.")
+say(AFRIEN, "I can see how a Guardian of Time would come up with a plan like that. But he hasn't shown up here yet.")
+say(AFRIEN, "The depth of my knowledge is far outside the realm of your mind. I know that you are a great hero and that you will be a powerful ally. I, along with my friends, Freud, Aran, Maha, Luminous, Phantom, Mercedes, and the others, were the first to battle the Black Mage and prove his existence to the world.")
+say(AFRIEN, "His energies were immense. Indeed, they were overwhelming. However, they were also disjointed. He had been weakened in a battle with his former right-hand commander, the Demon, whose family had been ruthlessly slain by the Black Mage. We took advantage of his weakened state and began our attack.")
+say(AFRIEN, "Even then, the Black Mage's power was immense. If the great heroes had not united as they had, the Black Mage would have crushed us with little effort. We fought a lengthy and grueling battle and imprisoned him within the seal, but none of us escaped injury.")
+you(AFRIEN, "#b#p2144005# told me that the Black Mage cursed you all before you sealed him away.")
+say(AFRIEN, "Indeed, his fury was such at the time of his imprisonment that he cursed us all. It was all I could do to protect Freud. I took the entirety of the blow myself, saving Freud's life, but crippling my own in the process. I can feel it working even as we speak. It freezes me from the core.")
+you(AFRIEN, "#bIs there no way to lift the curse?")
+say(AFRIEN, "Breaking the seal is the only way to break the curse, but it is an impossible task. The seal that Freud and I constructed will bind him forever. Now, please, leave me. I grow tired and must catch my breath.")
+sm.startQuest(parentID)
+if sm.hasQuest(parentID):
+    sm.completeQuest(parentID)
+sm.dispose()

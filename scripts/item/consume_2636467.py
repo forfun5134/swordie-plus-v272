@@ -1,0 +1,5 @@
+# My Arcane Stone (2636467)
+sm.setSpeakerType(3)
+sm.setParam(2)
+sm.sendSayOkay("You've gathered all the Arcane Power you need. Now, go rescue the goddess.\r\n\r\n#b(You can return to where the goddess is by #econtinuing the [6th Job Advancement]#n from the left light bulb notifier.)")
+sm.dispose()

@@ -1,0 +1,160 @@
+# The 5th job chain as GMS v272 plays it: gms-1111-v272-1111-night/2026-11-11 2356 Channel 1.txt
+# 24:16:56.700-24:17:55.300.
+# = what the character held on arrival (=records names the quest-ex records that are compared), > what the
+# client sent (>kill: the Happy Erda of 1466, hunted between two windows), the rest what the server sent, in
+# order. ex lines carry the keys a quest-ex message changed; items are those the scripts hand out (a quest's own
+# rewards come with its completion); packets are the spotlight, the up-arrow guide and the 5th job screen.
+=records	1460	1465	1466	1480	102619	102620	500631
+=ex	1460	see=1
+=ex	1480	startTime=26/11/12/08/16
+=ex	102619	m1=2
+=ex	102620	5start=1;5step=2;new=0
+=quest	1460	complete
+>enter	270010111
+>quest	start	1461
+say	3	4	0	2140001	01	If you are ready for your new power, then it is time for you to meet the goddess.
+say	3	4	0	2140001	11	According to legend, the goddesses used Erdas in the darkness of the beginning to sculpt a soul.\n\nSome say those goddesses' #bability to control the Erda#k can be passed down.
+say	3	4	0	2140001	11	The goddesses act as the conduit between the Erda and the people of their respective worlds.\n\nI will show you the path. You will speak to them yourself.
+yesno	3	4	0	2140001	#fUI/tutorial.img/5skill/0/0#\n\nThe portal to the Goddess of Maple World can be found at the\n#bBowman Instructional School in Henesys#k. The Goddess of Grandis can be found in the #bGreat Temple Interior in Pantheon#k. And the Goddess of Tynerum can be found at the #bDeserted Camp at the Dark World Tree#k. If anyone can find their way to the goddess, it is you.
+>yes
+quest	1461	started
+say	3	5	0	2140001	01	Come back to me anytime you're lost.\n\n#b(Seek out the goddesses, who are scattered far and wide.)#k
+say	3	37	1	9063744	11	#face0#What say you pay a visit to the goddesses scattered across the lands? Start at the #bBowman Instructional School#k in Henesys.\n\n#r* You will be moved to the Henesys Bowman Instructional School.
+ex	102620	5step=3
+field	100000201
+ex	102620	pt1=1
+packet	FIELD_LIGHT	02000000
+packet	FIELD_LIGHT	02000000
+packet	FIELD_LIGHT	0100000001000000
+packet	FIELD_LIGHT	0500000003000000ff000000ff000000ff000000
+packet	FIELD_LIGHT	07000000010000000100000006006c6967687430
+packet	FIELD_LIGHT	07000000040000000100000006006c6967687430ff000000ff000000ff000000ff000000
+packet	FIELD_LIGHT	07000000030000000100000006006c6967687430e60000008cffffff
+packet	FIELD_LIGHT	07000000050000000100000006006c6967687430b80b0000a00f0000
+packet	FIELD_LIGHT	0600000002000000ff000000ff000000ff00000004000000b80b0000
+packet	FIELD_LIGHT	060000000300000032000000320000003200000004000000b80b0000
+packet	FIELD_LIGHT	070000000b0000000100000006006c696768743078000000a000000004000000dc050000
+packet	FIELD_EFFECT	510500677569646520004d61702f4f626a2f67756964652e696d672f7475746f7269616c2f6b65792f3400e60000004cfffffff0c602c02c010000ffffffff00000002000000ffffffff00000000ff000000000000
+say	3	37	1	9063744	01	#face0#Use the #bHorizon Portal#k to meet the #bGoddess of Maple World#k.\n#r#rPress the Up Arrow key in front of the portal to travel through it.#k
+packet	FIELD_LIGHT	02000000
+packet	FIELD_EFFECT	52050067756964652c010000
+>portal
+field	450000000
+>quest	start	1462
+say	3	4	0	1540942	01	You have done well. I and my sisters exist to safeguard this world and guide its heroes, but few ever come far enough to meet us.
+say	3	4	0	1540942	11	You wish to claim the power to control the Erdas, yes? It is natural, since you yourself are of the Erdas, as we all are. If you can release this energy from within you, it will unlock a new power for you to command. I shall aid you in this effort.
+quest	1462	started
+say	3	4	0	1540942	10	But there is a question I wish to ask before that.\n\n#b(What does the goddess want to know from you?)#k
+>npc	1540941
+say	3	16	0	0	00	There's a strange energy flowing from this portal. This could definitely teleport me... somewhere.\n\n#b(Press the up arrow key to enter the portal.)#k
+>npc	1540941
+say	3	16	0	0	00	There's a strange energy flowing from this portal. This could definitely teleport me... somewhere.\n\n#b(Press the up arrow key to enter the portal.)#k
+>quest	end	1462
+say	3	4	0	1540942	01	It is a simple question, really.
+menu	3	4	0	1540942	What is it that you cherish the most in this world?\n\n#L0#My vassals#l\n#L1#Helping the people I've met.#l
+>pick	0
+say	3	16	0	0	01	What I cherish, you ask?
+say	3	16	0	0	11	Well, I can't say I ever considered it when I was in Tynerum.
+say	3	16	0	0	11	There, it was a matter of conquer or be conquered. All I sought was to bring those who interested me to heel.
+say	3	16	0	0	11	But...since traveling to Maple World, I find myself bemused with the gratitude I'm showered with over such trivial things.
+say	3	16	0	0	11	Yet...I cannot deny the feeling has grown on me.
+say	3	16	0	0	11	I treated my vassals with dignity, but never thought much of the act. But to my surprise, they've repaid that dignity with thoughtfulness--albeit, at times, misplaced thoughtfulness.
+say	3	16	0	0	11	Still, they've show me that there is more to ruling than strength alone.
+say	3	16	0	0	11	Though, I'm still debating a fitting punishment for their colluding against me.
+say	3	16	0	0	11	I suppose it would be my loyal vassals.
+say	3	4	0	1540942	11	I see. That must not have been easy to answer. People have many things that are precious to them. There is no right answer... I simply wanted to know where your priorities lie.\n\n#b#i2435734:# #t2435734:# x1
+quest	1462	complete
+say	3	5	0	1540942	11	This #bArcane Stone#k will awaken a new power within you, hero.
+say	3	3	0	0	11	You passed the test of the goddess, and received the Arcane Stone. Find the other goddesses.\n\n#b#p1540943##k: Pantheon's #b#m400000001##k\n#b#p1540944##k: Dark World Tree's #b#m105300000##k
+say	3	37	1	9063744	11	#face0#Now that you've met the #bGoddess of Maple World#k, it's time to meet the #bGoddess of Grandis#k.\n\n\nI'll whisk you away to the #bGreat Temple Interior#k!\n\n#r* Accept to be moved to the Great Temple Interior.
+field	400000001
+ex	102620	pt2=1
+packet	FIELD_LIGHT	02000000
+packet	FIELD_LIGHT	0100000001000000
+packet	FIELD_LIGHT	0500000003000000ff000000ff000000ff000000
+packet	FIELD_LIGHT	07000000010000000100000006006c6967687430
+packet	FIELD_LIGHT	07000000040000000100000006006c6967687430ff000000ff000000ff000000ff000000
+packet	FIELD_LIGHT	07000000030000000100000006006c696768743000000000deffffff
+packet	FIELD_LIGHT	07000000050000000100000006006c6967687430b80b0000a00f0000
+packet	FIELD_LIGHT	0600000002000000ff000000ff000000ff00000004000000b80b0000
+packet	FIELD_LIGHT	060000000300000032000000320000003200000004000000b80b0000
+packet	FIELD_LIGHT	070000000b0000000100000006006c696768743078000000a000000004000000dc050000
+packet	FIELD_EFFECT	510500677569646520004d61702f4f626a2f67756964652e696d672f7475746f7269616c2f6b65792f34000000000095fffffff0c602c02c010000ffffffff00000000000000ffffffff00000000ff000000000000
+say	3	37	1	9063744	01	#face0#Use the #bHorizon Portal#k to meet the #bGoddess of Grandis#k.\n#r#rPress the Up Arrow key in front of the portal to travel through it.#k
+packet	FIELD_LIGHT	02000000
+packet	FIELD_EFFECT	52050067756964652c010000
+>portal
+field	450000010
+>quest	start	1463
+say	3	4	0	1540943	01	It's good to see you, unfamiliar one. You are not a part of our world, but I will lend my power if you are determined to aid us.
+say	3	4	0	1540943	11	If you would receive my help, then prove your strength and courage to me. I would have you deal with .
+menu	3	4	0	1540943	Do you have the courage to overcome every hardship and keep moving forward? \n\n#L0#I do.
+>pick	0
+menu	3	4	0	1540943	Do you have the confidence to not kneel before the most fearsome of opponents? \n\n#L0#I do.
+>pick	0
+menu	3	4	0	1540943	Do you promise to use your strength for the betterment and protection of this world? \n\n#L0#I do.
+>pick	0
+say	3	4	0	1540943	01	I believe what you say.
+say	3	4	0	1540943	11	The fact that you came here and faced me is proof enough of your worthiness.
+say	3	4	0	1540943	11	Talk to me again. I will give what you desire. 
+quest	1463	started
+>npc	1540941
+say	3	16	0	0	00	There's a strange energy flowing from this portal. This could definitely teleport me... somewhere.\n\n#b(Press the up arrow key to enter the portal.)#k
+>quest	end	1463
+say	3	4	0	1540943	01	This is what you need. Take it.\n\n#b#i2435735:# #t2435735:# x1
+quest	1463	complete
+say	3	3	0	0	11	You passed the test of the goddess, and received the Arcane Stone. Find the other goddesses.\n\n#b#p1540944##k: Dark World Tree's #b#m105300000##k
+say	3	37	1	9063744	11	#face0#Now that you've met the #bGoddess of Grandis#k, let's meet the #bGoddess of Tynerum#k.\nI'll take you to the #bDeserted Camp#k!\n\n#r* Accept to be moved to the Deserted Camp.
+field	105300000
+ex	102620	pt3=1
+packet	FIELD_LIGHT	02000000
+packet	FIELD_LIGHT	0100000001000000
+packet	FIELD_LIGHT	0500000003000000ff000000ff000000ff000000
+packet	FIELD_LIGHT	07000000010000000100000006006c6967687430
+packet	FIELD_LIGHT	07000000040000000100000006006c6967687430ff000000ff000000ff000000ff000000
+packet	FIELD_LIGHT	07000000030000000100000006006c696768743070fdffff02ffffff
+packet	FIELD_LIGHT	07000000050000000100000006006c6967687430b80b0000a00f0000
+packet	FIELD_LIGHT	0600000002000000ff000000ff000000ff00000004000000b80b0000
+packet	FIELD_LIGHT	060000000300000032000000320000003200000004000000b80b0000
+packet	FIELD_LIGHT	070000000b0000000100000006006c696768743078000000a000000004000000dc050000
+packet	FIELD_EFFECT	510500677569646520004d61702f4f626a2f67756964652e696d672f7475746f7269616c2f6b65792f340070fdffffdafefffff0c602c02c010000ffffffff00000000000000ffffffff00000000ff000000000000
+say	3	37	1	9063744	01	#face0#You can meet the #bGoddess of Tynerum#k by passing through the #bHorizon Portal#k up ahead. #rPress the Up Arrow key in front of the portal to travel through it.#k
+packet	FIELD_LIGHT	02000000
+packet	FIELD_EFFECT	52050067756964652c010000
+>portal
+field	450000020
+>quest	start	1464
+say	3	4	0	1540944	01	If Maple World is a world of rules and order, Tynerum is a world of chaos and uncertainty. We played as shadows do in candlelight for a very long time. You surely know this well, for you are a demon yourself.
+say	3	4	0	1540944	11	In truth, I have no interest in the affairs of Maple World. But the balance between their world and ours must be preserved. The Black Mage must be stopped.
+say	3	16	0	0	11	Is our world becoming unstable because it's merging with Maple World?
+say	3	4	0	1540944	11	That's right. But it is also why you were able to pass yourself of as an Explorer, was it not?
+say	3	16	0	0	11	I suppose that's one way to put it. Does that mean you intend to help me?
+say	3	4	0	1540944	11	Hm? I never said that.
+say	3	16	0	0	11	......
+say	3	4	0	1540944	11	......
+say	3	16	0	0	11	......
+menu	3	4	0	1540944	Fine, don't look at me like that. I'll help, okay? But you need to pass a simple test first.\n\n#L0# Test?
+>pick	0
+menu	3	4	0	1540944	It's a simple test. All you need do...is earn my favor.\n\n#L0#Wait, what...?
+>pick	0
+say	3	4	0	1540944	01	There is no need to rush. I'm sure you can come up with something to entertain me.
+say	3	16	0	0	11	......
+say	3	4	0	1540944	11	......
+say	3	4	0	1540944	11	You're no fun. I know just you're here for a social visit.
+say	3	4	0	1540944	11	I'm not giving you something for nothing. Or is Maple World's safety not worth a little effort?
+say	3	4	0	1540944	11	Talk to me again. What you desire just might...
+quest	1464	started
+>npc	1540941
+say	3	16	0	0	00	There's a strange energy flowing from this portal. This could definitely teleport me... somewhere.\n\n#b(Press the up arrow key to enter the portal.)#k
+>npc	1540941
+say	3	16	0	0	00	There's a strange energy flowing from this portal. This could definitely teleport me... somewhere.\n\n#b(Press the up arrow key to enter the portal.)#k
+>quest	end	1464
+say	3	4	0	1540944	01	I'm joking. This is what you want, right? I was going to give it to from the start. Hurry, take it.\n\n#b#i2435736:# #t2435736:# x1
+quest	1464	complete
+say	3	3	0	0	11	You've met the goddesses and collected all 3 Arcane Stones. The Memory Keeper said he would talk to you again... Time to hear his message.
+say	3	37	1	9063744	11	#face0#Now that you've met all #bthe Goddesses#k, it's time to return to the #bMemory Keeper#k.\nI'll take you straight to the #bMemory Keeper's Room#k!\n\n#r* Accept to be moved to the Memory Keeper's Room.
+ex	102620	5step=4
+field	270010111
+>quest	end	1461
+say	3	4	0	2140001	01	So, you have met with the goddesses and earned their trust. I knew you would succeed.
+quest	1461	complete

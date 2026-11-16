@@ -1,0 +1,39 @@
+# GMS v272 server values and environment, as sent at every channel entry (GMS log 2026-11-11 2229 Channel 1, 22:29:34): kind, index, key, value, condition
+value	33	74	7	Project|Center|WorldID|45
+value	36	163	50000	Project|Center|WorldID|45
+value	49	164	200	Project|Center|WorldID|45
+value	51	446	1	All
+value	72	19	19	All
+value	74	859	1	All
+value	77	219	19	All
+value	83	690	0	All
+value	84	691	0	All
+value	85	692	0	All
+value	87	788	0	All
+value	89	10092	1600	All
+value	91	10113	0	ALL
+value	94	10128	1	All
+env	1	1020	2000:1|3500:2|5000:3|6500:4|8000:5|99999:6	All
+env	2	10015	20241128	All
+env	3	10016	WhiteList|80011247,80011248,80011249,80011250,80011251	All
+env	4	10016	WhiteList|80011247,80011248,80011249,80011250,80011251,80003341,80003342,33141000,33141500,500004116,500004119,500071000	All
+env	5	10016	WhiteList|80011247,80011248,80011249,80011250,80011251,33141000,33141500,500004116,500004119,500071000	All
+env	6	1317	20240828140000	All
+env	7	1318	20241008235959	All
+env	8	1319	20240828140000	All
+env	9	10015	20261118	Project|Center|WorldID|48
+env	10	10015	20261118	Project|Center|WorldID|70
+env	11	10015	20250827	Project|Center|WorldID|0
+env	12	10015	20261118	Project|Center|WorldID|1
+env	13	10015	20250827	Project|Center|WorldID|18
+env	14	10015	20250827	Project|Center|WorldID|17
+env	15	10015	20261118	Project|Center|WorldID|45
+env	16	10015	20261118	Project|Client
+env	17	10015	20261118	Project|Center|WorldID|19
+env	20	30	CUser::SendMacroLog|4084|	All
+env	23	10015	20260422	Project|Center|WorldID|55
+env	24	10029	https://custom-illust.nexon.net/	All
+env	27	10	[CheckNoDelayRequestPacket] CUser::OnShopRequest [Name:%s] [CID:%d] [AID:%d] [WorldID:%d]	All
+env	28	10	[CheckNoDelayRequestPacket] CUser::OnShopRequest [Name:%s] [CID:%d] [AID:%d] [WorldID:%d]	All
+env	30	10034	set_int|42141000,41141000	All
+env	32	10015	20261118	Project|Center|WorldID|40

@@ -1,0 +1,53 @@
+# Lethe story: [Lethe] Persistent Pooches. End: the 2nd job
+from net.swordie.ms.client.jobs.resistance.demon import Lethe
+execfile("scripts/quest/_lethe_story.py")
+LETHE_1ST = 19200
+LETHE_2ND = 19210
+HATI = 3007132
+FREKI = 3007133
+SKOLL = 3007134
+QUEST_37224 = 37224
+
+sm.setSpeakerType(3)
+sm.setParam(BOX_CLOSEABLE)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(HATI)
+sm.sendNext("#face0#We knew you would emerge victorious, Packmaster!")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(FREKI)
+sm.sendSay("#face0#Was it a good fight? Are we good boys?")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(SKOLL)
+sm.sendSay("#face0#Tell us of your conquest!")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(LETHE)
+sm.sendSay("#face0#...")
+sm.sendSay("#face0#My foe as strong as a Tyneran flea.")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(FREKI)
+sm.sendSay("#face2#A...flea?")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(SKOLL)
+sm.sendSay("#face2#Ah...")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(HATI)
+sm.sendSay("#face2#We were bad...")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(FEL)
+sm.sendSay("#face0#Why would you think a mushroom could challenge the Sovereign of Oaths? A mushroom--of all things!")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(LETHE)
+sm.sendSay("#face2#Well...\r\nIt did give me the chance to stretch my legs,\r\nas the people who live in Maple World would say.\r\nThank you, my wolves. Good boys.")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(HATI)
+sm.sendSay("#face0#Phew! I knew we were good!")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(LETHE)
+sm.sendSay("#face0#Quite so. Now swear again your oaths.")
+sm.sendSay("#face0#Do you submit, and take me as your lord?")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(HATI)
+sm.sendSay("#face0#We do, Packmaster! Where you lead, we follow!")
+sm.questJobAdvanceUnstarted(QUEST_37224, LETHE_1ST, LETHE_2ND)
+Lethe.giveAdvancementExtras(chr, LETHE_2ND)
+set_hints(("11", "h0"), ("12", "h1"), ("13", "h0"), ("14", "h0"), ("15", "h1"))

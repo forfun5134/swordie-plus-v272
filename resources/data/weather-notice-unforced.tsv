@@ -1,0 +1,21 @@
+# Weather notice types GMS sends without the forced flag (the last byte of WEATHER_EFFECT_NOTICE is 0 in every GMS sample of the type); every other type is sent forced.
+type
+216
+222
+245
+249
+250
+254
+265
+272
+321
+359
+382
+383
+384
+388
+408
+441
+452
+459
+461

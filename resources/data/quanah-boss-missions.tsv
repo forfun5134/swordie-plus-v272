@@ -1,0 +1,7 @@
+# Quanah World boss missions (QuanahBossMissions): the boss window's boss and difficulty (BossParty.img order), the Silver
+# Entry Passes one entry spends, the [Dimensional Mission] quest a solo clear completes, its mission name and the
+# monsters whose kill clears it (BossParty.img recordInfo/clear/mobID). GMS v272 Quanah World Bosses.txt: Damien Normal
+# 22:24:53.335 (one pass, 3 -> 2) and clear 22:30:48.772; Lotus Normal 22:31:39.384 (2 -> 1) and clear 22:35:44.000.
+boss	difficulty	passes	quest	name	mobs
+15	1	1	69676	Defeat Damien (Normal)	8880111,8880101
+13	1	1	69675	Defeat Lotus (Normal)	8881103,8881153,8881203

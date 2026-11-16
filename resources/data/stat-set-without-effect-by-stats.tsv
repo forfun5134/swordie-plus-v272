@@ -1,0 +1,22 @@
+# Stat sets whose tail flag differs from their skill's row in stat-set-without-effect.tsv: a skill's cast sends
+# several sets and GMS flags only some. stats = the set's client stat indices in rising order; counts as there.
+skill	name	stats	flagged	plain	flag
+11001024	Falling Moon	31,552,567	8	0	1
+11001025	Rising Sun	15,44,567	6	0	1
+22171080	Dragon Master	50,64	0	17	0
+25121209	Spirit Ward	608,609	1	0	1
+31121005	Dark Metamorphosis	26,403,443	1	0	1
+41121054	Bushido	0,29,30,33,35	1	0	1
+61120007	Advanced Tempest Blades	846	1	0	1
+61120008	Final Form	44,306,307,332,335,450,512	1	0	1
+61121217	Advanced Tempest Blades	512,846	0	1	0
+80000004	Elementalism	26,490	0	2	0
+80000169	Close Call	384,525	0	2	0
+161121041	Sublimation	1008	76	10	1
+400001002	Decent Sharp Eyes	0,26,31,38,44,323,336,405,572,721,776,1020,1094	0	1	0
+400001004	Decent Combat Orders	0,26,31,38,44,323,336,405,572,721,776,1020,1094	0	1	0
+400001020	Decent Holy Symbol	0,26,31,38,44,323,336,405,572,721,776,1020,1094	0	1	0
+400011000	Weapon Aura	0,26,31,38,44,323,336,405,572,721,776,1020,1094	0	1	0
+400011150	Soul Immeasurable	1011,1012	76	0	1
+400031028	Quiver Barrage	40,44,651	1	0	1
+400021171	Chains of Command	26,48,1038	9	0	1

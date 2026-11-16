@@ -1,0 +1,2 @@
+# id 62026 (Collecting the Male Thief Demon Orb), field 701210150
+execfile("scripts/quest/_zarak_demon_orb.py")

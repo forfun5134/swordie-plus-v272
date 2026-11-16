@@ -1,0 +1,16 @@
+# [Root Abyss] The World Girl - start
+execfile("scripts/quest/_root_abyss.py")
+
+you("#bHow did you end up in a place like this? Do your parents know where you are?")
+girl("Root Abyss is my land. I created it a long time ago.")
+you("#bWhat the...?")
+girl("This place was built in the heart of the land to be my sanctuary, but the darkness has taken it over.")
+you("#bWho the heck are you?")
+girl("Oh, did I forget to tell you?")
+girl("My name is Alicia. Some people call me the #rWorld Tree#k.")
+you("#bYOU'RE the World Tree? As in... the Transcendent who wields the power of life?")
+you("#bI heard the World Tree disappeared a long time ago...")
+girl("I pushed myself too hard fighting the Black Mage. It's taking everything I have left just to keep this body together.")
+girl("This area is really quite rich with life energy. It wasn't always so... creepy.")
+sm.startQuest(parentID)
+sm.dispose()

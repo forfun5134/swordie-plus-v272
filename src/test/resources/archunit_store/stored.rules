@@ -1,0 +1,5 @@
+#
+#Mon Nov 09 09:12:56 PST 2026
+fields\ that\ a\ static\ map,\ set\ or\ list\ holding\ per-player\ state\ should\ not\ exist\:\ per-player\ state\ belongs\ on\ Char=f9270038-86db-4515-9ee2-7f2c6068085f
+methods\ that\ a\ @Handler\ method\ should\ not\ call\ Thread.sleep,\ the\ database,\ files\ or\ HTTP=cc7c8e09-ebbe-4c7a-b9c7-c24400812a40
+methods\ that\ a\ @Handler\ method\ should\ not\ pass\ InPacket\ or\ byte[]\ into\ logic\ classes=954c7ff1-b7f6-4092-9530-41831157fd07

@@ -1,0 +1,9 @@
+# Cash Shop items a Challenger World character can't buy (the GMS v272 event page: Character Slot Coupon, House Wedding
+# Ticket; storage expansion is refused by its own request). Names from String.wz.
+item	name
+5430000	Extra Character Slot Coupon
+5681023	Character Slot Coupon
+5681264	Character Slot Expansion Coupon x20 Voucher
+5681386	Character Slot Expansion x5 Coupon
+5250500	House Wedding Ticket
+5250501	House Wedding Ticket

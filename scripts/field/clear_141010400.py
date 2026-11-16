@@ -1,0 +1,31 @@
+# Riena Strait : Nora's Cove (141010400) - every monster defeated
+NORA_JOINS = 32194
+ICE_STATION_1 = 141010000
+NORA = 1510007
+
+sm.setSpeakerType(3)
+sm.setParam(5)
+sm.setInnerOverrideSpeakerTemplateID(NORA)
+sm.sendNext("You must stay calm especially in times like this. That's what Handy Mike's Survival Encyclopedia said. Please save me, Handy Mike!")
+sm.sendSay("Huh? The monsters are all gone! Where did they go?")
+sm.sendSay("Oh, were you the upstanding citizen that saved me? I heard a big crash and was super scared!")
+sm.sendSay("I'm #bNora#k, the astronomical archaeological anthropologist!\r\n\r\nI came out here to study the permafrost layer on these glaciers, but then I found a crazy looking fossil that sprang to life and tried to eat me!")
+sm.sendSay("Just another day in the life of an explorer! What brought YOU all the way out here?")
+sm.setParam(17)
+sm.setInnerOverrideSpeakerTemplateID(0)
+sm.sendSay("#b(Tell Nora about the Frostwitch and the people of Riena Strait.)#k")
+sm.setParam(5)
+sm.setInnerOverrideSpeakerTemplateID(NORA)
+sm.sendSay("Zowie! You think a mean old witch made the sea level rise and filled the place up with monsters?")
+sm.sendSay("I don't know... The permafrost shows definite signs of natural degradation. That means it has to be related to the temperature around here. I don't think anybody's summoning these monsters, I think they're thawing out, and waking up!")
+sm.sendSay("And why would a witch want to raise the sea level around her own area? Something's not adding up!")
+sm.sendSay("Hey, I've got an idea! How about I tag along with you while you explore? I'll make a grade-A sidekick!")
+sm.setParam(17)
+sm.setInnerOverrideSpeakerTemplateID(0)
+sm.sendSay("#b(She's kind of annoying, but her scientific knowledge could be useful...)#k")
+sm.setParam(5)
+sm.setInnerOverrideSpeakerTemplateID(NORA)
+sm.sendSay("Jeepers, we'll have the best old time, yes we will!\r\n\r\n#e#b(Go to Ice Station 1.)")
+sm.createQuestWithQRValue(NORA_JOINS, "1")
+sm.warpInstanceOut(ICE_STATION_1)
+sm.dispose()

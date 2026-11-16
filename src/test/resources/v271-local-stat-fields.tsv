@@ -1,0 +1,181 @@
+# The v272 client's explicit fields of a local buff packet, in its read order (decoder 0x141626570, v271.5 0x1413fb800):
+# mask index, part, fields. Parts: head = right after the generic values; early = after the key list and the
+# fixed 1 1 1 4; late = after the group list and the Indie section. Fields: 1 2 4 = byte, short, int;
+# 4x21 = 21 ints; list4 = int count, then that many ints; until0 = ints until one below 1; c = compact int.
+572	head	4 4
+573	head	4
+401	early	4x21
+746	early	4
+747	early	4
+781	early	4
+472	early	4
+666	early	1
+480	early	4
+503	early	1
+517	early	1
+575	early	1 2 1 1
+505	early	4
+504	early	1 4
+473	early	4
+474	early	4
+475	early	4
+512	early	4 4 4 list4
+507	early	4 4 4
+520	early	until0
+395	early	list4
+331	early	1
+543	early	1
+544	early	1
+542	early	4 1
+567	early	1 1
+406	early	4
+577	early	4
+592	early	4
+335	early	4
+336	early	4
+341	early	4 4
+463	early	4
+316	early	4
+524	early	4
+411	early	4
+606	early	4
+607	early	4
+609	early	4 4
+608	early	4
+649	early	4
+626	early	4 4
+631	early	4
+629	early	4
+658	early	4
+659	early	4
+664	early	4
+675	early	4 4
+677	early	4 1 4 4
+695	early	1 2 1
+703	early	4
+749	early	4
+697	early	2 1
+681	early	4
+308	early	4 4 4
+707	early	4
+488	early	4
+593	early	4
+326	early	4
+645	early	2
+646	early	2
+648	early	2
+723	early	4 4 4 4
+498	early	4
+436	early	4
+704	late	4 4
+705	late	4
+737	late	4
+739	late	4 4
+487	late	4 4
+740	late	4
+948	late	4
+738	late	4
+762	late	4
+763	late	4
+764	late	4 4
+765	late	4 4
+766	late	4 4
+767	late	4 4
+779	late	4
+641	late	4
+796	late	4 4 4
+1096	late	4 4 4
+826	late	4 4
+831	late	4 4
+797	late	4
+799	late	4
+319	late	4 4
+823	late	4 4 4
+811	late	4 4
+812	late	4
+814	late	4
+323	late	4 4 4 4 1 1 4
+830	late	4 4 4
+832	late	4 4
+833	late	4
+839	late	4
+843	late	4
+851	late	4 4
+867	late	4
+868	late	4 4 4
+869	late	4
+855	late	4 4
+856	late	4 4
+857	late	4 4 4
+858	late	4 4
+859	late	4 4
+860	late	4 4
+861	late	4 4
+862	late	4 4
+864	late	4 4
+865	late	4 4
+870	late	4
+871	late	4
+872	late	4 4
+1045	late	4
+1053	late	4
+878	late	4
+936	late	4
+882	late	4
+881	late	4
+923	late	4 4
+889	late	4
+892	late	4 4
+483	late	4
+906	late	4 4
+907	late	4
+908	late	4
+834	late	4
+495	late	4 1
+496	late	4 1
+558	late	4
+579	late	4
+651	late	4
+996	late	4
+692	late	4
+974	late	4 4
+976	late	4
+972	late	4
+975	late	4 4
+973	late	4 4 4 4 4
+315	late	4 4
+978	late	4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4
+824	late	4
+634	late	4
+987	late	4 4
+989	late	4 4
+995	late	4
+993	late	4
+491	late	4
+492	late	4
+946	late	4
+821	late	4
+1003	late	4
+1010	late	4 4
+1012	late	4
+501	late	4
+1038	late	4
+1057	late	4 4
+1060	late	4
+1058	late	4
+1059	late	4 4
+1062	late	4
+1054	late	c c
+1055	late	1 c
+1062	late	4 4 4
+1063	late	4 4 4
+1064	late	4 4 4 4
+1066	late	4
+1067	late	4
+1068	late	4
+1069	late	4
+1071	late	4 4 4
+1075	late	4
+1076	late	4 4 4 4
+1090	late	4
+1092	late	4

@@ -1,0 +1,10 @@
+# Bellona (v272): the maps of each difficulty, from Map.wz (info/mode easy / normal / hard, fieldType 421 waiting
+# room, onUserEnter Bellona_1phase_direction / enter_1phase_Bellona / Bellona_2phase_direction / enter_2phase_Bellona,
+# rewardMap). mode = BossFieldSetInfo.img/bossBellona/Difficulty difficultyNum; the mobs and death counts come from
+# that image (BellonaData). The last six columns are not in the v272 data: each form's HP (Mob.wz has maxHP 1), the
+# fight clock (s), where each form and the Ark of Solatum stand (x,y). The fight stays closed while one is empty;
+# fill them only from a GMS source and name it in the note.
+mode	name	waiting	intro1	fight1	intro2	fight2	reward	hp1	hp2	clock	pos1	pos2	chest_pos	note
+0	Easy	410032300	410042000	410042100	410042200	410042300	410042400
+1	Normal	410032400	410043000	410043100	410043200	410043300	410043400
+2	Hard	410032500	410044000	410044100	410044200	410044300	410044400

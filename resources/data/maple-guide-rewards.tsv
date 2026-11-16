@@ -1,0 +1,17 @@
+# Maple Guide level rewards (USER_GROWTH_HELPER_REQUEST type 4 + the row's index in Etc ContentsGuide.img/levelReward):
+# the row's qr_key level, its reward items, and what GMS v272 gave with them: counts and days until the item expires
+# (0 = never), from gms-1113-v272-lethe-skip-arcane 2022 Channel 1 20:43:10-20:43:28, gms-1111-v272-lethe-friend 2016
+# Channel 1 20:24:08-20:24:26 and gms-1111-v272-1111-night 2234 / 2356 Channel 1.
+index	level	item	count	days	note
+0	30	2634282	1	7	Sprout Box
+1	60	1005942	1	0	Budding Sprout Hat
+2	80	2634366	2	7	Selective 8-slot Coupon
+4	100	4001832	3000	0	Spell Trace
+5	120	2634366	2	7	Selective 8-slot Coupon
+8	140	2634280	1	7	Budding Sprout Damage Skin
+8	140	2633349	1	7	Extreme Growth Potion
+10	160	2633242	1	7
+10	160	2633349	1	7	Extreme Growth Potion
+11	180	1703168	1	30	Budding Sprout Weapon
+11	180	2633349	1	7	Extreme Growth Potion
+14	200	1143258	1	0	Promising Kid

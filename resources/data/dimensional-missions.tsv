@@ -1,0 +1,115 @@
+# Quanah's Dimensional Missions (DimensionalMissions), in the window's order: UI.wz UIWindowGL.img DimensionSkillMission/
+# missionListViewer:1/missionList (questID, point, category, type, str). Each mission quest starts by its Quest.wz Check
+# (Inspector Lv. = 506503 level, Battlesim floor = 506521 dg, Star Force = 506520 sN, Boss = its clear quest 69675+).
+# Round missions are cleared by the emergency escape; Permanent ones stay.
+quest	points	category	type	name
+69197	50	Level	Round	Reach Inspector Lv. 5
+69198	50	Level	Round	Reach Inspector Lv. 10
+69199	100	Level	Round	Reach Inspector Lv. 15
+69200	200	Level	Round	Reach Inspector Lv. 20
+69201	300	Level	Round	Reach Inspector Lv. 25
+69202	400	Level	Round	Reach Inspector Lv. 30
+69203	500	Level	Round	Reach Inspector Lv. 35
+69204	600	Level	Round	Reach Inspector Lv. 40
+69205	700	Level	Round	Reach Inspector Lv. 45
+69206	800	Level	Round	Reach Inspector Lv. 50
+69207	1000	Level	Round	Reach Inspector Lv. 55
+69208	1200	Level	Round	Reach Inspector Lv. 60
+69209	1400	Level	Round	Reach Inspector Lv. 65
+69210	1600	Level	Round	Reach Inspector Lv. 70
+69211	1800	Level	Round	Reach Inspector Lv. 75
+69212	2000	Level	Round	Reach Inspector Lv. 80
+69213	2000	Level	Round	Reach Inspector Lv. 85
+69214	2000	Level	Round	Reach Inspector Lv. 90
+69215	2000	Level	Round	Reach Inspector Lv. 95
+69216	2000	Level	Round	Reach Inspector Lv. 100
+69257	100	Dungeon	Round	Clear Battlesim Floor 5
+69258	200	Dungeon	Round	Clear Battlesim Floor 10
+69259	300	Dungeon	Round	Clear Battlesim Floor 15
+69260	400	Dungeon	Round	Clear Battlesim Floor 20
+69261	500	Dungeon	Round	Clear Battlesim Floor 25
+69262	600	Dungeon	Round	Clear Battlesim Floor 30
+69263	700	Dungeon	Round	Clear Battlesim Floor 35
+69264	800	Dungeon	Round	Clear Battlesim Floor 40
+69265	900	Dungeon	Round	Clear Battlesim Floor 45
+69266	1000	Dungeon	Round	Clear Battlesim Floor 50
+69217	1100	Dungeon	Round	Clear Battlesim Floor 55
+69218	1200	Dungeon	Round	Clear Battlesim Floor 60
+69219	1300	Dungeon	Round	Clear Battlesim Floor 65
+69220	1400	Dungeon	Round	Clear Battlesim Floor 70
+69221	1500	Dungeon	Round	Clear Battlesim Floor 75
+69222	1600	Dungeon	Round	Clear Battlesim Floor 80
+69223	1700	Dungeon	Round	Clear Battlesim Floor 85
+69224	1800	Dungeon	Round	Clear Battlesim Floor 90
+69225	1900	Dungeon	Round	Clear Battlesim Floor 95
+69226	2000	Dungeon	Round	Clear Battlesim Floor 100
+69227	2000	Dungeon	Round	Clear Battlesim Floor 105
+69228	2000	Dungeon	Round	Clear Battlesim Floor 110
+69229	2000	Dungeon	Round	Clear Battlesim Floor 115
+69230	2000	Dungeon	Round	Clear Battlesim Floor 120
+69231	2000	Dungeon	Round	Clear Battlesim Floor 125
+69232	2000	Dungeon	Round	Clear Battlesim Floor 130
+69233	2000	Dungeon	Round	Clear Battlesim Floor 135
+69234	2000	Dungeon	Round	Clear Battlesim Floor 140
+69235	2000	Dungeon	Round	Clear Battlesim Floor 145
+69236	2000	Dungeon	Round	Clear Battlesim Floor 150
+69237	50	Star Force	Permanent	Reach 5 Star Force
+69238	50	Star Force	Permanent	Reach 8 Star Force
+69239	100	Star Force	Permanent	Reach 10 Star Force
+69240	100	Star Force	Permanent	Reach 12 Star Force
+69241	150	Star Force	Permanent	Reach 15 Star Force
+69242	150	Star Force	Permanent	Reach 16 Star Force
+69243	150	Star Force	Permanent	Reach 17 Star Force
+69244	200	Star Force	Permanent	Reach 18 Star Force
+69245	200	Star Force	Permanent	Reach 19 Star Force
+69246	300	Star Force	Permanent	Reach 20 Star Force
+69247	400	Star Force	Permanent	Reach 21 Star Force
+69248	600	Star Force	Permanent	Reach 22 Star Force
+69249	900	Star Force	Permanent	Reach 23 Star Force
+69250	1200	Star Force	Permanent	Reach 24 Star Force
+69251	1200	Star Force	Permanent	Reach 25 Star Force
+69252	1200	Star Force	Permanent	Reach 26 Star Force
+69253	1500	Star Force	Permanent	Reach 27 Star Force
+69254	1800	Star Force	Permanent	Reach 28 Star Force
+69255	2000	Star Force	Permanent	Reach 29 Star Force
+69256	2000	Star Force	Permanent	Reach 30 Star Force
+69267	50	Boss	Permanent	Defeat Lotus (Normal) by Yourself
+69268	50	Boss	Permanent	Defeat Damien (Normal) by Yourself
+69269	100	Boss	Permanent	Defeat Guardian Angel Slime (Normal) by Yourself
+69270	100	Boss	Permanent	Defeat Lucid (Easy) by Yourself
+69271	150	Boss	Permanent	Defeat Will (Easy) by Yourself
+69272	150	Boss	Permanent	Defeat Lucid (Normal) by Yourself
+69273	200	Boss	Permanent	Defeat Will (Normal) by Yourself
+69274	200	Boss	Permanent	Defeat Gloom (Normal) by Yourself
+69275	200	Boss	Permanent	Defeat Darknell (Normal) by Yourself
+69276	250	Boss	Permanent	Defeat Lotus (Hard) by Yourself
+69277	250	Boss	Permanent	Defeat Damien (Hard) by Yourself
+69278	300	Boss	Permanent	Defeat Lucid (Hard) by Yourself
+69279	300	Boss	Permanent	Defeat Verus Hilla (Normal) by Yourself
+69280	400	Boss	Permanent	Defeat Will (Hard) by Yourself
+69281	400	Boss	Permanent	Defeat Guardian Angel Slime (Chaos) by Yourself
+69282	400	Boss	Permanent	Defeat Gloom (Chaos) by Yourself
+69283	500	Boss	Permanent	Defeat Verus Hilla (Hard) by Yourself
+69284	500	Boss	Permanent	Defeat Darknell (Hard) by Yourself
+69285	600	Boss	Permanent	Defeat Chosen Seren (Normal) by Yourself
+69286	800	Boss	Permanent	Defeat Kalos the Guardian (Easy) by Yourself
+69287	800	Boss	Permanent	Defeat First Adversary (Easy) by Yourself
+69288	800	Boss	Permanent	Defeat Chosen Seren (Hard) by Yourself
+69289	1000	Boss	Permanent	Defeat Kaling (Easy) by Yourself
+69290	1000	Boss	Permanent	Defeat First Adversary (Normal) by Yourself
+69291	1000	Boss	Permanent	Defeat Kalos the Guardian (Normal) by Yourself
+69292	1300	Boss	Permanent	Defeat Lotus (Extreme) by Yourself
+69293	1300	Boss	Permanent	Defeat Malefic Star (Normal) by Yourself
+69294	1600	Boss	Permanent	Defeat Kaling (Normal) by Yourself
+69295	2000	Boss	Permanent	Defeat Limbo (Normal) by Yourself
+69296	2000	Boss	Permanent	Defeat Kalos the Guardian (Chaos) by Yourself
+69297	2000	Boss	Permanent	Defeat Seren (Extreme) by Yourself
+69298	2000	Boss	Permanent	Defeat Baldrix (Normal) by Yourself
+69299	2000	Boss	Permanent	Defeat First Adversary (Hard) by Yourself
+69300	2000	Boss	Permanent	Defeat Jupiter (Normal) by Yourself
+69301	2000	Boss	Permanent	Defeat Kaling (Hard) by Yourself
+69302	2000	Boss	Permanent	Defeat Limbo (Hard) by Yourself
+69303	2000	Boss	Permanent	Defeat Malefic Star (Hard) by Yourself
+69304	2000	Boss	Permanent	Defeat Kalos the Guardian (Extreme) by Yourself
+69305	2000	Boss	Permanent	Defeat Baldrix (Hard) by Yourself
+69306	2000	Boss	Permanent	Defeat First Adversary (Extreme) by Yourself

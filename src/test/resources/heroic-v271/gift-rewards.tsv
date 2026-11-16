@@ -1,0 +1,11 @@
+stage	box_id	minimum_level	mesos	item_id	quantity	duration_ms	basis
+1	2434258	30	50000000	5040015	1	604800000	v271 description; local rock variant without locker movement
+1	2434258	30	50000000	2000019	500	0	v271 description; local untradable Power Elixir variant
+2	2434259	100	50000000	2350000	1	0	owner: one coupon, no unlisted expiry; local untradable coupon
+2	2434259	100	50000000	2000019	500	0	v271 description; local untradable Power Elixir variant
+2	2434259	100	50000000	2049702	3	0	v271 description; local untradable Epic 100% variant
+3	2434260	150	100000000	2350000	1	0	owner: one coupon, no unlisted expiry; local untradable coupon
+3	2434260	150	100000000	2000019	500	0	v271 description; local untradable Power Elixir variant
+3	2434260	150	100000000	2049702	3	0	v271 description; local untradable Epic 100% variant
+4	2434261	200	200000000	2435902	30	0	v271 description; local untradable Nodestone variant
+4	2434261	200	200000000	2048723	5	0	v271 description; local untradable Eternal variant; owner no unlisted expiry

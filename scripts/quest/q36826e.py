@@ -1,0 +1,27 @@
+# 36826 [Ren] Harbored Resentment - end
+REN = 3006670
+KARMAN = 3006674
+
+sm.setSpeakerType(3)
+sm.setParam(36)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(KARMAN)
+sm.sendNext("#face2#Reporting in already? Did you find anything...? Or run into any trouble?")
+sm.setInnerOverrideSpeakerTemplateID(REN)
+sm.sendSay("#face0##fc0xFFbfbfbf#(I'll tell Karman what happened below deck.)")
+sm.setInnerOverrideSpeakerTemplateID(KARMAN)
+sm.sendSay("#face1#I'm glad the kid's all right, but tell me more about this Flora soldier you fought.")
+sm.sendSay("#face1#Do you think she'd be able to identify you? Do you need to lay low? ")
+sm.setInnerOverrideSpeakerTemplateID(REN)
+sm.sendSay("#face0#No. I was wearing a hat.")
+sm.sendSay("#face0#And...I hit her on the head. Really hard.")
+sm.sendSay("#face0#But, about that kid...")
+sm.setInnerOverrideSpeakerTemplateID(KARMAN)
+sm.sendSay("#face3#Don't worry. This isn't the first time we've sprung a prisoner from High Flora custody.")
+sm.sendSay("#face0#We already have a team waiting at the ship's next port of call. They'll get the kid out as soon that commander looks the other way.")
+sm.sendSay("#face3#Thank you, Ren. Another job well done.")
+sm.sendSay("#face0#That's another thirty tokens to you, which brings you up to fifty...")
+sm.sendSay("#face3#Which reminds me... Another request came in. It's not the kind of thing I'd normally entertain...but it would give you enough to purchase that elixir, if you pulled it off. It's an odd job though, so we should talk it through before you accept.")
+sm.completeQuest(parentID)
+sm.addLevel(1)
+sm.dispose()

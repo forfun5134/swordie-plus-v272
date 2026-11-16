@@ -1,0 +1,116 @@
+# Game settings window keys (In USER_QUICK_SLOT_MODIFIED): the v271 client's key order is the key number. type 0 = the
+# Settings window, others = quick settings; record = the quest-ex record the client reads the name back from at login
+# (as GMS sends them). Names with no known record are left out: the client never sent them in the GMS logs.
+# max = the highest value the client can save (a box 1; flHP/flMP 20, in 5% steps): a 101563 value outside 0..max
+# goes back to its default at login (GameSettingHandler.ensureOverallSettings).
+table	key	record	name	max
+game	0	370	vBG1
+game	1	370	mBG1
+game	2	370	vE1
+game	3	370	mE1
+game	4	370	mAnd1
+game	5	370	vSE1
+game	6	370	mSE1
+game	7	370	vSV1
+game	8	481	mSV1
+game	9	481	vM1
+game	10	481	mM1
+game	11	481	vME1
+game	12	481	mME1
+game	13	368	fLoc1
+game	14	368	fType1
+game	15	368	sAuto1
+game	16	368	sCon1
+game	17	368	sNum1
+game	18	368	mobInf1
+game	19	368	qsEff1
+game	20	368	damEff1
+game	21	368	vSync1
+game	22	368	fSize2
+game	23	368	fcW2
+game	24	368	fcF2
+game	25	368	fcG2
+game	26	368	fcA2
+game	27	368	aMine2
+game	28	368	aOther2
+game	29	368	magUI1
+game	30	368	trem2
+game	31	368	aUI2
+game	32	368	pBack2
+game	33	368	mEdge2
+game	34	368	simItm2
+game	35	369	cmbMsg2
+game	36	369	avMega2
+game	37	369	chPos2
+game	38	369	chTime2
+game	40	369	qsTime2
+game	43	369	wndHtK1
+game	44	369	gqI3
+game	45	369	gqB3
+game	46	369	gqE3
+game	47	369	gqP3
+game	48	369	gqT3
+game	49	369	gqL3
+game	50	369	gqCB3
+game	51	369	gqCE3
+game	52	369	gqCP3
+game	53	369	gqCT3
+game	54	369	gqCL3
+game	55	369	damAmt3
+game	56	369	silBo3
+game	57	369	silTy3
+game	58	369	silTh3
+game	59	369	mlUpAc2
+game	60	370	mlUpTy2
+game	61	370	aMyPet
+game	62	370	aUrPet
+game	63	370	aMyAnd
+game	64	370	aUrAnd
+game	65	370	infItm
+game	66	370	apEm
+game	67	370	fcN
+game	68	370	fcP
+game	69	370	aChat
+game	70	370	aChBk
+game	71	370	aMyHit
+game	72	370	aUrHit
+game	73	481	gosSeq
+game	74	370	emAOFF
+game	75	481	mFam1
+game	76	370	qsUnit
+game	77	481	mlFgAc
+game	78	481	mlFgAl
+game	79	481	exBg
+game	80	481	exMd
+quick	0	101563	alWh	1
+quick	1	101563	chFr	1
+quick	2	101563	alMe	1
+quick	3	101563	alExch	1
+quick	4	101563	soulUI	1
+quick	5	101563	alPa	1
+quick	6	101563	alGu	1
+quick	7	101563	alAl	1
+quick	8	101563	chGu	1
+quick	9	101563	chAl	1
+quick	10	101563	alFr	1
+quick	11	101563	frOnNot	1
+quick	12	101563	alMapT	1
+quick	13	101563	soErUI	1
+quick	14	101563	acpHP	1
+quick	15	101563	flHP	20
+quick	16	101563	flMP	20
+quick	17	101563	alFol	1
+quick	18	101563	bufAual	1
+quick	19	101563	bufMin	1
+quick	20	101563	bufFav	1
+quick	21	101563	debufMin	1
+quick	22	101790	petHP
+quick	23	101790	petMP
+quick	24	101790	qmMin
+quick	25	101790	qsLock
+quick	26	101790	qsCol
+quick	27	101790	qsLeft
+quick	28	101790	qsMin
+quick	29	101563	alHome	1
+quick	30	101563	gosSeq
+quick	31	101563	swMinUI	1

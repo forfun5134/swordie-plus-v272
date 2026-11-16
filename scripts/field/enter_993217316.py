@@ -1,0 +1,46 @@
+# Hidden Street : Strange Path (993217316)
+BOX_FLIP = 57
+BOX_FLIP_45 = 45
+STARLING = 1541300
+STARLING_NPC = 1541304
+STRANGER_AT_THE_GATE = 36652
+SKELETON_FIGHT = 993217317
+
+if sm.hasQuestCompleted(STRANGER_AT_THE_GATE):
+    sm.dispose()
+sm.lockInGameUI(True, False)
+sm.zoomCamera(0, 1000, 0, 27, 115)
+sm.sendDelay(600)
+starling = sm.sendNpcController(STARLING_NPC, -500, 160, False)
+sm.showNpcSpecialActionByObjectId(starling, "summon", 0)
+sm.forcedFlip(False)
+sm.sendDelay(1200)
+sm.zoomCamera(2000, 1000, 2000, -307, 115)
+sm.sendDelay(2400)
+sm.forcedFlip(True)
+sm.setSpeakerType(3)
+sm.setParam(BOX_FLIP)
+sm.setColor(1)
+sm.sendNext("Starling, these #bbricks and columns resemble the architectural style of #k#rSharenian#k#b. ")
+sm.setParam(BOX_FLIP_45)
+sm.setInnerOverrideSpeakerTemplateID(STARLING)
+sm.sendSay("#face0#That's true. The ruins that were found at the excavation site were also of this type. But it's strange, because I heard that Sharenian completely collapsed... Right now, the ruins remaining at the excavation site are barely maintaining their shape. Where did this all come from?")
+sm.setParam(BOX_FLIP)
+sm.sendSay("Maybe this is the #k#rSharenian of the past#k#b?")
+sm.setParam(BOX_FLIP_45)
+sm.setInnerOverrideSpeakerTemplateID(STARLING)
+sm.sendSay("#face0#That's an interesting guess. This place is so mysterious, right? Hehe, there's nothing more exciting than exploring unknown places. Let's investigate together.")
+sm.changeBGM("Bgm00/Silence", 0, 0)
+sm.showEffect("Effect/OnUserEff.img/emotion/oh", 0, 0, 0, 0, 0, True, 0)
+sm.showEffect("Effect/OnUserEff.img/emotion/oh", 0, 0, 0, 0, starling, True, 0)
+sm.setParam(BOX_FLIP)
+sm.sendSay("!")
+sm.setParam(BOX_FLIP_45)
+sm.setInnerOverrideSpeakerTemplateID(STARLING)
+sm.sendSay("#face0#!")
+sm.sendSay("#face0#Something is approaching. Be careful!")
+sm.blind(True, 255, 0, 0, 0, 500)
+sm.sendDelay(1000)
+sm.sendNpcController(starling, False)
+sm.warpInstanceIn(SKELETON_FIGHT, 0)
+sm.dispose()

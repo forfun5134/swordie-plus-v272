@@ -1,0 +1,7 @@
+mob_type	chance_per_mille	note
+0	30	normal monster
+1	1000	field boss
+2	30	elite monster
+3	1000	boss
+4	1000	raid boss
+6	0	Monsterbloom only

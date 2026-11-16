@@ -1,0 +1,6 @@
+# Projector (2500020)
+sm.setSpeakerType(4)
+sm.setParam(5)
+sm.setInnerOverrideSpeakerTemplateID(2500004)
+sm.sendSayOkay("Chirp! Meet the librarian first!")
+sm.dispose()

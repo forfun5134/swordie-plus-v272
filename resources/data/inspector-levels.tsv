@@ -1,0 +1,5 @@
+# The Inspector's levels (DimensionalMissions, quest-ex 506503 level and exp): the hunting EXP a level takes before the
+# next one, the rest kept (Quanah World Bosses 22:22:07.902: exp 92664, then a 72 kill gives level 2 with exp 41).
+# Only levels a GMS log showed are listed; at a level with no row the Inspector stays there.
+level	exp
+1	92695

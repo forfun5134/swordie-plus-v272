@@ -1,0 +1,5 @@
+# Henesys : Bowman Instructional School (100000201), Map.wz onUserEnter: the Spiegelette hint to the Goddess of Maple World's Horizon Portal (quest 1461)
+sm.setQRValue(2708, "1", False)
+execfile("scripts/field/_5skillhorizon.py")
+horizonHint("pt1", 200, -36, 230, -116, 230, -180, "#face0#Use the #bHorizon Portal#k to meet the #bGoddess of Maple World#k.\r\n#r#rPress the Up Arrow key in front of the portal to travel through it.#k", IllustrationLayer.FRONT, True)
+sm.dispose()

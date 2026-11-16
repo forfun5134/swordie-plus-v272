@@ -1,0 +1,18 @@
+# id 22748 (Nero's Training 3), field 101020400
+sm.setSpeakerType(3)
+sm.setParam(36)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(1531003)
+sm.sendNext("#face0#Okay, I've got one more for you. You're going after #bCold Eyes#k this time! Hunt #b50 Cold Eyes#k and bring back #b10#k tails.")
+sm.setParam(36)
+sm.setInnerOverrideSpeakerTemplateID(1531052)
+sm.sendSay("#face2#I guess #bCold Eye#k tails are pretty good, then?")
+sm.setParam(36)
+sm.setInnerOverrideSpeakerTemplateID(1531003)
+sm.sendSay("#face0#Well, #bCold Eye#k tail soup is classic comfort food. A bit bitter, but in a satisfying way. It's what your parents make when you're sick as a kid.")
+if not sm.sendAskYesNo("#face0#That's beside the point, though. Go hunt down #b50#k #bCold Eyes#k. "):
+    sm.dispose()
+sm.setQuestEx(1099, "qid", "22748")
+sm.startQuest(parentID)
+sm.sendNext("#face0#Go to #bWhere the Sky Smiles#k to find the Cold Eyes. ")
+sm.warp(101020407)

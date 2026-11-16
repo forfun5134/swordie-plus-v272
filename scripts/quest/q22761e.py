@@ -1,0 +1,12 @@
+# id 22761 (That's a Rap 2), field 101020406
+sm.setSpeakerType(3)
+sm.setParam(36)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(1531027)
+sm.sendNext("What's the gift to show I care? Here it is, most fine and fair!\r\n\r\n#b#i1041031# #t1041031#")
+sm.setParam(36)
+sm.setInnerOverrideSpeakerTemplateID(1531052)
+sm.sendSay("Hey, the rhythm on that one almost worked! Almost.")
+sm.giveItem(1041031)
+sm.completeQuestNoRewards(parentID)
+sm.giveExp(9300)

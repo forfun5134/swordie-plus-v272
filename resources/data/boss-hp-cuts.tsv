@@ -1,0 +1,50 @@
+# Boss max HP cuts of the v272 patch notes: percent taken off our HP numbers (BossHpCuts). Approximate until a v272 fight shows the real HP; delete a row to undo its cut.
+# mobs: template ids whose HP comes straight from Mob.wz (cut in MobData); the others are cut where BossConstants holds the number.
+boss	difficulty	percent	source	mobs
+Zakum	Chaos	32.5	v272 patch notes	
+Magnus	Hard	31.7	v272 patch notes	8880000
+Papulatus	Chaos	31.3	v272 patch notes	
+Lotus	Normal	31.6	v272 patch notes	
+Lotus	Hard	31.6	v272 patch notes	
+Lotus	Extreme	32.2	v272 patch notes	
+Damien	Normal	31.5	v272 patch notes	
+Damien	Hard	31.5	v272 patch notes	
+Guardian Angel Slime	Normal	31.4	v272 patch notes	
+Guardian Angel Slime	Chaos	31.4	v272 patch notes	
+Lucid	Easy	31.5	v272 patch notes	
+Lucid	Normal	31.5	v272 patch notes	
+Lucid	Hard	28.5	v272 patch notes	
+Will	Easy	32.9	v272 patch notes	
+Will	Normal	32.9	v272 patch notes	
+Will	Hard	32.9	v272 patch notes	
+Gloom	Normal	32.3	v272 patch notes	
+Gloom	Chaos	32.3	v272 patch notes	
+Verus Hilla	Normal	31.4	v272 patch notes	
+Verus Hilla	Hard	31.4	v272 patch notes	
+Darknell	Normal	31.3	v272 patch notes	
+Darknell	Hard	31.3	v272 patch notes	
+Black Mage	Hard	64.9	v272 patch notes	
+Black Mage	Extreme	32.3	v272 patch notes	
+Seren	Normal	32.1	v272 patch notes	
+Seren	Hard	32.1	v272 patch notes	
+Seren	Extreme	32.1	v272 patch notes	
+Kalos	Easy	33.2	v272 patch notes	
+Kalos	Normal	33.2	v272 patch notes	
+Kalos	Chaos	33.2	v272 patch notes	
+Kalos	Extreme	33.2	v272 patch notes	
+First Adversary	Easy	32.2	v272 patch notes	
+First Adversary	Normal	32.2	v272 patch notes	
+First Adversary	Hard	32.2	v272 patch notes	
+First Adversary	Extreme	32.2	v272 patch notes	
+Kaling	Easy	32.2	v272 patch notes	
+Kaling	Normal	32.2	v272 patch notes	
+Kaling	Hard	32.2	v272 patch notes	
+Kaling	Extreme	32.2	v272 patch notes	
+Malefic Star	Normal	32.0	v272 patch notes	
+Malefic Star	Hard	32.0	v272 patch notes	
+Limbo	Normal	32.5	v272 patch notes	
+Limbo	Hard	32.5	v272 patch notes	
+Baldrix	Normal	32.2	v272 patch notes	
+Baldrix	Hard	32.2	v272 patch notes	
+Jupiter	Normal	32.0	v272 patch notes	
+Jupiter	Hard	32.0	v272 patch notes	

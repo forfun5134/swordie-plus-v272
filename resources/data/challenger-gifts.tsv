@@ -1,0 +1,14 @@
+# Challenger World gifts (ChallengerWorld): creation = a character's first entry into the game, for the first
+# characters of the account up to event.challenger.maxCharacters (deleting one doesn't give it again); tera = when a
+# character starts Tera Burning: the five rewards of GMS v272's Event List entry 2/4 "Claim Your Tera Burning Gift!"
+# (event-list-272.tsv). The others are from the GMS v272 event page; names from String.wz. Left out because their item is unclear
+# (several items have the name): Power Elixir x1,000, the Fafnir Weapon Box (plans/v272/events-272.md). Legendary
+# Cryptic Chest 2433444 (it holds the Frozen gear) is the one GMS v272 gave with Hyper Burning MAX's support gift.
+kind	interactive_only	item	count	note
+creation	0	2435851	1	Pearl Maple Armor Set Box
+creation	1	4001832	1000	Spell Trace
+tera	0	2439178	1	Mysterious Cryptic Chest
+tera	0	2435742	1	Lv. 30 Equipment Box
+tera	0	2433444	1	Legendary Cryptic Chest
+tera	0	2439179	1	Root Abyss Set Box (Time-Restricted)
+tera	0	2630124	1	Eternal Flame Title Coupon

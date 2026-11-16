@@ -1,0 +1,38 @@
+# GMS v269 revision https://www.nexon.com/maplestory/news/update/41138/v-269-ride-the-lightning-patch-notes
+# Values: local v271 Skill.wz/Skill_00008/9100.img.xml; world filtering: client SHA256 1526ba144a2ee1dcb104a6ea6a228cb8151eb1baee592a56479a7540cceddfbb.
+# Static client predicates 0x1410124b0 / 0x1410124e0, selection 0x1410aa500; see validation/heroic-v271-guilds.md.
+world	skillId	maxLevel	guildLevel	prerequisites	stats
+heroic	91000008	1	10		disCountR=4
+heroic	91000011	1	1		mesoG=8
+heroic	91000015	1	20		expLossReduceR=30
+heroic	91000016	1	5		arcX=30,starX=25
+heroic	91000017	1	25	91000029=1	padX=15,madX=15
+heroic	91000026	1	1		padX=30,madX=30,damAbsorbShieldR=10
+heroic	91000027	1	1		expGuild=5,y=101,z=200
+heroic	91000029	1	10		nbdR=12
+heroic	91000033	1	20		strX=40,dexX=40,intX=40,lukX=40,mhpX=2000
+heroic	91000042	1	5		padX=10,madX=10
+heroic	91000044	1	15		padX=13,madX=13
+heroic	91001016	1	5		cooltime=3600,x=1
+heroic	91001022	15	0		indieBDR=2*x,y=2*x,z=5,time=120*x,cooltime=300,u=500
+heroic	91001023	15	0		indieIgnoreMobpdpR=2*x,y=2*x,z=5,time=120*x,cooltime=300,u=500
+heroic	91001024	15	0		indieDamR=2*x,y=2*x,z=5,time=120*x,cooltime=300,u=500
+heroic	91001025	15	0		indieCD=2*x,y=2*x,z=5,time=120*x,cooltime=300,u=500
+interactive	91000008	1	10		disCountR=4
+interactive	91000011	1	1		mesoG=8
+interactive	91000012	1	15		itemUpgradeBonusR=4
+interactive	91000014	1	25		itemTUCProtectR=4
+interactive	91000015	1	20		expLossReduceR=30
+interactive	91000026	1	1		padX=30,madX=30,damAbsorbShieldR=10
+interactive	91000027	1	1		expGuild=5,y=101,z=200
+interactive	91000028	1	5		padX=6,madX=6
+interactive	91000029	1	10		nbdR=12
+interactive	91000030	1	15		padX=4,madX=4
+interactive	91000033	1	20		strX=40,dexX=40,intX=40,lukX=40,mhpX=2000
+interactive	91000034	1	25	91000029=1	padX=5,madX=5
+interactive	91000035	1	5		arcX=30,starX=15
+interactive	91001016	1	5		cooltime=3600,x=1
+interactive	91001022	15	0		indieBDR=2*x,y=2*x,z=5,time=120*x,cooltime=300,u=500
+interactive	91001023	15	0		indieIgnoreMobpdpR=2*x,y=2*x,z=5,time=120*x,cooltime=300,u=500
+interactive	91001024	15	0		indieDamR=2*x,y=2*x,z=5,time=120*x,cooltime=300,u=500
+interactive	91001025	15	0		indieCD=2*x,y=2*x,z=5,time=120*x,cooltime=300,u=500

@@ -1,0 +1,105 @@
+# Monsters GMS v272 sends with the flag after the two footholds of MOB_ENTER_FIELD / MOB_CHANGE_CONTROLLER set (CMob::Init
+# 0x143f956b0 keeps it at +0x1514; the MOB_REQUEST sender 0x142347500 then takes the local user as the monster's target instead of
+# looking up the user the server named). Per template: the same in every build 272 GMS log, both log sources (417 templates,
+# 100 with it set, 317 never; no template both ways in 46986 packets); not in Mob.wz. Templates not listed get 0.
+template	note
+2100108	Meerkat, x13, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:11:05.196
+2230110	Wooden Mask, x14, gms-1111-v272-1111-night 2026-11-11 2356 Channel 1 00:04:40.002
+2230111	Rocky Mask, x15, gms-1111-v272-1111-night 2026-11-11 2356 Channel 1 00:04:35.313
+3110302	Rumo, x99, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:12:14.021
+3501000	Firefly Slime, x179, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 22:50:14.174
+3501001	Fairy Slime, x46, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 22:50:55.905
+3501002	Water Sprite, x57, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 22:51:51.338
+3501003	Forest Sprite, x7, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 22:51:51.338
+3501004	Grumpy Tome, x354, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 22:54:03.854
+3501009	Mystic Wisp, x185, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 22:51:55.952
+4130100	Copper Drake, x22, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:55:18.951
+5100100	Moon Bunny, x184, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:55:50.450
+5120001	Cellion, x176, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:00:54.532
+5120002	Lioner, x198, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:00:54.532
+5120003	Grupin, x217, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:00:54.532
+8140110	Birk, x16, gms-1111-v272-1111-night 2026-11-11 2356 Channel 1 00:07:04.863
+8147000	Mantis, x20, gms-1111-v272-1111-night 2026-11-11 2356 Channel 1 00:07:26.382
+8200000	Eye of Time, x75, gms-1111-v272-1111-night 2026-11-11 2356 Channel 1 23:58:08.251
+8200001	Memory Monk, x93, gms-1111-v272-1111-night 2026-11-11 2356 Channel 1 23:58:08.251
+8200002	Memory Monk Trainee, x98, gms-1111-v272-1111-night 2026-11-11 2356 Channel 1 23:59:49.575
+8200003	Memory Guardian, x68, gms-1111-v272-1111-night 2026-11-11 2356 Channel 1 00:00:48.452
+8200004	Chief Memory Guardian, x103, gms-1111-v272-1111-night 2026-11-11 2356 Channel 1 00:01:44.861
+8230047	Omen, x18, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:33:09.194
+8641000	Happy Erda, x622, gms-1111-v272-1111-night 2026-11-11 2356 Channel 1 00:22:41.173
+8641007	Tranquil Erda, x122, gms-1111-v272-lethe-friend 2026-11-11 1928 Channel 1 20:10:20.567
+8641008	Lantern Erda, x104, gms-1111-v272-lethe-friend 2026-11-11 1928 Channel 1 20:10:23.239
+8641012	Arma's Follower, x300, gms-1112-v272-friend1112b lethe 6 20:52:31.208
+8641016	Lantern Erda, x9, gms-1111-v272-1111-night 2026-11-11 2356 Channel 1 00:22:37.945
+8641017	Lantern Erda, x8, gms-1111-v272-lethe-friend 2026-11-11 1928 Channel 1 20:03:31.309
+8641058	Exterminator T-Drone Model B, x269, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:20:01.386
+8641064	Seeker T-Drone Model A2, x1, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:19:57.780
+8641065	Seeker T-Drone Model A2, x1, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:19:59.921
+8642013	Patriarch Crilia, x670, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:21:45.290
+8642023	Birdshark, x3, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:21:41.961
+8642024	Birdshark, x3, gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1 20:21:45.901
+8642106	Angelus, x3878, gms-1112-v272-friend1112 6 18:26:23.304
+8642111	Sinking Imago, x11, gms-1112-v272-friend1112 6 18:26:19.119
+8642112	Sinking Imago, x10, gms-1112-v272-friend1112 6 18:26:25.151
+8643010	Blue-eyed Gargoyle, x705, gms-1112-v272-friend1112 4 17:22:32.675
+8643011	Red-eyed Gargoyle, x692, gms-1112-v272-friend1112 4 17:22:32.675
+8643017	Red-eyed Gargoyle, x3, gms-1112-v272-friend1112 4 17:22:29.479
+8643018	Red-eyed Gargoyle, x3, gms-1112-v272-friend1112 4 17:22:35.665
+8644009	Mournful Spirit, x168, gms-1112-v272-friend1112b lethe 6 20:50:35.356
+8644010	Discordant Spirit, x1546, gms-1112-v272-friend1112 4 17:27:30.097
+8644012	Spirit Debris, x5, gms-1112-v272-friend1112 4 17:27:26.081
+8644013	Spirit Debris, x5, gms-1112-v272-friend1112 4 17:27:29.659
+8644408	Big Experiment Gone Wrong, x340, gms-1112-v272-friend1112b lethe 6 20:49:53.676
+8644410	Thralled Warhammer Knight, x212, gms-1112-v272-friend1112 5 18:09:30.487
+8644411	Thralled Wizard, x1068, gms-1112-v272-friend1112 5 18:03:35.592
+8644412	Thralled Archer, x1552, gms-1112-v272-friend1112 5 18:03:35.592
+8644417	Floating Mace, x2, gms-1112-v272-friend1112b lethe 6 20:49:49.709
+8644418	Floating Mace, x4, gms-1112-v272-friend1112b lethe 6 20:49:51.687
+8644425	Thralled Debris, x6, gms-1112-v272-friend1112 5 18:03:32.439
+8644426	Thralled Debris, x42, gms-1112-v272-friend1112 5 18:03:35.993
+8644504	Aranya, x140, gms-1112-v272-friend1112b lethe 6 20:49:11.810
+8644505	Aranea, x192, gms-1112-v272-friend1112b lethe 6 20:49:05.213
+8644509	Dark Executor, x3334, gms-1112-v272-friend1112 5 18:13:19.159
+8644522	Origin Guardian, x4, gms-1112-v272-friend1112b lethe 6 20:49:01.255
+8644523	Origin Guardian, x4, gms-1112-v272-friend1112b lethe 6 20:49:03.069
+8644524	Temple Guardian, x4, gms-1112-v272-friend1112 5 18:13:15.256
+8644525	Temple Guardian, x9, gms-1112-v272-friend1112 5 18:13:21.150
+8644618	Crushing Glare, x2763, gms-1112-v272-friend1112 Lethe up to 250 20:16:03.567
+8644619	Burst Glare, x2727, gms-1112-v272-friend1112 Lethe up to 250 20:16:03.567
+8644680	Wandering Soot Glare, x11, gms-1112-v272-friend1112 Lethe up to 250 20:15:58.235
+8644681	Wandering Soot Glare, x9, gms-1112-v272-friend1112 Lethe up to 250 20:16:05.778
+8644710	Silent Assassin, x63, gms-1112-v272-friend1112b lethe 5 20:34:11.720
+8644712	Despairing Prisoner, x7840, gms-1112-v272-friend1112 Lethe up to 250 20:25:22.499
+8644717	Sweeping Agony, x10, gms-1112-v272-friend1112 Lethe up to 250 20:25:18.688
+8644718	Sweeping Agony, x10, gms-1112-v272-friend1112 Lethe up to 250 20:25:23.968
+8645023	Foreberion, x132, gms-1112-v272-friend1112b lethe 6 20:45:20.224
+8645026	Disturbion, x14, gms-1112-v272-friend1112b lethe 6 20:45:17.122
+8645027	Disturbion, x14, gms-1112-v272-friend1112b lethe 6 20:45:19.037
+8645071	Powerful Foreberion, x7716, gms-1112-v272-friend1112b lethe 6 20:45:33.601
+8645126	Fire Spirit, x443, gms-1112-v272-friend1112b lethe 6 21:38:55.073
+8645135	Chief Monster Gull, x3, gms-1112-v272-friend1112b lethe 6 21:38:52.037
+8645136	Chief Monster Gull, x1, gms-1112-v272-friend1112b MoveToQuanahWorld 21:39:06.888
+8645491	Mushmom, x1, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 22:47:02.636
+8645492	Sentinel, x89, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 22:57:01.150
+8645493	Fire Sentinel, x90, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 22:57:16.724
+8645494	Explorer, x3, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 22:57:59.611
+8645495	Lethe's Lion, x3, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:15:15.998
+8645496	Lethe's Lion, x3, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:15:15.998
+8870204	Nameless Grave Robber, x3, gms-1111-v272-1111-night 2026-11-11 2234 Channel 1 23:08:00.838
+8881104	Lotus, x2, gms-1112-v272-friend1112 Erel Light 18:53:20.269
+8881105	Lotus, x2, gms-1112-v272-friend1112 Erel Light 18:53:36.131
+8881106	Lotus, x2, gms-1112-v272-friend1112 Erel Light 18:53:50.055
+8881109	Wall, x8, gms-1112-v272-friend1112c Quanah World Bosses 22:34:10.513
+8881110	Lotus, x2, gms-1112-v272-friend1112 Erel Light 18:53:20.269
+8881112	Lotus, x2, gms-1112-v272-friend1112 Erel Light 18:53:36.131
+8881113	Lotus, x2, gms-1112-v272-friend1112 Erel Light 18:53:50.055
+8881154	Lotus, x1, gms-1112-v272-friend1112 Erel Light 18:54:26.500
+8881155	Lotus, x1, gms-1112-v272-friend1112 Erel Light 18:55:37.415
+8881156	Lotus, x1, gms-1112-v272-friend1112 Erel Light 18:57:10.187
+8881159	Wall, x2, gms-1112-v272-friend1112 Erel Light 18:56:39.385
+8881160	Lotus, x1, gms-1112-v272-friend1112 Erel Light 18:54:26.500
+8881162	Lotus, x1, gms-1112-v272-friend1112 Erel Light 18:55:37.415
+8881163	Lotus, x1, gms-1112-v272-friend1112 Erel Light 18:57:10.187
+8881301	Specter A, x2, gms-1112-v272-friend1112 272 End Bosses 18:43:57.169
+8881702	Adversary's Valor, x1, gms-1112-v272-friend1112 272 End Bosses 18:36:16.333
+9820005	Gold Treasure Box (Rare), x3, gms-1112-v272-friend1112b lethe 1 19:07:45.538

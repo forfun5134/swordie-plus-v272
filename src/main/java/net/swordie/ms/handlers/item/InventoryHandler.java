@@ -1,0 +1,763 @@
+package net.swordie.ms.handlers.item;
+
+import net.swordie.ms.client.character.CharacterMutation;
+import net.swordie.ms.connection.packet.UserRemote;
+import net.swordie.ms.enums.AvatarModifiedMask;
+import net.swordie.ms.client.Client;
+import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.EquipPresetModule;
+import net.swordie.ms.client.character.SymbolAreas;
+import net.swordie.ms.client.character.info.ZeroInfo;
+import net.swordie.ms.client.character.info.ZeroInfoCashLinkFlag;
+import net.swordie.ms.client.character.info.ZeroInfoFlag;
+import net.swordie.ms.client.character.items.BodyPart;
+import net.swordie.ms.client.character.items.Equip;
+import net.swordie.ms.client.character.items.Inventory;
+import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.modules.BagItemModule;
+import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.connection.packet.AndroidPacket;
+import net.swordie.ms.connection.packet.ItemOperation;
+import net.swordie.ms.connection.packet.WvsContext;
+import net.swordie.ms.constants.GameConstants;
+import net.swordie.ms.constants.ItemConstants;
+import net.swordie.ms.constants.QuestConstants;
+import net.swordie.ms.enums.AccountType;
+import net.swordie.ms.enums.BagItemInventoryOperation;
+import net.swordie.ms.enums.FieldOption;
+import net.swordie.ms.enums.InvType;
+import net.swordie.ms.events.Events;
+import net.swordie.ms.handlers.Handler;
+import net.swordie.ms.handlers.header.InHeader;
+import net.swordie.ms.life.drop.Drop;
+import net.swordie.ms.loaders.ItemData;
+import net.swordie.ms.loaders.containerclasses.ItemInfo;
+import net.swordie.ms.loaders.StringData;
+import net.swordie.ms.util.Position;
+import net.swordie.ms.util.container.Tuple;
+import net.swordie.ms.world.HeroicRules;
+import net.swordie.ms.world.field.Field;
+import net.swordie.ms.world.field.Foothold;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static net.swordie.ms.enums.InvType.*;
+import static net.swordie.ms.enums.InventoryOperation.*;
+
+public class InventoryHandler {
+
+    private static final Logger log = LogManager.getLogger();
+
+
+    @Handler(op = InHeader.USER_CHANGE_SLOT_POSITION_REQUEST)
+    public static void handleUserChangeSlotPositionRequest(Client c, InPacket inPacket) {
+        Char chr = c.getChr();
+        if(chr == null || !chr.isOnline() || chr.getUser() == null) {
+            log.error(String.format("[CharId: %d] Dropped item or moving item in inventory while being offline.", chr.getId()));
+            c.write(WvsContext.returnToTitle());
+            c.close();
+            return;
+        }
+        inPacket.decodeInt(); // update tick
+        InvType invType = InvType.getInvTypeByVal(inPacket.decodeByte());
+        short oldPos = inPacket.decodeShort();
+        short newPos = inPacket.decodeShort();
+        int quantity = inPacket.decodeInt(); // v271: 4 bytes, then B8 and two item ids (unused)
+        moveSlot(chr, invType, oldPos, newPos, quantity);
+    }
+
+    /**
+     * Moves an item like the client's drag and drop does (also equipping and unequipping: negative positions are
+     * equip slots), with all of its checks. Used by the slot change request and by @upgrades.
+     */
+    public static void moveSlot(Char chr, InvType invType, short oldPos, short newPos, int quantity) {
+        // Bundle moves must keep their reads, merge debit and publication in one economic mutation.
+        // Do not extend this lock across field drops or equipment effects.
+        if (newPos > 0 && invType != EQUIP && invType != EQUIPPED && invType != DEC) {
+            boolean mutationLocked = CharacterMutation.lockMutable(chr);
+            try {
+                moveSlotInternal(chr, invType, oldPos, newPos, quantity);
+            } finally { CharacterMutation.unlock(mutationLocked); }
+        } else {
+            moveSlotInternal(chr, invType, oldPos, newPos, quantity);
+        }
+    }
+
+    private static void moveSlotInternal(Char chr, InvType invType, short oldPos, short newPos, int quantity) {
+        Client c = chr.getClient();
+        if (EquipPresetModule.handleMove(chr, invType, oldPos, newPos)) {
+            return; // a preset page that isn't applied
+        }
+        InvType invTypeFrom = invType == EQUIP ? oldPos < 0 ? EQUIPPED : EQUIP : invType;
+        invTypeFrom = invTypeFrom == DEC ? oldPos < 0 ? EQUIPPED : DEC : invTypeFrom;
+        Inventory inventoryFrom = chr.getInventoryByType(invTypeFrom);
+
+        Item item = inventoryFrom.getItemBySlot(oldPos);
+
+        if (item == null) {
+            chr.dispose();
+            return;
+        }
+
+        InvType invTypeTo = invType == EQUIP
+                ? newPos < 0
+                    ? EQUIPPED
+                    : EQUIP
+                : invType;
+        invTypeTo = invTypeTo == DEC
+                ? newPos < 0
+                    ? EQUIPPED
+                    : DEC
+                : invTypeTo;
+
+        Inventory inventoryTo = chr.getInventoryByType(invTypeTo);
+
+        int maxSlots = inventoryTo.getSlots();
+        if (invTypeTo != EQUIPPED && newPos > maxSlots) {
+            chr.getOffenseManager().addOffense("Invalid position to move an item to.", maxSlots, newPos);
+            chr.dispose();
+            return;
+        }
+
+        Item swapItem = inventoryTo.getItemBySlot(newPos);
+        if (newPos != 0) {
+            swapItem = EquipPresetModule.beforeMove(chr, invType, oldPos, newPos, item, swapItem);
+        }
+        if (swapItem != null && invTypeFrom != invTypeTo && chr.getEquipInventory().isFull() && newPos != 0) {
+            chr.chatMessage("Your equip inventory is full. Please make some space.");
+            chr.dispose();
+            return;
+        }
+
+        if (newPos == 0) { // Drop
+            dropItem(c, chr, oldPos, newPos, quantity, inventoryFrom, item);
+        } else if (mergeOnto(chr, invTypeFrom, invTypeTo, item, swapItem)) {
+            chr.dispose();
+        } else {
+            int beforeSizeOn = chr.getEquippedInventory().getItems().size();
+            int beforeSize = chr.getEquipInventory().getItems().size();
+            int beforeSizeDec = chr.getDecInventory().getItems().size();
+
+            if (invType.isEquipType() && invTypeFrom != invTypeTo) {
+                if (equipItem(chr, oldPos, newPos, invTypeFrom, invTypeTo, item, swapItem)) return;
+
+            } else if (invTypeFrom == EQUIPPED && invTypeTo == EQUIPPED) {
+                swapEquippedItem(chr, newPos, item);
+            }
+
+            if (swapItem != null) {
+                // all checks for valid slots should have been done at this point
+                swapItem.setBagIndex(oldPos);
+            }
+
+            int afterSizeOn = chr.getEquippedInventory().getItems().size();
+            int afterSize = chr.getEquipInventory().getItems().size();
+            int afterSizeDec = chr.getDecInventory().getItems().size();
+
+            if (afterSize + afterSizeOn + afterSizeDec != beforeSize + beforeSizeOn + beforeSizeDec) {
+                throw new RuntimeException("Data duplication!");
+            }
+
+            item.setBagIndex(newPos);
+            boolean equippedSlot = invType.isEquipType() && (oldPos < 0 || newPos < 0);
+            if (equippedSlot) {
+                c.write(WvsContext.inventoryOperation(Move, oldPos, newPos, item, chr.nextStatChangePoint()));
+            } else {
+                c.write(WvsContext.inventoryOperation(true, false, Move, oldPos, newPos, 0, item));
+            }
+            item.updateToChar(chr);
+            if (equippedSlot) {
+                c.write(WvsContext.statChangePoint(chr.nextStatChangePoint()));
+            }
+        }
+        chr.setBulletIDForAttack(chr.calculateBulletIDForAttack());
+
+        if (newPos < 0
+                && -newPos >= BodyPart.APBase.getVal() && -newPos < BodyPart.APEnd.getVal()
+                && chr.getAndroid() != null) {
+            // update android look
+            chr.getField().broadcastPacket(AndroidPacket.modified(chr.getAndroid()));
+        }
+    }
+
+    /**
+     * Dropping a stack onto a stack of the same item tops that one up (up to its slot max) instead of swapping them.
+     * @return whether the stacks were merged
+     */
+    private static boolean mergeOnto(Char chr, InvType from, InvType to, Item item, Item target) {
+        if (target == null || target == item || from != to || !from.isStackable(item.getItemId())
+                || target.getItemId() != item.getItemId() || item.isInBag() || target.isInBag()
+                || !Objects.equals(item.getDateExpire() == null ? null : item.getDateExpire().toLong(),
+                        target.getDateExpire() == null ? null : target.getDateExpire().toLong())) {
+            return false;
+        }
+        ItemInfo ii = ItemData.getItemInfoByID(item.getItemId());
+        int slotMax = ii == null || ii.getSlotMax() <= 0 ? 1 : ii.getSlotMax();
+        int move = Math.min(slotMax - target.getQuantity(), item.getQuantity());
+        if (move <= 0) {
+            return false; // the target is full: swap them
+        }
+        target.addQuantity(move);
+        chr.write(WvsContext.inventoryOperation(true, false, UpdateQuantity, (short) target.getBagIndex(),
+                (byte) -1, 0, target));
+        chr.consumeItem(item, move);
+        return true;
+    }
+
+    private static boolean equipItem(Char chr, short oldPos, short newPos, InvType invTypeFrom, InvType invTypeTo, Item item, Item swapItem) {
+        // TODO: check uniqueness of equip before we allow the player to equip this
+
+        /*if (!chr.canEquip(item)) {
+            chr.chatMessage("You need more stat to equip that item.");
+            chr.dispose();
+            return true;
+        }*/
+
+        if (invTypeFrom == EQUIPPED) {
+            return equipFromEquippedToEquip(chr, oldPos, invTypeTo, item, swapItem);
+        } else {
+            return equipFromEquipToEquipped(chr, newPos, item, swapItem);
+        }
+    }
+
+    @Handler(op = InHeader.ZERO_SHARE_CASH_EQUIP_PART)
+    public static void handleZeroShareCashEquipPart(Char chr, InPacket inPacket) {
+        int bodyPartVal = inPacket.decodeInt();
+        boolean share = inPacket.decodeByte() != 0; // if true, place onto other body part too
+
+        BodyPart bodyPart = BodyPart.getByVal(bodyPartVal);
+        if (bodyPart == null) {
+            log.error("Could not find BodyPart for value = " + bodyPartVal);
+            return;
+        }
+        BodyPart cashBodyPart = BodyPart.getByVal(Math.abs(bodyPartVal) + 100);
+        Equip alphaEquip = (Equip) chr.getEquippedInventory().getItemBySlot(cashBodyPart.getVal()); // Alpha
+
+        BodyPart betaCashBodyPart = bodyPart.getBetaCashBodyPart();
+        if (betaCashBodyPart == null) {
+            log.error("Found no Beta CashBodyPart for BodyPart " + bodyPartVal);
+            chr.dispose();
+            return;
+        }
+
+        if (chr.getEquipInventory().isFull()) {
+            chr.chatMessage("You do not have enough space.");
+            chr.dispose();
+            return;
+        }
+
+        ZeroInfo zi = chr.getZeroInfo();
+        Set<ZeroInfoCashLinkFlag> cashLinks = ZeroInfoCashLinkFlag.getCashLinksFromFlag(zi.getDbcharZeroLinkCashPart());
+        ZeroInfoCashLinkFlag cashLink = ZeroInfoCashLinkFlag.getByBetaCashBodyPart(betaCashBodyPart);
+        if (share) {
+            Equip betaEquip = (Equip) chr.getEquippedInventory().getItemBySlot(betaCashBodyPart.getVal()); // Beta
+            if (betaEquip != null) {
+                chr.unequip(betaEquip);
+                int bagIndex = chr.getEquipInventory().getFirstOpenSlot();
+                betaEquip.setBagIndex(bagIndex);
+                chr.write(WvsContext.inventoryOperation(true, false, Move, (short) -betaCashBodyPart.getVal(), (short) bagIndex,
+                        0, betaEquip));
+                betaEquip.updateToChar(chr);
+            }
+            if (alphaEquip != null) {
+                chr.equipAvatarLookLogic(alphaEquip, betaCashBodyPart.getVal());
+            }
+
+            cashLinks.add(cashLink);
+
+            zi.setDbcharZeroLinkCashPart(ZeroInfoCashLinkFlag.getMaskByCashLinks(cashLinks));
+        } else {
+            cashLinks.remove(cashLink);
+            zi.setDbcharZeroLinkCashPart(ZeroInfoCashLinkFlag.getMaskByCashLinks(cashLinks));
+        }
+
+        chr.write(WvsContext.zeroInfo(chr.getZeroInfo(), ZeroInfoFlag.ZeroLinkCashPart.getVal()));
+        chr.write(UserRemote.avatarModified(chr, AvatarModifiedMask.getAvatarLookVal(), (byte) 0));
+    }
+
+    private static void swapEquippedItem(Char chr, short newPos, Item item) { // Used for Zero's switching of Cash Equips between Alpha&Beta
+        chr.unequipAvatarLookLogic((Equip) item, item.getBagIndex());
+        chr.equipAvatarLookLogic((Equip) item, newPos);
+    }
+
+    /**
+     * @return whether another copy of this item is equipped in a slot other than newPos (the item in newPos is the one
+     * being replaced, and the item itself may be moving from one equipped slot to another)
+     */
+    private static boolean isEquippedElsewhere(Char chr, Item equip, int newPos) {
+        for (Item worn : chr.getEquippedInventory().getItems()) {
+            if (worn != equip && worn.getItemId() == equip.getItemId()
+                    && Math.abs(worn.getBagIndex()) != Math.abs(newPos)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean canEquip(Char chr, Item equip, int newPos) {
+        var itemId = equip.getItemId();
+
+        if (ItemConstants.isArcaneSymbol(equip.getItemId()) && (isEquippedElsewhere(chr, equip, newPos) || !chr.getQuestManager().hasQuestCompleted(QuestConstants.FIFTH_JOB_QUEST))) {
+            // Only one type of arcane symbol can be equipped at one time.
+            chr.boxMessage("You must be 5th job and not already have a symbol of the same type equipped to equip this.");
+            chr.dispose();
+            return false;
+        }
+
+        if (ItemConstants.isAuthenticForceSymbol(equip.getItemId()) && (isEquippedElsewhere(chr, equip, newPos) || !chr.getQuestManager().hasQuestCompleted(QuestConstants.A_DIVINE_POWER))) {
+            // Only one type of arcane symbol can be equipped at one time.
+            chr.boxMessage("You must have completed 'A divine power' and not already have a symbol of the same type equipped to equip this.");
+            chr.dispose();
+            return false;
+        }
+
+        if (ItemConstants.isGrandSymbol(itemId) && isEquippedElsewhere(chr, equip, newPos)) {
+            chr.boxMessage("You already have this Grand Sacred Symbol equipped.");
+            chr.dispose();
+            return false;
+        }
+
+        BodyPart symbolSlot = BodyPart.getByVal(Math.abs(newPos));
+        if (ItemConstants.isSymbol(itemId) && symbolSlot != null && SymbolAreas.fitsSlot(itemId, symbolSlot)
+                && !SymbolAreas.isSlotOpen(chr.getQuestManager(), itemId, symbolSlot)) {
+            chr.boxMessage("That symbol slot isn't open yet.");
+            chr.dispose();
+            return false;
+        }
+
+        int slot = Math.abs(newPos);
+        boolean androidSlot = slot >= BodyPart.APBase.getVal() && slot < BodyPart.APEnd.getVal();
+        if (equip instanceof Equip && !androidSlot) {
+            // level, stat and class requirements (an android's gear is for the android)
+            Item leaving = chr.getEquippedInventory().getItemBySlot(newPos);
+            String failure = chr.getEquipRequirementFailure((Equip) equip, leaving, newPos);
+            if (failure != null) {
+                chr.boxMessage(failure);
+                chr.dispose();
+                return false;
+            }
+        }
+
+        List<Integer> possibleEquipPositions = ItemConstants.getBodyPartArrayFromItem(
+                itemId,
+                chr.getAvatarData().getCharacterStat().getGender()
+        );
+
+        var bodyPart = BodyPart.getByVal(Math.abs(newPos));
+        var equippable = bodyPart != null && bodyPart.matches(equip);
+        var secondary = chr.getEquippedItemByBodyPart(BodyPart.Shield);
+        var isCash = equip.isCash();
+
+        // Check if shield is allowed with weapon, or weapon is allowed with shield
+        var shieldConflict = false;
+        if (!isCash && (ItemConstants.isShield(itemId) || (secondary != null && ItemConstants.isWeapon(itemId) && ItemConstants.isShield(secondary.getItemId())))) {
+            var weaponType = ItemConstants.isWeapon(itemId)
+                    ? ItemConstants.getWeaponType(itemId)
+                    : chr.getWeaponType();
+            equippable = ItemConstants.canWearShield(weaponType);
+            shieldConflict = !equippable;
+        }
+
+        var info = ItemData.getEquipInfoById(itemId);
+        var unique = info != null && info.isOnlyEquip();
+
+        // a unique item may not be worn twice; the copy in the target slot (it gets swapped out) and the item itself
+        // (moving it between slots) don't count
+        var alreadyEquippedUniqueItem = unique && isEquippedElsewhere(chr, equip, newPos);
+        if (alreadyEquippedUniqueItem) {
+            chr.boxMessage(String.format("You can only have one %s equipped.", StringData.getItemStringById(itemId) != null
+                    ? StringData.getItemStringById(itemId) : "of this item"));
+            chr.dispose();
+            return false;
+        }
+
+        var canEquip = possibleEquipPositions.contains(Math.abs(newPos)) && equippable && !alreadyEquippedUniqueItem;
+
+        if (!canEquip) {
+            chr.getOffenseManager().addOffense(String.format("Invalid position to equip %d! Possible: %s, got %d.",
+                    itemId, possibleEquipPositions, newPos));
+
+            if (chr.getUser().getAccountType() != AccountType.Player) {
+                chr.chatMessage("Invalid position to equip %d! Possible: %s, got %d.",
+                        itemId, possibleEquipPositions, newPos);
+            } else if (shieldConflict && possibleEquipPositions.contains(Math.abs(newPos))) {
+                // the right slot, but the weapon and the secondary don't go together
+                chr.boxMessage(ItemConstants.isShield(itemId)
+                        ? "Unable to equip the shield because you are wearing a two-handed weapon."
+                        : "Unable to equip this weapon because you are wearing a shield. Take the shield off first.");
+            } else {
+                chr.boxMessage("That item doesn't go in that slot.");
+            }
+            chr.dispose();
+        }
+
+        return canEquip;
+    }
+
+    private static boolean equipFromEquipToEquipped(Char chr, short newPos, Item item, Item swapItem) {
+        if (!canEquip(chr, item, newPos)) {
+            return true;
+        }
+        if (!takeOffOverallOrBottom(chr, item, newPos)) {
+            return true;
+        }
+
+        if (swapItem != null) {
+            chr.unequip(swapItem, true);
+        }
+
+        chr.equip(item, newPos);
+        return false;
+    }
+
+    /**
+     * An overall covers the bottom slot too: putting on a bottom takes off the overall, and putting on an overall
+     * takes off the bottom (wearing both used to work, with both items' stats). Every top/bottom slot pair (normal,
+     * cash, android, Zero's) has the bottom right after the top.
+     *
+     * @return false if the item in the way can't come off (no room in the Equip inventory)
+     */
+    private static boolean takeOffOverallOrBottom(Char chr, Item item, short newPos) {
+        int pos = Math.abs(newPos);
+        int other;
+        if (ItemConstants.isBottom(item.getItemId())) {
+            other = pos - 1;
+            Item top = chr.getEquippedInventory().getItemBySlot(other);
+            if (top == null || !ItemConstants.isOverall(top.getItemId())) {
+                return true;
+            }
+        } else if (ItemConstants.isOverall(item.getItemId())) {
+            other = pos + 1;
+            Item bottom = chr.getEquippedInventory().getItemBySlot(other);
+            if (bottom == null || !ItemConstants.isBottom(bottom.getItemId())) {
+                return true;
+            }
+        } else {
+            return true;
+        }
+        int free = chr.getEquipInventory().getFirstOpenSlot();
+        if (free <= 0 || chr.getEquipInventory().isFull()) {
+            chr.chatMessage(ItemConstants.isBottom(item.getItemId())
+                    ? "Make room in your Equip inventory to take off your overall first."
+                    : "Make room in your Equip inventory to take off your bottom first.");
+            chr.dispose();
+            return false;
+        }
+        moveSlot(chr, InvType.EQUIP, (short) -other, (short) free, (short) 1);
+        return chr.getEquippedInventory().getItemBySlot(other) == null;
+    }
+
+    private static boolean equipFromEquippedToEquip(Char chr, short oldPos, InvType invTypeTo, Item item, Item swapItem) {
+        if (invTypeTo.isEquipType() && swapItem != null) {
+            if (!canEquip(chr, swapItem, oldPos)) {
+                return true;
+            }
+
+            chr.unequip(item, true);
+            chr.equip(swapItem, oldPos);
+        } else {
+            chr.unequip(item);
+        }
+        return false;
+    }
+
+    /** Where an item the character drops lands: the floor below them, or null when there's none. */
+    private static Position landing(Char chr) {
+        Field field = chr.getField();
+        Position at = chr.getPosition();
+        if (field == null || at == null) {
+            return null;
+        }
+        int x = at.getX();
+        Foothold fh = field.findFootHoldBelow(new Position(x, at.getY() - GameConstants.DROP_HEIGHT));
+        return fh == null ? null : new Position(x, fh.getYFromX(x));
+    }
+
+    /**
+     * Heroic refuses player drops, except an item the field takes where it lands: a boss altar's summon item or an
+     * item reactor's key. Equipped items are never dropped directly.
+     */
+    private static void dropItem(Client c, Char chr, short oldPos, short newPos, int quantity, Inventory inventoryFrom, Item item) {
+        Field field = chr.getField();
+
+        if ((field.getInfo().getFieldLimit() & FieldOption.DropLimit.getVal()) > 0) {
+            chr.dispose();
+            return;
+        }
+        if (oldPos < 0 || (quantity <= 0 && item.getInvType().isStackable(item.getItemId()))) {
+            // equipped items have to be unequipped first (dropping them skipped the unequip, keeping their stats),
+            // and a quantity of 0 or less made empty or negative ground items
+            chr.dispose();
+            return;
+        }
+        if (item instanceof Equip eq && eq.hasAttribute(net.swordie.ms.client.character.items.EquipAttribute.Locked)) {
+            chr.chatMessage("This item is sealed by an Item Guard and can't be dropped.");
+            chr.dispose();
+            return;
+        }
+
+        var dropPos = landing(chr);
+        if (dropPos == null) {
+            // nowhere for it to land (e.g. past the end of a platform): the item used to be deleted
+            chr.dispose();
+            return;
+        }
+
+        boolean isInBag = item.isInBag();
+        boolean fullDrop;
+        Drop drop;
+        if (!item.getInvType().isStackable(item.getItemId()) || quantity >= item.getQuantity()
+                || ItemConstants.isThrowingStar(item.getItemId()) || ItemConstants.isBullet(item.getItemId())) {
+            // Whole item is dropped (equip/stackable items with all their quantity)
+            fullDrop = true;
+            inventoryFrom.removeItem(item, true);
+            item = item.deepCopy();
+            item.drop();
+            drop = new Drop(-1, item);
+        } else {
+            // Part of the stack is dropped
+            fullDrop = false;
+            Item dropItem = item.deepCopy();
+            dropItem.setQuantity(quantity);
+            item.removeQuantity(quantity);
+            drop = new Drop(-1, dropItem);
+        }
+        // before the drop is on the field, where it can be picked up right away
+        drop.setCanBePickedUpByPet(false);
+        drop.setDropper(chr);
+        if (HeroicRules.keepsDropsOwned(HeroicRules.type(chr))) {
+            drop.setOwnerID(chr.getId());
+        }
+        chr.getField().drop(drop, chr.getPosition(), dropPos);
+        if (fullDrop) {
+            c.write(WvsContext.inventoryOperation(true, false, isInBag ? BagRemove : Remove,
+                    oldPos, newPos, 0, item));
+        } else {
+            c.write(WvsContext.inventoryOperation(true, false, isInBag ? UpdateBagQuantity : UpdateQuantity,
+                    oldPos, newPos, 0, item));
+        }
+
+        Events.onItemDropped(chr, item, quantity, dropPos, drop);
+    }
+
+    @Handler(op = InHeader.USER_GATHER_ITEM_REQUEST)
+    public static void handleUserGatherItemRequest(Char chr, InPacket inPacket) {
+        inPacket.decodeInt(); // tick
+        InvType invType = InvType.getInvTypeByVal(inPacket.decodeByte());
+        if (invType == null) {
+            chr.dispose();
+            return;
+        }
+        Inventory inv = chr.getInventoryByType(invType);
+        // QoL: gathering also merges partial stacks of the same item
+        chr.mergeStacks(invType);
+        List<Item> items = inv.getItems().stream().filter(i -> !i.isInBag()).sorted(Comparator.comparingInt(Item::getBagIndex)).collect(Collectors.toList());
+        List<ItemOperation> itemOps = new ArrayList<>();
+        for (Item item : items) {
+            var newPos = inv.getFirstOpenSlot();
+            var oldPos = item.getBagIndex();
+            if (newPos >= oldPos) {
+                continue;
+            }
+            item.setBagIndex(newPos);
+            ItemOperation itemOp = new ItemOperation();
+            itemOp.type = Move;
+            itemOp.item = item;
+            itemOp.newPos = (short) newPos;
+            itemOp.pos = (short) oldPos;
+            itemOps.add(itemOp);
+        }
+
+        chr.write(WvsContext.inventoryOperation(true, false, itemOps));
+        chr.write(WvsContext.gatherItemResult(invType.getVal()));
+        chr.dispose();
+    }
+
+    @Handler(op = InHeader.USER_SORT_ITEM_REQUEST)
+    public static void handleUserSortItemRequest(Char chr, InPacket inPacket) {
+        inPacket.decodeInt(); // tick
+        InvType invType = InvType.getInvTypeByVal(inPacket.decodeByte());
+        if (invType == null) {
+            chr.dispose();
+            return;
+        }
+        Inventory inv = chr.getInventoryByType(invType);
+        List<Item> items = inv.getItems().stream().filter(i -> !i.isInBag()).sorted(Comparator.comparingInt(Item::getItemId)).collect(Collectors.toList());
+        List<ItemOperation> itemOps = new ArrayList<>();
+        List<Tuple<Integer, Integer>> moveTuple = new ArrayList<>();
+        for (Item item : items) {
+            var newPos = items.indexOf(item) + 1;
+            var oldPos = item.getBagIndex();
+
+
+            if (newPos == oldPos || moveTuple.contains(new Tuple<>(oldPos, newPos))) { // yes,  oldPos, newPos
+                continue; // Ignore items that would not change position
+            }
+            moveTuple.add(new Tuple<>(newPos, oldPos));
+
+            Item newPosItem = inv.getItemBySlot(newPos);
+            if (newPosItem != null) {
+                newPosItem.setBagIndex(oldPos);
+            }
+
+            item.setBagIndex(newPos);
+
+            ItemOperation itemOp = new ItemOperation();
+            itemOp.type = Move;
+            itemOp.item = item;
+            itemOp.newPos = (short) newPos;
+            itemOp.pos = (short) oldPos;
+            itemOps.add(itemOp);
+        }
+
+        chr.write(WvsContext.inventoryOperation(true, false, itemOps));
+        chr.write(WvsContext.sortItemResult(invType.getVal()));
+        chr.dispose();
+    }
+
+    @Handler(op = InHeader.USER_POP_OR_PUSH_BAG_ITEM_TO_INVEN)
+    public static void handleUserPopOrPushBagItemToInven(Char chr, InPacket inPacket) {
+        inPacket.decodeInt(); // tick
+        var changeTypeVal = inPacket.decodeInt(); // 0, 1, 2, 3
+        BagItemInventoryOperation changeType = BagItemInventoryOperation.getByVal(changeTypeVal);
+        // 0  AddToBagItem
+        // 1  RemoveFromBagItem
+        // 2  AddToBagItemFirstSlot -> InventoryOp 5
+        // 3  RemoveFromBagItem First Slot
+        var inventoryType = inPacket.decodeByte();
+        InvType invType = InvType.getInvTypeByVal(inventoryType);
+
+        var bagPos = -1;
+        var invenPos = -1;
+        if (changeType != BagItemInventoryOperation.AddToBagFirstPos) {
+            bagPos = inPacket.decodeInt(); // BagItem Identifier & Position
+        }
+        if (changeType != BagItemInventoryOperation.RemoveFromBagFirstPos) {
+            invenPos = inPacket.decodeShort(); // invenPos
+        }
+
+        switch (changeType) {
+            case AddToBag:
+            case AddToBagFirstPos:
+                Item item = chr.getInventoryByType(getInvTypeByVal(inventoryType)).getItemBySlot(invenPos);
+                if (item == null) {
+                    break;
+                }
+
+                if (changeType == BagItemInventoryOperation.AddToBagFirstPos) { // Add To Bag First Pos
+                    var lastBagItemOpened = chr.getLastBagItemIndexOpened();
+                    if (lastBagItemOpened == -1) {
+                        break;
+                    }
+
+                    bagPos = BagItemModule.getFirstFreeSlotInBagItem(chr, invType, lastBagItemOpened);
+                }
+
+                moveItemToBagItem(chr, item, invType, bagPos, invenPos);
+                break;
+            case RemoveFromBag:
+            case RemoveFromBagFirstPos:
+                item = chr.getInventoryByType(getInvTypeByVal(inventoryType)).getItemBySlot(bagPos);
+                if (item == null) {
+                    break;
+                }
+
+                if (changeType == BagItemInventoryOperation.RemoveFromBagFirstPos) {
+                    invenPos = chr.getInventoryByType(invType).getFirstOpenSlot();
+                }
+
+                moveItemFromBagItem(chr, item, invType, bagPos, invenPos);
+                break;
+        }
+        chr.dispose();
+    }
+
+    private static void moveItemFromBagItem(Char chr, Item item, InvType invType, int bagPos, int invPos) {
+        int bagItemIndex = BagItemModule.getBagItemIndexByBagItemIdentifier(bagPos);
+
+        if (chr.getInventoryByType(invType).isFull()) {
+            return;
+        }
+
+        Item toItem = chr.getInventoryByType(invType).getItemBySlot(invPos);
+        if (toItem != null) {
+            toItem.setBagItemIndex(bagItemIndex);
+            toItem.setBagIndex(bagPos);
+        }
+        item.setBagItemIndex(-1); // No BagItem
+        item.setBagIndex(invPos); // place at position
+
+        chr.write(WvsContext.inventoryOperation(true, false, UpdateBagPos, (short) invPos, (short) bagPos, 0, item));
+    }
+
+    private static void moveItemToBagItem(Char chr, Item item, InvType invType, int bagPos, int invPos) {
+        int bagItemIndex = BagItemModule.getBagItemIndexByBagItemIdentifier(bagPos);
+        Item bagItemOwner = BagItemModule.getBagItemOwnerByBagItemIndex(chr, invType, bagItemIndex);
+        if (bagItemOwner == null) {
+            return;
+        }
+
+        if (BagItemModule.isBagItemFull(chr, bagItemOwner)) {
+            return;
+        }
+
+        Item toItem = chr.getInventoryByType(invType).getItemBySlot(bagPos);
+        if (toItem != null) {
+            toItem.setBagItemIndex(-1);
+            toItem.setBagIndex(invPos);
+        }
+        item.setBagItemIndex(bagItemIndex); // place in BagItem
+        item.setBagIndex(bagPos); // place at position
+
+        chr.write(WvsContext.inventoryOperation(true, false, UpdateBagPos, (short) invPos, (short) bagPos, (short) bagPos, item));
+    }
+
+    @Handler(op = InHeader.USER_BAG_TO_BAG_ITEM)
+    public static void handleUserBagToBagItem(Char chr, InPacket inPacket) {
+        inPacket.decodeInt(); // tick
+        int fromBagPos = inPacket.decodeInt();
+        int toBagPos = inPacket.decodeInt();
+        int invTypeVal = inPacket.decodeInt();
+        InvType it = InvType.getInvTypeByVal(invTypeVal);
+
+        moveItemInBag(chr, fromBagPos, toBagPos, it);
+        chr.dispose();
+    }
+
+    public static void moveItemInBag(Char chr, int fromBagPos, int toBagPos, InvType it) {
+        Item fromItem = chr.getInventoryByType(it).getItemBySlot(fromBagPos);
+        int fromBagItemIndex = BagItemModule.getBagItemIndexByBagItemIdentifier(fromBagPos);
+        if (fromItem == null) {
+            chr.dispose();
+            return;
+        }
+
+        List<ItemOperation> ios = new ArrayList<>();
+        Item toItem = chr.getInventoryByType(it).getItemBySlot(toBagPos);
+        int toBagItemIndex = BagItemModule.getBagItemIndexByBagItemIdentifier(toBagPos);
+
+        // Move FromItem to ToBagPos
+        ItemOperation io = new ItemOperation();
+        io.type = BagToBag;
+        io.pos = (short) fromBagPos;
+        io.newPos = (short) toBagPos;
+        io.item = fromItem;
+        ios.add(io);
+        fromItem.setBagIndex(toBagPos);
+        fromItem.setBagItemIndex(toBagItemIndex);
+
+        if (toItem != null) {
+            toItem.setBagIndex(fromBagPos);
+            toItem.setBagItemIndex(fromBagItemIndex);
+        }
+
+        chr.write(WvsContext.inventoryOperation(true, false, BagToBag, (short) fromBagPos, (short) toBagPos, 0, fromItem));
+    }
+}

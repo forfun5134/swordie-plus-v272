@@ -1,0 +1,10 @@
+# id 22746 (Nero's Training 1), field 101020405
+sm.setSpeakerType(3)
+sm.setParam(36)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(1531003)
+sm.sendNext("#face1#OH! Good job. Lemme at those Evil Eye tails. I bet Three Moon can make something delicious with these. Hee hee.\r\n\r\n#b#i2010044#  #t2010044#")
+chr.consumeItem(4000007, 10)
+sm.giveItem(2010044)
+sm.completeQuestNoRewards(parentID)
+sm.giveExp(10500)

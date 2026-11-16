@@ -1,0 +1,32 @@
+# 40920 I: Henesys  - start
+BOX = 33
+BOX_FLIP = 41
+HENESYS = 323090010
+
+sm.lockInGameUI(True, True)
+sm.sendDelay(500)
+sm.setSpeakerType(3)
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(2400000)
+sm.sendNext("Now that we have one Goddess Teardrop, it's only natural that we go for another! #p2400008#, you've performed the Dowsing. What have you found?")
+sm.setInnerOverrideSpeakerTemplateID(2400008)
+sm.sendSay("The second Goddess Teardrop is in a small town called #bHenesys#k, here on the map. I'm not familiar with the area.")
+sm.setInnerOverrideSpeakerTemplateID(2400007)
+sm.sendSay("Maple World is totally different from when we were out running around! I can't wait to see this new town.")
+sm.setParam(BOX_FLIP)
+sm.setInnerOverrideSpeakerTemplateID(2400005)
+sm.sendSay("Do you think the Goddess Teardrop will be in human form again?")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(2400000)
+sm.sendSay("I think that's highly possible. If so, all that time you spent fumbling around with #p2420000# might really pay off!")
+sm.setParam(BOX_FLIP)
+sm.setInnerOverrideSpeakerTemplateID(2400005)
+sm.sendSay("We won't make the same mistake twice. We know the Goddess Teardrop doesn't age, so we have that to look for.")
+sm.setInnerOverrideSpeakerTemplateID(2400006)
+sm.sendSay("...I wonder what kind of person the second Goddess Teardrop will be.")
+sm.setInnerOverrideSpeakerTemplateID(2400005)
+sm.sendSay("There's no way to know until we get to Henesys. Let's go right now.")
+sm.sendDelay(500)
+sm.lockInGameUI(False, True)
+sm.warp(HENESYS)
+sm.dispose()

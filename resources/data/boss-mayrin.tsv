@@ -1,0 +1,9 @@
+# Mayrin, Guide of Fate (v272 season boss): the maps and monsters of each difficulty. The ids are from the game data
+# (Etc.wz BossParty.img/40, Map.wz 993297000-993298600, Mob.wz 8882100-8882210); level is BossParty levelMin, clock is
+# the patch notes' 20 minutes (plans: notes-challenger-burning.md "New season boss"), reward_* is BossParty seasonBossReward.
+# hp (total), the spawn points and the death count are not in the game data: the fight stays closed while hp or a position
+# is empty; fill them only from a GMS source and name it in the note. phase 2 starts at phase2_permille of HP left
+# (BossFieldSetInfo.img/bossMaerin event 2: HP at or below 500 per mille of the phase 1 monster).
+mode	name	level	lobby	waiting	fight	reward	boss	boss2	altar	relic	phase2_permille	clock	hp	deaths	pos	pos2	relic_pos	reward_item	reward_count	reward_meso	note
+0	Normal	270	993297000	993297200	993297400	993297600	8882100	8882105	8882104	8882110	500	1200						2024309	30	10000000	
+1	Hard	280	993297000	993298200	993298400	993298600	8882200	8882205	8882204	8882210	500	1200						2024309	60	10000000	

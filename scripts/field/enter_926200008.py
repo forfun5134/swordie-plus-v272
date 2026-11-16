@@ -1,0 +1,32 @@
+# Hidden Street : Silent Tower Entrance (926200008)
+QUEST = 1576
+MEDINA = 2184013
+BOX_CLOSEABLE = 36
+ENDLESS_HALLWAY = 926200009
+
+sm.setQuestEx(QUEST, "di", "1")
+sm.lockInGameUI(True, False)
+sm.blind(True, 255, 0, 0, 0, 0)
+sm.zoomCamera(0, 1100, 0, -380, 110)
+medina = sm.sendNpcController(MEDINA, 277, 188)
+sm.showNpcSpecialActionByObjectId(medina, "summon", 0)
+sm.sendDelay(1000)
+sm.blind(False, 0, 0, 0, 0, 800)
+sm.zoomCamera(0, 1100, 4000, 220, 110)
+sm.sendDelay(4000)
+sm.setSpeakerType(3)
+sm.setParam(BOX_CLOSEABLE)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(MEDINA)
+sm.sendNext("#face0#This is Hilla's Tower.")
+sm.sendSay("#face0#Stay cautious. Hilla's magic could spring forth from anywhere.")
+sm.sendSay("#face0#Well, then... shall we go in?")
+sm.forcedMove(False, 150)
+sm.flipNpcByObjectId(medina, False)
+sm.sendDelay(1000)
+sm.blind(True, 255, 0, 0, 0, 500)
+sm.sendDelay(500)
+sm.lockInGameUI(False, True)
+sm.sendNpcController(medina, False)
+sm.warp(ENDLESS_HALLWAY)
+sm.dispose()

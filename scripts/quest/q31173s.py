@@ -1,0 +1,17 @@
+# [Silent Crusade] The Last Onyx Dragon - start
+execfile("scripts/quest/_silent_crusade.py")
+
+sm.createQuestWithQRValue(EGG_FOUND, "")
+say(AFRIEN, "Don't worry about it. I still have strength to talk to you. And I placed a spell over this area for the moment. It won't last long, but it'll trick Arkarium for the time being. So, can you do me a favor?")
+say(AFRIEN, "The Black Mage's curse has afflicted our entire family. All of us will one day wither away to dust. Our line ends here.")
+you(AFRIEN, "#bHow can such a terrible thing be true?!")
+say(AFRIEN, "The Black Mage recognized his greatest threat. He campaigned endlessly for us to join him, but we refused at every turn. One day, he chose to eliminate us all. We became the thorn in his side. His curse was swift and wicked, but not without its flaws. I was able to protect Freud completely by redirecting the curse onto myself.")
+you(AFRIEN, "#bWhy did you do that?")
+say(AFRIEN, "Should a king not protect those who are most important to him? How could I walk this world with pride had I let my friends perish. I sacrificed my life for his, in return for a simple favor.")
+you(AFRIEN, "#bCan I ask what the favor was?")
+say(AFRIEN, "My kind live a nearly endless life, but our descendants are rare. The Black Mage's curse saw to the end of that line completely. Even the youngest of us were afflicted and doomed. But one of us could not be touched. One tiny life remained untouched inside its egg.")
+say(AFRIEN, "However, that egg was lost in Leafre during the battle. I asked Freud to find it and hide it safely away from harm. Unfortunately, I did not anticipate Freud's exhaustion from the sealing spell.")
+say(AFRIEN, "So, I would ask of you the same favor. Find the little egg and bring it to me so that I may teach it what I can before I pass from this plane.")
+say(AFRIEN, "If you lose #t4033081# in the process, forfeit the quest, and talk to me again.")
+sm.startQuest(parentID)
+sm.dispose()

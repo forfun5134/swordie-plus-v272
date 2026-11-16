@@ -1,0 +1,157 @@
+# Key-down (hold) skills: the server treats these as charged/held casts (SkillConstants.isKeyDownSkill).
+# source: client = in the v271.4 client key-down check (0x140f3ea50 and the two lists it calls);
+#         server = not in those exported lists (a client sub-check not exported, or an older id); kept as before.
+skill	name	source
+2221011	Freezing Breath	server
+2221052	Lightning Orb	client
+2241005	HEXA Lightning Orb	client
+3101008	Covering Fire	client
+3111013	Arrow Blaster	client
+3121020	Hurricane	client
+3141000	HEXA Hurricane	client
+3141001	HEXA Hurricane: Shootout Mode	client
+3141004	HEXA Arrow Blaster	client
+3201012	Covering Fire	client
+3321035	Ancient Astra	client
+3321036	Ancient Astra (Deluge)	client
+3321038	Ancient Astra (Burst)	client
+3321040	Ancient Astra (Torrent)	client
+3341010	HEXA Ancient Astra	client
+3341011	HEXA Ancient Astra (Deluge)	client
+3341013	HEXA Ancient Astra (Burst)	client
+3341015	HEXA Ancient Astra (Torrent)	client
+4341002	Final Cut	server
+4341052	Asura's Anger	client
+4361001	HEXA Asura's Anger	client
+5081002	Blaster Barrage	server
+5221004	Rapid Fire	server
+5241000	HEXA Rapid Fire	server
+5241001	HEXA Rapid Fire	server
+5311002	Monkey Wave	server
+5700010	Volt Barrage	server
+5721001	Starforce Salvo	server
+5721061	Backup Beatdown	server
+12001020	Orbital Flame	server
+12100020	Greater Orbital Flame	server
+12110020	Grand Orbital Flame	server
+12120006	Final Orbital Flame	server
+12120018	Final Orbital Flame	server
+12141000	HEXA Orbital Flame	server
+12141003	HEXA Orbital Flame	server
+13121001	Song of Heaven	client
+13141000	HEXA Song of Heaven	client
+14121004	Shadow Stitch	client
+20041226	Spectral Light	client
+21121029	Finisher - Hunter's Prey	client
+21141004	HEXA Finisher - Hunter's Prey	client
+22171083	Dragon Master	client
+23121000	Ishtar's Ring	client
+23141000	HEXA Ishtar's Ring	client
+24121000	Mille Aiguilles	client
+24121005	Tempest	client
+24141000	HEXA Tempest	client
+24141001	HEXA Mille Aiguilles	client
+25121030	Spirit Incarnation	client
+27101202	Pressure Void	client
+27111100	Spectral Light	client
+27141500	Harmonic Paradox	client
+30021238	Beam Dance	client
+31001000	Grim Scythe	client
+31101000	Soul Eater	client
+31111005	Carrion Breath	client
+31211001	Vitality Veil	client
+32121003	Twister Spin	server
+33121000	Wild Arrow Blast: Apex	client
+33121009		server
+33141000	HEXA Wild Arrow Blast: Apex	client
+35141003	HEXA Homing Beacon	client
+36101001	Ion Thrust	client
+36121000	Beam Dance	client
+36141014	HEXA Beam Dance	client
+37121052	Hyper Magnum Punch	client
+60011216	Soul Buster	client
+63121006	[Execute] Poison Needle	client
+63121040	Unseen Sniper	client
+63121140	[Possess/Execute] Unseen Sniper	client
+63141004	[Execute] HEXA Poison Needle	client
+63141026	HEXA Unseen Sniper	client
+63141126	HEXA [Possess/Execute] Unseen Sniper	client
+64121002	Chain Arts: Reign of Chains	client
+65121003	Soul Resonance	client
+80001587	Airship Lv. 1	server
+80001629	Airship Attack	server
+80001836	Vanquisher's Charm	server
+80001880	Liberate the Rune of Barrage	server
+80001887	Mille Aiguilles	client
+80002685	Erda Spectrum: Erda Release	client
+80003075	Hammer Slam!	client
+80003077	Hammer Slam!	client
+80003087	Kick	client
+80003302	Hurricane	client
+80003370	Erda Release	client
+80003616	Banana Kick	client
+80003668	Rewire	client
+80003669	Rewire	client
+80003689	Proto-Suit Cannon	client
+80004202	Dream Darts	client
+80011362	Basic Hydroblaster	client
+80011366	Bubble Blaster	client
+80011371	Bubble Blaster	client
+80011381	Water Tank	client
+80011382	Water Cannon	client
+80011387	Water Cannon	client
+95001001	Flying Battle Chair Mount	client
+101110100	Spin Driver	server
+101110101	Wheel Wind	client
+101110102	Advanced Wheel Wind	client
+101141015	HEXA Wheel Wind	client
+112001008	Fishy Slap	server
+112110003	Formation Attack	server
+112111016	Tornado Flight	server
+122001003	Consecutive Normal Punches	client
+122001007	Killer Move: Serious Series - Serious Sideways Jumps	client
+131001004	Let's Roll!	client
+131001008	Sky Jump	server
+131001020	Pink Bean's Tutu	client
+131001021	Pink Bean's Scooter	client
+142111005	Kinetic Jaunt	server
+151121004	Aether Guard	client
+154121002	Hex: Chakram Fury	client
+154141010	HEXA Hex: Chakram Fury	client
+154141500	Hex: Sandstorm	client
+155111306	Creeping Terror	client
+155121341	Endless Agony	server
+155141029	HEXA Endless Agony	server
+161001003	Lilting Petal	client
+164121042	Sage: Dream of Shangri-La	client
+164141500	Sage: Apotheosis	client
+175121003	Divine Art: Howling Storm	client
+175141006	HEXA Divine Art: Howling Storm	client
+400011028	Gatling Punch	client
+400011068	Calamitous Cyclone	server
+400011072	Grand Guardian	client
+400011091	Bullet Blast	client
+400011110	Demon Bane	client
+400011111	Demon Bane	client
+400011153	Final Plum Blossom Sword: Dancing Annihilation	server
+400011176	Destruction of Roan	client
+400021041	Aether Conduit	server
+400021049	Aether Conduit	server
+400021061	Crystal Ignition	client
+400021072	Inferno Sphere	client
+400021086	Divine Punishment	client
+400031024	Irkalla's Wrath	server
+400031061	[Possess] Dragon Burst	server
+400031065	[Execute] Fatal Blitz	client
+400031072	Wild Arrow Blast: Overdrive	server
+400041006	Blade Storm	client
+400041007	Omega Blaster	client
+400041009	Luck of the Draw	client
+400041039	Sonic Blow	client
+400041059	Rapid Throw	client
+400051006	Bullet Barrage	client
+400051041	Full Metal Barrage	client
+400051046	Mighty Mascot	client
+400051070	Howling Fist	client
+400051078	Smashing Multipunch	client
+400051334	Abyssal Recall	server

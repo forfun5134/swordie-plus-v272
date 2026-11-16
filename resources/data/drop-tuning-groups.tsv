@@ -1,0 +1,11 @@
+# Item and boss groups DropTuning scales with the drop settings (ServerFeatures); ids = items or mob templates (kind)
+group	kind	ids	note
+nodestones	item	2435719,2435902,2436078,2436324,2439869,2631128	Nodestones (setting NODESTONE_DROPS)
+soulShards	item	2431655,2431656,2431657,2431661,2431662,2431709,2431710,2431711,2431752,2431753,2431895,2431896,2431964,2433446,2433515,2433591,2433592,2433593,2435366,2435367,2435369,2436039,2437478,2438396,2439567,2439568	Soul Shards (SOUL_SHARD_DROPS)
+eternalBoxes	item	2638064,2638065,2830306,2638066,2639253	Eternal boxes (ETERNAL_BOX_DROPS)
+craBosses	mob	8900003,8910000,8920003,8920006,8930000	Root Abyss bosses whose runes get CRA_RUNES
+craRunes	item	4310064,4310065	Root Abyss runes
+pieceBoxBosses	mob	8900003,8910000,8920006,8930000,8850011,8850111	bosses whose piece boxes get PIECE_BOXES / PIECE_BOX_CHANCE
+pieceBoxes	item	2434584,2434585,2434586,2434587,2434588,2434589	piece boxes
+coresDroplets	item	4001843,4001879	boss cores and droplets (BOSS_CORES_DROPLETS)
+fixedBossRewards	item	2633912,2633913,2633914,2633915,2830571	AbsoLab and Arcane Umbra boxes: the killer's drop rate doesn't raise their chance

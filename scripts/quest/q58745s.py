@@ -1,0 +1,31 @@
+# 58745 [Mushroom Shrine Tales] The Bachelor's Request - start
+PETULANT_BACHELOR_SPECTER = 9112010
+PARAM_4 = 4
+PARAM_16 = 16
+
+sm.setSpeakerType(4)
+sm.setSpeakerID(PETULANT_BACHELOR_SPECTER)
+sm.setParam(PARAM_4)
+sm.setInnerOverrideSpeakerTemplateID(PETULANT_BACHELOR_SPECTER)
+sm.sendNext("Afterlife must be pretty great for Nue.")
+sm.setParam(PARAM_16)
+sm.sendSay("Excuse me?")
+sm.setParam(PARAM_4)
+sm.setInnerOverrideSpeakerTemplateID(PETULANT_BACHELOR_SPECTER)
+sm.sendSay("Didn't you know? It's said Nue returned to the land of the living six days after he died.")
+sm.sendSay("I'm so jealous!")
+sm.sendSay("It's kind of tough pursuing a relationship when you're dead, I mean.")
+sm.setParam(PARAM_16)
+sm.sendSay("Uh... could you tell me anything about Nue?")
+sm.setParam(PARAM_4)
+sm.setInnerOverrideSpeakerTemplateID(PETULANT_BACHELOR_SPECTER)
+sm.sendSay("Huh? I don't know why a living person wants to know about Nue, but... I won't tell you anything for free! If you're really serious, you'll find me a copy of the Gospel of Nue somewhere.")
+sm.setParam(PARAM_16)
+sm.sendSay("What? I can't even enter Grieving Grotto...")
+sm.setParam(PARAM_4)
+sm.setInnerOverrideSpeakerTemplateID(PETULANT_BACHELOR_SPECTER)
+sm.sendSay("That's not my problem! I guess you can't do it then.")
+sm.setParam(PARAM_16)
+sm.sendSay("... (Some Yokai are really self-centered... There must be a copy of that Gospel of Nue somewhere around here.)")
+sm.startQuest(parentID)
+sm.dispose()

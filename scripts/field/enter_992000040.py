@@ -1,0 +1,46 @@
+# Undersea Tower of Oz : Lobby (992000040): Alicia's Soul on why she saved only the creatures
+ALICIA_S_SOUL = 2540005
+ALICIA_S_SOUL_SPEAKER = 2540000
+TOWER_OF_OZ_TOWER_UNDER_THE_SEA = 42009
+ILLUSTRATION = 992000050
+
+if not sm.hasQuest(TOWER_OF_OZ_TOWER_UNDER_THE_SEA):
+    sm.dispose()
+
+sm.lockInGameUI(True, True)
+sm.setSpeakerType(3)
+alicia_s_soul = sm.sendNpcController(ALICIA_S_SOUL, 1128, 48)
+sm.showNpcSpecialActionByObjectId(alicia_s_soul, "summon", 0)
+sm.setInnerOverrideSpeakerTemplateID(ALICIA_S_SOUL_SPEAKER)
+sm.setParam(17)
+sm.sendNext("Whoa, whoa, wait. So you're saying you only saved the animals? What about the people?!")
+sm.setInnerOverrideSpeakerTemplateID(ALICIA_S_SOUL_SPEAKER)
+sm.setParam(1)
+sm.sendSay("People are greedy and selfish. They destroy life wherever they find it.")
+sm.setInnerOverrideSpeakerTemplateID(ALICIA_S_SOUL_SPEAKER)
+sm.setParam(17)
+sm.sendSay("If you hate people so much, why'd you help seal the Black Mage away?")
+sm.setInnerOverrideSpeakerTemplateID(ALICIA_S_SOUL_SPEAKER)
+sm.setParam(1)
+sm.sendSay("...")
+sm.sendDelay(2000)
+sm.avatarOriented("Effect/OnUserEff.img/aquarisTower/nospeak")
+sm.showEffect("Effect/OnUserEff.img/aquarisTower/nospeak", 0, 0, 0, 0, alicia_s_soul, True, 0)
+sm.sendDelay(2000)
+sm.sendDelay(2000)
+sm.avatarOriented("Effect/OnUserEff.img/aquarisTower/nospeak")
+sm.showEffect("Effect/OnUserEff.img/aquarisTower/nospeak", 0, 0, 0, 0, alicia_s_soul, True, 0)
+sm.sendDelay(2000)
+sm.setInnerOverrideSpeakerTemplateID(ALICIA_S_SOUL_SPEAKER)
+sm.setParam(1)
+sm.sendNext("Ugh! Don't ask ME, ask my body! I only share memories with Alicia up until she split me off and started keeping me here.")
+sm.setInnerOverrideSpeakerTemplateID(ALICIA_S_SOUL_SPEAKER)
+sm.setParam(17)
+sm.sendSay("Okay, okay, so it's a sensitive topic. Sorry I asked.")
+sm.setInnerOverrideSpeakerTemplateID(ALICIA_S_SOUL_SPEAKER)
+sm.setParam(1)
+sm.sendSay("Maybe my body changed its mind. I don't know. All I know is that intelligence hasn't helped anybody! Now be a good mortal and listen to the rest of my story.")
+sm.lockInGameUI(False, True)
+sm.sendNpcController(alicia_s_soul, False)
+sm.warp(ILLUSTRATION)
+sm.dispose()

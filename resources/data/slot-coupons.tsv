@@ -1,0 +1,11 @@
+# Slot coupons (SlotCoupons): the item, the tab it widens (EQUIP, CONSUME, INSTALL, ETC or STORAGE) and by how many slots.
+item	tab	slots	note
+2430951	EQUIP	8	Equip Tab 8-slot Coupon
+2430952	CONSUME	8	Use Tab 8-slot Coupon
+2430953	INSTALL	8	Set-up Tab 8-slot Coupon
+2430954	ETC	8	Etc. Tab 8-slot Coupon
+2430964	EQUIP	4	Equip Tab 4-slot Coupon
+2430965	CONSUME	4	Use Tab 4-slot Coupon
+2430966	INSTALL	4	Set-up Tab 4-slot Coupon
+2430967	ETC	4	Etc. Tab 4-slot Coupon
+2434257	STORAGE	4	Storage Room 4-slot Coupon

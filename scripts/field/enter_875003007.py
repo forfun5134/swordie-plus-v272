@@ -1,0 +1,26 @@
+# Interior Darkness (875003007): the Fiendish Matron and her henchman (65926 Defeat Stump Spooks)
+execfile("scripts/quest/_moxuan_story.py")
+HENCHMAN = 9401358
+FIENDISH_MATRON = 9401281
+XUANSHAN_SCHOOL_ENTRANCE = 875003008
+sm.lockInGameUI(True, False)
+sm.hideUser(True)
+henchman = sm.sendNpcController(HENCHMAN, 360, 200)
+sm.showNpcSpecialActionByObjectId(henchman, "summon", 0)
+sm.blind(True, 255, 0, 0, 0, 0)
+sm.sendDelay(1200)
+sm.blind(True, 180, 0, 0, 0, 1200)
+sm.sendDelay(2000)
+line(HENCHMAN, "#face0#I've sent someone to inform the others.", True)
+line(FIENDISH_MATRON, "#face2#How troublesome.")
+line(FIENDISH_MATRON, "#face2#No matter, though. We'll soon return to the apex we once so comfortably held. Hahaha.")
+line(FIENDISH_MATRON, "#face2#Now then, continue the preparations. We must be ready to welcome\r\n#fc0xff990000#our lord#k.")
+line(HENCHMAN, "#face0#As you command!")
+sm.blind(True, 255, 0, 0, 0, 600)
+sm.sendDelay(900)
+sm.hideUser(False)
+sm.lockInGameUI(False, True)
+sm.sendNpcController(henchman, False)
+sm.warp(XUANSHAN_SCHOOL_ENTRANCE)
+sm.dispose()
+

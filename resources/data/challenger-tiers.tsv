@@ -1,0 +1,14 @@
+# Challenger World tiers (ChallengerMissions): points needed, the boss mission that must be done too (Master: Mayrin
+# Normal alone, Challenger: Mayrin Hard alone), the tier's medal quest and medal (Quest.wz 103067-103075
+# viewMedalItem), and whether its reward can also be claimed in a main world (Emerald and up). The tiers' other rewards
+# (hat, Sol Erda, rings, potions) have no item ids in the data: plans/v272/events-272.md.
+tier	name	points	needs	quest	medal	anywhere
+bronze	Bronze	5000		103067	1143548	0
+silver	Silver	10000		103068	1143549	0
+gold	Gold	15000		103069	1143550	0
+platinum	Platinum	20000		103070	1143551	0
+emerald	Emerald	30000		103071	1143552	1
+sapphire	Sapphire	40000		103072	1143553	1
+diamond	Diamond	50000		103073	1143554	1
+master	Master	70000	506109	103074	1143558	1
+challenger	Challenger	90000	506115	103075	1143581	1

@@ -1,0 +1,12 @@
+# id 22760 (That's a Rap 1), field 101020405
+sm.setSpeakerType(3)
+sm.setParam(36)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(1531026)
+sm.sendNext("This is sign of my appreciation! My generosity has no limitation! Equip this in your preparation, and you'll be ready for any aggravation!\r\n\r\n#b#i1002072# #t1002072#")
+sm.setParam(36)
+sm.setInnerOverrideSpeakerTemplateID(1531003)
+sm.sendSay("#face3#I'm getting the worst headache...")
+sm.giveItem(1002072)
+sm.completeQuestNoRewards(parentID)
+sm.giveExp(8000)

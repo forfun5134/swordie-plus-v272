@@ -1,0 +1,6 @@
+# A Battlesim encounter's choices (BattlesimPrograms): bytes given, hp = share of max HP it costs, title of I-BA's
+# notice. Selector 9 as GMS v272 played it (Quanah World Bosses 22:01:22.935: Bytes +25, HP -10%); 10 ("Check your
+# byte balance and leave") was not chosen in the logs: nothing, no notice (unconfirmed).
+selector	bytes	hp	title
+9	25	10	Bytes reclaimed!
+10	0	0	

@@ -1,0 +1,95 @@
+# Showa Town : Fire Raccoon Finance Entrance (800023140)
+THE_FIGHT_FOR_FOX_JUSTICE = 58765
+FIELD_FOX = 9111060
+NIGHT_FOX = 9111061
+FOX_YOKAI = 9111032
+SUBORDINATE = 9111033
+BOX = 37
+BOX_FLIP = 57
+SUBORDINATE_1 = 9400041
+SUBORDINATE_2 = 9400042
+SUBORDINATES_EACH = 10
+FIGHT_SECONDS = 300
+AFTER_THE_FIGHT = 800023024
+FOX_S_BLUFF = 800023015
+
+if sm.hasQuestCompleted(THE_FIGHT_FOR_FOX_JUSTICE):
+    sm.warp(FOX_S_BLUFF)
+    sm.dispose()
+sm.createClock(0, 0, FIGHT_SECONDS)
+sm.lockInGameUI(True, False)
+field_fox = sm.sendNpcController(FIELD_FOX, 350, -30)
+sm.showNpcSpecialActionByObjectId(field_fox, "summon", 0)
+night_fox = sm.sendNpcController(NIGHT_FOX, 432, -30)
+sm.showNpcSpecialActionByObjectId(night_fox, "summon", 0)
+night_fox2 = sm.sendNpcController(NIGHT_FOX, 530, -30)
+sm.showNpcSpecialActionByObjectId(night_fox2, "summon", 0)
+field_fox2 = sm.sendNpcController(FIELD_FOX, 615, -30)
+sm.showNpcSpecialActionByObjectId(field_fox2, "summon", 0)
+night_fox3 = sm.sendNpcController(NIGHT_FOX, 33, -30)
+sm.showNpcSpecialActionByObjectId(night_fox3, "summon", 0)
+field_fox3 = sm.sendNpcController(FIELD_FOX, -73, -30)
+sm.showNpcSpecialActionByObjectId(field_fox3, "summon", 0)
+night_fox4 = sm.sendNpcController(NIGHT_FOX, -180, -30)
+sm.showNpcSpecialActionByObjectId(night_fox4, "summon", 0)
+field_fox4 = sm.sendNpcController(FIELD_FOX, -260, -30)
+sm.showNpcSpecialActionByObjectId(field_fox4, "summon", 0)
+fox_yokai = sm.sendNpcController(FOX_YOKAI, 285, -30)
+sm.showNpcSpecialActionByObjectId(fox_yokai, "summon", 0)
+subordinate = sm.sendNpcController(SUBORDINATE, 240, -30)
+sm.showNpcSpecialActionByObjectId(subordinate, "summon", 0)
+fox_yokai2 = sm.sendNpcController(FOX_YOKAI, 200, -30)
+sm.showNpcSpecialActionByObjectId(fox_yokai2, "summon", 0)
+subordinate2 = sm.sendNpcController(SUBORDINATE, 145, -30)
+sm.showNpcSpecialActionByObjectId(subordinate2, "summon", 0)
+sm.blind(True, 255, 0, 0, 0, 0)
+sm.sendDelay(1200)
+sm.blind(False, 0, 0, 0, 0, 1000)
+sm.sendDelay(1400)
+sm.setSpeakerType(3)
+sm.setParam(BOX)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(SUBORDINATE)
+sm.sendNext("#face0#Huh? Who are you?")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(FOX_YOKAI)
+sm.sendSay("#face0#What's up with all these foxes?")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(FIELD_FOX)
+sm.sendSay("#face0#Chief, that building over there is where the culprits are!")
+sm.setParam(BOX_FLIP)
+sm.sendSay("...Let's go! We'll show them our new technique!")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(NIGHT_FOX)
+sm.sendSay("#face0#YEAH!")
+sm.setParam(BOX_FLIP)
+sm.sendSay("(Defeat the Yakuza!)")
+sm.blind(True, 255, 0, 0, 0, 500)
+sm.sendDelay(500)
+sm.sendNpcController(field_fox, False)
+sm.sendNpcController(night_fox, False)
+sm.sendNpcController(night_fox2, False)
+sm.sendNpcController(field_fox2, False)
+sm.sendNpcController(night_fox3, False)
+sm.sendNpcController(field_fox3, False)
+sm.sendNpcController(night_fox4, False)
+sm.sendNpcController(field_fox4, False)
+sm.sendNpcController(fox_yokai, False)
+sm.sendNpcController(subordinate, False)
+sm.sendNpcController(fox_yokai2, False)
+sm.sendNpcController(subordinate2, False)
+sm.blind(True, 255, 0, 0, 0, 0)
+sm.sendDelay(1200)
+sm.blind(False, 0, 0, 0, 0, 1000)
+sm.sendDelay(1400)
+sm.lockInGameUI(False, True)
+field = chr.getField()
+for mob in (SUBORDINATE_1, SUBORDINATE_2):
+    for i in range(SUBORDINATES_EACH):
+        pos = field.getRandomPosOnWalkableFoothold(30, False)
+        sm.spawnMob(mob, pos.getX(), pos.getY())
+for i in range(SUBORDINATES_EACH * 2):
+    sm.waitForMobDeath(SUBORDINATE_1, SUBORDINATE_2)
+sm.playSound("Party1/Clear", 100)
+sm.warpInstanceOut(AFTER_THE_FIGHT, 0)
+sm.dispose()

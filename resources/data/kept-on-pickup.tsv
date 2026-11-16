@@ -1,0 +1,52 @@
+# Items v271 marks runOnPickup that stay in the inventory instead (ItemConstants.isNotRunOnPickup).
+# Soul Shards: 10 make a soul when double-clicked (consume_<id> scripts); the Soul Collection is not built.
+item	name
+2430364	Kenta's Air Bubble (stage 1 counts them)
+2439168	Jellyrash Rope (quest 64084 takes it)
+2431655	Soul Shard
+2431656	Soul Shard
+2431657	Soul Shard
+2431658	Soul Shard
+2431659	Soul Shard
+2431660	Soul Shard
+2431661	Soul Shard
+2431662	Soul Shard
+2431709	Soul Shard
+2431710	Soul Shard
+2431711	Soul Shard
+2433844	Soul Shard
+2433845	Soul Shard
+2436980	Soul Shard
+2831409	Soul Shard
+2831524	Soul Shard
+2633097	Soul Shard
+2634499	Soul Shard
+2635761	Soul Shard
+2637610	Soul Shard
+2638089	Soul Shard
+2639268	Soul Shard
+2830318	Soul Shard
+2431752	Soul Shard
+2431753	Soul Shard
+2431895	Soul Shard
+2431896	Soul Shard
+2431963	Soul Shard
+2431964	Soul Shard
+2432138	Soul Shard
+2432575	Soul Shard
+2432576	Soul Shard
+2432577	Soul Shard
+2432578	Soul Shard
+2432579	Soul Shard
+2433446	Soul Shard
+2433515	Soul Shard
+2433591	Soul Shard
+2433592	Soul Shard
+2433593	Soul Shard
+2434470	Soul Shard
+2435369	Soul Shard
+2436039	Soul Shard
+2437478	Soul Shard
+2438396	Soul Shard
+2439567	Soul Shard
+2439568	Soul Shard

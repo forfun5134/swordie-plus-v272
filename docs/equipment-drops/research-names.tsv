@@ -1,0 +1,287 @@
+# Item names from research.md, the input of EquipDropCatalogGenerator. match: exact = the item's name, prefix = every item whose name starts with it (a family), exclude = leave out every candidate with exactly that name (event, quest, crafted and novelty gear with a shop price), contains = leave out every candidate whose name contains it (event and party-quest gear the game data can't tell apart; kind, tier, family and evidence are blank). tier is the nominal tier. evidence is the research's Heroic label.
+name	match	kind	tier	family	evidence
+Long Sword	exact	weapon	10		Expected
+Wooden Sword	exact	weapon	10		Expected
+War Bow	exact	weapon	10		Expected
+Garnier	exact	weapon	10		Expected
+Viking Sword	exact	weapon	20		Expected
+Two-handed Sword	exact	weapon	20		Expected
+Hunter's Bow	exact	weapon	20		Expected
+Steel Igor	exact	weapon	20		Expected
+Gladius	exact	weapon	30		Expected
+Scimitar	exact	weapon	30		Expected
+Ryden	exact	weapon	30		Expected
+Steel Guards	exact	weapon	30		Expected
+Traus	exact	weapon	40		Expected
+Zard	exact	weapon	40		Expected
+Vaulter 2000	exact	weapon	40		Expected
+Steel Avarice	exact	weapon	40		Expected
+Jeweled Katar	exact	weapon	50		Expected
+Lion's Fang	exact	weapon	50		Expected
+Olympus	exact	weapon	50		Expected
+Steel Slain	exact	weapon	50		Expected
+Neocora	exact	weapon	60		Heroic documented
+Sparta	exact	weapon	60		Expected
+Asianic Bow	exact	weapon	60		Expected
+Bronze Gigantic	exact	weapon	60		Expected
+Red Katana	exact	weapon	70		Expected
+Doombringer	exact	weapon	70		Expected
+Red Hinkel	exact	weapon	70		Expected
+Brown Scarab	exact	weapon	70		Expected
+Khan	exact	weapon	80		Expected
+Blue Screamer	exact	weapon	80		Expected
+Marine Arund	exact	weapon	80		Expected
+Black Mamba	exact	weapon	80		Expected
+Fraute	exact	weapon	90		Expected
+Devil's Sunrise	exact	weapon	90		Expected
+Metus	exact	weapon	90		Expected
+Casters	exact	weapon	90		Expected
+Kopis	exact	weapon	100		Expected
+The Beheader	exact	weapon	100		Expected
+White Nisrock	exact	weapon	100		Expected
+Red Craven	exact	weapon	100		Expected
+Moonshadow Katara	exact	weapon	110	Dragon tier	Expected
+Phoenix Rising	exact	weapon	110	Dragon tier	Expected
+Briser	prefix	weapon	120	Briser	Expected
+Jaihin	prefix	weapon	130	Jaihin	Expected
+Utgard	prefix	weapon	140	Utgard	Heroic documented
+Hawkhead	exact	weapon	60		Expected
+Tamus	exact	weapon	60		Expected
+The Shining	exact	weapon	60		Expected
+The Blessing	exact	weapon	60		Expected
+Holy Spear	exact	weapon	60		Expected
+Skylar	exact	weapon	60		Expected
+Golden Crow	exact	weapon	60		Expected
+Deadly Fin	exact	weapon	60		Expected
+Serpent's Coil	exact	weapon	60		Expected
+Blood Gigantic	exact	weapon	60		Expected
+Sapphire Gigantic	exact	weapon	60		Expected
+Dark Gigantic	exact	weapon	60		Expected
+Seraphims	exact	weapon	60		Expected
+Burning Hell	exact	weapon	60		Expected
+The Bigshot	exact	weapon	60		Expected
+Ascalon Katara	exact	weapon	60		Expected
+Lunar Glory	exact	weapon	60		Expected
+Bijou Canne	exact	weapon	60		Expected
+Vallentier	exact	weapon	60		Expected
+Jade Hatchling	exact	weapon	60		Expected
+Plum Sadness	exact	weapon	60		Expected
+Macro Knife	exact	weapon	60		Expected
+Death's Whisper	exact	weapon	60		Heroic documented
+Melodic Fan	exact	weapon	60		Heroic documented
+Strategic Psy-limiter	exact	weapon	60		Expected
+Giant Hand	exact	weapon	60		Expected
+De Marte	exact	weapon	60		Expected
+Robis Lucent Gauntlet	exact	weapon	60		Expected
+Storm Ritual Fan	exact	weapon	60		Expected
+Black Gale Sword	exact	weapon	60		Expected
+Warrior's Martial Brace	exact	weapon	60		Expected
+Avaris Ancient Bow	exact	weapon	60		Expected
+Devotion	exact	weapon	60		Expected
+Ironic Vanta	exact	weapon	60		Expected
+Rupesh Lacerta	exact	weapon	60		Expected
+Forget-Me-Not Memorial Staff	exact	weapon	60		Expected
+Sol Celestial Light	exact	weapon	60		Expected
+Sol Gram	exact	weapon	60		Expected
+Evil Tale	exact	weapon	60		Expected
+Thorns	exact	weapon	60		Expected
+Blue Sergeant	exact	armor	20		Expected
+Steel Sergeant Kilt	exact	armor	20		Expected
+Red Lamelle	exact	armor	20		Expected
+Red Ramel Skirt	exact	armor	20		Expected
+Blue Split Piece	exact	armor	20		Expected
+White Split Pants	exact	armor	20		Expected
+Purple Split	exact	armor	20		Expected
+White Split Skirt	exact	armor	20		Expected
+Brown Hard Leather Top	exact	armor	20		Expected
+Brown Hard Leather Pants	exact	armor	20		Expected
+Green Shivermail	exact	armor	20		Expected
+Green Shivermail Skirt	exact	armor	20		Expected
+Black Pao	exact	armor	20		Expected
+Black Pao Bottom	exact	armor	20		Expected
+Pink Qi Pao	exact	armor	20		Expected
+Red Qi Pao Pants	exact	armor	20		Expected
+Beige Carribean	exact	armor	20		Expected
+Yellow Jangoon Armor	exact	armor	40		Expected
+Brown Jangoon Pants	exact	armor	40		Expected
+Red Jangoon Armor	exact	armor	40		Expected
+Red Jangoon Skirt	exact	armor	40		Expected
+Blue Starlight	exact	armor	40		Expected
+Blue Moonlight	exact	armor	40		Expected
+Dark Piette	exact	armor	40		Expected
+Dark Piette Pants	exact	armor	40		Expected
+Dark Piettra	exact	armor	40		Expected
+Dark Piettra Skirt	exact	armor	40		Expected
+Dark Shadow	prefix	armor	40		Expected
+Red Barbay	exact	armor	40		Expected
+Red Orientican	exact	armor	60		Expected
+Red Orientican Pants	exact	armor	60		Expected
+Red Ice Queen	exact	armor	60		Expected
+Red Ice Queen Skirt	exact	armor	60		Expected
+Blue Anakamoon	exact	armor	60		Expected
+Blue Anakarune	exact	armor	60		Expected
+Orange Tai	exact	armor	60		Expected
+Blue Choro	exact	armor	60		Expected
+Dark Scorpio	exact	armor	60		Expected
+Dark Scorpio Pants	exact	armor	60		Expected
+Umber Mantis	exact	armor	60		Expected
+Umber Mantis Pants	exact	armor	60		Expected
+Black Royal Barone	exact	armor	60		Expected
+Red Oriental Helmet	exact	armor	60		Expected
+Bronze Clench	exact	armor	60		Expected
+Black Camel Boots	exact	armor	60		Expected
+Blue Seraphis	exact	armor	60		Expected
+Steel Manute	exact	armor	60		Expected
+Blue Goldrunners	exact	armor	60		Expected
+Black Polyfeather Hat	exact	armor	60		Expected
+Sephia Garner	exact	armor	60		Expected
+Red Gore Boots	exact	armor	60		Expected
+Dark Identity	exact	armor	60		Expected
+Steal Pow	exact	armor	60		Expected
+Dark Moss Boots	exact	armor	60		Expected
+Purple Cast Linen	exact	armor	60		Expected
+Black Schult	exact	armor	60		Expected
+Black Basile Boots	exact	armor	60		Expected
+Red Battle Lord	exact	armor	80		Reported (2023)
+Red Battle Empress	exact	armor	80		Reported (2023)
+Blue Enigmatic	exact	armor	80		Reported (2023)
+Purple Enigma	exact	armor	80		Reported (2023)
+Green Pris	exact	armor	80		Reported (2023)
+Green Pria	exact	armor	80		Reported (2023)
+Dark Pirate Top	exact	armor	80		Reported (2023)
+Dark Pirate Pants	exact	armor	80		Reported (2023)
+Dark Pirate Blouse	exact	armor	80		Reported (2023)
+Dark Pirate Skirt	exact	armor	80		Reported (2023)
+White Pioneer	exact	armor	80		Reported (2023)
+Black Neos	exact	armor	100		Reported (2023)
+Black Neos Pants	exact	armor	100		Reported (2023)
+Dark Lucida	exact	armor	100		Reported (2023)
+Dark Lucida Skirt	exact	armor	100		Reported (2023)
+Blue Varuna	exact	armor	100		Reported (2023)
+Blue Bazura	exact	armor	100		Reported (2023)
+Green Arzuna	exact	armor	100		Reported (2023)
+Green Armis	exact	armor	100		Reported (2023)
+Dark Katinas	exact	armor	100		Reported (2023)
+Dark Katte	exact	armor	100		Reported (2023)
+Red Belly Duke	exact	armor	100		Reported (2023)
+Blue Dragon Armor	exact	armor	110		Expected
+Blue Czar	exact	armor	110		Expected
+Red Mantle	exact	armor	110		Expected
+Black Garina	exact	armor	110		Expected
+Canopus Suit	exact	armor	110		Expected
+Eclectic	prefix	armor	120	Eclectic	Expected
+Muspell	prefix	armor	130	Muspell	Reported (2018)
+Pensalir	prefix	armor	140	Pensalir	Heroic documented
+maple 	contains				
+christmas	contains				
+maplemas	contains				
+versalmas	contains				
+halloween	contains				
+pumpkin	contains				
+snowboard	contains				
+surfboard	contains				
+hula hoop	contains				
+tube	contains				
+football	contains				
+rice cake	contains				
+stirge	contains				
+frost saber	contains				
+crimson arc	contains				
+legendary	contains				
+blast 	contains				
+pink bean	contains				
+umbrella	contains				
+gms 	contains				
+princess no's	contains				
+hero feather	contains				
+elemental wand	contains				
+Leafa's Sword	exclude				
+Asuna's Sword	exclude				
+Zakum Helmet (3)	exclude				
+Astral Blade	exclude				
+Cosmic Scepter	exclude				
+Nebula Dagger 1 (LUK)	exclude				
+Nebula Dagger 2 (STR)	exclude				
+Celestial Staff	exclude				
+Crescent Moon	exclude				
+Sunspear	exclude				
+Heavenly Messenger	exclude				
+Andromeda Bow	exclude				
+Void Hunter	exclude				
+Black Hole	exclude				
+Redner	exclude				
+Ludibrium Bunny T-shirt	exclude				
+Bunny Spiegelmann T-shirt	exclude				
+Pink Teddy T-shirt	exclude				
+Panda Teddy T-shirt	exclude				
+Robo T-shirt	exclude				
+Black Phoenix Shield	exclude				
+Strange PT Bottle	exclude				
+Strawberry Soft Serve Wand	exclude				
+Thermometer	exclude				
+Frozen Tuna	exclude				
+Puppy Paw Knuckle	exclude				
+Trusty & Faithful	exclude				
+Simple Iron Sword	exclude				
+Lifeguard Saver	exclude				
+Hard Briefcase	exclude				
+Pointed Shovel	exclude				
+Coconut Knife	exclude				
+Kenta's Fish Spear	exclude				
+Broomstick	exclude				
+Sticky Bunny Cake	exclude				
+Mysterious Book	exclude				
+Reinforced Golden Chick	exclude				
+Berry Berry Treat	exclude				
+Lollipop	exclude				
+Poison Mushroom	exclude				
+My Friend Orca	exclude				
+American Hot Dog	exclude				
+Frying Pan	exclude				
+Tsunami Wave	exclude				
+Green Paint Brush	exclude				
+Fatty Mini Bean	exclude				
+Bunny Ears	exclude				
+Plastic Bottle	exclude				
+Dragon Toenail	exclude				
+Toymaker Hammer	exclude				
+Japanese Map	exclude				
+Golden Mole	exclude				
+Mr. Rasfelt	exclude				
+Electric Saw	exclude				
+Dragon's Tail	exclude				
+Golden Smith Hammer	exclude				
+Florist's Fan	exclude				
+Gilded Giant	exclude				
+Gilded Sword	exclude				
+Iceberg Wand	exclude				
+Rookie Pants	exclude				
+Sophia Pants	exclude				
+Juno	exclude				
+Lunar Gloves	exclude				
+Fairy Work Gloves	exclude				
+Talking Witch Hat	exclude				
+Toymaker Cap	exclude				
+Bathrobe for Men	exclude				
+Bathrobe for Women	exclude				
+Bath Towel (Black)	exclude				
+Yellow Bath Towel	exclude				
+Red Kendo Robe	exclude				
+Blue Kendo Robe	exclude				
+White Kendo Robe	exclude				
+Deer Huntertop	exclude				
+Rabbit Huntertop	exclude				
+LIon Huntertop	exclude				
+Red Hair-band	exclude				
+Violet Hair-band	exclude				
+Green Hair-band	exclude				
+Blue Hair-band	exclude				
+Amarantia	exclude				
+Purple Senior Cap	exclude				
+Purple Senior Suit	exclude				
+Purple Senior Shoes	exclude				
+Purple Senior Gloves	exclude				
+Hard Hat	exclude				
+Raven Ninja Bandana	exclude				
+Evolving Soul Shield of Justice	exclude				
+Evolving Force Shield of Extremes	exclude				

@@ -1,0 +1,375 @@
+# The v272 client's per-stat fields of another player's buff block, in its read order (decoder 0x14162a810, v271.5 0x1413ff7b0):
+# mask index, part, fields (1 2 4 = byte, short, int). Parts: early = before the fixed 1 1 1 4; a = after it;
+# b = after the stop-force-atom record, the group list and the Indie section; c = after the speed byte.
+# An index listed twice is read twice.
+306	early	1
+319	early	1
+320	early	2 4
+322	early	2 4
+575	early	2
+315	early	2 4
+396	early	2 4
+432	early	1
+318	early	2 4
+317	early	2 4
+329	early	2 4
+428	early	2 4
+330	early	2 4
+331	early	2 4
+427	early	2 4
+412	early	2 4
+415	early	1
+413	early	2 4
+414	early	2 4
+316	early	2
+316	early	2 4
+325	early	2 4
+308	early	2 4
+314	early	
+332	early	2 4
+349	early	2
+338	early	2 4
+483	early	2 4
+484	early	2 4
+339	early	4
+344	early	2 4
+350	early	2 4
+359	early	2 4
+351	early	2 4
+353	early	4
+354	early	4
+355	early	4
+356	early	4
+357	early	2 4
+358	early	
+369	early	2 4
+1051	early	2 4
+371	early	2 4
+372	early	2 4
+373	early	2 4
+375	early	4
+378	early	
+379	early	2 4
+429	early	2 4
+410	early	2 4
+382	early	2 4
+385	early	2 4
+398	early	
+387	early	
+399	early	2 4
+383	early	2 4
+499	early	
+408	early	2 4
+416	early	2 4
+423	early	2 4
+431	early	2 4
+365	early	2 4
+436	early	
+443	early	2 4
+447	early	4 4
+449	early	2 4
+457	early	2 4
+462	early	2 4
+482	early	2 4
+464	early	2 4
+498	early	2 4
+511	early	2 4
+465	early	2 4
+470	early	4
+666	early	1
+473	early	2 4
+474	early	2 4
+477	early	2 4
+480	early	2 4
+500	early	2 4
+503	early	2
+501	early	2 4
+502	early	2 4
+509	early	2 4
+510	early	2 4
+512	early	2 4
+513	early	2 4
+515	early	2 4
+732	early	2 4
+516	early	2 4
+524	early	2 4
+374	early	2 4
+507	early	2 4
+520	early	2 4
+521	early	2 4
+522	early	2 4
+523	early	2 4
+523	early	4
+525	early	2 4
+526	early	2 4
+527	early	2 4
+528	early	2 4
+529	early	2 4
+530	early	2 4
+531	early	
+532	early	2 4
+442	early	2 4
+504	early	2 4
+384	early	2 4
+537	early	2 4
+361	early	2 4
+363	early	2 4
+538	early	2 4
+1049	early	2 4
+539	early	2 4
+540	early	2 4
+541	early	1 4
+545	early	2 4
+551	early	2 4
+553	early	1 4
+555	early	1
+558	early	2 4
+585	early	2 4
+559	early	2 4
+560	early	2 4
+561	early	2 4
+562	early	2 4
+566	early	2 4
+567	early	2 4
+568	early	2 4
+569	early	2 4
+578	early	2 4
+406	early	2 4
+587	early	2 4
+591	early	
+592	early	4
+592	early	4
+573	early	4 4
+504	early	1 4
+388	early	4 4
+608	early	4 4
+608	early	4
+609	early	2 4
+649	early	4 4
+614	early	2 4
+554	early	2 4
+628	early	2 4
+635	early	2 4
+711	early	2 4
+712	early	2 4
+713	early	2 4
+714	early	2 4
+715	early	2 4
+716	early	2 4
+717	early	2 4
+632	early	2 4
+633	early	2 4
+643	early	2 4
+472	early	2 4
+677	early	2 4
+681	early	2 4
+681	early	4
+686	early	2 4
+692	early	4
+698	early	4
+696	early	4
+697	early	4
+923	early	4
+971	early	2 4
+926	early	4
+1046	early	4
+485	early	2 4
+486	early	2 4
+487	early	2 4
+488	early	2 4
+1048	early	2 4
+489	early	2 4
+707	early	2 4
+645	early	4 4
+1081	early	4
+1083	early	2 4
+1080	early	2 4
+1097	early	2 4
+723	early	4 4
+722	early	4
+603	early	2 4
+737	early	2 4
+736	early	2 4
+1043	early	2 4
+735	early	2 4
+734	early	2 4
+321	early	2 4
+741	early	2 4
+742	early	2 4
+743	early	2 4
+744	early	2 4
+745	early	2 4
+746	early	2 4
+747	early	2 4
+748	early	2 4
+749	early	2 4
+739	early	2 4
+750	early	2 4
+750	early	4
+751	early	4 4
+752	early	2 4
+753	early	2 4
+763	early	2 4
+768	early	2 4
+769	early	2 4
+770	early	2 4
+779	early	2 4
+751	early	4
+790	early	
+494	early	2 4
+810	early	2 4
+813	early	2 4
+814	early	2 4
+815	early	2 4
+816	early	2 4
+817	early	
+818	early	2 4
+819	early	2 4
+1069	early	2 4
+820	early	2 4
+821	early	2 4
+825	early	2 4
+830	early	2 4
+835	early	2 4
+800	early	2 4
+801	early	2 4
+802	early	2 4
+803	early	2 4
+804	early	2 4
+805	early	2 4
+806	early	2 4
+842	early	2 4
+843	early	2 4
+651	early	2 4
+851	early	2 4
+852	early	2 4
+853	early	2 4
+854	early	2 4
+855	early	2 4
+856	early	2 4
+857	early	2 4
+858	early	2 4
+859	early	2 4
+860	early	2 4
+861	early	2 4
+862	early	2 4
+863	early	2 4
+864	early	2 4
+865	early	2 4
+870	early	2 4
+871	early	2 4
+881	early	2 4
+869	early	2 4
+889	early	2 4
+890	early	2 4
+906	early	2 4
+908	early	2 4
+914	early	2 4
+933	early	2 4
+935	early	2 4
+943	early	2 4
+944	early	2 4
+340	early	2 4
+404	early	2 4
+402	early	4
+946	early	2 4
+947	early	2 4
+951	early	2 4
+646	early	4 4
+647	early	4 4
+878	early	4 4
+972	early	2 4
+975	early	2 4
+973	early	2 4
+974	early	2 4
+941	early	2 4
+976	early	2 4
+977	early	2 4
+967	early	2 4
+978	early	2 4
+989	early	2 4
+1017	early	4 4
+640	early	4
+1003	early	2 4
+444	early	2 4
+546	early	2 4
+1008	early	2 4
+1009	early	2 4
+1010	early	2 4
+386	early	2 4
+657	early	2 4
+705	early	4
+1039	early	2 4
+1061	early	2 4
+1058	early	2 4
+1033	early	2 4
+1052	early	2 4
+1056	early	4 4
+1057	early	4
+1058	early	4
+1060	early	2 4
+1061	early	4
+733	early	2 4
+1095	early	2 4
+1068	early	2 4
+1069	early	2 4
+1071	early	2 4
+1072	early	2 4
+1073	early	2 4
+1074	early	2 4
+1075	early	2 4
+1081	early	2 4
+1103	early	2 4
+217	early	2 4
+746	a	4
+747	a	4
+567	a	1 1
+658	a	4 4 4
+659	a	4 4 4
+661	a	4 4
+677	a	4 1 4 4
+707	a	4
+645	a	2
+646	a	2
+923	a	2
+327	a	2
+648	a	2
+723	a	4 4 4 4
+498	a	4
+739	a	4 4
+487	a	4 4
+763	a	4
+758	a	4 4 4
+808	a	4 4 4
+812	a	4 4 4
+814	a	4
+1010	a	4 4
+737	b	4
+472	b	4
+779	b	4
+319	b	4 4
+830	b	4 4 4
+843	b	4
+851	c	4 4
+855	c	4 4
+856	c	4 4
+857	c	4 4 4
+858	c	4 4
+859	c	4 4
+860	c	4 4
+861	c	4 4
+862	c	4 4
+864	c	4 4
+865	c	4 4
+871	c	4
+869	c	4
+908	c	4
+834	c	4
+973	c	4 4 4 4 4
+315	c	4 4
+978	c	4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4
+821	c	4
+1068	c	4
+1069	c	4
+1074	c	4
+1075	c	4

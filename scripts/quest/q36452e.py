@@ -1,0 +1,23 @@
+# 36452 The Empress's Spear and Shield - end (Kisha, Ereve Forest Road)
+BOX_CLOSEABLE = 36
+KISHA = 1541141
+
+sm.setSpeakerType(3)
+sm.setParam(BOX_CLOSEABLE)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(KISHA)
+sm.sendNext("#face0#Hi. I'm Kisha. Let me tell you about the Trials.")
+sm.sendSay("#face0#Mihile's told you a bit about the Knights, I believe.")
+sm.sendSay("#face0#He holds the title of the Knight of Light, the most noble and honorable knight of his generation.")
+sm.sendSay("#face0#There are many Dawn Warriors, including Mihile, but only he can call himself the Knight of Light.")
+sm.sendSay("#face0#He's a bit stiff, but he's a brave man, worthy to be the Dawn Warriors' Chief Knight.")
+sm.sendSay("#face0#And I know he said that not everyone can be a knight, but he does hope you all succeed.")
+sm.sendSay("#face0#As does the Empress.")
+sm.sendSay("#face0#Oh, but before we go any further, let me tell you what to expect in the Trials.")
+sm.sendSay("#face0#As the name implies, they're a variety of different tests, all back to back.")
+sm.sendSay("#face0#That might sound overwhelming, but you should know, becoming a knight is no easy thing.")
+sm.sendSay("#face0#You need strength, of course, but also knowledge and dignity. And more than that, faith.")
+sm.sendSay("#face0#Please take the portal behind me to the waiting area.")
+sm.sendSay("#face0#And good luck!")
+sm.completeQuest(parentID)
+sm.dispose()

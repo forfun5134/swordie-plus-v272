@@ -1,0 +1,51 @@
+# 68553 [Sengoku Warriors] First Contact - end
+KANNA = 9131016
+KINO = 9110002
+PARAM = 36
+
+def say(speaker, text, first=False):
+    sm.setSpeakerType(3)
+    sm.setColor(1)
+    sm.setInnerOverrideSpeakerTemplateID(speaker)
+    sm.setParam(PARAM)
+    if first:
+        sm.sendNext(text)
+    else:
+        sm.sendSay(text)
+
+say(KANNA, "#face0#Hello, shamaness.", True)
+say(KINO, "#face0#Hello. Welcome to #bMushroom Shrine#k...")
+say(KINO, "#face0#Ah! Watch where you're stepping! I just swept there.")
+say(KANNA, "#face0#Ah! Sorry!")
+say(KINO, "#face0#Ack!")
+say(KANNA, "#face0#Sorry...")
+say(KINO, "#face0#Well, it's too late to do anything about it now. I'll just have to sweep again.")
+say(KINO, "#face0#Anyway... Oh, that outfit of yours is strange.")
+say(KANNA, "#face0#Is it...?")
+say(KINO, "#face0#You know... It almost reminds me of the #bancient warriors#k from a book I read.")
+say(KANNA, "#face0#That's strange.")
+say(KINO, "#face0#In the book, a #rDemon King tried to steal the power of the gods#k, and warriors #bblessed by the Five Planets#k tried to stop him.")
+say(KINO, "#face0#I always thought it was just a legend...")
+say(KINO, "#face0#Oh, I'm being silly. It's not as if you're one of the ancient warriors from that book. Come to think of it, my outfit is also pretty old-fashioned.")
+say(KINO, "#face0#Really, only #bDaidarabotchi#k knows what really happened.")
+say(KANNA, "#face0#Is that someone's name?")
+say(KINO, "#face0#Uh... Um... Well, it's kind of an old name, but...I'm surprised you don't know about #bDaidarabotchi#k.")
+say(KINO, "#face0#Most people who come to visit already know of her. Daidarabotchi is one of the guardians who watch over #bZipangu#k.")
+say(KINO, "#face0#She also happens to be the deity that this shrine is dedicated to.")
+say(KANNA, "#face0#The truth is, my friends and I were caught up in a mysterious light, and when it faded, we were here.")
+say(KANNA, "#face0#It seems like we experienced some kind of dimensional shift. I'm afraid we don't know much about your world. I apologize if I have insulted you with my ignorance.")
+say(KINO, "#face0#A dimensional shift, huh?")
+say(KINO, "#face0#Oh! Was that the shining light I saw to the west several months ago?")
+say(KINO, "#face0#Maybe it's just a coincidence, but...one of #bDaidarabotchi's#k powers is control over dimensions.")
+say(KANNA, "#face0#Really?! I'd like to meet this #bDaidarabotchi#k! Where can I find her?")
+say(KINO, "#face0#I'm sorry, but #bDaidarabotchi#k fell into a deep slumber a very, very long time ago. For as long as I've been here, she's shown no sign of waking up.")
+say(KANNA, "#face0#(Even though she's told me some surprising tales, it seems like she's being pretty open with me.)")
+say(KANNA, "#face0#(Maybe she can answer some more specific questions.)")
+sm.completeQuest(parentID)
+sm.setSpeakerType(4)
+sm.setSpeakerID(KINO)
+sm.setParam(37)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(KINO)
+sm.sendNext("#face5#Is there anything else you want to know about #bMaple World#k?\r\n\r\n#b#L0#I'd like to learn the lay of the land.#l\r\n#L2#Have you ever heard of 'Transcendent' beings?#l\r\n#L3#What about other dimensions?#l\r\n#L4#Do you know any way to travel between dimensions?#l #k\r\n#L5#I don't have any further questions.#l")
+sm.dispose()

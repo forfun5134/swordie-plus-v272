@@ -1,0 +1,58 @@
+# 68551 [Sengoku Warriors] Picking up the Pieces - start
+KANNA = 9131016
+HARUAKI = 9401179
+SAKUNO = 9401178
+PARAM = 37
+
+def say(speaker, text, first=False):
+    sm.setSpeakerType(3)
+    sm.setColor(1)
+    sm.setInnerOverrideSpeakerTemplateID(speaker)
+    sm.setParam(PARAM)
+    if first:
+        sm.sendNext(text)
+    else:
+        sm.sendSay(text)
+
+sm.forcedFlip(True)
+sm.sendDelay(1200)
+sm.sendDelay(1400)
+say(HARUAKI, "#face0#I'm sure you all have questions about what happened at Honnou-ji #bthat day#k.", True)
+sm.sendDelay(600)
+say(HARUAKI, "#face0#You know better than I what happened after the #bdimensional shift#k, of course, but perhaps I can provide some insight into why it happened.")
+say(HARUAKI, "#face0#Where to begin...")
+sm.sendDelay(900)
+say(HARUAKI, "#face0#Not everyone here has experience with magic, so before I get into the nitty-gritty of #rOda's#k ritual, I should explain what #bmana#k actually is.")
+sm.sendDelay(600)
+say(HARUAKI, "#face0#Most people think of #bmana#k as the personal soul energy used to cast spells and magic, but it's so much more than that. Mana is the #benergy and will#k of everything, both living and inanimate.")
+say(HARUAKI, "#face0#Taken all together--the #bmana#k not of not just every person, but everything--it is even greater. It is the #bWill of the World#k itself.")
+say(HARUAKI, "#face0#The #bWill of the World#k is governed by the principles of #bthe Five Planets#k. It is through these principles that we are able to harness its power.")
+say(HARUAKI, "#face0#This explains why #bmana#k exists in the world all around us, and why some rituals, such as the ones used in #bspirit magic#k, can control it to such great effect.")
+sm.sendDelay(500)
+sm.sendDelay(2000)
+say(HARUAKI, "#face0#Now, about this #rDemon King#k that #rNobunaga#k is eager to become. It's a dreadful creature that rules over everyone with cruelty. A real #revil incarnate#k type.")
+say(HARUAKI, "#face0#Don't ask me why anyone would want to become the #rDemon King#k, though...")
+say(HARUAKI, "#face0#But #rOda Nobunaga#k had the ambition to become the #rDemon King#k, and to do this he would have to control #bmana#k in its truest form, the #bWill of the World#k.")
+say(HARUAKI, "#face0#This is why he needed the #bPrincess#k, who herself is a powerful #bspirit medium#k.")
+say(HARUAKI, "#face0#The ritual would require him to channel massive amounts of mana into a #rmana vortex#k that could cross the barriers between dimensions. For all his might, this was beyond #rNobunaga's#k power, but such power is the #bPrincess's birthright#k.")
+say(HARUAKI, "#face0#He wished to use that vortex to open a #bdimensional gate#k and summon the #bworld guardians#k to #bHinomaru#k.")
+sm.sendDelay(1200)
+sm.sendDelay(1400)
+say(KANNA, "#face0#Is that like a spirit guardian...?")
+sm.sendDelay(600)
+say(HARUAKI, "#face0#Well, that's not too far off.")
+say(HARUAKI, "#face0#There exist #bTranscendent beings#k who protect our world of #bHinormaru#k.\r\n\r\n#rNobunaga#k wished to summon them and absorb their #bauthority and power#k.")
+sm.sendDelay(900)
+say(HARUAKI, "#face0#...He probably already had #rpower to equal them#k.")
+say(HARUAKI, "#face0#The spell he was casting was an #rAscension ritual#k. With it, he would achieve an even higher state of being than the #bworld guardians#k.")
+sm.sendDelay(600)
+say(HARUAKI, "#face0#But thanks to your efforts, the ritual was disrupted. What we didn't expect is that it would #ropen a crack between the dimensions#k.")
+say(HARUAKI, "#face0#Instead of summoning the #bguardians#k, we were all #btransported to Maple World#k. Everyone's personal #bmana#k must have interfered with their passage, which is why we all ended up landing in a different time and place.")
+say(HARUAKI, "#face0#Everything that happened after, I'm sure you and the #bPrincess#k already know.")
+sm.sendDelay(900)
+say(SAKUNO, "#face0##bHaruaki#k, forgive me if I ask for too much, but will you help the #bthe Sengoku Warriors#k face this strange world?")
+say(HARUAKI, "#face0#Naturally. We're all in this together, aren't we?")
+say(HARUAKI, "#face0#Besides, I have unfinished business with my former student, #rRanmaru#k. It would be my pleasure to help out however I can.")
+sm.startQuestNoCheck(parentID)
+sm.completeQuest(parentID)
+sm.dispose()

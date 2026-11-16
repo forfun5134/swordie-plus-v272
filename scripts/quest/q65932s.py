@@ -1,0 +1,12 @@
+# 65932 Homeward Bound: the race back up the mountain
+execfile("scripts/quest/_moxuan_story.py")
+line(XIAO_XIAO, "#face0#I didn't really consider that we'd have climb the mountain again after running around all day for the mission.", True, param=BOX_CLOSEABLE)
+line(MO_XUAN, "#face1#It's just another part of our training.", param=BOX_CLOSEABLE)
+line(XIAO_XIAO, "#face0#Maybe Feng was right. You're kind of blinding...", param=BOX_CLOSEABLE)
+line(MO_XUAN, "#face0#If you'd prefer, we could do lunges all the way up.", param=BOX_CLOSEABLE)
+line(XIAO_XIAO, "#face2#No thank you! Besides, we need to get back to report to Master in a hurry.", param=BOX_CLOSEABLE)
+line(XIAO_XIAO, "#face3#Don't you think he'll be proud when we will tell him that we not only took care of the beasts, but also helped do some repairs?", param=BOX_CLOSEABLE)
+line(MO_XUAN, "#face1#Of course.", param=BOX_CLOSEABLE)
+line(XIAO_XIAO, "#face3#Then let's get going! Race you to the waterfall, Brother!", param=BOX_CLOSEABLE)
+sm.startQuest(parentID)
+sm.dispose()

@@ -1,0 +1,27 @@
+# GMS v272's Event List groups (NEW_EVENT_LIST, client reader 0x1410becc0), in GMS's order (gms-1111-v272-1111-night
+# 2356 Channel 1 00:07:32.862; the same 21 groups in every v272 log from 11-11 22:31 on). category: the group number the
+# client sends back with a click (EVENT_LIST_ENTRY_REQUEST); tab: the star menu tab (chal, hot, main, pass, spec,
+# premium); shown: the group's own folder in the window; section: 0 events, 1 shops, 2 the Cash Shop links.
+# Text: bytes outside printable ASCII are written \xHH.
+category	tab	title	subtitle	shown	section
+0	premium	PC\x81\xCB\xF0\xE9 \x81\xCC\xDD\xF4\x81\xCB\xF2\xE4\x81\xCD\xCA\xF8		1	0
+1	chal	Challenger World		1	0
+2	hot	Burning Event		1	0
+3	hot			1	0
+4	main	Operation Ultima		1	0
+5	pass	Event Pass		0	0
+6	pass	Genesis Pass		1	0
+7				0	0
+8				0	0
+9	chal	Challenger World		0	0
+10				0	0
+11		Maple Invasion!		0	0
+12				0	0
+13	premium			0	0
+14	spec	Quanah		1	0
+100				0	1
+200	hot			1	2
+201				0	2
+203		Luna Crystal		1	2
+298				0	2
+299				0	2

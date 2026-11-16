@@ -1,0 +1,37 @@
+# Vallora : Somewhere in Vallora (993267328) - Ren story scene
+LOTUSHA = 3006673
+FLORA_SOLDIER = 3006676
+RHENOS = 3006680
+SOMEWHERE_ON_THE_MOUNTAIN_PATH_993267329 = 993267329
+
+sm.lockInGameUI(True, False)
+sm.blind(1, 255, 0, 0, 0, 0, 0)
+sm.forcedFlip(True)
+rhenos = sm.sendNpcController(RHENOS, -1603, 400)
+sm.showNpcSpecialActionByObjectId(rhenos, "summon", 0)
+lotusha = sm.sendNpcController(LOTUSHA, -1564, 300)
+sm.showNpcSpecialActionByObjectId(lotusha, "summon", 0)
+flora_soldier = sm.sendNpcController(FLORA_SOLDIER, -1650, 300)
+sm.showNpcSpecialActionByObjectId(flora_soldier, "summon", 0)
+flora_soldier2 = sm.sendNpcController(FLORA_SOLDIER, -1700, 300)
+sm.showNpcSpecialActionByObjectId(flora_soldier2, "summon", 0)
+sm.zoomCamera(0, 2500, 0, -1400, 400)
+sm.blind(1, 255, 0, 0, 0, 0, 2)
+sm.sendDelay(1200)
+sm.blind(0, 0, 0, 0, 0, 1000, 0)
+sm.sendDelay(1400)
+sm.forcedFlip(False)
+sm.forcedMove(False, 250)
+sm.sendDelay(100)
+sm.zoomCamera(500, 1500, 500, -1200, 300)
+sm.sendDelay(200)
+sm.sendDelay(2500)
+sm.blind(1, 255, 0, 0, 0, 500, 2)
+sm.sendDelay(500)
+sm.hideNpcByObjectId(rhenos, True)
+sm.hideNpcByObjectId(lotusha, True)
+sm.hideNpcByObjectId(flora_soldier, True)
+sm.hideNpcByObjectId(flora_soldier2, True)
+sm.lockInGameUI(False, True)
+sm.warp(SOMEWHERE_ON_THE_MOUNTAIN_PATH_993267329)
+sm.dispose()

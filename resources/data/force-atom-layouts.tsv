@@ -1,0 +1,83 @@
+# createForceAtom: what follows the type for each client force atom type (CREATE_FORCE_ATOM). Types not listed read
+# one target and no tail. targets: skill_only, none, none_skill, list, list_rect (default: single). tail: see ForceAtomLayout.Tail.
+type	targets	tail
+0	none	
+2	list	forced_or_position
+3	list	forced_or_position
+4		position
+7	list	rect
+9	none	rect
+11	list	rect_bullet
+12	list	
+13	list	
+14	none	
+15		rect_summon
+16		position
+17	list	arrive
+18		forced_rect_zero
+19	list	
+20	list	position
+23	list	
+24	list	minus_one
+25	list	forced_or_position
+26		position
+27	list	rect_zero
+28	list	rect_time
+29	none_skill	rect_forced
+30	list	position
+32	list	
+33		position
+34	list	rect_time
+35	none	forced
+36	skill_only	arrive_rect_both
+37	skill_only	zero_rect_forced
+38	list	
+39	list	arrive_rect
+40	list	
+41	list	
+42	none_skill	rect
+47	list	
+48	list	
+49	list	bullet_owner_rect
+50		forced_mob
+52	list	
+53	list	
+54	list	
+55	list	
+56	list	
+57	list	rect_mode_position
+58	list	rect_mode_position
+60	list	
+61		position
+62	list	
+64	list	position
+65	list	
+67	list	position
+68	list	
+69		forced_or_position
+72	list	
+73	list	
+74		forced_or_position
+75	list	
+76	list	forced_or_position
+77	list	arrive
+84	list	
+85		forced_or_position
+86	list	rect_mode_position
+87	list	rect_mode_position
+89	skill_only	arrive_rect_both
+90	list	arrive_rect
+91	skill_only	zero_rect_forced
+92	list	
+93	list	forced_or_position
+94		forced_or_position
+95	list	forced_or_position
+97	list	forced_or_position
+101	list	forced_or_position
+110	list	forced_or_position
+111		forced_or_position
+112	list	forced_or_position
+113		forced_or_position
+114	list_rect	
+115	list	
+116	list	

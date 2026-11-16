@@ -1,0 +1,12 @@
+# id 22748 (Nero's Training 3), field 101020407
+sm.setSpeakerType(3)
+sm.setParam(36)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(1531003)
+sm.sendNext("#face1#Do you have them all? Gimme, gimme.")
+sm.sendSay("#face1#Woo! Cold Eye tails! Three Moon will make some awesome soup from this.\r\n\r\n#b#i2010045#  #t2010045#")
+chr.consumeItem(4000023, 10)
+sm.giveItem(2010045)
+sm.completeQuestNoRewards(parentID)
+sm.giveExp(12500)
+sm.sendPrev("#face0#You're getting there, Kinesis. Once you get to #bLevel 30#k I can send you back to Three Moon.")

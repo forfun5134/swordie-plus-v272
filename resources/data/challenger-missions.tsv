@@ -1,0 +1,114 @@
+# Challenger World missions (ChallengerMissions, setting challenger_world): the GMS v272 event page's points (pts),
+# Challenger Coins (coins) and Advanced Challenger Coins (acc); quest ids from Quest.wz (worldList 48, 49, 52, 54).
+# kind level: key = the level reached. kind boss: key = the BossCooldown of the clear (alone, or in a party of one),
+# also = harder BossCooldowns that count for it, quest = the mission quest, done = its "[Challenger] Defeat ..." quest.
+# kind weekly: one of the three a week (reset Wednesday 00:00 UTC), key = what is counted, also = how many.
+# kind seasonal: key = the condition, also = its amount (ChallengerGoals; ability_line and genesis not tracked yet,
+# job_nodes_30 / boost_nodes_60 are V Matrix skill and boost nodes); the emblem and
+# secondary Legendary rows give 1,500 coins in a Heroic world and 1,000 in an Interactive one, the Unique+ Bonus
+# Potential rows are Interactive only. Each mission counts once per account.
+kind	key	also	quest	done	pts	coins	acc	note
+level	260		506048		3000	3000	0	Reach Lv. 260
+level	261		506049		300	300	0	Reach Lv. 261
+level	262		506050		300	300	0	Reach Lv. 262
+level	263		506051		300	300	0	Reach Lv. 263
+level	264		506052		300	300	0	Reach Lv. 264
+level	265		506053		300	300	0	Reach Lv. 265
+level	266		506054		300	300	0	Reach Lv. 266
+level	267		506055		300	300	0	Reach Lv. 267
+level	268		506056		300	300	0	Reach Lv. 268
+level	269		506057		300	300	0	Reach Lv. 269
+level	270		506058		700	600	0	Reach Lv. 270
+level	271		506059		700	600	0	Reach Lv. 271
+level	272		506060		700	600	0	Reach Lv. 272
+level	273		506061		700	600	0	Reach Lv. 273
+level	274		506062		700	600	0	Reach Lv. 274
+level	275		506063		1000	900	0	Reach Lv. 275
+level	276		506064		1000	900	0	Reach Lv. 276
+level	277		506065		1000	900	0	Reach Lv. 277
+level	278		506066		1000	900	0	Reach Lv. 278
+level	279		506067		1000	900	0	Reach Lv. 279
+level	280		506068		1500	1200	0	Reach Lv. 280
+level	281		506069		1500	1200	0	Reach Lv. 281
+level	282		506070		1500	1200	0	Reach Lv. 282
+level	283		506071		1500	1200	0	Reach Lv. 283
+level	284		506072		1500	1200	0	Reach Lv. 284
+level	285		506073		2000	1500	0	Reach Lv. 285
+level	286		506074		2000	1500	0	Reach Lv. 286
+level	287		506075		2000	1500	0	Reach Lv. 287
+level	288		506076		2000	1500	0	Reach Lv. 288
+level	289		506077		2000	1500	0	Reach Lv. 289
+level	290		506078		5000	2500	0	Reach Lv. 290
+boss	ZakumHard		506123	506083	100	100	0	Zakum (Chaos)
+boss	PierreHard		506124	506084	200	100	0	Pierre (Chaos)
+boss	VonBonHard		506125	506085	200	100	0	Von Bon (Chaos)
+boss	QueenHard		506126	506086	200	200	0	Crimson Queen (Chaos)
+boss	VellumHard		506127	506087	250	200	0	Vellum (Chaos)
+boss	MagnusHard		506128	506088	250	200	0	Magnus (Hard)
+boss	PapulatusHard		506129	506089	300	200	0	Papulatus (Chaos)
+boss	Lotus		506130	506090	400	200	0	Lotus (Normal)
+boss	Damien		506131	506091	400	200	0	Damien (Normal)
+boss	GuardianAngelSlime		506132	506092	500	200	0	Guardian Angel Slime (Normal)
+boss	LucidEasy		506133	506093	500	200	0	Lucid (Easy)
+boss	WillEasy		506134	506094	500	200	0	Will (Easy)
+boss	Lucid		506135	506095	1000	300	0	Lucid (Normal)
+boss	Will		506136	506096	1000	300	0	Will (Normal)
+boss	Gloom		506137	506097	1000	300	0	Gloom (Normal)
+boss	Darknell		506138	506098	1000	300	0	Darknell (Normal)
+boss	LotusHard	LotusExtreme	506139	506099	1500	400	0	Lotus (Hard)
+boss	DamienHard		506140	506100	1500	400	0	Damien (Hard)
+boss	LucidHard		506141	506101	2000	600	0	Lucid (Hard)
+boss	VerusHilla		506142	506102	2000	600	0	Verus Hilla (Normal)
+boss	Kai		506143	506103	1000	300	0	Kai (Normal)
+boss	WillHard		506144	506104	2500	600	0	Will (Hard)
+boss	GuardianAngelSlimeChaos		506145	506105	2500	600	0	Guardian Angel Slime (Chaos)
+boss	GloomHard		506146	506106	2500	600	0	Gloom (Chaos)
+boss	VerusHillaHard		506147	506107	3000	1000	0	Verus Hilla (Hard)
+boss	DarknellHard		506148	506108	3000	1000	0	Darknell (Hard)
+boss	Mayrin		506149	506109	5000	1200	10	Mayrin (Normal)
+boss	BlackMage		506150	506110	6000	1400	20	Black Mage (Hard)
+boss	Seren		506151	506111	6000	1400	20	Chosen Seren (Normal)
+boss	Kalos		506152	506112	7000	2000	30	Kalos the Guardian (Easy): every Kalos clear counts as Easy here
+boss	FirstAdversary		506153	506113	7000	2000	30	First Adversary (Easy): every clear counts as Easy here
+boss	SerenHard	SerenExtreme	506154	506114	7000	2000	30	Chosen Seren (Hard)
+boss	MayrinHard		506155	506115	9000	3000	60	Mayrin (Hard)
+boss	Kaling		506156	506116	9000	3000	60	Kaling (Easy)
+boss	FirstAdversaryNormal		506157	506117	9000	3000	60	First Adversary (Normal): no clear of its own here yet
+boss	KalosNormal		506158	506118	9000	3000	60	Kalos the Guardian (Normal): no clear of its own here yet
+weekly	hunt	5000	506011		0	1500	0	Defeat 5,000 enemies near your level (within 20 levels)
+weekly	monster_park	6	506012		0	1500	0	Complete Monster Park 6 times
+weekly	symbol_daily	12	506013		0	1500	0	Complete a Symbol Daily Quest 12 times
+seasonal	ability_unique		506014		0	100	0	
+seasonal	ability_legendary		506015		0	300	0	
+seasonal	ability_line		506016		0	500	0	
+seasonal	arcane_total	60	506017		0	100	0	
+seasonal	arcane_total	80	506018		0	300	0	
+seasonal	arcane_total	100	506019		0	500	0	
+seasonal	arcane_total	120	506020		0	1000	0	
+seasonal	sacred_total	20	506021		0	100	0	
+seasonal	sacred_total	25	506022		0	100	0	
+seasonal	sacred_total	30	506023		0	300	0	
+seasonal	sacred_total	35	506024		0	300	0	
+seasonal	sacred_total	40	506025		0	500	0	
+seasonal	emblem_legendary		506026		0	1500	0	Heroic 1,500, Interactive 1,000
+seasonal	secondary_legendary		506027		0	1500	0	Heroic 1,500, Interactive 1,000
+seasonal	emblem_bonus_unique		506028		0	500	0	Interactive only
+seasonal	secondary_bonus_unique		506029		0	500	0	Interactive only
+seasonal	job_nodes_30	2	506030		0	100	0	
+seasonal	job_nodes_30	4	506031		0	300	0	
+seasonal	boost_nodes_60	2	506032		0	100	0	
+seasonal	boost_nodes_60	4	506033		0	300	0	
+seasonal	hexa_stat	1	506034		0	300	0	
+seasonal	hexa_fragments	300	506035		0	100	0	
+seasonal	hexa_fragments	600	506036		0	300	0	
+seasonal	hexa_fragments	900	506037		0	300	0	
+seasonal	hexa_fragments	1200	506038		0	500	0	
+seasonal	hexa_fragments	1500	506039		0	500	0	
+seasonal	hexa_fragments	1800	506040		0	1000	0	
+seasonal	combat_power	10000000	506041		0	100	0	
+seasonal	combat_power	30000000	506042		0	300	0	
+seasonal	combat_power	50000000	506043		0	300	0	
+seasonal	combat_power	70000000	506044		0	500	0	
+seasonal	combat_power	100000000	506045		0	1000	0	
+seasonal	genesis	1	506046		0	500	0	
+seasonal	genesis	2	506047		0	1000	0	

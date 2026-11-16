@@ -1,0 +1,32 @@
+# Quanah's equipment skills, Item.wz GL_JewelOption.img 020000-020012: an equip's skill option byte holds the 1-based
+# index (020000 = 1); each option on a worn equip raises its skill a level ("Can be stacked up to Lv. 3 as an equipment
+# skill", String.wz Skill). The order follows GMS v272: a top with options 7, 3 gave Snipe (3) and the next top's 4,
+# 7, 9 took it away and raised Chain Lightning (4) to level 2 (gms-1112-v272-friend1112c Quanah World Bosses
+# 22:15:31.252, 22:22:59.973, the attacks' levels from 22:25:08.491). attack: the skill the client attacks with
+# (Skill.wz multiAttackInfo; Bolt Barrage hits as 80013198). The enhanced skills have no option: they take their base
+# skill's level (Skill.wz 80013218 extraSkillInfo lists the five base skills, then their enhanced ones, then the
+# projections). program: the Battlesim Simulation Program whose projection the skill is (GL_QuanahDungeon codes 16-20).
+option	skill	attack	program	name
+1	80013207	80013207	0	[Hologram] Registry
+2	80013192	80013192	0	[Hologram] Raging Blow (warrior)
+3	80013194	80013194	0	[Hologram] Snipe (bowman)
+4	80013196	80013196	0	[Hologram] Chain Lightning (magician)
+5	80013200	80013200	0	[Hologram] Showdown (thief)
+6	80013202	80013202	0	[Hologram] Cannon Barrage (pirate)
+7	80013204	80013204	0	White Hole
+8	80013206	80013206	0	Dimensional Leap
+9	80013213	80013213	0	[Hologram] Critical Damage Enhancement
+10	80013214	80013214	0	[Hologram] Damage Enhancement
+11	80013215	80013215	0	[Hologram] Attack Power & Magic ATT Enhancement
+12	80013216	80013216	0	[Hologram] Boss Damage Increase Enhancement
+13	80013217	80013217	0	[Hologram] Ignore Defense Enhancement
+0	80013193	80013193	0	[Hologram] Worldreaver
+0	80013195	80013195	0	[Hologram] Ultimate Snipe
+0	80013197	80013198	0	[Hologram] Bolt Barrage
+0	80013201	80013201	0	[Hologram] Shurrikane
+0	80013203	80013203	0	[Hologram] Max Cannon Rainbow
+0	80013260	80013260	80013259	Type-W Projection - Shadow Attack ([Hologram] Worldreaver)
+0	80013262	80013263	80013261	Type-M Projection - Shadow Attack ([Hologram] Bolt Barrage)
+0	80013266	80013266	80013265	Type-B Projection - Shadow Attack ([Hologram] Ultimate Snipe)
+0	80013268	80013268	80013267	Type-T Projection - Shadow Attack ([Hologram] Shurrikane)
+0	80013270	80013270	80013269	Type-P Projection - Shadow Attack ([Hologram] Rolling Rainbow)

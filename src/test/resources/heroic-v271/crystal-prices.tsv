@@ -1,0 +1,7 @@
+# Existing Interactive price inputs are preserved; this fixture does not retune the server's boss tables.
+# Factor source: Nexon v233; the revised design retains 5x through v271.
+# Values below are anchored to the existing Interactive baseline, not claimed to re-verify every retail boss table.
+bossId	difficulty	storedBase	interactiveValue	heroicValue	sourceURL	sourceVersion
+8800022	easy	200000	200000	1000000	https://www.nexon.com/maplestory/news/update/4803/updated-july-5-v-233-destiny-remastered-patch-notes	v233 factor; server 846a345 input
+8800002	normal	612500	612500	3062500	https://www.nexon.com/maplestory/news/update/4803/updated-july-5-v-233-destiny-remastered-patch-notes	v233 factor; server 846a345 input
+8800102	chaos	16200000	16200000	81000000	https://www.nexon.com/maplestory/news/update/4803/updated-july-5-v-233-destiny-remastered-patch-notes	v233 factor; server 846a345 input

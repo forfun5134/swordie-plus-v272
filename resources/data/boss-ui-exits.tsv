@@ -1,0 +1,43 @@
+# The ways out of a boss that send a character the boss window moved there back to the map it pressed Move to Boss in
+# (quest-ex 7265 mapR), with the notice (BossUiEntry.ReturnText). field = the map the way out is in, script = its
+# portal or NPC script (Map.wz / Npc.wz). Most are the Map.wz BPReturn_ portals of the boss window's maps.
+# source: the GMS v272 log that shows the return, else the Map.wz name.
+field	script	text	source
+105100401	balog_end	SLASH	gms-1111-v272-1111-night 2234 Channel 1 23:29:30.940
+211042300	BPReturn_Zakum	SLASH	gms-1111-v272-1111-night 2234 Channel 1 23:25:44.398
+240050400	hontale_out	OR	gms-1111-v272-1111-night 2356 Channel 1 24:32:23.102
+262030000	BPReturn_Hillah	SLASH	gms-1111-v272-1111-night 2356 Channel 1 24:30:42.613
+211070000	BPReturn_Vanleon	SLASH	gms-1111-v272-1111-night 2356 Channel 1 24:33:48.503
+272020110	BPReturn_Akayrum	SLASH	gms-1111-v272-1111-night 2356 Channel 1 24:35:28.578
+401060000	BPReturn_Magnus2	SLASH	gms-1111-v272-1111-night 2356 Channel 1 24:28:18.850
+270050000	PPinkOut_Match	SLASH	gms-1111-v272-1111-night 2356 Channel 1 24:39:43.670
+271040000	out_cygnusGarden	OR	gms-1111-v272-1111-night 2356 Channel 1 24:43:30.468
+105300303	BPReturn_Demian	SLASH	Map.wz
+863010000	BPReturn_vellud	SLASH	Map.wz
+807300100	BPReturn_ranmaru	SLASH	gms-1111-v272-1111-night 2356 Channel 1 24:38:49.231
+811000999	BPReturn_nohime	SLASH	Map.wz
+450004000	BPReturn_Lucid	SLASH	Map.wz
+221030900	BPReturn_Caoong	SLASH	gms-1111-v272-1111-night 2356 Channel 1 24:36:09.248
+220080000	BPReturn_papul1	SLASH	gms-1111-v272-1111-night 2356 Channel 1 24:37:39.187
+220080000	BPReturn_papul2	SLASH	Map.wz
+450007240	BPReturn_Will	SLASH	Map.wz
+450011990	BPReturn_JinHill	SLASH	Map.wz
+450012500	BPReturn_BM	SLASH	Map.wz
+450009301	BPReturn_dusk	SLASH	Map.wz
+450012200	BPReturn_dunkel	SLASH	Map.wz
+410000670	BPReturn_Seren	SLASH	Map.wz
+410000670	BPReturn_Seren2	SLASH	Map.wz
+410000670	BPReturn_Seren3	SLASH	Map.wz
+160000000	BPReturn_Slime	SLASH	Map.wz
+410005005	BPReturn_Kalos	SLASH	Map.wz
+410005005	BPReturn_Kalos2	SLASH	Map.wz
+410007025	BPReturn_Karing	SLASH	Map.wz
+410007601	BPReturn_Limbo	SLASH	Map.wz
+410013608	BPReturn_Bal1	SLASH	Map.wz
+410013608	BPReturn_Bal2	SLASH	Map.wz
+410007019	BPReturn_Adv1	SLASH	Map.wz
+993277350	BPReturn_Chrono	SLASH	Map.wz
+410007670	BPReturn_Ymir1	SLASH	Map.wz
+410007670	BPReturn_Ymir2	SLASH	Map.wz
+410013709	BPReturn_Luppi	SLASH	Map.wz
+993297000	BPReturn_Maerin	SLASH	Map.wz

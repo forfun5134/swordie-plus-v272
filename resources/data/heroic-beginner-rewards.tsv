@@ -1,0 +1,5 @@
+quest_id	min_level	prerequisite_quest	item_id	quantity	duration_ms	reward_kind	source_key
+61643	33	0	5002099	1	259200000	PET	owner-2026-11-05-v271-pet-5002099
+61643	33	0	1182286	1	0	EQUIP	nexon-v208-4374-v271-badge-1182286
+61649	60	0	1152207	1	0	EQUIP	heroic-v2513-video-coRKrOw6FA-v271-1152207
+61650	60	61649	1113304	1	0	EQUIP	heroic-v2513-video-KjmSoG4o_gI-owner-v271-1113304

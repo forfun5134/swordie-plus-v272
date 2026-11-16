@@ -1,0 +1,46 @@
+# Guild Castle : Duke Dylan Castle Lobby (870001005) - the office door opens and the Energy Stone shows itself
+QUEST = 66652
+STORY = 66704
+OFFICE = 870001001
+LOBBY = 870001000
+BOX_FLIP = 57
+
+if not sm.hasQuest(QUEST):
+    sm.warp(OFFICE if sm.hasQuestCompleted(QUEST) else LOBBY)
+    sm.dispose()
+sm.lockInGameUI(True, False)
+sm.removeAdditionalEffect()
+sm.blind(True, 255, 0, 0, 0, 0)
+sm.blind(True, 255, 0, 0, 0, 0, 2)
+sm.zoomCamera(0, 1000, 0, -670, -150)
+sm.sendDelay(500)
+sm.sendDelay(2000)
+sm.createFieldTextEffect("#e#fs18#Duke's Office", 100, 1000, 6, -50, -50, 1, 4, 0, 0, 0)
+sm.blind(True, 255, 0, 0, 0, 0)
+sm.sendDelay(1000)
+sm.blind(False, 0, 0, 0, 0, 2000)
+sm.sendDelay(1000)
+sm.sendDelay(1000)
+sm.forcedMove(False, 200)
+sm.sendDelay(1000)
+sm.setSpeakerType(3)
+sm.setParam(BOX_FLIP)
+sm.setColor(1)
+sm.sendNext("I don't sense anything here...")
+sm.showEffect("Effect/OnUserEff.img/emotion/oh", 0, 0, 0, 0, 0, True, 0)
+sm.sendDelay(1000)
+sm.sendDelay(1500)
+sm.showFadeTransition(1000, 0, 2000)
+sm.zoomCamera(0, 2000, 0, 0, -400)
+sm.removeOverlapScreen(1500)
+sm.sendDelay(1500)
+sm.sendNext("Energy... Stone?")
+sm.sendSay(".......")
+sm.sendDelay(500)
+sm.sendNext("I should move closer and check it out.")
+sm.completeQuest(QUEST)
+sm.setQuestEx(STORY, "office", "1")
+sm.setQuestEx(STORY, "door", "3")
+sm.lockInGameUI(False, True)
+sm.warp(OFFICE)
+sm.dispose()

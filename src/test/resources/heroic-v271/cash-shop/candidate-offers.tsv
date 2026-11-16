@@ -1,0 +1,27 @@
+sn	item_id	name	currency	price	period_days	kronos	term_end	limit_max	monthly	mileage_rate	expected
+160300004	5190001	Auto HP Potion Skill	NX	1000	90	yes		0	0	30	mixed NX/RP; pet skill route
+160300005	5190002	Expanded Auto Move Skill	NX	1000	90	yes		0	0	30	mixed NX/RP; pet skill route
+160300006	5190003	Auto Move Skill	NX	1000	90	yes		0	0	30	mixed NX/RP; pet skill route
+160300007	5190004	Expired Pickup Skill	NX	1000	90	yes	2023100414	0	0	30	expired: never sold
+160300008	5190005	Ignore Item Skill	NX	1000	90	yes		0	0	30	mixed NX/RP; pet skill route
+160300009	5190006	Auto MP Potion Skill	NX	1000	90	yes		0	0	30	mixed NX/RP; pet skill route
+160300010	5190010	Auto Buff Skill	NX	3500	90	yes		0	0	30	mixed NX/RP; pet skill route
+160300011	5190011	Auto Feed and Movement Skill	NX	1000	90	yes		0	0	30	mixed NX/RP; pet skill route
+160300012	5190009	Auto All Cure Skill	NX	1000	90	yes		0	0	30	mixed NX/RP; pet skill route
+160300001	5689000	Premium Water of Life	NX	2400	90	yes		0	0	0	NX only; ordinary revival
+110300069	5689000	Premium Water of Life	RP	2400	7	yes		0	0	0	RP; ordinary revival
+160300033	5689007	Petite Luna Water of Life (30 Days)	NX	13900	0	yes		0	0	30	mixed NX/RP; Petite Luna revival
+160300037	5689011	Special Petite Luna Water of Life (30 Days)	NX	2400	0	yes		0	0	30	mixed NX/RP; special Petite Luna revival
+160300003	5460000	Pet Snack	NX	2500	90	yes		0	0	30	mixed NX/RP
+110300050	5460000	Pet Snack	RP	2500	30	yes		1	1	0	RP; one per month
+160000276	5002815	Florian	NX	99000	0	yes		0	0	30	mixed NX/RP; Heroic Petite Luna pet
+160000277	5002816	Florence	NX	99000	0	yes		0	0	30	mixed NX/RP; Heroic Petite Luna pet
+160000278	5002817	Lil Flora	NX	99000	0	yes		0	0	30	mixed NX/RP; Heroic Petite Luna pet
+110300093	5002713	Green Chad (5002713)	RP	4900	0	yes		1	1	0	RP; one per month
+110300094	5002714	Pink Mel (5002714)	RP	4900	0	yes		1	1	0	RP; one per month
+110300095	5002715	Orange Leon (5002715)	RP	4900	0	yes		1	1	0	RP; one per month
+110300096	5000405	Green Chad (5000405)	RP	6400	0	no		1	1	0	wrong world: Interactive only
+110300097	5000406	Pink Mel (5000406)	RP	6400	0	no		1	1	0	wrong world: Interactive only
+110300098	5000407	Orange Leon (5000407)	RP	6400	0	no		1	1	0	wrong world: Interactive only
+110300099	5252030	Monster Park Additional Entry Ticket	RP	600	14	yes		20	1	0	RP; twenty per month
+87000122	5252030	Monster Park Additional Entry Ticket	MESO	7000000	14	yes		0	0	0	meso; sold by HeroicUtilityShop

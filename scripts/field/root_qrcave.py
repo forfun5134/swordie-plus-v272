@@ -1,0 +1,81 @@
+# Root Abyss : Abyssal Cave (910700300) - the Vellum scene of Guardians of the World Tree
+execfile("scripts/quest/_root_abyss.py")
+VELLUM = 1064017
+VELLUM_STONE = 1064028
+COLOSSAL_ROOT = 910700200
+STONE_ROCKS = (-250, 150, -100, 500, 0, 350)
+SCREEN_FLASH = "Effect/Direction11.img/rootabyssQuest/Scene1"
+
+
+def player(text):
+    setSpeaker(SPEAKER_BOX, 0, BOX_FLIP, 1)
+    sm.setOverrideSpeakerTemplateID(VELLUM)
+    return sm.sendSay(text)
+
+
+def vellum(text):
+    boxSpeaker(VELLUM_STONE, BOX, 1)
+    sm.setOverrideSpeakerTemplateID(VELLUM)
+    return sm.sendSay(text)
+
+
+if sm.hasQuest(30006):
+    sm.lockInGameUI(True, False)
+    sm.spawnNpc(VELLUM_STONE, 724, 440)
+    sm.showNpcSpecialActionByTemplateId(VELLUM_STONE, "summon")
+    sm.forcedInput(0)
+    sm.hideUser(True)
+    sm.sendDelay(1000)
+    sm.sendDelay(500)
+    sm.avatarOriented("Effect/BasicEff.img/dragonBlink")
+    sm.hideUser(False)
+    sm.sendDelay(1000)
+    player("What is this place...?")
+    sm.forcedInput(2)
+    sm.sendDelay(4500)
+    sm.forcedInput(0)
+    sm.moveCamera(400, 600, 443)
+    sm.sendDelay(2520)
+    vellum("Foolish creature! You dare challenge #rhis#k will?!")
+    player("Wh-Who?!")
+    sm.sendDelay(500)
+    stone = sm.getNpcObjectIdByTemplateId(VELLUM_STONE)
+    sm.showNpcSpecialActionByTemplateId(VELLUM_STONE, "appearance")
+    sm.sendDelay(5500)
+    sm.showEffect("Effect/Direction11.img/bellum/appearance", 0, 218, 0, 0, stone, True, 0)
+    sm.sendDelay(1800)
+    sm.removeNpc(VELLUM_STONE)
+    sm.spawnNpc(VELLUM, 940, 435)
+    sm.showNpcSpecialActionByTemplateId(VELLUM, "summon")
+    sm.sendDelay(3000)
+    vellum("#rHis#k majesty trusted me to be his Seal Guardian and YOU dare sully his plans. I am called #bVellum#k. You will not live to remember it!.")
+    player("Are you the one who put a seal on the World Tree?")
+    vellum("The seal was #rhis#k majesty's idea. I am merely acting on his will.")
+    player("Why do you keep saying 'him'? Are you talking about the one with the eyepatch?")
+    vellum("Silence! Your filthy mouth shall not even reference #rhis#k might!")
+    for x, delay in zip(STONE_ROCKS, (200, 300, 250, 400, 300, 3000)):
+        sm.showEffect("Effect/Direction11.img/effect/stone/0", 0, x, 0, -2, -2, True, 0)
+        sm.sendDelay(delay)
+    player("Looks like I'm going to have to use force!")
+    vellum("YOU use force on ME? Ha!")
+    sm.showNpcSpecialActionByTemplateId(VELLUM, "attack")
+    sm.sendDelay(2500)
+    sm.sendDelay(900)
+    sm.avatarOriented("Effect/Direction11.img/effect/skill/fire/0")
+    sm.forcedAction(25, 50000)
+    player("Ugh...")
+    sm.reservedEffect(False, 0, 0, SCREEN_FLASH)
+    vellum("Do you now understand the power before you?")
+    sm.reservedEffect(False, 0, 0, SCREEN_FLASH)
+    vellum("I am but ONE of the four Seal Guardians. You stand no chance against us.")
+    sm.reservedEffect(False, 0, 0, SCREEN_FLASH)
+    vellum("Now that you have fully grasped the meaningless nature of your existence, leave, and do not dare return. I am only merciful once.")
+    sm.reservedEffect(False, 0, 0, SCREEN_FLASH)
+    sm.sendDelay(1000)
+    sm.reservedEffect(False, 0, 0, SCREEN_FLASH)
+    sm.hideUser(True)
+    sm.sendDelay(1000)
+    sm.avatarOriented("Effect/BasicEff.img/Teleport")
+    sm.lockInGameUI(False, True)
+    sm.warpInstanceOut(COLOSSAL_ROOT, 0)
+sm.dispose()

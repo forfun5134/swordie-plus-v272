@@ -1,0 +1,72 @@
+# Rule: Heroic enhancement items are not sold for NX. IDs/names: local v271 String.wz/Cash.img.xml and Consume.img.xml. Equipment fixtures explicitly model cosmetic/combat definitions.
+itemId	allowedHeroic	classification
+5062028	false	Glowing Cube
+5062029	false	Bright Cube
+5062505	false	Bonus Glowing Cube
+5062506	false	Bonus Bright Cube
+2710033	false	Mystical Cube
+2710029	false	Hard Cube
+2710030	false	Solid Cube
+2049401	false	Potential Scroll
+2048716	false	Powerful Rebirth Flame
+2048717	false	Eternal Rebirth Flame
+2048753	false	Black Rebirth Flame
+2470003	false	Golden Hammer
+2530000	false	Lucky Day Scroll
+5064000	false	Shielding Ward
+5064100	false	Shield Scroll
+5064200	false	Perfect Innocence Scroll
+5064300	false	Guardian Scroll
+5064400	false	Return Scroll
+5062800	false	Miracle Circulator
+1002000	false	combat equipment fixture
+1002001	true	cosmetic equipment fixture
+5000000	true	pet
+5190000	true	pet skill
+5062400	true	Fusion Anvil cosmetic
+5490000	true	Gold Master Key is not a Golden Hammer
+5530144	false	Special Potential Scroll Coupon
+5530245	false	Special Potential Scroll x1 Coupon
+5530272	false	Golden Hammer 50% Coupon
+5530344	false	Golden Hammer Coupon
+5530439	false	Golden Hammer 50% Coupon
+5530543	false	Golden Hammer 100% Coupon
+5530555	false	Pure Clean Slate Scroll 10% Coupon
+5530557	false	Innocence Scroll 50% Coupon
+5530621	false	Master Craftsman's Cube x5 Coupon
+5530623	false	Perfect Innocence Scroll 50% Coupon
+5530624	false	Clean Slate Scroll 20% Coupon
+5530626	false	Eternal Rebirth Flame Coupon
+5530628	false	Meister's Cube x2 Coupon
+5530664	false	Pure Clean Slate Scroll 10% Coupon
+5530777	false	Epic Potential Scroll 100% Coupon
+5530778	false	Unique Potential Scroll 30% Coupon
+5530803	false	Bonus Epic Potential Scroll 30% Coupon
+5530809	false	Eternal Rebirth Flame Coupon
+5530918	false	Bonus Epic Potential Scroll 50% Coupon
+5530919	false	Black Circulator x10 Coupon
+5530922	false	Black Circulator x1 Coupon
+5680332	false	Pure Clean Slate Scroll 10% Coupon
+5680341	false	Unique Potential Scroll 100% Coupon
+5680382	false	Epic Potential Scroll 50% Coupon
+5680387	false	Pure Clean Slate Scroll 100% Coupon
+5680450	false	Red Cube Six Pack
+5680451	false	Black Cube Six Pack
+5680474	false	Bonus Potential Scroll 60% Coupon
+5680475	false	Powerful Rebirth Flame Coupon
+5680479	false	Master Craftsman's Cube Coupon
+5680481	false	Innocence Scroll 50% Coupon
+5680482	false	Golden Hammer 50% Coupon
+5530932	false	Karma Bright Cube x1 Coupon
+5530933	false	Karma Bonus Bright Cube x1 Coupon
+5532451	false	Unique Potential Scroll 30% Exchange Coupon
+5532463	false	Unique Potential Scroll 80% Exchange Coupon
+5532764	false	Unique Potential Scroll 60% Exchange Coupon
+5532950	false	Unique Potential Scroll 100% Coupon
+5532956	false	Legendary Potential Scroll 50% Coupon
+5680768	false	Miracle Circulator x3 Coupon
+5538674	false	Legendary Potential Scroll 100% Coupon
+5681052	false	Karma Unique Potential Scroll 100% Coupon
+5681055	false	Karma Black Rebirth Flame Coupon
+5681064	false	Star Force 12-Star Enhancement Coupon
+5681065	false	Eternal Rebirth Flame Coupon

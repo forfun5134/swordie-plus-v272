@@ -1,0 +1,78 @@
+{
+  "version": "GMS v271",
+  "client_sha256": "1526ba144a2ee1dcb104a6ea6a228cb8151eb1baee592a56479a7540cceddfbb",
+  "evidence_kind": "native-static-trace-not-live-capture",
+  "boss_claim": {
+    "opcode": 1153,
+    "sender": "14180BE5B",
+    "layout": [
+      "int32 action=7",
+      "int32 count",
+      "int32 charQuestID[count]"
+    ],
+    "quest_id_flow": [
+      "140414FE0",
+      "140415116",
+      "1404151E5",
+      "14180C2DF",
+      "14180AD69",
+      "14180BF37"
+    ],
+    "example_payload_hex": "07000000020000003e6700003f670000"
+  },
+  "pending_meter": {
+    "reader": "14458F900",
+    "quest": 18192,
+    "key": "val",
+    "maximum": 5000
+  },
+  "cash_balance": {
+    "request": 1869,
+    "response": 2702,
+    "receiver": "142058710",
+    "layout": [
+      "int32 NX",
+      "int32 MaplePoints",
+      "int32 RewardPoints"
+    ]
+  },
+  "open": [
+    "live UI acceptance and relog",
+    "non-boss permanent earning sources",
+    "other RP catalog and mixed-payment semantics"
+  ],
+  "reward_point_purchase": {
+    "request": 1870,
+    "action": 2,
+    "payment": 8,
+    "sn_range": [
+      110300000,
+      110399999
+    ],
+    "layout": [
+      "byte isMaplePoint=0",
+      "int32 payment=8",
+      "byte flag=0",
+      "byte flag2=0",
+      "int32 commoditySN",
+      "int32 UIbatchCount"
+    ],
+    "sender": "14203A0D0",
+    "mode_validator": "142039A90",
+    "sn_gate": "1420305F7",
+    "queue_constructor": "14202D230",
+    "example_payload_hex": "0200080000000000a50b930601000000",
+    "result": 2703,
+    "success_subtype": 14,
+    "failure_subtype": 15,
+    "failure_table": "142061520",
+    "failure_codes": {
+      "insufficient_points": 77,
+      "monthly_limit": 101,
+      "locker_full": 63,
+      "insufficient_mesos": 34,
+      "inventory_full": 26
+    },
+    "mixed_payment": "not enabled"
+  }
+}

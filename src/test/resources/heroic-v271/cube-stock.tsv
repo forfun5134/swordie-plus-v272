@@ -1,0 +1,7 @@
+# GMS baseline: Nexon v239 regular unit prices; current Potential guide confirms meso purchase in Heroic; v271 notes contain no price replacement.
+# Source https://www.nexon.com/maplestory/news/update/4982/updated-feb-21-v-239-neo-tokyo-patch-notes
+# Availability https://g.nexonstatic.com/maplestory/cms/v1/ms-guides/1309
+# IDs independently checked in local v271 String.wz/Cash.img.xml and Item.wz/Cash/0506.img.xml.
+itemId	packSize	price	restriction	sourceVersion
+5062028	1	12000000	regular Potential only; no bulk discount	GMS v239 through v271
+5062029	1	22000000	regular Potential before/after choice; no bulk discount	GMS v239 through v271

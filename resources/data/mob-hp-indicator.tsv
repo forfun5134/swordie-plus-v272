@@ -1,0 +1,12 @@
+# MOB_HP_INDICATOR steps per full HP for the mobs GMS sends finer than whole percents (every other mob: 100).
+# GMS sends the HP left in these steps, rounded down, each time the value changes (9999 after the first hit).
+mob	steps	note
+8880410	10000	Verus Hilla
+8880450	10000	Verus Hilla
+8880500	1000	Aeonian Rise (Black Mage phase 1 knight)
+8880501	1000	Tanadian Ruin (Black Mage phase 1 knight)
+8880502	10000	Black Mage phase 2
+8880505	1000	Knight of Creation and Destruction (Black Mage phase 1 HP)
+8880602	10000	Chosen Seren phase 2
+8880632	10000	Chosen Seren
+8881306	10000	Limbo Test Subject AB

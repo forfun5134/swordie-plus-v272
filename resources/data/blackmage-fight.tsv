@@ -1,0 +1,147 @@
+# The Black Mage fight per mode (hard / extreme) and phase (1-4). Phases 1-2: the GMS v271 Hard run. Phases 3-4: two
+# GMS Hard clears on video, with the field skills and mobs Skill.wz and Mob.wz give those maps; rows the videos could
+# not time say so in their note. Extreme runs the same rows on its own mobs and levels.
+# Times in ms from the phase's start (its boss appearing); period 0 = once.
+#   holder      the mob whose HP counts (HP from BossConstants.BLACK_MAGE_HP), at x y
+#   linked      a mob whose hits go to the holder; it dies with it; arg 1: its own HP bar drops with its hits too
+#   shield      first ms after each time the timer runs out, every linked mob and the holder get a gauge of arg
+#               (MOB_PERCENT_AND_MAX); a linked mob's hits drain its own gauge and the holder's, no HP is lost until
+#               the holder's is empty; it stays until then or until the next shield
+#   ref         a mob the phase's field skills take their attacks from (Skill.wz FieldSkill.img mobattackref)
+#   skill       field skill id / level; the actor plays action (MOB_FORCED_ACTION) as the skill goes off
+#   attack      the actor uses attack <level> (MOB_FORCE_ATTACK)
+#   wave        mob id at each of xs (y), with a notice lead ms before
+#   timer       the big-pattern clock: level = the countdown sent (BLACK_MAGE_FIELD_TIMER 2), first/period = when it
+#               runs out; then arg 1 also sends type 3, the actor's forced action and the notice
+#   timerskill  field skill id / level, first ms after each time the timer runs out
+#   walls       Shrieking Wall pair id (left) / actor (right): spawned first ms after each timerskill, one step in each
+#               time (xs left, xs2 right)
+#   trigger     field skill id / level checked on the server first ms after the timer (BMTrigger2: the one whose
+#               action the actor played), arg = the actor's action
+#   marks       light / dark marks (BlackMageDebuff) every period, with the notice text if any (Extreme swaps by itself)
+#   notice      the text at first (ms = how long it shows); popup = the boss tip box at entry; clear = when the
+#               holder falls; note  where a row's timing comes from
+#   obstacle    FieldSkill 100010 BMObstacle level: a row of falling atoms (blackmage-obstacles.tsv)
+#   trigger     (100006) the power of creation and destruction: the timer's forced action is a random BMTrigger3 set;
+#               it lands at the set's delay plus the skill's time
+#   zone        the holder's Mob.wz mobZone id once its HP is at or below arg %
+#   summon      FieldSkill 100005 level at first, with the notice
+#   scene       the phase starts after this cutscene map (scripts/field/_bossBlackMage_direction.py)
+mode	phase	kind	id	level	x	y	first	period	action	actor	arg	lead	ms	xs	xs2	text	note
+hard	1	holder	8880505		0	85
+hard	1	linked	8880500		-350	85					1
+hard	1	linked	8880501		350	85					1
+hard	1	ref	8880512		5	85
+hard	1	skill	100007	2			12000	11000
+hard	1	skill	100007	1			32000	33000
+hard	1	skill	100015	1			28600	52000
+hard	1	timer		40000			40400	41500					3000			A Shrieking Wall shoots upward to block the surrounding area.
+hard	1	timerskill	100008	1			1200
+hard	1	shield					6500				25000000						GMS Hard run: 5.9, 6.7 and 7.0 s after the timer ran out, gauge max 25,000,000 on both knights and the holder; all three broken (0.8-5.3 s), so how long an unbroken one lasts is not seen
+hard	1	walls	8880507		0	84	2260			8880508				-2172,-1998,-1824,-1650,-1476,-1302,-1128,-954,-780,-606	2171,1998,1824,1650,1476,1302,1128,954,780,606
+hard	1	wave	8880506			85	62300	60000				1170	3000	-1600,-1000,-400,400,1000,1600		Crimson lightning lands a devastating blow and restricts movement.
+hard	1	obstacle	100010	1			19000	22500									GMS: rows of 32-33 from either side, every 21-29 s
+hard	1	popup					0						4000			Attacks here will place a Curse of Creation or a Curse of Destruction on us. If we get hit by both at once, we'll #binstantly lose a life#k, so be careful!
+hard	1	notice					2000						8000			To fight the Black Mage, take down the Knights of Creation and Destruction guarding him.
+hard	1	clear											3000			The Knights of Creation and Destruction fell and the path to the Black Mage has opened.
+hard	2	holder	8880502		0	88
+hard	2	ref	8880516		-5	88
+hard	2	ref	8880512		5	88
+hard	2	skill	100007	2			0	9500	3	8880502
+hard	2	skill	100007	1			27700	28000	3	8880502
+hard	2	skill	100012	1			37800	60000	5	8880502		1220	3000			The Black Mage's piercing gaze chases his enemies mercilessly.
+hard	2	attack	8880516	0			15160	18500		8880516
+hard	2	timer		70000			71700	71700	2	8880502	1		3000			The Black Mage's crimson lightning fractures into destructive columns that blanket the area. Find cover.
+hard	2	trigger	100017	1			0		2	8880502	2
+hard	2	popup					0						4000			Attacks here will place a Curse of Creation or a Curse of Destruction on us. If we get hit by both at once, we'll #binstantly lose a life#k, so be careful!
+hard	2	notice					400						8000			We stand before the Black Mage at last. We must fight him with everything we've got.
+hard	2	obstacle	100010	1			40000	60000									GMS: one burst at 42 s, period estimated
+hard	2	obstacle	100010	2			58600	60000									GMS: one burst at 60 s, period estimated
+hard	2	clear											3000			An unknown energy bursts from the Black Mage and swallows the Throne of Darkness.
+hard	3	holder	8880503		375	88										
+hard	3	ref	8880512		5	88										
+hard	3	zone	1								100					
+hard	3	zone	2								66						estimated from video: about 60% of the screen at the start, 30% near the end
+hard	3	zone	3								33					
+hard	3	notice					0						8000			It's as if divine power has been bestowed upon him. Still, we must stop him here, even if it means we battle a god.
+hard	3	skill	100013	1			8000	70000									platforms, again after each power of creation and destruction lands; video: the first one at 50-73 s
+hard	3	skill	100011	2			5000	14000									video: a laser set every 6-8 s from 5 s
+hard	3	skill	100011	1			12000	14000	3	8880503						
+hard	3	obstacle	100010	1			30000	60000									barbed meteors every 60 s (maplestorywiki)
+hard	3	obstacle	100010	2			20000	45000									estimated from video
+hard	3	obstacle	100010	3			40000	45000									estimated from video
+hard	3	obstacle	100010	4			50000	45000									estimated from video
+hard	3	timer		70000			70000	70000		8880503	1		3000			The Black Mage wields the forces of creation and destruction like a weapon. Decide quickly whether to dodge up or down.
+hard	3	trigger	100006	1			0									
+hard	3	summon	100005	2			250000						3000			An angel of destruction forms from nothing.
+hard	3	clear											3000			The overwhelming energy engulfs everything in the surrounding area instantly.
+hard	4	scene	450013600													
+hard	4	holder	8880519		375	88										
+hard	4	linked	8880504		375	88										
+hard	4	ref	8880512		5	88										
+hard	4	attack	8880504	1			5000	60000		8880504							video: bullets or a starburst every 5-7 s
+hard	4	attack	8880504	2			17000	60000		8880504						
+hard	4	attack	8880504	3			29000	60000		8880504						
+hard	4	attack	8880504	4			41000	60000		8880504						
+hard	4	attack	8880504	5			53000	60000		8880504						
+hard	4	skill	100016	1			11000	12000	1	8880504						
+hard	4	skill	100014	1			30000	30000	0	8880504		3000	3000			A new power awakens within you. Select whether you will bear creation or destruction.
+hard	4	marks					1000	30000								
+extreme	1	holder	8880535		0	85
+extreme	1	linked	8880530		-350	85
+extreme	1	linked	8880531		350	85
+extreme	1	ref	8880542		5	85
+extreme	1	skill	100007	5			12000	11000
+extreme	1	skill	100007	4			32000	33000
+extreme	1	skill	100015	3			28600	52000
+extreme	1	timer		40000			40400	41500					3000			A Shrieking Wall shoots upward to block the surrounding area.
+extreme	1	timerskill	100008	2			1200
+extreme	1	walls	8880537		0	84	2260			8880538				-2172,-1998,-1824,-1650,-1476,-1302,-1128,-954,-780,-606	2171,1998,1824,1650,1476,1302,1128,954,780,606
+extreme	1	wave	8880536			85	62300	60000				1170	3000	-1600,-1000,-400,400,1000,1600		Crimson lightning lands a devastating blow and restricts movement.
+extreme	1	obstacle	100010	5			19000	22500									GMS: rows of 32-33 from either side, every 21-29 s
+extreme	1	popup					0						4000			Attacks here will place a Curse of Creation or a Curse of Destruction on us. If we get hit by both at once, we'll #binstantly lose a life#k, so be careful!
+extreme	1	notice					2000						8000			To fight the Black Mage, take down the Knights of Creation and Destruction guarding him.
+extreme	1	clear											3000			The Knights of Creation and Destruction fell and the path to the Black Mage has opened.
+extreme	2	holder	8880532		0	88
+extreme	2	ref	8880546		-5	88
+extreme	2	ref	8880542		5	88
+extreme	2	skill	100007	5			0	9500	3	8880532
+extreme	2	skill	100007	4			27700	28000	3	8880532
+extreme	2	skill	100012	3			37800	60000	5	8880532		1220	3000			The Black Mage's piercing gaze chases his enemies mercilessly.
+extreme	2	attack	8880546	0			15160	18500		8880546
+extreme	2	timer		70000			71700	71700	2	8880532	1		3000			The Black Mage's crimson lightning fractures into destructive columns that blanket the area. Find cover.
+extreme	2	trigger	100017	3			0		2	8880532	2
+extreme	2	popup					0						4000			Attacks here will place a Curse of Creation or a Curse of Destruction on us. If we get hit by both at once, we'll #binstantly lose a life#k, so be careful!
+extreme	2	notice					400						8000			We stand before the Black Mage at last. We must fight him with everything we've got.
+extreme	2	obstacle	100010	5			40000	60000									GMS: one burst at 42 s, period estimated
+extreme	2	obstacle	100010	6			58600	60000									GMS: one burst at 60 s, period estimated
+extreme	2	clear											3000			An unknown energy bursts from the Black Mage and swallows the Throne of Darkness.
+extreme	3	holder	8880533		375	88										
+extreme	3	ref	8880542		5	88										
+extreme	3	zone	1								100					
+extreme	3	zone	2								66						estimated from video: about 60% of the screen at the start, 30% near the end
+extreme	3	zone	3								33					
+extreme	3	notice					0						8000			It's as if divine power has been bestowed upon him. Still, we must stop him here, even if it means we battle a god.
+extreme	3	skill	100013	3			8000	70000									platforms, again after each power of creation and destruction lands; video: the first one at 50-73 s
+extreme	3	skill	100011	5			5000	14000									video: a laser set every 6-8 s from 5 s
+extreme	3	skill	100011	4			12000	14000	3	8880533						
+extreme	3	obstacle	100010	5			30000	60000									barbed meteors every 60 s (maplestorywiki)
+extreme	3	obstacle	100010	6			20000	45000									estimated from video
+extreme	3	obstacle	100010	7			40000	45000									estimated from video
+extreme	3	obstacle	100010	8			50000	45000									estimated from video
+extreme	3	timer		70000			70000	70000		8880533	1		3000			The Black Mage wields the forces of creation and destruction like a weapon. Decide quickly whether to dodge up or down.
+extreme	3	trigger	100006	3			0									
+extreme	3	summon	100005	32			250000						3000			An angel of destruction forms from nothing.
+extreme	3	clear											3000			The overwhelming energy engulfs everything in the surrounding area instantly.
+extreme	4	scene	450013960													
+extreme	4	holder	8880549		375	88										
+extreme	4	linked	8880534		375	88										
+extreme	4	ref	8880542		5	88										
+extreme	4	attack	8880534	1			5000	60000		8880534							video: bullets or a starburst every 5-7 s
+extreme	4	attack	8880534	2			17000	60000		8880534						
+extreme	4	attack	8880534	3			29000	60000		8880534						
+extreme	4	attack	8880534	4			41000	60000		8880534						
+extreme	4	attack	8880534	5			53000	60000		8880534						
+extreme	4	skill	100016	2			11000	12000	1	8880534						
+extreme	4	skill	100014	3			30000	30000	0	8880534		3000	3000			A new power awakens within you. Select whether you will bear creation or destruction.
+extreme	4	marks					1000	30000						3000			The curse of the one reaching toward the realm of god is manifesting. The curse of creation or destruction pervades.

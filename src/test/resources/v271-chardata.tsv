@@ -1,0 +1,106 @@
+# CharacterData of the login SET_FIELD in the v271.5 client's read order (reader 0x1407c9950).
+# name	flags	grammar	note. Tokens: see CharDataGrammar. One row per section, in read order.
+$shortsp	800,900,910,11000-11999,13000-13999
+$faceacc	3001,3100-3199,3002,3600-3699,15001,15500-15599,16000,16400-16499
+$zero	10000,10100-10199
+$longbundle	207,233,287,288
+$symbol	1712,1713,1714
+@setfield_head	-	8 1 4 1 4 1 4 4 4 1 1 2=notifier if(notifier>0){S *99{B999999}} 4 4 4	time, 0, channel, dev, old driver, field key, 0, width, height, character data, decoder selector, notifier count, 3 seeds
+@stat	-	4 4 4 B13 1 1 4 4 4 4 2=job 2 2 2 2 4 4 4 4 2 if(job in $shortsp){2}:{n1{1 4}} 8 4 4 4 4 1 4 2 if(job in $faceacc){4} 1 8 4 4 4 4 4 4 B37 4 1 4 1 1 4 4 4 8 8 4 4 4 1 4 S 4 S S S 4 4 4	0x1407cf030
+@item	-	1=type 4=id ?=cash{8=sn} 8 4 1 if(type==1){@equip}:{if(type==2){@bundle}:{if(type==3){@pet}:{B999999}}}	0x1407cf630 / 0x1407d0a70 + the item's virtual Decode
+@equip	-	k4[2,2,2,2,2,2,2,2,2,2,2,2,2] k4[1,1,2,1,1,8,4,4,1,2,4,1,1,1,1,1,1,1,1,8,4] B13 1 1 *7{2} 2 B6 if(!cash || !sn){8} 8 8 8 B16 8 4 ?{4} B12 B6 if(id/1000 in $symbol){8} 2 B24 B12 if(id/10000==166){B10 S B16} 2 k4[2+] ?{k4[2+]}	as Equip.encode writes it
+@bundle	-	4 B13 2 1 if(id/10000 in $longbundle || id==4001886 || id==4001928){8} 4
+@pet	-	B21 1 2 1 8 2 2 4 2 1 4 2 2 4
+@slots	-	z2{@item}	0x1407d3b50 / 0x1407d3110
+@bags	-	n4{4 4 m4{@item}}	0x140791bd0
+pre	-	1 4 4 4 1 n1{4} n4{4 8} ?{n4{8} n4{8}}	combat orders, 3 pet skill cooltimes, 1, int list, (int, long) list, two long lists
+stat	F0	@stat ?{S} ?{S} ?{S}	stat, fairy / empress blessing, third name
+f62	F62	2 8	0x1407cf5f0
+skin_slots	F66	4	0x1407891a0
+skins	F67	n4{4 4 8} *3{4 4 8}	0x140789250
+money	F1	1 8
+exp_items	F3|F22	n4{4 4 4 8}
+potion_pots	F3|F83	n4{4 4 4 4 4 8 8}
+inv_sizes	F7	*6{4}	equip, use, set-up, etc, cash, decoration
+inv_state	F64	1 1 1	applied equip preset, 0, applied link preset
+equips	F2	1 @slots @slots *12{@slots}	equipped, equip inventory, 12 ranges
+install_ext	F4	@slots @slots	slots 20001-20048, 20049-20051 (0x140799830)
+cash_equips	F44	1 @slots @slots *6{@slots}
+consume	F3	@slots
+install	F4	@slots
+etc	F5	@slots
+cash	F6	@slots
+bags_consume	F3	@bags
+bags_install	F4	@bags
+bags_etc	F5	@bags
+f75	F75	*5{n4{1 1 ?{@item}}} n4{8 4 4 8 8 8}	0x14077fdc0
+f21	F21	n4{4 8}
+f27	F27	n4{8 8}
+skills	F8	?{n2{4=skill 4 8 if(skill is master){4}}}:{n2{4 4} n2{4} n2{4 8} n2{4} n2{4 4} n2{4}} 1 *3{n4{4 4 4}}	records, hyper stat preset, 3 hyper stat presets (0x140788880)
+link_owner	F73	4 4 4	0x1407881a0
+link_sources	F71	?{n2{4 4 4}}
+link_levels	F74	n2{4 2}
+link_presets	F72	?{*3{n4{4}}}:{*3{?{n4{4}}}}	0x1407882b0
+cooltimes	F15	n2{4 4}
+alarms	F0	*6{4} *6{1} *6{4} 4	0x140799590, restricted skill set
+quests	F9	?=qfull{}:{} n2{4 S} n2{4 8} if(!qfull){n2{4}} n2{S S}
+f82	F82	1 n2{4 n4{4 4 8 4 4}}	0x140425d60; the record after the key is read through vtable 0x147261690 (+8): widths fit to GMS (key 1000: count, item id, time, 0, 0)
+quests_done	F14	?=dfull{}:{} n2{4 8} if(!dfull){n2{4}}
+minigame	F10	n2{4 4 4 4 4}
+rings	F11	n2{B33} n2{B37} n2{B48}	0x140789860, 0x1407898a0, 0x1407898e0
+rocks	F12	*41{4}	5 + 10 + 13 + 13 maps
+familiars	F85	4=fam if(fam&1){B23} if(fam&8){*5{B12 B8}} if(fam&2){1 n4{B56}} if(fam&4){1 n4{B21}}
+quest_ex	F16	n2{4 S}
+f17	F17	n2{4 2}
+isn_access	-	1=isn
+isn	F78	if(isn){n4{4 S}}	0x140773970
+nx_access	-	1=nx
+nx	F37	if(nx){n4{4 S}}	0x140773530
+account_rows	F41	n4{4 4}
+zero	F40	if(job in $zero){2=zm if(zm&1){1} if(zm&2){4} if(zm&4){4} if(zm&8){1 4} if(zm&16){4} if(zm&32){4} if(zm&64){4} if(zm&128){4} if(zm&256){8}}	0x14131a3d0
+buy_limit_1	F23	@buylimit
+buy_limit_2	F52	@buylimit
+buy_limit_3	F68	@buylimit
+@buylimit	-	n2{4 n2{4 2 4 2 8 S 4}}	0x14078a300
+f69	F69	n4{B16}	0x1407d10a0
+f70	F70	n4{*12{4} 8 8 *9{4}}	0x140791ff0
+stolen	F26	*16{4}
+chosen	F25	*5{4}
+ability	F28	*3{n2{1 4 1 1}}	0x140788ce0
+soul	F45	n2{4 4}
+honor	F29	4 4
+f30	F30	?{n2{2 n2{4 4}}}:{n2{2 4 4}}
+return_effect	F31	?{@item 4}	0x140792310
+dress_up	F32	4 4 4 1 4 1 4	0x1407951f0
+dress_up_off	F61	f32{}:{1}
+f36	F36	?{8 4 2 8 4 4 1 B999999}	0x140792a10
+f53	F53	?{8 2 4 2 1 B999999}	0x140793190
+f39	F39	4 8 4	0x140795380
+f46	F46	4 4 4 4 8 4	0x14078b390
+f48	F48	n4{4 1 1 1} 4 8 1 1	0x140793560
+world_share	F19	n2{4 S}
+f47	F47	n2{4 S}
+f65	F65	?{n2{8 2}}:{n2{8 2}}
+text_equip	-	n4{4 S}	0x14077da40
+f49	F49	n2{4 4}
+vmatrix	F50	n4{4 B17} ?{n4{4}}	0x140793990
+hexa_skills	F59	n4{4 4 1 1} 1 n4{4}	0x140793f80
+hexa_stats	F60	n4{4 *2{4 4 4 4 4 4 4 4 4}} n4{4 4 4} n4{4 4} n4{4}	0x140794710
+erda	F87	n4{4 4 4} 1 n4{4}	0x140794e70
+artifacts	F63	n4{4 4 4 4 4 4 8} n4{4}	0x1407950f0
+f51	F51	4 4 4 4 n4{4 1 @f51rec} n4{4 1 8}	0x140797900
+@f51rec	-	1 8 4=kind if(kind==42){S}:{8}	0x140796ec0
+f5_list	F5	n4{8 4 4 8 8 8}	0x140798d60
+album	F88	*3{1 n1{4 4 1 1 1 4}}	0x1407a6ff0
+f54	F54	@byteblock
+f55	F55	@byteblock
+f57	F57	@byteblock
+@byteblock	-	1 1 *48{?{1 4 4}}	0x140781980
+f56	F56	n4{4 B14} n4{2 4} 2	0x1407d0e30
+f58	F58	n4{8 n4{4}}
+f76	F76	n2{4 1=a 1 if(a!=0){8} if(a>1){8}}	0x1407896e0
+f77	F77	4 4 4 4 1 S B13 *3{@byteblock} *3{2} 1 4 4	0x1407a4e50
+f79	F79	*3{z2{B999999}}	0x1407a3650
+f80	F80	n4{4 4 8 4}	0x1407894d0
+f84	F84	?{1 4 4 4 8} n2{1 4 4} n2{4 4 8}	0x1407a6150, 0x1407a60a0, 0x1407a6200
+@setfield_tail	-	1 1 8 1 8 8 4 ?{4 4} 1 1 4 ?{B999999} 1 4 1 n4{1} 1 8 4 ?{4} n4{4 S} 1 4 4 1 4 4 4 4 4 S 4 S S ?{1 S S S S S 4 4} 4 4 1 4 n4{4} 4 4 S 8	logout event, position, fades, mob stat rate, field custom, extra system buffer, extend SP, text equips, account, return map, damage skin, popup, custom title

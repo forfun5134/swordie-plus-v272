@@ -1,0 +1,11 @@
+# SP Auto-Assign's Hyper Passive Skills (quest-ex 26031 instantsp=1): the 5 passives GMS v272 gives a class's 5 passive
+# points to (Lv. 140, 150, 165, 180, 190), in order; a row is taken once the level reaches its Skill.wz reqLev. The Hyper
+# Active Skills need no rows: each is learned at its reqLev. A class without rows: its passives by reqLev, then id (no
+# GMS log for it yet). Lethe: gms-1111-v272-1111-night 2356 Channel 1 (00:02:42.619 192120031, 00:05:55.409 192120034,
+# 00:14:17.262 192120037 and 192120038, 00:14:33.162 192120039).
+job	skill
+19212	192120031
+19212	192120034
+19212	192120037
+19212	192120038
+19212	192120039

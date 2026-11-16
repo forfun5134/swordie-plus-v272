@@ -1,0 +1,25 @@
+# Burning events (BurningWindows), from Etc.wz EventCharacterBurning.img of the v272 client.
+# kind: tera (Event/0), hyper (EventHyper/0), hyper_existing (EventHyper2/0, burningDemand/6), hyper_challenger
+# (BurningTypeInfo/100, AllowWorldID 48/49/52/54: a Challenger World character's Hyper Burning MAX), beyond
+# (BurningTypeInfo/10).
+# client_type: the burning type the client's dialog sends and the stat block shows. min_level / max_level / extra_levels:
+# the levels that burn and the extra levels per level up. zero_min_level: Zero's first burning level (exceptJob/101).
+# start_min / start_max: the levels a character can start it at (burningDemand); empty: a new character.
+# max_chars: characters per account (maxCount); empty: the account limit of BurningModule.
+# start / end: the client's window (yyyyMMddHHmm, UTC); the login clock is set inside the hyper window.
+# start_record / start_record_key: the quest-ex record the client reads the start level from (StartLevSet; for
+# hyper_challenger the record GMS v272 writes for a Challenger World character). season: the event's season, written
+# into that record before the start level (EventHyper season; GMS wrote season=202606 for hyper_challenger too).
+# challenger_only: only Challenger World characters (setting challenger_world). skill: the passive the character holds
+# while it burns (Skill.wz 800009.img, setting burning_skills).
+# allow_worlds: the world numbers the event is open in (AllowWorldID); for hyper_challenger these are the worlds the
+# client treats as Challenger Worlds.
+# hyper_blink: the Hyper Blink EXP passive of a Hyper Burning MAX character from min_level until max_level (setting
+# hyper_blink); end is HyperBlink/expSkillEndTime.
+kind	client_type	min_level	zero_min_level	max_level	extra_levels	start_min	start_max	max_chars	start	end	start_record	start_record_key	challenger_only	skill	allow_worlds	season
+tera	3	10		200	2			3	202506171400	202702092359			1			
+hyper	5	10	100	260	4				202610280000	202702092359			0	80000936		202606
+hyper_existing	6	200		260	4	200	258		202610280000	202702092359	101242	startlevel	0	80000936		202606
+hyper_challenger	100	11		260	4				202411201400	202703092359	101242	startlevel	1	80000936	48,49,52,54	202606
+beyond	10	260		280	1	260	278		202606030000	202702092359	102450	startlevel	0	80000940		
+hyper_blink		200		260	0				202610280000	202702092359			0	80000937		

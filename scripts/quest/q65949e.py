@@ -1,0 +1,22 @@
+# 65949 New Beginnings: Xiao Xiao
+execfile("scripts/quest/_moxuan_story.py")
+XIAO_XIAO = 9401277
+MO_XUAN = 9401275
+line(XIAO_XIAO, "#face8#Ah, Brother... Are you leaving?", True, param=BOX_CLOSEABLE)
+line(MO_XUAN, "#face4#...I'll be back as soon as I can. ", param=BOX_CLOSEABLE)
+line(XIAO_XIAO, "#face1#Well, your home will always be here for you. If you're ever tired or even hungry, come back here, you hear?!", param=BOX_CLOSEABLE)
+line(MO_XUAN, "#face1#Promise.", param=BOX_CLOSEABLE)
+line(MO_XUAN, "#face3#(It feels wrong to be keeping secrets from Xiao Xiao...)", param=BOX_CLOSEABLE)
+line(MO_XUAN, "#face0#Hey, about what happened on the day of the attack with Master and me...", param=BOX_CLOSEABLE)
+line(XIAO_XIAO, "#face1#Mo Xuan, you know you're like family to me, right?", param=BOX_CLOSEABLE)
+line(XIAO_XIAO, "#face1#And that will never change no matter what. Just know that whenever you're ready to talk about whatever's eating at you, I'll be here with open ears.", param=BOX_CLOSEABLE)
+line(MO_XUAN, "#face1#...I know I've been saying it a lot lately, but thank you, Xiao Xiao. I don't know what I'd do without you.", param=BOX_CLOSEABLE)
+line(MO_XUAN, "#face0#(Someday I'll tell you everything...)", param=BOX_CLOSEABLE)
+line(MO_XUAN, "#face0#Well, I guess I better get going.", param=BOX_CLOSEABLE)
+line(MO_XUAN, "#face1#You know, you've matured a lot since I met you.", param=BOX_CLOSEABLE)
+line(XIAO_XIAO, "#face2#And I'm also taller than you now. You've got some catching up to do!", param=BOX_CLOSEABLE)
+line(MO_XUAN, "#face1#Haha. I guess you're right.", param=BOX_CLOSEABLE)
+line(XIAO_XIAO, "#face1#Have a good trip, Brother.", param=BOX_CLOSEABLE)
+sm.completeQuest(parentID)
+sm.giveExp(12313)
+sm.dispose()

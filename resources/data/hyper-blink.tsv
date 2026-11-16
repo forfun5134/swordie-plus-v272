@@ -1,0 +1,21 @@
+# Hyper Blink's World Inside the Hat (HyperBlink): per mission quest, the level its completion raises the character to
+# (0: none), the item whose use meets the mission (0: none) and the quest record key it sets, and the notice GMS shows
+# when the mission is met. GMS v272: the 1111-night log 11-12 00:09-00:16 and the friend's Lethe log 11-11 19:28-19:56.
+quest	level	item	key	notice
+102428	0	0	-	You've completed your 1st Job Advancement. Talk to Spiegelmann to proceed with the next mission!
+102429	0	2000068	potion	You successfully used the potion! Please talk to Spiegelmann to proceed with the mission!
+102430	0	0	-	You leveled up a skill and assigned it to a hotkey. Talk to Spiegelmann to proceed with the next mission!
+102431	0	0	-	You finished setting up your pet and fed it. Talk to Spiegelmann to proceed with the next mission!
+102433	50	0	-	You completed your 2nd job advancement. Talk to Spiegelmann to complete the mission!
+102434	55	0	-	You used the AP Auto-Assign feature! Talk to Spiegelmann to proceed with the next mission!
+102435	60	2631913	honorItem	You used the Medal of Honor to gain Honor EXP! Talk to Spiegelmann to proceed with the next mission!
+102436	80	0	-	You completed your 3rd Job Advancement. Talk to Spiegelmann to complete the mission!
+102437	0	0	-	You completed the Link Skill guide. Talk to Spiegelmann to proceed with the next mission!
+102438	0	0	-	You've reached Lv. 100. Talk to Spiegelmann to proceed with the mission!
+102439	120	0	-	You've completed your 4th Job Advancement. Talk to Spiegelmann to complete the mission!
+102440	140	0	-	You saved a look to your Beauty Salon! Talk to Spiegelmann to complete the mission!
+102441	160	0	-	Finished enhancing your equipment? Equip Spiegelmann's Ordinary Necklace and talk to Spiegelmann to complete the mission!
+102444	180	0	-	Elite Monster defeated! Talk to Spiegelmann and proceed with the mission!
+102445	190	0	-	You've learned the Active Hyper Skills. Talk to Spiegelmann to proceed with the next mission!
+102447	200	0	-	Elite Boss defeated! Talk to Spiegelmann and proceed with the mission!
+102448	0	0	-	Attack the door summoned by Spiegelmann to unlock it, then emerge into the world!

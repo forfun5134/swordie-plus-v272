@@ -1,0 +1,28 @@
+# Vallora : Near the Lake (993267325) - Ren story scene
+FLORA_SOLDIER = 3006676
+NEAR_THE_SERPENTS_HEARTWATERS_993267326 = 993267326
+
+sm.lockInGameUI(True, False)
+sm.blind(1, 255, 0, 0, 0, 0, 0)
+sm.forcedFlip(True)
+flora_soldier = sm.sendNpcController(FLORA_SOLDIER, 500, 500)
+sm.showNpcSpecialActionByObjectId(flora_soldier, "summon", 0)
+sm.zoomCamera(0, 1500, 0, 330, 620)
+sm.blind(1, 255, 0, 0, 0, 0, 2)
+sm.sendDelay(1200)
+sm.blind(0, 0, 0, 0, 0, 1000, 0)
+sm.sendDelay(1400)
+sm.sendDelay(200)
+sm.forcedMove(True, 500)
+sm.sendDelay(2000)
+sm.sendDelay(1000)
+sm.sendDelay(200)
+sm.sendDelay(3000)
+sm.showEffect("Effect/OnUserEff.img/emotion/oh", 0, 0, 0, 0, flora_soldier, True, 0)
+sm.sendDelay(1500)
+sm.blind(1, 255, 0, 0, 0, 500, 2)
+sm.sendDelay(500)
+sm.hideNpcByObjectId(flora_soldier, True)
+sm.lockInGameUI(False, True)
+sm.warp(NEAR_THE_SERPENTS_HEARTWATERS_993267326)
+sm.dispose()

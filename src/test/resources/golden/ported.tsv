@@ -1,0 +1,25 @@
+# name	GMS log ref (file time)	opcode	expected hex	builder	arguments (i: int, s: text, b: flag; separated by ;)
+fameBuffNotice	ScreenMessageGoldenTest (ported)	0x0193	93013900596F752077696C6C20626520676976656E2061206275666620666F722072616973696E6720526F6666614465786C734E4C27732046616D652E	screenMessage	s:You will be given a buff for raising RoffaDexlsNL's Fame.
+mysticFrontierRefused	UserLocalGoldenTest (ported)	0x0667	6706 0F 03 00	familiarModifyResult	s:MysticFrontier;i:3
+violetCubeUse	UserLocalGoldenTest (ported)	0x0437	3704 07000000 01 01000000 01000000 01000000 01000000 01000000 01000000 01000000 01000000	violetCubeUse	i:7
+adventurerMark	UserLocalGoldenTest (ported)	0x060A	0A06 0F263100 01010000 004D0000 00010000 00DC0500 00000000 00930200 00010000 0000	setMobAdvMark	i:3221007;i:77;i:1500
+adventurerMarkClear	UserLocalGoldenTest (ported)	0x060A	0A06 0F263100 00	clearMobAdvMarks	i:3221007
+wildHunterAssistRequest	UserLocalGoldenTest (ported)	0x0582	8205 E210F901 00000000 01 00000000 00000000	userBonusAttackRequest	i:33100002
+monsterBookSetCard	WvsContextGoldenTest (ported)	0x0101	010101E150240001000000	monsterBookSetCard	i:2380001
+weatherNotice	WvsContextGoldenTest (ported)	0x0114	1401050068656C6C6F07000000B80B000001	weatherEffectNotice	i:7;s:hello;i:3000
+maplePoints	WvsContextGoldenTest (ported)	0x0152	520101D2040000	setMaplePoints	i:1234
+deathPenaltyFirst	WvsContextGoldenTest (ported)	0x023F	3F020000580200002C0100003200000032000000	deathPenalty	b:true;i:600;i:300;i:50;i:50
+linkedSkillOwnInfo	WvsContextGoldenTest (ported)	0x023A	3A02040000000500000010B8C4040300000000000000	linkedSkillOwnInfo	i:5;i:80001040;i:3;i:0
+spineSceneEnd	FieldEffectGoldenTest (ported)	0x032E	2E03 55 0300 303030 01000000 14050000	spineSceneEnd	s:000;i:1;i:1300
+runeStoneSkillAck	Erel Light Attacks.txt 10:06:59.996	0x056A	6A050200000000	runeStoneSkillAck	i:2
+skillUseResultGms	2026-11-08 0800 Channel 1.txt 08:06:35.111	0x00B0	B000002BAE9809FFFFFFFF	skillUseResult	b:false;i:161001003
+monsterCollectionNewMobGms	182600_8585-channel.txt 18:43:39.653	0x01EB	EB010D0000000000000001000000318C110000	monsterCollectionResult	s:NewMonsterAdded;i:1150001
+mobPatternQueueDivergence	KB1122; opsample MOB_PATTERN_QUEUE: GMS 4/4 empty queue (console-20261108-161206.log line 30817 ours 12 bytes)	0x03F0	F003 44420F00 00000000	mobPatternQueue	i:1000004;i:100600002	our queue carries the picked pattern id; GMS sends an empty queue (KB1122)	F003 44420F00 01000000 C208FF05
+bonusExpRateCleared11	Mihile 2.txt 21:06:39.491	0x010C	0C 01 11000000 00000000 00000000 0000000000000000 01 00	bonusExpRateCleared	i:17;b:false
+bonusExpRateCleared0C	Mihile 2.txt 21:06:39.491	0x010C	0C 01 0C000000 00000000 00000000 0000000000000000 01 01	bonusExpRateCleared	i:12;b:true
+eventSwitchOff49E	Mihile 2.txt 21:06:39.491	0x0381	81 03 9E04000000	eventSwitchOff	i:1182
+zodiacEventOff0	Mihile 2.txt 21:06:39.491	0x0382	82 03 0000000000	zodiacEventOff	i:0
+runeActSuccess3	Erel Light Attacks.txt 10:06:59.996	0x00AE	AE0003000000	runeActSuccess	i:3
+eliteStateMob	170840_8585.txt 17:33:18.806	0x0378	780301000000 00000000	eliteState	i:1
+physicalWorldAttachUS	5 Character Delete Per Day.txt 19:04:53.692	0x0270	70 02 02 00 55 53	physicalWorldAttach	s:US
+monsterCollectionExplorationBoxGms	Dailies Weeklies Monster Park.txt 23:42:54.307	0x01EB	EB0109000000030000007627250001000000B4E21E0002000000E70C3D003C000000	monsterCollectionItems	s:ExplorationBoxSuccess;i:2434934;i:1;i:2024116;i:2;i:4000999;i:60

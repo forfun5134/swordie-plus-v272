@@ -1,0 +1,46 @@
+# Root Abyss : Colossal Root (993216240)
+from net.swordie.ms.connection.packet.field import ScenePacket
+BOX = 37
+ALICIA = 1541346
+BOX_FLIP = 57
+ROOT_ABYSS_WORLD_TREE_RESCUE = 30013
+EREVE = 913080001
+
+if sm.hasQuest(ROOT_ABYSS_WORLD_TREE_RESCUE) or sm.hasQuestCompleted(ROOT_ABYSS_WORLD_TREE_RESCUE):
+    sm.dispose()
+sm.lockInGameUI(True, False)
+sm.blind(True, 255, 0, 0, 0, 0)
+sm.zoomCamera(0, 1500, 0, -109, 204)
+sm.blind(True, 255, 0, 0, 0, 0, 2)
+sm.sendDelay(1200)
+sm.blind(False, 0, 0, 0, 0, 1000)
+sm.sendDelay(1400)
+sm.setSpeakerType(3)
+sm.setParam(BOX)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(ALICIA)
+sm.sendNext("#face0#I don't know what you did, but there have been more people through here than the Free Market!")
+sm.sendSay("#face0#I know, I can feel it. It feels like waking up after a long and restless nightmare.")
+sm.getChr().write(ScenePacket.illustrationShow("00", "Map/Effect.img/rootabyss/undo", False, 0, 0, 0, 1000, False, -1, 255))
+sm.sendDelay(3000)
+sm.playExclSoundWithDownBGM("Field.img/rootabyss/undo", 100)
+sm.getChr().write(ScenePacket.illustrationRemove("00", 1000))
+sm.sendNext("#face0#The best part is that I can finally go wherever I want!")
+sm.setParam(BOX_FLIP)
+sm.sendSay("#fc0xFFbfbfbf#(With a heavy heart, I delivered the Maple Alliance's wish for the newly freed Alicia to come to Ereve.)")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(ALICIA)
+sm.sendSay("#face0#Ereve...?")
+sm.setParam(BOX_FLIP)
+sm.sendSay("#fc0xFFbfbfbf#(I persuaded her that only the protection of the Empress and Shinsoo at Ereve could keep her safe.)")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(ALICIA)
+sm.sendSay("#face0#Ugh... You're right. It's too dangerous for me to wander around in this state. I'll go to Ereve... I just hope they let me go on vacation sometimes.")
+sm.sendSay("#face0#Once I am fully recovered, no one will be able to come after me again.")
+sm.sendSay("#face0#Okay, I'll go to Ereve with you.")
+sm.getChr().write(ScenePacket.illustrationShow("01", "Map/Effect.img/rootabyss/goEreb", False, 0, 0, 0, 1000, False, -1, 255))
+sm.sendDelay(3000)
+sm.startQuestNoCheck(ROOT_ABYSS_WORLD_TREE_RESCUE)
+sm.lockInGameUI(False, True)
+sm.warp(EREVE)
+sm.dispose()

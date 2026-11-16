@@ -1,0 +1,31 @@
+# Lethe story: [Lethe] Untold Influence. Start
+from net.swordie.ms.connection.packet.field import ScenePacket
+execfile("scripts/quest/_lethe_story.py")
+QUEST_37221 = 37221
+
+sm.setSpeakerType(3)
+sm.setParam(BOX_CLOSEABLE)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(FEL)
+sm.sendNext("#face0#Woof! That stone smells like a wolf, doesn't it?")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(LETHE)
+sm.sendSay("#face0#My vargr are a volatile bunch.\r\nAs distance from me loosened their sworn oaths,\r\ntheir magic may have seeped into their foes.")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(FEL)
+sm.sendSay("#face0#Oh! That must have been what happened when I made those mushrooms go wild, huh?")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(LETHE)
+sm.sendSay("#face0#Perhaps. Though your humors are of a different sort.")
+sm.sendSay("#face0#At least this simplifies matters somewhat.\r\nThe wolves' magic should answer to my call.")
+if not sm.sendAskYesNo("#face0##fc0xFFbfbfbf#(I should reclaim the magic my wolves lost.)"):
+    sm.dispose()
+sm.lockInGameUI(True, False)
+sm.getChr().write(ScenePacket.illustrationShow("00", "Effect/Direction48.img/lethe/effect/3", False, 0, 0, 0, 0, False, 1, 255))
+sm.sendDelay(2000)
+sm.lockInGameUI(False, True)
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(FEL)
+sm.sendNext("#face0#Wait! Did you already absorb it? The wolf stank is dog-gone!")
+sm.sendSay("#face0#Let's go tell that scruffy-looking guy!")
+sm.startQuest(QUEST_37221)

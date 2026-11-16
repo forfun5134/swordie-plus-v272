@@ -1,0 +1,154 @@
+# HP gauge layers a boss carries in its init (MOB_ENTER_FIELD), as GMS sends them (0 or missing: none).
+mob	gauge	note
+8500011	6	Papulatus Clock
+8500012	2	Papulatus
+8500021	180	Papulatus Clock
+8500022	60	Papulatus
+8644650	12100	Giant Monster Gloom
+8644655	60500	Giant Monster Gloom
+8645009	12500	Guard Captain Darknell
+8645066	75000	Guard Captain Darknell
+8800102	40	Chaos Zakum
+8800103	5	Chaos Zakum Arm 1
+8800104	5	Chaos Zakum Arm 2
+8800105	5	Chaos Zakum Arm 3
+8800106	5	Chaos Zakum Arm 4
+8800107	5	Chaos Zakum Arm 5
+8800108	5	Chaos Zakum Arm 6
+8800109	5	Chaos Zakum Arm 7
+8800110	5	Chaos Zakum Arm 8
+8810100	2	Chaos Horntail's Left Head
+8810101	2	Chaos Horntail's Right Head
+8810102	2	Chaos Horntail's Head A
+8810103	2	Chaos Horntail's Head B
+8810104	2	Chaos Horntail's Head C
+8810105	2	Chaos Horntail's Left Hand
+8810106	2	Chaos Horntail's Right Hand
+8810107	2	Chaos Horntail's Wings
+8810108	2	Chaos Horntail's Legs
+8810109	2	Chaos Horntail's Tail
+8820101	6	Chaos Pink Bean
+8820102	18	Chaos Ariel
+8820103	10	Chaos Solomon the Wise
+8820104	10	Chaos Rex the Wise
+8820105	12	Chaos Hugin
+8820200	11	Chaos Pink Bean
+8820212	16	Chaos Pink Bean
+8840014	5	Von Leon
+8850011	30	Cygnus
+8860000	6	Arkarium
+8870100	8	Silver-Haired Hilla
+8880000	60	Magnus
+8880002	3	Magnus
+8880010	60	Magnus (Easy)
+8880100	18000	Damien
+8880101	18000	Damien
+8880110	600	Normal Damien
+8880111	600	Damien
+8880140	6000	Dreaming Lucid
+8880142	3000	Dreaming Lucid
+8880150	6000	Lucid
+8880155	3000	Lucid
+8880157	43	Nightmare Mushroom
+8880161	1493	Nightmare Golem
+8880164	1493	Nightmare Mushroom
+8880171	199	Nightmare Golem
+8880181	200	Nightmare Golem
+8880187	43	Nightmare Golem
+8880189	40	Nightmare Golem
+8880300	10000	Will
+8880301	15000	Will
+8880302	25000	Will
+8880303	10000	Will
+8880304	10000	Will
+8880360	1320	Will
+8880361	1980	Will
+8880362	3300	Will
+8880363	1320	Will
+8880364	1320	Will
+8880410	85000	Verus Hilla
+8880414	100	Necro Damien
+8880450	42500	Verus Hilla
+8880462	50	Necro Lotus
+8880500	30000	Aeonian Rise
+8880501	30000	Tanadian Ruin
+8880502	55000	Black Mage
+8880505	30000	Knight of Creation and Destruction
+8880600	60000	Chosen Seren
+8880602	170000	Chosen Seren
+8880603	500000	Chosen Seren
+8880606	750	Nerota's Power
+8880607	500000	Chosen Seren
+8880609	500000	Chosen Seren
+8880612	500000	Chosen Seren
+8880630	25000	Chosen Seren
+8880632	74000	Chosen Seren
+8880637	500000	Chosen Seren
+8880639	500000	Chosen Seren
+8880700	42857	Guardian Angel Slime
+8880704	250	Troublemaker Slime
+8880705	250	Explosive Slime
+8880706	300	Gold Slime
+8880707	250	Romantic Slime
+8880708	300	Halo Slime
+8880711	2400	Guardian Angel Slime
+8880715	25	Troublemaker Slime
+8880716	25	Explosive Slime
+8880717	30	Gold Slime
+8880718	25	Romantic Slime
+8880719	30	Halo Slime
+8880800	160000	Kalos the Guardian
+8880900	46000	Qiongqi
+8880901	46000	Taowu
+8880902	46000	Hundun
+8881010	45000	Kalos the Guardian
+8881100	225	Lotus
+8881101	225	Lotus
+8881102	300	Lotus
+8881150	4755	Lotus
+8881151	4755	Lotus
+8881152	6340	Lotus
+8881200	258714	Lotus
+8881300	924571	Specter A
+8881302	924571	Specter B
+8881306	924571	Limbo Test Subject AB
+8881603	1133217	Sleipnir
+8881605	1133217	Ancient God's Soul
+8881606	1133217	Fenrir
+8881607	1133217	Midgard
+8881608	1133217	Surtr
+8881609	1133217	Hel
+8881700	81429	Adversary's Valor
+8881900	1565667	Malefic Star
+8881960	2500	Malefic Star
+8900000	40	Chaos Pierre
+8900001	40	Chaos Pierre
+8900002	40	Chaos Pierre
+8910000	50	Chaos Von Bon
+8920000	70	Chaos Crimson Queen
+8920001	70	Chaos Crimson Queen
+8920002	70	Chaos Crimson Queen
+8930000	100	Chaos Vellum
+8930001	100	Chaos Vellum's Tail
+9450010	6	Renka
+9450014	5	Oura Shogun
+9450020	7	Miroku
+9450022	250	Princess No
+9601622	166	Akechi Mitsuhide
+9601623	166	Akechi Mitsuhide
+9833046	300	Slurpy Tree
+9834391	1250	Aspect of Pestilence
+9834396	1875	Aspect of Blasphemy
+9834401	2500	Aspect of Dread
+9834406	7500	Tynos
+9834573	715	Jade War Master
+9834574	800	Jade War Master
+9834578	2200	Azure War Master
+9834579	2400	Azure War Master
+9834623	1000	Contaminated Shensung
+9834626	800	Contaminated Wolf
+9834630	50000	Contaminated Ara
+9834635	25000	Contaminated Zigang
+9834636	10000	Giant Rat
+9834637	10000000	Contaminated Lantern
+9834646	1000	Contaminated Shensung

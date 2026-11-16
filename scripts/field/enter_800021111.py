@@ -1,0 +1,41 @@
+# Zipangu : Mushroom Shrine (800021111)
+KINO_KONOKO = 9111000
+TAKENO_KONOKO = 9111001
+BOX = 37
+MUSHROOM_SHRINE = 800000000
+COLLECTING_THE_METAL_ELEMENT = 58735
+
+if sm.hasQuestCompleted(COLLECTING_THE_METAL_ELEMENT) or sm.getQuestEx(COLLECTING_THE_METAL_ELEMENT, "state") == "2":
+    sm.dispose()
+sm.setQuestEx(COLLECTING_THE_METAL_ELEMENT, "state", "2")
+sm.lockInGameUI(True, False)
+sm.forcedFlip(True)
+sm.sendDelay(1000)
+kino_konoko = sm.sendNpcController(KINO_KONOKO, 2136, -235)
+sm.showNpcSpecialActionByObjectId(kino_konoko, "summon", 0)
+takeno_konoko = sm.sendNpcController(TAKENO_KONOKO, 2564, -235)
+sm.showNpcSpecialActionByObjectId(takeno_konoko, "summon", 0)
+sm.zoomCamera(1000, 1800, 1000, 2642, -206)
+sm.sendDelay(2000)
+sm.moveNpcByObjectId(kino_konoko, False, 150, 200)
+sm.sendDelay(1000)
+sm.setSpeakerType(3)
+sm.setParam(BOX)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(KINO_KONOKO)
+sm.sendNext("#face0#TAKENO KONOKO! Where did you get off to this time? I was worried sick!")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(TAKENO_KONOKO)
+sm.sendSay("#face3#Uh... sorry, Kino... I was tired of being cooped, so I went for a walk.  ")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(KINO_KONOKO)
+sm.sendSay("#face0# You just disappeared without saying anything! Do you know... how worried I was? ")
+sm.setParam(BOX)
+sm.setInnerOverrideSpeakerTemplateID(TAKENO_KONOKO)
+sm.sendSay("#face3# I'm sorry. Please don't cry. ")
+sm.sendDelay(2500)
+sm.sendNpcController(kino_konoko, False)
+sm.sendNpcController(takeno_konoko, False)
+sm.lockInGameUI(False, True)
+sm.warp(MUSHROOM_SHRINE)
+sm.dispose()

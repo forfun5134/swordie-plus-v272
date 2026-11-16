@@ -1,0 +1,13 @@
+# Scripts compiled at server start, with their Java imports loaded (ScriptManagerImpl.warmUp): the first run of a big
+# script after a restart otherwise waits for its compile and for the script engine to read each imported class
+# (@hunt's menu 360 ms, a weapon box 4.4 s with its item lookup). dir = the scripts/ folder.
+dir	name
+npc	menu
+npc	hyperBurningGift
+npc	autoEnhance
+item	consume_2433509
+item	consume_2433510
+item	consume_2634981
+item	consume_2637177
+item	consume_2632823
+item	consume_2632789
