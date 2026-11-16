@@ -27,6 +27,10 @@ public class Friend {
 
     /** v271 flags: 7 friend (channel -1 = offline), 6 request to this user, 5 waiting for the other's answer. */
     public static final int V271_FRIEND = 7, V271_REQUEST = 6, V271_WAITING = 5;
+    /** The record's text fields in bytes, each ending in a zero byte. */
+    public static final int NAME_BYTES = 13, GROUP_BYTES = 17, MEMO_BYTES = 256;
+    /** The longest memo the friend window lets a player write, in bytes. */
+    public static final int MEMO_MAX_BYTES = 200;
 
     public int getV271Flag() {
         int f = getFlag();
@@ -62,14 +66,14 @@ public class Friend {
     public void encodeV271(OutPacket outPacket) {
         int flag = getV271Flag();
         outPacket.encodeInt(getFriendID());
-        encodeFixed(outPacket, getName(), 13);
+        outPacket.encodeFixedString(getName(), NAME_BYTES);
         outPacket.encodeByte(flag);
         outPacket.encodeInt(flag == V271_FRIEND ? getV271Channel() : -1);
-        encodeFixed(outPacket, getGroup(), 17);
+        outPacket.encodeFixedString(getGroup(), GROUP_BYTES);
         outPacket.encodeInt(getFriendAccountID());
-        encodeFixed(outPacket, getNickname() == null || getNickname().isEmpty() ? getName() : getNickname(), 13);
+        outPacket.encodeFixedString(shownNickname(), NAME_BYTES);
         if (flag == V271_FRIEND) {
-            encodeFixed(outPacket, getMemo(), 256);
+            outPacket.encodeFixedString(getMemo(), MEMO_BYTES);
             outPacket.encodeByte(1); // client default
             outPacket.encodeLong(0);
         } else {
@@ -81,26 +85,20 @@ public class Friend {
     public void encodeV271Raw(OutPacket outPacket) {
         int flag = getV271Flag();
         outPacket.encodeInt(getFriendID());
-        encodeFixed(outPacket, getName(), 13);
+        outPacket.encodeFixedString(getName(), NAME_BYTES);
         outPacket.encodeByte(flag);
         outPacket.encodeInt(flag == V271_FRIEND ? getV271Channel() : -1);
-        encodeFixed(outPacket, getGroup(), 17);
+        outPacket.encodeFixedString(getGroup(), GROUP_BYTES);
         outPacket.encodeInt(getFriendAccountID());
-        encodeFixed(outPacket, getNickname() == null || getNickname().isEmpty() ? getName() : getNickname(), 13);
-        encodeFixed(outPacket, getMemo(), 256);
+        outPacket.encodeFixedString(shownNickname(), NAME_BYTES);
+        outPacket.encodeFixedString(getMemo(), MEMO_BYTES);
         outPacket.encodeArr(new byte[51]);
         outPacket.encodeByte(1);
         outPacket.encodeLong(0);
     }
 
-    /** Exactly n bytes, zero padded, the last one always 0. */
-    private static void encodeFixed(OutPacket outPacket, String s, int n) {
-        byte[] out = new byte[n];
-        if (s != null) {
-            byte[] b = s.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
-            System.arraycopy(b, 0, out, 0, Math.min(b.length, n - 1));
-        }
-        outPacket.encodeArr(out);
+    private String shownNickname() {
+        return getNickname() == null || getNickname().isEmpty() ? getName() : getNickname();
     }
 
     public void encode(OutPacket outPacket) {

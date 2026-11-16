@@ -4,6 +4,7 @@ import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
+import net.swordie.ms.connection.ClientText;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.constants.GameConstants;
@@ -379,7 +380,7 @@ public class Union {
             if (name == null || name.isBlank()) {
                 return UnionStatError.NAME_EMPTY;
             }
-            if (name.length() > UnionStatPreset.MAX_NAME_LENGTH) {
+            if (ClientText.byteLength(name) > UnionStatPreset.MAX_NAME_LENGTH) {
                 return UnionStatError.NAME_TOO_LONG;
             }
             if (name.contains(";")) {

@@ -16,6 +16,7 @@ import net.swordie.ms.client.guild.bbs.GuildBBSType;
 import net.swordie.ms.client.guild.result.GuildRequestType;
 import net.swordie.ms.client.guild.result.GuildResult;
 import net.swordie.ms.client.guild.result.GuildType;
+import net.swordie.ms.connection.ClientText;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.UserLocal;
 import net.swordie.ms.connection.packet.WvsContext;
@@ -25,7 +26,6 @@ import net.swordie.ms.handlers.Handler;
 import net.swordie.ms.handlers.header.InHeader;
 import net.swordie.ms.handlers.social.module.GuildModule;
 import net.swordie.ms.util.FileTime;
-import net.swordie.ms.util.Util;
 import net.swordie.ms.world.World;
 import net.swordie.ms.world.field.Field;
 import net.swordie.orm.dao.CharDao;
@@ -152,7 +152,8 @@ public class GuildHandler {
                 List<String> names = new java.util.ArrayList<>(alliance == null ? List.of() : alliance.getGradeNames());
                 for (int i = 0; i < 5; i++) {
                     String gradeName = inPacket.decodeString();
-                    if (i < names.size() && gradeName.length() >= 2 && gradeName.length() <= 12) {
+                    int bytes = ClientText.byteLength(gradeName);
+                    if (i < names.size() && bytes >= 2 && bytes <= 12) {
                         names.set(i, gradeName);
                     }
                 }
@@ -500,8 +501,8 @@ public class GuildHandler {
                 List<String> names = new java.util.ArrayList<>(alliance == null ? List.of() : alliance.getGradeNames());
                 for (int i = 0; i < 5; i++) {
                     String gradeName = inPacket.decodeString();
-                    if (i < names.size() && gradeName.length() >= 4 && gradeName.length() <= 12
-                            && Util.isDigitLetterString(gradeName)) {
+                    int bytes = ClientText.byteLength(gradeName);
+                    if (i < names.size() && bytes >= 4 && bytes <= 12 && ClientText.isNameText(gradeName)) {
                         names.set(i, gradeName);
                     }
                 }

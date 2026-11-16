@@ -1,6 +1,7 @@
 package net.swordie.ms.handlers.item;
 
 import net.swordie.ms.client.character.CharState;
+import net.swordie.ms.connection.ClientText;
 import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.world.HeroicRules.Enhancement;
 
@@ -470,7 +471,8 @@ public class ItemHandlerModule {
 
     /** Pet and android names: 1-12 letters, digits and spaces, no forbidden words. */
     private static String checkName(String name) {
-        if (name == null || name.isBlank() || name.getBytes().length > 12 || !name.matches("[A-Za-z0-9 ]+")) {
+        if (name == null || name.isBlank() || ClientText.byteLength(name) > 12
+                || !ClientText.isNameText(name.replace(" ", ""))) {
             return "Names can have 1 to 12 letters, digits and spaces.";
         }
         if (ForbiddenWordsData.isForbiddenChat(name)) {

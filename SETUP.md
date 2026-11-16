@@ -253,6 +253,22 @@ password on **People > Logins**. Passwords are
 stored as BCrypt hashes. One address can make 3 accounts an hour (`web.accountsPerHour`); `web.registration=false`
 closes sign-ups, for example while you wipe.
 
+## Servers in other languages
+
+The game reads and draws its text in one Windows code page. The default, `windows-1252`, covers English and the other
+Western languages. For a Chinese, Korean or Japanese server:
+
+1. Set `text.codePage` in `server.properties` and restart: `GBK` (or `936`) for Simplified Chinese, `950` for
+   Traditional Chinese, `949` for Korean, `932` for Japanese.
+2. Players pick the same language under **Settings > Text language** in the launcher (Simplified Chinese, Traditional
+   Chinese, Korean or Japanese). Everyone on the server needs the same one; with the wrong one, names and chat come out
+   garbled.
+3. Keep scripts and data files in UTF-8. The server turns text into the code page when it sends it.
+
+Chat, character names, guild names and pet names can then use that language's letters. Name lengths count bytes, and a
+Chinese, Korean or Japanese character takes 2, so a character name holds up to 6 of them. The database already stores
+any language (utf8mb4). The client's own text (item names, quest text from the game data) stays as the client has it.
+
 ## Running in Docker
 
 The repo has no Docker files, but the server runs fine in a container you build yourself (a Java 21 image running

@@ -3,6 +3,7 @@ package net.swordie.ms.constants;
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.items.Equip;
+import net.swordie.ms.connection.ClientText;
 import net.swordie.ms.connection.packet.QuickMoveInfo;
 import net.swordie.ms.enums.*;
 import net.swordie.ms.loaders.ItemData;
@@ -1911,7 +1912,8 @@ public class GameConstants {
     }
 
     public static boolean isValidName(String name) {
-        return name.length() >= 4 && name.length() <= 13 && Util.isDigitLetterString(name);
+        int bytes = ClientText.byteLength(name);
+        return bytes >= 4 && bytes <= 13 && ClientText.isNameText(name);
     }
 
     public static boolean isValidEmotion(int emotion) {

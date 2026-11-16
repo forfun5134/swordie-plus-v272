@@ -189,6 +189,7 @@ public class CCashShop {
         if (bool) {
             new CashItemInfo().encode(outPacket); // bonus cash item
         }
+        outPacket.encodeByte(false);
 
         return outPacket;
     }

@@ -10,6 +10,7 @@ import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.client.guild.Guild;
 import net.swordie.ms.client.guild.HeroicGuildRules;
+import net.swordie.ms.connection.ClientText;
 import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.world.WorldType;
 import net.swordie.ms.client.guild.GuildMember;
@@ -38,7 +39,6 @@ import net.swordie.ms.loaders.ForbiddenWordsData;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.FileTime;
-import net.swordie.ms.util.Util;
 import net.swordie.orm.dao.AllianceDao;
 
 import javax.imageio.ImageIO;
@@ -215,7 +215,8 @@ public class GuildModule {
 
     /** Official guild names: 2-12 letters and numbers. */
     public static boolean isValidGuildName(String name) {
-        return name != null && name.length() >= 2 && name.length() <= 12 && Util.isDigitLetterString(name)
+        return name != null && ClientText.byteLength(name) >= 2 && ClientText.byteLength(name) <= 12
+                && ClientText.isNameText(name)
                 && !ForbiddenWordsData.isForbiddenIGN(name);
     }
 
@@ -1285,7 +1286,8 @@ public class GuildModule {
             }
             guilds.add(g);
         }
-        if (name == null || name.length() < 2 || name.length() > 12 || !Util.isDigitLetterString(name)
+        if (name == null || ClientText.byteLength(name) < 2 || ClientText.byteLength(name) > 12
+                || !ClientText.isNameText(name)
                 || ForbiddenWordsData.isForbiddenIGN(name)) {
             return "An alliance name is 2 to 12 letters and numbers.";
         }

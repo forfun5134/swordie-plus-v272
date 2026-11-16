@@ -54,6 +54,8 @@ The setup makes one admin account, **admin** / **admin**. Log in to the launcher
 launcher warns until you do), then make your own account an admin under People > Logins. Step 9 of SETUP.md has the
 details.
 
+A server in Chinese, Korean or Japanese sets `text.codePage`: see Servers in other languages in SETUP.md.
+
 ## Credits
 
 Swordie was made by its original team. None of this would exist without them.

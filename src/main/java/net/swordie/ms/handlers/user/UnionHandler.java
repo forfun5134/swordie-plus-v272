@@ -209,6 +209,7 @@ public class UnionHandler {
             log.warn("Legion stat preset " + preset + " of " + chr.getName() + " refused: " + check);
         } else if (preset == union.getActivePreset()) {
             union.updateUnionBonuses(chr);
+            chr.write(WvsContext.statChangePoint(chr.nextStatChangePoint()));
         }
         chr.write(CUIHandler.unionStatResult(UnionStatResult.save(preset, union.getStatPreset(preset))));
     }

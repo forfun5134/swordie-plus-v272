@@ -166,17 +166,12 @@ public class InPacket extends Packet {
     }
 
     /**
-     * Reads a char array of a given length of this ByteBuf.
-     * @param amount The length of the char array
-     * @return The char array as a String
+     * Reads text of a given length in bytes, in the client's code page.
+     * @param amount The length in bytes
+     * @return The text as a String
      */
     public String decodeString(int amount) {
-        byte[] bytes = decodeArr(amount);
-        char[] chars = new char[amount];
-        for(int i = 0; i < amount; i++) {
-            chars[i] = ClientText.decode(bytes[i]);
-        }
-        return String.valueOf(chars);
+        return ClientText.string(decodeArr(amount));
     }
 
     /**

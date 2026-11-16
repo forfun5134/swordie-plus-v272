@@ -32,6 +32,8 @@ import java.util.*;
 @Entity
 @Table(name = "familiars")
 public class Familiar extends Life implements Saveable {
+    /** The client's familiar name field, in bytes, its terminating zero included. */
+    public static final int NAME_BYTES = 13;
     private static IdAssigner<Familiar> idAssigner;
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -150,7 +152,7 @@ public class Familiar extends Life implements Saveable {
             outPacket.encodeInt(getChr().getId()); // CID
             outPacket.encodeInt((int) getId()); // SN, the record key
             outPacket.encodeInt(getFamiliarID()); // FID
-            outPacket.encodeString(name.length() > 12 ? name.substring(0, 12) : name, 13);
+            outPacket.encodeFixedString(name, NAME_BYTES);
             outPacket.encodeInt(isLocked() ? 1 : 0); // Lock
             outPacket.encodeByte(getLevel()); // Level
             outPacket.encodeByte(getCapLevel()); // MaxLevel

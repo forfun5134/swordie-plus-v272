@@ -6,6 +6,7 @@ import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.CUIHandler;
 import net.swordie.ms.connection.packet.PacketBytes;
+import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.handlers.user.UnionHandler;
 import net.swordie.ms.jwzlib.WzFile;
 import net.swordie.ms.loaders.EtcData;
@@ -17,6 +18,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
@@ -34,6 +36,11 @@ public class UnionStatPacketTest {
 
     /** lethe-friend 1619 16:20:12.034: preset 0 saved with STR 15, ATT 15, Crit Dmg 40, Crit Rate 8, Normal 40, IED 40. */
     private static final String SAVED = "0602 64000000 00000000 0F000000 0F000000 28000008 00280028";
+    /**
+     * lethe-friend 1619 16:20:11.989, between the save request and the reply: no stat, only the next stat change point
+     * (GMS 0x2D there; the third byte is 02 in that session, the writer's 01 elsewhere).
+     */
+    private static final String STAT_CHANGE_POINT_1 = "A400 000001 0000000000000000 0101 00";
 
     private final Set<Char> chars = new HashSet<>();
     private Union union;
@@ -117,7 +124,36 @@ public class UnionStatPacketTest {
         assertEquals(158, union.getStatPreset(0).getPointsUsed());
         ArgumentCaptor<OutPacket> sent = ArgumentCaptor.forClass(OutPacket.class);
         verify(chr, atLeastOnce()).write(sent.capture());
-        PacketBytes.assertBytes(SAVED, sent.getValue());
+        List<OutPacket> packets = sent.getAllValues();
+        assertEquals(List.of((int) OutHeader.STAT_CHANGED.getValue(), (int) OutHeader.UNION_STAT_RESULT.getValue()),
+                packets.stream().map(OutPacket::getHeader).toList());
+        PacketBytes.assertBytes(STAT_CHANGE_POINT_1, packets.get(0));
+        PacketBytes.assertBytes(SAVED, packets.get(1));
+    }
+
+    /** The same request with a level past the Basic cap: nothing is stored and the reply echoes the stored levels. */
+    @Test
+    public void aRefusedSaveEchoesTheStoredPresetWithoutAStatChange() {
+        union.setUnionRank(505);
+        for (int i = 0; i < 45; i++) {
+            Char member = MockUtil.createChar();
+            member.setId(i + 1);
+            member.getAvatarData().getCharacterStat().setLevel(250);
+            member.getAvatarData().getCharacterStat().setJob(112);
+            chars.add(member);
+        }
+        Char chr = spy(MockUtil.createChar());
+        doReturn(union).when(chr).getUnion();
+        doNothing().when(chr).write(any(OutPacket.class));
+
+        UnionHandler.handleUnionStatRequest(chr, new InPacket(bytes("64000000 01000000 02000000 00000000"
+                + " 10000000 00000000 00000000 00000000")));
+
+        assertEquals(0, union.getStatPreset(0).getPointsUsed());
+        ArgumentCaptor<OutPacket> sent = ArgumentCaptor.forClass(OutPacket.class);
+        verify(chr, atLeastOnce()).write(sent.capture());
+        assertEquals(1, sent.getAllValues().size());
+        PacketBytes.assertBytes("0602 64000000 00000000 " + "00".repeat(UnionStatPreset.STAT_COUNT), sent.getValue());
     }
 
     private static byte[] bytes(String hex) {

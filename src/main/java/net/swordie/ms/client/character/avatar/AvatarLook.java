@@ -6,6 +6,7 @@ import net.swordie.ms.client.character.items.BodyPart;
 import net.swordie.ms.client.character.items.ColoringPrism;
 import net.swordie.ms.client.character.items.ColoringPrism.Colours;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.connection.ClientText;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.db.converters.InlinedIntArrayConverter;
@@ -1121,9 +1122,8 @@ public class AvatarLook {
             w.put(eq[bp] != 0 ? eq[bp] % 1000 : 0xFFFF, 10);
             w.put(eq[bp] / 1000 % 10 & 0xF, 4);
         }
-        byte[] name = getName() == null ? new byte[0]
-                : getName().getBytes(java.nio.charset.StandardCharsets.US_ASCII);
-        int len = Math.min(name.length, 13);
+        byte[] name = ClientText.bytes(getName(), 13);
+        int len = name.length;
         w.put(len, 16);
         for (int i = 0; i < len; i++) {
             w.put(name[i] & 0xFF, 8);

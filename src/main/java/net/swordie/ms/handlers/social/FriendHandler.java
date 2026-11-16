@@ -143,7 +143,9 @@ public class FriendHandler {
                 if (f == null) {
                     f = find(chr, b);
                 }
-                if (f == null || nick.length() > 12 || memo.length() > 200 || !ClientText.isPrintable(memo)) {
+                if (f == null || ClientText.byteLength(nick) >= Friend.NAME_BYTES
+                        || ClientText.byteLength(memo) > Friend.MEMO_MAX_BYTES
+                        || !ClientText.isPrintable(memo)) {
                     write(chr, FriendResult.message(FriendType.FriendRes_SetFriend_Unknown));
                     return;
                 }
@@ -158,7 +160,7 @@ public class FriendHandler {
                 for (int i = 0; i < n && i < 64; i++) {
                     int key = type == 7 ? inPacket.decodeInt() : inPacket.decodeByte();
                     String name = inPacket.decodeString();
-                    if (name.length() <= 16) {
+                    if (ClientText.byteLength(name) < Friend.GROUP_BYTES) {
                         groups.put(key, name);
                     }
                 }
@@ -218,7 +220,8 @@ public class FriendHandler {
         String group = inPacket.decodeString();
         String memo = inPacket.decodeString();
         String nick = inPacket.decodeString();
-        if (memo.length() > 200 || !ClientText.isPrintable(memo) || nick.length() > 12) {
+        if (ClientText.byteLength(memo) > Friend.MEMO_MAX_BYTES || !ClientText.isPrintable(memo)
+                || ClientText.byteLength(nick) >= Friend.NAME_BYTES) {
             return;
         }
         Char other = world.getCharByName(name);

@@ -5,7 +5,6 @@ import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.handlers.social.ParcelHandler.Parcel;
 import net.swordie.ms.util.FileTime;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 
 /**
@@ -80,23 +79,16 @@ public class ParcelPacket {
     // then 1 has item + item
     private static void encode(OutPacket outPacket, Parcel p) {
         outPacket.encodeInt((int) p.id);
-        fixed(outPacket, p.senderName, NAME_SIZE);
+        outPacket.encodeFixedString(p.senderName, NAME_SIZE);
         outPacket.encodeInt((int) Math.min(Integer.MAX_VALUE, p.meso));
         outPacket.encodeFT(FileTime.fromEpochMillis(p.sentTime));
         outPacket.encodeInt(p.memo.isEmpty() ? 0 : 1);
-        fixed(outPacket, p.memo, MEMO_SIZE);
+        outPacket.encodeFixedString(p.memo, MEMO_SIZE);
         outPacket.encodeByte(p.quick);
         outPacket.encodeByte(0);
         outPacket.encodeByte(p.item != null);
         if (p.item != null) {
             p.item.encode(outPacket);
         }
-    }
-
-    private static void fixed(OutPacket outPacket, String s, int size) {
-        byte[] b = new byte[size];
-        byte[] src = (s == null ? "" : s).getBytes(StandardCharsets.ISO_8859_1);
-        System.arraycopy(src, 0, b, 0, Math.min(src.length, size - 1));
-        outPacket.encodeArr(b);
     }
 }

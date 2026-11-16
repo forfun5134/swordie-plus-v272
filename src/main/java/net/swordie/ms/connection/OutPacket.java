@@ -145,12 +145,12 @@ public class OutPacket extends Packet {
     }
 
     /**
-     * Encodes a character to this OutPacket as one Windows-1252 byte (see {@link ClientText}).
+     * Encodes a character to this OutPacket in the client's code page (see {@link ClientText}).
      *
      * @param c The character to encode
      */
     public void encodeChar(char c) {
-        encodeByte(ClientText.encode(c));
+        encodeArr(ClientText.bytes(String.valueOf(c)));
     }
 
     /**
@@ -226,33 +226,34 @@ public class OutPacket extends Packet {
         if (s == null) {
             s = "";
         }
-        if (s.length() > Short.MAX_VALUE) {
+        byte[] b = ClientText.bytes(s);
+        if (b.length > Short.MAX_VALUE) {
             log.error("Tried to encode a string that is too big.");
             return;
         }
-        encodeShort((short) s.length());
-        encodeString(s, (short) s.length());
+        encodeShort((short) b.length);
+        encodeArr(b);
     }
 
     /**
-     * Writes a String as a character array to this OutPacket.
-     * If <code>s.length()</code> is smaller than length, the open spots are filled in with zeros.
+     * Writes a String into a field of exactly <code>length</code> bytes: cut at a whole character, zero padded.
      *
      * @param s      The String to encode.
-     * @param length The maximum length of the buffer.
+     * @param length The size of the field in bytes.
      */
     public void encodeString(String s, short length) {
-        if (s == null) {
-            s = "";
-        }
-        if (s.length() > 0) {
-            for (char c : s.toCharArray()) {
-                encodeChar(c);
-            }
-        }
-        for (int i = s.length(); i < length; i++) {
+        byte[] b = ClientText.bytes(s, length);
+        encodeArr(b);
+        for (int i = b.length; i < length; i++) {
             encodeByte((byte) 0);
         }
+    }
+
+    /** Writes a String into a field of exactly <code>size</code> bytes whose last byte is always a terminating zero. */
+    public void encodeFixedString(String s, int size) {
+        byte[] b = ClientText.bytes(s, size - 1);
+        encodeArr(b);
+        encodeArr(new byte[size - b.length]);
     }
 
     @Override

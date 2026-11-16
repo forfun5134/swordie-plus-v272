@@ -4,6 +4,7 @@ import net.swordie.ms.ServerConstants;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.enums.ScrollStat;
+import net.swordie.ms.jwzlib.WzDataException;
 import net.swordie.ms.jwzlib.WzFile;
 import net.swordie.ms.jwzlib.WzImage;
 import net.swordie.ms.jwzlib.WzObject;
@@ -144,12 +145,23 @@ public class EtcData {
     }
 
     private static UnionStatTable unionStatTable;
+
+    /**
+     * An Etc.wz image from the wz folder in any layout WzFile reads (the client's Data copy, an XML export, a binary
+     * Etc.wz); null when the folder has no Etc data, which WzFile has already logged.
+     */
+    static WzObject<?, ?> etcImage(String image) {
+        try {
+            return new WzFile(ServerConstants.WZ_DIR + "/Etc.wz").getChild(image);
+        } catch (WzDataException e) {
+            return null;
+        }
+    }
     private static List<Integer> championSlotUnlockGrades;
 
     public static synchronized UnionStatTable getUnionStatTable() {
         if (unionStatTable == null) {
-            boolean hasData = new File(ServerConstants.WZ_DIR, "Etc.wz").isDirectory();
-            unionStatTable = readUnionStatTable(hasData ? new WzFile(ServerConstants.WZ_DIR + "/Etc.wz").getChild("mapleUnion.img") : null);
+            unionStatTable = readUnionStatTable(etcImage("mapleUnion.img"));
         }
         return unionStatTable;
     }
@@ -186,8 +198,7 @@ public class EtcData {
     /** unionChampion.img info/slotUnlockChampionGrade: per slot, the champion rank that opens it. */
     public static synchronized List<Integer> getChampionSlotUnlockGrades() {
         if (championSlotUnlockGrades == null) {
-            boolean hasData = new File(ServerConstants.WZ_DIR, "Etc.wz").isDirectory();
-            WzObject<?, ?> root = hasData ? new WzFile(ServerConstants.WZ_DIR + "/Etc.wz").getChild("unionChampion.img") : null;
+            WzObject<?, ?> root = etcImage("unionChampion.img");
             WzObject<?, ?> grades = root == null ? null : root.getChildByPath("info/slotUnlockChampionGrade");
             List<Integer> list = new ArrayList<>();
             for (WzObject<?, ?> grade : sortedNumbered(grades)) {
@@ -220,8 +231,7 @@ public class EtcData {
             return contentsGuideBossRows;
         }
         Map<Integer, Integer> rows = new HashMap<>();
-        boolean hasData = new File(ServerConstants.WZ_DIR, "Etc.wz").isDirectory();
-        WzObject<?, ?> root = hasData ? new WzFile(ServerConstants.WZ_DIR + "/Etc.wz").getChild("ContentsGuide.img") : null;
+        WzObject<?, ?> root = etcImage("ContentsGuide.img");
         WzObject<?, ?> boss = root == null ? null : root.getChild("boss");
         if (boss != null) {
             for (WzObject<?, ?> entry : boss) {
@@ -275,8 +285,7 @@ public class EtcData {
             return schedulerContents;
         }
         Map<String, Map<Integer, SchedulerContent>> tabs = new HashMap<>();
-        boolean hasData = new File(ServerConstants.WZ_DIR, "Etc.wz").isDirectory();
-        WzObject<?, ?> root = hasData ? new WzFile(ServerConstants.WZ_DIR + "/Etc.wz").getChild("MapleScheduler.img") : null;
+        WzObject<?, ?> root = etcImage("MapleScheduler.img");
         WzObject<?, ?> contents = root == null ? null : root.getChild("contents");
         if (contents == null) {
             log.warn("Etc.wz has no MapleScheduler.img/contents: the Maple Planner can't start anything");

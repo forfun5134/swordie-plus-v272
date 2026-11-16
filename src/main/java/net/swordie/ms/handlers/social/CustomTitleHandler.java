@@ -2,6 +2,7 @@ package net.swordie.ms.handlers.social;
 
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.modules.CustomTitleModule;
+import net.swordie.ms.connection.ClientText;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.UserRemote;
 import net.swordie.ms.connection.packet.WvsContext;
@@ -58,7 +59,7 @@ public class CustomTitleHandler {
             chr.write(WvsContext.setUserCustomTitleFail(chr, 4));
             return;
         }
-        if (titleName.length() > 20) {
+        if (ClientText.byteLength(titleName) > 20) {
             chr.write(WvsContext.setUserCustomTitleFail(chr, 3));
             return;
         }

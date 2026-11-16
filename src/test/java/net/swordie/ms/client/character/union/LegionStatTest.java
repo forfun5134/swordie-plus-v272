@@ -7,6 +7,7 @@ import net.swordie.ms.jwzlib.WzFile;
 import net.swordie.ms.loaders.EtcData;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.loaders.containerclasses.UnionStatTable;
+import net.swordie.ms.mockutil.GameDataAssume;
 import net.swordie.ms.mockutil.MockUtil;
 import org.junit.After;
 import org.junit.Assume;
@@ -60,6 +61,17 @@ public class LegionStatTest {
         }
         assertEquals(List.of(1, 2, 3, 4, 5), table.memberRankPoints());
         assertEquals(10, table.presetCount());
+    }
+
+    /** Public servers read a copy of the client's Data folder (wz/Etc/Etc_000.wz), not an XML export. */
+    @Test
+    public void theServerReadsTheTableFromItsOwnGameDataInAnyLayout() {
+        GameDataAssume.wz();
+        EtcData.setUnionStatTable(null);
+        UnionStatTable loaded = EtcData.getUnionStatTable();
+        assertEquals(table.statSkills(), loaded.statSkills());
+        assertEquals(table.memberRankPoints(), loaded.memberRankPoints());
+        assertEquals(table.presetCount(), loaded.presetCount());
     }
 
     @Test

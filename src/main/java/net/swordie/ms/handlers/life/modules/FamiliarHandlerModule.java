@@ -6,6 +6,7 @@ import net.swordie.ms.client.character.familiar.FamiliarModifiedMask;
 import net.swordie.ms.client.character.familiar.FamiliarModifiedType;
 import net.swordie.ms.client.character.familiar.FamiliarPolicy;
 import net.swordie.ms.client.character.familiar.FamiliarProgression;
+import net.swordie.ms.connection.ClientText;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.UserLocal;
 import net.swordie.ms.constants.ServerFeatures;
@@ -107,10 +108,7 @@ public class FamiliarHandlerModule {
     }
 
     public static void handleFamiliarRename(Char chr, int familiarId, InPacket inPacket) {
-        String name = inPacket.decodeString();
-        if (name.length() > 13) {
-            name = name.substring(0, 13);
-        }
+        String name = ClientText.cut(inPacket.decodeString(), Familiar.NAME_BYTES);
         Familiar familiar = chr.getFamiliarByID(familiarId);
         if (familiar == null) { // a result for nothing (a null familiar packet)
             chr.write(UserLocal.familiarModifyResult(FamiliarModifiedType.Rename, false));
