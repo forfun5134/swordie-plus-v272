@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntUnaryOperator;
 
 /**
  * Created on 2/18/2017.
@@ -44,6 +46,19 @@ public class AvatarLook {
 
     public void setPrismColours(Map<Integer, Colours> prismColours) {
         this.prismColours = Map.copyOf(prismColours);
+    }
+
+    /** The slot each worn ring is in, by item id, as the look sends it; not saved */
+    @Transient
+    private Map<Integer, Integer> ringBodyParts = new ConcurrentHashMap<>();
+
+    /** Notes the slot a ring is worn in (a cash ring: the slot it covers); other items and other layouts are skipped */
+    public void wearRing(int itemId, int position) {
+        int pos = Math.abs(position);
+        boolean equipSlot = pos > 0 && pos < BodyPart.CBPEnd.getVal() && pos != BodyPart.BPEnd.getVal();
+        if (ItemConstants.isRing(itemId) && equipSlot) {
+            ringBodyParts.put(itemId, pos % BodyPart.BPEnd.getVal());
+        }
     }
 
     private int weaponId;
@@ -137,6 +152,7 @@ public class AvatarLook {
         res.setTail(getTail());
         res.setEarStyle(getEarStyle());
         res.setCreatedDay(getCreatedDay());
+        res.ringBodyParts.putAll(ringBodyParts);
         return res;
     }
 
@@ -454,6 +470,27 @@ public class AvatarLook {
     private static final int UNSET_PAIR_VALUE = 0x7FFF;
     private static final int BYTES_AFTER_NAME = 66;
 
+    private static final BodyPart[] RING_PARTS = {BodyPart.Ring1, BodyPart.Ring2, BodyPart.Ring3, BodyPart.Ring4};
+
+    /**
+     * The body part an item goes out with in one equip list. GMS sends a ring with the slot it is worn in (12, 13,
+     * 15, 16 or 63; a cash ring with the slot it covers); rings whose slot is not known take Ring1 to Ring4 in list
+     * order, 0 after that.
+     */
+    private IntUnaryOperator listBodyParts() {
+        int[] nextRing = {0};
+        return itemId -> {
+            if (!ItemConstants.isRing(itemId)) {
+                return ItemConstants.getBodyPartFromItem(itemId, getGender());
+            }
+            Integer worn = ringBodyParts.get(itemId);
+            if (worn != null) {
+                return worn;
+            }
+            return nextRing[0] < RING_PARTS.length ? RING_PARTS[nextRing[0]++].getVal() : 0;
+        };
+    }
+
     public void encode(OutPacket outPacket) {
         outPacket.encodeByte(getGender());
         outPacket.encodeByte(getSkin());
@@ -464,8 +501,9 @@ public class AvatarLook {
         outPacket.encodeInt(getEncodedHair());
 
         // copies: equips can change on another thread while a look is encoded
+        IntUnaryOperator shownParts = listBodyParts();
         for (int itemId : new ArrayList<>(getHairEquips())) {
-            int bodyPart = ItemConstants.getBodyPartFromItem(itemId, getGender());
+            int bodyPart = shownParts.applyAsInt(itemId);
             if (bodyPart != 0) {
                 if (ItemConstants.isLongOrBigSword(itemId)) { // Temporary fix.. When it comes to Slots, Lapis should be Shield slot, but AL encodes it as Weapon.
                     outPacket.encodeByte(BodyPart.Weapon.getVal());
@@ -478,10 +516,14 @@ public class AvatarLook {
         }
         outPacket.encodeByte(-1);
 
+        IntUnaryOperator hiddenParts = listBodyParts();
         for (int itemId : new ArrayList<>(getUnseenEquips())) {
             if (itemId != 0) {
-                outPacket.encodeByte(ItemConstants.getBodyPartFromItem(itemId, getGender())); // body part
-                outPacket.encodeInt(itemId);
+                int bodyPart = hiddenParts.applyAsInt(itemId);
+                if (bodyPart != 0) {
+                    outPacket.encodeByte(bodyPart);
+                    outPacket.encodeInt(itemId);
+                }
             }
         }
         outPacket.encodeByte(-1);

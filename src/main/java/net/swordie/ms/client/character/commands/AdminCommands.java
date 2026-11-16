@@ -2042,7 +2042,8 @@ public class AdminCommands {
         }
     }
 
-    @Command(names = {"maplepoints", "mpoints"}, requiredType = Tester)
+    // Admin and logged: with the Meso Market, Maple Points are mesos
+    @Command(names = {"maplepoints", "mpoints"}, requiredType = Admin)
     public static class MaplePointsCommand extends AdminCommand {
         public static void execute(Char chr, String[] args) {
             int amount;
@@ -2054,11 +2055,16 @@ public class AdminCommands {
             }
             Char target = args.length > 2 ? chr.getWorld().getCharByName(args[2]) : chr;
             if (target == null || target.getUser() == null) {
-                chr.chatMessage((args.length > 2 ? args[2] : chr.getName()) + " isn't online.");
+                chr.chatMessage((args.length > 2 ? args[2] : chr.getName()) + " isn't online with a login.");
                 return;
             }
             var user = target.getUser();
-            user.setMaplePoints((int) Math.max(0, Math.min(Integer.MAX_VALUE, (long) user.getMaplePoints() + amount)));
+            int before = user.getMaplePoints();
+            user.setMaplePoints((int) Math.max(0, Math.min(Integer.MAX_VALUE, (long) before + amount)));
+            log.info(String.format("[!maplepoints] %s (%d) gave %,d Maple Points to %s (%d): %,d -> %,d",
+                    chr.getName(), chr.getId(), amount, target.getName(), target.getId(), before,
+                    user.getMaplePoints()));
+            target.write(WvsContext.setMaplePoints(user.getMaplePoints()));
             chr.chatMessage(String.format("%s now has %,d Maple Points.", target.getName(), user.getMaplePoints()));
             if (target != chr) {
                 target.chatMessage(String.format("You now have %,d Maple Points.", user.getMaplePoints()));

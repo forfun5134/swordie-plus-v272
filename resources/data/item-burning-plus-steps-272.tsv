@@ -1,0 +1,16 @@
+# Item Burning Plus (Event List 1/2, UIMake 1798) stages, from UI.wz UIWindowEvent4.img/2606ItemBurningPlus/step (v272).
+# step: the window's mission index (its buttons are 2000 + 10 x step: +0 claim, +1 in progress, +2 cleared, +3 earlier,
+# +4 locked). A stage clears with the character at level, the boss quest completed (a solo clear of the boss) and, from
+# step 2 on, crest Challenge Crests owned (record 102993 coin).
+step	level	level_quest	boss_quest	crest	crest_quest	boss
+0	225	102994	103002	0	0	Solo Lotus (Normal)
+1	250	102995	103003	0	0	Solo Lucid (Easy)
+2	255	102996	103004	250	103102	Solo Will (Easy)
+3	260	102997	103005	750	103103	Solo Kai (Normal)
+4	265	102998	103006	1500	103104	Solo Lucid (Normal)
+5	265	102998	103007	2250	103105	Solo Darknell (Normal)
+6	270	102999	103008	3000	103106	Solo Damien (Hard)
+7	270	102999	103009	3750	103107	Solo Verus Hilla (Normal)
+8	275	103000	103010	4500	103108	Solo Guardian Angel Slime (Chaos)
+9	275	103000	103011	5500	103109	Solo Gloom (Chaos)
+10	280	103001	103012	6500	103110	Solo Mayrin (Normal)

@@ -16,7 +16,8 @@ public final class EventListClicks {
     private EventListClicks() {
     }
 
-    public static void onEntry(Char chr, int category, int id) {
+    /** @param participate the entry's Participate button (its action) rather than the entry itself (its open action) */
+    public static void onEntry(Char chr, int category, int id, boolean participate) {
         EventList.Entry entry = EventList.find(category, id);
         if (entry == null) {
             log.warn("Event List click on {}/{} by {}: no such entry", category, id, chr.getName());
@@ -31,7 +32,8 @@ public final class EventListClicks {
                     NpcHandler.openNpc(chr, click.value());
                 }
             }
-            case SCRIPT -> chr.getScriptManager().startScript(click.value(), entry.openAction().value(), ScriptType.Npc);
+            case SCRIPT -> chr.getScriptManager().startScript(click.value(),
+                    (participate ? entry.action() : entry.openAction()).value(), ScriptType.Npc);
             case NONE -> log.info("Event List click on {}/{} \"{}\" by {} is not handled (GMS runs {} {})", category, id,
                     entry.title(), chr.getName(), entry.openAction().kind(), entry.openAction().value());
         }

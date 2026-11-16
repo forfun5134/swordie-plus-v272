@@ -6,6 +6,8 @@ import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstan
 import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.client.character.HyperBlinkTutorial;
 import net.swordie.ms.client.character.challenger.ChallengerSeason;
+import net.swordie.ms.client.character.challenger.ItemBurningPlus;
+import net.swordie.ms.client.character.items.ItemRental;
 import net.swordie.ms.client.character.HeroicMonsterCollection;
 import net.swordie.ms.client.character.RewardPointWallet;
 import net.swordie.ms.client.jobs.adventurer.pirate.Jett;
@@ -100,6 +102,7 @@ public class UserHandler {
             return;
         }
         net.swordie.ms.client.character.BurningGifts.onButton(chr, ui, button);
+        ItemBurningPlus.onButton(chr, ui, button);
     }
 
     @Handler(op = InHeader.TEMPORARY_SKILL_BAR_LOADOUT_REQUEST)
@@ -123,7 +126,16 @@ public class UserHandler {
         inPacket.decodeInt();
         int category = inPacket.decodeInt();
         int entry = inPacket.decodeInt();
-        EventListClicks.onEntry(chr, category, entry);
+        boolean participate = inPacket.getUnreadAmount() > 0 && inPacket.decodeByte() != 0;
+        EventListClicks.onEntry(chr, category, entry, participate);
+    }
+
+    @Handler(op = InHeader.ITEM_RENTAL_REQUEST)
+    public static void handleItemRental(Char chr, InPacket inPacket) {
+        inPacket.decodeByte();
+        inPacket.decodeShort();
+        int row = inPacket.decodeShort();
+        ItemRental.onRequest(chr, row);
     }
 
     @Handler(op = InHeader.GET_SERVER_TIME)

@@ -230,6 +230,7 @@ public enum InHeader {
     USER_USE_NAVI_FLYING_SKILL_REQUEST(UNVERIFIED_OP), // v232 326
     USER_TOADS_HAMMER_REQUEST(392), // v271 (v265 385): 2 2 2
     USER_TOADS_HAMMER_HELP_REQUEST(393), // v271 (v265 386)
+    ITEM_RENTAL_REQUEST(397), // 272 0x1426414c0 (271.5 394, 0x1422a5580): 1 0, 2 0, 2 row of UIItemRental's items; the window waits for ITEM_RENTAL_RESULT (Event Rental Gear.txt 20:24:19.597)
     USER_CHANGE_SOUL_COLLECTION_REQUEST(401), // v271 Soul Collection window (sender 0x14236dfb0): 4 n, n x (4 inventory type, 4 slot); GMS answers CHANGE_SOUL_COLLECTION_RESULT
     USER_SELECT_SOUL_SKILL_UP_REQUEST(399), // v271 (v265 389): 4 1 4 4 4
 

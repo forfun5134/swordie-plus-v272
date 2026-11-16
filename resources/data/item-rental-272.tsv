@@ -1,0 +1,15 @@
+# Arthur's Equipment Rental (Event List, Challenger World group; window UIMake 140063), from UI.wz UIItemRental.img/items
+# (v272). row: the request's row (ITEM_RENTAL_REQUEST). quest: the item's rental record (Remain, RegisterDateTime,
+# EndDateTime). The first rental of a week costs mesos (meso_heroic on Heroic worlds, meso_interactive elsewhere: the
+# items' mesoPrice H and I), the second mp_first Maple Points, the third mp_second.
+row	item	quest	meso_heroic	meso_interactive	mp_first	mp_second	note
+0	1012902	68431	200000000	100000000	2000	3000	Red Beryl Face Accessory
+1	1022375	68432	200000000	100000000	2000	3000	Red Beryl Eye Accessory
+2	1032361	68433	300000000	150000000	3000	4000	Red Beryl Earrings
+3	1122453	68434	300000000	150000000	3000	4000	Red Beryl Pendant
+4	1113355	68435	100000000	100000000	1000	2000	Infinite Red Beryl Ring
+5	1113356	68436	100000000	100000000	1000	2000	Finite Red Beryl Ring
+6	1202326	68437	200000000	100000000	2000	3000	Arthur Totem
+7	1202327	68438	200000000	100000000	2000	3000	Flash Totem
+8	1202328	68439	200000000	100000000	2000	3000	Red Beryl Totem
+9	1132336	68440	300000000	150000000	3000	4000	Red Beryl Belt

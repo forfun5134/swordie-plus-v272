@@ -12,7 +12,10 @@ import java.io.File;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -30,6 +33,11 @@ public class MigrationManager {
     public static final String MIGRATION_HISTORY_TABLE_NAME = "migration_history";
     private static final String FILE_VERSION_FORMAT = "V%d_";
     private static final int MAX_SKIPS = 5;
+    /**
+     * 271.5's own migrations number from here, apart from the main line v272 continues, so a 271.5 database taken to
+     * v272 still runs v272's files below it. Each line counts its latest version on its own.
+     */
+    private static final int SIDE_LINE_START = 1000;
 
     private List<MigrationVersion> versions = new ArrayList<>();
 
@@ -51,13 +59,9 @@ public class MigrationManager {
     private boolean migrate() {
         var startTime = Util.getCurrentTime(); // for Time
 
-        var latestMigrationVersion = 0; // default latestMigrationVersion as 0.
-
-        // If Database does have a migration_history table.
-        populateMigrationVersions(); // Populate the version history into 'versions'
-        latestMigrationVersion = getLatestVersion(); // Update the latestMigrationVersion
-
-        var pending = pendingScripts(latestMigrationVersion);
+        populateMigrationVersions();
+        var pending = pendingScripts(getLatestVersion(0, SIDE_LINE_START), SIDE_LINE_START);
+        pending.addAll(pendingScripts(getLatestVersion(SIDE_LINE_START, Integer.MAX_VALUE), Integer.MAX_VALUE));
         if (!pending.isEmpty() && !backupFirst(pending.size())) {
             return false;
         }
@@ -83,13 +87,13 @@ public class MigrationManager {
     }
 
     /**
-     * The migration files not run yet, in order: every version above the database's latest one, until
-     * MAX_SKIPS version numbers in a row have no file.
+     * The migration files of one line not run yet, in order: every version above the line's latest one and below
+     * its end, until MAX_SKIPS version numbers in a row have no file.
      */
-    private List<Pending> pendingScripts(int latestMigrationVersion) {
+    private List<Pending> pendingScripts(int latestMigrationVersion, int end) {
         List<Pending> ret = new ArrayList<>();
         var curSkip = 0;
-        for (var version = latestMigrationVersion + 1; curSkip <= MAX_SKIPS; version++) {
+        for (var version = latestMigrationVersion + 1; curSkip <= MAX_SKIPS && version < end; version++) {
             var files = findMigrationFileNames(version);
             if (files.isEmpty()) {
                 curSkip++;
@@ -207,11 +211,26 @@ public class MigrationManager {
     }
 
     /**
-     * Extract all the current migration_history data and place it into List<MigrationVersion> versions.
-     *
+     * The migration_history rows of the files in sql/migration. Rows naming a file this server doesn't have come from
+     * another branch's migrations (a v271.5 database records its own V287 and up under other names) and are left
+     * out, so its newest row can't hide this branch's files below that number.
      */
     private void populateMigrationVersions() {
-        versions = migrationVersionDao.getMigrationVersions();
+        var known = knownFileNames();
+        var all = migrationVersionDao.getMigrationVersions();
+        versions = all.stream().filter(v -> known.contains(v.getScriptName())).collect(Collectors.toList());
+        var foreign = all.stream().filter(v -> !known.contains(v.getScriptName())).toList();
+        if (!foreign.isEmpty()) {
+            var newest = foreign.stream().max(Comparator.comparingInt(MigrationVersion::getVersion)).get();
+            log.info(String.format("[Migration] %d migration_history row(s) name files sql/migration doesn't have "
+                    + "(newest %s): they come from another branch, so this branch's own files decide what runs.",
+                    foreign.size(), newest.getScriptName()));
+        }
+    }
+
+    private static Set<String> knownFileNames() {
+        var files = new File(SQL_MIGRATION_FOLDER_PATH).listFiles((dir, name) -> name.endsWith(".sql"));
+        return files == null ? Set.of() : Arrays.stream(files).map(File::getName).collect(Collectors.toSet());
     }
 
     /**
@@ -225,15 +244,14 @@ public class MigrationManager {
     }
 
     /**
-     * Gets the Latest version according to the database.
+     * Gets the latest version of the line from start to end according to the database (start - 1 without one).
      * Checks if there are more files in the sql/migration/ folder than have been executed.
      * If there are more. return previous version.
-     *
-     * @return
      */
-    private int getLatestVersion() {
-        var latestVersion = versions.stream().map(MigrationVersion::getVersion).max(Integer::compare).orElse(0);
-        
+    private int getLatestVersion(int start, int end) {
+        var latestVersion = versions.stream().map(MigrationVersion::getVersion).filter(v -> v >= start && v < end)
+                .max(Integer::compare).orElse(Math.max(0, start - 1));
+
         // Compare Successfully Executed Migration Files of the latest version  with  All Files of the latest version.
         if (findMigrationFileNames(latestVersion).size() > getMigrationByVersion(latestVersion).size()) {
             // If not ALL files have been successfully executed, we redo that version. Thus see the current MigrationVersion as latestVersion - 1.

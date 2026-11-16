@@ -30,6 +30,7 @@ import java.util.*;
  */
 public class Equip extends Item {
     private static final int MAX_OPTIONS = 7;
+    public static final int BASE_OPTIONS = 3;
 
     private long serialNumber;
     private String title = "";
@@ -1981,86 +1982,126 @@ public class Equip extends Item {
             }
 
             short flameTier = (short) (rollFlameTier(obtained, settings) + tierBase);
-            int iAddedStat = flameTier * getFlameLevel();
-            int iAddedStatExtended = flameTier * getFlameLevelExtended();
-
-            switch (flameStat) {
-                case STR:
-                    setfSTR(getfSTR() + iAddedStatExtended);
-                    break;
-                case DEX:
-                    setfDEX(getfDEX() + iAddedStatExtended);
-                    break;
-                case INT:
-                    setfINT(getfINT() + iAddedStatExtended);
-                    break;
-                case LUK:
-                    setfLUK(getfLUK() + iAddedStatExtended);
-                    break;
-                case STRDEX:
-                    setfSTR(getfSTR() + iAddedStat);
-                    setfDEX(getfDEX() + iAddedStat);
-                    break;
-                case STRINT:
-                    setfSTR(getfSTR() + iAddedStat);
-                    setfINT(getfINT() + iAddedStat);
-                    break;
-                case STRLUK:
-                    setfSTR(getfSTR() + iAddedStat);
-                    setfLUK(getfLUK() + iAddedStat);
-                    break;
-                case DEXINT:
-                    setfDEX(getfDEX() + iAddedStat);
-                    setfINT(getfINT() + iAddedStat);
-                    break;
-                case DEXLUK:
-                    setfDEX(getfDEX() + iAddedStat);
-                    setfLUK(getfLUK() + iAddedStat);
-                    break;
-                case INTLUK:
-                    setfINT(getfINT() + iAddedStat);
-                    setfLUK(getfLUK() + iAddedStat);
-                    break;
-                case Attack:
-                    setfATT(getfATT() + getATTBonus(flameTier));
-                    break;
-                case MagicAttack:
-                    setfMATT(getfMATT() + getATTBonus(flameTier));
-                    break;
-                case Defense:
-                    setfDEF(getfDEF() + iAddedStatExtended);
-                    break;
-                case MaxHP:
-                    setfHP(getfHP() + ((getReqLevel() + getiIncReq()) / 10) * 30 * flameTier);
-                    break;
-                case MaxMP:
-                    setfMP(getfMP() + ((getReqLevel() + getiIncReq()) / 10) * 30 * flameTier);
-                    break;
-                case Speed:
-                    setfSpeed(getfSpeed() + flameTier);
-                    break;
-                case Jump:
-                    setfJump(getfJump() + flameTier);
-                    break;
-                case AllStats:
-                    setfAllStat(getfAllStat() + flameTier);
-                    break;
-                case BossDamage:
-                    setfBoss(getfBoss() + flameTier * 2);
-                    break;
-                case Damage:
-                    setfDamage(getfDamage() + flameTier);
-                    break;
-                case LevelReduction:
-                    setfLevel(getfLevel() + (5 * flameTier));
-                    break;
-            }
-            // format for exGradeOption: [aab][aab]... (decimal), aa = exGradeType, b = tier
-            exGradeOption += Math.pow(1000, statsApplied) * (flameTier + 10 * flameStat.getExGrade());
+            addFlame(flameStat, flameTier);
+            exGradeOption += Math.pow(FLAME_LINE_BASE, statsApplied) * flameCode(flameStat, flameTier);
             flameApplied[stat] = true;
             statsApplied++;
         }
         setExGradeOption(exGradeOption);
+    }
+
+    /** One bonus stat line: what it raises and its tier. */
+    public record FlameLine(FlameStat stat, int tier) {
+    }
+
+    private static final int FLAME_LINE_BASE = 1000;
+    private static final int FLAME_TIER_DIGITS = 10;
+
+    /** exGradeOption holds one [aab] per line (decimal, first line lowest): aa = the stat's exGrade, b = the tier. */
+    private static long flameCode(FlameStat stat, int tier) {
+        return tier + (long) FLAME_TIER_DIGITS * stat.getExGrade();
+    }
+
+    /** @return the bonus stat lines exGradeOption holds, first line first */
+    public List<FlameLine> getFlameLines() {
+        List<FlameLine> lines = new ArrayList<>();
+        for (long rest = getExGradeOption(); rest > 0; rest /= FLAME_LINE_BASE) {
+            int code = (int) (rest % FLAME_LINE_BASE);
+            FlameStat stat = FlameStat.getByExGrade(code / FLAME_TIER_DIGITS);
+            if (stat != null) {
+                lines.add(new FlameLine(stat, code % FLAME_TIER_DIGITS));
+            }
+        }
+        return lines;
+    }
+
+    /** Replaces the bonus stats with these lines, each at its tier. */
+    public void setFlameLines(List<FlameLine> lines) {
+        resetFlameStats();
+        long exGrade = 0;
+        long place = 1;
+        for (FlameLine line : lines) {
+            addFlame(line.stat(), (short) line.tier());
+            exGrade += place * flameCode(line.stat(), line.tier());
+            place *= FLAME_LINE_BASE;
+        }
+        setExGradeOption(exGrade);
+    }
+
+    private void addFlame(FlameStat flameStat, short flameTier) {
+        int iAddedStat = flameTier * getFlameLevel();
+        int iAddedStatExtended = flameTier * getFlameLevelExtended();
+        switch (flameStat) {
+            case STR:
+                setfSTR(getfSTR() + iAddedStatExtended);
+                break;
+            case DEX:
+                setfDEX(getfDEX() + iAddedStatExtended);
+                break;
+            case INT:
+                setfINT(getfINT() + iAddedStatExtended);
+                break;
+            case LUK:
+                setfLUK(getfLUK() + iAddedStatExtended);
+                break;
+            case STRDEX:
+                setfSTR(getfSTR() + iAddedStat);
+                setfDEX(getfDEX() + iAddedStat);
+                break;
+            case STRINT:
+                setfSTR(getfSTR() + iAddedStat);
+                setfINT(getfINT() + iAddedStat);
+                break;
+            case STRLUK:
+                setfSTR(getfSTR() + iAddedStat);
+                setfLUK(getfLUK() + iAddedStat);
+                break;
+            case DEXINT:
+                setfDEX(getfDEX() + iAddedStat);
+                setfINT(getfINT() + iAddedStat);
+                break;
+            case DEXLUK:
+                setfDEX(getfDEX() + iAddedStat);
+                setfLUK(getfLUK() + iAddedStat);
+                break;
+            case INTLUK:
+                setfINT(getfINT() + iAddedStat);
+                setfLUK(getfLUK() + iAddedStat);
+                break;
+            case Attack:
+                setfATT(getfATT() + getATTBonus(flameTier));
+                break;
+            case MagicAttack:
+                setfMATT(getfMATT() + getATTBonus(flameTier));
+                break;
+            case Defense:
+                setfDEF(getfDEF() + iAddedStatExtended);
+                break;
+            case MaxHP:
+                setfHP(getfHP() + ((getReqLevel() + getiIncReq()) / 10) * 30 * flameTier);
+                break;
+            case MaxMP:
+                setfMP(getfMP() + ((getReqLevel() + getiIncReq()) / 10) * 30 * flameTier);
+                break;
+            case Speed:
+                setfSpeed(getfSpeed() + flameTier);
+                break;
+            case Jump:
+                setfJump(getfJump() + flameTier);
+                break;
+            case AllStats:
+                setfAllStat(getfAllStat() + flameTier);
+                break;
+            case BossDamage:
+                setfBoss(getfBoss() + flameTier * 2);
+                break;
+            case Damage:
+                setfDamage(getfDamage() + flameTier);
+                break;
+            case LevelReduction:
+                setfLevel(getfLevel() + (5 * flameTier));
+                break;
+        }
     }
 
     // boss-item tier odds (%): Powerful 3..6, Eternal / Black 4..7

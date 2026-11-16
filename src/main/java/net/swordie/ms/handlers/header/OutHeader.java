@@ -468,6 +468,7 @@ public enum OutHeader {
     ITEM_COLLECTION_LIST(478), // v265 457
     RECEIVE_TOADS_HAMMER_REQUEST_RESULT(479), // v271 (v265 458): ctx 0x145ac2000
     UNK_483(483), // 272 handler not resolved (the table entry reads nothing): 16 bytes 3 0 1 1 in all 15 v272 logins
+    ITEM_RENTAL_RESULT(484), // 272 0x1460434a0 (271.5 479, 0x145ac23d0): 2, frees the rental window for its next request (Event Rental Gear.txt 20:24:19.630)
     RECEIVE_HYPER_STAT_SKILL_RESET_RESULT(485), // v271 (v265 460): ctx table, reads 1 4 1
     GET_SAVED_URSUS_SKILL(UNVERIFIED_OP), // v232 397
     UNK227_394(UNVERIFIED_OP), // v232 398
@@ -554,6 +555,7 @@ public enum OutHeader {
     MONSTER_PARK_EXTREME_BOSS(2625), // v271 (v265 2513); 0x142488240: int, int, FT leaves at, int, int hp 1/1000, int ms on the map; 271.5 2585, 272 0xa41 from the client
     MONSTER_PARK_EXTREME_ALTAR(2626), // v271 (v265 2514); 0x142488280: int value, int state 0 disabled, 1 enabled, 2 activating, 3 activated; 271.5 2586, 272 0xa42 from the client
     EPIC_DUNGEON_UI_OPEN(2840), // v271 (v265 2713): UI router 0x1444f5800 -> 0x142c41640, reads equal; 0x1426833c0: int region, int n, n x (int region, int, int nxRecordKey, str record)
+    ITEM_BURNING_PLUS_MISSION_GEAR(2851), // 272 no handler in the export tables: 4 1, str mission<n>[_cooldownCap], 4 n, n items; the Item Burning Plus window's gear after each stage (gms-1115-v272-bowmaster 15:08:27.016, 22 sends)
     MONSTER_PARK_RESULT(2842), // v271 (v265 2715): 0x1426cbfb0; window kind 1 reads 6 ints (v265 5), see ContentPacket; v265 RE 0x143ebfcb0 -> 0x142192810: int kind; 1: int window (1 MP, 2 MP Extreme), [1: int, 5 ints, int n, n x (int, int, str, str, int, int, int)]; 2: int result, str message (Spiegelmann dialog unless 1)
     UNION_PRESET_INFO_RESULT(522), // v271 (v265 505): case stub -> 0x145a27030 (4, preset record)
     // HEXA Matrix and Union Artifacts: v271 numbers from the ctx table, handlers compared with v265's

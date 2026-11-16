@@ -96,7 +96,7 @@ public class EventListPacketTest {
         assertEquals("Hyper Burning MAX", burning.title());
         assertEquals(140145, burning.ui());
         assertEquals(EventList.ClickKind.BURNING, burning.click().kind());
-        assertEquals(new EventList.Click(EventList.ClickKind.UI, 140063), EventList.find(1, 1064).click());
+        assertEquals(new EventList.Click(EventList.ClickKind.SCRIPT, 0), EventList.find(1, 1064).click());
         assertEquals(new EventList.Click(EventList.ClickKind.NPC, 9063173), EventList.find(2, 2).click());
         assertEquals(EventList.ClickKind.NONE, EventList.find(1, 0).click().kind());
         assertNull(EventList.find(2, 99));

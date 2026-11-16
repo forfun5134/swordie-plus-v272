@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transfer from 271.5</title>
+</head>
+<body>
+<h1>Transfer from 271.5</h1>
+
+<p>This copies your whole 271.5 database (every user, account and character) into the v272 database. On its next
+start v272 upgrades the copy by itself.</p>
+
+<p>This replaces nothing in your 271.5 database. It only reads it.</p>
+
+<p>It only goes into an empty v272 database: a new one, or one with nothing in it but the admin account. If v272
+already has players, the script stops and changes nothing.</p>
+
+<p>Run everything from the v272 server folder. The commands use the default names, <code>swordie271</code> and
+<code>swordie272</code>. Yours are in the <code>url</code> line of each server's <code>database.properties</code>.</p>
+
+<h2>1. Stop both servers</h2>
+
+<p>Stop the 271.5 server and the v272 server, and close anything else that has either database open (MySQL
+Workbench, HeidiSQL). The script won't go on while something is connected.</p>
+
+<h2>2. Check</h2>
+
+<pre>mysql -u root -p -t -e "\. sql/transfer/from-271.sql"</pre>
+
+<p>It shows the 271.5 database's migration and how many users, accounts and characters it has, then whether the v272
+database is empty. Nothing is changed. If it ends with <code>STOP</code>, the line above it says why.</p>
+
+<p>Other database names? Put them in front, for this command and the one in step 5:</p>
+
+<pre>mysql -u root -p -t -e "SET @from='my271', @to='my272'; \. sql/transfer/from-271.sql"</pre>
+
+<h2>3. Back up</h2>
+
+<p>The v272 database, if you have one already (skip this if step 2 said it doesn't exist):</p>
+
+<pre>mysqldump -u root -p --single-transaction --no-tablespaces --result-file=v272-before-transfer.sql swordie272</pre>
+
+<h2>4. Copy the 271.5 database</h2>
+
+<pre>mysqldump -u root -p --single-transaction --no-tablespaces --result-file=271-transfer.sql swordie271</pre>
+
+<p>This file is the copy, and a backup of your 271.5 database too. Keep it.</p>
+
+<h2>5. Empty the v272 database</h2>
+
+<p>Type your 271.5 database's name as <code>@go</code>. That's the confirmation:</p>
+
+<pre>mysql -u root -p -t -e "SET @go='swordie271'; \. sql/transfer/from-271.sql"</pre>
+
+<p>It runs the same checks as step 2. If they pass, it drops the v272 database and makes it again, empty.</p>
+
+<h2>6. Load the copy</h2>
+
+<pre>mysql -u root -p swordie272 -e "\. 271-transfer.sql"</pre>
+
+<p>A big database takes a few minutes.</p>
+
+<h2>7. Start v272</h2>
+
+<p>Start the v272 server as usual. It backs the database up, then runs the newer files in <code>sql\migration</code>.
+The log says <code>[Migration] Successfully migrated.</code> when it's done. Your 271.5 logins and characters are on
+v272 from there.</p>
+
+<p>Keep v272 stopped until step 6 is done. If it was running at any point during steps 5 or 6, restart it when
+it's done, so nothing old stays in memory.</p>
+
+<h2>If something goes wrong</h2>
+
+<ul>
+<li>Step 6 or 7 failed: the v272 database now holds a half-done copy, so step 5 sees players and stops. Drop it
+by hand, then do step 6 again. Your 271.5 database was never touched.
+<pre>mysql -u root -p -e "DROP DATABASE swordie272; CREATE DATABASE swordie272 CHARACTER SET utf8mb4"</pre></li>
+<li>You want the v272 database back the way it was before the transfer: the same drop as above, then
+<code>mysql -u root -p swordie272 -e "\. v272-before-transfer.sql"</code>.</li>
+<li><code>mysql</code> or <code>mysqldump</code> not found: they're in MySQL's <code>bin</code> folder, for example
+<code>C:\Program Files\MySQL\MySQL Server 8.0\bin</code>. Add it to PATH or run them from there.</li>
+</ul>
+</body>
+</html>

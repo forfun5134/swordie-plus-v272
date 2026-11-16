@@ -35,8 +35,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * insignias and rank, so the window is filled at login and in another character's info.
  * <p>
  * The client sums the score and works out the grade itself (AchievementInfo Grade); the server keeps the insignias
- * (rows with achievement id 0, mission = insignia id), unlocks them by grade, and gives each one's crest skill plus
- * Maple Crest 80002323, which the client turns into the shown insignia's crest.
+ * (rows with achievement id 0, mission = insignia id), unlocks them by grade, and gives Maple Crest 80002323, which
+ * the client turns into the shown insignia's crest.
  * <p>
  * Missions the server tracks: field_enter (plain field ids), quest_state_change, mob_kill (mob ids, no party or
  * skill conditions), user_lvup (level range, job codes), achievement_state_change, and the "Open Maple
@@ -73,6 +73,8 @@ public class MapleAchievements {
     private static final int INSIGNIA_ROW = 0;
     private static final byte OWNED = 1;
     private static final byte SHOWN = 2;
+    /** an insignia row's value: the player picked it in the window, so a new rank doesn't replace it */
+    private static final long PICKED = 1;
     public static final int MAPLE_CREST = 80002323;
     private static final long RANK_REFRESH_MS = 10 * 60 * 1000L;
 
@@ -1640,8 +1642,8 @@ public class MapleAchievements {
     }
 
     /**
-     * Unlocks the insignias the account's grade reached (one is shown if none is), tells the client, and gives this
-     * character Maple Crest and the crest skills of the owned insignias.
+     * Unlocks the insignias the account's grade reached, shows the picked or best one, tells the client, and gives
+     * this character Maple Crest.
      */
     private static void syncInsignias(Char chr) {
         if (skip(chr)) {
@@ -1651,29 +1653,26 @@ public class MapleAchievements {
         int grade = grade(chr);
         List<Integer> changed = new ArrayList<>();
         synchronized (st) {
-            boolean shown = false;
-            int best = 0;
             for (Map.Entry<Integer, int[]> e : insignias.entrySet()) {
-                Rec r = st.get(key(INSIGNIA_ROW, e.getKey()));
-                if (r == null && grade >= e.getValue()[0]) {
-                    r = new Rec();
+                if (!st.containsKey(key(INSIGNIA_ROW, e.getKey())) && grade >= e.getValue()[0]) {
+                    Rec r = new Rec();
                     r.status = OWNED;
                     r.time = FileTime.currentTime().toLong();
                     st.put(key(INSIGNIA_ROW, e.getKey()), r);
                     save(chr, INSIGNIA_ROW, e.getKey(), r);
                     changed.add(e.getKey());
                 }
-                if (r != null) {
-                    shown |= r.status == SHOWN;
-                    best = e.getKey();
-                }
             }
-            if (!shown && best > 0) {
-                Rec r = st.get(key(INSIGNIA_ROW, best));
-                r.status = SHOWN;
-                save(chr, INSIGNIA_ROW, best, r);
-                if (!changed.contains(best)) {
-                    changed.add(best);
+            int show = insigniaToShow(st);
+            for (int id : insignias.keySet()) {
+                Rec r = st.get(key(INSIGNIA_ROW, id));
+                byte status = id == show ? SHOWN : OWNED;
+                if (r != null && r.status != status) {
+                    r.status = status;
+                    save(chr, INSIGNIA_ROW, id, r);
+                    if (!changed.contains(id)) {
+                        changed.add(id);
+                    }
                 }
             }
         }
@@ -1681,6 +1680,21 @@ public class MapleAchievements {
             sendInsignias(chr, changed);
         }
         giveCrestSkills(chr);
+    }
+
+    /** Maple Crest's insignia (0x14036f610): the one picked in the window, else the best owned; 0 with none. */
+    static int insigniaToShow(Map<Integer, Rec> st) {
+        int best = 0;
+        for (int id : insignias.keySet()) {
+            Rec r = st.get(key(INSIGNIA_ROW, id));
+            if (r != null && r.status == SHOWN && r.value == PICKED) {
+                return id;
+            }
+            if (r != null) {
+                best = id;
+            }
+        }
+        return best;
     }
 
     /** Maple Crest only, as every GMS login's skill list has it; the rank crests are no skills there. */
@@ -1717,11 +1731,13 @@ public class MapleAchievements {
                 Rec r = st.get(key(INSIGNIA_ROW, other));
                 if (r != null && r.status == SHOWN) {
                     r.status = OWNED;
+                    r.value = 0;
                     save(chr, INSIGNIA_ROW, other, r);
                     changed.add(other);
                 }
             }
             pick.status = SHOWN;
+            pick.value = PICKED;
             save(chr, INSIGNIA_ROW, id, pick);
             changed.add(id);
         }

@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
+import net.swordie.ms.client.character.skills.info.MobAttackInfo;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
@@ -12,16 +13,21 @@ import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.jobs.adventurer.Beginner;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.UserLocal;
-import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.SkillConstants;
+import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.life.mob.MobStat;
 import net.swordie.ms.life.mob.MobTemporaryStat;
 import net.swordie.ms.loaders.SkillData;
+import net.swordie.ms.util.Rect;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static net.swordie.ms.client.character.skills.SkillStat.*;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
@@ -45,16 +51,24 @@ public class Warrior extends Beginner {
     private static final int[] BLITZ_BURSTS = {BLITZ_BURST, BLITZ_BURST_2, BLITZ_BURST_3};
 
     private long nextBlitzBurst;
+    private Set<Integer> blitzBurstTargets = Set.of();
 
     public Warrior(Char chr) {
         super(chr);
     }
 
-    /** Blitz Burst: a direct attack of its skill list that lands asks the client for the stab, once per cooltimeMS. */
-    private void blitzBurst(Char chr, AttackInfo attackInfo) {
+    /** Blitz Burst before the other final attacks: one request per attack, as GMS answers each attack once. */
+    @Override
+    public int getFinalAttackSkill(AttackInfo attackInfo) {
+        int burst = blitzBurst(attackInfo);
+        return burst != 0 ? burst : super.getFinalAttackSkill(attackInfo);
+    }
+
+    /** Blitz Burst: a direct attack of its skill list that lands readies the stab, once per cooltimeMS. */
+    private int blitzBurst(AttackInfo attackInfo) {
         long now = Util.getCurrentTimeLong();
         if (attackInfo.mobAttackInfo.isEmpty() || now < nextBlitzBurst) {
-            return;
+            return 0;
         }
         for (int burst : BLITZ_BURSTS) {
             int slv = chr.getSkillLevel(burst);
@@ -63,13 +77,36 @@ public class Warrior extends Beginner {
             }
             SkillInfo si = SkillData.getSkillInfoOrLog(burst, "Blitz Burst");
             if (si == null) {
-                return;
+                return 0;
             }
             nextBlitzBurst = now + si.getValue(cooltimeMS, slv);
-            List<Integer> mobs = attackInfo.mobAttackInfo.stream().map(mai -> mai.mobId).toList();
-            chr.write(FieldPacket.finalAttackRequest(chr, attackInfo.skillId, burst, mobs));
+            blitzBurstTargets = attackInfo.mobAttackInfo.stream().map(mai -> mai.mobId).collect(Collectors.toSet());
+            return burst;
+        }
+        return 0;
+    }
+
+    /** The stab lands only on its trigger's hits (String.wz 500001016) inside its Skill.wz box, up to mobCount. */
+    @Override
+    public void keepLandingHits(AttackInfo attackInfo) {
+        if (Arrays.stream(BLITZ_BURSTS).noneMatch(burst -> burst == attackInfo.skillId)) {
             return;
         }
+        Set<Integer> targets = blitzBurstTargets;
+        blitzBurstTargets = Set.of();
+        SkillInfo si = SkillData.getSkillInfoOrLog(attackInfo.skillId, "Blitz Burst");
+        Rect box = si == null || si.getFirstRect() == null ? null : chr.getRectAround(si.getFirstRect());
+        int max = si == null ? 0 : si.getValue(mobCount, Math.max(1, chr.getSkillLevel(attackInfo.skillId)));
+        Field field = chr.getField();
+        List<MobAttackInfo> kept = new ArrayList<>();
+        for (MobAttackInfo mai : attackInfo.mobAttackInfo) {
+            Mob mob = field == null ? null : field.getLifeByObjectID(Mob.class, mai.mobId);
+            if (kept.size() < max && box != null && mob != null && targets.contains(mai.mobId)
+                    && box.hasPositionInside(mob.getPosition())) {
+                kept.add(mai);
+            }
+        }
+        attackInfo.mobAttackInfo = kept;
     }
 
     @Override
@@ -95,8 +132,6 @@ public class Warrior extends Beginner {
             slv = skill.getCurrentLevel();
             skillID = skill.getSkillId();
         }
-        blitzBurst(chr, attackInfo);
-
 
         Option o1 = new Option();
         Option o2 = new Option();

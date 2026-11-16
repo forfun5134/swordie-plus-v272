@@ -999,6 +999,15 @@ public abstract class Job {
         return 0;
     }
 
+    /** The final attack the client is asked for after this attack (one request per attack). */
+    public int getFinalAttackSkill(AttackInfo attackInfo) {
+        return getFinalAttackSkill();
+    }
+
+    /** Drops the hits of an attack its skill can't land, before they are applied. */
+    public void keepLandingHits(AttackInfo attackInfo) {
+    }
+
     /** the face picked for Loaded Dice (a quest record; 1 until the player picks one) */
     protected int loadedDiceFace() {
         int qr = GameConstants.LOADED_DICE_SELECTION;

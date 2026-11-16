@@ -83,3 +83,4 @@ People who sent fixes or improvements that made it into this source. Thank you!
 - Anime (from the Discord): Maple Points for GMs (!maplepoints) and the Divine Wishing Bell.
 - UFO (from the Discord): a huge batch of detailed bug reports in the forum.
 - Substant (from GitLab): Erda Spectrum and Midnight Chaser, the Arcana and Lachelein daily games.
+- Sn00py (from the Discord): other players see every ring you wear.

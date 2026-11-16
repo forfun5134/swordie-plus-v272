@@ -49,4 +49,8 @@ public enum FlameStat {
     public int getExGrade() {
         return exGrade;
     }
+
+    public static FlameStat getByExGrade(int exGrade) {
+        return Util.findWithPred(Arrays.asList(values()), stat -> stat.getExGrade() == exGrade);
+    }
 }

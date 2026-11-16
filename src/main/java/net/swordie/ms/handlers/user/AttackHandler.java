@@ -130,6 +130,8 @@ public class AttackHandler {
             return;
         }
 
+        chr.getJobHandler().keepLandingHits(attackInfo);
+
         // Fill in TotalDamageDealt in AttackInfo & Mob info
         for (var mai : attackInfo.mobAttackInfo) {
             mai.mob = field.getLifeByObjectID(Mob.class, mai.mobId); // Find mob
@@ -246,7 +248,7 @@ public class AttackHandler {
     }
 
     public static void sendFinalAttackRequest(Char chr, AttackInfo attackInfo) {
-        int faSkill = attackInfo.skillId == SkillConstants.LEVEL_UP_DAMAGE_SKILL_ID ? 0 : chr.getJobHandler().getFinalAttackSkill();
+        int faSkill = attackInfo.skillId == SkillConstants.LEVEL_UP_DAMAGE_SKILL_ID ? 0 : chr.getJobHandler().getFinalAttackSkill(attackInfo);
         if (faSkill > 0) {
             List<Integer> mobsHit = attackInfo.mobAttackInfo.stream().map(mai -> mai.mobId).collect(Collectors.toList());
             chr.write(FieldPacket.finalAttackRequest(chr, attackInfo.skillId, faSkill, mobsHit));

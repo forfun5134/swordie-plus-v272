@@ -1,5 +1,6 @@
 # Event : Red Beryl Equipment Rental (693005906)
 from net.swordie.ms.connection.packet.field import ScenePacket
+from net.swordie.ms.client.character.items import ItemRental
 ARTHUR = 9201669
 FLASH = 9201670
 BOX = 37
@@ -108,5 +109,6 @@ sm.sendDelay(4000)
 sm.lockInGameUI(False, True)
 sm.sendNpcController(arthur, False)
 sm.sendNpcController(flash, False)
+ItemRental.finishIntro(chr)
 sm.warp(int(sm.getQuestEx(QUEST_68430, RETURN_MAP_KEY) or DEFAULT_RETURN_MAP))
 sm.dispose()

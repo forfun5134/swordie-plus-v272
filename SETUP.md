@@ -3,6 +3,9 @@
 This goes from a fresh PC to players logging in. It's written for Windows, but the server itself runs anywhere
 Java does.
 
+Already running a 271.5 server? Set v272 up next to it with these steps, then see
+[Coming from v271.5](#coming-from-v2715): `docs	ransfer-from-271.html` moves your users and characters over.
+
 ## What you need
 
 - **Java 21 or newer** (a JDK, not just the runtime). [Adoptium Temurin](https://adoptium.net/) works.
@@ -56,6 +59,9 @@ Coming from a v271.5 server, copy the v272 game data over (or into a new `wz` fo
 first start.
 
 ## 3. Set up the database
+
+Moving players from a 271.5 server? Let the server set up an empty database here as usual, then follow
+[Coming from v271.5](#coming-from-v2715) to copy them in.
 
 Nothing to run: the server does it on its first start. Point it at a database called `swordie272` (step 4). A
 v271 server keeps its own database; a v272 server never shares it. If that
@@ -288,13 +294,18 @@ The repo has no Docker files, but the server runs fine in a container you build 
 ## Coming from v271.5
 
 v272 is its own repository. Clone it into a new folder and copy your `database.properties` and `server.properties`
-over. Then:
+over. In `database.properties`, change the database name in `url` to `swordie272`: v272 gets its own database and
+your 271.5 one stays as it is. Then:
 
 - Copy the v272 game data into `wz` (step 2) and delete `dat`, since it was built from the v271.5 game.
 - Your players need the v272.2 game and launcher 0.7.1 or newer (step 10).
-- Your database can come along. On the first start the server backs it up (see [Backups](#backups)) and runs the newer files in
-  `sql\migration`; your worlds stay as they are in the Worlds tab (only a brand new database opens Challenger and
-  Quanah). If you'd rather start the season fresh, see [Fresh start](#fresh-start).
+- Your players can come along. Open `docs\transfer-from-271.html` in a browser: it copies the whole 271.5 database
+  (every user, account and character) into the v272 one with `mysqldump`, `mysql` and `sql\transfer\from-271.sql`,
+  which checks both databases first and stops if v272 already has players. It never changes your 271.5 database.
+  Back up first (the page has the commands) and keep both servers stopped until it's done.
+- On its next start v272 backs the copy up (see [Backups](#backups)) and runs the newer files in `sql\migration`;
+  your worlds stay as they are in the Worlds tab (only a brand new database opens Challenger and Quanah). If you'd
+  rather start the season fresh, skip the transfer, or see [Fresh start](#fresh-start).
 
 ## Updating
 

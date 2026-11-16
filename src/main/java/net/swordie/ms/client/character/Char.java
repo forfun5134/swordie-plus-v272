@@ -2600,6 +2600,7 @@ public class Char {
         // Update AvatarLook
         if (bodyPartVal < BodyPart.APBase.getVal() || bodyPartVal >= BodyPart.APEnd.getVal()) {
             // only add if not part of your own body
+            al.wearRing(itemId, newPos);
             if (JobConstants.isZero(getJob())) {
                 equipZeroAvatarLookLogic(equip, newPos, al, isCash, bodyPartVal, itemId);
             } else {
@@ -2670,6 +2671,7 @@ public class Char {
                     int anvilId = equip.getAnvilId() <= 0 ? 0
                             : ItemConstants.getItemIdFromAnvilIdAndOriginId(itemId, equip.getAnvilId());
                     worn.addItem(itemId, anvilId, equip.isCash(), getOverrideItemId(equip, pos));
+                    al.wearRing(itemId, pos);
                 }
             }
             al.setWeaponId(worn.getWeaponId());
