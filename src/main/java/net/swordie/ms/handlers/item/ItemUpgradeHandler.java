@@ -649,7 +649,7 @@ public class ItemUpgradeHandler {
         Equip returnBefore = success && !recover && !reset && equip.hasAttribute(EquipAttribute.ReturnScroll)
                 ? equip.deepCopy() : null;
         if (success) {
-            applyScrollSuccess(chr, equip, ePos, vals, recover, reset, useTuc);
+            applyScrollSuccess(chr, equip, ePos, scrollID, vals, recover, reset, useTuc);
         } else {
             ScrollFailure failure = applyScrollFailure(chr, equip, curse, guildBonus, useTuc);
             boom = failure.boom();
@@ -701,8 +701,9 @@ public class ItemUpgradeHandler {
                 + (equip.hasAttribute(EquipAttribute.LuckyDay) ? LUCKY_DAY_CHANCE : 0);
     }
 
-    private static void applyScrollSuccess(Char chr, Equip equip, short ePos, Map<ScrollStat, Integer> vals,
-                                           boolean recover, boolean reset, boolean useTuc) {
+    private static void applyScrollSuccess(Char chr, Equip equip, short ePos, int scrollID,
+                                           Map<ScrollStat, Integer> vals, boolean recover, boolean reset,
+                                           boolean useTuc) {
         boolean chaos = vals.containsKey(ScrollStat.randStat);
         if (chaos) {
             boolean noNegative = vals.containsKey(ScrollStat.noNegative);
@@ -712,7 +713,7 @@ public class ItemUpgradeHandler {
                 if (cur == 0) {
                     continue;
                 }
-                int randStat = Util.getRandom(max);
+                int randStat = Util.getRandom(max) * ItemConstants.chaosStatScale(ebs);
                 randStat = !noNegative && Util.succeedProp(CHAOS_NEGATIVE_PROP) ? -randStat : randStat;
                 equip.addStat(ebs, randStat);
             }
@@ -740,6 +741,10 @@ public class ItemUpgradeHandler {
                 if (ss.getEquipStat() != null) {
                     equip.addStat(ss.getEquipStat(), val);
                 }
+            }
+            // range scrolls (X/V, Premium, Miracle, ...): the range is only in their String.wz description
+            for (RangeScrolls.Range range : RangeScrolls.getRanges(scrollID)) {
+                equip.addStat(range.stat(), RangeScrolls.roll(range, Util.random::nextInt));
             }
         }
         if (useTuc) {

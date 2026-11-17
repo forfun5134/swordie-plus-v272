@@ -183,5 +183,6 @@ public class UpgradeScrollPinTest {
         }
     }
 
-    private static final String PIN = "4360 6aa45437b07d15e793be0e640bc619f7c8bdeaf39a147da585f215adc9e0714b";
+    // re-pinned when Miraculous/Incredible Chaos went to 0~6 and HP/MP x10 (docs/range-scrolls.md)
+    private static final String PIN = "4360 0360627d69b398d6ef642c54b4b646bb0404dbc94aaa076d49a4c7d319276075";
 }

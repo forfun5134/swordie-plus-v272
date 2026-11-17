@@ -177,7 +177,10 @@ public class ItemConstants {
     public static final int FAMILIAR_PREFIX = 996;
 
     public static final int RAND_CHAOS_MAX = 5;
-    public static final int INC_RAND_CHAOS_MAX = 10;
+    /** Miraculous / Incredible Chaos (incRandVol): the Enhance window shows stats 0~+6. */
+    public static final int INC_RAND_CHAOS_MAX = 6;
+    /** Chaos scrolls add ten times the rolled amount to Max HP / Max MP (the Enhance window shows HP/MP 0~+60). */
+    public static final int CHAOS_HP_MP_SCALE = 10;
     public static final int MAX_ARCANE_SYMBOL_LEVEL = 20;
     public static final int MAX_AUTH_SYMBOL_LEVEL = 11;
 
@@ -2440,6 +2443,13 @@ public class ItemConstants {
             }
         }
         return scrolls;
+    }
+
+    /**
+     * @return how many times the rolled Chaos amount a stat gets: {@link #CHAOS_HP_MP_SCALE} for Max HP / Max MP, else 1
+     */
+    public static int chaosStatScale(EquipBaseStat stat) {
+        return stat == EquipBaseStat.iMaxHP || stat == EquipBaseStat.iMaxMP ? CHAOS_HP_MP_SCALE : 1;
     }
 
     public static boolean isSymbol(int itemId) {
