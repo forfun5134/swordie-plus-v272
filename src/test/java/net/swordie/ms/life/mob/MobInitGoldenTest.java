@@ -174,4 +174,29 @@ public class MobInitGoldenTest {
         Assert.assertTrue(hex, hex.endsWith(("01000000 B0B30000 00000000 00000000 00000000 00000000 00000000 "
                 + CONTROLLER_AND_END).replace(" ", "")));
     }
+
+    /**
+     * GMS v272: an ex mob's init ends with 27 bytes, one int more than v271's 23 (272 MOB_ENTER_FIELD of 9450022 at
+     * 00:46:10.133 and the MOB_CHANGE_CONTROLLER after it both end in 27 zero bytes; a mob without ex has none).
+     */
+    @Test
+    public void exMobTailIsTwentySevenBytesInV272() {
+        MobInfo ex = new MobInfo(9450022);
+        ex.setEx(true);
+        String withEx = encodeWith(9450022, ex);
+        String withoutEx = encodeWith(9450022, new MobInfo(9450022));
+        Assert.assertTrue(withEx, withEx.endsWith("00".repeat(27)));
+        Assert.assertEquals(27, (withEx.length() - withoutEx.length()) / 2);
+    }
+
+    private static String encodeWith(int templateId, MobInfo info) {
+        Mob mob = freshMob(templateId);
+        mob.setPosition(new Position(0, 0));
+        mob.setCurFoodhold(new Foothold(1, 0, 0));
+        mob.setHomeFoothold(new Foothold(1, 0, 0));
+        mob.setHp(1);
+        OutPacket out = new OutPacket();
+        mob.encodeInit(out, info, CONTROLLER_ID);
+        return PacketBytes.hex(out).replace(" ", "");
+    }
 }
