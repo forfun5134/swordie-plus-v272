@@ -1958,6 +1958,7 @@ public class Mob extends Life {
             outPacket.encodeInt(0);
             outPacket.encodeInt(0);
             outPacket.encodeByte(0); // no record
+            outPacket.encodeInt(0); // v272: one int more than v271 (27 bytes; 272 MOB_ENTER_FIELD of 9450022)
         }
     }
 
