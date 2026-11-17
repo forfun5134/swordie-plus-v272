@@ -1,6 +1,5 @@
 # id 331001110 (Hideout : Training Room 1), field 331001110
-# Kinesis is created here (Classic: the tutorial as on the official servers; Express: skip it, see PlayStyleModule)
-from net.swordie.ms.client.character import PlayStyleModule
+# Kinesis is created here (the tutorial as on the official servers, see TutorialModule)
 
 JAY = 1531001
 KINESIS_M = 1531000
@@ -8,7 +7,7 @@ KINESIS_F = 1531052
 FIRST_JOB = 14200
 PAWN_CHESS_PIECE = 1353200
 def skip_tutorial():
-    if sm.getQRValue(22700) not in (None, "") and not PlayStyleModule.isSkipRun(chr):
+    if sm.getQRValue(22700) not in (None, ""):
         return False  # back in the training room later: no question
     sm.setSpeakerID(2007)  # Maple Administrator
     sm.removeEscapeButton()

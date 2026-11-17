@@ -228,7 +228,7 @@ public class ScopedDefinitionsExportTest {
         FeatureOverrides.set(Map.of(AUTOSAVE_MINUTES, AUTOSAVE));
 
         assertThrows(IllegalArgumentException.class, () -> ServerFeatures.on(CUSTOM_EXP_CURVE));
-        for (Feature world : List.of(CUSTOM_EXP_CURVE, MOB_SPAWN_RATE, NEW_PLAYER_MODE, LUCK_BOOST)) {
+        for (Feature world : List.of(CUSTOM_EXP_CURVE, MOB_SPAWN_RATE, LUCK_BOOST)) {
             assertThrows(world.getKey(), IllegalArgumentException.class, () -> ServerFeatures.get(world));
             assertThrows(world.getKey(), IllegalArgumentException.class, () -> ServerFeatures.on(world));
             assertThrows(world.getKey(), IllegalArgumentException.class, () -> ServerFeatures.getInt(world));

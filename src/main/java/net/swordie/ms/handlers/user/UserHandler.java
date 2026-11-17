@@ -20,6 +20,8 @@ import net.swordie.ms.client.character.BossUiEntry;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.FirstEnterReward;
 import net.swordie.ms.client.character.MonsterCollection;
+import net.swordie.ms.client.character.MonsterCollectionReward;
+import net.swordie.ms.client.character.HeroicMonsterCollectionCatalog;
 import net.swordie.ms.client.character.MonsterCollectionExploration;
 import net.swordie.ms.client.character.chair.CustomChairType;
 import net.swordie.ms.client.character.chair.PortableChair;
@@ -68,6 +70,8 @@ import net.swordie.ms.loaders.containerclasses.MobSkillInfo;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Rect;
 import net.swordie.ms.util.Util;
+import net.swordie.ms.util.FileTime;
+import net.swordie.ms.util.ResetClock;
 import net.swordie.ms.util.container.Tuple;
 import net.swordie.ms.world.eventlist.EventListClicks;
 import net.swordie.ms.world.field.Field;
@@ -82,6 +86,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 import static net.swordie.ms.enums.ChatType.SystemNotice;
 
@@ -767,9 +772,6 @@ public class UserHandler {
         }
     }
 
-    /** MONSTER_COLLECTION_COMPLETE_REWARD_REQ's kinds: a finished group, a finished exploration. */
-    private static final int COLLECTION_REWARD_GROUP = 0, COLLECTION_REWARD_EXPLORATION = 4;
-
     @Handler(op = InHeader.MONSTER_COLLECTION_COMPLETE_REWARD_REQ)
     public static void handleMonsterCollectionCompleteRewardReq(Char chr, InPacket inPacket) {
         if (RewardPointWallet.heroic(chr)) {
@@ -781,44 +783,66 @@ public class UserHandler {
             }
             return;
         }
-        int reqType = inPacket.decodeInt(); // 0 = group
+        int reqType = inPacket.decodeInt();
         int region = inPacket.decodeInt();
         int session = inPacket.decodeInt();
         int group = inPacket.decodeInt();
         int exploreIndex = inPacket.decodeInt();
         MonsterCollection mc = chr.getAccount().getMonsterCollection();
-        switch (reqType) {
-            case COLLECTION_REWARD_GROUP:
+        MonsterCollectionClaimType claimType = MonsterCollectionClaimType.getByVal(reqType);
+        if (claimType == null) {
+            log.warn("Unhandled MonsterCollectionCompleteRewardReq type " + reqType);
+            chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.TryAgainInAMoment, null));
+            chr.dispose();
+            return;
+        }
+        switch (claimType) {
+            case Group:
                 MonsterCollectionGroup mcs = mc.getGroup(region, session, group);
                 if (mcs != null && !mcs.isRewardClaimed() && mc.isComplete(region, session, group)) {
                     Tuple<Integer, Integer> rewardInfo = MonsterCollectionData.getReward(region, session, group);
-                    Item item = ItemData.getItemDeepCopy(rewardInfo.getLeft());
-                    int quantity = rewardInfo.getRight();
-                    if (quantity == 0) {
-                        quantity = 1;
+                    if (giveCollectionReward(chr, mc, region, session, group, rewardInfo.getLeft(),
+                            rewardInfo.getRight(), 0)) {
+                        mc.sendClaimedRecord(chr, region, session);
                     }
-                    item.setQuantity(quantity);
-                    if (!chr.canHold(item)) {
-                        chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.FullInventory,
-                                List.of(new Tuple<>((int) item.getInvType().getVal(), 1))));
-                        break;
-                    }
-                    if (!mc.claimReward(region, session, group)) {
-                        chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.AlreadyClaimedReward, null));
-                        break;
-                    }
-                    chr.addItemToInventory(item);
-                    mc.sendClaimedRecord(chr, region, session);
-                    chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.CollectionCompletionRewardSuccess,
-                            List.of(new Tuple<>(item.getItemId(), quantity))));
-                    chr.write(UserPacket.effect(Effect.gainQuestItem(item.getItemId(), quantity)));
                 } else if (mcs != null && mcs.isRewardClaimed()) {
                     chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.AlreadyClaimedReward, null));
                 } else {
                     chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.CompleteCollectionBeforeClaim, null));
                 }
                 break;
-            case COLLECTION_REWARD_EXPLORATION:
+            case Page:
+                if (mc.isPageClaimed(region, session)) {
+                    chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.AlreadyClaimedReward, null));
+                } else if (!mc.isPageComplete(region, session)) {
+                    chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.CompleteCollectionBeforeClaim, null));
+                } else {
+                    Tuple<Integer, Integer> pageReward = MonsterCollectionData.getSessionReward(region, session);
+                    var page = HeroicMonsterCollectionCatalog.get(region, session, MonsterCollectionReward.WHOLE);
+                    if (giveCollectionReward(chr, mc, region, session, MonsterCollectionReward.WHOLE,
+                            pageReward.getLeft(), pageReward.getRight(), page == null ? 0 : page.period())) {
+                        mc.sendClaimedRecord(chr, region, session);
+                    }
+                }
+                break;
+            case Medal:
+                MonsterCollection.Medal medal = mc.nextMedal(region);
+                if (medal == null) {
+                    chr.write(WvsContext.monsterCollectionResult(MonsterCollection.medals(region).isEmpty()
+                            ? MonsterCollectionResultType.CompleteCollectionBeforeClaim
+                            : MonsterCollectionResultType.MedalAlreadyObtained, null));
+                } else if (mc.registeredCount(region) < medal.clearCount()) {
+                    chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.CompleteCollectionBeforeClaim, null));
+                } else if (giveCollectionReward(chr, mc, region, MonsterCollectionReward.MEDAL, medal.clearCount(),
+                        medal.medalId(), 1, 0)) {
+                    mc.sendMedalRecord(chr, medal);
+                    QuestManager qm = chr.getQuestManager();
+                    if (medal.titleQuestId() > 0 && !qm.hasQuestCompleted(medal.titleQuestId())) {
+                        qm.completeQuest(medal.titleQuestId(), false);
+                    }
+                }
+                break;
+            case Exploration:
                 MonsterCollectionExploration mce = mc.getExploration(region, session, group);
                 if (mce != null && mce.getEndDate().isExpired()) {
                     mc.removeExploration(mce);
@@ -830,12 +854,38 @@ public class UserHandler {
                     chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.TryAgainInAMoment, null));
                 }
                 break;
-            default:
-                log.warn("Unhandled MonsterCollectionCompleteRewardReq type " + reqType);
-                chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.TryAgainInAMoment, null));
-
         }
         chr.dispose(); // still required even if you send a collection result
+    }
+
+    /** Gives a Monster Collection reward once (room checked, claim written, then the item); false when not given. */
+    private static boolean giveCollectionReward(Char chr, MonsterCollection mc, int region, int session, int group,
+                                                int itemId, int quantity, int periodMinutes) {
+        Item item = itemId <= 0 ? null : ItemData.getItemDeepCopy(itemId);
+        if (item == null) {
+            log.warn(String.format("Monster Collection reward %d:%d:%d has no item (%d)", region, session, group, itemId));
+            chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.CollectionCompletionRewardError, null));
+            return false;
+        }
+        int count = Math.max(1, quantity);
+        item.setQuantity(count);
+        if (periodMinutes > 0) {
+            item.setDateExpire(FileTime.fromEpochMillis(ResetClock.millis() + TimeUnit.MINUTES.toMillis(periodMinutes)));
+        }
+        if (!chr.canHold(item)) {
+            chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.FullInventory,
+                    List.of(new Tuple<>((int) item.getInvType().getVal(), 1))));
+            return false;
+        }
+        if (!mc.claimReward(region, session, group)) {
+            chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.AlreadyClaimedReward, null));
+            return false;
+        }
+        chr.addItemToInventory(item);
+        chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.CollectionCompletionRewardSuccess,
+                List.of(new Tuple<>(item.getItemId(), count))));
+        chr.write(UserPacket.effect(Effect.gainQuestItem(item.getItemId(), count)));
+        return true;
     }
 
     @Handler(op = InHeader.USER_EFFECT_LOCAL)

@@ -357,12 +357,13 @@ public final class MobPatternDriver {
         return out;
     }
 
-    /** Out 953: the answer to a client's run-end report (In 1726), with the same mob, run and state. */
-    public static OutPacket runEnd(int mobObjectId, int run, int state) {
+    /** The answer to a client's run-end report, with the same mob, run, state and closing byte. */
+    public static OutPacket runEnd(int mobObjectId, int run, int state, byte tail) {
         OutPacket out = new OutPacket(OutHeader.MOB_PATTERN_RUN_END);
         out.encodeInt(mobObjectId);
         out.encodeInt(run);
         out.encodeInt(state);
+        out.encodeByte(tail);
         return out;
     }
 

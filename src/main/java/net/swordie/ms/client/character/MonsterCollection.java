@@ -39,6 +39,11 @@ public class MonsterCollection {
     private static final int LAST_SEEN_QR = 89999920;
     private static final String COLLECTION_GET_EFFECT = "Effect/BasicEff.img/monsterCollectionGet";
     private static final String CLAIMED_GROUP = "G:%d:%d:%d:0=1";
+    /** v271 0x1406c54c0: the page's own reward, in its rows' record. */
+    private static final String CLAIMED_PAGE = "S:%d:%d:0:0=1";
+    /** v271 0x1449795f0: the Medals tab reads a claimed medal by its clear count. */
+    private static final String CLAIMED_MEDAL = "cc%d=1";
+    private static final String RECORD_ENTRY_SEPARATOR = ";";
     private static final String ADDED_NOTICE = "%s has been added to your Monster Collection.";
 
     /** resources/data/monster-collection-rates.tsv: the chance in 1/1000 that a kill registers a mob, by slot type. */
@@ -49,6 +54,21 @@ public class MonsterCollection {
                     rates.put(r.i("mob_type"), r.i("chance_per_mille"));
                 }
                 return rates;
+            });
+
+    /** Etc.wz mobCollection.img/[region]/info/clearQuest. */
+    public record Medal(int region, int clearCount, int recordId, int medalId, int titleQuestId) {
+    }
+
+    private static final Supplier<Map<Integer, List<Medal>>> MEDALS = DataTable.cached(
+            "monster-collection-medals", t -> {
+                Map<Integer, List<Medal>> medals = new HashMap<>();
+                for (DataTable.Row r : t.rows()) {
+                    medals.computeIfAbsent(r.i("region"), k -> new ArrayList<>()).add(new Medal(r.i("region"),
+                            r.i("clear_count"), r.i("record_id"), r.i("medal_id"), r.i("title_quest_id")));
+                }
+                medals.values().forEach(l -> l.sort(Comparator.comparingInt(Medal::clearCount)));
+                return medals;
             });
 
     private static final MonsterCollectionDao monsterCollectionDao = (MonsterCollectionDao) SworDaoFactory.getByClass(MonsterCollection.class);
@@ -83,7 +103,12 @@ public class MonsterCollection {
     }
 
     private void applyClaim(MonsterCollectionReward reward) {
-        if (reward.getSession() == MonsterCollectionReward.WHOLE) {
+        if (reward.getSession() == MonsterCollectionReward.MEDAL) {
+            MonsterCollectionRegion region = getRegion(reward.getRegion());
+            if (region != null) {
+                region.getClaimedMedals().add(reward.getGroup());
+            }
+        } else if (reward.getSession() == MonsterCollectionReward.WHOLE) {
             MonsterCollectionRegion region = getRegion(reward.getRegion());
             if (region != null) {
                 region.setClaimedReward(true);
@@ -114,35 +139,63 @@ public class MonsterCollection {
         return fresh;
     }
 
-    /** The records the window reads at login: every session's registered mobs, and the last-collected one with the count. */
-    public Map<Integer, String> loginRecords() {
+    /** CharacterData F47, the store the collection record messages update: sessions, claims, medals, explorations. */
+    public Map<Integer, String> collectionRecords() {
         load();
         Map<Integer, String> records = new LinkedHashMap<>();
         for (Map.Entry<Integer, MonsterCollectionRegion> region : collection.entrySet()) {
             for (Map.Entry<Integer, MonsterCollectionSession> session : region.getValue().getMonsterCollectionSessions().entrySet()) {
                 records.put(MonsterCollectionSession.recordKey(region.getKey(), session.getKey()),
                         session.getValue().recordValue(session.getKey()));
-                String claimed = claimedValue(region.getKey(), session.getKey());
-                if (!claimed.isEmpty()) {
-                    records.put(MonsterCollectionData.getSessionRecordId(region.getKey(), session.getKey()), claimed);
-                }
             }
         }
+        records.putAll(claimRecords());
         for (MonsterCollectionExploration mce : getMonsterCollectionExplorations()) {
             records.put(mce.getPosition(), mce.getValue(true));
         }
+        return records;
+    }
+
+    /** Claims by record id; Etc.wz gives some pages another region's medal record id, so those share one. */
+    private Map<Integer, String> claimRecords() {
+        load();
+        Map<Integer, String> records = new LinkedHashMap<>();
+        for (Map.Entry<Integer, MonsterCollectionRegion> region : collection.entrySet()) {
+            for (Integer session : region.getValue().getMonsterCollectionSessions().keySet()) {
+                String claimed = claimedValue(region.getKey(), session);
+                if (!claimed.isEmpty()) {
+                    records.merge(MonsterCollectionData.getSessionRecordId(region.getKey(), session), claimed,
+                            MonsterCollection::joinEntries);
+                }
+            }
+            String medalsClaimed = medalsValue(region.getKey());
+            Medal first = medals(region.getKey()).stream().findFirst().orElse(null);
+            if (first != null && !medalsClaimed.isEmpty()) {
+                records.merge(first.recordId(), medalsClaimed, MonsterCollection::joinEntries);
+            }
+        }
+        return records;
+    }
+
+    private static String joinEntries(String first, String second) {
+        return first + RECORD_ENTRY_SEPARATOR + second;
+    }
+
+    private void sendClaimRecord(Char chr, int recordId) {
+        chr.write(WvsContext.message(MessagePacket.collectionRecordMessage(recordId,
+                claimRecords().getOrDefault(recordId, ""))));
+    }
+
+    /** CharacterData F16: the last registration with the count, only the count once chr's window has shown it. */
+    public Map<Integer, String> questExRecords(Char chr) {
+        load();
+        Map<Integer, String> records = new LinkedHashMap<>();
         getMobs().stream().map(MonsterCollectionData::getMobInfoByID).filter(Objects::nonNull)
                 .max(Comparator.comparingInt(MonsterCollectionMobInfo::getRegion)
                         .thenComparingInt(MonsterCollectionMobInfo::getSession)
                         .thenComparingInt(MonsterCollectionMobInfo::getGroupId)
                         .thenComparingInt(MonsterCollectionMobInfo::getRegionPosition))
                 .ifPresent(last -> records.put(LAST_COLLECTED_RECORD, lastCollectedValue(last)));
-        return records;
-    }
-
-    /** {@link #loginRecords()}, without the last registration once chr's window has shown it. */
-    public Map<Integer, String> loginRecords(Char chr) {
-        Map<Integer, String> records = loginRecords();
         if (records.containsKey(LAST_COLLECTED_RECORD) && chr != null && chr.getQuestManager() != null
                 && String.valueOf(getMobs().size()).equals(chr.getQuestManager().getHiddenRecord(LAST_SEEN_QR))) {
             records.put(LAST_COLLECTED_RECORD, countValue(getMobs().size()));
@@ -162,24 +215,74 @@ public class MonsterCollection {
         return "count=" + count;
     }
 
-    /** The groups of a session whose reward was claimed, as the window's record lists them. */
+    /** The claimed rows and page reward of a session, as the window's record lists them. */
     public String claimedValue(int region, int session) {
         load();
         MonsterCollectionSession s = getSession(region, session);
         if (s == null) {
             return "";
         }
-        return s.getMonsterCollectionGroups().entrySet().stream()
+        List<String> claimed = s.getMonsterCollectionGroups().entrySet().stream()
                 .filter(g -> g.getValue().isRewardClaimed())
                 .sorted(Map.Entry.comparingByKey())
                 .map(g -> String.format(CLAIMED_GROUP, region, session, g.getKey()))
-                .collect(Collectors.joining(";"));
+                .collect(Collectors.toCollection(ArrayList::new));
+        if (s.isRewardClaimed()) {
+            claimed.add(String.format(CLAIMED_PAGE, region, session));
+        }
+        return String.join(RECORD_ENTRY_SEPARATOR, claimed);
+    }
+
+    public boolean isPageComplete(int region, int session) {
+        load();
+        if (!MonsterCollectionData.hasSession(region, session) || getSession(region, session) == null) {
+            return false;
+        }
+        Set<Integer> groups = MonsterCollectionData.getGroupIds(region, session);
+        return !groups.isEmpty() && groups.stream().allMatch(g -> isComplete(region, session, g));
+    }
+
+    public boolean isPageClaimed(int region, int session) {
+        load();
+        MonsterCollectionSession s = getSession(region, session);
+        return s != null && s.isRewardClaimed();
+    }
+
+    public static List<Medal> medals(int region) {
+        return MEDALS.get().getOrDefault(region, List.of());
+    }
+
+    public int registeredCount(int region) {
+        load();
+        MonsterCollectionRegion r = getRegion(region);
+        return r == null ? 0 : r.getRegisteredCount();
+    }
+
+    public Medal nextMedal(int region) {
+        load();
+        MonsterCollectionRegion r = getRegion(region);
+        return medals(region).stream()
+                .filter(m -> r == null || !r.getClaimedMedals().contains(m.clearCount()))
+                .findFirst().orElse(null);
+    }
+
+    public String medalsValue(int region) {
+        load();
+        MonsterCollectionRegion r = getRegion(region);
+        if (r == null) {
+            return "";
+        }
+        return r.getClaimedMedals().stream().map(c -> String.format(CLAIMED_MEDAL, c))
+                .collect(Collectors.joining(RECORD_ENTRY_SEPARATOR));
+    }
+
+    public void sendMedalRecord(Char chr, Medal medal) {
+        sendClaimRecord(chr, medal.recordId());
     }
 
     /** Tells the window a group's reward was claimed. */
     public void sendClaimedRecord(Char chr, int region, int session) {
-        chr.write(WvsContext.message(MessagePacket.collectionRecordMessage(
-                MonsterCollectionData.getSessionRecordId(region, session), claimedValue(region, session))));
+        sendClaimRecord(chr, MonsterCollectionData.getSessionRecordId(region, session));
     }
 
     private String lastCollectedValue(MonsterCollectionMobInfo slot) {
@@ -216,9 +319,12 @@ public class MonsterCollection {
         return mobs;
     }
 
+    /** Replaces the mobs; the sessions and claims built from the old ones are built again at the next read. */
     public void setMobs(Set<Integer> mobs) {
         this.mobs = mobs;
         savedMobs = null;
+        collection.clear();
+        loaded = false;
     }
 
     public boolean isMobsLoaded() {

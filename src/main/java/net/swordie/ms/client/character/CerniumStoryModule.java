@@ -11,7 +11,7 @@ import org.apache.logging.log4j.Logger;
  * <ul>
  *     <li>At level 260 the Cernium story ([Cernium (Before)] 39801-39818) starts automatically once its Quest.wz
  *     prerequisites are done ([Convergence] True Form, the end of the Black Mage story). Characters that skip the
- *     stories (Express, bots) get it at 260 without them.</li>
+ *     stories (bots on a job path) get it at 260 without them.</li>
  *     <li>A Divine Power (1484), which opens after Cernium Unified (39818), gives Sacred Symbol: Cernium once (retried
  *     at login if the Equip tab was full). The Flame Priest's Cernium Research dailies level it up.</li>
  * </ul>

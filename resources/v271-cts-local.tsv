@@ -687,8 +687,8 @@ ShineWarriorPathOfFionn	1093	815	manual	ShineWarriorPathOfFionn
 ShineWarriorSixthSpearOfLugh	1094	816	manual	ShineWarriorSixthSpearOfLugh
 ShineHexaTreeOfStarlight	1097	817	manual	ShineHexaTreeOfStarlight
 Sneak	398	134	manual	Sneak
-DawnShieldExHP	1054		manual	DawnShieldExHP
-DawnShieldWillCare	1055		manual	DawnShieldWillCare
+DawnShieldExHP	1054	669	manual	DawnShieldExHP
+DawnShieldWillCare	1055	762	manual	DawnShieldWillCare
 ElementalFocus	996	719	manual	ElementalFocus
 ShineRuneAttack	670	352	manual	ShineRuneAttack
 HiddenHyperLinkMaximization	609	309	manual	HiddenHyperLinkMaximization

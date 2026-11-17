@@ -4,6 +4,7 @@ import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.db.DatabaseManager;
+import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.loaders.EtcData;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.util.FileTime;
@@ -39,7 +40,7 @@ public class ChampionModule {
 
     private static final Logger log = LogManager.getLogger();
 
-    public static final int PATH_QUEST = 504775;
+    public static final int PATH_QUEST = QuestConstants.UNION_CHAMPION_PATH;
     public static final int SLOT_QUEST_BASE = 504782;
     public static final int TRIAL_RECORD = 102198;
     public static final int MAX_SLOTS = 6;
@@ -99,7 +100,27 @@ public class ChampionModule {
     }
 
     public static boolean isUnlocked(Char chr) {
-        return chr.getQuestManager().hasQuestCompleted(PATH_QUEST);
+        return chr.getQuestManager().hasQuestCompleted(PATH_QUEST) || isUnlocked(chr.getAccount());
+    }
+
+    private static boolean isUnlocked(Account acc) {
+        return acc != null && acc.getCompletedAccountQuests() != null
+                && acc.getCompletedAccountQuests().contains(PATH_QUEST);
+    }
+
+    /**
+     * Champion's Path done before it was account-wide: a character that finished it, or any champion (registering
+     * one needs the quest), records it for the account, and this character gets it like the account's other quests.
+     */
+    private static void shareUnlock(Char chr) {
+        Account acc = chr.getAccount();
+        if (!isUnlocked(acc) && (chr.getQuestManager().hasQuestCompleted(PATH_QUEST)
+                || Arrays.stream(getSlots(acc)).anyMatch(s -> s != null))) {
+            acc.addCompletedAccountQuest(PATH_QUEST);
+        }
+        if (isUnlocked(acc) && !chr.getQuestManager().hasQuestCompleted(PATH_QUEST)) {
+            chr.getQuestManager().completeQuest(PATH_QUEST, false);
+        }
     }
 
     public static int getOpenSlots(Account acc) {
@@ -109,6 +130,8 @@ public class ChampionModule {
     /**
      * Etc.wz unionChampion.img info/slotUnlockChampionGrade holds a rank per slot: past the first two, slot i opens
      * once i champions have its rank (v272 adds slot 5 at rank S, the patch note's "four Champions Rank S+").
+     * A slot that already holds a champion stays open: the 271.5 rule (one slot per rank A champion) filled slots
+     * this rule keeps shut, and their champions could not be released or ranked up.
      */
     static int openSlots(Slot[] slots, List<Integer> unlockRanks) {
         int open = BASE_SLOTS;
@@ -119,6 +142,11 @@ public class ChampionModule {
                 break;
             }
             open++;
+        }
+        for (int s = slots.length - 1; s >= open; s--) {
+            if (slots[s] != null) {
+                return s + 1;
+            }
         }
         return open;
     }
@@ -294,6 +322,7 @@ public class ChampionModule {
             return;
         }
         try {
+            shareUnlock(chr);
             sendRecords(chr);
             ChampionInsignia.refresh(chr);
             if (isUnlocked(chr)) {

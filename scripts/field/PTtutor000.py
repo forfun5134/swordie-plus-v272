@@ -24,7 +24,7 @@ def skip_tutorial():
             sm.completeQuestNoRewards(quest)
 
         sm.lockInGameUI(True)
-        sm.levelUntil(10)  # (Express skips the opening video)
+        sm.levelUntil(10)  # (the skip passes the opening video)
 
         sm.setJob(2400)
         sm.setSTR(4)

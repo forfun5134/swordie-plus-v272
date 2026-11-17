@@ -26,9 +26,9 @@ import java.util.function.Supplier;
 
 /**
  * Systems that live servers unlock through auto-start quests, which are easy to miss in a long quest list, are
- * unlocked here as soon as the character qualifies (checked on login and on every level-up). Classic characters
- * get the Inner Ability, Legion, Maple Achievements, Link Skill (not Zero's) and V Matrix quests offered and played as
- * on GMS instead:
+ * unlocked here as soon as the character qualifies (checked on login and on every level-up). Players get the
+ * Inner Ability, Legion, Maple Achievements, Link Skill (not Zero's) and V Matrix quests offered and played as on GMS
+ * instead; bots on a job path get them here:
  * <ul>
  *     <li>Inner Ability (Hidden Abilities): all three lines at level 50 (quests 12394-12396).</li>
  *     <li>5th Job (V Matrix, its skills and Arcane Symbols): at level 200, for characters that chose a job path with
@@ -37,7 +37,7 @@ import java.util.function.Supplier;
  *     <li>6th Job (HEXA Matrix, the class's Origin node): at level 260 once the 5th job is done (quest 1488; there
  *     is no scripted questline for it).</li>
  *     <li>Legion: as soon as the account qualifies (Legion level 500 with 3 eligible characters, quest 16013). The
- *     introduction (16059) at level 60, except for Classic characters, who are offered it by Dame Appropriation;
+ *     introduction (16059) at level 60, except for players, who are offered it by Dame Appropriation;
  *     once the Legion is founded, the Legion Artifact (503149) and the Legion
  *     Champions (504775), whose windows the client keeps locked until those quests are done.</li>
  *     <li>Maple Achievements: at level 33 (quest 16370). The client opens the window only once the account's
@@ -277,9 +277,9 @@ public final class LevelUnlockModule {
         }
     }
 
-    /** Classic characters are offered GMS's own unlock quests (normalAutoStart) and play them. */
+    /** Players are offered GMS's own unlock quests (normalAutoStart) and play them; bots on a job path skip them. */
     static boolean playsUnlockQuests(Char chr) {
-        return PlayStyleModule.isClassic(chr);
+        return !ContentAccess.unlocksAll(chr);
     }
 
     private static void unlockInnerAbility(Char chr) {

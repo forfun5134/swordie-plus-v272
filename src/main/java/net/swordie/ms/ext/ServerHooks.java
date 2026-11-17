@@ -25,6 +25,14 @@ public final class ServerHooks {
             return false;
         }
 
+        /**
+         * Automated characters that skip the class tutorials and story quests: they take each tutorial's own skip and
+         * enter every boss and area without the story.
+         */
+        default boolean skipsStories(Char chr) {
+            return false;
+        }
+
         /** Automated characters that still pay every player cost and take the player odds. */
         default boolean paysPlayerCosts(Char chr) {
             return false;
@@ -181,6 +189,15 @@ public final class ServerHooks {
     public static boolean isAutomated(Char chr) {
         for (Hooks h : hooks) {
             if (h.isAutomated(chr)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean skipsStories(Char chr) {
+        for (Hooks h : hooks) {
+            if (h.skipsStories(chr)) {
                 return true;
             }
         }

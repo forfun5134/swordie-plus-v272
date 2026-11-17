@@ -1,5 +1,5 @@
 # Beast Tamer tutorial. The client has only a few of its lines (Say.img, marked 'official'); the rest follow the
-# quests' Quest.wz summaries. The Express skip (field/q59000_tuto.py) still works.
+# quests' Quest.wz summaries. The tutorial skip (field/q59000_tuto.py) still works.
 # Wolf Woods (866103000): reaching it finishes Brave Like a Hero (59002); a cat (Arby) is caught in a trap here
 # (Save the Cat 1, 59003): the trap (reactor 8669000, Arby Trap) is set next to him.
 ARBY_TRAP = 8669000

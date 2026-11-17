@@ -1,6 +1,5 @@
 # Snow Island Ice Cave (140090010): Aran wakes up here (The Return of the Hero, 36901). v271's Aran starts here, so
-# the tutorial skip (SKIP/PLAY, Express) is offered here as in aranTutorAlone.
-from net.swordie.ms.client.character import PlayStyleModule
+# the tutorial skip (SKIP/PLAY) is offered here as in aranTutorAlone.
 
 COMBAT_STEP = 20001295
 MAPLE_ADMINISTRATOR = 2007

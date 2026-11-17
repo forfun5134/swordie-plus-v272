@@ -11,7 +11,7 @@ import java.util.function.Supplier;
 
 /**
  * The weapons and secondary weapons a class's job advancement quests hand out, for sale once per character in @shop.
- * A character that skips those quests (Express, @job) would otherwise never get them: the Demon Slayer's Force
+ * A character that skips those quests (@job) would otherwise never get them: the Demon Slayer's Force
  * Shields, the Kaiser's Nova Essences and the like. Each piece shows once the character reached the job tier of its
  * level (10: 1st job, 30: 2nd, 60: 3rd, 100: 4th) and costs about what Neville asks for a secondary of that level.
  */

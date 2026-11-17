@@ -16,6 +16,7 @@ import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.ServerFeatures;
+import net.swordie.ms.ext.ServerHooks;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.QuestData;
 import net.swordie.ms.loaders.containerclasses.QuestInfo;
@@ -35,9 +36,9 @@ import java.util.concurrent.ScheduledFuture;
  * <li>Spiegelmann (Arcane River Express Pass, 3003146) offers it in every Arcane River town
  * (scripts/npc/3003146.py). The client shows him only once the Vanishing Journey story reaches its last quest (34120),
  * so before that Chief Legato in Nameless Town offers it instead (scripts/npc/3003111.py).</li>
- * <li>The first time a 5th job character of level 200+ that isn't Classic comes to Nameless Town with the Vanishing Journey
- * story still open, Chief Legato offers to skip it (scripts/npc/arcaneSkipLegato.py, {@link #offerOnArrival}); he also offers the
- * skip whenever he's talked to.</li>
+ * <li>The first time a 5th job bot that skips the stories, level 200+, comes to Nameless Town with the Vanishing
+ * Journey story still open, Chief Legato offers to skip it (scripts/npc/arcaneSkipLegato.py, {@link #offerOnArrival});
+ * he also offers the skip whenever he's talked to.</li>
  * <li>A 5th job character without a Vanishing Journey Arcane Symbol gets the basic one once
  * ({@link #giveBasicSymbolIfMissing}): the 5th job a job path unlocks completes A Greater Power (1466) without the
  * symbol it normally gives.</li>
@@ -48,16 +49,14 @@ import java.util.concurrent.ScheduledFuture;
  * ({@link #upgradeBasicSymbols}: after a skip, on login and on level up).</li>
  * <li>When a level up reaches the next area's level while the player is still on an earlier area's story, Spiegelmann
  * asks once whether to skip the rest and the new area's story and go there (scripts/npc/arcaneSkipPrompt.py; bots
- * keep the new area's story). Express players aren't asked: reaching an area's level (or Nameless Town) skips every
- * reached area's story, the new one included ({@link #autoSkip}). The client opens an area's symbol slot only once
- * its last story quest is done (Etc.wz/SymbolInfo.img Arcane/addLine), hence the new area too. Classic characters
- * too, as it only skips areas they've outleveled; nobody in the Default new player mode. The player takes and
- * deals no damage while that prompt is open (see {@link #startPrompt}).</li>
+ * that skip the stories, which keep the new area's story). The client opens an area's symbol slot only once its last story
+ * quest is done (Etc.wz/SymbolInfo.img Arcane/addLine), hence the new area too. The player takes and deals no damage
+ * while that prompt is open (see {@link #startPrompt}).</li>
  * </ul>
  * <p>
- * An area can be skipped once the character has the 5th job and the area's level; Classic characters (and everyone
- * in the Default new player mode) only once they've outleveled it, i.e. reached the next area's level
- * ({@link #getSkipLevel}), when they talk to Spiegelmann or Legato as well. Its story quests are completed
+ * Players can skip an area once they have the 5th job and have outleveled it, i.e. reached the next area's level
+ * ({@link #getSkipLevel}), also when they talk to Spiegelmann or Legato; bots once they reach its level. Its story
+ * quests are completed
  * without their rewards (no EXP, mesos or items), except that the area's Arcane Symbol is given if the character has
  * none (the story normally gives it). Story quests that need a higher level than the character has are left for later:
  * talking to Spiegelmann again completes them once the level is reached. Daily quests, boss quests and the side stories
@@ -140,27 +139,6 @@ public final class ArcaneRiverSkipModule {
     public static final List<Area> AREAS = areas("arcane");
 
     /**
-     * Arcane River stories without a symbol slot: Reverse City, Yum Yum Island, Sellas and Tenebris. Each is the whole
-     * v271 Quest.wz prerequisite chain to the area's last quest; the maps' info/qrLimit quests are in it, which the
-     * client checks before a Hyper Teleport Rock or World Map move. Limina ends with Aftermath (35815, 39701), which
-     * Cernium's Convergence needs. Express only (auto skip on arrival and catch-up), no prompts.
-     */
-    public static final List<Area> ARCANE_SIDE_AREAS = areas("side");
-
-    /**
-     * Stories outside Arcane River and Grandis whose maps have an info/qrLimit quest (Hyper Teleport Rock, World Map):
-     * Fox Valley, and the hometowns of Lara (Narin), Adele (Ristonia), Kain (Toolen City) and Hoyoung (Handsome Monk's
-     * Temple), for that class only. Each is the v271 prerequisite chain of every qrLimit quest of its maps. No 5th job
-     * needed. Express only.
-     */
-    public static final List<Area> TOWN_AREAS = areas("town");
-
-    /** @return whether skipping this region's stories needs the 5th job */
-    private static boolean needsFifthJob(List<Area> areas) {
-        return areas != TOWN_AREAS;
-    }
-
-    /**
      * Grandis: each area's story chain (Quest.wz areas 284-291) up to the quest that opens its symbol slot
      * (Etc.wz/SymbolInfo.img Authentic/addLine, Grand Sacred: GrandAuthentic/addLine), plus the auto-completed marker
      * quest after it and the side story the next area's first quest needs (Cernium (After), Karote), so a player who
@@ -170,8 +148,7 @@ public final class ArcaneRiverSkipModule {
     public static final List<Area> GRANDIS_AREAS = areas("grandis");
 
     private static String regionName(List<Area> areas) {
-        return areas == GRANDIS_AREAS ? "Grandis" : areas == ARCANE_SIDE_AREAS ? "Tenebris"
-                : areas == TOWN_AREAS ? "town" : "Arcane River";
+        return areas == GRANDIS_AREAS ? "Grandis" : "Arcane River";
     }
 
     /** chain quests already reported as missing from the quest data (once per server run) */
@@ -227,12 +204,12 @@ public final class ArcaneRiverSkipModule {
     }
 
     /**
-     * @return the level from which this character can skip the area: the area's own level, or the next area's for
-     * characters that only skip what they've outleveled ({@link PlayStyleModule#limitsArcaneSkipToOutleveled})
+     * @return the level from which this character can skip the area: the next area's for players (they skip what
+     * they've outleveled), the area's own level for bots
      */
     public static int getSkipLevel(Char chr, Area area) {
         int i = AREAS.indexOf(area);
-        return i >= 0 && PlayStyleModule.limitsArcaneSkipToOutleveled(chr) ? getOutleveledLevel(i) : area.level;
+        return i >= 0 && !ServerHooks.isAutomated(chr) ? getOutleveledLevel(i) : area.level;
     }
 
     /**
@@ -286,8 +263,7 @@ public final class ArcaneRiverSkipModule {
 
     /**
      * @param reachedOnly allow every area whose own level is reached, also for characters that otherwise only skip
-     *                    what they've outleveled (the level-up prompt and the Express auto-skip include the new area,
-     *                    so its symbol slot opens)
+     *                    what they've outleveled (the level-up prompt includes the new area, so its symbol slot opens)
      */
     public static String skip(Char chr, int lastAreaIndex, boolean reachedOnly) {
         String msg = skip(chr, AREAS, lastAreaIndex, reachedOnly);
@@ -314,7 +290,7 @@ public final class ArcaneRiverSkipModule {
     private static String skipAreas(Char chr, List<Area> areas, int lastAreaIndex, boolean reachedOnly,
                                     FeatureValues settings) {
         String region = regionName(areas);
-        if (needsFifthJob(areas) && !hasFifthJob(chr)) {
+        if (!hasFifthJob(chr)) {
             return "You need to have completed your 5th job advancement first.";
         }
         if (!settings.on(ServerFeatures.Feature.ARCANE_SKIP)) {
@@ -407,9 +383,9 @@ public final class ArcaneRiverSkipModule {
     }
 
     /**
-     * Called when a character enters Nameless Town: the first time it's level 200+ with the 5th job and the Vanishing
-     * Journey story still open, Chief Legato offers to skip it. Without the 5th job, it's told once where to get it
-     * (Arcane Symbols need it).
+     * Called when a character enters Nameless Town: the first time a bot is level 200+ with the 5th job and the
+     * Vanishing Journey story still open, Chief Legato offers to skip it. Without the 5th job, a character is told once
+     * where to get it (Arcane Symbols need it).
      */
     public static void offerOnArrival(Char chr) {
         try {
@@ -425,15 +401,8 @@ public final class ArcaneRiverSkipModule {
                 }
                 return;
             }
-            if (autoSkips(chr, AREAS)) {
-                autoSkip(chr, AREAS, chr.getLevel());
-                return;
-            }
-            if (ContentAccess.keepsStory(chr, ContentAccess.ARCANE)) {
-                return; // kept with @story: no offer either
-            }
-            if (!PlayStyleModule.offersArcaneSkipOnArrival(chr)) {
-                return; // Classic (and Default mode) get an area's offer once they've outleveled it (onLevelUp)
+            if (!ContentAccess.unlocksAll(chr)) {
+                return; // players get an area's offer once they've outleveled it (onLevelUp)
             }
             if (getSkippable(chr, AREAS.get(0)).isEmpty() || !markOnce(chr, "0")) {
                 return;
@@ -617,25 +586,18 @@ public final class ArcaneRiverSkipModule {
     }
 
     /**
-     * Called on every level up. Express players: reaching an Arcane River or Grandis area's level skips the story of
-     * every reached area of that region ({@link #autoSkip}). Others: when the new level reaches the next area's level
-     * while the player is still on the story of an earlier area, Spiegelmann offers (once per area) to skip the rest
-     * and go to the new area. Grandis is for players only (bots play its stories).
+     * Called on every level up: when the new level reaches the next area's level while the character is still on the
+     * story of an earlier area, Spiegelmann offers (once per area) to skip the rest and go to the new area. Grandis is
+     * for players only (bots play its stories); other bots play every story.
      */
     public static void onLevelUp(Char chr, int oldLevel, int newLevel) {
         try {
-            if (!ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.ARCANE_SKIP)
-                    || !PlayStyleModule.offersArcaneSkipOnLevelUp(chr)) {
-                return; // Default mode: no automatic offers (Spiegelmann/Legato offer outleveled areas when talked to)
-            }
-            boolean bot = net.swordie.ms.ext.ServerHooks.isAutomated(chr);
-            if (!bot) {
-                onLevelUp(chr, TOWN_AREAS, oldLevel, newLevel);
-            }
-            if (!hasFifthJob(chr)) {
+            boolean bot = ServerHooks.isAutomated(chr);
+            if (!ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.ARCANE_SKIP) || !hasFifthJob(chr)
+                    || bot && !ContentAccess.unlocksAll(chr)) {
                 return;
             }
-            for (List<Area> areas : bot ? List.of(AREAS) : List.of(AREAS, ARCANE_SIDE_AREAS, GRANDIS_AREAS)) {
+            for (List<Area> areas : bot ? List.of(AREAS) : List.of(AREAS, GRANDIS_AREAS)) {
                 onLevelUp(chr, areas, oldLevel, newLevel);
             }
         } catch (Exception e) {
@@ -644,19 +606,6 @@ public final class ArcaneRiverSkipModule {
     }
 
     private static void onLevelUp(Char chr, List<Area> areas, int oldLevel, int newLevel) {
-        if (autoSkips(chr, areas)) {
-            for (Area a : areas) {
-                if (oldLevel < a.level && a.level <= newLevel) {
-                    int lv = newLevel;
-                    EventManager.addEvent(() -> autoSkip(chr, areas, lv), 1500); // after the level up is handled
-                    break;
-                }
-            }
-            return;
-        }
-        if (areas == ARCANE_SIDE_AREAS || areas == TOWN_AREAS) {
-            return; // Express only
-        }
         int next = -1;
         for (int i = 1; i < areas.size(); i++) {
             int lv = areas.get(i).level;
@@ -683,78 +632,6 @@ public final class ArcaneRiverSkipModule {
         int area = next;
         // after the level up has been handled (quest scripts, level up effects, ...)
         EventManager.addEvent(() -> tryOpenPrompt(chr, areas, area), 1500);
-    }
-
-    /**
-     * @return whether this character's stories are skipped without asking: players on Express (bots keep their
-     * prompts and offers, which they answer themselves)
-     */
-    private static boolean autoSkips(Char chr, List<Area> areas) {
-        // Tenebris and the side stories follow the Arcane River choice of @story
-        return ContentAccess.autoSkipsStory(chr, areas == GRANDIS_AREAS ? ContentAccess.GRANDIS
-                : areas == TOWN_AREAS ? "towns" : ContentAccess.ARCANE);
-    }
-
-    /**
-     * Express: skips the story of every area of the region whose level the character has reached, the newest area
-     * included, so each reached area's symbol slot is open.
-     */
-    private static void autoSkip(Char chr, List<Area> areas, int level) {
-        try {
-            if (chr.getClient() == null || !ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.ARCANE_SKIP)
-                    || (needsFifthJob(areas) && !hasFifthJob(chr))) {
-                return;
-            }
-            int last = -1;
-            boolean any = false;
-            for (int i = 0; i < areas.size(); i++) {
-                if (areas.get(i).level <= level) {
-                    last = i;
-                    any |= !getSkippable(chr, areas.get(i)).isEmpty();
-                }
-            }
-            if (last < 0 || !any) {
-                return;
-            }
-            String msg = skip(chr, areas, last, true);
-            chr.chatMessage(ChatType.SystemNotice, "[Express] " + msg);
-        } catch (Exception e) {
-            log.error("Could not skip the " + regionName(areas) + " story for " + chr.getName(), e);
-        }
-    }
-
-    /**
-     * Express catch-up (login, switching to Express): skips every reached area's story that is still open, e.g. for
-     * characters past an area whose story wasn't part of the skip yet. The map reloads once idle with the records.
-     */
-    public static void catchUp(Char chr) {
-        try {
-            if (chr == null || chr.getClient() == null || chr.getField() == null || chr.getQuestManager() == null
-                    || !ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.ARCANE_SKIP)
-                    || net.swordie.ms.ext.ServerHooks.isAutomated(chr)) {
-                return;
-            }
-            boolean fifth = hasFifthJob(chr);
-            boolean any = false;
-            for (List<Area> areas : List.of(TOWN_AREAS, AREAS, ARCANE_SIDE_AREAS, GRANDIS_AREAS)) {
-                if (autoSkips(chr, areas) && (fifth || !needsFifthJob(areas))) {
-                    for (Area a : areas) {
-                        any |= chr.getLevel() >= a.level && !getSkippable(chr, a).isEmpty();
-                    }
-                }
-            }
-            if (!any) {
-                return;
-            }
-            for (List<Area> areas : List.of(TOWN_AREAS, AREAS, ARCANE_SIDE_AREAS, GRANDIS_AREAS)) {
-                if (autoSkips(chr, areas) && (fifth || !needsFifthJob(areas))) {
-                    autoSkip(chr, areas, chr.getLevel());
-                }
-            }
-            QuietQuests.reloadSoon(chr);
-        } catch (Exception e) {
-            log.error("Could not catch up the Express story skip for " + chr.getName(), e);
-        }
     }
 
     /** where the player can skip a region's story later (Grandis has no NPC for it) */
@@ -857,7 +734,7 @@ public final class ArcaneRiverSkipModule {
     /** @return the last area the open prompt would skip (the new one for players, the one before it for bots), or null */
     public static Area getPromptSkippedArea(Char chr) {
         Prompt prompt = chr.getSession().get(PROMPT);
-        return prompt == null ? null : prompt.areas.get(net.swordie.ms.ext.ServerHooks.isAutomated(chr)
+        return prompt == null ? null : prompt.areas.get(ServerHooks.isAutomated(chr)
                 ? prompt.nextArea - 1 : prompt.nextArea);
     }
 
@@ -879,7 +756,7 @@ public final class ArcaneRiverSkipModule {
         }
         endPrompt(chr);
         // players: the new area's story too, so its symbol slot opens; bots play the new area's story
-        String msg = net.swordie.ms.ext.ServerHooks.isAutomated(chr)
+        String msg = ServerHooks.isAutomated(chr)
                 ? skip(chr, prompt.areas, prompt.nextArea - 1, false)
                 : skip(chr, prompt.areas, prompt.nextArea, true);
         Area next = prompt.areas.get(prompt.nextArea);

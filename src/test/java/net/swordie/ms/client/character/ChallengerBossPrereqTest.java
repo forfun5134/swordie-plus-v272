@@ -35,9 +35,9 @@ public class ChallengerBossPrereqTest {
         FeatureOverrides.clear();
     }
 
-    private static Char classicCharacter(WorldId world, boolean challenger) {
+    private static Char character(WorldId world, boolean challenger) {
         FeatureOverrides.setWorld(world.getVal(), Map.<Feature, Object>of(Feature.CHALLENGER_WORLD, challenger,
-                Feature.NEW_PLAYER_MODE, "classic", Feature.BOSS_UI_IGNORE_QUESTS, false));
+                Feature.BOSS_UI_IGNORE_QUESTS, false));
         Set<Char> chars = new HashSet<>();
         Account acc = new Account(7, world.getVal()) {
             @Override
@@ -57,7 +57,7 @@ public class ChallengerBossPrereqTest {
 
     @Test
     public void aClassicCharacterElsewhereStillNeedsTheStoryQuest() {
-        Char chr = classicCharacter(WorldId.Bera, false);
+        Char chr = character(WorldId.Bera, false);
         assertEquals(HELISEUM_FINAL_BATTLE, BossPrereqModule.getMissingQuest(chr, BossCooldown.Magnus));
         assertFalse(BossUiAccess.isBypassOn(chr));
     }
@@ -65,7 +65,7 @@ public class ChallengerBossPrereqTest {
     @Test
     public void aChallengerNeedsNoStoryQuestAtTheEntryOrInTheBossWindow() {
         GameDataAssume.wz();
-        Char chr = classicCharacter(WorldId.Challenger, true);
+        Char chr = character(WorldId.Challenger, true);
         assertEquals(0, BossPrereqModule.getMissingQuest(chr, BossCooldown.Magnus));
         assertTrue(BossUiAccess.isBypassOn(chr));
         assertTrue(BossUiAccess.getQuestsToShowCompleted(chr).contains(HELISEUM_FINAL_BATTLE));

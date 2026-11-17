@@ -166,15 +166,22 @@ public class FamiliarCodexManager {
     }
 
     public void setFamPoints(int famPoints) {
-        QuestManager qm = chr.getQuestManager();
-        Quest quest = qm.getOrCreateQuestById(QuestConstants.FAMILIAR_POINTS);
-
-        quest.setProperty("point", famPoints);
-        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(storeFamPoints(famPoints))));
     }
 
     public void addFamPoints(int famPoints) {
         setFamPoints(getFamPoints() + famPoints);
+    }
+
+    /** The Extract result makes the client add the points to its own record, so none is sent. */
+    public void addExtractedFamPoints(int famPoints) {
+        storeFamPoints(getFamPoints() + famPoints);
+    }
+
+    private Quest storeFamPoints(int famPoints) {
+        Quest quest = chr.getQuestManager().getOrCreateQuestById(QuestConstants.FAMILIAR_POINTS);
+        quest.setProperty("point", famPoints);
+        return quest;
     }
 
     public void deductFamPoints(int famPoints) {

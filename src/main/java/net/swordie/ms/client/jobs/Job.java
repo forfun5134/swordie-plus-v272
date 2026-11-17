@@ -3080,6 +3080,7 @@ public abstract class Job {
                 break;
             case IndieInvincibleBelief:
             case DotHealHPPerSecond:
+            case DawnShieldExHP: // ItemSkillHandler's drain
                 var sf = ctsTimers.remove(cts);
                 if (sf != null) {
                     EventManager.stopTimer(sf);
@@ -3138,6 +3139,11 @@ public abstract class Job {
     }
 
 
+
+    /** Runs a timer while a stat lasts: it stops when the stat is removed (see handleRemoveCTS) or another replaces it. */
+    public void startCTSTimer(CharacterTemporaryStat cts, ScheduledFuture sf) {
+        addCTSTimer(cts, sf);
+    }
 
     private void addCTSTimer(CharacterTemporaryStat cts, ScheduledFuture sf) {
         var oldSF = ctsTimers.put(cts, sf);

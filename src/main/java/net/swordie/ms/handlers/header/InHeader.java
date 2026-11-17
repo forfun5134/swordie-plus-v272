@@ -128,6 +128,7 @@ public enum InHeader {
     USER_MONKEY_EFFECT_ITEM(UNVERIFIED_OP), // v265 283; v271 283 is USER_EMOTION
     USER_ACTIVATE_NICK_ITEM(291), // v271 (v265 284): send-site alignment, 4 4 (field entry sends 0 0)
     USER_ACTIVATE_DAMAGE_SKIN(292), // v271 (v265 285): senders 0x14269d611/6a3, B4 B4 [4 4] as v265
+    USER_NICK_ITEM_PRESET_REQUEST(293), // 272 0x141944610: 4 mode; mode 0 (wear) adds 4 title, right after USER_ACTIVATE_NICK_ITEM (GMS 2356 Channel 1 23:59:22.820)
     USER_ACTIVATE_DAMAGE_SKIN_PREMIUM(UNVERIFIED_OP), // v265 286 (the skill ring window); no v271 sender found
     USER_ACTIVATE_DAMAGE_SKIN_UNIT(294), // v271 (v265 287): 8 4; 271.5 291, 272 0x126 from the client
     USER_ACTIVATE_DAMAGE_SKIN_UNK(UNVERIFIED_OP), // collides with 285; probably a duplicate
@@ -972,7 +973,7 @@ public enum InHeader {
     UNKNOWN_OPCODE_1063_SINK(1083), // v271 0x141ad39d0 and others: 4 type + ints, UI step/skip/done report
     SHOP_COLLECTOR_CHECK_REQUEST(1096), // v271 0x140c57120/0x140c56ab0: 4 + 8 + 8, the collector period it holds; sent again only after SHOP_COLLECTOR_INIT
     UNKNOWN_OPCODE_1098_SINK(1118), // v271 0x1454d2030: empty, at most once a second
-    MOB_PATTERN_RUN_END_REQUEST(1761), // v271 sender 0x1428b33e0: 4 mob, 4 run, 4 state (0 = the run ended); answered by Out 953 with the same 12 bytes
+    MOB_PATTERN_RUN_END_REQUEST(1761), // 4 mob, 4 run, 4 state (0 = the run ended), 1 trailing byte; answered by Out 953 with the same 13 bytes
     UNKNOWN_OPCODE_1772_SINK(1809), // v271 0x14198a0b0: 4 type (7 = field timer expired), 4
     UNKNOWN_OPCODE_1777_SINK(1814), // v271 0x141f3d240: 4 object id, 4 4 4
     UNKNOWN_OPCODE_1831_SINK(1875), // v271 0x1435d12c0: empty, sent with 1832 when a window closes

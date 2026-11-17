@@ -42,8 +42,8 @@ public class MobPatternHandler {
     private static final int TELEPORT_GAP = 60;
     // 4 mob, 4 subtype, 4 key, 4 seq, 4 pattern id, 1 flag, 8 mob position, 1, 8 target position
     private static final int USE_BODY = 38;
-    private static final int RUN_END_BODY = 12;
-    private static final int RUN_DATA_EMPTY_LENGTH = 160;
+    private static final int RUN_END_BODY = 13;
+    private static final int RUN_DATA_EMPTY_LENGTH = 172;
     private static final int LOG_PER_SUBTYPE = 200;
     // test.patternLogPerMob: use requests logged per mob template (0 = none)
     private static final int LOG_PER_MOB = net.swordie.ms.ServerSettings.getInt("test.patternLogPerMob", 100000);
@@ -153,7 +153,7 @@ public class MobPatternHandler {
         }
     }
 
-    /** A pattern run ended on the client; GMS answers each with Out 953 (same values) and only then is the run released. */
+    /** A pattern run ended on the client; GMS answers each with the same 13 bytes and only then is the run released. */
     @Handler(op = InHeader.MOB_PATTERN_RUN_END_REQUEST)
     public static void handleRunEnd(Char chr, InPacket inPacket) {
         Field field = chr.getField();
@@ -163,8 +163,9 @@ public class MobPatternHandler {
         int mobId = inPacket.decodeInt();
         int run = inPacket.decodeInt();
         int state = inPacket.decodeInt();
+        byte tail = inPacket.decodeByte();
         if (field.getLifeByObjectID(mobId) instanceof Mob mob && MobPatternDriver.acceptRunEnd(mob, run)) {
-            field.broadcastPacket(MobPatternDriver.runEnd(mobId, run, state));
+            field.broadcastPacket(MobPatternDriver.runEnd(mobId, run, state, tail));
         }
     }
 
@@ -387,7 +388,7 @@ public class MobPatternHandler {
     }
 
     /**
-     * Run data length: 160 with every list empty, + 4 per Action group, Command and +0x98 slot, + 8 per point, + 2
+     * Run data length: 172 with every list empty, + 4 per Action group, Command and +0x98 slot, + 8 per point, + 2
      * and the name per object.
      */
     public static int runDataLength(int groups, int commands, int slots, int points, List<String> objects) {
@@ -426,6 +427,7 @@ public class MobPatternHandler {
         zeros(out, 5); // +1b0: three vectors, two ints
         zeros(out, 2); // +200 +204
         out.encodeLong(0); // +2b0
+        zeros(out, 3); // 272: 56 bytes from +174 to the Action groups count
         out.encodeInt(groups); // +208 subAction choice per Action group
         zeros(out, groups);
         zeros(out, 3); // +220 +238 vectors, +2b8 vector

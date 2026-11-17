@@ -1,5 +1,5 @@
 # Beast Tamer tutorial. The client has only a few of its lines (Say.img, marked 'official'); the rest follow the
-# quests' Quest.wz summaries. The Express skip (field/q59000_tuto.py) still works.
+# quests' Quest.wz summaries. The tutorial skip (field/q59000_tuto.py) still works.
 # Becoming a Hero... (59006) - Arby explains Ability Points (the record "ap" is set in npc/9390463.py once
 # they're all assigned).
 if not sm.hasQuest(parentID) and not sm.hasQuestCompleted(parentID):

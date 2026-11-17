@@ -1,5 +1,5 @@
 # Beast Tamer tutorial. The client has only a few of its lines (Say.img, marked 'official'); the rest follow the
-# quests' Quest.wz summaries. The Express skip (field/q59000_tuto.py) still works.
+# quests' Quest.wz summaries. The tutorial skip (field/q59000_tuto.py) still works.
 # Wolf Fight (59005): the wolves are beaten, and you reach level 2 ("YOU'VE REACHED LEVEL 2!", 59006).
 if sm.hasQuest(parentID):
     sm.setSpeakerID(9390463)

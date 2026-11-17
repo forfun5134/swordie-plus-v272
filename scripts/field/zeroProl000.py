@@ -12,7 +12,7 @@ if sm.getQRValue(40005) != "1":
 sm.setSpeakerID(2007)
 sm.removeEscapeButton()
 if sm.askTutorialSkip(ZERO_TEMPLE):
-    for q in PROLOGUE_QUESTS + (40905, 40914):  # Express: the story is skipped - the weapon window opens right away
+    for q in PROLOGUE_QUESTS + (40905, 40914):  # skipped: the weapon window opens right away
         if not sm.hasQuestCompleted(q):
             sm.completeQuestNoRewards(q)
     sm.lockInGameUI(False)

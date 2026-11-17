@@ -1,6 +1,5 @@
 # Evan Intro | Dream World: Dream Forest Entrance (900010000)
 # Tutorial skipper snippet
-from net.swordie.ms.client.character import PlayStyleModule
 
 
 def skip_tutorial():
@@ -49,5 +48,5 @@ def skip_tutorial():
     sm.dispose()
 
 
-if sm.getQRValue(22011) != "noskip" or PlayStyleModule.isSkipRun(chr):
+if sm.getQRValue(22011) != "noskip":
     skip_tutorial()

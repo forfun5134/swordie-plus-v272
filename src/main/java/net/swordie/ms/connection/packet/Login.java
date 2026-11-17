@@ -66,6 +66,8 @@ public class Login {
     // sentinel: -1 where the client reads a signed int/byte as "none"
     private static final int NONE = -1;
     private static final byte NONE_BYTE = -1;
+    /** 272 0x143dea1a0: a latest world of 0xFE selects nothing (GMS sends it to a login that has never played). */
+    private static final int NO_LATEST_WORLD = 0xFE;
 
     // world list groups (0 = no title, 1 = Normal/Interactive, 2 = Reboot/Heroic, 4 = Seasonal)
     private static final int WORLD_GROUP_UNTITLED = 0;
@@ -249,6 +251,13 @@ public class Login {
             chr.getAvatarData().encode(outPacket);
         }
 
+        return outPacket;
+    }
+
+    /** The world world select selects, the last played record's; GMS sends it between the list end and QUICK_LOGIN. */
+    public static OutPacket latestConnectedWorld(QuickStart.Records qs) {
+        OutPacket outPacket = new OutPacket(OutHeader.LATEST_CONNECTED_WORLD);
+        outPacket.encodeInt(qs != null && qs.last().isSet() ? qs.last().world() : NO_LATEST_WORLD);
         return outPacket;
     }
 

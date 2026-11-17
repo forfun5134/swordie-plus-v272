@@ -3,12 +3,15 @@ package net.swordie.ms.world.field.modules;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.runestones.RuneStone;
+import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.handlers.user.ClientRecordHandler;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
+
+import java.util.Collections;
 
 /**
  * Created on 08/02/2022.
@@ -77,6 +80,8 @@ public class RuneStoneFieldModule {
         runeStone.showRuneLiftedToChr(chr);
         field.broadcastPacket(FieldPacket.runeStoneDisappear(chr.getId()));
         chr.write(FieldPacket.runeStoneSkillAck(runeStone.getRuneType()));
+        // the client keeps its request lock from the rune use until this, as GMS sends it
+        chr.write(WvsContext.statChanged(Collections.emptyMap(), true));
 
         field.setRuneStone(null);
         net.swordie.ms.client.character.achievement.MapleAchievements.onRuneUse(chr, runeStone.getRuneType().getVal());

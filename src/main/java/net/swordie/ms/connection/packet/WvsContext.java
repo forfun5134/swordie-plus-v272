@@ -65,6 +65,8 @@ import static net.swordie.ms.enums.InvType.EQUIPPED;
 public class WvsContext {
     private static final long ITEM_COOL_TIME_NO_SERIAL = 0;
     private static final int FLAME_CROWN = 1005458;
+    /** 272 0x141944330 applies a title change only with mode 0. */
+    private static final int NICK_ITEM_CHANGE_APPLIED = 0;
     /** The byte the client keeps with each party in the search list (0x14230D080), before the member count. */
     private static final int PARTY_SEARCH_FLAG = 0;
 
@@ -1037,6 +1039,17 @@ public class WvsContext {
         OutPacket outPacket = new OutPacket(OutHeader.NICK_SKILL_EXPIRED);
 
         outPacket.encodeInt(check ? 1 : 0);
+
+        return outPacket;
+    }
+
+    /** 272: the worn title changed; the client draws the new one (GMS: 0, previous title, title, after NICK_SKILL_EXPIRED). */
+    public static OutPacket nickItemChanged(int previous, int nickItem) {
+        OutPacket outPacket = new OutPacket(OutHeader.UNK_INTS_678);
+
+        outPacket.encodeInt(NICK_ITEM_CHANGE_APPLIED);
+        outPacket.encodeInt(previous);
+        outPacket.encodeInt(nickItem);
 
         return outPacket;
     }

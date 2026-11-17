@@ -1,5 +1,4 @@
 # Tutorial skipper snippet
-from net.swordie.ms.client.character import PlayStyleModule
 def skip_tutorial():
 	COMBAT_STEP = 20001295
 	MAPLE_ADMINISTARTOR = 2007
@@ -38,5 +37,5 @@ def skip_tutorial():
 	sm.createQuestWithQRValue(21019, "noskip")
 	sm.lockInGameUI(False)
 
-if sm.getQRValue(21019) != "noskip" or PlayStyleModule.isSkipRun(chr):
+if sm.getQRValue(21019) != "noskip":
 	skip_tutorial()

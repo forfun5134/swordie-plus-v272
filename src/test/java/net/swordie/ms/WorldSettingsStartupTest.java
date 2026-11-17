@@ -88,7 +88,7 @@ public class WorldSettingsStartupTest {
             Pattern.CASE_INSENSITIVE);
     /** Saved rows from before the upgrade: a restart-only change waiting, a custom value, an invalid, an unknown row. */
     private static final Map<String, String> LEGACY_ROWS = Map.of(
-            NEW_PLAYER_MODE.getKey(), "express",
+            CUSTOM_EXP_CURVE.getKey(), "0",
             MOB_SPAWN_RATE.getKey(), "125",
             LUCK_BOOST.getKey(), "invalid",
             "unknown_legacy_key", "keep");
@@ -461,7 +461,7 @@ public class WorldSettingsStartupTest {
         }
         FeatureValues bera = first.state(BERA).runtime();
         assertEquals("a saved row wins over the preset", 125, bera.get(MOB_SPAWN_RATE));
-        assertEquals("the restart-only change waiting for the restart", "express", bera.get(NEW_PLAYER_MODE));
+        assertEquals("the restart-only change waiting for the restart", false, bera.get(CUSTOM_EXP_CURVE));
         assertEquals("an invalid row falls back to the preset", expected.get(LUCK_BOOST), bera.get(LUCK_BOOST));
         assertEquals(expected.get(fromPreset), bera.get(fromPreset));
 

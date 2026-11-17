@@ -1,5 +1,5 @@
 # Beast Tamer tutorial. The client has only a few of its lines (Say.img, marked 'official'); the rest follow the
-# quests' Quest.wz summaries. The Express skip (field/q59000_tuto.py) still works.
+# quests' Quest.wz summaries. The tutorial skip (field/q59000_tuto.py) still works.
 # Stump Town (866110000), with Lai: the kobolds of Snow Leopard Guardian (59009) and Snow Leopard Powah (59013),
 # if they aren't beaten yet.
 def spawn(mob, count, x0):

@@ -142,7 +142,13 @@ public class SpecialNode {
                 var sui = new SkillUseInfo();
                 sui.skillID = node.getSkillID();
                 sui.slv = node.getSlv();
-                chr.getJobHandler().handleSkill(chr, chr.getTemporaryStatManager(), node.getSkillID(), node.getSlv(), null, sui);
+                int previous = applyingSkill;
+                applyingSkill = node.getSkillID();
+                try {
+                    chr.getJobHandler().handleSkill(chr, chr.getTemporaryStatManager(), node.getSkillID(), node.getSlv(), null, sui);
+                } finally {
+                    applyingSkill = previous;
+                }
             }
             case "reduceCooltime" -> {
                 for (var skillId : chr.getSkillCoolTimes().keySet()) {

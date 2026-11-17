@@ -3215,7 +3215,7 @@ public class Char {
         ClassQuestSetupModule.onLogin(this); // job advancement quests reachable for classes created past their tutorial
         OnboardingModule.onLogin(this); // a welcome on the first login
         net.swordie.ms.client.character.items.InverseCodex.onLogin(this); // the codex's daily anti-magic loss
-        PlayStyleModule.onLogin(this); // asks the play style if no tutorial will
+        TutorialModule.onLogin(this);
         DailyGiftModule.onLogin(this); // the Daily Gift calendar
         PlusGiftBoxes.onLogin(this); // stage boxes for levels reached before
         ServerEvents.tellGifts(this); // gifts of burns it hasn't heard about
@@ -3948,12 +3948,14 @@ public class Char {
             write(WvsContext.inventoryRefresh((short) next.getBagIndex(), next));
         }
         write(WvsContext.nickSkillExpired(false));
+        write(WvsContext.nickItemChanged(previous, nickItem));
         setNickItem(nickItem);
         initBaseStats();
         write(WvsContext.statChangePoint(nextStatChangePoint()));
         if (nickItem != 0) {
             write(WvsContext.statChangePoint(nextStatChangePoint()));
         }
+        TitleActivation.syncPreset(this);
         if (atFieldEntry) {
             TitleActivation.sendEntryDate(this);
         }
@@ -9705,6 +9707,7 @@ public class Char {
         clearOutdatedCooltimes();
         checkAndSetPetVac();
         V271SpecialNodes.onEnter(this);
+        V271Matrix.syncSpecialSkill(this, false);
         RewardPointWallet.sync(this);
         MapleTour.sync(this);
         MonsterPark.syncClientClearRecords(this);

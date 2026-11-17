@@ -115,6 +115,8 @@ public class QuestConstants {
     public static final int UNION_QUEST = 18793; // q0=0;q1=0;pq=0;q2=0;q1Date=YY/MM/DD;pqDate=YY/MM/DD;q2Date=YY/MM/DD
     public static final int UNION_SYNERGY_BOARD = 18791; // X=Y; repeated 8 times, 0 <= x & y <= 7
     public static final int UNION_PRESET = 500630; // presetNo=n, 0~4
+    /** [Legion] Champion's Path: GMS sends it completed with the same time on every character of the account. */
+    public static final int UNION_CHAMPION_PATH = 504775;
     /** The Mover's World Leap attempts: ring2025=1;leapTryTime=yyMMddHHmmssSSS (UTC), quest-ex only. */
     public static final int WORLD_LEAP_TRY = 100635;
     /** Records GMS sends only as quest-ex (MESSAGE 13 and the login quest-ex list), never as started quests. */
@@ -235,6 +237,7 @@ public class QuestConstants {
             PREQ_JULIETA_1,
             PREQ_JULIETA_2,
             UNION_START_QUEST,
+            UNION_CHAMPION_PATH,
             UNION_COIN,
             UNION_RAID,
             UNION_RAID_COIN,

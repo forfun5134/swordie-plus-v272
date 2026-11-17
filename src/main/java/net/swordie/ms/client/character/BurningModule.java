@@ -574,10 +574,14 @@ public class BurningModule {
                 + "benefit from Lv. %d to %d.", hyper.extraLevels(), hyper.minLevel(), hyper.maxLevel());
     }
 
-    /** At login: the start greeting of a burn that started while the character was away. */
+    /**
+     * At login: the start greeting of a burn that started while the character was away, after the job story's SKIP /
+     * PLAY screen when that is still to come.
+     */
     public static void onLogin(Char chr) {
         if (chr.getQuestManager() != null && hasFlag(chr, FLAG_GREET)
-                && !(JobConstants.isLethe(chr.getJob()) && StorySkipModule.choiceOpen(chr))) {
+                && !(JobConstants.isLethe(chr.getJob()) && StorySkipModule.choiceOpen(chr))
+                && !TutorialModule.storyScreenDue(chr)) {
             removeFlag(chr, FLAG_GREET);
             greet(chr);
         }

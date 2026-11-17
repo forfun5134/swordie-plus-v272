@@ -83,6 +83,7 @@ public class MobSkillModule {
     private static final int FIRE_BOMB_LIMIT = 3;
     private static final int FIRE_BOMB_TIME = 900;
     private static final int DAZZLE_TIME = 5;
+    private static final int LUCID_BOMB_MS = 5355;
 
     private static final Logger log = LogManager.getLogger();
 
@@ -263,23 +264,23 @@ public class MobSkillModule {
     }
 
     /**
-     * Lucid's bomb (mob skill 238 level 12, maplestorywiki.net): up to "count" players carry a timed bomb ("time"
-     * seconds, shown as TimeBomb); it then deals 180% of the carrier's max HP, split between everyone in its range
-     * (lt/rb around the carrier, the carrier included).
+     * Lucid's bomb (mob skill 238 level 12, maplestorywiki.net): up to "count" players carry a bomb with a countdown
+     * (GMS sends it as Contagion with LUCID_BOMB_MS left); it then deals 180% of the carrier's max HP, split between
+     * everyone in its range (lt/rb around the carrier, the carrier included).
      */
     private static void lucidBomb(MobSkillInfo msi, Field field) {
         List<Char> targets = new ArrayList<>(field.getChars());
         targets.removeIf(c -> c.isDead() || c.getHP() <= 0);
         Collections.shuffle(targets);
         int count = Math.max(1, msi.getSkillStatIntValue(MobSkillStat.count));
-        int time = Math.max(1, msi.getSkillStatIntValue(MobSkillStat.time));
         for (Char chr : targets.subList(0, Math.min(count, targets.size()))) {
-            Option o = new Option(1, MobSkillID.LucidAttack.getVal(), time);
+            Option o = new Option(1, MobSkillID.LucidAttack.getVal(), LUCID_BOMB_MS);
+            o.setInMillis(true);
             o.slv = 12;
             var tsm = chr.getTemporaryStatManager();
-            tsm.putCharacterStatValueFromMobSkill(CharacterTemporaryStat.TimeBomb, o);
+            tsm.putCharacterStatValueFromMobSkill(CharacterTemporaryStat.Contagion, o);
             tsm.sendSetStatPacket();
-            log.debug("Lucid bomb (TimeBomb 238/12, " + time + " s) on " + chr.getName() + " in " + field.getId());
+            log.debug("Lucid bomb (Contagion 238/12, " + LUCID_BOMB_MS + " ms) on " + chr.getName() + " in " + field.getId());
             chr.chatMessage("Lucid planted a bomb on you! Share the blast with your party.");
             net.swordie.ms.handlers.executors.EventManager.addEvent(() -> {
                 if (chr.getField() != field || chr.isDead() || chr.getHP() <= 0) {
@@ -303,7 +304,7 @@ public class MobSkillModule {
                     // the blast: the damage number and a knock-back away from the carrier
                     c.write(net.swordie.ms.connection.packet.UserLocal.timeBombAttack(0, bx, by, 100, each));
                 }
-            }, time * 1000L);
+            }, LUCID_BOMB_MS);
         }
     }
 

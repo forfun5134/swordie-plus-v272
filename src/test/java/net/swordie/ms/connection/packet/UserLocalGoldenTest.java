@@ -18,6 +18,18 @@ public class UserLocalGoldenTest {
         assertBytes("6706 0F 03 00", UserLocal.familiarModifyResult(FamiliarModifiedType.MysticFrontier, 3));
     }
 
+    /** Kanna Familiars 1 Slot 09:02:47.724 (271.4; the 272 layout is the same): 99 extracted, 1485 points. */
+    @Test
+    public void familiarExtractResultMatchesGms() {
+        assertBytes("6706 00 CD050000", UserLocal.familiarModifyResult(FamiliarModifiedType.Extract, 1485));
+    }
+
+    /** gms-1112-v272-friend1112/6.txt 18:27:30.585. */
+    @Test
+    public void familiarReleaseOptionResultMatchesGms() {
+        assertBytes("6706 05 01", UserLocal.familiarModifyResult(FamiliarModifiedType.ReleaseOption, true));
+    }
+
     @Test
     public void violetCubeUse() {
         // 1056 = 0x420

@@ -23,4 +23,4 @@ elif job == 10112:  # Zero
     sm.giveSkill(100001269, 1)  # Burst Leap
     sm.giveSkill(100001268, 1)  # Rhinne's Protection
     sm.giveSkill(100000267, 1)  # DoubleTime
-    sm.warp(321000000)  # Zero's tutorial (zeroProl000; Express skips to Henesys)
+    sm.warp(321000000)  # Zero's tutorial (zeroProl000; its skip goes to Henesys)

@@ -21,7 +21,7 @@ if chr.getJob() == 4001:
     sm.lockInGameUI(False)
 elif chr.getJob() == 4002:
     # GMS's tutorial brings Kanna here at level 10, which 57400/57401 need (their NPC stands only in this map); the
-    # short tutorial ends at level 1, as the Express skip would without its levels
+    # short tutorial ends at level 1, as the tutorial skip would without its levels
     if chr.getLevel() < 10:
         sm.addLevel(10 - chr.getLevel())
     sm.addMaxHP(10)

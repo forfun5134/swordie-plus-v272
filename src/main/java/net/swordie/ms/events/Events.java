@@ -16,6 +16,7 @@ import net.swordie.ms.client.character.OnboardingModule;
 import net.swordie.ms.client.character.PlusGiftBoxes;
 import net.swordie.ms.client.character.ProgressionLog;
 import net.swordie.ms.client.character.SwordieCoinRewards;
+import net.swordie.ms.client.character.TutorialModule;
 import net.swordie.ms.client.character.achievement.MapleAchievements;
 import net.swordie.ms.client.character.challenger.ChallengerMissions;
 import net.swordie.ms.client.character.hyperstats.HyperStatsModule;
@@ -405,7 +406,7 @@ public class Events {
             net.swordie.ms.client.character.OnboardingModule.onEnterTown(chr, newField); // first town: welcome box
         }
 
-        net.swordie.ms.client.character.PlayStyleModule.onWarp(chr, newField); // play style question / Express job window
+        TutorialModule.onWarp(chr, newField);
         net.swordie.ms.client.character.NewPlayerModule.onWarp(chr, newField); // onboarding checklist: Free Market
 
         if (currentField != null && currentField.getInstance() != null

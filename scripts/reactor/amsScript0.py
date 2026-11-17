@@ -1,5 +1,5 @@
 # Beast Tamer tutorial. The client has only a few of its lines (Say.img, marked 'official'); the rest follow the
-# quests' Quest.wz summaries. The Express skip (field/q59000_tuto.py) still works.
+# quests' Quest.wz summaries. The tutorial skip (field/q59000_tuto.py) still works.
 # Arby Trap (reactor 8669000), Wolf Woods: a few hits smash it (Save the Cat 1, 59003).
 reactor.incHitCount()
 if reactor.getHitCount() >= 3:

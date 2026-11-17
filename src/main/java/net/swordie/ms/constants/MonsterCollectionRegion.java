@@ -4,6 +4,8 @@ import net.swordie.ms.loaders.containerclasses.MonsterCollectionMobInfo;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * @author Sjonnie
@@ -12,6 +14,7 @@ import java.util.Map;
 public class MonsterCollectionRegion {
     private Map<Integer, MonsterCollectionSession> monsterCollectionSessions = new HashMap<>();
     private boolean claimedReward;
+    private final Set<Integer> claimedMedals = new TreeSet<>();
 
     public MonsterCollectionRegion() {
     }
@@ -32,6 +35,14 @@ public class MonsterCollectionRegion {
         monsterCollectionSessions.get(session).addMob(mcmi);
     }
 
+
+    public int getRegisteredCount() {
+        return monsterCollectionSessions.values().stream().mapToInt(MonsterCollectionSession::getRegisteredCount).sum();
+    }
+
+    public Set<Integer> getClaimedMedals() {
+        return claimedMedals;
+    }
 
     public boolean isClaimedReward() {
         return claimedReward;

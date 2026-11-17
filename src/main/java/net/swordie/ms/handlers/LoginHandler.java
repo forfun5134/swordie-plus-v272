@@ -181,13 +181,30 @@ public class LoginHandler {
         // v271: the Quick Login panel's Log In goes to this list's Quick Start target (world 0 when there is none),
         // so before login it names the test login's Quick Login character
         QuickLoginPick pick = testQuickLoginPick();
-        if (pick != null) {
-            c.write(Login.sendWorldInformationEnd(pick.entry().world(),
-                    new QuickStart.Records(pick.entry(), QuickStart.Entry.NONE), Server.getInstance().getWorlds()));
-        } else {
-            c.write(Login.sendWorldInformationEnd(first == null ? 0 : first.getWorldId().getVal(),
-                    (QuickStart.Records) null, Server.getInstance().getWorlds()));
+        QuickStart.Records records = pick == null ? null : new QuickStart.Records(pick.entry(), QuickStart.Entry.NONE);
+        int listWorld = pick != null ? pick.entry().world() : first == null ? 0 : first.getWorldId().getVal();
+        c.write(Login.sendWorldInformationEnd(listWorld, records, Server.getInstance().getWorlds()));
+        quickStartPackets(c, records, pick).forEach(c::write);
+    }
+
+    /**
+     * What GMS sends after every world list end: the latest world, then the Quick Login character. 272 0x143de1c80
+     * applies the list end's records only after building a panel for a QUICK_LOGIN that came earlier, so that panel
+     * would show no world.
+     */
+    private static List<OutPacket> quickStartPackets(Client c, QuickStart.Records records, QuickLoginPick pick) {
+        Char chr = pick == null ? null : pick.chr();
+        OutPacket quickLogin;
+        try {
+            quickLogin = Login.quickLogin(chr);
+        } catch (Exception e) {
+            log.error("[Login] Quick Login entry for " + chr.getName(), e);
+            chr = null;
+            quickLogin = Login.quickLogin(null);
         }
+        log.info(String.format("[Login] %s Quick Login: %s", c.getIP(),
+                chr == null ? "no character" : chr.getName() + " (id " + chr.getId() + ")"));
+        return List.of(Login.latestConnectedWorld(records), quickLogin);
     }
 
     @Handler(op = InHeader.WVS_CRASH_CALLBACK)
@@ -533,10 +550,6 @@ public class LoginHandler {
                 Login.clientAlive());
     }
 
-    private static void sendWorldList(Client c) {
-        worldListPackets(c).forEach(c::write);
-    }
-
     private static List<OutPacket> worldListPackets(Client c) {
         List<OutPacket> packets = new ArrayList<>();
         packets.add(Login.setLoginBackground(Util.getRandomFromCollection(LOGIN_BACKGROUNDS)));
@@ -548,23 +561,26 @@ public class LoginHandler {
             }
             packets.add(Login.sendWorldInformation(world, charCount, null));
         }
+        User user = c.getUser();
+        QuickLoginPick pick = user == null ? null : quickLoginPick(user);
+        QuickStart.Records records = quickStartRecords(user, pick);
         packets.add(Login.sendWorldInformationEnd(first == null ? 0 : first.getWorldId().getVal(),
-                quickStartRecords(c.getUser()), Server.getInstance().getWorlds()));
+                records, Server.getInstance().getWorlds()));
+        packets.addAll(quickStartPackets(c, records, pick));
         return packets;
     }
 
     /**
      * The Quick Start records for the world list end. v271: the title's Log In goes to the target record's world and
-     * channel, so without a saved target it names the Quick Login character (QUICK_LOGIN_REQUEST's pick); a login
-     * without characters gets none (the first world).
+     * channel, so without a saved target it names the Quick Login character; a login without characters gets none
+     * (the first world).
      */
-    private static QuickStart.Records quickStartRecords(User user) {
+    private static QuickStart.Records quickStartRecords(User user, QuickLoginPick pick) {
         QuickStart.Records saved = QuickStart.load(user);
-        if (user == null || QuickStart.findChar(user, saved.target()) != null) {
+        if (user == null || pick == null || QuickStart.findChar(user, saved.target()) != null) {
             return saved;
         }
-        QuickLoginPick pick = quickLoginPick(user);
-        return pick == null ? saved : new QuickStart.Records(pick.entry(), QuickStart.Entry.NONE);
+        return new QuickStart.Records(pick.entry(), QuickStart.Entry.NONE);
     }
 
     @Handler(op = InHeader.USER_GET_TIME_REQUEST)
@@ -788,7 +804,7 @@ public class LoginHandler {
     /**
      * v271 tail of CREATE_NEW_CHARACTER after the items (Test 36 log, 346 bytes): 7 strings of 32 hex digits, an int
      * length with that many opaque bytes (36), then 2 more 32-hex strings. Client machine fingerprints from the
-     * protected sender: read and dropped (nothing in them about the character, burning or play style).
+     * protected sender: read and dropped (nothing in them about the character or burning).
      */
     private static void readCreateTail(Client c, InPacket inPacket) {
         int left = inPacket.getUnreadAmount();
@@ -1174,7 +1190,7 @@ public class LoginHandler {
         // MIGRATE_IN is checked against the hwid's machine id
         byte[] machineIdPrefix = machineIdPrefixOf(hardwareId2);
         if (machineIdPrefix == null) {
-            machineIdPrefix = machineIdPrefixOf(hardwareId);
+            machineIdPrefix = machineIdPrefixOf(hardwareId, hardwareId);
         }
         if (machineIdPrefix != null) {
             c.setMachineID(machineIdPrefix);
@@ -1216,7 +1232,30 @@ public class LoginHandler {
         if (hwid == null || !hwid.matches("[0-9A-Fa-f]{12}_[0-9A-Fa-f]{8}")) {
             return null;
         }
-        String hex = hwid.replace("_", "");
+        return hexBytes(hwid.replace("_", ""));
+    }
+
+    private static final String MAC_PATTERN = "([0-9A-Fa-f]{2}-){5}[0-9A-Fa-f]{2}";
+    private static final String NO_MAC = "00-00-00-00-00-00";
+
+    /**
+     * The hwid's prefix, else the first non-zero MAC: a macOS client's hwid is empty, its machine id starts with the MAC.
+     */
+    static byte[] machineIdPrefixOf(String hwid, String macs) {
+        byte[] prefix = machineIdPrefixOf(hwid);
+        if (prefix != null || macs == null) {
+            return prefix;
+        }
+        for (String mac : macs.split(",")) {
+            String m = mac.trim();
+            if (m.matches(MAC_PATTERN) && !m.equals(NO_MAC)) {
+                return hexBytes(m.replace("-", ""));
+            }
+        }
+        return null;
+    }
+
+    private static byte[] hexBytes(String hex) {
         byte[] out = new byte[hex.length() / 2];
         for (int i = 0; i < out.length; i++) {
             out[i] = (byte) Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16);
@@ -1242,7 +1281,7 @@ public class LoginHandler {
         boolean invisible = inPacket.decodeByte() != 0;
         String mac = inPacket.decodeString();
         String hwid = inPacket.decodeString();
-        byte[] machineIdPrefix = machineIdPrefixOf(hwid);
+        byte[] machineIdPrefix = machineIdPrefixOf(hwid, mac);
         if (machineIdPrefix != null) {
             c.setMachineID(machineIdPrefix);
         }
@@ -1407,10 +1446,11 @@ public class LoginHandler {
     }
 
     /**
-     * The client clears its world list and asks for it again (at the start and on "back" from character select).
-     * 29 bytes: the Quick Start target (world, channel index, character id, favourite flag; -1, -1, 0, 0 when there
-     * is none), the last played character (world, channel index, character id), then the character select theme
-     * (-1 if unchanged). The theme window's Apply only changes the client's copy; this is where it reaches the server.
+     * The client clears its world list (on "back" from character select and on the menu's Log Out, after its relogin
+     * picked the world). 29 bytes: the Quick Start target (world, channel index, character id, favourite flag; -1, -1,
+     * 0, 0 when there is none), the last played character (world, channel index, character id), then the character
+     * select theme (-1 if unchanged). The theme window's Apply only changes the client's copy; this is where it reaches
+     * the server. The WORLD_INFO_REQUEST that always follows gets the one world list, as on GMS.
      */
     @Handler(op = InHeader.WORLD_LIST_REQUEST)
     public static void handleWorldListRefresh(Client c, InPacket inPacket) {
@@ -1427,7 +1467,6 @@ public class LoginHandler {
         }
         var user = c.getUser();
         if (user == null) {
-            handleWorldListRequest(c, inPacket);
             return;
         }
         // the favourite is set or cleared on the character select screen and only reaches the server here
@@ -1444,40 +1483,23 @@ public class LoginHandler {
             Server.getInstance().removeUser(user);
         }
         c.setAccount(null);
-        sendWorldList(c);
-        // v271: no QUICK_LOGIN here; the client asks for it once on the title (QUICK_LOGIN_REQUEST)
     }
 
     /**
-     * v271: sent once when the login screen opens, before the world info request. The screen shows "Loading Quick
-     * Login character" until QUICK_LOGIN arrives; the panel's Log In button only shows with a character.
-     * plus.dll appends the launcher's WebStart token (4 bytes; the client itself sends this packet empty): that logs
-     * the connection in, and the panel shows that login's character. Without a token only the test login
-     * (test.launchUser) is shown.
+     * Sent once when the login screen opens, before the world info request. plus.dll appends the launcher's WebStart
+     * token (4 bytes; the client itself sends this packet empty): that logs the connection in. The Quick Login
+     * character goes out after the world list, as on GMS.
      */
     @Handler(op = InHeader.QUICK_LOGIN_REQUEST)
     public static void handleQuickLoginRequest(Client c, InPacket inPacket) {
-        User user = c.getUser();
-        if (user == null && inPacket.getUnreadAmount() >= 4) {
-            user = loginWithToken(c, inPacket.decodeInt(), false);
-            if (user != null) {
-                log.info(String.format("[Login] %s logged in at the title with the launch token: %s (login id %d)",
-                        c.getIP(), user.getName(), user.getId()));
-            }
+        if (c.getUser() != null || inPacket.getUnreadAmount() < 4) {
+            return;
         }
-        QuickLoginPick pick = user != null ? quickLoginPick(user) : testQuickLoginPick();
-        Char chr = pick == null ? null : pick.chr();
-        net.swordie.ms.connection.OutPacket reply;
-        try {
-            reply = Login.quickLogin(chr);
-        } catch (Exception e) {
-            log.error("[Login] Quick Login entry for " + chr.getName(), e);
-            chr = null;
-            reply = Login.quickLogin(null);
+        User user = loginWithToken(c, inPacket.decodeInt(), false);
+        if (user != null) {
+            log.info(String.format("[Login] %s logged in at the title with the launch token: %s (login id %d)",
+                    c.getIP(), user.getName(), user.getId()));
         }
-        log.info(String.format("[Login] %s Quick Login: %s", c.getIP(),
-                chr == null ? "no character" : chr.getName() + " (id " + chr.getId() + ")"));
-        c.write(reply);
     }
 
     /** A login, its Quick Login character and that character's (world, channel index, id). */

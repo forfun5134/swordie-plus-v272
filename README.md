@@ -82,7 +82,11 @@ People who sent fixes or improvements that made it into this source. Thank you!
 - irohn (from GitLab): key presets and the Custom key layout, the Settings window kept across restarts, the cube
   before/after choice in the Enhance window, and the Dawn Shield, Firestarter Ring, Ring of Torment and Lucid's
   Nightmare ring skills, Max HP from items' own Max HP/MP %, and Phantom's steal list.
-- Anime (from the Discord): Maple Points for GMs (!maplepoints) and the Divine Wishing Bell.
+- Anime (from the Discord): Maple Points for GMs (!maplepoints), the Divine Wishing Bell, the Monster Collection's page
+  rewards, medals and !collection, and the active Special Node's skill in the V tab.
 - UFO (from the Discord): a huge batch of detailed bug reports in the forum.
 - Substant (from GitLab): Erda Spectrum and Midnight Chaser, the Arcana and Lachelein daily games.
 - Sn00py (from the Discord): other players see every ring you wear.
+- pigu (from GitLab): Bowmaster fixes (Quiver Barrage, Inhuman Speed, the birds, Speed Mirage, HEXA Arrow Blaster and more) and item-linked chat.
+- Sephiroth (from the Discord): macOS support, from the launcher starting the game on a Mac to Mac players getting
+  into the game after picking a character.

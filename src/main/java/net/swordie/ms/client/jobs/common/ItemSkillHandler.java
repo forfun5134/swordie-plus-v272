@@ -11,6 +11,7 @@ import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.enums.AssistType;
 import net.swordie.ms.enums.MoveAbility;
 import net.swordie.ms.life.Summon;
@@ -29,6 +30,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Created on 09/07/2021.
@@ -81,13 +83,20 @@ public class ItemSkillHandler implements ICommonSkillHandler {
     public static final int LIGHTNING_RING = 80010071;
     public static final int WIND_RING = 80010072;
     // Breath of Divinity ring. 80011247 is the cast; the client itself then sends 80011248 (the buff) and an attack
-    // (80011250 Divine Shield if hit within 0.5 s, else 80011251 Divine Brilliance), and 80011249 when the shield is
-    // gone (client state machine 0x145524440).
+    // (80011250 Divine Shield if hit within 0.5 s, else 80011251 Divine Brilliance), and 80011249 when the buff's time
+    // runs out. The v272.2 client doesn't cast 80011249 when the shield breaks: the server starts it then.
     public static final int DAWN_SHIELD = 80011247;
     public static final int DAWN_SHIELD_BUFF = 80011248;
     public static final int DIVINE_GUARDIAN = 80011249;
-    /** The shield's size (% of max HP). The data has none; 100 fills the HP bar's shield overlay. */
-    private static final int DAWN_SHIELD_HP_PERCENT = 100;
+    /** The shield's size (% of max HP) and the most it holds. The data has none; 100 fills the HP bar's overlay. */
+    static final int DAWN_SHIELD_HP_PERCENT = 100;
+    /** % of the shield's size it loses each second, never below 1 (GMS drains it; no data gives the rate). */
+    static final int DAWN_SHIELD_DRAIN_PERCENT = 2;
+    /** % of the shield's size each attack that deals damage gives back (GMS refills it; no data gives the rate). */
+    static final int DAWN_SHIELD_REFILL_PERCENT = 10;
+    private static final long DAWN_SHIELD_DRAIN_MS = TimeUnit.SECONDS.toMillis(1);
+    /** Hits, attacks and the drain change the shield from different threads. */
+    private static final Object DAWN_SHIELD_LOCK = new Object();
     private static final Map<SkillStat, CharacterTemporaryStat> DAWN_SHIELD_STATS = Map.of(
             SkillStat.indiePdd, CharacterTemporaryStat.IndieDEF,
             SkillStat.indieMdd, CharacterTemporaryStat.IndieMDF,
@@ -139,10 +148,8 @@ public class ItemSkillHandler implements ICommonSkillHandler {
                 }
                 break;
             case DIVINE_GUARDIAN:
-                if (hasData(si, skillId)) {
-                    tsm.removeStatsBySkill(DAWN_SHIELD_BUFF);
-                    tsm.putCharacterStatValue(CharacterTemporaryStat.DawnShieldWillCare,
-                            new Option(1, skillId, si.getValue(SkillStat.time, slv)));
+                if (hasData(si, skillId) && !tsm.hasStat(CharacterTemporaryStat.DawnShieldWillCare)) {
+                    startDivineGuardian(tsm, si, slv);
                 }
                 break;
             case WHITE_ANGELIC_BLESSING:
@@ -195,27 +202,105 @@ public class ItemSkillHandler implements ICommonSkillHandler {
         tsm.sendSetStatPacket();
     }
 
+    /** An attack that deals damage refills the Dawn Shield by DAWN_SHIELD_REFILL_PERCENT of its size. */
     @Override
     public void handleAttack(Client c, AttackInfo attackInfo) {
-
+        if (attackInfo.totalDamageDealt > 0) {
+            changeDawnShield(chr, shield -> shield.current() + step(shield.size(), DAWN_SHIELD_REFILL_PERCENT));
+        }
     }
 
-    /** The Dawn Shield takes the hit first (the client doesn't): it shrinks, and at 0 the client casts Divine Guardian. */
+    /**
+     * The Dawn Shield takes the hit first (the client doesn't). A hit it can't hold breaks it and the HP takes none of
+     * that hit (as on GMS); the server then starts Divine Guardian.
+     */
     // Contributed by irohn (from GitLab).
     @Override
     public void handleHit(Client c, HitInfo hitInfo) {
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
-        if (hitInfo.hpDamage <= 0 || !tsm.hasStat(CharacterTemporaryStat.DawnShieldExHP)) {
+        if (hitInfo.hpDamage <= 0) {
             return;
         }
-        Option o = tsm.getOption(CharacterTemporaryStat.DawnShieldExHP);
-        if (o == null || o.nOption <= 0) {
-            return;
+        boolean broken;
+        synchronized (DAWN_SHIELD_LOCK) {
+            Option o = tsm.hasStat(CharacterTemporaryStat.DawnShieldExHP)
+                    ? tsm.getOption(CharacterTemporaryStat.DawnShieldExHP) : null;
+            if (o == null || o.nOption <= 0) {
+                return;
+            }
+            broken = hitInfo.hpDamage >= o.nOption;
+            o.nOption = broken ? 0 : o.nOption - hitInfo.hpDamage;
+            hitInfo.hpDamage = 0;
+            if (!broken) {
+                tsm.updateBuff(CharacterTemporaryStat.DawnShieldExHP, o);
+                return;
+            }
         }
-        int absorbed = Math.min(o.nOption, hitInfo.hpDamage);
-        hitInfo.hpDamage -= absorbed;
-        o.nOption -= absorbed;
-        tsm.updateBuff(CharacterTemporaryStat.DawnShieldExHP, o);
+        SkillInfo si = SkillData.getSkillInfoById(DIVINE_GUARDIAN);
+        if (hasData(si, DIVINE_GUARDIAN)) {
+            startDivineGuardian(tsm, si, 1);
+            tsm.sendSetStatPacket();
+        }
+    }
+
+    /** The shield and the most it holds (DawnShieldExHP's nOption and xOption). */
+    record DawnShield(int current, int size) {
+    }
+
+    /** @return pct % of the shield's size, at least 1 */
+    static int step(int size, int pct) {
+        return (int) Math.max(1, (long) size * pct / 100);
+    }
+
+    /** The shield's next value, kept between 1 and its size: draining and refilling never break it. */
+    static int nextDawnShield(DawnShield shield, ShieldChange change) {
+        return Math.max(1, Math.min(shield.size(), change.applyAsInt(shield)));
+    }
+
+    @FunctionalInterface
+    interface ShieldChange {
+        int applyAsInt(DawnShield shield);
+    }
+
+    /** Changes the shield while it is up and sends the new value; a broken (0) or missing shield is left alone. */
+    static void changeDawnShield(Char chr, ShieldChange change) {
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        synchronized (DAWN_SHIELD_LOCK) {
+            Option o = tsm.hasStat(CharacterTemporaryStat.DawnShieldExHP)
+                    ? tsm.getOption(CharacterTemporaryStat.DawnShieldExHP) : null;
+            if (o == null || o.nOption <= 0) {
+                return;
+            }
+            int size = o.xOption > 0 ? o.xOption : o.nOption;
+            int next = nextDawnShield(new DawnShield(o.nOption, size), change);
+            if (next == o.nOption) {
+                return;
+            }
+            o.nOption = next;
+            tsm.updateBuff(CharacterTemporaryStat.DawnShieldExHP, o);
+        }
+    }
+
+    /** The drain timer's tick: DAWN_SHIELD_DRAIN_PERCENT of the shield's size, down to 1. */
+    private static void drainDawnShield(Char chr) {
+        if (chr.isOnline()) {
+            changeDawnShield(chr, shield -> shield.current() - step(shield.size(), DAWN_SHIELD_DRAIN_PERCENT));
+        }
+    }
+
+    /**
+     * Ends the Dawn Shield and starts Divine Guardian. The client keeps drawing the shield from the last value it was
+     * sent, even after the stat is reset, so the shield goes to 0 before the Dawn Shield stats are removed.
+     */
+    private void startDivineGuardian(TemporaryStatManager tsm, SkillInfo si, int slv) {
+        Option shield = tsm.getOption(CharacterTemporaryStat.DawnShieldExHP);
+        if (tsm.hasStat(CharacterTemporaryStat.DawnShieldExHP) && shield != null) {
+            shield.nOption = 0;
+            tsm.updateBuff(CharacterTemporaryStat.DawnShieldExHP, shield);
+        }
+        tsm.removeStatsBySkill(DAWN_SHIELD_BUFF);
+        tsm.putCharacterStatValue(CharacterTemporaryStat.DawnShieldWillCare,
+                new Option(1, DIVINE_GUARDIAN, si.getValue(SkillStat.time, slv)));
     }
 
     @Override
@@ -300,7 +385,10 @@ public class ItemSkillHandler implements ICommonSkillHandler {
         }
     }
 
-    /** Weapon/magic DEF and knockback immunity from the data, and the shield (index 1054) for the same time. */
+    /**
+     * Weapon/magic DEF and knockback immunity from the data, and the shield (index 1054) for the same time, full and
+     * with its size kept in xOption. A timer drains it each second until the stat is removed (Job stops the timer).
+     */
     private void applyDawnShield(TemporaryStatManager tsm, SkillInfo si, int skillId, int slv) {
         int duration = si.getValue(SkillStat.time, slv);
         for (var e : DAWN_SHIELD_STATS.entrySet()) {
@@ -309,7 +397,13 @@ public class ItemSkillHandler implements ICommonSkillHandler {
                 tsm.putCharacterStatValue(e.getValue(), new Option(value, skillId, duration));
             }
         }
-        int shield = (int) Math.max(1, (long) chr.getMaxHP() * DAWN_SHIELD_HP_PERCENT / 100);
-        tsm.putCharacterStatValue(CharacterTemporaryStat.DawnShieldExHP, new Option(shield, skillId, duration));
+        int size = step(chr.getMaxHP(), DAWN_SHIELD_HP_PERCENT);
+        Option shield = new Option(size, skillId, duration);
+        shield.xOption = size;
+        tsm.putCharacterStatValue(CharacterTemporaryStat.DawnShieldExHP, shield);
+        Char owner = chr;
+        chr.getJobHandler().startCTSTimer(CharacterTemporaryStat.DawnShieldExHP, EventManager.addFixedRateEvent(
+                () -> drainDawnShield(owner), DAWN_SHIELD_DRAIN_MS, DAWN_SHIELD_DRAIN_MS,
+                (int) (TimeUnit.SECONDS.toMillis(duration) / DAWN_SHIELD_DRAIN_MS)));
     }
 }

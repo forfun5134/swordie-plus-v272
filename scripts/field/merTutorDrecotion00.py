@@ -31,7 +31,7 @@ if sm.askTutorialSkip(map_to_warp):
     for skillID in skills_to_add:
         sm.giveSkill(skillID)
     sm.lockInGameUI(True)
-    sm.levelUntil(10)  # (Express skips the opening video - this one was Phantom's anyway)
+    sm.levelUntil(10)  # (the skip passes the opening video - this one was Phantom's anyway)
 
     sm.setJob(2300)
     sm.setSTR(4)

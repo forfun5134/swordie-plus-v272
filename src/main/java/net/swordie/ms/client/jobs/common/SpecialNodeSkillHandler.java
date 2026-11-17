@@ -65,6 +65,9 @@ public class SpecialNodeSkillHandler implements ICommonSkillHandler {
         if (node == null || node.getSkillID() != skillId || !"selfbuff".equals(node.getEffectType()) || si == null) {
             return;
         }
+        if (!chr.getSpecialNode().isApplyingSkill(skillId)) {
+            return;
+        }
         for (var entry : NODE_STATS.entrySet()) {
             if (si.getSkillStatInfo().containsKey(entry.getKey())) {
                 Option o = new Option();

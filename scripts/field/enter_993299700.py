@@ -10,6 +10,7 @@ if chr.getJob() == LETHE_BEGINNER and not sm.hasQuestCompleted(37216) and sm.get
     sm.lockInGameUI(True, False)
     sm.blind(True, 255, 0, 0, 0, 0)
     if sm.askTutorialSkip(HENESYS):
+        sm.blind(False, 0, 0, 0, 0, 0)
         sm.lockInGameUI(False, True)
         sm.warp(*spawn_point(HENESYS))
     else:

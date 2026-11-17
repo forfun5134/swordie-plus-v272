@@ -11,7 +11,6 @@ from net.swordie.ms.client.character import LfgModule
 from net.swordie.ms.client.character import MenuModule
 from net.swordie.ms.client.character import NewPlayerModule
 from net.swordie.ms.client.character import OnboardingModule
-from net.swordie.ms.client.character import PlayStyleModule
 from net.swordie.ms.client.character import QuickMoveModule
 from net.swordie.ms.client.character import LevelUnlockModule
 from net.swordie.ms.client.character.potential import CharacterPotentialMan
@@ -308,7 +307,7 @@ def shops_page():
 
 
 def job_gear_page():
-    # what the class's job advancement quests give, once per character (for Express and @job, who skip them)
+    # what the class's job advancement quests give, once per character (for @job, which skips them)
     def build():
         entries = []
         for item_id in JobAdvanceGearModule.getClassGear(chr):
@@ -405,7 +404,6 @@ def character_page():
             ("Job path  #d@job#k", lambda: open_feature("job")),
             ("Ability points" + count_badge(ap), ability_page),
             ("Stats", lambda: say(MenuModule.getStatsText(chr))),
-            ("Play style: {}".format(PlayStyleModule.getName(chr)), play_style_page),
             ("Link skills & Legion", links_page),
         ]
         if level >= 200 and hasattr(MenuModule, "getBurningBlocker") and service_on("vmatrix"):
@@ -500,32 +498,6 @@ def inner_ability_page():
                     locked.append(pick)
         else:
             return
-
-
-def play_style_page():
-    if hasattr(PlayStyleModule, "asks") and not PlayStyleModule.asks(chr):
-        # the server sets the play style (new player mode, or job paths off)
-        say("#e#bPlay style: {}#k#n\r\n{}".format(PlayStyleModule.getName(chr), PlayStyleModule.getModeText(chr)))
-        return
-    name = PlayStyleModule.getName(chr)
-    if name == "Classic":
-        if sm.sendAskYesNo("#e#bPlay style: Classic#k#n\r\nJob quests advance your job.\r\n\r\n"
-                           "Switch to #bExpress#k? Pick a job path, advancements are automatic, and you can skip "
-                           "Arcane River's story.\r\n\r\n#r" + GameConstants.JOB_PATH_WARNING + "#k"):
-            opens = PlayStyleModule.switchTo(chr, True)
-            say("Play style: #bExpress#k." + (" Pick your job path next." if opens else ""))
-            if opens:
-                open_feature("job")
-    elif name == "Express":
-        if not PlayStyleModule.canSwitchToClassic(chr):
-            say("#e#bPlay style: Express#k#n\r\nAdvancements are automatic. Spiegelmann offers to skip "
-                "Arcane River's story.")
-        elif sm.sendAskYesNo("#e#bPlay style: Express#k#n\r\nNo job path picked yet.\r\n\r\n"
-                             "Switch back to #bClassic#k (job quests)?"):
-            PlayStyleModule.switchTo(chr, False)
-            say("Play style: #bClassic#k.")
-    else:
-        open_feature("playStyle")
 
 
 def ability_page():

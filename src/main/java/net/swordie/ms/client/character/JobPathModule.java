@@ -13,7 +13,6 @@ import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.enums.Stat;
-import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.ext.ServerHooks;
 import net.swordie.ms.loaders.SkillData;
 import org.apache.logging.log4j.LogManager;
@@ -402,9 +401,6 @@ public class JobPathModule {
         if (isUnsupportedClass(chr.getJob())) {
             return "Your class advances on its own and can't use @job.";
         }
-        if (PlayStyleModule.blocksJobPath(chr, settings)) {
-            return "This server plays Classic: your job advances through your class's job advancement quests.";
-        }
         if (chr.getInstance() != null || chr.getHP() <= 0 || chr.getMiniRoom() != null || chr.getShop() != null
                 || chr.isInTrunk()) {
             return "You can't change your job right now. Leave any instance, trade or shop first.";
@@ -490,7 +486,6 @@ public class JobPathModule {
                     + "inventory and use @job again.";
         }
         setActivePath(chr, path);
-        PlayStyleModule.onJobPathChosen(chr, settings); // a job path chosen with @job is the Express play style
         if (beginner) {
             var cs = chr.getAvatarData().getCharacterStat();
             if (isDualBladePath(path)) {
@@ -792,17 +787,5 @@ public class JobPathModule {
      */
     public static void onLevelUp(Char chr) {
         checkAdvancement(chr);
-        int level = chr.getLevel();
-        if (level >= GameConstants.JOB_PATH_MIN_LEVEL && JobConstants.isBeginnerJob(chr.getJob())
-                && !isUnsupportedClass(chr.getJob()) && !PlayStyleModule.isClassic(chr) && canChooseNewPath(chr)
-                && (level == GameConstants.JOB_PATH_MIN_LEVEL || level % 10 == 0)) {
-            // after the level up is done, as some classes advance themselves on level up
-            EventManager.addEvent(() -> {
-                if (JobConstants.isBeginnerJob(chr.getJob()) && chr.getClient() != null) {
-                    chr.chatMessage(ChatType.Notice2, "You can choose your job path: type @job to pick any class. "
-                            + GameConstants.JOB_PATH_WARNING);
-                }
-            }, 1000);
-        }
     }
 }

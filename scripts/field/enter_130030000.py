@@ -3,7 +3,7 @@
 if chr.getJob() == 1000 and not sm.hasQuestCompleted(36467):
     sm.completeQuestNoRewards(36467)
 
-# Tutorial skipper snippet (the play style question: Express skips, see PlayStyleModule)
+# Tutorial skipper snippet (see TutorialModule)
 def skip_tutorial():
     MAPLE_ADMINISTARTOR = 2007
 

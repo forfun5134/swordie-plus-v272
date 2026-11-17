@@ -11,8 +11,7 @@ import java.util.Set;
 
 /**
  * The story quests GMS asks for before a boss (Etc.wz/BossParty.img QuestDemand: any one of a boss's quests will do).
- * Classic characters (chosen or set by the mode) and the Default mode need them; Express, characters that haven't
- * chosen yet (ContentAccess) and Challenger World characters don't.
+ * Players need them; bots on a job path and Challenger World characters don't (ContentAccess).
  * <p>
  * As in the data: Zero needs its own story (40905) for every boss, and some jobs have their own Magnus and Arkarium
  * quest ("Except"); for the bosses with a world share record ("wsr"), another character on the account that did the

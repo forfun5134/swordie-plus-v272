@@ -109,7 +109,7 @@ public class WorldSettingsUpgradeAcceptanceTest {
     private static final Map<String, String> LEGACY_ROWS = Map.of(
             AUTO_LOOT.getKey(), AUTO_LOOT.format(AUTO_LOOT.getDefaultValue()),
             LIVE.getKey(), "125",
-            NEW_PLAYER_MODE.getKey(), "express",
+            CUSTOM_EXP_CURVE.getKey(), "0",
             LUCK_BOOST.getKey(), "invalid",
             "unknown_legacy_key", "keep",
             AUTOSAVE_MINUTES.getKey(), "9",

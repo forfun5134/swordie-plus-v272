@@ -45,6 +45,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -182,12 +183,14 @@ public class Lethe extends Job {
     private static final List<Integer> FELS = List.of(BECKON_FEL, BECKON_FEL_2, BECKON_FEL_3);
     private static final List<Integer> VARGR = List.of(BECKON_VARGR, BECKON_VARGR_2, BECKON_VARGR_3);
     private static final List<Integer> DREAD_KNIGHTS_II = List.of(BECKON_DREAD_KNIGHT_II, BECKON_DREAD_KNIGHT_II_2);
-    private static final List<Integer> DREAD_KNIGHTS = List.of(BECKON_DREAD_KNIGHT, BECKON_DREAD_KNIGHT_II,
-            BECKON_DREAD_KNIGHT_II_2);
     private static final List<Integer> ASSIZE_IMPS = List.of(ASSIZE_2, ASSIZE_3, ASSIZE_4);
-    private static final Set<Integer> VASSALS = Set.of(BECKON_FEL, BECKON_FEL_2, BECKON_FEL_3, BECKON_VARGR,
-            BECKON_VARGR_2, BECKON_VARGR_3, BECKON_DREAD_KNIGHT, BECKON_DREAD_KNIGHT_II, BECKON_DREAD_KNIGHT_II_2,
-            ASSIZE_2, ASSIZE_3, ASSIZE_4);
+    private static final List<Integer> HEXA_VARGR = List.of(HEXA_BECKON_VARGR, HEXA_BECKON_VARGR_2, HEXA_BECKON_VARGR_3);
+    private static final List<Integer> HEXA_DREAD_KNIGHTS_II = List.of(HEXA_BECKON_DREAD_KNIGHT, HEXA_BECKON_DREAD_KNIGHT_2);
+    private static final List<Integer> HEXA_ASSIZE_IMPS = List.of(HEXA_ASSIZE_2, HEXA_ASSIZE_3, HEXA_ASSIZE_4);
+    private static final List<Integer> ALL_VARGR = List.of(BECKON_VARGR, BECKON_VARGR_2, BECKON_VARGR_3,
+            HEXA_BECKON_VARGR, HEXA_BECKON_VARGR_2, HEXA_BECKON_VARGR_3);
+    private static final List<Integer> ALL_DREAD_KNIGHTS = List.of(BECKON_DREAD_KNIGHT, BECKON_DREAD_KNIGHT_II,
+            BECKON_DREAD_KNIGHT_II_2, HEXA_BECKON_DREAD_KNIGHT_3, HEXA_BECKON_DREAD_KNIGHT, HEXA_BECKON_DREAD_KNIGHT_2);
     private static final List<Integer> DOMINUS_STEPS = List.of(DOMINUS_DREAD_ONSLAUGHT, DOMINUS_PACK_UNITED,
             DOMINUS_AZRATH);
     private static final Map<Integer, Integer> VASSAL_KINDS = Map.ofEntries(
@@ -226,6 +229,7 @@ public class Lethe extends Job {
     private int nextImp;
     private long chainsUntil;
     private long empoweredUntil;
+    private final Map<Integer, Long> oathReadyAt = new HashMap<>();
 
     public Lethe(Char chr) {
         super(chr);
@@ -253,16 +257,13 @@ public class Lethe extends Job {
                     }
                 }
             }
-            case BECKON_VARGR -> {
-                int spacing = si.getValue(SkillStat.x, slv);
-                for (int i = 0; i < VARGR.size(); i++) {
-                    Position spot = i < skillUseInfo.positions.size() ? skillUseInfo.positions.get(i).deepCopy()
-                            : offset(spacing * (i - 1), 0);
-                    beckon(VARGR.get(i), slv, MoveAbility.WalkAcrossFootHold, spot, true);
-                    if (VARGR.get(i) == skillId) {
-                        vassalIcon(tsm, skillId, false);
-                    }
-                }
+            case BECKON_VARGR -> beckonVargr(tsm, VARGR, slv, si, skillUseInfo);
+            case HEXA_BECKON_VARGR -> beckonVargr(tsm, HEXA_VARGR, slv, si, skillUseInfo);
+            case HEXA_BECKON_DREAD_KNIGHT_3 -> {
+                beckon(skillId, slv, MoveAbility.Fly, offset(si.getValue(SkillStat.x, slv), 0), false);
+                vassalIcon(tsm, skillId, false);
+                beckon(HEXA_DREAD_KNIGHTS_II.get(0), slv, MoveAbility.Fly, offset(-DREAD_KNIGHT_II_DX, 0), false);
+                beckon(HEXA_DREAD_KNIGHTS_II.get(1), slv, MoveAbility.Fly, offset(DREAD_KNIGHT_II_DX, 0), false);
             }
             case BECKON_DREAD_KNIGHT -> {
                 beckon(skillId, slv, MoveAbility.Fly, offset(si.getValue(SkillStat.x, slv), 0), false);
@@ -304,11 +305,13 @@ public class Lethe extends Job {
                 tsm.putCharacterStatValue(DemonMageChainCommand, inMillis(new Option(1, CHAINS_OF_COMMAND, ms)));
                 tsm.sendSetStatPacket();
             }
-            case EDICT_DREAD_ADVANCE -> command(skillId, EDICT_DREAD_ADVANCE_2, DREAD_KNIGHTS);
-            case EDICT_RAMPAGE -> command(skillId, EDICT_RAMPAGE_2, VARGR);
+            case EDICT_DREAD_ADVANCE -> command(skillId, EDICT_DREAD_ADVANCE_2, ALL_DREAD_KNIGHTS);
+            case HEXA_EDICT_DREAD_ADVANCE -> command(skillId, HEXA_EDICT_DREAD_ADVANCE_2, ALL_DREAD_KNIGHTS);
+            case EDICT_RAMPAGE -> command(skillId, EDICT_RAMPAGE_2, ALL_VARGR);
+            case HEXA_EDICT_RAMPAGE -> command(skillId, HEXA_EDICT_RAMPAGE_2, ALL_VARGR);
             case SPUR -> empowerVassals(si.getValue(SkillStat.time, slv) * SECOND_MS);
-            case MAJEURE_2 -> {
-                empowerVassals(si.getValue(SkillStat.time, slv) * SECOND_MS);
+            case MAJEURE_2, HEXA_MAJEURE -> {
+                empowerVassals(si.getValue(SkillStat.time, slv) * SECOND_MS, skillId == HEXA_MAJEURE);
                 sustainVassals(tsm, si.getValue(SkillStat.v, slv) * SECOND_MS,
                         si.getValue(SkillStat.v2, slv) * SECOND_MS, false);
             }
@@ -352,6 +355,18 @@ public class Lethe extends Job {
             empowerVassals((int) Math.max(0, empoweredUntil - Util.getCurrentTimeLong()) + actionMs);
             sustainVassals(tsm, actionMs, Integer.MAX_VALUE, false);
             stepChains(tsm, skillId);
+        }
+    }
+
+    private void beckonVargr(TemporaryStatManager tsm, List<Integer> vargr, int slv, SkillInfo si, SkillUseInfo skillUseInfo) {
+        int spacing = si.getValue(SkillStat.x, slv);
+        for (int i = 0; i < vargr.size(); i++) {
+            Position spot = i < skillUseInfo.positions.size() ? skillUseInfo.positions.get(i).deepCopy()
+                    : offset(spacing * (i - 1), 0);
+            beckon(vargr.get(i), slv, MoveAbility.WalkAcrossFootHold, spot, true);
+            if (i == 0) {
+                vassalIcon(tsm, vargr.get(i), false);
+            }
         }
     }
 
@@ -477,17 +492,20 @@ public class Lethe extends Job {
         }
         boolean tempest = tsm.getOptByCTSAndSkill(IndieBuffIcon, DOMINUS_FEL_TEMPEST) != null;
         SkillInfo tempestInfo = SkillData.getSkillInfoById(DOMINUS_FEL_TEMPEST);
-        if (vassal != null && VASSALS.contains(skillId)) {
+        if (vassal != null && isVassal(skillId)) {
             int chance = si.getValue(SkillStat.prop, slv);
             if (tempest && tempestInfo != null) {
                 chance += tempestInfo.getValue(SkillStat.prop, 1);
             }
             int most = si.getValue(SkillStat.dummyStr6, slv);
             long out = chr.getField().getSummons().stream()
-                    .filter(s -> s.getChr() == chr && ASSIZE_IMPS.contains(s.getSkillID())).count();
+                    .filter(s -> s.getChr() == chr && isImp(s.getSkillID())).count();
             if ((most <= 0 || out < most) && Util.succeedProp(chance)) {
-                int imp = ASSIZE_IMPS.get(nextImp++ % ASSIZE_IMPS.size());
-                beckon(imp, slv, MoveAbility.Fly, offset(chr.isLeft() ? -IMP_DX : IMP_DX, FEL_DY), false);
+                int hexaLevel = chr.getSkillLevel(HEXA_ASSIZE);
+                List<Integer> imps = hexaLevel > 0 ? HEXA_ASSIZE_IMPS : ASSIZE_IMPS;
+                int imp = imps.get(nextImp++ % imps.size());
+                beckon(imp, hexaLevel > 0 ? hexaLevel : slv, MoveAbility.Fly,
+                        offset(chr.isLeft() ? -IMP_DX : IMP_DX, FEL_DY), false);
                 covenant();
                 stormCalled = countImp(tsm, false);
             }
@@ -641,7 +659,7 @@ public class Lethe extends Job {
             vassal.setSpawnTime(Util.getCurrentTimeLong());
             vassal.setSummonTermMs(Math.max(left, (int) Math.min((long) left + addedMs, capMs)));
             field.rescheduleSummonRemoval(vassal);
-            if (!ASSIZE_IMPS.contains(vassal.getSkillID())) {
+            if (!isImp(vassal.getSkillID())) {
                 vassalIcon(tsm, beckonOf(vassal.getSkillID()), true);
             }
         }
@@ -659,7 +677,17 @@ public class Lethe extends Job {
         if (FELS.contains(vassalSkill)) {
             return BECKON_FEL;
         }
+        if (HEXA_VARGR.contains(vassalSkill)) {
+            return HEXA_BECKON_VARGR;
+        }
+        if (vassalSkill == HEXA_BECKON_DREAD_KNIGHT_3 || HEXA_DREAD_KNIGHTS_II.contains(vassalSkill)) {
+            return HEXA_BECKON_DREAD_KNIGHT_3;
+        }
         return VARGR.contains(vassalSkill) ? BECKON_VARGR : BECKON_DREAD_KNIGHT;
+    }
+
+    private static boolean isImp(int skillId) {
+        return ASSIZE_IMPS.contains(skillId) || HEXA_ASSIZE_IMPS.contains(skillId);
     }
 
     private void targetVassals(int mobObjectId) {
@@ -671,7 +699,7 @@ public class Lethe extends Job {
     /** The character's vassals in the order GMS addresses them: by object id, the oldest first. */
     static List<Summon> vassalsOf(Char owner, Collection<Summon> summons) {
         return summons.stream()
-                .filter(s -> s.getChr() == owner && VASSALS.contains(s.getSkillID()))
+                .filter(s -> s.getChr() == owner && isVassal(s.getSkillID()))
                 .sorted(Comparator.comparingInt(Summon::getObjectId))
                 .toList();
     }
@@ -703,14 +731,46 @@ public class Lethe extends Job {
     }
 
     private void empowerVassals(int millis) {
+        empowerVassals(millis, false);
+    }
+
+    private void empowerVassals(int millis, boolean oath) {
         empoweredUntil = Util.getCurrentTimeLong() + millis;
-        sendEmpower(true, millis);
+        sendEmpower(true, millis, oath);
     }
 
     private void sendEmpower(boolean applied, int millis) {
+        sendEmpower(applied, millis, false);
+    }
+
+    private void sendEmpower(boolean applied, int millis, boolean oath) {
+        long now = Util.getCurrentTimeLong();
+        oathReadyAt.values().removeIf(at -> at <= now);
+        boolean granted = false;
         for (Summon vassal : vassalsOf(chr, chr.getField().getSummons())) {
-            chr.getField().broadcastPacket(Summoned.vassalEmpower(vassal, applied, millis));
+            int auraMs = oath ? oathAura(vassal, now) : 0;
+            granted |= auraMs > 0;
+            chr.getField().broadcastPacket(Summoned.vassalEmpower(vassal, applied, millis, auraMs));
         }
+        if (granted) {
+            chr.getField().broadcastPacket(UserRemote.effect(chr.getId(),
+                    Effect.skillUse(OATH_INCARNATE, chr.getLevel(), chr.getSkillLevel(OATH_INCARNATE), 0)), chr);
+        }
+    }
+
+    /**
+     * HEXA Majeure gives each Vargr and Dread Knight Oath Incarnate's aura for its time, each on its own cooldown; the
+     * imps never get it.
+     */
+    private int oathAura(Summon vassal, long now) {
+        int slv = chr.getSkillLevel(OATH_INCARNATE);
+        SkillInfo si = SkillData.getSkillInfoById(OATH_INCARNATE);
+        boolean armed = ALL_VARGR.contains(vassal.getSkillID()) || ALL_DREAD_KNIGHTS.contains(vassal.getSkillID());
+        if (slv <= 0 || si == null || !armed || oathReadyAt.containsKey(vassal.getObjectId())) {
+            return 0;
+        }
+        oathReadyAt.put(vassal.getObjectId(), now + (long) si.getValue(SkillStat.cooltime, slv) * SECOND_MS);
+        return si.getValue(SkillStat.time, slv) * SECOND_MS;
     }
 
     /** The imps counted towards Edict: Fel Storm: the stat shows one more than the count. */

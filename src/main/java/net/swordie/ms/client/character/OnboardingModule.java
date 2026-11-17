@@ -133,9 +133,7 @@ public final class OnboardingModule {
         }
         EventManager.addEvent(() -> {
             try {
-                if (!isOnline(chr) || chr.getField() != town || isShown(chr, WELCOME_BOX) || !isFree(chr)
-                        || PlayStyleModule.hasPending(chr)) {
-                    // the play style question / Express job window comes first: the box waits for another town
+                if (!isOnline(chr) || chr.getField() != town || isShown(chr, WELCOME_BOX) || !isFree(chr)) {
                     return;
                 }
                 markShown(chr, WELCOME_BOX);
@@ -153,7 +151,7 @@ public final class OnboardingModule {
                 + "@menu - travel, shops, your character, gear, bosses and help, all in one place (also the first "
                 + "entry of the Quick Move button).\r\n"
                 + "@go <town> - travel to a town.\r\n"
-                + "@job - choose a job path (Express: skips your class's official job questline).\r\n"
+                + "@job - choose a job path: your job advancements then happen automatically.\r\n"
                 + "@stuck - if a chat window freezes or you can't leave a map.\r\n\r\n"
                 + "New here? @menu > Help > New player guide.";
     }
@@ -204,18 +202,15 @@ public final class OnboardingModule {
     public static List<String[]> getGuide() {
         List<String[]> guide = new ArrayList<>();
         guide.add(new String[]{"Your first steps",
-                "Create your account, log in and make a character. When it first appears, "
-                        + "choose your play style: Classic plays your class's tutorial and story as on the official "
-                        + "servers; Express skips the tutorial and takes you to town at level 10. Once you're in a "
+                "Create your account, log in and make a character. Your class's tutorial and story play as on "
+                        + "the official servers, with their own SKIP button where the class has one. Once you're in a "
                         + "town, type {@menu}: it has everything this server adds - travel, shops, your character, "
                         + "gear, bosses, info and help. It's also the first entry of the Quick Move button."});
         guide.add(new String[]{"Your job",
-                "Classic: your class advances through its official job advancement quests - watch for the quest "
-                        + "icon at levels 10, 30, 60, 100 and 200. Express: you choose your job path in a window "
-                        + "that opens after the tutorial skip (or any time with {@job} from level "
-                        + GameConstants.JOB_PATH_MIN_LEVEL + "), and your advancements happen automatically. You can "
-                        + "switch from Classic to Express in {@menu > My character}. "
-                        + GameConstants.JOB_PATH_WARNING});
+                "Your class advances through its official job advancement quests - watch for the quest icon at "
+                        + "levels 10, 30, 60, 100 and 200. Or choose a job path with {@job} (or {@menu > My "
+                        + "character}) from level " + GameConstants.JOB_PATH_MIN_LEVEL + ", and your advancements "
+                        + "happen automatically. " + GameConstants.JOB_PATH_WARNING});
         guide.add(new String[]{"Leveling up",
                 "{@menu > Travel > Hunting Grounds} lists training maps by level (green ones suit you) and takes you "
                         + "there; {@go <town>} warps to any town. Your quest log and quest tracker follow your quests, and "

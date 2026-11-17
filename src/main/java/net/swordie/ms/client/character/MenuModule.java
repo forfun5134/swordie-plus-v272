@@ -7,8 +7,6 @@ import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.GameConstants;
-import net.swordie.ms.constants.JobConstants;
-import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.constants.ServerRates;
 import net.swordie.ms.enums.AccountType;
@@ -163,7 +161,6 @@ public final class MenuModule {
             case "stuck" -> sm.startScript(SPEAKER, "stuck", ScriptType.Npc);
             case "rebirth" -> sm.startScript(LAWRY, "3004604", ScriptType.Npc); // hardcode-ok
             case "settings" -> sm.startScript(JUDGE_CASSANDRA, "9010024", ScriptType.Npc); // hardcode-ok
-            case "playStyle" -> sm.startScript(PlayStyleModule.SPEAKER, PlayStyleModule.SCRIPT, ScriptType.Npc);
             case "fredrick" -> sm.startScript(FREDRICK, "9030000", ScriptType.Npc); // hardcode-ok
             case "ari" -> sm.startScript(ARI, "npc_9100019", ScriptType.Npc);
             case "heroicCubes" -> {
@@ -767,22 +764,13 @@ public final class MenuModule {
     }
 
     /**
-     * Fixes Arcane River quests that are known to get stuck, and the Zero weapon window.
+     * Fixes Arcane River quests that are known to get stuck.
      *
      * @return what was fixed; "WARP" + text when the fix needs the character moved to Morass (the menu warps)
      */
     public static String fixQuests(Char chr) {
         var qm = chr.getQuestManager();
         List<String> fixed = new ArrayList<>();
-        if (JobConstants.isZero(chr.getJob()) && !PlayStyleModule.isClassic(chr)) { // Classic Zeros open it in the story
-            if (!qm.hasQuestCompleted(QuestConstants.LAPIS_LAZULI)) {
-                qm.completeQuest(QuestConstants.LAPIS_LAZULI, false);
-                fixed.add("Zero's weapon window is unlocked (reopen the Equipment window).");
-            }
-            if (!qm.hasQuestCompleted(QuestConstants.ZERO_LAST_QUEST)) {
-                qm.completeQuest(QuestConstants.ZERO_LAST_QUEST, false);
-            }
-        }
         if (chr.getLevel() >= 200) {
             if (chr.hasQuestInProgress(AWAKENED_ONES_1_QUEST)) {
                 qm.completeQuest(AWAKENED_ONES_1_QUEST);

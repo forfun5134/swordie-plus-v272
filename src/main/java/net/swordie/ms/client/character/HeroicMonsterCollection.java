@@ -15,6 +15,8 @@ import net.swordie.ms.client.character.items.Item;
 import net.swordie.orm.connection.HikariCPDataSource;
 import java.sql.*;
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.IntUnaryOperator;
 import static net.swordie.ms.client.character.EconomicTransaction.update;
 
 /** World-account collection proof and claims. Ordinary account saves never write this authority. */
@@ -168,9 +170,27 @@ public final class HeroicMonsterCollection {
     public static boolean handlesBox(Char chr,int item){return RewardPointWallet.heroic(chr) && item>=2434929 && item<=2434932;}
     public static boolean handlesBloom(Char chr,int item){return RewardPointWallet.heroic(chr) && HeroicMonsterblooms.get(item)!=null;}
     public static Result openBloom(Char chr,int slot,int tick){
-        return openBloom(chr,slot,tick,TX,java.util.concurrent.ThreadLocalRandom.current()::nextInt);
+        return openBloom(chr,slot,tick,TX,ThreadLocalRandom.current()::nextInt);
     }
-    static Result openBloom(Char chr,int slot,int tick,EconomicTransaction tx,java.util.function.IntUnaryOperator random){
+    private static final int VICTORIA_MONSTERBLOOM=2434943,BLOOMS_AT_ONCE=100;
+    public static boolean opensManyAtOnce(int item){return item==VICTORIA_MONSTERBLOOM;}
+    /** stop is null when every one was opened. */
+    public record BloomRun(int opened,int added,Result stop){}
+    /** Opens up to count Monsterblooms of the slot one by one, each a whole openBloom; the first failure stops the run. */
+    public static BloomRun openBlooms(Char chr,int slot,int count){
+        var random=ThreadLocalRandom.current();
+        int before=chr.getAccount().getMonsterCollection().getMobs().size(),opened=0;Result stop=null;
+        for(int i=0;i<Math.min(count,BLOOMS_AT_ONCE);i++){
+            var result=openBloom(chr,slot,random.nextInt(),TX,random::nextInt,false);
+            if(result!=Result.CLAIMED){stop=result;break;}
+            opened++;
+        }
+        return new BloomRun(opened,chr.getAccount().getMonsterCollection().getMobs().size()-before,stop);
+    }
+    static Result openBloom(Char chr,int slot,int tick,EconomicTransaction tx,IntUnaryOperator random){
+        return openBloom(chr,slot,tick,tx,random,true);
+    }
+    private static Result openBloom(Char chr,int slot,int tick,EconomicTransaction tx,IntUnaryOperator random,boolean announce){
         if(!valid(chr))return Result.INELIGIBLE;
         CharacterMutation.LOCK.lock();
         try{
@@ -219,7 +239,7 @@ public final class HeroicMonsterCollection {
                     for(var quest:quests){quest.setLastSavedHash();chr.getQuestManager().getQuests().put(quest.getQRKey(),quest);chr.write(WvsContext.message(quest.getQRKey()==18822?MessagePacket.questRecordExMessage(quest):MessagePacket.questRecordMessage(quest)));}
                     refresh(chr,captured[0]>0?captured[0]:-1);
                     String name=captured[0]>0?StringData.getMobStringById(captured[0]):null;
-                    chr.chatMessage(captured[0]==0?"You received a Substantial Exploration Box.":(name==null?"The rolled monster":name)+(duplicate[0]?" was already collected. One Monsterbloom was used.":" was added to your Monster Collection."));
+                    if(announce)chr.chatMessage(captured[0]==0?"You received a Substantial Exploration Box.":(name==null?"The rolled monster":name)+(duplicate[0]?" was already collected. One Monsterbloom was used.":" was added to your Monster Collection."));
                 }
                 return answer[0];
             }catch(RuntimeException e){quarantine(chr);return Result.RETRY;}

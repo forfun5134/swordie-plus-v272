@@ -121,6 +121,15 @@ tailInt	192111003	Assize imp (2nd): how many (skill id, int) pairs follow; none 
 tailInt	192111004	Assize imp (3rd): how many (skill id, int) pairs follow; none sent
 tailInt	192120000	Beckon: Dread Knight II: how many (skill id, int) pairs follow; none sent
 tailInt	192120001	Beckon: Dread Knight II (2nd): how many (skill id, int) pairs follow; none sent
+tailInt	192141001	HEXA Assize imp: how many (skill id, int) pairs follow; none sent
+tailInt	192141002	HEXA Assize imp (2nd): how many (skill id, int) pairs follow; none sent
+tailInt	192141003	HEXA Assize imp (3rd): how many (skill id, int) pairs follow; none sent
+tailInt	192141005	HEXA Beckon: Vargr: how many (skill id, int) pairs follow; none sent
+tailInt	192141006	HEXA Beckon: Vargr (2nd): how many (skill id, int) pairs follow; none sent
+tailInt	192141007	HEXA Beckon: Vargr (3rd): how many (skill id, int) pairs follow; none sent
+tailInt	192141010	HEXA Beckon: Dread Knight: how many (skill id, int) pairs follow; none sent
+tailInt	192140011	HEXA Beckon: Dread Knight (2nd): how many (skill id, int) pairs follow; none sent
+tailInt	192140012	HEXA Beckon: Dread Knight (3rd): how many (skill id, int) pairs follow; none sent
 head	192001000	Beckon: Fel	11	3	1	0	0	0	0	0	0	0
 head	192001001	Beckon: Fel (2nd imp)	11	3	1	0	0	0	0	0	0	0
 head	192001002	Beckon: Fel (3rd imp)	11	3	1	0	0	0	0	0	0	0

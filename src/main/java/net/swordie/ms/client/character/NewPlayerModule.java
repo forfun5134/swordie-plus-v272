@@ -578,7 +578,7 @@ public final class NewPlayerModule {
             if (ap >= 5) {
                 steps.add(new String[]{"#b" + ap + " ability points#k to spend", "ap"});
             }
-            String job = getJobAdvice(chr, settings);
+            String job = getJobAdvice(chr);
             if (job != null) {
                 // the 5th job quests start at the Memory Keeper: the button goes to the Temple of Time
                 steps.add(new String[]{job, job.contains("Temple of Time") ? "hunt:" + TEMPLE_OF_TIME : "job"});
@@ -640,17 +640,13 @@ public final class NewPlayerModule {
         return steps;
     }
 
-    private static String getJobAdvice(Char chr, FeatureValues settings) {
+    private static String getJobAdvice(Char chr) {
         int job = chr.getJob();
         int level = chr.getLevel();
         if (JobConstants.isZero(job)) {
             return null;
         }
-        // Default mode: no play style, so it goes by whether the character chose a job path
-        boolean quest = PlayStyleModule.mode(settings) == PlayStyleModule.Mode.DEFAULT ? !JobPathModule.isManaged(chr)
-                : PlayStyleModule.isClassic(chr);
-        // no @job to suggest when job paths are off for this character
-        quest |= !JobPathModule.isManaged(chr) && !JobPathModule.canChooseNewPath(chr);
+        boolean quest = !JobPathModule.isManaged(chr);
         String how = quest ? " (job quest)" : " (@job)";
         if (JobConstants.isBeginnerJob(job)) {
             return level >= 10 ? "#b1st job advancement#k is ready" + how : null;

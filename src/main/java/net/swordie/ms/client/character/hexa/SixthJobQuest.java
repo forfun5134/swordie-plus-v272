@@ -1,7 +1,7 @@
 package net.swordie.ms.client.character.hexa;
 
 import net.swordie.ms.client.character.Char;
-import net.swordie.ms.client.character.PlayStyleModule;
+import net.swordie.ms.client.character.JobPathModule;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.quest.requirement.QuestRecordRequirement;
 import net.swordie.ms.client.character.quest.requirement.QuestStartJobRequirement;
@@ -45,12 +45,12 @@ public final class SixthJobQuest {
     }
 
     /**
-     * The questline (the character's world's setting sixth_job_questline) applies to Classic characters; Express gets
-     * the 6th job at 260.
+     * The questline (the character's world's setting sixth_job_questline) applies to characters without a job path;
+     * job paths get the 6th job at 260.
      */
     public static boolean isOn(Char chr) {
         return ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.SIXTH_JOB_QUESTLINE)
-                && PlayStyleModule.isClassic(chr);
+                && !JobPathModule.isManaged(chr);
     }
 
     /**

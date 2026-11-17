@@ -333,14 +333,19 @@ public class Summoned {
     }
 
     public static OutPacket vassalEmpower(Summon summon, boolean applied, int millis) {
+        return vassalEmpower(summon, applied, millis, 0);
+    }
+
+    /** auraMillis: Oath Incarnate's aura on the vassal, 0 for none. */
+    public static OutPacket vassalEmpower(Summon summon, boolean applied, int millis, int auraMillis) {
         OutPacket outPacket = new OutPacket(OutHeader.SUMMONED_VASSAL_EMPOWER);
 
         outPacket.encodeInt(summon.getChr().getId());
         outPacket.encodeInt(summon.getObjectId());
         outPacket.encodeByte(applied);
         outPacket.encodeInt(millis);
-        outPacket.encodeByte(false);
-        outPacket.encodeInt(0);
+        outPacket.encodeByte(auraMillis > 0);
+        outPacket.encodeInt(auraMillis);
 
         return outPacket;
     }

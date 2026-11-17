@@ -15,6 +15,7 @@ import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.ZeroPool;
 import net.swordie.ms.connection.packet.field.FieldPacket;
+import net.swordie.ms.constants.ChaosScrollRolls;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.ItemConstants;
@@ -51,7 +52,6 @@ public class ItemUpgradeHandler {
     private static final Logger log = LogManager.getLogger();
     private static final int DEFAULT_SCROLL_SUCCESS = 100;
     private static final int LUCKY_DAY_CHANCE = 10;
-    private static final int CHAOS_NEGATIVE_PROP = 50;
     /** The bonus potential stamps the slot extend handles (item ids 20483xx). */
     private static final int BONUS_STAMP_FIRST = 2048300, BONUS_STAMP_LAST = 2048399;
 
@@ -706,15 +706,13 @@ public class ItemUpgradeHandler {
         boolean chaos = vals.containsKey(ScrollStat.randStat);
         if (chaos) {
             boolean noNegative = vals.containsKey(ScrollStat.noNegative);
-            int max = vals.containsKey(ScrollStat.incRandVol) ? ItemConstants.INC_RAND_CHAOS_MAX : ItemConstants.RAND_CHAOS_MAX;
+            boolean incredible = vals.containsKey(ScrollStat.incRandVol);
             for (EquipBaseStat ebs : ScrollStat.getRandStats()) {
                 int cur = (int) equip.getBaseStat(ebs);
                 if (cur == 0) {
                     continue;
                 }
-                int randStat = Util.getRandom(max);
-                randStat = !noNegative && Util.succeedProp(CHAOS_NEGATIVE_PROP) ? -randStat : randStat;
-                equip.addStat(ebs, randStat);
+                equip.addStat(ebs, ChaosScrollRolls.roll(ebs, incredible, noNegative));
             }
         }
         if (recover) {

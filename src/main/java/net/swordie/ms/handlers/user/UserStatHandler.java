@@ -512,7 +512,7 @@ public class UserStatHandler {
                 if (subType == InstanceTableType.HyperActiveSkill.getSubType()) {
                     value = SkillConstants.getHyperActiveSkillSpByLv(type * 5);
                 } else {
-                    value = SkillConstants.getHyperPassiveSkillSpByLv(type * 5);
+                    value = SkillConstants.getHyperPassiveSkillSpByLv(chr, type * 5);
                 }
                 break;
             case HyperStatIncAmount:
@@ -568,7 +568,7 @@ public class UserStatHandler {
                 totalHyperSp = SkillConstants.getTotalActiveHyperSpByLevel(level);
                 spentSp = chr.getSpentActiveHyperSkillSp();
             } else {
-                totalHyperSp = SkillConstants.getTotalPassiveHyperSpByLevel(level);
+                totalHyperSp = SkillConstants.getTotalPassiveHyperSpByLevel(chr, level);
                 spentSp = chr.getSpentPassiveHyperSkillSp();
             }
             int availableSp = totalHyperSp - spentSp;

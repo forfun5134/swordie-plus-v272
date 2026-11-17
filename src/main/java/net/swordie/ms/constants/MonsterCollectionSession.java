@@ -61,6 +61,10 @@ public class MonsterCollectionSession {
         registeredSlots.add(mcmi.getRegionPosition());
     }
 
+    public int getRegisteredCount() {
+        return registeredSlots.size();
+    }
+
     public void setRewardQuantity(int rewardQuantity) {
         this.rewardQuantity = rewardQuantity;
     }

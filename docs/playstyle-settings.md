@@ -1,6 +1,6 @@
 # Play-style settings (v271)
 
-Every quality-of-life change that separates Express from a GMS-like game is a setting (`ServerFeatures.java`). Each
+Every quality-of-life change that separates Swordie Plus from a GMS-like game is a setting (`ServerFeatures.java`). Each
 world has its own value of every one of them: the launcher's Game page, **World settings** tab, edits one world at a
 time. Four settings are shared by every world, `autosave_minutes`, `reset_time_zone`, `connection_idle_seconds` and
 `atomic_char_save` (**Shared settings** tab, with the rates). Rates (EXP, meso, drop, NX, Spell Trace, Sol Erda and the
@@ -11,34 +11,29 @@ default a reset goes back to), its profile in `world_feature_profiles` (where it
 each change in `world_feature_log`. `server_features` now holds only the shared settings that are read; how a
 server gets each world's values is in [Each world's own settings](#each-worlds-own-settings).
 
-## The two styles
-- **Express** (as on v265): the class tutorial is skipped (story skip screen: level 30 + 2nd job; otherwise the tutorial's
-  own skip), the job path window (@job) opens, advancements are automatic, every boss, the boss window and Monster
-  Park are open without story quests, Arcane River and Grandis stories are skipped when each area is reached
-  (`@story <region>` keeps one), arrival kit once.
-- **Classic**: tutorial, story and job quests as on the official servers; bosses, the boss window and Monster Park
-  need their story quests (one rule: `ContentAccess`); Spiegelmann/Legato offer to skip only what has been outleveled
-  (while `arcane_skip` is on).
-- **Burning** is open to both: a new character is asked once (in game, after the play style choice; v271 enters the
-  game right after creation, so the client's own dialog only appears from the character select Burning button), and
-  can end it early (@menu > My character, `@burning end yes`). An account can burn up to 5 characters at once
-  (as on GMS, the offer is skipped at the limit). Classic burning characters keep every quest. Each start uses one of
-  the account's limited burns, see below.
+## How a character plays
+The Classic / Express choice is gone: there is no play style question, and a stored choice is ignored.
+- Every class tutorial and story plays as on the official servers, with the game's own SKIP / PLAY story screen where
+  the class has one (`story_skip`). Bosses, the boss window and Monster Park need their story quests (one rule:
+  `ContentAccess`); Spiegelmann/Legato offer to skip only what has been outleveled (while `arcane_skip` is on).
+- A job path chosen with `@job` (or @menu > My character) from level 10 makes the job advancements automatic
+  (`job_paths`).
+- **Burning**: started from the character select Burning button or @menu > My character, and can be ended early
+  (@menu > My character, `@burning end yes`). An account can burn up to 5 characters at once (as on GMS, the offer is skipped at
+  the limit). Burning characters keep every quest. Each start uses one of the account's limited burns, see below.
 
-## Settings that shape the styles
+## Settings that shape how characters play
 
 Default is the catalogue's default (the Swordie Plus preset); GMS-like is what a new Interactive world starts with (a new
 Heroic world starts from the Heroic preset).
 
 | Key | Default | GMS-like | What it does |
 |---|---|---|---|
-| `new_player_mode` | `choice` | `classic` | choice / express / classic / default (the game's own tutorial question, no automatic skips). Restart. |
-| `job_paths` | on | off | @job job paths. Off: Express isn't offered (new characters play Classic). |
+| `job_paths` | on | off | @job job paths (automatic job advancements). |
 | `cmd_job` | on | off | the @job command (the menu entry follows `job_paths`). |
 | `job_advancement_by_quest_only` | (GameConstants) | on | advancements only through the job quests for characters without a job path. |
 | `story_skip` | on | on | Heroic worlds only (Interactive worlds always show it, as GMS does): the SKIP / PLAY screen at a tutorial's start (SKIP = level 30, 2nd job, job story quests done). The Heroic preset turns it off. |
-| `express_kit` | on | off | **new** - the Express arrival kit, once (`resources/express-kit.tsv`). |
-| `burning` | on | **on** | **new** - Hyper Burning MAX / Burning Beyond for both styles: new-character offer, character select button, @menu; end early. Off: no new Burning characters. |
+| `burning` | on | **on** | **new** - Hyper Burning MAX / Burning Beyond: character select button, @menu; end early. Off: no new Burning characters. |
 | `max_slots` | on | off | **new** - every slot the Cash Shop sells is open: character slots, inventory tabs, storage, Beauty Album, familiar storage, the second pendant slot. Per world: a login's character slots are raised when it selects a world that has it on (a new login shows the usual 4 until then, and keeps the raised count in every world); a character's inventory and storage follow its own world when it is made or enters the game. Off: new ones start with the usual counts; nothing is lowered. |
 | `plus_gift_boxes` | on | off (GMS-like); on (Heroic) | the eight Plus Gift Boxes, once per account, at levels 30, 50, 60, 80, 90, 110, 120 and 150. An opt-in extra in the GMS-like preset; worlds that already exist keep their saved value. |
 | `reset_time_zone` | America/Los_Angeles | UTC on a new server | shared by every world: the zone daily, weekly and monthly resets turn in (GMS resets at 00:00 UTC). A new database (sql/init, FRESH) is given UTC; an existing server keeps its saved zone, or Los Angeles if it never saved one. Takes effect at the next start. |
@@ -51,9 +46,8 @@ Heroic world starts from the Heroic preset).
 | `tera_burning` | off | on | **new** (v272) - Tera Burning for new Challenger World characters: +2 levels per level up from 10 to 200, up to 3 characters per account, no burn used (character select Burning button, `@burning tera`). Only with `challenger_world` on. |
 | `challenger_world` | off | off; on in a Challenger world | **new** (v272) - this world is a Challenger World, see [Challenger World](#challenger-world-v272). A new world numbered as one of the client's Challenger worlds (48, 49 Challenger-Interactive, 52 Challenger-Heroic, 54; Etc.wz BurningTypeInfo/100) starts with it on. |
 | `challenger_leap_world` | -1 | -1 | **new** (v272) - the world a Challenger World character moves to in the season's World Leap; -1: no World Leap. |
-| `cmd_story` | on | off | **new** - `@story [arcane\|grandis] [skip]` for Express players. |
-| `boss_ui_ignore_quests` | (GameConstants) | off | the boss window works without story quests - only for characters ContentAccess opens everything to. |
-| `arcane_skip` | on | off | Arcane River / Grandis story skip (Express automatic, Classic offers). |
+| `boss_ui_ignore_quests` | (GameConstants) | off | the boss window's teleport buttons work without story quests, for every character. |
+| `arcane_skip` | on | off | Arcane River / Grandis story skip: Spiegelmann offers an outleveled area at the level up, and when talked to. |
 | `arcane_skip_symbols` | on | off | the skip also gives the area's symbol. |
 | `arcane_weekly_minigames` | off | off | Spirit Savior / Midnight Chaser instant clears. |
 | `erda_request_daily` | on | off | **new** - Erda's Request (504608) every day per character, 3 Sol Erda. Off (official): weekly (Monday), the reward once per account: 9 Sol Erda + 90 fragments (`AccountWeekly`). |
@@ -74,6 +68,7 @@ Heroic world starts from the Heroic preset).
 | `equip_drop_chance` | 119 | 119 | **new** - chance per 10,000 that a kill drops that equipment, before the drop rate and drop-rate gear (GMS about 1.19%). 0 = none. |
 | `generic_level_drops` | on | off | now only the level-banded potions and food; equipment comes from `equip_drop_catalog`. |
 | `luck_boost` | 200 | 100 | **new** - percent of the official odds for every random power gain (`GameConstants.boosted` / `boostedOdds`): drop potential ranks, cube and meso reset rank-ups, flame tiers above the most common one, Star Force success (destroyed share of a failure unchanged), scroll / Spell Trace / potential scroll / mastery book success, Inner Ability and familiar rank-ups, Exceptional Enchant. Capped at 100%. 100-1000. |
+| `star_force_blue_max_stars` | off | off | **new** - on: an item at its max stars shows them blue (Amazing Enhancement stars). Off: they stay yellow, as on the official servers; a character's items change at their next login or when an item's stars change. Off in every preset. |
 
 The GMS-like preset also turns off auto-loot, item vac, the loot filters (quest items still only drop while a quest
 needs them, as on GMS), free/always-succeeding enhancing and the custom EXP curve, and turns boss cooldowns on (see `ServerFeatures.Preset.GMS_LIKE`).
@@ -235,17 +230,15 @@ The season settings are in `resources/server.defaults.properties` (`event.challe
 them for a later season.
 
 ## The shared rule (`ContentAccess`)
-`unlocksAll(chr)`: Express, or a character that hasn't chosen yet while players choose. Everyone else (Classic chosen,
-the Classic-only mode, the Default mode) goes by quest. Used by: boss entry NPCs (`BossPrereqModule.needsPrereqs`), the
-boss window (`PlayStyleModule.bossUiBypass`), Monster Park (`questGateOpen`), the Express story skips
-(`autoSkipsStory`, with `@story`). Bots keep their stored style (journey bots Express, probes Classic).
-Change from v265: in the Classic-only and Default modes the boss entry NPCs now ask for the story quests (on v265 only
-a stored Classic choice did).
+`unlocksAll(chr)`: only bots that skip the stories (`ServerHooks.skipsStories`: journey and rebirth bots). Players go
+by quest. Used by: boss entry NPCs (`BossPrereqModule.needsPrereqs`), the boss window (`BossUiAccess.isBypassOn`, which
+also follows `boss_ui_ignore_quests`), Monster Park (`questGateOpen`), Princess No, the Cernium story start and the
+level-up unlocks (`LevelUnlockModule`).
 
 ## Queued (approved ideas, not built yet)
 - 3: "Skipped story" journal / catch-up with level-scaled rewards.
 - 7: boss ladder hints after each level band.
-- 8: Classic quest-guide QoL (auto-track, go-to-NPC for accepted quests, faster travel between visited towns).
+- 8: quest-guide QoL (auto-track, go-to-NPC for accepted quests, faster travel between visited towns).
 - 9: story express for alts (account already finished a region).
 - 10: v271's own GMS systems (Tera Burning, Challenger-style events) on unless toggled - needs the v271 event data checked.
   v272 builds Tera Burning and the Challenger World as settings (above); they stay off until a world turns them on.

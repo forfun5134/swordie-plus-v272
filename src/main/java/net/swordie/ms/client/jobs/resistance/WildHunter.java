@@ -174,7 +174,7 @@ public class WildHunter extends Citizen {
 
     /**
      * A Wild Hunter rides the Grey Jaguar from its first job, as in GMS; without one it can't summon or ride a
-     * jaguar (Express @job characters never went to the habitat to capture one). Others are still captured there.
+     * jaguar (@job characters never went to the habitat to capture one). Others still catch theirs there.
      */
     private void giveFirstJaguar() {
         WildHunterInfo whi = chr.getWildHunterInfo();

@@ -100,11 +100,6 @@ public final class ServerFeatures {
                 "Starting Legion Artifact points (Heroic)",
                 "Points when a Heroic world account first unlocks Legion Artifact. Official default: 0; the first-login mission separately awards 100. Changes apply to newly unlocked accounts only; existing balances are kept. Maximum 10,100 is the level 1 point cap.",
                 0, 0, 10100, false),
-        NEW_PLAYER_MODE("new_player_mode", Category.ACCOUNTS, Scope.WORLD, "New player mode",
-                "How characters play their story and job advancements: each player picks Express or Classic, everyone plays Express, everyone plays Classic, or the game's own way without the server's automatic skips. Each player's own pick is kept and counts again when this is set back to letting players choose. While \"Job paths\" is off, new characters play Classic in the first two modes (Express isn't offered); characters that already chose keep their choice.",
-                "choice", new String[]{"choice", "express", "classic", "default"},
-                new String[]{"Express and Classic (each player chooses)", "Express always", "Classic always",
-                        "Default (no automatic skips)"}, true),
         AUTO_LOOT("auto_loot", Category.LOOT, Scope.WORLD, "Auto-loot (normal monsters)",
                 "Items and mesos from normal monsters go straight into the inventories of the players who fought them, instead of dropping on the ground.",
                 GameConstants.AUTO_LOOT, false),
@@ -133,7 +128,7 @@ public final class ServerFeatures {
                 "Quest items only drop for players who still need more of them for a quest they're doing.",
                 GameConstants.QUEST_DROPS_ONLY_WHILE_NEEDED, false),
         BOSS_UI_IGNORE_QUESTS("boss_ui_ignore_quests", Category.QUESTS, Scope.WORLD, "Boss window skips prerequisite quests",
-                "Every teleport button in the boss window works without the boss's story quests (not in the Default new player mode). Players see a change after they log in again or change channel.",
+                "Every teleport button in the boss window works without the boss's story quests. Players see a change after they log in again or change channel.",
                 GameConstants.BOSS_UI_IGNORE_QUEST_REQUIREMENTS, false),
         BOSS_COOLDOWNS("boss_cooldowns", Category.RESETS, Scope.WORLD, "Boss cooldowns",
                 "Bosses can only be entered again after their usual waiting time. Off: any boss can be entered again right away. Counts from the next entry or clear.",
@@ -147,6 +142,9 @@ public final class ServerFeatures {
         STAR_FORCE_ALWAYS_SUCCEEDS("star_force_always_succeeds", Category.POWER, Scope.WORLD, "Star Force always succeeds",
                 "Every Star Force attempt (and Equipment Enhancement Scroll) adds a star and never destroys the item. Off: the official success, drop and destroy chances, also for @enhance, which then makes one attempt per star it shows (bots excepted).",
                 true, false),
+        STAR_FORCE_BLUE_MAX_STARS("star_force_blue_max_stars", Category.POWER, Scope.WORLD, "Blue stars at max Star Force",
+                "An item at its most stars (30 on most gear) shows them blue, the colour of Amazing Enhancement stars. Off: they stay yellow, as on the official servers. A character's items change at their next login, or when an item's stars change.",
+                false, false),
         PRIME_LINE_CHANCE("prime_line_chance", Category.POWER, Scope.WORLD, "Prime line chance (%)",
                 "Chance for each potential line after the first to be of the item's own rank. 0 = each cube's official chance (Red Cube 10% for the 2nd line and 1% for the 3rd, Black Cube 20% and 5%).",
                 0, 0, 100, false),
@@ -210,16 +208,16 @@ public final class ServerFeatures {
                 true, false),
         CMD_JOINGUILD("cmd_joinguild", Category.COMMANDS, Scope.WORLD, "@joinguild", "Players can type @joinguild <name> to join a guild without an invitation.", true, false),
         CMD_TRANSMOG("cmd_transmog", Category.COMMANDS, Scope.WORLD, "@transmog", "Players can type @transmog to open transmog.", true, false),
-        CMD_STORY("cmd_story", Category.COMMANDS, Scope.WORLD, "@story",
-                "Express players can type @story <region> to keep a region's story (Arcane River, Grandis) instead of having it skipped when they reach it, and @story to see where each region's story stands.",
-                true, false),
 
         JOB_PATHS("job_paths", Category.CLASSES, Scope.WORLD, "Job paths (@job)",
-                "From level 10 a beginner can pick any class with @job and then advances automatically. Off: no new job paths (characters that already have one, reborn characters and bots keep theirs), and new characters play Classic (Express isn't offered, as it skips the tutorial that gives some classes their first job); characters that chose Express before keep it.",
+                "From level 10 a beginner can pick any class with @job and then advances automatically. Off: no new job paths (characters that already have one, reborn characters and bots keep theirs).",
                 true, false),
         REBIRTH("rebirth", Category.CLASSES, Scope.WORLD, "Rebirth",
                 "Characters of level " + GameConstants.REBIRTH_MIN_LEVEL + " and up can be reborn: back to level " + GameConstants.JOB_PATH_MIN_LEVEL + " as a Beginner with their skills, to choose any class again (Lawry in Reverse City, @rebirth or @menu). Off: no one can be reborn, and Lawry, @rebirth and @menu say so; characters already reborn keep their rebirths and everything they carried over.",
                 true, false),
+        HYPER_SP_EVERY_PASSIVE("hyper_sp_every_passive", Category.CLASSES, Scope.WORLD, "Hyper Skill points after 200",
+                "Passive Hyper Skill points at levels 140, 155, 170, 185, 200, 215, 230, 245 and 255: one for each of a class's 9 passive Hyper Skills, so a character can learn them all (made for rebirths). Off: GMS's 5 points, at 140, 150, 165, 180 and 190.",
+                false, false),
         JOB_ADVANCEMENT_BY_QUEST_ONLY("job_advancement_by_quest_only", Category.CLASSES, Scope.WORLD, "Job advancements by quest only",
                 "Characters without a job path advance through their class's official job quests (5th job included). Off: classes that can advance on their own (Evan, Kain, Shade, ...) do it at the level up, and 5th job opens by itself at level 200.",
                 GameConstants.JOB_ADVANCEMENT_BY_QUEST_ONLY, false),
@@ -233,7 +231,7 @@ public final class ServerFeatures {
                 "Skipping an Arcane River story also gives that area's Arcane Symbol. Off: the skip completes the quests only. Only matters while the skip is on.",
                 true, false),
         SIXTH_JOB_QUESTLINE("sixth_job_questline", Category.QUESTS, Scope.WORLD, "6th job questline",
-                "At level 260, with the 5th job and [Convergence] True Form done, the 6th job is earned through the [6th Job] quests in the Erda Torrent (the Maple Administrator takes you there). Classic characters only; Express gets the 6th job at 260. Off: everyone gets it at level 260 after the 5th.",
+                "At level 260, with the 5th job and [Convergence] True Form done, the 6th job is earned through the [6th Job] quests in the Erda Torrent (the Maple Administrator takes you there). Characters on a job path get it at level 260 after the 5th. Off: everyone gets it at level 260 after the 5th.",
                 true, false),
         CUSTOM_EXP_CURVE("custom_exp_curve", Category.DROPS, Scope.WORLD, "Gentler EXP curve after 200",
                 "From level 200 each level takes only a little longer than the last, instead of the official jumps at 210, 220, ... 250. Takes effect at the next server start.",
@@ -252,7 +250,7 @@ public final class ServerFeatures {
                 "A welcome on a character's first login, a welcome box in its first town and a tip at a few levels. The new player guide in @menu stays either way.",
                 GameConstants.ONBOARDING_TIPS, false),
         BURNING("burning", Category.ACCOUNTS, Scope.WORLD, "Burning characters",
-                "Hyper Burning MAX (each level up from 10 gives 4 more levels until 260) and Burning Beyond (+1 per level up from 260 to 280), up to " + BurningModule.MAX_BURNING_PER_ACCOUNT + " characters at once per account, for both play styles. Each account starts with the free amounts below, and events can give more. A new character is asked once after its play style choice; the character select Burning button and @menu > My character offer it too, and a Burning character can end its Burning early. Off: no new Burning characters; existing ones keep burning.",
+                "Hyper Burning MAX (each level up from 10 gives 4 more levels until 260) and Burning Beyond (+1 per level up from 260 to 280), up to " + BurningModule.MAX_BURNING_PER_ACCOUNT + " characters at once per account. Each account starts with the free amounts below, and events can give more. The character select Burning button and @menu > My character offer it, and a Burning character can end its Burning early. Off: no new Burning characters; existing ones keep burning.",
                 true, false),
         BURNING_FREE_HYPER("burning_free_hyper", Category.ACCOUNTS, Scope.WORLD, "Free Hyper Burns",
                 "How many Hyper Burns each account can start for free, for its lifetime. Events can give more. Default 2.",
@@ -279,10 +277,7 @@ public final class ServerFeatures {
                 "The world a Challenger World character moves to in the season's World Leap (event.challenger.leapStart to leapEnd): a world of the same type that isn't a Challenger World. -1: no World Leap.",
                 -1, -1, 255, false),
         STORY_SKIP("story_skip", Category.QUESTS, Scope.WORLD, "Heroic: job story skip (level 30)",
-                "Heroic worlds (Interactive worlds always have it): the SKIP / PLAY screen at the start of a class tutorial: SKIP takes the character to level 30 with its 2nd job and its job story quests done. Off: the screen isn't shown; the tutorial plays, or Express players get the tutorial's own skip (level 10).",
-                true, false),
-        EXPRESS_KIT("express_kit", Category.ACCOUNTS, Scope.WORLD, "Express arrival kit",
-                "A character that becomes Express gets, once, what the skipped story would have given it (resources/express-kit.tsv: items, quest completions, records) and a note listing what Express opens. Off: nothing is given.",
+                "Heroic worlds (Interactive worlds always have it): the SKIP / PLAY screen at the start of a class tutorial: SKIP takes the character to level 30 with its 2nd job and its job story quests done. Off: the screen isn't shown and the tutorial plays.",
                 true, false),
         PLUS_GIFT_BOXES("plus_gift_boxes", Category.ACCOUNTS, Scope.WORLD, "Plus Gift Boxes",
                 "Each account gets the eight Plus Gift Boxes once, the first time one of its characters reaches level 30, 50, 60, 80, 90, 110, 120 and 150 (characters already past a level get theirs on their next login). Contents in resources/item-box-rewards.tsv. Off: no new boxes are given; boxes already given still open.",
@@ -664,7 +659,6 @@ public final class ServerFeatures {
          */
         public String getVanillaText() {
             return switch (this) {
-                case NEW_PLAYER_MODE -> "default";
                 case AUTO_LOOT, AUTO_LOOT_BOSS, ITEM_VAC, EQUIP_DROPS_FOR_KILLER_ONLY, NO_GENERIC_SCROLL_DROPS,
                      NO_RECIPE_DROPS, BOSS_UI_IGNORE_QUESTS, SCROLLS_ALWAYS_SUCCEED, STAR_FORCE_ALWAYS_SUCCEEDS,
                      ARCANE_SKIP, CUSTOM_EXP_CURVE, ERDA_REQUEST_DAILY, EPIC_DUNGEON_PER_CHARACTER,
@@ -672,7 +666,7 @@ public final class ServerFeatures {
                      ARCANE_WEEKLY_UNLIMITED, HEROIC_MESO_FLAME, HEROIC_MESO_POTENTIAL_RESET,
                      BOSS_FIRST_CLEAR_ANNOUNCE, NO_MAXED_SYMBOL_DROPS, AUTO_MERGE_SYMBOLS, SUMMARIZE_EQUIP_LOOT,
                      RESET_COOLDOWNS_AFTER_BOSS, QUEST_READY_NOTICE, GOLDEN_LEAVES, CASH_SHOP_PREFER_PREPAID,
-                     GENERIC_LEVEL_DROPS -> "0";
+                     GENERIC_LEVEL_DROPS, STAR_FORCE_BLUE_MAX_STARS -> "0";
                 case QUEST_DROPS_ONLY_WHILE_NEEDED, BOSS_COOLDOWNS, JOB_ADVANCEMENT_BY_QUEST_ONLY, BURNING,
                      BURNING_SKILLS, HYPER_BLINK, BURNING_LEVEL_REWARDS, TERA_BURNING -> "1";
                 case LUCK_BOOST, MOB_SPAWN_RATE -> "100";
@@ -787,7 +781,7 @@ public final class ServerFeatures {
         GMS_LIKE("GMS-like", "As close to the official servers as the settings go: no auto-loot, item vac or loot "
                 + "filters, real scroll and Star Force odds, boss cooldowns, official monster density, official EXP table, job quests only, no "
                 + "@job, no rebirths, no story or Arcane River skips, no services or helper commands from anywhere, no new player "
-                + "helpers, every new character on the Classic path (full tutorial and job quests), official drop "
+                + "helpers, official drop "
                 + "chances and boss reward amounts where we know them. Burning stays on, as on the official servers."),
         HEROIC("Heroic", "GMS v271 Heroic rules with existing custom drops and saved choices preserved. "
                 + "Meso pets and auto-loot remain available until pet collection is verified."),
@@ -839,8 +833,7 @@ public final class ServerFeatures {
                     m.put(Feature.QUEST_DROPS_ONLY_WHILE_NEEDED, true);
                     m.put(Feature.BOSS_COOLDOWNS, true);
                     m.put(Feature.JOB_ADVANCEMENT_BY_QUEST_ONLY, true); // automatic job advancement off
-                    m.put(Feature.NEW_PLAYER_MODE, "classic"); // everyone plays the full story and job quests
-                    setAll(m, false, Feature.EXPRESS_KIT, Feature.ARCANE_SKIP,
+                    setAll(m, false, Feature.ARCANE_SKIP,
                             Feature.ARCANE_SKIP_SYMBOLS, Feature.ARCANE_WEEKLY_MINIGAMES);
                     setAll(m, false, Feature.ERDA_REQUEST_DAILY, Feature.EPIC_DUNGEON_PER_CHARACTER,
                             Feature.EPIC_DUNGEON_UNLIMITED, Feature.MONSTER_PARK_UNLIMITED,
@@ -880,7 +873,6 @@ public final class ServerFeatures {
                     setAll(m, true, SERVICE_SWITCHES);
                     setCategory(m, true, Category.COMMANDS);
                     m.put(Feature.JOB_ADVANCEMENT_BY_QUEST_ONLY, false); // automatic job advancement on
-                    m.put(Feature.NEW_PLAYER_MODE, "choice"); // Arcane River skip offers as today
                 }
                 default -> {
                 }
@@ -893,7 +885,7 @@ public final class ServerFeatures {
             Map<String, String> res = new LinkedHashMap<>();
             for (Map.Entry<Feature, Object> e : getValues().entrySet()) {
                 if (e.getKey().getType() == Type.ZONE) {
-                    continue; // a server's time zone isn't part of a play style
+                    continue; // a server's time zone isn't part of a preset
                 }
                 res.put(e.getKey().getKey(), e.getKey().format(e.getValue()));
             }

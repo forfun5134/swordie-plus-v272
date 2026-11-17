@@ -4,8 +4,10 @@ import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.handlers.PatternHotfixHandler.CooldownChange;
 import net.swordie.ms.handlers.PatternHotfixHandler.PatternInfo;
 import net.swordie.ms.handlers.header.OutHeader;
+import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.life.mob.MobPatternDriver;
 import net.swordie.ms.life.mob.MobPatternDriver.SelectorState;
+import net.swordie.ms.util.Position;
 import org.junit.Test;
 
 import java.nio.file.Files;
@@ -45,19 +47,32 @@ public class MobPatternRunStartTest {
 
     @Test
     public void runEndAnswerRepeatsTheMobRunAndState() {
-        assertEquals("D003" + "72B89311" + "10000000" + "00000000",
-                hex(MobPatternDriver.runEnd(0x1193B872, 0x10, 0)));
-        assertEquals("D003" + "74B89311" + "02000000" + "01000000",
-                hex(MobPatternDriver.runEnd(0x1193B874, 2, 1)));
+        assertEquals("D003" + "E8C21000" + "00000000" + "00000000" + "00",
+                hex(MobPatternDriver.runEnd(0x0010C2E8, 0, 0, (byte) 0)));
+        assertEquals("D003" + "EAC21000" + "03000000" + "01000000" + "00",
+                hex(MobPatternDriver.runEnd(0x0010C2EA, 3, 1, (byte) 0)));
+    }
+
+    @Test
+    public void lotusPhaseOneStartMatchesGms() {
+        Mob lotus = new Mob(8881100);
+        lotus.setObjectId(0x0010C2E8);
+        lotus.setPosition(new Position(0, -16));
+        byte[] where = HexFormat.of().parseHex("00000000F0FFFFFF0173000000F0FFFFFF");
+        OutPacket p = MobPatternHandler.startPattern(lotus, 1000, 0, 100000005, 0, where, 0, 0, List.of(),
+                List.of(), MobPatternHandler.RunObjects.NONE, List.of());
+        assertEquals("4407" + "E8C210000E000000E80300000000000005E1F50500000000F0FFFFFF0000000000000000F0FFFFFF"
+                + "0173000000F0FFFFFF" + "00".repeat(176), hex(p));
+        assertEquals(p.getData().length - 2, MobPatternHandler.startPatternLength(0, 0, 0, 0, List.of(), 0));
     }
 
     @Test
     public void limboPlatformRunCarriesThePlatformNameAndStamp() {
         OutPacket p = new OutPacket(OutHeader.MOB_REQUEST_RESULT);
         MobPatternHandler.encodeRunData(p, 0, 0, List.of(), List.of(),
-                new MobPatternHandler.RunObjects(List.of("limbo1_2"), 0x4AE7C5D5));
-        assertEquals("4407" + "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000008006C696D626F315F32D5C5E74A00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", hex(p));
-        assertEquals(p.getData().length - 2, MobPatternHandler.runDataLength(0, 0, 0, 0, List.of("limbo1_2")));
+                new MobPatternHandler.RunObjects(List.of("limbo1_5"), 0x07D2BBDE));
+        assertEquals("4407" + "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000008006C696D626F315F35DEBBD20700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", hex(p));
+        assertEquals(p.getData().length - 2, MobPatternHandler.runDataLength(0, 0, 0, 0, List.of("limbo1_5")));
     }
 
     @Test

@@ -148,7 +148,7 @@ public final class AutoSkillPointModule {
     static void spendHyper(Char chr, List<Skill> raised) {
         short level = chr.getLevel();
         int active = SkillConstants.getTotalActiveHyperSpByLevel(level) - chr.getSpentActiveHyperSkillSp();
-        int passive = SkillConstants.getTotalPassiveHyperSpByLevel(level) - chr.getSpentPassiveHyperSkillSp();
+        int passive = SkillConstants.getTotalPassiveHyperSpByLevel(chr, level) - chr.getSpentPassiveHyperSkillSp();
         if (active <= 0 && passive <= 0) {
             return;
         }

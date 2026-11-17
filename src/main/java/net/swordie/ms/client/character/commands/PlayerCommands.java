@@ -75,8 +75,6 @@ public class PlayerCommands {
                 new String[]{"@burning", "Make this character a Burning character: Hyper Burning MAX "
                         + "(5 levels for each level up to 260), then Burning Beyond to 280. @burning tera: Tera "
                         + "Burning in a Challenger World. @burning end ends it."},
-                new String[]{"@story [arcane|grandis] [skip]", "Express: keep a region's story instead of skipping "
-                        + "it on arrival, or see where each region's story stands."},
                 new String[]{"@worldleap", "Challenger World: move this character to its World Leap world while the "
                         + "season's World Leap is open."},
                 new String[]{"@help", "Lists these commands."}
@@ -100,7 +98,6 @@ public class PlayerCommands {
                 new String[]{"@ap", "Ability points", "Character"},
                 new String[]{"@stats", "Your stats", "Character"},
                 new String[]{"@ia", "Inner Ability: reroll and lock lines", "Character"},
-                new String[]{"@playstyle", "Classic or Express", "Character"},
                 new String[]{"@style", "Change your hair, face, eyes and skin for free", "Character"},
                 new String[]{"@transmog", "Transmog", "Character"},
                 new String[]{"@vmatrix", "V Matrix: equip your best Boost Nodes, clear level 1 nodes", "Gear"},
@@ -149,7 +146,6 @@ public class PlayerCommands {
             case "optimize", "optimise" -> ServerFeatures.Feature.CMD_OPTIMIZE;
             case "vmatrix" -> ServerFeatures.Feature.CMD_VMATRIX;
             case "burning" -> ServerFeatures.Feature.CMD_BURNING;
-            case "story" -> ServerFeatures.Feature.CMD_STORY;
             case "gear", "gearguide", "upgrades", "upgrade" -> ServerFeatures.Feature.CMD_GEAR;
             case "str", "dex", "int", "luk" -> ServerFeatures.Feature.CMD_STATS;
             case "joinguild" -> ServerFeatures.Feature.CMD_JOINGUILD;
@@ -411,17 +407,6 @@ public class PlayerCommands {
     public static class WorldLeap extends PlayerCommand {
         public static void execute(Char chr, String[] args) {
             chr.chatMessage(ChallengerLeap.request(chr, args.length >= 2 && args[1].equalsIgnoreCase("yes")));
-        }
-    }
-
-    /** Express story opt-out per region, see ContentAccess. */
-    @Command(names = {"story"}, requiredType = Player)
-    public static class Story extends PlayerCommand {
-        public static void execute(Char chr, String[] args) {
-            String arg = args.length < 2 ? "" : String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length));
-            for (String line : net.swordie.ms.client.character.ContentAccess.storyCommand(chr, arg)) {
-                chr.chatMessage(line);
-            }
         }
     }
 
@@ -815,13 +800,6 @@ public class PlayerCommands {
     public static class Settings extends PlayerCommand {
         public static void execute(Char chr, String[] args) {
             openService(chr, null, "settings");
-        }
-    }
-
-    @Command(names = {"playstyle"}, requiredType = Player)
-    public static class PlayStyle extends PlayerCommand {
-        public static void execute(Char chr, String[] args) {
-            openService(chr, null, "playStyle");
         }
     }
 

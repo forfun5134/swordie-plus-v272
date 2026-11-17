@@ -1,4 +1,4 @@
-# Zero's story (Classic Zeros; Swordie Plus version - see zgen/gen_story.py). I: Where Time Stopped (40960, chapter): opens the chapter and its first quest, in Mirror World Ludibrium
+# Zero's story (Swordie Plus version - see zgen/gen_story.py). I: Where Time Stopped (40960, chapter): opens the chapter and its first quest, in Mirror World Ludibrium
 if sm.questStartDialogue(parentID):
     if sm.getQRValue(40608) != "1":
         sm.setQRValue(40608, "1")

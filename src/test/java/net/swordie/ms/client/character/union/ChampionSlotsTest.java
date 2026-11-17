@@ -45,6 +45,14 @@ public class ChampionSlotsTest {
         assertEquals(5, ChampionModule.openSlots(slots(S, S, S, S, S), unlockRanks));
     }
 
+    @Test
+    public void aSlotHoldingAChampionStaysOpen() {
+        assertEquals(3, ChampionModule.openSlots(slots(A, 0, 0), unlockRanks));
+        ChampionModule.Slot[] gap = slots(0, 0);
+        gap[3] = new ChampionModule.Slot();
+        assertEquals(4, ChampionModule.openSlots(gap, unlockRanks));
+    }
+
     private static ChampionModule.Slot[] slots(int... ranks) {
         ChampionModule.Slot[] slots = new ChampionModule.Slot[ChampionModule.MAX_SLOTS];
         for (int i = 0; i < ranks.length; i++) {

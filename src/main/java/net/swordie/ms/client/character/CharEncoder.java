@@ -74,6 +74,7 @@ public class CharEncoder {
     private static final int V271_F_SKILL_COOLTIME = 15;
     private static final int V271_F_QUEST_EX = 16;
     private static final int V271_F_WORLD_SHARE = 19;
+    private static final int V271_F_COLLECTION_RECORDS = 47;
     private static final int V271_F_LINK_OWNER = 73;
     private static final int V271_F_LINK_SOURCES = 71;
     private static final int V271_F_LINK_LEVELS = 74;
@@ -224,7 +225,7 @@ public class CharEncoder {
             for (int f : new int[]{V271_F_MINIGAME_RECORDS, V271_F_RINGS, V271_F_TELEPORT_ROCKS, V271_F_ACCOUNT_ROWS,
                     V271_F_ZERO_INFO,
                     V271_F_SHOP_BUY_LIMITS, V271_F_SHOP_BUY_LIMITS_2, V271_F_SHOP_BUY_LIMITS_3, V271_F_STOLEN_SKILLS,
-                    V271_F_CHOSEN_SKILLS, V271_F_SOUL_COLLECTION, V271_F_DRESS_UP}) {
+                    V271_F_CHOSEN_SKILLS, V271_F_SOUL_COLLECTION, V271_F_DRESS_UP, V271_F_COLLECTION_RECORDS}) {
                 mask[f] = 1;
             }
         }
@@ -388,8 +389,10 @@ public class CharEncoder {
             CharacterDataDefaults.BADGE_RECORD.write(outPacket);
         }
         encodeWorldShareRecords(chr, outPacket); // F19, read after F32
+        if (records) {
+            encodeCollectionRecords(chr, outPacket);
+        }
         if (defaults) {
-            CharacterDataDefaults.NAME_LIST.write(outPacket);
             CharacterDataDefaults.TWO_PART_LIST.write(outPacket);
         }
         outPacket.encodeInt(0); // (int, Str) list, always read
@@ -559,7 +562,7 @@ public class CharEncoder {
         var exRecords = qm.getEx().stream().filter(q -> !monsterParkRecords.containsKey(q.getQRKey())
                 && GmsRecordIds.sendsAsQuestEx(q.getQRKey())).toList();
         Map<Integer, String> collectionRecords = chr.getAccount() == null ? Map.of()
-                : chr.getAccount().getMonsterCollection().loginRecords(chr);
+                : chr.getAccount().getMonsterCollection().questExRecords(chr);
         outPacket.encodeShort(exRecords.size() + missingClearRecords.size()
                 + monsterParkRecords.size() + collectionRecords.size());
         collectionRecords.forEach((key, value) -> {
@@ -576,6 +579,17 @@ public class CharEncoder {
             outPacket.encodeString("");
         }
         monsterParkRecords.forEach((id, value) -> {
+            outPacket.encodeInt(id);
+            outPacket.encodeString(value);
+        });
+    }
+
+    /** F47: 2 n {4 id, Str}, the Monster Collection's records (GMS sends the session records 1000xx here). */
+    static void encodeCollectionRecords(Char chr, OutPacket outPacket) {
+        Map<Integer, String> records = chr.getAccount() == null ? Map.of()
+                : chr.getAccount().getMonsterCollection().collectionRecords();
+        outPacket.encodeShort(records.size());
+        records.forEach((id, value) -> {
             outPacket.encodeInt(id);
             outPacket.encodeString(value);
         });
@@ -925,7 +939,9 @@ public class CharEncoder {
 
         if (mask.isInMask(DBChar.QuestRecordEx)) {
             var exRecords = chr.getQuestManager().getEx(); // one snapshot: the count must match what's written
-            var collectionRecords = chr.getAccount().getMonsterCollection().loginRecords(chr);
+            var monsterCollection = chr.getAccount().getMonsterCollection();
+            var collectionRecords = monsterCollection.collectionRecords();
+            collectionRecords.putAll(monsterCollection.questExRecords(chr));
             outPacket.encodeShort(exRecords.size() + collectionRecords.size());
             collectionRecords.forEach((key, value) -> {
                 outPacket.encodeInt(key);

@@ -274,7 +274,7 @@ public class WorldFeatureSaveIntegrationTest {
         Profile edited = save(KRONOS, before.revision(), Map.of(LIVE, live, RESTART, !before.saved().on(RESTART)));
         List<List<Object>> historyBefore = historyRows(db);
         db.sql("DELETE FROM world_feature_values WHERE world_id = " + KRONOS + " AND name = '"
-                        + NEW_PLAYER_MODE.getKey() + "'",
+                        + BURNING.getKey() + "'",
                 "UPDATE world_feature_profiles SET catalogue_revision = 0",
                 "UPDATE world_feature_bootstrap SET catalogue_revision = 0");
 
@@ -282,7 +282,7 @@ public class WorldFeatureSaveIntegrationTest {
 
         assertEquals(edited.saved(), later.saved());
         assertEquals(edited.defaults(), later.defaults());
-        assertEquals(Preset.HEROIC.getValues().get(NEW_PLAYER_MODE), later.saved().get(NEW_PLAYER_MODE));
+        assertEquals(Preset.HEROIC.getValues().get(BURNING), later.saved().get(BURNING));
         assertEquals("a catalogue update is not an edit", edited.revision(), later.revision());
         assertEquals(WorldFeatureStore.CATALOGUE_REVISION, later.catalogueRevision());
         assertEquals(historyBefore, historyRows(db));

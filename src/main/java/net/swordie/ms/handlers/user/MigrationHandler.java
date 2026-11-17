@@ -8,6 +8,7 @@ import net.swordie.ms.client.character.ContentsGuideRewards;
 import net.swordie.ms.client.character.HeroicMonsterCollection;
 import net.swordie.ms.client.character.HeroicPassives;
 import net.swordie.ms.client.character.RewardPointWallet;
+import net.swordie.ms.client.character.TitleActivation;
 import net.swordie.ms.client.character.familiar.FamiliarPolicy;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.FieldConstants;
@@ -194,6 +195,7 @@ public class MigrationHandler {
         // script locked the UI (a new character's job story choice) and hard-lock the client
         chr.write(UserLocal.setInGameDirectionMode(false, false, false));
         GameSettingHandler.ensureOverallSettings(chr);
+        TitleActivation.sendPreset(chr);
         FileTime createdTime = chr.getAvatarData().getCharacterStat().getCreatedTime();
         if (createdTime != null) {
             chr.write(WvsContext.characterCreateTime(createdTime));

@@ -1,14 +1,13 @@
 # 931050900 Edelstein Outskirts 1 (Peacetime Edelstein) - Xenon's tutorial, scene 1 (Xenon is created here). Short
-# Swordie Plus version of the story; Express skips to the Resistance's Secret Plaza (see PlayStyleModule).
-from net.swordie.ms.client.character import PlayStyleModule
+# Swordie Plus version of the story; its skip goes to the Resistance's Secret Plaza (see TutorialModule).
 XENON_BEGINNER = 3002
-if sm.getFieldID() != 931050900 and not PlayStyleModule.isSkipRun(chr):
+if sm.getFieldID() != 931050900:
     sm.warp(931050920)  # 931050904: the lab's exit door leads here - back into the lab
 else:
     sm.setSpeakerID(2007)
     sm.removeEscapeButton()
-    # the logo map asked already (xn_tuto_logo); only a beginner who did not pass it, or an Express run, is asked here
-    if (chr.getJob() == XENON_BEGINNER or PlayStyleModule.isSkipRun(chr)) and sm.askTutorialSkip(310010000):
+    # the logo map asked already (xn_tuto_logo); only a beginner who did not pass it is asked here
+    if chr.getJob() == XENON_BEGINNER and sm.askTutorialSkip(310010000):
         sm.lockInGameUI(False)
         sm.warp(310010000)
     else:

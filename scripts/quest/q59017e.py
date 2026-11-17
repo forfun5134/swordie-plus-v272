@@ -1,5 +1,5 @@
 # Beast Tamer tutorial. The client has only a few of its lines (Say.img, marked 'official'); the rest follow the
-# quests' Quest.wz summaries. The Express skip (field/q59000_tuto.py) still works.
+# quests' Quest.wz summaries. The tutorial skip (field/q59000_tuto.py) still works.
 # From Grandmother's House We Go (59017) - Granny Rosanna: off on your hero's journey with your four companions,
 # Lai, Fort, Eka and Arby (their skills, as the Express skip gives them).
 if sm.hasQuest(parentID):

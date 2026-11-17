@@ -1,7 +1,6 @@
 # Mirror World towns, out00: the dungeon portal (Zero). Lists the town's dungeons (unlocked by Zero's story
-# chapters for Classic Zeros, all of them otherwise) and the story places the current quests need, and sends you into
+# chapters) and the story places the current quests need, and sends you into
 # your own copy of the one you pick. Generated (zgen/gen_dungeon.py).
-from net.swordie.ms.client.character import PlayStyleModule
 
 DUNGEONS = {321100000:
     [('mirrorD_321_0_', 'Western Minar Forest', '100-103', 321110000, 40901, 0),
@@ -59,7 +58,7 @@ STARTABLE = {40055: 40054, 40208: 40207, 40209: 40208}
 
 
 def unlocked(quest):
-    return quest is None or not PlayStyleModule.isClassic(chr) or sm.hasQuest(quest) or sm.hasQuestCompleted(quest)
+    return quest is None or sm.hasQuest(quest) or sm.hasQuestCompleted(quest)
 
 
 def story_shown(quests):

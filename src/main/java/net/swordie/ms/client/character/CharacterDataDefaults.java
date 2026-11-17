@@ -45,7 +45,6 @@ public enum CharacterDataDefaults {
         out.encodeByte(false);
         out.encodeByte(false);
     }),
-    NAME_LIST(47, CharacterDataDefaults::emptyList2),
     TWO_PART_LIST(65, out -> {
         out.encodeByte(true);
         emptyList2(out);

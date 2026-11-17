@@ -80,7 +80,7 @@ f39	F39	4 8 4	0x140795380
 f46	F46	4 4 4 4 8 4	0x14078b390
 f48	F48	n4{4 1 1 1} 4 8 1 1	0x140793560
 world_share	F19	n2{4 S}
-f47	F47	n2{4 S}
+f47	F47	n2{4 S}	Monster Collection records: session masks 1000xx, claimed groups, explorations 20-24
 f65	F65	?{n2{8 2}}:{n2{8 2}}
 text_equip	-	n4{4 S}	0x14077da40
 f49	F49	n2{4 4}

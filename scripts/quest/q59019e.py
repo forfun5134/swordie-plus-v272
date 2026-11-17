@@ -1,5 +1,5 @@
 # Beast Tamer tutorial. The client has only a few of its lines (Say.img, marked 'official'); the rest follow the
-# quests' Quest.wz summaries. The Express skip (field/q59000_tuto.py) still works.
+# quests' Quest.wz summaries. The tutorial skip (field/q59000_tuto.py) still works.
 # Reading Maps (59019): off to Stump Town (To Stump Town, 59020: talk to its chief, Woodrock). The tutorial ends at
 # level 10 like the Express skip.
 if sm.hasQuest(parentID) and sm.completeQuest(parentID):

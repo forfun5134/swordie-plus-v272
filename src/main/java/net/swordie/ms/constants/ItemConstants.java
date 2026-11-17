@@ -176,8 +176,6 @@ public class ItemConstants {
     public static final int MOB_CARD_BASE_ID = 2380000;
     public static final int FAMILIAR_PREFIX = 996;
 
-    public static final int RAND_CHAOS_MAX = 5;
-    public static final int INC_RAND_CHAOS_MAX = 10;
     public static final int MAX_ARCANE_SYMBOL_LEVEL = 20;
     public static final int MAX_AUTH_SYMBOL_LEVEL = 11;
 

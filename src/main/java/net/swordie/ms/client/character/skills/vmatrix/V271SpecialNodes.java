@@ -92,7 +92,7 @@ public final class V271SpecialNodes {
         if(chr.getClient()!=null && expiry!=Long.MAX_VALUE){
             var weak=new WeakReference<>(chr);
             chr.getMatrixSpecialState().expiry=EventManager.addEvent(()->{
-                Char current=weak.get();if(current!=null){V271MatrixTransactions.expireSpecial(current,ResetClock.millis());current.write(V271Matrix.update(current));}
+                Char current=weak.get();if(current!=null){V271MatrixTransactions.expireSpecial(current,ResetClock.millis());current.write(V271Matrix.update(current));V271Matrix.syncSpecialSkill(current,true);}
                 return null;
             },Math.max(1,expiry-ResetClock.millis()));
         }

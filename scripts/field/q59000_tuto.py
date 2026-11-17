@@ -1,13 +1,11 @@
 # Arboren : Stump Town
-from net.swordie.ms.client.character import PlayStyleModule
 
 # Beast Tamers only (11000, 112xx): anyone else walking in would be offered the skip and the Beast Tamer skills
-skip_run = PlayStyleModule.isSkipRun(chr)  # Express chosen in @menu later in the tutorial
-if (chr.getJob() == 11000 or chr.getJob() // 100 == 112) and (skip_run or not sm.hasQuest(59000)): # The Town Prankster
-    if skip_run or not sm.hasQuestCompleted(59000): # The Town Prankster
+if (chr.getJob() == 11000 or chr.getJob() // 100 == 112) and not sm.hasQuest(59000): # The Town Prankster
+    if not sm.hasQuestCompleted(59000): # The Town Prankster
         sm.removeEscapeButton()
         if sm.askTutorialSkip(866000000):
-            # Express: the tutorial's quests count as done, so the Stump Town story (59036 on) can start
+            # the tutorial's quests count as done, so the Stump Town story (59036 on) can start
             for quest in (59000, 59001, 59002, 59003, 59004, 59005, 59006, 59007, 59008, 59009, 59011, 59013, 59015, 59016, 59017, 59018, 59019, 59020):
                 if not sm.hasQuestCompleted(quest):
                     sm.completeQuestNoRewards(quest)

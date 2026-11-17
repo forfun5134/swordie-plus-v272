@@ -1,6 +1,6 @@
 # id 940011000 (Nova's Sanctum : Pantheon), field 940011000 - Angelic Buster is created here.
-# Classic plays the tutorial as on the official servers (it starts with Angelic Buster's childhood, angelic_tuto1);
-# Express skips it to the Secret Plaza at level 10 with the tutorial's skills (see PlayStyleModule).
+# The tutorial plays as on the official servers (it starts with Angelic Buster's childhood, angelic_tuto1); its skip
+# goes to the Secret Plaza at level 10 with the tutorial's skills (see TutorialModule).
 MAPLE_ADMINISTRATOR = 2007
 skills_to_add = [
     60011222,

@@ -4,6 +4,7 @@ import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.model.MessagePacket;
+import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.util.FileTime;
 
 import java.time.LocalDateTime;
@@ -17,6 +18,14 @@ import java.util.Map;
 public final class TitleActivation {
 
     public static final int TITLE_WINDOW_RECORD = 19019;
+    /**
+     * 272: the title preset record, "0=&lt;title&gt;;mig=1" (preset 0 holds the worn title; mig=1 marks the titles moved
+     * here). At field entry the client wears the preset's title (0x145fec360), so without it a title comes off. The id
+     * is also an old Quest.wz event quest, so the record is kept as not started.
+     */
+    public static final int PRESET_RECORD = 103039;
+    private static final String WORN_PRESET = "0=";
+    private static final String MIGRATED = "mig=1";
     private static final DateTimeFormatter ENTRY_DATE = DateTimeFormatter.ofPattern("yyMMddHHmmss");
     private static final DateTimeFormatter EXPIRY_DATE = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss:SSS");
     private static final String NO_DATE = "0";
@@ -54,6 +63,37 @@ public final class TitleActivation {
             return NO_DATE;
         }
         return item.getDateExpire().toWireDateTime().format(EXPIRY_DATE);
+    }
+
+    /** GMS sends "mig=1" alone to a character without a title; "0=0" for a title taken off is inferred. */
+    static String presetValue(int nickItem, boolean hadTitle) {
+        return nickItem == 0 && !hadTitle ? MIGRATED : WORN_PRESET + nickItem + ";" + MIGRATED;
+    }
+
+    /** The preset record set to the worn title, sent only when it changes (after a wear). */
+    public static void syncPreset(Char chr) {
+        updatePreset(chr, false);
+    }
+
+    /** The preset record set to the worn title and sent as it is: GMS sends it at every login, before SET_FIELD. */
+    public static void sendPreset(Char chr) {
+        updatePreset(chr, true);
+    }
+
+    private static void updatePreset(Char chr, boolean always) {
+        Quest record = chr.getQuestManager().getQuests()
+                .computeIfAbsent(PRESET_RECORD, id -> new Quest(id, QuestStatus.NotStarted));
+        String current = record.exMessageValue();
+        String value = presetValue(chr.getNickItem(), current.startsWith(WORN_PRESET));
+        if (!always && value.equals(current)) {
+            return;
+        }
+        if (record.keepsExBesideRecord()) {
+            record.setQrValueEx(value);
+        } else {
+            record.setQrValue(value);
+        }
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(record)));
     }
 
     /** The server's clock as the Quick Menu record carries it, with the menu's own slots after it when the character has them. */

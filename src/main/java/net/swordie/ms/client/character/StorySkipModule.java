@@ -34,15 +34,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * to the 2nd job and completes the class's Story &gt; Job quests up to Lv. 30 (resources/story-skip.tsv). The summary
  * shows the completed texts of some of those quests (resources/story-summary.tsv). Zero: screens 12/13, Lv. 120.</li>
  * </ul>
- * Asked from the tutorial's first script (sm.askTutorialSkip, {@link PlayStyleModule#askInTutorial}) instead of the
- * play style question; the play style is asked afterwards, outside the tutorial. Bots never see it.
+ * Asked from the tutorial's first script (sm.askTutorialSkip, {@link TutorialModule#askInTutorial}), or after logging
+ * in for a class without a tutorial ({@link TutorialModule#askStoryScreen}). Bots never see it.
  */
 public final class StorySkipModule {
 
     private static final Logger log = LogManager.getLogger(StorySkipModule.class);
 
     /** Server-only record: "" not asked, "play", "skip;&lt;summary 0/1&gt;" (to finish), "done". */
-    private static final int STORY_QR = 89999943;
+    static final int STORY_QR = 89999943;
     private static final String SCRIPT = "storySkip";
 
     private static final String UI = "UI/StoryUI.img/tutoskipUI/";
@@ -112,7 +112,7 @@ public final class StorySkipModule {
     /**
      * The tutorial's first question.
      *
-     * @return true to skip, false to play, null when this character isn't asked here (the play style question goes on)
+     * @return true to skip, false to play, null when this character isn't asked here (the tutorial plays)
      */
     static Boolean askInTutorial(ScriptManagerImpl sm, Char chr, boolean newCharacter) {
         if (!applies(chr)) {
@@ -126,7 +126,7 @@ public final class StorySkipModule {
             return true; // the tutorial's script ran again before the skip finished
         }
         if (!rec.isEmpty() || !newCharacter || !skipOffered(chr)) {
-            return null; // a Heroic world with story_skip off: the play style question (or the tutorial) decides
+            return null;
         }
         boolean zero = JobConstants.isZero(chr.getJob());
         int first = zero ? 12 : 0;
@@ -183,6 +183,11 @@ public final class StorySkipModule {
                 && (record(chr).startsWith("skip") || record(chr).startsWith(APPLIED));
     }
 
+    /** @return whether storySkip.py has something to do: a SKIP to finish or a town start's screen to ask */
+    private static boolean isDue(Char chr) {
+        return isPending(chr) || TutorialModule.storyScreenDue(chr);
+    }
+
     /** Record of a skip whose levels, jobs and quests are done (in the tutorial), its dialogs still to come. */
     private static final String APPLIED = "applied";
 
@@ -195,7 +200,7 @@ public final class StorySkipModule {
         String rec = record(chr);
         String[] parts = rec.split(";");
         if (!rec.startsWith("skip") || parts.length < 3 || JobConstants.isZero(chr.getJob())) {
-            return false; // no class picked yet (Express) or Zero: the scheduled run does it all
+            return false; // no class picked yet or Zero: the scheduled run does it all
         }
         int finalJob;
         try {
@@ -248,35 +253,14 @@ public final class StorySkipModule {
         }
     }
 
-    /**
-     * Express starts every class at Lv. 30 (Zero 120) with its job advancements, however Express was picked (the play
-     * style question, @menu, @job, the server's mode): queues the same finish as SKIP. It keeps
-     * the tutorial's own skip (Lv. 10).
-     *
-     * @return whether a finish is queued (it runs on the next {@link #schedule} out of the tutorial)
-     */
-    static boolean queueExpress(Char chr) {
-        if (!applies(chr) || !skipOffered(chr)) {
-            return false; // a Heroic world with story_skip off keeps the tutorial's own skip (Lv. 10)
-        }
-        String rec = record(chr);
-        if (rec.startsWith("skip")) {
-            return true;
-        }
-        int target = JobConstants.isZero(chr.getJob()) ? ZERO_TARGET_LEVEL : TARGET_LEVEL;
-        if ("done".equals(rec) || chr.getLevel() >= target) {
-            return false;
-        }
-        setRecord(chr, "skip;0");
-        log.info(chr.getName() + " is Express: the job story skip to Lv. " + target + " is queued");
-        return true;
-    }
-
     // ------------------------------------------------------------------------------------------------- finishing
 
-    /** Called when the character left its tutorial (or logged in outside it) with a SKIP to finish. */
+    /**
+     * Called when the character left its tutorial (or logged in outside it) with a SKIP to finish, or logged in as a
+     * class without a tutorial still to be asked.
+     */
     static void schedule(Char chr) {
-        if (!isPending(chr) || !scheduled.add(chr.getId())) {
+        if (!isDue(chr) || !scheduled.add(chr.getId())) {
             return;
         }
         tryStart(chr, 0);
@@ -285,7 +269,7 @@ public final class StorySkipModule {
     private static void tryStart(Char chr, int tries) {
         EventManager.addEvent(() -> {
             try {
-                if (!chr.isOnline() || chr.getClient() == null || chr.getField() == null || !isPending(chr)) {
+                if (!chr.isOnline() || chr.getClient() == null || chr.getField() == null || !isDue(chr)) {
                     scheduled.remove(chr.getId());
                     return;
                 }
@@ -302,7 +286,7 @@ public final class StorySkipModule {
                     return;
                 }
                 scheduled.remove(chr.getId());
-                sm.startScript(PlayStyleModule.SPEAKER, SCRIPT, ScriptType.Npc);
+                sm.startScript(TutorialModule.SPEAKER, SCRIPT, ScriptType.Npc);
             } catch (Exception e) {
                 scheduled.remove(chr.getId());
                 log.error("Could not finish the story skip of " + chr.getName(), e);
@@ -328,11 +312,10 @@ public final class StorySkipModule {
                 if (!zero) {
                     Integer finalJob = parts.length > 2 ? Integer.valueOf(parts[2]) : pickFinalJob(sm, chr);
                     if (finalJob == null) {
-                        sm.setSpeakerID(PlayStyleModule.SPEAKER);
+                        sm.setSpeakerID(TutorialModule.SPEAKER);
                         sm.sendSayOkay("Your job story couldn't be skipped from here. Carry on with your class's quests.");
                         setRecord(chr, "done");
                         log.warn("Story skip: no class path for " + chr.getName() + " (job " + chr.getJob() + ")");
-                        PlayStyleModule.askSoon(chr);
                         return;
                     }
                     done = levelUpTo(chr, finalJob);
@@ -340,7 +323,7 @@ public final class StorySkipModule {
                     for (int level = chr.getLevel(); level < target; level++) {
                         chr.gainOneLevel();
                     }
-                    // the weapon window and the later chapters, as Express Zeros get them
+                    // the weapon window and the later chapters
                     for (int q : new int[]{QuestConstants.LAPIS_LAZULI,
                             QuestConstants.ZERO_LAST_QUEST}) {
                         if (!chr.getQuestManager().hasQuestCompleted(q)) {
@@ -368,14 +351,13 @@ public final class StorySkipModule {
                 return;
             }
         }
-        sm.setSpeakerID(PlayStyleModule.SPEAKER);
+        sm.setSpeakerID(TutorialModule.SPEAKER);
         sm.removeEscapeButton();
         if (summary) {
             showSummary(sm, chr);
         }
         sm.sendSayOkay(String.format("Your job story up to #bLv. %d#k is complete. You can carry on from here as "
                 + "#b%s#k.", target, JobPathModule.getClassName(chr.getJob(), chr.getSubJob())));
-        PlayStyleModule.askSoon(chr);
     }
 
     /**
@@ -419,7 +401,7 @@ public final class StorySkipModule {
                 return;
             }
         }
-        sm.resumeNpcScript(PlayStyleModule.SPEAKER, SCRIPT);
+        sm.resumeNpcScript(TutorialModule.SPEAKER, SCRIPT);
     }
 
     /** @return the class's last job, asking with the class/job cards where the job still leads to several */

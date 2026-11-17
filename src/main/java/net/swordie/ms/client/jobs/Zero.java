@@ -530,9 +530,6 @@ public class Zero extends Job {
         stats.put(Stat.mmp, chr.getStat(Stat.mmp));
         stats.put(Stat.ap, (short) chr.getStat(Stat.ap));
         chr.write(WvsContext.statChanged(stats));
-
-        // Zero's story chapters (40905 opens the weapon window) are no longer completed here: Classic Zeros play them,
-        // Express skips them in the tutorial's first scene (zeroProl000) or when switching (PlayStyleModule#switchTo)
     }
 
 

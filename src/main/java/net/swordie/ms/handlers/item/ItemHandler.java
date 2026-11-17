@@ -17,6 +17,7 @@ import net.swordie.ms.client.character.HeroicPetLife;
 import net.swordie.ms.client.character.ProgressionLog;
 import net.swordie.ms.client.character.RewardPointCoupons;
 import net.swordie.ms.client.character.RewardPointPouches;
+import net.swordie.ms.client.character.TitleActivation;
 import net.swordie.ms.client.character.WorldMapTravel;
 import net.swordie.ms.client.character.familiar.FamiliarGauge;
 import net.swordie.ms.client.character.familiar.FamiliarPolicy;
@@ -59,6 +60,8 @@ import static net.swordie.ms.enums.InvType.*;
 public class ItemHandler {
 
     private static final Logger log = LogManager.getLogger();
+    /** 272 0x141944610: the preset request's wear, the one mode that carries a title. */
+    private static final int NICK_PRESET_WEAR = 0;
 
     @Handler(op = InHeader.USER_PORTAL_SCROLL_USE_REQUEST)
     public static void handleUserPortalScrollUseRequest(Client c, InPacket inPacket) {
@@ -964,6 +967,11 @@ public class ItemHandler {
             return;
         }
         if (HeroicMonsterCollection.handlesBloom(chr,itemID)) {
+            if (HeroicMonsterCollection.opensManyAtOnce(itemID) && item.getQuantity() > 1 && !chr.getUser().isPlayer()) {
+                chr.getScriptManager().startScript(itemID, "heroic_bloom_many", ScriptType.Item,
+                        Map.of("bloomSlot", (int) slot));
+                return;
+            }
             HeroicMonsterCollection.tell(chr,
                     HeroicMonsterCollection.openBloom(chr,slot,tick));
             return;
@@ -1686,8 +1694,30 @@ public class ItemHandler {
             return;
         }
 
+        wearTitle(chr, nickItem);
+    }
+
+    private static void wearTitle(Char chr, int nickItem) {
         chr.wearTitle(nickItem);
         chr.getField().broadcastPacket(UserRemote.setActiveNickItem(chr, null), chr);
+    }
+
+    /**
+     * The title window's preset change. Its wear (mode 0) follows USER_ACTIVATE_NICK_ITEM with the same title, which
+     * has put it on already; mode 2 (0x1419449f0) asks for the preset record when it isn't marked migrated.
+     */
+    @Handler(op = InHeader.USER_NICK_ITEM_PRESET_REQUEST)
+    public static void handleUserNickItemPresetRequest(Char chr, InPacket inPacket) {
+        int mode = inPacket.decodeInt();
+        if (mode != NICK_PRESET_WEAR || inPacket.getUnreadAmount() < Integer.BYTES) {
+            log.debug(String.format("[Title] %s title preset request mode %d | %s", chr.getName(), mode, inPacket));
+            TitleActivation.sendPreset(chr);
+            return;
+        }
+        int nickItem = inPacket.decodeInt();
+        if (nickItem != chr.getNickItem() && chr.hasItem(nickItem)) {
+            wearTitle(chr, nickItem);
+        }
     }
 
     @Handler(op = InHeader.USER_BAG_ITEM_USE_REQUEST)

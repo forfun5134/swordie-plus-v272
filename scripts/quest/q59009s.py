@@ -1,5 +1,5 @@
 # Beast Tamer tutorial. The client has only a few of its lines (Say.img, marked 'official'); the rest follow the
-# quests' Quest.wz summaries. The Express skip (field/q59000_tuto.py) still works.
+# quests' Quest.wz summaries. The tutorial skip (field/q59000_tuto.py) still works.
 # Snow Leopard Guardian (59009) - Lai makes a pact with you: Critter Select and the Snow Leopard mode.
 KOBOLD = 9390927
 def spawn(mob, count, x0):

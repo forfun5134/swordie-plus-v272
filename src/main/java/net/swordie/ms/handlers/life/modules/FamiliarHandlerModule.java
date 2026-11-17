@@ -33,14 +33,14 @@ public class FamiliarHandlerModule {
         int famPoints = 0;
         for (int i = 0; i < size; i++) {
             Familiar f = chr.getFamiliarByID(inPacket.decodeInt());
-            if (f != null && !f.isLocked()) { // a locked familiar stays
+            if (f != null && !f.isLocked() && !fams.contains(f)) { // a locked familiar stays
                 fams.add(f);
                 famPoints += f.getFamPointsValue();
             }
         }
 
         chr.getFamiliarCodexManager().removeFamiliars(fams);
-        chr.getFamiliarCodexManager().addFamPoints(famPoints);
+        chr.getFamiliarCodexManager().addExtractedFamPoints(famPoints);
         chr.write(UserLocal.familiarModifyResult(FamiliarModifiedType.Extract, famPoints));
     }
 

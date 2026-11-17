@@ -1,5 +1,5 @@
 # 940001000 Great Temple Interior - Kaiser's tutorial, scene 1 (Kaiser is created here). Short Swordie Plus version of
-# the story; Express skips to Pantheon (see PlayStyleModule).
+# the story; its skip goes to Pantheon (see TutorialModule).
 FORMER_KAISER = 3000011
 VELDEROTH = 3000007
 

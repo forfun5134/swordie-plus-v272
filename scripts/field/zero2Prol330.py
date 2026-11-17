@@ -1,4 +1,4 @@
-# Zero's story (Classic Zeros; Swordie Plus version - see zgen/gen_story.py). 321190330 Horntail's Cave - Horntail? Horntail! (40055): the raging Horntail
+# Zero's story (Swordie Plus version - see zgen/gen_story.py). 321190330 Horntail's Cave - Horntail? Horntail! (40055): the raging Horntail
 if sm.hasQuestCompleted(40054) and not sm.hasQuestCompleted(40055):
     if not sm.hasQuest(40055):
         sm.startQuestNoCheck(40055)

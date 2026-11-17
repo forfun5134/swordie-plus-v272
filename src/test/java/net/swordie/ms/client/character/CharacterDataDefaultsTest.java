@@ -34,7 +34,6 @@ public class CharacterDataDefaultsTest {
         assertBytes("00", written(CharacterDataDefaults.FLAGGED_RECORD_36));
         assertBytes("00", written(CharacterDataDefaults.FLAGGED_RECORD_53));
         assertBytes(zeros(18), written(CharacterDataDefaults.BADGE_RECORD));
-        assertBytes(zeros(2), written(CharacterDataDefaults.NAME_LIST));
         assertBytes("010000", written(CharacterDataDefaults.TWO_PART_LIST));
         assertBytes(zeros(2), written(CharacterDataDefaults.PAIR_LIST_49));
         assertBytes(zeros(4), written(CharacterDataDefaults.NESTED_LIST));

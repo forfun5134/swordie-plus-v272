@@ -16,6 +16,8 @@ import java.util.Objects;
 public class MonsterCollectionReward implements Serializable {
     /** A session of {@link #WHOLE} is the region's reward (medal); a group of {@link #WHOLE} is the session's. */
     public static final int WHOLE = -1;
+    /** A session of {@link #MEDAL} is one of the region's medals; its group is the medal's clear count. */
+    public static final int MEDAL = -2;
 
     @Id
     private int region;

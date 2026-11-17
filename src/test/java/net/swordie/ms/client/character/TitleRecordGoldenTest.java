@@ -83,15 +83,18 @@ public class TitleRecordGoldenTest {
         List<OutPacket> sent = new ArrayList<>();
         Char chr = player(sent);
         skipStatChangePoints(chr, 13);
+        TitleActivation.syncPreset(chr);
+        sent.clear();
         chr.setLastFieldSwitchTime();
 
         chr.wearTitle(BURNING_BEYOND);
 
-        assertEquals(5, sent.size());
+        assertEquals(7, sent.size());
         assertBytes("D901 00000000", sent.get(0));
-        assertBytes("B500 01 7A1C0000 01 0700 33373030383037", sent.get(1));
-        assertBytes("A400 00 00 01 0000000000000000 01 0E 00", sent.get(2));
-        assertBytes("A400 00 00 01 0000000000000000 01 0F 00", sent.get(3));
+        assertBytes("A602 00000000 00000000 47783800", sent.get(1));
+        assertBytes("B500 01 7A1C0000 01 0700 33373030383037", sent.get(2));
+        assertBytes("A400 00 00 01 0000000000000000 01 0E 00", sent.get(3));
+        assertBytes("A400 00 00 01 0000000000000000 01 0F 00", sent.get(4));
     }
 
     /** 271 Erel Light Login.txt 12:07:00.153: no title, one stat change point (10) after the record. */
@@ -100,13 +103,15 @@ public class TitleRecordGoldenTest {
         List<OutPacket> sent = new ArrayList<>();
         Char chr = player(sent);
         skipStatChangePoints(chr, 9);
+        TitleActivation.syncPreset(chr);
+        sent.clear();
         chr.setLastFieldSwitchTime();
 
         chr.wearTitle(0);
 
-        assertEquals(4, sent.size());
-        assertBytes("B500 01 7A1C0000 01 0100 30", sent.get(1));
-        assertBytes("A400 00 00 01 0000000000000000 01 0A 00", sent.get(2));
+        assertEquals(5, sent.size());
+        assertBytes("B500 01 7A1C0000 01 0100 30", sent.get(2));
+        assertBytes("A400 00 00 01 0000000000000000 01 0A 00", sent.get(3));
     }
 
     private static void skipStatChangePoints(Char chr, int count) {

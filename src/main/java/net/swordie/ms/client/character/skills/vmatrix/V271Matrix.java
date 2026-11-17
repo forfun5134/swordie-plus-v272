@@ -14,6 +14,7 @@ import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.constants.QuestConstants;
+import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.jwzlib.WzFile;
@@ -60,6 +61,8 @@ public class V271Matrix {
     private static final int SPECIAL_EXTEND_DAYS = 30;
     private static final int SPECIAL_CORE_TYPE = 2;
     private static final int SPECIAL_CORE_LEVEL = 1;
+    /** Skill.wz vSkill of a Special Node's effect skill. */
+    private static final int SPECIAL_NODE_SKILL = 2;
     private static final int RESULT_NO_LEVEL = 0;
     private static final long MS_PER_SECOND = 1000L;
     private static final String SPECIAL_EQUIPPED = "[%s] V Matrix Special Node equipped. (Cooldown: %d sec)";
@@ -690,6 +693,7 @@ public class V271Matrix {
                     var outcome=type==REQ_SPECIAL_EXTEND ? V271MatrixTransactions.extendSpecial(chr,coreId)
                             : V271MatrixTransactions.equipSpecial(chr,coreId,type==REQ_SPECIAL_EQUIP);
                     V271MatrixTransactions.tell(chr,outcome);chr.write(update(chr));
+                    syncSpecialSkill(chr, true);
                 }
                 case REQ_RESET -> reset(chr);
                 default -> chr.write(update(chr));
@@ -758,6 +762,55 @@ public class V271Matrix {
 
     private static boolean jobMay(Core core, Char chr) {
         return core.jobs.isEmpty() || core.jobs.contains("all") || core.jobs.contains(String.valueOf(chr.getJob()));
+    }
+
+    /**
+     * The V tab lists the equipped, unexpired Special Node's skill and no other node's; send is false at login, where
+     * the character data carries the skills.
+     */
+    public static void syncSpecialSkill(Char chr, boolean send) {
+        if (chr == null || chr.getId() == 0) {
+            return;
+        }
+        load();
+        VCoreInfo active = chr.getQuestManager().hasQuestCompleted(QuestConstants.FIFTH_JOB_QUEST)
+                ? chr.getActiveSpecialNode() : null;
+        int activeSkill = active != null && isSpecialNodeSkill(active.getSkillID()) ? active.getSkillID() : 0;
+        List<Skill> stale = new ArrayList<>();
+        for (Core core : cores.values()) {
+            int skillId = core.type == SPECIAL_CORE_TYPE && core.special != null ? core.special.getSkillID() : 0;
+            Skill held = skillId == 0 || skillId == activeSkill ? null : chr.getSkill(skillId);
+            if (held != null && isSpecialNodeSkill(skillId)) {
+                stale.add(held);
+            }
+        }
+        if (send) {
+            chr.removeSkills(stale);
+        } else {
+            stale.forEach(skill -> chr.removeSkill(skill.getSkillId()));
+        }
+        if (activeSkill == 0) {
+            return;
+        }
+        int level = Math.max(SPECIAL_CORE_LEVEL, active.getSlv());
+        Skill held = chr.getSkill(activeSkill);
+        Skill skill = held != null ? held : SkillData.getSkillDeepCopyById(activeSkill);
+        if (skill == null || (held != null && held.getCurrentLevel() == level)) {
+            return;
+        }
+        skill.setCurrentLevel(level);
+        skill.setMasterLevel(level);
+        if (send) {
+            chr.addSkillAndSendPacket(skill);
+        } else {
+            chr.addSkill(skill);
+        }
+    }
+
+    /** Passive ones are left out: listing one would give its stats all the time. */
+    private static boolean isSpecialNodeSkill(int skillId) {
+        SkillInfo si = SkillData.getSkillInfoById(skillId);
+        return si != null && si.getvSkill() == SPECIAL_NODE_SKILL && !SkillConstants.isPassiveSkill(skillId);
     }
 
     /** The equipped special core with its trigger data, null when none is equipped or its time ran out */
@@ -837,12 +890,14 @@ public class V271Matrix {
         announceEquipped(chr, core);
         chr.write(update(chr));
         chr.write(result(REQ_SPECIAL_EQUIP, 0, coreId));
+        syncSpecialSkill(chr, true);
     }
 
     private static void unequipSpecial(Char chr, int coreId) {
         if (activeCoreId(chr) == coreId) {
             setActiveCore(chr, 0);
         }
+        syncSpecialSkill(chr, true);
         chr.write(update(chr));
         chr.write(result(REQ_SPECIAL_UNEQUIP, 0, coreId));
     }

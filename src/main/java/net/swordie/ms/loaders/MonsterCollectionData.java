@@ -25,6 +25,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * @author Sjonnie
@@ -284,6 +285,21 @@ public class MonsterCollectionData {
     public static int getExplorationMinutes(int region, int session, int groupId) {
         var group = getGroup(region, session, groupId);
         return group.getExplorationCycle();
+    }
+
+    public static Set<Integer> getGroupIds(int region, int session) {
+        return getSession(region, session).getMobCollectionGroups().keySet();
+    }
+
+    /** The page's own reward next to its rows: item id and count. */
+    public static Tuple<Integer, Integer> getSessionReward(int region, int session) {
+        var s = getSession(region, session);
+        return new Tuple<>(s.getRewardId(), s.getRewardCount());
+    }
+
+    public static boolean hasSession(int region, int session) {
+        var r = mobCollectionRegions.get(region);
+        return r != null && r.getSession(session) != null;
     }
 
     public static Tuple<Integer, Integer> getReward(int region, int session, int groupId) {

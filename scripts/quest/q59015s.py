@@ -1,5 +1,5 @@
 # Beast Tamer tutorial. The client has only a few of its lines (Say.img, marked 'official'); the rest follow the
-# quests' Quest.wz summaries. The Express skip (field/q59000_tuto.py) still works.
+# quests' Quest.wz summaries. The tutorial skip (field/q59000_tuto.py) still works.
 # Like, Grrr and Stuff (59015) - Fort the bear lends you his power (Bear mode); the kobolds are in the next part
 # of town (field/onUserEnter_866129000.py adds the Smelly Kobolds).
 if not sm.hasQuest(parentID) and not sm.hasQuestCompleted(parentID):

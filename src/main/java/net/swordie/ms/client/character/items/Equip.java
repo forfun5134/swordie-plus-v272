@@ -1608,7 +1608,8 @@ public class Equip extends Item {
     }
 
     public void recalcEnchantmentStats() {
-        if (getChuc() >= GameConstants.getMaxStars(this)) {
+        // the client draws the stars of an equip without AmazingHyperUpgradeChecked blue (Amazing Enhancement stars)
+        if (getChuc() >= GameConstants.getMaxStars(this) && blueStarsAtMax()) {
             setHyperUpgrade((short) 0);
         } else if (getHyperUpgrade() == 0) {
             setHyperUpgrade((short) ItemState.AmazingHyperUpgradeChecked.getVal());
@@ -1621,6 +1622,17 @@ public class Equip extends Item {
                         GameConstants.getEnchantmentValByChuc(this, es, (short) i, (int) getBaseStat(es.getEquipBaseStat())));
             }
         }
+    }
+
+    /**
+     * @return whether max stars show blue (star_force_blue_max_stars) in the world of the character holding this equip;
+     * an equip no character holds (being made, in storage) follows the server's own settings
+     */
+    private boolean blueStarsAtMax() {
+        Inventory inventory = getInventory();
+        Char owner = inventory == null ? null : inventory.getChr();
+        FeatureValues settings = owner == null ? ServerFeatures.forServer() : ServerFeatures.forCharacter(owner);
+        return settings.on(ServerFeatures.Feature.STAR_FORCE_BLUE_MAX_STARS);
     }
 
     /**

@@ -18,7 +18,7 @@ public enum OutHeader {
     // CLogin::OnPacket        v223.1
     CHECK_PASSWORD_RESULT(0), // v271: login, unshifted below 41; in the GMS login
     WORLD_INFORMATION(11), // v271: login, unshifted below 41; in the GMS login
-    LATEST_CONNECTED_WORLD(12),
+    LATEST_CONNECTED_WORLD(12), // 272 0x143dea1a0: int world, selected in the world list; GMS sends it after the list end
     SET_CLIENT_KEY(16), // v271: login, unshifted below 41; in the GMS login
     SET_PHYSICAL_WORLD_ID(17), // v271: login, unshifted below 41; in the GMS login
     SET_PHYSICAL_WORLD_ATTACH(624), // v271 (v265 600): the field-stage switch base moved from 0x90 to 0x94
@@ -950,7 +950,7 @@ public enum OutHeader {
     FIELD_LIGHT(969), // 272 0x1438e02d0: 4 type; 1: 4 on; 2: off; 3-5: 4 layer, 4 r, 4 g, 4 b; 6: those, 4 tween, 4 ms; 7: a light object (0x142d75040): 4 action, 4 kind, S name, the action's ints
     // v271 field OnPacket 0x14345e5e0: 978-986 all go to the mob pattern selector (0x1434e6690: 4 mob id, then
     // 0x14289aa40 by op); the v232-era names above on these numbers are not what the v271 client reads there
-    MOB_PATTERN_RUN_END(976), // v271 field 0x1434e53a0 -> 0x1428b5560 -> 0x1428b3450: 4 mob, 4 run, 4 state; state 0 releases the run's objects and ends it on the mob
+    MOB_PATTERN_RUN_END(976), // 4 mob, 4 run, 4 state, 1 trailing byte; state 0 releases the run's objects and ends it on the mob
     MOB_PATTERN_EVENT_RESULT(979), // v271 field 0x1434e5430: 4 mob, 4 run id (0x1428b3510), 4 event (0x1427e5ea0 -> run callback); 9: 4 facing (1 = left), 4 action group (0x141a0bb10); 10: 8 position, 4 key, 4 has facing, [4 facing] (0x141a0b7c0)
     FIELD_PLAYER_GAUGE_LIST(982), // v271 field 0x1434e6990: 4 stamp (server ms tick, an older one is ignored), 4 n, n x (4 char id, 4 value); Limbo erosion per party member
     FIELD_PLAYER_GAUGE_REMOVE(983), // v271 field 0x1434e6c20: 4 stamp, 4 char id (hides that member's entry)
@@ -1015,7 +1015,7 @@ public enum OutHeader {
     ANDROID_LOOK_RESULT(673), // v271 handler 0x141c56340: 4 type; type 1 = 4 owner id, AvatarLook
     UNK_RECORDS_674(674), // 272 0x145dba480: 4 n, n x (4 4 4 4 1 1 4 1 1 1); 8 records, the same in 11 v272 logins
     UNK_NPC_LINES_676(676), // 272 0x145e2b210: 4 4 n x S, NPC talk lines ("Why do you use a sword?", "Tell me of your fight with Balrog."); 2822 bytes, the same in all 15 v272 logins
-    UNK_INTS_678(678), // 272 0x141944330: B4 mode, 4 4; 0 or ids 3700703-3700799
+    UNK_INTS_678(678), // 272 0x141944330: B4 mode (0 applies), 4 previous title, 4 title: the worn title changed (draws it, redoes stats)
     UNK_FLAG_LIST_682(682), // 272 0x145f8de10: 1 flag, then 4 n, n x (4, B8, 1); GMS sends 1 with n 0 at login
     UNK_SPIRIT_EVENT_688(688), // 272 0x141c45b00: 4 4 4 (S 1 4) records: Radiant Spirit, Malefic Spirit (hType hidden), specialReward2, diceRoll; 513 bytes, the same in all 15 v272 logins
     FIELD_BUFF_RULE(668), // v271 handler 0x145b50140: 4 a, 4 on, 4 c, 4 d; entering a boss waiting room (on) and leaving the run (off); the client answers In 1160
@@ -1448,7 +1448,7 @@ public enum OutHeader {
     FAMILIAR_ADD_RESULT(1637), // v271 (v265 1538): 0x14551b5d0, int n, n x B56 GW_Familiar (no key, no mask)
     // v271 (v265 1539): 0x14551b940, int n, n x 21 bytes: int owner, byte page (badge id / 4), 4 x int collected mask
     FAMILIAR_BADGE_ADD_RESULT(1638), // v271 (v265 1539): local table
-    FAMILIAR_MODIFY_RESULT(1639), // v271 (v265 1540): 0x14551bad0, as v265 except Mystic Frontier is type 15 (was 12)
+    FAMILIAR_MODIFY_RESULT(1639), // reads as on 271.5 (Mystic Frontier type 15); the familiar window waits for it after a request
     JUMPSTART_CHARACTER_CREATE(UNVERIFIED_OP), // v232 1185
     UNK203_1043(UNVERIFIED_OP), // v232 1186
     UNK203_1044(UNVERIFIED_OP), // v232 1187

@@ -7,6 +7,7 @@ import net.swordie.ms.world.field.instance.instancehelper.InstanceHelperFactory;
 import net.swordie.ms.client.character.BeginnerRewards;
 import net.swordie.ms.client.character.CharacterBossClears;
 import net.swordie.ms.client.character.ContentsGuideRewards;
+import net.swordie.ms.client.character.TutorialModule;
 import net.swordie.ms.client.character.HeroicGiftClaims;
 import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.client.character.JobPathModule;
@@ -1749,14 +1750,14 @@ public class ScriptManagerImpl implements ScriptManager {
     private volatile boolean uiLocked;
 
     /**
-     * The first question of every class tutorial (replaced "Would you like to skip the tutorial?"): the play style,
-     * asked once per character (PlayStyleModule). Afterwards it answers with the stored choice without asking.
+     * The first question of every class tutorial: the job story's SKIP / PLAY screen where the class has one
+     * (TutorialModule).
      *
      * @param destinationMap where the tutorial's skip takes the character
-     * @return true to skip the tutorial (Express)
+     * @return true to skip the tutorial
      */
     public boolean askTutorialSkip(int destinationMap) {
-        boolean skip = net.swordie.ms.client.character.PlayStyleModule.askInTutorial(this, getChr(), destinationMap);
+        boolean skip = TutorialModule.askInTutorial(this, getChr(), destinationMap);
         if (!skip || !StorySkipModule.applyInTutorial(getChr())) {
             getChr().getOrCreateJobHandler().raiseToClassStart(getChr());
         }
@@ -3383,7 +3384,7 @@ public class ScriptManagerImpl implements ScriptManager {
             return false;
         }
         boolean res = true;
-        String prereqMsg = null; // the first member missing the boss's story quest (Classic characters)
+        String prereqMsg = null; // the first member missing the boss's story quest
         Char leader = getChr().getParty().getPartyLeader().getChr();
         if (leader == null) {
             chat("Your leader is currently offline.");

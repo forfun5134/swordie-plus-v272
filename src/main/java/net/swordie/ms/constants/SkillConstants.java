@@ -2658,16 +2658,23 @@ public class SkillConstants {
     }
 
     /**
-     * The levels that give a passive Hyper Skill point: 5 on GMS v272, the levels its Hyper Skill window gets 1 for and
-     * the 5 passives SP Auto-Assign fills. Multiples of 5, as the client asks per 5 levels
-     * ({@link #getHyperPassiveSkillSpByLv(int)}). Points are per class: the class's learned hyper skills use them, so a
-     * rebirth into the same class gets none.
+     * The levels that give a passive Hyper Skill point with the {@link ServerFeatures.Feature#HYPER_SP_EVERY_PASSIVE}
+     * setting: 9, one for each of a class's 9 passive hyper skills, every 15 levels from 140 and the last at 255. All
+     * are multiples of 5, as the client's Hyper Skill window asks per 5 levels ({@link #getHyperPassiveSkillSpByLv(Char, int)}).
+     * Points are per class: the class's learned hyper skills use them, so a rebirth into the same class gets none.
      */
-    public static final short[] PASSIVE_HYPER_SP_LEVELS = {140, 150, 165, 180, 190};
+    public static final short[] PASSIVE_HYPER_SP_LEVELS = {140, 155, 170, 185, 200, 215, 230, 245, 255};
+    /** GMS v272's 5 passive Hyper Skill points, the 5 passives SP Auto-Assign fills. */
+    public static final short[] GMS_PASSIVE_HYPER_SP_LEVELS = {140, 150, 165, 180, 190};
 
-    public static int getTotalPassiveHyperSpByLevel(short level) {
+    private static short[] passiveHyperSpLevels(Char chr) {
+        return ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.HYPER_SP_EVERY_PASSIVE)
+                ? PASSIVE_HYPER_SP_LEVELS : GMS_PASSIVE_HYPER_SP_LEVELS;
+    }
+
+    public static int getTotalPassiveHyperSpByLevel(Char chr, short level) {
         int sp = 0;
-        for (short l : PASSIVE_HYPER_SP_LEVELS) {
+        for (short l : passiveHyperSpLevels(chr)) {
             if (level >= l) {
                 sp++;
             }
@@ -2905,10 +2912,10 @@ public class SkillConstants {
 
     /**
      * Passive Hyper Skill points a level gives, for the client's Hyper Skill window (it adds these up itself through
-     * the instance table request): the same levels the server counts ({@link #PASSIVE_HYPER_SP_LEVELS}).
+     * the instance table request): the same levels the server counts.
      */
-    public static int getHyperPassiveSkillSpByLv(int level) {
-        for (short l : PASSIVE_HYPER_SP_LEVELS) {
+    public static int getHyperPassiveSkillSpByLv(Char chr, int level) {
+        for (short l : passiveHyperSpLevels(chr)) {
             if (level == l) {
                 return 1;
             }

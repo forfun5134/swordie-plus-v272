@@ -30,17 +30,59 @@ def pick():
             return mob
     return None
 
+MAX_AT_ONCE = 100
+
 collection = chr.getAccount().getMonsterCollection()
-mob = pick()
-if mob is None:
-    sm.sendSayOkay("Nothing could be added to your Monster Collection right now.")
-else:
-    name = StringData.getMobStringById(mob) or "a monster"
+
+
+def open_one():
+    mob = pick()
+    if mob is None:
+        return None
+    before = sm.getQuantityOfItem(parentID)
+    sm.consumeItem()
+    if sm.getQuantityOfItem(parentID) >= before:
+        return None
     if collection.hasMob(mob):
-        sm.consumeItem()
-        sm.chat("You got " + name + ", but it's already in your Monster Collection.")
+        return 0
+    collection.addMobAndUpdateClient(mob, chr)
+    return 1
+
+
+held = sm.getQuantityOfItem(parentID)
+if held <= 1 or chr.getUser().isPlayer():
+    mob = pick()
+    if mob is None:
+        sm.sendSayOkay("Nothing could be added to your Monster Collection right now.")
     else:
-        collection.addMobAndUpdateClient(mob, chr)
-        sm.consumeItem()
-        sm.chat(name + " was added to your Monster Collection!")
+        name = StringData.getMobStringById(mob) or "a monster"
+        if collection.hasMob(mob):
+            sm.consumeItem()
+            sm.chat("You got " + name + ", but it's already in your Monster Collection.")
+        else:
+            collection.addMobAndUpdateClient(mob, chr)
+            sm.consumeItem()
+            sm.chat(name + " was added to your Monster Collection!")
+else:
+    most = min(held, MAX_AT_ONCE)
+    count = sm.sendAskNumber("How many #bVictoria Monsterblooms#k would you like to open?\r\n"
+                             "(You have #b" + str(held) + "#k. Up to " + str(most) + " at a time.)", most, 1, most)
+    count = min(count, sm.getQuantityOfItem(parentID), MAX_AT_ONCE)
+    added = 0
+    repeats = 0
+    opened = 0
+    for _ in range(count):
+        got = open_one()
+        if got is None:
+            break
+        opened += 1
+        if got == 1:
+            added += 1
+        else:
+            repeats += 1
+    if opened == 0:
+        sm.sendSayOkay("Nothing could be added to your Monster Collection right now.")
+    else:
+        sm.chat("Opened " + str(opened) + " Victoria Monsterbloom(s): " + str(added) + " new monster(s) added, "
+                + str(repeats) + " already in your Monster Collection.")
 sm.dispose()

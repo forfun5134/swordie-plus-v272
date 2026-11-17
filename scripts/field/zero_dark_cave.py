@@ -1,4 +1,4 @@
-# Zero's story (Classic Zeros; Swordie Plus version - see zgen/gen_story.py). 323090220 Dark Cave Interior (see CustomFieldScripts) - Unexpected Encounter (40207), The Rescue (40209)
+# Zero's story (Swordie Plus version - see zgen/gen_story.py). 323090220 Dark Cave Interior (see CustomFieldScripts) - Unexpected Encounter (40207), The Rescue (40209)
 if sm.hasQuest(40207) and sm.getQRValue(40213) != "1":
     sm.setQRValue(40213, "1")
     sm.questEndDialogue(40207)  # Shadow Knights! Alpha and Beta flee

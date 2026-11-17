@@ -73,7 +73,7 @@ public final class GuideModule {
         if (level >= 140) {
             int hyperStat = net.swordie.ms.client.character.hyperstats.HyperStatsModule.getTotalHyperStatSp(chr)
                     - chr.getSpentHyperSp(); // includes a reborn character's points from earlier lives
-            int passive = Math.max(0, SkillConstants.getTotalPassiveHyperSpByLevel((short) level)
+            int passive = Math.max(0, SkillConstants.getTotalPassiveHyperSpByLevel(chr, (short) level)
                     - chr.getSpentPassiveHyperSkillSp());
             int active = Math.max(0, SkillConstants.getTotalActiveHyperSpByLevel((short) level)
                     - chr.getSpentActiveHyperSkillSp());

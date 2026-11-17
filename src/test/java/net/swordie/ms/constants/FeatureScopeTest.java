@@ -40,7 +40,6 @@ public class FeatureScopeTest {
             assertEquals(legacyAllValues, ServerFeatures.resolve(preset, Map.of(), new ArrayList<>()));
             legacyAllValues.put(AUTO_LOOT, false);
             legacyAllValues.put(MOB_SPAWN_RATE, 125);
-            legacyAllValues.put(NEW_PLAYER_MODE, "express");
             legacyAllValues.put(AUTOSAVE_MINUTES, 9);
             legacyAllValues.put(RESET_TIME_ZONE, "UTC");
             List<String> problems = new ArrayList<>();
@@ -59,7 +58,7 @@ public class FeatureScopeTest {
             assertTrue(feature.getKey(), feature.isApplicableTo(WorldType.Reboot));
             assertFalse(feature.getKey(), feature.isApplicableTo(WorldType.Normal));
         }
-        for (ServerFeatures.Feature feature : List.of(AUTO_LOOT, NEW_PLAYER_MODE,
+        for (ServerFeatures.Feature feature : List.of(AUTO_LOOT,
                 HEROIC_MESO_FLAME, HEROIC_MESO_POTENTIAL_RESET)) {
             assertTrue(feature.getKey(), feature.isApplicableTo(WorldType.Normal));
             assertTrue(feature.getKey(), feature.isApplicableTo(WorldType.Reboot));
@@ -92,11 +91,9 @@ public class FeatureScopeTest {
         Map<ServerFeatures.Feature, Object> values = worldDefaults();
         values.put(AUTO_LOOT, true);
         values.put(MOB_SPAWN_RATE, 125);
-        values.put(NEW_PLAYER_MODE, "classic");
         FeatureValues snapshot = new FeatureValues(values);
         assertTrue(snapshot.on(AUTO_LOOT));
         assertEquals(125, snapshot.getInt(MOB_SPAWN_RATE));
-        assertEquals("classic", snapshot.choice(NEW_PLAYER_MODE));
         assertFalse(snapshot.on(MOB_SPAWN_RATE));
         assertEquals(0, snapshot.getInt(AUTO_LOOT));
         assertEquals("", snapshot.choice(AUTO_LOOT));
@@ -105,9 +102,6 @@ public class FeatureScopeTest {
             assertThrows(IllegalArgumentException.class, () -> new FeatureValues(values));
         }
         values.put(MOB_SPAWN_RATE, 125);
-        values.put(NEW_PLAYER_MODE, "unknown");
-        assertThrows(IllegalArgumentException.class, () -> new FeatureValues(values));
-        values.put(NEW_PLAYER_MODE, "classic");
         values.put(AUTO_LOOT, null);
         assertThrows(IllegalArgumentException.class, () -> new FeatureValues(values));
         values.put(AUTO_LOOT, true);

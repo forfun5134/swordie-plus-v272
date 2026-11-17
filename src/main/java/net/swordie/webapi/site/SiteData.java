@@ -553,8 +553,6 @@ public class SiteData {
         }
         // ---- Your character
         String character = "Your character";
-        qol(list, character, "Classic or Express", "Play the full story and job quests, or skip the tutorial and "
-                + "advance automatically. Classic can switch to Express any time.", "@menu > My character");
         if (s.on(ServerFeatures.Feature.JOB_PATHS)) {
             qol(list, character, "Any class, any path", String.format("From level %d, pick any job and path; the "
                     + "advancements, SP and a weapon come with it. ", GameConstants.JOB_PATH_MIN_LEVEL)

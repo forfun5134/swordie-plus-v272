@@ -1,5 +1,5 @@
 # Beast Tamer tutorial. The client has only a few of its lines (Say.img, marked 'official'); the rest follow the
-# quests' Quest.wz summaries. The Express skip (field/q59000_tuto.py) still works.
+# quests' Quest.wz summaries. The tutorial skip (field/q59000_tuto.py) still works.
 # Snow Leopard Powah (59013) - Lai: more monsters (5 Rotting Kobolds).
 ROTTING = 9390928
 def spawn(mob, count, x0):

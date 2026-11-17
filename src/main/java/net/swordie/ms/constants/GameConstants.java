@@ -266,8 +266,6 @@ public class GameConstants {
     public static final boolean ONBOARDING_TIPS = true;
     public static final int ONBOARDING_QR = 89999980; // server-only record: which welcome messages/tips were shown
     public static final int ONBOARDING_WELCOME_BOX_MAX_LEVEL = 30;
-    // Play style (PlayStyleModule): "classic" (tutorial, official job quests) or "express" (tutorial skipped, @job)
-    public static final int PLAY_STYLE_QR = 89999981;
     public static final int FIRST_JOB_SP_QR = 89999990; // server-only record: the 1st job SP check of a job path character is done
     // the server's day and weekend (buffed channels, rested EXP)
     public static final boolean CASH_SHOP_PREFER_PREPAID = true; // NX purchases spend NX Prepaid first, whichever NX type is selected

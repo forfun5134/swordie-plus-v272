@@ -26,9 +26,8 @@ public class BossUiAccess {
 
     /**
      * Whether the boss window's quest bypass is on for this character: a Challenger World (GMS v272 lets its characters
-     * Move to Boss without the story quests), else its world's setting boss_ui_ignore_quests outside the Default new
-     * player mode. The client gets the fake completions with the character data (login, channel change), so a change
-     * shows for a player after that.
+     * Move to Boss without the story quests), else its world's setting boss_ui_ignore_quests. The client gets the fake
+     * completions with the character data (login, channel change), so a change shows for a player after that.
      */
     public static boolean isBypassOn(Char chr) {
         return isBypassOn(chr, ServerFeatures.forCharacter(chr));
@@ -39,10 +38,11 @@ public class BossUiAccess {
      *                 member) gets them from its owner
      */
     public static boolean isBypassOn(Char chr, FeatureValues settings) {
-        // Express opens every boss on the server, so the client's own quest checks (boss window, lobby entry
-        // portals such as Malefic Star's ymir_enterGate) have to agree
-        return ChallengerWorld.isChallenger(settings) || PlayStyleModule.bossUiBypass(chr, settings)
-                || ContentAccess.unlocksAll(chr, settings);
+        // bots that enter every boss need the client's own quest checks (boss window, lobby entry portals such as
+        // Malefic Star's ymir_enterGate) to agree
+        return ChallengerWorld.isChallenger(settings)
+                || chr != null && settings.on(ServerFeatures.Feature.BOSS_UI_IGNORE_QUESTS)
+                || ContentAccess.unlocksAll(chr);
     }
 
     /** The required quests the character's client was told are completed this session. */
@@ -59,8 +59,8 @@ public class BossUiAccess {
     }
 
     /**
-     * On map changes: tells the client about completions that became due since login (switched to Express, or
-     * reached a boss's level), so the boss portals open without logging in again. Client only, nothing is saved.
+     * On map changes: tells the client about completions that became due since login (reached a boss's level), so
+     * the boss portals open without logging in again. Client only, nothing is saved.
      */
     public static void showNewlyDue(Char chr) {
         if (chr == null || chr.getQuestManager() == null) {

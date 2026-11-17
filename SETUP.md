@@ -4,7 +4,7 @@ This goes from a fresh PC to players logging in. It's written for Windows, but t
 Java does.
 
 Already running a 271.5 server? Set v272 up next to it with these steps, then see
-[Coming from v271.5](#coming-from-v2715): `docs	ransfer-from-271.html` moves your users and characters over.
+[Coming from v271.5](#coming-from-v2715): `docs\transfer-from-271.html` moves your users and characters over.
 
 ## What you need
 

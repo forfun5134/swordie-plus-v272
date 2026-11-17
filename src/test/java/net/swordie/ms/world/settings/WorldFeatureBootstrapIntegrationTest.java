@@ -60,7 +60,7 @@ public class WorldFeatureBootstrapIntegrationTest {
     private static final Map<String, String> LEGACY_ROWS = Map.of(
             AUTO_LOOT.getKey(), AUTO_LOOT.format(AUTO_LOOT.getDefaultValue()),
             MOB_SPAWN_RATE.getKey(), "125",
-            NEW_PLAYER_MODE.getKey(), "express",
+            CUSTOM_EXP_CURVE.getKey(), "0",
             LUCK_BOOST.getKey(), "invalid",
             "unknown_legacy_key", "keep",
             AUTOSAVE_MINUTES.getKey(), "9",
@@ -267,10 +267,10 @@ public class WorldFeatureBootstrapIntegrationTest {
                         AUTO_LOOT.getDefaultValue(), bera.saved().get(AUTO_LOOT));
                 assertEquals(label, legacyDefaults.get(AUTO_LOOT), bera.defaults().get(AUTO_LOOT));
                 assertEquals(label, 125, bera.saved().get(MOB_SPAWN_RATE));
-                assertEquals(label + ": the restart-only change waiting at the last stop", "express",
-                        bera.saved().get(NEW_PLAYER_MODE));
+                assertEquals(label + ": the restart-only change waiting at the last stop", false,
+                        bera.saved().get(CUSTOM_EXP_CURVE));
                 // the old server started with its default; the import takes the change waiting for the restart
-                assertNotEquals(label, NEW_PLAYER_MODE.getDefaultValue(), bera.saved().get(NEW_PLAYER_MODE));
+                assertNotEquals(label, CUSTOM_EXP_CURVE.getDefaultValue(), bera.saved().get(CUSTOM_EXP_CURVE));
                 assertEquals(label + ": an invalid row falls back as it did", legacyDefaults.get(LUCK_BOOST),
                         bera.saved().get(LUCK_BOOST));
                 assertFalse(bera.saved().values().containsKey(AUTOSAVE_MINUTES));
@@ -529,7 +529,7 @@ public class WorldFeatureBootstrapIntegrationTest {
         db.sql("UPDATE world_feature_values SET saved_value = IF(saved_value = '1', '0', '1') "
                         + "WHERE name = '" + ITEM_VAC.getKey() + "'",
                 "DELETE FROM world_feature_values WHERE name IN ('" + MOB_SPAWN_RATE.getKey() + "', '"
-                        + NEW_PLAYER_MODE.getKey() + "')",
+                        + CUSTOM_EXP_CURVE.getKey() + "')",
                 "UPDATE world_feature_profiles SET catalogue_revision = 0",
                 "UPDATE world_feature_bootstrap SET catalogue_revision = 0");
 
@@ -541,12 +541,12 @@ public class WorldFeatureBootstrapIntegrationTest {
         Profile bera = later.get(1);
         assertEquals(legacyEffective.get(MOB_SPAWN_RATE), bera.saved().get(MOB_SPAWN_RATE));
         assertEquals(legacyDefaults.get(MOB_SPAWN_RATE), bera.defaults().get(MOB_SPAWN_RATE));
-        assertEquals("express", bera.saved().get(NEW_PLAYER_MODE));
-        assertEquals(legacyDefaults.get(NEW_PLAYER_MODE), bera.defaults().get(NEW_PLAYER_MODE));
+        assertEquals(false, bera.saved().get(CUSTOM_EXP_CURVE));
+        assertEquals(legacyDefaults.get(CUSTOM_EXP_CURVE), bera.defaults().get(CUSTOM_EXP_CURVE));
         assertEquals(!beforeEdit.get(1).saved().on(ITEM_VAC), bera.saved().get(ITEM_VAC));
         Profile kronos = later.get(kronosId);
         assertEquals(heroicWorldValues.get(MOB_SPAWN_RATE), kronos.saved().get(MOB_SPAWN_RATE));
-        assertEquals(heroicWorldValues.get(NEW_PLAYER_MODE), kronos.defaults().get(NEW_PLAYER_MODE));
+        assertEquals(heroicWorldValues.get(CUSTOM_EXP_CURVE), kronos.defaults().get(CUSTOM_EXP_CURVE));
         assertEquals(!beforeEdit.get(kronosId).saved().on(ITEM_VAC), kronos.saved().get(ITEM_VAC));
         for (Profile profile : later.values()) {
             assertEquals(WorldFeatureStore.CATALOGUE_REVISION, profile.catalogueRevision());

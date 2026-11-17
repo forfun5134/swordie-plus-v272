@@ -515,7 +515,7 @@ public class Kinesis extends Job {
         cs.setHp(CREATION_HP);
         cs.setMaxMp(CREATION_MP);
         cs.setMp(CREATION_MP);
-        cs.setPosMap(TRAINING_ROOM_1_FIELD); // the tutorial: Kinesis's Hideout, Training Room 1 (it asks Classic or Express)
+        cs.setPosMap(TRAINING_ROOM_1_FIELD); // the tutorial: Kinesis's Hideout, Training Room 1
     }
 
     /**

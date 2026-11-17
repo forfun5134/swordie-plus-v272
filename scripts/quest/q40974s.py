@@ -1,4 +1,4 @@
-# Zero's story (Classic Zeros; Swordie Plus version - see zgen/gen_story.py). V: More than Truth (40974, chapter): to the Mirror World Control Room - Will is waiting
+# Zero's story (Swordie Plus version - see zgen/gen_story.py). V: More than Truth (40974, chapter): to the Mirror World Control Room - Will is waiting
 if sm.questStartDialogue(parentID):
     if sm.getQRValue(40711) != "1":
         sm.setQRValue(40711, "1")

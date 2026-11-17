@@ -12,6 +12,8 @@ import net.swordie.ms.client.Account;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.ArcaneRiverSkipModule;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.HeroicMonsterCollectionCatalog;
+import net.swordie.ms.client.character.RewardPointWallet;
 import net.swordie.ms.client.character.SymbolAreas;
 import net.swordie.ms.client.character.hexa.HexaModule;
 import net.swordie.ms.client.character.skills.vmatrix.V271Matrix;
@@ -336,6 +338,55 @@ public class AdminCommands {
             NumberFormat addDeci = NumberFormat.getNumberInstance(Locale.US);
             chr.chatMessage(Notice2, "STR: " + addDeci.format(strength) + "  DEX: " + addDeci.format(dexterity) + "  INT: " + addDeci.format(intellect) + "  LUK: " + addDeci.format(luck));
             chr.chatMessage(Notice2, "HP: " + addDeci.format(hp) + " / " + addDeci.format(mhp) + " (" + formatNumbers.format(hpratio) + "%)   MP: " + addDeci.format(mp) + " / " + addDeci.format(mmp) + " (" + formatNumbers.format(mpratio) + "%)");
+        }
+    }
+
+    /** Registers a monster in the account's Monster Collection the way a Monsterbloom does. */
+    @Command(names = {"collection", "mobcollection"}, requiredType = Tester)
+    public static class CollectionCommand extends AdminCommand {
+        public static void execute(Char chr, String[] args) {
+            int mob;
+            try {
+                mob = Integer.parseInt(args.length < 2 ? "" : args[1]);
+            } catch (NumberFormatException e) {
+                chr.chatMessage("Usage: !collection <mob id> [elite]  (elite = the elite version's slot)");
+                return;
+            }
+            boolean elite = args.length > 2 && args[2].equalsIgnoreCase("elite");
+            var collection = chr.getAccount().getMonsterCollection();
+            if (RewardPointWallet.heroic(chr)) {
+                if (!HeroicMonsterCollectionCatalog.contains(mob)) {
+                    chr.chatMessage(String.format("%d has no slot in this world's Monster Collection.", mob));
+                } else if (collection.hasMob(mob)) {
+                    chr.chatMessage("That monster is already in the Monster Collection.");
+                } else {
+                    collection.addMobAndUpdateClient(mob, chr);
+                    chr.chatMessage(collection.hasMob(mob)
+                            ? String.format("%s was added to your Monster Collection%s.", mobName(mob),
+                                    elite ? " (its elite slots too: this world has no separate elite entry)" : "")
+                            : "That monster couldn't be added right now. Try again in a moment.");
+                }
+                return;
+            }
+            int key = MonsterCollectionData.mobKey(mob, elite);
+            if (MonsterCollectionData.getMobSlots(key).isEmpty()) {
+                boolean other = !MonsterCollectionData.getMobSlots(MonsterCollectionData.mobKey(mob, !elite)).isEmpty();
+                chr.chatMessage(String.format("%s%d has no%s slot in the Monster Collection.%s", elite ? "Elite " : "",
+                        mob, elite ? " elite" : "", !other ? ""
+                                : elite ? " It has a normal one: !collection " + mob
+                                : " It has an elite one: !collection " + mob + " elite"));
+                return;
+            }
+            if (collection.hasMob(key)) {
+                chr.chatMessage("That monster is already in the Monster Collection.");
+                return;
+            }
+            collection.addMobAndUpdateClient(key, chr);
+        }
+
+        private static String mobName(int mob) {
+            String name = StringData.getMobStringById(mob);
+            return name == null ? String.valueOf(mob) : name;
         }
     }
 

@@ -12,12 +12,10 @@ public class GmsLikePresetTest {
         Map<ServerFeatures.Feature, Object> gmsLike = ServerFeatures.Preset.GMS_LIKE.getValues();
         for (ServerFeatures.Feature f : ServerFeatures.Feature.values()) {
             Object official = f.getVanillaValue();
-            if (official != null && f.getType() != ServerFeatures.Type.ZONE
-                    && f != ServerFeatures.Feature.NEW_PLAYER_MODE) {
+            if (official != null && f.getType() != ServerFeatures.Type.ZONE) {
                 Assert.assertEquals(f.getKey(), official, gmsLike.get(f));
             }
         }
-        Assert.assertEquals("classic", gmsLike.get(ServerFeatures.Feature.NEW_PLAYER_MODE));
     }
 
     @Test
