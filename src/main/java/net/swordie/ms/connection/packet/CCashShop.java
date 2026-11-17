@@ -207,6 +207,8 @@ public class CCashShop {
             outPacket.encodeInt(extraMovedItem.getBagIndex());
         }
         outPacket.encode(cii);
+        // the v272.2 client reads one more byte here and ignores it (result 0x27 at 0x1423CB7EF)
+        outPacket.encodeByte(0);
 
         return outPacket;
     }

@@ -2,6 +2,7 @@ package net.swordie.ms.client.jobs.adventurer.warrior;
 
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.skills.ExtraSkillInfo;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
@@ -13,6 +14,7 @@ import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.jobs.adventurer.Beginner;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.UserLocal;
+import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.life.mob.Mob;
@@ -27,7 +29,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import static net.swordie.ms.client.character.skills.SkillStat.*;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
@@ -50,6 +51,8 @@ public class Warrior extends Beginner {
 
     private static final int[] BLITZ_BURSTS = {BLITZ_BURST, BLITZ_BURST_2, BLITZ_BURST_3};
 
+    private static final int EXTRA_ATTACK_UNK = 1;
+
     private long nextBlitzBurst;
     private Set<Integer> blitzBurstTargets = Set.of();
 
@@ -57,18 +60,30 @@ public class Warrior extends Beginner {
         super(chr);
     }
 
-    /** Blitz Burst before the other final attacks: one request per attack, as GMS answers each attack once. */
+    /** Blitz Burst registers itself (its Skill.wz extraSkillInfo names itself); its own attack registers nothing more. */
     @Override
-    public int getFinalAttackSkill(AttackInfo attackInfo) {
-        int burst = blitzBurst(attackInfo);
-        return burst != 0 ? burst : super.getFinalAttackSkill(attackInfo);
+    public boolean registersExtraSkills(int skillId) {
+        return isBlitzBurst(skillId) || super.registersExtraSkills(skillId);
     }
 
-    /** Blitz Burst: a direct attack of its skill list that lands readies the stab, once per cooltimeMS. */
-    private int blitzBurst(AttackInfo attackInfo) {
+    @Override
+    public void afterAttackDamage(Client c, AttackInfo attackInfo) {
+        blitzBurst(attackInfo);
+        super.afterAttackDamage(c, attackInfo);
+    }
+
+    private static boolean isBlitzBurst(int skillId) {
+        return Arrays.stream(BLITZ_BURSTS).anyMatch(burst -> burst == skillId);
+    }
+
+    /**
+     * Blitz Burst: a direct attack of its skill list that lands has the client make the stab at the enemies it hit, once
+     * per cooltimeMS. The stab is an extra skill: 272 0x14592a630 runs only skillType 3 skills as final attacks.
+     */
+    private void blitzBurst(AttackInfo attackInfo) {
         long now = Util.getCurrentTimeLong();
         if (attackInfo.mobAttackInfo.isEmpty() || now < nextBlitzBurst) {
-            return 0;
+            return;
         }
         for (int burst : BLITZ_BURSTS) {
             int slv = chr.getSkillLevel(burst);
@@ -77,19 +92,26 @@ public class Warrior extends Beginner {
             }
             SkillInfo si = SkillData.getSkillInfoOrLog(burst, "Blitz Burst");
             if (si == null) {
-                return 0;
+                return;
+            }
+            List<Integer> hits = attackInfo.mobAttackInfo.stream()
+                    .filter(mai -> mai.mob != null && !mai.mobDies && mai.mob.getHp() > 0)
+                    .map(mai -> mai.mobId).distinct().limit(si.getValue(mobCount, slv)).toList();
+            if (hits.isEmpty()) {
+                return;
             }
             nextBlitzBurst = now + si.getValue(cooltimeMS, slv);
-            blitzBurstTargets = attackInfo.mobAttackInfo.stream().map(mai -> mai.mobId).collect(Collectors.toSet());
-            return burst;
+            blitzBurstTargets = Set.copyOf(hits);
+            chr.write(FieldPacket.registerExtraSkill(burst,
+                    new ExtraSkillInfo(burst, chr.getPosition(), chr.isLeft(), 0, EXTRA_ATTACK_UNK).withTargets(hits)));
+            return;
         }
-        return 0;
     }
 
     /** The stab lands only on its trigger's hits (String.wz 500001016) inside its Skill.wz box, up to mobCount. */
     @Override
     public void keepLandingHits(AttackInfo attackInfo) {
-        if (Arrays.stream(BLITZ_BURSTS).noneMatch(burst -> burst == attackInfo.skillId)) {
+        if (!isBlitzBurst(attackInfo.skillId)) {
             return;
         }
         Set<Integer> targets = blitzBurstTargets;

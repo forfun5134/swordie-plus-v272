@@ -510,7 +510,7 @@ public class Mechanic extends Citizen {
         Option o1 = new Option();
         int diceThrow1 = new Random().nextInt(6) + 1;
         int diceThrow2 = new Random().nextInt(6) + 1;
-        int diceThrow3 = 1;
+        int diceThrow3 = NO_THIRD_DIE;
         boolean loaded = chr.hasSkill(Job.LOADED_DICE);
         if (loaded) {
             diceThrow3 = loadedDiceFace();
@@ -523,10 +523,10 @@ public class Mechanic extends Citizen {
             o1.nOption = doubleDownValue(diceThrow1, diceThrow2);
             o1.dOption = tsm.throwDice(diceThrow1, diceThrow2);
         }
-        if (diceThrow1 == 1 || diceThrow2 == 1 || diceThrow3 == 1) {
+        if (doubleDownHalvesCooldown(diceThrow1, diceThrow2, diceThrow3)) {
             chr.reduceSkillCoolTime(skillId, (1000 * si.getValue(cooltime, slv)) / 2);
         }
-        if (diceThrow1 != 1 || diceThrow2 != 1 || diceThrow3 != 1) {
+        if (!doubleDownAllOnes(diceThrow1, diceThrow2, diceThrow3)) {
             o1.rOption = skillId;
             o1.tOption = si.getValue(time, slv);
             putDice(tsm, o1);

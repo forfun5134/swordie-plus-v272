@@ -12,12 +12,14 @@ STAGES = {
     800024280: (5, "Excellent. Good work.", TEST_OF_ANGUISH),
 }
 
-stage, line, nextField = STAGES[sm.getFieldID()]
-sm.setQuestEx(TEST_OF_INSIGHT, "stage", str(stage))
-sm.setSpeakerType(4)
-sm.setSpeakerID(parentID)
-sm.setParam(PARAM_5)
-sm.setInnerOverrideSpeakerTemplateID(KAPPA)
-sm.sendNext(line)
-sm.warp(nextField)
+row = STAGES.get(sm.getFieldID())
+if row is not None:
+    stage, line, nextField = row
+    sm.setQuestEx(TEST_OF_INSIGHT, "stage", str(stage))
+    sm.setSpeakerType(4)
+    sm.setSpeakerID(parentID)
+    sm.setParam(PARAM_5)
+    sm.setInnerOverrideSpeakerTemplateID(KAPPA)
+    sm.sendNext(line)
+    sm.warp(nextField)
 sm.dispose()

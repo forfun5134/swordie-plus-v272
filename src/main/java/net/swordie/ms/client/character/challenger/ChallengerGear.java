@@ -224,25 +224,29 @@ public final class ChallengerGear {
         return grant(chr, batches);
     }
 
-    /** Gives the two updates and records the claim once the items are in the inventory. */
+    /**
+     * Records the claim, then gives the two updates. A claim that can't be saved gives nothing, so a database failure
+     * can't let the account claim twice.
+     */
     static boolean grant(Char chr, List<List<Item>> batches) {
         List<Item> all = new ArrayList<>(batches.get(0));
         all.addAll(batches.get(1));
         if (!InventoryModule.canHold(chr, all)) {
             return false;
         }
+        if (!ledger.write(accountId(chr), LEDGER_KIND, KEY, SwordieCoinRewards.EVER, 1)) {
+            log.error("Challenger gear of character {} not given: its claim could not be saved", chr.getId());
+            return false;
+        }
         ScriptManagerImpl sm = chr.getScriptManager();
         sm.setQRValue(RECORD, KEY, "e");
         if (!give(chr, batches.get(0))) {
-            log.error("Challenger gear of character {} not given: the first update did not fit", chr.getId());
+            log.error("Challenger gear of character {} claimed but not given: the first update did not fit", chr.getId());
             return false;
         }
         sm.setQRValue(RECORD, KEY, "1");
         if (!give(chr, batches.get(1))) {
             log.error("Challenger gear of character {}: the second update did not fit", chr.getId());
-        }
-        if (!ledger.write(accountId(chr), LEDGER_KIND, KEY, SwordieCoinRewards.EVER, 1)) {
-            log.error("Challenger gear of character {} given but its claim was not saved", chr.getId());
         }
         for (List<Item> batch : batches) {
             List<Tuple<Integer, Integer>> shown = batch.stream().map(i -> new Tuple<>(i.getItemId(), 1)).toList();

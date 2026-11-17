@@ -179,7 +179,7 @@ public class Pirate extends Beginner {
                     diceThrow2 = new Random().nextInt(4) + 4;
                 }
 
-                int diceThrow3 = 1;
+                int diceThrow3 = NO_THIRD_DIE;
                 if (chr.hasSkill(Job.LOADED_DICE)) {
                     diceThrow3 = loadedDiceFace();
                     showLoadedDiceRoll(diceThrow1, diceThrow2, diceThrow3);
@@ -195,7 +195,7 @@ public class Pirate extends Beginner {
                     o1.nOption = doubleDownValue(diceThrow1, diceThrow2);
                     o1.dOption = tsm.throwDice(diceThrow1, diceThrow2);
                 }
-                if (diceThrow1 == 1 || diceThrow2 == 1 || diceThrow3 == 1) {
+                if (doubleDownHalvesCooldown(diceThrow1, diceThrow2, diceThrow3)) {
                     chr.reduceSkillCoolTime(skillId, (1000 * si.getValue(cooltime, slv)) / 2);
                 }
                 // Saving Grace Hyper Passive Skill
@@ -204,7 +204,7 @@ public class Pirate extends Beginner {
                         chr.resetSkillCoolTime(skillId);
                     }
                 }
-                if (diceThrow1 == 1 && diceThrow2 == 1 && diceThrow3 == 1) {
+                if (doubleDownAllOnes(diceThrow1, diceThrow2, diceThrow3)) {
                     return;
                 }
                 o1.rOption = skillId;

@@ -23,15 +23,17 @@ if field.getId() == NEGLECTED_CEMETARY:
     sm.sendNext("...So, this is the Land of the Dead?")
     sm.sendSay("I've seen spookier. Let's keep moving.")
     sm.lockInGameUI(False, True)
-first, interval, waves = HUNTS[field.getId()]
-sm.createClock(0, 0, FIGHT_SECONDS)
-sm.sendDelay(first)
-for wave in range(waves):
-    if wave > 0:
-        sm.sendDelay(interval)
-    for i in range(WAVE_SIZE):
-        pos = field.getRandomPosOnWalkableFoothold(30, False)
-        sm.spawnMob(LOST_SPECTER, pos.getX(), pos.getY())
-sm.sendDelay(LAST_WAVE_TO_EXIT)
-sm.warp(GRAVE_OF_THE_WANDERING_DEAD, 0)
+row = HUNTS.get(field.getId())
+if row is not None:
+    first, interval, waves = row
+    sm.createClock(0, 0, FIGHT_SECONDS)
+    sm.sendDelay(first)
+    for wave in range(waves):
+        if wave > 0:
+            sm.sendDelay(interval)
+        for i in range(WAVE_SIZE):
+            pos = field.getRandomPosOnWalkableFoothold(30, False)
+            sm.spawnMob(LOST_SPECTER, pos.getX(), pos.getY())
+    sm.sendDelay(LAST_WAVE_TO_EXIT)
+    sm.warp(GRAVE_OF_THE_WANDERING_DEAD, 0)
 sm.dispose()

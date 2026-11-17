@@ -655,8 +655,13 @@ public class SkillConstants {
             case 500061013: return 400051036; // Infinity Spell
             case 500061014: return 400041048; // Sage: Clone Rampage
             case 500061016: return 400031053; // Silhouette Mirage
+            case 500061018: return 400031037; // Obsidian Barrier
+            case 500061019: return 400031038; // Obsidian Barrier (Deluge)
+            case 500061020: return 400031039; // Obsidian Barrier (Burst)
+            case 500061021: return 400031040; // Obsidian Barrier (Torrent)
             case 500061033: return 400031030; // Gale Barrier
             case 500061036: return 400051007; // Lightning Cascade
+            case 500061041: return 400021012; // Elemental Barrage
             case 500061046: return 400031007; // Spirit of Elluel
             case 500061054: return 400011112; // Revenant
             case 500061059: return 400041029; // Core Overload
@@ -669,7 +674,20 @@ public class SkillConstants {
             case 500061072: return 400021139; // Nature's Grace
             case 500061074: return 400021142; // Shine
             case 500061075: return 400021149; // Savior's Circle
+            case 500061081: return 400011026; // Shogetsu Form
             default: return skillID;
+        }
+    }
+
+    /** The skill a character holds for a boosted cast's base skill: the base itself, or the family skill for sub-casts */
+    public static int getHexaBoostLearnedSkill(int baseSkillID) {
+        switch (baseSkillID) {
+            case Pathfinder.OBSIDIAN_BARRIER_DELUGE:
+            case Pathfinder.OBSIDIAN_BARRIER_BURST:
+            case Pathfinder.OBSIDIAN_BARRIER_TORRENT:
+                return Pathfinder.OBSIDIAN_BARRIER_NONE;
+            default:
+                return baseSkillID;
         }
     }
 
@@ -3612,7 +3630,10 @@ public class SkillConstants {
             case 2241003: // HEXA Blizzard
                 return 2221007; // Blizzard
             case 2241010: // HEXA Lightning Orb
-                return 2221052; // Lightning Orb
+            case IceLightning.HEXA_LIGHTNING_ORB:
+                return IceLightning.LIGHTNING_ORB;
+            case IceLightning.HEXA_FROZEN_ORB:
+                return IceLightning.FROZEN_ORB;
             case 5140004: // HEXA Sea Serpent
                 return 5100017; // Sea Serpent
             case 5141009: // HEXA Nautilus Strike

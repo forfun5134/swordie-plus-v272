@@ -619,8 +619,9 @@ public class SkillHandler {
             // a HEXA-boosted 5th job skill without its own handling runs as the skill it replaces
             int handlerSkillId = SkillConstants.getHexaBoostBaseSkill(skillID);
             int handlerSlv = slv;
-            if (handlerSkillId != skillID && chr.hasSkill(handlerSkillId)) {
-                handlerSlv = chr.getSkillLevel(handlerSkillId);
+            int learnedSkillId = SkillConstants.getHexaBoostLearnedSkill(handlerSkillId);
+            if (handlerSkillId != skillID && chr.hasSkill(learnedSkillId)) {
+                handlerSlv = chr.getSkillLevel(learnedSkillId);
                 skillUseInfo.skillID = handlerSkillId;
                 skillUseInfo.slv = handlerSlv;
             } else {
@@ -1222,19 +1223,7 @@ public class SkillHandler {
 
         shootObjectSkillInfo.setEncodeExtra(inPacket.decodeByte() != 0);
         if (shootObjectSkillInfo.isEncodeExtra()) {
-            shootObjectSkillInfo.extraEncodeInt1 = inPacket.decodeInt();
-            shootObjectSkillInfo.extraEncodeInt2 = inPacket.decodeInt();
-            shootObjectSkillInfo.extraEncodeInt3 = inPacket.decodeInt();
-            shootObjectSkillInfo.extraEncodeInt4 = inPacket.decodeInt();
-            shootObjectSkillInfo.extraEncodeInt5 = inPacket.decodeInt();
-            shootObjectSkillInfo.extraEncodeInt6 = inPacket.decodeInt();
-            shootObjectSkillInfo.extraEncodeByte = inPacket.decodeByte();
-            shootObjectSkillInfo.extraEncodeInt7 = inPacket.decodeInt();
-            shootObjectSkillInfo.extraEncodeByte2 = inPacket.decodeByte();
-            shootObjectSkillInfo.extraEncodeLong1 = inPacket.decodeLong();
-            shootObjectSkillInfo.extraEncodeInt8 = inPacket.decodeInt();
-            shootObjectSkillInfo.extraEncodeInt9 = inPacket.decodeInt();
-            inPacket.decodeByte(); // v271: one more byte in this block
+            ShootObjectRequest.decodeRecord(inPacket, shootObjectSkillInfo);
         }
         for (int i = 0; i < 8; i++) {
             inPacket.decodeInt();

@@ -8,10 +8,11 @@ sm.setSpeakerType(3)
 sm.setParam(4)
 sm.setInnerOverrideSpeakerTemplateID(PROTECTOR_GENERAL)
 used = sm.sendAskNumber("You currently have #b%d#k of the #i2833474:# #b#t2833474:##k item.\r\nHow many entry passes do you want to use?" % held, held, 1, held)
+used = sm.consumeItem(SILVER_ENTRY_PASS, used)
+if used == 0:
+    sm.dispose()
 kept = sm.getQuestEx(ENTRY_PASSES, "silverCnt")
 total = (int(kept) if kept else 0) + used
 sm.setQuestEx(ENTRY_PASSES, "silverCnt", str(total))
-chr.consumeItem(SILVER_ENTRY_PASS, used, False)
 sm.systemMessage("Used Silver Entry Pass x%d. (Total: %d)" % (used, total))
-sm.showQuestItemEffect(SILVER_ENTRY_PASS, -used)
 sm.dispose()

@@ -94,6 +94,7 @@ public class CastCostOrderTest {
         Char chr = character();
         Assert.assertTrue(new Hayato(chr).setsCooltimeAfterSkill(41121001));
         Assert.assertTrue(new Hayato(chr).setsCooltimeAfterSkill(Hayato.SHOGETSU_FORM));
+        Assert.assertTrue(new Hayato(chr).setsCooltimeAfterSkill(Hayato.HEXA_SHOGETSU_FORM));
         Assert.assertTrue(new Kanna(chr).setsCooltimeAfterSkill(42121053));
         Assert.assertTrue(new Kanna(chr).setsCooltimeAfterSkill(42001003));
         Assert.assertTrue(new Kanna(chr).setsCooltimeAfterSkill(Job.PRINCESS_SAKUNOS_BLESSING));

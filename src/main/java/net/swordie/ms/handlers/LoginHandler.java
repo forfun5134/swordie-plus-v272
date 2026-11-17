@@ -198,7 +198,7 @@ public class LoginHandler {
         try {
             quickLogin = Login.quickLogin(chr);
         } catch (Exception e) {
-            log.error("[Login] Quick Login entry for " + chr.getName(), e);
+            log.error("[Login] Quick Login entry for " + (chr == null ? "no character" : chr.getName()), e);
             chr = null;
             quickLogin = Login.quickLogin(null);
         }

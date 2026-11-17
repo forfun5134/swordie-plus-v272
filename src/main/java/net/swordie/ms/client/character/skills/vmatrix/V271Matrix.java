@@ -454,37 +454,21 @@ public class V271Matrix {
         encode(entries(chr), outPacket);
     }
 
-    static OutPacket update(List<CoreEntry> entries) {
-        return update(entries, OptionalInt.empty());
-    }
+    /** The notice every GMS v272 MATRIX_UPDATE names after its flag: none */
+    private static final int NO_NOTICE = 0;
 
-    /** With a notice the client shows message 0x6dff */
-    private static OutPacket update(List<CoreEntry> entries, OptionalInt notice) {
+    /** GMS v272 sets the notice flag on every MATRIX_UPDATE, core requests and job advancements alike */
+    static OutPacket update(List<CoreEntry> entries) {
         OutPacket outPacket = new OutPacket(OutHeader.MATRIX_UPDATE);
         encode(entries, outPacket);
-        outPacket.encodeByte(notice.isPresent());
-        if (notice.isPresent()) {
-            outPacket.encodeInt(notice.getAsInt());
-        }
+        outPacket.encodeByte(true);
+        outPacket.encodeInt(NO_NOTICE);
         return outPacket;
     }
 
     public static OutPacket update(Char chr) {
         load();
         return update(entries(chr));
-    }
-
-    /** At a job advancement GMS sends the cores with the notice flag set and notice 0. */
-    public static OutPacket jobChangeUpdate(Char chr) {
-        load();
-        return jobChangeUpdate(entries(chr));
-    }
-
-    /** The notice a job advancement's MATRIX_UPDATE names: none */
-    private static final int NO_NOTICE = 0;
-
-    static OutPacket jobChangeUpdate(List<CoreEntry> entries) {
-        return update(entries, OptionalInt.of(NO_NOTICE));
     }
 
     /** MATRIX_RESULT 505: B4 type, B4 code; code 0 bodies: 0 (4), 1 (4 item, 4 count, 1 opened, 4 core), 2 (4 core, 4 level), 3 (4 core), 4 and 5 (4 core) */

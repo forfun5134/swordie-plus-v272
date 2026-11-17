@@ -3,6 +3,7 @@ package net.swordie.ms.client.jobs.sengoku;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
+import net.swordie.ms.client.character.hexa.HexaModule;
 import net.swordie.ms.client.character.info.HitInfo;
 import net.swordie.ms.client.character.items.BodyPart;
 import net.swordie.ms.client.character.items.Item;
@@ -23,6 +24,7 @@ import net.swordie.ms.connection.packet.UserPacket;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.QuestConstants;
+import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.Position;
@@ -114,6 +116,7 @@ public class Hayato extends Job {
 
     // V
     public static final int SHOGETSU_FORM = 400011026;
+    public static final int HEXA_SHOGETSU_FORM = 500061081;
     public static final int CRASHING_TIDE = 400011029;
     public static final int LIGHT_CUTTER = 400011104;
     public static final int WAILING_HEAVENS = 400011138;
@@ -189,7 +192,7 @@ public class Hayato extends Job {
 
     @Override
     public boolean setsCooltimeAfterSkill(int skillId) {
-        return isClassJobSkill(skillId) || skillId == SHOGETSU_FORM || skillId == PRINCESS_SAKUNOS_BLESSING;
+        return isClassJobSkill(skillId) || SkillConstants.getHexaBoostBaseSkill(skillId) == SHOGETSU_FORM || skillId == PRINCESS_SAKUNOS_BLESSING;
     }
 
     public static boolean isBattouSkill(int skillId) {
@@ -525,14 +528,16 @@ public class Hayato extends Job {
                 // replaces Akatsuki for its time and enters Noto
                 tsm.removeStatsBySkill(AKATSUKI_SAMURAI);
                 tsm.sendResetStatPacket();
-                int dur = si.getValue(time, slv);
-                tsm.putCharacterStatValue(IndiePMdR, new Option(si.getValue(indiePMdR, slv), skillId, dur));
-                tsm.putCharacterStatValue(IndieIgnoreMobpdpR, new Option(si.getValue(indieIgnoreMobpdpR, slv), skillId, dur));
+                SkillInfo formInfo = HexaModule.getBoostedSkill(chr, HEXA_SHOGETSU_FORM) != null
+                        ? SkillData.getSkillInfoById(HEXA_SHOGETSU_FORM) : si;
+                int dur = formInfo.getValue(time, slv);
+                tsm.putCharacterStatValue(IndiePMdR, new Option(formInfo.getValue(indiePMdR, slv), skillId, dur));
+                tsm.putCharacterStatValue(IndieIgnoreMobpdpR, new Option(formInfo.getValue(indieIgnoreMobpdpR, slv), skillId, dur));
                 // GMS also: its loop effect, floating and no knock-back for the form's time
                 tsm.putCharacterStatValue(IndieLoopEffect, new Option(chr.getId(), skillId, dur));
                 tsm.putCharacterStatValue(IndieFloating, new Option(1, skillId, dur));
                 tsm.putCharacterStatValue(IndieNoKnockBack, new Option(1, skillId, dur));
-                int notoSec = si.getValue(subTime, slv);
+                int notoSec = formInfo.getValue(subTime, slv);
                 tsm.putCharacterStatValue(IndieFloating, new Option(1, NOTO, notoSec), true);
                 tsm.sendSetStatPacket();
                 notoUntil = System.currentTimeMillis() + notoSec * 1000L;

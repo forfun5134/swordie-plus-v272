@@ -32,6 +32,18 @@ public class RemoteHitShootObjectV272Test {
                 UserRemote.hit(owner(), hit));
     }
 
+    /** GMS v272 2026-11-13 2046 Channel 1 (2).txt 20:50:26.548: a monster's touch for 0 goes out in full, not as a miss. */
+    @Test
+    public void zeroDamageHitMatchesGms() {
+        HitInfo hit = new HitInfo();
+        hit.hpDamage = 0;
+        hit.templateID = 8641000;
+        hit.action = 1;
+        hit.mobID = 48411300;
+        assertBytes("A304 34120000 FF 00000000 00 00 00 E8D98300 01 A4B2E202 00000000 00000000 00 00 00000000",
+                UserRemote.hit(owner(), hit));
+    }
+
     /** 0x145c11f60: the reflect block reads byte, int, int (0x145c122bf, a byte in 271.5), short, short. */
     @Test
     public void reflectedHitCarriesItsActionAsTheIntTheV272ClientReads() {

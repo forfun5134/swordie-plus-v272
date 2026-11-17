@@ -20,6 +20,12 @@ STORIES = {
     2: (34120, 450001000, "#face0#It doesn't look like you've started the #rVanishing Journey#k quest yet.\r\nDo you want to go to #bKao#k and start the story now?"),
 }
 
+# only HyperBlinkTutorial starts this, with action and entry; started bare it just closes
+try:
+    action
+except NameError:
+    action = entry = None
+
 sm.setSpeakerType(3)
 sm.setInnerOverrideSpeakerTemplateID(SPIEGELETTE)
 if action == "greet":

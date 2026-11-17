@@ -3,6 +3,8 @@ package net.swordie.ms.client.jobs.sengoku;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.client.character.skills.BypassCooldownCheckType;
+import net.swordie.ms.client.character.skills.SkillUseSource;
 import net.swordie.ms.client.character.skills.SkillStat;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
@@ -32,6 +34,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -47,6 +50,7 @@ public class HayatoAttackTest {
     private static final int AFTERIMAGE_SECONDS = 5;
     private static final Position AFTERIMAGE_PLACE = new Position(-925, 136);
     private static final int AFTERIMAGE_PACKED = 8977507;
+    private static final int HEXA_FULL_MOONS_RAGE_AKATSUKI_MS = 15000;
 
     private final List<OutPacket> sent = new ArrayList<>();
     private Char chr;
@@ -70,6 +74,7 @@ public class HayatoAttackTest {
         akatsuki.getSkillStatInfo().put(SkillStat.indiePMdR, String.valueOf(AKATSUKI_FINAL_DAMAGE));
         akatsuki.getSkillStatInfo().put(SkillStat.indieIgnoreMobpdpR, String.valueOf(AKATSUKI_IGNORE_DEFENSE));
         define(Hayato.CROSSING_DRAW, testOffsets);
+        define(Hayato.HEXA_FULL_MOONS_RAGE, testOffsets);
         define(Hayato.AFTERIMAGE_SLASH, testOffsets).getSkillStatInfo().put(SkillStat.time, String.valueOf(AFTERIMAGE_SECONDS));
         offsets.set(null, testOffsets);
 
@@ -102,6 +107,7 @@ public class HayatoAttackTest {
         offsets.set(null, savedOffsets);
         SkillData.getSkillInfos().remove(Hayato.AKATSUKI_SAMURAI);
         SkillData.getSkillInfos().remove(Hayato.CROSSING_DRAW);
+        SkillData.getSkillInfos().remove(Hayato.HEXA_FULL_MOONS_RAGE);
         SkillData.getSkillInfos().remove(Hayato.AFTERIMAGE_SLASH);
     }
 
@@ -157,6 +163,25 @@ public class HayatoAttackTest {
         assertTrue(hayato.registersExtraSkills(Hayato.AFTERIMAGE_SLASH_RETURN));
         assertTrue(hayato.registersExtraSkills(Hayato.HEXA_AFTERIMAGE_SLASH_RETURN));
         assertNull(tsm.getOptByCTSAndSkill(IndieCalcDamageStat, Hayato.AFTERIMAGE_SLASH));
+    }
+
+    @Test
+    public void theHexaFullMoonsRageDrawsLikeTheSkillItReplaces() {
+        hayato.handleSkillPrepareStart(chr, Hayato.HEXA_FULL_MOONS_RAGE, new SkillUseInfo());
+
+        verify(chr).setSkillCooldown(Hayato.FULL_MOONS_RAGE, 1);
+        assertNotNull(tsm.getOptByCTSAndSkill(IndieBuffIcon, Hayato.HEXA_FULL_MOONS_RAGE));
+        assertNotNull(tsm.getOptByCTSAndSkill(IndieAntiMagicShell, Hayato.HEXA_FULL_MOONS_RAGE));
+        assertEquals(BypassCooldownCheckType.BypassCheckAndCooldown, hayato.canBypassCooldownCheck(
+                Hayato.HEXA_FULL_MOONS_RAGE, new AttackInfo(), new SkillUseInfo(), SkillUseSource.AttackUseRequest));
+        int from = sent.size();
+
+        hayato.handleAttack(client, attack(Hayato.HEXA_FULL_MOONS_RAGE, AFTERIMAGE_PLACE));
+
+        assertEquals(List.of((int) OutHeader.TEMPORARY_STAT_SET.getValue(), (int) OutHeader.TEMPORARY_STAT_RESET.getValue()),
+                headersSince(from));
+        assertEquals(HEXA_FULL_MOONS_RAGE_AKATSUKI_MS, tsm.getOptByCTSAndSkill(IndiePMdR, Hayato.AKATSUKI_SAMURAI).tOption);
+        assertNull(tsm.getOptByCTSAndSkill(IndieBuffIcon, Hayato.HEXA_FULL_MOONS_RAGE));
     }
 
     @Test

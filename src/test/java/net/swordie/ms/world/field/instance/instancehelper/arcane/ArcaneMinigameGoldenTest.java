@@ -56,12 +56,12 @@ public class ArcaneMinigameGoldenTest {
     @Test
     public void gimmicksMatchGms() {
         // 23:52:26.327 erdaGain, 23:53:30.278 erdaLoss
-        assertBytes("8109 01000000 21000000 32010000 00000000 C4090000 88FFFFFF 80FFFFFF 78000000 05000000 E6FEFFFF 2F000000",
+        assertBytes("8009 01000000 21000000 32010000 00000000 C4090000 88FFFFFF 80FFFFFF 78000000 05000000 E6FEFFFF 2F000000",
                 ErdaSpectrumFieldPacket.erdaGimmick(ErdaSpectrumFieldPacket.GIMMICK_ERDA_GAIN, 306,
                         ErdaSpectrumInstanceHelper.GAIN_MS, ErdaSpectrumInstanceHelper.GAIN_LEFT,
                         ErdaSpectrumInstanceHelper.GAIN_TOP, ErdaSpectrumInstanceHelper.GAIN_RIGHT,
                         ErdaSpectrumInstanceHelper.GAIN_BOTTOM, -282, 47));
-        assertBytes("8109 01000000 1F000000 38010000 00000000 B80B0000 88FFFFFF 66FFFFFF 78000000 05000000 12000000 2F000000",
+        assertBytes("8009 01000000 1F000000 38010000 00000000 B80B0000 88FFFFFF 66FFFFFF 78000000 05000000 12000000 2F000000",
                 ErdaSpectrumFieldPacket.erdaGimmick(ErdaSpectrumFieldPacket.GIMMICK_ERDA_LOSS, 312,
                         ErdaSpectrumInstanceHelper.LOSS_MS, ErdaSpectrumInstanceHelper.LOSS_LEFT,
                         ErdaSpectrumInstanceHelper.LOSS_TOP, ErdaSpectrumInstanceHelper.LOSS_RIGHT,

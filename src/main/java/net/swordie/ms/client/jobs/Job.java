@@ -1033,6 +1033,17 @@ public abstract class Job {
     }
 
     /** a Double Down roll's two dice, shown to the caster and the map */
+    protected static final int NO_THIRD_DIE = 0;
+
+    /** Double Down halves its cooldown when a rolled die shows 1; the third die exists only with Loaded Dice. */
+    protected static boolean doubleDownHalvesCooldown(int first, int second, int third) {
+        return first == 1 || second == 1 || third == 1;
+    }
+
+    protected static boolean doubleDownAllOnes(int first, int second, int third) {
+        return first == 1 && second == 1 && (third == NO_THIRD_DIE || third == 1);
+    }
+
     /** Double Down's roll: one die, or two (first * 10 + second) when the prop chance gave the second one. */
     protected static int doubleDownValue(int first, int second) {
         return second == 0 ? first : first * 10 + second;
@@ -2533,7 +2544,7 @@ public abstract class Job {
         // If Attack request is by dragon, should only bypass the cooldown for the consecutive attacks. Not the begin attack
         if (source.isAttackRequest()
                 && attackInfo.skillId != Evan.DARK_FOG
-                && attackInfo.skillId != Evan.ELEMENTAL_BARRAGE
+                && SkillConstants.getHexaBoostBaseSkill(attackInfo.skillId) != Evan.ELEMENTAL_BARRAGE
                 && attackInfo.dragon
                 && attackInfo.dragonAttackStart == 0) {
             return BypassCheckAndCooldown;

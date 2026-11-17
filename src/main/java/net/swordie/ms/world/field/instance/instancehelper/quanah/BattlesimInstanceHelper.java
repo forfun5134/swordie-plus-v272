@@ -12,6 +12,7 @@ import net.swordie.ms.client.character.skills.HologramSkills;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
+import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.SkillStat;
 import net.swordie.ms.loaders.SkillData;
@@ -864,7 +865,7 @@ public class BattlesimInstanceHelper extends InstanceHelper {
             return;
         }
         if (skillId == POTION_SKILL) {
-            if (potionsLeft <= 0) {
+            if (potionsLeft <= 0 || chr.isDead()) {
                 return;
             }
             potionsLeft--;
@@ -1003,10 +1004,19 @@ public class BattlesimInstanceHelper extends InstanceHelper {
     }
 
     private void removeProgramStats(Char chr) {
-        for (ProgramStat ps : programStats) {
-            chr.getTemporaryStatManager().removeIndieStat(ps.stat(), ps.option());
+        removeAndReset(chr.getTemporaryStatManager(), programStats);
+    }
+
+    /** The program stats off the server and the client: the reset goes out with them, not with the next buff that ends. */
+    static void removeAndReset(TemporaryStatManager tsm, List<ProgramStat> stats) {
+        if (stats.isEmpty()) {
+            return;
         }
-        programStats.clear();
+        for (ProgramStat ps : stats) {
+            tsm.removeIndieStat(ps.stat(), ps.option());
+        }
+        stats.clear();
+        tsm.sendResetStatPacket();
     }
 
     record ProgramStat(CharacterTemporaryStat stat, Option option) {
@@ -1147,7 +1157,7 @@ public class BattlesimInstanceHelper extends InstanceHelper {
         if (owned.containsKey(BattlesimProgramEffects.MEMORY_LEAK)) {
             int loss = (int) ((long) chr.getMaxHP() * BattlesimProgramEffects.value(BattlesimProgramEffects.MEMORY_LEAK,
                     SkillStat.u, 1) / FULL_PERCENT);
-            chr.setStatAndSendPacket(Stat.hp, Math.max(1, chr.getHP() - loss));
+            chr.setStatAndSendPacket(Stat.hp, hpAfterLoss(chr.getHP(), loss));
         }
     }
 
@@ -1281,7 +1291,7 @@ public class BattlesimInstanceHelper extends InstanceHelper {
         BattlesimPrograms.Choice c = BattlesimPrograms.choice(choice == 0 ? encounter.first() : encounter.second());
         if (c != null && c.hpPercent() > 0) {
             int loss = (int) ((long) chr.getMaxHP() * c.hpPercent() / FULL_PERCENT);
-            chr.setStatAndSendPacket(Stat.hp, Math.max(1, chr.getHP() - loss));
+            chr.setStatAndSendPacket(Stat.hp, hpAfterLoss(chr.getHP(), loss));
         }
         if (c != null && c.bytes() > 0) {
             addBytes(chr, c.bytes());
@@ -1293,6 +1303,11 @@ public class BattlesimInstanceHelper extends InstanceHelper {
         setConsole(chr, "dn", 1);
         setConsole(chr, "npc", 0);
         chr.write(FieldPacket.closeUI(CONSOLE_UI));
+    }
+
+    /** An HP cost leaves at least 1 HP and never brings a dead character back. */
+    static int hpAfterLoss(int hp, int loss) {
+        return hp <= 0 ? hp : Math.max(1, hp - loss);
     }
 
     static String choiceNotice(BattlesimPrograms.Choice c) {

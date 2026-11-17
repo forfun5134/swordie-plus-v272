@@ -4,6 +4,12 @@ from net.swordie.ms.client.character import BurningGifts
 MAPLE_ADMINISTRATOR = 9010000
 PARAM = 4
 
+# only BurningGifts starts this, with action and gift; started bare it just closes
+try:
+    action
+except NameError:
+    action = gift = None
+
 sm.setSpeakerType(3)
 sm.setParam(PARAM)
 sm.setInnerOverrideSpeakerTemplateID(MAPLE_ADMINISTRATOR)

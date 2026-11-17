@@ -456,7 +456,7 @@ public class UserLocal {
     public static OutPacket userBonusAttackRequest(int skillId, List<Integer> mobObjIdList, int hits, int lightningStrikes,
                                                    Rect rect, boolean left, int delayMs) {
         return userBonusAttackRequest(skillId, mobObjIdList, hits, lightningStrikes, rect, left, delayMs,
-                mobObjIdList.size() <= 0);
+                mobObjIdList.size() <= 0, 0);
     }
 
     /** A bonus attack at the target mob that the client still plays from the character (Wild Hunter's assist). */
@@ -465,11 +465,17 @@ public class UserLocal {
     }
 
     public static OutPacket userBonusAttackRequestOnChar(int skillId, List<Integer> mobObjIdList, int delayMs) {
-        return userBonusAttackRequest(skillId, mobObjIdList, 0, 0, null, true, delayMs, true);
+        return userBonusAttackRequest(skillId, mobObjIdList, 0, 0, null, true, delayMs, true, 0);
+    }
+
+    /** A bonus attack that carries the skill of the attack that set it off (GMS: Ren's Thousand Blossom Flurry EX). */
+    public static OutPacket userBonusAttackRequestFrom(int skillId, List<Integer> mobObjIdList, int triggerSkillId) {
+        return userBonusAttackRequest(skillId, mobObjIdList, 0, 0, null, true, 0, mobObjIdList.size() <= 0, triggerSkillId);
     }
 
     private static OutPacket userBonusAttackRequest(int skillId, List<Integer> mobObjIdList, int hits, int lightningStrikes,
-                                                    Rect rect, boolean left, int delayMs, boolean placeOnChrPosition) {
+                                                    Rect rect, boolean left, int delayMs, boolean placeOnChrPosition,
+                                                    int triggerSkillId) {
         OutPacket outPacket = new OutPacket(OutHeader.USER_BONUS_ATTACK_REQUEST);
 
         outPacket.encodeInt(skillId);
@@ -496,7 +502,7 @@ public class UserLocal {
         }
         // client 0x14505edd0 reads one more int for these
         if (skillId == Blaster.AFTERIMAGE_SHOCK_3 || skillId == BladeMaster.KARMA_BLADE_BUFF || skillId == DemonSlayer.NIGHTMARE_FLAMES || skillId == Ren.THOUSAND_BLOSSOM_FLURRY_EX) {
-            outPacket.encodeInt(0); // AfterImage Shock, Karma Blade, Nightmare Flames, Thousand Blossom Flurry EX
+            outPacket.encodeInt(triggerSkillId); // 272 0x145b5d880: AfterImage Shock, Karma Blade, Nightmare Flames, Thousand Blossom Flurry EX
         }
         if (skillId == Blaster.AFTERIMAGE_SHOCK_3) {
             outPacket.encodeByte(false);

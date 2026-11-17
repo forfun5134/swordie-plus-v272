@@ -319,7 +319,7 @@ public class MigrationHandler {
         chr.write(WvsContext.scrollUpgradeFeverTime(LOGIN_SCROLL_FEVER_STATE));
         ContentsGuideRewards.send(chr);
         sendFieldRecords(chr);
-        for (LoginContextPackets.Slot slot : LoginContextPackets.Slot.values()) {
+        for (LoginContextPackets.Slot slot : LoginContextPackets.channelSlots()) {
             LoginContextPackets.write(chr, slot);
         }
         // as GMS, every login: the client otherwise keeps the event list of the character it showed before

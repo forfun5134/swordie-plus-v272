@@ -2,6 +2,10 @@
 
 from net.swordie.ms.world import AfterlandsEvent as A
 from net.swordie.ms.world import SeasonalEvents
+try:
+    NPC
+except NameError:
+    NPC = parentID
 sm.setSpeakerID(NPC)
 
 

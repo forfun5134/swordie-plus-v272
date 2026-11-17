@@ -305,7 +305,7 @@ public class JobSkillCastPinTest {
 
     private static final String ILLIUM = "76 f86d21c7124a037b53f4763d0d26bc2420032cde98b5c915e40f10de48f0da68";
     private static final String BEAST_TAMER = "88 6d7a6b1605ae5fef4711bcca171412724cf9092c2034b9b917b25c95932c6dd6";
-    private static final String MECHANIC = "50 f14af0ca338c2e2fba991263f482c6c3490da5edaa37c1722c533c7f3c30d537";
+    private static final String MECHANIC = "50 9fcc01afea736aefcf7e56d40572866d968f77b3fd92a108a5341c69ed94257e";
     private static final String BATTLE_MAGE = "39 08b3d2377404ceb1e142555dd6ea06e6cd75c53f9e590678f6606d0940f1063c";
     private static final String BISHOP = "67 a5bc6c6af7647f034e3859ef65a79e1dc754772baf1fb705e1b807168d32e328";
     private static final String LARA = "109 3c27a49f17f8c87bdefce1e75d8960e57801254dd9204e03e2f07d53b31bccfb";

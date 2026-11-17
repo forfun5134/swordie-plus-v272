@@ -53,7 +53,7 @@ public class SkillRequestOwnershipTest {
     private static final short REN_LEVEL = 270;
     private static final int SUMMON_OBJECT_ID = 5;
     private static final int SUMMON_LEVEL = 25;
-    private static final int SHOOT_OBJ_BODY_AFTER_SKILL = 67;
+    private static final int SHOOT_OBJ_BODY_AFTER_SKILL = 71;
     private static final int OWNER_ID = 7;
     private static final int LEARNED_LEVEL = 20;
     private static final int CLAIMED_LEVEL = 30;

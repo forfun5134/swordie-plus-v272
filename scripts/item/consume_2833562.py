@@ -9,10 +9,11 @@ sm.setSpeakerType(3)
 sm.setParam(4)
 sm.setInnerOverrideSpeakerTemplateID(MAPLE_ADMINISTRATOR)
 used = sm.sendAskNumber("You currently have #b%d#k of the #i2833562:# #b#t2833562:##k item.\r\nHow many would you like to use?" % held, held, 1, held)
+used = sm.consumeItem(QUANAH_CRYSTAL, used)
+if used == 0:
+    sm.dispose()
 kept = sm.getQuestEx(QUANAH_CRYSTALS, "mapaefrag")
 total = (int(kept) if kept else 0) + used * CRYSTALS_PER_ITEM
 sm.setQuestEx(QUANAH_CRYSTALS, "mapaefrag", str(total))
-chr.consumeItem(QUANAH_CRYSTAL, used, False)
 sm.systemMessage("Quanah Crystal x%d used. (Total Owned: %d)" % (used, total))
-sm.showQuestItemEffect(QUANAH_CRYSTAL, -used)
 sm.dispose()

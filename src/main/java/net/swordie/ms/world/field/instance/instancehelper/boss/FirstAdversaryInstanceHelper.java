@@ -30,7 +30,6 @@ public class FirstAdversaryInstanceHelper extends StagedBossHelper {
             .user("Element", -1, 0, 2)
             .user("ElementGuardCount", 0, 0, 3)
             .user("UseGuard", 0, 0, 1)
-            .user("UserIndex", 0, 0, 0)
             .userAlias("DeathCountKey", "DeathCount");
 
     // Power of Order (BossFieldSetInfo.img bossFirstAdversary): the field Gauge (0-1000, starts at 500) drains 5 a

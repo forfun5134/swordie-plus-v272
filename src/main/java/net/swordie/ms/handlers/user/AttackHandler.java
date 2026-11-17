@@ -61,6 +61,7 @@ import net.swordie.ms.life.Familiar;
 import net.swordie.ms.life.Life;
 import net.swordie.ms.life.Summon;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.loaders.FinalAttackData;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Rect;
@@ -249,10 +250,16 @@ public class AttackHandler {
 
     public static void sendFinalAttackRequest(Char chr, AttackInfo attackInfo) {
         int faSkill = attackInfo.skillId == SkillConstants.LEVEL_UP_DAMAGE_SKILL_ID ? 0 : chr.getJobHandler().getFinalAttackSkill(attackInfo);
-        if (faSkill > 0) {
+        if (faSkill > 0 || awaitsFinalAttack(chr, attackInfo)) {
             List<Integer> mobsHit = attackInfo.mobAttackInfo.stream().map(mai -> mai.mobId).collect(Collectors.toList());
             chr.write(FieldPacket.finalAttackRequest(chr, attackInfo.skillId, faSkill, mobsHit));
         }
+    }
+
+    /** 272 0x1457e72c0 queues an entry per attack a learned final attack can follow; 0x1458fd8b0 takes one off for each request, hit or miss. */
+    private static boolean awaitsFinalAttack(Char chr, AttackInfo attackInfo) {
+        return attackInfo.summon == null
+                && FinalAttackData.after(attackInfo.skillId).stream().anyMatch(fa -> chr.getSkillLevel(fa) > 0);
     }
 
     /**

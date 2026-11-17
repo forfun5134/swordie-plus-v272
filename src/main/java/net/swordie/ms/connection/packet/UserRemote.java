@@ -314,15 +314,10 @@ public class UserRemote {
 
         outPacket.encodeInt(chr.getId());
 
-        // a miss flag, then one more byte only when it hit; a miss ends the packet (v271 0x1456a4b80)
-        boolean miss = hitInfo.hpDamage == 0;
         outPacket.encodeByte(hitInfo.type);
         outPacket.encodeInt(hitInfo.hpDamage);
         outPacket.encodeByte(hitInfo.isCrit);
-        outPacket.encodeByte(miss);
-        if (miss) {
-            return outPacket;
-        }
+        outPacket.encodeByte(false); // 272 0x145c11f60: a set flag ends the packet; GMS sends a 0 damage hit in full
         outPacket.encodeByte(false); // unknown flag
         if (hitInfo.type == -8) {
             outPacket.encodeInt(hitInfo.blockSkillId);

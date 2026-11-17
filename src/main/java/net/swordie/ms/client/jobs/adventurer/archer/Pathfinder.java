@@ -18,6 +18,7 @@ import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.*;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.MobConstants;
+import net.swordie.ms.client.character.hexa.HexaModule;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.AssistType;
 import net.swordie.ms.enums.ForceAtomEnum;
@@ -112,6 +113,9 @@ public class Pathfinder extends Archer {
     public static final int OBSIDIAN_BARRIER_TORRENT = 400031040;
     public static final int OBSIDIAN_BARRIER_BURST = 400031039;
     public static final int OBSIDIAN_BARRIER_DELUGE = 400031038;
+    public static final int HEXA_OBSIDIAN_BARRIER_DELUGE = 500061019;
+    public static final int HEXA_OBSIDIAN_BARRIER_BURST = 500061020;
+    public static final int HEXA_OBSIDIAN_BARRIER_TORRENT = 500061021;
     public static final int RELIC_UNBOUND = 400031057;
     public static final int RELIC_UNBOUND_DELUGE_1 = 400031047;
     public static final int RELIC_UNBOUND_DELUGE_2 = 400031048;
@@ -726,6 +730,11 @@ public class Pathfinder extends Archer {
             case OBSIDIAN_BARRIER_DELUGE:
                 si = SkillData.getSkillInfoById(OBSIDIAN_BARRIER_NONE);
                 slv = chr.getSkillLevel(OBSIDIAN_BARRIER_NONE);
+                Skill boostedDeluge = HexaModule.getBoostedSkill(chr, HEXA_OBSIDIAN_BARRIER_DELUGE);
+                if (boostedDeluge != null) {
+                    si = SkillData.getSkillInfoById(HEXA_OBSIDIAN_BARRIER_DELUGE);
+                    slv = boostedDeluge.getCurrentLevel();
+                }
                 o1.nOption = si.getValue(x, slv);
                 o1.rOption = skillId;
                 o1.tOption = si.getValue(time, slv);
@@ -737,7 +746,10 @@ public class Pathfinder extends Archer {
             case OBSIDIAN_BARRIER_TORRENT: // TODO  Repositioning
                 si = SkillData.getSkillInfoById(OBSIDIAN_BARRIER_NONE);
                 slv = chr.getSkillLevel(OBSIDIAN_BARRIER_NONE);
-                AffectedArea aa = AffectedArea.getPassiveAA(chr, skillId, slv);
+                int areaSkillId = skillId == OBSIDIAN_BARRIER_BURST ? HEXA_OBSIDIAN_BARRIER_BURST : HEXA_OBSIDIAN_BARRIER_TORRENT;
+                Skill boostedArea = HexaModule.getBoostedSkill(chr, areaSkillId);
+                AffectedArea aa = boostedArea == null ? AffectedArea.getPassiveAA(chr, skillId, slv)
+                        : AffectedArea.getPassiveAA(chr, areaSkillId, boostedArea.getCurrentLevel());
                 chr.getField().spawnAffectedAreaAndRemoveOld(aa);
                 chr.setSkillCooldown(OBSIDIAN_BARRIER_NONE, chr.getSkillLevel(OBSIDIAN_BARRIER_NONE)); // hardcode-ok
                 relicCost(OBSIDIAN_BARRIER_NONE);

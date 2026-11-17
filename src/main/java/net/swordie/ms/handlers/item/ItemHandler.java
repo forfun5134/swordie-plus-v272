@@ -606,9 +606,7 @@ public class ItemHandler {
                     chr.boxMessage("Could not find one of the symbols.");
                     return;
                 }
-                if (toEq.getSymbolLevel() >= ItemConstants.getMaxSymbolLevel(toEq.getItemId())) {
-                    chr.boxMessage("Your symbol is already at max level.");
-                    chr.write(WvsContext.symbolResult(toEq.getItemId(), SymbolEnhanceMode.Merge));
+                if (refuseMergeAtMaxLevel(chr, toEq)) {
                     return;
                 }
                 chr.consumeItem(fromEq);
@@ -651,6 +649,9 @@ public class ItemHandler {
                     chr.chatMessage("Could not find an arcane symbol to transfer to.");
                     return;
                 }
+                if (refuseMergeAtMaxLevel(chr, toEq)) {
+                    return;
+                }
                 List<Equip> copies = new ArrayList<>();
                 for (Item item : chr.getEquipInventory().getItems()) {
                     if (item instanceof Equip copy && copy.getItemId() == toEq.getItemId()) {
@@ -665,6 +666,15 @@ public class ItemHandler {
                 chr.write(WvsContext.symbolResult(toEq.getItemId(), SymbolEnhanceMode.Merge));
                 break;
         }
+    }
+
+    private static boolean refuseMergeAtMaxLevel(Char chr, Equip symbol) {
+        if (symbol.getSymbolLevel() < ItemConstants.getMaxSymbolLevel(symbol.getItemId())) {
+            return false;
+        }
+        chr.boxMessage("Your symbol is already at max level.");
+        chr.write(WvsContext.symbolResult(symbol.getItemId(), SymbolEnhanceMode.Merge));
+        return true;
     }
 
     /** Use-tab Teleport Rocks (2320000-2329999), client 0x1453bb070: 2 slot, 4 item, target, 4 tick. Used up on a move. */

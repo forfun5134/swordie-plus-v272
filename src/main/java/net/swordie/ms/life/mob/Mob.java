@@ -1948,7 +1948,8 @@ public class Mob extends Life {
             }
         }
         // info/ex mobs (not skeleton) use a mob class (v265 ctor 0x141be1c40, v271 0x141fd0ff0) that reads 4 4 4 1 after
-        // the base init; v271 then reads a flag byte and a position (B8, read either way), then 1 [record]
+        // the base init; v271 then reads a flag byte and a position (B8, read either way), then 1 [record]; 272 reads one
+        // more int after it (0x14233fd95)
         if (mobInfo.isEx() && !mobInfo.isSkeleton() && tid != BossConstants.URSUS_TEMPLATE_ID) {
             outPacket.encodeInt(0);
             outPacket.encodeInt(0);
@@ -1958,6 +1959,7 @@ public class Mob extends Life {
             outPacket.encodeInt(0);
             outPacket.encodeInt(0);
             outPacket.encodeByte(0); // no record
+            outPacket.encodeInt(0);
         }
     }
 

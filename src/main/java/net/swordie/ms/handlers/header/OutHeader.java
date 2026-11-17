@@ -530,8 +530,8 @@ public enum OutHeader {
     SPIRIT_SAVIOR_SAVING_COUNT(2967), // v271 (v265 2816): 0x143704c30 cmp 0xb5f, 4; int -> UI/UIWindow6.img/spiritSavior/savingCount/%d
     // v265 RE: Erda Spectrum fields 220 (OnPacket 0x142bc7c30) and 222 (0x142bca530); 221 is a plain field. Names are guesses
     // v271 RE: 220 dispatcher 0x143193130, 222 dispatcher 0x143195a40
-    FIELD_GIMMICK_CREATE(2433), // v271 0x1434d8ef0 (field router 0x958..0x975): int 1, int type, int id, int char id (0 = all) -> factory 0x14310c6f0; type 31 erdaLoss / 33 erdaGain (0x143129060 / 0x143129ec0): int duration ms, int l, t, r, b, int x, y; 271.5 2393, 272 by the upgrade build map
-    FIELD_GIMMICK_REMOVE(2434), // v271 0x1434d8ef0: int 1, int type, int id, int char id; 0 matches any; 271.5 2394, 272 by the upgrade build map
+    FIELD_GIMMICK_CREATE(2432), // 272 0x1438e0d00 == 0x980 (v271 0x1434d8ef0 (field router 0x958..0x975): int 1, int type, int id, int char id (0 = all) -> factory 0x14310c6f0; type 31 erdaLoss / 33 erdaGain (0x143129060 / 0x143129ec0): int duration ms, int l, t, r, b, int x, y); 271.5 2393
+    FIELD_GIMMICK_REMOVE(2433), // 272 0x1438e0d00 == 0x981 (v271 0x1434d8ef0): int 1, int type, int id, int char id; 0 matches any; 271.5 2394
     ERDA_SPECTRUM_VALUES(2529), // v271 (v265 2420) 0x1431943e0: 220: int time ms, int goal (600000, 10) | 222: int time ms (150000); 271.5 2489
     ERDA_SPECTRUM_STATE(2530), // v271 (v265 2421) 0x143194440: int -> field +0x840; 2 harvest/laser key allowed, 3 collector on (cluster mode), 4 phase end; 271.5 2490
     ERDA_SPECTRUM_GAUGE(2531), // v271: absolute gauge snapshot into field +0x848. 220 (0x1407fa3b0): int charge, int gate swap, int unused, int points, int collector colour | 222 (0x1407fa6b0): int charge, int defeat count, int max defeat count; 271.5 2491, 272 by the upgrade build map
@@ -781,7 +781,7 @@ public enum OutHeader {
     CREATE_FORCE_ATOM(856), // v271 (v265 784): field table 0x1434ac3a0; layout changed (V271 force atom block)
     CREATE_ARK_FORCE_ATOM(857), // v271 (v265 785): field table, as v265
     REMOVE_FORCE_ATOM(858), // v271 (v265 786): field table 0x1434adcc0, as v265; v265 RE 0x1431f90d0 (via 0x142ebc230): int type; 1: faKey, chrId (remove); 2: faKey, chrId (fade); else n keys, chrId
-    GUIDE_FORCE_ATOM(859), // v271 (v265 787): field table 0x1434adca0, as v265; v265 RE 0x1431f9020 (via 0x142ebc210): int faKey, int chrId, then the atom's own reader (type, ...)
+    GUIDE_FORCE_ATOM(859), // 272 0x1438b4850: key, chr, then the atom's own reader (vtable +0x48); GMS Illium relay type 2 = 29 bytes
     SET_ACHIEVE_RATE(861), // v271 (v265 789): field table, 4
     SET_QUICK_MOVE_INFO(862), // v271 (v265 790): field table, as v265
     USER_OPEN_QUICK_MOVE(643), // v271 (v265 619): ctx table, reads as v265; T value: answer to USER_OPEN_QUICK_MOVE_REQUEST
@@ -955,7 +955,7 @@ public enum OutHeader {
     FIELD_PLAYER_GAUGE_LIST(982), // v271 field 0x1434e6990: 4 stamp (server ms tick, an older one is ignored), 4 n, n x (4 char id, 4 value); Limbo erosion per party member
     FIELD_PLAYER_GAUGE_REMOVE(983), // v271 field 0x1434e6c20: 4 stamp, 4 char id (hides that member's entry)
     MOB_PATTERN_RESUME(1002), // v271: field 0x1434e6690 (978..986); 4 mob: clears the "pattern used" flag; 4 mob: clears the "pattern used, waiting for the server" flag the client sets on each use
-    MOB_PATTERN_SYNC(1003), // client 0x14289a0f0: 4 mob, 4 owner, 4 controller, 4 run number, 4 run + 4 n x 4, 4 n x 4 queue, 4 n (<= 100) x (4 key, 4 mob, 4 key, 4 state, 4 cooltime left, 4 shared delay left, 4 value, 4 100, 1, 1, 4)
+    MOB_PATTERN_SYNC(1003), // 272 0x142c66f50: 4 mob, 4 owner, 4 controller, 4 run number, 4 run + 4 n x 4, queue as 1008 (4 n x 4, 4 tail -1, 0x142c678b0), 4 n (<= 100) x (4 key, 4 mob, 4 key, 4 state, 4 cooltime left, 4 shared delay left, 4 value, 4 100, 1, 1, 4)
     MOB_PATTERN_RUN_NUMBER(1005), // client 0x14289aa50 case 0x3d6: 4 mob, 4 run number (+0x28, sent back in the next MOB_REQUEST 0x0e); 981 sets it only when it differs
     MOB_PATTERN_QUEUE(1008), // v271: field 0x1434e6690; 4 mob, 4 n, n x 4 global pattern id; the selector only tries the head; 4 mob, 4 n, n x 4 global pattern id (cat*100000 + diff*1000 + n): the selector only tries the head; empty = no patterns
     RW_ZERO_BUNKER_MOB_BIND(UNVERIFIED_OP), // v265 990; v271 990 is USER_ENTER_FIELD
@@ -1082,7 +1082,7 @@ public enum OutHeader {
     REMOTE_SKILL_PREPARE(UNVERIFIED_OP), // v265 1099; v271 1099 is a pet packet; v271 reader 0x145699030 (remote attacks) changed, number not mapped
     REMOTE_MOVING_SHOOT_ATTACK_PREPARE(UNVERIFIED_OP), // v265 1100; v271 1100 is a pet packet; v271 reader 0x145699030 (remote attacks) changed, number not mapped
     REMOTE_SKILL_CANCEL(1186), // v271 (v265 1101): ta-uremote, reads 4 4
-    REMOTE_HIT(1187), // v271 (v265 1102): 0x1456a4b80; type -12 reads one int more
+    REMOTE_HIT(1187), // 272 0x145c11f60: type, damage, crit, flag (set = ends, never in GMS), byte, record; type -12 reads one int more
     REMOTE_EMOTION(1188), // v271 (v265 1103): 4 4 1
     REMOTE_ANDROID_EMOTION(1189), // v271 (v265 1104): ta-uremote, reads 4 4
     REMOTE_SET_ACTIVE_EFFECT_ITEM(1190), // v265 1105
@@ -1282,7 +1282,7 @@ public enum OutHeader {
     ACTION_LAYER_RELMOVE(1407), // v265 1318
     UNK_940(UNVERIFIED_OP), // v232 1028
     SEND_CLIENT_RESOLUTION(1409), // v271 (v265 1320): local 0x1454a2b10, empty
-    USER_BONUS_ATTACK_REQUEST(1410), // v271 (v265 1321): Out, 0x145600050: 4 skill 4 n 1 4 4, n x (4 4), per-skill extras
+    USER_BONUS_ATTACK_REQUEST(1410), // 272 0x145b5d880: skill, n, byte, int, int, n x (4 4), per-skill extras; GMS Ren 29 bytes, its int = the triggering attack
     USER_RAND_AREA_ATTACK_REQUEST(1411), // v271 (v265 1322): local table, reads 4 4 4 4 4 4 as v265
     USER_EXTRA_ATTACK_REQUEST(1412), // v265 1323
     JAGUAR_ACTIVE(UNVERIFIED_OP), // v265 1324; v271 1324 is ROULETTE_START

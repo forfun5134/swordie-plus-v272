@@ -147,12 +147,16 @@ final class BattlesimFloorEffects {
 
     private void removeStats(Char chr) {
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        if (held.isEmpty()) {
+            return;
+        }
         for (Held h : held) {
             if (tsm.hasStatBySkillId(h.option().rOption)) {
                 tsm.removeIndieStat(h.stat(), h.option());
             }
         }
         held.clear();
+        tsm.sendResetStatPacket();
     }
 
     private static int value(int skill, SkillStat stat) {

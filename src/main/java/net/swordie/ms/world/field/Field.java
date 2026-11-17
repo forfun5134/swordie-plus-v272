@@ -1261,7 +1261,7 @@ public class Field {
         addLife(drop);
         if (!silent) {
             for (Char chr : getCharsReadOnly()) {
-                if (chr.wantsQuestDrop(itemID, quests)) {
+                if (drop.isShownTo(chr) && chr.wantsQuestDrop(itemID, quests)) {
                     chr.write(DropPool.dropEnterField(drop, posFrom, posTo, ownerId, drop.canBePickedUpBy(chr)));
                 }
             }
@@ -1287,7 +1287,7 @@ public class Field {
             }
         }
         for (Char chr : getCharsReadOnly()) {
-            if (chr.wantsQuestDrop(itemID, quests)) {
+            if (drop.isShownTo(chr) && chr.wantsQuestDrop(itemID, quests)) {
                 chr.write(DropPool.dropEnterField(drop, posFrom, drop.getPosition(), drop.getOwnerID(),
                         drop.canBePickedUpBy(chr)));
             }
@@ -2326,7 +2326,7 @@ public class Field {
 
     private void removeOwnerOfExpiredDrops() {
         for (var drop : new HashSet<>(getDrops())) {
-            if (drop.getExpireTime() != null && drop.getExpireTime().isExpired()) {
+            if (!drop.isInstanced() && drop.getExpireTime() != null && drop.getExpireTime().isExpired()) {
                 drop.setOwnerID(0);
             }
         }

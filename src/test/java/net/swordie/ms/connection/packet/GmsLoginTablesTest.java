@@ -30,6 +30,15 @@ public class GmsLoginTablesTest {
     }
 
     @Test
+    public void channelLoginLeavesOutTheChatCommandList() {
+        for (LoginContextPackets.Slot slot : LoginContextPackets.channelSlots()) {
+            for (OutPacket out : GmsLoginTables.packets(slot)) {
+                Assert.assertFalse(slot.name(), PacketBytes.hex(out).replace(" ", "").startsWith("CC0B"));
+            }
+        }
+    }
+
+    @Test
     public void otherSlotsHaveNoTables() {
         Assert.assertTrue(GmsLoginTables.packets(LoginContextPackets.Slot.AFTER_GUILD_RESULT).isEmpty());
     }

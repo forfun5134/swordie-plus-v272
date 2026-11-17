@@ -1,5 +1,6 @@
 package net.swordie.ms.scripts;
 
+import net.swordie.ms.life.npc.NpcMessageType;
 import net.swordie.ms.life.npc.NpcScriptInfo;
 
 import java.util.ArrayList;
@@ -76,7 +77,9 @@ public class ScriptMemory {
      * @param nsi the info to add
      */
     public void addMemoryInfo(NpcScriptInfo nsi) {
-        if (!nsi.getMessageType().isPrevPossible()) {
+        // another script's dispose on this character can reset the info between the send and here
+        NpcMessageType type = nsi.getMessageType();
+        if (type == null || !type.isPrevPossible()) {
             clear();
             return;
         }

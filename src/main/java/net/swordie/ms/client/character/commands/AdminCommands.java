@@ -1361,15 +1361,17 @@ public class AdminCommands {
 
         // a reused test character keeps every earlier class's skills (and the client lists them): drop the 1st-4th
         // job skills of other paths; beginner, link/union/guild (7000-9999) and 5th/6th job skills stay
-        private static void dropOtherPathSkills(Char chr) {
+        static void dropOtherPathSkills(Char chr) {
             List<Skill> drop = new ArrayList<>();
             // V and HEXA skill ids don't say the class: the V Matrix and HEXA data do
             Set<Integer> otherV = V271Matrix.getOtherJobsSkills(chr.getJob());
             Set<Integer> otherHexa = HexaCoreData.getOtherJobsSkills(chr.getJob());
+            Set<Integer> ownHexaRoots = HexaCoreData.getJobSkillRoots(chr.getJob());
             for (Skill s : new ArrayList<>(chr.getSkills())) {
                 int skillJob = s.getSkillId() / 10000;
                 boolean classJob = (skillJob >= 100 && skillJob < 7000) || (skillJob >= 10000 && skillJob < 40000);
-                if ((classJob && !JobConstants.isBeginnerJob(skillJob) && !BindSkills.isOnPath(chr, skillJob))
+                if ((classJob && !JobConstants.isBeginnerJob(skillJob) && !BindSkills.isOnPath(chr, skillJob)
+                        && !ownHexaRoots.contains(skillJob))
                         || otherV.contains(s.getSkillId()) || otherHexa.contains(s.getSkillId())) {
                     drop.add(s);
                 }

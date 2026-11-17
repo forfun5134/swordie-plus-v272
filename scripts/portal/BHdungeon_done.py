@@ -7,7 +7,6 @@ CLEAR_EXP = 4302160
 sm.lockInGameUI(True, True)
 sm.showClearStageExpWindow(CLEAR_EXP)
 sm.completeQuest(LAIR_OF_THE_BLACK_WINGS)
-sm.giveExp(CLEAR_EXP)
 sm.sendDelay(3200)
 sm.playExclSoundWithDownBGM("Field.img/masteryBook/EnchantSuccess", 100)
 sm.blind(True, 255, 0, 0, 0, 500)

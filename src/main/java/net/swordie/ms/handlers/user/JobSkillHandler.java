@@ -54,6 +54,7 @@ import net.swordie.ms.connection.packet.*;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.constants.*;
+import net.swordie.ms.enums.GuideForceAtomType;
 import net.swordie.ms.enums.DebuffObjectType;
 import net.swordie.ms.handlers.Handler;
 import net.swordie.ms.handlers.PsychicLock;
@@ -1418,32 +1419,10 @@ public class JobSkillHandler {
     public static void handleGuideForceAtomForRemote(Char chr, InPacket inPacket) {
         Field field = chr.getField();
 
-        var gfai = new GuideForceAtomInfo();
-        gfai.chrId = chr.getId();
-        gfai.type = inPacket.decodeInt();
-        gfai.faKey = inPacket.decodeInt();
-        gfai.interactionObjId = inPacket.decodeInt();
-        gfai.count = 1;
-
-        gfai.rect = new Rect();
-        switch (gfai.type) {
-            case 1:
-
-                break;
-            case 2:
-                gfai.count = inPacket.decodeInt();
-                gfai.flip = inPacket.decodeByte() != 0;
-                break;
-
-            case 3:
-                gfai.path1 = inPacket.decodeInt();
-                gfai.path2 = inPacket.decodeInt();
-                break;
-
-            default:
-                gfai.rect = inPacket.decodeShortRect();
+        GuideForceAtomInfo gfai = GuideForceAtomRequest.decode(chr.getId(), inPacket);
+        if (GuideForceAtomType.getByVal(gfai.type) == GuideForceAtomType.Mob) {
+            return; // the request's type 4 carries one int; no GMS relay of it shows what the others read
         }
-
         field.broadcastPacket(FieldPacket.guideForceAtom(gfai), chr);
     }
 
@@ -1551,18 +1530,17 @@ public class JobSkillHandler {
 
     @Handler(op = InHeader.JUPITER_THUNDER_CREATE_REQUEST)
     public static void handleJupiterThunderCreateRequest(Char chr, InPacket inPacket) {
-        var skillId = inPacket.decodeInt();
-        var unk1 = inPacket.decodeInt(); // 120
-        var unk2 = inPacket.decodeInt(); // 1
-        var unk3 = inPacket.decodeInt(); // 1
-
-        Rect rect = inPacket.decodeIntRect();
+        var request = JupiterThunderCreateRequest.decode(inPacket);
+        if (!request.isAccepted()) {
+            return;
+        }
+        var skillId = request.skillId;
 
         var slv = chr.getSkillLevel(skillId);
         if (slv <= 0 || chr.hasSkillOnCooldown(skillId)) {
             return;
         }
-        var jupiterThunder = JupiterThunder.getByInfo(chr, skillId, slv, rect, unk1, unk2, unk3);
+        var jupiterThunder = JupiterThunder.getByInfo(chr, skillId, slv, request.firstEntry, request.unk1, request.unk2, JupiterThunderCreateRequest.ENTRIES);
 
         chr.createJupiterThunder(jupiterThunder);
         chr.setSkillCooldown(skillId, slv); // hardcode-ok

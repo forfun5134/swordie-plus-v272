@@ -10,6 +10,7 @@ import net.swordie.ms.util.ResetClock;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -59,6 +60,11 @@ public final class LoginContextPackets {
     }
 
     private LoginContextPackets() {
+    }
+
+    /** The slots a channel login writes; the chat command list goes out on the login connection only, as GMS sends it. */
+    public static List<Slot> channelSlots() {
+        return Arrays.stream(Slot.values()).filter(s -> s != Slot.LOGIN_SERVER_AFTER_SECURITY_CODE).toList();
     }
 
     public static void write(Char chr, Slot slot) {

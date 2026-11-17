@@ -540,10 +540,7 @@ public class Kaiser extends Job {
                 continue;
             }
             MobTemporaryStat mts = mob.getTemporaryStat();
-            List<Option> slows = mts.getIndieStatVals().get(MobStat.IndieSlow);
-            if (slows != null) {
-                slows.removeIf(o -> o.rOption == skillId);
-            }
+            mts.removeIndieOptionsBySkill(MobStat.IndieSlow, skillId);
             Option o = new Option(slow, skillId, (int) TimeUnit.SECONDS.toMillis(subTimeSec) + mai.hitDelay);
             o.setInMillis(true);
             mts.addStatOptionsAndBroadcast(chr, MobStat.IndieSlow, o, mai.hitDelay);

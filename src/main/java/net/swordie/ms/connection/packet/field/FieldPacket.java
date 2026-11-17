@@ -1051,16 +1051,16 @@ public class FieldPacket {
     public static OutPacket openDimensionalMirror() {
         OutPacket outPacket = new OutPacket(OutHeader.DIMENSIONAL_MIRROR);
         // v265 entry (client 0x1411e7320): name, description, int level, int card slot (0-2; any other slot is not
-        // drawn), int required quest, int id, int n, n reward items. Level and quest lock the card. The window draws
-        // at most 5 reward icons per card. Slot 0 is the locked placeholder card.
+        // drawn), int required quest, int id, int n, n reward items (272 0x1413a99b0 reads the same). Level and quest
+        // lock the card. The window draws at most 5 reward icons per card. Slot 0 is the locked Battleground card.
         var slots = DimensionalMirrorType.SLOTS;
         outPacket.encodeInt(slots.length);
         for (int slot = 0; slot < slots.length; slot++) {
             DimensionalMirrorType dmt = slots[slot];
-            boolean open = dmt != null && dmt.isAvailable();
-            outPacket.encodeString(dmt != null ? dmt.getName() : "");
-            outPacket.encodeString(open ? dmt.getDesc() : "");
-            outPacket.encodeInt(open ? dmt.getReqLv() : 999);
+            boolean open = dmt.isAvailable();
+            outPacket.encodeString(dmt.getName());
+            outPacket.encodeString(dmt.getDesc());
+            outPacket.encodeInt(dmt.getReqLv());
             outPacket.encodeInt(slot);
             outPacket.encodeInt(open ? dmt.getQuestID() : 0);
             outPacket.encodeInt(open ? dmt.getID() : 0);

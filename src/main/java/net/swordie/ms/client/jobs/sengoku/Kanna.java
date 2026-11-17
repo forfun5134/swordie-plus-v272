@@ -219,7 +219,11 @@ public class Kanna extends Job implements ActorOwner {
     private static final int JUUBI_SHOCKWAVES = 15;
     /** The client fires the Final Blow itself when the buff ends; the flag is cleared then, or after this at most. */
     private static final int JUUBI_FINAL_BLOW_GRACE = 3000;
-    private static final int FINAL_BLOW_INVINCIBLE_MS = 4000;
+    private static final int FINAL_BLOW_INVINCIBLE_SEC = 4;
+    public static Option finalBlowInvincibility(int skillId) {
+        return new Option(1, skillId, FINAL_BLOW_INVINCIBLE_SEC);
+    }
+
     /** GMS refreshes the client's replication clock about every five seconds. */
     private static final long CLOCK_SYNC_INTERVAL = 5000;
     /** The client drops actor traffic that reaches it while it is still loading the map. */
@@ -999,7 +1003,7 @@ public class Kanna extends Job implements ActorOwner {
                 break;
             case HAKUMENKONMOU_FINAL_BLOW:
                 finalBlow();
-                tsm.putCharacterStatValue(IndieNotDamaged, new Option(1, skillId, FINAL_BLOW_INVINCIBLE_MS), true);
+                tsm.putCharacterStatValue(IndieNotDamaged, finalBlowInvincibility(skillId), true);
                 tsm.sendSetStatPacket();
                 break;
             case CURSE_WARD: {

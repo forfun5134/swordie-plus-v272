@@ -22,6 +22,7 @@ import net.swordie.ms.connection.packet.UserPacket;
 import net.swordie.ms.connection.packet.UserRemote;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.JobConstants;
+import net.swordie.ms.client.character.hexa.HexaModule;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.*;
 import net.swordie.ms.life.*;
@@ -120,6 +121,7 @@ public class Evan extends Job {
     public static final int ELEMENTAL_BARRAGE_2 = 400021013;
     public static final int ELEMENTAL_BARRAGE_3 = 400021014;
     public static final int ELEMENTAL_BARRAGE_4 = 400021015;
+    public static final int HEXA_ELEMENTAL_BARRAGE = 500061041;
     public static final int DRAGON_SLAM = 400021046;
     public static final int WYRMKINGS_BREATH = 400020046;
     public static final int LUDICROUS_SPEED = 400020051;
@@ -200,7 +202,7 @@ public class Evan extends Job {
                 chargeElementalRadiance(attackInfo);
             }
         }
-        if (attackInfo.skillId == ELEMENTAL_BARRAGE) {
+        if (SkillConstants.getHexaBoostBaseSkill(attackInfo.skillId) == ELEMENTAL_BARRAGE) {
             chr.write(FieldPacket.registerExtraSkill(chr, ELEMENTAL_BARRAGE,
                     List.of(ELEMENTAL_BARRAGE_4, ELEMENTAL_BARRAGE_3, ELEMENTAL_BARRAGE_2)));
             giveElementalBarrageStage(ELEMENTAL_BARRAGE);
@@ -266,6 +268,11 @@ public class Evan extends Job {
             return;
         }
         int slv = Math.max(1, chr.getSkillLevel(ELEMENTAL_BARRAGE));
+        Skill boosted = HexaModule.getBoostedSkill(chr, HEXA_ELEMENTAL_BARRAGE);
+        if (boosted != null) {
+            si = SkillData.getSkillInfoById(HEXA_ELEMENTAL_BARRAGE);
+            slv = boosted.getCurrentLevel();
+        }
         int stage = ELEMENTAL_BARRAGE_STAGES.indexOf(stageSkillId);
         int step = si.getValue(x, slv);
         if (stage > 0) {

@@ -266,7 +266,7 @@ public final class ItemBurningPlus {
         for (int piece : ISSUE_ORDER) {
             issued.add(pieces.get(piece - 1));
         }
-        if (!InventoryModule.canHold(chr, issued)) {
+        if (!claim(chr, issued)) {
             return false;
         }
         setKey(chr, MAIN_RECORD, KEY_WEAPON, String.valueOf(pieces.get(WEAPON - 1).getItemId()));
@@ -287,9 +287,6 @@ public final class ItemBurningPlus {
             log.error("Item Burning Plus gear of character {} did not fit after the check", chr.getId());
             return false;
         }
-        if (!ledger.write(accountId(chr), LEDGER_KIND, LEDGER_KEY, SwordieCoinRewards.EVER, 1)) {
-            log.error("Item Burning Plus gear of character {} given but its start was not saved", chr.getId());
-        }
         QuestManager qm = chr.getQuestManager();
         qm.startRecordQuest(MAIN_RECORD, "", true);
         qm.startRecordQuest(COIN_RECORD, "", true);
@@ -300,6 +297,18 @@ public final class ItemBurningPlus {
         sm.setQRValue(HUNT_QUEST, "resetDate", clientNow().format(RESET_DATE));
         List<Tuple<Integer, Integer>> shown = issued.stream().map(i -> new Tuple<>(i.getItemId(), 1)).toList();
         ScriptManagerImpl.writeStepEffect(chr, UserPacket.effect(Effect.gainQuestItem(new ArrayList<>(shown))));
+        return true;
+    }
+
+    /** The account's start is saved before anything is given: false (nothing saved) when the pieces don't fit or it can't be saved. */
+    static boolean claim(Char chr, List<Item> issued) {
+        if (!InventoryModule.canHold(chr, issued)) {
+            return false;
+        }
+        if (!ledger.write(accountId(chr), LEDGER_KIND, LEDGER_KEY, SwordieCoinRewards.EVER, 1)) {
+            log.error("Item Burning Plus gear of character {} not given: its start could not be saved", chr.getId());
+            return false;
+        }
         return true;
     }
 

@@ -567,7 +567,7 @@ public enum InHeader {
     SUMMONED_ATTACK(759), // v271 (v265 730): senders 0x14413eb40 etc. (ctor 0x2e6); new int after the summon id, sub 0x1411d34d0 changed, int before each mob's damage lines
     SUMMONED_HIT(760), // v271 (v265 731): sender 0x144166c50, as v265
     SUMMONED_SKILL(761), // v271 (v265 732): send sites
-    SUMMONED_CREATE_SHOOT_OBJ(762), // v271 (v265 733): send sites
+    SUMMONED_CREATE_SHOOT_OBJ(762), // 272 0x144615320: the record before the objects (0x1410fc090) and each object (0x1443dcb90) end with an int
     SUMMONED_REMOVE(763), // v271 (v265 734): send sites, 4 4
     SUMMONED_ATTACK_PV_P(764), // v271 (v265 735)
     SUMMONED_ACTION(767), // v271 (v265 738)
@@ -809,7 +809,7 @@ public enum InHeader {
     ACHIEVEMENT_REQUEST(986), // v265 962 // v265 RE: int type 6 load / 7 refresh / 0, 2 (+int); achievement StringPool messages
 
     // PROBABLY START 218 SKILLS
-    GUIDE_FORCE_ATOM_FOR_REMOTE(988), // v265 964 // v232 881, IDB high
+    GUIDE_FORCE_ATOM_FOR_REMOTE(988), // 272 0x143bf0c50/0x143bebbf0/0x143bf62d0/0x145a50c10: type 1 rect, 2 count+flip+rect, 3 two ints, 4 one int
 
     USER_TELEPORT_ROCK_ALLOWED_SETTING_REQUEST(UNVERIFIED_OP), // v232 885
 
@@ -1213,7 +1213,7 @@ public enum InHeader {
     RANHEIM_DEFENSE_LAUNCH_REQUEST(1770), // v271 (v265 1697): int launcher 0-5 (harvest key on a Light Magic Launcher)
     RANHEIM_DEFENSE_SHOT_REQUEST(1771), // v271 (v265 1698): int launcher (its shot landed)
     HUNGRY_MUTO_DELIVER(1724), // v271 sender 0x143420650 (v265 1653): int x, int y, repeated while the player stands in Muto's goal area
-    FIELD_GIMMICK_HIT(1655), // v271 0x14310d4a0 (erdaLoss 0x143129820 / erdaGain 0x14312a680 when their time is up and the user is in the rect): int (GMS: 450001401), int 1, int type, int id, int char id; 271.5 1620, 272 by the upgrade build map
+    FIELD_GIMMICK_HIT(1655), // 272 0x14352bd20 OutPacketInit(0x677); v271 0x14310d4a0 (erdaLoss 0x143129820 / erdaGain 0x14312a680 when their time is up and the user is in the rect): int (GMS: 450001401), int 1, int type, int id, int char id; 271.5 1620
     ERDA_SPECTRUM_COLLECTOR_REQUEST(1673), // v271 0x143194370: empty; harvest key in the erdaCollector rect, sent only with state 2 and charge >= 1; 271.5 1638
     ERDA_SPECTRUM_LASER_REQUEST(1674), // v271 0x143196280 / 0x143196500: int char id, int 1 press / 0 release, int skill id (80002685); 271.5 1639
     ERDA_SPECTRUM_CLUSTER_REQUEST(1675), // v271 0x143195540 / 0x143195680 (state 3 only): int side (1 left rect, 0 right rect), int count, count x int mob object id; 271.5 1640

@@ -260,8 +260,7 @@ public final class HyperBlinkMissions {
         }
         Waves waves = WAVES.get(field);
         if (waves != null && waves.alive.remove(mob)) {
-            waves.kills++;
-            if (waves.questId != LEVEL_HUNT_QUEST && waves.kills >= KILLS_FOR_ELITE) {
+            if (countKill(waves)) {
                 endWaves(field, waves, mob);
             }
             return true;
@@ -281,6 +280,14 @@ public final class HyperBlinkMissions {
             chr.write(UserLocal.addPopupSay(SPIEGELMANN, POPUP_MS, DOOR_OPEN_POPUP, "", true));
         }
         return true;
+    }
+
+    /** One more kill; true for the kill that calls the Elite Monster or the Elite Boss, so it comes once. */
+    static boolean countKill(Waves waves) {
+        synchronized (waves) {
+            waves.kills++;
+            return waves.questId != LEVEL_HUNT_QUEST && waves.kills == KILLS_FOR_ELITE;
+        }
     }
 
     /** GMS keeps step=1 when the elite falls; the end script sets step=done. */

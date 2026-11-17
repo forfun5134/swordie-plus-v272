@@ -19,6 +19,7 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.never;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -29,6 +30,7 @@ import static org.mockito.Mockito.when;
 public class ChallengerGearClaimTest {
 
     private final List<Integer> writes = new ArrayList<>();
+    private boolean saves = true;
     private AccountLedger old;
     private MockedStatic<InventoryModule> inventory;
     private MockedStatic<ScriptManagerImpl> scripts;
@@ -43,8 +45,10 @@ public class ChallengerGearClaimTest {
 
             @Override
             public boolean write(int accId, String kind, String key, String period, int amount) {
-                writes.add(amount);
-                return true;
+                if (saves) {
+                    writes.add(amount);
+                }
+                return saves;
             }
         });
         inventory = mockStatic(InventoryModule.class);
@@ -93,9 +97,19 @@ public class ChallengerGearClaimTest {
     @Test
     public void nothingIsRecordedWhenTheItemsDoNotGoIn() {
         Char chr = character(BurningModule.TYPE_HYPER_CHALLENGER);
-        inventory.when(() -> InventoryModule.canHold(any(), anyList())).thenReturn(true);
-        inventory.when(() -> InventoryModule.addItems(any(), anyList(), anyBoolean())).thenReturn(false);
+        inventory.when(() -> InventoryModule.canHold(any(), anyList())).thenReturn(false);
         assertFalse(ChallengerGear.grant(chr, batches()));
         assertTrue(writes.isEmpty());
+        inventory.verify(() -> InventoryModule.addItems(any(), anyList(), anyBoolean()), never());
+    }
+
+    @Test
+    public void nothingIsGivenWhenTheClaimCannotBeSaved() {
+        saves = false;
+        Char chr = character(BurningModule.TYPE_HYPER_CHALLENGER);
+        inventory.when(() -> InventoryModule.canHold(any(), anyList())).thenReturn(true);
+        inventory.when(() -> InventoryModule.addItems(any(), anyList(), anyBoolean())).thenReturn(true);
+        assertFalse(ChallengerGear.grant(chr, batches()));
+        inventory.verify(() -> InventoryModule.addItems(any(), anyList(), anyBoolean()), never());
     }
 }

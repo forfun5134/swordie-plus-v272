@@ -30,6 +30,7 @@ import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
 
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static net.swordie.ms.client.character.skills.SkillStat.*;
@@ -54,6 +55,7 @@ public class IceLightning extends Magician {
     public static final int HEXA_BLIZZARD = 2241003;
     public static final int HEXA_BLIZZARD_FA = 2241004;
     public static final int FROZEN_ORB = 2221012;
+    public static final int HEXA_FROZEN_ORB = 2241002;
     public static final int INFINITY_IL = 2220004; // v271 passive (v265 2221004)
     public static final int ELQUINES = 2221005;
     public static final int ARCANE_AIM_IL = 2220010;
@@ -66,6 +68,7 @@ public class IceLightning extends Magician {
     public static final int ABSOLUTE_ZERO_AURA = 2201009; // v271 2nd job (v265 hyper 2221054)
     public static final int GLACIAL_FURY = 2221054; // v271 hyper buff (stat GlacialFury)
     public static final int LIGHTNING_ORB = 2221052;
+    public static final int HEXA_LIGHTNING_ORB = 2241005;
 
 
     // V skills
@@ -314,6 +317,17 @@ public class IceLightning extends Magician {
 
     // Skill related methods -------------------------------------------------------------------------------------------
 
+    /** The client draws the ark and sends its shock blasts (USER_AREA_DOT_ATTACK) only on an affected area of Frost Ark (272 0x14189bdd0, 0x145b46700). */
+    public static AffectedArea spawnFrostArk(Char chr, int slv) {
+        AffectedArea aa = AffectedArea.getPassiveAA(chr, FROST_ARK, slv);
+        SkillInfo si = SkillData.getSkillInfoById(FROST_ARK);
+        if (si != null) {
+            aa.setDuration((int) TimeUnit.SECONDS.toMillis(si.getValue(time, slv)));
+        }
+        chr.getField().spawnAffectedAreaAndRemoveOld(aa);
+        return aa;
+    }
+
     @Override
     public void handleSkill(Char chr, TemporaryStatManager tsm, int skillId, int slv, InPacket inPacket, SkillUseInfo skillUseInfo) {
         super.handleSkill(chr, tsm, skillId, slv, inPacket, skillUseInfo);
@@ -381,6 +395,9 @@ public class IceLightning extends Magician {
                     o5.rOption = skillId;
                     tsm.putCharacterStatValue(IndieTerR, o5);
                 }
+                break;
+            case FROST_ARK:
+                spawnFrostArk(chr, slv);
                 break;
             case SPIRIT_OF_SNOW:
                 Summon summon = Summon.getSummonBy(chr, skillId, slv);

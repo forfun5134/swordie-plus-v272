@@ -10,6 +10,8 @@ import net.swordie.ms.world.field.Field;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.util.List;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -53,6 +55,19 @@ public class KaiserSlowGoldenTest {
                 + "1E000000EF73FC0B00000000100E0000000000000000000058020201";
         String ours = statSet(0x008FD7EE, Kaiser.STONE_DRAGON, 30, 3600, 0x0BFC73EF, (short) 600);
         assertEquals(blank(gms, Kaiser.STONE_DRAGON), blank(ours, Kaiser.STONE_DRAGON));
+    }
+
+    @Test
+    public void aNewSlowReplacesOnlyItsOwnSkillsEntry() {
+        MobTemporaryStat mts = new MobTemporaryStat(mock(Mob.class));
+        Option stoneDragon = new Option(30, Kaiser.STONE_DRAGON, 3600);
+        stoneDragon.setInMillis(true);
+        Option other = new Option(20, Kaiser.STONE_DRAGON + 1, 3600);
+        other.setInMillis(true);
+        mts.addStatOptions(MobStat.IndieSlow, stoneDragon);
+        mts.addStatOptions(MobStat.IndieSlow, other);
+        mts.removeIndieOptionsBySkill(MobStat.IndieSlow, Kaiser.STONE_DRAGON);
+        assertEquals(List.of(other), mts.getIndieStatVals().get(MobStat.IndieSlow));
     }
 
     @Test

@@ -1203,7 +1203,7 @@ public class Char {
                 if (oldTier == 0) {
                     V271Matrix.sendPointRecord(this);
                 }
-                write(V271Matrix.jobChangeUpdate(this));
+                write(V271Matrix.update(this));
                 write(WvsContext.timer520(0));
             });
         } else {
@@ -6446,9 +6446,7 @@ public class Char {
         // negative ids are the server's own timers (Time Leap's party lockout, aura ticks); the client never sees them
         if (skillId > 0) {
             OutPacket cooltime = UserLocal.skillCooltimeSetM(skillId, (int) remaining);
-            if (heldCooltimes != null) {
-                heldCooltimes.add(cooltime);
-            } else {
+            if (!holdCooltime(cooltime)) {
                 write(cooltime);
             }
         }
@@ -6458,7 +6456,7 @@ public class Char {
     }
 
     /** Keeps cooldown packets back until {@link #releaseCooltimes()}; false when they are already held. */
-    public boolean holdCooltimes() {
+    public synchronized boolean holdCooltimes() {
         if (heldCooltimes != null) {
             return false;
         }
@@ -6466,9 +6464,20 @@ public class Char {
         return true;
     }
 
+    private synchronized boolean holdCooltime(OutPacket cooltime) {
+        if (heldCooltimes == null) {
+            return false;
+        }
+        heldCooltimes.add(cooltime);
+        return true;
+    }
+
     public void releaseCooltimes() {
-        List<OutPacket> held = heldCooltimes;
-        heldCooltimes = null;
+        List<OutPacket> held;
+        synchronized (this) {
+            held = heldCooltimes;
+            heldCooltimes = null;
+        }
         if (held != null) {
             held.forEach(this::write);
         }

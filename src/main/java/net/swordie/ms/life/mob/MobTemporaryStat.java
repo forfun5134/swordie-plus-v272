@@ -676,6 +676,16 @@ public class MobTemporaryStat {
 		}
 	}
 
+	/** Takes the skill's own entries off an indie stat, so a new one replaces them. */
+	public void removeIndieOptionsBySkill(MobStat mobStat, int skillId) {
+		synchronized (indieStatVals) {
+			List<Option> options = getIndieStatVals().get(mobStat);
+			if (options != null) {
+				options.removeIf(o -> o.rOption == skillId);
+			}
+		}
+	}
+
 	/** Drops the entries whose time ran out and sends the reset, the stat's remaining entries in it, as GMS does. */
 	private void removeExpiredIndieOptions(MobStat mobStat) {
 		List<Option> options;
@@ -865,8 +875,9 @@ public class MobTemporaryStat {
 		}
 		int tAct = option.tOption;
 		if (mobStat.isIndie()) {
-			List<Option> currentOptions = getIndieStatVals().computeIfAbsent(mobStat, k -> new ArrayList<>());
-			currentOptions.add(option);
+			synchronized (indieStatVals) {
+				getIndieStatVals().computeIfAbsent(mobStat, k -> new ArrayList<>()).add(option);
+			}
 		} else {
 			synchronized (newStatVals) {
 				getNewStatVals().put(mobStat, option);

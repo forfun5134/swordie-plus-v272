@@ -350,9 +350,11 @@ public class Magician extends Beginner {
             if (divineProtection.nOption > 1) {
                 Option left = divineProtection.deepCopy();
                 left.nOption--;
-                left.tOption = (int) Math.max(1, divineProtection.getRemainingTime());
-                left.setInMillis(true);
-                left.restart();
+                if (divineProtection.tOption > 0) {
+                    left.tOption = (int) Math.max(1, divineProtection.getRemainingTime());
+                    left.setInMillis(true);
+                    left.restart();
+                }
                 tsm.putCharacterStatValue(AntiMagicShell, left, true);
                 tsm.sendSetStatPacket();
             } else {

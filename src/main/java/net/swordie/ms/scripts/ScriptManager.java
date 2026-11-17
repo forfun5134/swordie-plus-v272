@@ -1156,8 +1156,9 @@ public interface ScriptManager {
 	 * 		The ID of the consumed item.
 	 * @param quantity
 	 * 		The quantity of the amount of items consumed.
+	 * @return how many were taken (fewer than asked when fewer are held)
 	 */
-	void consumeItem(int itemID, int quantity);
+	int consumeItem(int itemID, int quantity);
 
 	/**
 	 * Gives the CTS to the linked {@link Char} of the specified item id

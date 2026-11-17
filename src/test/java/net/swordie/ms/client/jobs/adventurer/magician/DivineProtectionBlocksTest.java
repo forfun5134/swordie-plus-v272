@@ -18,12 +18,16 @@ public class DivineProtectionBlocksTest {
     private static final int ELAPSED_MS = 10_000;
 
     private void blockWith(int left) {
+        blockWith(left, SHELL_MS);
+    }
+
+    private void blockWith(int left, int shellMs) {
         chr = mock(Char.class);
         tsm = mock(TemporaryStatManager.class);
         when(chr.getTemporaryStatManager()).thenReturn(tsm);
         when(chr.hasSkill(Bishop.DIVINE_PROTECTION)).thenReturn(true);
         when(chr.getSkillLevel(Bishop.DIVINE_PROTECTION)).thenReturn(20);
-        Option shell = new Option(left, Bishop.DIVINE_PROTECTION, SHELL_MS);
+        Option shell = new Option(left, Bishop.DIVINE_PROTECTION, shellMs);
         shell.setInMillis(true);
         shell.tStartLong = System.currentTimeMillis() - ELAPSED_MS;
         shell.bOption = 1;
@@ -45,6 +49,12 @@ public class DivineProtectionBlocksTest {
         verify(tsm).putCharacterStatValue(eq(AntiMagicShell), argThat(o -> o.isInMillis()
                 && o.tOption > SHELL_MS - ELAPSED_MS - 1_000 && o.tOption <= SHELL_MS - ELAPSED_MS
                 && o.getRemainingTime() > SHELL_MS - ELAPSED_MS - 1_000), eq(true));
+    }
+
+    @Test
+    public void aShellWithoutTimeStaysWithoutTime() {
+        blockWith(5, 0);
+        verify(tsm).putCharacterStatValue(eq(AntiMagicShell), argThat(o -> o.nOption == 4 && o.tOption == 0), eq(true));
     }
 
     @Test

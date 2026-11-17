@@ -227,6 +227,7 @@ public final class ItemRental {
         chr.write(WvsContext.inventoryOperation(false, false, new ArrayList<>()));
         if (!InventoryModule.addItems(chr, List.of(item), false)) {
             log.error("Arthur's Equipment Rental item {} of {} did not fit after the check", rental.item(), chr.getId());
+            refund(chr, price);
             return;
         }
         if (price.mesos() > 0) {
@@ -238,6 +239,16 @@ public final class ItemRental {
         chr.write(WvsContext.message(MessagePacket.systemMessage(RENTED)));
         ScriptManagerImpl.writeStepEffect(chr, UserPacket.effect(Effect.gainQuestItem(
                 new ArrayList<>(List.of(new Tuple<>(rental.item(), 1))))));
+    }
+
+    private static void refund(Char chr, Price price) {
+        if (price.mesos() > 0) {
+            chr.addMoney(price.mesos());
+        }
+        if (price.maplePoints() > 0) {
+            chr.getAccount().addNXPrepaid(price.maplePoints());
+            chr.write(WvsContext.setMaplePoints(chr.getNX()));
+        }
     }
 
     /** The intro's record: the week and the map the intro returns to (GMS: lastPlayWeek=0;rMap=450001000). */

@@ -166,6 +166,16 @@ public class ItemRentalTest {
     }
 
     @Test
+    public void aRentThatCannotBeGivenIsRefunded() {
+        inventory.when(() -> InventoryModule.addItems(any(), anyList(), anyBoolean())).thenReturn(false);
+        Char chr = character(1_576_188_000L, 0);
+        ItemRental.onRequest(chr, 0);
+        verify(chr).deductMoney(100_000_000L);
+        verify(chr).addMoney(100_000_000L);
+        assertEquals("3", quests.get(FACE_RECORD).getProperty("Remain"));
+    }
+
+    @Test
     public void anUnknownRowOnlyFreesTheWindow() {
         Char chr = character(0, 0);
         ItemRental.onRequest(chr, 99);

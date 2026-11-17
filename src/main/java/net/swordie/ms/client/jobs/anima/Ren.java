@@ -35,7 +35,7 @@ import net.swordie.ms.life.AffectedArea;
 import net.swordie.ms.life.Summon;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.life.mob.MobStat;
-import net.swordie.ms.loaders.DataTable;
+import net.swordie.ms.loaders.FinalAttackData;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Rect;
@@ -43,11 +43,9 @@ import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
-import java.util.function.Supplier;
 
 import static net.swordie.ms.client.character.skills.SkillStat.*;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
@@ -153,14 +151,6 @@ public class Ren extends Job {
             PLUM_BLOSSOM_SWORD_SLASH, PLUM_BLOSSOM_SWORD_STORM, HEXA_PLUM_BLOSSOM_SWORD_STORM, DANCING_ANNIHILATION);
     /** Skill.wz Raining Blossoms skillList: the attacks whose hits can shower petals. */
     private static final int RAINING_BLOSSOMS_TRIGGER_LIST = 1;
-    /** resources/data/final-attack-skills.tsv: the attacks with a Skill.wz finalAttack node. */
-    private static final Supplier<Set<Integer>> FINAL_ATTACK_SOURCES = DataTable.cached("final-attack-skills", t -> {
-        Set<Integer> skills = new HashSet<>();
-        for (DataTable.Row r : t.rows()) {
-            skills.add(r.i("skill"));
-        }
-        return Set.copyOf(skills);
-    });
     public static final int START_FIELD = 993267320;
     private static final int STORY_FIRST_QUEST = 36821;
     private static final int STORY_SECOND_JOB_PREPARATION_QUEST = 36832;
@@ -252,7 +242,7 @@ public class Ren extends Job {
             spiritStrike(attackInfo);
         }
         boolean wishBlast = hasHitMobs && isFinalImugiTechnique(skillId) && wishUnending();
-        if (FINAL_ATTACK_SOURCES.get().contains(skillId)) {
+        if (!FinalAttackData.after(skillId).isEmpty()) {
             AttackHandler.sendFinalAttackRequest(chr, attackInfo);
         }
         if (hasHitMobs) {
@@ -523,7 +513,7 @@ public class Ren extends Job {
                 mobIds.add(mob.getObjectId());
             }
         }
-        chr.write(UserLocal.userBonusAttackRequest(THOUSAND_BLOSSOM_FLURRY_EX, mobIds));
+        chr.write(UserLocal.userBonusAttackRequestFrom(THOUSAND_BLOSSOM_FLURRY_EX, mobIds, attackInfo.skillId));
         return true;
     }
 

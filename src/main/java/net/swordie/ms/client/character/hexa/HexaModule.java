@@ -26,7 +26,9 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.IntFunction;
 
 /**
@@ -114,6 +116,55 @@ public final class HexaModule {
 
     public static void onLogin(Char chr) {
         chr.write(HexaPacket.matrixInformation());
+        try {
+            restoreNodeSkills(chr);
+        } catch (RuntimeException e) { // a bad node record must not stop the login (Char.login runs this inline)
+            log.error("HEXA node skill restore failed for " + chr.getName(), e);
+        }
+    }
+
+    /** Gives back the skills of the job's learned nodes that the character's skill record lacks or holds lower */
+    static void restoreNodeSkills(Char chr) {
+        int job = chr.getJob();
+        Map<HexaCoreData.SkillCore, Integer> learned = new LinkedHashMap<>();
+        for (HexaSkill hs : new ArrayList<>(chr.getHexaSkills())) {
+            HexaCoreData.SkillCore core = HexaCoreData.getSkillCore(hs.getCoreId());
+            if (core != null && hs.getLevel() > 0 && HexaCoreData.isJobCore(job, core.id)) {
+                learned.put(core, Math.min(core.maxLevel, hs.getLevel()));
+            }
+        }
+        restoreNodeSkills(chr, learned);
+    }
+
+    /** learned: node -> its level. A skill listed by more than one node gets the highest of their levels, and a held
+     * skill is only ever raised */
+    static void restoreNodeSkills(Char chr, Map<HexaCoreData.SkillCore, Integer> learned) {
+        Map<Integer, Skill> best = new LinkedHashMap<>();
+        for (Map.Entry<HexaCoreData.SkillCore, Integer> e : learned.entrySet()) {
+            HexaCoreData.SkillCore core = e.getKey();
+            int level = e.getValue();
+            for (int skillId : core.connectSkills) {
+                Skill known = best.get(skillId);
+                if (known != null && known.getCurrentLevel() >= level) {
+                    continue;
+                }
+                Skill skill = nodeSkill(core, skillId, level);
+                if (skill != null) {
+                    best.put(skillId, skill);
+                }
+            }
+        }
+        List<Skill> missing = new ArrayList<>();
+        for (Skill skill : best.values()) {
+            Skill held = chr.getSkill(skill.getSkillId());
+            if (held == null || held.getCurrentLevel() < skill.getCurrentLevel()) {
+                missing.add(skill);
+            }
+        }
+        if (!missing.isEmpty()) {
+            log.info("Restored " + missing.size() + " HEXA node skill(s) for " + chr.getName());
+            chr.addSkills(missing);
+        }
     }
 
     // ------------------------------------------------------------------------------------------------- Sol Erda
@@ -387,20 +438,26 @@ public final class HexaModule {
     private static void applyNodeSkills(Char chr, HexaCoreData.SkillCore core, int level) {
         List<Skill> skills = new ArrayList<>();
         for (int skillId : core.connectSkills) {
-            Skill skill = SkillData.getSkillDeepCopyById(skillId);
-            if (skill == null) {
-                log.warn("HEXA core " + core.id + " names skill " + skillId + ", which the data doesn't have");
-                continue;
+            Skill skill = nodeSkill(core, skillId, Math.min(core.maxLevel, level));
+            if (skill != null) {
+                skills.add(skill);
             }
-            int lv = Math.min(core.maxLevel, level);
-            skill.setCurrentLevel(lv);
-            skill.setMasterLevel(core.maxLevel);
-            skill.setMaxLevel(core.maxLevel);
-            skills.add(skill);
         }
         if (!skills.isEmpty()) {
             chr.addSkills(skills);
         }
+    }
+
+    private static Skill nodeSkill(HexaCoreData.SkillCore core, int skillId, int level) {
+        Skill skill = SkillData.getSkillDeepCopyById(skillId);
+        if (skill == null) {
+            log.warn("HEXA core " + core.id + " names skill " + skillId + ", which the data doesn't have");
+            return null;
+        }
+        skill.setCurrentLevel(level);
+        skill.setMasterLevel(core.maxLevel);
+        skill.setMaxLevel(core.maxLevel);
+        return skill;
     }
 
     private static HexaStat getStat(Char chr, int coreId) {

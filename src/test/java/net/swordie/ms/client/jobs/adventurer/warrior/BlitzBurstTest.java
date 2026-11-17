@@ -9,6 +9,10 @@ import net.swordie.ms.client.character.skills.SkillStat;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.MobAttackInfo;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
+import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.connection.packet.field.FieldPacket;
+import net.swordie.ms.client.character.skills.ExtraSkillInfo;
+import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.Position;
@@ -17,7 +21,10 @@ import net.swordie.ms.world.field.Field;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -25,11 +32,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.IntStream;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 
-/** Blitz Burst (Skill.wz 500001016): readied by its skillList attacks once per cooltimeMS, lands only on their hits. */
+/** Blitz Burst (Skill.wz 500001016): registered as an extra skill by its skillList attacks once per cooltimeMS, lands only on their hits. */
 public class BlitzBurstTest {
 
     /** Skill.wz 1141000 HEXA Raging Blow: in Blitz Burst's skillList */
@@ -38,6 +48,8 @@ public class BlitzBurstTest {
     private static final int SWORD_ILLUSION_CAST = 400011124;
     private static final int SWORD_ILLUSION_SLASH = 400011125;
     private static final int MOB_TEMPLATE = 100100;
+    private static final int OPCODE_BYTES = 2;
+    private static final int NOTHING = 0;
 
     /** Skill.wz 50000.img 500001016 common: mobCount 15, cooltimeMS 1800, lt (-1200,-800), rb (1200,800) */
     private static final int MOB_COUNT = 15;
@@ -80,7 +92,7 @@ public class BlitzBurstTest {
         savedTriggers = triggers.get(Warrior.BLITZ_BURST);
         triggers.put(Warrior.BLITZ_BURST, Set.of(HEXA_RAGING_BLOW, SWORD_ILLUSION_SLASH));
 
-        chr = new Char();
+        chr = spy(new Char());
         chr.setId(1);
         chr.setAvatarData(new AvatarData());
         chr.getAvatarData().setCharacterStat(new CharacterStat(true));
@@ -100,6 +112,7 @@ public class BlitzBurstTest {
 
     @After
     public void restore() throws Exception {
+        LIVE.clear();
         offsets.set(null, savedOffsets);
         if (savedInfo == null) {
             SkillData.getSkillInfos().remove(Warrior.BLITZ_BURST);
@@ -113,8 +126,12 @@ public class BlitzBurstTest {
         }
     }
 
+    private static final Map<Integer, Mob> LIVE = new HashMap<>();
+
     private int mobAt(int x, int y) {
         Mob mob = new Mob(MOB_TEMPLATE);
+        mob.setHp(1);
+        LIVE.put(nextObjectId, mob);
         mob.setObjectId(nextObjectId++);
         mob.setPosition(new Position(x, y));
         field.getLifes().put(mob.getObjectId(), mob);
@@ -127,6 +144,7 @@ public class BlitzBurstTest {
         for (int id : mobIds) {
             MobAttackInfo mai = new MobAttackInfo();
             mai.mobId = id;
+            mai.mob = LIVE.get(id);
             mai.damages = new long[]{1};
             ai.mobAttackInfo.add(mai);
         }
@@ -137,19 +155,61 @@ public class BlitzBurstTest {
         return ai.mobAttackInfo.stream().map(mai -> mai.mobId).toList();
     }
 
+    private List<OutPacket> sent() {
+        ArgumentCaptor<OutPacket> packets = ArgumentCaptor.forClass(OutPacket.class);
+        verify(chr, atLeast(0)).write(packets.capture());
+        return packets.getAllValues();
+    }
+
+    /** The skill the attack has the client make as an extra skill (REGISTER_EXTRA_SKILL's main skill); 0 for none. */
+    private int stabRegisteredBy(AttackInfo ai) {
+        int before = sent().size();
+        hero.afterAttackDamage(null, ai);
+        List<OutPacket> sent = sent();
+        if (sent.size() == before) {
+            return NOTHING;
+        }
+        assertEquals(before + 1, sent.size());
+        OutPacket packet = sent.get(before);
+        assertEquals(OutHeader.REGISTER_EXTRA_SKILL.getValue(), packet.getHeader());
+        return ByteBuffer.wrap(packet.getData(), OPCODE_BYTES, Integer.BYTES).order(ByteOrder.LITTLE_ENDIAN).getInt();
+    }
+
     @Test
     public void aListedAttackThatLandsAsksForTheStabOncePerCooltime() {
         int mob = mobAt(100, 0);
-        assertEquals(Warrior.BLITZ_BURST, hero.getFinalAttackSkill(attack(HEXA_RAGING_BLOW, mob)));
-        assertNotEquals(Warrior.BLITZ_BURST, hero.getFinalAttackSkill(attack(HEXA_RAGING_BLOW, mob)));
+        assertEquals(Warrior.BLITZ_BURST, stabRegisteredBy(attack(HEXA_RAGING_BLOW, mob)));
+        assertEquals(NOTHING, stabRegisteredBy(attack(HEXA_RAGING_BLOW, mob)));
     }
 
     @Test
     public void anUnlistedOrMissedAttackAsksForNothing() {
         int mob = mobAt(100, 0);
-        assertNotEquals(Warrior.BLITZ_BURST, hero.getFinalAttackSkill(attack(SWORD_ILLUSION_CAST, mob)));
-        assertNotEquals(Warrior.BLITZ_BURST, hero.getFinalAttackSkill(attack(HEXA_RAGING_BLOW)));
-        assertEquals(Warrior.BLITZ_BURST, hero.getFinalAttackSkill(attack(SWORD_ILLUSION_SLASH, mob)));
+        assertEquals(NOTHING, stabRegisteredBy(attack(SWORD_ILLUSION_CAST, mob)));
+        assertEquals(NOTHING, stabRegisteredBy(attack(HEXA_RAGING_BLOW)));
+        assertEquals(NOTHING, stabRegisteredBy(attack(Warrior.BLITZ_BURST, mob)));
+        assertEquals(Warrior.BLITZ_BURST, stabRegisteredBy(attack(SWORD_ILLUSION_SLASH, mob)));
+    }
+
+    @Test
+    public void theStabIsItsOwnExtraSkillAimedAtTheTriggersHits() {
+        int first = mobAt(100, 0);
+        int second = mobAt(-100, 0);
+        chr.setPosition(new Position(40, 55));
+        assertEquals(Warrior.BLITZ_BURST, stabRegisteredBy(attack(HEXA_RAGING_BLOW, first, second)));
+        OutPacket expected = FieldPacket.registerExtraSkill(Warrior.BLITZ_BURST, new ExtraSkillInfo(Warrior.BLITZ_BURST,
+                new Position(40, 55), chr.isLeft(), 0, 1).withTargets(List.of(first, second)));
+        assertArrayEquals(expected.getData(), sent().get(0).getData());
+    }
+
+    @Test
+    public void theStabIsNotAFinalAttackAndRegistersNoFurtherStab() {
+        int mob = mobAt(100, 0);
+        assertEquals(0, hero.getFinalAttackSkill(attack(HEXA_RAGING_BLOW, mob)));
+        for (int stab : new int[]{Warrior.BLITZ_BURST, Warrior.BLITZ_BURST_2, Warrior.BLITZ_BURST_3}) {
+            assertTrue(stab + " registers no extra skill of its own", hero.registersExtraSkills(stab));
+        }
+        assertTrue(sent().isEmpty());
     }
 
     @Test
@@ -157,7 +217,7 @@ public class BlitzBurstTest {
         int hitNear = mobAt(BOX.getRight() / 2, 0);
         int hitOutside = mobAt(BOX.getRight() + 500, 0);
         int notHit = mobAt(-100, 0);
-        hero.getFinalAttackSkill(attack(SWORD_ILLUSION_SLASH, hitNear, hitOutside));
+        hero.afterAttackDamage(null, attack(SWORD_ILLUSION_SLASH, hitNear, hitOutside));
 
         AttackInfo stab = attack(Warrior.BLITZ_BURST, hitNear, hitOutside, notHit);
         hero.keepLandingHits(stab);
@@ -165,13 +225,13 @@ public class BlitzBurstTest {
 
         AttackInfo again = attack(Warrior.BLITZ_BURST, hitNear);
         hero.keepLandingHits(again);
-        assertTrue("one stab per request", again.mobAttackInfo.isEmpty());
+        assertTrue("one stab per registration", again.mobAttackInfo.isEmpty());
     }
 
     @Test
     public void theStabHitsAtMostItsMobCount() {
         int[] mobs = IntStream.range(0, MOB_COUNT + 5).map(i -> mobAt(i, 0)).toArray();
-        hero.getFinalAttackSkill(attack(HEXA_RAGING_BLOW, mobs));
+        hero.afterAttackDamage(null, attack(HEXA_RAGING_BLOW, mobs));
         AttackInfo stab = attack(Warrior.BLITZ_BURST, mobs);
         hero.keepLandingHits(stab);
         assertEquals(MOB_COUNT, stab.mobAttackInfo.size());
@@ -183,5 +243,32 @@ public class BlitzBurstTest {
         AttackInfo other = attack(HEXA_RAGING_BLOW, far);
         hero.keepLandingHits(other);
         assertEquals(List.of(far), hit(other));
+    }
+
+    @Test
+    public void aStabIsNotAskedForWhenEveryHitMobDied() {
+        int dead = mobAt(100, 0);
+        int killed = mobAt(-100, 0);
+        LIVE.get(dead).setHp(0);
+        AttackInfo ai = attack(HEXA_RAGING_BLOW, dead, killed);
+        ai.mobAttackInfo.get(1).mobDies = true;
+        ai.mobAttackInfo.add(attack(HEXA_RAGING_BLOW, 99999).mobAttackInfo.get(0));
+        assertEquals(NOTHING, stabRegisteredBy(ai));
+        int alive = mobAt(50, 0);
+        assertEquals("the cooldown was not started", Warrior.BLITZ_BURST, stabRegisteredBy(attack(HEXA_RAGING_BLOW, alive)));
+    }
+
+    @Test
+    public void theStabIsAimedOnlyAtHitMobsStillAlive() {
+        int alive = mobAt(100, 0);
+        int dead = mobAt(-100, 0);
+        int killed = mobAt(60, 0);
+        LIVE.get(dead).setHp(0);
+        AttackInfo ai = attack(HEXA_RAGING_BLOW, dead, alive, killed);
+        ai.mobAttackInfo.get(2).mobDies = true;
+        assertEquals(Warrior.BLITZ_BURST, stabRegisteredBy(ai));
+        OutPacket expected = FieldPacket.registerExtraSkill(Warrior.BLITZ_BURST, new ExtraSkillInfo(Warrior.BLITZ_BURST,
+                chr.getPosition(), chr.isLeft(), 0, 1).withTargets(List.of(alive)));
+        assertArrayEquals(expected.getData(), sent().get(0).getData());
     }
 }

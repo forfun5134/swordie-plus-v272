@@ -86,7 +86,7 @@ public class ClassMovesPinTest {
     private static final String KAISER_CASTS = "87 2da0e22ada5621f097236d070a1ccfbe12242354cec35a3184a2d14a888a6c1e";
     private static final String DEMON_SLAYER_CASTS = "55 c9ab33c09766816b3953f3dfc1d21c54abf65a5c0f093350908f654e879c01eb";
     private static final String PALADIN_CASTS = "46 0b395c6ef108b7d6c4f2444715eb42d8fe74f33ecf9216b87e5c671db276ed36";
-    private static final String CANNONEER_CASTS = "40 c9fbbd1cc9faa15a679e4bf17eccb745bbdba8ceb704823d76ff530ca9e709f7";
+    private static final String CANNONEER_CASTS = "40 205e665e34d42806762e15925642217cd105aedd246d6ee07ce4c1364b80d0bb";
     private static final String KAISER_ATTACKS = "87 bcb890fd592de9bd0706cfe60f705905a186884c20ea193b950c68b8d72917f0";
     private static final String DEMON_SLAYER_ATTACKS = "55 7cb6c1fa7d319d8c6f49948487268125c8617c5f80ff0c534f9b775f9ab6fa05";
     private static final String FIRE_POISON_ATTACKS = "50 6bb2db74b216e2918d8ebb5eeef2ec9d186041c0768efcfe9068679b9702dea4";

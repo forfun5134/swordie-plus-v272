@@ -27,6 +27,11 @@ public class BossFieldSetInfoPacket {
     private static final int PATH_TYPE = 2;
     private static final int Z_TYPE = 11;
     private static final int Z = 999;
+    private static final int[] END_VALUES = {0, 1, 6};
+    // the same in every GMS 272 type 0 and 4 effect
+    private static final long EFFECT_LONG = 0x14BCE8L;
+    private static final int EFFECT_TAIL = 4;
+    private static final int EFFECT_272_INTS = 5;
 
     private static OutPacket of(FieldSetEventType type) {
         OutPacket outPacket = new OutPacket(OutHeader.FIELD_SET_EVENT);
@@ -37,11 +42,12 @@ public class BossFieldSetInfoPacket {
     /** As GMS sends it at a later phase's start and when a player's Adversarial Will reaches 0 (not decoded). */
     public static OutPacket end() {
         OutPacket outPacket = of(FieldSetEventType.End);
-        outPacket.encodeByte(0);
-        outPacket.encodeInt(3);
-        outPacket.encodeInt(0);
-        outPacket.encodeInt(1);
-        outPacket.encodeInt(6);
+        outPacket.encodeByte(false);
+        outPacket.encodeInt(END_VALUES.length);
+        for (int value : END_VALUES) {
+            outPacket.encodeInt(value);
+        }
+        outPacket.encodeByte(false);
         return outPacket;
     }
 
@@ -72,11 +78,12 @@ public class BossFieldSetInfoPacket {
         outPacket.encodeString("BossFirstAdversary.img/common/GaugeEffect/" + effectIndex);
         outPacket.encodeInt(Z_TYPE);
         outPacket.encodeInt(Z);
-        outPacket.encodeInt(0);
-        outPacket.encodeInt(0);
-        outPacket.encodeInt(0);
-        outPacket.encodeInt(0);
-        outPacket.encodeInt(4);
+        outPacket.encodeLong(EFFECT_LONG);
+        outPacket.encodeLong(0);
+        for (int i = 0; i < EFFECT_272_INTS; i++) {
+            outPacket.encodeInt(0);
+        }
+        outPacket.encodeInt(EFFECT_TAIL);
         return outPacket;
     }
 }

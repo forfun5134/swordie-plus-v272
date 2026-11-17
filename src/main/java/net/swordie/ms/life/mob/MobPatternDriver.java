@@ -528,8 +528,8 @@ public final class MobPatternDriver {
 
     /**
      * Out 980 MOB_PATTERN_SYNC (client 0x14289a0f0): the character it goes to, the controller, the run number, the
-     * current run (none) and its steps, the queue (empty: 985 sets it), then per pattern its cooltime left and the
-     * shared delay left (ms; the client adds its own clock).
+     * current run (none) and its steps, the queue (empty: 985 sets it; 272 0x142c678b0 reads it as 1008 does, -1 tail
+     * included), then per pattern its cooltime left and the shared delay left (ms; the client adds its own clock).
      */
     static OutPacket sync(int mobObjectId, int owner, int controller, int runSeq, int sharedDelayMs,
                           List<SyncEntry> entries) {
@@ -541,6 +541,7 @@ public final class MobPatternDriver {
         out.encodeInt(NO_RUN);
         out.encodeInt(NONE_LISTED);
         out.encodeInt(NONE_LISTED);
+        out.encodeInt(QUEUE_TAIL);
         out.encodeInt(entries.size());
         for (SyncEntry e : entries) {
             out.encodeInt(e.key());

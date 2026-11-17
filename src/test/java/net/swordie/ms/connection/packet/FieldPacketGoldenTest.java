@@ -36,6 +36,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.HexFormat;
+import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.handlers.user.GuideForceAtomRequest;
 
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static net.swordie.ms.connection.packet.PacketBytes.hex;
@@ -138,6 +141,18 @@ public class FieldPacketGoldenTest {
             all.append(hex(FieldPacket.guideForceAtom(info)).replace(" ", "")).append('|');
         }
         assertText("5B030B0000000C000000000000000D0000000F0000000E000000|5B030B0000000C000000010000000D0000000100020003000400|5B030B0000000C000000020000000D0000000F000000010100020003000400|5B030B0000000C000000030000000D0000001000000011000000|5B030B0000000C000000040000000D0000000F0000000E000000|", all.toString());
+    }
+
+    @Test
+    public void guideForceAtomRelayMatchesGmsV272() {
+        // 2026-11-11 2234 Channel 1.txt 23:12:11.580, Illium javelin of another player (type 2), from its request in
+        // the 272 client's order (0x143bebbf0: type, key, object, count, flip, short rect)
+        byte[] request = HexFormat.of().parseHex("02000000" + "12000000" + "00000000" + "01000000" + "00"
+                + "E4FC1F01E5FC2001");
+        InPacket in = new InPacket(request);
+        GuideForceAtomInfo info = GuideForceAtomRequest.decode(0x00C71409, in);
+        Assert.assertEquals(0, in.getUnreadAmount());
+        assertBytes("5B03120000000914C70002000000000000000100000000E4FC1F01E5FC2001", FieldPacket.guideForceAtom(info));
     }
 
     @Test

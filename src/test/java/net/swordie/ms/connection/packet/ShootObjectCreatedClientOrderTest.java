@@ -12,8 +12,9 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HexFormat;
 
-/** SHOOT_OBJECT_CREATED in the field order the v272 client reads (static only: no v272 GMS packet of it). */
+/** SHOOT_OBJECT_CREATED in the field order the v272 client reads, and against a GMS v272 reply. */
 public class ShootObjectCreatedClientOrderTest {
 
     private static final int HEADER_BYTES = 2;
@@ -68,5 +69,14 @@ public class ShootObjectCreatedClientOrderTest {
         buf.getInt();
         Assert.assertEquals(List.of(5), intList(buf));
         Assert.assertFalse(buf.hasRemaining());
+    }
+
+    @Test
+    public void threeObjectsMatchGmsV272() {
+        // 2026-11-15 1355 Channel 1.txt 14:15:44.119, the reply to the three-object request at 14:15:44.012
+        String gms = "01FFFFFFFFACCA2D0001000000030000000100000002000000" + "03000000";
+        String ours = HexFormat.of().withUpperCase()
+                .formatHex(UserLocal.shootObjectCreated(shootObjects(3001004, 1, 2, 3)).getData()).substring(4);
+        Assert.assertEquals(gms, ours);
     }
 }

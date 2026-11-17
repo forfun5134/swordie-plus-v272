@@ -143,7 +143,7 @@ public class Drop extends Life {
         }
         boolean canSpawn = canSpawn(onlyChar);
         if (canSpawn) {
-            if (isInstanced() && getOwnerID() != onlyChar.getId()) {
+            if (!isShownTo(onlyChar)) {
                 return;
             }
             if (getItem() != null && net.swordie.ms.constants.ItemConstants.isCollisionLootItem(getItem().getItemId())) {
@@ -271,6 +271,11 @@ public class Drop extends Life {
 
     public boolean isInstanced() {
         return instanced;
+    }
+
+    /** A personal drop is seen by its owner alone. */
+    public boolean isShownTo(Char chr) {
+        return !isInstanced() || getOwnerID() == chr.getId();
     }
 
     public void setInstanced(boolean instanced) {

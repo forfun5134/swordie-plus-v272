@@ -42,18 +42,19 @@ def seconds_left():
 
 # each stage has copies 01-04 (Map.wz onUserEnter of 302030201..302050304) that play as their 00 map
 field_id = sm.getFieldID() - sm.getFieldID() % STAGE_VARIANTS
-number = STAGES[field_id]
-sm.createClock(seconds_left())
-if number == FINAL_STAGE:
-    sm.showFieldEffect(FINAL_BANNER, 0)
-else:
-    sm.showFieldEffect(STAGE_BANNER, 0)
-    sm.showFieldEffect(STAGE_NUMBER % number, 0)
-chr.write(UserPacket.scriptProgressMessage(RULE))
-if field_id == STORM_FINAL_STAGE and chr.getField().getLifeByTemplateId(MASTER_OMEN) is None:
-    sm.spawnMob(MASTER_OMEN, MASTER_OMEN_X, MASTER_OMEN_Y, False)
-while sm.hasMobsInField():
-    sm.waitForMobDeath()
-sm.showFieldEffect(CLEAR_EFFECT, 0)
-sm.playSound(CLEAR_SOUND, SOUND_VOLUME)
+number = STAGES.get(field_id)
+if number is not None:
+    sm.createClock(seconds_left())
+    if number == FINAL_STAGE:
+        sm.showFieldEffect(FINAL_BANNER, 0)
+    else:
+        sm.showFieldEffect(STAGE_BANNER, 0)
+        sm.showFieldEffect(STAGE_NUMBER % number, 0)
+    chr.write(UserPacket.scriptProgressMessage(RULE))
+    if field_id == STORM_FINAL_STAGE and chr.getField().getLifeByTemplateId(MASTER_OMEN) is None:
+        sm.spawnMob(MASTER_OMEN, MASTER_OMEN_X, MASTER_OMEN_Y, False)
+    while sm.hasMobsInField():
+        sm.waitForMobDeath()
+    sm.showFieldEffect(CLEAR_EFFECT, 0)
+    sm.playSound(CLEAR_SOUND, SOUND_VOLUME)
 sm.dispose()

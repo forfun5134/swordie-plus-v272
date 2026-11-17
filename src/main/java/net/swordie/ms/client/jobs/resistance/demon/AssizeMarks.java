@@ -30,7 +30,7 @@ public class AssizeMarks {
 
     private final Map<Integer, Mark> marks = new TreeMap<>();
 
-    private Mark hit(int mobObjectId, int hitDelayMs, long now) {
+    private synchronized Mark hit(int mobObjectId, int hitDelayMs, long now) {
         Mark mark = marks.get(mobObjectId);
         if (mark == null) {
             mark = new Mark();
@@ -42,12 +42,12 @@ public class AssizeMarks {
     }
 
     /** A hit that leaves no mark of its own (a charging imp): the mob is listed and its time starts again. */
-    public void touch(int mobObjectId, long now) {
+    public synchronized void touch(int mobObjectId, long now) {
         hit(mobObjectId, 0, now);
     }
 
     /** A vassal's own attack. @return whether the mob carried another vassal kind's mark */
-    public boolean mark(int mobObjectId, int kind, int hitDelayMs, long now) {
+    public synchronized boolean mark(int mobObjectId, int kind, int hitDelayMs, long now) {
         Mark mark = hit(mobObjectId, hitDelayMs, now);
         boolean changed = mark.kind != NO_KIND && mark.kind != kind;
         mark.kind = kind;
@@ -55,7 +55,7 @@ public class AssizeMarks {
     }
 
     /** An Edict or Dominus attack: one more stacked mark of the kind. @return whether another kind has marks to consume */
-    public boolean stack(int mobObjectId, int kind, int hitDelayMs, long now) {
+    public synchronized boolean stack(int mobObjectId, int kind, int hitDelayMs, long now) {
         Mark mark = hit(mobObjectId, hitDelayMs, now);
         if (mark.stacks == null) {
             mark.stacks = new int[KINDS];
@@ -65,7 +65,7 @@ public class AssizeMarks {
     }
 
     /** Takes one stacked mark from the other kind that has the most (the lower kind on a tie), as GMS does. */
-    public void consume(int mobObjectId, int kind) {
+    public synchronized void consume(int mobObjectId, int kind) {
         Mark mark = marks.get(mobObjectId);
         if (mark == null || mark.stacks == null) {
             return;
@@ -86,20 +86,20 @@ public class AssizeMarks {
         return best;
     }
 
-    public void remove(Collection<Integer> mobObjectIds) {
+    public synchronized void remove(Collection<Integer> mobObjectIds) {
         mobObjectIds.forEach(marks::remove);
     }
 
-    public void clear() {
+    public synchronized void clear() {
         marks.clear();
     }
 
-    public boolean isEmpty() {
+    public synchronized boolean isEmpty() {
         return marks.isEmpty();
     }
 
     /** The packet entries; the hit delay of a newly marked mob is sent once. */
-    public List<AdventurerMark.Vassal> entries(long now) {
+    public synchronized List<AdventurerMark.Vassal> entries(long now) {
         List<AdventurerMark.Vassal> entries = new ArrayList<>(marks.size());
         for (Map.Entry<Integer, Mark> e : marks.entrySet()) {
             Mark mark = e.getValue();

@@ -26,15 +26,17 @@ STAGES = {
     800024280: ("Sir, you must identify which of your friends look slightly different than usual!", (YOROZU, IZUNA, TAKENO_KONOKO_ODD, IBARAKI_ODD, KINO_KONOKO), LEFT),
 }
 
-line, npcs, x = STAGES[sm.getFieldID()]
-sm.lockInGameUI(True, False)
-sm.setSpeakerType(3)
-sm.setParam(PARAM_5)
-sm.setInnerOverrideSpeakerTemplateID(KAPPA)
-sm.sendNext(line)
-sm.lockInGameUI(False, True)
-for npc in npcs:
-    obj = sm.sendNpcController(npc, x, Y)
-    sm.showNpcSpecialActionByObjectId(obj, "summon", 0)
-    x += SPACING
+row = STAGES.get(sm.getFieldID())
+if row is not None:
+    line, npcs, x = row
+    sm.lockInGameUI(True, False)
+    sm.setSpeakerType(3)
+    sm.setParam(PARAM_5)
+    sm.setInnerOverrideSpeakerTemplateID(KAPPA)
+    sm.sendNext(line)
+    sm.lockInGameUI(False, True)
+    for npc in npcs:
+        obj = sm.sendNpcController(npc, x, Y)
+        sm.showNpcSpecialActionByObjectId(obj, "summon", 0)
+        x += SPACING
 sm.dispose()

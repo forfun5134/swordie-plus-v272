@@ -3745,7 +3745,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     @Override
-    public void consumeItem(int itemID, int amount) {
+    public int consumeItem(int itemID, int amount) {
         int had = heldQuantity(itemID);
         getChr().consumeItem(itemID, amount, false);
         int taken = had - heldQuantity(itemID);
@@ -3753,6 +3753,7 @@ public class ScriptManagerImpl implements ScriptManager {
         if (taken > 0) {
             showQuestItemEffect(itemID, -taken);
         }
+        return taken;
     }
 
     public void consumeItem(Item item, int amount) {

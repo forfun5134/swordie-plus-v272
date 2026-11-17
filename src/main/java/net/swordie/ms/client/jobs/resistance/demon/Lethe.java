@@ -236,6 +236,15 @@ public class Lethe extends Job {
     }
 
     @Override
+    public void stopTimers() {
+        if (covenantCheck != null) {
+            covenantCheck.cancel(false);
+            covenantCheck = null;
+        }
+        super.stopTimers();
+    }
+
+    @Override
     public void handleSkill(Char chr, TemporaryStatManager tsm, int skillId, int slv, InPacket inPacket, SkillUseInfo skillUseInfo) {
         // GMS sends the vassals' Majeure before the cast's own stats
         if (skillId == DOMINUS_EYE_OF_ETERNITY && chr.getField() != null) {

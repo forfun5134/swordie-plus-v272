@@ -32,6 +32,7 @@ import java.util.List;
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 
 /**
  * What a player sees when growing a symbol in the symbol window, against GMS v272: merging another copy keeps the
@@ -257,5 +258,32 @@ public class SymbolGrowthTest {
         chr.getAvatarData().getCharacterStat().setMoney(Long.MAX_VALUE / 2);
         request("01000000 D7060000");
         assertEquals(ItemConstants.MAX_GRAND_SYMBOL_LEVEL, max.getSymbolLevel());
+    }
+
+    @Test
+    public void aMaxLevelSymbolTakesNoMoreCopies() {
+        Equip worn = symbol(CHU_CHU, ItemConstants.MAX_ARCANE_SYMBOL_LEVEL, 0, 1601, true);
+        Equip copy = symbol(CHU_CHU, 1, 1, 30, false);
+
+        request("02000000 821F1A00");
+
+        assertEquals(ItemConstants.MAX_ARCANE_SYMBOL_LEVEL, worn.getSymbolLevel());
+        assertEquals(0, worn.getSymbolExp());
+        assertSame(copy, chr.getEquipInventory().getItemBySlot(30));
+        assertBytes("FB0A 00000000 00000000", last());
+    }
+
+    @Test
+    public void allCopiesGoIntoASymbolBelowMaxLevel() {
+        Equip worn = symbol(CHU_CHU, 1, 1, 1601, true);
+        symbol(CHU_CHU, 1, 1, 30, false);
+        symbol(CHU_CHU, 1, 1, 31, false);
+
+        request("02000000 821F1A00");
+
+        assertNull(chr.getEquipInventory().getItemBySlot(30));
+        assertNull(chr.getEquipInventory().getItemBySlot(31));
+        assertEquals(1, worn.getSymbolLevel());
+        assertEquals(3, worn.getSymbolExp());
     }
 }

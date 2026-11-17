@@ -158,6 +158,29 @@ public class MobInitGoldenTest {
     }
 
     /**
+     * An info/ex boss on 272 (First Adversary Easy 8881701, GMS 272 End Bosses.txt 18:36:16.333, 436 bytes): the ex
+     * block after the controller's end, then the int 272 reads after its record flag (every ex mob in the 272 logs).
+     */
+    @Test
+    public void exBossEndsWithThe272Int() {
+        Mob mob = freshMob(8881701);
+        mob.setPosition(new Position(0, 0));
+        mob.setCurFoodhold(new Foothold(1, 0, 0));
+        mob.setHomeFoothold(new Foothold(1, 0, 0));
+        mob.setHp(1);
+        MobInfo info = new MobInfo(8881701);
+        info.setEx(true);
+        OutPacket out = new OutPacket();
+        mob.encodeInit(out, info, CONTROLLER_ID);
+        String hex = PacketBytes.hex(out).replace(" ", "");
+        String gms = "FFFFFFFF00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                + "2A000000" + "0000000000000000000000000000000000000000000000000000000000000000000000000000000000";
+        Assert.assertTrue(hex, hex.endsWith(gms));
+        Assert.assertTrue(hex, hex.endsWith(TAIL_BEFORE_CONTROLLER.replace(" ", "")
+                + CONTROLLER_AND_END.replace(" ", "") + "00".repeat(27)));
+    }
+
+    /**
      * A boss with HP gauge layers carries them after the attack block (Qiongqi, 46,000 layers: 271 Akechi Normal
      * 18:00:57.232 and Bosses 20261023 17:18:59.456 end in 01000000 B0B30000, four 0 ints, an empty list, the controller).
      */

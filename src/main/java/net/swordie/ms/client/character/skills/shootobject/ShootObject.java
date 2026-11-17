@@ -59,6 +59,7 @@ public class ShootObject {
         }
         this.unknownInt3 = inPacket.decodeInt();
         this.index = inPacket.decodeInt(); // v271: the object's index in the request
+        inPacket.decodeInt(); // 272 0x1443dcb90 ends each object with the record tail int
     }
 
     public int getUnknownInt1() {

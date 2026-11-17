@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * Dimensional Mirror destinations. The v265 window (UIWindow5.img/dimensionalMirror) has three fixed cards: slot 0 is
- * a locked placeholder, slot 1 Maple Chronicle (Grand Athenaeum), slot 2 Party Quest. Each entry carries its card slot
+ * the locked Dimensional Battleground card, slot 1 Maple Chronicle (Grand Athenaeum), slot 2 Party Quest. Each entry carries its card slot
  * and Move sends that slot back (client 0x143f9a220), so only the {@link #SLOTS} destinations are listed.
  */
 public enum DimensionalMirrorType {
@@ -15,8 +15,8 @@ public enum DimensionalMirrorType {
     EvoLab(1819, "Evolution Lab", "Ready for the wonders of the Evolution System?", 105, 1801, false, List.of(1162013, 4001832, 2431935, 2431936), 957000000),
     DimensionInvasion(31836, "Dimension Invasion", "Defeat the invaders before it's too late!", 140, 0, false, List.of(1082488, 1082489, 1142527, 1142528, 1142529, 1142530), 940020000),
     CrimsonheartCastle(31265, "Crimsonheart Castle", "A message from Masteria... What's going on?", 130, 31241, false, List.of(1142619, 2431935, 2431936), 301000000),
-    GrandAthenaeum(32670, "Grand Athenaeum", "Head to the Grand Athenaeum to get a glipse of the past.", 100, 0, false, List.of(1122263, 2431892), 302000000),
-    PartyQuestEntrance(7887, "Party Quest Entrance", "It's more fun when you play with friends! Create a party \nto participate in a special mission.", 50, 0, true, List.of(1003762, 1022073, 1132013, 1022175, 1902048, 2432131), 910002000),
+    GrandAthenaeum(32670, "Grand Athenaeum", "Head to the Grand Athenaeum to experience various stories.", 100, 0, false, List.of(1122263, 3018038, 3018591), 302000000),
+    PartyQuestEntrance(7887, "Party Quests", "It's more fun when you play with friends! Create a party \\nto participate in a special mission.", 50, 0, true, List.of(1003762, 1022073, 1022175, 1902048, 2432131), 910002000),
     TowerOfOz(7839, "Tower of Oz", "Conquer the underwater tower known as the Tower of Oz to help Alicia's Soul.", 140, 42009, false, List.of(2028263, 2432465), 992000000),
     FriendStory(33041, "FriendStory", "Experience FriendStory, the first spin-off of MapleStory!", 100, 32707, false, List.of(1182079, 3015119, 3010875, 2432776, 2432788), 100000004),
     MonsterPark(7900, "Monster Park", "Massive EXP and different daily rewards await you!", 105, 0, false, List.of(2434746, 2434747, 2434748, 2434749, 2434750, 2434751, 2434745), 951000000),
@@ -33,7 +33,8 @@ public enum DimensionalMirrorType {
     AbrupBaseCamp(0, "Abrup Base Camp", "", 1, 0, false, List.of(), 0),
     NewLeafCity(0, "New Leaf City", "", 1, 0, false, List.of(), 0),
     Gollux(0, "Gollux", "", 1, 0, false, List.of(), 0),
-    MapleTour(0, "Maple Tour", "", 1, 0, false, List.of(), 0);
+    MapleTour(0, "Maple Tour", "", 1, 0, false, List.of(), 0),
+    DimensionalBattleground(0, "Dimensional Battleground", "Battle Cross World bosses with heroes from other worlds!", 200, 0, false, List.of(), 0);
 
     private final int id;
     private final String name;
@@ -93,8 +94,8 @@ public enum DimensionalMirrorType {
         return id != 0 && warpTo != 0 && net.swordie.ms.loaders.FieldData.getFieldInfoById(warpTo) != null;
     }
 
-    /** Card slot -> destination; null = the locked placeholder card. */
-    public static final DimensionalMirrorType[] SLOTS = {null, GrandAthenaeum, PartyQuestEntrance};
+    /** Card slot -> destination; slot 0 is the locked Dimensional Battleground card (no destination). */
+    public static final DimensionalMirrorType[] SLOTS = {DimensionalBattleground, GrandAthenaeum, PartyQuestEntrance};
 
     /** The destination on the card the client's Move names, or null. */
     public static DimensionalMirrorType getBySlot(int slot) {

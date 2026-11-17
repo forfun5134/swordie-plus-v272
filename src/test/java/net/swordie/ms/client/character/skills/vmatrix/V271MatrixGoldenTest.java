@@ -26,7 +26,7 @@ public class V271MatrixGoldenTest {
                 + " 80969800 80969800 01000000 00 008005BB46E61702"
                 + " 80C3C901 80C3C901 01000000 00 00F27069CEFEDC01"
                 + " 96C3C901 96C3C901 01000000 01 001E9ED26B71DD01"
-                + " 00 00", V271Matrix.update(List.of(
+                + " 00 01 00000000", V271Matrix.update(List.of(
                 new V271Matrix.CoreEntry(10000000, 1, false, forever),
                 new V271Matrix.CoreEntry(30000000, 1, false, lapsed),
                 new V271Matrix.CoreEntry(30000022, 1, true, expire))));

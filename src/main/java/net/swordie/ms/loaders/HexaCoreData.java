@@ -4,6 +4,7 @@ import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.character.skills.SkillStat;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.constants.HexaConstants;
+import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.jwzlib.WzFile;
 import net.swordie.ms.jwzlib.WzObject;
 import net.swordie.ms.util.Util;
@@ -40,7 +41,7 @@ public class HexaCoreData {
         /** reqForActivation: skill -> level needed (a boost core's 5th job skill) */
         public final Map<Integer, Integer> reqSkills = new LinkedHashMap<>();
 
-        SkillCore(int id) {
+        public SkillCore(int id) {
             this.id = id;
         }
 
@@ -276,6 +277,11 @@ public class HexaCoreData {
         return statCores.values();
     }
 
+    public static Collection<SkillCore> getSkillCores() {
+        ensureLoaded();
+        return skillCores.values();
+    }
+
     /** @return the core ids of the job (its 4th job id), all categories */
     public static List<Integer> getJobCores(int job) {
         ensureLoaded();
@@ -304,6 +310,25 @@ public class HexaCoreData {
         Map<Integer, List<Integer>> coreSkills = new HashMap<>();
         skillCores.forEach((id, core) -> coreSkills.put(id, core.connectSkills));
         return otherJobsSkills(jobCores, coreSkills, job, COMMON_CORE);
+    }
+
+    /** @return the skill roots of the skills the job's own nodes give, the shared ones left out */
+    public static Set<Integer> getJobSkillRoots(int job) {
+        ensureLoaded();
+        Set<Integer> roots = new HashSet<>();
+        jobCores.getOrDefault(job, Map.of()).forEach((category, ids) -> {
+            if (category == COMMON_CORE) {
+                return;
+            }
+            for (int id : ids) {
+                SkillCore core = skillCores.get(id);
+                if (core != null) {
+                    core.connectSkills.forEach(skill -> roots.add(SkillConstants.getSkillRootFromSkill(skill)));
+                    core.descSkills.forEach(skill -> roots.add(SkillConstants.getSkillRootFromSkill(skill)));
+                }
+            }
+        });
+        return roots;
     }
 
     /** jobCores: job -> category -> core ids; coreSkills: core id -> its skills; the shared category is skipped */

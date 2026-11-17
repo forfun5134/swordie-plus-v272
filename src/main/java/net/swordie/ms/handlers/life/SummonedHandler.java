@@ -23,6 +23,7 @@ import net.swordie.ms.life.movement.MovementInfo;
 import net.swordie.ms.world.field.Field;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import net.swordie.ms.handlers.user.ShootObjectRequest;
 
 public class SummonedHandler {
 
@@ -144,19 +145,7 @@ public class SummonedHandler {
         shootObjectSkillInfo.setProjectileItemId(inPacket.decodeInt()); // unsure
         shootObjectSkillInfo.setPosition(inPacket.decodePosition());
 
-        shootObjectSkillInfo.extraEncodeInt1 = inPacket.decodeInt();
-        shootObjectSkillInfo.extraEncodeInt2 = inPacket.decodeInt();
-        shootObjectSkillInfo.extraEncodeInt3 = inPacket.decodeInt(); // xPos int
-        shootObjectSkillInfo.extraEncodeInt4 = inPacket.decodeInt(); // yPos int
-        shootObjectSkillInfo.extraEncodeInt5 = inPacket.decodeInt();
-        shootObjectSkillInfo.extraEncodeInt6 = inPacket.decodeInt();
-        shootObjectSkillInfo.extraEncodeByte = inPacket.decodeByte();
-        shootObjectSkillInfo.extraEncodeInt7 = inPacket.decodeInt();
-        shootObjectSkillInfo.extraEncodeByte2 = inPacket.decodeByte();
-        shootObjectSkillInfo.extraEncodeLong1 = inPacket.decodeLong();
-        shootObjectSkillInfo.extraEncodeInt8 = inPacket.decodeInt();
-        shootObjectSkillInfo.extraEncodeInt9 = inPacket.decodeInt();
-        inPacket.decodeByte(); // v271: same block as the user request, it ends with a byte
+        ShootObjectRequest.decodeRecord(inPacket, shootObjectSkillInfo);
 
         int loopSize = inPacket.decodeInt();
         for (int i = 0; i < loopSize; i++) {
