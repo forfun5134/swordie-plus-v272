@@ -14,7 +14,7 @@ spineSceneEnd	FieldEffectGoldenTest (ported)	0x032E	2E03 55 0300 303030 01000000
 runeStoneSkillAck	Erel Light Attacks.txt 10:06:59.996	0x056A	6A050200000000	runeStoneSkillAck	i:2
 skillUseResultGms	2026-11-08 0800 Channel 1.txt 08:06:35.111	0x00B0	B000002BAE9809FFFFFFFF	skillUseResult	b:false;i:161001003
 monsterCollectionNewMobGms	182600_8585-channel.txt 18:43:39.653	0x01EB	EB010D0000000000000001000000318C110000	monsterCollectionResult	s:NewMonsterAdded;i:1150001
-mobPatternQueueDivergence	KB1122; opsample MOB_PATTERN_QUEUE: GMS 4/4 empty queue (console-20261108-161206.log line 30817 ours 12 bytes)	0x03F0	F003 44420F00 00000000	mobPatternQueue	i:1000004;i:100600002	our queue carries the picked pattern id; GMS sends an empty queue (KB1122)	F003 44420F00 01000000 C208FF05
+mobPatternQueueDivergence	KB1122; opsample MOB_PATTERN_QUEUE: GMS 4/4 empty queue (console-20261108-161206.log line 30817 ours 12 bytes)	0x03F0	F003 44420F00 00000000 FFFFFFFF	mobPatternQueue	i:1000004;i:100600002	our queue carries the picked pattern id; GMS sends an empty queue (KB1122)	F003 44420F00 01000000 C208FF05 FFFFFFFF
 bonusExpRateCleared11	Mihile 2.txt 21:06:39.491	0x010C	0C 01 11000000 00000000 00000000 0000000000000000 01 00	bonusExpRateCleared	i:17;b:false
 bonusExpRateCleared0C	Mihile 2.txt 21:06:39.491	0x010C	0C 01 0C000000 00000000 00000000 0000000000000000 01 01	bonusExpRateCleared	i:12;b:true
 eventSwitchOff49E	Mihile 2.txt 21:06:39.491	0x0381	81 03 9E04000000	eventSwitchOff	i:1182
@@ -23,3 +23,4 @@ runeActSuccess3	Erel Light Attacks.txt 10:06:59.996	0x00AE	AE0003000000	runeActS
 eliteStateMob	170840_8585.txt 17:33:18.806	0x0378	780301000000 00000000	eliteState	i:1
 physicalWorldAttachUS	5 Character Delete Per Day.txt 19:04:53.692	0x0270	70 02 02 00 55 53	physicalWorldAttach	s:US
 monsterCollectionExplorationBoxGms	Dailies Weeklies Monster Park.txt 23:42:54.307	0x01EB	EB0109000000030000007627250001000000B4E21E0002000000E70C3D003C000000	monsterCollectionItems	s:ExplorationBoxSuccess;i:2434934;i:1;i:2024116;i:2;i:4000999;i:60
+mobPatternQueueEmptyV272	Quanah World Bosses 22:31:49.777 (all 1027 v272 queues)	0x03F0	F003 E8C21000 00000000 FFFFFFFF	mobPatternQueue	i:1098472;i:-1

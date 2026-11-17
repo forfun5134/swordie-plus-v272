@@ -42,6 +42,7 @@ public final class MobPatternDriver {
             net.swordie.ms.ServerSettings.getBoolean("test.patternDrive", true);
     private static final long GAP_MS = net.swordie.ms.ServerSettings.getInt("test.patternGapMs", 3000);
     private static final long FIRST_DELAY_MS = 2000;
+    private static final int QUEUE_TAIL = -1;
     private static final long REQUEST_WAIT_MS =
             net.swordie.ms.ServerSettings.getInt("test.patternRequestWaitMs", 10000);
     // per Action group whose animation isn't found in Mob.wz; added to every run
@@ -557,7 +558,7 @@ public final class MobPatternDriver {
         return out;
     }
 
-    /** Out 985: the queue the selector reads; it only tries the head. id < 0 sends an empty queue. */
+    /** Out 985: the queue the selector reads; it only tries the head. id < 0 sends an empty queue. GMS ends it with -1. */
     private static OutPacket queue(Mob mob, int id) {
         OutPacket out = new OutPacket(OutHeader.MOB_PATTERN_QUEUE);
         out.encodeInt(mob.getObjectId());
@@ -567,6 +568,7 @@ public final class MobPatternDriver {
             out.encodeInt(1);
             out.encodeInt(id);
         }
+        out.encodeInt(QUEUE_TAIL);
         return out;
     }
 
