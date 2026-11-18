@@ -2014,3 +2014,1565 @@
 2832419	all	1006301*1*0;1054032*1*0;1082789*1*0	Tisk Sea Otter Set Coupon
 2833753	all	1007391*1*0;1054871*1*0;1074481*1*0	Round Ribbon Sheep Set Coupon
 2833755	all	1005455*1*0;1053513*1*0	Fluffy Bunny Set Coupon
+# v272.2 coupons whose item script the server doesn't have: read from their String.wz name and description ("Spell Trace x10 Coupon", "Contents: Chaos Scroll 60% x1", "choose one of the following: - A - B"), each reward matched to one item by its exact name
+2023218	all	5062800*1*0	Miracle Circulator x1.5 Coupon
+2023219	all	5062800*2*0	Miracle Circulator x2 Coupon
+2023220	all	5062800*3*0	Miracle Circulator x3 Coupon
+2350002	all	5400000*1*0	Character Name Change Coupon
+2350018	all	5400000*1*0	Character Name Change Coupon
+2430459	all	1302071*1*0	Pink Flower Tube Coupon
+2430743	all	1662011*1*0	Fantastical Android (M) Coupon
+2430744	all	1662012*1*0	Fantastical Android (F) Coupon
+2430784	all	1302071*1*0	Pink Flower Tube Coupon
+2430910	all	1662017*1*0	Summeroid (M) Coupon
+2430911	all	1662018*1*0	Summeroid (F) Coupon
+2430969	all	1662017*1*0	Summeroid (M) Coupon
+2430970	all	1662018*1*0	Summeroid (F) Coupon
+2431674	all	1662032*1*0	Succubus Android Coupon
+2431956	all	1702455*1*0	RED Paint Bucket Coupon
+2431957	all	5010110*1*0	Rhinne's Protection Coupon
+2431959	all	5450012*1*0	Miu Miu the Merchant Coupon
+2432018	all	3994586*1*0	Fusion Anvil Coupon
+2432061	all	1690335*1*0	Heliseum Boots Coupon
+2432095	all	2048722*1*0	Fierce Flame of Rebirth Coupon
+2432126	all	1662039*1*0	Orchiroid Coupon
+2432137	all	5390006*3*0	Roaring Tiger Megaphone x3 Coupon
+2432155	all	1662027*1*0	Maidroid Coupon
+2432158	all	5151036*1*0	Hair Color Coupon (VIP) Voucher
+2432159	all	2710002*1*0	Master Craftsman's Cube x1 Coupon
+2432160	all	2710002*2*0	Master Craftsman's Cube x2 Coupon
+2432161	all	2710002*3*0	Master Craftsman's Cube x3 Coupon
+2432162	all	2710003*1*0	Meister's Cube x1 Coupon
+2432163	all	2710003*2*0	Meister's Cube x2 Coupon
+2432164	all	2710003*3*0	Meister's Cube x3 Coupon
+2432208	all	5680160*1*0	Cash Shop Coupon Surprise Box
+2432212	all	5390014*5*0	Legit Best of the Bunch Megaphone x5 Coupon
+2432213	all	5390015*5*0	Uniquely Rad Megaphone x5 Coupon
+2432214	all	5390016*5*0	Best of the Bunch Megaphone x5 Coupon
+2432215	all	1662041*1*0	Halloweenroid (F) Coupon
+2432318	all	5190013*1*0	Open Pet Shop Skill Coupon
+2432327	all	2540010*1*0	Naver Hair Coupon Voucher
+2432357	all	4001832*10*0	Spell Trace x10 Coupon
+2432419	all	5010122*1*0	Golden Dragon Effect Coupon
+2432420	all	5010123*1*0	Winner's Podium Effect Coupon
+2432454	all	1662027*1*0	Maidroid Coupon
+2432596	all	1052748*1*0	Singles Army Uniform Coupon
+2432606	all	5530340*1*0	Special Potential Scroll Coupon
+2432629	all	1662032*1*0	Succubus Android Coupon
+2432649	all	2710000*3*0	Occult Cube x3 Coupon
+2432650	all	2710000*5*0	Occult Cube x5 Coupon
+2432758	all	5010126*1*0	Princess No Effect Coupon
+2432776	all	1050323*1*0	Regular School Uniform Coupon (M)
+2432777	all	1050324*1*0	Prim School Uniform Coupon (M)
+2432778	all	1050325*1*0	Classy School Uniform Coupon (M)
+2432779	all	1050326*1*0	Natural School Uniform Coupon (M)
+2432780	all	1050327*1*0	Modest School Uniform Coupon (M)
+2432782	all	1050329*1*0	Funky School Uniform Coupon (M)
+2432783	all	1050330*1*0	Cheerful School Uniform Coupon (M)
+2432784	all	1050331*1*0	Bold Luxury School Uniform Coupon (M)
+2432785	all	1050332*1*0	Nostalgic Luxury School Uniform Coupon (M)
+2432786	all	1050333*1*0	Confident Luxury School Uniform Coupon (M)
+2432787	all	1050334*1*0	Premium Floral Print School Uniform Coupon (M)
+2432788	all	1050323*1*0	Regular School Uniform Coupon (F)
+2432790	all	1050325*1*0	Classy School Uniform Coupon (F)
+2432791	all	1050326*1*0	Natural School Uniform Coupon (F)
+2432792	all	1050327*1*0	Modest School Uniform Coupon (F)
+2432794	all	1050329*1*0	Funky School Uniform Coupon (F)
+2432795	all	1050330*1*0	Cheerful School Uniform Coupon (F)
+2432796	all	1050331*1*0	Bold Luxury School Uniform Coupon (F)
+2432797	all	1050332*1*0	Nostalgic Luxury School Uniform Coupon (F)
+2432798	all	1050333*1*0	Confident Luxury School Uniform Coupon (F)
+2432799	all	1050334*1*0	Premium Floral Print School Uniform Coupon (F)
+2432828	all	1352506*1*0	Princess No's Dragon Essence Upgrade Coupon
+2432829	all	1352606*1*0	Princess No's Soul Ring Upgrade Coupon
+2432830	all	1099011*1*0	Princess No's Accursed Shield Upgrade Coupon
+2432832	all	1099011*1*0	Princess No's Accursed Shield Upgrade Coupon
+2432949	all	1662039*1*0	Orchiroid Coupon
+2432957	all	2023072*3*0	2x Drop Coupon Box
+2433076	all	5121048*3*0	Star Planet Atmospheric Effect 2 x3 Coupon
+2433077	all	5121048*5*0	Star Planet Atmospheric Effect 2 x5 Coupon
+2433122	all	1052851*1*0	Masked Gentleman's Tuxedo Coupon
+2433123	all	1102760*1*0	Masked Gentleman's Cape Coupon
+2433126	all	2049122*1*0	Chaos Scroll of Goodness 50% Coupon
+2433167	all	1662053*1*0	Lotusroid Coupon
+2433307	all	1004402*1*0	Sitting Colossal Titan Coupon
+2433308	all	1012511*1*0	Cleaning Mask Coupon
+2433309	all	1004397*1*0	Cleaning Bandanna Coupon
+2433339	all	1662039*1*0	Orchiroid Coupon
+2433383	all	1102629*1*0	Pink Cherubim Coupon
+2433385	all	5062009*3*0	Red Cube x3 Coupon
+2433386	all	5062009*5*0	Red Cube x5 Coupon
+2433387	all	5060029*1*0	Andersen's Box x1 Coupon
+2433388	all	5060029*3*0	Andersen's Box x3 Coupon
+2433389	all	5060029*5*0	Andersen's Box x5 Coupon
+2433390	all	5044006*1*3	World Map Warp Drive Coupon (3-Day)
+2433392	all	5150132*1*90	Hair Choice Coupon Voucher
+2433393	all	5152020*1*90	Face Choice Coupon Voucher
+2433395	all	5151036*1*0	Hair Color Coupon (VIP) Voucher
+2433396	all	5153015*1*0	Skin Coupon Voucher
+2433397	all	5000043*1*0	Hedgehog Pet Coupon
+2433399	all	1004429*1*0	GS25 Tuna Mayo Coupon
+2433400	all	1004430*1*0	GS25 Hot Fire Chicken Coupon
+2433401	all	1004431*1*0	GS25 Jeonju Bibimbap Coupon
+2433445	all	1004038*1*0	Ice Hat Coupon
+2433492	all	1005298*1*0	Santa Hat Coupon
+2433494	all	1070076*1*0	Red Santa Boots Coupon
+2433518	all	2470001*1*0;2049122*1*0;4310154*5*0	Cassandra's Coupon
+2433521	all	2048343*1*0;1102358*1*0;4310154*15*0	Cassandra's Coupon
+2433522	all	2049705*1*0;1112925*1*0	Cassandra's Coupon
+2433524	all	4310153*1*0	FIREPOWER Coin Coupon
+2433551	all	5000428*1*0	Holoyeti Pet Coupon
+2433554	all	2672007*1*0	Mannequin Coupon
+2433555	all	5000152*1*0	Miracle Cat Coupon
+2433595	all	2049501*1*0;2470001*1*0	Cassandra's Coupon
+2433656	all	1162032*1*0	Gold Richie's Handkerchief Coupon
+2433664	all	1182150*1*0	Passion Badge Coupon
+2433681	all	5000428*1*0	Holoyeti Pet Coupon
+2433693	all	1102755*1*0	Boom Star Balloon Coupon
+2433694	all	1702551*1*0	Korean Thanksgiving Persimmon Branch Coupon
+2433727	all	2710002*2*0	Master Craftsman's Cube x2 Coupon
+2433728	all	2049004*2*0	Pure Clean Slate Scroll 10% x2 Coupon
+2433740	all	1662053*1*0	Lotusroid Coupon
+2433741	all	5030010*1*0	Granny's Food Stand and Store Remote Controller Coupon
+2433800	all	1662039*1*0	Orchiroid Coupon
+2433973	all	1114000*1*7	Kinship Ring Coupon (7 Days)
+2433975	all	1702366*1*0	Shark-sicle Coupon
+2433976	all	1102699*1*0	Magma Wings Coupon
+2434010	all	3700278*1*0	Pink Bean Caretaker Title Coupon
+2434011	all	1022144*1*0	Unique Chaos Pink Bean Mark Coupon
+2434012	all	1112184*1*0	Squishy Pink Label Ring Coupon
+2434014	all	3700279*1*0	Yo-yo MasterTitle Coupon
+2434015	all	3700280*1*0	Otherworld Traveler Title Coupon
+2434016	all	3700281*1*0	Rich and Chubby Title Coupon
+2434017	all	3700282*1*0	Pink Bean the Dragon Slayer Title Coupon
+2434019	all	3700283*1*0	Pink Grills Title Coupon
+2434022	all	3700284*1*0	Pinkish Idol Title Coupon
+2434023	all	3700285*1*0	Doe-Eyed Title Coupon
+2434024	all	3700288*1*0	<Why No Friends> Title Coupon
+2434027	all	3700286*1*0	<Otherworld, Ho!> Title Coupon
+2434030	all	3700287*1*0	Holy Pink Beanity Title Coupon
+2434038	all	1662073*1*0	Battle-Roid (M) Coupon
+2434039	all	1662072*1*0	Battle-Roid (F) Coupon
+2434294	all	5062010*1*3	Black Cube x1 (3 Days) Coupon
+2434389	all	5000473*1*0	Lil Ursus Pet Coupon
+2434410	all	5121057*1*0	Masarayu's Gift Atmospheric Effect Coupon
+2434503	all	4001832*100*0	100 Spell Trace Coupon
+2434595	all	1004595*1*0	Diabolic Jiangshi Hat Coupon
+2434631	all	1662082*1*0	Fairy Roid (M) Coupon
+2434632	all	1662083*1*0	Fairy Roid (F) Coupon
+2434657	all	5680404*1*0	Lil Zakum Pet Package Coupon
+2434665	all	1202160*1*0	Shao Spirit Totem Coupon
+2434764	all	5000244*1*7	Ice Dragon Pet (7 Days) Coupon
+2434765	all	1114000*1*7	Kinship Ring Coupon (7 Days)
+2434766	all	5450012*1*7	Miu Miu the Merchant (7 Days) Coupon
+2434768	all	2693043*5*0	Safety Charm x5 Coupon
+2434791	all	5040004*1*1	Hyper Teleport Rock (1 Day) Coupon
+2434812	all	2450083*3*0	2x EXP (x3) Coupon
+2434838	all	1022117*1*0	Onyx Dragon Glasses Coupon
+2434885	all	5000090*1*7	Galiel Pet (7 Days) Coupon
+2434886	all	1112668*1*0	Legendary Ring Coupon
+2434887	all	4310195*50*0	Heroes Coin x50 Coupon
+2434888	all	4310195*100*0	Heroes Coin x100 Coupon
+2434889	all	4310195*10*0	Heroes Coin x10 Coupon
+2434948	all	4310195*50*0	Heroes Coin x50 Coupon
+2434983	all	1102096*1*0	Sachiel Wings Coupon
+2434984	all	1702119*1*0	Sachiel Sword Coupon
+2434985	all	1102095*1*0	Veamoth Wings Coupon
+2434986	all	1702120*1*0	Veamoth Sword Coupon
+2434987	all	1102097*1*0	Janus Wings Coupon
+2434988	all	1702118*1*0	Janus Sword Coupon
+2434990	all	5150132*1*90	Hair Choice Coupon Voucher
+2434991	all	5152020*1*90	Face Choice Coupon Voucher
+2434992	all	5151036*1*0	Hair Color Coupon (VIP) Voucher
+2435006	all	1702168*1*0	Holiday Tree Ring Coupon
+2435039	all	1005300*1*0	Snowman Mask Coupon
+2435040	all	1053393*1*0	Snowman Costume Coupon
+2435041	all	1082734*1*0	Snowman Gloves Coupon
+2435111	all	5000083*1*7	Persian Cat (7 Days) Coupon
+2435118	all	1114226*1*0	Complete Sylph Ring Coupon
+2435123	all	1112192*1*30	Pineapple Label Ring (30 Days) Coupon
+2435124	all	1115005*1*30	Pineapple Chat Ring (30 Days) Coupon
+2435142	all	1114238*1*0	Heroic Complete Sylph Ring Coupon
+2435152	all	5000132*1*7	Invidia (7 Days) Coupon
+2435186	all	4310198*50*0	Rice Drop Soup Coin x50 Coupon
+2435187	all	4310198*100*0	Rice Drop Soup Coin x100 Coupon
+2435188	all	4310195*150*0	Heroes Coin x150 Coupon
+2435192	all	5553000*1*0	Beauty Salon Hair Slot Coupon Voucher
+2435206	all	5000134*1*7	Fennec Fox (7 Days) Coupon
+2435208	all	4310198*50*0	Rice Drop Soup Coin x50 Coupon
+2435209	all	4310198*100*0	Rice Drop Soup Coin x100 Coupon
+2435271	all	1802562*1*0	Ursie's Ribbon Coupon
+2435327	all	1102250*1*0	Murgoth's Feather Coupon
+2435328	all	1102695*1*0	Spirited Nine Tails Coupon
+2435329	all	5152095*1*0	Murgoth Face Coupon
+2435330	all	5152096*1*0	Nine-Tailed Fox Face Coupon
+2435394	all	1703283*1*0	Maple Noble Rod Coupon
+2435395	all	1006120*1*0	Maple Noble Crown Coupon
+2435396	all	1053925*1*0	Maple Noble Suit Coupon
+2435397	all	1073702*1*0	Maple Noble Shoes Coupon
+2435398	all	1103530*1*0	Maple Noble Cape Coupon
+2435403	all	4310206*50*0	12th Anniversary Friendtastic Coin Coupon
+2435434	all	4310206*10*0	12th Anniversary Coin x10 Coupon
+2435460	all	2710029*1*0	Hard Cube Coupon
+2435467	all	2048717*1*0	Eternal Rebirth Flame Coupon
+2435494	all	2710029*1*0	Hard Cube Coupon
+2435509	all	3994586*1*0	Fusion Anvil Coupon
+2435539	all	1113279*1*0	Eternal Wedding Ring Coupon
+2435561	all	2023607*1*0	Squirrel Buff Coupon
+2435574	all	1012518*1*0	Von Bon Mask Coupon
+2435575	all	1004489*1*0	Skull Hairpin Coupon
+2435576	all	1004490*1*0	Spike Headphone Coupon
+2435577	all	1022244*1*0	Damien's Eyepatch Coupon
+2435578	all	1012517*1*0	Vellum Mask Coupon
+2435579	all	1004513*1*0	Clingy Pepe Hat Coupon
+2435580	all	2681131*1*0	Happy Pink Bean Hat Coupon
+2435581	all	1004511*1*0	Orange Mushroom Cap Hat Coupon
+2435582	all	1004510*1*0	Bold Slime Hat Coupon
+2435584	all	1004177*1*0	Dark Cygnus Coupon
+2435585	all	1003398*1*0	Dark Mihile Coupon
+2435586	all	1003817*1*0	Dark Oz Coupon
+2435587	all	1003400*1*0	Dark Irena Coupon
+2435588	all	1003401*1*0	Dark Eckhart Coupon
+2435589	all	1002165*1*0	Dark Hawkeye Coupon
+2435590	all	1702410*1*0	Mini Dawn Warrior Coupon
+2435591	all	1702411*1*0	Mini Blaze Wizard Coupon
+2435592	all	1702413*1*0	Mini Night Walker Coupon
+2435593	all	1702414*1*0	Mini Thunder Breaker Coupon
+2435594	all	1702412*1*0	Mini Wind Archer Coupon
+2435595	all	1004450*1*0	Cross Wing Hair Pin Coupon
+2435596	all	1050356*1*0	Gothic Boys Uniform (M) Coupon
+2435597	all	1051426*1*0	Gothic Girls Uniform (F) Coupon
+2435598	all	2681008*1*0	Death's Scythe Coupon
+2435600	all	1073041*1*0	Black Forte Boots Coupon
+2435602	all	5000084*1*0	Esel Pet Coupon
+2435617	all	4032744*1*0	Water Tank Coupon
+2435651	all	4001832*5*0	5,000 Spell Trace Coupon
+2435652	all	5151036*1*0	Hair Color Coupon (VIP) Voucher
+2435653	all	2028048*30*0	Mysterious Meso Pouch x30 Coupon
+2435654	all	2028048*60*0	Mysterious Meso Pouch x60 Coupon
+2435697	all	5680339*1*0	Magnificent Soul Box Coupon
+2435698	all	1114000*1*0	Kinship Ring Coupon
+2435747	all	5000053*1*0	Gorilla Robo Coupon
+2435754	all	2710002*5*0	Master Craftsman's Cube x5 Coupon
+2435759	all	5000624*1*0	Pink Bearcat Coupon
+2435762	all	1115117*1*0	V Label Ring Coupon
+2435763	all	1115028*1*0	V Chat Ring Coupon
+2435764	all	5060048*5*0	Golden Apple Coupon
+2435765	all	5072000*1*0	Super Megaphone Coupon
+2435766	all	5450000*1*0	Miu Miu the Traveling Merchant Coupon
+2435767	all	5133000*1*0	Buff Freezer Coupon
+2435768	all	5510000*10*0	Respawn Token Coupon
+2435769	all	2693043*10*0	Safety Charm Coupon
+2435809	all	2048717*1*0	Eternal Rebirth Flame Coupon
+2435829	all	5150132*1*90	Hair Choice Coupon Voucher
+2435830	all	5152020*1*90	Face Choice Coupon Voucher
+2435831	all	5151036*1*0	Hair Color Coupon (VIP) Voucher
+2435847	all	2693043*10*0	Safety Charm x10 Coupon
+2435873	all	1662082*1*0	Fairy Roid (M) Coupon
+2435874	all	1662083*1*0	Fairy Roid (F) Coupon
+2435878	all	2710002*1*0	Master Craftsman's Cube Coupon
+2435880	all	4310210*10*0	V Coin x10 Coupon
+2435884	all	1114301*1*0	Heroic Vengeful Ring Coupon
+2435891	choose	2433929*1*0;2432346*1*0;2350000*1*0	V Slot Coupon
+2435894	all	2681136*1*0	Romance Rose Coupon
+2435896	all	1082555*1*0	Fairy Spark Coupon
+2435897	all	1702456*1*0	Fairy Pico Coupon
+2435898	all	1072860*1*0	Star Winkle Coupon
+2435914	all	4001832*550*0	550 Spell Trace Coupon
+2435915	all	4001832*1200*0	1,200 Spell Trace Coupon
+2435922	all	4001832*100*0	100 Spell Trace Coupon
+2435925	all	5062800*10*0	Miracle Circulator x10 Coupon
+2435926	all	5689000*1*0	Premium Water of Life Coupon
+2435985	all	5000640*1*0	Gold Bearcat Coupon
+2436032	all	2710002*1*0	Master Craftsman's Cube Coupon
+2436072	all	1115029*1*0	DJ JM Chat Ring Coupon
+2436073	all	1115118*1*0	DJ JM Label Ring Coupon
+2436190	all	5222170*1*0	Re:Zero Surprise Style Box Coupon
+2436195	all	1102966*1*30	Puck's Cape (30 Day) Coupon
+2436196	all	1102966*1*0	Puck's Cape (Permanent) Coupon
+2436197	all	1004858*1*30	Puck's Hat (30 Day) Coupon
+2436198	all	1004858*1*0	Puck's Hat (Permanent) Coupon
+2436211	choose	1004865*1*0;1004866*1*0;1004867*1*0;1004868*1*0;1004869*1*0	Halloween Mask Selector Coupon
+2436213	all	1004860*1*30	Elsa's Flower Accessory (30 Day) Coupon
+2436218	all	1004859*1*30	Felt's Ribbon (30 Day) Coupon
+2436219	all	1004859*1*0	Felt's Ribbon (Permanent) Coupon
+2436253	all	1004885*1*0	Big Expedition Hat Coupon
+2436301	all	4036069*500*0	Sweetheart Choco x500 Coupon
+2436433	all	5000685*1*0	Mini Chicken Pet Coupon
+2436435	all	1115125*1*0	Override Label Ring Coupon
+2436436	all	1115036*1*0	Override Chat Ring Coupon
+2436442	all	5160039*1*0	Chocolate Emissions Expression Coupon
+2436443	all	4036069*200*0	Sweetheart Choco x200 Coupon
+2436447	all	5040004*1*0	Hyper Teleport Rock Exchange Coupon
+2436448	all	5510000*1*0	Respawn Token Exchange Coupon
+2436449	all	2693043*1*0	Safety Charm Exchange Coupon
+2436450	all	5133000*1*0	Buff Freezer Exchange Coupon
+2436451	all	1114000*1*0	Kinship Ring Exchange Coupon
+2436452	all	5510000*1*0	Respawn Token Exchange Coupon
+2436453	all	2693043*1*0	Safety Charm Exchange Coupon
+2436455	all	1115126*1*0	Maplemas Wreath Label Ring Coupon
+2436456	all	1115037*1*0	Maplemas Wreath Chat Ring Coupon
+2436458	all	1005298*1*0	Santa Hat Coupon
+2436459	all	1050511*1*0	Santa Costume (M) Coupon
+2436460	all	1050511*1*0	Santa Costume (F) Coupon
+2436461	all	1082733*1*0	Santa Gloves Coupon
+2436462	all	1070076*1*0	Red Santa Boots (M) Coupon
+2436463	all	1070076*1*0	Red Santa Boots (F) Coupon
+2436464	all	1002368*1*0	Reindeer Hat Coupon
+2436465	all	1052031*1*0	Reindeer Suit Coupon
+2436513	all	1114302*1*0	Synergy Ring Coupon
+2436549	all	1012608*1*1	Chocolate Overload Face Accessory (1 Day) Coupon
+2436552	all	4310225*10*0	Override Coin x10 Coupon
+2436589	all	1004920*1*0	Green Tea Latte Hat Coupon
+2436590	all	1004921*1*0	Caramel Latte Hat Coupon
+2436591	all	1004922*1*0	Strawberry Latte Hat Coupon
+2436608	all	4310228*50*0	Magpie Coin x50 Coupon
+2436609	all	4310228*30*0	Magpie Coin x30 Coupon
+2436630	all	1702747*1*0	Baby Magpie Buddy Coupon
+2436631	all	1103001*1*0	Korean Kite Cape Coupon
+2436734	all	1662146*1*0	Damienroid Coupon
+2436735	all	1662147*1*0	Aliciaroid Coupon
+2436736	all	1662115*1*0	Glitteroid (M) Coupon
+2436737	all	1662116*1*0	Glitteroid (F) Coupon
+2436807	all	5040004*1*3	Hyper Teleport Rock Coupon (3 Days)
+2436814	all	2693043*3*14	Safety Charm (14 Days) x3 Coupon
+2436815	all	2693043*5*14	Safety Charm (14 Days) x5 Coupon
+2436816	all	5510000*5*14	Respawn Token (14 Days) x5 Coupon
+2436817	all	2693043*7*14	Safety Charm (14 Days) x7 Coupon
+2436818	all	5510000*7*14	Respawn Token (14 Days) x7 Coupon
+2436819	all	5062800*5*7	Miracle Circulator (7 Days) x5 Coupon
+2436820	all	5062800*7*7	Miracle Circulator (7 Days) x7 Coupon
+2436821	all	2693043*10*14	Safety Charm (14 Days) x10 Coupon
+2436822	all	5510000*10*14	Respawn Token (14 Days) x10 Coupon
+2436823	all	5062800*10*7	Miracle Circulator (7 Days) x10 Coupon
+2436878	all	2693043*2*14	Safety Charm (14 Day) x2 Coupon
+2436879	all	5510000*2*14	Respawn Token (14 Day) x2 Coupon
+2436880	all	5133000*2*14	Buff Freezer (14 Day) x2 Coupon
+2436881	all	5133000*5*14	Buff Freezer (14 Day) x5 Coupon
+2436882	all	5133000*7*14	Buff Freezer (14 Day) x7 Coupon
+2436883	all	5000000*1*90	Brown Kitty Coupon
+2436897	all	2710002*1*0	Master Craftsman's Cube x1 Coupon
+2436898	all	2710002*4*0	Master Craftsman's Cube x4 Coupon
+2436905	all	1662082*1*0	Fairy Roid (M) Coupon
+2436906	all	1662083*1*0	Fairy Roid (F) Coupon
+2437028	all	2350000*1*0	Character Slot Expansion Coupon Voucher
+2437031	choose	4330021*1*0;4330022*1*0;4330035*1*0	Selective Profession 10 Slot Bag Coupon
+2437035	all	2435719*10*0	Nodestone x10 Coupon
+2437036	all	2049004*5*0	Pure Clean Slate Scroll 10% x5 Coupon
+2437037	all	2049500*2*3	Gold Potential Stamp x2 Coupon
+2437073	all	5510000*3*0	Respawn Token x3 Coupon
+2437074	all	5133000*3*0	Buff Freezer x3 Coupon
+2437076	all	2693043*3*0	Safety Charm x3 Coupon
+2437078	all	5000047*1*0	Robo Pet Coupon
+2437079	all	5040004*3*0	Hyper Teleport Rock x3 Coupon
+2437082	all	5062300*1*0	Perfect Potential Stamp Coupon
+2437083	all	5040004*1*7	Hyper Teleport Rock Coupon
+2437085	all	5249000*2*0	Premium Pet Food x2 Coupon
+2437106	all	2049153*3*0	Incredible Chaos Scroll of Goodness 60% X3 Coupon
+2437159	all	5000740*1*0	Bitty Popoh Pet Coupon
+2437161	all	5010159*1*0	Royal Crest Coupon
+2437162	all	1115134*1*0	Nova Label Ring Coupon
+2437163	all	1115045*1*0	Nova Chat Ring Coupon
+2437170	all	5150040*1*0	Royal Hair Coupon Voucher
+2437219	all	1004999*1*0	Dragon Pop Headband Coupon
+2437234	all	1114303*1*0	Cosmos Ring Coupon
+2437235	all	1114304*1*0	Heroic Cosmos Ring Coupon
+2437257	all	1114400*1*0	Firestarter Ring Coupon
+2437265	all	1662127*1*0	Glowy Butterflyroid (M) Coupon
+2437266	all	1662128*1*0	Glowy Butterflyroid (F) Coupon
+2437459	all	1702488*1*0	Pony's Carrot Coupon
+2437460	all	1082580*1*0	Pony Gloves Coupon
+2437461	all	1073164*1*0	Winged Pony Boots Coupon
+2437464	all	1103535*1*0	Glowing Lights Coupon
+2437465	all	1703289*1*0	Dewdrop Lantern Coupon
+2437466	all	1073709*1*0	Glowy Leather Shoes Coupon
+2437480	all	5000749*1*0	Mini Miyo Pet Coupon
+2437516	all	1115140*1*0	Tree Label Ring Coupon
+2437517	all	1115051*1*0	Tree Chat Ring Coupon
+2437566	all	5000058*1*0	White Duck Pet Coupon
+2437567	all	5000045*1*0	Skunk Pet Coupon
+2437568	all	5000134*1*0	Fennec Fox Pet Coupon
+2437569	all	5000211*1*0	Scurvy Bird Pet Coupon
+2437573	all	5000290*1*0	Honey Angel Pet Coupon
+2437574	all	5000291*1*0	Lime Angel Pet Coupon
+2437575	all	5000292*1*0	Peach Angel Pet Coupon
+2437577	all	5000293*1*0	Roo-A Pet Coupon
+2437578	all	5000294*1*0	Roo-B Pet Coupon
+2437579	all	5000295*1*0	Roo-C Pet Coupon
+2437581	all	5000309*1*0	Mini Queen Pet Coupon
+2437582	all	5000310*1*0	Von Bon Pet Coupon
+2437583	all	5000311*1*0	Pierre Pet Coupon
+2437585	all	2450083*1*0	2x EXP Coupon
+2437605	all	4001832*100*0	100 Spell Trace Coupon
+2437665	all	1114400*1*0	Firestarter Ring Coupon
+2437717	all	1662130*1*0	Grimroid (M) Coupon
+2437718	all	1662131*1*0	Grimroid (F) Coupon
+2437742	all	1005057*1*0	Pink Bean Hairband Coupon
+2437743	all	1005053*1*0	Detective Kemdi Mask Coupon
+2437744	all	1005054*1*0	Cassandra Spitfire Mask Coupon
+2437745	all	1005055*1*0	Cabbie Spiegelmask Coupon
+2437746	all	1005056*1*0	MFF Moon Bunny Mask Coupon
+2437748	all	1005052*1*0	Dumpling Hat Coupon
+2437759	all	1702750*1*0	Strawberry Fitness Jump Rope Coupon
+2437795	all	2431965*1*0	Damage Skin Extraction Coupon
+2437858	all	1050476*1*0	Halloween Pumpkin Suit (M) Coupon
+2437859	all	1050476*1*0	Halloween Pumpkin Suit (F) Coupon
+2437860	all	1004870*1*0	Hallowkitty's Witch Hat Coupon
+2437861	all	1004865*1*0	Halloween Dracula Mask Coupon
+2437862	all	1004866*1*0	Halloween Frankenstein Mask Coupon
+2437863	all	1004867*1*0	Halloween Skull Mask Coupon
+2437864	all	1004868*1*0	Halloween Werewolf Mask Coupon
+2437865	all	1004869*1*0	Halloween Mummy Mask Coupon
+2437867	all	1102772*1*0	Worn Ghost Cape Coupon
+2437868	all	1004338*1*0	Worn Messy Wig Coupon
+2437869	all	1052854*1*0	Worn Ghost Suit Coupon
+2437870	all	1005086*1*0	Worn Witch Hat Coupon
+2437871	all	1053266*1*0	Worn Witch Outfit Coupon
+2437872	all	1103070*1*0	Worn Witch Cape Coupon
+2437873	all	1005087*1*0	Worn Skull Hat Coupon
+2437874	all	1053267*1*0	Worn Skull Outfit Coupon
+2437875	all	1082724*1*0	Worn Skull Gloves Coupon
+2437876	all	1012494*1*0	Worn Skull Mask Coupon
+2437895	all	1053269*1*30	Adam's Aspire Personal Assistant Suit (30 Days) Coupon
+2437896	all	1053270*1*30	Eve's Aspire Personal Assistant Dress (30 Days) Coupon
+2437897	all	1114401*1*0	The Ring of Torment Coupon
+2437903	all	2023692*1*0	Gym Cat's Gift Buff Coupon
+2437904	all	2023693*1*0	Ursie's Gift Buff Coupon
+2437905	all	2023694*1*0	Iron Rabbit's Gift Buff Coupon
+2437906	all	2023695*1*0	Flicker's Gift Buff Coupon
+2437919	all	5010165*1*0	Ramblings of a Genius Coupon
+2438007	all	1115144*1*90	Mobile Mansion Label Ring Coupon (90 Days)
+2438014	all	1115055*1*90	Mobile Mansion Chat Ring Coupon (90 Days)
+2438021	all	1102357*1*0	Pretty Pink Bean Balloon Coupon
+2438097	all	3700465*1*0	Transcendent of Time Title Coupon
+2438140	all	1114305*1*0	Chaos Ring Coupon
+2438317	all	5000786*1*0	Mini Mar Pet Coupon
+2438319	all	5010166*1*0	Specter Crown Coupon
+2438320	all	1115145*1*0	Ark Label Ring Coupon
+2438321	all	1115056*1*0	Ark Chat Ring Coupon
+2438341	all	1662134*1*0	Asuka Android Coupon
+2438342	all	1662135*1*0	Rei Android Coupon
+2438343	all	1662136*1*0	EVA Unit 01 Android Coupon
+2438391	all	1033000*1*0	Lucid's Earrings Coupon
+2438403	all	1005090*1*0	Nyen's Hat Coupon
+2438404	all	1005091*1*0	Vengeful Nyen's Hat Coupon
+2438410	all	1702817*1*0	Invincible Blade Coupon
+2438498	all	1005125*1*0	Golden Oink-Oink Beanie Coupon
+2438508	all	1005126*1*0	Golden Kemdi Mask Coupon
+2438509	all	1005127*1*0	Holiday Kemdi Mask Coupon
+2438510	all	1005128*1*0	Desert Kemdi Mask Coupon
+2438511	all	1005129*1*0	Polar Kemdi Mask Coupon
+2438512	all	1005130*1*0	Treasure Ship Kemdi Mask Coupon
+2438518	all	1115150*1*30	Choco Label Ring Coupon (30 Days)
+2438519	all	1115061*1*30	Choco Chat Ring Coupon (30 Days)
+2438520	all	5002325*1*0	Choco Coupon
+2438536	all	5000798*1*0	Golden Pup Pet Coupon
+2438835	all	4310253*15*0	14th Street Coin x15 Coupon
+2438898	all	1703282*1*0	Maple Galaxy Laser Gun Coupon
+2438899	all	1006119*1*0	Maple Galaxy Helmet Coupon
+2438900	all	1053924*1*0	Maple Galaxy Space Suit Coupon
+2438901	all	1103529*1*0	Maple Galaxy Cape Coupon
+2438902	all	1702836*1*0	Maple Gumshoe's Tablet Coupon
+2438903	all	1005168*1*0	Maple Gumshoe's Fedora Coupon
+2438904	all	1053314*1*0	Maple Gumshoe's Coat Coupon
+2438905	all	1103103*1*0	Maple Gumshoe's File Fairy Coupon
+2438906	all	1073281*1*0	Maple Gumshoe's Gumshoes Coupon
+2438936	all	1114303*1*0	Cosmos Ring Coupon
+2438937	all	1114304*1*0	Heroic Cosmos Ring Coupon
+2438974	all	1053322*1*0	Permanent Sakura Battle Costume Outfit Coupon
+2438975	all	1005177*1*0	Permanent Sakura Battle Costume Hat Coupon
+2438976	all	1082729*1*0	Permanent Sakura Battle Costume Gloves Coupon
+2438977	all	1073284*1*0	Permanent Sakura Battle Costume Shoes Coupon
+2438978	all	1005182*1*0	Permanent Syaoran Battle Costume Hat Coupon
+2438979	all	1053323*1*0	Permanent Syaoran Battle Costume Outfit Coupon
+2438980	all	1073287*1*0	Permanent Syaoran Battle Costume Shoes Coupon
+2438981	all	1053324*1*0	Permanent Tomoeda Middle School Female Winter Uniform Coupon
+2438982	all	1073286*1*0	Permanent Tomoeda Middle School Female Shoes Coupon
+2438983	all	1053325*1*0	Permanent Tomoeda Middle School Male Winter Uniform Coupon
+2438984	all	1073285*1*0	Permanent Tomoeda Middle School Male Shoes Coupon
+2438985	all	1005176*1*0	Permanent Kero-chan Hood Coupon
+2438986	all	1053321*1*0	Permanent Kero-chan Bodysuit Coupon
+2438987	all	1005179*1*0	Permanent Perched Sakura-chan Coupon
+2438988	all	1005180*1*0	Permanent Perched Syaoran-kun Coupon
+2438989	all	1005181*1*0	Permanent Perched Tomoyo-chan Coupon
+2438990	all	1005178*1*0	Permanent Perched Kero-chan Coupon
+2438993	all	1082729*1*45	Sakura Battle Costume Gloves (45 Day) Coupon
+2439094	all	5000020*1*0	Mini Yeti Coupon
+2439095	all	5130004*1*0	Safety Gem Coupon
+2439096	all	5151036*1*0	Hair Color Coupon (VIP) Voucher
+2439097	all	5512000*1*0	Respawn Pass Coupon
+2439098	all	5150040*1*0	Royal Hair Coupon Voucher
+2439099	all	5133000*1*0	Buff Freezer Coupon
+2439100	all	5133000*2*0	Buff Freezer Coupon
+2439101	all	5133000*3*0	Buff Freezer Coupon
+2439102	all	3994583*1*0	Hair Color Coupon (REG) Voucher
+2439103	all	5152056*1*0	Face Coupon (REG) Voucher
+2439104	all	5150052*1*0	Hair Style Coupon (REG) Voucher
+2439105	all	5252030*1*0	Monster Park Additional Entry Ticket Coupon
+2439106	all	5252030*5*0	Monster Park Additional Entry Ticket Coupon
+2439107	all	5252030*10*0	Monster Park Additional Entry Ticket Coupon
+2439108	all	5150053*1*0	Hair Style Coupon (VIP) Voucher
+2439109	all	5152057*1*0	Face Coupon (VIP) Voucher
+2439110	all	5152053*1*0	Royal Face Coupon Voucher
+2439118	all	1114305*1*0	Chaos Ring Coupon
+2439169	all	5152053*1*0	Royal Face Coupon Voucher
+2439235	all	5000146*1*0	Harp Seal Pet Coupon
+2439236	all	5000193*1*0	Von Soup Pet Coupon
+2439237	all	5000136*1*0	Ice Knight Pet Coupon
+2439248	all	5000331*1*0	Lil Orchid Pet Coupon
+2439249	all	5000332*1*0	Lil Hilla Pet Coupon
+2439250	all	5000330*1*0	Lil Von Leon Pet Coupon
+2439271	all	2460007*100*0	Alliance Appraisal Magnifying Glass x100 Coupon
+2439272	all	1114307*1*0	Tenebris Expedition Ring Coupon
+2439280	all	1006121*1*0	Maple Alliance Hat Coupon
+2439281	all	1053926*1*0	Maple Alliance Suit Coupon
+2439282	all	1103531*1*0	Maple Alliance Cape Coupon
+2439283	all	1703284*1*0	Maple Alliance Flag Coupon
+2439285	all	5044016*50*0	Alliance Teleport Scroll x50 Coupon
+2439296	all	1662140*1*0	Verus Hillaroid Coupon
+2439300	all	2435719*20*0	Nodestone x20 Coupon
+2439324	all	3994586*1*0	Fusion Anvil Coupon
+2439350	all	1005205*1*0	Gym Cat Mask Coupon
+2439351	all	1005206*1*0	Ursie Mask Coupon
+2439352	all	1005207*1*0	Iron Rabbit Mask Coupon
+2439353	all	1005208*1*0	Flicker Mask Coupon
+2439354	all	1022284*1*0	Data Collection Goggles Coupon
+2439367	all	5680389*1*0	Power M-Point Charger Coupon
+2439383	all	1802654*1*0	Alliance Military Strategy Book Coupon
+2439402	all	3700513*1*0	Alliance Commander Tiara Coupon
+2439403	all	3700513*1*0	Alliance Commander Cape Coupon
+2439404	all	3700513*1*0	Alliance Commander Suit/Shoes Coupon
+2439405	all	3700513*1*0	Alliance Commander Wing Sword Coupon
+2439409	all	1662141*1*0	Alliance Commander Cygnusroid Coupon
+2439411	all	1004177*1*0	Dark Cygnus Coupon
+2439412	all	1003398*1*0	Dark Mihile Coupon
+2439414	all	1003400*1*0	Dark Irena Coupon
+2439415	all	1003401*1*0	Dark Eckhart Coupon
+2439416	all	1002165*1*0	Dark Hawkeye Coupon
+2439451	all	2048717*5*0	Eternal Rebirth Flame Coupon
+2439505	all	5062800*1*0	Miracle Circulator Coupon
+2439564	all	5010167*1*0	Goddess's Blessing Coupon
+2439644	all	1702872*1*0	Cluck, Cluck, Bean Coupon
+2439663	all	1702872*1*0	Cluck, Cluck, Bean Coupon
+2439687	all	4310261*1*0	Utah Coin Coupon
+2439688	all	5010168*1*0	Season 1 Challenger Emblem: Legendary Coupon
+2439689	all	5010169*1*0	Season 1 Challenger Emblem: Unique Coupon
+2439690	all	5010170*1*0	Season 1 Challenger Emblem: Epic Coupon
+2439691	all	5010171*1*0	Season 1 Challenger Emblem: Rare Coupon
+2439692	all	5010172*1*0	Season 1 Challenger Emblem: Challenger Coupon
+2439703	all	2435719*30*0	Nodestone x30 Coupon
+2439705	all	1662146*1*0	Damienroid Coupon
+2439706	all	1662147*1*0	Aliciaroid Coupon
+2439776	all	5010173*1*0	Hallows Disco Effect Coupon
+2439794	all	5062800*1*0	Miracle Circulator Coupon
+2439813	all	5000004*1*0	Black Kitty Pet Coupon
+2439814	all	5062800*1*0	Miracle Circulator Coupon
+2439870	all	2730000*10*0	Bonus Mystical Cube x10 Coupon
+2439877	all	5062028*1*0	Glowing Cube Coupon
+2439878	all	5062029*1*0	Bright Cube Coupon
+2439879	all	5000789*1*0	Flurblynk Coupon
+2439880	all	5040004*1*0	Hyper Teleport Rock Coupon
+2439881	all	1112908*1*0	Aura Ring Coupon
+2439882	all	2693043*1*0	Safety Charm Coupon
+2439883	all	5510000*1*0	Respawn Token Coupon
+2439884	all	5000020*1*0	Mini Yeti Coupon
+2439885	all	5150053*1*0	Hair Style Coupon (VIP) Voucher
+2439886	all	5152057*1*0	Face Coupon (VIP) Voucher
+2439887	all	5151036*1*0	Hair Color Coupon (VIP) Voucher
+2439888	all	5512000*1*0	Respawn Pass Coupon
+2439889	all	5133000*1*0	Buff Freezer Coupon
+2439890	all	5130004*1*0	Safety Gem Coupon
+2439891	all	2434564*1*0	Miracle Circulator Coupon Voucher
+2439892	all	5252030*1*0	Monster Park Additional Entry Ticket Coupon
+2439940	all	1112975*1*0	New Year Party People Effect Ring Coupon
+2439941	all	1000099*1*30	New Year Photo Protagonist Wig (F) (30 Days) Coupon
+2439942	all	1000100*1*30	Movie Protagonist Wig (F) (30 Days) Coupon
+2439943	all	1000099*1*30	New Year Photo Protagonist Wig (M) (30 Days) Coupon
+2439944	all	1000100*1*30	Movie Protagonist Wig (M) (30 Days) Coupon
+2630009	all	2350002*1*0	Character Name Change Coupon Voucher
+2630011	all	5680389*1*0	Power M-Point Charger Coupon
+2630088	all	4310266*1*0	Adventure Coin x1 Coupon
+2630106	all	1005090*1*0	Nyen's Hat Coupon
+2630107	all	1005091*1*0	Vengeful Nyen's Hat Coupon
+2630128	all	5000931*1*0	Titania Pet Coupon
+2630129	all	5000930*1*0	Oberon Pet Coupon
+2630130	all	5000932*1*0	Petite Pico Pet Coupon
+2630131	all	2681008*1*0	Death's Scythe Coupon
+2630180	all	1702893*1*0	Green Leaf Goobie Coupon
+2630223	all	5000974*1*0	Tortoise Pet Coupon
+2630226	all	5010174*1*0	Ancient Relic Coupon
+2630227	all	1115162*1*0	Adventure Label Ring Coupon
+2630228	all	1115073*1*0	Adventure Chat Ring Coupon
+2630270	all	1113300*2019*0	2019 8-Blessing Ring Coupon
+2630280	all	2460008*100*0	Appraisal Magnifying Glass x100 Coupon
+2630287	all	4310266*1*0	Adventure Coin x1 Coupon
+2630288	all	5062010*20*0	Black Cube x20 Coupon
+2630373	all	5151036*1*0	Hair Color Coupon (VIP) Voucher
+2630374	all	5153015*1*0	Skin Coupon Voucher
+2630375	all	5150040*1*0	Royal Hair Coupon Voucher
+2630376	all	5152053*1*0	Royal Face Coupon Voucher
+2630377	all	1103179*1*0	Adventurer Cape Coupon
+2630420	all	1103174*1*0	Nature's Friends Coupon
+2630438	all	5151036*1*0	Hair Color Coupon (VIP) Voucher
+2630439	all	5153015*1*1	Skin Coupon Voucher
+2630440	all	5152053*1*1	Royal Face Coupon Voucher
+2630441	all	5150040*1*1	Royal Hair Coupon Voucher
+2630443	all	1001120*1*0	Night Elodie (F) Coupon
+2630444	all	1000097*1*0	Night Ciel (M) Coupon
+2630454	all	1702588*1*0	Black Cat Plush Coupon
+2630455	all	1051531*1*0	Cloud Sea Outfit (F) Coupon
+2630456	all	1050464*1*0	Sky Sea Polo Outfit (M) Coupon
+2630457	all	1082692*1*0	Candybear Watch Coupon
+2630458	all	1102724*1*0	Giant Dark Devil Wings Coupon
+2630459	all	1102723*1*0	Giant Bright Angel Wings Coupon
+2630460	all	1702784*1*0	Feather Messenger Weapon Coupon
+2630461	all	1103037*1*0	Feather Messenger Cape Coupon
+2630462	all	1053219*1*0	Feather Messenger Outfit (F) Coupon
+2630463	all	1053219*1*0	Feather Messenger Outfit (M) Coupon
+2630464	all	1005003*1*0	Feather Messenger Hat Coupon
+2630465	all	1702528*1*0	Xylophone Melody Coupon
+2630469	all	1115150*1*0	CHOCO Label Ring Coupon
+2630470	all	1115061*1*0	CHOCO Chat Ring Coupon
+2630471	all	1115163*1*0	BROWN Label Ring Coupon
+2630472	all	1115074*1*0	BROWN Chat Ring Coupon
+2630505	all	1103528*1*0	Pixel Cape Coupon
+2630506	all	1053923*1*0	Pixel Armor Coupon
+2630507	all	1006118*1*0	Pixel Helm Coupon
+2630513	all	4310269*1*0	Pixel Coin x1 Coupon
+2630518	all	4310269*1*0	Pixel Coin x1 Coupon
+2630530	all	1703281*1*0	Pixel Sword Coupon
+2630531	all	1103192*1*0	Pixel Hero Cape Coupon
+2630532	all	1053437*1*0	Pixel Hero Armor Coupon
+2630533	all	1005362*1*0	Pixel Hero Helm Coupon
+2630534	all	1702924*1*0	Pixel Hero Sword Coupon
+2630629	all	5150040*1*0	Royal Hair Coupon Voucher
+2630630	all	5152053*1*0	Royal Face Coupon Voucher
+2630640	all	5000573*1*0	Lil Evan Pet Coupon
+2630641	all	5000574*1*0	Lil Aran Pet Coupon
+2630642	all	5000575*1*0	Lil Phantom Pet Coupon
+2630643	all	5000576*1*0	Lil Luminous Pet Coupon
+2630644	all	5000577*1*0	Lil Mercedes Pet Coupon
+2630645	all	5000578*1*0	Lil Shade Pet Coupon
+2630776	all	5010178*1*0	Golden Glory Guard Emblem Coupon
+2630781	all	1702942*1*0	Glory Guard Ceremonial Sword Coupon
+2630790	all	1005392*1*0	Glory Guard Hat Coupon
+2630791	all	1053463*1*0	Glory Guard Uniform Coupon
+2630792	all	1103209*1*0	Glory Guard Cape Coupon
+2630793	all	1202267*1*0	Fury Totem Coupon
+2630795	all	1114313*1*0	Glory Guard Ring: Guardian Coupon
+2630796	all	1114314*1*0	Glory Guard Ring: Master Coupon
+2630797	all	1114315*1*0	Glory Guard Ring: Commander Coupon
+2630798	all	1114316*1*0	Glory Guard Ring: Justicar Coupon
+2630843	all	2431965*1*0	Damage Skin Extraction Coupon
+2630984	all	2437795*1*0	Full Moon Ticket: Damage Skin Extraction Coupon
+2630998	all	5062010*10*0	Black Cube x10 Coupon
+2631000	all	1005406*1*0	Permanent Albedo Hairdo Hat Coupon
+2631001	all	1005406*1*45	Albedo Hairdo Hat (45 Day) Coupon
+2631002	all	1005407*1*0	Permanent Megumin Hairdo Hat Coupon
+2631003	all	1005407*1*45	Megumin Hairdo Hat (45 Day) Coupon
+2631004	all	1005408*1*0	Permanent Shalltear Hairdo Hat Coupon
+2631005	all	1005408*1*45	Shalltear Hairdo Hat (45 Day) Coupon
+2631006	all	1012701*1*0	Permanent Megumin Eye Patch Coupon
+2631007	all	1012701*1*45	Megumin Eye Patch (45 Day) Coupon
+2631008	all	1053479*1*0	Permanent Emilia Outfit Coupon
+2631009	all	1053479*1*45	Emilia Outfit (45 Day) Coupon
+2631010	all	1053480*1*0	Permanent Rem Outfit Coupon
+2631011	all	1053480*1*45	Rem Outfit (45 Day) Coupon
+2631012	all	1053481*1*0	Permanent Albedo Outfit Coupon
+2631013	all	1053481*1*45	Albedo Outfit (45 Day) Coupon
+2631014	all	1053482*1*0	Permanent Shalltear Outfit Coupon
+2631015	all	1053482*1*45	Shalltear Outfit (45 Day) Coupon
+2631016	all	1053483*1*0	Permanent Aqua Outfit Coupon
+2631017	all	1053483*1*45	Aqua Outfit (45 Day) Coupon
+2631018	all	1053484*1*0	Permanent Megumin Outfit Coupon
+2631019	all	1053484*1*45	Megumin Outfit (45 Day) Coupon
+2631020	all	1053485*1*0	Permanent Tanya Outfit Coupon
+2631021	all	1053485*1*45	Tanya Outfit (45 Day) Coupon
+2631022	all	1073382*1*0	Permanent Emilia Shoes Coupon
+2631023	all	1073382*1*45	Emilia Shoes (45 Day) Coupon
+2631024	all	1073383*1*0	Permanent Rem Shoes Coupon
+2631025	all	1073383*1*45	Rem Shoes (45 Day) Coupon
+2631026	all	1073384*1*0	Permanent Aqua Shoes Coupon
+2631027	all	1073384*1*45	Aqua Shoes (45 Day) Coupon
+2631028	all	1073385*1*0	Permanent Megumin Shoes Coupon
+2631029	all	1073385*1*45	Megumin Shoes (45 Day) Coupon
+2631030	all	1073386*1*0	Permanent Tanya Shoes Coupon
+2631031	all	1073386*1*45	Tanya Shoes (45 Day) Coupon
+2631032	all	1702949*1*0	Permanent Ains Weapon Coupon
+2631033	all	1702949*1*45	Ains Weapon (45 Day) Coupon
+2631106	choose	2540086*1*0;5157084*1*0;5157083*1*0;2540089*1*0;2540015*1*0;2541093*1*0;2541057*1*0;2541095*1*0;5157435*1*0;2540015*1*0	Wonky the Fairy's Hair Selector Coupon
+2631107	choose	5158136*1*0;5158295*1*0;2890008*1*0;2890009*1*0;2890010*1*0;5158118*1*0;5158304*1*0;2891002*1*0;2891007*1*0;2890010*1*0	Wonky the Fairy's Face Selector Coupon
+2631121	all	2000019*20*0	Power Elixir x20 Coupon
+2631122	all	2012018*10*0	Onyx Apple x10 Coupon
+2631123	all	2432970*3*0	Special Medal of Honor x3 Coupon
+2631124	all	4001832*100*0	100 Spell Trace Coupon
+2631127	all	5062800*3*0	Miracle Circulator x3 Coupon
+2631139	all	2893000*1*0	Rosy or Flushed Skin Coupon
+2631143	all	1702963*1*0	Wave's Glowstick Coupon
+2631181	all	2450115*1*0	EXP Coupon Sack
+2631192	all	1662155*1*0	Hallowkittyroid Coupon
+2631218	all	1004453*1*0	Snow Bunny Beret Coupon
+2631219	all	1050359*1*0	Cool Snow Flower Coupon (M)
+2631220	all	1051429*1*0	Sweet Snow Flower Coupon (F)
+2631221	all	1070067*1*0	Cozy Snow Flower Coupon
+2631222	all	1070067*1*0	Cozy Snow Flower Coupon
+2631223	all	1102811*1*0	Snow Bloom Coupon
+2631224	all	1702570*1*0	Fluffy Snow Bunny Coupon
+2631225	all	1005413*1*0	Purrfect White Tiger Pajama Hood Coupon
+2631226	all	1053488*1*0	Purrfect White Tiger Pajama Outfit Coupon
+2631229	all	1372157*1*0	Lord Tempest Coupon
+2631255	all	1102988*1*0	Winter's Whisper Coupon
+2631258	all	1702736*1*0	Frost Staff Coupon
+2631414	all	1053517*1*0	Pink Bean Hoodie Coupon
+2631415	all	1103234*1*0	Pink Bean Tail Coupon
+2631419	all	5700000*1*0	Android Naming Coupon Voucher
+2631453	all	4310282*1*0	Rise Coin x1 Coupon
+2631454	all	4310282*1*0	Rise Coin x1 Coupon
+2631457	all	1115126*1*0	Maplemas Wreath Label Ring Coupon
+2631458	all	1115037*1*0	Maplemas Wreath Chat Ring Coupon
+2631459	all	1053530*1*0	Winter Plush Hoodie Coupon
+2631498	all	2450115*5*0	Mitra's 2x EXP Coupon Box
+2631512	all	5222060*1*0	Premium Surprise Style Box Coupon
+2631521	all	1005492*1*0	Furry Snow Hoodie Coupon
+2631558	all	1662164*1*0	Timeroid (M) Coupon
+2631559	all	1662165*1*0	Timeroid (F) Coupon
+2631589	all	1005501*1*0	Winter Plush Hat Coupon
+2631617	all	1115093*1*0	Extravagameza Chat Ring Coupon
+2631618	all	1115194*1*0	Extravagameza Label Ring Coupon
+2631701	all	1702988*1*0	True Love Chocolate Coupon
+2631702	all	1702989*1*0	Heartbreak Chocolate Coupon
+2631708	all	1702987*1*0	Wonky's Glow-in-the-Dark Leaf Coupon
+2631711	all	5010185*1*0	Floating Rock Spirit Coupon
+2631712	all	1005513*1*0	Wave's Headphone Coupon
+2631755	all	5076100*1*0	Hyper Megaphone Coupon
+2631759	all	5252032*1*0	Maple Tour VIP Pass Coupon
+2631760	all	2049395*1*0	Star Force 5-Star Enhancement Scroll Coupon
+2631762	all	4001853*1*0	Unity Training Center Entrance Charm (3 hours) x1 Coupon
+2631764	all	4001862*1*0	Unity Training Center Entrance Charm (12 hours) x1 Coupon
+2631785	all	5150159*1*0;5152228*1*0	All-Star Coupon Voucher
+2631802	all	1053573*1*0	Green-Thumb Gardener Coupon
+2631803	all	1702995*1*0	Floral Basket Coupon
+2631804	all	1005532*1*0	Spring Dandelion Coupon
+2631806	all	5533129*1*0	Victoria Island Floral Crown Box Coupon
+2631817	all	1702996*1*0	Pink Bean's Yummy Meat Coupon
+2631864	all	3700623*1*0	Custom Title Coupon
+2631907	all	2432970*10*0	Special Medal of Honor x10 Coupon
+2631915	all	1012633*1*0	Lost in Thought Coupon
+2631926	all	4310291*300*0	Sweet 16 Coin x300 Coupon
+2631953	all	1005538*1*0	Sailor's Song Hat Coupon
+2631954	all	1053580*1*0	Sailor's Song Outfit Coupon
+2631955	all	1053581*1*0	Sailor's Song Dress Coupon
+2631956	all	1103254*1*0	Sailor's Song Cape Coupon
+2631957	all	1073442*1*0	Sailor's Song Shoes Coupon
+2631958	all	1703001*1*0	Sailor's Song Weapon Coupon
+2631959	all	1004777*1*0	Flower Garden Morning Coupon
+2631960	all	5240093*1*0	Pure Dew Coupon
+2631961	all	1051495*1*0	Crystal Dew Coupon
+2631962	all	1070080*1*0	Navillera Loafers Coupon
+2631963	all	1071097*1*0	Navillera Flats Coupon
+2631964	all	1102932*1*0	Alicia's Flower Wings Coupon
+2631965	all	1702689*1*0	Fairy Flora Coupon
+2631966	all	1702627*1*0	Sakura Sword Coupon
+2631967	all	1004851*1*0	Japanese Veil Coupon
+2631968	all	1053158*1*0	Eastern Inspiration Coupon
+2631969	all	1115138*1*0	Wave Label Ring Coupon
+2631970	all	1115049*1*0	Wave Chat Ring Coupon
+2631972	all	4310291*1*0	Sweet 16 Coin x1 Coupon
+2631987	all	5150173*1*0	Beauty Awards Hair Coupon Voucher
+2631988	all	5152245*1*0	Beauty Awards Face Coupon Voucher
+2632018	all	5204013*1*0	Safety Blanket Chair Coupon
+2632147	all	1114318*1*0	Awake Ring Coupon
+2632191	all	4310296*1*0	Awakening Coin x1 Coupon
+2632271	all	1000113*1*0	Lucky Clover Hat Coupon
+2632272	all	1050559*1*0	Lucky Clover Outfit Coupon
+2632286	all	1703032*1*0	Fluffy Cloud Balloon Coupon
+2632423	all	2710003*10*0	Meister's Cube x10 Coupon
+2632471	all	2710028*1*0	Mystical Cube x1 Coupon
+2632472	all	4001832*10*0	Spell Trace x10 Coupon
+2632473	all	4001832*20*0	Spell Trace x20 Coupon
+2632474	all	2028048*1*0	Mysterious Meso Pouch x1 Coupon
+2632475	all	2434638*1*0	Intermediate Hunter's Honor Medal x1 Coupon
+2632476	all	2434639*1*0	Advanced Hunter's Medal of Honor x1 Coupon
+2632477	all	2048716*1*0	Powerful Rebirth Flame x1 Coupon
+2632478	all	2048717*1*0	Eternal Rebirth Flame x1 Coupon
+2632479	all	2435719*1*0	Nodestone x1 Coupon
+2632480	all	2435719*2*0	Nodestone x2 Coupon
+2632483	all	2438644*1*0	Trait Increase Potion x1 Coupon
+2632499	all	1703048*1*0	Nightmare's Bloom Coupon
+2632695	all	1202286*1*0	Wild Totem Coupon
+2632704	all	1004870*1*0	Hallowkitty's Hat Picker Coupon
+2632708	all	4000049*1*0	Yeti Horn Coupon
+2632720	all	1004877*1*0	Love Bell Hat Coupon
+2632721	all	1053117*1*0	Love Tree Outfit Coupon
+2632808	all	4310306*1*0	Neo Stone x1 Coupon
+2632809	all	4310307*1*0	Neo Gem x1 Coupon
+2632810	all	4310308*1*0	Neo Core x1 Coupon
+2632835	choose	2893015*1*0;2893016*1*0;2893017*1*0;2893018*1*0;2893024*1*0;2893023*1*0;2893029*1*0;2893034*1*0	Skin Coupon Selector Coupon
+2632868	all	5000641*1*0	Ebony Lucid Coupon
+2632869	all	5000642*1*0	Powder Lucid Coupon
+2632870	all	5000643*1*0	Rose Lucid Coupon
+2632871	all	5000707*1*0	Small Spirit Coupon
+2632872	all	5000708*1*0	Tree Spirit Coupon
+2632873	all	5000709*1*0	Rock Spirit Coupon
+2632874	all	5000281*1*0	Vile Metus Coupon
+2632875	all	5000282*1*0	Dire Mors Coupon
+2632876	all	5000283*1*0	Wild Invidia Coupon
+2632877	all	5000979*1*0	Sleepy Coupon
+2632878	all	5000980*1*0	Dozer Coupon
+2632879	all	5000981*1*0	Yawny Coupon
+2632880	all	5240215*1*0	Chick Pet Coupon
+2632923	all	1703010*1*0	Candy Cloud Coupon
+2632955	all	1115215*1*0	Brushstroke Chat Ring Coupon
+2632956	all	1115316*1*0	Brushstroke Label Ring Coupon
+2632973	all	1012633*1*0	Lost in Thought Coupon
+2632996	all	1115217*1*0	Maple Cafe on a Spring Day Chat Ring Coupon
+2632997	all	1115318*1*0	Maple Cafe on a Spring Day Label Ring Coupon
+2632999	all	3018681*1*0	Maple Cafe on a Spring Day Chair Coupon
+2633000	all	3700679*1*0	Maple Cafe on a Spring Day Manager Coupon
+2633001	all	1143237*1*0	Lovely Memories from the Maple Cafe Coupon
+2633036	all	3700623*1*0	Custom Title Coupon
+2633059	all	2450115*1*0	EXP Coupon Sack
+2633069	all	5010192*1*0	Blessing of the Maple Tree Coupon
+2633071	all	1053689*1*0	Sailor Wonky Outfit Coupon
+2633072	all	1662150*1*0	Pixel Lucidroid Coupon
+2633103	all	5400000*1*0	Character Name Change Coupon
+2633194	all	5000769*1*50	Microyeti Pet Coupon
+2633202	all	5002239*1*90	Sherbet (90 Days) Coupon
+2633217	all	2450134*20*0	Mitra's 3x EXP Coupon Box
+2633231	all	5222204*10*0	Timely Threads Surprise Style Box x10 Coupon
+2633232	all	3700682*1*0	Yeti Incredi Title Coupon
+2633243	all	3700683*1*0	Yeti x Pink Bean Title Coupon
+2633352	all	4310310*1*0	Blooming Coin x1 Coupon
+2633353	all	2633304*1*0	Wish Coin x1 Coupon
+2633368	all	1005811*1*0	Goo Cap Coupon
+2633369	all	1005812*1*0	Slime Goo Cap Coupon
+2633370	all	1005813*1*0	Gloopy Goo Cap Coupon
+2633371	all	1103342*1*0	Goo Cape Coupon
+2633372	all	1103343*1*0	Gloopy Goo Cape Coupon
+2633373	all	1103344*1*0	Slime Goo Cape Coupon
+2633374	all	3018711*1*0	Goo Gachapon Chair Coupon
+2633377	all	1113231*1*0	Master Ring SS Coupon
+2633422	all	1122334*1*14	Pendant of the Spirit Coupon (14 Days)
+2633472	all	4310363*1*0	Dimension Token Coupon
+2633488	all	1000076*1*0	Red Dusk (M) Coupon
+2633489	all	1001098*1*0	Blue Twilight (F) Coupon
+2633490	all	1050339*1*0	Glowy Light (M) Coupon
+2633491	all	1051408*1*0	Shiny Light (F) Coupon
+2633507	all	5000641*1*0	Ebony Lucid Coupon
+2633508	all	5000642*1*0	Powder Lucid Coupon
+2633509	all	5000643*1*0	Rose Lucid Coupon
+2633511	all	5000575*1*0	Lil Phantom Pet Coupon
+2633512	all	5000574*1*0	Lil Aran Pet Coupon
+2633513	all	5000573*1*0	Lil Evan Pet Coupon
+2633515	all	5000576*1*0	Lil Luminous Pet Coupon
+2633516	all	5000577*1*0	Lil Mercedes Pet Coupon
+2633517	all	5000578*1*0	Lil Shade Pet Coupon
+2633519	all	5000331*1*0	Lil Orchid Pet Coupon
+2633520	all	5000332*1*0	Lil Hilla Pet Coupon
+2633521	all	5000330*1*0	Lil Von Leon Pet Coupon
+2633523	all	5000707*1*0	Small Spirit Coupon
+2633524	all	5000708*1*0	Tree Spirit Coupon
+2633525	all	5000709*1*0	Rock Spirit Coupon
+2633527	all	5000281*1*0	Vile Metus Coupon
+2633528	all	5000282*1*0	Dire Mors Coupon
+2633529	all	5000283*1*0	Wild Invidia Coupon
+2633531	all	5000979*1*0	Sleepy Coupon
+2633532	all	5000980*1*0	Dozer Coupon
+2633533	all	5000981*1*0	Yawny Coupon
+2633535	all	5240215*1*0	Chick Pet Coupon
+2633553	all	2450115*2*0	2x EXP Coupon (15 min) Box
+2633554	all	2534000*1*0	Mega Burninator x1 Coupon
+2633570	all	5010194*1*0	Floaty Land Spirit Coupon
+2633571	all	1202286*1*0	Wild Totem Coupon
+2633579	all	2693043*5*0	Safety Charm x5 Coupon
+2633587	all	2070016*1*0	Crystal Ilbi Throwing-Stars Coupon
+2633588	all	2450115*2*0	2x EXP Coupon (15 min) Box
+2633592	all	2450064*5*0	Mitra's 2x EXP Coupon Box
+2633741	all	5538368*1*0	Evan & Mir Animals Chat Emoticon (Surprised) Coupon
+2633763	all	1115328*1*0	Lara Label Ring Coupon
+2633764	all	1115226*1*0	Lara Chat Ring Coupon
+2633767	all	1703113*1*0	Little Bell Coupon
+2633798	all	5010196*1*0	Sky Sovereign's Scepter Coupon
+2633907	all	5152226*1*7;5150157*1*7	Change Royal Beauty Coupon Voucher
+2634029	all	2632793*1*0	Magnificent Growth Potion x1 Coupon
+2634049	all	3018748*1*0	Together with the Land Spirits Chair Coupon
+2634050	all	1103382*1*0	Four Kids Balloon Coupon
+2634052	all	4310413*1*0	Traces of Time Coupon
+2634163	all	1115340*1*0	Maple Pop Star Label Ring Coupon
+2634164	all	1115239*1*0	Maple Pop Star Chat Ring Coupon
+2634169	all	5010201*1*0	Maple Pop Star Dreams! Coupon
+2634194	all	1005083*1*0	Mist Puppy Coupon
+2634195	all	1005084*1*0	Flushed Puppy Coupon
+2634196	all	1050477*1*0	Soft Mist Coupon (M)
+2634197	all	1051544*1*0	Soft Blushed Coupon (F)
+2634198	all	1073255*1*0	Soft Boots Coupon
+2634199	all	1103072*1*0	Soft Cloud Coupon
+2634200	all	1702807*1*0	Steamed Sweet Coupon
+2634201	all	1005416*1*0	Snowbunny Hat Coupon
+2634202	all	1005417*1*0	Shiny Snowbunny Hat Coupon
+2634203	all	1053491*1*0	Snowbunny Outfit Coupon
+2634204	all	1053492*1*0	Shiny Snowbunny Outfit Coupon
+2634205	all	1702954*1*0	Snowbunny Coupon
+2634206	all	1702757*1*0	Cygnus's Guard Coupon
+2634291	all	5002239*1*30	Sherbet (30 Days) Coupon
+2634351	all	4310320*1*0	Melody Coin x1 Coupon
+2634420	all	5002239*1*30	Sherbet (30 Day) Coupon
+2634421	all	5010202*1*0	Maple Leaf's Blessing Coupon
+2634433	all	2450115*10*0	Mitra's 2x EXP Coupon Box
+2634434	all	3018800*1*0	Golden Altar Chair Coupon
+2634435	all	3018801*1*0	Master of Exploration Chair Coupon
+2634436	all	3700704*1*0	Guardian of Eternal Repose Title Coupon
+2634439	all	5150040*1*0	Royal Hair Coupon Voucher
+2634440	all	5152053*1*0	Royal Face Coupon Voucher
+2634521	all	2450064*5*0	Mitra's 2x EXP Coupon Box
+2634545	all	1053573*1*0	Green-Thumb Gardener Coupon
+2634546	all	1005532*1*0	Spring Dandelion Coupon
+2634547	all	1702995*1*0	Floral Basket Coupon
+2634551	all	5002748*1*0	Lucky Clover Coupon
+2634627	all	1115323*1*0	Whalesong Label Ring Coupon
+2634628	all	1115221*1*0	Whalesong Chat Ring Coupon
+2634632	all	5460000*1*0	Pet Snack Coupon
+2634642	all	4310324*1*0	Haste Feather x1 Coupon
+2634676	all	2634531*1*0	Spring Scent x1 Coupon
+2634734	all	4310325*1*0	Memory Token x1 Coupon
+2634735	all	4310326*1*0	Challenge Token x1 Coupon
+2634742	all	2450163*4*0	Mitra's 3x EXP Coupon Box
+2634774	all	2534002*1*0	Tera Burninator Coupon
+2634809	all	2450134*4*0	Mitra's 3x EXP Coupon Box
+2634813	all	1103473*1*7000	7000-Day Gratitude Cape Coupon
+2634840	all	1114400*1*30	Firestarter Ring (30 Days) Coupon
+2634842	all	5252030*1*0	Monster Park Additional Entry Ticket Coupon
+2634845	all	1006007*1*0	Blue Bubble Bunny Hood Coupon
+2634846	all	1006008*1*0	Pink Bubble Bunny Hood Coupon
+2634847	all	1053849*1*0	Blue Bubble Bunny Raincoat Coupon
+2634848	all	1053850*1*0	Pink Bubble Bunny Raincoat Coupon
+2634849	all	1073643*1*0	Blue Bubble Bunny Rain Shoes Coupon
+2634850	all	1073644*1*0	Pink Bubble Bunny Rain Shoes Coupon
+2634851	all	1103456*1*0	Bubble Bunny Cape Coupon
+2634852	all	1703212*1*0	Sunny Day Wish Weapon Coupon
+2634853	all	1115348*1*0	Stuffed White Bunny Label Ring Coupon
+2634854	all	1115247*1*0	Stuffed White Bunny Chat Ring Coupon
+2634855	all	1052367*1*0	Crow Suit Coupon
+2634856	all	1052368*1*0	Starling Suit Coupon
+2634857	all	5000573*1*0	Lil Evan Coupon
+2634858	all	5000574*1*0	Lil Aran Coupon
+2634859	all	5000575*1*0	Lil Phantom Coupon
+2634860	all	5000577*1*0	Lil Mercedes Coupon
+2634861	all	5000576*1*0	Lil Luminous Coupon
+2634862	all	5000578*1*0	Lil Shade Coupon
+2634863	all	1003049*1*0	Giant Bear Cap Coupon
+2634864	all	1002884*1*0	Red Panda Cap Coupon
+2634865	all	1004711*1*0	Oz Doll Hat Coupon
+2634866	all	1004718*1*0	Eckhart Doll Hat Coupon
+2634887	all	5222060*1*0	Premium Surprise Style Box Coupon
+2634888	all	5222108*1*0	Valentine Surprise Style Box Coupon
+2634889	all	5222109*1*0	St. Patrick's Day Surprise Style Box Coupon
+2634890	all	5222182*1*0	April Fools' Surprise Style Box Coupon
+2634891	all	5222112*1*0	Anniversary Surprise Style Box Coupon
+2634892	all	5222064*1*0	Halloween Surprise Style Box Coupon
+2634893	all	5150040*1*0	Royal Hair Coupon Voucher
+2634894	all	5152053*1*0	Royal Face Coupon Voucher
+2634917	all	2070019*1*0	Magic Throwing Knife Coupon
+2634918	all	2330020*1*0	Armor-Piercing Bullets Coupon
+2634928	all	3018880*1*0	Knights Chamber Chair Coupon
+2634978	all	5010205*1*0	Sky Sovereign's Scepter (Blue) Coupon
+2635053	all	1703247*1*0	Hologram Laser Sword Ver.2 Coupon
+2635167	all	4001832*50*0	Spell Trace x50 Coupon
+2635223	all	2710035*1*0	Solid Cube Coupon
+2635431	all	5222060*1*0	Premium Surprise Style Box Coupon
+2635443	all	3018984*1*0	Happy Fox Chair Coupon
+2635444	all	1103540*1*0	Neruru's Giant Backpack Coupon
+2635449	all	1053833*1*0	Panda Trainer Outfit Coupon
+2635450	all	1053834*1*0	Black Bear Trainer Outfit Coupon
+2635451	all	1053835*1*0	Duck Trainer Outfit Coupon
+2635482	all	1053942*1*0	Maple Soccer Competition Uniform Coupon
+2635483	all	1073716*1*0	Maple Soccer Competition Boots Coupon
+2635518	all	1103550*1*0	Spoon x Fork Cape Coupon
+2635521	all	4310332*1*0	Wongstaurant Coin x1 Coupon
+2635592	all	1115273*1*0	Savior Chat Ring Coupon
+2635593	all	1115375*1*0	Savior Label Ring Coupon
+2635779	all	1115380*1*0	Neon Diamond Label/Chat Ring Coupon
+2635960	all	1006219*1*0;1053976*1*0;1073751*1*0;1703337*1*0;1103578*1*0	Meow Punch Set Coupon
+2635961	all	1006220*1*0;1050702*1*0	Striped Casual Set Coupon
+2635998	choose	1442012*1*0;1442013*1*0;1442014*1*0;1442015*1*0;1442016*1*0;1442017*1*0;1442046*1*0;1442030*1*0	Snowboard Selector Coupon
+2635999	choose	1012070*1*0;1012071*1*0;1012073*1*0;1012072*1*0;1012540*1*0;1012541*1*0;1012542*1*0;1012543*1*0	Popsicle Selector Coupon
+2636000	all	1032121*1*0;1042231*1*0;1062148*1*0;1072618*1*0;1082219*1*0	Homecoming Victory Team Set Coupon
+2636003	all	1004057*1*0;1012454*1*0;1102660*1*0	Fox's Gratitude Set Coupon
+2636004	choose	1022224*1*0;1022225*1*0;1022226*1*0	Cyclops Eye Selector Coupon
+2636005	all	1003507*1*0;1032137*1*0;1302214*1*0	Mihile the Knight of Light Set Coupon
+2636007	all	1006233*1*0;1053978*1*0;1073756*1*0	Nova Guardian Kaiser Set Coupon
+2636008	choose	1003980*1*0;1003981*1*0;1003982*1*0	Space Pirate Selector Coupon
+2636030	all	1005927*1*0	Starlight Adventurer Set Coupon
+2636076	all	5040004*1*30	Hyper Teleport Rock (30 Days) Coupon
+2636146	choose	2024163*1*0;2024164*1*0	VIP Buff Selector Coupon
+2636220	all	1662203*1*0	Kind TUTUroid Coupon
+2636221	all	1932833*1*0	Permanent TURTLE BUS Mount Coupon
+2636245	all	1115379*1*0	Desert Rabbit Label Ring Coupon
+2636246	all	1115277*1*0	Desert Rabbit Chat Ring Coupon
+2636247	all	1005221*1*0	Starry Summer Night Hat Coupon
+2636248	all	1053345*1*0	Starry Summer Night Pants Coupon
+2636249	all	1053344*1*0	Starry Summer Night Dress Coupon
+2636250	all	1073303*1*0	Starry Summer Night Shoes Coupon
+2636251	all	1702860*1*0	Starry Summer Night Weapon Coupon
+2636252	all	1006057*1*0	Summer Sky Cap Coupon
+2636253	all	1053880*1*0	Lightweight Summer Coupon
+2636254	all	1073674*1*0	Summer Sky Shoes Coupon
+2636257	all	1004731*1*0	Adorable Gold Nyanya Coupon
+2636258	all	1052995*1*0	Nyanya Steward Tuxedo Coupon
+2636259	all	1072632*1*0	Ebony Pimpernel Boots Coupon
+2636260	all	1004510*1*0	Bold Slime Hat Coupon
+2636261	all	1004511*1*0	Orange Mushroom Cap Hat Coupon
+2636262	all	2681131*1*0	Happy Pink Bean Hat Coupon
+2636263	all	1004513*1*0	Clingy Pepe Hat Coupon
+2636287	all	5010266*1*0	Cerberus Symbol Coupon
+2636350	all	2893000*1*0	Rosy or Flushed Skin Coupon
+2636384	all	3019094*1*0	Willow Dodge Chair Coupon
+2636440	all	1012555*1*0	Vampire Eyes (Sapphire) Coupon
+2636456	all	1143311*1*0	CAPOO LOVER Medal Coupon
+2636691	all	5044001*1*3	Hyper Teleport Rock (3 Days) Coupon
+2636693	all	5021027*1*0	CAPOO Shuriken Coupon
+2636701	all	4310359*1*0	Double Up Coin Coupon
+2636705	all	1114226*1*0	Complete Sylph Ring Coupon
+2636706	all	1114307*1*0	Heroic Tenebris Expedition Ring (Complete) Coupon
+2636707	all	1114238*1*0	Heroic Complete Sylph Ring Coupon
+2636710	all	1114318*1*0	Heroic Awake Ring (Lv. 4) Coupon
+2636753	all	1012811*1*0	Lovestruck Face Accessory Coupon
+2636811	all	1005076*1*0	Paper Bag Coupon
+2636816	all	1103650*1*0	Teddy's Winder Coupon
+2636825	all	1703284*1*0	Maple Alliance Flag Coupon
+2636970	all	1662184*1*0	Floraroid (M) Coupon
+2636971	all	1662185*1*0	Floraroid (F) Coupon
+2636972	all	1115228*1*0	Dreamy Unicorn Chat Ring Coupon
+2636973	all	1115330*1*0	Dreamy Unicorn Label Ring Coupon
+2636974	all	1112986*1*0	Crystal Snowflake Effect Ring Coupon
+2636975	all	1006357*1*0	Snowy Mini Fedora Coupon
+2636976	all	1054066*1*0	Snowy Bow Tie Suit Coupon
+2636977	all	1054067*1*0	Snowy Button Dress Coupon
+2636978	all	1073799*1*0	Snowy Black Boots Coupon
+2636979	all	1103642*1*0	Snowy Snowflake Thread Cape Coupon
+2636980	all	1003050*1*0	Bunny Ears Coupon
+2636981	all	1050161*1*0	Bunny Boy (M) Coupon
+2636982	all	1051200*1*0	Bunny Girl (F) Coupon
+2636983	all	1082263*1*0	Bunny Gloves Coupon
+2636984	all	1702253*1*0	Bunny Umbrella Coupon
+2636985	all	1050210*1*0	Light Cotton Candy Overalls (M) Coupon
+2636986	all	1051256*1*0	Light Chiffon Dress (F) Coupon
+2636987	all	1005158*1*0	Catty Will Coupon
+2636988	all	1005159*1*0	Catty Magnus Coupon
+2636989	all	1005160*1*0	Catty Arkarium Coupon
+2636990	all	1005161*1*0	Catty Von Leon Coupon
+2636991	all	1005162*1*0	Catty Hilla Coupon
+2636992	all	1006206*1*0	Catty Damien Coupon
+2636993	all	1302242*1*0	Bloody Ruby Sabre Coupon
+2636994	all	1302241*1*0	Twilight Sabre Coupon
+2636995	all	1302238*1*0	Evergreen Sabre Coupon
+2636996	all	1302239*1*0	Slate Thunder Sabre Coupon
+2636997	all	1302240*1*0	Dark Magenta Sabre Coupon
+2636998	all	1302244*1*0	Solid Black Sabre Coupon
+2636999	all	1302243*1*0	Ombra & Luce Sabre Coupon
+2637043	all	2891022*1*0	Superstar Face/Hair Coupon Box
+2637047	all	5800008*1*0	Frosty Compact Coupon
+2637135	all	4310342*1*0	Reverie Fragment x1 Coupon
+2637136	all	4310344*1*0	Dance Fragment x1 Coupon
+2637170	all	5062800*10*0	Miracle Circulator x10 Coupon
+2637174	all	4310359*1*0	Double Up Coin Coupon
+2637175	all	4310359*1*0	Double Up Coin Coupon
+2637176	all	4310414*1*0	Dark Traces of Time Coupon
+2637256	all	1703397*1*0	Megumin Weapon Coupon
+2637257	all	1012804*1*0	Aqua Expression Coupon
+2637336	all	1006433*1*0	Gold Richie Mask Coupon
+2637337	all	4009546*1*0	Sol Erda/Sol Erda Fragment Selector Coupon
+2637430	all	5062800*1*0	Miracle Circulator Coupon
+2637433	choose	1006451*1*0;1006452*1*0	Protective Mask Set Coupon
+2637458	choose	1006465*1*0;1006466*1*0	Sunshine Picnic Set Coupon
+2637461	all	2450134*4*0	Mitra's 3x EXP Coupon Box
+2637462	all	2450163*4*0	Mitra's 3x EXP Coupon Box
+2637503	all	2450134*4*0	Mitra's 3x EXP Coupon Box
+2637504	all	2450163*4*0	Mitra's 3x EXP Coupon Box
+2637530	all	1115518*1*0	Sync Label Ring Coupon
+2637533	all	1115416*1*0	Sync Chat Ring Coupon
+2637577	all	5222216*1*0	Vintage Surprise Style Box x1 Coupon
+2637589	all	3019240*1*0	Angelic Buster x Lucid Dream Concert Title Coupon
+2637596	all	2893007*1*0	Soft/Blushing Lavender Skin Coupon
+2637597	all	2896005*1*0	Soft/Blushing Lavender Skin Android Coupon
+2637617	all	5222216*10*0	Vintage Surprise Style Box x10 Coupon
+2637644	all	1115282*1*0	Mayple Chat Ring Coupon
+2637654	all	1006488*1*0;1054158*1*0;1073891*1*0;1082804*1*0	Uni Outfit Set Coupon
+2637655	all	1115433*1*0	Wing Master Chat Ring Coupon
+2637656	choose	1113231*1*0;1114300*1*0;1114302*1*0;1114303*1*0;1114305*1*0;1114226*1*0;1114307*1*0;1114316*1*0;1114318*1*0;1114312*1*0;1114327*1*0	Event Ring Selector Coupon
+2637658	all	4310349*1*0	Stamp x1 Coupon
+2637659	all	4310351*1*0	Badge x1 Coupon
+2637694	all	1115535*1*0	Wing Master Label Ring Coupon
+2637708	choose	1000148*1*0;1000148*1*0	Lovely Sugar Set Coupon
+2637797	all	1000118*1*0	Ramun of the Night Coupon
+2637798	all	1001143*1*0	Rariel of the Night Coupon
+2637799	all	5538715*1*0	It Was Summer Skin Coupon
+2637800	all	1115515*1*0	Phantasma Label Ring Coupon
+2637827	all	1006196*1*0	Pop Refreshing Lemon Butterfly Coupon
+2637828	all	1006197*1*0	Bubble Refreshing Lemon Flower Coupon
+2637838	all	4310352*1*0	Festival Record x1 Coupon
+2637839	all	4310353*1*0	Secret Record x1 Coupon
+2637840	all	4310354*1*0	Extra Secret Record x1 Coupon
+2637857	all	3700757*1*0	Blossoming by Moonshade Title Coupon
+2637864	all	3700758*1*0	Through Trial Flowers Bloom Title Coupon
+2637871	all	1442180*1*0;1032141*1*0;1002954*1*0;1052195*1*0	Nostalgic Aran Set Coupon
+2637882	all	1004533*1*0;3015167*1*0;2636003*1*0	Nostalgic Shade Set Coupon
+2637889	all	2450163*4*0	Mitra's 3x EXP Coupon Box
+2637939	all	5000762*1*0	Forest Dori Pet Coupon
+2637940	all	5000763*1*0	Forest Dari Pet Coupon
+2637941	all	5000764*1*0	Forest Finca Pet Coupon
+2637942	all	5000790*1*0	Rose Glodeer Pet Coupon
+2637943	all	5000791*1*0	Mint Glodeer Pet Coupon
+2637944	all	5000792*1*0	Iris Glodeer Pet Coupon
+2637945	all	5000918*1*0	Mysteria Pet Coupon
+2637946	all	5000919*1*0	Cirra Pet Coupon
+2637947	all	5000920*1*0	Sparklie Pet Coupon
+2637996	all	1143360*1*0	MILESTONE Medal Coupon
+2638045	all	1113340*1*90	Commander Magician's Ring Coupon
+2638094	all	1143371*30*0	30 Years of Friendship Medal Coupon
+2638182	all	1006589*1*0	Tirnog Engineer Set Coupon
+2638196	all	4009547*100*0	Sol Erda Fragment x100 Coupon
+2638206	all	1143372*1*0	Give it all you've got, Tanjiro! Medal Coupon
+2638245	all	1662236*1*0	Wealthy DOGDOGroid Coupon
+2638271	all	1115469*1*0	Nezuko Chat Ring Coupon
+2638272	all	1115571*1*0	Nezuko Label Ring Coupon
+2638273	all	1115467*1*0	Demon Slayer Corps Chat Ring Coupon
+2638274	all	1115569*1*0	Demon Slayer Corps Label Ring Coupon
+2638408	all	3019365*1*0	Hashtag Master Chair (3.0) Coupon
+2638416	all	1103761*1*0	MapleStory Fest 2024 Cape Coupon
+2638417	all	1006624*1*0	MapleStory Fest 2024 Hat Coupon
+2638434	all	2450163*10*0	Mitra's 3x EXP Coupon Box
+2638470	all	3019134*1*0	Magic Card Chair Coupon
+2638499	all	2450163*4*0	Mitra's 3x EXP Coupon Box
+2638566	choose	1050789*1*0;1051867*1*0	Dimensional Guardian Set Coupon
+2638774	all	4310399*1*0	Campus Point Coupon
+2638870	all	4310368*50*0	Silver Inspector Coin x50 Coupon
+2638871	all	4310368*100*0	Silver Inspector Coin x100 Coupon
+2638872	all	4310368*500*0	Silver Inspector Coin x500 Coupon
+2638935	all	4310368*10*0	Silver Inspector Coin x10 Coupon
+2638936	all	4310368*5*0	Silver Inspector Coin x5 Coupon
+2638937	all	4310367*1*0	Bronze Inspector Coin x1 Coupon
+2638938	all	4310367*10*0	Bronze Inspector Coin x10 Coupon
+2638939	all	4310367*50*0	Bronze Inspector Coin x50 Coupon
+2638940	all	4310367*100*0	Bronze Inspector Coin x100 Coupon
+2638978	all	2024234*1*0	Legendary Elixir Coupon
+2638997	choose	1115482*1*0;1115483*1*0;1115484*1*0;1115485*1*0;1115486*1*0;1115487*1*0;1115488*1*0;1115489*1*0;1115490*1*0;1115491*1*0;1115492*1*0;1115493*1*0;1115494*1*0;1115495*1*0;1115496*1*0	Permanent Royal Wonder 6th - 10th Chat/Label Ring Selector Coupon
+2639043	all	2431965*1*0	Damage Skin Extraction Coupon
+2639081	all	4310385*1*0	Memento Coin Coupon
+2639160	all	2450134*4*0	Mitra's 3x EXP Coupon Box
+2639163	all	2450134*4*0	Mitra's 3x EXP Coupon Box
+2639217	all	1115705*1*0	Magic Label/Chat Ring Coupon
+2639249	choose	1113231*1*0;1114300*1*0;1114302*1*0;1114302*1*0;1114303*1*0;1114305*1*0;1114226*1*0;1114307*1*0;1114316*1*0;1114318*1*0;1114312*1*0;1114327*1*0	Event Ring Selector Coupon
+2639273	all	4310390*1*0	Coral Coin Coupon
+2639279	all	4310360*1*0	Challenge Coin Coupon
+2639280	all	4310391*1*0	Supreme Challenge Coin Coupon
+2639367	all	1092118*1*0	Mushking Empire Head Security Officer's Shield Coupon
+2639369	all	1052578*1*0	Tangyoon's Chef Outfit Coupon
+2639381	choose	2639382*1*0;2639383*1*0;2639384*1*0;2639385*1*0;2639386*1*0	Victoria Boat Racing Selector Coupon
+2639523	all	1115403*1*0	20th Anniversary Ring Coupon
+2639524	all	1103657*1*0	20th Anniversary Cape Coupon
+2639525	all	5010316*1*0	Rock Spirit Spotlight Coupon
+2639546	all	1115726*1*0	21st Anniversary Label/Chat Ring Coupon
+2639666	all	2676017*1*0	Assemble Poster Coupon
+2639668	all	1022362*1*0	Hologram Sunglasses Ver. 3 Coupon
+2639714	all	2893000*1*0	Rosy/Flushed/Pale Gray/Athletic Skin Coupon
+2639722	all	1662263*1*0	Izarroid Coupon
+2639730	all	1115627*1*0	Oort Chat Ring Coupon
+2639748	all	1006183*1*0;1053958*1*0;1103564*1*0;1703322*1*0	All Day Pink Set Coupon
+2639786	all	1115629*1*0	Stargazer Chat Ring Coupon
+2639787	all	1115732*1*0	Stargazer Label Ring Coupon
+2639788	all	1143451*1*0	Stargazer Medal Coupon
+2639843	all	1115733*1*0	Wanderer's Label/Chat Ring Coupon
+2639849	all	5010418*1*0	Plum Blossom Wanderer Effect Coupon
+2639920	all	5222060*3*0	Premium Surprise Style Box x3 Coupon
+2639933	choose	2024163*1*0;2024164*1*0	VIP Buff Selector Coupon
+2639935	all	2024234*1*0	Legendary Elixir Coupon
+2639939	all	5010419*1*0	Hourglass of Time Effect Coupon
+2639941	all	1662265*1*0	Riyaroid Coupon
+2710060	all	2710028*5*0	Mystical Cube x5 Coupon
+2830168	all	5040004*1*7	Premium Hyper Teleport Rock (7 Days) Coupon
+2830169	all	5040004*1*31	Premium Hyper Teleport Rock (31 Days) Coupon
+2830170	all	5040004*1*90	Premium Hyper Teleport Rock (90 Days) Coupon
+2830185	all	1006915*1*0	Strange Mateon Hat Coupon
+2830189	all	1115758*1*0	Omega Sector Night Label/Chat Ring Coupon
+2830190	all	2672322*1*0	Mesotron-S Liquid Nitrogen Fridge Furnishing Coupon
+2830191	all	2672323*1*0	Night Troupe Bed Furnishing Coupon
+2830192	all	3019650*1*0	We Are M-Force Chair Coupon
+2830193	all	3019647*1*0	Virtual Master Chair Coupon
+2830194	all	3019648*1*0	Target Acquired Chair Coupon
+2830195	all	3019649*1*0	Quirky M-Force Chair Coupon
+2830200	all	1182307*1*30	Shackles of Resentment (30 Days) Coupon
+2830244	all	1006200*1*0	Hungry Giraffe Hood Coupon
+2830253	all	5151041*1*0	Custom Mix Dye Coupon Voucher
+2830254	all	5152300*1*0	Custom Colorblend Eye Color Coupon Voucher
+2830255	all	4009546*1*0	Sol Erda/Sol Erda Fragment Selector Coupon
+2830368	all	2677031*1*0	Limited Display Case Coupon
+2830372	all	5010423*1*0	Legendary Adversary Effect Coupon
+2830373	all	1115652*1*0	First Adversary Chat/Label Ring Coupon
+2830385	choose	1115524*1*0;1115422*1*0	Dawn Label/Chat Ring Selector Coupon
+2830386	choose	1115525*1*0;1115423*1*0	Lil Glowy Label/Chat Ring Selector Coupon
+2830427	all	5680157*1*0	Royal Maple Style Coupon
+2830455	all	4009606*1*0	Bejeweled Smithing Stone Coupon
+2830460	all	1143477*1*0	Hyper Body Medal Coupon
+2830461	all	2680033*1*0	Thunder Bolt Medal Coupon
+2830462	all	1143479*1*0	Legion Focus Medal Coupon
+2830463	all	2680067*1*0	Savage Blow Medal Coupon
+2830464	all	1142112*1*0	Victoria Explorer Medal Coupon
+2830475	choose	1662212*1*0;1662279*1*0	Special Android Selector Coupon
+2830501	all	4310422*1*0	NLM Coin Coupon
+2830504	all	1143474*1*0	Maple x Frieren Medal Coupon
+2830507	all	1115753*1*0	Frieren Chat Ring/Frieren Label Ring Coupon
+2830508	all	1662270*1*0	Starkroid Coupon
+2830509	all	1012874*1*0	Odd Expression (Frieren) Coupon
+2830510	all	3700822*1*0	I Bought This Title Coupon
+2830531	all	1115657*1*0	Legion Sync Chat Ring Coupon
+2830532	all	1115760*1*0	Legion Sync Label Ring Coupon
+2830534	all	4310428*1*0	NLM Stamp x1 Coupon
+2830537	all	2676025*1*0	New Leaf Mall Neon Sign Coupon
+2830538	all	2677048*1*0	Roboserver Pink Bean Coupon
+2830539	all	2677049*1*0	New Leaf Mall Bean Bag Coupon
+2830540	all	2677050*1*0	New Leaf Mall Sofa Coupon
+2830541	all	4310441*1*0	Faint Echoes Coupon
+2830542	all	4310442*1*0	Clear Echoes Coupon
+2830543	all	4310443*1*0	Vivid Echoes Coupon
+2830554	all	1143483*1*0	Mysterious Hangul Energy Medal Coupon
+2830561	all	2677051*1*0	New Leaf Mall PC Coupon
+2830612	all	1142122*1*0	Dynamic Hair Coupon
+2830614	all	1012910*1*0	Spiegelmann's Flashy Mustache Coupon
+2830615	all	1103973*1*0	Spiegelmann's Cape Coupon
+2830616	all	1332020*1*0	Korean Fan Coupon
+2830617	all	1302013*1*0	Red Whip Coupon
+2830618	all	1050018*1*0	Blue Sauna Robe (M) Coupon
+2830619	all	1051017*1*0	Red Sauna Robe (F) Coupon
+2830627	all	4036610*1*0	Pan Lid Coupon
+2830633	all	2436577*3*0	Mysterious Monsterbloom (x3) Coupon
+2830635	all	1662268*1*0	Frierenroid Coupon
+2830636	all	1662269*1*0	Fernroid Coupon
+2830637	all	1662271*1*0	Himmelroid Coupon
+2830639	all	1115651*1*0	Mirrored Lotus Chat Ring Coupon
+2830640	all	1115754*1*0	Mirrored Lotus Label Ring Coupon
+2830641	all	3700821*1*0	Frieren: Beyond Journey's End Title Coupon
+2830648	all	1012875*1*0	Pouting Expression (Fern) Coupon
+2830654	all	1103918*1*0	Himmel's Blessing Coupon
+2830661	all	3019678*1*0	Saitama's Place Theme Coupon
+2830663	all	4310266*1*0	Adventure Coin x1 Coupon
+2830667	all	2676026*1*0	Maple World Map Coupon
+2830671	all	4310431*1*0	Autumn Flower Bookmark x1 Coupon
+2830692	all	2890046*1*0	Wild Hunter Face/Hair Coupon Voucher
+2830697	all	1115766*1*0	Savage Label/Chat Ring Coupon
+2830698	all	3700831*1*0	Savage Title Coupon
+2830699	all	1116120*1*0	Illusion Ring: Ashlii Coupon
+2830702	all	1703763*1*0	Untamed Crossbow Coupon
+2830703	all	2677053*1*0	Jaguar on Break Coupon
+2830704	all	1116121*1*0	Illusion Ring: Giant Ashlii Coupon
+2830754	all	2543144*1*0	Saitama Hair Coupon Voucher
+2830755	all	2543145*1*0	Job Seeker Saitama Hair Coupon Voucher
+2830756	all	2543146*1*0	Genos Hair Coupon Voucher
+2830757	all	2543147*1*0	Terrible Tornado Hair Coupon Voucher
+2830758	all	2543148*1*0	Hellish Blizzard Hair Coupon Voucher
+2830759	all	2543149*1*0	King Hair Coupon Voucher
+2830760	all	2543150*1*0	Speed-o'-Sound Sonic Hair Coupon Voucher
+2830761	all	2543151*1*0	Flashy Flash Hair Coupon Voucher
+2830762	all	2543152*1*0	Garou Hair Coupon Voucher
+2830763	all	2897017*1*0	Saitama Face Coupon Voucher
+2830764	all	2897018*1*0	Job Seeker Saitama Face Coupon Voucher
+2830765	all	2897019*1*0	Genos Face Coupon Voucher
+2830766	all	2897020*1*0	Terrible Tornado Face Coupon Voucher
+2830767	all	2897021*1*0	Hellish Blizzard Face Coupon Voucher
+2830768	all	2897022*1*0	King Face Coupon Voucher
+2830769	all	2897023*1*0	Speed-o'-Sound Sonic Face Coupon Voucher
+2830770	all	2897024*1*0	Flashy Flash Face Coupon Voucher
+2830771	all	2897025*1*0	Garou Face Coupon Voucher
+2830772	all	1054603*1*0	Saitama Suit Coupon
+2830773	all	1074274*1*0	Saitama Boots Coupon
+2830774	all	1103950*1*0	Saitama Cape Coupon
+2830775	all	1082886*1*0	Saitama Gloves Coupon
+2830776	all	1703764*1*0	Saitama Power Effect Coupon
+2830777	all	1054604*1*0	Job Seeker Saitama Suit Coupon
+2830778	all	1074275*1*0	Job Seeker Saitama Business Shoes Coupon
+2830779	all	1703765*1*0	Job Seeker Saitama Briefcase Coupon
+2830780	all	1054605*1*0	Genos Cyborg Body Coupon
+2830781	all	1074276*1*0	Genos Shoes Coupon
+2830782	all	1082887*1*0	Genos Cyborg Arm Coupon
+2830783	all	1703766*1*0	Genos Incineration Cannon Coupon
+2830784	all	1054606*1*0	Terrible Tornado Dress Coupon
+2830785	all	1074277*1*0	Terrible Tornado Pumps Coupon
+2830786	all	1703767*1*0	Terrible Tornado Psychic Powers Coupon
+2830787	all	1054607*1*0	Hellish Blizzard Dress Coupon
+2830788	all	1074278*1*0	Hellish Blizzard Boots Coupon
+2830789	all	1103951*1*0	Hellish Blizzard Coat Coupon
+2830790	all	1054608*1*0	King Outfit Coupon
+2830791	all	1074279*1*0	King Sneakers Coupon
+2830792	all	1022376*1*0	King Scars Coupon
+2830793	all	1103952*1*0	King Engine Coupon
+2830794	all	1054609*1*0	Speed-o'-Sound Sonic Outfit Coupon
+2830795	all	1103953*1*0	Speed-o'-Sound Sonic Ninja Sword Coupon
+2830796	all	1054610*1*0	Flashy Flash Outfit Coupon
+2830797	all	1703768*1*0	Flashy Flash Instant Kill Coupon
+2830798	all	1054611*1*0	Garou Outfit Coupon
+2830799	all	1074280*1*0	Garou Shoes Coupon
+2830801	all	4009547*1*0	Sol Erda Fragment Coupon
+2830802	all	1662281*1*0	Saitama Android Coupon
+2830803	all	1662282*1*0	Job Seeker Saitama Android Coupon
+2830804	all	1662283*1*0	Genos Android Coupon
+2830805	all	1662284*1*0	Terrible Tornado Android Coupon
+2830806	all	1662285*1*0	Hellish Blizzard Android Coupon
+2830807	all	1662286*1*0	King Android Coupon
+2830808	all	1662287*1*0	Speed-o'-Sound Sonic Android Coupon
+2830809	all	1662288*1*0	Flashy Flash Android Coupon
+2830810	all	1662289*1*0	Garou Android Coupon
+2830815	all	1662290*1*0	Monster Yetiroid Coupon
+2830817	all	1703769*1*0	Hunter's Shotgun Coupon
+2830818	all	1662291*1*0	NLM Servingroid Coupon
+2830819	all	2676027*1*0	NLM Yeti Wall Art Coupon
+2830825	all	4310432*1*0	Basic Punch Coin Coupon
+2830826	all	4310433*1*0	Intermediate Punch Coin Coupon
+2830827	all	4310434*1*0	Advanced Punch Coin Coupon
+2830837	all	4001832*30*0	Spell Trace x30 Coupon
+2830842	all	1032362*1*0	Genos Ear Piercings Coupon
+2830843	all	1006985*1*0	Flashy Flash Head Decoration Coupon
+2830899	all	1103957*1*0	SD Saitama Cape Coupon
+2830900	all	1103958*1*0	SD Genos Cape Coupon
+2830901	all	1103959*1*0	SD Terrible Tornado Cape Coupon
+2830902	all	1006953*1*0	SD Saitama Mask Coupon
+2830903	all	1012905*1*0	Saitama Face Accessory Coupon
+2830904	all	1662292*1*0	SD Saitama Android Coupon
+2830905	all	1662293*1*0	SD Terrible Tornado Android Coupon
+2830906	all	5010422*1*0	Saitama Normal Punch (Finishing Attack Effect) Coupon
+2830909	all	1143485*1*0	Maple World's Hero Medal Coupon
+2830910	all	1143486*1*0	Demon Cyborg Medal Coupon
+2830937	all	5002863*1*0	Twentoona Pet Coupon
+2831027	all	1115770*1*0	Sengoku Warrior Label Ring Coupon
+2831028	all	1115667*1*0	Sengoku Warrior Chat Ring Coupon
+2831054	all	3700836*1*0	Sengoku Warrior Title Coupon
+2831066	all	2676035*1*0	Crown Poster Coupon
+2831070	all	5010426*1*0	Sengoku Warrior Effect Coupon
+2831085	all	2676033*1*0	Collectible Card Frame (Mini) Coupon
+2831086	all	2676034*1*0	Collectible Card Frame (Large) Coupon
+2831087	all	3017132*1*0;3017133*1*0;3017134*1*0	Explorer Warrior Cube Chair Set Coupon
+2831088	all	3017135*1*0;3017136*1*0;3017137*1*0	Explorer Magician Cube Chair Set Coupon
+2831089	all	3017138*1*0;3017139*1*0;3017140*1*0	Explorer Bowman Cube Chair Set Coupon
+2831090	all	3017141*1*0;3017142*1*0;3017143*1*0	Explorer Thief Cube Chair Set Coupon
+2831091	all	3017144*1*0;3017145*1*0;3017146*1*0	Explorer Pirate Cube Chair Set Coupon
+2831092	all	3017147*1*0;3017148*1*0;3017149*1*0;3017150*1*0;3017151*1*0;3017152*1*0	Cygnus Knights Cube Chair Set Coupon
+2831093	all	3017153*1*0;3017154*1*0;3017155*1*0;3017156*1*0;3017157*1*0;3017158*1*0	Hero Cube Chair Set Coupon
+2831094	all	3017166*1*0;3017167*1*0;3017168*1*0;3017169*1*0	Nova Cube Chair Set Coupon
+2831095	all	3017164*1*0;3017165*1*0	Demon Cube Chair Set Coupon
+2831096	all	3017159*1*0;3017160*1*0;3017161*1*0;3017162*1*0;3017163*1*0	Resistance Cube Chair Set Coupon
+2831097	all	3017173*1*0;3017174*1*0;3017175*1*0;3017176*1*0	Flora Cube Chair Set Coupon
+2831098	all	3017177*1*0;3017178*1*0;3017179*1*0	Anima Cube Chair Set Coupon
+2831099	all	3017170*1*0;3017171*1*0	Transcendent Cube Chair Set Chair Coupon
+2831100	all	3015543*1*0	Friends World Cube Chair Coupon
+2831107	all	1143490*1*0	Crown Medal Coupon
+2831169	all	1662295*1*0	Sakunoroid Coupon
+2831183	all	1143493*1*0	CW Season 3 - Bronze Medal Coupon
+2831184	all	1143494*1*0	CW Season 3 - Silver Medal Coupon
+2831185	all	1143495*1*0	CW Season 3 - Gold Medal Coupon
+2831186	all	1143496*1*0	CW Season 3 - Platinum Medal Coupon
+2831187	all	1143497*1*0	CW Season 3 - Emerald Medal Coupon
+2831188	all	1143498*1*0	CW Season 3 - Diamond Medal Coupon
+2831189	all	1143499*1*0	CW Season 3 - Master Medal Coupon
+2831190	all	2676036*1*0	CW Season 3 - Challenger Medal Coupon
+2831191	all	2676036*1*0	CW Season 3 Challenger Furnishing Coupon
+2831192	all	2832311*1*0	Challenger Medal-roid Coupon
+2831195	all	2890047*1*0	Kinesis Face/Hair Coupon Voucher
+2831197	all	1662297*1*0	Yunaroid Coupon
+2831198	all	1115669*1*0	Kinetic Label/Chat Ring Coupon
+2831199	all	5010427*1*0	Kinetic Effect Coupon
+2831202	all	1143501*1*0	Kinetic Medal Coupon
+2831203	all	2677069*1*0	Knight Statue Coupon
+2831228	all	5010428*1*0	Phantasmal Blossoms Effect Coupon
+2831229	all	1662298*1*0	Ellanosroid Coupon
+2831233	all	2677071*1*0	Phantasmal Tree Coupon
+2831234	all	2677070*1*0	Tallahart-Style Brazier Coupon
+2831240	all	1103977*1*0	Winter Prep Muffler Coupon
+2831241	all	5158312*1*0	Time-Lashed Wanderer Face/Hair Coupon Voucher
+2831243	all	1115773*1*0	Time-Lashed Label/Chat Ring Coupon
+2831244	all	5010429*1*0	Kai-ryu Sword: Iaido Alpha Finishing Attack Effect Coupon
+2831275	all	1012281*1*0	Ice Crystal Face Paint Coupon
+2831276	choose	1012011*1*0;1012915*1*0;1012916*1*0;1012917*1*0	Rudolph's Nose Selector Coupon
+2831277	all	2681010*1*0	Frozen Tuna Coupon
+2831279	all	1112999*1*0	Challenger Partners Ring Coupon
+2831280	all	1662301*1*0	Partneroid Coupon
+2831281	all	1143513*1*0	Soul Partner Medal Coupon
+2831303	all	1007020*1*0	Small Snowman Mask Coupon
+2831304	all	1007021*1*0	Snooooow Coupon
+2831308	all	4310444*1*0	Illusion Coin Coupon
+2831313	all	1143520*1*0	Maple Peacekeepers Mission Complete Medal Coupon
+2831338	all	3019722*1*0	Hanging with Haku Chair Coupon
+2831435	all	4009615*1*0	Vestige of Erion Coupon
+2831464	all	4009615*1*0	Vestige of Erion Coupon
+2831475	choose	5010435*1*0;5010436*1*0	Malefic Star Spirit Effect Coupon
+2831476	all	1115795*1*0	Malefic Label/Chat Ring Coupon
+2831477	all	5012902*1*0	Siren's Song Finishing Attack Effect Coupon
+2831500	all	1112992*1*0	Spring Is Here Effect Ring Coupon
+2831501	all	1103718*1*0	Mole Gardener Coupon
+2831516	all	1115796*1*0	Balanced Label/Chat Ring Coupon
+2831517	all	5012800*1*0	Seething Balance Appearance Effect Coupon
+2831520	all	2677073*1*0	Ellanos Coupon
+2831521	all	1116122*1*0	Illusion Ring: Ellanos Coupon
+2831542	all	1007105*1*0	Maple World Goddess's Hat Coupon
+2831559	all	1104015*1*0	Jupiter Alchemical Pentacle Coupon
+2831572	all	1143475*1*0	First-Class Mage Medal Coupon
+2831664	all	3019678*1*0	Saitama's Place Theme Coupon
+2831665	all	1007104*1*0	Red Steed Mask Coupon
+2831708	all	1662305*1*0;1672079*1*0	Flying Fish Android Coupon
+2831709	all	3700859*1*0	Goddess's Blessing Title Coupon
+2831710	choose	2434775*1*0;2434779*1*0;2434776*1*0;2434777*1*0;2434778*1*0;2434780*1*0	Expertise Boost Potion Coupon
+2831716	all	3700860*1*0	Mysterious Garden Title Coupon
+2831728	all	4310452*1*0	Growth Fertilizer Coupon
+2831730	all	2450154*1*0	3x EXP Coupon Voucher
+2831742	all	1143525*1*0	Maple Invasion Medal Coupon
+2831743	choose	2437750*5*0;2633616*2*0	Symbol Selector Coupon
+2831765	all	5782002*1*7	Regular Coloring Prism (7 Days) Coupon
+2831766	all	5782001*1*7	Prism Color Restore (7 Days) Coupon
+2831768	all	1115799*1*0	Doppel: Lucid Label/Chat Ring Coupon
+2831773	all	1662306*1*0	Doppel Lucidroid Coupon
+2831774	choose	1840000*1*0;1840001*1*0;2650018*1*0;2650019*1*0;2650020*1*0;4330038*1*0;4330039*1*0;4330040*1*0	High Quality Bag Selector Coupon
+2831775	all	4310459*1*0	Gift Ticket Coupon
+2831784	all	3019259*1*0;2637709*1*0;2637706*1*0	20th Anniversary Set Coupon
+2831785	all	1143521*1*0	Gluttony's End Coupon
+2831786	all	5010437*1*0	Homunscullo's Poison Effect Coupon
+2831804	all	1115538*1*0	Wal-Sook Label/Chat Ring Coupon
+2831833	all	4310460*1*0	Dream Shard Coupon
+2831844	all	1082893*1*0	Dreamlight Bangle Coupon
+2831867	all	2677075*1*0	Well-Loved Athena Pierce Doll Coupon
+2831868	all	2677076*1*0	Mercedes Pillow Coupon
+2831870	all	5012903*1*0	Reviere Butterfly Finishing Attack Effect Coupon
+2831871	all	2676010*1*0	Diamond Dimensional Power Plaque Coupon
+2831872	all	2676009*1*0	Gold Dimensional Power Plaque Coupon
+2831873	all	2676008*1*0	Silver Dimensional Power Plaque Coupon
+2831875	all	1202316*1*90	Chains of Resentment (90 Days) Coupon
+2831889	all	3700863*1*0	LUCID Title Coupon
+2831890	all	1143531*1*0	Keeper of Nightmares Medal Coupon
+2831893	all	2677000*1*0	Dorm Desk Coupon
+2831894	all	2677006*1*0	Dorm Coat Tree Coupon
+2831895	all	2676000*1*0	Dorm Window Coupon
+2831896	all	2677015*1*0	Maple Leaf Mood Lamp Coupon
+2831897	all	2676011*1*0	Maple U Pink Bean Tapestry Coupon
+2831898	all	2676012*1*0	Superstar Pink Bean Poster Coupon
+2831899	all	2672337*1*0	Dorm Bed Coupon
+2831900	all	2677003*1*0	Potted Sprout Coupon
+2831901	all	2672338*1*0	Lecture Hall Seat Coupon
+2831902	all	2676004*1*0	Lecture Hall Window Coupon
+2831903	all	2677004*1*0	Dorm Bedside Table Coupon
+2831904	all	2676006*1*0	Lecture Hall Full Bulletin Board Coupon
+2831905	all	2676001*1*0	Dorm Calendar Coupon
+2831906	all	2672339*1*0	Monster Translator Coupon
+2831907	all	2677012*1*0	Textbook Stack Coupon
+2831908	all	2672340*1*0	Lecture Hall Podium Coupon
+2831909	all	2676014*1*0	Teddy Window Coupon
+2831910	all	2676002*1*0	Jacket Hook Coupon
+2831912	all	2677013*1*0	University Lockers Coupon
+2831913	all	2671240*1*0	Dorm Display Case Coupon
+2831914	all	2677002*1*0	Potted Bloom Coupon
+2831915	all	2677005*1*0	Dorm Bookcase Coupon
+2831916	all	2676007*1*0	Lecture Hall Sparse Bulletin Board Coupon
+2831917	all	2676005*1*0	Lecture Hall Chalkboard Coupon
+2831918	all	2676013*1*0	Maple U Stringed Pennants Coupon
+2831919	all	2672341*1*0	Mini Slime Recycling Bin Coupon
+2831920	all	2672336*1*0	Maple U Crest Statue Coupon
+2831926	all	3019553*1*0	Maple U Student ID Medal Coupon
+2831979	all	2677077*1*0	Giant Mushroom Garden Pool Coupon
+2831993	all	1115516*1*0	Soft Plush Chat/Label Ring Coupon
+2832008	all	1007172*1*0	Brilliant Halo of Revelation Coupon
+2832009	all	1054729*1*0	Brilliant Archangel's Judgement Coupon
+2832010	all	1054730*1*0	Brilliant Archangel's Descent Coupon
+2832011	all	1074365*1*0	Brilliant Angelic Will Coupon
+2832012	all	1104050*1*0	Brilliant Halo of the Host Coupon
+2832013	all	1703901*1*0	Brilliant Angelic Wisdom Coupon
+2832152	all	3019812*1*0	Maple Invasion Chair/Mount Coupon
+2832160	all	5782000*1*90	Premium Coloring Prism Coupon
+2832176	all	1662314*1*0	Ninielroid Coupon
+2832177	all	1662315*1*0	Alkuroid Coupon
+2832188	all	1115911*1*0	Helia Label/Chat Ring Coupon
+2832226	all	5010490*1*0	Doppel Burning: Lucid Effect Coupon
+2832260	all	2676016*1*0	Lucid's Dreamcatcher Coupon
+2832275	all	5010491*1*0	Mark of Light's Chosen Effect Coupon
+2832300	all	3700876*1*0	Chosen by Light Title Coupon
+2832304	all	2677080*1*0	Operation Ultima Hologram Furnishing Coupon
+2832309	all	1143548*1*0	CW Season 4 - Bronze Medal Coupon
+2832311	all	1662299*1*0	Challenger Medal-roid Coupon
+2832312	all	1143549*1*0	CW Season 4 - Silver Medal Coupon
+2832313	all	1143550*1*0	CW Season 4 - Gold Medal Coupon
+2832314	all	1143551*1*0	CW Season 4 - Platinum Medal Coupon
+2832315	all	1143552*1*0	CW Season 4 - Emerald Medal Coupon
+2832316	all	1143553*1*0	CW Season 4 - Sapphire Medal Coupon
+2832317	all	1143554*1*0	CW Season 4 - Diamond Medal Coupon
+2832318	all	1143558*1*0	CW Season 4 - Master Medal Coupon
+2832319	all	2676087*1*0	CW Season 4 - Super Challenger Medal Coupon
+2832320	all	1143580*1*0	CW 4 Season 4 - Super Challenger Medal Coupon
+2832321	all	2676087*1*0	CW Season 4 - Super Challenger Furnishing Coupon
+2832322	all	2676086*1*0	CW Season 4 - Challenger Medal Coupon
+2832323	all	2676086*1*0	CW Season 4 - Challenger Medal Coupon
+2832324	all	2676086*1*0	CW Season 4 Challenger Furnishing Coupon
+2832368	choose	2639722*1*0;2639721*1*0	Oortroid Selector Coupon
+2832369	choose	2832176*1*0;2832177*1*0	Heliaroid Selector Coupon
+2832374	all	5152300*1*0;5151041*1*0	Custom Mix Dye/Colorblend Eye Color Coupon Voucher
+2832398	all	1202316*1*90	Chains of Resentment (90 Days) Coupon
+2832409	choose	1672099*1*0;2350026*1*0	Plasma Heart/Upgrade Module Selector Coupon
+2832421	all	2672345*1*0	Dark Sea Model Temple Coupon
+2832422	all	2671277*1*0	Malefic Star Scroll Coupon
+2832439	all	4009546*1*0	Sol Erda/Sol Erda Fragment Selector Coupon
+2832462	all	2676088*1*0	Overdrive Poster Coupon
+2832465	all	1662319*1*0	Keiraroid Coupon
+2832486	all	2677081*1*0	Magic Fireplace Coupon
+2832487	all	2677082*1*0	Antique Bed Coupon
+2832488	all	3700879*1*0	Sovereign Summoner Title Coupon
+2832490	all	2672357*1*0	Magical Safe Coupon
+2832623	all	2671278*1*0	Inkwell Portrait Coupon
+2832624	all	2671279*1*0	Althea Poster Coupon
+2832625	all	2672348*1*0	Kazax Statue Coupon
+2832626	all	2672349*1*0	Large Libae Doll Coupon
+2832627	all	2672350*1*0	Inkwell Cushion Coupon
+2832779	all	1115920*1*0	Magatia Chat/Label Ring Coupon
+2832780	all	1662318*1*0;1672079*1*0	Althearoid Coupon
+2832782	all	5004030*1*0	Mini Kroma Coupon
+2832783	all	1803233*1*0	Pet Equipment Coupon
+2832784	all	2672352*1*0	Life Core Coupon
+2832801	all	1662320*1*0	Haezelroid Coupon
+2832863	all	1116123*1*0	Illusion Ring: Kroma Coupon
+2832864	all	1115920*1*0	Magatia Label Ring Coupon
+2832865	all	1115814*1*0	Magatia Chat Ring Coupon
+2832866	all	5158320*1*0	Basic Melin Face Coupon Voucher
+2832867	all	5158321*1*0	Dark Melin Face Coupon Voucher
+2832868	all	5157451*1*0	Melin Hair Coupon Voucher
+2832869	all	5158320*1*0	Basic Melin Face/Melin Hair Coupon Voucher
+2832870	all	5158321*1*0	Dark Melin Face/Melin Hair Coupon Voucher
+2832871	all	2672353*1*0	Unsanctioned Creation Furnishing Coupon
+2832883	all	1662321*1*0	Mihoroid Coupon
+2832985	all	4009547*1*0	Sol Erda Fragment Coupon
+2833442	all	4037488*1*0	Teddy Bear Coupon
+2833443	all	4037489*1*0	Scorched Scripture Coupon
+2833444	all	4037490*1*0	Priest's Medallion Coupon
+2833452	all	1115822*1*0	MapleStory Fest 2026 Animation Chat Ring Coupon
+2833453	all	1115928*1*0	MapleStory Fest 2026 Animation Label Ring Coupon
+2833457	all	4009546*1*0	Sol Erda/Sol Erda Fragment Selector Coupon
+2833509	all	2672357*1*0	Magical Safe Coupon
+2833661	all	2671281*1*0	Maplayer One Poster Coupon
+2833739	all	5782000*1*90	Premium Coloring Prism (90 Days) Coupon
+2833855	all	2435765*1*0	Super Megaphone Coupon
+2833856	all	5076000*1*0	Item Megaphone Coupon
+2833857	all	2022302*1*0	Party Bear Coupon
+2833860	all	5004064*1*0	Holo Lil Kroma Pet Coupon
+2833951	all	1662344*1*0	Mapaeroid Coupon
+2833982	all	5150040*1*0	Royal Hair Coupon Voucher
+2833983	all	5152053*1*0	Royal Face Coupon Voucher
+2833984	all	5151036*1*0	Hair Color Coupon (VIP) Voucher
+2833985	all	5152100*1*0	One-Time Eye Color Coupon
+2833986	all	5782000*1*0	Premium Coloring Prism Coupon
+2833987	all	5782001*1*0	Prism Color Restore Coupon
+# v272.2 symbol selector coupons: pick one Arcane Symbol (or Sacred / Grand Sacred Symbol), as many as the coupon's name says
+2437880	choose	1712001*2*0;1712002*2*0;1712003*2*0;1712004*2*0;1712005*2*0;1712006*2*0	Arcane Symbol x2 Selector Coupon
+2438141	choose	1712001*1*0;1712002*1*0;1712003*1*0;1712004*1*0;1712005*1*0;1712006*1*0	Arcane Symbol Selector Coupon
+2439301	choose	1712001*20*0;1712002*20*0;1712003*20*0;1712004*20*0;1712005*20*0;1712006*20*0	Arcane Symbol Selector x20 Coupon
+2439305	choose	1712001*1*0;1712002*1*0;1712003*1*0;1712004*1*0;1712005*1*0;1712006*1*0	Arcane Symbol Selector Coupon
+2630512	choose	1712001*1*0;1712002*1*0;1712003*1*0;1712004*1*0;1712005*1*0;1712006*1*0	Arcane Symbol Selector Coupon
+2631129	choose	1712001*1*0;1712002*1*0;1712003*1*0;1712004*1*0;1712005*1*0;1712006*1*0	Arcane Symbol Selector Coupon x1 Voucher
+2631906	choose	1712001*10*0;1712002*10*0;1712003*10*0;1712004*10*0;1712005*10*0;1712006*10*0	Arcane Symbol Selector x10 Coupon
+2632481	choose	1712001*1*0;1712002*1*0;1712003*1*0;1712004*1*0;1712005*1*0;1712006*1*0	Arcane Symbol Selector Coupon
+2632482	choose	1712001*2*0;1712002*2*0;1712003*2*0;1712004*2*0;1712005*2*0;1712006*2*0	Arcane Symbol Selector x2 Coupon
+2636135	choose	1712001*1*0;1712002*1*0;1712003*1*0;1712004*1*0;1712005*1*0;1712006*1*0	Arcane Symbol Selector Coupon
+2636136	choose	1712001*1*0;1712002*1*0;1712003*1*0;1712004*1*0;1712005*1*0;1712006*1*0	Arcane Symbol Selector Coupon
+2831744	choose	1713000*1*0;1713001*1*0;1713002*1*0;1713003*1*0;1713004*1*0;1713005*1*0;1714000*1*0;1714001*1*0	Sacred Symbol Selector Coupon
+2831787	choose	1713000*1*0;1713001*1*0;1713002*1*0;1713003*1*0;1713004*1*0;1713005*1*0;1714000*1*0;1714001*1*0	Sacred Symbol Selector Coupon
