@@ -844,18 +844,25 @@ public class ItemHandler {
 
     @Handler(op = InHeader.USER_CONSUME_HAIR_ITEM_USE_REQUEST)
     public static void handleUserConsumeHairItemUseRequest(Char chr, InPacket inPacket) {
-        // read as int tick, short slot, int item; the client map hints at an extra int first, so try that too
-        InPacket other = inPacket.clone();
-        inPacket.decodeInt(); // tick
-        short slot = inPacket.decodeShort();
-        int itemId = inPacket.decodeInt();
-        Item item = findCoupon(chr, slot, itemId);
-        if (item == null && other.getUnreadAmount() >= 14) {
-            other.decodeInt();
-            other.decodeInt();
-            slot = other.decodeShort();
-            itemId = other.decodeInt();
+        // v272.2 sends short slot, int item, then 2 bytes (8 bytes in all, no tick: "04 00 20C22600 0001" for
+        // 2540064 in slot 4); older layouts had an int tick first, or two ints. Try each one that fits.
+        short slot = 0;
+        int itemId = 0;
+        Item item = null;
+        for (int skip : new int[]{0, 4, 8}) {
+            InPacket p = inPacket.clone();
+            if (p.getUnreadAmount() < skip + 6) {
+                continue;
+            }
+            for (int i = 0; i < skip; i += 4) {
+                p.decodeInt();
+            }
+            slot = p.decodeShort();
+            itemId = p.decodeInt();
             item = findCoupon(chr, slot, itemId);
+            if (item != null) {
+                break;
+            }
         }
         if (item == null) {
             log.debug(String.format("Hair coupon use: no item %d in slot %d (chr %d), rest: %s", itemId, slot,
@@ -1105,6 +1112,9 @@ public class ItemHandler {
                 }
                 chr.dispose();
                 return;
+            }
+            if (net.swordie.ms.client.character.items.CouponFallbacks.handle(chr, item)) {
+                return; // beauty, slot and unsupported-feature coupons
             }
         }
         chr.getScriptManager().startScript(itemID, script, ScriptType.Item);
