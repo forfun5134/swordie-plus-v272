@@ -1,6 +1,6 @@
 # Swordie Plus v272
 
-[![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-tip%20jar-1B1F3B?logo=kofi&logoColor=white&labelColor=F5A623)](https://ko-fi.com/shawnzy3) [![Join the Discord](https://img.shields.io/badge/Discord-join-1B1F3B?logo=discord&logoColor=white&labelColor=5865F2)](https://discord.gg/CUKdQeX8D) [![Project site](https://img.shields.io/badge/Site-bugs%20%C2%B7%20codex-1B1F3B?labelColor=F5A623)](https://ms.shawnzy.dev/)
+[![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-tip%20jar-1B1F3B?logo=kofi&logoColor=white&labelColor=F5A623)](https://ko-fi.com/shawnzy3) [![Join the Discord](https://img.shields.io/badge/Discord-join-1B1F3B?logo=discord&logoColor=white&labelColor=5865F2)](https://discord.gg/7PnVmPpKN) [![Project site](https://img.shields.io/badge/Site-bugs%20%C2%B7%20codex-1B1F3B?labelColor=F5A623)](https://ms.shawnzy.dev/)
 
 *The source and every future update stay free. Nothing will ever be behind a paywall. Tips are just a thank-you with money attached.*
 
