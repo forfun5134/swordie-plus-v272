@@ -8,6 +8,7 @@ import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.handlers.social.module.GuildModule;
 import net.swordie.ms.client.character.challenger.ChallengerMissions;
 import net.swordie.ms.client.character.challenger.DimensionalMissions;
+import net.swordie.ms.client.character.challenger.ItemBurningPlus;
 import net.swordie.ms.client.character.HyperBlinkMissions;
 import net.swordie.ms.client.character.ArcaneRiverSkipModule;
 import net.swordie.ms.client.character.familiar.FamiliarPolicy;
@@ -1582,7 +1583,7 @@ public class Mob extends Life {
             log.error("Challenger World: missions for monster " + getTemplateId(), e);
         }
         try {
-            net.swordie.ms.client.character.challenger.ItemBurningPlus.onMobKilled(this); // its solo boss missions
+            ItemBurningPlus.onMobKilled(this); // its solo boss missions
         } catch (Exception e) {
             log.error("Item Burning Plus: boss mission for monster " + getTemplateId(), e);
         }

@@ -538,8 +538,7 @@ public class BurningModule {
 
     /**
      * The records the Event List's Hyper Burning MAX entry reads: the burn's expiry (102449) and the event's season with
-     * its start level (101242). GMS v272 writes both for every Hyper Burning MAX type; a type 5 character's field
-     * packet holds 102449 "5=27/02/09/23/59" and 101242 "season=202606;startlevel=30".
+     * its start level (101242). GMS v272 writes both for every Hyper Burning MAX type, the expiry under the client type.
      */
     static void syncHyperRecords(Char chr, int type, int startLevel) {
         Window hyper = window(Kind.HYPER);
