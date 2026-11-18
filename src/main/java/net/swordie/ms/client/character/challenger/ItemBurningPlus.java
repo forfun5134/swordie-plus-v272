@@ -17,8 +17,10 @@ import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.enums.BaseStat;
+import net.swordie.ms.enums.BossCooldown;
 import net.swordie.ms.enums.FlameStat;
 import net.swordie.ms.enums.InvType;
+import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.scripts.ScriptManagerImpl;
@@ -91,7 +93,8 @@ public final class ItemBurningPlus {
     private static final DateTimeFormatter EVENT_DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
     private static AccountLedger ledger = AccountLedger.DATABASE;
 
-    record Step(int step, int level, int levelQuest, int bossQuest, int crest, int crestQuest, String boss) {
+    record Step(int step, int level, int levelQuest, int bossQuest, int crest, int crestQuest, String boss,
+                String bossId) {
     }
 
     record Gear(int step, int[] pieces, int stars, String potential, String cooldown, String flames, int flameUp) {
@@ -102,7 +105,7 @@ public final class ItemBurningPlus {
 
     private static final Supplier<List<Step>> STEPS = DataTable.cached("item-burning-plus-steps-272", t -> t.rows()
             .stream().map(r -> new Step(r.i("step"), r.i("level"), r.i("level_quest"), r.i("boss_quest"), r.i("crest"),
-                    r.i("crest_quest"), r.str("boss"))).toList());
+                    r.i("crest_quest"), r.str("boss"), r.str("boss_id").trim())).toList());
 
     private static final Supplier<List<Gear>> GEAR = DataTable.cached("item-burning-plus-gear-272", t -> t.rows()
             .stream().map(r -> new Gear(r.i("step"), r.ints("pieces"), r.i("stars"), r.str("potential"),
@@ -392,6 +395,34 @@ public final class ItemBurningPlus {
     static boolean missionsDone(Char chr, Step step) {
         return chr.getLevel() >= step.level() && chr.getQuestManager().hasQuestCompleted(step.bossQuest())
                 && coins(chr) >= step.crest();
+    }
+
+    /**
+     * A boss dies: a stage whose boss this was, cleared alone, has its mission recorded (its record quest completed) so
+     * the window ticks "Solo ..." and the stage can be claimed. GMS answers the clear itself, not the boss window.
+     */
+    public static void onMobKilled(Mob mob) {
+        if (mob == null || mob.getField() == null) {
+            return;
+        }
+        BossCooldown boss = BossCooldown.byTemplateId(mob.getTemplateId());
+        if (boss == null) {
+            return;
+        }
+        List<Char> credited = SwordieCoinRewards.creditedInField(mob);
+        if (credited.size() != 1) {
+            return;
+        }
+        Char chr = credited.get(0);
+        if (!started(chr) || !ChallengerWorld.isChallenger(chr) || !ChallengerMissions.isAlone(chr)) {
+            return;
+        }
+        QuestManager qm = chr.getQuestManager();
+        for (Step step : steps()) {
+            if (step.bossId().equals(boss.name()) && !qm.hasQuestCompleted(step.bossQuest())) {
+                qm.completeQuestSilently(step.bossQuest());
+            }
+        }
     }
 
     /** A button of the window (2000 + 10 x stage + kind): claim clears the stage, in progress tells the missions are open. */

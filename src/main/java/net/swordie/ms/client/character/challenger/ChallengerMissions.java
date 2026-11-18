@@ -204,7 +204,7 @@ public final class ChallengerMissions {
         }
     }
 
-    private static boolean isAlone(Char chr) {
+    static boolean isAlone(Char chr) {
         Party party = chr.getParty();
         return party == null || Arrays.stream(party.getPartyMembers()).filter(Objects::nonNull).count() <= 1;
     }
