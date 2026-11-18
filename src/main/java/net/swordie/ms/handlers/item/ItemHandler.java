@@ -1113,6 +1113,9 @@ public class ItemHandler {
                 chr.dispose();
                 return;
             }
+            if (net.swordie.ms.client.character.items.CouponFallbacks.handle(chr, item)) {
+                return; // beauty, slot and unsupported-feature coupons
+            }
         }
         chr.getScriptManager().startScript(itemID, script, ScriptType.Item);
     }
