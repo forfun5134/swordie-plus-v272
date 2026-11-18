@@ -48,6 +48,7 @@ public final class ItemBurningPlus {
 
     private static final Logger log = LogManager.getLogger();
     public static final int WINDOW = 1798;
+    public static final short RUN_SCRIPT_MISSION_GEAR = 120;
     static final int MAIN_RECORD = 102992;
     static final int COIN_RECORD = 102993;
     private static final int CHALLENGE_RECORD = 68980;
@@ -332,13 +333,16 @@ public final class ItemBurningPlus {
         return pieces;
     }
 
-    /** Opens the window with every stage's gear (the client keeps them only for the session). */
     public static void open(Char chr) {
+        chr.write(FieldPacket.openUI(WINDOW));
+    }
+
+    /** The client asks for every stage's gear (USER_RUN_SCRIPT 120) right after the window opens; it keeps them only for the session. */
+    public static void sendGear(Char chr) {
         List<Equip> pieces = started(chr) ? issuedPieces(chr) : null;
         if (pieces != null) {
             sendMissionGear(chr, pieces, DONE.equals(key(chr, MAIN_RECORD, KEY_COOLDOWN_HAT)));
         }
-        chr.write(FieldPacket.openUI(WINDOW));
     }
 
     private static LocalDateTime clientNow() {

@@ -70,7 +70,7 @@ public class HyperBlinkTutorialTest {
     public void otherWindowsAreNotItsOwn() {
         Char chr = character();
         List<OutPacket> sent = listen(chr);
-        assertFalse(HyperBlinkTutorial.onButton(chr, BurningGifts.WINDOW, HyperBlinkTutorial.BUTTON_OPEN));
+        assertFalse(HyperBlinkTutorial.onButton(chr, BurningGifts.GiftWindow.QUANAH_BURNING.ui(), HyperBlinkTutorial.BUTTON_OPEN));
         assertTrue(sent.isEmpty());
     }
 

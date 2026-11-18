@@ -33,7 +33,7 @@ if is_pathfinder and not sm.hasQuest(35904) and not sm.hasQuestCompleted(35904) 
     sm.setParam(549)
     sm.setInnerOverrideSpeakerTemplateID(1013358) # Pathfinder
     sm.sendSay("#face1#(I should proooobably help him. You never know which random person will have the clue that leads you on your next adventure, after all!)")
-    sm.showFadeTransition(0, 1000, 3000)
+    sm.showFadeTransition(1000, 0, 3000)
     sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
     sm.moveCamera(True, 0, 0, 0)
     sm.sendDelay(300)

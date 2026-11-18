@@ -68,6 +68,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.*;
+import java.util.function.IntPredicate;
 import java.util.function.Supplier;
 
 import static net.swordie.ms.client.character.skills.SkillStat.coolTimeR;
@@ -645,6 +646,35 @@ public class SkillConstants {
         return skillID >= FIRST_HEXA_CONVERSION_OVERDRIVE && skillID <= LAST_HEXA_CONVERSION_OVERDRIVE;
     }
 
+    private static final Supplier<Map<Integer, Integer>> HEXA_BRANCH_BASES = DataTable.cached("hexa-branch-bases", t -> {
+        Map<Integer, Integer> bases = new HashMap<>();
+        for (DataTable.Row r : t.rows()) {
+            bases.put(r.i("skill"), r.i("base"));
+        }
+        return bases;
+    });
+
+    /**
+     * The 5th job skill a HEXA branch skill (50000.img 500001xxx) replaces on the quickslot, whose cooldown the client
+     * keeps for it (hexa-branch-bases.tsv). Returns the skill itself for any other id.
+     */
+    public static int getHexaBranchBaseSkill(int skillID) {
+        return HEXA_BRANCH_BASES.get().getOrDefault(skillID, skillID);
+    }
+
+    /** Whether the skill is a HEXA branch skill the client keeps on its base skill's cooldown. */
+    public static boolean isHexaBranchSkill(int skillID) {
+        return getHexaBranchBaseSkill(skillID) != skillID;
+    }
+
+    /**
+     * The skill whose Skill.wz cooltime and level give a cooldown cast as this skill: a HEXA branch skill keeps its own
+     * cooltime (HEXA Freud's Wisdom 360 s, Freud's Wisdom 25 s) on its base skill's key.
+     */
+    public static int getCooltimeTimeSkillID(int skillID) {
+        return isHexaBranchSkill(skillID) ? skillID : getCorrectCooltimeSkillID(skillID);
+    }
+
     /**
      * HEXA-boosted 5th job skills (500061xxx) that no job handler knows yet: the cast is handled as the 5th job skill
      * it replaces on the quickslot. Returns the skill itself when there is no such base.
@@ -694,6 +724,16 @@ public class SkillConstants {
     /** First id and span of the HEXA-boosted skills (5000610xx): their skill info only exists for characters that learned them */
     private static final int HEXA_BOOST_SKILL_BASE = 500061000;
     private static final int HEXA_BOOST_SKILL_SPAN = 1000;
+
+    /** The skill a key casts to run as baseSkillID: its learned HEXA boost (getHexaBoostBaseSkill), else itself. */
+    public static int getHexaBoostKeySkill(int baseSkillID, IntPredicate learned) {
+        for (int id = HEXA_BOOST_SKILL_BASE; id < HEXA_BOOST_SKILL_BASE + HEXA_BOOST_SKILL_SPAN; id++) {
+            if (id != baseSkillID && getHexaBoostBaseSkill(id) == baseSkillID && learned.test(id)) {
+                return id;
+            }
+        }
+        return baseSkillID;
+    }
 
     public static boolean isHexaBoostSkill(int skillID) {
         return skillID >= HEXA_BOOST_SKILL_BASE && skillID < HEXA_BOOST_SKILL_BASE + HEXA_BOOST_SKILL_SPAN;
@@ -1106,9 +1146,12 @@ public class SkillConstants {
             case Pathfinder.CARDINAL_DELUGE:
             case Pathfinder.CARDINAL_DELUGE_AMPLIFICATION:
             case Pathfinder.CARDINAL_DELUGE_ADVANCED:
+            case Pathfinder.HEXA_CARDINAL_DELUGE:
             case Pathfinder.BOUNTIFUL_DELUGE:
+            case Pathfinder.HEXA_BOUNTIFUL_DELUGE:
             case Pathfinder.SWARM_SHOT_ATOM:
             case Pathfinder.BOUNTIFUL_BURST:
+            case Pathfinder.HEXA_BOUNTIFUL_BURST:
             case Pathfinder.ANCIENT_ASTRA_DELUGE_ATOM:
 
                 // Night Lord
@@ -3340,7 +3383,7 @@ public class SkillConstants {
             case Pathfinder.CARDINAL_DELUGE:
             case Pathfinder.CARDINAL_DELUGE_AMPLIFICATION:
             case Pathfinder.CARDINAL_DELUGE_ADVANCED:
-            case 3341004: // HEXA Cardinal Deluge
+            case Pathfinder.HEXA_CARDINAL_DELUGE:
                 return true;
             default:
                 return false;
@@ -3393,6 +3436,9 @@ public class SkillConstants {
         }
         if (isHexaConversionOverdrive(skillID)) {
             return Job.CONVERSION_OVERDRIVE;
+        }
+        if (isHexaBranchSkill(skillID)) {
+            return getHexaBranchBaseSkill(skillID);
         }
         int boostedBase = getHexaBoostBaseSkill(skillID);
         if (boostedBase != skillID) {
@@ -3957,8 +4003,7 @@ public class SkillConstants {
         }
     }
 
-    // unknown func name
-    // v205-1 idb -> sub_BC1DE0
+    // 272 0x1411d3120: skills whose USER_SKILL_USE_REQUEST carries a position (sender 0x144531140)
     public static boolean someUpgradeSkillCheck(int skillID) {
         switch (skillID) {
             case 3011004:       // Cardinal Deluge
@@ -3967,6 +4012,8 @@ public class SkillConstants {
             case 3310001:       // Cardinal Burst Amplification
             case 3321003:       // Cardinal Deluge
             case 3321004:       // Cardinal Burst
+            case Pathfinder.HEXA_CARDINAL_BURST_CAST:
+            case Pathfinder.HEXA_CARDINAL_DELUGE:
             case 152001001:     // Radiant Javelin
             case 152120001:     // Radiant Javelin II
             case 400031054:     // Mirage Silhoutte

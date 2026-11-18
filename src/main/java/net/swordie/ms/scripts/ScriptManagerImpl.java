@@ -158,6 +158,7 @@ public class ScriptManagerImpl implements ScriptManager {
     public int heroicWaterDays() {
         return HeroicPetLife.waterDays(getParentIDByScriptType(ScriptType.Item));
     }
+    private static final int NO_SPEAKER_TEMPLATE = 0;
     private static final int HENESYS_HAIR_COLOR_COUPON_REG = 5151000;
     private static final int HALF_AND_HALF_COLORBLEND_HAIR_DYE_COUPON = 5151040;
     private static final int HALF_AND_HALF_COLORBLEND_HAIR_DYE_COUPON_2 = 5151042;
@@ -368,12 +369,19 @@ public class ScriptManagerImpl implements ScriptManager {
         Bindings bindings = startBindings(parentID, objID, scriptName, scriptType, customBindings, hitReactor);
         ScriptInfo scriptInfo = new ScriptInfo(scriptType, bindings, parentID, scriptName);
         scriptInfo.setActive(true);
-        if (scriptType == ScriptType.Npc) {
-            getNpcScriptInfo().setTemplateID(parentID);
-        }
+        setStartSpeaker(parentID, scriptType);
         scriptInfo.setObjectID(objID);
         getScripts().put(scriptType, scriptInfo);
         SCRIPT_EXECUTOR_SERVICE.execute(() -> startScript(scriptName, scriptType, bindings)); // makes the script execute async
+    }
+
+    /** An NPC script speaks as its NPC; a portal script as no NPC (GMS sends template 0) until the script names one. */
+    void setStartSpeaker(int parentID, ScriptType scriptType) {
+        if (scriptType == ScriptType.Npc) {
+            getNpcScriptInfo().setTemplateID(parentID);
+        } else if (scriptType == ScriptType.Portal) {
+            getNpcScriptInfo().setTemplateID(NO_SPEAKER_TEMPLATE);
+        }
     }
 
     /**
@@ -578,8 +586,12 @@ public class ScriptManagerImpl implements ScriptManager {
      * for the client (after its dialog line) or the script ends; outside a script and in item scripts at once.
      */
     public static void writeStepEffect(Char chr, OutPacket packet) {
+        writeStepEffect(chr, packet, RUNNING_SCRIPT_TYPE.get() == ScriptType.Item);
+    }
+
+    private static void writeStepEffect(Char chr, OutPacket packet, boolean atOnce) {
         List<Tuple<Char, OutPacket>> pending = STEP_EFFECTS.get();
-        if (pending == null || RUNNING_SCRIPT_TYPE.get() == ScriptType.Item) {
+        if (pending == null || atOnce) {
             chr.write(packet);
         } else {
             pending.add(new Tuple<>(chr, packet));
@@ -3645,6 +3657,15 @@ public class ScriptManagerImpl implements ScriptManager {
             chr.getField().broadcastPacket(UserRemote.effect(chr.getId(), Effect.questCompleteEffect()), chr);
         }
         writeStepEffect(chr, UserPacket.effect(Effect.questCompleteEffect()));
+    }
+
+    /** The quest-complete effect after the script's next dialog line, in an item script too (the Genesis Pass). */
+    public void showQuestCompleteEffectAfterLine() {
+        Char chr = getChr();
+        if (chr.getField() != null) {
+            chr.getField().broadcastPacket(UserRemote.effect(chr.getId(), Effect.questCompleteEffect()), chr);
+        }
+        writeStepEffect(chr, UserPacket.effect(Effect.questCompleteEffect()), false);
     }
 
     public void showQuestItemsEffect(List<Integer> ids) {

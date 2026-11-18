@@ -1839,6 +1839,14 @@ public class TemporaryStatManager {
         }
     }
 
+    /** Puts the option again with another value, keeping its start and time (the client keeps its timer). */
+    public void changeValue(CharacterTemporaryStat cts, Option current, int nOption) {
+        Option changed = current.deepCopy();
+        changed.tStartLong = current.tStartLong;
+        changed.nOption = nOption;
+        putCharacterStatValue(cts, changed, true);
+    }
+
     public void updateBuffExtendTime(CharacterTemporaryStat cts, Option o) {
         Option oldOpt = getOptByCTSAndSkill(cts, o.rOption);
         if (oldOpt != null) {

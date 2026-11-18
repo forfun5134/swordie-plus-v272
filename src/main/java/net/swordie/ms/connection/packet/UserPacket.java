@@ -2,6 +2,7 @@ package net.swordie.ms.connection.packet;
 
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharEncoder;
+import net.swordie.ms.client.character.avatar.ItemEffectSetting;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.modules.ChatModule;
 import net.swordie.ms.client.character.skills.jupiterthunder.JupiterThunder;
@@ -230,6 +231,15 @@ public class UserPacket {
         for (int shootObjId : shootObjectIdList) {
             outPacket.encodeInt(shootObjId);
         }
+
+        return outPacket;
+    }
+
+    public static OutPacket itemEffectSetting(int chrId, int effectSetting) {
+        OutPacket outPacket = new OutPacket(OutHeader.USER_ITEM_EFFECT_SETTING);
+
+        outPacket.encodeInt(chrId);
+        ItemEffectSetting.encode(outPacket, effectSetting);
 
         return outPacket;
     }

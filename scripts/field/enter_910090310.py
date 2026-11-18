@@ -46,7 +46,7 @@ sm.sendSay("#face0#The ruins? Yikes. Well, have a nice trip. Tell me all about i
 sm.setInnerOverrideSpeakerTemplateID(1013350) # Brie
 sm.sendSay("#face0#Do you seriously expect me to believe you're that self-motivated when you won't even fix your magic compass without other people helping out? Well, do what you want. Me and the Explorer are gonna check it out. Byeeeeee.")
 sm.sendDelay(500)
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)

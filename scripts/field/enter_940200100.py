@@ -21,7 +21,7 @@ sm.sendNext("Excellent work! It's clear the two of you are improving every day. 
 sm.setInnerOverrideSpeakerTemplateID(3003274) # Athena Pierce
 sm.sendSay("#face1#Hehe, I couldn't help but do well after all my practicing. Um... Hey Danika, by the way...")
 sm.sendSay("#face1#I was hoping for the opportunity to show Her Majesty the results of my training! I heard that she'll be returning to Elluel soon...")
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)

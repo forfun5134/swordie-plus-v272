@@ -77,22 +77,29 @@ final class KannaShikigamiAi {
     private static final int HEXA_SHADE_FLETCHED_ARROW_ATTACK = 42141016;
     private static final int PULVERIZING_STRIKE_ATTACK = 42121055;
     private static final int HEXA_PULVERIZING_STRIKE_ATTACK = 42141011;
+    private static final int SOUL_SEARING_VENOM_ATTACK = 400021156;
     private static final int TARGET_RANGE_SKILL = HEXA_SPINNING_STRIKE_ATTACK;
 
-    private record Order(int shikigami, int attackSkill) {
+    /** stamps: the order also stamps every Shikigami's last attack time ([Order] skills, not [Spirit] ones). */
+    private record Order(int shikigami, int attackSkill, boolean stamps) {
+        Order(int shikigami, int attackSkill) {
+            this(shikigami, attackSkill, true);
+        }
     }
 
-    private static final Map<Integer, Order> ORDERS = Map.of(
-            Kanna.ORDER_SPINNING_STRIKE, new Order(Kanna.ONI, SPINNING_STRIKE_ATTACK),
-            Kanna.HEXA_ORDER_SPINNING_STRIKE, new Order(Kanna.ONI, HEXA_SPINNING_STRIKE_ATTACK),
-            Kanna.HEXA_ORDER_SPINNING_STRIKE_2, new Order(Kanna.ONI, HEXA_SPINNING_STRIKE_ATTACK),
-            Kanna.ORDER_SHADE_FLETCHED_ARROW, new Order(Kanna.TENGU, SHADE_FLETCHED_ARROW_ATTACK),
-            Kanna.HEXA_ORDER_SHADE_FLETCHED_ARROW, new Order(Kanna.TENGU, HEXA_SHADE_FLETCHED_ARROW_ATTACK),
-            Kanna.HEXA_ORDER_SHADE_FLETCHED_ARROW_2, new Order(Kanna.TENGU, HEXA_SHADE_FLETCHED_ARROW_ATTACK),
-            Kanna.ORDER_PULVERIZING_STRIKE, new Order(Kanna.ONI, PULVERIZING_STRIKE_ATTACK),
-            Kanna.ORDER_PULVERIZING_STRIKE_2, new Order(Kanna.ONI, PULVERIZING_STRIKE_ATTACK),
-            Kanna.HEXA_ORDER_PULVERIZING_STRIKE, new Order(Kanna.ONI, HEXA_PULVERIZING_STRIKE_ATTACK),
-            Kanna.HEXA_ORDER_PULVERIZING_STRIKE_2, new Order(Kanna.ONI, HEXA_PULVERIZING_STRIKE_ATTACK));
+    private static final Map<Integer, Order> ORDERS = Map.ofEntries(
+            Map.entry(Kanna.ORDER_SPINNING_STRIKE, new Order(Kanna.ONI, SPINNING_STRIKE_ATTACK)),
+            Map.entry(Kanna.HEXA_ORDER_SPINNING_STRIKE, new Order(Kanna.ONI, HEXA_SPINNING_STRIKE_ATTACK)),
+            Map.entry(Kanna.HEXA_ORDER_SPINNING_STRIKE_2, new Order(Kanna.ONI, HEXA_SPINNING_STRIKE_ATTACK)),
+            Map.entry(Kanna.ORDER_SHADE_FLETCHED_ARROW, new Order(Kanna.TENGU, SHADE_FLETCHED_ARROW_ATTACK)),
+            Map.entry(Kanna.HEXA_ORDER_SHADE_FLETCHED_ARROW, new Order(Kanna.TENGU, HEXA_SHADE_FLETCHED_ARROW_ATTACK)),
+            Map.entry(Kanna.HEXA_ORDER_SHADE_FLETCHED_ARROW_2,
+                    new Order(Kanna.TENGU, HEXA_SHADE_FLETCHED_ARROW_ATTACK)),
+            Map.entry(Kanna.ORDER_PULVERIZING_STRIKE, new Order(Kanna.ONI, PULVERIZING_STRIKE_ATTACK)),
+            Map.entry(Kanna.ORDER_PULVERIZING_STRIKE_2, new Order(Kanna.ONI, PULVERIZING_STRIKE_ATTACK)),
+            Map.entry(Kanna.HEXA_ORDER_PULVERIZING_STRIKE, new Order(Kanna.ONI, HEXA_PULVERIZING_STRIKE_ATTACK)),
+            Map.entry(Kanna.HEXA_ORDER_PULVERIZING_STRIKE_2, new Order(Kanna.ONI, HEXA_PULVERIZING_STRIKE_ATTACK)),
+            Map.entry(Kanna.UNLEASH_SOUL_SEARING_VENOM, new Order(Kanna.OROCHI, SOUL_SEARING_VENOM_ATTACK, false)));
     private static final int[] SUMMONED = {Kanna.ONI, Kanna.TENGU, Kanna.OROCHI};
 
     private final Kanna kanna;
@@ -385,7 +392,7 @@ final class KannaShikigamiAi {
         return y > floorY ? Math.nextDown(y) : y;
     }
 
-    /** An [Order] skill sends its Shikigami into the attack: the order animation, then the attack skill. */
+    /** An [Order] or [Spirit] skill sends its Shikigami into the attack: the order animation, then the attack skill. */
     void onOrder(int skillId) {
         Order order = ORDERS.get(skillId);
         if (order == null) {
@@ -413,6 +420,9 @@ final class KannaShikigamiAi {
         attack.encodeArr(new byte[BEGIN_ATTACK_PADDING]);
         attack.encodeInt(0);
         chr.write(ActorPacket.userActorRpc(chr.getId(), id, RPC_CLIENT_BEGIN_ATTACK, attack.getData()));
+        if (!order.stamps()) {
+            return;
+        }
         double now = clock.getAsDouble();
         sendUpdates(t -> body -> encodeLastAttack(body, now));
     }

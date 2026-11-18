@@ -1,4 +1,5 @@
 LANIA = 1032203
+from net.swordie.ms.client.jobs.legend import Luminous
 MENU_TEXT = ["Light Path", "Dark Path"]
 
 sm.lockInGameUI(True)
@@ -36,12 +37,7 @@ if answer == 0:
     sm.levelUntil(10)
     sm.giveSkill(20040218, 0, 0)
     sm.setJob(2700)
-    sm.giveSkill(20040216, 1, 1)
-    sm.giveSkill(20040217, 1, 1)
-    sm.giveSkill(20040221, 1, 1)
-    sm.giveSkill(20041222, 1, 1)
-    sm.giveSkill(27001100, 1, 20)
-    sm.giveSkill(27000106, 1, 5)
+    Luminous.startRoute(chr, False)  # its skills and the route record Sojourn's End / Containing Darkness need
     sm.setSTR(4)
     sm.setINT(4)
     sm.setDEX(4)
@@ -54,8 +50,6 @@ if answer == 0:
     sm.giveAndEquip(1072701)
     sm.giveAndEquip(1102443)
     sm.giveNewSecondary(1352400)
-    # the chosen route: Sojourn's End (25530) needs route=0, Containing Darkness (25560) route=1
-    sm.createQuestWithQRValue(25505, "route=0", True)
     sm.lockInGameUI(False)
     sm.removeNpc(LANIA)
     sm.warp(101000100)
@@ -67,12 +61,7 @@ else:
     sm.levelUntil(10)
     sm.giveSkill(20040218, 3, 3)
     sm.setJob(2700)
-    sm.giveSkill(20040216, 1, 1)
-    sm.giveSkill(20040217, 1, 1)
-    sm.giveSkill(20040221, 1, 1)
-    sm.giveSkill(20041222, 1, 1)
-    sm.giveSkill(27001201, 1, 20)
-    sm.giveSkill(27000207, 1, 5)
+    Luminous.startRoute(chr, True)  # its skills and the route record Sojourn's End / Containing Darkness need
     sm.setSTR(4)
     sm.setINT(4)
     sm.setDEX(4)
@@ -86,7 +75,6 @@ else:
     sm.giveAndEquip(1102444)
     sm.giveNewSecondary(1352400)
     sm.sendSay("Yes, it feels good to have a weapon in my hands once more. Now, who shall I test my new powers on first...")
-    sm.createQuestWithQRValue(25505, "route=1", True)
     sm.lockInGameUI(False)
     sm.removeNpc(LANIA)
     sm.warp(101020100)

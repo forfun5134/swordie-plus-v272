@@ -1343,17 +1343,10 @@ public class FieldPacket {
         return outPacket;
     }
 
-    public static OutPacket userOpenQuickMove(boolean open, List<QuickMoveInfo> quickMoveInfos) {
+    /** GMS v272 answers every Quick Move request with this one byte; the client uses the list it already holds. */
+    public static OutPacket userOpenQuickMove() {
         OutPacket outPacket = new OutPacket(OutHeader.USER_OPEN_QUICK_MOVE);
-
-        // byte open, then the SET_QUICK_MOVE_INFO body (GMS: 00, or 01 00 00 + count + entries)
-        outPacket.encodeByte(open);
-        if (open) {
-            outPacket.encodeShort(0); // unknown, GMS sends 0
-            outPacket.encodeByte(quickMoveInfos.size());
-            quickMoveInfos.forEach(qmi -> qmi.encode(outPacket));
-        }
-
+        outPacket.encodeByte(false);
         return outPacket;
     }
 

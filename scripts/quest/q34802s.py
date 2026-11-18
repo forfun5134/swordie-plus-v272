@@ -1,7 +1,7 @@
 # id 34802 (Collect Grossular), field 402000526
 sm.lockInGameUI(True, False)
 sm.removeAdditionalEffect()
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(500, 1000, 500, 50, -70)
 sm.sendDelay(500)
 sm.sendDelay(500)
@@ -91,7 +91,7 @@ sm.setSpeakerType(3)
 sm.sendNext("#face0#You'll find #b#i4036163# #t4036163##k items with #r#o2400400##k monsters. Is everyone ready? I'll teleport all of you at once. Let's see who returns first!")
 sm.setInnerOverrideSpeakerTemplateID(3001300) # Ex
 sm.sendSay("#face0#I recommend #busing the Maple Guide#k when you return.")
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)

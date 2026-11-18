@@ -1,7 +1,7 @@
 # id 34816 (A Divine Festival 4), field 402000529
 sm.lockInGameUI(True, False)
 sm.removeAdditionalEffect()
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)

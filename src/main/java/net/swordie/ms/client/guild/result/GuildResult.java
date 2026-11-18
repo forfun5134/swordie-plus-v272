@@ -186,10 +186,8 @@ public class GuildResult {
             case Res_ResetSkill_Done -> {
                 outPacket.encodeInt(guild.getId());
                 outPacket.encodeInt(skillIds.size());
-                skillIds.forEach(skillId -> {
-                    outPacket.encodeInt(skillId);
-                    outPacket.encode(skill);
-                });
+                skillIds.forEach(outPacket::encodeInt);
+                outPacket.encode(skill); // 272 0x1460a8fa0: one entry after the ids, set on each of them
             }
             case Res_SetSkill_LevelSet_Unknown -> outPacket.encodeByte(false);
             // msg(Res_UseSkill_Err) has no reason: Failed_Unknown (0 makes the client read more)
@@ -230,11 +228,11 @@ public class GuildResult {
         });
     }
 
-    /** Another guild's custom emblem (answer to GUILD_REQUEST 46). */
+    /** Another guild's custom emblem (answer to GUILD_REQUEST 46); 272 0x145f1a9c0 caches it under the world sent. */
     public static GuildResult customMark(Guild guild) {
         return allianceEvent(Res_CustomMark, out -> {
             var mark = guild.getCustomMark();
-            out.encodeInt(-1);
+            out.encodeInt(guild.getWorldID());
             out.encodeInt(guild.getId());
             out.encodeByte(guild.getCustomMarkType());
             out.encodeInt(mark == null ? 0 : mark.length);

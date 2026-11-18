@@ -49,7 +49,9 @@ public class AndroidHandler {
     @Handler(op = InHeader.USER_QUICK_MOVE_SCRIPT)
     public static void handleAndroidShopButton(Char chr, InPacket inPacket) {
         if (inPacket.getUnreadAmount() == 4) {
-            // a quick move button (reference server: one int, the entry's v265 code from SET_QUICK_MOVE_INFO)
+            // a Quick Move entry click: one int, the entry's code. GMS v272 sends it only from the town list (13 clicks
+            // in the v272 logs, all 4 bytes, each after a 1814-byte town list), so useQuickMove takes only entries
+            // the current map offers; the android SHOP button below is longer and keeps its own android check
             int code = inPacket.decodeInt();
             var qmi = net.swordie.ms.constants.GameConstants.getQuickMoveInfos().stream()
                     .filter(info -> info.getV265Code() == code).findFirst().orElse(null);

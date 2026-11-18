@@ -15,7 +15,9 @@ import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.jobs.Job;
 import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.connection.packet.Effect;
 import net.swordie.ms.connection.packet.UserPool;
+import net.swordie.ms.connection.packet.UserRemote;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.constants.QuestConstants;
@@ -40,8 +42,8 @@ import static net.swordie.ms.client.character.skills.SkillStat.*;
  * HEXA common skills: Sol Janus (the common node every 6th job has) and Phantom's Fate Shuffle switch.
  * <p>
  * Sol Janus is set to Dusk or Dawn from its skill window (HEXA_SOL_JANUS_REQUEST). Dusk: attacks now and then send
- * a volley of dusk orbs at monsters around the player, for a little HP. Dawn: when hit, the client casts a dawn
- * spirit that stays and attacks; up to three by level, the oldest goes when another comes.
+ * a volley of crystals around the player, for a little HP. Dawn: when hit, the client casts a ring that stays and
+ * attacks; as many as the level's w2 (1, 2 from level 10, 3 from level 20), the oldest goes when another comes.
  */
 public class HexaSkillHandler implements ICommonSkillHandler {
 
@@ -78,8 +80,7 @@ public class HexaSkillHandler implements ICommonSkillHandler {
     private static final int MS_PER_SECOND = 1000;
     private static final int HECATE_PARTICLE_ATTACKS_END = 1;
     private static final int DUSK_RANGE = 500;
-    private static final int DAWN_ICON_SEC = 60;
-    private static final int MAX_DAWNS = 3; // one per Dawn skill (500001002-500001004); data w = 3
+    private static final int DUSK_EFFECT_LEVEL = 1;
     private static final int AFTERIMAGE = 400001065;
     private static final int HEXA_AFTERIMAGE = 500001106;
 
@@ -324,8 +325,8 @@ public class HexaSkillHandler implements ICommonSkillHandler {
         tsm.sendSetStatPacket();
     }
 
-    private static int maxDawns(SkillInfo si, int slv) {
-        return Math.max(1, Math.min(MAX_DAWNS, si.getValue(w, slv)));
+    static int maxDawns(SkillInfo si, int slv) {
+        return Math.max(1, Math.min(si.getValue(w, slv), si.getValue(w2, slv)));
     }
 
     private static List<Summon> dawnsOut(Char chr) {
@@ -360,9 +361,8 @@ public class HexaSkillHandler implements ICommonSkillHandler {
         }
         int max = maxDawns(si, slv);
         List<Summon> dawns = dawnsOut(chr);
-        if (dawns.size() >= max) {
-            field.removeSummon(dawns.get(0)); // the oldest
-            dawns.remove(0);
+        while (dawns.size() >= max) {
+            field.removeSummon(dawns.remove(0)); // the oldest
         }
         // one spirit per Dawn id: the one cast if it isn't out, else the first that isn't
         int summonId = castId;
@@ -385,10 +385,10 @@ public class HexaSkillHandler implements ICommonSkillHandler {
         if (summonId == castId) {
             return;
         }
-        // GMS: an icon per spirit, from that spirit's id; the data has no time for it, GMS uses 60 s
-        int dur = si.getValue(time, slv) > 0 ? si.getValue(time, slv) : DAWN_ICON_SEC;
+        // GMS: an icon per spirit, from that spirit's id
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
-        tsm.putCharacterStatValue(CharacterTemporaryStat.IndieBuffIcon, new Option(1, summonId, dur), true);
+        tsm.putCharacterStatValue(CharacterTemporaryStat.IndieBuffIcon,
+                new Option(1, summonId, si.getValue(time, slv)), true);
         tsm.sendSetStatPacket();
     }
 
@@ -465,38 +465,50 @@ public class HexaSkillHandler implements ICommonSkillHandler {
     }
 
     private void duskVolley() {
+        Field field = chr.getField();
         if (!chr.hasSkill(SOL_JANUS) || chr.hasSkillOnCooldown(SOL_JANUS_DUSK) || !isDuskMode(chr)
-                || chr.getField() == null || chr.getField().isBossSpawned()) {
+                || field == null || field.isBossSpawned()) {
             return;
         }
         SkillInfo si = SkillData.getSkillInfoById(SOL_JANUS_DUSK);
-        if (si == null || si.getSecondAtomInfos().isEmpty()) {
+        if (si == null || si.getSecondAtomInfos().isEmpty() || si.getRects().isEmpty()) {
             return;
         }
         int slv = chr.getSkillLevel(SOL_JANUS);
         Rect rect = chr.getRectAround(new Rect(-DUSK_RANGE, -DUSK_RANGE, DUSK_RANGE, DUSK_RANGE));
-        if (!chr.isLeft()) {
-            rect = rect.horizontalFlipAround(chr.getPosition().getX());
+        List<Integer> targets = new ArrayList<>();
+        for (Mob mob : field.getMobsInRect(rect)) {
+            targets.add(mob.getObjectId());
         }
-        List<Mob> mobs = chr.getField().getMobsInRect(rect);
-        if (mobs.isEmpty()) {
-            return;
-        }
+        Rect area = chr.getRectAround(si.getRects().get(0));
         SecondAtomInfo sai = si.getSecondAtomInfos().get(0);
         int bullets = Math.max(1, si.getValue(bulletCount, slv));
         List<SecondAtom> atoms = new ArrayList<>();
         for (int i = 0; i < bullets; i++) {
-            Mob mob = Util.getRandomFromCollection(mobs);
-            atoms.add(new SecondAtom(chr.getNewSecondAtomKey(), sai.getDataIndex(), i, chr.getId(), mob.getObjectId(),
-                    SOL_JANUS_DUSK, sai.getCreateDelay(), sai.getEnableDelay(), sai.getRotate(), sai.getExpire(), 360,
-                    sai.getAttackableCount(), chr.getPosition(), sai.getCustomList()));
+            Position spot = new Position(Util.getRandomInclUpperBound(area.getLeft(), area.getRight()),
+                    Util.getRandomInclUpperBound(area.getTop(), area.getBottom()));
+            atoms.add(duskCrystal(chr.getNewSecondAtomKey(), i, chr.getId(), targets, sai, spot));
         }
         chr.spawnSecondAtoms(atoms);
-        int hpCost = (int) ((long) si.getValue(hpRCon, slv) * chr.getMaxHP() / 100);
+        field.broadcastPacket(UserRemote.effect(chr.getId(),
+                Effect.skillUse(SOL_JANUS_DUSK, chr.getLevel(), DUSK_EFFECT_LEVEL, 0)), chr);
+        int hpCost = si.getValue(hpCon, slv);
         if (hpCost > 0 && chr.getHP() > hpCost) {
             chr.heal(-hpCost);
         }
-        chr.addSkillCoolTime(SOL_JANUS_DUSK, Math.max(1, si.getValue(cooltime, slv)) * 1000);
+        chr.addSkillCoolTime(SOL_JANUS_DUSK, Math.max(1, si.getValue(cooltime, slv)) * MS_PER_SECOND);
+    }
+
+    /**
+     * One crystal of a Dusk volley as GMS sends it: numbered from 0, at its own spot, aimed at the mobs in range one
+     * after the other (starting over when there are fewer mobs than crystals), at nothing when no mob is in range.
+     */
+    static SecondAtom duskCrystal(int objectId, int index, int chrId, List<Integer> targets, SecondAtomInfo sai,
+                                  Position spot) {
+        int target = targets.isEmpty() ? 0 : targets.get(index % targets.size());
+        return new SecondAtom(objectId, sai.getDataIndex(), index, chrId, target, SOL_JANUS_DUSK,
+                sai.getCreateDelay(), sai.getEnableDelay(), sai.getRotate(), sai.getExpire(), 0,
+                sai.getAttackableCount(), spot, sai.getCustomList()).withoutGroup();
     }
 
     @Override

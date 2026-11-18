@@ -372,6 +372,21 @@ public class KannaActorSequenceTest {
         assertOrderLikeSpinningStrike(Kanna.HEXA_ORDER_PULVERIZING_STRIKE, le(42141011));
     }
 
+    /**
+     * 271 Easy Lucid.txt 16:52:03.711: Unleash Soul-Searing Venom (400021155) plays the order action on Orochi and
+     * begins its attack 400021156; GMS sends no last-attack stamp after it (5 of 55 casts had one, from other skills).
+     */
+    @Test
+    public void soulSearingVenomSendsOrochiIntoItsAttackWithoutAStamp() {
+        kanna.summonActor(Kanna.OROCHI, 55);
+        owner.clear();
+        others.clear();
+        new KannaShikigamiAi(kanna, chr, () -> ONI_CLOCK).onOrder(Kanna.UNLEASH_SOUL_SEARING_VENOM);
+        assertSent(owner,
+                rpc(4, 43, "4D00 03 0500 6F00 7200 6400 6500 7200 00000000 00000000 0000803F 0000803F 00000000 0000803F"),
+                rpc(4, 26, "5300 A4D6D717 01 00 00000000000000000000 00000000"));
+    }
+
     @Test
     public void orderWithoutTableEntrySendsNothing() {
         kanna.summonActor(Kanna.ONI, 55);

@@ -26,7 +26,7 @@ public final class WeaponMotion {
     }
 
     public static int of(Char chr) {
-        Quest quest = chr.getQuestManager().getQuestById(QUEST_EX);
+        Quest quest = chr.getQuestManager() == null ? null : chr.getQuestManager().getQuestById(QUEST_EX);
         String value = quest == null ? null : quest.getProperty(KEY);
         if (value == null) {
             return 0;

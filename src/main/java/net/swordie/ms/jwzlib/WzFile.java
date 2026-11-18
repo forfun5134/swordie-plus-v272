@@ -86,6 +86,30 @@ public final class WzFile extends WzObject<WzFile, WzObject<?, ?>> {
 		}
 	}
 
+	/**
+	 * One image of a .wz, by its path inside it (Map/Map4/410009100.img). From an XML export only that image's file is
+	 * read: opening the export lists every file in it first (Map.wz: 24,000 files, up to a minute from a cold disk).
+	 *
+	 * @return the image, or null if the .wz has none at that path
+	 */
+	public static WzObject<?, ?> image(String wz, String imagePath) {
+		Path xmlFolder = WzXmlReader.findFolder(Paths.get(wz));
+		if (xmlFolder != null) {
+			return WzXmlReader.readImageAt(xmlFolder, imagePath);
+		}
+		WzFile file = OPENED.computeIfAbsent(wz, WzFile::new);
+		// a binary .wz's images share its stream: each is parsed while the file is held
+		synchronized (file) {
+			WzObject<?, ?> image = file.getChildByPath(imagePath);
+			if (image instanceof WzImage img) {
+				img.getChildren();
+			}
+			return image;
+		}
+	}
+
+	private static final Map<String, WzFile> OPENED = new ConcurrentHashMap<>();
+
 	private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
 
 	private static void logOnce(String message) {

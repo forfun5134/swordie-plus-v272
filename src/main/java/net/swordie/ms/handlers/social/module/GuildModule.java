@@ -49,7 +49,6 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -74,7 +73,7 @@ public class GuildModule {
      * GP for resetting the guild skills, as every guild load sends it. Noblesse levels follow the
      * guild level here (Guild#syncNoblesseSkills), so their reset stays off (0).
      */
-    public static final int SKILL_RESET_GP = 10_000, NOBLESSE_RESET_GP = 0;
+    public static final int NOBLESSE_RESET_GP = 0;
     /** Hidden per-character record: "ci" = last check-in day, "bp" = the week Banner of Plenty was handed out. */
     public static final int GUILD_QR = 89999991;
 
@@ -167,7 +166,7 @@ public class GuildModule {
         }
         Field field = chr.getField();
         if (field != null) {
-            field.broadcastPacket(UserRemote.guildUpdated(chr));
+            field.broadcastPacket(UserRemote.guildUpdated(chr), chr);
         }
         guildDao.saveOrUpdate(guild);
     }
@@ -298,7 +297,7 @@ public class GuildModule {
         guild.grantFoundingContribution(founder, FOUNDING_CONTRIBUTION);
         guildDao.saveOrUpdate(guild);
         if (field != null) {
-            field.broadcastPacket(UserRemote.guildUpdated(chr));
+            field.broadcastPacket(UserRemote.guildUpdated(chr), chr);
         }
         chr.deductMoney(CREATE_COST, ProgressionLog.Sink.FEES);
         return guild;
@@ -371,7 +370,7 @@ public class GuildModule {
         guild.removeMember(expelledGm);
         Field theirField = expelled.getField(); // their map, not the kicker's
         if (theirField != null) {
-            theirField.broadcastPacket(UserRemote.guildUpdated(expelled));
+            theirField.broadcastPacket(UserRemote.guildUpdated(expelled), expelled);
         }
     }
 
@@ -398,7 +397,7 @@ public class GuildModule {
         dropGuildStats(chr, guild);
         guild.removeMember(chr);
         chr.setGuild(null);
-        field.broadcastPacket(UserRemote.guildUpdated(chr));
+        field.broadcastPacket(UserRemote.guildUpdated(chr), chr);
         if (guild.getMembers().size() == 0) {
             guild.disband();
         }
@@ -710,44 +709,6 @@ public class GuildModule {
             decrementGuildSkill(chr, guild, skillID);
         }
         chr.dispose();
-    }
-
-    public static void handleResetSkills(Char chr, Guild guild, GuildMember gm) {
-        if (guild == null || gm == null || !gm.hasPermission(GuildPermission.ManageSkills)) {
-            chr.chatMessage("You do not have the required permissions to do this.");
-            chr.write(WvsContext.exclRequest());
-            return;
-        }
-
-        if (guild.getSpentSp() <= 0) {
-            chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetSkill_ResetBattleSkill_Unknown1)));
-            chr.write(WvsContext.exclRequest());
-            return;
-        }
-        if (guild.getGgp() < SKILL_RESET_GP) {
-            chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetSkill_ResetBattleSkill_NotEnoughGP)));
-            chr.write(WvsContext.exclRequest());
-            return;
-        }
-
-        guild.addGgpNow(-SKILL_RESET_GP);
-
-        List<Integer> cleared = new ArrayList<>();
-        for (var gs : guild.getSkills().values()) {
-            if (SkillConstants.isGuildContentSkill(gs.getSkillID()) && !Guild.isBaseSkill(gs.getSkillID())
-                    && HeroicGuildRules.allows(HeroicRules.type(chr),gs.getSkillID(),gs.getLevel())) {
-                changeSkillLevel(guild, gs, 0); // remove the stats while the level is still set
-                cleared.add(gs.getSkillID());
-            }
-        }
-        guild.grantBaseSkills();
-
-        guild.broadcast(WvsContext.guildResult(GuildResult.setGgp(guild)));
-        guild.broadcast(WvsContext.guildResult(GuildResult.resetSkillDone(guild, cleared, 0)));
-        guild.broadcast(WvsContext.guildResult(GuildResult.resetSkillDone(guild,
-                Arrays.stream(GuildSkillHandler.BASE_SKILLS).boxed().toList(), GuildSkillHandler.BASE_SKILL_LEVEL)));
-        guildDao.saveOrUpdate(guild);
-        chr.write(WvsContext.exclRequest());
     }
 
     public static void decrementGuildSkill(Char chr, Guild guild, int skillID) {

@@ -1,7 +1,7 @@
 # id 34814 (A Divine Festival 2), field 402000529
 sm.lockInGameUI(True, False)
 sm.removeAdditionalEffect()
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)
@@ -69,7 +69,7 @@ sm.sendSay("#face0#From that, we could surmise that the ancient gods would be pl
 sm.setInnerOverrideSpeakerTemplateID(3001350) # Illium
 sm.sendSay("#face0#Thanks, Ex...")
 sm.sendSay("#face0#I'll do the best I can on this.")
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)

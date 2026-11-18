@@ -525,10 +525,7 @@ public class SkillHandler {
     @Handler(op = InHeader.USER_SKILL_USE_REQUEST)
     public static void handleUserSkillUseRequest(Client c, InPacket inPacket) {
         Char chr = c.getChr();
-        Field field = chr.getField();
-        if (GameConstants.getMaplerunnerField(field.getId()) == -1 && !FieldConstants.isBypassFieldLimitCheckField(field.getId())
-                && ((field.getInfo().getFieldLimit() & FieldOption.SkillLimit.getVal()) > 0
-                || (field.getInfo().getFieldLimit() & FieldOption.MoveSkillOnly.getVal()) > 0)) {
+        if (forbidsSkills(chr.getField())) {
             chr.dispose();
             return;
         }
@@ -612,60 +609,93 @@ public class SkillHandler {
             if (chr.isDebugMode()) {
                 chr.chatMessage(ChatType.Mob, "SkillID: " + skillID);
             }
-            Job sourceJobHandler = c.getChr().getJobHandler();
-            if (sourceJobHandler == null) {
-                ErrorLogger.logAsClientError(String.format("Unknown Job Handler for character %d with jobId %d", chr.getId(), chr.getJob()));
-            }
-            // a HEXA-boosted 5th job skill without its own handling runs as the skill it replaces
-            int handlerSkillId = SkillConstants.getHexaBoostBaseSkill(skillID);
-            int handlerSlv = slv;
-            int learnedSkillId = SkillConstants.getHexaBoostLearnedSkill(handlerSkillId);
-            if (handlerSkillId != skillID && chr.hasSkill(learnedSkillId)) {
-                handlerSlv = chr.getSkillLevel(learnedSkillId);
-                skillUseInfo.skillID = handlerSkillId;
-                skillUseInfo.slv = handlerSlv;
-            } else {
-                handlerSkillId = skillID;
-            }
-            SkillInfo si = SkillData.getSkillInfoById(skillID);
-            if (chr.getParty() != null
-                    && si != null
-                    && (SkillConstants.isMassSpellSkill(skillID) && !sourceJobHandler.handlesOwnPartyTargets(handlerSkillId)
-                    && si.getRects().size() > 0)
-            ) {
-                Rect r = si.getFirstRect();
-                if (r != null) {
-                    Rect rectAround = chr.getRectAround(r);
-                    for (PartyMember pm : chr.getParty().getOnlineMembers()) {
-                        if (pm.getChr() != null
-                                && chr.isInSameField(pm.getChr())
-                                && rectAround.hasPositionInside(pm.getChr().getPosition())) {
-                            Char ptChr = pm.getChr();
-                            Effect effect = Effect.skillAffected(skillID, slv, 0);
-                            if (ptChr != chr) { // Caster shouldn't get the Affected Skill Effect
-                                chr.getField().broadcastPacket(
-                                        UserRemote.effect(ptChr.getId(), effect), ptChr);
-                                ptChr.write(UserPacket.effect(effect));
-                            }
-                            sourceJobHandler.handleSkill(chr, ptChr.getTemporaryStatManager(), handlerSkillId, handlerSlv, inPacket, skillUseInfo);
+            applySkill(chr, inPacket, skillID, slv, skillUseInfo);
+        }
+    }
+
+    static boolean forbidsSkills(Field field) {
+        return GameConstants.getMaplerunnerField(field.getId()) == -1 && !FieldConstants.isBypassFieldLimitCheckField(field.getId())
+                && ((field.getInfo().getFieldLimit() & FieldOption.SkillLimit.getVal()) > 0
+                || (field.getInfo().getFieldLimit() & FieldOption.MoveSkillOnly.getVal()) > 0);
+    }
+
+    /**
+     * A toggle that was on at logout, cast again at login as its key would be: the same HEXA mapping and party reach,
+     * without the cost, the cooldown or the cast effect (GMS sends only the stats at login).
+     *
+     * @return false when the field allows no skills
+     */
+    public static boolean castToggleAtLogin(Char chr, int skillID, int slv) {
+        if (chr.getField() == null || forbidsSkills(chr.getField())) {
+            return false;
+        }
+        SkillUseInfo skillUseInfo = new SkillUseInfo();
+        skillUseInfo.skillID = skillID;
+        skillUseInfo.slv = slv;
+        applySkill(chr, new InPacket(), skillID, slv, skillUseInfo);
+        return true;
+    }
+
+    /** What a paid skill key cast changes: a HEXA boost runs as its base skill, a party skill reaches the party. */
+    static void applySkill(Char chr, InPacket inPacket, int skillID, int slv, SkillUseInfo skillUseInfo) {
+        Job sourceJobHandler = chr.getJobHandler();
+        if (sourceJobHandler == null) {
+            ErrorLogger.logAsClientError(String.format("Unknown Job Handler for character %d with jobId %d", chr.getId(), chr.getJob()));
+        }
+        // a HEXA-boosted 5th job skill without its own handling runs as the skill it replaces
+        int handlerSkillId = SkillConstants.getHexaBoostBaseSkill(skillID);
+        int handlerSlv = slv;
+        int learnedSkillId = SkillConstants.getHexaBoostLearnedSkill(handlerSkillId);
+        if (handlerSkillId != skillID && chr.hasSkill(learnedSkillId)) {
+            handlerSlv = chr.getSkillLevel(learnedSkillId);
+            skillUseInfo.skillID = handlerSkillId;
+            skillUseInfo.slv = handlerSlv;
+        } else {
+            handlerSkillId = skillID;
+        }
+        SkillInfo si = SkillData.getSkillInfoById(skillID);
+        if (chr.getParty() != null
+                && si != null
+                && (SkillConstants.isMassSpellSkill(skillID) && !sourceJobHandler.handlesOwnPartyTargets(handlerSkillId)
+                && si.getRects().size() > 0)
+        ) {
+            Rect r = si.getFirstRect();
+            if (r != null) {
+                Rect rectAround = chr.getRectAround(r);
+                for (PartyMember pm : chr.getParty().getOnlineMembers()) {
+                    if (pm.getChr() != null
+                            && chr.isInSameField(pm.getChr())
+                            && rectAround.hasPositionInside(pm.getChr().getPosition())) {
+                        Char ptChr = pm.getChr();
+                        Effect effect = Effect.skillAffected(skillID, slv, 0);
+                        if (ptChr != chr) { // Caster shouldn't get the Affected Skill Effect
+                            chr.getField().broadcastPacket(
+                                    UserRemote.effect(ptChr.getId(), effect), ptChr);
+                            ptChr.write(UserPacket.effect(effect));
                         }
+                        sourceJobHandler.handleSkill(chr, ptChr.getTemporaryStatManager(), handlerSkillId, handlerSlv, inPacket, skillUseInfo);
                     }
                 }
-            } else {
-                int puts = chr.getTemporaryStatManager().getPutCount();
-                // job handlers read the skill info of learned skills only; a HEXA-boosted one counts as learned with
-                // its boost node (Char.getSkill), without it the handlers are skipped
-                if (!SkillConstants.isHexaBoostSkill(handlerSkillId) || chr.hasSkill(handlerSkillId)) {
-                    sourceJobHandler.handleSkill(chr, chr.getTemporaryStatManager(), handlerSkillId, handlerSlv, inPacket, skillUseInfo);
-                } else {
-                    log.warn(String.format("Character %d used unlearned skill %d; job handler skipped", chr.getId(), handlerSkillId));
-                }
-                if (chr.getTemporaryStatManager().getPutCount() == puts) {
-                    SkillBuffs.giveUnhandledIndieBuff(chr, handlerSkillId, handlerSlv);
-                }
-                SkillBuffs.giveSummonBuffIcon(chr, handlerSkillId, handlerSlv);
             }
+        } else {
+            castOnSelf(chr, sourceJobHandler, handlerSkillId, handlerSlv, inPacket, skillUseInfo);
         }
+    }
+
+    /** The part of a cast that changes the caster: the job handler, then the WZ buff when the handler put none. */
+    private static void castOnSelf(Char chr, Job jobHandler, int skillId, int slv, InPacket inPacket, SkillUseInfo skillUseInfo) {
+        int puts = chr.getTemporaryStatManager().getPutCount();
+        // job handlers read the skill info of learned skills only; a HEXA-boosted one counts as learned with
+        // its boost node (Char.getSkill), without it the handlers are skipped
+        if (!SkillConstants.isHexaBoostSkill(skillId) || chr.hasSkill(skillId)) {
+            jobHandler.handleSkill(chr, chr.getTemporaryStatManager(), skillId, slv, inPacket, skillUseInfo);
+        } else {
+            log.warn(String.format("Character %d used unlearned skill %d; job handler skipped", chr.getId(), skillId));
+        }
+        if (chr.getTemporaryStatManager().getPutCount() == puts) {
+            SkillBuffs.giveUnhandledIndieBuff(chr, skillId, slv);
+        }
+        SkillBuffs.giveSummonBuffIcon(chr, skillId, slv);
     }
 
     @Handler(op = InHeader.USER_THROW_GRENADE)

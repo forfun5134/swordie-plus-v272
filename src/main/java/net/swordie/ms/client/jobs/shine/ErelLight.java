@@ -44,6 +44,7 @@ public class ErelLight extends Job {
     private static final int FIRST_JOB_LEVEL = 10;
     private static final int QUEST_GRACE_LEVELS = 10;
     public static final int KEIR = 1352880;
+    public static final int RETURN_TO_HELIA = 180011000;
 
     public ErelLight(Char chr) {
         super(chr);
@@ -473,6 +474,15 @@ public class ErelLight extends Job {
             if (!sm.isEquipped(a.medal()) && !sm.hasItem(a.medal())) {
                 sm.giveItem(a.medal());
             }
+        }
+    }
+
+    /** What GMS's story skip gives besides the 1st job: Return to Helia (its medal is in job-medals.tsv). */
+    public static void giveSkippedStart(Char chr) {
+        var have = chr.getSkill(RETURN_TO_HELIA);
+        var skill = SkillData.getSkillDeepCopyById(RETURN_TO_HELIA);
+        if ((have == null || have.getCurrentLevel() <= 0) && skill != null) {
+            chr.addSkill(RETURN_TO_HELIA, 1, skill.getMaxLevel());
         }
     }
 

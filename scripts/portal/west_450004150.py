@@ -1,11 +1,14 @@
-# Lucid out portal
-others = [c for c in sm.getField().getChars() if c.getId() != chr.getId()]
-if not sm.hasMobsInField():
-    question = "Would you like to leave?"
-elif others:
-    question = "Would you like to leave the fight? Your party will continue without you."
+# Lucid phase 1 Gate (all difficulties): back to the entrance, the map's return field
+LUCID_ENTRANCE = 450004000
+BOX_FLIP_CLOSEABLE = 56
+
+if sm.hasMobsInField():
+    sm.setSpeakerType(3)
+    sm.setParam(BOX_FLIP_CLOSEABLE)
+    sm.setColor(1)
+    question = "This area is dangerous. Would you like to forfeit the battle and exit?"
 else:
-    question = "Would you like to leave the fight? The fight will be lost."
+    question = "Would you like to leave?"
 if sm.sendAskYesNo(question):
-    sm.warpInstanceOut(450003000)
+    sm.warpInstanceOut(LUCID_ENTRANCE)
 sm.dispose()

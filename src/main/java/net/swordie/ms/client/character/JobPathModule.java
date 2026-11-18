@@ -2,9 +2,11 @@ package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.jobs.adventurer.archer.Pathfinder;
+import net.swordie.ms.client.jobs.legend.Luminous;
 import net.swordie.ms.client.jobs.legend.Shade;
 import net.swordie.ms.client.jobs.resistance.demon.Lethe;
 import net.swordie.ms.client.jobs.shine.ErelLight;
+import net.swordie.ms.client.jobs.shine.SiaAstelle;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.GameConstants;
@@ -59,9 +61,6 @@ public class JobPathModule {
             return group;
         }
     }
-
-    public static final String[] GROUPS = {"Explorers", "Cygnus Knights", "Heroes", "Resistance", "Nova", "Flora",
-            "Anima", "Other"};
 
     // Zero and Pink Bean aren't here: they don't advance like the others (Zero also starts at level 100)
     private static final List<ClassChoice> ALL_CHOICES = List.of(
@@ -119,6 +118,9 @@ public class JobPathModule {
             new ClassChoice(4212, "Kanna", "Other"),
             new ClassChoice(14212, "Kinesis", "Other")
     );
+
+    /** The groups of the classes, in the order the classes list them. */
+    public static final String[] GROUPS = ALL_CHOICES.stream().map(ClassChoice::getGroup).distinct().toArray(String[]::new);
 
     /** The classes the creation screen offers; the rest stay out of the choices. */
     private static List<ClassChoice> choices() {
@@ -499,6 +501,7 @@ public class JobPathModule {
                 chr.addStatAndSendPacket(Stat.ap, 5); // what a normal job advancement gives
                 giveClassAdvancementExtras(chr, path, i);
             }
+            chr.giveStartSkills();
             int refunded = settings.on(ServerFeatures.Feature.JOB_PATH_REFUND_AP) ? refundAbilityPoints(chr) : 0;
             sendJobAndSp(chr);
             if (refunded != 0 || RebirthModule.isReborn(chr)) {
@@ -770,8 +773,14 @@ public class JobPathModule {
             if (curse == null || curse.getCurrentLevel() < lv) {
                 chr.addSkill(Pathfinder.ANCIENT_CURSE, lv, 4);
             }
+        } else if (job == JobConstants.JobEnum.LUMINOUS_1.getJobId()) { // the tutorial's Light or Dark choice
+            Luminous.startRoute(chr, Luminous.isDarkRoute(chr));
         } else if (JobConstants.isLethe(job)) {
             Lethe.giveSkippedAdvancementItems(chr, job);
+        } else if (job == JobConstants.JobEnum.SIA_ASTELLE_1.getJobId()) {
+            SiaAstelle.giveSkippedStart(chr);
+        } else if (job == JobConstants.JobEnum.EREL_LIGHT_1.getJobId()) {
+            ErelLight.giveSkippedStart(chr);
         } else if (JobConstants.isErelLight(job)) { // Erel Light: the job's Keir and medal
             ErelLight.giveAdvancementExtras(chr, job);
         } else if (JobConstants.isDemon(job) && JobConstants.getAdvancementTier(job) > 1) { // Demon Slayer and Demon Avenger: the tier's Force Shield

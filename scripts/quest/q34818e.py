@@ -1,7 +1,7 @@
 # id 34818 (Escape from the Academy), field 940202032
 sm.lockInGameUI(True, False)
 sm.removeAdditionalEffect()
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)
@@ -33,7 +33,7 @@ sm.setInnerOverrideSpeakerTemplateID(3001310) # Morian
 sm.sendSay("#face3#But...")
 sm.setInnerOverrideSpeakerTemplateID(3001353) # Illium
 sm.sendSay("#face4#We can argue this later. Right now, we need to get out of here. We're all in a lot of danger!")
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)

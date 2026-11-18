@@ -909,9 +909,15 @@ public class BurningModule {
         if (result == BURNING_SET) {
             outPacket.encodeInt(charId);
             outPacket.encodeByte(0);
-            cs.encodeStatExtra(outPacket, nowUtc);
+            cs.encodeStatExtra(outPacket, nowUtc, designationSeason(cs));
         }
         return outPacket;
+    }
+
+    /** GMS names the event's season (EventHyper/0/season) for a Hyper Burning MAX designation, none for type 100. */
+    static String designationSeason(CharacterStat cs) {
+        Window w = displayKind(cs) == Kind.HYPER ? window(Kind.HYPER) : null;
+        return w == null ? "" : w.season();
     }
 
     /**

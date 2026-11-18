@@ -172,9 +172,9 @@ public class GuildHandler {
             case SetNotice -> GuildModule.handleSetNotice(inPacket, chr, guild, gm);
             case SetAdmission -> GuildModule.handleAdmission(inPacket, chr, guild, gm);
             case SkillLevelSetUp -> GuildModule.handleSkillLevelSetup(inPacket, chr, guild, gm);
-            case ResetSkills -> GuildModule.handleResetSkills(chr, guild, gm);
-            case ResetNoblesseSkills -> {
-                // Noblesse levels follow the guild level here, so there is nothing to reset
+            case ResetSkills, ResetNoblesseSkills -> {
+                // 272 0x1460a5db0: the window's only reset is the Noblesse one ("to reset your Noblesse guild
+                // skills"); Noblesse levels follow the guild level here and the basic skills come with it
                 chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetSkill_ResetBattleSkill_Unknown1)));
                 chr.write(WvsContext.exclRequest());
             }

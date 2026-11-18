@@ -44,7 +44,6 @@ public class UserRemote {
     private static final int HIT_TYPE_12_TAIL = 0;
     // GMS sends 0xFF for every weapon; the real attack type of a fan or ether sword (16, 17) made the client throw
     private static final byte NO_ATTACK_TYPE = -1;
-    private static final int ANY_WORLD = -1;
     public static OutPacket setActiveEffectItem(Char chr) {
         OutPacket outPacket = new OutPacket(OutHeader.REMOTE_SET_ACTIVE_EFFECT_ITEM);
 
@@ -523,33 +522,25 @@ public class UserRemote {
         OutPacket outPacket = new OutPacket(OutHeader.REMOTE_GUILD_MARK_CHANGED);
 
         outPacket.encodeInt(chr.getId());
-
-        // v265: int world of the emblem cache entry (-1: any), mark, int custom-mark version; if not 0: int guild,
-        // byte type, int length + bytes (the client caches it by guild and checks the version on user enter)
-        outPacket.encodeInt(ANY_WORLD);
+        // 272 0x145c143b0 reads the mark straight after the character id: no world int as in v265
         encodeRemoteMark(outPacket, chr.getGuild());
 
         return outPacket;
     }
 
     /**
-     * v271 REMOTE_GUILD_UPDATE (0x1456a6b10): world of the emblem cache entry (-1: any), guild id, name, the mark as
-     * in REMOTE_GUILD_MARK_CHANGED, then the guild-data ints of 0x14086c200 (4 4 4 1). Join / leave / kick in one packet,
-     * and the only remote packet that also sets the user's guild id.
+     * REMOTE_GUILD_UPDATE: guild id, name, the mark as in REMOTE_GUILD_MARK_CHANGED, then the name tag. Join / leave /
+     * kick in one packet, sent to the others in the map; v272 has no world int before the guild id.
      */
     public static OutPacket guildUpdated(Char chr) {
         OutPacket outPacket = new OutPacket(OutHeader.REMOTE_GUILD_UPDATE);
 
         outPacket.encodeInt(chr.getId());
         Guild guild = chr.getGuild();
-        outPacket.encodeInt(ANY_WORLD);
         outPacket.encodeInt(guild == null ? 0 : guild.getId());
         outPacket.encodeString(guild == null ? "" : guild.getName());
         encodeRemoteMark(outPacket, guild);
-        outPacket.encodeInt(0); // unknown, sent as 0
-        outPacket.encodeInt(0); // unknown, sent as 0
-        outPacket.encodeInt(0); // unknown, sent as 0
-        outPacket.encodeByte(false); // unknown flag
+        Guild.encodeNameTag(outPacket);
 
         return outPacket;
     }

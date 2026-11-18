@@ -36,7 +36,7 @@ if (sm.hasQuest(STORY_QUEST) or sm.hasQuestCompleted(STORY_QUEST)) \
     sm.sendSay("#face0#Wow! You managed to catch that while we were falling? Impressive!")
     sm.sendSay("#face2#I'm not happy about being this far underground. What was that demolitions dummy thinking?!")
     sm.sendSay("#face2#Now we're going to waste a bunch of time we don't have tracking everyone down.")
-    sm.showFadeTransition(0, 1000, 3000)
+    sm.showFadeTransition(1000, 0, 3000)
     sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
     sm.moveCamera(True, 0, 0, 0)
     sm.sendDelay(300)

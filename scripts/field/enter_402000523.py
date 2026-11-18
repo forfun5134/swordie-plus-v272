@@ -88,7 +88,7 @@ sm.sendDelay(800)
 sm.sendDelay(500)
 sm.setInnerOverrideSpeakerTemplateID(3001300) # Ex
 sm.sendNext("#face0#I'll guide you to your next class.")
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)

@@ -31,7 +31,7 @@ if (sm.hasQuest(STORY_QUEST) or sm.hasQuestCompleted(STORY_QUEST)) \
     sm.setInnerOverrideSpeakerTemplateID(3001500) # Ark
     sm.sendSay("#face4#Calm down. We'll find him.")
     sm.createQuestWithQRValue(34933, "dir=1;exp=1")
-    sm.showFadeTransition(0, 1000, 3000)
+    sm.showFadeTransition(1000, 0, 3000)
     sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
     sm.moveCamera(True, 0, 0, 0)
     sm.sendDelay(300)

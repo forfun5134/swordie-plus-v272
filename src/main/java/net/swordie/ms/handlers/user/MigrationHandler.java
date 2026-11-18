@@ -25,6 +25,7 @@ import net.swordie.ms.client.character.HyperTPRock;
 import net.swordie.ms.client.character.StorySkipModule;
 import net.swordie.ms.client.character.modules.LinkSkillsModule;
 import net.swordie.ms.client.character.skills.Option;
+import net.swordie.ms.client.character.skills.ToggleSkillMemory;
 import net.swordie.ms.client.guild.result.GuildResult;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.skills.TownPortal;
@@ -364,6 +365,7 @@ public class MigrationHandler {
             LinkSkillsModule.initLinkSkills(acc, chr);
 
             chr.login();
+            ToggleSkillMemory.onLogin(chr, SkillHandler::castToggleAtLogin);
 
             chr.setInit(true);
         }
@@ -893,13 +895,17 @@ public class MigrationHandler {
         useQuickMove(chr, qmi);
     }
 
-    /** Runs a quick move entry: its level and quest gates as GMS, then its NPC's script. */
+    /**
+     * Runs a quick move entry: only one the current map offers (the list sent on entering it), then its level and
+     * quest gates as GMS, then its NPC's script.
+     */
     public static void useQuickMove(Char chr, QuickMoveInfo qmi) {
         Field field = chr.getField();
         int templateID = qmi.getTemplateID();
-        if (qmi.isNoInstances() && !field.isChannelField()) {
+        if (!offeredHere(chr, field, qmi)) {
+            log.warn("{} asked for quick move {} (NPC {}) in field {}, which doesn't offer it", chr.getName(),
+                    qmi.getV265Code(), templateID, field == null ? -1 : field.getId());
             chr.dispose();
-            chr.getOffenseManager().addOffense(String.format("Attempted to use quick move (%s) in illegal map (%d).", qmi.getMsg(), field.getId()));
             return;
         }
         if (chr.getLevel() < qmi.getLevelMin()
@@ -917,7 +923,13 @@ public class MigrationHandler {
             Npc npc = NpcData.getNpcDeepCopyById(templateID);
             script = npc == null || npc.getScripts().isEmpty() ? String.valueOf(templateID) : npc.getScripts().get(0);
         }
-        chr.getScriptManager().startScript(templateID, templateID, script, ScriptType.Npc);
+        int runNpc = qmi.getRunNpc();
+        chr.getScriptManager().startScript(runNpc, runNpc, script, ScriptType.Npc);
+    }
+
+    private static boolean offeredHere(Char chr, Field field, QuickMoveInfo qmi) {
+        return field != null && Char.quickMovesFor(chr.getFieldID(), field.isChannelField(), chr.getInstance() != null)
+                .stream().anyMatch(offered -> offered.getV265Code() == qmi.getV265Code());
     }
 
     @Handler(op = InHeader.ENTER_TOWN_PORTAL_REQUEST)

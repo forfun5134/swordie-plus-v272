@@ -443,8 +443,8 @@ public enum InHeader {
     ENTRY_RECORD_REQUEST(584), // v265 567
     SET_MAX_GAUGE(585), // v265 568
     USER_RETURN_EFFECT_RESPONSE(586), // v271 by send-site alignment (high, same encode order), sender 0x143efd1d0
-    UI_BUTTON_REQUEST(1125), // 272 0x465, client 0x145f88850: int ui id, int button; salted (0x145eeab60 lists it with 0x495, 0x49a, 0x49e, 0x4a1: int seed, then (mt19937(seed) % 10) + 1 bytes). GMS: 140145 (UIMake QuanahBurning) 10000 as it opens, 0 support gift, 1 Lv. 200 menu, 3000 take all
-    EVENT_LIST_ENTRY_REQUEST(1176), // 272 0x498, client 0x145232c40: int 0, int category, int entry, byte; 2/8 opens Hyper Burning MAX (GMS answers CLOSE_UI 1663, CLOSE_UI 1346, OPEN_UI 140145)
+    UI_BUTTON_REQUEST(1125), // 272 0x465, client 0x145f88850: int ui id, int button; salted (0x145eeab60 lists it with 0x495, 0x49a, 0x49e, 0x4a1: int seed, then (mt19937(seed) % 10) + 1 bytes). GMS: 140145 (UIMake QuanahBurning) and 1346 (HyperStepup) 10000 as it opens, 0 support gift, 1 Lv. 200 menu, 3000 take all
+    EVENT_LIST_ENTRY_REQUEST(1176), // 272 0x498, client 0x145232c40: int 0, int category, int entry, byte; category 2 entry 8 opens Challenger Hyper Burning MAX (GMS answers CLOSE_UI 1663, CLOSE_UI 1346, OPEN_UI 140145), entry 1 a type 5 one's (CLOSE_UI 1663, CLOSE_UI 140145, OPEN_UI 1346)
     GET_SERVER_TIME(588), // 272 0x146050230: empty; the client asks when its clock has drifted from its tick count (checked every 10 min, 30 min apart), answered by Out GET_SERVER_TIME
     GET_CHARACTER_POSITION(UNVERIFIED_OP), // v232 534
     USER_REQUEST_CHANGE_MOB_ZONE_STATE(590), // v271 (v265 573): send-site alignment, 4 4 4
@@ -852,6 +852,7 @@ public enum InHeader {
     USER_QUICK_SLOT_MODIFIED(1156), // v271 (v265 1129): same layout, 63 game-setting keys // T value: game settings (int type, byte count, int key/value pairs)
     USER_MEDAL_MODIFIED(1120), // v265 1099 // v265 RE (ref): toggle medal display on/off
     USER_TITLE_MODIFIED(1121), // v265 1100 // v265 RE (ref): toggle title display on/off
+    USER_ITEM_EFFECT_SETTING_REQUEST(1124), // 272 0x145f5c1b0: Decoration Inventory Effect Settings, the 10 look effect flags (0x1407f2420), 1 each; holds the request lock until Out 1100
     USER_OUTFIT_PRESET_CHANGE_REQUEST(1138), // v271 by send-site alignment (high, same encode order), sender 0x1459abf90
     USER_OUTFIT_PRESET_TOGGLE_REQUEST(1139), // v265 1115 // client 0x1453a3bf0: byte (outfit window check box)
     USER_EQUIPMENT_PRESET_CHANGE_REQUEST(1140), // v265 1116 // client 0x1453a3eb0: int tick, byte preset 0..2
@@ -903,7 +904,7 @@ public enum InHeader {
     UNKNOWN_OPCODE_1157_SINK(1193), // v271 (v265 1157): send-site alignment, 13-byte report
     MONSTER_PARK_UI_REQUEST(721), // v271 (v265 703), send-site alignment; v265 RE 0x142195d90: B4 (1), B4, int (reference: extreme, type, index)
     MONSTER_PARK_EXTREME_ALTAR_REQUEST(1779), // v271 (v265 1706), send-site alignment; v265 RE 0x142488310: int altar value, sent after holding the NPC chat key on an enabled altar
-    UNION_CHAMPION_REQUEST(1154), // v271 (v265 1127): send-site/ctx alignment; v265 RE (medium): Legion champion UI 0x1421db6c0/de7a0/de8f0: B4 type 0/1/2, 1, [type 0: 8], 0x1421e6d10 list, [type 0: 4 4]
+    UNION_CHAMPION_REQUEST(1154), // 272 0x141a44110: OutPacketInit 0x482; int type (0 register 0x141a41150, 1 release, 2 rank up 0x141a43fc0), byte slot, [type 0: long], byte n + n x (byte has, [long]) (0x142b33140), [type 0: int charId, int]
     UNION_CHAMPION_RAID_REQUEST(1190), // v271 (v265 1154): send-site/ctx alignment; v265 RE: champion raid; type 0 from field script "clearchampioninfo" (0x14183f650), type 1 + int + byte = tag/replace member (0x1421e8410)
     ERDA_LINK_REQUEST(1331), // v265 1267 // v265 RE 0x14211dbb0 (type 0 activate) / 0x1421203b0 (type 1 enhance): B4 type, 4, 4 stone, B4 category, [type 0 cat 3/4: 4 ints] [type 1: 4 from, 4 to]
     // v265 client reports / periodic packets with no server answer (log noise; discard-only)
@@ -974,6 +975,7 @@ public enum InHeader {
     SHOP_COLLECTOR_CHECK_REQUEST(1096), // v271 0x140c57120/0x140c56ab0: 4 + 8 + 8, the collector period it holds; sent again only after SHOP_COLLECTOR_INIT
     UNKNOWN_OPCODE_1098_SINK(1118), // v271 0x1454d2030: empty, at most once a second
     MOB_PATTERN_RUN_END_REQUEST(1761), // 4 mob, 4 run, 4 state (0 = the run ended), 1 trailing byte; answered by Out 953 with the same 13 bytes
+    MOB_PATTERN_AREA_HIT_NOTICE(1763), // 272 0x142c97650 (271.5 In 1728): 4 mob, 4 template, 4 run key, 4 1, 1, 4 x, 4 y when the user's box meets a pattern area; GMS answers nothing (272 End Bosses.txt Limbo, 33 from 18:43:57.387)
     UNKNOWN_OPCODE_1772_SINK(1809), // v271 0x14198a0b0: 4 type (7 = field timer expired), 4
     UNKNOWN_OPCODE_1777_SINK(1814), // v271 0x141f3d240: 4 object id, 4 4 4
     UNKNOWN_OPCODE_1831_SINK(1875), // v271 0x1435d12c0: empty, sent with 1832 when a window closes

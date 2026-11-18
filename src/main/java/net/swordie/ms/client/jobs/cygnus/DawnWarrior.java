@@ -41,6 +41,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -466,6 +467,29 @@ public class DawnWarrior extends Noblesse {
         }
     }
 
+    /** Turning a stance off starts Equinox Cycle: Rising Sun with the other stance's stats, changing by itself. */
+    @Override
+    public void handleSkillRemove(Char chr, int skillID, Map<CharacterTemporaryStat, Option> removedOptions) {
+        if ((skillID == RISING_SUN || skillID == FALLING_MOON) && removedOptions.containsKey(PoseType)
+                && chr.hasSkill(EQUINOX_CYCLE)) {
+            startEquinoxCycle();
+        }
+        super.handleSkillRemove(chr, skillID, removedOptions);
+    }
+
+    private void startEquinoxCycle() {
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        tsm.inOneReset(() -> {
+            tsm.removeStatsBySkill(EQUINOX_CYCLE_MOON);
+            tsm.removeStatsBySkill(EQUINOX_CYCLE_SUN);
+        });
+        Option cycle = new Option();
+        cycle.nOption = 1;
+        cycle.rOption = EQUINOX_CYCLE;
+        tsm.putCharacterStatValue(GlimmeringTime, cycle);
+        applyStance(false);
+    }
+
     public void handleRemoveCTS(CharacterTemporaryStat cts, Option o) {
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
         if (cts == GlimmeringTime) {
@@ -683,13 +707,7 @@ public class DawnWarrior extends Noblesse {
                 applyStance(true, tsm.hasStat(GlimmeringTime));
                 break;
             case RISING_SUN:
-                boolean cycleWasOn = tsm.hasStat(GlimmeringTime);
-                applyStance(false, cycleWasOn);
-                if (isSkillLocked(EQUINOX_CYCLE) && chr.hasSkill(EQUINOX_CYCLE) && !cycleWasOn) {
-                    o1.nOption = 1;
-                    o1.rOption = EQUINOX_CYCLE;
-                    tsm.putCharacterStatValue(GlimmeringTime, o1);
-                }
+                applyStance(false, tsm.hasStat(GlimmeringTime));
                 break;
             case EQUINOX_CYCLE:
                 o1.nOption = 1;

@@ -1,6 +1,11 @@
 package net.swordie.ms.client.character.avatar;
 
+import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.CharacterStat;
+import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.enums.QuestStatus;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -52,5 +57,43 @@ public class WeaponMotionLookGoldenTest {
         Assert.assertFalse(WeaponMotion.isValid(4));
         Assert.assertFalse(WeaponMotion.isValid(-1));
         Assert.assertEquals("use=3", WeaponMotion.recordValue(3));
+    }
+
+    @Test
+    public void listEntryCarriesTheSavedMotionWithoutShiftingTheLook() {
+        Char chr = new Char();
+        chr.setAvatarData(new AvatarData());
+        CharacterStat cs = new CharacterStat(true);
+        cs.setJob(2412);
+        chr.getAvatarData().setCharacterStat(cs);
+        AvatarLook al = new AvatarLook(true);
+        al.setEarStyle(EarStyle.Normal);
+        chr.getAvatarData().setAvatarLook(al);
+        QuestManager qm = new QuestManager(chr);
+        chr.setQuestManager(qm);
+        Quest quest = new Quest(WeaponMotion.QUEST_EX, QuestStatus.Started);
+        quest.setQrValue(WeaponMotion.recordValue(3));
+        qm.getQuests().put(WeaponMotion.QUEST_EX, quest);
+
+        chr.rebuildAvatarLook();
+        al.setWeaponMotion(0);
+        OutPacket before = new OutPacket();
+        al.encode(before);
+        chr.rebuildAvatarLook();
+        OutPacket after = new OutPacket();
+        al.encode(after);
+
+        byte[] a = before.getData();
+        byte[] b = after.getData();
+        Assert.assertEquals(a.length, b.length);
+        int diffs = 0;
+        for (int i = 0; i < a.length; i++) {
+            if (a[i] != b[i]) {
+                diffs++;
+                Assert.assertEquals(3, b[i]);
+            }
+        }
+        Assert.assertEquals(1, diffs);
+        Assert.assertEquals(3, al.getWeaponMotion());
     }
 }

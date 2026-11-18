@@ -63,6 +63,29 @@ public class ChallengerLoginGoldenTest {
                 new BurningCounts(0, 0, 1, true).packet());
     }
 
+    /**
+     * 1117-evening Create Char Burning Max Hayato 18:14:41.787: a new Hayato set Hyper Burning MAX (type 5) in the
+     * Challenger World: the event's window, Lv. 10-260, and its season in the stat block's last string.
+     */
+    @Test
+    public void characterBurningNamesTheSeasonOfAHyperBurningMax() {
+        CharacterStat cs = new CharacterStat(false);
+        cs.setJob(4001);
+        cs.setLevel(10);
+        cs.setBurningType(BurningModule.TYPE_HYPER_MAX);
+        assertBytes("D201" + "01" + "E621C800" + "00" + "00006E466F66DD01" + "007A0A88F1B8DD01" + "0A000000"
+                        + "04010000" + "04000000" + "05" + "00".repeat(14) + "0600" + "323032363036" + "00".repeat(8),
+                BurningModule.characterBurning(1, 13115878, cs, LocalDateTime.of(2026, 11, 18, 2, 14)));
+    }
+
+    /** gms-1115-v272-bowmaster 1353 Login 13:55:46.946: after a Hyper Burning MAX is set, its types' bits 5 and 6. */
+    @Test
+    public void burningCountsMarkTheHyperTypesOnceHyperBurningMaxIsUsed() {
+        assertBytes("1B00" + "00000000" + "00000000" + "01000000" + "00000000" + "00000000" + "01000000" + "00000000"
+                        + "01" + "00000000" + "60000000",
+                new BurningCounts(0, 1, 1, true).packet());
+    }
+
     @Test
     public void afterItsWindowTheFlameKeepsTheWideWindow() {
         CharacterStat cs = new CharacterStat(false);

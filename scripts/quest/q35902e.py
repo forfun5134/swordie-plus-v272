@@ -18,7 +18,7 @@ res = sm.sendNext("#face0##gA temperamental dancer\r\nbest viewed with distant g
 if res != 1:
     sm.setSpeakerType(3)
     sm.sendNext("#face3#I...don't think anything happened? Usually there'd be some sort of fancy special effects right about now. I guess that must not have been the right answer.")
-    sm.showFadeTransition(0, 1000, 3000)
+    sm.showFadeTransition(1000, 0, 3000)
     sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
     sm.moveCamera(True, 0, 0, 0)
     sm.sendDelay(300)
@@ -57,7 +57,7 @@ else:
     sm.bgmVolume(-2, 300)
     sm.sendDelay(300)
     sm.sendDelay(1000)
-    sm.showFadeTransition(0, 1000, 3000)
+    sm.showFadeTransition(1000, 0, 3000)
     sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
     sm.moveCamera(True, 0, 0, 0)
     sm.sendDelay(300)

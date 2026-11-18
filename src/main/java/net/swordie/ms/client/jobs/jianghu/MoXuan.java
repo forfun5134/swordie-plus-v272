@@ -3,7 +3,6 @@ package net.swordie.ms.client.jobs.jianghu;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.skills.Option;
-import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.atom.forceatom.ForceAtom;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.ForceAtomInfo;
@@ -19,6 +18,7 @@ import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.JobConstants.JobEnum;
 import net.swordie.ms.constants.MobConstants;
+import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.ForceAtomEnum;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.mob.Mob;
@@ -28,6 +28,7 @@ import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -128,16 +129,8 @@ public class MoXuan extends Job {
         if (chr.getId() == 0 || !isHandlerOfJob(chr.getJob())) {
             return;
         }
-        for (int id : addedSkills) {
-            if (chr.getJob() < id / 10000 || chr.hasSkill(id)) {
-                continue;
-            }
-            Skill skill = SkillData.getSkillDeepCopyById(id);
-            if (skill != null) {
-                skill.setCurrentLevel(skill.getMasterLevel());
-                chr.addSkill(skill);
-            }
-        }
+        giveAddedSkills(Arrays.stream(addedSkills)
+                .filter(id -> chr.getJob() >= SkillConstants.getSkillRootFromSkill(id)).toArray(), true);
     }
 
     @Override

@@ -3,6 +3,7 @@ package net.swordie.ms.handlers.user;
 import net.swordie.ms.ServerSettings;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.WorldMapTravel;
+import net.swordie.ms.client.character.avatar.ItemEffectSetting;
 import net.swordie.ms.client.character.avatar.WeaponMotion;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.connection.InPacket;
@@ -253,6 +254,21 @@ public class ClientRecordHandler {
             chr.broadcastRemoteAvatarModified();
         }
         chr.dispose();
+    }
+
+    @Handler(op = InHeader.USER_ITEM_EFFECT_SETTING_REQUEST)
+    public static void handleItemEffectSetting(Char chr, InPacket inPacket) {
+        int mask = decodeItemEffectSetting(inPacket);
+        setQuestEx(chr, ItemEffectSetting.QUEST_EX, ItemEffectSetting.recordValue(mask));
+        chr.changeItemEffectSetting(mask);
+    }
+
+    public static int decodeItemEffectSetting(InPacket inPacket) {
+        int mask = 0;
+        for (int i = 0; i < ItemEffectSetting.FLAGS; i++) {
+            mask = ItemEffectSetting.withFlag(mask, i, inPacket.decodeByte() != 0);
+        }
+        return mask;
     }
 
     @Handler(op = InHeader.UI_OPTION_RECORD_SAVE)

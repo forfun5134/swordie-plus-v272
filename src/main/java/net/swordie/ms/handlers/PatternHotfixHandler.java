@@ -56,13 +56,15 @@ public class PatternHotfixHandler {
      * lifeTimeMs = Info/lifeTime, summons = SkillData/summon (mobs the server spawns), skill = SkillData's int values
      * (x, y, z, z2, ...), pointCount = entries in SkillData/point, summonRandomCount = SkillData/summon/randomCount
      * (how many summon entries come out, picked at random; 0 = all), cooldownChanges and allMobsGlobalCooltimeMs =
-     * what its start event's handlers do to other patterns (see {@link #startHandlers}).
+     * what its start event's handlers do to other patterns (see {@link #startHandlers}), mobZone = SkillData/mobZone
+     * (null without one), serverOrdered = Condition controlType 1 with enterSyncPattern 1 (GMS orders these, the
+     * client never asks for them).
      */
     public record PatternInfo(int id, int cooltimeMs, int startCooltimeMs, int priority, int actionCount,
                               int commandCount, List<String> actions, boolean tool, int skillX, int lifeTimeMs,
                               List<Summon> summons, Map<String, Integer> skill, int pointCount,
                               int summonRandomCount, List<CooldownChange> cooldownChanges,
-                              int allMobsGlobalCooltimeMs) {
+                              int allMobsGlobalCooltimeMs, MobZone mobZone, boolean serverOrdered) {
         public int skill(String key) {
             return skill.getOrDefault(key, 0);
         }
@@ -91,6 +93,10 @@ public class PatternHotfixHandler {
      * onlyViewMob: a prop of the pattern (Lotus purge barricades) that should last only as long as the pattern.
      */
     public record Summon(int mobId, int count, List<int[]> positions, boolean onlyView) {
+    }
+
+    /** SkillData/mobZone: a circle of radius around the mob's position moved by offset. */
+    public record MobZone(int offsetX, int offsetY, int radius) {
     }
 
     /** mobPatternCooldownChange/n: pattern id of category waits timeMs longer. */
@@ -377,7 +383,10 @@ public class PatternHotfixHandler {
                                         .flatMap(h -> cooldownChanges(h).stream()).toList(),
                                 startHandlers(info, HANDLER_GLOBAL_COOLDOWN).stream()
                                         .filter(h -> h.intOf("applyAllMob", 0) != 0)
-                                        .mapToInt(h -> h.intOf("globalCooltime", 0)).max().orElse(0)));
+                                        .mapToInt(h -> h.intOf("globalCooltime", 0)).max().orElse(0),
+                                mobZone(skill),
+                                cond != null && cond.intOf("controlType", 0) == 1
+                                        && cond.intOf("enterSyncPattern", 0) != 0));
                     }
                     if (!list.isEmpty()) {
                         index.put(category * 100 + difficulty, Collections.unmodifiableList(list));
@@ -387,6 +396,16 @@ public class PatternHotfixHandler {
         }
         alertGauges = Collections.unmodifiableMap(gauges);
         return index;
+    }
+
+    private static MobZone mobZone(Node skill) {
+        Node zone = skill == null ? null : skill.child("mobZone");
+        if (zone == null) {
+            return null;
+        }
+        Node offset = zone.child("offset");
+        int[] at = offset == null || offset.vec == null ? new int[2] : offset.vec;
+        return new MobZone(at[0], at[1], zone.intOf("radius", 0));
     }
 
     private static void readGauges(int category, Node common, Map<Integer, AlertGauge> out) {

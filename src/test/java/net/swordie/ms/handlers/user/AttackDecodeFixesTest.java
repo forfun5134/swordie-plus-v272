@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.MobAttackInfo;
 import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.handlers.header.InHeader;
 import net.swordie.ms.handlers.header.OutHeader;
 import org.junit.Test;
@@ -106,5 +107,15 @@ public class AttackDecodeFixesTest {
             }
             assertEquals(0, unread[0]);
         }
+    }
+
+    @Test
+    public void theLevelUpAttackOfABowmanComesAsAMeleeRequestWithItsTargets() throws Exception {
+        int[] unread = new int[1];
+        AttackInfo ai = decode(InHeader.USER_MELEE_ATTACK, request("levelup-80001770-bowmaster"), unread);
+        assertEquals(SkillConstants.LEVEL_UP_DAMAGE_SKILL_ID, ai.skillId);
+        assertEquals(InHeader.USER_MELEE_ATTACK, ai.inHeader);
+        assertEquals(2, ai.mobAttackInfo.size());
+        assertEquals(0, unread[0]);
     }
 }

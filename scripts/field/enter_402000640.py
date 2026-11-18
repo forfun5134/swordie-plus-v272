@@ -96,7 +96,7 @@ if (sm.hasQuestCompleted(A_CLOSE_CALL) or sm.hasQuest(STORY_QUEST) or sm.hasQues
     sm.sendDelay(1400)
     sm.zoomCamera(1000, 1000, 1000, 369, 200)
     sm.forcedAction(4, 999999)
-    sm.showFadeTransition(0, 1000, 3000)
+    sm.showFadeTransition(1000, 0, 3000)
     sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
     sm.moveCamera(True, 0, 0, 0)
     sm.sendDelay(300)

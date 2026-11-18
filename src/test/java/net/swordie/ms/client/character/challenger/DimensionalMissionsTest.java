@@ -201,6 +201,18 @@ public class DimensionalMissionsTest {
                 "506503 ex exp=41;level=2;life=2;pscore=750;rscore=0;rscoremax=50;rscoremaxr=0;run=1"), read());
     }
 
+    /** gms-1117-v272-quanah-lethe 17:46:00.063 (a kill) and 18:03:19.233 (a Battlesim clear of 27600): levels 2 and 3. */
+    @Test
+    public void levelsTwoAndThreeTakeTheirLoggedExp() {
+        record(DimensionalMissions.INSPECTOR, "exp=95441;level=2;rscoremaxr=0;life=2;run=1;pscore=850;rscore=0;rscoremax=50");
+        DimensionalMissions.addHuntExp(chr, qm, 72);
+        record(DimensionalMissions.INSPECTOR, "exp=74609;level=3;rscoremaxr=0;life=2;run=1;pscore=850;rscore=0;rscoremax=50");
+        DimensionalMissions.addHuntExp(chr, qm, 27600);
+        assertEquals(Arrays.asList(
+                "506503 ex exp=37;level=3;life=2;pscore=850;rscore=0;rscoremax=50;rscoremaxr=0;run=1",
+                "506503 ex exp=3869;level=4;life=2;pscore=850;rscore=0;rscoremax=50;rscoremaxr=0;run=1"), read());
+    }
+
     @Test
     public void aLevelWithNoKnownExpKeepsAddingUp() {
         record(DimensionalMissions.INSPECTOR, "exp=55200;level=5;life=2");

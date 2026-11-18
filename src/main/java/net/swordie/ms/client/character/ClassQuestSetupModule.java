@@ -187,6 +187,7 @@ public final class ClassQuestSetupModule {
         }
         try {
             onJobChanged(chr);
+            Luminous.giveMissingRoute(chr);
             QuestManager qm = chr.getQuestManager();
             for (int q : getRequiredQuests(chr)) {
                 if (!qm.hasQuestCompleted(q)) {

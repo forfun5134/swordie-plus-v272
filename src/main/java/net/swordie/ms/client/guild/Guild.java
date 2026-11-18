@@ -641,8 +641,8 @@ public class Guild implements Encodable {
                     getName(), level)));
         }
         if (!newLevels.isEmpty()) {
-            syncLevelSkills(true);
             broadcast(WvsContext.guildResult(GuildResult.setPointAndLevel(this)));
+            syncLevelSkills(true);
         } else {
             queueSync(null, false, true);
         }
@@ -681,12 +681,14 @@ public class Guild implements Encodable {
 
     /**
      * v271's Guild window has no control to learn a normal skill: each comes at its max level once the guild reaches
-     * its level (Skill.wz 9100.img reqGuildLv), from the skills of the guild's world type.
+     * its level (Skill.wz 9100.img reqGuildLv), from the skills of the guild's world type. GMS v272 announces the ones
+     * a level brings in one skill list after the level.
      */
     private void syncNormalSkills(WorldType type, boolean announce) {
+        Map<Integer, List<Integer>> grantedByLevel = new TreeMap<>();
         for (var skill : HeroicGuildRules.definitions(type).values()) {
             int id = skill.skillId();
-            if (!SkillConstants.isGuildContentSkill(id) || getLevel() < skill.requiredGuildLevel()
+            if (SkillConstants.isGuildNoblesseSkill(id) || getLevel() < skill.requiredGuildLevel()
                     || !skill.prerequisites().entrySet().stream().allMatch(req -> getSkillById(req.getKey()) != null
                             && getSkillById(req.getKey()).getLevel() >= req.getValue())) {
                 continue;
@@ -698,13 +700,18 @@ public class Guild implements Encodable {
             if (gs == null) {
                 gs = new GuildSkill();
                 gs.setSkillID(id);
+                gs.setExpireDate(FileTime.MIN_TIME());
+                gs.setBuyCharacterName("");
+                gs.setExtendCharacterName("");
                 addGuildSkill(gs);
             }
             // With the online members' stats
             GuildModule.changeSkillLevel(this, gs, skill.maxLevel());
-            if (announce) {
-                broadcast(WvsContext.guildResult(GuildResult.setSkill(this, gs, 0)));
-            }
+            grantedByLevel.computeIfAbsent(skill.maxLevel(), lv -> new ArrayList<>()).add(id);
+        }
+        if (announce) {
+            grantedByLevel.forEach((level, ids) ->
+                    broadcast(WvsContext.guildResult(GuildResult.resetSkillDone(this, ids, level))));
         }
     }
 
@@ -972,7 +979,7 @@ public class Guild implements Encodable {
                 chr.setGuild(null);
                 chr.write(removed); // every member's guild window, not only the master's
                 if (chr.getField() != null) {
-                    chr.getField().broadcastPacket(UserRemote.guildUpdated(chr));
+                    chr.getField().broadcastPacket(UserRemote.guildUpdated(chr), chr);
                 }
             } else {
                 chr = charDao.getById(gm.getCharID());

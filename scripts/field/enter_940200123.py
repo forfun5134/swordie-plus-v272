@@ -16,7 +16,7 @@ sm.setInnerOverrideSpeakerTemplateID(3003270) # Lucid
 sm.sendNext("#face2#What happened? Something's wrong... Something's strange... What is this dark aura?")
 sm.blind(False, 0, 0, 0, 0, 1500)
 sm.sendDelay(2000)
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)

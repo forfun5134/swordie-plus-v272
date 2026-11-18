@@ -57,7 +57,7 @@ else:
     sm.sendDelay(1000)
     sm.sendNext("#face0#Okay then... Before I get into the swing of this investigation, I'd better make sure I'm prepared.")
     sm.sendDelay(1000)
-    sm.showFadeTransition(0, 1000, 3000)
+    sm.showFadeTransition(1000, 0, 3000)
     sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
     sm.moveCamera(True, 0, 0, 0)
     sm.sendDelay(300)

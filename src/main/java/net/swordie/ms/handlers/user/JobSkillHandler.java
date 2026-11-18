@@ -1548,47 +1548,30 @@ public class JobSkillHandler {
 
     @Handler(op = InHeader.JUPITER_THUNDER_REMOVE_REQUEST)
     public static void handleJupiterThunderRemoveRequest(Char chr, InPacket inPacket) {
-        var objectId = inPacket.decodeInt();
-        var size = inPacket.decodeInt();
-        for (int i = 0; i < size; i++) {
-            var shocksRemaining = inPacket.decodeInt();
-
-            var jt = chr.getJupiterThunderById(objectId);
-            if (jt != null && jt.getOwner().equals(chr)) {
-                chr.removeJupiterThunder(objectId);
-                chr.write(UserPacket.jupiterThunderRemoved(jt));
-
-                if (JobConstants.isIceLightning(chr.getJob()) && jt.getSkillId() == IceLightning.JUPITER_THUNDER) {
-                    ((IceLightning) chr.getJobHandler()).handleRemoveJupiterThunder(shocksRemaining);
-                }
-            }
+        var request = JupiterThunderRemoveRequest.decode(inPacket);
+        var jt = chr.getJupiterThunderById(request.objectId);
+        if (jt == null || !jt.getOwner().equals(chr)) {
+            return;
         }
+        chr.removeJupiterThunder(request.objectId);
+        chr.write(UserPacket.jupiterThunderRemoved(jt));
     }
 
     @Handler(op = InHeader.JUPITER_THUNDER_UPDATE_REQUEST)
     public static void handleJupiterThunderUpdateRequest(Char chr, InPacket inPacket) {
-        var size = inPacket.decodeInt();
-        for (int i = 0; i < size; i++) {
-            var objectId = inPacket.decodeInt();
-
-            var jt = chr.getJupiterThunderById(objectId);
-            if (jt == null || !(jt.getOwner().equals(chr))) {
-                return;
-            }
-
-            var jtui = new JupiterThunderUpdateInfo();
-
-            var chrId = inPacket.decodeInt();
-            var skillId = inPacket.decodeInt();
-            jtui.objectId = objectId;
-            jtui.unk2 = inPacket.decodeInt();
-            jtui.curTime = inPacket.decodeInt();
-            jtui.w = inPacket.decodeInt();
-            jtui.y = inPacket.decodeInt();
-            jtui.z = inPacket.decodeInt();
-
-            chr.write(UserPacket.jupiterThunderUpdateResult(jt, jtui));
+        var request = JupiterThunderUpdateRequest.decode(inPacket);
+        var jt = chr.getJupiterThunderById(request.objectId);
+        if (jt == null || !jt.getOwner().equals(chr)) {
+            return;
         }
+        var jtui = new JupiterThunderUpdateInfo();
+        jtui.objectId = request.objectId;
+        jtui.unk2 = request.state;
+        jtui.curTime = request.curTime;
+        jtui.w = request.w;
+        jtui.y = request.y;
+        jtui.z = request.z;
+        chr.write(UserPacket.jupiterThunderUpdateResult(jt, jtui));
     }
 
     @Handler(op = InHeader.USER_SKILL_INFO)

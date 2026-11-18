@@ -7,6 +7,7 @@ import net.swordie.ms.client.guild.result.GuildType;
 import net.swordie.ms.client.jobs.common.GuildSkillHandler;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.PacketBytes;
+import net.swordie.ms.connection.packet.UserRemote;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.mockutil.MockUtil;
 import net.swordie.ms.util.FileTime;
@@ -140,13 +141,40 @@ public class GuildDataV272GoldenTest {
                 WvsContext.guildResult(GuildResult.leaveGuild(guild, CHAR_ID, "TesterOne", true)));
     }
 
+    /**
+     * lethe 2.txt 19:28:55.647, the guild 0x86 reaching level 10: the ids first, then one entry for all of them
+     * (client 0x1460a8fa0 reads the ids into a set, then one entry).
+     */
     @Test
     public void skillResetFollowsThe272ClientReadOrder() {
-        String entry = "0100 0040E0FD3B374F01 0000 0000";
-        PacketBytes.assertBytes("E500 87000000 E5000000 02000000 CB8C6C05" + entry + "DA8C6C05" + entry,
-                WvsContext.guildResult(GuildResult.resetSkillDone(guild(),
-                        List.of(GuildSkillHandler.BASE_SKILLS[0], GuildSkillHandler.BASE_SKILLS[1]),
-                        GuildSkillHandler.BASE_SKILL_LEVEL)));
+        Guild guild = new Guild(true);
+        guild.setId(0x86);
+        PacketBytes.assertBytes("E500 87000000 86000000 02000000 C88C6C05 DD8C6C05 0100 0040E0FD3B374F01 0000 0000",
+                WvsContext.guildResult(GuildResult.resetSkillDone(guild,
+                        List.of(GuildSkillHandler.MERCHANDISING, GuildSkillHandler.GUILD_ON_FIRE_II), 1)));
+    }
+
+    /** 2026-11-11 2234 Channel 1.txt 22:48:42.171: another user in the map in guild 0xE1 "300ByDawn". */
+    @Test
+    public void remoteGuildUpdateMatchesGms() {
+        Char chr = MockUtil.createChar();
+        chr.setId(0xC6D6C5);
+        Guild guild = new Guild(true);
+        guild.setId(0xE1);
+        guild.setName("300ByDawn");
+        chr.setGuild(guild);
+        PacketBytes.assertBytes("B704 C5D6C600 E1000000 0900 33303042794461776E 000000000000 00000000 00000000 00000000"
+                + " C6000000 00", UserRemote.guildUpdated(chr));
+    }
+
+    /** 2026-11-11 2234 Channel 1.txt 22:34:37.230: another user in the map leaving their guild. */
+    @Test
+    public void remoteGuildLeaveMatchesGms() {
+        Char chr = MockUtil.createChar();
+        chr.setId(0xC712EF);
+        chr.setGuild(null);
+        PacketBytes.assertBytes("B704 EF12C700 00000000 0000 000000000000 00000000 00000000 00000000 C6000000 00",
+                UserRemote.guildUpdated(chr));
     }
 
     @Test
@@ -202,6 +230,70 @@ public class GuildDataV272GoldenTest {
         PacketBytes.assertBytes("E500 39000000 86000000 423B0000",
                 WvsContext.guildResult(GuildResult.leftGuild(guild, 0x3B42)));
         PacketBytes.assertBytes("E500 83000000 0000", WvsContext.guildResult(GuildResult.contentToken("")));
+    }
+
+    /** A 17x17 PNG custom emblem as GMS v272 relays it (1622 Channel 1.txt, GUILD_RESULT 165). */
+    private static final String PNG_MARK =
+            "89504E470D0A1A0A0000000D49484452000000110000001108060000003B6D47"
+            + "FA0000009E494441547801B492510EC330084361D76B8E9B9C2FE36542D352B3"
+            + "FD2C555C033506A979D81F9E5F2633662422D4A732598D734E4B44FBAA05DF8E"
+            + "3299BD7703630C4B908370C02CE87D94895DD7B51470820231BC439A20DA1BF6"
+            + "1C4DA23441E0EE90B9BF7825E2F5D544E865E9BC09BF97D1C9C40AE737515355"
+            + "EDDC26DC5235B1AA979BD0B04319535326DE5AB30AD174BB79CA247486B002DF"
+            + "3FF0040000FFFFD747204A00000006494441540300B63B4223C66D2CAC000000"
+            + "0049454E44AE426082";
+
+    private static String le(int value) {
+        return String.format("%02X%02X%02X%02X", value & 0xFF, value >> 8 & 0xFF, value >> 16 & 0xFF, value >>> 24);
+    }
+
+    private static Guild markedGuild() {
+        Guild guild = new Guild(true);
+        guild.setId(GUILD_ID);
+        guild.setMarkBg(1002);
+        guild.setMarkBgColor(4);
+        guild.setMark(9003);
+        guild.setMarkColor(3);
+        return guild;
+    }
+
+    /** 272 0x145c143b0 (user router case 0x28): the mark follows the character id, no world int. */
+    @Test
+    public void remoteMarkChangedFollowsTheClientReader() {
+        Char chr = MockUtil.createChar();
+        chr.setId(CHAR_ID);
+        chr.setGuild(markedGuild());
+        PacketBytes.assertBytes("B904 6813C700 EA03 04 2B23 03 00000000", UserRemote.guildMarkChanged(chr));
+    }
+
+    @Test
+    public void remoteCustomMarkChangedFollowsTheClientReader() {
+        Guild guild = markedGuild();
+        guild.setCustomMarkType(1);
+        guild.setCustomMark(bytes(PNG_MARK));
+        Char chr = MockUtil.createChar();
+        chr.setId(CHAR_ID);
+        chr.setGuild(guild);
+        PacketBytes.assertBytes("B904 6813C700 EA03 04 2B23 03 " + le(guild.getCustomMarkVersion()) + " E5000000 01 "
+                + le(PNG_MARK.length() / 2) + " " + PNG_MARK, UserRemote.guildMarkChanged(chr));
+    }
+
+    /** 272 0x1460a8fa0 type 111 (case 0x3f): guild, char, byte, mark, byte type, int len + bytes, int version. */
+    @Test
+    public void customMarkSetFollowsTheClientReader() {
+        Guild guild = markedGuild();
+        guild.setCustomMarkType(1);
+        guild.setCustomMark(bytes(PNG_MARK));
+        GuildMember member = new GuildMember(guild);
+        member.setCharID(CHAR_ID);
+        PacketBytes.assertBytes("E500 6F000000 E5000000 6813C700 01 EA03 04 2B23 03 01 " + le(PNG_MARK.length() / 2)
+                        + " " + PNG_MARK + " " + le(guild.getCustomMarkVersion()),
+                WvsContext.guildResult(GuildResult.setMark(guild, member)));
+    }
+
+    @Test
+    public void customMarkRequestTypeGmsSends() {
+        Assert.assertEquals(GuildRequestType.CustomMarkRequest, requestType(43));
     }
 
     private static GuildRequestType requestType(int v272) {

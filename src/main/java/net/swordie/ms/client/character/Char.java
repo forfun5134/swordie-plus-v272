@@ -24,6 +24,7 @@ import net.swordie.ms.client.blacklist.BlackListTabType;
 import net.swordie.ms.client.character.avatar.AvatarData;
 import net.swordie.ms.client.character.avatar.AvatarLook;
 import net.swordie.ms.client.character.avatar.EarStyle;
+import net.swordie.ms.client.character.avatar.ItemEffectSetting;
 import net.swordie.ms.client.character.avatar.WeaponMotion;
 import net.swordie.ms.client.character.cards.MonsterBookInfo;
 import net.swordie.ms.client.character.cashshop.IterativeBuyInfo;
@@ -349,6 +350,7 @@ public class Char {
     private MemorialCubeInfo memorialCubeInfo;
     private transient net.swordie.ms.client.character.items.MemorialFlameInfo memorialFlameInfo;
     private transient int levelScaledPassiveLevel;
+    private transient int[] startSkillIds = new int[0];
     private transient Map<Stat, Object> levelUpStats;
     private transient net.swordie.ms.client.character.items.VioletCubeChoice violetCubeChoice;
     private transient net.swordie.ms.client.character.items.UnicubeRoll unicubeRoll;
@@ -1105,6 +1107,7 @@ public class Char {
         if (getAvatarData().getAvatarLook() != null) {
             getAvatarData().getAvatarLook().setJob(id);
         }
+        startSkillIds = new int[0];
         Job handler = JobManager.getJobById((short) id, this);
         if (getJobHandler() == null || !handler.getClass().equals(getJobHandler().getClass())) {
             // only change handlers if the job path changes; the old one's timers would keep running otherwise
@@ -1253,6 +1256,45 @@ public class Char {
         for (int job : JobPathModule.getJobPath(getJob())) {
             JobInventoryGrowth.onAdvance(this, job);
         }
+    }
+
+    public void setStartSkillIds(int[] ids) {
+        startSkillIds = ids == null ? new int[0] : ids.clone();
+    }
+
+    /**
+     * Gives the skills a new character of the current class starts with (its job handler's always-known skills) at
+     * their master level, and sends them. A reborn character that picks its class again lost them on the client
+     * (job 0 in between) or kept them at level 0.
+     *
+     * @return the skills that were missing or at level 0
+     */
+    public List<Skill> giveStartSkills() {
+        List<Skill> changed = new ArrayList<>();
+        for (int id : startSkillIds) {
+            Skill have = getSkill(id);
+            if (have != null && have.getCurrentLevel() > 0) {
+                continue;
+            }
+            Skill skill = SkillData.getSkillDeepCopyById(id);
+            if (skill == null) {
+                continue;
+            }
+            skill.setCurrentLevel(skill.getMasterLevel());
+            addSkill(skill, true);
+            changed.add(getSkill(id));
+        }
+        List<Skill> sent = new ArrayList<>();
+        for (int id : startSkillIds) {
+            Skill skill = getSkill(id);
+            if (skill != null) {
+                sent.add(skill);
+            }
+        }
+        if (!sent.isEmpty()) {
+            write(WvsContext.changeSkillRecordResult(sent, false, false, false, false));
+        }
+        return changed;
     }
 
     /**
@@ -2680,6 +2722,8 @@ public class Char {
             al.setHairEquips(worn.getHairEquips());
         }
         ColoringPrism.refreshLook(this);
+        WeaponMotion.refreshLook(this);
+        ItemEffectSetting.refreshLook(this);
     }
 
     public int getOverrideItemId(Equip equip, int newPos) {
@@ -3029,7 +3073,7 @@ public class Char {
         var instance = getInstance();
         // GMS: flag 1 everywhere, the button's entries only in towns (an empty list hides it, so it doesn't sit over
         // the Arcane / Sacred Force widget in hunting maps)
-        write(FieldPacket.setQuickMoveInfo(true, hasQuickMoveButton(getFieldID()) ? getAvailableQuickMoves() : new ArrayList<>()));
+        write(FieldPacket.setQuickMoveInfo(true, getAvailableQuickMoves()));
 
         if (instance != null && (int) (instance.getRemainingTime() / 1000) > 0) {
             sendInstanceClock(instance);
@@ -3428,6 +3472,7 @@ public class Char {
         DeathPenaltyModule.onFieldEnter(this);
         ColoringPrism.refreshLook(this); // before others get this look
         WeaponMotion.refreshLook(this);
+        ItemEffectSetting.refreshLook(this);
         toField.addChar(this);
         BypassKeys.sendExpiry(this, BypassKeys.expire(this));
     }
@@ -3749,6 +3794,7 @@ public class Char {
     private void gainLevel(Map<Stat, Object> stats, boolean first) {
         addStat(Stat.level, 1);
         stats.put(Stat.level, getStat(Stat.level));
+        readyLevelUpShockwave();
         if (getJobHandler() != null) {
             getJobHandler().handleLevelUp();
         }
@@ -4560,6 +4606,26 @@ public class Char {
         heal(amount, showEffect, allowedWhenDead, 0);
     }
 
+    /** Hits, heals and the death change HP under this lock, so a heal running beside a killing hit can't put HP back. */
+    private final Object hpLock = new Object();
+
+    /** Takes a hit from HP and sends the new HP; true for the hit that takes the last HP, whose HP 0 die() sends. */
+    public boolean takeHitDamage(int damage) {
+        synchronized (hpLock) {
+            if (isGodMode()) {
+                return false;
+            }
+            int before = getHP();
+            int after = Math.max(0, before - Math.max(0, damage));
+            if (after > 0) {
+                setStatAndSendPacket(Stat.hp, after);
+            } else {
+                setStat(Stat.hp, 0);
+            }
+            return before > 0 && after == 0;
+        }
+    }
+
     /** Healing this character receives, in percent (a boss can cut it, e.g. Chosen Seren's Dusk: 20). */
     private volatile int healReceivedPercent = 100;
 
@@ -4593,28 +4659,42 @@ public class Char {
             }
         }
 
-        int curHP = getHP();
-        int maxHP = getMaxHP();
-
         if (getJobHandler() != null) {
-            var replaceHP = getJobHandler().alterHeal(curHP, amount, healSourceId);
+            var replaceHP = getJobHandler().alterHeal(getHP(), amount, healSourceId);
             if (replaceHP >= 0) { // Only replace if more or equal to 0.  -1 represents not being changed.
                 amount = replaceHP;
             }
         }
 
-        int newHP = Math.min(maxHP, Math.max(curHP + amount, 0));
+        int maxHP = getMaxHP();
+        int curHP;
+        int newHP;
+        boolean killed;
+        synchronized (hpLock) {
+            curHP = getHP();
+            if (!allowedWhenDead && curHP <= 0) {
+                return;
+            }
+            int lowestHP = isGodMode() && curHP > 0 ? 1 : 0;
+            newHP = Math.min(maxHP, Math.max(curHP + amount, lowestHP));
+            if (showEffect && newHP != curHP) {
+                write(UserPacket.effect(Effect.changeHPEffect(newHP - curHP)));
+            }
+            if (newHP > 0) {
+                setStat(Stat.hp, newHP);
+                sendOrCollect(Stat.hp, newHP, changed);
+            } else {
+                setStat(Stat.hp, 0);
+            }
+            killed = curHP > 0 && newHP <= 0;
+        }
 
         if (showEffect && newHP != curHP) {
-            write(UserPacket.effect(Effect.changeHPEffect(newHP - curHP)));
             getField().broadcastPacket(UserRemote.effect(getId(), Effect.changeHPEffect(newHP - curHP)));
         }
 
-        if (newHP <= 0) {
+        if (killed) {
             die();
-        } else {
-            setStat(Stat.hp, newHP);
-            sendOrCollect(Stat.hp, newHP, changed);
         }
         if (getParty() != null) {
             getParty().broadcast(UserRemote.receiveHP(this), this);
@@ -5369,6 +5449,11 @@ public class Char {
      */
     public void logout() {
         try {
+            try {
+                ToggleSkillMemory.onLogout(this);
+            } catch (RuntimeException e) {
+                log.warn(String.format("Character %d: toggle skills not kept at logout", getId()), e);
+            }
             stopTimers();
             getOffenseManager().punishLieDetectorEvasion(false);
             getOffenseManager().stopLieDetectorTimer();
@@ -5522,11 +5607,16 @@ public class Char {
     }
 
     public List<QuickMoveInfo> getAvailableQuickMoves() {
-        if (getInstance() != null) {
+        return quickMovesFor(getFieldID(), getField().isChannelField(), getInstance() != null);
+    }
+
+    /** The Quick Move entries sent on entering a field: none outside the button maps or in an instance. */
+    public static List<QuickMoveInfo> quickMovesFor(int fieldId, boolean channelField, boolean inInstance) {
+        if (inInstance || !hasQuickMoveButton(fieldId)) {
             return new ArrayList<>();
         }
         return GameConstants.getQuickMoveInfos().stream()
-                .filter(qmi -> !qmi.isNoInstances() || getField().isChannelField())
+                .filter(qmi -> !qmi.isNoInstances() || channelField)
                 .collect(Collectors.toList());
     }
 
@@ -6583,6 +6673,7 @@ public class Char {
         SkillCooldownStart.Trigger kind = SkillCooldownStart.kindOf(source);
         List<SkillCooldownStart.Rule> started = SkillCooldownStart.started(skillID, kind);
         boolean skipped = SkillCooldownStart.skips(skillID, kind);
+        int timeSkill = SkillConstants.getCooltimeTimeSkillID(skillID);
         skillID = SkillConstants.getCorrectCooltimeSkillID(skillID);
         var checkType = getJobHandler().canBypassCooldownCheck(skillID, attackInfo, sui, source);
 
@@ -6608,10 +6699,10 @@ public class Char {
         } else if (skipped) {
             return true;
         } else {
-            int slv = cooldownLevel(skillID, attackInfo, sui, source);
-            SkillInfo si = slv <= 0 ? null : SkillData.getSkillInfoOrLog(skillID, "cooldown");
+            int slv = cooldownLevel(timeSkill, attackInfo, sui, source);
+            SkillInfo si = slv <= 0 ? null : SkillData.getSkillInfoOrLog(timeSkill, "cooldown");
             if (si != null && si.hasCooltime()) {
-                setSkillCooldown(skillID, slv, attackInfo, sui, source);
+                startCooldown(skillID, timeSkill, slv, attackInfo, sui, source);
             }
             return true;
         }
@@ -6715,8 +6806,8 @@ public class Char {
      * @param slv     the current skill level
      */
     public void setSkillCooldown(int skillId, int slv, AttackInfo attackInfo, SkillUseInfo sui, SkillUseSource source) {
-        skillId = SkillConstants.getCorrectCooltimeSkillID(skillId);
-        startCooldown(skillId, skillId, slv, attackInfo, sui, source);
+        startCooldown(SkillConstants.getCorrectCooltimeSkillID(skillId), SkillConstants.getCooltimeTimeSkillID(skillId),
+                slv, attackInfo, sui, source);
     }
 
     private void startCooldown(int skillId, int timeSkill, int slv, AttackInfo attackInfo, SkillUseInfo sui, SkillUseSource source) {
@@ -7352,7 +7443,7 @@ public class Char {
     }
 
     public void damage(int damage, boolean showHitAboveHead) {
-        if (skipPromptProtected) {
+        if (skipPromptProtected || isGodMode()) {
             return; // the Arcane River skip prompt is open (ArcaneRiverSkipModule)
         }
         HitInfo hi = new HitInfo();
@@ -7369,13 +7460,18 @@ public class Char {
     }
 
     public void die() {
+        if (isGodMode()) {
+            return;
+        }
         int lives = getDeathCount();
         if (lives > 0) {
             setDeathCount(lives - 1);
             write(UserLocal.deathCountInfo2(getId(), getDeathCount()));
         }
         EmergencyEscape.onDeath(this);
-        setStatAndSendPacket(Stat.hp, 0);
+        synchronized (hpLock) {
+            setStatAndSendPacket(Stat.hp, 0);
+        }
 
         // Special Node Activation
         getSpecialNode().onDie(this);
@@ -8246,6 +8342,11 @@ public class Char {
         return isInvincible || skipPromptProtected || hasInvincibilityCTS();
     }
 
+    /** GM invincibility (!god): no hit, server damage or instant kill takes HP or kills. */
+    public boolean isGodMode() {
+        return isInvincible;
+    }
+
     /** The death screen's revive is moving this character: the field it lands in shows no second death screen. */
     public void setReviving(boolean reviving) {
         this.reviving = reviving;
@@ -8949,6 +9050,16 @@ public class Char {
             showEars = q.getIntProperty("sw") == 1;
         }
         getField().broadcastPacket(UserPacket.hoYoungShapeshiftResult(getId(), showEars));
+    }
+
+    /** Effect Settings apply to both of Zero's looks; the field gets the change, the player's own copy included. */
+    public void changeItemEffectSetting(int effectSetting) {
+        AvatarData avatarData = getAvatarData();
+        avatarData.getAvatarLook().setEffectSetting(effectSetting);
+        if (avatarData.getZeroAvatarLook() != null) {
+            avatarData.getZeroAvatarLook().setEffectSetting(effectSetting);
+        }
+        getField().broadcastPacket(UserPacket.itemEffectSetting(getId(), avatarData.getAvatarLook().getEffectSetting()));
     }
 
     public void showUserEffects() {

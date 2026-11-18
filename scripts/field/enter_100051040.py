@@ -28,7 +28,7 @@ if KEY + "=1" not in seen.split(";"):
     sm.setInnerOverrideSpeakerTemplateID(1013358) # Pathfinder
     sm.sendNext("#face3#(Who would've thought there'd be a passageway this deep in the forest? From the look of it, I'd guess it opens into the main complex of the ruins.)")
     sm.sendDelay(1000)
-    sm.showFadeTransition(0, 1000, 3000)
+    sm.showFadeTransition(1000, 0, 3000)
     sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
     sm.moveCamera(True, 0, 0, 0)
     sm.sendDelay(300)

@@ -416,6 +416,11 @@ public class CharacterStat {
     }
 
     public void encodeStatExtra(OutPacket outPacket, LocalDateTime nowUtc) {
+        encodeStatExtra(outPacket, nowUtc, "");
+    }
+
+    /** @param season the burning event's season, which GMS fills in CHARACTER_BURNING only */
+    public void encodeStatExtra(OutPacket outPacket, LocalDateTime nowUtc, String season) {
         int[] b = net.swordie.ms.client.character.BurningModule.getDisplay(this);
         if (b != null) {
             long[] times = BurningModule.displayTimes(this, nowUtc);
@@ -438,7 +443,7 @@ public class CharacterStat {
         outPacket.encodeInt(0);
         outPacket.encodeString("");
         outPacket.encodeString("");
-        outPacket.encodeString("");
+        outPacket.encodeString(season);
         outPacket.encodeInt(0);
         outPacket.encodeInt(0);
     }

@@ -14,6 +14,12 @@ import net.swordie.ms.util.Position;
  */
 public class DropPool {
     private static int i =0;
+    /** ownType 0: only the owner (the drop's owner id) may take the drop. */
+    private static final byte OWNED_BY_USER = 0;
+    /** collisionPickup 1: the client sends the pick-up request itself when its character touches the drop. */
+    private static final int COLLISION_PICKUP = 1;
+    /** GMS v272 starts every drop it sends with 0, orbs included. */
+    private static final byte ORB_LEADING_BYTE = 0;
 
     public static OutPacket dropEnterField(Drop drop, Position dropPosition, int charID, DropEnterType dropEnterType) {
         return DropPool.dropEnterField(drop, dropEnterType, 100, 100,
@@ -27,10 +33,15 @@ public class DropPool {
                 (byte) 0, 0, false, canBePickedUpByPet);
     }
 
-    public static OutPacket dropEnterFieldCollisionPickUp(Drop drop, Position dropPosition, int charID) {
-        return DropPool.dropEnterField(drop, DropEnterType.Floating, 100, 100,
-                (byte) 2, dropPosition, charID, dropPosition, 0, true, (short) 0, false,
-                (byte) 0, 1, false, drop.canBePickedUpByPet());
+    /**
+     * A touch-to-collect orb (Combo Kill, Elite Champion) at the drop's position, floating in from posFrom: owned by
+     * its owner, never expiring, collected by the client on touch.
+     */
+    public static OutPacket dropEnterFieldCollisionPickUp(Drop drop, DropEnterType dropEnterType, Position posFrom,
+                                                          int sourceID) {
+        return DropPool.dropEnterField(drop, dropEnterType, 0, 0, OWNED_BY_USER, drop.getPosition(), sourceID, posFrom,
+                0, false, (short) 0, false, (byte) 0, COLLISION_PICKUP, true, false,
+                FileTime.fromType(FileTime.Type.MAX_TIME), ORB_LEADING_BYTE);
     }
 
     public static OutPacket dropEnterField(Drop drop, Position dropPositionFrom, Position dropPositionTo, int charID,
@@ -44,9 +55,19 @@ public class DropPool {
                                            Position tempPos, int delay, boolean unkBool, short fallingVY,
                                            boolean fadeInEffect, byte makeType, int collisionPickup,
                                            boolean prepareCollisionPickUp, boolean canBePickedUpByPet) {
+        return dropEnterField(drop, dropEnterType, rand, dropSpeed, ownType, dropPos, sourceID, tempPos, delay, unkBool,
+                fallingVY, fadeInEffect, makeType, collisionPickup, prepareCollisionPickUp, canBePickedUpByPet,
+                drop.getExpireTime(), drop.getDropType().getVal());
+    }
+
+    private static OutPacket dropEnterField(Drop drop, DropEnterType dropEnterType, int rand, int dropSpeed,
+                                            byte ownType, Position dropPos, int sourceID, Position tempPos, int delay,
+                                            boolean unkBool, short fallingVY, boolean fadeInEffect, byte makeType,
+                                            int collisionPickup, boolean prepareCollisionPickUp,
+                                            boolean canBePickedUpByPet, FileTime expireTime, byte leadingByte) {
         OutPacket outPacket = new OutPacket(OutHeader.DROP_ENTER_FIELD);
 
-        outPacket.encodeByte(drop.getDropType().getVal());
+        outPacket.encodeByte(leadingByte);
         outPacket.encodeByte(dropEnterType.getVal());
         outPacket.encodeInt(drop.getObjectId());
 
@@ -83,7 +104,6 @@ public class DropPool {
         outPacket.encodeByte(drop.isExplosiveDrop());
         outPacket.encodeByte(false); // special drop
         if (!drop.isMoney()) {
-            FileTime expireTime = drop.getExpireTime();
             if (expireTime == null) {
                 expireTime = FileTime.fromType(FileTime.Type.MAX_TIME);
             }

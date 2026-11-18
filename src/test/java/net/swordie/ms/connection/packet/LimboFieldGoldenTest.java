@@ -32,8 +32,10 @@ public class LimboFieldGoldenTest {
 
     @Test
     public void turnSwitch() {
-        assertBytes("F108 03000000 01", LimboFieldPacket.turnSoon(true));
-        assertBytes("F108 04000000 00", LimboFieldPacket.turn(false));
+        assertBytes("F108 04000000 01", LimboFieldPacket.turnSoon(true));
+        assertBytes("F108 05000000 00", LimboFieldPacket.turn(false));
+        assertBytes("F108 04000000 00", LimboFieldPacket.turnSoon(false));
+        assertBytes("F108 05000000 01", LimboFieldPacket.turn(true));
         assertBytes("F108 02000000 E8030000", LimboFieldPacket.risk(1000));
         assertBytes("1401 1C00 4465737061697220626561727320646F776E2075706F6E20796F7521 A7010000 C4090000 01",
                 WvsContext.weatherEffectNotice(WeatherEffNoticeType.Limbo, "Despair bears down upon you!", 2500));
@@ -58,8 +60,8 @@ public class LimboFieldGoldenTest {
 
     @Test
     public void purificationRestoresAPlatform() {
-        assertBytes("F108 0C000000 95C2C404 01000000 08006C696D626F315F32",
-                LimboFieldPacket.platformsRestored(80003733, List.of("limbo1_2")));
+        assertBytes("F108 0D000000 95C2C404 01000000 08006C696D626F315F35",
+                LimboFieldPacket.platformsRestored(80003733, List.of("limbo1_5")));
         assertBytes("4D03 08006C696D626F315F32 01000000 00000000 01 E1F1E84A",
                 FieldPacket.dynamicObjVisible("limbo1_2", 1, 0x4AE8F1E1));
     }

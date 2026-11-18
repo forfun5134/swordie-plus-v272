@@ -128,7 +128,7 @@ public final class ServerFeatures {
                 "Quest items only drop for players who still need more of them for a quest they're doing.",
                 GameConstants.QUEST_DROPS_ONLY_WHILE_NEEDED, false),
         BOSS_UI_IGNORE_QUESTS("boss_ui_ignore_quests", Category.QUESTS, Scope.WORLD, "Boss window skips prerequisite quests",
-                "Every teleport button in the boss window works without the boss's story quests. Players see a change after they log in again or change channel.",
+                "Every teleport button in the boss window and every boss entry work without the boss's story quests. The window's buttons change for a player after they log in again or change channel.",
                 GameConstants.BOSS_UI_IGNORE_QUEST_REQUIREMENTS, false),
         BOSS_COOLDOWNS("boss_cooldowns", Category.RESETS, Scope.WORLD, "Boss cooldowns",
                 "Bosses can only be entered again after their usual waiting time. Off: any boss can be entered again right away. Counts from the next entry or clear.",
@@ -221,6 +221,9 @@ public final class ServerFeatures {
         JOB_ADVANCEMENT_BY_QUEST_ONLY("job_advancement_by_quest_only", Category.CLASSES, Scope.WORLD, "Job advancements by quest only",
                 "Characters without a job path advance through their class's official job quests (5th job included). Off: classes that can advance on their own (Evan, Kain, Shade, ...) do it at the level up, and 5th job opens by itself at level 200.",
                 GameConstants.JOB_ADVANCEMENT_BY_QUEST_ONLY, false),
+        TOGGLE_SKILLS_KEPT("toggle_skills_kept", Category.CLASSES, Scope.WORLD, "Toggle skills kept between logins",
+                "Toggle skills that were on at logout (auras, mechs, modes such as Quiver Cartridge's arrowheads) are on again at the next login, cast the same way the skill key casts them, as on GMS. Off: they start off after a login.",
+                true, false),
         ARCANE_SKIP("arcane_skip", Category.QUESTS, Scope.WORLD, "Arcane River story skip",
                 "5th job characters can skip the Arcane River storylines (Chief Legato and Spiegelmann offer it, and talking to them any time). Off: no offers and no skipping; stories already skipped stay skipped.",
                 true, false),
@@ -668,7 +671,8 @@ public final class ServerFeatures {
                      RESET_COOLDOWNS_AFTER_BOSS, QUEST_READY_NOTICE, GOLDEN_LEAVES, CASH_SHOP_PREFER_PREPAID,
                      GENERIC_LEVEL_DROPS, STAR_FORCE_BLUE_MAX_STARS -> "0";
                 case QUEST_DROPS_ONLY_WHILE_NEEDED, BOSS_COOLDOWNS, JOB_ADVANCEMENT_BY_QUEST_ONLY, BURNING,
-                     BURNING_SKILLS, HYPER_BLINK, BURNING_LEVEL_REWARDS, TERA_BURNING -> "1";
+                     BURNING_SKILLS, HYPER_BLINK, BURNING_LEVEL_REWARDS, TERA_BURNING,
+                     TOGGLE_SKILLS_KEPT -> "1";
                 case LUCK_BOOST, MOB_SPAWN_RATE -> "100";
                 case CHARM_EXP_MULTIPLIER, CRA_RUNES, PIECE_BOXES, SACRED_SYMBOL_DROPS -> "1";
                 case SOUL_SHARD_DROPS, NODESTONE_DROPS -> "3";

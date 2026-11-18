@@ -15,20 +15,36 @@ import net.swordie.ms.events.Events;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.AffectedArea;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.life.mob.MobRequestResult;
+import net.swordie.ms.life.mob.MobSkillMove;
 import net.swordie.ms.life.mob.skill.*;
 import net.swordie.ms.life.movement.MovementInfo;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.loaders.containerclasses.MobSkillInfo;
 import net.swordie.ms.life.mob.MobSpeech;
+import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Rect;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class MobModule {
+    private static final Logger log = LogManager.getLogger(MobModule.class);
     private static final String SKILL_ACTION = "skill", ATTACK_ACTION = "attack";
+    // 272 0x142347a50: an attack order's action is this + the attack index (GMS Qiongqi: 13, 14, 15 for attacks 0-2)
+    private static final int ATTACK_ORDER_ACTION = 13;
+    // 272 0x142349f20 plays this + the skill's action: GMS sends 52 for Qiongqi's 274 level 2 (action 2, which has a
+    // skillAfter2 animation); the base 50 is inferred from that one case
+    private static final int SKILL_AFTER_ACTION = 50;
+    // how early a MOB_REQUEST attack may arrive before the last one ends (inferred: GMS's client asked 55 ms after the
+    // end at the soonest, by its own clock; this absorbs network jitter between two requests)
+    private static final long ATTACK_REQUEST_SLACK_MS = 200;
 
     public static void processMobMove(Char chr, Field field, MobSkillAttackInfo msai, Mob mob, Char controller, short moveId, MovementInfo movementInfo) {
         int skillId = msai.skillID;
@@ -234,10 +250,10 @@ public class MobModule {
                 && !mob.isInAttack()) || mob.getPreparedSkillFromAttack() != null;
     }
 
-    private static void doSkill(Char chr, Field field, Mob mob, int skillID, int slv, MobSkill mobSkill) {
+    private static boolean doSkill(Char chr, Field field, Mob mob, int skillID, int slv, MobSkill mobSkill) {
         MobSkillInfo msi = SkillData.getMobSkillInfoByIdAndLevel(skillID, slv);
         if (msi == null) {
-            return; // a skill level that isn't in the WZ data
+            return false; // a skill level that isn't in the WZ data
         }
         long curTime = System.currentTimeMillis();
         long interval = msi.getSkillStatIntValue(MobSkillStat.interval) * 1000L;
@@ -271,6 +287,186 @@ public class MobModule {
         }
 
         mob.setPreparedSkill(null);
+        return true;
+    }
+
+    /**
+     * MOB_REQUEST skill use: the client of a mob it moves itself (272 sender 0x142346020) asks to use a skill of
+     * the mob's list and waits for the answer. GMS: MOB_SKILL_DELAY, a move order to where the mob stands, then
+     * the use answer (271 Kaling Easy.txt 18:01:17.334, First Adversary Kaling.txt 21:11:27.731). A request the
+     * mob can't follow now gets no answer; the client asks again a second later.
+     */
+    public static void useRequestedSkill(Char chr, Mob mob, int skillId, int slv, boolean left, int requestNo) {
+        Field field = mob.getField();
+        if (field == null || field.getLifeToControllers().get(mob) != chr) {
+            return;
+        }
+        Position at = mob.getPosition();
+        if (at == null) {
+            return;
+        }
+        MobSkill mobSkill = templateSkill(mob, skillId, slv);
+        String refusal = skillRequestRefusal(mob, mobSkill);
+        if (refusal != null) {
+            log.debug("Mob {} (object {}) skill request {} lv {} from {} not used: {}", mob.getTemplateId(),
+                    mob.getObjectId(), skillId, slv, chr.getId(), refusal);
+            return;
+        }
+        if (!doSkill(chr, field, mob, skillId, slv, mobSkill)) {
+            return;
+        }
+        startRequestedSkillCooldown(mob, mobSkill);
+        MobSpeech.onAction(mob, SKILL_ACTION + mobSkill.getAction());
+        mob.setOrderedLeft(left);
+        field.broadcastPacket(MobPool.requestResult(mob.getObjectId(), MobRequestResult.moveOrder(
+                mob.getTemplateId(), chr.getId(), MobRequestResult.MoveMode.facing(left), at)));
+        int answered = requestNo + 1;
+        field.broadcastPacket(MobPool.requestResult(mob.getObjectId(), MobRequestResult.skillUse(
+                mobSkill.getSkillIdx(), false, true, at, answered)));
+        startSkillMove(chr, field, mob, mobSkill, left, answered);
+    }
+
+    /**
+     * A used skill with a Mob.wz positionList moves the mob: GMS sends the move (with the next request number) and
+     * a move order to where the mob stands at the skill's skillAfter (Bosses 20261023.txt 17:19:19.624 answer,
+     * 17:19:20.419 move; 788-815 ms after each answer for skillAfter 780). A skill without a skillAfter moves at
+     * once (inferred: no GMS log has one). It isn't sent if chr no longer controls the mob by then, or a later move
+     * is already pending.
+     */
+    static void startSkillMove(Char chr, Field field, Mob mob, MobSkill mobSkill, boolean left, int answered) {
+        Position from = mob.getPosition();
+        if (from == null) {
+            return;
+        }
+        List<Position> points = MobSkillMove.positionList(mob.getTemplateId(), mobSkill.getSkillIdx());
+        Position point = MobSkillMove.farthest(points, from, ThreadLocalRandom.current());
+        if (point == null) {
+            return;
+        }
+        Position target = MobSkillMove.onFloor(field, point);
+        int requestNo = answered + 1;
+        int gen = mob.nextSkillMoveGen();
+        Runnable send = () -> {
+            Position at = mob.getPosition();
+            if (mob.isDead() || mob.getField() != field || at == null
+                    || field.getLifeToControllers().get(mob) != chr
+                    || !mob.offerSkillMove(gen, new MobSkillMove.Pending(requestNo, target, mobSkill.getAction()))) {
+                return;
+            }
+            field.broadcastPacket(MobPool.requestResult(mob.getObjectId(), MobRequestResult.skillMove(requestNo,
+                    mobSkill.getSkillID(), mobSkill.getLevel(), target)));
+            field.broadcastPacket(MobPool.requestResult(mob.getObjectId(), MobRequestResult.moveOrder(
+                    mob.getTemplateId(), chr.getId(), MobRequestResult.MoveMode.facing(left), at)));
+        };
+        if (mobSkill.getSkillAfter() > 0) {
+            EventManager.addEvent(send, mobSkill.getSkillAfter());
+        } else {
+            send.run();
+        }
+    }
+
+    /**
+     * MOB_REQUEST subtype 6: the client reports the skill move arrived (request number, level, point). GMS answers
+     * once, with the mob landing on the move's point (Bosses 20261023.txt 17:19:23.997 / 17:19:24.063, 6 of 6); the mob is
+     * there from now on (later orders carry it). Only the mob's controller's report counts, and only the first.
+     */
+    public static void answerSkillMoveArrival(Char chr, Mob mob, int requestNo) {
+        Field field = mob.getField();
+        if (field == null || field.getLifeToControllers().get(mob) != chr || mob.isDead()) {
+            return;
+        }
+        MobSkillMove.Pending move = mob.takeSkillMove(requestNo);
+        if (move == null) {
+            return;
+        }
+        mob.setPosition(move.target().deepCopy());
+        field.broadcastPacket(MobPool.requestResult(mob.getObjectId(),
+                MobRequestResult.skillMoveEnd(SKILL_AFTER_ACTION + move.action(), move.target())));
+    }
+
+    /**
+     * MOB_REQUEST subtype 1: the client of a mob it moves itself asks to attack (action 13 + attack index, facing,
+     * request number). GMS answers every one: a move order first when the facing changes, then the attack from
+     * where the mob stands with the request number + 1 (Bosses 20261023.txt 17:19:02.998-17:21:40.464, 22 of 22).
+     * GMS's client never asked while its last attack still ran, so such a request, and one for a mob the client
+     * doesn't move itself (a pattern boss), gets no answer.
+     */
+    public static void answerAttackRequest(Char chr, Mob mob, int action, boolean left, int requestNo) {
+        Field field = mob.getField();
+        int attackIdx = action - ATTACK_ORDER_ACTION;
+        Position at = mob.getPosition();
+        if (field == null || at == null || field.getLifeToControllers().get(mob) != chr || mob.isDead()
+                || mob.getHp() <= 0 || mob.getMobInfo() == null || mob.getAttackById(attackIdx) == null
+                || !MobSkillMove.isClientMoved(mob)) {
+            return;
+        }
+        if (!mob.tryStartRequestedAttack(System.currentTimeMillis(),
+                MobSkillMove.attackLength(mob.getTemplateId(), attackIdx), ATTACK_REQUEST_SLACK_MS)) {
+            log.debug("Mob {} (object {}) attack request {} from {} not answered: its last attack still runs",
+                    mob.getTemplateId(), mob.getObjectId(), action, chr.getId());
+            return;
+        }
+        if (!Boolean.valueOf(left).equals(mob.getOrderedLeft())) {
+            field.broadcastPacket(MobPool.requestResult(mob.getObjectId(), MobRequestResult.moveOrder(
+                    mob.getTemplateId(), chr.getId(), MobRequestResult.MoveMode.facing(left), at)));
+        }
+        mob.setOrderedLeft(left);
+        field.broadcastPacket(MobPool.requestResult(mob.getObjectId(),
+                MobRequestResult.attack(action, left, at, requestNo + 1)));
+        mob.markActed();
+        MobSpeech.onAction(mob, ATTACK_ACTION + (attackIdx + 1));
+    }
+
+    /** The entry of the mob's Mob.wz skill list (its index is the client's) with this skill and level. */
+    static MobSkill templateSkill(Mob mob, int skillId, int slv) {
+        var info = mob.getMobInfo();
+        if (info == null || info.getSkills() == null) {
+            return null;
+        }
+        return info.getSkills().stream()
+                .filter(ms -> ms.getSkillID() == skillId && ms.getLevel() == slv)
+                .findFirst().orElse(null);
+    }
+
+    /**
+     * Why a requested skill isn't used now, or null. The move path's gates, without the onlyFsm filter: these
+     * requests are the mob's own FSM asking.
+     */
+    static String skillRequestRefusal(Mob mob, MobSkill mobSkill) {
+        if (mobSkill == null) {
+            return "not in the mob's skill list";
+        }
+        if (mob.getHp() <= 0) {
+            return "dead";
+        }
+        if (mob.isBlockEverything()) {
+            return "blocks everything";
+        }
+        if (mob.isInAttack()) {
+            return "in an attack";
+        }
+        if (!mob.hasSkillDelayExpired()) {
+            return "skill delay";
+        }
+        if (!mob.isSkillFree(mobSkill)) {
+            return "blocked or on cooldown";
+        }
+        if (!mob.isSkillReady(mobSkill)) {
+            return "not in the skill data or outside its HP range";
+        }
+        return null;
+    }
+
+    /**
+     * The skill's Mob.wz skillForbid as its cooldown when longer than the skill data's interval: GMS's Qiongqi asks
+     * for 274 level 2 (skillForbid 20000) again 20.1 s after an answer at the soonest (First Adversary Kaling.txt
+     * 21:11:27-21:13:52, 271 Kaling Easy.txt 18:01:17-18:01:37).
+     */
+    static void startRequestedSkillCooldown(Mob mob, MobSkill mobSkill) {
+        if (mobSkill.getSkillForbid() > 0) {
+            mob.extendSkillCooldown(mobSkill.getSkillID(), mobSkill.getLevel(),
+                    System.currentTimeMillis() + mobSkill.getSkillForbid());
+        }
     }
 
     private static void logToChars(Field field, Mob mob, String str) {

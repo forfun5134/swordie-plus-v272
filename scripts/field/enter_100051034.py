@@ -65,7 +65,7 @@ if KEY + "=1" not in seen.split(";"):
     sm.setInnerOverrideSpeakerTemplateID(1013350) # Brie
     sm.sendSay("#face0#What would you need that for? ...Wait, you figured out a way, didn't you? Let's see. Something explosive...")
     sm.sendDelay(1000)
-    sm.showFadeTransition(0, 1000, 3000)
+    sm.showFadeTransition(1000, 0, 3000)
     sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
     sm.moveCamera(True, 0, 0, 0)
     sm.sendDelay(300)

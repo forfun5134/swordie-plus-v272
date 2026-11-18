@@ -66,7 +66,7 @@ sm.setParam(37)
 sm.setInnerOverrideSpeakerTemplateID(1013350) # Brie
 sm.sendSay("#face2#Wow... I really did all right. That's pretty close to 'good'! C'mon! Gorgonz is waiting!")
 sm.sendDelay(1000)
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)

@@ -255,7 +255,8 @@ public enum OutHeader {
     UNK_372(385), // v271 (v265 372): ctx 0x1459f0a40, no body; T value, empty, sent at login
     ACHIEVEMENT_UPDATE(576), // v271 ctx 0x145a10730: the boss field block (WvsContext.bossFieldInfo), 0 outside boss runs; GMS sends it after every SET_FIELD
     ACHIEVEMENT_RESULT(239), // v271 (v265 231): ctx 0x145af38b0, reads as v265; 0x1454efe70: int type; 6 = int yyyymmdd, int n, n x (int achievement, int completions); 7 = int (update done). 0-3 never: client integrity checks
-    UNK_PASS_ITEM_245(245), // 272 0x145ddcde0: 4 n, n x (4 4 4 4 S ...); holds the key "passItem"; 116 bytes, the same in all 15 v272 logins
+    PASS_WINDOW_244(244), // 272 0x1460283d0: int index of an UNK_PASS_ITEM_245 entry, opens its window (0x142afb720, UI 0x67d); nothing without that list; GMS sends 0 after the Genesis Pass is used
+    UNK_PASS_ITEM_245(245), // 272 0x145ddcde0: int n, n x (0x141463870: int index, int item, int commodity SN, int record quest, str key, 8 end time); GMS: the Genesis Pass at index 0, 116 bytes, the same in every v272 login
     SKILL_SEQUENCE_SKILLS(645), // v271 (v265 621): ctx 0x1459cb5f0, reads as v265; T value, sent at login
     SKILL_SEQUENCE_BUFFS(646), // v271 (v265 622): ctx 0x1459cb630, reads as v265; T value, sent at login
     UNK_CATEGORY_LIST_647(647), // 272 0x145f3fdd0: (B4 B4 S) records named Common Skills, Guild, Combat Potion, Boss Rewards, Elixirs, Legion, Monster Park; 3519 bytes, the same in all 15 v272 logins
@@ -983,6 +984,7 @@ public enum OutHeader {
     JUPITER_THUNDER_CREATED(1089), // v271 (v265 1008): user common table, reads 4 1 4 as v265
     JUPITER_THUNDER_REMOVED(1090), // v271 (v265 1009): user common table, reads as v265
     JUPITER_THUNDER_UPDATE_RESULT(1091), // v271 (v265 1010): user common table, reads as v265
+    USER_ITEM_EFFECT_SETTING(1100), // 272 0x14576e5a0 (user table 0x145bdf5c0 case 0x44c): 4 char id, 10 look effect flags (0x1407f24c0); the local user's request lock is released
     USER_PETS_REFRESH(1101), // 271.5 0x145311460: user common table, 1 byte to the user's vfunc +0x1f8, then re-inits its 3 pets (0x1453114b0)
     UNK228_782(UNVERIFIED_OP), // v232 774
 
@@ -1100,7 +1102,7 @@ public enum OutHeader {
     REMOTE_RECEIVE_HP(1206), // v271 (v265 1119): remote table -> 0x1456a6920, reads as v265 0x145106060
     REMOTE_GUILD_UPDATE(1207), // v271 (new): remote router -> 0x1456a6b10, 4 4 guild S 2 1 2 1 4 [4 1 len+bytes] + 4 4 4 1; v232 855
     REMOTE_GUILD_NAME_CHANGED(1208), // v271 (v265 1121): remote router 0x145675080 second table -> 0x1456a6cd0, S (as v265)
-    REMOTE_GUILD_MARK_CHANGED(1209), // v271 (v265 1122): -> 0x1456a6d50, 4 2 1 2 1 4 [4 1 len+bytes] (as v265 0x145106470)
+    REMOTE_GUILD_MARK_CHANGED(1209), // 272 0x145c143b0: user router case 0x28 (table 0x145bdf3b0), charId then 2 1 2 1 4 [4 1 len+bytes], no world int
     // v271 1184 (0x1456a6b10: 4 4 S, mark, the 4 4 4 1 guild bytes) and 1187 (0x1456a6e90: 4 4 4 1) are new, not sent
     REMOTE_PVP_TEAM_CHANGED(UNVERIFIED_OP), // v265 1123 has no v271 remote case
     REMOTE_GATHER_ACTION_SET(1212), // v271 (v265 1124): remote table, 1 4 4
@@ -1172,7 +1174,7 @@ public enum OutHeader {
     SET_UTIL_DLG(1302), // v271 (v265 1211): local table, S 4 as v265
     UNK214_908(UNVERIFIED_OP), // v232 924
     BUFFZONE_EFFECT(1303), // v265 1212
-    TIME_BOMB_ATTACK(1304), // v271 (v265 1213): user local table 0x1453aa770, 4 4 4 4 4 as v265
+    TIME_BOMB_ATTACK(1304), // 272 0x1458f0c50 (272.2 0x1458f0d70): local-user case 1304 of 0x1458e5e90, reads 4 4 4 4 4 (skill, x, y, knock-back %, damage)
     EXPLOSION_ATTACK(1305), // v271 (v265 1214): CUserLocal table, reads as v265
     PASSIVE_MOVE(UNVERIFIED_OP), // v265-era 1215; v271 1215 is REMOTE_STIGMA_DELIVERY_RESPONSE
     FOLLOW_CHARACTER_FAILED(1307), // v265 1216
@@ -1402,7 +1404,7 @@ public enum OutHeader {
     DEATH_BLESSING(1516), // 272 0x145a40d30: local-user table case 1516, reads 4 4 4 [4 4 4] as 271.5 0x1454eeb10
     DEATH_BLESSING_MATERIALISATION(1517), // v271 (v265 1434): local 0x145501950
     REMAIN_INCENSE_ACTIVATION(1519), // v271 (v265 1436): local 0x1454f2a80
-    KAIN_STACK_OVER_TIME_SKILL_INCREASE_RESULT(1518), // v271 local 0x1454f29d0 -> 0x1406dbe10: 4 skill, 4 stack, 4 max, 4 interval, 1 (1503 reads summon data)
+    KAIN_STACK_OVER_TIME_SKILL_INCREASE_RESULT(1518), // 272 0x145a451e0 (local-user case 1518) -> 0x14072f500 -> 0x14072e800: 4 skill, 4 timer elapsed, 4 stack, 4 max, 4 interval, 1
     UNK223_1129(UNVERIFIED_OP), // v232 1142
     UNK223_1130(UNVERIFIED_OP), // v232 1143
     UNK223_1131(UNVERIFIED_OP), // v232 1144
@@ -2849,7 +2851,7 @@ public enum OutHeader {
 
     // CUserLocal soul weapon results (local dispatcher 0x144de0270)
     SOUL_ENCHANTER_RESULT(1602), // v271 (v265 1516): local table, 1
-    SOUL_OPTION_RESULT(1603), // v271 (v265 1517): local table, 1 1 4 4 (medium)
+    SOUL_OPTION_RESULT(1603), // 272 0x145a392f0 (272.2 0x145a39430): 1 success, 1 destroyed, 4 weapon, 4 soul; fires the Enhance window's Soul Weapon event
 
     // CUserLocal monster marks (local dispatcher 0x144de0270)
     ATTACK_MONSTER_DEBUFF_MARK(1545), // v271 (v265 1465): int skill, int max stack, int, int n, n x (int mob, int delay), int attack skill
@@ -2890,7 +2892,7 @@ public enum OutHeader {
     // Lotus fields 368-370 (OnPacket 0x142808410; 2248 -> 0x142807600)
     LOTUS_ALERT_GAUGE(2285), // v271: 0x142808e30, 4 type; 0 = create (4 difficulty, 4 phase, 4 mode, 4 gauge, 4 gauge2; difficulty 3: no UI), 1 = 4 gauge, 4 reason (0), 1; 2 = the same for gauge2; 3 = 4 mode (0 off, 1 alert, 2 overload off, 3 overload on; 0x141f38cc0); 271.5 2247, 272 0x8ed from the client
     // Limbo fields 380-385 (OnPacket 0x1422155f0)
-    LIMBO_FIELD_RESULT(2289), // v271 (v265 2186): Limbo field 0x14279dc70 -> 0x14279e360 -> 0x14279e3a0, as v265; 0x142215c50 -> 0x142215c90: int type; 0 = int phase, int Spirit Purification energy, int risk; 1 = int phase, int energy, byte used; 2 = int risk; 3, 4 = byte side (turn soon, turn); 12 = int skill, int, str platform; 271.5 2250, 272 0x8f1 from the client
+    LIMBO_FIELD_RESULT(2289), // 272 0x142b64a70 -> switch 0x142b64ab0 (jump table 0x142b64b70, 0-15): int type; 0 = int phase, int Spirit Purification energy, int risk; 1 = int phase, int energy, byte used; 2 = int risk; 3 = int (new in 272, 0x142b66d10); 4, 5 = byte side (turn soon, turn); 13 = int skill, int, str platform; 271.5 2250 had no type 3 (turns 3 and 4, platform 12); GMS 272 End Bosses.txt 18:45:42.249 type 4, 18:45:45.443 type 5, 18:45:49.372 type 13
     // pattern-system boss fields, Baldrix 411-417 (OnPacket 0x1417a63d0)
     BOSS_PATTERN_FIELD_RESULT(2707), // v271 (v265 2593): pattern field 0x141b6d940 -> 0x141b6e5d0 -> 0x141b6e7a0 (= v265 0x1417a70a0, 39 reads); 0x1417a7060: int type; 7 = byte effect, int value for the 4-digit deathCountNumber (0x1417a70a0); 271.5 2666, 272 0xa93 from the client
     UNK_CHAR_ID_2713(2713), // 272 no exported handler: 4 character id (own at login, others in the map later); 412 sends in 10 v272 logs

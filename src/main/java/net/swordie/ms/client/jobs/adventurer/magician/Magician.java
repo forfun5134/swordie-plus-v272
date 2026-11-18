@@ -200,30 +200,14 @@ public class Magician extends Beginner {
         Option o2 = new Option();
         Option o3 = new Option();
         switch (skillId) {
-            case UNRELIABLE_MEMORY: // v271 Arcane Overdrive: x stages of z% final damage, one lost every y sec
-            case HEXA_ARCANE_OVERDRIVE: // HEXA Arcane Overdrive: same staging from the HEXA data (x, y, z)
-            case HEXA_ARCANE_OVERDRIVE_2:
-            case HEXA_ARCANE_OVERDRIVE_3: {
-                int stages = Math.max(1, si.getValue(x, slv));
-                int perStage = si.getValue(z, slv);
-                int step = Math.max(1, si.getValue(y, slv));
-                o1.nOption = stages * perStage;
-                o1.rOption = skillId;
-                o1.tOption = Math.min(si.getValue(time, slv), stages * step);
-                tsm.putCharacterStatValue(IndiePMdR, o1);
-                if (stages > 1 && perStage > 0) {
-                    int[] left = {stages};
-                    EventManager.addFixedRateEvent(() -> {
-                        Option cur = tsm.getOptByCTSAndSkill(IndiePMdR, skillId);
-                        if (cur == null || --left[0] <= 0) {
-                            return;
-                        }
-                        cur.nOption = left[0] * perStage;
-                        tsm.updateBuff(IndiePMdR, cur);
-                    }, step * 1000L, step * 1000L, stages - 1);
-                }
+            case UNRELIABLE_MEMORY:
+                putArcaneOverdrive(tsm, si, skillId, slv);
                 break;
-            }
+            case HEXA_ARCANE_OVERDRIVE:
+            case HEXA_ARCANE_OVERDRIVE_2:
+            case HEXA_ARCANE_OVERDRIVE_3:
+                putHexaArcaneOverdrive(tsm, si, skillId, slv);
+                break;
             case FirePoison.MEDITATION_FP:
             case IceLightning.MEDITATION_IL:
                 o1.nOption = si.getValue(indieMad, slv);
@@ -266,6 +250,54 @@ public class Magician extends Beginner {
                 break;
         }
         tsm.sendSetStatPacket();
+    }
+
+    /** Arcane Overdrive: x stages of z% Final Damage for its time, one stage lost every y sec. */
+    private static void putArcaneOverdrive(TemporaryStatManager tsm, SkillInfo si, int skillId, int slv) {
+        int stages = Math.max(1, si.getValue(x, slv));
+        int perStage = si.getValue(z, slv);
+        long stageMs = si.getValue(y, slv) * 1000L;
+        Option finalDamage = new Option(stages * perStage, skillId, si.getValue(time, slv));
+        tsm.putCharacterStatValue(IndiePMdR, finalDamage);
+        long castAt = finalDamage.tStartLong;
+        for (int lost = 1; lost < stages && stageMs > 0; lost++) {
+            int left = (stages - lost) * perStage;
+            EventManager.addEvent(() -> {
+                if (weaken(tsm, IndiePMdR, skillId, castAt, left)) {
+                    tsm.sendSetStatPacket();
+                }
+            }, lost * stageMs);
+        }
+    }
+
+    /** HEXA Arcane Overdrive: z% Final Damage and indieMadR% Magic ATT for y sec, then u% and u2% for the rest of its time. */
+    private static void putHexaArcaneOverdrive(TemporaryStatManager tsm, SkillInfo si, int skillId, int slv) {
+        int duration = si.getValue(time, slv);
+        Option finalDamage = new Option(si.getValue(z, slv), skillId, duration);
+        Option magicAtt = new Option(si.getValue(indieMadR, slv), skillId, duration);
+        tsm.putCharacterStatValue(IndiePMdR, finalDamage);
+        tsm.putCharacterStatValue(IndieMADR, magicAtt);
+        long finalDamageAt = finalDamage.tStartLong;
+        long magicAttAt = magicAtt.tStartLong;
+        int laterFinalDamage = si.getValue(u, slv);
+        int laterMagicAtt = si.getValue(u2, slv);
+        EventManager.addEvent(() -> {
+            boolean weakened = weaken(tsm, IndiePMdR, skillId, finalDamageAt, laterFinalDamage);
+            weakened |= weaken(tsm, IndieMADR, skillId, magicAttAt, laterMagicAtt);
+            if (weakened) {
+                tsm.sendSetStatPacket();
+            }
+        }, si.getValue(y, slv) * 1000L);
+    }
+
+    /** Lowers the cast's option to the value, keeping its start and time; false when that cast's buff is gone. */
+    private static boolean weaken(TemporaryStatManager tsm, CharacterTemporaryStat cts, int skillId, long castAt, int value) {
+        Option cur = tsm.getOptByCTSAndSkill(cts, skillId);
+        if (cur == null || cur.tStartLong != castAt) {
+            return false;
+        }
+        tsm.changeValue(cts, cur, value);
+        return true;
     }
 
     private void mpEaterEffect(AttackInfo attackInfo) {

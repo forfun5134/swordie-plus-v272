@@ -3,7 +3,9 @@ package net.swordie.ms.client.character.union;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.connection.db.DatabaseException;
 import net.swordie.ms.connection.db.DatabaseManager;
+import net.swordie.ms.connection.packet.ContentPacket;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.loaders.EtcData;
 import net.swordie.ms.scripts.ScriptManagerImpl;
@@ -55,7 +57,7 @@ public class ChampionModule {
     private static final int RES_COMMON = 99;
 
     private static void result(Char chr, int type, int code) {
-        chr.write(net.swordie.ms.connection.packet.ContentPacket.championResult(type, code, 0, 0));
+        chr.write(ContentPacket.championResult(type, code, 0, 0));
     }
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
@@ -89,13 +91,20 @@ public class ChampionModule {
         });
     }
 
-    private static void saveSlot(Account acc, int s, Slot slot) {
-        if (slot == null) {
-            DatabaseManager.executeQuery("DELETE FROM union_champions WHERE accid = ? AND slot = ?", acc.getId(), s);
-        } else {
-            DatabaseManager.executeQuery("INSERT INTO union_champions (accid, slot, charid, `rank`, regtime) VALUES "
-                            + "(?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE charid = VALUES(charid), `rank` = VALUES(`rank`), "
-                            + "regtime = VALUES(regtime)", acc.getId(), s, slot.charId, slot.rank, slot.regTime);
+    /** Writes one slot (null = empty); false when the database refused, so the caller keeps the old slot. */
+    private static boolean saveSlot(Account acc, int s, Slot slot) {
+        try {
+            if (slot == null) {
+                DatabaseManager.executeQuery("DELETE FROM union_champions WHERE accid = ? AND slot = ?", acc.getId(), s);
+            } else {
+                DatabaseManager.executeQuery("INSERT INTO union_champions (accid, slot, charid, `rank`, regtime) VALUES "
+                                + "(?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE charid = VALUES(charid), `rank` = VALUES(`rank`), "
+                                + "regtime = VALUES(regtime)", acc.getId(), s, slot.charId, slot.rank, slot.regTime);
+            }
+            return true;
+        } catch (DatabaseException e) {
+            log.warn("Legion Champion slot " + s + " of account " + acc.getId() + " was not saved");
+            return false;
         }
     }
 
@@ -205,7 +214,7 @@ public class ChampionModule {
 
     // --------------------------------------------------------------------------------------------------- requests
 
-    /** UNION_CHAMPION_REQUEST 1127 */
+    /** UNION_CHAMPION_REQUEST; the 272 client sends a release only from the champion itself (0x1410c7d80 code 7). */
     public static void handleRequest(Char chr, InPacket in) {
         int type = in.decodeInt();
         int slot = in.decodeByte();
@@ -257,8 +266,11 @@ public class ChampionModule {
         s.charId = charId;
         s.rank = 0;
         s.regTime = System.currentTimeMillis();
+        if (!saveSlot(acc, slot, s)) {
+            result(chr, 0, RES_COMMON);
+            return;
+        }
         slots[slot] = s;
-        saveSlot(acc, slot, s);
         result(chr, 0, 0);
         onChampionsChanged(chr);
     }
@@ -269,8 +281,11 @@ public class ChampionModule {
             result(chr, 1, s == null ? RES_COMMON : NOT_THIS_CHAR);
             return;
         }
+        if (!saveSlot(chr.getAccount(), slot, null)) {
+            result(chr, 1, RES_COMMON);
+            return;
+        }
         slots[slot] = null;
-        saveSlot(chr.getAccount(), slot, null);
         result(chr, 1, 0);
         onChampionsChanged(chr);
     }
@@ -290,11 +305,18 @@ public class ChampionModule {
             result(chr, 2, RES_COMMON);
             return;
         }
-        s.rank++;
-        chr.write(net.swordie.ms.connection.packet.ContentPacket.championResult(2, 0, s.rank - 1, s.rank));
-        saveSlot(chr.getAccount(), slot, s);
+        Slot next = new Slot();
+        next.charId = s.charId;
+        next.rank = s.rank + 1;
+        next.regTime = s.regTime;
+        if (!saveSlot(chr.getAccount(), slot, next)) {
+            result(chr, 2, RES_COMMON);
+            return;
+        }
+        slots[slot] = next;
+        chr.write(ContentPacket.championResult(2, 0, s.rank, next.rank));
         chr.getScriptManager().setQRValue(TRIAL_RECORD, "clear", "0");
-        chr.chatMessage(String.format("Your Champion rank rose to %s!", rankName(s.rank)));
+        chr.chatMessage(String.format("Your Champion rank rose to %s!", rankName(next.rank)));
         onChampionsChanged(chr);
     }
 

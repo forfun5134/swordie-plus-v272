@@ -118,6 +118,7 @@ public class Kanna extends Job implements ActorOwner {
     public static final int SOUL_SHATTER_DANCE = 42121000;
     public static final int SPIRIT_CHAINS = 42121001;
     public static final int HEART_WRECK_TALISMAN = 42121002;
+    public static final int HEART_WRECK_TALISMAN_ATTACK = 42121023;
     public static final int SUMMON_OROCHI = 42121003;
     public static final int CALL_OF_UNITY = 42121008;
     public static final int ORDER_EXECUTE = 42121009;
@@ -130,6 +131,7 @@ public class Kanna extends Job implements ActorOwner {
     public static final int TRUE_NAME_REVELATION = 42121054;
 
     // HEXA / 6th
+    public static final int HEXA_HEART_WRECK_TALISMAN_ATTACK = 42141002;
     public static final int HEXA_SUMMON_ONI = 42141003;
     public static final int HEXA_CELESTIAL_STRIKE = 42141004;
     public static final int HEXA_LEAPING_STRIKE = 42141005;
@@ -856,6 +858,31 @@ public class Kanna extends Job implements ActorOwner {
     }
 
 
+    /**
+     * Heart-Wreck Talisman's field hits mark every monster it hits: more damage taken from the Shikigami, x% for time
+     * sec, carried by the attack skill.
+     */
+    private void heartWreckMark(AttackInfo attackInfo) {
+        Option o = heartWreckMark(attackInfo.skillId, attackInfo.slv);
+        if (o == null || chr.getField() == null || attackInfo.mobAttackInfo.isEmpty()) {
+            return;
+        }
+        DebuffUtil.applyDebuffOnMobs(chr, MobStat.KannaAddAttack, o, attackInfo.getMobIds());
+    }
+
+    static Option heartWreckMark(int skillId, int slv) {
+        SkillInfo si = SkillData.getSkillInfoById(skillId);
+        if (si == null) {
+            return null;
+        }
+        int level = Math.max(1, slv);
+        Option o = new Option();
+        o.nOption = si.getValue(x, level);
+        o.rOption = skillId;
+        o.tOption = si.getValue(time, level);
+        return o;
+    }
+
     @Override
     public void handleLevelUp() {
         // the character's world decides, read once before the level-up changes anything
@@ -891,6 +918,10 @@ public class Kanna extends Job implements ActorOwner {
                 break;
             case SPIRIT_CHAINS:
                 spiritChains(attackInfo);
+                break;
+            case HEART_WRECK_TALISMAN_ATTACK:
+            case HEXA_HEART_WRECK_TALISMAN_ATTACK:
+                heartWreckMark(attackInfo);
                 break;
         }
         super.handleAttack(c, attackInfo);

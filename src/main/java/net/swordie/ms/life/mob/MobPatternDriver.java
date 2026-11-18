@@ -79,9 +79,6 @@ public final class MobPatternDriver {
         }
         return m;
     });
-    // Contributed by Arixal (from GitLab).
-    // Mob.wz, opened on first use and kept: its images are only parsed while being read
-    private static WzFile mobWz;
 
     /** Per-monster state. */
     static final class State {
@@ -206,7 +203,7 @@ public final class MobPatternDriver {
         List<PatternInfo> ready = new ArrayList<>();
         for (PatternInfo p : set) {
             long at = st.readyAt.computeIfAbsent(p.id(), k -> st.spawnedAt + p.startCooltimeMs());
-            if (at + CLIENT_CLOCK_SLACK_MS <= now) {
+            if (!p.serverOrdered() && at + CLIENT_CLOCK_SLACK_MS <= now) {
                 ready.add(p);
             }
         }
@@ -468,18 +465,17 @@ public final class MobPatternDriver {
         return link == null ? null : link.toString();
     }
 
+    // Contributed by Arixal (from GitLab).
     /**
-     * Runs read on the template's Mob.wz image and lets its parsed tree go again. A monster's image is read a few
-     * times at most (the results are cached), and all images share one file position, so reads take turns.
+     * Runs read on the template's Mob.wz image alone and lets its parsed tree go again. A monster's image is read a
+     * few times at most (the results are cached); reads take turns, as a binary Mob.wz is opened once and shared.
      *
      * @return what read returned, or none if the image isn't there or can't be read
      */
-    private static synchronized <T> T readMob(int templateId, T none, Function<WzObject<?, ?>, T> read) {
+    static synchronized <T> T readMob(int templateId, T none, Function<WzObject<?, ?>, T> read) {
         try {
-            if (mobWz == null) {
-                mobWz = new WzFile(ServerConstants.WZ_DIR + "/Mob.wz");
-            }
-            WzObject<?, ?> image = mobWz.getChild(String.format("%07d.img", templateId));
+            WzObject<?, ?> image = WzFile.image(ServerConstants.WZ_DIR + "/Mob.wz",
+                    String.format("%07d.img", templateId));
             if (image == null) {
                 return none;
             }

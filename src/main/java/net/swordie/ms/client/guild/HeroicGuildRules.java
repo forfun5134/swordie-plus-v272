@@ -1,5 +1,6 @@
 package net.swordie.ms.client.guild;
 
+import net.swordie.ms.client.jobs.common.GuildSkillHandler;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.world.WorldType;
 import java.util.*;
@@ -26,6 +27,7 @@ public final class HeroicGuildRules {
         add(m,91000029,1,10,Map.of(),Map.of(BaseStat.nbd,12));
         add(m,91000033,1,20,Map.of(),Map.of(BaseStat.str,40,BaseStat.dex,40,BaseStat.inte,40,BaseStat.luk,40,BaseStat.mhp,2000));
         add(m,91001016,1,5,Map.of(),Map.of()); // movement
+        add(m,GuildSkillHandler.SHARENIAN_DEMON_MOUNT,1,30,Map.of(),Map.of());
         for(int id=91001022;id<=91001025;id++)add(m,id,15,0,Map.of(),Map.of()); // active Noblesse effects
         if(heroic) {
             add(m,91000016,1,5,Map.of(),Map.of(BaseStat.arc,30)); // plus 25 Star Force, computed separately

@@ -7,9 +7,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * CField_Limbo (client 0x14279dc70): LIMBO_FIELD_RESULT. Spirit Purification energy (0 to 100, full lets the
+ * CField_Limbo (272 switch 0x142b64ab0): LIMBO_FIELD_RESULT. Spirit Purification energy (0 to 100, full lets the
  * Interact key purify) and the risk gauge (0 to 1000). Phase: 0 for field type 380, 1 for 381/382/384, 2 for 383;
  * the client ignores a packet for another phase. Erosion is the field's player gauge list (FIELD_PLAYER_GAUGE_LIST).
+ * 272 added type 3 (int, a second gauge value at 0x142a3e390) and moved 271.5's types 3 and up one higher.
  */
 public class LimboFieldPacket {
 
@@ -17,9 +18,9 @@ public class LimboFieldPacket {
         Init(0),
         Energy(1),
         Risk(2),
-        TurnSoon(3),
-        Turn(4),
-        PlatformsRestored(12),
+        TurnSoon(4),
+        Turn(5),
+        PlatformsRestored(13),
         ;
 
         private final int val;

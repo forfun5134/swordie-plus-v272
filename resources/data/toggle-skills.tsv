@@ -1,0 +1,118 @@
+# Toggle skills (String.wz "Can be toggled On/Off", "press the skill key again", or a cast that is on until cast again)
+# and how each keeps its state between logins. Read by ToggleSkillMemory; plans/v272/toggle-skills.md has the full list.
+# store: tsm = the cast puts a temp stat with no duration; on at logout -> cast again at the next login (toggle_skills_kept)
+#        questex = the client's own quest record keeps it already (right-click toggles 1544, Sol Janus 21770, ...)
+#        none = not kept, the note says why
+# kind: onoff, or mode = the value of `stat` (nOption) is kept too and the login cast is repeated until it matches
+skill	name	kind	store	stat	note
+1301013	Evil Eye	onoff	tsm
+1321020	Accept Final Pact	onoff	tsm
+1210014	Parashock Guard	onoff	tsm
+2101010	Ignite	onoff	tsm
+2141007	HEXA Ignite	onoff	tsm
+2121054	Inferno Aura	onoff	tsm
+2141006	HEXA Inferno Aura	onoff	tsm
+2111007	Teleport Mastery (Fire/Poison)	onoff	tsm
+2201009	Absolute Zero Aura	onoff	tsm
+2211007	Teleport Mastery (Ice/Lightning)	onoff	tsm
+2221045	Teleport Mastery - Range	onoff	tsm
+2311007	Teleport Mastery (Bishop)	onoff	tsm
+2321054	Righteously Indignant	onoff	tsm
+2311001	Dispel	onoff	none		our cast puts no stat (nothing is on to keep)
+3101009	Quiver Cartridge	mode	tsm	QuiverCatridge	1 Magic Arrows, 2 Blood Arrows (Enchanted Quiver)
+3141005	HEXA Quiver Cartridge	mode	tsm	QuiverCatridge	1 Magic Arrows, 2 Blood Arrows
+3111015	Speed Mirage	onoff	tsm
+3141013	HEXA Speed Mirage	onoff	tsm
+3321042	Curse Enchant Force	onoff	tsm
+400031053	Silhouette Mirage	onoff	tsm
+500061016	Silhouette Mirage (6th)	onoff	none		no cast handling of its own
+400031000	Guided Arrow	onoff	none		summon-like, no cast handling
+4211003	Pick Pocket	onoff	tsm
+4221018	Blood Money	onoff	tsm
+5011007	Call Monkey	onoff	tsm
+5311004	Forty Winks	onoff	tsm
+5221029	Tempest Bombardment	onoff	none		our cast puts no stat
+5241009	HEXA Tempest Bombardment	onoff	none		no cast handling
+400051015	Lord of the Deep	onoff	tsm
+11001024	Falling Moon	onoff	tsm
+11001025	Rising Sun	onoff	tsm
+11100031	Equinox Cycle	onoff	tsm
+12121043	Orbital Flame - Range	onoff	tsm
+13001022	Storm Elemental	onoff	tsm
+13101022	Trifling Wind I	onoff	none		our cast puts no stat
+13141001	HEXA Trifling Wind	onoff	none		our cast puts no stat
+14001027	Shadow Bat	onoff	tsm
+14121016	Ravenous Bat	onoff	tsm
+14141004	HEXA Shadow Bat	onoff	tsm
+14141012	HEXA Ravenous Bat	onoff	tsm
+14111030	Darkness Ascending	onoff	tsm
+15001022	Lightning Elemental	onoff	tsm
+400051044	Lightning God Spear Strike	onoff	none		our cast puts no stat
+20051288	Heart Grown Fonder	onoff	none		no cast handling
+21101005	Drain	onoff	tsm
+21101006	Snow Charge	onoff	tsm
+23111008	Elemental Knights	onoff	tsm
+23141013	HEXA Elemental Knights	onoff	tsm
+23141014	HEXA Elemental Knights	onoff	none		part of 23141013, not cast by key
+23141015	HEXA Elemental Knights	onoff	none		part of 23141013, not cast by key
+23141016	HEXA Elemental Knights	onoff	none		part of 23141013, not cast by key
+25101009	Fox Spirits	onoff	tsm
+25141001	HEXA Fox Spirits	onoff	tsm
+25111209	Summon Other Spirit	onoff	tsm
+32001016	Hasty Aura	onoff	tsm
+32101009	Draining Aura	onoff	tsm
+32111012	Blue Aura	onoff	tsm
+32121017	Dark Aura	onoff	tsm
+32121018	Weakening Aura	onoff	tsm
+32001014	Condemnation	onoff	tsm
+32141000	HEXA Condemnation	onoff	tsm
+32111021	Teleport Boost	onoff	tsm
+32141005	HEXA Dark Shock	onoff	tsm
+33001001	Jaguar Rider	onoff	tsm
+33111009	Backstep	onoff	tsm
+35001002	Humanoid Mech	onoff	tsm
+35111003	Tank Mech	onoff	tsm
+35141011	Robo Conversion: CB-P1	onoff	tsm
+36001005	Salvo System	onoff	tsm
+36141009	HEXA Salvo System	onoff	tsm
+42111005	[Order] Standby	onoff	tsm
+51121006	Roiling Soul	onoff	tsm
+60001216	Realign: Defender Mode	onoff	tsm
+60001217	Realign: Attacker Mode	onoff	tsm
+61101002	Tempest Blades	onoff	none		summons swords that the next press fires: not a lasting mode
+61141006	HEXA Tempest Blades	onoff	none		summons swords that the next press fires
+61141007	HEXA Tempest Blades	onoff	none		summons swords that the next press fires
+63101005	Dragon Fang	onoff	tsm
+63141013	HEXA Dragon Fang	onoff	tsm
+63111009	Lasting Grudge	onoff	tsm
+63141022	HEXA Lasting Grudge	onoff	tsm
+110001501	Bear Mode	onoff	tsm
+110001502	Snow Leopard Mode	onoff	tsm
+110001503	Hawk Mode	onoff	tsm
+110001504	Cat Mode	onoff	tsm
+151100006	Aether Forge	onoff	tsm
+151140006	HEXA Aether Forge	onoff	tsm
+151100013	Aetherial Arms	onoff	tsm
+151140003	HEXA Aetherial Arms	onoff	tsm
+154111000	Summon Chakri	onoff	tsm
+154111007	Void Enhance	onoff	tsm
+155111207	Vengeful Hate	onoff	none		our cast puts no stat
+155141034	HEXA Vengeful Hate	onoff	none		our cast puts no stat
+170011002	Accompany	onoff	none		no cast handling
+172111006	Sneak Attack	onoff	none		our cast puts no stat
+172121003	Peck	onoff	none		our cast puts no stat
+172141001	HEXA Sneak Attack	onoff	none		our cast puts no stat
+172141004	HEXA Peck	onoff	none		our cast puts no stat
+175111004	Secret Art: Qi Projection	onoff	none		timed in our cast
+175111011	Secret Art: Qi Projection	onoff	none		part of 175111004
+175141016	HEXA Secret Art: Qi Projection	onoff	none		timed in our cast
+175141017	HEXA Secret Art: Qi Projection	onoff	none		part of 175141016
+175141018	HEXA Secret Art: Qi Projection	onoff	none		part of 175141016
+182001003	Starlight	onoff	tsm
+182001007	Starlight	onoff	none		part of 182001003
+192111012	Sally	onoff	none		a summon command; summons are not kept over a relog
+121001005	Battle Stance	onoff	none		no cast handling
+121002002	Beast Breathing Fifth Fang: Crazy Cutting	onoff	none		no cast handling
+400011010	Demonic Frenzy	onoff	tsm
+500001005	Sol Hecate	onoff	questex		pactum in quest record 21770
+500001000	Sol Janus	mode	questex		Dusk/Dawn in quest record 21770 (key 500001000)

@@ -1168,14 +1168,16 @@ public class Field {
         if (!isTradable) {
             broadcastPacket(DropPool.dropEnterField(drop, posFrom, 0, DropEnterType.FadeAway));
         } else if (drop.getItem() != null && ItemConstants.isCollisionLootItem(drop.getItem().getItemId())) {
-            // Check for collision items such as exp orbs from combo kills
-            if (drop.isInstanced()) {
-                var chrForInstance = getCharByID(drop.getOwnerID());
-                if (chrForInstance != null) {
-                    chrForInstance.write(DropPool.dropEnterFieldCollisionPickUp(drop, posFrom, 0));
+            // GMS sends an orb twice: floating in, then as it lies
+            for (DropEnterType enterType : new DropEnterType[]{DropEnterType.Floating, DropEnterType.Default}) {
+                if (drop.isInstanced()) {
+                    var chrForInstance = getCharByID(drop.getOwnerID());
+                    if (chrForInstance != null) {
+                        chrForInstance.write(DropPool.dropEnterFieldCollisionPickUp(drop, enterType, posFrom, 0));
+                    }
+                } else {
+                    broadcastPacket(DropPool.dropEnterFieldCollisionPickUp(drop, enterType, posFrom, 0));
                 }
-            } else {
-                broadcastPacket(DropPool.dropEnterFieldCollisionPickUp(drop, posFrom, 0));
             }
         } else {
             if (drop.isInstanced()) {

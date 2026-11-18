@@ -14,6 +14,13 @@ public final class V271MobStat {
 
     /** The v272 reader (0x140e04a90) has one more n/r/t stat at bit 94: every bit from there on moved up by one. */
     private static final int STATS_ADDED_AT_V272_BIT_94 = 1;
+    /**
+     * The third surviving stat of v265 0x68..0x6e, a plain n/r/t stat at v271 bit 96: GMS sets it with Heart-Wreck
+     * Talisman's attack (n = x, r = the attack skill, t = time). The client gives it no name; KannaAddAttack is the
+     * v265 stat of that range it is filed under.
+     */
+    private static final int KANNA_ADD_ATTACK_V265 = 0x6b;
+    private static final int KANNA_ADD_ATTACK_V271 = 96;
 
     /** v271 bit of a v265 bit, or -1 when v271 has no such stat or the mapping is not known. */
     public static int bit(int v265) {
@@ -56,8 +63,11 @@ public final class V271MobStat {
         if (v265 <= 0x67) {
             return v265 - 10;
         }
+        if (v265 == KANNA_ADD_ATTACK_V265) {
+            return KANNA_ADD_ATTACK_V271 + STATS_ADDED_AT_V272_BIT_94;
+        }
         if (v265 <= 0x6e) {
-            return -1; // four of 0x68..0x6e were dropped (0x6d one of them); the other three are not placed
+            return -1; // four of 0x68..0x6e were dropped (0x6d one of them); two of the other three are not placed
         }
         if (v265 <= 0x8d) {
             return v265 - 14 + STATS_ADDED_AT_V272_BIT_94;

@@ -98,8 +98,9 @@ public class GuildCreateGoldenTest {
     private static final int GMS_GUILD_ID = 0xE218;
     private static final int GMS_CHAR_ID = 0x5F8A6;
     private static final int GMS_MARK_GUILD_ID = 0xDA15;
+    /** The sample's world: its session (1622 Channel 1.txt) logged in with SELECT_WORLD 0x2D. */
+    private static final int GMS_MARK_WORLD = 0x2D;
     private static final int GMS_CHECK_IN_DATE = 20261112;
-    private static final int[] WORLD = {6, 4};
     private static final int[] COMMITMENT_TIME = {22, 8};
     private static final int[] FIRST_INT = {6, 4};
     private static final String GMS_MARK =
@@ -164,11 +165,12 @@ public class GuildCreateGoldenTest {
     @Test
     public void customMarkV272() {
         Guild guild = guild(GMS_MARK_GUILD_ID, GMS_CHAR_ID);
+        guild.setWorldID(GMS_MARK_WORLD);
         guild.setCustomMarkType(1);
         guild.setCustomMark(bytes(GMS_MARK));
         String expected = "E500A50000002D00000015DA000001E9000000" + GMS_MARK + "01000000";
         int[] version = {expected.length() / 2 - 4, 4};
-        assertSame(expected, WvsContext.guildResult(GuildResult.customMark(guild)), WORLD, version);
+        assertSame(expected, WvsContext.guildResult(GuildResult.customMark(guild)), version);
     }
 
     @Test

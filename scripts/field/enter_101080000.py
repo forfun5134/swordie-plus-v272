@@ -25,7 +25,7 @@ if sm.hasQuest(ONWARD_TO_SOUTH_FOREST):
     sm.sendDelay(2000)
     sm.sendNext("Ugh...")
     sm.sendSay("It's kind of scary, but...")
-    sm.showFadeTransition(0, 1000, 3000)
+    sm.showFadeTransition(1000, 0, 3000)
     sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
     sm.moveCamera(True, 0, 0, 0)
     sm.sendDelay(300)

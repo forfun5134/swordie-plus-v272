@@ -242,10 +242,10 @@ public class UserHandler {
 
     @Handler(op = InHeader.USER_OPEN_QUICK_MOVE_REQUEST)
     public static void handleUserOpenQuickMoveRequest(Char chr, InPacket inPacket) {
-        // the short echoes the flag of the last SET_QUICK_MOVE_INFO, not open/close; the client opens its list
-        // whenever the reply leaves it non-empty, so always send the current list (as GMS)
+        // the short echoes the flag of the last SET_QUICK_MOVE_INFO. GMS v272 answers a single 00 every time (11 of 11); client 0x144f1f4e0 then opens the panel with the list the
+        // last SET_QUICK_MOVE_INFO gave it (non-empty)
         inPacket.decodeShort();
-        chr.write(FieldPacket.userOpenQuickMove(true, chr.getAvailableQuickMoves()));
+        chr.write(FieldPacket.userOpenQuickMove());
     }
 
     @Handler(op = InHeader.USER_GROWTH_HELPER_REQUEST)

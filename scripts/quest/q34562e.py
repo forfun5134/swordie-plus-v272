@@ -29,7 +29,7 @@ sm.sendSay("#face0#After the World Tree incident, he's been pretty obsessive abo
 sm.sendSay("#face0#I'm as surprised as you that he knew about a place like this! But I'm sure he'll explain everything when you talk to him. Hopefully.")
 sm.sendSay("#face0#Our communication uplink is on the ship. Was on the ship. I hope it still exists. And Shubert and Melange too.")
 sm.completeQuestNoCheck(parentID)
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 256000, -256, -129, -129)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)

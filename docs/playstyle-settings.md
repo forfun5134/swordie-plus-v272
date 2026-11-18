@@ -46,7 +46,7 @@ Heroic world starts from the Heroic preset).
 | `tera_burning` | off | on | **new** (v272) - Tera Burning for new Challenger World characters: +2 levels per level up from 10 to 200, up to 3 characters per account, no burn used (character select Burning button, `@burning tera`). Only with `challenger_world` on. |
 | `challenger_world` | off | off; on in a Challenger world | **new** (v272) - this world is a Challenger World, see [Challenger World](#challenger-world-v272). A new world numbered as one of the client's Challenger worlds (48, 49 Challenger-Interactive, 52 Challenger-Heroic, 54; Etc.wz BurningTypeInfo/100) starts with it on. |
 | `challenger_leap_world` | -1 | -1 | **new** (v272) - the world a Challenger World character moves to in the season's World Leap; -1: no World Leap. |
-| `boss_ui_ignore_quests` | (GameConstants) | off | the boss window's teleport buttons work without story quests, for every character. |
+| `boss_ui_ignore_quests` | (GameConstants) | off | the boss window's teleport buttons and the boss entries (window Enter, entry NPCs) work without story quests, for every character. |
 | `arcane_skip` | on | off | Arcane River / Grandis story skip: Spiegelmann offers an outleveled area at the level up, and when talked to. |
 | `arcane_skip_symbols` | on | off | the skip also gives the area's symbol. |
 | `arcane_weekly_minigames` | off | off | Spirit Savior / Midnight Chaser instant clears. |
@@ -231,8 +231,8 @@ them for a later season.
 
 ## The shared rule (`ContentAccess`)
 `unlocksAll(chr)`: only bots that skip the stories (`ServerHooks.skipsStories`: journey and rebirth bots). Players go
-by quest. Used by: boss entry NPCs (`BossPrereqModule.needsPrereqs`), the boss window (`BossUiAccess.isBypassOn`, which
-also follows `boss_ui_ignore_quests`), Monster Park (`questGateOpen`), Princess No, the Cernium story start and the
+by quest. Used by: the boss window (`BossUiAccess.isBypassOn`, which also follows `boss_ui_ignore_quests`) and with it
+the boss entries (`BossPrereqModule.needsPrereqs`), Monster Park (`questGateOpen`), Princess No, the Cernium story start and the
 level-up unlocks (`LevelUnlockModule`).
 
 ## Queued (approved ideas, not built yet)

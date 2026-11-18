@@ -150,6 +150,15 @@ public class HeroicGuildRulesTest {
         for(int id:new int[]{91000016,91000042,91000008})
             assertNull(id+"",g.getSkillById(id));
     }
+    // Skill.wz 9100.img/91001036 reqGuildLv 30; GMS v272 level-30 guilds hold it at 1 (Erel Light.txt 18:52:48.327)
+    @Test public void levelThirtyBringsTheDemonMountInBothWorlds() {
+        for(var world:List.of(WorldType.Normal,WorldType.Reboot)) {
+            Guild g=guild(world);g.setLevel(29);g.syncLevelSkills(false);
+            assertNull(world+"",g.getSkillById(91001036));
+            g.setLevel(30);g.syncLevelSkills(false);
+            assertEquals(world+"",1,g.getSkillById(91001036).getLevel());
+        }
+    }
     @Test public void aLevelUpGrantsThatLevelsSkills() {
         Guild g=guild(WorldType.Reboot);g.setLevel(4);g.syncLevelSkills(false);
         assertNull(g.getSkillById(91000042));

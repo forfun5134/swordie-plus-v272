@@ -2242,6 +2242,7 @@ public class ItemConstants {
             case GameConstants.PURPLE_EXP_ORB_ID: // Purple
             case GameConstants.RED_EXP_ORB_ID: // Red
             case GameConstants.GOLD_EXP_ORB_ID: // Gold
+            case GameConstants.ELITE_CHAMPION_ORB:
                 return true;
 
             default:

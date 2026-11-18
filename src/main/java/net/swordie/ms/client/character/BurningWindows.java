@@ -23,7 +23,7 @@ public final class BurningWindows {
     public record Window(Kind kind, int clientType, int minLevel, int zeroMinLevel, int maxLevel, int extraLevels,
                          int startMin, int startMax, int maxChars, LocalDateTime start, LocalDateTime end,
                          int startRecord, String startRecordKey, boolean challengerOnly, int skill,
-                         Set<Integer> allowWorlds, String season) {
+                         Set<Integer> allowWorlds, String season, LocalDateTime giftsUseBy) {
 
         public boolean hasStartRange() {
             return startMin > 0 && startMax > 0;
@@ -45,7 +45,8 @@ public final class BurningWindows {
                     r.i("max_level"), r.i("extra_levels", 0), r.i("start_min", 0), r.i("start_max", 0),
                     r.i("max_chars", 0), parse(r.str("start")), parse(r.str("end")), r.i("start_record", 0),
                     r.str("start_record_key").trim(), r.b("challenger_only"), r.i("skill", 0),
-                    worlds(r.str("allow_worlds")), r.str("season").trim()));
+                    worlds(r.str("allow_worlds")), r.str("season").trim(),
+                    r.has("gifts_use_by") ? parse(r.str("gifts_use_by")) : parse(r.str("end"))));
         }
         return m;
     });

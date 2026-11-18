@@ -259,6 +259,7 @@ public class Kain extends Job {
     public static final int INCARNATION_2 = 80003017;
     public static final int WEST_PASSAGEWAY_1F_FIELD = 410000401;
 
+    private static final int STACK_TIMER_RESTARTED = 0;
     private Map<Integer, Integer> kainStackSkills = new HashMap<>(); // <SkillId, CurStack>
     private int advDeathBlessingKillCount = 0;
 
@@ -1322,7 +1323,7 @@ public class Kain extends Job {
 
     private void sendStackOverTimeSkillIncrease(int skillId, int curStack, int maxStack) {
         var cooltime = getCooltimeBySkillId(skillId) * 1000;
-        chr.write(UserLocal.kainStackOverTimeSkillIncreaseResult(skillId, curStack, maxStack, cooltime));
+        chr.write(UserLocal.kainStackOverTimeSkillIncreaseResult(skillId, STACK_TIMER_RESTARTED, curStack, maxStack, cooltime));
         chr.addSkillCoolTime(-skillId, cooltime);
     }
 
@@ -1345,8 +1346,10 @@ public class Kain extends Job {
         if (curStack > 0) {
             curStack--;
             kainStackSkills.put(skillId, curStack);
-            var cooltime = hasMaxStack ? getCooltimeBySkillId(skillId) * 1000 : (int) chr.getRemainingCoolTime(-skillId);
-            chr.write(UserLocal.kainStackOverTimeSkillIncreaseResult(skillId, curStack, maxStack, cooltime));
+            var fullCooltime = getCooltimeBySkillId(skillId) * 1000;
+            var cooltime = hasMaxStack ? fullCooltime : (int) chr.getRemainingCoolTime(-skillId);
+            var timerElapsed = hasMaxStack ? STACK_TIMER_RESTARTED : Math.max(0, fullCooltime - cooltime);
+            chr.write(UserLocal.kainStackOverTimeSkillIncreaseResult(skillId, timerElapsed, curStack, maxStack, cooltime));
             if (hasMaxStack) {
                 chr.addSkillCoolTime(-skillId, cooltime);
             }

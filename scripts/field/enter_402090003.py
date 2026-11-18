@@ -157,7 +157,7 @@ sm.setInnerOverrideSpeakerTemplateID(3001500) # Ark
 sm.sendNext("#face0#(I can't remember anything after I lost consciousness, but somehow I found my way back to the caravan.)")
 sm.sendSay("#face0#(Mar is safe, but what was all that chaos about?)")
 sm.sendDelay(2000)
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)

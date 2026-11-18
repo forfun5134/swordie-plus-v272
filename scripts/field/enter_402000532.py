@@ -67,7 +67,7 @@ sm.setInnerOverrideSpeakerTemplateID(3001307) # Dean
 sm.sendSay("#face2#I know you just saved me and all, but would you defeat the faulty robots and get my stuff back too?")
 sm.setInnerOverrideSpeakerTemplateID(3001350) # Illium
 sm.sendSay("#face8#Well...")
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)

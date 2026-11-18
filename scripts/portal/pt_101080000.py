@@ -15,7 +15,7 @@ if sm.hasQuest(ONWARD_TO_SOUTH_FOREST):
     sm.hideUser(True)
     sm.blind(True, 255, 0, 0, 0, 500)
     sm.sendDelay(500)
-    sm.showFadeTransition(0, 1000, 3000)
+    sm.showFadeTransition(1000, 0, 3000)
     sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
     sm.moveCamera(True, 0, 0, 0)
     sm.sendDelay(300)

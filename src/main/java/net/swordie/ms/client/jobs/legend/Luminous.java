@@ -22,6 +22,7 @@ import net.swordie.ms.constants.SkillChangeConstants;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.AssistType;
 import net.swordie.ms.enums.MoveAbility;
+import net.swordie.ms.handlers.user.ClientRecordHandler;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.AffectedArea;
 import net.swordie.ms.life.Summon;
@@ -108,9 +109,70 @@ public class Luminous extends Job {
     public static final int HEXA_APOCALYPSE = 27141004;
     public static final int DESTROYED_TEMPLE_OF_TIME_ENTRANCE_FIELD = 927020000;
 
+    public static final int LIGHT_AFFINITY = 27000106;
+    public static final int DARK_AFFINITY = 27000207;
+    public static final int SYLVAN_LANCE = 27101100;
+
+    /** The tutorial's Light or Dark choice; Sojourn's End (25530) needs route=0, Containing Darkness (25560) route=1. */
+    public static final int ROUTE_RECORD = 25505;
+    private static final String ROUTE_KEY = "route";
+    private static final String LIGHT_ROUTE = "0";
+    private static final String DARK_ROUTE = "1";
+    private static final int ROUTE_SKILL_LEVEL = 1;
+    // what GMS sends at the 1st job after the choice, in its order (Luminous Light 2 21:12:53.735, Dark 2 21:14:12.211)
+    private static final int[] LIGHT_ROUTE_SKILLS = {SUNFIRE, ECLIPSE, INNER_LIGHT, FLASH_BLINK, FLASH_SHOWER,
+            LIGHT_AFFINITY, SYLVAN_LANCE, PRESSURE_VOID};
+    private static final int[] DARK_ROUTE_SKILLS = {SUNFIRE, ECLIPSE, INNER_LIGHT, FLASH_BLINK, ABYSSAL_DROP,
+            DARK_AFFINITY, SYLVAN_LANCE, PRESSURE_VOID};
+
     private static final int[] addedSkills = new int[]{
             EQUILIBRIUM,
     };
+
+    /** @return whether the character's recorded Light/Dark choice is Dark (no choice recorded: Light) */
+    public static boolean isDarkRoute(Char chr) {
+        var quest = chr.getQuestManager().getQuestById(ROUTE_RECORD);
+        return quest != null && DARK_ROUTE.equals(quest.getProperty(ROUTE_KEY));
+    }
+
+    /** @return whether the character has a Light/Dark choice recorded */
+    public static boolean hasRoute(Char chr) {
+        var quest = chr.getQuestManager().getQuestById(ROUTE_RECORD);
+        return quest != null && quest.getProperty(ROUTE_KEY) != null;
+    }
+
+    public static void setRoute(Char chr, boolean dark) {
+        ClientRecordHandler.setQuestEx(chr, ROUTE_RECORD, ROUTE_KEY + "=" + (dark ? DARK_ROUTE : LIGHT_ROUTE));
+    }
+
+    /**
+     * The skills the tutorial's Light or Dark choice gives with the 1st job (the attack is hidden in the skill window
+     * until it's learned), and the choice's record. Skills already at that level or higher keep their levels.
+     */
+    public static void startRoute(Char chr, boolean dark) {
+        for (int id : dark ? DARK_ROUTE_SKILLS : LIGHT_ROUTE_SKILLS) {
+            Skill have = chr.getSkill(id);
+            if (have != null && have.getCurrentLevel() >= ROUTE_SKILL_LEVEL) {
+                continue;
+            }
+            SkillInfo si = SkillData.getSkillInfoById(id);
+            chr.addSkill(id, ROUTE_SKILL_LEVEL, si == null ? 0 : si.getMaxLevel()); // addSkill logs a missing skill
+        }
+        setRoute(chr, dark);
+    }
+
+    /**
+     * A Luminous at her 1st job or later with neither route attack (one that took the class with @job before @job
+     * gave them) gets her recorded route's skills.
+     */
+    public static void giveMissingRoute(Char chr) {
+        int job = chr.getJob();
+        if (!JobConstants.isLuminous(job) || job < JobConstants.JobEnum.LUMINOUS_1.getJobId()
+                || chr.hasSkill(FLASH_SHOWER) || chr.hasSkill(ABYSSAL_DROP)) {
+            return;
+        }
+        startRoute(chr, isDarkRoute(chr));
+    }
 
     private long lastBonusChain = 0;
     private String curChainEffectResolution = "";

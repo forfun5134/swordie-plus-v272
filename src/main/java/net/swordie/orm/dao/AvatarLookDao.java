@@ -46,6 +46,7 @@ public class AvatarLookDao implements SworDao<AvatarLook> {
                     "mixHairPercent, " +
                     "mixedFaceColor, " +
                     "mixFacePercent, " +
+                    "effectsetting, " +
                     "totems, " +
                     "ears, " +
                     "tail, " +
@@ -53,7 +54,7 @@ public class AvatarLookDao implements SworDao<AvatarLook> {
                     "unseenequips, " +
                     "petids, " +
                     "id " +
-                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         } else {
             query = "UPDATE avatarlook SET " +
                     "gender = ?," +
@@ -74,6 +75,7 @@ public class AvatarLookDao implements SworDao<AvatarLook> {
                     "mixHairPercent = ?," +
                     "mixedFaceColor = ?," +
                     "mixFacePercent = ?," +
+                    "effectsetting = ?," +
                     "totems = ?," +
                     "ears = ?," +
                     "tail = ?," +
@@ -101,6 +103,7 @@ public class AvatarLookDao implements SworDao<AvatarLook> {
                 avatarLook.getMixHairPercent(),
                 avatarLook.getMixedFaceColor(),
                 avatarLook.getMixFacePercent(),
+                avatarLook.getEffectSetting(),
                 InlinedIntArrayConverter.toDbColumn(avatarLook.getTotems()),
                 avatarLook.getEars(),
                 avatarLook.getTail(),
@@ -162,6 +165,7 @@ public class AvatarLookDao implements SworDao<AvatarLook> {
             al.setMixHairPercent(resultSet.getInt(alias + ".mixhairpercent"));
             al.setMixedFaceColor(resultSet.getInt(alias + ".mixedfacecolor"));
             al.setMixFacePercent(resultSet.getInt(alias + ".mixfacepercent"));
+            al.setEffectSetting(resultSet.getInt(alias + ".effectsetting"));
             al.setEars(resultSet.getInt(alias + ".ears"));
             al.setTail(resultSet.getInt(alias + ".tail"));
             al.setHairEquips(InlinedIntArrayConverter.fromDbColumn(resultSet.getString(alias + ".hairequips")));

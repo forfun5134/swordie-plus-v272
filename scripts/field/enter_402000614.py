@@ -169,7 +169,7 @@ if sm.hasQuest(AIRSHIP) and "e1=1" not in (sm.getQRValue(AIRSHIP) or ""):
     sm.playExclSoundWithDownBGM("Voice4.img/Ark/Mono/C/Male/7", 100)
     sm.sendDelay(1000)
     sm.createQuestWithQRValue(34924, "e1=1")
-    sm.showFadeTransition(0, 1000, 3000)
+    sm.showFadeTransition(1000, 0, 3000)
     sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
     sm.moveCamera(True, 0, 0, 0)
     sm.sendDelay(300)

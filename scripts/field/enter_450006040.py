@@ -38,7 +38,7 @@ if sm.hasQuest(34252):
     sm.sendSay("#face0#We cannot allow Arkarium to exploit Tana's power. \r\nQuickly! They're headed that way!")
     sm.setParam(57)
     sm.sendSay("Let's get moving then!")
-    sm.showFadeTransition(0, 1000, 3000)
+    sm.showFadeTransition(1000, 0, 3000)
     sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
     sm.moveCamera(True, 0, 0, 0)
     sm.sendDelay(300)

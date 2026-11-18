@@ -38,7 +38,7 @@ sm.setParam(36)
 sm.setInnerOverrideSpeakerTemplateID(3003500) # Ollie
 sm.sendSay("#face2#Argh! Nope, nope, still got her, still got her...!")
 sm.sendSay("#face2#What was that? Something just fell off of her...")
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 256000, 0, -30976, 316671)
 sm.sendDelay(300)
 sm.removeOverlapScreen(1000)

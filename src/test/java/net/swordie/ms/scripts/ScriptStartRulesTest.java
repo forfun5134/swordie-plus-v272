@@ -16,6 +16,8 @@ import static org.mockito.Mockito.spy;
 public class ScriptStartRulesTest {
 
     private static final int QUEST = 1234;
+    private static final int LIBAE = 9201875;
+    private static final int MAIN_HALL_ELEVATOR = 2;
     private final Char chr = spy(MockUtil.createChar());
     private final ScriptManagerImpl sm = new ScriptManagerImpl(chr);
 
@@ -35,5 +37,13 @@ public class ScriptStartRulesTest {
         assertEquals(QUEST, start.get("parentID"));
         Bindings given = sm.startBindings(QUEST, 0, "q1234s", ScriptType.Quest, Map.of("startQuest", false), null);
         assertEquals(false, given.get("startQuest"));
+    }
+
+    @Test
+    public void aPortalScriptSpeaksAsNoNpcAfterAnNpcTalk() {
+        sm.setStartSpeaker(LIBAE, ScriptType.Npc);
+        assertEquals(LIBAE, sm.getNpcScriptInfo().getTemplateID());
+        sm.setStartSpeaker(MAIN_HALL_ELEVATOR, ScriptType.Portal);
+        assertEquals(0, sm.getNpcScriptInfo().getTemplateID());
     }
 }

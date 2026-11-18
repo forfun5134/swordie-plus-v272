@@ -1,0 +1,51 @@
+# HEXA branch skills (Skill.wz 50000.img) and the 5th job skill each replaces on the quickslot: the client keeps
+# the branch skill on that skill's cooldown (272 client table 0x14122a110).
+skill	base	name
+500001015	400001010	Blitz Shield
+500001017	400001010	Blitz Shield
+500001019	400001010	Blitz Shield
+500001021	400001021	Arcane Overdrive
+500001022	400001021	Arcane Overdrive
+500001023	400001021	Arcane Overdrive
+500001024	400001012	Fury of the Wild
+500001026	400001012	Fury of the Wild
+500001028	400001012	Fury of the Wild
+500001030	400001023	Shadow Walker
+500001032	400001023	Shadow Walker
+500001034	400001023	Shadow Walker
+500001036	400001017	Pirate's Banner
+500001037	400001017	Pirate's Banner
+500001038	400001017	Pirate's Banner
+500001039	400001018	Phalanx Charge
+500001040	400001018	Phalanx Charge
+500001041	400001018	Phalanx Charge
+500001042	400001018	Phalanx Charge
+500001043	400001018	Phalanx Charge
+500001044	400001018	Phalanx Charge
+500001045	400001024	Freud's Wisdom
+500001048	400001024	Freud's Wisdom
+500001051	400001024	Freud's Wisdom
+500001054	400001024	Freud's Wisdom
+500001057	400001024	Freud's Wisdom
+500001060	400001024	Freud's Wisdom
+500001063	400001019	Resistance Infantry
+500001064	400001019	Resistance Infantry
+500001065	400001019	Resistance Infantry
+500001066	400001019	Resistance Infantry
+500001067	400001019	Resistance Infantry
+500001068	400001013	Defender of the Demon
+500001070	400001013	Defender of the Demon
+500001072	400001014	Might of the Nova
+500001074	400001014	Might of the Nova
+500001076	400001014	Might of the Nova
+500001078	400001014	Might of the Nova
+500001080	400001066	Transcendent
+500001106	400001065	Afterimage of the Otherworld
+500001107	400001037	Conversion Overdrive
+500001110	400001037	Conversion Overdrive
+500001113	400001037	Conversion Overdrive
+500001116	400001037	Conversion Overdrive
+500001119	400001061	Lotus Flower
+500001121	400001061	Lotus Flower
+500001123	400001061	Lotus Flower
+500001136	400001101	Demonic Wroth

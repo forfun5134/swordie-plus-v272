@@ -6,11 +6,13 @@ import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.connection.ClientText;
 import net.swordie.ms.connection.packet.QuickMoveInfo;
 import net.swordie.ms.enums.*;
+import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.util.Rect;
 import net.swordie.ms.util.Util;
 
 import java.util.*;
+import java.util.function.Supplier;
 
 /**
  * Created on 1/23/2018.
@@ -764,8 +766,6 @@ public class GameConstants {
     public static final int HARVEST_TIMER = 3; // every 3 minutes
     public static final int MAX_TRAIT_EXP = 93_596;
 
-    private static List<QuickMoveInfo> quickMoveInfos;
-
     public static final int EMOTICON_SLOTS = 28; // size of EMOTICONS
     public static final int EMOTICON_SHORTCUT_SLOTS = 10;
     public static final int[] EMOTICON_BASES = new int[] {
@@ -812,54 +812,31 @@ public class GameConstants {
         initTraitExp();
         initEnchantRates();
         initEnchantRatesSuperior();
-        initQuickMove();
         initGuildExp();
         initGatherDrops();
     }
 
     /** The Quick Move button's "Menu" entry (the boat NPC's icon): opens @menu (see MigrationHandler). */
     public static final int MENU_QUICK_MOVE_NPC = 9072302;
-    /** The Quick Move button's Dimensional Mirror entry. */
-    public static final int DIMENSIONAL_MIRROR_NPC = 9010022;
 
     /** Mr. Wang: a Portable Storage item with this NPC opens storage, not a shop */
     public static final int STORAGE_NPC = 1022005;
 
-    private static void initQuickMove() {
-        // GMS v265's list, in code order: the client gives each code its own icon and place, so leaving
-        // codes out shows as gaps. The Maple Administrator opens @menu.
-        String w = "#fcFFFFFFFF#", g = "#fcFFB7BFC5#";
-        quickMoveInfos = new ArrayList<>();
-        quickMoveInfos.add(QuickMoveInfo.gms(100, 9071003, 105, 0, "Monster Park",
-                "Move to " + w + "Monster Park" + g, "Characters Lv. 105 or higher can visit Monster Park.",
-                "quick_monsterPark", "mParkShuttle"));
-        quickMoveInfos.add(QuickMoveInfo.gms(101, 9031019, 10, 0, "Ardentmill",
-                "Move to the town of professions, " + w + "Ardentmill", "", "quick_MeisterVille", "meisterVilleNpc"));
-        quickMoveInfos.add(QuickMoveInfo.gms(102, 9010111, 0, 0, "Legion Coin Shop",
-                "Purchase various items from the " + w + "Legion Coin Shop" + g, "", "union_CoinShop", "NPC_unionShop"));
-        quickMoveInfos.add(QuickMoveInfo.gms(103, 9001212, 0, 0, "Crystals & Elixir",
-                "Sell " + w + "Intense Power Crystals" + g + " or purchase various " + w + "elixirs" + g, "",
-                "quick_Collecter", "quick_Collecter"));
-        quickMoveInfos.add(QuickMoveInfo.gms(104, 9030300, 0, 0, "Auction House",
-                "Use the " + w + "Auction House" + g, "", "quick_auctionMove", "auction_Enter"));
-        quickMoveInfos.add(QuickMoveInfo.gms(105, 9062008, 61, 0, "Meso Market",
-                "Exchange " + w + "Maple Points" + g + " and " + w + "Mesos" + g, "", "mesoMarketMove", "mesoMarket"));
-        quickMoveInfos.add(QuickMoveInfo.gms(106, DIMENSIONAL_MIRROR_NPC, 50, 0, "Dimensional Mirror",
-                "Select and enter " + w + "Grand Athenaeum" + g + ", or " + w + "Party Quests" + g, "",
-                "DivisionMirror", "unityPortal"));
-        quickMoveInfos.add(QuickMoveInfo.gms(107, 3003146, 0, 34120, "Symbol Express Pass",
-                "Use Spiegelmann's " + w + "Symbol Express Pass" + g,
-                "Characters that completed #qn34120# can use the Symbol Express Pass", "quickpath_symbol",
-                "npc_3003146"));
-        quickMoveInfos.add(QuickMoveInfo.gms(109, 9010000, 10, 0, "Maple Administrator",
-                "Talk with the " + w + "Maple Administrator" + g,
-                "Characters Lv. 105 or higher can visit Monster Park.", "quick_adminNPC", "mapleAdmin"));
-        quickMoveInfos.add(QuickMoveInfo.gms(110, 9070110, 10, 0, "Storage Room",
-                "Use the " + w + "Storage Room" + g, "", "quick_trunk", "9070110"));
-    }
+    /** The Quick Move button's entries: GMS v272's list (resources/data/quick-move-entries.tsv). */
+    private static final Supplier<List<QuickMoveInfo>> QUICK_MOVE_ENTRIES =
+            DataTable.cached("quick-move-entries", t -> {
+                List<QuickMoveInfo> entries = new ArrayList<>();
+                for (var r : t.rows()) {
+                    entries.add(QuickMoveInfo.gms(r.i("code"), r.i("npc"), r.i("level"), r.i("quest"), r.str("title"),
+                                    r.str("tooltip"), r.str("requirement"), r.str("gms_script"), r.str("run_script"))
+                            .withAfterNpc(r.i("after_npc"))
+                            .withRunNpc(r.i("run_npc", 0)));
+                }
+                return Collections.unmodifiableList(entries);
+            });
 
     public static List<QuickMoveInfo> getQuickMoveInfos() {
-        return quickMoveInfos;
+        return QUICK_MOVE_ENTRIES.get();
     }
 
     // EXP to the next level, index = level: the v271 client's own table (so the bar and the server agree).

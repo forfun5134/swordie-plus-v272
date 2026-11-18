@@ -66,6 +66,9 @@ public class Pathfinder extends Archer {
     public static final int CARDINAL_BURST_AMPLIFICATION = 3311013;
     public static final int BOUNTIFUL_BURST = 3310004;
     public static final int HEXA_BOUNTIFUL_BURST = 3341002;
+    public static final int HEXA_CARDINAL_BURST_CAST = 3341000;
+    public static final int HEXA_CARDINAL_BURST = 3341001;
+    public static final int HEXA_CARDINAL_TORRENT = 3341008;
     public static final int TRIPLE_IMPACT = 3311010;
     public static final int CARDINAL_TORRENT = 3311002;
     public static final int CARDINAL_TORRENT_SWEEP = 3311003;
@@ -149,6 +152,7 @@ public class Pathfinder extends Archer {
     private long lastRelicUnboundAttack = Long.MIN_VALUE;
     private static final int intervalRelicUnboundBurst = 1000; // ms
     public static final int HEXA_BOUNTIFUL_DELUGE = 3341005; // HEXA Bountiful Deluge
+    public static final int HEXA_CARDINAL_DELUGE = 3341004;
     public static final int HEXA_RAVEN = 3341024; // HEXA Shadow Raven
     public static final int HEXA_COMBO_ASSAULT_NONE = 3341016; // HEXA Combo Assault
     public static final int POTENTIAL_RELIC = 1353700;
@@ -375,9 +379,7 @@ public class Pathfinder extends Archer {
             relicCost(attackInfo.skillId);
         }
         if (hasHitMobs) {
-            if (attackInfo.skillId != CARDINAL_DELUGE
-                    && attackInfo.skillId != CARDINAL_DELUGE_AMPLIFICATION
-                    && attackInfo.skillId != CARDINAL_DELUGE_ADVANCED) {
+            if (!SkillConstants.isDelugeSkill(attackInfo.skillId)) {
                 relicChargeLogic(attackInfo.skillId);
             }
             if (SkillConstants.isCardinalForceSkill(attackInfo.skillId)) {
@@ -421,8 +423,9 @@ public class Pathfinder extends Archer {
             case CARDINAL_BURST:
             case CARDINAL_BURST_AMPLIFICATION:
             case CARDINAL_BURST_ADVANCED:
+            case HEXA_CARDINAL_BURST:
                 if (inDeluge()) {
-                    createBountifulForceAtoms(BOUNTIFUL_DELUGE);
+                    createBountifulForceAtoms(bountifulSkill(BOUNTIFUL_DELUGE, HEXA_BOUNTIFUL_DELUGE));
                 }
                 if (inTorrent()) {
                     o1.nOption = chr.getSkillStatValue(y, BOUNTIFUL_TORRENT);
@@ -670,12 +673,13 @@ public class Pathfinder extends Archer {
             case CARDINAL_DELUGE:
             case CARDINAL_DELUGE_AMPLIFICATION:
             case CARDINAL_DELUGE_ADVANCED:
+            case HEXA_CARDINAL_DELUGE:
                 relicChargeLogic(skillId);
                 Position position = inPacket.decodePosition();
                 byte mobSize = inPacket.decodeByte();
                 if (mobSize > 0) {
                     if (inBurst()) {
-                        createBountifulForceAtoms(BOUNTIFUL_BURST);
+                        createBountifulForceAtoms(bountifulSkill(BOUNTIFUL_BURST, HEXA_BOUNTIFUL_BURST));
                     }
                     if (inTorrent()) {
                         o1.nOption = chr.getSkillStatValue(y, BOUNTIFUL_TORRENT);
@@ -704,6 +708,7 @@ public class Pathfinder extends Archer {
                 break;
             case CARDINAL_TORRENT:
             case CARDINAL_TORRENT_ADVANCED:
+            case HEXA_CARDINAL_TORRENT:
                 if (getSwiftStrikeCharge() > 0) {
                     updateSwiftStrikeCharge(getSwiftStrikeCharge() - 1);
                 } else {
@@ -883,7 +888,7 @@ public class Pathfinder extends Archer {
         int xOffset = -50;
         int yOffset = -15;
         int yRand = 30;
-        if (skillID == CARDINAL_DELUGE_ADVANCED) {
+        if (skillID == CARDINAL_DELUGE_ADVANCED || skillID == HEXA_CARDINAL_DELUGE) {
             fae = ForceAtomEnum.CARDINAL_DISCHARGE_2;
             xOffset = -90;
             yOffset = -35;
@@ -911,6 +916,10 @@ public class Pathfinder extends Archer {
         chr.createForceAtom(fa);
     }
 
+    private int bountifulSkill(int skillID, int hexaSkillID) {
+        return chr.hasSkill(hexaSkillID) ? hexaSkillID : skillID;
+    }
+
     private void createBountifulForceAtoms(int skillID) {
         if (!chr.hasSkill(skillID)) {
             return;
@@ -925,7 +934,8 @@ public class Pathfinder extends Archer {
         if (mobList.size() <= 0 || !Util.succeedProp(proc)) {
             return;
         }
-        ForceAtomEnum fae = skillID == BOUNTIFUL_DELUGE ? ForceAtomEnum.BOUNTIFUL_DELUGE : ForceAtomEnum.BOUNTIFUL_BURST;
+        ForceAtomEnum fae = skillID == BOUNTIFUL_DELUGE || skillID == HEXA_BOUNTIFUL_DELUGE
+                ? ForceAtomEnum.BOUNTIFUL_DELUGE : ForceAtomEnum.BOUNTIFUL_BURST;
         List<Integer> targetList = new ArrayList<>();
         List<ForceAtomInfo> faiList = new ArrayList<>();
         int faCount = si.getValue(bulletCount, slv);

@@ -1,7 +1,7 @@
 # id 34943 (Contact Caravan), field 402000402
 sm.lockInGameUI(True, False)
 sm.removeAdditionalEffect()
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)
@@ -52,7 +52,7 @@ sm.setInnerOverrideSpeakerTemplateID(3001506) # Limbo
 sm.sendNext("#face1#Second Lieutenant Ark... So you were alive this whole time...")
 sm.sendSay("#face0#Ha... Haha... Hahaha...")
 sm.sendDelay(1500)
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)

@@ -366,12 +366,18 @@ public class Zero extends Job {
         ExtendSP esp = chr.getAvatarData().getCharacterStat().getExtendSP();
         esp.setSpToJobLevel(1, esp.getSpByJobLevel((byte) 1) + SP_PER_LEVEL); // Alpha
         esp.setSpToJobLevel(2, esp.getSpByJobLevel((byte) 2) + SP_PER_LEVEL); // Beta
-        Map<Stat, Object> stats = new HashMap<>();
+        Map<Stat, Object> batch = chr.getLevelUpStats();
+        Map<Stat, Object> stats = batch != null ? batch : new HashMap<>();
         stats.put(Stat.mhp, chr.getStat(Stat.mhp));
         stats.put(Stat.mmp, chr.getStat(Stat.mmp));
         stats.put(Stat.ap, (short) chr.getStat(Stat.ap));
         stats.put(Stat.sp, chr.getAvatarData().getCharacterStat().getExtendSP());
-        chr.write(WvsContext.statChanged(stats));
+        // only the form in use is healed: the idle form keeps its HP until it is tagged in
+        chr.heal(chr.getMaxHP(), false, false, 0, stats);
+        chr.healMP(chr.getMaxMP(), 0, stats);
+        if (batch == null) {
+            chr.write(WvsContext.statChanged(stats));
+        }
 
         // a reborn Zero levels through these again: the skills it has keep their levels
         switch (level) {
@@ -396,6 +402,8 @@ public class Zero extends Job {
                 addSkillIfMissing(FOCUSED_TIME, 1, 1);
                 break;
         }
+        levelUpMilestones(level);
+        chr.updateExpRate();
     }
 
     private void addSkillIfMissing(int skillId, int currentLevel, int masterLevel) {
@@ -623,10 +631,9 @@ public class Zero extends Job {
                         .filter(sfaa -> sfaa.getSkillID() == tileSkill && sfaa.getOwner() == chr)
                         .findFirst()
                         .orElse(null);
-                if (shadowFlashAA == null) {
-                    return;
+                if (shadowFlashAA != null) {
+                    chr.getField().removeLife(shadowFlashAA);
                 }
-                chr.getField().removeLife(shadowFlashAA);
                 break;
             }
             case TWIN_BLADES_OF_TIME_START_2:

@@ -30,6 +30,16 @@ public class GmsLoginTablesTest {
     }
 
     @Test
+    public void passListIsGmsBytes() {
+        List<OutPacket> packets = GmsLoginTables.packets(LoginContextPackets.Slot.BEFORE_LOGIN_MESSAGES);
+        Assert.assertEquals(1, packets.size());
+        PacketBytes.assertBytes("F5 00 04 00 00 00 00 00 00 00 46 B1 56 00 F8 A4 BF 07 03 90 01 00 08 00 70 61 73 73 49 74 65 6D"
+                + " 00 C0 CD AB F1 B8 DD 01 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"
+                + " 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 03 00 00 00"
+                + " 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00", packets.get(0));
+    }
+
+    @Test
     public void channelLoginLeavesOutTheChatCommandList() {
         for (LoginContextPackets.Slot slot : LoginContextPackets.channelSlots()) {
             for (OutPacket out : GmsLoginTables.packets(slot)) {

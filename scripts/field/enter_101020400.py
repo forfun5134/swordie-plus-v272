@@ -37,7 +37,7 @@ if JobConstants.isKinesis(sm.getChr().getJob()) and not sm.hasQuestCompleted(A_W
     sm.createFieldTextEffect("#fnﾳﾪﾴﾮﾰ￭ﾵ￱ ExtraBold##fs26#Ellinia, Maple World\r\n#fs14#- Magician Association -", 100, 2500, 4, 0, 0, 1, 4, 0, 0, 0)
     sm.zoomCamera(4000, 1000, 4000, -137, -100)
     sm.sendDelay(4000)
-    sm.showFadeTransition(0, 1000, 3000)
+    sm.showFadeTransition(1000, 0, 3000)
     sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
     sm.moveCamera(True, 0, 0, 0)
     sm.sendDelay(300)

@@ -84,6 +84,9 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -677,6 +680,78 @@ public class Mob extends Life {
 
     void setPatternState(MobPatternDriver.State patternState) {
         this.patternState = patternState;
+    }
+
+    // a mob the client moves itself: the facing of the last MOB_REQUEST_RESULT order (null before the first), the
+    // skill move it was sent and hasn't reported arrived, and until when its last answered attack runs (ms)
+    private volatile Boolean orderedLeft;
+    private final AtomicReference<MobSkillMove.Pending> skillMove =
+            new AtomicReference<>();
+    private final AtomicInteger skillMoveGen = new AtomicInteger();
+    private final AtomicLong requestedAttackUntil = new AtomicLong();
+
+    public Boolean getOrderedLeft() {
+        return orderedLeft;
+    }
+
+    public void setOrderedLeft(Boolean orderedLeft) {
+        this.orderedLeft = orderedLeft;
+    }
+
+    public MobSkillMove.Pending getSkillMove() {
+        return skillMove.get();
+    }
+
+    public void setSkillMove(MobSkillMove.Pending skillMove) {
+        this.skillMove.set(skillMove);
+    }
+
+    /** Starts scheduling a skill move: a move offered with an older number than the last one handed out is stale. */
+    public int nextSkillMoveGen() {
+        return skillMoveGen.incrementAndGet();
+    }
+
+    /**
+     * Sets the pending skill move if no skill move was scheduled after it (gen is from nextSkillMoveGen).
+     *
+     * @return whether this move is now the pending one
+     */
+    public synchronized boolean offerSkillMove(int gen, MobSkillMove.Pending move) {
+        if (gen != skillMoveGen.get()) {
+            return false;
+        }
+        skillMove.set(move);
+        return true;
+    }
+
+    /** Takes the pending skill move if it has this request number (once: a second call gets null). */
+    public MobSkillMove.Pending takeSkillMove(int requestNo) {
+        while (true) {
+            MobSkillMove.Pending cur = skillMove.get();
+            if (cur == null || cur.requestNo() != requestNo) {
+                return null;
+            }
+            if (skillMove.compareAndSet(cur, null)) {
+                return cur;
+            }
+        }
+    }
+
+    /**
+     * Starts a requested attack lasting lengthMs unless the last one still runs at now + slackMs.
+     *
+     * @return whether the attack was started
+     */
+    public boolean tryStartRequestedAttack(long now, long lengthMs, long slackMs) {
+        while (true) {
+            long until = requestedAttackUntil.get();
+            if (now + slackMs < until) {
+                return false;
+            }
+            if (requestedAttackUntil.compareAndSet(until, now + lengthMs)) {
+                return true;
+            }
+        }
     }
 
     /**
@@ -1622,6 +1697,11 @@ public class Mob extends Life {
         getSkillCooldowns().put(skillID | (slv << 16), nextUseableTime);
     }
 
+    /** Keeps the later of the skill's current cooldown end and the given one. */
+    public void extendSkillCooldown(int skillID, int slv, long nextUseableTime) {
+        getSkillCooldowns().merge(skillID | (slv << 16), nextUseableTime, Math::max);
+    }
+
     public void putAttackOnCooldown(int skillID, int delayForNextAttack) {
         getSkillCooldowns().put(-skillID, System.currentTimeMillis() + delayForNextAttack);
     }
@@ -2043,6 +2123,16 @@ public class Mob extends Life {
     }
 
     public boolean canUseSkill(MobSkill ms) {
+        // Gloom's area force and laser beam are cast by its helper after the eye opens, never picked at random
+        boolean gloomHelperSkill = ms.isOnlyOtherSkill()
+                && (getTemplateId() == BossConstants.GLOOM || getTemplateId() == BossConstants.GLOOM_HARD);
+        return (MobConstants.isZakumArm(getTemplateId()) || MobConstants.isZakumBody(getTemplateId()) || !ms.isOnlyFsm())
+                && !gloomHelperSkill
+                && isSkillReady(ms);
+    }
+
+    /** The skill level is in the data, not blocked, off cooldown, and the mob's HP is in the skill's range. */
+    public boolean isSkillReady(MobSkill ms) {
         MobSkillInfo msi = SkillData.getMobSkillInfoByIdAndLevel(ms.getSkillID(), ms.getLevel());
         if (msi == null) {
             // the mob lists a skill level that Skill.wz/MobSkill.img doesn't have (e.g. Hekaton's 207 level 5)
@@ -2050,16 +2140,14 @@ public class Mob extends Life {
         }
         int reqHp = msi.getSkillStatIntValue(MobSkillStat.hp);
         int minHp = msi.getSkillStatIntValue(MobSkillStat.minHP);
-        // skill exists, is off cooldown, and mob is between required hp percentage to cast skill
-        // Gloom's area force and laser beam are cast by its helper after the eye opens, never picked at random
-        boolean gloomHelperSkill = ms.isOnlyOtherSkill()
-                && (getTemplateId() == BossConstants.GLOOM || getTemplateId() == BossConstants.GLOOM_HARD);
-        return (MobConstants.isZakumArm(getTemplateId()) || MobConstants.isZakumBody(getTemplateId()) || !ms.isOnlyFsm())
-                && !gloomHelperSkill
-                && !isBlockedSkill(ms)
-                && hasSkillOffCooldown(ms.getSkillID(), ms.getLevel())
+        return isSkillFree(ms)
                 && (reqHp == 0 || getHpPerc() <= reqHp)
                 && getHpPerc() >= minHp;
+    }
+
+    /** Not blocked and off cooldown. */
+    public boolean isSkillFree(MobSkill ms) {
+        return !isBlockedSkill(ms) && hasSkillOffCooldown(ms.getSkillID(), ms.getLevel());
     }
 
     public int getMobSpawnerId() {

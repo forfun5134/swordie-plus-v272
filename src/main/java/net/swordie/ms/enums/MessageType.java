@@ -18,7 +18,7 @@ public enum MessageType {
     GIVE_BUFF_MESSAGE(9),
     GENERAL_ITEM_EXPIRE_MESSAGE(10),
     SYSTEM_MESSAGE(11),
-    UNK_MESSAGE(12),
+    COLOR_CHAT_MESSAGE(12), // 272 0x145fdc6a0 case 0xc: int chat type (above 0x3a read as 0xb), str; an empty str shows nothing
     QUEST_RECORD_EX_MESSAGE(13),
     WORLD_SHARE_RECORD_MESSAGE(14),
     ITEM_PROTECT_EXPIRE_MESSAGE(15),
@@ -39,6 +39,7 @@ public enum MessageType {
     EVOLVING_SYSTEM_MESSAGE_WITH_NAME(-1),
     CORE_INVEN_OPERATION_MESSAGE(-1),
     NX_RECORD_MESSAGE(31),
+    KEYED_RECORD_MESSAGE(32), // 272 0x145fdc6a0 case 0x20: int key, str (at most 255 chars) kept under the key (0x1407ca330)
     BLOCKED_BEHAVIOR_MESSAGE(-1),
     INC_WP_MESSAGE(-1),
     MAX_WP_MESSAGE(-1),

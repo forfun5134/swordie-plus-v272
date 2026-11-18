@@ -106,6 +106,8 @@ public class MessagePacket implements Encodable {
                 }
                 break;
             case NX_RECORD_MESSAGE:
+            case KEYED_RECORD_MESSAGE:
+            case COLOR_CHAT_MESSAGE:
                 outPacket.encodeInt(intValue);
                 outPacket.encodeString(strValue);
                 break;
@@ -281,6 +283,22 @@ public class MessagePacket implements Encodable {
         var packet = new MessagePacket(NX_RECORD_MESSAGE);
         packet.intValue = key;
         packet.strValue = value;
+        return packet;
+    }
+
+    /** a record the client keeps by key: int key, str key=value;... */
+    public static MessagePacket keyedRecordMessage(int key, String value) {
+        var packet = new MessagePacket(KEYED_RECORD_MESSAGE);
+        packet.intValue = key;
+        packet.strValue = value;
+        return packet;
+    }
+
+    /** a chat line in the colour of the chat type */
+    public static MessagePacket colorChatMessage(ChatType type, String text) {
+        var packet = new MessagePacket(COLOR_CHAT_MESSAGE);
+        packet.intValue = type.getVal();
+        packet.strValue = text;
         return packet;
     }
 

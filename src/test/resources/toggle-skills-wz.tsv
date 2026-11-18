@@ -1,0 +1,94 @@
+# Skills whose v272 String.wz description says they toggle with the skill key ("Can be toggled On/Off", "press the
+# skill key again to ...", aura "use it again to cancel"), learnable in v272 Skill.wz; event skills 8000xxxx left out.
+# Every one needs a row in resources/data/toggle-skills.tsv.
+skill	name
+1301013	Evil Eye
+1321020	Accept Final Pact
+2101010	Ignite
+2111007	Teleport Mastery
+2121054	Inferno Aura
+2201009	Absolute Zero Aura
+2211007	Teleport Mastery
+2221045	Teleport Mastery - Range
+2311001	Dispel
+2311007	Teleport Mastery
+3111015	Speed Mirage
+3321042	Curse Enchant Force
+4211003	Pick Pocket
+5011007	Call Monkey
+5221029	Tempest Bombardment
+5311004	Forty Winks
+11001024	Falling Moon
+11001025	Rising Sun
+12121043	Orbital Flame - Range
+13101022	Trifling Wind I
+14001027	Shadow Bat
+14111030	Darkness Ascending
+14121016	Ravenous Bat
+20051288	Heart Grown Fonder
+21101005	Drain
+21101006	Snow Charge
+23111008	Elemental Knights
+25101009	Fox Spirits
+25111209	Summon Other Spirit
+32001014	Condemnation
+32111021	Teleport Boost
+33111009	Backstep
+35111003	Tank Mech
+36001005	Salvo System
+51121006	Roiling Soul
+61101002	Tempest Blades
+63101005	Dragon Fang
+63111009	Lasting Grudge
+154111000	Summon Chakri
+154111007	Void Enhance
+155111207	Vengeful Hate
+400031000	Guided Arrow
+400031053	Silhouette Mirage
+400051015	Lord of the Deep
+400051044	Lightning God Spear Strike
+500061016	Silhouette Mirage
+32141000	HEXA Condemnation
+25141001	HEXA Fox Spirits
+500001005	Sol Hecate
+192111012	Sally
+13141001	HEXA Trifling Wind
+61141006	HEXA Tempest Blades
+61141007	HEXA Tempest Blades
+14141004	HEXA Shadow Bat
+14141012	HEXA Ravenous Bat
+170011002	Accompany
+172111006	Sneak Attack
+172121003	Peck
+172141001	HEXA Sneak Attack
+35141011	Robo Conversion: CB-P1
+63141013	HEXA Dragon Fang
+63141022	HEXA Lasting Grudge
+5241009	HEXA Tempest Bombardment
+155141034	HEXA Vengeful Hate
+2141006	HEXA Inferno Aura
+2141007	HEXA Ignite
+3141013	HEXA Speed Mirage
+23141013	HEXA Elemental Knights
+23141014	HEXA Elemental Knights
+23141015	HEXA Elemental Knights
+23141016	HEXA Elemental Knights
+32141005	HEXA Dark Shock
+36141009	HEXA Salvo System
+121002002	Beast Breathing Fifth Fang: Crazy Cutting
+121001005	Battle Stance
+175111004	Secret Art: Qi Projection
+175111011	Secret Art: Qi Projection
+182001003	Starlight
+182001007	Starlight
+175141016	HEXA Secret Art: Qi Projection
+175141017	HEXA Secret Art: Qi Projection
+175141018	HEXA Secret Art: Qi Projection
+172141004	HEXA Peck
+42111005	[Order] Standby
+32001016	Hasty Aura
+32101009	Draining Aura
+32111012	Blue Aura
+32121017	Dark Aura
+32121018	Weakening Aura
+35001002	Humanoid Mech

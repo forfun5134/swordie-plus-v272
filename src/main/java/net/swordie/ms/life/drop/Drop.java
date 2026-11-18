@@ -6,6 +6,7 @@ import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.connection.packet.DropPool;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.enums.DropLeaveType;
+import net.swordie.ms.enums.DropEnterType;
 import net.swordie.ms.enums.DropMotionType;
 import net.swordie.ms.enums.DropType;
 import net.swordie.ms.enums.EnterType;
@@ -148,7 +149,7 @@ public class Drop extends Life {
             }
             if (getItem() != null && net.swordie.ms.constants.ItemConstants.isCollisionLootItem(getItem().getItemId())) {
                 // orbs are collected by touching them, which the client only does for drops sent as orbs
-                onlyChar.write(DropPool.dropEnterFieldCollisionPickUp(this, getPosition(), 0));
+                onlyChar.write(DropPool.dropEnterFieldCollisionPickUp(this, DropEnterType.Floating, getPosition(), 0));
                 return;
             }
             onlyChar.write(DropPool.dropEnterField(this, getPosition(), getOwnerID(), canBePickedUpBy(onlyChar)));

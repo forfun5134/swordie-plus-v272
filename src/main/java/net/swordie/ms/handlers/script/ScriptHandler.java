@@ -4,6 +4,7 @@ import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.AutoAbilityModule;
 import net.swordie.ms.client.character.AutoSkillPointModule;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.challenger.ItemBurningPlus;
 import net.swordie.ms.client.character.union.ChampionRaid;
 import net.swordie.ms.client.character.MonsterParkExtreme;
 import net.swordie.ms.client.character.items.Item;
@@ -279,8 +280,8 @@ public class ScriptHandler {
         chr.warp(field);
     }
 
-    private static final short RUN_SCRIPT_STORAGE_ROOM = 111;
-    private static final short RUN_SCRIPT_MENU_STORAGE_ROOM = 112;
+    public static final short RUN_SCRIPT_STORAGE_ROOM = 112; // 271.5 sent 111
+    public static final short RUN_SCRIPT_MENU_STORAGE_ROOM = 113; // 271.5 sent 112
     private static final short RUN_SCRIPT_UNION_RAID = 17;
     private static final short RUN_SCRIPT_UNION_CHAMPION = 18;
     private static final short RUN_SCRIPT_UNION_COIN = 19;
@@ -311,7 +312,8 @@ public class ScriptHandler {
             return;
         }
         if (type == RUN_SCRIPT_STORAGE_ROOM || type == RUN_SCRIPT_MENU_STORAGE_ROOM) {
-            // Storage Room buttons, inventory (client 0x143c61500) and menu (0x14427fdf0): short type + int current field
+            // Storage Room buttons, inventory (client 0x145f84e40, type 0x70) and menu (0x1446f8ff0, type 0x71): short type + int
+            // current field; GMS v272 sends the menu one as type 113
             int fieldID = inPacket.decodeInt();
             if (chr.getFieldID() == fieldID) {
                 if (type == RUN_SCRIPT_MENU_STORAGE_ROOM) {
@@ -321,6 +323,10 @@ public class ScriptHandler {
                     net.swordie.ms.client.character.MenuModule.openStorage(chr);
                 }
             }
+            return;
+        }
+        if (type == ItemBurningPlus.RUN_SCRIPT_MISSION_GEAR) {
+            ItemBurningPlus.sendGear(chr);
             return;
         }
         if (type == RUN_SCRIPT_UNION_RAID || type == RUN_SCRIPT_UNION_COIN) {

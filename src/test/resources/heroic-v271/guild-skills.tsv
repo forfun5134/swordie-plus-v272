@@ -14,6 +14,7 @@ heroic	91000033	1	20		strX=40,dexX=40,intX=40,lukX=40,mhpX=2000
 heroic	91000042	1	5		padX=10,madX=10
 heroic	91000044	1	15		padX=13,madX=13
 heroic	91001016	1	5		cooltime=3600,x=1
+heroic	91001036	1	30		speed=170
 heroic	91001022	15	0		indieBDR=2*x,y=2*x,z=5,time=120*x,cooltime=300,u=500
 heroic	91001023	15	0		indieIgnoreMobpdpR=2*x,y=2*x,z=5,time=120*x,cooltime=300,u=500
 heroic	91001024	15	0		indieDamR=2*x,y=2*x,z=5,time=120*x,cooltime=300,u=500
@@ -32,6 +33,7 @@ interactive	91000033	1	20		strX=40,dexX=40,intX=40,lukX=40,mhpX=2000
 interactive	91000034	1	25	91000029=1	padX=5,madX=5
 interactive	91000035	1	5		arcX=30,starX=15
 interactive	91001016	1	5		cooltime=3600,x=1
+interactive	91001036	1	30		speed=170
 interactive	91001022	15	0		indieBDR=2*x,y=2*x,z=5,time=120*x,cooltime=300,u=500
 interactive	91001023	15	0		indieIgnoreMobpdpR=2*x,y=2*x,z=5,time=120*x,cooltime=300,u=500
 interactive	91001024	15	0		indieDamR=2*x,y=2*x,z=5,time=120*x,cooltime=300,u=500

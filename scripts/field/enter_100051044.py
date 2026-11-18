@@ -35,7 +35,7 @@ sm.setParam(549)
 sm.setInnerOverrideSpeakerTemplateID(1013358) # Pathfinder
 sm.sendNext("#face0##b(You hear a low-pitched voice echo in the chamber. You're not sure how to respond, but after everything you've gone through to get here, you decide to just speak candidly to the voice.)#k")
 sm.sendDelay(500)
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)

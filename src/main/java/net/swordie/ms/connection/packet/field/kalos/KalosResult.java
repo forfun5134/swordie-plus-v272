@@ -159,8 +159,11 @@ public class KalosResult {
 
     // --- Guardian's Frenzy
 
-    public static KalosResult frenzyStart(List<int[]> domes) {
-        KalosResult r = new KalosResult(KalosResultType.FrenzyStart);
+    /** Each dome in turn: warnMs shown, then strikeMs in which the client hits those outside as refMob's attack. */
+    public static KalosResult frenzyStart(int refMob, int refMobAttack, int delayMs, int warnMs, int strikeMs,
+                                          List<int[]> domes) {
+        KalosResult r = new KalosResult(KalosResultType.FrenzyStart, refMob, refMobAttack, domes.size(), delayMs,
+                warnMs, strikeMs);
         r.list = domes;
         return r;
     }
@@ -267,6 +270,8 @@ public class KalosResult {
                 encodePoints(outPacket, spots);
                 break;
             case FrenzyStart:
+                // 272 0x140424100 reads the six ints, 0x1431b2730 the domes
+                encodeInts(outPacket, args);
                 encodePoints(outPacket, list.toArray(new int[0][]));
                 break;
             default:

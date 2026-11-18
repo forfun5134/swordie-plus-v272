@@ -965,6 +965,8 @@ public class BossConstants {
     // phase 2: the body holds the HP (and the bar); its four forms (wings, armguard) take the hits for it
     public static final int[] KALOS_P2_BODY = {8881012, 8880802, 8881032, 8881052};
     public static final int[] KALOS_P2_FIRST_FORM = {8881013, 8880803, 8881033, 8881053}; // then +1, +2, +3
+    // the forms' MobSkill 268 (levels 4, 2, 6, 2) multipleStrike attack1 refMobID: the Frenzy's hidden attacker
+    public static final int[] KALOS_P2_FRENZY_MOB = {8881017, 8880807, 8881037, 8880807};
     public static final int[] KALOS_CHEST = {8881018, 8880808, 8881038, 8881058};
     public static final long[] KALOS_P1_HP = BossHpCuts.cut("Kalos", KALOS_MODE_NAMES, new long[] {94_500_000_000_000L, 336_000_000_000_000L, 1_066_000_000_000_000L,
             5_798_000_000_000_000L});
@@ -1036,7 +1038,8 @@ public class BossConstants {
     // phase 1, phase 2, phase 3, treasure
     public static final int[][] BALDRIX_FIELDS = {{410014200, 410014500, 410014900, 410015000},
             {410015200, 410015600, 410016000, 410016100}};
-    // Baldrix +1, Magic-assimilating Baldrix +14, Godslayer Baldrix +21, Concentrated Magical Essence (treasure) +24
+    // Baldrix +1, Magic-assimilating Baldrix +14 (HP only, no body) fought as +15 (Mob.wz HpLinkMob +14; PatternSystem.img
+    // bossData/baldrix mobCustomMassiveHP 2phase A), Godslayer Baldrix +21, Concentrated Magical Essence (treasure) +24
     public static final int[] BALDRIX_BASE = {8881600, 8881650};
     public static final long[][] BALDRIX_HP = BossHpCuts.cut("Baldrix", BALDRIX_MODE_NAMES, new long[][] {
             {2_379_000_000_000_000L, 2_531_000_000_000_000L, 4_145_000_000_000_000L},

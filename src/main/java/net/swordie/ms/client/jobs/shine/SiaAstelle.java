@@ -85,6 +85,8 @@ public class SiaAstelle extends Job {
     public static final int STELLAR_RESET = 180001002;
     public static final int IN_SEARCH_OF_ANTARES_QUEST = 67290;
     private static final int[] STORY_SKILLS = {STELLAR_MARKING, STARRY_WAVE, STELLAR_RESET};
+    public static final int RAY = 182001000;
+    public static final int RETURN_TO_OORT = 180001000;
     public static final int STARLIGHT = 182001003; // on/off: ShineMageStarlight; the client adds the Starlight attacks
 
     /*
@@ -177,6 +179,17 @@ public class SiaAstelle extends Job {
                 if (chr.getField() != null) {
                     chr.write(WvsContext.changeSkillRecordResult(skill));
                 }
+            }
+        }
+    }
+
+    /** The story skip's 1st job extras: Ray and Stellar I - Antares at 1 (2 of the job's 5 SP), Return to Oort. */
+    public static void giveSkippedStart(Char chr) {
+        for (int id : new int[]{RAY, STELLAR_ANTARES, RETURN_TO_OORT}) {
+            var have = chr.getSkill(id);
+            var skill = SkillData.getSkillDeepCopyById(id);
+            if ((have == null || have.getCurrentLevel() <= 0) && skill != null) {
+                chr.addSkill(id, 1, skill.getMaxLevel());
             }
         }
     }

@@ -33,25 +33,34 @@ public final class MapDynamicObjects {
         return CACHE.computeIfAbsent(fieldId, MapDynamicObjects::read);
     }
 
+    /** The map's own Map.wz image, read without the rest of Map.wz; null if there is none. */
+    public static WzObject<?, ?> mapImage(int fieldId) {
+        return WzFile.image(ServerConstants.WZ_DIR + "/Map.wz",
+                String.format("Map/Map%d/%09d.img", fieldId / 100_000_000, fieldId));
+    }
+
     private static List<DynamicObject> read(int fieldId) {
-        List<DynamicObject> res = new ArrayList<>();
         try {
-            WzObject<?, ?> map = new WzFile(ServerConstants.WZ_DIR + "/Map.wz")
-                    .getChildByPath("Map/Map" + fieldId / 100_000_000 + "/" + fieldId + ".img");
-            for (int layer = 0; map != null && layer < LAYERS; layer++) {
-                WzObject<?, ?> objs = map.getChildByPath(layer + "/obj");
-                if (objs == null) {
-                    continue;
-                }
-                for (WzObject<?, ?> o : objs) {
-                    if (num(o.getChild("dynamic")) != 0 && o.getChild("name") instanceof WzProperty<?> n) {
-                        res.add(new DynamicObject(String.valueOf(n.getValue()), layer, num(o.getChild("x")),
-                                num(o.getChild("y")), num(o.getChild("start")), num(o.getChild("piece"))));
-                    }
-                }
-            }
+            return objectsOf(mapImage(fieldId));
         } catch (Exception e) {
             log.error("Could not read the dynamic objects of map " + fieldId, e);
+            return List.of();
+        }
+    }
+
+    static List<DynamicObject> objectsOf(WzObject<?, ?> map) {
+        List<DynamicObject> res = new ArrayList<>();
+        for (int layer = 0; map != null && layer < LAYERS; layer++) {
+            WzObject<?, ?> objs = map.getChildByPath(layer + "/obj");
+            if (objs == null) {
+                continue;
+            }
+            for (WzObject<?, ?> o : objs) {
+                if (num(o.getChild("dynamic")) != 0 && o.getChild("name") instanceof WzProperty<?> n) {
+                    res.add(new DynamicObject(String.valueOf(n.getValue()), layer, num(o.getChild("x")),
+                            num(o.getChild("y")), num(o.getChild("start")), num(o.getChild("piece"))));
+                }
+            }
         }
         return List.copyOf(res);
     }

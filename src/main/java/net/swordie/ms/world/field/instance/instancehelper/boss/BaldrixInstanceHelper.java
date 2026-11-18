@@ -43,8 +43,8 @@ public class BaldrixInstanceHelper extends StagedBossHelper {
             int b = BossConstants.BALDRIX_BASE[m];
             long[] hp = BossConstants.BALDRIX_HP[m];
             stages = new Stage[]{
-                    new Stage(f[0], b + 1, hp[0], new int[0], 0, 0, 18),
-                    new Stage(f[1], b + 14, hp[1], new int[0], 0, -87, -16),
+                    new Stage(f[0], b + 1, hp[0], new int[0], 0, 0, m == 0 ? 41 : 18),
+                    new Stage(f[1], b + 14, hp[1], new int[]{b + 15}, 0, -87, -16),
                     new Stage(f[2], b + 21, hp[2], new int[0], 0, 12, -9)};
         }
         return stages;

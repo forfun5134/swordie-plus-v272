@@ -1,6 +1,5 @@
 package net.swordie.ms.client.character;
 
-import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.enums.BossCooldown;
 
@@ -11,7 +10,8 @@ import java.util.Set;
 
 /**
  * The story quests GMS asks for before a boss (Etc.wz/BossParty.img QuestDemand: any one of a boss's quests will do).
- * Players need them; bots on a job path and Challenger World characters don't (ContentAccess).
+ * Players need them unless their world's boss window skips them (boss_ui_ignore_quests); bots on a job path and
+ * Challenger World characters don't (ContentAccess).
  * <p>
  * As in the data: Zero needs its own story (40905) for every boss, and some jobs have their own Magnus and Arkarium
  * quest ("Except"); for the bosses with a world share record ("wsr"), another character on the account that did the
@@ -77,12 +77,12 @@ public final class BossPrereqModule {
     }
 
     /**
-     * Whether this character must have done the bosses' story quests: everyone ContentAccess doesn't open all to, except
-     * on a Challenger World, where GMS v272 lets every character in without them.
+     * Whether this character must have done the bosses' story quests: not where the boss window skips them
+     * ({@link BossUiAccess#isBypassOn}: a Challenger World, the world's boss_ui_ignore_quests, bots that unlock all),
+     * so the window's Enter and the entry NPCs agree with the buttons it shows.
      */
     public static boolean needsPrereqs(Char chr) {
-        return chr != null && chr.getQuestManager() != null && !ContentAccess.unlocksAll(chr)
-                && !ChallengerWorld.isChallenger(chr);
+        return chr != null && chr.getQuestManager() != null && !BossUiAccess.isBypassOn(chr);
     }
 
     /** @return the boss's quests for this character's job (any one of them will do), or an empty array */

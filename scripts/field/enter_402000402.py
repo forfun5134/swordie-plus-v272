@@ -84,7 +84,7 @@ elif not sm.hasHadQuest(34940):
     sm.sendSay("#face0#Don't worry. I've still got some time here. And if you need my help at all before I go, I'd be happy to.")
     sm.changeBGM("Bgm47.img/HuntingGround", 0, 0)
     sm.createQuestWithQRValue(34940, "dir=2;enter=1;exp=1")
-    sm.showFadeTransition(0, 1000, 3000)
+    sm.showFadeTransition(1000, 0, 3000)
     sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
     sm.moveCamera(True, 0, 0, 0)
     sm.sendDelay(300)

@@ -2,6 +2,8 @@
 sm.setSpeakerID(9010000)  # Maple Administrator
 from net.swordie.ms.constants import GameConstants
 from net.swordie.ms.constants import SkillConstants
+from net.swordie.ms.constants import JobConstants
+from net.swordie.ms.client.jobs.legend import Luminous
 
 
 def refresh_job_blessings():
@@ -84,6 +86,11 @@ else:
 
     if chosen is not None and sm.sendAskYesNo("Follow the path of the #b" + chosen.getName() + "#k?\r\n\r\n"
                        + WARNING + "#rYour job and path can't be changed until you Rebirth.#k"):
+        if sm.isBeginnerJob() and JobConstants.isLuminous(chosen.getFinalJob()) and not Luminous.hasRoute(chr):
+            # Luminous's tutorial asks this before her 1st job: it decides her first attack
+            route = pick([False, True], sm.sendNext("Which path does your Luminous walk?\r\n"
+                                                   "#L0#Light Path#l\r\n#L1#Dark Path#l"))
+            Luminous.setRoute(chr, route is True)
         result = sm.chooseJobPath(chosen.getFinalJob())
         refresh_job_blessings()
         sm.sendSayOkay(result)

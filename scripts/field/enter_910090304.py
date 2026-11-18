@@ -51,7 +51,7 @@ sm.setParam(549)
 sm.setInnerOverrideSpeakerTemplateID(1013358) # Pathfinder
 sm.sendNext("#face5#B-but I...")
 sm.sendDelay(1500)
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)

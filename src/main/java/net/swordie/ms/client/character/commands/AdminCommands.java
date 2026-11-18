@@ -985,6 +985,10 @@ public class AdminCommands {
     public static class Hp extends AdminCommand {
         public static void execute(Char chr, String[] args) {
             int num = Integer.parseInt(args[1]);
+            if (num == 0 && chr.isGodMode()) {
+                chr.chatMessage("Invincibility is on: turn it off with !god to die.");
+                return;
+            }
             if (num >= 0) {
                 chr.setStatAndSendPacket(Stat.hp, num);
                 if (num == 0) {
@@ -1029,6 +1033,7 @@ public class AdminCommands {
             if (num >= 0) {
                 chr.setStatAndSendPacket(Stat.level, num);
                 chr.setStatAndSendPacket(Stat.exp, 0);
+                chr.readyLevelUpShockwave();
                 chr.getOrCreateJobHandler().handleLevelUp();
                 chr.getField().broadcastPacket(UserRemote.effect(chr.getId(), Effect.levelUpEffect()));
             }
@@ -1069,6 +1074,7 @@ public class AdminCommands {
                 stats.put(Stat.level, level);
                 stats.put(Stat.exp, (long) 0);
                 chr.write(WvsContext.statChanged(stats));
+                chr.readyLevelUpShockwave();
                 chr.getOrCreateJobHandler().handleLevelUp();
                 chr.getField().broadcastPacket(UserRemote.effect(chr.getId(), Effect.levelUpEffect()));
             }

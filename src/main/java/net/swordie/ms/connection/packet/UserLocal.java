@@ -1438,14 +1438,17 @@ public class UserLocal {
     }
 
 
-    public static OutPacket kainStackOverTimeSkillIncreaseResult(int skillId, int curStack, int maxStack, int requestInterval) {
+    public static OutPacket kainStackOverTimeSkillIncreaseResult(int skillId, int timerElapsed, int curStack, int maxStack,
+                                                                 int requestInterval) {
         OutPacket outPacket = new OutPacket(OutHeader.KAIN_STACK_OVER_TIME_SKILL_INCREASE_RESULT);
 
         outPacket.encodeInt(skillId);
+        // 272 0x14072f500: the client starts the stack timer at now minus this
+        outPacket.encodeInt(timerElapsed);
         outPacket.encodeInt(curStack);
         outPacket.encodeInt(maxStack);
-        outPacket.encodeInt(requestInterval); // request interval
-        outPacket.encodeByte(false); // unknown flag
+        outPacket.encodeInt(requestInterval);
+        outPacket.encodeByte(false);
 
         return outPacket;
     }

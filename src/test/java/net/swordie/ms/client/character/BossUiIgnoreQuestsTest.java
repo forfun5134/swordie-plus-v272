@@ -1,0 +1,106 @@
+package net.swordie.ms.client.character;
+
+import net.swordie.ms.client.Account;
+import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.constants.FeatureOverrides;
+import net.swordie.ms.constants.ServerFeatures.Feature;
+import net.swordie.ms.enums.BossCooldown;
+import net.swordie.ms.enums.QuestStatus;
+import net.swordie.ms.enums.WorldId;
+import net.swordie.ms.mockutil.GameDataAssume;
+import net.swordie.ms.mockutil.MockUtil;
+import org.junit.After;
+import org.junit.Test;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * boss_ui_ignore_quests: on, the boss window's buttons and the entry behind them (the window's Enter and the entry NPCs,
+ * both through BossPrereqModule) skip the bosses' story quests; off, both ask for them as on GMS.
+ */
+public class BossUiIgnoreQuestsTest {
+
+    private static final int HELISEUM_FINAL_BATTLE = 38858;
+    private static final int LUCID_QUEST = 34330;
+    private static final int WILL_QUEST = 37871;
+    private static final int HERO = 112;
+    private static final int ZERO = 10112;
+
+    @After
+    public void clear() {
+        FeatureOverrides.clear();
+    }
+
+    private static Char character(boolean skipQuests, int job) {
+        FeatureOverrides.setWorld(WorldId.Bera.getVal(), Map.<Feature, Object>of(Feature.CHALLENGER_WORLD, false,
+                Feature.BOSS_UI_IGNORE_QUESTS, skipQuests));
+        Set<Char> chars = new HashSet<>();
+        Account acc = new Account(7, WorldId.Bera.getVal()) {
+            @Override
+            public Set<Char> getCharacters() {
+                return chars;
+            }
+        };
+        Char chr = MockUtil.createChar();
+        chr.setId(1);
+        chr.setAccount(acc);
+        chr.setQuestManager(new QuestManager(chr));
+        chr.getAvatarData().getCharacterStat().setLevel(250);
+        chr.getAvatarData().getCharacterStat().setJob(job);
+        chars.add(chr);
+        return chr;
+    }
+
+    @Test
+    public void offTheEntryAsksForEachBosssStoryQuest() {
+        Char chr = character(false, HERO);
+        assertFalse(BossUiAccess.isBypassOn(chr));
+        assertTrue(BossPrereqModule.needsPrereqs(chr));
+        assertEquals(HELISEUM_FINAL_BATTLE, BossPrereqModule.getMissingQuest(chr, BossCooldown.Magnus));
+        assertEquals(LUCID_QUEST, BossPrereqModule.getMissingQuest(chr, BossCooldown.LucidHard));
+        assertEquals(WILL_QUEST, BossPrereqModule.getMissingQuest(chr, BossCooldown.Will));
+        assertTrue(BossUiAccess.getQuestsToShowCompleted(chr).isEmpty());
+    }
+
+    @Test
+    public void onTheEntryAsksForNoStoryQuest() {
+        Char chr = character(true, HERO);
+        assertTrue(BossUiAccess.isBypassOn(chr));
+        assertFalse(BossPrereqModule.needsPrereqs(chr));
+        assertEquals(0, BossPrereqModule.getMissingQuest(chr, BossCooldown.Magnus));
+        assertEquals(0, BossPrereqModule.getMissingQuest(chr, BossCooldown.LucidHard));
+        assertEquals(0, BossPrereqModule.getMissingQuest(chr, BossCooldown.Will));
+    }
+
+    @Test
+    public void onTheWindowShowsTheStoryQuestsDone() {
+        GameDataAssume.wz();
+        List<Integer> shown = BossUiAccess.getQuestsToShowCompleted(character(true, HERO));
+        assertTrue(shown.contains(HELISEUM_FINAL_BATTLE));
+        assertTrue(shown.contains(LUCID_QUEST));
+        assertTrue(shown.contains(WILL_QUEST));
+    }
+
+    @Test
+    public void zeroNeedsItsOwnStoryOnlyWithTheSettingOff() {
+        assertEquals(BossPrereqModule.ZERO_STORY,
+                BossPrereqModule.getMissingQuest(character(false, ZERO), BossCooldown.Magnus));
+        assertEquals(0, BossPrereqModule.getMissingQuest(character(true, ZERO), BossCooldown.Magnus));
+    }
+
+    @Test
+    public void aDoneQuestStaysDoneEitherWay() {
+        Char chr = character(false, HERO);
+        chr.getQuestManager().getQuests().put(LUCID_QUEST, new Quest(LUCID_QUEST, QuestStatus.Completed));
+        assertEquals(0, BossPrereqModule.getMissingQuest(chr, BossCooldown.Lucid));
+        assertEquals(HELISEUM_FINAL_BATTLE, BossPrereqModule.getMissingQuest(chr, BossCooldown.Magnus));
+    }
+}

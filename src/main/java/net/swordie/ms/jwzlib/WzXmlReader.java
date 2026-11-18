@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -117,6 +118,70 @@ final class WzXmlReader {
                 target.putChild(image);
             }
         }
+    }
+
+    /**
+     * The image at this path of the export (Map/Map4/410009100.img), read alone: the folders on the way are entered
+     * by name, in the folder itself and in each of its data packs, as {@link #addEntries} merges them, so the rest of
+     * the export is never listed. The image has no parent. Null if the export has no file for it.
+     */
+    static WzImage readImageAt(Path folder, String imagePath) {
+        String[] parts = imagePath.split("/");
+        String last = parts[parts.length - 1];
+        String imageName = last.endsWith(".img") ? last : last + ".img";
+        Path file = find(folder, parts, 0, imageName);
+        if (file == null) {
+            return null;
+        }
+        WzImage image = new WzImage(imageName, 0, 0, 0);
+        image.setXmlSource(img -> readImage(file, img));
+        return image;
+    }
+
+    private static Path find(Path dir, String[] parts, int depth, String imageName) {
+        if (depth == parts.length - 1) {
+            List<String> names = List.of(imageName + ".xml", imageName.substring(0, imageName.length() - 4) + ".xml");
+            for (String fileName : names) {
+                if (Files.isRegularFile(dir.resolve(fileName))) {
+                    return dir.resolve(fileName);
+                }
+            }
+            for (String fileName : names) {
+                List<Path> found = entries(dir, fileName, false);
+                if (!found.isEmpty()) {
+                    return found.get(0);
+                }
+            }
+            return null;
+        }
+        for (Path sub : entries(dir, parts[depth], true)) {
+            Path file = find(sub, parts, depth + 1, imageName);
+            if (file != null) {
+                return file;
+            }
+        }
+        return null;
+    }
+
+    /** A folder's files or subfolders by this name: its own, then those in its data packs (Skill_00000, ...). */
+    private static List<Path> entries(Path dir, String name, boolean folder) {
+        List<Path> res = new ArrayList<>();
+        Path direct = dir.resolve(name);
+        if (folder ? Files.isDirectory(direct) : Files.isRegularFile(direct)) {
+            res.add(direct);
+        }
+        List<Path> packs;
+        try (Stream<Path> list = Files.list(dir)) {
+            packs = list.filter(p -> DATA_PACK.matcher(p.getFileName().toString()).matches() && Files.isDirectory(p))
+                    .sorted().toList();
+        } catch (IOException e) {
+            log.error("Cannot list " + dir + ": " + e.getMessage());
+            return res;
+        }
+        for (Path pack : packs) {
+            res.addAll(entries(pack, name, folder));
+        }
+        return res;
     }
 
     private static void addQuestParts(WzDirectory root, Path questData) {

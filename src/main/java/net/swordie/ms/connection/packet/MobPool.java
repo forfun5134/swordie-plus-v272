@@ -692,6 +692,15 @@ public class MobPool {
         return outPacket;
     }
 
+    public static OutPacket requestResult(int mobId, MobRequestResult result) {
+        OutPacket outPacket = new OutPacket(OutHeader.MOB_REQUEST_RESULT);
+
+        outPacket.encodeInt(mobId);
+        result.encode(outPacket);
+
+        return outPacket;
+    }
+
     public static OutPacket escortFullPath(Mob mob, int oldAttr, boolean stopEscort) {
         OutPacket outPacket = new OutPacket(OutHeader.ESCORT_FULL_PATH);
 

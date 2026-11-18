@@ -201,16 +201,16 @@ public class BurningGiftsGoldenTest {
     @Test
     public void openingTheWindowMovesOldKeys() {
         Char chr = supported(230);
-        chr.getQuestManager().addCustomQuest(new Quest(BurningGifts.CLAIM_RECORD, QuestStatus.NotStarted));
+        chr.getQuestManager().addCustomQuest(new Quest(BurningGifts.GiftWindow.QUANAH_BURNING.claimRecord(), QuestStatus.NotStarted));
         for (BurningRewards.Reward r : BurningGifts.rewardsOf(230)) {
             BurningRewards.claim(7, r);
         }
-        chr.getScriptManager().setQRValue(BurningGifts.CLAIM_RECORD, "501", "1");
-        chr.getScriptManager().setQRValue(BurningGifts.CLAIM_RECORD, "502", "1");
+        chr.getScriptManager().setQRValue(BurningGifts.GiftWindow.QUANAH_BURNING.claimRecord(), "501", "1");
+        chr.getScriptManager().setQRValue(BurningGifts.GiftWindow.QUANAH_BURNING.claimRecord(), "502", "1");
         BurningGifts.syncRecord(chr);
-        assertEquals("1", chr.getScriptManager().getQRValue(BurningGifts.CLAIM_RECORD, "303"));
-        assertEquals("1", chr.getScriptManager().getQRValue(BurningGifts.CLAIM_RECORD, "304"));
-        assertEquals("0", chr.getScriptManager().getQRValue(BurningGifts.CLAIM_RECORD, "501"));
+        assertEquals("1", chr.getScriptManager().getQRValue(BurningGifts.GiftWindow.QUANAH_BURNING.claimRecord(), "303"));
+        assertEquals("1", chr.getScriptManager().getQRValue(BurningGifts.GiftWindow.QUANAH_BURNING.claimRecord(), "304"));
+        assertEquals("0", chr.getScriptManager().getQRValue(BurningGifts.GiftWindow.QUANAH_BURNING.claimRecord(), "501"));
     }
 
     /** 00:08:06.264: the creation support gift's five items in one effect, x1 each. */

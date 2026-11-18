@@ -33,7 +33,7 @@ if not sm.hasHadQuest(34603):
     sm.sendNext("#face2#I care because it affects the whole crew. You're an official branch member now, so you need to start acting like it.")
     sm.setInnerOverrideSpeakerTemplateID(3001271)
     sm.sendSay("#face1#...Fine.")
-    sm.showFadeTransition(0, 1000, 3000)
+    sm.showFadeTransition(1000, 0, 3000)
     sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
     sm.moveCamera(True, 0, 0, 0)
     sm.sendDelay(300)

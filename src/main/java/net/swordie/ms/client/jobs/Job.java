@@ -1060,6 +1060,7 @@ public abstract class Job {
      * counts as missing too.
      */
     protected void giveAddedSkills(int[] ids, boolean relearnZero) {
+        chr.setStartSkillIds(ids);
         for (int id : ids) {
             if (chr.hasSkill(id) && (!relearnZero || chr.getSkill(id).getCurrentLevel() > 0)) {
                 continue;
@@ -3425,12 +3426,8 @@ public abstract class Job {
 
         handleChangeHP(curHP, newHP);
 
-        if (newHP <= 0) {
-            curHP = 0;
-        } else {
-            curHP = newHP;
-        }
-        chr.setStatAndSendPacket(Stat.hp, curHP);
+        boolean killed = chr.takeHitDamage(hitInfo.hpDamage);
+        curHP = chr.getStat(Stat.hp);
         if (hitInfo.clientHpDamage >= hpAtHit && curHP > 0) {
             logDeathDesync(hitInfo.hpDamage == 0 && serverDamageBeforeRevive > 0 ? "a revive absorbed it"
                     : serverDamageBeforeRevive < hitInfo.clientHpDamage
@@ -3454,7 +3451,9 @@ public abstract class Job {
             hitInfo.type = -3;
         }
 
-        chr.setStatAndSendPacket(Stat.mp, curMP);
+        if (curMP != chr.getStat(Stat.mp)) {
+            chr.setStatAndSendPacket(Stat.mp, curMP);
+        }
         chr.getField().broadcastPacket(UserRemote.hit(chr, hitInfo), chr);
 
         if (chr.getCopy() != null) {
@@ -3465,7 +3464,7 @@ public abstract class Job {
             chr.getParty().broadcast(UserRemote.receiveHP(chr), chr);
         }
 
-        if (curHP <= 0 && hpAtHit > 0) { // a hit on someone already dead isn't another death
+        if (killed) {
             logDeathHit(hitInfo, hpAtHit);
             chr.die();
 
@@ -3834,7 +3833,6 @@ public abstract class Job {
 
     public void handleLevelUp() {
         var cs = chr.getAvatarData().getCharacterStat();
-        chr.readyLevelUpShockwave();
 
         short level = chr.getLevel();
         // an EXP level-up collects every level's stats for the one STAT_CHANGED GMS sends after the last level
@@ -3884,6 +3882,15 @@ public abstract class Job {
             chr.write(WvsContext.statChanged(stats));
         }
 
+        levelUpMilestones(level);
+
+        chr.heal(chr.getMaxHP(), false, false, 0, batch);
+        chr.healMP(chr.getMaxMP(), 0, batch);
+        chr.updateExpRate();
+    }
+
+    /** The level-up work every class shares: the world's passives, the level guides and skills, the job path. */
+    protected void levelUpMilestones(short level) {
         HeroicPassives.syncAndSend(chr);
 
         switch (level) {
@@ -3944,10 +3951,6 @@ public abstract class Job {
         }
         // Job paths (@job, rebirth): advance automatically at the job advancement levels
         JobPathModule.onLevelUp(chr);
-
-        chr.heal(chr.getMaxHP(), false, false, 0, batch);
-        chr.healMP(chr.getMaxMP(), 0, batch);
-        chr.updateExpRate();
     }
 
 

@@ -263,8 +263,7 @@ public final class BlackMageFightData {
         return PLATFORMS.computeIfAbsent(fieldId, id -> {
             List<Platform> res = new ArrayList<>();
             try {
-                WzObject<?, ?> map = new WzFile(ServerConstants.WZ_DIR + "/Map.wz")
-                        .getChildByPath("Map/Map" + id / 100_000_000 + "/" + id + ".img");
+                WzObject<?, ?> map = MapDynamicObjects.mapImage(id);
                 WzObject<?, ?> fhs = map == null ? null : map.getChildByPath("foothold/0");
                 if (fhs == null) {
                     log.warn("Map " + id + " has no layer 0 objects or footholds for the Black Mage platforms");

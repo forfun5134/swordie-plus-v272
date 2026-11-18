@@ -42,7 +42,7 @@ sm.sendSay("As annoying as it can be sometimes, I'm a friend of the forest. I do
 sm.setParam(3)
 sm.sendSay("......")
 sm.sendDelay(1000)
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)

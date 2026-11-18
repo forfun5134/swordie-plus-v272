@@ -61,6 +61,11 @@ public class QuickMoveInfo {
     private String title;
     private String requirement = "";
     private String runScript = "";
+    private int afterNpc = NO_AFTER_NPC;
+    private int runNpc;
+
+    /** What GMS sends in the int after the NPC for most entries. */
+    public static final int NO_AFTER_NPC = -1;
 
     /**
      * A GMS v265 Quick Move entry. gmsScript is the name GMS sends (the client only keeps it); runScript is the
@@ -80,7 +85,7 @@ public class QuickMoveInfo {
     }
 
     /**
-     * v265 entry, client 0x1406e82d0: code, level, tooltip, required quest, script, title, NPC, an int (-1), three
+     * v265 entry, client 0x1406e82d0: code, level, tooltip, required quest, script, title, NPC, an int (mostly -1), three
      * strings (the middle one the requirement line), the shown period.
      */
     public void encode(OutPacket outPacket) {
@@ -91,7 +96,7 @@ public class QuickMoveInfo {
         outPacket.encodeString(script);
         outPacket.encodeString(title == null ? getMsg() : title);
         outPacket.encodeInt(getTemplateID());
-        outPacket.encodeInt(-1);
+        outPacket.encodeInt(afterNpc);
         outPacket.encodeString("");
         outPacket.encodeString(requirement);
         outPacket.encodeString("");
@@ -115,6 +120,21 @@ public class QuickMoveInfo {
             case DimensionalPortal -> 106;
             default -> 109;
         };
+    }
+
+    /** The NPC that runs the entry's script when GMS names none (the Cube Shop entry sends NPC 0). */
+    public QuickMoveInfo withRunNpc(int runNpc) {
+        this.runNpc = runNpc;
+        return this;
+    }
+
+    public int getRunNpc() {
+        return runNpc != 0 ? runNpc : getTemplateID();
+    }
+
+    public QuickMoveInfo withAfterNpc(int afterNpc) {
+        this.afterNpc = afterNpc;
+        return this;
     }
 
     public int getQuestReq() {

@@ -347,7 +347,8 @@ public class BowMaster extends Archer {
     private void speedMirage(AttackInfo attackInfo) {
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
         int id = attackInfo.skillId;
-        if (!tsm.hasStat(FlashMirage) || id == SPEED_MIRAGE_ATOM || id == HEXA_SPEED_MIRAGE_ATOM) {
+        if (!tsm.hasStat(FlashMirage) || id == SPEED_MIRAGE_ATOM || id == HEXA_SPEED_MIRAGE_ATOM
+                || NOT_DIRECT_ATTACKS.contains(id)) {
             return;
         }
         boolean hexa = chr.hasSkill(HEXA_SPEED_MIRAGE);
@@ -378,8 +379,9 @@ public class BowMaster extends Archer {
                 speedMirageQuickHits = 0;
             }
             speedMirageStrikes++;
-            // the icon shows need + 1 - n, a countdown to the next afterimages
-            showSpeedMirageStacks(tsm, toggle, speedMirageStrikes + 1);
+            if (speedMirageStrikes < need) {
+                showSpeedMirageStacks(tsm, toggle, speedMirageStrikes + 1);
+            }
         }
         if (speedMirageStrikes < need) {
             return;

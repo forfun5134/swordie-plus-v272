@@ -1,0 +1,16 @@
+# GMS v272's Quick Move entries as every town sends them (SET_QUICK_MOVE_INFO, gms-1111-v272-1111-night
+# 2234 Channel 1.txt 22:37:33.356; all 95 town packets the same). code: the client places an entry by it
+# (code + 2000). after_npc: the int GMS sends after the NPC. run_script / run_npc: what a click runs here
+# (run_npc empty: the entry's NPC).
+code	npc	level	quest	after_npc	title	tooltip	requirement	gms_script	run_script	run_npc
+111	9071003	105	0	-1	Monster Park	Move to #fcFFFFFFFF#Monster Park#fcFFB7BFC5#.	Characters Lv. 105 or higher can visit Monster Park.	quick_monsterPark	mParkShuttle	
+112	9031019	10	0	10	Ardentmill	Move to the town of professions, #fcFFFFFFFF#Ardentmill.		quick_MeisterVille	meisterVilleNpc	
+113	9010111	0	0	-1	Legion Coin Shop	Purchase various items from the #fcFFFFFFFF#Legion Coin Shop#fcFFB7BFC5#.		union_CoinShop	NPC_unionShop	
+114	9001212	0	0	-1	Crystals & Elixirs	Sell #fcFFFFFFFF#Intense Power Crystals#fcFFB7BFC5# or purchase various #fcFFFFFFFF#elixirs#fcFFB7BFC5#.		quick_Collecter	quick_Collecter	
+115	0	0	0	-1	Cube Shop	#fcFFFFFFFF#Glowing Cubes and Bright Cubes#fcFFB7BFC5# are available for purchase.		rebootCubeShop	heroicCubeShop	9090200
+116	9010022	50	0	4	Dimensional Mirror	Select and enter #fcFFFFFFFF#Grand Athenaeum#fcFFB7BFC5#, or #fcFFFFFFFF#Party Quests#fcFFB7BFC5#.		DivisionMirror	unityPortal	
+117	3003146	0	34120	-1	Symbol Express Pass	Use Spiegelmann's #fcFFFFFFFF#Symbol Express Pass#fcFFB7BFC5#.	Characters that completed #qn34120# can use the Symbol Express Pass.	quickpath_symbol	npc_3003146	
+119	9010000	10	0	-1	Maple Administrator	Talk with the #fcFFFFFFFF#Maple Administrator#fcFFB7BFC5#.		quick_adminNPC	mapleAdmin	
+120	9070110	10	0	-1	Storage Room	Use the #fcFFFFFFFF#Storage Room#fcFFB7BFC5#.		quick_trunk	9070110	
+122	2091011	105	0	-1	Fog Forest Training Grounds	The #fcFFFFFFFF#Fog Forest Training Grounds#fcFFB7BFC5# can be used.		quick_murueng	quick_murueng	
+124	9070104	0	0	-1	Custom Portrait	#fcFFB7BFC5#Purchase #fcFFFFFFFF#Portrait Commission Tickets#fcFFB7BFC5# and access #fcFFFFFFFF#custom portrait#fcFFB7BFC5# features.		quick_customIllust	quick_customIllust	

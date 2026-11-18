@@ -60,6 +60,7 @@ public class KalosInstanceHelper extends BossMechanicsHelper {
     private static final int[] ABYSS_KINDS = {17, 23, 29};
 
     private static final int FRENZY_HITS = 3, FRENZY_FIRST_MS = 4000, FRENZY_GAP_MS = 4000, GROGGY_S = 15;
+    private static final int FRENZY_REF_MOB_ATTACK = 1, FRENZY_DELAY_MS = 0;
     private static final int[] DOME_BOX = {-150, -200, 150, 10};
 
     private volatile int mode = -1;
@@ -552,7 +553,9 @@ public class KalosInstanceHelper extends BossMechanicsHelper {
             for (int i = 0; i < FRENZY_HITS; i++) {
                 domes.add(randomSpot());
             }
-            field.broadcastPacket(KalosFieldPacket.result(KalosResult.frenzyStart(domes)));
+            field.broadcastPacket(KalosFieldPacket.result(KalosResult.frenzyStart(
+                    BossConstants.KALOS_P2_FRENZY_MOB[mode()], FRENZY_REF_MOB_ATTACK, FRENZY_DELAY_MS, FRENZY_FIRST_MS,
+                    FRENZY_GAP_MS - FRENZY_FIRST_MS, domes)));
         }
         notice("Guardian's Frenzy! Take shelter in the domes!");
         for (int i = 0; i < FRENZY_HITS; i++) {

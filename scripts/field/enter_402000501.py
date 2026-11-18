@@ -42,7 +42,7 @@ sm.sendNext("#face0#I do not detect any traces of Agate here. We should continue
 sm.setInnerOverrideSpeakerTemplateID(3001306) # Soldier
 sm.sendSay("#face1#Did you say Agate?")
 sm.speechBalloon(True, 0, 0, "...", 1000, 1, 0, 0, 0, 4, 3001336, 4600225)
-sm.showFadeTransition(0, 1000, 3000)
+sm.showFadeTransition(1000, 0, 3000)
 sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
 sm.moveCamera(True, 0, 0, 0)
 sm.sendDelay(300)

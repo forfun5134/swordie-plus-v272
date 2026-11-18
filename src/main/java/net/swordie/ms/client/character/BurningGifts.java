@@ -24,21 +24,43 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Hyper Burning MAX's gift window (Event List -> Hyper Burning MAX, UIMake 140145 QuanahBurning), as GMS v272 runs it:
- * the creation support gift (quest 101243), each gift level's menu, and taking everything claimable at once. Each
- * reward goes to the account once (BurningRewards' ledger); the window's record 600941 marks it under the key UI.wz
- * gives it there, which the window's level checks read.
+ * Hyper Burning MAX's gift window (Event List -> Hyper Burning MAX), as GMS v272 runs it: the creation support gift
+ * (quest 101243), each gift level's menu, and taking everything claimable at once. Each reward goes to the account once
+ * (BurningRewards' ledger); the window's claim record marks it under the key UI.wz gives it there, which the window's
+ * level checks read. A Challenger World Hyper Burning MAX character (type 100) has UIMake 140145 QuanahBurning, a Hyper
+ * Burning MAX character (type 5) UIMake 1346 HyperStepup: the same steps and rewards, each with its own record.
  */
 public final class BurningGifts {
 
-    public static final int WINDOW = 140145;
+    /** The window of each Hyper Burning MAX type: its UIMake id and its steps' qrex record (UI.wz UIWindowEvent.img). */
+    public enum GiftWindow {
+        QUANAH_BURNING(140145, 600941),
+        HYPER_STEPUP(1346, 600194);
+
+        private final int ui;
+        private final int claimRecord;
+
+        GiftWindow(int ui, int claimRecord) {
+            this.ui = ui;
+            this.claimRecord = claimRecord;
+        }
+
+        public int ui() {
+            return ui;
+        }
+
+        public int claimRecord() {
+            return claimRecord;
+        }
+    }
+
     static final int BUTTON_SUPPORT = 0;
     static final int BUTTON_ALL = 3000;
     static final int BUTTON_OPENED = 10000;
-    private static final int[] CLOSED_ON_OPEN = {1663, 1346};
+    /** GMS closes Beyond Burning's window and the other Hyper Burning MAX window before it opens one */
+    private static final int BEYOND_WINDOW = 1663;
     static final int SUPPORT_QUEST = 101243;
     static final int PROGRESS_RECORD = 101423;
-    static final int CLAIM_RECORD = 600941;
     private static final String CLAIMED = "1";
     private static final String UNCLAIMED = "0";
     private static final int SUPPORT_LEVEL = 30;
@@ -48,7 +70,7 @@ public final class BurningGifts {
     static final int NOT_NOW = 100;
     private static final String SCRIPT = "hyperBurningGift";
     private static final int ADMIN = 9010000;
-    private static final DateTimeFormatter END = DateTimeFormatter.ofPattern("M/d/yyyy (EEE) hh:mm a", Locale.US);
+    private static final DateTimeFormatter END = DateTimeFormatter.ofPattern("M/d/yyyy (EEE) h:mm a", Locale.US);
 
     private BurningGifts() {
     }
@@ -57,16 +79,36 @@ public final class BurningGifts {
         return BurningModule.isHyper(chr.getAvatarData().getCharacterStat().getBurningType());
     }
 
+    private static boolean isChallenger(Char chr) {
+        return chr.getAvatarData().getCharacterStat().getBurningType() == BurningModule.TYPE_HYPER_CHALLENGER;
+    }
+
+    /** @return the character's gift window, null when it isn't Hyper Burning MAX */
+    public static GiftWindow windowOf(Char chr) {
+        if (!isHyper(chr)) {
+            return null;
+        }
+        return isChallenger(chr) ? GiftWindow.QUANAH_BURNING : GiftWindow.HYPER_STEPUP;
+    }
+
+    static int claimRecord(Char chr) {
+        return (isChallenger(chr) ? GiftWindow.QUANAH_BURNING : GiftWindow.HYPER_STEPUP).claimRecord();
+    }
+
     /** The Event List's Hyper Burning MAX entry opens its window, with the guide the first time. */
     public static void onEventListEntry(Char chr) {
-        if (!isHyper(chr)) {
+        GiftWindow window = windowOf(chr);
+        if (window == null) {
             return;
         }
-        for (int ui : CLOSED_ON_OPEN) {
-            chr.write(FieldPacket.closeUI(ui));
+        chr.write(FieldPacket.closeUI(BEYOND_WINDOW));
+        for (GiftWindow other : GiftWindow.values()) {
+            if (other != window) {
+                chr.write(FieldPacket.closeUI(other.ui()));
+            }
         }
         syncRecord(chr);
-        chr.write(FieldPacket.openUI(WINDOW));
+        chr.write(FieldPacket.openUI(window.ui()));
         ScriptManagerImpl sm = chr.getScriptManager();
         if (!"1".equals(sm.getQRValue(PROGRESS_RECORD, "guide"))) {
             sm.setQRValue(PROGRESS_RECORD, "guide", "1");
@@ -76,7 +118,8 @@ public final class BurningGifts {
 
     /** A button of the window: 10000 as it opens, 0 the support gift, 1.. a gift level's menu, 3000 take all. */
     public static void onButton(Char chr, int window, int button) {
-        if (window != WINDOW || !isHyper(chr)) {
+        GiftWindow own = windowOf(chr);
+        if (own == null || window != own.ui()) {
             return;
         }
         if (button == BUTTON_OPENED) {
@@ -93,18 +136,20 @@ public final class BurningGifts {
     }
 
     /**
-     * Record 600941 as the account's claims make it, so the window checks the levels taken: a claimed reward's key is
-     * set, and a key set for a reward not taken (left by keys numbered by gift index) reads unclaimed again.
+     * The window's claim record as the account's claims make it, so the window checks the levels taken: a claimed
+     * reward's key is set, and a key set for a reward not taken (left by keys numbered by gift index) reads unclaimed
+     * again.
      */
     static void syncRecord(Char chr) {
         ScriptManagerImpl sm = chr.getScriptManager();
+        int record = claimRecord(chr);
         for (int i = 0; i < GIFT_LEVELS.length; i++) {
             for (Reward r : rewardsOf(GIFT_LEVELS[i])) {
                 String key = key(i, r.slot());
-                boolean set = CLAIMED.equals(sm.getQRValue(CLAIM_RECORD, key));
+                boolean set = CLAIMED.equals(sm.getQRValue(record, key));
                 boolean claimed = claimed(chr, r);
                 if (set != claimed) {
-                    sm.setQRValue(CLAIM_RECORD, key, claimed ? CLAIMED : UNCLAIMED);
+                    sm.setQRValue(record, key, claimed ? CLAIMED : UNCLAIMED);
                 }
             }
         }
@@ -209,22 +254,36 @@ public final class BurningGifts {
         return meets(chr, r) ? "ok" : "needs";
     }
 
+    private static Window event(Char chr) {
+        return BurningWindows.of(isChallenger(chr) ? Kind.HYPER_CHALLENGER : Kind.HYPER);
+    }
+
     private static LocalDateTime end(Char chr) {
-        Kind kind = chr.getAvatarData().getCharacterStat().getBurningType() == BurningModule.TYPE_HYPER_CHALLENGER
-                ? Kind.HYPER_CHALLENGER : Kind.HYPER;
-        Window w = BurningWindows.of(kind);
+        Window w = event(chr);
         return w == null ? null : w.end();
     }
 
-    public static String endText(Char chr) {
-        LocalDateTime end = end(chr);
-        return end == null ? "" : end.format(END);
+    private static LocalDateTime useBy(Char chr) {
+        Window w = event(chr);
+        return w == null ? null : w.giftsUseBy();
     }
 
-    /** A gift's items expire when the event's window ends ("Use the gifts by ..."), its equips never: null. */
+    private static String text(LocalDateTime time) {
+        return time == null ? "" : time.format(END);
+    }
+
+    public static String endText(Char chr) {
+        return text(end(chr));
+    }
+
+    public static String useByText(Char chr) {
+        return text(useBy(chr));
+    }
+
+    /** A gift's items expire at the event's gifts_use_by ("Use the gifts by ..."), its equips never: null. */
     static FileTime giftExpire(Char chr, int itemId) {
-        LocalDateTime end = end(chr);
-        return end == null || ItemConstants.isEquip(itemId) ? null : FileTime.fromClientDate(end);
+        LocalDateTime useBy = useBy(chr);
+        return useBy == null || ItemConstants.isEquip(itemId) ? null : FileTime.fromClientDate(useBy);
     }
 
     private static Item giftItem(Char chr, Reward r) {
@@ -242,13 +301,12 @@ public final class BurningGifts {
 
     public static String claimText(Char chr, int button, int slot) {
         Reward r = reward(button, slot);
-        String end = endText(chr);
         return String.format("\r\nDo you want to claim this reward now?\r\n\r\n#b#e#i%d:# #t%d:##n#k#e\r\n\r\n"
                 + "#k#n#r* Rewards can only be claimed once per account.#n#k\r\n#n#r* #eClaim the rewards#n by %s.\r\n"
-                + "    #eUse the rewards#n by %s.", r.item(), r.item(), end, end);
+                + "    #eUse the rewards#n by %s.", r.item(), r.item(), endText(chr), useByText(chr));
     }
 
-    /** Takes one menu reward (a Hyper Burning MAX character at the gift's level): its 600941 key, then the item. */
+    /** Takes one menu reward (a Hyper Burning MAX character at the gift's level): its claim record key, then the item. */
     public static boolean claim(Char chr, int button, int slot) {
         Reward r = reward(button, slot);
         if (r == null || !isHyper(chr) || chr.getLevel() < r.level() || !meets(chr, r) || !fits(chr, List.of(r))
@@ -308,9 +366,8 @@ public final class BurningGifts {
         for (Reward r : list) {
             sb.append(listLine(r)).append("\r\n");
         }
-        String end = endText(chr);
         sb.append("\r\n#n#r* The gifts can only be claimed #eonce per account#n.\r\n#n#r* #eClaim the gifts#n by ")
-                .append(end).append(".\r\n    #eUse the gifts#n by ").append(end)
+                .append(endText(chr)).append(".\r\n    #eUse the gifts#n by ").append(useByText(chr))
                 .append(".\r\n#r* You cannot obtain items you do not meet the requirements for.");
         return sb.toString();
     }
@@ -363,12 +420,16 @@ public final class BurningGifts {
         return true;
     }
 
+    /** The claim keys go in by gift level and place (GMS: 002, 003, 004, then 001), the items as listed. */
     private static void give(Char chr, List<Reward> rewards) {
         ScriptManagerImpl sm = chr.getScriptManager();
-        for (Reward r : rewards) {
+        int record = claimRecord(chr);
+        List<Reward> byPlace = new ArrayList<>(rewards);
+        byPlace.sort(Comparator.comparingInt((Reward r) -> giftIndex(r.level())).thenComparingInt(Reward::slot));
+        for (Reward r : byPlace) {
             int index = giftIndex(r.level());
             if (index >= 0) {
-                sm.setQRValue(CLAIM_RECORD, key(index, r.slot()), CLAIMED);
+                sm.setQRValue(record, key(index, r.slot()), CLAIMED);
             }
         }
         giveItems(chr, rewards);

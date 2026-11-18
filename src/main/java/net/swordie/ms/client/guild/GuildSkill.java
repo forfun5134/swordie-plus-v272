@@ -70,7 +70,7 @@ public class GuildSkill implements Encodable {
     public void encode(OutPacket outPacket) {
         // GUILDDATA::SKILLENTRY::Decode
         outPacket.encodeShort(getLevel());
-        outPacket.encodeFT(getExpireDate());
+        outPacket.encodeFT(getExpireDate() == null ? FileTime.MIN_TIME() : getExpireDate()); // GMS: no expiry
         outPacket.encodeString(getBuyCharacterName());
         outPacket.encodeString(getExtendCharacterName());
     }

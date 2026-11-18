@@ -1601,9 +1601,10 @@ public class ItemHandlerModule {
         safeGuard &= equip.canSafeguardHyperUpgrade();
         FeatureValues settings = ServerFeatures.forCharacter(chr);
         boolean alwaysSucceeds = settings.on(ServerFeatures.Feature.STAR_FORCE_ALWAYS_SUCCEEDS);
-        // shown with its real cost; the enhance request itself refuses an item with upgrade slots left
+        // GMS Interactive: an item with upgrade slots left gets no cost or rates, and the window's
+        // confirm stays inert without a display reply (272 0x142577b70); the enhance request refuses it too
         if (equip.getBaseStat(tuc) != 0 && !c.getWorld().isReboot()) {
-            chr.chatMessage("Use up this item's upgrade slots (scrolls or Spell Traces) before Star Force.");
+            return;
         }
         c.write(FieldPacket.hyperUpgradeDisplay(equip,
                 GameConstants.canStarForceDrop(equip),

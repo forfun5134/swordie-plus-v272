@@ -65,7 +65,7 @@ if not sm.hasQuestCompleted(35913):
     sm.sendDelay(1000)
     sm.sendNext("#face0#Sorry to be a disappointment. But if there's something in the ruins you're looking for, there IS something I've got that I think can help.")
     sm.sendDelay(1000)
-    sm.showFadeTransition(0, 1000, 3000)
+    sm.showFadeTransition(1000, 0, 3000)
     sm.zoomCamera(0, 1000, 2147483647, 2147483647, 2147483647)
     sm.moveCamera(True, 0, 0, 0)
     sm.sendDelay(300)

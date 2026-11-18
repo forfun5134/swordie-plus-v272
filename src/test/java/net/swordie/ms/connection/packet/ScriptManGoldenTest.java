@@ -101,4 +101,33 @@ public class ScriptManGoldenTest {
         PacketBytes.assertBytes("AC09 00000000 03 00000000 01 00000000 00 2500 01 01000000 92E22D00"
                 + " 1000 236661636530232E2E6F6D696E757321 00 01 00000000 00", ScriptMan.scriptMessage(nsi, NpcMessageType.SayNext));
     }
+
+    /** Quanah Main Hall elevator (portal Quanah_elevator): gms-1117-v272-quanah-lethe 17:56:18.871 and 17:59:33.982. */
+    @Test
+    public void quanahElevatorMenuAndInfirmaryQuestion() {
+        NpcScriptInfo nsi = new NpcScriptInfo();
+        nsi.setSpeakerType((byte) 8);
+        nsi.setTemplateID(0);
+        nsi.setParam((short) 16);
+        nsi.setColor((byte) 0);
+        nsi.setText("Elevator operational. Select a destination.\r\n#b#L0#Libae's Laboratory#l \r\n#b#L1#Dongheon#l \r\n"
+                + "#b#L2#Inspector General's Office#l \r\n#b#L3#Healing Tree Infirmary#l");
+        PacketBytes.assertBytes("AC090000000008000000000006100000"
+                + "A000456C657661746F72206F70657261"
+                + "74696F6E616C2E2053656C6563742061"
+                + "2064657374696E6174696F6E2E0D0A23"
+                + "62234C30234C696261652773204C6162"
+                + "6F7261746F7279236C200D0A2362234C"
+                + "3123446F6E6768656F6E236C200D0A23"
+                + "62234C3223496E73706563746F722047"
+                + "656E6572616C2773204F666669636523"
+                + "6C200D0A2362234C33234865616C696E"
+                + "67205472656520496E6669726D617279"
+                + "236C", ScriptMan.scriptMessage(nsi, NpcMessageType.AskMenu));
+        nsi.setParam((short) 2);
+        nsi.setText("Enter Healing Tree Infirmary? ");
+        PacketBytes.assertBytes("AC090000000008000000000003020000"
+                + "1E00456E746572204865616C696E6720"
+                + "5472656520496E6669726D6172793F20", ScriptMan.scriptMessage(nsi, NpcMessageType.AskYesNo));
+    }
 }

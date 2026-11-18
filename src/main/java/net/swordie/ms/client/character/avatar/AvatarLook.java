@@ -90,6 +90,7 @@ public class AvatarLook {
     private int mixHairPercent;
     private int mixedFaceColor;
     private int mixFacePercent;
+    private int effectSetting = ItemEffectSetting.ALL_SHOWN;
 
     @Convert(converter = InlinedIntArrayConverter.class)
     private List<Integer> totems;
@@ -143,6 +144,7 @@ public class AvatarLook {
         res.setZeroBetaLook(isZeroBetaLook());
         res.setDressUp(isDressUp());
         res.setWeaponMotion(getWeaponMotion());
+        res.setEffectSetting(getEffectSetting());
         res.setMixedHairColor(getMixedHairColor());
         res.setMixHairPercent(getMixHairPercent());
         res.setMixedFaceColor(getMixedFaceColor());
@@ -466,7 +468,6 @@ public class AvatarLook {
         return 0;
     }
 
-    private static final int PART_VISIBILITY_FLAGS = 10;
     private static final int UNSET_PAIRS = 2;
     private static final int UNSET_PAIR_VALUE = 0x7FFF;
     private static final int BYTES_AFTER_NAME = 66;
@@ -549,11 +550,8 @@ public class AvatarLook {
         outPacket.encodeByte(0);
         outPacket.encodeByte(isDrawElfEar());
         outPacket.encodeInt(getWeaponMotion());
-        // v271: 9 part-visibility flags (client 0x14079a210; every client AvatarLook ctor sets all 9 to 1).
-        // Flag 3 shows the cape layer, flag 5 the cap layer (0x143875a50); 0 hides that part.
-        for (int i = 0; i < PART_VISIBILITY_FLAGS; i++) {
-            outPacket.encodeByte(1);
-        }
+        // Flag 3 shows the cape layer, flag 5 the cap layer (271 0x143875a50); 0 hides that part.
+        ItemEffectSetting.encode(outPacket, getEffectSetting());
 
         for (int i = 0; i < 3; i++) {
             if (getPetIDs() != null && getPetIDs().size() > i) {
@@ -869,6 +867,14 @@ public class AvatarLook {
 
     public void setWeaponMotion(int weaponMotion) {
         this.weaponMotion = weaponMotion;
+    }
+
+    public int getEffectSetting() {
+        return effectSetting;
+    }
+
+    public void setEffectSetting(int effectSetting) {
+        this.effectSetting = ItemEffectSetting.sanitize(effectSetting);
     }
 
     public EarStyle getEarStyle() {
