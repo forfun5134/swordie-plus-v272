@@ -41,7 +41,8 @@ import java.util.function.Supplier;
  *     once the Legion is founded, the Legion Artifact (503149) and the Legion
  *     Champions (504775), whose windows the client keeps locked until those quests are done.</li>
  *     <li>Maple Achievements: at level 33 (quest 16370). The client opens the window only once the account's
- *     achievement 1 "Begin Maple Achievements" is complete, which the end of quest 16370 does.</li>
+ *     achievement 1 "Begin Maple Achievements" is complete, which the end of quest 16370 does; the login completes the
+ *     quest too when it never reached the player.</li>
  *     <li>Link Skills: the "Teaching Link Skill" quests (6615 at 70, Zero's 6616 at 118); the link skill itself
  *     comes with the level-up.</li>
  *     <li>V Matrix tutorial (1478) for characters that did the official 5th job questline.</li>
@@ -432,9 +433,6 @@ public final class LevelUnlockModule {
             return;
         }
         boolean opened = MapleAchievements.isComplete(chr, ACHIEVEMENTS_OPEN);
-        if (!opened && playsUnlockQuests(chr)) {
-            return; // the Maple Administrator's talk (16370); an account already past it has record 131 set
-        }
         completeSilently(chr, ACHIEVEMENTS_QUEST);
         if (!opened && beginAchievements(chr)) {
             chr.chatMessage(ChatType.SystemNotice, "Maple Achievements are unlocked! Open them from the Menu.");

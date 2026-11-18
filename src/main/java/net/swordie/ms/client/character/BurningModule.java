@@ -96,6 +96,16 @@ public class BurningModule {
             {101249, 235}, {101261, 240}, {101262, 245}, {101250, 250}, {101526, 255}, {101527, 260},
     };
     private static final String GIFT_READY = "start=1";
+
+    /** @return a gift level's quest (UI.wz step questID), 0 when the table has none */
+    static int giftQuest(int level) {
+        for (int[] q : GIFT_QUESTS) {
+            if (q[1] == level) {
+                return q[0];
+            }
+        }
+        return 0;
+    }
     private static final String GIFT_NOTICE = "notice=1";
     private static final String GIFT_NOTICE_TITLE = "Hyper Burning MAX";
     private static final int GIFT_NOTICE_MS = 3000;
