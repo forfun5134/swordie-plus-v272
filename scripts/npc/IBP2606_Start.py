@@ -23,7 +23,13 @@ elif ItemBurningPlus.canStart(chr):
                                 "'#r#eItemBurning#k#n' in the text box below.\r\n#r(Example) ItemBurning#k\r\n" + ONCE
                                 + "\r\n\r\n - #e#fs16#Current Character: #bLv. " + str(chr.getLevel()) + " #h0##n#k#fs12#\r\n\r\n",
                                 "", MIN_TEXT, MAX_TEXT)
-        if answer == KEYWORD and ItemBurningPlus.start(chr):
+        if answer != KEYWORD:
+            sm.sendSayOkay("That is not the right text. Please try again.")
+        elif ItemBurningPlus.start(chr):
             sm.sendNext("Your #bChallenger equipment#k has been issued.\r\n\r\nTry to clear all #b11 missions#k and enjoy the ride!\r\n\r\n"
                         "#r * Effects on Challenger equipment from the Fusion Anvil and Soul Enchanter will be removed upon equipment level-up.#k")
             sm.openUI(ItemBurningPlus.WINDOW)
+        else:
+            sm.sendSayOkay("Your Challenger equipment could not be issued.\r\nPlease make room in your Equip inventory and try again.")
+else:
+    sm.sendSayOkay("Only #bLv. 200+#k characters created in a #bChallenger World#k\r\nthat have completed the #b'A Greater Power'#k quest can start\r\nItem Burning Plus.")

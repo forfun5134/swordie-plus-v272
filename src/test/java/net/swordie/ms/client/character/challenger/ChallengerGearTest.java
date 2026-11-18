@@ -1,15 +1,22 @@
 package net.swordie.ms.client.character.challenger;
 
+import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.items.SetBoxes;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.Effect;
 import net.swordie.ms.connection.packet.UserPacket;
 import net.swordie.ms.util.container.Tuple;
 import org.junit.Test;
+import org.mockito.MockedStatic;
 
 import java.util.List;
 
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static org.junit.Assert.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 
 /** The Challenger gear against GMS v272 (gms-1113-v272-lethe-skip-arcane 2046 Channel 1 (2) 20:47:38-20:47:46, a Lethe). */
 public class ChallengerGearTest {
@@ -43,5 +50,20 @@ public class ChallengerGearTest {
                         + "6CBB110001000000" + "00" + "3C561A0001000000" + "00" + "FFFFFFFF",
                 UserPacket.effect(Effect.gainQuestItem(List.of(new Tuple<>(1202335, 1), new Tuple<>(1202336, 1),
                         new Tuple<>(1202337, 1), new Tuple<>(1162092, 1), new Tuple<>(1726012, 1)))));
+    }
+
+    /** The weapon's set follows the class: a Bowman takes the Bowman Challenger set, not the old Magician one. */
+    @Test
+    public void theWeaponSetFollowsTheClass() {
+        ChallengerGear.Row weapon = ChallengerGear.rows().stream()
+                .filter(row -> "weapon".equals(row.kind())).findFirst().orElseThrow();
+        assertEquals("sets:1015,1016,1017,1018,1019", weapon.items());
+        Char chr = mock(Char.class);
+        try (MockedStatic<SetBoxes> sets = mockStatic(SetBoxes.class)) {
+            sets.when(() -> SetBoxes.candidates(any(), any())).thenReturn(List.of());
+            sets.when(() -> SetBoxes.candidates(any(), argThat(box -> "1017".equals(box.set()))))
+                    .thenReturn(List.of(1452284));
+            assertEquals(1452284, ChallengerGear.itemOf(chr, weapon));
+        }
     }
 }

@@ -80,9 +80,19 @@ public final class ChallengerGear {
 
     /** The piece of a row the character gets, 0 when its class has none. */
     static int itemOf(Char chr, Row row) {
+        String part = "weapon".equals(row.kind()) ? "weapon" : "secondary";
+        if (row.items().startsWith("sets:")) {
+            for (String set : row.items().substring("sets:".length()).split(",")) {
+                List<Integer> ids = SetBoxes.candidates(chr,
+                        new SetBoxes.SetBox(0, "job", set.trim(), part, 0, "", 0, ""));
+                if (!ids.isEmpty()) {
+                    return ids.get(0);
+                }
+            }
+            return 0;
+        }
         if (row.items().startsWith("set:") || row.items().startsWith("name:")) {
             String set = row.items().substring(row.items().indexOf(':') + 1);
-            String part = "weapon".equals(row.kind()) ? "weapon" : "secondary";
             List<Integer> ids = SetBoxes.candidates(chr, new SetBoxes.SetBox(0, "job", set, part, 0, "", 0, ""));
             return ids.isEmpty() ? 0 : ids.get(0);
         }

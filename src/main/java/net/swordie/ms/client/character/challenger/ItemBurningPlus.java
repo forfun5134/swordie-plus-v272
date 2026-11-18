@@ -337,7 +337,32 @@ public final class ItemBurningPlus {
     }
 
     public static void open(Char chr) {
+        syncRecord(chr, MAIN_RECORD);
+        syncRecord(chr, COIN_RECORD);
         chr.write(FieldPacket.openUI(WINDOW));
+    }
+
+    /**
+     * A record 102992/102993 as the window opens: its value goes out both as the record and as quest-ex, so the window
+     * has it whether it reads either. Older builds kept it only as quest-ex; that value is copied into the record here.
+     */
+    static void syncRecord(Char chr, int record) {
+        Quest quest = chr.getQuestManager().getQuestById(record);
+        if (quest == null) {
+            return;
+        }
+        String value = quest.getQRValue();
+        if (value == null || value.isEmpty()) {
+            value = quest.getQRExValue();
+        }
+        if (value == null || value.isEmpty()) {
+            return;
+        }
+        if (!value.equals(quest.getQRValue())) {
+            quest.setQrValue(value);
+        }
+        chr.write(WvsContext.message(MessagePacket.questRecordMessage(quest)));
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(record, value)));
     }
 
     /** The client asks for every stage's gear (USER_RUN_SCRIPT 120) right after the window opens; it keeps them only for the session. */
@@ -435,6 +460,10 @@ public final class ItemBurningPlus {
         if (step(stage) == null) {
             return;
         }
+        Step step = step(stage);
+        log.info("Item Burning Plus: {} pressed button {} (stage {}, kind {}) at step {}; level {} of {}, boss quest {} {}, "
+                        + "coins {}", chr.getName(), button, stage, kind, currentStep(chr), chr.getLevel(), step.level(),
+                step.bossQuest(), chr.getQuestManager().hasQuestCompleted(step.bossQuest()), coins(chr));
         if (kind == BUTTON_CLAIM && clear(chr, stage)) {
             return;
         }
@@ -464,23 +493,46 @@ public final class ItemBurningPlus {
         }
         setKey(chr, MAIN_RECORD, KEY_REWARD + stage, DONE);
         setKey(chr, MAIN_RECORD, KEY_STEP, String.valueOf(stage + 1));
+        sendGear(chr); // the window's gear for the stage it moved on to
         return true;
     }
 
-    /** A key of a record GMS keeps as quest-ex beside its started quest record (102992, 102993). */
+    /**
+     * A key of record 102992/102993. GMS keeps these as a quest record string ("weapon=...;start=1;step=0;r0=1") and
+     * updates it as quest-ex; the same string is kept in the record itself too, because a login only carries the
+     * record's value (not its quest-ex), so the window would start from stage 0 again after a relog.
+     */
     static void setKey(Char chr, int record, String key, String value) {
         QuestManager qm = chr.getQuestManager();
         Quest quest = qm.getQuestById(record);
         if (quest == null) {
             quest = qm.newExRecord(record);
+            if (quest == null) {
+                quest = qm.getOrCreateQuestById(record);
+            }
         }
         quest.putPropertiesEx(Map.of(key, value));
+        quest.setQrValue(quest.getQRExValue());
+        chr.write(WvsContext.message(MessagePacket.questRecordMessage(quest)));
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
     }
 
     static String key(Char chr, int record, String key) {
         Quest quest = chr.getQuestManager().getQuestById(record);
-        return quest == null ? null : quest.getPropertyEx(key);
+        if (quest == null) {
+            return null;
+        }
+        String value = quest.getPropertyEx(key);
+        if (value != null || quest.getQRValue() == null) {
+            return value;
+        }
+        for (String part : quest.getQRValue().split(";")) {
+            String[] pair = part.split("=", 2);
+            if (pair.length == 2 && pair[0].equals(key)) {
+                return pair[1];
+            }
+        }
+        return null;
     }
 
     private static List<Item> held(Char chr, int itemId) {
