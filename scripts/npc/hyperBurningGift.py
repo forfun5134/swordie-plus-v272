@@ -25,6 +25,8 @@ elif action == "level":
     state = BurningGifts.state(chr, gift, slot)
     if state == "needs":
         sm.sendSayOkay("To claim this reward, you must complete\r\nyour #b#e5th Job Advancement#n#k quest and the #b#eA Greater Power#n#k quest.")
+    elif state == "obtained":
+        sm.sendSayOkay("You have already received this reward.")
     elif state == "ok" and sm.sendAskYesNo(BurningGifts.claimText(chr, gift, slot)):
         BurningGifts.claim(chr, gift, slot)
 elif action == "all":

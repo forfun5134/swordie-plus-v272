@@ -198,4 +198,36 @@ public class HyperStepupGiftsGoldenTest {
         }
         return Integer.MAX_VALUE;
     }
+
+    /** A level's tab ticks once its last item is taken: its gift quest completes, as the creation support gift's does. */
+    @Test
+    public void theLevelTicksWhenEveryItemIsClaimed() {
+        Char chr = supported(200);
+        chr.getQuestManager().addCustomQuest(new Quest(HYPER_STEPUP_RECORD, QuestStatus.NotStarted));
+        chr.getQuestManager().addCustomQuest(new Quest(101244, QuestStatus.NotStarted));
+        listen(chr);
+        try (var inventory = Mockito.mockStatic(InventoryModule.class)) {
+            inventory.when(() -> InventoryModule.canHold(ArgumentMatchers.any(), ArgumentMatchers.anyList()))
+                    .thenReturn(true);
+            assertTrue(BurningGifts.claimAll(chr));
+        }
+        assertEquals(QuestStatus.Completed, chr.getQuestManager().getQuestById(101244).getStatus());
+    }
+
+    /** While one of its items is still unclaimed, a level's gift quest stays open and the tab isn't ticked. */
+    @Test
+    public void theLevelWaitsWhileAnItemIsLeft() {
+        Char chr = supported(200);
+        chr.getQuestManager().addCustomQuest(new Quest(101244, QuestStatus.NotStarted));
+        boolean left = true;
+        for (var reward : BurningGifts.rewardsOf(200)) {
+            if (left) {
+                left = false;
+                continue;
+            }
+            records.put(7 + "/" + reward.key(), reward.count());
+        }
+        BurningGifts.completeLevelIfDone(chr, 200);
+        assertEquals(QuestStatus.NotStarted, chr.getQuestManager().getQuestById(101244).getStatus());
+    }
 }

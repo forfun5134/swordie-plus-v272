@@ -96,6 +96,16 @@ public class BurningModule {
             {101249, 235}, {101261, 240}, {101262, 245}, {101250, 250}, {101526, 255}, {101527, 260},
     };
     private static final String GIFT_READY = "start=1";
+
+    /** @return a gift level's quest (UI.wz step questID), 0 when the table has none */
+    static int giftQuest(int level) {
+        for (int[] q : GIFT_QUESTS) {
+            if (q[1] == level) {
+                return q[0];
+            }
+        }
+        return 0;
+    }
     private static final String GIFT_NOTICE = "notice=1";
     private static final String GIFT_NOTICE_TITLE = "Hyper Burning MAX";
     private static final int GIFT_NOTICE_MS = 3000;
@@ -103,6 +113,8 @@ public class BurningModule {
     /** The burn's expiry by client type, which GMS writes for a Challenger World Hyper Burning MAX. */
     private static final int EXPIRY_RECORD = 102449;
     private static final DateTimeFormatter EXPIRY_TIME = DateTimeFormatter.ofPattern("yy/MM/dd/HH/mm");
+    /** [Hyper Burning MAX] Unlimited Growth: the event's season and the level its burn started at. */
+    private static final int SEASON_RECORD = 101242;
     /** [Tera Blink] Worlds Beyond, the last stage of World Inside the Hat. */
     private static final int TERA_BLINK_RECORD = 102448;
     private static final String TERA_BLINK_NOT_DONE = "final=0";
@@ -521,6 +533,38 @@ public class BurningModule {
             }
         }
         setRecord(chr, PROGRESS_RECORD, "before=" + level);
+        syncHyperRecords(chr, type, level);
+    }
+
+    /**
+     * The records the Event List's Hyper Burning MAX entry reads: the burn's expiry (102449) and the event's season with
+     * its start level (101242). GMS v272 writes both for every Hyper Burning MAX type, the expiry under the client type.
+     */
+    static void syncHyperRecords(Char chr, int type, int startLevel) {
+        Window hyper = window(Kind.HYPER);
+        Window existing = window(Kind.HYPER_EXISTING);
+        Window challenger = window(Kind.HYPER_CHALLENGER);
+        if (hyper == null || existing == null) {
+            return;
+        }
+        boolean isChallenger = type == TYPE_HYPER_CHALLENGER && challenger != null;
+        String end = hyper.end().format(EXPIRY_TIME);
+        String expiry = isChallenger ? expiryValue(challenger, hyper)
+                : hyper.clientType() + "=" + end + ";" + existing.clientType() + "=" + end;
+        if (!expiry.equals(record(chr, EXPIRY_RECORD))) {
+            setRecord(chr, EXPIRY_RECORD, expiry);
+        }
+        String season = startRecordValue(isChallenger ? challenger : existing, startLevel);
+        if (!season.equals(record(chr, SEASON_RECORD))) {
+            setRecord(chr, SEASON_RECORD, season);
+        }
+    }
+
+    /** A record's whole value, or null when the character has none yet. */
+    private static String record(Char chr, int questId) {
+        QuestManager qm = chr.getQuestManager();
+        Quest quest = qm == null ? null : qm.getQuestById(questId);
+        return quest == null ? null : quest.getQRValue();
     }
 
     static String expiryValue(Window challenger, Window hyper) {
@@ -579,6 +623,10 @@ public class BurningModule {
      * PLAY screen when that is still to come.
      */
     public static void onLogin(Char chr) {
+        CharacterStat stats = chr.getAvatarData() == null ? null : chr.getAvatarData().getCharacterStat();
+        if (stats != null && isHyper(stats.getBurningType()) && !stats.isBurningEnded()) {
+            syncHyperRecords(chr, stats.getBurningType(), stats.getBurningStartLevel());
+        }
         if (chr.getQuestManager() != null && hasFlag(chr, FLAG_GREET)
                 && !(JobConstants.isLethe(chr.getJob()) && StorySkipModule.choiceOpen(chr))
                 && !TutorialModule.storyScreenDue(chr)) {

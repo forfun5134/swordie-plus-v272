@@ -1559,6 +1559,24 @@ public class MapleAchievements {
         chr.dispose();
     }
 
+    /**
+     * After a login: the records, insignias, rank and completion counts, as the v271 character data has no achievement
+     * block (the old mask encoder's is only sent on UPDATE_DBCHAR). Without it the window is empty until something
+     * sends the records, so a relog or a character switch closes it again.
+     */
+    public static void sendLogin(Char chr) {
+        if (skip(chr)) {
+            return;
+        }
+        ensureLoaded();
+        refresh(chr);
+        sendRecords(chr, new ArrayList<>(state(chr).keySet()));
+        syncInsignias(chr);
+        sendInsignias(chr, null);
+        sendRank(chr);
+        sendCompletions(chr);
+    }
+
     // ------------------------------------------------------------------------------------ score, grade, insignias
 
     /** Score of the account's completed achievements (the client adds up the same). */

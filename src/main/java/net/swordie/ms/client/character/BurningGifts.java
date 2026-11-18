@@ -314,7 +314,21 @@ public final class BurningGifts {
             return false;
         }
         give(chr, List.of(r));
+        completeLevelIfDone(chr, r.level());
         return true;
+    }
+
+    /** A level's tab ticks once every one of its items is claimed, as the creation support gift's does (its quest done). */
+    static void completeLevelIfDone(Char chr, int level) {
+        for (Reward r : rewardsOf(level)) {
+            if (!claimed(chr, r)) {
+                return;
+            }
+        }
+        int quest = BurningModule.giftQuest(level);
+        if (quest != 0) {
+            chr.getQuestManager().completeQuestSilently(quest);
+        }
     }
 
     /** Whether the rewards' items all go in: a reward is claimed only when it can be given. */
@@ -398,6 +412,7 @@ public final class BurningGifts {
         for (Reward r : equips) {
             give(chr, List.of(r));
         }
+        taken.stream().map(Reward::level).distinct().forEach(level -> completeLevelIfDone(chr, level));
         return true;
     }
 
