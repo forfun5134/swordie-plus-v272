@@ -1,8 +1,6 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.constants.JobConstants.JobEnum;
-import net.swordie.ms.client.character.quest.Quest;
-import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.mockutil.StandInDatabase;
 import net.swordie.ms.mockutil.WorldTestUtil;
 import net.swordie.ms.world.WorldType;
@@ -31,13 +29,13 @@ public class PlayersUnlockQuestsTest {
         assertFalse(chr.getQuestManager().hasQuestCompleted(LINK_SKILL_QUEST));
     }
 
-    /** The achievements' intro quest never reached players, so at level 33 the login completes it for them. */
-    @Test public void mapleAchievementsAreUnlockedAtThirtyThree() {
+    /** The achievements intro is offered to the player, not completed behind their back. */
+    @Test public void theAchievementsQuestIsLeftForThePlayer() {
         Char chr = WorldTestUtil.player(WorldType.Normal);
         chr.getAvatarData().getCharacterStat().setJob(JobEnum.CRUSADER.getJobId());
         chr.getAvatarData().getCharacterStat().setLevel(33);
-        chr.getQuestManager().addCustomQuest(new Quest(LevelUnlockModule.ACHIEVEMENTS_QUEST, QuestStatus.NotStarted));
         LevelUnlockModule.check(chr);
-        assertTrue(chr.getQuestManager().hasQuestCompleted(LevelUnlockModule.ACHIEVEMENTS_QUEST));
+        assertFalse(chr.getQuestManager().hasQuestCompleted(LevelUnlockModule.ACHIEVEMENTS_QUEST));
+        assertNull(chr.getQuestManager().getQuestById(LevelUnlockModule.ACHIEVEMENTS_QUEST));
     }
 }
