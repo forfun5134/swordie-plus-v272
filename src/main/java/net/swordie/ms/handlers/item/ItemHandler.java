@@ -30,6 +30,7 @@ import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.partyquests.towerofoz.OzTowerModule;
 import net.swordie.ms.client.soulcollection.BossSoulType;
 import net.swordie.ms.client.soulcollection.SoulCollectionModule;
+import net.swordie.ms.loaders.SoulCollectionData;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.*;
 import net.swordie.ms.connection.packet.field.FieldPacket;
@@ -1827,58 +1828,45 @@ public class ItemHandler {
         chr.dispose();
     }
 
-    /** The Soul Collection window's register button: every soul placed in it, by inventory slot. */
+    /**
+     * The Soul Collection window's register button: every soul placed in it, by inventory slot. Each goes in its own
+     * boss's page, and the request gets one answer.
+     */
     @Handler(op = InHeader.USER_CHANGE_SOUL_COLLECTION_REQUEST)
     public static void handleUserChangeSoulCollectionRequest(Char chr, InPacket inPacket) {
         int n = inPacket.decodeInt();
+        List<Item> souls = new ArrayList<>();
         for (int i = 0; i < n && inPacket.getUnreadAmount() >= 8; i++) {
             int invType = inPacket.decodeInt();
             int slot = inPacket.decodeInt();
             var inv = chr.getInventoryByType(net.swordie.ms.enums.InvType.getInvTypeByVal(invType));
             Item item = inv == null ? null : inv.getItemBySlot(slot);
-            if (item == null) {
-                continue;
-            }
-            for (BossSoulType type : BossSoulType.values()) {
-                if (ItemConstants.getBossSoulCollectionFlagByItemId(type, item.getItemId()) != null) {
-                    ItemHandlerModule.handleSoulCollection(chr, item, type);
-                    break;
-                }
+            if (item != null && !souls.contains(item)) {
+                souls.add(item);
             }
         }
-        chr.dispose();
+        SoulCollectionModule.registerAndAnswer(chr, souls);
     }
 
     @Handler(op = InHeader.USER_SELECT_SOUL_SKILL_UP_REQUEST)
     public static void handleUserSelectSoulSkillUpRequest(Char chr, InPacket inPacket) {
         // Packet sent when dragging Boss Soul into 'Soul Collection' UI.
         // v265 (0x1453a6a50): int tick, byte, then three ints (soul type, slot and one more; order not known), so
-        // the pair that names a soul item of that type is used
+        // whichever names a Use slot holding a soul the book takes is used
         inPacket.decodeInt(); // tick
         inPacket.decodeByte();
-        int[] v = new int[3];
-        for (int i = 0; i < 3; i++) {
-            v[i] = inPacket.getUnreadAmount() >= 4 ? inPacket.decodeInt() : -1;
-        }
-        BossSoulType bossSoulType = null;
-        Item item = null;
-        for (int t = 0; t < 3 && item == null; t++) {
-            for (int p = 0; p < 3 && item == null; p++) {
-                var type = t == p ? null : BossSoulType.getByVal(v[t]);
-                var it = type == null ? null : chr.getInventoryByType(CONSUME).getItemBySlot(v[p]);
-                if (it != null && ItemConstants.getBossSoulCollectionFlagByItemId(type, it.getItemId()) != null) {
-                    bossSoulType = type;
-                    item = it;
-                }
+        Item soul = null;
+        for (int i = 0; i < 3 && inPacket.getUnreadAmount() >= 4; i++) {
+            Item it = chr.getInventoryByType(CONSUME).getItemBySlot(inPacket.decodeInt());
+            if (soul == null && it != null && SoulCollectionData.getSlot(it.getItemId()) != null) {
+                soul = it;
             }
         }
-        if (item == null || bossSoulType == null) {
+        if (soul == null) {
             chr.dispose();
             return;
         }
-
-        ItemHandlerModule.handleSoulCollection(chr, item, bossSoulType);
-        chr.dispose();
+        SoulCollectionModule.registerAndAnswer(chr, List.of(soul));
     }
 
     /**

@@ -6,9 +6,12 @@ import net.swordie.ms.client.character.items.BodyPart;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.connection.packet.WvsContext;
-import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.constants.SoulCollectionConstants;
-import net.swordie.ms.loaders.StringData;
+import net.swordie.ms.loaders.SoulCollectionData;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 
 /**
  * Created on 02/07/2021.
@@ -17,56 +20,65 @@ import net.swordie.ms.loaders.StringData;
  */
 public class SoulCollectionModule {
 
+    /** What one register request did: the souls that went in (to be used up) and the pages they changed. */
+    public record RegisterResult(List<Item> registered, List<SoulCollectionEntry> changed) {
+        public List<Integer> registeredItemIds() {
+            return registered.stream().map(Item::getItemId).toList();
+        }
+    }
+
     /**
-     * @return whether the soul was added (and should be used up)
+     * Puts each soul in its own boss's page (SoulCollectionData: every boss has the same soul kinds, so the kind
+     * can't tell the page). A soul the book doesn't take, or one already in it, is left out and kept.
      */
-    public static boolean addSoulToCollection(Char chr, Account account, BossSoulType type, Item item) {
-        var entry = getSoulCollectionEntryByBossSoulType(account, type);
-
-        // If User doesn't have entry yet. construct & add to account list
-        if (entry == null) {
-            entry = new SoulCollectionEntry(type, 0);
-            account.getSoulCollectionEntries().add(entry);
+    public static RegisterResult register(Account account, List<Item> souls) {
+        List<Item> registered = new ArrayList<>();
+        LinkedHashSet<SoulCollectionEntry> changed = new LinkedHashSet<>();
+        for (Item soul : souls) {
+            SoulCollectionData.Slot slot = soul == null ? null : SoulCollectionData.getSlot(soul.getItemId());
+            BossSoulType type = slot == null ? null : BossSoulType.getByVal(slot.boss());
+            if (type == null) {
+                continue;
+            }
+            var entry = getSoulCollectionEntryByBossSoulType(account, type);
+            if (entry == null) {
+                entry = new SoulCollectionEntry(type, 0);
+                account.getSoulCollectionEntries().add(entry);
+            }
+            if ((entry.getFlag() & slot.bit()) != 0) {
+                continue;
+            }
+            entry.setFlag(entry.getFlag() | slot.bit());
+            registered.add(soul);
+            changed.add(entry);
         }
+        return new RegisterResult(registered, new ArrayList<>(changed));
+    }
 
-        var flag = entry.getFlag(); // Flag representing the collection Soul Collection Flags in the User's Soul Collection
-        var collection = BossSoulCollectionFlag.getCollectionByFlag(flag, type.hasMagnificent()); // List of Soul Collection Flags (Swift, Clever)
-        var curBossSoulCollectionFlag = ItemConstants.getBossSoulCollectionFlagByItemId(type, item.getItemId()); // Extracting SoulCollectionFlag out of the item used.
+    /**
+     * Registers the souls, uses them up and answers with one result. Always answers: the window waits for it ("The
+     * requested task is in progress"), and an empty result makes the client say that nothing was registered.
+     */
+    public static void registerAndAnswer(Char chr, List<Item> souls) {
+        var result = register(chr.getAccount(), souls);
+        result.registered().forEach(chr::consumeItem);
+        chr.write(WvsContext.changeSoulCollectionResult(result.changed(), result.registeredItemIds()));
+        refreshWeaponSoulSkill(chr, result.changed());
+        chr.dispose();
+    }
 
-
-        // Not a soul or unsupported Soul
-        if (curBossSoulCollectionFlag == null) {
-            chr.chatMessage("This cannot be equipped.");
-            return false;
+    /** A page that just became full makes the equipped weapon's soul skill (of that boss) level 2 at once. */
+    private static void refreshWeaponSoulSkill(Char chr, List<SoulCollectionEntry> changed) {
+        if (!(chr.getEquippedItemByBodyPart(BodyPart.Weapon) instanceof Equip weapon) || weapon.getSoulOptionId() <= 0) {
+            return;
         }
-
-        // User already has that flag
-        if (collection.contains(curBossSoulCollectionFlag)) {
-            chr.chatMessage(String.format("%s has already been equipped.", StringData.getItemStringById(item.getItemId())));
-            return false;
-        }
-
-        // Add to Account's Collection
-        collection.add(curBossSoulCollectionFlag);
-        var flagVal = BossSoulCollectionFlag.getFlagByCollection(collection);
-
-        // Set Flag of the Entry Object
-        entry.setFlag(flagVal);
-
-        // Update to client
-        chr.write(WvsContext.selectSoulCollectionResult(entry, item.getItemId()));
-
-        if (entry.isComplete()) {
-            // a full collection makes this boss's soul skill level 2: at once if the equipped weapon has its soul
-            var weapon = chr.getEquippedItemByBodyPart(BodyPart.Weapon);
-            if (weapon instanceof Equip && ((Equip) weapon).getSoulOptionId() > 0) {
-                int soulId = ((Equip) weapon).getSoulOptionId();
-                if (type.equals(SoulCollectionConstants.getBossSoulTypeBySoulId(soulId))) {
-                    chr.addSkill(SoulCollectionConstants.getSoulSkillFromSoulID(soulId), 2, 2);
-                }
+        int soulId = weapon.getSoulOptionId();
+        BossSoulType type = SoulCollectionConstants.getBossSoulTypeBySoulId(soulId);
+        for (SoulCollectionEntry entry : changed) {
+            if (type != null && type.equals(entry.getBossSoul()) && entry.isComplete()) {
+                chr.addSkill(SoulCollectionConstants.getSoulSkillFromSoulID(soulId), 2, 2);
             }
         }
-        return true;
     }
 
     public static int getSoulSkillLevelBySoulType(Char chr, BossSoulType type) {

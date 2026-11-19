@@ -2276,15 +2276,6 @@ public class ItemHandlerModule {
         chr.getField().broadcastPacket(UserRemote.avatarModified(chr, AvatarModifiedMask.AvatarLook.getVal(), (byte) 0), chr);
     }
 
-    public static void handleSoulCollection(Char chr, Item item, BossSoulType bossSoulType) {
-
-        if (SoulCollectionModule.addSoulToCollection(chr, chr.getAccount(), bossSoulType, item)) {
-            chr.consumeItem(item); // a soul that's already in the collection (or isn't a collection soul) is kept
-        } else {
-            chr.dispose();
-        }
-    }
-
     /** what an assist scroll puts on an equip (resources/data/assist-scrolls.tsv) */
     private record AssistScroll(List<EquipAttribute> attributes, boolean lite, boolean superiorOnly, boolean reset,
                                 boolean cash) {
