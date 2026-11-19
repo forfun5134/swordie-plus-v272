@@ -7058,6 +7058,8 @@ public class Char {
     /** Honor EXP the client hasn't been told about yet (see addHonorExpQuietly) */
     private transient boolean honorExpPending;
     private transient long honorExpSentAt;
+    /** Sends the held-back Honor EXP once HONOR_EXP_UPDATE_MS since the last update are up; one at a time. */
+    private transient volatile ScheduledFuture<?> honorExpTimer;
     private static final long HONOR_EXP_UPDATE_MS = 10_000;
 
     public int getHonorExp() {
@@ -7083,15 +7085,24 @@ public class Char {
 
     /**
      * Adds Honor EXP without telling the client yet: every Honor EXP update makes the client show an "Honor EXP"
-     * message, which came up for every Medal of Honor picked up. The client gets the total at most every 10 s, and
-     * on the next map change ({@link #flushHonorExp}). The server's amount is always up to date.
+     * message, which came up for every Medal of Honor picked up. The client gets the total at most every 10 s: at
+     * once when the last update is older, otherwise when the 10 s are up (KB163: these waited for the next map
+     * change), or on a map change before that ({@link #flushHonorExp}). The server's amount is always up to date.
      */
     public void addHonorExpQuietly(int exp) {
         setHonorExp(Math.max(0, getHonorExp() + exp));
         honorExpPending = true;
-        if (System.currentTimeMillis() - honorExpSentAt >= HONOR_EXP_UPDATE_MS) {
+        long since = System.currentTimeMillis() - honorExpSentAt;
+        if (since >= HONOR_EXP_UPDATE_MS) {
             flushHonorExp();
+        } else if (honorExpTimer == null) {
+            honorExpTimer = EventManager.addEvent(this::sendHeldBackHonorExp, HONOR_EXP_UPDATE_MS - since);
         }
+    }
+
+    private void sendHeldBackHonorExp() {
+        honorExpTimer = null;
+        flushHonorExp(); // nothing when a map change sent it first
     }
 
     /** Sends the client the Honor EXP gained quietly since the last update, if any. */
