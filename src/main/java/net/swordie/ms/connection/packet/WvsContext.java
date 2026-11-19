@@ -2163,22 +2163,23 @@ public class WvsContext {
         return selectSoulCollectionResult(entry, 0);
     }
 
-    /**
-     * v271 (GMS): 1, int n, n x (int soul, int flag), int m, m x int soul item registered.
-     */
-    /** The result carries the one entry that changed */
-    private static final int SOUL_ENTRIES = 1;
-
     public static OutPacket selectSoulCollectionResult(SoulCollectionEntry entry, int soulItemId) {
+        return changeSoulCollectionResult(List.of(entry), soulItemId > 0 ? List.of(soulItemId) : List.of());
+    }
+
+    /**
+     * v272 (0x145f3f6d0): 1, int n, n x (int boss, int flag) pages that changed (each replaces the client's page for
+     * that boss), int m, m x int soul item registered (m = 0: the client says nothing was registered). One answer per
+     * register request: the Soul Collection window waits for it.
+     */
+    public static OutPacket changeSoulCollectionResult(List<SoulCollectionEntry> changed, List<Integer> soulItemIds) {
         OutPacket outPacket = new OutPacket(OutHeader.CHANGE_SOUL_COLLECTION_RESULT);
 
-        outPacket.encodeByte(true); // unknown, GMS sends 1
-        outPacket.encodeInt(SOUL_ENTRIES);
-        outPacket.encode(entry);
-        outPacket.encodeInt(soulItemId > 0 ? 1 : 0);
-        if (soulItemId > 0) {
-            outPacket.encodeInt(soulItemId);
-        }
+        outPacket.encodeByte(true); // true names the registered souls in the chat log
+        outPacket.encodeInt(changed.size());
+        changed.forEach(outPacket::encode);
+        outPacket.encodeInt(soulItemIds.size());
+        soulItemIds.forEach(outPacket::encodeInt);
 
         return outPacket;
     }
