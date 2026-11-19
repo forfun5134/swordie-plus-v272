@@ -605,6 +605,7 @@ public class UserHandler {
         if (chr.hasSkillOnCooldown(runestoneSkillId)) {
             var cdTime = chr.getRemainingCoolTime(runestoneSkillId);
             chr.write(FieldPacket.runeStoneUseAck(chr.getFieldID(), RuneStoneAckType.CantUseAnotherRuneYet, runestoneId, null, (int) cdTime));
+            chr.dispose();
             return;
         }
 
@@ -612,6 +613,7 @@ public class UserHandler {
         int minLevel = chr.getField().getMobs().stream().mapToInt(m -> m.getForcedMobStat().getLevel()).min().orElse(0);
         if (minLevel - GameConstants.RUNE_LEVEL_RANGE > chr.getLevel()) {
             chr.write(FieldPacket.runeStoneUseAck(chr.getFieldID(), RuneStoneAckType.TooStrongForYouToHandle_Rune));
+            chr.dispose();
             return;
         }
 
@@ -619,6 +621,7 @@ public class UserHandler {
         Rect rect = runeStone.getPosition().getRectAround(GameConstants.RUNE_USE_RECT);
         if (!rect.hasPositionInside(chr.getPosition())) {
             chr.write(FieldPacket.runeStoneUseAck(chr.getFieldID(), RuneStoneAckType.TooFarAway));
+            chr.dispose();
             return;
         }
 
@@ -639,12 +642,18 @@ public class UserHandler {
         RuneStone runeStone = field.getRuneStone();
         boolean started = om.getRandArrows() != null;
         om.resetRunestoneInfo();
-        if (!success || !started || runeStone == null || chr.hasSkillOnCooldown(RuneStone.SEALED_RUNE_POWER)) {
-            return;
+        try {
+            if (!success || !started || runeStone == null || chr.hasSkillOnCooldown(RuneStone.SEALED_RUNE_POWER)) {
+                return;
+            }
+            RuneStoneFieldModule.useRuneStone(chr, field, runeStone);
+            runeStone.activateRuneStoneEffect(chr);
+            chr.addSkillCoolTime(RuneStone.SEALED_RUNE_POWER, GameConstants.RUNE_COOLDOWN_TIME * 60 * 1000);
+        } finally {
+            // the rune use request is an exclusive request: without this unlock the client keeps moving and
+            // attacking but refuses portals and NPCs until a map change or relog
+            chr.dispose();
         }
-        RuneStoneFieldModule.useRuneStone(chr, field, runeStone);
-        runeStone.activateRuneStoneEffect(chr);
-        chr.addSkillCoolTime(RuneStone.SEALED_RUNE_POWER, GameConstants.RUNE_COOLDOWN_TIME * 60 * 1000);
     }
 
     @Handler(op = InHeader.RUNE_STONE_ARROW_INPUT)
