@@ -83,9 +83,18 @@ public class WonderPets {
         }
         chr.consumeItem(used, 1);
         chr.addItemToInventory(pet);
-        // the client's Wonderberry / Luna window plays the box and shows the pet; it waits for this before freeing the UI
-        chr.write(WvsContext.cashGachaponResult(WvsContext.GachaponWindowMode.FIELD, used.getItemId(), List.of(pet)));
+        if (isLunaCrystal(used.getItemId())) {
+            // the Luna Crystal window plays the fusion with this pet; without it the window stays stuck
+            chr.write(WvsContext.lunaCrystalResult(pet));
+        } else {
+            // the Wonderberry plays the box's UIGachapon window and shows the pet
+            chr.write(WvsContext.cashGachaponResult(WvsContext.GachaponWindowMode.FIELD, used.getItemId(), List.of(pet)));
+        }
         return null;
+    }
+
+    public static boolean isLunaCrystal(int itemId) {
+        return itemId == LUNA_CRYSTAL || itemId == SPECIAL_LUNA_CRYSTAL;
     }
 
     public static boolean isWonderberry(int itemId) {
