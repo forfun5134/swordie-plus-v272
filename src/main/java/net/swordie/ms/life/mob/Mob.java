@@ -8,6 +8,7 @@ import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.handlers.social.module.GuildModule;
 import net.swordie.ms.client.character.challenger.ChallengerMissions;
 import net.swordie.ms.client.character.challenger.DimensionalMissions;
+import net.swordie.ms.client.character.challenger.ItemBurningPlus;
 import net.swordie.ms.client.character.HyperBlinkMissions;
 import net.swordie.ms.client.character.ArcaneRiverSkipModule;
 import net.swordie.ms.client.character.familiar.FamiliarPolicy;
@@ -105,6 +106,7 @@ public class Mob extends Life {
     private int currentAction;
     private int scale;
     private volatile boolean shownToField;
+    private volatile boolean walkedByServer;
     private int eliteGrade;
     private int eliteType;
     private String enterTag = "";
@@ -240,6 +242,15 @@ public class Mob extends Life {
 
     public void setShownToField(boolean shownToField) {
         this.shownToField = shownToField;
+    }
+
+    public boolean isWalkedByServer() {
+        return walkedByServer;
+    }
+
+    /** Walked by server move orders: GMS v272 never gives such a mob to a client to control (no MOB_CHANGE_CONTROLLER). */
+    public void setWalkedByServer(boolean walkedByServer) {
+        this.walkedByServer = walkedByServer;
     }
 
     public int getEliteGrade() {
@@ -791,7 +802,7 @@ public class Mob extends Life {
             }
             sendHpIndicatorOnChange();
         }
-        if (controller != null) {
+        if (controller != null && !walkedByServer) {
             controller.write(MobPool.changeController(this, false, false));
         }
         field.broadcastPacket(MobPool.leaveField(getObjectId(), DeathType.ANIMATION_DEATH));
@@ -1582,6 +1593,11 @@ public class Mob extends Life {
             log.error("Challenger World: missions for monster " + getTemplateId(), e);
         }
         try {
+            ItemBurningPlus.onMobKilled(this); // its solo boss missions
+        } catch (Exception e) {
+            log.error("Item Burning Plus: boss mission for monster " + getTemplateId(), e);
+        }
+        try {
             net.swordie.ms.client.character.union.UnionArtifactModule.onMobKilled(this); // artifact hunting missions
         } catch (Exception e) {
             log.error("Union Artifact mob count failed", e);
@@ -1850,7 +1866,9 @@ public class Mob extends Life {
         if (isController) {
             chr.write(MobPool.nextTargetFromSvr(getObjectId(), chr.getId()));
         }
-        chr.write(MobPool.changeController(this, false, isController));
+        if (!walkedByServer) {
+            chr.write(MobPool.changeController(this, false, isController));
+        }
     }
 
     @Override
@@ -2283,6 +2301,13 @@ public class Mob extends Life {
         drop.generateNextDrop();
 
         return drop;
+    }
+
+    /** Mob.wz selfDestruction/removeAfter in ms, or 0 when the mob has none. */
+    public long selfDestructionDelayMs() {
+        MobInfo info = getMobInfo();
+        return info == null || !info.isSelfDestruction() ? 0
+                : TimeUnit.SECONDS.toMillis(Math.max(0, info.getSelfDestructionAfter()));
     }
 
     public void setSelfDestructionTimer() {

@@ -111,6 +111,27 @@ public final class BossFirstClearModule {
         return getBoss(mobId);
     }
 
+    /** @return the boss and difficulty whose fight this monster's death ends in this map, or null when it ends none */
+    public static Boss clearOf(int mobId, int fieldId) {
+        if (!BOSSES.get().containsKey(mobId) && mobId != BossConstants.BLACK_MAGE_GENESIS_CRUX) {
+            return null;
+        }
+        Boss boss = getBoss(mobId, fieldId);
+        return boss == null || (mobId == BossConstants.BLACK_MAGE_GENESIS_CRUX && boss.difficulty().isEmpty())
+                ? null : boss;
+    }
+
+    /** @return the key of every boss and difficulty a clear can name */
+    public static Set<String> clearKeys() {
+        Set<String> keys = new TreeSet<>();
+        BOSSES.get().values().forEach(boss -> keys.add(boss.key()));
+        Boss blackMage = getBoss(BossConstants.BLACK_MAGE_P4);
+        for (String mode : BossConstants.BLACK_MAGE_MODE_NAMES) {
+            keys.add(new Boss(blackMage.name(), mode).key());
+        }
+        return keys;
+    }
+
     /**
      * Called when a boss fight is cleared (SwordieCoinRewards.onMobKilled) with everyone who gets credit for it.
      * The database work runs a moment later, off the game thread.

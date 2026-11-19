@@ -15,11 +15,13 @@ import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.union.Union;
+import net.swordie.ms.connection.Packet;
 import net.swordie.ms.connection.db.IdAssigner;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.enums.InvType;
 import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.enums.WorldId;
+import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.handlers.item.InventoryHandler;
 import net.swordie.ms.mockutil.StandInDatabase;
 import net.swordie.ms.world.World;
@@ -31,7 +33,9 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
@@ -151,6 +155,30 @@ public class SymbolEquipTest {
         assertSame(morass, chr.getEquippedInventory().getItemBySlot(1602));
         assertNull(chr.getEquipInventory().getItemBySlot(27));
         assertEquals(30, chr.getTotalStat(BaseStat.arc));
+    }
+
+    /**
+     * 1117-evening Challenger World 4 Events 18:26:54.052, a symbol put on at -1600: INVENTORY_OPERATION, STAT_CHANGED,
+     * then USER_COMMON_ID_PAIR, as after every v272 equip and unequip.
+     */
+    @Test
+    public void equipEndsWithStatChangeThenCommonPair() {
+        List<Integer> headers = new ArrayList<>();
+        Client client = new Client(null, new byte[4], new byte[4]) {
+            @Override
+            public void write(Packet packet) {
+                headers.add(packet.getHeader());
+            }
+        };
+        client.setChr(chr);
+        chr.setClient(client);
+        bagSymbol(MORASS, 27);
+
+        InventoryHandler.moveSlot(chr, InvType.EQUIP, (short) 27, (short) -1602, 1);
+
+        assertEquals(headers.toString(), List.of((int) OutHeader.INVENTORY_OPERATION.getValue(),
+                (int) OutHeader.STAT_CHANGED.getValue(), (int) OutHeader.USER_COMMON_ID_PAIR.getValue()),
+                headers.subList(headers.size() - 3, headers.size()));
     }
 
     @Test

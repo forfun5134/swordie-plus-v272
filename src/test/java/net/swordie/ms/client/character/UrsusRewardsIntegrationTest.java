@@ -37,6 +37,7 @@ public class UrsusRewardsIntegrationTest {
     @Rule public HeroicTestDatabase db=new HeroicTestDatabase();
     private ItemInfo previous;private double previousRate;
     private static final long NOW=Instant.parse("2026-11-06T02:00:00Z").toEpochMilli(); //18:00 Pacific
+    // Ursus pays triple mesos and Golden Time is always on since a0e4fe187
     @Before public void setup()throws Exception{
         var enabled=new EnumMap<>(ServerFeatures.Preset.HEROIC.getValues());enabled.put(ServerFeatures.Feature.GOLDEN_LEAVES,true);enabled.put(ServerFeatures.Feature.GOLDEN_LEAF_KEEP,80);
         var world=new EnumMap<ServerFeatures.Feature,Object>(ServerFeatures.Feature.class);
@@ -65,7 +66,7 @@ public class UrsusRewardsIntegrationTest {
         var a=player();money(a,GameConstants.MAX_MONEY);a.getEtcInventory().setSlots(0);assertEquals(PENDING_CAPACITY,recordClear(a,UUID.randomUUID(),0,NOW));
         var b=reload(a);money(b,0);ServerRates.putActive(ServerRates.Rate.MESO,9);
         assertEquals(RETRY,claimPending(b,fault(false)));assertEquals(0,b.getMoney());assertEquals(1,db.scalar("SELECT COUNT(*) FROM heroic_ursus_rewards WHERE paid_at IS NULL"));
-        assertEquals(PAID,claimPending(b,fault(true)));assertEquals(84_240_000,b.getMoney());assertEquals(NOTHING_PENDING,claimPending(b));
+        assertEquals(PAID,claimPending(b,fault(true)));assertEquals(126_360_000,b.getMoney());assertEquals(NOTHING_PENDING,claimPending(b));
     }
     private EmbeddedChannel connectGatedClient(Char chr){
         var channel=new EmbeddedChannel(new PacketEncoder());
@@ -96,10 +97,10 @@ public class UrsusRewardsIntegrationTest {
             assertEquals("a saved reward isn't paid yet",List.of(),receipts(channel,seed));
             money(a,0);a.getEtcInventory().setSlots(24);
             assertEquals(PAID,claimPending(a));
-            assertEquals(List.of("You've gained mesos: 84,240,000."),receipts(channel,seed));
+            assertEquals(List.of("You've gained mesos: 126,360,000."),receipts(channel,seed));
             assertEquals(NOTHING_PENDING,claimPending(a));assertEquals(List.of(),receipts(channel,seed));
             assertEquals(PAID,recordClear(a,UUID.randomUUID(),0,NOW));
-            assertEquals(List.of("You've gained mesos: 84,240,000."),receipts(channel,seed));
+            assertEquals(List.of("You've gained mesos: 126,360,000."),receipts(channel,seed));
         }finally{channel.finishAndReleaseAll();a.setClient(null);}
     }
     @Test public void zeroMesoGradeStillRecordsOneClearAndNeverLeavesAnUnpayableClaim()throws Exception{
@@ -111,18 +112,18 @@ public class UrsusRewardsIntegrationTest {
         var a=player();money(a,90_000_000_000L);
         var leaf=ItemData.getItemDeepCopy(GoldenLeafModule.LEAF);leaf.setQuantity(5);leaf.setDateExpire(FileTime.MAX_TIME());leaf.setBagIndex(7);leaf.setBagItemIndex(3);leaf.assignId();a.getEtcInventory().addItem(leaf);a.getEtcInventory().setSlots(0);
         assertEquals(PAID,recordClear(a,UUID.randomUUID(),0,NOW));assertEquals(15,leaf.getQuantity());assertEquals(3,leaf.getBagItemIndex());
-        assertEquals(3,db.scalar("SELECT bagitemindex FROM items WHERE id="+leaf.getId()));assertEquals(80_084_240_000L,a.getMoney());
+        assertEquals(3,db.scalar("SELECT bagitemindex FROM items WHERE id="+leaf.getId()));assertEquals(80_126_360_000L,a.getMoney());
     }
     @Test public void mesoCapacityLeavesDurablePendingRewardThenPaysExactlyOnce()throws Exception{
         var a=player();money(a,GameConstants.MAX_MONEY);a.getEtcInventory().setSlots(0);UUID instance=UUID.randomUUID();
         assertEquals(PENDING_CAPACITY,recordClear(a,instance,0,NOW));assertEquals(GameConstants.MAX_MONEY,a.getMoney());
-        assertEquals(84_240_000,db.scalar("SELECT amount FROM heroic_ursus_rewards WHERE character_id=91201 AND paid_at IS NULL"));
+        assertEquals(126_360_000,db.scalar("SELECT amount FROM heroic_ursus_rewards WHERE character_id=91201 AND paid_at IS NULL"));
         assertEquals(ALREADY_RECORDED,recordClear(a,instance,0,NOW));assertEquals(1,db.scalar("SELECT COUNT(*) FROM heroic_ursus_rewards"));
-        money(a,0);ServerRates.putActive(ServerRates.Rate.MESO,9);assertEquals(PAID,claimPending(a));assertEquals(84_240_000,a.getMoney());assertEquals(NOTHING_PENDING,claimPending(a));
+        money(a,0);ServerRates.putActive(ServerRates.Rate.MESO,9);assertEquals(PAID,claimPending(a));assertEquals(126_360_000,a.getMoney());assertEquals(NOTHING_PENDING,claimPending(a));
     }
     @Test public void automaticLeafStorageAndWalletCreditCommitTogether()throws Exception{
         var a=player();money(a,90_000_000_000L);assertEquals(PAID,recordClear(a,UUID.randomUUID(),0,NOW));
-        assertEquals(80_084_240_000L,a.getMoney());assertEquals(10,a.getEtcInventory().getQuantity(GoldenLeafModule.LEAF));
+        assertEquals(80_126_360_000L,a.getMoney());assertEquals(10,a.getEtcInventory().getQuantity(GoldenLeafModule.LEAF));
         assertEquals(10,db.scalar("SELECT SUM(quantity) FROM items WHERE inventoryid=912014"));assertEquals(a.getMoney(),db.scalar("SELECT money FROM characterstats WHERE id=91201"));
     }
     private EconomicTransaction fault(boolean committed){return new EconomicTransaction(()->{Connection real=db.open();return (Connection)java.lang.reflect.Proxy.newProxyInstance(Connection.class.getClassLoader(),new Class[]{Connection.class},(p,m,args)->{
@@ -132,14 +133,14 @@ public class UrsusRewardsIntegrationTest {
     @Test public void rollbackAndCommittedButLostResponseCannotDuplicateClearMoneyOrLeaves()throws Exception{
         var a=player();money(a,90_000_000_000L);UUID instance=UUID.randomUUID();
         assertEquals(RETRY,recordClear(a,instance,0,NOW,fault(false)));assertEquals(90_000_000_000L,a.getMoney());assertEquals(0,db.scalar("SELECT COUNT(*) FROM heroic_ursus_rewards"));assertEquals(0,db.scalar("SELECT COUNT(*) FROM items WHERE inventoryid=912014"));
-        assertEquals(PAID,recordClear(a,instance,0,NOW,fault(true)));assertEquals(ALREADY_RECORDED,recordClear(a,instance,0,NOW));assertEquals(80_084_240_000L,a.getMoney());assertEquals(10,a.getEtcInventory().getQuantity(GoldenLeafModule.LEAF));
+        assertEquals(PAID,recordClear(a,instance,0,NOW,fault(true)));assertEquals(ALREADY_RECORDED,recordClear(a,instance,0,NOW));assertEquals(80_126_360_000L,a.getMoney());assertEquals(10,a.getEtcInventory().getQuantity(GoldenLeafModule.LEAF));
         assertEquals(1,PartyQuestRecords.getClears(a,"ursus"));assertEquals(1,a.getQuestManager().getQuestById(33562).getIntProperty("clear"));
     }
     @Test public void clearTimeSnapshotSurvivesClockAndRateChanges()throws Exception{
         var a=player();money(a,GameConstants.MAX_MONEY);a.getEtcInventory().setSlots(0);UUID instance=UUID.randomUUID();
         assertEquals(PENDING_CAPACITY,recordClear(a,instance,2,NOW-1));
         ServerRates.putActive(ServerRates.Rate.MESO,7);ResetClock.useForTest(ZoneOffset.UTC,Clock.fixed(Instant.ofEpochMilli(NOW+86400000),ZoneOffset.UTC));
-        money(a,0);assertEquals(PAID,claimPending(a));assertEquals(27_641_250,a.getMoney());assertEquals(0,db.scalar("SELECT golden_time FROM heroic_ursus_rewards WHERE character_id=91201"));
+        money(a,0);assertEquals(PAID,claimPending(a));assertEquals(82_923_750,a.getMoney());assertEquals(1,db.scalar("SELECT golden_time FROM heroic_ursus_rewards WHERE character_id=91201"));
     }
     @Test public void realDefeatHookRecordsBeforeDeathAndCallbackCannotPayOrCountTwice()throws Exception{
         var a=player();money(a,GameConstants.MAX_MONEY);a.getEtcInventory().setSlots(0);
@@ -161,14 +162,14 @@ public class UrsusRewardsIntegrationTest {
     }
     @Test public void oneClearSnapshotFreezesRateZoneAndGoldenTimeForEveryParticipant()throws Exception{
         var a=player();var snapshot=captureClear(0,NOW);ServerRates.putActive(ServerRates.Rate.MESO,7);ResetClock.useForTest(ZoneOffset.UTC,Clock.fixed(Instant.ofEpochMilli(NOW+86400000),ZoneOffset.UTC));
-        assertEquals(PAID,recordClear(a,UUID.randomUUID(),snapshot));assertEquals(89_440_000,a.getMoney());
+        assertEquals(PAID,recordClear(a,UUID.randomUUID(),snapshot));assertEquals(131_560_000,a.getMoney());
         assertEquals(2,db.scalar("SELECT meso_rate FROM heroic_ursus_rewards"));assertEquals(1,db.scalar("SELECT golden_time FROM heroic_ursus_rewards"));
     }
     @Test public void twoPendingClaimRequestsPayOnlyOnce()throws Exception{
         var a=player();money(a,GameConstants.MAX_MONEY);a.getEtcInventory().setSlots(0);assertEquals(PENDING_CAPACITY,recordClear(a,UUID.randomUUID(),0,NOW));money(a,0);
         var pool=Executors.newFixedThreadPool(2);var go=new CountDownLatch(1);
         try{var x=pool.submit(()->{go.await();return claimPending(a);});var y=pool.submit(()->{go.await();return claimPending(a);});go.countDown();
-            assertEquals(Set.of(PAID,NOTHING_PENDING),Set.of(x.get(10,TimeUnit.SECONDS),y.get(10,TimeUnit.SECONDS)));assertEquals(84_240_000,a.getMoney());
+            assertEquals(Set.of(PAID,NOTHING_PENDING),Set.of(x.get(10,TimeUnit.SECONDS),y.get(10,TimeUnit.SECONDS)));assertEquals(126_360_000,a.getMoney());
         }finally{pool.shutdownNow();}
     }
     @Test public void unknownCommitQuarantinesAndReloadReadsThePaidReceipt()throws Exception{
@@ -180,7 +181,7 @@ public class UrsusRewardsIntegrationTest {
         var b=WorldTestUtil.player(WorldType.Reboot);b.setId(91201);b.setUserId(90014);b.getAccount().setId(91201);
         b.getAvatarData().getCharacterStat().setId(91201);b.getAvatarData().getCharacterStat().setMoney(db.scalar("SELECT money FROM characterstats WHERE id=91201"));b.getQuestManager().setId(91201);
         b.getQuestManager().getQuests().putAll(new net.swordie.orm.dao.QuestDao().byQuestManager(b.getQuestManager()));
-        assertEquals(NOTHING_PENDING,claimPending(b));assertEquals(ALREADY_RECORDED,recordClear(b,instance,0,NOW));assertEquals(89_440_000,b.getMoney());
+        assertEquals(NOTHING_PENDING,claimPending(b));assertEquals(ALREADY_RECORDED,recordClear(b,instance,0,NOW));assertEquals(131_560_000,b.getMoney());
         assertEquals(1,b.getQuestManager().getQuestById(33562).getIntProperty("clear"));
     }
 }

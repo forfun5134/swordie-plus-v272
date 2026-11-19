@@ -553,6 +553,11 @@ public class ItemInfo {
         this.ridingSkillId = ridingSkillId;
     }
 
+    /** The mount a coupon gives: info/ridingSkillID, or resources/mountsFromItem.txt for a coupon whose WZ names none */
+    public int getMountSkillId() {
+        return ridingSkillId > 0 ? ridingSkillId : skillId;
+    }
+
     /** info/damageSkinID, -1 if the item isn't a damage skin */
     public int getDamageSkinId() {
         return damageSkinId;
@@ -719,6 +724,8 @@ public class ItemInfo {
     private int conditionMinGrade = -1;
     private int conditionMaxGrade = -1;
     private int nickSkill;
+    // info/successRates: a scroll's own success chance by the equip's successful upgrades so far
+    private List<Integer> successRates = new ArrayList<>();
 
     public int getInfoExp() {
         return infoExp;
@@ -774,6 +781,14 @@ public class ItemInfo {
 
     public void setNickSkill(int nickSkill) {
         this.nickSkill = nickSkill;
+    }
+
+    public List<Integer> getSuccessRates() {
+        return successRates;
+    }
+
+    public void setSuccessRates(List<Integer> successRates) {
+        this.successRates = successRates;
     }
 
     public boolean allowsGrade(int grade) {

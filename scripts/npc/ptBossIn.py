@@ -8,12 +8,12 @@ party = chr.getParty()
 if isinstance(helper, PN) and sm.getFieldID() == PN.WAITING_ROOM:
     if party is not None and party.getPartyLeaderID() != chr.getId():
         sm.sendSayOkay("Please have your party leader talk to me.")
-    elif sm.sendAskYesNo("#b#e<Boss Battle Map Entry>#n#k\r\n\r\nEverything is ready. #k#nDo you want to begin the Nohime battle?"):
+    elif sm.askBossEntry("Nohime"):
         helper.startFight()
 elif isinstance(helper, GAS) and sm.getFieldID() in (GAS.WAITING_ROOM, GAS.WAITING_ROOM_CHAOS):
     if party is not None and party.getPartyLeaderID() != chr.getId():
         sm.sendSayOkay("Please have your party leader talk to me.")
-    elif sm.sendAskYesNo("#b#e<Boss Battle Map Entry>#n#k\r\n\r\nEverything is ready. #k#nDo you want to begin the Guardian Angel Slime battle?"):
+    elif sm.askBossEntry("Guardian Angel Slime"):
         helper.enterIntro()
 else:
     sm.startBoss()

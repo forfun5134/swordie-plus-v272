@@ -1,0 +1,182 @@
+package net.swordie.ms.client.guild;
+
+import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.constants.GameConstants;
+import net.swordie.ms.handlers.user.MigrationHandler;
+import net.swordie.ms.loaders.containerclasses.FieldInfo;
+import net.swordie.ms.mockutil.StandInDatabase;
+import net.swordie.ms.mockutil.WorldTestUtil;
+import net.swordie.ms.world.WorldType;
+import net.swordie.ms.world.field.Field;
+import net.swordie.ms.world.field.Portal;
+import net.swordie.ms.world.field.PortalType;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.python.core.PyObject;
+import org.python.util.PythonInterpreter;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.Assert.*;
+
+/**
+ * Every way out of the Guild Base (Map.wz 200000301): portal out00 (pt 7, script out_guild) and the guild window's
+ * Guild HQ button pressed inside (USER_FIELD_TRANSFER_REQUEST 26015). Each one warps: to the map the button was used
+ * in, or to Top of the Hill (200000300) at in00 when there is no usable return map.
+ */
+public class GuildBaseReturnTest {
+
+    private static final int HENESYS = 100000000;
+    private static final int INSTANCE_MAP = 910000000;
+    private static final int TOWN = 200000300;
+    private static final int TOWN_ENTRANCE_PORTAL = 11;
+    private static final int RETURN_RECORD = 26010;
+
+    @Rule
+    public StandInDatabase db = new StandInDatabase();
+
+    private final Map<Integer, Field> fields = new HashMap<>();
+    private final List<OutPacket> sent = new ArrayList<>();
+    private Char chr;
+    private Portal arrivedAt;
+    private int disposes;
+
+    private Field field(int id, boolean town, boolean channelField) {
+        FieldInfo info = new FieldInfo(id);
+        info.setTown(town);
+        info.addPortal(new Portal(0, PortalType.StartPoint, "sp", 999999999, "", 0, 0, 0, 0, "", false, false, 0));
+        if (id == TOWN) {
+            info.addPortal(new Portal(TOWN_ENTRANCE_PORTAL, PortalType.PortalScript, "in00", 999999999, "", 0, 0, 0, 0,
+                    "in_guild", false, false, 0));
+        }
+        Field f = new Field(id) {
+            @Override
+            public FieldInfo getInfo() {
+                return info;
+            }
+        };
+        f.setChannelField(channelField);
+        fields.put(id, f);
+        return f;
+    }
+
+    @Before
+    public void setUp() {
+        field(HENESYS, true, true);
+        field(TOWN, true, true);
+        field(GameConstants.GUILD_BASE, true, true);
+        field(INSTANCE_MAP, false, false);
+        chr = new Char() {
+            @Override
+            public Field getOrCreateFieldByCurrentInstanceType(int id) {
+                return fields.get(id);
+            }
+
+            @Override
+            public void warp(Field toField, Portal portal, boolean characterData) {
+                arrivedAt = portal;
+                setField(toField);
+            }
+
+            @Override
+            public void write(OutPacket outPacket) {
+                sent.add(outPacket);
+            }
+
+            @Override
+            public void dispose() {
+                disposes++;
+            }
+        };
+        Char template = WorldTestUtil.player(WorldType.Reboot);
+        chr.setAvatarData(template.getAvatarData());
+        chr.setAccount(template.getAccount());
+        chr.setId(101);
+        chr.setQuestManager(new QuestManager(chr));
+    }
+
+    private void enterFrom(int map) {
+        chr.setField(fields.get(map));
+        GuildBaseReturn.enter(chr);
+        assertEquals(GameConstants.GUILD_BASE, chr.getFieldID());
+    }
+
+    private void useExitPortal() {
+        try (PythonInterpreter py = new PythonInterpreter()) {
+            py.set("chr", chr);
+            py.exec("class Sm:\n"
+                    + "    def __init__(self):\n"
+                    + "        self.disposed = False\n"
+                    + "    def dispose(self):\n"
+                    + "        self.disposed = True\n"
+                    + "sm = Sm()\n");
+            py.execfile("scripts/portal/out_guild.py");
+            PyObject disposed = py.eval("sm.disposed");
+            assertTrue("out_guild.py ends with sm.dispose()", disposed.__nonzero__());
+        }
+    }
+
+    private void pressGuildHqButton() {
+        InPacket in = new InPacket(new byte[]{(byte) 0x9F, 0x65, 0, 0});
+        MigrationHandler.handleUserFieldTransferRequest(chr, in);
+    }
+
+    @Test
+    public void theButtonRecordsWhereTheCharacterCameFrom() {
+        enterFrom(HENESYS);
+        assertEquals(String.valueOf(HENESYS), chr.getQuestManager().getHiddenRecord(RETURN_RECORD));
+        assertEquals("quest 26015 link, quest-ex 26015 returnMap, quest 26010 map", 3, sent.size());
+    }
+
+    @Test
+    public void theExitPortalGoesBackToThatMap() {
+        enterFrom(HENESYS);
+        useExitPortal();
+        assertEquals(HENESYS, chr.getFieldID());
+    }
+
+    @Test
+    public void theButtonInsideGoesBackToThatMap() {
+        enterFrom(HENESYS);
+        pressGuildHqButton();
+        assertEquals(HENESYS, chr.getFieldID());
+    }
+
+    @Test
+    public void theButtonInsideDoesNotOverwriteTheReturnMap() {
+        enterFrom(HENESYS);
+        GuildBaseReturn.enter(chr);
+        assertEquals(String.valueOf(HENESYS), chr.getQuestManager().getHiddenRecord(RETURN_RECORD));
+    }
+
+    @Test
+    public void withoutAReturnMapTheExitLeadsToTopOfTheHill() {
+        chr.setField(fields.get(GameConstants.GUILD_BASE));
+        useExitPortal();
+        assertEquals(TOWN, chr.getFieldID());
+        assertEquals(TOWN_ENTRANCE_PORTAL, arrivedAt.getId());
+    }
+
+    @Test
+    public void aReturnMapThatCannotBeWarpedToLeadsToTopOfTheHill() {
+        enterFrom(INSTANCE_MAP);
+        useExitPortal();
+        assertEquals(TOWN, chr.getFieldID());
+    }
+
+    @Test
+    public void aMissingReturnMapLeadsToTopOfTheHill() {
+        chr.getQuestManager().setHiddenRecord(RETURN_RECORD, "123456789");
+        chr.setField(fields.get(GameConstants.GUILD_BASE));
+        useExitPortal();
+        assertEquals(TOWN, chr.getFieldID());
+        assertEquals(0, disposes);
+    }
+}

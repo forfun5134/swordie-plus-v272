@@ -77,6 +77,11 @@ public class QuestManager {
     private volatile int quietDepth;
     @Transient
     private volatile boolean heldForField;
+    // guards taking a quest out (and putting it back) against the save's snapshot of the quests
+    @Transient
+    private final Object saveLock = new Object();
+    @Transient
+    private final Set<Quest> removed = Collections.newSetFromMap(new IdentityHashMap<>());
 
     public QuestManager() {
 
@@ -178,6 +183,11 @@ public class QuestManager {
         addQuest(quest, false, StartAlert.BEFORE_RECORD);
     }
 
+    /** A record the server keeps that is no Quest.wz quest: added and sent, without rewards or a start alert. */
+    public void addRecord(Quest quest) {
+        addQuest(quest, false, StartAlert.NONE);
+    }
+
     /**
      * Adds a new {@link Quest} to this QuestManager's quests. If it already exists, doesn't do anything.
      *
@@ -194,13 +204,10 @@ public class QuestManager {
             boolean repeatable = QuestConstants.REPEATABLE_QUESTS.contains(quest.getQRKey())
                     || (existing.getStatus() == Completed && existingInfo != null && canRepeat(existingInfo, existing));
             if ((repeatable || existing.getStatus() == NotStarted) && existing != quest) {
-                getQuests().remove(quest.getQRKey());
-                questDao.delete(existing);
+                takeOut(existing);
             }
         }
-        if (getQuestById(quest.getQRKey()) == null) {
-            getQuests().put(quest.getQRKey(), quest);
-
+        if (putBack(quest)) {
             if (QuestConstants.EX_ONLY_RECORDS.contains(quest.getQRKey())) {
                 if (!quest.getQRValue().isEmpty()) {
                     chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
@@ -1396,9 +1403,82 @@ public class QuestManager {
     public void removeQuest(Quest q) {
         boolean wasCompleted = q.getStatus() == Completed;
         q.setStatus(NotStarted);
-        getQuests().remove(q.getQRKey());
+        takeOut(q);
         chr.write(WvsContext.message(MessagePacket.questRemovedMessage(q, wasCompleted)));
-        questDao.delete(q);
+    }
+
+    /** Takes a quest out; its row is deleted by the next save, which may already be writing it on another thread. */
+    private void takeOut(Quest q) {
+        synchronized (saveLock) {
+            getQuests().remove(q.getQRKey());
+            removed.add(q);
+        }
+    }
+
+    /** Adds a quest unless one with its id is there; a quest taken out and added back keeps its row. */
+    private boolean putBack(Quest q) {
+        synchronized (saveLock) {
+            if (getQuests().putIfAbsent(q.getQRKey(), q) != null) {
+                return false;
+            }
+            removed.remove(q);
+            return true;
+        }
+    }
+
+    /**
+     * The quests and requirements one save writes, taken at one moment, and the saved quests taken out since the last
+     * save, whose rows that save deletes first. A row another quest of this manager holds now is not deleted.
+     */
+    public SaveSnapshot takeSaveSnapshot() {
+        synchronized (saveLock) {
+            List<SaveSnapshot.Row> rows = new ArrayList<>();
+            Set<Long> liveIds = new HashSet<>();
+            for (Quest q : getQuests().values()) {
+                rows.add(SaveSnapshot.Row.of(q));
+                if (q.getId() != 0) {
+                    liveIds.add(q.getId());
+                }
+            }
+            List<SaveSnapshot.Row> deleted = new ArrayList<>();
+            for (Quest q : removed) {
+                if (q.getId() != 0 && getQuests().get(q.getQRKey()) != q && !liveIds.contains(q.getId())) {
+                    deleted.add(SaveSnapshot.Row.of(q));
+                }
+            }
+            removed.clear();
+            return new SaveSnapshot(deleted, rows);
+        }
+    }
+
+    /** A snapshot of only these quests, deleting nothing. */
+    public SaveSnapshot snapshotOf(Collection<Quest> quests) {
+        synchronized (saveLock) {
+            List<SaveSnapshot.Row> rows = new ArrayList<>();
+            for (Quest q : quests) {
+                rows.add(SaveSnapshot.Row.of(q));
+            }
+            return new SaveSnapshot(List.of(), rows);
+        }
+    }
+
+    /** Quests whose rows a save could not delete: the next save deletes them, unless they were added back. */
+    public void deleteOnNextSave(Collection<Quest> quests) {
+        synchronized (saveLock) {
+            for (Quest q : quests) {
+                if (getQuests().get(q.getQRKey()) != q) {
+                    removed.add(q);
+                }
+            }
+        }
+    }
+
+    public record SaveSnapshot(List<Row> deleted, List<Row> quests) {
+        public record Row(Quest quest, List<QuestProgressRequirement> requirements) {
+            static Row of(Quest quest) {
+                return new Row(quest, new ArrayList<>(quest.getProgressRequirements()));
+            }
+        }
     }
 
     /**
@@ -1497,6 +1577,24 @@ public class QuestManager {
         quest.setStatus(NotStarted);
         Quest kept = getQuests().putIfAbsent(recordId, quest);
         return kept == null ? quest : kept;
+    }
+
+    /** Sets keys of a quest-ex record (beside a started quest's record, else the record itself) and returns it. */
+    public Quest putExKeys(int recordId, Map<?, ?> values) {
+        Quest quest = getQuestById(recordId);
+        if (quest == null) {
+            quest = newExRecord(recordId);
+        }
+        if (quest.keepsExBesideRecord()) {
+            quest.putPropertiesEx(values);
+        } else {
+            Map<String, String> properties = quest.getProperties();
+            properties.clear();
+            quest.convertQRValueToProperties();
+            values.forEach((key, value) -> properties.put(String.valueOf(key), String.valueOf(value)));
+            quest.setQRValueToProperties();
+        }
+        return quest;
     }
 
     public Quest getOrCreateQuestById(int questId) {

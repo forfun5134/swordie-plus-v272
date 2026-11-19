@@ -6,7 +6,7 @@ import org.junit.Assume;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Skips a test that reads the client's WZ data when the test data folder (SWORDIE_DATA_WZ_DIR) has none. */
+/** Skips a test whose game data the test data folders (SWORDIE_DATA_WZ_DIR, SWORDIE_DATA_DAT_DIR) don't have. */
 public final class GameDataAssume {
 
     private GameDataAssume() {
@@ -18,5 +18,12 @@ public final class GameDataAssume {
 
     public static void skills() {
         Assume.assumeTrue("no skills.dat in " + ServerConstants.DAT_DIR, Files.isRegularFile(Path.of(ServerConstants.DAT_DIR, "skills.dat")));
+    }
+
+    /** Skips a test that reads the generated item, skill and V Matrix data when the dat folder (SWORDIE_DATA_DAT_DIR) lacks it. */
+    public static void dats() {
+        for (String dat : new String[]{"items.dat", "equips.dat", "skills.dat", "vcore_data.dat"}) {
+            Assume.assumeTrue("no " + dat + " in " + ServerConstants.DAT_DIR, Files.isRegularFile(Path.of(ServerConstants.DAT_DIR, dat)));
+        }
     }
 }

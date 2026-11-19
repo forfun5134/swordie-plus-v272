@@ -26,8 +26,8 @@ public class DeathHpGoldenTest {
 
     private static final String GMS_HP_ZERO = "A4 00 00 00 2D 00 04 00 00 00 00 00 00 00 00 00 00 00 00";
     private static final String GMS_OPEN_UI_DEAD = "42 05 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00";
-    /** Byte 2 of STAT_CHANGED: GMS counts it up during a session (0x2D here), the writer sends 1. */
-    private static final int STAT_COUNT_BYTE = 4;
+    /** Byte 2 of STAT_CHANGED: the count of the last buff set or reset, 0x2D at that point of the session. */
+    private static final byte GMS_CLIENT_STAT_COUNT = 0x2D;
     private static final int MAX_HP = 5000;
 
     private final List<OutPacket> sent = new CopyOnWriteArrayList<>();
@@ -58,12 +58,6 @@ public class DeathHpGoldenTest {
         return chr;
     }
 
-    private static String withoutCountByte(String hex) {
-        String[] b = hex.trim().split(" ");
-        b[STAT_COUNT_BYTE] = "..";
-        return String.join(" ", b);
-    }
-
     @Test
     public void theKillingHitLeavesHpZeroToTheDeath() {
         Char chr = character(4263);
@@ -90,8 +84,8 @@ public class DeathHpGoldenTest {
 
     @Test
     public void deathPacketsMatchGms() {
-        Assert.assertEquals(withoutCountByte(GMS_HP_ZERO),
-                withoutCountByte(PacketBytes.hex(WvsContext.statChanged(Map.of(Stat.hp, 0), 0))));
+        Assert.assertEquals(GMS_HP_ZERO, PacketBytes.hex(
+                WvsContext.statChanged(Map.of(Stat.hp, 0), false, GMS_CLIENT_STAT_COUNT, null, (short) 0)));
         Assert.assertEquals(GMS_OPEN_UI_DEAD,
                 PacketBytes.hex(UserLocal.openUIOnDead(true, false, false, false, false, ReviveType.NORMAL)));
     }

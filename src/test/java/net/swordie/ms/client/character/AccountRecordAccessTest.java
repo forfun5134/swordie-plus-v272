@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.ServerSettings;
 import net.swordie.ms.constants.FeatureOverrides;
 import net.swordie.ms.enums.WorldId;
 import net.swordie.ms.client.Account;
@@ -73,7 +74,8 @@ public class AccountRecordAccessTest {
         int at = indexOf(data, questEx, 0);
         assertTrue("the quest section is in the character data", at >= 0);
         assertEquals("the quest section is found once", -1, indexOf(data, questEx, at + 1));
-        int flags = at + questEx.length;
+        // the empty F17 list (a 2-byte count of 0) the login carries after the quest ex list since 1e62f46d9
+        int flags = at + questEx.length + (ServerSettings.getBoolean("test.fieldDefaults", true) ? 2 : 0);
         return Arrays.copyOfRange(data, flags, data.length);
     }
 

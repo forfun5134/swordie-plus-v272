@@ -12,9 +12,15 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.EventGifts;
 import net.swordie.ms.client.character.SwordieCoinRewards;
 import net.swordie.ms.client.character.items.Inventory;
+import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.modules.InventoryModule;
+import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.connection.packet.WvsContext;
+import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.loaders.DataTable;
+import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.world.World;
 import net.swordie.ms.world.WorldType;
 import org.apache.logging.log4j.LogManager;
@@ -23,6 +29,7 @@ import org.apache.logging.log4j.Logger;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -38,6 +45,9 @@ public final class ChallengerWorld {
     static final String LOCK_KEY = "lock";
     static final String GIFT_KEY = "creation_gift";
     static final String TERA_GIFT_KEY = "tera_gift";
+    static final int TERA_GIFT_RECORD = 102231;
+    static final String TERA_GIFT_DONE_KEY = "reward";
+    static final String TERA_GIFT_DONE = "1";
     static final int LOCK_INTERACTIVE = 1;
     static final int LOCK_HEROIC = 2;
 
@@ -53,6 +63,11 @@ public final class ChallengerWorld {
         Content(String label) {
             this.label = label;
         }
+    }
+
+    /** How a claim of the Tera Burning gift ended. */
+    public enum TeraGiftClaim {
+        GIVEN, NOT_TERA, CLAIMED, NO_ROOM, FAILED
     }
 
     record Gift(String kind, boolean interactiveOnly, int item, int count, String note) {
@@ -226,22 +241,98 @@ public final class ChallengerWorld {
         return GIFTS.get().stream().filter(g -> g.kind().equals(kind) && (!heroic || !g.interactiveOnly())).toList();
     }
 
-    /** Tera Burning's gift, on the first entry into the game after the character started it. */
-    private static void giveTeraGift(Char chr, boolean heroic) {
-        if (chr.getAvatarData().getCharacterStat().getBurningType() != BurningModule.TYPE_TERA) {
+    public static boolean isTeraBurning(Char chr) {
+        return chr.getAvatarData().getCharacterStat().getBurningType() == BurningModule.TYPE_TERA;
+    }
+
+    private static String teraGiftKey(Char chr) {
+        return TERA_GIFT_KEY + ":" + chr.getId();
+    }
+
+    private static boolean heroic(Char chr) {
+        return lockOf(typeOf(chr.getAccount().getWorldId())) == LOCK_HEROIC;
+    }
+
+    /** @return the item ids of the Tera Burning gift for the character's world type */
+    public static List<Integer> teraGiftItemIds(Char chr) {
+        return gifts("tera", heroic(chr)).stream().map(Gift::item).toList();
+    }
+
+    /** @return whether quest-ex 102231 says the gift was claimed (the Event List entry's done state) */
+    static boolean isTeraGiftDone(Char chr) {
+        Quest record = chr.getQuestManager().getQuestById(TERA_GIFT_RECORD);
+        return record != null && TERA_GIFT_DONE.equals(record.getProperty(TERA_GIFT_DONE_KEY));
+    }
+
+    static void markTeraGiftDone(Char chr) {
+        if (isTeraGiftDone(chr)) {
             return;
         }
-        int accId = chr.getAccount().getId();
-        String key = TERA_GIFT_KEY + ":" + chr.getId();
+        Quest record = chr.getQuestManager().putExKeys(TERA_GIFT_RECORD, Map.of(TERA_GIFT_DONE_KEY, TERA_GIFT_DONE));
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(record)));
+    }
+
+    /**
+     * The Event List's "Claim Your Tera Burning Gift!" (quest 102231's start script): the gift once per Tera Burning
+     * character, all of it into the inventory or nothing.
+     */
+    public static TeraGiftClaim claimTeraGift(Char chr) {
+        if (!isTeraBurning(chr)) {
+            return TeraGiftClaim.NOT_TERA;
+        }
+        List<Item> items = new ArrayList<>();
+        for (Gift g : gifts("tera", heroic(chr))) {
+            Item item = ItemData.getItemDeepCopy(g.item());
+            if (item == null) {
+                log.error("Tera Burning gift item {} of character {} is not in the item data", g.item(), chr.getId());
+                return TeraGiftClaim.FAILED;
+            }
+            item.setQuantity(g.count());
+            items.add(item);
+        }
+        return claimTeraGift(chr, items);
+    }
+
+    static TeraGiftClaim claimTeraGift(Char chr, List<Item> items) {
+        if (!isTeraBurning(chr)) {
+            return TeraGiftClaim.NOT_TERA;
+        }
         synchronized (ChallengerWorld.class) {
-            if (ledger.has(accId, LEDGER_KIND, key, SwordieCoinRewards.EVER)
-                    || !ledger.write(accId, LEDGER_KIND, key, SwordieCoinRewards.EVER, 1)) {
-                return;
+            if (isTeraGiftClaimed(chr)) {
+                return TeraGiftClaim.CLAIMED;
+            }
+            if (!InventoryModule.canHold(chr, items)) {
+                return TeraGiftClaim.NO_ROOM;
+            }
+            if (!ledger.write(chr.getAccount().getId(), LEDGER_KIND, teraGiftKey(chr), SwordieCoinRewards.EVER, 1)) {
+                log.error("Tera Burning gift of character {} not given: its claim could not be saved", chr.getId());
+                return TeraGiftClaim.FAILED;
             }
         }
-        for (Gift g : gifts("tera", heroic)) {
-            EventGifts.give(chr, g.item(), g.count(), "Tera Burning gift: " + g.note());
+        if (!InventoryModule.addItems(chr, items, true)) {
+            log.error("Tera Burning gift of character {} did not fit after its claim was saved: sent to the gift box",
+                    chr.getId());
+            for (Item item : items) {
+                EventGifts.give(chr, item.getItemId(), item.getQuantity(), "Tera Burning gift");
+            }
         }
+        markTeraGiftDone(chr);
+        return TeraGiftClaim.GIVEN;
+    }
+
+    /**
+     * @return whether the character claimed the gift: quest-ex 102231, or the account's record of it (a character that
+     * got it on entering the game, before the Event List entry gave it, gets the quest-ex set)
+     */
+    public static boolean isTeraGiftClaimed(Char chr) {
+        if (isTeraGiftDone(chr)) {
+            return true;
+        }
+        int saved = ledger.read(chr.getAccount().getId(), LEDGER_KIND, teraGiftKey(chr), SwordieCoinRewards.EVER);
+        if (saved == 1) {
+            markTeraGiftDone(chr);
+        }
+        return saved != AccountLedger.NONE;
     }
 
     /** On entering the game: the creation gift of a character made here, for the first characters of the account. */
@@ -250,8 +341,10 @@ public final class ChallengerWorld {
             return;
         }
         try {
-            boolean heroic = lockOf(typeOf(chr.getAccount().getWorldId())) == LOCK_HEROIC;
-            giveTeraGift(chr, heroic);
+            boolean heroic = heroic(chr);
+            if (isTeraBurning(chr)) {
+                isTeraGiftClaimed(chr);
+            }
             ChallengerSeason season = ChallengerSeason.current();
             String charKey = GIFT_KEY + ":" + chr.getId();
             int accId = chr.getAccount().getId();

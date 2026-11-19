@@ -86,15 +86,15 @@ public final class ArcaneExperience {
         p.extendedSp().forEach((pool,points)->cs.getExtendSP().setSpToJobLevel(pool,points));
         Map<Stat,Object> stats=new HashMap<>();stats.put(Stat.exp,p.exp());
         if(p.level()>p.oldLevel()){
-            cs.setHp(p.maxHp());cs.setMp(p.maxMp());cs.setLastLevelObtainedTime(FileTime.fromEpochMillis(ResetClock.millis()));
+            chr.setStat(Stat.hp,p.maxHp());cs.setMp(p.maxMp());cs.setLastLevelObtainedTime(FileTime.fromEpochMillis(ResetClock.millis()));
             for(var stat:List.of(Stat.level,Stat.mhp,Stat.mmp,Stat.hp,Stat.mp))stats.put(stat,chr.getStat(stat));
             for(var stat:List.of(Stat.ap,Stat.str,Stat.dex,Stat.inte,Stat.luk))stats.put(stat,(short)chr.getStat(stat));
             stats.put(Stat.sp,JobConstants.isExtendSpJob(chr.getJob())?cs.getExtendSP():cs.getSp());
         }
-        chr.write(WvsContext.statChanged(stats));
+        chr.write(WvsContext.statChanged(chr, stats));
         var info=new ExpIncreaseInfo();info.setIncEXP(amount);info.setLastHit(true);chr.write(WvsContext.message(MessagePacket.incExpMessage(info)));
         if(p.level()>p.oldLevel()){
-            if(chr.getField()!=null)chr.getField().broadcastPacket(UserRemote.effect(chr.getId(),Effect.levelUpEffect()));
+            if(chr.getField()!=null)chr.getField().broadcastPacket(UserRemote.effect(chr.getId(),Effect.levelUpEffect()),chr);
             if(chr.getClient()!=null){
                 chr.giveLinkSkillToAccount();HeroicPassives.syncAndSend(chr);chr.updateExpRate();
                 chr.onExperienceLevelUp(p.oldLevel(),p.level());

@@ -1,5 +1,7 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.character.avatar.AvatarLook;
+import net.swordie.ms.client.character.avatar.EarStyle;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.union.Union;
@@ -10,6 +12,7 @@ import net.swordie.ms.client.jobs.shine.SiaAstelle;
 import net.swordie.ms.connection.db.IdAssigner;
 import net.swordie.ms.constants.FeatureOverrides;
 import net.swordie.ms.constants.GameConstants;
+import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.enums.WorldId;
 import net.swordie.ms.mockutil.GameDataAssume;
 import net.swordie.ms.mockutil.StandInDatabase;
@@ -29,6 +32,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -38,6 +42,7 @@ public class JianghuShineJobPathTest {
     private static final int SIA_ASTELLE = 18212;
     private static final int EREL_LIGHT = 18112;
     private static final int PENTES_GUARDIAN = 1143540;
+    private static final int EQUIP_TAB_SLOTS = 24;
 
     @Rule public StandInDatabase db = new StandInDatabase();
 
@@ -54,6 +59,10 @@ public class JianghuShineJobPathTest {
         Char chr = WorldTestUtil.player(WorldType.Normal);
         chr.setSkills(ConcurrentHashMap.newKeySet());
         chr.setPosition(new Position(0, 0));
+        var look = new AvatarLook(true);
+        look.setEarStyle(EarStyle.Normal);
+        chr.getAvatarData().setAvatarLook(look);
+        chr.getEquipInventory().setSlots(EQUIP_TAB_SLOTS);
         var field = new Field(100000000);
         field.setChannelInstance(new Channel(WorldId.Bera, 1));
         chr.setField(field);
@@ -98,6 +107,7 @@ public class JianghuShineJobPathTest {
     }
 
     @Test public void moXuanGetsHisBeginnerSkillsKitAndMedal() {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         Char chr = beginner(GameConstants.JOB_PATH_MIN_LEVEL + 1);
         String result = JobPathModule.choosePath(chr, MO_XUAN);
@@ -110,6 +120,7 @@ public class JianghuShineJobPathTest {
     }
 
     @Test public void aRebornMoXuanGetsHisBeginnerSkillsBack() {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         Char chr = beginner(GameConstants.JOB_PATH_MIN_LEVEL + 1);
         learnedAtZero(chr, MoXuan.XUANSHAN_SPIRIT, MoXuan.RETURN_TO_XUANSHAN);
@@ -122,7 +133,32 @@ public class JianghuShineJobPathTest {
                 level(chr, MoXuan.RETURN_TO_XUANSHAN));
     }
 
+    @Test public void moXuanPickedWithJobHasHisTutorialQuestsDone() {
+        GameDataAssume.dats();
+        GameDataAssume.wz();
+        Char chr = beginner(GameConstants.JOB_PATH_MIN_LEVEL + 1);
+        JobPathModule.choosePath(chr, MO_XUAN);
+        var qm = chr.getQuestManager();
+        for (int q = MoXuan.FIRST_TUTORIAL_QUEST; q <= MoXuan.LAST_TUTORIAL_QUEST; q++) {
+            assertTrue("quest " + q, qm.hasQuestCompleted(q));
+        }
+    }
+
+    @Test public void aMoXuanInHisTutorialKeepsPlayingIt() {
+        GameDataAssume.wz();
+        Char chr = beginner(1);
+        chr.getAvatarData().getCharacterStat().setJob(JobConstants.JobEnum.MO_XUAN.getJobId());
+        ClassQuestSetupModule.completeRequiredQuests(chr);
+        assertFalse("Return to Xuanshan", chr.getQuestManager().hasQuestCompleted(MoXuan.FIRST_TUTORIAL_QUEST));
+
+        chr.getAvatarData().getCharacterStat().setJob(JobConstants.JobEnum.MO_XUAN_1.getJobId());
+        chr.getQuestManager().completeQuestSilently(MoXuan.FIRST_TUTORIAL_QUEST);
+        ClassQuestSetupModule.completeRequiredQuests(chr);
+        assertFalse("a later tutorial quest", chr.getQuestManager().hasQuestCompleted(MoXuan.LAST_TUTORIAL_QUEST));
+    }
+
     @Test public void siaGetsWhatHerStorySkipGives() {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         Char chr = beginner(GameConstants.JOB_PATH_MIN_LEVEL + 1);
         String result = JobPathModule.choosePath(chr, SIA_ASTELLE);
@@ -140,6 +176,7 @@ public class JianghuShineJobPathTest {
     }
 
     @Test public void aRebornSiaKeepsHerLevelsAndRelearnsTheRest() {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         Char chr = beginner(GameConstants.JOB_PATH_MIN_LEVEL + 1);
         chr.addSkill(SiaAstelle.RAY, 7, 20);
@@ -151,6 +188,7 @@ public class JianghuShineJobPathTest {
     }
 
     @Test public void erelGetsReturnToHeliaAndHisMedal() {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         Char chr = beginner(GameConstants.JOB_PATH_MIN_LEVEL + 1);
         String result = JobPathModule.choosePath(chr, EREL_LIGHT);
@@ -162,6 +200,7 @@ public class JianghuShineJobPathTest {
     }
 
     @Test public void aRebornErelGetsReturnToHeliaBack() {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         Char chr = beginner(GameConstants.JOB_PATH_MIN_LEVEL + 1);
         learnedAtZero(chr, ErelLight.RETURN_TO_HELIA);

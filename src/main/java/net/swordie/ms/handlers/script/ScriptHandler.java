@@ -290,7 +290,8 @@ public class ScriptHandler {
     public static void handleUserRunScript(Char chr, InPacket inPacket) {
         // v265 numbers these one lower than SendTypeFromClient (T: 10 monster collection FAQ, 11 platformer exit,
         // 12 damage skin FAQ, 18/19 union raid/coin)
-        inPacket.skipClientSalt(2, 0xFF);
+        // every sender writes the type and an int field (6 bytes); at 2, an unsalted 10-byte request read as salt
+        inPacket.skipClientSalt(6, 0xFF);
         short type = inPacket.decodeShort();
         if (type == AutoAbilityModule.RUN_SCRIPT_TOGGLE) {
             AutoAbilityModule.toggle(chr);
@@ -301,12 +302,12 @@ public class ScriptHandler {
             return;
         }
         if (type >= EpicDungeon.RUN_REWARD && type <= EpicDungeon.RUN_EXPRESS) {
-            // Epic Dungeon window buttons (client 0x14267e6e0 / 0x14267ebe0 / reward windows)
+            // 272 0x14303d970 / 0x14303de60 (Selazar's window), 0x143030680 / 0x143028920 (reward windows)
             EpicDungeon.handleRunScript(chr, type, inPacket);
             return;
         }
         if (type == MonsterParkExtreme.RUN_SCRIPT_WINDOW) {
-            // Monster Park Extreme window (client 0x1421973a0): short type + int current field + int button
+            // Monster Park Extreme window (272 0x142a72c10): short type + int current field + int button
             int fieldID = inPacket.decodeInt();
             MonsterParkExtreme.handleWindow(chr, fieldID, inPacket.getUnreadAmount() >= 4 ? inPacket.decodeInt() : 0);
             return;

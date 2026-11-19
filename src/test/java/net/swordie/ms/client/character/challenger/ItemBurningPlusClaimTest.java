@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -55,7 +55,7 @@ public class ItemBurningPlusClaimTest {
     @Test
     public void theStartIsSavedBeforeTheGearIsGiven() {
         inventory.when(() -> InventoryModule.canHold(any(), anyList())).thenReturn(true);
-        assertTrue(ItemBurningPlus.claim(mock(Char.class), List.of(new Item())));
+        assertNull(ItemBurningPlus.claim(mock(Char.class), List.of(new Item())));
         assertEquals(List.of(1), writes);
     }
 
@@ -63,13 +63,13 @@ public class ItemBurningPlusClaimTest {
     public void nothingIsGivenWhenTheStartCannotBeSaved() {
         saves = false;
         inventory.when(() -> InventoryModule.canHold(any(), anyList())).thenReturn(true);
-        assertFalse(ItemBurningPlus.claim(mock(Char.class), List.of(new Item())));
+        assertEquals(ItemBurningPlus.Refusal.NOT_ISSUED, ItemBurningPlus.claim(mock(Char.class), List.of(new Item())));
     }
 
     @Test
     public void gearThatDoesNotFitSavesNothing() {
         inventory.when(() -> InventoryModule.canHold(any(), anyList())).thenReturn(false);
-        assertFalse(ItemBurningPlus.claim(mock(Char.class), List.of(new Item())));
+        assertEquals(ItemBurningPlus.Refusal.NO_ROOM, ItemBurningPlus.claim(mock(Char.class), List.of(new Item())));
         assertTrue(writes.isEmpty());
     }
 }

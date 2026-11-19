@@ -24,6 +24,6 @@ if chosen:
         elif sm.checkParty(cd, mode.level()):
             sm.setNextInstanceProperty(MayrinData.MODE_KEY, mode.difficulty())
             sm.warpInstanceIn(mode.waiting(), 0, True)
-            sm.setInstanceTime(mode.clockSec(), mode.lobby())
             sm.setBossCooldown(cd)
+            sm.setInstanceTime(mode.clockSec(), mode.lobby())
 sm.dispose()

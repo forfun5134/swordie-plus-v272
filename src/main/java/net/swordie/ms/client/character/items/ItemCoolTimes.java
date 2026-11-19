@@ -94,7 +94,7 @@ public final class ItemCoolTimes {
         if (!isCooling(itemId)) {
             return false;
         }
-        chr.write(WvsContext.statChanged(Collections.emptyMap(), true));
+        chr.write(WvsContext.statChanged(chr, Collections.emptyMap(), true));
         chr.write(UserLocal.itemUseUnlock());
         return true;
     }

@@ -11,12 +11,14 @@ import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.MobAttackInfo;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
+import net.swordie.ms.client.character.skills.shootobject.ShootObjectSkillInfo;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.*;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.enums.MoveAbility;
+import net.swordie.ms.ext.ServerHooks;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.Summon;
 import net.swordie.ms.life.mob.Mob;
@@ -26,6 +28,8 @@ import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.enums.AssistType;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.Arrays;
 import java.util.List;
@@ -57,6 +61,10 @@ public class Hero extends Warrior {
     public static final int HEXA_RAGING_BLOW = 1141000;
     public static final int HEXA_RAGING_BLOW_2 = 1141001;
     public static final int FINAL_BLADE = 1141004;
+    /** How late after the server's window end a Final Blade still counts: the client opens its window a trip later. */
+    static final long FINAL_BLADE_LATE_MS = 500;
+    private static final long FINAL_BLADE_REFUSAL_LOG_MS = 60_000;
+    private static final Logger log = LogManager.getLogger();
     public static final int SPIRIT_CALIBUR = 1141500;
     public static final int SPIRIT_CALIBUR_2 = 1141501;
     public static final int LEAP_ATTACK = 1001010;
@@ -112,6 +120,8 @@ public class Hero extends Warrior {
     private int cryValhallaCount;
     private ScheduledFuture selfRecoveryTimer;
     private ScheduledFuture flashBladeTimer;
+    private long finalBladeWindowEnd;
+    private long finalBladeRefusalLogged;
 
 
     public Hero(Char chr) {
@@ -164,6 +174,72 @@ public class Hero extends Warrior {
         chr.write(WvsContext.stackSkillRequestResult(HEXA_BEAM_BLADE, getStack(HeroAuraBladeStack)));
     }
 
+    // One HEXA Beam Blade is one shoot object request and about five attack requests, one per blade that hits
+    @Override
+    public void handleShootObj(Char chr, ShootObjectSkillInfo sosi) {
+        if (sosi.getSkillId() == HEXA_BEAM_BLADE) {
+            castBeamBlade();
+        }
+        super.handleShootObj(chr, sosi);
+    }
+
+    private void castBeamBlade() {
+        if (getStack(HeroAuraBladeStack) <= 0) {
+            return;
+        }
+        changeStack(HeroAuraBladeStack, HEXA_BEAM_BLADE, -1, beamBladeMax());
+        chr.write(WvsContext.stackSkillRequestResult(HEXA_BEAM_BLADE, getStack(HeroAuraBladeStack)));
+        if (getStack(HeroAuraBladeStack) > 0) {
+            openFinalBladeWindow(SkillData.getSkillInfoById(HEXA_BEAM_BLADE), chr.getSkillLevel(HEXA_BEAM_BLADE));
+        }
+    }
+
+    // 272 0x144504deb casts HEXA Beam Blade as Final Blade while this stat's n is above 0; 0x145b70fb2 also wants r = Final Blade
+    private void openFinalBladeWindow(SkillInfo si, int slv) {
+        if (si == null) {
+            return;
+        }
+        int seconds = Math.max(1, si.getValue(s, slv));
+        finalBladeWindowEnd = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(seconds);
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        tsm.putCharacterStatValue(HeroAuraBladeAdv, new Option(1, FINAL_BLADE, seconds), true);
+        tsm.sendSetStatPacket();
+    }
+
+    private void closeFinalBladeWindow() {
+        finalBladeWindowEnd = 0;
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        tsm.removeStat(HeroAuraBladeAdv, false);
+        tsm.sendResetStatPacket();
+    }
+
+    long finalBladeWindowEnd() {
+        return finalBladeWindowEnd;
+    }
+
+    /** Final Blade only inside the window HEXA Beam Blade opened (the client's window starts a trip later), with a charge left. */
+    boolean finalBladeOpenAt(long now) {
+        return finalBladeWindowEnd > 0 && now <= finalBladeWindowEnd + FINAL_BLADE_LATE_MS
+                && getStack(HeroAuraBladeStack) > 0;
+    }
+
+    @Override
+    public boolean acceptsAttack(int skillId) {
+        if (skillId != FINAL_BLADE) {
+            return super.acceptsAttack(skillId);
+        }
+        long now = System.currentTimeMillis();
+        if (finalBladeOpenAt(now)) {
+            return true;
+        }
+        if (!ServerHooks.isAutomated(chr) && now - finalBladeRefusalLogged >= FINAL_BLADE_REFUSAL_LOG_MS) {
+            finalBladeRefusalLogged = now;
+            log.info(String.format("[Final Blade] %s: refused, %d charges, window ended %d ms ago", chr.getName(),
+                    getStack(HeroAuraBladeStack), finalBladeWindowEnd == 0 ? -1 : now - finalBladeWindowEnd));
+        }
+        return false;
+    }
+
     private int beamBladeMax() {
         return Math.max(1, chr.getSkillStatValue(w, HEXA_BEAM_BLADE));
     }
@@ -200,7 +276,7 @@ public class Hero extends Warrior {
         super.onWarp(oldField, newField);
     }
 
-    // the boss revive happens in place and clears the buffs, so the counter has to come back here
+    // the counter comes back with the revive if something took it
     @Override
     public void handleRevive() {
         giveComboCounter();
@@ -406,16 +482,10 @@ public class Hero extends Warrior {
             case FLASH_BLADE:
                 changeStack(FlashSlashStack, FLASH_BLADE, -1, flashBladeMax());
                 break;
-            case HEXA_BEAM_BLADE:
-                if (getStack(HeroAuraBladeStack) > 0) {
-                    changeStack(HeroAuraBladeStack, HEXA_BEAM_BLADE, -1, beamBladeMax());
-                    chr.write(WvsContext.stackSkillRequestResult(HEXA_BEAM_BLADE, getStack(HeroAuraBladeStack)));
-                }
-                // Final Blade can follow within s seconds
-                if (si != null && !tsm.hasStat(HeroAuraBladeAdv)) {
-                    tsm.putCharacterStatValue(HeroAuraBladeAdv, new Option(1, skillID, Math.max(1, si.getValue(s, slv))));
-                    tsm.sendSetStatPacket();
-                }
+            case FINAL_BLADE:
+                changeStack(HeroAuraBladeStack, HEXA_BEAM_BLADE, -1, beamBladeMax());
+                chr.write(WvsContext.stackSkillRequestResult(HEXA_BEAM_BLADE, getStack(HeroAuraBladeStack)));
+                closeFinalBladeWindow();
                 break;
             case PUNCTURE:
             case HEXA_PUNCTURE:

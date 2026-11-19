@@ -25,6 +25,7 @@ import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.FileTime;
 import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.world.WorldType;
+import net.swordie.ms.world.mesomarket.MesoMarket;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -157,7 +158,8 @@ public final class MenuModule {
             case "transmog" -> sm.startScript(SPEAKER, "transmog", ScriptType.Npc);
             case "style" -> sm.startScript(BeautyModule.SPEAKER, BeautyModule.SCRIPT, ScriptType.Npc);
             case "pet" -> sm.startScript(CLOY, "petPackage", ScriptType.Npc);
-            case "sell" -> sm.startScript(MISS_RICHFIELD, "mesoMarket", ScriptType.Npc);
+            case "sell" -> sm.startScript(MISS_RICHFIELD, "sell", ScriptType.Npc);
+            case "mesoMarket" -> MesoMarket.open(chr);
             case "stuck" -> sm.startScript(SPEAKER, "stuck", ScriptType.Npc);
             case "rebirth" -> sm.startScript(LAWRY, "3004604", ScriptType.Npc); // hardcode-ok
             case "settings" -> sm.startScript(JUDGE_CASSANDRA, "9010024", ScriptType.Npc); // hardcode-ok
@@ -722,7 +724,7 @@ public final class MenuModule {
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(stat, (short) chr.getStat(stat));
         stats.put(Stat.ap, (short) chr.getStat(Stat.ap));
-        chr.write(WvsContext.statChanged(stats));
+        chr.write(WvsContext.statChanged(chr, stats));
         chr.initBaseStats();
         if (change > 0) {
             return String.format("%s +%d (now %d). AP left: %d.", name, change, chr.getStat(stat), chr.getStat(Stat.ap));

@@ -60,10 +60,10 @@ public class BurningRewardsTest {
     public void past260TheRewardsAreBurningBeyonds() {
         List<Reward> due = BurningRewards.due(burning(BurningModule.TYPE_HYPER_MAX, 262), 259, 262).stream()
                 .sorted(Comparator.comparingInt(Reward::level)).toList();
-        assertEquals(List.of(260, 261, 262), levels(due));
+        assertEquals(List.of(260, 260, 261, 262), levels(due));
         assertEquals(Kind.HYPER, due.get(0).kind());
-        assertEquals(Kind.BEYOND, due.get(1).kind());
-        assertTrue(due.get(1).isSolErda());
+        assertEquals(Kind.BEYOND, due.get(2).kind());
+        assertTrue(due.get(2).isSolErda());
     }
 
     @Test

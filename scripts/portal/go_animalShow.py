@@ -10,5 +10,5 @@ if response:
         sm.sendSayOkay("Please have your party leader enter the portal.")
     elif sm.checkParty(BossCooldown.ScarlionTarga):
         sm.warpInstanceIn(223030210, 0, True)
-        sm.setInstanceTime(60 * 30)
         sm.setBossCooldown(BossCooldown.ScarlionTarga)
+        sm.setInstanceTime(60 * 30)

@@ -35,6 +35,16 @@ public class ItemBuffs {
             EXP_ACCUMULATION_POTION, Map.of(SpecStat.plusExpRate, 10), // EXP Accumulation Potion: +10% EXP, 2 hours
             SMALL_EXP_ACCUMULATION_POTION, Map.of(SpecStat.plusExpRate, 10)); // Small EXP Accumulation Potion: +10% EXP, 30 minutes
 
+    /** An item buff's reason is -itemId; the client names it that way when the buff is cancelled. */
+    public static int reasonOf(int itemID) {
+        return -itemID;
+    }
+
+    /** The item behind an item buff's reason, or 0 or less when the reason is no item's. */
+    public static int itemOfReason(int reason) {
+        return reason < 0 ? -reason : 0;
+    }
+
     public static void giveItemBuffsFromItemID(Char chr, TemporaryStatManager tsm, int itemID) {
         giveItemBuffsFromItemID(chr, tsm, itemID, true);
     }
@@ -48,7 +58,7 @@ public class ItemBuffs {
         for (int i = 0; i < times; i++) {
             applySpecStats(chr, tsm, itemID, recovered);
         }
-        chr.write(WvsContext.statChanged(recovered, true));
+        chr.write(WvsContext.statChanged(chr, recovered, true));
         tsm.sendSetStatPacket();
         if (times > 0) {
             shareWithParty(chr, itemID);
@@ -93,7 +103,7 @@ public class ItemBuffs {
         for (Map.Entry<SpecStat, Integer> entry : specStats.entrySet()) {
             SpecStat ss = entry.getKey();
             int value = entry.getValue();
-            Option o = new Option(-itemID, time);
+            Option o = new Option(reasonOf(itemID), time);
             o.nOption = value;
             switch (ss) {
                 case hp:

@@ -84,13 +84,7 @@ public class PrincessNoInstanceHelper extends InstanceHelper {
 
     /** Waiting room -> boss room for everyone in the waiting room; the clock restarts at 30 min. */
     public synchronized void startFight() {
-        Instance instance = getInstance();
-        for (Char c : new java.util.ArrayList<>(instance.getChars())) {
-            if (c.getFieldID() == WAITING_ROOM) {
-                c.warp(instance.getField(BOSS_ROOM));
-            }
-        }
-        instance.setTimeout(TIME_LIMIT_SECONDS);
+        getInstance().moveToFight(WAITING_ROOM, BOSS_ROOM, TIME_LIMIT_SECONDS);
     }
 
     @Override

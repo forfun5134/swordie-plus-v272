@@ -13,6 +13,7 @@ import net.swordie.ms.loaders.containerclasses.FieldInfo;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.Foothold;
+import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
@@ -62,6 +63,14 @@ public class KannaActorSequenceTest {
         kanna.createActors();
         owner.clear();
         others.clear();
+    }
+
+    /** A warp's actor creation a second later would otherwise start the Shikigami follow on this mock for good. */
+    @After
+    public void tearDown() {
+        when(chr.getField()).thenReturn(null);
+        when(chr.getClient()).thenReturn(null);
+        kanna.stopTimers();
     }
 
     private String entryStream() {

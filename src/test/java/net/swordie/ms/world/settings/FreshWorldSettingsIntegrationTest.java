@@ -94,8 +94,9 @@ public class FreshWorldSettingsIntegrationTest {
 
             assertTrue(WorldRegistryImport.run(HeroicTestDatabase.callerTransaction(con), SHIPPED_WORLDS));
             WorldInventory.Snapshot inventory = WorldInventory.read(con);
-            assertEquals("a new server opens Challenger, as shipped", Set.of(WorldId.Challenger.getVal()),
-                    inventory.enabledIds());
+            // Quanah ships open next to Challenger since 0ae2cdc80
+            assertEquals("a new server opens Challenger and Quanah, as shipped",
+                    Set.of(WorldId.Challenger.getVal(), WorldId.Quanah.getVal()), inventory.enabledIds());
             profiles = WorldFeatureBootstrap.initialize(HeroicTestDatabase.callerTransaction(con), inventory, null);
             con.commit();
 
@@ -106,6 +107,7 @@ public class FreshWorldSettingsIntegrationTest {
             assertEquals(heroicWorldValues, profiles.get(45).saved().values());
             Map<Feature, Object> challengerValues = new EnumMap<>(heroicWorldValues);
             challengerValues.put(Feature.CHALLENGER_WORLD, true);
+            challengerValues.put(Feature.STORY_SKIP, true); // a new Challenger World offers the story skip since 2395400ed
             assertEquals("Challenger is a Challenger World on the Heroic rules", challengerValues,
                     profiles.get(WorldId.Challenger.getVal()).saved().values());
             for (Profile profile : profiles.values()) {

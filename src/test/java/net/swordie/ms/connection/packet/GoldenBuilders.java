@@ -117,7 +117,7 @@ public final class GoldenBuilders {
             Map.entry("temporaryStatSet", a -> tempStatSet(a)),
             Map.entry("temporaryStatReset", a -> tempStatReset(a)),
             Map.entry("temporaryStatResetAtPoint", a -> tempStatReset(a.subList(1, a.size()), num(a, 0))),
-            Map.entry("statChangePoint", a -> WvsContext.statChangePoint((byte) num(a, 0))),
+            Map.entry("statChangePoint", a -> WvsContext.statChangePoint(new Char(), (byte) num(a, 0))),
             Map.entry("setPhysicalWorldId", a -> Login.setPhysicalWorldId(num(a, 0), num(a, 1))),
             Map.entry("cashShopEntryPeriod", a -> CCashShop.entryPeriod()),
             Map.entry("cashShopEventList", a -> CCashShop.eventList()),
@@ -179,7 +179,7 @@ public final class GoldenBuilders {
                 default -> value;
             });
         }
-        return WvsContext.statChanged(stats, flag(a, 0));
+        return WvsContext.statChanged(new Char(), stats, flag(a, 0));
     }
 
     private static InGameDirectionEvent directionEvent(List<Object> a) {
@@ -253,7 +253,7 @@ public final class GoldenBuilders {
                 default -> num(a, i + 1);
             });
         }
-        return WvsContext.statChanged(stats, flag(a, 0), (byte) num(a, 1));
+        return WvsContext.statChanged(new Char(), stats, flag(a, 0), (byte) num(a, 1));
     }
 
     private static final CharacterTemporaryStat[] HELD_BEFORE = {CharacterTemporaryStat.RabbitStack,

@@ -1,15 +1,25 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.character.items.Inventory;
+import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.connection.db.DatabaseException;
 import net.swordie.ms.connection.db.Saveable;
 import net.swordie.ms.enums.FirstEnterRewardType;
 import net.swordie.ms.enums.FirstEnterRewardPacketType;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.util.FileTime;
+import net.swordie.ms.world.AutoSave;
+import net.swordie.orm.dao.FirstEnterRewardDao;
+import net.swordie.orm.dao.SworDaoFactory;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.concurrent.TimeUnit;
 
 
 public class FirstEnterReward implements Saveable {
+
+    private static final Logger log = LogManager.getLogger(FirstEnterReward.class);
 
     private long id;
     private int accountId;
@@ -19,8 +29,16 @@ public class FirstEnterReward implements Saveable {
     private int quantity;
     private String description;
     private FileTime expireTime;
+    private Item item;
+    private long storedItemId;
 
     public FirstEnterReward() {}
+
+    /** A gift that holds this exact item (its stats, stars and potential), not one made again from the data. */
+    public FirstEnterReward(int charId, Item item, String description) {
+        this(charId, item.getItemId(), item.getQuantity(), FirstEnterRewardType.GameItem, description);
+        setItem(item);
+    }
 
     public FirstEnterReward(int charId, int itemId, int quantity, FirstEnterRewardType type, String description) {
         setCharId(charId);
@@ -91,6 +109,24 @@ public class FirstEnterReward implements Saveable {
         return charId;
     }
 
+    /** @return the exact item this gift holds, or null when it is made from the item id and quantity */
+    public Item getItem() {
+        return item;
+    }
+
+    public void setItem(Item item) {
+        this.item = item;
+    }
+
+    /** @return the items row this gift's item was read from (0: none); the item itself is {@link #getItem()} */
+    public long getStoredItemId() {
+        return storedItemId;
+    }
+
+    public void setStoredItemId(long storedItemId) {
+        this.storedItemId = storedItemId;
+    }
+
     public void setCharId(int charId) {
         this.charId = charId;
     }
@@ -152,6 +188,14 @@ public class FirstEnterReward implements Saveable {
             chr.removeFirstEnterReward(gift);
             return "That gift has expired.";
         }
+        if (gift.getItem() != null) {
+            return switch (giveStored(chr, gift)) {
+                case GIVEN -> null;
+                case NO_ROOM -> "Make room in your inventory first.";
+                case GONE -> "That gift is no longer in your gift box.";
+                case FAILED -> "The gift box can't be opened right now. Try again later.";
+            };
+        }
         if (!give(chr, gift)) {
             return gift.getRewardType() == FirstEnterRewardType.Meso ? "You can't hold that many mesos."
                     : "Make room in your inventory first.";
@@ -185,6 +229,17 @@ public class FirstEnterReward implements Saveable {
             chr.write(WvsContext.firstEnterReward(chr.getFirstEnterRewards(), FirstEnterRewardPacketType.Load_Items, 0));
             return;
         }
+        if (claimTarget.getItem() != null) {
+            Given given = giveStored(chr, claimTarget);
+            if (given == Given.GIVEN) {
+                chr.write(WvsContext.firstEnterReward(chr.getFirstEnterRewards(), claimedNotice(claimTarget.getRewardType()),
+                        claimTarget.getQuantity()));
+            }
+            if (given == Given.GIVEN || given == Given.GONE) {
+                chr.write(WvsContext.firstEnterReward(chr.getFirstEnterRewards(), FirstEnterRewardPacketType.Load_Items, 0));
+            }
+            return;
+        }
         if (give(chr, claimTarget)) {
             chr.write(WvsContext.firstEnterReward(chr.getFirstEnterRewards(), claimedNotice(claimTarget.getRewardType()),
                     claimTarget.getQuantity()));
@@ -200,6 +255,53 @@ public class FirstEnterReward implements Saveable {
             case Meso -> FirstEnterRewardPacketType.Meso_Claimed;
             case Exp -> FirstEnterRewardPacketType.Exp_Claimed;
         };
+    }
+
+    enum Given { GIVEN, NO_ROOM, GONE, FAILED }
+
+    /**
+     * Gives the gift's own item. The gift's row goes and the item's row joins the inventory in one unit of work, so the
+     * item is never in neither place; only the claim that removes the gift's row gets the item, so a second claim of
+     * the same gift gets nothing.
+     */
+    static Given giveStored(Char chr, FirstEnterReward gift) {
+        Item stored = gift.getItem();
+        if (!chr.canHold(stored)) {
+            return Given.NO_ROOM;
+        }
+        Inventory inventory = chr.getInventoryByType(stored.getInvType());
+        if (inventory == null || inventory.getId() == 0) {
+            log.error("Gift {} of character {} (item row {}) not given: its {} inventory has no row", gift.getId(),
+                    chr.getId(), stored.getId(), stored.getInvType());
+            return Given.FAILED;
+        }
+        boolean taken;
+        try {
+            taken = dao().claimInto(gift, inventory, inventory.getFirstOpenSlot());
+        } catch (DatabaseException e) {
+            log.error("Gift {} of character {} (item row {}) not given: {}", gift.getId(), chr.getId(), stored.getId(),
+                    e.getMessage());
+            return Given.FAILED;
+        }
+        chr.getFirstEnterRewards().remove(gift);
+        if (!taken) {
+            return Given.GONE;
+        }
+        // the row is in the inventory now; one merged into a stack (or a familiar card the codex took) leaves its row
+        // to the character's next save, which deletes it and writes the stack together
+        chr.addItemToInventory(stored);
+        if (stored.getInventory() == null) {
+            chr.addRemovedItem(stored);
+        }
+        if (!AutoSave.saveNow(chr)) {
+            log.info("Gift {} of character {}: item row {} is in the inventory; the rest waits for the next save",
+                    gift.getId(), chr.getId(), stored.getId());
+        }
+        return Given.GIVEN;
+    }
+
+    private static FirstEnterRewardDao dao() {
+        return (FirstEnterRewardDao) SworDaoFactory.getByClass(FirstEnterReward.class);
     }
 
     /** Gives what the gift holds. @return false when it doesn't fit: the inventory, or the mesos */

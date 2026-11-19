@@ -296,9 +296,18 @@ public class PlayerCommands {
     @Command(names = {"sell"}, requiredType = Player)
     public static class Sell extends PlayerCommand {
         public static void execute(Char chr, String[] args) {
-            // selling only (mesoMarket.py, Miss Richfield); sold items go to the shops' buyback list
+            // selling only (sell.py); sold items go to the shops' buyback list
             if (!busy(chr)) {
                 MenuModule.open(chr, "sell");
+            }
+        }
+    }
+
+    @Command(names = {"mesomarket"}, requiredType = Player)
+    public static class MesoMarketWindow extends PlayerCommand {
+        public static void execute(Char chr, String[] args) {
+            if (!busy(chr)) {
+                MenuModule.open(chr, "mesoMarket");
             }
         }
     }

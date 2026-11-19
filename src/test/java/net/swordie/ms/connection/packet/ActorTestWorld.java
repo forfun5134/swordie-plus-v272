@@ -83,6 +83,20 @@ public final class ActorTestWorld {
         return player;
     }
 
+    /**
+     * Takes every player off its map and stops its job's timers. A job left running keeps its repeating tasks (the
+     * Shikigami follow, the clock sync) going on these mocks for the rest of the test run, and each call they make is
+     * kept by Mockito.
+     */
+    public void close() {
+        for (Player player : players) {
+            player.field = null;
+            if (player.job != null) {
+                player.job.stopTimers();
+            }
+        }
+    }
+
     public Field map() {
         Field field = mock(Field.class);
         List<Player> here = new ArrayList<>();

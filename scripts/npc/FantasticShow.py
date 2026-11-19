@@ -35,8 +35,8 @@ def enter_boss():
         sm.sendSayOkay("Please have your party leader talk to me.")
     elif sm.checkParty(BossCooldown.ScarlionTarga):
         sm.warpInstanceIn(BOSS_ROOM, 0, True)
-        sm.setInstanceTime(60 * 30)
         sm.setBossCooldown(BossCooldown.ScarlionTarga)
+        sm.setInstanceTime(60 * 30)
 
 
 sm.setSpeakerID(2192001)

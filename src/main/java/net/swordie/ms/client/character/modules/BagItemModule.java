@@ -2,6 +2,10 @@ package net.swordie.ms.client.character.modules;
 
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.connection.packet.WvsContext;
+import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.enums.InvType;
 import net.swordie.ms.enums.SpecStat;
 import net.swordie.ms.loaders.ItemData;
@@ -10,6 +14,7 @@ import net.swordie.ms.loaders.containerclasses.ItemInfo;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -18,6 +23,24 @@ import java.util.stream.Collectors;
  * @author Asura
  */
 public class BagItemModule {
+    /**
+     * 272: the slot of each opened Setup bag, "&lt;bag index&gt;=&lt;slot&gt;" (the key read as the bag index from the one bag
+     * GMS showed, index 0). GMS sends it when a Setup bag is first opened and when it moves, and keeps it in the
+     * character data; Use bags have none. Quest.wz has no such quest.
+     */
+    public static final int SETUP_BAG_SLOT_RECORD = 7420;
+
+    /** Records and sends where an opened Setup bag sits; any other item sends nothing. */
+    public static void sendSetupBagSlot(Char chr, Item item) {
+        if (item == null || !item.isBagItemOwner() || item.getInvType() != InvType.INSTALL) {
+            return;
+        }
+        QuestManager quests = chr.getQuestManager();
+        quests.getOrCreateExRecord(SETUP_BAG_SLOT_RECORD);
+        Quest record = quests.putExKeys(SETUP_BAG_SLOT_RECORD, Map.of(item.getBagItemIndex(), item.getBagIndex()));
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(record)));
+    }
+
     public static List<Item> getItemsByBagItemIndex(Char chr, InvType invType, int bagItemIndex) {
         Item bagItemOwner = getBagItemOwnerByBagItemIndex(chr, invType, bagItemIndex);
         if (bagItemOwner == null) {

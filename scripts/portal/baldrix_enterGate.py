@@ -1,5 +1,5 @@
 # Baldrix entry: the Path to Baldrix (3006880) and the baldrix_Enter portal in Tallahart: Phantasmal Night Sanctum (410013608).
-# Official (maplestorywiki.net, GMS): Normal, Hard; level 290, 30 minutes, 1-3 players, shared Magic gauge.
+# Official (maplestorywiki.net, GMS): Normal, Hard; level 290, 20 minutes, 1-3 players, shared Magic gauge.
 from net.swordie.ms.constants import BossConstants
 from net.swordie.ms.enums import BossCooldown
 
@@ -23,6 +23,6 @@ if 0 <= sel < len(names):
     elif sm.checkParty(cd, REQ_LEVEL):
         sm.setNextInstanceProperty(BossConstants.BALDRIX_MODE_KEY, sel)
         sm.warpInstanceIn(BossConstants.BALDRIX_FIELDS[sel][0], 0, True)
-        sm.setInstanceTime(30 * 60, BossConstants.BALDRIX_LOBBY)
         sm.setBossCooldown(cd)
+        sm.setInstanceTime(20 * 60, BossConstants.BALDRIX_LOBBY)
 sm.dispose()

@@ -412,7 +412,7 @@ public class CharacterPotentialMan {
         chr.addHonorExp(-cost);
         applyLines(preset, rollLines(preset, lockedLines, settings));
         chr.write(UserLocal.noticeMsg(RESET_NOTICE, true, true));
-        chr.write(WvsContext.statChangePoint(chr.nextStatChangePoint()));
+        chr.write(WvsContext.statChangePoint(chr, chr.nextStatChangePoint()));
         int grade = 0;
         Map<Integer, Integer> lines = new HashMap<>();
         for (CharacterPotential cp : getPotentials(preset)) {

@@ -7,7 +7,6 @@ destinations = [
 ]
 
 def is_party_eligible(reqlevel, party):
-    # TODO: check prequest
     for member in party.getMembers():
         if member.getLevel() < reqlevel:
             return False
@@ -39,8 +38,8 @@ if response == 50:
     elif sm.checkParty(cd) and is_party_eligible(255, sm.getParty()):
         sm.setNextInstanceDeathCount(12)
         sm.warpInstanceIn(450013910, 0, True)
-        sm.setInstanceTime(30 * 60)  # GMS Extreme: 30 minutes
         sm.setBossCooldown(cd)
+        sm.setInstanceTime(30 * 60)  # GMS Extreme: 30 minutes
     response = 99
 
 if sm.getParty() is None:
@@ -53,8 +52,8 @@ elif sm.checkParty(cd) and response != 99:
     if is_party_eligible(destinations[response][1], sm.getParty()):
         sm.setNextInstanceDeathCount(destinations[response][3])
         sm.warpInstanceIn(destinations[response][2], 0, True)
-        sm.setInstanceTime(60 * 60)  # GMS Hard: 60 minutes
         sm.setBossCooldown(cd)
+        sm.setInstanceTime(60 * 60)  # GMS Hard: 60 minutes
 
     else:
         sm.sendSayOkay("One or more party members are lacking the prerequisite entry quests, or are below level %d." % destinations[response][1])

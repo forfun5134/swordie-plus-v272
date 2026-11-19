@@ -1247,7 +1247,7 @@ public class BeastTamer extends Job {
             chr.getAvatarData().getCharacterStat().addSp(level == 140 ? 52 : 40);
             Map<Stat, Object> stats = new HashMap<>();
             stats.put(Stat.sp, chr.getAvatarData().getCharacterStat().getSp());
-            chr.write(WvsContext.statChanged(stats));
+            chr.write(WvsContext.statChanged(chr, stats));
         }
     }
 }

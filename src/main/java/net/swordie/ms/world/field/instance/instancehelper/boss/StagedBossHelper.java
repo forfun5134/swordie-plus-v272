@@ -161,7 +161,7 @@ public abstract class StagedBossHelper extends BossMechanicsHelper {
         every(1000, this::tick);
     }
 
-    private void spawnStage(int index) {
+    void spawnStage(int index) {
         Field field = getField();
         Stage s = stages()[index];
         if (field == null || field.getId() != s.fieldId()) {
@@ -172,7 +172,7 @@ public abstract class StagedBossHelper extends BossMechanicsHelper {
                 return; // already there
             }
         }
-        field.spawnMob(s.holderId(), s.x(), s.y(), false, s.hp());
+        field.spawnMob(s.holderId(), s.x(), s.y(), false, s.hp(), Byte.MIN_VALUE, 0, walkedByServer(index));
         formIndex = 0;
         form = null;
         long now = System.currentTimeMillis();
@@ -188,6 +188,11 @@ public abstract class StagedBossHelper extends BossMechanicsHelper {
     }
 
     protected void onStageStarted(int index) {
+    }
+
+    /** Whether this stage's body is walked by server move orders (MoveOrderWalk) instead of by a client. */
+    protected boolean walkedByServer(int index) {
+        return false;
     }
 
     private Mob holder() {

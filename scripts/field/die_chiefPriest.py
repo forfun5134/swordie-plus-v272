@@ -6,7 +6,7 @@ ZHEUNG_GUAN = 9310046 # Npc id
 
 sm.showWeatherNotice("Muahaha.... You got lucky.. This time.", WeatherEffNoticeType.BossChiefPriest)
 sm.invokeAfterDelay(10000, "warpInstanceOut", 701220601, 0)
-if not sm.hasQuestCompleted(62022) and not sm.hasQuest(62022):
+if sm.getChr() is not None and not sm.hasQuestCompleted(62022) and not sm.hasQuest(62022):
     sm.startQuestNoCheck(62022)
     sm.removeEscapeButton()
     sm.setBoxChat()

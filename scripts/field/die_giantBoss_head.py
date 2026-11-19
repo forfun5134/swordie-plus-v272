@@ -7,7 +7,7 @@ GOLLUX_HEAD_FOOTHOLD_STAGE = "GolluxFootholdStage"
 
 chr = sm.getChr()
 
-if chr.getInstance() is not None:
+if chr is not None and chr.getInstance() is not None:
     difficulty = 4
     if chr.getInstance().getField(863010240).hasProperty(BossConstants.GOLLUX_FINISHED_KEY):
         difficulty -= 1

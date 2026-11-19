@@ -95,8 +95,9 @@ public class CharacterStatDao implements SworDao<CharacterStat> {
                     "createdTime, " +
                     "unitDamageSkinItem, " +
                     "unitDamageSkinTime, " +
+                    "reportedCombatPower, " +
                     "id " +
-                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         } else {
             query = "UPDATE characterstats SET " +
                     "characterId = ?," +
@@ -161,7 +162,8 @@ public class CharacterStatDao implements SworDao<CharacterStat> {
                     "lastLevelObtainedTime = ?," +
                     "createdTime = ?," +
                     "unitDamageSkinItem = ?," +
-                    "unitDamageSkinTime = ?" +
+                    "unitDamageSkinTime = ?," +
+                    "reportedCombatPower = ?" +
                     " WHERE ID = ?";
         }
         long id = DatabaseManager.executeQuery(query,
@@ -228,6 +230,7 @@ public class CharacterStatDao implements SworDao<CharacterStat> {
                 FileTimeConverter.toDbColumn(characterStat.getCreatedTime()),
                 characterStat.getUnitDamageSkinItem(),
                 FileTimeConverter.toDbColumn(characterStat.getUnitDamageSkinTime()),
+                characterStat.getReportedCombatPower(),
                 characterStat.getId()
         );
         if (needsId) {
@@ -307,6 +310,7 @@ public class CharacterStatDao implements SworDao<CharacterStat> {
             characterStat.setBurningType(resultSet.getInt(alias + ".burningtype"));
             characterStat.setBurningStartLevel(resultSet.getInt(alias + ".burningstartlevel"));
             characterStat.setBurningEnded(resultSet.getBoolean(alias + ".burningended"));
+            characterStat.setReportedCombatPower(resultSet.getLong(alias + ".reportedcombatpower"));
             characterStat.setLastLogout(FileTimeConverter.fromDbColumn(resultSet.getTimestamp(alias + ".lastlogout")));
             characterStat.setGachExp(resultSet.getInt(alias + ".gachexp"));
             characterStat.setHonorExp(resultSet.getInt(alias + ".honorexp"));

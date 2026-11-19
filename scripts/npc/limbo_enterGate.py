@@ -1,11 +1,11 @@
 # Limbo entry: the Gateway to Replicated Space (3006558) and the limbo_Enter portal in Carcion: Temple of Tears (410007601).
-# Official (maplestorywiki.net, GMS): Normal, Hard; level 285, 30 minutes, 1-3 players, Erosion instead of a death count.
+# Official (maplestorywiki.net, GMS): Normal, Hard; level 285, 20 minutes, 1-3 players, Erosion instead of a death count.
 from net.swordie.ms.constants import BossConstants
 from net.swordie.ms.enums import BossCooldown
 
 REQ_LEVEL = BossConstants.LIMBO_REQ_LEVEL
 names = BossConstants.LIMBO_MODE_NAMES
-# GMS v271 waiting rooms (ptBossIn starts the fight; the fight gets its 30 minutes then)
+# GMS v271 waiting rooms (ptBossIn starts the fight; the fight gets its 20 minutes then)
 WAITING = [410031100, 410031200]
 
 text = "#e<Boss: Limbo>#n\r\nWill you face Limbo?\r\n\r\n#b"
@@ -25,6 +25,6 @@ if 0 <= sel < len(names):
     elif sm.checkParty(cd, REQ_LEVEL):
         sm.setNextInstanceProperty(BossConstants.LIMBO_MODE_KEY, sel)
         sm.warpInstanceIn(WAITING[sel], 0, True)
-        sm.setInstanceTime(10 * 60, BossConstants.LIMBO_LOBBY)
         sm.setBossCooldown(cd)
+        sm.setInstanceTime(10 * 60, BossConstants.LIMBO_LOBBY)
 sm.dispose()

@@ -73,6 +73,7 @@ public class Guild implements Encodable {
     private int ggp;
     private int missionCheckedWeek; // yyyymmdd of the week whose start last settled the weekly mission
     private int missionLastPoints; // the weekly mission total of the week before missionCheckedWeek
+    private int noblesseSp; // Noblesse SP earned and not reset: the skills' levels are bought from it
     // Start GUILDSETTING struct
     private boolean appliable;
     private int reqLevel;
@@ -534,6 +535,14 @@ public class Guild implements Encodable {
         this.missionLastPoints = missionLastPoints;
     }
 
+    public int getNoblesseSp() {
+        return noblesseSp;
+    }
+
+    public void setNoblesseSp(int noblesseSp) {
+        this.noblesseSp = noblesseSp;
+    }
+
     public void setGgp(int ggp) {
         this.ggp = ggp;
     }
@@ -668,7 +677,7 @@ public class Guild implements Encodable {
                 Arrays.stream(GuildSkillHandler.BASE_SKILLS).boxed().toList(), GuildSkillHandler.BASE_SKILL_LEVEL)));
     }
 
-    /** Every skill the guild level has reached: the normal ones and the Noblesse ones. */
+    /** Every normal skill the guild level has reached; the Noblesse ones are bought with Noblesse SP. */
     public void syncLevelSkills(boolean announce) {
         syncLevelSkills(getWorldType(), announce);
     }
@@ -676,7 +685,6 @@ public class Guild implements Encodable {
     /** As {@link #syncLevelSkills(boolean)}, for a world that isn't registered yet (server start). */
     public void syncLevelSkills(WorldType type, boolean announce) {
         syncNormalSkills(type, announce);
-        syncNoblesseSkills(announce);
     }
 
     /**
@@ -712,36 +720,6 @@ public class Guild implements Encodable {
         if (announce) {
             grantedByLevel.forEach((level, ids) ->
                     broadcast(WvsContext.guildResult(GuildResult.resetSkillDone(this, ids, level))));
-        }
-    }
-
-    /**
-     * The four Noblesse (guild battle) skills follow the guild level: Boss Slayers and Undeterred 1 per level up to
-     * 15, For the Guild! and Hard Hitter 1 per level above 15. Set directly, bypassing the skill-learning checks.
-     */
-    public void syncNoblesseSkills(boolean announce) {
-        int lv = getLevel();
-        int[] want = {Math.min(lv, 15), Math.min(lv, 15), Math.min(Math.max(lv - 15, 0), 15),
-                Math.min(Math.max(lv - 15, 0), 15)};
-        for (int i = 0; i < want.length; i++) {
-            int id = SkillConstants.GUILD_NOBLESSE_BASE + i;
-            GuildSkill gs = getSkillById(id);
-            if (gs == null) {
-                if (want[i] == 0) {
-                    continue;
-                }
-                gs = new GuildSkill();
-                gs.setSkillID(id);
-                addGuildSkill(gs);
-            }
-            if (gs.getLevel() == want[i]) {
-                continue;
-            }
-            // With the online members' stats
-            GuildModule.changeSkillLevel(this, gs, want[i]);
-            if (announce) {
-                broadcast(WvsContext.guildResult(GuildResult.setSkill(this, gs, 0)));
-            }
         }
     }
 
@@ -928,8 +906,13 @@ public class Guild implements Encodable {
         return spentSp;
     }
 
+    /** The Noblesse SP pool: the client counts what is left as this minus the four skills' levels. */
     public int getBattleSp() {
-        return getLevel() * 2;
+        return getNoblesseSp();
+    }
+
+    public int getNoblesseSpLeft() {
+        return Math.max(0, getBattleSp() - getSpentBattleSp());
     }
 
     public GuildSkill getSkillById(int skillId) {

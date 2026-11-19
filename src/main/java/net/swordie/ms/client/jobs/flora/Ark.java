@@ -1111,6 +1111,18 @@ public class Ark extends Job {
         field.removeWreckage(chr, wreckageList);
     }
 
+    /**
+     * Master Corruption (Skill.wz 15510.img: invisible, max level 1, so no SP buys it) comes with the 2nd job quest
+     * 34902; an Ark that reached the 2nd job some other way (@job after a rebirth) gets it here.
+     */
+    public static void giveMissingMasterCorruption(Char chr) {
+        int job = chr.getJob();
+        if (JobConstants.isArk(job) && job >= JobConstants.JobEnum.ARK_2.getJobId()
+                && chr.getSkill(MASTER_CORRUPTION) == null) {
+            chr.addSkill(MASTER_CORRUPTION, 1, 1);
+        }
+    }
+
     /** GMS makes a new Ark at Lv. 1 in the Sandstorm Desert, where the story's first question comes. */
     @Override
     public boolean setTutorialCreationStats(Char chr) {

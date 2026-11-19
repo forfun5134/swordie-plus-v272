@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.mockutil.GameDataAssume;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.avatar.AvatarData;
 import net.swordie.ms.client.character.quest.QuestManager;
@@ -13,7 +14,11 @@ import net.swordie.ms.world.World;
 import net.swordie.ms.world.WorldType;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.ServerConstants;
+import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.connection.db.IdAssigner;
+import org.junit.After;
 import org.junit.Assume;
+import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 
@@ -21,6 +26,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.Assert.assertEquals;
+import static org.mockito.Mockito.mock;
 
 /** A Hyper Blink mission's level reward under an EXP bonus: GMS v272 levels the character with exp=0 left. */
 public class ExactExpTest {
@@ -30,6 +36,17 @@ public class ExactExpTest {
     private static final int HAT_EXP_RATE = 5100;
     private static final int START_LEVEL = 151;
     private static final int MISSION_LEVEL = 152;
+
+    // the level-up's job medal check puts the medal in a copied bag, which gives it an id
+    @Before
+    public void itemIds() {
+        Item.setIdAssigner(mock(IdAssigner.class));
+    }
+
+    @After
+    public void noItemIds() {
+        Item.setIdAssigner(null);
+    }
 
     private Char boosted() {
         World world = new World(WorldId.Bera, "test", 0, "", 100, 100, 0, 0, false, WorldType.Normal);
@@ -80,6 +97,7 @@ public class ExactExpTest {
 
     @Test
     public void aMissionLevelsToItsLevelWithNoExpOver() {
+        GameDataAssume.dats();
         Assume.assumeTrue("the level-up reads the game data (Inner Ability, job medals)",
                 Files.isDirectory(Path.of(ServerConstants.WZ_DIR, "Etc")) || Files.isDirectory(Path.of(ServerConstants.WZ_DIR, "Etc.wz")));
         Char chr = boosted();

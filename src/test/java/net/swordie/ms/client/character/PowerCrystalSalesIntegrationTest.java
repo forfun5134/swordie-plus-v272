@@ -163,13 +163,13 @@ public class PowerCrystalSalesIntegrationTest {
         assertEquals(REPLACED,PowerCrystalSales.sell(chr,crystal(chr,4001928,9210030,30)));
         assertEquals(before+212,chr.getMoney());assertEquals(14,db.scalar("SELECT COUNT(*) FROM heroic_crystal_weeklies"));
     }
-    /** An Interactive world's Collector keeps its account and character allowance; no Heroic receipt is written. */
+    /** An Interactive world's Collector uses the GMS accounting too since facefe7de: the sale has its receipt. */
     @Test public void interactiveCollectorSaleKeepsTheAccountAllowance()throws Exception{
         GameDataAssume.wz();
         var chr=player(90401,WorldType.Normal);
         assertTrue(ShopModule.sellPowerCrystalToCollector(chr,crystal(chr,4001928,9210029,20)));
         assertEquals(13,ShopModule.getPowerCrystalSaleLimit(chr));
-        assertEquals(0,db.scalar("SELECT COUNT(*) FROM heroic_crystal_sales"));
+        assertEquals(1,db.scalar("SELECT COUNT(*) FROM heroic_crystal_sales"));
     }
     /** The v271 Collector reads the world allowance from 501619 and the weekly cap and sold values from 101990. */
     @Test public void clientRecordsCarryWorldAllowanceWeeklyCapAndSoldWeeklyValues()throws Exception{

@@ -189,7 +189,7 @@ public class GuildResult {
                 skillIds.forEach(outPacket::encodeInt);
                 outPacket.encode(skill); // 272 0x1460a8fa0: one entry after the ids, set on each of them
             }
-            case Res_SetSkill_LevelSet_Unknown -> outPacket.encodeByte(false);
+            case Res_SetSkill_LevelSet_Unknown -> outPacket.encodeByte(boolArg);
             // msg(Res_UseSkill_Err) has no reason: Failed_Unknown (0 makes the client read more)
             case Res_UseSkill_Err ->
                     outPacket.encodeInt((subType == null ? GuildSubType.Failed_Unknown : subType).getVal());
@@ -399,6 +399,13 @@ public class GuildResult {
         gr.guild = guild;
         gr.skill = skill;
         gr.intArg = buyCharID;
+        return gr;
+    }
+
+    /** "Failed to level up." (272 0x1460a8fa0 case 0x51 reads a byte: 0 is the SP reset's failure instead). */
+    public static GuildResult levelUpFailed() {
+        GuildResult gr = new GuildResult(GuildType.Res_SetSkill_LevelSet_Unknown);
+        gr.boolArg = true;
         return gr;
     }
 

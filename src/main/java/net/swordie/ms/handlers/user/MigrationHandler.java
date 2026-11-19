@@ -57,6 +57,7 @@ import net.swordie.ms.util.ResetClock;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.world.field.Portal;
 import net.swordie.ms.world.field.instance.instancehelper.InstanceHelperFactory;
+import net.swordie.ms.world.mesomarket.MesoMarket;
 import net.swordie.ms.world.field.instance.instancehelper.epic.EpicDungeon;
 import net.swordie.ms.world.shop.cashshop.CashShop;
 import net.swordie.ms.world.shop.cashshop.HeroicCatalog;
@@ -67,6 +68,7 @@ import org.apache.logging.log4j.Logger;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import net.swordie.ms.client.character.SkillSequences;
@@ -241,6 +243,10 @@ public class MigrationHandler {
      * when there is none, it timed out, the machine or address differ, or the login is banned.
      */
     static Transfer acceptTransfer(Client c, int worldId, int charId, byte[] machineID) { // source-rules: ok the machine id is decoded, 16 opaque bytes
+        return acceptTransfer(c, worldId, charId, machineID, STATE_WAIT_TIMEOUT);
+    }
+
+    static Transfer acceptTransfer(Client c, int worldId, int charId, byte[] machineID, long waitMillis) { // source-rules: ok the machine id is decoded, 16 opaque bytes
         synchronized (transferLock) {
             var info = Server.getInstance().getTransferInfo(charId, worldId);
             if (info == null) {
@@ -249,21 +255,9 @@ public class MigrationHandler {
                 c.close();
                 return null;
             }
-
-            synchronized (info.getState()) {
-                try {
-                    while (info.getState().getState() != TransferInfo.State.Removed) {
-                        info.getState().wait(STATE_WAIT_TIMEOUT); // 2 locks is intended
-                        if (info.getState().getState() != TransferInfo.State.Removed) {
-                            // We timed out
-                            log.error(String.format("[CharId: %d] Timed out while waiting for state change.", charId));
-                            c.close();
-                            return null;
-                        }
-                    }
-                } catch (InterruptedException e) {
-                    log.error("MigrationHandler.handleMigrateIn", e);
-                }
+            if (!awaitOldConnectionGone(info, charId, waitMillis)) {
+                c.close();
+                return null;
             }
 
             int channelId = info.getNewChannel().getChannelId();
@@ -290,6 +284,40 @@ public class MigrationHandler {
             info.setState(TransferInfo.State.Complete);
             return new Transfer(channelId, oldClient, user);
         }
+    }
+
+    /**
+     * Waits until the connection the transfer came from has closed (its close sets Removed after it let go of the
+     * character), for waitMillis in all. A wake without that change, which Object.wait allows, waits on for the rest.
+     */
+    private static boolean awaitOldConnectionGone(TransferInfo info, int charId, long waitMillis) {
+        var state = info.getState();
+        long start = System.nanoTime();
+        long deadline = start + TimeUnit.MILLISECONDS.toNanos(waitMillis);
+        synchronized (state) {
+            while (state.getState() != TransferInfo.State.Removed) {
+                long left = deadline - System.nanoTime();
+                if (left <= 0) {
+                    log.error(String.format("[CharId: %d] Timed out while waiting for state change (%d ms, state %s).",
+                            charId, waitMillis, state.getState()));
+                    return false;
+                }
+                try {
+                    state.wait(Math.max(1, TimeUnit.NANOSECONDS.toMillis(left)));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    log.error(String.format("[CharId: %d] Interrupted while waiting for state change (state %s).",
+                            charId, state.getState()));
+                    return false;
+                }
+            }
+        }
+        long waited = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+        if (waited > 0) {
+            log.info(String.format("[CharId: %d] Migrate in waited %d ms for the old connection to close.", charId,
+                    waited));
+        }
+        return true;
     }
 
     /** What a login sends after SET_FIELD: the client's settings, records and lists, then the character's login. */
@@ -348,6 +376,7 @@ public class MigrationHandler {
         }
 
         acc.getMonsterCollection().init(chr);
+        chr.loadIgnoredItems();
         chr.getOffenseManager().setChr(chr);
         chr.getJobHandler().giveHyperAfBuff();
         chr.doHackFixes();
@@ -416,7 +445,7 @@ public class MigrationHandler {
         }
         chr.write(LoginPackets.userCommonIdPair(chr));
         chr.write(LoginPackets.loginEventObjectOff());
-        chr.write(WvsContext.statChangePoint(chr.nextStatChangePoint()));
+        chr.write(WvsContext.statChangePoint(chr, chr.nextStatChangePoint()));
         if (chr.getGuild() == null) {
             chr.write(WvsContext.guildResult(GuildResult.contentToken("")));
         }
@@ -576,8 +605,7 @@ public class MigrationHandler {
             chr.consumeItem(buffProtector);
             chr.write(UserLocal.setBuffProtector(buffProtector.getItemId(), true));
         } else {
-            chr.getTemporaryStatManager().removeAllStats();
-            chr.initSoulMP(); // a Soul Weapon's gauge starts over at 0 (removeAllStats took it away)
+            chr.getDeathHold().reviveKeepingBuffs(chr);
         }
 
         boolean revivedInPlace = false;
@@ -612,8 +640,7 @@ public class MigrationHandler {
                     // out of the instance to the death map's forced return / return map, as GMS
                     inst.removeChar(chr, inst.exitFor(fieldInfo), 0, true, true);
                 } else if (chr.getTransferField() == targetField && chr.getTransferFieldReq() == chr.getField().getId()) {
-                    warpToTransferField(chr);
-                    return;
+                    warpToTransferField(chr); // the scene's next map; nothing else raises HP there, the heal below does
                 } else {
                     returnMap = fieldInfo.getForcedReturn();
                     if (returnMap >= GameConstants.NO_MAP_ID) {
@@ -686,6 +713,33 @@ public class MigrationHandler {
             chr.getScriptManager().startScript(portalID, script, ScriptType.Portal);
         } else {
             chr.chatMessage("Could not find that portal.");
+        }
+    }
+
+    /**
+     * A type 16 portal (an area, such as Limbo's pit) touched: its script answers. The client sends no other area
+     * request until EXCL_REQUEST_2, which goes out once whatever happens: when the script ends (or earlier, from the
+     * script, in GMS's order), or at once if the script doesn't start.
+     */
+    @Handler(op = InHeader.USER_PORTAL_AREA_REQUEST)
+    public static void handleUserPortalAreaRequest(Char chr, InPacket inPacket) {
+        chr.awaitPortalAreaUnlock();
+        boolean started = false;
+        try {
+            inPacket.decodeByte();
+            String portalName = inPacket.decodeString();
+            Field field = chr.getField();
+            Portal portal = field == null || field.getInfo() == null ? null : field.getInfo().getPortalByName(portalName);
+            if (portal == null) {
+                log.warn("Area portal {} not found in field {} (char {})", portalName, chr.getFieldID(), chr.getId());
+                return;
+            }
+            String script = portal.getScript() == null || portal.getScript().isEmpty() ? portalName : portal.getScript();
+            started = chr.getScriptManager().startScript(portal.getId(), 0, script, ScriptType.Portal, null);
+        } finally {
+            if (!started) {
+                chr.unlockPortalArea();
+            }
         }
     }
 
@@ -895,6 +949,9 @@ public class MigrationHandler {
         useQuickMove(chr, qmi);
     }
 
+    /** Quick Move's Meso Market entry (Miss Richfield) */
+    private static final int MESO_MARKET_QUICK_MOVE_NPC = 9062008;
+
     /**
      * Runs a quick move entry: only one the current map offers (the list sent on entering it), then its level and
      * quest gates as GMS, then its NPC's script.
@@ -911,6 +968,11 @@ public class MigrationHandler {
         if (chr.getLevel() < qmi.getLevelMin()
                 || (qmi.getQuestReq() > 0 && !chr.getQuestManager().hasQuestCompleted(qmi.getQuestReq()))) {
             chr.dispose();
+            return;
+        }
+        if (templateID == MESO_MARKET_QUICK_MOVE_NPC) {
+            // GMS opens the Meso Market window itself, as talking to Miss Richfield does
+            MesoMarket.open(chr);
             return;
         }
         if (templateID == GameConstants.MENU_QUICK_MOVE_NPC) {

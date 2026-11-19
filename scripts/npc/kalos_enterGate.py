@@ -1,5 +1,5 @@
 # Kalos the Guardian entry: the Gate (3005266) and the kalos_Enter portal in Karote: Summit (410005005).
-# Official (maplestorywiki.net, GMS): Easy, Normal, Chaos, Extreme; level 265, 30 minutes, death count 8, one clear a week.
+# Official (maplestorywiki.net, GMS): Easy, Normal, Chaos, Extreme; level 265, 20 minutes, death count 8, one clear a week.
 from net.swordie.ms.constants import BossConstants
 from net.swordie.ms.enums import BossCooldown
 
@@ -22,6 +22,6 @@ if 0 <= sel <= 3:
         sm.setNextInstanceProperty(BossConstants.KALOS_MODE_KEY, sel)
         sm.setNextInstanceDeathCount(8)
         sm.warpInstanceIn(BossConstants.KALOS_P1_FIELDS[sel], 0, True)
-        sm.setInstanceTime(30 * 60, BossConstants.KALOS_LOBBY)
         sm.setBossCooldown(cd)
+        sm.setInstanceTime(20 * 60, BossConstants.KALOS_LOBBY)
 sm.dispose()

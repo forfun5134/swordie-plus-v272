@@ -14,9 +14,10 @@ COUNT = "Map/Effect3.img/fantasticThemePark/count/%s"
 sm.setInstanceTime(90, 222110100)
 gun = Gun.getByName("shotgun")
 user = sm.getChr()  # not the chr binding (it can belong to an earlier run)
-user.setGun(gun)
-gun.updateGunToChar(user)
-gun.updateAmmoToChar(user)
+if user is not None:
+    user.setGun(gun)
+    gun.updateGunToChar(user)
+    gun.updateAmmoToChar(user)
 # The countdown runs on timers: sendDelay only works inside a conversation, and in this map's enter script it would
 # end the script at "three", before any ghost comes out.
 for i, n in enumerate(("three", "two", "one")):

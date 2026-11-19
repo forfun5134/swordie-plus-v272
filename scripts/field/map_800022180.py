@@ -8,6 +8,8 @@ PALE_SPECTER_FIGHT = 9400036
 FIGHT_SECONDS = 300
 AFTER_KILL_DELAY = 10800
 
+if sm.getChr() is None:
+    sm.dispose()
 sm.lockInGameUI(True, False)
 pale_specter = sm.sendNpcController(PALE_SPECTER, 200, -154)
 sm.showNpcSpecialActionByObjectId(pale_specter, "summon", 0)
@@ -29,7 +31,6 @@ sm.sendNext("Ooh, It tickles! So... much power! AHAHAHA!")
 sm.sendNpcController(pale_specter, False)
 sm.lockInGameUI(False, True)
 sm.giveItem(THE_GOSPEL_OF_NUE, 1)
-field = chr.getField()
 sm.createClock(0, 0, FIGHT_SECONDS)
 pos = field.getRandomPosOnWalkableFoothold(30, False)
 sm.spawnMob(PALE_SPECTER_FIGHT, pos.getX(), pos.getY())

@@ -114,6 +114,9 @@ public class MoXuan extends Job {
     public static final int HEXA_XUANSHAN_ARTS_DI_4 = 175141009;
 
     public static final int TUTORIAL_MAP = 875003000;
+    /** Return to Xuanshan .. Panic in Hejin: the tutorial's quests, which its skip completes. */
+    public static final int FIRST_TUTORIAL_QUEST = 65920;
+    public static final int LAST_TUTORIAL_QUEST = 65944;
 
     private final MoXuanGauge gauge = new MoXuanGauge();
     private ScheduledFuture gaugeResetTimer;

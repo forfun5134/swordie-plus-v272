@@ -7,6 +7,5 @@ sm.spawnBalrog(False)
 sm.waitForMobDeath(8830003)
 sm.showFieldEffect("Map/Effect.img/balog/clear/stone")
 sleep(1)
-win = chr.getOrCreateFieldByCurrentInstanceType(WIN_MAP)
-for c in list(chr.getField().getChars()):
-    c.warp(win)
+for c in list(field.getChars()):
+    c.warp(c.getOrCreateFieldByCurrentInstanceType(WIN_MAP))

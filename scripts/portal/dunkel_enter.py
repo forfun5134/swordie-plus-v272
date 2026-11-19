@@ -12,7 +12,6 @@ destinations = [
 WAITING = [450021000, 450021100]
 
 def is_party_eligible(reqlevel, party):
-    # TODO: check prequest
     for member in party.getMembers():
         if member.getLevel() < reqlevel:
             return False
@@ -46,8 +45,8 @@ elif sm.checkParty(cd) and response != 99:
             sm.setNextInstanceProperty(BossConstants.HARD_MODE_KEY, True)
         sm.setNextInstanceDeathCount(destinations[response][3])
         sm.warpInstanceIn(WAITING[response], 0, True)
-        sm.setInstanceTime(10 * 60)
         sm.setBossCooldown(cd)
+        sm.setInstanceTime(10 * 60)
 
     else:
         sm.sendSayOkay("One or more party members are lacking the prerequisite entry quests, or are below level %d." % destinations[response][1])

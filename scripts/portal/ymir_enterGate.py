@@ -1,5 +1,5 @@
 # Malefic Star entry: the Malefic Star Entrance Gate (3007150) and the ymir_Enter portal in Dark Sea: Temple of the
-# Radiant Star (410007670). Official (maplestorywiki.net, GMS): Normal, Hard; level 280, 30 minutes, 1-3 players,
+# Radiant Star (410007670). Official (maplestorywiki.net, GMS): Normal, Hard; level 280, 20 minutes, 1-3 players,
 # death count 5.
 from net.swordie.ms.constants import BossConstants
 from net.swordie.ms.enums import BossCooldown
@@ -25,6 +25,6 @@ if 0 <= sel < len(names):
         sm.setNextInstanceProperty(BossConstants.MALEFIC_MODE_KEY, sel)
         sm.setNextInstanceDeathCount(5)
         sm.warpInstanceIn(BossConstants.MALEFIC_FIELDS[sel][0], 0, True)
-        sm.setInstanceTime(30 * 60, BossConstants.MALEFIC_LOBBY)
         sm.setBossCooldown(cd)
+        sm.setInstanceTime(20 * 60, BossConstants.MALEFIC_LOBBY)
 sm.dispose()

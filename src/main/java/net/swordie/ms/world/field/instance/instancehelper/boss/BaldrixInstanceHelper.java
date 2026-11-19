@@ -8,7 +8,11 @@ import net.swordie.ms.world.field.fieldskill.HundunDarkCloud;
 
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.constants.BossConstants;
+import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.util.Position;
+import net.swordie.ms.world.field.Field;
+
+import java.util.ArrayList;
 
 /**
  * Baldrix (maplestorywiki.net, GMS): Normal, Hard; level 290, 30 minutes, 1-3 players.
@@ -22,6 +26,10 @@ public class BaldrixInstanceHelper extends StagedBossHelper {
 
     private volatile int mode = -1;
     private Stage[] stages;
+    // GMS v272 End Bosses 18:48:15-18:52:00: phase 1 never moves itself, the server walks it with move orders; pattern
+    // 000 (the strike) lands only by its facing and place
+    private final MoveOrderWalk walk = new MoveOrderWalk();
+    private static final long WALK_TICK_MS = 250;
 
     private int mode() {
         if (mode < 0) {
@@ -43,11 +51,36 @@ public class BaldrixInstanceHelper extends StagedBossHelper {
             int b = BossConstants.BALDRIX_BASE[m];
             long[] hp = BossConstants.BALDRIX_HP[m];
             stages = new Stage[]{
-                    new Stage(f[0], b + 1, hp[0], new int[0], 0, 0, m == 0 ? 41 : 18),
+                    new Stage(f[0], b + 1, hp[0], new int[0], 0, 0, 18),
                     new Stage(f[1], b + 14, hp[1], new int[]{b + 15}, 0, -87, -16),
                     new Stage(f[2], b + 21, hp[2], new int[0], 0, 12, -9)};
         }
         return stages;
+    }
+
+    @Override
+    protected boolean walkedByServer(int index) {
+        return index == 0;
+    }
+
+    @Override
+    protected void startMechanics() {
+        super.startMechanics();
+        every(WALK_TICK_MS, this::walkTick);
+    }
+
+    private void walkTick() {
+        Field field = getField();
+        Stage first = stages()[0];
+        if (stageIndex() != 0 || field == null || field.getId() != first.fieldId() || field.getChars().isEmpty()) {
+            return;
+        }
+        for (Mob mob : new ArrayList<>(field.getMobs())) {
+            if (mob.getTemplateId() == first.holderId() && !mob.isDead()) {
+                walk.tick(field, mob, System.currentTimeMillis());
+                return;
+            }
+        }
     }
 
     /**

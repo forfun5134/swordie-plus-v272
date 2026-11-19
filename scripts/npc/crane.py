@@ -9,9 +9,11 @@ destinationDict = {
 }
 
 currentMap = sm.getFieldID()
-optionList = destinationDict[currentMap]
+optionList = destinationDict.get(currentMap)
 
-if currentMap == 250000100:
+if optionList is None:
+    pass  # the character left the crane's map before this script ran
+elif currentMap == 250000100:
     destination = sm.sendNext("Where would you like to go? #b\r\n"
     "#L0# Orbis #l\r\n"
     "#L1# Herb Town #l\r\n"

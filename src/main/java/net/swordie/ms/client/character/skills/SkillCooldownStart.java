@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character.skills;
 
+import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.loaders.DataTable;
 
 import java.util.ArrayList;
@@ -71,22 +72,33 @@ public final class SkillCooldownStart {
         };
     }
 
-    public static List<Rule> started(int skillId, Trigger kind) {
+    /** The skill's own row, else the row of the skill it replaces on the quickslot (a HEXA skill without its own). */
+    private static Entry entryOf(int skillId) {
         Entry e = TABLE.get().get(skillId);
+        int base = SkillConstants.getHexaBranchBaseSkill(skillId);
+        return e != null || base == skillId ? e : TABLE.get().get(base);
+    }
+
+    public static List<Rule> started(int skillId, Trigger kind) {
+        Entry e = entryOf(skillId);
         if (e == null) {
             return List.of();
         }
+        boolean inherited = !TABLE.get().containsKey(skillId);
         List<Rule> out = new ArrayList<>();
         for (Rule r : e.rules()) {
-            if (r.trigger() == kind) {
-                out.add(r);
+            if (r.trigger() != kind) {
+                continue;
             }
+            // an inherited rule keeps the base's key and the HEXA skill's own cooltime
+            boolean ownTime = inherited && r.timeSkill() == r.key();
+            out.add(ownTime ? new Rule(r.trigger(), r.key(), skillId, r.fixedMs()) : r);
         }
         return out;
     }
 
     public static boolean skips(int skillId, Trigger kind) {
-        Entry e = TABLE.get().get(skillId);
+        Entry e = entryOf(skillId);
         if (e == null || !e.seen().contains(kind)) {
             return false;
         }

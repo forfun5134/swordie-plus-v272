@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.items.EquipPrefix;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.hyperstats.HyperStatsModule;
 import net.swordie.ms.client.character.skills.vmatrix.MatrixRecord;
+import net.swordie.ms.client.character.skills.vmatrix.V271Matrix;
 import net.swordie.ms.client.jobs.Zero;
 import net.swordie.ms.connection.packet.Effect;
 import net.swordie.ms.connection.packet.FuncKeyMappedMan;
@@ -75,7 +76,7 @@ public class RebirthModule {
         stats.put(Stat.job, (short) chr.getJob());
         stats.put(Stat.hp, chr.getHP());
         stats.put(Stat.mp, chr.getMP());
-        chr.write(WvsContext.statChanged(stats, 0)); // job with sub job 0
+        chr.write(WvsContext.statChanged(chr, stats, 0)); // job with sub job 0
     }
 
     private static Map<String, String> readRecord(Char chr) {
@@ -331,6 +332,17 @@ public class RebirthModule {
         return null;
     }
 
+    /** First, before the level drops: the Heroic unequip is refused below level 200. A failure doesn't stop the rebirth. */
+    private static void unequipSpecialNode(Char chr) {
+        try {
+            if (!V271Matrix.unequipActiveSpecial(chr)) {
+                log.warn("Rebirth: the V Matrix Special Node of {} ({}) is still equipped.", chr.getName(), chr.getId());
+            }
+        } catch (RuntimeException e) {
+            log.error("Rebirth: could not unequip the V Matrix Special Node of " + chr.getName() + " (" + chr.getId() + ")", e);
+        }
+    }
+
     /**
      * Rebirths the Char. Check {@link #getRebirthBlocker(Char)} first.
      *
@@ -355,6 +367,8 @@ public class RebirthModule {
         int beginner = JobConstants.JobEnum.BEGINNER.getJobId();
         List<Integer> path = JobPathModule.getJobPath(oldJob);
         int count = getRebirthCount(chr) + 1;
+
+        unequipSpecialNode(chr);
 
         // 1. skills: all kept with their levels (only the passives of the current class count, see Char)
 
@@ -428,7 +442,7 @@ public class RebirthModule {
         cs.setSp(0);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.sp, JobConstants.isExtendSpJob(chr.getJob()) ? cs.getExtendSP() : (short) 0);
-        chr.write(WvsContext.statChanged(stats));
+        chr.write(WvsContext.statChanged(chr, stats));
 
         // 6. remember the rebirth and the previous path; a new path is chosen with @job from level 10
         writeRecord(chr, count, path);

@@ -14,5 +14,7 @@ sm.setSpeakerType(3)
 sm.setParam(4)
 sm.setInnerOverrideSpeakerTemplateID(HELMSMAN_TANYA)
 if sm.sendAskYesNo("Mate, are you ready to depart?"):
-    sm.warp(141060000, PORTAL_IN_STRAIT[sm.getFieldID()])
+    portal = PORTAL_IN_STRAIT.get(sm.getFieldID())
+    if portal is not None:
+        sm.warp(141060000, portal)
 sm.dispose()

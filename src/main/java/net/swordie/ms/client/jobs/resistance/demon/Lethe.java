@@ -8,6 +8,7 @@ import net.swordie.ms.client.character.skills.BypassCooldownCheckType;
 import net.swordie.ms.client.character.skills.ExtraSkillInfo;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.SkillStat;
+import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.SkillUseSource;
 import net.swordie.ms.client.character.skills.atom.secondatom.SecondAtom;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
@@ -235,6 +236,28 @@ public class Lethe extends Job {
         super(chr);
     }
 
+    /** The WZ-hidden active Majeure still needs a learned record for the client's key-binding UI. */
+    public static void synchronizeMajeure(Char chr, boolean sendPacket) {
+        if (!JobConstants.isLethe(chr.getJob())) {
+            return;
+        }
+        Skill passive = chr.getSkill(MAJEURE);
+        int level = passive == null ? 0 : Math.max(0, passive.getCurrentLevel());
+        Skill active = chr.getSkill(MAJEURE_2);
+        if (active == null && level == 0 || active != null && active.getCurrentLevel() == level) {
+            return;
+        }
+        Skill updated = SkillData.getSkillDeepCopyById(MAJEURE_2);
+        if (updated == null) {
+            return;
+        }
+        updated.setCurrentLevel(Math.min(level, updated.getMaxLevel()));
+        chr.addSkill(updated);
+        if (sendPacket) {
+            chr.write(WvsContext.changeSkillRecordResult(updated));
+        }
+    }
+
     @Override
     public void stopTimers() {
         if (covenantCheck != null) {
@@ -242,6 +265,22 @@ public class Lethe extends Job {
             covenantCheck = null;
         }
         super.stopTimers();
+    }
+
+    /** GMS resets Covenant at the death, before the summons leave (Quanah Lethe.txt 18:05:51.150). */
+    @Override
+    public void handleDeath() {
+        if (covenantCheck != null) {
+            covenantCheck.cancel(false);
+            covenantCheck = null;
+        }
+        chr.getTemporaryStatManager().removeStat(DemonMageLinkSkill);
+    }
+
+    @Override
+    public void handleRevive() {
+        covenant();
+        super.handleRevive();
     }
 
     @Override

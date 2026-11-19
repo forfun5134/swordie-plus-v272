@@ -24,8 +24,8 @@ coins = {
 def setupGollux():
     sm.warpInstanceIn(863010100, 0, True)
     sm.setDeathCount2(BossConstants.GOLLUX_DEATH_COUNT)
-    sm.setInstanceTime(BossConstants.GOLLUX_TIME, 863010000)
     sm.setBossCooldown(BossCooldown.Gollux)
+    sm.setInstanceTime(BossConstants.GOLLUX_TIME, 863010000)
 
 if sm.getFieldID() == 863010700:
     difficulty = 4

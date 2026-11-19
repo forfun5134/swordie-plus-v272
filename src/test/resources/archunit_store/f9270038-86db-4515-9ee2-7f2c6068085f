@@ -1,10 +1,8 @@
 net.swordie.ms.client.CharacterSwitch.TEST_USERS is static per-player state
 net.swordie.ms.client.character.BossPrereqModule.ACCOUNT_WIDE is static per-player state
 net.swordie.ms.client.character.HeroicCashInventory.OWNER_COLUMNS is static per-player state
-net.swordie.ms.client.character.MannequinModule.chars is static per-player state
 net.swordie.ms.client.character.achievement.MapleAchievements.accounts is static per-player state
 net.swordie.ms.client.character.achievement.MapleAchievements.owner is static per-player state
-net.swordie.ms.client.character.achievement.MapleAchievements.rankByAccount is static per-player state
 net.swordie.ms.client.character.dailies.DailiesManager.accountDailyResetQuests is static per-player state
 net.swordie.ms.client.character.emoticons.ChatEmoticonExperiment.PROBE_CHARS is static per-player state
 net.swordie.ms.client.character.union.ChampionModule.accounts is static per-player state

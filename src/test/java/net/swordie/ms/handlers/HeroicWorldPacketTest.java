@@ -43,7 +43,7 @@ public class HeroicWorldPacketTest {
         // v271 1439cb78d -> 1439cc102 -> 1410a9a90: this replaces the quest world's type.
         assertEquals(expectedType, data.getInt());
         assertEquals(expectedType, data.getInt()); // special-server type: the client's Heroic UI needs 2 (reboot)
-        assertEquals(1, data.getInt()); // following field, not part of the type
+        assertEquals(expectedType, data.getInt()); // the second rule table's section, as GMS sends it
     }
 
     private void checkWorldLogin(WorldType type, int expectedType) {
@@ -60,7 +60,7 @@ public class HeroicWorldPacketTest {
         // v271 1439c7028 -> 1439c7056 uses the same native world-type setter.
         assertEquals(expectedType, data.getInt());
         assertEquals(expectedType, data.getInt()); // special-server type: the client's Heroic UI needs 2 (reboot)
-        assertEquals(2, data.getInt());
+        assertEquals(expectedType, data.getInt()); // the second rule table's section, as GMS sends it
     }
 
     @Test public void heroicCharacterLoginRetainsHeroicQuestEligibility() { checkCharacterLogin(WorldType.Reboot, 2); }

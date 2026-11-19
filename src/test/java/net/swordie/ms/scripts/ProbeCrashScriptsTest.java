@@ -1,14 +1,20 @@
 package net.swordie.ms.scripts;
 
+import net.swordie.ms.world.field.Field;
 import org.junit.Test;
+import org.python.core.PyException;
 import org.python.util.PythonInterpreter;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 
 /**
  * Scripts the script probe saw fail: Sengoku's stage exit (StageOutSengo) passed the character to warpInstanceOut,
  * the jewel craft NPC (9000131, open_jewelCraft) picked from an empty list when nothing could be enhanced, and
- * scripts that only run with their caller's bindings or in their own maps failed when started bare or elsewhere.
+ * scripts that only run with their caller's bindings or in their own maps failed when started bare or elsewhere,
+ * a stage portal ran after its character had left the stage, and a map's own scripts (first-enter, map and monster-death
+ * scripts, and what they schedule) ran after the character left the map (the map's script manager then has no character).
  */
 public class ProbeCrashScriptsTest {
 
@@ -16,6 +22,27 @@ public class ProbeCrashScriptsTest {
     private static final int SENGOKU_EXIT = 744000020;
     private static final int ENHANCE = 2;
     private static final int OTHER_MAP = 180000106;
+    private static final int BAT_FLOCK_1 = 302030200;
+    private static final int BAT_FLOCK_2 = 302030300;
+    private static final int NORAS_COVE = 141010400;
+    private static final int NORAS_COVE_PORTAL = 7;
+    private static final int RIENA_STRAIT = 141060000;
+    private static final int KULAN_FIELD_V = 221040400;
+    private static final int ZENOS_FIELD = 931050414;
+    private static final int LETHE_FLOOR_1 = 993299750;
+    private static final int LETHE_FLOOR_2 = 993299760;
+    private static final int CHIEF_PRIEST_EXIT = 701220601;
+    private static final int CHIEF_PRIEST_QUEST = 62022;
+    private static final String[] SCENES_FOR_ONE_CHARACTER = {"scripts/field/ZipangTengou_SC.py",
+            "scripts/field/map_800022180.py"};
+    private static final String[] MAPS_OWN_SCRIPTS_WITHOUT_A_CHARACTER = {"scripts/field/Akayrum_Before.py",
+            "scripts/field/Akayrum_Before2.py", "scripts/field/map915020001.py", "scripts/field/pyramidWeather.py",
+            "scripts/field/StageMsg_goddess.py"};
+    private static final String[] MAP_TABLE_SCRIPTS = {"scripts/npc/goto_141060000.py", "scripts/npc/holySton.py",
+            "scripts/npc/huntingZoneIn.py", "scripts/npc/npc_3004990.py", "scripts/npc/aqua_taxi.py",
+            "scripts/npc/crane.py", "scripts/portal/lethe_mp_next.py", "scripts/portal/lethe_mp_out.py"};
+    private static final String MAP_TABLE_ACTIONS = "'warp', 'warpInstanceIn', 'warpInstanceOut', 'setInstanceTime', "
+            + "'consumeItem', 'setQRValue', 'sendSayOkay', 'sendNext'";
 
     private static PythonInterpreter run(String script, int fieldId, int answer) {
         var py = new PythonInterpreter();
@@ -69,5 +96,183 @@ public class ProbeCrashScriptsTest {
                 assertEquals(script, "False", py.eval("str(any(c[0] in ('sendNext', 'warp', 'createClock') for c in sm.calls))").toString());
             }
         }
+    }
+
+    /**
+     * Runs the script with a recording sm whose answers come from {@code answers} (Python: name -> value; a list is
+     * answered one call at a time; {@code '_stopOnDispose': True} ends the script at dispose, as the server does).
+     */
+    private static PythonInterpreter runWith(String script, String answers) {
+        var py = new PythonInterpreter();
+        py.exec("class Pos:\n"
+                + "    def getX(self): return 0\n"
+                + "    def getY(self): return 0\n"
+                + "class Chr:\n"
+                + "    def getPosition(self): return Pos()\n"
+                + "    def getFieldID(self): return sm.getFieldID()\n"
+                + "    def write(self, packet): pass\n"
+                + "class Disposed(Exception): pass\n"
+                + "class Recorder:\n"
+                + "    def __init__(self, answers):\n"
+                + "        self.calls = []\n"
+                + "        self.answers = answers\n"
+                + "    def __getattr__(self, name):\n"
+                + "        def call(*args):\n"
+                + "            self.calls.append((name,) + args)\n"
+                + "            if name == 'dispose' and self.answers.get('_stopOnDispose'): raise Disposed()\n"
+                + "            answer = self.answers.get(name, False)\n"
+                + "            return answer.pop(0) if isinstance(answer, list) else answer\n"
+                + "        return call\n"
+                + "chr = Chr()\n"
+                + "sm = Recorder(" + answers + ")\n");
+        try {
+            py.execfile(script);
+        } catch (PyException e) {
+            if (!e.match(py.get("Disposed"))) {
+                throw e;
+            }
+        }
+        return py;
+    }
+
+    private static String called(PythonInterpreter py, String names) {
+        return py.eval("str(any(c[0] in (" + names + ",) for c in sm.calls))").toString();
+    }
+
+    @Test
+    public void stagePortalsAfterTheStageWasLeftDoNothing() {
+        for (String script : new String[]{"scripts/portal/batField_next.py", "scripts/portal/stormField_next.py"}) {
+            try (var py = runWith(script, "{'getFieldID': " + OTHER_MAP + ", 'hasMobsInField': False}")) {
+                assertEquals(script, "dispose", py.eval("sm.calls[-1][0]").toString());
+                assertEquals(script, "False", called(py, "'warp', 'systemMessage'"));
+            }
+        }
+    }
+
+    @Test
+    public void clearedBatFlockStageWarpsToTheNext() {
+        try (var py = runWith("scripts/portal/batField_next.py",
+                "{'getFieldID': " + BAT_FLOCK_1 + ", 'hasMobsInField': False}")) {
+            assertEquals("('warp', " + BAT_FLOCK_2 + ", 0)", py.eval("str(sm.calls[-2])").toString());
+        }
+    }
+
+    @Test
+    public void mapTableScriptsAfterTheMapWasLeftDoNothing() {
+        for (String script : MAP_TABLE_SCRIPTS) {
+            try (var py = runWith(script, "{'getFieldID': " + OTHER_MAP + ", 'hasQuest': True, "
+                    + "'hasItem': True, 'sendAskYesNo': True, 'hasMobsInField': False}")) {
+                assertEquals(script, "False", called(py, MAP_TABLE_ACTIONS));
+            }
+        }
+    }
+
+    @Test
+    public void mysticGateLeftDuringItsQuestionDoesNotEnter() {
+        try (var py = runWith("scripts/npc/huntingZoneIn.py",
+                "{'getFieldID': [" + KULAN_FIELD_V + ", " + OTHER_MAP + "], 'sendAskYesNo': True}")) {
+            assertEquals("True", called(py, "'sendAskYesNo'"));
+            assertEquals("False", called(py, "'warpInstanceIn', 'setInstanceTime'"));
+        }
+    }
+
+    @Test
+    public void mapTableScriptsInTheirMapsKeepTheirWarps() {
+        try (var py = runWith("scripts/npc/goto_141060000.py", "{'getFieldID': " + NORAS_COVE + ", 'sendAskYesNo': True}")) {
+            assertEquals("('warp', " + RIENA_STRAIT + ", " + NORAS_COVE_PORTAL + ")", py.eval("str(sm.calls[-2])").toString());
+        }
+        try (var py = runWith("scripts/npc/huntingZoneIn.py", "{'getFieldID': " + KULAN_FIELD_V + ", 'sendAskYesNo': True}")) {
+            assertEquals("True", py.eval("str(('warpInstanceIn', " + ZENOS_FIELD + ", 0) in sm.calls)").toString());
+        }
+        try (var py = runWith("scripts/portal/hunterOut.py", "{'getFieldID': " + ZENOS_FIELD + ", 'sendAskYesNo': True}")) {
+            assertEquals("('warpInstanceOut', " + KULAN_FIELD_V + ", 0)", py.eval("str(sm.calls[-1])").toString());
+        }
+        try (var py = runWith("scripts/portal/lethe_mp_next.py", "{'getFieldID': " + LETHE_FLOOR_1 + ", 'hasMobsInField': False}")) {
+            assertEquals("('warp', " + LETHE_FLOOR_2 + ", 0)", py.eval("str(sm.calls[-1])").toString());
+        }
+    }
+
+    @Test
+    public void mysticGateExitOutsideItsZonesUsesTheReturnMap() {
+        try (var py = runWith("scripts/portal/hunterOut.py",
+                "{'getFieldID': " + OTHER_MAP + ", 'sendAskYesNo': True, 'getReturnField': " + KULAN_FIELD_V + "}")) {
+            assertEquals("('warpInstanceOut', " + KULAN_FIELD_V + ", 0)", py.eval("str(sm.calls[-1])").toString());
+        }
+    }
+
+    @Test
+    public void violettaCameraOutsideTheSymbolMapsNamesThem() {
+        try (var py = runWith("scripts/item/consume_2432656.py", "{'getFieldID': " + OTHER_MAP + ", 'hasQuest': True}")) {
+            assertEquals("False", called(py, "'giveItem'"));
+            assertEquals("chatScript", py.eval("sm.calls[-2][0]").toString());
+        }
+    }
+
+    @Test
+    public void firstEnterScriptsWithNobodyLeftInTheMapUseNoCharacter() {
+        try (var py = runWith("scripts/field/summon_ani.py", "{'getChr': None}")) {
+            assertEquals("False", called(py, "'hasQuest', 'isComplete', 'hasItem', 'spawnMob'"));
+        }
+        try (var py = runWith("scripts/field/enter_811000500.py", "{'getChr': None}")) {
+            assertEquals("False", called(py, "'showEffectOnPosition'"));
+            assertEquals("True", called(py, "'spawnMob'"));
+            assertEquals("5", py.eval("str(len([c for c in sm.calls if c[0] == 'spawnNpc']))").toString());
+        }
+    }
+
+    @Test
+    public void scenesForOneCharacterWithNobodyLeftStopFirst() {
+        for (String script : SCENES_FOR_ONE_CHARACTER) {
+            try (var py = runWith(script, "{'getChr': None, '_stopOnDispose': True}")) {
+                assertEquals(script, "dispose", py.eval("sm.calls[-1][0]").toString());
+                assertEquals(script, "False", called(py, "'lockInGameUI', 'sendNext', 'spawnMob'"));
+            }
+        }
+    }
+
+    @Test
+    public void chiefPriestDeathWithNobodyLeftStillLeavesButTalksToNobody() {
+        try (var py = runWith("scripts/field/die_chiefPriest.py", "{'getChr': None}")) {
+            assertEquals("True", called(py, "'showWeatherNotice'"));
+            assertEquals("True", py.eval("str(('invokeAfterDelay', 10000, 'warpInstanceOut', " + CHIEF_PRIEST_EXIT
+                    + ", 0) in sm.calls)").toString());
+            assertEquals("False", called(py, "'startQuestNoCheck', 'sendNext'"));
+        }
+        try (var py = runWith("scripts/field/die_chiefPriest.py", "{'getChr': True}")) {
+            assertEquals("True", py.eval("str(('startQuestNoCheck', " + CHIEF_PRIEST_QUEST + ") in sm.calls)").toString());
+        }
+    }
+
+    @Test
+    public void mapsOwnScriptsWithoutACharacterUseNone() {
+        for (String script : MAPS_OWN_SCRIPTS_WITHOUT_A_CHARACTER) {
+            try (var py = runWith(script, "{'getChr': None, 'getFieldID': " + OTHER_MAP + "}")) {
+                assertEquals(script, "False", called(py, "'completeQuestNoCheck'"));
+            }
+        }
+    }
+
+    @Test
+    public void aMapsScriptManagerWithNobodyInTheMapActsForNobody() {
+        var sm = new ScriptManagerImpl(new Field(OTHER_MAP));
+        assertNull(sm.getChr());
+        sm.chatScript("nobody reads this");
+        sm.chatRed("nobody reads this");
+        sm.warpInstanceOut(CHIEF_PRIEST_EXIT, 0);
+        sm.warp(CHIEF_PRIEST_EXIT, 0, false, false);
+        sm.progressMessageFont(1, 14, 4, 0, "nobody reads this");
+        sm.showEffect("Effect/OnUserEff.img/emotionBalloon/exclamation3", 0, 0);
+        sm.setQRValue(CHIEF_PRIEST_QUEST, "1");
+        sm.startQuest(CHIEF_PRIEST_QUEST);
+        sm.giveExp(1);
+        sm.avatarOrientedRepeat("UI/tutorial.img/Erel/skill", 1);
+        sm.removeClock();
+        assertFalse(sm.hasQuest(CHIEF_PRIEST_QUEST));
+        assertFalse(sm.hasQuestCompleted(CHIEF_PRIEST_QUEST));
+        assertFalse(sm.isComplete(CHIEF_PRIEST_QUEST));
+        assertFalse(sm.completeQuestNoCheck(CHIEF_PRIEST_QUEST));
+        assertEquals("", sm.getQRValue(CHIEF_PRIEST_QUEST));
+        assertEquals(-1, sm.getCurClockTimeSec());
+        assertEquals(0, sm.getAmountOfMobsInField(CHIEF_PRIEST_EXIT));
     }
 }

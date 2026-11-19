@@ -151,7 +151,7 @@ public final class PowerCrystalSales {
                 chr.getAvatarData().getCharacterStat().setMoney(afterMoney[0]);
                 for(var q:writes)if(!q.isClean() && q.getElement()!=item){q.getElement().setInit(false);q.getElement().setForceSaveNextFlush(false);q.setLastSavedHash();}
                 chr.getRemovedItems().removeAll(removed);chr.consumeItemFull(item,false,true);
-                project(chr,after[0],week);chr.write(WvsContext.statChanged(Map.of(Stat.money,afterMoney[0]),false));
+                project(chr,after[0],week);chr.write(WvsContext.statChanged(chr, Map.of(Stat.money,afterMoney[0]),false));
                 return quoted[0].replacement()?Result.REPLACED:Result.SOLD;
             }catch(RuntimeException e){quarantine(chr);return Result.RETRY;}
         }catch(Rejected e){return e.result;}

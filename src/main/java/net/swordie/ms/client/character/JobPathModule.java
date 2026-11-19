@@ -1,9 +1,12 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.character.skills.Skill;
+import net.swordie.ms.client.character.skills.vmatrix.V271Matrix;
 import net.swordie.ms.client.jobs.adventurer.archer.Pathfinder;
+import net.swordie.ms.client.jobs.flora.Ark;
 import net.swordie.ms.client.jobs.legend.Luminous;
 import net.swordie.ms.client.jobs.legend.Shade;
+import net.swordie.ms.client.jobs.nova.AngelicBuster;
 import net.swordie.ms.client.jobs.resistance.demon.Lethe;
 import net.swordie.ms.client.jobs.shine.ErelLight;
 import net.swordie.ms.client.jobs.shine.SiaAstelle;
@@ -16,6 +19,7 @@ import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.enums.Stat;
 import net.swordie.ms.ext.ServerHooks;
+import net.swordie.ms.loaders.HexaCoreData;
 import net.swordie.ms.loaders.SkillData;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -37,6 +41,10 @@ import java.util.stream.Collectors;
 public class JobPathModule {
 
     private static final Logger log = LogManager.getLogger(JobPathModule.class);
+    private static final int CLASS_ROOTS_START = 100;
+    private static final int SHARED_ROOTS_START = 7000;
+    private static final int SHARED_ROOTS_END = 10000;
+    private static final int MATRIX_ROOTS_START = 40000;
 
     public static final class ClassChoice {
         private final int finalJob;
@@ -179,6 +187,38 @@ public class JobPathModule {
             }
         }
         return path;
+    }
+
+    /** Whether a skill root (skill id / 10000) is a class's 1st to 4th job; link, union and guild roots and the V and HEXA ones are not. */
+    public static boolean isClassJobRoot(int root) {
+        return (root >= CLASS_ROOTS_START && root < SHARED_ROOTS_START)
+                || (root >= SHARED_ROOTS_END && root < MATRIX_ROOTS_START);
+    }
+
+    /**
+     * Whether the skill belongs to a class the job isn't of: another class's 1st to 4th job skills and V and HEXA
+     * skills. A character keeps those after a class change (@job, @rebirth), and its client still lists them.
+     */
+    public static boolean isOtherClassSkill(int job, int skillId) {
+        if (skillId <= 0 || JobConstants.isPhantom(job)) {
+            return false; // keys, not skills; Phantoms use other classes' skills
+        }
+        int root = SkillConstants.getSkillRootFromSkill(skillId);
+        if (isClassJobRoot(root)) {
+            return !JobConstants.isBeginnerJob(root) && !isOnClassLine(root, job)
+                    && !HexaCoreData.getJobSkillRoots(job).contains(root);
+        }
+        if (root >= MATRIX_ROOTS_START) {
+            // V and HEXA skill ids don't say the class: the V Matrix and HEXA data do
+            return V271Matrix.getOtherJobsSkills(job).contains(skillId)
+                    || HexaCoreData.getOtherJobsSkills(job).contains(skillId);
+        }
+        return false;
+    }
+
+    /** Whether the job root is of the job's class line, any tier (Hayato 4100 for 4112 and 4112 for 4100). */
+    public static boolean isOnClassLine(int root, int job) {
+        return root / 100 == job / 100 && (root % 100 < 10 || job % 100 < 10 || root / 10 == job / 10);
     }
 
     public static boolean isDualBladePath(List<Integer> path) {
@@ -501,12 +541,14 @@ public class JobPathModule {
                 chr.addStatAndSendPacket(Stat.ap, 5); // what a normal job advancement gives
                 giveClassAdvancementExtras(chr, path, i);
             }
+            ClassQuestSetupModule.completeRequiredQuests(chr);
             chr.giveStartSkills();
             int refunded = settings.on(ServerFeatures.Feature.JOB_PATH_REFUND_AP) ? refundAbilityPoints(chr) : 0;
             sendJobAndSp(chr);
             if (refunded != 0 || RebirthModule.isReborn(chr)) {
                 chr.initBaseStats();
             }
+            AutoSkillPointModule.onJobAdvance(chr);
             // the first job choice (as a beginner) comes with a starter kit: a weapon and the class's secondary
             List<String> kit = JobStarterKit.give(chr, finalJob);
             log.info(String.format("Char %d (%s) chose the job path %s (%s) at level %d.", chr.getId(), chr.getName(),
@@ -518,7 +560,7 @@ public class JobPathModule {
                     : refunded < 0 ? " Your stats were left as they are because a full AP refund would exceed the "
                     + "AP limit. No points were lost."
                     : "")
-                    + (kit.isEmpty() ? "" : "\r\n\r\nYour starter kit is in your inventory: #b"
+                    + (kit.isEmpty() ? "" : "\r\n\r\nYour starter kit: #b"
                     + String.join(", ", kit) + "#k.");
         }
         log.info(String.format("Char %d (%s) now follows the job path %s.", chr.getId(), chr.getName(), choice.getName()));
@@ -652,7 +694,7 @@ public class JobPathModule {
         if (refunded > 0) {
             chr.setStat(Stat.ap, ap + refunded);
             changed.put(Stat.ap, (short) chr.getStat(Stat.ap));
-            chr.write(WvsContext.statChanged(changed));
+            chr.write(WvsContext.statChanged(chr, changed));
         }
         return refunded;
     }
@@ -664,7 +706,7 @@ public class JobPathModule {
         stats.put(Stat.job, chr.getJob());
         stats.put(Stat.sp, JobConstants.isExtendSpJob(chr.getJob()) ? cs.getExtendSP() : (short) cs.getSp());
         stats.put(Stat.ap, (short) chr.getStat(Stat.ap));
-        chr.write(WvsContext.statChanged(stats, chr.getSubJob()));
+        chr.write(WvsContext.statChanged(chr, stats, chr.getSubJob()));
     }
 
     /**
@@ -686,7 +728,7 @@ public class JobPathModule {
         var esp = chr.getAvatarData().getCharacterStat().getExtendSP();
         int unspent = Math.max(0, esp.getSpByJobLevel((byte) slot));
         int spent = chr.getSkillsByJobLevel((byte) slot).stream()
-                .filter(s -> !SkillData.isSpLocked(s.getSkillId()))
+                .filter(s -> !SkillData.isSpLocked(s.getSkillId()) && s.getSkillId() != Lethe.MAJEURE_2)
                 .mapToInt(s -> Math.max(0, s.getCurrentLevel())).sum();
         int missing = Math.min(getExpectedSp(path, chr.getLevel(), index + 1).getOrDefault(slot, 0) - spent - unspent,
                 chr.getUsableSpForJobLevel(slot) - unspent);
@@ -694,7 +736,7 @@ public class JobPathModule {
             return;
         }
         esp.setSpToJobLevel(slot, unspent + missing);
-        chr.write(WvsContext.statChanged(Map.<Stat, Object>of(Stat.sp, esp)));
+        chr.write(WvsContext.statChanged(chr, Map.<Stat, Object>of(Stat.sp, esp)));
         chr.chatMessage(ChatType.SystemNotice, String.format("You received %d job SP your class was missing.", missing));
         log.info(String.format("[SP] %s got %d missing job SP", chr.getName(), missing));
     }
@@ -775,6 +817,11 @@ public class JobPathModule {
             }
         } else if (job == JobConstants.JobEnum.LUMINOUS_1.getJobId()) { // the tutorial's Light or Dark choice
             Luminous.startRoute(chr, Luminous.isDarkRoute(chr));
+        } else if (job == JobConstants.JobEnum.ANGELIC_BUSTER_1.getJobId()) {
+            AngelicBuster.equipSoulRing(chr);
+        } else if (job == JobConstants.JobEnum.ARK_2.getJobId()) {
+            Ark.giveMissingMasterCorruption(chr);
+            JobStarterKit.giveSecondaryAt30(chr, job);
         } else if (JobConstants.isLethe(job)) {
             Lethe.giveSkippedAdvancementItems(chr, job);
         } else if (job == JobConstants.JobEnum.SIA_ASTELLE_1.getJobId()) {

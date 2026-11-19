@@ -4,6 +4,7 @@ import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.MobAttackInfo;
+import net.swordie.ms.client.jobs.adventurer.magician.IceLightning;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.handlers.header.InHeader;
@@ -27,8 +28,15 @@ import static org.junit.Assert.assertEquals;
 public class AttackDecodeFixesTest {
 
     private static final int TRAILING_INT = 4;
-    private static final int BULLET_BARRAGE_TARGET = 1110100;
+    private static final int DRIVER_MAP_MOB = 1110100;
     private static final int BULLET_BARRAGE_HITS = 7;
+    private static final int LIGHTNING_ORB_TARGETS = 4;
+    private static final int LIGHTNING_ORB_TARGETS_1117 = 6;
+    private static final int LIGHTNING_ORB_HITS = 15;
+    private static final int FROZEN_ORB_THROWN_ID = 1;
+    private static final int FROZEN_ORB_TARGETS = 10;
+    private static final int FROZEN_ORB_FIRST_MOB = 1000050;
+    private static final long FROZEN_ORB_FIRST_DAMAGE = 349442;
 
     private static final class Decoded extends RuntimeException {
     }
@@ -102,11 +110,54 @@ public class AttackDecodeFixesTest {
             assertEquals(400051006, ai.skillId);
             assertEquals(ai.mobCount, ai.mobAttackInfo.size());
             for (MobAttackInfo mai : ai.mobAttackInfo) {
-                assertEquals(BULLET_BARRAGE_TARGET, mai.templateID);
+                assertEquals(DRIVER_MAP_MOB, mai.templateID);
                 assertEquals(BULLET_BARRAGE_HITS, mai.damages.length);
             }
             assertEquals(0, unread[0]);
         }
+    }
+
+    @Test
+    public void hexaLightningOrbReadsItsOrbIdAfterTheKeyDownInt() throws Exception {
+        for (String run : new String[]{"", "1117-"}) {
+            for (int orb = 0; orb < 2; orb++) {
+                int[] unread = new int[1];
+                AttackInfo ai = decode(InHeader.USER_MELEE_ATTACK,
+                        request("hexa-lightning-orb-2241005-" + run + "orb-" + orb), unread);
+                assertEquals(IceLightning.HEXA_LIGHTNING_ORB, ai.skillId);
+                assertEquals(0, ai.keyDown);
+                assertEquals(orb, ai.grenadeId);
+                assertEquals(run.isEmpty() ? LIGHTNING_ORB_TARGETS : LIGHTNING_ORB_TARGETS_1117, ai.mobAttackInfo.size());
+                for (MobAttackInfo mai : ai.mobAttackInfo) {
+                    assertEquals(DRIVER_MAP_MOB, mai.templateID);
+                    assertEquals(LIGHTNING_ORB_HITS, mai.damages.length);
+                }
+                assertEquals(0, unread[0]);
+            }
+        }
+    }
+
+    /** Our 272 client's HEXA Frozen Orb hits: melee requests carrying the id of the orb it threw before (1). */
+    @Test
+    public void hexaFrozenOrbHitsReadTheThrownOrbIdAndEveryTarget() throws Exception {
+        for (int hit = 0; hit < 2; hit++) {
+            int[] unread = new int[1];
+            AttackInfo ai = decode(InHeader.USER_MELEE_ATTACK, request("hexa-frozen-orb-2241002-hit-" + hit), unread);
+            assertEquals(IceLightning.HEXA_FROZEN_ORB, ai.skillId);
+            assertEquals(InHeader.USER_MELEE_ATTACK, ai.inHeader);
+            assertEquals(FROZEN_ORB_THROWN_ID, ai.grenadeId);
+            assertEquals(FROZEN_ORB_TARGETS, ai.mobAttackInfo.size());
+            for (MobAttackInfo mai : ai.mobAttackInfo) {
+                assertEquals(DRIVER_MAP_MOB, mai.templateID);
+                assertEquals(1, mai.damages.length);
+            }
+            assertEquals(0, unread[0]);
+        }
+        int[] unread = new int[1];
+        MobAttackInfo first = decode(InHeader.USER_MELEE_ATTACK, request("hexa-frozen-orb-2241002-hit-0"), unread)
+                .mobAttackInfo.get(0);
+        assertEquals(FROZEN_ORB_FIRST_MOB, first.mobId);
+        assertEquals(FROZEN_ORB_FIRST_DAMAGE, first.damages[0]);
     }
 
     @Test

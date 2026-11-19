@@ -47,7 +47,7 @@ public class HyperStatsModule {
             return;
         }
         chr.write(WvsContext.hyperStatSkillUpdateResult(chr.getHyperStatsManager(), true));
-        chr.write(WvsContext.statChanged(Map.of(Stat.money, chr.getMoney())));
+        chr.write(WvsContext.statChanged(chr, Map.of(Stat.money, chr.getMoney())));
         chr.write(WvsContext.changeSkillRecordResult(raised));
         if (skillId == Job.HYPER_STAT_ARCANE_FORCE) {
             chr.getJobHandler().giveHyperAfBuff();

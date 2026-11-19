@@ -479,7 +479,7 @@ public class LinkSkillsModule {
 
     /** The stat change point, then the own link with its display id (all 9 own-link packets of the 272 logs). */
     private static void sendOwn(Char chr, int origin, int raw) {
-        chr.write(WvsContext.statChangePoint(chr.nextStatChangePoint()));
+        chr.write(WvsContext.statChangePoint(chr, chr.nextStatChangePoint()));
         chr.write(WvsContext.linkedSkillOwnInfo(chr.getId(), origin, raw, ownDisplay(chr)));
     }
 
@@ -528,7 +528,7 @@ public class LinkSkillsModule {
                 } else {
                     list.add(id);
                     save(chr, s);
-                    chr.write(WvsContext.statChangePoint(chr.nextStatChangePoint()));
+                    chr.write(WvsContext.statChangePoint(chr, chr.nextStatChangePoint()));
                     chr.write(WvsContext.linkedSkillPreset(2, preset, List.of(id)));
                     if (preset == s.applied) {
                         apply(chr, true);

@@ -672,13 +672,8 @@ public class V271Matrix {
                 }
                 case REQ_GEMSTONE -> useGemstones(chr, inPacket.decodeInt(), inPacket.decodeInt());
                 case REQ_LEVEL_UP -> levelUp(chr, inPacket.decodeInt(), inPacket.decodeInt());
-                case REQ_SPECIAL_EXTEND, REQ_SPECIAL_EQUIP, REQ_SPECIAL_UNEQUIP -> {
-                    int coreId=inPacket.decodeInt();
-                    var outcome=type==REQ_SPECIAL_EXTEND ? V271MatrixTransactions.extendSpecial(chr,coreId)
-                            : V271MatrixTransactions.equipSpecial(chr,coreId,type==REQ_SPECIAL_EQUIP);
-                    V271MatrixTransactions.tell(chr,outcome);chr.write(update(chr));
-                    syncSpecialSkill(chr, true);
-                }
+                case REQ_SPECIAL_EXTEND, REQ_SPECIAL_EQUIP, REQ_SPECIAL_UNEQUIP ->
+                        heroicSpecialRequest(chr, type, inPacket.decodeInt());
                 case REQ_RESET -> reset(chr);
                 default -> chr.write(update(chr));
             }
@@ -697,6 +692,58 @@ public class V271Matrix {
             default -> {
                 log.info(String.format("[V271Matrix] %s: request type %d (%d, %d) not handled", chr.getName(), type, a, b));
                 chr.write(update(chr));
+            }
+        }
+    }
+
+    private static void heroicSpecialRequest(Char chr, int type, int coreId) {
+        var outcome = type == REQ_SPECIAL_EXTEND ? V271MatrixTransactions.extendSpecial(chr, coreId)
+                : V271MatrixTransactions.equipSpecial(chr, coreId, type == REQ_SPECIAL_EQUIP);
+        afterHeroicSpecialRequest(chr, outcome);
+    }
+
+    private static void afterHeroicSpecialRequest(Char chr, V271MatrixTransactions.Result outcome) {
+        V271MatrixTransactions.tell(chr, outcome);
+        chr.write(update(chr));
+        syncSpecialSkill(chr, true);
+    }
+
+    /**
+     * Takes the equipped Special Node off the way the window's Unequip does; the node stays owned. A rolled-back
+     * Heroic unequip is tried once more.
+     *
+     * @return whether no Special Node is equipped afterwards
+     */
+    public static boolean unequipActiveSpecial(Char chr) {
+        if (chr == null) {
+            return true;
+        }
+        if (chr.getId() != 0) {
+            load();
+            if (V271MatrixTransactions.heroic(chr)) {
+                unequipHeroicSpecial(chr);
+            } else {
+                Core core = cores.get(activeCoreId(chr));
+                if (core != null && specialExpiry(chr, core) > System.currentTimeMillis()) {
+                    unequipSpecial(chr, core.id);
+                }
+            }
+        }
+        return chr.getActiveSpecialNode() == null;
+    }
+
+    private static void unequipHeroicSpecial(Char chr) {
+        if (!chr.getQuestManager().hasQuestCompleted(QuestConstants.FIFTH_JOB_QUEST)) {
+            return;
+        }
+        long now = ResetClock.millis();
+        for (var owned : List.copyOf(V271SpecialNodes.owned(chr).values())) {
+            if (owned.active() && owned.expiresAt() > now) {
+                var outcome = V271MatrixTransactions.equipSpecial(chr, owned.coreId(), false);
+                if (outcome == V271MatrixTransactions.Result.RETRY && !CharacterMutation.isQuarantined(chr)) {
+                    outcome = V271MatrixTransactions.equipSpecial(chr, owned.coreId(), false);
+                }
+                afterHeroicSpecialRequest(chr, outcome);
             }
         }
     }

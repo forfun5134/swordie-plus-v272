@@ -742,6 +742,16 @@ public class BurningModule {
 
     // ------------------------------------------------------------------------------------------------- hooks
 
+    /** @return a gift level's quest (UI.wz step questID), 0 when the table has none */
+    static int giftQuest(int level) {
+        for (int[] q : GIFT_QUESTS) {
+            if (q[1] == level) {
+                return q[0];
+            }
+        }
+        return 0;
+    }
+
     /** After a level up (Char#addExp): client gift quests marked, level rewards, skills, the hand-over to Beyond. */
     public static void onLevelUp(Char chr, int oldLevel, int newLevel) {
         try {

@@ -1,18 +1,26 @@
 package net.swordie.ms.client.party;
 
+import net.swordie.ms.client.Client;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.PacketBytes;
+import net.swordie.ms.enums.WorldId;
 import net.swordie.ms.mockutil.MockUtil;
+import net.swordie.ms.mockutil.StandInDatabase;
+import net.swordie.ms.world.World;
+import net.swordie.ms.world.WorldType;
 import org.junit.Assert;
+import org.junit.Rule;
 import org.junit.Test;
 
 import java.lang.reflect.Field;
 
 /** A Party Finder ad as the board's view shows it, against the GMS view of a one-member ad. */
 public class PartyFinderViewGoldenTest {
+
+    @Rule public StandInDatabase database = new StandInDatabase();
 
     private static final int CHAR_ID = 0x00112233;
 
@@ -53,6 +61,10 @@ public class PartyFinderViewGoldenTest {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+        World kronos = new World(WorldId.Kronos, "Kronos", 0, "", 100, 100, 0, 0, false, WorldType.Reboot);
+        chr.setClient(new Client(null, new byte[4], new byte[4]) {
+            @Override public World getWorld() { return kronos; }
+        });
         chr.setUser(new User());
         chr.setQuestManager(new QuestManager(chr));
         chr.getAvatarData().getCharacterStat().setName("Tess");

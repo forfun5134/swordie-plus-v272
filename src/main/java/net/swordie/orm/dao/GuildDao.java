@@ -68,8 +68,9 @@ public class GuildDao implements SworDao<Guild> {
                     "customMark, " +
                     "missionCheckedWeek, " +
                     "missionLastPoints, " +
+                    "noblesseSp, " +
                     "id " +
-                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         } else {
             query = "UPDATE guilds SET " +
                     "name = ?," +
@@ -96,7 +97,8 @@ public class GuildDao implements SworDao<Guild> {
                     "reqLevel = ?," +
                     "customMark = ?," +
                     "missionCheckedWeek = ?," +
-                    "missionLastPoints = ?" +
+                    "missionLastPoints = ?," +
+                    "noblesseSp = ?" +
                     " WHERE ID = ?";
         }
         long id = DatabaseManager.executeQuery(query,
@@ -125,6 +127,7 @@ public class GuildDao implements SworDao<Guild> {
                 BlobByteArrayConverter.toDbColumn(guild.getCustomMark()),
                 guild.getMissionCheckedWeek(),
                 guild.getMissionLastPoints(),
+                guild.getNoblesseSp(),
                 guild.getId()
         );
         if (needsId) {
@@ -273,6 +276,7 @@ public class GuildDao implements SworDao<Guild> {
             guild.setCustomMark(BlobByteArrayConverter.fromDbColumn(resultSet.getBlob(alias + ".customMark")));
             guild.setMissionCheckedWeek(resultSet.getInt(alias + ".missionCheckedWeek"));
             guild.setMissionLastPoints(resultSet.getInt(alias + ".missionLastPoints"));
+            guild.setNoblesseSp(resultSet.getInt(alias + ".noblesseSp"));
             guild.setGradeNames(InlinedStringArrayConverter.fromDbColumn(resultSet.getString(alias + ".gradenames")));
             guild.setGradePermissions(InlinedIntArrayConverter.fromDbColumn(resultSet.getString(alias + ".gradepermissions")));
         } catch (SQLException e) {

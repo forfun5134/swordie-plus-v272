@@ -23,6 +23,6 @@ if 0 <= sel < len(names):
         sm.setNextInstanceProperty(BossConstants.KAI_MODE_KEY, sel)
         sm.setNextInstanceDeathCount(5)
         sm.warpInstanceIn(BossConstants.KAI_FIELDS[sel][0], 0, True)
-        sm.setInstanceTime(20 * 60, BossConstants.KAI_LOBBY)
         sm.setBossCooldown(cd)
+        sm.setInstanceTime(20 * 60, BossConstants.KAI_LOBBY)
 sm.dispose()

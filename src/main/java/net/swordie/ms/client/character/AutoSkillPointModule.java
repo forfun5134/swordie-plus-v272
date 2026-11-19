@@ -116,7 +116,7 @@ public final class AutoSkillPointModule {
             stats.put(Stat.sp, JobConstants.isExtendSpJob(job)
                     ? chr.getAvatarData().getCharacterStat().getExtendSP()
                     : (short) chr.getAvatarData().getCharacterStat().getSp());
-            chr.write(WvsContext.statChanged(stats));
+            chr.write(WvsContext.statChanged(chr, stats));
         }
         List<Skill> records = new ArrayList<>();
         for (Skill s : touched) {

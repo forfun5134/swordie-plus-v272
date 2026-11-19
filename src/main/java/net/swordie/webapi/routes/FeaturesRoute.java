@@ -385,7 +385,7 @@ public class FeaturesRoute extends BaseResource {
         Object saved = state.profile().saved().get(f);
         Object initial = state.profile().defaults().get(f);
         return SettingsViews.row(f, initial, saved, !saved.equals(initial), false,
-                state.enabled() ? state.runtime().get(f) : null, f.isApplicableTo(type));
+                state.enabled() ? state.runtime().get(f) : null, f.isApplicableTo(type, state.profile().saved()));
     }
 
     /**

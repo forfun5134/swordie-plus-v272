@@ -15,9 +15,9 @@ import static net.swordie.ms.loaders.WzValues.intOf;
 import static net.swordie.ms.loaders.WzValues.stringOf;
 
 /**
- * Erda Link (Sia Astelle's 6th job) from Etc.wz: the board (ErdaLink.img/tree/{job / 100}), its stones
- * (ErdaLink.img/stone, the SHINE stones in ErdaLinkShineStone.img) and the Sol Erda / fragment / meso costs
- * (ErdaLinkSolerda.img). Read on first use.
+ * Erda Link (the 6th job of Sia Astelle and Erel Light) from Etc.wz: the board (ErdaLink.img/tree/{job / 100}),
+ * its stones (ErdaLink.img/stone, the SHINE stones in ErdaLinkShineStone.img) and the Sol Erda / fragment / meso
+ * costs (ErdaLinkSolerda.img). Read on first use.
  */
 public class ErdaLinkData {
 
@@ -123,18 +123,28 @@ public class ErdaLinkData {
                 log.warn("Etc.wz has no ErdaLink.img: Erda Link is off");
                 return;
             }
-            readStones(root.getChild("stone"));
-            WzObject<?, ?> shine = file.getChild("ErdaLinkShineStone.img");
-            if (shine != null) {
-                readStones(shine.getChild("stone"));
-            }
-            readTrees(root.getChild("tree"));
-            readCosts(file.getChild("ErdaLinkSolerda.img"));
+            load(root, file.getChild("ErdaLinkShineStone.img"), file.getChild("ErdaLinkSolerda.img"));
             log.info(String.format("Loaded %d Erda Link stones on %d boards",
                     stones.values().stream().mapToInt(Map::size).sum(), trees.size()));
         } catch (Exception e) {
             log.error("Could not read the Erda Link data", e);
         }
+    }
+
+    /** Reads ErdaLink.img, ErdaLinkShineStone.img and ErdaLinkSolerda.img in place of what was read before */
+    public static synchronized void load(WzObject<?, ?> board, WzObject<?, ?> shine, WzObject<?, ?> costs) {
+        loaded = true;
+        stones.clear();
+        trees.clear();
+        activation.clear();
+        enforcement.clear();
+        fragmentItems.clear();
+        readStones(board.getChild("stone"));
+        if (shine != null) {
+            readStones(shine.getChild("stone"));
+        }
+        readTrees(board.getChild("tree"));
+        readCosts(costs);
     }
 
     /** @return the board a job, or a board named by its job (18212), uses */

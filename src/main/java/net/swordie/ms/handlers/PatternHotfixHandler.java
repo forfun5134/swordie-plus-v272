@@ -58,15 +58,21 @@ public class PatternHotfixHandler {
      * (how many summon entries come out, picked at random; 0 = all), cooldownChanges and allMobsGlobalCooltimeMs =
      * what its start event's handlers do to other patterns (see {@link #startHandlers}), mobZone = SkillData/mobZone
      * (null without one), serverOrdered = Condition controlType 1 with enterSyncPattern 1 (GMS orders these, the
-     * client never asks for them).
+     * client never asks for them), ranges = SkillData/range/n as {lt x, lt y, rb x, rb y}.
      */
     public record PatternInfo(int id, int cooltimeMs, int startCooltimeMs, int priority, int actionCount,
                               int commandCount, List<String> actions, boolean tool, int skillX, int lifeTimeMs,
                               List<Summon> summons, Map<String, Integer> skill, int pointCount,
                               int summonRandomCount, List<CooldownChange> cooldownChanges,
-                              int allMobsGlobalCooltimeMs, MobZone mobZone, boolean serverOrdered) {
+                              int allMobsGlobalCooltimeMs, MobZone mobZone, boolean serverOrdered,
+                              List<int[]> ranges) {
         public int skill(String key) {
             return skill.getOrDefault(key, 0);
+        }
+
+        /** SkillData/range/index as {lt x, lt y, rb x, rb y}, or null. */
+        public int[] range(int index) {
+            return index >= 0 && index < ranges.size() ? ranges.get(index) : null;
         }
     }
 
@@ -386,7 +392,8 @@ public class PatternHotfixHandler {
                                         .mapToInt(h -> h.intOf("globalCooltime", 0)).max().orElse(0),
                                 mobZone(skill),
                                 cond != null && cond.intOf("controlType", 0) == 1
-                                        && cond.intOf("enterSyncPattern", 0) != 0));
+                                        && cond.intOf("enterSyncPattern", 0) != 0,
+                                ranges(skill)));
                     }
                     if (!list.isEmpty()) {
                         index.put(category * 100 + difficulty, Collections.unmodifiableList(list));
@@ -503,6 +510,20 @@ public class PatternHotfixHandler {
             }
         }
         return Collections.unmodifiableMap(out);
+    }
+
+    private static List<int[]> ranges(Node skill) {
+        Node list = skill == null ? null : skill.child("range");
+        if (list == null) {
+            return Collections.emptyList();
+        }
+        List<int[]> out = new ArrayList<>();
+        for (Node r : list.children) {
+            Node lt = r.child("lt"), rb = r.child("rb");
+            boolean whole = lt != null && rb != null && lt.vec != null && rb.vec != null;
+            out.add(whole ? new int[]{lt.vec[0], lt.vec[1], rb.vec[0], rb.vec[1]} : null);
+        }
+        return Collections.unmodifiableList(out);
     }
 
     private static List<Summon> summons(Node skill) {

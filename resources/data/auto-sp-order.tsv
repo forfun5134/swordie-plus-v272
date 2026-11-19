@@ -6,6 +6,11 @@
 # (22:39:32, 22:41:32, 22:47:16, 22:58:23, 23:15:46, 23:31:40, 23:36:37, 23:45:13, 23:47:51, 23:57:27, 00:00:33, 00:02:42).
 # Bowmaster 300/310/311/312: gms-1115-v272-bowmaster 1355 Channel 1, the 119 SP spends 14:12:55 to 14:58:17. A packet lists the
 # skills last-raised first, so each event's rows are its records reversed; the order inside one event is inferred.
+# 310 at Lv. 45 (14:41:17.007, 49 SP saved): the new-skill list gives the order the skills were first learned and
+# the records the order they were last raised, so 3100011 gets a point before 3101008, and 3100000 reaches 5 (3100002's
+# Skill.wz req) before 3100002 and 10 after it. Every step's req must be met by the rows above it (AutoSkillPointModuleTest).
+# Hayato 4100: 1117-evening Challenger World 4 Events 18:14:45.083, the 1st job SP spends (41001001:1 41001002:1 41000004:1
+# 41001000:5 first, then 41001000 and 41001001 to 20, Battoujutsu Dash to 5, 41000004 to 20).
 job	skill	level
 19200	192001000	1
 19200	192001003	1
@@ -72,7 +77,14 @@ job	skill	level
 300	3001004	20
 310	3101005	1
 310	3101014	1
+310	3100011	1
 310	3101008	1
+310	3100000	5
+310	3100002	1
+310	3100000	10
+310	3100001	20
+310	3100011	10
+310	3100006	5
 310	3100002	10
 310	3101005	20
 310	3101014	10
@@ -110,3 +122,10 @@ job	skill	level
 312	3121020	30
 312	3120021	20
 312	3121009	5
+4100	41001001	1
+4100	41001002	1
+4100	41000004	1
+4100	41001000	20
+4100	41001001	20
+4100	41001002	5
+4100	41000004	20

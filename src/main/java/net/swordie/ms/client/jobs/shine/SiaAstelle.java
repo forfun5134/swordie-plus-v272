@@ -475,6 +475,15 @@ public class SiaAstelle extends Job {
     private static final int RABBIT_RECHARGE_SECONDS = 15;
     private java.util.concurrent.ScheduledFuture<?> rabbitRecharge;
 
+    @Override
+    public void stopTimers() {
+        if (rabbitRecharge != null) {
+            rabbitRecharge.cancel(false);
+            rabbitRecharge = null;
+        }
+        super.stopTimers();
+    }
+
     private void spawnRabbitHole(int skillId, int slv) {
         var si = SkillData.getSkillInfoById(skillId);
         useRabbitHoleCharge();

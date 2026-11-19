@@ -2,9 +2,13 @@ package net.swordie.ms.handlers.input;
 
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.items.ItemBuffs;
+import net.swordie.ms.client.character.skills.Option;
+import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.jobs.Job;
 import net.swordie.ms.client.jobs.adventurer.Kinesis;
+import net.swordie.ms.client.jobs.adventurer.magician.Bishop;
 import net.swordie.ms.client.jobs.legend.Evan;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.handlers.boss.PapulatusHandler;
@@ -21,6 +25,7 @@ import net.swordie.ms.mockutil.SettingsRouteFixture;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
 import org.apache.logging.log4j.Level;
+import org.junit.Assert;
 import org.junit.Test;
 
 import java.nio.ByteBuffer;
@@ -43,6 +48,8 @@ public class BadRequestTest {
     /** GMS Evan, 271.5 log "Bright Cube, Bonus Bright Cube.txt" 08:40:12.582: the reply to CREATE_AREA_DOT_INFO after Return Flame */
     private static final String RETURN_FLAME_TILE_AREA_DOT_REQUEST =
             "01 00 00 00 ED 49 52 01 00 00 00 00 01 00 AD 02 00 00 BD FA FF FF E7 05 00 00 BD FA FF FF FF FF FF FF";
+
+    private static final int MORPH_POTION = 2213045;
 
     private static InPacket packet(int... ints) {
         ByteBuffer b = ByteBuffer.allocate(ints.length * 4 + 64).order(ByteOrder.LITTLE_ENDIAN);
@@ -84,6 +91,23 @@ public class BadRequestTest {
         ItemHandler.handleUserStatChangeItemCancelRequest(chr, packet(-5));
         verify(tsm, never()).removeStatsBySkill(anyInt());
         verify(tsm, never()).sendResetStatPacket();
+    }
+
+    @Test
+    public void itemBuffCancelTakesNoSkillBuffAndNoGarbage() {
+        Char chr = mock(Char.class);
+        TemporaryStatManager tsm = new TemporaryStatManager(chr);
+        when(chr.getTemporaryStatManager()).thenReturn(tsm);
+        tsm.putCharacterStatValue(CharacterTemporaryStat.Speed, new Option(10, Bishop.ADV_BLESSING, 60));
+        tsm.putCharacterStatValue(CharacterTemporaryStat.Morph, new Option(ItemBuffs.reasonOf(MORPH_POTION), 600));
+        for (int bad : new int[]{Bishop.ADV_BLESSING, -Bishop.ADV_BLESSING, MORPH_POTION, 0, -1,
+                ItemBuffs.reasonOf(MORPH_POTION + 1), Integer.MIN_VALUE, Integer.MAX_VALUE}) {
+            ItemHandler.handleUserStatChangeItemCancelRequest(chr, packet(bad));
+            Assert.assertTrue(tsm.hasStat(CharacterTemporaryStat.Speed));
+            Assert.assertTrue(tsm.hasStat(CharacterTemporaryStat.Morph));
+        }
+        ItemHandler.handleUserStatChangeItemCancelRequest(chr, packet());
+        Assert.assertTrue(tsm.hasStat(CharacterTemporaryStat.Morph));
     }
 
     @Test

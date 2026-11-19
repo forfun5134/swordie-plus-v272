@@ -16,6 +16,15 @@ public final class FamiliarPolicy {
         return chr != null && chr.getWorld() != null && chr.getWorld().isReboot()
                 && ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.HEROIC_FAMILIAR_OFFICIAL_LIKE);
     }
+    /** The Summon Gauge drains while familiars are out, as on GMS; with the setting off it stays full. */
+    public static boolean gaugeDrains(Char chr) {
+        return officialLike(chr) || localGauge(chr);
+    }
+    /** Worlds without official-like familiars keep the draining gauge in memory and save it with the character. */
+    public static boolean localGauge(Char chr) {
+        return chr != null && chr.getWorld() != null && !officialLike(chr)
+                && ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.FAMILIAR_SUMMON_GAUGE);
+    }
     public static int experienceRequired(int level) {
         return switch (level) {
             case 1 -> 300; case 2 -> 600; case 3 -> 1200; case 4 -> 2400;

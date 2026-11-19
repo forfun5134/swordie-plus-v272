@@ -1,19 +1,31 @@
 package net.swordie.ms.connection.packet;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.skills.ExtraSkillInfo;
 import net.swordie.ms.client.character.skills.Option;
+import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
+import net.swordie.ms.client.jobs.sengoku.Hayato;
+import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.field.FieldPacket;
+import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.util.Position;
 import org.junit.Ignore;
 import org.junit.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static org.junit.Assert.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * Hayato's Reactive Focus guard, Shogetsu Form, Bushido and Afterimage Slash packets as GMS sends them. Blanked on
@@ -68,7 +80,11 @@ public class HayatoGoldenTest {
     }
 
     private static void assertSameStats(String expected, TemporaryStatManager tsm, int... skillIds) {
-        String actual = PacketBytes.hex(WvsContext.temporaryStatSet(tsm)).replace(" ", "");
+        assertSameStatPacket(expected, WvsContext.temporaryStatSet(tsm), skillIds);
+    }
+
+    private static void assertSameStatPacket(String expected, OutPacket packet, int... skillIds) {
+        String actual = PacketBytes.hex(packet).replace(" ", "");
         assertEquals(blankCount(blankIndieClock(expected, skillIds)), blankCount(blankIndieClock(actual, skillIds)));
     }
 
@@ -278,5 +294,46 @@ public class HayatoGoldenTest {
                 + "00000000000000000000000000000000"
                 + "00000000010100000000000DFFFFFFFF",
                 tsm, WAILING_HEAVENS);
+    }
+
+    /** Hayato Skills.txt 12:48:08.660 Wailing Heavens drawn in Shogetsu Form; the stance reply at 12:48:08.706. */
+    @Test
+    public void aDrawInShogetsuFormGetsTheShogetsuStanceAsGms() {
+        Char chr = mock(Char.class);
+        TemporaryStatManager tsm = new TemporaryStatManager(chr);
+        List<OutPacket> sent = new ArrayList<>();
+        when(chr.getTemporaryStatManager()).thenReturn(tsm);
+        when(chr.getJob()).thenReturn((short) 4112);
+        when(chr.getQuestManager()).thenReturn(mock(QuestManager.class));
+        when(chr.getSkillLevel(anyInt())).thenReturn(1);
+        when(chr.applyMpCon(anyInt(), anyInt(), any(), any(), any())).thenReturn(true);
+        doAnswer(i -> sent.add(i.getArgument(0))).when(chr).write(any(OutPacket.class));
+        Hayato hayato = new Hayato(chr);
+        put(tsm, IndiePMdR, seconds(71, SHOGETSU_FORM, 30));
+        tsm.sendSetStatPacket();
+
+        hayato.handleSkillPrepareStart(chr, WAILING_HEAVENS, new SkillUseInfo());
+
+        OutPacket stance = sent.stream().filter(p -> p.getHeader() == OutHeader.TEMPORARY_STAT_SET.getValue())
+                .reduce((a, b) -> b).orElseThrow();
+        assertSameStatPacket("A5000000000000000100000400000000"
+                + "00000000000000000000000000000000"
+                + "00000000000000000000000000000000"
+                + "00000000000000000000000000000000"
+                + "00000000000000000000000000000000"
+                + "00000000000000000000000000000000"
+                + "00000000000000000000000000000000"
+                + "00000000000000000000000000000000"
+                + "00000000000000000000000000000000"
+                + "00000000000000000000000000000000"
+                + "00000000000000000000000000000002"
+                + "000000300000000100000097AFD717EA"
+                + "2273029A05A90B00000000D007000000"
+                + "0000000000000000000000000000004A"
+                + "0000000100000097AFD717010000009A"
+                + "05A90B00000000D00700000000000000"
+                + "00000000000000000000000000000000"
+                + "010100000000000DFFFFFFFF",
+                stance, WAILING_HEAVENS);
     }
 }

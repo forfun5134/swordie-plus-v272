@@ -1,6 +1,7 @@
 package net.swordie.ms;
 
 import net.swordie.ms.client.character.items.SetBoxes;
+import net.swordie.ms.client.character.achievement.MapleAchievements;
 import net.swordie.ms.client.AuthInfo;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.Char;
@@ -595,6 +596,7 @@ public class Server extends Properties {
 
 		// rankings
 		rankingRefreshFuture = EventManager.addFixedRateEvent(safely(RankingModule::refresh, "refresh"), 0, GameConstants.RANKING_REFRESH_FREQ, TimeUnit.HOURS);
+		MapleAchievements.preloadRanks();
 
 		// surprise missions
 		surpriseMissionFuture = EventManager.addFixedRateEvent(safely(this::giveSurpriseMissions, "giveSurpriseMissions"), GameConstants.SURPRISE_MISSION_TRY_FREQUENCY, GameConstants.SURPRISE_MISSION_TRY_FREQUENCY, TimeUnit.MINUTES);
@@ -720,7 +722,7 @@ public class Server extends Properties {
 	 *     <li>SkillData 2: Skill.wz notCooltimeReduce</li>
 	 *     <li>ItemData 2: meso prizes of reward boxes; 3: cosmetic coupons, EXP items, coupon charm EXP</li>
 	 *     <li>VCoreData 2: the validtime of V core options</li>
-	 *     <li>setItemInfos 2: all stat and boss damage set effects added up correctly</li>
+	 *     <li>setItemInfos 2: all stat and boss damage set effects added up correctly; 3: every id of a multi-id part (ItemID/n/1..k)</li>
 	 *     <li>ItemData 4: equip IUCMax (golden hammer limit) and accountSharable</li>
 	 *     <li>ItemData 5: one-of-a-kind (only) and expireOnLogout of non-equip items; 6: equip reqSpecJob/reqJob2</li>
 	 *     <li>MobData 2: the map each ban (banish) destination is for; 3: info/ex; 4: HitParts; 5: info/ignoreMovable; 6: info/damagedByMob; 7: info/quanahExp</li>
@@ -733,9 +735,9 @@ public class Server extends Properties {
 	 */
 	private static final Map<String, Integer> DAT_PART_VERSIONS = Map.ofEntries(
 			Map.entry("SkillData", 14), // 3: every affectedOtherSkill of a mob skill; 4: SkillStat basicStatUp, w3, w4; 5: info/mes; 6: keyFlags; 7: summon buff icon flag; 8: every delay of an extraSkillInfo node; 9: canNotStealableSkill; 10: mob skill consumeItemCoolTime; 11: SkillStat s3, dummyStr-dummyStr6; 12: skillList, skillList2, ... of each skill; 14: unleashCooltime
-			Map.entry("ItemData", 21), // 8: v265 chair types; 9: ridingSkillID, damageSkinID, slotExpand, incHonorExp, meso, maplepoint; 10: rate coupons, cash pet food pets; 11: equip exceptUpgrade; 12: addTime, maxDays, protectTime, stateChangeItem, limitMin, spec cures; 13: info/exp, consumeItem (raise items); 14: equip Etuc; 15: Bypass Key minusLevel, selectedSlot; 16: pet lifeWaterType; 17: equip incMHPr, incMMPr (an item's own Max HP/MP %); 18: info/condition minGrade, maxGrade (Circulators); 19: info/nickSkill (the skill a title carries); 20: pet consumeHP; 21: equip tucIgnoreForPotential, timeLimited, tutorial
+			Map.entry("ItemData", 22), // 8: v265 chair types; 9: ridingSkillID, damageSkinID, slotExpand, incHonorExp, meso, maplepoint; 10: rate coupons, cash pet food pets; 11: equip exceptUpgrade; 12: addTime, maxDays, protectTime, stateChangeItem, limitMin, spec cures; 13: info/exp, consumeItem (raise items); 14: equip Etuc; 15: Bypass Key minusLevel, selectedSlot; 16: pet lifeWaterType; 17: equip incMHPr, incMMPr (an item's own Max HP/MP %); 18: info/condition minGrade, maxGrade (Circulators); 19: info/nickSkill (the skill a title carries); 20: pet consumeHP; 21: equip tucIgnoreForPotential, timeLimited, tutorial; 22: info/successRates (scrolls)
 			Map.entry("VCoreData", 2),
-			Map.entry("setItemInfos", 2),
+			Map.entry("setItemInfos", 3),
 			Map.entry("FieldData", 4),
 			Map.entry("ReactorData", 2),
 			Map.entry("StringData", 2),

@@ -194,7 +194,7 @@ public class Mercedes extends Job {
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.mhp, chr.getStat(Stat.mhp));
         stats.put(Stat.mmp, chr.getStat(Stat.mmp));
-        chr.write(WvsContext.statChanged(stats));
+        chr.write(WvsContext.statChanged(chr, stats));
 
         chr.getAvatarData().getAvatarLook().setEarStyle(EarStyle.Elf);
     }

@@ -71,6 +71,7 @@ public class LuminousJobPathTest {
     }
 
     @Test public void choosingLuminousGivesTheLightPathsAttack() {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         Char chr = beginner(GameConstants.JOB_PATH_MIN_LEVEL + 1);
         String result = JobPathModule.choosePath(chr, LUMINOUS_FINAL_JOB);
@@ -84,6 +85,7 @@ public class LuminousJobPathTest {
     }
 
     @Test public void aDarkRouteRecordGivesTheDarkPathsAttack() {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         Char chr = beginner(GameConstants.JOB_PATH_MIN_LEVEL + 1);
         Luminous.setRoute(chr, true);
@@ -94,6 +96,7 @@ public class LuminousJobPathTest {
     }
 
     @Test public void aLuminousLeftWithoutHerAttackGetsItOnLogin() {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         Char chr = beginner(GameConstants.JOB_PATH_MIN_LEVEL + 1);
         chr.setJob(2700);
@@ -105,6 +108,7 @@ public class LuminousJobPathTest {
     }
 
     @Test public void aRebornLuminousKeepsTheLevelsItHad() {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         Char chr = beginner(GameConstants.JOB_PATH_MIN_LEVEL + 1);
         chr.addSkill(Luminous.FLASH_SHOWER, 20, 20);

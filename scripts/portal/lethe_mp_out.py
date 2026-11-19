@@ -8,4 +8,6 @@ sm.setParam(BOX_CLOSEABLE)
 sm.setColor(1)
 sm.setInnerOverrideSpeakerTemplateID(LETHE)
 if sm.sendAskYesNo("#face0#Should I forfeit this fight?"):
-    sm.warpInstanceOut(OUT[chr.getFieldID()], 0)
+    out = OUT.get(chr.getFieldID())
+    if out is not None:
+        sm.warpInstanceOut(out, 0)

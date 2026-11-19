@@ -14,6 +14,7 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.constants.ServerFeatures;
+import net.swordie.ms.handlers.ClientRequestLock;
 import net.swordie.ms.handlers.Handler;
 import net.swordie.ms.handlers.header.InHeader;
 import net.swordie.ms.util.ErrorLogger;
@@ -230,7 +231,7 @@ public class ChannelHandler extends SimpleChannelInboundHandler<InPacket> {
                         c.logWho(), op & 0xFFFF, inHeader, inPacket.getUnreadAmount(), System.currentTimeMillis() % 100000,
                         inPacket));
             }
-            net.swordie.ms.handlers.ClientRequestLock.release(c, op & 0xFFFF);
+            ClientRequestLock.release(c, op);
             return;
         }
         if (c.isFieldTestGate() && c.noteHandledByFieldTest(op & 0xFFFF)) {
@@ -298,6 +299,7 @@ public class ChannelHandler extends SimpleChannelInboundHandler<InPacket> {
                             log.error("ChannelHandler.channelRead0", e);
                         }
                     }
+                    ClientRequestLock.releaseFailed(c, op);
                 }
             }
         } finally {
@@ -320,7 +322,7 @@ public class ChannelHandler extends SimpleChannelInboundHandler<InPacket> {
         InHeader header = InHeader.getInHeaderByOp(opCode);
         if (chr != null) {
             // a dropped request the client waits on would leave it locked
-            net.swordie.ms.handlers.ClientRequestLock.release(chr.getClient(), opCode & 0xFFFF);
+            ClientRequestLock.release(chr.getClient(), opCode);
         }
         if (!InHeader.isSpamHeader(header)) {
             log.debug(String.format("Unhandled opcode %s/0x%s, packet %s", opCode, Integer.toHexString(opCode).toUpperCase(), inPacket));

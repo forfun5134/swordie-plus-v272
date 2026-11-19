@@ -5,6 +5,7 @@ import net.swordie.ms.client.Client;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
+import net.swordie.ms.client.character.MonsterCollection;
 import net.swordie.ms.client.character.JobStarterKit;
 import net.swordie.ms.client.character.avatar.AvatarData;
 import net.swordie.ms.client.character.hexa.HexaModule;
@@ -64,6 +65,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledFuture;
+import java.util.function.Consumer;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -86,7 +88,7 @@ import static org.mockito.Mockito.when;
  * skill|ms left entries joined by semicolons), whether random procs fire (1; default they never do), and the cooldown
  * end the log shows around the cast (pre: the skill's last cooldown ended just before the request; a number: run the events
  * due within that many milliseconds after it), the prepare stop the client sent right after the attack (optional), and
- * the combo count the character had (optional, Aran's gauge).
+ * the combo count the character had (optional, Aran's gauge), and the mobs' HP (optional; by default no hit kills them).
  * The other random numbers are seeded. The output has BEGIN n, INFO n
  * text, PKT n SELF|OTHER opcode payload-hex, ERR n text and END n lines.
  */
@@ -121,6 +123,18 @@ public final class CastHarness {
     /** -Dharness.olderAttacks=true: the requests come from a 271.5 log */
     private static final boolean OLDER_ATTACKS = Boolean.getBoolean("harness.olderAttacks");
     private static boolean procsFire;
+    private static long mobHp;
+    /** how long the last spec line's request took in its handler */
+    private static long handlerNanos;
+    /** whether Util's clock stops when an attack is handled */
+    private static boolean freezeAtAttack;
+    /** the time Util reads from the last attack on (null: the real clock) */
+    private static Long attackClock;
+    /** runs on the character right before each attack is handled (what a login would have read by then) */
+    private static Consumer<Char> beforeAttack = chr -> {
+    };
+    /** opcode and send time of each packet the handler sent */
+    private static final List<long[]> SENT_AT = new ArrayList<>();
     private static boolean capturing;
     private static final List<Object[]> CAPTURED = new ArrayList<>();
 
@@ -171,6 +185,7 @@ public final class CastHarness {
                 byte[] data = p.getData();
                 int op = (data[0] & 0xff) | ((data[1] & 0xff) << 8);
                 sink.add(who + "\t" + op + "\t" + HexFormat.of().formatHex(data, OPCODE_BYTES, data.length));
+                SENT_AT.add(new long[]{op, System.nanoTime()});
             }
             return null;
         }).when(client).write(any(Packet.class));
@@ -187,7 +202,9 @@ public final class CastHarness {
         chr.setUser(mock(User.class, RETURNS_DEEP_STUBS));
         presetLazy(chr, "online", true);
         chr.setClient(client);
-        chr.setAccount(mock(Account.class));
+        Account account = mock(Account.class);
+        when(account.getMonsterCollection()).thenReturn(new MonsterCollection());
+        chr.setAccount(account);
         chr.setPosition(new Position(0, 0));
         for (InvType type : List.of(InvType.EQUIPPED, InvType.EQUIP, InvType.CONSUME, InvType.ETC, InvType.INSTALL, InvType.CASH)) {
             chr.getInventoryByType(type).setChr(chr);
@@ -213,6 +230,7 @@ public final class CastHarness {
         String cooldownEnd = f.length > 12 ? f[12] : "";
         String prepareStop = f.length > 13 ? f[13] : "";
         String combo = f.length > 14 ? f[14] : "";
+        mobHp = f.length > 15 && !f[15].isBlank() ? Long.parseLong(f[15]) : MOB_HP;
         boolean endedBefore = cooldownEnd.equals(COOLDOWN_ENDED_BEFORE);
         long advance = !cooldownEnd.isBlank() && !endedBefore ? Long.parseLong(cooldownEnd) : 0;
         capturing = advance > 0;
@@ -278,7 +296,13 @@ public final class CastHarness {
             } else if (kind.equals("prepare")) {
                 SkillHandler.handleUserSkillPrepareStart(chr, new InPacket(request));
             } else {
+                beforeAttack.accept(chr);
+                SENT_AT.clear();
+                attackClock = freezeAtAttack ? System.currentTimeMillis() : null;
+                long start = System.nanoTime();
+                SENT_AT.add(new long[]{-1, start});
                 AttackHandler.handleAttack(chr, attackPacket, InHeader.valueOf(kind.substring(ATTACK_PREFIX.length())));
+                handlerNanos = System.nanoTime() - start;
             }
             if (!prepareStop.isBlank()) {
                 SkillHandler.handleUserSkillPrepareStop(chr, new InPacket(HexFormat.of().parseHex(prepareStop)),
@@ -494,18 +518,27 @@ public final class CastHarness {
                 mob.setPosition(new Position(MOB_X, 0));
                 mob.setField(field);
                 mob.setObjectId(oid);
-                mob.setHp(MOB_HP);
+                mob.setHp(mobHp);
                 field.addLife(mob);
             }
         }
     }
 
-    /** a mob's drops come from the database; an empty cached set keeps the harness off it */
-    @SuppressWarnings("unchecked")
+    /** a mob's drops come from the database; an empty cached set keeps the harness off it (a set already cached stays) */
     static void cacheNoDrops(int mobId) throws ReflectiveOperationException {
+        cachedDrops().putIfAbsent(mobId, new HashSet<>());
+    }
+
+    /** the drop table a mob's death uses, in place of its database rows */
+    public static void cacheDrops(int mobId, Set<?> table) throws ReflectiveOperationException {
+        cachedDrops().put(mobId, new HashSet<>(table));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<Integer, Set<Object>> cachedDrops() throws ReflectiveOperationException {
         var drops = DropData.class.getDeclaredField("drops");
         drops.setAccessible(true);
-        ((Map<Integer, Set<Object>>) drops.get(null)).put(mobId, new HashSet<>());
+        return (Map<Integer, Set<Object>>) drops.get(null);
     }
 
     static String where(Throwable t) {
@@ -523,30 +556,59 @@ public final class CastHarness {
     public static void main(String[] args) throws Exception {
         List<String> lines = Files.readAllLines(Path.of(args[0]), StandardCharsets.UTF_8);
         try (PrintStream out = new PrintStream(Files.newOutputStream(Path.of(args[1])), false, StandardCharsets.UTF_8)) {
-            int n = 0;
-            try (MockedStatic<Util> util = mockStatic(Util.class, CALLS_REAL_METHODS)) {
-                util.when(() -> Util.succeedProp(anyInt(), anyInt())).thenAnswer(inv -> (int) inv.getArgument(0) >= (int) inv.getArgument(1)
-                        || procsFire && (int) inv.getArgument(0) > 0);
-                util.when(() -> Util.succeedProp(anyInt())).thenAnswer(inv -> (int) inv.getArgument(0) >= PERCENT
-                        || procsFire && (int) inv.getArgument(0) > 0);
-                try (MockedStatic<EventManager> events = mockStatic(EventManager.class, CALLS_REAL_METHODS)) {
-                    events.when(() -> EventManager.addEvent(org.mockito.ArgumentMatchers.<Runnable>any(), anyLong())).thenAnswer(inv -> {
-                        if (!capturing) {
-                            return inv.callRealMethod();
-                        }
-                        CAPTURED.add(new Object[]{inv.getArgument(0), inv.getArgument(1)});
-                        return mock(ScheduledFuture.class);
-                    });
-                    for (String line : lines) {
-                        if (line.isBlank() || line.startsWith("#")) {
-                            continue;
-                        }
-                        run(n++, line.split("\t", -1), out);
-                        out.flush();
+            runLines(lines, out);
+        }
+        System.exit(0);
+    }
+
+    public static long lastHandlerNanos() {
+        return handlerNanos;
+    }
+
+    public static List<long[]> lastSendTimes() {
+        return SENT_AT;
+    }
+
+    /** Util's clock stops when each attack is handled, so the times the attack sends are {@link #lastAttackClock()}. */
+    public static void freezeClockAtAttack(boolean freeze) {
+        freezeAtAttack = freeze;
+        attackClock = null;
+    }
+
+    public static void beforeAttack(Consumer<Char> hook) {
+        beforeAttack = hook;
+    }
+
+    public static long lastAttackClock() {
+        return attackClock;
+    }
+
+    /** Runs each spec line under the harness's seeded procs, holding the timed events it asks for. */
+    public static void runLines(List<String> lines, PrintStream out) {
+        int n = 0;
+        try (MockedStatic<Util> util = mockStatic(Util.class, CALLS_REAL_METHODS)) {
+            util.when(() -> Util.succeedProp(anyInt(), anyInt())).thenAnswer(inv -> (int) inv.getArgument(0) >= (int) inv.getArgument(1)
+                    || procsFire && (int) inv.getArgument(0) > 0);
+            util.when(() -> Util.succeedProp(anyInt())).thenAnswer(inv -> (int) inv.getArgument(0) >= PERCENT
+                    || procsFire && (int) inv.getArgument(0) > 0);
+            util.when(Util::getCurrentTimeLong).thenAnswer(inv -> attackClock != null ? attackClock : inv.callRealMethod());
+            util.when(Util::getCurrentTime).thenAnswer(inv -> attackClock != null ? (int) (long) attackClock : inv.callRealMethod());
+            try (MockedStatic<EventManager> events = mockStatic(EventManager.class, CALLS_REAL_METHODS)) {
+                events.when(() -> EventManager.addEvent(org.mockito.ArgumentMatchers.<Runnable>any(), anyLong())).thenAnswer(inv -> {
+                    if (!capturing) {
+                        return inv.callRealMethod();
                     }
+                    CAPTURED.add(new Object[]{inv.getArgument(0), inv.getArgument(1)});
+                    return mock(ScheduledFuture.class);
+                });
+                for (String line : lines) {
+                    if (line.isBlank() || line.startsWith("#")) {
+                        continue;
+                    }
+                    run(n++, line.split("\t", -1), out);
+                    out.flush();
                 }
             }
         }
-        System.exit(0);
     }
 }

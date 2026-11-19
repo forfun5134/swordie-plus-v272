@@ -33,4 +33,24 @@ public class BossFightClockTest {
         assertEquals(1200, seconds("Akechi Mitsuhide", "Normal"));
         assertEquals(600, seconds("Von Bon", "Chaos"));
     }
+
+    @Test
+    public void grandisBossesRunTwentyMinutesInEveryDifficulty() {
+        String[][] modes = {
+                {"Kalos the Guardian", "Easy", "Normal", "Chaos", "Extreme"},
+                {"Kaling", "Easy", "Normal", "Hard", "Extreme"},
+                {"First Adversary", "Easy", "Normal", "Hard", "Extreme"},
+                {"Chosen Seren", "Normal", "Hard", "Extreme"},
+                {"Limbo", "Normal", "Hard"},
+                {"Baldrix", "Normal", "Hard"},
+                {"Malefic Star", "Normal", "Hard"},
+                {"Jupiter", "Normal", "Hard"},
+                {"Kai", "Normal", "Hard"},
+        };
+        for (String[] boss : modes) {
+            for (int i = 1; i < boss.length; i++) {
+                assertEquals(boss[0] + " " + boss[i], BossCooldown.Limit.WEEKLY_FIGHT_SECONDS, seconds(boss[0], boss[i]));
+            }
+        }
+    }
 }

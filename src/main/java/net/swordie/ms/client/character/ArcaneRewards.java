@@ -96,16 +96,18 @@ public final class ArcaneRewards {
         update(c,"INSERT IGNORE INTO heroic_arcane_weekly(character_id,region,period,clears,instant) VALUES(?,?,?,?,?)",chr.getId(),region.daily(),period,count,instant);
     }
     /** Called only by the server's final successful instance callback, never from a client clear flag. */
-    public static boolean recordCompletion(Char chr,int contentQuestId,UUID completionId){
+    public static Result recordCompletion(Char chr,int contentQuestId,UUID completionId){
         return recordCompletion(chr,contentQuestId,completionId,ResetClock.millis());
     }
-    /** Retries keep the original completion instant, including across a weekly reset. */
-    public static boolean recordCompletion(Char chr,int contentQuestId,UUID completionId,long clearedAt){
+    /** Retries keep the original completion instant, including across a weekly reset. Only RETRY is worth retrying. */
+    public static Result recordCompletion(Char chr,int contentQuestId,UUID completionId,long clearedAt){return recordCompletion(chr,contentQuestId,completionId,clearedAt,TX);}
+    static Result recordCompletion(Char chr,int contentQuestId,UUID completionId,long clearedAt,EconomicTransaction transactions){
         CharacterMutation.LOCK.lock();
         try{
-            var r=content(contentQuestId);if(!eligible(chr,r) || completionId==null || clearedAt<=0 || clearedAt>ResetClock.millis() || !ArcaneWeekly.isOpen(chr))return false;
+            var r=content(contentQuestId);if(!eligible(chr,r) || completionId==null || clearedAt<=0 || clearedAt>ResetClock.millis() || !ArcaneWeekly.isOpen(chr))return Result.INELIGIBLE;
+            if(chr.isGiftCommitUncertain())return Result.RETRY;
             CharacterMutation.requireMutable(chr);String period=ResetClock.weekStart(ResetClock.dayOf(clearedAt),DayOfWeek.THURSDAY).toString();
-            var outcome=TX.execute("arcane:"+chr.getAccount().getId(),"clear:"+completionId+":"+chr.getId(),c->{
+            var outcome=transactions.execute("arcane:"+chr.getAccount().getId(),"clear:"+completionId+":"+chr.getId(),c->{
                 owner(c,chr);seedWeek(c,chr,r,period);
                 if(!ArcaneWeekly.unlimited(chr) && count(c,chr,r,period,"clears")>=ArcaneWeekly.limit(r.content()))reject(Result.INELIGIBLE);
                 update(c,"INSERT INTO heroic_arcane_completions(run_id,character_id,account_id,region,period,cleared_at) VALUES(?,?,?,?,?,?)",completionId.toString(),chr.getId(),chr.getAccount().getId(),r.daily(),period,clearedAt);
@@ -113,9 +115,10 @@ public final class ArcaneRewards {
                 update(c,"INSERT IGNORE INTO heroic_arcane_unlocks(character_id,region) VALUES(?,?)",chr.getId(),r.daily());
             });
             if(outcome==EconomicTransaction.Outcome.UNKNOWN)quarantine(chr);
-            if(outcome==EconomicTransaction.Outcome.COMMITTED || outcome==EconomicTransaction.Outcome.ALREADY_COMMITTED){mirror(chr,r);return true;}
-            return false;
-        }catch(Rejected e){return false;}
+            if(outcome==EconomicTransaction.Outcome.COMMITTED){mirror(chr,r);return Result.GRANTED;}
+            if(outcome==EconomicTransaction.Outcome.ALREADY_COMMITTED){mirror(chr,r);return Result.ALREADY_CLAIMED;}
+            return Result.RETRY;
+        }catch(Rejected e){return e.result;}
         finally{CharacterMutation.LOCK.unlock();}
     }
     private static int count(Connection c,Char chr,Region region,String period,String field)throws SQLException {

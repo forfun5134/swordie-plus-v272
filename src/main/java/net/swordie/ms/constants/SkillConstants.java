@@ -585,6 +585,11 @@ public class SkillConstants {
                 || skillID == 65141005; // HEXA Supreme Supernova
     }
 
+    /** 272: melee requests that send an orb id after the key-down int, in the grenade id's place (an orb count, 0 then 1) */
+    public static boolean isKeyDownOrbSkill(int skillID) {
+        return skillID == IceLightning.HEXA_LIGHTNING_ORB;
+    }
+
     public static boolean isRushBombSkill(int skillID) {
         // the client's is_rushbomb_skill (v265 0x1410443e0, v271 0x140ff2670): melee/magic attacks of these carry the grenade id
         switch (skillID) {
@@ -655,14 +660,14 @@ public class SkillConstants {
     });
 
     /**
-     * The 5th job skill a HEXA branch skill (50000.img 500001xxx) replaces on the quickslot, whose cooldown the client
-     * keeps for it (hexa-branch-bases.tsv). Returns the skill itself for any other id.
+     * The skill a HEXA skill replaces on the quickslot, whose cooldown the client keeps for it (hexa-branch-bases.tsv:
+     * the 50000.img branch skills and the job HEXA skills the client maps). Returns the skill itself for any other id.
      */
     public static int getHexaBranchBaseSkill(int skillID) {
         return HEXA_BRANCH_BASES.get().getOrDefault(skillID, skillID);
     }
 
-    /** Whether the skill is a HEXA branch skill the client keeps on its base skill's cooldown. */
+    /** Whether the skill is a HEXA skill the client keeps on its base skill's cooldown (hexa-branch-bases.tsv). */
     public static boolean isHexaBranchSkill(int skillID) {
         return getHexaBranchBaseSkill(skillID) != skillID;
     }

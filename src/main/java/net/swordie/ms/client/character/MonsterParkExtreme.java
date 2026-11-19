@@ -46,7 +46,7 @@ public class MonsterParkExtreme {
     public static final int CLEARS_PER_WORLD = 2;
     public static final int WINDOW_QUEST = 502345;
     public static final String TABLE = "monster_park_extreme_clears";
-    public static final short RUN_SCRIPT_WINDOW = 97;
+    public static final short RUN_SCRIPT_WINDOW = 99; // 272 0x142a72c10, twin of 271.5 0x1426d0cd0 (type 98 in GMS Dailies Weeklies Monster Park.txt 00:14:31.382)
 
     private static final int[] MOBS = {9801500, 9801501, 9801502, 9801503, 9801504, 9801505, 9801506, 9801507};
     private static final int JACKALOPE = 9801508;
@@ -182,7 +182,7 @@ public class MonsterParkExtreme {
         chr.write(ContentPacket.monsterParkResult(MonsterParkResult.extremeWindow()));
     }
 
-    /** USER_RUN_SCRIPT 97 from the Extreme window: int field, int button (2 Enter, 3 Auto-Matching). */
+    /** USER_RUN_SCRIPT 99 from the Extreme window: int field, int button (2 Enter, 3 Auto-Matching). */
     public static void handleWindow(Char chr, int fieldId, int button) {
         if (chr.getFieldID() != fieldId || chr.getFieldID() != MonsterPark.HUB || chr.getInstance() != null) {
             return;

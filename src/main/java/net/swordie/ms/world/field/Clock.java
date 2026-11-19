@@ -110,7 +110,9 @@ public class Clock {
     }
 
     public void removeClock() {
-        if(field.getClock() != null) {
+        // two enter scripts can start clocks at once: the replaced clock may have no timer yet, and its late timer must
+        // not take down the clock that replaced it
+        if (field.getClock() == this) {
             if (warpFieldId > 0) {
                 for (Char chr : field.getCharsReadOnly()) {
                     ScriptManagerImpl sm = chr.getScriptManager();
@@ -128,7 +130,7 @@ public class Clock {
                 }
             }
             field.broadcastPacket(FieldPacket.clock(ClockPacket.removeClock()));
-            clockRemovalTimer.cancel(true);
+            EventManager.stopTimer(clockRemovalTimer);
             field.setClock(null);
         }
     }

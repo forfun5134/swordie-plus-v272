@@ -892,10 +892,16 @@ public class Equip extends Item {
             EquipBaseStat.exGradeOption, EquipBaseStat.hyperUpgrade
     };
 
+    /** The item state bit the Inventory window reads as pinned (272 0x140817090). */
+    private static final int STATE_POSITION_LOCKED = 0x80000;
     private static final int UNSET_PAIRS = 2;
     private static final int UNSET_PAIR_VALUE = 0x7FFF;
     private static final int CASH_OPTION_INTS = 4;
     private static final short NO_SOCKET = -1;
+
+    private int extraStateFlags() {
+        return presetFlags | (isPositionLocked() ? STATE_POSITION_LOCKED : 0);
+    }
 
     /** 272 0x1407daf60: two 8-byte buffers, GMS sends 32767 in each half; the android equip records carry them too. */
     public static void encodeUnsetPairs(OutPacket outPacket) {
@@ -931,7 +937,7 @@ public class Equip extends Item {
         }
         int otherMask = 0;
         for (int i = 0; i < V265_OTHER.length; i++) {
-            if (hasStat(V265_OTHER[i]) || (V265_OTHER[i] == EquipBaseStat.hyperUpgrade && presetFlags != 0)) {
+            if (hasStat(V265_OTHER[i]) || (V265_OTHER[i] == EquipBaseStat.hyperUpgrade && extraStateFlags() != 0)) {
                 otherMask |= 1 << i;
             }
         }
@@ -945,7 +951,7 @@ public class Equip extends Item {
                 case exp -> outPacket.encodeLong(getExp());
                 case durability, iuc, durabilityMax -> outPacket.encodeInt(getTotalStat(V265_OTHER[i]));
                 // item state flags; bit 20 marks a Preset 1 item worn while another preset is applied
-                case hyperUpgrade -> outPacket.encodeInt((getTotalStat(V265_OTHER[i]) & 0xFFFF) | presetFlags);
+                case hyperUpgrade -> outPacket.encodeInt((getTotalStat(V265_OTHER[i]) & 0xFFFF) | extraStateFlags());
                 case exGradeOption -> outPacket.encodeLong(getExGradeOption());
                 default -> outPacket.encodeByte(getTotalStat(V265_OTHER[i]));
             }

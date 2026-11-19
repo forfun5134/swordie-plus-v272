@@ -13,8 +13,8 @@ if response == 0:
     elif sm.checkParty(BossCooldown.Pierre, 125):
         sm.setNextInstanceDeathCount(5)
         sm.warpInstanceIn(105200200, 0, True) # West Garden
-        sm.setInstanceTime(15 * 60)
         sm.setBossCooldown(BossCooldown.Pierre)
+        sm.setInstanceTime(15 * 60)
 elif response == 1:
     if sm.getParty() is None:
         sm.createSoloParty()
@@ -24,5 +24,5 @@ elif response == 1:
     elif sm.checkParty(BossCooldown.PierreHard, 180):
         sm.setNextInstanceDeathCount(5)
         sm.warpInstanceIn(105200600, 0, True) # West Garden
-        sm.setInstanceTime(20 * 60)
         sm.setBossCooldown(BossCooldown.PierreHard)
+        sm.setInstanceTime(20 * 60)

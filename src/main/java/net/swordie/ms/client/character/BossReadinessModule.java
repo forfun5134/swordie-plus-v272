@@ -115,7 +115,7 @@ public final class BossReadinessModule {
     private static final java.util.Set<String> WEEKLY_BOSSES = java.util.Set.of("Lotus", "Damien", "Guardian Angel Slime",
             "Lucid", "Will", "Gloom", "Guard Captain Darknell", "Verus Hilla", "Black Mage", "Chosen Seren",
             "Kalos the Guardian", "Kaling", "First Adversary", "Limbo", "Baldrix", "Malefic Star", "Jupiter",
-            "Akechi Mitsuhide");
+            "Kai", "Akechi Mitsuhide");
     /** The single difficulties of the other bosses that are weekly. */
     private static final java.util.Set<String> WEEKLY_MODES = java.util.Set.of("Zakum/Chaos", "Pierre/Chaos",
             "Von Bon/Chaos", "Crimson Queen/Chaos", "Vellum/Chaos", "Magnus/Hard", "Papulatus/Chaos");

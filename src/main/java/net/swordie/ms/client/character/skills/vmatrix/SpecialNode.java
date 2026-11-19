@@ -35,6 +35,7 @@ public class SpecialNode {
         return applyingSkill == skillId;
     }
 
+    /** Every attack counts, hit or not: GMS fires a cooltime core right after an attack that hit nothing. */
     public void onAttack(Char chr, AttackInfo attackInfo) {
         if (heroic(chr, "Count", attackInfo)) {
             return;
@@ -45,6 +46,7 @@ public class SpecialNode {
             return;
         }
         switch (condition) {
+            case COOLTIME -> giveEffect(chr, node);
             case ATTACK_COUNT -> count(chr, node, attackInfo.mobAttackInfo.size());
             case ATTACK_COUNT_MOB -> countSameMob(chr, node, attackInfo);
             case PROB -> {
@@ -89,13 +91,6 @@ public class SpecialNode {
             return;
         }
         trigger(chr, SpecialNodeCondition.DIE, 0);
-    }
-
-    public void onSkillUse(Char chr) {
-        if (heroic(chr, "cooltime", null)) {
-            return;
-        }
-        trigger(chr, SpecialNodeCondition.COOLTIME, 0);
     }
 
     private static SpecialNodeCondition conditionOf(VCoreInfo node) {
@@ -187,7 +182,8 @@ public class SpecialNode {
     boolean heroicConditionMet(VCoreInfo core,String event,AttackInfo attack,int combo,long now){
         String type=core.getType();boolean attacking="Count".equals(event) && attack!=null && !attack.mobAttackInfo.isEmpty();
         if(type.equals("prob"))return attacking && Util.succeedProp((int)Math.round(core.getProp()*PROB_SCALE),PROB_SCALE);
-        if(type.equals("cooltime") || type.equals("rune") || type.equals("die"))return type.equals(event);
+        if(type.equals("cooltime"))return "Count".equals(event) && attack!=null;
+        if(type.equals("rune") || type.equals("die"))return type.equals(event);
         if(type.equals("combokill"))return type.equals(event) && core.getCount()>0 && combo>0 && combo%core.getCount()==0;
         if(type.equals("hitCount") ? !type.equals(event) : !attacking)return false;
         if(checkTime==0 || now>=checkTime){

@@ -190,11 +190,11 @@ public class BurningGiftsGoldenTest {
         assertEquals("602", BurningGifts.key(11, 2));
     }
 
-    /** The Lv. 230 gifts' places are UI.wz's: the outfit coupon 303, the ring coupon 304. */
+    /** The Lv. 230 gifts' places are UI.wz's: nodestones 302, the outfit coupon 303, the ring coupon 304. */
     @Test
     public void theLevel230GiftsTakeTheirOwnKeys() {
         List<Integer> slots = BurningGifts.rewardsOf(230).stream().map(BurningRewards.Reward::slot).toList();
-        assertEquals(List.of(3, 4), slots);
+        assertEquals(List.of(2, 3, 4), slots);
     }
 
     /** A record our gift-index keys left (Lv. 230's rewards under 501-502) reads as the account's claims again. */

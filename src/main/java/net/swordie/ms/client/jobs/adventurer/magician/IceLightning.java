@@ -18,6 +18,7 @@ import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.SkillChangeConstants;
 import net.swordie.ms.enums.MoveAbility;
 import net.swordie.ms.life.AffectedArea;
+import net.swordie.ms.life.AreaStrike;
 import net.swordie.ms.life.Life;
 import net.swordie.ms.life.Summon;
 import net.swordie.ms.life.mob.Mob;
@@ -30,6 +31,8 @@ import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
 
 import java.util.*;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -37,6 +40,7 @@ import static net.swordie.ms.client.character.skills.SkillStat.*;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
 
 public class IceLightning extends Magician {
+    private static final Logger log = LogManager.getLogger();
     public static final int COLD_BEAM = 2201008;
     public static final int FREEZING_CRUSH = 2200011;
     public static final int FROST_CLUTCH = 2220015;
@@ -91,6 +95,7 @@ public class IceLightning extends Magician {
     // no clear Skill.wz stat for these (Elquines' subTime=8 isn't labelled)
     private static final int ELQUINES_FREEZE = 5; // hardcode-ok
     private static final int BOLT_BARRAGE_TILE_MS = 1000; // hardcode-ok
+    private static final int BOLT_BARRAGE_BOSS_HEIGHT = 500; // hardcode-ok
 
 
 
@@ -200,14 +205,6 @@ public class IceLightning extends Magician {
                 applyFreezingCrushOnMob(attackInfo, attackInfo.skillId);
                 applyFreezingCrushOnMob(attackInfo, attackInfo.skillId);
                 break;
-            case BOLT_BARRAGE_TILE:
-            case BOLT_BARRAGE_TILE_2:
-                Life life = chr.getField().getLifeByObjectID(attackInfo.affectedAreaObjId);
-                if (!(life instanceof AffectedArea)) {
-                    return;
-                }
-                chr.getField().removeLife(life);
-                break;
             case THUNDER_STORM:
             case HEXA_THUNDER_STORM:
                 // [IceLightning] Custom Skill Change
@@ -219,9 +216,11 @@ public class IceLightning extends Magician {
                             continue;
                         }
 
-                        AffectedArea aa = AffectedArea.getPassiveAA(chr, BOLT_BARRAGE_TILE, chr.getSkillLevel(BOLT_BARRAGE));
+                        int boltSlv = chr.getSkillLevel(BOLT_BARRAGE);
+                        AffectedArea aa = AffectedArea.getPassiveAA(chr, BOLT_BARRAGE_TILE, boltSlv);
                         aa.setPosition(mob.getPosition().add(new Position(Util.getRandom(-100, 100), 0)));
                         aa.setRect(aa.getRectAround(SkillData.getSkillInfoById(BOLT_BARRAGE_TILE).getFirstRect()));
+                        aa.setStrikes(boltStrikes(boltSlv, List.of(aa.getPosition()), boltStepMs(boltSlv)));
                         aa.setDuration(BOLT_BARRAGE_TILE_MS);
                         aa.setDelay((short) 7);
                         field.spawnAffectedArea(aa);
@@ -317,6 +316,136 @@ public class IceLightning extends Magician {
 
     // Skill related methods -------------------------------------------------------------------------------------------
 
+    /** 272 0x1459956e0, after the skill use request's option: the caster's position and facing, then the bolt spots (0x145996030). */
+    public record BoltBarrageCast(Position casterPosition, boolean left, List<Position> bolts) {
+
+        /** @return null when the bolt count is below 1 or above maxBolts */
+        public static BoltBarrageCast decode(InPacket inPacket, int maxBolts) {
+            Position casterPosition = inPacket.decodePosition();
+            boolean left = inPacket.decodeByte() != 0;
+            int count = inPacket.decodeInt();
+            if (count < 1 || count > maxBolts) {
+                return null;
+            }
+            List<Position> bolts = new ArrayList<>(count);
+            for (int i = 0; i < count; i++) {
+                bolts.add(inPacket.decodePositionInt());
+            }
+            return new BoltBarrageCast(casterPosition, left, bolts);
+        }
+    }
+
+    /** The cast's bolts, at most Skill.wz w of Bolt Barrage (v272 40002.img 400021030: w 8, 'Conjure #w lightning bolts'). */
+    public static AffectedArea castBoltBarrage(Char chr, int slv, InPacket inPacket) {
+        SkillInfo si = SkillData.getSkillInfoById(BOLT_BARRAGE);
+        int maxBolts = si == null ? 0 : si.getValue(w, slv);
+        BoltBarrageCast cast = BoltBarrageCast.decode(inPacket, maxBolts);
+        if (cast == null) {
+            log.warn("{} cast Bolt Barrage with a bolt count outside 1..{}", chr.getName(), maxBolts);
+            return null;
+        }
+        return spawnBoltBarrage(chr, slv, cast);
+    }
+
+    /**
+     * A bolt's hit lands only through a live Bolt Barrage area of the attacker that holds that bolt's skill, once per
+     * strike of the area.
+     */
+    public static boolean takesBoltHit(Char chr, AttackInfo attackInfo) {
+        Field field = chr.getField();
+        AffectedArea aa = field == null ? null : field.getLifeByObjectID(AffectedArea.class, attackInfo.affectedAreaObjId);
+        if (aa == null || aa.getCharID() != chr.getId() || aa.getSkillID() != BOLT_BARRAGE_TILE
+                || aa.getStrikes().stream().noneMatch(strike -> strike.skillId() == attackInfo.skillId)) {
+            return false;
+        }
+        return aa.takeStrikeHit();
+    }
+
+    @Override
+    public void keepLandingHits(AttackInfo attackInfo) {
+        super.keepLandingHits(attackInfo);
+        keepBoltHits(chr, attackInfo);
+    }
+
+    static void keepBoltHits(Char chr, AttackInfo attackInfo) {
+        if (attackInfo.skillId != BOLT_BARRAGE_TILE && attackInfo.skillId != BOLT_BARRAGE_TILE_2) {
+            return;
+        }
+        if (!takesBoltHit(chr, attackInfo)) {
+            log.warn("{} sent a Bolt Barrage hit ({}) without a strike left in area {}", chr.getName(),
+                    attackInfo.skillId, attackInfo.affectedAreaObjId);
+            attackInfo.mobAttackInfo = new ArrayList<>();
+        }
+    }
+
+    /**
+     * One area holding every bolt: the client strikes each bolt's rect in turn (0x14185a3f0) while the area lasts, so
+     * the area lasts until one step after the last bolt.
+     */
+    public static AffectedArea spawnBoltBarrage(Char chr, int slv, BoltBarrageCast cast) {
+        Field field = chr.getField();
+        List<Position> bolts = cast.bolts();
+        if (bolts.isEmpty()) {
+            return null;
+        }
+        Position bossPos = SkillChangeConstants.BOLT_BARRAGE_STICK_TO_BOSS ? boltBarrageBoss(field, cast) : null;
+        List<Position> spots = new ArrayList<>(bolts.size());
+        for (Position position : bolts) {
+            if (bossPos != null && ((!cast.left() && position.getX() > bossPos.getX()) || (cast.left() && bossPos.getX() > position.getX()))) {
+                position = new Position(bossPos.getX(), position.getY());
+            }
+            spots.add(position);
+        }
+        AffectedArea aa = AffectedArea.getPassiveAA(chr, BOLT_BARRAGE_TILE, slv, cast.casterPosition());
+        int step = boltStepMs(slv);
+        List<AreaStrike> strikes = boltStrikes(slv, spots, step);
+        aa.setStrikes(strikes);
+        aa.setRect(strikeBounds(strikes));
+        aa.setDuration(step * (strikes.size() + 1));
+        field.spawnAffectedArea(aa);
+        return aa;
+    }
+
+    private static int boltStepMs(int slv) {
+        SkillInfo tile = SkillData.getSkillInfoById(BOLT_BARRAGE_TILE);
+        return tile == null ? 0 : tile.getValue(subTime, slv);
+    }
+
+    private static List<AreaStrike> boltStrikes(int slv, List<Position> spots, int step) {
+        SkillInfo tile = SkillData.getSkillInfoById(BOLT_BARRAGE_TILE);
+        Rect wzRect = tile == null ? null : tile.getFirstRect();
+        List<AreaStrike> strikes = new ArrayList<>(spots.size());
+        for (Position spot : spots) {
+            Rect rect = wzRect == null ? new Rect(spot.getX(), spot.getY(), spot.getX(), spot.getY()) : spot.getRectAround(wzRect);
+            strikes.add(new AreaStrike(strikes.size() + 1, BOLT_BARRAGE_TILE, slv, spot, rect, step, step));
+        }
+        return strikes;
+    }
+
+    private static Rect strikeBounds(List<AreaStrike> strikes) {
+        Rect first = strikes.get(0).rect();
+        int left = first.getLeft(), top = first.getTop(), right = first.getRight(), bottom = first.getBottom();
+        for (AreaStrike strike : strikes) {
+            Rect rect = strike.rect();
+            left = Math.min(left, rect.getLeft());
+            top = Math.min(top, rect.getTop());
+            right = Math.max(right, rect.getRight());
+            bottom = Math.max(bottom, rect.getBottom());
+        }
+        return new Rect(left, top, right, bottom);
+    }
+
+    private static Position boltBarrageBoss(Field field, BoltBarrageCast cast) {
+        Position chrPos = cast.casterPosition();
+        Position lastPos = cast.bolts().get(cast.bolts().size() - 1);
+        Rect rect = cast.left()
+                ? new Rect(new Position(lastPos.getX(), lastPos.getY() - BOLT_BARRAGE_BOSS_HEIGHT), chrPos)
+                : new Rect(new Position(chrPos.getX(), chrPos.getY() - BOLT_BARRAGE_BOSS_HEIGHT), lastPos);
+        Mob boss = field.getMobs().stream().filter(m -> m.isBoss() && rect.hasPositionInside(m.getPosition()))
+                .max(Comparator.comparingLong(Mob::getHp)).orElse(null);
+        return boss == null ? null : boss.getPosition();
+    }
+
     /** The client draws the ark and sends its shock blasts (USER_AREA_DOT_ATTACK) only on an affected area of Frost Ark (272 0x14189bdd0, 0x145b46700). */
     public static AffectedArea spawnFrostArk(Char chr, int slv) {
         AffectedArea aa = AffectedArea.getPassiveAA(chr, FROST_ARK, slv);
@@ -405,50 +534,7 @@ public class IceLightning extends Magician {
                 field.spawnSummonAndRemoveOld(summon);
                 break;
             case BOLT_BARRAGE:
-                Position chrPos = inPacket.decodePosition();
-                boolean isLeft = inPacket.decodeByte() != 0;
-                Position[] positions = new Position[inPacket.decodeInt()]; // amount of Positions
-                for (int i = 0; i < positions.length; i++) {
-                    positions[i] = inPacket.decodePositionInt();
-                }
-                Position bossPos = null;
-
-                if (SkillChangeConstants.BOLT_BARRAGE_STICK_TO_BOSS) { // [Ice Lightning] Custom Skill Change
-                    Position lastPos = positions[positions.length - 1];
-                    Rect rect;
-                    if (isLeft) {
-                        Position lt = new Position(lastPos.getX(), lastPos.getY() - 500);
-                        Position rb = chrPos;
-                        rect = new Rect(lt, rb);
-                    } else {
-                        Position lt = new Position(chrPos.getX(), chrPos.getY() - 500);
-                        Position rb = lastPos;
-                        rect = new Rect(lt, rb);
-                    }
-
-
-                    Mob boss = field.getMobs().stream().filter(m -> m.isBoss() && rect.hasPositionInside(m.getPosition())).max(Comparator.comparingLong(Mob::getHp)).orElse(null);
-                    if (boss != null) {
-                        bossPos = boss.getPosition();
-                    }
-                }
-
-                int duration = 3000; // ms
-                int delay = 2;
-                int distancePerBolt = 200;
-                int i = 0;
-                for (Position position : positions) {
-                    AffectedArea aa = AffectedArea.getPassiveAA(chr, BOLT_BARRAGE_TILE, slv);
-                    if ((bossPos != null) && ((!isLeft && position.getX() > bossPos.getX()) || (isLeft && bossPos.getX() > position.getX()))) {
-                        position = new Position(bossPos.getX(), position.getY());
-                    }
-                    aa.setPosition(position);
-                    aa.setRect(aa.getRectAround(SkillData.getSkillInfoById(BOLT_BARRAGE_TILE).getFirstRect()));
-                    aa.setDelay((short) (delay * i));
-                    aa.setDuration(duration + (i * distancePerBolt));
-                    field.spawnAffectedArea(aa);
-                    i++;
-                }
+                castBoltBarrage(chr, slv, inPacket);
                 break;
         }
         tsm.sendSetStatPacket();

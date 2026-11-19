@@ -3,6 +3,7 @@ package net.swordie.ms.mockutil;
 import com.zaxxer.hikari.*;
 import net.swordie.ms.EnvOverrides;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.world.ServerEvents;
 import net.swordie.ms.world.WorldType;
 import net.swordie.orm.connection.HikariCPDataSource;
 import org.junit.Assume;
@@ -38,6 +39,7 @@ public final class HeroicTestDatabase extends ExternalResource {
         var cfg=new HikariConfig();cfg.setJdbcUrl(url);cfg.setUsername(properties.getProperty("user"));cfg.setPassword(properties.getProperty("password"));
         cfg.addDataSourceProperty("allowPublicKeyRetrieval","true");cfg.addDataSourceProperty("useSSL","false");cfg.setAutoCommit(false);cfg.setMaximumPoolSize(4);
         poolField=HikariCPDataSource.class.getDeclaredField("ds");poolField.setAccessible(true);previous=poolField.get(null);pool=new HikariDataSource(cfg);poolField.set(null,pool);
+        forgetMadeTables();
     }
     @Override protected void after(){try{poolField.set(null,previous);}catch(Exception e){throw new AssertionError(e);}finally{if(pool!=null)pool.close();}}
     public Connection open()throws SQLException{return DriverManager.getConnection(url,properties);}
@@ -78,6 +80,21 @@ public final class HeroicTestDatabase extends ExternalResource {
             s.execute("CREATE DATABASE `" + schema + "` CHARACTER SET " + charset + " COLLATE " + collation);
         }
         pool.getHikariPoolMXBean().softEvictConnections();
+        forgetMadeTables();
+    }
+
+    /**
+     * ServerEvents makes its table on first use and remembers that for the JVM; an earlier test may have dropped the
+     * schema or the table since, so each test makes it again when it needs it, or the burn gifts read as unknown (-1).
+     */
+    private static void forgetMadeTables() {
+        try {
+            var ready = ServerEvents.class.getDeclaredField("ready");
+            ready.setAccessible(true);
+            ready.setBoolean(null, false);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 
     /** Drops this disposable schema and leaves it gone, for a start that must make the database itself. */
@@ -86,6 +103,7 @@ public final class HeroicTestDatabase extends ExternalResource {
             s.execute("DROP DATABASE `" + schema + "`");
         }
         pool.getHikariPoolMXBean().softEvictConnections();
+        forgetMadeTables();
     }
 
     /**

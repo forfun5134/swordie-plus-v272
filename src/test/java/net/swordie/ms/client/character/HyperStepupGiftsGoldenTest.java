@@ -40,6 +40,8 @@ public class HyperStepupGiftsGoldenTest {
     private static final int HAYATO = 4100;
     private static final int A_GREATER_POWER = 1466;
     private static final int HYPER_STEPUP_RECORD = 600194;
+    /** UI.wz HyperStepup/step/1 questID: the Lv. 200 gift tab. */
+    private static final int LV_200_GIFT_QUEST = 101244;
 
     private final Map<String, Integer> records = new HashMap<>();
     private AccountLedger old;
@@ -174,6 +176,7 @@ public class HyperStepupGiftsGoldenTest {
     public void takeAllMarksTheHyperStepupRecordByPlace() {
         Char chr = supported(200);
         chr.getQuestManager().addCustomQuest(new Quest(HYPER_STEPUP_RECORD, QuestStatus.NotStarted));
+        chr.getQuestManager().addCustomQuest(new Quest(LV_200_GIFT_QUEST, QuestStatus.NotStarted));
         List<OutPacket> sent = listen(chr);
         try (var inventory = Mockito.mockStatic(InventoryModule.class)) {
             inventory.when(() -> InventoryModule.canHold(ArgumentMatchers.any(), ArgumentMatchers.anyList()))
@@ -197,5 +200,37 @@ public class HyperStepupGiftsGoldenTest {
             }
         }
         return Integer.MAX_VALUE;
+    }
+
+    /** A level's tab ticks once its last item is taken: its gift quest completes, as the creation support gift's does. */
+    @Test
+    public void theLevelTicksWhenEveryItemIsClaimed() {
+        Char chr = supported(200);
+        chr.getQuestManager().addCustomQuest(new Quest(HYPER_STEPUP_RECORD, QuestStatus.NotStarted));
+        chr.getQuestManager().addCustomQuest(new Quest(LV_200_GIFT_QUEST, QuestStatus.NotStarted));
+        listen(chr);
+        try (var inventory = Mockito.mockStatic(InventoryModule.class)) {
+            inventory.when(() -> InventoryModule.canHold(ArgumentMatchers.any(), ArgumentMatchers.anyList()))
+                    .thenReturn(true);
+            assertTrue(BurningGifts.claimAll(chr));
+        }
+        assertEquals(QuestStatus.Completed, chr.getQuestManager().getQuestById(LV_200_GIFT_QUEST).getStatus());
+    }
+
+    /** While one of its items is still unclaimed, a level's gift quest stays open and the tab isn't ticked. */
+    @Test
+    public void theLevelWaitsWhileAnItemIsLeft() {
+        Char chr = supported(200);
+        chr.getQuestManager().addCustomQuest(new Quest(LV_200_GIFT_QUEST, QuestStatus.NotStarted));
+        boolean left = true;
+        for (var reward : BurningGifts.rewardsOf(200)) {
+            if (left) {
+                left = false;
+                continue;
+            }
+            records.put(7 + "/" + reward.key(), reward.count());
+        }
+        BurningGifts.completeLevelIfDone(chr, 200);
+        assertEquals(QuestStatus.NotStarted, chr.getQuestManager().getQuestById(LV_200_GIFT_QUEST).getStatus());
     }
 }

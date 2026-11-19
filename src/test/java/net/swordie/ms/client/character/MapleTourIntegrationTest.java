@@ -122,6 +122,7 @@ public class MapleTourIntegrationTest {
         assertEquals(0,chat.getUnreadAmount());assertNull("Exactly one wage receipt",channel.readOutbound());
     }
     @Test public void failedPayoutsStaySilentAndRecoveredCommitAnnouncesOnlyItsPaidAmount() throws Exception {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         var chr=player(92201);assertTrue(MapleTour.complete(chr,ready(chr)));
         var channel=connectGatedClient(chr);
@@ -241,6 +242,7 @@ public class MapleTourIntegrationTest {
         });
     });}
     @Test public void rollbackLostAcknowledgementAndCapacityNeverLoseOrDoublePay()throws Exception {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         var chr=player(92201);var run=ready(chr);
         assertFalse(MapleTour.complete(chr,run,fault(false)));assertEquals(0,chr.getEtcInventory().getQuantity(4310286));

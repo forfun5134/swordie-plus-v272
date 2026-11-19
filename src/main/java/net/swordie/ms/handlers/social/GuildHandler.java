@@ -174,7 +174,7 @@ public class GuildHandler {
             case SkillLevelSetUp -> GuildModule.handleSkillLevelSetup(inPacket, chr, guild, gm);
             case ResetSkills, ResetNoblesseSkills -> {
                 // 272 0x1460a5db0: the window's only reset is the Noblesse one ("to reset your Noblesse guild
-                // skills"); Noblesse levels follow the guild level here and the basic skills come with it
+                // skills"); how GMS answers it is not known yet, so nothing is reset
                 chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetSkill_ResetBattleSkill_Unknown1)));
                 chr.write(WvsContext.exclRequest());
             }

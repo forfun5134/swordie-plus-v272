@@ -838,8 +838,7 @@ public class CashShopHandler {
                 }
             }
             case PAY_MAPLE_POINTS -> {
-                if (user.getMaplePoints() >= cost) {
-                    user.deductMaplePoints((int) cost);
+                if (user.takeMaplePoints(cost)) {
                     notEnoughMoney = false;
                 }
             }

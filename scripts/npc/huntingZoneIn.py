@@ -30,11 +30,12 @@ time = 6 *60
 map = sm.getFieldID()
 
 sm.setSpeakerID(MYSTIC_GATE)
-if sm.getFieldID() not in maps:
+if map not in maps:
     sm.dispose()  # no hidden zone behind this gate
 
 response = sm.sendAskYesNo("Do you want to enter?")
 
-if response:
-    sm.warpInstanceIn(maps[sm.getFieldID()], 0)
+zone = maps.get(map)
+if response and zone is not None and sm.getFieldID() == map:
+    sm.warpInstanceIn(zone, 0)
     sm.setInstanceTime(time, map)

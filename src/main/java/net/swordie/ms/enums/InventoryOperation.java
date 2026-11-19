@@ -9,7 +9,7 @@ public enum InventoryOperation {
     Move(2),
     Remove(3),
     ItemExp(4),
-    Unk232(5), // lock: an item follows
+    Refresh(5), // 272 0x145fec360 case 5: the item replaces the one in its slot, or fills the slot
     PresetChange(6),
     UpdateBagPos(7),
     UpdateBagQuantity(8),

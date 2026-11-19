@@ -77,6 +77,7 @@ public class V271MatrixTransactionsIntegrationTest {
         stones(chr,2638846,1);assertEquals(INELIGIBLE,V271MatrixTransactions.useGemstones(chr,2638846,1));
     }
     @Test public void firstUnlockCostsOneStoneButNoPointsAtCap()throws Exception{
+        GameDataAssume.dats();
         GameDataAssume.wz();
         var chr=player(9999);var mirror=stones(chr,2438411,2);
         assertEquals(POINT_CAP,V271MatrixTransactions.useGemstones(chr,2438411,2));assertEquals(0,V271Matrix.coreLevel(chr,10000024));
@@ -159,6 +160,7 @@ public class V271MatrixTransactionsIntegrationTest {
         assertEquals(0,db.scalar("SELECT COUNT(*) FROM heroic_matrix_requests"));
     }
     @Test public void raiseAndResetShareAtomicPointsSkillsAndWallet()throws Exception{
+        GameDataAssume.dats();
         GameDataAssume.wz();
         var chr=player(20);chr.getAvatarData().getCharacterStat().setMoney(20_000_000L);
         V271Matrix.handleRequest(chr,packet(2,10000000,2));
@@ -171,6 +173,7 @@ public class V271MatrixTransactionsIntegrationTest {
         assertEquals(2,db.scalar("SELECT COUNT(*) FROM heroic_matrix_requests"));
     }
     @Test public void resetOverflowKeepsWalletAndCore()throws Exception{
+        GameDataAssume.dats();
         GameDataAssume.wz();
         var chr=player(9999);chr.getAvatarData().getCharacterStat().setMoney(20_000_000L);
         var skill=SkillData.getSkillDeepCopyById(400001000);skill.setCurrentLevel(2);chr.addSkill(skill,true);
@@ -190,6 +193,7 @@ public class V271MatrixTransactionsIntegrationTest {
         assertEquals(0,V271Matrix.getPoints(chr));assertEquals(2,item.getQuantity());
     }
     @Test public void conversionWireUsesNativeTypeCodeAndStoneCount(){
-        assertArrayEquals(new byte[]{(byte)0xf4,1,0,0,0,0,0,0,0,0,3,0,0,0},V271Matrix.result(0,0,3).getData());
+        // MATRIX_RESULT is 505 (F9 01) on v272, as GMS sends it; the test moved to the v272 number in 934a8847a
+        assertArrayEquals(new byte[]{(byte)0xf9,1,0,0,0,0,0,0,0,0,3,0,0,0},V271Matrix.result(0,0,3).getData());
     }
 }

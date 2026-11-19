@@ -68,6 +68,18 @@ public class LimboFieldPacket {
         return outPacket;
     }
 
+    /** Field type 383 (272 0x142b6f450): no body. */
+    public static OutPacket turnSoon() {
+        return result(LimboResultType.TurnSoon);
+    }
+
+    /** Field type 383 (272 0x142b6f5b0): the form turned to, 0 being the one the client starts in (0x142b6ef46). */
+    public static OutPacket turn(int form) {
+        OutPacket outPacket = result(LimboResultType.Turn);
+        outPacket.encodeInt(form);
+        return outPacket;
+    }
+
     /** The platforms a Spirit Purification (skill) brought back. */
     public static OutPacket platformsRestored(int skillId, List<String> names) {
         OutPacket outPacket = result(LimboResultType.PlatformsRestored);

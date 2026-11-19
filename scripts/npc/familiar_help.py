@@ -1,6 +1,7 @@
 # Familiar Help Button Script
-# Familiars on this server: cards register by themselves, familiars come at their level cap, the Summon Gauge stays
-# full, all three slots are open, rank-ups never fail, and one option extracts every spare duplicate
+# Familiars on this server: cards register by themselves, familiars come at their level cap, all three slots are
+# open, rank-ups never fail, and one option extracts every spare duplicate. The Summon Gauge drains as on GMS unless
+# the world's familiar_summon_gauge setting is off
 from net.swordie.ms.client.character.familiar import FamiliarCodexManager, FamiliarPolicy
 
 if FamiliarPolicy.officialLike(chr):
@@ -30,7 +31,10 @@ elif sel == 1:  # Tell me about the Overview tab.
     sm.sendSayOkay("#face0#Besides the Overview tab, there are other tabs you can use to navigate to other menus.")
     sm.sendSayOkay("#face0#If you look toward the left in the Overview tab, you can see the Familiar you currently have set.")
     sm.sendSayOkay("#face0#Below that, you can see that Familiar's Summon Gauge.")
-    sm.sendSayOkay("#face0#Here your Summon Gauge always stays full, so your Familiars can stay out as long as you like.")
+    if FamiliarPolicy.gaugeDrains(chr):
+        sm.sendSayOkay("#face0#The gauge drains while your Familiars are out, and they come back when it reaches 0. It refills every day at midnight, and Familiar Essence refills half of it.")
+    else:
+        sm.sendSayOkay("#face0#Here your Summon Gauge always stays full, so your Familiars can stay out as long as you like.")
     sm.sendSayOkay("#face0#Toward the right, you'll see your investigation progress, including which Familiars you've learned about and what stats they offer.")
 elif sel == 2:  # Tell me about the Setup tab.
     sm.sendSayOkay("#face0#Sure, let's talk about the Setup tab.")

@@ -174,14 +174,7 @@ public class GuardianAngelSlimeInstanceHelper extends BossMechanicsHelper {
 
     /** Waiting room (ptBossIn) -> intro for everyone in the waiting room; the clock restarts at 30 min. */
     public synchronized void enterIntro() {
-        Instance instance = getInstance();
-        Field intro = instance.getField(introFieldId());
-        for (Char c : new ArrayList<>(instance.getChars())) {
-            if (c.getFieldID() == WAITING_ROOM || c.getFieldID() == WAITING_ROOM_CHAOS) {
-                c.warp(intro);
-            }
-        }
-        instance.setTimeout(30 * 60);
+        getInstance().moveToFight(isChaos() ? WAITING_ROOM_CHAOS : WAITING_ROOM, introFieldId(), 30 * 60);
     }
 
     /** Boss is up in the fight map (first_Slime*1pre): field setup, then the first surface phase 4 s later. */

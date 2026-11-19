@@ -652,6 +652,11 @@ public class ItemData {
                 raf.writeInt(ii.getConditionMaxGrade());
                 // dat part version 19
                 raf.writeInt(ii.getNickSkill());
+                // dat part version 22
+                raf.writeShort(ii.getSuccessRates().size());
+                for (int rate : ii.getSuccessRates()) {
+                    raf.writeInt(rate);
+                }
             }
             IOHelper.writeOffsetTable(itemOffsets, raf);
         } catch (IOException e) {
@@ -906,6 +911,12 @@ public class ItemData {
         }
     }
 
+    /** info/successRates: a scroll's success chance by the equip's successful upgrades (dat part version 22) */
+    static void loadSuccessRates(ItemInfo item, WzObject<?, ?> info) {
+        item.setSuccessRates(Arrays.stream(WzValues.intList(info.getChild("successRates"))).boxed()
+                .collect(Collectors.toList()));
+    }
+
     /** spec poison/seal/darkness/weakness/curse (dat part version 12) */
     static void loadCures(ItemInfo item, WzObject<?, ?> spec) {
         int flags = 0;
@@ -1011,6 +1022,7 @@ public class ItemData {
                         loadRaiseInfo(item, infoNode);
                         loadBypassInfo(item, infoNode);
                         loadGradeCondition(item, infoNode);
+                        loadSuccessRates(item, infoNode);
                         item.setNickSkill(((WzProperty) infoNode.getChild("nickSkill", 0)).getIntValue());
                         item.setAndroid(((WzProperty) infoNode.getChild("android", 0)).getIntValue());
                         item.setFamiliarId(((WzProperty) infoNode.getChild("familiarID", 0)).getIntValue());
@@ -1778,6 +1790,13 @@ public class ItemData {
             itemInfo.setConditionMaxGrade(raf.readInt());
             // dat part version 19
             itemInfo.setNickSkill(raf.readInt());
+            // dat part version 22
+            short rateCount = raf.readShort();
+            List<Integer> rates = new ArrayList<>();
+            for (int i = 0; i < rateCount; i++) {
+                rates.add(raf.readInt());
+            }
+            itemInfo.setSuccessRates(rates);
 
             getItems().put(itemInfo.getItemId(), itemInfo);
 

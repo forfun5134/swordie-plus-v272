@@ -2,13 +2,19 @@ package net.swordie.ms.client.guild;
 
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.mockutil.StandInDatabase;
 import org.junit.Assert;
+import org.junit.Rule;
 import org.junit.Test;
 
 import java.util.List;
 
 /** The v272 guild contents packets read in the client's order: GMS bytes and our writers through the same readers. */
 public class GuildContentsClientOrderTest {
+
+    /** Ranking a guild settles its weekly mission, which saves the guild. */
+    @Rule
+    public StandInDatabase db = new StandInDatabase();
 
     private static final int GUILD_ID = 0xE218;
     private static final int CHAR_ID = 0xD3D53B;

@@ -34,6 +34,13 @@ public class V271SpecialNodesTest {
         assertFalse(state.heroicConditionMet(core,"Count",attack(false,1),0,1_000));
         assertTrue(state.heroicConditionMet(core,"Count",attack(false,1),0,2_000));
     }
+    @Test public void cooltimeCoreFiresOnAnyAttackOnlyAndNotOnSkillUse(){
+        var state=new SpecialNode();var core=condition("cooltime",0);
+        assertFalse(state.heroicConditionMet(core,"cooltime",null,0,1_000));
+        assertFalse(state.heroicConditionMet(core,"hitCount",null,0,1_000));
+        assertTrue(state.heroicConditionMet(core,"Count",new AttackInfo(),0,1_000));
+        assertTrue(state.heroicConditionMet(core,"Count",attack(false,1),0,2_000));
+    }
     @Test public void comboRequiresTheActualMultiple(){
         var state=new SpecialNode();var core=condition("combokill",50);
         assertFalse(state.heroicConditionMet(core,"combokill",null,49,1_000));

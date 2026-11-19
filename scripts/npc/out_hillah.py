@@ -22,9 +22,9 @@ else:
         elif sm.checkParty(BossCooldown.Hilla, 85):
             sm.setNextInstanceDeathCount(15)
             sm.warpInstanceIn(262030100, 0, True)
+            sm.setBossCooldown(BossCooldown.Hilla)
             sm.setInstanceTime(30 * 60)
             sm.createQuestWithQRValue(GameConstants.EASY_HILLA_QUEST, "1")
-            sm.setBossCooldown(BossCooldown.Hilla)
     if response == 1:
         if sm.getParty() is None:
             sm.createSoloParty()
@@ -34,6 +34,6 @@ else:
         elif sm.checkParty(BossCooldown.HillaHard, 170):
             sm.setNextInstanceDeathCount(15)
             sm.warpInstanceIn(262031100, 0, True)
+            sm.setBossCooldown(BossCooldown.HillaHard)
             sm.setInstanceTime(30 * 60)
             sm.createQuestWithQRValue(GameConstants.EASY_HILLA_QUEST, "1")
-            sm.setBossCooldown(BossCooldown.HillaHard)

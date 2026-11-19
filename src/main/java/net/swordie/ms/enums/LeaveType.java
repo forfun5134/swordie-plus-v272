@@ -11,6 +11,8 @@ public enum LeaveType {
 
     SELF_DESTRUCT(5),
 
+    OWNER_DEAD(9), // off the field until the owner's revive
+
     BAT_LEAVE_TYPE(17),
     REPLACED(18), // taken off to come back at another spot
     ;

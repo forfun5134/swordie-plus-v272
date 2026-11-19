@@ -31,8 +31,12 @@ public class MobRequestResult {
         }
     }
 
-    /** Move mode of a move order: the reader turns the mob left for 1 (and 11, 12), right for 2 (and 13, 14). */
+    /**
+     * Move mode of a move order: the reader turns the mob left for 1 (and 11, 12), right for 2 (and 13, 14); GMS
+     * sends 0 when a walking boss stops (Lotus, Quanah World Bosses 22:33:06.198).
+     */
     public enum MoveMode {
+        STOP(0),
         LEFT(1),
         RIGHT(2);
 

@@ -41,6 +41,9 @@ public class TemporaryStatManager {
     public final Map<CharacterTemporaryStat, List<Option>> currentStats = new ConcurrentHashMap<>();
     public final Map<CharacterTemporaryStat, List<Option>> newStats = new ConcurrentHashMap<>();
     private boolean silentSet;
+    /** The client's value at enter-game (272 0x145ee8b20 sets ctx+0x51f4 to 1). */
+    private static final byte CLIENT_STAT_COUNT_AT_ENTRY = 1;
+    private volatile byte clientStatCount = CLIENT_STAT_COUNT_AT_ENTRY;
     public final Map<CharacterTemporaryStat, List<Option>> removedStats = new ConcurrentHashMap<>();
     private final Set<Option> freshOptions = Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
 
@@ -332,6 +335,11 @@ public class TemporaryStatManager {
     }
 
     public void removeIndieStat(CharacterTemporaryStat cts, Option option) {
+        removeIndieStat(cts, option, true);
+    }
+
+    /** Takes one indie option off; endSummons false leaves the summons it shows on the field, and linked to it. */
+    public void removeIndieStat(CharacterTemporaryStat cts, Option option, boolean endSummons) {
         synchronized (statLock) {
             // the timer and the client's expiry notice can both reach the same option; only the first removes it
             List<Option> held = getCurrentStats().get(cts);
@@ -350,20 +358,22 @@ public class TemporaryStatManager {
             }
         }
 
-        Summon summon = option.summon;
-        if (summon != null && !SkillConstants.isExplodeOnDeathSummon(summon.getSkillID())) {
-            if (summon.getField() != null) {
-                summon.getField().removeSummon(summon);
+        if (endSummons) {
+            Summon summon = option.summon;
+            if (summon != null && !SkillConstants.isExplodeOnDeathSummon(summon.getSkillID())) {
+                if (summon.getField() != null) {
+                    summon.getField().removeSummon(summon);
+                }
+                option.summon = null;
             }
-            option.summon = null;
-        }
 
-        for (var sum : option.summons) {
-            if (sum != null && sum.getField() != null) {
-                sum.getField().removeSummon(sum);
+            for (var sum : option.summons) {
+                if (sum != null && sum.getField() != null) {
+                    sum.getField().removeSummon(sum);
+                }
             }
+            option.summons = new ArrayList<>();
         }
-        option.summons = new ArrayList<>();
 
         sendResetStatPacket();
 
@@ -1555,6 +1565,15 @@ public class TemporaryStatManager {
         }
     }
 
+    /** The count byte the client last got in a TEMPORARY_STAT_SET or _RESET; STAT_CHANGED repeats it unchanged. */
+    public byte getClientStatCount() {
+        return clientStatCount;
+    }
+
+    public void setClientStatCount(byte clientStatCount) {
+        this.clientStatCount = clientStatCount;
+    }
+
     public boolean isSilentSet() {
         return silentSet;
     }
@@ -1573,7 +1592,7 @@ public class TemporaryStatManager {
                     boolean silent = silentSet || V271LocalStats.isSilent(newStats.keySet());
                     getChr().write(WvsContext.temporaryStatSet(this));
                     if (!silent) {
-                        getChr().write(WvsContext.statChangePoint(getChr().nextStatChangePoint()));
+                        getChr().write(WvsContext.statChangePoint(getChr(), getChr().nextStatChangePoint()));
                     }
                 } else {
                     clearNewStats();
@@ -1590,7 +1609,7 @@ public class TemporaryStatManager {
         }
         writeClientOnlyReset(List.of(cts));
         if (!V271LocalStats.isSilent(List.of(cts))) {
-            chr.write(WvsContext.statChangePoint(chr.nextStatChangePoint()));
+            chr.write(WvsContext.statChangePoint(chr, chr.nextStatChangePoint()));
         }
     }
 
@@ -1628,7 +1647,7 @@ public class TemporaryStatManager {
 
                 chr.write(localPacket);
                 if (!silent) {
-                    chr.write(WvsContext.statChangePoint(chr.nextStatChangePoint()));
+                    chr.write(WvsContext.statChangePoint(chr, chr.nextStatChangePoint()));
                 }
                 var copy = chr.getCopy();
                 if (remoteSees && copy != null) {

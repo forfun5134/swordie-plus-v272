@@ -245,7 +245,7 @@ public final class V271MatrixTransactions {
             for(var item:added)chr.write(WvsContext.inventoryOperation(true,false,InventoryOperation.Add,(short)item.getBagIndex(),(byte)-1,0,item));
             for(var skill:skills.values())chr.write(WvsContext.changeSkillRecordResult(skill));
             chr.write(WvsContext.message(MessagePacket.questRecordExMessage(pointQuest)));
-            if(money!=null)chr.write(WvsContext.statChanged(Map.of(Stat.money,money),false));
+            if(money!=null)chr.write(WvsContext.statChanged(chr, Map.of(Stat.money,money),false));
         }
     }
     private static void quarantine(Char chr){CharacterMutation.quarantine(chr);if(chr.getClient()!=null)chr.getClient().close();}

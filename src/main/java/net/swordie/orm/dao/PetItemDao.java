@@ -69,6 +69,7 @@ public class PetItemDao implements SworDao<PetItem> {
                 petItem.getPowerCrystalInfo() == null ? null : petItem.getPowerCrystalInfo().getPlayerCount(),
                 petItem.getPowerCrystalInfo() == null ? null : petItem.getPowerCrystalInfo().getPrice(),
                 petItem.getPowerCrystalInfo() == null ? null : FileTimeConverter.toDbColumn(petItem.getPowerCrystalInfo().getObtainedDate()),
+                petItem.isPositionLocked(),
 
                 // PetItem
                 petItem.getName(),

@@ -405,6 +405,12 @@ public final class MobPatternDriver {
         return st == null ? 0 : st.runAt;
     }
 
+    /** True while the mob's last started pattern run has not reached its expected end. */
+    public static boolean isRunning(Mob mob, long now) {
+        State st = mob.getPatternState();
+        return st != null && now < st.runEndsAt;
+    }
+
     /**
      * Sum of the pattern's Action group animations (subAction 0, from Mob.wz) plus slack, capped. Without Action
      * groups (patterns without tool data): Info/lifeTime.

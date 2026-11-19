@@ -1,0 +1,56 @@
+# Boxes holding a weapon and an armor set for the opener's class (ClassEquipmentBoxes): the weapon is the first row the
+# class can use (EquipDropFilter), a weapon of the type it holds first; the armor is the first set it can wear whole.
+# 2435742 Lv. 30 Equipment Box (Tera Burning gift): GMS's contents are in no v272 log, so these are the Lv. 30 gear of
+# consume_2433956 (custom), with the classes it missed added from Character.wz (reqLevel 30, no info/only).
+box	part	items	note
+2435742	weapon	1302008	Gladius (one-handed sword)
+2435742	weapon	1402002	Scimitar (two-handed sword)
+2435742	weapon	1312005	Fireman's Axe (one-handed axe)
+2435742	weapon	1412006	Blue Axe (two-handed axe)
+2435742	weapon	1322014	War Hammer (one-handed blunt weapon)
+2435742	weapon	1422001	Mithril Maul (two-handed blunt weapon)
+2435742	weapon	1442080	Steel Polearm (polearm)
+2435742	weapon	1432002	Forked Spear (spear)
+2435742	weapon	1542002	Iron Guardian (katana)
+2435742	weapon	1232002	Dim Memory (desperado)
+2435742	weapon	1582001	Hand Crusher (arm cannon)
+2435742	weapon	1213001	Honor (bladecaster)
+2435742	weapon	1215002	Honed Sword (Ren's sword)
+2435742	weapon	1433002	Starry Gram (gram)
+2435742	weapon	1382092	Circle-Winded Staff (staff)
+2435742	weapon	1372180	Pearl Maple Wand (wand)
+2435742	weapon	1212002	Golden Shine (shining rod)
+2435742	weapon	1262001	Trial Psy-limiter (psy-limiter)
+2435742	weapon	1252002	Larimar Memorial Staff (scepter)
+2435742	weapon	1254003	Triple Spirit Walker Fan (fan)
+2435742	weapon	1552002	Triple Fan (fan)
+2435742	weapon	1282001	Matis Lucent Gauntlet (lucent gauntlet)
+2435742	weapon	1253001	Starry Celestial Light (celestial light)
+2435742	weapon	1216002	Chartula Trahens (dominium)
+2435742	weapon	1452005	Ryden (bow)
+2435742	weapon	1462102	Swift Raven Crossbow (crossbow)
+2435742	weapon	1522004	Twin Angels (dual bowguns)
+2435742	weapon	1592001	Assur Ancient Bow (ancient bow)
+2435742	weapon	1214001	Humble Sting (whispershot)
+2435742	weapon	1332133	Swift Thief Dagger (dagger)
+2435742	weapon	1342001	Guardian Katara (katara)
+2435742	weapon	1362005	Rouge Way (cane)
+2435742	weapon	1472008	Steel Guards (claw)
+2435742	weapon	1242002	Ridge Cutter (energy sword)
+2435742	weapon	1272001	De Venus (chain)
+2435742	weapon	1292001	White Ritual Fan (ritual fan)
+2435742	weapon	1404001	Fellum Aquila (chakram)
+2435742	weapon	1492113	Cold Mind (gun)
+2435742	weapon	1482004	Prime Hands (knuckle)
+2435742	weapon	1532004	Heavy Artillery (hand cannon)
+2435742	weapon	1222002	Pink Haze (soul shooter)
+2435742	weapon	1403001	Disciple's Martial Brace (martial brace)
+2435742	armor	1002023,1072041,1082005,1040021,1060016	warrior, male
+2435742	armor	1002023,1072041,1082005,1041022,1061016	warrior, female
+2435742	armor	1002037,1072078,1082053,1050027	magician, male
+2435742	armor	1002037,1072078,1082053,1051003	magician, female
+2435742	armor	1002161,1072079,1082048,1040069,1060185	bowman, male
+2435742	armor	1002161,1072079,1082048,1041056,1061052	bowman, female
+2435742	armor	1002175,1072033,1082042,1040057,1060043	thief, male
+2435742	armor	1002175,1072033,1082042,1041047,1061043	thief, female
+2435742	armor	1002622,1072294,1082365,1052107	pirate

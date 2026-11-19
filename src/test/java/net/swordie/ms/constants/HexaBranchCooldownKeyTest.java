@@ -1,11 +1,15 @@
 package net.swordie.ms.constants;
 
 import net.swordie.ms.client.jobs.Job;
+import net.swordie.ms.client.jobs.Zero;
+import net.swordie.ms.client.jobs.shine.ErelLight;
 import net.swordie.ms.client.jobs.common.HexaSkillHandler;
+import net.swordie.ms.client.jobs.flora.Adele;
+import net.swordie.ms.client.jobs.resistance.demon.Lethe;
 import org.junit.Assert;
 import org.junit.Test;
 
-/** HEXA branch skills (50000.img 500001xxx) are on the cooldown of the 5th job skill they replace, as the client keeps it. */
+/** HEXA skills are on the cooldown of the skill they replace, as the client keeps it. */
 public class HexaBranchCooldownKeyTest {
 
     /** HEXA branch skill and its base, as the 272 client maps them (0x14122a110). */
@@ -60,18 +64,48 @@ public class HexaBranchCooldownKeyTest {
             {500001136, 400001101}
     };
 
+    /** Job HEXA skill and the skill it replaces, as the 272 client maps them (0x141225450). */
+    private static final int[][] CLIENT_JOB_BASES = {
+            {Adele.HEXA_IMPALE, Adele.IMPALE},
+            {Lethe.HEXA_EDICT_RAMPAGE, Lethe.EDICT_RAMPAGE},
+            {Lethe.HEXA_EDICT_DREAD_ADVANCE, Lethe.EDICT_DREAD_ADVANCE}
+    };
+
+    /** HEXA skill and the skill whose changeSkill quickslot holds it, the client's fallback key (0x1411bef00). */
+    private static final int[][] QUICKSLOT_CHANGE_BASES = {
+            {Zero.HEXA_GIGA_CRASH, Zero.GIGA_CRASH},
+            {Zero.HEXA_WIND_CUTTER, Zero.WIND_CUTTER},
+            {Zero.HEXA_SPIN_DRIVER_STAGE, Zero.SPIN_DRIVER_STAGE},
+            {Zero.HEXA_ROLLING_CROSS, Zero.ROLLING_CROSS},
+            {Zero.HEXA_FLASH_CUT, Zero.FLASH_CUT},
+            {Zero.HEXA_FLASH_ASSAULT, Zero.FLASH_ASSAULT},
+            {ErelLight.SHINE_FURY_OF_ROAN_ONE, ErelLight.FURY_OF_ROAN},
+            {ErelLight.SHINE_STING_OF_ROAN_ONE, ErelLight.STING_OF_ROAN}
+    };
+
+    @Test
+    public void quickslotChangedSkillsUseTheBaseKey() {
+        for (int[] pair : QUICKSLOT_CHANGE_BASES) {
+            Assert.assertEquals("key of " + pair[0], pair[1], SkillConstants.getCorrectCooltimeSkillID(pair[0]));
+        }
+    }
+
     @Test
     public void everyClientPairUsesTheBaseKey() {
-        for (int[] pair : CLIENT_BASES) {
-            Assert.assertEquals("key of " + pair[0], pair[1], SkillConstants.getCorrectCooltimeSkillID(pair[0]));
-            Assert.assertEquals("base of " + pair[0], pair[1], SkillConstants.getHexaBranchBaseSkill(pair[0]));
+        for (int[][] table : new int[][][]{CLIENT_BASES, CLIENT_JOB_BASES}) {
+            for (int[] pair : table) {
+                Assert.assertEquals("key of " + pair[0], pair[1], SkillConstants.getCorrectCooltimeSkillID(pair[0]));
+                Assert.assertEquals("base of " + pair[0], pair[1], SkillConstants.getHexaBranchBaseSkill(pair[0]));
+            }
         }
     }
 
     @Test
     public void theCooldownTimeComesFromTheHexaSkill() {
-        for (int[] pair : CLIENT_BASES) {
-            Assert.assertEquals(pair[0], SkillConstants.getCooltimeTimeSkillID(pair[0]));
+        for (int[][] table : new int[][][]{CLIENT_BASES, CLIENT_JOB_BASES}) {
+            for (int[] pair : table) {
+                Assert.assertEquals(pair[0], SkillConstants.getCooltimeTimeSkillID(pair[0]));
+            }
         }
         Assert.assertEquals(Job.CONVERSION_OVERDRIVE, SkillConstants.getCooltimeTimeSkillID(Job.CONVERSION_OVERDRIVE));
         Assert.assertEquals(Job.ERDA_SHOWER, SkillConstants.getCooltimeTimeSkillID(Job.ERDA_FOUNTAIN));

@@ -1,9 +1,12 @@
 package net.swordie.ms.client.character.challenger;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.CharacterStat;
+import net.swordie.ms.client.character.avatar.AvatarData;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
 import org.junit.Test;
+import org.mockito.Mockito;
 
 import java.util.Set;
 
@@ -51,5 +54,19 @@ public class ChallengerGoalsTest {
         wear(chr, SACRED_SYMBOL + 1, 9);
         assertTrue(ChallengerGoals.reached(chr, "sacred_total", "20"));
         assertFalse(ChallengerGoals.reached(chr, "genesis", "1"));
+    }
+
+    @Test
+    public void combatPowerGoalsReadTheServerEstimateNotTheClientReport() {
+        CharacterStat cs = new CharacterStat(false);
+        AvatarData avatar = Mockito.mock(AvatarData.class);
+        Mockito.when(avatar.getCharacterStat()).thenReturn(cs);
+        Char chr = Mockito.mock(Char.class);
+        Mockito.when(chr.getAvatarData()).thenReturn(avatar);
+        Mockito.when(chr.getCombatPower()).thenCallRealMethod();
+        cs.setCombatPower(2_000, System.currentTimeMillis());
+        cs.setReportedCombatPower(1_000_000_000_000L);
+        assertTrue(ChallengerGoals.reached(chr, "combat_power", "2000"));
+        assertFalse(ChallengerGoals.reached(chr, "combat_power", "2001"));
     }
 }

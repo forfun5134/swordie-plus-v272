@@ -73,6 +73,7 @@ public class RebirthStartSkillsTest {
     }
 
     @Test public void everyCreatableClassGetsItsCreationSkillsBackAtLevelZero() {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         int checked = 0;
         int withSkills = 0;
@@ -114,6 +115,7 @@ public class RebirthStartSkillsTest {
     }
 
     @Test public void aMissingStartSkillIsAddedAndAnotherClassesAreNotGiven() {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         Char kaiser = player(0);
         kaiser.setJob(6100);

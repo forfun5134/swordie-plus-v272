@@ -1,5 +1,5 @@
 # Monster Park Extreme (951000000 portal in03): opens the Extreme window (Enter / Auto-Matching come back as
-# USER_RUN_SCRIPT 97). Lv. 260+, party of 1-4, one clear per character and two per world each week.
+# USER_RUN_SCRIPT 99). Lv. 260+, party of 1-4, one clear per character and two per world each week.
 try:
     from net.swordie.ms.client.character import MonsterParkExtreme
 except ImportError:

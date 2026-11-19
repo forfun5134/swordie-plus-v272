@@ -5,9 +5,12 @@ NEXT_STAGE = {
     302050200: 302050300,
 }
 
-if sm.hasMobsInField():
+next_stage = NEXT_STAGE.get(sm.getFieldID())
+if next_stage is None:
+    pass  # the character left the stage before this portal script ran
+elif sm.hasMobsInField():
     chr.write(UserPacket.scriptProgressMessage("Eliminate all monsters and chase down the White Mage."))
     sm.systemMessage("Please eliminate all monsters in the field first.")
 else:
-    sm.warp(NEXT_STAGE[sm.getFieldID()], 0)
+    sm.warp(next_stage, 0)
 sm.dispose()

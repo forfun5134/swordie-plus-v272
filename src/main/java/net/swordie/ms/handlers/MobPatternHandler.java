@@ -4,9 +4,12 @@ import net.swordie.ms.life.mob.MobPatternDriver;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.handlers.header.InHeader;
+import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.handlers.life.modules.MobModule;
+import net.swordie.ms.life.DeathType;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Util;
@@ -62,6 +65,11 @@ public class MobPatternHandler {
     private static final Set<Integer> ZONE_HIT_PATTERNS = Set.of(104100005, 104101005);
     // 272 0x1404069f0: the zone these runs leave lasts to their deadline 0; 0x141ebabb0 checks it has passed
     private static final Set<Integer> ZONE_TIMER_PATTERNS = Set.of(104100003, 104101003);
+    private static final int PATTERNS_PER_CATEGORY = 100000;
+    private static final int DEBRIS_CATEGORY = 1002, DEBRIS_PATTERN = 4;
+    private static final int DEBRIS_BOX_RANGE = 0, DEBRIS_AREA_RANGE = 1;
+    private static final int MAX_DEBRIS_POINTS = 100;
+    private static final int LOTUS_MINE_OFFSET = 7;
     private static final int LOG_PER_SUBTYPE = 200;
     // test.patternLogPerMob: use requests logged per mob template (0 = none)
     private static final int LOG_PER_MOB = net.swordie.ms.ServerSettings.getInt("test.patternLogPerMob", 100000);
@@ -151,7 +159,7 @@ public class MobPatternHandler {
         int groups = info == null ? 0 : info.actionCount();
         int commands = info == null ? 0 : info.commandCount();
         List<Integer> slots = legacySlots(patternId, info);
-        List<int[]> points = legacyPoints(field, patternId, info);
+        List<int[]> points = legacyPoints(mob.getPosition(), patternId, info);
         List<Integer> deadlines = legacyDeadlines(patternId, info);
         if (points.isEmpty() && patternId / 100000 == 8000 && patternId % 1000 == 3) {
             // Princess No's skill4 -> skillAfter4 vanish: with no point the client put her at 0,0, under her floor
@@ -247,24 +255,48 @@ public class MobPatternHandler {
     /**
      * Run +0xe0 (8-byte points: x, y) for a pattern without tool data. Lotus 1002 pattern 004 (phase 2 field, type
      * 369 only): callback 0x141f6c0d0 places min(SkillData/x, list size) obstacles at these points, two every
-     * SkillData/y ms, each a random look of SkillData/s. Random spots on the ground. Baldrix's zone hit
-     * ({@link #ZONE_HIT_PATTERNS}): SkillData/mobZone/offset. Everything else: empty.
+     * SkillData/y ms, each a random look of SkillData/s; GMS spreads them from the mob ({@link #debrisPoints}) around
+     * a center up to range 0 away from it. Baldrix's zone hit ({@link #ZONE_HIT_PATTERNS}):
+     * SkillData/mobZone/offset. Everything else: empty.
      */
-    static List<int[]> legacyPoints(Field field, int patternId, PatternHotfixHandler.PatternInfo info) {
+    static List<int[]> legacyPoints(Position mobAt, int patternId, PatternHotfixHandler.PatternInfo info) {
         if (info != null && !info.tool() && ZONE_HIT_PATTERNS.contains(patternId)) {
             PatternHotfixHandler.MobZone zone = info.mobZone();
             return zone == null ? List.of() : List.<int[]>of(new int[]{zone.offsetX(), zone.offsetY()});
         }
-        if (info == null || info.tool() || patternId / 100000 != 1002 || patternId % 1000 != 4) {
+        if (info == null || info.tool() || patternId / PATTERNS_PER_CATEGORY != DEBRIS_CATEGORY
+                || patternId % 1000 != DEBRIS_PATTERN || mobAt == null) {
             return List.of();
         }
-        int n = Math.min(info.skillX(), 100);
+        int[] box = info.range(DEBRIS_BOX_RANGE);
+        if (box == null) {
+            return List.of();
+        }
+        int center = mobAt.getX() + Util.getRandom(box[0], box[2]);
+        return debrisPoints(center, info);
+    }
+
+    /**
+     * GMS's debris drops (Quanah World Bosses 22:33:16.336 / 22:33:32.325, Erel Light.txt Hard): pairs
+     * outward from center, a range 0 box apart and then SkillData/z further each, left first, all at range 1's top;
+     * a drop whose box misses range 1 takes the other side's spot, and the list ends when both miss.
+     */
+    static List<int[]> debrisPoints(int center, PatternHotfixHandler.PatternInfo info) {
+        int[] box = info.range(DEBRIS_BOX_RANGE), area = info.range(DEBRIS_AREA_RANGE);
+        int step = info.skill("z");
+        if (box == null || area == null || step <= 0) {
+            return List.of();
+        }
         List<int[]> out = new ArrayList<>();
-        for (int i = 0; i < n; i++) {
-            Position at = field.getRandomPosOnWalkableFoothold(40, true);
-            if (at != null) {
-                out.add(new int[]{at.getX(), at.getY()});
+        for (int k = 0; out.size() < MAX_DEBRIS_POINTS; k++) {
+            int left = center + box[0] - step * k, right = center + box[2] + step * k;
+            boolean leftIn = left + box[2] >= area[0] && left + box[0] <= area[2];
+            boolean rightIn = right + box[2] >= area[0] && right + box[0] <= area[2];
+            if (!leftIn && !rightIn) {
+                break;
             }
+            out.add(new int[]{leftIn ? left : right, area[1]});
+            out.add(new int[]{rightIn ? right : left, area[1]});
         }
         return out;
     }
@@ -284,8 +316,19 @@ public class MobPatternHandler {
      * SkillData/summon of a pattern without tool data: the client only plays the effect, the mobs come from the
      * server. count mobs per entry at distinct positions from its list; not while that many of it are alive. With
      * summon/randomCount, only that many entries (picked at random) come out. onlyViewMob props without a Mob.wz
-     * removeAfter leave when the pattern ends (Info/lifeTime).
+     * removeAfter leave when the pattern ends (Info/lifeTime). Lotus's mines blow up after their Mob.wz removeAfter
+     * (GMS: leave type 2 about 5.3 s after they came, Quanah World Bosses 22:32:08.007 -> 22:32:13.327); other
+     * bosses' summons have no log of it yet.
      */
+    public static boolean isLotusMine(int templateId) {
+        for (int base : BossConstants.LOTUS_V265_MOB_BASE) {
+            if (templateId == base + LOTUS_MINE_OFFSET) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static String summon(Field field, Mob boss, PatternHotfixHandler.PatternInfo info) {
         if (!SUMMONS || info.summons().isEmpty()) {
             return "";
@@ -311,6 +354,14 @@ public class MobPatternHandler {
                 Mob m = field.spawnMob(s.mobId(), at[0], at[1], false, 0);
                 if (m != null) {
                     n++;
+                    long fuse = isLotusMine(m.getTemplateId()) ? m.selfDestructionDelayMs() : 0;
+                    if (fuse > 0) {
+                        EventManager.addEvent(() -> {
+                            if (m.getField() == field && field.getMobs().contains(m)) {
+                                m.selfDestruct(DeathType.EXPLODE);
+                            }
+                        }, fuse);
+                    }
                     if (s.onlyView() && info.lifeTimeMs() > 0 && m.getMobInfo().getRemoveAfter() <= 0) {
                         net.swordie.ms.handlers.executors.EventManager.addEvent(() -> {
                             if (m.isAlive() && m.getField() == field) {

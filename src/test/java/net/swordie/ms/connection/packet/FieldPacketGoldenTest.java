@@ -178,7 +178,8 @@ public class FieldPacketGoldenTest {
         assertBytes("A9016D", FieldPacket.showUnknownEnchantFailResult((byte) 1));
         assertBytes("A901320100", FieldPacket.scrollUpgradeDisplay(true, Collections.emptyList()));
         assertBytes("A90165030000004C441F000000000000010001", FieldPacket.showScrollUseResult(3, 2049100, 1, true));
-        assertBytes("A9016FFBFFFFFF", FieldPacket.showTraceRestorationResult(-5));
+        assertBytes("A9016FFBFFFFFF00", FieldPacket.showTraceRestorationResult(-5, (byte) 0));
+        assertBytes("A90170", FieldPacket.showTraceRestorationFail());
     }
 
     /** Spell Trace window entries as ItemConstants lists them: two normal scrolls, Innocence and Clean Slate. */

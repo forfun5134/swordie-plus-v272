@@ -1,10 +1,13 @@
 package net.swordie.ms.client.character;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import java.sql.*;
 import java.util.UUID;
 
 /** A scoped JDBC commit and receipt; callers own validation, snapshots and post-commit publication. */
 public final class EconomicTransaction {
+    private static final Logger log=LogManager.getLogger();
     public interface Connections { Connection open() throws SQLException; }
     public interface Work { void apply(Connection connection) throws SQLException; }
     public enum Outcome { COMMITTED, ALREADY_COMMITTED, ROLLED_BACK, UNKNOWN }
@@ -30,12 +33,14 @@ public final class EconomicTransaction {
                 return Outcome.COMMITTED;
             }catch(SQLException e) {
                 try{c.rollback();}catch(SQLException ignored){}
+                log.warn("Transaction {} {} failed (committing={})",scope,operation,committing,e);
                 if(!committing)return Outcome.ROLLED_BACK;
             }catch(RuntimeException e) {
                 try{c.rollback();}catch(SQLException rollback){e.addSuppressed(rollback);}
                 throw e;
             }
         }catch(SQLException e) {
+            log.warn("Transaction {} {} could not use its connection (committing={})",scope,operation,committing,e);
             if(!committing)return Outcome.ROLLED_BACK;
         }
         // The scope row serializes reconciliation behind a possibly still-running original commit.
@@ -45,7 +50,7 @@ public final class EconomicTransaction {
             String recorded=receipt(c,scope,operation);
             c.rollback();
             return recorded==null?Outcome.ROLLED_BACK:recorded.equals(attempt)?Outcome.COMMITTED:Outcome.ALREADY_COMMITTED;
-        }catch(SQLException e){return Outcome.UNKNOWN;}
+        }catch(SQLException e){log.warn("Transaction {} {} outcome unknown",scope,operation,e);return Outcome.UNKNOWN;}
     }
 
     private static void lock(Connection c,String scope) throws SQLException {

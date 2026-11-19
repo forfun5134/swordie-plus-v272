@@ -19,5 +19,5 @@ BOSSES = {
     328036000: [2600715, -245, -140], 329014000: [2600911, -1125, -510], 329024000: [2600910, -1125, -510],
 }
 b = BOSSES.get(sm.getFieldID())
-if b is not None and chr.getField().getLifeByTemplateId(b[0]) is None:
+if b is not None and field.getLifeByTemplateId(b[0]) is None:
     sm.spawnMob(b[0], b[1], b[2], False)

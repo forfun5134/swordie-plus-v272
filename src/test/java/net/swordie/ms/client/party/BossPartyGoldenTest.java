@@ -1,5 +1,10 @@
 package net.swordie.ms.client.party;
 
+import net.swordie.ms.enums.WorldId;
+import net.swordie.ms.world.World;
+import net.swordie.ms.world.WorldType;
+import net.swordie.ms.mockutil.StandInDatabase;
+import org.junit.Rule;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.ActivityPoints;
 import net.swordie.ms.client.character.BroadcastMsg;
@@ -17,6 +22,8 @@ import java.lang.reflect.Field;
 
 /** The solo party of a boss entry, against the Easy Zakum entry. */
 public class BossPartyGoldenTest {
+
+    @Rule public StandInDatabase database = new StandInDatabase();
 
     private static final int CHAR_ID = 0x00D3D6DD;
     private static final int PARTY_ID = 0x000E2B63;
@@ -106,6 +113,7 @@ public class BossPartyGoldenTest {
         party.setName("Kananazy's Party");
         party.setAppliable(true);
         party.setKey(KEY);
+        party.setWorld(new World(WorldId.Kronos, "Kronos", 0, "", 100, 100, 0, 0, false, WorldType.Reboot));
         party.addPartyMember(chr);
         return party;
     }

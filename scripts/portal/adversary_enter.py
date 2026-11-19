@@ -1,11 +1,11 @@
 # First Adversary entry: Where Will Slumbers (3005545) and the adversary_enter portal in From Whence Will Flows (410007019).
-# Official (maplestorywiki.net, GMS): Easy, Normal, Hard, Extreme; level 270, 30 minutes, 1-3 players, Adversarial Will.
+# Official (maplestorywiki.net, GMS): Easy, Normal, Hard, Extreme; level 270, 20 minutes, 1-3 players, Adversarial Will.
 from net.swordie.ms.constants import BossConstants
 from net.swordie.ms.enums import BossCooldown
 
 REQ_LEVEL = BossConstants.ADVERSARY_REQ_LEVEL
 names = BossConstants.ADVERSARY_MODE_NAMES
-# GMS v271 waiting rooms (ptBossIn starts the fight; the fight gets its 30 minutes then)
+# GMS v271 waiting rooms (ptBossIn starts the fight; the fight gets its 20 minutes then)
 WAITING = [410031500, 410031600, 410031700, 410031800]
 
 text = "#e<Boss: First Adversary>#n\r\nWill you face First Adversary?\r\n\r\n#b"
@@ -25,6 +25,6 @@ if 0 <= sel < len(names):
     elif sm.checkParty(cd, REQ_LEVEL):
         sm.setNextInstanceProperty(BossConstants.ADVERSARY_MODE_KEY, sel)
         sm.warpInstanceIn(WAITING[sel], 0, True)
-        sm.setInstanceTime(10 * 60, BossConstants.ADVERSARY_LOBBY)
         sm.setBossCooldown(cd)
+        sm.setInstanceTime(10 * 60, BossConstants.ADVERSARY_LOBBY)
 sm.dispose()

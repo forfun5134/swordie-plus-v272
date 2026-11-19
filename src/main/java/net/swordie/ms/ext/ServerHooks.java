@@ -138,6 +138,10 @@ public final class ServerHooks {
         hooks.add(h);
     }
 
+    public static void unregister(Hooks h) {
+        hooks.remove(h);
+    }
+
     /** Finds the extensions on the classpath and lets them install their hooks. */
     public static void load() {
         for (ServerExtension ext : ServiceLoader.load(ServerExtension.class)) {

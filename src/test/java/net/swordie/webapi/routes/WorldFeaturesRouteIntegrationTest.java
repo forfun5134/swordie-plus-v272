@@ -679,8 +679,10 @@ public class WorldFeaturesRouteIntegrationTest {
     @Test
     public void theServerScopeHasOnlyTheSharedSettings() throws Exception {
 
+        // a new database saves its reset zone since 70802bf48: keep it as this start read it
         db.sql("DELETE FROM " + ServerFeatures.TABLE, "INSERT INTO " + ServerFeatures.TABLE
-                + " (name, value) VALUES ('unknown_legacy_key', 'keep'), ('" + LIVE.getKey() + "', '125')");
+                + " (name, value) VALUES ('unknown_legacy_key', 'keep'), ('" + LIVE.getKey() + "', '125'), ('"
+                + RESET_TIME_ZONE.getKey() + "', '" + ServerFeatures.getAtBoot(RESET_TIME_ZONE) + "')");
         Map<String, Object> shared = features().features("server", null, session.admin);
         assertEquals("server", shared.get("scope"));
         assertEquals(List.of(RESET_TIME_ZONE.getKey(), AUTOSAVE_MINUTES.getKey(), CONNECTION_IDLE_SECONDS.getKey(),

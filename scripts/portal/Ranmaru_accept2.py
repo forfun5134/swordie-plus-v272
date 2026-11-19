@@ -21,8 +21,8 @@ else:
         elif sm.checkParty(BossCooldown.Ranmaru, 120):
             sm.setNextInstanceDeathCount(10)
             sm.warpInstanceIn(BossConstants.RANMARU_NORMAL_MAP, 0, True)
-            sm.setInstanceTime(60 * 60)
             sm.setBossCooldown(BossCooldown.Ranmaru)
+            sm.setInstanceTime(60 * 60)
     elif response == 1:
         if sm.getParty() is None:
             sm.createSoloParty()
@@ -33,5 +33,5 @@ else:
             sm.setQRValue(BossConstants.RANMARU_HARD_RECORD, BossConstants.RANMARU_HARD_RECORD_VALUE)
             sm.setNextInstanceDeathCount(5)
             sm.warpInstanceIn(BossConstants.RANMARU_HARD_MAP, 0, True)
-            sm.setInstanceTime(60 * 60)
             sm.setBossCooldown(BossCooldown.RanmaruHard)
+            sm.setInstanceTime(60 * 60)

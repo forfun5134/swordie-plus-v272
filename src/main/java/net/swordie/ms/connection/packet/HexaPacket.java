@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.hexa.HexaErdaConversion;
 import net.swordie.ms.client.character.hexa.HexaMessage;
 import net.swordie.ms.client.character.hexa.HexaModule;
 import net.swordie.ms.client.character.hexa.HexaSkill;
+import net.swordie.ms.client.character.hexa.SolErdaItemUseResult;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.constants.HexaConstants;
 import net.swordie.ms.handlers.header.OutHeader;
@@ -30,6 +31,12 @@ public class HexaPacket {
     public static OutPacket activationResult(boolean success) {
         OutPacket outPacket = new OutPacket(OutHeader.HEXA_MATRIX_ACTIVATION_RESULT);
         outPacket.encodeByte(success);
+        return outPacket;
+    }
+
+    public static OutPacket itemUseResult(SolErdaItemUseResult result, int energy) {
+        OutPacket outPacket = new OutPacket(OutHeader.HEXA_MATRIX_ITEM_USE_RESULT);
+        result.encode(outPacket, energy);
         return outPacket;
     }
 

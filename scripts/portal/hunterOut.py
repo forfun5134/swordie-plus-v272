@@ -20,33 +20,15 @@ maps = {
     931050431 : 270010500,
     931050432 : 270020500,
     931050433 : 270030500,
-    931050435 : 261010103,
-    931050417 : 261020500,
-    931050424 : 261020200,
-    931050419 : 240010200,
-    931050420 : 240010600,
-    931050426 : 240020101,
-    931050425 : 240020401,
-    931050422 : 240020200,
-    931050413 : 220040200,
-    931050428 : 211041400,
-    931050436 : 250010502,
-    931050418 : 251010500,
-    931050427 : 220080000,
-    931050429 : 230040410,
-    931050430 : 240040400,
-    931050431 : 270010500,
-    931050432 : 270020500,
-    931050433 : 270030500,
     931050414 : 221040400, # Zeno's Field -> Kulan Field V
-
 }
 MYSTIC_GATE = 9073008
 sm.setSpeakerID(MYSTIC_GATE)
 response = sm.sendAskYesNo("Exit the Mystic Gate?")
 
 if response:
-    if sm.getFieldID() in maps:
-        sm.warpInstanceOut(maps[sm.getFieldID()], 0)
+    out = maps.get(sm.getFieldID())
+    if out is not None:
+        sm.warpInstanceOut(out, 0)
     else:
         sm.warpInstanceOut(sm.getReturnField(), 0)

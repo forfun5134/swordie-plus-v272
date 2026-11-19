@@ -13,9 +13,8 @@ shamanDict = {
     105020400: (5, "000001") # Cave Exit
 }
 
-if sm.hasQuest(shooEvil):
-    # Which map's rock is the user interacting with?
-    shamanEntry = shamanDict[sm.getFieldID()]
+shamanEntry = shamanDict.get(sm.getFieldID())
+if shamanEntry is not None and sm.hasQuest(shooEvil):
     shamanIndex = shamanEntry[0]
     # Did the user just start the quest, or have they already placed a charm on a rock elsewhere?
     shamanStatus = sm.getQRValue(shooEvil)

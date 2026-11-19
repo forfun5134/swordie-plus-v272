@@ -4,8 +4,10 @@ import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.quest.progress.QuestProgressRequirement;
 import net.swordie.ms.connection.db.BatchQueryHolder;
+import net.swordie.ms.connection.db.DatabaseException;
 import net.swordie.ms.connection.db.DatabaseManager;
 import net.swordie.ms.connection.db.QueryHolder;
+import net.swordie.ms.connection.db.UnitOfWork;
 import net.swordie.ms.connection.db.converters.FileTimeConverter;
 import net.swordie.ms.enums.QuestStatus;
 import org.apache.logging.log4j.LogManager;
@@ -16,7 +18,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 
 public class QuestDao implements SworDao<Quest> {
@@ -68,18 +70,6 @@ public class QuestDao implements SworDao<Quest> {
         return queryHolder;
     }
 
-    public void delete(Quest quest) {
-        if (quest == null) {
-            log.debug("Trying to delete a null quest");
-            return;
-        }
-        if (quest.getId() == 0) {
-            return; // never saved: no row to delete
-        }
-        DatabaseManager.executeQuery("DELETE FROM quests WHERE ID = ?", quest.getId());
-    }
-
-
     @Override
     public Quest fromResultSet(ResultSet resultSet, String alias) {
         Quest q = null;
@@ -114,16 +104,55 @@ public class QuestDao implements SworDao<Quest> {
         return saveDatas;
     }
 
+    /** Writes only these quests of the manager: records changed on a character that isn't saved now. */
     public void saveOrUpdate(QuestManager questManager, Collection<Quest> quests) {
+        saveOrUpdate(questManager, questManager.snapshotOf(quests));
+    }
+
+    /**
+     * Writes one snapshot of the quests: the rows of quests taken out first (their requirements go with them), then
+     * the quest rows, then the requirement rows of quests whose row is written.
+     */
+    public void saveOrUpdate(QuestManager questManager, QuestManager.SaveSnapshot snapshot) {
+        deleteTakenOut(questManager, snapshot.deleted());
         var batch = new BatchQueryHolder<>();
-        var questsCopy = new HashSet<>(quests);
-        for (var q : questsCopy) {
-            batch.addQueryInfo(createQueryHolder(questManager, q));
+        for (var row : snapshot.quests()) {
+            batch.addQueryInfo(createQueryHolder(questManager, row.quest()));
         }
         DatabaseManager.executeBatchQuery(batch);
-        for (var q : questsCopy) {
-            questProgressRequirementDao.saveOrUpdate(q, q.getProgressRequirements());
+        for (var row : snapshot.quests()) {
+            if (row.quest().getId() == 0) {
+                throw new DatabaseException("quest " + row.quest().getQRKey() + " of quest manager "
+                        + questManager.getId() + " has no row for its requirements");
+            }
+            questProgressRequirementDao.saveOrUpdate(row.quest(), row.requirements());
         }
+    }
 
+    private void deleteTakenOut(QuestManager questManager, List<QuestManager.SaveSnapshot.Row> deleted) {
+        if (deleted.isEmpty()) {
+            return;
+        }
+        List<Quest> quests = deleted.stream().map(QuestManager.SaveSnapshot.Row::quest).toList();
+        UnitOfWork.onRollback(() -> questManager.deleteOnNextSave(quests));
+        int done = 0;
+        try {
+            for (var row : deleted) {
+                DatabaseManager.executeUpdate("DELETE FROM quests WHERE id = ?", row.quest().getId());
+                UnitOfWork.afterCommit(() -> unsaved(row));
+                done++;
+            }
+        } catch (RuntimeException e) {
+            questManager.deleteOnNextSave(quests.subList(done, quests.size()));
+            throw e;
+        }
+    }
+
+    /** A deleted quest's rows are gone: added back later, it is inserted again. */
+    private static void unsaved(QuestManager.SaveSnapshot.Row row) {
+        row.quest().setId(0);
+        for (var requirement : row.requirements()) {
+            requirement.setId(0);
+        }
     }
 }

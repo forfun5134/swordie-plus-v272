@@ -3,8 +3,10 @@
 # 20:47:37-20:47:46, gms-1111-v272-1111-night 2356 Channel 1 00:26:00-00:26:05, gms-1111-v272-lethe-friend 1928
 # Channel 1 19:56:40-19:56:49). Rows in the order the items are added; batch 1 comes before record 600983 ib2=1, batch 2
 # after it. items: the ids of one piece (the first the class can use), set:<Etc SetItemInfo id> (the class's weapon of
-# the set) or name:<prefix> (the class's secondary of that name). potential: the Unique lines, stat = the class's main
-# stat % (Unique tier), att = Attack Power % or Magic ATT % (Epic tier) by the main stat, else an ItemOption id.
+# the set), sets:<ids> (the first of those sets with a weapon the class can use: the Challenger weapon sets 1015
+# Warrior .. 1019 Pirate) or name:<prefix> (the class's secondary of that name). potential: the Unique lines, stat = the
+# class's main stat % (Unique tier), att = Attack Power % or Magic ATT % (Epic tier) by the main stat, else an
+# ItemOption id.
 # until: yyyyMMddHHmm on the client clock (UTC on GMS), empty = never. guide: the item's place in the Equipment Guide's armor icons.
 row	batch	kind	items	stars	potential	until	guide	note
 1	1	armor	1006531,1006532,1006533,1006534,1006535	18	stat,stat	202703092329	1	Challenger Hat
@@ -14,7 +16,7 @@ row	batch	kind	items	stars	potential	until	guide	note
 5	1	armor	1103725,1103726,1103727,1103728,1103729	18	stat,stat	202703092329	6	Challenger Cape
 6	1	armor	1082814,1082815,1082816,1082817,1082818	18	stat,stat	202703092329	4	Challenger Gloves
 7	1	armor	1152225,1152226,1152227,1152228,1152229	18	stat,stat	202703092329	7	Challenger Shoulder Accessory
-8	1	weapon	set:1016	18	30602,20291,att	202703092329	0	Challenger weapon
+8	1	weapon	sets:1015,1016,1017,1018,1019	18	30602,20291,att	202703092329	0	Challenger weapon
 9	2	totem	1202335	0		202703092329	0	Corrupted Humanoid Totem
 10	2	totem	1202336	0		202703092329	0	Contaminated Humanoid Totem
 11	2	totem	1202337	0		202703092329	0	Cursed Humanoid Totem

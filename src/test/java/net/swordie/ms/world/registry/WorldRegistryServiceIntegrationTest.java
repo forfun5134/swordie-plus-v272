@@ -19,8 +19,11 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.function.ThrowingRunnable;
+import org.junit.rules.TemporaryFolder;
 
-import java.nio.file.Path;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -37,13 +40,12 @@ import static org.junit.Assert.*;
 
 /**
  * Creating, editing, launching, closing and deleting worlds on the disposable database, each written together with
- * its game settings. Fixture: the shipped world files imported, Bera running with one character, Kronos closed with one
- * character, Aurora not launched.
+ * its game settings. Fixture: Bera, Kronos and Aurora's world files imported, Bera running with one character, Kronos
+ * closed with one character, Aurora not launched.
  */
 public class WorldRegistryServiceIntegrationTest {
     @Rule public HeroicTestDatabase db = new HeroicTestDatabase();
-
-    private static final Path SHIPPED_WORLDS = Path.of("resources", "world");
+    @Rule public TemporaryFolder folder = new TemporaryFolder();
     private static final String ADMIN = "admin";
     private static final int BERA = WorldId.Bera.getVal();
     private static final int AURORA = WorldId.Aurora.getVal();
@@ -73,7 +75,7 @@ public class WorldRegistryServiceIntegrationTest {
         }
         account(BERA, 1);
         account(KRONOS, 1);
-        SettingsRouteFixture.importWorlds(db, SHIPPED_WORLDS.toFile());
+        SettingsRouteFixture.importWorlds(db, fixtureWorlds());
         // the shared test database keeps other tests' accounts: only the fixture's worlds are kept as they say
         db.sql("DELETE FROM " + WorldRegistryStore.TABLE + " WHERE type_unverified",
                 "UPDATE " + WorldRegistryStore.TABLE + " SET first_opened_at = NULL, had_character = FALSE "
@@ -84,6 +86,18 @@ public class WorldRegistryServiceIntegrationTest {
         assertEquals(Shown.CLOSED, shown(read(KRONOS), false));
         assertTrue(read(KRONOS).hadCharacter());
         assertEquals(Shown.NOT_LAUNCHED, shown(read(AURORA), false));
+    }
+
+    /** The world files as shipped before v272 closed Bera (df62f4d1f) and added Challenger and Quanah (0ae2cdc80). */
+    private File fixtureWorlds() throws IOException {
+        File worlds = folder.newFolder("world");
+        Files.writeString(worlds.toPath().resolve("Bera.properties"),
+                "world.enabled=true\nworld.id=Bera\nworld.name=Bera\nworld.maxChannels=2\n");
+        Files.writeString(worlds.toPath().resolve("Aurora.properties"),
+                "world.enabled=false\nworld.id=Aurora\nworld.name=Aurora\nworld.maxChannels=20\n");
+        Files.writeString(worlds.toPath().resolve("Kronos.properties"),
+                "world.enabled=false\nworld.id=Kronos\nworld.name=Kronos\nworld.type=heroic\nworld.maxChannels=2\n");
+        return worlds;
     }
 
     @After

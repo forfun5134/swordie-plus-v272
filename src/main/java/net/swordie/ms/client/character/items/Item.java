@@ -32,13 +32,20 @@ import static net.swordie.ms.enums.InventoryOperation.Add;
 public class Item extends TrackedObject implements Serializable, Encodable {
 
     private static final int NO_BAG = -1;
+    /** The flag GMS gives a bag once it is opened (0x08 untradable, with 0x04), in every packet that carries the bag. */
+    private static final short OPENED_BAG_FLAG = 0x0C;
+    /** A bundle's attribute flags: none are kept for other items, as GMS sends for gachapon rewards. */
+    private static final short NO_ATTRIBUTE_FLAGS = 0;
+    /** A bundle's attribute bit the Inventory window reads as pinned (272 0x140817070). */
+    private static final short POSITION_LOCKED_FLAG = 0x1000;
     /**
-     * Packets that show a character's items whole (character data, character info) or the Cash Shop's: GMS sends 0 in
-     * the byte after the bag there and 1 where an item comes into the inventory or a shop lists it. What clears the 1
-     * on GMS is unknown.
+     * Packets that show a character's items whole (character data, character info), the Cash Shop's or a gachapon
+     * result: GMS sends 0 in the byte after the bag there and 1 where an item comes into the inventory or a shop lists
+     * it. What clears the 1 on GMS is unknown.
      */
     private static final Set<OutHeader> UNMARKED_ITEM_PACKETS = EnumSet.of(OutHeader.SET_FIELD, OutHeader.SET_CASH_SHOP,
-            OutHeader.CHARACTER_INFO, OutHeader.CASH_SHOP_CASH_ITEM_RESULT, OutHeader.CASH_SHOP_SURPRISE_ITEM_RESULT);
+            OutHeader.CHARACTER_INFO, OutHeader.CASH_SHOP_CASH_ITEM_RESULT, OutHeader.CASH_SHOP_SURPRISE_ITEM_RESULT,
+            OutHeader.GACH_RESULT);
     private static IdAssigner<Item> idAssigner;
 
     private long id;
@@ -60,6 +67,7 @@ public class Item extends TrackedObject implements Serializable, Encodable {
     private int bagItemIndex = -1; // Link item to BagItem
     private boolean forceSaveNextFlush;
     private PowerCrystal powerCrystalInfo;
+    private boolean positionLocked;
 
     public static <T extends TrackedObject> void setIdAssigner(IdAssigner<Item> idAssigner) {
         Item.idAssigner = idAssigner;
@@ -203,7 +211,8 @@ public class Item extends TrackedObject implements Serializable, Encodable {
         if (getType() == Type.ITEM) { // bundle
             outPacket.encodeInt(getQuantity()); // nQuantity (v271: 4 bytes)
             outPacket.encodeString(getOwner(), 13); // sOwner (fixed length in v265)
-            outPacket.encodeShort(0); // flag
+            outPacket.encodeShort((isBagItemOwner() ? OPENED_BAG_FLAG : NO_ATTRIBUTE_FLAGS)
+                    | (isPositionLocked() ? POSITION_LOCKED_FLAG : NO_ATTRIBUTE_FLAGS));
             outPacket.encodeByte(isWornTitle());
             if (ItemConstants.isThrowingStar(itemId) || ItemConstants.isBullet(itemId) ||
                     ItemConstants.isFamiliar(itemId) || ItemConstants.isIntensePowerCrystal(itemId) ||
@@ -278,6 +287,15 @@ public class Item extends TrackedObject implements Serializable, Encodable {
 
     public void setBagItemIndex(int bagItemIndex) {
         this.bagItemIndex = bagItemIndex;
+    }
+
+    /** Pinned with the Inventory window's lock button: sorting and gathering leave the item where it is. */
+    public boolean isPositionLocked() {
+        return positionLocked;
+    }
+
+    public void setPositionLocked(boolean positionLocked) {
+        this.positionLocked = positionLocked;
     }
 
     public boolean isBagItemOwner() {
@@ -385,7 +403,8 @@ public class Item extends TrackedObject implements Serializable, Encodable {
     public int getTransactionalHash() {
         return Objects.hash(itemId, bagIndex, cashItemSerialNumber, dateExpire, invType, type, isCash, quantity, owner, bagItemIndex,
                 inventory == null ? -1 : inventory.getId(), trunk == null ? -1 : trunk.getId(), powerCrystalInfo == null ? -1 : powerCrystalInfo.getBossId(),
-                powerCrystalInfo == null ? -1 : powerCrystalInfo.getPlayerCount(), powerCrystalInfo == null ? -1 : powerCrystalInfo.getPrice(), powerCrystalInfo == null ? -1 : powerCrystalInfo.getObtainedDate());
+                powerCrystalInfo == null ? -1 : powerCrystalInfo.getPlayerCount(), powerCrystalInfo == null ? -1 : powerCrystalInfo.getPrice(), powerCrystalInfo == null ? -1 : powerCrystalInfo.getObtainedDate(),
+                positionLocked);
 
     }
 

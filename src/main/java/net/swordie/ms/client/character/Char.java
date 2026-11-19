@@ -5,7 +5,6 @@ import net.swordie.ms.client.character.challenger.EmergencyEscape;
 import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstanceHelper;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.challenger.ChallengerMissions;
-import net.swordie.ms.client.character.familiar.FamiliarGauge;
 import net.swordie.ms.client.character.skills.vmatrix.V271MatrixTransactions;
 import net.swordie.ms.client.character.skills.vmatrix.V271SpecialNodes;
 import net.swordie.ms.client.character.union.AccountArtifactService;
@@ -96,6 +95,7 @@ import net.swordie.ms.client.jobs.legend.Evan;
 import net.swordie.ms.client.jobs.legend.Luminous;
 import net.swordie.ms.client.jobs.resistance.WildHunterInfo;
 import net.swordie.ms.client.jobs.resistance.demon.DemonAvenger;
+import net.swordie.ms.client.jobs.resistance.demon.Lethe;
 import net.swordie.ms.client.jobs.sengoku.Hayato;
 import net.swordie.ms.client.jobs.sengoku.Kanna;
 import net.swordie.ms.client.party.Party;
@@ -109,6 +109,7 @@ import net.swordie.ms.client.surprisemission.SurpriseMissionCompleter;
 import net.swordie.ms.client.surprisemission.SurpriseMissionModule;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.db.UnitOfWork;
+import net.swordie.ms.connection.db.DatabaseException;
 import net.swordie.ms.connection.packet.*;
 import net.swordie.ms.connection.packet.field.FieldBuffRulePacket;
 import net.swordie.ms.connection.packet.field.FieldEntryStates;
@@ -148,6 +149,7 @@ import net.swordie.ms.world.field.ClockPacket;
 import net.swordie.ms.world.field.modules.RuneStoneFieldModule;
 import net.swordie.ms.world.field.modules.SpineEffectFieldModule;
 import net.swordie.ms.world.field.Field;
+import net.swordie.ms.world.field.VanishPetFields;
 import net.swordie.ms.world.field.FieldInstanceType;
 import net.swordie.ms.world.field.Portal;
 import net.swordie.ms.world.field.fieldeffect.FieldEffect;
@@ -376,6 +378,9 @@ public class Char {
     private transient int extraSystemSeq;
     private transient long gaugeChangedAt = System.currentTimeMillis();
     private boolean isInvincible;
+    /** The reason id of !god's IndieNotDamaged option; no skill has it. */
+    public static final int GOD_MODE_BUFF_ID = 1;
+    private static final int GOD_MODE_SECONDS = 3600;
     /** while the Arcane River skip prompt is open (ArcaneRiverSkipModule): takes and deals no damage */
     private transient boolean skipPromptProtected;
     private transient boolean reviving;
@@ -425,6 +430,7 @@ public class Char {
     private long lastKeydownMPConsumption = 0;
     private final AtomicBoolean levelUpShockwaveReady = new AtomicBoolean(); // a level up whose Level Up! attack hasn't come in yet
     private final AtomicBoolean itemUseAnswerPending = new AtomicBoolean();
+    private final AtomicBoolean portalAreaUnlockPending = new AtomicBoolean();
     private final ItemCoolTimes itemCoolTimes = new ItemCoolTimes();
     /** GMS v272 asks for the client's state (CLIENT_STATE_CHECK) once the character is in and on this period after. */
     private static final long CLIENT_STATE_CHECK_MS = 1_800_000;
@@ -444,6 +450,7 @@ public class Char {
     private Gun gun;
     private boolean init = false; // for init stuff on migration that only has to be send upon login. not cc
     private Set<Life> transferLifes;
+    private final DeathHold deathHold = new DeathHold();
     private SurpriseMission surpriseMission;
     private HyperStatsManager hyperStatsManager;
     private Set<FirstEnterReward> firstEnterRewards;
@@ -1120,7 +1127,7 @@ public class Char {
                     removeSummons();
                     removeAffectedAreas();
                 }
-                // buffs too, as on death
+                // the old class's buffs too
                 getTemporaryStatManager().removeAllStats();
             }
             setJobHandler(handler);
@@ -1235,7 +1242,7 @@ public class Char {
         if (total > 0) {
             Map<Stat, Object> stats = new HashMap<>();
             stats.put(Stat.sp, JobConstants.isExtendSpJob(id) ? cs.getExtendSP() : (short) cs.getSp());
-            write(WvsContext.statChanged(stats));
+            write(WvsContext.statChanged(this, stats));
         }
         if (complete) {
             if (newTier >= 1 && getField() != null) {
@@ -1367,7 +1374,7 @@ public class Char {
 
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.sp, getAvatarData().getCharacterStat().getExtendSP());
-        write(WvsContext.statChanged(stats));
+        write(WvsContext.statChanged(this, stats));
     }
 
     /**
@@ -1389,7 +1396,8 @@ public class Char {
         for (Skill skill : getSkills()) {
             SkillInfo si = SkillData.getSkillInfoById(skill.getSkillId());
             // a hidden skill counts once it's learned (Luminous' path skills: Abyssal Drop, Dark Affinity)
-            if (si == null || (SkillConstants.isInvisible(si) && skill.getCurrentLevel() <= 0) || si.getHyper() > 0
+            if (si == null || skill.getSkillId() == Lethe.MAJEURE_2
+                    || (SkillConstants.isInvisible(si) && skill.getCurrentLevel() <= 0) || si.getHyper() > 0
                     || si.getHyperStat() > 0 || si.getFixLevel() > 0 || SkillData.isSpLocked(si.getSkillId())
                     || JobConstants.isBeginnerJob((short) si.getRootId())
                     || (jobLevel > 0 && !SkillConstants.isValidSkillForJobAndJobLevel(skill.getSkillId(), getJob(), jobLevel))
@@ -1438,7 +1446,7 @@ public class Char {
         if (added) {
             Map<Stat, Object> stats = new HashMap<>();
             stats.put(Stat.sp, cs.getExtendSP());
-            write(WvsContext.statChanged(stats));
+            write(WvsContext.statChanged(this, stats));
         }
         return added;
     }
@@ -1546,6 +1554,9 @@ public class Char {
         if (isPassive && isChanged) {
             addToBaseStatCache(skill);
         }
+        if (skill.getSkillId() == Lethe.MAJEURE) {
+            Lethe.synchronizeMajeure(this, true);
+        }
     }
 
     public void addSkillAndSendPacket(Skill skill) {
@@ -1566,6 +1577,9 @@ public class Char {
             }
             getSkills().remove(skill);
             skillDao.delete(skill);
+        }
+        if (skillID == Lethe.MAJEURE) {
+            Lethe.synchronizeMajeure(this, true); // a reset passive takes the hidden active with it
         }
     }
 
@@ -2012,6 +2026,9 @@ public class Char {
                 break;
             case hp:
                 cs.setHp(amount);
+                if (amount > 0) {
+                    deathHold.onAlive();
+                }
                 break;
             case mhp:
                 cs.setMaxHp(amount);
@@ -2234,7 +2251,7 @@ public class Char {
                 stats.put(charStat, getAvatarData().getCharacterStat().getExp());
                 break;
         }
-        write(WvsContext.statChanged(stats, getSubJob()));
+        write(WvsContext.statChanged(this, stats, getSubJob()));
     }
 
     /**
@@ -2262,7 +2279,7 @@ public class Char {
                 Map<Stat, Object> stats = new HashMap<>();
                 cs.setMoney(newMoney);
                 stats.put(Stat.money, newMoney);
-                write(WvsContext.statChanged(stats, exclRequest));
+                write(WvsContext.statChanged(this, stats, exclRequest));
                 if (amount < 0) {
                     ProgressionLog.onMesosSpent(this, money - newMoney);
                 }
@@ -2966,6 +2983,9 @@ public class Char {
         if (toField == null) {
             return;
         }
+        if (currentField != null && getScriptManager() != null) {
+            getScriptManager().endSceneOnFieldLeave(currentField.getId());
+        }
         setInTrunk(false); // a storage window doesn't survive a map change
         clearPendingEnhancementChoices(); // pending picks do not survive map transitions
 
@@ -3136,12 +3156,12 @@ public class Char {
     /** The length a TimerInfoEx (Mu Lung Dojo) clock counts from, in seconds. */
     private static final int DOJO_CLOCK_SECONDS = 901;
 
-    /** The instance's clock on entering one of its maps: the Tower of Oz bar, or the clock it runs. */
-    private void sendInstanceClock(Instance instance) {
+    /** The instance's clock on entering one of its maps: the Tower of Oz bar, or the clock it runs (GMS rounds up). */
+    public void sendInstanceClock(Instance instance) {
         if (FieldConstants.isTowerOfOzField(getFieldID())) {
             write(CUIHandler.towerOfOzUpdate(FieldConstants.isTowerOfOzRestField(getFieldID()), (int) instance.getRemainingTime(), (int) instance.getProperty(OzConstants.MAX_TIME) * 1000));
         } else if (instance.getClockPacket() != null && instance.getClockPacket().getClockType() == ClockType.SecondsClock) {
-            write(FieldPacket.clock(ClockPacket.secondsClock((int) (instance.getRemainingTime() / 1000))));
+            write(FieldPacket.clock(ClockPacket.secondsClock((int) Math.ceil(instance.getRemainingTime() / 1000.0))));
         } else if (instance.getClockPacket() != null && instance.getClockPacket().getClockType() == ClockType.ElapsedTimer) {
             write(FieldPacket.clock(instance.elapsedClock()));
         } else if (instance.getClockPacket() != null && instance.getClockPacket().getClockType() == ClockType.TimerInfoEx) {
@@ -3415,14 +3435,19 @@ public class Char {
     }
 
     private Set<Life> removeSummons() {
-        Set<Life> mySummons = new HashSet<>();
+        // as GMS: leave type 4, and none of the summon's own end effects; it comes along or its buff ends
+        return new HashSet<>(removeSummons(LeaveType.CHANGE_FIELD));
+    }
+
+    /** Takes the character's summons off the field without ending them (their time and stats stay). */
+    Set<Summon> removeSummons(LeaveType leaveType) {
+        Set<Summon> mySummons = new HashSet<>();
         var field = getField();
         var fieldSummons = new HashSet<>(field.getSummons());
         // also includes NW's bats
         for (var summon : fieldSummons) {
             if (summon.hasChrAsOwner(this)) {
-                // as GMS: leave type 4, and none of the summon's own end effects; it comes along or its buff ends
-                field.broadcastPacket(Summoned.summonedRemoved(summon, LeaveType.CHANGE_FIELD));
+                field.broadcastPacket(Summoned.summonedRemoved(summon, leaveType));
                 field.removeLife(summon.getObjectId());
                 summon.resetObjectId();
                 mySummons.add(summon);
@@ -3475,6 +3500,7 @@ public class Char {
         ItemEffectSetting.refreshLook(this);
         toField.addChar(this);
         BypassKeys.sendExpiry(this, BypassKeys.expire(this));
+        CombatPower.askClientAfterEntry(this);
     }
 
     private final ClientFieldLoad clientFieldLoad = new ClientFieldLoad();
@@ -3779,7 +3805,7 @@ public class Char {
             cs.setExp(0L);
             stats.put(Stat.exp, 0L);
         }
-        write(WvsContext.statChanged(stats));
+        write(WvsContext.statChanged(this, stats));
         if (eii != null && !messageFirst) {
             write(WvsContext.message(MessagePacket.incExpMessage(eii)));
         }
@@ -3807,6 +3833,37 @@ public class Char {
         ContentsGuideRewards.send(this);
         ActivityPoints.onLevelUp(this);
         LevelUpRecords.addHonor(this);
+    }
+
+    /**
+     * Sets the level at once (GM and test jumps): every level's job stats, then one STAT_CHANGED with EXP 0, as one
+     * EXP level-up step sends; the client plays its level-up on each STAT_CHANGED that raises the level (272
+     * 0x145fef260), so a jump of hundreds of levels plays it once. The others see one level-up, the player none.
+     */
+    public void jumpToLevel(int target) {
+        int level = getLevel();
+        int end = Math.min(target, GameConstants.MAX_CHAR_LEVEL);
+        if (end <= level) {
+            return;
+        }
+        Map<Stat, Object> stats = new HashMap<>();
+        levelUpStats = stats;
+        try {
+            for (; level < end; level++) {
+                addStat(Stat.level, 1);
+                readyLevelUpShockwave();
+                getOrCreateJobHandler().handleLevelUp();
+            }
+        } finally {
+            levelUpStats = null;
+        }
+        stats.put(Stat.level, getStat(Stat.level));
+        getAvatarData().getCharacterStat().setExp(0L);
+        stats.put(Stat.exp, 0L);
+        write(WvsContext.statChanged(this, stats));
+        if (getField() != null) {
+            getField().broadcastPacket(UserRemote.effect(getId(), Effect.levelUpEffect()), this);
+        }
     }
 
     /** The stats of the EXP level-up in progress, which {@link Job#handleLevelUp} adds to instead of sending; else null. */
@@ -3864,7 +3921,7 @@ public class Char {
             return;
         }
         stats.put(Stat.dayLimit, getAvatarData().getCharacterStat().getNonCombatStatDayLimit());
-        write(WvsContext.statChanged(stats));
+        write(WvsContext.statChanged(this, stats));
         write(WvsContext.message(MessagePacket.incNonCombatStatEXPMessage(given, countsToDayLimit)));
         given.forEach((traitStat, amount) ->
                 MapleAchievements.onTraitExp(this, traitStat, amount));
@@ -3997,9 +4054,9 @@ public class Char {
         write(WvsContext.nickItemChanged(previous, nickItem));
         setNickItem(nickItem);
         initBaseStats();
-        write(WvsContext.statChangePoint(nextStatChangePoint()));
+        write(WvsContext.statChangePoint(this, nextStatChangePoint()));
         if (nickItem != 0) {
-            write(WvsContext.statChangePoint(nextStatChangePoint()));
+            write(WvsContext.statChangePoint(this, nextStatChangePoint()));
         }
         TitleActivation.syncPreset(this);
         if (atFieldEntry) {
@@ -4141,7 +4198,7 @@ public class Char {
             getZeroInfo().setSubMP(leftFormTimeForce);
         }
         write(WvsContext.zeroInfo(getZeroInfo()));
-        write(WvsContext.statChanged(updatedStats));
+        write(WvsContext.statChanged(this, updatedStats));
     }
 
     private Map<Stat, Object> flipZeroForm() {
@@ -4155,7 +4212,7 @@ public class Char {
         currentInfo.setSubMHP(cs.getMaxHp());
         currentInfo.setSubMP(cs.getMp());
         currentInfo.setSubMMP(cs.getMaxMp());
-        cs.setHp(oldInfo.getSubHP());
+        setStat(Stat.hp, oldInfo.getSubHP());
         cs.setMaxHp(oldInfo.getSubMHP());
         cs.setMp(oldInfo.getSubMP());
         cs.setMaxMp(oldInfo.getSubMMP());
@@ -4342,7 +4399,9 @@ public class Char {
             if (ii.getScript() != null && !"".equals(ii.getScript())) {
                 script = ii.getScript();
             }
-            getScriptManager().startScript(itemID, script, ScriptType.Item);
+            if (!getScriptManager().startPickupScript(itemID, script)) {
+                return false; // refused (another item's script still runs): the drop stays on the ground
+            }
             Events.onItemLooted(this, item, item.getQuantity());
             return true;
         } else if (canHold(item)) {
@@ -4399,6 +4458,11 @@ public class Char {
      */
     public byte nextStatChangePoint() {
         return (byte) statChangePoint.incrementAndGet();
+    }
+
+    /** The buff count byte the client holds from the last buff set or reset; every STAT_CHANGED repeats it. */
+    public byte getClientStatCount() {
+        return getTemporaryStatManager().getClientStatCount();
     }
 
     // equips looted since the last loot summary, per potential grade ("" = no potential)
@@ -4504,12 +4568,26 @@ public class Char {
         itemUseAnswerPending.set(true);
     }
 
+    /** An area portal request (USER_PORTAL_AREA_REQUEST): the client sends no other one until it is unlocked. */
+    public void awaitPortalAreaUnlock() {
+        portalAreaUnlockPending.set(true);
+    }
+
+    /** Sends EXCL_REQUEST_2 once for the area portal request awaiting it, if there is one. */
+    public boolean unlockPortalArea() {
+        if (!portalAreaUnlockPending.getAndSet(false)) {
+            return false;
+        }
+        write(WvsContext.exclRequest2());
+        return true;
+    }
+
     /** Answers the item use awaiting its answer, if there is one. */
     public boolean answerPendingItemUse() {
         if (!itemUseAnswerPending.getAndSet(false)) {
             return false;
         }
-        write(WvsContext.statChanged(Collections.emptyMap(), true));
+        write(WvsContext.statChanged(this, Collections.emptyMap(), true));
         write(UserLocal.itemUseUnlock());
         return true;
     }
@@ -4695,6 +4773,8 @@ public class Char {
 
         if (killed) {
             die();
+        } else if (curHP <= 0 && newHP > 0) {
+            deathHold.returnAfterRevive(this);
         }
         if (getParty() != null) {
             getParty().broadcast(UserRemote.receiveHP(this), this);
@@ -4744,7 +4824,7 @@ public class Char {
         if (changed != null) {
             changed.put(stat, value);
         } else {
-            write(WvsContext.statChanged(Map.of(stat, value)));
+            write(WvsContext.statChanged(this, Map.of(stat, value)));
         }
     }
 
@@ -4963,9 +5043,14 @@ public class Char {
         this.guild = guild;
     }
 
-    /** Combat Power as the client shows it (cached for a few seconds). */
+    /** Combat Power as the server works it out (cached for a few seconds); what anything with a gameplay effect reads. */
     public long getCombatPower() {
         return CombatPower.get(this);
+    }
+
+    /** Combat Power as the owner's own stat window shows it, for display only (see {@link CombatPower#shown}). */
+    public long getShownCombatPower() {
+        return CombatPower.shown(this);
     }
 
     public int getTotalChuc() {
@@ -5980,6 +6065,9 @@ public class Char {
                 addPet(p);
             }
             p.setPosition(getPosition());
+            if (VanishPetFields.vanishesPets(getField())) {
+                continue;
+            }
             getField().broadcastPacket(UserLocal.petActivateChange(p, true, (byte) 0));
             PetItem.syncSetSkills(this, pi.getItemId(), null);
         }
@@ -7443,7 +7531,7 @@ public class Char {
     }
 
     public void damage(int damage, boolean showHitAboveHead) {
-        if (skipPromptProtected || isGodMode()) {
+        if (skipPromptProtected || isGodMode() || isDead()) {
             return; // the Arcane River skip prompt is open (ArcaneRiverSkipModule)
         }
         HitInfo hi = new HitInfo();
@@ -7459,8 +7547,9 @@ public class Char {
         Events.onChrHit(this, damage);
     }
 
+    /** The death; a character already down from one can't die again until something brings HP back. */
     public void die() {
-        if (isGodMode()) {
+        if (isGodMode() || !deathHold.beginDeath()) {
             return;
         }
         int lives = getDeathCount();
@@ -7470,21 +7559,30 @@ public class Char {
         }
         EmergencyEscape.onDeath(this);
         synchronized (hpLock) {
-            setStatAndSendPacket(Stat.hp, 0);
+            setStat(Stat.hp, 0);
         }
 
-        // Special Node Activation
-        getSpecialNode().onDie(this);
-
-        if (lives <= 0) {
-			giveDeathPenalty();
+        boolean down = false;
+        try {
+            getSpecialNode().onDie(this);
+            if (lives <= 0) {
+                giveDeathPenalty();
+            }
+            // the fight's gauge is updated first, so the revive window knows whether this death still revives in place
+            Events.onChrDeath(this);
+        } finally {
+            synchronized (hpLock) {
+                // GMS: HP 0 right before the revive window, in one flush; a revive in the hooks above sent its HP instead
+                if (getHP() <= 0) {
+                    down = true;
+                    setStatAndSendPacket(Stat.hp, 0);
+                    write(UserLocal.openUIOnDead(true, getBuffProtectorItem() != null,
+                            false, false, false, DeathPenaltyModule.reviveType(this, canReviveInBoss())));
+                }
+            }
         }
-
-        // the fight's gauge is updated first, so the revive window knows whether this death still revives in place
-        Events.onChrDeath(this);
-        if (getHP() <= 0) {
-            write(UserLocal.openUIOnDead(true, getBuffProtectorItem() != null,
-                    false, false, false, DeathPenaltyModule.reviveType(this, canReviveInBoss())));
+        if (down) {
+            deathHold.onDeath(this);
         }
         if (lives == 1 && !reviveByFightGauge()) {
             write(FieldPacket.fieldEffect(FieldEffect.screen(WzConstants.BOSS_FAIL_SCREEN)));
@@ -7504,6 +7602,9 @@ public class Char {
         if(familiarCodexManager!=null)familiarCodexManager.suspendGauge();
         setChangingChannel(true);
         Field field = getField();
+        if (field != null && getScriptManager() != null) {
+            getScriptManager().endSceneOnFieldLeave(field.getId());
+        }
 
         setFieldID(fieldId);
 
@@ -7909,6 +8010,10 @@ public class Char {
     public boolean payForSkill(int skillID, int slv, AttackInfo attackInfo, SkillUseInfo sui, SkillUseSource source) {
         if (HologramSkills.skillOfAttack(skillID) != 0) {
             return getHologramSkills().acceptsAttack(skillID);
+        }
+        if (source != null && source.isAttackRequest() && getJobHandler() != null
+                && !getJobHandler().acceptsAttack(skillID)) {
+            return false;
         }
         if (!isMpPaidByCast(skillID, source) && !isInKeydownMpConInterval(skillID)
                 && getStat(Stat.mp) < mpConOf(skillID, slv, attackInfo, sui, source)) {
@@ -8339,12 +8444,15 @@ public class Char {
     }
 
     public boolean isInvincible() {
-        return isInvincible || skipPromptProtected || hasInvincibilityCTS();
+        return isGodMode() || skipPromptProtected || hasInvincibilityCTS();
     }
 
-    /** GM invincibility (!god): no hit, server damage or instant kill takes HP or kills. */
+    /**
+     * GM invincibility (!god) while the client still has its IndieNotDamaged: no hit, server damage or instant kill
+     * takes HP or kills. When that option runs out or is reset, the server takes hits again as the client does.
+     */
     public boolean isGodMode() {
-        return isInvincible;
+        return isInvincible && getTemporaryStatManager().hasAOptByCTSAndSkill(IndieNotDamaged, GOD_MODE_BUFF_ID);
     }
 
     /** The death screen's revive is moving this character: the field it lands in shows no second death screen. */
@@ -8386,8 +8494,18 @@ public class Char {
         this.guideWatchQuestId = guideWatchQuestId;
     }
 
+    /** GM invincibility (!god): the server's flag and the client's IndieNotDamaged go on and off together. */
     public void setInvincible(boolean invincible) {
         isInvincible = invincible;
+        TemporaryStatManager tsm = getTemporaryStatManager();
+        Option god = tsm.getOptByCTSAndSkill(IndieNotDamaged, GOD_MODE_BUFF_ID);
+        if (invincible && god == null) {
+            // an indie option with no skill or time reads as already over to the client, which then reports it nonstop
+            tsm.putCharacterStatValue(IndieNotDamaged, new Option(1, GOD_MODE_BUFF_ID, GOD_MODE_SECONDS), true);
+            tsm.sendSetStatPacket();
+        } else if (!invincible && god != null) {
+            tsm.removeIndieStat(IndieNotDamaged, god);
+        }
     }
 
     public void setQuickslotKeys(List<Integer> quickslotKeys) {
@@ -9576,7 +9694,7 @@ public class Char {
             return 0;
         }
         List<Item> items = inv.getItems().stream()
-                .filter(i -> i != null && !i.isInBag() && type.isStackable(i.getItemId()))
+                .filter(i -> i != null && !i.isInBag() && !i.isPositionLocked() && type.isStackable(i.getItemId()))
                 .sorted(Comparator.comparingInt(Item::getBagIndex))
                 .collect(Collectors.toList());
         Map<String, Item> open = new HashMap<>();
@@ -9815,6 +9933,7 @@ public class Char {
     }
 
     public void initBeforeWarp() {
+        Lethe.synchronizeMajeure(this, false); // repair existing characters before SET_FIELD sends their skills
         MaxSlotsModule.raiseInventories(this); // before the character data shows the slots
         if (HeroicRules.type(this) == WorldType.Reboot) clearPendingEnhancementChoices();
         enterZeroAsAlpha();
@@ -9851,6 +9970,7 @@ public class Char {
     }
 
     private void stopTimers() {
+        CombatPower.stopAsking(this);
         if(familiarCodexManager!=null)familiarCodexManager.suspendGauge();
         V271SpecialNodes.stop(this);
         if (getJobHandler() != null) {
@@ -9866,6 +9986,19 @@ public class Char {
         }
 
         return ignoredItems;
+    }
+
+    /**
+     * Reads the auto-loot ignore list now, so the first kill's pickups don't wait on the database for it; a failed read
+     * is left to the first pickup, which reads it again.
+     */
+    public void loadIgnoredItems() {
+        try {
+            getIgnoredItems();
+        } catch (DatabaseException e) {
+            log.warn("Auto-loot ignore list of character " + getId() + " not read at login, read at the first pickup: "
+                    + e.getMessage());
+        }
     }
 
     public void setIgnoredItems(Set<Integer> ignoredItems) {
@@ -10265,7 +10398,9 @@ public class Char {
         MapleTour.sync(this);
         MonsterPark.syncClientClearRecords(this);
         AccountArtifactService.onNewDay(this);
-        FamiliarGauge.pulse(this);
+        if (familiarCodexManager != null) {
+            familiarCodexManager.onNewDay();
+        }
     }
 
     /**
@@ -10323,6 +10458,10 @@ public class Char {
         return transferLifes;
     }
 
+    public DeathHold getDeathHold() {
+        return deathHold;
+    }
+
     public void addFirstEnterReward(FirstEnterReward firstEnterReward) {
         if (FirstEnterReward.isRemovedSource(firstEnterReward.getDescription())) {
             log.warn("Gift box: refused a gift from a removed source for " + getName() + ": "
@@ -10331,6 +10470,24 @@ public class Char {
         }
         getFirstEnterRewards().add(firstEnterReward);
         firstEnterRewardDao.saveOrUpdate(getAccount(), getFirstEnterRewards());
+    }
+
+    /**
+     * Puts this exact item in the gift box, its stats, stars and potential kept.
+     * @return false when it could not be written: then there is no gift, and the caller still holds the item
+     */
+    public boolean addItemGift(Item item, String description) {
+        var gifts = getFirstEnterRewards();
+        var gift = new FirstEnterReward(getId(), item, description);
+        try {
+            firstEnterRewardDao.saveWithItem(getAccount(), gift);
+        } catch (DatabaseException e) {
+            log.error("Gift box: item {} ({} x{}) of character {} not stored", item.getId(), item.getItemId(),
+                    item.getQuantity(), getId());
+            return false;
+        }
+        gifts.add(gift);
+        return true;
     }
 
     public void checkFirstEnterReward() {

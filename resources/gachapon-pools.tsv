@@ -2,6 +2,14 @@
 # GMS-era town lists minus scrolls and mastery books, plus town-themed chairs and mounts;
 # pool<TAB>name<TAB>maps(comma list)<TAB>title
 # item<TAB>pool<TAB>itemId<TAB>count<TAB>weight<TAB>kind<TAB>hot(1 = shown as featured)<TAB>name
+# message<TAB>text: the town window's lines, in order (GMS v272 window)
+message	Only the best from the new Gachapon!
+message	Step right up and play to win the best items in Maple World!
+message	There's a whole new Gachapon in town! Don't miss it!
+message	Let me take you on a Gachatastic adventure to Item Town!
+message	Items, equipment, and more, only in the new Gachapon!
+message	Take your chance to get some amazing items with a heaping helping of mystery!
+message	No wheels to spin, no hoops to jump, just a bunch of great Gachagoodies!
 pool	henesys	100000000,100000100	Henesys
 item	henesys	1432009	1	379	equip	0	Bamboo Spear
 item	henesys	1302022	1	379	equip	0	Bamboo Sword

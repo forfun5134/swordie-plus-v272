@@ -7,8 +7,7 @@ destinationDict = {
     410000419: {"MapID": 402000123}, # East Side 4 => Shaded Dump Site
 }
 
-destination = destinationDict[sm.getFieldID()]
+destination = destinationDict.get(sm.getFieldID())
 
-response = sm.sendAskYesNo(sm.formatString("Would you like to go to #m{MapID}#?", destination))
-if response:
+if destination is not None and sm.sendAskYesNo(sm.formatString("Would you like to go to #m{MapID}#?", destination)):
     sm.warp(destination["MapID"])

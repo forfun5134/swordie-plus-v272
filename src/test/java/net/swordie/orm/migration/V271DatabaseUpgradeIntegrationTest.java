@@ -38,8 +38,6 @@ public class V271DatabaseUpgradeIntegrationTest {
      * migrations from V287 on have other numbers and names than v272's.
      */
     private static final Path V271_AT_V294 = Path.of("src", "test", "resources", "upgrade", "v271-at-V294.sql.gz");
-    /** Tables only v271.5 has; v272 leaves them, and their rows, alone. */
-    private static final Set<String> V271_ONLY_TABLES = Set.of("meso_market_orders", "meso_market_trades");
     /** The first v272 migration a v271.5 database records under another name. */
     private static final int FIRST_DIVERGED = 287;
     /** The files an older v272 server ran on a v271.5 database at V294: everything above its newest number. */
@@ -130,14 +128,11 @@ public class V271DatabaseUpgradeIntegrationTest {
         return out;
     }
 
-    /** Starts v272 on the database and checks it came out as a fresh v272 database, plus the v271.5-only tables. */
+    /** Starts v272 on the database and checks it came out as a fresh v272 database. */
     private void assertUpgradedLikeFresh() throws Exception {
         HeroicTestDatabase.runJava(FirstStartMigrations.class, start());
         Map<String, String> upgraded = schema();
-        Set<String> freshTables = tables(fresh());
-        assertEquals(V271_ONLY_TABLES, tables(upgraded).stream().filter(t -> !freshTables.contains(t))
-                .collect(Collectors.toSet()));
-        upgraded.keySet().removeIf(k -> V271_ONLY_TABLES.contains(k.substring(0, k.indexOf(' '))));
+        assertEquals(tables(fresh()), tables(upgraded));
         assertEquals(List.of(), differences(fresh(), upgraded));
     }
 

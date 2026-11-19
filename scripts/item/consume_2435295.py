@@ -1,8 +1,3 @@
-if sm.getSkillByItem() == 0:# Check whether item has an vehicleID stored,  0 if false.
-    sm.chat("An Error occurred whilst trying to find the mount.")
-elif sm.hasSkill(sm.getSkillByItem()):
-    sm.chat("You already have the mount.")
-else:
-    sm.consumeItem()
-    sm.giveSkill(sm.getSkillByItem())
-    sm.chat("Successfully added the mount.")
+# Scuba Diving Mount (90 Days) Coupon  |  (2435295)
+MOUNT = "Scuba Diving"
+execfile("scripts/item/_mount_coupon.py")

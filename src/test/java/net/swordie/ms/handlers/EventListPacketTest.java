@@ -98,7 +98,8 @@ public class EventListPacketTest {
         assertEquals(EventList.ClickKind.BURNING, burning.click().kind());
         assertEquals(new EventList.Click(EventList.ClickKind.SCRIPT, 0), EventList.find(1, 1064).click());
         assertEquals(new EventList.Click(EventList.ClickKind.NPC, 9063173), EventList.find(2, 2).click());
-        assertEquals(EventList.ClickKind.NONE, EventList.find(1, 0).click().kind());
+        // the Challenger World entry: GMS v272 answers a click with only the window (OPEN_UI 1799)
+        assertEquals(new EventList.Click(EventList.ClickKind.UI, 1799), EventList.find(1, 0).click());
         assertNull(EventList.find(2, 99));
         assertEquals(new EventList.Action(EventList.ActionKind.QUEST, "501044"), EventList.find(2, 36).action());
     }

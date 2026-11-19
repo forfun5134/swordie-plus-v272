@@ -307,14 +307,11 @@ public class FamiliarHandler {
 
     @Handler(op = InHeader.FAMILIAR_MOVE)
     public static void handleFamiliarMove(Char chr, InPacket inPacket) {
-        byte idx = inPacket.decodeByte(); // ?
-        var familiarTemplateId = inPacket.decodeInt(); // familiar id
+        byte idx = inPacket.decodeByte();
+        int familiarTemplateId = inPacket.decodeInt();
         var fcm = chr.getFamiliarCodexManager();
-        if (fcm == null || fcm.getCurrentActiveFamiliars() == null || idx >= fcm.getCurrentActiveFamiliars().size()) {
-            return;
-        }
-        Familiar f = chr.getFamiliarCodexManager().getFamiliarByIdx(idx);
-        if (f != null && Util.arrayContains(chr.getFamiliarCodexManager().getActiveFamiliars(), (int) f.getId()) && chr.getFamiliarCodexManager().isFamiliarsSummoned()) {
+        Familiar f = fcm == null ? null : fcm.getSummonedFamiliar(idx, familiarTemplateId);
+        if (f != null && Util.arrayContains(fcm.getActiveFamiliars(), (int) f.getId())) {
             MovementInfo movementInfo = new MovementInfo(inPacket);
             movementInfo.applyTo(f);
             chr.getField().broadcastPacket(CFamiliar.familiarMove(chr.getId(), f.getIdx(), movementInfo), chr);
@@ -322,26 +319,26 @@ public class FamiliarHandler {
     }
 
 
-    /** In FAMILIAR_SKILL (v271 0x143444680): the summoned familiar and the item of its passive skill. */
-    record SkillRequest(int familiarId, int skillItemId) {
+    /** In FAMILIAR_SKILL (272: 14 bytes): the summoned familiar's slot and template, and the item of its passive skill. */
+    record SkillRequest(int slot, int templateId, int skillItemId) {
         static SkillRequest decode(InPacket inPacket) {
-            inPacket.decodeByte(); // summon slot
-            int familiarId = inPacket.decodeInt();
+            int slot = inPacket.decodeByte();
+            int templateId = inPacket.decodeInt();
             inPacket.decodeByte();
             int skillItemId = inPacket.decodeInt();
             inPacket.decodeInt();
-            return new SkillRequest(familiarId, skillItemId);
+            return new SkillRequest(slot, templateId, skillItemId);
         }
     }
 
     @Handler(op = InHeader.FAMILIAR_SKILL)
     public static void handleFamiliarSkill(Char chr, InPacket inPacket) {
         var request = SkillRequest.decode(inPacket);
-        int familiarID = request.familiarId();
         int familiarBuffItemId = request.skillItemId();
 
-        Familiar f = chr.getFamiliarCodexManager().getFamiliarByTemplateId(familiarID);
+        Familiar f = chr.getFamiliarCodexManager().getSummonedFamiliar(request.slot(), request.templateId());
         if (f == null) {
+            log.debug("{} familiar skill from {} with no such familiar summoned", chr.getName(), request.templateId());
             return;
         }
 

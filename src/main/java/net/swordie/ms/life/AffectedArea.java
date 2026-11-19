@@ -87,6 +87,8 @@ public class AffectedArea extends Life {
     private int mobOwnerOID;
     private int mobOwnerTID;
     private byte idk2;
+    private List<AreaStrike> strikes = List.of();
+    private int strikeHits;
     public boolean byMistEruption;
 
     public AffectedArea(int templateId) {
@@ -839,6 +841,23 @@ public class AffectedArea extends Life {
                 tsm.removeAffectedArea(this);
             }
         }
+    }
+
+    public List<AreaStrike> getStrikes() {
+        return strikes;
+    }
+
+    public void setStrikes(List<AreaStrike> strikes) {
+        this.strikes = List.copyOf(strikes);
+    }
+
+    /** Counts one hit of a strike; false once every strike has hit. */
+    public synchronized boolean takeStrikeHit() {
+        if (strikeHits >= strikes.size()) {
+            return false;
+        }
+        strikeHits++;
+        return true;
     }
 
     public void setIdk(int idk) {

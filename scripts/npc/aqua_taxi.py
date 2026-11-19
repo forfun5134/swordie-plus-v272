@@ -11,9 +11,11 @@ destinationDict = {
 }
 
 currentMap = sm.getFieldID()
-optionList = destinationDict[currentMap]
+optionList = destinationDict.get(currentMap)
 
-if len(optionList) > 1:
+if optionList is None:
+    pass  # the character left the dolphin's map before this script ran
+elif len(optionList) > 1:
     destString = ["Where would you like to go? \r\n"]
     options = sm.selectionString("#L{i}##m{MapID}##l", optionList)
     destString.append(options)

@@ -1,7 +1,10 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.character.items.BodyPart;
+import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.EquipDropFilter;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.jobs.nova.AngelicBuster;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.constants.JobConstants.JobEnum;
 import net.swordie.ms.loaders.DataTable;
@@ -22,23 +25,33 @@ import java.util.function.Supplier;
  */
 public class JobStarterKit {
 
-    private record Kits(Map<Integer, int[]> kits, Map<Integer, Integer> secondaryAt30) {
+    private record Kits(Map<Integer, int[]> kits, Map<Integer, Integer> secondaryAt30, Map<Integer, Set<Integer>> worn) {
     }
 
     /**
-     * resources/data/job-starter-kits.tsv: final job of a path -> item ids of its kit, and its secondary weapon when
-     * that one needs level 30 (given by {@link #giveMissingSecondary}). HashMaps, so iteration order stays the same.
+     * resources/data/job-starter-kits.tsv: final job of a path -> item ids of its kit, its secondary weapon when
+     * that one needs level 30 (given by {@link #giveMissingSecondary}), and the kit items the class's GMS job
+     * advancement puts on. HashMaps, so iteration order stays the same.
      */
     private static final Supplier<Kits> KITS = DataTable.cached("job-starter-kits", t -> {
         Map<Integer, int[]> kits = new HashMap<>();
         Map<Integer, Integer> secondary = new HashMap<>();
+        Map<Integer, Set<Integer>> worn = new HashMap<>();
         for (DataTable.Row r : t.rows()) {
             kits.put(r.i("job"), r.ints("items"));
             if (r.has("secondaryAt30")) {
                 secondary.put(r.i("job"), r.i("secondaryAt30"));
             }
+            if (r.has("worn")) {
+                Set<Integer> ids = new HashSet<>();
+                for (int id : r.ints("worn")) {
+                    ids.add(id);
+                }
+                worn.put(r.i("job"), Collections.unmodifiableSet(ids));
+            }
         }
-        return new Kits(Collections.unmodifiableMap(kits), Collections.unmodifiableMap(secondary));
+        return new Kits(Collections.unmodifiableMap(kits), Collections.unmodifiableMap(secondary),
+                Collections.unmodifiableMap(worn));
     });
 
     private static Map<Integer, int[]> kits() {
@@ -47,6 +60,10 @@ public class JobStarterKit {
 
     private static Map<Integer, Integer> secondaryAt30() {
         return KITS.get().secondaryAt30();
+    }
+
+    private static Set<Integer> worn(int kitJob) {
+        return KITS.get().worn().getOrDefault(kitJob, Set.of());
     }
 
     /** 1st jobs that start their own path inside a branch (the branch's other classes share x00). */
@@ -138,6 +155,9 @@ public class JobStarterKit {
         Map<Integer, int[]> candidates = new HashMap<>(kits());
         if (chr.getLevel() >= 30) {
             secondaryAt30().forEach((key, id) -> candidates.put(-key, new int[]{id}));
+            // a path's level-30 secondary replaces its kit's own (Ark's Secondary Pass over Initial Path)
+            secondaryAt30().keySet().forEach(key -> candidates.computeIfPresent(key, (k, ids) ->
+                    Arrays.stream(ids).filter(id -> !ItemConstants.isSecondary(id)).toArray()));
         }
         for (var e : candidates.entrySet()) {
             int key = Math.abs(e.getKey());
@@ -171,15 +191,22 @@ public class JobStarterKit {
         return found;
     }
 
-    /** Gives the class's secondary weapon if it has none (login and level up). */
+    /**
+     * Gives the class's secondary weapon if it has none (login and level up). An Angelic Buster with nothing in the
+     * secondary slot puts her Pink Soul Ring on.
+     */
     public static void giveMissingSecondary(Char chr) {
         int id = getMissingSecondary(chr);
-        if (id == 0 || !chr.canHold(id, 1)) {
+        if (id != 0 && chr.canHold(id, 1)) {
+            chr.addItemToInventory(id, 1);
+            chr.chatMessage("Your class's skills need a secondary weapon: you received "
+                    + StringData.getItemStringById(id) + (AngelicBuster.wearCarriedSoulRing(chr)
+                    ? ", now worn as your secondary weapon." : ". Equip it from your Equip tab."));
             return;
         }
-        chr.addItemToInventory(id, 1);
-        chr.chatMessage("Your class's skills need a secondary weapon: you received " + StringData.getItemStringById(id)
-                + ". Equip it from your Equip tab.");
+        if (AngelicBuster.wearCarriedSoulRing(chr)) {
+            chr.chatMessage("Your Pink Soul Ring is now worn as your secondary weapon.");
+        }
     }
 
     /**
@@ -191,11 +218,13 @@ public class JobStarterKit {
     }
 
     /**
-     * @return the kit without one-of-a-kind items the Char already has (kept from before a rebirth)
+     * @return the kit without one-of-a-kind items and equips the Char already has, worn or in a tab: each rebirth's
+     * @job would otherwise add another untradeable starter secondary
      */
     private static List<Item> getKit(Char chr, int finalJob) {
         List<Item> kit = getKit(finalJob);
-        kit.removeIf(item -> chr.isOneOfAKindBlocked(item.getItemId(), item.getQuantity()));
+        kit.removeIf(item -> chr.isOneOfAKindBlocked(item.getItemId(), item.getQuantity())
+                || ItemConstants.isEquip(item.getItemId()) && chr.hasItem(item.getItemId()));
         return kit;
     }
 
@@ -217,11 +246,6 @@ public class JobStarterKit {
     }
 
     /**
-     * Gives the kit of the path that ends with the given job (check {@link #canHold(Char, int)} first).
-     *
-     * @return the names of the items given (empty if the path has no kit)
-     */
-    /**
      * The story skip's kit, given with the 1st job as GMS gives its items then: only what the character doesn't
      * already wear or carry (the class's own advancement may have handed out the same weapon), and only if it all fits.
      */
@@ -229,18 +253,77 @@ public class JobStarterKit {
         List<Item> kit = getKit(chr, finalJob);
         kit.removeIf(item -> chr.hasItem(item.getItemId()));
         if (!kit.isEmpty() && chr.canHold(new ArrayList<>(kit))) {
-            kit.forEach(item -> chr.addItemToInventory(item.getItemId(), item.getQuantity()));
+            kit.forEach(item -> giveItem(chr, finalJob, item));
         }
     }
 
+    /**
+     * Gives the kit of the path that ends with the given job (check {@link #canHold(Char, int)} first).
+     *
+     * @return the names of the items given (empty if the path has no kit)
+     */
     public static List<String> give(Char chr, int finalJob) {
         List<String> names = new ArrayList<>();
         for (Item item : getKit(chr, finalJob)) {
-            chr.addItemToInventory(item.getItemId(), item.getQuantity());
+            boolean worn = giveItem(chr, finalJob, item);
             String name = StringData.getItemStringById(item.getItemId());
             name = name == null ? String.valueOf(item.getItemId()) : name;
-            names.add(item.getQuantity() > 1 ? name + " x" + item.getQuantity() : name);
+            names.add(item.getQuantity() > 1 ? name + " x" + item.getQuantity() : worn ? name + " (equipped)" : name);
         }
         return names;
+    }
+
+    /**
+     * Gives the level-30 secondary the class's 2nd job puts on (Ark's Secondary Pass, the worn column), unless the
+     * character already has one or has no room for it.
+     */
+    static void giveSecondaryAt30(Char chr, int job) {
+        int kitJob = kitJob(job);
+        int id = secondaryAt30().getOrDefault(kitJob, 0);
+        if (id == 0 || !worn(kitJob).contains(id) || chr.hasItem(id) || !chr.canHold(id, 1)) {
+            return;
+        }
+        Item item = ItemData.getItemDeepCopy(id);
+        if (item != null) {
+            giveItem(chr, kitJob, item);
+        }
+    }
+
+    /**
+     * Gives one kit item, worn when it goes on with the class's job advancement ({@link #isWornOnGive}), else into
+     * its tab. What is worn there moves to the first free slot of its tab in the same update, as GMS's advancement
+     * does; with that tab full it stays on and the kit item goes into the Equip tab.
+     *
+     * @return whether it was put on
+     */
+    private static boolean giveItem(Char chr, int finalJob, Item item) {
+        if (isWornOnGive(chr, finalJob, item)) {
+            chr.getScriptManager().giveAndEquip(item.getItemId());
+            return true;
+        }
+        chr.addItemToInventory(item.getItemId(), item.getQuantity());
+        return false;
+    }
+
+    /**
+     * Whether a kit item is put on as it is given: an item of the worn column (what the class's GMS advancement puts
+     * on) over whatever is worn there, a weapon not in it only on an empty weapon slot, and only one the character
+     * can wear. A worn cash item, or one whose tab is full, stays on.
+     */
+    private static boolean isWornOnGive(Char chr, int finalJob, Item item) {
+        int id = item.getItemId();
+        if (!ItemConstants.isEquip(id) || !(item instanceof Equip equip)) {
+            return false;
+        }
+        int part = ItemConstants.getBodyPartFromItem(id, chr.getAvatarData().getAvatarLook().getGender());
+        boolean listed = worn(kitJob(finalJob)).contains(id);
+        if (!listed && part != BodyPart.Weapon.getVal()) {
+            return false;
+        }
+        Item current = chr.getEquippedInventory().getItemBySlot(part);
+        if (current != null && (!listed || ((Equip) current).isCash() || chr.getEquipInventory().isFull())) {
+            return false;
+        }
+        return chr.getEquipRequirementFailure(equip, current) == null;
     }
 }

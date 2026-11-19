@@ -9,10 +9,11 @@ PHOTOS = {
 }
 QUEST = 30055
 
+symbol = PHOTOS.get(sm.getFieldID())
 if not sm.hasQuest(QUEST):
     sm.chatScript("There's nothing you need to photograph right now.")
-elif sm.getFieldID() in PHOTOS:
-    photo, name = PHOTOS[sm.getFieldID()]
+elif symbol is not None:
+    photo, name = symbol
     if sm.hasItem(photo):
         sm.chatScript("You already have a photo of %s." % name)
     elif sm.canHold(photo):

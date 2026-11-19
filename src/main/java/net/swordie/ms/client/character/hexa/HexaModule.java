@@ -6,6 +6,7 @@ import net.swordie.ms.client.character.erdalink.ErdaLinkModule;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.skills.Skill;
+import net.swordie.ms.client.jobs.adventurer.warrior.Hero;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.HexaPacket;
@@ -67,7 +68,7 @@ public final class HexaModule {
         var qm = chr.getQuestManager();
         int job = chr.getJob();
         if (chr.getLevel() < HexaConstants.SIXTH_JOB_LEVEL || !qm.hasQuestCompleted(QuestConstants.FIFTH_JOB_QUEST)
-                || !HexaCoreData.hasJobCores(job)) {
+                || !HexaCoreData.hasJobCores(job) && !ErdaLinkModule.usesErdaLink(job)) {
             return;
         }
         boolean first = !hasSixthJob(chr);
@@ -83,10 +84,8 @@ public final class HexaModule {
                 q.setCompletedTime(FileTime.currentTime());
                 chr.write(WvsContext.message(MessagePacket.questRecordMessage(q)));
             }
-            getSolErdaQuest(chr);
         }
         if (ErdaLinkModule.usesErdaLink(job)) {
-            // Sia Astelle's 6th job is Erda Link, not the HEXA Matrix
             ErdaLinkModule.unlock(chr, first);
             return;
         }
@@ -143,7 +142,7 @@ public final class HexaModule {
         for (Map.Entry<HexaCoreData.SkillCore, Integer> e : learned.entrySet()) {
             HexaCoreData.SkillCore core = e.getKey();
             int level = e.getValue();
-            for (int skillId : core.connectSkills) {
+            for (int skillId : nodeSkillIds(core)) {
                 Skill known = best.get(skillId);
                 if (known != null && known.getCurrentLevel() >= level) {
                     continue;
@@ -169,13 +168,9 @@ public final class HexaModule {
 
     // ------------------------------------------------------------------------------------------------- Sol Erda
 
+    /** GMS keeps only the keys it has set: a character's first energy before any Sol Erda gives "0exp=20" */
     private static Quest getSolErdaQuest(Char chr) {
-        Quest q = chr.getQuestManager().getQuestById(HexaConstants.SOL_ERDA_QUEST);
-        if (q == null || !q.hasProperty("0")) {
-            chr.getQuestManager().addQuestWithQr(chr, HexaConstants.SOL_ERDA_QUEST, "0=0;0exp=0");
-            q = chr.getQuestManager().getQuestById(HexaConstants.SOL_ERDA_QUEST);
-        }
-        return q;
+        return chr.getQuestManager().getOrCreateExRecord(HexaConstants.SOL_ERDA_QUEST);
     }
 
     public static int getSolErda(Char chr) {
@@ -198,6 +193,17 @@ public final class HexaModule {
         if (energy <= 0) {
             return;
         }
+        int gained = storeSolErdaEnergy(chr, energy);
+        chr.chatMessage(ChatType.SystemNotice, gained > 0
+                ? String.format("You gained %d Sol Erda energy and %d Sol Erda.", energy, gained)
+                : String.format("You gained %d Sol Erda energy.", energy));
+    }
+
+    /**
+     * Sets 0 (only when Sol Erda was gained), then 0exp, sending the record after each key that changed it, as GMS
+     * does (one use from no record: "0=1", then "0=1;0exp=0"). @return the Sol Erda gained
+     */
+    private static int storeSolErdaEnergy(Char chr, int energy) {
         Quest q = getSolErdaQuest(chr);
         int gauge = HexaCoreData.getSolErdaGaugeMax();
         int max = HexaCoreData.getSolErdaSlotMax(chr.getLevel());
@@ -210,12 +216,16 @@ public final class HexaModule {
         } else {
             total %= gauge;
         }
-        q.setProperty("0", solErda + gained);
+        if (gained > 0) {
+            q.setProperty("0", solErda + gained);
+            sendRecord(chr, q);
+        }
+        String before = q.getQRValue();
         q.setProperty("0exp", (int) total);
-        sendRecord(chr, q);
-        chr.chatMessage(ChatType.SystemNotice, gained > 0
-                ? String.format("You gained %d Sol Erda energy and %d Sol Erda.", energy, gained)
-                : String.format("You gained %d Sol Erda energy.", energy));
+        if (!before.equals(q.getQRValue())) {
+            sendRecord(chr, q);
+        }
+        return gained;
     }
 
     private static void sendRecord(Char chr, Quest q) {
@@ -235,25 +245,35 @@ public final class HexaModule {
     /**
      * The client's "how many?" box for Sol Erda energy items (In ITEM_USE_COUNT_REQUEST): uses up to count of them,
      * but no more than it takes to fill Sol Erda, so none are wasted. Contributed by Dapsy (from the Discord).
+     * Every outcome ends with HEXA_MATRIX_ITEM_USE_RESULT, which unlocks the client and shows its own line.
      */
     public static void useEnergyItems(Char chr, int itemId, int count) {
         int energy = HexaConstants.getSolErdaEnergy(itemId);
         if (energy <= 0) {
             log.warn(chr.getName() + " used " + count + " of item " + itemId + " (not Sol Erda energy): ignored");
+            chr.write(HexaPacket.itemUseResult(SolErdaItemUseResult.FAILED, 0));
+            return;
+        }
+        if (!hasSixthJob(chr)) {
+            chr.write(HexaPacket.itemUseResult(SolErdaItemUseResult.NO_SIXTH_JOB, 0));
             return;
         }
         int owned = chr.getInventories().stream().flatMap(inv -> inv.getItems().stream())
                 .filter(i -> i.getItemId() == itemId).mapToInt(Item::getQuantity).sum();
+        if (owned <= 0 || count <= 0) {
+            chr.write(HexaPacket.itemUseResult(SolErdaItemUseResult.FAILED, 0));
+            return;
+        }
         Quest q = getSolErdaQuest(chr);
         int uses = energyItemsToUse(q.getIntProperty("0"), q.getIntProperty("0exp"),
                 HexaCoreData.getSolErdaSlotMax(chr.getLevel()), HexaCoreData.getSolErdaGaugeMax(), energy, Math.min(count, owned));
         if (uses <= 0) {
-            chr.chatMessage(ChatType.SystemNotice, owned <= 0 ? "You don't have that item."
-                    : "Your Sol Erda is full. Spend some in the HEXA Matrix first.");
+            chr.write(HexaPacket.itemUseResult(SolErdaItemUseResult.SOL_ERDA_FULL, 0));
             return;
         }
-        chr.consumeItem(itemId, uses);
-        addSolErdaEnergy(chr, energy * uses);
+        chr.consumeItem(itemId, uses, false);
+        storeSolErdaEnergy(chr, energy * uses);
+        chr.write(HexaPacket.itemUseResult(SolErdaItemUseResult.SUCCESS, energy * uses));
     }
 
     /**
@@ -435,9 +455,21 @@ public final class HexaModule {
         return core;
     }
 
+    // 272 0x1445050c5 casts HEXA Beam Blade as Final Blade only with Final Blade at a level above 0; no node names it
+    private static final Map<Integer, List<Integer>> CAST_IN_PLACE = Map.of(Hero.HEXA_BEAM_BLADE, List.of(Hero.FINAL_BLADE));
+
+    /** The node's skills and the skills the client casts in place of one of them */
+    static List<Integer> nodeSkillIds(HexaCoreData.SkillCore core) {
+        List<Integer> ids = new ArrayList<>(core.connectSkills);
+        for (int skillId : core.connectSkills) {
+            ids.addAll(CAST_IN_PLACE.getOrDefault(skillId, List.of()));
+        }
+        return ids;
+    }
+
     private static void applyNodeSkills(Char chr, HexaCoreData.SkillCore core, int level) {
         List<Skill> skills = new ArrayList<>();
-        for (int skillId : core.connectSkills) {
+        for (int skillId : nodeSkillIds(core)) {
             Skill skill = nodeSkill(core, skillId, Math.min(core.maxLevel, level));
             if (skill != null) {
                 skills.add(skill);

@@ -36,7 +36,7 @@ final class HeroicCollectionDelivery {
     /** @param receipts false when the caller shows the items itself (the collection window's result) */
     void publish(boolean receipts){
         for(var plan:plans)plan.publish();
-        if(changesMoney){chr.getAvatarData().getCharacterStat().setMoney(money);chr.write(WvsContext.statChanged(Map.of(Stat.money,money),false));}
+        if(changesMoney){chr.getAvatarData().getCharacterStat().setMoney(money);chr.write(WvsContext.statChanged(chr, Map.of(Stat.money,money),false));}
         if(receipts)grants.forEach(grant->HeroicItemReward.receipt(chr,grant.item(),grant.quantity()));
         if(changesMoney && gained>0)chr.chatMessage(ChatType.GameDesc,String.format(Locale.ROOT,"You've gained mesos: %,d.",gained));
     }

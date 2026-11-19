@@ -20,6 +20,7 @@ BOSS_NAMES = {
     410030000: "#bChosen Seren#k",
     450020300: "Commander #bWill#k",
     450020800: "Commander #bVerus Hilla#k",
+    450020900: "Commander #bVerus Hilla#k",
     450020000: "Commander #bLucid#k",
     450020100: "Commander #bLucid#k",
     450021000: "Guard Captain #bDarknell#k",

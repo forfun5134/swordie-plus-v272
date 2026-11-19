@@ -949,7 +949,9 @@ public class BossConstants {
     public static final long VERUS_HILLA_HP = BossHpCuts.cut("Verus Hilla", "Normal", 89_250_000_000_000L); // Normal, maplestorywiki.net (GMS)
     public static final int VERUS_HILLA_HARD = 8880410;
     public static final long VERUS_HILLA_HARD_HP = BossHpCuts.cut("Verus Hilla", "Hard", 178_500_000_000_000L); // maplestorywiki.net (GMS)
-    /** Instance property set by the entry portal for the Hard fight (Normal and Hard share the map). */
+    public static final int VERUS_HILLA_FIELD = 450010930; // Normal, Map.wz fieldScript JinHillah
+    public static final int VERUS_HILLA_HARD_FIELD = 450010500; // Hard, Map.wz fieldScript JinHillah
+    /** Instance property marking a Hard fight (Verus Hilla: the entry portal's Normal also uses the Hard map). */
     public static final String HARD_MODE_KEY = "hardMode";
 
     //  Kalos the Guardian (Karote: Summit) -------------------------------------------------------------------------
@@ -1035,8 +1037,9 @@ public class BossConstants {
     public static final String BALDRIX_MODE_KEY = "baldrixMode";
     public static final int BALDRIX_LOBBY = 410013608;
     public static final String[] BALDRIX_MODE_NAMES = {"Normal", "Hard"};
-    // phase 1, phase 2, phase 3, treasure
-    public static final int[][] BALDRIX_FIELDS = {{410014200, 410014500, 410014900, 410015000},
+    // phase 1, phase 2, phase 3, treasure; phase 1 is Hallowed Sanctuary (fieldType 411, GMS v272 End Bosses
+    // 18:48:09.317), Beyond Grace and Hostile Sanctum next to it are Sleipnir's and the Ancient God's rooms
+    public static final int[][] BALDRIX_FIELDS = {{410014100, 410014500, 410014900, 410015000},
             {410015200, 410015600, 410016000, 410016100}};
     // Baldrix +1, Magic-assimilating Baldrix +14 (HP only, no body) fought as +15 (Mob.wz HpLinkMob +14; PatternSystem.img
     // bossData/baldrix mobCustomMassiveHP 2phase A), Godslayer Baldrix +21, Concentrated Magical Essence (treasure) +24

@@ -1,4 +1,5 @@
 # Leave the Baldrix fight.
+from net.swordie.ms.constants import BossConstants
 from net.swordie.ms.enums import BossCooldown
 
 CHESTS = BossCooldown.Baldrix.getTemplateIds()
@@ -12,7 +13,15 @@ elif all(t in CHESTS for t in mobs):
 elif others:
     question = "Would you like to leave the fight? Your party will continue without you."
 else:
-    question = "Would you like to leave the fight? The fight will be lost."
+    # GMS v272 End Bosses 18:52:04.958 (solo, fight on): speaker type 3, no NPC, param 0x38, color 1
+    question = "Do you want to exit?"
+sm.setSpeakerID(0)
+sm.flipSpeaker()
+sm.flipDialoguePlayerAsSpeaker()
+sm.setBoxChat()
+sm.setColor(1)
+sm.setSpeakerType(3)
 if sm.sendAskYesNo(question):
-    sm.warpInstanceOut(410013608, 2)
+    # GMS 18:52:05.277: back at the lobby's spawn point
+    sm.warpInstanceOut(BossConstants.BALDRIX_LOBBY, 0)
 sm.dispose()

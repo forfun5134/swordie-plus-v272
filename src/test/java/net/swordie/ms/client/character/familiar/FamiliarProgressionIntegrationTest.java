@@ -225,8 +225,9 @@ public class FamiliarProgressionIntegrationTest {
             channel.attr(NettyClient.CRYPTO_KEY).set(new MapleCrypto());
             client.setChr(chr);client.setWorldId((byte)chr.getAccount().getWorldId());chr.setClient(client);client.setFieldTestGate(true);
             assertEquals(SUCCESS,FamiliarProgression.claimSlot(chr,65456,tx()));
+            // no ';' after the last pair since 33fe85b73, as GMS sends records
             assertTrue("the client reads the second slot from 65456's famimax record, which login sends as a quest-ex record",
-                    exRecords(channel).contains("65456=famimax=1;"));
+                    exRecords(channel).contains("65456=famimax=1"));
         }finally{channel.finishAndReleaseAll();chr.setClient(null);badges.clear();badges.putAll(saved);}
     }
     /** The quest-ex records (key=value) the client got. */

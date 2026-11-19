@@ -11,6 +11,7 @@ import net.swordie.ms.client.character.BeautyModule;
 import net.swordie.ms.client.character.BroadcastMsg;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.ProgressionLog;
+import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.client.character.ZeroWeaponModule;
 import net.swordie.ms.client.character.avatar.EarStyle;
 import net.swordie.ms.client.character.familiar.FamiliarCodexManager;
@@ -49,6 +50,7 @@ import net.swordie.ms.util.ResetClock;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.World;
 import net.swordie.ms.world.field.Field;
+import net.swordie.ms.world.field.VanishPetFields;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -171,6 +173,20 @@ public class ItemHandlerModule {
     private static final Set<Integer> FATIGUE_ITEMS = Set.of(2430212, 2430213, 2430214, 2430220, 2430227, 2430231,
             2431940); // hardcode-ok
 
+    /** Why a mount coupon can't give its mount because the client data lacks the skill, or null when it can */
+    public static String whyMountUnavailable(int itemId, int skillId) {
+        if (SkillData.getSkillInfoById(skillId) != null) {
+            return null;
+        }
+        if (StringData.getSkillStringById(skillId) == null) {
+            // a retired mount: the client data has neither the skill nor its name, only the coupon
+            log.debug(String.format("Mount coupon %d names skill %d, which the client data no longer has.", itemId, skillId));
+            return "This mount is no longer available.";
+        }
+        log.warn(String.format("Mount coupon %d names an unknown skill %d.", itemId, skillId));
+        return "This mount can't be added right now.";
+    }
+
     /**
      * Script items the server has no script for, whose effect is in Item.wz info: mount coupons (ridingSkillID),
      * damage skins (damageSkinID), Honor EXP items, inventory slot coupons, Maple Point coupons.
@@ -218,15 +234,11 @@ public class ItemHandlerModule {
         }
         if (ii.getRidingSkillId() > 0) {
             int skillId = ii.getRidingSkillId();
-            boolean named = StringData.getSkillStringById(skillId) != null;
-            String mount = named ? StringData.getSkillStringById(skillId).getName() : StringData.getItemStringById(itemId);
-            if (SkillData.getSkillInfoById(skillId) == null && !named) {
-                // a retired mount: the client data has neither the skill nor its name, only the coupon
-                log.debug(String.format("Mount coupon %d names skill %d, which the client data no longer has.", itemId, skillId));
-                chr.chatMessage("This mount is no longer available.");
-            } else if (SkillData.getSkillInfoById(skillId) == null) {
-                log.warn(String.format("Mount coupon %d names an unknown skill %d.", itemId, skillId));
-                chr.chatMessage("This mount can't be added right now.");
+            var name = StringData.getSkillStringById(skillId);
+            String mount = name != null ? name.getName() : StringData.getItemStringById(itemId);
+            String unavailable = whyMountUnavailable(itemId, skillId);
+            if (unavailable != null) {
+                chr.chatMessage(unavailable);
             } else if (chr.hasSkill(skillId)) {
                 chr.chatMessage(String.format("You already have the '%s' mount.", mount));
             } else {
@@ -1376,7 +1388,7 @@ public class ItemHandlerModule {
 
     /** The client reads a pet's skill flags when it is summoned, so a pet that is out is summoned again with the new ones. */
     private static void resummonActivePet(Char chr, PetItem petItem) {
-        if (petItem.getActiveState() == 0) {
+        if (petItem.getActiveState() == 0 || VanishPetFields.vanishesPets(chr.getField())) {
             return;
         }
         for (Pet pet : chr.getPets()) {
@@ -1516,7 +1528,7 @@ public class ItemHandlerModule {
         } else {
             stats.put(Stat.sp, cs.getSp());
         }
-        chr.write(WvsContext.statChanged(stats));
+        chr.write(WvsContext.statChanged(chr, stats));
         chr.consumeItem(item);
     }
 
@@ -1636,38 +1648,69 @@ public class ItemHandlerModule {
         c.write(FieldPacket.scrollUpgradeDisplay(false, suis));
     }
 
+    /** The 272 trace tab's mode byte: 0x142587640 and the trace pick 0x142589874 only ever set 0. */
+    static final byte TRACE_MODE_IDENTICAL_ITEM = 0;
+    /** 272 0x1408f2ca0: a trace takes exactly one identical item. */
+    static final int TRACE_SPARES_NEEDED = 1;
+
     protected static void doEnchantTransmission(Client c, InPacket inPacket, Char chr) {
         inPacket.decodeInt(); // tick
-        short toPos = inPacket.decodeShort();
-        short fromPos = inPacket.decodeShort();
+        byte mode = inPacket.decodeByte();
+        short tracePos = inPacket.decodeShort();
+        int count = inPacket.decodeInt();
+        if (count < 0 || count > inPacket.getUnreadAmount() / Short.BYTES) {
+            log.error("Trace restoration with {} spares from character {}", count, chr.getId());
+            c.write(FieldPacket.showTraceRestorationFail());
+            return;
+        }
+        short[] sparePositions = new short[count];
+        for (int i = 0; i < count; i++) {
+            sparePositions[i] = inPacket.decodeShort();
+        }
+        if (restoreTrace(chr, mode, tracePos, sparePositions)) {
+            c.write(FieldPacket.showTraceRestorationResult(tracePos, mode));
+        } else {
+            c.write(FieldPacket.showTraceRestorationFail());
+        }
+    }
 
-        var fromInv = fromPos < 0 ? chr.getEquippedInventory() : chr.getEquipInventory();
-        var toInv = toPos < 0 ? chr.getEquippedInventory() : chr.getEquipInventory();
-
-        Equip fromEq = (Equip) fromInv.getItemBySlot(fromPos);
-        Equip toEq = (Equip) toInv.getItemBySlot(toPos);
-
-        if (ZeroWeaponModule.replacementFor(chr, fromEq) != null) {
-            if (ZeroWeaponModule.restore(chr, fromEq)) {
-                c.write(FieldPacket.showTraceRestorationResult(fromPos));
-            } else {
-                c.write(FieldPacket.showUnknownEnchantFailResult((byte) 0));
+    /**
+     * Restores the trace at tracePos with one intact copy of the same item from the Equip inventory: the copy is used
+     * up and the trace becomes the item again with everything it kept (stars set when it was destroyed, potential,
+     * flames, scrolls, soul). A Zero weapon trace comes back with its worn basic weapon instead.
+     */
+    static boolean restoreTrace(Char chr, byte mode, short tracePos, short[] sparePositions) {
+        boolean locked = CharacterMutation.lockMutable(chr);
+        try {
+            var traceInv = tracePos < 0 ? chr.getEquippedInventory() : chr.getEquipInventory();
+            Equip trace = traceInv.getItemBySlot(tracePos) instanceof Equip e ? e : null;
+            if (trace == null || !trace.hasSpecialAttribute(EquipSpecialAttribute.Vestige)) {
+                log.error("Trace restoration: no trace at {} for character {}", tracePos, chr.getId());
+                return false;
             }
-            return;
+            if (ZeroWeaponModule.replacementFor(chr, trace) != null) {
+                return ZeroWeaponModule.restore(chr, trace);
+            }
+            if (mode != TRACE_MODE_IDENTICAL_ITEM || sparePositions.length != TRACE_SPARES_NEEDED
+                    || sparePositions[0] <= 0) {
+                log.error("Trace restoration of {}: mode {}, spares {} from character {}", trace.getItemId(), mode,
+                        Arrays.toString(sparePositions), chr.getId());
+                return false;
+            }
+            Equip spare = chr.getEquipInventory().getItemBySlot(sparePositions[0]) instanceof Equip e ? e : null;
+            if (spare == null || spare == trace || spare.getItemId() != trace.getItemId()
+                    || spare.hasSpecialAttribute(EquipSpecialAttribute.Vestige)) {
+                log.error("Trace restoration of {}: spare at {} is {} for character {}", trace.getItemId(),
+                        sparePositions[0], spare == null ? 0 : spare.getItemId(), chr.getId());
+                return false;
+            }
+            chr.consumeItemFull(spare);
+            trace.removeVestige();
+            trace.updateToChar(chr);
+            return true;
+        } finally {
+            CharacterMutation.unlock(locked);
         }
-
-        // the trace and a different, intact copy of the same item (the copy is used up)
-        if (fromEq == null || toEq == null || fromEq == toEq || fromEq.getItemId() != toEq.getItemId()
-                || !fromEq.hasSpecialAttribute(EquipSpecialAttribute.Vestige)
-                || toEq.hasSpecialAttribute(EquipSpecialAttribute.Vestige)) {
-            log.error(String.format("Equip transmission failed: from = %s, to = %s", fromEq, toEq));
-            c.write(FieldPacket.showUnknownEnchantFailResult((byte) 0));
-            return;
-        }
-        fromEq.removeVestige(); // keeps the stars set when it was destroyed
-        chr.consumeItem(toEq);
-        fromEq.updateToChar(chr);
-        c.write(FieldPacket.showTraceRestorationResult(fromPos));
     }
 
     // Etc/GL_StarforceRecovery.img: the set items each Star Core restores
@@ -1712,26 +1755,39 @@ public class ItemHandlerModule {
         return best;
     }
 
-    /** Trace Restoration with a Star Core instead of an identical item (set equipment only). */
+    /**
+     * Trace Restoration with a Star Core instead of an identical item (set equipment only): 272 In 2078
+     * (0x142588660), 271.5 sub 9; int tick, short Etc slot, short trace.
+     */
     protected static void doStarCoreTraceRestoration(Client c, InPacket inPacket, Char chr) {
         inPacket.decodeInt(); // tick
         short corePos = inPacket.decodeShort();
         short tracePos = inPacket.decodeShort();
-
-        var traceInv = tracePos < 0 ? chr.getEquippedInventory() : chr.getEquipInventory();
-        Item core = chr.getInventoryByType(InvType.ETC).getItemBySlot(corePos);
-        Item traceItem = traceInv.getItemBySlot(tracePos);
-        Equip trace = traceItem instanceof Equip e ? e : null;
-        if (core == null || trace == null || !trace.hasSpecialAttribute(EquipSpecialAttribute.Vestige)
-                || !starCoreRestores(core.getItemId(), trace)) {
-            log.error(String.format("Star Core trace restoration failed: core = %s, trace = %s", core, trace));
-            c.write(FieldPacket.showUnknownEnchantFailResult((byte) 0));
-            return;
+        if (restoreTraceWithStarCore(chr, corePos, tracePos)) {
+            c.write(FieldPacket.showTraceRestorationResult(tracePos, TRACE_MODE_IDENTICAL_ITEM));
+        } else {
+            c.write(FieldPacket.showTraceRestorationFail());
         }
-        trace.removeVestige();
-        chr.consumeItem(core);
-        trace.updateToChar(chr);
-        c.write(FieldPacket.showTraceRestorationResult(tracePos));
+    }
+
+    static boolean restoreTraceWithStarCore(Char chr, short corePos, short tracePos) {
+        boolean locked = CharacterMutation.lockMutable(chr);
+        try {
+            var traceInv = tracePos < 0 ? chr.getEquippedInventory() : chr.getEquipInventory();
+            Item core = chr.getInventoryByType(InvType.ETC).getItemBySlot(corePos);
+            Equip trace = traceInv.getItemBySlot(tracePos) instanceof Equip e ? e : null;
+            if (core == null || trace == null || !trace.hasSpecialAttribute(EquipSpecialAttribute.Vestige)
+                    || !starCoreRestores(core.getItemId(), trace)) {
+                log.error(String.format("Star Core trace restoration failed: core = %s, trace = %s", core, trace));
+                return false;
+            }
+            chr.consumeItem(core);
+            trace.removeVestige();
+            trace.updateToChar(chr);
+            return true;
+        } finally {
+            CharacterMutation.unlock(locked);
+        }
     }
 
     protected static void doEnchantHyperUpgrade(Client c, InPacket inPacket, Char chr, boolean extraInts) {
@@ -1806,19 +1862,13 @@ public class ItemHandlerModule {
             equip.setChuc((short) (equip.getChuc() + 1));
             equip.setDropStreak(0);
         } else if (boom) {
-            // the trace keeps the stars it comes back with (GMS: 15-19 -> 12, 20 -> 15, 21-22 -> 17, ...)
-            equip.setChuc((short) GameConstants.getStarForceRecoveryStars(equip, equip.getChuc()));
-            boom = true;
-
-            if (ZeroWeaponModule.isZeroWeapon(chr, equip)) {
+            if (!destroyByStarForce(chr, equip)) {
                 chr.deductMoney(cost, ProgressionLog.Sink.STAR_FORCE);
                 ZeroWeaponModule.destroy(chr, equip);
                 c.write(FieldPacket.showUpgradeResult(oldEquip, equip, success, boom, canDegrade, false));
                 chr.dispose();
                 return;
             }
-            equip.makeVestige();
-
         } else if (canDegrade) {
             equip.setChuc((short) (equip.getChuc() - 1));
             equip.setDropStreak(equip.getDropStreak() + 1);
@@ -1837,6 +1887,21 @@ public class ItemHandlerModule {
         net.swordie.ms.client.character.HyperBlink.onStarForce(chr, equip.getItemId(), success, equip.getChuc());
         chr.deductMoney(cost, ProgressionLog.Sink.STAR_FORCE);
         c.write(FieldPacket.showUpgradeResult(oldEquip, equip, success, boom, canDegrade, destroyPrevented));
+    }
+
+    /**
+     * Star Force destruction: the stars fall to what the trace comes back with (GMS: 15-19 -> 12, 20 -> 15, 21-22 ->
+     * 17, ...) and the item becomes a trace.
+     *
+     * @return false for a Zero weapon, which keeps the lower stars and goes to {@link ZeroWeaponModule#destroy}
+     */
+    public static boolean destroyByStarForce(Char chr, Equip equip) {
+        equip.setChuc((short) GameConstants.getStarForceRecoveryStars(equip, equip.getChuc()));
+        if (ZeroWeaponModule.isZeroWeapon(chr, equip)) {
+            return false;
+        }
+        equip.makeVestige();
+        return true;
     }
 
     public static boolean enhanceItem(Char chr, Equip equip, boolean advanced, boolean safeguard) {
@@ -1891,17 +1956,12 @@ public class ItemHandlerModule {
             equip.setChuc((short) (equip.getChuc() + 1));
             equip.setDropStreak(0);
         } else if (boom) {
-            equip.setChuc((short) GameConstants.getStarForceRecoveryStars(equip, equip.getChuc()));
-            boom = true;
-
-            if (ZeroWeaponModule.isZeroWeapon(chr, equip)) {
+            if (!destroyByStarForce(chr, equip)) {
                 chr.deductMoney(cost, ProgressionLog.Sink.STAR_FORCE);
                 chr.deductNX((int) nxCost);
                 ZeroWeaponModule.destroy(chr, equip);
                 return true;
             }
-            equip.makeVestige();
-
         } else if (canDegrade) {
             equip.setChuc((short) (equip.getChuc() - 1));
             equip.setDropStreak(equip.getDropStreak() + 1);

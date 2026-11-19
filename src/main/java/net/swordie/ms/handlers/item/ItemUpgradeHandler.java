@@ -51,7 +51,12 @@ public class ItemUpgradeHandler {
 
     private static final Logger log = LogManager.getLogger();
     private static final int DEFAULT_SCROLL_SUCCESS = 100;
-    private static final int LUCKY_DAY_CHANCE = 10;
+    /** 272 0x140988910 reads info/success with this default, and the Enhance window shows it. */
+    private static final int CLIENT_DEFAULT_SUCCESS = 50;
+    /** The scroll request carries the Enhance window's chances in hundredths of a percent. */
+    private static final int CLIENT_RATE_SCALE = 100;
+    /** A failed info/successRates scroll keeps the item until a GMS log shows what a failure does. */
+    static final boolean SUCCESS_RATES_FAILURE_KEEPS_ITEM = true;
     /** The bonus potential stamps the slot extend handles (item ids 20483xx). */
     private static final int BONUS_STAMP_FIRST = 2048300, BONUS_STAMP_LAST = 2048399;
 
@@ -596,6 +601,12 @@ public class ItemUpgradeHandler {
         short ePos = inPacket.decodeShort(); //Eqp Position
         inPacket.decodeShort();
         byte bEnchantSkill = inPacket.decodeByte(); //no clue what this means exactly
+        // 272 0x145f22df0: only a scroll used from the Enhance window sends the chances it showed
+        int shownSuccess = -1, shownDestroy = -1;
+        if (inPacket.getUnreadAmount() > 0 && inPacket.decodeByte() != 0) {
+            shownSuccess = inPacket.decodeInt();
+            shownDestroy = inPacket.decodeInt();
+        }
 
         Item scroll = chr.getInventoryByType(InvType.CONSUME).getItemBySlot(uPos);
         var ii = scroll == null ? null : ItemData.getItemInfoByID(scroll.getItemId());
@@ -639,8 +650,14 @@ public class ItemUpgradeHandler {
         boolean useTuc = !recover && !reset && !petEquip;
         // the guild's Enhancement Mastery / Item Salvation / Upgrade Salvation (regular scrolls, not Chaos scrolls)
         boolean guildBonus = useTuc && !vals.containsKey(ScrollStat.randStat);
-        int successChance = scrollSuccessChance(chr, equip, vals, guildBonus);
-        int curse = vals.getOrDefault(ScrollStat.cursed, 0);
+        int successChance = scrollSuccessChance(chr, equip, ii, guildBonus);
+        int curse = SUCCESS_RATES_FAILURE_KEEPS_ITEM && !ii.getSuccessRates().isEmpty()
+                ? 0 : vals.getOrDefault(ScrollStat.cursed, 0);
+        if (shownSuccess >= 0 && shownSuccess != successChance * CLIENT_RATE_SCALE) {
+            log.info("[Scroll] {}: scroll {} on {} (upgrades {}) showed {}/{} in 10000, the server rolls {}%",
+                    chr.getName(), scrollID, equip.getItemId(), equip.getCuc(), shownSuccess, shownDestroy,
+                    successChance);
+        }
 
         boolean success = GameConstants.rollScrollSuccess(successChance, ServerFeatures.forCharacter(chr));
         boolean boom = false;
@@ -649,7 +666,7 @@ public class ItemUpgradeHandler {
         Equip returnBefore = success && !recover && !reset && equip.hasAttribute(EquipAttribute.ReturnScroll)
                 ? equip.deepCopy() : null;
         if (success) {
-            applyScrollSuccess(chr, equip, ePos, vals, recover, reset, useTuc);
+            applyScrollSuccess(chr, equip, ePos, scrollID, vals, recover, reset, useTuc);
         } else {
             ScrollFailure failure = applyScrollFailure(chr, equip, curse, guildBonus, useTuc);
             boom = failure.boom();
@@ -692,17 +709,26 @@ public class ItemUpgradeHandler {
         }
     }
 
-    /** The scroll's chance with the character's extra chance, the guild's Enhancement Mastery and Lucky Day. */
-    private static int scrollSuccessChance(Char chr, Equip equip, Map<ScrollStat, Integer> vals, boolean guildBonus) {
-        return vals.getOrDefault(ScrollStat.success, DEFAULT_SCROLL_SUCCESS)
+    /** The scroll's chance with the character's extra chance (Lucky Day included) and the guild's Enhancement Mastery. */
+    private static int scrollSuccessChance(Char chr, Equip equip, ItemInfo scroll, boolean guildBonus) {
+        return baseScrollChance(scroll)
                 + chr.getAvatarData().getCharacterStat().getExtraScrollChance(equip)
                 + (guildBonus ? GuildModule.skillValue(chr, GuildModule.ENHANCEMENT_MASTERY,
-                SkillStat.itemUpgradeBonusR) : 0)
-                + (equip.hasAttribute(EquipAttribute.LuckyDay) ? LUCKY_DAY_CHANCE : 0);
+                SkillStat.itemUpgradeBonusR) : 0);
     }
 
-    private static void applyScrollSuccess(Char chr, Equip equip, short ePos, Map<ScrollStat, Integer> vals,
-                                           boolean recover, boolean reset, boolean useTuc) {
+    /**
+     * The scroll's own chance as the Enhance window shows it, whatever the equip's upgrades: info/success, or for a
+     * scroll with info/successRates and no success the client's default (the window doesn't use successRates).
+     */
+    public static int baseScrollChance(ItemInfo scroll) {
+        int fallback = scroll.getSuccessRates().isEmpty() ? DEFAULT_SCROLL_SUCCESS : CLIENT_DEFAULT_SUCCESS;
+        return scroll.getScrollStats().getOrDefault(ScrollStat.success, fallback);
+    }
+
+    private static void applyScrollSuccess(Char chr, Equip equip, short ePos, int scrollID,
+                                           Map<ScrollStat, Integer> vals, boolean recover, boolean reset,
+                                           boolean useTuc) {
         boolean chaos = vals.containsKey(ScrollStat.randStat);
         if (chaos) {
             boolean noNegative = vals.containsKey(ScrollStat.noNegative);
@@ -738,6 +764,9 @@ public class ItemUpgradeHandler {
                 if (ss.getEquipStat() != null) {
                     equip.addStat(ss.getEquipStat(), val);
                 }
+            }
+            for (RangeScrolls.Range range : RangeScrolls.getRanges(scrollID)) {
+                equip.addStat(range.stat(), RangeScrolls.roll(range, Util.random::nextInt));
             }
         }
         if (useTuc) {

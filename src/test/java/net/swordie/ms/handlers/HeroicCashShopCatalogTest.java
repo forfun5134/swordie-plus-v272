@@ -28,7 +28,10 @@ import org.junit.Test;
 import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 
@@ -97,6 +100,14 @@ public class HeroicCashShopCatalogTest {
         });
     }
 
+    private static String sha256(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private void check(WorldType type, List<Integer> hidden) {
         FeatureOverrides.setWorld(WorldId.Kronos.getVal(), Map.of());
         var chr = WorldTestUtil.player(type, WorldId.Kronos);
@@ -121,8 +132,9 @@ public class HeroicCashShopCatalogTest {
             var packet = ByteBuffer.wrap(body).order(ByteOrder.LITTLE_ENDIAN);
             assertEquals(OutHeader.SET_CASH_SHOP.getValue(), packet.getShort());
             packet.position(2 + 8 + character.getLength());
-            assertEquals(1, packet.get()); assertEquals(1, packet.get());
-            for (int i=0; i<3; i++) assertEquals(0, packet.get());
+            // the five body flags and the lists below are a GMS v272 SET_CASH_SHOP log, byte for byte
+            // (CashShopListsGoldenTest holds the log; 6fbf52f6f)
+            for (int flag : new int[]{0, 1, 0, 0, 1}) assertEquals(flag, packet.get());
             assertEquals(hidden.size(), packet.getShort());
             for (int sn : hidden) {
                 assertEquals(sn, packet.getInt());
@@ -130,9 +142,11 @@ public class HeroicCashShopCatalogTest {
                 assertEquals(0, packet.get());
             }
             assertEquals(0, packet.getShort());
-            for (int i=0; i<3; i++) assertEquals(0, packet.getInt());
-            assertEquals(0, packet.getShort()); assertEquals(0, packet.getShort());
-            assertFalse("Native decoder must consume the complete catalog", packet.hasRemaining());
+            // that log's body after its flags and two empty lists: 63 packages first, 4829 bytes, this SHA-256
+            byte[] rest = new byte[packet.remaining()]; packet.get(rest);
+            assertEquals(63, ByteBuffer.wrap(rest).order(ByteOrder.LITTLE_ENDIAN).getInt());
+            assertEquals("Native decoder must consume the complete catalog", 4829, rest.length);
+            assertEquals("a6ae0605e6d38c154d3d091cbbdcfc7672a2bab210e47e776377d8992a532d24", sha256(rest));
             client.write(new OutPacket(32760));
             assertNull("Unverified packets must remain blocked", channel.readOutbound());
         } finally { chr.setClient(null); channel.finishAndReleaseAll(); }

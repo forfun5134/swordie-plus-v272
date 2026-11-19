@@ -547,15 +547,7 @@ public class EtcData {
             sii.setJokerPossible(((WzProperty<Integer>) idNode.getChild("jokerPossible", 0)).getIntValue() != 0);
             sii.setZeroWeaponJokerPossible(((WzProperty<Integer>) idNode.getChild("zeroWeaponJokerPossible", 0)).getIntValue() != 0);
 
-            for (WzObject<?, ?> itemIdNode : (WzObject<?, ?>)idNode.getChild("ItemID")) {
-                if (itemIdNode.getChildren() == null) {
-                    sii.addItemId(((WzProperty) itemIdNode).getIntValue());
-                } else {
-                    if (itemIdNode.getChild("1") != null) {
-                        sii.addItemId(((WzProperty) itemIdNode.getChild("1")).getIntValue());
-                    }
-                }
-            }
+            setMemberIds(idNode.getChild("ItemID")).forEach(sii::addItemId);
 
             for (WzObject<?, ?> effectLevelNode : (WzObject<?, ?>)idNode.getChild("Effect")) {
                 var effectLevel = Integer.parseInt(effectLevelNode.getName());
@@ -617,6 +609,26 @@ public class EtcData {
 
             setItemInfos.put(id, sii);
         }
+    }
+
+    /** A set's ItemID entries: one id each, or a part (ids 1..n besides typeName/representName) any of which counts. */
+    public static List<Integer> setMemberIds(WzObject<?, ?> itemIds) {
+        List<Integer> ids = new ArrayList<>();
+        if (itemIds == null) {
+            return ids;
+        }
+        for (WzObject<?, ?> entry : itemIds) {
+            if (entry.getChildren() == null) {
+                ids.add(((WzProperty<?>) entry).getIntValue());
+                continue;
+            }
+            for (WzObject<?, ?> alt : entry) {
+                if (Util.isNumber(alt.getName()) && alt instanceof WzProperty<?> p && p.getChildren() == null) {
+                    ids.add(p.getIntValue());
+                }
+            }
+        }
+        return ids;
     }
 
     @Saver(varName = "setItemInfos")

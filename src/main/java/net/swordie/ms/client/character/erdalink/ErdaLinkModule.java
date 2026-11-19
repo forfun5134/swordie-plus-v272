@@ -24,10 +24,10 @@ import org.apache.logging.log4j.Logger;
 import java.util.*;
 
 /**
- * Erda Link: Sia Astelle's 6th job board. Stones open along the board's paths from the Origin stone; skill, origin
- * and ultimate stones level the skills they name (up to 30), the Boost and Rush stones are passives, SHINE stones are
- * HEXA-Stat-like passives whose enhancement can fail or drop a level. Costs are Sol Erda (the HEXA Matrix's, quest
- * record 1489), Sol Erda Fragments and, for SHINE, mesos (ErdaLinkSolerda.img).
+ * Erda Link: the 6th job board of Sia Astelle and Erel Light. Stones open along the board's paths from the Origin
+ * stone; skill, origin and ultimate stones level the skills they name (up to 30), the Boost and Rush stones are
+ * passives, SHINE stones are HEXA-Stat-like passives whose enhancement can fail or drop a level. Costs are Sol Erda
+ * (the HEXA Matrix's, quest record 1489), Sol Erda Fragments and, for SHINE, mesos (ErdaLinkSolerda.img).
  * <p>
  * Stones are kept per character whatever the job; only the current job's board counts.
  */
@@ -56,9 +56,9 @@ public final class ErdaLinkModule {
         return usesErdaLink(chr.getJob()) && HexaModule.hasSixthJob(chr);
     }
 
-    /** Whether a job's 6th job is Erda Link rather than the HEXA Matrix */
+    /** Whether a job's 6th job is Erda Link rather than the HEXA Matrix: Etc.wz ErdaLink.img has a board for it */
     public static boolean usesErdaLink(int job) {
-        return net.swordie.ms.constants.JobConstants.isSiaAstelle(job) && ErdaLinkData.hasTree(job);
+        return ErdaLinkData.hasTree(job);
     }
 
     private static ErdaLinkStone find(Char chr, int stoneId) {

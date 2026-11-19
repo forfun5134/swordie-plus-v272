@@ -1,8 +1,12 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.character.skills.Skill;
+import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.constants.JobConstants;
+import net.swordie.ms.constants.SkillConstants;
+import net.swordie.ms.handlers.user.UserStatHandler;
+import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.connection.packet.PacketBytes;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.loaders.SkillData;
@@ -23,8 +27,11 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -349,7 +356,7 @@ public class AutoSkillPointModuleTest {
             "14:15:55 300 3 3001004:14",
             "14:15:55 300 3 3001004:17",
             "14:15:55 300 3 3001004:20",
-            "14:41:17 310 4 3100002:1 3101008:1 3101014:1 3101005:1",
+            "14:41:17 310 49 3100006:5 3100011:10 3100001:20 3100000:10 3100002:1 3101008:1 3101014:1 3101005:1",
             "14:41:45 310 3 3100002:4",
             "14:41:45 310 3 3100002:7",
             "14:41:45 310 3 3100002:10",
@@ -457,13 +464,114 @@ public class AutoSkillPointModuleTest {
             String[] f = line.split(" ", 4);
             int job = Integer.parseInt(f[1]);
             chr.getAvatarData().getCharacterStat().setJob(job);
-            if (job == 310 && chr.getSkillLevel(3100000) == 0) {
-                learn(chr, 3100006, 5);
-                learn(chr, 3100011, 10);
-                learn(chr, 3100001, 20);
-                learn(chr, 3100000, 10);
-            }
             assertEquals(f[0], f[3], level(chr, JobConstants.getJobLevel(job), Integer.parseInt(f[2])));
+        }
+    }
+
+    @Test
+    public void bowmasterSecondJobAtLv45LearnsTheSkillsInTheGmsOrder() {
+        Char chr = character(310, 45, 300, 310);
+        level(chr, 2, 49);
+        // 1355 Channel 1, 14:41:17.007
+        PacketBytes.assertBytes("B500 3608 4D512F00 56512F00 6B4D2F00 50512F00 604D2F00 624D2F00 614D2F00 664D2F00",
+                newSkillMessage());
+    }
+
+    /** Each step's Skill.wz req is met by the rows above it, or by the rows of the earlier job the req skill is of. */
+    @Test
+    public void everyStepsRequirementIsMetByTheRowsBeforeIt() {
+        Map<Integer, List<int[]>> order = tableOrder();
+        List<String> blocked = new ArrayList<>();
+        for (Map.Entry<Integer, List<int[]>> job : order.entrySet()) {
+            Map<Integer, Integer> reached = new HashMap<>();
+            for (int[] step : job.getValue()) {
+                SkillInfo si = SkillData.getSkillInfoById(step[0]);
+                if (si == null) {
+                    blocked.add(job.getKey() + " " + step[0] + ": not in Skill.wz");
+                    continue;
+                }
+                if (si.getReqSkills() != null) {
+                    for (Map.Entry<Integer, Integer> req : si.getReqSkills().entrySet()) {
+                        int reqJob = SkillConstants.getSkillRootFromSkill(req.getKey());
+                        int have = reqJob == job.getKey() ? reached.getOrDefault(req.getKey(), 0)
+                                : highestLevel(order.get(reqJob), req.getKey());
+                        if (have < req.getValue()) {
+                            blocked.add(job.getKey() + " " + step[0] + "->" + step[1] + ": req " + req.getKey()
+                                    + " Lv. " + req.getValue() + ", rows before give " + have);
+                        }
+                    }
+                }
+                reached.merge(step[0], Math.min(step[1], si.getMaxLevel()), Math::max);
+            }
+        }
+        assertEquals("steps whose req the order doesn't meet", List.of(), blocked);
+    }
+
+    /** With enough SP every job of the table ends with each skill that takes SP at its max: no SP is left unspent. */
+    @Test
+    public void everyTableJobMaxesAllItsSkills() {
+        Map<Integer, List<int[]>> order = tableOrder();
+        List<String> belowMax = new ArrayList<>();
+        for (int job : order.keySet()) {
+            int[] path = order.keySet().stream().filter(j -> j <= job && SkillConstants.isMatching(j, job))
+                    .mapToInt(Integer::intValue).toArray();
+            Char chr = character(job, 200, path);
+            int jobLevels = JobConstants.getJobLevel(job);
+            for (int jobLevel = 1; jobLevel <= jobLevels; jobLevel++) {
+                addSp(chr, jobLevel, 1000);
+            }
+            AutoSkillPointModule.onLevelUp(chr);
+            for (Skill s : chr.getSpSkillsForJobLevel(jobLevels)) {
+                Skill data = SkillData.getSkillDeepCopyById(s.getSkillId());
+                int max = data == null ? s.getMaxLevel() : UserStatHandler.spMaxLevel(data, s);
+                if (s.getCurrentLevel() < max) {
+                    belowMax.add(job + " " + s.getSkillId() + " " + s.getCurrentLevel() + "/" + max);
+                }
+            }
+        }
+        assertEquals("skills Auto-Assign leaves below their max", List.of(), belowMax);
+    }
+
+    private static Map<Integer, List<int[]>> tableOrder() {
+        Map<Integer, List<int[]>> order = new TreeMap<>();
+        for (DataTable.Row r : DataTable.read("auto-sp-order").rows()) {
+            order.computeIfAbsent(r.i("job"), j -> new ArrayList<>()).add(new int[]{r.i("skill"), r.i("level")});
+        }
+        assertTrue(!order.isEmpty());
+        return order;
+    }
+
+    private static int highestLevel(List<int[]> rows, int skillId) {
+        SkillInfo si = SkillData.getSkillInfoById(skillId);
+        int max = si == null ? 0 : si.getMaxLevel();
+        if (rows == null) {
+            return max;
+        }
+        int level = 0;
+        for (int[] step : rows) {
+            if (step[0] == skillId) {
+                level = Math.max(level, Math.min(step[1], max));
+            }
+        }
+        return level;
+    }
+
+    /** 1117-evening Challenger World 4 Events 18:14:45.083: Hayato's 1st job SP, "sp records" per Auto-Assign event. */
+    private static final String[] HAYATO = {
+            "8 41001000:5 41000004:1 41001002:1 41001001:1",
+            "3 41001000:8", "3 41001000:11", "3 41001000:14", "3 41001000:17", "3 41001000:20",
+            "3 41001001:4", "3 41001001:7", "3 41001001:10", "3 41001001:13", "3 41001001:16", "3 41001001:19",
+            "3 41001002:3 41001001:20",
+            "3 41000004:2 41001002:5",
+            "3 41000004:5", "3 41000004:8", "3 41000004:11", "3 41000004:14", "3 41000004:17", "3 41000004:20"
+    };
+
+    @Test
+    public void hayatoGetsBattoujutsuDashAsGms() {
+        Char chr = character(4100, 10, 4100);
+        for (String line : HAYATO) {
+            String[] f = line.split(" ", 2);
+            assertEquals(line, f[1], level(chr, 1, Integer.parseInt(f[0])));
         }
     }
 

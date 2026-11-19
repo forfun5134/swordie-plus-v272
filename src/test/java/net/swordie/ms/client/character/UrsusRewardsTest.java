@@ -55,10 +55,12 @@ public class UrsusRewardsTest {
             assertEquals(60_000_000,UrsusInstanceHelper.getMesoReward(200,0));
             var player=WorldTestUtil.player(WorldType.Normal);player.getAvatarData().getCharacterStat().setLevel((short)200);
             assertFalse(UrsusRewards.handles(player));assertEquals(UrsusRewards.Result.NOTHING_PENDING,UrsusRewards.claimPending(player));
-            for(int entry=0;entry<3;entry++){assertNull(UrsusInstanceHelper.getEntryBlocker(player));UrsusInstanceHelper.recordEntries(player);assertEquals(2-entry,UrsusInstanceHelper.getRemainingEntries(player));}
+            // one fight a day since f2f0cc7af, read from Etc.wz BossParty.img
+            int daily=1;assertEquals(daily,UrsusInstanceHelper.dailyEntries());
+            for(int entry=0;entry<daily;entry++){assertNull(UrsusInstanceHelper.getEntryBlocker(player));UrsusInstanceHelper.recordEntries(player);assertEquals(daily-1-entry,UrsusInstanceHelper.getRemainingEntries(player));}
             assertNotNull(UrsusInstanceHelper.getEntryBlocker(player));
             assertEquals(0,PartyQuestRecords.getClears(player,"ursus"));
-            ResetClock.useForTest(ZoneOffset.UTC,Clock.fixed(Instant.parse("2026-11-06T00:00:00Z"),ZoneOffset.UTC));assertEquals(3,UrsusInstanceHelper.getRemainingEntries(player));
+            ResetClock.useForTest(ZoneOffset.UTC,Clock.fixed(Instant.parse("2026-11-06T00:00:00Z"),ZoneOffset.UTC));assertEquals(daily,UrsusInstanceHelper.getRemainingEntries(player));
         }finally{ServerRates.putActive(ServerRates.Rate.MESO,previous);}
     }
     @Test public void elapsedRanksAndFightConfigurationStayUnchanged(){

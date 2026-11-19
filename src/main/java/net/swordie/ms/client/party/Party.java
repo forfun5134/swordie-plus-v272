@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.ActivityPoints;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.avatar.AvatarLook;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.connection.packet.Login;
 import net.swordie.ms.connection.packet.UserRemote;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.events.Events;
@@ -58,7 +59,6 @@ public class Party {
     /** Made by a boss entry for a player who went in alone (ScriptManagerImpl.createSoloParty): ends with the fight. */
     private static final DateTimeFormatter KEY_DATE = DateTimeFormatter.ofPattern("yy/MM/dd/HH/mm");
     private static final int KEY_NUMBER_LIMIT = 100000;
-    private static final int ONLINE_STATE = 2;
     private String key;
     private boolean bossSolo;
     private boolean unannounced;
@@ -193,7 +193,8 @@ public class Party {
         outPacket.encodeInt(pm.getSubSob());
         outPacket.encodeInt(pm.getLevel());
         outPacket.encodeInt(getWorld() != null && getWorld().getWorldId() != null ? getWorld().getWorldId().getVal() : 0);
-        outPacket.encodeInt(pm.isOnline() ? ONLINE_STATE : 0);
+        // 272 0x140efd650 keeps it at +0x28; 0x1432a66f0 drops party rows whose members' type differs from the login's
+        outPacket.encodeInt(pm.isOnline() ? Login.loginWorldType(getWorld()).ruleSection() : 0);
         outPacket.encodeInt(pm.isOnline() ? (pm.getFieldID() == -1 ? -1 : pm.getChannel() - 1) : -2);
         outPacket.encodeByte(0);
         outPacket.encodeByte(0);

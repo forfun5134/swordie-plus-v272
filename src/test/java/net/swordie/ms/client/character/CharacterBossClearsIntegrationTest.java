@@ -66,8 +66,10 @@ public class CharacterBossClearsIntegrationTest {
     @Test public void scriptEntryAndCooldownDisplayUseCharacterState()throws Exception{
         var alice=player(90301);var bob=player(90302);
         var sm=new ScriptManagerImpl(alice);
+        // an unfinished entry locks nothing since c03388482 (GMS), so only the clear shows a cooldown
         sm.setBossCooldown(BossCooldown.Lotus);
-        assertEquals(1,db.scalar("SELECT COUNT(*) FROM heroic_boss_entries"));assertTrue(sm.isOnBossCooldown(BossCooldown.LotusHard));
+        assertEquals(0,db.scalar("SELECT COUNT(*) FROM heroic_boss_entries"));assertFalse(sm.isOnBossCooldown(BossCooldown.LotusHard));
+        assertTrue(CharacterBossClears.recordClear(alice,BossCooldown.Lotus));assertTrue(sm.isOnBossCooldown(BossCooldown.LotusHard));
         assertTrue(sm.getRemainingBossCooldownMinutes(BossCooldown.Lotus)>0);
         assertFalse(new ScriptManagerImpl(bob).isOnBossCooldown(BossCooldown.Lotus));
         assertTrue(alice.getAccount().getBossCooldowns().isEmpty());

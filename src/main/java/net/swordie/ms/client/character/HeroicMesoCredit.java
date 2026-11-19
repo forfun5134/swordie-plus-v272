@@ -72,6 +72,6 @@ final class HeroicMesoCredit {
         chr.getRemovedItems().removeAll(removed);
         for(var old:changed.keySet())old.updateToChar(chr);
         for(var item:added)chr.write(WvsContext.inventoryOperation(true,false,InventoryOperation.Add,(short)item.getBagIndex(),(byte)-1,0,item));
-        chr.write(WvsContext.statChanged(Map.of(Stat.money,money),false));
+        chr.write(WvsContext.statChanged(chr, Map.of(Stat.money,money),false));
     }
 }

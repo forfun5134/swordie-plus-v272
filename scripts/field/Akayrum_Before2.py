@@ -7,5 +7,7 @@ WEATHER_TEXT = "Still blind to the difference between courage and carelessness, 
 sm.spawnNpc(NPC, BossConstants.ARKARIUM_NPC_X, BossConstants.ARKARIUM_NPC_Y)
 sm.playNpcActionOnce(NPC, "summon")
 sm.removeBlowWeather()
-chr.write(FieldPacket.blowWeather(BossConstants.ARKARIUM_WEATHER_ITEM, WEATHER_TEXT, BossConstants.ARKARIUM_WEATHER_SECONDS, True))
+user = sm.getChr()
+if user is not None:
+    user.write(FieldPacket.blowWeather(BossConstants.ARKARIUM_WEATHER_ITEM, WEATHER_TEXT, BossConstants.ARKARIUM_WEATHER_SECONDS, True))
 sm.playExclSoundWithDownBGM(BossConstants.ARKARIUM_ENTRANCE_VOICE, BossConstants.ARKARIUM_VOICE_VOLUME)

@@ -29,9 +29,13 @@ import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Util;
+import net.swordie.ms.world.field.Field;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.Map;
 import java.util.Set;
+import java.util.function.LongSupplier;
 
 import static net.swordie.ms.client.character.skills.SkillStat.*;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
@@ -43,6 +47,7 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
  * has no named stat for them, so the server only keeps their timing for the effects it applies itself.
  */
 public class Hayato extends Job {
+    private static final Logger log = LogManager.getLogger();
     private static final int JOB_ADV_REQUIRED_QUEST = 57143; // the job advancements need it done
 
     // Beginner
@@ -141,15 +146,20 @@ public class Hayato extends Job {
     /**
      * Battou skills open with USER_SKILL_PREPARE_START. GMS answers with the MP cost, the cooldown (on the id below) and
      * a 2 s draw stance: IndieBuffIcon = the Battou form skill, IndieAntiMagicShell 1. The attack follows without
-     * cost or cooldown check.
+     * cost or cooldown check. In Shogetsu Form the client draws the hidden form ids instead (272 0x14122c7e0 counts
+     * them as Battou), with the cooldown of their CooltimeCheckSkillID.
      */
-    private static final Map<Integer, Integer> BATTOU_PREPARE = Map.of(
-            CROSSING_DRAW, CROSSING_DRAW, DARK_MOON_CUT, DARK_MOON_CUT, FULL_MOONS_RAGE, FULL_MOONS_RAGE,
-            HEXA_DARK_MOON_CUT, DARK_MOON_CUT, HEXA_FULL_MOONS_RAGE, FULL_MOONS_RAGE,
-            WAILING_HEAVENS, WAILING_HEAVENS, WAILING_HEAVENS_2, WAILING_HEAVENS);
+    private static final Map<Integer, Integer> BATTOU_PREPARE = Map.ofEntries(
+            Map.entry(CROSSING_DRAW, CROSSING_DRAW), Map.entry(DARK_MOON_CUT, DARK_MOON_CUT),
+            Map.entry(FULL_MOONS_RAGE, FULL_MOONS_RAGE), Map.entry(HEXA_DARK_MOON_CUT, DARK_MOON_CUT),
+            Map.entry(HEXA_FULL_MOONS_RAGE, FULL_MOONS_RAGE),
+            Map.entry(DARK_MOON_CUT_2, DARK_MOON_CUT), Map.entry(FULL_MOONS_RAGE_2, FULL_MOONS_RAGE),
+            Map.entry(HEXA_DARK_MOON_CUT_2, DARK_MOON_CUT), Map.entry(HEXA_FULL_MOONS_RAGE_2, FULL_MOONS_RAGE),
+            Map.entry(WAILING_HEAVENS, WAILING_HEAVENS), Map.entry(WAILING_HEAVENS_2, WAILING_HEAVENS));
     private static final int BATTOU_STANCE_MS = 2000;
     private static final int WAILING_GUARD_MS = 3000;
-    private static final long BATTOU_ATTACK_WINDOW_MS = 4000;
+    /** How late past the drawn id's updatableTime its slashes may still arrive (inferred; kept under the 20 s Battou cooldown). */
+    private static final long BATTOU_LATE_DRAW_MS = 15_000;
     private static final Set<Integer> AFTERIMAGE_FIRST = Set.of(AFTERIMAGE_SLASH, HEXA_AFTERIMAGE_SLASH);
     private static final Map<Integer, Integer> AFTERIMAGE_RETURN = Map.of(
             AFTERIMAGE_SLASH_RETURN, AFTERIMAGE_SLASH, HEXA_AFTERIMAGE_SLASH_RETURN, HEXA_AFTERIMAGE_SLASH);
@@ -169,8 +179,11 @@ public class Hayato extends Job {
 
     private long notoUntil;
     private int preparedBattou;
-    private long preparedAt;
+    /** Attack packets the draw still sends: Skill.wz dummyStr of the drawn id, however late they arrive. */
+    private int preparedSlashes;
+    private long preparedUntil;
     private boolean preparedUsed;
+    LongSupplier clock = System::currentTimeMillis;
     private final int[] charges = new int[CHARGE_SKILLS.length];
     private final long[] chargeAt = new long[CHARGE_SKILLS.length];
     private final boolean[] chargeKnown = new boolean[CHARGE_SKILLS.length];
@@ -207,13 +220,13 @@ public class Hayato extends Job {
         boolean hasHitMobs = attackInfo.mobAttackInfo.size() > 0;
         int skillId = attackInfo.skillId;
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
-        if (isBattouSkill(skillId) && !(isPreparedBattouAttack(skillId) && preparedUsed)) {
+        boolean prepared = isPreparedBattouAttack(skillId);
+        if (isBattouSkill(skillId) && !(prepared && preparedUsed)) {
             // once per draw: a draw sends one attack per slash
             if (System.currentTimeMillis() < notoUntil) {
                 notoUntil = 0; // a Battou skill uses up Noto
                 tsm.removeStatsBySkill(NOTO);
             }
-            boolean prepared = isPreparedBattouAttack(skillId);
             boolean wailing = prepared && (preparedBattou == WAILING_HEAVENS || preparedBattou == WAILING_HEAVENS_2);
             if (prepared) {
                 preparedUsed = true;
@@ -225,6 +238,9 @@ public class Hayato extends Job {
             } else if (prepared) {
                 tsm.removeStatsBySkill(preparedBattou);
             }
+        }
+        if (prepared) {
+            preparedSlashes--;
         }
         if (skillId == GRAZING_CUT) {
             useCharge(0);
@@ -324,9 +340,40 @@ public class Hayato extends Job {
         return AFTERIMAGE_STRIKE.containsKey(skillId);
     }
 
+    /** An attack of the drawn id (or the plain skill it draws as) while the draw has slashes and time left. */
     private boolean isPreparedBattouAttack(int skillId) {
-        return preparedBattou != 0 && isBattouSkill(skillId)
-                && System.currentTimeMillis() - preparedAt <= BATTOU_ATTACK_WINDOW_MS;
+        return preparedBattou != 0 && preparedSlashes > 0 && clock.getAsLong() <= preparedUntil
+                && (skillId == preparedBattou || skillId == BATTOU_PREPARE.get(preparedBattou));
+    }
+
+    private void clearDraw() {
+        preparedBattou = 0;
+        preparedSlashes = 0;
+        preparedUntil = 0;
+        preparedUsed = false;
+    }
+
+    @Override
+    public void onWarp(Field oldField, Field newField) {
+        clearDraw();
+        super.onWarp(oldField, newField);
+    }
+
+    @Override
+    public void handleDeath() {
+        clearDraw();
+        super.handleDeath();
+    }
+
+    private static int slashesOf(int skillId, int slv) {
+        SkillInfo si = SkillData.getSkillInfoById(skillId);
+        return si == null ? 0 : si.getValue(dummyStr, slv);
+    }
+
+    /** The draw's slashes may arrive until the drawn id's Skill.wz updatableTime plus the late-draw allowance. */
+    private static long drawMsOf(int skillId, int slv) {
+        SkillInfo si = SkillData.getSkillInfoById(skillId);
+        return (si == null ? 0 : si.getValue(updatableTime, slv)) + BATTOU_LATE_DRAW_MS;
     }
 
     private void putWailingGuard(TemporaryStatManager tsm, int skillId) {
@@ -338,6 +385,7 @@ public class Hayato extends Job {
 
     @Override
     public void handleSkillPrepareStart(Char chr, int skillId, SkillUseInfo sui) {
+        clearDraw();
         Integer cdSkill = BATTOU_PREPARE.get(skillId);
         if (cdSkill == null) {
             super.handleSkillPrepareStart(chr, skillId, sui);
@@ -368,7 +416,12 @@ public class Hayato extends Job {
         tsm.putCharacterStatValue(IndieAntiMagicShell, stance, true);
         tsm.sendSetStatPacket();
         preparedBattou = skillId;
-        preparedAt = System.currentTimeMillis();
+        preparedSlashes = slashesOf(skillId, slv);
+        preparedUntil = clock.getAsLong() + drawMsOf(skillId, slv);
+        if (preparedSlashes <= 0) {
+            log.warn("[Hayato] {} drew {} (level {}), which has no Skill.wz dummyStr: its attacks get no draw",
+                    chr.getName(), skillId, slv);
+        }
         preparedUsed = false;
     }
 

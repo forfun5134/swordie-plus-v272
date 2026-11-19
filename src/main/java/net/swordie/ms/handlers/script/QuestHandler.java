@@ -12,6 +12,7 @@ import net.swordie.ms.client.character.HeroicGiftRewards;
 import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.connection.packet.MissionGuideRequest;
 import net.swordie.ms.client.character.ProgressionLog;
+import net.swordie.ms.client.character.challenger.ChallengerMissions;
 import net.swordie.ms.client.character.challenger.DimensionalMissions;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
@@ -251,6 +252,10 @@ public class QuestHandler {
         }
         if (DimensionalMissions.isMission(questID)) {
             DimensionalMissions.complete(chr, questID);
+            return;
+        }
+        if (ChallengerMissions.isBossClaim(questID)) {
+            ChallengerMissions.claim(chr, questID);
             return;
         }
         openQuestScript(chr, qi, true, npcTemplateID);

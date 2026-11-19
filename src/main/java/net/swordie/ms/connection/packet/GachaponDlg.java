@@ -5,6 +5,7 @@ import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.util.container.Tuple;
 import net.swordie.ms.world.gach.result.GachaponDlgType;
+import net.swordie.ms.world.gach.result.GachaponOpenType;
 import net.swordie.ms.world.gach.result.GachaponResult;
 
 import java.util.List;
@@ -12,9 +13,10 @@ import java.util.List;
 import static net.swordie.ms.world.gach.result.GachaponResult.SUCCESS;
 
 public class GachaponDlg {
-    public static OutPacket openGach(GachaponDlgType dlgType, List<String> messages, List<Tuple<Item, Short>> items, List<Integer> hotItems) {
+    public static OutPacket openGach(GachaponOpenType openType, GachaponDlgType dlgType, List<String> messages,
+                                     List<Tuple<Item, Short>> items, List<Integer> hotItems) {
         OutPacket outPacket = new OutPacket(OutHeader.GACH_OPEN);
-        outPacket.encodeByte(1);// don't really know what it should be but if it <= 0 the game will crash.
+        outPacket.encodeByte(openType.getValue());
         outPacket.encodeByte(dlgType.getType());
 
         outPacket.encodeByte(messages.size());
@@ -22,8 +24,7 @@ public class GachaponDlg {
             outPacket.encodeString(message);
         }
 
-
-        outPacket.encodeShort(items.size());// length (just for testing).
+        outPacket.encodeShort(items.size());
         for (Tuple<Item, Short> i : items) {
             Item item = i.getLeft();
             outPacket.encodeInt(item.getItemId());
@@ -31,10 +32,9 @@ public class GachaponDlg {
             item.encode(outPacket);
         }
 
-        // start loop 2
         outPacket.encodeByte(hotItems.size());
         for (Integer hotItem : hotItems) {
-            outPacket.encodeByte(dlgType.getType());// not really sure.. maybe order
+            outPacket.encodeByte(dlgType.getType());
             outPacket.encodeInt(hotItem);
         }
         return outPacket;

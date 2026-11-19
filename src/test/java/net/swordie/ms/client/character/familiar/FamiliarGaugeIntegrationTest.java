@@ -40,12 +40,12 @@ public class FamiliarGaugeIntegrationTest {
         chr.getFamiliarCodexManager().setFamiliars(new HashSet<>());var f=new Familiar(100100,"",chr,0);f.setId(920021);chr.addFamiliar(f);
         chr.getFamiliarCodexManager().setActiveFamiliars(new int[]{920021,0,0});return chr;
     }
-    @Test public void heartbeatRoundingDoesNotChargeTwiceAndEndingRoundsUp()throws Exception {
+    @Test public void heartbeatRoundingDoesNotChargeTwiceAndEndingRoundsDown()throws Exception {
         var chr=player();assertTrue(FamiliarGauge.start(chr));
         time(NOW+30000);assertTrue(FamiliarGauge.pulse(chr));assertEquals(1993,chr.getFamiliarCodexManager().getSummonGauge());
         time(NOW+60000);assertTrue(FamiliarGauge.pulse(chr));assertEquals(1985,chr.getFamiliarCodexManager().getSummonGauge());
-        time(NOW+90000);assertTrue(FamiliarGauge.end(chr));assertEquals(1977,chr.getFamiliarCodexManager().getSummonGauge());
-        chr.getFamiliarCodexManager().setSummonGauge(2000);FamiliarGauge.onLogin(chr);assertEquals(1977,chr.getFamiliarCodexManager().getSummonGauge());
+        time(NOW+90000);assertTrue(FamiliarGauge.end(chr));assertEquals(1978,chr.getFamiliarCodexManager().getSummonGauge());
+        chr.getFamiliarCodexManager().setSummonGauge(2000);FamiliarGauge.onLogin(chr);assertEquals(1978,chr.getFamiliarCodexManager().getSummonGauge());
     }
     @Test public void combinedDefenseUsesVerifiedTiersAndHighLegacyStatsStayBounded()throws Exception {
         assertEquals(15,FamiliarGauge.rate(0));assertEquals(15,FamiliarGauge.rate(19));assertEquals(14,FamiliarGauge.rate(20));
@@ -92,7 +92,7 @@ public class FamiliarGaugeIntegrationTest {
     }
     @Test public void recoveryChargesOnlyPersistedActiveTimeAndContinuousResetChargesNewDay()throws Exception {
         var chr=player();FamiliarGauge.start(chr);time(NOW+30000);FamiliarGauge.pulse(chr);
-        time(NOW+3600000);FamiliarGauge.onLogin(chr);assertEquals(1992,chr.getFamiliarCodexManager().getSummonGauge());
+        time(NOW+3600000);FamiliarGauge.onLogin(chr);assertEquals(1993,chr.getFamiliarCodexManager().getSummonGauge());
         time(Instant.parse("2026-11-06T07:59:00Z").toEpochMilli());FamiliarGauge.start(chr);
         time(Instant.parse("2026-11-06T08:01:00Z").toEpochMilli());FamiliarGauge.pulse(chr);assertEquals(1985,chr.getFamiliarCodexManager().getSummonGauge());
     }
@@ -109,16 +109,16 @@ public class FamiliarGaugeIntegrationTest {
     }
     @Test public void confirmedLostAcknowledgementSettlesExactlyOnce()throws Exception {
         var chr=player();FamiliarGauge.start(chr);time(NOW+30000);
-        assertTrue(FamiliarGauge.apply(chr,FamiliarGauge.Action.END,fault(true,false)));assertEquals(1992,chr.getFamiliarCodexManager().getSummonGauge());
-        assertTrue(FamiliarGauge.end(chr));assertEquals(1992,chr.getFamiliarCodexManager().getSummonGauge());
-        FamiliarGauge.start(chr);time(NOW+60000);FamiliarGauge.end(chr);assertEquals(1984,chr.getFamiliarCodexManager().getSummonGauge());
+        assertTrue(FamiliarGauge.apply(chr,FamiliarGauge.Action.END,fault(true,false)));assertEquals(1993,chr.getFamiliarCodexManager().getSummonGauge());
+        assertTrue(FamiliarGauge.end(chr));assertEquals(1993,chr.getFamiliarCodexManager().getSummonGauge());
+        FamiliarGauge.start(chr);time(NOW+60000);FamiliarGauge.end(chr);assertEquals(1985,chr.getFamiliarCodexManager().getSummonGauge());
     }
     @Test public void unknownCommitAllowsLogoutAndRecoversTheCommittedActiveTime()throws Exception {
         var chr=player();FamiliarGauge.start(chr);time(NOW+30000);
         assertFalse(FamiliarGauge.apply(chr,FamiliarGauge.Action.PULSE,fault(true,true)));
         assertTrue(CharacterMutation.isQuarantined(chr));
         chr.getFamiliarCodexManager().suspendGauge();assertFalse(chr.getFamiliarCodexManager().hasGaugeSession());
-        time(NOW+3600000);var reconnected=player();FamiliarGauge.onLogin(reconnected);assertEquals(1992,reconnected.getFamiliarCodexManager().getSummonGauge());
+        time(NOW+3600000);var reconnected=player();FamiliarGauge.onLogin(reconnected);assertEquals(1993,reconnected.getFamiliarCodexManager().getSummonGauge());
     }
     @Test public void failedGaugeCommitDoesNotPublishOrPreventLogout()throws Exception {
         var chr=player();FamiliarGauge.start(chr);time(NOW+30000);
@@ -131,8 +131,15 @@ public class FamiliarGaugeIntegrationTest {
         var chr=player();var familiar=chr.getFamiliarByID(920021);familiar.setDefense(18);FamiliarGauge.start(chr);
         time(NOW+30000);familiar.setDefense(19);FamiliarGauge.pulse(chr);
         time(NOW+60000);FamiliarGauge.pulse(chr);assertEquals(1986,chr.getFamiliarCodexManager().getSummonGauge());
-        FamiliarGauge.end(chr);assertEquals(1985,chr.getFamiliarCodexManager().getSummonGauge());
+        FamiliarGauge.end(chr);assertEquals(1986,chr.getFamiliarCodexManager().getSummonGauge());
         FamiliarGauge.start(chr);time(NOW+90000);familiar.setDefense(0);FamiliarGauge.pulse(chr);
-        time(NOW+120000);FamiliarGauge.end(chr);assertEquals(1970,chr.getFamiliarCodexManager().getSummonGauge());
+        time(NOW+120000);FamiliarGauge.end(chr);assertEquals(1971,chr.getFamiliarCodexManager().getSummonGauge());
+    }
+    @Test public void minuteSettlementsDropTheUnusedFraction()throws Exception {
+        var chr=player();assertTrue(FamiliarGauge.start(chr));
+        time(NOW+50000);assertTrue(FamiliarGauge.settle(chr));assertEquals(1988,chr.getFamiliarCodexManager().getSummonGauge());
+        time(NOW+110000);assertTrue(FamiliarGauge.settle(chr));assertEquals(1973,chr.getFamiliarCodexManager().getSummonGauge());
+        time(NOW+112000);assertTrue(FamiliarGauge.end(chr));assertEquals(1973,chr.getFamiliarCodexManager().getSummonGauge());
+        assertTrue(FamiliarGauge.start(chr));time(NOW+114000);assertTrue(FamiliarGauge.end(chr));assertEquals(1972,chr.getFamiliarCodexManager().getSummonGauge());
     }
 }

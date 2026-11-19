@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character.challenger;
 
 import net.swordie.ms.client.character.AccountLedger;
+import net.swordie.ms.client.character.BossFirstClearModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.SwordieCoinRewards;
 import net.swordie.ms.client.character.items.Equip;
@@ -19,6 +20,7 @@ import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.enums.FlameStat;
 import net.swordie.ms.enums.InvType;
+import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.scripts.ScriptManagerImpl;
@@ -91,7 +93,12 @@ public final class ItemBurningPlus {
     private static final DateTimeFormatter EVENT_DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
     private static AccountLedger ledger = AccountLedger.DATABASE;
 
-    record Step(int step, int level, int levelQuest, int bossQuest, int crest, int crestQuest, String boss) {
+    record Step(int step, int level, int levelQuest, int bossQuest, int crest, int crestQuest, String boss,
+                String clear) {
+
+        boolean clearedBy(BossFirstClearModule.Boss cleared) {
+            return cleared != null && clear.equals(cleared.key());
+        }
     }
 
     record Gear(int step, int[] pieces, int stars, String potential, String cooldown, String flames, int flameUp) {
@@ -102,7 +109,7 @@ public final class ItemBurningPlus {
 
     private static final Supplier<List<Step>> STEPS = DataTable.cached("item-burning-plus-steps-272", t -> t.rows()
             .stream().map(r -> new Step(r.i("step"), r.i("level"), r.i("level_quest"), r.i("boss_quest"), r.i("crest"),
-                    r.i("crest_quest"), r.str("boss"))).toList());
+                    r.i("crest_quest"), r.str("boss"), r.str("clear").trim())).toList());
 
     private static final Supplier<List<Gear>> GEAR = DataTable.cached("item-burning-plus-gear-272", t -> t.rows()
             .stream().map(r -> new Gear(r.i("step"), r.ints("pieces"), r.i("stars"), r.str("potential"),
@@ -131,10 +138,62 @@ public final class ItemBurningPlus {
         return ledger.has(accountId(chr), LEDGER_KIND, LEDGER_KEY, SwordieCoinRewards.EVER);
     }
 
-    /** Lv. 200+, made in a Challenger World, A Greater Power done, and the account's first go. */
+    /** Why Item Burning Plus won't start for a character, in the order they are checked. */
+    public enum Refusal {
+        PERIOD, WORLD, LEAP, ACCOUNT, LEVEL, QUEST, NO_ROOM, NOT_ISSUED
+    }
+
+    /** This character took part, not only another one of its account. */
+    public static boolean participating(Char chr) {
+        return started(chr) && DONE.equals(key(chr, MAIN_RECORD, KEY_START));
+    }
+
+    /**
+     * GMS v272's requirements: the event period, a Challenger World character not designated for the Quanah World
+     * Leap, the account's first go, Lv. 200+ and A Greater Power done; null when the character can start.
+     */
+    public static Refusal refusal(Char chr) {
+        if (!inPeriod(clientNow())) {
+            return Refusal.PERIOD;
+        }
+        if (!ChallengerWorld.isChallenger(chr)) {
+            return Refusal.WORLD;
+        }
+        if (ChallengerGear.isLeapCharacter(chr)) {
+            return Refusal.LEAP;
+        }
+        if (started(chr)) {
+            return Refusal.ACCOUNT;
+        }
+        if (chr.getLevel() < MIN_LEVEL) {
+            return Refusal.LEVEL;
+        }
+        if (!chr.getQuestManager().hasQuestCompleted(A_GREATER_POWER)) {
+            return Refusal.QUEST;
+        }
+        return null;
+    }
+
     public static boolean canStart(Char chr) {
-        return chr.getLevel() >= MIN_LEVEL && ChallengerWorld.isChallenger(chr)
-                && chr.getQuestManager().hasQuestCompleted(A_GREATER_POWER) && !started(chr);
+        return refusal(chr) == null;
+    }
+
+    /** The Event List entry's period, start to the end minute, in client time; closed without the entry. */
+    static boolean inPeriod(LocalDateTime now) {
+        EventList.Entry entry = EventList.find(EVENT_CATEGORY, EVENT_ID);
+        if (entry == null) {
+            log.warn("Item Burning Plus: no Event List entry {}/{}, so no period", EVENT_CATEGORY, EVENT_ID);
+            return false;
+        }
+        if (!entry.start().isBlank() && now.isBefore(LocalDateTime.parse(entry.start(), EVENT_DATE))) {
+            return false;
+        }
+        return entry.end().isBlank() || now.isBefore(LocalDateTime.parse(entry.end(), EVENT_DATE).plusMinutes(1));
+    }
+
+    /** The Equip tab slots the issued gear takes. */
+    public static int gearSlots() {
+        return ISSUE_ORDER.length;
     }
 
     /** The class's potential lines: stat:t = main stat % at tier t, att:t = Attack Power / Magic ATT %, else an option id. */
@@ -253,22 +312,24 @@ public final class ItemBurningPlus {
      * Issues the gear as GMS does: record 102992 weapon, the window's gear of every stage, record 68980, 102992 start
      * and step, the pieces, the mission records and the weekly hunting mission, then the gain effect.
      *
-     * @return false when the character can't start or the pieces don't fit (nothing given then)
+     * @return null when it started, else why not (nothing given then)
      */
-    public static boolean start(Char chr) {
-        if (!canStart(chr)) {
-            return false;
+    public static Refusal start(Char chr) {
+        Refusal refusal = refusal(chr);
+        if (refusal != null) {
+            return refusal;
         }
         List<Equip> pieces = issuedPieces(chr);
         if (pieces == null) {
-            return false;
+            return Refusal.NOT_ISSUED;
         }
         List<Item> issued = new ArrayList<>();
         for (int piece : ISSUE_ORDER) {
             issued.add(pieces.get(piece - 1));
         }
-        if (!claim(chr, issued)) {
-            return false;
+        refusal = claim(chr, issued);
+        if (refusal != null) {
+            return refusal;
         }
         setKey(chr, MAIN_RECORD, KEY_WEAPON, String.valueOf(pieces.get(WEAPON - 1).getItemId()));
         sendMissionGear(chr, pieces, false);
@@ -286,7 +347,7 @@ public final class ItemBurningPlus {
         chr.write(WvsContext.inventoryOperation(false, false, new ArrayList<>()));
         if (!InventoryModule.addItems(chr, issued, true)) {
             log.error("Item Burning Plus gear of character {} did not fit after the check", chr.getId());
-            return false;
+            return Refusal.NOT_ISSUED;
         }
         QuestManager qm = chr.getQuestManager();
         qm.startRecordQuest(MAIN_RECORD, "", true);
@@ -298,19 +359,19 @@ public final class ItemBurningPlus {
         sm.setQRValue(HUNT_QUEST, "resetDate", clientNow().format(RESET_DATE));
         List<Tuple<Integer, Integer>> shown = issued.stream().map(i -> new Tuple<>(i.getItemId(), 1)).toList();
         ScriptManagerImpl.writeStepEffect(chr, UserPacket.effect(Effect.gainQuestItem(new ArrayList<>(shown))));
-        return true;
+        return null;
     }
 
-    /** The account's start is saved before anything is given: false (nothing saved) when the pieces don't fit or it can't be saved. */
-    static boolean claim(Char chr, List<Item> issued) {
+    /** The account's start is saved before anything is given: null when saved, else why nothing was saved. */
+    static Refusal claim(Char chr, List<Item> issued) {
         if (!InventoryModule.canHold(chr, issued)) {
-            return false;
+            return Refusal.NO_ROOM;
         }
         if (!ledger.write(accountId(chr), LEDGER_KIND, LEDGER_KEY, SwordieCoinRewards.EVER, 1)) {
             log.error("Item Burning Plus gear of character {} not given: its start could not be saved", chr.getId());
-            return false;
+            return Refusal.NOT_ISSUED;
         }
-        return true;
+        return null;
     }
 
     /** The eight pieces as issued, in challenger-gear.tsv row order; null when one is missing from the item data. */
@@ -392,6 +453,35 @@ public final class ItemBurningPlus {
     static boolean missionsDone(Char chr, Step step) {
         return chr.getLevel() >= step.level() && chr.getQuestManager().hasQuestCompleted(step.bossQuest())
                 && coins(chr) >= step.crest();
+    }
+
+    /**
+     * A stage's clear monster dies (its fight's difficulty only), killed alone outside practice: the stage's boss quest
+     * completes, so the window ticks "Solo ..." and the stage can be claimed.
+     */
+    public static void onMobKilled(Mob mob) {
+        if (mob == null || mob.getField() == null) {
+            return;
+        }
+        BossFirstClearModule.Boss cleared = BossFirstClearModule.clearOf(mob.getTemplateId(), mob.getField().getId());
+        if (steps().stream().noneMatch(step -> step.clearedBy(cleared))) {
+            return;
+        }
+        List<Char> credited = SwordieCoinRewards.creditedInField(mob);
+        if (credited.size() != 1) {
+            return;
+        }
+        Char chr = credited.get(0);
+        if (chr.isBossPractice() || !ChallengerWorld.isChallenger(chr) || !ChallengerMissions.isAlone(chr)
+                || !started(chr)) {
+            return;
+        }
+        QuestManager qm = chr.getQuestManager();
+        for (Step step : steps()) {
+            if (step.clearedBy(cleared) && !qm.hasQuestCompleted(step.bossQuest())) {
+                qm.completeQuestSilently(step.bossQuest());
+            }
+        }
     }
 
     /** A button of the window (2000 + 10 x stage + kind): claim clears the stage, in progress tells the missions are open. */

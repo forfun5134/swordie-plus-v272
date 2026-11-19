@@ -1,5 +1,7 @@
 package net.swordie.ms.client.guild;
 
+import net.swordie.ms.client.Client;
+import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.SkillStat;
@@ -8,6 +10,8 @@ import net.swordie.ms.connection.*;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.client.guild.result.GuildResult;
 import net.swordie.ms.enums.BaseStat;
+import net.swordie.ms.handlers.header.OutHeader;
+import net.swordie.ms.handlers.social.GuildHandler;
 import net.swordie.ms.handlers.social.module.GuildModule;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.mockutil.*;
@@ -164,6 +168,79 @@ public class HeroicGuildRulesTest {
         assertNull(g.getSkillById(91000042));
         g.addGuildPoints(GameConstants.getExpRequiredForNextGuildLevel(4)-g.getPoints());
         assertEquals(5,g.getLevel());assertEquals(1,g.getSkillById(91000042).getLevel());
+    }
+    // GMS v272: a level-10 guild holds no Noblesse skill (lethe 2.txt 19:12:27.666); they are bought with SP
+    @Test public void theGuildLevelGrantsNoNoblesseLevels() {
+        Guild g=guild(WorldType.Normal);g.syncLevelSkills(false);
+        for(int id=91001022;id<=91001025;id++)assertNull(id+"",g.getSkillById(id));
+    }
+    @Test public void noblesseLevelsAreBoughtWithTheSpLeft() {
+        Guild g=guild(WorldType.Normal);Char c=player(WorldType.Normal,g);c.setUser(new User("noblesse"));g.setNoblesseSp(10);
+        GuildModule.buyNoblesseLevels(c,g,91001024,4);
+        assertEquals(4,g.getSkillById(91001024).getLevel());assertEquals(c.getName(),g.getSkillById(91001024).getBuyCharacterName());
+        assertEquals(6,g.getNoblesseSpLeft());
+        GuildModule.buyNoblesseLevels(c,g,91001022,7);assertNull(g.getSkillById(91001022));
+        GuildModule.buyNoblesseLevels(c,g,91001022,0);assertNull(g.getSkillById(91001022));
+        GuildModule.buyNoblesseLevels(c,g,91001022,6);assertEquals(6,g.getSkillById(91001022).getLevel());
+        assertEquals(0,g.getNoblesseSpLeft());
+        GuildModule.buyNoblesseLevels(c,g,91001024,1);assertEquals(4,g.getSkillById(91001024).getLevel());
+    }
+    @Test public void noblesseLevelsStopAtTheSkillsMaxLevel() {
+        Guild g=guild(WorldType.Reboot);Char c=player(WorldType.Reboot,g);c.setUser(new User("noblesse"));g.setNoblesseSp(60);add(g,91001025,14);
+        GuildModule.buyNoblesseLevels(c,g,91001025,2);assertEquals(14,g.getSkillById(91001025).getLevel());
+        GuildModule.buyNoblesseLevels(c,g,91001025,1);assertEquals(15,g.getSkillById(91001025).getLevel());
+        assertEquals(45,g.getNoblesseSpLeft());
+    }
+    // GMS v272 contents table, weekly mission: 1 SP per 20 points up to 10 at 200 (Erel Light.txt 18:52:48.327)
+    @Test public void aSettledWeekEarnsSpUpToWhatTheSkillsCanTake() {
+        assertEquals(0,GuildNoblesse.spForMissionPoints(19));assertEquals(1,GuildNoblesse.spForMissionPoints(20));
+        assertEquals(9,GuildNoblesse.spForMissionPoints(199));assertEquals(10,GuildNoblesse.spForMissionPoints(1398));
+        Guild g=guild(WorldType.Normal);g.setNoblesseSp(55);
+        GuildNoblesse.credit(g,10);assertEquals(60,g.getNoblesseSp());
+        GuildNoblesse.credit(g,10);assertEquals(60,g.getNoblesseSp());
+    }
+    // the 272 window's only reset (request 30) answers without touching a level: no Noblesse reset is known from GMS
+    private List<Integer> reset(Guild g) {
+        Char c=player(WorldType.Normal,g);g.addMember(new GuildMember(g,c,true));
+        List<Integer> sent=new ArrayList<>();
+        var channel=new io.netty.channel.embedded.EmbeddedChannel(new io.netty.channel.ChannelOutboundHandlerAdapter(){
+            @Override public void write(io.netty.channel.ChannelHandlerContext ctx,Object msg,io.netty.channel.ChannelPromise p){
+                sent.add(((OutPacket)msg).getHeader());p.setSuccess();
+            }
+        });
+        var client=new Client(channel,new byte[4],new byte[4]);client.setChr(c);client.setFieldTestGate(true);c.setClient(client);
+        OutPacket request=new OutPacket();request.encodeInt(30);
+        GuildHandler.handleGuildRequest(client,new InPacket(request.getData()));
+        return sent;
+    }
+    private Map<Integer,Integer> levels(Guild g) {
+        Map<Integer,Integer> out=new TreeMap<>();g.getSkills().forEach((id,s)->out.put(id,s.getLevel()));return out;
+    }
+    private static final List<Integer> RESET_ANSWER=List.of((int)OutHeader.GUILD_RESULT.getValue(),
+            (int)OutHeader.EXCL_REQUEST.getValue());
+    @Test public void aResetAtLevelThirtyKeepsTheLevelSkillsAndTheNoblesseLevels() {
+        Guild g=guild(WorldType.Normal);g.syncLevelSkills(false);
+        for(int id=91001022;id<=91001025;id++)add(g,id,15);
+        g.setNoblesseSp(60);var before=levels(g);
+        assertEquals(1,(int)before.get(91001036));
+        assertEquals(RESET_ANSWER,reset(g));
+        assertEquals(before,levels(g));assertEquals(60,g.getNoblesseSp());assertEquals(0,g.getNoblesseSpLeft());
+    }
+    @Test public void aResetWithNoSkillsAnswersTheSameWay() {
+        Guild g=guild(WorldType.Normal);g.setLevel(1);
+        assertEquals(RESET_ANSWER,reset(g));
+        assertTrue(g.getSkills().isEmpty());assertEquals(0,g.getNoblesseSp());
+    }
+    // an existing guild's Noblesse levels (kept by V304/V307 with as much SP) stay through the start's level sync
+    @Test public void anExistingGuildKeepsItsNoblesseLevelsThroughTheStartSync() {
+        Guild g=guild(WorldType.Normal);g.setLevel(20);
+        add(g,91001022,15);add(g,91001023,15);add(g,91001024,5);add(g,91001025,5);g.setNoblesseSp(40);
+        g.syncLevelSkills(WorldType.Normal,false);
+        assertEquals(15,g.getSkillById(91001022).getLevel());assertEquals(15,g.getSkillById(91001023).getLevel());
+        assertEquals(5,g.getSkillById(91001024).getLevel());assertEquals(5,g.getSkillById(91001025).getLevel());
+        assertEquals(40,g.getSpentBattleSp());assertEquals(0,g.getNoblesseSpLeft());
+        g.setLevel(21);g.syncLevelSkills(false);
+        assertEquals(5,g.getSkillById(91001024).getLevel());assertEquals(0,g.getNoblesseSpLeft());
     }
     // at server start the guild's world isn't registered yet, so the starting world gives its own type
     @Test public void aStartingWorldSyncsItsGuildsWithItsOwnType() {

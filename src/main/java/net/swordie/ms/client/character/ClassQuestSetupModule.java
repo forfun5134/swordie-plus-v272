@@ -1,11 +1,15 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.jobs.flora.Ark;
+import net.swordie.ms.client.jobs.jianghu.MoXuan;
 import net.swordie.ms.client.jobs.legend.Luminous;
 import net.swordie.ms.client.jobs.legend.Phantom;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.constants.JobConstants;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+
+import java.util.stream.IntStream;
 
 /**
  * Makes the official job advancement quests reachable for characters that didn't play (all of) their class's
@@ -62,6 +66,11 @@ public final class ClassQuestSetupModule {
         }
         if (JobConstants.isArk(job) && job >= JobConstants.JobEnum.ARK_1.getJobId()) {
             return new int[]{34901}; // Creeping Abyss -> Crumbling Abyss (34902)
+        }
+        if (JobConstants.isMoXuan(job) && job >= JobConstants.JobEnum.MO_XUAN_1.getJobId()
+                && notStarted(chr.getQuestManager(), MoXuan.FIRST_TUTORIAL_QUEST)) {
+            // 1st job without the tutorial (@job): else the client opens auto-start Return to Xuanshan on every login
+            return IntStream.rangeClosed(MoXuan.FIRST_TUTORIAL_QUEST, MoXuan.LAST_TUTORIAL_QUEST).toArray();
         }
         return new int[0];
     }
@@ -180,6 +189,17 @@ public final class ClassQuestSetupModule {
         return !qm.hasQuestInProgress(questId) && !qm.hasQuestCompleted(questId);
     }
 
+    /** Completes the class's quests of {@link #getRequiredQuests} that aren't done (on login and after @job). */
+    public static void completeRequiredQuests(Char chr) {
+        QuestManager qm = chr.getQuestManager();
+        for (int q : getRequiredQuests(chr)) {
+            if (!qm.hasQuestCompleted(q)) {
+                qm.completeQuestSilently(q);
+                log.debug(String.format("%s: completed quest %d for the job advancement quests", chr.getName(), q));
+            }
+        }
+    }
+
     /** Called on login (Char#login). */
     public static void onLogin(Char chr) {
         if (chr == null || chr.getQuestManager() == null) {
@@ -188,13 +208,8 @@ public final class ClassQuestSetupModule {
         try {
             onJobChanged(chr);
             Luminous.giveMissingRoute(chr);
-            QuestManager qm = chr.getQuestManager();
-            for (int q : getRequiredQuests(chr)) {
-                if (!qm.hasQuestCompleted(q)) {
-                    qm.completeQuestSilently(q);
-                    log.debug(String.format("%s: completed quest %d for the job advancement quests", chr.getName(), q));
-                }
-            }
+            Ark.giveMissingMasterCorruption(chr);
+            completeRequiredQuests(chr);
             setStoryRecords(chr);
         } catch (Exception e) {
             log.error("Could not set up the job advancement quests of " + chr.getName(), e);

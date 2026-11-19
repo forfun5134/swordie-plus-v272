@@ -26,7 +26,6 @@ public class InstanceHelperFactory {
     private static final int CRIMSON_QUEEN_FIELD = 105200300;
     private static final int CRIMSON_QUEEN_CHAOS_FIELD = 105200700;
     private static final int DEMIAN_FIELD = 350160200;
-    private static final int VERUS_HILLA_FIELD = 450010500;
 
     // So far.. Only used for InfernoWolf
     public static InstanceHelper getHelperByMob(Mob mob) {
@@ -284,7 +283,7 @@ public class InstanceHelperFactory {
                 || fieldId == net.swordie.ms.constants.BossConstants.DARKNELL_HARD_FIELD) {
             instance.setInstanceHelper(new DarknellInstanceHelper());
         }
-        if (fieldId == VERUS_HILLA_FIELD) {
+        if (fieldId == BossConstants.VERUS_HILLA_FIELD || fieldId == BossConstants.VERUS_HILLA_HARD_FIELD) {
             instance.setInstanceHelper(new VerusHillaInstanceHelper());
         }
         // Lucid: the entrance scenes Normal 450004100, Hard 450004400, Easy 450003800

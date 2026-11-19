@@ -108,6 +108,23 @@ The first build downloads what it needs and takes a few minutes. You get `bin\ma
 
 The build skips the unit tests, since every release is tested before it ships. To run them yourself:
 `mvn -DskipTests=false package` (or `mvn -DskipTests=false test`).
+The tests run in one JVM capped at 3 GB of heap (4 GB with `-Pfull-dats`); `-Dtest.heap=4g` raises it.
+
+### Tests with game data and a database
+
+By default the tests read no game data (`bin\test-wz` and `bin\test-dat` are empty) and no database, so the tests that
+need them skip. To run those too:
+
+1. Link the WZ export as `bin\test-wz` (a junction, so nothing is copied):
+   `mklink /J bin\test-wz "<your v272 XML export folder>"`. Remove it afterwards with `rmdir bin\test-wz`.
+2. Point the database tests at an empty throwaway database (never the live one; the tests drop and make its tables):
+   set `HEROIC_TEST_JDBC_URL` (for example `jdbc:mysql://127.0.0.1:3306/swordie_heroic_test_local`; the name must
+   start with `swordie_heroic_test_`), `HEROIC_TEST_JDBC_USER` and `HEROIC_TEST_JDBC_PASSWORD`.
+3. For the tests that read the item, skill and V Matrix dats, make those dats from `bin\test-wz` once (about half
+   an hour): `mvn -DskipTests=false test -Pfull-dats -Dtest=FullTestDatsTest`. They go to `bin\full-dats\test-dat`;
+   delete that folder to make them again after a WZ update.
+4. Run the tests: `mvn -DskipTests=false test`, with `-Pfull-dats` to use the dats of step 3. Without `-Pfull-dats` the
+   tests that need the dats skip.
 
 ## 6. Settings
 

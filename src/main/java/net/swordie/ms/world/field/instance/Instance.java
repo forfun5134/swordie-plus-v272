@@ -25,6 +25,7 @@ import net.swordie.ms.world.field.instance.instancehelper.InstanceHelper;
 import net.swordie.ms.world.field.instance.instancehelper.InstanceHelperFactory;
 
 import java.util.*;
+import java.util.stream.Collectors;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledFuture;
@@ -60,6 +61,11 @@ public class Instance {
     private ScheduledFuture warpOutTimer;
     private ClockPacket clockPacket;
     private long nextClockSync;
+    private volatile ClockType waitingRoomClockResend;
+    private volatile Set<Integer> waitingRoomClockChars = Set.of();
+    private volatile int waitingRoomClockField;
+    /** A next-instance property (seconds): each member gets this clock right before the warp in, as GMS's boss waiting rooms do. */
+    public static final String ENTRY_CLOCK_KEY = "entryClock";
     private int instanceStartTime; // time in seconds the instance is initialised with
     private long startTime; // currentTimeMillis  when instance is created.
     private long warpOutTimeout;
@@ -489,11 +495,7 @@ public class Instance {
         //
         int deaths = entryDeathCount > 0 || instanceHelper == null ? entryDeathCount : instanceHelper.entryDeathCount();
         for (Char chr : getChars()) {
-            chr.setInstance(this);
-            if (deaths > 0) {
-                chr.prepareDeathCount(deaths);
-            }
-            chr.warp(fieldId, portalId);
+            warpIn(chr, fieldId, portalId, deaths);
         }
 
         // Add Instance to Channel. Allowing users to reenter only if Instance is Non Solo
@@ -675,8 +677,29 @@ public class Instance {
      * @param seconds the amount of seconds until every Char is forced out
      */
     public void setTimeout(int seconds) {
+        OutPacket clock = startTimeout(seconds);
+        if (clock != null) {
+            broadcast(clock);
+        }
+    }
+
+    /** Waiting room to fight: the fight clock goes out only after SET_FIELD (Char.sendInstanceClock), as GMS. */
+    public void moveToFight(int fromFieldId, int toFieldId, int seconds) {
+        startTimeout(seconds);
+        for (Char chr : new ArrayList<>(getChars())) {
+            if (chr.getFieldID() == fromFieldId) {
+                chr.warp(toFieldId);
+            } else {
+                chr.sendInstanceClock(this);
+            }
+        }
+    }
+
+    /** @return the clock to send for the new timeout, null when the instance shows none */
+    private OutPacket startTimeout(int seconds) {
         seconds = fightSeconds(seconds);
         instanceStartTime = seconds;
+        waitingRoomClockResend = null;
         if (warpOutTimer != null) {
             warpOutTimer.cancel(true);
         }
@@ -687,18 +710,17 @@ public class Instance {
         }
 
 
-        // Don't broadcast clock
         if (instanceHelper != null && !instanceHelper.showsClock()) {
             clockPacket = null;
+            return null;
         } else if (FieldConstants.isTowerOfOzField(getEnterFieldId())) {
-            broadcast(CUIHandler.towerOfOzUpdate(false, (int) getRemainingTime(), instanceStartTime * 1000));
+            return CUIHandler.towerOfOzUpdate(false, (int) getRemainingTime(), instanceStartTime * 1000);
         } else if (instanceHelper != null && instanceHelper.usesElapsedClock()) {
             clockPacket = elapsedClock();
-            broadcast(FieldPacket.clock(clockPacket));
         } else {
             clockPacket = ClockPacket.secondsClock(seconds);
-            broadcast(FieldPacket.clock(clockPacket));
         }
+        return FieldPacket.clock(clockPacket);
     }
     private int fightSeconds(int seconds) {
         return bossLimit == null ? seconds : bossLimit.fightSeconds(seconds);
@@ -718,6 +740,57 @@ public class Instance {
         } else if (clockPacket.getClockType() == ClockType.SecondsClock) {
             clockPacket = ClockPacket.secondsClock(seconds);
             broadcast(FieldPacket.clock(clockPacket));
+        }
+    }
+
+    void warpIn(Char chr, int fieldId, int portalId, int deaths) {
+        chr.setInstance(this);
+        if (deaths > 0) {
+            chr.prepareDeathCount(deaths);
+        }
+        if (getProperty(ENTRY_CLOCK_KEY) instanceof Integer seconds) {
+            chr.write(FieldPacket.clock(ClockPacket.secondsClock(seconds)));
+        }
+        chr.warp(fieldId, portalId);
+    }
+
+    /**
+     * A boss window entry into a waiting room, after the warp: the fight clock (or, elapsed, the waiting room's clock as
+     * the elapsed fight timer), the waiting room's seconds clock, and that room clock once more on the next update.
+     */
+    public void setWaitingRoomTimeout(int seconds, int fightClock, boolean elapsed) {
+        setTimeoutNoBroadcast(seconds);
+        if (nextClockSync == 0) {
+            nextClockSync = System.currentTimeMillis() + CLOCK_SYNC_MS;
+        }
+        clockPacket = ClockPacket.secondsClock(instanceStartTime);
+        if (elapsed) {
+            broadcast(FieldPacket.clock(elapsedClock()));
+        } else if (fightClock > 0) {
+            broadcast(FieldPacket.clock(ClockPacket.secondsClock(fightSeconds(fightClock))));
+        }
+        broadcast(FieldPacket.clock(clockPacket));
+        waitingRoomClockChars = getChars().stream().map(Char::getId).collect(Collectors.toUnmodifiableSet());
+        waitingRoomClockField = getEnterFieldId();
+        waitingRoomClockResend = elapsed ? ClockType.ElapsedTimer : ClockType.SecondsClock;
+    }
+
+    private void resendWaitingRoomClock() {
+        ClockType type = waitingRoomClockResend;
+        if (type == null) {
+            return;
+        }
+        waitingRoomClockResend = null;
+        long left = getRemainingTime();
+        if (left <= 0) {
+            return;
+        }
+        OutPacket clock = FieldPacket.clock(type == ClockType.ElapsedTimer ? elapsedClock()
+                : ClockPacket.secondsClock((int) Math.ceil(left / 1000.0)));
+        for (Char chr : getChars()) {
+            if (waitingRoomClockChars.contains(chr.getId()) && chr.getFieldID() == waitingRoomClockField) {
+                chr.write(clock);
+            }
         }
     }
 
@@ -858,6 +931,7 @@ public class Instance {
     }
 
     public void update() {
+        resendWaitingRoomClock();
         syncClock();
         new HashSet<>(getFields().values()).forEach(Field::update);
     }

@@ -21,8 +21,8 @@ else:
         elif sm.checkParty(BossCooldown.Hilla, 85):
             # GMS: straight to Hilla's chamber, 30 min, no death count
             sm.warpInstanceIn(262030300, 0, True)
-            sm.setInstanceTime(30 * 60)
             sm.setBossCooldown(BossCooldown.Hilla)
+            sm.setInstanceTime(30 * 60)
     if response == 1:
         if sm.getParty() is None:
             sm.createSoloParty()
@@ -33,5 +33,5 @@ else:
             # GMS: chamber with 15 deaths, 30 min (GMS goes through the 262031400 waiting room first)
             sm.setNextInstanceDeathCount(15)
             sm.warpInstanceIn(262031400, 0, True) # waiting room; ptBossIn starts the fight
-            sm.setInstanceTime(10 * 60)
             sm.setBossCooldown(BossCooldown.HillaHard)
+            sm.setInstanceTime(10 * 60)

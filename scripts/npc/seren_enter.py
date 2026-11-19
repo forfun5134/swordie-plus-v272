@@ -1,11 +1,11 @@
 # Chosen Seren entry (@menu > Bosses > Boss entrances, or the Gate in Cernium's Palace Main Hall)
-# Official (maplestorywiki.net, GMS): Normal, Hard and Extreme, level 260, 30 minutes, death count 8. Each mode has
+# Official (maplestorywiki.net, GMS): Normal, Hard and Extreme, level 260, 20 minutes, death count 8. Each mode has
 # its own maps (BossConstants.SEREN_FIELD_BASE).
 from net.swordie.ms.constants import BossConstants
 from net.swordie.ms.enums import BossCooldown
 
 REQ_LEVEL = 260
-# GMS v271 waiting rooms (ptBossIn starts the fight; the fight gets its 30 minutes then)
+# GMS v271 waiting rooms (ptBossIn starts the fight; the fight gets its 20 minutes then)
 WAITING = [410030000, 410030100, 410030200]
 COOLDOWNS = [BossCooldown.Seren, BossCooldown.SerenHard, BossCooldown.SerenExtreme]
 
@@ -23,6 +23,6 @@ if 0 <= sel < len(COOLDOWNS):
     elif sm.checkParty(cd, REQ_LEVEL):
         sm.setNextInstanceDeathCount(8)
         sm.warpInstanceIn(WAITING[sel], 0, True)
-        sm.setInstanceTime(10 * 60, BossConstants.SEREN_ENTRANCE)
         sm.setBossCooldown(cd)
+        sm.setInstanceTime(10 * 60, BossConstants.SEREN_ENTRANCE)
 sm.dispose()

@@ -108,7 +108,7 @@ public final class WorldMapTravel {
             if(result==EconomicTransaction.Outcome.UNKNOWN){quarantine(chr);return RentalResult.RETRY;}
             if(result!=EconomicTransaction.Outcome.COMMITTED)return RentalResult.RETRY;
             chr.getAvatarData().getCharacterStat().setMoney(afterMoney);
-            project(chr,after[0]);chr.write(WvsContext.statChanged(Map.of(Stat.money,afterMoney),false));
+            project(chr,after[0]);chr.write(WvsContext.statChanged(chr, Map.of(Stat.money,afterMoney),false));
             return RentalResult.PURCHASED;
         }catch(RuntimeException e){return RentalResult.RETRY;}
         finally{CharacterMutation.LOCK.unlock();}

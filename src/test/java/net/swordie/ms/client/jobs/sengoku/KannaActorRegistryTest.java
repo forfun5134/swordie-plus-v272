@@ -11,6 +11,7 @@ import net.swordie.ms.connection.packet.ActorTestWorld.Player;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.world.field.Field;
+import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
@@ -49,6 +50,11 @@ public class KannaActorRegistryTest {
     private Player watcher;
     private Field first;
     private Field second;
+
+    @After
+    public void stopTheJobs() {
+        world.close();
+    }
 
     @Before
     public void twoMaps() {

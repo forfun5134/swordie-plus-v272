@@ -7,7 +7,6 @@ import net.swordie.ms.world.World;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,7 +26,7 @@ public class GuildContents {
 
     public static final int FLAG_RACE = 0, WEEKLY_HONOR = 1, CULVERT = 2, WEEKLY_MISSION = 3, LISTS = 4;
     private static final int FULL = 1, OWN_GUILD = 5;
-    private static final int BOSS_POINTS = 11, MISSION_POINTS = 12, BOSS_LIMIT = 13, MISSION_LIMIT = 14;
+    private static final int MISSION_REFRESH = 10, BOSS_POINTS = 11, MISSION_POINTS = 12, BOSS_LIMIT = 13, MISSION_LIMIT = 14;
     private static final int NO_RECORD_TRAILER = 0;
     private static final int[][] WEEKLY_CAPS = {{0, 150000}, {1, 225000}, {2, 1500}, {3, 10000}};
     private static final int[] CAP_PAIR = {30, 15};
@@ -160,22 +159,25 @@ public class GuildContents {
     }
 
     /**
-     * Last week's results (the contents page's "last week" line). The first int is the Noblesse SP total the guild
-     * skill window counts; 0, as Noblesse levels follow the guild level (the client zeroes it without a block too).
+     * Last week's results (the contents page's "last week" line). The first int is the guild's Noblesse SP: the
+     * client keeps it (0x1431dd3c0 into 0x1495679e8) and its skill window allows that minus the four skills' levels
+     * (0x1460a5d60). GMS sends no block for a guild without last week's results (2356 Channel 1.txt 23:56:04.830)
+     * and lists each content with its rank, top % and SP (Erel Light.txt 18:52:48.326: 49 SP = 10 + 29 + 10).
      */
-    private static void encodeMissionBlock(OutPacket out, Guild own) {
-        out.encodeByte(own != null);
-        if (own == null) {
+    static void encodeMissionBlock(OutPacket out, Guild own) {
+        boolean results = own != null && (own.getNoblesseSp() > 0 || own.getMissionLastPoints() > 0);
+        out.encodeByte(results);
+        if (!results) {
             return;
         }
-        out.encodeInt(0); // Noblesse SP
+        out.encodeInt(own.getNoblesseSp());
         out.encodeInt(1);
         out.encodeByte(WEEKLY_MISSION);
         out.encodeInt(own.getMissionLastPoints());
         out.encodeInt(0); // rank
         out.encodeByte(100); // top %
         out.encodeByte(0); // bonus SP
-        out.encodeByte(0); // SP
+        out.encodeByte(GuildNoblesse.spForMissionPoints(own.getMissionLastPoints()));
         out.encodeInt(0); // member details
     }
 
@@ -237,7 +239,8 @@ public class GuildContents {
      * OUT 582 (v265 569), the contents page's table: int per-member weekly cap, int n, n x (int list, int m, m x (FILETIME
      * from, int a, a x (int rank, int SP), int b, b x (int top%, int SP), int c, c x (int score, int SP), int
      * gauge max)), then the cap table (int n, n x (int, int), 2 ints, int n, n x (int, int)), 30 ints (use unknown, 0).
-     * Only the weekly mission row: its gauge max, no SP steps.
+     * Only the weekly mission row, as GMS sends it (Erel Light.txt 18:52:48.327): no start date, its SP steps from the
+     * highest down, the gauge maximum.
      */
     public static OutPacket contentsTable() {
         OutPacket out = new OutPacket(OutHeader.GUILD_CONTENTS_TABLE);
@@ -245,11 +248,16 @@ public class GuildContents {
         out.encodeInt(1);
         out.encodeInt(WEEKLY_MISSION);
         out.encodeInt(1);
-        // valid from long ago: the client picks the first row starting before the week's end
-        out.encodeFT(FileTime.fromEpochMillis(LocalDate.of(2020, 1, 6).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()));
+        out.encodeFT(FileTime.MIN_TIME());
         out.encodeInt(0);
         out.encodeInt(0);
-        out.encodeInt(0);
+        List<int[]> steps = new ArrayList<>(GuildNoblesse.missionSteps());
+        steps.sort(Comparator.comparingInt((int[] step) -> step[0]).reversed());
+        out.encodeInt(steps.size());
+        for (int[] step : steps) {
+            out.encodeInt(step[0]);
+            out.encodeInt(step[1]);
+        }
         out.encodeInt(GuildMission.GUILD_WEEK_GOAL);
         encodeCaps(out);
         for (int i = 0; i < 30; i++) {
@@ -287,6 +295,11 @@ public class GuildContents {
             out.encodeInt(amount);
         }
         return out;
+    }
+
+    /** Sent with each boss or mission point gain: the client clears its contents flag and refreshes the page. */
+    public static OutPacket missionRefresh() {
+        return message(MISSION_REFRESH, 0, false);
     }
 
     /** "You received Boss Points (+%d)" */

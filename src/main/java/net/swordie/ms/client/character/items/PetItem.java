@@ -24,6 +24,8 @@ import java.util.*;
 public class PetItem extends Item {
     private static final Logger log = LogManager.getLogger();
     public static final short ATTRIBUTE_PICK_UP_OFF = 0x2;
+    /** The attribute bit the Inventory window reads as pinned (272 0x1408170b0). */
+    private static final short ATTRIBUTE_POSITION_LOCKED = 0x20;
 
     private String name;
     private byte level;
@@ -64,7 +66,7 @@ public class PetItem extends Item {
         outPacket.encodeShort(getPetAttribute());
         outPacket.encodeShort(getPetSkill());
         outPacket.encodeInt(getRemainLife());
-        outPacket.encodeShort(getAttribute());
+        outPacket.encodeShort(isPositionLocked() ? getAttribute() | ATTRIBUTE_POSITION_LOCKED : getAttribute());
         outPacket.encodeByte(getActiveState());
         // v265 (reference tree): no auto-buff skill ints here, one int more at the end
         outPacket.encodeInt(getPetHue());

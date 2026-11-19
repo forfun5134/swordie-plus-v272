@@ -1,6 +1,8 @@
 package net.swordie.ms.handlers;
 
 import net.swordie.ms.client.Client;
+import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.CombatPower;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.handlers.header.InHeader;
@@ -56,10 +58,19 @@ public class ClientReportHandler {
             InHeader.UNKNOWN_OPCODE_1832_SINK, InHeader.UNKNOWN_OPCODE_2006_SINK,
             InHeader.CLIENT_STATE_CHECK_REPLY, InHeader.CLIENT_SESSION_TOKEN_REPORT, InHeader.CLIENT_VERSION_REPORT,
             InHeader.CLIENT_INTEGRITY_REPORT, InHeader.SECURITY_MODULE_REPORT, InHeader.CLIENT_OPTION_REPORT,
-            InHeader.COMBAT_POWER_REPORT
+            InHeader.STACK_OVER_TIME_SKILL_NOTICE
     })
     public static void handleIgnoredClientPacket(Client c, InPacket inPacket) {
         // sent on login, field entry or as a periodic client report; the client expects no reply
+    }
+
+    /** 272 0x145a11c10: the client's own Combat Power (long), the answer to COMBAT_POWER_REQUEST */
+    @Handler(op = InHeader.COMBAT_POWER_REPORT)
+    public static void handleCombatPowerReport(Client c, InPacket inPacket) {
+        Char chr = c.getChr();
+        if (chr != null && inPacket.getUnreadAmount() >= 8) {
+            CombatPower.onClientReport(chr, inPacket.decodeLong());
+        }
     }
 
     private static volatile long lastDebugReport;

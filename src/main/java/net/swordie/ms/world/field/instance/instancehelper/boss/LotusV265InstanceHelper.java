@@ -43,7 +43,7 @@ public class LotusV265InstanceHelper extends StagedBossHelper {
             net.swordie.ms.ServerSettings.getBoolean("test.lotusHelpers", true);
     private static final boolean GAUGE =
             net.swordie.ms.ServerSettings.getBoolean("test.lotusAlertGauge", true);
-    private static final int[][] HELPER_OFFSETS = {{4, 10, 11}, {5, 12}, {6, 13}};
+    static final int[][] HELPER_OFFSETS = {{4, 10, 11}, {5, 12}, {6, 13}};
     // the phase whose UI shows the second gauge
     private static final int SECOND_GAUGE_PHASE = 2;
     private static final int MODE_OFF = 0, MODE_ALERT = 1;
@@ -57,6 +57,16 @@ public class LotusV265InstanceHelper extends StagedBossHelper {
     // the barrier stat carries its life in 500 ms ticks (GMS 42 for Info/lifeTime 21000)
     private static final int BARRIER_TICK_MS = 500;
     private final ShieldGauges barriers = new ShieldGauges();
+
+    // GMS v272 (Quanah World Bosses 22:33:00, Erel Light Normal and Hard): phase 2 comes on the upper platform,
+    // phase 3 on the right ledge
+    // phase maps after the instance's base field id
+    private static final int[] PHASE_FIELD_OFFSET = {100, 300, 500};
+    static final Position PHASE_2_SPAWN = new Position(515, 97);
+    static final Position PHASE_3_SPAWN = new Position(515, 90);
+
+    private static final int FIRST_WALKING_PHASE = 1;
+    private final MoveOrderWalk walk = new MoveOrderWalk();
 
     private volatile int mode = -1;
     private Stage[] stages;
@@ -85,11 +95,16 @@ public class LotusV265InstanceHelper extends StagedBossHelper {
             int b = BossConstants.LOTUS_V265_MOB_BASE[m];
             long[] hp = BossConstants.LOTUS_V265_HP[m];
             stages = new Stage[]{
-                    new Stage(f + 100, b, hp[0], new int[0], 0, 0, -16),
-                    new Stage(f + 300, b + 1, hp[1], new int[0], 0, 450, 398),
-                    new Stage(f + 500, b + 2, hp[2], new int[0], 0, 0, 396)};
+                    new Stage(f + PHASE_FIELD_OFFSET[0], b, hp[0], new int[0], 0, 0, -16),
+                    new Stage(f + PHASE_FIELD_OFFSET[1], b + 1, hp[1], new int[0], 0, PHASE_2_SPAWN.getX(), PHASE_2_SPAWN.getY()),
+                    new Stage(f + PHASE_FIELD_OFFSET[2], b + 2, hp[2], new int[0], 0, PHASE_3_SPAWN.getX(), PHASE_3_SPAWN.getY())};
         }
         return stages;
+    }
+
+    @Override
+    protected boolean walkedByServer(int index) {
+        return index >= FIRST_WALKING_PHASE;
     }
 
     @Override
@@ -164,6 +179,9 @@ public class LotusV265InstanceHelper extends StagedBossHelper {
         }
         if (GAUGE) {
             gaugeTick(field, phase);
+        }
+        if (phase >= FIRST_WALKING_PHASE) {
+            walk.tick(field, body, System.currentTimeMillis());
         }
     }
 

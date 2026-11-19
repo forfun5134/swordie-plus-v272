@@ -12,6 +12,10 @@ import net.swordie.ms.client.Account;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.ArcaneRiverSkipModule;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.CharacterMutation;
+import net.swordie.ms.client.character.ZeroWeaponModule;
+import net.swordie.ms.handlers.item.ItemHandlerModule;
+import net.swordie.ms.client.character.JobPathModule;
 import net.swordie.ms.client.character.HeroicMonsterCollectionCatalog;
 import net.swordie.ms.client.character.RewardPointWallet;
 import net.swordie.ms.client.character.SymbolAreas;
@@ -938,7 +942,7 @@ public class AdminCommands {
                 }
                 Map<Stat, Object> stats = new HashMap<>();
                 stats.put(Stat.job, id);
-                chr.write(WvsContext.statChanged(stats, chr.getAvatarData().getCharacterStat().getSubJob()));
+                chr.write(WvsContext.statChanged(chr, stats, chr.getAvatarData().getCharacterStat().getSubJob()));
             } else {
                 chr.chatMessage("Unknown job id " + id);
             }
@@ -960,13 +964,13 @@ public class AdminCommands {
                     }
                     Map<Stat, Object> stats = new HashMap<>();
                     stats.put(Stat.sp, chr.getAvatarData().getCharacterStat().getExtendSP());
-                    chr.write(WvsContext.statChanged(stats));
+                    chr.write(WvsContext.statChanged(chr, stats));
                 }
             } else {
                 chr.getAvatarData().getCharacterStat().setSp(num);
                 Map<Stat, Object> stats = new HashMap<>();
                 stats.put(Stat.sp, chr.getAvatarData().getCharacterStat().getSp());
-                chr.write(WvsContext.statChanged(stats));
+                chr.write(WvsContext.statChanged(chr, stats));
             }
         }
     }
@@ -1035,7 +1039,7 @@ public class AdminCommands {
                 chr.setStatAndSendPacket(Stat.exp, 0);
                 chr.readyLevelUpShockwave();
                 chr.getOrCreateJobHandler().handleLevelUp();
-                chr.getField().broadcastPacket(UserRemote.effect(chr.getId(), Effect.levelUpEffect()));
+                chr.getField().broadcastPacket(UserRemote.effect(chr.getId(), Effect.levelUpEffect()), chr);
             }
         }
     }
@@ -1065,19 +1069,7 @@ public class AdminCommands {
     @Command(names = {"leveluntil", "levelupuntil", "leveltill", "leveluptill"}, requiredType = Tester)
     public static class LevelUntil extends AdminCommand {
         public static void execute(Char chr, String[] args) {
-            int num = Integer.parseInt(args[1]);
-            int level = chr.getLevel();
-            while (level < num) {
-                level++;
-                chr.setStat(Stat.level, level);
-                Map<Stat, Object> stats = new HashMap<>();
-                stats.put(Stat.level, level);
-                stats.put(Stat.exp, (long) 0);
-                chr.write(WvsContext.statChanged(stats));
-                chr.readyLevelUpShockwave();
-                chr.getOrCreateJobHandler().handleLevelUp();
-                chr.getField().broadcastPacket(UserRemote.effect(chr.getId(), Effect.levelUpEffect()));
-            }
+            chr.jumpToLevel(Integer.parseInt(args[1]));
         }
     }
 
@@ -1095,22 +1087,10 @@ public class AdminCommands {
 
     @Command(names = {"invincible", "god", "godmode"}, requiredType = Tester)
     public static class Invincible extends AdminCommand {
-        private static final int GOD_MODE_BUFF_ID = 1;
-        private static final int GOD_MODE_SECONDS = 3600;
-
         public static void execute(Char chr, String[] args) {
-            TemporaryStatManager tsm = chr.getTemporaryStatManager();
-            // toggle on the stat this command sets: isInvincible() also reads it, so it never turned off
-            boolean on = !tsm.hasStat(IndieNotDamaged);
+            boolean on = !chr.isGodMode();
             chr.setInvincible(on);
             chr.chatMessage("Invincibility: " + on);
-            if (on) {
-                // an indie option with no skill or time reads as already over to the client, which then reports it nonstop
-                tsm.putCharacterStatValue(IndieNotDamaged, new Option(1, GOD_MODE_BUFF_ID, GOD_MODE_SECONDS));
-            } else {
-                tsm.removeStat(IndieNotDamaged);
-            }
-            tsm.sendSetStatPacket();
         }
     }
 
@@ -1375,8 +1355,7 @@ public class AdminCommands {
             Set<Integer> ownHexaRoots = HexaCoreData.getJobSkillRoots(chr.getJob());
             for (Skill s : new ArrayList<>(chr.getSkills())) {
                 int skillJob = s.getSkillId() / 10000;
-                boolean classJob = (skillJob >= 100 && skillJob < 7000) || (skillJob >= 10000 && skillJob < 40000);
-                if ((classJob && !JobConstants.isBeginnerJob(skillJob) && !BindSkills.isOnPath(chr, skillJob)
+                if ((JobPathModule.isClassJobRoot(skillJob) && !JobConstants.isBeginnerJob(skillJob) && !BindSkills.isOnPath(chr, skillJob)
                         && !ownHexaRoots.contains(skillJob))
                         || otherV.contains(s.getSkillId()) || otherHexa.contains(s.getSkillId())) {
                     drop.add(s);
@@ -2800,6 +2779,44 @@ public class AdminCommands {
             Equip equip = (Equip) item;
             equip.setChuc(Short.parseShort(args[2]));
             equip.updateToChar(chr);
+        }
+    }
+
+    /** Destroys an Equip-tab item the way a Star Force destruction does, so the trace and its restore can be tested. */
+    @Command(names = {"trace"}, requiredType = Tester)
+    public static class StarForceTrace extends AdminCommand {
+        public static void execute(Char chr, String[] args) {
+            short slot;
+            try {
+                slot = args.length < 2 ? 0 : Short.parseShort(args[1]);
+            } catch (NumberFormatException e) {
+                slot = 0;
+            }
+            if (slot <= 0) {
+                chr.chatMessage("Usage: !trace <Equip tab slot> (worn items can't be traced)");
+                return;
+            }
+            boolean locked = CharacterMutation.lockMutable(chr);
+            try {
+                Equip equip = chr.getEquipInventory().getItemBySlot(slot) instanceof Equip e ? e : null;
+                String refusal = equip == null ? "No equip in Equip tab slot " + slot + "."
+                        : equip.isCash() ? "Cash items can't become traces."
+                        : equip.isVestige() ? "That item is already a trace."
+                        : !ItemConstants.isUpgradable(equip.getItemId()) ? "That item can't take Star Force."
+                        : ZeroWeaponModule.isZeroWeapon(chr, equip) ? "Zero's weapons don't become traces."
+                        : null;
+                if (refusal != null) {
+                    chr.chatMessage(refusal);
+                    return;
+                }
+                int stars = equip.getChuc();
+                ItemHandlerModule.destroyByStarForce(chr, equip);
+                equip.recalcEnchantmentStats();
+                equip.replaceInChar(chr);
+                chr.chatMessage("Slot " + slot + " is now a trace (" + stars + " -> " + equip.getChuc() + " stars).");
+            } finally {
+                CharacterMutation.unlock(locked);
+            }
         }
     }
 

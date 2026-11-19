@@ -3,6 +3,12 @@ package net.swordie.ms.client.jobs.nova;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
+import net.swordie.ms.client.character.items.BodyPart;
+import net.swordie.ms.client.character.items.Inventory;
+import net.swordie.ms.enums.InvType;
+import net.swordie.ms.enums.InventoryOperation;
+import net.swordie.ms.connection.packet.ItemOperation;
+import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.Skill;
@@ -164,6 +170,77 @@ public class AngelicBuster extends Job {
         chr.getAvatarData().getCharacterStat().setPosMap(PANTHEON_FIELD);
     }
 
+    /**
+     * GMS's 1st job puts the Pink Soul Ring on (Angelic Buster 2.txt 18:57:24.602, slot -10), one she already carries
+     * if she has it; the secondary worn before goes to its tab. Without room there the ring stays in the Equip tab.
+     */
+    public static void equipSoulRing(Char chr) {
+        Item worn = chr.getEquippedItemByBodyPart(BodyPart.Shield);
+        if (worn != null && worn.getItemId() == PINK_SOUL_RING) {
+            return;
+        }
+        Inventory equipTab = chr.getEquipInventory();
+        Item ring = equipTab.getItemByItemID(PINK_SOUL_RING);
+        Inventory wornTab = worn == null ? null : chr.getInventoryByType(worn.isCash() ? InvType.DEC : InvType.EQUIP);
+        if (worn == null || !wornTab.isFull() || ring != null && wornTab == equipTab) {
+            Item wearing = ring != null ? ring : ItemData.getItemDeepCopy(PINK_SOUL_RING);
+            if (wearing != null) {
+                wear(chr, wearing, ring != null, worn, wornTab);
+            }
+            return;
+        }
+        if (ring == null && chr.canHold(PINK_SOUL_RING, 1)) {
+            chr.addItemToInventory(PINK_SOUL_RING, 1);
+            ring = equipTab.getItemByItemID(PINK_SOUL_RING);
+        }
+        chr.chatMessage(ring != null
+                ? "Your Pink Soul Ring is in your Equip tab: equip it to use your skills (make room in your "
+                + (worn.isCash() ? "Cash" : "Equip") + " tab for the secondary weapon you wear)."
+                : "Your Equip tab is full, so you didn't get your Pink Soul Ring: make room in your Equip tab and it is "
+                + "given at your next login or level up, then equip it to use your skills.");
+    }
+
+    /**
+     * Wears the Pink Soul Ring she carries when she has no secondary weapon on (the login and level up check).
+     *
+     * @return whether it was put on
+     */
+    public static boolean wearCarriedSoulRing(Char chr) {
+        if (!JobConstants.isAngelicBuster(chr.getJob()) || chr.getEquippedItemByBodyPart(BodyPart.Shield) != null) {
+            return false;
+        }
+        Item ring = chr.getEquipInventory().getItemByItemID(PINK_SOUL_RING);
+        if (ring == null) {
+            return false;
+        }
+        wear(chr, ring, true, null, null);
+        return true;
+    }
+
+    private static void wear(Char chr, Item ring, boolean carried, Item worn, Inventory wornTab) {
+        int slot = BodyPart.Shield.getVal();
+        short from = (short) ring.getBagIndex();
+        Inventory equipTab = chr.getEquipInventory();
+        List<ItemOperation> operations = new ArrayList<>();
+        if (carried) {
+            equipTab.removeItem(ring, false);
+        }
+        boolean swap = carried && wornTab == equipTab;
+        if (worn != null) {
+            short to = swap ? from : (short) wornTab.getFirstOpenSlot();
+            chr.unequip(worn);
+            worn.setBagIndex(to);
+            if (!swap) {
+                operations.add(new ItemOperation(InventoryOperation.Move, worn, (short) -slot, to));
+            }
+        }
+        ring.setBagIndex(slot);
+        chr.equip(ring, slot);
+        // a move onto the worn secondary swaps it into the ring's slot on the client
+        operations.add(carried ? new ItemOperation(InventoryOperation.Move, ring, from, (short) -slot)
+                : new ItemOperation(InventoryOperation.Add, ring, (short) -slot, (short) 0));
+        chr.write(WvsContext.scriptEquip(operations, worn != null ? chr.nextStatChangePoint() : null));
+    }
 
     public void giveSpotlightBuff(boolean giveBuff, int stack) {
         TemporaryStatManager tsm = chr.getTemporaryStatManager();

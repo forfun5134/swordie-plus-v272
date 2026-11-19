@@ -12,7 +12,6 @@ import net.swordie.ms.connection.netty.NettyClient;
 import net.swordie.ms.connection.netty.PacketEncoder;
 import net.swordie.ms.connection.packet.ContentPacket;
 import net.swordie.ms.constants.FeatureOverrides;
-import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.*;
 import net.swordie.ms.handlers.CashShopHandler;
@@ -89,7 +88,8 @@ public class HeroicUtilityShopIntegrationTest {
             // World remaining, character clears, world count, free used; includes two-character and cap states.
             for(int[] row:new int[][]{{14,0,0,0},{12,0,2,2},{8,3,6,2},{5,7,9,2},{0,1,14,2}}) {
                 chr.getAccount().getDailyEntries().setRemainingEntries(DailyEntry.MonsterPark,row[0]);
-                saved.setQrValue("date=26/11/05;count="+row[1]+";");
+                // records have no ';' after the last pair since 33fe85b73, as GMS sends them
+                saved.setQrValue("date=26/11/05;count="+row[1]);
                 String before=saved.getQRValue();
                 for(int gate=1;gate<=3;gate++) {
                     runMonsterParkPortal(chr,gate);
@@ -136,14 +136,9 @@ public class HeroicUtilityShopIntegrationTest {
         var channel=connectGatedClient(chr);
         try {
             var packet=new OutPacket(OutHeader.SET_FIELD);
-            var encode=CharEncoder.class.getDeclaredMethod("encodeQuestsV271",Char.class,OutPacket.class,boolean.class,FeatureValues.class);
-            encode.setAccessible(true);encode.invoke(null,chr,packet,false,ServerFeatures.forCharacter(chr));chr.write(packet);
+            // the quest ex list (F16) has its own writer since ce175f3d4
+            CharEncoder.encodeQuestExV271(chr,packet);chr.write(packet);
             var data=nextPacket(channel);data.decodeShort();
-            assertEquals(1,data.decodeByte());int started=data.decodeShort();
-            for(int i=0;i<started;i++){data.decodeInt();data.decodeString();}
-            assertEquals(0,data.decodeShort());assertEquals(0,data.decodeShort());
-            assertEquals(1,data.decodeByte());int completed=data.decodeShort();
-            for(int i=0;i<completed;i++){data.decodeInt();data.decodeLong();}
             int count=data.decodeShort();var records=new java.util.HashMap<Integer,String>();
             for(int i=0;i<count;i++)assertNull("No duplicate projected record",records.put(data.decodeInt(),data.decodeString()));
             assertEquals(0,data.getUnreadAmount());
@@ -180,7 +175,7 @@ public class HeroicUtilityShopIntegrationTest {
         chr.getQuestManager().setId(90701);
         chr.setUser(new User());chr.getAccount().setCompletedAccountQuests(new java.util.HashSet<>());
         var saved=new Quest(18805,QuestStatus.Started);
-        saved.setQrValue("date=26/11/05;count=7;");chr.getQuestManager().addCustomQuest(saved);
+        saved.setQrValue("date=26/11/05;count=7");chr.getQuestManager().addCustomQuest(saved);
         chr.getAccount().getDailyEntries().setRemainingEntries(DailyEntry.MonsterPark,0);
         assertEquals(0,MonsterPark.getWorldClearsLeft(chr));assertEquals(7,MonsterPark.getClearsToday(chr));
         // Server resets the durable account allowance before invoking each online character's hook.
@@ -199,7 +194,7 @@ public class HeroicUtilityShopIntegrationTest {
             assertEquals("Refresh the world counter before any later portal request","count=0;freeCount=0;",records.get(18805));
             assertEquals("count=0;",records.get(11189));
             assertEquals(14,MonsterPark.getWorldClearsLeft(chr));assertEquals(0,MonsterPark.getClearsToday(chr));
-            assertEquals("Keep the historical saved character record","date=26/11/05;count=7;",saved.getQRValue());
+            assertEquals("Keep the historical saved character record","date=26/11/05;count=7",saved.getQRValue());
             assertNull(chr.getQuestManager().getQuestById(11189));
             var unverified=new OutPacket(OutHeader.MESSAGE);
             unverified.encodeByte(127);chr.write(unverified);
@@ -299,8 +294,8 @@ public class HeroicUtilityShopIntegrationTest {
         chr.setInCashShop(true);
         io.netty.channel.embedded.EmbeddedChannel fieldChannel=null;
         try {
-        // Captured from the v271 meso checkout, rather than inferred from the older request38 sender.
-        byte[] request={0x40,0x3A,(byte)0x84,0x2F,0x05};
+        // the v272 meso checkout is request 0x41 (7e1829efb), v271's was 0x40
+        byte[] request={0x41,0x3A,(byte)0x84,0x2F,0x05};
         CashShopHandler.handleCashShopCashItemRequest(client,new InPacket(request));
         assertEquals(23_000_000,chr.getMoney());assertEquals(1,chr.getCashInventory().getQuantity(5252030));
         assertEquals(OutHeader.INVENTORY_OPERATION.getValue(),nextPacket(channel).decodeShort());
@@ -312,7 +307,7 @@ public class HeroicUtilityShopIntegrationTest {
         CashShopHandler.handleCashShopCashItemRequest(client,new InPacket(new byte[0]));
         assertEquals(OutHeader.CASH_SHOP_CASH_ITEM_RESULT.getValue(),nextPacket(channel).decodeShort());
         assertNull(channel.readOutbound());
-        for(byte[] bytes:new byte[][]{new byte[]{64},new byte[]{64,1,2,3},new byte[]{64,1,2,3,4,5}}) {
+        for(byte[] bytes:new byte[][]{new byte[]{65},new byte[]{65,1,2,3},new byte[]{65,1,2,3,4,5}}) {
             CashShopHandler.handleCashShopCashItemRequest(client,new InPacket(bytes));
             var failed=nextPacket(channel);
             assertEquals(OutHeader.CASH_SHOP_CASH_ITEM_RESULT.getValue(),failed.decodeShort());

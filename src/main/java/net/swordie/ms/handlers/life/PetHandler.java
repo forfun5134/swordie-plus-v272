@@ -37,6 +37,7 @@ import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.world.field.Field;
+import net.swordie.ms.world.field.VanishPetFields;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -123,6 +124,11 @@ public class PetHandler {
         }
         if (petItem.getActiveState() == 0 && (petItem.hatchIfEgg() | petItem.addBuiltInSkills())) {
             petItem.updateToChar(chr); // the client gets the hatched pet and its skills before it's summoned
+        }
+        if (petItem.getActiveState() == 0 && VanishPetFields.vanishesPets(chr.getField())) {
+            chr.chatMessage("You can't summon a pet here.");
+            chr.dispose();
+            return;
         }
         if (petItem.getActiveState() == 0) {
             if (chr.getPets().size() >= GameConstants.MAX_PET_AMOUNT) {

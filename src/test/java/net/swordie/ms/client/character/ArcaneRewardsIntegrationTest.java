@@ -149,19 +149,19 @@ public class ArcaneRewardsIntegrationTest {
         assertEquals(ALREADY_CLAIMED,ArcaneRewards.claimDaily(a,38451,true));assertEquals(40,a.getConsumeInventory().getQuantity(2635509));
         assertEquals(732132258,a.getAvatarData().getCharacterStat().getExp());
     }
-    private UUID clear(Char chr,int content){var id=UUID.randomUUID();assertTrue(ArcaneRewards.recordCompletion(chr,content,id));return id;}
+    private UUID clear(Char chr,int content){var id=UUID.randomUUID();assertEquals(GRANTED,ArcaneRewards.recordCompletion(chr,content,id));return id;}
     @Test public void delayedCompletionKeepsTheActualClearWeek()throws Exception {
         var a=player(91601,91601);var run=UUID.randomUUID();
         long clearedAt=Instant.parse("2026-11-05T07:59:59Z").toEpochMilli();
         // The save recovers after Thursday midnight in the configured Pacific reset zone.
-        assertTrue(ArcaneRewards.recordCompletion(a,34170,run,clearedAt));
+        assertEquals(GRANTED,ArcaneRewards.recordCompletion(a,34170,run,clearedAt));
         assertEquals(clearedAt,db.scalar("SELECT cleared_at FROM heroic_arcane_completions WHERE character_id=91601"));
         assertEquals(1,db.scalar("SELECT clears FROM heroic_arcane_weekly WHERE character_id=91601 AND period='2026-10-29'"));
         assertEquals(0,ArcaneRewards.clears(a,34170));
         assertEquals(GRANTED,ArcaneRewards.claimWeekly(a,34170,false,run));
         assertEquals(1,db.scalar("SELECT claims FROM heroic_arcane_exp WHERE account_id=91601 AND kind='W' AND period='2026-10-29'"));
         assertEquals(0,db.scalar("SELECT COUNT(*) FROM heroic_arcane_exp WHERE account_id=91601 AND kind='W' AND period='2026-11-05'"));
-        assertTrue(ArcaneRewards.recordCompletion(a,34170,run,clearedAt));
+        assertEquals(ALREADY_CLAIMED,ArcaneRewards.recordCompletion(a,34170,run,clearedAt));
         assertEquals(1,db.scalar("SELECT COUNT(*) FROM heroic_arcane_completions WHERE character_id=91601"));
     }
     @Test public void allSixManualWeekliesAwardSymbolsAndWorldLimitedExp()throws Exception {
@@ -170,8 +170,8 @@ public class ArcaneRewardsIntegrationTest {
             var a=player(91601+i,91601);var b=player(91610+i,91601);
             int clears=ArcaneWeekly.limit(ids[i]);
             for(int n=0;n<clears;n++){var run=clear(a,ids[i]);assertEquals(GRANTED,ArcaneRewards.claimWeekly(a,ids[i],false,run));assertEquals(ALREADY_CLAIMED,ArcaneRewards.claimWeekly(a,ids[i],false,run));}
-            assertEquals(ArcaneWeekly.WEEKLY_SYMBOLS,a.getConsumeInventory().getQuantity(2635509+i));assertEquals(exp[i]*clears,a.getAvatarData().getCharacterStat().getExp());
-            assertFalse(ArcaneRewards.recordCompletion(a,ids[i],UUID.randomUUID()));
+            assertEquals(ArcaneWeekly.WEEKLY_SYMBOLS,a.getConsumeInventory().getQuantity(2635509+i));assertEquals(exp[i]*ArcaneWeekly.WEEKLY_EXP_CLEARS,a.getAvatarData().getCharacterStat().getExp());
+            assertEquals(INELIGIBLE,ArcaneRewards.recordCompletion(a,ids[i],UUID.randomUUID()));
             assertEquals(GRANTED,ArcaneRewards.claimWeekly(b,ids[i],false,clear(b,ids[i])));assertEquals(0,b.getAvatarData().getCharacterStat().getExp());
         }
     }
@@ -181,7 +181,7 @@ public class ArcaneRewardsIntegrationTest {
         assertEquals(INELIGIBLE,ArcaneRewards.claimWeekly(a,34170,false,UUID.randomUUID()));
         ResetClock.useForTest(ResetClock.DEFAULT_ZONE,Clock.fixed(Instant.parse("2026-11-12T20:00:00Z"),ZoneOffset.UTC));
         a.getConsumeInventory().setSlots(24);assertEquals(run,ArcaneRewards.pending(a,34170));assertEquals(GRANTED,ArcaneRewards.claimWeekly(a,34170,false,run));
-        assertEquals(0,ArcaneRewards.clears(a,34170));assertEquals(187726220,a.getAvatarData().getCharacterStat().getExp());
+        assertEquals(0,ArcaneRewards.clears(a,34170));assertEquals(563_178_660L,a.getAvatarData().getCharacterStat().getExp());
         assertEquals(GRANTED,ArcaneRewards.claimWeekly(a,34170,false,clear(a,34170)));assertEquals(1,ArcaneRewards.clears(a,34170));
     }
     @Test public void instantAndManualShareCapButInstantNeverAwardsExp()throws Exception {
@@ -230,7 +230,7 @@ public class ArcaneRewardsIntegrationTest {
         assertEquals(GRANTED,ArcaneRewards.claimWeekly(a,34170,true,null));
         var run=UUID.randomUUID();var pool=Executors.newFixedThreadPool(2);var go=new CountDownLatch(1);
         try{var normal=pool.submit(()->{go.await();return ArcaneRewards.recordCompletion(a,34170,run);});var instant=pool.submit(()->{go.await();return ArcaneRewards.claimWeekly(a,34170,true,null);});go.countDown();
-            assertNotEquals(normal.get(10,TimeUnit.SECONDS),instant.get(10,TimeUnit.SECONDS)==GRANTED);
+            assertNotEquals(normal.get(10,TimeUnit.SECONDS)==GRANTED,instant.get(10,TimeUnit.SECONDS)==GRANTED);
         }finally{pool.shutdownNow();}
         assertEquals(3,ArcaneRewards.clears(a,34170));
         FeatureOverrides.setWorld(WorldId.Bera.getVal(),Map.of());

@@ -220,11 +220,12 @@ public class FieldConstants {
     /**
      * Field scripts that are never started. halloweenMob: the old Halloween event's monster spawner, set on 22
      * towns; without a script it would only log "could not find script" each time a town loads. mirrorDungeon: the
-     * Mirror World dungeon rooms, run by MirrorDungeonInstanceHelper.
+     * Mirror World dungeon rooms, run by MirrorDungeonInstanceHelper. JinHillah: Verus Hilla's fight and reward maps; the
+     * fight is run by VerusHillaInstanceHelper.
      */
     public static boolean isDoNotRunFieldScriptNames(String name) {
         return name == null || name.equalsIgnoreCase("SailField") || name.equalsIgnoreCase("halloweenMob")
-                || name.equalsIgnoreCase("mirrorDungeon");
+                || name.equalsIgnoreCase("mirrorDungeon") || name.equalsIgnoreCase("JinHillah");
     }
 
     public static boolean isTowerOfOzField(int fieldId) {

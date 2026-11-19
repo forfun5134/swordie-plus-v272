@@ -2,9 +2,14 @@ package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.avatar.AvatarData;
+import net.swordie.ms.client.character.commands.AdminCommands;
 import net.swordie.ms.client.character.info.HitInfo;
+import net.swordie.ms.client.character.skills.Option;
+import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
+import net.swordie.ms.client.jobs.common.HexaSkillHandler;
 import net.swordie.ms.client.jobs.Job;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.enums.Stat;
 import net.swordie.ms.handlers.header.OutHeader;
 import org.junit.Assert;
@@ -16,12 +21,16 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.IndieNotDamaged;
+
 /** Server-run damage (a boss's fallback attack: Char.damage of a share of max HP) and instant kills under !god. */
 public class GodModeDamageTest {
 
     private static final int MAX_HP = 26122;
     private static final int HP = 9427;
     private static final int FALLBACK_DAM_R = 80;
+    private static final String[] GOD_COMMAND = {"!god"};
+    private static final int SKILL_INVINCIBILITY_SECONDS = 60;
     /** Job.alterHeal's answer for a heal it leaves as it is. */
     private static final int UNCHANGED_HEAL = -1;
 
@@ -39,6 +48,11 @@ public class GodModeDamageTest {
             @Override
             public int getMaxHP() {
                 return MAX_HP;
+            }
+
+            @Override
+            public int getTotalStat(BaseStat stat) {
+                return 0;
             }
 
             @Override
@@ -60,6 +74,8 @@ public class GodModeDamageTest {
         chr.setStat(Stat.mhp, MAX_HP);
         chr.setStat(Stat.hp, HP);
         chr.setInvincible(god);
+        sent.clear();
+        Mockito.clearInvocations(job);
         Mockito.when(job.alterHeal(Mockito.anyInt(), Mockito.anyInt(), Mockito.anyInt())).thenReturn(UNCHANGED_HEAL);
         return chr;
     }
@@ -122,5 +138,30 @@ public class GodModeDamageTest {
         chr.die();
         Assert.assertEquals(HP, chr.getHP());
         Assert.assertTrue(sent.isEmpty());
+    }
+
+    @Test
+    public void godGoesOnBesideASkillsInvincibilityAndOffWithoutTakingIt() {
+        Char chr = character(false);
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        Option skill = new Option(1, HexaSkillHandler.SOL_HECATE_CHARON, SKILL_INVINCIBILITY_SECONDS);
+        tsm.putCharacterStatValue(IndieNotDamaged, skill, true);
+        AdminCommands.Invincible.execute(chr, GOD_COMMAND);
+        Assert.assertTrue(chr.isGodMode());
+        AdminCommands.Invincible.execute(chr, GOD_COMMAND);
+        Assert.assertFalse(chr.isGodMode());
+        Assert.assertSame(skill, tsm.getOptByCTSAndSkill(IndieNotDamaged, HexaSkillHandler.SOL_HECATE_CHARON));
+    }
+
+    @Test
+    public void godEndsWhenTheClientsBuffEndsSoBothSidesTakeHitsAgain() {
+        Char chr = character(true);
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        tsm.removeIndieStat(IndieNotDamaged, tsm.getOptByCTSAndSkill(IndieNotDamaged, Char.GOD_MODE_BUFF_ID));
+        Assert.assertFalse(chr.isGodMode());
+        Assert.assertFalse(chr.isInvincible());
+        Assert.assertTrue(chr.takeHitDamage(MAX_HP));
+        AdminCommands.Invincible.execute(chr, GOD_COMMAND);
+        Assert.assertTrue("!god puts it back on instead of turning the stale flag off", chr.isGodMode());
     }
 }

@@ -37,6 +37,7 @@ import net.swordie.ms.life.mob.BossAppear;
 import net.swordie.ms.life.mob.ChangeableMobStats;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.life.mob.MobEnterTags;
+import net.swordie.ms.life.mob.MobMoveAction;
 import net.swordie.ms.life.mob.MobStat;
 import net.swordie.ms.life.mob.MobTemporaryStat;
 import net.swordie.ms.life.npc.Npc;
@@ -112,6 +113,10 @@ public class Field {
     private FieldOwnershipManager fieldOwnershipManager;
     private volatile boolean bossSpawned; // a boss monster has appeared here (boss encounters reset cooldowns on leaving)
     private final Set<Integer> spawnedTemplates = ConcurrentHashMap.newKeySet(); // templates that have entered here (a boss's GMS entrance plays once)
+    // a life spawned while a char is in the field but before spawnLifesForChar reached it (a first-enter script runs
+    // async) already went to that char with the spawn; guarded by the field's monitor, the one addLife and removeLife
+    // hold, so a spawn from inside a removal keeps a single lock order
+    private final Map<Char, Set<Life>> lifesSentBeforeLoad = new HashMap<>();
     private volatile int consumeItemCoolTime;
     private final long createdAt = System.currentTimeMillis();
     private final AtomicInteger fieldActorIds = new AtomicInteger();
@@ -337,20 +342,27 @@ public class Field {
         if (life instanceof Mob mob && mob.getEnterTag().isEmpty()) {
             mob.setEnterTag(MobEnterTags.forField(getId()));
         }
-        addLife(life);
-        if (getChars().size() > 0) {
-            Mob entering = life instanceof Mob && onlyChar == null ? (Mob) life : null;
-            if (entering != null && spawnedTemplates.add(entering.getTemplateId()) && entering.getAppearType() == -2) {
-                BossAppear.Appear appear = BossAppear.get(entering.getTemplateId());
-                if (appear != null) {
-                    entering.setAppearType((byte) appear.type());
-                    entering.setOption(appear.option());
+        synchronized (this) {
+            addLife(life);
+            if (getChars().size() > 0) {
+                Mob entering = life instanceof Mob && onlyChar == null ? (Mob) life : null;
+                if (entering != null && spawnedTemplates.add(entering.getTemplateId()) && entering.getAppearType() == -2) {
+                    BossAppear.Appear appear = BossAppear.get(entering.getTemplateId());
+                    if (appear != null) {
+                        entering.setAppearType((byte) appear.type());
+                        entering.setOption(appear.option());
+                    }
                 }
-            }
-            determineNewLifeControllerIfAbsent(life);
-            life.broadcastSpawnPacket(onlyChar, enterType);
-            if (entering != null && entering.getAppearType() != -2) {
-                entering.setAppearType((byte) -2); // the entrance plays once; later views see a plain mob
+                determineNewLifeControllerIfAbsent(life);
+                life.broadcastSpawnPacket(onlyChar, enterType);
+                if (entering != null && entering.getAppearType() != -2) {
+                    entering.setAppearType((byte) -2); // the entrance plays once; later views see a plain mob
+                }
+                lifesSentBeforeLoad.forEach((chr, sent) -> {
+                    if (onlyChar == null || onlyChar.equals(chr)) {
+                        sent.add(life);
+                    }
+                });
             }
         }
 
@@ -443,7 +455,10 @@ public class Field {
         if (!getChars().contains(chr)) {
             initTimers();
 
-            getChars().add(chr);
+            synchronized (this) {
+                lifesSentBeforeLoad.put(chr, new HashSet<>());
+                getChars().add(chr);
+            }
             if (!isUserFirstEnter()) {
                 // our own script for a map wins over the data's (v265 data names scripts for some of these maps)
                 String script = null;
@@ -475,7 +490,10 @@ public class Field {
             chr.removeLifesFromCurrentField();
         }
 
-        getChars().remove(chr);
+        synchronized (this) {
+            lifesSentBeforeLoad.remove(chr);
+            getChars().remove(chr);
+        }
         broadcastPacket(UserPool.userLeaveField(chr), chr);
 
         chr.getUp();
@@ -557,12 +575,18 @@ public class Field {
 
         // Life
         ChangeableMobStats.onEnter(this, chr);
-        for (Life life : new HashSet<>(getLifes().values())) {
-            if (life instanceof Summon && ((Summon) life).hasChrAsOwner(chr)) {
-                continue; // already sent when it came along (as GMS: one create)
+        synchronized (this) {
+            Set<Life> alreadySent = lifesSentBeforeLoad.remove(chr);
+            for (Life life : new HashSet<>(getLifes().values())) {
+                if (life instanceof Summon && ((Summon) life).hasChrAsOwner(chr)) {
+                    continue; // already sent when it came along (as GMS: one create)
+                }
+                if (alreadySent != null && alreadySent.contains(life)) {
+                    continue;
+                }
+                determineNewLifeControllerIfAbsent(life);
+                life.broadcastSpawnPacket(chr, EnterType.NoAnimation);
             }
-            determineNewLifeControllerIfAbsent(life);
-            life.broadcastSpawnPacket(chr, EnterType.NoAnimation);
         }
 
         for (SkillAreaActor area : skillAreaActors) {
@@ -1587,9 +1611,22 @@ public class Field {
      * Byte.MIN_VALUE. Without one, a boss's first entrance in this map uses the GMS effect (BossAppear, spawnLife).
      */
     public Mob spawnMob(int id, int x, int y, boolean respawnable, long hp, int appearType, int option) {
+        return spawnMob(id, x, y, respawnable, hp, appearType, option, false);
+    }
+
+    /**
+     * As spawnMob; walkedByServer: the server walks it with move orders and no client gets its control. GMS enters
+     * such a mob in its walking action, facing right (End Bosses 18:48:10.617, Quanah World Bosses 22:33:00.074).
+     */
+    public Mob spawnMob(int id, int x, int y, boolean respawnable, long hp, int appearType, int option,
+                        boolean walkedByServer) {
         Mob mob = MobData.getMobDeepCopyById(id);
         if (mob == null) {
             return null; // not in this client's mob data (logged by MobData)
+        }
+        mob.setWalkedByServer(walkedByServer);
+        if (walkedByServer) {
+            mob.setMoveAction(MobMoveAction.MOVE.facing(false));
         }
         if (appearType != Byte.MIN_VALUE) {
             spawnedTemplates.add(id);

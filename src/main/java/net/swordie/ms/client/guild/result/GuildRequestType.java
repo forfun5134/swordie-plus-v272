@@ -31,7 +31,7 @@ public enum GuildRequestType {
     LoadGuild(35),
     Invite(36), // str name
     CheckIn(37),
-    SkillLevelSetUp(41), // int skillId, byte up
+    SkillLevelSetUp(41), // int skillId, byte: v272 the Noblesse levels to buy (0x1434a8110)
     InputGuildName(43), // no on Res_CheckGuildName_Available: ask for another name
     ShowGuild(44), // int guildId (answered with Res_FindGuild_Done)
     UseActiveSkill(45), // int skillId, byte, int target

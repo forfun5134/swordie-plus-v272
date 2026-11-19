@@ -36,8 +36,7 @@ public class ServerDatabaseStartupIntegrationTest {
     private static final String WORLD_FILE = "Bera.properties";
     private static final int BERA = 1;
     private static final String COMMON = "db.backup.beforeMigration=false\ndata.wzDir=missing-startup-test-wz\n";
-    /** A test server's first start, before the live server ran this update; it may migrate, as it's told to. */
-    private static final String TEST_SERVER_FIRST = "test.readMostly=true\ndb.migrateOnStart=true\n" + COMMON;
+
     private static final String LIVE_SERVER = "db.migrateOnStart=true\n" + COMMON;
     private static final String TEST_SERVER = "test.readMostly=true\n" + COMMON;
     private static final String STOPS = "stops";
@@ -91,25 +90,18 @@ public class ServerDatabaseStartupIntegrationTest {
                         """);
                 Files.copy(WORLD_SETTINGS_MIGRATION, migrations.resolve("V2_World_Feature_Profiles.sql"));
                 Files.copy(WORLD_REGISTRY_MIGRATION, migrations.resolve("V3_World_Registry.sql"));
-                // the test server first: it migrates as told, then stops without importing or setting the worlds up
-                String output = start(runtime, TEST_SERVER_FIRST, STOPS);
+                // the test server first, on the live database before the live server ran this update: it stops
+                // without writing anything. A test server that migrates owns its database since 57f6374a5, so this
+                // one doesn't migrate.
+                String output = start(runtime, TEST_SERVER, STOPS);
                 assertTrue(output, output.contains("Stopped Server start: This test server (test.readMostly) "
-                        + "shares the live database, where the world files haven't been imported into the world "
-                        + "registry yet. Start the live server once with this update first"));
+                        + "shares the live database, which doesn't have the tables each world and its game settings "
+                        + "are kept in yet"));
                 assertTrue(output, output.contains("WORLDS=0"));
                 assertFalse("it stopped before the game data: " + output, output.contains("missing-startup-test-wz"));
                 try (var db = DriverManager.getConnection(bootUrl, credentials)) {
-                    assertEquals(List.of(List.of(3L)),
+                    assertEquals(List.of(List.of(0L)),
                             HeroicTestDatabase.rows(db, "SELECT COUNT(*) FROM migration_history"));
-                    assertEquals("only what the migration itself wrote", List.of(Arrays.asList(1, false, null)),
-                            HeroicTestDatabase.rows(db, "SELECT * FROM world_registry_import"));
-                    assertEquals(List.of(), HeroicTestDatabase.rows(db, "SELECT * FROM world_registry"));
-                    assertEquals("only what the migration itself wrote",
-                            List.of(Arrays.asList(1, "LEGACY", false, 0, null, null)),
-                            HeroicTestDatabase.rows(db, "SELECT * FROM world_feature_bootstrap"));
-                    for (String table : new String[]{"world_feature_profiles", "world_feature_values", "world_feature_log"}) {
-                        assertEquals(table, List.of(), HeroicTestDatabase.rows(db, "SELECT * FROM " + table));
-                    }
                 }
 
                 // the live server: imports and sets the worlds up, committed before the game data is tried
@@ -190,10 +182,18 @@ public class ServerDatabaseStartupIntegrationTest {
         Files.writeString(runtime.resolve("server.properties"), serverProperties);
         Path log = Files.createTempFile(runtime, "boot-", ".log");
         String classpath = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
-        Process process = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+        ProcessBuilder builder = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-Duser.dir=" + runtime, "-cp", classpath, Probe.class.getName(), probeMode)
-                .directory(runtime.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
-        assertTrue("Startup probe did not exit; inspect " + log, process.waitFor(30, TimeUnit.SECONDS));
+                .directory(runtime.toFile()).redirectErrorStream(true).redirectOutput(log.toFile());
+        // the test run's data folders would win over data.wzDir, and with game data there the probe builds every dat
+        for (String key : List.of("data.wzDir", "data.datDir")) {
+            builder.environment().remove(EnvOverrides.name(EnvOverrides.PREFIX, key));
+        }
+        Process process = builder.start();
+        if (!process.waitFor(30, TimeUnit.SECONDS)) {
+            process.destroyForcibly();
+            fail("Startup probe did not exit; inspect " + log);
+        }
         String output = Files.readString(log);
         assertEquals(output, 0, process.exitValue());
         return output;

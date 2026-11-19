@@ -29,7 +29,6 @@ public class HexaHandler {
         int itemId = inPacket.decodeInt();
         int count = inPacket.decodeInt();
         HexaModule.useEnergyItems(chr, itemId, count);
-        chr.dispose(); // the client waits for an answer: without one it ignores every later use
     }
 
     @Handler(op = InHeader.UNION_ARTIFACT_UPDATE_REQUEST)

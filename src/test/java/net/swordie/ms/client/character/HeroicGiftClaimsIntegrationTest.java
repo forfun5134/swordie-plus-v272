@@ -13,6 +13,7 @@ import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.handlers.script.QuestHandler;
 import net.swordie.ms.handlers.script.ScriptHandler;
 import net.swordie.ms.handlers.user.UserHandler;
+import net.swordie.ms.loaders.EventListData;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.StringData;
 import net.swordie.ms.mockutil.GameDataAssume;
@@ -21,6 +22,7 @@ import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.FileTime;
 import net.swordie.ms.world.WorldType;
 import org.junit.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.sql.*;
 import java.util.*;
@@ -175,39 +177,58 @@ public class HeroicGiftClaimsIntegrationTest {
     private int eventCount(Char chr) {
         return java.nio.ByteBuffer.wrap(requestedEvents(chr)).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt(2);
     }
-    @Test public void modernStarMenuAdvertisesOnlyTheNextUnacquiredEligibleStage() throws Exception {
+    /** GMS v272's Event List groups (resources/data/event-list-groups-272.tsv), the Heroic Gift Box's among them. */
+    private static final int GMS_EVENT_GROUPS=21;
+    private static int occurrences(byte[] data,String text) {
+        byte[] needle=text.getBytes(StandardCharsets.US_ASCII);int count=0;
+        outer:for(int i=0;i+needle.length<=data.length;i++){for(int j=0;j<needle.length;j++)if(data[i+j]!=needle[j])continue outer;count++;}
+        return count;
+    }
+    // Since bf44aab26 UserHandler.handleEventListRequest writes EventListPacket.list(season, active events) without the
+    // character: the gift box is GMS's own entry 36 (event-list-272.tsv: worlds 45, 46 and 70, shown while quest 501044
+    // is not started), which the client filters. So the list is the same for every character; the world, quest, level
+    // and account checks are the acquisition's (below).
+    @Test public void theEventListIsGmsListForEveryCharacterAndOnlyReads() throws Exception {
         withRealPool(()->{
             var chr=player();
-            assertEquals(1,eventCount(chr));
-            assertEquals(0,scalar("SELECT COUNT(*) FROM heroic_gift_progress")); // listing is read-only
-            assertEquals(0,scalar("SELECT COUNT(*) FROM heroic_gift_claims"));
+            byte[] list=requestedEvents(chr);
+            assertEquals(GMS_EVENT_GROUPS+EventListData.getActiveEvents().size(),eventCount(chr));
+            assertEquals("the gift box shows once",1,occurrences(list,"Heroic Gift Box Giveaway!"));
             for(int action=0;action<=8;action++) {
                 try(var c=connect()) { update(c,"INSERT INTO heroic_gift_progress VALUES(90001,1,?) ON DUPLICATE KEY UPDATE next_action=?",action,action); }
-                chr.getAvatarData().getCharacterStat().setLevel(200);
-                assertEquals("action "+action,action<8 && action%2==0 ? 1 : 0,eventCount(chr));
-                if(action<8 && action%2==0) {
-                    var stage=HeroicGiftRewards.stages().get(action/2);
-                    chr.getAvatarData().getCharacterStat().setLevel(stage.minimumLevel()-1);
-                    assertEquals(0,eventCount(chr));
-                    chr.getAvatarData().getCharacterStat().setLevel(stage.minimumLevel());
-                    assertEquals(1,eventCount(chr));
-                }
+                assertArrayEquals("action "+action,list,requestedEvents(chr));
             }
+            chr.getAvatarData().getCharacterStat().setLevel(1);
+            assertArrayEquals(list,requestedEvents(chr));
+            chr.setQuestManager(new QuestManager(chr){@Override public boolean canStartQuestQuietly(int id){return false;}});
+            assertArrayEquals(list,requestedEvents(chr));
+            var normal=WorldTestUtil.player(WorldType.Normal);normal.setUserId(90001);normal.getAvatarData().getCharacterStat().setLevel(200);
+            assertArrayEquals(list,requestedEvents(normal));
+            assertEquals(1,scalar("SELECT COUNT(*) FROM heroic_gift_progress"));
+            assertEquals(0,scalar("SELECT COUNT(*) FROM heroic_gift_claims"));
         });
     }
-    @Test public void modernGiftMenuRespectsWorldQuestEligibilityAndAccountScope() throws Exception {
+    @Test public void giftAcquisitionRefusesANormalWorldAQuestItCannotStartAndALowLevel() throws Exception {
+        withRealPool(()->{
+            var normal=WorldTestUtil.player(WorldType.Normal);normal.setUserId(90001);normal.getAvatarData().getCharacterStat().setLevel(200);
+            assertEquals(HeroicGiftClaims.ClaimResult.INELIGIBLE,HeroicGiftClaims.acquire(normal));
+            var chr=player();var quests=chr.getQuestManager();
+            chr.setQuestManager(new QuestManager(chr){@Override public boolean canStartQuestQuietly(int id){return false;}});
+            assertEquals(HeroicGiftClaims.ClaimResult.INELIGIBLE,HeroicGiftClaims.acquire(chr));
+            chr.setQuestManager(quests);
+            chr.getAvatarData().getCharacterStat().setLevel(HeroicGiftRewards.stages().getFirst().minimumLevel()-1);
+            assertEquals(HeroicGiftClaims.ClaimResult.INELIGIBLE,HeroicGiftClaims.acquire(chr));
+            assertEquals(0,scalar("SELECT COUNT(*) FROM heroic_gift_claims"));
+        });
+    }
+    @Test public void anotherAccountsOrWorldsGiftsLeaveThisAccountsFirstStageOpen() throws Exception {
+        GameDataAssume.dats();
+        GameDataAssume.wz();
         withRealPool(()->{
             var chr=player();
             try(var c=connect()) { update(c,"INSERT INTO heroic_gift_progress VALUES(90002,1,8),(90001,2,8)"); }
-            assertEquals(1,eventCount(chr));
-            chr.setQuestManager(new QuestManager(chr){
-                @Override public boolean canStartQuestQuietly(int id) { return false; }
-            });
-            assertEquals(0,eventCount(chr));
-            var normal=WorldTestUtil.player(WorldType.Normal);
-            normal.setUserId(90001);
-            normal.getAvatarData().getCharacterStat().setLevel(200);
-            assertEquals(0,eventCount(normal));
+            assertEquals(HeroicGiftClaims.ClaimResult.GRANTED,HeroicGiftClaims.acquire(chr));
+            assertEquals(1,scalar("SELECT COUNT(*) FROM items WHERE inventoryid=90101 AND itemid=2434258"));
         });
     }
     @Test public void giftMilestonesRefreshAnAlreadyOpenedEventListIncludingBurningSkips() throws Exception {
@@ -227,6 +248,7 @@ public class HeroicGiftClaimsIntegrationTest {
         });
     }
     @Test public void productionAcquisitionAndRedemptionPersistActualItemsAndMoney() throws Exception {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         withRealPool(()->{
             var chr=player();var stage=HeroicGiftRewards.stages().getFirst();
@@ -244,6 +266,7 @@ public class HeroicGiftClaimsIntegrationTest {
         });
     }
     @Test public void productionRollbackDoesNotPublishMemoryAndCapacityCanBeRetried() throws Exception {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         withRealPool(()->{
             var chr=player();var stage=HeroicGiftRewards.stages().getFirst();
@@ -266,6 +289,7 @@ public class HeroicGiftClaimsIntegrationTest {
         });
     }
     @Test public void acquisitionPreservesBothAutoBuffSlotsOfAnExistingDirtyPet() throws Exception {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         withRealPool(()->{
             var chr=player();var pet=new PetItem();
@@ -281,6 +305,7 @@ public class HeroicGiftClaimsIntegrationTest {
     }
 
     @Test public void rewardNoticesPassTheQaFilterOnlyForCommittedGrants() throws Exception {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         withRealPool(()->{
             var chr=player();var stage=HeroicGiftRewards.stages().getFirst();
@@ -310,6 +335,7 @@ public class HeroicGiftClaimsIntegrationTest {
     }
 
     @Test public void stageTwoGrantWritesNamedChatReceiptsWithoutAnnouncingRollbacksOrReplays() throws Exception {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         var names=StringData.getItemStrings();
         Map<Integer,String> expectedNames=Map.of(2434259,"Heroic Gift Box <Stage 2>",2350000,"Character Slot Expansion Coupon",
@@ -348,6 +374,7 @@ public class HeroicGiftClaimsIntegrationTest {
     }
 
     @Test public void eventQuestRunsMailboxReceiptAndAcknowledgementThroughTheRealScript() throws Exception {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         withRealPool(()->{
             var chr=player();

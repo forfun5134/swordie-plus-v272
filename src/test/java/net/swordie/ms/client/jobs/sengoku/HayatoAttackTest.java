@@ -4,12 +4,14 @@ import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.skills.BypassCooldownCheckType;
+import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.SkillUseSource;
 import net.swordie.ms.client.character.skills.SkillStat;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
+import net.swordie.ms.client.jobs.common.SixthJobSkills;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.handlers.header.OutHeader;
@@ -27,11 +29,13 @@ import java.util.Map;
 
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -51,6 +55,21 @@ public class HayatoAttackTest {
     private static final Position AFTERIMAGE_PLACE = new Position(-925, 136);
     private static final int AFTERIMAGE_PACKED = 8977507;
     private static final int HEXA_FULL_MOONS_RAGE_AKATSUKI_MS = 15000;
+    private static final int SHOGETSU_FORM_SECONDS = 30;
+    /** Skill.wz 41111002 common/updatableTime. */
+    private static final int DARK_MOON_CUT_DRAW_MS = 2260;
+    /** A draw whose slashes reached the server 7.7 s after its prepare was seen; a little later than that. */
+    private static final long LATE_DRAW_MS = 8000;
+    private static final long STALE_DRAW_MS = 60_000;
+    /** Shogetsu Form's draw ids and the cooldown each checks (Skill.wz info/CooltimeCheckSkillID_WZ2). */
+    private static final Map<Integer, Integer> FORM_DRAWS = Map.of(
+            Hayato.DARK_MOON_CUT_2, Hayato.DARK_MOON_CUT, Hayato.FULL_MOONS_RAGE_2, Hayato.FULL_MOONS_RAGE,
+            Hayato.HEXA_DARK_MOON_CUT_2, Hayato.DARK_MOON_CUT, Hayato.HEXA_FULL_MOONS_RAGE_2, Hayato.FULL_MOONS_RAGE);
+    /** Attack packets per draw: Skill.wz common/dummyStr of the drawn id. */
+    private static final Map<Integer, Integer> DRAW_SLASHES = Map.of(
+            Hayato.CROSSING_DRAW, 2, Hayato.DARK_MOON_CUT, 5, Hayato.HEXA_FULL_MOONS_RAGE, 16,
+            Hayato.DARK_MOON_CUT_2, 7, Hayato.FULL_MOONS_RAGE_2, 12, Hayato.HEXA_DARK_MOON_CUT_2, 14,
+            Hayato.HEXA_FULL_MOONS_RAGE_2, 22);
 
     private final List<OutPacket> sent = new ArrayList<>();
     private Char chr;
@@ -73,8 +92,10 @@ public class HayatoAttackTest {
         SkillInfo akatsuki = define(Hayato.AKATSUKI_SAMURAI, testOffsets);
         akatsuki.getSkillStatInfo().put(SkillStat.indiePMdR, String.valueOf(AKATSUKI_FINAL_DAMAGE));
         akatsuki.getSkillStatInfo().put(SkillStat.indieIgnoreMobpdpR, String.valueOf(AKATSUKI_IGNORE_DEFENSE));
-        define(Hayato.CROSSING_DRAW, testOffsets);
-        define(Hayato.HEXA_FULL_MOONS_RAGE, testOffsets);
+        DRAW_SLASHES.forEach((id, slashes) ->
+                define(id, testOffsets).getSkillStatInfo().put(SkillStat.dummyStr, String.valueOf(slashes)));
+        SkillData.getSkillInfos().get(Hayato.DARK_MOON_CUT).getSkillStatInfo()
+                .put(SkillStat.updatableTime, String.valueOf(DARK_MOON_CUT_DRAW_MS));
         define(Hayato.AFTERIMAGE_SLASH, testOffsets).getSkillStatInfo().put(SkillStat.time, String.valueOf(AFTERIMAGE_SECONDS));
         offsets.set(null, testOffsets);
 
@@ -106,8 +127,7 @@ public class HayatoAttackTest {
     public void restore() throws Exception {
         offsets.set(null, savedOffsets);
         SkillData.getSkillInfos().remove(Hayato.AKATSUKI_SAMURAI);
-        SkillData.getSkillInfos().remove(Hayato.CROSSING_DRAW);
-        SkillData.getSkillInfos().remove(Hayato.HEXA_FULL_MOONS_RAGE);
+        DRAW_SLASHES.keySet().forEach(SkillData.getSkillInfos()::remove);
         SkillData.getSkillInfos().remove(Hayato.AFTERIMAGE_SLASH);
     }
 
@@ -141,6 +161,81 @@ public class HayatoAttackTest {
                 headersSince(from));
         assertNotNull(tsm.getOptByCTSAndSkill(IndiePMdR, Hayato.AKATSUKI_SAMURAI));
         assertNull(tsm.getOptByCTSAndSkill(IndieBuffIcon, Hayato.CROSSING_DRAW));
+    }
+
+    /**
+     * Every GMS draw (36 in the 271.5 and v272 logs) sends dummyStr attack packets with the drawn id, the client's own
+     * tick fixed after the prepare (Dark Moon Cut 1110 ms: Challenger World 4 Events.txt 18:19:21.664, 5 packets), so
+     * a draw lands all of its slashes however late they arrive, and the draw pays for no more.
+     */
+    @Test
+    public void aDrawLandsEachOfItsSlashesAndNoMore() {
+        hayato.handleSkillPrepareStart(chr, Hayato.DARK_MOON_CUT, new SkillUseInfo());
+
+        for (int slash = 0; slash < DRAW_SLASHES.get(Hayato.DARK_MOON_CUT); slash++) {
+            assertEquals(BypassCooldownCheckType.BypassCheckAndCooldown, hayato.canBypassCooldownCheck(
+                    Hayato.DARK_MOON_CUT, new AttackInfo(), new SkillUseInfo(), SkillUseSource.AttackUseRequest));
+            assertEquals(0, hayato.alterMpCon(1, Hayato.DARK_MOON_CUT, 1, new AttackInfo(), new SkillUseInfo(),
+                    SkillUseSource.AttackUseRequest));
+            hayato.handleAttack(client, attack(Hayato.DARK_MOON_CUT, AFTERIMAGE_PLACE));
+        }
+
+        when(chr.getSixthJobState()).thenReturn(mock(SixthJobSkills.State.class));
+        assertNotEquals(BypassCooldownCheckType.BypassCheckAndCooldown, hayato.canBypassCooldownCheck(
+                Hayato.DARK_MOON_CUT, new AttackInfo(), new SkillUseInfo(), SkillUseSource.AttackUseRequest));
+    }
+
+    @Test
+    public void aDrawLetsOnlyItsOwnSkillThrough() {
+        when(chr.getSixthJobState()).thenReturn(mock(SixthJobSkills.State.class));
+        hayato.handleSkillPrepareStart(chr, Hayato.CROSSING_DRAW, new SkillUseInfo());
+
+        assertNotEquals(BypassCooldownCheckType.BypassCheckAndCooldown, hayato.canBypassCooldownCheck(
+                Hayato.FULL_MOONS_RAGE, new AttackInfo(), new SkillUseInfo(), SkillUseSource.AttackUseRequest));
+        assertNotEquals(0, hayato.alterMpCon(1, Hayato.FULL_MOONS_RAGE, 1, new AttackInfo(), new SkillUseInfo(),
+                SkillUseSource.AttackUseRequest));
+        assertEquals(BypassCooldownCheckType.BypassCheckAndCooldown, hayato.canBypassCooldownCheck(
+                Hayato.CROSSING_DRAW, new AttackInfo(), new SkillUseInfo(), SkillUseSource.AttackUseRequest));
+    }
+
+    @Test
+    public void aFormDrawLetsThePlainSkillItDrawsAsThrough() {
+        hayato.handleSkillPrepareStart(chr, Hayato.HEXA_DARK_MOON_CUT_2, new SkillUseInfo());
+
+        assertEquals(BypassCooldownCheckType.BypassCheckAndCooldown, hayato.canBypassCooldownCheck(
+                Hayato.DARK_MOON_CUT, new AttackInfo(), new SkillUseInfo(), SkillUseSource.AttackUseRequest));
+    }
+
+    @Test
+    public void aDrawEndsWithAWarpOrADeath() {
+        when(chr.getSixthJobState()).thenReturn(mock(SixthJobSkills.State.class));
+        hayato.handleSkillPrepareStart(chr, Hayato.DARK_MOON_CUT, new SkillUseInfo());
+        hayato.onWarp(null, null);
+
+        assertNotEquals(BypassCooldownCheckType.BypassCheckAndCooldown, hayato.canBypassCooldownCheck(
+                Hayato.DARK_MOON_CUT, new AttackInfo(), new SkillUseInfo(), SkillUseSource.AttackUseRequest));
+
+        hayato.handleSkillPrepareStart(chr, Hayato.DARK_MOON_CUT, new SkillUseInfo());
+        hayato.handleDeath();
+
+        assertNotEquals(BypassCooldownCheckType.BypassCheckAndCooldown, hayato.canBypassCooldownCheck(
+                Hayato.DARK_MOON_CUT, new AttackInfo(), new SkillUseInfo(), SkillUseSource.AttackUseRequest));
+    }
+
+    @Test
+    public void aLateDrawStillLandsButAStaleOneDoesNot() {
+        when(chr.getSixthJobState()).thenReturn(mock(SixthJobSkills.State.class));
+        long[] now = {1_000_000};
+        hayato.clock = () -> now[0];
+        hayato.handleSkillPrepareStart(chr, Hayato.DARK_MOON_CUT, new SkillUseInfo());
+
+        now[0] += LATE_DRAW_MS;
+        assertEquals(BypassCooldownCheckType.BypassCheckAndCooldown, hayato.canBypassCooldownCheck(
+                Hayato.DARK_MOON_CUT, new AttackInfo(), new SkillUseInfo(), SkillUseSource.AttackUseRequest));
+
+        now[0] += STALE_DRAW_MS;
+        assertNotEquals(BypassCooldownCheckType.BypassCheckAndCooldown, hayato.canBypassCooldownCheck(
+                Hayato.DARK_MOON_CUT, new AttackInfo(), new SkillUseInfo(), SkillUseSource.AttackUseRequest));
     }
 
     @Test
@@ -182,6 +277,25 @@ public class HayatoAttackTest {
                 headersSince(from));
         assertEquals(HEXA_FULL_MOONS_RAGE_AKATSUKI_MS, tsm.getOptByCTSAndSkill(IndiePMdR, Hayato.AKATSUKI_SAMURAI).tOption);
         assertNull(tsm.getOptByCTSAndSkill(IndieBuffIcon, Hayato.HEXA_FULL_MOONS_RAGE));
+    }
+
+    @Test
+    public void shogetsuFormDrawsAnswerLikeThePlainDraw() {
+        tsm.putCharacterStatValue(IndiePMdR, new Option(1, Hayato.SHOGETSU_FORM, SHOGETSU_FORM_SECONDS));
+        FORM_DRAWS.forEach((formId, cdSkill) -> {
+            clearInvocations(chr);
+            hayato.handleSkillPrepareStart(chr, formId, new SkillUseInfo());
+
+            verify(chr).setSkillCooldown(cdSkill, 1);
+            assertEquals(Hayato.BATTOU_SHOGETSU, tsm.getOptByCTSAndSkill(IndieBuffIcon, formId).nOption);
+            assertNotNull(tsm.getOptByCTSAndSkill(IndieAntiMagicShell, formId));
+            assertEquals(BypassCooldownCheckType.BypassCheckAndCooldown, hayato.canBypassCooldownCheck(
+                    formId, new AttackInfo(), new SkillUseInfo(), SkillUseSource.AttackUseRequest));
+
+            hayato.handleAttack(client, attack(formId, AFTERIMAGE_PLACE));
+
+            assertNull(tsm.getOptByCTSAndSkill(IndieBuffIcon, formId));
+        });
     }
 
     @Test

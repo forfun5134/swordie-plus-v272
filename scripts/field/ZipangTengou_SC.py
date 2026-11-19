@@ -8,7 +8,7 @@ TENGU_BOSS = 9400080
 TENGU_CLEAR_EXP = 1056000
 MOONLIGHT_BAMBOO_GROVE = 800024009
 
-if sm.hasQuestCompleted(THE_FINAL_TEST):
+if sm.getChr() is None or sm.hasQuestCompleted(THE_FINAL_TEST):
     sm.dispose()
 sm.startQuest(MUSHROOM_SHRINE_TALES_THE_FINAL_TEST)
 sm.setQuestEx(MUSHROOM_SHRINE_TALES_THE_FINAL_TEST, "firstEnter", "0")
@@ -51,7 +51,6 @@ sm.sendDelay(3720)
 sm.sendNpcController(tengu, False)
 sm.sendDelay(3000)
 sm.lockInGameUI(False, True)
-field = chr.getField()
 pos = field.getRandomPosOnWalkableFoothold(30, False)
 sm.spawnMob(TENGU_BOSS, pos.getX(), pos.getY())
 sm.waitForMobDeath(TENGU_BOSS)

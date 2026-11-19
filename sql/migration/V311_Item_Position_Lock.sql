@@ -1,0 +1,2 @@
+ALTER TABLE items
+  ADD COLUMN `positionlocked` TINYINT(1) NOT NULL DEFAULT 0;

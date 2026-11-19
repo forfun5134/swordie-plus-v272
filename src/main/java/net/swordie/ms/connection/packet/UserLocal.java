@@ -55,6 +55,8 @@ public class UserLocal {
     private static final int MOBS_PER_RAND_AREA_ATTACK = 1;
     private static final short B2_BODY_TAIL_SHORT = 10;
     private static final int ACE_FINISHER_UNKNOWN_INT = 1;
+    /** BOSS_PATTERN_TELEPORT's second int: 0 makes the client read the x and y that follow. */
+    private static final int BOSS_PATTERN_TELEPORT_TO_POSITION = 0;
     // B2_BODY_RESULT request types
     public static final short B2_BODY_CREATE = 0;
     public static final short B2_BODY_SPEED = 3;
@@ -963,6 +965,18 @@ public class UserLocal {
         return outPacket;
     }
 
+    /** Moves the user to (x, y) with the boss pattern's hit effect (GMS: Limbo's pit puts the player back on a platform). */
+    public static OutPacket bossPatternTeleport(int patternKey, int x, int y) {
+        OutPacket outPacket = new OutPacket(OutHeader.BOSS_PATTERN_TELEPORT);
+
+        outPacket.encodeInt(patternKey);
+        outPacket.encodeInt(BOSS_PATTERN_TELEPORT_TO_POSITION);
+        outPacket.encodeInt(x);
+        outPacket.encodeInt(y);
+
+        return outPacket;
+    }
+
     public static OutPacket inGameDirectionEvent(InGameDirectionEvent igdr) {
         OutPacket outPacket = new OutPacket(OutHeader.IN_GAME_DIRECTION_EVENT);
 
@@ -1379,8 +1393,8 @@ public class UserLocal {
 
         outPacket.encodeInt(bagIndex);
         outPacket.encodeInt(itemId);
-        outPacket.encodeByte(false); // unknown flag
-        outPacket.encodeByte(firstTime); // !reOpen
+        outPacket.encodeByte(firstTime);
+        outPacket.encodeByte(false);
 
         return outPacket;
     }

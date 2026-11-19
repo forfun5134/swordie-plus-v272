@@ -1147,9 +1147,6 @@ public abstract class Job {
         }
         Summon summon;
         Field field = chr.getField();
-        if (tsm.getChr() == null || tsm.getChr() == chr) {
-            chr.getSpecialNode().onSkillUse(chr);
-        }
 
 
         /**
@@ -2241,9 +2238,6 @@ public abstract class Job {
 
 
     public void handleKeyDownSkill(Char chr, int skillID, InPacket inPacket) {
-        // Special Node Activation
-        chr.getSpecialNode().onSkillUse(chr);
-
         //EventManager.stopTimer(mpPerSecConsumptionTimer);
         if (SkillConstants.isCooltimeOnStartSkill(skillID)
                 && !SkillCooldownStart.skips(skillID, SkillCooldownStart.Trigger.prepare)) {
@@ -2303,6 +2297,11 @@ public abstract class Job {
 
 
 
+    /** False refuses an attack request with this skill before it costs or hits anything. */
+    public boolean acceptsAttack(int skillId) {
+        return true;
+    }
+
     /** Ammo a shoot-object skill uses up; false refuses the shot. Most classes use none. */
     public boolean useShootObjAmmo(Char chr, ShootObjectSkillInfo sosi) {
         return true;
@@ -2311,8 +2310,6 @@ public abstract class Job {
     public void handleShootObj(Char chr, ShootObjectSkillInfo sosi) {
         var skillId = sosi.getSkillId();
         var slv = sosi.getSlv();
-        // Special Node Activation
-        chr.getSpecialNode().onSkillUse(chr);
         chr.setSkillCooldown(skillId, slv); // hardcode-ok
     }
 
@@ -2867,6 +2864,10 @@ public abstract class Job {
 
 
 
+    /** The death, right before its summons leave the field. */
+    public void handleDeath() {
+    }
+
     public void handleRevive() {
         // Resistance Link Skill
         var invi = 0;
@@ -3285,7 +3286,7 @@ public abstract class Job {
      * @param inPacket The packet to be processed
      */
     public void handleHit(InPacket inPacket) {
-        if (chr.isInvincible()) {
+        if (chr.isInvincible() || chr.isDead()) {
             return;
         }
 
@@ -3392,6 +3393,9 @@ public abstract class Job {
      */
     public void handleHit(Client c, HitInfo hitInfo) {
         Char chr = c.getChr();
+        if (chr.isDead()) {
+            return; // the dead take no hit, so a revive skill can't give HP back under the revive window
+        }
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
         hitInfo.hpDamage = Math.max(0, hitInfo.hpDamage); // to prevent -1 (dodges) healing the player.
         int hpAtHit = chr.getStat(Stat.hp);
@@ -3879,7 +3883,7 @@ public abstract class Job {
         }
 
         if (batch == null) {
-            chr.write(WvsContext.statChanged(stats));
+            chr.write(WvsContext.statChanged(chr, stats));
         }
 
         levelUpMilestones(level);

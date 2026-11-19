@@ -194,14 +194,14 @@ public class AutoAbilityModule {
                 chr.setStat(st, value);
                 Map<Stat, Object> one = new java.util.HashMap<>();
                 one.put(st, (short) value);
-                chr.write(WvsContext.statChanged(one, false));
+                chr.write(WvsContext.statChanged(chr, one, false));
             }
         }
         int ap = chr.getStat(Stat.ap) + points - toMain;
         chr.setStat(Stat.ap, ap);
         Map<Stat, Object> apMap = new java.util.HashMap<>();
         apMap.put(Stat.ap, (short) ap);
-        chr.write(WvsContext.statChanged(apMap, false));
+        chr.write(WvsContext.statChanged(chr, apMap, false));
         assign(chr);
         if (guide) {
             chr.write(WvsContext.statWindowGuide(2, "apInstantTutorial"));

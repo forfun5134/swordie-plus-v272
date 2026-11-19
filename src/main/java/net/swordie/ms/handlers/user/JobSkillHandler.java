@@ -4,6 +4,7 @@ import com.google.common.primitives.Ints;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.jobs.flora.Adele;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.JobPathModule;
 import net.swordie.ms.client.character.modules.LinkSkillsModule;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
@@ -1135,8 +1136,20 @@ public class JobSkillHandler {
     @Handler(op = InHeader.STACK_OVER_TIME_SKILL_INCREASE_REQUEST)
     public static void handleStackOverTimeSkillIncreaseRequest(Char chr, InPacket inPacket) {
         int skillID = inPacket.decodeInt();
+        if (isOtherClassStackSkill(chr, skillID)) {
+            return;
+        }
         increaseStackOverTimeSkill(chr, skillID);
         chr.write(UserLocal.stackOverTimeSkillResult(skillID)); // GMS answers every request after the stack it adds; the client restarts its timer
+    }
+
+    /**
+     * A class change keeps the old class's skills, and the 272 client keeps asking for their stacks: it sends the
+     * request while the skill has a level and no request is open (0x145a24380), and the result closes it and restarts
+     * the timer (0x1460ea880). Left unanswered, the request stays open and the client stops asking.
+     */
+    static boolean isOtherClassStackSkill(Char chr, int skillId) {
+        return JobPathModule.isOtherClassSkill(chr.getJob(), skillId);
     }
 
     private static void increaseStackOverTimeSkill(Char chr, int skillID) {
@@ -1626,6 +1639,9 @@ public class JobSkillHandler {
     public static void handleLaraStackOverTimeSkillIncreaseRequest(Char chr, InPacket inPacket) {
         var skillId = inPacket.decodeInt();
         var curTime = inPacket.decodeInt();
+        if (isOtherClassStackSkill(chr, skillId)) {
+            return;
+        }
         chr.write(UserLocal.stackOverTimeSkillResult(skillId));
 
         if (skillId == Job.WEAPON_AURA) {

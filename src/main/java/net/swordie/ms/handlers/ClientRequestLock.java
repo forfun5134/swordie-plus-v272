@@ -1,48 +1,62 @@
 package net.swordie.ms.handlers;
 
 import net.swordie.ms.client.Client;
+import net.swordie.ms.client.character.Char;
 import net.swordie.ms.connection.packet.WvsContext;
+import net.swordie.ms.loaders.DataTable;
 
-import java.util.BitSet;
+import java.util.Map;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
- * In packets after which the v271 client waits with its request lock set (CWvsContext 0x1459ab700 with 1 in the
- * sender) until EXCL_REQUEST or the request's own answer arrives. If the server drops one of these, the client stays
- * locked: no NPC talk, item use, portals or windows until a relog. {@link #release} answers a dropped one.
+ * In packets after which the 272 client holds a request lock until the request's answer or an unlock arrives
+ * (resources/data/client-request-lock.tsv). Lock 1 (0x145f1f870, ctx+0x2520) is cleared by EXCL_REQUEST, lock 2
+ * (0x145f1fa00, ctx+0x2568) by EXCL_REQUEST_2. If the server drops one of these, the client stays locked: no NPC talk,
+ * item use, portals or windows until a relog. {@link #release} answers a dropped one, and a handler that fails on one.
  */
 public final class ClientRequestLock {
-    private static final int[] OPS = {
-            143, 253, 254, 256, 257, 262, 264, 265, 268, 269, 292, 308, 310, 320, 321, 322, 324, 325, 326, 327, 328,
-            329, 332, 334, 336, 337, 339, 340, 341, 342, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357,
-            358, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 371, 372, 373, 374, 376, 377, 378, 379, 380,
-            381, 382, 384, 385, 388, 396, 397, 398, 400, 401, 406, 407, 411, 414, 415, 416, 438, 439, 440, 450, 451,
-            460, 461, 462, 471, 478, 482, 483, 496, 502, 506, 516, 522, 523, 524, 533, 538, 553, 554, 555, 561, 565,
-            566, 569, 570, 571, 572, 573, 585, 589, 591, 592, 593, 633, 641, 642, 647, 669, 690, 702, 703, 705, 712,
-            798, 811, 812, 827, 833, 836, 853, 854, 891, 899, 900, 901, 902, 907, 908, 909, 914, 917, 929, 930, 931,
-            955, 956, 957, 960, 961, 967, 977, 989, 991, 1002, 1029, 1082, 1099, 1103, 1104, 1117, 1118, 1119, 1130,
-            1131, 1134, 1137, 1165, 1167, 1169, 1215, 1216, 1219, 1220, 1235, 1236, 1237, 1238, 1242, 1248, 1283,
-            1284, 1300, 1373, 1403, 1416, 1420, 1622, 1843, 1856, 1907, 1958, 1959, 1960, 1961, 1971, 1972, 1973,
-            2005, 2008, 2023, 2024
-    };
-    private static final BitSet LOCKING = new BitSet(4096);
 
-    static {
-        for (int op : OPS) {
-            LOCKING.set(op);
-        }
-    }
+    private static final int AREA_LOCK = 2;
 
-    private ClientRequestLock() {
-    }
+    private static final Supplier<Map<Integer, Integer>> LOCKS = DataTable.cached("client-request-lock",
+            t -> t.rows().stream().collect(Collectors.toUnmodifiableMap(r -> r.i("op"), r -> r.i("lock"))));
+
+    private ClientRequestLock() {}
 
     public static boolean isLocking(int op) {
-        return op >= 0 && LOCKING.get(op);
+        return LOCKS.get().containsKey(op);
     }
 
-    /** Unlocks the client after a dropped request it waits on; true if an answer was sent. */
-    public static boolean release(Client c, int op) {
-        if (c == null || c.getChr() == null || !isLocking(op)) {
+    /** The number of In packets known to hold a lock. */
+    public static int size() {
+        return LOCKS.get().size();
+    }
+
+    /** Unlocks the client after a request it waits on that no handler ran for; true if an answer was sent. */
+    public static boolean release(Client c, short op) {
+        return release(c, op, false);
+    }
+
+    /**
+     * Unlocks the client after a handler failed on a request it waits on; true if an answer was sent. The area portal
+     * handler arms its unlock on entry and may have sent it already, so that one goes out only if still pending.
+     */
+    public static boolean releaseFailed(Client c, short op) {
+        return release(c, op, true);
+    }
+
+    private static boolean release(Client c, short op, boolean handlerRan) {
+        Char chr = c == null ? null : c.getChr();
+        Integer lock = chr == null ? null : LOCKS.get().get(Short.toUnsignedInt(op));
+        if (lock == null) {
             return false;
+        }
+        if (lock == AREA_LOCK) {
+            if (!handlerRan) {
+                chr.awaitPortalAreaUnlock();
+            }
+            return chr.unlockPortalArea();
         }
         c.write(WvsContext.exclRequest());
         return true;

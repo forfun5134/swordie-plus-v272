@@ -10,20 +10,35 @@ import net.swordie.ms.util.ResetClock;
 import net.swordie.orm.connection.HikariCPDataSource;
 import net.swordie.orm.dao.FamiliarProgressionDao;
 import java.time.LocalDate;
+import net.swordie.ms.life.Familiar;
+import java.util.List;
 import java.util.UUID;
 import static net.swordie.ms.client.character.EconomicTransaction.update;
 
-/** Server-clock gauge. Pulses retain a single anchor, so each heartbeat cannot round the charge up again. */
+/**
+ * Server-clock gauge of official-like Heroic familiars, under the mutation lock and a transaction. GMS settles it every
+ * minute, dropping the part of a unit not yet used up; a recall keeps that part for the next summon.
+ */
 public final class FamiliarGauge {
     private static final FamiliarProgressionDao DAO=new FamiliarProgressionDao();
     private static final EconomicTransaction TX=new EconomicTransaction(HikariCPDataSource::getConnection);
-    enum Action { START, PULSE, END, LOGIN, REFILL }
+    enum Action { START, PULSE, SETTLE, END, LOGIN, REFILL }
+    static final long SETTLE_MS=60_000;
+    private static final long UNIT_MS=60_000;
     private FamiliarGauge() {}
 
     /** Community table verifies 0..102 DEF. Ten is an explicit floor for preserved higher custom stats. */
     public static int rate(int combinedDefense){return Math.max(10,15-Math.max(0,combinedDefense)/20);}
     public static boolean start(Char chr){return apply(chr,Action.START,TX);}
     public static boolean pulse(Char chr){return apply(chr,Action.PULSE,TX);}
+    public static boolean settle(Char chr){return apply(chr,Action.SETTLE,TX);}
+    /** Gauge left after {@code elapsedMs} out at {@code rate} units a minute on top of {@code usedUnits}, rounded in the player's favour. */
+    static int remaining(int base,long usedUnits,long elapsedMs,int rate){return (int)Math.max(0,base-(usedUnits+elapsedMs*rate)/UNIT_MS);}
+    /** The part of a unit {@link #remaining} rounded away. */
+    static long leftover(long usedUnits,long elapsedMs,int rate){return (usedUnits+elapsedMs*rate)%UNIT_MS;}
+    /** Time out until the gauge is empty. */
+    static long msUntilEmpty(int base,long usedUnits,int rate){return rate<=0?Long.MAX_VALUE:Math.max(0,(base*UNIT_MS-usedUnits+rate-1)/rate);}
+    static int rate(List<Familiar> familiars){return rate(familiars.stream().mapToInt(f->Math.max(0,f.getDefense())+1).sum());}
     public static boolean end(Char chr){return apply(chr,Action.END,TX);}
     public static void onLogin(Char chr){apply(chr,Action.LOGIN,TX);}
     public static boolean useEssence(Char chr,int slot,int tick){return useEssence(chr,slot,tick,TX);}
@@ -49,8 +64,8 @@ public final class FamiliarGauge {
         try {
             if(CharacterMutation.isQuarantined(chr)) { fcm.setGaugeSession(false,0);return false; }
             CharacterMutation.requireMutable(chr);
-            long now=ResetClock.millis();String today=ResetClock.today().toString();
-            int[] display={0};long[] nextDue={now+30_000};boolean[] active={false},refilled={false};
+            long now=ResetClock.millis();String today=ResetClock.today().toString();int shown=fcm.getSummonGauge();
+            int[] display={0};long[] nextDue={now+SETTLE_MS};boolean[] active={false},refilled={false};
             String operation=essence==null?"gauge:"+UUID.randomUUID():"essence:"+essence.getId()+":"+Integer.toUnsignedString(tick);
             var outcome=tx.execute("familiar:"+chr.getId(),operation,c->{
                 var state=DAO.lock(c,chr);
@@ -66,9 +81,11 @@ public final class FamiliarGauge {
                 boolean finish=action==Action.END || action==Action.LOGIN;
                 long elapsed=anchor>0 ? Math.max(0,until-anchor):0;
                 long charge=used+elapsed*Math.clamp(drain,0,15);
-                display[0]=(int)Math.max(0,base-(charge+(finish?59_999:0))/60_000);
+                display[0]=remaining(base,used,elapsed,Math.clamp(drain,0,15));
                 if(finish || display[0]==0) {
-                    base=display[0];anchor=0;drain=0;seen=0;used=0;
+                    used=display[0]>0?charge%UNIT_MS:0;base=display[0];anchor=0;drain=0;seen=0;
+                } else if(action==Action.SETTLE && anchor>0) {
+                    base=display[0];anchor=now;seen=now;used=0;charge=0;
                 } else if(anchor>0) {
                     seen=now;
                 }
@@ -86,23 +103,23 @@ public final class FamiliarGauge {
                             :update(c,"UPDATE items SET quantity=quantity-1 WHERE id=? AND inventoryid=? AND quantity=?",essence.getId(),inv.getId(),essence.getQuantity());
                     if(changed!=1)throw new java.sql.SQLException("Essence quantity changed");
                     // Settle this interval once before starting the restored interval (same rounding as recall).
-                    display[0]=(int)Math.max(0,base-(charge+59_999)/60_000);
+                    display[0]=remaining(base,used,elapsed,Math.clamp(drain,0,15));
                     base=display[0]=Math.min(GameConstants.MAX_SUMMON_GAUGE,display[0]+GameConstants.MAX_SUMMON_GAUGE/2);
                     if(anchor>0)anchor=seen=now;
                     used=0;
                     refilled[0]=true;
                 }
                 if(action==Action.START && anchor==0 && display[0]>0) {
-                    base=display[0];anchor=now;seen=now;used=0;
+                    base=display[0];anchor=now;seen=now;
                     // All 1,388 shipped v271 templates have effective base PDD=1; record PDD is added growth.
-                    drain=rate(fcm.getActiveFamiliarsToSummon().stream().mapToInt(f->Math.max(0,f.getDefense())+1).sum());
+                    drain=rate(fcm.getActiveFamiliarsToSummon());
                 }
                 if(anchor>0 && !finish && essence==null) {
-                    int currentRate=rate(fcm.getActiveFamiliarsToSummon().stream().mapToInt(f->Math.max(0,f.getDefense())+1).sum());
+                    int currentRate=rate(fcm.getActiveFamiliarsToSummon());
                     if(currentRate!=drain) { used=charge;anchor=seen=now;drain=currentRate; }
                 }
                 active[0]=anchor>0;
-                if(active[0])nextDue[0]=Math.min(nextDue[0],anchor+(base*60_000L-used+drain-1)/drain);
+                if(active[0])nextDue[0]=Math.min(nextDue[0],anchor+msUntilEmpty(base,used,drain));
                 nextDue[0]=Math.min(nextDue[0],ResetClock.nextDailyReset());
                 update(c,"UPDATE heroic_familiar_progression SET summon_gauge=?,gauge_day=?,gauge_started_at=?,gauge_rate=?,gauge_seen_at=?,gauge_used_units=? WHERE character_id=?",base,day,anchor,drain,seen,used,chr.getId());
                 // Only timer receipts expire. Item receipts remain replay guards for their item serial/tick.
@@ -121,7 +138,8 @@ public final class FamiliarGauge {
                     chr.write(WvsContext.inventoryOperation(true,false,InventoryOperation.Remove,(short)slot,(byte)-1,0,essence));essence.setInventory(null);
                 } else essence.updateToChar(chr);
             }
-            fcm.updateForClient(FamiliarCodexUpdateMask.SummonGauge.getVal());
+            if(action!=Action.START && action!=Action.LOGIN || display[0]!=shown)
+                fcm.updateForClient(FamiliarCodexUpdateMask.SummonGauge.getVal());
             return action==Action.REFILL?refilled[0]:action!=Action.START || display[0]>0;
         }finally{CharacterMutation.LOCK.unlock();}
     }

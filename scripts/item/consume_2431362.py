@@ -1,8 +1,3 @@
-if sm.getSkillByItem() == 0:# Check whether item has an vehicleID stored,  0 if false.
-    sm.chat("An Error occurred whilst trying to find the mount.")
-elif sm.hasSkill(sm.getSkillByItem()):
-    sm.chat("You already have this mount.")
-else:
-    sm.consumeItem(2431362)
-    sm.giveSkill(sm.getSkillByItem())
-    sm.chat("Successfully added the mount.")
+# Permanent Glittering Snowglobe Mount Coupon  |  (2431362)
+MOUNT = "Glittering Snowglobe"
+execfile("scripts/item/_mount_coupon.py")

@@ -33,7 +33,7 @@ public class GuildMember implements Encodable {
     private int weekStart; // yyyymmdd of the week's Monday (reset day) that weekCommitment counts
     private int checkInDate; // yyyymmdd (reset day) of the last guild check-in
     private int missionWeek; // yyyymmdd of the week's Monday (reset day) that the mission fields count
-    private int missionHunt, missionBoss, missionKills; // weekly mission points, and kills toward the next hunt point
+    private int missionHunt, missionBoss, missionKills; // hunting points, boss points, kills toward the next hunting point
 
     @Transient
     private Char chr;
@@ -235,7 +235,7 @@ public class GuildMember implements Encodable {
 
     /** Weekly mission points this week (hunting + boss). */
     public int getMissionPoints() {
-        return missionWeek == GuildContents.currentWeekStart() ? missionHunt + missionBoss : 0;
+        return missionWeek == GuildContents.currentWeekStart() ? GuildMission.missionPoints(this) : 0;
     }
 
     public int getMissionWeek() {

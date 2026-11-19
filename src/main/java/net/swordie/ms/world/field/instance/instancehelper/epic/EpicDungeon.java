@@ -24,7 +24,7 @@ import java.util.Map;
  * Epic Dungeons (Selazar's window, UI.wz EpicDungeonUI.img). Region 0 is High Mountain, region 1 the Angler Company,
  * region 2 Nightmare Paradise. The window (Out 2713) shows story mode until the region's quest is completed (26216 /
  * 27114 / 27143), then normal mode.
- * Its buttons come back as USER_RUN_SCRIPT 88 (story start), 89 (enter), 90 (bonus reward), 91 (express pass), each
+ * Its buttons come back as USER_RUN_SCRIPT 89 (story start), 90 (enter), 91 (bonus reward), 92 (express pass), each
  * with int field, int region. The weekly progress is the account's NX record (Etc.wz MapleScheduler weekly
  * epicDungeon: High Mountain record 50 clearStage 10, Angler record 58 clearStage 8, Nightmare Paradise record 63
  * clearStage 7, lastDate, reset on Thursday);
@@ -36,12 +36,12 @@ public class EpicDungeon {
     public static final int REGION_ANGLER = 1;
     public static final int REGION_NIGHTMARE = 2;
 
-    public static final short RUN_REWARD = 86;
-    public static final short RUN_BONUS_REWARD_OK = 87;
-    public static final short RUN_STORY_START = 88;
-    public static final short RUN_ENTER = 89;
-    public static final short RUN_BONUS_REWARD = 90;
-    public static final short RUN_EXPRESS = 91;
+    public static final short RUN_REWARD = 87; // 272 0x143030680 (271.5 GMS Nightmare Paradise.txt 18:49:07.105)
+    public static final short RUN_BONUS_REWARD_OK = 88; // 272 0x143028920 (reads expbonus/erdabonus)
+    public static final short RUN_STORY_START = 89; // 272 0x14303d970 storyModeStart
+    public static final short RUN_ENTER = 90; // 272 0x14303de60 enter (271.5 GMS Nightmare Paradise.txt 18:17:44.814)
+    public static final short RUN_BONUS_REWARD = 91; // 272 0x14303de60 bonusReward
+    public static final short RUN_EXPRESS = 92; // 272 0x14303de60 quickPath
 
     public static final int HM_NX_RECORD = 50;
     public static final int ANGLER_NX_RECORD = 58;
@@ -383,7 +383,7 @@ public class EpicDungeon {
     }
 
     /**
-     * USER_RUN_SCRIPT 86-91. 88-91 (Selazar's window): int field, int region. 86 (clear reward window) and 87 (bonus
+     * USER_RUN_SCRIPT 87-92. 89-92 (Selazar's window): int field, int region. 87 (clear reward window) and 88 (bonus
      * reward window): int field, int record key, byte EXP tier, byte Erda tier.
      */
     public static void handleRunScript(Char chr, short type, InPacket inPacket) {
@@ -432,7 +432,7 @@ public class EpicDungeon {
         return d == Dungeon.HIGH_MOUNTAIN;
     }
 
-    /** Out 212: the clear reward window (picks EXP / Erda bonus tiers, answers with run script 86) */
+    /** Out 212: the clear reward window (picks EXP / Erda bonus tiers, answers with run script 87) */
     public static void openClearWindow(Char chr) {
         openClearWindow(chr, Dungeon.HIGH_MOUNTAIN);
     }
@@ -444,7 +444,7 @@ public class EpicDungeon {
         chr.write(rewardWindow(OutHeader.EPIC_DUNGEON_CLEAR_REWARD, chr, d, false));
     }
 
-    /** run script 86: the clear reward with the bonus tiers picked in the window */
+    /** run script 87: the clear reward with the bonus tiers picked in the window */
     private static void claimClearReward(Char chr, Dungeon d, int expTier, int erdaTier) {
         if (!hasReward(chr, d) || !validTier(expTier) || !validTier(erdaTier)) {
             chr.dispose();
@@ -472,7 +472,7 @@ public class EpicDungeon {
         }
     }
 
-    /** run script 90 (Selazar's window): the bonus reward window, after this week's clear reward was taken */
+    /** run script 91 (Selazar's window): the bonus reward window, after this week's clear reward was taken */
     private static void openBonusWindow(Char chr, Dungeon d) {
         if (!clearedThisWeek(chr, d)) {
             popup(chr, hm(d) ? "Reach the summit of High Mountain this week first."
@@ -492,7 +492,7 @@ public class EpicDungeon {
         chr.dispose();
     }
 
-    /** run script 87: raises this week's bonus tiers, paying and giving only the difference */
+    /** run script 88: raises this week's bonus tiers, paying and giving only the difference */
     private static void buyBonus(Char chr, Dungeon d, int expTier, int erdaTier) {
         int curExp = bonusTier(chr, d, false);
         int curErda = bonusTier(chr, d, true);
@@ -519,7 +519,7 @@ public class EpicDungeon {
     }
 
     /**
-     * run script 91 (Selazar's window, Express Pass): once the dungeon was cleared in normal mode, this week's run can
+     * run script 92 (Selazar's window, Express Pass): once the dungeon was cleared in normal mode, this week's run can
      * be skipped; the clear reward window opens right away.
      */
     private static void express(Char chr, Dungeon d) {

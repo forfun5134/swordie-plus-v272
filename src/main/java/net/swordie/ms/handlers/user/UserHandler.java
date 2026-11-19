@@ -717,38 +717,17 @@ public class UserHandler {
             chr.dispose();
             return;
         }
-        bossTeleport(chr, mapId);
+        if (!BossUiEntry.moveToBoss(chr, mapId)) {
+            chr.dispose();
+        }
     }
 
     /** The boss window's Enter button: boss (window order), practice mode and difficulty. */
     @Handler(op = InHeader.BOSS_UI_REQUEST)
     public static void handleBossUiRequest(Char chr, InPacket inPacket) {
         BossUiPacket.Request request = BossUiPacket.Request.decode(inPacket);
-        int boss = request.boss();
-        boolean practice = request.practice();
-        int difficulty = request.difficulty();
-        int[] entry = BossUiAccess.getEntry(boss, difficulty);
-        log.info(String.format("[Boss] %s boss window Enter: boss %d, difficulty %d -> %s", chr.getName(), boss,
-                difficulty, entry == null ? "no entry" : "map " + entry[0] + ", level " + entry[1]));
-        if (entry == null || !BossUiAccess.isTeleportMap(entry[0])) {
-            chr.chatMessage("That boss can't be entered from the boss window yet.");
-            chr.dispose();
-            return;
-        }
-        if (chr.getLevel() < entry[1]) {
-            chr.chatMessage(String.format("You need to be level %d to enter.", entry[1]));
-            chr.dispose();
-            return;
-        }
-        chr.setBossPractice(practice);
-        if (practice) {
-            chr.chatMessage("Practice Mode: this run gives no rewards, no clear and uses no entry.");
-        }
-        if (BossUiEntry.enters(chr, boss, difficulty)) {
-            BossUiEntry.enter(chr, boss, difficulty);
-            return;
-        }
-        bossTeleport(chr, entry[0]);
+        BossUiEntry.press(chr, request.boss(), request.difficulty(), request.practice(),
+                BossUiAccess.getEntry(request.boss(), request.difficulty()));
     }
 
     /** The answer to the boss window's message box: the event name and whether it was confirmed. */
@@ -761,15 +740,6 @@ public class UserHandler {
     @Handler(op = InHeader.DAILY_GIFT_REQUEST)
     public static void handleDailyGiftRequest(Char chr, InPacket inPacket) {
         net.swordie.ms.client.character.DailyGiftModule.claim(chr, inPacket.decodeInt());
-    }
-
-    private static void bossTeleport(Char chr, int mapId) {
-        if (chr.getInstance() == null && chr.getHP() > 0 && !chr.isTalkingToNpc() && chr.getMiniRoom() == null) {
-            BossUiEntry.rememberOrigin(chr);
-            chr.warp(mapId);
-        } else {
-            chr.dispose();
-        }
     }
 
     @Handler(op = InHeader.MONSTER_COLLECTION_COMPLETE_REWARD_REQ)
@@ -801,10 +771,8 @@ public class UserHandler {
                 MonsterCollectionGroup mcs = mc.getGroup(region, session, group);
                 if (mcs != null && !mcs.isRewardClaimed() && mc.isComplete(region, session, group)) {
                     Tuple<Integer, Integer> rewardInfo = MonsterCollectionData.getReward(region, session, group);
-                    if (giveCollectionReward(chr, mc, region, session, group, rewardInfo.getLeft(),
-                            rewardInfo.getRight(), 0)) {
-                        mc.sendClaimedRecord(chr, region, session);
-                    }
+                    giveCollectionReward(chr, mc, region, session, group, rewardInfo.getLeft(),
+                            rewardInfo.getRight(), 0, () -> mc.sendClaimedRecord(chr, region, session));
                 } else if (mcs != null && mcs.isRewardClaimed()) {
                     chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.AlreadyClaimedReward, null));
                 } else {
@@ -819,10 +787,9 @@ public class UserHandler {
                 } else {
                     Tuple<Integer, Integer> pageReward = MonsterCollectionData.getSessionReward(region, session);
                     var page = HeroicMonsterCollectionCatalog.get(region, session, MonsterCollectionReward.WHOLE);
-                    if (giveCollectionReward(chr, mc, region, session, MonsterCollectionReward.WHOLE,
-                            pageReward.getLeft(), pageReward.getRight(), page == null ? 0 : page.period())) {
-                        mc.sendClaimedRecord(chr, region, session);
-                    }
+                    giveCollectionReward(chr, mc, region, session, MonsterCollectionReward.WHOLE,
+                            pageReward.getLeft(), pageReward.getRight(), page == null ? 0 : page.period(),
+                            () -> mc.sendClaimedRecord(chr, region, session));
                 }
                 break;
             case Medal:
@@ -834,8 +801,7 @@ public class UserHandler {
                 } else if (mc.registeredCount(region) < medal.clearCount()) {
                     chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.CompleteCollectionBeforeClaim, null));
                 } else if (giveCollectionReward(chr, mc, region, MonsterCollectionReward.MEDAL, medal.clearCount(),
-                        medal.medalId(), 1, 0)) {
-                    mc.sendMedalRecord(chr, medal);
+                        medal.medalId(), 1, 0, () -> mc.sendMedalRecord(chr, medal))) {
                     QuestManager qm = chr.getQuestManager();
                     if (medal.titleQuestId() > 0 && !qm.hasQuestCompleted(medal.titleQuestId())) {
                         qm.completeQuest(medal.titleQuestId(), false);
@@ -858,9 +824,12 @@ public class UserHandler {
         chr.dispose(); // still required even if you send a collection result
     }
 
-    /** Gives a Monster Collection reward once (room checked, claim written, then the item); false when not given. */
+    /**
+     * Gives a Monster Collection reward once (room checked, claim written, then the item); false when not given. The
+     * claim record goes before the result, as GMS sends them.
+     */
     private static boolean giveCollectionReward(Char chr, MonsterCollection mc, int region, int session, int group,
-                                                int itemId, int quantity, int periodMinutes) {
+                                                int itemId, int quantity, int periodMinutes, Runnable sendRecord) {
         Item item = itemId <= 0 ? null : ItemData.getItemDeepCopy(itemId);
         if (item == null) {
             log.warn(String.format("Monster Collection reward %d:%d:%d has no item (%d)", region, session, group, itemId));
@@ -882,6 +851,7 @@ public class UserHandler {
             return false;
         }
         chr.addItemToInventory(item);
+        sendRecord.run();
         chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.CollectionCompletionRewardSuccess,
                 List.of(new Tuple<>(item.getItemId(), count))));
         chr.write(UserPacket.effect(Effect.gainQuestItem(item.getItemId(), count)));

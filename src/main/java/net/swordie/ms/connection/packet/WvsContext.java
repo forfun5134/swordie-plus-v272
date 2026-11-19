@@ -122,36 +122,36 @@ public class WvsContext {
         return outPacket;
     }
 
-    public static OutPacket statChanged(Map<Stat, Object> stats) {
-        return statChanged(stats, 0);
+    public static OutPacket statChanged(Char chr, Map<Stat, Object> stats) {
+        return statChanged(chr, stats, 0);
     }
 
-    public static OutPacket statChanged(Map<Stat, Object> stats, boolean exclRequest) {
-        return statChanged(stats, exclRequest, (byte) -1, (byte) 0, (byte) 0, null, false, 0, 0, (short) 0);
+    public static OutPacket statChanged(Char chr, Map<Stat, Object> stats, boolean exclRequest) {
+        return statChanged(stats, exclRequest, chr.getClientStatCount(), null, (short) 0);
     }
 
-    public static OutPacket statChanged(Map<Stat, Object> stats, int subJob) {
-        return statChanged(stats, false, (byte) -1, (byte) 0, (byte) 0, null, false, 0, 0, (short) subJob);
+    public static OutPacket statChanged(Char chr, Map<Stat, Object> stats, int subJob) {
+        return statChanged(stats, false, chr.getClientStatCount(), null, (short) subJob);
     }
 
     /** Changed stats that also carry the character's next stat change point (Char.nextStatChangePoint). */
-    public static OutPacket statChanged(Map<Stat, Object> stats, boolean exclRequest, byte statChangePoint) {
-        return statChanged(stats, exclRequest, (byte) -1, (byte) 0, (byte) 0, statChangePoint, false, 0, 0, (short) 0);
+    public static OutPacket statChanged(Char chr, Map<Stat, Object> stats, boolean exclRequest, byte statChangePoint) {
+        return statChanged(stats, exclRequest, chr.getClientStatCount(), statChangePoint, (short) 0);
     }
 
     /** No stat, only the stat change point: GMS sends it after an equip and after every buff set or reset that isn't silent. */
-    public static OutPacket statChangePoint(byte statChangePoint) {
-        return statChanged(Collections.emptyMap(), false, statChangePoint);
+    public static OutPacket statChangePoint(Char chr, byte statChangePoint) {
+        return statChanged(chr, Collections.emptyMap(), false, statChangePoint);
     }
 
-    public static OutPacket statChanged(Map<Stat, Object> stats, boolean exclRequestSent, byte mixBaseHairColor,
-                                        byte mixAddHairColor, byte mixHairBaseProb, Byte statChangePoint, boolean updateRecovery,
-                                        int hpRecovery, int mpRecovery, short subJob) {
+    /** clientStatCount: the last buff set/reset's count byte; 272 0x145fef260 stores it at ctx+0x51f4 as those do, GMS repeats it. */
+    public static OutPacket statChanged(Map<Stat, Object> stats, boolean exclRequestSent, byte clientStatCount,
+                                        Byte statChangePoint, short subJob) {
         OutPacket outPacket = new OutPacket(OutHeader.STAT_CHANGED);
 
         outPacket.encodeByte(exclRequestSent);
         outPacket.encodeByte(false); // ?
-        outPacket.encodeByte(true); // unknown, GMS sends 1
+        outPacket.encodeByte(clientStatCount);
         // GW_CharacterStat::DecodeChangeStat
         long mask = 0;
         for (Stat stat : stats.keySet()) {
@@ -233,11 +233,7 @@ public class WvsContext {
             outPacket.encodeByte(statChangePoint);
         }
 
-        outPacket.encodeByte(updateRecovery);
-        if (updateRecovery) {
-            outPacket.encodeInt(hpRecovery);
-            outPacket.encodeInt(mpRecovery);
-        }
+        outPacket.encodeByte(false);
         return outPacket;
     }
 
@@ -281,6 +277,21 @@ public class WvsContext {
 
     public static OutPacket inventoryOperation(boolean exclResult, boolean notAddRemoveInfo, List<ItemOperation> itemOperations) {
         return inventoryOperation(exclResult, notAddRemoveInfo, itemOperations, null);
+    }
+
+    /**
+     * An equip put on or taken off by the player, as GMS v272 answers it: every moved item whose state the move changed
+     * sent again at its old slot, then the moves, in one update.
+     */
+    public static OutPacket equipMove(List<ItemOperation> itemOperations, byte statChangePoint) {
+        return inventoryOperation(true, false, itemOperations, statChangePoint);
+    }
+
+    /** An item as the client gets it, to tell whether something changed it */
+    public static String encodedItem(Item item) {
+        OutPacket out = new OutPacket();
+        item.encode(out);
+        return HexFormat.of().formatHex(out.getData());
     }
 
     /**
@@ -340,7 +351,7 @@ public class WvsContext {
                 case ItemExp:
                     outPacket.encodeLong(((Equip) item).getExp());
                     break;
-                case Unk232:
+                case Refresh:
                     outPacket.encode(item);
                     break;
                 case UpdateBagPos:
@@ -458,7 +469,7 @@ public class WvsContext {
             outPacket.encodeByte(V271LocalStats.nextStatChangePoint(tsm));
         }
         outPacket.encodeInt(0); // unknown, GMS sends 0
-        outPacket.encodeByte(V271LocalStats.getSentCount(tsm));
+        outPacket.encodeByte(clientStatCount(tsm));
         outPacket.encodeInt(STAT_PACKET_TERMINATOR);
 
         return outPacket;
@@ -466,13 +477,20 @@ public class WvsContext {
 
     private static final int STAT_PACKET_TERMINATOR = -1;
 
+    /** The count byte a buff set or reset carries; the client keeps it at ctx+0x51f4 and STAT_CHANGED repeats it. */
+    private static byte clientStatCount(TemporaryStatManager tsm) {
+        byte count = (byte) V271LocalStats.getSentCount(tsm);
+        tsm.setClientStatCount(count);
+        return count;
+    }
+
     public static OutPacket temporaryStatReset(TemporaryStatManager tsm, boolean demount) {
         OutPacket outPacket = new OutPacket(OutHeader.TEMPORARY_STAT_RESET);
 
         // v271: 4 bytes (the last is the silent flag), mask, [Indie section], [moving], [pose], [mount groups' byte] (V271LocalStats)
         outPacket.encodeByte(true);
         outPacket.encodeByte(true);
-        outPacket.encodeByte(V271LocalStats.getSentCount(tsm));
+        outPacket.encodeByte(clientStatCount(tsm));
         outPacket.encodeByte(V271LocalStats.isSilent(tsm.getRemovedStats().keySet()));
         V271LocalStats.encodeReset(outPacket, tsm, tsm.getRemovedStats());
         outPacket.encodeInt(STAT_PACKET_TERMINATOR);
@@ -629,6 +647,17 @@ public class WvsContext {
 
         outPacket.encodeByte(true);
         outPacket.encodeByte(type);
+
+        return outPacket;
+    }
+
+    /** Whether the item in that slot keeps its position, the client's read order (272 0x14602b580). */
+    public static OutPacket itemPositionLockResult(InvType invType, int slot, boolean locked) {
+        OutPacket outPacket = new OutPacket(OutHeader.ITEM_POSITION_LOCK_RESULT);
+
+        outPacket.encodeInt(invType.getVal());
+        outPacket.encodeInt(slot);
+        outPacket.encodeByte(locked);
 
         return outPacket;
     }
@@ -2405,6 +2434,11 @@ public class WvsContext {
             toItem.encode(outPacket);
         }
         return outPacket;
+    }
+
+    /** 272: empty; the client sends its own Combat Power back (COMBAT_POWER_REPORT, 0x145a11c10) */
+    public static OutPacket combatPowerRequest() {
+        return new OutPacket(OutHeader.COMBAT_POWER_REQUEST);
     }
 
     /**

@@ -81,7 +81,7 @@ public class RuneStoneFieldModule {
         field.broadcastPacket(FieldPacket.runeStoneDisappear(chr.getId()));
         chr.write(FieldPacket.runeStoneSkillAck(runeStone.getRuneType()));
         // the client keeps its request lock from the rune use until this, as GMS sends it
-        chr.write(WvsContext.statChanged(Collections.emptyMap(), true));
+        chr.write(WvsContext.statChanged(chr, Collections.emptyMap(), true));
 
         field.setRuneStone(null);
         net.swordie.ms.client.character.achievement.MapleAchievements.onRuneUse(chr, runeStone.getRuneType().getVal());

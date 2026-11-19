@@ -1,0 +1,161 @@
+# Range scrolls (RangeScrolls): the stat each adds on success and its range, both ends included. Their Item.wz info has no such stat; the range is only in String.wz Consume.img/<id>/autodesc ("Attack Power +5 to +7").
+# chances = each value's chance out of 100, lowest first; empty = the usual odds (85/15 for two values, 85/10/5 for three, equal above that). See docs/range-scrolls.md
+item	stat	min	max	chances	note
+2616061	iPAD	5	7		X Armor Attack
+2616062	iMAD	5	7		X Armor Magic ATT
+2615031	iPAD	5	7		X Accessory Attack
+2615032	iMAD	5	7		X Accessory Magic ATT
+2048817	iPAD	5	7		X Pet Equipment Attack
+2048818	iMAD	5	7		X Pet Equipment Magic ATT
+2613050	iPAD	10	12		X One-Handed Weapon Attack
+2613051	iMAD	10	12		X One-Handed Weapon Magic ATT
+2612061	iPAD	10	12		X Two-handed Weapon Attack
+2612062	iMAD	10	12		X Two-handed Weapon Magic ATT
+2616072	iPAD	6	8		V Armor ATT
+2616073	iMAD	6	8		V Armor Magic ATT
+2615041	iPAD	6	8		V Accessory ATT
+2615042	iMAD	6	8		V Accessory Magic ATT
+2048819	iPAD	6	8		V Pet Equip. ATT
+2048820	iMAD	6	8		V Pet Equip. Magic ATT
+2613062	iPAD	11	13		V One-Handed Weapon ATT
+2613063	iMAD	11	13		V One-Handed Weapon Magic ATT
+2612074	iPAD	11	13		V Two-Handed Weapon ATT
+2612075	iMAD	11	13		V Two-Handed Weapon Magic ATT
+2040872	iPAD	2	3		Miracle Scroll for Gloves for ATT 50%
+2040873	iMAD	2	3		Miracle Scroll for Gloves for M ATT 50%
+2040876	iPAD	2	3		BBQ Scroll for Gloves for ATT 50%
+2040877	iMAD	2	3		BBQ Scroll for Gloves for Magic ATT 50%
+2041236	iPAD	3	7		Heart Necklace Boost Scroll 20%
+2041236	iMAD	3	7		Heart Necklace Boost Scroll 20%
+2041237	iPAD	1	3		Heart Necklace Boost Scroll 50%
+2041237	iMAD	1	3		Heart Necklace Boost Scroll 50%
+2042108	iMAD	2	5		Shining Rod Miracle Scroll for M Attack 50%
+2042208	iPAD	2	5		Miracle Scroll for Soul Shooter for ATT 50%
+2042308	iPAD	2	5		Miracle Scroll for Desperado Weapon ATT 50%
+2042408	iPAD	2	5		Miracle Scroll for Whip Blade for Weapon ATT 50%
+2043034	iPAD	2	5		Miracle Scroll for One-Handed Sword for ATT 50%
+2043129	iPAD	2	5		Miracle Scroll for One-Handed Axe for ATT 50%
+2043229	iPAD	2	5		Miracle Scroll for One-Handed Blunt Weapon for ATT 50%
+2043321	iPAD	2	5		Miracle Scroll for Dagger for ATT 50%
+2043412	iPAD	2	5		Miracle Scroll for Katara for ATT 50%
+2043614	iPAD	2	5		Miracle Scroll for Cane for ATT 50%
+2043721	iMAD	2	5		Miracle Scroll for Wand for M ATT 50%
+2043821	iMAD	2	5		Miracle Scroll for Staff for M ATT 50%
+2044037	iPAD	2	5		Miracle Scroll for Two-handed Sword for ATT 50%
+2044129	iPAD	2	5		Miracle Scroll for Two-handed Axe for ATT 50%
+2044229	iPAD	2	5		Miracle Scroll for Two-handed Blunt Weapon for ATT 50%
+2044329	iPAD	2	5		Miracle Scroll for Spear for ATT 50%
+2044520	iPAD	2	5		Miracle Scroll for Bow for ATT 50%
+2044620	iPAD	2	5		Miracle Scroll for Crossbow for ATT 50%
+2044720	iPAD	2	5		Miracle Scroll for Claw for ATT 50%
+2044829	iPAD	2	5		Miracle Scroll for Knuckle for ATT 50%
+2044920	iPAD	2	5		Miracle Scroll for Gun for ATT 50%
+2045215	iPAD	2	5		Miracle Scroll for Dual Bow Gun for ATT 50%
+2045315	iPAD	2	5		Miracle Scroll for Hand Cannon for ATT 50%
+2046025	iPAD	7	8		Joyous 7th Dark Scroll for One-Handed Weapon for ATT 20%
+2046026	iMAD	7	8		Joyous 7th Dark Scroll for One-Handed Weapon for Magic ATT 20%
+2046094	iPAD	7	9		8th Anniversary Scroll for One-Handed Weapon ATT 10%
+2046095	iMAD	7	9		8th Anniversary Scroll for One-Handed Weapon Magic ATT 10%
+2046119	iPAD	7	8		Joyous 7th Dark Scroll for Two-handed Weapon for ATT 20%
+2046120	iMAD	7	8		Joyous 7th Dark Scroll for Two-handed Weapon for Magic ATT 20%
+2046162	iPAD	7	9		8th Anniversary Scroll for Two-handed Weapon for ATT 10%
+2046163	iMAD	7	9		8th Anniversary Scroll for Two-handed Weapon for Magic ATT 10%
+2046194	iPAD	7	9		Premium Scroll for Two-handed Weapon for ATT 10%
+2046197	iPAD	7	9		Premium Scroll for Two-handed Weapon for ATT 25%
+2046685	iPAD	1	2		Premium Armor Attack Scroll 10%
+2046686	iMAD	1	2		Premium Armor Magic Attack Scroll 10%
+2046829	iPAD	2	4		Scroll for Accessory for ATT 100%
+2046830	iMAD	2	4		Scroll for Accessory for Magic ATT 100%
+2046837	iPAD	2	7		Rebecca's Scroll for Accessory for Weapon ATT 40%
+2046838	iMAD	2	7		Rebecca's Scroll for Accessory for Magic ATT 40%
+2046839	iPAD	2	4		Scroll for Accessory for ATT 30%
+2046840	iMAD	2	4		Scroll for Accessory Magic ATT 30%
+2046856	iPAD	4	5		Premium Scroll for Accessory for ATT 100%
+2046857	iMAD	4	5		Premium Scroll for Accessory for Magic ATT 100%
+2046864	iPAD	1	4		Miracle Scroll for Accessory for ATT 50%
+2046865	iMAD	1	4		Miracle Scroll for Accessory for M ATT 50%
+2046870	iPAD	1	2		Scroll for Accessory for ATT 70%
+2046871	iMAD	1	2		Scroll for Accessory Magic ATT 70%
+2046875	iStr	5	6		9th Anniversary Scroll for Accessory
+2046875	iInt	5	6		9th Anniversary Scroll for Accessory
+2046875	iDex	5	6		9th Anniversary Scroll for Accessory
+2046875	iLuk	5	6		9th Anniversary Scroll for Accessory
+2046880	iPAD	2	7		Rebecca's Scroll for Accessory for Weapon ATT 40%
+2046881	iMAD	2	7		Rebecca's Scroll for Accessory for Magic ATT 40%
+2046947	iPAD	7	9		Premium Scroll for One-Handed Weapon for ATT 10%
+2046948	iMAD	7	9		Scroll for One-Handed Weapon Magic ATT 10%
+2046953	iPAD	7	9		Premium Scroll for One-Handed Weapon for ATT 25%
+2046954	iMAD	7	9		Scroll for One-Handed Weapon Magic ATT 25%
+2046991	iPAD	9	11	50,40,10	Magical Scroll - One-Handed Weapon (ATT)
+2046992	iMAD	9	11	50,40,10	Magical Scroll - One-Handed Weapon (Magic ATT)
+2046994	iPAD	5	6		9th Anniversary Scroll for One-Handed Weapon
+2046994	iMAD	5	6		9th Anniversary Scroll for One-Handed Weapon
+2047400	iPAD	2	7		Lyn's Scroll for Accessory for ATT 40%
+2047401	iMAD	2	7		Lyn's Scroll for Accessory for Magic ATT 40%
+2047402	iPAD	4	5		Premium Scroll for Accessory for ATT 100%
+2047403	iMAD	4	5		Premium Scroll for Accessory for Magic ATT 100%
+2047405	iPAD	4	5		Karma Prm. Scroll for Acc. ATT 100%
+2047406	iMAD	4	5		Karma Prm. Scroll for Acc. Magic ATT 100%
+2047407	iPAD	4	5		Karma Prm. Scroll for Acc. ATT 100%
+2047408	iMAD	4	5		Karma Prm. Scroll for Acc. Magic ATT 100%
+2047409	iPAD	4	5		Premium Scroll for Accessory for ATT 100%
+2047410	iMAD	4	5		Premium Scroll for Accessory for Magic ATT 100%
+2047411	iPAD	2	4		Scroll for Accessory for ATT 100%
+2047412	iMAD	2	4		Scroll for Accessory for Magic ATT 100%
+2047413	iPAD	4	5		Premium Scroll for Accessory for ATT 50%
+2047414	iMAD	4	5		Premium Scroll for Accessory for Magic ATT 50%
+2047814	iPAD	9	11	50,40,10	Magical Scroll - Two-handed weapon (ATT) Boost
+2047816	iPAD	5	6		9th Anniversary Scroll for Two-handed Weapon
+2047816	iMAD	5	6		9th Anniversary Scroll for Two-handed Weapon
+2047844	iPAD	9	11	50,40,10	Magical Scroll - Two-handed Weapon (ATT) Boost
+2047845	iPAD	9	11	50,40,10	Magical Scroll for ATT for Two-Handed Weapons 50%
+2047939	iPAD	2	3		Miracle Scroll for Armor for ATT 50%
+2047940	iMAD	2	3		Miracle Scroll for Armor for M ATT 50%
+2047946	iPAD	1	2		Scroll for Armor for ATT 70%
+2047947	iMAD	1	2		Scroll for Armor for Magic ATT 70%
+2047949	iStr	5	6		9th Anniversary Scroll for Armor
+2047949	iInt	5	6		9th Anniversary Scroll for Armor
+2047949	iDex	5	6		9th Anniversary Scroll for Armor
+2047949	iLuk	5	6		9th Anniversary Scroll for Armor
+2047976	iPAD	2	3		BBQ Scroll for Armor for ATT 50%
+2047977	iMAD	2	3		BBQ Scroll for Armor for Magic ATT 50%
+2048082	iPAD	2	4		Scroll for Pet Equip. for ATT 100%
+2048083	iMAD	2	4		Scroll for Pet Equip. for Magic ATT 100%
+2048094	iPAD	4	5		Premium Scroll for Pet Equip for ATT 100%
+2048095	iMAD	4	5		Premium Scroll for Pet Equip. for Magic ATT 100%
+2048800	iPAD	1	4		Miracle Scroll for Pet Equip. for ATT 50%
+2048801	iMAD	1	4		Miracle Scroll for Pet Equip. for M ATT 50%
+2048802	iPAD	1	2		Scroll for Pet Equip. for ATT 70%
+2048803	iMAD	1	2		Scroll for Pet Equip. for Magic ATT 70%
+2048804	iPAD	4	5		Premium Scroll for Pet Equip for ATT 100%
+2048805	iMAD	4	5		Premium Scroll for Pet Equip. for Magic ATT 100%
+2048827	iPAD	2	4		Scroll for Pet Equip. for ATT 100%
+2048828	iMAD	2	4		Scroll for Pet Equip. for Magic ATT 100%
+2048829	iPAD	5	7		X Pet Equipment Attack Scroll
+2048832	iPAD	2	4		Scroll for Pet Equip. for ATT 100%
+2048833	iMAD	2	4		Scroll for Pet Equip. for Magic ATT 100%
+2048836	iPAD	4	5		Karma Prm. Scroll for Pet Eq. ATT 100%
+2048837	iMAD	4	5		Karma Prm. Scroll for Pet Eq. Magic ATT 100%
+2048838	iPAD	4	5		Karma Prm. Scroll for Pet Eq. ATT 100%
+2048839	iMAD	4	5		Karma Prm. Scroll for Pet Eq. Magic ATT 100%
+2048840	iPAD	4	5		Premium Scroll for Pet Equip for ATT 100%
+2048841	iMAD	4	5		Premium Scroll for Pet Equip. for Magic ATT 100%
+2048842	iPAD	2	4		Scroll for Pet Equip. for ATT 100%
+2048843	iMAD	2	4		Scroll for Pet Equip. for M. ATT 100%
+2048860	iPAD	4	5		Premium Scroll for ATT for Pet Equip. 50%
+2048861	iMAD	4	5		Premium Scroll for Magic ATT for Pet Equip. 50%
+2049215	iStr	3	5		Scroll for Accessory for STR 70%
+2049216	iDex	3	5		Scroll for Accessory for DEX 70%
+2049217	iInt	3	5		Scroll for Accessory for INT 70%
+2049218	iLuk	3	5		Scroll for Accessory for LUK 70%
+2612008	iMAD	7	9		8th Anniversary Scroll for Two-handed Weapon Magic ATT 10%
+2612086	iMAD	9	11	50,40,10	Magical Scroll - Two-handed weapon (Magic ATT) Boost
+2612101	iMAD	9	11	50,40,10	Magical Scroll for Magic ATT for Two-Handed Weapons 50%
+2612102	iMAD	9	11	50,40,10	Magical Scroll for Magic ATT for Two-Handed Weapons
+2615035	iPAD	1	3		Golden Flower Scroll for Accessory for ATT 80%
+2615036	iMAD	1	3		Golden Flower Scroll for Accessory for Magic ATT 80%
+2615053	iPAD	5	7		X Accessory Attack Scroll
+2640024	iPAD	9	11	50,40,10	Magical Scroll - One-Handed Weapon (ATT)
+2640025	iMAD	9	11	50,40,10	Magical Scroll - One-Handed Weapon (Magic ATT)
+2640026	iPAD	9	11	50,40,10	Magical Scroll for ATT for One-Handed Weapons 50%
+2640027	iMAD	9	11	50,40,10	Magical Scroll for Magic ATT for One-Handed Weapons 50%

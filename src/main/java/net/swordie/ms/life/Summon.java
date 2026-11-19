@@ -748,11 +748,22 @@ public class Summon extends Life {
         }
     }
 
+    /** Back at its owner after a revive, in whichever map the revive left the owner. */
+    public void returnAfterRevive(Char chr) {
+        setPosition(chr.getPosition().deepCopy());
+        setCurFoothold((short) 0);
+        respawnIn(chr.getField(), EnterType.Animation);
+    }
+
     /**
      * Puts this summon (taken out of its field by a warp) into a field again, with the time it has left: a map change
      * doesn't restart it.
      */
     public void respawnIn(Field field) {
+        respawnIn(field, EnterType.ChangeField);
+    }
+
+    public void respawnIn(Field field, EnterType enterType) {
         if (!SkillConstants.isStackingSummon(getSkillID())) {
             Summon old = field.getSummonByChrAndSkillId(getChr(), getSkillID());
             if (old != null && old != this) {
@@ -768,6 +779,6 @@ public class Summon extends Life {
             ScheduledFuture sf = EventManager.addEvent(() -> field.removeSummon(this), left);
             field.addLifeSchedule(this, sf);
         }
-        field.spawnLife(this, null, EnterType.ChangeField);
+        field.spawnLife(this, null, enterType);
     }
 }

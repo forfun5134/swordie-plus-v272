@@ -73,7 +73,7 @@ public class MassSpellBuffTest {
         }
         verify(caster).heal(500);
         verify(recipient).heal(1000);
-        verify(node).onSkillUse(caster);
+        verifyNoInteractions(node);
         verify(casterStats).putCharacterStatValue(eq(HolyMagicShell), any());
         verify(recipientStats).putCharacterStatValue(eq(HolyMagicShell), any());
     }

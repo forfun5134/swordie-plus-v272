@@ -297,6 +297,7 @@ public class AccountArtifactStateIntegrationTest {
         recordBossClear(a,8850111);assertTrue(a.getQuestManager().getQuestById(503153).getProperty("missionState").startsWith("2"));
     }
     @Test public void expireRemovesActualSkillAndRenewalRestoresIt()throws Exception {
+        GameDataAssume.dats();
         GameDataAssume.wz();
         var a=player(91001);var old=SkillData.getSkillInfos().get(80003516);
         var info=new SkillInfo();info.setSkillId(80003516);info.setRootId(8000);info.setMaxLevel(10);

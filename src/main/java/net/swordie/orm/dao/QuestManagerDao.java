@@ -38,7 +38,7 @@ public class QuestManagerDao implements SworDao<QuestManager> {
             UnitOfWork.onRollback(() -> questManager.setId(0));
         }
 
-        questDao.saveOrUpdate(questManager, questManager.getQuests().values());
+        questDao.saveOrUpdate(questManager, questManager.takeSaveSnapshot());
     }
 
     public void delete(QuestManager questManager) {

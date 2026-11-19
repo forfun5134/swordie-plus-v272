@@ -422,7 +422,13 @@ public class AttackHandler {
         inPacket.decodeInt(); // v271: new int (-1 or an id; client 0x14413eb40)
         ai.attackHeader = OutHeader.SUMMONED_ATTACK;
         ai.inHeader = InHeader.SUMMONED_ATTACK;
-        ai.summon = (Summon) field.getLifeByObjectID(summonedID);
+        var summonLife = field.getLifeByObjectID(summonedID);
+        if (summonLife != null && !(summonLife instanceof Summon)) {
+            // an attack still in flight from a summon of the field just left; its id is another object here
+            log.debug("{} summon attack from {}, which is no summon in field {}", chr.getName(), summonedID, field.getId());
+            return;
+        }
+        ai.summon = (Summon) summonLife;
         ai.updateTime = inPacket.decodeInt();
         int skillId = inPacket.decodeInt();
         ai.skillId = skillId;
@@ -709,7 +715,8 @@ public class AttackHandler {
         }
 
         // MeleeAttack || MagicAttack: only those writers have the grenade id
-        if ((header == InHeader.USER_MELEE_ATTACK || header == InHeader.USER_MAGIC_ATTACK) && SkillConstants.isRushBombSkill(skillID)) {
+        if ((header == InHeader.USER_MELEE_ATTACK || header == InHeader.USER_MAGIC_ATTACK) && SkillConstants.isRushBombSkill(skillID)
+                || header == InHeader.USER_MELEE_ATTACK && SkillConstants.isKeyDownOrbSkill(skillID)) {
             ai.grenadeId = inPacket.decodeInt();
         }
 
@@ -1300,10 +1307,10 @@ public class AttackHandler {
         AttackInfo ai = new AttackInfo();
         ai.sui = new SkillUseInfo();
         ai.attackHeader = OutHeader.FAMILIAR_INFO;
-        ai.fieldKey = inPacket.decodeByte(); // ?
+        ai.fieldKey = inPacket.decodeByte(); // summon slot
         ai.familiarId = inPacket.decodeInt();
 
-        Familiar f = chr.getFamiliarCodexManager().getSummonedFamiliarByTemplateId(ai.familiarId);
+        Familiar f = chr.getFamiliarCodexManager().getSummonedFamiliar(ai.fieldKey, ai.familiarId);
         if (f == null) {
             log.debug("{} familiar attack from {} with no such familiar summoned", chr.getName(), ai.familiarId);
             return;

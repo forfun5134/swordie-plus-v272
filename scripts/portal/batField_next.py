@@ -4,6 +4,9 @@ NEXT_STAGE = {
     302030300: 302030400,
 }
 
-if not sm.hasMobsInField():
-    sm.warp(NEXT_STAGE[sm.getFieldID()], 0)
+next_stage = NEXT_STAGE.get(sm.getFieldID())
+if next_stage is None:
+    pass  # the character left the stage before this portal script ran
+elif not sm.hasMobsInField():
+    sm.warp(next_stage, 0)
 sm.dispose()

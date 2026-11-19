@@ -1,5 +1,5 @@
-# HEXA branch skills (Skill.wz 50000.img) and the 5th job skill each replaces on the quickslot: the client keeps
-# the branch skill on that skill's cooldown (272 client table 0x14122a110).
+# HEXA skills and the skill each replaces on the quickslot: the client keeps the HEXA skill on that skill's
+# cooldown. Branch skills (Skill.wz 50000.img) from the 272 client table 0x14122a110, job HEXA skills from 0x141225450.
 skill	base	name
 500001015	400001010	Blitz Shield
 500001017	400001010	Blitz Shield
@@ -49,3 +49,6 @@ skill	base	name
 500001121	400001061	Lotus Flower
 500001123	400001061	Lotus Flower
 500001136	400001101	Demonic Wroth
+151141010	151101001	Impale
+192141008	192121006	Edict: Rampage
+192141013	192121004	Edict: Dread Advance

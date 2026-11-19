@@ -46,4 +46,11 @@ public class ArcaneWeeklyLimitTest {
             assertEquals(240, ArcaneWeekly.symbolsPerClear(qid));
         }
     }
+
+    @Test
+    public void aV272ErdaSpectrumClaimPaysTheGmsWeekOfThreeClears() {
+        GameDataAssume.wz();
+        assumeTrue(ArcaneWeekly.limit(34170) == 1);
+        assertEquals(563_178_660L, ArcaneWeekly.expPerClaim(34170, 187_726_220L));
+    }
 }

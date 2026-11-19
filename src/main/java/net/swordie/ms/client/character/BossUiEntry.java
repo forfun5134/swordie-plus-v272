@@ -5,12 +5,15 @@ import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.party.Party;
 import net.swordie.ms.connection.packet.BossUiPacket;
 import net.swordie.ms.connection.packet.WvsContext;
+import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.client.party.PartyResult;
 import net.swordie.ms.enums.BossCooldown;
 import net.swordie.ms.handlers.user.ClientRecordHandler;
 import net.swordie.ms.loaders.DataTable;
+import net.swordie.ms.loaders.FieldData;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.util.ResetClock;
+import net.swordie.ms.world.field.instance.Instance;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -83,7 +86,7 @@ public final class BossUiEntry {
     private record Row(int boss, int difficulty, int field, int clock, int deaths, BossCooldown cooldown, int item,
                        int npc, String name, int notice, int points, int exit, NoticeText text, int fight,
                        int fightClock, int record, String recordValue, String property, int propertyValue,
-                       int maxParty) {
+                       int maxParty, String roomClocks) {
     }
 
     /** A request waiting for the client's answer to the missing-item notice. */
@@ -95,7 +98,7 @@ public final class BossUiEntry {
                     cooldownOf(r.str("cooldown").trim()), r.i("item", 0), r.i("npc", 0), r.str("name").trim(),
                     r.i("notice", 0), r.i("ap", 0), r.i("exit", 0), noticeTextOf(r.str("text").trim()),
                     r.i("fight", 0), r.i("fight_clock", 0), r.i("record", 0), r.str("record_value").trim(), r.str("property").trim(),
-                    r.i("property_value", 0), r.i("max_party", 0))).toList());
+                    r.i("property_value", 0), r.i("max_party", 0), r.str("room_clocks").trim())).toList());
 
     private record Button(int boss, int difficulty) {
     }
@@ -128,6 +131,12 @@ public final class BossUiEntry {
         return row(boss, difficulty) != null;
     }
 
+    /** @return the map the entry warps to, 0 without an entry */
+    static int enterField(int boss, int difficulty) {
+        Row row = row(boss, difficulty);
+        return row == null ? 0 : row.field();
+    }
+
     /** Opens the boss window for a boss on the character's client. */
     public static void open(Char chr, int boss) {
         List<BossUiPacket.Entry> entries = BossUiAccess.getLevelMins(boss).entrySet().stream()
@@ -143,27 +152,100 @@ public final class BossUiEntry {
         chr.write(BossUiPacket.open(boss, entries));
     }
 
-    /** @return whether the boss window enters this boss itself from the character's map (else the caller teleports) */
-    public static boolean enters(Char chr, int boss, int difficulty) {
+    /** What the Enter button does for a boss and difficulty. */
+    public enum Route {
+        /** On the boss's entrance map with an entry of boss-ui-entries.tsv: its checks, then the boss's map. */
+        ENTER,
+        /** Away from the entrance map: Move to Boss, to the entrance map (GMS presses Enter only there). */
+        MOVE,
+        /** Nothing: BossParty.img names no map, or the character is at the entrance and no entry is known. */
+        NONE
+    }
+
+    /** @return what Enter does for this boss and difficulty pressed on this map */
+    public static Route route(int fieldId, int boss, int difficulty) {
         int[] window = BossUiAccess.getEntry(boss, difficulty);
-        return row(boss, difficulty) != null && window != null && chr.getFieldID() == window[0];
+        return route(fieldId, window == null ? 0 : window[0], hasRow(boss, difficulty));
+    }
+
+    /** @param entrance BossParty.img enterFieldID, 0 when it names none */
+    static Route route(int fieldId, int entrance, boolean hasEntry) {
+        if (entrance <= 0) {
+            return Route.NONE;
+        }
+        if (fieldId != entrance) {
+            return Route.MOVE;
+        }
+        return hasEntry ? Route.ENTER : Route.NONE;
+    }
+
+    /**
+     * The Enter button of the boss window.
+     * @param window BossParty.img {enterFieldID, levelMin, ...} of the boss and difficulty, null without one
+     */
+    public static void press(Char chr, int boss, int difficulty, boolean practice, int[] window) {
+        Route route = route(chr.getFieldID(), window == null ? 0 : window[0], hasRow(boss, difficulty));
+        log.info(String.format("[Boss] %s boss window Enter on map %d: boss %d, difficulty %d -> %s%s", chr.getName(),
+                chr.getFieldID(), boss, difficulty, route,
+                window == null ? "" : " (entrance map " + window[0] + ", level " + window[1] + ")"));
+        if (route == Route.NONE) {
+            chr.chatMessage("That boss can't be entered from the boss window yet.");
+            refuse(chr);
+            return;
+        }
+        if (chr.getLevel() < window[1]) {
+            chr.chatMessage(String.format("You need to be level %d to enter.", window[1]));
+            refuse(chr);
+            return;
+        }
+        chr.setBossPractice(practice);
+        if (practice) {
+            chr.chatMessage("Practice Mode: this run gives no rewards, no clear and uses no entry.");
+        }
+        if (route == Route.ENTER) {
+            enter(chr, boss, difficulty, window[1]);
+            return;
+        }
+        if (!moveToBoss(chr, window[0])) {
+            refuse(chr);
+        }
+    }
+
+    /** Move to Boss: the boss window's map, remembering where the character came from. */
+    public static boolean moveToBoss(Char chr, int mapId) {
+        if (chr.getInstance() != null || chr.getHP() <= 0 || chr.isTalkingToNpc() || chr.getMiniRoom() != null) {
+            return false;
+        }
+        rememberOrigin(chr);
+        chr.warp(mapId);
+        return true;
+    }
+
+    /** An Enter that moves nobody: the client takes no other Enter until it is answered. */
+    public static void refuse(Char chr) {
+        chr.write(BossUiPacket.requestAnswered());
+        chr.dispose();
     }
 
     /** The Enter button: everything up to the warp, which waits for the client when its notice is shown. */
     public static void enter(Char chr, int boss, int difficulty) {
+        enter(chr, boss, difficulty, BossUiAccess.getEntry(boss, difficulty)[1]);
+    }
+
+    /** @param level BossParty.img levelMin of the boss and difficulty */
+    static void enter(Char chr, int boss, int difficulty, int level) {
         Row row = row(boss, difficulty);
-        int level = BossUiAccess.getEntry(boss, difficulty)[1];
         ScriptManagerImpl sm = chr.getScriptManager();
         chr.setBossUiPending(null);
         if (chr.getInstance() != null || chr.getHP() <= 0 || chr.isTalkingToNpc() || chr.getMiniRoom() != null) {
-            chr.dispose();
+            refuse(chr);
             return;
         }
         Party party = chr.getParty();
         boolean solo = party == null;
         if (!solo && !sm.isPartyLeader()) {
             chr.chatMessage("Please have your party leader enter the boss.");
-            chr.dispose();
+            refuse(chr);
             return;
         }
         if (solo) {
@@ -174,14 +256,14 @@ public final class BossUiEntry {
             if (solo) {
                 party.disband(false);
             }
-            chr.dispose();
+            refuse(chr);
             return;
         }
         if (!sm.checkParty(row.cooldown(), level)) {
             if (solo) {
                 party.disband(false);
             }
-            chr.dispose();
+            refuse(chr);
             return;
         }
         String noPasses = QuanahBossMissions.refusal(chr, boss, difficulty);
@@ -190,7 +272,7 @@ public final class BossUiEntry {
             if (solo) {
                 party.disband(false);
             }
-            chr.dispose();
+            refuse(chr);
             return;
         }
         if (row.points() > 0) {
@@ -248,9 +330,20 @@ public final class BossUiEntry {
         }
         QuanahBossMissions.Mission mission = QuanahBossMissions.onEnter(chr, row.boss(), row.difficulty(),
                 sm.getParty().getMembers().size() == 1);
-        sm.warpInstanceIn(row.field(), 0, true);
-        QuanahBossMissions.track(chr, mission);
-        sm.setInstanceTime(row.clock(), row.exit());
+        Runnable warp = () -> {
+            sm.warpInstanceIn(row.field(), 0, true);
+            QuanahBossMissions.track(chr, mission);
+        };
+        if (!row.roomClocks().isEmpty() && row.clock() > 0
+                && FieldConstants.isBossWaitingRoom(FieldData.getFieldInfoById(row.field()))) {
+            int seconds = roomSeconds(row);
+            sm.setNextInstanceProperty(Instance.ENTRY_CLOCK_KEY, seconds);
+            enterWaitingRoom(chr, seconds, roomFightClock(row, chr.isBossPractice()),
+                    ScriptManagerImpl.waitingRoomShowsElapsedClock(row.field()), row.exit(), warp);
+        } else {
+            warp.run();
+            sm.setInstanceTime(row.clock(), row.exit());
+        }
         if (row.fight() > 0 && chr.getInstance() != null) {
             chr.getInstance().addProperty(ScriptManagerImpl.WR_FIGHT_MAP_KEY, row.fight());
             chr.getInstance().addProperty(ScriptManagerImpl.WR_FIGHT_CLOCK_KEY, row.fightClock());
@@ -260,6 +353,33 @@ public final class BossUiEntry {
             chr.getInstance().getChars().stream().filter(c -> !entering.contains(c))
                     .forEach(c -> c.startDeathCount(row.deaths()));
         }
+    }
+
+    /**
+     * A boss window entry into a waiting room as GMS v272 sends it: the room's clock before each member's warp
+     * (Instance.ENTRY_CLOCK_KEY, set by the caller), then the fight clock and the room's clock after it, and the room's
+     * clock again on the instance's next update.
+     */
+    static void enterWaitingRoom(Char chr, int seconds, int fightClock, boolean elapsed, int exit, Runnable warp) {
+        warp.run();
+        Instance instance = chr.getInstance();
+        if (instance == null) {
+            log.warn(String.format("[Boss] %s did not enter waiting room instance (clock %d)", chr.getName(), seconds));
+            return;
+        }
+        if (exit != 0) {
+            instance.setForcedReturn(exit);
+        }
+        instance.setWaitingRoomTimeout(seconds, fightClock, elapsed);
+    }
+
+    private static int roomSeconds(Row row) {
+        return row.cooldown() == null ? row.clock() : row.cooldown().getLimit().fightSeconds(row.clock());
+    }
+
+    /** The fight clock a waiting room shows on entry: the row's own, else its boss-waiting-rooms.tsv fight clock. */
+    private static int roomFightClock(Row row, boolean practice) {
+        return row.fightClock() > 0 ? row.fightClock() : ScriptManagerImpl.waitingRoomFightClock(row.field(), practice);
     }
 
     /**

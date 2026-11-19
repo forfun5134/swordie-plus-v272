@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character.challenger;
 
 import net.swordie.ms.client.character.AccountLedger;
+import net.swordie.ms.client.character.BossFirstClearModule;
 import net.swordie.ms.client.character.avatar.AvatarData;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
@@ -8,7 +9,6 @@ import net.swordie.ms.client.character.WzXml;
 import net.swordie.ms.client.character.challenger.ChallengerLeap.Facts;
 import net.swordie.ms.client.character.challenger.ChallengerMissions.Mission;
 import net.swordie.ms.client.character.challenger.ChallengerMissions.Tier;
-import net.swordie.ms.enums.BossCooldown;
 import net.swordie.ms.world.WorldType;
 import org.junit.Test;
 import org.w3c.dom.Element;
@@ -88,28 +88,26 @@ public class ChallengerWorldTest {
 
     @Test
     public void bossClearsCountForTheirMission() {
-        assertEquals(List.of(506123), ChallengerMissions.bossMissions("ZakumHard").stream().map(Mission::quest).toList());
-        List<Mission> lotus = ChallengerMissions.bossMissions("LotusExtreme");
+        assertEquals(List.of(506123), ChallengerMissions.bossMissions("Zakum|Chaos").stream().map(Mission::quest).toList());
+        List<Mission> lotus = ChallengerMissions.bossMissions("Lotus|Extreme");
         assertEquals(1, lotus.size());
-        assertEquals("LotusHard", lotus.get(0).key());
+        assertEquals("Lotus|Hard", lotus.get(0).key());
         assertEquals(1500, lotus.get(0).points());
-        Mission seren = ChallengerMissions.bossMissions("SerenHard").get(0);
+        Mission seren = ChallengerMissions.bossMissions("Chosen Seren|Hard").get(0);
         assertEquals(30, seren.advanced());
-        assertTrue(ChallengerMissions.bossMissions("Zakum").isEmpty());
+        assertTrue(ChallengerMissions.bossMissions("Zakum|Normal").isEmpty());
     }
 
     @Test
     public void everyBossMissionNamesABossClearOrWaitsForOne() {
-        Set<String> waiting = Set.of("Mayrin", "MayrinHard", "FirstAdversaryNormal", "KalosNormal");
+        Set<String> clears = BossFirstClearModule.clearKeys();
         for (Mission m : ChallengerMissions.missions()) {
-            if (m.kind() != ChallengerMissions.Kind.BOSS || waiting.contains(m.key())) {
+            if (m.kind() != ChallengerMissions.Kind.BOSS) {
                 continue;
             }
-            BossCooldown.valueOf(m.key());
+            assertTrue(m.key(), clears.contains(m.key()));
             for (String also : m.also().split(",")) {
-                if (!also.isEmpty()) {
-                    BossCooldown.valueOf(also);
-                }
+                assertTrue(also, also.isEmpty() || clears.contains(also));
             }
         }
     }

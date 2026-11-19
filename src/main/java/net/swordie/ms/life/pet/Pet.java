@@ -6,6 +6,7 @@ import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.UserLocal;
 import net.swordie.ms.enums.EnterType;
 import net.swordie.ms.life.Life;
+import net.swordie.ms.world.field.VanishPetFields;
 
 /**
  * Created on 12/20/2017.
@@ -125,6 +126,9 @@ public class Pet extends Life {
 
     @Override
     public void broadcastSpawnPacket(Char onlyChar, EnterType enterType) {
+        if (VanishPetFields.vanishesPets(onlyChar != null ? onlyChar.getField() : getField())) {
+            return;
+        }
         if (onlyChar == null && getField() != null) {
             getField().broadcastPacket(UserLocal.petActivateChange(this, true, (byte) 0));
         } else if (onlyChar != null) {

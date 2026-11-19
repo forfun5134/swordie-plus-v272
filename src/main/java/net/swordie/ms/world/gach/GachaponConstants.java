@@ -15,12 +15,19 @@ import java.util.*;
 /**
  * Gachapon rewards. The town gachapon (ticket 5220000) has one pool per town, read from
  * resources/gachapon-pools.tsv: "pool name maps title" rows tie maps to a pool, "item pool id count weight kind hot
- * name" rows fill it. A spin picks by weight from the pool of the map the player stands in (Henesys's otherwise).
+ * name" rows fill it, "message text" rows are the lines the town window shows. A spin picks by weight from the pool of
+ * the map the player stands in (Henesys's otherwise).
  */
 public class GachaponConstants {
     private static final Logger log = LogManager.getLogger();
     private static final String FILE = ServerConstants.RESOURCES_DIR + "/gachapon-pools.tsv";
     private static final String DEFAULT_POOL = "henesys";
+    /** Items listed in the window's featured row: GMS v272 shows 15, a different set on each open. */
+    public static final int FEATURED_ITEMS = 15;
+    /** Quest record GMS sets to the last reward's item id on every spin. */
+    public static final int LAST_REWARD_RECORD = 28869;
+    /** Quest record GMS sets to the character's spin count on every spin. */
+    public static final int SPIN_COUNT_RECORD = 28932;
 
     private static final Map<GachaponDlgType, GachaponInfo> gachaponInfo = new HashMap<>();
     private static volatile Map<String, GachaponInfo> townPools = new HashMap<>();
@@ -57,6 +64,7 @@ public class GachaponConstants {
         Map<String, List<GachaponInfo.GachItem>> poolItems = new HashMap<>();
         Map<String, String> titles = new HashMap<>();
         Map<Integer, String> maps = new HashMap<>();
+        List<String> townMessages = new ArrayList<>();
         try {
             for (String line : Files.readAllLines(Path.of(FILE), StandardCharsets.UTF_8)) {
                 if (line.isBlank() || line.startsWith("#")) {
@@ -69,6 +77,8 @@ public class GachaponConstants {
                     for (String m : c[2].split(",")) {
                         maps.put(Integer.parseInt(m.trim()), c[1]);
                     }
+                } else if (c[0].equals("message") && c.length >= 2) {
+                    townMessages.add(c[1]);
                 } else if (c[0].equals("item") && c.length >= 7) {
                     poolItems.computeIfAbsent(c[1], k -> new ArrayList<>()).add(new GachaponInfo.GachItem(
                             Integer.parseInt(c[2]), Short.parseShort(c[3]), Integer.parseInt(c[4]), c[6].equals("1")));
@@ -77,8 +87,8 @@ public class GachaponConstants {
         } catch (IOException | RuntimeException e) {
             log.error("Could not read " + FILE, e);
         }
-        poolItems.forEach((name, list) -> pools.put(name,
-                new GachaponInfo(messages(titles.getOrDefault(name, "Town")), list)));
+        poolItems.forEach((name, list) -> pools.put(name, new GachaponInfo(townMessages.isEmpty()
+                ? messages(titles.getOrDefault(name, "Town")) : List.copyOf(townMessages), list)));
         townPools = pools;
         poolByMap = maps;
     }

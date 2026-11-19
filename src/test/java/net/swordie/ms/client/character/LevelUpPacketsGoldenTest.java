@@ -43,7 +43,7 @@ public class LevelUpPacketsGoldenTest {
         stats.put(Stat.exp, 0L);
         assertBytes("A400" + "000001" + "10FC010000000000" + "0B000000" + "62110000" + "FA000000" + "8F110000"
                 + "8B010000" + "0000" + "01" + "01" + "03000000" + "0000000000000000" + "00" + "00",
-                WvsContext.statChanged(stats));
+                WvsContext.statChanged(new Char(), stats));
     }
 
     /** 22:38:37.882: the level-up minute record, quest-ex 15710, with the first level of the level-up. */
@@ -78,6 +78,6 @@ public class LevelUpPacketsGoldenTest {
         stats.put(Stat.mmp, 44);
         stats.put(Stat.exp, 0L);
         assertBytes("A400" + "00000150" + "3C0100000000" + "00" + "02000000" + "1100" + "AE100000" + "46000000"
-                + "30100000" + "2C000000" + "0000000000000000" + "00" + "00", WvsContext.statChanged(stats));
+                + "30100000" + "2C000000" + "0000000000000000" + "00" + "00", WvsContext.statChanged(new Char(), stats));
     }
 }

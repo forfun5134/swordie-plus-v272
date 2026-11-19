@@ -3,7 +3,6 @@ package net.swordie.ms.handlers.life;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.client.character.Char;
-import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
@@ -14,11 +13,8 @@ import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.*;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.connection.packet.model.MessagePacket;
-import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.constants.GameConstants;
-import net.swordie.ms.constants.ServerFeatures;
-import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.handlers.Handler;
 import net.swordie.ms.handlers.header.InHeader;
 import net.swordie.ms.handlers.life.modules.NpcHandlerModule;
@@ -26,14 +22,15 @@ import net.swordie.ms.life.Life;
 import net.swordie.ms.life.movement.Movement;
 import net.swordie.ms.life.movement.MovementInfo;
 import net.swordie.ms.life.npc.Npc;
-import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.NpcData;
 import net.swordie.ms.loaders.QuestData;
 import net.swordie.ms.loaders.containerclasses.QuestInfo;
 import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.world.gach.GachaponConstants;
+import net.swordie.ms.world.mesomarket.MesoMarket;
 import net.swordie.ms.world.gach.result.GachaponDlgType;
+import net.swordie.ms.world.gach.result.GachaponRequestType;
 import net.swordie.ms.world.gach.result.GachaponResult;
 import net.swordie.ms.world.shop.NpcShopDlg;
 import net.swordie.ms.world.shop.ShopRequestType;
@@ -135,6 +132,10 @@ public class NpcHandler {
             return;
         }
         String script = npc.getScripts().get(0);
+        if (MesoMarket.NPC_SCRIPT.equals(script)) {
+            MesoMarket.open(chr);
+            return;
+        }
         if (npc.isShop()) {
             NpcShopDlg nsd = NpcData.getShopById(templateID);
             if (nsd != null && !nsd.getItems().isEmpty()) {
@@ -385,61 +386,28 @@ public class NpcHandler {
 
     @Handler(op = InHeader.GACHAPON_REQUEST)
     public static void handleGachaponRequest(Char chr, InPacket inPacket) {
-        // TODO: Handle error messages with popup dialog like GMS.
         final int type = inPacket.decodeByte();
-        final GachaponResult result = GachaponResult.getByVal(type);
-
-        if (result == null) {
-            log.error("[Gachapon] Found unknown gachapon result " + type);
+        final GachaponRequestType request = GachaponRequestType.getByValue(type);
+        if (request == null) {
+            log.error("[Gachapon] Unknown gachapon request " + type + " from char " + chr.getId());
             chr.write(GachaponDlg.gachResult(GachaponResult.ERROR));
             return;
         }
-        switch (result) {
-            case SUCCESS:
+        switch (request) {
+            case SPIN -> {
                 final int ticketID = inPacket.decodeInt();
                 GachaponDlgType dialog = GachaponConstants.getDlgByTicket(ticketID);
-                if (dialog == null || !chr.hasItem(ticketID)) {
+                Item ticket = chr.getCashInventory().getItemByItemID(ticketID);
+                if (dialog == null || ticket == null) {
                     chr.write(GachaponDlg.gachResult(GachaponResult.ERROR));
                     return;
                 }
                 // the town gachapon gives from the pool of the town it stands in
-                final var pick = GachaponConstants.getRandomReward(dialog, chr.getFieldID());
-                if (pick == null) {
-                    chr.chatMessage(ChatType.Mob, "This gachapon has no rewards right now.");
-                    chr.write(GachaponDlg.gachResult(GachaponResult.ERROR));
-                    return;
-                }
-                final int reward = pick.getItemID();
-                final short count = pick.getCount();
-                if (!chr.canHoldItem(reward, count)) {
-                    chr.chatMessage(ChatType.Mob, "Please make room in your inventory first.");
-                    chr.write(GachaponDlg.gachResult(GachaponResult.ERROR));
-                    return;
-                }
-                FeatureValues settings = ServerFeatures.forCharacter(chr);
-                Equip equip = ItemData.getEquipDeepCopy(reward, true, settings);
-                if (equip == null) {
-                    Item item = ItemData.getItemDeepCopy(reward, true, settings);
-                    if (item == null) {
-                        chr.write(GachaponDlg.gachResult(GachaponResult.ERROR));
-                        chr.chatMessage(ChatType.Mob, "Item is null" + reward);
-                        return;
-                    }
-                    item.setQuantity(count);
-                    chr.addItemToInventory(item);
-                    chr.write(GachaponDlg.gachResult(GachaponResult.SUCCESS, item, count));
-                    chr.getGachaponManager().addItem(dialog, item, count);
-                } else {
-                    chr.addItemToInventory(equip);
-                    chr.write(GachaponDlg.gachResult(GachaponResult.SUCCESS, equip, (short) 1));
-                    chr.getGachaponManager().addItem(dialog, equip, (short) 1);
-                }
-                chr.consumeItem(chr.getCashInventory().getItemByItemID(ticketID));
-                chr.getField().broadcastPacket(UserPacket.setGachaponEffect(chr));
-                break;
-            case EXIT:
-                chr.write(GachaponDlg.gachResult(GachaponResult.EXIT));
-                break;
+                chr.getGachaponManager().spin(chr, dialog, ticket,
+                        GachaponConstants.getRandomReward(dialog, chr.getFieldID()));
+            }
+            case CLOSE -> chr.write(GachaponDlg.gachResult(GachaponResult.EXIT));
+            case OPEN_FROM_TICKET -> chr.write(chr.getGachaponManager().encodeTicketWindow(chr.getFieldID()));
         }
     }
 

@@ -69,10 +69,7 @@ public class GuildModule {
     /** Official: 20 members to start, +10 per expansion for 10,000 x (1 + expansions so far) GP, up to 200. */
     public static final int BASE_MEMBERS = 20, MEMBERS_PER_EXPANSION = 10, EXPANSION_GP = 10_000;
     public static final int ALLIANCE_MAX_GUILDS = 5;
-    /**
-     * GP for resetting the guild skills, as every guild load sends it. Noblesse levels follow the
-     * guild level here (Guild#syncNoblesseSkills), so their reset stays off (0).
-     */
+    /** GP for resetting the Noblesse skills, as every guild load sends it; 0 keeps the reset off (its GMS path is open). */
     public static final int NOBLESSE_RESET_GP = 0;
     /** Hidden per-character record: "ci" = last check-in day, "bp" = the week Banner of Plenty was handed out. */
     public static final int GUILD_QR = 89999991;
@@ -698,17 +695,62 @@ public class GuildModule {
 
     public static void handleSkillLevelSetup(InPacket inPacket, Char chr, Guild guild, GuildMember gm) {
         if (guild == null || gm == null || !gm.hasPermission(GuildPermission.ManageSkills)) {
-            chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetSkill_LevelSet_Unknown)));
+            chr.write(WvsContext.guildResult(GuildResult.levelUpFailed()));
             return;
         }
         int skillID = inPacket.decodeInt();
-        boolean up = inPacket.decodeByte() != 0;
+        int levels = inPacket.decodeByte();
+        if (SkillConstants.isGuildNoblesseSkill(skillID)) {
+            buyNoblesseLevels(chr, guild, skillID, levels);
+            return;
+        }
+        boolean up = levels != 0;
         if (up) {
             increaseGuildSkillLevel(chr, guild, skillID);
         } else {
             decrementGuildSkill(chr, guild, skillID);
         }
         chr.dispose();
+    }
+
+    /**
+     * 272 0x1434a8110 (GUILD_REQUEST 39): int skillId, byte levels, only for the four Noblesse skills, sent by a
+     * member with the skill permission after the client checked levels against the SP left. The levels cost one
+     * Noblesse SP each; the guild sees the new level and its buyer (GUILD_RESULT 133, client case 0x50).
+     */
+    public static void buyNoblesseLevels(Char chr, Guild guild, int skillID, int levels) {
+        SkillInfo si = SkillData.getSkillInfoById(skillID);
+        GuildSkill skill;
+        synchronized (guild) {
+            skill = guild.getSkillById(skillID);
+            int current = skill == null ? 0 : skill.getLevel();
+            int target = current + levels;
+            String refusal = levels < 1 ? "no levels"
+                    : si == null ? "no skill data"
+                    : target > si.getMaxLevel() ? "past the max level " + si.getMaxLevel()
+                    : levels > guild.getNoblesseSpLeft() ? "SP left " + guild.getNoblesseSpLeft()
+                    : !HeroicGuildRules.canLearn(HeroicRules.type(chr), guild, skillID, target) ? "not in this world"
+                    : !si.getReqSkills().entrySet().stream().allMatch(req -> guild.getSkillById(req.getKey()) != null
+                            && guild.getSkillById(req.getKey()).getLevel() >= req.getValue()) ? "a required skill"
+                    : null;
+            if (refusal != null) {
+                chr.getOffenseManager().addOffense(String.format("Character %d tried to buy %d level(s) of Noblesse "
+                        + "skill %d in guild %d (%s).", chr.getId(), levels, skillID, guild.getId(), refusal));
+                chr.write(WvsContext.guildResult(GuildResult.levelUpFailed()));
+                return;
+            }
+            if (skill == null) {
+                skill = new GuildSkill();
+                skill.setSkillID(skillID);
+                guild.addGuildSkill(skill);
+            }
+            skill.setExpireDate(FileTime.MIN_TIME());
+            skill.setBuyCharacterName(chr.getName());
+            skill.setExtendCharacterName("");
+            changeSkillLevel(guild, skill, target);
+        }
+        guild.broadcast(WvsContext.guildResult(GuildResult.setSkill(guild, skill, chr.getId())));
+        guildDao.saveOrUpdate(guild);
     }
 
     public static void decrementGuildSkill(Char chr, Guild guild, int skillID) {

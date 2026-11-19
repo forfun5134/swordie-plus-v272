@@ -76,6 +76,8 @@ public class CharacterStat {
     private boolean burningEnded; // a rebirth ended it
     private long combatPower; // not saved: worked out by CombatPower
     private long combatPowerAt;
+    private long reportedCombatPower;
+    private transient boolean combatPowerAsked;
     private FileTime lastLogout;
     private int gachExp;
     private int honorExp;
@@ -463,7 +465,7 @@ public class CharacterStat {
         outPacket.encodeString("");
         outPacket.encodeByte(0);
         outPacket.encodeString("");
-        outPacket.encodeLong(getCombatPower());
+        outPacket.encodeLong(getShownCombatPower());
         outPacket.encodeString("");
         outPacket.encodeString("");
         outPacket.encodeString("");
@@ -494,6 +496,32 @@ public class CharacterStat {
     public void setCombatPower(long combatPower, long at) {
         this.combatPower = combatPower;
         this.combatPowerAt = at;
+    }
+
+    /** The Combat Power the character's own client last worked out (0: none yet). */
+    public long getReportedCombatPower() {
+        return reportedCombatPower;
+    }
+
+    public void setReportedCombatPower(long reportedCombatPower) {
+        this.reportedCombatPower = reportedCombatPower;
+    }
+
+    /** A COMBAT_POWER_REQUEST went out and its report has not come yet. */
+    public synchronized void setCombatPowerAsked() {
+        combatPowerAsked = true;
+    }
+
+    /** @return whether a report was awaited; it is not any more */
+    public synchronized boolean takeCombatPowerAsked() {
+        boolean asked = combatPowerAsked;
+        combatPowerAsked = false;
+        return asked;
+    }
+
+    /** What the owner's own stat window showed last: the client's report, else the server's estimate. */
+    public long getShownCombatPower() {
+        return reportedCombatPower > 0 ? reportedCombatPower : combatPower;
     }
 
     /** @return whether this character burns at its current level (see BurningModule) */
@@ -838,10 +866,13 @@ public class CharacterStat {
         setSp(getSp() + sp);
     }
 
+    /** Lucky Day Scroll (String.wz Consume 2530000): the next scroll's success chance +10%. */
+    private static final int LUCKY_DAY_CHANCE = 10;
+
     public int getExtraScrollChance(Equip equip) {
         int extra = 0;
         if (equip.hasAttribute(EquipAttribute.LuckyDay)) {
-            extra += 10;
+            extra += LUCKY_DAY_CHANCE;
         }
         var dilligenceExp = getNonCombatStatDayLimit().getCraft();
         var level = GameConstants.getNonCombatLevelByExp(dilligenceExp);

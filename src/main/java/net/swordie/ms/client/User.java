@@ -70,7 +70,7 @@ public class User {
     private int characterSlots;
     @Convert(converter = FileTimeConverter.class)
     private FileTime creationDate;
-    private int maplePoints;
+    private volatile int maplePoints;
 
     @Convert(converter = FileTimeConverter.class)
     private FileTime banExpireDate = FileTime.fromType(FileTime.Type.ZERO_TIME);
@@ -185,20 +185,34 @@ public class User {
         return maplePoints;
     }
 
-    public void setMaplePoints(int maplePoints) {
+    public synchronized void setMaplePoints(int maplePoints) {
         this.maplePoints = maplePoints;
     }
 
 
-    public void addMaplePoints(int points) {
+    public synchronized void addMaplePoints(int points) {
         int newPoints = getMaplePoints() + points;
         if (newPoints >= 0) {
             setMaplePoints(newPoints);
         }
     }
 
-    public void deductMaplePoints(int points) {
+    public synchronized void deductMaplePoints(int points) {
         addMaplePoints(-points);
+    }
+
+    /** Takes the points only when they are all there, under the user's lock. @return whether they were taken */
+    public synchronized boolean takeMaplePoints(long points) {
+        if (points < 0 || getMaplePoints() < points) {
+            return false;
+        }
+        setMaplePoints((int) (getMaplePoints() - points));
+        return true;
+    }
+
+    /** Gives points back or pays them out, under the user's lock, up to the int maximum. */
+    public synchronized void returnMaplePoints(long points) {
+        setMaplePoints((int) Math.min(Integer.MAX_VALUE, (long) getMaplePoints() + Math.max(0, points)));
     }
 
     public Set<Account> getAccounts() {

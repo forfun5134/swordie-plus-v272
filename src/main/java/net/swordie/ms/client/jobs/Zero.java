@@ -376,7 +376,7 @@ public class Zero extends Job {
         chr.heal(chr.getMaxHP(), false, false, 0, stats);
         chr.healMP(chr.getMaxMP(), 0, stats);
         if (batch == null) {
-            chr.write(WvsContext.statChanged(stats));
+            chr.write(WvsContext.statChanged(chr, stats));
         }
 
         // a reborn Zero levels through these again: the skills it has keep their levels
@@ -495,7 +495,7 @@ public class Zero extends Job {
             Map<Stat, Object> stats = new HashMap<>();
             stats.put(Stat.mhp, cs.getMaxHp());
             stats.put(Stat.mmp, cs.getMaxMp());
-            chr.write(WvsContext.statChanged(stats));
+            chr.write(WvsContext.statChanged(chr, stats));
             if (chr.getZeroInfo() != null) {
                 chr.updateZeroInfo();
             }
@@ -537,7 +537,7 @@ public class Zero extends Job {
         stats.put(Stat.mhp, chr.getStat(Stat.mhp));
         stats.put(Stat.mmp, chr.getStat(Stat.mmp));
         stats.put(Stat.ap, (short) chr.getStat(Stat.ap));
-        chr.write(WvsContext.statChanged(stats));
+        chr.write(WvsContext.statChanged(chr, stats));
     }
 
 

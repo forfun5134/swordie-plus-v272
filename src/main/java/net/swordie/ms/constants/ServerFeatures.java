@@ -100,6 +100,9 @@ public final class ServerFeatures {
                 "Starting Legion Artifact points (Heroic)",
                 "Points when a Heroic world account first unlocks Legion Artifact. Official default: 0; the first-login mission separately awards 100. Changes apply to newly unlocked accounts only; existing balances are kept. Maximum 10,100 is the level 1 point cap.",
                 0, 0, 10100, false),
+        FAMILIAR_SUMMON_GAUGE("familiar_summon_gauge", Category.ACCOUNTS, Scope.WORLD, "Familiar Summon Gauge drains",
+                "As on GMS, summoned Familiars use up the Summon Gauge (about 14 a minute for three familiars, less with more DEF) and go back when it is empty; it refills at the daily reset or with Familiar Essence. Off: the gauge stays full. A Heroic world with Official-like Familiar progression always drains it.",
+                true, false),
         AUTO_LOOT("auto_loot", Category.LOOT, Scope.WORLD, "Auto-loot (normal monsters)",
                 "Items and mesos from normal monsters go straight into the inventories of the players who fought them, instead of dropping on the ground.",
                 GameConstants.AUTO_LOOT, false),
@@ -521,6 +524,10 @@ public final class ServerFeatures {
         REBIRTH_PASSIVES_STACK("rebirth_passives_stack", Category.ACCOUNTS, Scope.WORLD, "Passives from earlier lives",
                 "Passive skills of a reborn character's earlier classes keep counting. Takes effect at the next server start.",
                 GameConstants.REBIRTH_PASSIVES_STACK, true),
+        COMBAT_POWER_FROM_CLIENT("combat_power_from_client", Category.ACCOUNTS, Scope.WORLD,
+                "Combat Power from the game",
+                "A few seconds after a player enters a map, the server asks their game for the Combat Power its stat window shows, so the login screen and the info window others open show that same number. GMS asks only in boss maps. Off: they show the server's own estimate until the game is asked.",
+                true, false),
 
         // server
         AUTOSAVE_MINUTES("autosave_minutes", Category.SERVER, Scope.SERVER, "Autosave (minutes)",
@@ -621,6 +628,15 @@ public final class ServerFeatures {
                      HEROIC_CUBE_SHOP, HEROIC_CUSTOM_CUBE_PRICES, STORY_SKIP -> worldType == WorldType.Reboot;
                 default -> worldType != null;
             };
+        }
+
+        /** As {@link #isApplicableTo(WorldType)}, also leaving out a setting another of the world's settings overrides. */
+        public boolean isApplicableTo(WorldType worldType, FeatureValues values) {
+            if (this == FAMILIAR_SUMMON_GAUGE && HEROIC_FAMILIAR_OFFICIAL_LIKE.isApplicableTo(worldType)
+                    && values.on(HEROIC_FAMILIAR_OFFICIAL_LIKE)) {
+                return false;
+            }
+            return isApplicableTo(worldType);
         }
 
         public String getLabel() {

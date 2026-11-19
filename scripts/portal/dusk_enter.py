@@ -23,5 +23,5 @@ if response != 2:
     elif sm.checkParty(actInfo[1], 245):
         sm.setNextInstanceDeathCount(5)
         sm.warpInstanceIn(actInfo[2], 0, True)
-        sm.setInstanceTime(10 * 60)
         sm.setBossCooldown(actInfo[1])
+        sm.setInstanceTime(10 * 60)

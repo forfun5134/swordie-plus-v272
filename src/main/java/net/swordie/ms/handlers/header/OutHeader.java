@@ -159,7 +159,7 @@ public enum OutHeader {
     RESULT_STEAL_SKILL_LIST(175), // v271 (v265 169): ctx table, reads as v265
     SKILL_USE_RESULT(176), // v271 (v265 170): ctx table, reads as v265
     EXCL_REQUEST(177), // 272: GMS sends it with one int, -1; v271 (v265 171): handler 0x145a71d30 = v265 0x145471410 (xor edx; jmp), bracket 174/177
-    EXCL_REQUEST_2(UNVERIFIED_OP), // v232 111
+    EXCL_REQUEST_2(178), // 272 0x145ff3040: empty; clears the lock In 422 sets (0x145f1fa00, ctx+0x2568) as EXCL_REQUEST does for In 421
     GIVE_POPULARITY_RESULT(179), // v271 (v265 173): ctx table, reads as v265
     UNK218_114(UNVERIFIED_OP), // v232 113
     MESSAGE(181), // v271 (v265 175): sub-types 1 (quest record) and 13 (quest ex) read as v265; others unchecked; 0 (drop pickup) and 3 (EXP, new mask bit 43 unused) as v265; a new type 32 moves v265 32-49 up by one (MessageType)
@@ -191,6 +191,7 @@ public enum OutHeader {
     CHAR_SLOT_INC_RESULT(202), // 271.5 0x145aa9ad0: int result (CharSlotIncResult), int quiet; quiet below 1 shows the result message, result 1 adds a slot either way
     GATHER_ITEM_RESULT(204), // v271 (v265 198): context table, reads 1
     SORT_ITEM_RESULT(205), // v271 (v265 199): context table, reads 1
+    ITEM_POSITION_LOCK_RESULT(206), // 272 0x14602b580: 4 inventory type, 4 slot, 1 locked, handed to the client's event 45 (0x14605a700), whose one listener (0x1450e4c20) never sets the item's pin bit; the answer to In 387 is inferred from the fields, no GMS log has either
     // blank
     CHARACTER_INFO_LOCAL(209), // v271 (v265 202): answer to In USER_CHARACTER_INFO_SELF_REQUEST; reads as v265
     STAT_WINDOW_GUIDE(210), // v271 ctx 0x145b15110: 4 type (1 open, 2 open + tutorial bubble named by the string, 3, 5, 6), S name; GMS 2 "apInstantTutorial" after the job-advancement auto-assign
@@ -491,7 +492,7 @@ public enum OutHeader {
     RECYCLE_ITEM(UNVERIFIED_OP), // v232 412
     UNK203_404(UNVERIFIED_OP), // v232 413
     MATRIX_UPDATE(504), // v271 (v265 479): 0x1459cab50, core map 0x140793990 (CharacterData F50), 1, [4]; V271Matrix
-    MATRIX_RESULT(505), // v271 only: 0x145817710, B4 type, B4 code, per-type body (V271Matrix.result)
+    MATRIX_RESULT(505), // 272: GMS sends it as 505; new in v271 (no v265 number), v271 0x145817710: B4 type, B4 code, per-type body (V271Matrix.result)
     NODE_STONE_OPEN_RESULT(UNVERIFIED_OP), // v265 480; v271 has no node results (ctx 499 -> 500 -> 501)
     NODE_ENHANCE_RESULT(UNVERIFIED_OP), // v265 482; gone in v271
     NODE_DISASSEMBLE_RESULT(UNVERIFIED_OP), // v265 484; gone in v271
@@ -566,6 +567,7 @@ public enum OutHeader {
     HEXA_STAT_UPDATE(607), // v271 (v265 583): 0x145a03c60, stats 0x140794710 (= F60)
     HEXA_MATRIX_INFORMATION(608), // v271 (v265 584): 0x14298d220, two new tables after the upgrade costs
     HEXA_MATRIX_ACTIVATION_RESULT(609), // v271 (v265 585): 0x145aa8ee0, 1
+    HEXA_MATRIX_ITEM_USE_RESULT(610), // 272 0x142d6b960: 4 result (0 done, then 4 energy; else error string 0x142d6ba40), clears the request lock In 1152 sets
     HEXA_SKILL_ERDA_CONVERSION(611), // v271 (v265 586): 0x1426f84c0, record vector 0x140ecf810 as v265
     UNION_ARTIFACT_RESULT(612), // v271 (v265 587): 0x145a03d90, 4 n {4, 1407950f0: 5 x 4, B8}
     UNION_ARTIFACT_INFORMATION(613), // v271 (v265 588): 0x145024580, 4 n {4 4 4}
@@ -798,6 +800,7 @@ public enum OutHeader {
     CREATE_FALLING_CATCHER(874), // v271 (v265 800): field table, S 4 4 n {4 4}
     CHASE_EFFECT_SET(875), // v271 (v265 801): field table, 4 2 4
     MESO_EXCHANGE_RESULT(876), // v265 802
+    GLOBAL_MESO_MARKET_RESULT(877), // 272 0x14242e8f0: 4 type, then a record (0x1405debc0) or the market block (0x1405de3a0) and a SYSTEMTIME
     SET_MIRROR_DUNGEON_INFO(UNVERIFIED_OP), // v232 623
     SET_INTRUSION(830),
     CANNOT_DROP(881), // v265 807
@@ -1466,6 +1469,7 @@ public enum OutHeader {
     DISPLAY_LOCATION(UNVERIFIED_OP), // v232 1197
     UNK203_1055(UNVERIFIED_OP), // v232 1198
     RED_LEAF_INFO(1577),
+    BOSS_PATTERN_TELEPORT(1581), // 272 0x145a5e8d0, local-user case 1581 of 0x1458e5e90: 4 pattern key, 4 (0 = a position follows), 4 x, 4 y; moves the user there and plays Mob/BossPattern/%s/%d/%03d/hit/%d
     UNK203_1057(UNVERIFIED_OP), // v232 1200
     UNK203_1058(UNVERIFIED_OP), // v232 1201
     UNK203_1059(UNVERIFIED_OP), // v232 1202
@@ -2042,7 +2046,7 @@ public enum OutHeader {
     UNK212_1539(UNVERIFIED_OP), // v232 1626
 
     // CGachDlg::OnPacket
-    GACH_OPEN(2481), // v271 (v265 2372): 0x1446c98b0 (2441..2442); v265 RE: CField -> 0x14409cba0, open reader 0x1440948f0 (= GachaponDlg.openGach)
+    GACH_OPEN(2481), // 272 0x144b67950 -> 0x144b5f5c0: 1 open type (0 = a tab per gachapon ticket held), 1 dlg, 1 n + n S, 2 n + n (4, 2, item), 1 n + n (1, 4) (= GachaponDlg.openGach)
     GACH_RESULT(2482), // v271 (v265 2373): 0x1446c98b0; v265 RE: 0x14409cba0 result: 1 r; r 0: 4 item, 2 qty, item; r 2: S
 
     // CFieldUnk
@@ -2892,7 +2896,7 @@ public enum OutHeader {
     // Lotus fields 368-370 (OnPacket 0x142808410; 2248 -> 0x142807600)
     LOTUS_ALERT_GAUGE(2285), // v271: 0x142808e30, 4 type; 0 = create (4 difficulty, 4 phase, 4 mode, 4 gauge, 4 gauge2; difficulty 3: no UI), 1 = 4 gauge, 4 reason (0), 1; 2 = the same for gauge2; 3 = 4 mode (0 off, 1 alert, 2 overload off, 3 overload on; 0x141f38cc0); 271.5 2247, 272 0x8ed from the client
     // Limbo fields 380-385 (OnPacket 0x1422155f0)
-    LIMBO_FIELD_RESULT(2289), // 272 0x142b64a70 -> switch 0x142b64ab0 (jump table 0x142b64b70, 0-15): int type; 0 = int phase, int Spirit Purification energy, int risk; 1 = int phase, int energy, byte used; 2 = int risk; 3 = int (new in 272, 0x142b66d10); 4, 5 = byte side (turn soon, turn); 13 = int skill, int, str platform; 271.5 2250 had no type 3 (turns 3 and 4, platform 12); GMS 272 End Bosses.txt 18:45:42.249 type 4, 18:45:45.443 type 5, 18:45:49.372 type 13
+    LIMBO_FIELD_RESULT(2289), // 272 0x142b64a70 -> switch 0x142b64ab0 (jump table 0x142b64b70, 0-15): int type; 0 = int phase, int Spirit Purification energy, int risk; 1 = int phase, int energy, byte used; 2 = int risk; 3 = int (new in 272, 0x142b66d10); 4, 5 = byte side (turn soon, turn), field type 383 (vtable 0x147d2cb98): 4 no body, 5 int form (0x142b6f5b0); 13 = int skill, int, str platform; 271.5 2250 had no type 3 (turns 3 and 4, platform 12); GMS 272 End Bosses.txt 18:45:42.249 type 4, 18:45:45.443 type 5, 18:45:49.372 type 13
     // pattern-system boss fields, Baldrix 411-417 (OnPacket 0x1417a63d0)
     BOSS_PATTERN_FIELD_RESULT(2707), // v271 (v265 2593): pattern field 0x141b6d940 -> 0x141b6e5d0 -> 0x141b6e7a0 (= v265 0x1417a70a0, 39 reads); 0x1417a7060: int type; 7 = byte effect, int value for the 4-digit deathCountNumber (0x1417a70a0); 271.5 2666, 272 0xa93 from the client
     UNK_CHAR_ID_2713(2713), // 272 no exported handler: 4 character id (own at login, others in the map later); 412 sends in 10 v272 logs
@@ -2925,7 +2929,7 @@ public enum OutHeader {
     UNK_PLAYABLE_BOSS_700(700), // 272 0x141092f60: S, (4 4) and (8 8) maps: a playable-boss game (Lucid, Gaon, Keira, playable_boss_lucid, elements, classes); 62274 bytes, the same in all 15 v272 logins
     EVENT_KEY_CONFIG(701), // 272 0x1405ca630: S "UI/UIChangeBurning.img/Lucid/EventKeyConfig", 36 skill ids 80004200-80004235, then per-key B1 rows; 336 bytes, the same in all 15 v272 logins
     FIELD_TAG_STATE_INIT(933), // v271 field table 0x1434db170: 4 n, n x (S tag, 1, 1, 4); empty at nearly every field entry, filled for about 25 maps (event and story states such as off/backOff, lightSpring, core_open); the per-map values are not derivable from our data
-    USER_COMMON_ID_PAIR(1070), // v271 user common table 0x1452b6e80: 4, 4 stored at user+0x22d0/0x22d4, both zeroed unless the first is 3120000..3129999; GMS sends the char id and 0
+    USER_COMMON_ID_PAIR(1070), // 272 0x1457f2410 (user dispatcher 0x145bdda50 case 0x42e): 4, 4 at user+0x2430/0x2434, both zeroed unless the first is an emoji item 3120000..3129999; GMS sends the char id and 0, 0 at login and after every slot move (not a bag push)
     MOB_PERCENT_AND_MAX(1834), // v271 mob router 0x143c52ee0: 4 percent (previous kept at +0x12a4), 8 max at CMob+0x12a8; 0 to above 0 builds a mob gauge; GMS boss runs send 100 down to 0 with max 21000000 or 10500000
     MOB_EFFECTS(1835), // v271 mob router: 4 mob, then while a 1 byte: S path, 4 repeat (-1 = loop), 1 + S sound; client 0x143cade69; 271.5 1804, 272 0x72b from the client
     MOB_PATH_EFFECT(1852), // v271 mob router 0x143cadfd5: 4 mob, S path, 4 placement (-1 = from the data, 0x143bcaaf0), 4 flag, 4 with sound + 4 mob template (its mob sound; Seren's Dawn forms 8880603/8880633/8880653 play sound 0x4d); 271.5 1819, 272 0x73c from the client

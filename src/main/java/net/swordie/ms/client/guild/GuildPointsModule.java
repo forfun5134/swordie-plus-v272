@@ -5,7 +5,7 @@ import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.life.mob.Mob;
 
 /**
- * Guild contribution from normal play, so guilds level (and their Noblesse skills grow) without any weekly event:
+ * Guild contribution from normal play, so guilds level (and gain their level skills) without any weekly event:
  * members levelling up and killing bosses. Contribution also gives guild EXP and GP (Guild.addCommitmentToChar).
  */
 public class GuildPointsModule {

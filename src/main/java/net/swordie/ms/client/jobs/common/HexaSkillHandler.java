@@ -34,6 +34,7 @@ import net.swordie.ms.world.field.Field;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static net.swordie.ms.client.character.skills.SkillStat.*;
@@ -96,25 +97,9 @@ public class HexaSkillHandler implements ICommonSkillHandler {
 
     // ------------------------------------------------------------------------------------------------- requests
 
-    private static Quest getRecord(Char chr, int questId, String key) {
-        var qm = chr.getQuestManager();
-        Quest q = qm.getQuestById(questId);
-        if (q == null) {
-            qm.addQuestWithQr(chr, questId, key + "=0");
-            q = qm.getQuestById(questId);
-        }
-        return q;
-    }
-
+    /** One key of a quest-ex record; the record's other keys stay, also on a record loaded from the database. */
     private static void setRecord(Char chr, int questId, String key, int value) {
-        Quest q = getRecord(chr, questId, key);
-        if (q == null) {
-            return;
-        }
-        q.setProperty(key, value);
-        if (questId == QuestConstants.SKILL_COMMAND_LOCK_QUEST_ID) {
-            q.setProperty("pr0", 0);
-        }
+        Quest q = chr.getQuestManager().putExKeys(questId, Map.of(key, value));
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(q)));
     }
 
@@ -139,7 +124,7 @@ public class HexaSkillHandler implements ICommonSkillHandler {
 
     /**
      * Sol Hecate: Pactum window: int value, int slot. The client reads the settings back from the skill command
-     * record (21770) under "500001009_<slot>" (0x145a173d0).
+     * record (21770) under "500001009_<slot>" (272 0x145f8e840); GMS answers with that record and nothing else.
      */
     public static void handleSolHecatePactumRequest(Char chr, InPacket inPacket) {
         int value = inPacket.decodeInt();
@@ -150,7 +135,6 @@ public class HexaSkillHandler implements ICommonSkillHandler {
             return;
         }
         setRecord(chr, QuestConstants.SKILL_COMMAND_LOCK_QUEST_ID, SOL_HECATE_PACTUM + "_" + slot, value);
-        chr.dispose();
     }
 
     private static boolean isDuskMode(Char chr) {

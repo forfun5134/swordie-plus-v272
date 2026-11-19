@@ -22,6 +22,7 @@ import net.swordie.ms.connection.packet.UserRemote;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.GameConstants;
+import net.swordie.ms.client.jobs.resistance.demon.Lethe;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.InstanceTableType;
@@ -86,7 +87,8 @@ public class UserStatHandler {
 
         if ((!beginnerJob && !SkillConstants.isValidSkillForJobAndJobLevel(skillID, chr.getJob(), jobLevel))
                 || beginnerJob && !JobConstants.isMatchingForBeginnerjob(chr.getJob(), rootId)
-                || SkillConstants.isSkillFromItem(skillID)) {
+                || SkillConstants.isSkillFromItem(skillID)
+                || skillID == Lethe.MAJEURE_2) { // follows the Majeure passive, takes no SP
             chr.getOffenseManager().addOffense(String.format("Character %d tried adding an invalid skill (job %d, skill id %d)",
                     chr.getId(), rootId, skillID));
             return;
@@ -180,7 +182,7 @@ public class UserStatHandler {
             }
         }
         if (stats != null) {
-            c.write(WvsContext.statChanged(stats));
+            c.write(WvsContext.statChanged(chr, stats));
             chr.addSkill(skill);
             c.write(WvsContext.changeSkillRecordResult(skill));
         } else {
@@ -291,7 +293,7 @@ public class UserStatHandler {
         }
         chr.addStat(Stat.ap, -appliedPoints);
         changed.put(Stat.ap, (short) chr.getStat(Stat.ap));
-        chr.write(WvsContext.statChanged(changed, true, chr.nextStatChangePoint()));
+        chr.write(WvsContext.statChanged(chr, changed, true, chr.nextStatChangePoint()));
         if (appliedPoints < requestedPoints) {
             chr.chatMessage(String.format("Assigned %d AP. %d AP could not fit under the client stat limit and was preserved.",
                     appliedPoints, requestedPoints - appliedPoints));
@@ -598,7 +600,7 @@ public class UserStatHandler {
         skill.setCurrentLevel(skill.getCurrentLevel() + 1);
         chr.addToBaseStatCache(skill);
         chr.addSkill(skill);
-        chr.write(WvsContext.statChanged(Map.<Stat, Object>of(Stat.money, chr.getMoney())));
+        chr.write(WvsContext.statChanged(chr, Map.<Stat, Object>of(Stat.money, chr.getMoney())));
         chr.write(WvsContext.changeSkillRecordResult(skill));
     }
 
@@ -644,7 +646,7 @@ public class UserStatHandler {
         chr.deductMoney(GameConstants.HYPER_STAT_RESET_COST, ProgressionLog.Sink.FEES);
         chr.write(WvsContext.hyperStatSkillUpdateResult(chr.getHyperStatsManager(), true));
         chr.write(WvsContext.receiveHyperStatSkillResetResult(chr.getId(), true, true));
-        chr.write(WvsContext.statChangePoint(chr.nextStatChangePoint()));
+        chr.write(WvsContext.statChangePoint(chr, chr.nextStatChangePoint()));
     }
 
     @Handler(op = InHeader.USER_HYPER_SKILL_PRESET_REQUEST)
@@ -672,6 +674,9 @@ public class UserStatHandler {
 
     /** The boss revive: in place while a death count or fight gauge allows it, otherwise out of the fight. */
     public static void reviveInBoss(Char chr) {
+        if (chr.getHP() > 0) {
+            return;
+        }
         // buff freezer logic
         var buffProtector = chr.getBuffProtectorItem();
         if (buffProtector != null) {
@@ -682,8 +687,7 @@ public class UserStatHandler {
             }
             chr.write(UserLocal.setBuffProtector(buffProtector.getItemId(), true));
         } else {
-            chr.getTemporaryStatManager().removeAllStats();
-            chr.initSoulMP(); // a Soul Weapon's gauge starts over at 0 (removeAllStats took it away for good)
+            chr.getDeathHold().reviveKeepingBuffs(chr);
         }
 
         if (chr.getDeathCount() > 0) {
@@ -702,7 +706,7 @@ public class UserStatHandler {
                     chr.warp(toField);
                 }
                 chr.setTransferField(0);
-                return;
+                return; // the warp's revive on entry heals in an instance, elsewhere it opens the revive window again
             } else {
                 // forcedReturn, else returnMap (999999999 means none)
                 var info = chr.getField().getInfo();

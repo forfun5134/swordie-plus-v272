@@ -86,25 +86,15 @@ public class Login {
     // CLogin::OnSelectWorldButton: U+2700 in UTF-8, required marker
     private static final byte[] CHANNEL_SELECT_MARKER = {(byte) 0xE2, (byte) 0x9C, (byte) 0x80};
 
-    // Etc/SpecialServer.img kind (v271 0x1410a76f0); the client's Heroic checks (0x1410aa0b0) need reboot
-    private static final int SPECIAL_SERVER_NORMAL = 1;
-    private static final int SPECIAL_SERVER_REBOOT = 2;
-    /** 272: GMS sends 7 in all three world types of its Challenger-Heroic world 52; Heroic checks take 2 or 7 (271.5 0x1410aa0b0) */
-    private static final int SPECIAL_SERVER_CHALLENGER_HEROIC = 7;
-
     // CLogin::OnSelectWorldResult
-    private static final int SELECT_WORLD_GMS_VALUE = 2;
     private static final int CHANNEL_GROUP_EXTRAS = 3;
     private static final int CHANNEL_GROUP = 1;
     private static final int EXTRA_CHANNEL_GROUP = 2;
-    /** Quanah World, GMS v272 SELECT_WORLD_RESULT: types 9, 9, 8 and one slot. */
-    private static final int LEAP_WORLD_TYPE = 9;
-    private static final int LEAP_WORLD_LAST_TYPE = 8;
+    /** Quanah World, GMS v272 SELECT_WORLD_RESULT: one slot. */
     private static final int LEAP_WORLD_SLOTS = 1;
     private static final int MAX_LOGIN_VIEWS = 5;
 
     // CLogin::OnSelectCharacterResult
-    private static final int SELECT_CHAR_AUTH = 1;
     private static final byte SELECT_CHAR_RETRY_LIMIT = 20;
     private static final int SELECT_CHAR_RETRY_INTERVAL = 1000;
     private static final int XOR_PAYLOAD_LENGTH = 4;
@@ -246,7 +236,7 @@ public class Login {
             outPacket.encodeString(chr.getName());
             outPacket.encodeInt(chr.getLevel());
             outPacket.encodeShort(chr.getJob());
-            outPacket.encodeLong(chr.getCombatPower());
+            outPacket.encodeLong(chr.getShownCombatPower());
             chr.rebuildAvatarLook();
             chr.getAvatarData().encode(outPacket);
         }
@@ -462,6 +452,19 @@ public class Login {
         return world.isReboot() && ChallengerWorld.isChallengerWorld(id) && ChallengerWorld.isClientChallengerWorld(id);
     }
 
+    /** The world's types in the character login; GMS sends the same three as in its world select. */
+    public static LoginWorldType loginWorldType(World world) {
+        if (world == null) {
+            return LoginWorldType.NORMAL;
+        }
+        return isChallengerHeroic(world) ? LoginWorldType.CHALLENGER_HEROIC
+                : world.isReboot() ? LoginWorldType.HEROIC : LoginWorldType.NORMAL;
+    }
+
+    static LoginWorldType worldSelectType(World world, boolean leapWorld) {
+        return leapWorld ? LoginWorldType.QUANAH : loginWorldType(world);
+    }
+
     private static OutPacket sendWorldInformationEnd(int worldId, QuickStart.Records qs, Map<Integer, Integer> groups) {
         OutPacket outPacket = new OutPacket(OutHeader.WORLD_INFORMATION);
 
@@ -593,13 +596,6 @@ public class Login {
         return outPacket;
     }
 
-    /** The three world types the character list opens with (GMS: 2 2 2, 7 7 7 in Challenger, 9 9 8 in Quanah). */
-    static void encodeWorldTypes(OutPacket outPacket, int group, int special, int last) {
-        outPacket.encodeInt(group);
-        outPacket.encodeInt(special);
-        outPacket.encodeInt(last);
-    }
-
     /** The characters waiting for deletion: id and reservation time. */
     static void encodeWaitingForDeletion(OutPacket outPacket, Map<Integer, Long> waiting) {
         outPacket.encodeInt(waiting.size());
@@ -638,17 +634,8 @@ public class Login {
         outPacket.encodeFT(BurningModule.getLoginClock(account));
         outPacket.encodeInt(worldId);
         outPacket.encodeInt(channelId - 1);
-        // GMS sends 2, 2, 2 here; the first is the native world type (v271 1439c7028 -> 1439c7056), which sets the
-        // client's Heroic or Interactive quest eligibility, so an Interactive world sends 1
-        boolean challengerHeroic = isChallengerHeroic(world);
         boolean leapWorld = ChallengerWorld.isLeapTarget(worldId);
-        encodeWorldTypes(outPacket,
-                leapWorld ? LEAP_WORLD_TYPE : challengerHeroic ? SPECIAL_SERVER_CHALLENGER_HEROIC
-                        : world.isReboot() ? WORLD_GROUP_HEROIC : WORLD_GROUP_NORMAL,
-                leapWorld ? LEAP_WORLD_TYPE : challengerHeroic ? SPECIAL_SERVER_CHALLENGER_HEROIC
-                        : world.isReboot() ? SPECIAL_SERVER_REBOOT : SPECIAL_SERVER_NORMAL,
-                leapWorld ? LEAP_WORLD_LAST_TYPE : challengerHeroic ? SPECIAL_SERVER_CHALLENGER_HEROIC
-                        : SELECT_WORLD_GMS_VALUE);
+        worldSelectType(world, leapWorld).encode(outPacket);
         outPacket.encodeInt(account.getTrunk().getSlotCount());
         outPacket.encodeByte(burningEventBlock); // true blocks the Event/EventEx/EventHyper/EventHyper2 Burning offers
         outPacket.encodeByte(false);
@@ -665,7 +652,7 @@ public class Login {
 
         outPacket.encodeByte(chars.size());
         for (Char chr : chars) {
-            chr.getCombatPower(); // fills the entry's combat power
+            chr.getShownCombatPower(); // fills the entry's combat power
             chr.rebuildAvatarLook();
             chr.getAvatarData().encode(outPacket);
         }
@@ -747,13 +734,7 @@ public class Login {
             outPacket.encodeShort(ClientSocket.clientPort(port));
             var rnd = java.util.concurrent.ThreadLocalRandom.current();
             outPacket.encodeInt(characterId);
-            // v271 0x1439cc102 resets the same world type used by quest eligibility (2 Heroic)
-            boolean challengerHeroic = world != null && isChallengerHeroic(world);
-            outPacket.encodeInt(challengerHeroic ? SPECIAL_SERVER_CHALLENGER_HEROIC
-                    : world != null && world.isReboot() ? WORLD_GROUP_HEROIC : SELECT_CHAR_AUTH);
-            outPacket.encodeInt(challengerHeroic ? SPECIAL_SERVER_CHALLENGER_HEROIC
-                    : world != null && world.isReboot() ? SPECIAL_SERVER_REBOOT : SPECIAL_SERVER_NORMAL);
-            outPacket.encodeInt(challengerHeroic ? SPECIAL_SERVER_CHALLENGER_HEROIC : SELECT_CHAR_AUTH);
+            loginWorldType(world).encode(outPacket);
             outPacket.encodeInt(rnd.nextInt()); // GMS: a per-login value here, not the character id
             outPacket.encodeByte(false); // bAuthenCode
             outPacket.encodeInt(0); // ulArgument

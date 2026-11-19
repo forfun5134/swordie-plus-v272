@@ -262,29 +262,14 @@ public final class BlackMageFightData {
     public static List<Platform> platforms(int fieldId) {
         return PLATFORMS.computeIfAbsent(fieldId, id -> {
             List<Platform> res = new ArrayList<>();
-            try {
-                WzObject<?, ?> map = MapDynamicObjects.mapImage(id);
-                WzObject<?, ?> fhs = map == null ? null : map.getChildByPath("foothold/0");
-                if (fhs == null) {
-                    log.warn("Map " + id + " has no layer 0 objects or footholds for the Black Mage platforms");
-                    return res;
+            for (MapDynamicObjects.Platform p : MapDynamicObjects.platforms(id)) {
+                MapDynamicObjects.DynamicObject o = p.object();
+                if (o.layer() == 0) {
+                    res.add(new Platform(o.name(), o.x(), o.y(), p.x1(), p.x2(), p.y()));
                 }
-                Map<Integer, int[]> byPiece = new HashMap<>();
-                for (WzObject<?, ?> group : fhs) {
-                    for (WzObject<?, ?> fh : group) {
-                        byPiece.put(num(fh.getChild("piece")), new int[]{num(fh.getChild("x1")), num(fh.getChild("x2")),
-                                num(fh.getChild("y1"))});
-                    }
-                }
-                for (MapDynamicObjects.DynamicObject o : MapDynamicObjects.of(id)) {
-                    int[] fh = byPiece.get(o.piece());
-                    if (o.layer() != 0 || fh == null) {
-                        continue;
-                    }
-                    res.add(new Platform(o.name(), o.x(), o.y(), Math.min(fh[0], fh[1]), Math.max(fh[0], fh[1]), fh[2]));
-                }
-            } catch (Exception e) {
-                log.error("Could not read the platforms of map " + id, e);
+            }
+            if (res.isEmpty()) {
+                log.warn("Map " + id + " has no layer 0 objects or footholds for the Black Mage platforms");
             }
             return res;
         });

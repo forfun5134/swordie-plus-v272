@@ -387,7 +387,9 @@ public class HeroicMonsterCollectionIntegrationTest {
             assertEquals(List.of(),chats.read());
             chr.getConsumeInventory().setSlots(24);
             assertEquals(HeroicMonsterCollection.Result.CLAIMED,HeroicMonsterCollection.claim(chr,0,0,0,0,0));
-            assertEquals(List.of("You've gained items: "+name+". (1)"),chats.read());
+            // the window's result and the gain effect show the box since 85cb2d89e (GMS), not a chat line
+            assertEquals(List.of(),chats.read());
+            assertEquals(1,chr.getConsumeInventory().getQuantity(2434929));
             assertEquals(HeroicMonsterCollection.Result.ALREADY_CLAIMED,HeroicMonsterCollection.claim(chr,0,0,0,0,0));
             assertEquals(List.of(),chats.read());
         }finally{if(previousName==null)StringData.getItemStrings().remove(2434929);else StringData.getItemStrings().put(2434929,previousName);}
@@ -398,10 +400,11 @@ public class HeroicMonsterCollectionIntegrationTest {
         try(var chats=new Chats(chr)) {
             assertEquals(HeroicMonsterCollection.Result.CLAIMED,HeroicMonsterCollection.claim(chr,4,0,0,0,0));
             var lines=chats.read();
-            assertEquals(lines.toString(),3,lines.stream().filter(line->line.startsWith("You've gained items: ")).count());
+            // the window's result lists the items since 85cb2d89e (GMS); only the mesos still get a chat line
+            assertEquals(lines.toString(),0,lines.stream().filter(line->line.startsWith("You've gained items: ")).count());
             long mesos=chr.getMoney()-before;
             assertEquals(lines.toString(),mesos>0,lines.contains(String.format(Locale.ROOT,"You've gained mesos: %,d.",mesos)));
-            assertEquals(lines.toString(),mesos>0?4:3,lines.size());
+            assertEquals(lines.toString(),mesos>0?1:0,lines.size());
         }
     }
     /** The GameDesc chat lines the character is sent while it's open. */

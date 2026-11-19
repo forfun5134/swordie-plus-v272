@@ -2,6 +2,7 @@ package net.swordie.ms.client.character.skills.vmatrix;
 
 import net.swordie.ms.client.character.*;
 import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.SkillStat;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
@@ -9,8 +10,13 @@ import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.union.Union;
 import net.swordie.ms.client.jobs.Job;
+import net.swordie.ms.client.jobs.adventurer.warrior.Hero;
 import net.swordie.ms.client.jobs.common.SpecialNodeSkillHandler;
+import net.swordie.ms.client.User;
 import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.constants.FeatureOverrides;
+import net.swordie.ms.constants.ServerFeatures;
+import net.swordie.ms.world.Channel;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.jwzlib.*;
@@ -49,6 +55,7 @@ public class V271SpecialNodesIntegrationTest {
         oldSkills.forEach((id,old)->{if(old==null)SkillData.getSkillInfos().remove(id);else SkillData.getSkillInfos().put(id,old);});
     }
     @Test public void registrationAndReplacementRetainOwnershipButOnlyOneActive()throws Exception{
+        GameDataAssume.dats();
         GameDataAssume.wz();
         var chr=fixture.player(100);
         V271Matrix.handleRequest(chr,fixture.packet(2,30000000,1));
@@ -79,6 +86,7 @@ public class V271SpecialNodesIntegrationTest {
         assertEquals(13,V271Matrix.getPoints(chr));assertTrue(V271SpecialNodes.owned(chr).isEmpty());
     }
     @Test public void expiredNodeCannotStayActiveAfterRelogButCanBeExtended()throws Exception{
+        GameDataAssume.dats();
         GameDataAssume.wz();
         var chr=fixture.player(100);assertEquals(APPLIED,V271MatrixTransactions.registerSpecial(chr,30000000));
         assertEquals(APPLIED,V271MatrixTransactions.equipSpecial(chr,30000000,true));
@@ -106,6 +114,7 @@ public class V271SpecialNodesIntegrationTest {
         assertEquals(INELIGIBLE,V271MatrixTransactions.registerSpecial(chr,30000000));
     }
     @Test public void newlySupportedBuffWorksOnlyFromItsTriggerAndExpiresCleanly()throws Exception{
+        GameDataAssume.dats();
         GameDataAssume.wz();
         var chr=fixture.player(100);
         chr.getAccount().setUnion(new Union());
@@ -122,13 +131,61 @@ public class V271SpecialNodesIntegrationTest {
         var tsm=chr.getTemporaryStatManager();
         handler.handleSkill(chr,tsm,400007014,1,null,new SkillUseInfo());
         assertFalse(tsm.hasStatBySkillId(400007014));
-        chr.getSpecialNode().onSkillUse(chr);
+        chr.getSpecialNode().onAttack(chr,new AttackInfo());
         assertTrue(tsm.hasStatBySkillId(400007014));assertEquals(50,tsm.getOption(CharacterTemporaryStat.IndieBDR).nOption);
         assertTrue(chr.hasSkillOnCooldown(400007014));
         V271MatrixTransactions.expireSpecial(chr,now+8*86_400_000L);
         assertFalse(tsm.hasStatBySkillId(400007014));assertEquals(0,chr.getSkillLevel(400007014));
     }
+    private static final int FATAL_STRIKE=30000023,FATAL_STRIKE_BUFF=400007013,WAR_LEAP=1001008;
+    @Test public void fatalStrikeFiresOnAnAttackButNotOnWarLeapOrOtherSkillRequests()throws Exception{
+        GameDataAssume.dats();
+        GameDataAssume.wz();
+        var chr=fixture.player(100);
+        chr.getAccount().setUnion(new Union());
+        chr.getQuestManager().getQuests().put(QuestConstants.VOYAGE_PRE_QUEST,
+                new Quest(QuestConstants.VOYAGE_PRE_QUEST,QuestStatus.Completed));
+        chr.setJobHandler(new Job(chr){public boolean isHandlerOfJob(short id){return true;}});
+        chr.setField(new Field(100000000));
+        assertEquals(APPLIED,V271MatrixTransactions.registerSpecial(chr,FATAL_STRIKE));
+        assertEquals(APPLIED,V271MatrixTransactions.equipSpecial(chr,FATAL_STRIKE,true));
+        var tsm=chr.getTemporaryStatManager();var job=chr.getJobHandler();
+        for(int skill:new int[]{WAR_LEAP,Hero.UPWARD_CHARGE})job.handleSkill(chr,tsm,skill,1,null,new SkillUseInfo());
+        job.handleKeyDownSkill(chr,WAR_LEAP,null);
+        assertFalse(tsm.hasStatBySkillId(FATAL_STRIKE_BUFF));assertFalse(chr.hasSkillOnCooldown(FATAL_STRIKE_BUFF));
+        chr.getSpecialNode().onHit(chr);chr.getSpecialNode().onKill(chr);
+        assertFalse(tsm.hasStatBySkillId(FATAL_STRIKE_BUFF));
+        chr.getSpecialNode().onAttack(chr,new AttackInfo());
+        assertTrue(tsm.hasStatBySkillId(FATAL_STRIKE_BUFF));assertTrue(chr.hasSkillOnCooldown(FATAL_STRIKE_BUFF));
+    }
+    @Test public void rebirthTakesFatalStrikeOffAndKeepsItOwned()throws Exception{
+        GameDataAssume.dats();
+        GameDataAssume.wz();
+        var chr=fixture.player(100);
+        chr.getAccount().setUnion(new Union());
+        chr.setUser(new User());
+        chr.getAvatarData().getCharacterStat().setLevel((short)255);chr.getAvatarData().getCharacterStat().setHp(50);
+        var field=new Field(100000000);field.setChannelInstance(new Channel(chr.getWorld().getWorldId(),1));chr.setField(field);
+        assertEquals(APPLIED,V271MatrixTransactions.registerSpecial(chr,FATAL_STRIKE));
+        assertEquals(APPLIED,V271MatrixTransactions.equipSpecial(chr,FATAL_STRIKE,true));
+        assertEquals(1,chr.getSkillLevel(FATAL_STRIKE_BUFF));
+        FeatureOverrides.setWorld(chr.getWorld().getWorldId().getVal(),Map.of(ServerFeatures.Feature.REBIRTH,true,
+                ServerFeatures.Feature.SWORDIE_COINS,false));
+        try{
+            assertTrue(RebirthModule.rebirth(chr));
+        }finally{FeatureOverrides.clear();}
+        assertEquals(10,chr.getLevel());
+        assertNull(chr.getActiveSpecialNode());
+        assertEquals(0,chr.getSkillLevel(FATAL_STRIKE_BUFF));
+        assertFalse(V271SpecialNodes.owned(chr).get(FATAL_STRIKE).active());
+        assertEquals(0,db.scalar("SELECT COUNT(*) FROM heroic_matrix_special_nodes WHERE active=1"));
+        assertEquals(1,db.scalar("SELECT COUNT(*) FROM heroic_matrix_special_nodes WHERE core_id="+FATAL_STRIKE));
+        chr.getSpecialNode().onAttack(chr,new AttackInfo());
+        assertFalse(chr.getTemporaryStatManager().hasStatBySkillId(FATAL_STRIKE_BUFF));
+        assertEquals(INELIGIBLE,V271MatrixTransactions.equipSpecial(chr,FATAL_STRIKE,true));
+    }
     @Test public void concurrentPurchasesAndEquipmentKeepOneActiveAndExactBalance()throws Exception{
+        GameDataAssume.dats();
         GameDataAssume.wz();
         var chr=fixture.player(28);var pool=java.util.concurrent.Executors.newFixedThreadPool(2);
         try{

@@ -193,7 +193,7 @@ public enum InHeader {
     USER_PORTAL_SCROLL_USE_REQUEST(355), // v271 (v265 347): send-site alignment, 4 2 4
     USER_FIELD_TRANSFER_REQUEST(356), // v271 (v265 348): send-site alignment, 4
     USER_TOWN_PORTAL_MOVE_REQUEST(357), // v271 (v265 349): the Town Portal window's Move button, 4 field id
-    USER_UPGRADE_ITEM_USE_REQUEST(358), // v271 (v265 350): send-site alignment, 4 2 2 2 2 1
+    USER_UPGRADE_ITEM_USE_REQUEST(358), // 272 0x145f22df0: 4 2 2 2 2 1, then 1 and, when it is 1, the Enhance window's chances 4 4
     USER_UPGRADE_ASSIST_ITEM_USE_REQUEST(359), // v271 (v265 351): 4 2 2 2 1
     USER_HYPER_UPGRADE_ITEM_USE_REQUEST(360), // v271 (v265 352): 4 2 2 1 1
     USER_EX_ITEM_UPGRADE_ITEM_USE_REQUEST(361), // v271 (v265 353): sender 0x1433da170, 4 tick, 4 n, n x 2 use pos, 4 flame (negative = meso reset), 2 equip, 1 from window, 1 count, 1 1 S
@@ -223,6 +223,7 @@ public enum InHeader {
     USER_UI_OPEN_ITEM_USE_REQUEST(UNVERIFIED_OP), // was 376 (that is the Grand Sacred Symbol request); no handler
     USER_BAG_ITEM_USE_REQUEST(385), // v271 (v265 378): send-site alignment, 4 2 4 1
     USER_ITEM_RELEASE_REQUEST(386), // v271 (v265 379): bracket 382/384, no literal sender in either client
+    USER_ITEM_POSITION_LOCK_REQUEST(387), // 272 0x145f22b00: 4 tick, 4 inventory type, 4 slot, 1 lock; the Inventory window's pin button ('Locks an item's position.'), holds request lock 1, 500 ms apart; lock = not the item's pin bit (callers 0x144880920 / 0x144c18a50, item vtable +0x348)
     USER_UNK228_323(UNVERIFIED_OP), // v232 323
     USER_MEMORIAL_CUBE_OPTION_REQUEST(389), // v271 (v265 382): senders 0x141a4d920 (4 tick, 4 pick, 1 1 S) / 0x141a55ed0 (4 4)
     USER_MIRACLE_CIRCULATOR_OPTION_REQUEST(390), // v271 (v265 383): 4 tick, 1 keep new, 4 item, 1 preset
@@ -268,6 +269,7 @@ public enum InHeader {
     GUILD_ATTEND_MAP_INFO_REQUEST(408), // v271 only: senders 0x14086aab0 / 0x14086ab20, 4 version (answered with Out 2805)
     USER_TEMPORARY_STAT_UPDATE_REQUEST(UNVERIFIED_OP), // v232 356
     USER_PORTAL_SCRIPT_REQUEST(421), // v271 (v265 406): 1 S 2 2
+    USER_PORTAL_AREA_REQUEST(422), // 272 0x14590f780: touching a type 16 portal (an hRange/vRange area, Limbo's pt04): 1 field key, S portal, 2 x, 2 y; no other one until Out 178
     USER_PORTAL_TELEPORT_REQUEST(424), // v271 (v265 409): send-site alignment, 1 S 2 2 2 2 (seen: "pt_up01")
     USER_CALLING_TELEPORT_REQUEST(425), // v271 (v265 410): send-site alignment, 1 1 4
     USER_MAP_TRANSFER_REQUEST(426), // v271 (v265 411): send-site alignment, 1 1 4
@@ -331,6 +333,7 @@ public enum InHeader {
     USER_AFFECTED_AREA_REMOVED(476), // v271 (v265 458): send-site alignment, 4; 271.5 468, 272 0x1dc from the client
     USER_DAZZLE_HIT(480), // v271 (v265 459)
     USER_MESO_EXCHANGE_REQUEST(481), // v271 (v265 460): send-site/ctx alignment; v265 RE: byte subtype, sent from UIMesoMarket.img (no handler)
+    GLOBAL_MESO_MARKET_REQUEST(482), // 272 0x14241fd40: UIGlobalMesoMarket sender, 4 type, order record 0x1405de6b0, str, 1 (same as 271.5 472)
     USER_GROUP_CHAIR_INVITE_REQUEST(483), // v271 (v265 462): send-site alignment; v265 RE 0x145469080: int target ("You cannot invite a player who has become a giant.")
     USER_GROUP_CHAIR_INVITE_RESPONSE(484), // v271 (v265 463): send-site alignment; v232 421; v265 RE medium (4 4=7/11/12)
     USER_GROUP_CHAIR_REMOVE_REQUEST(485), // v271 (v265 464): send-site alignment; v265 RE 0x145469240: int target ("You cannot eject that player from your Group Chair.")
@@ -796,7 +799,7 @@ public enum InHeader {
     // HEXA Matrix and Union Artifacts: the reference tree's v265.3 values, checked against the client's read order
     PATHFINDER_CURSE_PICK_REQUEST(1144), // v271 (v265 1120): send-site alignment; int curse (arrow keys: 1-3) after Curse Enchant Force
     HEXA_SOL_JANUS_REQUEST(1145), // v271 (v265 1121): send-site alignment, 4
-    HEXA_SOL_HECATE_PACTUM_REQUEST(1146), // v271 only, sender 0x14226db70: 4 value, 4 slot (0 Charon command, 1/2 bound skills)
+    HEXA_SOL_HECATE_PACTUM_REQUEST(1146), // 272 0x1425fe9b0: 4 value, 4 slot; its 9 call sites pass slot 0 (Charon command), 1, 2 (bound skills)
     HEXA_MATRIX_OPERATION(1150), // v271 (v265 1124): all 10 senders as v265
     HEXA_ERDA_CONVERSION(1151), // v271 (v265 1125): | 4 4
     ITEM_USE_COUNT_REQUEST(1152), // v271 only, sender 0x14298f3af: 4 item id, 4 count (the "how many?" box; Sol Erda energy)
@@ -823,6 +826,7 @@ public enum InHeader {
     INFERNO_SPHERE_FEATHER_COUNT(1007),
 
     LARA_STACK_OVER_TIME_SKILL_INCREASE_REQUEST(1015), // v271 (v265 992): send-site alignment, 4 4
+    STACK_OVER_TIME_SKILL_NOTICE(1016), // 272 0x145a24380 (the stack-over-time loop, its only sender): 4 skill, then the -1 every stack request ends with; GMS never answers (Challenger World 4 Events.txt 18:19:32.732 Grazing Cut 41001001, 6-ch-full x4, bowmaster x6)
     HYPER_ROCK_PRICE_REQUEST(2004), // v271 sender 0x1459c8220, empty: the Hyper Teleport Rock rental window asks for its prices
     HYPER_ROCK_BUY_REQUEST(2005), // v271 sender 0x1426dac00: 4 option index
     SCENE_SKIP_REQUEST(1224), // v271 senders 0x1421bbc10/0x1421bbcf0: S the key from SET_IN_GAME_DIRECTION_MODE (GMS "skip_<id>")
@@ -856,6 +860,7 @@ public enum InHeader {
     USER_OUTFIT_PRESET_CHANGE_REQUEST(1138), // v271 by send-site alignment (high, same encode order), sender 0x1459abf90
     USER_OUTFIT_PRESET_TOGGLE_REQUEST(1139), // v265 1115 // client 0x1453a3bf0: byte (outfit window check box)
     USER_EQUIPMENT_PRESET_CHANGE_REQUEST(1140), // v265 1116 // client 0x1453a3eb0: int tick, byte preset 0..2
+    TRACE_RESTORATION_STAR_CORE_REQUEST(2078), // 272 0x142588660: trace tab with a Star Core picked: 4 tick, 2 Etc slot, 2 trace
     BEAUTY_ALBUM_REQUEST(2072), // v271 Beauty Salon (0x144463140): 1 mode (BeautyAlbumMode), 1 album type, 1, per mode
     USER_BEAUTY_DATA_REQUEST(UNVERIFIED_OP), // v265 1215 (Beauty Album); its v265 senders (4 B1 4 ...) have no v271 counterpart
     UNKNOWN_OPCODE_202_SINK(204), // v271 (v265 202): bracket 203=201 / 205=203, byte // T: discard-only

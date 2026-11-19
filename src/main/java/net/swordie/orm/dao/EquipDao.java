@@ -198,6 +198,7 @@ public class EquipDao implements SworDao<Equip> {
                 equip.getPowerCrystalInfo() == null ? null : equip.getPowerCrystalInfo().getPlayerCount(),
                 equip.getPowerCrystalInfo() == null ? null : equip.getPowerCrystalInfo().getPrice(),
                 equip.getPowerCrystalInfo() == null ? null : FileTimeConverter.toDbColumn(equip.getPowerCrystalInfo().getObtainedDate()),
+                equip.isPositionLocked(),
 
                 // Equip
                 equip.getTitle(),

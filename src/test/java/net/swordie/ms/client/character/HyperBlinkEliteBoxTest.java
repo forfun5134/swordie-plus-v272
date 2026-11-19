@@ -9,6 +9,7 @@ import org.junit.Test;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
@@ -38,7 +39,7 @@ public class HyperBlinkEliteBoxTest {
         Item chest = new Item();
         chest.setItemId(RARE_TREASURE_CHEST);
         chest.setQuantity(1);
-        LocalDateTime before = LocalDateTime.now();
+        LocalDateTime before = LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS);
 
         Drop drop = HyperBlinkMissions.dropEliteBossBox(hat, chr, new Position(257, 2), chest);
 

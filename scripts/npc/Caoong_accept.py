@@ -18,6 +18,6 @@ elif sm.sendAskYesNo("#e<Boss: OMNI-CLN>#n\r\nOMNI-CLN is cleaning out Air Vent 
     elif sm.checkParty(cd, REQ_LEVEL):
         sm.setNextInstanceDeathCount(5)
         sm.warpInstanceIn(FIGHT_FIELD, 0, True)
-        sm.setInstanceTime(30 * 60, 221030900)
         sm.setBossCooldown(cd)
+        sm.setInstanceTime(30 * 60, 221030900)
 sm.dispose()

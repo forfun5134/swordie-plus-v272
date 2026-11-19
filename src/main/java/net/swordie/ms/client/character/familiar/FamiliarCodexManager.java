@@ -22,6 +22,9 @@ import net.swordie.ms.world.field.Field;
 import net.swordie.orm.dao.FamiliarDao;
 import net.swordie.orm.dao.SworDaoFactory;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import java.util.*;
 
 /**
@@ -31,6 +34,7 @@ import java.util.*;
  */
 public class FamiliarCodexManager {
 
+    private static final Logger log = LogManager.getLogger(FamiliarCodexManager.class);
     private static final FamiliarDao familiarDao = (FamiliarDao) SworDaoFactory.getByClass(Familiar.class);
 
     private static final int BADGE_REQ_SLOT1 = 1;
@@ -59,6 +63,102 @@ public class FamiliarCodexManager {
     public void suspendGauge() {
         stopGaugeTopUp();
         if(gaugeSession) FamiliarGauge.end(chr);
+        settleLocalGauge(true);
+    }
+
+    /** Server-only record: the day the in-memory Summon Gauge was last refilled. */
+    static final int GAUGE_DAY_QR = 89999941;
+    private transient long gaugeSince;
+    private transient int gaugeRate;
+    private transient long gaugeCarry;
+
+    /** @return true when the daily refill was due and changed the gauge */
+    private synchronized boolean refillLocalGaugeIfNewDay() {
+        String today = ResetClock.today().toString();
+        QuestManager qm = chr.getQuestManager();
+        if (today.equals(qm.getHiddenRecord(GAUGE_DAY_QR))) {
+            return false;
+        }
+        qm.setHiddenRecord(GAUGE_DAY_QR, today);
+        if (gaugeSince > 0) {
+            gaugeSince = ResetClock.millis();
+        }
+        gaugeCarry = 0;
+        boolean changed = summonGauge != GameConstants.MAX_SUMMON_GAUGE;
+        summonGauge = GameConstants.MAX_SUMMON_GAUGE;
+        return changed;
+    }
+
+    synchronized boolean startLocalGauge() {
+        refillLocalGaugeIfNewDay();
+        if (summonGauge <= 0) {
+            return false;
+        }
+        if (gaugeSince == 0) {
+            gaugeSince = ResetClock.millis();
+            gaugeRate = FamiliarGauge.rate(getActiveFamiliarsToSummon());
+        }
+        return true;
+    }
+
+    /** GMS settles once a minute and drops the part of a unit not yet used up; a recall keeps it for the next summon. */
+    synchronized void settleLocalGauge(boolean recall) {
+        if (gaugeSince == 0) {
+            return;
+        }
+        long now = ResetClock.millis();
+        long elapsed = Math.max(0, now - gaugeSince);
+        int left = FamiliarGauge.remaining(summonGauge, gaugeCarry, elapsed, gaugeRate);
+        gaugeCarry = recall && left > 0 ? FamiliarGauge.leftover(gaugeCarry, elapsed, gaugeRate) : 0;
+        summonGauge = left;
+        if (recall || left == 0) {
+            gaugeSince = 0;
+        } else {
+            gaugeSince = now;
+            gaugeRate = FamiliarGauge.rate(getActiveFamiliarsToSummon());
+        }
+        updateForClient(FamiliarCodexUpdateMask.SummonGauge.getVal());
+    }
+
+    /** @return false once the gauge is empty */
+    synchronized boolean tickLocalGauge() {
+        if (gaugeSince == 0) {
+            return startLocalGauge();
+        }
+        long due = gaugeSince + Math.min(FamiliarGauge.SETTLE_MS,
+                FamiliarGauge.msUntilEmpty(summonGauge, gaugeCarry, gaugeRate));
+        if (ResetClock.millis() >= due) {
+            settleLocalGauge(false);
+        }
+        return summonGauge > 0;
+    }
+
+    /** Familiar Essence on the in-memory gauge. @return false when the gauge is already full */
+    public synchronized boolean restoreGauge(int amount) {
+        refillLocalGaugeIfNewDay();
+        if (gaugeSince > 0) {
+            long now = ResetClock.millis();
+            summonGauge = FamiliarGauge.remaining(summonGauge, gaugeCarry, now - gaugeSince, gaugeRate);
+            gaugeSince = now;
+            gaugeCarry = 0;
+        }
+        if (summonGauge >= GameConstants.MAX_SUMMON_GAUGE) {
+            return false;
+        }
+        summonGauge = Math.min(GameConstants.MAX_SUMMON_GAUGE, summonGauge + amount);
+        updateForClient(FamiliarCodexUpdateMask.SummonGauge.getVal());
+        return true;
+    }
+
+    /** The daily reset: official-like gauges with familiars out settle into the new day, the others refill. */
+    public void onNewDay() {
+        if (FamiliarPolicy.officialLike(chr)) {
+            if (gaugeSession) {
+                FamiliarGauge.pulse(chr);
+            }
+        } else if (FamiliarPolicy.localGauge(chr) && refillLocalGaugeIfNewDay()) {
+            updateForClient(FamiliarCodexUpdateMask.SummonGauge.getVal());
+        }
     }
 
 
@@ -111,16 +211,24 @@ public class FamiliarCodexManager {
         return getFamiliars().stream().filter(f -> f.getId() == familiarID).findAny().orElse(null);
     }
 
-    public Familiar getFamiliarByTemplateId(int templateId) {
-        return getFamiliars().stream().filter(f -> f.getFamiliarID() == templateId).findFirst().orElse(null);
-    }
-
     public Familiar getSummonedFamiliarByTemplateId(int templateId) {
         List<Familiar> summoned = getCurrentActiveFamiliars();
         if (!isFamiliarsSummoned() || summoned == null) {
             return null;
         }
         return summoned.stream().filter(f -> f.getFamiliarID() == templateId).findFirst().orElse(null);
+    }
+
+    /** The summoned familiar a client request names by its summon slot and template; two of one template are told apart by the slot. */
+    public Familiar getSummonedFamiliar(int slot, int templateId) {
+        List<Familiar> summoned = getCurrentActiveFamiliars();
+        if (!isFamiliarsSummoned() || summoned == null) {
+            return null;
+        }
+        if (slot >= 0 && slot < summoned.size() && summoned.get(slot).getFamiliarID() == templateId) {
+            return summoned.get(slot);
+        }
+        return getSummonedFamiliarByTemplateId(templateId);
     }
 
     public void addFamiliar(Familiar familiar) {
@@ -233,7 +341,9 @@ public class FamiliarCodexManager {
         Field field = getChr().getField();
         List<Familiar> fams = getActiveFamiliarsToSummon();
         if (fams.size() > 0) {
-            if(FamiliarPolicy.officialLike(chr) && !FamiliarGauge.start(chr)) {
+            boolean gaugeLeft = FamiliarPolicy.officialLike(chr) ? FamiliarGauge.start(chr)
+                    : !FamiliarPolicy.localGauge(chr) || startLocalGauge();
+            if (!gaugeLeft) {
                 setFamiliarsSummoned(false);
                 chr.chatMessage("Your Familiar Summon Gauge is empty or could not be loaded.");
                 return;
@@ -248,19 +358,17 @@ public class FamiliarCodexManager {
     }
 
     private transient java.util.concurrent.ScheduledFuture<?> gaugeTopUp;
-    private static final long GAUGE_TOP_UP_MS = 30_000;
     private static final long GAUGE_CHECK_MS = 1_000;
 
     /**
-     * The client drains the Summon Gauge while familiars are out and recalls them when it's empty, so the server keeps
-     * it topped up every 30 seconds while they're summoned. Official-like Heroic familiars check the gauge every second
-     * instead.
+     * Checked every second and settled once a minute, as GMS sends it; the familiars go back when it is empty. The
+     * world's setting is read on each check, so turning it off fills the gauge and turning it on starts the drain.
      */
     private synchronized void startGaugeTopUp() {
         if (gaugeTopUp != null && !gaugeTopUp.isDone()) {
             return;
         }
-        long period = FamiliarPolicy.officialLike(chr) ? GAUGE_CHECK_MS : GAUGE_TOP_UP_MS;
+        long period = GAUGE_CHECK_MS;
         gaugeTopUp = net.swordie.ms.handlers.executors.EventManager.addFixedRateEvent(() -> {
             try {
                 if (!isFamiliarsSummoned() || chr == null || chr.getClient() == null || chr.getField() == null) {
@@ -268,16 +376,25 @@ public class FamiliarCodexManager {
                     return;
                 }
                 if(FamiliarPolicy.officialLike(chr)) {
+                    settleLocalGauge(true);
                     boolean ok=true;
                     if(!gaugeSession)ok=FamiliarGauge.start(chr);
-                    else if(ResetClock.millis()>=nextGaugePulse)ok=FamiliarGauge.pulse(chr);
+                    else if(ResetClock.millis()>=nextGaugePulse)ok=FamiliarGauge.settle(chr);
                     if(!ok || getSummonGauge()==0)banishFamiliars();
                 } else {
                     if(gaugeSession)FamiliarGauge.end(chr);
-                    setSummonGauge(GameConstants.MAX_SUMMON_GAUGE);
-                    updateForClient(FamiliarCodexUpdateMask.SummonGauge.getVal());
+                    if(FamiliarPolicy.localGauge(chr)) {
+                        if(!tickLocalGauge())banishFamiliars();
+                    } else {
+                        gaugeSince=0;
+                        if(getSummonGauge()!=GameConstants.MAX_SUMMON_GAUGE) {
+                            setSummonGauge(GameConstants.MAX_SUMMON_GAUGE);
+                            updateForClient(FamiliarCodexUpdateMask.SummonGauge.getVal());
+                        }
+                    }
                 }
             } catch (Exception e) {
+                log.error("Familiar gauge check failed for character {}", chr == null ? 0 : chr.getId(), e);
                 stopGaugeTopUp();
                 // No buffs continue after a failed authoritative gauge update.
                 if(FamiliarPolicy.officialLike(chr)) {
@@ -490,7 +607,11 @@ public class FamiliarCodexManager {
             return;
         }
         FamiliarProgression.onLogin(chr);
-        FamiliarGauge.onLogin(chr);
+        if (FamiliarPolicy.officialLike(chr)) {
+            FamiliarGauge.onLogin(chr);
+        } else if (FamiliarPolicy.localGauge(chr) && refillLocalGaugeIfNewDay()) {
+            updateForClient(FamiliarCodexUpdateMask.SummonGauge.getVal());
+        }
         for (Familiar f : getFamiliars()) {
             getCollectedFamiliars().add(f.getFamiliarID());
         }
@@ -499,10 +620,6 @@ public class FamiliarCodexManager {
             chr.write(UserLocal.familiarAddResult(rerolled,
                     FamiliarModifiedMask.PotLines0.getVal() | FamiliarModifiedMask.PotLines1.getVal()));
         }
-    }
-
-    public Familiar getFamiliarByIdx(byte idx) {
-        return getCurrentActiveFamiliars().get(idx);
     }
 
     public List<Familiar> getCurrentActiveFamiliars() {

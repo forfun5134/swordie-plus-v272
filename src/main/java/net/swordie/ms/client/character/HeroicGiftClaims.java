@@ -204,7 +204,7 @@ public final class HeroicGiftClaims {
             if(consumed!=null)chr.write(WvsContext.inventoryOperation(true,false,InventoryOperation.Remove,(short)consumed.getBagIndex(),(byte)0,0,consumed));
             changed.forEach((original,copy)->chr.write(WvsContext.inventoryOperation(true,false,original.isInBag()?InventoryOperation.UpdateBagQuantity:InventoryOperation.UpdateQuantity,(short)original.getBagIndex(),(byte)-1,0,original)));
             for(var item:added)chr.write(WvsContext.inventoryOperation(true,false,InventoryOperation.Add,(short)item.getBagIndex(),(byte)-1,0,item));
-            chr.write(WvsContext.statChanged(Map.of(Stat.money,money),false));
+            chr.write(WvsContext.statChanged(chr, Map.of(Stat.money,money),false));
             if(quest!=null)chr.write(WvsContext.message(MessagePacket.questRecordMessage(quest)));
             chr.write(EventListPacket.invalidate()); // acquire/use changes which stage the star menu can offer
             // Announce only the committed grant, not final stack totals or unrelated dirty items.

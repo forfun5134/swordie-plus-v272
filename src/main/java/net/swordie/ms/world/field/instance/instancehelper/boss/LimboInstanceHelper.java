@@ -2,6 +2,7 @@ package net.swordie.ms.world.field.instance.instancehelper.boss;
 
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.connection.packet.UserLocal;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.connection.packet.field.LimboFieldPacket;
@@ -15,6 +16,7 @@ import net.swordie.ms.util.Util;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.MapDynamicObjects;
+import net.swordie.ms.world.field.Portal;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -42,6 +44,15 @@ import java.util.concurrent.ConcurrentHashMap;
 public class LimboInstanceHelper extends StagedBossHelper {
 
     private static final int PIT_EROSION = 50;
+    /** Specter D's pit portal fires again while the player is still inside it; repeats this close count once. */
+    private static final long PIT_REPEAT_MS = 3000;
+    /**
+     * Phase 1's area pit counts again only after this long (inferred: GMS gave Erosion to falls 630 ms apart, so a
+     * repeat sooner than that is the same fall).
+     */
+    private static final long AREA_PIT_REPEAT_MS = 500;
+    /** How far above a platform's foothold GMS puts a player back from the pit (y -2 over Phase 1's platforms at 3). */
+    private static final int PIT_RETURN_LIFT = 5;
     private static final int AREA_ENTER_EROSION = 10;
     private static final int AREA_TICK_EROSION = 3;
     private static final long AREA_TICK_MIN_MS = 900;
@@ -68,6 +79,8 @@ public class LimboInstanceHelper extends StagedBossHelper {
     private static final long TURN_NOTICE_LEAD_MS = 7_500;
     private static final long TURN_SOON_LEAD_MS = 3_250;
     private static final int TURN_SHOUT_MS = 2500;
+    /** phase() of field type 383, whose client reads the turn packets without the side byte (272 vtable 0x147d2cb98). */
+    private static final int SIDELESS_TURN_PHASE = 2;
     private static final String TURN_SOON = "The space will transform soon transform. If you don't use enough cleansing energy, your erosion will worsen.";
     private static final String EROSION_WORSENED = "The erosion worsened because you didn't use enough cleansing energy.";
     private static final String FIRST_FORM_TURN = "A powerful soul created an erosive area.";
@@ -180,15 +193,54 @@ public class LimboInstanceHelper extends StagedBossHelper {
         return false;
     }
 
-    /** A fall into a pit portal (the platforms Specter B breaks, Specter D's pit). */
+    /** A fall into Specter D's pit (Phase 2, a script portal). */
     public void onPitFall(Char chr) {
         long now = System.currentTimeMillis();
         Long last = lastFall.put(chr.getId(), now);
-        if (last != null && now - last < 3000) {
-            return; // the collision portal fires again while the player is still inside it
+        if (last != null && now - last < PIT_REPEAT_MS) {
+            return;
         }
         chr.write(WvsContext.message(MessagePacket.systemMessage(SOUL_AREA_TOUCHED)));
         changePlayerGauge(chr, PIT_EROSION, "fall");
+    }
+
+    /**
+     * A fall below Specter A and B's platforms (Phase 1, the area portal pt04): GMS puts the player back on the middle
+     * of the standing platform nearest the fall with Specter B's platform hit, then gives the notice, the area
+     * portal's unlock (if a USER_PORTAL_AREA_REQUEST awaits it) and the Erosion.
+     */
+    public void onAreaPitFall(Char chr) {
+        Position back = pitReturn(chr);
+        if (back != null) {
+            chr.write(UserLocal.bossPatternTeleport(PatternHotfixHandler.patternKey(ONE_PLATFORM_CATEGORY, mode(),
+                    ONE_PLATFORM_PATTERN), back.getX(), back.getY()));
+        }
+        long now = System.currentTimeMillis();
+        Long last = lastFall.put(chr.getId(), now);
+        if (last != null && now - last < AREA_PIT_REPEAT_MS) {
+            chr.unlockPortalArea();
+            return;
+        }
+        chr.write(WvsContext.message(MessagePacket.systemMessage(SOUL_AREA_TOUCHED)));
+        chr.unlockPortalArea();
+        changePlayerGauge(chr, PIT_EROSION, "fall");
+    }
+
+    /** The middle of the standing Phase 1 platform nearest the character; the map's start point when none stands. */
+    private Position pitReturn(Char chr) {
+        Field field = getField();
+        if (field == null || stageIndex() != 0 || chr.getPosition() == null) {
+            return null;
+        }
+        int x = chr.getPosition().getX();
+        return MapDynamicObjects.platforms(field.getId()).stream()
+                .filter(p -> p.object().name().startsWith(PLATFORM_PREFIX) && !brokenPlatforms.contains(p.object().name()))
+                .min(Comparator.comparingInt(p -> Math.abs(p.centerX() - x)))
+                .map(p -> new Position(p.centerX(), p.y() - PIT_RETURN_LIFT))
+                .orElseGet(() -> {
+                    Portal start = field.getInfo() == null ? null : field.getInfo().getDefaultPortal();
+                    return start == null ? null : new Position(start.getX(), start.getY());
+                });
     }
 
     public void onErosionArea(Char chr, boolean stillInside) {
@@ -348,7 +400,8 @@ public class LimboInstanceHelper extends StagedBossHelper {
         });
         later(TURN_MS - TURN_SOON_LEAD_MS, () -> {
             if (stageIndex() == index) {
-                broadcastFight(LimboFieldPacket.turnSoon(formTurn() % 2 == 0));
+                broadcastFight(phase() == SIDELESS_TURN_PHASE ? LimboFieldPacket.turnSoon()
+                        : LimboFieldPacket.turnSoon(formTurn() % 2 == 0));
             }
         });
         later(TURN_MS, () -> turn(index));
@@ -370,7 +423,8 @@ public class LimboInstanceHelper extends StagedBossHelper {
             broadcastFight(LimboFieldPacket.risk(RISK_MAX));
         }
         boolean firstForm = formTurn() % 2 == 1;
-        broadcastFight(LimboFieldPacket.turn(firstForm));
+        broadcastFight(phase() == SIDELESS_TURN_PHASE ? LimboFieldPacket.turn(firstForm ? 0 : 1)
+                : LimboFieldPacket.turn(firstForm));
         if (index == 0) {
             systemNotice(firstForm ? FIRST_FORM_TURN : SECOND_FORM_TURN);
             bossNotice(WeatherEffNoticeType.Limbo, firstForm ? FIRST_FORM_SHOUT : SECOND_FORM_SHOUT, TURN_SHOUT_MS);

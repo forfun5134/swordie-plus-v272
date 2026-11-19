@@ -81,7 +81,8 @@ People who sent fixes or improvements that made it into this source. Thank you!
   one packet class per client handler, decode / logic / reply), the same patterns as the original Swordie base.
 - irohn (from GitLab): key presets and the Custom key layout, the Settings window kept across restarts, the cube
   before/after choice in the Enhance window, and the Dawn Shield, Firestarter Ring, Ring of Torment and Lucid's
-  Nightmare ring skills, Max HP from items' own Max HP/MP %, and Phantom's steal list.
+  Nightmare ring skills, Max HP from items' own Max HP/MP %, Phantom's steal list, and the range scrolls (X, V,
+  Premium, Miracle, Magical and more) adding their stat.
 - Anime (from the Discord): Maple Points for GMs (!maplepoints), the Divine Wishing Bell, the Monster Collection's page
   rewards, medals and !collection, and the active Special Node's skill in the V tab.
 - UFO (from the Discord): a huge batch of detailed bug reports in the forum.

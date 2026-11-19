@@ -112,7 +112,7 @@ public final class HeroicUtilityShop {
             chr.getRemovedItems().removeAll(removed);chr.getAvatarData().getCharacterStat().setMoney(money);
             changed.forEach((original,value)->chr.write(WvsContext.inventoryOperation(true,false,InventoryOperation.UpdateQuantity,(short)original.getBagIndex(),(byte)-1,0,original)));
             for(var item:added)chr.write(WvsContext.inventoryOperation(true,false,InventoryOperation.Add,(short)item.getBagIndex(),(byte)-1,0,item));
-            chr.write(WvsContext.statChanged(Map.of(Stat.money,money),false));
+            chr.write(WvsContext.statChanged(chr, Map.of(Stat.money,money),false));
         }
     }
     private static void quarantine(Char chr){CharacterMutation.quarantine(chr);if(chr.getClient()!=null)chr.getClient().close();}

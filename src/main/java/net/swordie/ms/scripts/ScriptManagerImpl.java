@@ -27,6 +27,7 @@ import net.swordie.ms.client.character.BeautyModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.HeroicPetLife;
 import net.swordie.ms.client.character.RewardPointWallet;
+import net.swordie.ms.handlers.item.ItemHandlerModule;
 import net.swordie.ms.handlers.life.ShopModule;
 import net.swordie.ms.client.character.ProgressionLog;
 import net.swordie.ms.client.character.MonsterPark;
@@ -104,8 +105,13 @@ import net.swordie.orm.dao.CharDao;
 import net.swordie.orm.dao.SworDaoFactory;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.python.core.Py;
 import org.python.core.PyDictionary;
+import org.python.core.PyException;
+import org.python.core.PySyntaxError;
+import org.python.core.PyTraceback;
 import org.python.core.PyTuple;
+import org.python.core.PyType;
 
 import javax.script.*;
 import java.io.File;
@@ -183,6 +189,8 @@ public class ScriptManagerImpl implements ScriptManager {
     private static final String SCRIPT_ENGINE_EXTENSION = ".py";
     private static final String DEFAULT_SCRIPT = "undefined";
     public static final String INTENDED_NPE_MSG = "Intended NPE by forceful script stop.";
+    private static final String SCRIPT_INFO_GONE = "its script info was stopped while it waited";
+    private static final int MAPLE_ADMINISTRATOR = 2007;
     // shared by every script thread; a null value marks a script file that doesn't exist
     private static final Map<String, CompiledScript> scriptCache = Collections.synchronizedMap(new HashMap<>());
     private static final Map<String, Boolean> scriptFileExists = new ConcurrentHashMap<>();
@@ -298,11 +306,11 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public Char getChr() {
-        var charr = chr;
-        if (charr == null && getField().getChars().size() > 0) {
-            charr = getField().getChars().get(0);
+        if (chr != null) {
+            return chr;
         }
-        return charr;
+        // a map's own scripts act for its first character; the list can empty between a size check and a get
+        return getField().getChars().stream().findFirst().orElse(null);
     }
 
     public String getScriptNameByType(ScriptType scriptType) {
@@ -314,11 +322,13 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public int getParentIDByScriptType(ScriptType scriptType) {
-        return getScriptInfoByType(scriptType) != null ? getScriptInfoByType(scriptType).getParentID() : 2007;
+        ScriptInfo si = getScriptInfoByType(scriptType);
+        return si != null ? si.getParentID() : MAPLE_ADMINISTRATOR;
     }
 
     public int getObjectIDByScriptType(ScriptType scriptType) {
-        return getScriptInfoByType(scriptType) != null ? getScriptInfoByType(scriptType).getObjectID() : 0;
+        ScriptInfo si = getScriptInfoByType(scriptType);
+        return si != null ? si.getObjectID() : 0;
     }
 
     public void startScript(int parentID, ScriptType scriptType) {
@@ -347,16 +357,28 @@ public class ScriptManagerImpl implements ScriptManager {
         startScript(parentID, objID, scriptName, scriptType, props);
     }
 
-    public synchronized void startScript(int parentID, int objID, String scriptName, ScriptType scriptType, Map<String, Object> customBindings) {
+    /** Starts the script on the script threads; false if it was refused or its reactor is gone. */
+    public boolean startScript(int parentID, int objID, String scriptName, ScriptType scriptType, Map<String, Object> customBindings) {
+        return startScript(new ScriptStart(parentID, false), objID, scriptName, scriptType, customBindings);
+    }
+
+    /** Runs a runOnPickup item's script: the item is used as it is picked up and never enters the inventory. */
+    public boolean startPickupScript(int itemID, String scriptName) {
+        return startScript(new ScriptStart(itemID, true), 0, scriptName, ScriptType.Item, null);
+    }
+
+    private synchronized boolean startScript(ScriptStart start, int objID, String scriptName, ScriptType scriptType,
+                                             Map<String, Object> customBindings) {
+        int parentID = start.parentID();
         if (refusesStart(parentID, scriptName, scriptType)) {
-            return;
+            return false;
         }
         // one lookup for the check and the binding: another player's hit can remove the reactor in between
         Life hitReactor = scriptType == ScriptType.Reactor ? getField().getLifeByObjectID(objID) : null;
         if (scriptType == ScriptType.Reactor && !(hitReactor instanceof Reactor)) {
             // the reactor was removed (another hit finished it) before this hit's script started
             log.debug(String.format("Skipped reactor script %s: reactor %d is gone", scriptName, objID));
-            return;
+            return false;
         }
         setLastActiveScriptType(scriptType);
 
@@ -372,7 +394,8 @@ public class ScriptManagerImpl implements ScriptManager {
         setStartSpeaker(parentID, scriptType);
         scriptInfo.setObjectID(objID);
         getScripts().put(scriptType, scriptInfo);
-        SCRIPT_EXECUTOR_SERVICE.execute(() -> startScript(scriptName, scriptType, bindings)); // makes the script execute async
+        SCRIPT_EXECUTOR_SERVICE.execute(() -> startScript(scriptName, scriptType, start, bindings)); // makes the script execute async
+        return true;
     }
 
     /** An NPC script speaks as its NPC; a portal script as no NPC (GMS sends template 0) until the script names one. */
@@ -576,8 +599,14 @@ public class ScriptManagerImpl implements ScriptManager {
 
     // the script type whose code runs on this thread (scripts run on pooled threads, one script at a time per thread)
     private static final ThreadLocal<ScriptType> RUNNING_SCRIPT_TYPE = new ThreadLocal<>();
-    // the file of the script whose code runs on this thread
-    private static final ThreadLocal<String> RUNNING_SCRIPT_DIR = new ThreadLocal<>();
+    // the run of the script whose code runs on this thread
+    private static final ThreadLocal<ScriptInfo> RUNNING_SCRIPT_INFO = new ThreadLocal<>();
+    // how the script running on this thread was started; a stop or dispose resets its ScriptInfo
+    private static final ThreadLocal<ScriptStart> RUNNING_SCRIPT_START = new ThreadLocal<>();
+
+    /** A script's parent id, and whether it is a runOnPickup item's script (no item in the inventory). */
+    private record ScriptStart(int parentID, boolean pickedUp) {
+    }
     // the effects of the script step running on this thread, not sent yet
     private static final ThreadLocal<List<Tuple<Char, OutPacket>>> STEP_EFFECTS = new ThreadLocal<>();
 
@@ -608,19 +637,28 @@ public class ScriptManagerImpl implements ScriptManager {
         due.forEach(effect -> effect.getLeft().write(effect.getRight()));
     }
 
-    private void startScript(String name, ScriptType scriptType, Bindings bindings) {
+    private void startScript(String name, ScriptType scriptType, ScriptStart start, Bindings bindings) {
         ScriptType outerType = RUNNING_SCRIPT_TYPE.get();
-        String outerDir = RUNNING_SCRIPT_DIR.get();
+        ScriptInfo outerInfo = RUNNING_SCRIPT_INFO.get();
+        ScriptStart outerStart = RUNNING_SCRIPT_START.get();
         List<Tuple<Char, OutPacket>> outerEffects = STEP_EFFECTS.get();
         RUNNING_SCRIPT_TYPE.set(scriptType);
+        RUNNING_SCRIPT_START.set(start);
         STEP_EFFECTS.set(new ArrayList<>());
         try {
             runScript(name, scriptType, bindings);
         } finally {
-            flushStepEffects();
-            RUNNING_SCRIPT_TYPE.set(outerType);
-            RUNNING_SCRIPT_DIR.set(outerDir);
-            STEP_EFFECTS.set(outerEffects);
+            try {
+                flushStepEffects();
+            } finally {
+                if (scriptType == ScriptType.Portal && getChr() != null) {
+                    getChr().unlockPortalArea();
+                }
+                RUNNING_SCRIPT_TYPE.set(outerType);
+                RUNNING_SCRIPT_INFO.set(outerInfo);
+                RUNNING_SCRIPT_START.set(outerStart);
+                STEP_EFFECTS.set(outerEffects);
+            }
         }
     }
 
@@ -632,25 +670,29 @@ public class ScriptManagerImpl implements ScriptManager {
         }
         sayLines = 0;
 
-        getScriptInfoByType(scriptType).setFileDir(dir);
-        RUNNING_SCRIPT_DIR.set(dir);
+        si.setFileDir(dir);
+        RUNNING_SCRIPT_INFO.set(si);
         ScriptEngine se = scriptEngine;
-        si.setInvocable((Invocable) se);
-        String script = scriptCache.containsKey(dir) ? "" : readScript(dir);
         Object[] hookTokens = null;
         String end = "returned";
+        boolean compiling = false;
         try {
-            hookTokens = net.swordie.ms.ext.ServerHooks.onScriptStart(getChr());
+            // counted as running before it stops counting as queued (a set invocable), so it never looks finished
+            hookTokens = ServerHooks.onScriptStart(getChr());
+            si.setInvocable((Invocable) se);
+            String script = scriptCache.containsKey(dir) ? "" : readScript(dir);
             var cs = scriptCache.getOrDefault(dir, null);
             if (cs == null) {
+                compiling = true;
                 long compileStart = PerfLog.start();
                 cs = ((Compilable) se).compile(script);
                 PerfLog.end("script", "compile", compileStart);
                 scriptCache.put(dir, cs);
+                compiling = false;
             }
             evalTimed(cs, bindings, name, scriptType);
         } catch (ScriptException e) {
-            end = scriptFailed(e, name, scriptType);
+            end = scriptFailed(e, name, scriptType, compiling);
         } finally {
             log.debug(String.format("Script %s (%s) ended for %s: %s", name, scriptType,
                     getChr() == null ? "-" : getChr().getName(), end));
@@ -686,7 +728,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     /** A script that threw: a dispose or a timed-out wait stops it on purpose, anything else is an error. */
-    private String scriptFailed(ScriptException e, String name, ScriptType scriptType) {
+    private String scriptFailed(ScriptException e, String name, ScriptType scriptType, boolean compiling) {
         boolean stopped = e.getMessage() != null && e.getMessage().contains(INTENDED_NPE_MSG);
         if (e.getMessage() != null && !e.getMessage().contains(INTENDED_NPE_MSG)) {
             ServerHooks.onScriptError(getChr(), name, scriptType, e.getMessage());
@@ -697,15 +739,61 @@ public class ScriptManagerImpl implements ScriptManager {
             lockInGameUI(false);
         }
         if (e.getMessage() != null && !e.getMessage().contains(INTENDED_NPE_MSG) && Server.DEBUG) {
-            log.error(String.format("Unable to compile script %s!", name));
+            String failure = failureLine(e, name, compiling);
+            log.error(failure);
             log.error("ScriptManagerImpl.runScript", e);
             if (getChr() != null) {
-                getChr().debugMessage(String.format("Unable to compile script %s!", name));
+                getChr().debugMessage(failure);
                 getChr().debugMessage(e.getMessage());
             }
             lockInGameUI(false); // so players don't get stuck if a script fails
         }
+        if (stopped && e.getMessage().contains(SCRIPT_INFO_GONE)) {
+            return "stopped (" + SCRIPT_INFO_GONE + ")";
+        }
         return stopped ? "stopped (dispose, end of chat or a wait timed out)" : "error";
+    }
+
+    /** The log line of a failed script: a parse error or a failed compile step, or the error it raised while running. */
+    static String failureLine(ScriptException e, String name, boolean compiling) {
+        if (compiling || isSyntaxError(e)) {
+            return String.format("Unable to compile script %s!", name);
+        }
+        return String.format("Script %s failed: %s", name, runtimeError(e));
+    }
+
+    private static boolean isSyntaxError(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof PySyntaxError || (t instanceof PyException pe && pe.match(Py.SyntaxError))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The Python exception type and message, and the innermost script line and function Jython reports. */
+    private static String runtimeError(ScriptException e) {
+        if (!(e.getCause() instanceof PyException pe) || pe.type == null) {
+            return e.getMessage();
+        }
+        String error;
+        if (pe.value != null && pe.value.__tojava__(Throwable.class) instanceof Throwable java) {
+            error = java.toString();
+        } else {
+            String type = pe.type instanceof PyType t ? t.getName() : String.valueOf(pe.type);
+            String value = pe.value == null || pe.value == Py.None ? "" : pe.value.__str__().toString();
+            error = value.isEmpty() ? type : type + ": " + value;
+        }
+        PyTraceback tb = pe.traceback;
+        while (tb != null && tb.tb_next instanceof PyTraceback next) {
+            tb = next;
+        }
+        if (tb == null) {
+            return e.getLineNumber() > 0 ? String.format("%s (line %d)", error, e.getLineNumber()) : error;
+        }
+        String in = tb.tb_frame != null && tb.tb_frame.f_code != null ? tb.tb_frame.f_code.co_name : null;
+        return in == null || in.equals("<module>") ? String.format("%s (line %d)", error, tb.tb_lineno)
+                : String.format("%s (line %d, in %s)", error, tb.tb_lineno, in);
     }
 
     /** After every run: its effects, the hooks, the script stopped if it is still the active one, the queued warp. */
@@ -787,7 +875,7 @@ public class ScriptManagerImpl implements ScriptManager {
                         getChr().write(ScriptMan.scriptMessage(next, next.getMessageType()));
                     } else {
                         ScriptInfo si = getScriptInfoByType(scriptType);
-                        if (isActive(scriptType)) {
+                        if (si != null && si.isActive()) {
                             switch (lastType.getResponseType()) {
                                 case Response:
                                     si.addResponse((int) response);
@@ -825,8 +913,9 @@ public class ScriptManagerImpl implements ScriptManager {
     public int getParentID() {
         int res = 0;
         for (ScriptType type : ScriptType.values()) {
-            if (getScriptInfoByType(type) != null) {
-                res = getScriptInfoByType(type).getParentID();
+            ScriptInfo si = getScriptInfoByType(type);
+            if (si != null) {
+                res = si.getParentID();
             }
         }
         return res;
@@ -854,12 +943,20 @@ public class ScriptManagerImpl implements ScriptManager {
 
     // Start of the sends/asks -----------------------------------------------------------------------------------------
 
+    /**
+     * Waits for the client's answer on the script info of that type; another script stopping it between the caller's
+     * active check and this wait (a field script of the next map ending as the player left) stops this script.
+     */
     private Object awaitAnswer(ScriptType scriptType) {
         flushStepEffects();
         if (getChr() != null) {
             getChr().answerPendingItemUse();
         }
-        return getScriptInfoByType(scriptType).awaitResponse();
+        ScriptInfo si = getScriptInfoByType(scriptType);
+        if (si == null) {
+            throw new NullPointerException(INTENDED_NPE_MSG + " " + SCRIPT_INFO_GONE);
+        }
+        return si.awaitResponse();
     }
 
     @Override
@@ -1341,10 +1438,10 @@ public class ScriptManagerImpl implements ScriptManager {
                 stop(type, false);
             }
         }
-        // a field script that warped away: the field script running now is the next map's, not the caller's
+        // a field script that warped away: the field script running now is the next map's, not the caller's, even
+        // when both maps run the same script
         ScriptInfo fieldSi = getScriptInfoByType(ScriptType.Field);
-        boolean nextMapScript = caller == ScriptType.Field && fieldSi != null && fieldSi.getFileDir() != null
-                && !fieldSi.getFileDir().equals(RUNNING_SCRIPT_DIR.get());
+        boolean nextMapScript = caller == ScriptType.Field && fieldSi != null && fieldSi != RUNNING_SCRIPT_INFO.get();
         if (getLastActiveScriptType() == ScriptType.Field && !sceneRunning && !nextMapScript) {
             // a portal or npc script whose warp started a field script (a boss intro) must not stop that one
             // only fields are able to stop themselves, otherwise things like npcs would stop field scripts
@@ -1399,7 +1496,7 @@ public class ScriptManagerImpl implements ScriptManager {
         }
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.job, chr.getJob());
-        chr.write(WvsContext.statChanged(stats, chr.getSubJob()));
+        chr.write(WvsContext.statChanged(chr, stats, chr.getSubJob()));
         if (sp > 0) {
             lastAdvancement = new ScriptAdvancement(chr.getJob(), Thread.currentThread(), System.currentTimeMillis());
         }
@@ -1455,7 +1552,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setSpToCurrentJob(amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.sp, getChr().getAvatarData().getCharacterStat().getExtendSP());
-        getChr().write(WvsContext.statChanged(stats));
+        getChr().write(WvsContext.statChanged(getChr(), stats));
     }
 
     @Override
@@ -1469,7 +1566,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setStat(Stat.ap, (short) amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.ap, (short) amount);
-        getChr().write(WvsContext.statChanged(stats));
+        getChr().write(WvsContext.statChanged(getChr(), stats));
     }
 
     @Override
@@ -1477,7 +1574,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setStat(Stat.str, amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.str, amount);
-        getChr().write(WvsContext.statChanged(stats));
+        getChr().write(WvsContext.statChanged(getChr(), stats));
     }
 
     @Override
@@ -1485,7 +1582,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setStat(Stat.inte, amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.inte, amount);
-        getChr().write(WvsContext.statChanged(stats));
+        getChr().write(WvsContext.statChanged(getChr(), stats));
     }
 
     @Override
@@ -1493,7 +1590,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setStat(Stat.dex, amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.dex, amount);
-        getChr().write(WvsContext.statChanged(stats));
+        getChr().write(WvsContext.statChanged(getChr(), stats));
     }
 
     @Override
@@ -1501,7 +1598,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setStat(Stat.luk, amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.luk, amount);
-        getChr().write(WvsContext.statChanged(stats));
+        getChr().write(WvsContext.statChanged(getChr(), stats));
     }
 
     public void addMaxHP(int amount) {
@@ -1515,7 +1612,7 @@ public class ScriptManagerImpl implements ScriptManager {
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.mhp, amount);
         stats.put(Stat.hp, amount);
-        getChr().write(WvsContext.statChanged(stats));
+        getChr().write(WvsContext.statChanged(getChr(), stats));
     }
 
     public void addMaxMP(int amount) {
@@ -1529,7 +1626,7 @@ public class ScriptManagerImpl implements ScriptManager {
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.mmp, amount);
         stats.put(Stat.mp, amount);
-        getChr().write(WvsContext.statChanged(stats));
+        getChr().write(WvsContext.statChanged(getChr(), stats));
     }
 
     /**
@@ -1589,10 +1686,14 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public void giveExp(long expGiven) {
+        Char chr = getChr();
+        if (chr == null) {
+            return;
+        }
         if (RUNNING_SCRIPT_TYPE.get() == ScriptType.Quest) {
-            getChr().addQuestExp(expGiven);
+            chr.addQuestExp(expGiven);
         } else {
-            getChr().addExp(expGiven);
+            chr.addExp(expGiven);
         }
     }
 
@@ -1713,13 +1814,19 @@ public class ScriptManagerImpl implements ScriptManager {
         }
     }
 
+    /** The mount skill (ItemInfo.getMountSkillId) of the item whose script runs; 0 when there is none. */
     public int getSkillByItem() {
-        return getSkillByItem(getParentID());
+        return getSkillByItem(runningItemID());
     }
 
     public int getSkillByItem(int itemId) {
         ItemInfo itemInfo = ItemData.getItemInfoByID(itemId);
-        return itemInfo.getSkillId();
+        return itemInfo == null ? 0 : itemInfo.getMountSkillId();
+    }
+
+    /** Why the running item's mount coupon can't give skillId (ItemHandlerModule.whyMountUnavailable), or null */
+    public String whyMountUnavailable(int skillId) {
+        return ItemHandlerModule.whyMountUnavailable(runningItemID(), skillId);
     }
 
     public boolean hasSkill(int skillId) {
@@ -1735,7 +1842,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setStatAndSendPacket(Stat.level, level);
         getChr().setStatAndSendPacket(Stat.exp, 0);
         getChr().getJobHandler().handleLevelUp();
-        getField().broadcastPacket(UserRemote.effect(getChr().getId(), Effect.levelUpEffect()));
+        getField().broadcastPacket(UserRemote.effect(getChr().getId(), Effect.levelUpEffect()), getChr());
     }
 
     public void addLevel(int level) {
@@ -1746,7 +1853,7 @@ public class ScriptManagerImpl implements ScriptManager {
             stats.put(Stat.level, i);
             stats.put(Stat.exp, (long) 0);
             ContentsGuideRewards.send(getChr());
-            getChr().write(WvsContext.statChanged(stats));
+            getChr().write(WvsContext.statChanged(getChr(), stats));
             getChr().getOrCreateJobHandler().handleLevelUp();
             getField().broadcastPacket(UserRemote.effect(getChr().getId(), Effect.levelUpEffect()), getChr());
         }
@@ -1803,9 +1910,35 @@ public class ScriptManagerImpl implements ScriptManager {
     /** @return whether a script has the UI locked right now (a cutscene or direction scene) */
     public boolean isUiLocked() {
         if (uiLocked && getChr() != null && !isInDirectionMode()) {
-            uiLocked = false; // the field changed: the client's direction mode ended with it
+            uiLocked = false; // the field changed: endSceneOnFieldLeave ended the client's direction mode
         }
         return uiLocked;
+    }
+
+    /**
+     * The character leaves a field: a script's direction mode ends before the SET_FIELD (and the stand-alone mode of a
+     * UI lock with it), as GMS v272 ends it on every map change; the 272 client keeps both through a SET_FIELD. A
+     * scene of the left field waiting on the player stops, its dialog and the rest of the scene are gone.
+     */
+    public void endSceneOnFieldLeave(int leftFieldId) {
+        Char chr = getChr();
+        if (chr == null || (!uiLocked && directionModeField == NO_DIRECTION_MODE)) {
+            return;
+        }
+        boolean standAlone = uiLocked && !sceneSkipping;
+        uiLocked = false;
+        sceneSkipping = false;
+        markDirectionMode(false);
+        chr.write(UserLocal.setInGameDirectionMode(false, true, false));
+        if (standAlone) {
+            chr.write(UserLocal.setStandAloneMode(false));
+        }
+        for (ScriptType type : List.of(ScriptType.Field, ScriptType.FirstEnterField)) {
+            ScriptInfo si = getScriptInfoByType(type);
+            if (si != null && si.isActive() && si.isWaiting() && si.getParentID() == leftFieldId) {
+                stop(type, false);
+            }
+        }
     }
 
     /**
@@ -1980,7 +2113,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void progressMessageFont(ProgressMessageFontType fontType, int fontSize, ProgressMessageColourType colour, int fadeOutDelay, String msg) {
-        getChr().write(UserPacket.progressMessageFont(fontType, fontSize, colour, fadeOutDelay, msg));
+        writeToChr(UserPacket.progressMessageFont(fontType, fontSize, colour, fadeOutDelay, msg));
     }
 
     public void progressMessageFont(String msg) {
@@ -2089,7 +2222,8 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void warp(int fieldId, int portalId, boolean executeAfterScript, boolean instanceField) {
-        int landing = StorySkipModule.landingField(getChr(), fieldId);
+        Char chr = getChr();
+        int landing = StorySkipModule.landingField(chr, fieldId);
         if (landing != fieldId) {
             fieldId = landing;
             portalId = 0;
@@ -2101,7 +2235,7 @@ public class ScriptManagerImpl implements ScriptManager {
             // (a boss death script run outside its boss map) just stops
             log.warn(type + " script warp to missing field " + fieldId);
             if (type == ScriptType.Portal) {
-                getChr().chatMessage(SystemNotice, "This way is closed.");
+                chr.chatMessage(SystemNotice, "This way is closed.");
             }
             return;
         }
@@ -2110,8 +2244,8 @@ public class ScriptManagerImpl implements ScriptManager {
             fti.setFieldId(fieldId);
             fti.setPortal(portalId);
             fti.setIsInstanceField(instanceField);
-        } else {
-            getChr().warp(fieldId, portalId);
+        } else if (chr != null) {
+            chr.warp(fieldId, portalId);
         }
     }
 
@@ -2245,18 +2379,35 @@ public class ScriptManagerImpl implements ScriptManager {
         chr.warp(target);
     }
 
-    /** arrival: the maps where the fight's helper starts (null: the fight map) */
-    private record WaitingRoom(int room, int fight, int go, int clock, String name, int[] arrival, String entryLine) {
+    /** arrival: the maps where the fight's helper starts (null: the fight map); practiceClock 0: clock */
+    private record WaitingRoom(int room, int fight, int go, int clock, String name, int[] arrival, String entryLine,
+                               int practiceClock, boolean elapsed) {
+        int fightClock(boolean practice) {
+            return practice && practiceClock > 0 ? practiceClock : clock;
+        }
     }
 
-    private static final java.util.Map<String, String> ENTRY_LINES = java.util.Map.of("Awakener",
-            "#r* If no Awakener has been designated upon entry, the party leader will be selected as the Awakener.");
+    /** GMS breaks the line with a lone \r (272 End Bosses 18:40:11.213). */
+    static final Map<String, String> ENTRY_LINES = Map.of("Awakener",
+            "\r#r* If no Awakener has been designated upon entry, the party leader will be selected as the Awakener.");
 
     /** resources/data/boss-waiting-rooms.tsv: GMS waiting rooms (fieldType 421) */
     private static final java.util.function.Supplier<List<WaitingRoom>> BOSS_WAITING_ROOMS =
             net.swordie.ms.loaders.DataTable.cached("boss-waiting-rooms", t -> t.rows().stream()
                     .map(r -> new WaitingRoom(r.i("room"), r.i("fight"), r.i("go"), r.i("clock"), r.str("name").trim(),
-                            r.has("arrival") ? r.ints("arrival") : null, r.has("entry_line") ? ENTRY_LINES.get(r.str("entry_line").trim()) : null)).toList());
+                            r.has("arrival") ? r.ints("arrival") : null, r.has("entry_line") ? ENTRY_LINES.get(r.str("entry_line").trim()) : null,
+                            r.i("practice_clock", 0), r.i("elapsed", 0) == 1)).toList());
+
+    /** @return the fight clock (s) a party leaves this waiting room with, 0 when it is no known waiting room */
+    public static int waitingRoomFightClock(int room, boolean practice) {
+        return BOSS_WAITING_ROOMS.get().stream().filter(w -> w.room() == room).findFirst()
+                .map(w -> w.fightClock(practice)).orElse(0);
+    }
+
+    /** @return whether this waiting room shows its own clock as the elapsed fight timer on entry (Damien) */
+    public static boolean waitingRoomShowsElapsedClock(int room) {
+        return BOSS_WAITING_ROOMS.get().stream().anyMatch(w -> w.room() == room && w.elapsed());
+    }
 
     /** resources/data/gollux-maps.tsv: Gollux's maps for the mini map */
     private static final java.util.function.Supplier<List<Integer>> GOLLUX_MAPS =
@@ -2270,7 +2421,8 @@ public class ScriptManagerImpl implements ScriptManager {
         }
         for (WaitingRoom room : BOSS_WAITING_ROOMS.get()) {
             if (room.room() == getFieldID()) {
-                sendIntoFight(chr, instance, room.fight(), room.go(), room.clock(), room.name(), room.arrival(), room.entryLine());
+                sendIntoFight(chr, instance, room.fight(), room.go(), room.fightClock(chr.isBossPractice()), room.name(),
+                        room.arrival(), room.entryLine());
                 return true;
             }
         }
@@ -2285,6 +2437,44 @@ public class ScriptManagerImpl implements ScriptManager {
         return false;
     }
 
+    /** GMS v272 asks every waiting room's entry question with parameter 0x10 (272 End Bosses 18:36:10.051, 4.txt 17:42:41.273). */
+    static final short BOSS_ENTRY_PARAM = 0x10;
+    /** An NPC asking (Adobis, 2016 Channel 1 20:25:50.369) speaks with type 4, the ptBossIn portal (no NPC) with 8. */
+    static final byte BOSS_ENTRY_NPC_SPEAKER_TYPE = 4;
+    static final byte BOSS_ENTRY_PORTAL_SPEAKER_TYPE = 8;
+    static final byte BOSS_ENTRY_COLOR = 0;
+
+    /** The waiting room's entry question; the party goes in on Yes. The dialog's look is put back afterwards. */
+    public boolean askBossEntry(String name) {
+        return askBossEntry(name, null);
+    }
+
+    private boolean askBossEntry(String name, String entryLine) {
+        NpcScriptInfo nsi = getNpcScriptInfo();
+        byte speakerType = nsi.getSpeakerType();
+        short param = nsi.getParam();
+        byte color = nsi.getColor();
+        setBossEntryLook(nsi, getLastActiveScriptType() == ScriptType.Npc);
+        try {
+            return sendAskYesNo(bossEntryQuestion(name, entryLine));
+        } finally {
+            nsi.setSpeakerType(speakerType);
+            nsi.setParam(param);
+            nsi.setColor(color);
+        }
+    }
+
+    static void setBossEntryLook(NpcScriptInfo nsi, boolean npcAsks) {
+        nsi.setSpeakerType(npcAsks ? BOSS_ENTRY_NPC_SPEAKER_TYPE : BOSS_ENTRY_PORTAL_SPEAKER_TYPE);
+        nsi.setParam(BOSS_ENTRY_PARAM);
+        nsi.setColor(BOSS_ENTRY_COLOR);
+    }
+
+    static String bossEntryQuestion(String name, String entryLine) {
+        return "#b#e<Boss Battle Map Entry>#n#k\r\n\r\nEverything is ready. #k#nDo you want to begin the " + name
+                + " battle?" + (entryLine == null ? "" : entryLine);
+    }
+
     public static final String WR_FIGHT_MAP_KEY = "wrFightMap";
     public static final String WR_FIGHT_CLOCK_KEY = "wrFightClock";
     public static final String WR_FIGHT_NAME_KEY = "wrFightName";
@@ -2297,8 +2487,7 @@ public class ScriptManagerImpl implements ScriptManager {
             return;
         }
         int from = getFieldID();
-        if (sendAskYesNo("#b#e<Boss Battle Map Entry>#n#k\r\n\r\nEverything is ready. #k#nDo you want to begin the "
-                + name + " battle?" + (entryLine == null ? "" : entryLine))) {
+        if (askBossEntry(name, entryLine)) {
             // the answered question would otherwise still count as open and refuse the intro's skip button
             getNpcScriptInfo().reset();
             // the waiting room has no helper: from here the instance is the fight's, as if entered directly
@@ -2306,12 +2495,7 @@ public class ScriptManagerImpl implements ScriptManager {
             instance.setInstanceHelper(null);
             var helper = net.swordie.ms.world.field.instance.instancehelper.InstanceHelperFactory
                     .getHelperByInstance(instance);
-            instance.setTimeout(clock);
-            for (Char member : new java.util.ArrayList<>(instance.getChars())) {
-                if (member.getFieldID() == from) {
-                    member.warp(goMap);
-                }
-            }
+            instance.moveToFight(from, goMap, clock);
             if (helper != null) {
                 if (goMap == fightMap) {
                     helper.setup(instance);
@@ -2420,14 +2604,18 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     private void warpInstance(int fieldId, boolean in, int portalId, boolean partyAllowed) {
-        getChr().getBossInfo().reset();
+        Char chr = getChr();
+        if (chr == null) {
+            return;
+        }
+        chr.getBossInfo().reset();
 
         Instance instance;
         if (in) {
             // warp party in if there is a party and party is allowed, solo instance otherwise
-            Party party = getChr().getParty();
+            Party party = chr.getParty();
             if (party == null || !partyAllowed) {
-                instance = new Instance(getChr());
+                instance = new Instance(chr);
             } else {
                 instance = new Instance(party);
             }
@@ -2450,12 +2638,12 @@ public class ScriptManagerImpl implements ScriptManager {
                 instance.markBossRun(bossLimit);
             }
         } else {
-            instance = getChr().getInstance();
+            instance = chr.getInstance();
             stopEvents();
             if (instance == null) {
                 // no info, just warp them
-                getChr().setDeathCount(-1);
-                getChr().warp(fieldId, portalId);
+                chr.setDeathCount(-1);
+                chr.warp(fieldId, portalId);
             } else {
 
                 // remove chr from eligible instance members
@@ -2469,7 +2657,7 @@ public class ScriptManagerImpl implements ScriptManager {
                     forcedReturnPortal = instance.getForcedReturnPortalId();
                 }
 
-                instance.removeChar(getChr(), forcedReturn, forcedReturnPortal, true, true);
+                instance.removeChar(chr, forcedReturn, forcedReturnPortal, true, true);
             }
         }
     }
@@ -2556,15 +2744,24 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public int getAmountOfMobsInField(int fieldId) {
-        var field = getChr().getOrCreateFieldByCurrentInstanceType(fieldId);
-        return field.getMobs().size();
+        Field field = fieldOfInstance(fieldId);
+        return field == null ? 0 : field.getMobs().size();
     }
 
     public int getAmountOfMobsInField(int fieldId, int templateId) {
-        var field = getChr().getOrCreateFieldByCurrentInstanceType(fieldId);
-        return (int) field.getMobs().stream()
+        Field field = fieldOfInstance(fieldId);
+        return field == null ? 0 : (int) field.getMobs().stream()
                 .filter(m -> m.getTemplateId() == templateId)
                 .count();
+    }
+
+    /** The map in the character's instance; with no character, only the script's own map. */
+    private Field fieldOfInstance(int fieldId) {
+        Char chr = getChr();
+        if (chr != null) {
+            return chr.getOrCreateFieldByCurrentInstanceType(fieldId);
+        }
+        return getField() != null && getField().getId() == fieldId ? getField() : null;
     }
 
     public void killMobs() {
@@ -2677,7 +2874,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void onLayer(int duration, String key, int x, int y, int z, String origin, int org, boolean postRender, int idk, boolean repeat) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.onOffLayer(0, duration, key, x, y, z, origin, org, postRender, idk, repeat)));
+        writeToChr(FieldPacket.fieldEffect(FieldEffect.onOffLayer(0, duration, key, x, y, z, origin, org, postRender, idk, repeat)));
     }
 
     public void moveLayer(int duration, String key, int x, int y) {
@@ -2685,7 +2882,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void offLayer(int duration, String key, boolean repeat) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.onOffLayer(2, duration, key, 0, 0, 0, null, 0, false, 0, repeat)));
+        writeToChr(FieldPacket.fieldEffect(FieldEffect.onOffLayer(2, duration, key, 0, 0, 0, null, 0, false, 0, repeat)));
     }
 
     public void spineScreen(boolean binary, boolean loop, boolean postRender, int endDelay, String path,
@@ -2850,7 +3047,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void changeFoothold(String footholdName, boolean show, int x, int y) {
-        getChr().getField().broadcastPacket(FieldPacket.footholdAppear(footholdName, show, new Position(x, y)));
+        getField().broadcastPacket(FieldPacket.footholdAppear(footholdName, show, new Position(x, y)));
     }
 
     public void createFallingCatcher(String templateStr, int hpR, int amount, int chance) {
@@ -3114,7 +3311,7 @@ public class ScriptManagerImpl implements ScriptManager {
     /** The NPC plays one of its actions once. */
     public void playNpcActionOnce(int npcTemplateId, String actionName) {
         if (getField().getLifeByTemplateId(npcTemplateId) instanceof Npc npc) {
-            getChr().write(NpcPool.npcSetSpecialAction(npc.getObjectId(), actionName, 0, false));
+            writeToChr(NpcPool.npcSetSpecialAction(npc.getObjectId(), actionName, 0, false));
         }
     }
 
@@ -3131,7 +3328,7 @@ public class ScriptManagerImpl implements ScriptManager {
             log.debug(String.format("[showNpcSpecialActionByObjectId] npc %d is null or not an instance of Npc", npcObjId));
             return;
         }
-        getChr().write(NpcPool.npcSetSpecialAction(life.getObjectId(), effectName, duration));
+        writeToChr(NpcPool.npcSetSpecialAction(life.getObjectId(), effectName, duration));
     }
 
     /** The NPC plays the actions in order, each for its time in ms; -1 on the last keeps it in that action. */
@@ -3530,7 +3727,10 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public void chatRed(String text) {
-        getChr().chatMessage(SystemNotice, text);
+        Char chr = getChr();
+        if (chr != null) {
+            chr.chatMessage(SystemNotice, text);
+        }
     }
 
     @Override
@@ -3542,9 +3742,20 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().write(WvsContext.message(MessagePacket.systemMessage(message)));
     }
 
+    /** Sends the packet to the script's character; a map's own script may have none left in the map. */
+    private void writeToChr(OutPacket packet) {
+        Char chr = getChr();
+        if (chr != null) {
+            chr.write(packet);
+        }
+    }
+
     @Override
     public void chatScript(String text) {
-        getChr().chatScriptMessage(text);
+        Char chr = getChr();
+        if (chr != null) {
+            chr.chatScriptMessage(text);
+        }
     }
 
     public void showWeatherNotice(String text, WeatherEffNoticeType type) {
@@ -3583,7 +3794,11 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public void giveItem(int id, int quantity) {
-        getChr().addItemToInventory(id, quantity, FileTime.MAX_TIME(), false);
+        Char chr = getChr();
+        if (chr == null) {
+            return;
+        }
+        chr.addItemToInventory(id, quantity, FileTime.MAX_TIME(), false);
         showQuestItemEffect(id, quantity);
     }
 
@@ -3666,6 +3881,22 @@ public class ScriptManagerImpl implements ScriptManager {
             chr.getField().broadcastPacket(UserRemote.effect(chr.getId(), Effect.questCompleteEffect()), chr);
         }
         writeStepEffect(chr, UserPacket.effect(Effect.questCompleteEffect()), false);
+    }
+
+    /** Gives the item with no effect of its own, for a script that shows it (showQuestItemEffectAfterLine); days 0 never expire. */
+    public void giveItemWithoutEffect(int id, int quantity, int days) {
+        FileTime expire = days > 0
+                ? FileTime.fromEpochMillis(System.currentTimeMillis() + TimeUnit.DAYS.toMillis(days)) : FileTime.MAX_TIME();
+        getChr().addItemToInventory(id, quantity, expire, false);
+    }
+
+    /** One quest item effect for [item, quantity] pairs (negative for items taken), after the next dialog line, in an item script too. */
+    public void showQuestItemEffectAfterLine(List<List<Integer>> items) {
+        List<Tuple<Integer, Integer>> shown = new ArrayList<>();
+        for (List<Integer> item : items) {
+            shown.add(new Tuple<>(item.get(0), item.get(1)));
+        }
+        writeStepEffect(getChr(), UserPacket.effect(Effect.gainQuestItem(shown)), false);
     }
 
     public void showQuestItemsEffect(List<Integer> ids) {
@@ -3756,8 +3987,37 @@ public class ScriptManagerImpl implements ScriptManager {
         return getQuantityOfItem(id) >= quantity;
     }
 
+    /** Uses up one of the item whose script runs, also when a stop or dispose already ended that script's info. */
     public void consumeItem() {
-        consumeItem(getScriptInfoByType(ScriptType.Item).getParentID());
+        ScriptStart start = runningItemStart();
+        if (start != null && start.pickedUp()) {
+            return; // used as it was picked up: there is no stack to take from
+        }
+        int itemID = runningItemID();
+        if (itemID == 0 || consumeItem(itemID, 1) == 0) {
+            log.warn(String.format("consumeItem() took no item %d from %s (running %s)", itemID,
+                    getChr() == null ? "-" : getChr().getId(), RUNNING_SCRIPT_TYPE.get()));
+            throw new NullPointerException(INTENDED_NPE_MSG); // nothing taken: the script must not give its reward
+        }
+    }
+
+    /** Whether the running Item script is a runOnPickup item's, used as it was picked up. */
+    public boolean isRunOnPickup() {
+        ScriptStart start = runningItemStart();
+        return start != null && start.pickedUp();
+    }
+
+    private ScriptStart runningItemStart() {
+        return RUNNING_SCRIPT_TYPE.get() == ScriptType.Item ? RUNNING_SCRIPT_START.get() : null;
+    }
+
+    private int runningItemID() {
+        ScriptStart start = runningItemStart();
+        if (start != null) {
+            return start.parentID();
+        }
+        ScriptInfo si = getScriptInfoByType(ScriptType.Item);
+        return si == null ? 0 : si.getParentID();
     }
 
     @Override
@@ -3767,13 +4027,19 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public int consumeItem(int itemID, int amount) {
+        int taken = consumeItemWithoutEffect(itemID, amount);
+        if (taken > 0) {
+            showQuestItemEffect(itemID, -taken);
+        }
+        return taken;
+    }
+
+    /** Takes up to amount of the item with no effect of its own, for a script that shows it (showQuestItemEffectAfterLine); the count taken. */
+    public int consumeItemWithoutEffect(int itemID, int amount) {
         int had = heldQuantity(itemID);
         getChr().consumeItem(itemID, amount, false);
         int taken = had - heldQuantity(itemID);
         getChr().giveUseCharmExp(itemID, taken); // coupons used by a script (e.g. a hair salon)
-        if (taken > 0) {
-            showQuestItemEffect(itemID, -taken);
-        }
         return taken;
     }
 
@@ -3919,12 +4185,17 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public boolean completeQuestNoCheck(int questID) {
-        return getChr().getQuestManager().completeQuest(questID);
+        Char chr = getChr();
+        return chr != null && chr.getQuestManager().completeQuest(questID);
     }
 
     @Override
     public void completeQuestNoRewards(int id) {
-        QuestManager qm = getChr().getQuestManager();
+        Char chr = getChr();
+        if (chr == null) {
+            return;
+        }
+        QuestManager qm = chr.getQuestManager();
         Quest quest = qm.getQuestById(id);
         boolean fresh = quest == null;
         if (fresh) {
@@ -3945,14 +4216,22 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public void startQuestNoCheck(int id) {
-        QuestManager qm = getChr().getQuestManager();
+        Char chr = getChr();
+        if (chr == null) {
+            return;
+        }
+        QuestManager qm = chr.getQuestManager();
         qm.addQuest(QuestData.createQuestFromId(id));
 //        chr.chatMessage(String.format("Quest %d started by startQuestNoCheck", id));
     }
 
     @Override
     public void startQuest(int id) {
-        QuestManager qm = getChr().getQuestManager();
+        Char chr = getChr();
+        if (chr == null) {
+            return;
+        }
+        QuestManager qm = chr.getQuestManager();
         if (qm.canStartQuestFromScript(id)) {
             qm.addQuest(QuestData.createQuestFromId(id));
         } else if (refusalDue(id)) {
@@ -3985,12 +4264,14 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public boolean hasQuest(int id) {
-        return getChr().getQuestManager().hasQuestInProgress(id);
+        Char chr = getChr();
+        return chr != null && chr.getQuestManager().hasQuestInProgress(id);
     }
 
     @Override
     public boolean hasQuestCompleted(int id) {
-        return getChr().getQuestManager().hasQuestCompleted(id);
+        Char chr = getChr();
+        return chr != null && chr.getQuestManager().hasQuestCompleted(id);
     }
 
     /**
@@ -4180,6 +4461,9 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void createQuestWithQRValue(Char character, int questId, String qrValue, boolean ex) {
+        if (character == null) {
+            return;
+        }
         QuestManager qm = character.getQuestManager();
         Quest quest = qm.getQuestById(questId);
         if (quest == null && ex) {
@@ -4212,7 +4496,8 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public String getQRValue(int questId, String questKey) {
-        Quest quest = getChr().getQuestManager().getQuestById(questId);
+        Char chr = getChr();
+        Quest quest = chr == null ? null : chr.getQuestManager().getQuestById(questId);
         if (quest == null) {
             return "";
         }
@@ -4220,7 +4505,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public String getQRValue(Char chr, int questId) {
-        Quest quest = chr.getQuestManager().getQuestById(questId);
+        Quest quest = chr == null ? null : chr.getQuestManager().getQuestById(questId);
         if (quest == null) {
             return "";
         }
@@ -4247,21 +4532,12 @@ public class ScriptManagerImpl implements ScriptManager {
 
     /** Several keys of a quest-ex record in one message, as GMS sends the keys it changes together. */
     public void setQuestEx(int questId, Map<?, ?> values) {
-        QuestManager qm = getChr().getQuestManager();
-        Quest quest = qm.getQuestById(questId);
-        if (quest == null) {
-            quest = qm.newExRecord(questId);
+        Char chr = getChr();
+        if (chr == null) {
+            return;
         }
-        if (quest.keepsExBesideRecord()) {
-            quest.putPropertiesEx(values);
-        } else {
-            Map<String, String> properties = quest.getProperties();
-            properties.clear();
-            quest.convertQRValueToProperties();
-            values.forEach((key, value) -> properties.put(String.valueOf(key), String.valueOf(value)));
-            quest.setQRValueToProperties();
-        }
-        getChr().write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
+        Quest quest = chr.getQuestManager().putExKeys(questId, values);
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
     }
 
     public void setQRValue(int questId, String qrValue, boolean ex) {
@@ -4269,6 +4545,9 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void setQRValue(Char chr, int questId, String qrValue, boolean ex) {
+        if (chr == null) {
+            return;
+        }
         Quest quest = chr.getQuestManager().getQuestById(questId);
         if (quest == null && ex) {
             quest = chr.getQuestManager().newExOnlyRecord(questId);
@@ -4365,7 +4644,8 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public boolean isComplete(int questID) {
-        return getChr().getQuestManager().isComplete(questID);
+        Char chr = getChr();
+        return chr != null && chr.getQuestManager().isComplete(questID);
     }
 
     // Arcane River story skip (Chief Legato, see ArcaneRiverSkipModule) ---------------------------------------------
@@ -4490,15 +4770,19 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void updateQRValue(int questId, boolean ex) {
-        Quest quest = getChr().getQuestManager().getQuestById(questId);
+        Char chr = getChr();
+        if (chr == null) {
+            return;
+        }
+        Quest quest = chr.getQuestManager().getQuestById(questId);
         if (quest == null) {
             log.error(String.format("The user does not have the quest %d.", questId));
             return;
         }
         if (ex) {
-            getChr().write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
+            chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
         } else {
-            getChr().write(WvsContext.message(MessagePacket.questRecordMessage(quest)));
+            chr.write(WvsContext.message(MessagePacket.questRecordMessage(quest)));
         }
     }
 
@@ -4563,8 +4847,12 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void setDeathCount2(int deathCount) {
-        Instance info = getChr().getInstance();
-        for (Char chr : info == null ? List.of(getChr()) : info.getChars()) {
+        Char owner = getChr();
+        if (owner == null) {
+            return;
+        }
+        Instance info = owner.getInstance();
+        for (Char chr : info == null ? List.of(owner) : info.getChars()) {
             chr.startDeathCounter(deathCount);
         }
     }
@@ -5000,9 +5288,10 @@ public class ScriptManagerImpl implements ScriptManager {
         if (sceneSkipping) {
             return;
         }
-        var lastActiveScriptType = getLastActiveScriptType();
-        if (isActive(lastActiveScriptType)) {
-            getScriptInfoByType(lastActiveScriptType).awaitResponse(delay);
+        ScriptType type = getLastActiveScriptType();
+        ScriptInfo si = type == null ? null : getScriptInfoByType(type);
+        if (si != null && si.isActive()) {
+            si.awaitResponse(delay);
         }
     }
 
@@ -5090,7 +5379,7 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public void hideUser(boolean hide) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.vansheeMode(hide)));
+        writeToChr(UserLocal.inGameDirectionEvent(InGameDirectionEvent.vansheeMode(hide)));
     }
 
     public void showEffect(String path, int duration, int x, int y) {
@@ -5099,11 +5388,11 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public void showEffect(String path, int duration, int x, int y, int z, int npcIdForExtend, boolean onUser, int idk2) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.effectPlay(path, duration, new Position(x, y), z, npcIdForExtend, onUser, idk2)));
+        writeToChr(UserLocal.inGameDirectionEvent(InGameDirectionEvent.effectPlay(path, duration, new Position(x, y), z, npcIdForExtend, onUser, idk2)));
     }
 
     public void showEffectOnPosition(String path, int duration, int x, int y) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.effectPlay(path, duration,
+        writeToChr(UserLocal.inGameDirectionEvent(InGameDirectionEvent.effectPlay(path, duration,
                 new Position(x, y), 0, 1, false, 0)));
     }
 
@@ -5184,12 +5473,13 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void createClock(int hours, int minutes, int seconds) {
-        getChr().write(FieldPacket.clock(ClockPacket.hmsClock((byte) hours, (byte) minutes, (byte) seconds)));
-        addEvent(EventManager.addEvent(this::removeClock, seconds + minutes * 60 + hours * 3600, TimeUnit.SECONDS));
+        int total = (int) (TimeUnit.HOURS.toSeconds(hours) + TimeUnit.MINUTES.toSeconds(minutes) + seconds);
+        writeToChr(FieldPacket.clock(ClockPacket.secondsClock(total))); // a countdown; type 1 is a time of day and the client throws on seconds past 59
+        addEvent(EventManager.addEvent(this::removeClock, total, TimeUnit.SECONDS));
     }
 
     public void removeClock() {
-        getChr().write(FieldPacket.clock(ClockPacket.removeClock()));
+        writeToChr(FieldPacket.clock(ClockPacket.removeClock()));
     }
 
     public void createDojoClock(int seconds) {
@@ -5219,8 +5509,9 @@ public class ScriptManagerImpl implements ScriptManager {
 
     public long getCurClockTimeSec() {
         long seconds = -1;
-        if (getChr().getInstance().getClockPacket() != null) {
-            long time = getChr().getInstance().getClockPacket().getCurDuration();
+        Instance instance = getChr() == null ? null : getChr().getInstance();
+        if (instance != null && instance.getClockPacket() != null) {
+            long time = instance.getClockPacket().getCurDuration();
             seconds = (time / 1000);
         }
         return seconds;
@@ -5265,7 +5556,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void removeBlowWeather() {
-        getChr().write(FieldPacket.removeBlowWeather());
+        writeToChr(FieldPacket.removeBlowWeather());
     }
 
     public void blowWeather(int itemID, String message) {
@@ -5278,7 +5569,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }// default
 
     public void playSound(String sound, int vol) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.playSound(sound, vol)));
+        writeToChr(FieldPacket.fieldEffect(FieldEffect.playSound(sound, vol)));
     }
 
     public void blind(int enable, int x, int color, int time) {
@@ -5320,16 +5611,16 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public void showEffect(String dir, int placement, int delay) {
-        getChr().write(UserPacket.effect(Effect.effectFromWZ(dir, false, delay, placement, 0)));
+        writeToChr(UserPacket.effect(Effect.effectFromWZ(dir, false, delay, placement, 0)));
     }
 
     /** An effect over the character for durationMS (GMS tutorial guides, e.g. UI/tutorial.img/Erel/skill). */
     public void avatarOrientedRepeat(String effectPath, int durationMS) {
-        getChr().write(UserPacket.effect(Effect.avatarOrientedRepeat(effectPath, durationMS, 0)));
+        writeToChr(UserPacket.effect(Effect.avatarOrientedRepeat(effectPath, durationMS, 0)));
     }
 
     public void avatarOriented(String effectPath) {
-        getChr().write(UserPacket.effect(Effect.avatarOriented(effectPath)));
+        writeToChr(UserPacket.effect(Effect.avatarOriented(effectPath)));
     }
 
     public void reservedEffect(String effectPath) {
@@ -5361,7 +5652,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void playExclSoundWithDownBGM(String soundPath, int volume) {
-        getChr().write(UserPacket.effect(Effect.playExclSoundWithDownBGM(soundPath, volume)));
+        writeToChr(UserPacket.effect(Effect.playExclSoundWithDownBGM(soundPath, volume)));
     }
 
     public void blindEffect(boolean blind) {
@@ -6065,7 +6356,10 @@ public class ScriptManagerImpl implements ScriptManager {
 
     // San Commerci | Voyage
     public void finishVoyageHorde() {
-        Voyage.finishHorde(getChr());
+        Char chr = getChr();
+        if (chr != null) {
+            Voyage.finishHorde(chr);
+        }
     }
 
 

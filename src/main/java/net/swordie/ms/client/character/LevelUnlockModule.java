@@ -253,7 +253,7 @@ public final class LevelUnlockModule {
         esp.setSpToJobLevel(3, unspent + missing);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.sp, esp);
-        chr.write(WvsContext.statChanged(stats));
+        chr.write(WvsContext.statChanged(chr, stats));
         chr.chatMessage(ChatType.SystemNotice, String.format("You received %d 3rd job SP your class was missing.",
                 missing));
         log.info(String.format("[SP] %s got %d missing 3rd job SP", chr.getName(), missing));
@@ -266,7 +266,7 @@ public final class LevelUnlockModule {
         var cs = chr.getAvatarData().getCharacterStat();
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.sp, JobConstants.isExtendSpJob(chr.getJob()) ? cs.getExtendSP() : (short) cs.getSp());
-        chr.write(WvsContext.statChanged(stats));
+        chr.write(WvsContext.statChanged(chr, stats));
         log.info(String.format("[SP] %s: SP no skill could take was removed", chr.getName()));
     }
 

@@ -118,7 +118,7 @@ public final class DimensionalMissions {
     }
 
     /** Only the COMPLETE record, as GMS: the mission quest is never sent as started. */
-    private static boolean markCompleted(QuestManager qm, int questId) {
+    static boolean markCompleted(QuestManager qm, int questId) {
         Quest quest = qm.getQuestById(questId);
         if (quest != null && quest.getStatus() == QuestStatus.Completed) {
             return false;

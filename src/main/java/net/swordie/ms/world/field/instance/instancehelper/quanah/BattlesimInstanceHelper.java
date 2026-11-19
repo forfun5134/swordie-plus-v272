@@ -1,7 +1,6 @@
 package net.swordie.ms.world.field.instance.instancehelper.quanah;
 
 import net.swordie.ms.client.character.Char;
-import net.swordie.ms.client.character.FirstEnterReward;
 import net.swordie.ms.client.character.challenger.DimensionalMissions;
 import net.swordie.ms.client.character.hexa.HexaModule;
 import net.swordie.ms.client.character.items.Item;
@@ -23,7 +22,7 @@ import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.constants.ItemConstants;
-import net.swordie.ms.enums.FirstEnterRewardType;
+import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.Life;
 import net.swordie.ms.life.Reactor;
@@ -140,6 +139,8 @@ public class BattlesimInstanceHelper extends InstanceHelper {
     static final int FULL_PERCENT = 100;
     static final int BYTE_ITEM = 2833579;
     static final String EXTRACTED_REWARD = "Battlesim reward";
+    static final String EXTRACT_FAILED = "Some items could not be moved to your gift box. "
+            + "They are still in the training-ground inventory.";
     static final String CLEAR_SOUND = "Sound/SoundEff.img/HighMountainEff/clearEff";
     static final int CLEAR_SOUND_VOLUME = 100;
 
@@ -708,19 +709,37 @@ public class BattlesimInstanceHelper extends InstanceHelper {
         List<Item> items = new ArrayList<>(storage);
         storage.clear();
         chr.write(WvsContext.bossRewardStorage(storage));
-        boolean overflow = false;
+        List<Item> kept = extract(chr, items);
+        if (!kept.isEmpty()) {
+            storage.addAll(kept);
+            chr.write(WvsContext.bossRewardStorage(storage));
+        }
+    }
+
+    /**
+     * Moves the run's items to the inventory, or to the gift box as the same item when it doesn't fit, so an equip
+     * keeps its stats, stars and potential.
+     * @return the items the gift box could not take; they stay in the training-ground inventory
+     */
+    static List<Item> extract(Char chr, List<Item> items) {
+        List<Item> kept = new ArrayList<>();
+        boolean gifted = false;
         for (Item item : items) {
             if (chr.canHold(item)) {
                 chr.addItemToInventory(item);
+            } else if (chr.addItemGift(item, EXTRACTED_REWARD)) {
+                gifted = true;
             } else {
-                overflow = true;
-                chr.addFirstEnterReward(new FirstEnterReward(chr.getId(), item.getItemId(), item.getQuantity(),
-                        FirstEnterRewardType.GameItem, EXTRACTED_REWARD));
+                kept.add(item);
             }
         }
-        if (overflow) {
+        if (gifted) {
             chr.checkFirstEnterReward();
         }
+        if (!kept.isEmpty()) {
+            chr.chatMessage(ChatType.SystemNotice, EXTRACT_FAILED);
+        }
+        return kept;
     }
 
     /** I-BA in the exit room: back to the Hologram Projection Room. */

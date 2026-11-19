@@ -64,19 +64,28 @@ public class WorldRegistryImportIntegrationTest {
             assertTrue(WorldRegistryImport.run(HeroicTestDatabase.callerTransaction(con), worlds));
             Map<Integer, WorldRecord> records = WorldRegistryStore.readAll(con);
 
-            assertEquals(Set.of(1, 17, 45), records.keySet());
-            assertTrue(records.get(1).open());
+            // v272 ships Bera closed (df62f4d1f) and Challenger and Quanah open (df62f4d1f, 0ae2cdc80)
+            assertEquals(Set.of(1, 17, 40, 45, 52), records.keySet());
+            assertFalse(records.get(1).open());
             assertEquals(2, records.get(1).channels());
             assertFalse(records.get(17).open());
             assertEquals(20, records.get(17).channels());
             assertEquals(WorldType.Reboot, records.get(45).type());
-            assertTrue(records.get(1).everOpened());
+            assertTrue("Bera has an account", records.get(1).everOpened());
             assertFalse(records.get(17).everOpened());
             assertFalse(records.get(45).open());
             assertFalse(records.get(45).everOpened());
+            for (int open : List.of(40, 52)) {
+                assertTrue(records.get(open).open());
+                assertTrue(records.get(open).everOpened());
+                assertEquals(WorldType.Reboot, records.get(open).type());
+                assertEquals(2, records.get(open).channels());
+            }
             assertEquals("Bera", records.get(1).name());
             assertEquals("Aurora", records.get(17).name());
+            assertEquals("Quanah", records.get(40).name());
             assertEquals("Kronos", records.get(45).name());
+            assertEquals("Challenger", records.get(52).name());
             for (WorldRecord record : records.values()) {
                 assertFalse(record.hadCharacter());
                 assertFalse(record.typeUnverified());
@@ -86,7 +95,7 @@ public class WorldRegistryImportIntegrationTest {
             }
             assertTrue(WorldRegistryStore.importCompleted(con));
             assertEquals(List.of(), WorldRegistryImport.filesChangedSince(con, worlds));
-            assertEquals(3L, count(con, "SELECT COUNT(*) FROM " + WorldRegistryStore.FILES_TABLE));
+            assertEquals(5L, count(con, "SELECT COUNT(*) FROM " + WorldRegistryStore.FILES_TABLE));
             con.rollback();
         }
     }
@@ -110,9 +119,10 @@ public class WorldRegistryImportIntegrationTest {
              Connection con = transaction()) {
             assertTrue(WorldRegistryImport.run(HeroicTestDatabase.callerTransaction(con), worlds));
             logs.assertLogged(Level.INFO, "[World registry] Imported from the world files: world 1 (Bera) interactive, "
-                    + "2 channel(s), open; world 17 (Aurora) interactive, 20 channel(s), not open; world 45 (Kronos) "
-                    + "heroic, 2 channel(s), not open. From now on the worlds are managed from the launcher, not the "
-                    + "world files.");
+                    + "2 channel(s), not open; world 17 (Aurora) interactive, 20 channel(s), not open; world 40 (Quanah) "
+                    + "heroic, 2 channel(s), open; world 45 (Kronos) heroic, 2 channel(s), not open; world 52 "
+                    + "(Challenger) heroic, 2 channel(s), open. From now on the worlds are managed from the launcher, "
+                    + "not the world files.");
             con.rollback();
         }
     }
@@ -147,7 +157,7 @@ public class WorldRegistryImportIntegrationTest {
 
     @Test
     public void disabledFileWithCharactersIsClosedNotNew() throws Exception {
-        shippedFiles();
+        fixtureFiles();
         try (SettingsRouteFixture.Logs logs = SettingsRouteFixture.Logs.of(WorldRegistryImport.class.getName());
              Connection con = transaction()) {
             account(con, KRONOS, 1);
@@ -166,7 +176,7 @@ public class WorldRegistryImportIntegrationTest {
 
     @Test
     public void accountOnlyWorldIsClosedInteractiveAndUnverified() throws Exception {
-        shippedFiles();
+        fixtureFiles();
         try (SettingsRouteFixture.Logs logs = SettingsRouteFixture.Logs.of(WorldRegistryImport.class.getName());
              Connection con = transaction()) {
             account(con, ACCOUNT_ONLY, 2);
@@ -189,7 +199,7 @@ public class WorldRegistryImportIntegrationTest {
 
     @Test
     public void duplicateIdsStopTheImportAndWriteNothing() throws Exception {
-        shippedFiles();
+        fixtureFiles();
         configure("Bera2.properties", "world.enabled=false", "world.id=Bera", "world.name=Bera",
                 "world.maxChannels=2");
         try (Connection con = transaction()) {
@@ -288,7 +298,7 @@ public class WorldRegistryImportIntegrationTest {
 
     @Test
     public void malformedFileStopsTheImportAndWritesNothing() throws Exception {
-        shippedFiles();
+        fixtureFiles();
         configure("Broken.properties", "world.enabled=true", "world.id=Broa", "world.type=casual",
                 "world.maxChannels=2");
         try (Connection con = transaction()) {
@@ -304,7 +314,7 @@ public class WorldRegistryImportIntegrationTest {
 
     @Test
     public void autocommitIsRefusedAndWritesNothing() throws Exception {
-        shippedFiles();
+        fixtureFiles();
         try (Connection con = db.open()) {
             assertThrows(IllegalArgumentException.class, () -> WorldRegistryImport.run(con, worlds));
             assertNothingWritten(con);
@@ -313,7 +323,7 @@ public class WorldRegistryImportIntegrationTest {
 
     @Test
     public void aFileChangedWhileImportingStopsTheImport() throws Exception {
-        shippedFiles();
+        fixtureFiles();
         try (Connection con = transaction()) {
             Connection caller = HeroicTestDatabase.callerTransaction(con, sql -> {
                 if (sql.startsWith("INSERT INTO " + WorldRegistryStore.FILES_TABLE)) {
@@ -335,7 +345,7 @@ public class WorldRegistryImportIntegrationTest {
 
     @Test
     public void secondRunImportsNothing() throws Exception {
-        shippedFiles();
+        fixtureFiles();
         try (Connection con = transaction()) {
             Connection caller = HeroicTestDatabase.callerTransaction(con);
             assertTrue(WorldRegistryImport.run(caller, worlds));
@@ -351,7 +361,7 @@ public class WorldRegistryImportIntegrationTest {
 
     @Test
     public void filesOverwrittenAfterTheImportChangeNothing() throws Exception {
-        shippedFiles();
+        fixtureFiles();
         try (Connection con = transaction()) {
             Connection caller = HeroicTestDatabase.callerTransaction(con);
             assertTrue(WorldRegistryImport.run(caller, worlds));
@@ -370,7 +380,7 @@ public class WorldRegistryImportIntegrationTest {
 
     @Test
     public void databaseWithNoAccountsImportsTheFilesOnly() throws Exception {
-        shippedFiles();
+        fixtureFiles();
         Map<Integer, WorldRecord> records = importAndRollBack();
 
         assertEquals(Set.of(1, 17, 45), records.keySet());
@@ -381,7 +391,7 @@ public class WorldRegistryImportIntegrationTest {
 
     @Test
     public void updateRaisesTheRevisionAndRefusesAStaleOne() throws Exception {
-        shippedFiles();
+        fixtureFiles();
         try (Connection con = transaction()) {
             assertTrue(WorldRegistryImport.run(HeroicTestDatabase.callerTransaction(con), worlds));
             WorldRecord aurora = WorldRegistryStore.read(con, AURORA);
@@ -408,7 +418,7 @@ public class WorldRegistryImportIntegrationTest {
 
     @Test
     public void openingAndTheFirstCharacterAreRecordedOnce() throws Exception {
-        shippedFiles();
+        fixtureFiles();
         try (Connection con = transaction()) {
             account(con, ACCOUNT_ONLY, 0);
             assertTrue(WorldRegistryImport.run(HeroicTestDatabase.callerTransaction(con), worlds));
@@ -454,6 +464,15 @@ public class WorldRegistryImportIntegrationTest {
             assertEquals(before, rows(con, "SELECT * FROM " + WorldRegistryStore.IMPORT_TABLE));
             assertTrue(WorldRegistryStore.importCompleted(con));
         }
+    }
+
+    /** The world files as shipped before v272 closed Bera (df62f4d1f) and added Challenger and Quanah (0ae2cdc80). */
+    private void fixtureFiles() throws IOException {
+        configure(WORLD_FILE, "world.enabled=true", "world.id=Bera", "world.name=Bera", "world.maxChannels=2");
+        configure("Aurora.properties", "world.enabled=false", "world.id=Aurora", "world.name=Aurora",
+                "world.maxChannels=20");
+        configure("Kronos.properties", "world.enabled=false", "world.id=Kronos", "world.name=Kronos",
+                "world.type=heroic", "world.maxChannels=2");
     }
 
     private void shippedFiles() throws IOException {

@@ -22,6 +22,7 @@ import net.swordie.ms.client.character.WorldMapTravel;
 import net.swordie.ms.client.character.familiar.FamiliarGauge;
 import net.swordie.ms.client.character.familiar.FamiliarPolicy;
 import net.swordie.ms.client.character.items.*;
+import net.swordie.ms.client.character.modules.BagItemModule;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
@@ -101,20 +102,23 @@ public class ItemHandler {
     /** The scroll leaves the inventory, then an empty stat change answers the request, before the warp. */
     static void spendPortalScroll(Char chr, Item scroll) {
         chr.consumeItem(scroll, 1, false);
-        chr.write(WvsContext.statChanged(Collections.emptyMap(), true));
+        chr.write(WvsContext.statChanged(chr, Collections.emptyMap(), true));
     }
 
 
     @Handler(op = InHeader.USER_STAT_CHANGE_ITEM_CANCEL_REQUEST)
     public static void handleUserStatChangeItemCancelRequest(Char chr, InPacket inPacket) {
-        TemporaryStatManager tsm = chr.getTemporaryStatManager();
-        int itemID = inPacket.decodeInt();
-        if (ItemData.getItemInfoByID(itemID) == null) {
-            log.error(String.format("Character %d cancelled item buff %d, which is no item.", chr.getId(), itemID));
+        if (inPacket.getUnreadAmount() < Integer.BYTES) {
             return;
         }
-        tsm.removeStatsBySkill(itemID);
-        tsm.sendResetStatPacket();
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        int buffReason = inPacket.decodeInt();
+        int itemID = ItemBuffs.itemOfReason(buffReason);
+        if (itemID <= 0 || !tsm.hasStatBySkillId(buffReason)) {
+            log.error(String.format("Character %d cancelled item buff %d, which it does not have.", chr.getId(), buffReason));
+            return;
+        }
+        tsm.removeStatsBySkill(buffReason);
     }
 
 
@@ -477,7 +481,7 @@ public class ItemHandler {
         stats.put(Stat.ap, (short) chr.getStat(Stat.ap));
         chr.consumeItem(item, 1);
         chr.write(WvsContext.abilityResetItemResult(chr.getId()));
-        chr.write(WvsContext.statChanged(stats));
+        chr.write(WvsContext.statChanged(chr, stats));
     }
 
     @Handler(op = InHeader.USER_ABILITY_CHANGE_ITEM_USE_REQUEST)
@@ -530,7 +534,7 @@ public class ItemHandler {
             stats.put(toStat, (short) chr.getStat(toStat));
         }
         chr.consumeItem(item, 1);
-        chr.write(WvsContext.statChanged(stats));
+        chr.write(WvsContext.statChanged(chr, stats));
     }
 
     /** A Miracle Circulator from the Use inventory (the cash ones come through USER_CONSUME_CASH_ITEM_USE_REQUEST). */
@@ -775,16 +779,11 @@ public class ItemHandler {
                 chr.dispose();return;
             }
             // refills the Summon Gauge by 50% (spec FfatigueR 50)
-            var fcm = chr.getFamiliarCodexManager();
-            int max = net.swordie.ms.constants.GameConstants.MAX_SUMMON_GAUGE;
-            if (fcm.getSummonGauge() >= max) {
+            if (!chr.getFamiliarCodexManager().restoreGauge(GameConstants.MAX_SUMMON_GAUGE / 2)) {
                 chr.chatMessage("Your Summon Gauge is already full.");
                 chr.dispose();
                 return;
             }
-            fcm.setSummonGauge(Math.min(max, fcm.getSummonGauge() + max / 2));
-            chr.write(UserLocal.codexUpdate(fcm,
-                    net.swordie.ms.client.character.familiar.FamiliarCodexUpdateMask.SummonGauge.getVal()));
             chr.consumeItem(item.getItemId(), 1);
             chr.dispose();
             return;
@@ -844,18 +843,25 @@ public class ItemHandler {
 
     @Handler(op = InHeader.USER_CONSUME_HAIR_ITEM_USE_REQUEST)
     public static void handleUserConsumeHairItemUseRequest(Char chr, InPacket inPacket) {
-        // read as int tick, short slot, int item; the client map hints at an extra int first, so try that too
-        InPacket other = inPacket.clone();
-        inPacket.decodeInt(); // tick
-        short slot = inPacket.decodeShort();
-        int itemId = inPacket.decodeInt();
-        Item item = findCoupon(chr, slot, itemId);
-        if (item == null && other.getUnreadAmount() >= 14) {
-            other.decodeInt();
-            other.decodeInt();
-            slot = other.decodeShort();
-            itemId = other.decodeInt();
+        // v272.2 sends short slot, int item, then 2 bytes (8 bytes in all, no tick: "04 00 20C22600 0001" for
+        // 2540064 in slot 4); older layouts had an int tick first, or two ints. Try each one that fits.
+        short slot = 0;
+        int itemId = 0;
+        Item item = null;
+        for (int skip : new int[]{0, 4, 8}) {
+            InPacket p = inPacket.clone();
+            if (p.getUnreadAmount() < skip + 6) {
+                continue;
+            }
+            for (int i = 0; i < skip; i += 4) {
+                p.decodeInt();
+            }
+            slot = p.decodeShort();
+            itemId = p.decodeInt();
             item = findCoupon(chr, slot, itemId);
+            if (item != null) {
+                break;
+            }
         }
         if (item == null) {
             log.debug(String.format("Hair coupon use: no item %d in slot %d (chr %d), rest: %s", itemId, slot,
@@ -1460,6 +1466,15 @@ public class ItemHandler {
         }
     }
 
+    @Handler(op = InHeader.TRACE_RESTORATION_STAR_CORE_REQUEST)
+    public static void handleTraceRestorationStarCoreRequest(Client c, InPacket inPacket) {
+        Char chr = c.getChr();
+        if (chr == null) {
+            return;
+        }
+        ItemHandlerModule.doStarCoreTraceRestoration(c, inPacket, chr);
+    }
+
     @Handler(op = InHeader.USER_SKILL_LEARN_ITEM_USE_REQUEST)
     public static void handleUserLearnItemUseRequest(Client c, InPacket inPacket) {
         inPacket.decodeInt(); //tick
@@ -1750,13 +1765,14 @@ public class ItemHandler {
                 chr.dispose();
                 return;
             }
-            chr.write(WvsContext.inventoryOperation(true, false, InventoryOperation.Add, pos, pos, pos, bagOwner));
+            BagItemModule.sendSetupBagSlot(chr, bagOwner);
+            chr.write(WvsContext.inventoryRefresh(pos, bagOwner));
             firstTime = true;
         }
 
         chr.write(UserLocal.bagItemUseResult(bagOwner.getBagItemIndex(), bagOwner.getItemId(), firstTime));
         chr.setLastBagItemIndexOpened(bagOwner.getBagItemIndex());
-        chr.dispose();
+        chr.write(WvsContext.statChanged(chr, Collections.emptyMap(), true));
     }
 
     @Handler(op = InHeader.USER_KAISER_COLOR_CHANGE_ITEM_USE_REQUEST)

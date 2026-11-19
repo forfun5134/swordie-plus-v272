@@ -2,12 +2,12 @@ package net.swordie.ms.connection.packet.field;
 
 import net.swordie.ms.client.jobs.adventurer.magician.Bishop;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.CharEncoder;
 import net.swordie.ms.client.character.CharacterStat;
 import net.swordie.ms.client.character.chair.PortableChair;
 import net.swordie.ms.client.character.items.*;
 import net.swordie.ms.client.character.modules.ChatModule;
 import net.swordie.ms.client.character.runestones.RuneStone;
-import net.swordie.ms.client.character.union.Union;
 import net.swordie.ms.client.character.runestones.RuneStoneAckType;
 import net.swordie.ms.client.character.runestones.RuneStoneArrows;
 import net.swordie.ms.client.character.skills.ExtraSkillInfo;
@@ -37,6 +37,7 @@ import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.handlers.user.MakingSkillItem;
 import net.swordie.ms.life.AffectedArea;
 import net.swordie.ms.life.AppearingFoothold;
+import net.swordie.ms.life.AreaStrike;
 import net.swordie.ms.life.Wreckage;
 import net.swordie.ms.life.pet.Pet;
 import net.swordie.ms.loaders.containerclasses.MakingSkillRecipe;
@@ -61,7 +62,6 @@ import java.util.*;
 import java.util.function.IntPredicate;
 import java.util.stream.Collectors;
 
-import static net.swordie.ms.client.jobs.adventurer.magician.IceLightning.BOLT_BARRAGE_TILE;
 
 public class FieldPacket {
 
@@ -113,14 +113,17 @@ public class FieldPacket {
         if (SkillConstants.isFlipAffectAreaSkill(aa.getSkillID())) {
             outPacket.encodeByte(aa.isFlip());
         }
-        outPacket.encodeInt(aa.getSkillID() == BOLT_BARRAGE_TILE ? 0 : aa.getDuration()); // duration
+        outPacket.encodeInt(aa.getDuration());
         outPacket.encodeInt(0); // unknown, GMS sends 0
         outPacket.encodeInt(0); // unknown, GMS sends 0
         outPacket.encodeByte(aa.isGroupLead());
         outPacket.encodeByte(true); // unknown, GMS sends 1
 
         outPacket.encodeByte(false); // no extra block follows
-        outPacket.encodeInt(0); // special areas
+        outPacket.encodeInt(aa.getStrikes().size());
+        for (AreaStrike strike : aa.getStrikes()) {
+            strike.encode(outPacket);
+        }
         if (aa.getSkillID() == SkillConstants.VESTIGE_OF_DIVINITY || aa.getSkillID() == Bishop.HOLY_WATER) { // Vestige of Divinity, Holy Water
             outPacket.encodeInt(0); // unknown, GMS sends 0
         }
@@ -428,50 +431,87 @@ public class FieldPacket {
         return outPacket;
     }
 
-    /** The Legion's raid power as the info window shows it, whichever stat preset is active (0 without a Legion). */
-    static int legionPower(Char chr) {
-        Union union = chr.getUnion();
-        return union == null ? 0 : (int) Math.min(Integer.MAX_VALUE, union.getUnionPower(chr));
+    /** 272 CHARACTER_INFO's Legion int: GMS sends 0 for every character, with a Legion or without (9 of 9 replies, 1111-night) */
+    static final int INFO_LEGION = 0;
+
+    /** 272 CHARACTER_INFO: the alliance and guild names, the Mu Lung floor, a string, then the Legion int */
+    static void encodeInfoNames(OutPacket outPacket, Char chr) {
+        var guild = chr.getGuild();
+        var alliance = guild == null ? null : guild.getAlliance();
+        outPacket.encodeString(alliance != null ? alliance.getName() : "");
+        outPacket.encodeString(guild != null ? guild.getName() : "");
+        outPacket.encodeInt(0); // Mu Lung floor
+        outPacket.encodeString("");
+        outPacket.encodeInt(INFO_LEGION);
+    }
+
+    /** 272 0x1412c5040: the value width of each bit of the info window's stat override block (bit 7 has none) */
+    private static final int[] INFO_STAT_OVERRIDE_WIDTHS = {2, 2, 2, 2, 2, 2, 2, 0, 2, 2, 1, 1, 1, 1, 4, 4, 4, 4};
+
+    /** Every bit of the override block with value 0, as GMS sends it for every character. */
+    private static void encodeInfoStatOverride(OutPacket outPacket) {
+        outPacket.encodeInt((1 << INFO_STAT_OVERRIDE_WIDTHS.length) - 1);
+        for (int width : INFO_STAT_OVERRIDE_WIDTHS) {
+            outPacket.encodeArr(new byte[width]);
+        }
+    }
+
+    /** The six trait levels (Ambition, Insight, Willpower, Diligence, Empathy, Charm) in CharacterStat order. */
+    static int[] traitLevels(CharacterStat cs) {
+        int[] exps = {cs.getCharismaExp(), cs.getInsightExp(), cs.getWillExp(), cs.getCraftExp(), cs.getSenseExp(),
+                cs.getCharmExp()};
+        int[] levels = new int[exps.length];
+        for (int i = 0; i < exps.length; i++) {
+            levels[i] = GameConstants.getTraitLevel(exps[i]);
+        }
+        return levels;
+    }
+
+    /**
+     * 272 0x1412ce330 and 0x1412c5040: the stats another player's info window shows, the totals (gear, passives,
+     * Legion) as the owner's own window has them, not the AP stats; then the override block. Inferred: buffs count, as
+     * in the owner's window (no GMS reply had a STR/DEX/INT/LUK buff on: ComboCounter, MaxLevelBuff, IndieDamR only)
+     */
+    static void encodeInfoStats(OutPacket outPacket, Char chr) {
+        CharacterStat cs = chr.getAvatarData().getCharacterStat();
+        outPacket.encodeByte(cs.getGender());
+        outPacket.encodeShort(cs.getLevel());
+        outPacket.encodeInt(chr.getJob());
+        outPacket.encodeInt(chr.getTotalStat(BaseStat.str));
+        outPacket.encodeInt(chr.getTotalStat(BaseStat.dex));
+        outPacket.encodeInt(chr.getTotalStat(BaseStat.inte));
+        outPacket.encodeInt(chr.getTotalStat(BaseStat.luk));
+        outPacket.encodeInt(cs.getPop());
+        outPacket.encodeInt(chr.getMaxHP());
+        outPacket.encodeInt(chr.getMaxMP());
+        outPacket.encodeInt(chr.getMaxHP());
+        for (int level : traitLevels(cs)) {
+            outPacket.encodeInt(level);
+        }
+        outPacket.encodeInt(0);
+        outPacket.encodeInt(0);
+        outPacket.encodeLong(Double.doubleToLongBits(1.0));
+        outPacket.encodeLong(Double.doubleToLongBits(1.0));
+        outPacket.encodeInt(0);
+
+        encodeInfoStatOverride(outPacket);
     }
 
     /** The info window for another character, in the v265 layout (the reference server's CHARACTER_INFO_REMOTE) */
     public static OutPacket characterInfo(Char chr) {
         OutPacket outPacket = new OutPacket(OutHeader.CHARACTER_INFO);
 
-        CharacterStat cs = chr.getAvatarData().getCharacterStat();
-        var guild = chr.getGuild();
-        var alliance = guild == null ? null : guild.getAlliance();
-
         // v271 client 0x145b151b0
         outPacket.encodeInt(0); // non-zero: the window shows an error instead
         outPacket.encodeInt(chr.getId());
-        net.swordie.ms.client.character.CharEncoder.encodeV271Minimal(chr, outPacket);
+        CharEncoder.encodeV271Minimal(chr, outPacket);
         outPacket.encodeInt(0); // 0x140793990: keyed records
         outPacket.encodeByte(0); // second keyed list follows when set
         outPacket.encodeInt(0); // 0x14054a300: three counted lists
         outPacket.encodeInt(0); // second list: none
         outPacket.encodeInt(0); // third list: none
 
-        // 0x1410d6f30
-        outPacket.encodeByte(cs.getGender());
-        outPacket.encodeShort(cs.getLevel());
-        outPacket.encodeInt(chr.getJob());
-        outPacket.encodeInt(cs.getStr());
-        outPacket.encodeInt(cs.getDex());
-        outPacket.encodeInt(cs.getInt());
-        outPacket.encodeInt(cs.getLuk());
-        outPacket.encodeInt(cs.getPop());
-        outPacket.encodeInt(chr.getMaxHP());
-        outPacket.encodeInt(chr.getMaxMP());
-        outPacket.encodeInt(chr.getMaxHP());
-        for (int i = 0; i < 8; i++) {
-            outPacket.encodeInt(0); // unknown, GMS sends 0
-        }
-        outPacket.encodeLong(Double.doubleToLongBits(1.0));
-        outPacket.encodeLong(Double.doubleToLongBits(1.0));
-        outPacket.encodeInt(0); // unknown, GMS sends 0
-
-        outPacket.encodeInt(0); // forced stat mask (0x1410cdf20)
+        encodeInfoStats(outPacket, chr);
         var tsm = chr.getTemporaryStatManager();
         synchronized (tsm.getStatLock()) {
             net.swordie.ms.client.character.skills.temp.V271LocalStats.encodeSet(outPacket, tsm, tsm.getCurrentStats());
@@ -497,11 +537,7 @@ public class FieldPacket {
 
         outPacket.encodeInt(0); // familiars
         outPacket.encodeInt(0); // unknown, GMS sends 0
-        outPacket.encodeString(alliance != null ? alliance.getName() : "");
-        outPacket.encodeString(guild != null ? guild.getName() : "");
-        outPacket.encodeInt(0); // Mu Lung floor
-        outPacket.encodeString("");
-        outPacket.encodeInt(legionPower(chr));
+        encodeInfoNames(outPacket, chr);
         outPacket.encodeLong(0); // unknown, GMS sends 0
         outPacket.encodeByte(false); // unknown, GMS sends 0
         outPacket.encodeInt(0); // unknown, GMS sends 0
@@ -514,7 +550,7 @@ public class FieldPacket {
         outPacket.encodeInt(0); // unknown, GMS sends 0
         outPacket.encodeInt(0); // unknown, GMS sends 0
         outPacket.encodeByte(false); // unknown, GMS sends 0
-        outPacket.encodeLong(chr.getCombatPower());
+        outPacket.encodeLong(chr.getShownCombatPower());
         outPacket.encodeInt(0); // unknown, GMS sends 0
 
         outPacket.encodeInt(chr.getNickItem());
@@ -705,14 +741,20 @@ public class FieldPacket {
     }
 
     /**
-     * Trace Restoration done (client tabs 7 / 10, 0x142202a40 / 0x1422085d0): plays the effect, then selects the item
-     * at the position (negative = equipped).
+     * Trace Restoration done (272 trace tab 0x1425879f0): plays the effect, then selects the item at the position
+     * (negative = equipped); mode is the request's mode byte.
      */
-    public static OutPacket showTraceRestorationResult(int pos) {
+    public static OutPacket showTraceRestorationResult(int pos, byte mode) {
         OutPacket outPacket = startEquipmentEnchant(EquipmentEnchantType.ShowTraceRestorationResult);
         outPacket.encodeInt(pos);
+        outPacket.encodeByte(mode);
 
         return outPacket;
+    }
+
+    /** Trace Restoration refused (272 0x1425879f0): the tab resets and shows the unknown-error notice. */
+    public static OutPacket showTraceRestorationFail() {
+        return startEquipmentEnchant(EquipmentEnchantType.ShowTraceRestorationFail);
     }
 
     public static OutPacket sitResult(int chrId, int fieldSeatId) {

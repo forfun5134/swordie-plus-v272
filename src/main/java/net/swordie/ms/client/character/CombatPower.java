@@ -4,17 +4,23 @@ import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.character.items.BodyPart;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.constants.JobConstants;
+import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.BaseStat;
+import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.jwzlib.WzFile;
 import net.swordie.ms.jwzlib.WzObject;
 import net.swordie.ms.jwzlib.WzProperty;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.containerclasses.EquipItemInfo;
+import net.swordie.ms.world.field.Field;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -59,6 +65,68 @@ public class CombatPower {
         }
         cs.setCombatPower(cp, now);
         return cp;
+    }
+
+    /**
+     * As the owner's own stat window shows it: the client's last report, else the server's estimate. Display only (the
+     * info window others open, the login screen): the client sends the report, so nothing with a gameplay effect reads it.
+     */
+    public static long shown(Char chr) {
+        long reported = chr.getAvatarData().getCharacterStat().getReportedCombatPower();
+        return reported > 0 ? reported : get(chr);
+    }
+
+    /**
+     * The client's own Combat Power (272 0x145a11c10, worked out by 0x145f8b440 from its whole stat calculation), the
+     * answer to COMBAT_POWER_REQUEST; taken only while a request is out (one report for each), and saved with the
+     * character.
+     */
+    public static void onClientReport(Char chr, long value) {
+        CharacterStat cs = chr.getAvatarData().getCharacterStat();
+        if (!cs.takeCombatPowerAsked() || value <= 0) {
+            return;
+        }
+        cs.setReportedCombatPower(value);
+    }
+
+    /** Sends COMBAT_POWER_REQUEST and opens the one report it may be answered with. */
+    static void askClient(Char chr) {
+        chr.getAvatarData().getCharacterStat().setCombatPowerAsked();
+        chr.write(WvsContext.combatPowerRequest());
+    }
+
+    /** GMS asks 12-18 s after a boss map is entered (Demian, Boss Transfer Map); inferred: the same wait in every map */
+    private static final long ASK_CLIENT_DELAY_MS = 15_000;
+    private static final Map<Integer, ScheduledFuture<?>> pendingAsks = new ConcurrentHashMap<>();
+
+    /**
+     * Asks the client for its Combat Power a little after it entered the field, if it is still there then; a newer
+     * entry replaces the wait of the last one.
+     */
+    public static void askClientAfterEntry(Char chr) {
+        stopAsking(chr);
+        if (!ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.COMBAT_POWER_FROM_CLIENT)) {
+            return;
+        }
+        Field field = chr.getField();
+        int id = chr.getId();
+        ScheduledFuture<?>[] self = new ScheduledFuture<?>[1];
+        self[0] = EventManager.addEvent(() -> {
+            pendingAsks.remove(id, self[0]);
+            if (chr.getClient() != null && chr.getField() == field) {
+                askClient(chr);
+            }
+        }, ASK_CLIENT_DELAY_MS);
+        pendingAsks.put(id, self[0]);
+    }
+
+    /** Drops the character's waiting request (map change, logout). */
+    public static void stopAsking(Char chr) {
+        EventManager.stopTimer(pendingAsks.remove(chr.getId()));
+    }
+
+    static boolean isAsking(Char chr) {
+        return pendingAsks.containsKey(chr.getId());
     }
 
     public static long compute(Char chr) {

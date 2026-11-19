@@ -1,5 +1,6 @@
 package net.swordie.ms.connection.packet;
 
+import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.guild.result.GuildResult;
 import org.junit.Test;
 
@@ -39,6 +40,6 @@ public class LoginPacketsGoldenTest {
         assertBytes("2E04AE12C7000000000000000000", LoginPackets.userCommonIdPair(0x00C712AE));
         assertBytes("E5009E000000" + "00000000", WvsContext.guildResult(GuildResult.battleSkillOpen((net.swordie.ms.client.guild.Guild) null)));
         assertBytes("E50083000000" + "0000", WvsContext.guildResult(GuildResult.contentToken("")));
-        assertBytes("A400" + "000001" + "0000000000000000" + "010100", WvsContext.statChangePoint((byte) 1));
+        assertBytes("A400" + "000001" + "0000000000000000" + "010100", WvsContext.statChangePoint(new Char(), (byte) 1));
     }
 }

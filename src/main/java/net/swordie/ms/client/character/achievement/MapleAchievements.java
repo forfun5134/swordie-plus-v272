@@ -7,7 +7,10 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.enums.Stat;
+import net.swordie.ms.connection.db.BackgroundWrites;
+import net.swordie.ms.connection.db.DatabaseException;
 import net.swordie.ms.connection.db.DatabaseManager;
+import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.jwzlib.WzFile;
 import net.swordie.ms.jwzlib.WzObject;
@@ -18,8 +21,11 @@ import net.swordie.ms.util.FileTime;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.sql.SQLException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 /**
  * Maple Achievements (Etc.wz/Achievement/AchievementData), kept per account.
@@ -74,7 +80,7 @@ public class MapleAchievements {
     private static final byte OWNED = 1;
     private static final byte SHOWN = 2;
     /** an insignia row's value: the player picked it in the window, so a new rank doesn't replace it */
-    private static final long PICKED = 1;
+    static final long PICKED = 1;
     public static final int MAPLE_CREST = 80002323;
     private static final long RANK_REFRESH_MS = 10 * 60 * 1000L;
 
@@ -88,9 +94,12 @@ public class MapleAchievements {
             2, new int[]{2, SkillConstants.SILVER_CREST}, 3, new int[]{3, SkillConstants.GOLD_CREST}, 4, new int[]{4, SkillConstants.PLATINUM_CREST}, 5, new int[]{5, SkillConstants.DIAMOND_CREST},
             6, new int[]{6, SkillConstants.MASTER_CREST}));
 
-    private static volatile Map<Integer, Integer> rankByAccount = Map.of();
-    private static volatile Map<Integer, Integer> completions = Map.of();
+    private static final String RANK_QUERY = "SELECT accid AS a, infoid AS i FROM achievements "
+            + "WHERE missionid = -1 AND status = 2 AND infoid > 0";
+    static volatile Ranks ranks = Ranks.NONE;
     private static volatile long ranksAt;
+    private static final AtomicBoolean ranksReading = new AtomicBoolean();
+    static volatile Supplier<Ranks> rankReader = MapleAchievements::readRanks;
     private static final Map<net.swordie.ms.client.Client, Boolean> crestChecked =
             Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -130,7 +139,7 @@ public class MapleAchievements {
         long time;
     }
 
-    private static final Map<Integer, Info> infos = new HashMap<>();
+    static final Map<Integer, Info> infos = new HashMap<>();
     private static final Map<Integer, List<Mission[]>> byField = new HashMap<>();
     private static final Map<Integer, List<Mission[]>> byQuest = new HashMap<>();
     private static final Map<Integer, List<Mission[]>> byMob = new HashMap<>();
@@ -174,6 +183,9 @@ public class MapleAchievements {
 
     /** account id -> key (achievement * 1000 + mission & 0xff) -> record */
     private static final Map<Integer, Map<Integer, Rec>> accounts = new ConcurrentHashMap<>();
+    private static final String SAVE_ROW = "INSERT INTO achievements (accid, infoid, missionid, status, value, unlocktime) "
+            + "VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE status = VALUES(status), value = VALUES(value), "
+            + "unlocktime = VALUES(unlocktime)";
 
     // ------------------------------------------------------------------------------------------------------- data
 
@@ -773,11 +785,19 @@ public class MapleAchievements {
         });
     }
 
+    /** A row that guards a reward (a completion, a claim): written now, so a failed write throws before the reward. */
     private static void save(Char chr, int id, int mission, Rec r) {
-        DatabaseManager.executeQuery("INSERT INTO achievements (accid, infoid, missionid, status, value, unlocktime) "
-                        + "VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE status = VALUES(status), value = VALUES(value), "
-                        + "unlocktime = VALUES(unlocktime)",
-                chr.getAccount().getId(), id, mission, (int) r.status, r.value, r.time);
+        DatabaseManager.executeQuery(SAVE_ROW, chr.getAccount().getId(), id, mission, (int) r.status, r.value, r.time);
+    }
+
+    /** A mission's progress row as it stands now goes to the database in the background, after those before it. */
+    private static void saveProgress(Char chr, int id, int mission, Rec r) {
+        int accId = chr.getAccount().getId();
+        int status = r.status;
+        long value = r.value;
+        long time = r.time;
+        BackgroundWrites.submit("achievement " + id + "/" + mission + " of account " + accId,
+                () -> DatabaseManager.executeQuery(SAVE_ROW, accId, id, mission, status, value, time));
     }
 
     public static boolean isComplete(Char chr, int id) {
@@ -875,7 +895,7 @@ public class MapleAchievements {
         // big kill counts are saved in steps (and always on completion)
         long step = Math.max(1, m.target / (m.sum ? 100 : 20));
         if (done || before / step != r.value / step || before == 0) {
-            save(chr, id, m.idx, r);
+            saveProgress(chr, id, m.idx, r);
         }
         changed.add(k);
         if (done) {
@@ -929,8 +949,11 @@ public class MapleAchievements {
         ensureLoaded();
         run(chr, byField.get(fieldId), 1);
         var client = chr.getClient();
-        if (client != null && crestChecked.put(client, Boolean.TRUE) == null) {
+        if (client != null && !crestChecked.containsKey(client)) {
             // insignias are per account: this character gets the crest skills of ones unlocked on another
+            if (!waitsForRanks(score(chr))) {
+                crestChecked.put(client, Boolean.TRUE);
+            }
             syncInsignias(chr);
         }
     }
@@ -1234,7 +1257,7 @@ public class MapleAchievements {
             if (r.value >= m.target) {
                 r.status = DONE;
             }
-            save(chr, id, m.idx, r);
+            saveProgress(chr, id, m.idx, r);
             changed.add(k);
             if (r.status == DONE) {
                 checkWhole(chr, id, changed);
@@ -1576,9 +1599,13 @@ public class MapleAchievements {
         return total;
     }
 
-    /** 1 bronze .. 5 diamond by score; master (6) for a rank inside the master range with the needed grade. */
     private static int grade(Char chr) {
         int score = score(chr);
+        return gradeOf(score, gradeOf(score, -1) >= gradeIndex(masterNeeds) ? rank(chr) : -1);
+    }
+
+    /** 1 bronze .. 5 diamond by score; master (6) for a rank inside the master range with the needed grade. */
+    static int gradeOf(int score, int rank) {
         int g = 0;
         for (int i = 0; i < gradeMins.size(); i++) {
             if (score >= gradeMins.get(i)) {
@@ -1586,59 +1613,116 @@ public class MapleAchievements {
             }
         }
         int needs = gradeIndex(masterNeeds);
-        if (needs > 0 && g >= needs) {
-            int rank = rank(chr);
-            if (rank >= 1 && rank <= masterRankMax) {
-                g = gradeNames.size() + 1;
-            }
+        if (needs > 0 && g >= needs && rank >= 1 && rank <= masterRankMax) {
+            g = gradeNames.size() + 1;
         }
         return g;
     }
 
     /** The account's place by score among all accounts with a score; -1 none. Refreshed every few minutes. */
     public static int rank(Char chr) {
-        refreshRanks();
-        return rankByAccount.getOrDefault(chr.getAccount().getId(), -1);
+        return rankOf(chr.getAccount().getId());
     }
 
-    private static void refreshRanks() {
+    /** Starts the first ranking read at server start, so the first logins already carry their ranks. */
+    public static void preloadRanks() {
+        currentRanks();
+    }
+
+    static int rankOf(int accountId) {
+        return currentRanks().byAccount().getOrDefault(accountId, -1);
+    }
+
+    /** Accounts' places and each achievement's completion count from one read; replaced whole, never changed. */
+    record Ranks(Map<Integer, Integer> byAccount, Map<Integer, Integer> completions) {
+        static final Ranks NONE = new Ranks(Map.of(), Map.of());
+    }
+
+    /** The last ranks read; a stale set starts a read on the event pool and is answered meanwhile, never waited on. */
+    static Ranks currentRanks() {
         long now = System.currentTimeMillis();
-        if (now - ranksAt < RANK_REFRESH_MS) {
-            return;
-        }
-        synchronized (MapleAchievements.class) {
-            if (now - ranksAt < RANK_REFRESH_MS) {
-                return;
-            }
+        if (now - ranksAt >= RANK_REFRESH_MS && ranksReading.compareAndSet(false, true)) {
             ranksAt = now;
-            Map<Integer, Integer> scores = new HashMap<>();
-            Map<Integer, Integer> counts = new HashMap<>();
             try {
-                for (Map<String, Object> row : DatabaseManager.queryRows("SELECT accid AS a, infoid AS i FROM achievements "
-                        + "WHERE missionid = -1 AND status = 2 AND infoid > 0")) {
-                    int acc = ((Number) row.get("a")).intValue();
-                    int id = ((Number) row.get("i")).intValue();
-                    Info info = infos.get(id);
-                    if (info != null) {
-                        scores.merge(acc, info.score, Integer::sum);
-                        counts.merge(id, 1, Integer::sum);
-                    }
-                }
-            } catch (Exception e) {
-                log.warn("Could not read the achievement ranking", e);
-                return;
+                EventManager.addEvent(() -> {
+                    refreshRanks();
+                    return null;
+                }, 0);
+            } catch (RuntimeException e) {
+                ranksReading.set(false);
+                log.warn("Could not start the achievement ranking read", e);
             }
-            List<Map.Entry<Integer, Integer>> order = new ArrayList<>(scores.entrySet());
-            order.removeIf(e -> e.getValue() <= 0);
-            order.sort((a, b) -> b.getValue().equals(a.getValue()) ? Integer.compare(a.getKey(), b.getKey())
-                    : Integer.compare(b.getValue(), a.getValue()));
-            Map<Integer, Integer> ranks = new HashMap<>();
-            for (int i = 0; i < order.size(); i++) {
-                ranks.put(order.get(i).getKey(), i + 1);
-            }
-            rankByAccount = ranks;
-            completions = counts;
         }
+        return ranks;
+    }
+
+    static void refreshRanks() {
+        try {
+            Ranks read = rankReader.get();
+            if (read != null) {
+                ranks = read;
+            }
+        } catch (RuntimeException e) {
+            log.warn("Could not read the achievement ranking", e);
+        } finally {
+            ranksReading.set(false);
+        }
+    }
+
+    static void resetRanks() {
+        ranks = Ranks.NONE;
+        ranksAt = 0;
+    }
+
+    /** null when the query failed (the database layer logged it), so the last ranks stay. */
+    private static Ranks readRanks() {
+        ensureLoaded();
+        List<Object> rows;
+        try {
+            rows = DatabaseManager.executeSelect((resultSet, alias) -> {
+                try {
+                    return new int[]{resultSet.getInt("a"), resultSet.getInt("i")};
+                } catch (SQLException e) {
+                    throw new IllegalStateException("achievement ranking row", e);
+                }
+            }, RANK_QUERY, "");
+        } catch (DatabaseException e) {
+            return null;
+        }
+        Map<Integer, Integer> scoreById = new HashMap<>();
+        infos.forEach((id, info) -> scoreById.put(id, info.score));
+        List<int[]> done = new ArrayList<>(rows.size());
+        for (Object row : rows) {
+            done.add((int[]) row);
+        }
+        return ranksOf(done, scoreById);
+    }
+
+    /** rows: {account, achievement} per completed achievement; achievements missing from scoreById are left out. */
+    static Ranks ranksOf(List<int[]> rows, Map<Integer, Integer> scoreById) {
+        Map<Integer, Integer> scores = new HashMap<>();
+        Map<Integer, Integer> counts = new HashMap<>();
+        for (int[] row : rows) {
+            Integer score = scoreById.get(row[1]);
+            if (score != null) {
+                scores.merge(row[0], score, Integer::sum);
+                counts.merge(row[1], 1, Integer::sum);
+            }
+        }
+        List<Map.Entry<Integer, Integer>> order = new ArrayList<>(scores.entrySet());
+        order.removeIf(e -> e.getValue() <= 0);
+        order.sort((a, b) -> b.getValue().equals(a.getValue()) ? Integer.compare(a.getKey(), b.getKey())
+                : Integer.compare(b.getValue(), a.getValue()));
+        Map<Integer, Integer> byAccount = new HashMap<>();
+        for (int i = 0; i < order.size(); i++) {
+            byAccount.put(order.get(i).getKey(), i + 1);
+        }
+        return new Ranks(Collections.unmodifiableMap(byAccount), Collections.unmodifiableMap(counts));
+    }
+
+    /** Master needs the ranking, so a Master-eligible score checks the insignias again once the first read lands. */
+    static boolean waitsForRanks(int score) {
+        return ranks == Ranks.NONE && gradeOf(score, -1) >= gradeIndex(masterNeeds);
     }
 
     /**
@@ -1682,7 +1766,7 @@ public class MapleAchievements {
         giveCrestSkills(chr);
     }
 
-    /** Maple Crest's insignia (0x14036f610): the one picked in the window, else the best owned; 0 with none. */
+    /** Maple Crest's insignia (272 0x1407f0730, the first in state 2): the picked one, else the best owned. */
     static int insigniaToShow(Map<Integer, Rec> st) {
         int best = 0;
         for (int id : insignias.keySet()) {
@@ -1746,7 +1830,10 @@ public class MapleAchievements {
 
     /** The owned insignias (null = all of them), as (id, state, FT obtained). */
     private static List<Object[]> insigniaList(Char chr, Collection<Integer> ids) {
-        Map<Integer, Rec> st = state(chr);
+        return insigniaList(state(chr), ids);
+    }
+
+    static List<Object[]> insigniaList(Map<Integer, Rec> st, Collection<Integer> ids) {
         List<Object[]> out = new ArrayList<>();
         for (int id : insignias.keySet()) {
             Rec r = st.get(key(INSIGNIA_ROW, id));
@@ -1757,7 +1844,7 @@ public class MapleAchievements {
         return out;
     }
 
-    private static void encodeInsignia(OutPacket out, Object[] ins) {
+    static void encodeInsignia(OutPacket out, Object[] ins) {
         out.encodeInt((Integer) ins[0]);
         out.encodeByte((Byte) ins[1]);
         long time = (Long) ins[2];
@@ -1789,8 +1876,7 @@ public class MapleAchievements {
 
     /** ACHIEVEMENT_RESULT 6: how many accounts completed each achievement (the window's global completion rate). */
     private static void sendCompletions(Char chr) {
-        refreshRanks();
-        Map<Integer, Integer> counts = completions;
+        Map<Integer, Integer> counts = currentRanks().completions();
         OutPacket out = new OutPacket(OutHeader.ACHIEVEMENT_RESULT);
         out.encodeInt(RES_COMPLETIONS);
         int day;
@@ -1827,7 +1913,7 @@ public class MapleAchievements {
                         keys.add(k);
                     }
                 }
-                ins = insigniaList(chr, null);
+                ins = insigniaList(st, null);
                 rank = rank(chr);
             } catch (Exception e) {
                 log.warn("Maple Achievements: character data block for " + chr.getId() + " left empty", e);
@@ -1853,7 +1939,7 @@ public class MapleAchievements {
         }
     }
 
-    private static void claim(Char chr, int id) {
+    static void claim(Char chr, int id) {
         Info info = infos.get(id);
         Map<Integer, Rec> st = state(chr);
         if (info == null || info.rewards.isEmpty() || !isComplete(chr, id) || st.containsKey(key(id, CLAIMED))) {

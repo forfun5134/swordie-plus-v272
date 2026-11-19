@@ -1,5 +1,6 @@
 package net.swordie.ms;
 
+import org.junit.Assume;
 import org.junit.Test;
 
 import java.nio.file.Path;
@@ -17,6 +18,7 @@ public class TestDataDirTest {
 
     @Test
     public void theTestDatFolderHoldsNothing() {
+        Assume.assumeFalse("the full-dats profile reads its own made dats", Boolean.getBoolean("test.fullDats"));
         assertFalse(Path.of(ServerConstants.DAT_DIR, "skills.dat").toFile().exists());
     }
 }

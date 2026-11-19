@@ -31,8 +31,8 @@ else:
         elif sm.checkParty(BossCooldown.VonLeonEasy, 125):
             sm.setNextInstanceDeathCount(BossConstants.VON_LEON_DEATHCOUNT)
             sm.warpInstanceIn(BossConstants.VON_LEON_EASY_FIELDID, 0, True)
-            sm.setInstanceTime(BossConstants.VON_LEON_TIME)
             sm.setBossCooldown(BossCooldown.VonLeonEasy)
+            sm.setInstanceTime(BossConstants.VON_LEON_TIME)
 
     elif response == 1:
         if sm.getParty() is None:
@@ -43,8 +43,8 @@ else:
         elif sm.checkParty(BossCooldown.VonLeon, 125):
             sm.setNextInstanceDeathCount(BossConstants.VON_LEON_DEATHCOUNT)
             sm.warpInstanceIn(BossConstants.VON_LEON_NORMAL_FIELDID, 0, True)
-            sm.setInstanceTime(BossConstants.VON_LEON_TIME)
             sm.setBossCooldown(BossCooldown.VonLeon)
+            sm.setInstanceTime(BossConstants.VON_LEON_TIME)
 
     elif response == 2:
         if sm.getParty() is None:
@@ -55,5 +55,5 @@ else:
         elif sm.checkParty(BossCooldown.VonLeonHard, 125):
             sm.setNextInstanceDeathCount(BossConstants.VON_LEON_DEATHCOUNT)
             sm.warpInstanceIn(BossConstants.VON_LEON_HARD_FIELDID, 0, True)
-            sm.setInstanceTime(BossConstants.VON_LEON_TIME)
             sm.setBossCooldown(BossCooldown.VonLeonHard)
+            sm.setInstanceTime(BossConstants.VON_LEON_TIME)

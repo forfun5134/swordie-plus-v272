@@ -24,9 +24,8 @@ public class SharedScriptTemplatesTest {
     }
 
     private static final List<Template> TEMPLATES = List.of(
-            new Template("item/_mount_coupon.py", 287, List.of("MOUNT")),
+            new Template("item/_mount_coupon.py", 550, List.of("MOUNT")),
             new Template("item/_mount_coupon_body.py", 40, List.of("MOUNT")),
-            new Template("item/_mount_skill_coupon.py", 258, List.of("mount", "MOUNT")),
             new Template("item/_damage_skin_coupon.py", 243, List.of("SKIN", "SKIN_NAME")),
             new Template("item/_soul_fragments.py", 47, List.of("souls", "FRAGMENT")),
             new Template("quest/_medal_quest.py", 72, List.of("medal")),

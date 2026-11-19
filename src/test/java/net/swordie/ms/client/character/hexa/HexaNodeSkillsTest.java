@@ -11,6 +11,7 @@ import net.swordie.ms.client.character.CharacterStat;
 import net.swordie.ms.client.character.avatar.AvatarData;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.union.Union;
+import net.swordie.ms.client.jobs.adventurer.warrior.Hero;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.enums.WorldId;
 import net.swordie.ms.loaders.HexaCoreData;
@@ -49,6 +50,7 @@ public class HexaNodeSkillsTest {
     private static final int LETHE_ORIGIN_NODE = 10000151;
     private static final int EYE_OF_ETERNITY = 192141500;
     private static final int SHIN_QUICK_DRAW = 41141500;
+    private static final int BEAM_BLADE_NODE = 20000100;
 
     private Char chr;
 
@@ -161,6 +163,32 @@ public class HexaNodeSkillsTest {
         chr.addSkill(EYE_OF_ETERNITY, 25, 30);
         HexaModule.restoreNodeSkills(chr, twoNodesSharingASkill(20, 10));
         assertEquals(25, chr.getSkill(EYE_OF_ETERNITY).getCurrentLevel());
+    }
+
+    /** Etc.wz HexaCore.img 20000100 (HEXA Beam Blade/Rending Edge) lists 1141003 and 1140005, not Final Blade */
+    @Test
+    public void theBeamBladeNodeGivesFinalBladeAtItsLevel() {
+        HexaCoreData.SkillCore core = HexaCoreData.getSkillCore(BEAM_BLADE_NODE);
+        Assume.assumeNotNull(core);
+        assertFalse(core.connectSkills.contains(Hero.FINAL_BLADE));
+        chr.getAvatarData().getCharacterStat().setJob(HERO);
+
+        HexaModule.setNodeLevel(chr, BEAM_BLADE_NODE, 12);
+
+        assertEquals(12, chr.getSkill(Hero.HEXA_BEAM_BLADE).getCurrentLevel());
+        assertEquals(12, chr.getSkill(Hero.FINAL_BLADE).getCurrentLevel());
+    }
+
+    @Test
+    public void loginGivesFinalBladeToALearnedBeamBladeNode() {
+        Assume.assumeNotNull(HexaCoreData.getSkillCore(BEAM_BLADE_NODE));
+        chr.getAvatarData().getCharacterStat().setJob(HERO);
+        HexaModule.setNodeLevel(chr, BEAM_BLADE_NODE, 30);
+        chr.removeSkill(Hero.FINAL_BLADE);
+
+        HexaModule.restoreNodeSkills(chr);
+
+        assertEquals(30, chr.getSkill(Hero.FINAL_BLADE).getCurrentLevel());
     }
 
     @Test

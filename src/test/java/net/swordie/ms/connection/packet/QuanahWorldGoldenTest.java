@@ -12,7 +12,7 @@ public class QuanahWorldGoldenTest {
     @Test
     public void worldTypes() {
         OutPacket out = new OutPacket();
-        Login.encodeWorldTypes(out, 9, 9, 8);
+        Login.worldSelectType(null, true).encode(out);
         assertBytes("09000000" + "09000000" + "08000000", out);
     }
 

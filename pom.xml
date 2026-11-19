@@ -13,6 +13,9 @@
         <log4j.version>2.25.3</log4j.version>
         <resteasy.version>7.0.1.Final</resteasy.version>
         <skipTests>true</skipTests>
+        <test.datDir>${project.build.directory}/test-dat</test.datDir>
+        <test.fullDats>false</test.fullDats>
+        <test.heap>3g</test.heap>
     </properties>
 
     <build>
@@ -35,12 +38,17 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.4</version>
                 <configuration>
-                    <argLine>-Dnet.bytebuddy.experimental=true</argLine>
+                    <!-- without -Xmx each fork takes a quarter of the PC's memory, next to the server -->
+                    <forkCount>1</forkCount>
+                    <argLine>-Xmx${test.heap} -Dnet.bytebuddy.experimental=true</argLine>
                     <!-- unit tests never read the live game data: a dat made by an older format would fail them -->
                     <environmentVariables>
-                        <SWORDIE_DATA_DAT_DIR>${project.build.directory}/test-dat</SWORDIE_DATA_DAT_DIR>
+                        <SWORDIE_DATA_DAT_DIR>${test.datDir}</SWORDIE_DATA_DAT_DIR>
                         <SWORDIE_DATA_WZ_DIR>${project.build.directory}/test-wz</SWORDIE_DATA_WZ_DIR>
                     </environmentVariables>
+                    <systemPropertyVariables>
+                        <test.fullDats>${test.fullDats}</test.fullDats>
+                    </systemPropertyVariables>
                 </configuration>
             </plugin>
             <plugin>
@@ -90,6 +98,18 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- -Pfull-dats: tests read dats made from bin/test-wz into their own folder (SETUP.md, "Tests with game data") -->
+        <profile>
+            <id>full-dats</id>
+            <properties>
+                <test.datDir>${project.build.directory}/full-dats/test-dat</test.datDir>
+                <test.fullDats>true</test.fullDats>
+                <test.heap>4g</test.heap>
+            </properties>
+        </profile>
+    </profiles>
 
     <dependencies>
 

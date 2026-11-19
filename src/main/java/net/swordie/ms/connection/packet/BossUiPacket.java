@@ -91,6 +91,9 @@ public final class BossUiPacket {
     private static final int NOTICE_KIND = 4;
     private static final int NOTICE_FLAG = 1;
     private static final int REQUEST_CLOSING_BYTES = 4;
+    // 272 0x146088fb0 cmp byte [rbx+0x309],0: no Enter while it is set, 0x1460890b2 sets it on send; BOSS_UI_RESULT 0x146089a10
+    // clears it for every code at 0x146089ae1 mov [rax+0x309],dil (edi zeroed at 0x146089a22); 0 matches no message (2, 0x44, 0x45, 0xE)
+    private static final int REQUEST_ANSWERED = 0;
 
     private static final Supplier<Tables> TABLES = DataTable.cached("boss-ui-tables", t -> {
         var tables = new Tables(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
@@ -177,6 +180,11 @@ public final class BossUiPacket {
                 outPacket.encodeInt(v);
             }
         }
+    }
+
+    /** The boss window's Enter answered without a move: the window takes the next Enter (no message). */
+    public static OutPacket requestAnswered() {
+        return result(REQUEST_ANSWERED);
     }
 
     public static OutPacket result(int code) {
