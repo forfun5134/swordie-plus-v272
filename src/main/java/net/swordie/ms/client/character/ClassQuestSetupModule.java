@@ -87,7 +87,39 @@ public final class ClassQuestSetupModule {
             {25101, 2400, 2410}, // Phantom: That's So Raven (2nd job, Orbis vault)
             {25111, 2410, 2411}, // Phantom: The Lowdown (3rd job, Ariant vault)
             {25122, 2411, 2412}, // Phantom: The Empress and the Thief (4th job, Leafre vault)
+            // Kinesis (2026-11-18): the client can complete these auto-start quests without the server's start script
+            // (q22770s / q22800s / q22850s) running, which left a level 60 Kinesis with 22800 done and still 2nd job.
+            // Optional entries after the 3rd: items the script would have given (medal, Psy-limiter).
+            {22770, 14200, 14210, 1142864, 1353201}, // Rook: Challenge Without Retreat (2nd job)
+            {22800, 14210, 14211, 1142865, 1353202}, // 3rd job
+            {22850, 14211, 14212, 1142866}, // 4th job
     };
+
+    /** The advancement of one {@link #ADVANCE_ON_COMPLETE} row: the job, then the items its script gives. */
+    private static void advanceFor(Char chr, int[] a, String why) {
+        var sm = chr.getScriptManager();
+        sm.jobAdvance((short) a[2]); // + the advancement's SP and AP
+        for (int i = 3; i < a.length; i++) {
+            if (!chr.hasItem(a[i])) {
+                sm.giveItem(a[i]);
+            }
+        }
+        if (chr.getField() != null) {
+            chr.getField().broadcastPacket(net.swordie.ms.connection.packet.UserRemote.effect(chr.getId(),
+                    net.swordie.ms.connection.packet.Effect.changeJobEffect(chr)));
+        }
+        log.info(String.format("%s advanced to job %d (%s)", chr.getName(), a[2], why));
+    }
+
+    /** On login: a character whose advancement quest is done but whose job didn't change gets the advancement now. */
+    private static void repairMissedAdvancements(Char chr) {
+        QuestManager qm = chr.getQuestManager();
+        for (int[] a : ADVANCE_ON_COMPLETE) {
+            if (chr.getJob() == a[1] && qm.hasQuestCompleted(a[0])) {
+                advanceFor(chr, a, "quest " + a[0] + " was done without it");
+            }
+        }
+    }
 
     /**
      * Skills a class gets with a job advancement that aren't skills of the job itself (so {@link Char#setJob(int)}
@@ -113,12 +145,7 @@ public final class ClassQuestSetupModule {
     public static void onQuestCompleted(Char chr, int questId) {
         for (int[] a : ADVANCE_ON_COMPLETE) {
             if (a[0] == questId && chr.getJob() == a[1]) {
-                chr.getScriptManager().jobAdvance((short) a[2]); // + the advancement's SP and AP
-                if (chr.getField() != null) {
-                    chr.getField().broadcastPacket(net.swordie.ms.connection.packet.UserRemote.effect(chr.getId(),
-                            net.swordie.ms.connection.packet.Effect.changeJobEffect(chr)));
-                }
-                log.info(String.format("%s advanced to job %d (quest %d)", chr.getName(), a[2], questId));
+                advanceFor(chr, a, "quest " + questId);
             }
         }
         runDoneScript(chr, questId);
@@ -222,6 +249,8 @@ public final class ClassQuestSetupModule {
             Ark.giveMissingMasterCorruption(chr);
             completeRequiredQuests(chr);
             setStoryRecords(chr);
+            repairMissedAdvancements(chr);
+            JobMedalModule.check(chr); // medals whose level came before the job (see ScriptManagerImpl.jobAdvance)
         } catch (Exception e) {
             log.error("Could not set up the job advancement quests of " + chr.getName(), e);
         }
