@@ -1992,6 +1992,22 @@ public class ScriptManagerImpl implements ScriptManager {
         Char runner = getChr();
         if (runner != null) {
             if (wasLocked && !lock) {
+                // the scene left the camera zoomed, moved or held on a point (skipped, or the script never undid it):
+                // give it back to the character, or the map stops scrolling with the player
+                if (cameraZoomed) {
+                    cameraZoomed = false;
+                    runner.write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoomBack()));
+                }
+                if (cameraMoved) {
+                    cameraMoved = false;
+                    Position at = runner.getPosition();
+                    runner.write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraMove(true, 0,
+                            at != null ? at : new Position(0, 0))));
+                }
+                if (cameraPinned) {
+                    cameraPinned = false;
+                    runner.write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraReleaseFromUserPoint(0)));
+                }
                 runner.write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.sceneEnd()));
             }
             if (lock != wasLocked) {
@@ -2015,6 +2031,13 @@ public class ScriptManagerImpl implements ScriptManager {
 
     /** Set by the skip button: the rest of the scene runs without its delays and plain lines. */
     private volatile boolean sceneSkipping;
+
+    /** A scene zoomed the camera and hasn't zoomed it back yet; the scene's end does it if the script didn't. */
+    private volatile boolean cameraZoomed;
+    /** A scene moved the camera away and hasn't moved it back yet. */
+    private volatile boolean cameraMoved;
+    /** A scene's zoom or move held the camera on a point and nothing released it to the character yet. */
+    private volatile boolean cameraPinned;
 
     public boolean isSceneSkipping() {
         return sceneSkipping;
@@ -5189,9 +5212,16 @@ public class ScriptManagerImpl implements ScriptManager {
     @Override
     public int moveCamera(boolean back, int speed, int x, int y) {
         if (sceneSkipping) {
+            if (back) {
+                // a skipped scene still brings the camera back (see sendCameraDirection)
+                cameraMoved = false;
+                getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraMove(true, speed, new Position(x, y))));
+            }
             return 1;
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
+        cameraMoved = !back;
+        cameraPinned |= !back;
         getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraMove(back, speed, new Position(x, y))));
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
@@ -5225,6 +5255,8 @@ public class ScriptManagerImpl implements ScriptManager {
             return 1;
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
+        cameraZoomed = true;
+        cameraPinned = true;
         getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(time, scale, timePos,
                 new Position(x, y), curve)));
         Object response = null;
@@ -5244,6 +5276,8 @@ public class ScriptManagerImpl implements ScriptManager {
             return 1;
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
+        cameraZoomed = true;
+        cameraPinned = true;
         getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(inZoomDuration, scale, 1000, new Position(x, y))));
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
@@ -5262,21 +5296,27 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public void resetCamera() {
+        cameraPinned = false;
         getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraOnCharacter(0))); // 0 resets the Camera
     }
 
     /** Takes the scene's camera zoom back to normal; the script goes on once the client answers. */
     public int zoomCameraBack() {
+        cameraZoomed = false;
         return sendCameraDirection(InGameDirectionEvent.cameraZoomBack());
     }
 
     /** Gives the camera back to the character after a scene's camera moves; the script goes on once the client answers. */
     public int releaseCamera(int timeMs) {
+        cameraPinned = false;
         return sendCameraDirection(InGameDirectionEvent.cameraReleaseFromUserPoint(timeMs));
     }
 
     private int sendCameraDirection(InGameDirectionEvent event) {
         if (sceneSkipping) {
+            // a skipped scene still gives the camera back: without this the camera stays where the scene left it and
+            // the map no longer scrolls with the player (Dark Knight's Rondo's Hat scene, 993166026)
+            getChr().write(UserLocal.inGameDirectionEvent(event));
             return 1;
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
