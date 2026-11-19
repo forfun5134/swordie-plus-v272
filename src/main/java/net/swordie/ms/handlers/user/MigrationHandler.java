@@ -570,6 +570,9 @@ public class MigrationHandler {
             return;
         }
         if (portal.getScript() != null && !portal.getScript().equals("")) {
+            if (PortalFallback.handle(chr, portal, portal.getScript())) {
+                return; // its script is missing, but the data says where it leads
+            }
             chr.getScriptManager().startScript(portal.getId(), portal.getScript(), ScriptType.Portal);
         } else {
             Field toField = chr.getOrCreateFieldByCurrentInstanceType(portal.getTargetMapId());
@@ -726,6 +729,9 @@ public class MigrationHandler {
             script = "".equals(portal.getScript()) ? portalName : portal.getScript();
             if (BossUiEntry.isExit(chr.getFieldID(), script) && BossUiEntry.leave(chr)) {
                 return;
+            }
+            if (PortalFallback.handle(chr, portal, script)) {
+                return; // its script is missing, but the data says where it leads
             }
             chr.getScriptManager().startScript(portalID, script, ScriptType.Portal);
         } else {
