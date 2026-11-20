@@ -64,6 +64,8 @@ public final class ItemBurningPlus {
     private static final int PASSES_PER_WEEK = 5;
     private static final int KILLS_PER_PASS = 2000;
     private static final int KILLS_PER_WEEK = PASSES_PER_WEEK * KILLS_PER_PASS;
+    /** A pass buys a missed Weekly Hunting Mission's 100 crests; v272's notes price it at 1,000 Maple Points. */
+    private static final int MAPLE_POINTS_PER_PASS = 1000;
     private static final int NEAR_LEVEL = 20;
     private static final int BUTTON_CREST_PASS = 3002;
     private static final String KEY_PASS = "pass";
@@ -163,8 +165,18 @@ public final class ItemBurningPlus {
         return chr.getAccount() == null ? 0 : chr.getAccount().getId();
     }
 
+    /**
+     * The account's ledger answer, kept on the character for the session: the login sync fills it once and a saved start
+     * fills it, so a kill or a window button never waits on the database. {@link #refusal} still reads the ledger, since
+     * another character of the account may have started the event after this one logged in.
+     */
     public static boolean started(Char chr) {
-        return ledger.has(accountId(chr), LEDGER_KIND, LEDGER_KEY, SwordieCoinRewards.EVER);
+        Boolean known = chr.getItemBurningPlusStarted();
+        if (known == null) {
+            known = ledger.has(accountId(chr), LEDGER_KIND, LEDGER_KEY, SwordieCoinRewards.EVER);
+            chr.setItemBurningPlusStarted(known);
+        }
+        return known;
     }
 
     /** Why Item Burning Plus won't start for a character, in the order they are checked. */
@@ -191,7 +203,8 @@ public final class ItemBurningPlus {
         if (ChallengerGear.isLeapCharacter(chr)) {
             return Refusal.LEAP;
         }
-        if (started(chr)) {
+        if (ledger.has(accountId(chr), LEDGER_KIND, LEDGER_KEY, SwordieCoinRewards.EVER)) {
+            chr.setItemBurningPlusStarted(true);
             return Refusal.ACCOUNT;
         }
         if (chr.getLevel() < MIN_LEVEL) {
@@ -406,6 +419,7 @@ public final class ItemBurningPlus {
             log.error("Item Burning Plus gear of character {} not given: its start could not be saved", chr.getId());
             return Refusal.NOT_ISSUED;
         }
+        chr.setItemBurningPlusStarted(true);
         return null;
     }
 
@@ -570,9 +584,9 @@ public final class ItemBurningPlus {
         } else {
             QuestManager qm = chr.getQuestManager();
             for (BossMission mission : BOSS_MISSIONS.get()) {
-                if (mission.bossId().equals(boss.name()) && !qm.hasQuestCompleted(mission.quest())) {
+                if (mission.bossId().equals(boss.name())) {
                     completeRecordQuest(chr, mission.quest());
-                    addBossCrests(chr, mission.crest());
+                    addBossCrests(chr, mission);
                 }
             }
         }
@@ -623,26 +637,31 @@ public final class ItemBurningPlus {
         payHuntCrests(chr, kills);
     }
 
-    /** Every 2,000 near-level kills pays 100 crests; the passes only cover missions the player missed. */
+    /**
+     * Every 2,000 near-level kills pays 100 crests, up to the week's five; the passes buy the missions hunting did not
+     * reach, so hunted and bought missions together never pass five. The passes only cover missions the player missed.
+     */
     private static void payHuntCrests(Char chr, int kills) {
         int earned = kills / KILLS_PER_PASS;
         int paid = intKey(chr, COIN_RECORD, KEY_HUNT_PAID);
-        if (earned <= paid) {
+        int bought = PASSES_PER_WEEK - intKey(chr, COIN_RECORD, KEY_PASS);
+        int due = Math.min(earned, PASSES_PER_WEEK - bought);
+        if (due <= paid) {
             return;
         }
-        setKey(chr, COIN_RECORD, KEY_HUNT_PAID, String.valueOf(earned));
-        addCrests(chr, (earned - paid) * CREST_PER_PASS);
+        setKey(chr, COIN_RECORD, KEY_HUNT_PAID, String.valueOf(due));
+        addCrests(chr, (due - paid) * CREST_PER_PASS);
     }
 
-    /** The week's boss crests: a higher boss pays the difference to the best one already defeated this week. */
-    private static void addBossCrests(Char chr, int crest) {
+    /** A solo boss pays its own crests once in the week, whichever order the bosses are cleared in. */
+    private static void addBossCrests(Char chr, BossMission mission) {
         resetBossWeek(chr);
-        int best = intKey(chr, COIN_RECORD, KEY_BOSS);
-        if (crest <= best) {
+        String paid = "b" + mission.quest();
+        if (DONE.equals(key(chr, COIN_RECORD, paid))) {
             return;
         }
-        setKey(chr, COIN_RECORD, KEY_BOSS, String.valueOf(crest));
-        addCrests(chr, crest - best);
+        setKey(chr, COIN_RECORD, paid, DONE);
+        addCrests(chr, mission.crest());
     }
 
     private static void addCrests(Char chr, int crests) {
@@ -670,7 +689,9 @@ public final class ItemBurningPlus {
             return;
         }
         setKey(chr, COIN_RECORD, KEY_BOSS_DATE, week);
-        setKey(chr, COIN_RECORD, KEY_BOSS, "0");
+        for (BossMission mission : BOSS_MISSIONS.get()) {
+            setKey(chr, COIN_RECORD, "b" + mission.quest(), "0");
+        }
     }
 
     /** The crest hunt's five passes and its kill count reset on Wednesday 00:00 UTC. */
@@ -685,33 +706,65 @@ public final class ItemBurningPlus {
         setKey(chr, COIN_RECORD, KEY_HUNT_PAID, "0");
         setKey(chr, COIN_RECORD, KEY_BOSS, "0");
         setKey(chr, COIN_RECORD, KEY_BOSS_DATE, week);
+        for (BossMission mission : BOSS_MISSIONS.get()) {
+            setKey(chr, COIN_RECORD, "b" + mission.quest(), "0");
+        }
     }
 
     private static String weekKey() {
         return clientNow().toLocalDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.WEDNESDAY)).format(RESET_DATE);
     }
 
-    /** The crest hunt's pass button: a pass is spent at 2,000 / 4,000 / ... / 10,000 weekly kills. */
-    static boolean useCrestPass(Char chr) {
+    /** Why the window's pass button can't buy a pass, in the order they are checked; null when it can buy one. */
+    public enum PassRefusal {
+        NOT_STARTED, NO_PASSES, ALL_EARNED, NO_POINTS
+    }
+
+    /** The passes this week still to buy; the weekly reset puts it back to five. */
+    public static int passesLeft(Char chr) {
+        resetWeek(chr);
+        return intKey(chr, COIN_RECORD, KEY_PASS);
+    }
+
+    /**
+     * Whether the window's pass button can buy a pass: the event started, a pass left this week, a Weekly Hunting
+     * Mission hunting has not already earned, and 1,000 Maple Points to pay with.
+     */
+    public static PassRefusal passRefusal(Char chr) {
+        if (!started(chr)) {
+            return PassRefusal.NOT_STARTED;
+        }
         resetWeek(chr);
         int passes = intKey(chr, COIN_RECORD, KEY_PASS);
-        int kills = questKey(chr, HUNT_QUEST, KEY_HUNT);
         if (passes <= 0) {
-            chr.chatMessage("You have used all of this week's Challenge Crest passes.");
-            return false;
+            return PassRefusal.NO_PASSES;
         }
-        int required = (PASSES_PER_WEEK - passes + 1) * KILLS_PER_PASS;
-        if (kills < required) {
-            chr.chatMessage(String.format("Hunt %,d enemies near your level first (%,d/%,d this week).",
-                    required, kills, KILLS_PER_WEEK));
-            return false;
+        if (intKey(chr, COIN_RECORD, KEY_HUNT_PAID) >= passes) {
+            return PassRefusal.ALL_EARNED;
         }
-        int crests = intKey(chr, COIN_RECORD, KEY_COIN) + CREST_PER_PASS;
-        setKey(chr, COIN_RECORD, KEY_COIN, String.valueOf(crests));
+        if (chr.getNX() < MAPLE_POINTS_PER_PASS) {
+            return PassRefusal.NO_POINTS;
+        }
+        return null;
+    }
+
+    /**
+     * The window's pass button, after the player confirms: 1,000 Maple Points for the 100 Challenge Crests of a Weekly
+     * Hunting Mission this week did not earn (v272: "a missed Weekly Hunting Mission"). The pass and the crests move
+     * together, so no mission is paid by both hunting and a pass.
+     *
+     * @return null when bought, else why not (nothing is charged then)
+     */
+    public static PassRefusal buyPass(Char chr) {
+        PassRefusal refusal = passRefusal(chr);
+        if (refusal != null) {
+            return refusal;
+        }
+        int passes = intKey(chr, COIN_RECORD, KEY_PASS);
+        chr.deductNX(MAPLE_POINTS_PER_PASS);
         setKey(chr, COIN_RECORD, KEY_PASS, String.valueOf(passes - 1));
-        chr.chatMessage(String.format("You received %d Challenge Crests (%,d total).", CREST_PER_PASS, crests));
-        completeCrestSteps(chr, crests);
-        return true;
+        addCrests(chr, CREST_PER_PASS);
+        return null;
     }
 
     private static int intKey(Char chr, int record, String key) {
@@ -738,7 +791,7 @@ public final class ItemBurningPlus {
             return;
         }
         if (button == BUTTON_CREST_PASS) {
-            useCrestPass(chr);
+            chr.getScriptManager().startScript(ADMIN, SCRIPT, ScriptType.Npc, Map.of("action", "pass"));
             return;
         }
         if (button < BUTTON_BASE) {
