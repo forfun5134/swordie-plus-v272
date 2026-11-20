@@ -449,8 +449,7 @@ public class ShopModule {
                     quest.setProperty("point", left);
                     // the client reads a shop's currency from the quest-ex copy: keep it in step with the stored record
                     quest.convertQRExValueToPropertiesEx();
-                    quest.getPropertiesEx().put("point", String.valueOf(left));
-                    quest.setQRExValueToPropertiesEx();
+                    quest.setPropertyEx("point", String.valueOf(left));
 
                     if (quest.getQRKey() == QuestConstants.UNION_COIN) {
                         chr.getUnion().setUnionCoin(left);

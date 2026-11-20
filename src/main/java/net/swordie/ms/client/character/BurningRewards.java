@@ -309,12 +309,8 @@ public final class BurningRewards {
         all.putAll(quest.getProperties());
         all.putAll(quest.getPropertiesEx());
         all.putAll(values);
-        quest.getProperties().clear();
-        quest.getProperties().putAll(all);
-        quest.getPropertiesEx().clear();
-        quest.getPropertiesEx().putAll(all);
-        quest.setQRValueToProperties();
-        quest.setQRExValueToPropertiesEx();
+        quest.replaceProperties(all);
+        quest.putPropertiesEx(all);
         chr.write(WvsContext.message(MessagePacket.questRecordMessage(quest)));
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
     }
