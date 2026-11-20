@@ -195,7 +195,6 @@ public final class ChallengerPass {
         // the window's "Enemies Near Your Level" reads 506195 m0; it is separate from the pass's own points
         int kills = Math.min(5000, intValue(chr, PROGRESS_RECORD, "m0") + 1);
         set(chr, PROGRESS_RECORD, "m0", String.valueOf(kills));
-        ChallengerWorld.onKill(chr);
         addExp(chr, 1);
     }
 

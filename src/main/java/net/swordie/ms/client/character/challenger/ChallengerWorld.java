@@ -531,7 +531,26 @@ public final class ChallengerWorld {
     }
 
     private static void setQR(Char chr, int record, String key, String value) {
-        chr.getScriptManager().setQRValue(record, key, value);
+        net.swordie.ms.client.character.quest.QuestManager qm = chr.getQuestManager();
+        if (qm == null) {
+            return;
+        }
+        net.swordie.ms.client.character.quest.Quest quest = qm.getQuestById(record);
+        if (quest == null) {
+            quest = qm.newExRecord(record);
+        }
+        quest.convertQRValueToProperties();
+        quest.convertQRExValueToPropertiesEx();
+        java.util.Map<String, String> all = new java.util.LinkedHashMap<>();
+        all.putAll(quest.getProperties());
+        all.putAll(quest.getPropertiesEx());
+        all.put(key, value);
+        quest.replaceProperties(all);
+        quest.putPropertiesEx(all);
+        chr.write(net.swordie.ms.connection.packet.WvsContext.message(
+                net.swordie.ms.connection.packet.model.MessagePacket.questRecordMessage(quest)));
+        chr.write(net.swordie.ms.connection.packet.WvsContext.message(
+                net.swordie.ms.connection.packet.model.MessagePacket.questRecordExMessage(quest)));
     }
 
     private static int intValue(Char chr, int record, String key) {

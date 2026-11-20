@@ -544,6 +544,7 @@ public final class ChallengerMissions {
         for (Char chr : credited) {
             if (Math.abs(chr.getLevel() - mob.getLevel()) <= NEAR_LEVEL) {
                 countHunt(chr);
+                ChallengerWorld.onKill(chr); // the window's weekly Enemies Near Your Level (505654 m0)
             }
         }
     }
