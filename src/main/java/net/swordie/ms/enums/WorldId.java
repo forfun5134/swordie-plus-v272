@@ -26,6 +26,7 @@ public enum WorldId {
     ElysiumKR(16),
     Aurora(17),
     Elysium(18),
+    Scania2(19), // 272: the client's Scania (UI.wz Login.img WorldSelect/worldList); 0 has no button
     EnosisKR(29),
     LunaEU(30),
     Elysium2(31), //?
@@ -41,6 +42,7 @@ public enum WorldId {
     NovaKR(51),
     Challenger(52),
     YetiPinkBeanKR2(53),
+    Hyperion(70), // 272: GMS's second Heroic world
 
     Tespia(100),
 
