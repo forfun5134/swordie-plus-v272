@@ -37,7 +37,7 @@ public class MobRequestAnswersTest {
     private static final int LOTUS = 8881100;
     private static final int OBJECT = 0x139657E5;
     private static final int CONTROLLER = 0x00CB60E8;
-    private static final String HEADER = "4407" + "E5579613";
+    private static final String HEADER = "4507" + "E5579613";
 
     private final List<OutPacket> sent = new ArrayList<>();
     private Field field;

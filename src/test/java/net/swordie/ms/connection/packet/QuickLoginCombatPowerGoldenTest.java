@@ -11,7 +11,7 @@ import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 public class QuickLoginCombatPowerGoldenTest {
 
     /** GMS 272 1111-night 2026-11-11 2226 Login.txt 22:26:51.691 QUICK_LOGIN: Rennyzy, level 155, job 16112, CP 15261 */
-    private static final String GMS_HEAD = "CD0B" + "01" + "0700" + "52656E6E797A79" + "9B000000" + "F03E" + "9D3B000000000000";
+    private static final String GMS_HEAD = "CE0B" + "01" + "0700" + "52656E6E797A79" + "9B000000" + "F03E" + "9D3B000000000000";
 
     @Test
     public void theHeadMatchesGmsWithTheShownCombatPower() {

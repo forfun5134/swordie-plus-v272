@@ -18,6 +18,6 @@ public class MobStatSetEmptyMaskGoldenTest {
         when(mob.getObjectId()).thenReturn(0x008C3E22);
         when(mob.getCalcDamageIndex()).thenReturn((byte) 3);
         when(mob.getMovementStatChanges()).thenReturn((byte) 2);
-        assertBytes("D906223E8C00" + "00".repeat(20) + "00000302", MobPool.statSet(mob, (short) 0));
+        assertBytes("DA06223E8C00" + "00".repeat(20) + "00000302", MobPool.statSet(mob, (short) 0));
     }
 }

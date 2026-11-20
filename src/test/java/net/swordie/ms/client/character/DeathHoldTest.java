@@ -46,8 +46,8 @@ import static org.mockito.Mockito.when;
  */
 public class DeathHoldTest {
 
-    private static final String GMS_SUMMON_LEFT_AT_DEATH = "98 06 BB 8B C6 00 66 E5 46 00 09";
-    private static final String GMS_REVIVE_BUFF_PROTECTOR = "2F 05 00 00 00 00 00";
+    private static final String GMS_SUMMON_LEFT_AT_DEATH = "99 06 BB 8B C6 00 66 E5 46 00 09";
+    private static final String GMS_REVIVE_BUFF_PROTECTOR = "30 05 00 00 00 00 00";
     private static final int GMS_CHAR_ID = 0xC68BBB;
     private static final int GMS_SUMMON_OID = 0x46E566;
     private static final int SUMMON_TERM_MS = 180_000;

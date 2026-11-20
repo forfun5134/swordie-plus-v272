@@ -36,6 +36,15 @@ public final class TutorialModule {
         return ServerHooks.skipsStories(chr) || Boolean.TRUE.equals(StorySkipModule.askInTutorial(sm, chr, true));
     }
 
+    /**
+     * @return whether the character took a class with @job and is past its Beginner job, so a tutorial map it is still
+     * in takes the skip unasked (on GMS a character past the tutorial is never in one)
+     */
+    public static boolean isPastTutorial(Char chr) {
+        return chr != null && chr.getQuestManager() != null && !JobConstants.isBeginnerJob(chr.getJob())
+                && JobPathModule.isManaged(chr);
+    }
+
     /** @return whether the character's class starts in a town without a playable tutorial on this server */
     static boolean hasNoTutorial(Char chr) {
         int job = chr.getJob();

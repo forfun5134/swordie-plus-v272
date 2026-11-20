@@ -21,7 +21,7 @@ public class PapulatusFieldObjectV272GoldenTest {
 
     @Test
     public void tweezersWhenTheFightStarts() {
-        assertBytes("97030200000006000000"
+        assertBytes("98030200000006000000"
                 + "0000000001000000000000000000000000" + "0100000001000000000000000000000000"
                 + "0200000001000000000000000000000000" + "0300000001000000000000000000000000"
                 + "0400000001000000000000000000000000" + "0500000001000000000000000000000000",
@@ -30,7 +30,7 @@ public class PapulatusFieldObjectV272GoldenTest {
 
     @Test
     public void tweezersWhenTheFightIsOver() {
-        assertBytes("97030200000006000000"
+        assertBytes("98030200000006000000"
                 + "0000000000000000000000000000000000" + "0100000000000000000000000000000000"
                 + "0200000000000000000000000000000000" + "0300000000000000000000000000000000"
                 + "0400000000000000000000000000000000" + "0500000000000000000000000000000000",
@@ -39,13 +39,13 @@ public class PapulatusFieldObjectV272GoldenTest {
 
     @Test
     public void theOtherKindsAreUnchanged() {
-        assertBytes("970301000000D0070000",
+        assertBytes("980301000000D0070000",
             PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.laserEnd(2000)));
-        assertBytes("97030000000000000000",
+        assertBytes("98030000000000000000",
             PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.lasers(new ArrayList<>())));
-        assertBytes("9703040000000100C0D40100",
+        assertBytes("9803040000000100C0D40100",
             PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.alarmClockTimer(true, false, 120000)));
-        assertBytes("97030500000035B3810000",
+        assertBytes("98030500000035B3810000",
             PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.alarmState(8500021, false)));
     }
 

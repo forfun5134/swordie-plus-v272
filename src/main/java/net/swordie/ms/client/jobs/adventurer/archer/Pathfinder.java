@@ -627,6 +627,12 @@ public class Pathfinder extends Archer {
         return skill;
     }
 
+    /** The shared Obsidian Barrier cooldown and relic cost, once per cast. */
+    private void payObsidianBarrier() {
+        chr.setSkillCooldown(OBSIDIAN_BARRIER_NONE, chr.getSkillLevel(OBSIDIAN_BARRIER_NONE)); // hardcode-ok
+        relicCost(OBSIDIAN_BARRIER_NONE);
+    }
+
     private void relicCost(int skillID) {
         SkillInfo si = SkillData.getSkillInfoById(skillID);
         if (si == null) {
@@ -744,20 +750,23 @@ public class Pathfinder extends Archer {
                 o1.rOption = skillId;
                 o1.tOption = si.getValue(time, slv);
                 tsm.putCharacterStatValue(DamAbsorbShield, o1);
-                chr.setSkillCooldown(OBSIDIAN_BARRIER_NONE, chr.getSkillLevel(OBSIDIAN_BARRIER_NONE)); // hardcode-ok
-                relicCost(OBSIDIAN_BARRIER_NONE);
+                if (isCasterCall(chr, tsm)) {
+                    payObsidianBarrier();
+                }
                 break;
             case OBSIDIAN_BARRIER_BURST:
             case OBSIDIAN_BARRIER_TORRENT: // TODO  Repositioning
                 si = SkillData.getSkillInfoById(OBSIDIAN_BARRIER_NONE);
                 slv = chr.getSkillLevel(OBSIDIAN_BARRIER_NONE);
                 int areaSkillId = skillId == OBSIDIAN_BARRIER_BURST ? HEXA_OBSIDIAN_BARRIER_BURST : HEXA_OBSIDIAN_BARRIER_TORRENT;
+                if (!isCasterCall(chr, tsm)) {
+                    break;
+                }
                 Skill boostedArea = HexaModule.getBoostedSkill(chr, areaSkillId);
                 AffectedArea aa = boostedArea == null ? AffectedArea.getPassiveAA(chr, skillId, slv)
                         : AffectedArea.getPassiveAA(chr, areaSkillId, boostedArea.getCurrentLevel());
                 chr.getField().spawnAffectedAreaAndRemoveOld(aa);
-                chr.setSkillCooldown(OBSIDIAN_BARRIER_NONE, chr.getSkillLevel(OBSIDIAN_BARRIER_NONE)); // hardcode-ok
-                relicCost(OBSIDIAN_BARRIER_NONE);
+                payObsidianBarrier();
                 break;
 
             case RELIC_UNBOUND_DELUGE_1:

@@ -29,7 +29,7 @@ public class KinesisKineticComboGoldenTest {
             atoms.add(new SecondAtom(10000000 + i, 121, i, CHAR_ID, MOB, KINETIC_COMBO, createDelays[i],
                     createDelays[i] + 360, rotations[i], 5000, rotations[i], 1, spots[i], List.of()).withoutGroup());
         }
-        assertBytes("7D04"
+        assertBytes("7E04"
                         + "41420F00030000008096980000000000790000000000000041420F00CAFBCE00"
                         + "97000000FF01000073000000366D780800000000000000008813000073000000"
                         + "010000000000000000000000AF0000008BFFFFFF000000000000000000FFFFFF"
@@ -46,7 +46,7 @@ public class KinesisKineticComboGoldenTest {
 
     @Test
     public void effectMatchesGms() {
-        assertBytes("EE04 01 36 6D 78 08 46 00 00 00 0F 00 00 00 01 FF FF FF FF",
+        assertBytes("EF04 01 36 6D 78 08 46 00 00 00 0F 00 00 00 01 FF FF FF FF",
                 UserPacket.effect(Effect.skillUse(KINETIC_COMBO, 70, 15, 0)));
     }
 }

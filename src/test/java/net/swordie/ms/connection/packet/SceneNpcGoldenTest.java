@@ -39,7 +39,7 @@ public class SceneNpcGoldenTest {
 
     @Test
     public void theExplorerWalksAndFacesRight() {
-        PacketBytes.assertBytes("5A07 27ADDC02 97E22D00 E8FE 5A00 FFFFFFFF FFFFFFFF 01 00 0F00 B6FE 1AFF 5A00 5A00 01"
+        PacketBytes.assertBytes("5B07 27ADDC02 97E22D00 E8FE 5A00 FFFFFFFF FFFFFFFF 01 00 0F00 B6FE 1AFF 5A00 5A00 01"
                         + " 00000000 00000000 00 FFFFFFFF 0040E0FD3B374F01 00000000 00000000 00000000 0000 00 00",
                 NpcPool.npcEnterField(sceneNpc(EXPLORER, -280, 90, false, EXPLORER_FOOTHOLD)));
     }

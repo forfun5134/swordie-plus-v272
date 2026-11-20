@@ -48,7 +48,7 @@ public class ShieldGaugesTest {
     }
 
     private static String gauge(int percent, String max) {
-        return "2A07" + OID_HEX + String.format("%02X000000", percent) + max;
+        return "2B07" + OID_HEX + String.format("%02X000000", percent) + max;
     }
 
     @Test
@@ -77,9 +77,9 @@ public class ShieldGaugesTest {
         Assert.assertEquals(gauge(94, BARRIER_HEX), out.get(2));
         Assert.assertEquals(gauge(92, BARRIER_HEX), out.get(3));
         Assert.assertEquals(gauge(84, BARRIER_HEX), out.get(4));
-        Assert.assertTrue(out.get(5), out.get(5).startsWith("DA06" + OID_HEX));
+        Assert.assertTrue(out.get(5), out.get(5).startsWith("DB06" + OID_HEX));
         Assert.assertEquals(gauge(0, BARRIER_HEX), out.get(6));
-        Assert.assertTrue(out.get(7), out.get(7).startsWith("DA06" + OID_HEX));
+        Assert.assertTrue(out.get(7), out.get(7).startsWith("DB06" + OID_HEX));
         Assert.assertEquals(gauge(0, BARRIER_HEX), out.get(8));
         gauges.expire(lotus, shield);
         Assert.assertEquals(9, sent(field).size());
@@ -96,7 +96,7 @@ public class ShieldGaugesTest {
         gauges.expire(lotus, shield);
         List<String> out = sent(field);
         Assert.assertEquals(gauge(74, BARRIER_HEX), out.get(2));
-        Assert.assertTrue(out.get(3), out.get(3).startsWith("DA06" + OID_HEX));
+        Assert.assertTrue(out.get(3), out.get(3).startsWith("DB06" + OID_HEX));
         Assert.assertEquals(gauge(0, "0000000000000000"), out.get(4));
         Assert.assertFalse(gauges.has(lotus));
     }
@@ -116,7 +116,7 @@ public class ShieldGaugesTest {
         Assert.assertEquals(gauge(0, max), out.get(2));
         Assert.assertEquals(gauge(0, max), out.get(3));
         Assert.assertEquals(gauge(0, max), out.get(4));
-        Assert.assertTrue(out.get(5), out.get(5).startsWith("DA06" + OID_HEX));
+        Assert.assertTrue(out.get(5), out.get(5).startsWith("DB06" + OID_HEX));
         Assert.assertEquals(6, out.size());
     }
 

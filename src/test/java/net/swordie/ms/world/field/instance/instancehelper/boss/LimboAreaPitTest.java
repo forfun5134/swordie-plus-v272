@@ -47,7 +47,7 @@ public class LimboAreaPitTest {
     private static final int FALL_Y = 300;
     private static final int PACKETS_PER_FALL = 4;
     private static final int PACKETS_PER_REPEAT = 2;
-    private static final String GMS_TELEPORT = "2D06 22B70906 00000000 B3020000 FEFFFFFF";
+    private static final String GMS_TELEPORT = "2E06 22B70906 00000000 B3020000 FEFFFFFF";
     private static final String GMS_NOTICE = "B500 0B 4600 546F756368696E67206172656173206F66206F7665727768656C6D696E6720736F756C"
             + "732077696C6C206361757365207468652065726F73696F6E20746F20776F7273656E2E";
     private static final String GMS_UNLOCK = "B200";

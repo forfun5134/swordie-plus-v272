@@ -46,7 +46,7 @@ public class MercedesSummonGoldenTest {
         spirit.setPosition(new Position(32, 134));
         spirit.setSummonTermMs(38922);
         String actual = PacketBytes.hex(Summoned.summonedCreated(spirit, EnterType.Replaced)).replace(" ", "");
-        assertEquals("8D0684DCCC00547CB7007D1C61010501000001000000200086000400000001030000000000010000000000000000000A9800000101000000000000000000000000000000000000000000000000FFFFFFFF000000000000", actual);
+        assertEquals("8E0684DCCC00547CB7007D1C61010501000001000000200086000400000001030000000000010000000000000000000A9800000101000000000000000000000000000000000000000000000000FFFFFFFF000000000000", actual);
     }
 
     @Test
@@ -54,7 +54,7 @@ public class MercedesSummonGoldenTest {
         Summon spirit = unfadingGlorySpirit(0xB77C4B);
         spirit.setReplaced(true);
         String actual = PacketBytes.hex(Summoned.summonedRemoved(spirit, LeaveType.REPLACED)).replace(" ", "");
-        assertEquals("980684DCCC004B7CB70012", actual);
+        assertEquals("990684DCCC004B7CB70012", actual);
     }
 
     private static Summon unfadingGlorySpirit(int objectId) {

@@ -29,17 +29,17 @@ public class ArcaneMinigameGoldenTest {
     @Test
     public void gaugeWithTheCollectorOffMatchesGms() {
         // 23:52:19.779, field entry
-        assertBytes("E309 00000000 FFFFFFFF FFFFFFFF 00000000 00000000",
+        assertBytes("E409 00000000 FFFFFFFF FFFFFFFF 00000000 00000000",
                 ErdaSpectrumFieldPacket.gauge(new Phase1Gauge(0, null, null, 0, CollectorColour.Red)));
     }
 
     @Test
     public void gaugeWithTheCollectorOnSendsBothGatesMatchesGms() {
         // 23:53:19.371 (red gate left) and 23:55:40.928 (blue gate left)
-        assertBytes("E309 6A000000 00000000 01000000 00000000 00000000",
+        assertBytes("E409 6A000000 00000000 01000000 00000000 00000000",
                 ErdaSpectrumFieldPacket.gauge(
                         new Phase1Gauge(106, CollectorColour.Red, CollectorColour.Blue, 0, CollectorColour.Red)));
-        assertBytes("E309 66000000 01000000 00000000 00000000 00000000",
+        assertBytes("E409 66000000 01000000 00000000 00000000 00000000",
                 ErdaSpectrumFieldPacket.gauge(
                         new Phase1Gauge(102, CollectorColour.Blue, CollectorColour.Red, 0, CollectorColour.Red)));
     }
@@ -47,21 +47,21 @@ public class ArcaneMinigameGoldenTest {
     @Test
     public void phaseTwoGaugeStateAndValuesMatchGms() {
         // 23:53:55.925 (the charge carried over), 23:58:21.907 clear
-        assertBytes("E309 4D000000 00000000 05000000", ErdaSpectrumFieldPacket.gauge(new Phase2Gauge(77, 0, 5)));
-        assertBytes("E209 03000000", ErdaSpectrumFieldPacket.state(ErdaSpectrumState.Cleared));
-        assertBytes("E109 C0270900 0A000000", ErdaSpectrumFieldPacket.values(600000, 10));
-        assertBytes("E109 F0490200", ErdaSpectrumFieldPacket.values(150000, -1));
+        assertBytes("E409 4D000000 00000000 05000000", ErdaSpectrumFieldPacket.gauge(new Phase2Gauge(77, 0, 5)));
+        assertBytes("E309 03000000", ErdaSpectrumFieldPacket.state(ErdaSpectrumState.Cleared));
+        assertBytes("E209 C0270900 0A000000", ErdaSpectrumFieldPacket.values(600000, 10));
+        assertBytes("E209 F0490200", ErdaSpectrumFieldPacket.values(150000, -1));
     }
 
     @Test
     public void gimmicksMatchGms() {
         // 23:52:26.327 erdaGain, 23:53:30.278 erdaLoss
-        assertBytes("8009 01000000 21000000 32010000 00000000 C4090000 88FFFFFF 80FFFFFF 78000000 05000000 E6FEFFFF 2F000000",
+        assertBytes("8109 01000000 21000000 32010000 00000000 C4090000 88FFFFFF 80FFFFFF 78000000 05000000 E6FEFFFF 2F000000",
                 ErdaSpectrumFieldPacket.erdaGimmick(ErdaSpectrumFieldPacket.GIMMICK_ERDA_GAIN, 306,
                         ErdaSpectrumInstanceHelper.GAIN_MS, ErdaSpectrumInstanceHelper.GAIN_LEFT,
                         ErdaSpectrumInstanceHelper.GAIN_TOP, ErdaSpectrumInstanceHelper.GAIN_RIGHT,
                         ErdaSpectrumInstanceHelper.GAIN_BOTTOM, -282, 47));
-        assertBytes("8009 01000000 1F000000 38010000 00000000 B80B0000 88FFFFFF 66FFFFFF 78000000 05000000 12000000 2F000000",
+        assertBytes("8109 01000000 1F000000 38010000 00000000 B80B0000 88FFFFFF 66FFFFFF 78000000 05000000 12000000 2F000000",
                 ErdaSpectrumFieldPacket.erdaGimmick(ErdaSpectrumFieldPacket.GIMMICK_ERDA_LOSS, 312,
                         ErdaSpectrumInstanceHelper.LOSS_MS, ErdaSpectrumInstanceHelper.LOSS_LEFT,
                         ErdaSpectrumInstanceHelper.LOSS_TOP, ErdaSpectrumInstanceHelper.LOSS_RIGHT,
@@ -99,18 +99,18 @@ public class ArcaneMinigameGoldenTest {
     public void midnightChaserObjectsListRoomsInFurnitureOrderMatchesGms() {
         // 00:00:09.862
         List<Integer> rooms = MidnightChaserInstanceHelper.roomsByFurniture(FURNITURE_OF_ROOM);
-        assertBytes("4B0A 09 0900 0301 0602 0803 0704 0505 0206 0407 0108",
+        assertBytes("4C0A 09 0900 0301 0602 0803 0704 0505 0206 0407 0108",
                 MidnightChaserFieldPacket.objects(rooms, FURNITURE_OF_ROOM));
     }
 
     @Test
     public void midnightChaserHintsAndStepResultsMatchGms() {
-        assertBytes("4A0A 0006", MidnightChaserFieldPacket.hint(0, HINT_FURNITURE[0]));
+        assertBytes("4B0A 0006", MidnightChaserFieldPacket.hint(0, HINT_FURNITURE[0]));
         for (int slot = 0; slot < HINT_FURNITURE.length; slot++) {
             int room = roomOf(HINT_FURNITURE[slot]);
             assertEquals(GMS_MINIMAP[slot], MidnightChaserInstanceHelper.minimapIndex(room));
         }
-        assertBytes("4D0A 0101", MidnightChaserFieldPacket.stepResult(MidnightChaserInstanceHelper.minimapIndex(2), true));
+        assertBytes("4E0A 0101", MidnightChaserFieldPacket.stepResult(MidnightChaserInstanceHelper.minimapIndex(2), true));
     }
 
     private static int roomOf(int furniture) {

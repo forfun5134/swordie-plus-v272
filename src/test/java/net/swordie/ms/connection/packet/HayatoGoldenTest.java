@@ -162,13 +162,13 @@ public class HayatoGoldenTest {
 
     @Test
     public void royalGuardAttackMatchesGms() {
-        assertBytes("950500",
+        assertBytes("960500",
                 UserLocal.royalGuardAttack(false));
     }
 
     @Test
     public void reactiveFocusEffectMatchesGms() {
-        assertBytes("EE045969971000FFFFFFFF",
+        assertBytes("EF045969971000FFFFFFFF",
                 UserPacket.effect(Effect.reactiveFocus(CHAR_ID)));
     }
 
@@ -253,7 +253,7 @@ public class HayatoGoldenTest {
     @Test
     @Ignore("needs v272 bytes")
     public void afterimageStrikeFacingRightMatchesGms() {
-        assertBytes("A105EB747302010000000000F5747302"
+        assertBytes("A205EB747302010000000000F5747302"
                         + "63FCFFFF880000000100000000000100"
                         + "0000FFFFFFFF00000000000000000000"
                         + "00000000000000000000000000000000"
@@ -265,7 +265,7 @@ public class HayatoGoldenTest {
     @Test
     @Ignore("needs v272 bytes")
     public void afterimageStrikeFacingLeftMatchesGms() {
-        assertBytes("A105EB747302010000000000F5747302"
+        assertBytes("A205EB747302010000000000F5747302"
                         + "A5FDFFFF6A000000FFFF000000000100"
                         + "0000FFFFFFFF00000000000000000000"
                         + "00000000000000000000000000000000"

@@ -1,26 +1,22 @@
 package net.swordie.ms.client.character.emoticons;
 
-import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.connection.OutPacket;
-import net.swordie.ms.jwzlib.WzFile;
-import net.swordie.ms.jwzlib.WzObject;
 import net.swordie.ms.loaders.QuestData;
-import net.swordie.ms.util.Util;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.*;
 
 /**
- * GM-only experiment for the v265 chat emoticon packs (not used for players until the client's reaction is
- * confirmed in game). What the client reads:
+ * The v265 chat emoticon experiment the probe's emoticon/char-data system still measures; logins encode the section
+ * with {@link ChatEmoticons}. What the v265 client reads:
  * <ul>
  *   <li>EMOTICON_RESULT is out-op 541 (CWvsContext 0x145518d30): Decode1 sub-type 0..7; sub-type 4 = B2 slot, then a
  *   14-byte record {int emoticon id (group * 10000 + n), FILETIME expiry, short slot}.</li>
  *   <li>CharacterData emoticon block (reader 0x140688ab0): int n; n x (int emoticon id, 14-byte record); then
- *   0x140688890: int m; m x (short, int); short. Characters without the experiment get the 10 zero bytes as before.</li>
+ *   0x140688890: int m; m x (short, int); short.</li>
  * </ul>
  * The experiment state is kept in quest record {@link #QR} ("g=group;s=slot;all=0|1;on=0|1") on the GM.
  */
@@ -29,44 +25,14 @@ public class ChatEmoticonExperiment {
     public static final int OP_EMOTICON_RESULT = 541;
     public static final int QR = 500782;
     /** FILETIME the client compares the expiry with (0x1468639e0): 1900-01-01, Nexon's "no date" */
-    public static final long NO_EXPIRY = 94354848000000000L;
+    public static final long NO_EXPIRY = ChatEmoticons.NO_EXPIRY;
 
-    private static volatile Map<Integer, List<Integer>> groups;
     /** characters the probe's length test runs the experiment on (never saved) */
     public static final Set<Integer> PROBE_CHARS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** UI.wz ChatEmoticon.img/Emoticon: group -> its emoticon ids */
     public static Map<Integer, List<Integer>> groups() {
-        if (groups == null) {
-            synchronized (ChatEmoticonExperiment.class) {
-                if (groups == null) {
-                    Map<Integer, List<Integer>> map = new TreeMap<>();
-                    try {
-                        WzObject<?, ?> root = new WzFile(ServerConstants.WZ_DIR + "/UI.wz")
-                                .getChildByPath("ChatEmoticon.img/Emoticon");
-                        if (root != null) {
-                            for (WzObject<?, ?> g : root) {
-                                if (!Util.isNumber(g.getName())) {
-                                    continue;
-                                }
-                                List<Integer> ids = new ArrayList<>();
-                                for (WzObject<?, ?> e : g) {
-                                    if (Util.isNumber(e.getName())) {
-                                        ids.add(Integer.parseInt(e.getName()));
-                                    }
-                                }
-                                Collections.sort(ids);
-                                map.put(Integer.parseInt(g.getName()), ids);
-                            }
-                        }
-                    } catch (RuntimeException e) {
-                        log.error("Could not read UI.wz ChatEmoticon.img", e);
-                    }
-                    groups = map;
-                }
-            }
-        }
-        return groups;
+        return ChatEmoticonData.groups();
     }
 
     /** The emoticon ids an experiment sends: the whole group, or only its first emoticon */

@@ -41,7 +41,7 @@ public class AdeleShardbreakerGoldenTest {
 
     @Test
     public void shardRectsOffered() {
-        assertBytes("9D05 91 EC 01 09 00 00 00 00 05 00 00 00"
+        assertBytes("9E05 91 EC 01 09 00 00 00 00 05 00 00 00"
                         + " 01 00 00 00 A4 02 00 00 64 FC FF FF 02 04 00 00 03 FE FF FF 00"
                         + " 02 00 00 00 1E 02 00 00 64 FC FF FF 7C 03 00 00 03 FE FF FF 00"
                         + " 03 00 00 00 CC 01 00 00 08 FE FF FF 2A 03 00 00 A7 FF FF FF 00"
@@ -68,7 +68,7 @@ public class AdeleShardbreakerGoldenTest {
 
     @Test
     public void firstShardArea() {
-        assertBytes("8107 01 00 00 00 00 41 42 0F 00 91 EC 01 09 01 00 03 00"
+        assertBytes("8207 01 00 00 00 00 41 42 0F 00 91 EC 01 09 01 00 03 00"
                         + " A4 02 00 00 64 FC FF FF 02 04 00 00 03 FE FF FF 00 00 00 00 53 03 E5 FD"
                         + " 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"
                         + " AE 06 00 00 00 00 00 00 00 00 00 00 01 01 00 00 00 00 00",
@@ -77,7 +77,7 @@ public class AdeleShardbreakerGoldenTest {
 
     @Test
     public void laterShardArea() {
-        assertBytes("8107 05 00 00 00 00 41 42 0F 00 91 EC 01 09 01 00 03 00"
+        assertBytes("8207 05 00 00 00 00 41 42 0F 00 91 EC 01 09 01 00 03 00"
                         + " DB FF FF FF 08 FE FF FF 39 01 00 00 A7 FF FF FF 00 00 00 00 8A 00 89 FF"
                         + " 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"
                         + " AE 06 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00",

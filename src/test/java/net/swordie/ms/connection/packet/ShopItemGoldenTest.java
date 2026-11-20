@@ -27,6 +27,6 @@ public class ShopItemGoldenTest {
         item.setMaxPerSlot((short) 1);
         OutPacket packet = new OutPacket(OutHeader.SHOP_OPEN);
         item.encode(packet, 0);
-        assertBytes("AE09" + ROW, packet);
+        assertBytes("AF09" + ROW, packet);
     }
 }

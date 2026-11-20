@@ -14,13 +14,13 @@ public class BeautyAlbumGoldenTest {
     public void beautyAlbum() {
         BeautyAlbum album = new BeautyAlbum(1);
         album.set(30001, 30000);
-        assertBytes("7106 A7CE19AE 03010000 007F6400 00000900 00000900 00000600 000012FF FFFFFF00 00003075 00000000 00FFFFFF FF000000 FFFFFFFF 000000FF FFFFFF00 0000FFFF FFFF0000 00FFFFFF FF000000 FFFFFFFF 000000FF FFFFFF00 000012FF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFF0C FFFFFFFF 00000000 FFFFFFFF 00000000 FFFFFFFF 00000000 FFFFFFFF 00000000 FFFFFFFF 00000000 FFFFFFFF 00000000", BeautyAlbumPacket.result(BeautyAlbumResult.refresh(album)));
-        assertBytes("7106 F6076F01 01010000 00", BeautyAlbumPacket.result(BeautyAlbumResult.change(true)));
-        assertBytes("7106 87A44F49 07010000 00317500 00307500 00000000", BeautyAlbumPacket.result(BeautyAlbumResult.save(true, 30001, 30000)));
-        assertBytes("7106 87A44F49 0B010000 00224E00 00204E00 00", BeautyAlbumPacket.result(BeautyAlbumResult.save(true, 20002, 20000)));
-        assertBytes("7106 87A44F49 13010000 00409C00 00020000 00000000 00", BeautyAlbumPacket.result(BeautyAlbumResult.save(true, 40000, 2)));
-        assertBytes("7106 87A44F49 03000000 0050C300 00", BeautyAlbumPacket.result(BeautyAlbumResult.save(false, 50000, -1)));
-        assertBytes("7106 D4818D61 07010000 00030000 000C0000 00", BeautyAlbumPacket.result(BeautyAlbumResult.extend(BeautyAlbum.HAIR, 12)));
+        assertBytes("7206 A7CE19AE 03010000 007F6400 00000900 00000900 00000600 000012FF FFFFFF00 00003075 00000000 00FFFFFF FF000000 FFFFFFFF 000000FF FFFFFF00 0000FFFF FFFF0000 00FFFFFF FF000000 FFFFFFFF 000000FF FFFFFF00 000012FF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFF0C FFFFFFFF 00000000 FFFFFFFF 00000000 FFFFFFFF 00000000 FFFFFFFF 00000000 FFFFFFFF 00000000 FFFFFFFF 00000000", BeautyAlbumPacket.result(BeautyAlbumResult.refresh(album)));
+        assertBytes("7206 F6076F01 01010000 00", BeautyAlbumPacket.result(BeautyAlbumResult.change(true)));
+        assertBytes("7206 87A44F49 07010000 00317500 00307500 00000000", BeautyAlbumPacket.result(BeautyAlbumResult.save(true, 30001, 30000)));
+        assertBytes("7206 87A44F49 0B010000 00224E00 00204E00 00", BeautyAlbumPacket.result(BeautyAlbumResult.save(true, 20002, 20000)));
+        assertBytes("7206 87A44F49 13010000 00409C00 00020000 00000000 00", BeautyAlbumPacket.result(BeautyAlbumResult.save(true, 40000, 2)));
+        assertBytes("7206 87A44F49 03000000 0050C300 00", BeautyAlbumPacket.result(BeautyAlbumResult.save(false, 50000, -1)));
+        assertBytes("7206 D4818D61 07010000 00030000 000C0000 00", BeautyAlbumPacket.result(BeautyAlbumResult.extend(BeautyAlbum.HAIR, 12)));
     }
 
     /**

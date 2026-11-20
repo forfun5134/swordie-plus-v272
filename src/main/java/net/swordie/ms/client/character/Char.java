@@ -1874,9 +1874,18 @@ public class Char {
     }
 
     public boolean isSkillOfAnotherJob(int skillId) {
+        if (JobConstants.isGmJob(getJob())) {
+            return false;
+        }
         int root = skillId / 10000;
-        if (root >= 40000 || root == 800 || root == 900 || root == 910 || root == 9000 || JobConstants.isBeginnerJob(root)) {
-            return false; // common, beginner, 5th job and other non-class skills
+        if (root >= JobPathModule.MATRIX_ROOTS_START) {
+            // V and HEXA skill ids don't say the class: the V Matrix and HEXA data do
+            return V271Matrix.getOtherJobsSkills(getJob()).contains(skillId)
+                    || HexaCoreData.getOtherJobsSkills(getJob()).contains(skillId);
+        }
+        if (root == JobConstants.JobEnum.MANAGER.getJobId() || JobConstants.isGmJob(root)
+                || root == JobConstants.JobEnum.ADDITIONAL_SKILLS.getJobId() || JobConstants.isBeginnerJob(root)) {
+            return false; // GM, beginner and other non-class skills
         }
         int job = getJob();
         boolean classSkill = JobConstants.JobEnum.getJobById(root) != null;
@@ -3306,6 +3315,21 @@ public class Char {
         return acc.hasChrBlacklisted(chrId);
     }
 
+    /** The Legion rank into the rank record, which keeps its other keys. */
+    public void sendUnionRankRecord() {
+        QuestManager qm = getQuestManager();
+        if (!qm.hasQuestCompleted(QuestConstants.UNION_START_QUEST)) {
+            return;
+        }
+        Quest q = qm.getQuestById(QuestConstants.UNION_RANK);
+        if (q == null) {
+            q = QuestData.createQuestFromId(QuestConstants.UNION_RANK);
+            qm.addQuest(q);
+        }
+        Union.putRankRecord(q, Union.RANK_RECORD_KEY, getUnion().getUnionRank());
+        write(WvsContext.message(MessagePacket.questRecordExMessage(q)));
+    }
+
     /** GMS v272 logins: UNION_PRESETS (the old boards), then the Legion stats, with or without a Legion. */
     private void sendUnionPacketForInitialLoadDone() {
         Union union = getUnion();
@@ -3314,13 +3338,7 @@ public class Char {
 
         QuestManager qm = getQuestManager();
         if (qm.hasQuestCompleted(QuestConstants.UNION_START_QUEST)) {
-            Quest q = qm.getQuestById(QuestConstants.UNION_RANK);
-            if (q == null) {
-                q = QuestData.createQuestFromId(QuestConstants.UNION_RANK);
-                qm.addQuest(q);
-            }
-            q.setProperty("rank", getUnion().getUnionRank());
-            write(WvsContext.message(MessagePacket.questRecordExMessage(q)));
+            sendUnionRankRecord();
             // the Legion Coin display (the shop and the Legion window read it) shows the Legion's real coin count
             Quest coinQuest = qm.getOrCreateQuestById(QuestConstants.UNION_COIN);
             coinQuest.setProperty("point", union.getUnionCoin());
@@ -4560,6 +4578,17 @@ public class Char {
         // storage closes or the Char changes maps.
         if (!answerPendingItemUse()) {
             write(WvsContext.exclRequest());
+        }
+    }
+
+    /**
+     * Ends a skill cast that went through. GMS sends no EXCL_REQUEST after one: a skill whose sender locks the client
+     * gets the empty stat change with excl set, which clears the same lock, and the rest get nothing.
+     */
+    public void finishSkillCast(boolean unlock) {
+        setTalkingToNpc(false);
+        if (!answerPendingItemUse() && unlock) {
+            write(WvsContext.statChanged(this, Collections.emptyMap(), true));
         }
     }
 
@@ -6854,7 +6883,7 @@ public class Char {
         }
     }
 
-    private transient Map<Integer, Long> cooldownRefusalLogged;
+    private transient Map<Integer, Long> skillRefusalLogged;
     private transient HologramSkills hologramSkills;
 
     public HologramSkills getHologramSkills() {
@@ -6864,22 +6893,28 @@ public class Char {
         return hologramSkills;
     }
 
-    /** Refused casts/attacks are otherwise silent; one line per skill per minute is enough to spot them in a log. */
     private void logCooldownRefusal(int skillID, SkillUseSource source) {
-        if (net.swordie.ms.ext.ServerHooks.isAutomated(this)) {
-            return;
+        if (isRefusalLogDue(skillID)) {
+            log.info(String.format("[Cooldown] %s: %s for skill %d refused, %d ms left",
+                    getName(), source, skillID, getRemainingCoolTime(skillID)));
         }
-        if (cooldownRefusalLogged == null) {
-            cooldownRefusalLogged = new HashMap<>();
+    }
+
+    /** Refused casts/attacks are otherwise silent; one line per skill per minute is enough to spot them in a log. */
+    private boolean isRefusalLogDue(int skillID) {
+        if (net.swordie.ms.ext.ServerHooks.isAutomated(this)) {
+            return false;
+        }
+        if (skillRefusalLogged == null) {
+            skillRefusalLogged = new HashMap<>();
         }
         long now = System.currentTimeMillis();
-        Long last = cooldownRefusalLogged.get(skillID);
+        Long last = skillRefusalLogged.get(skillID);
         if (last != null && now - last < 60_000) {
-            return;
+            return false;
         }
-        cooldownRefusalLogged.put(skillID, now);
-        log.info(String.format("[Cooldown] %s: %s for skill %d refused, %d ms left",
-                getName(), source, skillID, getRemainingCoolTime(skillID)));
+        skillRefusalLogged.put(skillID, now);
+        return true;
     }
 
     public void setSkillCooldown(int skillID, int slv) {
@@ -8008,6 +8043,13 @@ public class Char {
     }
 
     public boolean payForSkill(int skillID, int slv, AttackInfo attackInfo, SkillUseInfo sui, SkillUseSource source) {
+        if (isSkillOfAnotherJob(skillID)) {
+            if (isRefusalLogDue(skillID)) {
+                log.warn(String.format("Character %d: %s for skill %d refused, not a skill of job %d",
+                        getId(), source, skillID, getJob()));
+            }
+            return false;
+        }
         if (HologramSkills.skillOfAttack(skillID) != 0) {
             return getHologramSkills().acceptsAttack(skillID);
         }
@@ -8647,9 +8689,7 @@ public class Char {
             }
             union.setUnionRank(union.getUnionRank() + 1);
         }
-        Quest quest = getQuestManager().getQuestById(QuestConstants.UNION_RANK);
-        quest.setProperty("rank", union.getUnionRank());
-        write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
+        sendUnionRankRecord();
 
         if (union.isEligibleUnionChar(this)) {
             write(CUIHandler.unionStatResult(UnionStatResult.memberUpdate(this)));
@@ -9130,7 +9170,7 @@ public class Char {
 
     }
 
-    /** The v271 client holds right-click toggles only from SKILL_ON_OFF_EFFECT: send the ones that are on. */
+    /** The right-click toggles that are on in quest-ex 1544, sent again as SKILL_ON_OFF_EFFECT where GMS does. */
     public void sendSkillActionToggles() {
         Quest quest = getQuestManager().getQuestById(QuestConstants.SKILL_COMMAND_LOCK_QUEST_ID_2);
         if (quest == null) {
@@ -9144,7 +9184,9 @@ public class Char {
             } catch (NumberFormatException ex) {
                 continue;
             }
-            if (SkillConstants.isActionToggleSkill(skillId) && "1".equals(e.getValue())) {
+            if (SkillConstants.isActionToggleSkill(skillId)
+                    && SkillConstants.sendsEntryEffect(SkillConstants.getActionToggleBase(skillId))
+                    && "1".equals(e.getValue())) {
                 write(UserPool.skillOnOffEffectOf(getId(), skillId, true));
             }
         }
@@ -9181,7 +9223,6 @@ public class Char {
     }
 
     public void showUserEffects() {
-        showSkillOnOffEffect();
         sendSkillActionToggles();
         showUserSoulEffect();
         if (JobConstants.isHoYoung(getJob())) {

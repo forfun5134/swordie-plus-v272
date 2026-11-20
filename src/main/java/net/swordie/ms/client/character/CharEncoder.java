@@ -6,6 +6,7 @@ import net.swordie.ms.client.jobs.adventurer.thief.BladeMaster;
 import net.swordie.ms.client.jobs.resistance.WildHunter;
 import net.swordie.ms.client.character.avatar.AvatarLook;
 import net.swordie.ms.client.character.damage.DamageSkinSaveData;
+import net.swordie.ms.client.character.emoticons.ChatEmoticons;
 import net.swordie.ms.client.character.familiar.FamiliarCodexManager;
 import net.swordie.ms.client.character.familiar.FamiliarModifiedMask;
 import net.swordie.ms.client.character.info.ZeroInfo;
@@ -91,6 +92,7 @@ public class CharEncoder {
     private static final int V271_F_ABILITY = 28; // selector 0x1489bf2b0: Inner Ability presets (0x140788ce0)
     private static final int V271_F_HONOR = 29; // selector 0x1489c0040: honor level, honor EXP
     private static final int V271_F_BEAUTY_ALBUM = 89;
+    private static final int V271_F_CHAT_EMOTICONS = 56;
     private static final int V271_F_ISN_RECORDS = 78;
     private static final int V271_F_NX_RECORDS = 37;
     private static final int V271_F_ZERO_INFO = 40;
@@ -183,6 +185,7 @@ public class CharEncoder {
         mask[V271_F_WORLD_SHARE] = 1;
         mask[V271_F_ISN_RECORDS] = 1;
         mask[V271_F_NX_RECORDS] = 1;
+        mask[V271_F_CHAT_EMOTICONS] = 1;
         if (items) {
             for (int f : new int[]{V271_F_EQUIP, V271_F_CONSUME, V271_F_INSTALL, V271_F_ETC, V271_F_CASH,
                     V271_F_DECORATION, V271_F_INVENTORY_STATE}) {
@@ -417,9 +420,9 @@ public class CharEncoder {
         if (beautyAlbum) {
             BeautyAlbumPacket.encodeV271Album(outPacket, chr.getBeautyAlbum()); // F88, read after F5
         }
+        ChatEmoticons.encodeCharData(chr, outPacket); // F56 (0x1407d0e30), read after F88
         if (defaults) {
-            for (CharacterDataDefaults section : new CharacterDataDefaults[]{CharacterDataDefaults.BYTE_LISTS_56,
-                    CharacterDataDefaults.NESTED_LIST, CharacterDataDefaults.GRADE_LIST, CharacterDataDefaults.SLOT_SETS,
+            for (CharacterDataDefaults section : new CharacterDataDefaults[]{CharacterDataDefaults.NESTED_LIST, CharacterDataDefaults.GRADE_LIST, CharacterDataDefaults.SLOT_SETS,
                     CharacterDataDefaults.QUAD_LIST, CharacterDataDefaults.EQUIP_SLOTS_9,
                     CharacterDataDefaults.SLOT_LIST_90, CharacterDataDefaults.NO_DATE_BLOCK}) {
                 section.write(outPacket);
@@ -1146,8 +1149,7 @@ public class CharEncoder {
         }
 
         if (mask.isInMask(DBChar.Familiar)) {
-            // chat emoticons (client reader 0x140688ab0): zeros for everyone except an admin's !emoticon login test
-            net.swordie.ms.client.character.emoticons.ChatEmoticonExperiment.encodeLoginBlock(outPacket, chr);
+            ChatEmoticons.encodeCharData(chr, outPacket);
         }
 
         outPacket.encodeInt(0); // unknown list after the emoticons, empty

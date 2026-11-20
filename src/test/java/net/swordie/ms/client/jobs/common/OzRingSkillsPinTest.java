@@ -138,5 +138,5 @@ public class OzRingSkillsPinTest {
         assertEquals(PINNED, runs + " " + HexFormat.of().formatHex(digest.digest()));
     }
 
-    private static final String PINNED = "620 681459ce720fc68e8056b219ef5985de6b9dfbe36410c3eb5f0d7e7075baccf7";
+    private static final String PINNED = "620 bc62130f95c23abc382a973236c89d5dde2b6e1984d207bf314e10aafc77ae65";
 }

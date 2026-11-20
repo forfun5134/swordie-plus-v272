@@ -47,8 +47,7 @@ public class SkillIconToggleHandler {
         if (on) {
             quest.setProperty(key, 1);
         } else {
-            quest.getProperties().remove(key);
-            quest.setQRValueToProperties();
+            quest.removeProperty(key);
         }
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
         chr.getField().broadcastPacket(UserPool.skillOnOffEffectOf(chr.getId(), skillId, on));

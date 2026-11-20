@@ -10,6 +10,6 @@ public class ClientReportGoldenTest {
     @Test
     public void answers() {
         assertBytes("D100 00 00000000 00000000 01", WvsContext.characterInfoLocal());
-        assertBytes("B00B 2A000000 01", WvsContext.requestStatusCheck(42, true));
+        assertBytes("B10B 2A000000 01", WvsContext.requestStatusCheck(42, true));
     }
 }

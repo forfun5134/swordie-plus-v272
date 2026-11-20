@@ -63,7 +63,7 @@ public class HyperBlinkTutorialTest {
         List<OutPacket> sent = listen(chr);
         assertTrue(HyperBlinkTutorial.onButton(chr, HyperBlinkTutorial.WINDOW, HyperBlinkTutorial.BUTTON_OPEN));
         assertEquals(1, sent.size());
-        assertBytes("FD04" + "0A070000", sent.get(0));
+        assertBytes("FE04" + "0A070000", sent.get(0));
     }
 
     @Test

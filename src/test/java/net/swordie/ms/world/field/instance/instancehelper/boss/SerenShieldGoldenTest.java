@@ -59,17 +59,17 @@ public class SerenShieldGoldenTest {
         SerenInstanceHelper.setShieldStat(body);
         SerenInstanceHelper.setShieldStat(body);
         List<String> out = sent(field);
-        Assert.assertEquals("D906" + OID_HEX + SHIELD_MASK + "0000" + "03", out.get(0));
-        Assert.assertEquals("D906" + OID_HEX + SHIELD_MASK + "0000" + "05", out.get(1));
-        Assert.assertEquals("D906" + OID_HEX + SHIELD_MASK + "0000" + "07", out.get(2));
+        Assert.assertEquals("DA06" + OID_HEX + SHIELD_MASK + "0000" + "03", out.get(0));
+        Assert.assertEquals("DA06" + OID_HEX + SHIELD_MASK + "0000" + "05", out.get(1));
+        Assert.assertEquals("DA06" + OID_HEX + SHIELD_MASK + "0000" + "07", out.get(2));
     }
 
     @Test
     public void gaugeAndHitEffectMatchGms() {
         Mob dawn = mob(SEREN_DAWN, mock(Field.class));
-        Assert.assertEquals("2A07" + OID_HEX + "14000000" + "80BA953E00000000",
+        Assert.assertEquals("2B07" + OID_HEX + "14000000" + "80BA953E00000000",
                 PacketBytes.hex(SerenInstanceHelper.shieldGauge(dawn, 20)).replace(" ", ""));
-        Assert.assertEquals("3C07" + OID_HEX + "1700" + hex("Mob/8880603/info/shield") + "02000000" + "00000000"
+        Assert.assertEquals("3D07" + OID_HEX + "1700" + hex("Mob/8880603/info/shield") + "02000000" + "00000000"
                         + "01000000" + "DB818700",
                 PacketBytes.hex(SerenInstanceHelper.shieldEffect(dawn)).replace(" ", ""));
     }

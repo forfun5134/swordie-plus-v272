@@ -44,7 +44,7 @@ public class JobPathModule {
     private static final int CLASS_ROOTS_START = 100;
     private static final int SHARED_ROOTS_START = 7000;
     private static final int SHARED_ROOTS_END = 10000;
-    private static final int MATRIX_ROOTS_START = 40000;
+    static final int MATRIX_ROOTS_START = 40000;
 
     public static final class ClassChoice {
         private final int finalJob;
@@ -372,6 +372,46 @@ public class JobPathModule {
 
     static void setActivePath(Char chr, List<Integer> path) {
         chr.getQuestManager().setHiddenRecord(GameConstants.JOB_PATH_QR, pathToString(path));
+    }
+
+    /**
+     * After a job set by a command (!job): the Dual Blade sub job goes with the class, and a Char that follows a path
+     * now follows the path of its new job's class, as if it had taken that class with @job; a Beginner or GM job, or a
+     * job several classes share that the old path isn't on, leaves it without one (@job offers the choice again). A
+     * Char without a path keeps none.
+     */
+    public static void followJob(Char chr) {
+        int job = chr.getJob();
+        var cs = chr.getAvatarData().getCharacterStat();
+        if (JobConstants.isDualBlade(job)) {
+            cs.setSubJob(1);
+        } else if (cs.getSubJob() == 1 && job != JobConstants.JobEnum.THIEF.getJobId()
+                && job != JobConstants.JobEnum.BEGINNER.getJobId()) {
+            cs.setSubJob(0); // was a Dual Blade
+        }
+        List<Integer> old = getActivePath(chr);
+        if (old.isEmpty()) {
+            return;
+        }
+        List<Integer> path = getPathFollowing(chr.getJob(), chr.getSubJob(), old);
+        if (!path.equals(old) || chr.getQuestManager().getHiddenRecord(GameConstants.JOB_PATH_QR) == null) {
+            setActivePath(chr, path);
+            log.info(String.format("Char %d (%s) set to job %d: job path %s -> %s.", chr.getId(), chr.getName(),
+                    chr.getJob(), pathToString(old), path.isEmpty() ? "none" : pathToString(path)));
+        }
+    }
+
+    /** @return the path of the class the job belongs to: the old path if the job is on it, else its only class's, or none */
+    static List<Integer> getPathFollowing(int job, int subJob, List<Integer> old) {
+        if (isUnsupportedClass(job) || JobConstants.isBeginnerJob(job)) {
+            return new ArrayList<>();
+        }
+        List<Integer> done = getJobPath(job);
+        if (!done.isEmpty() && isPrefix(done, old) && (job != JobConstants.JobEnum.THIEF.getJobId() || isDualBladePath(old) == (subJob == 1))) {
+            return old;
+        }
+        List<ClassChoice> classes = getClassesContaining(job, subJob);
+        return classes.size() == 1 ? getJobPath(classes.get(0).getFinalJob()) : new ArrayList<>();
     }
 
     /**
@@ -774,6 +814,11 @@ public class JobPathModule {
         sendJobAndSp(chr);
         if (RebirthModule.isReborn(chr)) {
             chr.initBaseStats();
+        }
+        try {
+            JobStarterKit.giveMissingSecondary(chr);
+        } catch (Exception e) {
+            log.error(String.format("Could not give the secondary of char %d at job %d", chr.getId(), chr.getJob()), e);
         }
         chr.chatMessage(ChatType.Notice2, "You advanced to " + getJobName(path, target) + "!");
         return true;

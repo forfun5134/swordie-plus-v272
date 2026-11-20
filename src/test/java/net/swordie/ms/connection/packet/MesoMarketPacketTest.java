@@ -25,14 +25,14 @@ public class MesoMarketPacketTest {
         OutPacket out = MesoMarketPacket.result(Result.request(MesoMarketType.SELL, MesoMarketStatus.LISTED,
                 new MesoMarketRecord()));
         Assert.assertEquals(OPCODE_BYTES + 3 * INT + MesoMarketRecord.SIZE, out.getData().length);
-        Assert.assertTrue(PacketBytes.hex(out).replace(" ", "").startsWith("6D03" + "02000000" + "02000000" + "03000000"));
+        Assert.assertTrue(PacketBytes.hex(out).replace(" ", "").startsWith("6E03" + "02000000" + "02000000" + "03000000"));
     }
 
     @Test
     public void marketView() {
         MesoMarketView view = new MesoMarketView(1234, new boolean[]{true, true, false}, new int[]{1000, 1100, 0},
                 new boolean[]{true, false, false}, new int[]{900, 0, 0}, LocalDateTime.of(2026, 11, 15, 16, 30, 5));
-        assertBytes("6D03 05000000 01000000 010101 00000000 D2040000 00000000 00000000 00000000 00000000 00000000 00000000"
+        assertBytes("6E03 05000000 01000000 010101 00000000 D2040000 00000000 00000000 00000000 00000000 00000000 00000000"
                         + " 010100 E8030000 4C040000 00000000"
                         + " 010000 84030000 00000000 00000000"
                         + " EA07 0B00 0000 0F00 1000 1E00 0500 0000",
@@ -41,13 +41,13 @@ public class MesoMarketPacketTest {
 
     @Test
     public void checkResultEchoesTheRecordInTheClientsReadOrder() {
-        assertBytes("6D03 08000000 08000000 0A000000" + RECORD_HEX,
+        assertBytes("6E03 08000000 08000000 0A000000" + RECORD_HEX,
                 MesoMarketPacket.result(Result.request(MesoMarketType.CHECK, MesoMarketStatus.CHECKED, record())));
     }
 
     @Test
     public void queryResultIsTypeSixStatusOkAndTheQuotedRecord() {
-        assertBytes("6D03 06000000 06000000 01000000" + RECORD_HEX, MesoMarketPacket.result(Result.query(record())));
+        assertBytes("6E03 06000000 06000000 01000000" + RECORD_HEX, MesoMarketPacket.result(Result.query(record())));
     }
 
     /** a record with each field its own value: 4 1 4 4 8 4 4, 10 x 4, 8, 8 x 4, 8 (0x1405debc0) */

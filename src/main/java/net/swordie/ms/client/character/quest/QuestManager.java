@@ -1588,11 +1588,7 @@ public class QuestManager {
         if (quest.keepsExBesideRecord()) {
             quest.putPropertiesEx(values);
         } else {
-            Map<String, String> properties = quest.getProperties();
-            properties.clear();
-            quest.convertQRValueToProperties();
-            values.forEach((key, value) -> properties.put(String.valueOf(key), String.valueOf(value)));
-            quest.setQRValueToProperties();
+            quest.putRecordKeys(values);
         }
         return quest;
     }
@@ -1611,7 +1607,6 @@ public class QuestManager {
             completeQuestSilently(QuestConstants.UNION_START_QUEST);
         }
         var unionQuest = QuestData.createQuestFromId(QuestConstants.UNION_QUEST);
-        var unionRankQuest = QuestData.createQuestFromId(QuestConstants.UNION_RANK);
         var unionPresetQuest = QuestData.createQuestFromId(QuestConstants.UNION_PRESET);
         var currentDateStr = net.swordie.ms.util.ResetClock.todayYYMMDD();
         // key=value pairs are separated by ';' (they were run together, so the client couldn't read the daily
@@ -1622,10 +1617,17 @@ public class QuestManager {
         if (rank == 0) {
             rank = 101;
         }
-        unionRankQuest.setProperty("rank", rank);
         unionPresetQuest.setQrValue(Union.presetRecord(chr.getActiveUnionPreset()));
         addQuest(unionQuest);
-        addQuest(unionRankQuest);
+        Quest rankRecord = getQuestById(QuestConstants.UNION_RANK);
+        if (rankRecord != null) {
+            Union.putRankRecord(rankRecord, Union.RANK_RECORD_KEY, rank);
+            chr.write(WvsContext.message(MessagePacket.questRecordExMessage(rankRecord)));
+        } else {
+            Quest unionRankQuest = QuestData.createQuestFromId(QuestConstants.UNION_RANK);
+            unionRankQuest.setProperty(Union.RANK_RECORD_KEY, rank);
+            addQuest(unionRankQuest);
+        }
         addQuest(unionPresetQuest);
         getChr().getUnionRaid().initialize();
     }

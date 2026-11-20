@@ -29,7 +29,7 @@ public class BurningConduitGoldenTest {
         aa.setRect(new Rect(-264, -150, 336, 150));
         aa.setPosition(new Position(36, 0));
         aa.setDuration(45200);
-        assertBytes("8107030000000041420F00ADF3B8001E000600F8FEFFFF6AFFFFFF50010000960000000000000024"
+        assertBytes("8207030000000041420F00ADF3B8001E000600F8FEFFFF6AFFFFFF50010000960000000000000024"
                         + "0000000000000000000000000000000000000000000000000000000090B000000000000000000000"
                         + "00010000000000",
                 FieldPacket.affectedAreaCreated(aa));

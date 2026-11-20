@@ -36,7 +36,7 @@ public class MesoMarketBusyTest {
         ArgumentCaptor<OutPacket> sent = ArgumentCaptor.forClass(OutPacket.class);
         verify(chr).write(sent.capture());
         // type 2 sell, twice, then status 15 failed
-        assertTrue(PacketBytes.hex(sent.getValue()).replace(" ", "").startsWith("6D03" + "02000000" + "02000000"
+        assertTrue(PacketBytes.hex(sent.getValue()).replace(" ", "").startsWith("6E03" + "02000000" + "02000000"
                 + "0F000000"));
         verify(chr).chatMessage("Close the trade, shop or storage first.");
         verify(chr).dispose();

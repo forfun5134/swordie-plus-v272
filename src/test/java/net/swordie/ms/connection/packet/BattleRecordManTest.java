@@ -12,6 +12,6 @@ public class BattleRecordManTest {
 
     @Test
     public void enemiesDefeatedIsOut2933() {
-        Assert.assertEquals(2989, OutHeader.MOBS_DEFEATED_INC.getValue());
+        Assert.assertEquals(2990, OutHeader.MOBS_DEFEATED_INC.getValue());
     }
 }

@@ -13,6 +13,7 @@ import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.model.MessagePacket;
+import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.ChatType;
@@ -30,6 +31,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The v271 V Matrix: no nodes or slots. Every core of the job's group (Etc/VCore.img/vSkill/coreGroup) has a level
@@ -100,6 +102,11 @@ public class V271Matrix {
     private static final Map<Integer, Core> cores = new HashMap<>();
     private static final Map<Integer, List<Integer>> groups = new HashMap<>(); // job -> core ids
     private static final Set<Integer> commonCores = new HashSet<>(); // listed under a group's "common"
+    private static final Set<Integer> everyGroupCores = new HashSet<>(); // listed by every class (Decent skills, ...)
+    private static final Map<Integer, Set<Integer>> otherJobsSkills = new ConcurrentHashMap<>();
+    /** CoreData job names of the class branches, indexed by JobConstants.getBranchIdByJob */
+    private static final List<String> BRANCH_CORE_JOBS = List.of("", "warrior", "magician", "archer", "rogue", "pirate");
+    private static final int FIFTH_JOB_BASE_TIER = 4;
     private static final TreeMap<Integer, Integer> skillCost = new TreeMap<>();
     private static final TreeMap<Integer, Integer> enforceCost = new TreeMap<>();
     private static final Map<Integer, Gem> gems = new HashMap<>();
@@ -131,6 +138,7 @@ public class V271Matrix {
     static synchronized void loadFrom(WzObject<?, ?> top) {
         if (top == null) throw new IllegalArgumentException("Missing VCore data");
         cores.clear(); groups.clear(); commonCores.clear(); gems.clear(); skillCost.clear(); enforceCost.clear();
+        everyGroupCores.clear(); otherJobsSkills.clear();
         WzObject<?, ?> vSkill = top.getChild("vSkill");
         if (vSkill != null) {
             for (WzObject<?, ?> c : kids(vSkill.getChild("CoreData"))) {
@@ -144,6 +152,9 @@ public class V271Matrix {
                     for (WzObject<?, ?> s : kids(cs)) {
                         core.skills.add(intOf(s, 0));
                     }
+                }
+                for (WzObject<?, ?> job : kids(c.getChild("job"))) {
+                    core.jobs.add(job.toString().trim());
                 }
                 if (core.type == SPECIAL_CORE_TYPE) {
                     readSpecial(core, c);
@@ -178,6 +189,8 @@ public class V271Matrix {
                     groups.put(11212, bt);
                 }
             }
+            groups.values().stream().findFirst().ifPresent(everyGroupCores::addAll);
+            groups.values().forEach(everyGroupCores::retainAll);
         }
         WzObject<?, ?> vPoint = top.getChild("vPoint");
         if (vPoint != null) {
@@ -232,9 +245,6 @@ public class V271Matrix {
         core.expireDays = intOf(node.getChild("expireAfter"), 0);
         core.hidden = intOf(node.getChild("Wz2_DisabledHide"), 0) != 0;
         core.notExtended = intOf(node.getChild("Wz2_notExtended"), 0) != 0;
-        for (WzObject<?, ?> job : kids(node.getChild("job"))) {
-            core.jobs.add(job.toString().trim());
-        }
         WzObject<?, ?> option = node.getChild("spCoreOption");
         if (option == null) {
             return;
@@ -352,29 +362,50 @@ public class V271Matrix {
         return groups.getOrDefault((int) chr.getJob(), List.of());
     }
 
-    /** The 5th job skills of every other job's cores, minus this job's and the common ones */
+    /** The 5th job skills of the other jobs' cores: not the job's own group's (common ones included), nor those every class has */
     public static Set<Integer> getOtherJobsSkills(int job) {
         load();
+        return otherJobsSkills.computeIfAbsent(job, V271Matrix::otherJobsSkillsOf);
+    }
+
+    private static Set<Integer> otherJobsSkillsOf(int job) {
+        Set<Integer> ownCores = new HashSet<>(groups.containsKey(job) ? groups.get(job) : coresNaming(job));
+        ownCores.addAll(everyGroupCores);
         Set<Integer> own = new HashSet<>();
         Set<Integer> other = new HashSet<>();
-        Set<Integer> common = new HashSet<>();
-        for (int coreId : commonCores) {
+        for (int coreId : ownCores) {
             Core core = cores.get(coreId);
             if (core != null) {
-                common.addAll(core.skills);
+                own.addAll(core.skills);
             }
         }
-        groups.forEach((j, coreIds) -> {
+        groups.values().forEach(coreIds -> {
             for (int coreId : coreIds) {
                 Core core = cores.get(coreId);
-                if (core != null && !commonCores.contains(coreId)) {
-                    (j == job ? own : other).addAll(core.skills);
+                if (core != null && !ownCores.contains(coreId)) {
+                    other.addAll(core.skills);
                 }
             }
         });
         other.removeAll(own);
-        other.removeAll(common);
-        return other;
+        return Set.copyOf(other);
+    }
+
+    /** A job with no coreGroup (Jett): the cores whose job list names it, and at the 4th job those of its branch */
+    private static Set<Integer> coresNaming(int job) {
+        Set<String> names = new HashSet<>();
+        names.add(String.valueOf(job));
+        int branch = JobConstants.getBranchIdByJob(job);
+        if (JobConstants.getJobLevel(job) >= FIFTH_JOB_BASE_TIER && branch > 0 && branch < BRANCH_CORE_JOBS.size()) {
+            names.add(BRANCH_CORE_JOBS.get(branch));
+        }
+        Set<Integer> ids = new HashSet<>();
+        cores.values().forEach(core -> {
+            if (core.type != SPECIAL_CORE_TYPE && !Collections.disjoint(core.jobs, names)) {
+                ids.add(core.id);
+            }
+        });
+        return ids;
     }
 
     public static int coreLevel(Char chr, int coreId) {

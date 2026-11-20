@@ -34,8 +34,8 @@ import static org.mockito.Mockito.spy;
  */
 public class SceneEndsOnFieldLeaveTest {
 
-    private static final String DIRECTION_MODE_OFF = "0505 00 01";
-    private static final String STAND_ALONE_OFF = "0605 00";
+    private static final String DIRECTION_MODE_OFF = "0605 00 01";
+    private static final String STAND_ALONE_OFF = "0705 00";
     private static final int CRYSTAL_ACADEMY_SCENE = 402000522;
     private static final int HENESYS = 100000000;
     private static final int OTHER_CHANNEL = 2;

@@ -100,7 +100,7 @@ public class SlotMoveGoldenTest {
         use(SOUL_BAG, 61, 1);
         InventoryHandler.moveSlot(chr, InvType.CONSUME, (short) 61, (short) 58, -1);
         assertEquals(List.of(hex("96 00 01 00 01 00 00 00 00 02 02 3D 00 3A 00"),
-                hex("2E 04 E6 21 C8 00 00 00 00 00 00 00 00 00")), sent);
+                hex("2F 04 E6 21 C8 00 00 00 00 00 00 00 00 00")), sent);
     }
 
     /** friend-1112c Quanah World Bosses 22:36:47.580: Use slot 2 merged onto slot 1, the common pair last, no unlock. */
@@ -111,7 +111,7 @@ public class SlotMoveGoldenTest {
         InventoryHandler.moveSlot(chr, InvType.CONSUME, (short) 2, (short) 1, -1);
         assertEquals(ELIXIR_SLOT_MAX, target.getQuantity());
         assertEquals(1990, source.getQuantity());
-        assertEquals(sent.toString(), hex("2E 04 BB 8B C6 00 00 00 00 00 00 00 00 00"), sent.get(sent.size() - 1));
+        assertEquals(sent.toString(), hex("2F 04 BB 8B C6 00 00 00 00 00 00 00 00 00"), sent.get(sent.size() - 1));
         assertFalse(sent.toString(), sent.stream().anyMatch(p -> p.startsWith(header(OutHeader.EXCL_REQUEST))));
     }
 
@@ -136,7 +136,7 @@ public class SlotMoveGoldenTest {
         InventoryHandler.moveSlot(chr, InvType.CONSUME, (short) 1, (short) 0, 100);
         assertEquals(sent.toString(), 3, sent.size());
         assertEquals(hex("96 00 01 00 01 00 00 00 00 03 02 01 00"), sent.get(0));
-        assertEquals(hex("2E 04 4D F3 C6 00 00 00 00 00 00 00 00 00"), sent.get(1));
+        assertEquals(hex("2F 04 4D F3 C6 00 00 00 00 00 00 00 00 00"), sent.get(1));
         assertEquals(header(OutHeader.DROP_ENTER_FIELD), sent.get(2).substring(0, 4));
     }
 }

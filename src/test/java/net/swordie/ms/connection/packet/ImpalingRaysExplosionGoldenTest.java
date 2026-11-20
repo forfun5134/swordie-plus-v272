@@ -19,13 +19,13 @@ public class ImpalingRaysExplosionGoldenTest {
 
     @Test
     public void explosionAttackMatchesGms() {
-        assertBytes("1905" + "75B1A900" + "ABFFFFFF" + "14FFFFFF" + "FD448F00" + "00000000",
+        assertBytes("1A05" + "75B1A900" + "ABFFFFFF" + "14FFFFFF" + "FD448F00" + "00000000",
                 UserLocal.explosionAttack(DawnWarrior.IMPALING_RAYS_EXPLOSION, MOB_POS, MOB_ID, 0));
     }
 
     @Test
     public void explosionEffectMatchesGms() {
-        assertBytes("EE04" + "0A" + "75B1A900" + "ABFFFFFF" + "14FFFFFF" + "1E000000" + "FFFFFFFF",
+        assertBytes("EF04" + "0A" + "75B1A900" + "ABFFFFFF" + "14FFFFFF" + "1E000000" + "FFFFFFFF",
                 UserPacket.effect(DawnWarrior.impalingRaysExplosionEffect(MOB_POS, IMPALING_RAYS_LEVEL)));
     }
 }

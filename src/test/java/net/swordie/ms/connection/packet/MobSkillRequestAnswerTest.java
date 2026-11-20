@@ -26,13 +26,13 @@ public class MobSkillRequestAnswerTest {
 
     @Test
     public void skillDelayMatchesGms() {
-        assertEquals("E906" + "F4B9A300" + "0C030000" + "12010000" + "02000000" + "00000000" + "00000000" + "00000000",
+        assertEquals("EA06" + "F4B9A300" + "0C030000" + "12010000" + "02000000" + "00000000" + "00000000" + "00000000",
                 hex(MobPool.setSkillDelay(QIONGQI, 780, 274, 2, 0, List.of())));
     }
 
     @Test
     public void moveOrderMatchesGms() {
-        assertEquals("4407" + "F4B9A300" + "00000000" + "04838700" + "29D40F00" + "00000000" + "01000000"
+        assertEquals("4507" + "F4B9A300" + "00000000" + "04838700" + "29D40F00" + "00000000" + "01000000"
                         + "51040000" + "6A000000" + "00" + "0000803F" + "00000000",
                 hex(MobPool.requestResult(QIONGQI, MobRequestResult.moveOrder(8880900, 0x000FD429, MoveMode.LEFT,
                         new Position(1105, 106)))));
@@ -40,7 +40,7 @@ public class MobSkillRequestAnswerTest {
 
     @Test
     public void skillUseMatchesGms() {
-        assertEquals("4407" + "F4B9A300" + "02000000" + "01000000" + "00" + "01" + "51040000" + "6A000000"
+        assertEquals("4507" + "F4B9A300" + "02000000" + "01000000" + "00" + "01" + "51040000" + "6A000000"
                         + "19000000",
                 hex(MobPool.requestResult(QIONGQI, MobRequestResult.skillUse(1, false, true,
                         new Position(1105, 106), 0x18 + 1))));

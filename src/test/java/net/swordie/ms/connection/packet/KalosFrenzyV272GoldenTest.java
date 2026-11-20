@@ -13,7 +13,7 @@ public class KalosFrenzyV272GoldenTest {
 
     @Test
     public void frenzyStart() {
-        assertBytes("E108" + "02000000" + "1F000000"
+        assertBytes("E208" + "02000000" + "1F000000"
                         + "A7828700" + "01000000" + "03000000" + "00000000" + "A00F0000" + "00000000"
                         + "03000000" + "FB01000044FCFFFF" + "B7FFFFFF27FFFFFF" + "DB02000053000000",
                 KalosFieldPacket.result(KalosResult.frenzyStart(8880807, 1, 0, 4000, 0,
@@ -22,7 +22,7 @@ public class KalosFrenzyV272GoldenTest {
 
     @Test
     public void frenzyEndHasNoBody() {
-        assertBytes("E108" + "02000000" + "20000000", KalosFieldPacket.result(KalosResult.frenzyEnd(false)));
-        assertBytes("E108" + "02000000" + "21000000", KalosFieldPacket.result(KalosResult.frenzyEnd(true)));
+        assertBytes("E208" + "02000000" + "20000000", KalosFieldPacket.result(KalosResult.frenzyEnd(false)));
+        assertBytes("E208" + "02000000" + "21000000", KalosFieldPacket.result(KalosResult.frenzyEnd(true)));
     }
 }

@@ -18,7 +18,7 @@ public class KainStackOverTimeV272GoldenTest {
 
     @Test
     public void timerElapsedFollowsTheSkill() {
-        PacketBytes.assertBytes("EE05 4CD8C203 00000000 01000000 03000000 70170000 00",
+        PacketBytes.assertBytes("EF05 4CD8C203 00000000 01000000 03000000 70170000 00",
                 UserLocal.kainStackOverTimeSkillIncreaseResult(SCATTERING_SHOT, 0, STACK, MAX_STACK, INTERVAL));
     }
 

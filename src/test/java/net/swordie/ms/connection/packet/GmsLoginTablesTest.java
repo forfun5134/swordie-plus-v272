@@ -26,7 +26,7 @@ public class GmsLoginTablesTest {
         Assert.assertEquals(1, packets.size());
         String hex = PacketBytes.hex(packets.get(0)).replace(" ", "");
         Assert.assertEquals(CHAT_COMMAND_LIST_BYTES * 2, hex.length());
-        Assert.assertTrue(hex.startsWith("CC0B4404000005002F66696E6401000000"));
+        Assert.assertTrue(hex.startsWith("CD0B4404000005002F66696E6401000000"));
     }
 
     @Test
@@ -43,7 +43,7 @@ public class GmsLoginTablesTest {
     public void channelLoginLeavesOutTheChatCommandList() {
         for (LoginContextPackets.Slot slot : LoginContextPackets.channelSlots()) {
             for (OutPacket out : GmsLoginTables.packets(slot)) {
-                Assert.assertFalse(slot.name(), PacketBytes.hex(out).replace(" ", "").startsWith("CC0B"));
+                Assert.assertFalse(slot.name(), PacketBytes.hex(out).replace(" ", "").startsWith("CD0B"));
             }
         }
     }

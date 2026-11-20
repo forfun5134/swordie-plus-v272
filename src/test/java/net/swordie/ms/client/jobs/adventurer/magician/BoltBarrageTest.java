@@ -143,7 +143,7 @@ public class BoltBarrageTest {
         AffectedArea aa = IceLightning.spawnBoltBarrage(chr, SLV, cast);
         verify(field).spawnAffectedArea(aa);
         aa.setObjectId(OBJECT_ID);
-        assertBytes("8107 C7 4F 0F 00 00 20 01 00 00 30 D6 D7 17 01 00 00 00"
+        assertBytes("8207 C7 4F 0F 00 00 20 01 00 00 30 D6 D7 17 01 00 00 00"
                         + " 97 FE FF FF 10 FF FF FF 3B 05 00 00 D1 01 00 00 00 00 00 00 65 FE C7 01 00 00 00 00 00 00 00 00 00"
                         + " 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 62 07 00 00 00 00 00 00 00 00 00 00 00 01 00"
                         + " 08 00 00 00"

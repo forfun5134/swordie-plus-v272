@@ -9,7 +9,7 @@ public class QuestItemEffectGoldenTest {
 
     @Test
     public void couponUsedUp() {
-        assertBytes("EE04" + "08" + "01" + "F4172500" + "FFFFFFFF" + "00" + "FFFFFFFF",
+        assertBytes("EF04" + "08" + "01" + "F4172500" + "FFFFFFFF" + "00" + "FFFFFFFF",
                 UserPacket.effect(Effect.gainQuestItem(2430964, -1)));
     }
 }

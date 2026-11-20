@@ -51,7 +51,7 @@ public class SolJanusDuskGoldenTest {
     public void crystalsTakeTheMobsInRangeInTurn() {
         // 20:21:49.592: five mobs in range, eleven crystals
         int[][] spots = {{911, 22}, {244, -614}, {994, -588}, {-8, -111}, {440, -130}, {612, -620}, {597, 123}, {-5, -403}, {1059, -248}, {822, -399}, {135, 14}};
-        assertBytes("7D04"
+        assertBytes("7E04"
                         + "06F4C6000B0000002899980000000000390000000000000006F4C6009689EC0000000000F000000000000000E968CD1D"
                         + "0000000000000000A00F0000000000000100000000000000000000008F03000016000000000000000000000000FFFFFF"
                         + "FF0000000000000000000000000000FFFFFFFF2999980000000000390000000100000006F4C600AB89EC0000000000F0"
@@ -84,7 +84,7 @@ public class SolJanusDuskGoldenTest {
     public void crystalsFallWithNoMobInRange() {
         // 20:21:39.148
         int[][] spots = {{20, -255}, {1119, -37}, {714, -419}, {415, 4}, {825, 105}, {130, 115}, {345, -328}, {646, -145}, {953, -365}, {834, -108}, {238, -182}};
-        assertBytes("7D04"
+        assertBytes("7E04"
                         + "06F4C6000B0000001299980000000000390000000000000006F4C6000000000000000000F000000000000000E968CD1D"
                         + "0000000000000000A00F0000000000000100000000000000000000001400000001FFFFFF000000000000000000FFFFFF"
                         + "FF0000000000000000000000000000FFFFFFFF1399980000000000390000000100000006F4C6000000000000000000F0"
@@ -116,7 +116,7 @@ public class SolJanusDuskGoldenTest {
     @Test
     public void othersSeeTheSkillEffect() {
         // 20:21:49.592
-        assertBytes("B304 06F4C60001E968CD1D0801000001000000FFFFFFFF",
+        assertBytes("B404 06F4C60001E968CD1D0801000001000000FFFFFFFF",
                 UserRemote.effect(PLAYER, Effect.skillUse(HexaSkillHandler.SOL_JANUS_DUSK, PLAYER_LEVEL, 1, 0)));
     }
 }

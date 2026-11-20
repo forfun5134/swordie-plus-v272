@@ -36,7 +36,7 @@ public class ShowdownShurikenGoldenTest {
         }
         var atoms = NightLord.showdownRing(chr, NightLord.SHOWDOWN_SHURIKEN, infos, 810, 60, List.of(4, 2, 3, 5, 1, 0),
                 false, 30);
-        assertBytes("7D0441420F0006000000809698008096"
+        assertBytes("7E0441420F0006000000809698008096"
                         + "9800210000000000000041420F000000"
                         + "00001A0400009204000023000000BCE1"
                         + "3E00000000001E000000EA0B00002300"

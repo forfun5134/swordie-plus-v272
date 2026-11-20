@@ -24,7 +24,7 @@ public class ChampionRaidGoldenTest {
 
     @Test
     public void raidField() {
-        assertBytes("0E09 00000000 01000000 02000000 00000000 00000000", ContentPacket.championRaidField(ChampionRaidField.stage(1, 2)));
-        assertBytes("0E09 01000000 02000000 2C010000 00000000", ContentPacket.championRaidField(ChampionRaidField.progress(2, 300, 0)));
+        assertBytes("0F09 00000000 01000000 02000000 00000000 00000000", ContentPacket.championRaidField(ChampionRaidField.stage(1, 2)));
+        assertBytes("0F09 01000000 02000000 2C010000 00000000", ContentPacket.championRaidField(ChampionRaidField.progress(2, 300, 0)));
     }
 }

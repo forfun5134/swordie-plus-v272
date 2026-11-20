@@ -632,12 +632,12 @@ public class BattleMage extends Citizen {
         Option o1 = new Option();
         Option o2 = new Option();
         Option o3 = new Option();
-        if (tsm.hasStat(HastyAura) && tsm.getOption(HastyAura).xOption == tsm.getChr().getId()) {
+        if (tsm.hasStat(HastyAura) && tsm.getOption(HastyAura).xOption == chr.getId()) {
             tsm.removeStatsBySkill(skillId);
         } else {
             // [Battle Mage] Custom Skill Change
             if (!aurasStack()) {
-                clearAuras(skillId);
+                clearAuras(tsm, skillId);
             }
 
             o1.nOption = slv;
@@ -656,12 +656,12 @@ public class BattleMage extends Citizen {
 
     private void castDrainingAura(Char chr, TemporaryStatManager tsm, int skillId, int slv) {
         Option o1 = new Option();
-        if (tsm.hasStat(DrainingAura) && tsm.getOption(DrainingAura).xOption == tsm.getChr().getId()) {
+        if (tsm.hasStat(DrainingAura) && tsm.getOption(DrainingAura).xOption == chr.getId()) {
             tsm.removeStatsBySkill(skillId);
         } else {
             // [Battle Mage] Custom Skill Change
             if (!aurasStack()) {
-                clearAuras(skillId);
+                clearAuras(tsm, skillId);
             }
 
             o1.nOption = slv;
@@ -675,12 +675,12 @@ public class BattleMage extends Citizen {
     private void castBlueAura(Char chr, TemporaryStatManager tsm, int skillId, int slv, SkillInfo si) {
         Option o1 = new Option();
         Option o2 = new Option();
-        if (tsm.hasStat(BlueAura) && tsm.getOption(BlueAura).xOption == tsm.getChr().getId()) {
+        if (tsm.hasStat(BlueAura) && tsm.getOption(BlueAura).xOption == chr.getId()) {
             tsm.removeStatsBySkill(skillId);
         } else {
             // [Battle Mage] Custom Skill Change
             if (!aurasStack()) {
-                clearAuras(skillId);
+                clearAuras(tsm, skillId);
             }
 
             o1.nOption = slv;
@@ -698,12 +698,12 @@ public class BattleMage extends Citizen {
         Option o1 = new Option();
         Option o2 = new Option();
         Option o3 = new Option();
-        if (tsm.hasStat(DarkAura) && tsm.getOption(DarkAura).xOption == tsm.getChr().getId()) {
+        if (tsm.hasStat(DarkAura) && tsm.getOption(DarkAura).xOption == chr.getId()) {
             tsm.removeStatsBySkill(skillId);
         } else {
             // [Battle Mage] Custom Skill Change
             if (!aurasStack()) {
-                clearAuras(skillId);
+                clearAuras(tsm, skillId);
             }
 
             o1.nOption = slv;
@@ -726,12 +726,12 @@ public class BattleMage extends Citizen {
 
     private void castWeakeningAura(Char chr, TemporaryStatManager tsm, int skillId, int slv) {
         Option o1 = new Option();
-        if (tsm.hasStat(WeakeningAura) && tsm.getOption(WeakeningAura).xOption == tsm.getChr().getId()) {
+        if (tsm.hasStat(WeakeningAura) && tsm.getOption(WeakeningAura).xOption == chr.getId()) {
             tsm.removeStatsBySkill(skillId);
         } else {
             // [Battle Mage] Custom Skill Change
             if (!aurasStack()) {
-                clearAuras(skillId);
+                clearAuras(tsm, skillId);
             }
 
             o1.nOption = slv;
@@ -756,7 +756,7 @@ public class BattleMage extends Citizen {
         Option o8 = new Option();
         // [Battle Mage] Custom Skill Change
         if (!aurasStack()) {
-            clearAuras(skillId);
+            clearAuras(tsm, skillId);
         }
 
         // Hasty
@@ -834,8 +834,7 @@ public class BattleMage extends Citizen {
         return SkillChangeConstants.STACKING_AURAS;
     }
 
-    private void clearAuras(int skillId) {
-        var tsm = chr.getTemporaryStatManager();
+    private void clearAuras(TemporaryStatManager tsm, int skillId) {
         for (var aura : auras) {
             if (aura == skillId) {
                 continue;

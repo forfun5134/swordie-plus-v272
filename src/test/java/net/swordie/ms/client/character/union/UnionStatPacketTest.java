@@ -156,7 +156,7 @@ public class UnionStatPacketTest {
         PacketBytes.assertBytes("0602 64000000 00000000 " + "00".repeat(UnionStatPreset.STAT_COUNT), sent.getValue());
     }
 
-    private static byte[] bytes(String hex) {
+    static byte[] bytes(String hex) {
         String h = hex.replaceAll("\\s+", "");
         byte[] out = new byte[h.length() / 2];
         for (int i = 0; i < out.length; i++) {

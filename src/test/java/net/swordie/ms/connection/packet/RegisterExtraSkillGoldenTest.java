@@ -17,7 +17,7 @@ public class RegisterExtraSkillGoldenTest {
     @Ignore("no v272 GMS packet of it in the logs")
     public void registerExtraSkillMatchesGms() {
         // payload as int32 values (first 17): 400031017 1 -47579136 4003799 -28311552 131071 210 1 -1 0 0 0 0 0 0 0 0
-        assertBytes("A10529FDD7170100000000002AFDD717"
+        assertBytes("A20529FDD7170100000000002AFDD717"
                         + "3D00000050FEFFFF0100D20000000100"
                         + "0000FFFFFFFF00000000000000000000"
                         + "00000000000000000000000000000000"
@@ -27,7 +27,7 @@ public class RegisterExtraSkillGoldenTest {
     @Test
     @Ignore("no v272 GMS packet of it in the logs")
     public void spiritStrikeIiMatchesGms() {
-        assertBytes("A105DC5B9A09010000000000DC5B9A09"
+        assertBytes("A205DC5B9A09010000000000DC5B9A09"
                         + "A4000000FFFFFFFF0100000000000100"
                         + "0000FFFFFFFF00000000000000000000"
                         + "00000000000000000000000000000000"
@@ -38,7 +38,7 @@ public class RegisterExtraSkillGoldenTest {
     @Test
     @Ignore("no v272 GMS packet of it in the logs")
     public void rainingBlossomsMatchesGms() {
-        assertBytes("A105F1579A09010000000000DA5B9A09"
+        assertBytes("A205F1579A09010000000000DA5B9A09"
                         + "43010000130100000000000000000100"
                         + "0000FFFFFFFF00000000000000000000"
                         + "00000000000000000000000000000000"
@@ -48,7 +48,7 @@ public class RegisterExtraSkillGoldenTest {
 
     @Test
     public void hexaSpiritStrikeAimsAtTheHitEnemy() {
-        assertBytes("A10509d19a0901000000000009d19a09"
+        assertBytes("A20509d19a0901000000000009d19a09"
                         + "1c000000370000000100000000000100"
                         + "0000ffffffff00000000010000002b25"
                         + "8e000000000000000000000000000000"
@@ -60,7 +60,7 @@ public class RegisterExtraSkillGoldenTest {
     @Test
     @Ignore("no v272 GMS packet of it in the logs")
     public void spiritStrikeIiiAimsAtTheHitEnemy() {
-        assertBytes("A105EA829A09010000000000EA829A09"
+        assertBytes("A205EA829A09010000000000EA829A09"
                         + "FCFDFFFF12FFFFFF0100000000000100"
                         + "0000FFFFFFFF0000000001000000F401"
                         + "1A0C0000000000000000000000000000"
@@ -71,7 +71,7 @@ public class RegisterExtraSkillGoldenTest {
 
     @Test
     public void bladeOfTheUnboundHeartRegistersItsStrikeUnplaced() {
-        assertBytes("A10592afd71701000000000093afd717"
+        assertBytes("A20592afd71701000000000093afd717"
                         + "00000000000000000000000000000100"
                         + "0000ffffffff00000000000000000000"
                         + "00000000000000000000000000000000"
@@ -81,7 +81,7 @@ public class RegisterExtraSkillGoldenTest {
 
     @Test
     public void soulImmeasurableStrikeStandsAtTheCaster() {
-        assertBytes("A1058eafd7170100000000008fafd717"
+        assertBytes("A2058eafd7170100000000008fafd717"
                         + "d1000000370000000000000000000100"
                         + "0000ffffffff00000000000000000000"
                         + "00000000000000000000000000000000"
@@ -91,7 +91,7 @@ public class RegisterExtraSkillGoldenTest {
 
     @Test
     public void thousandBlossomFlurryBarrageStandsAtTheCaster() {
-        assertBytes("A1058cafd7170100000000008dafd717"
+        assertBytes("A2058cafd7170100000000008dafd717"
                         + "b3000000370000000000000000000100"
                         + "0000ffffffff00000000000000000000"
                         + "00000000000000000000000000000000"

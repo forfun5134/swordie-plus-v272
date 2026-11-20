@@ -24,37 +24,37 @@ public class LimboFieldGoldenTest {
 
     @Test
     public void entry() {
-        assertBytes("F108 00000000 00000000 00000000 E8030000", LimboFieldPacket.init(0, 0, 1000));
-        assertBytes("D603 890AE64A 01000000 2A000000 00000000",
+        assertBytes("F208 00000000 00000000 00000000 E8030000", LimboFieldPacket.init(0, 0, 1000));
+        assertBytes("D703 890AE64A 01000000 2A000000 00000000",
                 LimboFieldPacket.erosionList(0x4AE60A89, Map.of(CHAR_ID, 0)));
     }
 
     @Test
     public void purificationEnergy() {
-        assertBytes("F108 01000000 00000000 0F000000 00", LimboFieldPacket.energy(0, 15, false));
-        assertBytes("F108 01000000 00000000 1E000000 00", LimboFieldPacket.energy(0, 30, false));
-        assertBytes("F108 01000000 00000000 00000000 01", LimboFieldPacket.energy(0, 0, true));
-        assertBytes("F108 02000000 84030000", LimboFieldPacket.risk(900));
+        assertBytes("F208 01000000 00000000 0F000000 00", LimboFieldPacket.energy(0, 15, false));
+        assertBytes("F208 01000000 00000000 1E000000 00", LimboFieldPacket.energy(0, 30, false));
+        assertBytes("F208 01000000 00000000 00000000 01", LimboFieldPacket.energy(0, 0, true));
+        assertBytes("F208 02000000 84030000", LimboFieldPacket.risk(900));
     }
 
     @Test
     public void turnSwitch() {
-        assertBytes("F108 04000000 01", LimboFieldPacket.turnSoon(true));
-        assertBytes("F108 05000000 00", LimboFieldPacket.turn(false));
-        assertBytes("F108 04000000 00", LimboFieldPacket.turnSoon(false));
-        assertBytes("F108 05000000 01", LimboFieldPacket.turn(true));
-        assertBytes("F108 02000000 E8030000", LimboFieldPacket.risk(1000));
+        assertBytes("F208 04000000 01", LimboFieldPacket.turnSoon(true));
+        assertBytes("F208 05000000 00", LimboFieldPacket.turn(false));
+        assertBytes("F208 04000000 00", LimboFieldPacket.turnSoon(false));
+        assertBytes("F208 05000000 01", LimboFieldPacket.turn(true));
+        assertBytes("F208 02000000 E8030000", LimboFieldPacket.risk(1000));
         assertBytes("1401 1C00 4465737061697220626561727320646F776E2075706F6E20796F7521 A7010000 C4090000 01",
                 WvsContext.weatherEffectNotice(WeatherEffNoticeType.Limbo, "Despair bears down upon you!", 2500));
-        assertBytes("D603 4E53E94A 01000000 2A000000 7C030000",
+        assertBytes("D703 4E53E94A 01000000 2A000000 7C030000",
                 LimboFieldPacket.erosionList(0x4AE9534E, Map.of(CHAR_ID, 892)));
     }
 
     @Test
     public void phaseThreeTurnHasNoSideByte() {
-        assertBytes("F108 04000000", LimboFieldPacket.turnSoon());
-        assertBytes("F108 05000000 01000000", LimboFieldPacket.turn(1));
-        assertBytes("F108 05000000 00000000", LimboFieldPacket.turn(0));
+        assertBytes("F208 04000000", LimboFieldPacket.turnSoon());
+        assertBytes("F208 05000000 01000000", LimboFieldPacket.turn(1));
+        assertBytes("F208 05000000 00000000", LimboFieldPacket.turn(0));
     }
 
     @Test
@@ -63,7 +63,7 @@ public class LimboFieldGoldenTest {
                 platform("limbo1_2", -467), platform("limbo1_3", -244), platform("limbo1_4", -4),
                 platform("limbo1_5", 232), platform("limbo1_6", 462), platform("limbo1_7", 692),
                 platform("limbo1_8", 922), platform("limboA_0", -1163), platform("limboA_1", 1152));
-        assertBytes("4E03 0B000000"
+        assertBytes("4F03 0B000000"
                 + "08006C696D626F315F30000100000061FCFFFF05000000" + "08006C696D626F315F31000100000047FDFFFF05000000"
                 + "08006C696D626F315F3200010000002DFEFFFF05000000" + "08006C696D626F315F3300010000000CFFFFFF05000000"
                 + "08006C696D626F315F340001000000FCFFFFFF05000000" + "08006C696D626F315F350001000000E800000005000000"
@@ -74,9 +74,9 @@ public class LimboFieldGoldenTest {
 
     @Test
     public void purificationRestoresAPlatform() {
-        assertBytes("F108 0D000000 95C2C404 01000000 08006C696D626F315F35",
+        assertBytes("F208 0D000000 95C2C404 01000000 08006C696D626F315F35",
                 LimboFieldPacket.platformsRestored(80003733, List.of("limbo1_5")));
-        assertBytes("4D03 08006C696D626F315F32 01000000 00000000 01 E1F1E84A",
+        assertBytes("4E03 08006C696D626F315F32 01000000 00000000 01 E1F1E84A",
                 FieldPacket.dynamicObjVisible("limbo1_2", 1, 0x4AE8F1E1));
     }
 
@@ -87,15 +87,15 @@ public class LimboFieldGoldenTest {
     @Test
     public void fallBelowThePlatforms() {
         int platformHit = PatternHotfixHandler.patternKey(ONE_PLATFORM_CATEGORY, NORMAL, ONE_PLATFORM_PATTERN);
-        assertBytes("2D06 22B70906 00000000 B3020000 FEFFFFFF", UserLocal.bossPatternTeleport(platformHit, 691, -2));
-        assertBytes("2D06 22B70906 00000000 E7000000 FEFFFFFF", UserLocal.bossPatternTeleport(platformHit, 231, -2));
-        assertBytes("2D06 22B70906 00000000 36FEFFFF FEFFFFFF", UserLocal.bossPatternTeleport(platformHit, -458, -2));
+        assertBytes("2E06 22B70906 00000000 B3020000 FEFFFFFF", UserLocal.bossPatternTeleport(platformHit, 691, -2));
+        assertBytes("2E06 22B70906 00000000 E7000000 FEFFFFFF", UserLocal.bossPatternTeleport(platformHit, 231, -2));
+        assertBytes("2E06 22B70906 00000000 36FEFFFF FEFFFFFF", UserLocal.bossPatternTeleport(platformHit, -458, -2));
         assertBytes("B500 0B 4600 546F756368696E67206172656173206F66206F7665727768656C6D696E6720736F756C"
                         + "732077696C6C206361757365207468652065726F73696F6E20746F20776F7273656E2E",
                 WvsContext.message(MessagePacket.systemMessage(
                         "Touching areas of overwhelming souls will cause the erosion to worsen.")));
         assertBytes("B200", WvsContext.exclRequest2());
-        assertBytes("D603 8DF8D207 01000000 E860CB00 DD000000",
+        assertBytes("D703 8DF8D207 01000000 E860CB00 DD000000",
                 LimboFieldPacket.erosionList(0x07D2F88D, Map.of(0x00CB60E8, 221)));
     }
 
@@ -109,6 +109,6 @@ public class LimboFieldGoldenTest {
 
     @Test
     public void erosionRemove() {
-        assertBytes("D703 4E53E94A 2A000000", LimboFieldPacket.erosionRemove(0x4AE9534E, CHAR_ID));
+        assertBytes("D803 4E53E94A 2A000000", LimboFieldPacket.erosionRemove(0x4AE9534E, CHAR_ID));
     }
 }

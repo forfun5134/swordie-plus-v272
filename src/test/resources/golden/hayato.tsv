@@ -1,2 +1,2 @@
 # name	GMS log ref (file time)	opcode	expected hex	builder	arguments (i: int, s: text, b: flag; separated by ;)
-reactiveFocusUseEffect	Hayato 4th job skills.txt 13:18:32.037	0x04EE	EE0401D94D73028C0000000F000000FFFFFFFF	skillUseEffect	i:41111001;i:140;i:15
+reactiveFocusUseEffect	Hayato 4th job skills.txt 13:18:32.037	0x04EF	EF0401D94D73028C0000000F000000FFFFFFFF	skillUseEffect	i:41111001;i:140;i:15

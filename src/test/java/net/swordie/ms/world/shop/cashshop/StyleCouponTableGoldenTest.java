@@ -23,7 +23,7 @@ public class StyleCouponTableGoldenTest {
     @Test
     public void tableMatchesGms() throws Exception {
         Path file = Paths.get(StyleCouponTableGoldenTest.class.getResource("/cashshop/style-coupon-table-272.hex").toURI());
-        String gms = "CC0A" + Files.readString(file, StandardCharsets.US_ASCII).trim().toUpperCase();
+        String gms = "CD0A" + Files.readString(file, StandardCharsets.US_ASCII).trim().toUpperCase();
         String ours = hex(CCashShop.styleCouponTable(
                 FileTime.fromEpochMillis(FileTime.fromClientFileTime(GMS_LOAD_TIME)))).replace(" ", "");
         Assert.assertEquals(gms.length(), ours.length());

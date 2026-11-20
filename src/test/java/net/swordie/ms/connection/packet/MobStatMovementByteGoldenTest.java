@@ -58,7 +58,7 @@ public class MobStatMovementByteGoldenTest {
         mob.setCalcDamageIndex(CALC_INDEX_BEFORE);
         String head = "117D8D00" + "00080000" + "00".repeat(16);
         String freeze = "01000000" + "5AC01702" + "0200" + "00000000" + "00000000";
-        assertBytes("D906" + head + freeze + "2D01" + "03" + "01", set(mob, FIRST_DELAY));
+        assertBytes("DA06" + head + freeze + "2D01" + "03" + "01", set(mob, FIRST_DELAY));
     }
 
     /** GMS v272, a Lethe skill freezing a monster for 10 seconds and the reset after it. */
@@ -73,9 +73,9 @@ public class MobStatMovementByteGoldenTest {
         mts.getNewStatVals().put(MobStat.Freeze, o);
         mts.getCurrentStatVals().put(MobStat.Freeze, o);
         String head = "CB7A4000" + "00080000" + "00".repeat(16);
-        assertBytes("D906" + head + "01000000 D288730B 1400 00000000 00000000 7000 02 01",
+        assertBytes("DA06" + head + "01000000 D288730B 1400 00000000 00000000 7000 02 01",
                 mts.statSetPacket(GMS_V272_FREEZE_DELAY));
-        assertBytes("DA06" + head + "03 02", reset(mob));
+        assertBytes("DB06" + head + "03 02", reset(mob));
     }
 
     @Test
@@ -86,10 +86,10 @@ public class MobStatMovementByteGoldenTest {
         mob.setCalcDamageIndex(CALC_INDEX_BEFORE);
         String head = "117D8D00" + "00080000" + "00".repeat(16);
         String freeze = "01000000" + "5AC01702" + "0200" + "00000000";
-        assertBytes("D906" + head + freeze + "2D01" + "03" + "01", set(mob, FIRST_DELAY));
-        assertBytes("DA06" + head + "04" + "02", reset(mob));
-        assertBytes("D906" + head + freeze + "FA00" + "05" + "03", set(mob, SECOND_DELAY));
-        assertBytes("DA06" + head + "06" + "04", reset(mob));
+        assertBytes("DA06" + head + freeze + "2D01" + "03" + "01", set(mob, FIRST_DELAY));
+        assertBytes("DB06" + head + "04" + "02", reset(mob));
+        assertBytes("DA06" + head + freeze + "FA00" + "05" + "03", set(mob, SECOND_DELAY));
+        assertBytes("DB06" + head + "06" + "04", reset(mob));
     }
 
     @Test

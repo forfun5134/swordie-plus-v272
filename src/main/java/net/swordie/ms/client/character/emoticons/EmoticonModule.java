@@ -67,7 +67,7 @@ public class EmoticonModule {
         }
         Emoticon emoticon = new Emoticon(emoticonId, toPos);
         chr.getEmoticons().add(emoticon);
-        chr.write(WvsContext.emoticonResult(EmoticonType.AddEmoticon, emoticonId, (short) 0, (short) toPos, ""));
+        chr.write(WvsContext.emoticonResult(EmoticonResult.of(EmoticonType.AddEmoticon, emoticonId, 0, toPos, "")));
     }
 
     public static void removeEmoticon(Char chr, int emoticonId) {
@@ -76,7 +76,7 @@ public class EmoticonModule {
             return;
         }
         chr.removeEmoticon(emoticon);
-        chr.write(WvsContext.emoticonResult(EmoticonType.RemoveEmoticon, emoticonId, (short) 0, (short) 0, ""));
+        chr.write(WvsContext.emoticonResult(EmoticonResult.of(EmoticonType.RemoveEmoticon, emoticonId, 0, 0, "")));
     }
 
     public static void moveEmoticon(Char chr, short fromPos, short toPos) {
@@ -90,7 +90,7 @@ public class EmoticonModule {
             toEmoticon.setPosition(fromPos);
         }
 
-        chr.write(WvsContext.emoticonResult(EmoticonType.MoveEmoticon, 0, fromPos, toPos, ""));
+        chr.write(WvsContext.emoticonResult(EmoticonResult.of(EmoticonType.MoveEmoticon, 0, fromPos, toPos, "")));
     }
 
 
@@ -102,7 +102,7 @@ public class EmoticonModule {
 
         EmoticonShortcut es = new EmoticonShortcut(emoticonId, shortcut, toPos);
         chr.getEmoticonShortcuts().add(es);
-        chr.write(WvsContext.emoticonResult(EmoticonType.AddEmoticonShortcut, emoticonId, (short) 0, (short) toPos, shortcut));
+        chr.write(WvsContext.emoticonResult(EmoticonResult.of(EmoticonType.AddEmoticonShortcut, emoticonId, 0, toPos, shortcut)));
     }
 
     public static void removeEmoticonShortcut(Char chr, int fromPos) {
@@ -111,7 +111,7 @@ public class EmoticonModule {
             return;
         }
         chr.removeEmoticonShortcut(emoticonShortcut);
-        chr.write(WvsContext.emoticonResult(EmoticonType.RemoveEmoticonShortcut, emoticonShortcut.getEmoticonId(), (short) fromPos, (short) 0, ""));
+        chr.write(WvsContext.emoticonResult(EmoticonResult.of(EmoticonType.RemoveEmoticonShortcut, emoticonShortcut.getEmoticonId(), fromPos, 0, "")));
         for (EmoticonShortcut em : chr.getEmoticonShortcuts()) {
             if (em.getPosition() > fromPos) {
                 em.setPosition(em.getPosition() - 1);
@@ -130,6 +130,6 @@ public class EmoticonModule {
             toEmoticonShortcut.setPosition(fromPos);
         }
 
-        chr.write(WvsContext.emoticonResult(EmoticonType.MoveEmoticonShortcut, 0, (short) fromPos, (short) toPos, ""));
+        chr.write(WvsContext.emoticonResult(EmoticonResult.of(EmoticonType.MoveEmoticonShortcut, 0, fromPos, toPos, "")));
     }
 }

@@ -35,6 +35,7 @@ import net.swordie.ms.client.party.PartyMember;
 import net.swordie.ms.client.surprisemission.SurpriseMissionModule;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.*;
+import net.swordie.ms.connection.packet.field.FieldEntryStates;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.*;
 import net.swordie.ms.enums.*;
@@ -806,6 +807,7 @@ public class MigrationHandler {
         Events.onWarp(chr, field, null);
         chr.getField().removeChar(chr);
         chr.getAvatarData().getCharacterStat().setPosMap(-1);
+        FieldEntryStates.sendBeforeSetField(chr);
 
         if (chr.getParty() != null) {
             Party party = chr.getParty();

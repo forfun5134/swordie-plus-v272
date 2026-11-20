@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class DeathHpGoldenTest {
 
     private static final String GMS_HP_ZERO = "A4 00 00 00 2D 00 04 00 00 00 00 00 00 00 00 00 00 00 00";
-    private static final String GMS_OPEN_UI_DEAD = "42 05 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00";
+    private static final String GMS_OPEN_UI_DEAD = "43 05 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00";
     /** Byte 2 of STAT_CHANGED: the count of the last buff set or reset, 0x2D at that point of the session. */
     private static final byte GMS_CLIENT_STAT_COUNT = 0x2D;
     private static final int MAX_HP = 5000;

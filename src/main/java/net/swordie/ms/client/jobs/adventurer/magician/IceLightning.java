@@ -501,7 +501,7 @@ public class IceLightning extends Magician {
                 break;
             }
             case ABSOLUTE_ZERO_AURA:
-                if (tsm.hasStat(IceAura) && tsm.getOption(IceAura).xOption == tsm.getChr().getId()) {
+                if (tsm.hasStat(IceAura) && tsm.getOption(IceAura).xOption == chr.getId()) {
                     tsm.removeStatsBySkill(skillId);
                 } else {
                     o1.nOption = slv;

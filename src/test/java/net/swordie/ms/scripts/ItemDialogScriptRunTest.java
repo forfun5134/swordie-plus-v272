@@ -52,10 +52,10 @@ public class ItemDialogScriptRunTest {
     private static final int SLOT_MAX = 9999;
     private static final long SCRIPT_WAIT_SECONDS = 60;
     private static final long ANSWER_POLL_MS = 20;
-    private static final String EFFECT_OPCODE = "EE 04";
-    private static final String SCRIPT_MESSAGE_OPCODE = "AC 09";
+    private static final String EFFECT_OPCODE = "EF 04";
+    private static final String SCRIPT_MESSAGE_OPCODE = "AD 09";
     private static final String STAT_CHANGED_OPCODE = "A4 00";
-    private static final String ITEM_USE_UNLOCK_OPCODE = "26 06";
+    private static final String ITEM_USE_UNLOCK_OPCODE = "27 06";
     private static final String EXCL_REQUEST_OPCODE = "B1 00";
 
     private final List<OutPacket> sent = Collections.synchronizedList(new ArrayList<>());
@@ -180,7 +180,7 @@ public class ItemDialogScriptRunTest {
         List<String> kinds = kinds();
         assertEquals(List.of("dialog", "effect"), kinds.subList(kinds.size() - 2, kinds.size()));
         assertEquals(1, Collections.frequency(kinds, "effect"));
-        assertEquals("EE 04 08 01 10 38 2B 00 FD FF FF FF 00 FF FF FF FF", hex(sent.get(sent.size() - 1)));
+        assertEquals("EF 04 08 01 10 38 2B 00 FD FF FF FF 00 FF FF FF FF", hex(sent.get(sent.size() - 1)));
     }
 
     /** use-items.txt 12:23:31.680-12:23:35.068: answered once after the first dialog, no unlock after the Yes or Say. */
@@ -234,7 +234,7 @@ public class ItemDialogScriptRunTest {
         long days = TimeUnit.MILLISECONDS.toDays(chr.getConsumeInventory().getItemByItemID(SOL_ERDA).getDateExpire()
                 .toMillis() - System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(1));
         assertEquals(7, days);
-        assertEquals("EE 04 08 02 37 38 2B 00 FD FF FF FF 00 1A 3E 28 00 03 00 00 00 00 FF FF FF FF",
+        assertEquals("EF 04 08 02 37 38 2B 00 FD FF FF FF 00 1A 3E 28 00 03 00 00 00 00 FF FF FF FF",
                 hex(sent.get(sent.size() - 1)));
     }
 

@@ -28,7 +28,7 @@ public class ServerConstants {
 	public static final String BASE_API_PATH = "/api";
 	public static final short VERSION = 272;
 	public static final short VERSION_FOR_WZ = 777;
-	public static final String MINOR_VERSION = "2";
+	public static final String MINOR_VERSION = "3";
 	/** Opcode placeholder for packets with no known value in this version (see InHeader/OutHeader). */
 	public static final short UNVERIFIED_OP = -1;
 	/** Hotfix data sent to the client at login and laid over the .wz data; none if the file is missing. */

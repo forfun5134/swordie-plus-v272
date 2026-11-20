@@ -24,6 +24,7 @@ import net.swordie.ms.client.Client;
 import net.swordie.ms.client.alliance.Alliance;
 import net.swordie.ms.client.character.BossUiEntry;
 import net.swordie.ms.client.character.BeautyModule;
+import net.swordie.ms.client.character.ArcaneRiverSkipModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.HeroicPetLife;
 import net.swordie.ms.client.character.RewardPointWallet;
@@ -37,6 +38,7 @@ import net.swordie.ms.client.character.items.*;
 import net.swordie.ms.client.character.modules.InventoryModule;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.client.character.quest.QuietQuests;
 import net.swordie.ms.client.character.scene.Scene;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
@@ -421,11 +423,11 @@ public class ScriptManagerImpl implements ScriptManager {
         // no portal or reactor script while a dialog is open (an NPC or quest chat, or a field scene waiting for an
         // answer): its stop() would reset the shared dialog state and the open chat would never get the player's answer.
         // The official client can't use portals while talking either.
-        if ((scriptType == ScriptType.Portal || scriptType == ScriptType.Reactor) && getChr() != null
-                && (isWaitingForAnswer() || isActive(ScriptType.Npc) || isActive(ScriptType.Quest))) {
+        Char runner = scriptType == ScriptType.Portal || scriptType == ScriptType.Reactor ? getChr() : null;
+        if (runner != null && (isWaitingForAnswer() || isActive(ScriptType.Npc) || isActive(ScriptType.Quest))) {
             log.debug(String.format("Did not start %s script %s: a dialog is open (%s)", scriptType, scriptName,
                     getLastActiveScriptType()));
-            getChr().dispose();
+            runner.dispose();
             return true;
         }
         var activeScriptType = getScriptInfoByType(scriptType);
@@ -586,9 +588,10 @@ public class ScriptManagerImpl implements ScriptManager {
                 } catch (NumberFormatException ignored) { }
             }
             log.debug(String.format("[Error] Could not find script %s/%s", scriptType.getDir().toLowerCase(), name));
-            net.swordie.ms.ext.ServerHooks.onScriptMissing(getChr(), scriptType, name);
-            if (getChr() != null) {
-                getChr().debugMessage(String.format("[Script] Could not find script %s/%s", scriptType.getDir().toLowerCase(), name));
+            Char runner = getChr();
+            ServerHooks.onScriptMissing(runner, scriptType, name);
+            if (runner != null) {
+                runner.debugMessage(String.format("[Script] Could not find script %s/%s", scriptType.getDir().toLowerCase(), name));
             }
             scriptCache.put(dir, null);
             dir = String.format("%s/%s/%s%s", ServerConstants.SCRIPT_DIR,
@@ -651,8 +654,9 @@ public class ScriptManagerImpl implements ScriptManager {
             try {
                 flushStepEffects();
             } finally {
-                if (scriptType == ScriptType.Portal && getChr() != null) {
-                    getChr().unlockPortalArea();
+                Char runner = scriptType == ScriptType.Portal ? getChr() : null;
+                if (runner != null) {
+                    runner.unlockPortalArea();
                 }
                 RUNNING_SCRIPT_TYPE.set(outerType);
                 RUNNING_SCRIPT_INFO.set(outerInfo);
@@ -694,8 +698,9 @@ public class ScriptManagerImpl implements ScriptManager {
         } catch (ScriptException e) {
             end = scriptFailed(e, name, scriptType, compiling);
         } finally {
+            Char runner = getChr();
             log.debug(String.format("Script %s (%s) ended for %s: %s", name, scriptType,
-                    getChr() == null ? "-" : getChr().getName(), end));
+                    runner == null ? "-" : runner.getName(), end));
             afterScript(si, name, scriptType, hookTokens);
         }
     }
@@ -742,9 +747,10 @@ public class ScriptManagerImpl implements ScriptManager {
             String failure = failureLine(e, name, compiling);
             log.error(failure);
             log.error("ScriptManagerImpl.runScript", e);
-            if (getChr() != null) {
-                getChr().debugMessage(failure);
-                getChr().debugMessage(e.getMessage());
+            Char runner = getChr();
+            if (runner != null) {
+                runner.debugMessage(failure);
+                runner.debugMessage(e.getMessage());
             }
             lockInGameUI(false); // so players don't get stuck if a script fails
         }
@@ -807,7 +813,7 @@ public class ScriptManagerImpl implements ScriptManager {
         }
         if (si.isActive() && name.equals(si.getScriptName()) &&
                 ((scriptType != ScriptType.Field && scriptType != ScriptType.FirstEnterField)
-                        || (getChr() != null && getChr().getFieldID() == si.getParentID()))) {
+                        || inScriptsField(si))) {
             // gracefully stop script if it's still active with the same script info (scriptName, or scriptName +
             // current chr fieldID == fieldscript's fieldID if scriptType == Field).
             // This makes it so field scripts won't cancel new field scripts when having a warp() in them.
@@ -821,6 +827,11 @@ public class ScriptManagerImpl implements ScriptManager {
                 fti.warp(getChr());
             }
         }
+    }
+
+    /** A map's own manager stays in its map, even once everyone left; a character's, in the map it is in now. */
+    private boolean inScriptsField(ScriptInfo si) {
+        return (isField ? field.getId() : chr.getFieldID()) == si.getParentID();
     }
 
     public void stop(ScriptType scriptType) {
@@ -844,8 +855,9 @@ public class ScriptManagerImpl implements ScriptManager {
             getMemory().clear();
         }
         getScripts().remove(scriptType);
-        if (unlock && getChr() != null) {
-            getChr().dispose();
+        Char runner = unlock ? getChr() : null;
+        if (runner != null) {
+            runner.dispose();
         }
     }
 
@@ -949,8 +961,9 @@ public class ScriptManagerImpl implements ScriptManager {
      */
     private Object awaitAnswer(ScriptType scriptType) {
         flushStepEffects();
-        if (getChr() != null) {
-            getChr().answerPendingItemUse();
+        Char runner = getChr();
+        if (runner != null) {
+            runner.answerPendingItemUse();
         }
         ScriptInfo si = getScriptInfoByType(scriptType);
         if (si == null) {
@@ -1417,14 +1430,15 @@ public class ScriptManagerImpl implements ScriptManager {
         nextInstanceBossRun = false;
         nextInstanceBossLimit = null;
         ScriptType caller = RUNNING_SCRIPT_TYPE.get();
+        Char runner = getChr();
         // a map's entry script ending must not close the dialog of an npc clicked right after arriving
         boolean otherDialogOpen = caller == ScriptType.Field && getLastActiveScriptType() != ScriptType.Field
                 && isActive(getLastActiveScriptType());
-        if (getChr() != null && !otherDialogOpen) {
-            getChr().setTalkingToNpc(false);
-            if (getChr().isSkipPromptProtected()) {
+        if (runner != null && !otherDialogOpen) {
+            runner.setTalkingToNpc(false);
+            if (runner.isSkipPromptProtected()) {
                 // the Arcane River skip prompt was closed (answered, Esc, ...): its protection ends with it
-                net.swordie.ms.client.character.ArcaneRiverSkipModule.endPrompt(getChr());
+                ArcaneRiverSkipModule.endPrompt(runner);
             }
         }
         boolean sceneRunning = getLastActiveScriptType() == ScriptType.Field && isActive(ScriptType.Field)
@@ -1448,8 +1462,8 @@ public class ScriptManagerImpl implements ScriptManager {
             // like magnus leave script would make the orbs disappear if you don't actually leave
             stop(ScriptType.Field, false);
         }
-        if (getChr() != null) {
-            getChr().dispose();
+        if (runner != null) {
+            runner.dispose();
         }
         if (stop) {
             throw new NullPointerException(INTENDED_NPE_MSG); // makes the underlying script stop
@@ -1809,8 +1823,9 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void removeSkill(int skillId) {
-        if (getChr() != null) {
-            getChr().removeSkillAndSendPacket(skillId);
+        Char runner = getChr();
+        if (runner != null) {
+            runner.removeSkillAndSendPacket(skillId);
         }
     }
 
@@ -1876,13 +1891,17 @@ public class ScriptManagerImpl implements ScriptManager {
      * @return true to skip the tutorial
      */
     public boolean askTutorialSkip(int destinationMap) {
+        if (TutorialModule.isPastTutorial(getChr())) {
+            QuietQuests.holdUntilWarp(getChr());
+            return true;
+        }
         boolean skip = TutorialModule.askInTutorial(this, getChr(), destinationMap);
         if (!skip || !StorySkipModule.applyInTutorial(getChr())) {
             getChr().getOrCreateJobHandler().raiseToClassStart(getChr());
         }
         if (skip) {
             // the skip's completions go out with the CharacterData of its warp, like a character made past the story
-            net.swordie.ms.client.character.quest.QuietQuests.holdUntilWarp(getChr());
+            QuietQuests.holdUntilWarp(getChr());
         }
         return skip;
     }
@@ -1900,11 +1919,13 @@ public class ScriptManagerImpl implements ScriptManager {
     private static final int NO_DIRECTION_MODE = -1;
 
     private void markDirectionMode(boolean on) {
-        directionModeField = on && getChr() != null ? getChr().getFieldID() : NO_DIRECTION_MODE;
+        Char runner = on ? getChr() : null;
+        directionModeField = runner != null ? runner.getFieldID() : NO_DIRECTION_MODE;
     }
 
     public boolean isInDirectionMode() {
-        return directionModeField != NO_DIRECTION_MODE && getChr() != null && getChr().getFieldID() == directionModeField;
+        Char runner = directionModeField != NO_DIRECTION_MODE ? getChr() : null;
+        return runner != null && runner.getFieldID() == directionModeField;
     }
 
     /** @return whether a script has the UI locked right now (a cutscene or direction scene) */
@@ -1968,25 +1989,26 @@ public class ScriptManagerImpl implements ScriptManager {
         if (!lock) {
             sceneSkipping = false;
         }
-        if (getChr() != null) {
+        Char runner = getChr();
+        if (runner != null) {
             if (wasLocked && !lock) {
-                getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.sceneEnd()));
+                runner.write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.sceneEnd()));
             }
             if (lock != wasLocked) {
-                getChr().write(FieldPacket.setTemporarySkillSet(0, 0, false)); // GMS clears the skill bar before each mode change
+                runner.write(FieldPacket.setTemporarySkillSet(0, 0, false)); // GMS clears the skill bar before each mode change
             }
             if (lock && net.swordie.ms.ServerSettings.getBoolean("scene.skipButton", true)) {
                 // a party scene skips together from the leader's button; GMS's empty key makes a member's button local only
-                String skipKey = skipButton && leadsPartyScene() ? "skip_" + getChr().getFieldID() : "";
-                getChr().write(UserLocal.setInGameDirectionModeWithSkip(blackFrame, skipKey));
+                String skipKey = skipButton && leadsPartyScene() ? "skip_" + runner.getFieldID() : "";
+                runner.write(UserLocal.setInGameDirectionModeWithSkip(blackFrame, skipKey));
             } else {
-                getChr().write(UserLocal.setInGameDirectionMode(lock, blackFrame, false));
+                runner.write(UserLocal.setInGameDirectionMode(lock, blackFrame, false));
             }
             if (lock != wasLocked) {
                 if (lock) {
-                    getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.sceneStart()));
+                    runner.write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.sceneStart()));
                 }
-                getChr().write(UserLocal.setStandAloneMode(lock));
+                runner.write(UserLocal.setStandAloneMode(lock));
             }
         }
     }
@@ -2004,7 +2026,8 @@ public class ScriptManagerImpl implements ScriptManager {
      * still happen; the script's own unlock ends the scene.
      */
     public void skipScene() {
-        if (!uiLocked || sceneSkipping || getChr() == null) {
+        Char runner = getChr();
+        if (!uiLocked || sceneSkipping || runner == null) {
             return;
         }
         NpcMessageType shown = getNpcScriptInfo().getMessageType();
@@ -2015,8 +2038,8 @@ public class ScriptManagerImpl implements ScriptManager {
             return;
         }
         sceneSkipping = true;
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.skipped()));
-        getChr().write(UserLocal.setStandAloneMode(false));
+        runner.write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.skipped()));
+        runner.write(UserLocal.setStandAloneMode(false));
         for (var si : getScripts().values()) {
             if (si != null && si.isWaiting()) {
                 si.addResponse(1);
@@ -2047,7 +2070,8 @@ public class ScriptManagerImpl implements ScriptManager {
     /** The others in this party instance's field whose scene the leader's skip also ends. */
     private List<Char> partySceneMembers() {
         Instance instance = partySceneInstance();
-        Field field = getChr() == null ? null : getChr().getField();
+        Char runner = getChr();
+        Field field = runner == null ? null : runner.getField();
         if (instance == null || field == null || !leadsPartyScene()) {
             return List.of();
         }
@@ -2062,18 +2086,14 @@ public class ScriptManagerImpl implements ScriptManager {
 
     public void setInGameDirectionMode(boolean lockUI, boolean blackFrame, boolean forceMouseOver, boolean showUI) {
         markDirectionMode(lockUI);
-        if (getChr() != null) {
-            getChr().write(UserLocal.setInGameDirectionMode(lockUI, blackFrame, forceMouseOver, showUI));
-        }
+        writeToChr(UserLocal.setInGameDirectionMode(lockUI, blackFrame, forceMouseOver, showUI));
     }
 
     /**
      * Clears the temporary skill bar. Like the reference, the argument is not used as a set index.
      */
     public void setTemporarySkillSet(int skillSet) {
-        if (getChr() != null) {
-            getChr().write(FieldPacket.setTemporarySkillSet(0));
-        }
+        writeToChr(FieldPacket.setTemporarySkillSet(0));
     }
 
     public void lockUI() {
@@ -2301,7 +2321,9 @@ public class ScriptManagerImpl implements ScriptManager {
      * @return whether the character's current instance has this property
      */
     public boolean hasInstanceProperty(String key) {
-        return getChr() != null && getChr().getInstance() != null && getChr().getInstance().hasProperty(key);
+        Char runner = getChr();
+        Instance instance = runner == null ? null : runner.getInstance();
+        return instance != null && instance.hasProperty(key);
     }
 
     public void warpInstanceOut(int id, int portal) {
@@ -2684,7 +2706,8 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void setInstanceTime(int seconds, int forcedReturnFieldId) {
-        Instance instance = getChr() == null ? null : getChr().getInstance();
+        Char runner = getChr();
+        Instance instance = runner == null ? null : runner.getInstance();
         if (instance != null) {
             if (forcedReturnFieldId != 0) {
                 instance.setForcedReturn(forcedReturnFieldId);
@@ -2698,9 +2721,10 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public int getReturnField() {
-        if (returnField == 0 && getChr() != null) {
+        Char runner = returnField == 0 ? getChr() : null;
+        if (runner != null) {
             // remembered across logins/channel changes (QoL)
-            String saved = getChr().getQuestManager().getHiddenRecord(GameConstants.FREE_MARKET_RETURN_QR);
+            String saved = runner.getQuestManager().getHiddenRecord(GameConstants.FREE_MARKET_RETURN_QR);
             if (saved != null && saved.matches("\\d+")) {
                 returnField = Integer.parseInt(saved);
             }
@@ -2715,8 +2739,9 @@ public class ScriptManagerImpl implements ScriptManager {
     @Override
     public void setReturnField(int returnField) {
         this.returnField = returnField;
-        if (getChr() != null && returnField > 0) {
-            getChr().getQuestManager().setHiddenRecord(GameConstants.FREE_MARKET_RETURN_QR, String.valueOf(returnField));
+        Char runner = returnField > 0 ? getChr() : null;
+        if (runner != null) {
+            runner.getQuestManager().setHiddenRecord(GameConstants.FREE_MARKET_RETURN_QR, String.valueOf(returnField));
         }
     }
 
@@ -3233,7 +3258,8 @@ public class ScriptManagerImpl implements ScriptManager {
 
     /** As hideNpcByObjectId, if the character is still in that map (for a delayed call: object ids are per map). */
     public void hideNpcInField(int fieldId, int npcObjId, boolean hide) {
-        if (getChr() != null && getChr().getFieldID() == fieldId) {
+        Char runner = getChr();
+        if (runner != null && runner.getFieldID() == fieldId) {
             hideNpcByObjectId(npcObjId, hide, hide);
         }
     }
@@ -3720,7 +3746,8 @@ public class ScriptManagerImpl implements ScriptManager {
      * {@link net.swordie.ms.constants.GameConstants#SHOW_DEBUG_MESSAGES_TO_PLAYERS}.
      */
     public void debugChat(String text) {
-        if (getChr() != null && getChr().isDebugViewer()) {
+        Char runner = getChr();
+        if (runner != null && runner.isDebugViewer()) {
             chatRed(text);
         }
     }
@@ -4964,14 +4991,15 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void showGolluxMiniMap() {
-        if (getChr() == null || getChr().getInstance() == null) {
+        Char runner = getChr();
+        if (runner == null || runner.getInstance() == null) {
             return; // out of the Gollux instance already (a field script running after a warp out)
         }
         Map<String, GolluxMiniMapFieldClearType> gFieldMap = new HashMap<>();
         gFieldMap.put("clearType", GolluxMiniMapFieldClearType.Defeated);
 
         for (int gFieldId : GOLLUX_MAPS.get()) {
-            Field gField = getChr().getInstance().getFields().get(gFieldId);
+            Field gField = runner.getInstance().getFields().get(gFieldId);
             if (gField == null) {
                 continue;
             }
@@ -4985,7 +5013,7 @@ public class ScriptManagerImpl implements ScriptManager {
             }
         }
 
-        getChr().getInstance().broadcast(GiantBossFieldPacket.golluxMiniMap(gFieldMap));
+        runner.getInstance().broadcast(GiantBossFieldPacket.golluxMiniMap(gFieldMap));
     }
 
     public void golluxPortalOpen(String happeningName) {
@@ -5092,8 +5120,9 @@ public class ScriptManagerImpl implements ScriptManager {
                     dragon = GOLDEN_WYVERN_MOB; // Golden Whelp
                 }
                 Mob mob = field.spawnMob(dragon, position.getX(), position.getY(), false, 50_000_000L);
-                if(getChr() != null) {
-                    mob.setLevel(getChr().getLevel());
+                Char runner = getChr();
+                if (runner != null) {
+                    mob.setLevel(runner.getLevel());
                 }
             }
         }
@@ -5509,7 +5538,8 @@ public class ScriptManagerImpl implements ScriptManager {
 
     public long getCurClockTimeSec() {
         long seconds = -1;
-        Instance instance = getChr() == null ? null : getChr().getInstance();
+        Char runner = getChr();
+        Instance instance = runner == null ? null : runner.getInstance();
         if (instance != null && instance.getClockPacket() != null) {
             long time = instance.getClockPacket().getCurDuration();
             seconds = (time / 1000);

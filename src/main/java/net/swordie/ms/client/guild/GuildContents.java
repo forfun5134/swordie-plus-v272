@@ -3,11 +3,12 @@ package net.swordie.ms.client.guild;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.util.FileTime;
+import net.swordie.ms.util.ResetClock;
 import net.swordie.ms.world.World;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.temporal.TemporalAdjusters;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -40,7 +41,7 @@ public class GuildContents {
 
     /** The reset day (ResetClock: midnight in the reset time zone, which the client's clock also runs in). */
     public static LocalDate today() {
-        return net.swordie.ms.util.ResetClock.today();
+        return ResetClock.today();
     }
 
     public static int todayInt() {
@@ -59,13 +60,28 @@ public class GuildContents {
         return dateInt(checkInDay());
     }
 
-    /** Guild weeks run from Monday's daily reset. */
+    /** GMS v272 guild weeks start Thursday 00:00 UTC (the GUILD_CONTENT_RANK_RESULT week header). */
+    public static final DayOfWeek WEEK_START = DayOfWeek.THURSDAY;
+
     public static LocalDate weekStartDate() {
-        return today().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        return ResetClock.weekStart(WEEK_START);
     }
 
     public static int currentWeekStart() {
         return dateInt(weekStartDate());
+    }
+
+    /**
+     * The guild week a stored week key (yyyymmdd, 0 for none) falls in. Keys saved while guild weeks started Monday
+     * read as the Thursday week holding that Monday, so a server running across the change neither resets nor
+     * settles that week twice.
+     */
+    public static int weekOf(int key) {
+        if (key <= 0) {
+            return key;
+        }
+        LocalDate day = LocalDate.parse(Integer.toString(key), DateTimeFormatter.BASIC_ISO_DATE);
+        return dateInt(ResetClock.weekStart(day, WEEK_START));
     }
 
     public static int getWeeklyHonor(Guild guild) {
@@ -126,8 +142,8 @@ public class GuildContents {
 
     private static void encodeWeek(OutPacket out) {
         LocalDate start = weekStartDate();
-        out.encodeFT(FileTime.fromEpochMillis(net.swordie.ms.util.ResetClock.startOfDay(start)));
-        out.encodeFT(FileTime.fromEpochMillis(net.swordie.ms.util.ResetClock.startOfDay(start.plusWeeks(1))));
+        out.encodeFT(FileTime.fromEpochMillis(ResetClock.startOfDay(start)));
+        out.encodeFT(FileTime.fromEpochMillis(ResetClock.startOfDay(start.plusWeeks(1))));
     }
 
     private static void encodeEntry(OutPacket out, int list, Entry e, boolean details) {

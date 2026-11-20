@@ -1,5 +1,6 @@
 package net.swordie.ms.connection.packet;
 
+import net.swordie.ms.client.character.emoticons.EmoticonResult;
 import net.swordie.ms.client.character.emoticons.EmoticonType;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
@@ -44,7 +45,7 @@ public class WvsContextGoldenTest {
 
     @Test
     public void guildAttendMapInfo() {
-        assertBytes("2A0B000000000000000001000000", WvsContext.guildAttendMapInfo());
+        assertBytes("2B0B000000000000000001000000", WvsContext.guildAttendMapInfo());
     }
 
     @Test
@@ -175,8 +176,7 @@ public class WvsContextGoldenTest {
 
     @Test
     public void emoticons() {
-        assertBytes("FFFF000000", WvsContext.emoticonResult(EmoticonType.UnlockGroupChatSlot, 0, (short) 0, (short) 0, ""));
-        assertBytes("FFFF080300E8030000616200000000000000000000000000000000000000", WvsContext.emoticonResult(EmoticonType.AddEmoticonShortcut, 1000, (short) 2, (short) 3, "ab"));
+        assertBytes("2B02080300E8030000616200000000000000000000000000000000000000", WvsContext.emoticonResult(EmoticonResult.of(EmoticonType.AddEmoticonShortcut, 1000, 2, 3, "ab")));
     }
 
     @Test

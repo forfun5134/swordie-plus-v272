@@ -12,11 +12,11 @@ public class LetheSceneTeleportGoldenTest {
     @Test
     public void towerScenePositionsMatchGms() {
         // Nov 13 2022 Channel 1: 20:26:38.325, 20:27:52.535, 20:28:34.836.
-        assertBytes("F004 0003 89BBC700 38FFAA00 0000000000",
+        assertBytes("F104 0003 89BBC700 38FFAA00 0000000000",
                 FieldPacket.sceneTeleport(GMS_CHARACTER_ID, new Position(-200, 170)));
-        assertBytes("F004 0003 89BBC700 EDFE89FE 0000000000",
+        assertBytes("F104 0003 89BBC700 EDFE89FE 0000000000",
                 FieldPacket.sceneTeleport(GMS_CHARACTER_ID, new Position(-275, -375)));
-        assertBytes("F004 0003 89BBC700 56FF5A00 0000000000",
+        assertBytes("F104 0003 89BBC700 56FF5A00 0000000000",
                 FieldPacket.sceneTeleport(GMS_CHARACTER_ID, new Position(-170, 90)));
     }
 }

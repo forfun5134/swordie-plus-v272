@@ -218,7 +218,7 @@ public class BurningGiftsGoldenTest {
     public void theSupportGiftEffect() {
         List<Tuple<Integer, Integer>> items = BurningGifts.rewardsOf(30).stream()
                 .map(r -> new Tuple<>(r.item(), r.count())).toList();
-        assertBytes("EE04" + "0805" + "0A38250001000000" + "00" + "A421250001000000" + "00" + "793D280001000000" + "00"
+        assertBytes("EF04" + "0805" + "0A38250001000000" + "00" + "A421250001000000" + "00" + "793D280001000000" + "00"
                         + "E334280001000000" + "00" + "552C280001000000" + "00" + "FFFFFFFF",
                 UserPacket.effect(Effect.gainQuestItem(items)));
     }

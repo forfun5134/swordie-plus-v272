@@ -146,7 +146,7 @@ public class GenesisPassApplyTest {
                 line(OutHeader.PASS_WINDOW_244, "00 00 00 00"),
                 line(OutHeader.MESSAGE, "0C 06 00 00 00 27 00 59 6F 75 20 75 73 65 64 20 75 70 20 31 20 47 65 6E 65 73 69"
                         + " 73 20 50 61 73 73 20 69 74 65 6D 2E 20 28 43 61 73 68 29"),
-                line(OutHeader.MESSAGE, "0B CD 00 " + HexFormat.ofDelimiter(" ").withUpperCase().formatHex(
+                line(OutHeader.MESSAGE, "0B CE 00 " + HexFormat.ofDelimiter(" ").withUpperCase().formatHex(
                         GenesisPass.appliedLine().getBytes(StandardCharsets.US_ASCII)))), sent);
         assertNull(chr.getInventoryByType(InvType.CASH).getItemByItemID(GenesisPass.ITEM));
         assertTrue(GenesisPass.applied(chr));

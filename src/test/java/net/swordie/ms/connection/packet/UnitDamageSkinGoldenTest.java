@@ -59,6 +59,6 @@ public class UnitDamageSkinGoldenTest {
 
     @Test
     public void theCharacterShowsTheUnitSkin() {
-        assertBytes("2004 41420F00 D0000000 0000 0000", UserPacket.setDamageSkin(withUnitSkin()));
+        assertBytes("2104 41420F00 D0000000 0000 0000", UserPacket.setDamageSkin(withUnitSkin()));
     }
 }

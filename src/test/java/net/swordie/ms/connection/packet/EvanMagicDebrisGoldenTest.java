@@ -26,7 +26,7 @@ public class EvanMagicDebrisGoldenTest {
                 new ForceAtomInfo(4, fae.getInc(), 41, 4, 304, 0, createTime, 0, 0, new Position(252, -226)));
         ForceAtom fa = new ForceAtom(1000001, fae, List.of(0x9C0936, 0x9C0938, 0x9C0939),
                 Evan.ENHANCED_MAGIC_DEBRIS, infos);
-        assertBytes("58030041420F00180000000103000000"
+        assertBytes("59030041420F00180000000103000000"
                         + "36099C0038099C0039099C00D6495201"
                         + "010200000000000000010000002A0000"
                         + "0004000000AE000000000000003F0000"

@@ -271,6 +271,7 @@ public class ItemData {
             equip.setTucIgnoreForPotential(raf.readBoolean()); // dat part version 21
             equip.setTimeLimited(raf.readBoolean());
             equip.setTutorial(raf.readBoolean());
+            equip.setUndecomposable(raf.readBoolean()); // dat part version 23
             equips.put(equip.getItemId(), equip);
         } catch (IOException e) {
             log.error("ItemData.getEquipFromFile", e);
@@ -366,6 +367,7 @@ public class ItemData {
                 raf.writeBoolean(equip.isTucIgnoreForPotential()); // dat part version 21
                 raf.writeBoolean(equip.isTimeLimited());
                 raf.writeBoolean(equip.isTutorial());
+                raf.writeBoolean(equip.isUndecomposable()); // dat part version 23
             }
             IOHelper.writeOffsetTable(equipOffsets, raf);
         } catch (IOException e) {
@@ -422,6 +424,7 @@ public class ItemData {
                 equip.setTucIgnoreForPotential(((WzProperty) infoNode.getChild("tucIgnoreForPotential", 0)).getIntValue() != 0);
                 equip.setTimeLimited(((WzProperty) infoNode.getChild("timeLimited", 0)).getIntValue() != 0);
                 equip.setTutorial(((WzProperty) infoNode.getChild("tutorial", 0)).getIntValue() != 0);
+                equip.setUndecomposable(((WzProperty) infoNode.getChild("undecomposable", 0)).getIntValue() != 0);
                 equip.setImdr((short) ((WzProperty) infoNode.getChild("imdR", 0)).getIntValue());
                 equip.setBdr((short) ((WzProperty) infoNode.getChild("bdR", 0)).getIntValue());
                 equip.setTuc((short) ((WzProperty) infoNode.getChild("tuc", 0)).getIntValue());

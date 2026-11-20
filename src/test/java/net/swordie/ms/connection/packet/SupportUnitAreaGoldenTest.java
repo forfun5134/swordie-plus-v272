@@ -30,7 +30,7 @@ public class SupportUnitAreaGoldenTest {
         aa.setPosition(new Position(-234, 154));
         aa.setRect(new Rect(-634, -246, 166, 554));
         aa.setDuration(128999);
-        assertBytes("8107050000000041420F0082E317021E000A0086FDFFFF0AFFFFFFA60000002A0200000000000016"
+        assertBytes("8207050000000041420F0082E317021E000A0086FDFFFF0AFFFFFFA60000002A0200000000000016"
                         + "FF9A0000000000010000000000000000000000000000000000000000E7F701000000000000000000"
                         + "00010000000000",
                 FieldPacket.affectedAreaCreated(aa));

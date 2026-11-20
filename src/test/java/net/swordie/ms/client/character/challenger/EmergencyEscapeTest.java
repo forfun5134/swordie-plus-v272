@@ -24,7 +24,7 @@ public class EmergencyEscapeTest {
 
     @Test
     public void blessingEffectAsGmsSendsIt() {
-        assertBytes("EE04 04 55DDC404 01 FFFFFFFF", UserPacket.effect(Effect.skillAffected(EmergencyEscape.MAPAE_BLESSING,
+        assertBytes("EF04 04 55DDC404 01 FFFFFFFF", UserPacket.effect(Effect.skillAffected(EmergencyEscape.MAPAE_BLESSING,
                 EmergencyEscape.BLESSING_LEVEL, EmergencyEscape.NO_HP_SHOWN)));
     }
 

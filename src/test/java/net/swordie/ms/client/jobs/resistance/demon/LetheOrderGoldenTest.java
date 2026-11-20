@@ -38,8 +38,8 @@ public class LetheOrderGoldenTest {
     private static final long SEED = 272;
 
     /** 2026-11-11 2356 Channel 1.txt 23:56:17.284, Edict: Dread Advance reset by Fidelity: before and after COOLTIME_SET_MS 0. */
-    private static final String RESET_STATUS_BAR = "850300000000AC88730B";
-    private static final String RESET_NOTICE = "8A05AC88730B";
+    private static final String RESET_STATUS_BAR = "860300000000AC88730B";
+    private static final String RESET_NOTICE = "8B05AC88730B";
 
     /** 2026-11-11 2016 Channel 1.txt 20:17:25.560, Majeure: the nine SUMMONED_VASSAL_EMPOWER in the order GMS sent them. */
     private static final List<Integer> EMPOWER_ORDER = List.of(0x3798C, 0x3798D, 0x3798E, 0x3798F, 0x37990, 0x37991,

@@ -17,7 +17,7 @@ public class MercedesSylvidiaGoldenTest {
     @Test
     @Ignore("needs v272 bytes")
     public void openingStrikeMatchesGms() {
-        assertBytes("A10529fdd7170100000000002afdd717"
+        assertBytes("A20529fdd7170100000000002afdd717"
                         + "3b000000a3ffffff0000d20000000100"
                         + "0000ffffffff00000000000000000000"
                         + "00000000000000000000000000000000"
@@ -28,7 +28,7 @@ public class MercedesSylvidiaGoldenTest {
     @Test
     @Ignore("needs v272 bytes")
     public void farStrikeMatchesGms() {
-        assertBytes("A1052afdd7170100000000002afdd717"
+        assertBytes("A2052afdd7170100000000002afdd717"
                         + "70fffffff20000000000140000000100"
                         + "0000ffffffff00000000000000000000"
                         + "00000000000000000000000000000000"
@@ -39,7 +39,7 @@ public class MercedesSylvidiaGoldenTest {
     @Test
     @Ignore("needs v272 bytes")
     public void nearStrikeMatchesGms() {
-        assertBytes("A1052afdd7170100000000002afdd717"
+        assertBytes("A2052afdd7170100000000002afdd717"
                         + "3b000000a3ffffff0000000000000100"
                         + "0000ffffffff00000000000000000000"
                         + "00000000000000000000000000000000"
@@ -50,7 +50,7 @@ public class MercedesSylvidiaGoldenTest {
     @Test
     @Ignore("needs v272 bytes")
     public void strikeFacingIsOneWhenLeft() {
-        assertBytes("A10529fdd7170100000000002afdd717"
+        assertBytes("A20529fdd7170100000000002afdd717"
                         + "2effffff230000000100d20000000100"
                         + "0000ffffffff00000000000000000000"
                         + "00000000000000000000000000000000"

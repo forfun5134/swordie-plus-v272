@@ -92,7 +92,7 @@ public class RenWishUnendingGoldenTest {
         List<ExtraSkillInfo> blasts = List.of(
                 ExtraSkillInfo.unplaced(Ren.HEXA_WISH_UNENDING_BLAST).withDataIndex(0),
                 ExtraSkillInfo.unplaced(Ren.HEXA_WISH_UNENDING_BLAST).withDataIndex(1));
-        String expected = "A1050ED19A090200000000000ED19A09"
+        String expected = "A2050ED19A090200000000000ED19A09"
                 + "00000000000000000000000000000100"
                 + "00000000000000000000000000000000"
                 + "00000000000000000000000000000000"

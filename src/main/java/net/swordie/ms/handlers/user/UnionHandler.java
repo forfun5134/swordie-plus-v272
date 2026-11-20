@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.union.Union;
 import net.swordie.ms.client.character.union.UnionAssignType;
 import net.swordie.ms.client.character.union.UnionBoard;
@@ -22,6 +23,7 @@ import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.handlers.Handler;
 import net.swordie.ms.handlers.header.InHeader;
+import net.swordie.ms.loaders.QuestData;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -193,9 +195,26 @@ public class UnionHandler {
                 }
                 renameStatPresets(chr, names);
             }
-            case AFTER_LOGIN, FLAGS -> {
+            case AFTER_LOGIN -> markStatNoticeSeen(chr);
+            case FLAGS -> {
             }
         }
+    }
+
+    private static void markStatNoticeSeen(Char chr) {
+        QuestManager qm = chr.getQuestManager();
+        if (!qm.hasQuestCompleted(QuestConstants.UNION_START_QUEST)) {
+            return;
+        }
+        Quest rankRecord = qm.getQuestById(QuestConstants.UNION_RANK);
+        if (rankRecord == null) {
+            rankRecord = QuestData.createQuestFromId(QuestConstants.UNION_RANK);
+            Union.markStatNoticeSeen(rankRecord);
+            qm.addRecord(rankRecord);
+            return;
+        }
+        Union.markStatNoticeSeen(rankRecord);
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(rankRecord)));
     }
 
     private static void saveStatPreset(Char chr, int preset, UnionStatPreset levels) {

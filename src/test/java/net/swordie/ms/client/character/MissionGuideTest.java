@@ -105,7 +105,7 @@ public class MissionGuideTest {
         Char chr = character();
         List<OutPacket> sent = listen(chr);
         HyperBlink.watch(chr, POTION_QUEST, "potion");
-        assertBytes("4806" + "4097333B" + "01000000" + "1D900100" + "0600706F74696F6E" + "010031", sent.get(sent.size() - 1));
+        assertBytes("4906" + "4097333B" + "01000000" + "1D900100" + "0600706F74696F6E" + "010031", sent.get(sent.size() - 1));
         assertFalse(HyperBlink.advanceGuide(chr, POTION_QUEST, 2));
         assertTrue(HyperBlink.advanceGuide(chr, POTION_QUEST, 1));
         assertEquals("2", chr.getScriptManager().getQRValue(POTION_QUEST, HyperBlink.STEP_KEY));
@@ -151,10 +151,10 @@ public class MissionGuideTest {
         assertTrue(chr.getQuestManager().hasQuestInProgress(POTION_QUEST));
         assertEquals(0, chr.getGuideWatchQuestId());
         assertFalse(HyperBlink.advanceGuide(chr, POTION_QUEST, 1));
-        assertBytes("4806 4097333B 04000000", sent.get(3));
-        assertBytes("FE04 1A060000", sent.get(4));
-        assertBytes("FD04 1A060000", sent.get(5));
-        assertBytes("0205 1A060000 1E000000 96000000", sent.get(6));
+        assertBytes("4906 4097333B 04000000", sent.get(3));
+        assertBytes("FF04 1A060000", sent.get(4));
+        assertBytes("FE04 1A060000", sent.get(5));
+        assertBytes("0305 1A060000 1E000000 96000000", sent.get(6));
         int size = sent.size();
         QuestHandler.handleMissionGuideRequest(chr, new InPacket(bytes("06000000 00000000 1D900100")));
         assertEquals(size, sent.size());

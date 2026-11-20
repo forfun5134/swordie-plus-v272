@@ -12,6 +12,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static net.swordie.ms.loaders.WzValues.intOf;
 import static net.swordie.ms.loaders.WzValues.stringOf;
@@ -66,6 +67,7 @@ public class HexaCoreData {
     private static final Map<Integer, SkillCore> skillCores = new HashMap<>();
     // job -> category (1-4) -> core ids
     private static final Map<Integer, Map<Integer, List<Integer>>> jobCores = new HashMap<>();
+    private static final Map<Integer, Set<Integer>> otherJobsSkillsByJob = new ConcurrentHashMap<>();
     private static final Map<Integer, StatCore> statCores = new LinkedHashMap<>();
     // HEXA Stat values: stat type (0-6) -> value by level (0-10), for the main stat and for the additional ones
     private static final Map<Integer, int[]> mainStatValues = new HashMap<>();
@@ -307,9 +309,11 @@ public class HexaCoreData {
     /** The 6th job skills of every other class's skill, mastery and boost nodes (not the common ones), minus the job's own */
     public static Set<Integer> getOtherJobsSkills(int job) {
         ensureLoaded();
-        Map<Integer, List<Integer>> coreSkills = new HashMap<>();
-        skillCores.forEach((id, core) -> coreSkills.put(id, core.connectSkills));
-        return otherJobsSkills(jobCores, coreSkills, job, COMMON_CORE);
+        return otherJobsSkillsByJob.computeIfAbsent(job, j -> {
+            Map<Integer, List<Integer>> coreSkills = new HashMap<>();
+            skillCores.forEach((id, core) -> coreSkills.put(id, core.connectSkills));
+            return Set.copyOf(otherJobsSkills(jobCores, coreSkills, j, COMMON_CORE));
+        });
     }
 
     /** @return the skill roots of the skills the job's own nodes give, the shared ones left out */

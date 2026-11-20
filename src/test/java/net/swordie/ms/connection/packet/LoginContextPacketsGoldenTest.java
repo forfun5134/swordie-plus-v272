@@ -21,11 +21,11 @@ public class LoginContextPacketsGoldenTest {
 
     @Test
     public void beforeSetFieldMatchesGms() {
-        assertBytes("1D0600000000", LoginContextPackets.localInt1565());
+        assertBytes("1E0600000000", LoginContextPackets.localInt1565());
         assertBytes("3B00", LoginContextPackets.empty59());
         assertBytes("76021E0035325F31333034363434365F32303236313131323036323933343233395F00000000",
                 LoginContextPackets.sessionKey(WORLD, CHAR_ID, LOGIN));
-        assertBytes("C10B000000", LoginContextPackets.ignored3009());
+        assertBytes("C20B000000", LoginContextPackets.ignored3009());
     }
 
     @Test
@@ -35,7 +35,7 @@ public class LoginContextPacketsGoldenTest {
         assertBytes("E20203000000A8323F0C", LoginContextPackets.checkValue());
         assertBytes("5C026591E375", LoginContextPackets.reportSeed(SEED));
         assertBytes("CF02D143A9CB", LoginContextPackets.contextInt719(CONTEXT_INT));
-        assertBytes("C00B64000000" + "0".repeat(SKILL_SLOT_BYTES * 2), LoginContextPackets.skillSlots());
+        assertBytes("C10B64000000" + "0".repeat(SKILL_SLOT_BYTES * 2), LoginContextPackets.skillSlots());
         assertBytes("110286E22D0001", LoginContextPackets.npcFlag(HAEZEL, true));
         assertBytes("130240D6C22E6F72DD01", LoginContextPackets.serverFileTime(SERVER_TIME));
         assertBytes("1C02000000000000F03F", LoginContextPackets.contextRate());
@@ -44,7 +44,7 @@ public class LoginContextPacketsGoldenTest {
         assertBytes("7F021E0000000A000000050000000164000000" + "00000000", LoginContextPackets.globals639());
         assertBytes("9602", LoginContextPackets.empty662());
         assertBytes("B9020900", LoginContextPackets.mode697());
-        assertBytes("DC0B00", LoginContextPackets.flag3036());
+        assertBytes("DD0B00", LoginContextPackets.flag3036());
     }
 
     @Test
@@ -59,6 +59,6 @@ public class LoginContextPacketsGoldenTest {
                 LoginContextPackets.leapWorlds423(List.of(40, 45, 70)));
         assertBytes("AA020100000000", LoginContextPackets.flagList682());
         assertBytes("1B026600000000", LoginContextPackets.mode539());
-        assertBytes("800600000000", LoginContextPackets.localInt1664());
+        assertBytes("810600000000", LoginContextPackets.localInt1664());
     }
 }

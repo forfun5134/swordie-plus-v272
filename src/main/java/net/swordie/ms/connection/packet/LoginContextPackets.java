@@ -3,6 +3,7 @@ package net.swordie.ms.connection.packet;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.ClaimReports;
 import net.swordie.ms.client.character.challenger.ChallengerLeap;
+import net.swordie.ms.client.character.emoticons.ChatEmoticons;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.util.FileTime;
@@ -93,7 +94,10 @@ public final class LoginContextPackets {
             case AFTER_UNK_372 -> chr.write(globals639());
             case BEFORE_LOGIN_MESSAGES -> chr.write(empty662());
             case BETWEEN_LOGIN_MESSAGES -> chr.write(mode697());
-            case BEFORE_FIELD_ATTACK_PUSH_ACT -> chr.write(flag3036());
+            case BEFORE_FIELD_ATTACK_PUSH_ACT -> {
+                ChatEmoticons.grantDefaults(chr);
+                chr.write(flag3036());
+            }
             case BEFORE_SET_COORDINATION_CONTEST_INFO -> {
                 chr.write(claimCount(ClaimReports.PER_DAY, ClaimReports.usedToday(chr)));
                 chr.write(string303());

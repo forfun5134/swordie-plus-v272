@@ -4,6 +4,8 @@ import net.swordie.ms.enums.QuestStatus;
 import org.junit.Assert;
 import org.junit.Test;
 
+import java.util.Map;
+
 /** Quest records keep GMS v272's key order as keys are added (gms-1111-v272-1111-night 2234 Channel 1). */
 public class QuestRecordOrderTest {
 
@@ -15,10 +17,7 @@ public class QuestRecordOrderTest {
 
     /** As a script sets a key (ScriptManagerImpl.setQuestEx): the record read back, the key put, the record written. */
     private static void set(Quest quest, String key, String value) {
-        quest.getProperties().clear();
-        quest.convertQRValueToProperties();
-        quest.getProperties().put(key, value);
-        quest.setQRValueToProperties();
+        quest.putRecordKeys(Map.of(key, value));
     }
 
     /** 37215 at 22:37:14.261, 22:37:28.753 and 22:38:37.882: each new key lands where GMS's table puts it. */

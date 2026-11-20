@@ -152,8 +152,7 @@ public class EquipDropFilter {
         if (info == null) {
             return true; // unknown item: don't hide it
         }
-        List<Integer> path = JobPathModule.getActivePath(chr);
-        int job = path.isEmpty() ? classJob(chr.getJob()) : path.get(path.size() - 1);
+        int job = pathClassJob(chr, classJob(chr.getJob()));
         if (!matchesRequiredJob(info.getrJob(), classJob(chr.getJob())) && !matchesRequiredJob(info.getrJob(), job)) {
             return false;
         }
@@ -209,8 +208,7 @@ public class EquipDropFilter {
      * {@link Char#calculateBulletIDForAttack()} uses). Beginners and classes not listed get them all.
      */
     public static boolean isProjectileUsableBy(int itemId, Char chr) {
-        List<Integer> path = JobPathModule.getActivePath(chr);
-        int job = path.isEmpty() ? classJob(chr.getJob()) : path.get(path.size() - 1);
+        int job = pathClassJob(chr, classJob(chr.getJob()));
         Set<Cls> classes = getClasses(job);
         if (classes.isEmpty()) {
             return true;
@@ -234,12 +232,20 @@ public class EquipDropFilter {
     }
 
     /**
+     * @return the final job of the character's @job path, or the fallback when it has none or its job isn't on it (a
+     * job set another way leaves the old path's record behind)
+     */
+    static int pathClassJob(Char chr, int fallback) {
+        List<Integer> path = JobPathModule.getActivePath(chr);
+        return path.contains((int) chr.getJob()) ? path.get(path.size() - 1) : fallback;
+    }
+
+    /**
      * @return the names of the class(es) the character counts as (its @job path's class), e.g. "DEMON_SLAYER"; empty
      * for beginners and classes not listed
      */
     public static Set<String> getClassNames(Char chr) {
-        List<Integer> path = JobPathModule.getActivePath(chr);
-        int job = path.isEmpty() ? chr.getJob() : path.get(path.size() - 1);
+        int job = pathClassJob(chr, chr.getJob());
         Set<String> res = new HashSet<>();
         for (Cls cls : getClasses(job)) {
             res.add(cls.name());

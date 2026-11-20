@@ -21,7 +21,7 @@ public class MobMoveActionTest {
         msai.actionAndDirMask = 1;
         msai.action = 0x83;
         MovementInfo path = new MovementInfo(new Position(1, 2), new Position(3, 4));
-        assertBytes("CC06 117D8D00 01 83000000 0000 0000 00000000 00 00 00000000 00000000"
+        assertBytes("CD06 117D8D00 01 83000000 0000 0000 00000000 00 00 00000000 00000000"
                 + "00000000 00000000 0100 0200 0300 0400 0000 00", MobPool.move(mob, msai, path));
     }
 
@@ -34,7 +34,7 @@ public class MobMoveActionTest {
         msai.action = -1;
         String path = "C22E0000000000009A000500000000000100009A000500000000004900000000000000053804000000";
         MovementInfo walk = new MovementInfo(new InPacket(bytes(path)));
-        assertBytes("CC06 350F870000FFFFFFFF000000000000000000000000000000000000" + path, MobPool.move(mob, msai, walk));
+        assertBytes("CD06 350F870000FFFFFFFF000000000000000000000000000000000000" + path, MobPool.move(mob, msai, walk));
     }
 
     private static byte[] bytes(String hex) {

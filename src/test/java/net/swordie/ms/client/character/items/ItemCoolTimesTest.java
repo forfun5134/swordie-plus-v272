@@ -94,7 +94,7 @@ public class ItemCoolTimesTest {
 
         assertEquals(2, sent.size());
         assertBytes("A400 01 00 01 0000000000000000 00 00", sent.get(0));
-        assertBytes("2606", sent.get(1));
+        assertBytes("2706", sent.get(1));
     }
 
     /** 22:08:27.791: the tick that finds the Elixir's cooldown over sends its end once. */

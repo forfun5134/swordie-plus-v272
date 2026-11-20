@@ -888,7 +888,8 @@ public class Lethe extends Job {
             return;
         }
         Option old = tsm.getOptByCTSAndSkill(IndieBuffIcon, skillId);
-        if (old != null) {
+        // a refresh replaces the icon in its set packet: GMS sends no reset before it (Lethe level 260.txt 20:34:43.699)
+        if (old != null && !refresh) {
             tsm.removeIndieStat(IndieBuffIcon, old);
         }
         tsm.putCharacterStatValue(IndieBuffIcon, inMillis(new Option(1, skillId, vassal.getSummonTerm())), true);

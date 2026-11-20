@@ -48,7 +48,7 @@ public class BaldrixWalkTest {
         String ours = HexFormat.of().withUpperCase().formatHex(MobPool.requestResult(0x008F5FDB,
                 MobRequestResult.moveOrder(8881601, 0x00CB60E8, MobRequestResult.MoveMode.LEFT,
                         new Position(105, 18))).getData());
-        assertEquals("4407" + gms.substring(0, 64) + "00" + gms.substring(66), ours);
+        assertEquals("4507" + gms.substring(0, 64) + "00" + gms.substring(66), ours);
     }
 
     @Test

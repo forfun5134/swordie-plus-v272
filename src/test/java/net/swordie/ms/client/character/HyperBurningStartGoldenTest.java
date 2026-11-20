@@ -56,7 +56,7 @@ public class HyperBurningStartGoldenTest {
 
     @Test
     public void theStartEffectAndNotice() {
-        assertBytes("2E03" + "17" + text("Effect/EventEffect2.img/HyperBurningMax/startEff") + "00000000" + "FFFFFFFF",
+        assertBytes("2F03" + "17" + text("Effect/EventEffect2.img/HyperBurningMax/startEff") + "00000000" + "FFFFFFFF",
                 FieldPacket.fieldEffect(BurningModule.startEffect()));
         assertBytes(MESSAGE + SYSTEM + "7000" + HexFormat.of().withUpperCase().formatHex(("You have logged in as a Hyper "
                         + "Burninator character. You can receive the 1+4 Level Up benefit from Lv. 10 to 260.")

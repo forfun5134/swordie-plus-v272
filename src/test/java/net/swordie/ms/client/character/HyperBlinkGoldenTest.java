@@ -15,10 +15,10 @@ import static org.junit.Assert.assertEquals;
  */
 public class HyperBlinkGoldenTest {
 
-    private static final String FIELD_EFFECT = "2E03";
-    private static final String BLOW_WEATHER = "3603";
-    private static final String CLOSE_UI = "FE04";
-    private static final String EFFECT = "EE04";
+    private static final String FIELD_EFFECT = "2F03";
+    private static final String BLOW_WEATHER = "3703";
+    private static final String CLOSE_UI = "FF04";
+    private static final String EFFECT = "EF04";
     private static final String FADE_OUT = "1C00000000" + "2800"
             + "4574632F4D696E6967616D65436C69656E742E696D672F74657261426C696E6B2F466164654F7574" + "0000" + "0A000000"
             + "19000000";

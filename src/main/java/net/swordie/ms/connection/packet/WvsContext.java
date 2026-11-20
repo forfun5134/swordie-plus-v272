@@ -9,7 +9,7 @@ import net.swordie.ms.client.blacklist.BlackListTabType;
 import net.swordie.ms.client.character.*;
 import net.swordie.ms.client.character.commerce.vessel.Vessel;
 import net.swordie.ms.client.character.commerce.voyage.VoyageInfoType;
-import net.swordie.ms.client.character.emoticons.EmoticonType;
+import net.swordie.ms.client.character.emoticons.EmoticonResult;
 import net.swordie.ms.client.character.hyperstats.HyperStatsManager;
 import net.swordie.ms.client.character.info.ZeroInfo;
 import net.swordie.ms.client.character.items.Equip;
@@ -1870,55 +1870,9 @@ public class WvsContext {
         return outPacket;
     }
 
-    public static OutPacket emoticonResult(EmoticonType type, int emoticonId, short fromPos, short toPos, String shortcut) {
+    public static OutPacket emoticonResult(EmoticonResult result) {
         OutPacket outPacket = new OutPacket(OutHeader.EMOTICON_RESULT);
-
-        outPacket.encodeByte(type.getVal());
-        switch (type) {
-            case UnlockGroupChatSlot:
-                outPacket.encodeShort(0); // nGroupChatIdx
-                break;
-            case MoveEmoticonGroup:
-                outPacket.encodeShort(fromPos);
-                outPacket.encodeShort(toPos);
-                break;
-            case Unk2:
-                outPacket.encodeShort(0); // unknown, GMS sends 0
-                break;
-            case Unk3:
-                outPacket.encodeShort(0); // unknown, GMS sends 0
-                break;
-            case Unk4:
-                outPacket.encodeShort(0); // unknown, GMS sends 0
-                break;
-            case AddEmoticon:
-                outPacket.encodeInt(emoticonId);
-                outPacket.encodeShort(toPos);
-                break;
-            case RemoveEmoticon:
-                outPacket.encodeInt(emoticonId);
-                break;
-            case MoveEmoticon:
-                outPacket.encodeShort(fromPos);
-                outPacket.encodeShort(toPos);
-                break;
-            case AddEmoticonShortcut:
-                outPacket.encodeShort(toPos);
-                outPacket.encodeInt(emoticonId);
-                outPacket.encodeString(shortcut, 20); // fixed length
-                outPacket.encodeByte(0); // unknown, GMS sends 0
-                break;
-            case MoveEmoticonShortcut:
-                outPacket.encodeShort(fromPos);
-                outPacket.encodeShort(toPos);
-                break;
-            case RemoveEmoticonShortcut:
-                outPacket.encodeShort(fromPos);
-                break;
-
-
-        }
-
+        result.encode(outPacket);
         return outPacket;
     }
 

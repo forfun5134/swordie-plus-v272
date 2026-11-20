@@ -1002,8 +1002,7 @@ public class JobSkillHandler {
             if (!quest.hasProperty(exVariable)) {
                 quest.setProperty(exVariable, 1);
             } else {
-                quest.getProperties().remove(exVariable);
-                quest.setQRValueToProperties();
+                quest.removeProperty(exVariable);
             }
         }
 
@@ -1074,8 +1073,9 @@ public class JobSkillHandler {
     }
 
     /**
-     * v271 right-click toggle (e.g. Double Jump's Action Customization: up/down + jump in the air). The client only
-     * reads the state from SKILL_ON_OFF_EFFECT; it is kept in quest-ex 1544 under the skill id and re-sent on field entry.
+     * Right-click toggle (e.g. Double Jump's Action Customization: up/down + jump in the air), kept in quest-ex 1544
+     * under the skill id. The client reads the player's own state from that record (272 0x145819050); other players
+     * get SKILL_ON_OFF_EFFECT, which GMS leaves out for some toggles.
      */
     @Handler(op = InHeader.SKILL_ACTION_TOGGLE)
     public static void handleSkillActionToggle(Char chr, InPacket inPacket) {
@@ -1085,17 +1085,19 @@ public class JobSkillHandler {
             return;
         }
         int key = SkillConstants.getActionToggleBase(skillId);
-        Quest quest = chr.getQuestManager().getOrCreateQuestById(QuestConstants.SKILL_COMMAND_LOCK_QUEST_ID_2);
+        QuestManager qm = chr.getQuestManager();
+        Quest quest = qm.getQuestById(QuestConstants.SKILL_COMMAND_LOCK_QUEST_ID_2);
         String prop = String.valueOf(key);
-        boolean on = !quest.hasProperty(prop);
+        boolean on = quest == null || !quest.hasProperty(prop);
         if (on) {
-            quest.setProperty(prop, 1);
+            quest = qm.putExKeys(QuestConstants.SKILL_COMMAND_LOCK_QUEST_ID_2, Map.of(prop, 1));
         } else {
-            quest.getProperties().remove(prop);
-            quest.setQRValueToProperties();
+            quest.removeProperty(prop);
         }
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
-        chr.getField().broadcastPacket(UserPool.skillOnOffEffectOf(chr.getId(), key, on));
+        if (!SkillConstants.isRecordOnlyActionToggle(key)) {
+            chr.getField().broadcastPacket(UserPool.skillOnOffEffectOf(chr.getId(), key, on));
+        }
         if (!on && chr.getJobHandler() instanceof NightWalker nw) {
             nw.toggleOff(key);
         }

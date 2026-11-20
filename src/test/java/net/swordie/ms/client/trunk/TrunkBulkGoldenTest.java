@@ -11,7 +11,7 @@ import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 public class TrunkBulkGoldenTest {
 
     private static final int SLOTS = 4;
-    private static final String HEADER = "C909";
+    private static final String HEADER = "CA09";
     private static final String STORAGE_BLOCK = "04"
             + "00" + "01".repeat(6) + "00".repeat(37) + "01" + "00".repeat(55)
             + "0000000000000000"

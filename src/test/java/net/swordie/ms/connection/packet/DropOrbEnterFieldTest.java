@@ -14,7 +14,7 @@ import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 public class DropOrbEnterFieldTest {
     private static final int GMS_V272_CHARACTER = 13038413;
     private static final int GMS_V272_ORB_SOURCE = 14733984;
-    private static final String PURPLE_ORB_HEAD = "7B07 00 %s F20B0700 00 00000000 00000000 00000000 46E01E00 4DF3C600 00"
+    private static final String PURPLE_ORB_HEAD = "7C07 00 %s F20B0700 00 00000000 00000000 00000000 46E01E00 4DF3C600 00"
             + " 10FEA2FF 0000000000000000 A0D2E000";
     private static final String ORB_TAIL = " 10FEA2FF 00000000 00 00 0080 05BB46E61702 00 00 0000 00 01000000 00 01"
             + " 00000000 00000000 00000000 00000000 000000000000F03F";
@@ -46,7 +46,7 @@ public class DropOrbEnterFieldTest {
     @Test
     public void eliteChampionOrbMatchesGms() {
         Drop drop = orb(0x01629E, GameConstants.ELITE_CHAMPION_ORB, 0x109E33, new Position(1014, -116));
-        assertBytes("7B07 00 01 9E620100 00 00000000 00000000 00000000 F7E11E00 339E1000 00 F6038CFF 0000000000000000"
+        assertBytes("7C07 00 01 9E620100 00 00000000 00000000 00000000 F7E11E00 339E1000 00 F6038CFF 0000000000000000"
                         + " D4B62A00" + ZEROS_UP_TO_THE_MONEY_TYPE
                         + " B1038CFF 00000000 00 00 0080 05BB46E61702 00 00 0000 00 01000000 00 01"
                         + " 00000000 00000000 00000000 00000000 000000000000F03F",

@@ -19,8 +19,8 @@ public class MobDamageShareGoldenTest {
         Mob mob = crimsonQueen();
         int sharers = mob.setDamageSharer(1000001, true);
         assertEquals(1, sharers);
-        assertBytes("0207A90874000101", MobPool.damageShareInfoToLocal(mob, true, sharers));
-        assertBytes("0307A908740001", MobPool.damageShareInfoToRemote(mob, sharers));
+        assertBytes("0307A90874000101", MobPool.damageShareInfoToLocal(mob, true, sharers));
+        assertBytes("0407A908740001", MobPool.damageShareInfoToRemote(mob, sharers));
     }
 
     @Test
@@ -28,7 +28,7 @@ public class MobDamageShareGoldenTest {
         Mob mob = crimsonQueen();
         mob.setDamageSharer(1000001, true);
         int sharers = mob.setDamageSharer(1000001, false);
-        assertBytes("0207A90874000000", MobPool.damageShareInfoToLocal(mob, false, sharers));
-        assertBytes("0307A908740000", MobPool.damageShareInfoToRemote(mob, sharers));
+        assertBytes("0307A90874000000", MobPool.damageShareInfoToLocal(mob, false, sharers));
+        assertBytes("0407A908740000", MobPool.damageShareInfoToRemote(mob, sharers));
     }
 }

@@ -190,6 +190,8 @@ public class Phantom extends Job {
             stealJobHandlers.add(new Corsair(chr));
             stealJobHandlers.add(new Cannoneer(chr));
 
+            stealJobHandlers.forEach(Job::markStolenSkillHandler);
+
             // [Phantom] Custom Skill Change
             if (chr.getLevel() >= 10 && !chr.hasSkill(GHOSTWALK)) {
                 chr.addSkill(GHOSTWALK, 1, 1);

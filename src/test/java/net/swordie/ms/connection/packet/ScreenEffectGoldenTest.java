@@ -12,7 +12,7 @@ public class ScreenEffectGoldenTest {
 
     @Test
     public void monsterCollectionEffectMatchesGms() {
-        assertBytes("2E031728004566666563742F42617369"
+        assertBytes("2F031728004566666563742F42617369"
                         + "634566662E696D672F6D6F6E73746572"
                         + "436F6C6C656374696F6E476574000000"
                         + "00FFFFFFFF",

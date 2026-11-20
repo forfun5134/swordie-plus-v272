@@ -33,7 +33,7 @@ public class ItemDialogGoldenTest {
 
         ArgumentCaptor<OutPacket> sent = ArgumentCaptor.forClass(OutPacket.class);
         verify(chr).write(sent.capture());
-        assertBytes("EE04 08 02 37382B00 FDFFFFFF 00 1A3E2800 03000000 00 FFFFFFFF", sent.getValue());
+        assertBytes("EF04 08 02 37382B00 FDFFFFFF 00 1A3E2800 03000000 00 FFFFFFFF", sent.getValue());
     }
 
     /** bags-use-open-transfer.txt 12:18:08.967: the mount coupon's Say. */

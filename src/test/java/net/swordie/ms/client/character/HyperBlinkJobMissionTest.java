@@ -33,8 +33,8 @@ public class HyperBlinkJobMissionTest {
     private static final int RANGER = 310;
     private static final int BOWMASTER_THIRD = 311;
     private static final int BOWMASTER = 312;
-    private static final String BLOW_WEATHER = "3603";
-    private static final String EFFECT = "EE04";
+    private static final String BLOW_WEATHER = "3703";
+    private static final String EFFECT = "EF04";
 
     private static Char character(int job) {
         Char chr = new Char();

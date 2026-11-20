@@ -1,0 +1,68 @@
+# Skills whose cast GMS v272 answers with an unlock (unlock 1) or with nothing (unlock 0) once it went through. The unlock is the empty STAT_CHANGED with excl 1 (Lethe level 260.txt 20:34:42.960 after Teleport); GMS never sends EXCL_REQUEST after a skill use (0 of 21,098 casts).
+# From every build 272 log: casts = USER_SKILL_USE_REQUEST seen, unlocked = casts followed by that packet. A skill is listed with 5 or more casts and unlocked on at least 90% (1) or at most 10% (0) of them; the rest stays off the list.
+# A skill not listed gets the unlock: a missing one leaves the client locked, a needless one only restarts its short request gate.
+skill	unlock	casts	unlocked	name
+3000008	0	13	0	Double Jump
+3000009	0	138	0	Double Jump
+3000010	0	8	0	Double Jump
+3111005	1	27	27	Phoenix
+3111015	0	5	0	Speed Mirage
+3121002	1	13	12	Sharp Eyes
+3121053	1	14	14	Epic Adventure
+3121054	0	7	0	Concentration
+41001002	0	86	0	Battoujutsu Dash
+41101003	0	9	0	Mushin
+41111001	0	5	0	Reactive Focus
+41121001	0	5	0	Noto
+41121052	0	6	0	[Shinsoku] Silent Arc
+41121053	1	12	11	Akatsuki Blessing
+80001155	0	10	0	Terms and Conditions
+80001455	1	7	7	Ring of Restraint
+80002889	0	13	1	Liberate the Rune of Contact
+80003566	1	17	17	Hyper Blink: Mystical Power of the Hat
+80013271	1	8	8	Emergency Patch
+161001001	0	88	0	Serene Breeze
+161121041	0	7	0	Sublimation
+161141004	0	46	0	HEXA Final Imugi Spirit Sword: Years Uncounted
+161141008	0	1382	0	HEXA Second Plum Blossom Sword: Raining Blossoms
+161141500	0	5	0	Rising Azure Dragon: Divided Heavens
+161141502	1	11	11	Rising Azure Dragon: Heartbound Verse - Falling Flower
+161141503	0	11	0	Rising Azure Dragon: Heartbound Verse - Climbing Serpent
+161141504	0	11	0	Rising Azure Dragon: Heartbound Verse - Soaring Dragon
+161141506	0	11	0	Rising Azure Dragon: Heartbound Verse
+181001001	0	73	1	Radiant Leap
+181001002	0	8	0	Radiant Leap
+181101002	1	14	14	Shining Sentinel (Fury of Roan)
+181121003	1	14	13	Shining Sentinel (Sting of Roan)
+181121010	1	6	6	Path of Fionn
+181121041	0	7	0	Impulse of Chulainn
+181141001	0	33	0	Stellar Strike
+181141502	0	5	0	Radiant Spear
+192001000	1	28	26	Beckon: Fel
+192001004	1	8957	8824	Teleport
+192001005	0	151	13	Ascend
+192101000	1	121	111	Beckon: Vargr
+192101003	0	5	0	Halt
+192101005	0	200	19	Arcane Dominion
+192110007	1	36	34	Sovereign Step
+192111000	1	106	100	Beckon: Dread Knight
+192111006	0	88	8	Proscribe
+192111012	0	8	0	Sally
+192121004	0	185	1	Edict: Dread Advance
+192121005	0	312	11	Edict: Dread Advance
+192121007	0	322	14	Edict: Rampage
+192121041	1	37	35	Tyneran Grit
+192141500	0	11	0	Dominus: Eye of Eternity
+400001049	0	7	0	Grandis Goddess's Blessing
+400011066	0	8	0	Impenetrable Skin
+400011104	0	10	0	[Shinsoku] Light Cutter
+400011147	1	7	7	Final Plum Blossom Sword: Thousand Blossom Flurry
+400011149	0	17	0	Final Plum Blossom Sword: Thousand Blossom Flurry
+400011150	0	7	0	Soul Immeasurable
+400011152	0	5	0	Soul Immeasurable
+400011154	0	44	0	Final Imugi Spirit Sword: Blade of the Unbound Heart
+400011166	1	36	36	Radiant Sentinel (Eternal Light)
+400031002	0	6	0	Storm of Arrows
+400031020	0	6	0	Inhuman Speed
+400031028	0	6	0	Quiver Barrage
+400031029	0	390	1	Quiver Barrage

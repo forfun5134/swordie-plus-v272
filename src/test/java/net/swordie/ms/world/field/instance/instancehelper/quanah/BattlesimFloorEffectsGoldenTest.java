@@ -44,20 +44,20 @@ public class BattlesimFloorEffectsGoldenTest {
     public void theBarAsGmsUpdatesIt() {
         BattlesimBar bar = new BattlesimBar();
         bar.set(80013309, BattlesimPacket.SHOWN);
-        assertBytes("7709" + "8B000000" + record("FDE7C404", "01") + record("01E8C404", "01") + "00",
+        assertBytes("7809" + "8B000000" + record("FDE7C404", "01") + record("01E8C404", "01") + "00",
                 BattlesimPacket.skillBarRecords(BAR, bar.set(BattlesimFloorEffects.HARDSHIP, 1)));
-        assertBytes("7709" + "8B000000" + record("FDE7C404", "00") + record("01E8C404", "01") + "00",
+        assertBytes("7809" + "8B000000" + record("FDE7C404", "00") + record("01E8C404", "01") + "00",
                 BattlesimPacket.skillBarRecords(BAR, bar.set(80013309, 0)));
-        assertBytes("7709" + "8B000000" + record("01E8C404", "00") + "00",
+        assertBytes("7809" + "8B000000" + record("01E8C404", "00") + "00",
                 BattlesimPacket.skillBarRecords(BAR, bar.set(BattlesimFloorEffects.HARDSHIP, 0)));
         bar.set(80013308, BattlesimPacket.SHOWN);
         bar.set(BattlesimFloorEffects.HARDSHIP, 2);
-        assertBytes("77098B0000000100E5E7C404010000000000000000000000000000000000000000000000000000000000000000000000"
+        assertBytes("78098B0000000100E5E7C404010000000000000000000000000000000000000000000000000000000000000000000000"
                         + "00000000000000000000000000000100FCE7C40401000000000000000000000000000000000000000000000000000000"
                         + "00000000000000000000000000000000000000000000010001E8C4040200000000000000000000000000000000000000"
                         + "00000000000000000000000000000000000000000000000000000000000000",
                 BattlesimPacket.skillBarRecords(BAR, bar.set(80013285, BattlesimPacket.SHOWN)));
-        assertBytes("7709" + "8B000000" + record("E5E7C404", "01") + record("FCE7C404", "00")
+        assertBytes("7809" + "8B000000" + record("E5E7C404", "01") + record("FCE7C404", "00")
                         + record("01E8C404", "02") + "00",
                 BattlesimPacket.skillBarRecords(BAR, bar.set(80013308, 0)));
     }

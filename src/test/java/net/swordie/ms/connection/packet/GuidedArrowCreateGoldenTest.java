@@ -14,7 +14,7 @@ public class GuidedArrowCreateGoldenTest {
     @Test
     public void arrowAtMapEntry() {
         ForceAtomInfo info = new ForceAtomInfo(KEY, 1, 42, 3, 90, 840, 0, 0, 0, new Position());
-        assertBytes("5C03 B3B72800 02000000 01 00000000 01000000 2A000000 03000000 2F000000 82FFFFFF 00000000"
+        assertBytes("5D03 B3B72800 02000000 01 00000000 01000000 2A000000 03000000 2F000000 82FFFFFF 00000000"
                 + " 00000000 00000000 00000000 00000000",
                 FieldPacket.guidedArrowCreate(OWNER, KEY, info, new Position(47, -126)));
     }

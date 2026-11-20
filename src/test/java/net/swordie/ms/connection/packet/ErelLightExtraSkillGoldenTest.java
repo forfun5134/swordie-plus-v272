@@ -14,7 +14,7 @@ public class ErelLightExtraSkillGoldenTest {
 
     @Test
     public void unplacedSentinelMatchesGms() {
-        assertBytes("A1050afecb0a010000000000ca61cb0a"
+        assertBytes("A2050afecb0a010000000000ca61cb0a"
                         + "00000000000000000000000000000100"
                         + "0000ffffffff00000000000000000000"
                         + "00000000000000000000000000000000"
@@ -24,7 +24,7 @@ public class ErelLightExtraSkillGoldenTest {
 
     @Test
     public void stellarStrikeUnplacedMatchesGms() {
-        assertBytes("A10508fecb0a01000000000009fecb0a"
+        assertBytes("A20508fecb0a01000000000009fecb0a"
                         + "00000000000000000000000000000100"
                         + "0000ffffffff00000000000000000000"
                         + "00000000000000000000000000000000"
@@ -34,7 +34,7 @@ public class ErelLightExtraSkillGoldenTest {
 
     @Test
     public void eternalLightUnplacedMatchesGms() {
-        assertBytes("A10508fecb0a0100000000009dafd717"
+        assertBytes("A20508fecb0a0100000000009dafd717"
                         + "00000000000000000000000000000100"
                         + "0000ffffffff00000000000000000000"
                         + "00000000000000000000000000000000"
@@ -44,7 +44,7 @@ public class ErelLightExtraSkillGoldenTest {
 
     @Test
     public void captainWithSentinelMatchesGms() {
-        assertBytes("A1050bfecb0a020000000000a6afd717"
+        assertBytes("A2050bfecb0a020000000000a6afd717"
                         + "6d000000f0ffffffffff000000000100"
                         + "0000ffffffff00000000000000000000"
                         + "00000000000000000000000000000000"
@@ -58,7 +58,7 @@ public class ErelLightExtraSkillGoldenTest {
 
     @Test
     public void captainFacingRightMatchesGms() {
-        assertBytes("A1050afecb0a020000000000a6afd717"
+        assertBytes("A2050afecb0a020000000000a6afd717"
                         + "2b0100008e0100000100000000000100"
                         + "0000ffffffff00000000000000000000"
                         + "00000000000000000000000000000000"
@@ -72,7 +72,7 @@ public class ErelLightExtraSkillGoldenTest {
 
     @Test
     public void radiantSentinelAtMobMatchesGms() {
-        assertBytes("A1059dafd7170100000000009eafd717"
+        assertBytes("A2059dafd7170100000000009eafd717"
                         + "2d000000f0ffffffffff000000000100"
                         + "0000ffffffff00000000000000000000"
                         + "00000000000000000000000000000000"
@@ -82,7 +82,7 @@ public class ErelLightExtraSkillGoldenTest {
 
     @Test
     public void radiantSentinelUnplacedMatchesGms() {
-        assertBytes("A1059dafd7170100000000009eafd717"
+        assertBytes("A2059dafd7170100000000009eafd717"
                         + "00000000000000000000000000000100"
                         + "0000ffffffff00000000000000000000"
                         + "00000000000000000000000000000000"
@@ -94,7 +94,7 @@ public class ErelLightExtraSkillGoldenTest {
     public void treeOfStarsRegistersItsStrikeUnplacedWithThreeStrikes() {
         ExtraSkillInfo strike = ExtraSkillInfo.unplaced(500001146);
         strike.unk = 3;
-        assertBytes("A1057869cd1d0100000000007a69cd1d"
+        assertBytes("A2057869cd1d0100000000007a69cd1d"
                         + "00000000000000000000000000000300"
                         + "0000ffffffff00000000000000000000"
                         + "00000000000000000000000000000000"

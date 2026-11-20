@@ -4,7 +4,7 @@
 
 *The source and every future update stay free. Nothing will ever be behind a paywall. Tips are just a thank-you with money attached.*
 
-A MapleStory server for GMS v272.2 (Steam build 26628373), based on Swordie Plus (v232, v265.3, then v271.5). It keeps
+A MapleStory server for GMS v272.3 (Steam build 26758903), based on Swordie Plus (v232, v265.3, then v271.5). It keeps
 everything the earlier versions fixed and moves it all to the v272 client: its packets, Lethe, and the Challenger
 World season with Quanah. This is the first v272 release, so not everything works yet; what's missing is on the
 project site.
@@ -47,8 +47,8 @@ still here but v271 uses a newer layer on top of them.
 ## Setup
 
 See [SETUP.md](SETUP.md): Java, MySQL, the game data, building with Maven and starting the server. Players use the
-launcher from [swordie-plus-launcher](https://gitlab.com/agentshawnx/swordie-plus-launcher-v271), version 0.7.1
-or newer (the first one for the v272.2 game).
+launcher from [swordie-plus-launcher](https://gitlab.com/agentshawnx/swordie-plus-launcher-v271), version 0.8.1
+or newer (the first one for the v272.3 game).
 
 The setup makes one admin account, **admin** / **admin**. Log in to the launcher with it, change the password (the
 launcher warns until you do), then make your own account an admin under People > Logins. Step 9 of SETUP.md has the

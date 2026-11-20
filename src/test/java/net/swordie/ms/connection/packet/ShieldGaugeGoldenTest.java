@@ -53,12 +53,12 @@ public class ShieldGaugeGoldenTest {
         MobTemporaryStat mts = mob.getTemporaryStat();
         mts.getNewStatVals().put(MobStat.ShieldGauge, new Option());
         mts.getCurrentStatVals().put(MobStat.ShieldGauge, new Option());
-        assertBytes("D906" + OID + "000000000000000000000000" + "0A000000" + "00000000"
+        assertBytes("DA06" + OID + "000000000000000000000000" + "0A000000" + "00000000"
                         + "5A000000" + "06E1F505" + "2A00" + "0000" + "02",
                 set(mob, 2, MobStat.PatternBarrier, barrier));
-        assertBytes("2A07" + OID + "64000000" + "A037A00000000000", MobPool.percentAndMax(MOB_OID, 100, 10_500_000));
-        assertBytes("2A07" + OID + "5E000000" + "A037A00000000000", MobPool.percentAndMax(MOB_OID, 94, 10_500_000));
-        assertBytes("DA06" + OID + "000000000000000000000000" + "08000000" + "00000000" + "03",
+        assertBytes("2B07" + OID + "64000000" + "A037A00000000000", MobPool.percentAndMax(MOB_OID, 100, 10_500_000));
+        assertBytes("2B07" + OID + "5E000000" + "A037A00000000000", MobPool.percentAndMax(MOB_OID, 94, 10_500_000));
+        assertBytes("DB06" + OID + "000000000000000000000000" + "08000000" + "00000000" + "03",
                 reset(mob, 3, MobStat.PatternBarrier));
     }
 
@@ -67,10 +67,10 @@ public class ShieldGaugeGoldenTest {
     public void kalingWhiteShield() {
         Mob mob = new Mob(HUNDUN);
         mob.setObjectId(MOB_OID);
-        assertBytes("D906" + OID + "000000000000000000000000" + "02000000" + "00000000" + "0000" + "0C",
+        assertBytes("DA06" + OID + "000000000000000000000000" + "02000000" + "00000000" + "0000" + "0C",
                 set(mob, 12, MobStat.ShieldGauge, new Option()));
-        assertBytes("2A07" + OID + "64000000" + "406F400100000000", MobPool.percentAndMax(MOB_OID, 100, 21_000_000));
-        assertBytes("2A07" + OID + "00000000" + "406F400100000000", MobPool.percentAndMax(MOB_OID, 0, 21_000_000));
+        assertBytes("2B07" + OID + "64000000" + "406F400100000000", MobPool.percentAndMax(MOB_OID, 100, 21_000_000));
+        assertBytes("2B07" + OID + "00000000" + "406F400100000000", MobPool.percentAndMax(MOB_OID, 0, 21_000_000));
     }
 
     @Test
@@ -78,10 +78,10 @@ public class ShieldGaugeGoldenTest {
     public void blackMageKnightShield() {
         Mob mob = new Mob(AEONIAN_RISE);
         mob.setObjectId(MOB_OID);
-        assertBytes("D906" + OID + "000000000000000000000000" + "02000000" + "00000000" + "0000" + "0F",
+        assertBytes("DA06" + OID + "000000000000000000000000" + "02000000" + "00000000" + "0000" + "0F",
                 set(mob, 15, MobStat.ShieldGauge, new Option()));
-        assertBytes("2A07" + OID + "64000000" + "40787D0100000000", MobPool.percentAndMax(MOB_OID, 100, 25_000_000));
-        assertBytes("2B07" + OID + "01" + "2A00" + hex("UI/UIWindow8.img/BlackMageShield/mobEffect") + "01000000"
+        assertBytes("2B07" + OID + "64000000" + "40787D0100000000", MobPool.percentAndMax(MOB_OID, 100, 25_000_000));
+        assertBytes("2C07" + OID + "01" + "2A00" + hex("UI/UIWindow8.img/BlackMageShield/mobEffect") + "01000000"
                         + "01" + "2000" + hex("Sound/MobEtc.img/BlackMageShield")
                         + "01" + "2B00" + hex("UI/UIWindow8.img/BlackMageShield/mobEffect0") + "FFFFFFFF" + "00" + "00",
                 MobPool.effects(MOB_OID, List.of(

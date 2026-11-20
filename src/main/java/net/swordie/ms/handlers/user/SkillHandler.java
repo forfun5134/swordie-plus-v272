@@ -14,6 +14,7 @@ import net.swordie.ms.client.jobs.adventurer.pirate.Pirate;
 import net.swordie.ms.client.jobs.adventurer.PinkBean;
 import net.swordie.ms.client.jobs.adventurer.Kinesis;
 import net.swordie.ms.client.jobs.Zero;
+import net.swordie.ms.client.jobs.common.SixthJobSkills;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
@@ -581,36 +582,50 @@ public class SkillHandler {
         skillUseInfo.byUnreliableMemory = option == 1824;
         Job jobHandler = chr.getJobHandler();
         boolean cooltimeAfterSkill = jobHandler != null && jobHandler.setsCooltimeAfterSkill(skillID) && chr.holdCooltimes();
+        boolean cast;
         try {
-            useSkill(c, chr, inPacket, skillID, slv, skillUseInfo);
+            cast = useSkill(c, chr, inPacket, skillID, slv, skillUseInfo);
         } finally {
             if (cooltimeAfterSkill) {
                 chr.releaseCooltimes();
             }
         }
-        if (!SkillConstants.isNoDisposeSkill(skillID)) {
+        answerCast(chr, skillID, cast);
+    }
+
+    /** A refused cast is unlocked; one that went through gets GMS's unlock only where its sender locks (SkillUseUnlock). */
+    static void answerCast(Char chr, int skillID, boolean cast) {
+        if (SkillConstants.isNoDisposeSkill(skillID)) {
+            return;
+        }
+        if (cast) {
+            chr.finishSkillCast(SkillUseUnlock.unlocksAfterCast(skillID));
+        } else {
             chr.dispose();
         }
     }
 
-    static void useSkill(Client c, Char chr, InPacket inPacket, int skillID, int slv, SkillUseInfo skillUseInfo) {
-        if (chr.payForSkill(skillID, slv, new AttackInfo(), skillUseInfo, SkillUseSource.SkillUseRequest)) {
-            if (!SkillConstants.isNoEncodeSkillEffect(skillID)) {
-                Effect effect = Effect.skillUse(skillID, chr.getLevel(), slv, 0);
-                effect.setSkillUseInfo(skillUseInfo);
-                chr.getField().broadcastPacket(UserRemote.effect(chr.getId(), effect), chr);
-                Char copy = chr.getCopy();
-                if (copy != null) {
-                    chr.write(UserRemote.effect(copy.getId(), effect));
-                }
-            }
-            log.debug("SkillID: " + skillID);
-            net.swordie.ms.client.jobs.common.SixthJobSkills.onCast(chr, skillID, slv); // its hits come as attacks
-            if (chr.isDebugMode()) {
-                chr.chatMessage(ChatType.Mob, "SkillID: " + skillID);
-            }
-            applySkill(chr, inPacket, skillID, slv, skillUseInfo);
+    /** @return false when the cast was refused (cost, cooldown, the job's own checks) */
+    static boolean useSkill(Client c, Char chr, InPacket inPacket, int skillID, int slv, SkillUseInfo skillUseInfo) {
+        if (!chr.payForSkill(skillID, slv, new AttackInfo(), skillUseInfo, SkillUseSource.SkillUseRequest)) {
+            return false;
         }
+        if (!SkillConstants.isNoEncodeSkillEffect(skillID)) {
+            Effect effect = Effect.skillUse(skillID, chr.getLevel(), slv, 0);
+            effect.setSkillUseInfo(skillUseInfo);
+            chr.getField().broadcastPacket(UserRemote.effect(chr.getId(), effect), chr);
+            Char copy = chr.getCopy();
+            if (copy != null) {
+                chr.write(UserRemote.effect(copy.getId(), effect));
+            }
+        }
+        log.debug("SkillID: " + skillID);
+        SixthJobSkills.onCast(chr, skillID, slv); // its hits come as attacks
+        if (chr.isDebugMode()) {
+            chr.chatMessage(ChatType.Mob, "SkillID: " + skillID);
+        }
+        applySkill(chr, inPacket, skillID, slv, skillUseInfo);
+        return true;
     }
 
     static boolean forbidsSkills(Field field) {

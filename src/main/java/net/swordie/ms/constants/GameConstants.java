@@ -338,6 +338,7 @@ public class GameConstants {
     public static final int BOSS_DPS_QR = 89999956;
     public static final int PARTY_QUEST_QR = 89999958; // server-only record: party quest entries per day, clears, rewards
     public static final int CLAIM_REPORTS_QR = 89999947; // server-only record: player reports made today (date,count)
+    public static final int CHAT_EMOTICON_GROUPS_QR = 89999942; // server-only record: chat emoticon groups in tab order
     public static final int BUDDY_CAPACITY_QR = 89999992; // server-only record: buddy list size, unset = BUDDY_CAPACITY_DEFAULT
     public static final int BUDDY_CAPACITY_DEFAULT = 20;
     public static final int BUDDY_CAPACITY_MAX = 200;
@@ -614,6 +615,8 @@ public class GameConstants {
     public static final String DEFAULT_SHOP_SCRIPT = "unknown_shop";
     public static final double MAX_PET_DROP_PICKUP_DIST = 350;
     public static final long MAX_AUCTION_QUERY_RESULT_SIZE = 150;
+    // The client crashes on channel entry when this is a loopback or reserved address (127.0.0.1 and 192.0.2.1 both
+    // do): it has to look like an outside game server. The client hook sends the connection to this server either way.
     public static final byte[] SERVER_IP = new byte[]{54, 68, (byte) 160, 34};
 
     public static final long PARTY_QUEST_EXP_FORMULA(Char chr) {

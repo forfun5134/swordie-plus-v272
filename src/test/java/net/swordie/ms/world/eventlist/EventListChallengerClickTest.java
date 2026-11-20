@@ -46,6 +46,6 @@ public class EventListChallengerClickTest {
         chr.setClient(client);
         EventListClicks.onEntry(chr, 3, 8, false);
         assertEquals(1, sent.size());
-        assertBytes("FD04" + "0B070000", sent.get(0));
+        assertBytes("FE04" + "0B070000", sent.get(0));
     }
 }

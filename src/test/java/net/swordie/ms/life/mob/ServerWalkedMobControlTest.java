@@ -73,7 +73,7 @@ public class ServerWalkedMobControlTest {
         mob.notifyControllerChange(controller);
         // End Bosses 18:48:10.583, right before Baldrix's MOB_ENTER_FIELD at 18:48:10.617
         assertEquals(List.of(PacketBytes.hex(MobPool.nextTargetFromSvr(OBJECT_ID, CHAR_ID))), toController);
-        PacketBytes.assertBytes("3907 DB5F8F00 E860CB00", MobPool.nextTargetFromSvr(OBJECT_ID, CHAR_ID));
+        PacketBytes.assertBytes("3A07 DB5F8F00 E860CB00", MobPool.nextTargetFromSvr(OBJECT_ID, CHAR_ID));
         assertTrue(toOther.isEmpty());
     }
 

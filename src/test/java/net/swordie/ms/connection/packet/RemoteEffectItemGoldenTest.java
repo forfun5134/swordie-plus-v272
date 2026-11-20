@@ -14,6 +14,6 @@ public class RemoteEffectItemGoldenTest {
         Char chr = mock(Char.class);
         when(chr.getId()).thenReturn(0xCC319B);
         when(chr.getActiveEffectItemID()).thenReturn(0x4C73F2);
-        assertBytes("A604 9B31CC00 F2734C00", UserRemote.setActiveEffectItem(chr));
+        assertBytes("A704 9B31CC00 F2734C00", UserRemote.setActiveEffectItem(chr));
     }
 }

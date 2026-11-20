@@ -50,7 +50,7 @@ public class MechanicTeslaCoilGoldenTest {
         summon.setPosition(new Position(-551, 154));
         summon.setCurFoothold((short) 134);
         summon.setSummonTermMs(97500);
-        String expected = "8D0641420f00fd2604005ac01702c80000000a000000d9fd9a0004860000000100000000000100000000"
+        String expected = "8E0641420f00fd2604005ac01702c80000000a000000d9fd9a0004860000000100000000000100000000"
                 + "000000000000dc7c01000100000000000000000000000000000000000000000000000000ffffffff000000000000";
         assertEquals(expected.toLowerCase(),
                 PacketBytes.hex(Summoned.summonedCreated(summon, EnterType.Animation)).replace(" ", "").toLowerCase());
@@ -63,7 +63,7 @@ public class MechanicTeslaCoilGoldenTest {
         coils.add(coil(owner, 272125));
         coils.add(coil(owner, 272128));
         coils.add(coil(owner, 272132));
-        assertEquals("120441420f00fd26040000270400" + "04270400",
+        assertEquals("130441420f00fd26040000270400" + "04270400",
                 PacketBytes.hex(UserPool.teslaTriangle(OWNER_ID, coils)).replace(" ", "").toLowerCase());
     }
 }

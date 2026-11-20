@@ -175,8 +175,8 @@ public final class CustomKeyRecords {
         }
         if (FuncKeyRules.isCustomLayoutType(type)) {
             q.setProperty(String.valueOf(index), value);
-        } else if (q.getProperties().remove(String.valueOf(index)) != null) {
-            q.setQRValueToProperties();
+        } else {
+            q.removeProperty(String.valueOf(index));
         }
     }
 

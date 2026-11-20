@@ -14,18 +14,18 @@ public class WillWebGoldenTest {
 
     @Test
     public void webAdded() {
-        assertBytes("9D08 03000000 23000000 00000000 89020000 F0000000 64000000 64000000",
+        assertBytes("9E08 03000000 23000000 00000000 89020000 F0000000 64000000 64000000",
                 WillFieldPacket.web(WillModule.newNarrowWeb(35), NarrowWebType.Add));
-        assertBytes("9D08 03000000 01000000 01000000 43FDFFFF B6000000 A0000000 A0000000",
+        assertBytes("9E08 03000000 01000000 01000000 43FDFFFF B6000000 A0000000 A0000000",
                 WillFieldPacket.web(WillModule.newNarrowWeb(1), NarrowWebType.Add));
-        assertBytes("9D08 03000000 00000000 02000000 55FDFFFF 8B010000 0E010000 0E010000",
+        assertBytes("9E08 03000000 00000000 02000000 55FDFFFF 8B010000 0E010000 0E010000",
                 WillFieldPacket.web(WillModule.newNarrowWeb(0), NarrowWebType.Add));
     }
 
     @Test
     public void webRemoved() {
-        assertBytes("9D08 04000000 23000000", WillFieldPacket.web(WillModule.newNarrowWeb(35), NarrowWebType.Remove));
-        assertBytes("9D08 04000000 0A000000", WillFieldPacket.web(WillModule.newNarrowWeb(10), NarrowWebType.Remove));
+        assertBytes("9E08 04000000 23000000", WillFieldPacket.web(WillModule.newNarrowWeb(35), NarrowWebType.Remove));
+        assertBytes("9E08 04000000 0A000000", WillFieldPacket.web(WillModule.newNarrowWeb(10), NarrowWebType.Remove));
     }
 
     @Test
@@ -36,8 +36,8 @@ public class WillWebGoldenTest {
 
     @Test
     public void moonlightMeterAndCost() {
-        assertBytes("9A08 4B000000", WillFieldPacket.moonlightStatus(75));
-        assertBytes("9B08 88130000", WillFieldPacket.moonlightCooldown(5000));
+        assertBytes("9B08 4B000000", WillFieldPacket.moonlightStatus(75));
+        assertBytes("9C08 88130000", WillFieldPacket.moonlightCooldown(5000));
         Assert.assertEquals(45, BossConstants.willMoonlightCost(1));
         Assert.assertEquals(40, BossConstants.willMoonlightCost(2));
         Assert.assertEquals(25, BossConstants.willMoonlightCost(3));

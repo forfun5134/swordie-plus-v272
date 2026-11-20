@@ -1,5 +1,6 @@
 package net.swordie.ms.client.guild;
 
+import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.InPacket;
@@ -9,6 +10,8 @@ import net.swordie.ms.handlers.user.MigrationHandler;
 import net.swordie.ms.loaders.containerclasses.FieldInfo;
 import net.swordie.ms.mockutil.StandInDatabase;
 import net.swordie.ms.mockutil.WorldTestUtil;
+import net.swordie.ms.scripts.ScriptManagerImpl;
+import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.world.WorldType;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.Portal;
@@ -25,6 +28,9 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.Assert.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * Every way out of the Guild Base (Map.wz 200000301): portal out00 (pt 7, script out_guild) and the guild window's
@@ -38,6 +44,9 @@ public class GuildBaseReturnTest {
     private static final int TOWN = 200000300;
     private static final int TOWN_ENTRANCE_PORTAL = 11;
     private static final int RETURN_RECORD = 26010;
+    private static final int EXIT_PORTAL = 3;
+    /** USER_PORTAL_SCRIPT_REQUEST as the 272 client sends it (field key, name, x, y; 2016 Channel 1.txt 20:31:43.792). */
+    private static final byte[] OUT00_REQUEST = {0x28, 5, 0, 'o', 'u', 't', '0', '0', 0x55, 0x02, (byte) 0x8F, 0};
 
     @Rule
     public StandInDatabase db = new StandInDatabase();
@@ -52,6 +61,10 @@ public class GuildBaseReturnTest {
         FieldInfo info = new FieldInfo(id);
         info.setTown(town);
         info.addPortal(new Portal(0, PortalType.StartPoint, "sp", 999999999, "", 0, 0, 0, 0, "", false, false, 0));
+        if (id == GameConstants.GUILD_BASE) {
+            info.addPortal(new Portal(EXIT_PORTAL, PortalType.PortalScript, "out00", 999999999, "", 597, 143, 0, 0,
+                    "out_guild", false, false, 0));
+        }
         if (id == TOWN) {
             info.addPortal(new Portal(TOWN_ENTRANCE_PORTAL, PortalType.PortalScript, "in00", 999999999, "", 0, 0, 0, 0,
                     "in_guild", false, false, 0));
@@ -178,5 +191,18 @@ public class GuildBaseReturnTest {
         useExitPortal();
         assertEquals(TOWN, chr.getFieldID());
         assertEquals(0, disposes);
+    }
+
+    @Test
+    public void theClientsUpKeyAtOut00StartsOutGuild() {
+        ScriptManagerImpl sm = mock(ScriptManagerImpl.class);
+        Char inBase = mock(Char.class);
+        Client client = mock(Client.class);
+        when(client.getChr()).thenReturn(inBase);
+        when(inBase.getField()).thenReturn(fields.get(GameConstants.GUILD_BASE));
+        when(inBase.getFieldID()).thenReturn(GameConstants.GUILD_BASE);
+        when(inBase.getScriptManager()).thenReturn(sm);
+        MigrationHandler.handleUserPortalScriptRequest(client, new InPacket(OUT00_REQUEST));
+        verify(sm).startScript(EXIT_PORTAL, "out_guild", ScriptType.Portal);
     }
 }

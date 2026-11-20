@@ -14,6 +14,7 @@ import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.MakingSkillType;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.StringData;
+import net.swordie.ms.loaders.containerclasses.EquipItemInfo;
 import net.swordie.ms.util.Util;
 
 import java.util.ArrayList;
@@ -93,7 +94,7 @@ public class EquipExtraction {
         String name = StringData.getItemStringById(itemId);
         var info = ItemData.getItemInfoByID(itemId);
         if (!ItemConstants.isEquip(itemId) || equip.isCash()
-                || (info != null && info.isQuest())) {
+                || (info != null && info.isQuest()) || isUndecomposable(itemId)) {
             chr.chatMessage(String.format("%s cannot be disassembled.", name));
             return -1;
         }
@@ -113,6 +114,12 @@ public class EquipExtraction {
         chr.consumeItemFull(equip);
         net.swordie.ms.client.character.achievement.MapleAchievements.onExtract(chr);
         return settings.on(ServerFeatures.Feature.EXTRACT_SPELL_TRACES) && ServerSettings.getBoolean("extract.spellTraces", true) ? spellTraces(reqLevel, equip.getBaseGrade()) : 0;
+    }
+
+    /** Item.wz info/undecomposable: GMS refuses Quanah's Hologram equipment here. */
+    static boolean isUndecomposable(int itemId) {
+        EquipItemInfo info = ItemData.getEquipInfoById(itemId);
+        return info != null && info.isUndecomposable();
     }
 
     /** Spell Traces for one extracted equip: level / 10 (min 1) times potential tier + 1 (house rule). */

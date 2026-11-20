@@ -773,7 +773,7 @@ public enum InHeader {
     // v271 skill windows (0x144b6aeb0, 0x144b94fe0, 0x144bacc40, 0x14473e2b0) send one of three right-click toggles, int skillId
     SKILL_COMMAND_LOCK_ARAN(936), // v271 (v265 917): command-lock list 0x14101d6b0 (Aran, Sia, DS/DA wings, Zero, Ark...), quest-ex 21770 index 0x14101d950
     SKILL_COMMAND_LOCK_ARK(937), // v271: right-click on/off for a fixed skill list (Magic Debris auto mode, 5311013, 11121018, 155141034, 162101012...); int skillId, state in quest-ex 1544
-    SKILL_ACTION_TOGGLE(938), // v271: list 0x140eccae0 (Archer/Pathfinder Double Jump "Action Customization", Shadow Jump...); answered by SKILL_ON_OFF_EFFECT
+    SKILL_ACTION_TOGGLE(938), // 272 0x1410a7840: the toggle list (Double Jump "Action Customization", Shadow Jump...); answered by quest-ex 1544, SKILL_ON_OFF_EFFECT only for some
     BEAST_FORM_WING_OFF(UNVERIFIED_OP), // v232 840
     RESET_AIR_HIT_COUNT_REQUEST(UNVERIFIED_OP), // v232 841
     RW_ACTION_CANCEL(UNVERIFIED_OP), // v232 843

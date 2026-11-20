@@ -34,7 +34,7 @@ public class WildHunterGoldenTest {
 
     @Test
     public void assistRequestAimsAtTheMobFromTheCharacter() {
-        assertBytes("8205 E2 10 F9 01 01 00 00 00 01 00 00 00 00 00 00 00 00 4E 2C B5 16 00 00 00 00",
+        assertBytes("8305 E2 10 F9 01 01 00 00 00 01 00 00 00 00 00 00 00 00 4E 2C B5 16 00 00 00 00",
                 UserLocal.userBonusAttackRequestOnChar(ASSIST_RENDING_SWIPE, List.of(MOB_C)));
     }
 
@@ -43,29 +43,29 @@ public class WildHunterGoldenTest {
     public void primalBloomAssistsComeTogetherOneStepApart() {
         int mob = 0x16B52C40;
         int stepMs = 180;
-        assertBytes("8205 E2 10 F9 01 01 00 00 00 01 00 00 00 00 00 00 00 00 40 2C B5 16 00 00 00 00",
+        assertBytes("8305 E2 10 F9 01 01 00 00 00 01 00 00 00 00 00 00 00 00 40 2C B5 16 00 00 00 00",
                 UserLocal.userBonusAttackRequestOnChar(ASSIST_RENDING_SWIPE, List.of(mob), 0));
-        assertBytes("8205 E2 10 F9 01 01 00 00 00 01 B4 00 00 00 00 00 00 00 40 2C B5 16 00 00 00 00",
+        assertBytes("8305 E2 10 F9 01 01 00 00 00 01 B4 00 00 00 00 00 00 00 40 2C B5 16 00 00 00 00",
                 UserLocal.userBonusAttackRequestOnChar(ASSIST_RENDING_SWIPE, List.of(mob), stepMs));
-        assertBytes("8205 E2 10 F9 01 01 00 00 00 01 68 01 00 00 00 00 00 00 40 2C B5 16 00 00 00 00",
+        assertBytes("8305 E2 10 F9 01 01 00 00 00 01 68 01 00 00 00 00 00 00 40 2C B5 16 00 00 00 00",
                 UserLocal.userBonusAttackRequestOnChar(ASSIST_RENDING_SWIPE, List.of(mob), 2 * stepMs));
     }
 
     @Test
     public void firstStackOnOneMob() {
-        assertBytes("0A06 FA 37 F9 01 01 01 00 00 00 10 52 B5 16 01 00 00 00 00 00 00 00 90 5F 01 00 00 00 00 00 01 00 00 00 00",
+        assertBytes("0B06 FA 37 F9 01 01 01 00 00 00 10 52 B5 16 01 00 00 00 00 00 00 00 90 5F 01 00 00 00 00 00 01 00 00 00 00",
                 UserLocal.setStackedMobAdvMark(ANOTHER_BITE, List.of(new AdventurerMark.Stacked(MOB_A, 1, 0)), MARK_TIME_MS));
     }
 
     @Test
     public void stackSpentAfterTheBite() {
-        assertBytes("0A06 FA 37 F9 01 01 01 00 00 00 10 52 B5 16 00 00 00 00 45 00 00 00 90 5F 01 00 00 00 00 00 01 00 00 00 00",
+        assertBytes("0B06 FA 37 F9 01 01 01 00 00 00 10 52 B5 16 00 00 00 00 45 00 00 00 90 5F 01 00 00 00 00 00 01 00 00 00 00",
                 UserLocal.setStackedMobAdvMark(ANOTHER_BITE, List.of(new AdventurerMark.Stacked(MOB_A, 0, 69)), MARK_TIME_MS));
     }
 
     @Test
     public void twoMobsInOnePacket() {
-        assertBytes("0A06 FA 37 F9 01 01 02 00 00 00"
+        assertBytes("0B06 FA 37 F9 01 01 02 00 00 00"
                         + " 45 2C B5 16 00 00 00 00 F8 00 00 00 90 5F 01 00 00 00 00 00 01 00 00 00 00"
                         + " 4E 2C B5 16 00 00 00 00 F8 00 00 00 90 5F 01 00 00 00 00 00 01 00 00 00 00",
                 UserLocal.setStackedMobAdvMark(ANOTHER_BITE, List.of(
@@ -74,13 +74,13 @@ public class WildHunterGoldenTest {
 
     @Test
     public void biteOnOneMob() {
-        assertBytes("0B06 FA 37 F9 01 E8 62 F9 01 00 00 00 00 01 00 00 00 10 52 B5 16 00 00 00 00",
+        assertBytes("0C06 FA 37 F9 01 E8 62 F9 01 00 00 00 00 01 00 00 00 10 52 B5 16 00 00 00 00",
                 UserLocal.attackAdvMarkSequence(ANOTHER_BITE, WILD_ARROW_BLAST_APEX, List.of(new AdventurerMark.Hit(MOB_A, 0))));
     }
 
     @Test
     public void biteOnSeveralMobsOneAfterAnother() {
-        assertBytes("0B06 FA 37 F9 01 E8 62 F9 01 00 00 00 00 02 00 00 00"
+        assertBytes("0C06 FA 37 F9 01 E8 62 F9 01 00 00 00 00 02 00 00 00"
                         + " 4E 2C B5 16 00 00 00 00 45 2C B5 16 46 00 00 00",
                 UserLocal.attackAdvMarkSequence(ANOTHER_BITE, WILD_ARROW_BLAST_APEX, List.of(
                         new AdventurerMark.Hit(MOB_C, 0), new AdventurerMark.Hit(MOB_B, 70))));
@@ -88,14 +88,14 @@ public class WildHunterGoldenTest {
 
     @Test
     public void trapSeedsPlaced() {
-        assertBytes("3506 53 00 00 00 01 00 00 00 A4 01 00 00 02 00 00 00"
+        assertBytes("3606 53 00 00 00 01 00 00 00 A4 01 00 00 02 00 00 00"
                         + " 85 FB FF FF 22 00 00 00 EF FA FF FF 22 00 00 00",
                 UserLocal.trapSeedPlaced(0x53, 1, 420, List.of(new Position(-1147, 34), new Position(-1297, 34))));
     }
 
     @Test
     public void trapSeedsTriggered() {
-        assertBytes("3606 01 00 00 00 01 00 00 00 01 06 00 00 00 02 00 00 00 04 00 00 00 05 00 00 00 08 00 00 00 09 00 00 00 0B 00 00 00",
+        assertBytes("3706 01 00 00 00 01 00 00 00 01 06 00 00 00 02 00 00 00 04 00 00 00 05 00 00 00 08 00 00 00 09 00 00 00 0B 00 00 00",
                 UserLocal.trapSeedTriggered(1, 1, true, List.of(2, 4, 5, 8, 9, 11)));
     }
 
@@ -117,7 +117,7 @@ public class WildHunterGoldenTest {
 
     @Test
     public void trapSeedAreaCreated() {
-        assertBytes("8107 53 00 00 00 00 55 0E CC 00 DC 3B F9 01 14 00 02 00 33 FF FF FF 3C 00 00 00 C7 01 00 00 4E 02 00 00"
+        assertBytes("8207 53 00 00 00 00 55 0E CC 00 DC 3B F9 01 14 00 02 00 33 FF FF FF 3C 00 00 00 C7 01 00 00 4E 02 00 00"
                         + " 00 00 00 00 7D 00 F0 00 00 00 00 00 0C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"
                         + " 60 EA 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00",
                 FieldPacket.affectedAreaCreated(trapSeedArea(0x53)));

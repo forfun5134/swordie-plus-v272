@@ -80,7 +80,7 @@ public class KannaActorSequenceTest {
     }
 
     private String gms(String tokens) {
-        String hex = "3E04" + tokens.replaceAll("\s+", "").replace("@CHR", le(CHAR));
+        String hex = "3F04" + tokens.replaceAll("\s+", "").replace("@CHR", le(CHAR));
         for (int type = 4; type >= 0; type--) {
             hex = hex.replace("@" + type, le(kanna.actorId(type)));
         }

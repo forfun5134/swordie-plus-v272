@@ -16,7 +16,7 @@ public class TimeBombAttackLayoutTest {
     @Test
     public void lucidBlastIsFiveIntsAfterTheOpcode() {
         byte[] data = UserLocal.timeBombAttack(0, -412, 33, 100, 37507).getData();
-        assertEquals("1805" + "00000000" + "64feffff" + "21000000" + "64000000" + "83920000",
+        assertEquals("1905" + "00000000" + "64feffff" + "21000000" + "64000000" + "83920000",
                 HexFormat.of().formatHex(data));
     }
 }

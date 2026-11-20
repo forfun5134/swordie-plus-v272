@@ -28,7 +28,7 @@ public class RemoteHitShootObjectV272Test {
         hit.action = 1;
         hit.mobID = 8961654;
         hit.specialEffectSkill = 1;
-        assertBytes("A304 34120000 FF 09000000 00 00 00 75474E00 01 76BE8800 00000000 00000000 00 01 00000000 09000000",
+        assertBytes("A404 34120000 FF 09000000 00 00 00 75474E00 01 76BE8800 00000000 00000000 00 01 00000000 09000000",
                 UserRemote.hit(owner(), hit));
     }
 
@@ -40,7 +40,7 @@ public class RemoteHitShootObjectV272Test {
         hit.templateID = 8641000;
         hit.action = 1;
         hit.mobID = 48411300;
-        assertBytes("A304 34120000 FF 00000000 00 00 00 E8D98300 01 A4B2E202 00000000 00000000 00 00 00000000",
+        assertBytes("A404 34120000 FF 00000000 00 00 00 E8D98300 01 A4B2E202 00000000 00000000 00 00 00000000",
                 UserRemote.hit(owner(), hit));
     }
 
@@ -55,7 +55,7 @@ public class RemoteHitShootObjectV272Test {
         hit.mobID = 1000;
         hit.reflectDamage = 3;
         hit.hitAction = 2;
-        assertBytes("A304 34120000 00 07000000 00 00 00 04870100 01 E8030000 00000000 03000000 00"
+        assertBytes("A404 34120000 00 07000000 00 00 00 04870100 01 E8030000 00000000 03000000 00"
                 + " 00 E8030000 02000000 0000 0000 00 07000000", UserRemote.hit(owner(), hit));
     }
 
@@ -65,7 +65,7 @@ public class RemoteHitShootObjectV272Test {
         HitInfo hit = new HitInfo();
         hit.type = -12;
         hit.hpDamage = 5;
-        assertBytes("A304 34120000 F4 05000000 00 00 00 00000000 00000000 00 00000000 00000000 00000000 05000000",
+        assertBytes("A404 34120000 F4 05000000 00 00 00 00000000 00000000 00 00000000 00000000 00000000 05000000",
                 UserRemote.hit(owner(), hit));
     }
 
@@ -84,7 +84,7 @@ public class RemoteHitShootObjectV272Test {
         info.setEncodeExtra(true);
         info.getShootObjects().add(new ShootObject(chr, 5211020, 10, 1, (short) 0, new Position(-225, 418), 330, true,
                 false, null));
-        assertBytes("D704 34120000 8C834F00 0A000000 03000000 04000000 00 00000000"
+        assertBytes("D804 34120000 8C834F00 0A000000 03000000 04000000 00 00000000"
                 + " 01 00000000 00000000 00000000 00000000 00000000 00000000 00 00000000 00 0000000000000000"
                 + " 00000000 00000000 00 00000000"
                 + " 01000000"

@@ -189,6 +189,23 @@ public class Union {
         return PRESET_RECORD_KEY + "=" + preset;
     }
 
+    /** The UNION_RANK record key the client checks on a session's first Legion info: unset, it asks for it (and shows the stats-reset notice once). */
+    public static final String STAT_NOTICE_KEY = "notice";
+    public static final int STAT_NOTICE_SEEN = 1;
+
+    public static final String RANK_RECORD_KEY = "rank";
+
+    /** GMS sets notice=1 on the rank record in answer to the client's after-login request. */
+    public static void markStatNoticeSeen(Quest rankRecord) {
+        putRankRecord(rankRecord, STAT_NOTICE_KEY, STAT_NOTICE_SEEN);
+    }
+
+    /** Sets one key of the rank record and keeps the others (notice, cRank) that a record loaded from the database has. */
+    public static void putRankRecord(Quest rankRecord, String key, int value) {
+        rankRecord.convertQRValueToProperties();
+        rankRecord.setProperty(key, value);
+    }
+
     public int getPresets() {
         return presets;
     }

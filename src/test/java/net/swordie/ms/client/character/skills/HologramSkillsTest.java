@@ -47,7 +47,7 @@ public class HologramSkillsTest {
     @Test
     public void baseActivationsAsGmsSendsThem() {
         Position at = new Position(1024, 61);
-        assertBytes("A105A2E7C40402000000000088E7C404"
+        assertBytes("A205A2E7C40402000000000088E7C404"
                         + "000400003D0000000000000000000100"
                         + "00000000000000000000000000000000"
                         + "00000000000000000000000000000000"
@@ -64,7 +64,7 @@ public class HologramSkillsTest {
     /** 22:13:44.683: Worldreaver after a Raging Blow hit, data index 5. */
     @Test
     public void anEnhancedActivationAsGmsSendsIt() {
-        assertBytes("A105A2E7C40401000000000089E7C404"
+        assertBytes("A205A2E7C40401000000000089E7C404"
                         + "FF0000003D0000000000000000000100"
                         + "00000500000000000000000000000000"
                         + "00000000000000000000000000000000"

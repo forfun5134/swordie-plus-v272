@@ -81,7 +81,7 @@ public class ItemBurningPlusTest {
                 out.encodeArr(Util.getByteArrayByString(HAT_RECORD));
             }
         };
-        assertBytes("230B" + "01000000" + "1400" + "6D697373696F6E305F636F6F6C646F776E436170" + "01000000" + HAT_RECORD,
+        assertBytes("240B" + "01000000" + "1400" + "6D697373696F6E305F636F6F6C646F776E436170" + "01000000" + HAT_RECORD,
                 ItemBurningPlusPacket.missionGear("mission0_cooldownCap", List.of(hat)));
     }
 

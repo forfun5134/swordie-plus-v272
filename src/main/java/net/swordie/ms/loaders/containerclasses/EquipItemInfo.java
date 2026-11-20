@@ -103,6 +103,7 @@ public class EquipItemInfo {
     private boolean tucIgnoreForPotential;
     private boolean timeLimited;
     private boolean tutorial;
+    private boolean undecomposable; // Character.wz info/undecomposable (dat part version 23)
 
     /** The data's upgrade slots (Character.wz info/tuc), without the GMS slot bonus; see {@link #getFreshTuc()} */
     public short getTuc() {
@@ -170,6 +171,15 @@ public class EquipItemInfo {
 
     public void setTutorial(boolean tutorial) {
         this.tutorial = tutorial;
+    }
+
+    /** Disassembly refuses it (Quanah's Hologram equipment). */
+    public boolean isUndecomposable() {
+        return undecomposable;
+    }
+
+    public void setUndecomposable(boolean undecomposable) {
+        this.undecomposable = undecomposable;
     }
 
     /**

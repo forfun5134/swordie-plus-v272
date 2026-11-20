@@ -60,7 +60,7 @@ public class GiftBoxesTest {
     public void theGainEffect() {
         List<Tuple<Integer, Integer>> shown = List.of(new Tuple<>(2637177, -1), new Tuple<>(1006426, 1),
                 new Tuple<>(1042459, 1), new Tuple<>(1062297, 1), new Tuple<>(2634981, 1));
-        assertBytes("EE04" + "0805" + "793D2800FFFFFFFF" + "00" + "5A5B0F0001000000" + "00" + "1BE80F0001000000" + "00"
+        assertBytes("EF04" + "0805" + "793D2800FFFFFFFF" + "00" + "5A5B0F0001000000" + "00" + "1BE80F0001000000" + "00"
                         + "9935100001000000" + "00" + "E534280001000000" + "00" + "FFFFFFFF",
                 UserPacket.effect(Effect.gainQuestItem(shown)));
     }

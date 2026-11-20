@@ -27,6 +27,7 @@ import net.swordie.ms.enums.AssistType;
 import net.swordie.ms.enums.ForceAtomEnum;
 import net.swordie.ms.enums.MoveAbility;
 import net.swordie.ms.handlers.executors.EventManager;
+import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.life.AffectedArea;
 import net.swordie.ms.life.Summon;
 import net.swordie.ms.life.mob.Mob;
@@ -111,6 +112,7 @@ public class Xenon extends Job {
     public static final int HEXA_TRIANGULATION_2 = 36141008;
     public static final int HEXA_BEAM_DANCE = 36141014;
     public static final int HEXA_MEMORY_DANCE = 36140015;
+    public static final int HEXA_PROJECTION_ROBOT = 36140016;
     public static final int LIBERTY_BOOSTERS_ENHANCED = 36141502;
 
     private static final int GRAVITY_PILLAR_LIFT = 150; // hardcode-ok: data has y/time=300, subTime=1200, meaning unclear
@@ -351,6 +353,7 @@ public class Xenon extends Job {
                 }
             }
         }
+        summonProjectionRobot(attackInfo);
         if (attackInfo.skillId != ION_THRUST) {
             applySupplyCost(skillID, (byte) slv, si);
         }
@@ -407,6 +410,22 @@ public class Xenon extends Job {
         }
 
         super.handleAttack(c, attackInfo);
+    }
+
+    /** HEXA Beam Dance: an attack skill puts out the Projection Robot for its time, once per w3 sec. */
+    private void summonProjectionRobot(AttackInfo attackInfo) {
+        int slv = chr.getSkillLevel(HEXA_BEAM_DANCE);
+        if (slv <= 0 || attackInfo.skillId == 0 || attackInfo.skillId == HEXA_MEMORY_DANCE
+                || attackInfo.summon != null || attackInfo.attackHeader == OutHeader.SUMMONED_ATTACK
+                || chr.getField() == null || chr.hasSkillOnCooldown(-HEXA_PROJECTION_ROBOT)) {
+            return;
+        }
+        // the 272 client sends no request for the robot; only its summon code reads 36140016
+        Summon robot = Summon.getSummonByNoCTS(chr, HEXA_PROJECTION_ROBOT, slv);
+        robot.setAssistType(AssistType.None);
+        chr.getField().spawnSummonAndRemoveOld(robot);
+        int cooldownSec = SkillData.getSkillInfoById(HEXA_BEAM_DANCE).getValue(w3, slv);
+        chr.addSkillCoolTime(-HEXA_PROJECTION_ROBOT, cooldownSec * 1000);
     }
 
     public void doOverloadModeAttack() {

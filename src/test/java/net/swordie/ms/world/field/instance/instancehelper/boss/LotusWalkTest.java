@@ -50,6 +50,6 @@ public class LotusWalkTest {
         String ours = HexFormat.of().withUpperCase().formatHex(MobPool.requestResult(0x0010C9E6,
                 MobRequestResult.moveOrder(8881101, 0x00C68BBB, MobRequestResult.MoveMode.STOP,
                         new Position(403, 97))).getData());
-        assertEquals("4407" + gms.substring(0, 64) + "00" + gms.substring(66), ours);
+        assertEquals("4507" + gms.substring(0, 64) + "00" + gms.substring(66), ours);
     }
 }

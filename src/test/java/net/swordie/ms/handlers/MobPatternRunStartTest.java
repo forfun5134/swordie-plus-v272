@@ -43,7 +43,7 @@ public class MobPatternRunStartTest {
                 new SelectorState(106900005, 20000, 3000),
                 new SelectorState(106900006, 30203, 3000),
                 new SelectorState(106900007, 124203, 3000)));
-        assertEquals("4407" + "08000000"
+        assertEquals("4507" + "08000000"
                 + "202A5F06" + "8BE1FFFF" + "B80B0000" + "212A5F06" + "8BE1FFFF" + "B80B0000"
                 + "222A5F06" + "8BE1FFFF" + "B80B0000" + "232A5F06" + "C4B90000" + "B80B0000"
                 + "242A5F06" + "8BE1FFFF" + "B80B0000" + "252A5F06" + "204E0000" + "B80B0000"
@@ -52,9 +52,9 @@ public class MobPatternRunStartTest {
 
     @Test
     public void runEndAnswerRepeatsTheMobRunAndState() {
-        assertEquals("D003" + "E8C21000" + "00000000" + "00000000" + "00",
+        assertEquals("D103" + "E8C21000" + "00000000" + "00000000" + "00",
                 hex(MobPatternDriver.runEnd(0x0010C2E8, 0, 0, (byte) 0)));
-        assertEquals("D003" + "EAC21000" + "03000000" + "01000000" + "00",
+        assertEquals("D103" + "EAC21000" + "03000000" + "01000000" + "00",
                 hex(MobPatternDriver.runEnd(0x0010C2EA, 3, 1, (byte) 0)));
     }
 
@@ -66,7 +66,7 @@ public class MobPatternRunStartTest {
         byte[] where = HexFormat.of().parseHex("00000000F0FFFFFF0173000000F0FFFFFF");
         OutPacket p = MobPatternHandler.startPattern(lotus, 1000, 0, 100000005, 0, where, 0, 0, List.of(),
                 List.of(), List.of(), MobPatternHandler.RunObjects.NONE, false, List.of());
-        assertEquals("4407" + "E8C210000E000000E80300000000000005E1F50500000000F0FFFFFF0000000000000000F0FFFFFF"
+        assertEquals("4507" + "E8C210000E000000E80300000000000005E1F50500000000F0FFFFFF0000000000000000F0FFFFFF"
                 + "0173000000F0FFFFFF" + "00".repeat(176), hex(p));
         assertEquals(p.getData().length - 2, MobPatternHandler.startPatternLength(0, 0, 0, 0, 0, List.of(), false, 0));
     }
@@ -80,7 +80,7 @@ public class MobPatternRunStartTest {
         OutPacket p = MobPatternHandler.startPattern(lotus, 0x00C68BBB, 3, 100000000, 0, where, 0, 0,
                 List.of(1, 2, 3, 0), List.of(), List.of(), MobPatternHandler.RunObjects.NONE, false, List.of());
         // Quanah World Bosses 22:32:00.924, 241 bytes: a pattern not made with the tool has no selector state
-        assertEquals("4407" + "E8C210000E000000BB8BC6000300000000E1F50500000000F0FFFFFF0000000000000000F0FFFFFF"
+        assertEquals("4507" + "E8C210000E000000BB8BC6000300000000E1F50500000000F0FFFFFF0000000000000000F0FFFFFF"
                 + "0130FFFFFFF0FFFFFF" + "00".repeat(24) + "04000000" + "01000000" + "02000000" + "03000000"
                 + "00000000" + "00".repeat(148), hex(p));
         assertEquals(p.getData().length - 2, readStart(p.getData()));
@@ -97,7 +97,7 @@ public class MobPatternRunStartTest {
                         new SelectorState(109200001, -688, 1000),
                         new SelectorState(109200002, 6000, 1000),
                         new SelectorState(109200005, -3688, 1000)));
-        assertEquals("4407" + "42420F000E000000200100000000000082428206" + "00".repeat(29)
+        assertEquals("4507" + "42420F000E000000200100000000000082428206" + "00".repeat(29)
                 + "00".repeat(120) + "00000000" + "00".repeat(12) + "03000000" + "01000000".repeat(3)
                 + "00".repeat(36)
                 + "04000000" + "80428206C8E9FFFFE8030000" + "8142820650FDFFFFE8030000"
@@ -109,7 +109,7 @@ public class MobPatternRunStartTest {
     @Test
     public void clientReaderModelReadsGmsToolStartToItsLastByte() {
         // 272 End Bosses 18:41:00.848, Malefic Star 8881900 pattern 109100017: run data, then 22 selector states
-        byte[] gms = HexFormat.of().parseHex("4407" + GMS_MALEFIC_START);
+        byte[] gms = HexFormat.of().parseHex("4507" + GMS_MALEFIC_START);
         assertEquals(525, gms.length - 2);
         assertEquals(525, readStart(gms));
     }
@@ -118,7 +118,7 @@ public class MobPatternRunStartTest {
     public void maleficStarToolStartMatchesGmsOutsideItsObjectRecords() {
         // 272 End Bosses 18:40:32.902, Malefic Star 8881901 pattern 109200001: one Command flag, 7 selector states;
         // GMS's one +1a0 record (bytes 113-432) comes from a v272 type 2 Command, which our pattern data doesn't have
-        byte[] gms = HexFormat.of().parseHex("4407" + GMS_MALEFIC_STAR_START);
+        byte[] gms = HexFormat.of().parseHex("4507" + GMS_MALEFIC_STAR_START);
         assertEquals(633, readStart(gms));
         Mob star = new Mob(8881901);
         star.setObjectId(0x008E8DC8);
@@ -134,14 +134,14 @@ public class MobPatternRunStartTest {
                         new SelectorState(109200005, 1922, 0),
                         new SelectorState(109200006, 1922, 0)));
         String body = GMS_MALEFIC_STAR_START;
-        assertEquals("4407" + body.substring(0, 2 * 113) + "00000000" + body.substring(2 * 433), hex(p));
+        assertEquals("4507" + body.substring(0, 2 * 113) + "00000000" + body.substring(2 * 433), hex(p));
         assertEquals(p.getData().length - 2, readStart(p.getData()));
     }
 
     @Test
     public void clientReaderModelWalksGmsInnerRecords() {
         // 272 End Bosses 18:40:10.981, pattern 110900000: one +1a0 record holding one 0x140d57700 record
-        byte[] gms = HexFormat.of().parseHex("4407" + GMS_MALEFIC_RECORD_START);
+        byte[] gms = HexFormat.of().parseHex("4507" + GMS_MALEFIC_RECORD_START);
         assertEquals(561, gms.length - 2);
         assertEquals(561, readStart(gms));
     }
@@ -151,7 +151,7 @@ public class MobPatternRunStartTest {
         // 272 End Bosses 18:48:38.222, 237 bytes: 104100005 carries its zone's offset and radius
         OutPacket p = baldrixStart(6, 104100005, -2, "FEFFFFFF12000000005A00000012000000", List.of(350),
                 List.of(new int[]{0, -220}), List.of());
-        assertEquals("4407" + GMS_BALDRIX_ZONE_HIT, hex(p));
+        assertEquals("4507" + GMS_BALDRIX_ZONE_HIT, hex(p));
         assertEquals(p.getData().length - 2, readStart(p.getData()));
         assertEquals(p.getData().length - 2, MobPatternHandler.startPatternLength(0, 0, 1, 1, 0, List.of(), false, 0));
     }
@@ -161,7 +161,7 @@ public class MobPatternRunStartTest {
         // 272 End Bosses 18:48:26.109, 229 bytes: 104100003's zone deadline (SkillData/x 12000 less GMS's 26 ms)
         OutPacket p = baldrixStart(3, 104100003, 163, "A100000012000000002400000012000000", List.of(),
                 List.of(), List.of(11974));
-        assertEquals("4407" + GMS_BALDRIX_ZONE_TIMER, hex(p));
+        assertEquals("4507" + GMS_BALDRIX_ZONE_TIMER, hex(p));
         assertEquals(p.getData().length - 2, readStart(p.getData()));
         assertEquals(p.getData().length - 2, MobPatternHandler.startPatternLength(0, 0, 0, 0, 1, List.of(), false, 0));
     }
@@ -209,7 +209,7 @@ public class MobPatternRunStartTest {
         OutPacket p = MobPatternHandler.startPattern(lotus, 0x00C68BBB, 2, LOTUS_DEBRIS, 0, where, 0, 0, List.of(),
                 MobPatternHandler.debrisPoints(395, lotusDebris()), List.of(), MobPatternHandler.RunObjects.NONE,
                 false, List.of());
-        assertEquals("4407" + "E6C910000E000000BB8BC6000200000044EEF8058B01000061000000000000008B01000061000000"
+        assertEquals("4507" + "E6C910000E000000BB8BC6000200000044EEF8058B01000061000000000000008B01000061000000"
                 + "018A02000061000000" + "00".repeat(20) + "10000000"
                 + "310100001AFEFFFFE50100001AFEFFFF690000001AFEFFFFAD0200001AFEFFFFA1FFFFFF1AFEFFFF"
                 + "750300001AFEFFFFD9FEFFFF1AFEFFFF3D0400001AFEFFFF11FEFFFF1AFEFFFF050500001AFEFFFF"
@@ -266,7 +266,7 @@ public class MobPatternRunStartTest {
         byte[] where = MobPatternHandler.runWhere(baldrix, b);
         OutPacket p = MobPatternHandler.startPattern(baldrix, 0x00CB60E8, 16, 104100000, 0, where, 0, 0, List.of(),
                 List.of(), List.of(), MobPatternHandler.RunObjects.NONE, false, List.of());
-        assertEquals("4407" + GMS_BALDRIX_STRIKE, hex(p));
+        assertEquals("4507" + GMS_BALDRIX_STRIKE, hex(p));
     }
 
     @Test
@@ -468,7 +468,7 @@ public class MobPatternRunStartTest {
         OutPacket p = new OutPacket(OutHeader.MOB_REQUEST_RESULT);
         MobPatternHandler.encodeRunData(p, 0, 0, List.of(), List.of(), List.of(),
                 new MobPatternHandler.RunObjects(List.of("limbo1_5"), 0x07D2BBDE));
-        assertEquals("4407" + "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000008006C696D626F315F35DEBBD20700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000" + "00000000", hex(p));
+        assertEquals("4507" + "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000008006C696D626F315F35DEBBD20700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000" + "00000000", hex(p));
         assertEquals(p.getData().length - 2, MobPatternHandler.runDataLength(0, 0, 0, 0, 0, List.of("limbo1_5")));
     }
 

@@ -11,7 +11,7 @@ public class KinesisConcentrationGoldenTest {
 
     @Test
     public void effectMatchesGms() {
-        assertBytes("EE04 01 48 94 78 08 C8 00 00 00 01 00 00 00 FF FF FF FF",
+        assertBytes("EF04 01 48 94 78 08 C8 00 00 00 01 00 00 00 FF FF FF FF",
                 UserPacket.effect(Effect.skillUse(CONCENTRATION, 200, 1, 0)));
     }
 }

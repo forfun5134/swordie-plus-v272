@@ -97,9 +97,9 @@ public class PetFoodGoldenTest {
                 + "03 52534C00 01 E8A6042100000000 008005BB46E61702 FFFFFFFF 01"
                 + "536D616C6C20537069726974000000000000000000 02 0200 3F 008005BB46E61702"
                 + "0000 0100 00000000 0000 01 FFFFFFFF 6400 0000 00000000", sent.get(0));
-        assertBytes("6304 E860CB00 00000000 02 01 00000000", sent.get(1));
+        assertBytes("6404 E860CB00 00000000 02 01 00000000", sent.get(1));
         assertBytes("9600 01 00 01000000 00 01 02 1900 162F0000", sent.get(2));
-        assertBytes("EE04 09 00 00000000 FFFFFFFF", sent.get(3));
+        assertBytes("EF04 09 00 00000000 FFFFFFFF", sent.get(3));
     }
 
     /** 2026-11-09 2146 Channel 1.txt 21:56:32.124-.269: a full pet refuses the food, which is used up all the same. */
@@ -112,7 +112,7 @@ public class PetFoodGoldenTest {
         PetHandler.feedPet(chr, pet, food(95), true);
 
         assertEquals(2, sent.size());
-        assertBytes("6304 E860CB00 00000000 02 00 00000000", sent.get(0));
+        assertBytes("6404 E860CB00 00000000 02 00 00000000", sent.get(0));
         assertBytes("9600 01 00 01000000 00 01 02 1900 5E000000", sent.get(1));
         assertEquals(100, pet.getItem().getRepleteness());
     }

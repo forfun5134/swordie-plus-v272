@@ -61,7 +61,7 @@ public class LotusMineTest {
 
     @Test
     public void theMinesLeaveLikeGms() {
-        assertEquals("C406" + "BFC41000" + "0200",
+        assertEquals("C506" + "BFC41000" + "0200",
                 HexFormat.of().withUpperCase().formatHex(MobPool.leaveField(0x0010C4BF, DeathType.EXPLODE).getData()));
     }
 }

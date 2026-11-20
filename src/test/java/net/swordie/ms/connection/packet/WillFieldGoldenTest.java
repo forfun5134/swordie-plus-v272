@@ -14,17 +14,17 @@ public class WillFieldGoldenTest {
     @Test
     public void moonlightCrossingMatchesGms() {
         // 16:24:30.751 and 16:26:54.850
-        assertBytes("A40801000000", WillFieldPacket.moonlightUseTransition(true));
-        assertBytes("AE0506007074646F776E00", UserLocal.teleportToPortal("ptdown"));
-        assertBytes("AE05040070747570 00", UserLocal.teleportToPortal("ptup"));
+        assertBytes("A50801000000", WillFieldPacket.moonlightUseTransition(true));
+        assertBytes("AF0506007074646F776E00", UserLocal.teleportToPortal("ptdown"));
+        assertBytes("AF05040070747570 00", UserLocal.teleportToPortal("ptup"));
     }
 
     @Test
     public void moonlightEffectAndBeholderMatchGms() {
         // 16:27:18.314, 16:27:30.370, 16:26:54.379
-        assertBytes("A908", WillFieldPacket.moonlightShowEffect());
-        assertBytes("AA08", WillFieldPacket.moonlightShowEffectEnd());
-        assertBytes("AB08", WillFieldPacket.beholderClear());
+        assertBytes("AA08", WillFieldPacket.moonlightShowEffect());
+        assertBytes("AB08", WillFieldPacket.moonlightShowEffectEnd());
+        assertBytes("AC08", WillFieldPacket.beholderClear());
     }
 
     @Test
@@ -32,7 +32,7 @@ public class WillFieldGoldenTest {
         Mob will = mock(Mob.class);
         when(will.getObjectId()).thenReturn(0x01260C4A);
         // 16:30:45.720 and 16:31:04.692
-        assertBytes("F706 4A0C2601 E2FFFFFF 01 00", MobPool.skillAction(will, -30, true, false));
-        assertBytes("F506 4A0C2601 02000000 00", MobPool.mobAttackAction(will.getObjectId(), 2, false));
+        assertBytes("F806 4A0C2601 E2FFFFFF 01 00", MobPool.skillAction(will, -30, true, false));
+        assertBytes("F606 4A0C2601 02000000 00", MobPool.mobAttackAction(will.getObjectId(), 2, false));
     }
 }

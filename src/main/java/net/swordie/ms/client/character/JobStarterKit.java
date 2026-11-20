@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.EquipDropFilter;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.jobs.nova.AngelicBuster;
+import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.constants.JobConstants.JobEnum;
 import net.swordie.ms.loaders.DataTable;
@@ -12,8 +13,12 @@ import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.StringData;
 import net.swordie.ms.loaders.containerclasses.ItemInfo;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import java.util.*;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * The starter kit a character gets when it first chooses its job path with @job (see {@link JobPathModule}): a
@@ -24,6 +29,11 @@ import java.util.function.Supplier;
  * their level 20 advancement.
  */
 public class JobStarterKit {
+
+    private static final Logger log = LogManager.getLogger();
+
+    /** Server-only record: the secondary weapons the kit and the login check gave the character ("1352000,1352200"). */
+    static final int SECONDARY_GIVEN_QR = 89999944;
 
     private record Kits(Map<Integer, int[]> kits, Map<Integer, Integer> secondaryAt30, Map<Integer, Set<Integer>> worn) {
     }
@@ -142,11 +152,20 @@ public class JobStarterKit {
 
     /**
      * The class's own secondary weapon (prefix 135: Magic Arrows, Carte Magique, Light Orb, ...) from its kit, for a
-     * character without one. The kit only comes with @job, so characters created normally never received it.
+     * character without one. The kit only comes with @job, so characters created normally never received it. GMS hands
+     * a secondary out once, with the job advancement: one given before ({@link #SECONDARY_GIVEN_QR}) and then sold or
+     * dropped doesn't come back.
      *
-     * @return the secondary's item id to give, or 0 (none needed, one worn or carried, or no single kit fits the job)
+     * @return the secondary's item id to give, or 0 (none needed, already given once, the same one or one of its kind
+     * the class uses worn or carried, or no single kit fits the job)
      */
     public static int getMissingSecondary(Char chr) {
+        int found = getClassSecondary(chr);
+        return found == 0 || wasGiven(chr, found) || holdsSecondary(chr, found) ? 0 : found;
+    }
+
+    /** @return the secondary the class's kit has for the character's job and level, or 0 */
+    private static int getClassSecondary(Char chr) {
         int job = chr.getJob();
         if (chr.getLevel() < 10 || job % 1000 == 0 || job / 100 == 0) {
             return 0; // beginners
@@ -173,10 +192,15 @@ public class JobStarterKit {
                 }
             }
         }
-        if (found == 0) {
-            return 0;
+        return found;
+    }
+
+    /** @return whether the character wears or carries the secondary, or another of its kind the class uses */
+    private static boolean holdsSecondary(Char chr, int secondary) {
+        if (chr.hasItem(secondary)) {
+            return true;
         }
-        int kind = found / 100; // 13520xx Magic Arrows, 13521xx Carte Magique, ...
+        int kind = secondary / 100; // 13520xx Magic Arrows, 13521xx Carte Magique, ...
         // 13528xx: Kodachis, Leaves, Fists, Brace Bands, Compasses; 13522xx: Explorer medallions to charms;
         // 13529xx: Wrist Bands to Wild Beaks
         boolean shared = kind == 13528 || kind == 13522 || kind == 13529;
@@ -184,25 +208,68 @@ public class JobStarterKit {
             for (Item item : inv.getItems()) {
                 int id = item.getItemId();
                 if (id / 100 == kind && (!shared || EquipDropFilter.isUsableBy(id, chr))) {
-                    return 0;
+                    return true;
                 }
             }
         }
-        return found;
+        return false;
+    }
+
+    private static Set<Integer> givenSecondaries(Char chr) {
+        Set<Integer> ids = new LinkedHashSet<>();
+        String value = chr.getQuestManager().getHiddenRecord(SECONDARY_GIVEN_QR);
+        if (value != null && !value.isEmpty()) {
+            for (String s : value.split(",")) {
+                try {
+                    ids.add(Integer.parseInt(s.trim()));
+                } catch (NumberFormatException e) {
+                    log.warn(String.format("Char %d: bad secondary-given record entry '%s'", chr.getId(), s));
+                }
+            }
+        }
+        return ids;
+    }
+
+    static boolean wasGiven(Char chr, int secondary) {
+        return givenSecondaries(chr).contains(secondary);
+    }
+
+    /** Adds the secondary to the record, dropping the oldest ids when the list would outgrow a quest record. */
+    private static void markGiven(Char chr, int secondary) {
+        List<Integer> ids = new ArrayList<>(givenSecondaries(chr));
+        if (ids.contains(secondary)) {
+            return;
+        }
+        ids.add(secondary);
+        String value = joinIds(ids);
+        while (value.length() > GameConstants.HIDDEN_RECORD_MAX_LENGTH) {
+            ids.remove(0);
+            value = joinIds(ids);
+        }
+        chr.getQuestManager().setHiddenRecord(SECONDARY_GIVEN_QR, value);
+    }
+
+    private static String joinIds(List<Integer> ids) {
+        return ids.stream().map(String::valueOf).collect(Collectors.joining(","));
     }
 
     /**
-     * Gives the class's secondary weapon if it has none (login and level up). An Angelic Buster with nothing in the
-     * secondary slot puts her Pink Soul Ring on.
+     * Gives the class's secondary weapon if it has none and never got it (a job path's advancement, then login and level up); one already held is
+     * recorded as given. An Angelic Buster with nothing in the secondary slot puts her Pink Soul Ring on.
      */
     public static void giveMissingSecondary(Char chr) {
-        int id = getMissingSecondary(chr);
-        if (id != 0 && chr.canHold(id, 1)) {
-            chr.addItemToInventory(id, 1);
-            chr.chatMessage("Your class's skills need a secondary weapon: you received "
-                    + StringData.getItemStringById(id) + (AngelicBuster.wearCarriedSoulRing(chr)
-                    ? ", now worn as your secondary weapon." : ". Equip it from your Equip tab."));
-            return;
+        int secondary = getClassSecondary(chr);
+        if (secondary != 0 && !wasGiven(chr, secondary)) {
+            if (holdsSecondary(chr, secondary)) {
+                markGiven(chr, secondary);
+            } else if (chr.canHold(secondary, 1)) {
+                chr.addItemToInventory(secondary, 1);
+                markGiven(chr, secondary);
+                chr.chatMessage("Your class's skills need a secondary weapon: you received "
+                        + StringData.getItemStringById(secondary) + (AngelicBuster.wearCarriedSoulRing(chr)
+                        ? ", now worn as your secondary weapon." : ". Equip it from your Equip tab."));
+                return;
+            }
         }
         if (AngelicBuster.wearCarriedSoulRing(chr)) {
             chr.chatMessage("Your Pink Soul Ring is now worn as your secondary weapon.");
@@ -297,6 +364,9 @@ public class JobStarterKit {
      * @return whether it was put on
      */
     private static boolean giveItem(Char chr, int finalJob, Item item) {
+        if (ItemConstants.isSecondary(item.getItemId())) {
+            markGiven(chr, item.getItemId());
+        }
         if (isWornOnGive(chr, finalJob, item)) {
             chr.getScriptManager().giveAndEquip(item.getItemId());
             return true;

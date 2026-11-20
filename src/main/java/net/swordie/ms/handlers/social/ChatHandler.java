@@ -4,6 +4,7 @@ import net.swordie.ms.Server;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.commands.*;
+import net.swordie.ms.client.character.emoticons.ChatEmoticons;
 import net.swordie.ms.client.character.emoticons.EmoticonModule;
 import net.swordie.ms.client.character.emoticons.EmoticonType;
 import net.swordie.ms.client.character.items.Item;
@@ -53,7 +54,7 @@ public class ChatHandler {
         if ((type & 0x8) != 0) {
             // Emoticon
             emoticonId = Integer.parseInt(msg.split(":")[1]);
-            if (!GameConstants.isEmoticon(emoticonId)) {
+            if (!ChatEmoticons.owns(chr, emoticonId)) {
                 type = 3;
             } else {
                 msg = "";

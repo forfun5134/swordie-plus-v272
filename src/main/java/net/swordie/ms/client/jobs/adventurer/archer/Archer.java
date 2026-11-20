@@ -31,6 +31,8 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
  */
 public class Archer extends Beginner {
 
+    public static final int DOUBLE_JUMP = 3001007;
+
     // V Skills
     public static final int FURY_OF_THE_WILD = 400001012;
     public static final int HEXA_FURY_OF_THE_WILD_BOW = 500001024;

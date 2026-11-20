@@ -236,7 +236,7 @@ public class EquipMoveGoldenTest {
         assertEquals(sent.toString(), 3, sent.size());
         assertEquals(inventoryOperation, sent.get(0));
         assertEquals(header(OutHeader.STAT_CHANGED), sent.get(1).substring(0, 4));
-        assertEquals(String.format("2E04%02X%02X%02X%02X0000000000000000", chr.getId() & 0xff,
+        assertEquals(String.format("2F04%02X%02X%02X%02X0000000000000000", chr.getId() & 0xff,
                 (chr.getId() >> 8) & 0xff, (chr.getId() >> 16) & 0xff, chr.getId() >>> 24), sent.get(2));
     }
 

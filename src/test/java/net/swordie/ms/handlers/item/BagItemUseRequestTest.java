@@ -157,7 +157,7 @@ public class BagItemUseRequestTest {
                 hex("B5 00 0D FC 1C 00 00 03 00 30 3D 38"),
                 hex("96 00 00 00 02 00 00 00 00 03 03 08 00 00 03 08 00 02 52 FF 2E 00 00 00 80 05 BB 46 E6 17 02 00 00 00 00"
                         + " 01 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0C 00 00 00 00 00 00"),
-                hex("22 05 00 00 00 00 52 FF 2E 00 01 00"),
+                hex("23 05 00 00 00 00 52 FF 2E 00 01 00"),
                 UNLOCK), packets());
         assertEquals("0=8", chr.getQuestManager().getQuestById(BagItemModule.SETUP_BAG_SLOT_RECORD).getQRValue());
     }
@@ -170,7 +170,7 @@ public class BagItemUseRequestTest {
         assertEquals(List.of(
                 hex("96 00 00 00 02 00 00 00 00 03 02 3D 00 00 02 3D 00 02 9C 6F 28 00 00 00 80 05 BB 46 E6 17 02 02 00 00 00"
                         + " 01 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0C 00 00 00 00 00 00"),
-                hex("22 05 02 00 00 00 9C 6F 28 00 01 00"),
+                hex("23 05 02 00 00 00 9C 6F 28 00 01 00"),
                 UNLOCK), packets());
     }
 
@@ -178,7 +178,7 @@ public class BagItemUseRequestTest {
     @Test public void reopenMatchesGms() {
         chr.getInstallInventory().setItems(new ArrayList<>(List.of(bundle(TITLE_BAG, 7, InvType.INSTALL, 0))));
         request("12 2F 15 01 07 00 52 FF 2E 00 03");
-        assertEquals(List.of(hex("22 05 00 00 00 00 52 FF 2E 00 00 00"), UNLOCK), packets());
+        assertEquals(List.of(hex("23 05 00 00 00 00 52 FF 2E 00 00 00"), UNLOCK), packets());
     }
 
     /**
@@ -193,7 +193,7 @@ public class BagItemUseRequestTest {
         var sent = packets();
         assertEquals(sent.toString(), hex("B5 00 0D FC 1C 00 00 03 00 30 3D 37"), sent.get(0));
         assertEquals(sent.toString(), hex("96 00 01 00 01 00 00 00 00 02 03 07 00 08 00"), sent.get(1));
-        assertEquals(sent.toString(), hex("2E 04 E6 21 C8 00 00 00 00 00 00 00 00 00"), sent.get(2));
+        assertEquals(sent.toString(), hex("2F 04 E6 21 C8 00 00 00 00 00 00 00 00 00"), sent.get(2));
         assertEquals(sent.toString(), 3, sent.size());
         assertEquals(7, bag.getBagIndex());
         assertEquals("0=7", chr.getQuestManager().getQuestById(BagItemModule.SETUP_BAG_SLOT_RECORD).getQRValue());

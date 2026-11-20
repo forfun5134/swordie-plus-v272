@@ -27,6 +27,6 @@ public class RewardPointShopTest {
     }
     @Test public void v271FailureReasonsUseTheCurrentClientTable() {
         var packet=new InPacket(CCashShop.rewardPointPurchaseFailed(RewardPointShop.Result.INSUFFICIENT_POINTS).getData());
-        assertEquals(2752,packet.decodeShort());assertEquals(15,packet.decodeByte());assertEquals(77,packet.decodeByte());assertEquals(0,packet.getUnreadAmount());
+        assertEquals(2753,packet.decodeShort());assertEquals(15,packet.decodeByte());assertEquals(77,packet.decodeByte());assertEquals(0,packet.getUnreadAmount());
     }
 }

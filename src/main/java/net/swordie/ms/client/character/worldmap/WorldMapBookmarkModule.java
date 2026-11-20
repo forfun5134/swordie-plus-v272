@@ -44,8 +44,8 @@ public class WorldMapBookmarkModule {
         //
         // clear quest properties
         //
-        q_0_14.getProperties().clear();
-        q_15_29.getProperties().clear();
+        q_0_14.clearProperties();
+        q_15_29.clearProperties();
 
         //
         // update quest properties

@@ -177,9 +177,10 @@ public final class DimensionalMissions {
             exp -= levelExp;
             level++;
         }
-        inspector.getProperties().put(EXP, String.valueOf(exp));
-        inspector.getProperties().put(LEVEL, String.valueOf(level));
-        inspector.setQRValueToProperties();
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put(EXP, String.valueOf(exp));
+        values.put(LEVEL, String.valueOf(level));
+        inspector.setProperties(values);
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(inspector)));
     }
 
@@ -191,18 +192,18 @@ public final class DimensionalMissions {
         }
         Quest skills = qm.getOrCreateExRecord(DIMENSIONAL_SKILLS);
         skills.convertQRValueToProperties();
-        skills.getProperties().keySet().removeIf(k -> !k.equals(MODULE_POINTS) && !k.startsWith(MODULE_SLOT_PREFIX));
-        skills.setQRValueToProperties();
+        skills.removePropertiesIf(k -> !k.equals(MODULE_POINTS) && !k.startsWith(MODULE_SLOT_PREFIX));
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(skills)));
 
         Quest inspector = qm.getOrCreateExRecord(INSPECTOR);
         int run = intOf(inspector, RUN) + 1;
-        inspector.getProperties().put(EXP, "0");
-        inspector.getProperties().put(LEVEL, String.valueOf(START_LEVEL));
-        inspector.getProperties().put(LIFE, String.valueOf(LIVES));
-        inspector.getProperties().put(RUN, String.valueOf(run));
-        inspector.getProperties().put(ROUND_SCORE, "0");
-        inspector.setQRValueToProperties();
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put(EXP, "0");
+        values.put(LEVEL, String.valueOf(START_LEVEL));
+        values.put(LIFE, String.valueOf(LIVES));
+        values.put(RUN, String.valueOf(run));
+        values.put(ROUND_SCORE, "0");
+        inspector.setProperties(values);
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(inspector)));
 
         Quest battlesim = qm.getOrCreateExRecord(BATTLESIM);
@@ -225,8 +226,7 @@ public final class DimensionalMissions {
     }
 
     private static void clear(Quest record) {
-        record.getProperties().clear();
-        record.setQrValue("");
+        record.resetRecord("");
     }
 
     private static void set(Char chr, Quest record, String key, int value) {

@@ -73,11 +73,6 @@ public enum CharacterDataDefaults {
         out.encodeFT(FileTime.MIN_TIME());
         emptyList2(out);
         emptyList2(out);
-    }),
-    BYTE_LISTS_56(56, out -> {
-        emptyList4(out);
-        emptyList4(out);
-        out.encodeShort(Values.BYTE_LISTS_56_TAIL);
     });
 
     private final int flag;
@@ -120,7 +115,6 @@ public enum CharacterDataDefaults {
     private static final int TIMED_RANK_VALUE = 10;
 
     private static final class Values {
-        static final int BYTE_LISTS_56_TAIL = 40;
         static final int NO_DATE_BLOCK_HEAD = 1;
     }
 

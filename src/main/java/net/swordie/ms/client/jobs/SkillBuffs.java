@@ -198,25 +198,38 @@ public final class SkillBuffs {
             targets.addAll(chr.getParty().getPartyMembersInSameField(chr));
         }
         for (Char target : targets) {
-            TemporaryStatManager tsm = target.getTemporaryStatManager();
-            for (var e : INDIE.entrySet()) {
-                int value = si.getValue(e.getKey(), slv);
-                if (e.getKey() == indiePMdR) {
-                    value += extraPmdr;
-                }
-                if (value != 0) {
-                    tsm.putCharacterStatValue(e.getValue(), new Option(value, skillId, duration));
-                }
-            }
-            if (damRAsIndie && si.getValue(damR, slv) != 0) {
-                tsm.putCharacterStatValue(IndieDamR, new Option(si.getValue(damR, slv), skillId, duration));
-            }
-            tsm.sendSetStatPacket();
+            putIndieStats(target.getTemporaryStatManager(), si, skillId, slv, damRAsIndie, duration, extraPmdr);
         }
     }
 
     public static void giveIndieBuff(Char chr, int skillId, int slv) {
         giveIndieBuff(chr, skillId, slv, false, 0, 0);
+    }
+
+    /** The skill's indie stats for one party member: a party skill's handler runs once per member it reaches. */
+    public static void giveIndieBuff(TemporaryStatManager tsm, int skillId, int slv) {
+        SkillInfo si = SkillData.getSkillInfoById(skillId);
+        if (si == null || slv <= 0 || si.getValue(time, slv) <= 0) {
+            return;
+        }
+        putIndieStats(tsm, si, skillId, slv, false, si.getValue(time, slv), 0);
+    }
+
+    private static void putIndieStats(TemporaryStatManager tsm, SkillInfo si, int skillId, int slv, boolean damRAsIndie,
+                                      int duration, int extraPmdr) {
+        for (var e : INDIE.entrySet()) {
+            int value = si.getValue(e.getKey(), slv);
+            if (e.getKey() == indiePMdR) {
+                value += extraPmdr;
+            }
+            if (value != 0) {
+                tsm.putCharacterStatValue(e.getValue(), new Option(value, skillId, duration));
+            }
+        }
+        if (damRAsIndie && si.getValue(damR, slv) != 0) {
+            tsm.putCharacterStatValue(IndieDamR, new Option(si.getValue(damR, slv), skillId, duration));
+        }
+        tsm.sendSetStatPacket();
     }
 
     /**

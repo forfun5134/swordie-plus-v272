@@ -102,12 +102,12 @@ public class MobDeathOrderTest {
         mob.die(true);
         int leave = order.indexOf("MOB_LEAVE_FIELD");
         assertEquals("to controller " + PacketBytes.hex(MobPool.changeController(mob, false, false)), order.get(leave - 1));
-        assertBytes("C506 00 6C410F00", MobPool.changeController(mob, false, false));
+        assertBytes("C606 00 6C410F00", MobPool.changeController(mob, false, false));
     }
 
     /** Quanah World Bosses 21:50:32.057: the window GMS closes for a kill that gives EXP, before the EXP message. */
     @Test
     public void theKillsClosedWindowIsGmsBytes() {
-        assertBytes("FE04 9B050000", FieldPacket.closeUI(Mob.KILL_EXP_CLOSED_UI));
+        assertBytes("FF04 9B050000", FieldPacket.closeUI(Mob.KILL_EXP_CLOSED_UI));
     }
 }

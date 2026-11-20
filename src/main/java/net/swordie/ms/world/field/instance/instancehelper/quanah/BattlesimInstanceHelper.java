@@ -127,6 +127,8 @@ public class BattlesimInstanceHelper extends InstanceHelper {
     static final int DESYNCED_TIMER = 80013294;
     static final int ENTRY_GUARD = 80013327;
     static final int ENTRY_GUARD_MS = 2000;
+    /** GMS 272.3: a Debuggy revival is followed by 2 s of invincibility. */
+    static final int DEBUGGY_GUARD_MS = 2000;
     /** 6th job skill ids start here (HEXA skills 5000xxxxx); Desynced Timer resets the ones below */
     static final int SIXTH_JOB_SKILLS_FROM = 500_000_000;
     static final int FIRST_PROGRAM_LEVEL = 1;
@@ -335,7 +337,7 @@ public class BattlesimInstanceHelper extends InstanceHelper {
         }
         current = newField;
         if (newField.getId() != EXIT_ROOM) {
-            guardEntry(chr);
+            guard(chr, ENTRY_GUARD_MS);
         }
         if (newField.getId() == LOBBY) {
             enterLobby(chr);
@@ -615,9 +617,7 @@ public class BattlesimInstanceHelper extends InstanceHelper {
         v.put("resetCnt", "0");
         v.put("rerollTime", reroll != null && !reroll.isEmpty() ? reroll
                 : ZonedDateTime.now(ZoneOffset.UTC).format(REROLL_TIME));
-        info.getProperties().clear();
-        info.getProperties().putAll(v);
-        info.setQRValueToProperties();
+        info.replaceProperties(v);
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(info)));
     }
 
@@ -963,12 +963,17 @@ public class BattlesimInstanceHelper extends InstanceHelper {
         }
     }
 
-    /** Every Battlesim field entered is 2 s of invincibility (IndieNotDamaged, 80013327). */
-    private void guardEntry(Char chr) {
-        Option guard = new Option(1, ENTRY_GUARD, ENTRY_GUARD_MS);
-        guard.setInMillis(true);
-        chr.getTemporaryStatManager().putCharacterStatValue(CharacterTemporaryStat.IndieNotDamaged, guard, true);
+    /** Invincibility (IndieNotDamaged, 80013327): 2 s on every Battlesim field entered and after a Debuggy revival. */
+    private static void guard(Char chr, int ms) {
+        chr.getTemporaryStatManager().putCharacterStatValue(CharacterTemporaryStat.IndieNotDamaged, guardOption(ms),
+                true);
         chr.getTemporaryStatManager().sendSetStatPacket();
+    }
+
+    static Option guardOption(int ms) {
+        Option guard = new Option(1, ENTRY_GUARD, ms);
+        guard.setInMillis(true);
+        return guard;
     }
 
     /** Wild Pointer is not offered again once owned (Etc.wz: "보유 시, 더이상 출현하지 않는다"). */
@@ -1232,7 +1237,7 @@ public class BattlesimInstanceHelper extends InstanceHelper {
         }
     }
 
-    /** Debuggy: a death revived at full HP, once (Skill.wz x), its charge gone from the bar. */
+    /** Debuggy: a death revived at full HP and briefly invincible, once (Skill.wz x), its charge gone from the bar. */
     public static boolean saveFromDeath(Char chr) {
         if (!isField(chr.getFieldID()) || !(InstanceHelperFactory.getHelperByInstance(chr.getInstance())
                 instanceof BattlesimInstanceHelper sim)) {
@@ -1249,6 +1254,7 @@ public class BattlesimInstanceHelper extends InstanceHelper {
             }
         }
         chr.heal(chr.getMaxHP());
+        guard(chr, DEBUGGY_GUARD_MS);
         return true;
     }
 
@@ -1360,7 +1366,6 @@ public class BattlesimInstanceHelper extends InstanceHelper {
 
     private void writeFloor(Char chr, int floorNumber, int condition, int fieldType, boolean cc) {
         Quest q = chr.getQuestManager().getOrCreateExRecord(FLOOR_RECORD);
-        q.getProperties().clear();
         Map<String, String> v = new LinkedHashMap<>();
         for (String key : FLOOR_KEYS) {
             v.put(key, "0");
@@ -1374,15 +1379,13 @@ public class BattlesimInstanceHelper extends InstanceHelper {
         v.put("cc", cc ? "1" : "0");
         v.put("floor", String.valueOf(floorNumber));
         v.put("stage", String.valueOf(floorNumber));
-        q.getProperties().putAll(v);
-        q.setQRValueToProperties();
+        q.replaceProperties(v);
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(q)));
     }
 
     static void buildKeyByKey(Char chr, int recordId, String[] keys) {
         Quest q = chr.getQuestManager().getOrCreateExRecord(recordId);
-        q.getProperties().clear();
-        q.setQrValue("");
+        q.resetRecord("");
         for (String key : keys) {
             q.setProperty(key, "0");
             chr.write(WvsContext.message(MessagePacket.questRecordExMessage(q)));
@@ -1405,8 +1408,7 @@ public class BattlesimInstanceHelper extends InstanceHelper {
 
     static void writeWhole(Char chr, int recordId, String value) {
         Quest q = chr.getQuestManager().getOrCreateExRecord(recordId);
-        q.getProperties().clear();
-        q.setQrValue(value);
+        q.resetRecord(value);
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(q)));
     }
 

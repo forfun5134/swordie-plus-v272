@@ -56,8 +56,8 @@ public class MapleGuideRewardsTest {
     /** 20:24:21.252: the Lv. 160 reward's two items in one gain effect, then the quest complete effect. */
     @Test
     public void theEffects() {
-        assertBytes("EE04" + "0802" + "1A2E280001000000" + "00" + "852E280001000000" + "00" + "FFFFFFFF",
+        assertBytes("EF04" + "0802" + "1A2E280001000000" + "00" + "852E280001000000" + "00" + "FFFFFFFF",
                 UserPacket.effect(Effect.gainQuestItem(List.of(new Tuple<>(2633242, 1), new Tuple<>(2633349, 1)))));
-        assertBytes("EE04" + "0F" + "FFFFFFFF", UserPacket.effect(Effect.questCompleteEffect()));
+        assertBytes("EF04" + "0F" + "FFFFFFFF", UserPacket.effect(Effect.questCompleteEffect()));
     }
 }

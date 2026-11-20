@@ -3,6 +3,7 @@ package net.swordie.ms.client.jobs.adventurer.warrior;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
+import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.client.character.avatar.AvatarData;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.skills.Option;
@@ -43,6 +44,7 @@ import static org.mockito.Mockito.when;
 public class HeroFinalBladeTest {
 
     private static final int LEVEL = 30;
+    private static final short SIXTH_JOB_CHARACTER_LEVEL = 270;
     private static final int CHARGES = 2;
     private static final int WINDOW_SECONDS = 2;
     // plus-trace 2026-11-18 21:23:34.859: one shoot object request (952) and five attack requests (272) for one cast
@@ -89,6 +91,9 @@ public class HeroFinalBladeTest {
         chr.setQuestManager(new QuestManager(chr));
         hero = new Hero(chr);
         chr.setJobHandler(hero);
+        // after the handler: a Hero-job handler starts its timers when made
+        chr.getAvatarData().getCharacterStat().setJob(JobConstants.JobEnum.HERO.getJobId());
+        chr.getAvatarData().getCharacterStat().setLevel(SIXTH_JOB_CHARACTER_LEVEL);
         Skill beamBlade = new Skill();
         beamBlade.setSkillId(Hero.HEXA_BEAM_BLADE);
         beamBlade.setCurrentLevel(LEVEL);

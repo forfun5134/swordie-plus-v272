@@ -29,7 +29,7 @@ import java.util.TreeMap;
  * BOSS_POINTS_PER_POINT boss points make one mission point, up to MEMBER_WEEK_CAP a member. The guild's weekly total
  * fills the contents page gauge against GUILD_WEEK_GOAL. When a new week starts, the week before is settled: its
  * total is kept as last week's result, the highest reward step reached gives the guild GP and the total earns
- * Noblesse SP (GuildNoblesse). Weeks start Monday 00:00 UTC (GuildContents).
+ * Noblesse SP (GuildNoblesse). Weeks start Thursday 00:00 (GuildContents.WEEK_START).
  */
 public class GuildMission {
 
@@ -105,13 +105,13 @@ public class GuildMission {
         int lastTotal;
         int prevWeek = GuildContents.dateInt(GuildContents.weekStartDate().minusWeeks(1));
         synchronized (guild) {
-            int checked = guild.getMissionCheckedWeek();
+            int checked = GuildContents.weekOf(guild.getMissionCheckedWeek());
             if (checked == cur) {
                 return;
             }
             Map<Integer, Integer> totals = new TreeMap<>();
             for (GuildMember gm : guild.getMembers()) {
-                int week = gm.getMissionWeek();
+                int week = GuildContents.weekOf(gm.getMissionWeek());
                 if (week > 0 && week >= checked && week < cur) {
                     totals.merge(week, missionPoints(gm), Integer::sum);
                 }

@@ -13,7 +13,7 @@ public class BowMasterSilhouetteMirageGoldenTest {
 
     @Test
     public void doubleAttackEffectMatchesGms() {
-        assertBytes("EE04" + "0A" + "4DFDD717" + "00000000" + "76020000" + "92FFFFFF" + "FFFFFFFF",
+        assertBytes("EF04" + "0A" + "4DFDD717" + "00000000" + "76020000" + "92FFFFFF" + "FFFFFFFF",
                 UserPacket.effect(Effect.showSillhouteMirageAttack(BowMaster.SILHOUETTE_MIRAGE, 0, CHR_POS)));
     }
 }

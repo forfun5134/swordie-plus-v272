@@ -216,16 +216,16 @@ public class ContentPacket {
     }
 
     /**
-     * MONSTER_PARK_EXTREME_BOSS 2513 (client 0x142488240): the boss bar: int, int, FT time it leaves, int, int HP
-     * in 1/1000, int time on the map in ms (0 = no timer).
+     * MONSTER_PARK_EXTREME_BOSS: Bigfoot is out: int which appearance (1-based), int appearances with a time limit,
+     * FT time he leaves, int, int HP in 1/1000, int time on the map in ms.
      */
-    public static OutPacket monsterParkExtremeBoss(int mobId, int appearance, long leaveAtMillis, int hpPerMille,
-                                                   int durationMs) {
+    public static OutPacket monsterParkExtremeBoss(int appearance, int timedAppearances, long leaveAtMillis,
+                                                   int hpPerMille, int durationMs) {
         OutPacket outPacket = new OutPacket(OutHeader.MONSTER_PARK_EXTREME_BOSS);
-        outPacket.encodeInt(mobId);
         outPacket.encodeInt(appearance);
+        outPacket.encodeInt(timedAppearances);
         outPacket.encodeFT(net.swordie.ms.util.FileTime.fromEpochMillis(leaveAtMillis));
-        outPacket.encodeInt(0); // meaning not mapped
+        outPacket.encodeInt(0); // GMS sends 28 or 34 here; what it counts is unknown
         outPacket.encodeInt(hpPerMille);
         outPacket.encodeInt(durationMs);
         return outPacket;

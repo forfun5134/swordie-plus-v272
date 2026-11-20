@@ -49,7 +49,7 @@ public class SummonedFieldsGoldenTest {
         summon.setMoveAbility(MoveAbility.Stop);
         summon.setAssistType(AssistType.Attack);
         summon.setSummonTerm(15);
-        String expected = "8D0641420F004E28B500FB87D717040100000B000000E9FE5E010406000001010000000000010000"
+        String expected = "8E0641420F004E28B500FB87D717040100000B000000E9FE5E010406000001010000000000010000"
                 + "0000C8721F0000983A00000100000000000000000000000000000000000000000000000000FFFFFF"
                 + "FF000000000000";
         assertEquals(expected.toLowerCase(), hex(summon));
@@ -63,7 +63,7 @@ public class SummonedFieldsGoldenTest {
         summon.setMoveAbility(MoveAbility.Walk);
         summon.setAssistType(AssistType.AttackCounter);
         summon.setSummonTerm(660);
-        String expected = "8D0642420F00307A09005D782F00C80000000A000000680292FF0400000107010000000000010000"
+        String expected = "8E0642420F00307A09005D782F00C80000000A000000680292FF0400000107010000000000010000"
                 + "0000000000000020120A000100000000000000000000000000000000000000000000000000FFFFFF"
                 + "FF000000000000";
         assertEquals(expected.toLowerCase(), hex(summon));
@@ -78,7 +78,7 @@ public class SummonedFieldsGoldenTest {
         summon.setAssistType(AssistType.ExplosionAttack);
         summon.setSummonTerm(51);
         summon.setFlip(false);
-        String expected = "8D0643420F00429914001088D7172101"
+        String expected = "8E0643420F00429914001088D7172101"
                 + "00001E000000D500F0FF040000001201"
                 + "00000000000100000000000000000038"
                 + "C7000001010000000000000000000000"
@@ -96,7 +96,7 @@ public class SummonedFieldsGoldenTest {
         summon.setAssistType(AssistType.Attack);
         summon.setSummonTerm(51);
         summon.setFlip(false);
-        String expected = "8D0643420F00449914002488D7172101"
+        String expected = "8E0643420F00449914002488D7172101"
                 + "00001E000000D500F0FF040000010101"
                 + "00000000000100000000000000000038"
                 + "C7000001010000000000000000000000"
@@ -117,7 +117,7 @@ public class SummonedFieldsGoldenTest {
         summon.setCount(150);
         summon.setState(4);
         summon.setFlip(false);
-        String expected = "8D0641420F00D51DB50088E010092001000001000000240096000400000C07000000000000010000"
+        String expected = "8E0641420F00D51DB50088E010092001000001000000240096000400000C07000000000000010000"
                 + "00000000000000E80300000101000000000000000000000001960000000400000000000000000000"
                 + "0000000000FFFFFFFF00000000000004000000010000000100000002000000010000000300000001"
                 + "0000000400000001000000";
@@ -148,7 +148,7 @@ public class SummonedFieldsGoldenTest {
         summon.setMoveAbility(MoveAbility.Walk);
         summon.setAssistType(AssistType.None);
         summon.setSummonTermMs(8800);
-        String expected = "8D0644420F00182B0400C7EFB800C80000000A00000016006600040300010001000000000001000000"
+        String expected = "8E0644420F00182B0400C7EFB800C80000000A00000016006600040300010001000000000001000000"
                 + "000000000000602200000100000000000000000000000000000000000000000000000000FFFFFFFF000000000000";
         assertEquals(expected.toLowerCase(), hex(summon));
     }
@@ -164,7 +164,7 @@ public class SummonedFieldsGoldenTest {
         summon.setMovementDelay(60);
         summon.setSummonTermMs(20000);
         summon.setFlip(false);
-        String expected = "8D0645420F00E7F211005F78D700960000000100000060024BFF040D0008000100000000000100000000000000"
+        String expected = "8E0645420F00E7F211005F78D700960000000100000060024BFF040D0008000100000000000100000000000000"
                 + "0000900100003C000000204E00000101000000000000000000000000000000000000000000000000FFFFFFFF000000000000";
         assertEquals(expected.toLowerCase(), hex(summon));
     }

@@ -19,7 +19,7 @@ public class KannaActorGoldenTest {
 
     @Test
     public void teleportNextToSummoner() {
-        assertBytes("3E04 29D40F00 09 0E00 5A000000 4400 00004043 000030C2",
+        assertBytes("3F04 29D40F00 09 0E00 5A000000 4400 00004043 000030C2",
                 ActorPacket.userActorRpc(0x0FD429, 90, 68, KannaShikigamiAi.teleportArgs(new Position(192, -44))));
     }
 }

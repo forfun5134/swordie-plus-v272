@@ -167,7 +167,7 @@ public class AdeleTriggerHitTest {
     @Test
     public void theForgeWithSixSwords() {
         Assert.assertEquals("519E0109", forgeAttackWith(306));
-        Assert.assertEquals("3806" + "519E0109",
+        Assert.assertEquals("3906" + "519E0109",
                 PacketBytes.hex(UserLocal.aetherForgeAttack(Adele.CREATION_ATTACK_6_SWORDS)).replace(" ", ""));
     }
 

@@ -88,7 +88,7 @@ public class MoXuanQiProjectionGoldenTest {
                 new ForceAtomInfo(5, fae.getInc(), 44, 4, 98, 0, CREATE_TIME, 0, 0, new Position()));
         ForceAtom fa = new ForceAtom(CHAR_ID, fae, Collections.nCopies(4, MOB_ID),
                 MoXuan.SECRET_ART_QI_PROJECTION_ATTACK, infos);
-        assertBytes("58030041420F003C0000000104000000"
+        assertBytes("59030041420F003C0000000104000000"
                         + "A537D300A537D300A537D300A537D300"
                         + "63FB6F0A010200000000000000010000"
                         + "002B000000040000005E010000000000"

@@ -24,7 +24,7 @@ public class SecondAtomGoldenTest {
                 new SecondAtom(10000037, 105, 2, 1092278, 0, 161111002, 60, 300, 53, 4000, 53, 1, new Position(1279, 3), custom).withoutGroup(),
                 new SecondAtom(10000038, 117, 3, 1092278, 0, 161111002, 60, 300, -88, 4000, -88, 1, new Position(1177, 18), custom).withoutGroup(),
                 new SecondAtom(10000039, 117, 4, 1092278, 0, 161111002, 60, 300, 105, 4000, 105, 1, new Position(1128, 20), custom).withoutGroup());
-        assertBytes("7D04B6AA100005000000A39698000000"
+        assertBytes("7E04B6AA100005000000A39698000000"
                         + "00007500000000000000B6AA10000000"
                         + "00003C0000002C01000098FFFFFFDA5B"
                         + "9A090000000000000000A00F000098FF"
@@ -79,7 +79,7 @@ public class SecondAtomGoldenTest {
             atom.setFirstAngleStart(1);
             atoms.add(atom.special().inGroupOf(10000000, 1));
         }
-        assertBytes("7D0429D40F0004000000809698008096"
+        assertBytes("7E0429D40F0004000000809698008096"
                         + "98007B0000000000000029D40F008C97"
                         + "CC000000000068010000AB000000F268"
                         + "CD1D000000000100000088130000AB00"

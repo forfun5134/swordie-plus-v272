@@ -96,5 +96,5 @@ public class MobDiseasePinTest {
         }
     }
 
-    private static final String PIN = "6792 4473da18b90be162a47cbe8f038df78b17f00714cafb4bc16baa2e4f86795150";
+    private static final String PIN = "6792 b2cd6f2f8f37c211b1b4379980cd30392877ac1d7d1c8b1424198ea796ecfdb8";
 }

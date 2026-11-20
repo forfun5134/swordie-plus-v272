@@ -19,6 +19,7 @@ import net.swordie.orm.dao.SworDaoFactory;
 import javax.persistence.Entity;
 import javax.persistence.Table;
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 
@@ -34,12 +35,13 @@ public class Quest extends TrackedObject {
     private long id;
 
     private int QRKey;
-    private String customQrValue;
-    private String customQrExValue;
+    private volatile String customQrValue;
+    private volatile String customQrExValue;
 
     private QuestStatus status;
 
-    private List<QuestProgressRequirement> progressRequirements;
+    private volatile List<QuestProgressRequirement> progressRequirements;
+    private final Object requirementsLock = new Object();
 
     private FileTime completedTime;
 
@@ -88,10 +90,16 @@ public class Quest extends TrackedObject {
     }
 
     public List<QuestProgressRequirement> getProgressRequirements() {
-        if (progressRequirements == null) {
-            progressRequirements = getId() == 0 ? new ArrayList<>() : questProgressRequirementDao.byQuest(this);
+        List<QuestProgressRequirement> requirements = progressRequirements;
+        if (requirements != null) {
+            return requirements;
         }
-        return progressRequirements;
+        synchronized (requirementsLock) {
+            if (progressRequirements == null) {
+                progressRequirements = getId() == 0 ? new ArrayList<>() : questProgressRequirementDao.byQuest(this);
+            }
+            return progressRequirements;
+        }
     }
 
     /** Set by the quest manager's load, which reads every quest's requirements in one query. */
@@ -210,7 +218,7 @@ public class Quest extends TrackedObject {
         return customQrValue;
     }
 
-    public void setQrValue(String customQrValue) {
+    public synchronized void setQrValue(String customQrValue) {
         this.customQrValue = customQrValue;
     }
 
@@ -218,7 +226,7 @@ public class Quest extends TrackedObject {
         return customQrExValue;
     }
 
-    public void setQrValueEx(String customQrExValue) {
+    public synchronized void setQrValueEx(String customQrExValue) {
         this.customQrExValue = customQrExValue;
     }
 
@@ -247,14 +255,14 @@ public class Quest extends TrackedObject {
     }
 
 
-    public void convertQRValueToProperties() {
+    public synchronized void convertQRValueToProperties() {
         String val = getQRValue();
         String[] props = val.split(";");
         boolean any = false;
         for (String prop : props) {
             String[] keyVal = prop.split("=");
             if (keyVal.length == 2) {
-                getProperties().put(keyVal[0], keyVal[1]);
+                properties.put(keyVal[0], keyVal[1]);
                 any = true;
             }
         }
@@ -263,55 +271,102 @@ public class Quest extends TrackedObject {
         }
     }
 
-    public Map<String, String> getProperties() {
-        return properties;
+    /** A copy of the key map in its order; changes go through the setters below, which write the record back. */
+    public synchronized Map<String, String> getProperties() {
+        return Collections.unmodifiableMap(new LinkedHashMap<>(properties));
     }
 
-    public boolean hasProperty(String key) {
+    /** Puts the values in order and writes the record back. */
+    public synchronized void setProperties(Map<String, String> values) {
+        properties.putAll(values);
+        setQRValueToProperties();
+    }
+
+    /** The key map becomes exactly the values, and the record is written back. */
+    public synchronized void replaceProperties(Map<String, String> values) {
+        properties.clear();
+        properties.putAll(values);
+        setQRValueToProperties();
+    }
+
+    /** The record's own keys (keys only in the key map are dropped) with the values put over them, written back. */
+    public synchronized void putRecordKeys(Map<?, ?> values) {
+        properties.clear();
         convertQRValueToProperties();
-        return getProperties().keySet().contains(key);
-    }
-
-    public void setProperty(String key, String value) {
-        getProperties().put(key, value);
+        values.forEach((key, value) -> properties.put(String.valueOf(key), String.valueOf(value)));
         setQRValueToProperties();
     }
 
-    public void setProperty(String key, int value) {
-        getProperties().put(key, String.valueOf(value));
+    /** Removes the key and writes the record back if it was there. */
+    public synchronized boolean removeProperty(String key) {
+        if (properties.remove(key) == null) {
+            return false;
+        }
+        setQRValueToProperties();
+        return true;
+    }
+
+    public synchronized void removePropertiesIf(Predicate<String> key) {
+        properties.keySet().removeIf(key);
         setQRValueToProperties();
     }
 
-    public void setProperty(String key, long value) {
-        getProperties().put(key, String.valueOf(value));
+    /** Empties the key map only; the record keeps its value until the next write. */
+    public synchronized void clearProperties() {
+        properties.clear();
+    }
+
+    /** Empties the key map and sets the record to the value. */
+    public synchronized void resetRecord(String value) {
+        properties.clear();
+        setQrValue(value);
+    }
+
+    public synchronized boolean hasProperty(String key) {
+        convertQRValueToProperties();
+        return properties.keySet().contains(key);
+    }
+
+    public synchronized void setProperty(String key, String value) {
+        properties.put(key, value);
+        setQRValueToProperties();
+    }
+
+    public synchronized void setProperty(String key, int value) {
+        properties.put(key, String.valueOf(value));
+        setQRValueToProperties();
+    }
+
+    public synchronized void setProperty(String key, long value) {
+        properties.put(key, String.valueOf(value));
         setQRValueToProperties();
     }
 
     /** key=value pairs joined by ';' with none after the last, in GMS's key order (QuestRecordOrder). */
-    public void setQRValueToProperties() {
+    public synchronized void setQRValueToProperties() {
         StringJoiner joiner = new StringJoiner(";");
         List<String> keys = QuestRecordOrder.order(QuestRecordOrder.keysOf(getCustomQrValue()),
-                new ArrayList<>(getProperties().keySet()));
+                new ArrayList<>(properties.keySet()));
         for (String key : keys) {
-            joiner.add(key + "=" + getProperties().get(key));
+            joiner.add(key + "=" + properties.get(key));
         }
         setQrValue(joiner.toString());
     }
 
-    public String getProperty(String key) {
+    public synchronized String getProperty(String key) {
         convertQRValueToProperties();
-        String value = getProperties().get(key);
+        String value = properties.get(key);
         return value == null && keepsExBesideRecord() ? getPropertyEx(key) : value;
     }
 
-    public int getIntProperty(String key) {
+    public synchronized int getIntProperty(String key) {
         convertQRValueToProperties();
-        return Integer.parseInt(getProperties().getOrDefault(key, "0"));
+        return Integer.parseInt(properties.getOrDefault(key, "0"));
     }
 
-    public long getLongProperty(String key) {
+    public synchronized long getLongProperty(String key) {
         convertQRValueToProperties();
-        return Long.parseLong(getProperties().getOrDefault(key, "0"));
+        return Long.parseLong(properties.getOrDefault(key, "0"));
     }
 
     public boolean isCompletedToday() {
@@ -327,7 +382,7 @@ public class Quest extends TrackedObject {
         return "";
     }
 
-    public void convertQRExValueToPropertiesEx() {
+    public synchronized void convertQRExValueToPropertiesEx() {
         String val = getQRExValue();
         String[] props = val.split(";");
         for (String prop : props) {
@@ -338,33 +393,33 @@ public class Quest extends TrackedObject {
         }
     }
 
-    public Map<String, String> getPropertiesEx() {
-        return propertiesEx;
+    public synchronized Map<String, String> getPropertiesEx() {
+        return Collections.unmodifiableMap(new LinkedHashMap<>(propertiesEx));
     }
 
-    public boolean hasPropertyEx(String key) {
+    public synchronized boolean hasPropertyEx(String key) {
         convertQRExValueToPropertiesEx();
-        return getPropertiesEx().keySet().contains(key);
+        return propertiesEx.keySet().contains(key);
     }
 
-    public void setPropertyEx(String key, String value) {
-        getPropertiesEx().put(key, value);
+    public synchronized void setPropertyEx(String key, String value) {
+        propertiesEx.put(key, value);
         setQRExValueToPropertiesEx();
     }
 
-    public void setPropertyEx(String key, int value) {
-        getPropertiesEx().put(key, String.valueOf(value));
+    public synchronized void setPropertyEx(String key, int value) {
+        propertiesEx.put(key, String.valueOf(value));
         setQRExValueToPropertiesEx();
     }
 
-    public void setPropertyEx(String key, long value) {
-        getPropertiesEx().put(key, String.valueOf(value));
+    public synchronized void setPropertyEx(String key, long value) {
+        propertiesEx.put(key, String.valueOf(value));
         setQRExValueToPropertiesEx();
     }
 
-    public void setQRExValueToPropertiesEx() {
+    public synchronized void setQRExValueToPropertiesEx() {
         StringJoiner joiner = new StringJoiner(";");
-        getPropertiesEx().forEach((key, value) -> joiner.add(key + "=" + value));
+        propertiesEx.forEach((key, value) -> joiner.add(key + "=" + value));
         setQrValueEx(joiner.toString());
     }
 
@@ -381,24 +436,24 @@ public class Quest extends TrackedObject {
         return QuestConstants.is2QrQuest(getQRKey()) || keepsExBesideRecord() ? getQRExValue() : getQRValue();
     }
 
-    public void putPropertiesEx(Map<?, ?> values) {
+    public synchronized void putPropertiesEx(Map<?, ?> values) {
         convertQRExValueToPropertiesEx();
-        values.forEach((key, value) -> getPropertiesEx().put(String.valueOf(key), String.valueOf(value)));
+        values.forEach((key, value) -> propertiesEx.put(String.valueOf(key), String.valueOf(value)));
         setQRExValueToPropertiesEx();
     }
 
-    public String getPropertyEx(String key) {
+    public synchronized String getPropertyEx(String key) {
         convertQRExValueToPropertiesEx();
-        return getPropertiesEx().getOrDefault(key, null);
+        return propertiesEx.getOrDefault(key, null);
     }
 
-    public int getIntPropertyEx(String key) {
+    public synchronized int getIntPropertyEx(String key) {
         convertQRExValueToPropertiesEx();
-        return Integer.parseInt(getPropertiesEx().getOrDefault(key, "0"));
+        return Integer.parseInt(propertiesEx.getOrDefault(key, "0"));
     }
 
-    public long getLongPropertyEx(String key) {
+    public synchronized long getLongPropertyEx(String key) {
         convertQRExValueToPropertiesEx();
-        return Long.parseLong(getPropertiesEx().getOrDefault(key, "0"));
+        return Long.parseLong(propertiesEx.getOrDefault(key, "0"));
     }
 }

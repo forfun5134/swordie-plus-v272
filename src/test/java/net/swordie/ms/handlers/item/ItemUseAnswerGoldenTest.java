@@ -118,7 +118,7 @@ public class ItemUseAnswerGoldenTest {
 
         assertEquals(3, sent.size());
         assertBytes("A400 01 00 01 0000000000000000 00 00", sent.get(0));
-        assertBytes("2606", sent.get(1));
+        assertBytes("2706", sent.get(1));
         assertBytes("B100 FFFFFFFF", sent.get(2));
         assertFalse(chr.answerPendingItemUse());
     }

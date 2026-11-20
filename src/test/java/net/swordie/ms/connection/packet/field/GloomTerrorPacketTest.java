@@ -17,21 +17,21 @@ public class GloomTerrorPacketTest {
 
     @Test
     public void deathInTerrorCarriesTheCharacter() {
-        assertEquals("AD08" + "41420F00", hex(GloomFieldPacket.terrorDeath(CHAR)));
+        assertEquals("AE08" + "41420F00", hex(GloomFieldPacket.terrorDeath(CHAR)));
     }
 
     @Test
     public void gaugeAfterAHitOutsideTerror() {
-        assertEquals("AC08" + "000C030000E8030000", hex(GloomFieldPacket.gloomGaugeUpdate(false, 780, 1000)));
+        assertEquals("AD08" + "000C030000E8030000", hex(GloomFieldPacket.gloomGaugeUpdate(false, 780, 1000)));
     }
 
     @Test
     public void gaugeDrainingInTerror() {
-        assertEquals("AC08" + "01BB030000E8030000", hex(GloomFieldPacket.gloomGaugeUpdate(true, 955, 1000)));
+        assertEquals("AD08" + "01BB030000E8030000", hex(GloomFieldPacket.gloomGaugeUpdate(true, 955, 1000)));
     }
 
     @Test
     public void terrorRunOutCarriesTheCharacter() {
-        assertEquals("AE08" + "41420F00", hex(GloomFieldPacket.terrorSurvived(CHAR)));
+        assertEquals("AF08" + "41420F00", hex(GloomFieldPacket.terrorSurvived(CHAR)));
     }
 }

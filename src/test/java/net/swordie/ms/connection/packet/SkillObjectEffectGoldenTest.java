@@ -9,16 +9,16 @@ public class SkillObjectEffectGoldenTest {
 
     @Test
     public void callOfUnity() {
-        assertBytes("EE04 6B 30B78202", UserPacket.effect(Effect.skillObjectEffect(42121008)));
+        assertBytes("EF04 6B 30B78202", UserPacket.effect(Effect.skillObjectEffect(42121008)));
     }
 
     @Test
     public void orderStandby() {
-        assertBytes("EE04 6B 1D908202", UserPacket.effect(Effect.skillObjectEffect(42111005)));
+        assertBytes("EF04 6B 1D908202", UserPacket.effect(Effect.skillObjectEffect(42111005)));
     }
 
     @Test
     public void heirOfTheDivine() {
-        assertBytes("EE04 6B 901E700A 01 01 00", UserPacket.effect(Effect.moXuanEffect(175120016, 1, 1, 0)));
+        assertBytes("EF04 6B 901E700A 01 01 00", UserPacket.effect(Effect.moXuanEffect(175120016, 1, 1, 0)));
     }
 }

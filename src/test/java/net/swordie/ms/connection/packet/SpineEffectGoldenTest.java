@@ -29,12 +29,12 @@ public class SpineEffectGoldenTest {
 
     @Test
     public void odiumTagStateHidden() {
-        assertBytes("A503 01000000 0300 6F6666 00 00 00000000", MapLoadable.tagState("off", false, 0));
+        assertBytes("A603 01000000 0300 6F6666 00 00 00000000", MapLoadable.tagState("off", false, 0));
     }
 
     @Test
     public void tagStateShown() {
-        assertBytes("A503 01000000 0B00 6C69676874537072696E67 01 00 00000000",
+        assertBytes("A603 01000000 0B00 6C69676874537072696E67 01 00 00000000",
                 MapLoadable.tagState("lightSpring", true, 0));
     }
 }

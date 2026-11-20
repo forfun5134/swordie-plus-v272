@@ -96,7 +96,7 @@ public class RuneUseUnlockTest {
         }
         assertTrue("no RUNE_STONE_SKILL_ACK", ack >= 0 && ack + 1 < sent.size());
         // gms-1111-v272-1111-night 2234 Channel 1 23:01:53.086: SKILL_ACK 05 00000000, then STAT_CHANGED 01 00 01 ...
-        assertBytes("6A050500000000", sent.get(ack));
+        assertBytes("6B050500000000", sent.get(ack));
         assertBytes("A40001000100000000000000000000", sent.get(ack + 1));
         assertEquals(OutHeader.STAT_CHANGED.getValue(), sent.get(ack + 1).getHeader());
     }

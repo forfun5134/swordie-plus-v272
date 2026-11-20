@@ -47,7 +47,6 @@ public class CharacterDataDefaultsTest {
     @Test
     public void recordsWithTheNoDateTime() {
         assertBytes("00000000" + NO_DATE + "00000000", written(CharacterDataDefaults.TIMED_COUNTER));
-        assertBytes(zeros(8) + "2800", written(CharacterDataDefaults.BYTE_LISTS_56));
         assertBytes("0100" + "01000000" + zeros(8) + NO_DATE + zeros(4), written(CharacterDataDefaults.NO_DATE_BLOCK));
         OutPacket rank = new OutPacket();
         CharacterDataDefaults.writeTimedRank(rank, 0x00C712AE);

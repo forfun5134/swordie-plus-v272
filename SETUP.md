@@ -13,7 +13,7 @@ Already running a 271.5 server? Set v272 up next to it with these steps, then se
   with it too.
 - **MySQL 8**. [MySQL Community Server](https://dev.mysql.com/downloads/mysql/). Write down the root password you
   pick during the install.
-- **MapleStory v272.2 from Steam** (Steam build 26628373). The server reads its game data from that version.
+- **MapleStory v272.3 from Steam** (Steam build 26758903). The server reads its game data from that version.
 - **About 8 GB of free memory** for the server.
 
 ## 1. Get the code
@@ -27,10 +27,10 @@ Explorer, click the address bar, type `cmd` and press Enter.
 ## 2. The game data
 
 The server is v272 and the game has to match it exactly. Install MapleStory from Steam; if Steam has already
-moved on to a newer version, get build 26628373 from the Steam console (Windows + R, `steam://open/console`):
+moved on to a newer version, get build 26758903 from the Steam console (Windows + R, `steam://open/console`):
 
 ```
-download_depot 216150 216151 5738747232705738790
+download_depot 216150 216151 7536789195552759604
 ```
 
 The launcher can also download that exact build for players with steamcmd.
@@ -247,11 +247,11 @@ account they're logged in with, so there's always at least one admin.
 ## 10. Players connecting
 
 Players install the same v272 game and use the launcher from
-[swordie-plus-launcher](https://gitlab.com/agentshawnx/swordie-plus-launcher-v271), version 0.7.1 or newer,
+[swordie-plus-launcher](https://gitlab.com/agentshawnx/swordie-plus-launcher-v271), version 0.8.1 or newer,
 pointed at your server's address. It logs in through the web API on port 3000 and starts the game. The client hook
 that sends the game to your server instead of Nexon's isn't part of either repo. Older launchers are for the first v272 build or the v271.5 game.
 
-Players who also play on a 271.5 server: Steam only keeps one MapleStory, so once it's on 272.2 it isn't 271.5
+Players who also play on a 271.5 server: Steam only keeps one MapleStory, so once it's on 272.3 it isn't 271.5
 anymore. They keep a separate copy of the 271.5 game for the 271.5 launcher (a copy of the folder made before Steam
 updates, or **Get the server's build** in that launcher), and Steam's own folder stays on 272. The steps are in the
 launcher's README, "Playing 271.5 and 272 side by side".
@@ -331,7 +331,7 @@ over. In `database.properties`, change the database name in `url` to `swordie272
 your 271.5 one stays as it is. Then:
 
 - Copy the v272 game data into `wz` (step 2) and delete `dat`, since it was built from the v271.5 game.
-- Your players need the v272.2 game and launcher 0.7.1 or newer (step 10).
+- Your players need the v272.3 game and launcher 0.8.1 or newer (step 10).
 - Your players can come along. Open `docs\transfer-from-271.html` in a browser: it copies the whole 271.5 database
   (every user, account and character) into the v272 one with `mysqldump`, `mysql` and `sql\transfer\from-271.sql`,
   which checks both databases first and stops if v272 already has players. It never changes your 271.5 database.

@@ -19,13 +19,13 @@ public class CashLockerMoveV272Test {
         Item item = Mockito.mock(Item.class);
         Mockito.when(item.getBagIndex()).thenReturn(3);
         // type 0x25, exclusive request, slot 3, (item), no SNs, no bonus item, the v272 byte
-        assertBytes("C00A 25 01 0300 00000000 00 00", CCashShop.resMoveLtoSDone(item));
+        assertBytes("C10A 25 01 0300 00000000 00 00", CCashShop.resMoveLtoSDone(item));
     }
 
     @Test
     public void inventoryToLockerEndsWithTheV272Byte() {
         CashItemInfo cii = Mockito.mock(CashItemInfo.class);
         // type 0x27, no extra item, (locker entry), the v272 byte
-        assertBytes("C00A 27 00 00", CCashShop.resMoveStoLDone(cii, null));
+        assertBytes("C10A 27 00 00", CCashShop.resMoveStoLDone(cii, null));
     }
 }

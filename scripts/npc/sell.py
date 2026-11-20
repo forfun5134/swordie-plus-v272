@@ -1,9 +1,10 @@
 # @sell: selling items for mesos, and nothing else (Miss Richfield speaks; talking to her opens the Meso Market
 # window, see NpcHandler). Sold items go to the shops' buyback list (the last 60), so a mistake can be bought back from any NPC
 # shop.
-# Kept, never sold: equips with scrolls or Star Force applied, quest items, and cash items a shop wouldn't buy (pets,
-# no sell price, notSale); the Cash and Decoration tabs sell the rest, as in a shop. Bags that hold items
-# are kept too, as selling one would lose what's inside. Everything else sells, Unique/Legendary potential included.
+# Kept, never sold: items locked in place, equips with scrolls or Star Force applied, quest items, items a shop
+# wouldn't buy (notSale), and cash items with no sell price or pets; the Cash and Decoration tabs sell the rest, as
+# in a shop. Bags that hold items are kept too, as selling one would lose what's inside. Everything else sells,
+# Unique/Legendary potential included.
 # Elsewhere: unequipping is in @upgrades, Platinum Scissors of Karma at Ari (NX shop), clearing out the Cash Shop
 # storage in @menu > Storage & inventory, and taking items out of storage in the storage itself (@menu > Storage &
 # inventory > Open my storage).
@@ -48,6 +49,8 @@ def kept_reason(item):
         return "spell traces"
     if item.getPowerCrystalInfo() is not None:
         return "Power Crystal"
+    if item.isPositionLocked():
+        return "locked"
     if item.isCash():
         info = None if ItemConstants.isEquip(item_id) else ItemData.getItemInfoByID(item_id)
         if ItemConstants.isPet(item_id) or price_of(item) <= 0 or (info is not None and info.isNotSale()):
@@ -55,8 +58,9 @@ def kept_reason(item):
     if item.isBagItemOwner():
         return "bag"
     if ItemConstants.isEquip(item_id):
-        if ItemConstants.isSecondary(item_id):
-            return "class secondary weapon"
+        info = ItemData.getEquipInfoById(item_id)
+        if info is not None and info.isNotSale():
+            return "not for sale"
         if item.getCuc() > 0 or item.getChuc() > 0:
             return "scrolled or Star Forced"
     else:
@@ -173,7 +177,7 @@ def sell(items, what):
     if len(sellable) == 0:
         text = "There's nothing to sell in {}.".format(what)
         if len(kept) > 0:
-            text += "\r\n\r\nKept (scrolled, Star Forced, quest or cash items):\r\n" + icons(kept)
+            text += "\r\n\r\nKept (locked, scrolled, Star Forced, quest, not-for-sale or cash items):\r\n" + icons(kept)
         sm.sendNext(text + cash_note(kept))
         return False
     total = sum(price_of(i) for i in sellable)

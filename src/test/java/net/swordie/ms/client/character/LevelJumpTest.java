@@ -107,7 +107,7 @@ public class LevelJumpTest {
         assertEquals(1, levelRaises());
         assertTrue(toSelf.isEmpty());
         assertEquals(1, toOthers.size());
-        assertBytes("B304" + "20010000" + "00" + "FFFFFFFF", toOthers.get(0));
+        assertBytes("B404" + "20010000" + "00" + "FFFFFFFF", toOthers.get(0));
     }
 
     @Test

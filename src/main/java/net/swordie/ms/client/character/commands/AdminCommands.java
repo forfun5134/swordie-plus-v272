@@ -937,9 +937,7 @@ public class AdminCommands {
             JobEnum job = JobEnum.getJobById(id);
             if (job != null) {
                 chr.setJob(id);
-                if (JobConstants.isDualBlade(id)) {
-                    chr.getAvatarData().getCharacterStat().setSubJob(1);
-                }
+                JobPathModule.followJob(chr);
                 Map<Stat, Object> stats = new HashMap<>();
                 stats.put(Stat.job, id);
                 chr.write(WvsContext.statChanged(chr, stats, chr.getAvatarData().getCharacterStat().getSubJob()));

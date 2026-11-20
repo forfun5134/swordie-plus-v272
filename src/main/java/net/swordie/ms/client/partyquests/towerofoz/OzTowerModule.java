@@ -178,8 +178,7 @@ public class OzTowerModule {
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(qOzPoints)));
 
         // clear properties -> rewards have been given.
-        qOzRewards.getProperties().clear();
-        qOzRewards.setQrValue("");
+        qOzRewards.resetRecord("");
 
         chr.write(WvsContext.towerResultUIOpen(floorReached, duration, ozPoints, exp, rewardItemId, rewardItemQuantity));
     }

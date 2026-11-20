@@ -252,8 +252,9 @@ public final class HeroicMonsterCollection {
         if(scalar(c,"SELECT COUNT(*) FROM characters WHERE id=? AND questmanager=? FOR UPDATE",chr.getId(),manager.getId())!=1)throw new SQLException("Bloom quest owner mismatch");
         var record=new Quest(18822,QuestStatus.Started);
         var previous=manager.getQuestById(18822);
-        if(previous!=null){record.setQrValue(previous.getCustomQrValue());record.convertQRValueToProperties();record.getProperties().putAll(previous.getProperties());}
-        record.setProperty("q7269","register");
+        var values=new LinkedHashMap<String,String>();
+        if(previous!=null){record.setQrValue(previous.getCustomQrValue());record.convertQRValueToProperties();values.putAll(record.getProperties());values.putAll(previous.getProperties());}
+        values.put("q7269","register");record.replaceProperties(values);
         var completed=new Quest(7269,QuestStatus.Completed);completed.setCompletedTime(FileTime.fromEpochMillis(ResetClock.millis()));
         quests.add(record);quests.add(completed);
         for(var quest:quests)new net.swordie.orm.dao.BeginnerRewardClaimDao().completeQuest(c,manager.getId(),quest);

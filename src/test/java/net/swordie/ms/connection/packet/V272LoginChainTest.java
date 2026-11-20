@@ -27,10 +27,10 @@ public class V272LoginChainTest {
     private static final byte[] SEND_IV = {(byte) 0xAD, 0x66, 0x5B, 0x1A};
     private static final byte[] RECV_IV = {(byte) 0xD8, 0x55, (byte) 0x81, 0x70};
     private static final String LOGIN_HELLO = "3200100103003"
-            + "23A30AD665B1AD855817008000110010300323A30AD665B1AD855817008426A0000426A000000000000010005" + "00";
+            + "33A30AD665B1AD855817008000110010300333A30AD665B1AD855817008436A0000436A000000000000010005" + "00";
     private static final byte[] CHANNEL_SEND_IV = {(byte) 0xBC, 0x15, (byte) 0xE5, 0x00};
     private static final byte[] CHANNEL_RECV_IV = {(byte) 0x99, 0x11, 0x41, 0x02};
-    private static final String CHANNEL_HELLO_BEFORE_ITS_TYPE = "0F00100101003" + "2BC15E5009911410208";
+    private static final String CHANNEL_HELLO_BEFORE_ITS_TYPE = "0F00100101003" + "3BC15E5009911410208";
     private static final int GMS_JOB_VALUES_LENGTH = 119;
     private static final int JOB_SLOTS = 39;
     private static final int LETHE_SLOT = 32;

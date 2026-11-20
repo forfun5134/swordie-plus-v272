@@ -12,18 +12,18 @@ public class UserBonusAttackRequestClientOrderTest {
 
     @Test
     public void afterimageShockEndsWithAByteAfterItsIntInV272ClientOrderStaticOnly() {
-        assertBytes("8205 7DAFD717 00000000 01 00000000 00000000 00000000 00", UserLocal.userBonusAttackRequest(Blaster.AFTERIMAGE_SHOCK_3));
+        assertBytes("8305 7DAFD717 00000000 01 00000000 00000000 00000000 00", UserLocal.userBonusAttackRequest(Blaster.AFTERIMAGE_SHOCK_3));
     }
 
     @Test
     public void thousandBlossomFlurryExKeepsItsOneIntInV272ClientOrderStaticOnly() {
-        assertBytes("8205 8CAFD717 00000000 01 00000000 00000000 00000000", UserLocal.userBonusAttackRequest(Ren.THOUSAND_BLOSSOM_FLURRY_EX));
+        assertBytes("8305 8CAFD717 00000000 01 00000000 00000000 00000000", UserLocal.userBonusAttackRequest(Ren.THOUSAND_BLOSSOM_FLURRY_EX));
     }
 
     @Test
     public void thousandBlossomFlurryExCarriesTheTriggeringAttackLikeGmsV272() {
         // 272 End Bosses.txt 18:36:20.426, after the HEXA Plum Blossom Sword: Storm (161141000) attack at 18:36:20.368
-        assertBytes("8205 8CAFD717 01000000 00 00000000 00000000 2B258E00 00000000 08D19A09",
+        assertBytes("8305 8CAFD717 01000000 00 00000000 00000000 2B258E00 00000000 08D19A09",
                 UserLocal.userBonusAttackRequestFrom(Ren.THOUSAND_BLOSSOM_FLURRY_EX, List.of(0x008E252B),
                         Ren.HEXA_PLUM_BLOSSOM_SWORD_STORM));
     }

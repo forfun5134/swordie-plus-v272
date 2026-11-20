@@ -11,6 +11,7 @@ import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.jobs.Job;
+import net.swordie.ms.client.jobs.SkillBuffs;
 import net.swordie.ms.client.party.Party;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.ServerSettings;
@@ -582,8 +583,10 @@ public class Lynn extends Job implements ActorOwner {
                 focusHeal(si, skillId, slv);
                 break;
             case NATURE_PROVIDENCE:
+                SkillBuffs.giveIndieBuff(tsm, skillId, slv);
+                break;
             case AURA_OF_DESTINY:
-                net.swordie.ms.client.jobs.SkillBuffs.giveIndieBuff(chr, skillId, slv);
+                SkillBuffs.giveIndieBuff(chr, skillId, slv);
                 break;
             case HEROS_WILL:
                 tsm.removeAllDebuffs();

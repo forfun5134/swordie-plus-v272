@@ -8,7 +8,7 @@ import java.util.Arrays;
  * @author Asura
  */
 public enum EmoticonType { // Acts as both Request & Result
-    UnlockGroupChatSlot(0),
+    AddGroup(0), // a group in a tab slot (272 0x1460a2a70: short slot, int group, emoticon list)
     MoveEmoticonGroup(1),
     Unk2(2),
     Unk3(3),

@@ -25,9 +25,9 @@ public class SummonedAssistAttackRequestTest {
     @Test public void condemnationRequestIncludesTheMissingSkillOverride() {
         // The reported crash frame was this one without the last four zero bytes.
         var packet = Summoned.summonedAssistAttackRequest(summon(), 0);
-        assertBytes("a406 14000000 b3420f00 00000000 00000000", packet);
+        assertBytes("a506 14000000 b3420f00 00000000 00000000", packet);
         var reader = ByteBuffer.wrap(packet.getData()).order(ByteOrder.LITTLE_ENDIAN);
-        assertEquals(1700, Short.toUnsignedInt(reader.getShort()));
+        assertEquals(1701, Short.toUnsignedInt(reader.getShort()));
         assertEquals(20, reader.getInt());
         assertEquals(1000115, reader.getInt());
         assertEquals(0, reader.getInt()); // use default attack action
@@ -37,7 +37,7 @@ public class SummonedAssistAttackRequestTest {
 
     @Test public void nonDefaultActionsKeepTheirOwnField() {
         // Ho Young also uses this shared packet builder with an explicit action.
-        assertBytes("a406 14000000 b3420f00 0b000000 00000000",
+        assertBytes("a506 14000000 b3420f00 0b000000 00000000",
                 Summoned.summonedAssistAttackRequest(summon(), 11));
     }
 }

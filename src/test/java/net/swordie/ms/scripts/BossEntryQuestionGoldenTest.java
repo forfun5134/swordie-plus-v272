@@ -20,7 +20,7 @@ import static org.junit.Assert.assertFalse;
 /** The waiting rooms' entry question against GMS v272 (first int scrubbed: GMS numbers the dialog itself). */
 public class BossEntryQuestionGoldenTest {
 
-    private static final String HEAD = "AC09 00000000 ";
+    private static final String HEAD = "AD09 00000000 ";
     private static final String QUESTION = "236223653C426F737320426174746C65204D617020456E7472793E236E236B0D0A0D0A"
             + "45766572797468696E672069732072656164792E20236B236E446F20796F752077616E7420746F20626567696E2074686520";
     private static final int ADOBIS = 3007011;

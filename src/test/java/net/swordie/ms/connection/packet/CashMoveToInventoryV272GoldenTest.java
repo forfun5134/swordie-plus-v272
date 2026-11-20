@@ -20,7 +20,7 @@ public class CashMoveToInventoryV272GoldenTest {
                 InvType.CASH, true, Item.Type.ITEM);
         item.setId(SN);
         item.setQuantity(1);
-        assertBytes("C00A 25 01 05 00 02 BE 23 50 00 01 F3 33 0F 00 00 00 00 00 10 CA A2 D3 1F 7E DD 01 FF FF FF FF 00 01 00"
+        assertBytes("C10A 25 01 05 00 02 BE 23 50 00 01 F3 33 0F 00 00 00 00 00 10 CA A2 D3 1F 7E DD 01 FF FF FF FF 00 01 00"
                 + " 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
                 CCashShop.resMoveLtoSDone(item));
     }

@@ -47,7 +47,7 @@ public class AndroidV272GoldenTest {
 
     @Test
     public void createdWithNoEquips() {
-        String gms = "680463D1D0004D01000054053A00040000720C0000" + INFO + EMPTY_RECORD.repeat(14) + "00000000";
+        String gms = "690463D1D0004D01000054053A00040000720C0000" + INFO + EMPTY_RECORD.repeat(14) + "00000000";
         assertEquals(withoutIntAfterFoothold(gms),
                 withoutIntAfterFoothold(PacketBytes.hex(AndroidPacket.created(android())).replace(" ", "")));
     }

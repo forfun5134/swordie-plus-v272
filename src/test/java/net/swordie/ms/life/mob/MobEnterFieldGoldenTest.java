@@ -27,7 +27,7 @@ import static org.mockito.Mockito.when;
 public class MobEnterFieldGoldenTest {
 
     private static final int EXPIRY_TICK_MS = 500;
-    private static final String OPCODE = "B906";
+    private static final String OPCODE = "BA06";
 
     private record Entry(int template, int objectId, int x, int y, byte moveAction, int foothold, long hp, int expiry) {
     }
@@ -73,7 +73,7 @@ public class MobEnterFieldGoldenTest {
             + "00000000" + "00000000" + "00000000" + "00000000" + "FFFFFFFF" + "00000000" + "FFFFFFFF" + "00" + "00" + "00"
             + "00000000" + "64000000" + "FFFFFFFF" + "00".repeat(46);
     private static final String V272_AFTER_CONTROLLER = "00".repeat(14);
-    private static final String V272_ENTER_HEAD = "B906" + "00";
+    private static final String V272_ENTER_HEAD = "BA06" + "00";
     private static final String V272_ENTER_NAME = "0A006D5061726B343037305F";
     private static final String EMPTY_NAME = "0000";
     private static final String V272_OBJECT_ID = "C3E43E00";
@@ -100,7 +100,7 @@ public class MobEnterFieldGoldenTest {
     /** GMS v272, the same monster handed to the player to control. */
     @Test
     public void controllerChangeMatchesGmsV272() {
-        String gms = "C506" + "01" + V272_OBJECT_ID + V272_FROM_CALC_INDEX_TO_CONTROLLER + "4DF3C600"
+        String gms = "C606" + "01" + V272_OBJECT_ID + V272_FROM_CALC_INDEX_TO_CONTROLLER + "4DF3C600"
                 + V272_AFTER_CONTROLLER;
         Assert.assertEquals(gms, packet(V272_MONSTER, withoutStatBlock(), 0x00C6F34D, ALREADY_THERE,
                 mob -> MobPool.changeController(mob, false, true)));
@@ -172,7 +172,7 @@ public class MobEnterFieldGoldenTest {
     /** GMS v272, gms-1111-v272-1111-night 2234 Channel 1 22:57:59.611: the Explorer spirit enters with its map's name first. */
     @Test
     public void storyMonsterEntersWithItsMapTag() {
-        String gmsHead = "B906" + "00" + "0D006C657468655F73746F7279345F" + "E1138C00" + "01" + "76EB8300";
+        String gmsHead = "BA06" + "00" + "0D006C657468655F73746F7279345F" + "E1138C00" + "01" + "76EB8300";
         String ours = packet(new Entry(8645494, 0x008C13E1, 150, 1, (byte) 2, 163, 20000L, 0), withoutStatBlock(), 0,
                 ALREADY_THERE, mob -> {
                     mob.setEnterTag(MobEnterTags.forField(993299780));

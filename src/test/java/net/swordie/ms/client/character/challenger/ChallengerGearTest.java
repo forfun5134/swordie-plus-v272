@@ -46,7 +46,7 @@ public class ChallengerGearTest {
     /** 20:47:46.899: the second update's gain effect, the three totems, the Pink Holy Cup and the Lethe's quill. */
     @Test
     public void theSecondGainEffect() {
-        assertBytes("EE04" + "0805" + "9F58120001000000" + "00" + "A058120001000000" + "00" + "A158120001000000" + "00"
+        assertBytes("EF04" + "0805" + "9F58120001000000" + "00" + "A058120001000000" + "00" + "A158120001000000" + "00"
                         + "6CBB110001000000" + "00" + "3C561A0001000000" + "00" + "FFFFFFFF",
                 UserPacket.effect(Effect.gainQuestItem(List.of(new Tuple<>(1202335, 1), new Tuple<>(1202336, 1),
                         new Tuple<>(1202337, 1), new Tuple<>(1162092, 1), new Tuple<>(1726012, 1)))));

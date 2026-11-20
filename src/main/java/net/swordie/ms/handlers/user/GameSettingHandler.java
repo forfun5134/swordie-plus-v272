@@ -18,6 +18,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -193,23 +194,25 @@ public class GameSettingHandler {
             return;
         }
         q.convertQRValueToProperties();
+        Map<String, String> saved = q.getProperties();
+        Map<String, String> kept = new LinkedHashMap<>(saved);
         Quest defaults = new Quest();
         defaults.setQrValue(QuestConstants.OVERAL_SETTING_DEFAULT);
         List<String> reset = new ArrayList<>();
         LIMITS.get().getOrDefault(QuestConstants.OVERAL_SETTING, Map.of()).forEach((name, max) -> {
-            String value = q.getProperties().get(name);
+            String value = saved.get(name);
             if (value == null || canSave(value, max)) {
                 return;
             }
             reset.add(name + "=" + value);
-            q.getProperties().remove(name);
+            kept.remove(name);
             String def = defaults.getProperty(name);
             if (def != null) {
-                q.getProperties().put(name, def);
+                kept.put(name, def);
             }
         });
         if (!reset.isEmpty()) {
-            q.setQRValueToProperties();
+            q.replaceProperties(kept);
             log.info(String.format("Settings character %d can't have saved were reset: %s", chr.getId(),
                     String.join(";", reset)));
         }

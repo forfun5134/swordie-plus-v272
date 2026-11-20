@@ -27,16 +27,16 @@ public class FieldEntryStatesGoldenTest {
             "0C 01 0D000000 00000000 00000000 0000000000000000 01 01",
             "0C 01 0F000000 00000000 00000000 0000000000000000 01 01",
             "0C 01 10000000 00000000 00000000 0000000000000000 01 01",
-            "81 03 9E04000000",
-            "81 03 6C07000000",
-            "81 03 0705000000",
-            "81 03 8E04000000",
-            "81 03 2A05000000",
-            "81 03 9304000000",
-            "81 03 9704000000",
-            "82 03 0000000000",
-            "82 03 0100000000",
-            "82 03 0300000000",
+            "82 03 9E04000000",
+            "82 03 6C07000000",
+            "82 03 0705000000",
+            "82 03 8E04000000",
+            "82 03 2A05000000",
+            "82 03 9304000000",
+            "82 03 9704000000",
+            "83 03 0000000000",
+            "83 03 0100000000",
+            "83 03 0300000000",
     };
 
     @Test
@@ -61,11 +61,11 @@ public class FieldEntryStatesGoldenTest {
                     + "D7C2C404D8C2C404D9C2C404DAC2C404DBC2C404DCC2C404DFC2C404EBC2C404ECC2C404EDC2C404EEC2C404EFC2C404"
                     + "01C3C4041EC3C4041FC3C40420C3C40424C3C40445C3C40461C3C40402C4C4041BC4C40433C4C40434C4C40435C4C404"
                     + "36C4C40437C4C404",
-            "BC 0A 00",
-            "AD 03 0000000000",
-            "AE 03 00000000",
-            "A3 0A 00000000",
-            "F7 03 00000000",
+            "BD 0A 00",
+            "AE 03 0000000000",
+            "AF 03 00000000",
+            "A4 0A 00000000",
+            "F8 03 00000000",
             "2F 02 B3247D3F 3100 00 00000000 F53715F8 00000000 01 AB07 00 0000 01",
             "2F 02 B3247D3F 3100 01 00000000 F53715F8 00000000 01 AB07 01 0000 02",
             "2F 02 B3247D3F 3100 02 00000000 F53715F8 00000000 01 AB07 02 0000 03",
@@ -115,14 +115,14 @@ public class FieldEntryStatesGoldenTest {
         order.verify(tsm).resetOnClient(CharacterTemporaryStat.MobZoneState);
         ArgumentCaptor<OutPacket> sent = ArgumentCaptor.forClass(OutPacket.class);
         order.verify(chr).write(sent.capture());
-        PacketBytes.assertBytes("CE 05 00000000", sent.getValue());
-        PacketBytes.assertBytes("CE 05 00000000", FieldPacket.unkLocalInt1486());
+        PacketBytes.assertBytes("CF 05 00000000", sent.getValue());
+        PacketBytes.assertBytes("CF 05 00000000", FieldPacket.unkLocalInt1486());
     }
 
     /** v272 Lethe up to 250.txt 20:25:03.287, the answer to the client's In 1414 after the field loaded. */
     @Test
     public void fieldTagValuesAnswerTheFieldLoadedNoticeAsOnGms() {
-        PacketBytes.assertBytes("31 03 00000000", FieldPacket.fieldTagIntInit(Map.of()));
+        PacketBytes.assertBytes("32 03 00000000", FieldPacket.fieldTagIntInit(Map.of()));
     }
 
     @Test
@@ -133,7 +133,7 @@ public class FieldEntryStatesGoldenTest {
         ArgumentCaptor<OutPacket> sent = ArgumentCaptor.forClass(OutPacket.class);
         Mockito.verify(chr).write(sent.capture());
         String hex = PacketBytes.hex(sent.getValue()).replace(" ", "");
-        Assert.assertTrue(hex, hex.startsWith("C605"));
+        Assert.assertTrue(hex, hex.startsWith("C705"));
         Assert.assertTrue(hex, hex.endsWith("010000001B1E0000"));
         Assert.assertEquals(2 + 8 + 4 + 4, hex.length() / 2);
     }

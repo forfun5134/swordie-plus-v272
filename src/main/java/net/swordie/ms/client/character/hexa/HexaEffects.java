@@ -10,6 +10,8 @@ import net.swordie.ms.constants.ServerRates;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.life.drop.DropInfo;
 import net.swordie.ms.loaders.HexaCoreData;
+import net.swordie.ms.world.HeroicRules;
+import net.swordie.ms.world.WorldType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +45,10 @@ public final class HexaEffects {
     public static final int FRAGMENT_DROP_CHANCE = 30; // hardcode-ok
     public static final int FAINT_ENERGY_ITEM = 2636420;
     public static final int FRAGMENT_ITEM = 4009547;
+    /** Item.wz Etc 04009550: the Sol Erda Fragment with no trade limit (04009547 is tradable within the account) */
+    public static final int TRADABLE_FRAGMENT_ITEM = 4009550;
+    /** Map.wz String: the Geardock maps are 410013700-410013725 */
+    private static final int GEARDOCK_FIELD_BLOCK = 4_100_137;
 
     private HexaEffects() {
     }
@@ -166,6 +172,11 @@ public final class HexaEffects {
         return fieldId / 1_000_000 == 410;
     }
 
+    /** GMS 272.3: the fragments Geardock drops in an Interactive world are tradable. */
+    static int fragmentItem(WorldType type, int fieldId) {
+        return !type.isHeroic() && fieldId / 100 == GEARDOCK_FIELD_BLOCK ? TRADABLE_FRAGMENT_ITEM : FRAGMENT_ITEM;
+    }
+
     /**
      * Lv. 260+ monsters in Grandis drop Faint Sol Erda Energy (picked up straight into the gauge) and now and then a
      * Sol Erda Fragment, for a killer who has the 6th job. Both go through the drop rate; the energy also through the
@@ -186,7 +197,8 @@ public final class HexaEffects {
         }
         int fragmentChance = settings.getInt(ServerFeatures.Feature.SOL_ERDA_FRAGMENT_CHANCE);
         if (fragmentChance > 0) {
-            drops.add(new DropInfo(FRAGMENT_ITEM, (int) Math.max(1, Math.round(fragmentChance * getRate()))));
+            drops.add(new DropInfo(fragmentItem(HeroicRules.type(killer), fieldId),
+                    (int) Math.max(1, Math.round(fragmentChance * getRate()))));
         }
     }
 }

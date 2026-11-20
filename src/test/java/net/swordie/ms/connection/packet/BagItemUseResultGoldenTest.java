@@ -13,14 +13,14 @@ public class BagItemUseResultGoldenTest {
     /** 12:18:04.955 */
     @Test
     public void firstOpen() {
-        assertBytes("2205" + "02000000" + "9C6F2800" + "01" + "00",
+        assertBytes("2305" + "02000000" + "9C6F2800" + "01" + "00",
                 UserLocal.bagItemUseResult(2, SOUL_BAG_ID, true));
     }
 
     /** 12:18:20.746 */
     @Test
     public void reopen() {
-        assertBytes("2205" + "00000000" + "52FF2E00" + "00" + "00",
+        assertBytes("2305" + "00000000" + "52FF2E00" + "00" + "00",
                 UserLocal.bagItemUseResult(0, TITLE_BAG_ID, false));
     }
 }

@@ -28,7 +28,7 @@ public class MechanicGoldenTest {
         }
         ForceAtom fa = new ForceAtom(0x109E3C, fae, List.of(0x8D6622, 0x8D6624), Mechanic.ADV_HOMING_BEACON, rockets);
         fa.setPosition(new Position(305, -236));
-        assertBytes("5803003C9E100014000000010200000022668D0024668D0081BC170201020000"
+        assertBytes("5903003C9E100014000000010200000022668D0024668D0081BC170201020000"
                         + "000000000002000000320000000D0000000A000000F401000000000000000000"
                         + "00E1BBC90B000000000000000000000000000103000000000000000200000032"
                         + "0000000E00000027000000F40100000000000000000000E1BBC90B0000000000"
@@ -51,7 +51,7 @@ public class MechanicGoldenTest {
     @Test
     public void supportUnitHealShowsOnTheHealedCharacter() {
         // Mechanic Skills.txt 13:24:42.206 EFFECT after the Enhanced Support Unit's heal (25 of 25 heals)
-        assertBytes("EE040582E317021E00000000FFFFFFFFFFFFFFFF",
+        assertBytes("EF040582E317021E00000000FFFFFFFFFFFFFFFF",
                 UserPacket.effect(Effect.supportUnitHeal(Mechanic.ENHANCED_SUPPORT_UNIT, 30)));
     }
 }

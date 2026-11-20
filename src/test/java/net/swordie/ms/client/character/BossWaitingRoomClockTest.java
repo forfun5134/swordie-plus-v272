@@ -34,9 +34,9 @@ import static org.junit.Assert.assertTrue;
  */
 public class BossWaitingRoomClockTest {
 
-    private static final String ROOM_CLOCK = "3C03 02 58020000";
-    private static final String WEEKLY_FIGHT_CLOCK = "3C03 02 B0040000";
-    private static final String SET_FIELD = "1603";
+    private static final String ROOM_CLOCK = "3D03 02 58020000";
+    private static final String WEEKLY_FIGHT_CLOCK = "3D03 02 B0040000";
+    private static final String SET_FIELD = "1703";
     private static final int ROOM = 410031500;
     private static final int FIGHT = 410020000;
     private static final int ROOM_SECONDS = 600;

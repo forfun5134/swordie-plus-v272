@@ -84,12 +84,12 @@ public class WorldMapTravelTest {
     @Test public void interactiveDestinationPolicyRemainsUnchanged() {destinationCheck(WorldType.Normal,0,37620,true);}
     @Test public void inheritedRentalWireLayoutRemainsStable(){
         var response=new InPacket(UserLocal.hyperRockPriceList(new int[][]{{1440,5200000},{10080,25000000},{44640,100000000}}).getData());
-        assertEquals(1586,response.decodeShort());assertEquals(3,response.decodeInt());
+        assertEquals(1587,response.decodeShort());assertEquals(3,response.decodeInt());
         for(int[] row:new int[][]{{1440,5200000},{10080,25000000},{44640,100000000}}){assertEquals(row[0],response.decodeInt());assertEquals(0,response.decodeInt());assertEquals(row[1],response.decodeInt());}
         assertEquals(0,response.getUnreadAmount());
         for(boolean success:new boolean[]{false,true}){
             var result=new InPacket(UserLocal.hyperRockBuyResult(success,success?1440:0).getData());
-            assertEquals(1587,result.decodeShort());assertEquals(success?0:1,result.decodeInt());assertEquals(success?1440:0,result.decodeInt());assertEquals(0,result.getUnreadAmount());
+            assertEquals(1588,result.decodeShort());assertEquals(success?0:1,result.decodeInt());assertEquals(success?1440:0,result.decodeInt());assertEquals(0,result.getUnreadAmount());
         }
     }
     @Test public void travelRecordNamesTheRentalOnlyWhileOneWasBought() {

@@ -30,9 +30,9 @@ public class GuildMember implements Encodable {
     private int level;
     private boolean online;
     private int weekCommitment;
-    private int weekStart; // yyyymmdd of the week's Monday (reset day) that weekCommitment counts
+    private int weekStart; // yyyymmdd of the guild week's first day that weekCommitment counts
     private int checkInDate; // yyyymmdd (reset day) of the last guild check-in
-    private int missionWeek; // yyyymmdd of the week's Monday (reset day) that the mission fields count
+    private int missionWeek; // yyyymmdd of the guild week's first day that the mission fields count
     private int missionHunt, missionBoss, missionKills; // hunting points, boss points, kills toward the next hunting point
 
     @Transient
@@ -185,17 +185,17 @@ public class GuildMember implements Encodable {
         }
     }
 
-    /** Contribution this week (from Monday's daily reset on), for the guild ranking's weekly Honor EXP list. */
+    /** Contribution this guild week, for the guild ranking's weekly Honor EXP list. */
     public int getWeekCommitment() {
-        return weekStart == GuildContents.currentWeekStart() ? weekCommitment : 0;
+        return GuildContents.weekOf(weekStart) == GuildContents.currentWeekStart() ? weekCommitment : 0;
     }
 
     private void addWeekCommitment(int amount) {
         int week = GuildContents.currentWeekStart();
-        if (weekStart != week) {
-            weekStart = week;
+        if (GuildContents.weekOf(weekStart) != week) {
             weekCommitment = 0;
         }
+        weekStart = week;
         weekCommitment = (int) Math.min(Integer.MAX_VALUE, (long) weekCommitment + amount);
     }
 
@@ -225,17 +225,17 @@ public class GuildMember implements Encodable {
 
     /** Rolls the weekly mission fields over to this week. */
     public void rollMissionWeek(int week) {
-        if (missionWeek != week) {
-            missionWeek = week;
+        if (GuildContents.weekOf(missionWeek) != week) {
             missionHunt = 0;
             missionBoss = 0;
             missionKills = 0;
         }
+        missionWeek = week;
     }
 
     /** Weekly mission points this week (hunting + boss). */
     public int getMissionPoints() {
-        return missionWeek == GuildContents.currentWeekStart() ? GuildMission.missionPoints(this) : 0;
+        return GuildContents.weekOf(missionWeek) == GuildContents.currentWeekStart() ? GuildMission.missionPoints(this) : 0;
     }
 
     public int getMissionWeek() {

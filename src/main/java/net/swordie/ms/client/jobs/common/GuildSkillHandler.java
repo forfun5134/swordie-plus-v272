@@ -11,6 +11,7 @@ import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.guild.HeroicGuildRules;
 import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.world.field.Field;
@@ -67,8 +68,9 @@ public class GuildSkillHandler implements ICommonSkillHandler {
 
     @Override
     public void handleSkill(Char chr, TemporaryStatManager tsm, int skillId, int slv, InPacket inPacket, SkillUseInfo skillUseInfo) {
-        if (!HeroicGuildRules.allows(HeroicRules.type(chr),skillId,slv)) {
-            chr.dispose(); return;
+        if (SkillConstants.isGuildSkill(skillId) && !HeroicGuildRules.allows(HeroicRules.type(chr), skillId, slv)) {
+            chr.dispose();
+            return;
         }
         SkillInfo si = SkillData.getSkillInfoById(skillId);
         Option o1 = new Option();

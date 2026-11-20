@@ -106,16 +106,16 @@ public class BossUiGoldenTest {
 
     @Test
     public void deathCount() {
-        assertBytes("340532000100DDD6D30032000000", UserLocal.deathCountSetup(50, CHAR_ID, 50));
-        assertBytes("3305DDD6D30032000000", UserLocal.deathCountInfo2(CHAR_ID, 50));
-        assertBytes("340505000100DDD6D30004000000", UserLocal.deathCountSetup(5, CHAR_ID, 4));
-        assertBytes("3405FFFF", UserLocal.deathCountOff());
+        assertBytes("350532000100DDD6D30032000000", UserLocal.deathCountSetup(50, CHAR_ID, 50));
+        assertBytes("3405DDD6D30032000000", UserLocal.deathCountInfo2(CHAR_ID, 50));
+        assertBytes("350505000100DDD6D30004000000", UserLocal.deathCountSetup(5, CHAR_ID, 4));
+        assertBytes("3505FFFF", UserLocal.deathCountOff());
     }
 
     @Test
     public void fightClock() {
-        assertBytes("3C03 02B0040000", FieldPacket.clock(ClockPacket.secondsClock(1200)));
-        assertBytes("3C03 07 00 76040000 00000000", FieldPacket.clock(ClockPacket.pauseTimer(false, 1142)));
+        assertBytes("3D03 02B0040000", FieldPacket.clock(ClockPacket.secondsClock(1200)));
+        assertBytes("3D03 07 00 76040000 00000000", FieldPacket.clock(ClockPacket.pauseTimer(false, 1142)));
     }
 
     @Test

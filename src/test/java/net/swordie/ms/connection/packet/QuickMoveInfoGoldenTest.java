@@ -22,7 +22,7 @@ public class QuickMoveInfoGoldenTest {
     private static final int CROSSROADS_OF_EREVE = 130000200;
 
     /** gms-1111-v272-1111-night 2026-11-11 2234 Channel 1.txt 22:37:33.356 (Henesys). */
-    private static final String GMS_TOWN = "5E0301000B6F000000690000002D004D"
+    private static final String GMS_TOWN = "5F0301000B6F000000690000002D004D"
             + "6F766520746F20236663464646464646"
             + "4646234D6F6E73746572205061726B23"
             + "66634646423742464335232E00000000"
@@ -144,13 +144,13 @@ public class QuickMoveInfoGoldenTest {
     @Test
     public void huntingMapSendsNoEntries() {
         // gms-1111-v272-1111-night 2026-11-11 2234 Channel 1.txt 22:36:53.935
-        assertBytes("5E03010000", sentOnEntering(HILL_NORTH_OF_HENESYS));
+        assertBytes("5F03010000", sentOnEntering(HILL_NORTH_OF_HENESYS));
     }
 
     @Test
     public void arcaneMapSendsNoEntries() {
         // gms-1111-v272-lethe-friend 2026-11-11 1928 Channel 1.txt 20:03:24.258
-        assertBytes("5E03010000", sentOnEntering(WEATHERED_LAND_OF_HAPPINESS));
+        assertBytes("5F03010000", sentOnEntering(WEATHERED_LAND_OF_HAPPINESS));
     }
 
     @Test
@@ -173,6 +173,6 @@ public class QuickMoveInfoGoldenTest {
 
     @Test
     public void noEntriesInAnInstance() {
-        assertBytes("5E03010000", FieldPacket.setQuickMoveInfo(true, Char.quickMovesFor(HENESYS, false, true)));
+        assertBytes("5F03010000", FieldPacket.setQuickMoveInfo(true, Char.quickMovesFor(HENESYS, false, true)));
     }
 }

@@ -36,6 +36,7 @@ public class NightWalkerBatsTest {
     private static final int FIELD_ID = 100000000;
     private static final int LEVEL = 200;
     private static final int ENHANCED_EVERY = 5;
+    private static final int HEXA_NODE_MAX_LEVEL = 30;
 
     private final List<String> sink = new ArrayList<>();
     private Char chr;
@@ -96,7 +97,7 @@ public class NightWalkerBatsTest {
                 .withoutFacing();
         explosion.targetMobIds = List.of(0x01D3D2D5);
         explosion.sequence = 1;
-        PacketBytes.assertBytes("A105524DD7000100000000003C51D700"
+        PacketBytes.assertBytes("A205524DD7000100000000003C51D700"
                         + "44010000D6FFFFFF0000000000000100"
                         + "0000FFFFFFFF0000000001000000D5D2"
                         + "D3010000000000000000010000000000"
@@ -142,5 +143,25 @@ public class NightWalkerBatsTest {
         mob.getTemporaryStat().addStatOptionsAndBroadcast(chr, MobStat.ElementDarkness, mark);
         List<Integer> ops = sink.stream().map(l -> Integer.parseInt(l.split("	")[1])).collect(Collectors.toList());
         Assert.assertEquals(List.of((int) OutHeader.MOB_STAT_SET.getValue()), ops);
+    }
+
+    @Test
+    public void eachHexaToggleSpawnsItsHexaBat() {
+        // what the HEXA node gives (Etc.wz HexaCore.img coreData/20000069 connectSkill): only the two toggles
+        chr.addSkill(NightWalker.HEXA_SHADOW_BAT, 1, HEXA_NODE_MAX_LEVEL);
+        chr.addSkill(NightWalker.HEXA_RAVENOUS_BAT, 1, HEXA_NODE_MAX_LEVEL);
+        int[][] toggleAndBat = {
+                {NightWalker.HEXA_SHADOW_BAT, NightWalker.HEXA_SHADOW_BAT_SKILL},
+                {NightWalker.SHADOW_BAT, NightWalker.HEXA_SHADOW_BAT_SKILL},
+                {NightWalker.HEXA_RAVENOUS_BAT, NightWalker.HEXA_RAVENOUS_BAT_SKILL},
+                {NightWalker.RAVENOUS_BAT, NightWalker.HEXA_RAVENOUS_BAT_SKILL},
+        };
+        for (int[] pair : toggleAndBat) {
+            cast(pair[0]);
+            cast(NightWalker.SHADOW_BAT_SKILL);
+            Assert.assertEquals("toggle " + pair[0], List.of(pair[1]), spawnedSkills());
+            cast(pair[0]);
+            Assert.assertTrue("toggle " + pair[0] + " off", spawnedSkills().isEmpty());
+        }
     }
 }

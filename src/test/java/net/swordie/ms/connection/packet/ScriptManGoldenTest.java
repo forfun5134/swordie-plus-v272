@@ -23,7 +23,7 @@ public class ScriptManGoldenTest {
         nsi.setColor((byte) 0);
         nsi.setInnerOverrideSpeakerTemplateID(ADMINISTRATOR);
         nsi.setText(MENU);
-        PacketBytes.assertBytes("AC090000000003000000000006040000"
+        PacketBytes.assertBytes("AD090000000003000000000006040000"
                 + "507B8900ED000D0A4920736565207468"
                 + "61742023622369323633363332303A23"
                 + "202374323633363332303A23236B2079"
@@ -52,7 +52,7 @@ public class ScriptManGoldenTest {
         nsi.setText("UI/StoryUI.img/tutoskipUI/12");
         nsi.setType((byte) 1);
         nsi.setHintText("key");
-        PacketBytes.assertBytes("AC090000000003000000000100000000"
+        PacketBytes.assertBytes("AD090000000003000000000100000000"
                 + "1B0100001C0055492F53746F72795549"
                 + "2E696D672F7475746F736B697055492F"
                 + "31320103006B6579", ScriptMan.scriptMessage(nsi, NpcMessageType.AskStoryUI));
@@ -67,7 +67,7 @@ public class ScriptManGoldenTest {
         nsi.setText("UI/StoryUI.img/tutoskipUI/0");
         nsi.setType((byte) 1);
         nsi.setHintText("key");
-        PacketBytes.assertBytes("AC09 00000000 03 00000000 01 00000000 1B 0100 00"
+        PacketBytes.assertBytes("AD09 00000000 03 00000000 01 00000000 1B 0100 00"
                 + " 1B00 55492F53746F727955492E696D672F7475746F736B697055492F30 01 0300 6B6579",
                 ScriptMan.scriptMessage(nsi, NpcMessageType.AskStoryUI));
     }
@@ -79,7 +79,7 @@ public class ScriptManGoldenTest {
         nsi.setParam((short) 0x25);
         nsi.setColor((byte) 1);
         nsi.setHintText("key");
-        PacketBytes.assertBytes("AC09 00000000 03 00000000 01 00000000 1C 0000 00 0300 6B6579",
+        PacketBytes.assertBytes("AD09 00000000 03 00000000 01 00000000 1C 0000 00 0300 6B6579",
                 ScriptMan.scriptMessage(nsi, NpcMessageType.CloseStoryUI));
     }
 
@@ -98,7 +98,7 @@ public class ScriptManGoldenTest {
         nsi.setText("#face0#..ominus!");
         nsi.setInDirectionMode(true);
         nsi.setSayIndex(1);
-        PacketBytes.assertBytes("AC09 00000000 03 00000000 01 00000000 00 2500 01 01000000 92E22D00"
+        PacketBytes.assertBytes("AD09 00000000 03 00000000 01 00000000 00 2500 01 01000000 92E22D00"
                 + " 1000 236661636530232E2E6F6D696E757321 00 01 00000000 00", ScriptMan.scriptMessage(nsi, NpcMessageType.SayNext));
     }
 
@@ -112,7 +112,7 @@ public class ScriptManGoldenTest {
         nsi.setColor((byte) 0);
         nsi.setText("Elevator operational. Select a destination.\r\n#b#L0#Libae's Laboratory#l \r\n#b#L1#Dongheon#l \r\n"
                 + "#b#L2#Inspector General's Office#l \r\n#b#L3#Healing Tree Infirmary#l");
-        PacketBytes.assertBytes("AC090000000008000000000006100000"
+        PacketBytes.assertBytes("AD090000000008000000000006100000"
                 + "A000456C657661746F72206F70657261"
                 + "74696F6E616C2E2053656C6563742061"
                 + "2064657374696E6174696F6E2E0D0A23"
@@ -126,7 +126,7 @@ public class ScriptManGoldenTest {
                 + "236C", ScriptMan.scriptMessage(nsi, NpcMessageType.AskMenu));
         nsi.setParam((short) 2);
         nsi.setText("Enter Healing Tree Infirmary? ");
-        PacketBytes.assertBytes("AC090000000008000000000003020000"
+        PacketBytes.assertBytes("AD090000000008000000000003020000"
                 + "1E00456E746572204865616C696E6720"
                 + "5472656520496E6669726D6172793F20", ScriptMan.scriptMessage(nsi, NpcMessageType.AskYesNo));
     }

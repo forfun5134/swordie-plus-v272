@@ -42,21 +42,21 @@ public class GenesisPassGoldenTest {
 
     @Test
     public void appliedLineIsGmsText() {
-        Assert.assertEquals("2/9/2027 (Tue) 11:59 PM", GenesisPass.periodText());
+        Assert.assertEquals("2/16/2027 (Tue) 11:59 PM", GenesisPass.periodText());
         Assert.assertEquals("The Genesis Pass has been applied. Defeat the afterimages of the Commanders to collect "
                 + "Traces of Darkness used to awaken the Genesis Weapon. Perks from the Genesis Pass last until "
-                + "2/9/2027 (Tue) 11:59 PM .", GenesisPass.appliedLine());
+                + "2/16/2027 (Tue) 11:59 PM .", GenesisPass.appliedLine());
     }
 
     @Test
     public void itemTakenEffectIsGmsBytes() {
-        assertBytes("EE 04 08 01 46 B1 56 00 FF FF FF FF 00 FF FF FF FF",
+        assertBytes("EF 04 08 01 46 B1 56 00 FF FF FF FF 00 FF FF FF FF",
                 UserPacket.effect(Effect.gainQuestItem(GenesisPass.ITEM, -1)));
     }
 
     @Test
     public void questCompleteEffectIsGmsBytes() {
-        assertBytes("EE 04 0F FF FF FF FF", UserPacket.effect(Effect.questCompleteEffect()));
+        assertBytes("EF 04 0F FF FF FF FF", UserPacket.effect(Effect.questCompleteEffect()));
     }
 
     @Test

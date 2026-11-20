@@ -24,7 +24,7 @@ import static org.junit.Assert.assertEquals;
  */
 public class GrandisBossFightClockTest {
 
-    private static final String GMS_FIGHT_CLOCK = "3C03 02 B0040000";
+    private static final String GMS_FIGHT_CLOCK = "3D03 02 B0040000";
     /** waiting room, fight map (GMS v272, 272 End Bosses) */
     private static final int[][] LOGGED = {
             {410031500, 410020000},

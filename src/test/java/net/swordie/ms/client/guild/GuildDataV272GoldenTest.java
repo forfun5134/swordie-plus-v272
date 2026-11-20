@@ -163,7 +163,7 @@ public class GuildDataV272GoldenTest {
         guild.setId(0xE1);
         guild.setName("300ByDawn");
         chr.setGuild(guild);
-        PacketBytes.assertBytes("B704 C5D6C600 E1000000 0900 33303042794461776E 000000000000 00000000 00000000 00000000"
+        PacketBytes.assertBytes("B804 C5D6C600 E1000000 0900 33303042794461776E 000000000000 00000000 00000000 00000000"
                 + " C6000000 00", UserRemote.guildUpdated(chr));
     }
 
@@ -173,7 +173,7 @@ public class GuildDataV272GoldenTest {
         Char chr = MockUtil.createChar();
         chr.setId(0xC712EF);
         chr.setGuild(null);
-        PacketBytes.assertBytes("B704 EF12C700 00000000 0000 000000000000 00000000 00000000 00000000 C6000000 00",
+        PacketBytes.assertBytes("B804 EF12C700 00000000 0000 000000000000 00000000 00000000 00000000 C6000000 00",
                 UserRemote.guildUpdated(chr));
     }
 
@@ -263,7 +263,7 @@ public class GuildDataV272GoldenTest {
         Char chr = MockUtil.createChar();
         chr.setId(CHAR_ID);
         chr.setGuild(markedGuild());
-        PacketBytes.assertBytes("B904 6813C700 EA03 04 2B23 03 00000000", UserRemote.guildMarkChanged(chr));
+        PacketBytes.assertBytes("BA04 6813C700 EA03 04 2B23 03 00000000", UserRemote.guildMarkChanged(chr));
     }
 
     @Test
@@ -274,7 +274,7 @@ public class GuildDataV272GoldenTest {
         Char chr = MockUtil.createChar();
         chr.setId(CHAR_ID);
         chr.setGuild(guild);
-        PacketBytes.assertBytes("B904 6813C700 EA03 04 2B23 03 " + le(guild.getCustomMarkVersion()) + " E5000000 01 "
+        PacketBytes.assertBytes("BA04 6813C700 EA03 04 2B23 03 " + le(guild.getCustomMarkVersion()) + " E5000000 01 "
                 + le(PNG_MARK.length() / 2) + " " + PNG_MARK, UserRemote.guildMarkChanged(chr));
     }
 

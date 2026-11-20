@@ -24,12 +24,12 @@ public class EnhanceWindowResultLayoutTest {
 
     @Test
     public void soulEnchanterResultIsOneByte() {
-        assertEquals("4206" + "01", hex(UserPacket.soulEnchanterResult(true)));
+        assertEquals("4306" + "01", hex(UserPacket.soulEnchanterResult(true)));
     }
 
     @Test
     public void soulOptionResultIsTwoBytesAndTwoInts() {
-        assertEquals("4306" + "01" + "00" + "b4161300" + "c0e42500",
+        assertEquals("4406" + "01" + "00" + "b4161300" + "c0e42500",
                 hex(UserPacket.soulOptionResult(true, false, 1250996, 2483392)));
     }
 

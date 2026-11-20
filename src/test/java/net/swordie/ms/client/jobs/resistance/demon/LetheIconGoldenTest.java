@@ -92,7 +92,7 @@ public class LetheIconGoldenTest {
             + "FFFFFFFF";
 
     /** 2026-11-11 2356 Channel 1.txt 23:56:17.284, Edict: Dread Advance reset by Fidelity. */
-    private static final String DREAD_ADVANCE_RESET = "870501000000AC88730B0000000000000000";
+    private static final String DREAD_ADVANCE_RESET = "880501000000AC88730B0000000000000000";
 
     private static String hex(OutPacket packet) {
         StringBuilder sb = new StringBuilder();

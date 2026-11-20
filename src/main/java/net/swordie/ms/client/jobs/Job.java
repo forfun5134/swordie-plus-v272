@@ -116,6 +116,9 @@ public abstract class Job {
     protected String resolution = ""; // For Custom Screen Effects
     protected Char chr;
 
+    /** A Phantom's stolen-skill handler: its owner applies the shared hit part once for all of them. */
+    private boolean stolenSkillHandler;
+
     // the angel ring summons (Archangel, Dark Angel, Archangel, White Angel), as novice skill ids
     private static final Set<Integer> ANGEL_SUMMON_NOVICE_SKILLS = Set.of(1085, 1087, 1090, 1179);
 
@@ -437,6 +440,10 @@ public abstract class Job {
 
     public abstract boolean isHandlerOfJob(short id);
 
+    public void markStolenSkillHandler() {
+        stolenSkillHandler = true;
+    }
+
     // the V blessings: BlessingVSkill is the server's own record, the client reads FifthGoddessBless (r = the blessing)
     protected static void putBlessing(TemporaryStatManager tsm, Option o) {
         putBlessing(tsm, o, false);
@@ -482,6 +489,11 @@ public abstract class Job {
     /** True when the job registers this skill's extra skills itself, so the data-driven registration is skipped. */
     public boolean registersExtraSkills(int skillId) {
         return false;
+    }
+
+    /** True on the caster's own run of a party skill (the handler runs once per member, with that member's stats). */
+    protected static boolean isCasterCall(Char chr, TemporaryStatManager tsm) {
+        return tsm.getChr() == null || tsm.getChr() == chr;
     }
 
     /** True when the job's own cast handling picks the party members a mass-spell skill reaches. */
@@ -1155,12 +1167,12 @@ public abstract class Job {
          *
          */
         getCommonSkillHandlers(chr).forEach(handler -> handler.handleSkill(chr, tsm, skillId, slv, inPacket, skillUseInfo));
-        if (tsm.getChr() == null || tsm.getChr() == chr) {
+        if (isCasterCall(chr, tsm)) {
             Events.onSkillUse(chr, skillId, slv);
         }
 
         // race buffs (Epic Adventure and the like) also go to party members of the race
-        if (tsm.getChr() == null || tsm.getChr() == chr) {
+        if (isCasterCall(chr, tsm)) {
             SkillBuffs.giveRaceBuffToParty(chr, skillId, slv);
         }
 
@@ -3567,6 +3579,9 @@ public abstract class Job {
      * @param hitInfo  The hit info that should be altered if necessary
      */
     public void handleHit(Client c, InPacket inPacket, HitInfo hitInfo) {
+        if (stolenSkillHandler) {
+            return;
+        }
         Char chr = c.getChr();
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
         Field field = chr.getField();

@@ -59,7 +59,7 @@ public class ItemEffectSettingTest {
     @Test
     public void headersPassTheFieldGate() {
         assertEquals(1124, InHeader.USER_ITEM_EFFECT_SETTING_REQUEST.getValue());
-        assertEquals(1100, OutHeader.USER_ITEM_EFFECT_SETTING.getValue());
+        assertEquals(1101, OutHeader.USER_ITEM_EFFECT_SETTING.getValue());
         assertTrue(NettyClient.FIELD_TEST_IN_ALLOW.contains("USER_ITEM_EFFECT_SETTING_REQUEST"));
         assertTrue(NettyClient.FIELD_TEST_OUT_ALLOW.contains("USER_ITEM_EFFECT_SETTING"));
     }
@@ -74,7 +74,7 @@ public class ItemEffectSettingTest {
     @Test
     public void answerIsCharIdThenTheTenFlags() {
         byte[] data = UserPacket.itemEffectSetting(0x00CB60E8, 0b0110110000).getData();
-        assertEquals("4C04" + "E860CB00" + "00000000010100010100", hex(data, 0, data.length));
+        assertEquals("4D04" + "E860CB00" + "00000000010100010100", hex(data, 0, data.length));
     }
 
     @Test

@@ -33,7 +33,7 @@ public class UnionResultGoldenTest {
 
     @Test
     public void legionAndOz() {
-        assertBytes("F80A 05000000 00 03000000 00000000 " + BLOCK_TAIL,
+        assertBytes("F90A 05000000 00 03000000 00000000 " + BLOCK_TAIL,
                 CUIHandler.unionResult(5, 3, List.of(), mock(UnionBoard.class), null, null, null));
         assertBytes("FFFF 01000000 01000000 E8030000 00000000 88130000 1BA40000", CUIHandler.towerOfOzUpdate(true, 1000, 5000));
         assertBytes("FFFF 01000000 02000000 E8030000 00000000 88130000 1BA40000", CUIHandler.towerOfOzUpdate(false, 1000, 5000));
@@ -41,7 +41,7 @@ public class UnionResultGoldenTest {
 
     @Test
     public void windowEndsWithTheEmptySpecialMemberMap() {
-        assertBytes("F80A 00000000 00 00000000 01000000 " + LISTED_MEMBER + BLOCK_TAIL,
+        assertBytes("F90A 00000000 00 00000000 01000000 " + LISTED_MEMBER + BLOCK_TAIL,
                 CUIHandler.unionResult(0, 0, List.of(listed()), mock(UnionBoard.class), null, null, null));
     }
 

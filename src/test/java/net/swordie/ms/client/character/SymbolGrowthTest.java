@@ -142,7 +142,7 @@ public class SymbolGrowthTest {
         assertNull(chr.getEquipInventory().getItemBySlot(30));
         assertEquals(120, chr.getTotalStat(BaseStat.arc));
         assertEquals(ItemConstants.getArcaneSymbolStatByLevel(10), chr.getTotalStat(BaseStat.inte));
-        assertBytes("FB0A 00000000 00000000", last());
+        assertBytes("FC0A 00000000 00000000", last());
     }
 
     /** 2026-11-11 2356 Channel 1 24:28:11.206-.331: a worn Lv 2 (EXP 1) takes a Lv 10 copy: Lv 10, EXP 13. */
@@ -183,7 +183,7 @@ public class SymbolGrowthTest {
         assertEquals(5, chr.getMoney());
         assertEquals(130, chr.getTotalStat(BaseStat.arc));
         assertEquals(ItemConstants.getArcaneSymbolStatByLevel(11), chr.getTotalStat(BaseStat.inte));
-        assertBytes("FB0A 01000000 00000000 C0F9FFFF", last());
+        assertBytes("FC0A 01000000 00000000 C0F9FFFF", last());
 
         chr.getAvatarData().getCharacterStat().setMoney(Long.MAX_VALUE / 2);
         request("01000000 40060000");
@@ -212,7 +212,7 @@ public class SymbolGrowthTest {
         assertEquals(5, worn.getSymbolLevel());
         assertEquals(1, worn.getSymbolExp());
         assertEquals(50, chr.getTotalStat(BaseStat.authForce));
-        assertBytes("FC0A 00000000 00000000", last());
+        assertBytes("FD0A 00000000 00000000", last());
     }
 
     @Test
@@ -223,7 +223,7 @@ public class SymbolGrowthTest {
         request("00000000 03000000 18F9FFFF");
 
         assertEquals(2, worn.getSymbolExp());
-        assertBytes("FD0A 00000000 00000000", last());
+        assertBytes("FE0A 00000000 00000000", last());
     }
 
     @Test
@@ -236,7 +236,7 @@ public class SymbolGrowthTest {
         assertEquals(3, worn.getSymbolLevel());
         assertNull(chr.getEquipInventory().getItemBySlot(4));
         assertEquals(30, chr.getTotalStat(BaseStat.authForce));
-        assertBytes("FD0A 00000000 00000000", last());
+        assertBytes("FE0A 00000000 00000000", last());
     }
 
     @Test
@@ -252,7 +252,7 @@ public class SymbolGrowthTest {
         assertEquals(3, worn.getSymbolExp());
         assertEquals(0, chr.getMoney());
         assertEquals(20, chr.getTotalStat(BaseStat.authForce));
-        assertBytes("FD0A 01000000 00000000 2AF9FFFF", last());
+        assertBytes("FE0A 01000000 00000000 2AF9FFFF", last());
 
         Equip max = symbol(GEARDOCK, ItemConstants.MAX_GRAND_SYMBOL_LEVEL, 1000, 1751, true);
         chr.getAvatarData().getCharacterStat().setMoney(Long.MAX_VALUE / 2);
@@ -270,7 +270,7 @@ public class SymbolGrowthTest {
         assertEquals(ItemConstants.MAX_ARCANE_SYMBOL_LEVEL, worn.getSymbolLevel());
         assertEquals(0, worn.getSymbolExp());
         assertSame(copy, chr.getEquipInventory().getItemBySlot(30));
-        assertBytes("FB0A 00000000 00000000", last());
+        assertBytes("FC0A 00000000 00000000", last());
     }
 
     @Test

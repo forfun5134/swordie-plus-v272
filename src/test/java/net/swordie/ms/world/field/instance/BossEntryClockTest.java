@@ -22,8 +22,8 @@ import static org.junit.Assert.assertEquals;
  */
 public class BossEntryClockTest {
 
-    private static final String WEEKLY_FIGHT_CLOCK = "3C03 02 B0040000";
-    private static final String DAILY_FIGHT_CLOCK = "3C03 02 08070000";
+    private static final String WEEKLY_FIGHT_CLOCK = "3D03 02 B0040000";
+    private static final String DAILY_FIGHT_CLOCK = "3D03 02 08070000";
     private static final int SCRIPT_CLOCK = 30 * 60;
 
     private Instance instance;

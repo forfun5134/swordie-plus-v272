@@ -49,8 +49,8 @@ public final class GenesisPass {
     private static final String KEY_CHARACTER = "CID";
     private static final String KEY_WORLD = "WID";
     private static final String KEY_CAN_START = "canStart";
-    /** Item.wz 0568.img/05681478/info/endUseDate 202702092359 */
-    private static final LocalDateTime PERIOD_END = LocalDateTime.of(2027, 2, 9, 23, 59);
+    /** GMS 272.3 extended the pass period by a week (Item.wz 272 0568.img/05681478/info/endUseDate 202702092359) */
+    private static final LocalDateTime PERIOD_END = LocalDateTime.of(2027, 2, 16, 23, 59);
     private static final DateTimeFormatter USE_TIME = DateTimeFormatter.ofPattern("yyMMddHHmm");
     private static final DateTimeFormatter PERIOD = DateTimeFormatter.ofPattern("M/d/yyyy (EEE) h:mm a", Locale.US);
 

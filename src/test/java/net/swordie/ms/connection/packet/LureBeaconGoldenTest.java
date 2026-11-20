@@ -41,7 +41,7 @@ public class LureBeaconGoldenTest {
         summon.setAttackActive(true);
         summon.setFlip(true);
         summon.setMaxWalkDistance(0);
-        String expected = "8D066A971000810F0400ED62F901C80000000A0000006600B0FE040000000001000000000001000000000000000000D00101000100000000000000000000000000000000000000000000000000FFFFFFFF000000000000";
+        String expected = "8E066A971000810F0400ED62F901C80000000A0000006600B0FE040000000001000000000001000000000000000000D00101000100000000000000000000000000000000000000000000000000FFFFFFFF000000000000";
         assertEquals(expected.toLowerCase(), PacketBytes.hex(Summoned.summonedCreated(summon, EnterType.Animation)).replace(" ", "").toLowerCase());
     }
 
@@ -58,7 +58,7 @@ public class LureBeaconGoldenTest {
         aa.setRect(new Rect(-498, -586, 702, -86));
         aa.setPosition(new Position(102, -336));
         aa.setDuration(66000 - 10 * 100);
-        assertBytes("8107 02 00 00 00 00 6A 97 10 00 ED 62 F9 01 0A 00 0A 00 0E FE FF FF B6 FD FF FF BE 02 00 00 AA FF FF FF"
+        assertBytes("8207 02 00 00 00 00 6A 97 10 00 ED 62 F9 01 0A 00 0A 00 0E FE FF FF B6 FD FF FF BE 02 00 00 AA FF FF FF"
                         + " 00 00 00 00 66 00 B0 FE 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"
                         + " E8 FD 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00",
                 FieldPacket.affectedAreaCreated(aa));

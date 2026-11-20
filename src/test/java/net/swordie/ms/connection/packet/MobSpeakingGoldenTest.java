@@ -23,8 +23,8 @@ public class MobSpeakingGoldenTest {
 
     @Test
     public void speakingBytes() {
-        assertBytes("E706 56341200 03000000 00000000", MobPool.speaking(MOB_OID, 3, 0));
-        assertBytes("E706 56341200 04000000 01000000", MobPool.speaking(MOB_OID, 4, 1));
+        assertBytes("E806 56341200 03000000 00000000", MobPool.speaking(MOB_OID, 3, 0));
+        assertBytes("E806 56341200 04000000 01000000", MobPool.speaking(MOB_OID, 4, 1));
     }
 
     @Test
@@ -72,7 +72,7 @@ public class MobSpeakingGoldenTest {
         MobSpeech.onHpDrop(mob, 5_600_000, 5_400_000);
         MobSpeech.onHpDrop(mob, 5_400_000, 5_000_000);
         MobSpeech.onHpDrop(mob, 5_600_000, 0);
-        Assert.assertEquals(List.of("E706" + "56341200" + "00000000" + "00000000"), sent(field));
+        Assert.assertEquals(List.of("E806" + "56341200" + "00000000" + "00000000"), sent(field));
     }
 
     @Test
@@ -82,7 +82,7 @@ public class MobSpeakingGoldenTest {
         mob.setObjectId(MOB_OID);
         mob.setField(field);
         MobSpeech.onHpDrop(mob, 40_000_000, 20_000_000);
-        Assert.assertEquals(List.of("E706" + "56341200" + "00000000" + "00000000",
-                "E706" + "56341200" + "01000000" + "00000000"), sent(field));
+        Assert.assertEquals(List.of("E806" + "56341200" + "00000000" + "00000000",
+                "E806" + "56341200" + "01000000" + "00000000"), sent(field));
     }
 }

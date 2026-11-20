@@ -44,14 +44,14 @@ public class HyperBlinkMissionsGoldenTest {
     /** 00:14:46.875 0x0907 as the waves end; 00:14:57.878 0x0908 as the Black Knight dies. */
     @Test
     public void theEliteBossBgmAndItsEnd() {
-        assertBytes("0709" + str(HyperBlinkMissions.BOSS_BGM), FieldPacket.eliteBossBgm(HyperBlinkMissions.BOSS_BGM));
-        assertBytes("0809", FieldPacket.eliteBossBgmEnd());
+        assertBytes("0809" + str(HyperBlinkMissions.BOSS_BGM), FieldPacket.eliteBossBgm(HyperBlinkMissions.BOSS_BGM));
+        assertBytes("0909", FieldPacket.eliteBossBgmEnd());
     }
 
     /** 00:14:40.384: the mission window opens at (30, 150). */
     @Test
     public void theMissionWindowPosition() {
-        assertBytes("0205" + "1A060000" + "1E000000" + "96000000",
+        assertBytes("0305" + "1A060000" + "1E000000" + "96000000",
                 FieldPacket.uiWindowPosition(HyperBlinkMissions.MISSION_UI, HyperBlinkMissions.MISSION_UI_X,
                         HyperBlinkMissions.MISSION_UI_Y));
     }
@@ -60,16 +60,16 @@ public class HyperBlinkMissionsGoldenTest {
     @Test
     public void spiegelmannsDoorPopups() {
         String tail = "2C01000001000000000000";
-        assertBytes("7C05" + "054B8A00" + "B80B0000" + str(HyperBlinkMissions.DOOR_HELP_POPUP) + "0000" + "00" + tail,
+        assertBytes("7D05" + "054B8A00" + "B80B0000" + str(HyperBlinkMissions.DOOR_HELP_POPUP) + "0000" + "00" + tail,
                 UserLocal.addPopupSay(9063173, 3000, HyperBlinkMissions.DOOR_HELP_POPUP, "", false));
-        assertBytes("7C05" + "054B8A00" + "B80B0000" + str(HyperBlinkMissions.DOOR_OPEN_POPUP) + "0000" + "01" + tail,
+        assertBytes("7D05" + "054B8A00" + "B80B0000" + str(HyperBlinkMissions.DOOR_OPEN_POPUP) + "0000" + "01" + tail,
                 UserLocal.addPopupSay(9063173, 3000, HyperBlinkMissions.DOOR_OPEN_POPUP, "", true));
     }
 
     /** 00:14:07.657: the wave's leftovers leave as the Elite Monster comes. */
     @Test
     public void aClearedWaveMonsterLeaves() {
-        assertBytes("C406" + "882B8E00" + "01" + "01" + "000000000000000000000000",
+        assertBytes("C506" + "882B8E00" + "01" + "01" + "000000000000000000000000",
                 MobPool.leaveFieldCleared(0x008E2B88));
     }
 

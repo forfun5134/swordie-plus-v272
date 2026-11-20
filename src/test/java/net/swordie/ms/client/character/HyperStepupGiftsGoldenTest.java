@@ -120,9 +120,9 @@ public class HyperStepupGiftsGoldenTest {
         List<OutPacket> sent = listen(chr);
         BurningGifts.onEventListEntry(chr);
         assertEquals(3, sent.size());
-        assertBytes("FE04" + "7F060000", sent.get(0));
-        assertBytes("FE04" + "71230200", sent.get(1));
-        assertBytes("FD04" + "42050000", sent.get(2));
+        assertBytes("FF04" + "7F060000", sent.get(0));
+        assertBytes("FF04" + "71230200", sent.get(1));
+        assertBytes("FE04" + "42050000", sent.get(2));
     }
 
     @Test

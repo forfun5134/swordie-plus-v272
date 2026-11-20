@@ -2810,8 +2810,23 @@ public class SkillConstants {
             java.util.Map.entry(64141013, 64121001), java.util.Map.entry(400001064, 400001036),
             java.util.Map.entry(400011002, 400011001), java.util.Map.entry(400011100, 400011098));
 
+    /** Toggles GMS answers with the quest-ex 1544 record alone, without SKILL_ON_OFF_EFFECT. */
+    private static final Set<Integer> RECORD_ONLY_ACTION_TOGGLES = Set.of(Archer.DOUBLE_JUMP,
+            Job.ERDA_SHOWER);
+    /** Toggles GMS sends no SKILL_ON_OFF_EFFECT for on login or a map change while they are on. */
+    private static final Set<Integer> NO_ENTRY_EFFECT_ACTION_TOGGLES = Set.of(Archer.DOUBLE_JUMP,
+            Job.ERDA_SHOWER, Job.MANA_OVERLOAD);
+
     public static boolean isActionToggleSkill(int skillId) {
         return ACTION_TOGGLE_SKILLS.contains(skillId);
+    }
+
+    public static boolean isRecordOnlyActionToggle(int baseSkillId) {
+        return RECORD_ONLY_ACTION_TOGGLES.contains(baseSkillId);
+    }
+
+    public static boolean sendsEntryEffect(int baseSkillId) {
+        return !NO_ENTRY_EFFECT_ACTION_TOGGLES.contains(baseSkillId);
     }
 
     public static int getActionToggleBase(int skillId) {
@@ -5496,6 +5511,8 @@ public class SkillConstants {
                 return ThunderBreaker.HEXA_THUNDERBOLT;
             case Adele.HEXA_CLEAVE_2:
                 return Adele.HEXA_CLEAVE;
+            case BladeMaster.FURY_JET:
+                return BladeMaster.HEXA_BLADE_FURY;
         }
         return getOriginalSkillForSlv(cooltimeSkillId); // e.g. Erda Fountain's level is Erda Shower's
     }

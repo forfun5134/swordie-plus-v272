@@ -12,17 +12,17 @@ public class FieldSkillGoldenTest {
 
     @Test
     public void fieldSkillClear() {
-        assertBytes("8B03", FieldPacket.fieldSkillClear());
+        assertBytes("8C03", FieldPacket.fieldSkillClear());
     }
 
     @Test
     public void fieldSkillRemove() {
-        assertBytes("8903 B4860100 03000000",
+        assertBytes("8A03 B4860100 03000000",
                 FieldPacket.fieldSkillRemove(new FieldSkill(FieldSkillID.GloomTentacle, 3)));
     }
 
     @Test
     public void obstacleSuppressKeyCleared() {
-        assertBytes("6503 00000000", FieldPacket.obstacleSuppressKey(0));
+        assertBytes("6603 00000000", FieldPacket.obstacleSuppressKey(0));
     }
 }

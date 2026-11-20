@@ -1,11 +1,13 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.party.Party;
+import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.ContentPacket;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.ResetClock;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
@@ -42,24 +44,30 @@ public class MonsterParkExtreme {
     public static final int EXIT = 951000400;
     public static final int MIN_LEVEL = 260;
     public static final int MAX_PARTY = 4;
-    public static final int TIME_LIMIT_SECONDS = 10 * 60;
+    public static final int TIME_LIMIT_SECONDS = 30 * 60;
     public static final int CLEARS_PER_WORLD = 2;
     public static final int WINDOW_QUEST = 502345;
     public static final String TABLE = "monster_park_extreme_clears";
     public static final short RUN_SCRIPT_WINDOW = 99; // 272 0x142a72c10, twin of 271.5 0x1426d0cd0 (type 98 in GMS Dailies Weeklies Monster Park.txt 00:14:31.382)
+    /** The hub portal's script, which also answers the window's Enter. */
+    public static final String ENTRY_SCRIPT = "extreme_in03";
+    private static final int BUTTON_ENTER = 2, BUTTON_AUTO_MATCHING = 3;
 
     private static final int[] MOBS = {9801500, 9801501, 9801502, 9801503, 9801504, 9801505, 9801506, 9801507};
     private static final int JACKALOPE = 9801508;
     private static final int BIGFOOT = 9801509;
-    private static final int KILLS = 50;
+    static final int KILLS = 50;
     private static final int JACKALOPE_KILLS = 15;
     private static final int HUNT_TYPES = 4;
     private static final int MAX_ALIVE = 40;
     private static final int HOLD_MS = 3000;
-    // centre of the altar platform: between the map's four altaron0-3 braziers (x 1372-1924), on its foothold (y -1761)
-    private static final int ALTAR_X = 1648, ALTAR_Y = -1761;
-    private static final int[] ALTAR_AREA = {-100, -150, 100, 20};
+    private static final int ALTAR_X = 1542, ALTAR_Y = -1995;
+    private static final int[] ALTAR_AREA = {-4, 15, 208, 248};
+    /** MONSTER_PARK_EXTREME_ALTAR states. */
+    static final int ALTAR_DISABLED = 0, ALTAR_ENABLED = 1, ALTAR_ACTIVATING = 2;
     private static final int[] STAY_SECONDS = {30, 60, 90, 120};
+    /** After Bigfoot gets away, the next hunt list follows the old one this much later (GMS about 1 s). */
+    private static final int NEXT_HUNT_DELAY_MS = 1000;
     private static final int[][] SPOTS = {{992, -1843}, {1488, -1835}, {1978, -1831}, {2375, -1830},
             {-1031, -3042}, {-1477, -2638}, {-551, -2635}, {3546, -1691}, {4207, -2134}, {4611, -1695}};
 
@@ -73,9 +81,10 @@ public class MonsterParkExtreme {
             1_036_056_075_000L, 1_048_127_520_000L, 1_061_756_505_000L, 1_075_469_130_000L, 1_087_699_695_000L,
             1_222_296_090_000L, 1_235_988_060_000L, 1_251_492_060_000L, 1_267_089_135_000L, 1_280_990_205_000L};
 
-    private static final class Run {
+    static final class Run {
         final Map<Integer, Integer> hunt = new LinkedHashMap<>();
         volatile int altar;
+        volatile int awakeAltar;
         volatile int appearances;
         volatile long bossHp;
         volatile Mob boss;
@@ -176,32 +185,31 @@ public class MonsterParkExtreme {
         return sb.toString();
     }
 
-    /** Hub portal in03. */
+    /**
+     * The Extreme window as GMS opened it on 271.5 (MONSTER_PARK_RESULT window 2). The v272 handler 0x142a6e0c0 reads only
+     * window 1, so the hub portal asks for the entry instead.
+     */
     public static void openWindow(Char chr) {
         updateWindowRecord(chr);
         chr.write(ContentPacket.monsterParkResult(MonsterParkResult.extremeWindow()));
     }
 
-    /** USER_RUN_SCRIPT 99 from the Extreme window: int field, int button (2 Enter, 3 Auto-Matching). */
+    /**
+     * USER_RUN_SCRIPT 99 from the Extreme window: int field, int button (2 Enter, 3 Auto-Matching). GMS answers Enter
+     * with no MONSTER_PARK_RESULT: Spiegelmann's party question when alone, then the warp (the entry script).
+     */
     public static void handleWindow(Char chr, int fieldId, int button) {
         if (chr.getFieldID() != fieldId || chr.getFieldID() != MonsterPark.HUB || chr.getInstance() != null) {
             return;
         }
-        if (button == 3) {
+        if (button == BUTTON_AUTO_MATCHING) {
             chr.write(ContentPacket.monsterParkResult(MonsterParkResult.refused("Auto-matching isn't available. Gather a party of up to "
                     + MAX_PARTY + " and press Enter.")));
             return;
         }
-        if (button != 2) {
-            return;
+        if (button == BUTTON_ENTER) {
+            chr.getScriptManager().startScript(0, ENTRY_SCRIPT, ScriptType.Portal, Map.of("fromWindow", true));
         }
-        String block = getEntryBlock(chr);
-        if (block != null) {
-            chr.write(ContentPacket.monsterParkResult(MonsterParkResult.refused(block)));
-            return;
-        }
-        chr.write(ContentPacket.monsterParkResult(MonsterParkResult.entered()));
-        enter(chr);
     }
 
     /** the character's world's setting monster_park_extreme_unlimited: no weekly limits */
@@ -254,34 +262,60 @@ public class MonsterParkExtreme {
         }
         sm.setInstanceTime(TIME_LIMIT_SECONDS, EXIT);
         Run run = new Run();
-        List<Integer> pool = new ArrayList<>();
-        for (int id : MOBS) {
-            pool.add(id);
-        }
-        Collections.shuffle(pool);
-        for (int i = 0; i < HUNT_TYPES; i++) {
-            run.hunt.put(pool.get(i), 0);
-        }
-        run.altar = 1;
+        newHunt(run);
         runs.put(inst, run);
         Field field = inst.getField(FIELD);
         if (field != null) {
             field.broadcastPacket(ContentPacket.monsterParkExtremeReset(huntList(run)));
-            field.broadcastPacket(ContentPacket.monsterParkExtremeStart(TIME_LIMIT_SECONDS, huntList(run), HOLD_MS,
-                    ALTAR_X, ALTAR_Y, ALTAR_AREA[0], ALTAR_AREA[1], ALTAR_AREA[2], ALTAR_AREA[3]));
-            field.broadcastPacket(ContentPacket.monsterParkExtremeAltar(run.altar, 0));
+            field.broadcastPacket(startPacket(huntList(run)));
         }
         run.waves = EventManager.addFixedRateEvent(() -> wave(inst, run), 3000, 12000);
         return true;
     }
 
+    /** The field's start: the time limit, the hunt list and the altar, as GMS sends it after the hunt list. */
+    static OutPacket startPacket(List<ContentPacket.ExtremeHunt> hunt) {
+        return ContentPacket.monsterParkExtremeStart(TIME_LIMIT_SECONDS, hunt, HOLD_MS, ALTAR_X, ALTAR_Y,
+                ALTAR_AREA[0], ALTAR_AREA[1], ALTAR_AREA[2], ALTAR_AREA[3]);
+    }
+
+    /** 4 of the Mysterious monsters, none killed yet. */
+    private static void newHunt(Run run) {
+        List<Integer> pool = new ArrayList<>();
+        for (int id : MOBS) {
+            pool.add(id);
+        }
+        Collections.shuffle(pool);
+        synchronized (run.hunt) {
+            run.hunt.clear();
+            for (int i = 0; i < HUNT_TYPES; i++) {
+                run.hunt.put(pool.get(i), 0);
+            }
+        }
+    }
+
+    /** Each altar packet carries a new value, then the whole hunt list; the enabled one's value comes back in the request. */
+    private static void sendAltar(Field field, Run run, int state) {
+        field.broadcastPacket(ContentPacket.monsterParkExtremeAltar(setAltar(run, state), state));
+        sendHunt(field, run);
+    }
+
+    /** The altar's next value; only an enabled altar's value summons Bigfoot, so any other state puts it to sleep. */
+    static int setAltar(Run run, int state) {
+        run.altar++;
+        run.awakeAltar = state == ALTAR_ENABLED ? run.altar : 0;
+        return run.altar;
+    }
+
+    /** Whether holding the key on the altar with this value summons Bigfoot now. */
+    static boolean summons(Run run, int value) {
+        return !run.done && run.boss == null && value != 0 && value == run.awakeAltar && huntDone(run);
+    }
+
     /** The awake altar's value (what holding the key on it sends back), or 0 while it sleeps or Bigfoot is out. */
     public static int getAwakeAltar(Instance inst) {
         Run run = inst == null ? null : runs.get(inst);
-        if (run == null || run.done || run.boss != null || !huntDone(run)) {
-            return 0;
-        }
-        return run.altar;
+        return run != null && summons(run, run.awakeAltar) ? run.awakeAltar : 0;
     }
 
     /** Where the altar stands: x, y. */
@@ -304,7 +338,7 @@ public class MonsterParkExtreme {
         field.broadcastPacket(ContentPacket.monsterParkExtremeReset(huntList(run)));
     }
 
-    private static boolean huntDone(Run run) {
+    static boolean huntDone(Run run) {
         synchronized (run.hunt) {
             return run.hunt.values().stream().allMatch(v -> v >= KILLS);
         }
@@ -378,7 +412,7 @@ public class MonsterParkExtreme {
             }
         }
         if (huntDone(run)) {
-            field.broadcastPacket(ContentPacket.monsterParkExtremeAltar(run.altar, 1));
+            sendAltar(field, run, ALTAR_ENABLED);
             notice(field, "The altar has awakened! Hold the NPC Chat key on the altar to summon Extreme Bigfoot.");
         }
     }
@@ -392,10 +426,10 @@ public class MonsterParkExtreme {
             return;
         }
         synchronized (run) {
-            if (value != run.altar || run.boss != null || !huntDone(run)) {
+            if (!summons(run, value)) {
                 return;
             }
-            field.broadcastPacket(ContentPacket.monsterParkExtremeAltar(run.altar, 2));
+            sendAltar(field, run, ALTAR_ACTIVATING);
             for (Mob m : new ArrayList<>(field.getMobs())) {
                 m.disappear();
             }
@@ -410,8 +444,9 @@ public class MonsterParkExtreme {
             run.boss = boss;
             int stay = run.appearances < STAY_SECONDS.length ? STAY_SECONDS[run.appearances] : 0;
             run.appearances++;
-            field.broadcastPacket(ContentPacket.monsterParkExtremeBoss(BIGFOOT, run.appearances,
+            field.broadcastPacket(ContentPacket.monsterParkExtremeBoss(run.appearances, STAY_SECONDS.length,
                     System.currentTimeMillis() + stay * 1000L, hpPerMille(boss), stay * 1000));
+            sendHunt(field, run);
             notice(field, stay > 0 ? String.format("Extreme Bigfoot has appeared somewhere! He leaves in %d seconds.",
                     stay) : "Extreme Bigfoot has appeared somewhere, and this time he won't run!");
             if (stay > 0) {
@@ -433,21 +468,23 @@ public class MonsterParkExtreme {
             run.bossHp = boss.getHp();
             run.boss = null;
             boss.disappear();
-            synchronized (run.hunt) {
-                run.hunt.replaceAll((k, v) -> 0);
-            }
-            run.altar++;
-            field.broadcastPacket(ContentPacket.monsterParkExtremeBoss(BIGFOOT, run.appearances, 0, 0, 0));
-            sendHunt(field, run);
-            field.broadcastPacket(ContentPacket.monsterParkExtremeAltar(run.altar, 0));
+            sendAltar(field, run, ALTAR_DISABLED);
             notice(field, "Extreme Bigfoot got away! Hunt the monsters again to reawaken the altar.");
         }
+        EventManager.addEvent(() -> {
+            synchronized (run) {
+                if (run.done || run.boss != null) {
+                    return;
+                }
+                newHunt(run);
+                sendHunt(field, run);
+            }
+        }, NEXT_HUNT_DELAY_MS);
     }
 
     private static void finish(Instance inst, Run run, Field field) {
         run.done = true;
         stop(inst, run);
-        field.broadcastPacket(ContentPacket.monsterParkExtremeBoss(BIGFOOT, run.appearances, 0, 0, 0));
         int box = MonsterPark.getRewardByDay();
         for (Char chr : inst.getChars()) {
             if (chr.getFieldID() != FIELD) {

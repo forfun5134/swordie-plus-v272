@@ -400,7 +400,7 @@ public class UserPool {
         return skillOnOffEffectOf(chrId, skillId, false);
     }
 
-    /** on = the skill's right-click toggle state; the local client keeps it for skills in its toggle lists. */
+    /** on = the skill's right-click toggle state; the client keeps it for other players (272 0x145815ab0). */
     public static OutPacket skillOnOffEffectOf(int chrId, int skillId, boolean on) {
         OutPacket outPacket = new OutPacket(OutHeader.SKILL_ON_OFF_EFFECT);
 

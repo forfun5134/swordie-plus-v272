@@ -24,24 +24,24 @@ public class BattlesimGoldenTest {
     /** 22:00:23.025: the run's 30-minute clock and its potions. */
     @Test
     public void theRunStartsWithItsClockAndPotions() {
-        assertBytes("3C030208070000", FieldPacket.clock(ClockPacket.secondsClock(BattlesimInstanceHelper.RUN_SECONDS)));
-        assertBytes("7C09D7E7C40405000000", BattlesimPacket.fieldSkillCount(BattlesimInstanceHelper.POTION_SKILL,
+        assertBytes("3D030208070000", FieldPacket.clock(ClockPacket.secondsClock(BattlesimInstanceHelper.RUN_SECONDS)));
+        assertBytes("7D09D7E7C40405000000", BattlesimPacket.fieldSkillCount(BattlesimInstanceHelper.POTION_SKILL,
                 BattlesimInstanceHelper.POTIONS));
     }
 
     /** 22:00:28.464 and 22:00:58.447: a floor to survive for 30 seconds, then survived. */
     @Test
     public void aFloorToSurviveHasItsTimer() {
-        assertBytes("AA09030130750000", BattlesimPacket.objectiveTimer(true, BattlesimInstanceHelper.SURVIVE_MS));
-        assertBytes("AA090300", BattlesimPacket.objectiveTimer(false, 0));
+        assertBytes("AB09030130750000", BattlesimPacket.objectiveTimer(true, BattlesimInstanceHelper.SURVIVE_MS));
+        assertBytes("AB090300", BattlesimPacket.objectiveTimer(false, 0));
     }
 
     /** 22:00:58.447 and 22:01:13.747: a cleared floor stops the clock, the next floor starts it again. */
     @Test
     public void aClearPausesTheRunClock() {
-        assertBytes("3C030701E50600003C000000", FieldPacket.clock(ClockPacket.pauseTimer(true, 1765,
+        assertBytes("3D030701E50600003C000000", FieldPacket.clock(ClockPacket.pauseTimer(true, 1765,
                 BattlesimInstanceHelper.CLEAR_PAUSE)));
-        assertBytes("3C030700E506000000000000", FieldPacket.clock(ClockPacket.pauseTimer(false, 1765, 0)));
+        assertBytes("3D030700E506000000000000", FieldPacket.clock(ClockPacket.pauseTimer(false, 1765, 0)));
     }
 
     /** 22:00:58.447 and 22:02:57.026: I-BA's notice of the first and second clear. */
@@ -58,9 +58,9 @@ public class BattlesimGoldenTest {
     /** 22:00:58.447: the clear effect and its sound. */
     @Test
     public void theClearEffectAndSound() {
-        assertBytes("2E031727004566666563742F486967684D6F756E7461696E2E696D672F6566666563742F636C65617245666600000000FFFFFFFF",
+        assertBytes("2F031727004566666563742F486967684D6F756E7461696E2E696D672F6566666563742F636C65617245666600000000FFFFFFFF",
                 FieldPacket.fieldEffect(FieldEffect.getFieldEffectFromWz("Effect/HighMountain.img/effect/clearEff", 0)));
-        assertBytes("2E03072B00536F756E642F536F756E644566662E696D672F486967684D6F756E7461696E4566662F636C6561724566666400000000000000000000000000000000000000",
+        assertBytes("2F03072B00536F756E642F536F756E644566662E696D672F486967684D6F756E7461696E4566662F636C6561724566666400000000000000000000000000000000000000",
                 FieldPacket.fieldEffect(FieldEffect.playSound(BattlesimInstanceHelper.CLEAR_SOUND, BattlesimInstanceHelper.CLEAR_SOUND_VOLUME)));
     }
 
@@ -168,7 +168,7 @@ public class BattlesimGoldenTest {
     /** 22:03:43.502: Broken Heart (80013285) shown on the bar once taken (GMS's update also carries the floor's effects). */
     @Test
     public void aProgramTakenIsShownOnTheBar() {
-        assertBytes("77098B000000" + "01" + "00E5E7C40401" + "00".repeat(49) + "00",
+        assertBytes("78098B000000" + "01" + "00E5E7C40401" + "00".repeat(49) + "00",
                 BattlesimPacket.skillBarRecords(BattlesimInstanceHelper.LOADOUT_BAR,
                         List.of(BattlesimInstanceHelper.barSkill(80013285).shown())));
     }
@@ -176,6 +176,6 @@ public class BattlesimGoldenTest {
     /** 21:59:59.573: no bar. */
     @Test
     public void noSkillBar() {
-        assertBytes("740900000000", BattlesimPacket.skillBar(BattlesimPacket.NO_BAR, 0, List.of()));
+        assertBytes("750900000000", BattlesimPacket.skillBar(BattlesimPacket.NO_BAR, 0, List.of()));
     }
 }

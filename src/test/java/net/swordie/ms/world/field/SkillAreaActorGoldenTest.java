@@ -33,7 +33,7 @@ public class SkillAreaActorGoldenTest {
     private static final int GMS_HITS = 30;
     private static final long FISSURE_ASSET = 0xb0af0515d43ec251L;
     private static final int GMS_FIELD_TICK = 0x0001462B;
-    private static final String HEADER = "B703";
+    private static final String HEADER = "B803";
     private static final String GMS_OBJECT = "EC000000";
     private static final String GMS_CREATE = "0BEC00000099D12D35030001000000000000000000020000000000000000000300000000000000000004000000000000"
             + "0000000500000000000000803F06000000070000000000000000000800000018450060A8C4090000000000000000000A"
