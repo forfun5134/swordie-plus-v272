@@ -43,9 +43,8 @@ public final class ChallengerWorld {
     static final int CHALLENGER_SHOP = 9063968;
     /** The Challenger World window's weekly missions (UI.wz 2606Challengers weeklyMission). */
     static final int WORLD_RECORD = 600535;
-    static final int WEEKLY_HUNT_RECORD = 505654;
-    static final int WEEKLY_PARK_RECORD = 506011;
-    static final int WEEKLY_EXTREME_RECORD = 506012;
+    static final int WEEKLY_HUNT_RECORD = 506011;
+    static final int WEEKLY_PARK_RECORD = 506012;
     static final int WEEKLY_DAILY_RECORD = 506013;
     static final int WEEKLY_REWARD_COINS = 1500;
     static final int HUNT_GOAL = 5000;
@@ -451,7 +450,7 @@ public final class ChallengerWorld {
         resetWeekly(chr);
     }
 
-    /** A near-level kill fills the weekly "Enemies Near Your Level" mission (505654 m0). */
+    /** A near-level kill fills the weekly "Enemies Near Your Level" mission (506011 m0, 5,000). */
     public static void onKill(Char chr) {
         if (!isChallenger(chr)) {
             return;
@@ -461,13 +460,12 @@ public final class ChallengerWorld {
         if (kills >= HUNT_GOAL) {
             setQR(chr, WEEKLY_HUNT_RECORD, "m0", String.valueOf(HUNT_GOAL));
             setQR(chr, WEEKLY_HUNT_RECORD, "state", "1");
-            setQR(chr, WEEKLY_EXTREME_RECORD, "state", "1");
         } else {
             setQR(chr, WEEKLY_HUNT_RECORD, "m0", String.valueOf(kills));
         }
     }
 
-    /** A Monster Park clear fills the weekly Monster Park mission (506011 m0 / 6). */
+    /** A Monster Park clear fills the weekly Monster Park mission (506012 m0 / 6). */
     public static void onMonsterParkClear(Char chr) {
         if (!isChallenger(chr)) {
             return;
@@ -501,7 +499,6 @@ public final class ChallengerWorld {
             return;
         }
         boolean done = "1".equals(chr.getScriptManager().getQRValue(WEEKLY_PARK_RECORD, "state"))
-                || "1".equals(chr.getScriptManager().getQRValue(WEEKLY_EXTREME_RECORD, "state"))
                 || "1".equals(chr.getScriptManager().getQRValue(WEEKLY_DAILY_RECORD, "state"))
                 || intValue(chr, WEEKLY_HUNT_RECORD, "m0") >= HUNT_GOAL;
         if (!done) {
@@ -524,8 +521,6 @@ public final class ChallengerWorld {
         setQR(chr, WEEKLY_HUNT_RECORD, "state", "0");
         setQR(chr, WEEKLY_PARK_RECORD, "m0", "0");
         setQR(chr, WEEKLY_PARK_RECORD, "state", "0");
-        setQR(chr, WEEKLY_EXTREME_RECORD, "m0", "0");
-        setQR(chr, WEEKLY_EXTREME_RECORD, "state", "0");
         setQR(chr, WEEKLY_DAILY_RECORD, "dailyQuest", "0");
         setQR(chr, WEEKLY_DAILY_RECORD, "state", "0");
     }
