@@ -79,7 +79,7 @@ public final class ArcaneRewards {
         if(outcome==EconomicTransaction.Outcome.ALREADY_COMMITTED)return Result.ALREADY_CLAIMED;
         if(outcome==EconomicTransaction.Outcome.UNKNOWN){quarantine(chr);return Result.RETRY;}
         if(outcome!=EconomicTransaction.Outcome.COMMITTED)return Result.RETRY;
-        try{p.publish();return Result.GRANTED;}catch(RuntimeException e){log.error("Could not publish committed Arcane reward for character {}",chr.getId(),e);quarantine(chr);return Result.RETRY;}
+        try{p.publish();net.swordie.ms.client.character.challenger.ChallengerWorld.onSymbolDaily(chr);return Result.GRANTED;}catch(RuntimeException e){log.error("Could not publish committed Arcane reward for character {}",chr.getId(),e);quarantine(chr);return Result.RETRY;}
     }
     private static void quarantine(Char chr){CharacterMutation.quarantine(chr);if(chr.getClient()!=null)chr.getClient().close();}
     public static Region content(int id){return REGIONS.stream().filter(r->r.content()==id).findFirst().orElse(null);}

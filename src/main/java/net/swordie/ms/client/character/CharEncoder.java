@@ -1413,20 +1413,19 @@ public class CharEncoder {
 
 
     /**
-     * World-shared records: GMS sets 131 "uiOpen=1" with quest 16370 (the menu keeps Maple Achievements grey without
-     * it); the boss window and Contents Guide checks read their clears from here too, the key window its Custom layout
-     * and the Settings window its options.
+     * World-shared records: 131 "uiOpen" is 0 until quest 16370 is done and 1 after (the menu keeps Maple Achievements
+     * grey without it, and the quest's own check asks for 0); the boss window and Contents Guide checks read their
+     * clears from here too, the key window its Custom layout and the Settings window its options.
      */
     private static void encodeWorldShareRecords(Char chr, OutPacket outPacket) {
         boolean achievementsOpen = isAchievementsOpen(chr);
         List<Quest> records = new ArrayList<>(BossClearRecords.getWorldShareRecords(chr));
         records.addAll(CustomKeyRecords.forWorldShare(chr));
         records.addAll(CustomKeyRecords.forWorldShare(chr, GameSettingHandler.SETTINGS_RECORDS));
-        outPacket.encodeShort((achievementsOpen ? 1 : 0) + records.size());
-        if (achievementsOpen) {
-            outPacket.encodeInt(LevelUnlockModule.ACHIEVEMENTS_WSR);
-            outPacket.encodeString(LevelUnlockModule.ACHIEVEMENTS_WSR_VALUE);
-        }
+        outPacket.encodeShort(1 + records.size());
+        outPacket.encodeInt(LevelUnlockModule.ACHIEVEMENTS_WSR);
+        outPacket.encodeString(achievementsOpen ? LevelUnlockModule.ACHIEVEMENTS_WSR_VALUE
+                : LevelUnlockModule.ACHIEVEMENTS_WSR_CLOSED);
         for (Quest record : records) {
             outPacket.encodeInt(record.getQRKey());
             outPacket.encodeString(record.getQRValue());

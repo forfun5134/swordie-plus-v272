@@ -190,6 +190,14 @@ public class BroadcastMsg {
         return broadcastMsg;
     }
 
+    /** Puts a normalAutoStart quest in the client's quest list, without the "a quest has arrived" notice. */
+    public static BroadcastMsg tryRegisterAutoStartQuest(int questId) {
+        BroadcastMsg broadcastMsg = new BroadcastMsg();
+        broadcastMsg.setBroadcastMsgType(BroadcastMsgType.TryRegisterAutoStartQuest_NoAnnouncement);
+        broadcastMsg.setArg1(questId);
+        return broadcastMsg;
+    }
+
     public static BroadcastMsg popUpNotice(String string, int width, int height) {
         BroadcastMsg broadcastMsg = new BroadcastMsg();
         broadcastMsg.setBroadcastMsgType(BroadcastMsgType.PopUpNotice);

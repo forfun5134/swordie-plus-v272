@@ -18,6 +18,7 @@ import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.constants.FeatureValues;
+import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.ItemData;
@@ -38,6 +39,20 @@ import java.util.stream.Collectors;
 public final class ChallengerWorld {
     private static final int BEGINNER_CHALLENGER = 80000545;
     private static final int QUANAH_WORLD = 80010573;
+    /** The Challenger Shop opened by the window's shop button and Event List 100/7. */
+    static final int CHALLENGER_SHOP = 9063968;
+    /** The Challenger World window's weekly missions (UI.wz 2606Challengers weeklyMission). */
+    static final int WORLD_RECORD = 600535;
+    static final int WEEKLY_HUNT_RECORD = 505654;
+    static final int WEEKLY_PARK_RECORD = 506011;
+    static final int WEEKLY_EXTREME_RECORD = 506012;
+    static final int WEEKLY_DAILY_RECORD = 506013;
+    static final int WEEKLY_REWARD_COINS = 1500;
+    static final int HUNT_GOAL = 5000;
+    static final int PARK_GOAL = 6;
+    static final int DAILY_GOAL = 12;
+    private static final java.time.format.DateTimeFormatter WEEK =
+            java.time.format.DateTimeFormatter.ofPattern("yy/MM/dd");
 
     private static final Logger log = LogManager.getLogger(ChallengerWorld.class);
 
@@ -48,6 +63,8 @@ public final class ChallengerWorld {
     static final int TERA_GIFT_RECORD = 102231;
     static final String TERA_GIFT_DONE_KEY = "reward";
     static final String TERA_GIFT_DONE = "1";
+    /** "Claim Creation Reward": its start script gives the creation gift when the player clicks it. */
+    static final int CREATION_GIFT_QUEST = 103061;
     static final int LOCK_INTERACTIVE = 1;
     static final int LOCK_HEROIC = 2;
 
@@ -335,7 +352,11 @@ public final class ChallengerWorld {
         return saved != AccountLedger.NONE;
     }
 
-    /** On entering the game: the creation gift of a character made here, for the first characters of the account. */
+    /**
+     * On entering the game: the creation gift is not given automatically. GMS shows a "Claim Creation Reward" quest
+     * and the player claims it by clicking. Characters that already claimed it (including every character from before
+     * this was manual) get the quest completed so the alert goes away.
+     */
     public static void onLogin(Char chr) {
         if (!isChallenger(chr)) {
             return;
@@ -345,25 +366,199 @@ public final class ChallengerWorld {
             if (isTeraBurning(chr)) {
                 isTeraGiftClaimed(chr);
             }
-            ChallengerSeason season = ChallengerSeason.current();
-            String charKey = GIFT_KEY + ":" + chr.getId();
-            int accId = chr.getAccount().getId();
-            synchronized (ChallengerWorld.class) {
-                if (season == null || ledger.has(accId, LEDGER_KIND, charKey, SwordieCoinRewards.EVER)) {
-                    return;
-                }
-                int given = Math.max(0, ledger.read(accId, LEDGER_KIND, GIFT_KEY, SwordieCoinRewards.EVER));
-                if (given == Integer.MAX_VALUE || given >= season.maxCharacters()
-                        || !ledger.write(accId, LEDGER_KIND, GIFT_KEY, SwordieCoinRewards.EVER, given + 1)
-                        || !ledger.write(accId, LEDGER_KIND, charKey, SwordieCoinRewards.EVER, 1)) {
-                    return;
-                }
-            }
-            for (Gift g : gifts("creation", heroic)) {
-                EventGifts.give(chr, g.item(), g.count(), "Challenger World creation gift: " + g.note());
+            if (creationGiftClaimed(chr)) {
+                completeCreationGiftQuest(chr);
+            } else if (chr.getQuestManager() != null
+                    && !chr.getQuestManager().hasQuestCompleted(CREATION_GIFT_QUEST)
+                    && !chr.getQuestManager().hasQuestInProgress(CREATION_GIFT_QUEST)) {
+                chr.getScriptManager().startQuestNoCheck(CREATION_GIFT_QUEST);
             }
         } catch (Exception e) {
             log.error("Challenger World: creation gift of " + chr.getName(), e);
         }
+    }
+
+    /** @return whether this character's account creation gift was already recorded */
+    public static boolean creationGiftClaimed(Char chr) {
+        return chr != null && chr.getAccount() != null && ledger.has(chr.getAccount().getId(), LEDGER_KIND,
+                GIFT_KEY + ":" + chr.getId(), SwordieCoinRewards.EVER);
+    }
+
+    /** Completes the claim quest so the client stops showing "Claim Creation Reward". */
+    public static void completeCreationGiftQuest(Char chr) {
+        if (chr.getQuestManager() != null && !chr.getQuestManager().hasQuestCompleted(CREATION_GIFT_QUEST)) {
+            if (!chr.getQuestManager().hasQuestInProgress(CREATION_GIFT_QUEST)) {
+                chr.getScriptManager().startQuestNoCheck(CREATION_GIFT_QUEST);
+            }
+            chr.getQuestManager().completeQuest(CREATION_GIFT_QUEST, false);
+        }
+    }
+
+    /**
+     * Gives this character its account's creation gift when it has not had it yet. The Challenger World window's
+     * claim button runs this through 2606Challengers_getReward; a login does the same.
+     *
+     * @return true when the gift was given now, false when it was already claimed or cannot be given
+     */
+    public static boolean claimCreationGift(Char chr) {
+        if (!isChallenger(chr) || chr.getAccount() == null) {
+            return false;
+        }
+        boolean heroic = lockOf(typeOf(chr.getAccount().getWorldId())) == LOCK_HEROIC;
+        ChallengerSeason season = ChallengerSeason.current();
+        String charKey = GIFT_KEY + ":" + chr.getId();
+        int accId = chr.getAccount().getId();
+        synchronized (ChallengerWorld.class) {
+            if (season == null || ledger.has(accId, LEDGER_KIND, charKey, SwordieCoinRewards.EVER)) {
+                return false;
+            }
+            int given = Math.max(0, ledger.read(accId, LEDGER_KIND, GIFT_KEY, SwordieCoinRewards.EVER));
+            if (given == Integer.MAX_VALUE || given >= season.maxCharacters()
+                    || !ledger.write(accId, LEDGER_KIND, GIFT_KEY, SwordieCoinRewards.EVER, given + 1)
+                    || !ledger.write(accId, LEDGER_KIND, charKey, SwordieCoinRewards.EVER, 1)) {
+                return false;
+            }
+        }
+        for (Gift g : gifts("creation", heroic)) {
+            EventGifts.give(chr, g.item(), g.count(), "Challenger World creation gift: " + g.note());
+        }
+        completeCreationGiftQuest(chr);
+        return true;
+    }
+
+    /** Window 1799 has its creation-reward claim on button 1801 (client UI_BUTTON_REQUEST 1799/1801). */
+    public static void onButton(Char chr, int ui, int button) {
+        if (ui == 1799 && button == 1801 && isChallenger(chr)) {
+            chr.getScriptManager().startScript(0, "2606Challengers_getReward", ScriptType.Npc);
+        }
+        if (ui == 1799 && button == 2030 && isChallenger(chr)) {
+            ChallengerMissions.syncShopPoints(chr);
+            chr.getScriptManager().openShop(CHALLENGER_SHOP);
+        }
+        if (ui == 1799 && button == 9001 && isChallenger(chr)) {
+            completeWeekly(chr);
+        }
+        if (ui == 1799 && button == 9000 && isChallenger(chr)) {
+            chr.chatMessage("The Weekly Progression Pass is not sold here yet.");
+        }
+    }
+
+    /** The weekly missions reset on the Wednesday reset; called at login and when the window opens. */
+    public static void syncWeekly(Char chr) {
+        if (!isChallenger(chr)) {
+            return;
+        }
+        resetWeekly(chr);
+    }
+
+    /** A near-level kill fills the weekly "Enemies Near Your Level" mission (505654 m0). */
+    public static void onKill(Char chr) {
+        if (!isChallenger(chr)) {
+            return;
+        }
+        resetWeekly(chr);
+        int kills = intValue(chr, WEEKLY_HUNT_RECORD, "m0") + 1;
+        if (kills >= HUNT_GOAL) {
+            setQR(chr, WEEKLY_HUNT_RECORD, "m0", String.valueOf(HUNT_GOAL));
+            setQR(chr, WEEKLY_HUNT_RECORD, "state", "1");
+            setQR(chr, WEEKLY_EXTREME_RECORD, "state", "1");
+        } else {
+            setQR(chr, WEEKLY_HUNT_RECORD, "m0", String.valueOf(kills));
+        }
+    }
+
+    /** A Monster Park clear fills the weekly Monster Park mission (506011 m0 / 6). */
+    public static void onMonsterParkClear(Char chr) {
+        if (!isChallenger(chr)) {
+            return;
+        }
+        resetWeekly(chr);
+        int clears = Math.min(PARK_GOAL, intValue(chr, WEEKLY_PARK_RECORD, "m0") + 1);
+        setQR(chr, WEEKLY_PARK_RECORD, "m0", String.valueOf(clears));
+        if (clears >= PARK_GOAL) {
+            setQR(chr, WEEKLY_PARK_RECORD, "state", "1");
+        }
+    }
+
+    /** A symbol daily quest fills the weekly Symbol Daily mission (506013 dailyQuest / 12). */
+    public static void onSymbolDaily(Char chr) {
+        if (!isChallenger(chr)) {
+            return;
+        }
+        resetWeekly(chr);
+        int quests = Math.min(DAILY_GOAL, intValue(chr, WEEKLY_DAILY_RECORD, "dailyQuest") + 1);
+        setQR(chr, WEEKLY_DAILY_RECORD, "dailyQuest", String.valueOf(quests));
+        if (quests >= DAILY_GOAL) {
+            setQR(chr, WEEKLY_DAILY_RECORD, "state", "1");
+        }
+    }
+
+    /** The window's Complete button: 1,500 Challenger Coins once a week when a weekly mission is done. */
+    public static void completeWeekly(Char chr) {
+        resetWeekly(chr);
+        if ("1".equals(chr.getScriptManager().getQRValue(WORLD_RECORD, "wClear"))) {
+            popup(chr, "This week's reward has already been claimed.");
+            return;
+        }
+        boolean done = "1".equals(chr.getScriptManager().getQRValue(WEEKLY_PARK_RECORD, "state"))
+                || "1".equals(chr.getScriptManager().getQRValue(WEEKLY_EXTREME_RECORD, "state"))
+                || "1".equals(chr.getScriptManager().getQRValue(WEEKLY_DAILY_RECORD, "state"))
+                || intValue(chr, WEEKLY_HUNT_RECORD, "m0") >= HUNT_GOAL;
+        if (!done) {
+            popup(chr, "Complete one of the three weekly missions first.");
+            return;
+        }
+        ChallengerMissions.grantCoins(chr, WEEKLY_REWARD_COINS);
+        setQR(chr, WORLD_RECORD, "wClear", "1");
+        popup(chr, String.format("You received %,d Challenger Coins.", WEEKLY_REWARD_COINS));
+    }
+
+    private static void resetWeekly(Char chr) {
+        String week = net.swordie.ms.util.ResetClock.weekStart(java.time.DayOfWeek.WEDNESDAY).format(WEEK);
+        if (week.equals(chr.getScriptManager().getQRValue(WORLD_RECORD, "wDate"))) {
+            return;
+        }
+        setQR(chr, WORLD_RECORD, "wDate", week);
+        setQR(chr, WORLD_RECORD, "wClear", "0");
+        setQR(chr, WEEKLY_HUNT_RECORD, "m0", "0");
+        setQR(chr, WEEKLY_HUNT_RECORD, "state", "0");
+        setQR(chr, WEEKLY_PARK_RECORD, "m0", "0");
+        setQR(chr, WEEKLY_PARK_RECORD, "state", "0");
+        setQR(chr, WEEKLY_EXTREME_RECORD, "m0", "0");
+        setQR(chr, WEEKLY_EXTREME_RECORD, "state", "0");
+        setQR(chr, WEEKLY_DAILY_RECORD, "dailyQuest", "0");
+        setQR(chr, WEEKLY_DAILY_RECORD, "state", "0");
+    }
+
+    private static void setQR(Char chr, int record, String key, String value) {
+        chr.getScriptManager().setQRValue(record, key, value);
+    }
+
+    private static int intValue(Char chr, int record, String key) {
+        try {
+            String value = chr.getScriptManager().getQRValue(record, key);
+            return value == null || value.isEmpty() ? 0 : Integer.parseInt(value);
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+
+    private static void popup(Char chr, String text) {
+        chr.write(net.swordie.ms.connection.packet.WvsContext.broadcastMsg(
+                net.swordie.ms.client.character.BroadcastMsg.popUpMessage(text)));
+    }
+
+    /** @return how many of the account's creation gifts are still unclaimed (0 outside a Challenger World) */
+    public static int remainingCreationGifts(Char chr) {
+        if (!isChallenger(chr) || chr.getAccount() == null) {
+            return 0;
+        }
+        ChallengerSeason season = ChallengerSeason.current();
+        if (season == null) {
+            return 0;
+        }
+        int given = Math.max(0, ledger.read(chr.getAccount().getId(), LEDGER_KIND, GIFT_KEY,
+                SwordieCoinRewards.EVER));
+        return Math.max(0, season.maxCharacters() - given);
     }
 }

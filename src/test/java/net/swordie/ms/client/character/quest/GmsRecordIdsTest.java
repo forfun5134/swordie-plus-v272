@@ -12,4 +12,10 @@ public class GmsRecordIdsTest {
         assertTrue(GmsRecordIds.sendsAsQuestEx(600194));
         assertTrue(GmsRecordIds.sendsAsQuestEx(600941));
     }
+
+    @Test
+    public void theBeyondUpperStepRecordsTravelAsQuestEx() {
+        assertTrue(GmsRecordIds.sendsAsQuestEx(103048));
+        assertTrue(GmsRecordIds.sendsAsQuestEx(103057));
+    }
 }

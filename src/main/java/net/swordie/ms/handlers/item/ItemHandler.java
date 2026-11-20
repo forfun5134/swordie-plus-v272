@@ -136,6 +136,11 @@ public class ItemHandler {
             chr.dispose();
             return;
         }
+        if (itemId == net.swordie.ms.client.character.challenger.ChallengerPass.EXP_PASS_ITEM
+                || itemId == net.swordie.ms.client.character.challenger.ChallengerPass.PREMIUM_PASS_ITEM) {
+            net.swordie.ms.client.character.challenger.ChallengerPass.useCashPass(chr, item);
+            return;
+        }
         if (BypassKeys.isBypassKey(itemInfo)) {
             int equipSlot = inPacket.decodeInt(); // the equip slot the key was dragged onto
             BypassKeys.UseResult result = BypassKeys.use(chr, itemInfo, equipSlot);

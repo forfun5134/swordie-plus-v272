@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.Account;
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.items.PetItem;
 import net.swordie.ms.client.trunk.Trunk;
@@ -136,6 +137,10 @@ public final class HeroicNxShop {
         try (var c = HikariCPDataSource.getConnection()) {
             int bought = (int) WALLET.scalar(c, "SELECT COUNT(*) FROM heroic_cash_purchases WHERE user_id=? "
                     + "AND commodity_sn=?", chr.getUserId(), sn);
+            // the event window's direct buy keeps its own record; the pass may not be bought twice either way
+            if (ChallengerPass.boughtBySn(chr, sn)) {
+                bought = Math.max(bought, 1);
+            }
             return CCashShop.cashItemLimit(sn, type, bought, FileTime.MAX_TIME());
         } catch (SQLException e) {
             log.error("Purchase limit of commodity {} for user {} could not be read", sn, chr.getUserId(), e);

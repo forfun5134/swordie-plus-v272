@@ -2,6 +2,7 @@ package net.swordie.ms.world.eventlist;
 
 import net.swordie.ms.client.character.BurningGifts;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.challenger.NewRecruitMissions;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.handlers.life.NpcHandler;
 import net.swordie.ms.scripts.ScriptType;
@@ -24,9 +25,30 @@ public final class EventListClicks {
             return;
         }
         var click = entry.click();
+        if (participate && entry.action().kind() != EventList.ActionKind.NONE
+                && (click.kind() == EventList.ClickKind.NONE || click.kind() == EventList.ClickKind.UI)) {
+            runAction(chr, entry.action());
+            if (click.kind() == EventList.ClickKind.UI) {
+                if (category == 3 && id == 8) {
+                    NewRecruitMissions.open(chr);
+                }
+                openUI(chr, click.value());
+            }
+            return;
+        }
+        if (click.kind() == EventList.ClickKind.NONE && entry.action().kind() != EventList.ActionKind.NONE) {
+            // entries with no click action (shops, passes, event lists) run their action on the row itself
+            runAction(chr, entry.action());
+            return;
+        }
         switch (click.kind()) {
             case BURNING -> BurningGifts.onEventListEntry(chr);
-            case UI -> chr.write(FieldPacket.openUI(click.value()));
+            case UI -> {
+                if (category == 3 && id == 8) {
+                    NewRecruitMissions.open(chr);
+                }
+                openUI(chr, click.value());
+            }
             case NPC -> {
                 if (!chr.isTalkingToNpc()) {
                     NpcHandler.openNpc(chr, click.value());
@@ -37,5 +59,36 @@ public final class EventListClicks {
             case NONE -> log.info("Event List click on {}/{} \"{}\" by {} is not handled (GMS runs {} {})", category, id,
                     entry.title(), chr.getName(), entry.openAction().kind(), entry.openAction().value());
         }
+    }
+
+    /** The entry's Participate action: its quest, or its NPC-style script. */
+    private static void runAction(Char chr, EventList.Action action) {        switch (action.kind()) {
+            case QUEST -> {
+                try {
+                    int quest = Integer.parseInt(action.value());
+                    if (chr.getQuestManager() == null || !chr.getQuestManager().hasQuestCompleted(quest)) {
+                        chr.getScriptManager().startQuest(quest);
+                    }
+                } catch (NumberFormatException e) {
+                    log.warn("Event List quest action \"{}\" is not a quest id", action.value());
+                }
+            }
+            case SCRIPT -> {
+                if (!action.value().isBlank()) {
+                    chr.getScriptManager().startScript(0, action.value(), ScriptType.Npc);
+                }
+            }
+            case NONE -> {
+            }
+        }
+    }
+
+    /** Opens an event window, with the Challenger World's balances and weekly records current first. */
+    private static void openUI(Char chr, int ui) {
+        if (ui == 1799) {
+            net.swordie.ms.client.character.challenger.ChallengerMissions.syncShopPoints(chr);
+            net.swordie.ms.client.character.challenger.ChallengerWorld.syncWeekly(chr);
+        }
+        chr.write(FieldPacket.openUI(ui));
     }
 }

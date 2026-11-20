@@ -28,4 +28,14 @@ public class PlayersUnlockQuestsTest {
         assertNull(chr.getPotentialMan().getPotentialByKey((byte) 1));
         assertFalse(chr.getQuestManager().hasQuestCompleted(LINK_SKILL_QUEST));
     }
+
+    /** The achievements intro is offered to the player, not completed behind their back. */
+    @Test public void theAchievementsQuestIsLeftForThePlayer() {
+        Char chr = WorldTestUtil.player(WorldType.Normal);
+        chr.getAvatarData().getCharacterStat().setJob(JobEnum.CRUSADER.getJobId());
+        chr.getAvatarData().getCharacterStat().setLevel(33);
+        LevelUnlockModule.check(chr);
+        assertFalse(chr.getQuestManager().hasQuestCompleted(LevelUnlockModule.ACHIEVEMENTS_QUEST));
+        assertNull(chr.getQuestManager().getQuestById(LevelUnlockModule.ACHIEVEMENTS_QUEST));
+    }
 }

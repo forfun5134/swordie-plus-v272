@@ -58,6 +58,31 @@ final class ChallengerGoals {
         };
     }
 
+    /** The current value of a window row's condition (the rate records 600576/600586 hold these). */
+    static int value(Char chr, String key) {
+        return switch (key) {
+            case "abilG" -> chr.getPotentialMan().getGrade();
+            case "abil" -> 0; // a specific Legendary line is not tracked here
+            case "arc" -> symbolLevels(chr, ItemConstants::isArcaneSymbol);
+            case "ath" -> symbolLevels(chr, ItemConstants::isAuthenticForceSymbol);
+            case "legEmb" -> worn(chr, ItemConstants::isEmblem, e -> e.getBaseGrade() >= ItemGrade.Legendary.getVal()) ? 1 : 0;
+            case "legSub" -> worn(chr, ItemConstants::isSecondary,
+                    e -> e.getBaseGrade() >= ItemGrade.Legendary.getVal()) ? 1 : 0;
+            case "AddUniqEmb" -> worn(chr, ItemConstants::isEmblem,
+                    e -> e.getBonusGrade() >= ItemGrade.Unique.getVal()) ? 1 : 0;
+            case "AddUniqSub" -> worn(chr, ItemConstants::isSecondary,
+                    e -> e.getBonusGrade() >= ItemGrade.Unique.getVal()) ? 1 : 0;
+            case "jobv" -> matrixNodes(chr, false, SKILL_NODE_LEVEL);
+            case "enhv" -> matrixNodes(chr, true, BOOST_NODE_LEVEL);
+            case "hexStat" -> chr.getHexaStats().stream()
+                    .anyMatch(s -> s.getCoreId() == HexaConstants.STAT_CORE_UNLOCK[0][0]) ? 1 : 0;
+            case "erda" -> HexaModule.fragmentsSpent(chr);
+            case "ap" -> (int) (chr.getCombatPower() / 10_000_000L);
+            case "genesis1", "genesis2" -> 0;
+            default -> 0;
+        };
+    }
+
     private static int symbolLevels(Char chr, IntPredicate kind) {
         int total = 0;
         for (Item item : chr.getEquippedInventory().getItems()) {

@@ -140,6 +140,10 @@ public class QuestHandler {
         QuestRequest request = decodeQuestRequest(inPacket);
         QuestType qt = request.type();
         int questID = request.questID();
+        if (questID == 103061 || questID == 103126 || questID == 600560 || questID == 600561) {
+            log.info("Quest request {} for {} (npc {}, selection {}) by {}",
+                    qt, questID, request.npcTemplateID(), request.selection(), chr.getName());
+        }
         if (questID == 0 || qt == null) {
             chr.chatMessage(String.format("Could not find quest %d.", questID));
             return;

@@ -5,6 +5,8 @@ import net.swordie.ms.client.character.challenger.EmergencyEscape;
 import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstanceHelper;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.challenger.ChallengerMissions;
+import net.swordie.ms.client.character.challenger.NewRecruitMissions;
+import net.swordie.ms.client.character.familiar.FamiliarGauge;
 import net.swordie.ms.client.character.skills.vmatrix.V271MatrixTransactions;
 import net.swordie.ms.client.character.skills.vmatrix.V271SpecialNodes;
 import net.swordie.ms.client.character.union.AccountArtifactService;
@@ -3289,6 +3291,7 @@ public class Char {
         applyNewDayUponLogin(); // Dailies Reset if character wasn't online
         getAccount().applyCompletedAccountQuests(this);
         getQuestManager().withRecordsHeld(() -> LevelUnlockModule.check(this)); // Inner Ability, 5th job and Legion unlock without their quests
+        MapleAchievements.sendLogin(this); // the v271 character data carries no achievement block
         HexaModule.onLogin(this); // HEXA Matrix costs
         getQuestManager().withRecordsHeld(() -> UnionArtifactModule.onLogin(this));
         WorldMapTravel.sync(this);
@@ -3304,6 +3307,8 @@ public class Char {
         BurningModule.onLogin(this); // the start greeting of a burn begun at character select
         ChallengerWorld.onLogin(this);
         ChallengerMissions.onLogin(this);
+        NewRecruitMissions.onLogin(this); // 600560/600561 for the client-side New Recruit window
+        net.swordie.ms.client.character.challenger.ItemBurningPlus.sync(this); // 102992 start=0 lets 1798 open
         NewPlayerModule.onLogin(this); // rested EXP
         ProgressionLog.onLogin(this);
         net.swordie.ms.client.jobs.Zero.onLogin(this); // both forms' max HP for the level

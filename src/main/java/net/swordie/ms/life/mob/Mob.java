@@ -1609,6 +1609,11 @@ public class Mob extends Life {
             log.error("Item Burning Plus: boss mission for monster " + getTemplateId(), e);
         }
         try {
+            net.swordie.ms.client.character.challenger.ChallengerPass.onMobKilled(this); // pass points
+        } catch (Exception e) {
+            log.error("Challenger Pass: kill for monster " + getTemplateId(), e);
+        }
+        try {
             net.swordie.ms.client.character.union.UnionArtifactModule.onMobKilled(this); // artifact hunting missions
         } catch (Exception e) {
             log.error("Union Artifact mob count failed", e);

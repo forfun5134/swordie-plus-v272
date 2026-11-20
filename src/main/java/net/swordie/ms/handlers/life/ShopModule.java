@@ -414,39 +414,55 @@ public class ShopModule {
                 return;
             }
         } else if (nsi.getPointQuestID() != 0) {
-            var qm = chr.getQuestManager();
-            var quest = nsi.getPointQuestID() == QuestConstants.UNION_COIN && chr.getUnion() != null
-                    ? qm.getOrCreateQuestById(QuestConstants.UNION_COIN) // the coins live on the Legion
-                    : qm.getQuestById(nsi.getPointQuestID());
-            if (quest == null) {
-                chr.chatMessage("Not enough points to buy this item.");
-                return;
-            }
-            var pointsStr = quest.getProperty("point");
-            int points = 0;
-            if (Util.isNumber(pointsStr)) {
-                points = Integer.parseInt(pointsStr);
-            }
-            // Legion Coins live on the Legion (shared by the account's characters); the quest is only the client's
-            // display copy and can be out of date on another character, so it must not decide the price or the rest
-            if (quest.getQRKey() == QuestConstants.UNION_COIN && chr.getUnion() != null) {
-                points = chr.getUnion().getUnionCoin();
-            }
             long pointCost = (long) nsi.getPointPrice() * quantity;
-            if (points >= pointCost) {
-                int left = (int) Math.max(0, points - pointCost);
-                quest.setProperty("point", left);
-
-                if (quest.getQRKey() == QuestConstants.UNION_COIN) {
-                    chr.getUnion().setUnionCoin(left);
+            if (net.swordie.ms.client.character.challenger.ChallengerMissions.isCoinRecord(nsi.getPointQuestID())) {
+                // the Challenger World's coins are account-wide: the buying character's own record may be older
+                var coins = net.swordie.ms.client.character.challenger.ChallengerMissions
+                        .coinBalance(chr, nsi.getPointQuestID());
+                if (coins < pointCost) {
+                    chr.chatMessage("Not enough points to buy this item.");
+                    return;
                 }
-                chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
-                if (!QuestConstants.EX_ONLY_RECORDS.contains(quest.getQRKey())) {
-                    chr.write(WvsContext.message(MessagePacket.questRecordMessage(quest)));
-                }
+                net.swordie.ms.client.character.challenger.ChallengerMissions
+                        .spendCoin(chr, nsi.getPointQuestID(), (int) pointCost);
             } else {
-                chr.chatMessage("Not enough points to buy this item.");
-                return;
+                var qm = chr.getQuestManager();
+                var quest = nsi.getPointQuestID() == QuestConstants.UNION_COIN && chr.getUnion() != null
+                        ? qm.getOrCreateQuestById(QuestConstants.UNION_COIN) // the coins live on the Legion
+                        : qm.getQuestById(nsi.getPointQuestID());
+                if (quest == null) {
+                    chr.chatMessage("Not enough points to buy this item.");
+                    return;
+                }
+                var pointsStr = quest.getProperty("point");
+                int points = 0;
+                if (Util.isNumber(pointsStr)) {
+                    points = Integer.parseInt(pointsStr);
+                }
+                // Legion Coins live on the Legion (shared by the account's characters); the quest is only the client's
+                // display copy and can be out of date on another character, so it must not decide the price or the rest
+                if (quest.getQRKey() == QuestConstants.UNION_COIN && chr.getUnion() != null) {
+                    points = chr.getUnion().getUnionCoin();
+                }
+                if (points >= pointCost) {
+                    int left = (int) Math.max(0, points - pointCost);
+                    quest.setProperty("point", left);
+                    // the client reads a shop's currency from the quest-ex copy: keep it in step with the stored record
+                    quest.convertQRExValueToPropertiesEx();
+                    quest.getPropertiesEx().put("point", String.valueOf(left));
+                    quest.setQRExValueToPropertiesEx();
+
+                    if (quest.getQRKey() == QuestConstants.UNION_COIN) {
+                        chr.getUnion().setUnionCoin(left);
+                    }
+                    chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
+                    if (!QuestConstants.EX_ONLY_RECORDS.contains(quest.getQRKey())) {
+                        chr.write(WvsContext.message(MessagePacket.questRecordMessage(quest)));
+                    }
+                } else {
+                    chr.chatMessage("Not enough points to buy this item.");
+                    return;
+                }
             }
         } else {
             long cost = nsi.getPrice() * (long)quantity;

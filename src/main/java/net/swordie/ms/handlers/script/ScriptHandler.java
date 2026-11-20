@@ -364,7 +364,11 @@ public class ScriptHandler {
             if (chr.getFieldID() == fieldID && GameConstants.getMaplerunnerField(fieldID) > 0) {
                 chr.warp(chr.getOrCreateFieldByCurrentInstanceType(GameConstants.FOREST_OF_TENACITY));
             }
+            return;
         }
+        // Temporary diagnostic for the event windows that still do nothing (New Recruit rewards, Challenger claim).
+        log.info("USER_RUN_SCRIPT unhandled type {} by {} ({} bytes left): {}",
+                type, chr.getName(), inPacket.getUnreadAmount(), inPacket);
     }
 
     @Handler(op = InHeader.ENTER_RANDOM_PORTAL_REQUEST)

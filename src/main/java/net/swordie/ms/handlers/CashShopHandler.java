@@ -1,5 +1,6 @@
 package net.swordie.ms.handlers;
 
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.items.WonderPets;
 import net.swordie.ms.Server;
@@ -619,7 +620,17 @@ public class CashShopHandler {
         if (!validCommodity(c, ci, id -> id / 1000000 != 9)) { // hardcode-ok
             return;
         }
-        writeHeroicNxFailure(c, HeroicNxShop.buy(chr, ci, useRewardPoints));
+        String passRefusal = ChallengerPass.cashShopRefusal(chr, sn);
+        if (passRefusal != null) {
+            c.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage(passRefusal)));
+            c.write(CCashShop.error());
+            return;
+        }
+        var result = HeroicNxShop.buy(chr, ci, useRewardPoints);
+        if (result == HeroicNxShop.Result.PURCHASED) {
+            ChallengerPass.markPurchased(chr, sn);
+        }
+        writeHeroicNxFailure(c, result);
     }
 
     private static void writeHeroicNxFailure(Client c, HeroicNxShop.Result result) {
@@ -697,8 +708,15 @@ public class CashShopHandler {
         if (!validCommodity(c, comItem, id -> id / 1000000 != 9)) { // hardcode-ok
             return;
         }
+        String passRefusal = ChallengerPass.cashShopRefusal(chr, commoditySn);
+        if (passRefusal != null) {
+            c.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage(passRefusal)));
+            c.write(CCashShop.error());
+            return;
+        }
 
         if (!applyCostWithRewardPoints(c, chr, user, account, paymentMethod, comItem, useRewardPoints)) return;
+        ChallengerPass.markPurchased(chr, commoditySn);
 
         CashItemInfo cii = comItem.toCashItemInfo(account, 1);
 

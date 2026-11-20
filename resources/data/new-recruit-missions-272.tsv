@@ -1,0 +1,12 @@
+# New Recruit Missions, window 1803 as GMS v272.2 has it
+# (UI.wz/UIWindowEvent2.img/2606newCharacterMission buttonQ/buttonN ids).
+# mission: 1..6, in the window's card order.
+# all_claim / lethe_claim: the Complete button's id per track (UI_BUTTON_REQUEST button).
+# condition: always | level | quest | boss; value is the level or quest id.
+mission	all_claim	lethe_claim	name	condition	value
+1	1002	1008	Create First Character	always	0
+2	6012	6017	Complete 5th Job Advancement	level	200
+3	6013	6018	Reach Lv. 250	level	250
+4	6014	6019	Complete 6th Job Advancement	level	260
+5	6015	6020	Defeat Vellum (Chaos) Solo	quest	103135
+6	6016	6021	Defeat Lucid (Easy) Solo	quest	103137

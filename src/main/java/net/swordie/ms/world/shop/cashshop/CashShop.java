@@ -12,6 +12,10 @@ import java.util.*;
 public class CashShop {
     // CS_COMMODITY modified-field flag of the OnSale byte (struct +116)
     private static final long COMMODITY_ON_SALE = 0x400;
+    /** The CheckQuest field's flag in the same mask (the field after LimitMax). */
+    private static final long COMMODITY_CHECK_QUEST = 0x20000L;
+    /** The two Challenger pass commodities; their client CheckQuest is an event record the client can't resolve. */
+    private static final int[] CHALLENGER_PASS_SNS = {130000122, 130000123};
 
     private Map<CashShopCategory, List<CashShopItem>> items;
     private List<CashShopCategory> categories;
@@ -117,14 +121,29 @@ public class CashShop {
      * commodities (0x1406307F0: int SN, long flags, one field per flag); here it only takes offers off sale.
      */
     public void encodeV271(OutPacket outPacket, List<Integer> offSale) {
+        encodeV271(outPacket, offSale, List.of());
+    }
+
+    /**
+     * @param checkQuestClear commodities whose client CheckQuest should be cleared (the Challenger passes name an
+     *                        event record the client cannot resolve)
+     */
+    public void encodeV271(OutPacket outPacket, List<Integer> offSale, List<Integer> checkQuestClear) {
         for (boolean flag : V272_FLAGS) {
             outPacket.encodeByte(flag);
         }
-        outPacket.encodeShort(offSale.size());
+        outPacket.encodeShort(offSale.size() + checkQuestClear.size());
         for (int sn : offSale) {
             outPacket.encodeInt(sn);
             outPacket.encodeLong(COMMODITY_ON_SALE);
             outPacket.encodeByte(false);
+        }
+        // the client's CheckQuest for the passes names an event record it cannot resolve; clear it as GMS's event
+        // shop does, and let the server's purchase check and the limit list decide who may still buy one
+        for (int sn : checkQuestClear) {
+            outPacket.encodeInt(sn);
+            outPacket.encodeLong(COMMODITY_CHECK_QUEST);
+            outPacket.encodeInt(0);
         }
         outPacket.encodeShort(0);
         CashShopLists.encodePackages(outPacket);

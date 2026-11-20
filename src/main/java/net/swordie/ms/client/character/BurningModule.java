@@ -96,6 +96,16 @@ public class BurningModule {
             {101249, 235}, {101261, 240}, {101262, 245}, {101250, 250}, {101526, 255}, {101527, 260},
     };
     private static final String GIFT_READY = "start=1";
+
+    /** @return a gift level's quest (UI.wz step questID), 0 when the table has none */
+    static int giftQuest(int level) {
+        for (int[] q : GIFT_QUESTS) {
+            if (q[1] == level) {
+                return q[0];
+            }
+        }
+        return 0;
+    }
     private static final String GIFT_NOTICE = "notice=1";
     private static final String GIFT_NOTICE_TITLE = "Hyper Burning MAX";
     private static final int GIFT_NOTICE_MS = 3000;
@@ -103,6 +113,8 @@ public class BurningModule {
     /** The burn's expiry by client type, which GMS writes for a Challenger World Hyper Burning MAX. */
     private static final int EXPIRY_RECORD = 102449;
     private static final DateTimeFormatter EXPIRY_TIME = DateTimeFormatter.ofPattern("yy/MM/dd/HH/mm");
+    /** [Hyper Burning MAX] Unlimited Growth: the event's season and the level its burn started at. */
+    private static final int SEASON_RECORD = 101242;
     /** [Tera Blink] Worlds Beyond, the last stage of World Inside the Hat. */
     private static final int TERA_BLINK_RECORD = 102448;
     private static final String TERA_BLINK_NOT_DONE = "final=0";
@@ -148,6 +160,46 @@ public class BurningModule {
     /** @return whether the character burns at its level (rebirth not checked: that ends it on the next level up) */
     public static boolean isBurningNow(CharacterStat cs) {
         return cs != null && burnsBelowFinal(cs) && !isExcludedJob(cs.getJob());
+    }
+
+    /**
+     * Hyper Burning MAX turns into Burning Beyond once the character passes Lv. 260. The client's Beyond window
+     * offers its gifts from the start record (102450 startlevel), so write it without changing the burning type: a
+     * plain Hyper Burning MAX character keeps its HBM window for the gifts it has not claimed.
+     */
+    public static void prepareBeyondWindow(Char chr) {
+        if (chr == null || chr.getAvatarData() == null) {
+            return;
+        }
+        CharacterStat cs = chr.getAvatarData().getCharacterStat();
+        if (cs.getBurningType() == TYPE_NONE || cs.isBurningEnded() || chr.getLevel() < 260) {
+            return;
+        }
+        syncBeyondWindow(chr);
+    }
+
+    /**
+     * Writes the Beyond window's start record (102450): the event's start level, so a Hyper Burning MAX character that
+     * reached 260 keeps its 261.. gifts claimable, and the once-move step the window opens on. Without {@code before}
+     * the client opens on the START step and disables Receive/Claim All (UI.wz burningBeyond data.onceMoveKey).
+     */
+    public static void syncBeyondWindow(Char chr) {
+        if (chr == null || chr.getAvatarData() == null) {
+            return;
+        }
+        Window beyond = window(Kind.BEYOND);
+        if (beyond == null || beyond.startRecord() == 0) {
+            return;
+        }
+        setRecord(chr, beyond.startRecord(),
+                startRecordValue(beyond, beyond.minLevel()) + ";before=" + beyondBefore(chr));
+    }
+
+    /** The window's once-move step: the character's level, kept inside the event's 260..280 range. */
+    private static int beyondBefore(Char chr) {
+        Window beyond = window(Kind.BEYOND);
+        int min = beyond == null ? 260 : beyond.minLevel();
+        return Math.min(280, Math.max(min, chr.getLevel()));
     }
 
     /** @return the event the character burns in at its level, or null */
@@ -521,6 +573,38 @@ public class BurningModule {
             }
         }
         setRecord(chr, PROGRESS_RECORD, "before=" + level);
+        syncHyperRecords(chr, type, level);
+    }
+
+    /**
+     * The records the Event List's Hyper Burning MAX entry reads: the burn's expiry (102449) and the event's season with
+     * its start level (101242). GMS v272 writes both for every Hyper Burning MAX type, the expiry under the client type.
+     */
+    static void syncHyperRecords(Char chr, int type, int startLevel) {
+        Window hyper = window(Kind.HYPER);
+        Window existing = window(Kind.HYPER_EXISTING);
+        Window challenger = window(Kind.HYPER_CHALLENGER);
+        if (hyper == null || existing == null) {
+            return;
+        }
+        boolean isChallenger = type == TYPE_HYPER_CHALLENGER && challenger != null;
+        String end = hyper.end().format(EXPIRY_TIME);
+        String expiry = isChallenger ? expiryValue(challenger, hyper)
+                : hyper.clientType() + "=" + end + ";" + existing.clientType() + "=" + end;
+        if (!expiry.equals(record(chr, EXPIRY_RECORD))) {
+            setRecord(chr, EXPIRY_RECORD, expiry);
+        }
+        String season = startRecordValue(isChallenger ? challenger : existing, startLevel);
+        if (!season.equals(record(chr, SEASON_RECORD))) {
+            setRecord(chr, SEASON_RECORD, season);
+        }
+    }
+
+    /** A record's whole value, or null when the character has none yet. */
+    private static String record(Char chr, int questId) {
+        QuestManager qm = chr.getQuestManager();
+        Quest quest = qm == null ? null : qm.getQuestById(questId);
+        return quest == null ? null : quest.getQRValue();
     }
 
     static String expiryValue(Window challenger, Window hyper) {
@@ -579,6 +663,10 @@ public class BurningModule {
      * PLAY screen when that is still to come.
      */
     public static void onLogin(Char chr) {
+        CharacterStat stats = chr.getAvatarData() == null ? null : chr.getAvatarData().getCharacterStat();
+        if (stats != null && isHyper(stats.getBurningType()) && !stats.isBurningEnded()) {
+            syncHyperRecords(chr, stats.getBurningType(), stats.getBurningStartLevel());
+        }
         if (chr.getQuestManager() != null && hasFlag(chr, FLAG_GREET)
                 && !(JobConstants.isLethe(chr.getJob()) && StorySkipModule.choiceOpen(chr))
                 && !TutorialModule.storyScreenDue(chr)) {
@@ -742,16 +830,6 @@ public class BurningModule {
 
     // ------------------------------------------------------------------------------------------------- hooks
 
-    /** @return a gift level's quest (UI.wz step questID), 0 when the table has none */
-    static int giftQuest(int level) {
-        for (int[] q : GIFT_QUESTS) {
-            if (q[1] == level) {
-                return q[0];
-            }
-        }
-        return 0;
-    }
-
     /** After a level up (Char#addExp): client gift quests marked, level rewards, skills, the hand-over to Beyond. */
     public static void onLevelUp(Char chr, int oldLevel, int newLevel) {
         try {
@@ -760,6 +838,7 @@ public class BurningModule {
                 return;
             }
             BurningRewards.onLevelUp(chr, oldLevel, newLevel);
+            BurningGifts.onLevelUp(chr, oldLevel, newLevel);
             BurningSkills.sync(chr);
             if (isHyper(cs.getBurningType())) {
                 for (int[] q : GIFT_QUESTS) {
