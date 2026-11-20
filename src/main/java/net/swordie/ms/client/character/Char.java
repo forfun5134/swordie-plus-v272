@@ -392,6 +392,8 @@ public class Char {
     private transient int guideWatchQuestId;
     /** the town a tutorial's next script warp goes to, its story skip just applied (0: none) */
     private transient int storySkipLanding;
+    /** the account-level Item Burning Plus start, read from the ledger the first time this session asks */
+    private transient Boolean itemBurningPlusStarted;
     private final transient CharState session = new CharState();
     private static final Map<Integer, CharState> KEPT_STATE = new ConcurrentHashMap<>();
     private transient boolean fieldBuffRuleOn;
@@ -8548,6 +8550,15 @@ public class Char {
 
     public void setSkipPromptProtected(boolean skipPromptProtected) {
         this.skipPromptProtected = skipPromptProtected;
+    }
+
+    /** The account-level Item Burning Plus start as last read, or null when this session has not asked yet. */
+    public Boolean getItemBurningPlusStarted() {
+        return itemBurningPlusStarted;
+    }
+
+    public void setItemBurningPlusStarted(Boolean itemBurningPlusStarted) {
+        this.itemBurningPlusStarted = itemBurningPlusStarted;
     }
 
     /** What systems keep for a character id until the server stops ({@link CharState#kept}). */
