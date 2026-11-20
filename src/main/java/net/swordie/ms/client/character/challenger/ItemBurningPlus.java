@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character.challenger;
 
 import net.swordie.ms.client.character.AccountLedger;
+import net.swordie.ms.client.character.BossFirstClearModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.SwordieCoinRewards;
 import net.swordie.ms.client.character.items.Equip;
@@ -67,6 +68,9 @@ public final class ItemBurningPlus {
     private static final int BUTTON_CREST_PASS = 3002;
     private static final String KEY_PASS = "pass";
     private static final String KEY_HUNT = "m0";
+    private static final String KEY_BOSS = "boss";
+    private static final String KEY_BOSS_DATE = "bossDate";
+    private static final String KEY_HUNT_PAID = "hunt";
     private static final String KEY_RESET_DATE = "resetDate";
     private static final int FIRST_MISSION_QUEST = 103002;
     private static final int LAST_MISSION_QUEST = 103032;
@@ -107,7 +111,11 @@ public final class ItemBurningPlus {
     private static AccountLedger ledger = AccountLedger.DATABASE;
 
     record Step(int step, int level, int levelQuest, int bossQuest, int crest, int crestQuest, String boss,
-                String bossId) {
+                String clear) {
+
+        boolean clearedBy(BossFirstClearModule.Boss cleared) {
+            return cleared != null && clear.equals(cleared.key());
+        }
     }
 
     record Gear(int step, int[] pieces, int stars, String potential, String cooldown, String flames, int flameUp) {
@@ -115,6 +123,10 @@ public final class ItemBurningPlus {
             return Arrays.stream(pieces).anyMatch(p -> p == piece);
         }
     }
+
+    private static final Supplier<List<Step>> STEPS = DataTable.cached("item-burning-plus-steps-272", t -> t.rows()
+            .stream().map(r -> new Step(r.i("step"), r.i("level"), r.i("level_quest"), r.i("boss_quest"), r.i("crest"),
+                    r.i("crest_quest"), r.str("boss"), r.str("clear").trim())).toList());
 
     /** A boss defeat mission of the window's boss grid: its record quest and the crests a solo clear pays. */
     record BossMission(String bossId, int quest, int crest) {
@@ -124,9 +136,9 @@ public final class ItemBurningPlus {
             t -> t.rows().stream().map(r -> new BossMission(r.str("boss_id").trim(), r.i("quest"), r.i("crest")))
                     .toList());
 
-    private static final Supplier<List<Step>> STEPS = DataTable.cached("item-burning-plus-steps-272", t -> t.rows()
-            .stream().map(r -> new Step(r.i("step"), r.i("level"), r.i("level_quest"), r.i("boss_quest"), r.i("crest"),
-                    r.i("crest_quest"), r.str("boss"), r.str("boss_id").trim())).toList());
+    static List<BossMission> bossMissions() {
+        return BOSS_MISSIONS.get();
+    }
 
     private static final Supplier<List<Gear>> GEAR = DataTable.cached("item-burning-plus-gear-272", t -> t.rows()
             .stream().map(r -> new Gear(r.i("step"), r.ints("pieces"), r.i("stars"), r.str("potential"),
@@ -137,11 +149,6 @@ public final class ItemBurningPlus {
 
     static List<Step> steps() {
         return STEPS.get();
-    }
-
-    /** The window's boss defeat missions (Lotus, Damien, Lucid, ...) with their record quests and crests. */
-    static List<BossMission> bossMissions() {
-        return BOSS_MISSIONS.get();
     }
 
     static Step step(int step) {
@@ -160,10 +167,62 @@ public final class ItemBurningPlus {
         return ledger.has(accountId(chr), LEDGER_KIND, LEDGER_KEY, SwordieCoinRewards.EVER);
     }
 
-    /** Lv. 200+, made in a Challenger World, A Greater Power done, and the account's first go. */
+    /** Why Item Burning Plus won't start for a character, in the order they are checked. */
+    public enum Refusal {
+        PERIOD, WORLD, LEAP, ACCOUNT, LEVEL, QUEST, NO_ROOM, NOT_ISSUED
+    }
+
+    /** This character took part, not only another one of its account. */
+    public static boolean participating(Char chr) {
+        return started(chr) && DONE.equals(key(chr, MAIN_RECORD, KEY_START));
+    }
+
+    /**
+     * GMS v272's requirements: the event period, a Challenger World character not designated for the Quanah World
+     * Leap, the account's first go, Lv. 200+ and A Greater Power done; null when the character can start.
+     */
+    public static Refusal refusal(Char chr) {
+        if (!inPeriod(clientNow())) {
+            return Refusal.PERIOD;
+        }
+        if (!ChallengerWorld.isChallenger(chr)) {
+            return Refusal.WORLD;
+        }
+        if (ChallengerGear.isLeapCharacter(chr)) {
+            return Refusal.LEAP;
+        }
+        if (started(chr)) {
+            return Refusal.ACCOUNT;
+        }
+        if (chr.getLevel() < MIN_LEVEL) {
+            return Refusal.LEVEL;
+        }
+        if (!chr.getQuestManager().hasQuestCompleted(A_GREATER_POWER)) {
+            return Refusal.QUEST;
+        }
+        return null;
+    }
+
     public static boolean canStart(Char chr) {
-        return chr.getLevel() >= MIN_LEVEL && ChallengerWorld.isChallenger(chr)
-                && chr.getQuestManager().hasQuestCompleted(A_GREATER_POWER) && !started(chr);
+        return refusal(chr) == null;
+    }
+
+    /** The Event List entry's period, start to the end minute, in client time; closed without the entry. */
+    static boolean inPeriod(LocalDateTime now) {
+        EventList.Entry entry = EventList.find(EVENT_CATEGORY, EVENT_ID);
+        if (entry == null) {
+            log.warn("Item Burning Plus: no Event List entry {}/{}, so no period", EVENT_CATEGORY, EVENT_ID);
+            return false;
+        }
+        if (!entry.start().isBlank() && now.isBefore(LocalDateTime.parse(entry.start(), EVENT_DATE))) {
+            return false;
+        }
+        return entry.end().isBlank() || now.isBefore(LocalDateTime.parse(entry.end(), EVENT_DATE).plusMinutes(1));
+    }
+
+    /** The Equip tab slots the issued gear takes. */
+    public static int gearSlots() {
+        return ISSUE_ORDER.length;
     }
 
     /** The class's potential lines: stat:t = main stat % at tier t, att:t = Attack Power / Magic ATT %, else an option id. */
@@ -282,22 +341,24 @@ public final class ItemBurningPlus {
      * Issues the gear as GMS does: record 102992 weapon, the window's gear of every stage, record 68980, 102992 start
      * and step, the pieces, the mission records and the weekly hunting mission, then the gain effect.
      *
-     * @return false when the character can't start or the pieces don't fit (nothing given then)
+     * @return null when it started, else why not (nothing given then)
      */
-    public static boolean start(Char chr) {
-        if (!canStart(chr)) {
-            return false;
+    public static Refusal start(Char chr) {
+        Refusal refusal = refusal(chr);
+        if (refusal != null) {
+            return refusal;
         }
         List<Equip> pieces = issuedPieces(chr);
         if (pieces == null) {
-            return false;
+            return Refusal.NOT_ISSUED;
         }
         List<Item> issued = new ArrayList<>();
         for (int piece : ISSUE_ORDER) {
             issued.add(pieces.get(piece - 1));
         }
-        if (!claim(chr, issued)) {
-            return false;
+        refusal = claim(chr, issued);
+        if (refusal != null) {
+            return refusal;
         }
         setKey(chr, MAIN_RECORD, KEY_WEAPON, String.valueOf(pieces.get(WEAPON - 1).getItemId()));
         sendMissionGear(chr, pieces, false);
@@ -315,7 +376,7 @@ public final class ItemBurningPlus {
         chr.write(WvsContext.inventoryOperation(false, false, new ArrayList<>()));
         if (!InventoryModule.addItems(chr, issued, true)) {
             log.error("Item Burning Plus gear of character {} did not fit after the check", chr.getId());
-            return false;
+            return Refusal.NOT_ISSUED;
         }
         QuestManager qm = chr.getQuestManager();
         qm.startRecordQuest(MAIN_RECORD, "", true);
@@ -328,21 +389,24 @@ public final class ItemBurningPlus {
         sm.setQRValue(HUNT_QUEST, KEY_HUNT, "0");
         setKey(chr, COIN_RECORD, KEY_COIN, "0");
         setKey(chr, COIN_RECORD, KEY_PASS, String.valueOf(PASSES_PER_WEEK));
+        setKey(chr, COIN_RECORD, KEY_HUNT_PAID, "0");
+        setKey(chr, COIN_RECORD, KEY_BOSS, "0");
+        setKey(chr, COIN_RECORD, KEY_BOSS_DATE, weekKey());
         List<Tuple<Integer, Integer>> shown = issued.stream().map(i -> new Tuple<>(i.getItemId(), 1)).toList();
         ScriptManagerImpl.writeStepEffect(chr, UserPacket.effect(Effect.gainQuestItem(new ArrayList<>(shown))));
-        return true;
+        return null;
     }
 
-    /** The account's start is saved before anything is given: false (nothing saved) when the pieces don't fit or it can't be saved. */
-    static boolean claim(Char chr, List<Item> issued) {
+    /** The account's start is saved before anything is given: null when saved, else why nothing was saved. */
+    static Refusal claim(Char chr, List<Item> issued) {
         if (!InventoryModule.canHold(chr, issued)) {
-            return false;
+            return Refusal.NO_ROOM;
         }
         if (!ledger.write(accountId(chr), LEDGER_KIND, LEDGER_KEY, SwordieCoinRewards.EVER, 1)) {
             log.error("Item Burning Plus gear of character {} not given: its start could not be saved", chr.getId());
-            return false;
+            return Refusal.NOT_ISSUED;
         }
-        return true;
+        return null;
     }
 
     /** The eight pieces as issued, in challenger-gear.tsv row order; null when one is missing from the item data. */
@@ -394,7 +458,7 @@ public final class ItemBurningPlus {
                 setKey(chr, COIN_RECORD, KEY_PASS, String.valueOf(PASSES_PER_WEEK));
             }
             resetWeek(chr);
-        payHuntCrests(chr, questKey(chr, HUNT_QUEST, KEY_HUNT));
+            payHuntCrests(chr, questKey(chr, HUNT_QUEST, KEY_HUNT));
         }
         syncRecord(chr, MAIN_RECORD);
         syncRecord(chr, COIN_RECORD);
@@ -482,8 +546,8 @@ public final class ItemBurningPlus {
     }
 
     /**
-     * A boss dies: a stage whose boss this was, cleared alone, has its mission recorded (its record quest completed) so
-     * the window ticks "Solo ..." and the stage can be claimed. GMS answers the clear itself, not the boss window.
+     * A stage's clear monster dies (its fight's difficulty only), killed alone outside practice: the stage's boss quest
+     * completes, so the window ticks "Solo ..." and the stage can be claimed.
      */
     public static void onMobKilled(Mob mob) {
         if (mob == null || mob.getField() == null) {
@@ -494,24 +558,33 @@ public final class ItemBurningPlus {
             return;
         }
         Char chr = credited.get(0);
-        if (!started(chr) || !ChallengerWorld.isChallenger(chr) || !ChallengerMissions.isAlone(chr)) {
+        if (chr.isBossPractice() || !ChallengerWorld.isChallenger(chr) || !ChallengerMissions.isAlone(chr)
+                || !started(chr)) {
             return;
         }
+
+        // the crest hunt: near-level kills fill a pass, a solo boss adds the week's best boss crest
         BossCooldown boss = BossCooldown.byTemplateId(mob.getTemplateId());
         if (boss == null) {
             countCrestKill(chr, mob);
+        } else {
+            QuestManager qm = chr.getQuestManager();
+            for (BossMission mission : BOSS_MISSIONS.get()) {
+                if (mission.bossId().equals(boss.name()) && !qm.hasQuestCompleted(mission.quest())) {
+                    completeRecordQuest(chr, mission.quest());
+                    addBossCrests(chr, mission.crest());
+                }
+            }
+        }
+
+        BossFirstClearModule.Boss cleared = BossFirstClearModule.clearOf(mob.getTemplateId(), mob.getField().getId());
+        if (cleared == null || steps().stream().noneMatch(step -> step.clearedBy(cleared))) {
             return;
         }
         QuestManager qm = chr.getQuestManager();
         for (Step step : steps()) {
-            if (step.bossId().equals(boss.name()) && !qm.hasQuestCompleted(step.bossQuest())) {
+            if (step.clearedBy(cleared) && !qm.hasQuestCompleted(step.bossQuest())) {
                 qm.completeQuestSilently(step.bossQuest());
-            }
-        }
-        for (BossMission mission : BOSS_MISSIONS.get()) {
-            if (mission.bossId().equals(boss.name()) && !qm.hasQuestCompleted(mission.quest())) {
-                completeRecordQuest(chr, mission.quest());
-                addBossCrests(chr, mission.crest());
             }
         }
     }
@@ -553,22 +626,22 @@ public final class ItemBurningPlus {
     /** Every 2,000 near-level kills pays 100 crests; the passes only cover missions the player missed. */
     private static void payHuntCrests(Char chr, int kills) {
         int earned = kills / KILLS_PER_PASS;
-        int paid = intKey(chr, COIN_RECORD, "hunt");
+        int paid = intKey(chr, COIN_RECORD, KEY_HUNT_PAID);
         if (earned <= paid) {
             return;
         }
-        setKey(chr, COIN_RECORD, "hunt", String.valueOf(earned));
+        setKey(chr, COIN_RECORD, KEY_HUNT_PAID, String.valueOf(earned));
         addCrests(chr, (earned - paid) * CREST_PER_PASS);
     }
 
     /** The week's boss crests: a higher boss pays the difference to the best one already defeated this week. */
     private static void addBossCrests(Char chr, int crest) {
         resetBossWeek(chr);
-        int best = intKey(chr, COIN_RECORD, "boss");
+        int best = intKey(chr, COIN_RECORD, KEY_BOSS);
         if (crest <= best) {
             return;
         }
-        setKey(chr, COIN_RECORD, "boss", String.valueOf(crest));
+        setKey(chr, COIN_RECORD, KEY_BOSS, String.valueOf(crest));
         addCrests(chr, crest - best);
     }
 
@@ -593,11 +666,11 @@ public final class ItemBurningPlus {
 
     private static void resetBossWeek(Char chr) {
         String week = weekKey();
-        if (week.equals(chr.getScriptManager().getQRValue(COIN_RECORD, "bossDate"))) {
+        if (week.equals(chr.getScriptManager().getQRValue(COIN_RECORD, KEY_BOSS_DATE))) {
             return;
         }
-        setKey(chr, COIN_RECORD, "bossDate", week);
-        setKey(chr, COIN_RECORD, "boss", "0");
+        setKey(chr, COIN_RECORD, KEY_BOSS_DATE, week);
+        setKey(chr, COIN_RECORD, KEY_BOSS, "0");
     }
 
     /** The crest hunt's five passes and its kill count reset on Wednesday 00:00 UTC. */
@@ -609,9 +682,9 @@ public final class ItemBurningPlus {
         chr.getScriptManager().setQRValue(HUNT_QUEST, KEY_RESET_DATE, week);
         chr.getScriptManager().setQRValue(HUNT_QUEST, KEY_HUNT, "0");
         setKey(chr, COIN_RECORD, KEY_PASS, String.valueOf(PASSES_PER_WEEK));
-        setKey(chr, COIN_RECORD, "hunt", "0");
-        setKey(chr, COIN_RECORD, "boss", "0");
-        setKey(chr, COIN_RECORD, "bossDate", week);
+        setKey(chr, COIN_RECORD, KEY_HUNT_PAID, "0");
+        setKey(chr, COIN_RECORD, KEY_BOSS, "0");
+        setKey(chr, COIN_RECORD, KEY_BOSS_DATE, week);
     }
 
     private static String weekKey() {
@@ -637,12 +710,7 @@ public final class ItemBurningPlus {
         setKey(chr, COIN_RECORD, KEY_COIN, String.valueOf(crests));
         setKey(chr, COIN_RECORD, KEY_PASS, String.valueOf(passes - 1));
         chr.chatMessage(String.format("You received %d Challenge Crests (%,d total).", CREST_PER_PASS, crests));
-        for (Step step : steps()) {
-            if (step.crest() > 0 && step.crestQuest() != 0 && crests >= step.crest()
-                    && !chr.getQuestManager().hasQuestCompleted(step.crestQuest())) {
-                chr.getQuestManager().completeQuestSilently(step.crestQuest());
-            }
-        }
+        completeCrestSteps(chr, crests);
         return true;
     }
 
@@ -666,16 +734,14 @@ public final class ItemBurningPlus {
 
     /** A button of the window (2000 + 10 x stage + kind): claim clears the stage, in progress tells the missions are open. */
     public static void onButton(Char chr, int window, int button) {
-        if (window != WINDOW) {
+        if (window != WINDOW || !started(chr)) {
             return;
         }
         if (button == BUTTON_CREST_PASS) {
-            if (started(chr)) {
-                useCrestPass(chr);
-            }
+            useCrestPass(chr);
             return;
         }
-        if (button < BUTTON_BASE || !started(chr)) {
+        if (button < BUTTON_BASE) {
             return;
         }
         int stage = (button - BUTTON_BASE) / BUTTON_STEP;
@@ -683,10 +749,6 @@ public final class ItemBurningPlus {
         if (step(stage) == null) {
             return;
         }
-        Step step = step(stage);
-        log.info("Item Burning Plus: {} pressed button {} (stage {}, kind {}) at step {}; level {} of {}, boss quest {} {}, "
-                        + "coins {}", chr.getName(), button, stage, kind, currentStep(chr), chr.getLevel(), step.level(),
-                step.bossQuest(), chr.getQuestManager().hasQuestCompleted(step.bossQuest()), coins(chr));
         if (kind == BUTTON_CLAIM && clear(chr, stage)) {
             return;
         }
@@ -716,46 +778,23 @@ public final class ItemBurningPlus {
         }
         setKey(chr, MAIN_RECORD, KEY_REWARD + stage, DONE);
         setKey(chr, MAIN_RECORD, KEY_STEP, String.valueOf(stage + 1));
-        sendGear(chr); // the window's gear for the stage it moved on to
         return true;
     }
 
-    /**
-     * A key of record 102992/102993. GMS keeps these as a quest record string ("weapon=...;start=1;step=0;r0=1") and
-     * updates it as quest-ex; the same string is kept in the record itself too, because a login only carries the
-     * record's value (not its quest-ex), so the window would start from stage 0 again after a relog.
-     */
+    /** A key of a record GMS keeps as quest-ex beside its started quest record (102992, 102993). */
     static void setKey(Char chr, int record, String key, String value) {
         QuestManager qm = chr.getQuestManager();
         Quest quest = qm.getQuestById(record);
         if (quest == null) {
             quest = qm.newExRecord(record);
-            if (quest == null) {
-                quest = qm.getOrCreateQuestById(record);
-            }
         }
         quest.putPropertiesEx(Map.of(key, value));
-        quest.setQrValue(quest.getQRExValue());
-        chr.write(WvsContext.message(MessagePacket.questRecordMessage(quest)));
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
     }
 
     static String key(Char chr, int record, String key) {
         Quest quest = chr.getQuestManager().getQuestById(record);
-        if (quest == null) {
-            return null;
-        }
-        String value = quest.getPropertyEx(key);
-        if (value != null || quest.getQRValue() == null) {
-            return value;
-        }
-        for (String part : quest.getQRValue().split(";")) {
-            String[] pair = part.split("=", 2);
-            if (pair.length == 2 && pair[0].equals(key)) {
-                return pair[1];
-            }
-        }
-        return null;
+        return quest == null ? null : quest.getPropertyEx(key);
     }
 
     private static List<Item> held(Char chr, int itemId) {

@@ -8,13 +8,29 @@ MIN_TEXT = 1
 MAX_TEXT = 30
 ONCE = ("#r\r\n * You can only proceed with the Item Burning Plus event once per account.\r\n"
         " * You cannot restart the event with a different character even if you delete the character you started the Item Burning Plus Event with.#k")
+# No refusal is in the v272 logs: the client's own lines (StringPool 0x324c, 0x363a, 0x42d7, 0xb84) with the patch notes' requirements
+CANNOT = "You cannot participate in the event.\r\n\r\n"
+REFUSALS = {
+    "PERIOD": "You cannot participate in the event right now.",
+    "WORLD": CANNOT + "Item Burning Plus is available only in #bChallenger World#k.",
+    "LEAP": CANNOT + "Item Burning Plus is unavailable for characters designated as #bQuanah World Leap#k.",
+    "ACCOUNT": CANNOT + ONCE,
+    "LEVEL": CANNOT + "Only #bLv. 200+#k characters can participate.",
+    "QUEST": CANNOT + "Only characters that have completed the #b'A Greater Power'#k quest can participate.",
+    "NO_ROOM": "Please empty " + str(ItemBurningPlus.gearSlots()) + " Equip tab slot(s)",
+    "NOT_ISSUED": "Your #bChallenger equipment#k could not be issued. Please try again.",
+    "TEXT": "The text you entered does not match.\r\nFor security purposes, please enter the text exactly as shown.",
+}
 
 sm.setSpeakerType(3)
 sm.setParam(PARAM)
 sm.setInnerOverrideSpeakerTemplateID(MAPLE_ADMINISTRATOR)
-if ItemBurningPlus.started(chr):
+refusal = ItemBurningPlus.refusal(chr)
+if ItemBurningPlus.participating(chr):
     ItemBurningPlus.open(chr)
-elif ItemBurningPlus.canStart(chr):
+elif refusal is not None:
+    sm.sendSayOkay(REFUSALS[refusal.name()])
+else:
     sm.sendNext("Hello, #b#h0##k! How was your journey to Lv. 200?\r\n\r\nI'm sure it wasn't too difficult for you.")
     sm.sendSay("You haven't had any problems until now, but you're worried about future adventures? Don't worry! Now we're supporting level-ups to help heroes with their journeys!\r\nThe #e#rItem Burning Plus#n#k event is in progress!")
     sm.sendSay("By proceeding with #e#rItem Burning Plus#n#k, heroes starting new adventures can obtain #r#eChallenger Equipment#n#k.\r\n\r\nClick the #b11 missions#k given to you, and #blevel-up#k with #bChallenger Equipment#k!")
@@ -24,12 +40,12 @@ elif ItemBurningPlus.canStart(chr):
                                 + "\r\n\r\n - #e#fs16#Current Character: #bLv. " + str(chr.getLevel()) + " #h0##n#k#fs12#\r\n\r\n",
                                 "", MIN_TEXT, MAX_TEXT)
         if answer != KEYWORD:
-            sm.sendSayOkay("That is not the right text. Please try again.")
-        elif ItemBurningPlus.start(chr):
-            sm.sendNext("Your #bChallenger equipment#k has been issued.\r\n\r\nTry to clear all #b11 missions#k and enjoy the ride!\r\n\r\n"
-                        "#r * Effects on Challenger equipment from the Fusion Anvil and Soul Enchanter will be removed upon equipment level-up.#k")
-            sm.openUI(ItemBurningPlus.WINDOW)
+            sm.sendSayOkay(REFUSALS["TEXT"])
         else:
-            sm.sendSayOkay("Your Challenger equipment could not be issued.\r\nPlease make room in your Equip inventory and try again.")
-else:
-    sm.sendSayOkay("Only #bLv. 200+#k characters created in a #bChallenger World#k\r\nthat have completed the #b'A Greater Power'#k quest can start\r\nItem Burning Plus.")
+            refusal = ItemBurningPlus.start(chr)
+            if refusal is None:
+                sm.sendNext("Your #bChallenger equipment#k has been issued.\r\n\r\nTry to clear all #b11 missions#k and enjoy the ride!\r\n\r\n"
+                            "#r * Effects on Challenger equipment from the Fusion Anvil and Soul Enchanter will be removed upon equipment level-up.#k")
+                sm.openUI(ItemBurningPlus.WINDOW)
+            else:
+                sm.sendSayOkay(REFUSALS[refusal.name()])
