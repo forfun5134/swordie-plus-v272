@@ -107,6 +107,23 @@ public class WvsContext {
     }
 
     /**
+     * Answer to a (Special) Luna Crystal use. The Luna Crystal window waits for this: with the new pet it plays the
+     * fusion and shows the pet, without one it shows a failure notice. Either way it lets go of the window.
+     *
+     * @param pet the pet that came out, or null if it failed
+     */
+    public static OutPacket lunaCrystalResult(Item pet) {
+        OutPacket outPacket = new OutPacket(OutHeader.LUNA_CRYSTAL_RESULT);
+        outPacket.encodeByte(pet != null);
+        if (pet != null) {
+            outPacket.encode(pet);
+        } else {
+            outPacket.encodeInt(0); // reason; anything the client doesn't know shows its generic failure notice
+        }
+        return outPacket;
+    }
+
+    /**
      * What came out of boxes opened with Use 1 / Use All (Surprise Style Box and the like): the client plays the box's
      * UIGachapon window, lists the items and releases the exclusive request.
      */

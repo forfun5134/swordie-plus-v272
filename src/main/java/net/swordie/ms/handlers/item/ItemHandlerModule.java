@@ -380,6 +380,7 @@ public class ItemHandlerModule {
                     String why = WonderPets.useLunaCrystal(chr, item, baseSn, materialSn);
                     if (why != null) {
                         chr.chatMessage(why);
+                        chr.write(WvsContext.lunaCrystalResult(null)); // frees the Luna Crystal window
                     }
                 } finally {
                     chr.dispose();
