@@ -385,8 +385,8 @@ public final class ItemBurningPlus {
             qm.startRecordQuest(quest, "", true);
         }
         sm.startQuestNoCheck(HUNT_QUEST);
-        sm.setQRValue(HUNT_QUEST, KEY_RESET_DATE, weekKey());
-        sm.setQRValue(HUNT_QUEST, KEY_HUNT, "0");
+        setKey(chr, HUNT_QUEST, KEY_RESET_DATE, weekKey());
+        setKey(chr, HUNT_QUEST, KEY_HUNT, "0");
         setKey(chr, COIN_RECORD, KEY_COIN, "0");
         setKey(chr, COIN_RECORD, KEY_PASS, String.valueOf(PASSES_PER_WEEK));
         setKey(chr, COIN_RECORD, KEY_HUNT_PAID, "0");
@@ -619,7 +619,7 @@ public final class ItemBurningPlus {
             return;
         }
         kills++;
-        chr.getScriptManager().setQRValue(HUNT_QUEST, KEY_HUNT, String.valueOf(kills));
+        setKey(chr, HUNT_QUEST, KEY_HUNT, String.valueOf(kills));
         payHuntCrests(chr, kills);
     }
 
@@ -679,8 +679,8 @@ public final class ItemBurningPlus {
         if (week.equals(chr.getScriptManager().getQRValue(HUNT_QUEST, KEY_RESET_DATE))) {
             return;
         }
-        chr.getScriptManager().setQRValue(HUNT_QUEST, KEY_RESET_DATE, week);
-        chr.getScriptManager().setQRValue(HUNT_QUEST, KEY_HUNT, "0");
+        setKey(chr, HUNT_QUEST, KEY_RESET_DATE, week);
+        setKey(chr, HUNT_QUEST, KEY_HUNT, "0");
         setKey(chr, COIN_RECORD, KEY_PASS, String.valueOf(PASSES_PER_WEEK));
         setKey(chr, COIN_RECORD, KEY_HUNT_PAID, "0");
         setKey(chr, COIN_RECORD, KEY_BOSS, "0");
@@ -784,11 +784,22 @@ public final class ItemBurningPlus {
     /** A key of a record GMS keeps as quest-ex beside its started quest record (102992, 102993). */
     static void setKey(Char chr, int record, String key, String value) {
         QuestManager qm = chr.getQuestManager();
+        if (qm == null) {
+            return;
+        }
         Quest quest = qm.getQuestById(record);
         if (quest == null) {
             quest = qm.newExRecord(record);
         }
-        quest.putPropertiesEx(Map.of(key, value));
+        quest.convertQRValueToProperties();
+        quest.convertQRExValueToPropertiesEx();
+        Map<String, String> all = new java.util.LinkedHashMap<>();
+        all.putAll(quest.getProperties());
+        all.putAll(quest.getPropertiesEx());
+        all.put(key, value);
+        quest.replaceProperties(all);
+        quest.putPropertiesEx(all);
+        chr.write(WvsContext.message(MessagePacket.questRecordMessage(quest)));
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
     }
 
