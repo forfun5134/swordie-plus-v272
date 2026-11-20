@@ -214,7 +214,7 @@ public final class HeroicGiftClaims {
             }
             for(var reward:rewardItems) {
                 chr.write(WvsContext.message(MessagePacket.dropPickupMessage(
-                        reward.itemId(),0,DropPickupMessageType.Item,(short)0,(short)reward.quantity())));
+                        reward.itemId(),0,DropPickupMessageType.Item,(short)0,reward.quantity())));
                 // Scripted boxes use GameDesc chat explicitly; pickup notices are a separate UI path.
                 String name=Objects.toString(StringData.getItemStringById(reward.itemId()),"Heroic gift reward");
                 chr.chatMessage(ChatType.GameDesc,String.format(Locale.ROOT,"You've gained items: %s. (%d)",name,reward.quantity()));

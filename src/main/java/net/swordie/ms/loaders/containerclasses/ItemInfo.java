@@ -95,6 +95,10 @@ public class ItemInfo {
         this.slotMax = slotMax;
     }
 
+    /**
+     * How many fit in one slot: the game data's slotMax (an int, v272 stacks are 4-byte counts: 90,000 Spell Traces,
+     * 99,999 coins), with the server's overrides.
+     */
     public int getSlotMax() {
         if (ItemConstants.isGolluxTeleportRock(itemId)) {
             return ItemConstants.GOLLUX_TELEPORT_ROCK_SLOT_MAX;
@@ -104,8 +108,13 @@ public class ItemInfo {
         }
         if (GameConstants.SLOT_MAX_MULTIPLIER > 1 && slotMax > 1 && invType != null && invType != InvType.EQUIP
                 && invType != InvType.CASH && !ItemConstants.isRechargable(itemId)) {
-            return (int) Math.min(Short.MAX_VALUE, (long) slotMax * GameConstants.SLOT_MAX_MULTIPLIER);
+            return (int) Math.min(Integer.MAX_VALUE, (long) slotMax * GameConstants.SLOT_MAX_MULTIPLIER);
         }
+        return slotMax;
+    }
+
+    /** The slotMax as loaded from the game data, without getSlotMax's overrides (what the dat files keep). */
+    public int getDataSlotMax() {
         return slotMax;
     }
 

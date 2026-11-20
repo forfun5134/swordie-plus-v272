@@ -680,7 +680,7 @@ public class BattlesimInstanceHelper extends InstanceHelper {
         store(item);
         chr.write(WvsContext.inventoryOperation(false, false, new ArrayList<>()));
         chr.write(WvsContext.bossRewardStorage(storage));
-        chr.write(WvsContext.message(MessagePacket.dropPickupMessage(item, (short) quantity)));
+        chr.write(WvsContext.message(MessagePacket.dropPickupMessage(item, quantity)));
         return true;
     }
 

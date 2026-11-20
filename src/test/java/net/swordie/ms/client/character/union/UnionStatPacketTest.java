@@ -2,6 +2,10 @@ package net.swordie.ms.client.character.union;
 
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.constants.QuestConstants;
+import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.CUIHandler;
@@ -115,6 +119,9 @@ public class UnionStatPacketTest {
             chars.add(member);
         }
         Char chr = spy(MockUtil.createChar());
+        chr.setQuestManager(new QuestManager(chr));
+        chr.getQuestManager().getQuests().put(QuestConstants.UNION_START_QUEST,
+                new Quest(QuestConstants.UNION_START_QUEST, QuestStatus.Completed));
         doReturn(union).when(chr).getUnion();
         doNothing().when(chr).write(any(OutPacket.class));
 
@@ -143,6 +150,9 @@ public class UnionStatPacketTest {
             chars.add(member);
         }
         Char chr = spy(MockUtil.createChar());
+        chr.setQuestManager(new QuestManager(chr));
+        chr.getQuestManager().getQuests().put(QuestConstants.UNION_START_QUEST,
+                new Quest(QuestConstants.UNION_START_QUEST, QuestStatus.Completed));
         doReturn(union).when(chr).getUnion();
         doNothing().when(chr).write(any(OutPacket.class));
 

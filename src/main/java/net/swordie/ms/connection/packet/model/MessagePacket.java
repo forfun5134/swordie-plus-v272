@@ -222,7 +222,7 @@ public class MessagePacket implements Encodable {
         return dropPickupMessage(money, 0, DropPickupMessageType.Mesos, smallChangeExtra, (short) 0);
     }
 
-    public static MessagePacket dropPickupMessage(Item item, short quantity) {
+    public static MessagePacket dropPickupMessage(Item item, int quantity) {
         return dropPickupMessage(item.getItemId(), 0, DropPickupMessageType.Item, (short) 0, quantity);
     }
 
@@ -239,7 +239,7 @@ public class MessagePacket implements Encodable {
     }
 
     public static MessagePacket dropPickupMessage(int moneyOrItemId, int requestTick, DropPickupMessageType type,
-                                                  short smallChangeExtra, short quantity) {
+                                                  short smallChangeExtra, int quantity) {
         var packet = new MessagePacket(DROP_PICKUP_MESSAGE);
         packet.moneyOrItemId = moneyOrItemId;
         packet.requestTick = requestTick;

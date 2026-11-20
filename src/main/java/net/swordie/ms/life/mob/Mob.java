@@ -63,6 +63,7 @@ import net.swordie.ms.life.drop.SpellTraceDrops;
 import net.swordie.ms.life.drop.PersonalBossRewards;
 import net.swordie.ms.life.mob.skill.*;
 import net.swordie.ms.loaders.DataTable;
+import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.MobData;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.loaders.containerclasses.MobInfo;
@@ -93,6 +94,14 @@ import java.util.stream.Collectors;
 
 public class Mob extends Life {
     private volatile Mob hpLinkMob;
+    /**
+     * The mob whose id and colors the boss bar shows for this one's HP. A holder shows the form last hit through
+     * HpLinkMob: GMS v272 End Bosses tags each Baldrix form that is hit (8881601, 03, 05-09) with the one HP they
+     * share, and the client has bar icons for the forms, not for the holders (UI.wz MobGage: 8881615 yes, its holder
+     * 8881614 no, so Mano's). A form fought without its holder shows the holder (Seren's phase 2 forms have no
+     * hpTagColor; their Mob.wz HpLinkMob +2 has it and the icon).
+     */
+    private volatile Mob hpTagFace;
 
     private static final Logger log = LogManager.getLogger();
     private static final long DR_REACTION_TIME = 3000; // 3 seconds
@@ -474,6 +483,9 @@ public class Mob extends Life {
         }
         Mob link = hpLinkMob;
         if (link != null && link != this && !link.isDead() && link.getField() == getField()) {
+            if (hasHpTag()) {
+                link.hpTagFace = this;
+            }
             link.damage(damageDealer, totalDamage);
             return;
         }
@@ -536,12 +548,12 @@ public class Mob extends Life {
             if (getTemplateId() == TIGER_CHIEF && damageDealer.hasQuestInProgress(THE_TIGERS_PROPOSAL)) {
                 damageDealer.getScriptManager().setQRValue(THE_TIGERS_PROPOSAL, "clear", false);
             }
-            if (mobInfo.isBoss() && mobInfo.getHpTagColor() != 0) {
+            if (getHpTagFace().hasHpTag()) {
                 getField().broadcastPacket(FieldPacket.fieldEffect(FieldEffect.mobHPTagFieldEffect(this)));
             }
         } else {
             MobSpeech.onHpDrop(this, oldHp, newHp);
-            if (mobInfo.isBoss() && mobInfo.getHpTagColor() != 0) {
+            if (getHpTagFace().hasHpTag()) {
                 getField().broadcastPacket(FieldPacket.fieldEffect(FieldEffect.mobHPTagFieldEffect(this)));
                 displayAggroRank();
             }
@@ -564,8 +576,7 @@ public class Mob extends Life {
 
     /** The boss HP tag (bosses with an hpTagColor) and the HP bar percent, as GMS sends them after every HP change. */
     public void sendHpUpdate() {
-        MobInfo mobInfo = getMobInfo();
-        if (getField() != null && mobInfo != null && mobInfo.isBoss() && mobInfo.getHpTagColor() != 0) {
+        if (getField() != null && getHpTagFace().hasHpTag()) {
             getField().broadcastPacket(FieldPacket.fieldEffect(FieldEffect.mobHPTagFieldEffect(this)));
         }
         sendHpIndicatorOnChange();
@@ -797,7 +808,7 @@ public class Mob extends Life {
         Char controller = field.getLifeToControllers().get(this);
         getField().removeLife(getObjectId());
         if (!isSplit()) {
-            if (mobInfo != null && mobInfo.isBoss() && mobInfo.getHpTagColor() != 0) {
+            if (getHpTagFace().hasHpTag()) {
                 field.broadcastPacket(FieldPacket.fieldEffect(FieldEffect.mobHPTagFieldEffect(this)));
             }
             sendHpIndicatorOnChange();
@@ -1300,8 +1311,8 @@ public class Mob extends Life {
         if (rate == 1D) {
             return;
         }
-        var info = net.swordie.ms.loaders.ItemData.getItemInfoByID(ItemConstants.SPELL_TRACE_ID);
-        int cap = info != null && info.getSlotMax() > 0 ? info.getSlotMax() : GameConstants.SPELL_TRACE_SLOT_MAX;
+        var info = ItemData.getItemInfoByID(ItemConstants.SPELL_TRACE_ID);
+        int cap = info != null && info.getSlotMax() > 0 ? info.getSlotMax() : Integer.MAX_VALUE;
         List<DropInfo> scaled = new ArrayList<>();
         for (Iterator<DropInfo> it = dropInfoSet.iterator(); it.hasNext(); ) {
             DropInfo di = it.next();
@@ -2472,6 +2483,20 @@ public class Mob extends Life {
     }
 
     /** The mob whose HP this one uses (Mob.wz HpLinkMob): hits on this mob go to it. */
+    public boolean hasHpTag() {
+        MobInfo mobInfo = getMobInfo();
+        return mobInfo != null && mobInfo.isBoss() && mobInfo.getHpTagColor() != 0;
+    }
+
+    public Mob getHpTagFace() {
+        Mob face = hpTagFace;
+        return face != null ? face : this;
+    }
+
+    public void setHpTagFace(Mob face) {
+        hpTagFace = face;
+    }
+
     public Mob getHpLinkMob() {
         return hpLinkMob;
     }

@@ -6,6 +6,7 @@ import net.swordie.ms.client.character.commands.AdminCommands;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.union.Union;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.constants.JobConstants.JobEnum;
 import net.swordie.ms.enums.Stat;
 import net.swordie.ms.enums.WorldId;
 import net.swordie.ms.handlers.header.OutHeader;
@@ -85,7 +86,7 @@ public class LevelJumpTest {
         chr.setId(288);
         chr.setAccount(new Account(201, world.getWorldId().getVal()));
         var cs = chr.getAvatarData().getCharacterStat();
-        cs.setJob(112);
+        cs.setJob(JobEnum.LETHE.getJobId());
         cs.setLevel(level);
         cs.setExp(1234L);
         cs.setHp(1);
@@ -118,6 +119,15 @@ public class LevelJumpTest {
         assertEquals(35, chr.getLevel());
         assertTrue(chr.getStat(Stat.mhp) > mhp);
         assertEquals(chr.getMaxHP(), chr.getStat(Stat.hp));
+    }
+
+    @Test
+    public void theJumpGivesEachLevelsHonorExpAndTheLevelRecord() {
+        Char chr = hero(48);
+        chr.jumpToLevel(51);
+        assertEquals(LevelUpRecords.honorFor(49) + LevelUpRecords.honorFor(50) + LevelUpRecords.honorFor(51),
+                chr.getHonorExp());
+        assertTrue(chr.getQuestManager().getQuestById(LevelUpRecords.LEVEL_RECORD) != null);
     }
 
     @Test

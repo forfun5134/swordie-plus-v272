@@ -217,6 +217,9 @@ public abstract class StagedBossHelper extends BossMechanicsHelper {
         Mob next = spawnAdd(s.forms()[formIndex % s.forms().length], pos, h.getMaxHp());
         if (next != null) {
             next.setHpLinkMob(h);
+            if (next.hasHpTag()) {
+                h.setHpTagFace(next);
+            }
             form = next;
         }
     }

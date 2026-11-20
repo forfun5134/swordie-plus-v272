@@ -153,9 +153,9 @@ public class NpcShopItemDao implements SworDao<NpcShopItem> {
             nsi.setWorldBlock(resultSet.getBoolean(alias + ".worldblock"));
             nsi.setPotentialGrade(resultSet.getInt(alias + ".potentialgrade"));
             nsi.setBuyLimit(resultSet.getInt(alias + ".buylimit"));
-            nsi.setQuantity(resultSet.getShort(alias + ".quantity"));
+            nsi.setQuantity(resultSet.getInt(alias + ".quantity"));
             nsi.setUnitPrice(resultSet.getLong(alias + ".unitprice"));
-            nsi.setMaxPerSlot(resultSet.getShort(alias + ".maxperslot"));
+            nsi.setMaxPerSlot(resultSet.getInt(alias + ".maxperslot"));
             nsi.setDiscountPerc(resultSet.getInt(alias + ".discountperc"));
         } catch (SQLException e) {
             log.error("NpcShopItemDao.fromResultSet", e);

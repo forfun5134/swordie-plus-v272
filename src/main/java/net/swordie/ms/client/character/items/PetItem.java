@@ -323,8 +323,9 @@ public class PetItem extends Item {
     }
 
     /**
-     * Gives the skill of the pet set's current level (pets of the set that are out, without the one leaving) and
-     * takes the set's other level skills away, so a set never keeps a lower level next to the one it has.
+     * Gives the skills of every level the pet set has reached (pets of the set that are out, without the one leaving)
+     * and takes away those of the levels above it: GMS keeps the reached levels' skills together (CHARACTER_INFO lists
+     * a set's skills of levels 1 to 3 with three of its pets out).
      */
     public static void syncSetSkills(Char chr, int petItemId, Pet leaving) {
         PetInfo petInfo = ItemData.getPetInfoByID(petItemId);
@@ -338,18 +339,24 @@ public class PetItem extends Item {
         Set<Integer> itemIDs = sii.getItemIds();
         int count = (int) chr.getPets().stream()
                 .filter(p -> p != leaving && itemIDs.contains(p.getItem().getItemId())).count();
-        List<Skill> gone = new ArrayList<>();
+        Map<Integer, Integer> wanted = new HashMap<>();
+        Set<Integer> setSkills = new HashSet<>();
         for (var level : sii.getEffectActiveSkills().entrySet()) {
-            for (var entry : level.getValue().entrySet()) {
-                int skillId = entry.getKey();
-                if (level.getKey() == count) {
-                    Skill owned = chr.getSkill(skillId);
-                    if (owned == null || owned.getCurrentLevel() != entry.getValue()) {
-                        chr.addSkill(skillId, entry.getValue(), entry.getValue());
-                    }
-                } else if (chr.hasSkill(skillId)) {
-                    gone.add(chr.getSkill(skillId));
-                }
+            setSkills.addAll(level.getValue().keySet());
+            if (level.getKey() <= count) {
+                level.getValue().forEach((skillId, slv) -> wanted.merge(skillId, slv, Math::max));
+            }
+        }
+        wanted.forEach((skillId, slv) -> {
+            Skill owned = chr.getSkill(skillId);
+            if (owned == null || owned.getCurrentLevel() != slv) {
+                chr.addSkill(skillId, slv, slv);
+            }
+        });
+        List<Skill> gone = new ArrayList<>();
+        for (int skillId : setSkills) {
+            if (!wanted.containsKey(skillId) && chr.hasSkill(skillId)) {
+                gone.add(chr.getSkill(skillId));
             }
         }
         chr.removeSkills(gone);

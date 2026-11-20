@@ -3857,20 +3857,25 @@ public class Char {
      * Sets the level at once (GM and test jumps): every level's job stats, then one STAT_CHANGED with EXP 0, as one
      * EXP level-up step sends; the client plays its level-up on each STAT_CHANGED that raises the level (272
      * 0x145fef260), so a jump of hundreds of levels plays it once. The others see one level-up, the player none.
+     * The level record, the Honor EXP and what follows a level-up (Legion, achievements, medals, Auto-Assign) come
+     * once for the whole jump.
      */
     public void jumpToLevel(int target) {
-        int level = getLevel();
+        int startLevel = getLevel();
+        int level = startLevel;
         int end = Math.min(target, GameConstants.MAX_CHAR_LEVEL);
         if (end <= level) {
             return;
         }
         Map<Stat, Object> stats = new HashMap<>();
+        int honor = 0;
         levelUpStats = stats;
         try {
             for (; level < end; level++) {
                 addStat(Stat.level, 1);
                 readyLevelUpShockwave();
                 getOrCreateJobHandler().handleLevelUp();
+                honor += LevelUpRecords.honorFor(getLevel());
             }
         } finally {
             levelUpStats = null;
@@ -3882,6 +3887,11 @@ public class Char {
         if (getField() != null) {
             getField().broadcastPacket(UserRemote.effect(getId(), Effect.levelUpEffect()), this);
         }
+        LevelUpRecords.sendLevelRecord(this);
+        if (honor > 0) {
+            addHonorExp(honor);
+        }
+        onExperienceLevelUp(startLevel, level);
     }
 
     /** The stats of the EXP level-up in progress, which {@link Job#handleLevelUp} adds to instead of sending; else null. */
@@ -4447,7 +4457,7 @@ public class Char {
                 noteEquipLooted((Equip) item); // one summary message once looting stops
             } else {
                 write(WvsContext.message(MessagePacket.pickupAnswer(
-                        MessagePacket.dropPickupMessage(item, (short) itemQuantity), requestTick, byPet)));
+                        MessagePacket.dropPickupMessage(item, itemQuantity), requestTick, byPet)));
             }
 
             if (drop.getDropper() != null && drop.getDropper().getId() != getId()) {
@@ -6359,13 +6369,20 @@ public class Char {
             stat += SoulWeaponData.getGaugeAttBonus(getTemporaryStatManager().getOption(SoulMP).nOption, hasSoul);
         }
 
+        // Max HP per level from passives is raised by Max HP % (KB1485: a Lv. 260 Hero's 20 per level and 20% show
+        // 9240 = (2300 + 200 + 5200) x 1.2 in the client)
+        boolean perLevelBeforeRate = levelVar == BaseStat.mhpLv;
+        if (perLevelBeforeRate) {
+            stat += passivePerLevelStat(getBaseStats(), levelVar, getLevel());
+        }
+
         // Stat gained by the stat's corresponding rate value
         if (baseStat.getRateVar() != null) {
             stat += stat * (getTotalStat(baseStat.getRateVar()) / 100D);
         }
 
         // Stat gained by the stat's corresponding "per level" value from passives (not affected by %)
-        if (levelVar != null) {
+        if (levelVar != null && !perLevelBeforeRate) {
             stat += passivePerLevelStat(getBaseStats(), levelVar, getLevel());
         }
         // --- Everything below this doesn't get affected by the rate var
@@ -7093,6 +7110,8 @@ public class Char {
     /** Honor EXP the client hasn't been told about yet (see addHonorExpQuietly) */
     private transient boolean honorExpPending;
     private transient long honorExpSentAt;
+    private transient ScheduledFuture<?> honorExpFlushTimer;
+    private final transient Object honorExpLock = new Object();
     private static final long HONOR_EXP_UPDATE_MS = 10_000;
 
     public int getHonorExp() {
@@ -7110,31 +7129,44 @@ public class Char {
      * @param exp the exp to add (may be negative)
      */
     public void addHonorExp(int exp) {
-        setHonorExp(Math.max(0, getHonorExp() + exp));
-        honorExpPending = false;
-        honorExpSentAt = System.currentTimeMillis();
-        write(WvsContext.characterHonorExp(getHonorExp()));
+        synchronized (honorExpLock) {
+            setHonorExp(Math.max(0, getHonorExp() + exp));
+            honorExpPending = true;
+            flushHonorExp();
+        }
     }
 
     /**
      * Adds Honor EXP without telling the client yet: every Honor EXP update makes the client show an "Honor EXP"
-     * message, which came up for every Medal of Honor picked up. The client gets the total at most every 10 s, and
-     * on the next map change ({@link #flushHonorExp}). The server's amount is always up to date.
+     * message, which came up for every Medal of Honor picked up. The client gets the total at most every 10 s (the
+     * last of a burst once those 10 s are up), and on the next map change ({@link #flushHonorExp}). The server's
+     * amount is always up to date.
      */
     public void addHonorExpQuietly(int exp) {
-        setHonorExp(Math.max(0, getHonorExp() + exp));
-        honorExpPending = true;
-        if (System.currentTimeMillis() - honorExpSentAt >= HONOR_EXP_UPDATE_MS) {
-            flushHonorExp();
+        synchronized (honorExpLock) {
+            setHonorExp(Math.max(0, getHonorExp() + exp));
+            honorExpPending = true;
+            long wait = honorExpSentAt + HONOR_EXP_UPDATE_MS - System.currentTimeMillis();
+            if (wait <= 0) {
+                flushHonorExp();
+            } else if (honorExpFlushTimer == null) {
+                honorExpFlushTimer = EventManager.addEvent(this::flushHonorExp, wait);
+            }
         }
     }
 
     /** Sends the client the Honor EXP gained quietly since the last update, if any. */
     public void flushHonorExp() {
-        if (honorExpPending) {
-            honorExpPending = false;
-            honorExpSentAt = System.currentTimeMillis();
-            write(WvsContext.characterHonorExp(getHonorExp()));
+        synchronized (honorExpLock) {
+            if (honorExpFlushTimer != null) {
+                honorExpFlushTimer.cancel(false);
+                honorExpFlushTimer = null;
+            }
+            if (honorExpPending) {
+                honorExpPending = false;
+                honorExpSentAt = System.currentTimeMillis();
+                write(WvsContext.characterHonorExp(getHonorExp()));
+            }
         }
     }
 
@@ -8827,10 +8859,11 @@ public class Char {
         } else if (ItemConstants.isRechargable(item.getItemId())) {
             cost = ItemData.getItemInfoByID(item.getItemId()).getPrice();
         } else {
-            cost = ItemData.getItemInfoByID(item.getItemId()).getPrice() * item.getQuantity();
+            cost = (int) Math.min(Integer.MAX_VALUE,
+                    (long) ItemData.getItemInfoByID(item.getItemId()).getPrice() * item.getQuantity());
         }
         nsi.setPrice(cost);
-        nsi.setQuantity((short) item.getQuantity());
+        nsi.setQuantity(item.getQuantity());
         getBuyBack().add(nsi);
 
         while (getBuyBack().size() > BUY_BACK_MAX) {

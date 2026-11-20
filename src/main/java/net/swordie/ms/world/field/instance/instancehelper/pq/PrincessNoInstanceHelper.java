@@ -2,6 +2,7 @@ package net.swordie.ms.world.field.instance.instancehelper.pq;
 
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.ContentAccess;
+import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.world.field.Field;
@@ -63,7 +64,7 @@ public class PrincessNoInstanceHelper extends InstanceHelper {
             if (!ContentAccess.unlocksAll(c) && !c.getQuestManager().hasQuestCompleted(PREQUEST)) {
                 return c.getName() + " hasn't finished the story leading up to Princess No yet.";
             }
-            if (hasClearedThisWeek(c)) {
+            if (ServerFeatures.forCharacter(c).on(ServerFeatures.Feature.BOSS_COOLDOWNS) && hasClearedThisWeek(c)) {
                 return c.getName() + " has already defeated Princess No this week.";
             }
         }

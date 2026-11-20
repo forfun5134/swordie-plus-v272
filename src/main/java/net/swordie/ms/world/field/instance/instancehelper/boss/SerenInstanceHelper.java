@@ -99,6 +99,9 @@ public class SerenInstanceHelper extends BossMechanicsHelper {
     private long rayEndsAt;
     private final Map<Integer, Long> rayHitAt = new ConcurrentHashMap<>();
 
+    private static final int P2_BAR = 2;
+    private volatile Mob barFace;
+
     private int mode() {
         if (mode < 0) {
             int m = getInstance() == null ? -1 : getSerenMode(getInstance().getEnterFieldId());
@@ -109,6 +112,16 @@ public class SerenInstanceHelper extends BossMechanicsHelper {
 
     private int mob(int offset) {
         return serenMob(mode(), offset);
+    }
+
+    /** The phase 2 forms' Mob.wz HpLinkMob (+2): never spawned, but the boss bar carries its id and colors. */
+    private Mob barFace() {
+        Mob face = barFace;
+        if (face == null || face.getTemplateId() != mob(P2_BAR)) {
+            face = new Mob(mob(P2_BAR));
+            barFace = face;
+        }
+        return face;
     }
 
     @Override
@@ -584,6 +597,9 @@ public class SerenInstanceHelper extends BossMechanicsHelper {
     /** Dawn's shield takes her damage first; at 0 every hit still shows both gauges empty, as on GMS. */
     @Override
     public long onMobHit(Mob mob, Char dealer, long damage) {
+        if (mob.getHpTagFace() == mob && getBossIds().contains(mob.getTemplateId())) {
+            mob.setHpTagFace(barFace());
+        }
         if (damage <= 0 || mob.getTemplateId() != mob(SEREN_DAWN)) {
             return damage;
         }

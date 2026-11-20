@@ -135,7 +135,7 @@ public class AvatarLook {
         List<Integer> resUnseenEquips = new ArrayList<>(getUnseenEquips());
         res.setUnseenEquips(resUnseenEquips);
         List<Integer> resPetIDs = new ArrayList<>(getPetIDs());
-        res.setUnseenEquips(resPetIDs);
+        res.setPetIDs(resPetIDs);
         res.setJob(getJob());
         res.setDrawElfEar(isDrawElfEar());
         res.setDemonSlayerDefFaceAcc(getDemonSlayerDefFaceAcc());

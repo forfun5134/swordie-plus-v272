@@ -526,7 +526,7 @@ public class ItemData {
                 raf.writeUTF(ii.getInvType().toString());
                 raf.writeBoolean(ii.isCash());
                 raf.writeInt(ii.getPrice());
-                raf.writeInt(ii.getSlotMax());
+                raf.writeInt(ii.getDataSlotMax()); // not getSlotMax(): its overrides would be kept in the dat
                 raf.writeBoolean(ii.isTradeBlock());
                 raf.writeBoolean(ii.isNotSale());
                 raf.writeBoolean(ii.isAccountSharable());

@@ -619,11 +619,12 @@ public class FieldEffect {
         FieldEffect fieldEffect = new FieldEffect(FieldEffectType.MobHPTag);
 
         long max = mob.getMaxHp(), hp = Math.max(0, Math.min(mob.getHp(), max));
-        fieldEffect.setArg1(mob.getTemplateId());
+        Mob face = mob.getHpTagFace();
+        fieldEffect.setArg1(face.getTemplateId());
         fieldEffect.setArg7(max > HP_TAG_SCALE ? (long) Math.ceil(hp * (double) HP_TAG_SCALE / max) : hp);
         fieldEffect.setArg8(Math.min(max, HP_TAG_SCALE));
-        fieldEffect.setArg4(mob.getMobInfo().getHpTagColor());
-        fieldEffect.setArg5(mob.getMobInfo().getHpTagBgcolor());
+        fieldEffect.setArg4(face.getMobInfo().getHpTagColor());
+        fieldEffect.setArg5(face.getMobInfo().getHpTagBgcolor());
 
         return fieldEffect;
     }

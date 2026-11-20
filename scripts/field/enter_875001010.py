@@ -3,7 +3,7 @@ SHIP_SECONDS = 30
 LITH_HARBOR = 104000000
 A_STORYBOOK_WORLD = 65951
 sm.createClock(SHIP_SECONDS)
-sm.invokeAfterDelay(SHIP_SECONDS * 1000, "warp", LITH_HARBOR, 0)
+sm.warpLaterIfStillIn(SHIP_SECONDS * 1000, sm.getFieldID(), LITH_HARBOR)
 if sm.hasQuest(A_STORYBOOK_WORLD):
     sm.setQuestEx(A_STORYBOOK_WORLD, "chk", "1")
 sm.dispose()

@@ -20,6 +20,7 @@ import net.swordie.ms.client.character.HeroicMonsterCollectionCatalog;
 import net.swordie.ms.client.character.RewardPointWallet;
 import net.swordie.ms.client.character.SymbolAreas;
 import net.swordie.ms.client.character.hexa.HexaModule;
+import net.swordie.ms.client.character.keys.FuncKeyRules;
 import net.swordie.ms.client.character.skills.vmatrix.V271Matrix;
 import net.swordie.ms.client.character.FirstEnterReward;
 import net.swordie.ms.client.character.items.Equip;
@@ -716,9 +717,9 @@ public class AdminCommands {
     @Command(names = {"getitem", "item"}, requiredType = Tester)
     public static class GetItem extends AdminCommand {
         public static void execute(Char chr, String[] args) {
-            short quant = 1;
+            int quant = 1;
             if (args.length > 2 && Util.isNumber(args[args.length - 1])) {
-                quant = Short.parseShort(args[args.length - 1]);
+                quant = Integer.parseInt(args[args.length - 1]);
             }
 
             FeatureValues settings = ServerFeatures.forCharacter(chr);
@@ -747,7 +748,7 @@ public class AdminCommands {
                 int size = args.length;
                 if (Util.isNumber(args[size - 1])) {
                     size--;
-                    quant = Short.parseShort(args[size]);
+                    quant = Integer.parseInt(args[size]);
                 }
                 for (int i = 1; i < size; i++) {
                     query.append(args[i].toLowerCase()).append(" ");
@@ -807,9 +808,9 @@ public class AdminCommands {
                         chr.chatMessage(WorldName, String.format("Could not find an item with id %d", id));
                         return;
                     }
-                    short quant = 1;
+                    int quant = 1;
                     if (args.length > 3) {
-                        quant = Short.parseShort(args[3]);
+                        quant = Integer.parseInt(args[3]);
                     }
                     item.setQuantity(quant);
                     other.addItemToInventory(item);
@@ -821,10 +822,10 @@ public class AdminCommands {
             } else {
                 StringBuilder query = new StringBuilder();
                 int size = args.length;
-                short quant = 1;
+                int quant = 1;
                 if (Util.isNumber(args[size - 1])) {
                     size--;
-                    quant = Short.parseShort(args[size]);
+                    quant = Integer.parseInt(args[size]);
                 }
                 for (int i = 2; i < size; i++) {
                     query.append(args[i].toLowerCase()).append(" ");
@@ -1517,6 +1518,27 @@ public class AdminCommands {
         }
 
         /**
+         * The learned skill whose key casts this one: itself when the client keeps it on a key, else a keyable skill
+         * it requires (HEXA Beam Blade is cast from Beam Blade's key); null when there is none.
+         */
+        static Skill keyFor(Char chr, Skill skill) {
+            if (FuncKeyRules.isAllowed(FuncKeyRules.TYPE_SKILL, skill.getSkillId())) {
+                return skill;
+            }
+            SkillInfo si = SkillData.getSkillInfoById(skill.getSkillId());
+            if (si == null) {
+                return null;
+            }
+            for (int req : si.getReqSkills().keySet()) {
+                Skill base = chr.getSkill(req);
+                if (base != null && base.getCurrentLevel() > 0 && FuncKeyRules.isAllowed(FuncKeyRules.TYPE_SKILL, req)) {
+                    return base;
+                }
+            }
+            return null;
+        }
+
+        /**
          * Learns the skills that come with ones the character has, from the data, and returns their ids: a V skill's
          * VsubSkill for this job (Sadalsuud's Time Binder, at Sadalsuud's level) and the skills a learned HEXA node
          * lists (Sol Hecate: Styx, at the node's level). Players cast these without a record of their own; a test
@@ -1596,7 +1618,7 @@ public class AdminCommands {
                 }
                 // not isPsd/isPassiveSkill: v271 marks attacks linked to a passive (Raging Blow) that way
                 if (s.getCurrentLevel() <= 0 || si == null || si.isInvisible() || si.getHyper() == 1
-                        || !net.swordie.ms.client.character.keys.FuncKeyRules.isAllowed(1, s.getSkillId())
+                        || !FuncKeyRules.isAllowed(1, s.getSkillId())
                         || !looksActive(si, s.getCurrentLevel())) {
                     continue;
                 }
@@ -1620,8 +1642,18 @@ public class AdminCommands {
                     skipped.add(args[i]);
                     continue;
                 }
-                active.removeIf(s -> s.getSkillId() == id);
-                active.add(0, want);
+                Skill keyed = keyFor(chr, want);
+                if (keyed == null) {
+                    chr.chatMessage(String.format("Skill %d can't be put on a key.", id));
+                    skipped.add(args[i]);
+                    continue;
+                }
+                if (keyed != want) {
+                    chr.chatMessage(String.format("Skill %d is cast from the key of %d, so that one is bound.", id,
+                            keyed.getSkillId()));
+                }
+                active.removeIf(s -> s.getSkillId() == keyed.getSkillId());
+                active.add(0, keyed);
             }
             // skill keys left from earlier classes make the client refuse them ("current weapon"): clear every skill
             // key first; other key types (items, emotes, menus) stay

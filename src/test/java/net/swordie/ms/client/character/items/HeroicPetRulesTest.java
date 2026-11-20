@@ -166,8 +166,8 @@ public class HeroicPetRulesTest {
     }
     @Test public void interactiveActivationAndReconciliationKeepExistingEffects() {
         Char chr=player(WorldType.Normal); add(chr,5002423,0); add(chr,5002424,1); add(chr,5002425,2);
-        assertEquals(18,attack(chr)); // upstream PetItem.syncSetSkills: only the 3-pet level, not the 2-pet one beside it
-        HeroicPetRules.reconcile(chr); chr.initBaseStats(); assertEquals(18,attack(chr));
+        assertEquals(36,attack(chr)); // levels 1-3 together (8 + 10 + 18), as GMS lists a set's reached levels
+        HeroicPetRules.reconcile(chr); chr.initBaseStats(); assertEquals(36,attack(chr));
     }
     @Test public void petShopMenuUsesWorldSpecificBenefits() throws Exception {
         try (var py=new org.python.util.PythonInterpreter()) {

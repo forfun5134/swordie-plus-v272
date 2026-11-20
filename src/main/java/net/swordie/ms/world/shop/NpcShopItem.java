@@ -46,9 +46,9 @@ public class NpcShopItem {
     private int buyLimit;
     @Transient
     private BuyLimitInfo buyLimitInfo;
-    private short quantity;
+    private int quantity;
     private long unitPrice;
-    private short maxPerSlot;
+    private int maxPerSlot;
     private int discountPerc;
     @Transient
     private boolean isQuest;
@@ -360,7 +360,7 @@ public class NpcShopItem {
         this.buyLimitInfo = buyLimitInfo;
     }
 
-    public short getQuantity() {
+    public int getQuantity() {
         return quantity;
     }
 
@@ -368,7 +368,7 @@ public class NpcShopItem {
      * Sets the quantity this item should be given with.
      * @param quantity The quantity of this item
      */
-    public void setQuantity(short quantity) {
+    public void setQuantity(int quantity) {
         this.quantity = quantity;
     }
 
@@ -380,7 +380,7 @@ public class NpcShopItem {
         this.unitPrice = unitPrice;
     }
 
-    public short getMaxPerSlot() {
+    public int getMaxPerSlot() {
         return maxPerSlot;
     }
 
@@ -388,7 +388,7 @@ public class NpcShopItem {
      * Sets the maximum amount of items the user can buy of these at once.
      * @param maxPerSlot
      */
-    public void setMaxPerSlot(short maxPerSlot) {
+    public void setMaxPerSlot(int maxPerSlot) {
         this.maxPerSlot = maxPerSlot;
     }
 

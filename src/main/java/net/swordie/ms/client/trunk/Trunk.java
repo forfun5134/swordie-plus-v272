@@ -166,7 +166,7 @@ public class Trunk {
     public Item getItemByItemID(int itemId, boolean maxSlotAllowed, FileTime dateExpire) {
         var itemInfo = ItemData.getItemInfoByID(itemId);
         int slotMax = maxSlotAllowed
-                ? Short.MAX_VALUE
+                ? Integer.MAX_VALUE
                 : itemInfo == null
                     ? 1
                     : itemInfo.getSlotMax();

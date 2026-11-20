@@ -48,10 +48,12 @@ twilight	273000000
 tynerum	301000000	
 zipangu	800000000	
 pianus	230040420	
+pian	230040420	pianus is starred out by the client chat filter (Etc.wz Curse.img)
 horntail	240060200	
 chorntail	240060201	
 griffey	240020101	
 manon	240020401	
+mnon	240020401	manon: the chat filter stars out "ano"
 zakum	211042300	
 czakum	280030001	
 pap	220080001	
@@ -80,6 +82,7 @@ lach	450003000
 lachelein	450003000	
 arcana	450005000	
 morass	450006130	
+moras	450006130	morass: the chat filter stars out "ass" (KB1958)
 esfera	450007000	
 outpost	450009000	
 moonbridge	450009100	

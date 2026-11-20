@@ -29,7 +29,7 @@ public class NpcShopDlg {
 			NpcShopItem nsi = new NpcShopItem();
 			nsi.setItemID(i);
 			nsi.setUnitPrice(1);
-			nsi.setMaxPerSlot((short) ii.getSlotMax());
+			nsi.setMaxPerSlot(ii.getSlotMax());
 			addItem(nsi);
 		}
 	}

@@ -203,7 +203,7 @@ public class ShopModule {
     private static boolean sellItem(Char chr, NpcShopDlg nsd, InPacket inPacket) {
         var slot = inPacket.decodeShort();
         var itemId = inPacket.decodeInt();
-        var quantity = (short) Math.min(Short.MAX_VALUE, inPacket.decodeInt()); // v271: 4 bytes
+        int quantity = inPacket.decodeInt();
         InvType it = ItemConstants.getInvTypeByItemID(itemId);
         var item = chr.getInventoryByType(it).getItemBySlot(slot);
 
@@ -258,10 +258,10 @@ public class ShopModule {
         if (equip) {
             cost = equipInfo.getPrice();
         } else if (isBundle) {
-            quantity = (short) item.getQuantity();
+            quantity = item.getQuantity();
             cost = info.getPrice();
         } else {
-            cost = info.getPrice() * quantity;
+            cost = (long) info.getPrice() * quantity;
         }
         if (item.getPowerCrystalInfo() != null) {
             cost = getPowerCrystalCollectorPrice(chr, item);
@@ -303,7 +303,7 @@ public class ShopModule {
 
     // Contributed by Arixal (from GitLab).
     /** A copy of what was sold, for buy-back at what the sale paid (the guild's Merchandising raises a sale). */
-    static void listForBuyBack(Char chr, Item sold, short quantity, long paid) {
+    static void listForBuyBack(Char chr, Item sold, int quantity, long paid) {
         Item buyBackItem = sold.deepCopy();
         buyBackItem.setQuantity(quantity);
         chr.addItemToBuyBack(buyBackItem, paid);
@@ -358,7 +358,7 @@ public class ShopModule {
     public static void handleShopBuy(Char chr, InPacket inPacket, NpcShopDlg nsd) {
         short itemIndex = inPacket.decodeShort();
         int itemId = inPacket.decodeInt();
-        short quantity = (short) Math.min(Short.MAX_VALUE, inPacket.decodeInt()); // v271: 4 bytes
+        int quantity = inPacket.decodeInt();
         NpcShopItem nsi = nsd.getItemByIndex(itemIndex, chr.getBuyBack());
 
         if (nsi == null) {
@@ -390,7 +390,8 @@ public class ShopModule {
             return;
         }
 
-        if (quantity <= 0 || nsiQuant < 0 || !chr.canHold(itemId, quantity * Math.max(1, nsiQuant))) {
+        long wanted = (long) quantity * Math.max(1, nsiQuant);
+        if (quantity <= 0 || nsiQuant < 0 || wanted > Integer.MAX_VALUE || !chr.canHold(itemId, (int) wanted)) {
             // a quantity of 0 would give the item (or a full stack of stars) for free
             chr.write(ShopDlg.shopResult(ShopResult.msg(ShopResultType.FullInvMsg)));
             return;

@@ -78,6 +78,8 @@ public enum GuildRequestType {
     public static final int V272_ACCEPT_WITH_GUILD = 9;
     /** v272 10 (0x1434e5c70): int guildId, int charId: a named character of the account quits. */
     public static final int V272_WITHDRAW_CHARACTER = 10;
+    /** The highest v272 type {@link #v271FromV272} pairs (rename close). */
+    private static final int V272_HIGHEST_PAIRED = 97;
 
     /**
      * v271 type of a v272 GUILD_REQUEST type (In 512). The v272 senders are paired with the 271.5 ones by the function
@@ -94,6 +96,16 @@ public enum GuildRequestType {
         if (t >= 30 && t <= 35 || t >= 37 && t <= 39) return t + 1;
         if (t >= 40 && t <= 45 || t >= 47 && t <= 49 || t >= 51 && t <= 54) return t + 2;
         if (t == 97) return t + 4;
+        return -1;
+    }
+
+    /** The v272 type the client sends for this request, or -1 when no v272 sender is paired with it yet. */
+    public int v272Type() {
+        for (int t = 0; t <= V272_HIGHEST_PAIRED; t++) {
+            if (fromV271(v271FromV272(t)) == val) {
+                return t;
+            }
+        }
         return -1;
     }
 

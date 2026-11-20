@@ -238,7 +238,7 @@ public class CCashShop {
         OutPacket outPacket = new OutPacket(OutHeader.CASH_SHOP_CASH_ITEM_RESULT);
 
         outPacket.encodeByte(CashItemType.Res_Rebate_Done.getVal());
-        outPacket.encodeLong(deletedItem.getId());
+        outPacket.encodeLong(deletedItem.getCashItemSN());
 
         // either extra deleted items or overflow items that are now seeable
         int size = 0;

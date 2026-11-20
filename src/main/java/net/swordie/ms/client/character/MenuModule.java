@@ -462,6 +462,9 @@ public final class MenuModule {
         }
         String name = townName(id).toLowerCase();
         String full = mapName(id).toLowerCase();
+        if (query.indexOf('*') >= 0) {
+            return starredMatchScore(name, full, query);
+        }
         if (name.equals(query) || full.equals(query)) {
             return 6;
         }
@@ -482,6 +485,25 @@ public final class MenuModule {
             return 3;
         }
         return full.contains(query) ? 2 : 0;
+    }
+
+    /**
+     * The client's chat filter (Etc.wz Curse.img) stars out the letters of a listed word inside a name before the
+     * message is sent ("@go morass" arrives as "@go mor***", KB1958): a star stands for any one letter.
+     */
+    static int starredMatchScore(String name, String full, String query) {
+        StringBuilder regex = new StringBuilder();
+        for (char c : query.toCharArray()) {
+            regex.append(c == '*' ? "." : java.util.regex.Pattern.quote(String.valueOf(c)));
+        }
+        java.util.regex.Pattern p = java.util.regex.Pattern.compile(regex.toString());
+        if (p.matcher(name).matches() || p.matcher(full).matches()) {
+            return 6;
+        }
+        if (p.matcher(name).lookingAt()) {
+            return 4;
+        }
+        return p.matcher(full).find() ? 2 : 0;
     }
 
     /**
@@ -595,7 +617,9 @@ public final class MenuModule {
             }
         }
         if (target == null) {
-            chr.chatMessage("There is no town called \"%s\". Type @go to pick from the list.", query);
+            chr.chatMessage(query.indexOf('*') >= 0
+                    ? "There is no town called \"%s\". The game's chat filter hides part of that name: type its first letters (e.g. @go moras), or @go to pick from the list."
+                    : "There is no town called \"%s\". Type @go to pick from the list.", query);
             return;
         }
         if (target == chr.getFieldID()) {

@@ -27,8 +27,10 @@ import java.util.*;
  * job = the set's weapon for the opener's class ("17-Star Unique AbsoLab weapon, tailored for the current class"),
  * random = any weapon of the set, choose = the player picks one (only the ones their class can use, if any).
  * Part emblem = the class's level 100 emblem (Unique Emblem Box); part pieces = one item from each group of ids in
- * the set column (groups split by ';', ids by ','), the first the class can use, all given together (armor sets). Stars and potential are put on the item when the
- * description names them.
+ * the set column (groups split by ';', ids by ','), the first the class can use, all given together (armor sets). Part
+ * armor = the set column lists the items by id (ids split by ','), e.g. the AbsoLab pieces of every class; with
+ * choose the player picks one their class can use. Stars and potential are put on the item when the description names
+ * them.
  */
 public class SetBoxes {
     private static final Logger log = LogManager.getLogger();
@@ -47,6 +49,11 @@ public class SetBoxes {
 
         public int wzSetId() {
             return set.chars().allMatch(Character::isDigit) && !set.isEmpty() ? Integer.parseInt(set) : 0;
+        }
+
+        /** The items are listed by id (part armor) */
+        public boolean isIdList() {
+            return "armor".equals(part);
         }
     }
 
@@ -93,6 +100,15 @@ public class SetBoxes {
 
     private static List<Integer> findItems(SetBox box) {
         List<Integer> out = new ArrayList<>();
+        if (box.isIdList()) {
+            for (String id : box.set().split(",")) {
+                int itemId = Integer.parseInt(id.trim());
+                if (ItemData.getEquipInfoById(itemId) != null) {
+                    out.add(itemId);
+                }
+            }
+            return List.copyOf(out);
+        }
         int setId = box.wzSetId();
         boolean wantWeapon = "weapon".equals(box.part());
         boolean wantSecondary = "secondary".equals(box.part());
@@ -158,8 +174,8 @@ public class SetBoxes {
         if ("random".equals(box.mode())) {
             return all;
         }
-        List<Integer> usable = oneOfEachName(all.stream().filter(id -> EquipDropFilter.isUsableBy(id, chr)).toList(),
-                box.isTimeRestricted());
+        List<Integer> usableIds = all.stream().filter(id -> EquipDropFilter.isUsableBy(id, chr)).toList();
+        List<Integer> usable = box.isIdList() ? usableIds : oneOfEachName(usableIds, box.isTimeRestricted());
         if ("job".equals(box.mode())) {
             if (usable.isEmpty()) {
                 return usable;

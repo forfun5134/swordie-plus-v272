@@ -1,5 +1,5 @@
-# Weapon selection boxes named by a set (SetBoxes, resources/item-set-boxes.tsv). Started by the item use handler
-# with the box as parentID.
+# Selection boxes named by a set or listing their items (SetBoxes, resources/item-set-boxes.tsv). Started by the item
+# use handler with the box as parentID.
 from net.swordie.ms.client.character.items import SetBoxes
 
 sm.setSpeakerID(9010000)
@@ -8,7 +8,7 @@ ids = SetBoxes.candidates(chr, box) if box is not None else []
 if not ids:
     sm.sendSayOkay("This box can't be opened.")
 else:
-    text = "Choose one weapon from #t%d#:\r\n" % parentID
+    text = "Choose one %s from #t%d#:\r\n" % ("piece" if box.isIdList() else "weapon", parentID)
     for i in range(ids.size()):
         text += "#L%d##v%d# #t%d##l\r\n" % (i, ids.get(i), ids.get(i))
     selection = sm.sendNext(text)

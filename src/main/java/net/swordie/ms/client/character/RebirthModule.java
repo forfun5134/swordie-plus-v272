@@ -472,7 +472,7 @@ public class RebirthModule {
         if (chr.getFieldID() != HENESYS && chr.getInstance() == null) {
             chr.warp(HENESYS); // a new life starts in Henesys, among the maps for its level
         }
-        chr.getField().broadcastPacket(UserRemote.effect(chr.getId(), Effect.levelUpEffect()));
+        chr.getField().broadcastPacket(UserRemote.effect(chr.getId(), Effect.levelUpEffect()), chr);
         chr.chatMessage(ChatType.Notice2, String.format("You have been reborn (rebirth #%d) at level %d in Henesys! " +
                 "Your skills keep their levels.%s", count, newLevel, zero ? "" : " Type @job to choose your job path again."));
         log.info(String.format("Char %d (%s) was reborn (#%d) from job %d.", chr.getId(), chr.getName(), count, oldJob));

@@ -152,8 +152,9 @@ public class GameConstants {
     public static final long PET_FOOD_PRICE = 10_000L;
     public static final long PET_SNACK_PRICE = 50_000L;
     public static final long ROCK_OF_EVOLUTION_PRICE = 5_000_000L;
-    // Spell Traces stack up to this many per slot (the most an item stack can hold is 32,767; the game data's is 9,000)
-    public static final int SPELL_TRACE_SLOT_MAX = Short.MAX_VALUE;
+    // Spell Traces stack up to this many per slot; 0 = the game data's (Item.wz slotMax, 90,000 in v272 like GMS).
+    // A v272 stack is a 4-byte count, so any value works, but the client merges stacks up to its own Item.wz slotMax.
+    public static final int SPELL_TRACE_SLOT_MAX = 0;
     // Charm EXP from items is multiplied by this (6 = +500%): equipping an item, using an item with charm EXP, and
     // getting a title (Set-up item) with charm EXP (once per title)
     public static final int CHARM_EXP_MULTIPLIER = 1;

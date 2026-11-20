@@ -16,11 +16,6 @@ import java.util.*;
 public class StorySkipAllClassesTest {
 
     private static final int[] EXPLORER_SUB_JOBS = {0, 1, 2};
-    // classes whose Lv. 30 story quests aren't in story-skip.tsv yet (Lara's and Hoyoung's town stories are skipped
-    // by story-skip-areas.tsv): the skip still levels and advances them
-    private static final Set<Integer> NO_STORY_ROW = Set.of(JobEnum.KHALI.getJobId(), JobEnum.REN.getJobId(),
-            JobEnum.MO_XUAN.getJobId(), JobEnum.LYNN.getJobId(), JobEnum.SIA_ASTELLE.getJobId(),
-            JobEnum.EREL_LIGHT.getJobId(), JobEnum.LARA.getJobId(), JobEnum.HO_YOUNG.getJobId());
 
     @Test
     public void everyClassSkipsToItsSecondJob() {
@@ -102,8 +97,7 @@ public class StorySkipAllClassesTest {
                 failures.add(who + " -> " + finalJob + ": no 2nd job at Lv. 30 (" + target + ")");
                 continue;
             }
-            if (StorySkipModule.rowOf(target) < 0
-                    && !NO_STORY_ROW.contains((int) JobEnum.getJobById(target).getBeginnerJobId())) {
+            if (StorySkipModule.rowOf(target) < 0) {
                 failures.add(who + " -> " + finalJob + ": no story quests for job " + target + " (story-skip.tsv)");
             }
             if (JobConstants.isBeginnerJob(job) && !kits.contains(finalJob)) {
