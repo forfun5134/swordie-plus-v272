@@ -5476,6 +5476,14 @@ public class SkillConstants {
     }
 
     /**
+     * Hits the client sends per monster on top of a skill's attackCount. Surge Bolt's data says 12, but the v272 client
+     * sends 13 on every cast (the bolt and its 12 strikes), with or without any hyper skill.
+     */
+    public static int getClientExtraHits(int skillId) {
+        return skillId == Marksman.SURGE_BOLT ? 1 : 0;
+    }
+
+    /**
      * Contributed by Arixal (from GitLab).
      *
      * The skill a character must have learned for this cooltime skill to go on cooldown, for a cooltime that's on a

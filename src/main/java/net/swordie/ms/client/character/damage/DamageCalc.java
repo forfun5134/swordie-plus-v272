@@ -842,6 +842,8 @@ public class DamageCalc {
             }
         }
 
+        attackCount += SkillConstants.getClientExtraHits(skillId);
+
         attackCount *= takeCollidedAtoms(skillId);
 
         // Shadow Partner / Mirror Image hits come in the same damage list
