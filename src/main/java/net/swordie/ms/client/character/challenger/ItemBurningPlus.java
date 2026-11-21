@@ -369,12 +369,22 @@ public final class ItemBurningPlus {
         for (int piece : ISSUE_ORDER) {
             issued.add(pieces.get(piece - 1));
         }
+        // room first: the account's marker is written before the gear, so nothing may be saved unless the gear fits
+        if (!InventoryModule.canHold(chr, issued)) {
+            return Refusal.NO_ROOM;
+        }
         refusal = claim(chr, issued);
         if (refusal != null) {
             return refusal;
         }
-        setKey(chr, MAIN_RECORD, KEY_WEAPON, String.valueOf(pieces.get(WEAPON - 1).getItemId()));
         sendMissionGear(chr, pieces, false);
+        chr.write(WvsContext.inventoryOperation(false, false, new ArrayList<>()));
+        if (!InventoryModule.addItems(chr, issued, true)) {
+            log.error("Item Burning Plus gear of character {} did not fit after the check", chr.getId());
+            releaseStart(chr);
+            return Refusal.NOT_ISSUED;
+        }
+        setKey(chr, MAIN_RECORD, KEY_WEAPON, String.valueOf(pieces.get(WEAPON - 1).getItemId()));
         ScriptManagerImpl sm = chr.getScriptManager();
         for (String prefix : List.of("p", "s")) {
             for (int i = 0; i < CHALLENGE_PIECES; i++) {
@@ -386,11 +396,6 @@ public final class ItemBurningPlus {
         sm.setQRValue(CHALLENGE_RECORD, "z", "0");
         setKey(chr, MAIN_RECORD, KEY_START, DONE);
         setKey(chr, MAIN_RECORD, KEY_STEP, "0");
-        chr.write(WvsContext.inventoryOperation(false, false, new ArrayList<>()));
-        if (!InventoryModule.addItems(chr, issued, true)) {
-            log.error("Item Burning Plus gear of character {} did not fit after the check", chr.getId());
-            return Refusal.NOT_ISSUED;
-        }
         QuestManager qm = chr.getQuestManager();
         qm.startRecordQuest(MAIN_RECORD, "", true);
         qm.startRecordQuest(COIN_RECORD, "", true);
@@ -415,12 +420,26 @@ public final class ItemBurningPlus {
         if (!InventoryModule.canHold(chr, issued)) {
             return Refusal.NO_ROOM;
         }
+        return saveStart(chr);
+    }
+
+    /** Saves the account's start; null when saved. */
+    private static Refusal saveStart(Char chr) {
         if (!ledger.write(accountId(chr), LEDGER_KIND, LEDGER_KEY, SwordieCoinRewards.EVER, 1)) {
             log.error("Item Burning Plus gear of character {} not given: its start could not be saved", chr.getId());
             return Refusal.NOT_ISSUED;
         }
         chr.setItemBurningPlusStarted(true);
         return null;
+    }
+
+    /**
+     * Clears a start whose gear could not be given, so the account can try again. The marker was written first, so
+     * without this a full Equip tab would lock the account out of the event for good.
+     */
+    static void releaseStart(Char chr) {
+        ledger.write(accountId(chr), LEDGER_KIND, LEDGER_KEY, SwordieCoinRewards.EVER, AccountLedger.NONE);
+        chr.setItemBurningPlusStarted(false);
     }
 
     /** The eight pieces as issued, in challenger-gear.tsv row order; null when one is missing from the item data. */
