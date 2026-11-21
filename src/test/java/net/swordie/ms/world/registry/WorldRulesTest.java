@@ -69,8 +69,11 @@ public class WorldRulesTest {
 
     @Test
     public void offeredNamesAreTheOnesTheClientShows() {
-        assertEquals(List.of(WorldId.Bera, WorldId.LunaEU, WorldId.Quanah, WorldId.Kronos, WorldId.Euboot, WorldId.Burning,
-                WorldId.ArcaneKR, WorldId.Challenger), WorldNames.offered());
+        assertEquals(List.of(WorldId.Bera, WorldId.Scania2, WorldId.LunaEU, WorldId.Quanah, WorldId.Kronos,
+                WorldId.Euboot, WorldId.Burning, WorldId.ArcaneKR, WorldId.Challenger, WorldId.Hyperion),
+                WorldNames.offered());
+        assertEquals("Scania", WorldNames.label(WorldId.Scania2.getVal()));
+        assertEquals("Hyperion", WorldNames.label(WorldId.Hyperion.getVal()));
         assertEquals("Luna", WorldNames.label(WorldId.LunaEU.getVal()));
         assertEquals("Quanah", WorldNames.label(WorldId.Quanah.getVal()));
         assertEquals("Solis", WorldNames.label(SOLIS));
@@ -98,8 +101,8 @@ public class WorldRulesTest {
                 record(WorldId.Kronos.getVal()).opened().hadCharacter().build(),
                 record(SOLIS).deleted().build(),
                 record(AURORA).build());
-        assertEquals(List.of(WorldId.LunaEU, WorldId.Quanah, WorldId.Euboot, WorldId.Burning, WorldId.ArcaneKR, WorldId.Challenger),
-                WorldNames.available(records));
+        assertEquals(List.of(WorldId.Scania2, WorldId.LunaEU, WorldId.Quanah, WorldId.Euboot, WorldId.Burning,
+                WorldId.ArcaneKR, WorldId.Challenger, WorldId.Hyperion), WorldNames.available(records));
     }
 
     private static void assertRefused(Reason reason, ThrowingRunnable call) {
