@@ -236,9 +236,10 @@ public final class NewRecruitMissions {
                 || CLAIMED.equals(get(chr, MISSION_RECORD, reward.line()))) {
             return;
         }
-        // GMS gives these as event items; a full inventory sends it to the gift box instead of losing it.
-        EventGifts.give(chr, reward.itemId(), reward.count(), reward.name());
+        // GMS gives these as event items; a full inventory sends it to the gift box instead of losing it. The marker
+        // goes first: the gift box is saved to the database at once, so a crash after it must not leave it claimable.
         set(chr, MISSION_RECORD, reward.line(), CLAIMED);
+        EventGifts.give(chr, reward.itemId(), reward.count(), reward.name());
         log.info("New Recruit reward {} ({} x{}) claimed by {}", reward.line(), reward.itemId(), reward.count(),
                 chr.getName());
     }

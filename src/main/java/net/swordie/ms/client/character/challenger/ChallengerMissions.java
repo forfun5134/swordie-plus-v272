@@ -268,47 +268,90 @@ public final class ChallengerMissions {
      * use it, and a character whose own record is still higher (an older save) catches it up.
      */
     public static int coinBalance(Char chr, int record) {
-        if (chr.getAccount() == null || !isCoinRecord(record)) {
-            return pointValue(chr, record);
+        Integer stored = storedBalance(chr, record);
+        return stored == null ? pointValue(chr, record) : stored;
+    }
+
+    /** The ledger key of this account's balance, or null when there is no account or season to key it by. */
+    private static String coinKey(Char chr, int record) {
+        ChallengerSeason season = ChallengerSeason.current();
+        if (season == null || chr.getAccount() == null || !isCoinRecord(record)) {
+            return null;
         }
-        ChallengerSeason season = runningSeason(chr);
-        if (season == null) {
-            return pointValue(chr, record);
+        return seasonKey(season, record == CHALLENGER_POINT_RECORD ? "coins" : "acc");
+    }
+
+    /**
+     * The account's stored balance, or null when it cannot be known: no account or season, or a read that failed
+     * ({@link Integer#MAX_VALUE}, which the reward paths treat as "already paid"). Callers that write must not
+     * overwrite the ledger with a guessed value.
+     */
+    private static Integer storedBalance(Char chr, int record) {
+        if (!isCoinRecord(record)) {
+            return null;
+        }
+        String key = coinKey(chr, record);
+        if (key == null) {
+            return null;
         }
         int accId = chr.getAccount().getId();
-        String key = seasonKey(season, record == CHALLENGER_POINT_RECORD ? "coins" : "acc");
         int stored = ledger.read(accId, ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER);
-        int current = pointValue(chr, record);
-        int balance;
-        if (stored == AccountLedger.NONE) {
-            // first read: the account's highest character balance is the shared one (the main has the missions)
-            balance = current;
+        if (stored == Integer.MAX_VALUE) {
+            return null;
+        }
+        if (stored != AccountLedger.NONE) {
+            // the ledger is authoritative: a character that spent on another one must not resurrect the difference
+            return stored;
+        }
+        // first read: the account's highest character balance is the shared one (the main has the missions)
+        int balance = pointValue(chr, record);
+        try {
             for (Char other : chr.getAccount().getCharacters()) {
                 if (other != null && other.getId() != chr.getId()) {
                     balance = Math.max(balance, pointValue(other, record));
                 }
             }
+        } catch (Exception e) {
+            log.warn("Challenger World: could not read the characters of account " + accId, e);
+        }
+        synchronized (ChallengerMissions.class) {
             ledger.write(accId, ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER, balance);
-        } else if (stored == Integer.MAX_VALUE) {
-            balance = current;
-        } else {
-            // the ledger is authoritative: a character that spent on another one must not resurrect the difference
-            balance = stored;
         }
         return balance;
     }
 
-    /** Spends the shared balance from an NPC shop and returns what is left. */
-    public static int spendCoin(Char chr, int record, int cost) {
-        int balance = Math.max(0, coinBalance(chr, record) - Math.max(0, cost));
-        ChallengerSeason season = runningSeason(chr);
-        if (chr.getAccount() != null && season != null) {
-            ledger.write(chr.getAccount().getId(), ChallengerWorld.LEDGER_KIND,
-                    seasonKey(season, record == CHALLENGER_POINT_RECORD ? "coins" : "acc"),
-                    SwordieCoinRewards.EVER, balance);
+    /** Writes the account balance; false when there is no key or the write failed. */
+    private static boolean writeBalance(Char chr, int record, int balance) {
+        String key = coinKey(chr, record);
+        if (key == null) {
+            return false;
         }
-        setPoint(chr, record, balance);
-        return balance;
+        return ledger.write(chr.getAccount().getId(), ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER,
+                balance);
+    }
+
+    /**
+     * Spends the shared balance from an NPC shop and returns what is left, or -1 when it could not be spent (no
+     * account balance, or the write failed): the shop must then refuse the sale.
+     */
+    public static int spendCoin(Char chr, int record, int cost) {
+        if (!isCoinRecord(record)) {
+            return -1;
+        }
+        synchronized (ChallengerMissions.class) {
+            Integer stored = storedBalance(chr, record);
+            if (stored == null) {
+                log.error("Challenger World: balance of " + chr.getName() + " is unknown, so nothing was spent");
+                return -1;
+            }
+            int balance = Math.max(0, stored - Math.max(0, cost));
+            if (!writeBalance(chr, record, balance)) {
+                log.error("Challenger World: spend of " + cost + " by " + chr.getName() + " was not saved");
+                return -1;
+            }
+            setPoint(chr, record, balance);
+            return balance;
+        }
     }
 
     /** Sends a record's stored balance in both copies, where the client reads it and where the server keeps it. */
@@ -338,8 +381,15 @@ public final class ChallengerMissions {
         if (count <= 0) {
             return;
         }
-        if (count > pointValue(chr, record)) {
-            setPoint(chr, record, count);
+        // the items have to reach the account ledger before they are used up: a character whose record already
+        // holds less would otherwise lose them to the stored balance on the next read
+        synchronized (ChallengerMissions.class) {
+            int balance = Math.max(count, coinBalance(chr, record));
+            if (coinKey(chr, record) != null && !writeBalance(chr, record, balance)) {
+                log.error("Challenger World: coin items of " + chr.getName() + " kept, the account balance was not saved");
+                return;
+            }
+            setPoint(chr, record, balance);
         }
         // the coins were already converted: using them up keeps the bag from showing a second balance
         for (var item : new ArrayList<>(inventory.getItems())) {
@@ -581,12 +631,23 @@ public final class ChallengerMissions {
         boolean credited = false;
         try {
             credited = credit(chr, season, m);
-            if (credited) {
-                giveCoins(chr, m);
-                checkTiers(chr, season);
-            }
         } catch (Exception e) {
             log.error("Challenger World: claim of mission " + questId + " by " + chr.getName(), e);
+        }
+        if (credited) {
+            // each on its own: a coin payout that fails must not stop the tier (or the other way round)
+            try {
+                if (!giveCoins(chr, m)) {
+                    log.error("Challenger World: coins of mission " + questId + " of " + chr.getName() + " not paid");
+                }
+            } catch (Exception e) {
+                log.error("Challenger World: coins of mission " + questId + " of " + chr.getName(), e);
+            }
+            try {
+                checkTiers(chr, season);
+            } catch (Exception e) {
+                log.error("Challenger World: tiers after mission " + questId + " of " + chr.getName(), e);
+            }
         }
         chr.write(WvsContext.inventoryOperation(false, false, new ArrayList<>()));
         chr.write(WvsContext.inventoryOperation(false, false, new ArrayList<>()));
@@ -627,15 +688,36 @@ public final class ChallengerMissions {
 
     /** One weekly mission a week per account: the first one done that week pays. */
     private static void completeWeekly(Char chr, ChallengerSeason season, Mission m) {
+        if (!claimWeekly(chr, season)) {
+            return;
+        }
+        if (!pay(chr, m)) {
+            releaseWeekly(chr, season);
+        }
+    }
+
+    /** The week's world reward is paid once per account: true the first time, false after (or when it cannot be saved). */
+    static boolean claimWeekly(Char chr, ChallengerSeason season) {
+        if (chr.getAccount() == null) {
+            return false;
+        }
         int accId = chr.getAccount().getId();
         String key = seasonKey(season, "week:" + week());
         synchronized (ChallengerMissions.class) {
-            if (ledger.has(accId, ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER)
-                    || !ledger.write(accId, ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER, m.quest())) {
-                return;
+            if (ledger.has(accId, ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER)) {
+                return false;
             }
+            return ledger.write(accId, ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER, 1);
         }
-        pay(chr, m);
+    }
+
+    /** Gives the week key back after its reward could not be paid, so a retry can still pay it. */
+    static void releaseWeekly(Char chr, ChallengerSeason season) {
+        if (chr.getAccount() == null) {
+            return;
+        }
+        ledger.write(chr.getAccount().getId(), ChallengerWorld.LEDGER_KIND, seasonKey(season, "week:" + week()),
+                SwordieCoinRewards.EVER, AccountLedger.NONE);
     }
 
     /** A mission done: its points and coins once per account, its quest shown done on this character. */
@@ -671,46 +753,64 @@ public final class ChallengerMissions {
                 String pointsKey = seasonKey(season, "points");
                 int points = Math.max(0, ledger.read(accId, ChallengerWorld.LEDGER_KIND, pointsKey,
                         SwordieCoinRewards.EVER));
-                ledger.write(accId, ChallengerWorld.LEDGER_KIND, pointsKey, SwordieCoinRewards.EVER,
-                        points + m.points());
+                if (!ledger.write(accId, ChallengerWorld.LEDGER_KIND, pointsKey, SwordieCoinRewards.EVER,
+                        points + m.points())) {
+                    // no points, no mission: give the key back so the claim can be paid later
+                    ledger.write(accId, ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER, AccountLedger.NONE);
+                    log.error("Challenger World: points of mission " + m.quest() + " of account " + accId
+                            + " not saved");
+                    return false;
+                }
             }
         }
         return true;
     }
 
-    private static void pay(Char chr, Mission m) {
+    private static boolean pay(Char chr, Mission m) {
         completeQuest(chr, m.quest());
         chr.chatMessage(ChatType.Notice2, String.format("Challenger mission done: %s (%,d points, %,d coins%s).",
                 m.note(), m.points(), m.coins(), m.advanced() > 0 ? ", " + m.advanced() + " Advanced Challenger Coins" : ""));
-        giveCoins(chr, m);
+        return giveCoins(chr, m);
     }
 
-    private static void giveCoins(Char chr, Mission m) {
-        addPoints(chr, CHALLENGER_POINT_RECORD, m.coins());
-        addPoints(chr, ADVANCED_POINT_RECORD, m.advanced());
+    private static boolean giveCoins(Char chr, Mission m) {
+        boolean coins = addPoints(chr, CHALLENGER_POINT_RECORD, m.coins());
+        boolean advanced = addPoints(chr, ADVANCED_POINT_RECORD, m.advanced());
+        return coins && advanced;
     }
 
     /** Adds Challenger Coins to the account's shared balance (the weekly reward and other event gifts). */
-    public static void grantCoins(Char chr, int amount) {
-        addPoints(chr, CHALLENGER_POINT_RECORD, amount);
+    public static boolean grantCoins(Char chr, int amount) {
+        return addPoints(chr, CHALLENGER_POINT_RECORD, amount);
     }
 
-    private static void addPoints(Char chr, int record, int delta) {
+    /** @return whether the balance was saved: a failed write leaves the record untouched so a retry can pay it */
+    private static boolean addPoints(Char chr, int record, int delta) {
         if (delta <= 0) {
-            return;
+            return true;
         }
         if (!isCoinRecord(record)) {
             setPoint(chr, record, pointValue(chr, record) + delta);
-            return;
+            return true;
         }
-        int balance = coinBalance(chr, record) + delta;
-        ChallengerSeason season = runningSeason(chr);
-        if (chr.getAccount() != null && season != null) {
-            ledger.write(chr.getAccount().getId(), ChallengerWorld.LEDGER_KIND,
-                    seasonKey(season, record == CHALLENGER_POINT_RECORD ? "coins" : "acc"),
-                    SwordieCoinRewards.EVER, balance);
+        synchronized (ChallengerMissions.class) {
+            Integer stored = storedBalance(chr, record);
+            if (stored == null) {
+                if (coinKey(chr, record) != null) {
+                    log.error("Challenger World: balance of " + chr.getName() + " is unknown, so nothing was added");
+                    return false;
+                }
+                setPoint(chr, record, pointValue(chr, record) + delta);
+                return true;
+            }
+            int balance = stored + delta;
+            if (!writeBalance(chr, record, balance)) {
+                log.error("Challenger World: " + delta + " coins of " + chr.getName() + " were not saved");
+                return false;
+            }
+            setPoint(chr, record, balance);
+            return true;
         }
-        setPoint(chr, record, balance);
     }
 
     private static void checkTiers(Char chr, ChallengerSeason season) {

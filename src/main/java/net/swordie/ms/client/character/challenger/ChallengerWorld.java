@@ -408,13 +408,18 @@ public final class ChallengerWorld {
         String charKey = GIFT_KEY + ":" + chr.getId();
         int accId = chr.getAccount().getId();
         synchronized (ChallengerWorld.class) {
-            if (season == null || ledger.has(accId, LEDGER_KIND, charKey, SwordieCoinRewards.EVER)) {
+            if (season == null || !season.isRunning(ChallengerSeason.now())
+                    || ledger.has(accId, LEDGER_KIND, charKey, SwordieCoinRewards.EVER)) {
                 return false;
             }
             int given = Math.max(0, ledger.read(accId, LEDGER_KIND, GIFT_KEY, SwordieCoinRewards.EVER));
             if (given == Integer.MAX_VALUE || given >= season.maxCharacters()
-                    || !ledger.write(accId, LEDGER_KIND, GIFT_KEY, SwordieCoinRewards.EVER, given + 1)
-                    || !ledger.write(accId, LEDGER_KIND, charKey, SwordieCoinRewards.EVER, 1)) {
+                    || !ledger.write(accId, LEDGER_KIND, GIFT_KEY, SwordieCoinRewards.EVER, given + 1)) {
+                return false;
+            }
+            if (!ledger.write(accId, LEDGER_KIND, charKey, SwordieCoinRewards.EVER, 1)) {
+                // give the counter back: a failed second write must not use up one of the account's characters
+                ledger.write(accId, LEDGER_KIND, GIFT_KEY, SwordieCoinRewards.EVER, given);
                 return false;
             }
         }
@@ -494,6 +499,11 @@ public final class ChallengerWorld {
     /** The window's Complete button: 1,500 Challenger Coins once a week when a weekly mission is done. */
     public static void completeWeekly(Char chr) {
         resetWeekly(chr);
+        ChallengerSeason season = ChallengerSeason.current();
+        if (season == null) {
+            popup(chr, "The Challenger World event is not configured.");
+            return;
+        }
         if ("1".equals(chr.getScriptManager().getQRValue(WORLD_RECORD, "wClear"))) {
             popup(chr, "This week's reward has already been claimed.");
             return;
@@ -505,7 +515,17 @@ public final class ChallengerWorld {
             popup(chr, "Complete one of the three weekly missions first.");
             return;
         }
-        ChallengerMissions.grantCoins(chr, WEEKLY_REWARD_COINS);
+        // the same account/week key the mission payout uses, so hunting 5,000 and then pressing this cannot pay twice
+        if (!ChallengerMissions.claimWeekly(chr, season)) {
+            popup(chr, "This week's reward has already been claimed.");
+            setQR(chr, WORLD_RECORD, "wClear", "1");
+            return;
+        }
+        if (!ChallengerMissions.grantCoins(chr, WEEKLY_REWARD_COINS)) {
+            ChallengerMissions.releaseWeekly(chr, season);
+            popup(chr, "The reward could not be given. Please try again.");
+            return;
+        }
         setQR(chr, WORLD_RECORD, "wClear", "1");
         popup(chr, String.format("You received %,d Challenger Coins.", WEEKLY_REWARD_COINS));
     }

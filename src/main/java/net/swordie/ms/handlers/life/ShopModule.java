@@ -423,8 +423,11 @@ public class ShopModule {
                     chr.chatMessage("Not enough points to buy this item.");
                     return;
                 }
-                net.swordie.ms.client.character.challenger.ChallengerMissions
-                        .spendCoin(chr, nsi.getPointQuestID(), (int) pointCost);
+                if (net.swordie.ms.client.character.challenger.ChallengerMissions
+                        .spendCoin(chr, nsi.getPointQuestID(), (int) pointCost) < 0) {
+                    chr.chatMessage("The points could not be spent. Please try again.");
+                    return;
+                }
             } else {
                 var qm = chr.getQuestManager();
                 var quest = nsi.getPointQuestID() == QuestConstants.UNION_COIN && chr.getUnion() != null
