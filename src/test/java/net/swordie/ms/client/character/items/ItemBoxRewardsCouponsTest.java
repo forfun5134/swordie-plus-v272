@@ -69,4 +69,24 @@ public class ItemBoxRewardsCouponsTest {
     public void theOlderRowsAreKept() {
         one(2431403, 5044006, 1, 7);
     }
+
+    /** Gender boxes: the (M)/(F) name for androids and chairs, else the id; hats, capes and weapons are for both. */
+    @Test
+    public void genderBoxesReadTheNameThenTheId() {
+        assertEquals(1, ItemBoxRewards.genderOf(1662016, "M-Forcer Android (F)"));
+        assertEquals(0, ItemBoxRewards.genderOf(3015650, "Obnoxious-Display-of-Wealth Chair (M)"));
+        assertEquals(0, ItemBoxRewards.genderOf(1000070, "Bon-Bon Pony Hat"));
+        assertEquals(1, ItemBoxRewards.genderOf(1051366, "Baby Doll Linka"));
+        assertEquals(2, ItemBoxRewards.genderOf(1004591, "White Time"));
+        assertEquals(2, ItemBoxRewards.genderOf(1102858, "Eternal Clockwork"));
+        assertEquals(2, ItemBoxRewards.genderOf(1702624, "Master Time"));
+    }
+
+    /** "Lv. 7 Arcane Symbol: Vanishing Journey Coupon": the stars column is the symbol level. */
+    @Test
+    public void leveledSymbolCouponsGiveThatLevel() {
+        var r = box(2638778).rewards().get(0);
+        assertEquals(1712001, r.itemId());
+        assertEquals(7, r.stars());
+    }
 }

@@ -48,6 +48,7 @@ import net.swordie.ms.client.jobs.cygnus.NightWalker;
 import net.swordie.ms.client.jobs.legend.Evan;
 import net.swordie.ms.client.jobs.legend.Phantom;
 import net.swordie.ms.client.jobs.resistance.BattleMage;
+import net.swordie.ms.client.jobs.resistance.WildHunter;
 import net.swordie.ms.client.jobs.resistance.demon.DemonAvenger;
 import net.swordie.ms.client.party.PartyMember;
 import net.swordie.ms.connection.InPacket;
@@ -563,10 +564,7 @@ public class SkillHandler {
         inPacket.decodeString(); // v271 (0x141020f30): no int after the string (v265 0x141073800 had one)
         int option = inPacket.decodeInt();
         boolean posRead = ((option >>> 4) & 1) != 0;
-        if (posRead) {
-            inPacket.decodeShort();
-            inPacket.decodeShort();
-        }
+        decodePlacementTail(skillID, posRead, skillUseInfo, inPacket);
         if (NightWalker.isDarkOmenSummon(skillID) && inPacket.getUnreadAmount() >= (posRead ? 11 : 15)) {
             // client 0x1455c51e0: x, y, 3 bytes, then the handles of the bat animation it drew itself
             if (!posRead) {
@@ -711,6 +709,17 @@ public class SkillHandler {
             SkillBuffs.giveUnhandledIndieBuff(chr, skillId, slv);
         }
         SkillBuffs.giveSummonBuffIcon(chr, skillId, slv);
+    }
+
+    /** Lure Beacon's installed position follows the common use info, even when option bit 4 is clear. */
+    static void decodePlacementTail(int skillId, boolean posRead, SkillUseInfo info, InPacket packet) {
+        if (skillId == WildHunter.LURE_BEACON) {
+            // 272 0x14121a100 lists it with the summons that send short x/y and facing here, offset and map-clamped
+            info.targetPosition = packet.decodePosition();
+            info.isLeft = packet.decodeByte() != 0;
+        } else if (posRead) {
+            packet.decodePosition();
+        }
     }
 
     @Handler(op = InHeader.USER_THROW_GRENADE)

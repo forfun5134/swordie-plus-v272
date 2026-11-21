@@ -591,7 +591,7 @@ public abstract class Job {
     private void recoverOnHit(Char chr, AttackInfo attackInfo) {
         var totaldmg = attackInfo.totalDamageDealt;
         vampiricTouch(totaldmg);
-        mpRecoveryProc();
+        mpRecoveryProc(attackInfo);
 
         // Recover HP  as % of total dmg done
         if (chr.getTotalStat(BaseStat.hpDrain) > 0) {
@@ -2204,16 +2204,25 @@ public abstract class Job {
 
 
     private static final int HOLD_GUARD_LINGER_MS = 1000;
-    private static final int MP_RECOVERY_PROC_CHANCE = 15;
-    private static final int MP_RECOVERY_PROC_PERCENT = 3;
+    /** MP Absorb Chance of each passive, as its description writes it (Dragon Soul 15%, Ordinary Conversion and Eternal Bonds 20%). */
+    private static final Map<Integer, Integer> MP_RECOVERY_PROC_CHANCE = Map.of(
+            EVAN_MP_RECOVERY, 15,
+            BATTLE_MAGE_MP_RECOVERY, 20,
+            KANNA_MP_RECOVERY, 20);
+    private static final int MP_RECOVERY_PROC_PERCENT = 5;
+    private static final int MP_RECOVERY_PROC_PERCENT_BOSS = 3;
 
-    /** Mage classes recover MP now and then while they hit: 3% of Max MP, shown with the effect of their passive. */
-    private void mpRecoveryProc() {
+    /**
+     * Mage classes recover MP now and then while they hit: 5% of Max MP, 3% when a boss is among the hit, shown with the
+     * effect of their passive (also when the MP is already full).
+     */
+    private void mpRecoveryProc(AttackInfo attackInfo) {
         int skillId = mpRecoveryProcSkill(chr.getJob());
-        if (skillId == 0 || !Util.succeedProp(MP_RECOVERY_PROC_CHANCE)) {
+        if (skillId == 0 || !Util.succeedProp(MP_RECOVERY_PROC_CHANCE.get(skillId))) {
             return;
         }
-        chr.healMP(chr.getMPPerc(MP_RECOVERY_PROC_PERCENT));
+        boolean boss = attackInfo.mobAttackInfo.stream().anyMatch(mai -> mai.mob != null && mai.mob.isBoss());
+        chr.healMP(chr.getMPPerc(boss ? MP_RECOVERY_PROC_PERCENT_BOSS : MP_RECOVERY_PROC_PERCENT));
         Effect effect = Effect.skillUse(skillId, chr.getLevel(), 1, 0);
         chr.write(UserPacket.effect(effect));
         chr.getField().broadcastPacket(UserRemote.effect(chr.getId(), effect), chr);

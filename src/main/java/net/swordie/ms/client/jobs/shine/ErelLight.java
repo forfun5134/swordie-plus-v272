@@ -124,9 +124,10 @@ public class ErelLight extends Job {
         tsm.sendSetStatPacket();
     }
 
-    /** Guardian's Gaze: every hit a Roan attack lands while it is up adds one to its count; its end time stays. */
+    /** Guardian's Gaze: a Roan attack landing while it is up adds its hit count on one enemy (not on every enemy) to
+     * the count; its end time stays. */
     static void countGuardiansGaze(TemporaryStatManager tsm, AttackInfo attackInfo) {
-        int hits = attackInfo.mobAttackInfo.stream().mapToInt(m -> m.damages == null ? 0 : m.damages.length).sum();
+        int hits = attackInfo.mobAttackInfo.stream().mapToInt(m -> m.damages == null ? 0 : m.damages.length).max().orElse(0);
         if (hits == 0 || !tsm.hasStat(ShineWarriorEternalGuardian)) {
             return;
         }
@@ -170,7 +171,7 @@ public class ErelLight extends Job {
     /**
      * As GMS: the client fires these itself, so each is a separate packet and an unplaced one (no position, no facing).
      * Eternal Light's Radiant Sentinel also comes at the hit mob; the Fury/Sting attacks bring their Sentinel Captain
-     * together with the Sentinel, at the caster.
+     * (Sentinel Rise's, so only with it learned) together with the Sentinel, at the caster.
      */
     private void registerExtraSkills(AttackInfo attackInfo) {
         int skillId = attackInfo.skillId;
@@ -192,8 +193,8 @@ public class ErelLight extends Job {
             chr.write(FieldPacket.registerExtraSkill(skillId, ExtraSkillInfo.unplaced(RADIANT_SENTINEL_ETERNAL_LIGHT)));
         }
         List<Integer> sentinels = extras.stream().filter(SENTINEL_SUMMONS::contains).toList();
-        List<Integer> captains = extras.stream().filter(e -> !OWN_EXTRA_SKILLS.contains(e)).toList();
-        if (!captains.isEmpty() && !sentinels.isEmpty()) {
+        List<Integer> captains = extras.stream().filter(e -> !OWN_EXTRA_SKILLS.contains(e) && chr.hasSkill(SENTINEL_RISE)).toList();
+        if (!sentinels.isEmpty()) {
             chr.write(FieldPacket.registerExtraSkill(chr.getPosition(), skillId,
                     Stream.concat(captains.stream(), sentinels.stream()).toList(), chr.isLeft()));
         }

@@ -149,10 +149,12 @@ public class Evan extends Job {
     /** Skill.wz 400021073 skillList3: skills whose hits send the circle orbs without charging it */
     private static final int RADIANCE_UNCHARGED_SKILL_LIST = 3;
     private static final int RADIANCE_CHARGE_PER_ATTACK = 1;
+    private static final int DEBRIS_TYPE = 0;
     static final int RADIANCE_NO_ORBS = -1;
 
     private Dragon dragon;
     private final Set<Integer> radianceElementalSkillsLanded = new HashSet<>();
+    private long nextDebrisAt;
 
     private static final int[] addedSkills = new int[]{
             INHERITED_WILL,
@@ -344,6 +346,9 @@ public class Evan extends Job {
         return RADIANCE_CHARGE_PER_ATTACK;
     }
 
+    /** GMS sends each orb in a packet of its own with key 1 */
+    private static final int RADIANCE_ORB_KEY = 1;
+
     private void createElementalRadianceForceAtoms(Summon eleRadiance, AttackInfo attackInfo) {
         ForceAtomEnum fae = ForceAtomEnum.ELEMENTAL_RADIANCE;
         Rect rect = new Rect(-250, -250, 250, 250);
@@ -353,7 +358,7 @@ public class Evan extends Job {
             if (mob == null) {
                 continue;
             }
-            ForceAtomInfo fai = new ForceAtomInfo(chr.getNewForceAtomKey(), 1, 45, 6,
+            ForceAtomInfo fai = new ForceAtomInfo(RADIANCE_ORB_KEY, 1, 45, 6,
                     0, 0, Util.getCurrentTime(), 0, 4,
                     new Position());
             ForceAtom fa = new ForceAtom(true, chr.getId(), mob.getObjectId(), fae,
@@ -421,20 +426,35 @@ public class Evan extends Job {
         chr.createForceAtom(new ForceAtom(chr.getId(), fae, targets, debrisSkill, infos));
     }
 
+    /** Magic Debris: a fusion skill hit forms v pieces at the enemies it hit, once every u ms, up to x on the map; each
+     * lasts the skill's time */
     private void createWreckage(AttackInfo attackInfo) {
-        if (SkillConstants.isEvanFusionSkill(attackInfo.skillId) && attackInfo.skillId != MAGIC_DEBRIS
-                && attackInfo.skillId != ENHANCED_MAGIC_DEBRIS && attackInfo.skillId != HEXA_MAGIC_DEBRIS) {
-            Field field = chr.getField();
-            for (MobAttackInfo mai : attackInfo.mobAttackInfo) {
-                Mob mob = (Mob) chr.getField().getLifeByObjectID(mai.mobId);
-                if (mob == null) {
-                    continue;
-                }
-                if (field.getWreckages().size() < getMaxDebris()) {
-                    Wreckage wreckage = Wreckage.getWreckageBy(chr, getDebrisSkill(), mob.getPosition(), 30000, 1);
-                    field.spawnWreckage(chr, wreckage);
-                }
+        if (!SkillConstants.isEvanFusionSkill(attackInfo.skillId) || attackInfo.skillId == MAGIC_DEBRIS
+                || attackInfo.skillId == ENHANCED_MAGIC_DEBRIS || attackInfo.skillId == HEXA_MAGIC_DEBRIS) {
+            return;
+        }
+        int debrisSkill = getDebrisSkill();
+        SkillInfo si = SkillData.getSkillInfoById(debrisSkill);
+        int slv = chr.getSkillLevel(debrisSkill);
+        long now = System.currentTimeMillis();
+        if (si == null || slv <= 0 || now < nextDebrisAt) {
+            return;
+        }
+        Field field = chr.getField();
+        int room = getMaxDebris() - field.getWreckageByChrId(chr.getId()).size();
+        int formed = 0;
+        for (MobAttackInfo mai : attackInfo.mobAttackInfo) {
+            if (formed >= Math.min(room, si.getValue(v, slv))) {
+                break;
             }
+            if (field.getLifeByObjectID(mai.mobId) instanceof Mob mob) {
+                field.spawnWreckage(chr, Wreckage.getWreckageBy(chr, debrisSkill, mob.getPosition(),
+                        si.getValue(time, slv), DEBRIS_TYPE));
+                formed++;
+            }
+        }
+        if (formed > 0) {
+            nextDebrisAt = now + si.getValue(u, slv);
         }
     }
 

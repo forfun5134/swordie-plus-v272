@@ -404,9 +404,9 @@ public enum OutHeader {
     UNIVERSE_BOSS_POSSIBLE(UNVERIFIED_OP), // v232 330
     UNIVERSE_BOSS_IMPOSSIBLE(UNVERIFIED_OP), // v232 331
     CASH_SHOP_PREVIEW_INFO(408), // v271 (v265 395): ta-ctx 0x1459dd310; box section changed (see cashShopPreviewInfo)
-    CHANGE_SOUL_COLLECTION_RESULT(409), // v271 (v265 396): ctx 0x1459cad10; reads changed (v265 4 4, v271 1 + 5 x B4)
+    CHANGE_SOUL_COLLECTION_RESULT(409), // 272 0x145f3f430: 1 (name the souls), 4 n, n x (4 boss page, 4 flag), 4 m, m x 4 soul item; clears the wait the register request set
 
-    MASTER_PIECE_REWARD(411), // v265 398
+    MASTER_PIECE_REWARD(411), // 272 0x14603b760: 1 ok; ok ? item (0x14082fc40) : 4 reason; answers the open Masterpiece or Luna Crystal window and frees it (v265 398)
     PENDANT_SLOT_INC_RESULT(UNVERIFIED_OP), // v232 336
     BOSS_ARENA_MATCH_SUCCESS(404),
     BOSS_ARENA_MATCH_FAIL(405),

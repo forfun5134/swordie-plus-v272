@@ -9,24 +9,26 @@ RED_REAGENT = 4037226
 PURPLE_NEEDED = 30
 RED_NEEDED = 20
 BOX_THOUGHT = 2
+DOOR_KEY = "door"
 if sm.hasQuest(UNDERGROUND_PASSAGE) or sm.hasQuest(GOODBYE_SEAL):
     sm.setSpeakerType(3)
     sm.setParam(BOX_THOUGHT)
     sm.setColor(0)
     if sm.hasQuest(UNDERGROUND_PASSAGE):
+        sm.setQuestEx(UNDERGROUND_PASSAGE, DOOR_KEY, "1")
         sm.sendNext("#b(I push the door as hard as I can, but it doesn't budge. It seems to be sealed with strong chemicals. There's a smoky odor coming from inside.)")
         sm.sendSay("#b(Let's report to Edea.)")
         sm.sendSayOkay("#r#e(You can't enter the laboratory while the Underground Passage quest is in progress. Please try again after completing the relevant quest.)")
-    elif sm.getQuestEx(GOODBYE_SEAL, "door") == "1":
+    elif sm.getQuestEx(GOODBYE_SEAL, DOOR_KEY) == "1":
         sm.sendSayOkay("#b(I think I can open the door! But I should report to Edea before I go in.)")
     else:
         sm.sendNext("#b(The door sealed with powerful chemicals. As Edea said, pour the Purple Reagent and Red Reagent in a 3:2 ratio.)#k")
         if sm.hasItem(PURPLE_REAGENT, PURPLE_NEEDED) and sm.hasItem(RED_REAGENT, RED_NEEDED):
             sm.consumeItem(PURPLE_REAGENT, PURPLE_NEEDED)
             sm.consumeItem(RED_REAGENT, RED_NEEDED)
+            sm.setQuestEx(GOODBYE_SEAL, DOOR_KEY, "1")
             sm.sendSay("#b(The door is bubbling! It smells terrible!)#k")
             sm.sendSay("#b(It's creaking... Does that mean it worked?)")
-            sm.setQuestEx(GOODBYE_SEAL, "door", "1")
             sm.sendSayOkay("#b(I think I can open the door! But I should report to Edea before I go in.)")
         else:
             sm.sendSay("#b(Maybe that's not enough? I thought it was 30 of the Purple Reagent and 20 of the Red Reagent... I should check my inventory.)#k")

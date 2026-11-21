@@ -99,7 +99,7 @@ public class KalosInstanceHelper extends BossMechanicsHelper {
 
     @Override
     protected Field getField() {
-        mode();
+        mode(); // sets fieldId
         return getInstance() == null ? null : getInstance().getField(fieldId);
     }
 
@@ -110,11 +110,12 @@ public class KalosInstanceHelper extends BossMechanicsHelper {
 
     /** The template the structures' attacks are worked out from (GMS: the one after phase 1 Kalos). */
     private int structureMob() {
-        return BossConstants.KALOS_P1[mode()] + 1;
+        return BossConstants.KALOS_P1_STRUCTURES[mode()];
     }
 
     private boolean inP1() {
-        return fieldId == BossConstants.KALOS_P1_FIELDS[mode()];
+        int m = mode(); // sets fieldId on the first call
+        return fieldId == BossConstants.KALOS_P1_FIELDS[m];
     }
 
     private void broadcast(OutPacket packet) {
@@ -135,6 +136,7 @@ public class KalosInstanceHelper extends BossMechanicsHelper {
     @Override
     public void onWarp(Char chr, Field oldField, Field newField) {
         super.onWarp(chr, oldField, newField);
+        mode(); // sets fieldId
         if (newField == null || newField.getId() != fieldId) {
             return;
         }
@@ -355,6 +357,7 @@ public class KalosInstanceHelper extends BossMechanicsHelper {
      * generator, 15 a barrier hit the sphere). Each event is answered once (by its sequence number).
      */
     public synchronized void onRequest(Char chr, int type, int sub, InPacket in) {
+        mode(); // sets fieldId
         if (chr.getField() == null || chr.getField().getId() != fieldId) {
             return;
         }

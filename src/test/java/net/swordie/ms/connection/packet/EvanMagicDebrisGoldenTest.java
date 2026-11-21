@@ -4,16 +4,51 @@ import net.swordie.ms.client.character.skills.atom.forceatom.ForceAtom;
 import net.swordie.ms.client.character.skills.info.ForceAtomInfo;
 import net.swordie.ms.client.jobs.legend.Evan;
 import net.swordie.ms.connection.packet.field.FieldPacket;
+import net.swordie.ms.client.character.Char;
 import net.swordie.ms.enums.ForceAtomEnum;
+import net.swordie.ms.life.Wreckage;
 import net.swordie.ms.util.Position;
 import org.junit.Test;
 
 import java.util.List;
 
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /** One Magic Debris cast fires every debris in one packet, at all the enemies in range, each from its debris. */
 public class EvanMagicDebrisGoldenTest {
+
+    private static final int OWNER = 1000001;
+    private static final int DEBRIS_MS = 20_000;
+
+    private static Wreckage debris(int oid, Position at) {
+        Char chr = mock(Char.class);
+        when(chr.getId()).thenReturn(OWNER);
+        Wreckage w = Wreckage.getWreckageBy(chr, Evan.ENHANCED_MAGIC_DEBRIS, at, DEBRIS_MS, 0);
+        w.setObjectId(oid);
+        return w;
+    }
+
+    @Test
+    public void aPieceShowsWithItsTimeAfterTheDelayAsGms() {
+        // Bright Cube, Bonus Bright Cube.txt 08:22:39.606 ADD_WRECKAGE (character id 1000001 here)
+        assertBytes("900341420F003F000000D50000000000"
+                        + "0000204E000000000000D64952010000"
+                        + "000001000000",
+                FieldPacket.addWreckage(debris(0, new Position(63, 213)), 1));
+    }
+
+    @Test
+    public void firedPiecesGoWithBothFlagsOffAsGms() {
+        // Bright Cube, Bonus Bright Cube.txt 08:22:42.543 DEL_WRECKAGE (character id 1000001 here)
+        Char chr = mock(Char.class);
+        when(chr.getId()).thenReturn(OWNER);
+        assertBytes("910341420F0003000000000000000000"
+                        + "0100000002000000",
+                FieldPacket.delWreckage(chr, List.of(debris(0, new Position(0, 0)), debris(1, new Position(0, 0)),
+                        debris(2, new Position(0, 0)))));
+    }
 
     @Test
     public void castFiresEveryDebrisInOnePacket() {

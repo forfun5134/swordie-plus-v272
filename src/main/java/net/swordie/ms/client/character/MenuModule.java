@@ -462,8 +462,9 @@ public final class MenuModule {
         }
         String name = townName(id).toLowerCase();
         String full = mapName(id).toLowerCase();
+        String area = QuickMoveModule.getAreaName(id); // Arcane River towns by their area's name
         if (query.indexOf('*') >= 0) {
-            return starredMatchScore(name, full, query);
+            return starredMatchScore(name, full, area == null ? null : area.toLowerCase(), query);
         }
         if (name.equals(query) || full.equals(query)) {
             return 6;
@@ -471,7 +472,6 @@ public final class MenuModule {
         if (name.startsWith(query)) {
             return 4;
         }
-        String area = QuickMoveModule.getAreaName(id); // Arcane River towns by their area's name
         if (area != null) {
             area = area.toLowerCase();
             if (area.equals(query)) {
@@ -491,16 +491,16 @@ public final class MenuModule {
      * The client's chat filter (Etc.wz Curse.img) stars out the letters of a listed word inside a name before the
      * message is sent ("@go morass" arrives as "@go mor***", KB1958): a star stands for any one letter.
      */
-    static int starredMatchScore(String name, String full, String query) {
+    static int starredMatchScore(String name, String full, String area, String query) {
         StringBuilder regex = new StringBuilder();
         for (char c : query.toCharArray()) {
             regex.append(c == '*' ? "." : java.util.regex.Pattern.quote(String.valueOf(c)));
         }
         java.util.regex.Pattern p = java.util.regex.Pattern.compile(regex.toString());
-        if (p.matcher(name).matches() || p.matcher(full).matches()) {
+        if (p.matcher(name).matches() || p.matcher(full).matches() || area != null && p.matcher(area).matches()) {
             return 6;
         }
-        if (p.matcher(name).lookingAt()) {
+        if (p.matcher(name).lookingAt() || area != null && p.matcher(area).lookingAt()) {
             return 4;
         }
         return p.matcher(full).find() ? 2 : 0;

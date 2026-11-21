@@ -15,8 +15,10 @@ import net.swordie.ms.client.character.commands.AdminCommands;
 import net.swordie.ms.client.character.damage.DamageCalc;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.client.character.skills.vmatrix.V271Matrix;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.Skill;
+import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.jobs.Job;
 import net.swordie.ms.client.jobs.Zero;
@@ -40,7 +42,11 @@ import net.swordie.ms.handlers.header.InHeader;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.handlers.user.AttackHandler;
 import net.swordie.ms.handlers.user.SkillHandler;
+import net.swordie.ms.life.Life;
+import net.swordie.ms.life.Summon;
+import net.swordie.ms.life.Wreckage;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.life.movement.MovementInfo;
 import net.swordie.ms.loaders.DropData;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.MobData;
@@ -57,6 +63,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
@@ -111,6 +118,8 @@ public final class CastHarness {
     private static final long RANDOM_SEED = 1L;
     private static final int PERCENT = 100;
     private static final int LINK_PART_LEVEL = 2;
+    private static final int SKILL_JOB_DIVISOR = 10000;
+    private static final int LINK_JOB = 8000, LINK_JOB_2 = 8001;
     private static final int[] STACKING_LINKS = {Job.INVINCIBLE_BELIEF, Job.EMPIRICAL_KNOWLEDGE, Job.ADVENTURERS_CURIOSITY,
             Job.THIEFS_CUNNING, Job.PIRATE_BLESSING, 80000055, 80000329, 80010486};
     private static final String ATTACK_PREFIX = "attack:";
@@ -123,7 +132,13 @@ public final class CastHarness {
     /** -Dharness.olderAttacks=true: the requests come from a 271.5 log */
     private static final boolean OLDER_ATTACKS = Boolean.getBoolean("harness.olderAttacks");
     private static boolean procsFire;
+    /** Job's counts of attacks toward a buff (Elementalism) */
+    private static final List<String> ATTACK_COUNTERS = List.of("elementalismCount");
     private static long mobHp;
+    private static final String NO_V_SKILLS = "-";
+    private static final int WRECKAGE_MS = 60_000;
+    private static final int V_SKILL_FIRST = 400_000_000;
+    private static final int V_SKILL_END = 500_000_000;
     /** how long the last spec line's request took in its handler */
     private static long handlerNanos;
     /** whether Util's clock stops when an attack is handled */
@@ -198,6 +213,8 @@ public final class CastHarness {
         presetLazy(chr, "skillCoolTimes", new ConcurrentHashMap<Integer, Long>());
         presetLazy(chr, "hexaStats", new CopyOnWriteArrayList<>());
         presetLazy(chr, "hexaSkills", new CopyOnWriteArrayList<>());
+        presetLazy(chr, "erdaLinkStones", new CopyOnWriteArrayList<>());
+        presetLazy(chr, "ignoredItems", ConcurrentHashMap.<Integer>newKeySet());
         presetLazy(chr, "potentials", ConcurrentHashMap.newKeySet());
         chr.setUser(mock(User.class, RETURNS_DEEP_STUBS));
         presetLazy(chr, "online", true);
@@ -231,6 +248,11 @@ public final class CastHarness {
         String prepareStop = f.length > 13 ? f[13] : "";
         String combo = f.length > 14 ? f[14] : "";
         mobHp = f.length > 15 && !f[15].isBlank() ? Long.parseLong(f[15]) : MOB_HP;
+        String summons = f.length > 16 ? f[16] : "";
+        String vSkills = f.length > 17 ? f[17] : "";
+        String wreckages = f.length > 18 ? f[18] : "";
+        String learned = f.length > 19 ? f[19] : "";
+        String lastMove = f.length > 20 ? f[20] : "";
         boolean endedBefore = cooldownEnd.equals(COOLDOWN_ENDED_BEFORE);
         long advance = !cooldownEnd.isBlank() && !endedBefore ? Long.parseLong(cooldownEnd) : 0;
         capturing = advance > 0;
@@ -255,8 +277,12 @@ public final class CastHarness {
             setLinkLevels(chr);
             if (level >= V_SKILL_LEVEL && chr.getJobHandler() != null) {
                 chr.getJobHandler().GiveVSkills(chr);
+                // a v272 character's V skills come from its V Matrix cores, as !maxv opens them
+                V271Matrix.maxAll(chr);
+                keepVSkills(chr, vSkills, skillId);
             }
             addSixthJobNodes(chr, job, level);
+            keepLearnedLevels(chr, learned, skillId);
             equipKit(chr, job, out, n);
             chr.initBaseStats();
             chr.setDamageCalc(new DamageCalc(chr, DAMAGE_SEED, DAMAGE_SEED, DAMAGE_SEED));
@@ -273,10 +299,16 @@ public final class CastHarness {
             if (chr.getJobHandler() != null) {
                 chr.getJobHandler().onWarp(null, field);
             }
+            if (procsFire && chr.getJobHandler() != null) {
+                fillAttackCounters(chr.getJobHandler());
+            }
             if (!combo.isBlank() && chr.getJobHandler() instanceof Aran aran) {
                 aran.setComboAndBroadcast(Integer.parseInt(combo));
             }
             applyCooldowns(chr, cooling);
+            spawnSummons(chr, field, summons, out, n);
+            spawnWreckages(chr, field, wreckages, out, n);
+            faceAsLogged(chr, lastMove, out, n);
             if (wrongBlockTail) {
                 out.println("INFO\t" + n + "\trequest bytes from " + InPacket.SHORT_FIRST_BLOCK + " on zeroed: the log holds them decrypted with the wrong first block");
             }
@@ -286,7 +318,10 @@ public final class CastHarness {
                     + " skillLevel=" + chr.getSkillLevel(skillId) + " mobs=" + field.getLifes().size());
             if (!prepare.isBlank()) {
                 SkillHandler.handleUserSkillPrepareStart(chr, new InPacket(HexFormat.of().parseHex(prepare)));
-                sink.clear();
+                // a cast's prepare came just before it, so the answer to the start is part of what the cast gets back
+                if (!kind.equals("cast")) {
+                    sink.clear();
+                }
             }
             if (endedBefore) {
                 expireOwnCooldown(chr, skillId);
@@ -410,6 +445,43 @@ public final class CastHarness {
         }
     }
 
+    /** the summons the logged character had out (skill|level): ones a skill's hits look for, such as Elemental Radiance's circle */
+    /** Evan's Magic Debris pieces on the map before the request ("skill|type;..."), left by earlier attacks */
+    static void spawnWreckages(Char chr, Field field, String wreckages, PrintStream out, int n) {
+        int spawned = 0;
+        for (String entry : wreckages.split(HELD_ENTRY_SEPARATOR)) {
+            if (entry.isBlank()) {
+                continue;
+            }
+            String[] p = entry.split(HELD_FIELD_SEPARATOR);
+            field.spawnWreckage(chr, Wreckage.getWreckageBy(chr, Integer.parseInt(p[0]), chr.getPosition(),
+                    WRECKAGE_MS, Integer.parseInt(p[1])));
+            spawned++;
+        }
+        if (spawned > 0) {
+            out.println("INFO	" + n + "	wreckages out: " + spawned);
+        }
+    }
+
+    static void spawnSummons(Char chr, Field field, String summons, PrintStream out, int n) {
+        int spawned = 0;
+        for (String entry : summons.split(HELD_ENTRY_SEPARATOR)) {
+            if (entry.isBlank()) {
+                continue;
+            }
+            String[] p = entry.split(HELD_FIELD_SEPARATOR);
+            int skillId = Integer.parseInt(p[0]);
+            int slv = Math.max(1, Integer.parseInt(p[1]));
+            Summon summon = Summon.getSummonByNoCTS(chr, skillId, slv);
+            summon.setPosition(chr.getPosition());
+            field.spawnSummon(summon);
+            spawned++;
+        }
+        if (spawned > 0) {
+            out.println("INFO	" + n + "	summons out: " + spawned);
+        }
+    }
+
     /** the stats the logged character already carried: put like a skill put them, with the duration their packet carried */
     static void applyHeld(Char chr, String held, PrintStream out, int n) {
         int applied = 0;
@@ -494,6 +566,15 @@ public final class CastHarness {
         }
     }
 
+    /** the all-procs run starts the job's attack counters full, so a buff that comes after so many attacks comes now */
+    private static void fillAttackCounters(Job job) throws ReflectiveOperationException {
+        for (String name : ATTACK_COUNTERS) {
+            var f = Job.class.getDeclaredField(name);
+            f.setAccessible(true);
+            f.setInt(job, Integer.MAX_VALUE);
+        }
+    }
+
     /** state a character loads from the database on first use, set empty so no connection is opened */
     static void presetLazy(Char chr, String field, Object value) {
         try {
@@ -505,7 +586,102 @@ public final class CastHarness {
         }
     }
 
-    /** the request names the oids it hits, so the mobs come as oid:template pairs; none given = one default mob */
+    /** only the V skills the logged character showed (semicolon list, "-" for none); blank keeps every one */
+    /** the character faces as its last logged movement left it (the USER_MOVE request's bytes) */
+    static void faceAsLogged(Char chr, String move, PrintStream out, int n) {
+        if (move.isBlank()) {
+            return;
+        }
+        try {
+            InPacket in = new InPacket(HexFormat.of().parseHex(move));
+            in.decodeByte(); // field key
+            in.decodeInt();
+            in.decodeInt(); // tick
+            in.decodeByte();
+            MovementInfo movement = new MovementInfo(in);
+            Life probe = new Life(0);
+            probe.setMoveAction(chr.getMoveAction());
+            movement.applyTo(probe);
+            chr.setMoveAction(probe.getMoveAction());
+            out.println("INFO	" + n + "	facing " + (chr.isLeft() ? "left" : "right") + " as the last move left it");
+        } catch (RuntimeException e) {
+            out.println("INFO	" + n + "	last move not read: " + e);
+        }
+    }
+
+    /**
+     * the levels the logged character's own skill list showed (semicolon list of skill|level), its link skills too; a
+     * hyper skill it doesn't list it never took. Blank keeps every skill as given.
+     */
+    /** a link skill the logged character hasn't linked: neither it nor the stacking link it is part of was listed */
+    private static boolean unlinked(int skillId, Map<Integer, Integer> levels) {
+        int job = skillId / SKILL_JOB_DIVISOR;
+        boolean link = job == LINK_JOB || job == LINK_JOB_2;
+        for (int stacking : STACKING_LINKS) {
+            for (int part : SkillConstants.getOriginAndLinkByStackingLink(stacking)) {
+                if (part == skillId) {
+                    if (levels.containsKey(stacking)) {
+                        return false;
+                    }
+                    link = true;
+                }
+            }
+        }
+        return link;
+    }
+
+    static void keepLearnedLevels(Char chr, String learned, int skillId) {
+        if (learned.isBlank()) {
+            return;
+        }
+        Map<Integer, Integer> levels = new HashMap<>();
+        for (String entry : learned.split(";")) {
+            String[] p = entry.split("\\|");
+            levels.put(Integer.parseInt(p[0]), Integer.parseInt(p[1]));
+        }
+        boolean listsLinks = levels.keySet().stream().anyMatch(id -> id / SKILL_JOB_DIVISOR == LINK_JOB);
+        Set<Integer> had = new HashSet<>();
+        for (Skill skill : chr.getSkills()) {
+            int id = skill.getSkillId();
+            had.add(id);
+            Integer level = levels.get(id);
+            if (level != null && level > 0) {
+                skill.setCurrentLevel(level);
+            } else if (level == null && id != skillId) {
+                SkillInfo si = SkillData.getSkillInfoById(id);
+                // a hyper skill it never took, or a link skill it hasn't linked
+                if (si != null && si.getHyper() > 0 || listsLinks && unlinked(id, levels)) {
+                    skill.setCurrentLevel(0);
+                }
+            }
+        }
+        // link skills and others the job tree doesn't give
+        levels.forEach((id, level) -> {
+            if (level > 0 && !had.contains(id) && SkillData.getSkillInfoById(id) != null) {
+                chr.addSkill(id, level, level);
+            }
+        });
+    }
+
+    static void keepVSkills(Char chr, String vSkills, int skillId) {
+        if (vSkills.isBlank()) {
+            return;
+        }
+        Set<Integer> keep = new HashSet<>();
+        keep.add(skillId);
+        if (!vSkills.equals(NO_V_SKILLS)) {
+            for (String id : vSkills.split(";")) {
+                keep.add(Integer.parseInt(id));
+            }
+        }
+        for (Skill skill : chr.getSkills()) {
+            if (skill.getSkillId() >= V_SKILL_FIRST && skill.getSkillId() < V_SKILL_END && !keep.contains(skill.getSkillId())) {
+                skill.setCurrentLevel(0);
+            }
+        }
+    }
+
+    /** the request names the oids it hits, so the mobs come as oid:template pairs, oid:template:hp for one the logged hit killed; none given = one default mob */
     private static void spawnMobs(Field field, String mobs) throws ReflectiveOperationException {
         List<String> pairs = mobs.isBlank() ? List.of(DEFAULT_MOB_OID + ":" + DEFAULT_MOB) : List.of(mobs.split(","));
         for (String pair : pairs) {
@@ -515,10 +691,13 @@ public final class CastHarness {
             cacheNoDrops(template);
             Mob mob = MobData.getMobDeepCopyById(template);
             if (mob != null) {
+                for (int revive : mob.getMobInfo().getRevives()) {
+                    cacheNoDrops(revive);
+                }
                 mob.setPosition(new Position(MOB_X, 0));
                 mob.setField(field);
                 mob.setObjectId(oid);
-                mob.setHp(mobHp);
+                mob.setHp(p.length > 2 ? Long.parseLong(p[2]) : mobHp);
                 field.addLife(mob);
             }
         }

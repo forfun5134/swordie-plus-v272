@@ -21,11 +21,10 @@ import net.swordie.ms.client.character.familiar.FamiliarModifiedType;
 import net.swordie.ms.client.character.items.*;
 import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
-import net.swordie.ms.client.soulcollection.BossSoulType;
-import net.swordie.ms.client.soulcollection.SoulCollectionModule;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.*;
 import net.swordie.ms.connection.packet.field.FieldPacket;
+import net.swordie.ms.connection.packet.model.MasterPieceReward;
 import net.swordie.ms.constants.*;
 import net.swordie.ms.enums.*;
 import net.swordie.ms.handlers.life.PetHandler;
@@ -370,6 +369,7 @@ public class ItemHandlerModule {
             }
             case WonderPets.LUNA_CRYSTAL: // 4, 2, B8 base pet; 4, 2, B8 material pet (client 0x14426c710)
             case WonderPets.SPECIAL_LUNA_CRYSTAL: {
+                MasterPieceReward reward = MasterPieceReward.fail(MasterPieceFailReason.FAILED);
                 try {
                     inPacket.decodeInt();
                     inPacket.decodeShort();
@@ -377,11 +377,9 @@ public class ItemHandlerModule {
                     inPacket.decodeInt();
                     inPacket.decodeShort();
                     long materialSn = inPacket.decodeLong();
-                    String why = WonderPets.useLunaCrystal(chr, item, baseSn, materialSn);
-                    if (why != null) {
-                        chr.chatMessage(why);
-                    }
+                    reward = WonderPets.useLunaCrystal(chr, item, baseSn, materialSn);
                 } finally {
+                    chr.write(WvsContext.masterPieceReward(reward));
                     chr.dispose();
                 }
                 return true;
@@ -2274,15 +2272,6 @@ public class ItemHandlerModule {
         chr.consumeItem(item);
 
         chr.getField().broadcastPacket(UserRemote.avatarModified(chr, AvatarModifiedMask.AvatarLook.getVal(), (byte) 0), chr);
-    }
-
-    public static void handleSoulCollection(Char chr, Item item, BossSoulType bossSoulType) {
-
-        if (SoulCollectionModule.addSoulToCollection(chr, chr.getAccount(), bossSoulType, item)) {
-            chr.consumeItem(item); // a soul that's already in the collection (or isn't a collection soul) is kept
-        } else {
-            chr.dispose();
-        }
     }
 
     /** what an assist scroll puts on an equip (resources/data/assist-scrolls.tsv) */

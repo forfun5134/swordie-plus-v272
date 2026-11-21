@@ -39,6 +39,7 @@ import net.swordie.ms.client.rankings.RankingResult;
 import net.swordie.ms.client.soulcollection.SoulCollectionEntry;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.field.FieldPacket;
+import net.swordie.ms.connection.packet.model.MasterPieceReward;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.enums.*;
@@ -104,6 +105,16 @@ public class WvsContext {
             outPacket.encodeByte(inCashShop);
             outPacket.encodeByte(fromCashInventory);
         }
+    }
+
+    /**
+     * Answer to a (Special) Luna Crystal use: the open window plays the fusion with the new pet, or shows the failure
+     * notice, and lets go of the window either way.
+     */
+    public static OutPacket masterPieceReward(MasterPieceReward reward) {
+        OutPacket outPacket = new OutPacket(OutHeader.MASTER_PIECE_REWARD);
+        reward.encode(outPacket);
+        return outPacket;
     }
 
     /**
@@ -2113,26 +2124,15 @@ public class WvsContext {
         return outPacket;
     }
 
-    public static OutPacket selectSoulCollectionResult(SoulCollectionEntry entry) {
-        return selectSoulCollectionResult(entry, 0);
-    }
-
-    /**
-     * v271 (GMS): 1, int n, n x (int soul, int flag), int m, m x int soul item registered.
-     */
-    /** The result carries the one entry that changed */
-    private static final int SOUL_ENTRIES = 1;
-
-    public static OutPacket selectSoulCollectionResult(SoulCollectionEntry entry, int soulItemId) {
+    /** The pages a register request changed and the souls it took; no souls makes the client say nothing went in. */
+    public static OutPacket changeSoulCollectionResult(List<SoulCollectionEntry> changed, List<Integer> soulItemIds) {
         OutPacket outPacket = new OutPacket(OutHeader.CHANGE_SOUL_COLLECTION_RESULT);
 
-        outPacket.encodeByte(true); // unknown, GMS sends 1
-        outPacket.encodeInt(SOUL_ENTRIES);
-        outPacket.encode(entry);
-        outPacket.encodeInt(soulItemId > 0 ? 1 : 0);
-        if (soulItemId > 0) {
-            outPacket.encodeInt(soulItemId);
-        }
+        outPacket.encodeByte(true); // true names the registered souls in the chat log
+        outPacket.encodeInt(changed.size());
+        changed.forEach(outPacket::encode);
+        outPacket.encodeInt(soulItemIds.size());
+        soulItemIds.forEach(outPacket::encodeInt);
 
         return outPacket;
     }

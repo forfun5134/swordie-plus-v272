@@ -82,12 +82,18 @@ People who sent fixes or improvements that made it into this source. Thank you!
 - irohn (from GitLab): key presets and the Custom key layout, the Settings window kept across restarts, the cube
   before/after choice in the Enhance window, and the Dawn Shield, Firestarter Ring, Ring of Torment and Lucid's
   Nightmare ring skills, Max HP from items' own Max HP/MP %, Phantom's steal list, and the range scrolls (X, V,
-  Premium, Miracle, Magical and more) adding their stat.
+  Premium, Miracle, Magical and more) adding their stat, coupons without an item script, the Soul Collection pages and
+  the Luna Crystal window.
 - Anime (from the Discord): Maple Points for GMs (!maplepoints), the Divine Wishing Bell, the Monster Collection's page
   rewards, medals and !collection, and the active Special Node's skill in the V tab.
 - UFO (from the Discord): a huge batch of detailed bug reports in the forum.
 - Substant (from GitLab): Erda Spectrum and Midnight Chaser, the Arcana and Lachelein daily games.
 - Sn00py (from the Discord): other players see every ring you wear.
-- pigu (from GitLab): Bowmaster fixes (Quiver Barrage, Inhuman Speed, the birds, Speed Mirage, HEXA Arrow Blaster and more) and item-linked chat.
+- pigu (from GitLab): Bowmaster fixes (Quiver Barrage, Inhuman Speed, the birds, Speed Mirage, HEXA Arrow Blaster and more), item-linked chat, and Item Burning Plus's
+  boss missions, the Hyper Burning MAX gifts and the Challenger World event window.
+- Senabun (from GitLab): pets kept out of the maps that don't allow them, Riena Strait's sailing map included, and the
+  Heliseum story steps that left the questline stuck, Wild Hunter's Lure Beacon placement and the Combo Kill orbs
+  dropping where the monster died.
+- Knight (from GitLab): Honor EXP from Medals of Honor showing up within seconds.
 - Sephiroth (from the Discord): macOS support, from the launcher starting the game on a Mac to Mac players getting
   into the game after picking a character.

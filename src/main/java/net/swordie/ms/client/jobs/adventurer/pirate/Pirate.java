@@ -37,6 +37,8 @@ public class Pirate extends Beginner {
     public static final int PIRATES_BANNER = 400001017;
 
     protected static final int DICE_ENHANCE_PROP = 40; // hardcode-ok: data prop=5 is not in the tooltip
+    private static final int ENHANCED_LOWEST_FACE = 4;
+    private static final int ENHANCED_FACE_COUNT = 3;
     public static final int HEXA_PIRATES_BANNER = 500001036;
     public static final int HEXA_PIRATES_BANNER_2 = 500001037;
     public static final int HEXA_PIRATES_BANNER_3 = 500001038;
@@ -146,7 +148,7 @@ public class Pirate extends Beginner {
                 int diceThrow1 = new Random().nextInt(upbound) + 1;
 
                 if ((chr.hasSkill(Buccaneer.ROLL_OF_THE_DICE_BUCC_ENHANCE) || chr.hasSkill(Corsair.ROLL_OF_THE_DICE_SAIR_ENHANCE)) && Util.succeedProp(DICE_ENHANCE_PROP)) {
-                    diceThrow1 = new Random().nextInt(4) + 4;
+                    diceThrow1 = enhancedFace();
                 }
 
                 chr.write(UserPacket.effect(Effect.skillAffectedSelect(skillId, slv, diceThrow1, false)));
@@ -175,8 +177,8 @@ public class Pirate extends Beginner {
                 int diceThrow2 = new Random().nextInt(upbound) + 1;
 
                 if ((chr.hasSkill(Buccaneer.ROLL_OF_THE_DICE_BUCC_ENHANCE) || chr.hasSkill(Corsair.ROLL_OF_THE_DICE_SAIR_ENHANCE)) && Util.succeedProp(DICE_ENHANCE_PROP)) {
-                    diceThrow1 = new Random().nextInt(4) + 4;
-                    diceThrow2 = new Random().nextInt(4) + 4;
+                    diceThrow1 = enhancedFace();
+                    diceThrow2 = enhancedFace();
                 }
 
                 int diceThrow3 = NO_THIRD_DIE;
@@ -249,5 +251,10 @@ public class Pirate extends Beginner {
         tsm.putCharacterStatValue(IndieStatR, new Option(si.getValue(s, slv), skillId, sec));
         tsm.putCharacterStatValue(IndieIgnoreMobpdpR, new Option(si.getValue(w, slv), skillId, sec));
         tsm.putCharacterStatValue(IndiePAD, new Option(si.getValue(x, slv), skillId, sec));
+    }
+
+    /** Double Down - Enhance's roll: a 4, 5 or 6 */
+    protected static int enhancedFace() {
+        return ENHANCED_LOWEST_FACE + new Random().nextInt(ENHANCED_FACE_COUNT);
     }
 }

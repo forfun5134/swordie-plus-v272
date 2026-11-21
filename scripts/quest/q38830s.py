@@ -1,6 +1,7 @@
 # 38830 [Heliseum] Firepower Matters
 from net.swordie.ms.connection.packet.field import ScenePacket
 EDEA = 3001000
+SAVAGE_DOG_FOREST = 993167560
 
 sm.setSpeakerType(4)
 sm.setSpeakerID(EDEA)
@@ -15,5 +16,6 @@ if sm.sendAskAccept2("Let's begin!"):
     sm.playSound("Sound/SoundEff.img/blackHeaven/attackdrop4", 100)
     sm.getChr().write(ScenePacket.spineScene("00", "Effect/Direction38.img/helisium_2023/spine/0/skeleton", "animation", 0, 0))
     sm.sendDelay(2800)
-sm.lockInGameUI(False, True)
+    sm.lockInGameUI(False, True)
+    sm.warp(SAVAGE_DOG_FOREST)
 sm.dispose()

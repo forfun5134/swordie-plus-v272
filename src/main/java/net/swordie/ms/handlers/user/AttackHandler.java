@@ -620,6 +620,7 @@ public class AttackHandler {
             ai.pos.setY(inPacket.decodeShort());
         }
 
+        chr.setFacingLeft(ai.left);
         handleAttack(chr.getClient(), ai);
     }
 

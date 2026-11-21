@@ -796,8 +796,8 @@ public class FieldPacket {
 
         outPacket.encodeInt(wreckage.getOwnerId());  // owner Id
         outPacket.encodePositionInt(wreckage.getPosition());
-        outPacket.encodeInt(wreckage.getDuration());  // duration
-        outPacket.encodeInt(0); // v265: added to the duration, delay?
+        outPacket.encodeInt(0);
+        outPacket.encodeInt(wreckage.getDuration());
         outPacket.encodeInt(wreckage.getObjectId());  //evanWreckage.nIDx
         outPacket.encodeInt(wreckage.getSkillId());  //nSkillID
         outPacket.encodeInt(wreckage.getType());  //nType
@@ -812,8 +812,8 @@ public class FieldPacket {
 
         outPacket.encodeInt(chr.getId()); // Owner Id
         outPacket.encodeInt(wreckageList.size()); //Count
-        outPacket.encodeByte(true); //Unk Boolean
-        outPacket.encodeByte(true); //Unk Boolean
+        outPacket.encodeByte(false);
+        outPacket.encodeByte(false);
         for (Wreckage wreckage : wreckageList) {
             outPacket.encodeInt(wreckage.getObjectId()); // Wreckage Id
         }

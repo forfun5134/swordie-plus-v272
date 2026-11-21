@@ -1,8 +1,6 @@
 package net.swordie.ms.client.soulcollection;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -41,24 +39,6 @@ public enum BossSoulCollectionFlag {
 
     public int getFlag() {
         return flag;
-    }
-
-    public static int getFlagByCollection(List<BossSoulCollectionFlag> flags) {
-        return flags.stream().mapToInt(BossSoulCollectionFlag::getFlag).sum();
-    }
-
-    public static List<BossSoulCollectionFlag> getCollectionByFlag(int flag, boolean isMagnificent) {
-        List<BossSoulCollectionFlag> retFlags = new ArrayList<>();
-        List<BossSoulCollectionFlag> bossSouls = getFlags(isMagnificent);
-        Collections.sort(bossSouls);
-
-        for (var bossSoul : bossSouls) {
-            if ((bossSoul.getFlag() & flag) != 0) {
-                retFlags.add(bossSoul);
-            }
-        }
-
-        return retFlags;
     }
 
     public static List<BossSoulCollectionFlag> getFlags(boolean isMagnificent) {

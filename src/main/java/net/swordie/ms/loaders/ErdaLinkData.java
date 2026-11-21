@@ -108,7 +108,6 @@ public class ErdaLinkData {
     private static final Map<String, Cost> activation = new HashMap<>();
     // category/level/costType
     private static final Map<String, Cost> enforcement = new HashMap<>();
-    private static final List<Integer> fragmentItems = new ArrayList<>();
     private static boolean loaded;
 
     private static synchronized void ensureLoaded() {
@@ -138,7 +137,6 @@ public class ErdaLinkData {
         trees.clear();
         activation.clear();
         enforcement.clear();
-        fragmentItems.clear();
         readStones(board.getChild("stone"));
         if (shine != null) {
             readStones(shine.getChild("stone"));
@@ -349,12 +347,6 @@ public class ErdaLinkData {
                 }
             }
         }
-        WzObject<?, ?> sub = root.getChild("solerdaSub");
-        if (sub != null) {
-            for (WzObject<?, ?> item : sub) {
-                fragmentItems.add(intOf(item, 0));
-            }
-        }
     }
 
     private static Cost costOf(WzObject<?, ?> node) {
@@ -427,11 +419,5 @@ public class ErdaLinkData {
         String key = categoryName(stone.category) + "/" + level + "/";
         Cost cost = enforcement.get(key + stone.costType);
         return cost != null ? cost : enforcement.get(key + DEFAULT_COST);
-    }
-
-    /** @return the Sol Erda Fragment items the costs take, in the order they are used up */
-    public static List<Integer> getFragmentItems() {
-        ensureLoaded();
-        return fragmentItems;
     }
 }

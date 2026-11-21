@@ -64,6 +64,9 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
  */
 public class Summon extends Life {
     private static final int COPY_OBJECT_ID_BASE = 13371337;
+    public static final byte STAND_RIGHT = 4;
+    public static final byte STAND_LEFT = 5;
+    public static final short NO_FOOTHOLD = 0;
 
     private static final Logger log = LogManager.getLogger();
 
@@ -72,6 +75,7 @@ public class Summon extends Life {
     private int bulletID;
     private int summonTerm;
     private boolean replaced;
+    private boolean recast;
     private int charLevel;
     private int slv;
     private AssistType assistType;
@@ -145,6 +149,11 @@ public class Summon extends Life {
 
     public void setReplaced(boolean replaced) {
         this.replaced = replaced;
+    }
+
+    /** taken off because its skill was cast again */
+    public void setRecast(boolean recast) {
+        this.recast = recast;
     }
 
     public int getSummonTerm() {
@@ -349,7 +358,7 @@ public class Summon extends Life {
         }
         summon.setCharLevel(chr.getLevel());
         summon.setPosition(chr.getPosition().deepCopy());
-        summon.setMoveAction((byte) 4);
+        summon.setMoveAction(STAND_RIGHT);
         if (chr.getField().findFootHoldBelow(summon.getPosition()) != null) {
             summon.setCurFoothold((short) chr.getField().findFootHoldBelow(summon.getPosition()).getId());
         }
@@ -718,6 +727,8 @@ public class Summon extends Life {
         LeaveType leaveType = LeaveType.ANIMATION;
         if (replaced) {
             leaveType = LeaveType.REPLACED;
+        } else if (recast) {
+            leaveType = LeaveType.RECAST;
         } else if (NightWalker.isShadowBatSummon(getSkillID())) {
             leaveType = LeaveType.BAT_LEAVE_TYPE;
         } else if (SkillConstants.isSelfDestructSummon(getSkillID())) {

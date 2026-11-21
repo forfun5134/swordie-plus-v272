@@ -128,7 +128,7 @@ public class WildHunter extends Citizen {
     private static final int[] ASSIST_REQUEST_SKILLS = {HEXA_ASSIST_RENDING_SWIPE, ASSIST_RENDING_SWIPE};
 
     public static final int ANOTHER_BITE_MARK = 33110010;
-    private static final int TRAP_SEED_MAX_TARGET_DISTANCE = 1000;
+    private static final int INSTALL_MAX_TARGET_DISTANCE = 1000;
     private static final short TRAP_SEED_AREA_DELAY = 2;
     private static final int MS_PER_SECOND = 1000;
     private static final int PERCENT = 100;
@@ -410,16 +410,19 @@ public class WildHunter extends Citizen {
         markMobs(mobs, bloom.getValue(x, slv));
     }
 
-    private AffectedArea placeTrapSeedArea(int skillId, int slv, SkillInfo si, SkillUseInfo sui) {
-        // Installed skills supply their own placement. The target already includes Trap Seed's offset;
-        // recomputing it from the last movement report puts running casts in the wrong place.
+    private Position installPosition(SkillUseInfo sui) {
         Position caster = chr.getPosition().deepCopy();
-        Position center = caster.deepCopy();
         if (sui != null && sui.targetPosition != null
-                && Math.abs((long) sui.targetPosition.getX() - caster.getX()) <= TRAP_SEED_MAX_TARGET_DISTANCE
-                && Math.abs((long) sui.targetPosition.getY() - caster.getY()) <= TRAP_SEED_MAX_TARGET_DISTANCE) {
-            center = sui.targetPosition.deepCopy();
+                && Math.abs((long) sui.targetPosition.getX() - caster.getX()) <= INSTALL_MAX_TARGET_DISTANCE
+                && Math.abs((long) sui.targetPosition.getY() - caster.getY()) <= INSTALL_MAX_TARGET_DISTANCE) {
+            return sui.targetPosition.deepCopy();
         }
+        return caster;
+    }
+
+    private AffectedArea placeTrapSeedArea(int skillId, int slv, SkillInfo si, SkillUseInfo sui) {
+        // Installed skills supply their own placement, including the offset and map-edge adjustment.
+        Position center = installPosition(sui);
         // Choose the final center before creating the area so its position and hit rectangle agree.
         AffectedArea aa = AffectedArea.getPassiveAA(chr, skillId, slv, center);
         aa.setDelay(TRAP_SEED_AREA_DELAY);
@@ -427,6 +430,25 @@ public class WildHunter extends Citizen {
         aa.setDuration(si.getValue(time, slv) * MS_PER_SECOND);
         chr.getField().spawnAffectedAreaAndRemoveOld(aa);
         return aa;
+    }
+
+    void placeLureBeacon(int skillId, int slv, SkillUseInfo sui) {
+        Field field = chr.getField();
+        Summon summon = Summon.getSummonBy(chr, skillId, slv);
+        summon.setPosition(installPosition(sui));
+        boolean left = sui != null ? sui.isLeft : chr.isLeft();
+        summon.setMoveAction(left ? Summon.STAND_LEFT : Summon.STAND_RIGHT);
+        // GMS sends no foothold: with one the client drops the beacon onto it
+        summon.setCurFoothold(Summon.NO_FOOTHOLD);
+        summon.setMoveAbility(MoveAbility.Stop);
+        summon.setAssistType(AssistType.None);
+        summon.setTemplateId(0);
+        summon.setMaxWalkDistance(0);
+        AffectedArea beacon = AffectedArea.getPassiveAA(chr, skillId, slv, summon.getPosition().deepCopy());
+        beacon.setDelay(LURE_BEACON_AREA_DELAY);
+        beacon.setDuration(summon.getSummonTerm() - LURE_BEACON_AREA_DELAY * AffectedArea.DELAY_UNIT_MS);
+        field.spawnAffectedAreaAndRemoveOld(beacon);
+        field.spawnSummonAndRemoveOld(summon);
     }
 
     /** The area of the character's Trap Seed with this object id, the one its seed reports are for. */
@@ -611,17 +633,7 @@ public class WildHunter extends Citizen {
                 break;
             }
             case LURE_BEACON:
-                // a standing device for time sec (the taunt is the client's)
-                summon = Summon.getSummonBy(chr, skillId, slv);
-                summon.setMoveAbility(MoveAbility.Stop);
-                summon.setAssistType(AssistType.None);
-                summon.setTemplateId(0);
-                summon.setMaxWalkDistance(0);
-                AffectedArea beacon = AffectedArea.getPassiveAA(chr, skillId, slv, summon.getPosition());
-                beacon.setDelay(LURE_BEACON_AREA_DELAY);
-                beacon.setDuration(summon.getSummonTerm() - LURE_BEACON_AREA_DELAY * AffectedArea.DELAY_UNIT_MS);
-                field.spawnAffectedAreaAndRemoveOld(beacon);
-                field.spawnSummonAndRemoveOld(summon);
+                placeLureBeacon(skillId, slv, skillUseInfo);
                 break;
             case PREDATORS_POUNCE:
                 if (skillUseInfo != null && skillUseInfo.lifeObjectId != 0) {

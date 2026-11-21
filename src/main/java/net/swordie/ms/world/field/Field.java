@@ -239,6 +239,7 @@ public class Field {
                             ((Summon) s).getSkillID() == summon.getSkillID())
                     .findFirst().orElse(null);
             if (oldSummon != null) {
+                oldSummon.setRecast(true);
                 removeLife(oldSummon.getObjectId(), false);
             }
         }

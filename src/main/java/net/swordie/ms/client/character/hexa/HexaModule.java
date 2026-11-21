@@ -349,7 +349,8 @@ public final class HexaModule {
         return total;
     }
 
-    private static void takeFragments(Char chr, int amount) {
+    /** Sol Erda Fragments of every kind the client counts (HexaConstants.SOL_ERDA_FRAGMENTS), in that order */
+    public static void takeFragments(Char chr, int amount) {
         int need = amount;
         for (int id : HexaConstants.SOL_ERDA_FRAGMENTS) {
             int have = chr.getInventories().stream().flatMap(inv -> inv.getItems().stream())

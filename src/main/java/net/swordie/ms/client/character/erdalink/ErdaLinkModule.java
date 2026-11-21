@@ -2,7 +2,6 @@ package net.swordie.ms.client.character.erdalink;
 
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.hexa.HexaModule;
-import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.vmatrix.BoostNodeModule;
@@ -11,6 +10,7 @@ import net.swordie.ms.client.character.skills.vmatrix.MatrixSlot;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.ErdaLinkPacket;
+import net.swordie.ms.constants.HexaConstants;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.loaders.ErdaLinkData;
 import net.swordie.ms.loaders.ErdaLinkData.Cost;
@@ -96,8 +96,15 @@ public final class ErdaLinkModule {
             s.setLevel(level);
         }
         ErdaLinkEffects.invalidate(chr);
+        giveStatSkill(chr);
         if (!stone.connectSkills.isEmpty()) {
             applySkills(chr, stone.connectSkills);
+        }
+    }
+
+    private static void giveStatSkill(Char chr) {
+        if (!chr.hasSkill(HexaConstants.ERDA_LINK_STAT_SKILL)) {
+            chr.addSkill(HexaConstants.ERDA_LINK_STAT_SKILL, 1, 1);
         }
     }
 
@@ -163,6 +170,7 @@ public final class ErdaLinkModule {
                 changed = true;
             }
         }
+        giveStatSkill(chr);
         if (changed) {
             chr.write(ErdaLinkPacket.info(chr));
             log.info("Erda Link Origin stone for " + chr.getName() + " (job " + chr.getJob() + ")");
@@ -177,43 +185,16 @@ public final class ErdaLinkModule {
 
     // ------------------------------------------------------------------------------------------------- costs
 
-    private static long countItem(Char chr, int itemId) {
-        return chr.getInventories().stream().flatMap(inv -> inv.getItems().stream())
-                .filter(i -> i.getItemId() == itemId).mapToLong(Item::getQuantity).sum();
-    }
-
-    public static long getFragments(Char chr) {
-        long total = 0;
-        for (int id : ErdaLinkData.getFragmentItems()) {
-            total += countItem(chr, id);
-        }
-        return total;
-    }
-
-    private static void takeFragments(Char chr, int amount) {
-        int need = amount;
-        for (int id : ErdaLinkData.getFragmentItems()) {
-            int take = (int) Math.min(countItem(chr, id), need);
-            if (take > 0) {
-                chr.consumeItem(id, take);
-                need -= take;
-            }
-            if (need <= 0) {
-                return;
-            }
-        }
-    }
-
     /** @return whether the cost could be paid (it is paid if so) */
     private static boolean pay(Char chr, int solErda, int fragments, long meso) {
         int haveErda = HexaModule.getSolErda(chr);
-        long haveFragments = getFragments(chr);
+        long haveFragments = HexaModule.getFragments(chr);
         if (solErda > haveErda || fragments > haveFragments || meso > chr.getMoney()) {
             chr.chatMessage(ChatType.SystemNotice, String.format("Not enough Sol Erda (%d/%d), Sol Erda Fragments "
                     + "(%d/%d) or mesos (%,d/%,d).", haveErda, solErda, haveFragments, fragments, chr.getMoney(), meso));
             return false;
         }
-        takeFragments(chr, fragments);
+        HexaModule.takeFragments(chr, fragments);
         if (solErda > 0) {
             HexaModule.addSolErda(chr, -solErda);
         }

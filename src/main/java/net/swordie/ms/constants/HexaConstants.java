@@ -20,6 +20,8 @@ public class HexaConstants {
     /** Quest record: 0 = Sol Erda held, 0exp = Sol Erda energy (gauge) */
     public static final int SOL_ERDA_QUEST = 1489;
     public static final int HEXA_STAT_SKILL = 500071000;
+    /** Hidden passive the client needs before it adds Erda Link stone stats to the stat window */
+    public static final int ERDA_LINK_STAT_SKILL = 500081000;
 
     public static final int[] SOL_ERDA_FRAGMENTS = {4009613, 4009548, 4009547, 4009550}; // untradable ones first, GMS order
 

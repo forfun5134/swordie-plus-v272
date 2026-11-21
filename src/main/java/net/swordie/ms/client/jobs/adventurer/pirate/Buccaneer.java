@@ -514,8 +514,8 @@ public class Buccaneer extends Pirate {
                 int diceThrow2 = new Random().nextInt(upbound) + 1;
 
                 if ((chr.hasSkill(ROLL_OF_THE_DICE_BUCC_ENHANCE) || chr.hasSkill(Corsair.ROLL_OF_THE_DICE_SAIR_ENHANCE)) && Util.succeedProp(DICE_ENHANCE_PROP)) {
-                    diceThrow1 = new Random().nextInt(4) + 4;
-                    diceThrow2 = new Random().nextInt(4) + 4;
+                    diceThrow1 = enhancedFace();
+                    diceThrow2 = enhancedFace();
                 }
 
                 int diceThrow3 = NO_THIRD_DIE;

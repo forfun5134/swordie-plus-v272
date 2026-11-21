@@ -121,12 +121,34 @@ public class ItemBoxRewards {
         int gender = chr.getAvatarData().getAvatarLook().getGender();
         List<Reward> list = new ArrayList<>();
         for (Reward r : box.rewards()) {
-            int g = ItemConstants.isEquip(r.itemId()) ? (r.itemId() / 1000) % 10 : 2;
+            int g = genderOf(r.itemId());
             if (g == 2 || g == gender) {
                 list.add(r);
             }
         }
         return list;
+    }
+
+    /**
+     * 0 = male, 1 = female, 2 = both. The name says it for androids and chairs ("M-Forcer Android (F)", 1662016),
+     * whose ids don't; else the id: hats, capes and weapons (1004xxx, 1102xxx, 1702xxx) are for both, and only
+     * xx0xxx / xx1xxx equips are M / F.
+     */
+    static int genderOf(int itemId) {
+        return genderOf(itemId, StringData.getItemStringById(itemId));
+    }
+
+    static int genderOf(int itemId, String name) {
+        if (name != null) {
+            name = name.trim();
+            if (name.endsWith("(M)")) {
+                return 0;
+            }
+            if (name.endsWith("(F)")) {
+                return 1;
+            }
+        }
+        return ItemConstants.getGenderFromId(itemId);
     }
 
     private static List<Item> toItems(List<Reward> rewards, FeatureValues settings) {
@@ -148,7 +170,14 @@ public class ItemBoxRewards {
                     item.setDateExpire(FileTime.fromDate(LocalDateTime.now().plusDays(r.days())));
                 }
                 if (item instanceof Equip equip) {
-                    if (ItemConstants.isOzRing(r.itemId()) || r.itemId() == LEVELED_RING) {
+                    if (ItemConstants.isSymbol(r.itemId())) {
+                        // the stars column is the symbol's level ("Lv. 10 Arcane Symbol: Morass Coupon"); adding it
+                        // to the inventory sets its stats for that level
+                        if (r.stars() > 0) {
+                            equip.setSymbolLevel((short) Math.min(r.stars(),
+                                    ItemConstants.getMaxSymbolLevel(r.itemId())));
+                        }
+                    } else if (ItemConstants.isOzRing(r.itemId()) || r.itemId() == LEVELED_RING) {
                         // the stars column is the ring's level
                         if (r.stars() > 0) {
                             equip.setLevel((short) r.stars());

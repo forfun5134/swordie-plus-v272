@@ -3,6 +3,8 @@ package net.swordie.ms.client.character.items;
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.connection.packet.WvsContext;
+import net.swordie.ms.connection.packet.model.MasterPieceReward;
+import net.swordie.ms.enums.MasterPieceFailReason;
 import net.swordie.ms.jwzlib.WzFile;
 import net.swordie.ms.jwzlib.WzObject;
 import net.swordie.ms.jwzlib.WzProperty;
@@ -70,22 +72,12 @@ public class WonderPets {
         return list;
     }
 
-    private static String give(Char chr, int petId, Item used, Item... alsoUsed) {
-        Item pet = ItemData.getItemDeepCopy(petId);
-        if (pet == null) {
-            return "That pet can't be made right now.";
-        }
-        if (!chr.canHold(pet.deepCopy())) {
-            return "Please make room in your Cash inventory first.";
-        }
+    private static void hand(Char chr, Item pet, Item used, Item... alsoUsed) {
         for (Item i : alsoUsed) {
             chr.consumeItemFull(i);
         }
         chr.consumeItem(used, 1);
         chr.addItemToInventory(pet);
-        // the client's Wonderberry / Luna window plays the box and shows the pet; it waits for this before freeing the UI
-        chr.write(WvsContext.cashGachaponResult(WvsContext.GachaponWindowMode.FIELD, used.getItemId(), List.of(pet)));
-        return null;
     }
 
     public static boolean isWonderberry(int itemId) {
@@ -104,32 +96,50 @@ public class WonderPets {
         if (petId == 0) {
             return "The Wonderberry has nothing to give right now.";
         }
-        return give(chr, petId, berry);
+        Item pet = ItemData.getItemDeepCopy(petId);
+        if (pet == null) {
+            return "That pet can't be made right now.";
+        }
+        if (!chr.canHold(pet.deepCopy())) {
+            return "Please make room in your Cash inventory first.";
+        }
+        hand(chr, pet, berry);
+        chr.write(WvsContext.cashGachaponResult(WvsContext.GachaponWindowMode.FIELD, berry.getItemId(), List.of(pet)));
+        return null;
     }
 
     /**
      * Luna Crystal: two Wonderberry pets (base, material) become one moonlight pet. The Special Luna Crystal also takes
-     * a moonlight pet as the base.
+     * a moonlight pet as the base. The new pet is already in the inventory when this returns; the caller sends the
+     * answer to the window.
      */
-    public static String useLunaCrystal(Char chr, Item crystal, long baseSn, long materialSn) {
+    public static MasterPieceReward useLunaCrystal(Char chr, Item crystal, long baseSn, long materialSn) {
         Item base = chr.getCashInventory().getItemBySN(baseSn);
         Item material = chr.getCashInventory().getItemBySN(materialSn);
-        if (!(base instanceof PetItem) || !(material instanceof PetItem) || base == material) {
-            return "Choose two different pets.";
+        if (!(base instanceof PetItem basePet) || !(material instanceof PetItem materialPet)) {
+            return MasterPieceReward.fail(MasterPieceFailReason.WRONG_ITEM);
         }
-        if (((PetItem) base).getActiveState() != 0 || ((PetItem) material).getActiveState() != 0) {
-            return "Put your pets away before using the Luna Crystal.";
+        if (base == material) {
+            return MasterPieceReward.fail(MasterPieceFailReason.IDENTICAL_ITEMS);
+        }
+        if (basePet.getActiveState() != 0 || materialPet.getActiveState() != 0) {
+            return MasterPieceReward.fail(MasterPieceFailReason.CANNOT_USE_NOW);
         }
         int baseGrade = gradeOf(base.getItemId()), materialGrade = gradeOf(material.getItemId());
         boolean special = crystal.getItemId() == SPECIAL_LUNA_CRYSTAL;
         boolean baseOk = baseGrade == 1 || baseGrade == 2 || special && baseGrade == LUNA_GRADE;
         if (!baseOk || materialGrade != 1 && materialGrade != 2) {
-            return "The Luna Crystal only works on pets born from Wisp's Wondrous Wonderberry.";
+            return MasterPieceReward.fail(MasterPieceFailReason.WRONG_ITEM);
         }
         List<Integer> pool = ofGrades(LUNA_GRADE);
-        if (pool.isEmpty()) {
-            return "The Luna Crystal has nothing to give right now.";
+        Item pet = pool.isEmpty() ? null : ItemData.getItemDeepCopy(Util.getRandomFromCollection(pool));
+        if (pet == null) {
+            return MasterPieceReward.fail(MasterPieceFailReason.FAILED);
         }
-        return give(chr, Util.getRandomFromCollection(pool), crystal, base, material);
+        if (!chr.canHold(pet.deepCopy())) {
+            return MasterPieceReward.fail(MasterPieceFailReason.CASH_INVENTORY_FULL);
+        }
+        hand(chr, pet, crystal, base, material);
+        return MasterPieceReward.of(pet);
     }
 }

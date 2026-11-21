@@ -41,6 +41,8 @@ public class ErelLightGuardiansGazeGoldenTest {
     private static final int CAST_COUNT = 1;
     private static final int GAZE_MS = 30_000;
     private static final int STING_HITS = 13;
+    private static final int DESTRUCTION_HITS = 8;
+    private static final int DESTRUCTION_MOBS = 14;
     private static final int COUNT_BYTES = Short.BYTES;
     private static final int TIME_AT = V271LocalStatsReader.MASK_BYTES + COUNT_BYTES + Integer.BYTES;
     /** The count of the character's buffs, five bytes from the end. */
@@ -95,6 +97,20 @@ public class ErelLightGuardiansGazeGoldenTest {
         Assert.assertEquals(comparable(HexFormat.of().parseHex(GMS_AFTER_STING)), comparable(body));
         int left = ByteBuffer.wrap(body, TIME_AT, Integer.BYTES).order(ByteOrder.LITTLE_ENDIAN).getInt();
         Assert.assertTrue("time left " + left, left > 0 && left <= GAZE_MS);
+    }
+
+    @Test
+    public void destructionOnManyEnemiesAddsOneEnemysHitsAsGms() {
+        Char chr = mock(Char.class);
+        TemporaryStatManager tsm = castGaze(chr);
+        AttackInfo attack = attackOnOneMob(DESTRUCTION_HITS);
+        for (int i = 1; i < DESTRUCTION_MOBS; i++) {
+            MobAttackInfo mob = new MobAttackInfo();
+            mob.damages = new long[DESTRUCTION_HITS];
+            attack.mobAttackInfo.add(mob);
+        }
+        ErelLight.countGuardiansGaze(tsm, attack);
+        Assert.assertEquals(CAST_COUNT + DESTRUCTION_HITS, tsm.getOption(ShineWarriorEternalGuardian).nOption);
     }
 
     @Test

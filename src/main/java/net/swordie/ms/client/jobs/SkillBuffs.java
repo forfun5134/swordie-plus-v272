@@ -247,9 +247,7 @@ public final class SkillBuffs {
         if (old != null && ((old.tOption == 0 && summon.getSummonTerm() == 0) || old.tStartLong >= summon.getSpawnTime())) {
             return;
         }
-        if (old != null) {
-            tsm.removeIndieStat(IndieBuffIcon, old);
-        }
+        // the newer summon's icon takes the old one's place in the same set, with no reset first (GMS)
         Option icon = new Option(1, skillId, summon.getSummonTerm());
         icon.setInMillis(true);
         tsm.putCharacterStatValue(IndieBuffIcon, icon, true);

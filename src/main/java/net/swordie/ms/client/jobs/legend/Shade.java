@@ -679,8 +679,16 @@ public class Shade extends Job {
             super.handleCancelKeyDownSkill(chr, skillID);
             return;
         }
-        // its cooldown already started with the first attack
+        // its cooldown already started with the first attack; every whole x seconds of hold time left take y seconds off
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        int slv = chr.getSkillLevel(SPIRIT_INCARNATION);
+        SkillInfo si = SkillData.getSkillInfoById(SPIRIT_INCARNATION);
+        long holdLeft = tsm.getRemainingTime(KeyDownEnable, SPIRIT_INCARNATION);
+        int perMs = si.getValue(x, slv) * 1000;
+        if (perMs > 0 && holdLeft >= perMs && chr.hasSkillOnCooldown(SPIRIT_INCARNATION)) {
+            long cut = holdLeft / perMs * si.getValue(y, slv) * 1000L;
+            chr.addSkillCoolTime(SPIRIT_INCARNATION, (int) Math.max(0, chr.getRemainingCoolTime(SPIRIT_INCARNATION) - cut));
+        }
         tsm.removeStat(IndieKeyDownTime);
         tsm.removeStat(KeyDownAreaMoving);
     }

@@ -13,6 +13,8 @@ public enum LeaveType {
 
     OWNER_DEAD(9), // off the field until the owner's revive
 
+    RECAST(13), // its skill was cast again
+
     BAT_LEAVE_TYPE(17),
     REPLACED(18), // taken off to come back at another spot
     ;

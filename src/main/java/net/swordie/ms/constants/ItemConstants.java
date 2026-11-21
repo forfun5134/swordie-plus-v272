@@ -1,8 +1,6 @@
 package net.swordie.ms.constants;
 
 import net.swordie.ms.client.character.items.*;
-import net.swordie.ms.client.soulcollection.BossSoulCollectionFlag;
-import net.swordie.ms.client.soulcollection.BossSoulType;
 import net.swordie.ms.enums.*;
 import net.swordie.ms.life.drop.Drop;
 import net.swordie.ms.life.drop.DropInfo;
@@ -2134,41 +2132,6 @@ public class ItemConstants {
                 return true;
         }
         return false;
-    }
-
-    public static BossSoulCollectionFlag getBossSoulCollectionFlagByItemId(BossSoulType type, int itemId) {
-        if (isBeefySoul(itemId)) {
-            return type.hasMagnificent() ? BossSoulCollectionFlag.Magnificent_Beefy : BossSoulCollectionFlag.Beefy;
-        }
-        if (isSwiftSoul(itemId)) {
-            return type.hasMagnificent() ? BossSoulCollectionFlag.Magnificent_Swift : BossSoulCollectionFlag.Swift;
-        }
-        if (isCleverSoul(itemId)) {
-            return type.hasMagnificent() ? BossSoulCollectionFlag.Magnificent_Clever : BossSoulCollectionFlag.Clever;
-        }
-        if (isFortuitousSoul(itemId)) {
-            return type.hasMagnificent() ? BossSoulCollectionFlag.Magnificent_Fortuitous : BossSoulCollectionFlag.Fortuitous;
-        }
-        if (isFlashySoul(itemId)) {
-            return type.hasMagnificent() ? BossSoulCollectionFlag.Magnificent_Flashy : BossSoulCollectionFlag.Flashy;
-        }
-        if (isPotentSoul(itemId)) {
-            return type.hasMagnificent() ? BossSoulCollectionFlag.Magnificent_Potent : null;
-        }
-        if (isRadiantSoul(itemId)) {
-            return type.hasMagnificent() ? BossSoulCollectionFlag.Magnificent_Radiant : null;
-        }
-        if (isHeartySoul(itemId)) {
-            return type.hasMagnificent() ? BossSoulCollectionFlag.Magnificent_Hearty : BossSoulCollectionFlag.Hearty;
-        }
-        if (isAmpleSoul(itemId)) {
-            return type.hasMagnificent() ? null : BossSoulCollectionFlag.Ample;
-        }
-        if (isMagnificent(itemId)) {
-            return type.hasMagnificent() ? BossSoulCollectionFlag.Magnificent_Magnificent : null;
-        }
-
-        return null;
     }
 
     public static short getSoulOptionFromSoul(int itemId) {

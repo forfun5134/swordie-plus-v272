@@ -82,7 +82,7 @@ public final class ArcaneRewards {
         try{p.publish();return Result.GRANTED;}catch(RuntimeException e){log.error("Could not publish committed Arcane reward for character {}",chr.getId(),e);quarantine(chr);return Result.RETRY;}
     }
     private static void quarantine(Char chr){CharacterMutation.quarantine(chr);if(chr.getClient()!=null)chr.getClient().close();}
-    private static Region content(int id){return REGIONS.stream().filter(r->r.content()==id).findFirst().orElse(null);}
+    public static Region content(int id){return REGIONS.stream().filter(r->r.content()==id).findFirst().orElse(null);}
     private static String week(){return ResetClock.weekStart(DayOfWeek.THURSDAY).toString();}
     private static void seedWeek(Connection c,Char chr,Region region,String period)throws SQLException {
         // Keep current legacy counters when upgrading an existing character. The ledger owns later changes.

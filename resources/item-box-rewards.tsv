@@ -2669,3 +2669,190 @@
 2833453	all	1115928*1*0	MapleStory Fest 2026 Animation Label Ring Coupon
 2833661	all	2671281*1*0	Maplayer One Poster Coupon
 2833739	all	5782000*1*90	Premium Coloring Prism (90 Days) Coupon
+# v272 coupons with no item script, second part: Etc.wz SetItemInfo sets the description names (a gender box where a part is worn by gender), leveled symbols (stars column = the symbol level), items for your gender, and lists that name each item
+2430161	all	1012138*1*15	Chocolate Icecream Bar 15-Day Coupon
+2430164	all	1005997*1*15	Halloween Pumpkin Hat 15-Day Coupon
+2430167	all	1112428*1*7	Explorer's Critical Ring 7-Day Coupon
+2430168	all	1112429*1*7	Explorer's Magical Ring 7-Day Coupon
+2430467	all	1662000*1*0;1672021*1*20	Boy Android Coupon
+2430468	all	1662001*1*0;1672021*1*20	Girl Android Coupon
+2433082	all	1102641*1*45	Yui's Spirit 45-Day Coupon
+2433083	all	1102641*1*0	Yui's Spirit Permanent Coupon
+2433086	all	1082563*1*45	Heathcliff's Gloves 45-Day Coupon
+2433089	all	1082563*1*0	Heathcliff's Gloves Permanent Coupon
+2433429	all	1004407*1*30	[30 Days] Ear Muffs and Pom Pom Beanie Coupon
+2433432	all	1702304*1*30	[30 Days] Funny Punch Yo-yo Coupon
+2433433	all	1102358*1*30	[30 Days] Round-We-Go Mirror Ball Coupon
+2433434	all	1102357*1*30	[30 Days] Pretty Pink Bean Balloon Coupon
+2433435	all	1102285*1*30	[30 Days] Pink Teru Cape Coupon
+2433436	all	1102359*1*30	[30 Days] Floaty Snowman Balloon Coupon
+2433437	all	1112925*1*30	[30 Days] Blue Shooting Star Ring Coupon
+2433438	all	1112926*1*30	Pink Shooting Star Ring [30 Days] Coupon
+2433439	all	1112292*1*30	[30 Days] Silver Guild Word Bubble Ring Coupon
+2433474	all	1005300*1*7	[7 Days] Snowman Mask Coupon
+2433475	all	1053393*1*7	[7 Days] Snowman Costume Coupon
+2433476	all	1082734*1*7	[7 Days] Snowman Gloves Coupon
+2433598	all	2049705*1*0;4310154*15*0	Cassandra's Coupon
+2434370	all	5160034*1*0	Nosebleed Exchange Coupon
+2434371	all	5160036*1*0	Troll Exchange Coupon
+2434372	all	5160035*1*0	Awesome Exchange Coupon
+2435218	all	5044006*1*1	World Map Warp Drive 1-Day Coupon
+2435599	all	1102809*1*0	Death Waltz (Cloak) Coupon
+2435743	all	3700385*1*0	Keep on Burning Title Coupon
+2436082	gender	3015650*1*0;3015651*1*0	Obnoxious-Display-of-Wealth Chair Coupon
+2436269	all	1115124*1*30	[30 Day] Starry Orchid Label Ring Coupon
+2436270	all	1115035*1*30	[30 Day] Starry Orchid Chat Ring Coupon
+2436634	gender	3015790*1*0;3015792*1*0	Magpie Seesaw Chair Coupon
+2439770	choose	1004870*1*0;1005267*1*0	Hallowkitty's Hat Picker Coupon
+2630496	choose	1004778*1*0;1053050*1*0;1073149*1*0;1102931*1*0;1702690*1*0	Noble Maple Outfit Coupon
+2630497	choose	1004974*1*0;1053187*1*0;1102987*1*0;1702769*1*0	Maple Galaxy Outfit Coupon
+2630498	choose	1005168*1*0;1053314*1*0;1073281*1*0;1103103*1*0;1702836*1*0	Maple Gumshoe's Outfit Coupon
+2631431	all	3700599*1*0	Spectrum Savant Title Coupon
+2631449	all	3700617*1*0	Official Knight Teacher Title Coupon
+2631609	all	3700619*1*0	Knight's Pledge Title Coupon
+2631612	all	3700620*1*0	Pledge of Flame Title Coupon
+2631664	choose	1202268*1*0;1202270*1*0;1202271*1*0	ISEKAI QUARTET Totem Coupon
+2631867	choose	1004778*1*0;1053050*1*0;1073149*1*0;1102931*1*0;1702690*1*0	Noble Maple Outfit Coupon
+2631888	choose	1004974*1*0;1053187*1*0;1102987*1*0;1702769*1*0	Maple Galaxy Outfit Coupon
+2631889	choose	1005168*1*0;1053314*1*0;1073281*1*0;1103103*1*0;1702836*1*0	Maple Gumshoe's Outfit Coupon
+2632053	all	3700651*1*0	Guild Pride Title Coupon
+2632148	choose	1005558*1*0;1053592*1*0;1073448*1*0;1103264*1*0;1703010*1*0	Candy Cloud Outfit Coupon
+2632171	choose	1662082*1*0;1662083*1*0	Fairy Roid Coupon
+2632289	all	2433835*1*0;5152301*1*0	Mystery Color Change Coupon
+2632292	all	3700655*1*0	Legion Arena: Season 1: Ranker Title Coupon
+2632293	all	3700656*1*0	Legion Arena: Season 1: Gold Title Coupon
+2632294	all	3700657*1*0	Legion Arena: Season 1: Silver Title Coupon
+2632295	all	3700658*1*0	Legion Arena: Season 1: Bronze Title Coupon
+2632431	all	3700660*1*0	Hasty is Tasty Title Coupon
+2632496	choose	1005639*1*0;1005640*1*0	Coven Cap Coupon
+2632796	choose	2632790*4*0;2632791*2*0;2632792*1*0	Neo Growth Potion Selector Coupon
+2632958	all	3700678*1*0	Foremost in All the World Title Coupon
+2633201	gender	1005781*1*0;1051656*1*0;1050583*1*0;1103332*1*0;1073534*1*0;1703084*1*0	Chu Chu Island Set Coupon
+2633318	choose	1004778*1*0;1053050*1*0;1073149*1*0;1102931*1*0;1702690*1*0	Noble Maple Outfit Coupon
+2633319	choose	1004974*1*0;1053187*1*0;1102987*1*0;1702769*1*0	Maple Galaxy Outfit Coupon
+2633320	choose	1005168*1*0;1053314*1*0;1073281*1*0;1103103*1*0;1702836*1*0	Maple Gumshoe's Outfit Coupon
+2633379	all	3700684*1*0	Lost Memories Title Coupon
+2633380	all	3700685*1*0	Rekindled Memories Title Coupon
+2633565	choose	2633612*4*0;2633613*2*0;2633614*1*0	Burning Growth Potion Selector Coupon
+2633718	choose	1114307*1*0;1114316*1*0;1114318*1*0	1-of-3 Event Ring Selector Coupon
+2634306	gender	1005781*1*0;1051656*1*0;1050583*1*0;1103332*1*0;1073534*1*0;1703084*1*0	Chu Chu Island Set Coupon
+2634307	gender	1003955*1*0;1050299*1*0;1051366*1*0;1072860*1*0;1702456*1*0;1082555*1*0	Master Fairy Set Coupon
+2634308	gender	1000070*1*0;1001093*1*0;1050312*1*0;1051384*1*0;1072908*1*0;1702488*1*0;1082580*1*0	Master Pony Set Coupon
+2634309	gender	1000076*1*0;1001098*1*0;1050339*1*0;1051408*1*0;1072978*1*0;1702538*1*0;1102729*1*0	Master Glowy Butterfly Set Coupon
+2634310	gender	1004450*1*0;1050356*1*0;1051426*1*0;1073041*1*0;1102809*1*0;1702565*1*0	Dread Master Set Coupon
+2634312	gender	1004777*1*0;1050427*1*0;1051495*1*0;1070080*1*0;1071097*1*0;1102932*1*0;1702689*1*0	Master Flora Set Coupon
+2634316	gender	1005356*1*0;1050520*1*0;1051589*1*0;1070111*1*0;1071127*1*0;1103187*1*0;1702919*1*0	Master Shadow Set Coupon
+2634317	gender	1005495*1*0;1050542*1*0;1051613*1*0;1073425*1*0;1103241*1*0;1702976*1*0	Master Star Messenger Set Coupon
+2634318	gender	1005619*1*0;1050566*1*0;1051638*1*0;1073484*1*0;1103301*1*0;1703043*1*0	Master Maze Set Coupon
+2634426	all	3700705*1*0	Dreaming of Adventure Title Coupon
+2634843	all	2433835*1*0;5152301*1*0	Mystery Color Coupon
+2634867	all	1004532*1*0	The Empress is Watching Coupon
+2634990	all	3700711*1*0	Knight's Pride Title Coupon
+2635057	all	3018896*1*0	The Legends Return Chair Coupon
+2635134	gender	1003955*1*0;1050299*1*0;1051366*1*0;1072860*1*0;1702456*1*0;1082555*1*0	Master Fairy Set Coupon
+2635135	gender	1000070*1*0;1001093*1*0;1050312*1*0;1051384*1*0;1072908*1*0;1702488*1*0;1082580*1*0	Master Pony Set Coupon
+2635136	gender	1000076*1*0;1001098*1*0;1050339*1*0;1051408*1*0;1072978*1*0;1702538*1*0;1102729*1*0	Master Glowy Butterfly Set Coupon
+2635137	gender	1004450*1*0;1050356*1*0;1051426*1*0;1073041*1*0;1102809*1*0;1702565*1*0	Dread Master Set Coupon
+2635139	gender	1004777*1*0;1050427*1*0;1051495*1*0;1070080*1*0;1071097*1*0;1102932*1*0;1702689*1*0	Master Flora Set Coupon
+2635143	gender	1005356*1*0;1050520*1*0;1051589*1*0;1070111*1*0;1071127*1*0;1103187*1*0;1702919*1*0	Master Shadow Set Coupon
+2635144	gender	1005495*1*0;1050542*1*0;1051613*1*0;1073425*1*0;1103241*1*0;1702976*1*0	Master Star Messenger Set Coupon
+2635145	gender	1005619*1*0;1050566*1*0;1051638*1*0;1073484*1*0;1103301*1*0;1703043*1*0	Master Maze Set Coupon
+2635234	all	3700720*1*0	I'm Haste Original Title Coupon
+2635540	gender	1005781*1*0;1051656*1*0;1050583*1*0;1103332*1*0;1073534*1*0;1703084*1*0	Chu Chu Island Set Coupon
+2635572	choose	5680340*1*0;2436372*1*0	Premium PC Cafe Equipment Selector Coupon
+2635787	all	3700729*1*0	Wongstaurant VIP Title Coupon
+2635974	all	1004778*1*0;1053050*1*0;1073149*1*0;1102931*1*0;1702690*1*0	Noble Maple Outfit Set Coupon
+2635975	all	1004974*1*0;1053187*1*0;1102987*1*0;1702769*1*0	Maple Galaxy Outfit Set Coupon
+2635976	all	1005168*1*0;1053314*1*0;1073281*1*0;1103103*1*0;1702836*1*0	Maple Gumshoe's Outfit Set Coupon
+2636006	choose	1003359*1*0;2681133*1*0;1003806*1*0;1003479*1*0;1003610*1*0;1003635*1*0;1003753*1*0;1003805*1*0;1003822*1*0	Mayple Memoria Hat Selector Coupon
+2636078	all	1006252*1*0;1053992*1*0;1103589*1*0;1703360*1*0	Heart Kitty Set Coupon
+2636081	all	3700730*1*0	Star Title Coupon
+2636166	gender	1003955*1*0;1050299*1*0;1051366*1*0;1072860*1*0;1702456*1*0;1082555*1*0	Master Fairy Set Coupon
+2636167	gender	1000070*1*0;1001093*1*0;1050312*1*0;1051384*1*0;1072908*1*0;1702488*1*0;1082580*1*0	Master Pony Set Coupon
+2636168	gender	1000076*1*0;1001098*1*0;1050339*1*0;1051408*1*0;1072978*1*0;1702538*1*0;1102729*1*0	Master Glowy Butterfly Set Coupon
+2636169	gender	1004450*1*0;1050356*1*0;1051426*1*0;1073041*1*0;1102809*1*0;1702565*1*0	Dread Master Set Coupon
+2636171	gender	1004777*1*0;1050427*1*0;1051495*1*0;1070080*1*0;1071097*1*0;1102932*1*0;1702689*1*0	Master Flora Set Coupon
+2636225	gender	1005781*1*0;1051656*1*0;1050583*1*0;1103332*1*0;1073534*1*0;1703084*1*0	Chu Chu Island Set Coupon
+2636237	gender	1005835*1*0;1050594*1*0;1051668*1*0;1070120*1*0;1071136*1*0;1103357*1*0;1703115*1*0	Master Destiny Set Coupon
+2636239	gender	1006171*1*0;1050688*1*0;1051761*1*0;1070163*1*0;1071179*1*0;1103557*1*0;1703317*1*0	Master Serenity Set Coupon
+2636347	all	3700732*1*0	Let's Maple Title Coupon
+2636703	choose	1113231*1*0;1114300*1*0;1114302*1*0;1114303*1*0;1114305*1*0;1114226*1*0;1114307*1*0;1114316*1*0;1114318*1*0;1114312*1*0;1114327*1*0	Event Ring Selector Coupon (Unique)
+2636708	choose	1113231*1*0;1114300*1*0;1114302*1*0;1114303*1*0;1114305*1*0;1114226*1*0;1114307*1*0;1114316*1*0;1114318*1*0;1114312*1*0;1114327*1*0	Event Ring Selector Coupon (Legendary)
+2637012	choose	1114307*1*0;1114316*1*0;1114318*1*0	1-of-3 Event Ring Selector Coupon (Legendary) Set
+2637045	all	2637046*1*0	The First Angelic Buster Set Coupon
+2637146	choose	1006417*1*0;1006418*1*0;1050741*1*0;1051820*1*0;1070180*1*0;1071196*1*0;1103662*1*0;1703458*1*0	Lachelein Masquerade Outfit Set Selector Coupon
+2637305	gender	1003955*1*0;1050299*1*0;1051366*1*0;1072860*1*0;1702456*1*0;1082555*1*0	Master Fairy Set Coupon
+2637306	gender	1000070*1*0;1001093*1*0;1050312*1*0;1051384*1*0;1072908*1*0;1702488*1*0;1082580*1*0	Master Pony Set Coupon
+2637307	gender	1000076*1*0;1001098*1*0;1050339*1*0;1051408*1*0;1072978*1*0;1702538*1*0;1102729*1*0	Master Glowy Butterfly Set Coupon
+2637308	gender	1004450*1*0;1050356*1*0;1051426*1*0;1073041*1*0;1102809*1*0;1702565*1*0	Dread Master Set Coupon
+2637310	gender	1004777*1*0;1050427*1*0;1051495*1*0;1070080*1*0;1071097*1*0;1102932*1*0;1702689*1*0	Master Flora Set Coupon
+2637314	gender	1005356*1*0;1050520*1*0;1051589*1*0;1070111*1*0;1071127*1*0;1103187*1*0;1702919*1*0	Master Shadow Set Coupon
+2637315	gender	1005495*1*0;1050542*1*0;1051613*1*0;1073425*1*0;1103241*1*0;1702976*1*0	Master Star Messenger Set Coupon
+2637316	gender	1005619*1*0;1050566*1*0;1051638*1*0;1073484*1*0;1103301*1*0;1703043*1*0	Master Maze Set Coupon
+2637317	gender	1005835*1*0;1050594*1*0;1051668*1*0;1070120*1*0;1071136*1*0;1103357*1*0;1703115*1*0	Master Destiny Set Coupon
+2637463	all	3700754*1*0	Ultimate Legion Title Coupon
+2637858	all	3700758*1*0	Through Trial Flowers Bloom Title Coupon
+2637859	all	3700759*1*0	Cloud-Cloaked Moon Title Coupon
+2637875	all	3700759*1*0	Cloud-Cloaked Moon Title Coupon
+2638077	choose	5010346*1*0;5010347*1*0	Gloried/Shining Heart Effect Selector Coupon
+2638204	choose	1113231*1*0;1114300*1*0;1114302*1*0;1114303*1*0;1114305*1*0;1114226*1*0;1114307*1*0;1114316*1*0;1114318*1*0;1114312*1*0;1114327*1*0	Event Ring Selector Coupon (Legendary)
+2638218	choose	1114307*1*0;1114316*1*0;1114318*1*0	1-of-3 Event Ring Selector Coupon
+2638235	choose	5010346*1*0;5010347*1*0	Gloried/Shining Heart Effect Selector Coupon
+2638279	gender	1003955*1*0;1050299*1*0;1051366*1*0;1072860*1*0;1702456*1*0;1082555*1*0	Master Fairy Set Coupon
+2638280	gender	1000070*1*0;1001093*1*0;1050312*1*0;1051384*1*0;1072908*1*0;1702488*1*0;1082580*1*0	Master Pony Set Coupon
+2638281	gender	1000076*1*0;1001098*1*0;1050339*1*0;1051408*1*0;1072978*1*0;1702538*1*0;1102729*1*0	Master Glowy Butterfly Set Coupon
+2638282	gender	1004450*1*0;1050356*1*0;1051426*1*0;1073041*1*0;1102809*1*0;1702565*1*0	Dread Master Set Coupon
+2638284	gender	1004777*1*0;1050427*1*0;1051495*1*0;1070080*1*0;1071097*1*0;1102932*1*0;1702689*1*0	Master Flora Set Coupon
+2638288	gender	1005356*1*0;1050520*1*0;1051589*1*0;1070111*1*0;1071127*1*0;1103187*1*0;1702919*1*0	Master Shadow Set Coupon
+2638289	gender	1005495*1*0;1050542*1*0;1051613*1*0;1073425*1*0;1103241*1*0;1702976*1*0	Master Star Messenger Set Coupon
+2638290	gender	1005619*1*0;1050566*1*0;1051638*1*0;1073484*1*0;1103301*1*0;1703043*1*0	Master Maze Set Coupon
+2638291	gender	1005835*1*0;1050594*1*0;1051668*1*0;1070120*1*0;1071136*1*0;1103357*1*0;1703115*1*0	Master Destiny Set Coupon
+2638293	gender	1006171*1*0;1050688*1*0;1051761*1*0;1070163*1*0;1071179*1*0;1103557*1*0;1703317*1*0	Master Serenity Set Coupon
+2638368	choose	1070169*1*0;1071186*1*0	Dream Voyage Shoes Coupon
+2638371	choose	1000129*1*0;1001154*1*0	Dream Voyage Hat Coupon
+2638768	all	3700799*1*0	I've Got That Haste in Me Title Coupon
+2638778	all	1712001*1*0*1*7	Lv. 7 Arcane Symbol: Vanishing Journey Coupon
+2638779	all	1712002*1*0*1*7	Lv. 7 Arcane Symbol: Chu Chu Island Coupon
+2638780	all	1712003*1*0*1*7	Lv. 7 Arcane Symbol: Lachelein Coupon
+2638781	all	1712004*1*0*1*7	Lv. 7 Arcane Symbol: Arcana Coupon
+2638789	all	1004974*1*0;1053187*1*0;1102987*1*0;1702769*1*0	Maple Galaxy Outfit Set Coupon
+2638840	choose	5010346*1*0;5010347*1*0	Gloried/Shining Heart Effect Selector Coupon
+2638848	all	1712001*1*0*1*10	Lv. 10 Arcane Symbol: Vanishing Journey Coupon
+2638886	all	1005168*1*0;1053314*1*0;1073281*1*0;1103103*1*0;1702836*1*0	Maple Gumshoe's Outfit Set Coupon
+2639004	choose	3019438*1*0;3019439*1*0;3019440*1*0	Clear Chair/Mount Selector Coupon
+2639255	all	1004778*1*0;1053050*1*0;1073149*1*0;1102931*1*0;1702690*1*0	Noble Maple Outfit Set Coupon
+2639374	all	1006118*1*0;1053923*1*0;1103528*1*0;1703281*1*0	Maple Pixel Outfit Set Coupon
+2639526	all	1005362*1*0;1053437*1*0;1103192*1*0;1702924*1*0	Maple Pixel Hero Outfit Set Coupon
+2639667	all	1703662*1*0	Hologram Laser Sword Ver. 4 Coupon
+2639728	all	3700802*1*0	A Wish on Starlit Wings Title Coupon
+2639731	all	1712006*1*0*1*10	Lv. 10 Arcane Symbol: Esfera Coupon
+2639995	all	1712001*1*0*1*10	Lv. 10 Arcane Symbol: Vanishing Journey Coupon
+2639996	all	1712002*1*0*1*10	Lv. 10 Arcane Symbol: Chu Chu Island Coupon
+2639997	all	1712003*1*0*1*10	Lv. 10 Arcane Symbol: Lachelein Coupon
+2639998	all	1712004*1*0*1*10	Lv. 10 Arcane Symbol: Arcana Coupon
+2639999	all	1712005*1*0*1*10	Lv. 10 Arcane Symbol: Morass Coupon
+2830638	all	1662272*1*0	?belroid Coupon
+2830643	choose	1054555*1*0;1054556*1*0	Frieren Clothes Selector Coupon
+2830647	choose	1054558*1*0;1054559*1*0	Fern's Clothes Selector Coupon
+2830650	choose	1054560*1*0;1054595*1*0	Stark's Clothes Selector Coupon
+2830651	choose	1074236*1*0;1074263*1*0	Stark's Shoes Selector Coupon
+2830652	choose	1082877*1*0;1082882*1*0	Stark's Gloves Selector Coupon
+2830664	all	1712001*1*0*1*20	Lv. 20 Arcane Symbol: Vanishing Journey Coupon
+2830940	all	1712002*1*0*1*20	Lv. 20 Arcane Symbol: Chu Chu Island Coupon
+2830941	all	1712003*1*0*1*20	Lv. 20 Arcane Symbol: Lachelein Coupon
+2830942	all	1712004*1*0*1*20	Lv. 20 Arcane Symbol: Arcana Coupon
+2830943	all	1712005*1*0*1*20	Lv. 20 Arcane Symbol: Morass Coupon
+2830944	all	1712006*1*0*1*20	Lv. 20 Arcane Symbol: Esfera Coupon
+2831311	choose	2437750*1*0;2633616*1*0	Symbol Selector Coupon
+2831541	all	3700858*1*0	Hasty Hero Title Coupon
+2831735	all	5002884*1*0;1803193*1*0	Lil Orange Mushroom Set Coupon
+2831736	all	5002885*1*0;1803194*1*0	Lil Green Mushroom Set Coupon
+2831737	all	5002886*1*0;1803195*1*0	Lil Blue Mushroom Set Coupon
+2831738	all	5002884*1*0;1803193*1*0	Lil Orange Mushroom Set Coupon
+2831739	all	5002885*1*0;1803194*1*0	Lil Green Mushroom Set Coupon
+2831740	all	5002886*1*0;1803195*1*0	Lil Blue Mushroom Set Coupon
+2831767	all	2639839*1*0	Beauty Album Skin Slot Coupon Voucher
+2831911	all	2677017*1*0	The Thinking Yeti Coupon
+2831922	all	2672326*1*0	One Card Deck Coupon
+2832151	choose	1007160*1*0;1007161*1*0;1007162*1*0	Maple Invasion Hairband Selector Coupon
+2830867	all	2350001*5*0	Character Slot Expansion x5 Coupon

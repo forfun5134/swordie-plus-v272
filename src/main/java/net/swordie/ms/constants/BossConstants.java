@@ -963,6 +963,8 @@ public class BossConstants {
     public static final int[] KALOS_P2_FIELDS = {410006260, 410006060, 410006360, 410006460};
     public static final int[] KALOS_REWARD_FIELDS = {410006280, 410006080, 410006380, 410006480};
     public static final int[] KALOS_P1 = {8881010, 8880800, 8881030, 8881050};
+    // phase 1: the hidden Kalos beside him; the structures fire as this mob, so it has to be on the field
+    public static final int[] KALOS_P1_STRUCTURES = {8881011, 8880801, 8881031, 8881051};
     public static final int[] KALOS_P1_REVIVE = {8881020, 8880811, 8881040, 8881060};
     // phase 2: the body holds the HP (and the bar); its four forms (wings, armguard) take the hits for it
     public static final int[] KALOS_P2_BODY = {8881012, 8880802, 8881032, 8881052};

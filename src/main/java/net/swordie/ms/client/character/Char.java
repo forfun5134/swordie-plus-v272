@@ -192,6 +192,8 @@ public class Char {
     private static final ItemDao itemDao = (ItemDao) SworDaoFactory.getByClass(Item.class);
 
     private static final Logger log = LogManager.getLogger();
+    /** the move action's lowest bit: set when the character faces left */
+    private static final int FACING_LEFT_BIT = 1;
     /** A shop's buy-back tab keeps the last 10 sales; the next sale drops the oldest. */
     public static final int BUY_BACK_MAX = 10;
 
@@ -2321,6 +2323,11 @@ public class Char {
 
     public void setMoveAction(byte moveAction) {
         this.moveAction = moveAction;
+    }
+
+    /** the character turns to the side it attacks, before the movement that shows the turn arrives */
+    public void setFacingLeft(boolean left) {
+        moveAction = (byte) ((moveAction & ~FACING_LEFT_BIT) | (left ? FACING_LEFT_BIT : 0));
     }
 
     public byte getMoveAction() {
@@ -5314,7 +5321,7 @@ public class Char {
         drop.setMobExp(mob.getForcedMobStat().getExp());
         drop.setMinLevelToPickup(mob.getForcedMobStat().getLevel());
         drop.setOwnerID(getId());
-        getField().drop(drop, getPosition().deepCopy());
+        getField().drop(drop, mob.getPosition().deepCopy());
     }
 
     public int getStylishKillSkin() {
@@ -6989,32 +6996,8 @@ public class Char {
                 cdInMillis = cdInMillis - (int) (cdInMillis * (reductionFromCooldownCutter / 100D));
             }
 
-            if (cdInMillis > 5000
-                    && !SkillConstants.isNoCooltimeReductionAppliedSkill(skillId)
-                    && (redCdR > 0 || redCd > 0)) {
-                int newCd = cdInMillis;
-
-                // reduceCooltimeR
-                if (redCdR > 0) { // if has reduceCooltimeR
-                    int redCdRtoMS = (int) (cdInMillis * (redCdR / 100D));
-                    newCd = cdInMillis - redCdRtoMS;
-                }
-
-                // reduceCooltime
-                if (redCd > 0) { // if has reduceCooltime
-                    int unusedMS = Math.max(0, redCd - Math.max(0, (newCd - GameConstants.COOLTIME_THRESHOLD_MS)));
-                    newCd = newCd - Math.max(0, (redCd - unusedMS));
-                    if (unusedMS > 0) {
-                        int convertToR = unusedMS / 200; // converts MS into % at a rate of 0.01sec -> 0.05% cdr
-                        int convertToMS = (int) (newCd * (convertToR / 100D));
-                        newCd = newCd - convertToMS;
-                    }
-                }
-
-                if (newCd < GameConstants.NO_REDUCE_COOLTIME_CD_MS) { // if reduceCooltime results in a CD below 5, we ignore the effect of reduceCooltime
-                    newCd = GameConstants.NO_REDUCE_COOLTIME_CD_MS;
-                }
-                cdInMillis = newCd;
+            if (!SkillConstants.isNoCooltimeReductionAppliedSkill(skillId)) {
+                cdInMillis = reducedCooldown(cdInMillis, redCdR, redCd);
             }
 
             cdInMillis = HexaSkillHandler.accelerateCooldown(this, skillId, cdInMillis);
@@ -7028,6 +7011,26 @@ public class Char {
                 addSkillCoolTime(skillId, cdInMillis);
             }
         }
+    }
+
+    /**
+     * A cooldown after the % cut (reduceCooltimeR), which counts on short cooldowns too, then the flat cut
+     * (reduceCooltime), which only applies above 5 sec and never takes the cooldown below it.
+     */
+    static int reducedCooldown(int cdInMillis, int redCdR, int redCdMs) {
+        if (redCdR > 0) {
+            cdInMillis -= (int) (cdInMillis * (redCdR / 100D));
+        }
+        if (cdInMillis <= GameConstants.NO_REDUCE_COOLTIME_CD_MS || redCdMs <= 0) {
+            return cdInMillis;
+        }
+        int unusedMS = Math.max(0, redCdMs - Math.max(0, (cdInMillis - GameConstants.COOLTIME_THRESHOLD_MS)));
+        int newCd = cdInMillis - Math.max(0, (redCdMs - unusedMS));
+        if (unusedMS > 0) {
+            int convertToR = unusedMS / 200; // converts MS into % at a rate of 0.01sec -> 0.05% cdr
+            newCd -= (int) (newCd * (convertToR / 100D));
+        }
+        return Math.max(newCd, GameConstants.NO_REDUCE_COOLTIME_CD_MS);
     }
 
     /**

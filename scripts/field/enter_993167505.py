@@ -21,4 +21,5 @@ if sm.hasQuest(QUEST) and not sm.hasQuestCompleted(QUEST):
     scene(CYGNUS, SCENE_BOX_WIDE, "#face0#I hope this alliance will be a blessing for our future. ")
     scene(CYGNUS, SCENE_BOX_WIDE, "#face0#I believe that #h0# will be the lynchpin of this alliance. ")
     sm.completeQuest(QUEST)
+sm.warp(DOWNTOWN_BLACK_MARKET)
 sm.dispose()
