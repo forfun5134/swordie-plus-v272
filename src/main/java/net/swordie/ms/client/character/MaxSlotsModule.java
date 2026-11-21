@@ -51,6 +51,17 @@ public final class MaxSlotsModule {
     }
 
     /**
+     * @param characters the login's characters in the world, never hidden behind a closed slot
+     * @return the character slots open to this login in a world: its own with character_slot_limit on, else all
+     */
+    public static int characterSlots(User user, FeatureValues settings, int characters) {
+        if (!settings.on(ServerFeatures.Feature.CHARACTER_SLOT_LIMIT)) {
+            return ServerConstants.MAX_CHARACTERS;
+        }
+        return Math.min(ServerConstants.MAX_CHARACTERS, Math.max(user.getCharacterSlots(), characters));
+    }
+
+    /**
      * Before the character data is sent (Char#initBeforeWarp): inventories below the maximum are raised, and saved
      * that way.
      */
