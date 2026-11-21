@@ -672,9 +672,11 @@ public class Login {
         encodeQuickStart(outPacket, quickStart, worldId, channelId - 1, false);
         encodeQuickStart(outPacket, quickStart, worldId, channelId - 1, true);
 
-        outPacket.encodeString(""); // account quest 607 value
-        // character select theme; above 1 the client also needs it unlocked in the string above, else shows 0
-        outPacket.encodeInt(QuickStart.loadTheme(user));
+        // character select theme; above 1 the client also needs it unlocked in the string above, else shows 0.
+        // The coupon selects the theme it unlocks, so the selected id is also the unlocked one.
+        int theme = QuickStart.loadTheme(user);
+        outPacket.encodeString(theme > 1 ? String.valueOf(theme) : ""); // account quest 607 value
+        outPacket.encodeInt(theme);
         outPacket.encodeByte(0); // v271
         outPacket.encodeString(""); // v271
 
