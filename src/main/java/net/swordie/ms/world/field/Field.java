@@ -2214,6 +2214,7 @@ public class Field {
         }
 
         Events.onMobDeath(this, mob);
+        net.swordie.ms.client.character.challenger.NewRecruitMissions.onBossDeath(this, mob);
 
         if (!heroicBoss) applyBossCooldown(mob);
     }

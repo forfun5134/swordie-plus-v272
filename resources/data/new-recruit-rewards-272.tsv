@@ -1,0 +1,40 @@
+# New Recruit Missions reward lines, window 1803 as GMS v272.2 has it
+# (UI.wz/UIWindowEvent2.img/2606newCharacterMission itemslots; names from the event page and Use/Ins.txt).
+# line: quest-ex 600561 key. mission: 1..6. track: all | lethe.
+# item/count: what the line gives. button: its claim button (UI_BUTTON_REQUEST button).
+line	mission	track	item	count	button	name
+r1	1	all	2450229	2	4000	4x EXP Coupon (30 min)
+r2	1	all	2024288	10	5039	VIP Buff (EXP)
+r3	1	all	2631913	50	5040	Special Medal of Honor
+r4	2	all	2450229	2	5041	4x EXP Coupon (30 min)
+r5	2	all	2631527	20	5042	Experience Nodestone
+r6	2	all	2630437	500	5043	Arcane Symbol Selector Coupon
+r7	2	all	2639826	10	5044	VIP Booster
+r8	3	all	2450229	2	5045	4x EXP Coupon (30 min)
+r9	3	all	2639826	10	5046	VIP Booster
+r10	3	all	2638218	1	5047	1-of-3 Event Ring Selector Coupon
+r11	3	all	2644101	1	5048	Event Ring Exclusive Legendary Potential Scroll 100%
+r12	3	all	2710041	50	5049	Event Ring Exclusive Solid Cube
+r13	4	all	2450229	2	5050	4x EXP Coupon (30 min)
+r14	4	all	2639250	100	5051	Symbol Selector Coupon
+r15	4	all	2638457	4	5052	Luxe Sauna Coupon
+r16	4	all	2832439	5	5053	Sol Erda/Sol Erda Fragment Selector Coupon
+r17	5	all	2639826	20	5054	VIP Booster
+r18	5	all	2048768	50	5055	Karma Black Rebirth Flame
+r19	5	all	2638180	1	5056	Unique Emblem/Secondary Weapon Box
+r20	6	all	2638457	4	5057	Luxe Sauna Coupon
+r21	6	all	2049796	1	5058	Karma Unique Potential Scroll 100%
+r22	6	all	2049901	1	5059	Karma Bonus Epic Potential Scroll 100%
+r23	1	all	2639829	1	5060	Sweet Spirit (30 Days) Box
+a1	1	lethe	2832485	1	6000	Lil Fel Pet Package
+a2	1	lethe	2740195	1	6001	Sovereign of Oaths Damage Skin (Unit)
+a3	2	lethe	2832463	1	6002	Permanent Vargr Mount Coupon
+a4	2	lethe	2832486	1	6003	Magic Fireplace Coupon
+a5	3	lethe	3019834	1	6004	Dreaming Oath
+a6	3	lethe	2832487	1	6005	Antique Bed Coupon
+a7	4	lethe	2832474	1	6006	Sovereign of Oaths Effect Coupon
+a8	4	lethe	2832481	1	6007	Lethe's Mansion Background Coupon
+a9	5	lethe	2832483	1	6008	Lethe Label/Chat Ring Coupon
+a10	5	lethe	2832488	1	6009	Sovereign Summoner Title Coupon
+a11	6	lethe	2832489	1	6010	Character Select Theme Coupon - Lethe's Mansion
+a12	6	lethe	2833509	1	6011	Magical Safe Coupon

@@ -7,6 +7,8 @@ import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.client.character.HyperBlinkTutorial;
 import net.swordie.ms.client.character.challenger.ChallengerSeason;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
+import net.swordie.ms.client.character.challenger.NewRecruitMissions;
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.items.ItemRental;
 import net.swordie.ms.client.character.HeroicMonsterCollection;
 import net.swordie.ms.client.character.RewardPointWallet;
@@ -108,6 +110,12 @@ public class UserHandler {
         }
         net.swordie.ms.client.character.BurningGifts.onButton(chr, ui, button);
         ItemBurningPlus.onButton(chr, ui, button);
+        net.swordie.ms.client.character.challenger.ChallengerWorld.onButton(chr, ui, button);
+        NewRecruitMissions.onButton(chr, ui, button);
+        ChallengerPass.onButton(chr, ui, button);
+        if (ui == 1800 || ui == 1798 || ui == 1803 || ui == 1799) {
+            log.info("UI_BUTTON_REQUEST ui {} button {} by {}", ui, button, chr.getName());
+        }
     }
 
     @Handler(op = InHeader.TEMPORARY_SKILL_BAR_LOADOUT_REQUEST)

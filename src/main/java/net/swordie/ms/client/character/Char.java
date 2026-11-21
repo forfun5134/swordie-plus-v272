@@ -5,6 +5,8 @@ import net.swordie.ms.client.character.challenger.EmergencyEscape;
 import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstanceHelper;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.challenger.ChallengerMissions;
+import net.swordie.ms.client.character.challenger.NewRecruitMissions;
+import net.swordie.ms.client.character.familiar.FamiliarGauge;
 import net.swordie.ms.client.character.skills.vmatrix.V271MatrixTransactions;
 import net.swordie.ms.client.character.skills.vmatrix.V271SpecialNodes;
 import net.swordie.ms.client.character.union.AccountArtifactService;
@@ -390,6 +392,8 @@ public class Char {
     private transient int guideWatchQuestId;
     /** the town a tutorial's next script warp goes to, its story skip just applied (0: none) */
     private transient int storySkipLanding;
+    /** the account-level Item Burning Plus start, read from the ledger the first time this session asks */
+    private transient Boolean itemBurningPlusStarted;
     private final transient CharState session = new CharState();
     private static final Map<Integer, CharState> KEPT_STATE = new ConcurrentHashMap<>();
     private transient boolean fieldBuffRuleOn;
@@ -3289,6 +3293,7 @@ public class Char {
         applyNewDayUponLogin(); // Dailies Reset if character wasn't online
         getAccount().applyCompletedAccountQuests(this);
         getQuestManager().withRecordsHeld(() -> LevelUnlockModule.check(this)); // Inner Ability, 5th job and Legion unlock without their quests
+        MapleAchievements.sendLogin(this); // the v271 character data carries no achievement block
         HexaModule.onLogin(this); // HEXA Matrix costs
         getQuestManager().withRecordsHeld(() -> UnionArtifactModule.onLogin(this));
         WorldMapTravel.sync(this);
@@ -3304,6 +3309,8 @@ public class Char {
         BurningModule.onLogin(this); // the start greeting of a burn begun at character select
         ChallengerWorld.onLogin(this);
         ChallengerMissions.onLogin(this);
+        NewRecruitMissions.onLogin(this); // 600560/600561 for the client-side New Recruit window
+        net.swordie.ms.client.character.challenger.ItemBurningPlus.sync(this); // 102992 start=0 lets 1798 open
         NewPlayerModule.onLogin(this); // rested EXP
         ProgressionLog.onLogin(this);
         net.swordie.ms.client.jobs.Zero.onLogin(this); // both forms' max HP for the level
@@ -8543,6 +8550,15 @@ public class Char {
 
     public void setSkipPromptProtected(boolean skipPromptProtected) {
         this.skipPromptProtected = skipPromptProtected;
+    }
+
+    /** The account-level Item Burning Plus start as last read, or null when this session has not asked yet. */
+    public Boolean getItemBurningPlusStarted() {
+        return itemBurningPlusStarted;
+    }
+
+    public void setItemBurningPlusStarted(Boolean itemBurningPlusStarted) {
+        this.itemBurningPlusStarted = itemBurningPlusStarted;
     }
 
     /** What systems keep for a character id until the server stops ({@link CharState#kept}). */

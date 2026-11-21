@@ -4,11 +4,16 @@ import net.swordie.ms.client.character.BurningRewards.Reward;
 import net.swordie.ms.client.character.BurningWindows.Kind;
 import net.swordie.ms.client.character.BurningWindows.Window;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.modules.InventoryModule;
+import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.client.character.BroadcastMsg;
 import net.swordie.ms.connection.packet.Effect;
 import net.swordie.ms.connection.packet.UserPacket;
+import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.field.FieldPacket;
+import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.constants.ItemConstants;
-import net.swordie.ms.client.character.modules.InventoryModule;
+import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.scripts.ScriptType;
@@ -59,6 +64,10 @@ public final class BurningGifts {
     static final int BUTTON_OPENED = 10000;
     /** GMS closes Beyond Burning's window and the other Hyper Burning MAX window before it opens one */
     private static final int BEYOND_WINDOW = 1663;
+    /** The step quests of UI.wz burningBeyond step 1..20 (levels 261..280); only their completion matters here. */
+    private static final int[] BEYOND_STEP_QUESTS = {
+            102688, 102689, 102690, 102691, 102692, 102693, 102694, 102695, 102696, 102697,
+            103048, 103049, 103050, 103051, 103052, 103053, 103054, 103055, 103056, 103057};
     static final int SUPPORT_QUEST = 101243;
     static final int PROGRESS_RECORD = 101423;
     private static final String CLAIMED = "1";
@@ -79,16 +88,34 @@ public final class BurningGifts {
         return BurningModule.isHyper(chr.getAvatarData().getCharacterStat().getBurningType());
     }
 
+    /** A Beyond character can still open the Hyper Burning MAX window for gifts it has not claimed. */
+    static boolean isBeyond(Char chr) {
+        return chr.getAvatarData().getCharacterStat().getBurningType() == BurningModule.TYPE_BEYOND;
+    }
+
+    /** @return whether the character may use the Beyond window's claim buttons (the event's own characters only) */
+    private static boolean canClaimBeyond(Char chr) {
+        if (chr.getAvatarData() == null) {
+            return false;
+        }
+        CharacterStat cs = chr.getAvatarData().getCharacterStat();
+        return !cs.isBurningEnded() && BurningRewards.kindAt(cs, 261) == Kind.BEYOND;
+    }
+
     private static boolean isChallenger(Char chr) {
         return chr.getAvatarData().getCharacterStat().getBurningType() == BurningModule.TYPE_HYPER_CHALLENGER;
     }
 
     /** @return the character's gift window, null when it isn't Hyper Burning MAX */
     public static GiftWindow windowOf(Char chr) {
-        if (!isHyper(chr)) {
-            return null;
+        if (isHyper(chr)) {
+            return isChallenger(chr) ? GiftWindow.QUANAH_BURNING : GiftWindow.HYPER_STEPUP;
         }
-        return isChallenger(chr) ? GiftWindow.QUANAH_BURNING : GiftWindow.HYPER_STEPUP;
+        if (isBeyond(chr)) {
+            // the HBM gifts below 260 stay claimable from this window
+            return GiftWindow.HYPER_STEPUP;
+        }
+        return null;
     }
 
     static int claimRecord(Char chr) {
@@ -118,6 +145,10 @@ public final class BurningGifts {
 
     /** A button of the window: 10000 as it opens, 0 the support gift, 1.. a gift level's menu, 3000 take all. */
     public static void onButton(Char chr, int window, int button) {
+        if (window == BEYOND_WINDOW) {
+            onBeyondButton(chr, button);
+            return;
+        }
         GiftWindow own = windowOf(chr);
         if (own == null || window != own.ui()) {
             return;
@@ -133,6 +164,162 @@ public final class BurningGifts {
         } else if (button >= 1 && button <= GIFT_LEVELS.length && chr.getLevel() >= GIFT_LEVELS[button - 1]) {
             run(chr, "level", button);
         }
+    }
+
+    /** The Beyond window: 0 Receive (the step shown), 130 its Lv. 280 gift, 3000 all; 10..30 the step tabs. */
+    private static void onBeyondButton(Char chr, int button) {
+        if (!canClaimBeyond(chr)) {
+            return;
+        }
+        if (button == BUTTON_OPENED) {
+            // the window opened: record the step it opens on, as the Hyper Burning MAX window does
+            BurningModule.syncBeyondWindow(chr);
+            return;
+        }
+        int claimed;
+        if (button == BUTTON_ALL) {
+            claimed = BurningRewards.claimBeyond(chr);
+        } else if (button == 130) {
+            claimed = BurningRewards.claimBeyondStep(chr, 280);
+        } else if (button >= 1 && button <= 20) {
+            // the step's Receive button reports its step type (UI.wz burningBeyond/step.type), one per gift level
+            claimed = BurningRewards.claimBeyondStep(chr, 260 + button);
+        } else if (button == 0) {
+            // the window's own receive0, which has no id: claim the first unclaimed reached step
+            int level = BurningRewards.selectedBeyondLevel(chr);
+            if (level < 261 || level > chr.getLevel() || !BurningRewards.hasUnclaimedBeyond(chr, level)) {
+                level = BurningRewards.currentBeyondLevel(chr);
+            }
+            claimed = level == 0 ? 0 : BurningRewards.claimBeyondStep(chr, level);
+        } else {
+            return;
+        }
+        String text = claimed < 0
+                ? "Your inventory is full. Please make room in the item tabs before claiming the gifts."
+                : claimed == 0 ? "No Beyond Burning rewards are left to claim."
+                : String.format("Claimed %d Beyond Burning reward(s).", claimed);
+        chr.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage(text)));
+    }
+
+    /**
+     * Completes the Beyond step quests before SET_FIELD carries the quest list: the window's Claim/All Claim
+     * buttons check the reached steps' quests, which are event records and not in Quest.wz.
+     */
+    public static void prepareBeyond(Char chr) {
+        if (chr.getQuestManager() == null || chr.getAvatarData() == null
+                || BurningRewards.kindAt(chr.getAvatarData().getCharacterStat(), 261) != Kind.BEYOND) {
+            return;
+        }
+        completeBeyondStart(chr);
+        BurningRewards.ensureBeyondRecord(chr);
+        for (int level = 261; level <= Math.min(280, chr.getLevel()); level++) {
+            startStepQuest(chr, level);
+        }
+    }
+
+    /** The window's START step is the "Set as Beyond Burning" quest (102703); it must be completed once. */
+    private static void completeBeyondStart(Char chr) {
+        var qm = chr.getQuestManager();
+        if (qm == null) {
+            return;
+        }
+        Quest quest = qm.getQuestById(102703);
+        if (quest == null) {
+            quest = new Quest(102703, QuestStatus.Started);
+            qm.addCustomQuest(quest);
+        }
+        if (quest.getStatus() != QuestStatus.Completed) {
+            quest.setStatus(QuestStatus.Completed);
+            quest.setCompletedTime(FileTime.currentTime());
+            qm.sendRecord(quest);
+        }
+    }
+
+    /** The Beyond window's claimed keys (600524), which the client drops on a new connection. */
+    public static void syncBeyond(Char chr) {
+        if (chr.getQuestManager() == null) {
+            return;
+        }
+        BurningRewards.ensureBeyondRecord(chr);
+        completeBeyondStart(chr);
+        // the window's step quests are the client's condition for its Claim button: keep the reached ones started
+        for (int level = 261; level <= Math.min(280, chr.getLevel()); level++) {
+            startStepQuest(chr, level);
+        }
+        var quest = chr.getQuestManager().getQuestById(BurningRewards.BEYOND_RECORD);
+        if (quest == null) {
+            return;
+        }
+        chr.write(WvsContext.message(MessagePacket.questRecordMessage(quest)));
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
+    }
+
+    /**
+     * A level-up creates the new Beyond step record and moves the window's once-move step, so the step is claimable
+     * at once instead of after the next channel change or login.
+     */
+    public static void onLevelUp(Char chr, int oldLevel, int newLevel) {
+        if (chr.getQuestManager() == null || chr.getAvatarData() == null) {
+            return;
+        }
+        CharacterStat cs = chr.getAvatarData().getCharacterStat();
+        if (cs.isBurningEnded() || BurningRewards.kindAt(cs, 261) != Kind.BEYOND) {
+            return;
+        }
+        for (int level = Math.max(261, oldLevel + 1); level <= Math.min(280, newLevel); level++) {
+            startStepQuest(chr, level);
+        }
+        BurningModule.syncBeyondWindow(chr);
+    }
+
+    /**
+     * A Beyond step's quest is not in Quest.wz. It stays started while its gift can be claimed — that is what the
+     * window's Claim button checks — and is completed when the gift is taken.
+     */
+    private static void startStepQuest(Char chr, int level) {
+        if (level < 261 || level > 280) {
+            return;
+        }
+        var qm = chr.getQuestManager();
+        int id = BEYOND_STEP_QUESTS[level - 261];
+        Quest quest = qm.getQuestById(id);
+        if (quest == null) {
+            quest = new Quest(id, QuestStatus.Started);
+            qm.addCustomQuest(quest);
+        }
+        boolean changed = false;
+        if (quest.getStatus() != QuestStatus.Started) {
+            quest.setStatus(QuestStatus.Started);
+            changed = true;
+        }
+        // the window's step check reads the record value, as the Hyper Burning MAX gifts carry start=1
+        String value = quest.getQRValue();
+        if (value == null || value.isEmpty()) {
+            quest.setQrValue("start=1");
+            changed = true;
+        } else if (!value.contains("start=1")) {
+            quest.setQrValue(value + ";start=1");
+            changed = true;
+        }
+        if (changed) {
+            chr.write(WvsContext.message(MessagePacket.questRecordMessage(quest)));
+            chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
+        }
+    }
+
+    /** A taken step's gift completes its quest, which greys the Claim button for that step. */
+    static void completeStepQuest(Char chr, int level) {
+        if (level < 261 || level > 280 || chr.getQuestManager() == null) {
+            return;
+        }
+        var qm = chr.getQuestManager();
+        Quest quest = qm.getQuestById(BEYOND_STEP_QUESTS[level - 261]);
+        if (quest == null || quest.getStatus() == QuestStatus.Completed) {
+            return;
+        }
+        quest.setStatus(QuestStatus.Completed);
+        quest.setCompletedTime(FileTime.currentTime());
+        qm.sendRecord(quest);
     }
 
     /**
@@ -309,8 +496,14 @@ public final class BurningGifts {
     /** Takes one menu reward (a Hyper Burning MAX character at the gift's level): its claim record key, then the item. */
     public static boolean claim(Char chr, int button, int slot) {
         Reward r = reward(button, slot);
-        if (r == null || !isHyper(chr) || chr.getLevel() < r.level() || !meets(chr, r) || !fits(chr, List.of(r))
-                || !BurningRewards.claim(accountId(chr), r)) {
+        if (r == null || (!isHyper(chr) && !isBeyond(chr)) || chr.getLevel() < r.level() || !meets(chr, r)) {
+            return false;
+        }
+        if (!fits(chr, List.of(r))) {
+            chr.chatMessage("Your inventory is full. Please make room in the item tabs before claiming the gift.");
+            return false;
+        }
+        if (!BurningRewards.claim(accountId(chr), r)) {
             return false;
         }
         give(chr, List.of(r));
@@ -388,11 +581,12 @@ public final class BurningGifts {
 
     /** @return false when the gifts don't all fit or the character isn't Hyper Burning MAX (nothing claimed then) */
     public static boolean claimAll(Char chr) {
-        if (!isHyper(chr)) {
+        if (!isHyper(chr) && !isBeyond(chr)) {
             return false;
         }
         List<Reward> list = claimable(chr);
         if (!fits(chr, list)) {
+            chr.chatMessage("Your inventory is full. Please make room in the item tabs before claiming the gifts.");
             return false;
         }
         if (list.stream().anyMatch(r -> r.level() == SUPPORT_LEVEL)) {
@@ -418,7 +612,11 @@ public final class BurningGifts {
 
     /** The creation support gift: quest 101243 complete with receive=1, its items in one update. */
     public static boolean claimSupport(Char chr) {
-        if (!isHyper(chr) || chr.getQuestManager().hasQuestCompleted(SUPPORT_QUEST) || !fits(chr, rewardsOf(SUPPORT_LEVEL))) {
+        if ((!isHyper(chr) && !isBeyond(chr)) || chr.getQuestManager().hasQuestCompleted(SUPPORT_QUEST)) {
+            return false;
+        }
+        if (!fits(chr, rewardsOf(SUPPORT_LEVEL))) {
+            chr.chatMessage("Your inventory is full. Please make room in the item tabs before claiming the gift.");
             return false;
         }
         List<Reward> rewards = new ArrayList<>();

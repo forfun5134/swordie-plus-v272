@@ -34,8 +34,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.times;
 
 /**
  * A Challenger boss mission's clear and claim against GMS gms-1115-v272-bowmaster 1355 Channel 1: the Chaos Zakum body
@@ -76,7 +76,7 @@ public class ChallengerMissionClaimTest {
         world = mockStatic(ChallengerWorld.class);
         world.when(() -> ChallengerWorld.isChallenger(any(Char.class))).thenReturn(true);
         season = mockStatic(ChallengerSeason.class, Mockito.CALLS_REAL_METHODS);
-        LocalDateTime now = ChallengerSeason.nowUtc();
+        LocalDateTime now = ChallengerSeason.now();
         season.when(ChallengerSeason::current).thenReturn(new ChallengerSeason(SEASON, now.minusDays(1),
                 now.plusDays(1), now.minusDays(1), now.plusDays(1), 5, 64));
         gifts = mockStatic(EventGifts.class);
@@ -111,15 +111,22 @@ public class ChallengerMissionClaimTest {
         return records.getOrDefault(ACCOUNT + ":s" + SEASON + ":points", 0);
     }
 
+    private int coins() {
+        return records.getOrDefault(ACCOUNT + ":s" + SEASON + ":coins", 0);
+    }
+
     private static void assertCompleteRecord(String head, OutPacket packet) {
         String bytes = hex(packet).replace(" ", "");
         assertEquals(head.replace(" ", "").length() + FILETIME_CHARS, bytes.length());
         assertEquals(head.replace(" ", ""), bytes.substring(0, bytes.length() - FILETIME_CHARS));
     }
 
-    private void assertNothingGiven(int times) {
+    /** The mission pays into the account's point record now; the old coin items are never handed out. */
+    private void assertNoCoinItems() {
         gifts.verify(() -> EventGifts.give(any(Char.class), eq(ChallengerMissions.CHALLENGER_COIN), anyInt(),
-                anyString()), times(times));
+                anyString()), never());
+        gifts.verify(() -> EventGifts.give(any(Char.class), eq(ChallengerMissions.ADVANCED_CHALLENGER_COIN),
+                anyInt(), anyString()), never());
     }
 
     @Test
@@ -134,25 +141,29 @@ public class ChallengerMissionClaimTest {
         assertTrue(chr.getQuestManager().hasQuestCompleted(DEFEAT_ZAKUM_CHAOS));
         assertNull("the claim waits for the player", chr.getQuestManager().getQuestById(ZAKUM_CHAOS_MISSION));
         assertEquals(0, points());
-        assertNothingGiven(0);
+        assertEquals(0, coins());
+        assertNoCoinItems();
     }
 
     @Test
     public void theClaimCompletesTheMissionQuestAndPaysOnce() {
         Char chr = character(1, DEFEAT_ZAKUM_CHAOS);
         assertTrue(ChallengerMissions.claim(chr, ZAKUM_CHAOS_MISSION));
-        assertEquals(3, sent.size());
+        assertTrue(sent.size() >= 3);
         assertCompleteRecord("B500 01 0BB90700 02", sent.get(0));
-        assertBytes("9600 00 00 00000000 00", sent.get(1));
-        assertBytes("9600 00 00 00000000 00", sent.get(2));
+        // the points and tier records come next; the claim closes with the two empty inventory operations
+        assertBytes("9600 00 00 00000000 00", sent.get(sent.size() - 2));
+        assertBytes("9600 00 00 00000000 00", sent.get(sent.size() - 1));
         assertEquals(zakumChaos().points(), points());
-        assertNothingGiven(1);
+        assertEquals(zakumChaos().coins(), coins());
+        assertNoCoinItems();
 
         sent.clear();
         assertFalse("a second click", ChallengerMissions.claim(chr, ZAKUM_CHAOS_MISSION));
         assertTrue(sent.isEmpty());
         assertEquals(zakumChaos().points(), points());
-        assertNothingGiven(1);
+        assertEquals(zakumChaos().coins(), coins());
+        assertNoCoinItems();
     }
 
     @Test
@@ -162,7 +173,8 @@ public class ChallengerMissionClaimTest {
         assertTrue(sent.isEmpty());
         assertNull(chr.getQuestManager().getQuestById(ZAKUM_CHAOS_MISSION));
         assertEquals(0, points());
-        assertNothingGiven(0);
+        assertEquals(0, coins());
+        assertNoCoinItems();
         assertFalse("not a boss mission quest", ChallengerMissions.claim(character(1, DEFEAT_ZAKUM_CHAOS),
                 DEFEAT_ZAKUM_CHAOS));
     }
@@ -175,7 +187,8 @@ public class ChallengerMissionClaimTest {
         Char again = character(1, DEFEAT_ZAKUM_CHAOS, ZAKUM_CHAOS_MISSION);
         assertFalse(ChallengerMissions.claim(again, ZAKUM_CHAOS_MISSION));
         assertEquals(zakumChaos().points(), points());
-        assertNothingGiven(1);
+        assertEquals(zakumChaos().coins(), coins());
+        assertNoCoinItems();
     }
 
     @Test
@@ -185,7 +198,8 @@ public class ChallengerMissionClaimTest {
         assertFalse(ChallengerMissions.claim(alt, ZAKUM_CHAOS_MISSION));
         assertTrue(alt.getQuestManager().hasQuestCompleted(ZAKUM_CHAOS_MISSION));
         assertEquals(zakumChaos().points(), points());
-        assertNothingGiven(1);
+        assertEquals(zakumChaos().coins(), coins());
+        assertNoCoinItems();
     }
 
     @Test

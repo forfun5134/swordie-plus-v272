@@ -3,7 +3,8 @@
 # kind level: key = the level reached. kind boss: key = the boss and difficulty the clear
 # monster names (BossFirstClearModule, boss-clear-mobs.tsv; killed alone, or in a party of one, outside practice), also =
 # harder ones that count for it, quest = the mission quest, done = its "[Challenger] Defeat ..." quest.
-# kind weekly: one of the three a week (reset Wednesday 00:00 UTC), key = what is counted, also = how many.
+# kind weekly: one of the three a week (reset Wednesday, in the server's reset time zone), key = what is counted,
+# also = how many.
 # kind seasonal: key = the condition, also = its amount (ChallengerGoals; ability_line and genesis not tracked yet,
 # job_nodes_30 / boost_nodes_60 are V Matrix skill and boost nodes); the emblem and
 # secondary Legendary rows give 1,500 coins in a Heroic world and 1,000 in an Interactive one, the Unique+ Bonus

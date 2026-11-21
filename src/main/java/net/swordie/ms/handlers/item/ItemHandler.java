@@ -136,6 +136,11 @@ public class ItemHandler {
             chr.dispose();
             return;
         }
+        if (itemId == net.swordie.ms.client.character.challenger.ChallengerPass.EXP_PASS_ITEM
+                || itemId == net.swordie.ms.client.character.challenger.ChallengerPass.PREMIUM_PASS_ITEM) {
+            net.swordie.ms.client.character.challenger.ChallengerPass.useCashPass(chr, item);
+            return;
+        }
         if (BypassKeys.isBypassKey(itemInfo)) {
             int equipSlot = inPacket.decodeInt(); // the equip slot the key was dragged onto
             BypassKeys.UseResult result = BypassKeys.use(chr, itemInfo, equipSlot);
@@ -923,7 +928,7 @@ public class ItemHandler {
         int itemId = inPacket.decodeInt();
         int quantity = inPacket.decodeInt();
         ItemInfo info = ItemData.getItemInfoByID(itemId);
-        if (quantity != 1 || info == null || info.getIncHonorExp() <= 0) {
+        if (quantity < 1 || info == null || info.getIncHonorExp() <= 0) {
             return;
         }
         boolean locked = CharacterMutation.lockMutable(chr);
@@ -933,7 +938,7 @@ public class ItemHandler {
                     || item.getDateExpire() != null && item.getDateExpire().isExpired()) {
                 return;
             }
-            int honorExp = info.getIncHonorExp();
+            int honorExp = (int) Math.min(Integer.MAX_VALUE, (long) info.getIncHonorExp() * quantity);
             chr.addHonorExp(honorExp);
             chr.consumeItem(item, quantity, false);
             HyperBlink.onItemUsed(chr, itemId);

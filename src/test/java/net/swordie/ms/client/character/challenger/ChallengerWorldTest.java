@@ -2,6 +2,7 @@ package net.swordie.ms.client.character.challenger;
 
 import net.swordie.ms.client.character.AccountLedger;
 import net.swordie.ms.client.character.BossFirstClearModule;
+import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.avatar.AvatarData;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
@@ -9,6 +10,9 @@ import net.swordie.ms.client.character.WzXml;
 import net.swordie.ms.client.character.challenger.ChallengerLeap.Facts;
 import net.swordie.ms.client.character.challenger.ChallengerMissions.Mission;
 import net.swordie.ms.client.character.challenger.ChallengerMissions.Tier;
+import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.enums.BossCooldown;
 import net.swordie.ms.world.WorldType;
 import org.junit.Test;
 import org.w3c.dom.Element;
@@ -16,6 +20,7 @@ import org.w3c.dom.Element;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -84,6 +89,42 @@ public class ChallengerWorldTest {
         assertEquals(3600, due.stream().mapToInt(Mission::coins).sum());
         assertTrue(ChallengerMissions.levelMissions(200, 259).isEmpty());
         assertEquals(31, ChallengerMissions.levelMissions(0, 300).size());
+    }
+
+    @Test
+    public void aPaidLevelMissionWritesItsWindowRow() {
+        Map<String, Integer> paid = new HashMap<>();
+        AccountLedger old = ChallengerMissions.useLedger(new AccountLedger() {
+            @Override
+            public int read(int accId, String kind, String key, String period) {
+                return paid.getOrDefault(accId + "/" + key, NONE);
+            }
+
+            @Override
+            public boolean write(int accId, String kind, String key, String period, int amount) {
+                return paid.putIfAbsent(accId + "/" + key, amount) == null;
+            }
+        });
+        try {
+            paid.put("3/s4:m:506060", 1);
+            paid.put("3/s4:points", 700);
+            Char chr = new Char();
+            chr.setAvatarData(new AvatarData());
+            chr.getAvatarData().setCharacterStat(new CharacterStat(true));
+            chr.getAvatarData().getCharacterStat().setLevel(272);
+            chr.setId(1000001);
+            chr.setAccount(new Account(3, 52));
+            chr.setQuestManager(new QuestManager(chr));
+
+            ChallengerMissions.syncMainMissions(chr, season());
+
+            Quest row = chr.getQuestManager().getQuestById(ChallengerMissions.MAIN_MISSION_RECORD);
+            assertNotNull(row);
+            assertEquals("1", row.getProperty("272"));
+            assertEquals("700", row.getProperty("point"));
+        } finally {
+            ChallengerMissions.useLedger(old);
+        }
     }
 
     @Test

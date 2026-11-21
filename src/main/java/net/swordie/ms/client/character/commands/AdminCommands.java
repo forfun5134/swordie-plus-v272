@@ -1068,7 +1068,12 @@ public class AdminCommands {
     @Command(names = {"leveluntil", "levelupuntil", "leveltill", "leveluptill"}, requiredType = Tester)
     public static class LevelUntil extends AdminCommand {
         public static void execute(Char chr, String[] args) {
+            int old = chr.getLevel();
             chr.jumpToLevel(Integer.parseInt(args[1]));
+            if (chr.getLevel() > old) {
+                // a real level-up's hooks: Burning gifts, Challenger missions and their coins, Beyond steps
+                net.swordie.ms.events.Events.onLevelUp(chr, old, chr.getLevel(), false);
+            }
         }
     }
 

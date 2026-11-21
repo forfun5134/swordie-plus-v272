@@ -91,11 +91,13 @@ public final class PlusGiftBoxes {
                             + " or level up to get it.");
                     return;
                 }
+                // the box goes in first: a marker written first would block the retry when the add fails
+                chr.addItemToInventory(item);
                 if (!SwordieCoinRewards.store(accId, KIND, key, SwordieCoinRewards.EVER, 1)) {
+                    net.swordie.ms.client.character.modules.InventoryModule.removeItem(chr, box, 1);
                     return;
                 }
                 done.add(box);
-                chr.addItemToInventory(item);
                 chr.chatMessage("You received a Plus Gift Box <Stage " + (indexOf(box) + 1) + ">. Double-click it to"
                         + " open it.");
             } catch (Exception e) {
