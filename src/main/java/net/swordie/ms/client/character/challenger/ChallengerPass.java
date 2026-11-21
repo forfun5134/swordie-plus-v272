@@ -14,11 +14,11 @@ import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.ResetClock;
+import net.swordie.ms.world.eventlist.EventList;
 
 import java.time.DayOfWeek;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -63,6 +63,15 @@ public final class ChallengerPass {
     private static final int BUTTON_BUY_PREMIUM = 4000;
 
     private static final DateTimeFormatter WEEK = DateTimeFormatter.ofPattern("yy/MM/dd");
+    private static final DateTimeFormatter EVENT_DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
+    /** Event List 1/1: Challenger Pass, Lv. 260+ characters, 202611111400 to 202702092359 (server time). */
+    private static final int EVENT_CATEGORY = 1;
+    private static final int EVENT_ID = 1;
+    private static final int MIN_LEVEL = 260;
+    /** The entry's period, parsed once (blank/null when the entry has no bound). */
+    private static volatile String cachedPeriod;
+    private static volatile LocalDateTime cachedStart;
+    private static volatile LocalDateTime cachedEnd;
 
     private static final String[] PROGRESS_KEYS = {"da", "ed", "mp", "wb", "m0",
             "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "c10", "c11"};
@@ -77,11 +86,17 @@ public final class ChallengerPass {
     }
 
     public static void start(Char chr) {
+        if (!eligible(chr)) {
+            return;
+        }
         ensure(chr);
         open(chr);
     }
 
     public static void open(Char chr) {
+        if (!eligible(chr)) {
+            return;
+        }
         ensure(chr);
         sync(chr);
         chr.write(FieldPacket.openUI(WINDOW));
@@ -89,7 +104,7 @@ public final class ChallengerPass {
 
     /** Channel entries re-send the records whole, as the client drops them on the new connection. */
     public static void sync(Char chr) {
-        if (chr.getQuestManager() == null || !ChallengerWorld.isChallenger(chr)) {
+        if (chr.getQuestManager() == null || !eligible(chr)) {
             return;
         }
         // every Challenger character has the pass record, so the Cash Shop's CheckQuest (506175) is satisfied even
@@ -112,7 +127,7 @@ public final class ChallengerPass {
      * in the client's quest list from the first login, not only after a relog.
      */
     public static void prepare(Char chr) {
-        if (chr.getQuestManager() == null || !ChallengerWorld.isChallenger(chr)) {
+        if (chr.getQuestManager() == null || !eligible(chr)) {
             return;
         }
         ensure(chr);
@@ -139,7 +154,7 @@ public final class ChallengerPass {
 
     /** A click in window 1800: reward claims, Claim All and the track purchases. */
     public static void onButton(Char chr, int ui, int button) {
-        if (ui != WINDOW || !started(chr)) {
+        if (ui != WINDOW || !started(chr) || !eligible(chr)) {
             return;
         }
         if (button == BUTTON_CLAIM_ALL) {
@@ -188,7 +203,7 @@ public final class ChallengerPass {
             return;
         }
         Char chr = credited.get(0);
-        if (!started(chr) || !ChallengerWorld.isChallenger(chr)
+        if (!started(chr) || !eligible(chr)
                 || Math.abs(chr.getLevel() - mob.getLevel()) > NEAR_LEVEL) {
             return;
         }
@@ -225,6 +240,9 @@ public final class ChallengerPass {
     }
 
     private static boolean claimInternal(Char chr, Reward reward) {
+        if (!eligible(chr)) {
+            return false;
+        }
         int trackRecord = switch (reward.track()) {
             case "exp" -> EXP_RECORD;
             case "premium" -> PREMIUM_RECORD;
@@ -238,10 +256,11 @@ public final class ChallengerPass {
         if (lv < reward.level() || "1".equals(claimed)) {
             return false;
         }
+        // the marker first: a gift box that fails to save must not leave the reward claimable again
+        set(chr, trackRecord, "r" + reward.level(), "1");
         EventGifts.give(chr, reward.item(), reward.count(),
                 String.format("Challenger Pass Lv.%d %s reward", reward.level(),
                         reward.track().equals("normal") ? "" : reward.track() + " "));
-        set(chr, trackRecord, "r" + reward.level(), "1");
         return true;
     }
 
@@ -404,6 +423,31 @@ public final class ChallengerPass {
 
     private static String weekKey() {
         return ResetClock.weekStart(DayOfWeek.WEDNESDAY).format(WEEK);
+    }
+
+    /**
+     * Whether the pass runs for this character: a Challenger World character at Lv. 260+ (Event List 1/1), inside the
+     * entry's period. A missing entry closes the pass, as it does for every event window.
+     */
+    static boolean eligible(Char chr) {
+        return ChallengerWorld.isChallenger(chr) && chr.getLevel() >= MIN_LEVEL && inPeriod();
+    }
+
+    /** The Event List entry's period in the server's time zone; closed without the entry. */
+    static boolean inPeriod() {
+        EventList.Entry entry = EventList.find(EVENT_CATEGORY, EVENT_ID);
+        if (entry == null) {
+            return false;
+        }
+        String key = entry.start() + "|" + entry.end();
+        if (!key.equals(cachedPeriod)) {
+            // parsed once per entry: this runs on the kill path, next to every near-level mob that dies
+            cachedStart = entry.start().isBlank() ? null : LocalDateTime.parse(entry.start(), EVENT_DATE);
+            cachedEnd = entry.end().isBlank() ? null : LocalDateTime.parse(entry.end(), EVENT_DATE).plusMinutes(1);
+            cachedPeriod = key;
+        }
+        LocalDateTime now = ChallengerSeason.now();
+        return (cachedStart == null || !now.isBefore(cachedStart)) && (cachedEnd == null || now.isBefore(cachedEnd));
     }
 
     private static void ensure(Char chr) {
