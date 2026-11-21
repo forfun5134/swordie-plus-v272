@@ -11,10 +11,12 @@ import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.BurningCounts;
 import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.MaxSlotsModule;
 import net.swordie.ms.client.character.keys.CustomKeyRecords;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.JobConstants;
+import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.LoginType;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.util.FileTime;
@@ -658,7 +660,8 @@ public class Login {
         }
 
         int worldSlots = leapWorld ? leapWorldSlots(chars.size()) : ChallengerWorld.characterSlots(worldId); // GMS: 5 in a Challenger World
-        int slots = worldSlots < 0 ? ServerConstants.MAX_CHARACTERS : worldSlots;
+        int slots = worldSlots < 0
+                ? MaxSlotsModule.characterSlots(user, ServerFeatures.forWorld(worldId), chars.size()) : worldSlots;
         encodeCharacterSlots(outPacket, slots);
         outPacket.encodeByte(true); // unknown flag
         outPacket.encodeByte(false); // character removed from the deletion queue
