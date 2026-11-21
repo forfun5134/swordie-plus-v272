@@ -148,7 +148,7 @@ public final class ChallengerMissions {
             return null;
         }
         ChallengerSeason season = ChallengerSeason.current();
-        return season != null && season.isRunning(ChallengerSeason.nowUtc()) ? season : null;
+        return season != null && season.isRunning(ChallengerSeason.now()) ? season : null;
     }
 
     public static void onLogin(Char chr) {

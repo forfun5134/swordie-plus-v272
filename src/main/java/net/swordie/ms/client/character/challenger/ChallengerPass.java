@@ -403,8 +403,7 @@ public final class ChallengerPass {
     }
 
     private static String weekKey() {
-        return LocalDate.now(ResetClock.DEFAULT_ZONE)
-                .with(TemporalAdjusters.previousOrSame(DayOfWeek.WEDNESDAY)).format(WEEK);
+        return ResetClock.weekStart(DayOfWeek.WEDNESDAY).format(WEEK);
     }
 
     private static void ensure(Char chr) {

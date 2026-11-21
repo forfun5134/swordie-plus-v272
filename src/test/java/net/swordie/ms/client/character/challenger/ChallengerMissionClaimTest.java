@@ -76,7 +76,7 @@ public class ChallengerMissionClaimTest {
         world = mockStatic(ChallengerWorld.class);
         world.when(() -> ChallengerWorld.isChallenger(any(Char.class))).thenReturn(true);
         season = mockStatic(ChallengerSeason.class, Mockito.CALLS_REAL_METHODS);
-        LocalDateTime now = ChallengerSeason.nowUtc();
+        LocalDateTime now = ChallengerSeason.now();
         season.when(ChallengerSeason::current).thenReturn(new ChallengerSeason(SEASON, now.minusDays(1),
                 now.plusDays(1), now.minusDays(1), now.plusDays(1), 5, 64));
         gifts = mockStatic(EventGifts.class);

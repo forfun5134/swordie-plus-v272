@@ -90,7 +90,7 @@ public final class ChallengerLeap {
         Account to = target == NO_LEAP || user == null ? null : user.getAccountByWorldId(target);
         boolean leaptAlready = to != null && to.getCharacters().stream().anyMatch(ChallengerLeap::hasLeapt);
         boolean targetFull = to != null && to.getCharacters().size() >= ServerConstants.MAX_CHARACTERS;
-        return new Facts(ChallengerWorld.isChallenger(settings), ChallengerSeason.current(), ChallengerSeason.nowUtc(),
+        return new Facts(ChallengerWorld.isChallenger(settings), ChallengerSeason.current(), ChallengerSeason.now(),
                 target, ChallengerWorld.typeOf(acc.getWorldId()),
                 target == NO_LEAP ? null : ChallengerWorld.typeOf(target),
                 target != NO_LEAP && ChallengerWorld.isChallengerWorld(target), chr.isOnline(),
@@ -178,7 +178,7 @@ public final class ChallengerLeap {
             return null;
         }
         ChallengerSeason season = ChallengerSeason.current();
-        LocalDateTime end = ChallengerSeason.nowUtc().isAfter(season.end()) ? season.leapEnd() : season.end();
+        LocalDateTime end = ChallengerSeason.now().isAfter(season.end()) ? season.leapEnd() : season.end();
         return end.format(PERIOD_END);
     }
 
@@ -197,7 +197,7 @@ public final class ChallengerLeap {
         }
         FeatureValues settings = ServerFeatures.forCharacter(chr);
         ChallengerSeason season = ChallengerSeason.current();
-        if (!ChallengerWorld.isChallenger(settings) || season == null || !season.isLeapOpen(ChallengerSeason.nowUtc())) {
+        if (!ChallengerWorld.isChallenger(settings) || season == null || !season.isLeapOpen(ChallengerSeason.now())) {
             return NO_LEAP;
         }
         return settings.getInt(ServerFeatures.Feature.CHALLENGER_LEAP_WORLD);

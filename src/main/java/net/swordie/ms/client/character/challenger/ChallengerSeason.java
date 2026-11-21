@@ -1,15 +1,15 @@
 package net.swordie.ms.client.character.challenger;
 
 import net.swordie.ms.ServerSettings;
+import net.swordie.ms.util.ResetClock;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.function.UnaryOperator;
 
-/** The Challenger World season: the event.challenger.* settings (UTC). */
+/** The Challenger World season: the event.challenger.* settings, wall times in the server's reset zone. */
 public record ChallengerSeason(int number, LocalDateTime start, LocalDateTime end, LocalDateTime leapStart,
                                LocalDateTime leapEnd, int maxCharacters, int inventorySlots) {
 
@@ -44,8 +44,9 @@ public record ChallengerSeason(int number, LocalDateTime start, LocalDateTime en
         return LocalDateTime.parse(need(settings, key));
     }
 
-    public static LocalDateTime nowUtc() {
-        return LocalDateTime.now(ZoneOffset.UTC);
+    /** @return now, as the event windows read it: the server's reset zone (the one zone events use) */
+    public static LocalDateTime now() {
+        return ResetClock.now().toLocalDateTime();
     }
 
     public boolean isRunning(LocalDateTime now) {
