@@ -1,6 +1,7 @@
 package net.swordie.ms.scripts;
 
 import net.swordie.ms.client.character.items.GrowthPotions;
+import net.swordie.ms.client.character.items.ItemBoxRewards;
 import net.swordie.ms.client.character.skills.vmatrix.NodestoneModule;
 import org.junit.Test;
 import org.python.util.PythonInterpreter;
@@ -9,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
 
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -25,6 +27,13 @@ public class EventRewardItemScriptsTest {
             2832463  // Permanent Vargr Mount Coupon: ItemInfo.ridingSkillID
     );
 
+    /** Handled by a row in resources/item-box-rewards.tsv, not a script. */
+    private static final Set<Integer> DATA_ROW = Set.of(
+            2638218, // 1-of-3 Event Ring Selector Coupon
+            2832486, // Magic Fireplace Coupon
+            2832487  // Antique Bed Coupon
+    );
+
     private static final int[] REWARD_ITEMS = {
             2631527, 2634982, 2637170, 2832263, 2832284, 2832285,
             2638180, 2638218, 2638457, 2639250, 2639826, 2639829,
@@ -36,6 +45,10 @@ public class EventRewardItemScriptsTest {
     @Test
     public void everyRewardItemHasAScriptOrANativeHandler() {
         for (int itemId : REWARD_ITEMS) {
+            if (DATA_ROW.contains(itemId)) {
+                assertNotNull(itemId + " has no item-box-rewards row", ItemBoxRewards.get(itemId));
+                continue;
+            }
             Path script = Path.of("scripts", "item", "consume_" + itemId + ".py");
             boolean nativeHandler = NATIVE.contains(itemId);
             assertTrue(itemId + " has neither " + script + " nor a native handler", nativeHandler || Files.isRegularFile(script));
