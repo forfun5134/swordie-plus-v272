@@ -12,6 +12,7 @@ import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.items.ItemRental;
 import net.swordie.ms.client.character.ultima.UltimaReport;
+import net.swordie.ms.client.character.ultima.UltimaTraining;
 import net.swordie.ms.client.character.HeroicMonsterCollection;
 import net.swordie.ms.client.character.RewardPointWallet;
 import net.swordie.ms.client.jobs.adventurer.pirate.Jett;
@@ -116,6 +117,7 @@ public class UserHandler {
         NewRecruitMissions.onButton(chr, ui, button);
         ChallengerPass.onButton(chr, ui, button);
         UltimaReport.onButton(chr, ui, button);
+        UltimaTraining.onButton(chr, ui, button);
     }
 
     @Handler(op = InHeader.TEMPORARY_SKILL_BAR_LOADOUT_REQUEST)

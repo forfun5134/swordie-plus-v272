@@ -71,6 +71,7 @@ public final class UltimaEvent {
         for (int record : RECORDS) {
             resend(chr, record);
         }
+        UltimaTraining.sync(chr);
     }
 
     /** @return whether this character finished the Operation Ultima story quest, which shows the sub-entries */
