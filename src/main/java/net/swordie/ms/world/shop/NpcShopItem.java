@@ -289,7 +289,7 @@ public class NpcShopItem {
     }
 
     public FileTime getSellEnd() {
-        if (sellStart == null) {
+        if (sellEnd == null) {
             return FileTime.fromType(FileTime.Type.MAX_TIME);
         }
         return sellEnd;

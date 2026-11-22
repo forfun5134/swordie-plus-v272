@@ -51,4 +51,25 @@ public class ShopItemGoldenTest {
         assertTrue("price bytes missing: " + hex, hex.contains("005ED0B200000000"));
         assertEquals(3_000_000_000L, item.getPrice());
     }
+
+    /**
+     * A row with no sell window in the database carries a null date; the client wants the zero/max sentinels, and
+     * the end date must not follow the start date's state.
+     */
+    @Test
+    public void aRowWithNoSellWindowReadsAsAlwaysOpen() {
+        NpcShopItem item = new NpcShopItem();
+        item.setSellStart(null);
+        item.setSellEnd(null);
+        assertEquals(net.swordie.ms.util.FileTime.fromType(net.swordie.ms.util.FileTime.Type.ZERO_TIME),
+                item.getSellStart());
+        assertEquals(net.swordie.ms.util.FileTime.fromType(net.swordie.ms.util.FileTime.Type.MAX_TIME),
+                item.getSellEnd());
+
+        NpcShopItem openEnded = new NpcShopItem();
+        openEnded.setSellStart(net.swordie.ms.util.FileTime.fromDate(java.time.LocalDateTime.of(2026, 11, 11, 0, 0)));
+        openEnded.setSellEnd(null);
+        assertEquals(net.swordie.ms.util.FileTime.fromType(net.swordie.ms.util.FileTime.Type.MAX_TIME),
+                openEnded.getSellEnd());
+    }
 }
