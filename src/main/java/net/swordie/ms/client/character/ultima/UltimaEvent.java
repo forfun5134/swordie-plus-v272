@@ -35,12 +35,13 @@ public final class UltimaEvent {
     static final int SUPPLY_COUPON_RECORD = 600527;
     static final int SUPPLY_CLAIM_RECORD = 600528;
     static final int SUPPLY_CLAIM_RECORD_2 = 600529;
+    static final int ARCHIVE_RECORD = 600530;
     static final int TRAINING_RECORD = 600550;
     static final int RELIC_RECORD = 600552;
     static final int RELIC_TOGGLE_RECORD = 103122;
 
     private static final int[] RECORDS = {SUPPLY_COUPON_RECORD, SUPPLY_CLAIM_RECORD, SUPPLY_CLAIM_RECORD_2,
-            TRAINING_RECORD, RELIC_RECORD, RELIC_TOGGLE_RECORD};
+            ARCHIVE_RECORD, TRAINING_RECORD, RELIC_RECORD, RELIC_TOGGLE_RECORD};
 
     private static final DateTimeFormatter EVENT_DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
     /** Event List 4/1 (Ultima Report): the entry whose period the sub-events share. */
@@ -60,6 +61,10 @@ public final class UltimaEvent {
         if (window != REPORT) {
             chr.write(FieldPacket.openUI(REPORT));
         }
+        if (window == ARCHIVE) {
+            // the row buttons are drawn from 600530 at open, so their states must be current before the window is sent
+            UltimaArchive.refresh(chr);
+        }
         chr.write(FieldPacket.openUI(window));
     }
 
@@ -71,6 +76,7 @@ public final class UltimaEvent {
         for (int record : RECORDS) {
             resend(chr, record);
         }
+        UltimaArchive.sync(chr);
         UltimaTraining.sync(chr);
     }
 

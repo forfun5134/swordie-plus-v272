@@ -15,7 +15,9 @@ import java.util.function.Supplier;
  *
  * <p>Records, named after the label that reads them (UI.wz 2606UltimaStepUp): 600526 aPass (attendPass), 600527 coupon
  * (expCoupon), 600528 keys 1..35 and 600529 keys 36..60 (getReward1..60's showBy), 600530 viewCnt (archiveViewCnt),
- * 600531 wPass (skillPass), 600534 point (eventCoin) and 506005 sp1/sp2 (the Training Report's card counts).
+ * 600531 wPass (skillPass), 600534 point (eventCoin) and 506005 sp1/sp2 (the Training Report's card counts). 600530
+ * also holds the archive's row and reward states; {@link UltimaArchive} writes viewCnt, this class only reads the
+ * ladder back ({@link #claimedSteps}).
  *
  * <p>Ladder rewards and counts are resources/data/ultima-supplies-272.tsv, read from the window's own itemslots.
  */
@@ -37,7 +39,7 @@ public final class UltimaReport {
     static final int COUPON_RECORD = 600527;        // keys coupon, couponMax
     static final int LADDER_RECORD = 600528;        // ladder keys 1..35
     static final int LADDER_RECORD_2 = 600529;      // ladder keys 36..60
-    static final int VIEW_COUNT_RECORD = 600530;    // key viewCnt, the archive's claim counter
+    static final int VIEW_COUNT_RECORD = 600530;    // key viewCnt, the archive's viewed-record counter
     static final int DEFENCE_PASS_RECORD = 600531;  // key wPass
     static final int CREDIT_RECORD = 600534;        // key point, the Alliance Credits
     static final int TRAINING_RECORD = 506005;      // keys sp1, sp2
@@ -141,11 +143,22 @@ public final class UltimaReport {
         }
         // the marker first: a gift box that fails to save must not leave the reward claimable again
         set(chr, record(supply.level()), String.valueOf(supply.level()), CLAIMED);
-        // the archive's helpBox: "Claim from the Supply Report 5 times to view" (and every 5 up to 60)
-        set(chr, VIEW_COUNT_RECORD, "viewCnt", String.valueOf(intValue(chr, VIEW_COUNT_RECORD, "viewCnt") + 1));
+        // the archive's rows open every fifth claim (UltimaArchive.refresh): 5, 10, ... 60
+        UltimaArchive.refresh(chr);
         EventGifts.give(chr, supply.item(), supply.count(),
                 String.format("Operation Ultima Supply Report step %d", supply.level()));
         return true;
+    }
+
+    /** @return how many of the 60 ladder steps were claimed, which is what the archive's rows count */
+    static int claimedSteps(Char chr) {
+        int claimed = 0;
+        for (int step = 1; step <= LAST_STEP; step++) {
+            if (CLAIMED.equals(keyValue(chr, record(step), String.valueOf(step)))) {
+                claimed++;
+            }
+        }
+        return claimed;
     }
 
     /** @return the coupons the character still has stored (600527 coupon) */

@@ -1,0 +1,19 @@
+# Operation Ultima Ultima Archive, window 1797 (UIWindowEvent3.img/2606UltimaArchive).
+# The twelve rows (buttons 2000..2011) are view milestones, not rewards: each opens on the Supply Report's 5n-th
+# claim (the locked row's own helpBox: "Claim from the Supply Report #c5n# #ctimes to view#") and viewing it only
+# advances 600530 viewCnt. They give no item.
+# The six rows below are the six reward tiers (buttons 6001..6006): the tier's claim button is 6000+tier. The window's
+# six itemslots sit under those six buttons, and its twelve status dots stand in six pairs, dots 2k-1 and 2k over
+# reward k, lighting at viewCnt >= 1..12, so tier k opens at 2k views.
+# item is the tier's itemslot itemID under the button (itemslot:k, id 5000+k-1). Each itemslot also carries
+# itemIDRtPath DailyAttend_2026_06/item2/k/id; that img is not in this client (UI.wz has no DailyAttend_2026_06), so
+# the itemID is the item the window can show, and the same reading the Supply Report table already uses.
+# count: the itemslots have no itemCount and no itemCountRtPath (the Supply Report's slots do), so the client draws
+# no quantity; 1 is the quantity shown.
+tier	item	count
+1	2637168	1
+2	2632290	1
+3	2831743	1
+4	2638457	1
+5	2637656	1
+6	2637656	1

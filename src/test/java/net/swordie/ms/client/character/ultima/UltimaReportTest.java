@@ -131,15 +131,22 @@ public class UltimaReportTest {
     }
 
     @Test
-    public void aClaimIncreasesTheViewCount() {
+    public void theFifthClaimOpensTheFirstArchiveRow() {
         Char chr = player();
-        set(chr, LADDER, "2", "1");
-        set(chr, VIEW_COUNT, "viewCnt", "4");
+        for (int step = 1; step <= 5; step++) {
+            set(chr, LADDER, String.valueOf(step), "1");
+        }
+        set(chr, VIEW_COUNT, "viewCnt", "0");
 
-        UltimaReport.claimStep(chr, 2);
+        for (int step = 1; step <= 5; step++) {
+            UltimaReport.claimStep(chr, step);
+        }
 
-        // the archive's helpBox: "Claim from the Supply Report 5 times to view"
-        assertEquals("5", get(chr, VIEW_COUNT, "viewCnt"));
+        // 600530 viewCnt counts the archive's viewed records (the window lights twelve dots at >= 1..12), so a supply
+        // claim must not move it; the claim opens the archive's first row instead
+        assertEquals("0", get(chr, VIEW_COUNT, "viewCnt"));
+        assertEquals(1, UltimaArchive.rowState(chr, 1));
+        assertEquals(0, UltimaArchive.rowState(chr, 2));
     }
 
     @Test
