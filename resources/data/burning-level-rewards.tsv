@@ -2,8 +2,10 @@
 # level, once per account. reward: an item id, or sol_erda (Sol Erda, HexaModule.addSolErda). The Hyper Burning MAX rows
 # are the gift window's steps (UI.wz UIWindowEvent.img HyperStepup/QuanahBurning, the same in both): every level's items
 # and counts, with slot = its qrexKey's last digit.
-# Left out: the region symbols at Lv. 10 (given only after their symbol quest) and the event page's rewards without a
-# clear item or amount (plans/v272/events-272.md).
+# Left out: the region symbols at Lv. 10 (given only after their symbol quest), the event page's rewards without a
+# clear item or amount (plans/v272/events-272.md), and the window's symbols past Lv. 200 (Chu Chu .. Esfera at 210-235,
+# the Lv. 5 Sacred Symbol at 260): GMS holds them back behind a quest no data names (its Lv. 211 Take All, 11-12
+# 00:44:28.947, gave 102-104 but not the Chu Chu symbol 101 with A Greater Power done).
 # slot: the hyper gift window's place (Event List -> Hyper Burning MAX): 0 the creation support gift (button 0, quest
 # 101243), else the item's place in its level's menu, its qrexKey's last digit in UI.wz UIWindowEvent.img
 # QuanahBurning/step (record 600941) and HyperStepup/step (record 600194): Lv. 200 001-004, Lv. 210 101-104,
@@ -43,22 +45,17 @@ hyper	200	1712001	1	1	1466	Arcane Symbol: Vanishing Journey
 hyper	200	2631527	40	2		Experience Nodestone
 hyper	200	2439429	1	3		Trait Boost Potion
 hyper	200	2637998	1	4		Burning Boss Accessory Box
-hyper	210	1712002	1	1		Arcane Symbol: Chu Chu Island
 hyper	210	2631527	40	2		Experience Nodestone
 hyper	210	2632823	1	3		1-of-3 Event Ring Selector Coupon
 hyper	210	2710041	40	4		Event Ring Exclusive Solid Cube
 hyper	215	2631527	40	1		Experience Nodestone
 hyper	215	2048768	100	2		Karma Black Rebirth Flame
-hyper	220	1712003	1	1		Arcane Symbol: Lachelein
 hyper	220	2832263	1	2		Dominator Pendant Box
-hyper	225	1712004	1	1		Arcane Symbol: Arcana
 hyper	225	2631527	40	2		Experience Nodestone
 hyper	225	2637170	1	3		Miracle Circulator x10 Coupon
-hyper	230	1712005	1	1		Arcane Symbol: Morass
 hyper	230	2631527	40	2		Experience Nodestone
 hyper	230	2634983	1	3		Hyper Burning Outfit Set Coupon
 hyper	230	2637167	1	4		Abyss Hunter Ring Coupon
-hyper	235	1712006	1	1		Arcane Symbol: Esfera
 hyper	235	2631527	40	2		Experience Nodestone
 hyper	235	2630437	400	3		Arcane Symbol Selector Coupon
 hyper	240	2631527	40	1		Experience Nodestone
@@ -71,4 +68,3 @@ hyper	255	2630437	400	1		Arcane Symbol Selector Coupon
 hyper	255	2631527	40	2		Experience Nodestone
 hyper	260	2636375	100	1		Sacred Symbol Selector Coupon
 hyper	260	1143407	1	2		HYPER BURNING MAX
-hyper	260	1713000	1	3		Symbol (Lv. 5)
