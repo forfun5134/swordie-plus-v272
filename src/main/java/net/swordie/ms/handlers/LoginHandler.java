@@ -686,7 +686,7 @@ public class LoginHandler {
             code = CharNameResult.Unavailable_Invalid;
         } else if (charDao.getByNameAndWorld(name, c.getWorldId()) != null) {
             code = CharNameResult.Unavailable_InUse;
-        } else if (acc.getCharacters().size() >= ServerConstants.MAX_CHARACTERS) {
+        } else if (acc.getCharacters().size() >= Login.creationLimit(c.getUser(), acc.getWorldId())) {
             code = CharNameResult.Unavailable_Invalid;
             c.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage("You are already at the maximum amount of characters on this world.")));
         } else {

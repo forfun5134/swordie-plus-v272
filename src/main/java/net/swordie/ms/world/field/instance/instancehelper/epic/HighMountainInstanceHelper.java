@@ -8,6 +8,8 @@ import net.swordie.ms.connection.packet.UserLocal;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
+import net.swordie.ms.client.character.skills.info.MobAttackInfo;
+import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.connection.packet.field.FieldPacket;
@@ -15,7 +17,9 @@ import net.swordie.ms.connection.packet.MobPool;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.DeathType;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.Position;
+import net.swordie.ms.util.Rect;
 import net.swordie.ms.world.field.ClockPacket;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.Foothold;
@@ -24,7 +28,11 @@ import net.swordie.ms.world.field.fieldeffect.FieldEffect;
 import net.swordie.ms.world.field.instance.Instance;
 import net.swordie.ms.world.field.instance.instancehelper.InstanceHelper;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.LongSupplier;
 import java.util.concurrent.ScheduledFuture;
 
 /**
@@ -63,7 +71,8 @@ public class HighMountainInstanceHelper extends InstanceHelper {
     private static final int MITRA_MORPH = 328;
     private static final int MITRA_BAR_NORMAL = 66;
     private static final int MITRA_BAR_STORY = 65;
-    private static final int[] MITRA_SKILLS_NORMAL = {80003571, 80003572, 80003574, 80003575, 80003578};
+    private static final int SUN_SURGE = 80003572, PROMINENCE = 80003574, SOLAR_FLARE = 80003575;
+    private static final int[] MITRA_SKILLS_NORMAL = {80003571, SUN_SURGE, PROMINENCE, SOLAR_FLARE, 80003578};
     private static final int[] MITRA_SKILLS_STORY = {80003571, 80003582, 80003573, 80003583, 80003584, 80003585};
 
     // Authority
@@ -73,8 +82,22 @@ public class HighMountainInstanceHelper extends InstanceHelper {
     private static final int UNLEASH = 80003578;
     private static final int UNLEASH_SECONDS = 20;
     /** Skill.wz 800035 edCon */
-    private static final Map<Integer, Integer> AUTHORITY_COST = Map.of(80003572, 30, 80003574, 100, 80003575, 150,
+    private static final Map<Integer, Integer> AUTHORITY_COST = Map.of(SUN_SURGE, 30, PROMINENCE, 100, SOLAR_FLARE, 150,
             UNLEASH, 1000);
+    // GMS's cooltimes (Out 2422 after each cast), not Skill.wz's cooltimeMS, which has Sun Surge's and Prominence's swapped
+    private static final Map<Integer, Integer> COOLTIME_MS = Map.of(SUN_SURGE, 300, PROMINENCE, 1000, SOLAR_FLARE, 1000);
+    // Prominence pays when its shot goes out, the others with their hit
+    private static final Set<Integer> PAID_ON_HIT = Set.of(SUN_SURGE, SOLAR_FLARE);
+    private static final Set<Integer> MITRA_ATTACKS = Set.of(SUN_SURGE, PROMINENCE, SOLAR_FLARE);
+    // Skill.wz mobCountEX of the three (the skill loader keeps no mobCountEX)
+    private static final int MITRA_MOB_COUNT = 100;
+    // GMS's hits land past the Skill.wz range; twice it (about its centre) holds all 715 of the Kanna log (271.4)
+    private static final double MITRA_RANGE_SCALE = 2;
+    // Prominence has no range in Skill.wz, its shot crosses the screen: GMS's farthest hit was 1956 x 1080 px away
+    private static final Rect PROMINENCE_REACH = new Rect(-2000, -1100, 2000, 1100);
+    // and its hits came in at most 5 packets per shot, the last 623 ms after it
+    private static final int PROMINENCE_HIT_PACKETS = 5;
+    private static final int PROMINENCE_HIT_MS = 1000;
 
     // Tynos
     private static final int SLAUGHTER_FRAGMENT = 9834357;
@@ -110,6 +133,17 @@ public class HighMountainInstanceHelper extends InstanceHelper {
     private ScheduledFuture stageTimer;
 
     private int authority;
+    private final Map<Integer, ProminenceShot> prominenceShots = new HashMap<>();
+    private LongSupplier clock = System::currentTimeMillis;
+
+    private static final class ProminenceShot {
+        private final long at;
+        private int hitsLeft = PROMINENCE_HIT_PACKETS;
+
+        private ProminenceShot(long at) {
+            this.at = at;
+        }
+    }
 
     private TynosState tynosState = TynosState.NONE;
     private Mob tynos;
@@ -406,8 +440,7 @@ public class HighMountainInstanceHelper extends InstanceHelper {
     /** Tab on Mitra's skill bar (In 1529): into Mitra's form and back */
     public void toggleMorph(Char chr) {
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
-        if (tsm.hasStat(CharacterTemporaryStat.Morph)
-                && tsm.getOption(CharacterTemporaryStat.Morph).nOption == MITRA_MORPH) {
+        if (inMitraForm(tsm)) {
             tsm.removeStat(CharacterTemporaryStat.Morph, false);
             endUnleash(chr);
         } else {
@@ -417,6 +450,11 @@ public class HighMountainInstanceHelper extends InstanceHelper {
             tsm.putCharacterStatValue(CharacterTemporaryStat.Morph, o);
             tsm.sendSetStatPacket();
         }
+    }
+
+    private static boolean inMitraForm(TemporaryStatManager tsm) {
+        return tsm.hasStat(CharacterTemporaryStat.Morph)
+                && tsm.getOption(CharacterTemporaryStat.Morph).nOption == MITRA_MORPH;
     }
 
     private boolean unleashed(Char chr) {
@@ -448,27 +486,126 @@ public class HighMountainInstanceHelper extends InstanceHelper {
         }
     }
 
-    /** @return whether the skill was paid for (or free under Unleash Authority) */
-    private synchronized boolean spendAuthority(Char chr, int skillId) {
+    /** Whether the skill can be paid for now (or is free under Unleash Authority), without paying */
+    private synchronized boolean canSpendAuthority(Char chr, int skillId) {
         Integer cost = AUTHORITY_COST.get(skillId);
         if (story || cost == null || !inStageField(chr)) {
             return false;
         }
-        if (skillId != UNLEASH && unleashed(chr)) {
-            return true;
-        }
-        if (authority < cost) {
+        return skillId != UNLEASH && unleashed(chr) || authority >= cost;
+    }
+
+    /** @return whether the skill was paid for (or free under Unleash Authority) */
+    private synchronized boolean spendAuthority(Char chr, int skillId) {
+        if (!canSpendAuthority(chr, skillId)) {
             return false;
         }
-        authority -= cost;
-        sendAuthority(chr);
+        if (skillId == UNLEASH || !unleashed(chr)) {
+            authority -= AUTHORITY_COST.get(skillId);
+            sendAuthority(chr);
+        }
         return true;
     }
 
+    private boolean castMitraSkill(Char chr, int skillId) {
+        if (!spendAuthority(chr, skillId)) {
+            return false;
+        }
+        chr.write(FieldPacket.bossFieldSkillCooltime(skillId, COOLTIME_MS.get(skillId), true));
+        return true;
+    }
+
+    /** A Prominence hit counts only within its paid shot's window and packet count. */
+    private boolean prominenceHitOpen(Char chr) {
+        ProminenceShot shot = prominenceShots.get(chr.getId());
+        return shot != null && clock.getAsLong() - shot.at <= PROMINENCE_HIT_MS && shot.hitsLeft > 0;
+    }
+
+    private boolean takeProminenceHit(Char chr) {
+        if (!prominenceHitOpen(chr)) {
+            prominenceShots.remove(chr.getId());
+            return false;
+        }
+        prominenceShots.get(chr.getId()).hitsLeft--;
+        return true;
+    }
+
+    private boolean isMitraAttack(Char chr, AttackInfo attackInfo) {
+        return !story && MITRA_ATTACKS.contains(attackInfo.skillId) && inStageField(chr);
+    }
+
+    private Rect reach(Char chr, int skillId, boolean left) {
+        Rect rect;
+        if (skillId == PROMINENCE) {
+            rect = PROMINENCE_REACH;
+        } else {
+            SkillInfo si = SkillData.getSkillInfoById(skillId);
+            rect = si == null ? null : si.getFirstRect();
+            if (rect == null) {
+                return null;
+            }
+            rect = rect.scaleLinear(MITRA_RANGE_SCALE);
+        }
+        Rect around = chr.getRectAround(rect);
+        return left ? around : around.horizontalFlipAround(chr.getPosition().getX());
+    }
+
+    /**
+     * Mitra's skills: Sun Surge and Solar Flare pay with their hit, Prominence's hits need its paid shot. The normal
+     * monsters they hit come without damage (In 278's first list); GMS takes their HP, so those in range, up to the
+     * skill's mob count, get it as their damage. A hit that can't be paid for, or one outside Mitra's form, hits
+     * nothing. Nothing is paid here: onAttackAccepted pays once the attack got past its skill checks.
+     */
     @Override
-    public void onAttack(Char chr, AttackInfo attackInfo) {
-        if (attackInfo != null && attackInfo.skillId != UNLEASH) {
-            spendAuthority(chr, attackInfo.skillId);
+    public synchronized void onAttackTargets(Char chr, AttackInfo attackInfo) {
+        if (!isMitraAttack(chr, attackInfo)) {
+            return;
+        }
+        boolean payable = inMitraForm(chr.getTemporaryStatManager()) && (PAID_ON_HIT.contains(attackInfo.skillId)
+                ? canSpendAuthority(chr, attackInfo.skillId) : prominenceHitOpen(chr));
+        Rect reach = payable ? reach(chr, attackInfo.skillId, attackInfo.left) : null;
+        if (reach == null) {
+            attackInfo.mobAttackInfo.clear();
+            return;
+        }
+        Set<Integer> hit = new HashSet<>(attackInfo.getMobIds());
+        for (MobAttackInfo mai : attackInfo.screenTargets) {
+            if (attackInfo.mobAttackInfo.size() >= MITRA_MOB_COUNT) {
+                break;
+            }
+            Mob mob = chr.getField().getLifeByObjectID(Mob.class, mai.mobId);
+            if (mob == null || mob.isBoss() || mob.getHp() <= 0 || !reach.hasPositionInside(mob.getPosition())
+                    || !hit.add(mai.mobId)) {
+                continue;
+            }
+            mai.fixedDamage = mob.getHp();
+            attackInfo.mobAttackInfo.add(mai);
+        }
+    }
+
+    /**
+     * GMS takes Sun Surge's and Solar Flare's Authority and sends their cooltime with the cast, also for one that hits
+     * nothing (Kanna Dailies Weeklies 3 22:45:10.353: an empty Solar Flare, 350 -> 200 and its 1000 ms cooltime).
+     * An attack that can no longer be paid for loses its hits.
+     */
+    @Override
+    public synchronized void onAttackAccepted(Char chr, AttackInfo attackInfo) {
+        if (!isMitraAttack(chr, attackInfo)) {
+            return;
+        }
+        boolean paid = inMitraForm(chr.getTemporaryStatManager()) && (PAID_ON_HIT.contains(attackInfo.skillId)
+                ? castMitraSkill(chr, attackInfo.skillId) : takeProminenceHit(chr));
+        if (!paid) {
+            attackInfo.mobAttackInfo.clear();
+            attackInfo.totalDamageDealt = 0;
+        }
+    }
+
+    @Override
+    public synchronized void onShootObject(Char chr, int skillId) {
+        if (chr != null && skillId == PROMINENCE && !story && inMitraForm(chr.getTemporaryStatManager())
+                && castMitraSkill(chr, skillId)) {
+            prominenceShots.put(chr.getId(), new ProminenceShot(clock.getAsLong()));
         }
     }
 
@@ -735,11 +872,11 @@ public class HighMountainInstanceHelper extends InstanceHelper {
     public void onChrRemoved(Char chr) {
         super.onChrRemoved(chr);
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
-        if (tsm.hasStat(CharacterTemporaryStat.Morph)
-                && tsm.getOption(CharacterTemporaryStat.Morph).nOption == MITRA_MORPH) {
+        if (inMitraForm(tsm)) {
             tsm.removeStat(CharacterTemporaryStat.Morph, false);
         }
         endUnleash(chr);
+        prominenceShots.remove(chr.getId());
         if (tsm.hasStat(CharacterTemporaryStat.EpicDungeonGauge)) {
             tsm.removeStat(CharacterTemporaryStat.EpicDungeonGauge, false);
         }

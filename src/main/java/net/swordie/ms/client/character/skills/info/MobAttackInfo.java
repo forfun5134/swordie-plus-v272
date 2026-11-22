@@ -53,6 +53,7 @@ public class MobAttackInfo {
     public byte unk214;
     public boolean mobDies;
     public long totalDamage; // total damage on mob
+    public long fixedDamage; // dealt without a damage line (High Mountain's Mitra skills take a normal monster's HP)
     public boolean isBoss;
 
     public MobAttackInfo deepCopy() {
@@ -95,6 +96,7 @@ public class MobAttackInfo {
         mai.rocketRushInfo = rocketRushInfo;
         mai.mobDies = mobDies;
         mai.totalDamage = totalDamage;
+        mai.fixedDamage = fixedDamage;
         return mai;
     }
 }

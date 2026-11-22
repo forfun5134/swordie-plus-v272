@@ -258,14 +258,18 @@ public class ItemConstants {
             32601, // BD
     };
 
-    private static final int TUC_IGNORE_ITEMS[] = {
+    /** Rings without upgrade slots that still take potential: the 272 client's is_tuc_ignore_item (0x140a05ab0). */
+    private static final Set<Integer> TUC_IGNORE_ITEMS = Set.of(
             1113231, // Master Ring SS
-            1114301, // Reboot Vengeful Ring
+            1114301, // Heroic Vengeful Ring
             1114302, // Synergy Ring
-            1114303, // Cosmos Ring
-            1114304, // Reboot Cosmos Ring
-            1114305, // Chaos Ring
-    };
+            1114304, // Heroic Cosmos Ring
+            1114308, // Heroic Tenebris Expedition Ring (Stage 1)
+            1114309, // Heroic Tenebris Expedition Ring (Stage 2)
+            1114310, // Heroic Tenebris Expedition Ring (Stage 3)
+            1114311, // Heroic Tenebris Expedition Ring (Complete)
+            1114323 // Heroic Cosmos Ring
+    );
 
     public static final int NON_KMS_BOSS_SETS[] = {
             127, // Amaterasu
@@ -2427,7 +2431,7 @@ public class ItemConstants {
 
     // is_tuc_ignore_item(int nItemID)
     static boolean isTucIgnoreItem(int itemID) {
-        return (isSecondary(itemID) || isEmblem(itemID) || Arrays.asList(TUC_IGNORE_ITEMS).contains(itemID))
+        return (isSecondary(itemID) || isEmblem(itemID) || TUC_IGNORE_ITEMS.contains(itemID))
                 || isShield(itemID);
     }
 

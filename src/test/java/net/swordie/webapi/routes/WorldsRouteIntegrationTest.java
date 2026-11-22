@@ -85,6 +85,8 @@ public class WorldsRouteIntegrationTest {
     private static final int CHALLENGER_HEROIC = WorldId.Challenger.getVal();
     private static final int LUNA = WorldId.LunaEU.getVal();
     private static final int QUANAH = WorldId.Quanah.getVal();
+    private static final int SCANIA = WorldId.Scania2.getVal();
+    private static final int HYPERION = WorldId.Hyperion.getVal();
     /** No world file and not offered: only an account with a character is in it. */
     private static final int BROA = WorldId.Broa.getVal();
     private static final int UNKNOWN_WORLD = 99;
@@ -272,9 +274,10 @@ public class WorldsRouteIntegrationTest {
     @Test
     public void namesAreTheOfferedOnesNotInUse() throws Exception {
         // Quanah is offered since 0ae2cdc80
-        assertEquals(Map.of("names", List.of(name(LUNA, "Luna"), name(QUANAH, "Quanah"), name(SOLIS, "Solis"),
-                name(CHALLENGER, "Challenger-Interactive"), name(YETI, "Yeti x Pink Bean"),
-                name(CHALLENGER_HEROIC, "Challenger-Heroic"))), route().names(session.admin));
+        assertEquals(Map.of("names", List.of(name(SCANIA, "Scania"), name(LUNA, "Luna"), name(QUANAH, "Quanah"),
+                name(SOLIS, "Solis"), name(CHALLENGER, "Challenger-Interactive"), name(YETI, "Yeti x Pink Bean"),
+                name(CHALLENGER_HEROIC, "Challenger-Heroic"), name(HYPERION, "Hyperion"))),
+                route().names(session.admin));
 
         route().create(SOLIS_HEROIC, session.admin);
 
@@ -566,7 +569,7 @@ public class WorldsRouteIntegrationTest {
         }
         assertEquals("the tab is shown, without actions", List.of(BERA, AURORA, KRONOS),
                 ids(route().list(session.admin)));
-        assertEquals(6, ((List<?>) route().names(session.admin).get("names")).size());
+        assertEquals(8, ((List<?>) route().names(session.admin).get("names")).size());
         assertEquals(registryBefore, registryRows());
     }
 

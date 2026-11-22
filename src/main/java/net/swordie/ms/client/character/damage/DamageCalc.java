@@ -716,7 +716,8 @@ public class DamageCalc {
         var skillId = attackInfo.skillId;
         var slv = attackInfo.slv;
         var si = SkillData.getSkillInfoById(skillId);
-        var mobInfo = attackInfo.mobAttackInfo;
+        // mobs the server dealt a fixed damage to (High Mountain's Mitra skills) were range-checked where they were taken in
+        var mobInfo = attackInfo.mobAttackInfo.stream().filter(mai -> mai.fixedDamage == 0).toList();
 
         var trustDecreased = false;
 
@@ -759,7 +760,7 @@ public class DamageCalc {
 
         var skillAttackCount = getAttackCount(slv, si, attackInfo);
 
-        for (var mai : attackInfo.mobAttackInfo) {
+        for (var mai : mobInfo) {
             if (skillAttackCount != 0 && mai.damages.length > skillAttackCount) {
                 offenseManager.decreaseTrust();
                 log.warn(String.format("[%s] Invalid attack count! Skill: %d, Expected: %d, Actual: %d", chr, skillId, skillAttackCount, mai.damages.length));
@@ -841,6 +842,8 @@ public class DamageCalc {
                 attackCount += notLinkedSi.getValue(SkillStat.attackCount, chr.getSkill(notLinkedSkill).getCurrentLevel());
             }
         }
+
+        attackCount += SkillConstants.getClientExtraHits(skillId);
 
         attackCount *= takeCollidedAtoms(skillId);
 

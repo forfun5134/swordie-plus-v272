@@ -6,10 +6,11 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.function.UnaryOperator;
 
-/** The Challenger World season: the event.challenger.* settings, wall times in the server's reset zone. */
+/** The Challenger World season: the event.challenger.* settings (UTC). */
 public record ChallengerSeason(int number, LocalDateTime start, LocalDateTime end, LocalDateTime leapStart,
                                LocalDateTime leapEnd, int maxCharacters, int inventorySlots) {
 
@@ -44,9 +45,9 @@ public record ChallengerSeason(int number, LocalDateTime start, LocalDateTime en
         return LocalDateTime.parse(need(settings, key));
     }
 
-    /** @return now, as the event windows read it: the server's reset zone (the one zone events use) */
-    public static LocalDateTime now() {
-        return ResetClock.now().toLocalDateTime();
+    /** @return now in UTC, on the server's clock (ResetClock, which tests can pin) */
+    public static LocalDateTime nowUtc() {
+        return LocalDateTime.ofInstant(ResetClock.now().toInstant(), ZoneOffset.UTC);
     }
 
     public boolean isRunning(LocalDateTime now) {

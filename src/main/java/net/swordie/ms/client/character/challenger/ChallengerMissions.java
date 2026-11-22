@@ -148,7 +148,7 @@ public final class ChallengerMissions {
             return null;
         }
         ChallengerSeason season = ChallengerSeason.current();
-        return season != null && season.isRunning(ChallengerSeason.now()) ? season : null;
+        return season != null && season.isRunning(ChallengerSeason.nowUtc()) ? season : null;
     }
 
     public static void onLogin(Char chr) {
@@ -558,7 +558,6 @@ public final class ChallengerMissions {
         if (season == null) {
             return;
         }
-        log.info("Challenger level-up {} {}->{}", chr.getName(), oldLevel, newLevel);
         // every reached level the account was not paid for, not only the range: a level committed by a path that
         // did not pass its old value here still gets its mission, coins and window row
         for (Mission m : missions()) {

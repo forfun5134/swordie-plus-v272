@@ -10,7 +10,8 @@ those pools with a catalog of modern GMS equipment.
 
 - A monster drops equipment of its own bracket: its level ±10 (a level 60 monster drops level 50-70 gear). Armor tiers
   are 10, 20, 40, 60, 80, 100, 110-140 (magician armor also 18, 38, 58, 78); weapons every 10 levels, plus the off-tier
-  magician weapons the research lists (Evil Tale 58, Thorns 55).
+  magician weapons and the wands between the tiers the research lists (Evil Tale 58, Thorns 55, Metal Wand 18 and on).
+- Monsters above level 150 drop the top tier, the level 140 Pensalir and Utgard gear, as GMS does.
 - Equipment drops only when the killer is within 10 levels of the monster.
 - About 1.19% of kills drop one piece at 1x without drop-rate gear (`equip_drop_chance`, 119 per 10,000). The piece is
   picked evenly from the band; the kill's drop rate, drop-rate gear and rune curse then apply as for any drop.

@@ -1,5 +1,7 @@
 package net.swordie.ms.life.drop;
 
+import net.swordie.ms.client.character.items.EquipDropFilter;
+import net.swordie.ms.enums.WeaponType;
 import net.swordie.ms.loaders.DataTable;
 import org.junit.Assert;
 import org.junit.Test;
@@ -9,10 +11,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * The generated catalog keeps to the nominal tiers, covers every class family at every armor tier, holds every item
@@ -72,6 +78,38 @@ public class EquipDropCatalogFileTest {
     public void everyWeaponTierHasWeapons() {
         for (int tier = LOWEST_TIER; tier <= HIGHEST_TIER; tier += WEAPON_TIER_STEP) {
             Assert.assertFalse("weapon tier " + tier + " is empty", rows("weapon", tier).isEmpty());
+        }
+    }
+
+    /**
+     * Zero's weapons can't be traded and the client can't show a fan (155xxxx), so no monster drops either; every other
+     * class weapon must reach the top tier with no gap a monster's band can't bridge, or that class goes without a
+     * weapon of its own from some monster level on.
+     */
+    @Test
+    public void everyClassWeaponCoversEveryLevelFromItsFirstTier() {
+        Set<WeaponType> notDropped = EnumSet.of(WeaponType.LongSword, WeaponType.BigSword, WeaponType.Fan);
+        int widestGap = 2 * EquipDropCatalog.BRACKET_RANGE;
+        Map<WeaponType, TreeSet<Integer>> tiers = new EnumMap<>(WeaponType.class);
+        for (DataTable.Row r : rows()) {
+            WeaponType type = EquipDropFilter.getWeaponType(r.i("item"));
+            if (r.str("kind").equals("weapon") && type != null) {
+                tiers.computeIfAbsent(type, k -> new TreeSet<>()).add(r.i("tier"));
+            }
+        }
+        for (WeaponType type : EquipDropFilter.classWeaponTypes()) {
+            if (notDropped.contains(type)) {
+                continue;
+            }
+            TreeSet<Integer> t = tiers.get(type);
+            Assert.assertNotNull(type + " has no weapons in the catalog", t);
+            Assert.assertEquals(type + " stops before the top tier", HIGHEST_TIER, (int) t.last());
+            Integer previous = null;
+            for (int tier : t) {
+                Assert.assertTrue(type + " has nothing between " + previous + " and " + tier,
+                        previous == null || tier - previous <= widestGap);
+                previous = tier;
+            }
         }
     }
 

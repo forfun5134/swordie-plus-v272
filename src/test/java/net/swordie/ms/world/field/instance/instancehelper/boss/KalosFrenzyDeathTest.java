@@ -42,8 +42,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Guardian's Frenzy's dome strike (KalosInstanceHelper.frenzyHit: the server's 999% hit on a character outside every
- * dome) as GMS v272 ends a life: DEATH_COUNT_INFO_2, STAT_CHANGED hp=0, OPEN_UI_DEAD (Quanah Lethe.txt 18:05:51.150,
+ * Guardian's Frenzy's dome strike (KalosInstanceHelper.frenzyHit: the server's 999% hit on a character outside that
+ * strike's dome) as GMS v272 ends a life: DEATH_COUNT_INFO_2, STAT_CHANGED hp=0, OPEN_UI_DEAD (Quanah Lethe.txt 18:05:51.150,
  * 272 End Bosses.txt 18:36:30.546). Under !god neither side sees a death: no packet, no HP lost, no life taken.
  */
 public class KalosFrenzyDeathTest {
@@ -145,9 +145,13 @@ public class KalosFrenzyDeathTest {
     }
 
     private void strike() throws Exception {
-        Method frenzyHit = KalosInstanceHelper.class.getDeclaredMethod("frenzyHit");
+        strike(0);
+    }
+
+    private void strike(int dome) throws Exception {
+        Method frenzyHit = KalosInstanceHelper.class.getDeclaredMethod("frenzyHit", int.class);
         frenzyHit.setAccessible(true);
-        frenzyHit.invoke(helper);
+        frenzyHit.invoke(helper, dome);
     }
 
     private int indexOf(OutHeader header) {
@@ -203,6 +207,19 @@ public class KalosFrenzyDeathTest {
         assertEquals(HP, chr.getHP());
         assertEquals(LIVES, chr.getDeathCount());
         assertTrue(sent.isEmpty());
+    }
+
+    /** 272 0x1431b2d70: strike n checks dome n only, so the first dome is no shelter from the second strike. */
+    @Test
+    public void aStrikeHitsWhoeverIsOutsideItsOwnDome() throws Exception {
+        domes().add(new int[]{OUTSIDE_X, DOME_Y});
+        chr.setPosition(new Position(DOME_X, DOME_Y));
+        strike(0);
+        assertEquals(HP, chr.getHP());
+
+        strike(1);
+        assertEquals(0, chr.getHP());
+        assertEquals(LIVES - 1, chr.getDeathCount());
     }
 
     @Test

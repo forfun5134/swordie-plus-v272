@@ -2,6 +2,7 @@ package net.swordie.ms.client.jobs.jianghu;
 
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.CharState;
 import net.swordie.ms.client.character.skills.BypassCooldownCheckType;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.SkillUseSource;
@@ -41,7 +42,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -169,10 +169,10 @@ public class Lynn extends Job implements ActorOwner {
     private static final int RPC_ACTIVATE_AMBUSH = ActorPacket.BASE_RPC_COUNT + 7;
     public static final int SUPPORT_FLIGHT = 172121005;
 
-    /** Forest Protection zones by owner; party members inside get damage reduction and fatal damage negation. */
-    private static final List<ForestZone> forestZones = new CopyOnWriteArrayList<>();
-    /** Character id -> time the fatal damage negation can fire again. */
-    private static final Map<Integer, Long> fatalNegationLockout = new ConcurrentHashMap<>();
+    /** This Lynn's live Forest Protection zone: party members inside get damage reduction and fatal damage negation. */
+    private volatile ForestZone forestZone;
+    /** When a character's fatal damage negation can fire again; kept across logins so a relog doesn't reset it. */
+    private static final CharState.Key<Long> FATAL_NEGATION_LOCKOUT = CharState.key();
 
     private int focusTargetId;
     private short guardianFlags = GUARDIANS_IDLE;
@@ -795,9 +795,6 @@ public class Lynn extends Job implements ActorOwner {
             if (target.getClient() != null && target.getField() != null && !target.isDead()
                     && target.getTemporaryStatManager().hasStatBySkillId(reasonId)) {
                 healTarget(target, (int) ((long) target.getMaxHP() * healR / 100));
-                if (effectSlv > 0) {
-                    showFocusHealEffect(reasonId, effectSlv);
-                }
             }
         }, HEAL_OVER_TIME_INTERVAL, HEAL_OVER_TIME_INTERVAL, duration);
     }
@@ -895,8 +892,7 @@ public class Lynn extends Job implements ActorOwner {
         Position at = target.getPosition().deepCopy();
         ForestZone zone = new ForestZone(chr.getId(), chr.getField(), at.getRectAround(base), skillId, slv,
                 si.getValue(x, slv), si.getValue(z, slv), System.currentTimeMillis() + duration * 1000L);
-        forestZones.removeIf(zz -> zz.ownerId == chr.getId());
-        forestZones.add(zone);
+        forestZone = zone;
         if (forestArea != null) {
             forestArea.end();
         }
@@ -927,7 +923,9 @@ public class Lynn extends Job implements ActorOwner {
     private void tickForest(ForestZone zone) {
         boolean timeUp = System.currentTimeMillis() >= zone.until;
         if (timeUp || chr.getClient() == null || chr.getField() != zone.field) {
-            forestZones.remove(zone);
+            if (forestZone == zone) {
+                forestZone = null;
+            }
             EventManager.stopTimer(forestTimer);
             if (!timeUp) {
                 endForestProtection(zone);
@@ -988,25 +986,28 @@ public class Lynn extends Job implements ActorOwner {
      * it) and the negation can't fire again for z sec.
      */
     public static boolean negateFatalDamage(Char victim) {
-        if (forestZones.isEmpty() || victim == null || victim.getField() == null) {
+        Field field = victim == null ? null : victim.getField();
+        if (field == null) {
             return false;
         }
         long now = System.currentTimeMillis();
-        if (fatalNegationLockout.getOrDefault(victim.getId(), 0L) > now) {
+        CharState lockout = CharState.kept(victim.getId());
+        if (lockout.getOrDefault(FATAL_NEGATION_LOCKOUT, 0L) > now) {
             return false;
         }
-        for (ForestZone zone : forestZones) {
-            if (zone.until <= now || zone.field != victim.getField() || !zone.rect.hasPositionInside(victim.getPosition())) {
+        for (Char owner : field.getChars()) {
+            ForestZone zone = owner.getJobHandler() instanceof Lynn lynn ? lynn.forestZone : null;
+            if (zone == null || zone.until <= now || zone.field != field
+                    || !zone.rect.hasPositionInside(victim.getPosition())) {
                 continue;
             }
-            if (zone.ownerId != victim.getId()) {
-                Char owner = victim.getField().getCharByID(zone.ownerId);
-                Party party = owner == null ? null : owner.getParty();
+            if (owner != victim) {
+                Party party = owner.getParty();
                 if (party == null || party.getPartyMemberByID(victim.getId()) == null) {
                     continue;
                 }
             }
-            fatalNegationLockout.put(victim.getId(), now + Math.max(1, zone.lockoutSec) * 1000L);
+            lockout.put(FATAL_NEGATION_LOCKOUT, now + Math.max(1, zone.lockoutSec) * 1000L);
             TemporaryStatManager tsm = victim.getTemporaryStatManager();
             Option o = new Option(1, zone.skillId, FATAL_NEGATION_MS);
             o.setInMillis(true);
@@ -1104,7 +1105,7 @@ public class Lynn extends Job implements ActorOwner {
         beakStrikeTimer = null;
         EventManager.stopTimer(forestTimer);
         forestTimer = null;
-        forestZones.removeIf(zz -> zz.ownerId == chr.getId());
+        forestZone = null;
         super.stopTimers();
     }
 

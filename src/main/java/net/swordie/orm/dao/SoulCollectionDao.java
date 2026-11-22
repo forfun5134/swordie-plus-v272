@@ -45,7 +45,7 @@ public class SoulCollectionDao implements SworDao<SoulCollectionEntry> {
 
         long id = DatabaseManager.executeQuery(query,
                 account.getId(),
-                entry.getBossSoul().getVal(),
+                entry.getBoss(),
                 entry.getFlag(),
                 entry.getId()
         );
@@ -87,7 +87,7 @@ public class SoulCollectionDao implements SworDao<SoulCollectionEntry> {
         try {
             entry = new SoulCollectionEntry();
             entry.setId(resultSet.getInt(alias + ".id"));
-            entry.setBossSoul(resultSet.getInt(alias + ".bosssoul"));
+            entry.setBoss(resultSet.getInt(alias + ".bosssoul"));
             entry.setFlag(resultSet.getInt(alias + ".flag"));
 
         } catch (SQLException e) {

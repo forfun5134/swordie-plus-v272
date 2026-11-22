@@ -798,13 +798,16 @@ public class MigrationHandler {
 
     @Handler(op = InHeader.USER_MIGRATE_TO_CASH_SHOP_REQUEST)
     public static void handleUserMigrateToCashShopRequest(Client c, InPacket inPacket) {
-        migrateToCashShop(c.getChr());
+        migrateToCashShop(c, c.getChr());
     }
 
-    /** Moves the client to its Cash Shop connection; used by the client's request and the pass's Purchase buttons. */
+    /** Moves the client to its Cash Shop connection; used by the pass's Purchase buttons. */
     public static void migrateToCashShop(Char chr) {
-        Client c = chr.getClient();
-        if (c == null) {
+        migrateToCashShop(chr.getClient(), chr);
+    }
+
+    private static void migrateToCashShop(Client c, Char chr) {
+        if (c == null || chr == null) {
             return;
         }
         Field field = chr.getField();

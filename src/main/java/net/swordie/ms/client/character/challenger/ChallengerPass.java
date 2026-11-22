@@ -352,12 +352,31 @@ public final class ChallengerPass {
         return "1".equals(chr.getScriptManager().getQRValue(record, "purchased"));
     }
 
-    /** Double-clicking the Cash Shop pass item activates its track. */
+    /** Double-clicking the Cash Shop pass item activates its track; the pass is kept when it can't be used yet. */
     public static void useCashPass(Char chr, Item item) {
         int record = item.getItemId() == EXP_PASS_ITEM ? EXP_RECORD : PREMIUM_RECORD;
         String name = item.getItemId() == EXP_PASS_ITEM ? "Challenger EXP Pass" : "Challenger Premium Pass";
+        String refusal = useRefusal(chr, record, name);
+        if (refusal != null) {
+            chr.chatMessage(refusal);
+            chr.dispose();
+            return;
+        }
         chr.consumeItem(item, 1);
         activateTrack(chr, record, name);
+    }
+
+    private static String useRefusal(Char chr, int record, String name) {
+        if (!eligible(chr)) {
+            return "The Challenger Pass is for Challenger World characters at Lv. " + MIN_LEVEL + " or higher while it runs.";
+        }
+        if (isActive(chr, record)) {
+            return name + " is already active.";
+        }
+        if (record == PREMIUM_RECORD && !isActive(chr, EXP_RECORD)) {
+            return "Use the Challenger EXP Pass first.";
+        }
+        return null;
     }
 
     private static void activateTrack(Char chr, int record, String name) {
@@ -446,7 +465,7 @@ public final class ChallengerPass {
             cachedEnd = entry.end().isBlank() ? null : LocalDateTime.parse(entry.end(), EVENT_DATE).plusMinutes(1);
             cachedPeriod = key;
         }
-        LocalDateTime now = ChallengerSeason.now();
+        LocalDateTime now = ResetClock.now().toLocalDateTime();
         return (cachedStart == null || !now.isBefore(cachedStart)) && (cachedEnd == null || now.isBefore(cachedEnd));
     }
 

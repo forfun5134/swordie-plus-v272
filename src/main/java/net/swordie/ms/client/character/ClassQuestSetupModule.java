@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.jobs.flora.Ark;
 import net.swordie.ms.client.jobs.jianghu.MoXuan;
 import net.swordie.ms.client.jobs.legend.Luminous;
@@ -9,6 +10,7 @@ import net.swordie.ms.constants.JobConstants;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.io.File;
 import java.util.stream.IntStream;
 
 /**
@@ -145,9 +147,18 @@ public final class ClassQuestSetupModule {
         runHookScript(chr, questId, "done_");
     }
 
+    /** Whether the quest has a start_&lt;id&gt; scene, which then takes the character where the story goes. */
+    public static boolean hasStartScene(int questId) {
+        return hookExists("start_" + questId);
+    }
+
+    private static boolean hookExists(String name) {
+        return new File(ServerConstants.SCRIPT_DIR + "/quest/" + name + ".py").exists();
+    }
+
     private static void runHookScript(Char chr, int questId, String prefix) {
         String name = prefix + questId;
-        if (!new java.io.File(net.swordie.ms.ServerConstants.SCRIPT_DIR + "/quest/" + name + ".py").exists()) {
+        if (!hookExists(name)) {
             return;
         }
         net.swordie.ms.handlers.executors.EventManager.addEvent(() -> {

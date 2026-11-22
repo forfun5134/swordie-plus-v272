@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.constants.BossConstants;
+import net.swordie.ms.handlers.PatternHotfixHandler.Rush;
 import net.swordie.ms.handlers.header.InHeader;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.handlers.header.OutHeader;
@@ -14,6 +15,7 @@ import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
+import net.swordie.ms.world.field.Foothold;
 import net.swordie.ms.world.field.instance.instancehelper.InstanceHelper;
 import net.swordie.ms.world.field.instance.instancehelper.InstanceHelperFactory;
 import org.apache.logging.log4j.LogManager;
@@ -66,6 +68,9 @@ public class MobPatternHandler {
     // 272 0x1404069f0: the zone these runs leave lasts to their deadline 0; 0x141ebabb0 checks it has passed
     private static final Set<Integer> ZONE_TIMER_PATTERNS = Set.of(104100003, 104101003);
     private static final int PATTERNS_PER_CATEGORY = 100000;
+    // Specter A: the only charges seen in a GMS log (End Bosses 18:44:02-18:47:50)
+    private static final int SPECTER_A_CATEGORY = 1010;
+    private static final Set<Integer> GMS_RUSH_CATEGORIES = Set.of(SPECTER_A_CATEGORY);
     private static final int DEBRIS_CATEGORY = 1002, DEBRIS_PATTERN = 4;
     private static final int DEBRIS_BOX_RANGE = 0, DEBRIS_AREA_RANGE = 1;
     private static final int MAX_DEBRIS_POINTS = 100;
@@ -168,6 +173,11 @@ public class MobPatternHandler {
             net.swordie.ms.world.field.Foothold fh = field.findFootHoldBelow(new Position(tx, ty - 30));
             points = List.of(new int[]{tx, fh != null ? fh.getYFromX(tx) : ty});
         }
+        RunTarget target = info == null ? RunTarget.NONE
+                : chargeTarget(field, chr, mob, patternId, info.rush(), w.get(8) != 0);
+        if (target != RunTarget.NONE) {
+            mob.setPosition(new Position(target.x(), target.y()));
+        }
         runs.put(runKey(mob, seq), new long[]{patternId, System.currentTimeMillis()});
         long expected = MobPatternDriver.runStarted(chr, mob, info, seq);
         boolean tool = info != null && info.tool();
@@ -175,7 +185,7 @@ public class MobPatternHandler {
         InstanceHelper helper = InstanceHelperFactory.getHelperByInstance(field.getInstance());
         RunObjects objects = helper == null || info == null ? RunObjects.NONE : helper.patternObjects(mob, info);
         field.broadcastPacket(startPattern(mob, key, seq, patternId, flag, where, groups, commands, slots, points,
-                deadlines, objects, tool, states));
+                deadlines, objects, target, tool, states));
         String summoned = info == null || tool ? "" : summon(field, mob, info);
         if (helper != null && info != null) {
             helper.onPatternStarted(mob, info);
@@ -189,6 +199,9 @@ public class MobPatternHandler {
             }
             if (!deadlines.isEmpty()) {
                 pts += ", deadlines " + deadlines;
+            }
+            if (target != RunTarget.NONE) {
+                pts += String.format(", rush to %d,%d from foothold %d", target.x(), target.y(), target.foothold());
             }
             log.info(String.format("[Patterns] %s asks %d to use %d (key %d, seq %d, flag %d): run %d started, "
                             + "%s, %d action groups, %d commands, slots %s%s%s, 1827 body %d bytes, next queue in %d ms",
@@ -468,17 +481,56 @@ public class MobPatternHandler {
     }
 
     /**
+     * Where a charge (SkillData/rush) of this request takes the mob, or NONE. Only for categories GMS was seen
+     * running ({@link #GMS_RUSH_CATEGORIES}) and only when the requester controls the mob. The charge starts from
+     * where the server has the mob, not from the requested position (GMS's requested x was 0-17 px from its own on
+     * the 13 Specter A starts without a charge, End Bosses 18:44:06-18:47:47).
+     */
+    static RunTarget chargeTarget(Field field, Char requester, Mob mob, int patternId, Rush rush,
+                                  boolean facingLeft) {
+        if (!GMS_RUSH_CATEGORIES.contains(patternId / PATTERNS_PER_CATEGORY) || mob.getPosition() == null
+                || field.getLifeToControllers().get(mob) != requester) {
+            return RunTarget.NONE;
+        }
+        return rushTarget(field, rush, mob.getPosition(), facingLeft);
+    }
+
+    /**
+     * Run +68 and +70: where a rush pattern takes the mob and the foothold it starts from. GMS v272 (End Bosses
+     * 18:44:02-18:47:50, Specter A 101000001/101000002, 12 of 12 starts): distance px from the mob's x, the way it
+     * faces for direction 1 and the other way for 2, along its floor; the run's own position is that spot too, and
+     * the server has the mob there from then on. Without it the client charged the mob to 0,0. NONE off the floor.
+     */
+    static RunTarget rushTarget(Field field, Rush rush, Position from, boolean facingLeft) {
+        if (rush == null || !rush.moves()) {
+            return RunTarget.NONE;
+        }
+        int want = from.getX() + (rush.goesLeft(facingLeft) ? -rush.distance() : rush.distance());
+        Foothold fh = field.findFootHoldBelow(from);
+        double[] spot = fh == null ? null : field.spotAlong(fh.getId(), want);
+        if (spot == null) {
+            return RunTarget.NONE;
+        }
+        return new RunTarget((int) spot[0], (int) Math.round(spot[1]), fh.getId());
+    }
+
+    /** Run +68 (a point) and +70 (a foothold id) of a start reply. */
+    public record RunTarget(int x, int y, int foothold) {
+        public static final RunTarget NONE = new RunTarget(0, 0, 0);
+    }
+
+    /**
      * Out 1860 subtype 0x0e, as 0x142347360 reads it: header (the run is the request's run number), the 17-byte
      * position block (0x140d521b0), the run data (0x140d55710) and, only for patterns made with the tool (0x140d52d70),
      * the selector's state (0x142c676b0: per pattern its cooltime left and the shared delay left). Run data: the
      * Action groups' subAction choices (0 each; a command whose baseActionIndex has no choice here is skipped) and the
      * Command enable flags (1 each); every other list empty, except the slots and points for patterns without tool
-     * data and the map objects the run acts on, with their stamp.
+     * data, the map objects the run acts on, with their stamp, and a rush's target.
      */
     public static OutPacket startPattern(Mob mob, int key, int runId, int patternId, int flag, byte[] where,
                                          int groups, int commands, List<Integer> slots, List<int[]> points,
-                                         List<Integer> deadlines, RunObjects objects, boolean tool,
-                                         List<MobPatternDriver.SelectorState> states) {
+                                         List<Integer> deadlines, RunObjects objects, RunTarget target,
+                                         boolean tool, List<MobPatternDriver.SelectorState> states) {
         OutPacket out = new OutPacket(OutHeader.MOB_REQUEST_RESULT);
         out.encodeInt(mob.getObjectId());
         out.encodeInt(USE_PATTERN);
@@ -492,7 +544,7 @@ public class MobPatternHandler {
         out.encodeInt(at == null ? 0 : at.getY());
         out.encodeInt(flag);
         out.encodeArr(where);
-        encodeRunData(out, groups, commands, slots, points, deadlines, objects);
+        encodeRunData(out, groups, commands, slots, points, deadlines, objects, target);
         if (tool) {
             encodeSelectorStates(out, states);
         }
@@ -531,9 +583,10 @@ public class MobPatternHandler {
 
     /** Run data in 0x140d55710's read order; counts are ints, empty lists still take their count. */
     static void encodeRunData(OutPacket out, int groups, int commands, List<Integer> slots, List<int[]> points,
-                              List<Integer> deadlines, RunObjects objects) {
-        out.encodeLong(0); // +68
-        out.encodeInt(0); // +70
+                              List<Integer> deadlines, RunObjects objects, RunTarget target) {
+        out.encodeInt(target.x()); // +68
+        out.encodeInt(target.y());
+        out.encodeInt(target.foothold()); // +70
         zeros(out, 2); // +78 ints, +90 8-byte entries
         out.encodeInt(points.size()); // +f0 8-byte entries
         for (int[] p : points) {

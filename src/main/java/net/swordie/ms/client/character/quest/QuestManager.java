@@ -4,6 +4,7 @@ import net.swordie.ms.client.character.ArcaneRewards;
 import net.swordie.ms.client.character.ArcaneRiverSkipModule;
 import net.swordie.ms.client.character.BeginnerRewards;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.ClassQuestSetupModule;
 import net.swordie.ms.client.character.RewardPointWallet;
 import net.swordie.ms.client.character.familiar.FamiliarProgression;
 import net.swordie.ms.client.character.items.Item;
@@ -24,6 +25,8 @@ import net.swordie.ms.connection.packet.UserRemote;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.field.ScenePacket;
 import net.swordie.ms.connection.packet.model.MessagePacket;
+import net.swordie.ms.constants.FieldConstants;
+import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.ChatType;
@@ -34,9 +37,11 @@ import net.swordie.ms.enums.MobSetType;
 import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.util.container.Tuple;
+import net.swordie.ms.loaders.FieldData;
 import net.swordie.ms.loaders.QuestData;
 import net.swordie.ms.handlers.user.ClientRecordHandler;
 import net.swordie.ms.scripts.ScriptManagerImpl;
+import net.swordie.ms.loaders.containerclasses.FieldInfo;
 import net.swordie.ms.loaders.containerclasses.QuestInfo;
 import net.swordie.ms.util.FileTime;
 import net.swordie.ms.util.Util;
@@ -1288,6 +1293,63 @@ public class QuestManager {
                 chr.write(WvsContext.message(MessagePacket.questRecordMessage(q)));
             }
         }
+    }
+
+    /**
+     * How long after an accept the client's AfterActSuccess (07) still belongs to it. GMS sends it 0.1-0.7 s after
+     * the accept (quest 1571: 115 ms, quest 1454: 661 ms).
+     */
+    public static final long START_TRANSFER_WINDOW_MS = 3000;
+
+    /** The accept's Act_Success went out: its Act start transferField may be applied once. */
+    public void markJustAccepted(int questId) {
+        chr.setJustAcceptedQuest(questId, System.currentTimeMillis());
+    }
+
+    /** True once for the quest last marked, inside the window; a matching mark is used up either way. */
+    boolean takeJustAccepted(int questId) {
+        if (questId <= 0 || chr.getJustAcceptedQuestId() != questId) {
+            return false;
+        }
+        long at = chr.getJustAcceptedAt();
+        chr.setJustAcceptedQuest(0, 0);
+        return System.currentTimeMillis() - at <= START_TRANSFER_WINDOW_MS;
+    }
+
+    /** A script started the quest without a QUEST_RESULT, so no 07 follows: the start move happens now. */
+    public void moveAfterScriptStart(int questId) {
+        markJustAccepted(questId);
+        moveToStartTransferField(questId);
+    }
+
+    /**
+     * Quest.wz Act/0 transferField, once per accept. A quest with a start_ hook scene makes its own move, and the
+     * move is refused where a teleport rock is (dead, in an instance, a map that can't be left).
+     */
+    public void moveToStartTransferField(int questId) {
+        if (!takeJustAccepted(questId) || !hasQuestInProgress(questId) || ClassQuestSetupModule.hasStartScene(questId)) {
+            return;
+        }
+        QuestInfo qi = QuestData.getQuestInfoById(questId);
+        Integer fieldId = qi == null || qi.getTransferFields() == null ? null : qi.getTransferFields().get(0);
+        if (fieldId == null || fieldId <= 0 || fieldId == GameConstants.NO_MAP_ID || fieldId == chr.getFieldID()
+                || cannotMoveNow(chr) || !startTransferTarget(fieldId)) {
+            return;
+        }
+        Field field = chr.getOrCreateFieldByCurrentInstanceType(fieldId);
+        if (field != null) {
+            chr.warp(field, QuestTransferPortals.portal(field, questId, 0));
+        }
+    }
+
+    static boolean cannotMoveNow(Char chr) {
+        return chr.getHP() <= 0 || chr.getInstance() != null || FieldConstants.teleportWouldBreak(chr, chr.getField());
+    }
+
+    /** Timed (boss or event) maps and boss waiting rooms are entered through their own helpers, not a quest start. */
+    static boolean startTransferTarget(int fieldId) {
+        FieldInfo info = FieldData.getFieldInfoById(fieldId);
+        return info != null && info.getTimeLimit() <= 0 && !FieldConstants.isBossWaitingRoom(info);
     }
 
     public void checkAndAddCompletedAccountQuest(int questId) {

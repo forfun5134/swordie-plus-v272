@@ -204,6 +204,9 @@ public class UserStatHandler {
         return learned.getMaxLevel();
     }
 
+    /** Max HP or Max MP one ability point adds. */
+    public static final int HP_MP_PER_AP = 20;
+
     private static boolean isAbilityStat(Stat stat) {
         return stat == Stat.str || stat == Stat.dex || stat == Stat.inte || stat == Stat.luk || stat == Stat.mhp
                 || stat == Stat.mmp;
@@ -252,7 +255,7 @@ public class UserStatHandler {
                 return false;
             }
 
-            int pointsPerAp = stat == Stat.mhp || stat == Stat.mmp ? 20 : 1;
+            int pointsPerAp = stat == Stat.mhp || stat == Stat.mmp ? HP_MP_PER_AP : 1;
             int maximum = stat == Stat.mhp || stat == Stat.mmp ? GameConstants.MAX_HP_MP : Short.MAX_VALUE;
             int roomInAp = Math.max(0, (maximum - chr.getStat(stat)) / pointsPerAp);
             if (!clampAtStatCap && points > roomInAp) {
@@ -281,7 +284,7 @@ public class UserStatHandler {
             if (points == 0) {
                 continue;
             }
-            int addedStat = (stat == Stat.mhp || stat == Stat.mmp) ? points * 20 : points;
+            int addedStat = (stat == Stat.mhp || stat == Stat.mmp) ? points * HP_MP_PER_AP : points;
             chr.addStat(stat, addedStat);
             // Keep the branches separate: a numeric ternary promotes the short branch to int, which makes STR/DEX/
             // INT/LUK an Integer and causes WvsContext.statChanged to reject the packet before AP is deducted.

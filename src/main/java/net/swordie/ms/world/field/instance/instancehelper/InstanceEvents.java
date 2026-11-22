@@ -44,6 +44,24 @@ public class InstanceEvents {
     }
 
     /**
+     * Before an attack's damage is counted (and before its cost is paid): the instance may take in
+     * attackInfo.screenTargets or drop targets
+     */
+    public void onAttackTargets(Char chr, AttackInfo attackInfo) {
+
+    }
+
+    /** The attack got past its skill checks (Char.payForSkill), before its damage is dealt: the instance's own cost */
+    public void onAttackAccepted(Char chr, AttackInfo attackInfo) {
+
+    }
+
+    /** A shoot object went out (SHOOT_OBJECT_CREATE_REQUEST that passed the skill's checks) */
+    public void onShootObject(Char chr, int skillId) {
+
+    }
+
+    /**
      * Event triggered when a mob is damaged
      *
      * @param attacker character that dealt the damage

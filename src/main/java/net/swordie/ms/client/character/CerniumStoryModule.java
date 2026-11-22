@@ -11,7 +11,8 @@ import org.apache.logging.log4j.Logger;
  * <ul>
  *     <li>At level 260 the Cernium story ([Cernium (Before)] 39801-39818) starts automatically once its Quest.wz
  *     prerequisites are done ([Convergence] True Form, the end of the Black Mage story). Characters that skip the
- *     stories (bots on a job path) get it at 260 without them.</li>
+ *     stories (bots on a job path) get it at 260 without them; players without it get Spiegelmann's offer to skip
+ *     the Black Mage and Cernium stories ({@link ArcaneRiverSkipModule#offerCernium}).</li>
  *     <li>A Divine Power (1484), which opens after Cernium Unified (39818), gives Sacred Symbol: Cernium once (retried
  *     at login if the Equip tab was full). The Flame Priest's Cernium Research dailies level it up.</li>
  * </ul>
@@ -43,6 +44,7 @@ public final class CerniumStoryModule {
                         + "(@go Cernium): the Cernium story is in your quest list.");
             }
         }
+        ArcaneRiverSkipModule.offerCernium(chr); // a player without the Black Mage story can't start it otherwise
         if (qm.hasQuestCompleted(QuestConstants.A_DIVINE_POWER)) {
             giveSymbol(chr);
         }

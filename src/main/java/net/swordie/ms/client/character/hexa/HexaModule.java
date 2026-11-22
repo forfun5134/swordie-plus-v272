@@ -67,8 +67,16 @@ public final class HexaModule {
     public static void unlockSixthJob(Char chr) {
         var qm = chr.getQuestManager();
         int job = chr.getJob();
-        if (chr.getLevel() < HexaConstants.SIXTH_JOB_LEVEL || !qm.hasQuestCompleted(QuestConstants.FIFTH_JOB_QUEST)
+        if (chr.getLevel() < HexaConstants.SIXTH_JOB_LEVEL) {
+            return;
+        }
+        if (!qm.hasQuestCompleted(QuestConstants.FIFTH_JOB_QUEST)
                 || !HexaCoreData.hasJobCores(job) && !ErdaLinkModule.usesErdaLink(job)) {
+            if (!hasSixthJob(chr)) {
+                log.info(String.format("No 6th job for %s (job %d): 5th job done %b, HEXA cores %b, Erda Link %b",
+                        chr.getName(), job, qm.hasQuestCompleted(QuestConstants.FIFTH_JOB_QUEST),
+                        HexaCoreData.hasJobCores(job), ErdaLinkModule.usesErdaLink(job)));
+            }
             return;
         }
         boolean first = !hasSixthJob(chr);

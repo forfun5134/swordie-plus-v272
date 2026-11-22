@@ -1,5 +1,6 @@
 package net.swordie.ms.handlers.item;
 
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.ZeroWeaponModule;
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.Client;
@@ -136,9 +137,9 @@ public class ItemHandler {
             chr.dispose();
             return;
         }
-        if (itemId == net.swordie.ms.client.character.challenger.ChallengerPass.EXP_PASS_ITEM
-                || itemId == net.swordie.ms.client.character.challenger.ChallengerPass.PREMIUM_PASS_ITEM) {
-            net.swordie.ms.client.character.challenger.ChallengerPass.useCashPass(chr, item);
+        if (itemId == ChallengerPass.EXP_PASS_ITEM
+                || itemId == ChallengerPass.PREMIUM_PASS_ITEM) {
+            ChallengerPass.useCashPass(chr, item);
             return;
         }
         if (BypassKeys.isBypassKey(itemInfo)) {

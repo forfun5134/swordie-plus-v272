@@ -8,6 +8,8 @@ import net.swordie.ms.client.character.quest.requirement.QuestStartJobRequiremen
 import net.swordie.ms.client.character.quest.requirement.QuestStartRequirement;
 import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.constants.HexaConstants;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.ChatType;
@@ -25,6 +27,8 @@ import java.util.Map;
  * info/exp) with hunting EXP; the Collapsing Erdas fight ends An Erda That Didn't Exist Before.
  */
 public final class SixthJobQuest {
+
+    private static final Logger log = LogManager.getLogger(SixthJobQuest.class);
     public static final int MERGED_DIMENSION = 38601, NEW_ERDA = 38602, GODDESS_1 = 38603, FAINT_VOICE = 38604,
             GODDESS_2 = 38605, WHOSE_VOICE = 38606, GODDESS_3 = 38607, INTO_SOL_ERDA = 38608, NEW_AGE = 38609,
             ADVANCEMENT_DONE = 38612, FIRST_SYMBOL_QUEST = 38618, SYMBOL_QUESTS = 6, NEW_POWER = 38624,
@@ -80,6 +84,11 @@ public final class SixthJobQuest {
 
     /** At login or a level up: points an eligible character to the Maple Administrator once the questline opens. */
     public static void offer(Char chr) {
+        if (chr.getLevel() >= HexaConstants.SIXTH_JOB_LEVEL && !eligible(chr) && !HexaModule.hasSixthJob(chr)) {
+            log.info(String.format("No 6th job questline for %s yet: 5th job done %b, [Convergence] True Form done %b",
+                    chr.getName(), chr.getQuestManager().hasQuestCompleted(QuestConstants.FIFTH_JOB_QUEST),
+                    chr.getQuestManager().hasQuestCompleted(TRUE_FORM)));
+        }
         if (eligible(chr) && !chr.getQuestManager().hasQuestInProgress(MERGED_DIMENSION)
                 && !chr.getQuestManager().hasQuestCompleted(MERGED_DIMENSION)) {
             chr.chatMessage(ChatType.SystemNotice, "[6th Job] Lily needs your help at the Barrier Between Worlds. "

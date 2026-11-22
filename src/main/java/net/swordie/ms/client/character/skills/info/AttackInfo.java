@@ -30,6 +30,8 @@ public class AttackInfo {
     public int psdTargetPlus;
     public int someId;
     public List<MobAttackInfo> mobAttackInfo = new ArrayList<>();
+    /** the screen attack's mobs without damage (In 278's first list); only an instance's onAttackTargets takes them in */
+    public List<MobAttackInfo> screenTargets = new ArrayList<>();
     public int y;
     public int x;
     public short forcedY;

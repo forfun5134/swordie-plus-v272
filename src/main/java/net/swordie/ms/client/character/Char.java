@@ -90,6 +90,7 @@ import net.swordie.ms.client.guild.GuildMember;
 import net.swordie.ms.client.guild.GuildSkill;
 import net.swordie.ms.client.guild.result.GuildResult;
 import net.swordie.ms.client.jobs.Job;
+import net.swordie.ms.client.jobs.common.LinkSkillHandler;
 import net.swordie.ms.client.jobs.common.HexaSkillHandler;
 import net.swordie.ms.client.jobs.JobManager;
 import net.swordie.ms.client.jobs.adventurer.magician.Bishop;
@@ -98,7 +99,6 @@ import net.swordie.ms.client.jobs.legend.Luminous;
 import net.swordie.ms.client.jobs.resistance.WildHunterInfo;
 import net.swordie.ms.client.jobs.resistance.demon.DemonAvenger;
 import net.swordie.ms.client.jobs.resistance.demon.Lethe;
-import net.swordie.ms.client.jobs.sengoku.Hayato;
 import net.swordie.ms.client.jobs.sengoku.Kanna;
 import net.swordie.ms.client.party.Party;
 import net.swordie.ms.client.party.PartyMember;
@@ -376,6 +376,9 @@ public class Char {
     private String blessingOfEmpress = null;
     // the weaker of Blessing of the Fairy and Empress's Blessing: shown at its level, but its stats don't count
     private transient int inactiveBlessingSkillId = 0;
+    // the quest whose accept the client was just told succeeded, and when (QuestManager.START_TRANSFER_WINDOW_MS)
+    private transient int justAcceptedQuestId;
+    private transient long justAcceptedAt;
     private static final int MAX_EXTRA_SYSTEM_SEQ = 255;
     private static final int LOGIN_FIELD_KEY = 1;
     private static final int MAX_FIELD_KEY = 255;
@@ -5762,6 +5765,19 @@ public class Char {
         return instance;
     }
 
+    public int getJustAcceptedQuestId() {
+        return justAcceptedQuestId;
+    }
+
+    public long getJustAcceptedAt() {
+        return justAcceptedAt;
+    }
+
+    public void setJustAcceptedQuest(int questId, long at) {
+        justAcceptedQuestId = questId;
+        justAcceptedAt = at;
+    }
+
     private void showProperUI(int fromField, int toField) {
         if (GameConstants.getMaplerunnerField(toField) > 0 && GameConstants.getMaplerunnerField(fromField) <= 0) {
             write(FieldPacket.openUI(UIType.PLATFORM_STAGE_LEAVE));
@@ -5802,7 +5818,7 @@ public class Char {
     }
 
     public void setShop(NpcShopDlg shop) {
-        this.shop = shop;
+        this.shop = shop == null ? null : shop.visibleTo(this);
     }
 
     public NpcShopDlg getShop() {
@@ -6439,9 +6455,6 @@ public class Char {
         // HEXA Stat main stat
         stat += HexaEffects.getMainStat(this, baseStat);
         stat += ErdaLinkEffects.getFlatStat(this, baseStat);
-        if (baseStat == BaseStat.crDmg) {
-            stat += Hayato.moonlitBladeCritDamage(this, getTotalStatAsDouble(BaseStat.cr), stat);
-        }
         return stat;
     }
 
@@ -10394,6 +10407,9 @@ public class Char {
 
     public void update() {
         getTemporaryStatManager().update();
+        if (getField() != null) {
+            LinkSkillHandler.syncMoonlitBladeLearnings(this);
+        }
         long now = System.currentTimeMillis();
         PetHunger.tick(this, now);
         itemCoolTimes.tick(this, now);

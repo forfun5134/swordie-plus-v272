@@ -84,6 +84,23 @@ every recolor or item id is listed.
 
 Heroic: expected as a shared tier; Neocora, Death's Whisper and Melodic Fan have explicit Heroic sources below.
 
+Lara only uses wands, and the wands between the tiers are the old ones at 8-level steps, so without these a Lara got
+no weapon from monsters of levels 1-39 and 71-109. Beast Tamer and Lynn had no level 30 scepter. Each one below is
+listed as an ordinary-monster drop on maplestorywiki.net (checked 2026-11-21); Wooden, Hardwood, Ice and Wizard Wands
+have no drop list there, so they stay out.
+
+| Item | Level | Tier | Dropped by (examples) |
+|---|---:|---:|---|
+| Metal Wand | 18 | 20 | Cynical Orange Mushroom, Strange Pig |
+| Mithril Wand | 28 | 30 | Axe Stump, Log-a-Rhythmic Bugs |
+| Fairy Wand | 38 | 40 | Fairy Slime, Illusion Soldier B |
+| Cromi | 48 | 50 | Stirge, Jr. Wraith |
+| Phoenix Wand | 78 | 80 | Cellion, Lioner |
+| Magicodar | 88 | 90 | White Hare, Cactus |
+| Dimon Wand | 98 | 100 | Cube Slime, Iron Mutae |
+| Dragon Wand | 108 | 110 | Guerrilla Specter, Specter Engineer |
+| Larimar Memorial Staff | 30 | 30 | Axe Stump, Fairy Slime |
+
 ## Common armor progression
 
 Starter gear (about level 10), then nominal tiers 20, 40, 60, 80, 100, 110, 120, 130, 140. Don't fill intermediate

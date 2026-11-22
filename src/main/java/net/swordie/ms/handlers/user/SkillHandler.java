@@ -2,6 +2,7 @@ package net.swordie.ms.handlers.user;
 
 import net.swordie.ms.client.character.skills.SkillCooldownStart;
 import net.swordie.ms.constants.GameConstants;
+import net.swordie.ms.events.Events;
 import net.swordie.ms.client.jobs.adventurer.BeastTamer;
 import net.swordie.ms.client.jobs.resistance.Mechanic;
 import net.swordie.ms.client.jobs.legend.Shade;
@@ -1295,6 +1296,7 @@ public class SkillHandler {
         if (chr.payForSkill(skillUseInfo.skillID, skillUseInfo.slv, new AttackInfo(), skillUseInfo, SkillUseSource.ShootObjCreateRequest)) {
             Job jobHandler = chr.getJobHandler();
             jobHandler.handleShootObj(chr, shootObjectSkillInfo);
+            Events.onShootObject(chr, skillUseInfo.skillID);
 
             chr.write(UserLocal.shootObjectCreated(shootObjectSkillInfo));
             chr.getField().broadcastPacket(UserRemote.shootObject(shootObjectSkillInfo), chr);

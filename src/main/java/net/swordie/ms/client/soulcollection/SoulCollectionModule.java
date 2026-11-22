@@ -29,20 +29,20 @@ public class SoulCollectionModule {
 
     /**
      * Puts each soul in its own boss's page (SoulCollectionData: every boss has the same soul kinds, so the kind
-     * can't tell the page). A soul the book doesn't take, or one already in it, is left out and kept.
+     * can't tell the page; every page of the book is taken, BossSoulType or not). A soul the book doesn't take, or one
+     * already in it, is left out and kept.
      */
     public static RegisterResult register(Account account, List<Item> souls) {
         List<Item> registered = new ArrayList<>();
         LinkedHashSet<SoulCollectionEntry> changed = new LinkedHashSet<>();
         for (Item soul : souls) {
             SoulCollectionData.Slot slot = soul == null ? null : SoulCollectionData.getSlot(soul.getItemId());
-            BossSoulType type = slot == null ? null : BossSoulType.getByVal(slot.boss());
-            if (type == null) {
+            if (slot == null) {
                 continue;
             }
-            var entry = getSoulCollectionEntryByBossSoulType(account, type);
+            var entry = getSoulCollectionEntry(account, slot.boss());
             if (entry == null) {
-                entry = new SoulCollectionEntry(type, 0);
+                entry = new SoulCollectionEntry(slot.boss(), 0);
                 account.getSoulCollectionEntries().add(entry);
             }
             if ((entry.getFlag() & slot.bit()) != 0) {
@@ -75,7 +75,7 @@ public class SoulCollectionModule {
         int soulId = weapon.getSoulOptionId();
         BossSoulType type = SoulCollectionConstants.getBossSoulTypeBySoulId(soulId);
         for (SoulCollectionEntry entry : changed) {
-            if (type != null && type.equals(entry.getBossSoul()) && entry.isComplete()) {
+            if (type != null && type.getVal() == entry.getBoss() && entry.isComplete()) {
                 chr.addSkill(SoulCollectionConstants.getSoulSkillFromSoulID(soulId), 2, 2);
             }
         }
@@ -86,8 +86,7 @@ public class SoulCollectionModule {
             return 1;
         }
 
-        var acc = chr.getAccount();
-        var entry = getSoulCollectionEntryByBossSoulType(acc, type);
+        var entry = getSoulCollectionEntry(chr.getAccount(), type.getVal());
         if (entry == null) {
             return 1;
         }
@@ -95,7 +94,8 @@ public class SoulCollectionModule {
         return entry.isComplete() ? 2 : 1;
     }
 
-    public static SoulCollectionEntry getSoulCollectionEntryByBossSoulType(Account account, BossSoulType type) {
-        return account.getSoulCollectionEntries().stream().filter(entry -> entry.getBossSoul().equals(type)).findFirst().orElse(null);
+    /** @return the account's page of that boss (SoulCollectionData), or null before its first soul */
+    public static SoulCollectionEntry getSoulCollectionEntry(Account account, int boss) {
+        return account.getSoulCollectionEntries().stream().filter(entry -> entry.getBoss() == boss).findFirst().orElse(null);
     }
 }

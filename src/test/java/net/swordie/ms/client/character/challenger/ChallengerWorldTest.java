@@ -25,14 +25,31 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import net.swordie.ms.loaders.QuestData;
+import org.junit.After;
+import org.mockito.MockedStatic;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mockStatic;
 
 /** Challenger World: the season settings, the account rules, the missions and tiers, and the World Leap rules. */
 public class ChallengerWorldTest {
+
+    private final MockedStatic<QuestData> questData = mockStatic(QuestData.class);
+
+    {
+        questData.when(() -> QuestData.getQuestInfoById(anyInt())).thenReturn(null);
+        questData.when(() -> QuestData.createQuestFromId(anyInt())).thenCallRealMethod();
+    }
+
+    @After
+    public void closeQuestData() {
+        questData.close();
+    }
 
     private static final Map<String, String> SEASON = Map.of(
             "event.challenger.season", "4",

@@ -105,7 +105,7 @@ public final class QuanahBossMissions {
         Mission mission = missionOf(chr, boss, difficulty);
         QuestManager qm = chr.getQuestManager();
         if (mission == null || qm == null
-                || reEnters(qm.getQuestById(RE_ENTRY), boss, difficulty, ChallengerSeason.now())) {
+                || reEnters(qm.getQuestById(RE_ENTRY), boss, difficulty, ChallengerSeason.nowUtc())) {
             return null;
         }
         return silverPasses(qm.getQuestById(ENTRY_PASSES)) < mission.passes()
@@ -129,7 +129,7 @@ public final class QuanahBossMissions {
             chr.write(WvsContext.message(MessagePacket.systemMessage(line)));
             chr.write(UserPacket.scriptProgressMessage(line));
         }
-        LocalDateTime now = ChallengerSeason.now();
+        LocalDateTime now = ChallengerSeason.nowUtc();
         if (!reEnters(qm.getQuestById(RE_ENTRY), boss, difficulty, now)) {
             int left = silverPasses(qm.getQuestById(ENTRY_PASSES)) - mission.passes();
             setRecord(chr, ENTRY_PASSES, SILVER_PASSES, String.valueOf(left));

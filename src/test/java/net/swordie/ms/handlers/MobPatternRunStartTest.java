@@ -1,6 +1,8 @@
 package net.swordie.ms.handlers;
 
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.handlers.MobPatternHandler.RunObjects;
+import net.swordie.ms.handlers.MobPatternHandler.RunTarget;
 import net.swordie.ms.handlers.PatternHotfixHandler.CooldownChange;
 import net.swordie.ms.handlers.PatternHotfixHandler.PatternInfo;
 import net.swordie.ms.handlers.header.OutHeader;
@@ -65,7 +67,7 @@ public class MobPatternRunStartTest {
         lotus.setPosition(new Position(0, -16));
         byte[] where = HexFormat.of().parseHex("00000000F0FFFFFF0173000000F0FFFFFF");
         OutPacket p = MobPatternHandler.startPattern(lotus, 1000, 0, 100000005, 0, where, 0, 0, List.of(),
-                List.of(), List.of(), MobPatternHandler.RunObjects.NONE, false, List.of());
+                List.of(), List.of(), RunObjects.NONE, RunTarget.NONE, false, List.of());
         assertEquals("4507" + "E8C210000E000000E80300000000000005E1F50500000000F0FFFFFF0000000000000000F0FFFFFF"
                 + "0173000000F0FFFFFF" + "00".repeat(176), hex(p));
         assertEquals(p.getData().length - 2, MobPatternHandler.startPatternLength(0, 0, 0, 0, 0, List.of(), false, 0));
@@ -78,7 +80,7 @@ public class MobPatternRunStartTest {
         lotus.setPosition(new Position(0, -16));
         byte[] where = HexFormat.of().parseHex("00000000F0FFFFFF0130FFFFFFF0FFFFFF");
         OutPacket p = MobPatternHandler.startPattern(lotus, 0x00C68BBB, 3, 100000000, 0, where, 0, 0,
-                List.of(1, 2, 3, 0), List.of(), List.of(), MobPatternHandler.RunObjects.NONE, false, List.of());
+                List.of(1, 2, 3, 0), List.of(), List.of(), RunObjects.NONE, RunTarget.NONE, false, List.of());
         // Quanah World Bosses 22:32:00.924, 241 bytes: a pattern not made with the tool has no selector state
         assertEquals("4507" + "E8C210000E000000BB8BC6000300000000E1F50500000000F0FFFFFF0000000000000000F0FFFFFF"
                 + "0130FFFFFFF0FFFFFF" + "00".repeat(24) + "04000000" + "01000000" + "02000000" + "03000000"
@@ -92,7 +94,7 @@ public class MobPatternRunStartTest {
         star.setObjectId(0x000F4242);
         star.setPosition(new Position(0, 0));
         OutPacket p = MobPatternHandler.startPattern(star, 288, 0, 109200002, 0, new byte[17], 0, 3, List.of(),
-                List.of(), List.of(), MobPatternHandler.RunObjects.NONE, true, List.of(
+                List.of(), List.of(), RunObjects.NONE, RunTarget.NONE, true, List.of(
                         new SelectorState(109200000, -5688, 1000),
                         new SelectorState(109200001, -688, 1000),
                         new SelectorState(109200002, 6000, 1000),
@@ -125,7 +127,7 @@ public class MobPatternRunStartTest {
         star.setPosition(new Position(0, 0));
         byte[] where = HexFormat.of().parseHex("0000000000000000005500000000000000");
         OutPacket p = MobPatternHandler.startPattern(star, 0x00CB60E8, 2, 109200001, 0, where, 0, 1, List.of(),
-                List.of(), List.of(), MobPatternHandler.RunObjects.NONE, true, List.of(
+                List.of(), List.of(), RunObjects.NONE, RunTarget.NONE, true, List.of(
                         new SelectorState(109200000, 11858, 0),
                         new SelectorState(109200001, 23000, 0),
                         new SelectorState(109200002, -6229, 0),
@@ -207,7 +209,7 @@ public class MobPatternRunStartTest {
         lotus.setPosition(new Position(395, 97));
         byte[] where = HexFormat.of().parseHex("8B01000061000000018A02000061000000");
         OutPacket p = MobPatternHandler.startPattern(lotus, 0x00C68BBB, 2, LOTUS_DEBRIS, 0, where, 0, 0, List.of(),
-                MobPatternHandler.debrisPoints(395, lotusDebris()), List.of(), MobPatternHandler.RunObjects.NONE,
+                MobPatternHandler.debrisPoints(395, lotusDebris()), List.of(), RunObjects.NONE, RunTarget.NONE,
                 false, List.of());
         assertEquals("4507" + "E6C910000E000000BB8BC6000200000044EEF8058B01000061000000000000008B01000061000000"
                 + "018A02000061000000" + "00".repeat(20) + "10000000"
@@ -265,7 +267,7 @@ public class MobPatternRunStartTest {
         ByteBuffer b = ByteBuffer.wrap(request, 33, 17).slice().order(ByteOrder.LITTLE_ENDIAN);
         byte[] where = MobPatternHandler.runWhere(baldrix, b);
         OutPacket p = MobPatternHandler.startPattern(baldrix, 0x00CB60E8, 16, 104100000, 0, where, 0, 0, List.of(),
-                List.of(), List.of(), MobPatternHandler.RunObjects.NONE, false, List.of());
+                List.of(), List.of(), RunObjects.NONE, RunTarget.NONE, false, List.of());
         assertEquals("4507" + GMS_BALDRIX_STRIKE, hex(p));
     }
 
@@ -305,7 +307,7 @@ public class MobPatternRunStartTest {
         baldrix.setObjectId(0x008F5FDB);
         baldrix.setPosition(new Position(x, 18));
         return MobPatternHandler.startPattern(baldrix, 0x00CB60E8, run, patternId, 0,
-                HexFormat.of().parseHex(where), 0, 0, slots, points, deadlines, MobPatternHandler.RunObjects.NONE,
+                HexFormat.of().parseHex(where), 0, 0, slots, points, deadlines, RunObjects.NONE, RunTarget.NONE,
                 false, List.of());
     }
 
@@ -467,7 +469,7 @@ public class MobPatternRunStartTest {
     public void limboPlatformRunCarriesThePlatformNameAndStamp() {
         OutPacket p = new OutPacket(OutHeader.MOB_REQUEST_RESULT);
         MobPatternHandler.encodeRunData(p, 0, 0, List.of(), List.of(), List.of(),
-                new MobPatternHandler.RunObjects(List.of("limbo1_5"), 0x07D2BBDE));
+                new MobPatternHandler.RunObjects(List.of("limbo1_5"), 0x07D2BBDE), RunTarget.NONE);
         assertEquals("4507" + "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000008006C696D626F315F35DEBBD20700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000" + "00000000", hex(p));
         assertEquals(p.getData().length - 2, MobPatternHandler.runDataLength(0, 0, 0, 0, 0, List.of("limbo1_5")));
     }

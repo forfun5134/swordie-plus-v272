@@ -183,5 +183,5 @@ public class UpgradeScrollPinTest {
         }
     }
 
-    private static final String PIN = "2360 741e79029882128dcb6788ce5fac6a150e7203c5331828b517d415ee70afee06";
+    private static final String PIN = "2360 b4c51a35f17b64d5d4b40c89f9eba5ad0106c0051b532087504a045424c03a60";
 }

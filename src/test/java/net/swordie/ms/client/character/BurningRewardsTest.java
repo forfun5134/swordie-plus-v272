@@ -63,7 +63,20 @@ public class BurningRewardsTest {
         assertEquals(List.of(260, 260, 261, 262), levels(due));
         assertEquals(Kind.HYPER, due.get(0).kind());
         assertEquals(Kind.BEYOND, due.get(2).kind());
-        assertTrue(due.get(2).isSolErda());
+        assertEquals(2637338, due.get(2).item());
+    }
+
+    @Test
+    public void beyondGiftsFollowTheWindowTable() {
+        assertEquals(2639960, BurningRewards.beyondRewardsOf(265).get(0).item());
+        assertEquals(List.of(2639961, 2639895),
+                BurningRewards.beyondRewardsOf(270).stream().map(Reward::item).toList());
+        assertEquals(List.of(2832285, 2637338, 2832287),
+                BurningRewards.beyondRewardsOf(280).stream().map(Reward::item).toList());
+        assertTrue(BurningRewards.beyondRewardsOf(281).isEmpty());
+        assertEquals("611", BurningRewards.beyondKey(261, 0));
+        assertEquals("702", BurningRewards.beyondKey(270, 1));
+        assertEquals("803", BurningRewards.beyondKey(280, 2));
     }
 
     @Test

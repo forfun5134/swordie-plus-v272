@@ -1,0 +1,10 @@
+# NPC shop rows sold only once a character of the same world has completed the quest, and only to characters of at least
+# the level. The Collector's elixirs: Quest.wz 102016 "[Collector's Request] Hero's Potion" ("You can purchase it from the
+# Collector"); quest, level 200 and prices per maplestorywiki.net (Sayram's Elixir, Aurelia's Elixir, Collector's Elixir,
+# Honorable Elixir: "Must have the quest [Collector's Request] Hero's Potion completed on at least one character in the
+# same world to purchase").
+shop	item	quest	level	note
+9001212	2024234	102016	200	Sayram's Elixir
+9001212	2024235	102016	200	Aurelia's Elixir
+9001212	2024290	102016	200	Collector's Elixir
+9001212	2024304	102016	200	Honorable Elixir

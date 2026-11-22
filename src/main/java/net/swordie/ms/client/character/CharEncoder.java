@@ -422,8 +422,11 @@ public class CharEncoder {
         }
         ChatEmoticons.encodeCharData(chr, outPacket); // F56 (0x1407d0e30), read after F88
         if (defaults) {
-            for (CharacterDataDefaults section : new CharacterDataDefaults[]{CharacterDataDefaults.NESTED_LIST, CharacterDataDefaults.GRADE_LIST, CharacterDataDefaults.SLOT_SETS,
-                    CharacterDataDefaults.QUAD_LIST, CharacterDataDefaults.EQUIP_SLOTS_9,
+            for (CharacterDataDefaults section : new CharacterDataDefaults[]{CharacterDataDefaults.NESTED_LIST, CharacterDataDefaults.GRADE_LIST, CharacterDataDefaults.SLOT_SETS}) {
+                section.write(outPacket);
+            }
+            SolHecateSkins.encodeCharData(chr, outPacket); // F80 (was QUAD_LIST): the owned Sol Hecate skins
+            for (CharacterDataDefaults section : new CharacterDataDefaults[]{CharacterDataDefaults.EQUIP_SLOTS_9,
                     CharacterDataDefaults.SLOT_LIST_90, CharacterDataDefaults.NO_DATE_BLOCK}) {
                 section.write(outPacket);
             }
@@ -563,7 +566,7 @@ public class CharEncoder {
         List<Integer> missingClearRecords = BossClearRecords.getMissingRecords(chr).stream()
                 .filter(id -> !monsterParkRecords.containsKey(id)).toList();
         var exRecords = qm.getEx().stream().filter(q -> !monsterParkRecords.containsKey(q.getQRKey())
-                && GmsRecordIds.sendsAsQuestEx(q.getQRKey())).toList();
+                && GmsRecordIds.sendsAtLogin(q)).toList();
         Map<Integer, String> collectionRecords = chr.getAccount() == null ? Map.of()
                 : chr.getAccount().getMonsterCollection().questExRecords(chr);
         outPacket.encodeShort(exRecords.size() + missingClearRecords.size()

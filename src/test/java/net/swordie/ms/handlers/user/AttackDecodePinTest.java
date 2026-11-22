@@ -131,5 +131,5 @@ public class AttackDecodePinTest {
         assertEquals(PINNED, lines.size() + " " + HexFormat.of().formatHex(digest.digest()));
     }
 
-    private static final String PINNED = "160 d08bdc64f612d48f7c2d5a2da4f4a7fcd02545a48e01c098f8fa893454e77a6b";
+    private static final String PINNED = "160 5d6c4626741b6bf4f6d2d1ebfa5c56e1b81c5f605443aac3e9b5ab7c23f4f7e7";
 }

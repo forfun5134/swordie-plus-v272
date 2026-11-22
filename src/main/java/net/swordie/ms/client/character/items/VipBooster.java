@@ -15,6 +15,7 @@ import net.swordie.ms.world.field.Field;
  */
 public final class VipBooster {
 
+    private static final int MIN_LEVEL = 101;
     private static final int[] FLAME_MONSTERS = {9834331, 9834037, 9834280, 9834571};
     private static final int MOB_COUNT = 10;
     private static final int DURATION_MS = 100_000;
@@ -30,9 +31,12 @@ public final class VipBooster {
 
     /** @return null if the monsters were summoned, else why not */
     public static String use(Char chr) {
+        if (chr.getLevel() < MIN_LEVEL) {
+            return "Only characters at Lv. " + MIN_LEVEL + " or higher can use this.";
+        }
         Field field = chr.getField();
-        if (field == null) {
-            return "You can't use this here.";
+        if (field == null || !field.isChannelField() || field.getMobGens().isEmpty() || field.getInfo().isTown()) {
+            return "This can only be used in a field where monsters appear.";
         }
         for (Mob mob : field.getMobs()) {
             if (isFlameMonster(mob.getTemplateId())) {

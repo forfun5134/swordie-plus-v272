@@ -8,6 +8,7 @@ try:
     skipped = sm.getArcaneSkipPromptSkippedArea()
     region = sm.getArcaneSkipPromptRegion()
     grandis = region == "Grandis"
+    cernium = sm.isCerniumSkipPrompt()
     symbols = "Sacred Symbols" if grandis else "Arcane Symbols"
     REMINDER = "" if grandis else ("\r\n\r\n#b(You can talk to me in any Arcane River town at any time to skip the "
                                    "story.)#k")
@@ -23,6 +24,20 @@ try:
                     "#L1#No, I'll continue the story.#l").format(
                 nextArea.getLevel(), nextArea.getName(), region, skipped.getName(), nextArea.getName(), symbols,
                 nextArea.getName())
+            if cernium:
+                # the level 260 offer: nothing of Grandis started yet, the Black Mage story in the way
+                text = ("Congratulations on reaching level #b{}#k! That's enough for #b{}#k.\r\n\r\n"
+                        "Its story only begins once the Black Mage story is done, though: Moonbridge, the "
+                        "Labyrinth of Suffering, Limina and [Convergence]. If you like, I can see to it that the "
+                        "Black Mage story and the {} story are finished for you, and send you straight to "
+                        "#b{}#k.\r\n\r\n"
+                        "You won't get the skipped quests' EXP, mesos or items, but you'll receive the Sacred "
+                        "Symbol: {}, and its symbol slot will open as if you had done them."
+                        "\r\n\r\n#e(You're protected from all damage while we talk.)#n\r\n\r\n#b"
+                        "#L0#Yes, skip the story and take me to {}.#l\r\n"
+                        "#L1#No, I'll play the Black Mage story.#l").format(
+                    nextArea.getLevel(), nextArea.getName(), nextArea.getName(), nextArea.getName(),
+                    nextArea.getName(), nextArea.getName())
             sel = sm.sendNext(text)
             if sel == 0:
                 if sm.sendAskYesNo("Skip the {} story up to and including #b{}#k and go to #b{}#k?"

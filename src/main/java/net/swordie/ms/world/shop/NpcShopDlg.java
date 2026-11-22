@@ -1,5 +1,6 @@
 package net.swordie.ms.world.shop;
 
+import net.swordie.ms.client.character.Char;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.loaders.ItemData;
@@ -103,6 +104,29 @@ public class NpcShopDlg {
 			}
 		}
 		this.items = shown;
+	}
+
+	/** The shop as this character is offered it (ShopQuestUnlocks); itself when every row is offered. */
+	public NpcShopDlg visibleTo(Char chr) {
+		if (!ShopQuestUnlocks.hasUnlocks(getShopID())) {
+			return this;
+		}
+		List<NpcShopItem> offered = new ArrayList<>(getItems().size());
+		for (NpcShopItem nsi : getItems()) {
+			if (ShopQuestUnlocks.offered(getShopID(), nsi, chr)) {
+				offered.add(nsi);
+			}
+		}
+		if (offered.size() == getItems().size()) {
+			return this;
+		}
+		NpcShopDlg view = new NpcShopDlg();
+		view.shopID = shopID;
+		view.selectNpcItemID = selectNpcItemID;
+		view.npcTemplateID = npcTemplateID;
+		view.shopVerNo = shopVerNo;
+		view.items = offered;
+		return view;
 	}
 
 	public NpcShopItem getItemByIndex(int idx, List<NpcShopItem> buyBack) {

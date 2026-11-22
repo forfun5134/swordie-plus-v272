@@ -23,15 +23,30 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.Map;
+import net.swordie.ms.loaders.QuestData;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mockStatic;
 
 /**
  * A week's 1,500 Challenger Coins are paid once per account, whichever path pays them: the mission payout at 5,000
  * near-level kills and the window's Complete button share one ledger key (CW-01).
  */
 public class ChallengerWeeklyRewardTest {
+
+    private final MockedStatic<QuestData> questData = mockStatic(QuestData.class);
+
+    {
+        questData.when(() -> QuestData.getQuestInfoById(anyInt())).thenReturn(null);
+        questData.when(() -> QuestData.createQuestFromId(anyInt())).thenCallRealMethod();
+    }
+
+    @After
+    public void closeQuestData() {
+        questData.close();
+    }
 
     private static final int ACCOUNT = 7;
     private static final int SEASON = 4;
@@ -93,7 +108,7 @@ public class ChallengerWeeklyRewardTest {
         Char chr = player();
         assertEquals("the hunt mission is done", "5000",
                 chr.getScriptManager().getQRValue(ChallengerWorld.WEEKLY_HUNT_RECORD, "m0"));
-        assertTrue("the season is running", ChallengerSeason.current().isRunning(ChallengerSeason.now()));
+        assertTrue("the season is running", ChallengerSeason.current().isRunning(ChallengerSeason.nowUtc()));
         ChallengerWorld.completeWeekly(chr);
         assertEquals(1500, balance(SEASON));
         ChallengerWorld.completeWeekly(chr);

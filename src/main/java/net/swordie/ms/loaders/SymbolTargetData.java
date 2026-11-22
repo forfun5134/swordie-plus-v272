@@ -34,6 +34,14 @@ public final class SymbolTargetData {
         static final Map<Integer, Target> TARGETS = load();
     }
 
+    /**
+     * Reads the data ahead of time. Reading Character.wz takes half a minute, and the first attack that asked for it
+     * used to wait that long on the packet thread.
+     */
+    public static void warmUp() {
+        Loaded.TARGETS.size();
+    }
+
     /** @return the symbol's target bonus, or null when its data has none */
     public static Target get(int itemId) {
         return Loaded.TARGETS.get(itemId);

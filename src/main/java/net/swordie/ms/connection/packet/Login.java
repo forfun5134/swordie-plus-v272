@@ -11,10 +11,12 @@ import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.BurningCounts;
 import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.MaxSlotsModule;
 import net.swordie.ms.client.character.keys.CustomKeyRecords;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.JobConstants;
+import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.LoginType;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.util.FileTime;
@@ -611,6 +613,29 @@ public class Login {
         return Math.max(LEAP_WORLD_SLOTS, characters);
     }
 
+    /**
+     * @param characters the login's characters in the world
+     * @return the character slots a login has in a world: Quanah's and a Challenger World's own count (GMS: 5),
+     * else the login's own slots with character_slot_limit on, else all of them
+     */
+    public static int characterSlots(User user, int worldId, int characters) {
+        int worldSlots = ChallengerWorld.isLeapTarget(worldId) ? leapWorldSlots(characters)
+                : ChallengerWorld.characterSlots(worldId);
+        return worldSlots < 0 ? MaxSlotsModule.characterSlots(user, ServerFeatures.forWorld(worldId), characters)
+                : worldSlots;
+    }
+
+    /**
+     * @return how many characters a login can make in a world: Quanah and the Challenger Worlds keep their own rules
+     * (ChallengerWorld.creationBlocker), elsewhere the login's own slots with character_slot_limit on
+     */
+    public static int creationLimit(User user, int worldId) {
+        if (ChallengerWorld.isLeapTarget(worldId) || ChallengerWorld.characterSlots(worldId) >= 0) {
+            return ServerConstants.MAX_CHARACTERS;
+        }
+        return MaxSlotsModule.characterSlots(user, ServerFeatures.forWorld(worldId), 0);
+    }
+
     static void encodeCharacterSlots(OutPacket outPacket, int slots) {
         outPacket.encodeByte(false); // bQuerySSNOnCreateNewCharacter
         outPacket.encodeInt(slots);
@@ -657,9 +682,7 @@ public class Login {
             chr.getAvatarData().encode(outPacket);
         }
 
-        int worldSlots = leapWorld ? leapWorldSlots(chars.size()) : ChallengerWorld.characterSlots(worldId); // GMS: 5 in a Challenger World
-        int slots = worldSlots < 0 ? ServerConstants.MAX_CHARACTERS : worldSlots;
-        encodeCharacterSlots(outPacket, slots);
+        encodeCharacterSlots(outPacket, characterSlots(user, worldId, chars.size()));
         outPacket.encodeByte(true); // unknown flag
         outPacket.encodeByte(false); // character removed from the deletion queue
         BurningCounts.of(account).encode(outPacket);

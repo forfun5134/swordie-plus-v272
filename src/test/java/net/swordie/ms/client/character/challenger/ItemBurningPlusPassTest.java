@@ -19,15 +19,31 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Map;
+import net.swordie.ms.loaders.QuestData;
+import org.mockito.MockedStatic;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mockStatic;
 
 /**
  * The Item Burning Plus Pass: 1,000 Maple Points for the 100 Challenge Crests of a Weekly Hunting Mission the week did
  * not earn (v272's notes), so the week's five missions are never paid by both hunting and a pass.
  */
 public class ItemBurningPlusPassTest {
+
+    private final MockedStatic<QuestData> questData = mockStatic(QuestData.class);
+
+    {
+        questData.when(() -> QuestData.getQuestInfoById(anyInt())).thenReturn(null);
+        questData.when(() -> QuestData.createQuestFromId(anyInt())).thenCallRealMethod();
+    }
+
+    @After
+    public void closeQuestData() {
+        questData.close();
+    }
 
     private static final int COIN_RECORD = 102993;
     private static final int HUNT_QUEST = 103033;

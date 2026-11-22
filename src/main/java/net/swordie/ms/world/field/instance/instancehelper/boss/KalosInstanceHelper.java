@@ -505,9 +505,18 @@ public class KalosInstanceHelper extends BossMechanicsHelper {
         }
         long hp = BossConstants.KALOS_P2_HP[m];
         field.spawnMob(BossConstants.KALOS_P2_BODY[m], P2_POS.getX(), P2_POS.getY(), false, hp);
+        spawnFrenzyAttacker();
         formIndex = 0;
         spawnForm(P2_POS);
         field.broadcastPacket(KalosFieldPacket.result(KalosResult.willConfig()));
+    }
+
+    /** 272 0x1431b2840 strikes the Frenzy as this mob, found in the field's mob pool; without it the domes never move. */
+    private void spawnFrenzyAttacker() {
+        int attacker = BossConstants.KALOS_P2_FRENZY_MOB[mode()];
+        if (countAlive(attacker) == 0) {
+            spawnAdd(attacker, P2_POS, 0);
+        }
     }
 
     private void spawnForm(Position pos) {
@@ -551,6 +560,7 @@ public class KalosInstanceHelper extends BossMechanicsHelper {
         frenzyDeath = false;
         despawn(form); // he takes the centre and can't be hit until it is over
         form = null;
+        spawnFrenzyAttacker();
         synchronized (domes) {
             domes.clear();
             for (int i = 0; i < FRENZY_HITS; i++) {
@@ -562,9 +572,10 @@ public class KalosInstanceHelper extends BossMechanicsHelper {
         }
         notice("Guardian's Frenzy! Take shelter in the domes!");
         for (int i = 0; i < FRENZY_HITS; i++) {
+            int dome = i;
             boolean last = i == FRENZY_HITS - 1;
             later(FRENZY_FIRST_MS + (long) i * FRENZY_GAP_MS, () -> {
-                frenzyHit();
+                frenzyHit(dome);
                 if (last) {
                     endFrenzy();
                 }
@@ -572,25 +583,25 @@ public class KalosInstanceHelper extends BossMechanicsHelper {
         }
     }
 
-    private boolean inDome(Char chr) {
+    /** 272 0x1431b2d70: strike n hits whoever stands outside dome n. */
+    private boolean inDome(Char chr, int dome) {
         Position p = chr.getPosition();
         if (p == null) {
             return false;
         }
         synchronized (domes) {
-            for (int[] d : domes) {
-                if (p.getX() >= d[0] + DOME_BOX[0] && p.getX() <= d[0] + DOME_BOX[2]
-                        && p.getY() >= d[1] + DOME_BOX[1] && p.getY() <= d[1] + DOME_BOX[3]) {
-                    return true;
-                }
+            if (dome < 0 || dome >= domes.size()) {
+                return false;
             }
+            int[] d = domes.get(dome);
+            return p.getX() >= d[0] + DOME_BOX[0] && p.getX() <= d[0] + DOME_BOX[2]
+                    && p.getY() >= d[1] + DOME_BOX[1] && p.getY() <= d[1] + DOME_BOX[3];
         }
-        return false;
     }
 
-    private void frenzyHit() {
+    private void frenzyHit(int dome) {
         for (Char chr : getLivingChars()) {
-            if (!inDome(chr)) {
+            if (!inDome(chr, dome)) {
                 frenzyDeath = true;
                 chr.damage(chr.getMaxHP()); // the 999% hit
             }

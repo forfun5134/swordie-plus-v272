@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.swordie.ms.loaders.QuestData;
 
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static net.swordie.ms.connection.packet.PacketBytes.hex;
@@ -44,6 +45,18 @@ import static org.mockito.Mockito.spy;
  * 15:15:53.924 (two empty INVENTORY_OPERATIONs after the points records).
  */
 public class ChallengerMissionClaimTest {
+
+    private final MockedStatic<QuestData> questData = mockStatic(QuestData.class);
+
+    {
+        questData.when(() -> QuestData.getQuestInfoById(anyInt())).thenReturn(null);
+        questData.when(() -> QuestData.createQuestFromId(anyInt())).thenCallRealMethod();
+    }
+
+    @After
+    public void closeQuestData() {
+        questData.close();
+    }
 
     private static final int ACCOUNT = 7;
     private static final int SEASON = 4;
@@ -76,7 +89,7 @@ public class ChallengerMissionClaimTest {
         world = mockStatic(ChallengerWorld.class);
         world.when(() -> ChallengerWorld.isChallenger(any(Char.class))).thenReturn(true);
         season = mockStatic(ChallengerSeason.class, Mockito.CALLS_REAL_METHODS);
-        LocalDateTime now = ChallengerSeason.now();
+        LocalDateTime now = ChallengerSeason.nowUtc();
         season.when(ChallengerSeason::current).thenReturn(new ChallengerSeason(SEASON, now.minusDays(1),
                 now.plusDays(1), now.minusDays(1), now.plusDays(1), 5, 64));
         gifts = mockStatic(EventGifts.class);

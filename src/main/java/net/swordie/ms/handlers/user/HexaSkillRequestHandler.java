@@ -1,6 +1,7 @@
 package net.swordie.ms.handlers.user;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.SolHecateSkins;
 import net.swordie.ms.client.jobs.common.HexaSkillHandler;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.handlers.Handler;
@@ -17,6 +18,13 @@ public class HexaSkillRequestHandler {
     @Handler(op = InHeader.HEXA_SOL_HECATE_PACTUM_REQUEST)
     public static void handleSolHecatePactumRequest(Char chr, InPacket inPacket) {
         HexaSkillHandler.handleSolHecatePactumRequest(chr, inPacket);
+    }
+
+    @Handler(op = InHeader.SOL_HECATE_SKIN_REQUEST)
+    public static void handleSolHecateSkinRequest(Char chr, InPacket inPacket) {
+        int type = inPacket.decodeInt();
+        int value = inPacket.decodeInt();
+        SolHecateSkins.handleRequest(chr, type, value);
     }
 
     @Handler(op = InHeader.HEXA_FATE_SHUFFLE_REQUEST)

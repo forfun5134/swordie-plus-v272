@@ -35,7 +35,7 @@ public class ShopDlg {
         if (petTemplateID != 0) {
             outPacket.encodeInt(petTemplateID);
         }
-        nsd.encode(outPacket, chr.getBuyBack());
+        nsd.visibleTo(chr).encode(outPacket, chr.getBuyBack());
 
         return outPacket;
     }

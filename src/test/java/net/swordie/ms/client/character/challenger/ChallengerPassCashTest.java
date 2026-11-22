@@ -6,14 +6,29 @@ import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.mockutil.MockUtil;
 import org.junit.Test;
 import org.mockito.MockedStatic;
+import net.swordie.ms.loaders.QuestData;
+import org.junit.After;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.ArgumentMatchers.anyInt;
 
 /** The Cash Shop gates of the Challenger passes (commodities 130000122/123). */
 public class ChallengerPassCashTest {
+
+    private final MockedStatic<QuestData> questData = mockStatic(QuestData.class);
+
+    {
+        questData.when(() -> QuestData.getQuestInfoById(anyInt())).thenReturn(null);
+        questData.when(() -> QuestData.createQuestFromId(anyInt())).thenCallRealMethod();
+    }
+
+    @After
+    public void closeQuestData() {
+        questData.close();
+    }
 
     private static Char player() {
         Char chr = MockUtil.createPlayer(101, 201, "PassTest", 270);

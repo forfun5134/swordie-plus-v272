@@ -35,7 +35,7 @@ public class EventListChallengerClickTest {
         Player chr = new Player();
         EventListClicks.onEntry(chr, 3, 8, false);
         assertEquals(1, chr.sent.size());
-        assertBytes("FD04" + "0B070000", chr.sent.get(0));
+        assertBytes("FE04" + "0B070000", chr.sent.get(0));
         assertEquals(List.of(), chr.scripts.scripts);
         assertEquals(List.of(), chr.scripts.quests);
     }
@@ -59,7 +59,7 @@ public class EventListChallengerClickTest {
         EventListClicks.onEntry(chr, 3, 8, true);
         assertEquals(List.of(103126), chr.scripts.quests);
         assertEquals(1, chr.sent.size());
-        assertBytes("FD04" + "0B070000", chr.sent.get(0));
+        assertBytes("FE04" + "0B070000", chr.sent.get(0));
     }
 
     /** GMS 2026-11-19 14:50:50: the 1/0 Participate runs q103060s, then opens 1799. */
@@ -69,7 +69,7 @@ public class EventListChallengerClickTest {
         EventListClicks.onEntry(chr, 1, 0, true);
         assertEquals(List.of("q103060s"), chr.scripts.scripts);
         assertEquals(1, chr.sent.size());
-        assertBytes("FD04" + "07070000", chr.sent.get(0));
+        assertBytes("FE04" + "07070000", chr.sent.get(0));
     }
 
     private static class Player extends Char {

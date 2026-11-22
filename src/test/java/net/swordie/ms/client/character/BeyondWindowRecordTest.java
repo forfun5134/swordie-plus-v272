@@ -11,15 +11,32 @@ import org.junit.Test;
 
 import java.util.HashMap;
 import java.util.Map;
+import net.swordie.ms.loaders.QuestData;
+import net.swordie.ms.mockutil.GameDataAssume;
+import org.mockito.MockedStatic;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mockStatic;
 
 /**
  * The Beyond Burning window's records (UI.wz UIWindowEvent.img burningBeyond): the once-move step it opens on, which
  * enables Receive/Claim All, and the reached step records' start value.
  */
 public class BeyondWindowRecordTest {
+
+    private final MockedStatic<QuestData> questData = mockStatic(QuestData.class);
+
+    {
+        questData.when(() -> QuestData.getQuestInfoById(anyInt())).thenReturn(null);
+        questData.when(() -> QuestData.createQuestFromId(anyInt())).thenCallRealMethod();
+    }
+
+    @After
+    public void closeQuestData() {
+        questData.close();
+    }
 
     private final Map<String, Integer> ledger = new HashMap<>();
     private AccountLedger old;
@@ -98,6 +115,7 @@ public class BeyondWindowRecordTest {
 
     @Test
     public void aLevelUpStartsTheNewStep() {
+        GameDataAssume.wz();
         Char chr = character(BurningModule.TYPE_BEYOND, 272);
         BurningGifts.prepareBeyond(chr);
         assertNull(record(chr, 103049));

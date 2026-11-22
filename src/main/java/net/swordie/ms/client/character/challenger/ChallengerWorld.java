@@ -408,7 +408,7 @@ public final class ChallengerWorld {
         String charKey = GIFT_KEY + ":" + chr.getId();
         int accId = chr.getAccount().getId();
         synchronized (ChallengerWorld.class) {
-            if (season == null || !season.isRunning(ChallengerSeason.now())
+            if (season == null || !season.isRunning(ChallengerSeason.nowUtc())
                     || ledger.has(accId, LEDGER_KIND, charKey, SwordieCoinRewards.EVER)) {
                 return false;
             }
@@ -502,6 +502,10 @@ public final class ChallengerWorld {
         ChallengerSeason season = ChallengerSeason.current();
         if (season == null) {
             popup(chr, "The Challenger World event is not configured.");
+            return;
+        }
+        if (!season.isRunning(ChallengerSeason.nowUtc())) {
+            popup(chr, "The Challenger World season has ended.");
             return;
         }
         if ("1".equals(chr.getScriptManager().getQRValue(WORLD_RECORD, "wClear"))) {

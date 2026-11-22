@@ -16,6 +16,8 @@ import org.junit.Test;
 
 import java.util.List;
 import java.util.Map;
+import net.swordie.ms.loaders.QuestData;
+import org.mockito.MockedStatic;
 
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static org.junit.Assert.assertEquals;
@@ -24,12 +26,26 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mockStatic;
 
 /**
  * Item Burning Plus against GMS v272 (gms-1115-v272-bowmaster 2026-11-15 1355 Channel 1 15:08:27.016: a Bowmaster's
  * issued gear and the 22 mission packets with the gear after each stage).
  */
 public class ItemBurningPlusTest {
+
+    private final MockedStatic<QuestData> questData = mockStatic(QuestData.class);
+
+    {
+        questData.when(() -> QuestData.getQuestInfoById(anyInt())).thenReturn(null);
+        questData.when(() -> QuestData.createQuestFromId(anyInt())).thenCallRealMethod();
+    }
+
+    @After
+    public void closeQuestData() {
+        questData.close();
+    }
 
     private static final int BOWMASTER = 312;
     private static final int LETHE = 19200;
