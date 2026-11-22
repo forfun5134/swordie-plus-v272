@@ -76,6 +76,30 @@ public class Events {
         }
     }
 
+    /** Before an attack's damage is counted: the instance may take in or drop targets */
+    public static void onAttackTargets(Char chr, AttackInfo attackInfo) {
+        var instanceHelper = InstanceHelperFactory.getHelperByInstance(chr.getInstance());
+        if (instanceHelper != null) {
+            instanceHelper.onAttackTargets(chr, attackInfo);
+        }
+    }
+
+    /** The attack got past its skill checks (Char.payForSkill), before its damage is dealt */
+    public static void onAttackAccepted(Char chr, AttackInfo attackInfo) {
+        var instanceHelper = InstanceHelperFactory.getHelperByInstance(chr.getInstance());
+        if (instanceHelper != null) {
+            instanceHelper.onAttackAccepted(chr, attackInfo);
+        }
+    }
+
+    /** A shoot object went out (SHOOT_OBJECT_CREATE_REQUEST that passed the skill's checks) */
+    public static void onShootObject(Char chr, int skillId) {
+        var instanceHelper = InstanceHelperFactory.getHelperByInstance(chr.getInstance());
+        if (instanceHelper != null) {
+            instanceHelper.onShootObject(chr, skillId);
+        }
+    }
+
     /**
      * Event triggered when a mob is damaged
      *

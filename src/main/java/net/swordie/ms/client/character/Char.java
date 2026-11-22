@@ -5,6 +5,8 @@ import net.swordie.ms.client.character.challenger.EmergencyEscape;
 import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstanceHelper;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.challenger.ChallengerMissions;
+import net.swordie.ms.client.character.challenger.NewRecruitMissions;
+import net.swordie.ms.client.character.familiar.FamiliarGauge;
 import net.swordie.ms.client.character.skills.vmatrix.V271MatrixTransactions;
 import net.swordie.ms.client.character.skills.vmatrix.V271SpecialNodes;
 import net.swordie.ms.client.character.union.AccountArtifactService;
@@ -88,6 +90,7 @@ import net.swordie.ms.client.guild.GuildMember;
 import net.swordie.ms.client.guild.GuildSkill;
 import net.swordie.ms.client.guild.result.GuildResult;
 import net.swordie.ms.client.jobs.Job;
+import net.swordie.ms.client.jobs.common.LinkSkillHandler;
 import net.swordie.ms.client.jobs.common.HexaSkillHandler;
 import net.swordie.ms.client.jobs.JobManager;
 import net.swordie.ms.client.jobs.adventurer.magician.Bishop;
@@ -96,7 +99,6 @@ import net.swordie.ms.client.jobs.legend.Luminous;
 import net.swordie.ms.client.jobs.resistance.WildHunterInfo;
 import net.swordie.ms.client.jobs.resistance.demon.DemonAvenger;
 import net.swordie.ms.client.jobs.resistance.demon.Lethe;
-import net.swordie.ms.client.jobs.sengoku.Hayato;
 import net.swordie.ms.client.jobs.sengoku.Kanna;
 import net.swordie.ms.client.party.Party;
 import net.swordie.ms.client.party.PartyMember;
@@ -374,6 +376,9 @@ public class Char {
     private String blessingOfEmpress = null;
     // the weaker of Blessing of the Fairy and Empress's Blessing: shown at its level, but its stats don't count
     private transient int inactiveBlessingSkillId = 0;
+    // the quest whose accept the client was just told succeeded, and when (QuestManager.START_TRANSFER_WINDOW_MS)
+    private transient int justAcceptedQuestId;
+    private transient long justAcceptedAt;
     private static final int MAX_EXTRA_SYSTEM_SEQ = 255;
     private static final int LOGIN_FIELD_KEY = 1;
     private static final int MAX_FIELD_KEY = 255;
@@ -390,6 +395,8 @@ public class Char {
     private transient int guideWatchQuestId;
     /** the town a tutorial's next script warp goes to, its story skip just applied (0: none) */
     private transient int storySkipLanding;
+    /** the account-level Item Burning Plus start, read from the ledger the first time this session asks */
+    private transient Boolean itemBurningPlusStarted;
     private final transient CharState session = new CharState();
     private static final Map<Integer, CharState> KEPT_STATE = new ConcurrentHashMap<>();
     private transient boolean fieldBuffRuleOn;
@@ -3289,6 +3296,7 @@ public class Char {
         applyNewDayUponLogin(); // Dailies Reset if character wasn't online
         getAccount().applyCompletedAccountQuests(this);
         getQuestManager().withRecordsHeld(() -> LevelUnlockModule.check(this)); // Inner Ability, 5th job and Legion unlock without their quests
+        MapleAchievements.sendLogin(this); // the v271 character data carries no achievement block
         HexaModule.onLogin(this); // HEXA Matrix costs
         getQuestManager().withRecordsHeld(() -> UnionArtifactModule.onLogin(this));
         WorldMapTravel.sync(this);
@@ -3304,6 +3312,8 @@ public class Char {
         BurningModule.onLogin(this); // the start greeting of a burn begun at character select
         ChallengerWorld.onLogin(this);
         ChallengerMissions.onLogin(this);
+        NewRecruitMissions.onLogin(this); // 600560/600561 for the client-side New Recruit window
+        net.swordie.ms.client.character.challenger.ItemBurningPlus.sync(this); // 102992 start=0 lets 1798 open
         NewPlayerModule.onLogin(this); // rested EXP
         ProgressionLog.onLogin(this);
         net.swordie.ms.client.jobs.Zero.onLogin(this); // both forms' max HP for the level
@@ -5755,6 +5765,19 @@ public class Char {
         return instance;
     }
 
+    public int getJustAcceptedQuestId() {
+        return justAcceptedQuestId;
+    }
+
+    public long getJustAcceptedAt() {
+        return justAcceptedAt;
+    }
+
+    public void setJustAcceptedQuest(int questId, long at) {
+        justAcceptedQuestId = questId;
+        justAcceptedAt = at;
+    }
+
     private void showProperUI(int fromField, int toField) {
         if (GameConstants.getMaplerunnerField(toField) > 0 && GameConstants.getMaplerunnerField(fromField) <= 0) {
             write(FieldPacket.openUI(UIType.PLATFORM_STAGE_LEAVE));
@@ -5795,7 +5818,7 @@ public class Char {
     }
 
     public void setShop(NpcShopDlg shop) {
-        this.shop = shop;
+        this.shop = shop == null ? null : shop.visibleTo(this);
     }
 
     public NpcShopDlg getShop() {
@@ -6432,9 +6455,6 @@ public class Char {
         // HEXA Stat main stat
         stat += HexaEffects.getMainStat(this, baseStat);
         stat += ErdaLinkEffects.getFlatStat(this, baseStat);
-        if (baseStat == BaseStat.crDmg) {
-            stat += Hayato.moonlitBladeCritDamage(this, getTotalStatAsDouble(BaseStat.cr), stat);
-        }
         return stat;
     }
 
@@ -8545,6 +8565,15 @@ public class Char {
         this.skipPromptProtected = skipPromptProtected;
     }
 
+    /** The account-level Item Burning Plus start as last read, or null when this session has not asked yet. */
+    public Boolean getItemBurningPlusStarted() {
+        return itemBurningPlusStarted;
+    }
+
+    public void setItemBurningPlusStarted(Boolean itemBurningPlusStarted) {
+        this.itemBurningPlusStarted = itemBurningPlusStarted;
+    }
+
     /** What systems keep for a character id until the server stops ({@link CharState#kept}). */
     static CharState keptState(int charId) {
         return KEPT_STATE.computeIfAbsent(charId, id -> new CharState());
@@ -10378,6 +10407,9 @@ public class Char {
 
     public void update() {
         getTemporaryStatManager().update();
+        if (getField() != null) {
+            LinkSkillHandler.syncMoonlitBladeLearnings(this);
+        }
         long now = System.currentTimeMillis();
         PetHunger.tick(this, now);
         itemCoolTimes.tick(this, now);

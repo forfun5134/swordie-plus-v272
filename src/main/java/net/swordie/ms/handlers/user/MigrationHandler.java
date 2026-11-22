@@ -204,6 +204,11 @@ public class MigrationHandler {
         if (createdTime != null) {
             chr.write(WvsContext.characterCreateTime(createdTime));
         }
+        // these records must be in the CharacterData that SET_FIELD carries: the Cash Shop's CheckQuest and the
+        // Beyond window's step checks read the quest list, and a record sent after SET_FIELD can be ignored
+        net.swordie.ms.client.character.BurningModule.prepareBeyondWindow(chr);
+        net.swordie.ms.client.character.challenger.ChallengerPass.prepare(chr);
+        net.swordie.ms.client.character.BurningGifts.prepareBeyond(chr);
         chr.warp(field, true);
         sendAfterSetField(chr);
         sendLoginState(c, chr, acc);
@@ -399,6 +404,12 @@ public class MigrationHandler {
 
             chr.setInit(true);
         }
+
+        // after the login's own records: the client drops these on the first connection too, not only on channel entries
+        net.swordie.ms.client.character.challenger.NewRecruitMissions.sync(chr);
+        net.swordie.ms.client.character.challenger.ChallengerPass.sync(chr);
+        net.swordie.ms.client.character.challenger.ItemBurningPlus.sync(chr);
+        net.swordie.ms.client.character.BurningGifts.syncBeyond(chr);
     }
 
     /**
@@ -433,6 +444,8 @@ public class MigrationHandler {
         chr.write(LoginPackets.hourChanged(ResetClock.now())); // the client's clock zone
         chr.write(LoginPackets.questClear());
         chr.write(LoginPackets.tamingMobInfo(chr));
+        // a channel change must pay any level mission the level-up hook missed, without a relog
+        net.swordie.ms.client.character.challenger.ChallengerMissions.catchUp(chr);
     }
 
     /** GMS sends these with the field data on every login; a character still to make its story choice also gets the mentoring record. */
@@ -785,7 +798,18 @@ public class MigrationHandler {
 
     @Handler(op = InHeader.USER_MIGRATE_TO_CASH_SHOP_REQUEST)
     public static void handleUserMigrateToCashShopRequest(Client c, InPacket inPacket) {
-        Char chr = c.getChr();
+        migrateToCashShop(c, c.getChr());
+    }
+
+    /** Moves the client to its Cash Shop connection; used by the pass's Purchase buttons. */
+    public static void migrateToCashShop(Char chr) {
+        migrateToCashShop(chr.getClient(), chr);
+    }
+
+    private static void migrateToCashShop(Client c, Char chr) {
+        if (c == null || chr == null) {
+            return;
+        }
         Field field = chr.getField();
 
         if (!net.swordie.ms.ServerSettings.getBoolean("test.cashShop", true)) {

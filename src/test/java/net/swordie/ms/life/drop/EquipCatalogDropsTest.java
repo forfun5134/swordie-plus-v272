@@ -1,5 +1,6 @@
 package net.swordie.ms.life.drop;
 
+import net.swordie.ms.client.character.Char;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.constants.ServerFeatures.Feature;
@@ -7,6 +8,7 @@ import net.swordie.ms.life.drop.EquipDropCatalog.Entry;
 import net.swordie.ms.life.drop.EquipDropCatalog.Kind;
 import org.junit.Assert;
 import org.junit.Test;
+import org.mockito.Mockito;
 
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -58,34 +60,46 @@ public class EquipCatalogDropsTest {
         Assert.assertTrue(EquipCatalogDrops.pick(List.of(), new Random(1)).isEmpty());
     }
 
+    /** A level 200 killing a level 10 monster, and a level 10 killing a level 30 one, both get the monster's band. */
     @Test
-    public void outOfTheLevelGapThePoolIsEmpty() {
-        Assert.assertTrue(EquipCatalogDrops.pool(ENTRIES, MOB_LEVEL, 75, false, id -> true).isEmpty());
+    public void theKillersLevelDoesNotMatter() {
+        for (int[] kill : new int[][]{{10, 200}, {30, 10}}) {
+            Char killer = Mockito.mock(Char.class);
+            Mockito.when(killer.getLevel()).thenReturn((short) kill[1]);
+            Set<DropInfo> drops = new HashSet<>();
+
+            EquipCatalogDrops.add(drops, kill[0], killer, List.of(killer), settings(true,
+                    EquipCatalogDrops.DEFAULT_CHANCE, false));
+
+            Assert.assertEquals("monster " + kill[0] + ", killer " + kill[1], 1, drops.size());
+            int tier = EquipCatalogDrops.tierOf(drops.iterator().next().getItemID()).orElseThrow();
+            Assert.assertTrue("tier " + tier, Math.abs(tier - kill[0]) <= EquipDropCatalog.BRACKET_RANGE);
+        }
     }
 
     @Test
     public void classOnlyKeepsUsableRows() {
         Assert.assertEquals(List.of(WARRIOR_ROW),
-                EquipCatalogDrops.pool(ENTRIES, MOB_LEVEL, MOB_LEVEL, true, id -> id == WARRIOR_ROW.item()));
+                EquipCatalogDrops.pool(ENTRIES, MOB_LEVEL, true, id -> id == WARRIOR_ROW.item()));
     }
 
     @Test
     public void everyClassKeepsAllBracketRows() {
-        Assert.assertEquals(BAND, EquipCatalogDrops.pool(ENTRIES, MOB_LEVEL, MOB_LEVEL, false, id -> false));
+        Assert.assertEquals(BAND, EquipCatalogDrops.pool(ENTRIES, MOB_LEVEL, false, id -> false));
     }
 
     @Test
     public void aBeginnerGetsOnlyAllClassRows() {
-        Assert.assertEquals(List.of(ALL_CLASS_ROW), EquipCatalogDrops.pool(ENTRIES, MOB_LEVEL, MOB_LEVEL, true,
+        Assert.assertEquals(List.of(ALL_CLASS_ROW), EquipCatalogDrops.pool(ENTRIES, MOB_LEVEL, true,
                 id -> id == ALL_CLASS_ROW.item()));
-        Assert.assertTrue(EquipCatalogDrops.pool(ENTRIES, MOB_LEVEL, MOB_LEVEL, true, id -> false).isEmpty());
+        Assert.assertTrue(EquipCatalogDrops.pool(ENTRIES, MOB_LEVEL, true, id -> false).isEmpty());
     }
 
     @Test
     public void theAddedDropUsesTheWorldsChance() {
         Set<DropInfo> drops = new HashSet<>();
 
-        EquipCatalogDrops.add(drops, MOB_LEVEL, MOB_LEVEL, id -> true, settings(true, EquipCatalogDrops.DEFAULT_CHANCE,
+        EquipCatalogDrops.add(drops, MOB_LEVEL, id -> true, settings(true, EquipCatalogDrops.DEFAULT_CHANCE,
                 false), ENTRIES, new Random(1));
 
         Assert.assertEquals(1, drops.size());
@@ -98,9 +112,9 @@ public class EquipCatalogDropsTest {
     public void offOrZeroAddsNothing() {
         Set<DropInfo> drops = new HashSet<>();
 
-        EquipCatalogDrops.add(drops, MOB_LEVEL, MOB_LEVEL, id -> true, settings(false, EquipCatalogDrops.DEFAULT_CHANCE,
+        EquipCatalogDrops.add(drops, MOB_LEVEL, id -> true, settings(false, EquipCatalogDrops.DEFAULT_CHANCE,
                 false), ENTRIES, new Random(1));
-        EquipCatalogDrops.add(drops, MOB_LEVEL, MOB_LEVEL, id -> true, settings(true, 0, false), ENTRIES,
+        EquipCatalogDrops.add(drops, MOB_LEVEL, id -> true, settings(true, 0, false), ENTRIES,
                 new Random(1));
 
         Assert.assertTrue(drops.isEmpty());
@@ -112,7 +126,9 @@ public class EquipCatalogDropsTest {
 
         Assert.assertEquals(60, band.lowest());
         Assert.assertEquals(60, band.highest());
-        Assert.assertTrue(EquipCatalogDrops.band(ENTRIES, 155).isEmpty());
+        EquipCatalogDrops.Band above = EquipCatalogDrops.band(ENTRIES, 155).orElseThrow();
+        Assert.assertEquals("a monster above the top tier gets the top tier", 100, above.lowest());
+        Assert.assertEquals(100, above.highest());
     }
 
     @Test

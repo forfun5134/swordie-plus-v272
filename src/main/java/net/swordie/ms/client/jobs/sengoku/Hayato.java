@@ -258,19 +258,6 @@ public class Hayato extends Job {
         super.handleAttack(c, attackInfo);
     }
 
-    /** Moonlit Blade Learnings: +indieCD% Critical Damage while Critical Rate is at least x% and Critical Damage at least y%. */
-    public static int moonlitBladeCritDamage(Char chr, double critRate, double critDamage) {
-        int slv = Math.max(chr.getSkillLevel(MOONLIT_BLADE_LEARNINGS), chr.getSkillLevel(MOONLIT_BLADE_LEARNINGS_LINK));
-        if (slv <= 0) {
-            return 0;
-        }
-        SkillInfo si = SkillData.getSkillInfoById(MOONLIT_BLADE_LEARNINGS);
-        if (si == null || critRate < si.getValue(x, slv) || critDamage < si.getValue(y, slv)) {
-            return 0;
-        }
-        return si.getValue(indieCD, slv);
-    }
-
     /** Akatsuki: Final Damage / Ignore Defense from Akatsuki Samurai, extended per Battou skill up to subTime sec. */
     private void extendAkatsuki(int seconds) {
         int slv = chr.getSkillLevel(AKATSUKI_SAMURAI);

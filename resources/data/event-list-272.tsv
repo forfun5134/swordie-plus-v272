@@ -1,7 +1,8 @@
 # GMS v272's Event List entries (NEW_EVENT_LIST entry reader 0x1410bcf50), group by group in GMS's order (same log as
 # event-list-groups-272.tsv). category + id: what a click sends (EVENT_LIST_ENTRY_REQUEST). Text: bytes outside printable
 # ASCII are written \xHH; \n stays the two characters the client turns into a line break.
-# start, end, shown_from: yyyyMMddHHmm; season challenger takes them from the event.challenger.* settings instead.
+# start, end, shown_from: yyyyMMddHHmm, wall time in the server's reset time zone (ResetClock, the one zone every
+# event window uses); season challenger takes them from the event.challenger.* settings instead.
 # action / open_action: quest:<id>, script:<server script name> or empty. cover_flags, end_flags, state_mode: client
 # fields as GMS sends them. ui: the entry's window (UI.wz UIMake). tag: the client's event type text. jobs, ranks,
 # worlds: who sees the entry (empty: everyone). shown_if, state_1..3 (the entry's state while it holds), alert_if: the

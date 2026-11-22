@@ -799,6 +799,7 @@ public enum InHeader {
     // HEXA Matrix and Union Artifacts: the reference tree's v265.3 values, checked against the client's read order
     PATHFINDER_CURSE_PICK_REQUEST(1144), // v271 (v265 1120): send-site alignment; int curse (arrow keys: 1-3) after Curse Enchant Force
     HEXA_SOL_JANUS_REQUEST(1145), // v271 (v265 1121): send-site alignment, 4
+    SOL_HECATE_SKIN_REQUEST(673), // 272.3 0x14195bb80 / 0x14195bc10: 4 type (1 wear, 2 unlock), 4 skin id / family
     HEXA_SOL_HECATE_PACTUM_REQUEST(1146), // 272 0x1425fe9b0: 4 value, 4 slot; its 9 call sites pass slot 0 (Charon command), 1, 2 (bound skills)
     HEXA_MATRIX_OPERATION(1150), // v271 (v265 1124): all 10 senders as v265
     HEXA_ERDA_CONVERSION(1151), // v271 (v265 1125): | 4 4

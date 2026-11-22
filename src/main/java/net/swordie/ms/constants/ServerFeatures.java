@@ -291,6 +291,9 @@ public final class ServerFeatures {
         MAX_SLOTS("max_slots", Category.ACCOUNTS, Scope.WORLD, "Every slot open",
                 "Accounts and characters have every slot the Cash Shop sells: " + net.swordie.ms.ServerConstants.MAX_CHARACTERS + " character slots, " + net.swordie.ms.client.character.items.Inventory.MAX_SLOTS + " slots in each inventory tab, " + GameConstants.MAX_TRUNK_SIZE + " storage slots, a full Beauty Album, " + GameConstants.MAX_FAMILIAR_SLOTS + " familiar slots and the second pendant slot. Older accounts and characters get them at their next login. Off: new accounts and characters start with the usual counts and expand them in the Cash Shop; slots already open stay open.",
                 true, false),
+        CHARACTER_SLOT_LIMIT("character_slot_limit", Category.ACCOUNTS, Scope.WORLD, "Character slots from the Cash Shop",
+                "As on the official servers: character select opens only the login's own character slots (" + net.swordie.ms.client.character.MaxSlotsModule.START_CHARACTERS + " to start, one more per Character Slot Coupon) and a character can only be made in an open slot. On in the GMS-like preset. Off: all " + net.swordie.ms.ServerConstants.MAX_CHARACTERS + " slots are open. Challenger Worlds and Quanah keep their own slot counts; with \"Every slot open\" on, the login already has every slot.",
+                false, false),
 
         BEAUTY_ALBUM_COUPONS("beauty_album_coupons", Category.ACCOUNTS, Scope.WORLD, "Beauty Album grows with slot coupons",
                 "As on the official servers: the Beauty Album's hair, face and skin rooms grow only with Beauty Salon slot coupons (Cash Shop and Maple Rewards), one slot per coupon, up to " + BeautyAlbum.MAX_SLOTS + " hair and face and " + BeautyAlbum.MAX_SKIN_SLOTS + " skin slots. On in the Heroic preset. Off: a full room grows by " + BeautyAlbum.EXTEND_STEP + " slots by itself and the coupons aren't needed. Slots already open stay open either way; with \"Every slot open\" on, the album is already full.",
@@ -371,7 +374,7 @@ public final class ServerFeatures {
                 "Every ordinary monster also rolls a level-banded set of potions and food (5% each) on top of its own drop table. Official monsters have no such extra drops. Off: only the monster's own table drops.",
                 true, false),
         EQUIP_DROP_CATALOG("equip_drop_catalog", Category.DROPS, Scope.WORLD, "Equipment drops from monsters",
-                "Ordinary monsters drop the armor and weapons of their level band (its level ±10, from resources/data/equip-drop-catalog.tsv) when the killer is within 10 levels of them. Class-only or every class follows Equips for your class only. Off: monsters drop only the equipment on their own drop table.",
+                "Ordinary monsters drop the armor and weapons of their level band (its level ±10, from resources/data/equip-drop-catalog.tsv), whatever the killer's level. Class-only or every class follows Equips for your class only. Off: monsters drop only the equipment on their own drop table.",
                 true, false),
         EQUIP_DROP_CHANCE("equip_drop_chance", Category.DROPS, Scope.WORLD, "Equipment drop chance (per 10,000)",
                 "Chance a kill drops one item of the monster's equipment band, out of 10,000, before the drop rate and drop-rate gear. GMS is about 119 (1.19%). 0 = none.",
@@ -688,7 +691,7 @@ public final class ServerFeatures {
                      GENERIC_LEVEL_DROPS, STAR_FORCE_BLUE_MAX_STARS -> "0";
                 case QUEST_DROPS_ONLY_WHILE_NEEDED, BOSS_COOLDOWNS, JOB_ADVANCEMENT_BY_QUEST_ONLY, BURNING,
                      BURNING_SKILLS, HYPER_BLINK, BURNING_LEVEL_REWARDS, TERA_BURNING,
-                     TOGGLE_SKILLS_KEPT -> "1";
+                     TOGGLE_SKILLS_KEPT, CHARACTER_SLOT_LIMIT -> "1";
                 case LUCK_BOOST, MOB_SPAWN_RATE -> "100";
                 case CHARM_EXP_MULTIPLIER, CRA_RUNES, PIECE_BOXES, SACRED_SYMBOL_DROPS -> "1";
                 case SOUL_SHARD_DROPS, NODESTONE_DROPS -> "3";
@@ -871,6 +874,7 @@ public final class ServerFeatures {
                     m.put(Feature.MOB_CAPACITY_MAX_BUSY, 80);
                     m.put(Feature.MOB_SPAWN_SPACING, true);
                     m.put(Feature.PLUS_GIFT_BOXES, Feature.PLUS_GIFT_BOXES.getDefaultValue());
+                    m.put(Feature.CHARACTER_SLOT_LIMIT, Feature.CHARACTER_SLOT_LIMIT.getDefaultValue());
                     m.put(Feature.STORY_SKIP, false); // Heroic worlds play the job story (upstream made it always on)
                     m.put(Feature.ARCANE_WEEKLY_MINIGAMES, true);
                     m.put(Feature.BEAUTY_ALBUM_COUPONS, true); // the official Beauty Album growth

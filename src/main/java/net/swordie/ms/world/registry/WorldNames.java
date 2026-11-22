@@ -11,19 +11,22 @@ import java.util.stream.Collectors;
 /**
  * The world names a new world can have: the world numbers the v271 client lists at world select with their own icon
  * and label, each once. The client draws a button from its own data for the number and ignores the name the server
- * sends, so a world is named by the client's label. 49 and 51 are left out: they show 48's and 50's labels.
+ * sends, so a world is named by the client's label. 49 and 51 are left out: they show 48's and 50's labels. 272 adds
+ * Scania (19) and Hyperion (70).
  */
 public final class WorldNames {
 
     private enum Offered {
         BERA(WorldId.Bera, "Bera"),
+        SCANIA(WorldId.Scania2, "Scania"),
         LUNA(WorldId.LunaEU, "Luna"),
         QUANAH(WorldId.Quanah, "Quanah"),
         KRONOS(WorldId.Kronos, "Kronos"),
         SOLIS(WorldId.Euboot, "Solis"),
         CHALLENGER_INTERACTIVE(WorldId.Burning, "Challenger-Interactive", "Burning"),
         YETI_X_PINK_BEAN(WorldId.ArcaneKR, "Yeti x Pink Bean"),
-        CHALLENGER_HEROIC(WorldId.Challenger, "Challenger-Heroic", "Challenger");
+        CHALLENGER_HEROIC(WorldId.Challenger, "Challenger-Heroic", "Challenger"),
+        HYPERION(WorldId.Hyperion, "Hyperion");
 
         private final WorldId world;
         private final String label;

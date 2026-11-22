@@ -91,7 +91,8 @@ public final class QuietQuests {
         }, HOLD_MS);
     }
 
-    private static boolean busy(Char chr) {
+    /** @return whether a script, a question or a UI lock is open: a reload now would cut it off */
+    public static boolean busy(Char chr) {
         ScriptManagerImpl sm = chr.getScriptManager();
         return sm.isActive(ScriptType.Npc) || sm.isActive(ScriptType.Quest) || sm.isActive(ScriptType.Field)
                 || sm.isActive(ScriptType.FirstEnterField) || sm.isWaitingForAnswer() || sm.isUiLocked();
@@ -122,7 +123,8 @@ public final class QuietQuests {
         }, 1000);
     }
 
-    private static Portal nearestPortal(Field field, Position pos) {
+    /** @return the portal of the field nearest to pos (its "sp" portal when pos is unknown) */
+    public static Portal nearestPortal(Field field, Position pos) {
         Portal best = field.getInfo().getPortalByName("sp");
         if (pos == null) {
             return best;

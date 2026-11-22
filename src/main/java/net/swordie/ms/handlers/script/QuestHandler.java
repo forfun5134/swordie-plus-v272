@@ -16,7 +16,6 @@ import net.swordie.ms.client.character.challenger.ChallengerMissions;
 import net.swordie.ms.client.character.challenger.DimensionalMissions;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
-import net.swordie.ms.client.character.quest.QuestTransferPortals;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.UserLocal;
 import net.swordie.ms.constants.ItemConstants;
@@ -32,7 +31,6 @@ import net.swordie.ms.loaders.QuestData;
 import net.swordie.ms.loaders.containerclasses.QuestInfo;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.scripts.ScriptType;
-import net.swordie.ms.world.field.Field;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -180,6 +178,9 @@ public class QuestHandler {
             case QuestReq_LaterStep:
                 laterStep(chr, qm, qi, request);
                 break;
+            case QuestReq_AfterActSuccess:
+                afterActSuccess(qm, questID);
+                break;
             case QuestReq_ResignQuest:
                 resignQuest(chr, qm, qi, questID);
                 break;
@@ -212,6 +213,7 @@ public class QuestHandler {
         boolean startNavigation = qi.isStartNavi();
         // story scenes that start with a quest that has no start script (scripts/quest/start_<id>.py)
         ClassQuestSetupModule.onQuestAccepted(chr, questID);
+        qm.markJustAccepted(questID);
         chr.write(UserLocal.questResult(QuestType.QuestRes_Act_Success, questID, request.npcTemplateID(), 0,
                 startNavigation));
     }
@@ -276,34 +278,26 @@ public class QuestHandler {
         openQuestScript(chr, qi, false, npcTemplateID);
     }
 
+    /**
+     * 272 0x1442e9f50: the client sends this, with the NPC, only when a quest whose Quest.wz failscript is set can't
+     * be completed there yet. GMS runs that script and moves nothing; the Act transferFields belong to the accept
+     * (AfterActSuccess) and the completion.
+     */
     private static void laterStep(Char chr, QuestManager qm, QuestInfo qi, QuestRequest request) {
         int questID = request.questID();
-        // the client asks this, with the NPC, when a quest with a Quest.wz failscript can't be completed yet
         if (!qi.getFailScript().isEmpty() && qm.hasQuestInProgress(questID)) {
             chr.getScriptManager().startScript(questID, qi.getFailScript(), ScriptType.Quest,
                     Map.<String, Object>of("startQuest", false, "resignQuest", false,
                             "questNpc", request.npcTemplateID()));
-            return;
         }
-        if (qi.getTransferFields() == null || qi.getTransferFields().size() <= 0) {
-            return;
-        }
-        int transferField = 0;
-        int transferStep = 0;
-        if (chr.hasQuestInProgress(qi.getQuestID()) && qi.getTransferFields().containsKey(0)) {
-            transferField = qi.getTransferFields().get(0);
-        } else if (chr.getQuestManager().hasQuestCompleted(qi.getQuestID()) && qi.getTransferFields().containsKey(1)) {
-            transferField = qi.getTransferFields().get(1);
-            transferStep = 1;
-        }
-        if (transferField != 0 && transferField != chr.getFieldID()) {
-            Field field = chr.getOrCreateFieldByCurrentInstanceType(transferField);
-            if (field == null) {
-                chr.warp(field);
-            } else {
-                chr.warp(field, QuestTransferPortals.portal(field, qi.getQuestID(), transferStep));
-            }
-        }
+    }
+
+    /**
+     * 272: the client sends this after a QUEST_RESULT success. Right after an accept, GMS then moves the character to
+     * the Act start transferField; any other 07 moves nothing.
+     */
+    private static void afterActSuccess(QuestManager qm, int questID) {
+        qm.moveToStartTransferField(questID);
     }
 
     private static void resignQuest(Char chr, QuestManager qm, QuestInfo qi, int questID) {

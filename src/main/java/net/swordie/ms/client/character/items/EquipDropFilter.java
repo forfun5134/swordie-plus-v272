@@ -118,6 +118,13 @@ public class EquipDropFilter {
         w(Cls.LETHE, Dominium);
     }
 
+    /** @return every weapon type some class uses */
+    public static Set<WeaponType> classWeaponTypes() {
+        Set<WeaponType> res = EnumSet.noneOf(WeaponType.class);
+        WEAPONS.values().forEach(res::addAll);
+        return res;
+    }
+
     private static void w(Cls cls, WeaponType... types) {
         WEAPONS.put(cls, EnumSet.copyOf(Arrays.asList(types)));
     }
@@ -307,7 +314,7 @@ public class EquipDropFilter {
                 || (rJob & REQ_PIRATE) != 0 && JobConstants.isPirateEquipJob(job);
     }
 
-    private static WeaponType getWeaponType(int itemId) {
+    public static WeaponType getWeaponType(int itemId) {
         // prefix 121 holds three weapon types: 1212xxx Shining Rods, 1213xxx Bladecasters (Adele), 1214xxx
         // Whispershots (Kain)
         if (itemId / 10000 == 121) {

@@ -58,14 +58,15 @@ public class PatternHotfixHandler {
      * (how many summon entries come out, picked at random; 0 = all), cooldownChanges and allMobsGlobalCooltimeMs =
      * what its start event's handlers do to other patterns (see {@link #startHandlers}), mobZone = SkillData/mobZone
      * (null without one), serverOrdered = Condition controlType 1 with enterSyncPattern 1 (GMS orders these, the
-     * client never asks for them), ranges = SkillData/range/n as {lt x, lt y, rb x, rb y}.
+     * client never asks for them), ranges = SkillData/range/n as {lt x, lt y, rb x, rb y}, rush = SkillData/rush
+     * (null without one).
      */
     public record PatternInfo(int id, int cooltimeMs, int startCooltimeMs, int priority, int actionCount,
                               int commandCount, List<String> actions, boolean tool, int skillX, int lifeTimeMs,
                               List<Summon> summons, Map<String, Integer> skill, int pointCount,
                               int summonRandomCount, List<CooldownChange> cooldownChanges,
                               int allMobsGlobalCooltimeMs, MobZone mobZone, boolean serverOrdered,
-                              List<int[]> ranges) {
+                              List<int[]> ranges, Rush rush) {
         public int skill(String key) {
             return skill.getOrDefault(key, 0);
         }
@@ -103,6 +104,19 @@ public class PatternHotfixHandler {
 
     /** SkillData/mobZone: a circle of radius around the mob's position moved by offset. */
     public record MobZone(int offsetX, int offsetY, int radius) {
+    }
+
+    /** SkillData/rush: the mob charges distance px, the way it faces for direction 1 and the other way for 2. */
+    public record Rush(int direction, int distance) {
+        public static final int FORWARD = 1, BACKWARD = 2;
+
+        public boolean moves() {
+            return distance > 0 && (direction == FORWARD || direction == BACKWARD);
+        }
+
+        public boolean goesLeft(boolean facingLeft) {
+            return facingLeft == (direction == FORWARD);
+        }
     }
 
     /** mobPatternCooldownChange/n: pattern id of category waits timeMs longer. */
@@ -393,7 +407,7 @@ public class PatternHotfixHandler {
                                 mobZone(skill),
                                 cond != null && cond.intOf("controlType", 0) == 1
                                         && cond.intOf("enterSyncPattern", 0) != 0,
-                                ranges(skill)));
+                                ranges(skill), rush(skill)));
                     }
                     if (!list.isEmpty()) {
                         index.put(category * 100 + difficulty, Collections.unmodifiableList(list));
@@ -403,6 +417,11 @@ public class PatternHotfixHandler {
         }
         alertGauges = Collections.unmodifiableMap(gauges);
         return index;
+    }
+
+    private static Rush rush(Node skill) {
+        Node rush = skill == null ? null : skill.child("rush");
+        return rush == null ? null : new Rush(rush.intOf("direction", 0), rush.intOf("distance", 0));
     }
 
     private static MobZone mobZone(Node skill) {

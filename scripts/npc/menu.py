@@ -503,11 +503,11 @@ def inner_ability_page():
 def ability_page():
     while True:
         text = "#e#bAbility points#k#n  #d@ap#k\r\n#b{}#k left\r\n\r\n".format(chr.getStat(Stat.ap))
-        for i in range(4):
+        for i in range(MenuModule.ABILITY_COUNT):
             text += "#L{}##b{}#k: {}#l\r\n".format(i, MenuModule.getAbilityName(i), MenuModule.getAbility(chr, i))
         text += back_line()
         stat = sm.sendNext(text)
-        if stat < 0 or stat > 3:
+        if stat < 0 or stat >= MenuModule.ABILITY_COUNT:
             return
         name = MenuModule.getAbilityName(stat)
         can_add = MenuModule.getAddableAbility(chr, stat)

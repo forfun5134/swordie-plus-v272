@@ -12,26 +12,30 @@
 # Lv. 215 151-152, ... Lv. 260 601-603. needs: a quest that must be complete to claim it (1466 A Greater Power for the
 # Lv. 200 symbol, GMS 11-12 00:21:45).
 kind	level	reward	count	slot	needs	note
-beyond	261	sol_erda	1			Sol Erda
-beyond	262	4009548	20			Sol Erda Fragment
-beyond	263	sol_erda	1			Sol Erda
-beyond	264	4009548	20			Sol Erda Fragment
-beyond	266	sol_erda	2			Sol Erda
-beyond	267	4009548	30			Sol Erda Fragment
-beyond	268	sol_erda	2			Sol Erda
-beyond	269	4009548	30			Sol Erda Fragment
-beyond	270	2639895	1			Burning Flame Wings Coupon
-beyond	271	sol_erda	2			Sol Erda
-beyond	272	4009548	40			Sol Erda Fragment
-beyond	273	sol_erda	2			Sol Erda
-beyond	274	4009548	40			Sol Erda Fragment
-beyond	275	2832286	1			Burning Flame Sunglasses Coupon
-beyond	276	sol_erda	2			Sol Erda
-beyond	277	4009548	60			Sol Erda Fragment
-beyond	278	sol_erda	2			Sol Erda
-beyond	279	4009548	60			Sol Erda Fragment
-beyond	280	sol_erda	2			Sol Erda
-beyond	280	2832287	1			Beyond Burning Title Coupon
+beyond	261	2637338	1	0		Sol Erda
+beyond	262	4009548	20	0		Sol Erda Fragment
+beyond	263	2637338	1	0		Sol Erda
+beyond	264	4009548	20	0		Sol Erda Fragment
+beyond	265	2639960	1	0		Sacred Symbol: Arcus Lv. 5 Coupon
+beyond	266	2637338	2	0		Sol Erda
+beyond	267	4009548	30	0		Sol Erda Fragment
+beyond	268	2637338	2	0		Sol Erda
+beyond	269	4009548	30	0		Sol Erda Fragment
+beyond	270	2639961	1	0		Sacred Symbol: Odium Lv. 5 Coupon
+beyond	270	2639895	1	1		Burning Flame Wings Coupon
+beyond	271	2637338	2	0		Sol Erda
+beyond	272	4009548	40	0		Sol Erda Fragment
+beyond	273	2637338	2	0		Sol Erda
+beyond	274	4009548	40	0		Sol Erda Fragment
+beyond	275	2832284	1	0		Sacred Symbol: Shangri-La Lv. 5 Coupon
+beyond	275	2832286	1	1		Burning Flame Sunglasses Coupon
+beyond	276	2637338	2	0		Sol Erda
+beyond	277	4009548	60	0		Sol Erda Fragment
+beyond	278	2637338	2	0		Sol Erda
+beyond	279	4009548	60	0		Sol Erda Fragment
+beyond	280	2832285	1	0		Sacred Symbol: Arteria Lv. 5 Coupon
+beyond	280	2637338	2	1		Sol Erda
+beyond	280	2832287	1	2		Beyond Burning Title Coupon
 hyper	30	2439178	1	0		Mysterious Cryptic Chest
 hyper	30	2433444	1	0		Legendary Cryptic Chest
 hyper	30	2637177	1	0		15-star Root Abyss Set Box (Time-Restricted)

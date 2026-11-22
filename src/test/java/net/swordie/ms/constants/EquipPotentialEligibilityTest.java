@@ -17,6 +17,8 @@ public class EquipPotentialEligibilityTest {
     private static final int GLORY_GUARD_RING_JUSTICAR = 1114316;
     private static final int FAFNIR_EDICT_TIME_LIMITED = 1216031;
     private static final int PLAIN_RING = 1112400;
+    private static final int HEROIC_TENEBRIS_RING_COMPLETE = 1114311;
+    private static final int TENEBRIS_RING = 1114307;
 
     private final Map<Integer, EquipItemInfo> saved = new HashMap<>();
 
@@ -50,6 +52,13 @@ public class EquipPotentialEligibilityTest {
         ring.getInfo().setTucIgnoreForPotential(true);
         assertTrue(ItemConstants.canEquipHavePotential(ring));
         assertFalse(ItemConstants.canEquipHavePotential(equip(PLAIN_RING, 0)));
+    }
+
+    /** The 272 client's is_tuc_ignore_item: the Heroic Tenebris ring takes potential with no slots, the plain one doesn't. */
+    @Test
+    public void theClientsNoSlotRingsTakePotential() {
+        assertTrue(ItemConstants.canEquipHavePotential(equip(HEROIC_TENEBRIS_RING_COMPLETE, 0)));
+        assertFalse(ItemConstants.canEquipHavePotential(equip(TENEBRIS_RING, 0)));
     }
 
     /** A fixedPotential weapon comes from its box with potential, which scrolls and cubes then can't change. */

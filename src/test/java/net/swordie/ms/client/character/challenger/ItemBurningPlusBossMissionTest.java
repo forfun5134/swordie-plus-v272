@@ -20,6 +20,7 @@ import org.mockito.MockedStatic;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import net.swordie.ms.loaders.QuestData;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -27,9 +28,22 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyInt;
 
 /** Item Burning Plus boss missions: only the kill that ends the stage's fight, made alone, completes its boss quest. */
 public class ItemBurningPlusBossMissionTest {
+
+    private final MockedStatic<QuestData> questData = mockStatic(QuestData.class);
+
+    {
+        questData.when(() -> QuestData.getQuestInfoById(anyInt())).thenReturn(null);
+        questData.when(() -> QuestData.createQuestFromId(anyInt())).thenCallRealMethod();
+    }
+
+    @After
+    public void closeQuestData() {
+        questData.close();
+    }
 
     private static final int LOTUS = 0;
     private static final int WILL_EASY = 2;

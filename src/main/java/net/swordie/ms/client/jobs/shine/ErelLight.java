@@ -60,7 +60,8 @@ public class ErelLight extends Job {
         if (attackInfo.skillId == SPEAR_OF_LUGH) {
             countLughStack();
         }
-        if (attackInfo.skillId == DESTRUCTION_OF_ROAN && !chr.hasSkillOnCooldown(DESTRUCTION_OF_ROAN)) {
+        if (attackInfo.skillId == DESTRUCTION_OF_ROAN) {
+            // one hit per cast; the handler has just put the skill on cooldown for it (skill-cooldown-start.tsv)
             destructionShield();
         }
         if (completesRoanCombo(attackInfo.skillId) && chr.getSkillLevel(SHIELD_OF_CHULAINN) > 0) {
@@ -108,14 +109,13 @@ public class ErelLight extends Job {
         return o;
     }
 
-    /** Destruction of Roan: the first hit puts the skill on cooldown and gives the shield while the key is held. */
+    /** Destruction of Roan: its hit gives the shield while the key is held. */
     private void destructionShield() {
         SkillInfo si = SkillData.getSkillInfoById(DESTRUCTION_OF_ROAN);
         int slv = Math.max(1, chr.getSkillLevel(DESTRUCTION_OF_ROAN));
         if (si == null) {
             return;
         }
-        chr.addSkillCoolTime(DESTRUCTION_OF_ROAN, si.getValue(SkillStat.cooltime, slv) * 1000);
         int holdMs = si.getValue(SkillStat.updatableTime, slv);
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
         tsm.putCharacterStatValue(IndieBuffIcon, inMillis(new Option(1, DESTRUCTION_OF_ROAN, holdMs)));

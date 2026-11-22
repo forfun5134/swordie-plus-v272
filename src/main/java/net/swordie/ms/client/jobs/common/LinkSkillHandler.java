@@ -9,12 +9,19 @@ import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.jobs.anima.Lara;
+import net.swordie.ms.client.jobs.flora.Ark;
+import net.swordie.ms.client.jobs.Job;
 import net.swordie.ms.client.jobs.nova.Kain;
+import net.swordie.ms.client.jobs.sengoku.Hayato;
 import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.loaders.SkillData;
 
 import static net.swordie.ms.client.character.skills.SkillStat.*;
+import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.IndieCrDmg;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.IndieNBDR;
+import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.LPBattleMode;
+import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.MukhyunLinkSkill;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.NatureFriend;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.IndieDamR;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.PriorPreparation;
@@ -63,12 +70,18 @@ public class LinkSkillHandler implements ICommonSkillHandler {
     // Khali's Innate Gift: on attack, prop% to recover x% of max HP/MP every second for time (cooldown)
     private static final int INNATE_GIFT_ORIGIN = 150030241;
     private static final int INNATE_GIFT_LINKED = 80003224;
-    // Mo Xuan's Qi Cultivation: each boss hit (once per cooldown) adds a stack of +y% boss damage, up to x, for time
+    // Mo Xuan's Qi Cultivation: each boss hit (once per cooldown) adds a stack of +y% boss damage, up to x, for time.
+    // The client reads the stack count from MukhyunLinkSkill and adds the boss damage itself.
     private static final int QI_CULTIVATION_ORIGIN = 170000241;
     private static final int QI_CULTIVATION_LINKED = 80011964;
 
     private int linkLevel(int origin, int linked) {
         return Math.max(chr.getSkillLevel(origin), chr.getSkillLevel(linked));
+    }
+
+    /** The id the buff is shown under: the link when the character has it, else the class's own skill. */
+    private int heldSkillId(int origin, int linked) {
+        return chr.getSkillLevel(linked) > 0 ? linked : origin;
     }
 
     private void innateGift() {
@@ -97,14 +110,101 @@ public class LinkSkillHandler implements ICommonSkillHandler {
             return;
         }
         var tsm = chr.getTemporaryStatManager();
-        var cur = tsm.getOptByCTSAndSkill(CharacterTemporaryStat.IndieBDR, QI_CULTIVATION_LINKED);
-        int perStack = Math.max(1, si.getValue(y, slv));
-        int stacks = cur == null ? 1 : Math.min(si.getValue(x, slv), cur.nOption / perStack + 1);
-        tsm.removeStatsBySkill(QI_CULTIVATION_LINKED);
-        tsm.putCharacterStatValue(CharacterTemporaryStat.IndieBDR,
-                new Option(stacks * perStack, QI_CULTIVATION_LINKED, si.getValue(time, slv)), true);
+        int held = tsm.hasStat(MukhyunLinkSkill) ? tsm.getOption(MukhyunLinkSkill).nOption : 0;
+        int stacks = nextStack(held, si.getValue(x, slv));
+        int skillId = heldSkillId(QI_CULTIVATION_ORIGIN, QI_CULTIVATION_LINKED);
+        tsm.putCharacterStatValue(MukhyunLinkSkill, new Option(stacks, skillId, si.getValue(time, slv)), true);
         tsm.sendSetStatPacket();
         chr.setSkillCooldown(QI_CULTIVATION_ORIGIN, slv); // hardcode-ok
+    }
+
+    /** One more stack, never past the most the skill holds. */
+    static int nextStack(int held, int maxStacks) {
+        return Math.min(held + 1, maxStacks);
+    }
+
+    // GMS's Solus requests reach the server 4.9 to 5 s apart for a 5 s w (Bosses 20261023.txt 17:13:03-17:13:23)
+    private static final int SOLUS_STACK_LEEWAY_MS = 500;
+
+    /**
+     * Ark's Solus: the client asks for one more stack each w sec it stays in combat (and for the same count again at
+     * the most), sending the count it wants. Each stack lasts time sec and gives q% damage plus y% per stack.
+     */
+    public static void solusStackRequest(Char chr, int requested) {
+        int slv = Math.max(chr.getSkillLevel(Ark.SOLUS), chr.getSkillLevel(Job.SOLUS_ARK_LINK));
+        var si = slv <= 0 ? null : SkillData.getSkillInfoById(Job.SOLUS_ARK_LINK);
+        if (si == null) {
+            return;
+        }
+        var tsm = chr.getTemporaryStatManager();
+        var heldOption = tsm.hasStat(LPBattleMode) ? tsm.getOption(LPBattleMode) : null;
+        int held = heldOption == null ? 0 : heldOption.nOption;
+        long sinceHeld = heldOption == null ? Long.MAX_VALUE : System.currentTimeMillis() - heldOption.tStartLong;
+        long interval = si.getValue(w, slv) * 1000L - SOLUS_STACK_LEEWAY_MS;
+        if (!isSolusStackAllowed(requested, held, si.getValue(x, slv), sinceHeld, interval)) {
+            return;
+        }
+        int skillId = chr.getSkillLevel(Job.SOLUS_ARK_LINK) > 0 ? Job.SOLUS_ARK_LINK : Ark.SOLUS;
+        int duration = si.getValue(time, slv);
+        tsm.putCharacterStatValue(LPBattleMode, new Option(requested, skillId, duration), true);
+        tsm.putCharacterStatValue(IndieDamR, new Option(solusDamage(si.getValue(q, slv), si.getValue(y, slv),
+                requested), skillId, duration), true);
+        tsm.sendSetStatPacket();
+    }
+
+    /**
+     * A request may keep the count, follow one lost to expiry, or add one stack once the combat interval has passed
+     * since the held stack was given; never past the most.
+     */
+    static boolean isSolusStackAllowed(int requested, int held, int maxStacks, long msSinceHeld, long intervalMs) {
+        if (requested < 0 || requested > maxStacks || Math.abs(requested - held) > 1) {
+            return false;
+        }
+        return requested <= held || msSinceHeld >= intervalMs;
+    }
+
+    static int solusDamage(int baseDamage, int damagePerStack, int stacks) {
+        return baseDamage + damagePerStack * stacks;
+    }
+
+    /**
+     * Hayato's Moonlit Blade Learnings: +indieCD% Critical Damage while Critical Rate is at least x% and Critical
+     * Damage at least y% (its own bonus left out). The client shows it as an IndieCrDmg buff with no end time, and the
+     * server counts the same buff in the character's stats. Kept in step with the stats on every character update.
+     */
+    public static void syncMoonlitBladeLearnings(Char chr) {
+        var tsm = chr.getTemporaryStatManager();
+        var heldOrigin = tsm.getOptByCTSAndSkill(IndieCrDmg, Hayato.MOONLIT_BLADE_LEARNINGS);
+        var heldLink = tsm.getOptByCTSAndSkill(IndieCrDmg, Hayato.MOONLIT_BLADE_LEARNINGS_LINK);
+        int linkLevel = chr.getSkillLevel(Hayato.MOONLIT_BLADE_LEARNINGS_LINK);
+        int slv = Math.max(chr.getSkillLevel(Hayato.MOONLIT_BLADE_LEARNINGS), linkLevel);
+        if (slv <= 0 && heldOrigin == null && heldLink == null) {
+            return;
+        }
+        var si = slv <= 0 ? null : SkillData.getSkillInfoById(Hayato.MOONLIT_BLADE_LEARNINGS);
+        int ownBonus = (heldOrigin == null ? 0 : heldOrigin.nOption) + (heldLink == null ? 0 : heldLink.nOption);
+        boolean active = si != null && isMoonlitBladeActive(chr.getTotalStat(BaseStat.cr),
+                chr.getTotalStat(BaseStat.crDmg) - ownBonus, si.getValue(x, slv), si.getValue(y, slv));
+        int skillId = linkLevel > 0 ? Hayato.MOONLIT_BLADE_LEARNINGS_LINK : Hayato.MOONLIT_BLADE_LEARNINGS;
+        var keep = !active ? null : skillId == Hayato.MOONLIT_BLADE_LEARNINGS_LINK ? heldLink : heldOrigin;
+        if (heldOrigin != null && heldOrigin != keep) {
+            tsm.removeIndieStat(IndieCrDmg, heldOrigin);
+        }
+        if (heldLink != null && heldLink != keep) {
+            tsm.removeIndieStat(IndieCrDmg, heldLink);
+        }
+        if (!active) {
+            return;
+        }
+        int bonus = si.getValue(indieCD, slv);
+        if (keep == null || keep.nOption != bonus) {
+            tsm.putCharacterStatValue(IndieCrDmg, new Option(bonus, skillId, 0), true);
+            tsm.sendSetStatPacket();
+        }
+    }
+
+    static boolean isMoonlitBladeActive(int critRate, int critDamage, int minCritRate, int minCritDamage) {
+        return critRate >= minCritRate && critDamage >= minCritDamage;
     }
 
     private void natureFriend(AttackInfo attackInfo) {

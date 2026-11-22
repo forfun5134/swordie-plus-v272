@@ -33,27 +33,24 @@ public final class EquipCatalogDrops {
         if (killer == null) {
             return;
         }
-        add(drops, mobLevel, killer.getLevel(), id -> EquipDropFilter.isUsableByAny(id, users), settings,
-                EquipDropCatalog.all(), ThreadLocalRandom.current());
+        add(drops, mobLevel, id -> EquipDropFilter.isUsableByAny(id, users), settings, EquipDropCatalog.all(),
+                ThreadLocalRandom.current());
     }
 
-    static void add(Set<DropInfo> drops, int mobLevel, int killerLevel, IntPredicate usable, FeatureValues settings,
+    static void add(Set<DropInfo> drops, int mobLevel, IntPredicate usable, FeatureValues settings,
                     List<EquipDropCatalog.Entry> entries, RandomGenerator random) {
         int chance = settings.getInt(Feature.EQUIP_DROP_CHANCE);
         if (!settings.on(Feature.EQUIP_DROP_CATALOG) || chance <= 0) {
             return;
         }
         boolean classOnly = settings.on(Feature.EQUIP_DROPS_FOR_KILLER_ONLY);
-        pick(pool(entries, mobLevel, killerLevel, classOnly, usable), random)
+        pick(pool(entries, mobLevel, classOnly, usable), random)
                 .ifPresent(item -> drops.add(new DropInfo(item, chance)));
     }
 
-    /** @return the entries a kill by a killer of this level may drop */
-    static List<EquipDropCatalog.Entry> pool(List<EquipDropCatalog.Entry> entries, int mobLevel, int killerLevel,
-                                             boolean classOnly, IntPredicate usable) {
-        if (!EquipDropCatalog.inLevelGap(killerLevel, mobLevel)) {
-            return List.of();
-        }
+    /** @return the entries a kill of a monster of this level may drop, whatever the killer's level */
+    static List<EquipDropCatalog.Entry> pool(List<EquipDropCatalog.Entry> entries, int mobLevel, boolean classOnly,
+                                             IntPredicate usable) {
         List<EquipDropCatalog.Entry> res = new ArrayList<>();
         for (EquipDropCatalog.Entry e : EquipDropCatalog.bracket(entries, mobLevel)) {
             if (!classOnly || usable.test(e.item())) {

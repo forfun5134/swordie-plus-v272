@@ -193,7 +193,7 @@ public class CharacterDataRecordsTest {
         CharEncoder.encodeSoulCollectionV271(chr, outPacket);
         assertArrayEquals(hex("00 00"), outPacket.getData());
         chr.getAccount().getSoulCollectionEntries().add(new SoulCollectionEntry(
-                BossSoulType.VonLeon, 3));
+                BossSoulType.VonLeon.getVal(), 3));
         outPacket = new OutPacket();
         CharEncoder.encodeSoulCollectionV271(chr, outPacket);
         assertArrayEquals(hex("01 00 01 00 00 00 03 00 00 00"), outPacket.getData());

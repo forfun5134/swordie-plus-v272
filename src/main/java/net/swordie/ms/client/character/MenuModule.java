@@ -7,6 +7,7 @@ import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.GameConstants;
+import net.swordie.ms.handlers.user.UserStatHandler;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.constants.ServerRates;
 import net.swordie.ms.enums.AccountType;
@@ -684,13 +685,24 @@ public final class MenuModule {
                 chr.getClient() == null ? 0 : chr.getClient().getPing());
     }
 
+    /** The @ap page's rows: STR, DEX, INT, LUK, then Max HP and Max MP. */
+    public static final int ABILITY_COUNT = 6;
+    private static final int MAX_HP_INDEX = 4;
+    private static final int MAX_MP_INDEX = 5;
+
     private static Stat abilityStat(int index) {
         return switch (index) {
             case 0 -> Stat.str;
             case 1 -> Stat.dex;
             case 2 -> Stat.inte;
+            case MAX_HP_INDEX -> Stat.mhp;
+            case MAX_MP_INDEX -> Stat.mmp;
             default -> Stat.luk;
         };
+    }
+
+    private static boolean isHpMp(int index) {
+        return index == MAX_HP_INDEX || index == MAX_MP_INDEX;
     }
 
     public static String getAbilityName(int index) {
@@ -698,6 +710,8 @@ public final class MenuModule {
             case 0 -> "STR";
             case 1 -> "DEX";
             case 2 -> "INT";
+            case MAX_HP_INDEX -> "Max HP";
+            case MAX_MP_INDEX -> "Max MP";
             default -> "LUK";
         };
     }
@@ -708,6 +722,9 @@ public final class MenuModule {
 
     /** @return how many points can come back out of a stat (above {@link #MIN_ABILITY_STAT}) */
     public static int getReturnableAbility(Char chr, int index) {
+        if (isHpMp(index)) {
+            return 0; // as in GMS, AP in Max HP / MP only comes back out with an AP Reset
+        }
         // and no more than unspent AP can hold (the client reads AP as a short: past 32,767 it turns negative)
         int room = Math.max(0, MAX_AP - chr.getStat(Stat.ap));
         return Math.max(0, Math.min(getAbility(chr, index) - MIN_ABILITY_STAT, room));
@@ -723,6 +740,10 @@ public final class MenuModule {
 
     /** @return how many ability points can go into a stat */
     public static int getAddableAbility(Char chr, int index) {
+        if (isHpMp(index)) {
+            int room = Math.max(0, GameConstants.MAX_HP_MP - getAbility(chr, index)) / UserStatHandler.HP_MP_PER_AP;
+            return Math.max(0, Math.min(chr.getStat(Stat.ap), room));
+        }
         return Math.max(0, Math.min(chr.getStat(Stat.ap), MAX_ABILITY_STAT - getAbility(chr, index)));
     }
 
@@ -735,6 +756,15 @@ public final class MenuModule {
     public static String allocateAbility(Char chr, int index, int amount) {
         Stat stat = abilityStat(index);
         String name = getAbilityName(index);
+        if (isHpMp(index)) {
+            int before = chr.getStat(stat);
+            if (amount <= 0 || !UserStatHandler.assignAbilityPoints(chr, Map.of(stat, Math.min(amount,
+                    getAddableAbility(chr, index))))) {
+                return "No ability points could be added to " + name + ".";
+            }
+            return String.format("%s +%d (now %d). AP left: %d.", name, chr.getStat(stat) - before, chr.getStat(stat),
+                    chr.getStat(Stat.ap));
+        }
         int cur = chr.getStat(stat);
         int ap = chr.getStat(Stat.ap);
         int change = amount > 0 ? Math.min(amount, getAddableAbility(chr, index))
@@ -867,10 +897,6 @@ public final class MenuModule {
         if (mob.isBoss() || !settings.on(ServerFeatures.Feature.EQUIP_DROP_CATALOG) || chance <= 0 || band.isEmpty()) {
             return "";
         }
-        if (!EquipDropCatalog.inLevelGap(chr.getLevel(), mobLevel)) {
-            return String.format("equipment of levels %d-%d (within %d levels of it)", band.get().lowest(),
-                    band.get().highest(), EquipDropCatalog.LEVEL_GAP);
-        }
         return String.format("equipment of levels %d-%d (%.2f%%)", band.get().lowest(), band.get().highest(),
                 dropChance(chr, chance));
     }
@@ -905,8 +931,10 @@ public final class MenuModule {
                     .map(d -> String.format("%s (%.2f%%)", mobName(d.getMobId()), dropChance(chr, d.getChance())))
                     .collect(Collectors.joining(", "));
             var tier = EquipCatalogDrops.tierOf(itemID);
-            String band = tier.isEmpty() ? "" : String.format("monsters of levels %d-%d",
-                    tier.getAsInt() - EquipDropCatalog.BRACKET_RANGE, tier.getAsInt() + EquipDropCatalog.BRACKET_RANGE);
+            String band = tier.isEmpty() ? "" : tier.getAsInt() == EquipDropCatalog.topTier()
+                    ? String.format("monsters of level %d and up", tier.getAsInt() - EquipDropCatalog.BRACKET_RANGE)
+                    : String.format("monsters of levels %d-%d", tier.getAsInt() - EquipDropCatalog.BRACKET_RANGE,
+                    tier.getAsInt() + EquipDropCatalog.BRACKET_RANGE);
             String all = drops.isEmpty() || band.isEmpty() ? drops + band : drops + ", " + band;
             sb.append(String.format("#b%s#k: %s\r\n\r\n", itemName(itemID),
                     all.isEmpty() ? "not dropped by monsters" : all));

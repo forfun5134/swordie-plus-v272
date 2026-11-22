@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.character.hexa.SixthJobQuest;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
@@ -419,7 +420,7 @@ public final class ArcaneRiverSkipModule {
                     return;
                 }
                 chr.getScriptManager().startScript(LEGATO, "arcaneSkipLegato", ScriptType.Npc);
-            }, 1500);
+            }, PROMPT_DELAY_MS);
         } catch (Exception e) {
             log.error("Could not check the Nameless Town skip offer for " + chr.getName(), e);
         }
@@ -631,7 +632,40 @@ public final class ArcaneRiverSkipModule {
         }
         int area = next;
         // after the level up has been handled (quest scripts, level up effects, ...)
-        EventManager.addEvent(() -> tryOpenPrompt(chr, areas, area), 1500);
+        EventManager.addEvent(() -> tryOpenPrompt(chr, areas, area), PROMPT_DELAY_MS);
+    }
+
+    /** The prompt opens this long after the level up or login, once that has been handled (quest scripts, effects) */
+    private static final int PROMPT_DELAY_MS = 1500;
+    /** The Cernium story's key in the character's skip record */
+    private static final String CERNIUM_KEY = "g0";
+
+    /**
+     * Called at login and level up (CerniumStoryModule.check): the Cernium story only starts once the Black Mage story
+     * ([Convergence] True Form) is done, and a player who skipped Arcane River has the Tenebris story left before it,
+     * with no NPC to skip it. So at 260 Spiegelmann offers once to finish the Black Mage and Cernium stories (Cernium's
+     * Sacred Symbol included); saying no leaves the Tenebris story to play as it is. Not for a player already on
+     * [Convergence] or the Cernium story, nor for bots (CerniumStoryModule starts the story for them).
+     */
+    public static void offerCernium(Char chr) {
+        try {
+            Area cernium = GRANDIS_AREAS.get(0);
+            if (ServerHooks.isAutomated(chr) || chr.getLevel() < cernium.level
+                    || !ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.ARCANE_SKIP) || !hasFifthJob(chr)
+                    || chr.getQuestManager().hasQuestCompleted(SixthJobQuest.TRUE_FORM) || hasStarted(chr, cernium)
+                    || getSkippable(chr, cernium).isEmpty() || !markOnce(chr, CERNIUM_KEY)) {
+                return;
+            }
+            EventManager.addEvent(() -> tryOpenPrompt(chr, GRANDIS_AREAS, 0), PROMPT_DELAY_MS);
+        } catch (Exception e) {
+            log.error("Could not check the Cernium skip offer for " + chr.getName(), e);
+        }
+    }
+
+    /** @return whether the open prompt is the Cernium offer (the Black Mage story isn't done, nothing started yet) */
+    public static boolean isCerniumPrompt(Char chr) {
+        Prompt prompt = chr.getSession().get(PROMPT);
+        return prompt != null && prompt.areas == GRANDIS_AREAS && prompt.nextArea == 0;
     }
 
     /** where the player can skip a region's story later (Grandis has no NPC for it) */
@@ -702,6 +736,9 @@ public final class ArcaneRiverSkipModule {
                     return; // logged out meanwhile
                 }
                 chr.getScriptManager().dispose();
+                if (areas == GRANDIS_AREAS) {
+                    markUnoffered(chr, "g" + next); // Grandis has no NPC for it: asked again at the next level up or login
+                }
                 chr.chatMessage(ChatType.SystemNotice, "Spiegelmann's offer timed out." + laterHint(chr, areas));
             }
         }, GameConstants.ARCANE_SKIP_PROMPT_SECONDS * 1000L);

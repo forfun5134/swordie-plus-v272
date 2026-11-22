@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character.challenger;
 
 import net.swordie.ms.ServerSettings;
+import net.swordie.ms.util.ResetClock;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -44,8 +45,9 @@ public record ChallengerSeason(int number, LocalDateTime start, LocalDateTime en
         return LocalDateTime.parse(need(settings, key));
     }
 
+    /** @return now in UTC, on the server's clock (ResetClock, which tests can pin) */
     public static LocalDateTime nowUtc() {
-        return LocalDateTime.now(ZoneOffset.UTC);
+        return LocalDateTime.ofInstant(ResetClock.now().toInstant(), ZoneOffset.UTC);
     }
 
     public boolean isRunning(LocalDateTime now) {

@@ -5,7 +5,6 @@ import net.swordie.ms.client.Client;
 import net.swordie.ms.client.jobs.flora.Adele;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.JobPathModule;
-import net.swordie.ms.client.character.modules.LinkSkillsModule;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.skills.*;
@@ -17,6 +16,7 @@ import net.swordie.ms.client.character.skills.jupiterthunder.JupiterThunderUpdat
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.jobs.Job;
+import net.swordie.ms.client.jobs.common.LinkSkillHandler;
 import net.swordie.ms.client.jobs.Zero;
 import net.swordie.ms.client.jobs.adventurer.BeastTamer;
 import net.swordie.ms.client.jobs.adventurer.Kinesis;
@@ -1037,6 +1037,9 @@ public class JobSkillHandler {
             // gliding lock and the Stellagram fusion locks: a locked constellation is never auto-cast by the client
             pre = "sm";
             lockId = SiaAstelle.getCommandLockIndex(skillId);
+        } else if (JobConstants.isZero(chr.getJob())) {
+            pre = "z";
+            lockId = Zero.getCommandLockIndex(skillId);
         } else if (JobConstants.isDemon(chr.getJob())) {
             pre = "ds";
             switch (skillId) {
@@ -1351,44 +1354,10 @@ public class JobSkillHandler {
         int skillID = inPacket.decodeInt();
 
         if (chr.hasSkill(skillID)) {
-            TemporaryStatManager tsm = chr.getTemporaryStatManager();
-            Option o = new Option();
-            Option o1 = new Option();
-
             switch (skillID) {
                 case Job.SOLUS_ARK_LINK:
                 case Ark.SOLUS:
-                    if (skillID != Job.SOLUS_ARK_LINK) {
-                        skillID = SkillConstants.getLinkedSkillOfOriginal(skillID);
-                    }
-                    SkillInfo si = SkillData.getSkillInfoById(skillID);
-
-                    var linkedSkill = LinkSkillsModule.getLinkSkillByLinkSkillId(chr.getAccount(), skillID);
-
-                    if (linkedSkill == null) {
-                        return;
-                    }
-
-                    int slv = linkedSkill.getLevel();
-                    //int slv = chr.getAccount().getLinkSkillByLinkSkillId(skillID).getLevel(); // No Linked to Chr check
-                    if (slv <= 0) {
-                        return;
-                    }
-                    int curStack = tsm.hasStat(CharacterTemporaryStat.Solus) ? tsm.getOption(CharacterTemporaryStat.Solus).nOption : 0;
-                    int diff = stack - curStack;
-                    if (diff <= 1 && diff >= -1 && stack <= 5 && stack >= 0) {
-                        int tOpt = si.getValue(time, slv) + 1;
-                        o.nOption = stack;
-                        o.rOption = skillID;
-                        o.tOption = tOpt;
-                        tsm.putCharacterStatValue(CharacterTemporaryStat.Solus, o);
-
-                        o1.nOption = si.getValue(SkillStat.q, slv) + (stack * si.getValue(SkillStat.y, slv));
-                        o1.rOption = skillID;
-                        o1.tOption = tOpt;
-                        tsm.putCharacterStatValue(CharacterTemporaryStat.IndieDamR, o1);
-                        tsm.sendSetStatPacket();
-                    }
+                    LinkSkillHandler.solusStackRequest(chr, stack);
                     break;
             }
         }

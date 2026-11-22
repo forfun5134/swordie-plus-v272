@@ -164,6 +164,16 @@ public final class EventList {
         return null;
     }
 
+    /** @return the group's section (0 events, 1 shops, 2 Cash Shop links) */
+    public static int section(int category) {
+        for (Group g : GROUPS.get()) {
+            if (g.category() == category) {
+                return g.section();
+            }
+        }
+        return 0;
+    }
+
     /** Writes the groups and their entries; season dates the challenger entries (null: the data's dates). */
     public static void encodeGroups(OutPacket out, ChallengerSeason season) {
         for (Group g : groups()) {

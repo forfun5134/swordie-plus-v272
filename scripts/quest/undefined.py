@@ -5,7 +5,8 @@
 # Quests often wait for a flag on their own record that the missing script would have set ("Talk to Chief Legato",
 # "Check the walkie-talkie", ...): those flags are set here, so the quest can be handed in at its NPC.
 # The quest's official dialogue (Quest.wz/Say.img, from dat/questSay.txt) is played: the client only shows it by itself
-# for quests without a script. Other missing scenes (cutscenes, effects) are skipped. Flags on other quests' records are
+# for quests without a script. A start that Quest.wz Act gives a transferField moves the player there. Other missing
+# scenes (cutscenes, effects) are skipped. Flags on other quests' records are
 # never touched. A quest that can't be handed in yet gets its official stop/<reason> line (item, mob, npc, quest,
 # info, default). PLAY_DIALOGUE = False turns the dialogue off.
 # Story quests that have no NPC to hand them in to (their missing script played a scene and finished them, e.g. most
@@ -116,15 +117,20 @@ def quest_npc():
 
 
 if startQuest:
+    started_now = False
     if not sm.hasQuest(parentID) and not sm.hasQuestCompleted(parentID):
         if PLAY_DIALOGUE:
             sm.questStartDialogue(parentID, quest_npc())  # Say.img dialogue, accept, start
         else:
             sm.startQuest(parentID)
+        started_now = sm.hasQuest(parentID)
     if sm.hasQuest(parentID):
         satisfy_own_record_flags(parentID)
         if finishes_on_start(parentID):
             sm.completeQuestNoCheck(parentID)
+        elif started_now:
+            # the move the missing script made: Quest.wz Act's start transferField
+            chr.getQuestManager().moveAfterScriptStart(parentID)
 elif not resignQuest and sm.hasQuest(parentID):
     satisfy_own_record_flags(parentID)
     if PLAY_DIALOGUE:

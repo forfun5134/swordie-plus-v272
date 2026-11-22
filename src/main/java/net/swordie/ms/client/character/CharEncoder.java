@@ -422,8 +422,11 @@ public class CharEncoder {
         }
         ChatEmoticons.encodeCharData(chr, outPacket); // F56 (0x1407d0e30), read after F88
         if (defaults) {
-            for (CharacterDataDefaults section : new CharacterDataDefaults[]{CharacterDataDefaults.NESTED_LIST, CharacterDataDefaults.GRADE_LIST, CharacterDataDefaults.SLOT_SETS,
-                    CharacterDataDefaults.QUAD_LIST, CharacterDataDefaults.EQUIP_SLOTS_9,
+            for (CharacterDataDefaults section : new CharacterDataDefaults[]{CharacterDataDefaults.NESTED_LIST, CharacterDataDefaults.GRADE_LIST, CharacterDataDefaults.SLOT_SETS}) {
+                section.write(outPacket);
+            }
+            SolHecateSkins.encodeCharData(chr, outPacket); // F80 (was QUAD_LIST): the owned Sol Hecate skins
+            for (CharacterDataDefaults section : new CharacterDataDefaults[]{CharacterDataDefaults.EQUIP_SLOTS_9,
                     CharacterDataDefaults.SLOT_LIST_90, CharacterDataDefaults.NO_DATE_BLOCK}) {
                 section.write(outPacket);
             }
@@ -563,7 +566,7 @@ public class CharEncoder {
         List<Integer> missingClearRecords = BossClearRecords.getMissingRecords(chr).stream()
                 .filter(id -> !monsterParkRecords.containsKey(id)).toList();
         var exRecords = qm.getEx().stream().filter(q -> !monsterParkRecords.containsKey(q.getQRKey())
-                && GmsRecordIds.sendsAsQuestEx(q.getQRKey())).toList();
+                && GmsRecordIds.sendsAtLogin(q)).toList();
         Map<Integer, String> collectionRecords = chr.getAccount() == null ? Map.of()
                 : chr.getAccount().getMonsterCollection().questExRecords(chr);
         outPacket.encodeShort(exRecords.size() + missingClearRecords.size()
@@ -1413,20 +1416,19 @@ public class CharEncoder {
 
 
     /**
-     * World-shared records: GMS sets 131 "uiOpen=1" with quest 16370 (the menu keeps Maple Achievements grey without
-     * it); the boss window and Contents Guide checks read their clears from here too, the key window its Custom layout
-     * and the Settings window its options.
+     * World-shared records: 131 "uiOpen" is 0 until quest 16370 is done and 1 after (the menu keeps Maple Achievements
+     * grey without it, and the quest's own check asks for 0); the boss window and Contents Guide checks read their
+     * clears from here too, the key window its Custom layout and the Settings window its options.
      */
     private static void encodeWorldShareRecords(Char chr, OutPacket outPacket) {
         boolean achievementsOpen = isAchievementsOpen(chr);
         List<Quest> records = new ArrayList<>(BossClearRecords.getWorldShareRecords(chr));
         records.addAll(CustomKeyRecords.forWorldShare(chr));
         records.addAll(CustomKeyRecords.forWorldShare(chr, GameSettingHandler.SETTINGS_RECORDS));
-        outPacket.encodeShort((achievementsOpen ? 1 : 0) + records.size());
-        if (achievementsOpen) {
-            outPacket.encodeInt(LevelUnlockModule.ACHIEVEMENTS_WSR);
-            outPacket.encodeString(LevelUnlockModule.ACHIEVEMENTS_WSR_VALUE);
-        }
+        outPacket.encodeShort(1 + records.size());
+        outPacket.encodeInt(LevelUnlockModule.ACHIEVEMENTS_WSR);
+        outPacket.encodeString(achievementsOpen ? LevelUnlockModule.ACHIEVEMENTS_WSR_VALUE
+                : LevelUnlockModule.ACHIEVEMENTS_WSR_CLOSED);
         for (Quest record : records) {
             outPacket.encodeInt(record.getQRKey());
             outPacket.encodeString(record.getQRValue());

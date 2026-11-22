@@ -3,6 +3,8 @@ package net.swordie.ms.connection.netty;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.handlers.MobPatternHandler;
+import net.swordie.ms.handlers.MobPatternHandler.RunObjects;
+import net.swordie.ms.handlers.MobPatternHandler.RunTarget;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.util.Position;
 import org.junit.Test;
@@ -30,7 +32,7 @@ public class MobPatternStartTransportTest {
             lotus.setPosition(new Position(0, -16));
             byte[] where = HexFormat.of().parseHex("00000000F0FFFFFF0173000000F0FFFFFF");
             var packet = MobPatternHandler.startPattern(lotus, 1000, 0, 100000005, 0, where, 0, 0, List.of(),
-                    List.of(), List.of(), MobPatternHandler.RunObjects.NONE, false, List.of());
+                    List.of(), List.of(), RunObjects.NONE, RunTarget.NONE, false, List.of());
             client.write(packet);
             assertSame(packet, channel.readOutbound());
         } finally {

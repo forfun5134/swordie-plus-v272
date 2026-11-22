@@ -2,6 +2,7 @@ package net.swordie.ms.client.soulcollection;
 
 import net.swordie.ms.connection.Encodable;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.loaders.SoulCollectionData;
 
 /**
  * Created on 02/07/2021.
@@ -10,14 +11,15 @@ import net.swordie.ms.connection.OutPacket;
  */
 public class SoulCollectionEntry implements Encodable {
     private int id;
-    private BossSoulType bossSoul;
+    private int boss;
     private int flag;
 
     public SoulCollectionEntry() {
     }
 
-    public SoulCollectionEntry(BossSoulType bossSoul, int flag) {
-        this.bossSoul = bossSoul;
+    /** @param boss the book's page (SoulCollectionData) */
+    public SoulCollectionEntry(int boss, int flag) {
+        this.boss = boss;
         this.flag = flag;
     }
 
@@ -29,16 +31,12 @@ public class SoulCollectionEntry implements Encodable {
         this.id = id;
     }
 
-    public BossSoulType getBossSoul() {
-        return bossSoul;
+    public int getBoss() {
+        return boss;
     }
 
-    public void setBossSoul(BossSoulType bossSoul) {
-        this.bossSoul = bossSoul;
-    }
-
-    public void setBossSoul(int bossSoulVal) {
-        this.bossSoul = BossSoulType.getByVal(bossSoulVal);
+    public void setBoss(int boss) {
+        this.boss = boss;
     }
 
     public int getFlag() {
@@ -49,34 +47,26 @@ public class SoulCollectionEntry implements Encodable {
         this.flag = flag;
     }
 
+    /** @return true once every soul of the page is in */
     public boolean isComplete() {
-        var maxFlag = BossSoulCollectionFlag.getMaxFlag(getBossSoul().hasMagnificent());
-        return getFlag() >= maxFlag;
+        int slots = SoulCollectionData.getSlotCount(getBoss());
+        int all = (1 << slots) - 1;
+        return slots > 0 && (getFlag() & all) == all;
     }
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hashCode(getBossSoul());
+        return Integer.hashCode(getBoss());
     }
 
     @Override
     public boolean equals(Object obj) {
-        if (!(obj instanceof SoulCollectionEntry)) {
-            return false;
-        }
-
-        var otherEntry = (SoulCollectionEntry) obj;
-
-        if (otherEntry.getBossSoul() == getBossSoul()) {
-            return true;
-        }
-
-        return false;
+        return obj instanceof SoulCollectionEntry other && other.getBoss() == getBoss();
     }
 
     @Override
     public void encode(OutPacket outPacket) {
-        outPacket.encodeInt(getBossSoul().getVal());
+        outPacket.encodeInt(getBoss());
         outPacket.encodeInt(getFlag());
     }
 }

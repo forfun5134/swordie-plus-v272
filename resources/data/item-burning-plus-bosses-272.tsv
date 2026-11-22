@@ -1,0 +1,25 @@
+# Item Burning Plus boss defeat missions, from UI.wz UIWindowEvent4.img/2606ItemBurningPlus/boss (v272):
+# normalQID/hardQID/easyQID/chaosQID and their crest counts. boss_id is the BossCooldown enum name of that
+# difficulty. A solo clear completes the quest; the crests are the week's highest boss value (the event page:
+# a later, lower boss only pays the difference).
+boss_id	quest	crest
+Lotus	103013	50
+LotusHard	103014	150
+Damien	103015	50
+DamienHard	103016	150
+GuardianAngelSlime	103017	50
+GuardianAngelSlimeChaos	103018	175
+LucidEasy	103019	50
+Lucid	103020	100
+LucidHard	103021	175
+WillEasy	103022	50
+Will	103023	100
+WillHard	103024	175
+Gloom	103025	150
+GloomHard	103026	200
+Darknell	103027	150
+DarknellHard	103028	200
+VerusHilla	103029	175
+VerusHillaHard	103030	200
+Kai	103031	50
+Mayrin	103032	200

@@ -38,24 +38,18 @@ public class EquipDropCatalogTest {
     }
 
     @Test
-    public void aLevel155MonsterHasNoBracket() {
-        Assert.assertTrue(EquipDropCatalog.bracket(tiers(120, 130, 140), 155).isEmpty());
+    public void aMonsterAboveTheTopTierDropsTheTopTier() {
+        Assert.assertEquals(List.of(140), tiersOf(EquipDropCatalog.bracket(tiers(120, 130, 140), 155)));
+        Assert.assertEquals(List.of(140), tiersOf(EquipDropCatalog.bracket(tiers(120, 130, 140), 219)));
+    }
+
+    @Test
+    public void aMonsterNearTheTopTierKeepsItsOwnBand() {
+        Assert.assertEquals(List.of(130, 140), tiersOf(EquipDropCatalog.bracket(tiers(120, 130, 140), 140)));
     }
 
     @Test
     public void aLevel0MonsterHasNoBracket() {
         Assert.assertTrue(EquipDropCatalog.bracket(tiers(20, 40), 0).isEmpty());
-    }
-
-    @Test
-    public void tenLevelsAwayStillCounts() {
-        Assert.assertTrue(EquipDropCatalog.inLevelGap(70, 60));
-        Assert.assertTrue(EquipDropCatalog.inLevelGap(50, 60));
-    }
-
-    @Test
-    public void elevenLevelsAwayDoesNot() {
-        Assert.assertFalse(EquipDropCatalog.inLevelGap(71, 60));
-        Assert.assertFalse(EquipDropCatalog.inLevelGap(49, 60));
     }
 }

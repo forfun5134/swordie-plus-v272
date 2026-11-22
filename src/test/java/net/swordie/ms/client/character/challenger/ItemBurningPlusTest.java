@@ -1,7 +1,10 @@
 package net.swordie.ms.client.character.challenger;
 
+import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.ItemBurningPlusPacket;
 import net.swordie.ms.loaders.ItemData;
@@ -12,17 +15,37 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.util.List;
+import java.util.Map;
+import net.swordie.ms.loaders.QuestData;
+import org.mockito.MockedStatic;
 
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mockStatic;
 
 /**
  * Item Burning Plus against GMS v272 (gms-1115-v272-bowmaster 2026-11-15 1355 Channel 1 15:08:27.016: a Bowmaster's
  * issued gear and the 22 mission packets with the gear after each stage).
  */
 public class ItemBurningPlusTest {
+
+    private final MockedStatic<QuestData> questData = mockStatic(QuestData.class);
+
+    {
+        questData.when(() -> QuestData.getQuestInfoById(anyInt())).thenReturn(null);
+        questData.when(() -> QuestData.createQuestFromId(anyInt())).thenCallRealMethod();
+    }
+
+    @After
+    public void closeQuestData() {
+        questData.close();
+    }
 
     private static final int BOWMASTER = 312;
     private static final int LETHE = 19200;
@@ -157,5 +180,33 @@ public class ItemBurningPlusTest {
         assertEquals(103002, first.bossQuest());
         assertEquals(6500, ItemBurningPlus.step(10).crest());
         assertNull(ItemBurningPlus.step(11));
+    }
+
+    /** A claimed stage stays in the record's value, which is what a login carries to the client. */
+    @Test
+    public void theStageSurvivesALogin() {
+        Char chr = mock(Char.class);
+        QuestManager qm = new QuestManager(chr);
+        when(chr.getQuestManager()).thenReturn(qm);
+        ItemBurningPlus.setKey(chr, ItemBurningPlus.MAIN_RECORD, "step", "1");
+        ItemBurningPlus.setKey(chr, ItemBurningPlus.MAIN_RECORD, "r0", "1");
+        Quest record = qm.getQuestById(ItemBurningPlus.MAIN_RECORD);
+        assertNotNull(record);
+        assertTrue(record.getQRValue().contains("step=1"));
+        assertTrue(record.getQRValue().contains("r0=1"));
+        assertEquals("1", ItemBurningPlus.key(chr, ItemBurningPlus.MAIN_RECORD, "step"));
+    }
+
+    /** A record an older build kept only as quest-ex is copied into the record the login carries. */
+    @Test
+    public void anExOnlyRecordGetsItsValueForTheLogin() {
+        Char chr = mock(Char.class);
+        QuestManager qm = new QuestManager(chr);
+        when(chr.getQuestManager()).thenReturn(qm);
+        Quest record = qm.getOrCreateExRecord(ItemBurningPlus.MAIN_RECORD);
+        record.putPropertiesEx(Map.of("step", "1"));
+        record.setQrValue("");
+        ItemBurningPlus.syncRecord(chr, ItemBurningPlus.MAIN_RECORD);
+        assertTrue(record.getQRValue().contains("step=1"));
     }
 }

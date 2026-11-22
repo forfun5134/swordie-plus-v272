@@ -232,6 +232,19 @@ public class Zero extends Job {
             ADV_EARTH_BREAK,
     };
 
+    private static final int NO_COMMAND_LOCK = -1;
+    private static final int BURST_COMMAND_LOCK = 0;
+    private static final int FORWARD_TAG_COMMAND_LOCK = 1;
+
+    /** The client's right-click lock slot for a skill, kept in quest-ex 21770 as z<slot> (272 0x14120de00). */
+    public static int getCommandLockIndex(int skillId) {
+        return switch (skillId) {
+            case BURST_STEP, BURST_LEAP -> BURST_COMMAND_LOCK;
+            case DUAL_COMBAT_2 -> FORWARD_TAG_COMMAND_LOCK;
+            default -> NO_COMMAND_LOCK;
+        };
+    }
+
     private int doubleTimePrevSkill = 0;
 
     public static final int SIDE_ALPHA = 1, SIDE_BETA = 2;

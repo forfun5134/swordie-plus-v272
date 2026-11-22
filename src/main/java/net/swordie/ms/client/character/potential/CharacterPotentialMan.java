@@ -37,6 +37,13 @@ public class CharacterPotentialMan {
     public static final int PRESET_QR = 89999994; // server-only record: active Inner Ability preset
 
     private static final byte FIRST_LINE_KEY = 1;
+    // Each rank a line comes in covers this many of its levels, the Legendary ones ending at its Skill.wz maxLevel:
+    // a maxLevel 40 line comes in every rank, a maxLevel 10 line (Attack Speed) only in Legendary.
+    private static final int LEVELS_PER_RANK = 10;
+    // A rank rolls only the top of its levels, e.g. 5-10 in the line's lowest rank and 15-20 in the next.
+    private static final int ROLL_SPAN = 5;
+    private static final int LEGENDARY = CharPotGrade.Legendary.ordinal();
+    private static final int EVERY_RANK_MAX_LEVEL = LEVELS_PER_RANK * CharPotGrade.values().length;
     private static final String RESET_NOTICE = "Ability reconfigured.";
     private static final Supplier<Map<Integer, Map<Integer, Integer>>> LINE_GRADES = DataTable.cached(
             "inner-ability-line-grades", t -> {
@@ -209,29 +216,44 @@ public class CharacterPotentialMan {
     }
 
     /**
-     * Generates a line of the given grade.
+     * Generates a line of the given grade, from the abilities that come in that rank.
      * @param exclude abilities the preset already has on other lines
      */
     public CharacterPotential generateRandomPotential(int preset, byte key, byte grade, Set<Integer> exclude) {
-        var possibleSkillIds = new HashSet<Integer>();
+        List<Integer> possibleSkillIds = new ArrayList<>();
         for (int skill = GameConstants.CHAR_POT_BASE_ID; skill <= GameConstants.CHAR_POT_END_ID; skill++) {
-            possibleSkillIds.add(skill);
+            if (!exclude.contains(skill) && comesInRank(maxLevelOf(skill), grade)) {
+                possibleSkillIds.add(skill);
+            }
         }
-        possibleSkillIds.removeAll(exclude);
 
         int skillID = Util.getRandomFromCollection(possibleSkillIds);
         return new CharacterPotential(preset, key, skillID, rollSlv(skillID, grade), grade);
     }
 
-    /** slv are 1-40 inclusive, split up into 4 "tiers" of 10 slv per grade (0-3 inclusive) */
-    private static byte rollSlv(int skillID, byte grade) {
-        int baseSlv = grade * 10;
-        int slv = 1 + Util.getRandom(baseSlv, baseSlv + 10);
+    /** The ability's Skill.wz maxLevel; one without data is treated as coming in every rank. */
+    private static int maxLevelOf(int skillID) {
         var si = SkillData.getSkillInfoById(skillID);
-        if (si != null) {
-            slv = Math.min(si.getMaxLevel(), slv);
-        }
-        return (byte) slv;
+        return si == null ? EVERY_RANK_MAX_LEVEL : si.getMaxLevel();
+    }
+
+    private static byte rollSlv(int skillID, byte grade) {
+        return (byte) rollLevel(maxLevelOf(skillID), grade);
+    }
+
+    /** @return the highest level an ability with this maxLevel has in this rank (too low in a rank it doesn't come in) */
+    static int rankTopLevel(int maxLevel, int grade) {
+        return Math.min(maxLevel, maxLevel - (LEGENDARY - grade) * LEVELS_PER_RANK);
+    }
+
+    static boolean comesInRank(int maxLevel, int grade) {
+        return rankTopLevel(maxLevel, grade) >= LEVELS_PER_RANK;
+    }
+
+    /** A level in the rank's range; a line saved under its first rank rolls in its first rank. */
+    static int rollLevel(int maxLevel, int grade) {
+        int top = Math.max(LEVELS_PER_RANK, rankTopLevel(maxLevel, grade));
+        return top - Util.getRandom(ROLL_SPAN);
     }
 
     /** The grade a reroll lands on: one up at the rank-up chance, never past Legendary. */

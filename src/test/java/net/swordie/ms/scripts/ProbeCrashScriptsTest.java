@@ -5,6 +5,10 @@ import org.junit.Test;
 import org.python.core.PyException;
 import org.python.util.PythonInterpreter;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -84,6 +88,29 @@ public class ProbeCrashScriptsTest {
     public void itemBurningMissionStartedBareCloses() {
         try (var py = run("scripts/npc/IBP2606_mission.py", 0, 0)) {
             assertEquals("False", py.eval("str(any(c[0] == 'sendSayOkay' for c in sm.calls))").toString());
+        }
+    }
+
+    @Test
+    public void operationUltimaScriptStartsQuestAndOpensItsWindows() {
+        try (var py = run("scripts/npc/q103101s.py", 0, 0)) {
+            assertEquals("True", py.eval("str(any(c[0] == 'startQuestNoCheck' and c[1] == 103101 "
+                    + "for c in sm.calls))").toString());
+            assertEquals("True", py.eval("str(any(c[0] == 'completeQuest' and c[1] == 103101 "
+                    + "for c in sm.calls))").toString());
+            assertEquals("True", py.eval("str(any(c[0] == 'openUI' and c[1] == 1794 for c in sm.calls))").toString());
+            assertEquals("True", py.eval("str(any(c[0] == 'openUI' and c[1] == 1795 for c in sm.calls))").toString());
+        }
+    }
+
+    @Test
+    public void challengerEventScriptsCompile() throws Exception {
+        try (var py = new PythonInterpreter()) {
+            for (String script : List.of("scripts/npc/q103060s.py", "scripts/npc/q103101s.py",
+                    "scripts/npc/2606Challengers_getReward.py", "scripts/npc/2606Challengers_openUI.py",
+                    "scripts/quest/q103061s.py", "scripts/quest/q103061e.py")) {
+                py.compile(Files.readString(Path.of(script)), script);
+            }
         }
     }
 

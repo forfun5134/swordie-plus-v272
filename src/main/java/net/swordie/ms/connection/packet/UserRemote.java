@@ -95,8 +95,10 @@ public class UserRemote {
         OutPacket outPacket = new OutPacket(attackType);
         outPacket.encodeInt(chr.getId());
 
-        // GMS shows other players the Level Up! attack without its hits; the count comes from the list the loop writes
-        List<MobAttackInfo> mobs = skillID == SkillConstants.LEVEL_UP_DAMAGE_SKILL_ID ? List.of() : ai.mobAttackInfo;
+        // GMS shows other players the Level Up! attack without its hits; the count comes from the list the loop writes.
+        // Mobs the server dealt a fixed damage to (a Mitra skill's executed monsters) have no damage line to show.
+        List<MobAttackInfo> mobs = skillID == SkillConstants.LEVEL_UP_DAMAGE_SKILL_ID ? List.of()
+                : ai.mobAttackInfo.stream().filter(mai -> mai.fixedDamage == 0).toList();
         outPacket.encodeByte(ai.fieldKey);
         outPacket.encodeByte(mobs.size() << 4 | ai.hits);
         outPacket.encodeInt(chr.getLevel());

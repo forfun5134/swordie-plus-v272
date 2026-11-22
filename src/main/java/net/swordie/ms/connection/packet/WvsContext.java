@@ -758,6 +758,8 @@ public class WvsContext {
     /**
      * The guild search window: the request's own header echoed back (type, mode, text, filters), then two lists.
      * The client shows the second; on type 4 (the window's recommendations) the first holds up to 5 featured guilds.
+     * A guild is read as 272 0x1408d5cc0 reads it. The 271 time and three admission ints are gone; the admission
+     * part is the same byte, byte, int as in the guild's own window (Guild.encode), so both send the same values.
      */
     public static OutPacket guildSearchResult(byte[] requestHeader, Collection<Guild> featured, Collection<Guild> guilds) {
         OutPacket outPacket = new OutPacket(OutHeader.GUILD_SEARCH_RESULT);
@@ -771,14 +773,11 @@ public class WvsContext {
                 outPacket.encodeString(g.getGuildLeader() == null ? "" : g.getGuildLeader().getName());
                 outPacket.encodeShort(g.getMembers().size());
                 outPacket.encodeShort(g.getMembers().isEmpty() ? 0 : g.getAverageMemberLevel());
-                outPacket.encodeByte(false);
-                outPacket.encodeFT(FileTime.currentTime());
-                outPacket.encodeByte(false);
-                outPacket.encodeString(g.getNotice() == null ? "" : g.getNotice());
-                outPacket.encodeInt(g.getMainActivity());
-                outPacket.encodeInt(g.getActiveTimes());
-                outPacket.encodeInt(g.getAgeGroup());
                 outPacket.encodeByte(g.isAppliable());
+                outPacket.encodeByte(0);
+                outPacket.encodeString(g.getNotice() == null ? "" : g.getNotice());
+                outPacket.encodeInt(0);
+                outPacket.encodeByte(false);
             }
         }
         return outPacket;
@@ -940,6 +939,25 @@ public class WvsContext {
         }
         return ItemConstants.isGrandSymbol(symbolId) ? OutHeader.GRAND_SYMBOL_ENHANCE_RESULT
                 : OutHeader.SACRED_SYMBOL_ENHANCE_RESULT;
+    }
+
+    /** The first int of SKIN_EQUIP_MESSAGE: 1 in every reply the skin window answers to */
+    private static final int SKIN_MESSAGE_LEAD = 1;
+
+    /**
+     * A Sol Hecate skin worn or unlocked (272 0x1417063f0): 4 1, 4 mode, 4 skin id.
+     *
+     * @param mode {@link net.swordie.ms.client.character.SolHecateSkins#SHOW_EQUIPPED} or
+     *             {@link net.swordie.ms.client.character.SolHecateSkins#SHOW_ACTIVATED}
+     */
+    public static OutPacket skinEquipMessage(int mode, int skinId) {
+        OutPacket outPacket = new OutPacket(OutHeader.SKIN_EQUIP_MESSAGE);
+
+        outPacket.encodeInt(SKIN_MESSAGE_LEAD);
+        outPacket.encodeInt(mode);
+        outPacket.encodeInt(skinId);
+
+        return outPacket;
     }
 
     /** Ends a symbol merge or combine, after which the symbol window takes requests again. */

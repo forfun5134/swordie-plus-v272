@@ -9,13 +9,11 @@ import java.util.function.Supplier;
 
 /**
  * The equipment ordinary monsters drop (resources/data/equip-drop-catalog.tsv): armor and weapons by their nominal
- * tier. A monster drops the tiers within {@link #BRACKET_RANGE} levels of its own, to a killer within
- * {@link #LEVEL_GAP} levels of it.
+ * tier. A monster drops the tiers within {@link #BRACKET_RANGE} levels of its own, to a killer of any level.
  */
 public final class EquipDropCatalog {
 
     public static final int BRACKET_RANGE = 10;
-    public static final int LEVEL_GAP = 10;
 
     public enum Kind {
         ARMOR, WEAPON
@@ -41,19 +39,31 @@ public final class EquipDropCatalog {
         return TABLE.get();
     }
 
-    /** @return the entries a monster of this level drops */
+    /**
+     * @return the entries a monster of this level drops: its level ±10, and the top tier for every monster above it
+     * (GMS: a level 168 Official Knight and a level 219 Patriarch Crilia drop the level 140 Pensalir and Utgard gear)
+     */
     public static List<Entry> bracket(List<Entry> entries, int mobLevel) {
+        int lowest = Math.min(mobLevel - BRACKET_RANGE, topTier(entries));
+        int highest = mobLevel + BRACKET_RANGE;
         List<Entry> res = new ArrayList<>();
         for (Entry e : entries) {
-            if (Math.abs(e.tier() - mobLevel) <= BRACKET_RANGE) {
+            if (e.tier() >= lowest && e.tier() <= highest) {
                 res.add(e);
             }
         }
         return res;
     }
 
-    /** @return whether a killer of this level gets the equipment of a monster of that level */
-    public static boolean inLevelGap(int killerLevel, int mobLevel) {
-        return Math.abs(killerLevel - mobLevel) <= LEVEL_GAP;
+    public static int topTier() {
+        return topTier(all());
+    }
+
+    static int topTier(List<Entry> entries) {
+        int top = 0;
+        for (Entry e : entries) {
+            top = Math.max(top, e.tier());
+        }
+        return top;
     }
 }

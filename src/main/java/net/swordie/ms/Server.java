@@ -417,6 +417,8 @@ public class Server extends Properties {
 			ScriptManagerImpl.warmUp();
 			net.swordie.ms.client.character.skills.info.SkillInfo.warmUp();
 			SetBoxes.warmUp();
+			net.swordie.ms.loaders.SymbolTargetData.warmUp();
+			net.swordie.ms.client.character.SolHecateSkins.warmUp();
 		}, "script-warm-up").start();
 
 		if (!TEST_READ_MOSTLY) {

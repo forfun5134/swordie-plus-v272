@@ -9,3 +9,8 @@ sm.sendSay("You must be talking about the island I saw while fishing far out at 
 sm.sendSay("There are lots of reefs near that island. And the winds are so strong, it is nearly impossible to approach. I've never made it myself. The island looks like a turtle covered in snow, hence its name, but very few people have even heard of it. Still want it?\r\n#b#L0#Yes, I'd still like the map.#l\r\n#k")
 sm.sendSay("Alright, I'll give you the map if you do me one favor. There are a bunch of Red-Nose Pirate #r#o7130104#s#k and #r#o6130208#s#k constantly threatening #m251000000#. Could you eliminate #r100#k of each?")
 sm.startQuest(parentID)
+
+# The Ship Captains and Ship Krus are in the Pirate Hideout, and nothing led there: Hwang takes you (see npc/hwang.py).
+if sm.hasQuest(parentID) and sm.sendAskYesNo("They're holed up in their hideout. Shall I take you there now?"):
+    sm.warp(925110001, 0)
+sm.dispose()

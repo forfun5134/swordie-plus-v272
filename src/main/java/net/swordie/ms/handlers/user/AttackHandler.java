@@ -1,6 +1,7 @@
 package net.swordie.ms.handlers.user;
 
 import net.swordie.ms.constants.BossConstants;
+import net.swordie.ms.events.Events;
 import net.swordie.ms.client.jobs.sengoku.Hayato;
 import net.swordie.ms.client.jobs.resistance.demon.DemonSlayer;
 import net.swordie.ms.client.jobs.resistance.Xenon;
@@ -92,6 +93,8 @@ public class AttackHandler {
             BlazeWizard.HEXA_PHOENIX_DRIVE_ATOM, BlazeWizard.HEXA_PHOENIX_DRIVE_ATOM_2);
     /** a mob id outside this range means the attack was parsed wrong */
     private static final int MOB_ID_MIN = 1_000_000, MOB_ID_MAX = 100_000_000;
+    /** In 278 before its target lists: counts, hits, skill, slv, facing, tick, position and three unknown ints */
+    private static final int SCREEN_ATTACK_HEADER_SIZE = 37;
     /** stands in for the summon's object id while the attack is shown to the owner's copy */
 
     private static final Logger log = LogManager.getLogger();
@@ -132,19 +135,11 @@ public class AttackHandler {
         }
 
         chr.getJobHandler().keepLandingHits(attackInfo);
-
-        // Fill in TotalDamageDealt in AttackInfo & Mob info
-        for (var mai : attackInfo.mobAttackInfo) {
-            mai.mob = field.getLifeByObjectID(Mob.class, mai.mobId); // Find mob
-            if (mai.mob != null) {
-                mai.totalDamage = Arrays.stream(mai.damages).sum(); // total damage per mob
-                mai.mobDies = mai.mob.getHp() <= mai.totalDamage; // check if mob would die
-
-                attackInfo.totalDamageDealt += mai.totalDamage; // add total dmg per mob to attackInfo to get total damage dealt
-            }
-        }
+        Events.onAttackTargets(chr, attackInfo);
+        countDamage(field, attackInfo);
 
         if (chr.payForSkill(skillID, slv, attackInfo, attackInfo.sui, SkillUseSource.AttackUseRequest)) {
+            Events.onAttackAccepted(chr, attackInfo);
             if (chr.isDebugMode()) {
                 chr.chatMessage(Mob, "SkillID: " + skillID);
             }
@@ -245,6 +240,20 @@ public class AttackHandler {
         Summon summon = attackInfo.summon;
         if (summon != null && attackInfo.attackHeader == OutHeader.SUMMONED_ATTACK && attackInfo.attackActionType == 25) {
             summon.getField().removeSummon(summon);
+        }
+    }
+
+    /** Fill in TotalDamageDealt in AttackInfo & Mob info */
+    static void countDamage(Field field, AttackInfo attackInfo) {
+        for (var mai : attackInfo.mobAttackInfo) {
+            mai.mob = field.getLifeByObjectID(Mob.class, mai.mobId); // Find mob
+            if (mai.mob != null) {
+                mai.totalDamage = Arrays.stream(mai.damages).sum() + mai.fixedDamage; // total damage per mob
+                mai.mobDies = mai.mob.getHp() <= mai.totalDamage; // check if mob would die
+                mai.isBoss = mai.mob.isBoss();
+
+                attackInfo.totalDamageDealt += mai.totalDamage; // add total dmg per mob to attackInfo to get total damage dealt
+            }
         }
     }
 
@@ -526,11 +535,21 @@ public class AttackHandler {
      * v265 (0x144e94ea0 / 0x1450764a0 / 0x1450ac1b0): its own compact layout, not the shared attack one.
      * short n1, short n2 (patched counts), int hits, int, int skill, byte, int, int tick, short x, short y, int, int,
      * n1 x (int mob, short x, short y, int), n2 x (int mob, short x, short y, int, hits x long damage).
+     * The n1 mobs come without damage (High Mountain's Mitra skills list the normal monsters they execute there):
+     * kept apart in screenTargets, for the instance to take in or drop.
      */
     @Handler(op = InHeader.USER_AFFECTED_AREA_FOR_SCREEN_ATTACK)
     public static void handleAffectedAreaForScreenAttack(Char chr, InPacket inPacket) {
-        if (inPacket.getUnreadAmount() < 38) {
-            return;
+        AttackInfo ai = decodeScreenAttack(chr, inPacket);
+        if (ai != null) {
+            handleAttack(chr.getClient(), ai);
+        }
+    }
+
+    static AttackInfo decodeScreenAttack(Char chr, InPacket inPacket) {
+        // a cast with no targets is the header alone, and GMS still answers it (a Mitra skill's cooltime)
+        if (inPacket.getUnreadAmount() < SCREEN_ATTACK_HEADER_SIZE) {
+            return null;
         }
         int n1 = inPacket.decodeShort();
         int n2 = inPacket.decodeShort();
@@ -546,10 +565,7 @@ public class AttackHandler {
         inPacket.decodeInt();
         inPacket.decodeInt();
         if (SkillData.getSkillInfoById(skillId) == null || hits < 0 || hits > 15 || n1 < 0 || n2 < 0 || n2 > 15) {
-            return;
-        }
-        for (int i = 0; i < n1 && inPacket.getUnreadAmount() >= 12; i++) {
-            inPacket.decodeArr(12);
+            return null;
         }
         AttackInfo ai = new AttackInfo();
         ai.sui = new SkillUseInfo();
@@ -564,22 +580,30 @@ public class AttackHandler {
         ai.tick = tick;
         ai.pos.setX(x);
         ai.pos.setY(y);
+        ai.chrPos = new Position(x, y);
+        for (int i = 0; i < n1 && inPacket.getUnreadAmount() >= 12; i++) {
+            ai.screenTargets.add(decodeScreenTarget(chr, inPacket, 0));
+        }
         for (int i = 0; i < n2 && inPacket.getUnreadAmount() >= 12 + 8 * hits; i++) {
-            MobAttackInfo mai = new MobAttackInfo();
-            mai.mobId = inPacket.decodeInt();
-            mai.hitX = inPacket.decodeShort();
-            mai.hitY = inPacket.decodeShort();
-            inPacket.decodeInt();
-            mai.damages = new long[hits];
-            for (int j = 0; j < hits; j++) {
-                mai.damages[j] = inPacket.decodeLong();
-            }
-            Life life = chr.getField().getLifeByObjectID(mai.mobId);
-            mai.templateID = life instanceof Mob ? ((Mob) life).getTemplateId() : 0;
-            ai.mobAttackInfo.add(mai);
+            ai.mobAttackInfo.add(decodeScreenTarget(chr, inPacket, hits));
         }
         ai.mobCount = ai.mobAttackInfo.size();
-        handleAttack(chr.getClient(), ai);
+        return ai;
+    }
+
+    private static MobAttackInfo decodeScreenTarget(Char chr, InPacket inPacket, int hits) {
+        MobAttackInfo mai = new MobAttackInfo();
+        mai.mobId = inPacket.decodeInt();
+        mai.hitX = inPacket.decodeShort();
+        mai.hitY = inPacket.decodeShort();
+        inPacket.decodeInt();
+        mai.damages = new long[hits];
+        for (int j = 0; j < hits; j++) {
+            mai.damages[j] = inPacket.decodeLong();
+        }
+        Life life = chr.getField() == null ? null : chr.getField().getLifeByObjectID(mai.mobId);
+        mai.templateID = life instanceof Mob ? ((Mob) life).getTemplateId() : 0;
+        return mai;
     }
 
     @Handler(ops = {InHeader.USER_MELEE_ATTACK,

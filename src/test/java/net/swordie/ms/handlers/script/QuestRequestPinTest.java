@@ -126,5 +126,5 @@ public class QuestRequestPinTest {
         assertEquals(PIN, pin());
     }
 
-    private static final String PIN = "1504 a108c397fb74d97b125b0a8d7758eae3d94dccaf85c9af715676a5b0ea9ce10b";
+    private static final String PIN = "1254 7c1c09254bb2b117509ef765afdd4c5a42bfb7de75cd50b23c886db8dca638ad";
 }
