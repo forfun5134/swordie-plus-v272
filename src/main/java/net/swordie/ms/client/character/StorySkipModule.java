@@ -412,17 +412,19 @@ public final class StorySkipModule {
         }
         int job = chr.getJob();
         int subJob = chr.getSubJob();
+        java.util.function.IntPredicate confirm = finalJob -> confirmJob(sm, finalJob);
         if (isExplorerBeginner(job, subJob)) {
-            while (true) { // the class card, then its job card
-                int a = sm.sendAskStoryUI(UI + 2, STORY_UI_KEY, STORY_UI_TYPE);
-                if (a >= FIRST_CARD && a < FIRST_CARD + EXPLORER_JOBS.length) {
-                    return askCards(sm, EXPLORER_JOBS[a - FIRST_CARD]);
-                }
-            }
+            return pickExplorerJob(() -> sm.sendAskStoryUI(UI + 2, STORY_UI_KEY, STORY_UI_TYPE),
+                    screen -> askCards(sm, screen), confirm);
         }
         int[] cards = cardsFor(job, subJob);
         if (cards != null) {
-            return askCards(sm, cards);
+            while (true) {
+                int finalJob = askCards(sm, cards);
+                if (confirm.test(finalJob)) {
+                    return finalJob;
+                }
+            }
         }
         List<Integer> finals = finalJobsFor(job, subJob);
         return finals.size() == 1 ? finals.get(0) : null;
@@ -487,6 +489,35 @@ public final class StorySkipModule {
             }
         }
         return res;
+    }
+
+    /**
+     * The Explorer class card, then that class's job card, then a confirmation. The job cards (UI.wz
+     * tutoskipUI/3-7) have no back button, so a wrong class could only be undone by quitting the game: No on the
+     * confirmation goes back to the class card.
+     *
+     * @return the chosen final job
+     */
+    static int pickExplorerJob(java.util.function.IntSupplier askClass,
+                               java.util.function.ToIntFunction<int[]> askJob,
+                               java.util.function.IntPredicate confirm) {
+        while (true) {
+            int a = askClass.getAsInt();
+            if (a < FIRST_CARD || a >= FIRST_CARD + EXPLORER_JOBS.length) {
+                continue;
+            }
+            int finalJob = askJob.applyAsInt(EXPLORER_JOBS[a - FIRST_CARD]);
+            if (confirm.test(finalJob)) {
+                return finalJob;
+            }
+        }
+    }
+
+    /** @return whether the player keeps the job just picked (No shows the class choice again) */
+    private static boolean confirmJob(ScriptManagerImpl sm, int finalJob) {
+        JobPathModule.ClassChoice choice = JobPathModule.getChoice(finalJob);
+        String name = choice == null ? "this class" : choice.getName();
+        return sm.sendAskYesNo(String.format("Become a #b%s#k?\r\n\r\nChoose #bNo#k to pick your class again.", name));
     }
 
     /** @param screen the screen number, then the finals in button order (1000, 1001, ...) */
