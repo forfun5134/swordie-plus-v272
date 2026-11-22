@@ -71,13 +71,35 @@ The labels name the records the client reads:
 The 60 supply rewards and their counts come from the window's itemslots (authoritative item
 ids), written to `resources/data/ultima-supplies-272.tsv`.
 
+Training Report, read from `2606UltimaSkill`'s labels, conditions and `skill/data`:
+
+| What | Record and key |
+|---|---|
+| Defence Mission kills (label `mCnt`) | quest `600532` progress, key `m0`, cap 10,000 (Quest.wz Check: mob 9101025 x 10000) |
+| Completions claimed this week | `600531:wCnt` (the claim button shows while `m0 >= 2000*(wCnt+1)`) |
+| Defence passes | `600531:wPass` (1794's Use button) |
+| Card counts | `506005:sp1` (Combat), `506005:sp2` (Special) |
+| Skill levels | `506005` keys `0`..`16`, max level 6 (`skill/data maxSkillLevel`) |
+| Claim payout | 800 Alliance Credits (`600534:point`) + 5 x 4037494 + 5 x 4037495 (1794's itemslots 100-102) |
+
+The two card kinds split the rows: `label:point1` sits above skill rows 1-2 (slots 0-10, Combat),
+`label:point2` above row 3 (slots 11-16, Special). `600533` `sparePass1`/`sparePass2` gates the buy
+buttons; nothing else writes it, so it starts at 1.
+
+## Open question that only GMS can answer
+
+The window's buttons show only at `600528:N == 1`,
+and the capture had steps 2-3 in that state, but not the moment they flipped. The read is the weekly
+check-in: five dots, twelve weeks, 60 steps = 5 x 12, and the pass helpBox says "once for each
+missed completion in the last week". A capture of the first login of a new UTC day, with the report
+opened, decides it: does `aBWeek`/`aCWeek`/`day` move, and does the next unclaimed step become 1.
 
 
-**Open question, blocking:** our `OutHeader.OPEN_UI` is 1278 and `CLOSE_UI` 1279. In the v272
-capture the opcode carrying the opened windows is 1279 and 1278 closes them (proved by the
-Burning pair and the login-time opens). If the capture is right, every event window we send
-today is a close request. This must be settled on our own client before anything else, because
-every existing window feature depends on it.
+
+
+**Settled:** `OPEN_UI` is 1278 and it does open windows on our client (operator check, 2026-11-22:
+`!openui 1794` showed the Ultima Report). The capture's 0x04FE/0x04FF pair is a viewer naming
+artifact, not an off-by-one in our header.
 
 ## 2. State model
 
