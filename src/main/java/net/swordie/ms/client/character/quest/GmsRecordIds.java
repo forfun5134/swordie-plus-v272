@@ -43,6 +43,20 @@ public final class GmsRecordIds {
         return EX.isEmpty() || EX.contains(id);
     }
 
+    /**
+     * @return whether a login sends this record as quest-ex: the ids GMS sends, and a quest in progress holding keys
+     * a script set (setQuestEx, e.g. 65980's chk=1 or 36735's dir=end). The client checks a hand-in's quest-ex
+     * condition (Check.img infoex) against this list, so without it a relog between accepting and handing in loses
+     * the hand-in. It is the value the live QUEST_RECORD_EX message already sent.
+     */
+    public static boolean sendsAtLogin(Quest quest) {
+        if (sendsAsQuestEx(quest.getQRKey())) {
+            return true;
+        }
+        String value = quest.exMessageValue();
+        return quest.getStatus() == net.swordie.ms.enums.QuestStatus.Started && value != null && value.contains("=");
+    }
+
     /** @return whether this id is a hidden record GMS carries in the quest ex list only, not among the quests in progress */
     public static boolean isQuestExOnly(int id) {
         return !EX.isEmpty() && EX.contains(id) && !QUEST.contains(id);

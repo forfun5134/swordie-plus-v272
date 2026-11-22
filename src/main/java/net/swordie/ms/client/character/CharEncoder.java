@@ -563,7 +563,7 @@ public class CharEncoder {
         List<Integer> missingClearRecords = BossClearRecords.getMissingRecords(chr).stream()
                 .filter(id -> !monsterParkRecords.containsKey(id)).toList();
         var exRecords = qm.getEx().stream().filter(q -> !monsterParkRecords.containsKey(q.getQRKey())
-                && GmsRecordIds.sendsAsQuestEx(q.getQRKey())).toList();
+                && GmsRecordIds.sendsAtLogin(q)).toList();
         Map<Integer, String> collectionRecords = chr.getAccount() == null ? Map.of()
                 : chr.getAccount().getMonsterCollection().questExRecords(chr);
         outPacket.encodeShort(exRecords.size() + missingClearRecords.size()
