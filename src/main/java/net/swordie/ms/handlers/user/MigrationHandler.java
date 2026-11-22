@@ -409,6 +409,7 @@ public class MigrationHandler {
         net.swordie.ms.client.character.challenger.NewRecruitMissions.sync(chr);
         net.swordie.ms.client.character.challenger.ChallengerPass.sync(chr);
         net.swordie.ms.client.character.challenger.ItemBurningPlus.sync(chr);
+        net.swordie.ms.client.character.ultima.UltimaEvent.sync(chr);
         net.swordie.ms.client.character.BurningGifts.syncBeyond(chr);
     }
 

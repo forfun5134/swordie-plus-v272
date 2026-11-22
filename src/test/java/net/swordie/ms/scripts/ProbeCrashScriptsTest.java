@@ -1,7 +1,11 @@
 package net.swordie.ms.scripts;
 
+import net.swordie.ms.client.character.Char;
+import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.connection.packet.PacketBytes;
 import net.swordie.ms.world.field.Field;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import org.python.core.PyException;
 import org.python.util.PythonInterpreter;
 
@@ -12,6 +16,13 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * Scripts the script probe saw fail: Sengoku's stage exit (StageOutSengo) passed the character to warpInstanceOut,
@@ -100,6 +111,64 @@ public class ProbeCrashScriptsTest {
                     + "for c in sm.calls))").toString());
             assertEquals("True", py.eval("str(any(c[0] == 'openUI' and c[1] == 1794 for c in sm.calls))").toString());
             assertEquals("True", py.eval("str(any(c[0] == 'openUI' and c[1] == 1795 for c in sm.calls))").toString());
+        }
+    }
+
+    /**
+     * Operation Ultima's entry scripts: the windows their OPEN_UI writes open, in order. Runs each script with a
+     * mocked character rather than the probe's Python stand-in, because the scripts hand that character to the Java
+     * {@code UltimaEvent}, which takes a real {@code Char}. Expected bytes: OutHeader.OPEN_UI (1278, FE04 little
+     * endian) then the window id.
+     */
+    @Test
+    public void operationUltimaEntryScriptsOpenTheirWindows() {
+        assertUltimaScript("scripts/npc/q102982s.py", List.of("FE0402070000"));
+        assertUltimaScript("scripts/npc/1794_openUI.py", List.of("FE0402070000"));
+        assertUltimaScript("scripts/npc/ultima_skill_checkUI.py", List.of("FE0402070000", "FE0404070000"));
+        assertUltimaScript("scripts/npc/open_Eterion.py", List.of("FE0402070000", "FE040E070000"));
+        assertUltimaScript("scripts/npc/q506229s.py", List.of("FE0402070000", "FE04BE060000"));
+        assertUltimaScript("scripts/npc/2606BossEvent_OpenUI.py", List.of("FE0402070000", "FE04BE060000"));
+    }
+
+    /** Rows 4/1 and 4/4 start their quest only when it is neither in progress nor completed. */
+    @Test
+    public void operationUltimaEntryScriptsStartTheirQuestsOnce() {
+        ScriptManagerImpl sm = mock(ScriptManagerImpl.class);
+        assertUltimaScript(sm, mock(Char.class), "scripts/npc/q102982s.py");
+        verify(sm).startQuestNoCheck(102982);
+        ScriptManagerImpl bounties = mock(ScriptManagerImpl.class);
+        assertUltimaScript(bounties, mock(Char.class), "scripts/npc/q506229s.py");
+        verify(bounties).startQuestNoCheck(506229);
+    }
+
+    @Test
+    public void operationUltimaFobScriptWarpsOnlyWhenNotThere() {
+        Char chr = mock(Char.class);
+        assertUltimaScript(mock(ScriptManagerImpl.class), chr, "scripts/npc/pt_in_993299900.py");
+        verify(chr).warp(450001005);
+        verify(chr, never()).chatMessage(anyString());
+
+        Char there = mock(Char.class);
+        when(there.getFieldID()).thenReturn(450001005);
+        assertUltimaScript(mock(ScriptManagerImpl.class), there, "scripts/npc/pt_in_993299900.py");
+        verify(there).chatMessage("You're already at the forward operating base.");
+        verify(there, never()).warp(anyInt());
+    }
+
+    private static void assertUltimaScript(String script, List<String> expectedOpens) {
+        Char chr = mock(Char.class);
+        assertUltimaScript(mock(ScriptManagerImpl.class), chr, script);
+        var opens = ArgumentCaptor.forClass(OutPacket.class);
+        verify(chr, times(expectedOpens.size())).write(opens.capture());
+        assertEquals(script, expectedOpens,
+                opens.getAllValues().stream().map(p -> PacketBytes.hex(p).replace(" ", "")).toList());
+    }
+
+    private static void assertUltimaScript(ScriptManagerImpl sm, Char chr, String script) {
+        try (var py = new PythonInterpreter()) {
+            py.set("sm", sm);
+            py.set("chr", chr);
+            py.execfile(script);
         }
     }
 

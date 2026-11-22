@@ -1,0 +1,113 @@
+package net.swordie.ms.client.character.ultima;
+
+import net.swordie.ms.client.character.Char;
+import net.swordie.ms.connection.packet.field.FieldPacket;
+import net.swordie.ms.util.ResetClock;
+import net.swordie.ms.world.eventlist.EventList;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
+/**
+ * Operation Ultima (Event List 4/0..4/99; UI.wz UIMake 1794..1797, 1806 and 1726). The story quest 103101 and its FOB
+ * (450001005), and the windows the sub-entries open.
+ *
+ * <p>Windows: 1794 Ultima Report, 1795 Supply Report, 1796 Training Report, 1797 Ultima Archive, 1806 Etherion Relics
+ * and 1726 Shadow Bounties. The sub-windows only open on top of 1794, so every open sends 1794 first.
+ *
+ * <p>Records the windows read: 600527 (EXP coupons), 600528/600529 (supply ladder claims), 600550 (Training Report),
+ * 600552 (Etherion Relics) and 103122 (relic level-reward toggle). They are re-sent whole at login and on a channel
+ * change, as {@code ChallengerPass} does, because the client drops them on the new connection.
+ */
+public final class UltimaEvent {
+
+    public static final int REPORT = 1794;
+    public static final int SUPPLY = 1795;
+    public static final int TRAINING = 1796;
+    public static final int ARCHIVE = 1797;
+    public static final int RELICS = 1806;
+    public static final int BOUNTIES = 1726;
+
+    public static final int FOB_MAP = 450001005;
+    public static final int STORY_QUEST = 103101;
+    public static final int MIN_LEVEL = 101;
+
+    static final int SUPPLY_COUPON_RECORD = 600527;
+    static final int SUPPLY_CLAIM_RECORD = 600528;
+    static final int SUPPLY_CLAIM_RECORD_2 = 600529;
+    static final int TRAINING_RECORD = 600550;
+    static final int RELIC_RECORD = 600552;
+    static final int RELIC_TOGGLE_RECORD = 103122;
+
+    private static final int[] RECORDS = {SUPPLY_COUPON_RECORD, SUPPLY_CLAIM_RECORD, SUPPLY_CLAIM_RECORD_2,
+            TRAINING_RECORD, RELIC_RECORD, RELIC_TOGGLE_RECORD};
+
+    private static final DateTimeFormatter EVENT_DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
+    /** Event List 4/1 (Ultima Report): the entry whose period the sub-events share. */
+    private static final int EVENT_CATEGORY = 4;
+    private static final int EVENT_ID = 1;
+    /** The entry's period, parsed once (blank/null when the entry has no bound). */
+    private static volatile String cachedPeriod;
+    private static volatile LocalDateTime cachedStart;
+    private static volatile LocalDateTime cachedEnd;
+
+    private UltimaEvent() {
+    }
+
+    /** Opens a window; the scripts decide who may open it, not this. */
+    public static void open(Char chr, int window) {
+        // the operator's in-game check (2026-11-22): a sub-window does not open unless 1794 is already up
+        if (window != REPORT) {
+            chr.write(FieldPacket.openUI(REPORT));
+        }
+        chr.write(FieldPacket.openUI(window));
+    }
+
+    /** Re-sends the records the windows read, when they exist; a record the character never had is not created. */
+    public static void sync(Char chr) {
+        if (chr.getQuestManager() == null || chr.getScriptManager() == null) {
+            return;
+        }
+        for (int record : RECORDS) {
+            resend(chr, record);
+        }
+    }
+
+    /** @return whether this character finished the Operation Ultima story quest, which shows the sub-entries */
+    public static boolean started(Char chr) {
+        return chr.getQuestManager() != null && chr.getQuestManager().hasQuestCompleted(STORY_QUEST);
+    }
+
+    /** The Event List entry's period in the server's time zone; closed without the entry. */
+    public static boolean inPeriod() {
+        EventList.Entry entry = EventList.find(EVENT_CATEGORY, EVENT_ID);
+        if (entry == null) {
+            return false;
+        }
+        String key = entry.start() + "|" + entry.end();
+        if (!key.equals(cachedPeriod)) {
+            // parsed once per entry: the sub-windows ask this on every open
+            cachedStart = entry.start().isBlank() ? null : LocalDateTime.parse(entry.start(), EVENT_DATE);
+            cachedEnd = entry.end().isBlank() ? null : LocalDateTime.parse(entry.end(), EVENT_DATE).plusMinutes(1);
+            cachedPeriod = key;
+        }
+        LocalDateTime now = ResetClock.now().toLocalDateTime();
+        return (cachedStart == null || !now.isBefore(cachedStart)) && (cachedEnd == null || now.isBefore(cachedEnd));
+    }
+
+    /** Event List 4/99: the forward operating base the story quest's own warp also names (103101 rMap). */
+    public static void warpToFob(Char chr) {
+        if (chr.getFieldID() == FOB_MAP) {
+            chr.chatMessage("You're already at the forward operating base.");
+            return;
+        }
+        chr.warp(FOB_MAP);
+    }
+
+    private static void resend(Char chr, int record) {
+        String value = chr.getScriptManager().getQRValue(record);
+        if (value != null && !value.isEmpty()) {
+            chr.getScriptManager().setQRValue(record, value, true);
+        }
+    }
+}
