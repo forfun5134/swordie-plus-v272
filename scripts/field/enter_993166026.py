@@ -15,7 +15,6 @@ BUSH_CAMERA_Y = 370
 BUSH_ZOOM = 2000
 
 if sm.hasQuest(RONDOS_HAT) and not sm.hasItem(OLD_WISCONSIN):
-    sm.reservedEffectRepeat(CLICK, True, False, CLICK_X, CLICK_Y, 1)
     sm.lockInGameUI(True, False)
     sm.removeAdditionalEffect()
     sm.blind(True, 255, 0, 0, 0, 0)
@@ -40,4 +39,7 @@ if sm.hasQuest(RONDOS_HAT) and not sm.hasItem(OLD_WISCONSIN):
     sm.blind(False, 0, 0, 0, 0, 800)
     sm.sendDelay(800)
     sm.lockInGameUI(False, True)
+    # the Click marker over the bush, set last: set at the start, the scene's removeAdditionalEffect and fades took it
+    # off, and the bush (hidden, no name) couldn't be found
+    sm.reservedEffectRepeat(CLICK, True, False, CLICK_X, CLICK_Y, 1)
 sm.dispose()

@@ -106,6 +106,14 @@ public class ClassStoryFillInScriptTest {
     }
 
     @Test
+    public void rondosHatSceneLeavesTheClickMarkerOverTheBush() {
+        String calls = calls("scripts/field/enter_993166026.py", "36326,", 993166026, 0, "");
+        String lastCall = calls.substring(calls.lastIndexOf("('"));
+        assertEquals("('reservedEffectRepeat', 'Map/Obj/guide.img/tutorial/key/8', True, False, -820, 350, 1)]",
+                lastCall);
+    }
+
+    @Test
     public void captainHwangTakesYouToThePirateHideout() {
         assertEquals("[('warp', 925110001, 0)]", calls("scripts/npc/hwang.py", "22587,", 251000000, 0, ""));
         assertEquals("[]", calls("scripts/npc/hwang.py", "0,", 251000000, 0, ""));
