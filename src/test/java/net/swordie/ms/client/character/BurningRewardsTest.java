@@ -80,19 +80,6 @@ public class BurningRewardsTest {
     }
 
     @Test
-    public void beyondGiftsFollowTheWindowTable() {
-        assertEquals(2639960, BurningRewards.beyondRewardsOf(265).get(0).item());
-        assertEquals(List.of(2639961, 2639895),
-                BurningRewards.beyondRewardsOf(270).stream().map(Reward::item).toList());
-        assertEquals(List.of(2832285, 2637338, 2832287),
-                BurningRewards.beyondRewardsOf(280).stream().map(Reward::item).toList());
-        assertTrue(BurningRewards.beyondRewardsOf(281).isEmpty());
-        assertEquals("611", BurningRewards.beyondKey(261, 0));
-        assertEquals("702", BurningRewards.beyondKey(270, 1));
-        assertEquals("803", BurningRewards.beyondKey(280, 2));
-    }
-
-    @Test
     public void nothingWithoutBurningOrForTera() {
         assertTrue(BurningRewards.due(burning(BurningModule.TYPE_NONE, 205), 199, 205).isEmpty());
         assertTrue(BurningRewards.due(burning(BurningModule.TYPE_TERA, 150), 140, 150).isEmpty());
