@@ -22,7 +22,7 @@ public class NpcShopItem {
     @Transient
     private Item item;
     private int itemID;
-    private int price;
+    private long price;
     private int tokenItemID;
     private int tokenPrice;
     private int pointQuestID;
@@ -153,7 +153,7 @@ public class NpcShopItem {
         this.itemID = itemID;
     }
 
-    public int getPrice() {
+    public long getPrice() {
         return price;
     }
 
@@ -161,7 +161,7 @@ public class NpcShopItem {
      * Sets the price of this item, in mesos. If both this and token price are set, the item will not be displayed.
      * @param price The price of this item
      */
-    public void setPrice(int price) {
+    public void setPrice(long price) {
         this.price = price;
     }
 
