@@ -78,6 +78,7 @@ public final class UltimaEvent {
         }
         UltimaArchive.sync(chr);
         UltimaTraining.sync(chr);
+        ShadowBounties.sync(chr);
     }
 
     /** @return whether this character finished the Operation Ultima story quest, which shows the sub-entries */
