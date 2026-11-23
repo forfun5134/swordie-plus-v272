@@ -7153,7 +7153,7 @@ public class Char {
      */
     public void addHonorExp(int exp) {
         synchronized (honorExpLock) {
-            setHonorExp(Math.max(0, getHonorExp() + exp));
+            setHonorExp(GameConstants.capHonorExp((long) getHonorExp() + exp));
             honorExpPending = true;
             flushHonorExp();
         }
@@ -7167,7 +7167,7 @@ public class Char {
      */
     public void addHonorExpQuietly(int exp) {
         synchronized (honorExpLock) {
-            setHonorExp(Math.max(0, getHonorExp() + exp));
+            setHonorExp(GameConstants.capHonorExp((long) getHonorExp() + exp));
             honorExpPending = true;
             long wait = honorExpSentAt + HONOR_EXP_UPDATE_MS - System.currentTimeMillis();
             if (wait <= 0) {

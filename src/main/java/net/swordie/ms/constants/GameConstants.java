@@ -278,6 +278,21 @@ public class GameConstants {
      * The v271.5 client's own limit (0x1409491B3 returns 0x9184E729FFF). Contributed by irohn (from GitLab).
      */
     public static final long MAX_MONEY = 9_999_999_999_999L;
+    /** GMS caps Honor EXP at 9,999,999. */
+    public static final int MAX_HONOR_EXP = 9_999_999;
+    /** GMS keeps Fame between -99,999 and 99,999. */
+    public static final int MAX_FAME = 99_999;
+    public static final int MIN_FAME = -99_999;
+
+    /** @return honor held between 0 and {@link #MAX_HONOR_EXP}; a long so a sum past int max still caps */
+    public static int capHonorExp(long honorExp) {
+        return (int) Math.max(0, Math.min(MAX_HONOR_EXP, honorExp));
+    }
+
+    /** @return fame held between {@link #MIN_FAME} and {@link #MAX_FAME} */
+    public static int capFame(long fame) {
+        return (int) Math.max(MIN_FAME, Math.min(MAX_FAME, fame));
+    }
     public static final short DAMAGE_SKIN_MAX_SIZE = 100;
     public static final int MAX_PET_AMOUNT = 3;
     public static final int MAX_HP_MP = 500000;
