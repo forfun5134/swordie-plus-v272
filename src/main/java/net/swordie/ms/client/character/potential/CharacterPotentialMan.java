@@ -252,8 +252,12 @@ public class CharacterPotentialMan {
 
     /** A level in the rank's range; a line saved under its first rank rolls in its first rank. */
     static int rollLevel(int maxLevel, int grade) {
-        int top = Math.max(LEVELS_PER_RANK, rankTopLevel(maxLevel, grade));
-        return top - Util.getRandom(ROLL_SPAN);
+        return topLevel(maxLevel, grade) - Util.getRandom(ROLL_SPAN);
+    }
+
+    /** The highest level a line rolls in this rank; a line saved under its first rank counts as its first rank. */
+    static int topLevel(int maxLevel, int grade) {
+        return Math.max(LEVELS_PER_RANK, rankTopLevel(maxLevel, grade));
     }
 
     /** The grade a reroll lands on: one up at the rank-up chance, never past Legendary. */
@@ -315,6 +319,10 @@ public class CharacterPotentialMan {
 
     /** Writes rolled lines into their preset and sends it. */
     private void applyLines(int preset, List<CharacterPotential> lines) {
+        applyLines(preset, lines, true);
+    }
+
+    private void applyLines(int preset, List<CharacterPotential> lines, boolean exclRequest) {
         for (CharacterPotential line : lines) {
             CharacterPotential cp = getPotentialByKey(preset, line.getKey());
             if (cp == null) {
@@ -325,7 +333,7 @@ public class CharacterPotentialMan {
                 cp.setGrade(line.getGrade());
             }
         }
-        chr.write(WvsContext.characterPotentialSet(chr, preset));
+        chr.write(WvsContext.characterPotentialSet(chr, preset, exclRequest));
     }
 
     // ------------------------------------------------------------------- Miracle Circulator (keep or discard)
@@ -340,12 +348,24 @@ public class CharacterPotentialMan {
             pendingLines = rollLines(preset, Set.of(), (byte) target.ordinal());
         } else if (ItemConstants.isValueCirculator(itemId)) {
             pendingLines = rerollValues(preset);
+        } else if (ItemConstants.isTopValueCirculator(itemId)) {
+            pendingLines = atTopLevels(rollLines(preset, Set.of(), settings));
         } else {
             pendingLines = rollLines(preset, Set.of(), settings);
         }
         pendingPreset = preset;
         pendingItemId = itemId;
         return pendingLines;
+    }
+
+    /** The lines with the top value of their rank (Miracle Circulator). */
+    static List<CharacterPotential> atTopLevels(List<CharacterPotential> lines) {
+        List<CharacterPotential> res = new ArrayList<>();
+        for (CharacterPotential cp : lines) {
+            res.add(new CharacterPotential(cp.getPreset(), cp.getKey(), cp.getSkillID(),
+                    (byte) topLevel(maxLevelOf(cp.getSkillID()), cp.getGrade()), cp.getGrade()));
+        }
+        return res;
     }
 
     /** The same abilities at the same ranks with new values (Chaos and Black Circulators). */
@@ -372,11 +392,14 @@ public class CharacterPotentialMan {
         pendingLines = null;
         pendingPreset = -1;
         pendingItemId = 0;
+        // GMS answers the keep/discard pick with the lines (exclRequest 0), then the "Ability reconfigured." notice.
+        // (The client itself ignores Reset while the character is being hit, so test it away from mobs.)
         if (keepNew) {
-            applyLines(p, lines);
+            applyLines(p, lines, false);
         } else {
-            chr.write(WvsContext.characterPotentialSet(chr, p));
+            chr.write(WvsContext.characterPotentialSet(chr, p, false));
         }
+        chr.write(UserLocal.noticeMsg(RESET_NOTICE, true, true));
         return true;
     }
 

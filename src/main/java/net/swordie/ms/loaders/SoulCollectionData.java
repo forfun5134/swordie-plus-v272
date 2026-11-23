@@ -1,6 +1,7 @@
 package net.swordie.ms.loaders;
 
 import net.swordie.ms.ServerConstants;
+import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.jwzlib.WzFile;
 import net.swordie.ms.jwzlib.WzObject;
 import net.swordie.ms.jwzlib.WzProperty;
@@ -31,6 +32,10 @@ public final class SoulCollectionData {
 
     private static final Map<Integer, Slot> BY_ITEM = new HashMap<>();
     private static final Map<Integer, Integer> SLOTS_BY_BOSS = new HashMap<>();
+    /** A page's soulSkill, and its soulSkillH (the Magnificent soul's) at index 1 when it has one. */
+    private static final Map<Integer, int[]> SKILLS_BY_BOSS = new HashMap<>();
+    /** The slot of a page's hidden soul, the Magnificent one, on every 9-soul page. */
+    public static final int HIDDEN_SLOT = 8;
     private static volatile boolean loaded;
 
     private SoulCollectionData() {
@@ -54,10 +59,37 @@ public final class SoulCollectionData {
         return new TreeSet<>(SLOTS_BY_BOSS.keySet());
     }
 
+    /** @return where the soul a weapon holds (its soul option id) goes in the book, or null for one the book doesn't take */
+    public static Slot getSlotBySoulOption(int soulOptionId) {
+        return soulOptionId <= 0 ? null : getSlot(ItemConstants.SOUL_ITEM_BASE_ID + soulOptionId - 1);
+    }
+
+    /**
+     * @return the soul skill a weapon holding this soul gets: the page's soulSkill, or its soulSkillH for the hidden
+     * (Magnificent) soul when the page has one; 0 for a soul the book doesn't take
+     */
+    public static int getSoulSkill(int soulOptionId) {
+        Slot slot = getSlotBySoulOption(soulOptionId);
+        int[] skills = slot == null ? null : SKILLS_BY_BOSS.get(slot.boss());
+        if (skills == null) {
+            return 0;
+        }
+        return slot.slot() == HIDDEN_SLOT && skills[1] > 0 ? skills[1] : skills[0];
+    }
+
+    /** Sets a page's soul skills (the WZ reader, and tests). */
+    public static synchronized void setSkills(int boss, int soulSkill, int hiddenSoulSkill) {
+        SKILLS_BY_BOSS.put(boss, new int[]{soulSkill, hiddenSoulSkill});
+    }
+
     /** Adds one soul of the book (the WZ reader, and tests). */
     public static synchronized void add(int itemId, int boss, int slot) {
         BY_ITEM.put(itemId, new Slot(boss, slot));
         SLOTS_BY_BOSS.merge(boss, slot + 1, Math::max);
+    }
+
+    private static int intChild(WzObject<?, ?> node, String name) {
+        return node.getChild(name) instanceof WzProperty<?> prop ? prop.getIntValue() : 0;
     }
 
     private static synchronized void ensureLoaded() {
@@ -76,6 +108,7 @@ public final class SoulCollectionData {
                 if (soulList == null) {
                     continue;
                 }
+                setSkills(Integer.parseInt(boss.getName()), intChild(boss, "soulSkill"), intChild(boss, "soulSkillH"));
                 for (WzObject<?, ?> slot : soulList) {
                     for (WzObject<?, ?> item : slot) {
                         if (item instanceof WzProperty<?> prop) {

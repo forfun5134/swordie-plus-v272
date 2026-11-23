@@ -2923,6 +2923,16 @@ public class SkillConstants {
     }
 
     // Used for Skills that are leveled through a different skill
+    /**
+     * Skills that take no SP: their level is another skill's (String.wz "Unaffected by SP. Instead this skill is based
+     * on the skill level of ..."): Sia's Empowered Ray and Enhanced Boom follow Stellar Enhancement II.
+     * @return the skill whose level it has, or 0
+     */
+    public static int getLevelSourceSkill(int skillID) {
+        return skillID == SiaAstelle.EMPOWERED_RAY || skillID == SiaAstelle.ENHANCED_BOOM
+                ? SiaAstelle.STELLAR_ENHANCEMENT_II : 0;
+    }
+
     public static int[] getAutoLevelSkillsBySkillID(int skillID) {
         switch (skillID) {
             case Illium.RADIANT_JAVELIN:
@@ -2949,6 +2959,9 @@ public class SkillConstants {
 
             case Aran.ADRENALINE_RUSH:
                 return new int[]{Aran.ADRENALINE_RUSH_ACTIVATE};
+
+            case SiaAstelle.STELLAR_ENHANCEMENT_II:
+                return new int[]{SiaAstelle.EMPOWERED_RAY, SiaAstelle.ENHANCED_BOOM};
 
             default:
                 return new int[]{};
@@ -5544,6 +5557,10 @@ public class SkillConstants {
             case net.swordie.ms.client.jobs.shine.SiaAstelle.SADALSUUD_BURST:
             case net.swordie.ms.client.jobs.shine.SiaAstelle.TIME_BINDER:
                 return net.swordie.ms.client.jobs.shine.SiaAstelle.STELLAR_XII_SADALSUUD;
+            // no SP of their own: the client (0x140bd8860) reads them at Stellar Enhancement II's level
+            case SiaAstelle.EMPOWERED_RAY:
+            case SiaAstelle.ENHANCED_BOOM:
+                return SiaAstelle.STELLAR_ENHANCEMENT_II;
         }
 
         return skillId;

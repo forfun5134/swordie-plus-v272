@@ -154,6 +154,10 @@ public class InventoryHandler {
             Item takenOff = invTypeTo == EQUIPPED && invTypeFrom != EQUIPPED
                     ? wornOverallOrBottom(chr, item, newPos) : null;
             String takenOffBefore = takenOff != null ? WvsContext.encodedItem(takenOff) : null;
+            // a heart that brings a worn android to life saves the android's look, which its item then carries
+            Item wornAndroid = invTypeTo == EQUIPPED && ItemConstants.isMechanicalHeart(item.getItemId())
+                    ? chr.getEquippedItemByBodyPart(BodyPart.Android) : null;
+            String wornAndroidBefore = wornAndroid != null ? WvsContext.encodedItem(wornAndroid) : null;
             short takenOffFrom = takenOff != null ? (short) -takenOff.getBagIndex() : 0;
             short takenOffTo = takenOff == null ? 0 : swapItem == null ? oldPos
                     : (short) chr.getInventoryByType(takenOff.isCash() ? DEC : EQUIP).getFirstOpenSlot();
@@ -193,6 +197,10 @@ public class InventoryHandler {
                         ops.add(new ItemOperation(Refresh, takenOff, takenOffFrom, takenOffTo));
                     }
                     ops.add(new ItemOperation(Move, takenOff, takenOffFrom, takenOffTo));
+                }
+                if (wornAndroid != null && !wornAndroidBefore.equals(WvsContext.encodedItem(wornAndroid))) {
+                    short androidSlot = (short) -wornAndroid.getBagIndex();
+                    ops.add(new ItemOperation(Refresh, wornAndroid, androidSlot, androidSlot));
                 }
                 c.write(WvsContext.equipMove(ops, chr.nextStatChangePoint()));
                 if (item instanceof Equip eq && eq.getInvType() == EQUIPPED && ZeroWeaponModule.isZeroWeapon(chr, eq)) {

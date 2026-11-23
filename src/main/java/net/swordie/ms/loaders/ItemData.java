@@ -1483,6 +1483,13 @@ public class ItemData {
                                 case "moveTo":
                                     item.setMoveTo(intVal);
                                     break;
+                                case "type":
+                                    if (ItemConstants.isBagItem(id)) {
+                                        // a bag's spec/type is the info/bagType of the items it holds
+                                        item.setBagType(intVal);
+                                        break;
+                                    }
+                                    // other items' spec/type is a spec stat like any other
                                 default:
                                     SpecStat ss = SpecStat.getSpecStatByName(name);
                                     if (ss != null) {

@@ -78,6 +78,8 @@ public enum GuildRequestType {
     public static final int V272_ACCEPT_WITH_GUILD = 9;
     /** v272 10 (0x1434e5c70): int guildId, int charId: a named character of the account quits. */
     public static final int V272_WITHDRAW_CHARACTER = 10;
+    /** v272 join settings (0x1434e5f50 -> 0x1408d5e40): byte join type, int required level, str notice, byte open. */
+    public static final int V272_JOIN_SETTINGS = 24;
     /** The highest v272 type {@link #v271FromV272} pairs (rename close). */
     private static final int V272_HIGHEST_PAIRED = 97;
 

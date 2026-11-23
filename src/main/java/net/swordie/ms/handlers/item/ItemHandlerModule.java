@@ -1479,7 +1479,7 @@ public class ItemHandlerModule {
     private static boolean isSpResettable(SkillInfo si) {
         return si != null && si.getFixLevel() == 0 && !si.isInvisible() && si.getHyper() == 0
                 && si.getHyperStat() == 0 && !SkillConstants.isHyperstatSkill(si.getSkillId())
-                && !SkillData.isSpLocked(si.getSkillId());
+                && !SkillData.isSpLocked(si.getSkillId()) && SkillConstants.getLevelSourceSkill(si.getSkillId()) == 0;
     }
 
     protected static void handleFullSpReset(Char chr, Item item) {

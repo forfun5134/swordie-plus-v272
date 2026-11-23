@@ -79,7 +79,7 @@ final class LevelUpRecords {
     static void addHonor(Char chr) {
         int honor = honorFor(chr.getLevel());
         if (honor > 0) {
-            chr.setHonorExp(chr.getHonorExp() + honor);
+            chr.setHonorExp((long) chr.getHonorExp() + honor);
         }
         chr.write(WvsContext.characterHonorExp(chr.getHonorExp()));
     }

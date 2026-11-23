@@ -75,6 +75,10 @@ public class GuildHandler {
             }
             return;
         }
+        if (v272Type == GuildRequestType.V272_JOIN_SETTINGS) {
+            GuildModule.handleJoinSettings(inPacket, chr, chr.getGuild());
+            return;
+        }
         int type = GuildRequestType.fromV271(GuildRequestType.v271FromV272(v272Type));
         GuildRequestType grt = GuildRequestType.getByVal(type);
         if (grt == null) {
@@ -233,6 +237,11 @@ public class GuildHandler {
         }
         if (!guild.isAppliable() || guild.isFull()) {
             chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_JoinGuild_AlreadyFull)));
+            return;
+        }
+        if (chr.getLevel() < guild.getReqLevel()) { // the join settings' required level
+            chr.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage(
+                    "You must be at least Lv. %d to join %s.".formatted(guild.getReqLevel(), guild.getName()))));
             return;
         }
         if (guild.getRequestorById(chr.getId()) != null) {

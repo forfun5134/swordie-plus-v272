@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character.potential;
 
+import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.enums.CharPotGrade;
 import org.junit.Assert;
 import org.junit.Test;
@@ -83,5 +84,20 @@ public class InnerAbilityRankRangeTest {
     @Test
     public void aLineSavedBelowItsFirstRankRerollsInItsFirstRank() {
         assertRolls(BOSS_DAMAGE_MAX_LEVEL, RARE, 5, 10);
+    }
+
+    /**
+     * Miracle Circulator: every line of 10 GMS 272 results (gms-1112-v272-friend1112/6.txt 18:33:16-18:33:40) had the
+     * top level of its rank: LUK Epic 20, STR/DEX Rare 10, Attack Epic 10, STR/LUK Unique 30, Drop Rate Legendary 40.
+     */
+    @Test
+    public void miracleCirculatorGivesTheTopOfEachRank() {
+        Assert.assertTrue(ItemConstants.isTopValueCirculator(5062800));
+        Assert.assertFalse(ItemConstants.isTopValueCirculator(2702000));
+        Assert.assertEquals(10, CharacterPotentialMan.topLevel(STAT_MAX_LEVEL, RARE));
+        Assert.assertEquals(20, CharacterPotentialMan.topLevel(STAT_MAX_LEVEL, EPIC));
+        Assert.assertEquals(30, CharacterPotentialMan.topLevel(STAT_MAX_LEVEL, UNIQUE));
+        Assert.assertEquals(40, CharacterPotentialMan.topLevel(STAT_MAX_LEVEL, LEGENDARY));
+        Assert.assertEquals(10, CharacterPotentialMan.topLevel(ATTACK_MAX_LEVEL, EPIC));
     }
 }

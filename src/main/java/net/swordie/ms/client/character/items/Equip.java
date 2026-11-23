@@ -1029,7 +1029,7 @@ public class Equip extends Item {
         outPacket.encodeInt(ItemConstants.getGrandSymbolDropRate(getItemId(), getSymbolLevel()));
 
         if (ItemConstants.isAndroid(getItemId())) {
-            Android.encodeDefaultAndroidInfo(outPacket);
+            Android.encodeItemAndroidInfo(outPacket, getInventory() == null ? null : getInventory().getChr(), getItemId());
         }
 
         // exceptional enhancement: stages applied, a second count (client caps it like the first; unused), then

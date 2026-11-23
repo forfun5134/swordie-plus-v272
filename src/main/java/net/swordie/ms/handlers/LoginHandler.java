@@ -31,6 +31,7 @@ import net.swordie.ms.connection.packet.Login;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.netty.LogoutsInProgress;
 import net.swordie.ms.client.guild.result.GuildResult;
+import net.swordie.ms.client.friend.FriendshipRingService;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.ItemConstants;
@@ -897,6 +898,7 @@ public class LoginHandler {
             chr.setGuild(null);
         }
         acc.removeChar(chr);
+        FriendshipRingService.characterDeleted(chr.getId());
         return LoginType.Success;
     }
 

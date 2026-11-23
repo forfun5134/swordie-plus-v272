@@ -156,12 +156,63 @@ public class SiaAstelle extends Job {
     public static final int SADALSUUD_BURST = 400021153; // the client's attack when the hourglass ends
     public static final int SAVIOR_CIRCLE = 400021149;
     public static final int TIME_BINDER = 400021152; // Sadalsuud's sub skill: binds what it hits
+    public static final int STELLAR_ENHANCEMENT_II = 182120000;
+    public static final int EMPOWERED_RAY = 182121014; // no SP: Stellar Enhancement II's level
+    public static final int ENHANCED_BOOM = 182121015; // no SP: Stellar Enhancement II's level
+    /** Server-only record: "1" once the SP put into Empowered Ray and Enhanced Boom before they followed Stellar
+     * Enhancement II was given back. */
+    public static final int ENHANCED_SP_REFUNDED_QR = 89999945;
 
     public SiaAstelle(Char chr) {
         super(chr);
         if (isHandlerOfJob(chr.getJob()) && (chr.getJob() != JobEnum.SIA_ASTELLE.getJobId()
                 || chr.getQuestManager().hasQuestCompleted(IN_SEARCH_OF_ANTARES_QUEST))) {
             giveStorySkills(chr);
+        }
+        if (isHandlerOfJob(chr.getJob())) {
+            syncEnhancedSkills(chr);
+        }
+    }
+
+    /**
+     * Empowered Ray and Enhanced Boom take no SP: both have Stellar Enhancement II's level. SP that was put into them
+     * before (auto-assign spent 30 on each) goes back to the 4th job once; then both get Stellar Enhancement II's level.
+     * Runs when the character loads, before the skills are sent.
+     */
+    public static void syncEnhancedSkills(Char chr) {
+        var qm = chr.getQuestManager();
+        if (qm == null) {
+            return;
+        }
+        if (!"1".equals(qm.getHiddenRecord(ENHANCED_SP_REFUNDED_QR))) {
+            int spent = 0;
+            for (int id : new int[]{EMPOWERED_RAY, ENHANCED_BOOM}) {
+                var have = chr.getSkill(id);
+                if (have != null) {
+                    spent += Math.max(0, have.getCurrentLevel());
+                }
+            }
+            if (spent > 0) {
+                var cs = chr.getAvatarData().getCharacterStat();
+                if (JobConstants.isExtendSpJob(chr.getJob()) && cs.getExtendSP() != null) {
+                    int slot = JobConstants.getJobLevel((short) (STELLAR_ENHANCEMENT_II / 10000));
+                    cs.getExtendSP().setSpToJobLevel(slot, cs.getExtendSP().getSpByJobLevel((byte) slot) + spent);
+                } else {
+                    cs.setSp(cs.getSp() + spent);
+                }
+                LogManager.getLogger().info(String.format("[SP] %s got back %d SP put into Empowered Ray / Enhanced Boom", chr.getName(), spent));
+            }
+            qm.setHiddenRecord(ENHANCED_SP_REFUNDED_QR, "1");
+        }
+        int level = Math.max(0, chr.getSkillLevel(STELLAR_ENHANCEMENT_II));
+        for (int id : new int[]{EMPOWERED_RAY, ENHANCED_BOOM}) {
+            var have = chr.getSkill(id);
+            if (have == null && level > 0) {
+                have = chr.getSkill(id, true);
+            }
+            if (have != null) {
+                have.setCurrentLevel(level);
+            }
         }
     }
 

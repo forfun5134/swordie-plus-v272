@@ -617,7 +617,7 @@ public enum InHeader {
     QUICKSLOT_KEY_MAPPED_MODIFIED(788), // v271 (v265 759): sender 0x143813a80, 32 ints
     PASSIVE_SKILL_INFO_UPDATE(UNVERIFIED_OP), // v232 692
     UPDATE_CLIENT_ENVIRONMENT(UNVERIFIED_OP), // v232 693
-    DIRECTION_NODE_COLLISION(UNVERIFIED_OP), // v232 696
+    DIRECTION_NODE_COLLISION(798), // v271 (v232 696): the next op below USER_LASER_INFO_FOR_REMOTE; the client sends the node index (int) when a directionInfo scene walks the character onto it
     USER_LASER_INFO_FOR_REMOTE(799), // v271 (v265 769): send-site alignment, 4 4 1
     RETURN_TELEPORT_DEBUFF(UNVERIFIED_OP), // v232 698
     CHECK_PROCESS(UNVERIFIED_OP), // v232 699

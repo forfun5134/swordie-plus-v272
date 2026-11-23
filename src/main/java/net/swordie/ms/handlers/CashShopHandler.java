@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.items.WonderPets;
 import net.swordie.ms.Server;
 import net.swordie.ms.ServerConstants;
+import net.swordie.ms.ServerSettings;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.User;
@@ -16,6 +17,7 @@ import net.swordie.ms.client.character.HeroicNxShop;
 import net.swordie.ms.client.character.RewardPointShop;
 import net.swordie.ms.client.character.cashshop.IterativeBuyInfo;
 import net.swordie.ms.client.character.items.Inventory;
+import net.swordie.ms.client.friend.FriendshipRingService;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
@@ -162,6 +164,7 @@ public class CashShopHandler {
                 }
             }
             case Req_Gift -> handleGift(c, inPacket, chr, user, account);
+            case Req_FriendShip, Req_Couple -> handleRingPair(c, inPacket, chr, user, account, trunk, cit);
             case Req_MoveLtoS -> handleMoveLtoS(c, inPacket, chr, trunk);
             case Req_MoveStoL -> handleMoveStoL(c, inPacket, chr, trunk);
             case Req_SetWish -> handleSetWish(chr, inPacket);
@@ -380,6 +383,78 @@ public class CashShopHandler {
     }
 
     /**
+     * A Friendship or Couple Ring bought for a friend (S second password, 1 flag, 4 payment, 4 sn, S partner,
+     * S message): one ring in each locker, linked so both show the ring's effect. The partner must be online in the
+     * same world, as for a gift. Off unless cashShop.friendshipRings / cashShop.coupleRings is on.
+     * Contributed by sn00py (from the Discord).
+     */
+    private static void handleRingPair(Client c, InPacket inPacket, Char chr, User user, Account account, Trunk trunk,
+                                       CashItemType request) {
+        boolean couple = request == CashItemType.Req_Couple;
+        if (!ServerSettings.getBoolean(couple ? "cashShop.coupleRings" : "cashShop.friendshipRings", false)) {
+            c.write(CCashShop.error());
+            log.warn("Unhandled cash shop cash item request {}", request);
+            chr.dispose();
+            return;
+        }
+        inPacket.decodeString();
+        inPacket.decodeByte();
+        int paymentMethod = inPacket.decodeInt();
+        int commoditySn = inPacket.decodeInt();
+        String name = inPacket.decodeString();
+        inPacket.decodeString();
+
+        CommodityItem comItem = EtcData.getCommodityItem(commoditySn);
+        if (comItem == null) {
+            c.write(CCashShop.error());
+            return;
+        }
+        if (!validCommodity(c, comItem, id -> couple ? ItemConstants.isCoupleRing(id)
+                : ItemConstants.isFriendshipRing(id))) {
+            return;
+        }
+        Char partner = chr.getWorld() == null ? null : chr.getWorld().getCharByName(name);
+        if (partner == null || partner.getAccount() == null) {
+            c.write(CCashShop.giftFailed(CashItemType.FailReason_GiftUnknownRecipient));
+            return;
+        }
+        if (partner.getAccount().getId() == account.getId()) {
+            c.write(CCashShop.giftFailed(CashItemType.FailReason_GiftSameAccount));
+            return;
+        }
+        Trunk partnerTrunk = partner.getAccount().getTrunk();
+        if (partnerTrunk.isFullLocker()) {
+            c.write(CCashShop.giftFailed(CashItemType.FailReason_GiftRecipientLockerFull));
+            return;
+        }
+        if (trunk.isFullLocker()) {
+            c.write(CCashShop.fullInventoryMsg());
+            return;
+        }
+        if (!applyCost(c, user, account, paymentMethod, comItem, 1)) {
+            return;
+        }
+
+        CashItemInfo own = comItem.toCashItemInfo(account, 1);
+        CashItemInfo partners = comItem.toCashItemInfo(partner.getAccount(), 1);
+        partners.setBuyCharacterID(chr.getName());
+        trunk.addCashItem(own);
+        partnerTrunk.addCashItem(partners);
+        if (!FriendshipRingService.link(chr, own, partner, partners)) {
+            chr.chatMessage("The rings were bought but couldn't be linked. Please tell a GM.");
+        }
+        log.info(String.format("Cash shop: %s bought ring pair %d (item %d) with %s.", chr.getName(), commoditySn,
+                comItem.getItemId(), partner.getName()));
+        c.write(CCashShop.cashItemResBuyDone(own, null, null));
+        c.write(CCashShop.queryCashResult(chr));
+        partner.chatMessage(String.format("%s sent you a %s Ring. It's in your Cash Shop inventory.", chr.getName(),
+                couple ? "Couple" : "Friendship"));
+        if (partner.isInCashShop()) {
+            partner.write(CCashShop.loadLockerDone(partner.getAccount()));
+        }
+    }
+
+    /**
      * @return how many bytes of a delete (rebate) request come before the item sn (its last 8), or -1 if too short.
      * Contributed by Dapsy (from the Discord).
      */
@@ -406,7 +481,7 @@ public class CashShopHandler {
             return;
         }
 
-        trunk.removeCashItem(cii);
+        trunk.deleteCashItem(cii);
         chr.write(CCashShop.rebateDone(cii));
         chr.write(CCashShop.queryCashResult(chr));
     }

@@ -2432,7 +2432,7 @@ public class AdminCommands {
             }
             int honor = Integer.parseInt(args[1]);
             chr.setHonorExp(honor);
-            chr.write(WvsContext.characterHonorExp(honor));
+            chr.write(WvsContext.characterHonorExp(chr.getHonorExp()));
         }
     }
 

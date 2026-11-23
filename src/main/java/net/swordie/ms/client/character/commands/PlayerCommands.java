@@ -13,6 +13,7 @@ import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.enums.AccountType;
 import net.swordie.ms.life.Life;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.handlers.social.module.GuildModule;
 import net.swordie.ms.util.Rect;
 
@@ -114,6 +115,7 @@ public class PlayerCommands {
                 new String[]{"@checklist", "Onboarding checklist", "Social & rewards"},
                 new String[]{"@rankings", "Class, boss and fame rankings", "Social & rewards"},
                 new String[]{"@social", "Friends, guild and party", "Social & rewards"},
+                new String[]{"@friendship", "Your linked Friendship and Couple Rings", "Social & rewards"},
                 new String[]{"@next", "What should I do next?", "Info & help"},
                 new String[]{"@stronger", "How do I get stronger? (also @guide)", "Info & help"},
                 new String[]{"@drops", "Drops in this map", "Info & help"},
@@ -641,9 +643,12 @@ public class PlayerCommands {
 
     @Command(names = {"optimize", "optimise"}, requiredType = Player)
     public static class Optimize extends PlayerCommand {
+        /** The NPC whose face the optimizer window shows. */
+        private static final int OPTIMIZER_NPC = 2007;
+
         public static void execute(Char chr, String[] args) {
             if (!busy(chr) && !serviceOff(chr, "optimize")) {
-                chr.getScriptManager().startScript(2007, "optimize", net.swordie.ms.scripts.ScriptType.Npc);
+                chr.getScriptManager().startScript(OPTIMIZER_NPC, "optimize", ScriptType.Npc);
             }
         }
     }
@@ -652,7 +657,7 @@ public class PlayerCommands {
     public static class VMatrix extends PlayerCommand {
         public static void execute(Char chr, String[] args) {
             if (!busy(chr) && !serviceOff(chr, "vmatrix")) {
-                chr.getScriptManager().startScript(GameConstants.ARCHELLE_NPC, "VcoreUI", net.swordie.ms.scripts.ScriptType.Npc); // Archelle
+                chr.getScriptManager().startScript(GameConstants.ARCHELLE_NPC, "VcoreUI", ScriptType.Npc); // Archelle
             }
         }
     }
@@ -662,7 +667,7 @@ public class PlayerCommands {
         public static void execute(Char chr, String[] args) {
             if (!busy(chr)) {
                 chr.getScriptManager().startScript(net.swordie.ms.world.SecretAgentEvent.AGENT_E, "A_office",
-                        net.swordie.ms.scripts.ScriptType.Npc);
+                        ScriptType.Npc);
             }
         }
     }
@@ -871,6 +876,16 @@ public class PlayerCommands {
     public static class Social extends PlayerCommand {
         public static void execute(Char chr, String[] args) {
             MenuModule.openPage(chr, "social", "");
+        }
+    }
+
+    /** The character's linked Friendship and Couple Rings (scripts/npc/friendship.py). Contributed by sn00py. */
+    @Command(names = {"friendship"}, requiredType = Player)
+    public static class Friendship extends PlayerCommand {
+        public static void execute(Char chr, String[] args) {
+            if (!MenuModule.isBusy(chr)) {
+                chr.getScriptManager().startScript(MenuModule.SPEAKER, "friendship", ScriptType.Npc);
+            }
         }
     }
 }

@@ -42,6 +42,7 @@ import net.swordie.ms.client.character.hyperstats.HyperStatsModule;
 import net.swordie.ms.client.character.info.*;
 import net.swordie.ms.client.character.items.*;
 import net.swordie.ms.client.character.keys.FuncKeyMap;
+import net.swordie.ms.client.character.modules.BagItemModule;
 import net.swordie.ms.client.character.modules.InventoryModule;
 import net.swordie.ms.client.character.modules.LinkSkillsModule;
 import net.swordie.ms.client.character.monsterbattle.MonsterBattleLadder;
@@ -84,6 +85,7 @@ import net.swordie.ms.client.friend.Friend;
 import net.swordie.ms.client.friend.FriendFlag;
 import net.swordie.ms.client.friend.FriendRecord;
 import net.swordie.ms.client.friend.FriendshipRingRecord;
+import net.swordie.ms.client.friend.FriendshipRingService;
 import net.swordie.ms.client.friend.result.FriendResult;
 import net.swordie.ms.client.guild.Guild;
 import net.swordie.ms.client.guild.GuildMember;
@@ -699,12 +701,15 @@ public class Char {
             return;
         }
         Inventory inventory = getInventoryByType(type);
+        ItemInfo ii = ItemData.getItemInfoByID(item.getItemId());
+        // a new herb, ore, boss loot, ... goes into an opened bag of its kind with room, even when the tab is full
+        Item bag = hasCorrectBagIndex || ii == null || item.getQuantity() > ii.getSlotMax() ? null
+                : BagItemModule.bagFor(this, type, item.getItemId());
         // only room is checked here: the one-of-a-kind rule is for getting items (canHold), and an item given back
         // or moved (a cancelled trade, a reclaimed auction item, NX equips moved at login) must never be lost
-        if (inventory == null || !hasSpaceFor(item.getItemId(), item.getQuantity())) {
+        if (inventory == null || (bag == null && !hasSpaceFor(item.getItemId(), item.getQuantity()))) {
             throw new IllegalStateException("Cannot add item to a full inventory.");
         }
-        ItemInfo ii = ItemData.getItemInfoByID(item.getItemId());
         int quantity = item.getQuantity();
         Item existingItem = inventory.getItemByItemIDAndStackable(item.getItemId());
 
@@ -729,7 +734,10 @@ public class Char {
                 addItemToInventoryInternal(item.getInvType(), item, false, noAnswer);
             }
         } else {
-            if (!hasCorrectBagIndex) {
+            if (bag != null) {
+                item.setBagItemIndex(bag.getBagItemIndex());
+                item.setBagIndex(BagItemModule.getFirstFreeSlotInBagItem(this, type, bag.getBagItemIndex()));
+            } else if (!hasCorrectBagIndex) {
                 item.setBagIndex(inventory.getFirstOpenSlot());
             }
             Item itemCopy = null;
@@ -745,7 +753,7 @@ public class Char {
                 var equip = (Equip) item;
                 ((Equip) item).initSymbolStats(equip.getSymbolLevel(), equip.getSymbolExp(), getJob());
             }
-            writeInventoryOperation(!noAnswer, Add, (short) item.getBagIndex(), (short) -1, item);
+            writeInventoryOperation(!noAnswer, item.isInBag() ? BagNewItem : Add, (short) item.getBagIndex(), (short) -1, item);
             if (rec) {
                 addItemToInventoryInternal(itemCopy.getInvType(), itemCopy, false, noAnswer);
             }
@@ -1408,6 +1416,7 @@ public class Char {
             if (si == null || skill.getSkillId() == Lethe.MAJEURE_2
                     || (SkillConstants.isInvisible(si) && skill.getCurrentLevel() <= 0) || si.getHyper() > 0
                     || si.getHyperStat() > 0 || si.getFixLevel() > 0 || SkillData.isSpLocked(si.getSkillId())
+                    || SkillConstants.getLevelSourceSkill(si.getSkillId()) != 0
                     || JobConstants.isBeginnerJob((short) si.getRootId())
                     || (jobLevel > 0 && !SkillConstants.isValidSkillForJobAndJobLevel(skill.getSkillId(), getJob(), jobLevel))
                     || (jobLevel <= 0 && !SkillConstants.isMatching(si.getRootId(), getJob()))) {
@@ -2557,11 +2566,7 @@ public class Char {
     /** A Soul Weapon's soul skill, at the level the Soul Collection gives its boss's souls (1 without one). */
     private void addSoulSkill(int soulOptionId) {
         var soulSkillID = SoulCollectionConstants.getSoulSkillFromSoulID(soulOptionId);
-        var soulType = SoulCollectionConstants.getBossSoulTypeBySoulId(soulOptionId);
-        var soulSkillLv = 1;
-        if (soulType != null) {
-            soulSkillLv = SoulCollectionModule.getSoulSkillLevelBySoulType(this, soulType);
-        }
+        var soulSkillLv = SoulCollectionModule.getSoulSkillLevel(this, soulOptionId);
 
         addSkill(soulSkillID, soulSkillLv, 2);
     }
@@ -3262,6 +3267,9 @@ public class Char {
             }
         } catch (Exception e) {
             log.error("Could not restore Hyper Stats of reborn character " + getId(), e);
+        }
+        if (getPotentialMan().getActivePreset() != 0) {
+            write(WvsContext.characterPotentialChangePreset(getPotentialMan().getActivePreset(), false));
         }
         try {
             RebirthModule.resetMatrixSlotEnhancementsForRebornCharacter(this);
@@ -4420,7 +4428,7 @@ public class Char {
             chatMessage("You can't have more than one of this item.");
             return false;
         }
-        if (!canHold(item)) {
+        if (!canHold(item) && !fitsInBag(item)) {
             return false;
         }
 
@@ -5248,7 +5256,7 @@ public class Char {
     }
 
     public boolean isInCouple() {
-        return inCouple;
+        return inCouple || FriendshipRingService.remoteCoupleRecord(this) != null;
     }
 
     public void setInCouple(boolean inCouple) {
@@ -5256,7 +5264,9 @@ public class Char {
     }
 
     public CoupleRecord getCouple() {
-        return couple;
+        // a Couple Ring bought in the Cash Shop (contributed by sn00py)
+        CoupleRecord linked = FriendshipRingService.remoteCoupleRecord(this);
+        return linked != null ? linked : couple;
     }
 
     public void setCouple(CoupleRecord couple) {
@@ -5264,11 +5274,11 @@ public class Char {
     }
 
     public boolean hasFriendshipItem() {
-        return false;
+        return getFriendshipRingRecord() != null;
     }
 
     public FriendshipRingRecord getFriendshipRingRecord() {
-        return friendshipRingRecord;
+        return friendshipRingRecord != null ? friendshipRingRecord : FriendshipRingService.remoteRecord(this);
     }
 
     public void setFriendshipRingRecord(FriendshipRingRecord friendshipRingRecord) {
@@ -5823,6 +5833,13 @@ public class Char {
 
     public NpcShopDlg getShop() {
         return shop;
+    }
+
+    /** Whether an opened bag of the item's kind takes it whole (see addItemToInventoryInternal). */
+    private boolean fitsInBag(Item item) {
+        ItemInfo ii = ItemData.getItemInfoByID(item.getItemId());
+        return ii != null && item.getQuantity() <= ii.getSlotMax()
+                && BagItemModule.bagFor(this, item.getInvType(), item.getItemId()) != null;
     }
 
     public boolean canHold(Item item) {
@@ -7141,8 +7158,15 @@ public class Char {
         return getAvatarData().getCharacterStat().getHonorExp();
     }
 
+    /** GMS keeps Honor EXP between 0 and 9,999,999. */
+    public static final int MAX_HONOR_EXP = 9_999_999;
+
     public void setHonorExp(int honorExp) {
-        getAvatarData().getCharacterStat().setHonorExp(honorExp);
+        setHonorExp((long) honorExp);
+    }
+
+    public void setHonorExp(long honorExp) {
+        getAvatarData().getCharacterStat().setHonorExp((int) Math.max(0, Math.min(MAX_HONOR_EXP, honorExp)));
     }
 
     /**
@@ -7153,7 +7177,7 @@ public class Char {
      */
     public void addHonorExp(int exp) {
         synchronized (honorExpLock) {
-            setHonorExp(Math.max(0, getHonorExp() + exp));
+            setHonorExp((long) getHonorExp() + exp);
             honorExpPending = true;
             flushHonorExp();
         }
@@ -7167,7 +7191,7 @@ public class Char {
      */
     public void addHonorExpQuietly(int exp) {
         synchronized (honorExpLock) {
-            setHonorExp(Math.max(0, getHonorExp() + exp));
+            setHonorExp((long) getHonorExp() + exp);
             honorExpPending = true;
             long wait = honorExpSentAt + HONOR_EXP_UPDATE_MS - System.currentTimeMillis();
             if (wait <= 0) {
@@ -10431,7 +10455,13 @@ public class Char {
     public boolean addDamageSkin(int itemID) {
         Account acc = getAccount();
         DamageSkinType error = null;
-        if (acc.getDamageSkinByItemID(itemID) != null) {
+        DamageSkinSaveData skin = DamageSkinSaveData.getByItemID(itemID);
+        boolean basic = skin != null && skin.getDamageSkinID() == 0;
+        if (skin == null) {
+            error = DamageSkinType.Res_Fail_Unknown;
+        } else if (basic) {
+            // the Basic skin is never in the list (GMS keeps it out too): its item only puts it back on
+        } else if (acc.getDamageSkinByItemID(itemID) != null) {
             error = DamageSkinType.Res_Fail_AlreadyExist;
         } else if (CharEncoder.savedDamageSkins(this).size() >= CharEncoder.DAMAGE_SKIN_SLOTS) {
             error = DamageSkinType.Res_Fail_SlotCount;
@@ -10446,9 +10476,11 @@ public class Char {
                 qm.addQuest(q);
             }
             consumeItem(itemID, 1);
-            DamageSkinSaveData dssd = DamageSkinSaveData.getByItemID(itemID);
+            DamageSkinSaveData dssd = skin;
             q.setQrValue(String.valueOf(dssd.getDamageSkinID()));
-            acc.addDamageSkin(dssd);
+            if (!basic) {
+                acc.addDamageSkin(dssd);
+            }
             setDamageSkin(dssd);
             UserLocal.sendDamageSkinResult(this, DamageSkinType.Req_Reg, DamageSkinType.Res_Success);
             if (getField() != null) {

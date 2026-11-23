@@ -3,6 +3,7 @@ package net.swordie.ms;
 import net.swordie.ms.client.character.items.SetBoxes;
 import net.swordie.ms.client.character.achievement.MapleAchievements;
 import net.swordie.ms.client.AuthInfo;
+import net.swordie.ms.client.friend.FriendshipRingService;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.MaxSlotsModule;
@@ -351,6 +352,7 @@ public class Server extends Properties {
         EventListData.load();
 		FieldData.loadWorldMap();
 		ChannelHandler.initHandlers(false);
+		FriendshipRingService.initialize();
 
 
 		MapleCrypto.initialize(ServerConstants.VERSION);
@@ -737,7 +739,7 @@ public class Server extends Properties {
 	 */
 	private static final Map<String, Integer> DAT_PART_VERSIONS = Map.ofEntries(
 			Map.entry("SkillData", 14), // 3: every affectedOtherSkill of a mob skill; 4: SkillStat basicStatUp, w3, w4; 5: info/mes; 6: keyFlags; 7: summon buff icon flag; 8: every delay of an extraSkillInfo node; 9: canNotStealableSkill; 10: mob skill consumeItemCoolTime; 11: SkillStat s3, dummyStr-dummyStr6; 12: skillList, skillList2, ... of each skill; 14: unleashCooltime
-			Map.entry("ItemData", 24), // 8: v265 chair types; 9: ridingSkillID, damageSkinID, slotExpand, incHonorExp, meso, maplepoint; 10: rate coupons, cash pet food pets; 11: equip exceptUpgrade; 12: addTime, maxDays, protectTime, stateChangeItem, limitMin, spec cures; 13: info/exp, consumeItem (raise items); 14: equip Etuc; 15: Bypass Key minusLevel, selectedSlot; 16: pet lifeWaterType; 17: equip incMHPr, incMMPr (an item's own Max HP/MP %); 18: info/condition minGrade, maxGrade (Circulators); 19: info/nickSkill (the skill a title carries); 20: pet consumeHP; 21: equip tucIgnoreForPotential, timeLimited, tutorial; 22: info/successRates (scrolls); 23: equip undecomposable; 24: the game data's slotMax (23 kept the 32,767 Spell Trace cap)
+			Map.entry("ItemData", 25), // 8: v265 chair types; 9: ridingSkillID, damageSkinID, slotExpand, incHonorExp, meso, maplepoint; 10: rate coupons, cash pet food pets; 11: equip exceptUpgrade; 12: addTime, maxDays, protectTime, stateChangeItem, limitMin, spec cures; 13: info/exp, consumeItem (raise items); 14: equip Etuc; 15: Bypass Key minusLevel, selectedSlot; 16: pet lifeWaterType; 17: equip incMHPr, incMMPr (an item's own Max HP/MP %); 18: info/condition minGrade, maxGrade (Circulators); 19: info/nickSkill (the skill a title carries); 20: pet consumeHP; 21: equip tucIgnoreForPotential, timeLimited, tutorial; 22: info/successRates (scrolls); 23: equip undecomposable; 24: the game data's slotMax (23 kept the 32,767 Spell Trace cap); 25: a bag's spec/type as its bag type
 			Map.entry("VCoreData", 2),
 			Map.entry("setItemInfos", 3),
 			Map.entry("FieldData", 4),

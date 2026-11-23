@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.ServerSettings;
+import net.swordie.ms.client.friend.FriendshipRingService;
 import net.swordie.ms.client.jobs.adventurer.pirate.Corsair;
 import net.swordie.ms.client.jobs.adventurer.thief.BladeMaster;
 import net.swordie.ms.client.jobs.resistance.WildHunter;
@@ -335,7 +336,7 @@ public class CharEncoder {
         }
         if (records) {
             encodeMinigameRecordsV271(outPacket);
-            encodeRingsV271(outPacket);
+            encodeRingsV271(chr, outPacket);
             encodeTeleportRockFieldsV271(chr, outPacket);
         }
         if (familiars) {
@@ -534,11 +535,12 @@ public class CharEncoder {
 
     /**
      * F11: couple (B33), friendship (B37) and marriage records, 2 n each (0x140789860, 0x1407898a0, 0x1407898e0).
-     * No ring is ever made here, so the lists go out empty as GMS sends them for a character without rings.
+     * The couple and friendship lists hold the Cash Shop ring pairs (FriendshipRingService); no marriage is ever made
+     * here, so that list goes out empty as GMS sends it for a character who isn't married.
      */
-    static void encodeRingsV271(OutPacket outPacket) {
-        outPacket.encodeShort(0);
-        outPacket.encodeShort(0);
+    static void encodeRingsV271(Char chr, OutPacket outPacket) {
+        FriendshipRingService.encodeCoupleLoginList(chr, outPacket);
+        FriendshipRingService.encodeLoginList(chr, outPacket);
         outPacket.encodeShort(0);
     }
 
@@ -868,9 +870,7 @@ public class CharEncoder {
         }
 
         if (mask.isInMask(DBChar.CoupleRecord)) {
-            outPacket.encodeShort(0); // couple
-            outPacket.encodeShort(0); // friend
-            outPacket.encodeShort(0); // marriage
+            encodeRingsV271(chr, outPacket);
         }
 
         if (mask.isInMask(DBChar.MapTransfer)) {

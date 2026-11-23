@@ -93,6 +93,10 @@ public class UserStatHandler {
                     chr.getId(), rootId, skillID));
             return;
         }
+        if (SkillConstants.getLevelSourceSkill(skillID) != 0) { // its level is another skill's: takes no SP
+            chr.dispose();
+            return;
+        }
         if (JobConstants.isBeginnerJob((short) rootId)) {
             stats = new HashMap<>();
             int spentSp = 0;

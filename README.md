@@ -66,6 +66,8 @@ People who sent fixes or improvements that made it into this source. Thank you!
 
 - Twoal (from the Discord): the Maple Planner buttons, the boss clear check marks in Move to Boss and the Contents Guide,
   and the Quick Menu layout kept per character.
+- sn00py (from the Discord): Friendship and Couple Rings bought for a friend in the Cash Shop, with the ring effect
+  and \@friendship to unlink them.
 - Dapsy (from the Discord): tutorial skips that left new characters stuck, the Cash Inventory trash button, Sol Erda
   Energy's "how many?" box, Scarlion and Targa, pet auto-potion slots, Battle Analysis, the Crystal Collector sale status, Phantom's Judgment Draw Manual mode, and test and GM command fixes.
 - Arixal (from GitLab): login packets from a connection with no login, throwing-star and bullet sets in storage, trades and Duey,

@@ -125,6 +125,8 @@ public enum GuildType {
     /** v271 53 in v272: no client case, the generic guild error. */
     private static final int V272_NO_CASE = 76;
     private static final int V272_JOINED = 36;
+    /** v272 case 72: the join settings changed (see GuildResult.joinSettingsDone). */
+    public static final int V272_JOIN_SETTINGS_DONE = 72;
 
     private final int val;
 

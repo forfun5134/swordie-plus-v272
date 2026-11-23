@@ -34,13 +34,29 @@ public class GuildResult {
     private String deletedGradename;
     private GuildRequestor requestor;
     private java.util.function.Consumer<OutPacket> body;
+    private int v272Type = -1;
 
     private GuildResult(GuildType type) {
         this.type = type;
     }
 
+    /**
+     * The join settings were changed (v272 case 72, client 0x1460a8fa0 -> 0x1408d5e90): guild id, the member who
+     * changed them (they get the done message), join type, required level, notice, open to join requests.
+     */
+    public static GuildResult joinSettingsDone(Guild guild, GuildMember member) {
+        GuildResult gri = new GuildResult(Res_SetAdmission_Done);
+        gri.v272Type = GuildType.V272_JOIN_SETTINGS_DONE;
+        gri.body = out -> {
+            out.encodeInt(guild.getId());
+            out.encodeInt(member.getCharID());
+            guild.encodeJoinSettings(out);
+        };
+        return gri;
+    }
+
     public void encode(OutPacket outPacket) {
-        outPacket.encodeInt(GuildType.v272(GuildType.v271(type.getVal())));
+        outPacket.encodeInt(v272Type >= 0 ? v272Type : GuildType.v272(GuildType.v271(type.getVal())));
         if (body != null) {
             body.accept(outPacket);
             return;

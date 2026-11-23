@@ -247,7 +247,8 @@ public class ScriptHandler {
         if (directionNode == null) {
             return;
         }
-        String script = directionNode.get(chr.getCurrentDirectionNode(node));
+        int index = chr.getCurrentDirectionNode(node);
+        String script = index < directionNode.size() ? directionNode.get(index) : null;
         if (script == null) {
             return;
         }

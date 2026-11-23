@@ -934,19 +934,41 @@ public class ItemHandler {
         }
         boolean locked = CharacterMutation.lockMutable(chr);
         try {
-            Item item = chr.getConsumeInventory().getItemByItemID(itemId);
-            if (item == null || item.getQuantity() < quantity
-                    || item.getDateExpire() != null && item.getDateExpire().isExpired()) {
+            // the medals can sit in several stacks (each expiry date is its own stack): the count is over all of them
+            List<Item> stacks = honorItemStacks(chr, itemId);
+            if (stacks.stream().mapToInt(Item::getQuantity).sum() < quantity) {
                 return;
             }
             int honorExp = (int) Math.min(Integer.MAX_VALUE, (long) info.getIncHonorExp() * quantity);
             chr.addHonorExp(honorExp);
-            chr.consumeItem(item, quantity, false);
+            int left = quantity;
+            for (Item stack : stacks) {
+                int taken = Math.min(left, stack.getQuantity());
+                chr.consumeItem(stack, taken, false);
+                left -= taken;
+                if (left <= 0) {
+                    break;
+                }
+            }
             HyperBlink.onItemUsed(chr, itemId);
             chr.write(WvsContext.honorItemUseResult(honorExp));
         } finally {
             CharacterMutation.unlock(locked);
         }
+    }
+
+    /** The unexpired stacks of this item in the Use inventory, the soonest to expire first. */
+    static List<Item> honorItemStacks(Char chr, int itemId) {
+        List<Item> stacks = new ArrayList<>();
+        for (Item item : chr.getConsumeInventory().getItems()) {
+            if (item.getItemId() == itemId && item.getQuantity() > 0
+                    && (item.getDateExpire() == null || !item.getDateExpire().isExpired())) {
+                stacks.add(item);
+            }
+        }
+        stacks.sort(Comparator.comparingLong(i -> i.getDateExpire() == null ? Long.MAX_VALUE
+                : i.getDateExpire().getLongValue()));
+        return stacks;
     }
 
     @Handler(op = InHeader.USER_SCRIPT_ITEM_USE_REQUEST)
@@ -1015,7 +1037,7 @@ public class ItemHandler {
         // Damage Skin Check
         if (DamageSkinConstants.isHandledDamageSkinItemId(itemID)) {
             var success = chr.addDamageSkin(itemID);
-            if (success) {
+            if (success && DamageSkinConstants.getDamageSkinIdByItemId(itemID) != 0) {
                 var itemName = StringData.getItemStringById(itemID);
                 chr.chatMessage(String.format("the %s has been added to your account's damage skin collection.", itemName != null ? itemName : "Unknown Damage Skin"));
             }
@@ -1623,11 +1645,7 @@ public class ItemHandler {
             }
             if (equip.getSoulOptionId() > 0) {
                 var soulSkillID = SoulCollectionConstants.getSoulSkillFromSoulID(equip.getSoulOptionId());
-                var soulType = SoulCollectionConstants.getBossSoulTypeBySoulId(equip.getSoulOptionId());
-                var soulSkillLv = 1;
-                if (soulType != null) {
-                    soulSkillLv = SoulCollectionModule.getSoulSkillLevelBySoulType(chr, soulType);
-                }
+                var soulSkillLv = SoulCollectionModule.getSoulSkillLevel(chr, equip.getSoulOptionId());
                 chr.addSkill(soulSkillID, soulSkillLv, 2);
             }
         }

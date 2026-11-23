@@ -19,6 +19,7 @@ import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.ext.ServerHooks;
 import net.swordie.ms.loaders.DataTable;
+import net.swordie.ms.loaders.StringData;
 import net.swordie.ms.loaders.QuestData;
 import net.swordie.ms.loaders.containerclasses.QuestInfo;
 import org.apache.logging.log4j.LogManager;
@@ -73,15 +74,18 @@ public final class ArcaneRiverSkipModule {
         private final int symbolId;
         private final int townMap;
         private final int[] quests;
+        /** an item the GMS skip gives besides the symbol (Esfera: the Mirror World Nodestone), 0 for none */
+        private final int reward;
         /** job / 100 of the class the story belongs to (its beginner job included), or empty for every class */
         private final int[] jobBranches;
 
-        Area(String name, int level, int symbolId, int townMap, int[] quests, int... jobBranches) {
+        Area(String name, int level, int symbolId, int townMap, int[] quests, int reward, int... jobBranches) {
             this.name = name;
             this.level = level;
             this.symbolId = symbolId;
             this.townMap = townMap;
             this.quests = quests;
+            this.reward = reward;
             this.jobBranches = jobBranches;
         }
 
@@ -130,7 +134,7 @@ public final class ArcaneRiverSkipModule {
         for (DataTable.Row r : AREA_TABLE.rows()) {
             if (r.str("region").trim().equals(region)) {
                 list.add(new Area(r.str("name").trim(), r.i("level"), r.i("symbol"), r.i("town"), r.ints("quests"),
-                        r.ints("jobs")));
+                        r.i("reward", 0), r.ints("jobs")));
             }
         }
         return List.copyOf(list);
@@ -309,6 +313,7 @@ public final class ArcaneRiverSkipModule {
         QuestManager qm = chr.getQuestManager();
         List<String> done = new ArrayList<>();
         List<String> symbols = new ArrayList<>();
+        List<String> rewards = new ArrayList<>();
         boolean giveSymbols = settings.on(ServerFeatures.Feature.ARCANE_SKIP_SYMBOLS);
         int count = 0;
         String symbolKind = areas == GRANDIS_AREAS ? "Sacred Symbol" : "Arcane Symbol";
@@ -332,6 +337,17 @@ public final class ArcaneRiverSkipModule {
             }
             if (cernium) {
                 qm.setHiddenRecord(CerniumStoryModule.SYMBOL_GIVEN_QR, "1"); // the skip took the story's place
+            }
+            String rewardKey = "reward" + area.reward;
+            if (area.reward != 0 && !isMarked(chr, rewardKey)) {
+                String rewardName = StringData.getItemStringById(area.reward);
+                if (!chr.canHold(area.reward, 1)) {
+                    return "Please make a free slot in your inventory for the " + rewardName + ", then try again."
+                            + (done.isEmpty() ? "" : " (Skipped so far: " + String.join(", ", done) + ".)");
+                }
+                chr.addItemToInventory(area.reward, 1);
+                markOnce(chr, rewardKey); // once per character, like the GMS skip
+                rewards.add(rewardName);
             }
             for (int q : quests) {
                 if (qm.hasQuestInProgress(q)) {
@@ -360,6 +376,9 @@ public final class ArcaneRiverSkipModule {
         if (!symbols.isEmpty()) {
             msg += " You received the " + symbolKind + " of " + String.join(", ", symbols) + ".";
         }
+        if (!rewards.isEmpty()) {
+            msg += " You received " + String.join(", ", rewards) + ".";
+        }
         msg += " Change channel or maps if a symbol slot or an NPC doesn't show up right away.";
         return msg;
     }
@@ -371,6 +390,11 @@ public final class ArcaneRiverSkipModule {
     public static final int BASIC_SYMBOL = 1712000;
     /** A Greater Power: gives the basic Arcane Symbol */
     public static final int BASIC_SYMBOL_QUEST = 1466;
+
+    private static boolean isMarked(Char chr, String key) {
+        String done = chr.getQuestManager().getHiddenRecord(GameConstants.ARCANE_SKIP_PROMPT_QR);
+        return done != null && ("," + done + ",").contains("," + key + ",");
+    }
 
     /** @return whether the key was newly marked in the character's skip record (false: it already was) */
     private static boolean markOnce(Char chr, String key) {

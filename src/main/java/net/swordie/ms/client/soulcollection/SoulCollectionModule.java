@@ -73,25 +73,19 @@ public class SoulCollectionModule {
             return;
         }
         int soulId = weapon.getSoulOptionId();
-        BossSoulType type = SoulCollectionConstants.getBossSoulTypeBySoulId(soulId);
+        SoulCollectionData.Slot page = SoulCollectionData.getSlotBySoulOption(soulId);
         for (SoulCollectionEntry entry : changed) {
-            if (type != null && type.getVal() == entry.getBoss() && entry.isComplete()) {
+            if (page != null && page.boss() == entry.getBoss() && entry.isComplete()) {
                 chr.addSkill(SoulCollectionConstants.getSoulSkillFromSoulID(soulId), 2, 2);
             }
         }
     }
 
-    public static int getSoulSkillLevelBySoulType(Char chr, BossSoulType type) {
-        if (type == null) {
-            return 1;
-        }
-
-        var entry = getSoulCollectionEntry(chr.getAccount(), type.getVal());
-        if (entry == null) {
-            return 1;
-        }
-
-        return entry.isComplete() ? 2 : 1;
+    /** The level of the soul skill a weapon holding this soul gives: 2 once the soul's page is full, else 1. */
+    public static int getSoulSkillLevel(Char chr, int soulOptionId) {
+        SoulCollectionData.Slot page = SoulCollectionData.getSlotBySoulOption(soulOptionId);
+        SoulCollectionEntry entry = page == null ? null : getSoulCollectionEntry(chr.getAccount(), page.boss());
+        return entry != null && entry.isComplete() ? 2 : 1;
     }
 
     /** @return the account's page of that boss (SoulCollectionData), or null before its first soul */

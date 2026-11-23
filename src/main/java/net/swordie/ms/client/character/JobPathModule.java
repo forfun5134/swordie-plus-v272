@@ -768,7 +768,8 @@ public class JobPathModule {
         var esp = chr.getAvatarData().getCharacterStat().getExtendSP();
         int unspent = Math.max(0, esp.getSpByJobLevel((byte) slot));
         int spent = chr.getSkillsByJobLevel((byte) slot).stream()
-                .filter(s -> !SkillData.isSpLocked(s.getSkillId()) && s.getSkillId() != Lethe.MAJEURE_2)
+                .filter(s -> !SkillData.isSpLocked(s.getSkillId()) && s.getSkillId() != Lethe.MAJEURE_2
+                        && SkillConstants.getLevelSourceSkill(s.getSkillId()) == 0)
                 .mapToInt(s -> Math.max(0, s.getCurrentLevel())).sum();
         int missing = Math.min(getExpectedSp(path, chr.getLevel(), index + 1).getOrDefault(slot, 0) - spent - unspent,
                 chr.getUsableSpForJobLevel(slot) - unspent);

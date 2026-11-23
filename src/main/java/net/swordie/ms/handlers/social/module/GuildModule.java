@@ -1429,6 +1429,34 @@ public class GuildModule {
         guild.broadcast(WvsContext.guildResult(GuildResult.setNoticeDone(guild, gm)));
     }
 
+    /** v272 join settings (request 24): join type, required level, notice, open to join requests. */
+    public static void handleJoinSettings(InPacket inPacket, Char chr, Guild guild) {
+        GuildMember gm = guild == null ? null : guild.getMemberByCharID(chr.getId());
+        if (gm == null || !gm.hasPermission(GuildPermission.ManageAdmission)) {
+            chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetAdmission_Unknown)));
+            return;
+        }
+        int joinType = inPacket.decodeByte();
+        int reqLevel = inPacket.decodeInt();
+        String notice = inPacket.decodeString();
+        boolean appliable = inPacket.decodeByte() != 0;
+        if (notice.length() > 150 || reqLevel < 0 || reqLevel > GameConstants.charExp.length) {
+            chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetAdmission_Unknown)));
+            return;
+        }
+        boolean noticeChanged = !notice.equals(guild.getNotice() == null ? "" : guild.getNotice());
+        guild.setJoinType(joinType);
+        guild.setReqLevel(reqLevel);
+        guild.setNotice(notice);
+        guild.setAppliable(appliable);
+        if (noticeChanged) {
+            for (GuildMember member : guild.getMembers()) {
+                member.setNoticeUnread(member != gm);
+            }
+        }
+        guild.broadcast(WvsContext.guildResult(GuildResult.joinSettingsDone(guild, gm)));
+    }
+
     public static void handleAdmission(InPacket inPacket, Char chr, Guild guild, GuildMember gm) {
         if (guild == null || gm == null || !gm.hasPermission(GuildPermission.ManageAdmission)) {
             chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetAdmission_Unknown)));

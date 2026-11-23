@@ -361,11 +361,7 @@ public class InventoryModule {
 
         if (equip.getSoulOptionId() > 0) {
             var soulSkillID = SoulCollectionConstants.getSoulSkillFromSoulID(equip.getSoulOptionId());
-            var soulType = SoulCollectionConstants.getBossSoulTypeBySoulId(equip.getSoulOptionId());
-            var soulSkillLv = 1;
-            if (soulType != null) {
-                soulSkillLv = SoulCollectionModule.getSoulSkillLevelBySoulType(chr, soulType);
-            }
+            var soulSkillLv = SoulCollectionModule.getSoulSkillLevel(chr, equip.getSoulOptionId());
             chr.addSkill(soulSkillID, soulSkillLv, 2);
         }
 

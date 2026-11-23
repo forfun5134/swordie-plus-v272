@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.packet.WvsContext;
+import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.enums.InvType;
 import net.swordie.ms.enums.SpecStat;
@@ -73,6 +74,25 @@ public class BagItemModule {
             oldIndex = item.getBagIndex();
         }
         return oldIndex + 1;
+    }
+
+    /**
+     * The opened bag a new item goes into, as on GMS: the first one (by slot) of the item's info/bagType with room.
+     * Null when the item has no bag type or no such bag has room.
+     */
+    public static Item bagFor(Char chr, InvType invType, int itemId) {
+        ItemInfo ii = ItemData.getItemInfoByID(itemId);
+        if (ii == null || ii.getBagType() <= 0 || ItemConstants.isBagItem(itemId) || chr.getInventoryByType(invType) == null) {
+            return null;
+        }
+        return getBagItemOwners(chr, invType).stream()
+                .filter(bag -> {
+                    ItemInfo bagInfo = ItemData.getItemInfoByID(bag.getItemId());
+                    return bagInfo != null && bagInfo.getBagType() == ii.getBagType();
+                })
+                .filter(bag -> !isBagItemFull(chr, bag))
+                .min(Comparator.comparingInt(Item::getBagIndex))
+                .orElse(null);
     }
 
     public static boolean isBagItemFull(Char chr, Item bagItemOwner) {

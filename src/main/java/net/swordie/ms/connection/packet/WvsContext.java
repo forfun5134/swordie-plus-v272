@@ -892,9 +892,14 @@ public class WvsContext {
 
     /** v265: byte exclRequest, byte preset (0-2, the list it replaces), short count, lines */
     public static OutPacket characterPotentialSet(Char chr, int preset) {
+        return characterPotentialSet(chr, preset, true);
+    }
+
+    /** exclRequest false answers a Circulator window pick (GMS sends 0 there) */
+    public static OutPacket characterPotentialSet(Char chr, int preset, boolean exclRequest) {
         OutPacket outPacket = new OutPacket(OutHeader.CHARACTER_POTENTIAL_SET);
 
-        outPacket.encodeByte(true); // exclRequest
+        outPacket.encodeByte(exclRequest);
         outPacket.encodeByte(preset);
         encodePotentialList(outPacket, chr.getPotentialMan().getPotentials(preset));
 
@@ -925,9 +930,14 @@ public class WvsContext {
     }
 
     public static OutPacket characterPotentialChangePreset(int preset) {
+        return characterPotentialChangePreset(preset, true);
+    }
+
+    /** The active Inner Ability preset; at login (exclRequest false) the client shows preset 1 until it gets this. */
+    public static OutPacket characterPotentialChangePreset(int preset, boolean exclRequest) {
         OutPacket outPacket = new OutPacket(OutHeader.CHARACTER_POTENTIAL_CHANGE_PRESET);
 
-        outPacket.encodeByte(true); // exclRequest
+        outPacket.encodeByte(exclRequest);
         outPacket.encodeByte(preset);
 
         return outPacket;

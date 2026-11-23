@@ -365,7 +365,28 @@ public class Hero extends Warrior {
     }
 
     // Cry Valhalla: while it lasts, attacks call warrior spirits (w per call, u2 calls per cast)
-    private void spawnCryValhallas() {
+    /** The living mob hit that a boss-first effect lands on: a boss before others, then the highest max HP. */
+    private Mob bossFirstTarget(AttackInfo attackInfo) {
+        Mob target = null;
+        for (MobAttackInfo mai : attackInfo.mobAttackInfo) {
+            Mob mob = (Mob) chr.getField().getLifeByObjectID(mai.mobId);
+            if (mob == null || mob.getHp() <= 0) {
+                continue;
+            }
+            if (target == null || (mob.isBoss() && !target.isBoss())
+                    || (mob.isBoss() == target.isBoss() && mob.getMaxHp() > target.getMaxHp())) {
+                target = mob;
+            }
+        }
+        return target;
+    }
+
+    /** Skill.wz skillList of Cry Valhalla: only these Swordsmanship skills leave sword strikes (not common or 5th job). */
+    static boolean leavesCryValhallaStrikes(SkillInfo cryValhalla, int attackSkillId) {
+        return cryValhalla != null && cryValhalla.getSkillList(1).contains(attackSkillId);
+    }
+
+    private void spawnCryValhallas(AttackInfo attackInfo) {
         int skillId = chr.hasSkill(HEXA_CRY_VALHALLA) ? HEXA_CRY_VALHALLA : CRY_VALHALLA;
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
         if (!chr.hasSkill(skillId) || !tsm.hasStatBySkillId(skillId)) {
@@ -373,6 +394,10 @@ public class Hero extends Warrior {
         }
         int slv = chr.getSkillLevel(skillId);
         SkillInfo si = SkillData.getSkillInfoById(skillId);
+        if (!leavesCryValhallaStrikes(si, attackInfo.skillId)) {
+            return;
+        }
+        Mob target = bossFirstTarget(attackInfo);
         int summonId = skillId == HEXA_CRY_VALHALLA ? HEXA_CRY_VALHALLA_SPIRIT : CRY_VALHALLA_SPIRIT;
         SkillInfo summonSi = SkillData.getSkillInfoById(summonId);
         if (summonSi == null || cryValhallaCount >= si.getValue(u2, slv)) {
@@ -380,6 +405,9 @@ public class Hero extends Warrior {
         }
         for (int i = 0; i < summonSi.getValue(w, slv); i++) {
             Summon summon = Summon.getSummonByNoCTS(chr, summonId, slv);
+            if (target != null) {
+                summon.setPosition(target.getPosition().deepCopy()); // on the boss with the highest max HP first
+            }
             summon.setSummonTerm(summonSi.getValue(time, slv) / 1000);
             summon.setMoveAbility(MoveAbility.Stop);
             summon.setAssistType(AssistType.Attack);
@@ -423,6 +451,14 @@ public class Hero extends Warrior {
             num = 11;
         }
         return num;
+    }
+
+    /** Final Damage per Combo Orb: Advanced Combo's #v (10% at max level) in place of Combo Synergy's #damR (5%). */
+    private int comboOrbFinalDamage() {
+        if (chr.hasSkill(ADVANCED_COMBO)) {
+            return chr.getSkillStatValue(v, ADVANCED_COMBO);
+        }
+        return chr.hasSkill(COMBO_SYNERGY) ? chr.getSkillStatValue(damR, COMBO_SYNERGY) : 0;
     }
 
     public Skill getComboAttackSkill() {
@@ -522,8 +558,8 @@ public class Hero extends Warrior {
                 tsm.sendSetStatPacket();
                 break;
         }
-        if (hasHitMobs && attackInfo.skillId != CRY_VALHALLA_SPIRIT && attackInfo.skillId != HEXA_CRY_VALHALLA_SPIRIT) {
-            spawnCryValhallas();
+        if (hasHitMobs) {
+            spawnCryValhallas(attackInfo);
         }
         if (hasHitMobs && tsm.hasStatBySkillId(PANIC)) {
             scarEnemies(attackInfo);
@@ -574,17 +610,7 @@ public class Hero extends Warrior {
         if (scars >= Math.max(1, max)) {
             return;
         }
-        Mob target = null;
-        for (MobAttackInfo mai : attackInfo.mobAttackInfo) {
-            Mob mob = (Mob) field.getLifeByObjectID(mai.mobId);
-            if (mob == null || mob.getHp() <= 0) {
-                continue;
-            }
-            if (target == null || (mob.isBoss() && !target.isBoss())
-                    || (mob.isBoss() == target.isBoss() && mob.getMaxHp() > target.getMaxHp())) {
-                target = mob;
-            }
-        }
+        Mob target = bossFirstTarget(attackInfo);
         if (target == null) {
             return;
         }
@@ -706,6 +732,15 @@ public class Hero extends Warrior {
                 o4.tOption = si.getValue(time, slv);
                 tsm.putCharacterStatValue(IndiePAD, o4);
                 fillCombo();
+                break;
+            case SWORD_ILLUSION:
+                // while Combo Attack is on: the Final Damage of #u Combo Orbs for #time sec (Skill.wz 400011124)
+                if (tsm.hasStat(ComboCounter) && comboOrbFinalDamage() > 0) {
+                    o1.rOption = skillId;
+                    o1.nOption = si.getValue(u, slv) * comboOrbFinalDamage();
+                    o1.tOption = si.getValue(time, slv);
+                    tsm.putCharacterStatValue(IndiePMdR, o1);
+                }
                 break;
             case PANIC:
                 o1.nOption = 1;

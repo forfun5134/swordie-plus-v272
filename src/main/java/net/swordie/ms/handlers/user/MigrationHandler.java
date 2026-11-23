@@ -73,6 +73,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import net.swordie.ms.client.character.SkillSequences;
+import net.swordie.ms.client.friend.FriendshipRingService;
 
 import static net.swordie.ms.enums.ChatType.Notice2;
 import net.swordie.ms.connection.packet.MapLoadable;
@@ -410,6 +411,7 @@ public class MigrationHandler {
         net.swordie.ms.client.character.challenger.ChallengerPass.sync(chr);
         net.swordie.ms.client.character.challenger.ItemBurningPlus.sync(chr);
         net.swordie.ms.client.character.BurningGifts.syncBeyond(chr);
+        FriendshipRingService.onEnter(chr);
     }
 
     /**

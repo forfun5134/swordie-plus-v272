@@ -834,6 +834,22 @@ public class ItemConstants {
         return getItemPrefix(itemID) == EquipPrefix.Ring.getVal();
     }
 
+    /**
+     * Friendship Rings are the client's 11128xx rings and Couple Rings its 11120xx ones (the wedding, engagement and
+     * bounty rings in those ranges aren't cash items, so the Cash Shop never sells them as either).
+     */
+    private static final int FRIENDSHIP_RING_GROUP = 11128;
+    private static final int COUPLE_RING_GROUP = 11120;
+    private static final int RING_GROUP_SIZE = 100;
+
+    public static boolean isFriendshipRing(int itemID) {
+        return itemID / RING_GROUP_SIZE == FRIENDSHIP_RING_GROUP;
+    }
+
+    public static boolean isCoupleRing(int itemID) {
+        return itemID / RING_GROUP_SIZE == COUPLE_RING_GROUP;
+    }
+
     public static boolean isPendant(int itemID) {
         return getItemPrefix(itemID) == EquipPrefix.Pendant.getVal();
     }
@@ -1275,6 +1291,12 @@ public class ItemConstants {
     public static boolean isValueCirculator(int id) {
         var row = CIRCULATORS.get().get(id);
         return row != null && "values".equals(row.str("kind"));
+    }
+
+    /** Miracle Circulator: a normal reset whose lines all get the top value of their rank. */
+    public static boolean isTopValueCirculator(int id) {
+        var row = CIRCULATORS.get().get(id);
+        return row != null && "top".equals(row.str("kind"));
     }
 
     // rank-up chances per million from Rare, Epic, Unique (GMS published rates); fewer entries = lower rank cap
@@ -3051,6 +3073,7 @@ public class ItemConstants {
             || weaponType == WeaponType.OneHandedMace
             || weaponType == WeaponType.OneHandedSword
             || weaponType == WeaponType.Dagger
+            || weaponType == WeaponType.Claw // a Night Lord's Dragon Khanjar; the client allows it. From knightranger (MR !19)
             || weaponType == WeaponType.Wand
             || weaponType == WeaponType.Staff
             || weaponType == WeaponType.None
