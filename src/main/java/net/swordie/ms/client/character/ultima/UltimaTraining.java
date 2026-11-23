@@ -153,6 +153,15 @@ public final class UltimaTraining {
     }
 
     /**
+     * Credits kills the Defence Pass buys (1794's skillPass): one missed completion, 2,000 kills, never past the
+     * week's 10,000. The pass itself is charged by {@link UltimaReport#useDefencePass(Char)}.
+     */
+    static void addKills(Char chr, int amount) {
+        resetWeek(chr);
+        setKills(chr, Math.min(KILLS_PER_WEEK, kills(chr) + Math.max(0, amount)));
+    }
+
+    /**
      * Creates the records a fresh character lacks and re-sends them, as the neighbours do on login and on a channel
      * change. The report's own open path (scripts/npc/ultima_skill_checkUI.py) only sends the window, so the record
      * sync belongs wherever the event syncs its other windows.

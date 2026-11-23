@@ -39,9 +39,10 @@ public final class UltimaEvent {
     static final int TRAINING_RECORD = 600550;
     static final int RELIC_RECORD = 600552;
     static final int RELIC_TOGGLE_RECORD = 103122;
+    static final int ATTEND_RECORD = 600546;
 
     private static final int[] RECORDS = {SUPPLY_COUPON_RECORD, SUPPLY_CLAIM_RECORD, SUPPLY_CLAIM_RECORD_2,
-            ARCHIVE_RECORD, TRAINING_RECORD, RELIC_RECORD, RELIC_TOGGLE_RECORD};
+            ARCHIVE_RECORD, TRAINING_RECORD, RELIC_RECORD, RELIC_TOGGLE_RECORD, ATTEND_RECORD};
 
     private static final DateTimeFormatter EVENT_DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
     /** Event List 4/1 (Ultima Report): the entry whose period the sub-events share. */
@@ -57,6 +58,10 @@ public final class UltimaEvent {
 
     /** Opens a window; the scripts decide who may open it, not this. */
     public static void open(Char chr, int window) {
+        if (window == REPORT) {
+            // the report's own open is the check-in's other trigger beside the login sync; both are idempotent
+            UltimaReport.checkIn(chr);
+        }
         // the operator's in-game check (2026-11-22): a sub-window does not open unless 1794 is already up
         if (window != REPORT) {
             chr.write(FieldPacket.openUI(REPORT));
@@ -73,6 +78,7 @@ public final class UltimaEvent {
         if (chr.getQuestManager() == null || chr.getScriptManager() == null) {
             return;
         }
+        UltimaReport.checkIn(chr);
         for (int record : RECORDS) {
             resend(chr, record);
         }
