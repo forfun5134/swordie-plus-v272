@@ -663,7 +663,7 @@ public class CharacterStat {
     }
 
     public void setPop(int pop) {
-        this.pop = pop;
+        this.pop = GameConstants.capFame(pop);
     }
 
     public void setPrevPop(int prevPop) {
@@ -796,7 +796,7 @@ public class CharacterStat {
     }
 
     public void setHonorExp(int honorExp) {
-        this.honorExp = honorExp;
+        this.honorExp = GameConstants.capHonorExp(honorExp);
     }
 
     public void setWingItem(int wingItem) {
