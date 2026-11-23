@@ -86,13 +86,22 @@ The two card kinds split the rows: `label:point1` sits above skill rows 1-2 (slo
 `label:point2` above row 3 (slots 11-16, Special). `600533` `sparePass1`/`sparePass2` gates the buy
 buttons; nothing else writes it, so it starts at 1.
 
-## Open question that only GMS can answer
+## The check-in rule (answered by the 2026-11-23 capture)
 
-The window's buttons show only at `600528:N == 1`,
-and the capture had steps 2-3 in that state, but not the moment they flipped. The read is the weekly
-check-in: five dots, twelve weeks, 60 steps = 5 x 12, and the pass helpBox says "once for each
-missed completion in the last week". A capture of the first login of a new UTC day, with the report
-opened, decides it: does `aBWeek`/`aCWeek`/`day` move, and does the next unclaimed step become 1.
+At 21:46:16.958 the server wrote, in one burst:
+
+```
+600528  '1=2;2=2;3=2;4=1'                 step 4 becomes claimable
+600527  'coupon=10;couponMax=9;day=3'
+600527  'coupon=10;couponMax=12;day=3'    couponMax +3
+600527  'coupon=10;couponMax=12;day=4'    day +1
+```
+
+So one check-in is exactly three writes: `day` +1 (1..5 a week), `couponMax = 3 x day`, and the
+next unclaimed ladder step to `1`. `coupon` does not move on a check-in; the stored coupons come
+from claiming a step (3 each). The 2026-11-22 capture agrees (`day=3`, `couponMax=9`, steps 1-3
+claimed). The ladder is 5 steps x 12 weeks = 60.
+
 
 
 
