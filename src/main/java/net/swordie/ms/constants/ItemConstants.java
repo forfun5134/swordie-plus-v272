@@ -3051,6 +3051,7 @@ public class ItemConstants {
             || weaponType == WeaponType.OneHandedMace
             || weaponType == WeaponType.OneHandedSword
             || weaponType == WeaponType.Dagger
+            || weaponType == WeaponType.Claw // a Night Lord's Dragon Khanjar; the client allows it
             || weaponType == WeaponType.Wand
             || weaponType == WeaponType.Staff
             || weaponType == WeaponType.None
