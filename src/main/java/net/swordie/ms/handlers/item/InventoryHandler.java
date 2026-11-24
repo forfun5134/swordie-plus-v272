@@ -76,6 +76,29 @@ public class InventoryHandler {
         moveSlot(chr, invType, oldPos, newPos, quantity);
     }
 
+    @Handler(op = InHeader.IGNITIA_KEY_APPLY_REQUEST)
+    public static void handleIgnitiaKeyApplyRequest(Client c, InPacket inPacket) {
+        Char chr = c.getChr();
+        if (chr == null || !chr.isOnline()) {
+            return;
+        }
+        short slot = inPacket.decodeShort();
+        int itemId = inPacket.decodeInt();
+        int equipSlot = inPacket.decodeInt();
+        Item key = chr.getInventoryByType(InvType.CONSUME).getItemBySlot(slot);
+        if (itemId != net.swordie.ms.client.character.challenger.IgnitiaSet.KEY_ITEM || key == null
+                || key.getItemId() != itemId) {
+            chr.dispose();
+            return;
+        }
+        if (equipSlot <= 0 || chr.getEquippedInventory().getItemBySlot((short) -equipSlot) == null) {
+            chr.chatMessage("Drop the key onto an item you are wearing.");
+            chr.dispose();
+            return;
+        }
+        net.swordie.ms.client.character.challenger.IgnitiaSet.use(chr, key);
+    }
+
     /**
      * Moves an item like the client's drag and drop does (also equipping and unequipping: negative positions are
      * equip slots), with all of its checks. Used by the slot change request and by @upgrades.

@@ -98,6 +98,10 @@ public final class ItemBurningPlus {
     private static final String KEY_COOLDOWN_HAT = "useCooldownCap";
     private static final String KEY_REWARD = "r";
     private static final String KEY_COIN = "coin";
+    /** Challenger Key (2340001): 2 from each of the first four stages, for the Ignitia set effect. */
+    private static final int CHALLENGER_KEY = 2340001;
+    /** A record key marking that a stage's Challenger Keys were handed out (they were added after the event ran). */
+    private static final String KEY_STAGE_KEY = "key";
     private static final String DONE = "1";
     private static final String MISSION_KEY = "mission";
     private static final String COOLDOWN_KEY = "_cooldownCap";
@@ -472,6 +476,7 @@ public final class ItemBurningPlus {
         }
         resetWeek(chr);
         payHuntCrests(chr, questKey(chr, HUNT_QUEST, KEY_HUNT));
+        grantMissedStageKeys(chr);
         syncRecord(chr, MAIN_RECORD);
         syncRecord(chr, COIN_RECORD);
         Quest hunt = chr.getQuestManager().getQuestById(HUNT_QUEST);
@@ -482,8 +487,29 @@ public final class ItemBurningPlus {
         }
     }
 
-    public static void open(Char chr) {
-        if (started(chr)) {
+    /**
+     * Stages 1-4 (Lv. 225/250/255/260) pay 2 Challenger Keys. A character that cleared them before that reward was
+     * implemented gets them here, once per stage (record key key&lt;stage&gt;).
+     */
+    static void grantMissedStageKeys(Char chr) {
+        if (!started(chr) || chr.getQuestManager() == null) {
+            return;
+        }
+        for (int stage = 0; stage <= 3; stage++) {
+            if (!DONE.equals(key(chr, MAIN_RECORD, KEY_REWARD + stage))) {
+                continue;
+            }
+            String marker = KEY_STAGE_KEY + stage;
+            if (DONE.equals(key(chr, MAIN_RECORD, marker))) {
+                continue;
+            }
+            setKey(chr, MAIN_RECORD, marker, DONE);
+            net.swordie.ms.client.character.EventGifts.give(chr, CHALLENGER_KEY, 2,
+                    "Item Burning Plus stage " + (stage + 1) + " Challenger Key");
+        }
+    }
+
+    public static void open(Char chr) {        if (started(chr)) {
             if (key(chr, COIN_RECORD, KEY_COIN) == null) {
                 setKey(chr, COIN_RECORD, KEY_COIN, "0");
             }
@@ -850,6 +876,12 @@ public final class ItemBurningPlus {
         }
         setKey(chr, MAIN_RECORD, KEY_REWARD + stage, DONE);
         setKey(chr, MAIN_RECORD, KEY_STEP, String.valueOf(stage + 1));
+        // stages 1-4 (Lv. 225, 250, 255, 260) each pay 2 Challenger Keys (v272 event page)
+        if (stage <= 3) {
+            net.swordie.ms.client.character.EventGifts.give(chr, CHALLENGER_KEY, 2,
+                    "Item Burning Plus stage " + (stage + 1) + " Challenger Key");
+            setKey(chr, MAIN_RECORD, KEY_STAGE_KEY + stage, DONE);
+        }
         return true;
     }
 

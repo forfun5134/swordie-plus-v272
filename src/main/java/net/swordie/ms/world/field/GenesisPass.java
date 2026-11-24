@@ -8,6 +8,7 @@ import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.Effect;
 import net.swordie.ms.connection.packet.UserPacket;
 import net.swordie.ms.connection.packet.WvsContext;
+import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.enums.InvType;
@@ -33,6 +34,14 @@ public final class GenesisPass {
     private static final Logger log = LogManager.getLogger();
 
     public static final int ITEM = 5681478;
+    /** the Cash Shop commodity that sells the pass (GMS login table UNK_PASS_ITEM_245 names this SN) */
+    public static final int PASS_SN = 130000120;
+    /** [Genesis Weapon] After the Destined Battle, the quest the Event List entry 6/0 asks for */
+    public static final int AFTER_DESTINED_BATTLE = 35651;
+    /** the Genesis Pass window (the pass list's entry 0, UI.wz UIWindowEvent) */
+    public static final int WINDOW = 1661;
+    /** the Genesis Pass Plus window */
+    public static final int PLUS_WINDOW = 1792;
     /** the client reads the pass from this record (UNK_PASS_ITEM_245 names it with the key passItem) */
     public static final int RECORD = 102403;
     /** [Genesis Pass Plus] record (Quest.wz 103115 Act setEx qrID 600521) */
@@ -53,6 +62,9 @@ public final class GenesisPass {
     private static final LocalDateTime PERIOD_END = LocalDateTime.of(2027, 2, 16, 23, 59);
     private static final DateTimeFormatter USE_TIME = DateTimeFormatter.ofPattern("yyMMddHHmm");
     private static final DateTimeFormatter PERIOD = DateTimeFormatter.ofPattern("M/d/yyyy (EEE) h:mm a", Locale.US);
+    /** GMS v272, 2026-11-22 21:58:14: buying the pass before the Genesis line is under way. */
+    static final String PURCHASE_REFUSAL =
+            "You can only purchase this after the character began the challenge awakens the Genesis Weapon.";
 
     private GenesisPass() {
     }
@@ -61,7 +73,16 @@ public final class GenesisPass {
     public static boolean canUse(Char chr) {
         QuestManager qm = chr.getQuestManager();
         return chr.getLevel() >= MIN_LEVEL
-                && (qm.hasQuestInProgress(TRACES_OF_VON_LEON) || qm.hasQuestCompleted(TRACES_OF_VON_LEON));
+                && (qm.hasQuestInProgress(AFTER_DESTINED_BATTLE) || qm.hasQuestCompleted(AFTER_DESTINED_BATTLE)
+                || qm.hasQuestInProgress(TRACES_OF_VON_LEON) || qm.hasQuestCompleted(TRACES_OF_VON_LEON));
+    }
+
+    /**
+     * The Cash Shop's refusal for the pass commodity, as GMS sent it (2026-11-22 21:58:14, MESSAGE type 11,
+     * 94 characters), or null when the account may buy it.
+     */
+    public static String cashShopRefusal(Char chr, int sn) {
+        return sn == PASS_SN && !canUse(chr) ? PURCHASE_REFUSAL : null;
     }
 
     public static boolean applied(Char chr) {
@@ -76,6 +97,41 @@ public final class GenesisPass {
 
     public static String worldName(Char chr) {
         return chr.getWorld() == null ? "" : chr.getWorld().getName();
+    }
+
+    /** The Event List's Genesis Pass row (6/0, script genesisPass_openUI): the window, with its records current. */
+    public static void open(Char chr) {
+        sync(chr);
+        chr.write(passWindow(PASS_INDEX));
+    }
+
+    /** The Event List's Genesis Pass Plus row (6/1, script genesisPassPlus2606_openUI): window 1792. */
+    public static void openPlus(Char chr) {
+        sync(chr);
+        chr.write(FieldPacket.openUI(PLUS_WINDOW));
+    }
+
+    /**
+     * Re-sends both pass records and the keyed record the client keeps in memory, as the windows read all three and
+     * the client drops them on a new connection.
+     */
+    public static void sync(Char chr) {
+        QuestManager qm = chr.getQuestManager();
+        if (qm == null) {
+            return;
+        }
+        Quest record = qm.getQuestById(RECORD);
+        if (record != null) {
+            chr.write(WvsContext.message(MessagePacket.questRecordExMessage(record)));
+        }
+        Quest plus = qm.getQuestById(PLUS_RECORD);
+        if (plus != null) {
+            chr.write(WvsContext.message(MessagePacket.questRecordExMessage(plus)));
+        }
+        if (applied(chr)) {
+            chr.write(WvsContext.message(MessagePacket.keyedRecordMessage(PASS_RECORD_KEY,
+                    KEY_ITEM + "=" + ITEM)));
+        }
     }
 
     /**

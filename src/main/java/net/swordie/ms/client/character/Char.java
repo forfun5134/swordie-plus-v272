@@ -1666,6 +1666,7 @@ public class Char {
 
         addTitleSkillToBaseStatCache();
         getEquippedInventory().recalcBaseStats(this);
+        net.swordie.ms.client.character.challenger.IgnitiaSet.apply(this);
         markForcesStale();
     }
 

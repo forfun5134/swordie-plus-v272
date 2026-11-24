@@ -88,6 +88,7 @@ public final class EventListClicks {
         if (ui == 1799) {
             net.swordie.ms.client.character.challenger.ChallengerMissions.syncShopPoints(chr);
             net.swordie.ms.client.character.challenger.ChallengerWorld.syncWeekly(chr);
+            net.swordie.ms.client.character.challenger.ChallengerMissions.syncSeasonalDone(chr);
         }
         chr.write(FieldPacket.openUI(ui));
     }

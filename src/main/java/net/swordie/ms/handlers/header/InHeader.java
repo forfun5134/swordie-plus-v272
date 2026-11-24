@@ -914,6 +914,7 @@ public enum InHeader {
     UNION_CHAMPION_RAID_REQUEST(1190), // v271 (v265 1154): send-site/ctx alignment; v265 RE: champion raid; type 0 from field script "clearchampioninfo" (0x14183f650), type 1 + int + byte = tag/replace member (0x1421e8410)
     ERDA_LINK_REQUEST(1331), // v265 1267 // v265 RE 0x14211dbb0 (type 0 activate) / 0x1421203b0 (type 1 enhance): B4 type, 4, 4 stone, B4 category, [type 0 cat 3/4: 4 ints] [type 1: 4 from, 4 to]
     // v265 client reports / periodic packets with no server answer (log noise; discard-only)
+    IGNITIA_KEY_APPLY_REQUEST(1333), // v272: 2 slot, 4 Challenger Key id, 4 worn equip slot (11 = weapon)
     MOB_STATE_RESET_NOTICE(1365), // v271 (v265 1296): send-site alignment, 4
     UNKNOWN_OPCODE_760_SINK(789), // v271 (v265 760) // 0x144ebc6a0: 4 4 1 1, skill helper; v271 0x145474ee0 (about 60 callers): id, client tick, 2 bytes; not Quick Move
     UNKNOWN_OPCODE_678_SINK(693), // v271 (v265 678): bracket 680=674 / 685=679, 56 bytes // 0x14369d6f0: 14 x B4, mob code

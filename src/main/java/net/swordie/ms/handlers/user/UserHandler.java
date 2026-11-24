@@ -111,6 +111,7 @@ public class UserHandler {
         }
         net.swordie.ms.client.character.BurningGifts.onButton(chr, ui, button);
         ItemBurningPlus.onButton(chr, ui, button);
+        net.swordie.ms.world.field.GenesisPassPlus.onButton(chr, ui, button);
         ChallengerWorld.onButton(chr, ui, button);
         NewRecruitMissions.onButton(chr, ui, button);
         ChallengerPass.onButton(chr, ui, button);

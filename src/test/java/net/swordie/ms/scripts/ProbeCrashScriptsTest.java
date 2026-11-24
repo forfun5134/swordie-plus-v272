@@ -108,6 +108,10 @@ public class ProbeCrashScriptsTest {
         try (var py = new PythonInterpreter()) {
             for (String script : List.of("scripts/npc/q103060s.py", "scripts/npc/q103101s.py",
                     "scripts/npc/2606Challengers_getReward.py", "scripts/npc/2606Challengers_openUI.py",
+                    "scripts/npc/genesisPass_openUI.py", "scripts/npc/genesisPassPlus2606_openUI.py",
+                    "scripts/npc/genesisPassPlus2606_openShop.py",
+                    "scripts/npc/genesisPassPlus2606_buyPremium.py",
+                    "scripts/npc/challengerWeeklyPass2606_buy.py",
                     "scripts/quest/q103061s.py", "scripts/quest/q103061e.py")) {
                 py.compile(Files.readString(Path.of(script)), script);
             }

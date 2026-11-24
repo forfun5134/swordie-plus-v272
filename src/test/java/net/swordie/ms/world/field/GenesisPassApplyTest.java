@@ -5,10 +5,12 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
 import net.swordie.ms.client.character.avatar.AvatarData;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.db.IdAssigner;
 import net.swordie.ms.enums.InvType;
+import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.enums.WorldId;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.loaders.QuestData;
@@ -157,5 +159,77 @@ public class GenesisPassApplyTest {
         Char chr = character();
         assertFalse(GenesisPass.apply(chr, GenesisPass.ITEM));
         assertTrue(sent.isEmpty());
+    }
+
+    @Test
+    public void theCashShopRefusesThePassBeforeTheGenesisLine() {
+        Char chr = character();
+
+        assertEquals(GenesisPass.PURCHASE_REFUSAL, GenesisPass.cashShopRefusal(chr, GenesisPass.PASS_SN));
+        assertNull("another commodity is none of the pass's business",
+                GenesisPass.cashShopRefusal(chr, 130000122));
+    }
+
+    @Test
+    public void theCashShopSellsThePassToAQualifiedCharacter() {
+        Char chr = character();
+        chr.getAvatarData().getCharacterStat().setLevel(255);
+        chr.getQuestManager().addQuest(new Quest(GenesisPass.AFTER_DESTINED_BATTLE, QuestStatus.Completed));
+
+        assertNull(GenesisPass.cashShopRefusal(chr, GenesisPass.PASS_SN));
+    }
+
+    @Test
+    public void theTracesOfVonLeonStillQualify() {
+        Char chr = character();
+        chr.getAvatarData().getCharacterStat().setLevel(255);
+        chr.getQuestManager().addQuest(new Quest(GenesisPass.TRACES_OF_VON_LEON, QuestStatus.Started));
+
+        assertNull(GenesisPass.cashShopRefusal(chr, GenesisPass.PASS_SN));
+    }
+
+    /** Event List 6/0: the row opens the pass window, and with no records yet it writes nothing else. */
+    @Test
+    public void thePassRowOpensItsWindow() {
+        Char chr = character();
+
+        GenesisPass.open(chr);
+
+        assertEquals(List.of(line(OutHeader.PASS_WINDOW_244, "00 00 00 00")), sent);
+    }
+
+    /** Event List 6/1: the Plus row opens window 1792. */
+    @Test
+    public void thePlusRowOpensWindow1792() {
+        Char chr = character();
+
+        GenesisPass.openPlus(chr);
+
+        assertEquals(List.of(line(OutHeader.OPEN_UI, "00 07 00 00")), sent);
+    }
+
+    /** After a relog the client has neither record nor the keyed one, so opening the window re-sends them first. */
+    @Test
+    public void openingAnAppliedPassReSendsItsRecords() {
+        ResetClock.useForTest(ZoneOffset.UTC, Clock.fixed(Instant.parse("2026-11-18T03:23:40Z"), ZoneOffset.UTC));
+        Char chr = character();
+        Item pass = new Item(GenesisPass.ITEM, GMS_SLOT, 0, FileTime.MAX_TIME(), InvType.CASH, true, Item.Type.ITEM);
+        pass.setQuantity(1);
+        chr.getInventoryByType(InvType.CASH).addItem(pass);
+        assertTrue(GenesisPass.apply(chr, GenesisPass.ITEM));
+        sent.clear();
+
+        GenesisPass.open(chr);
+
+        assertEquals(4, sent.size());
+        assertTrue(sent.get(0).startsWith(OutHeader.MESSAGE.getValue() + " "));
+        assertTrue(sent.get(1).startsWith(OutHeader.MESSAGE.getValue() + " "));
+        assertTrue("the keyed record carries passItem", sent.get(2).contains("70 61 73 73 49 74 65 6D 3D 35 36 38 31 34 37 38"));
+        assertEquals(line(OutHeader.PASS_WINDOW_244, "00 00 00 00"), sent.get(3));
+        sent.clear();
+
+        GenesisPass.openPlus(chr);
+
+        assertEquals(line(OutHeader.OPEN_UI, "00 07 00 00"), sent.get(sent.size() - 1));
     }
 }
