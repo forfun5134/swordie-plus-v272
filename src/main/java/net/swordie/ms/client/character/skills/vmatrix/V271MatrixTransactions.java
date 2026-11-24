@@ -19,7 +19,7 @@ import java.util.function.Consumer;
 
 /** Heroic V Point mutations share the same item, skill and quest commit. */
 public final class V271MatrixTransactions {
-    public enum Result { APPLIED,INELIGIBLE,POINT_CAP,INSUFFICIENT_POINTS,NO_SPACE,RETRY }
+    public enum Result { APPLIED,INELIGIBLE,POINT_CAP,INSUFFICIENT_POINTS,INSUFFICIENT_GEMSTONES,NO_SPACE,RETRY }
     private static final EconomicTransaction TX=new EconomicTransaction(HikariCPDataSource::getConnection);
     private static final V271MatrixTransactionDao DAO=new V271MatrixTransactionDao();
     private static final ItemDao ITEMS=new ItemDao();
@@ -33,6 +33,14 @@ public final class V271MatrixTransactions {
     }
     public static Result useGemstones(Char chr,int itemId,int count){return useGemstones(chr,itemId,count,TX);}
     static Result useGemstones(Char chr,int itemId,int count,EconomicTransaction transactions){
+        return useGemstones(chr, itemId, count, false, transactions);
+    }
+
+    static Result useGemstones(Char chr, int itemId, int count, boolean includeEquivalent) {
+        return useGemstones(chr, itemId, count, includeEquivalent, TX);
+    }
+
+    private static Result useGemstones(Char chr, int itemId, int count, boolean includeEquivalent, EconomicTransaction transactions) {
         return mutate(chr,"gemstone",plan->{
             var gem=V271Matrix.gem(itemId);
             if(gem==null || count<=0 || gem.reqQuest!=0 && !chr.getQuestManager().hasQuestCompleted(gem.reqQuest))reject(Result.INELIGIBLE);
@@ -40,10 +48,12 @@ public final class V271MatrixTransactions {
             if(gem.openCore!=0 && (core==null || !V271Matrix.groupOf(chr).contains(core.id)))reject(Result.INELIGIBLE);
             boolean opens=core!=null && V271Matrix.coreLevel(chr,core.id)==0;
             if(gem.vPoint<=0 && !opens)reject(Result.INELIGIBLE); // unsupported event-only WZ2 stones must remain intact
-            long held=chr.getConsumeInventory().getItems().stream().filter(i->i.getItemId()==itemId && usable(i,chr)).mapToLong(Item::getQuantity).sum();
-            if(count>held)reject(Result.INELIGIBLE);
+            var stones = V271Matrix.gemstoneStacks(chr, itemId, includeEquivalent).stream()
+                    .filter(item -> usable(item, chr)).toList();
+            long held = stones.stream().mapToLong(Item::getQuantity).sum();
+            if (count > held) reject(includeEquivalent ? Result.INSUFFICIENT_GEMSTONES : Result.INELIGIBLE);
             int after=pointsAfter(plan.before,gem.vPoint,count,opens);if(after<0)reject(Result.POINT_CAP);
-            plan.points=after;plan.consume(itemId,count);if(opens)plan.core(core,1);
+            plan.points=after;plan.consume(stones,count);if(opens)plan.core(core,1);
         },transactions);
     }
     public static Result convert(Char chr,int nodestoneCount){
@@ -160,10 +170,9 @@ public final class V271MatrixTransactions {
         final Set<Integer> removedEffects=new HashSet<>();
         V271SpecialNodes.Definition equipped;
         Prepared(Char chr){this.chr=chr;before=points=V271Matrix.getPoints(chr);}
-        void consume(int itemId,int count){
+        void consume(List<Item> stones,int count){
             int remaining=count;
-            for(var original:chr.getConsumeInventory().getItems()){
-                if(original.getItemId()!=itemId || !usable(original,chr))continue;
+            for(var original:stones){
                 var item=changed.computeIfAbsent(original,V271MatrixTransactions::copy);int n=Math.min(remaining,item.getQuantity());
                 item.setQuantity(item.getQuantity()-n);remaining-=n;if(remaining==0)return;
             }
@@ -253,6 +262,7 @@ public final class V271MatrixTransactions {
         if(result==Result.APPLIED)return;
         chr.chatMessage(switch(result){case POINT_CAP->"This request would exceed the 9,999 V Point limit. Your items and points have been kept.";
             case INSUFFICIENT_POINTS->"You don't have enough V Points.";case NO_SPACE->"Make room in your Use inventory first.";
+            case INSUFFICIENT_GEMSTONES->"You don't have enough usable Nodestones for that amount.";
             case INELIGIBLE->"This V Matrix request is not available for this character or item.";default->"The V Matrix change could not be confirmed. Reconnect before trying again.";});
     }
 }

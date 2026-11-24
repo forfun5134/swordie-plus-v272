@@ -66,7 +66,7 @@ public class Friend {
     public void encodeV271(OutPacket outPacket) {
         int flag = getV271Flag();
         outPacket.encodeInt(getFriendID());
-        outPacket.encodeFixedString(getName(), NAME_BYTES);
+        outPacket.encodeFixedString(shownName(), NAME_BYTES);
         outPacket.encodeByte(flag);
         outPacket.encodeInt(flag == V271_FRIEND ? getV271Channel() : -1);
         outPacket.encodeFixedString(getGroup(), GROUP_BYTES);
@@ -85,7 +85,7 @@ public class Friend {
     public void encodeV271Raw(OutPacket outPacket) {
         int flag = getV271Flag();
         outPacket.encodeInt(getFriendID());
-        outPacket.encodeFixedString(getName(), NAME_BYTES);
+        outPacket.encodeFixedString(shownName(), NAME_BYTES);
         outPacket.encodeByte(flag);
         outPacket.encodeInt(flag == V271_FRIEND ? getV271Channel() : -1);
         outPacket.encodeFixedString(getGroup(), GROUP_BYTES);
@@ -97,13 +97,18 @@ public class Friend {
         outPacket.encodeLong(0);
     }
 
+    /** An account friend shows the character they are playing now (GMS), anyone else the name they were added with. */
+    String shownName() {
+        return isAccount() && !isPending() && isOnline() ? getChr().getName() : getName();
+    }
+
     private String shownNickname() {
         return getNickname() == null || getNickname().isEmpty() ? getName() : getNickname();
     }
 
     public void encode(OutPacket outPacket) {
         outPacket.encodeInt(getFriendID());
-        outPacket.encodeString(getName(), 13);
+        outPacket.encodeString(shownName(), 13);
         outPacket.encodeByte(getFlag());
         outPacket.encodeInt(getChannelID());
         outPacket.encodeString(getGroup(), 17);

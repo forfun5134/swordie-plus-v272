@@ -1190,10 +1190,7 @@ public class LoginHandler {
         var hardwareId2 = inPacket.decodeString();
         // v271 (sender in 0x1439ca2f0): the same mac / hwid strings as CHECK_SPW_REQUEST, which this path skips;
         // MIGRATE_IN is checked against the hwid's machine id
-        byte[] machineIdPrefix = machineIdPrefixOf(hardwareId2);
-        if (machineIdPrefix == null) {
-            machineIdPrefix = machineIdPrefixOf(hardwareId, hardwareId);
-        }
+        byte[] machineIdPrefix = machineIdPrefixOf(hardwareId2, hardwareId);
         if (machineIdPrefix != null) {
             c.setMachineID(machineIdPrefix);
         }
@@ -1237,24 +1234,18 @@ public class LoginHandler {
         return hexBytes(hwid.replace("_", ""));
     }
 
-    private static final String MAC_PATTERN = "([0-9A-Fa-f]{2}-){5}[0-9A-Fa-f]{2}";
-    private static final String NO_MAC = "00-00-00-00-00-00";
-
     /**
-     * The hwid's prefix, else the first non-zero MAC: a macOS client's hwid is empty, its machine id starts with the MAC.
+     * The hwid's prefix; an empty id when the hwid is empty. A macOS client sends no hwid and only its active
+     * network address, while its machine id starts with the highest address of every interface (Apple Silicon has
+     * internal ones it never lists), so its login can't know the machine id: MIGRATE_IN then checks the IP and the
+     * transfer only.
      */
     static byte[] machineIdPrefixOf(String hwid, String macs) {
         byte[] prefix = machineIdPrefixOf(hwid);
-        if (prefix != null || macs == null) {
-            return prefix;
+        if (prefix == null && hwid != null && hwid.isBlank()) {
+            return new byte[0];
         }
-        for (String mac : macs.split(",")) {
-            String m = mac.trim();
-            if (m.matches(MAC_PATTERN) && !m.equals(NO_MAC)) {
-                return hexBytes(m.replace("-", ""));
-            }
-        }
-        return null;
+        return prefix;
     }
 
     private static byte[] hexBytes(String hex) {

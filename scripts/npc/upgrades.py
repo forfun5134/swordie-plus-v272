@@ -114,6 +114,8 @@ def unequip():
         return
     if ItemConstants.isLongOrBigSword(equip.getItemId()):
         sm.sendNext("Zero's weapons can't be taken off.")
+    elif UpgradeFinder.isFixedInPlace(equip):
+        sm.sendNext("#t%d# can't be taken off." % equip.getItemId())
     elif ItemConstants.isPet(equip.getItemId()):
         sm.sendNext("Pets can't be taken off this way.")
     elif chr.getEquipInventory().isFull():

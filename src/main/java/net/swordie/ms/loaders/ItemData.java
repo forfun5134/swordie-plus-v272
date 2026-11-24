@@ -272,6 +272,7 @@ public class ItemData {
             equip.setTimeLimited(raf.readBoolean());
             equip.setTutorial(raf.readBoolean());
             equip.setUndecomposable(raf.readBoolean()); // dat part version 23
+            equip.setUnchangeable(raf.readBoolean()); // dat part version 26
             equips.put(equip.getItemId(), equip);
         } catch (IOException e) {
             log.error("ItemData.getEquipFromFile", e);
@@ -368,6 +369,7 @@ public class ItemData {
                 raf.writeBoolean(equip.isTimeLimited());
                 raf.writeBoolean(equip.isTutorial());
                 raf.writeBoolean(equip.isUndecomposable()); // dat part version 23
+                raf.writeBoolean(equip.isUnchangeable()); // dat part version 26
             }
             IOHelper.writeOffsetTable(equipOffsets, raf);
         } catch (IOException e) {
@@ -425,6 +427,7 @@ public class ItemData {
                 equip.setTimeLimited(((WzProperty) infoNode.getChild("timeLimited", 0)).getIntValue() != 0);
                 equip.setTutorial(((WzProperty) infoNode.getChild("tutorial", 0)).getIntValue() != 0);
                 equip.setUndecomposable(((WzProperty) infoNode.getChild("undecomposable", 0)).getIntValue() != 0);
+                equip.setUnchangeable(((WzProperty) infoNode.getChild("unchangeable", 0)).getIntValue() != 0);
                 equip.setImdr((short) ((WzProperty) infoNode.getChild("imdR", 0)).getIntValue());
                 equip.setBdr((short) ((WzProperty) infoNode.getChild("bdR", 0)).getIntValue());
                 equip.setTuc((short) ((WzProperty) infoNode.getChild("tuc", 0)).getIntValue());

@@ -69,8 +69,15 @@ public class GuildModule {
     /** Official: 20 members to start, +10 per expansion for 10,000 x (1 + expansions so far) GP, up to 200. */
     public static final int BASE_MEMBERS = 20, MEMBERS_PER_EXPANSION = 10, EXPANSION_GP = 10_000;
     public static final int ALLIANCE_MAX_GUILDS = 5;
-    /** GP for resetting the Noblesse skills, as every guild load sends it; 0 keeps the reset off (its GMS path is open). */
-    public static final int NOBLESSE_RESET_GP = 0;
+    /** GP for resetting the Noblesse skills: GMS v272's contents table entry 3 (GuildContents WEEKLY_CAPS). */
+    public static final int NOBLESSE_RESET_GP = 10_000;
+    /**
+     * After a Noblesse reset the guild holds this skill until 24 hours later ("After a skill reset, 24 hours must pass
+     * before resetting again."): the client reads its expiry from the guild's skill list (272 0x1408d2490) and shows
+     * "Cooldown due to Noblesse skill reset" on the four skills (0x14530e220).
+     */
+    public static final int NOBLESSE_RESET_COOLDOWN_SKILL = 91000045;
+    public static final long NOBLESSE_RESET_COOLDOWN_MS = 24L * 60 * 60 * 1000;
     /** Hidden per-character record: "ci" = last check-in day, "bp" = the week Banner of Plenty was handed out. */
     public static final int GUILD_QR = 89999991;
 
@@ -278,6 +285,7 @@ public class GuildModule {
         Guild guild = new Guild(true);
         guild.setLevel(1);
         guild.setName(name);
+        guild.setJoinType(Guild.JOIN_REQUESTS);
         guild.setWorldID(world.getWorldId().getVal());
         guildDao.saveOrUpdate(guild);
         world.addGuild(guild);
@@ -1368,7 +1376,7 @@ public class GuildModule {
                 continue;
             }
             if (q.isEmpty()) {
-                if (g.isAppliable()) {
+                if (g.acceptsJoinRequests()) {
                     found.add(g);
                 }
                 continue;
@@ -1532,28 +1540,56 @@ public class GuildModule {
         chr.chatMessage("You have the denied the guild invitation.");
     }
 
-    public static void handleResetGuildBattleSkill(Char chr, Guild guild, GuildMember gm) {
+    /**
+     * 272 0x1460a5db0 (GUILD_REQUEST 30), the guild window's Reset SP: sets the four Noblesse skills back to 0 for
+     * NOBLESSE_RESET_GP, so their SP can be spent again. The client sends it only after checking the GP against the
+     * contents table's entry 3 and the skill permission. GUILD_RESULT client case 0x53 (int guildId, int) drops the
+     * four skills on the client and says "The Noblesse skill points have been reset."
+     */
+    public static void handleResetNoblesseSkills(Char chr, Guild guild, GuildMember gm) {
         if (guild == null || gm == null || !gm.hasPermission(GuildPermission.ManageSkills)) {
             chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetSkill_ResetBattleSkill_Unknown)));
             return;
         }
-
-        var reqGgpForReset = 4;
-        if (guild.getGgp() < reqGgpForReset) {
-            chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetSkill_ResetBattleSkill_NotEnoughGP)));
-            return; // not enough GP
-        }
-
-        for (var skill : guild.getSkills().values()) {
-            if (!SkillConstants.isGuildNoblesseSkill(skill.getSkillID())) {
-                changeSkillLevel(guild, skill, 0); // with the online members' stats
+        GuildSkill cooldown;
+        synchronized (guild) {
+            cooldown = guild.getSkillById(NOBLESSE_RESET_COOLDOWN_SKILL);
+            if (cooldown != null && cooldown.getExpireDate() != null
+                    && cooldown.getExpireDate().toMillis() > System.currentTimeMillis()) {
+                chr.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage("The Noblesse skills can be reset again "
+                        + "24 hours after the last reset.")));
+                return;
             }
+            if (guild.getSpentBattleSp() == 0) {
+                // "All of the Guild Skills have already been reset."
+                chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetSkill_ResetBattleSkill_Unknown1)));
+                return;
+            }
+            if (guild.getGgp() < NOBLESSE_RESET_GP) {
+                chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetSkill_ResetBattleSkill_NotEnoughGP)));
+                return;
+            }
+            for (int id = SkillConstants.GUILD_NOBLESSE_BASE; id <= SkillConstants.GUILD_NOBLESSE_END; id++) {
+                GuildSkill skill = guild.getSkillById(id);
+                if (skill != null && skill.getLevel() > 0) {
+                    changeSkillLevel(guild, skill, 0); // with the online members' stats
+                }
+            }
+            guild.addGgpNow(-NOBLESSE_RESET_GP);
+            if (cooldown == null) {
+                cooldown = new GuildSkill();
+                cooldown.setSkillID(NOBLESSE_RESET_COOLDOWN_SKILL);
+                guild.addGuildSkill(cooldown);
+            }
+            cooldown.setLevel(1);
+            cooldown.setExpireDate(FileTime.fromEpochMillis(System.currentTimeMillis() + NOBLESSE_RESET_COOLDOWN_MS));
+            cooldown.setBuyCharacterName(chr.getName());
+            cooldown.setExtendCharacterName("");
         }
-        guild.addGgpNow(-reqGgpForReset);
-
         guild.broadcast(WvsContext.guildResult(GuildResult.resetBattleSkillDone(guild)));
-        guild.updateToMembers();
-        chr.dispose();
+        guild.broadcast(WvsContext.guildResult(GuildResult.setSkill(guild, cooldown, chr.getId())));
+        guild.broadcast(WvsContext.guildResult(GuildResult.setGgp(guild)));
+        guildDao.saveOrUpdate(guild);
     }
 
     // ------------------------------------------------------------------------------- part 2 request types

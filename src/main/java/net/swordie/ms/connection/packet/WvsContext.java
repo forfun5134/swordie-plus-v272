@@ -773,11 +773,7 @@ public class WvsContext {
                 outPacket.encodeString(g.getGuildLeader() == null ? "" : g.getGuildLeader().getName());
                 outPacket.encodeShort(g.getMembers().size());
                 outPacket.encodeShort(g.getMembers().isEmpty() ? 0 : g.getAverageMemberLevel());
-                outPacket.encodeByte(g.isAppliable());
-                outPacket.encodeByte(0);
-                outPacket.encodeString(g.getNotice() == null ? "" : g.getNotice());
-                outPacket.encodeInt(0);
-                outPacket.encodeByte(false);
+                g.encodeSearchSettings(outPacket);
             }
         }
         return outPacket;

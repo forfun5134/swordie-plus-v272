@@ -15,6 +15,7 @@ import net.swordie.ms.client.jobs.adventurer.pirate.Pirate;
 import net.swordie.ms.client.jobs.adventurer.PinkBean;
 import net.swordie.ms.client.jobs.adventurer.Kinesis;
 import net.swordie.ms.client.jobs.Zero;
+import net.swordie.ms.client.character.skills.SkillStat;
 import net.swordie.ms.client.jobs.common.SixthJobSkills;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.Client;
@@ -409,9 +410,11 @@ public class SkillHandler {
         }
         Position position = inPacket.decodePosition();
         byte isLeft = inPacket.decodeByte();
-        SkillInfo fci = SkillData.getSkillInfoOrLog(skillID, "aura by grenade");
+        // HEXA Storm Break's field has no data of its own: it has Severe Storm Break's shape
+        int shapeID = skillID == Zero.HEXA_STORM_BREAK_FIELD ? Zero.ADV_STORM_BREAK_SHOCKWAVE : skillID;
+        SkillInfo fci = SkillData.getSkillInfoOrLog(shapeID, "aura by grenade");
         var skill = chr.hasSkill(skillID2) ? chr.getSkill(skillID2) : chr.getSkill(skillID);
-        if (fci == null || skill == null) {
+        if (fci == null || fci.getFirstRect() == null || skill == null) {
             return;
         }
         int slv = skill.getCurrentLevel();
@@ -420,7 +423,10 @@ public class SkillHandler {
         aa.setSkillID(skillID);
         aa.setSlv(slv);
         aa.setRect(aa.getPosition().getRectAround(fci.getFirstRect()));
-        aa.setDuration(3000 * SkillChangeConstants.ADVANCED_TILES_DURATION_MULTIPLIER); // [Zero] Custom Skill Change
+        // Storm Break's Shock Field lasts the v seconds of the skill it comes from (Advanced 3, HEXA 4)
+        SkillInfo parent = skillID2 != skillID ? SkillData.getSkillInfoById(skillID2) : null;
+        int seconds = parent != null && parent.getValue(SkillStat.v, slv) > 0 ? parent.getValue(SkillStat.v, slv) : 3;
+        aa.setDuration(seconds * 1000 * (SkillChangeConstants.PRE_PORT_CUSTOMS ? SkillChangeConstants.ADVANCED_TILES_DURATION_MULTIPLIER : 1));
         chr.getField().spawnAffectedArea(aa);
     }
 

@@ -212,8 +212,33 @@ public class Guild implements Encodable {
         outPacket.encodeByte(isAppliable());
     }
 
+    /** A guild in the recruitment list (272 0x1408d5cc0 after the member counts): GMS v272 bytes in GuildSearchSettingsTest. */
+    public void encodeSearchSettings(OutPacket outPacket) {
+        outPacket.encodeByte(isAppliable());
+        outPacket.encodeByte(getJoinType());
+        outPacket.encodeString(getNotice() == null ? "" : getNotice());
+        outPacket.encodeInt(getReqLevel());
+        outPacket.encodeByte(false);
+    }
+
     public int getJoinType() {
         return getActiveTimes();
+    }
+
+    /**
+     * The join types on the wire: the recruitment list's filter (UI GuildUI2.img, search combo:joinType) has 1 Allow
+     * Requests and 2 Auto-Join, the list shows 0 as "Refuse to Join", and GMS's list only has 1 and 2. The settings
+     * window's combo (Allow Requests, Auto-Join, Disallow Requests) sends 1, 2 and 0.
+     */
+    public static final int JOIN_DISALLOWED = 0, JOIN_REQUESTS = 1, JOIN_AUTO = 2;
+
+    public boolean acceptsJoinRequests() {
+        int type = getJoinType();
+        return type == JOIN_REQUESTS || type == JOIN_AUTO;
+    }
+
+    public boolean isAutoJoin() {
+        return getJoinType() == JOIN_AUTO;
     }
 
     public void setJoinType(int joinType) {

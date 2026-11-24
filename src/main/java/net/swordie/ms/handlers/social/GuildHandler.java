@@ -176,10 +176,9 @@ public class GuildHandler {
             case SetNotice -> GuildModule.handleSetNotice(inPacket, chr, guild, gm);
             case SetAdmission -> GuildModule.handleAdmission(inPacket, chr, guild, gm);
             case SkillLevelSetUp -> GuildModule.handleSkillLevelSetup(inPacket, chr, guild, gm);
+            // 272 0x1460a5db0: the window's only reset is the Noblesse one
             case ResetSkills, ResetNoblesseSkills -> {
-                // 272 0x1460a5db0: the window's only reset is the Noblesse one ("to reset your Noblesse guild
-                // skills"); how GMS answers it is not known yet, so nothing is reset
-                chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetSkill_ResetBattleSkill_Unknown1)));
+                GuildModule.handleResetNoblesseSkills(chr, guild, gm);
                 chr.write(WvsContext.exclRequest());
             }
             case ChangeMaster -> GuildModule.handleChangeGuildMaster(chr, inPacket, guild, gm);
@@ -235,13 +234,25 @@ public class GuildHandler {
             chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_JoinGuild_Unknown)));
             return;
         }
-        if (!guild.isAppliable() || guild.isFull()) {
+        if (!guild.acceptsJoinRequests()) {
+            chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_JoinGuild_NotAcceptRequest)));
+            return;
+        }
+        if (guild.isFull()) {
             chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_JoinGuild_AlreadyFull)));
             return;
         }
         if (chr.getLevel() < guild.getReqLevel()) { // the join settings' required level
             chr.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage(
                     "You must be at least Lv. %d to join %s.".formatted(guild.getReqLevel(), guild.getName()))));
+            return;
+        }
+        if (guild.isAutoJoin()) { // Auto-Join: in at once, no request for the officers to accept
+            var pending = guild.getRequestorById(chr.getId());
+            if (pending != null) {
+                guild.removeGuildRequestor(pending);
+            }
+            GuildModule.joinGuild(guild, chr);
             return;
         }
         if (guild.getRequestorById(chr.getId()) != null) {

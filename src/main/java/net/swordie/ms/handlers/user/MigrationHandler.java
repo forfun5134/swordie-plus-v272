@@ -61,6 +61,7 @@ import net.swordie.ms.world.field.instance.instancehelper.InstanceHelperFactory;
 import net.swordie.ms.world.mesomarket.MesoMarket;
 import net.swordie.ms.world.field.instance.instancehelper.epic.EpicDungeon;
 import net.swordie.ms.world.shop.cashshop.CashShop;
+import net.swordie.ms.world.shop.cashshop.StyleBoxRates;
 import net.swordie.ms.world.shop.cashshop.HeroicCatalog;
 import net.swordie.ms.world.shop.cashshop.StyleCouponTable;
 import org.apache.logging.log4j.LogManager;
@@ -878,6 +879,7 @@ public class MigrationHandler {
     private static void sendCashShopPreview(Client c) {
         var map = new HashMap<Integer, Collection<Integer>>();
         map.put(ItemConstants.SURPRISE_STYLE_BOX, SSBConstants.getCurrentSsbItemIds());
+        map.putAll(StyleBoxRates.previews());
         c.write(WvsContext.cashShopPreviewInfo(map));
     }
 

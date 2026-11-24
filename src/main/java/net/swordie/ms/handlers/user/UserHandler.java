@@ -1,5 +1,6 @@
 package net.swordie.ms.handlers.user;
 
+import net.swordie.ms.client.character.FastTravelFavorites;
 import net.swordie.ms.client.character.MapleGuideRewards;
 import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstanceHelper;
@@ -106,7 +107,8 @@ public class UserHandler {
         inPacket.skipClientSalt(8, Integer.MAX_VALUE);
         int ui = inPacket.decodeInt();
         int button = inPacket.decodeInt();
-        if (BattlesimInstanceHelper.onButton(chr, ui, button) || HyperBlinkTutorial.onButton(chr, ui, button)) {
+        if (BattlesimInstanceHelper.onButton(chr, ui, button) || HyperBlinkTutorial.onButton(chr, ui, button)
+                || net.swordie.ms.client.guild.GuildBaseReturn.onButton(chr, ui, button)) {
             return;
         }
         net.swordie.ms.client.character.BurningGifts.onButton(chr, ui, button);
@@ -264,6 +266,13 @@ public class UserHandler {
             MapleGuideRewards.onTabSeen(chr, inPacket.decodeByte());
         } else if (status == MapleGuideRewards.REQUEST_LEVEL_REWARD) {
             MapleGuideRewards.claim(chr, inPacket.decodeInt());
+        } else if (status == FastTravelFavorites.SAVE_REQUEST) {
+            int count = inPacket.decodeInt();
+            List<Integer> rows = new ArrayList<>();
+            for (int i = 0; i < count && i < FastTravelFavorites.MAX_SLOTS && inPacket.getUnreadAmount() >= 4; i++) {
+                rows.add(inPacket.decodeInt());
+            }
+            FastTravelFavorites.save(chr, rows);
         } else if (status == 0) {
             if (FieldConstants.teleportWouldBreak(chr, field)) {
                 chr.dispose();

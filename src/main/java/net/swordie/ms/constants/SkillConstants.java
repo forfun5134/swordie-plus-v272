@@ -2301,6 +2301,8 @@ public class SkillConstants {
         switch (skillID) {
             case 101120206: //Zero - Severe Storm Break (Tile)
                 return 101120204; //Zero - Adv Storm Break
+            case Zero.HEXA_STORM_BREAK_FIELD:
+                return Zero.HEXA_STORM_BREAK;
 
             case 4221016: //Shadower - Assassinate 2
                 return 4221014; //Shadower - Assassinate 1

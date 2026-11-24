@@ -394,10 +394,11 @@ public class InventoryHandler {
             }
         }
 
-        List<Integer> possibleEquipPositions = ItemConstants.getBodyPartArrayFromItem(
-                itemId,
-                chr.getAvatarData().getCharacterStat().getGender()
-        );
+        // a Freestyle Coupon equip is worn by either gender: check it against its own
+        int wearerGender = equip instanceof Equip e && e.isUnisex()
+                ? ItemConstants.getGenderFromId(itemId)
+                : chr.getAvatarData().getCharacterStat().getGender();
+        List<Integer> possibleEquipPositions = ItemConstants.getBodyPartArrayFromItem(itemId, wearerGender);
 
         var bodyPart = BodyPart.getByVal(Math.abs(newPos));
         var equippable = bodyPart != null && bodyPart.matches(equip);

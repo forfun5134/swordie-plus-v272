@@ -6112,11 +6112,12 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().write(UserLocal.balloonMsg(message, 100, 3, null));
     }
 
+    /** Returns true when the item script still needs to consume the legacy Nodestone. */
     public boolean openNodestone(int id) {
         if (net.swordie.ms.ServerSettings.getBoolean("test.v271Matrix", true) && net.swordie.ms.client.character.skills.vmatrix.V271Matrix.isGemstone(id)) {
-            net.swordie.ms.client.character.skills.vmatrix.V271Matrix.useGemstonesFromItem(getChr(), id, 1); // v271: Nodestones give V points
+            net.swordie.ms.client.character.skills.vmatrix.V271Matrix.useGemstonesFromItem(getChr(), id, 1); // v271 consumes the item itself
             getChr().dispose();
-            return true;
+            return false;
         }
         if (!getChr().getQuestManager().hasQuestCompleted(QuestConstants.FIFTH_JOB_QUEST)) {
             getChr().chatMessage("You need to be 5th job to open this item.");

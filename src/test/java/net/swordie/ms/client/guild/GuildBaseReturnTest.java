@@ -56,6 +56,8 @@ public class GuildBaseReturnTest {
     private Char chr;
     private Portal arrivedAt;
     private int disposes;
+    private Guild guild = new Guild(true);
+    private final List<String> chat = new ArrayList<>();
 
     private Field field(int id, boolean town, boolean channelField) {
         FieldInfo info = new FieldInfo(id);
@@ -106,6 +108,16 @@ public class GuildBaseReturnTest {
             @Override
             public void dispose() {
                 disposes++;
+            }
+
+            @Override
+            public Guild getGuild() {
+                return guild;
+            }
+
+            @Override
+            public void chatMessage(String msg) {
+                chat.add(msg);
             }
         };
         Char template = WorldTestUtil.player(WorldType.Reboot);
@@ -204,5 +216,51 @@ public class GuildBaseReturnTest {
         when(inBase.getScriptManager()).thenReturn(sm);
         MigrationHandler.handleUserPortalScriptRequest(client, new InPacket(OUT00_REQUEST));
         verify(sm).startScript(EXIT_PORTAL, "out_guild", ScriptType.Portal);
+    }
+
+    @Test
+    public void theV272BaseButtonRecordsClosesTheWindowAndWarps() {
+        chr.setField(fields.get(HENESYS));
+        assertTrue(GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.BASE_BUTTON));
+        assertEquals(GameConstants.GUILD_BASE, chr.getFieldID());
+        assertEquals(String.valueOf(HENESYS), chr.getQuestManager().getHiddenRecord(RETURN_RECORD));
+        assertEquals("quest 26010 map, then CLOSE_UI 1257", 2, sent.size());
+        OutPacket close = sent.get(1);
+        assertEquals(net.swordie.ms.connection.packet.field.FieldPacket.closeUI(1257).getHeader(), close.getHeader());
+        byte[] data = close.getData();
+        assertArrayEquals(new byte[]{(byte) 0xE9, 0x04, 0, 0}, java.util.Arrays.copyOfRange(data, data.length - 4, data.length));
+    }
+
+    @Test
+    public void theV272BaseButtonInsideGoesBack() {
+        chr.setField(fields.get(HENESYS));
+        GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.BASE_BUTTON);
+        GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.BASE_BUTTON);
+        assertEquals(HENESYS, chr.getFieldID());
+    }
+
+    @Test
+    public void theV272BaseButtonNeedsAGuild() {
+        guild = null;
+        chr.setField(fields.get(HENESYS));
+        assertTrue(GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.BASE_BUTTON));
+        assertEquals(HENESYS, chr.getFieldID());
+        assertEquals(1, disposes);
+    }
+
+    @Test
+    public void flagRaceAndCulvertSayTheyAreNotHere() {
+        chr.setField(fields.get(HENESYS));
+        assertTrue(GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.FLAG_RACE_BUTTON));
+        assertTrue(GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.CULVERT_BUTTON));
+        assertEquals(HENESYS, chr.getFieldID());
+        assertEquals(2, chat.size());
+        assertEquals(2, disposes);
+    }
+
+    @Test
+    public void otherWindowsAndButtonsAreLeftAlone() {
+        assertFalse(GuildBaseReturn.onButton(chr, 1799, GuildBaseReturn.BASE_BUTTON));
+        assertFalse(GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, 1));
     }
 }

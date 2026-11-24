@@ -41,7 +41,7 @@ public class GuildResult {
     }
 
     /**
-     * The join settings were changed (v272 case 72, client 0x1460a8fa0 -> 0x1408d5e90): guild id, the member who
+     * The join settings were changed (v272 123, client 0x1460a8fa0 label 0x48 -> 0x1408d5e90): guild id, the member who
      * changed them (they get the done message), join type, required level, notice, open to join requests.
      */
     public static GuildResult joinSettingsDone(Guild guild, GuildMember member) {

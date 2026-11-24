@@ -3245,6 +3245,9 @@ public class Char {
         write(WvsContext.guildAttendMapInfo());
         // the guild window shows "Failed to load Guild information" until this arrives, even without a guild
         write(WvsContext.guildResult(GuildResult.loadGuild(getGuild(), this))); // carries the alliance too
+        // GMS sends the contents table right after the guild at login; the guild window's Noblesse reset reads its
+        // GP cost from it and does nothing until it arrives
+        write(net.swordie.ms.client.guild.GuildContents.contentsTable());
         if (getGuild() != null) {
             try {
                 net.swordie.ms.handlers.social.module.GuildModule.giveWeeklyBanner(this); // Banner of Plenty
@@ -9865,7 +9868,7 @@ public class Char {
         }
         for (var drop : candidates) {
             if (drop.getOwnerID() == 0 || !drop.canBePickedUpBy(this) || !drop.canSpawn(this)
-                    || !drop.canBePickedUpByPet() || drop.isByPickPocket()
+                    || !drop.canBePickedUpByPet() || drop.isByPickPocket() || isInIgnoredItemList(drop)
                     || ItemConstants.isNotLootableByPetVac(drop) || isRunOnPickup(drop)
                     || field.getLifeByObjectID(drop.getObjectId()) != drop) {
                 continue; // left on the ground for a normal pickup
@@ -9981,7 +9984,7 @@ public class Char {
         }
 
         var drops = new HashSet<>(field.getDrops()).stream()
-                .filter(d -> d.canBePickedUpBy(this) && d.canSpawn(this))
+                .filter(d -> d.canBePickedUpBy(this) && d.canSpawn(this) && !isInIgnoredItemList(d))
                 .collect(Collectors.toSet());
         int money = 0;
         for (var drop : drops) {
@@ -10145,7 +10148,8 @@ public class Char {
 
     public boolean isInIgnoredItemList(Drop drop) {
         var ignoredItems = getIgnoredItems();
-        return drop.isMoney() ? ignoredItems.contains(Integer.MAX_VALUE) : ignoredItems.contains(drop.getItem().getItemId());
+        return drop.isMoney() ? ignoredItems.contains(Integer.MAX_VALUE)
+                : drop.getItem() != null && ignoredItems.contains(drop.getItem().getItemId());
     }
 
     public void updatePetIgnoredItemList() {

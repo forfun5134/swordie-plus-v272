@@ -33,7 +33,7 @@ public class V271MatrixTransactionsIntegrationTest {
             "DELETE FROM heroic_economic_receipts WHERE scope_key LIKE 'matrix:%'","DELETE FROM heroic_economic_locks WHERE scope_key LIKE 'matrix:%'");
         Item.setIdAssigner(new IdAssigner<>(Item.class));
         V271Matrix.loadFrom(new WzFile("src/test/resources/heroic-v271/matrix/Etc.wz").getChild("VCore.img"));
-        for(int id:new int[]{2435902,2439869,2438411,2632972,2830630,2638846}){
+        for(int id:new int[]{2435719,2435902,2439869,2438411,2632972,2830630,2638846}){
             var info=new ItemInfo();info.setItemId(id);info.setInvType(InvType.CONSUME);info.setSlotMax(9999);
             oldItems.put(id,ItemData.items.put(id,info));
         }
@@ -146,6 +146,28 @@ public class V271MatrixTransactionsIntegrationTest {
         V271Matrix.handleRequest(chr,packet(1,2435902,2));assertEquals(9999,V271Matrix.getPoints(chr));
         assertEquals(2,db.scalar("SELECT COUNT(*) FROM heroic_matrix_requests"));
     }
+    @Test public void matrixBulkUseConsumesEquivalentStacksTogether() throws Exception {
+        var chr = player(11);
+        var tradable = stones(chr, 2435719, 7);
+        var untradable = stones(chr, 2435902, 3);
+        var otherGem = stones(chr, 2830630, 2);
+
+        V271Matrix.useGemstonesFromItem(chr, 2435719, 10);
+        assertEquals(11, V271Matrix.getPoints(chr));
+        V271Matrix.handleRequest(chr, packet(V271Matrix.REQ_GEMSTONE, 2435719, 11));
+        assertEquals(11, V271Matrix.getPoints(chr));
+        assertEquals(7, tradable.getQuantity());
+        assertEquals(3, untradable.getQuantity());
+
+        V271Matrix.handleRequest(chr, packet(V271Matrix.REQ_GEMSTONE, 2435719, 10));
+        assertEquals(21, V271Matrix.getPoints(chr));
+        assertNull(chr.getConsumeInventory().getItemByItemID(2435719));
+        assertNull(chr.getConsumeInventory().getItemByItemID(2435902));
+        assertEquals(2, otherGem.getQuantity());
+        assertEquals(0, db.scalar("SELECT COUNT(*) FROM items WHERE id IN (" + tradable.getId() + "," + untradable.getId() + ")"));
+        assertEquals(1, db.scalar("SELECT COUNT(*) FROM heroic_matrix_requests"));
+    }
+
     @Test public void truncatedPacketNoMutation()throws Exception{
         var chr=player(5);var item=stones(chr,2435902,1);
         for(int[] fields:new int[][]{{},{0},{1},{1,2435902},{2},{2,10000000},{4},{5}})

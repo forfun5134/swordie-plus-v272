@@ -74,6 +74,8 @@ public class Equip extends Item {
     private long exGradeOption;
     /** Coloring Prism colours (ColoringPrism; 0 and 0 = none) */
     private int prismColour1, prismColour2;
+    /** Freestyle Coupon: worn by either gender, "[Unisex]" after the name (item state bit 26). */
+    private boolean unisex;
     private short hyperUpgrade;
     private transient int presetFlags;
     private short itemState;
@@ -211,6 +213,7 @@ public class Equip extends Item {
         ret.exGradeOption = exGradeOption;
         ret.prismColour1 = prismColour1;
         ret.prismColour2 = prismColour2;
+        ret.unisex = unisex;
         ret.hyperUpgrade = hyperUpgrade;
         ret.itemState = itemState;
         ret.chuc = chuc;
@@ -505,6 +508,14 @@ public class Equip extends Item {
     public void setPrismColours(ColoringPrism.Colours colours) {
         this.prismColour1 = colours.first();
         this.prismColour2 = colours.second();
+    }
+
+    public boolean isUnisex() {
+        return unisex;
+    }
+
+    public void setUnisex(boolean unisex) {
+        this.unisex = unisex;
     }
 
     public int getPrismColour1() {
@@ -894,13 +905,15 @@ public class Equip extends Item {
 
     /** The item state bit the Inventory window reads as pinned (272 0x140817090). */
     private static final int STATE_POSITION_LOCKED = 0x80000;
+    /** The item state bit the tooltip reads as "[Unisex]" and the client's gender check skips (272.3 0x1408181e0). */
+    public static final int STATE_UNISEX = 0x4000000;
     private static final int UNSET_PAIRS = 2;
     private static final int UNSET_PAIR_VALUE = 0x7FFF;
     private static final int CASH_OPTION_INTS = 4;
     private static final short NO_SOCKET = -1;
 
     private int extraStateFlags() {
-        return presetFlags | (isPositionLocked() ? STATE_POSITION_LOCKED : 0);
+        return presetFlags | (isPositionLocked() ? STATE_POSITION_LOCKED : 0) | (unisex ? STATE_UNISEX : 0);
     }
 
     /** 272 0x1407daf60: two 8-byte buffers, GMS sends 32767 in each half; the android equip records carry them too. */
@@ -1821,7 +1834,7 @@ public class Equip extends Item {
                 iStr, iDex, iInt, iLuk, iMaxHp, iMaxMp, iPad, iMad, iPDD, iMDD, iAcc, iEva, iCraft, iSpeed, iJump,
                 attribute, levelUpType, level, exp, durability, iuc, iPvpDamage, iReduceReq, specialAttribute,
                 durabilityMax, iIncReq, growthEnchant, psEnchant, bdr, imdr, damR, statR, cuttable, exGradeOption,
-                prismColour1, prismColour2, hyperUpgrade, itemState, chuc, soulOptionId, soulSocketId, soulOption, options, specialGrade,
+                prismColour1, prismColour2, unisex, hyperUpgrade, itemState, chuc, soulOptionId, soulSocketId, soulOption, options, specialGrade,
                 tradeBlock, equipTradeBlock, sockets, arc, symbolExp, symbolLevel, fSTR, fDEX, fINT, fLUK, fATT, fMATT,
                 fDEF, fHP, fMP, fSpeed, fJump, fAllStat, fBoss, fDamage, fLevel, exceptionalCount);
     }

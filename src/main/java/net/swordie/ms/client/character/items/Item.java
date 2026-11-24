@@ -68,6 +68,7 @@ public class Item extends TrackedObject implements Serializable, Encodable {
     private boolean forceSaveNextFlush;
     private PowerCrystal powerCrystalInfo;
     private boolean positionLocked;
+    private long expCouponBoxState;
 
     public static <T extends TrackedObject> void setIdAssigner(IdAssigner<Item> idAssigner) {
         Item.idAssigner = idAssigner;
@@ -146,6 +147,7 @@ public class Item extends TrackedObject implements Serializable, Encodable {
         item.setOwner(getOwner());
         item.setQuantity(getQuantity());
         item.setPowerCrystalInfo(getPowerCrystalInfo());
+        item.setExpCouponBoxState(getExpCouponBoxState());
 
         return item;
     }
@@ -298,6 +300,14 @@ public class Item extends TrackedObject implements Serializable, Encodable {
         this.positionLocked = positionLocked;
     }
 
+    public long getExpCouponBoxState() {
+        return expCouponBoxState;
+    }
+
+    public void setExpCouponBoxState(long expCouponBoxState) {
+        this.expCouponBoxState = expCouponBoxState;
+    }
+
     public boolean isBagItemOwner() {
         return getBagItemIndex() >= 0 && ItemConstants.isBagItem(getItemId());
     }
@@ -404,7 +414,7 @@ public class Item extends TrackedObject implements Serializable, Encodable {
         return Objects.hash(itemId, bagIndex, cashItemSerialNumber, dateExpire, invType, type, isCash, quantity, owner, bagItemIndex,
                 inventory == null ? -1 : inventory.getId(), trunk == null ? -1 : trunk.getId(), powerCrystalInfo == null ? -1 : powerCrystalInfo.getBossId(),
                 powerCrystalInfo == null ? -1 : powerCrystalInfo.getPlayerCount(), powerCrystalInfo == null ? -1 : powerCrystalInfo.getPrice(), powerCrystalInfo == null ? -1 : powerCrystalInfo.getObtainedDate(),
-                positionLocked);
+                positionLocked, expCouponBoxState);
 
     }
 

@@ -62,6 +62,7 @@ public class EquipDao implements SworDao<Equip> {
             "exGradeOption, " +
             "prismColour1, " +
             "prismColour2, " +
+            "unisex, " +
             "hyperUpgrade, " +
 
             "itemState, " +
@@ -141,6 +142,7 @@ public class EquipDao implements SworDao<Equip> {
             "exGradeOption = ?," +
             "prismColour1 = ?," +
             "prismColour2 = ?," +
+            "unisex = ?," +
             "hyperUpgrade = ?," +
             "itemState = ?," +
             "chuc = ?," +
@@ -199,6 +201,7 @@ public class EquipDao implements SworDao<Equip> {
                 equip.getPowerCrystalInfo() == null ? null : equip.getPowerCrystalInfo().getPrice(),
                 equip.getPowerCrystalInfo() == null ? null : FileTimeConverter.toDbColumn(equip.getPowerCrystalInfo().getObtainedDate()),
                 equip.isPositionLocked(),
+                equip.getExpCouponBoxState(),
 
                 // Equip
                 equip.getTitle(),
@@ -242,6 +245,7 @@ public class EquipDao implements SworDao<Equip> {
                 equip.getExGradeOption(),
                 equip.getPrismColour1(),
                 equip.getPrismColour2(),
+                equip.isUnisex(),
                 equip.getHyperUpgrade(),
                 equip.getItemState(),
                 equip.getChuc(),
@@ -343,6 +347,7 @@ public class EquipDao implements SworDao<Equip> {
             equip.setExGradeOption(resultSet.getLong(alias + ".exgradeoption"));
             equip.setPrismColours(new ColoringPrism.Colours(
                     resultSet.getInt(alias + ".prismcolour1"), resultSet.getInt(alias + ".prismcolour2")));
+            equip.setUnisex(resultSet.getBoolean(alias + ".unisex"));
             equip.setItemState(resultSet.getShort(alias + ".itemstate"));
             equip.setChuc(resultSet.getShort(alias + ".chuc"), false);
             equip.setSoulOptionId(resultSet.getShort(alias + ".souloptionid"));

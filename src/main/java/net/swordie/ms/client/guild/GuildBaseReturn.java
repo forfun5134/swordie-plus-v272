@@ -24,6 +24,58 @@ public final class GuildBaseReturn {
     private GuildBaseReturn() {
     }
 
+    /** The v272 guild window (UI_BUTTON_REQUEST ui 1257) and its Guild Base, Flag Race and Culvert buttons. */
+    public static final int GUILD_WINDOW = 1257;
+    public static final int BASE_BUTTON = 1208;
+    public static final int FLAG_RACE_BUTTON = 1220;
+    public static final int CULVERT_BUTTON = 1221;
+
+    /**
+     * A button of the v272 guild window. GMS answers Guild Base with quest 26010 "&lt;map&gt;", CLOSE_UI 1257 and the warp
+     * (2026-11-11 2234 Channel 1.txt 23:52:19). Flag Race and Culvert would go to their lobbies, but neither runs here.
+     */
+    public static boolean onButton(Char chr, int ui, int button) {
+        if (ui != GUILD_WINDOW) {
+            return false;
+        }
+        switch (button) {
+            case BASE_BUTTON -> baseButton(chr);
+            case FLAG_RACE_BUTTON -> notHere(chr, "Flag Race");
+            case CULVERT_BUTTON -> notHere(chr, "The Sharenian Culvert");
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void notHere(Char chr, String content) {
+        chr.chatMessage(content + " isn't available on this server yet.");
+        chr.dispose();
+    }
+
+    private static void baseButton(Char chr) {
+        if (chr.getGuild() == null) {
+            chr.dispose();
+            return;
+        }
+        if (chr.getFieldID() == GameConstants.GUILD_BASE) {
+            chr.write(net.swordie.ms.connection.packet.field.FieldPacket.closeUI(GUILD_WINDOW));
+            leave(chr);
+            return;
+        }
+        if (net.swordie.ms.constants.FieldConstants.teleportWouldBreak(chr, chr.getField())) {
+            chr.chatMessage("You may not warp to that map.");
+            chr.dispose();
+            return;
+        }
+        int from = chr.getFieldID();
+        chr.getQuestManager().setHiddenRecord(RETURN_RECORD, String.valueOf(from));
+        chr.write(WvsContext.message(MessagePacket.questRecordMessage(started(RETURN_RECORD, String.valueOf(from)))));
+        chr.write(net.swordie.ms.connection.packet.field.FieldPacket.closeUI(GUILD_WINDOW));
+        chr.warp(GameConstants.GUILD_BASE);
+    }
+
     public static void enter(Char chr) {
         int from = chr.getFieldID();
         if (from != GameConstants.GUILD_BASE) {

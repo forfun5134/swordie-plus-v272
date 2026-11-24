@@ -701,7 +701,7 @@ public class V271Matrix {
                     if (outcome == V271MatrixTransactions.Result.APPLIED)
                         chr.write(result(REQ_TRANSFORM, 0, amount));
                 }
-                case REQ_GEMSTONE -> useGemstones(chr, inPacket.decodeInt(), inPacket.decodeInt());
+                case REQ_GEMSTONE -> useGemstones(chr, inPacket.decodeInt(), inPacket.decodeInt(), true);
                 case REQ_LEVEL_UP -> levelUp(chr, inPacket.decodeInt(), inPacket.decodeInt());
                 case REQ_SPECIAL_EXTEND, REQ_SPECIAL_EQUIP, REQ_SPECIAL_UNEQUIP ->
                         heroicSpecialRequest(chr, type, inPacket.decodeInt());
@@ -718,7 +718,7 @@ public class V271Matrix {
             case REQ_SPECIAL_EXTEND -> extendSpecial(chr, a);
             case REQ_SPECIAL_EQUIP -> equipSpecial(chr, a);
             case REQ_SPECIAL_UNEQUIP -> unequipSpecial(chr, a);
-            case REQ_GEMSTONE -> useGemstones(chr, a, b);
+            case REQ_GEMSTONE -> useGemstones(chr, a, b, true);
             case REQ_RESET -> reset(chr);
             default -> {
                 log.info(String.format("[V271Matrix] %s: request type %d (%d, %d) not handled", chr.getName(), type, a, b));
@@ -1016,17 +1016,28 @@ public class V271Matrix {
     /** A Nodestone double-clicked in the Use tab (the item script path): same as the V Matrix's own request */
     public static void useGemstonesFromItem(Char chr, int itemId, int count) {
         load();
-        useGemstones(chr, itemId, count);
+        useGemstones(chr, itemId, count, false);
     }
 
-    private static void useGemstones(Char chr, int itemId, int count) {
+    /** The matrix window groups interchangeable point-only stones from the same Etc/VCore.img entry. */
+    static List<Item> gemstoneStacks(Char chr, int itemId, boolean includeEquivalent) {
+        Gem gem = gems.get(itemId);
+        boolean group = includeEquivalent && gem != null && gem.vPoint > 0 && gem.openCore == 0 && gem.reqQuest == 0;
+        return chr.getConsumeInventory().getItems().stream()
+                .filter(item -> item.getItemId() == itemId || (group && gems.get(item.getItemId()) == gem))
+                .filter(item -> item.getQuantity() > 0 && (item.getDateExpire() == null || !item.getDateExpire().isExpired()))
+                .sorted(Comparator.comparing((Item item) -> item.getItemId() != itemId))
+                .toList();
+    }
+
+    private static void useGemstones(Char chr, int itemId, int count, boolean includeEquivalent) {
         if (V271MatrixTransactions.heroic(chr)) {
             CharacterMutation.LOCK.lock();
             try {
                 Gem gem = gems.get(itemId);
                 int opened = gem != null && gem.openCore != 0 && coreLevel(chr, gem.openCore) == 0
                         ? gem.openCore : 0;
-                var outcome = V271MatrixTransactions.useGemstones(chr, itemId, count);
+                var outcome = V271MatrixTransactions.useGemstones(chr, itemId, count, includeEquivalent);
                 V271MatrixTransactions.tell(chr, outcome);
                 chr.write(update(chr));
                 if (outcome == V271MatrixTransactions.Result.APPLIED)
@@ -1037,9 +1048,9 @@ public class V271Matrix {
             return;
         }
         Gem gem = gems.get(itemId);
-        int held = chr.getConsumeInventory().getItems().stream().filter(i -> i.getItemId() == itemId)
-                .mapToInt(net.swordie.ms.client.character.items.Item::getQuantity).sum();
-        count = Math.min(count, held);
+        List<Item> stones = gemstoneStacks(chr, itemId, includeEquivalent);
+        long held = stones.stream().mapToLong(Item::getQuantity).sum();
+        count = (int) Math.min(count, held);
         if (gem == null || count <= 0) {
             log.info(String.format("[V271Matrix] %s: gemstone %d x%d refused", chr.getName(), itemId, count));
             chr.write(update(chr));
@@ -1055,7 +1066,15 @@ public class V271Matrix {
             chr.write(update(chr));
             return;
         }
-        chr.consumeItem(itemId, count);
+        int remaining = count;
+        for (Item stone : stones) {
+            int used = Math.min(remaining, stone.getQuantity());
+            chr.consumeItem(stone, used);
+            remaining -= used;
+            if (remaining == 0) {
+                break;
+            }
+        }
         int opened = 0;
         Core open = gem.openCore != 0 ? cores.get(gem.openCore) : null;
         if (open != null && coreLevel(chr, open.id) == 0) {
@@ -1166,7 +1185,7 @@ public class V271Matrix {
                     ? Math.min(e.getValue(), (MAX_POINTS - getPoints(chr)) / gem.vPoint + (opens ? 1 : 0))
                     : opens ? 1 : 0;
             if (count > 0) {
-                useGemstones(chr, e.getKey(), count);
+                useGemstones(chr, e.getKey(), count, false);
             }
         }
     }

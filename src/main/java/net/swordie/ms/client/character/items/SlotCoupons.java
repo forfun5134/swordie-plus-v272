@@ -8,6 +8,7 @@ import net.swordie.ms.enums.TrunkSlotIncResult;
 import net.swordie.ms.loaders.DataTable;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -18,6 +19,8 @@ import java.util.function.Supplier;
 public final class SlotCoupons {
 
     private static final String STORAGE = "STORAGE";
+    private static final String SELECT = "SELECT";
+    private static final List<InvType> SELECTABLE_TABS = List.of(InvType.EQUIP, InvType.CONSUME, InvType.INSTALL, InvType.ETC);
     private static final Supplier<Map<Integer, Coupon>> COUPONS = DataTable.cached("slot-coupons", t -> {
         Map<Integer, Coupon> m = new LinkedHashMap<>();
         for (DataTable.Row r : t.rows()) {
@@ -34,6 +37,27 @@ public final class SlotCoupons {
 
     public static boolean handles(int itemId) {
         return COUPONS.get().containsKey(itemId);
+    }
+
+    /** A coupon (Item.wz slotExpand -1) that widens the tab the player picks, to its maximum when its slots are 0. */
+    public static boolean isSelect(int itemId) {
+        Coupon c = COUPONS.get().get(itemId);
+        return c != null && SELECT.equals(c.tab());
+    }
+
+    /** The tabs a selecting coupon can still widen. */
+    public static List<InvType> selectableTabs(Char chr) {
+        return SELECTABLE_TABS.stream().filter(t -> chr.getInventoryByType(t).getSlots() < Inventory.MAX_SLOTS).toList();
+    }
+
+    /** Widens the picked tab by the coupon's slots (to its maximum for 0), then takes one coupon. */
+    public static boolean useOn(Char chr, int itemId, InvType type) {
+        Inventory inv = chr.getInventoryByType(type);
+        if (!isSelect(itemId) || !SELECTABLE_TABS.contains(type) || inv == null) {
+            return false;
+        }
+        int slots = slots(itemId) == 0 ? Inventory.MAX_SLOTS - inv.getSlots() : slots(itemId);
+        return slots > 0 && useOn(chr, itemId, type, slots);
     }
 
     public static boolean isStorage(int itemId) {
@@ -59,12 +83,15 @@ public final class SlotCoupons {
 
     private static InvType invType(int itemId) {
         Coupon c = COUPONS.get().get(itemId);
-        return c == null || STORAGE.equals(c.tab()) ? null : InvType.valueOf(c.tab());
+        return c == null || STORAGE.equals(c.tab()) || SELECT.equals(c.tab()) ? null : InvType.valueOf(c.tab());
     }
 
     public static boolean isFull(Char chr, int itemId) {
         if (isStorage(itemId)) {
             return chr.getAccount().getTrunk().getSlotCount() >= GameConstants.MAX_TRUNK_SIZE;
+        }
+        if (isSelect(itemId)) {
+            return selectableTabs(chr).isEmpty();
         }
         InvType type = invType(itemId);
         return type == null || chr.getInventoryByType(type).getSlots() >= Inventory.MAX_SLOTS;
@@ -84,7 +111,7 @@ public final class SlotCoupons {
 
     /** Takes one coupon and widens the tab or the Storage Room; false when the coupon isn't one or nothing is left to widen. */
     public static boolean use(Char chr, int itemId) {
-        if (!handles(itemId) || isFull(chr, itemId) || !chr.hasItem(itemId)) {
+        if (!handles(itemId) || isSelect(itemId) || isFull(chr, itemId) || !chr.hasItem(itemId)) {
             return false;
         }
         chr.consumeItem(itemId, 1);

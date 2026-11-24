@@ -103,6 +103,11 @@ public class ItemInfo {
         if (ItemConstants.isGolluxTeleportRock(itemId)) {
             return ItemConstants.GOLLUX_TELEPORT_ROCK_SLOT_MAX;
         }
+        // the client keeps Buff Freezers one per slot and draws no count on them (272 0x140a08c20 leaves out
+        // exactly these two of the 513 items), so a stack of them would look like one
+        if (itemId == ItemConstants.BUFF_FREEZER || itemId == ItemConstants.BUFF_FREEZER_2) {
+            return 1;
+        }
         if (itemId == ItemConstants.SPELL_TRACE_ID && GameConstants.SPELL_TRACE_SLOT_MAX > 0) {
             return GameConstants.SPELL_TRACE_SLOT_MAX;
         }

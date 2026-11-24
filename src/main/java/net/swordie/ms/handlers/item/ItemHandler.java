@@ -137,6 +137,10 @@ public class ItemHandler {
             chr.dispose();
             return;
         }
+        if (ExpCouponBoxes.use(chr, item)) {
+            return;
+        }
+
         if (itemId == ChallengerPass.EXP_PASS_ITEM
                 || itemId == ChallengerPass.PREMIUM_PASS_ITEM) {
             ChallengerPass.useCashPass(chr, item);
@@ -157,6 +161,17 @@ public class ItemHandler {
             }
             ColoringPrism.UseResult result = ColoringPrism.use(chr, itemId, decorationSlot, targetId, chosen);
             ColoringPrism.sendUseResult(chr, item, result);
+            return;
+        }
+        if (FreestyleCoupon.isCoupon(itemId)) {
+            if (inPacket.getUnreadAmount() < FreestyleCoupon.TARGET_SIZE) {
+                chr.dispose();
+                return;
+            }
+            int invType = inPacket.decodeInt();
+            int slot = inPacket.decodeInt();
+            int targetId = inPacket.decodeInt();
+            FreestyleCoupon.sendUseResult(chr, item, FreestyleCoupon.use(chr, invType, slot, targetId));
             return;
         }
         if (BeautyMix.isMixItem(itemId)) {
@@ -777,6 +792,10 @@ public class ItemHandler {
         if (chr.getItemCoolTimes().refuse(chr, itemID)) {
             return;
         }
+        if (ExpCouponBoxes.use(chr, item)) {
+            return;
+        }
+
         ItemInfo rewardInfo = ItemData.getItemInfoByID(itemID);
         if (itemID == ItemConstants.FAMILIAR_ESSENCE) {
             if(FamiliarPolicy.officialLike(chr)) {
@@ -808,6 +827,10 @@ public class ItemHandler {
             chr.write(UserLocal.userConsumeItemCooltime());
         }
         long hpBefore = chr.getHP();
+        // Timed EXP coupons replace the active coupon buff; using a stack would waste every coupon after the first.
+        if (rewardInfo != null && rewardInfo.getSpecStats().containsKey(SpecStat.expBuff)) {
+            uses = 1;
+        }
         chr.useStatChangeItem(item, true, uses);
         HyperBlink.onItemUsed(chr, itemID);
         chr.write(UserLocal.itemUseUnlock());
@@ -999,6 +1022,10 @@ public class ItemHandler {
             chr.dispose();
             return;
         }
+        if (ExpCouponBoxes.use(chr, item)) {
+            return;
+        }
+
         if (BossMileage.appliesTo(chr)
                 && RewardPointPouches.distribution(itemID) != null) {
             BossMileage.openPouch(chr, item);

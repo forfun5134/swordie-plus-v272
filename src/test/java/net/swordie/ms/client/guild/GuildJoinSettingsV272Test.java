@@ -7,7 +7,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 /**
- * v272 join settings: request 24 (0x1434e5f50) and the reply, GUILD_RESULT case 72 (0x1460a8fa0 -> 0x1408d5e90).
+ * v272 join settings: request 24 (0x1434e5f50) and the reply, GUILD_RESULT 123 (0x1460a8fa0 label 0x48 -> 0x1408d5e90).
  * The guild data carries the same settings after the open flag (GMS: join type 2, level 101, GuildDataV272GoldenTest).
  */
 public class GuildJoinSettingsV272Test {
@@ -33,7 +33,7 @@ public class GuildJoinSettingsV272Test {
 
         String actual = hex(WvsContext.guildResult(GuildResult.joinSettingsDone(guild, gm)).getData());
 
-        Assert.assertEquals("E500" + "48000000" + "E5000000" + "6813C700" + "02" + "65000000" + "0200" + "4869" + "01",
+        Assert.assertEquals("E500" + "7B000000" + "E5000000" + "6813C700" + "02" + "65000000" + "0200" + "4869" + "01",
                 actual);
     }
 

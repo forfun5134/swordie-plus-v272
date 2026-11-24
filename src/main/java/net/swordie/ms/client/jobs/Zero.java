@@ -177,6 +177,10 @@ public class Zero extends Job {
 
     public static final int GIGA_CRASH = 101121100;
     public static final int HEXA_GIGA_CRASH = 101141000;
+    public static final int HEXA_GROUNDBREAKER = 101141003;
+    public static final int HEXA_GROUNDBREAKER_SHOCK_WAVE = 101141004; // its hit lays the Shock Field
+    public static final int HEXA_STORM_BREAK = 101141009;
+    public static final int HEXA_STORM_BREAK_FIELD = 101141011; // the client asks for it along the vortex's path
     public static final int WIND_CUTTER = 101121200;
     public static final int HEXA_WIND_CUTTER = 101141006;
     public static final int SPIN_DRIVER_STAGE = 101111100;
@@ -627,7 +631,10 @@ public class Zero extends Job {
                 castAirRiot(attackInfo, chr, skillID, si, slv);
                 break;
             case ADV_EARTH_BREAK_SHOCK_INIT:
-                castAdvEarthBreakShockInit(attackInfo, chr, slv);
+                castGroundbreakerShockField(chr, ADV_EARTH_BREAK);
+                break;
+            case HEXA_GROUNDBREAKER_SHOCK_WAVE:
+                castGroundbreakerShockField(chr, HEXA_GROUNDBREAKER);
                 break;
             case CHRONO_BREAK:
             case HEXA_CHRONO_BREAK:
@@ -694,13 +701,21 @@ public class Zero extends Job {
         }
     }
 
-    private void castAdvEarthBreakShockInit(AttackInfo attackInfo, Char chr, int slv) {
-        slv = (byte) chr.getSkill(ADV_EARTH_BREAK).getCurrentLevel();
-        SkillInfo fci = SkillData.getSkillInfoById(ADV_EARTH_BREAK);
-        AffectedArea aa = AffectedArea.getPassiveAA(chr, ADV_EARTH_BREAK, slv);
+    /**
+     * Mega Groundbreaker's and HEXA Groundbreaker's Shock Field: an affected area of the skill itself (its data has the
+     * tile), laid where the shock wave hits, v seconds long, with the skill's second rect (lt2/rb2). HEXA's comes after its shock wave 101141004 (v272.3 live
+     * 11-23: the client sends that attack and nothing else for the field).
+     */
+    private void castGroundbreakerShockField(Char chr, int skillId) {
+        if (chr.getSkill(skillId) == null) {
+            return;
+        }
+        int slv = chr.getSkill(skillId).getCurrentLevel();
+        SkillInfo fci = SkillData.getSkillInfoById(skillId);
+        AffectedArea aa = AffectedArea.getPassiveAA(chr, skillId, slv);
         aa.setPosition(chr.getPosition());
-        aa.setSkillID(ADV_EARTH_BREAK);
-        aa.setRect(aa.getPosition().getRectAround(fci.getRects().get(0)));
+        aa.setSkillID(skillId);
+        aa.setRect(aa.getPosition().getRectAround(fci.getLastRect())); // lt2/rb2: the field, not the attack
         aa.setDuration((fci.getValue(v, slv) * 1000) * (SkillChangeConstants.PRE_PORT_CUSTOMS ? SkillChangeConstants.ADVANCED_TILES_DURATION_MULTIPLIER : 1)); // v265: the data's v sec
         chr.getField().spawnAffectedArea(aa);
     }

@@ -414,6 +414,23 @@ public class Hero extends Warrior {
             chr.getField().spawnSummon(summon);
         }
         cryValhallaCount++;
+        showCryValhallaCallsLeft(skillId, si.getValue(u2, slv) - cryValhallaCount);
+    }
+
+    /** The small number on the buff icon is the int the buff packet sends after Stance. */
+    private void showCryValhallaCallsLeft(int skillId, int left) {
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        if (tsm.getOptByCTSAndSkill(Stance, skillId) == null) {
+            return;
+        }
+        Option o = new Option();
+        o.nOption = VALHALLA_STANCE;
+        o.rOption = skillId;
+        o.xOption = Math.max(0, left);
+        o.tOption = (int) tsm.getRemainingTime(Stance, skillId);
+        o.setInMillis(true);
+        tsm.putCharacterStatValue(Stance, o);
+        tsm.sendSetStatPacket();
     }
 
     private int getComboProp() {
@@ -725,6 +742,7 @@ public class Hero extends Warrior {
                 tsm.putCharacterStatValue(TerR, o2);
                 o3.nOption = VALHALLA_STANCE;
                 o3.rOption = skillId;
+                o3.xOption = si.getValue(u2, slv); // strike calls left, drawn on the buff icon
                 o3.tOption = si.getValue(time, slv);
                 tsm.putCharacterStatValue(Stance, o3);
                 o4.rOption = skillId;

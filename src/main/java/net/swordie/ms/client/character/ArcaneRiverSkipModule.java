@@ -208,13 +208,9 @@ public final class ArcaneRiverSkipModule {
         return areaIndex + 1 < AREAS.size() ? AREAS.get(areaIndex + 1).level : AFTER_LAST_AREA_LEVEL;
     }
 
-    /**
-     * @return the level from which this character can skip the area: the next area's for players (they skip what
-     * they've outleveled), the area's own level for bots
-     */
+    /** @return the level from which this character can skip the area: the level that lets them enter it */
     public static int getSkipLevel(Char chr, Area area) {
-        int i = AREAS.indexOf(area);
-        return i >= 0 && !ServerHooks.isAutomated(chr) ? getOutleveledLevel(i) : area.level;
+        return area.level;
     }
 
     /**
@@ -307,8 +303,7 @@ public final class ArcaneRiverSkipModule {
         int skipLevel = reachedOnly ? areas.get(lastAreaIndex).level : getSkipLevel(chr, areas.get(lastAreaIndex));
         if (chr.getLevel() < skipLevel) {
             // areas are in level order, so every area before this one is allowed too
-            return "You can skip the story of " + areas.get(lastAreaIndex).name + " from level " + skipLevel
-                    + ", once you've outleveled it.";
+            return "You can skip the story of " + areas.get(lastAreaIndex).name + " from level " + skipLevel + ".";
         }
         QuestManager qm = chr.getQuestManager();
         List<String> done = new ArrayList<>();
@@ -631,14 +626,17 @@ public final class ArcaneRiverSkipModule {
     }
 
     private static void onLevelUp(Char chr, List<Area> areas, int oldLevel, int newLevel) {
+        boolean bot = ServerHooks.isAutomated(chr);
         int next = -1;
         for (int i = 1; i < areas.size(); i++) {
             int lv = areas.get(i).level;
-            if (oldLevel < lv && lv <= newLevel) {
+            // players: the highest area their level enters, so an offer they couldn't get (busy) comes at the next
+            // level up; markOnce keeps it to one offer per area. Bots: only the area this level up reaches.
+            if (lv <= newLevel && (!bot || oldLevel < lv)) {
                 next = i;
             }
         }
-        if (next < 0) {
+        if (next < 0 || oldLevel >= newLevel) {
             return;
         }
         boolean started = false;
@@ -647,7 +645,9 @@ public final class ArcaneRiverSkipModule {
             started |= hasStarted(chr, areas.get(i));
             unfinished |= !getSkippable(chr, areas.get(i)).isEmpty();
         }
-        if (!started || !unfinished || hasStarted(chr, areas.get(next))) {
+        // players get the new area's skip as soon as they can enter it, also when they finished or skipped the areas
+        // before it; bots only while still on an earlier area's story
+        if (!started || bot && !unfinished || hasStarted(chr, areas.get(next))) {
             return; // not on the region's story, done with it, or already on the new area's story
         }
         // once per area (a rebirth or a second level up to the same level doesn't ask again)

@@ -104,6 +104,7 @@ public class EquipItemInfo {
     private boolean timeLimited;
     private boolean tutorial;
     private boolean undecomposable; // Character.wz info/undecomposable (dat part version 23)
+    private boolean unchangeable; // Character.wz info/unchangeable (dat part version 26)
 
     /** The data's upgrade slots (Character.wz info/tuc), without the GMS slot bonus; see {@link #getFreshTuc()} */
     public short getTuc() {
@@ -180,6 +181,15 @@ public class EquipItemInfo {
 
     public void setUndecomposable(boolean undecomposable) {
         this.undecomposable = undecomposable;
+    }
+
+    /** The client never lets it be taken off or put on by hand: Zero's weapons, Angelic Buster's Soul Rings. */
+    public boolean isUnchangeable() {
+        return unchangeable;
+    }
+
+    public void setUnchangeable(boolean unchangeable) {
+        this.unchangeable = unchangeable;
     }
 
     /**

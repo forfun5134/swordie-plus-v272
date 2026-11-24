@@ -1,4 +1,5 @@
-# Slot coupons (SlotCoupons): the item, the tab it widens (EQUIP, CONSUME, INSTALL, ETC or STORAGE) and by how many slots.
+# Slot coupons (SlotCoupons): the item, the tab it widens (EQUIP, CONSUME, INSTALL, ETC, STORAGE, or SELECT
+# for one the player picks) and by how many slots (0: to the tab's maximum).
 item	tab	slots	note
 2430951	EQUIP	8	Equip Tab 8-slot Coupon
 2430952	CONSUME	8	Use Tab 8-slot Coupon
@@ -9,3 +10,5 @@ item	tab	slots	note
 2430966	INSTALL	4	Set-up Tab 4-slot Coupon
 2430967	ETC	4	Etc. Tab 4-slot Coupon
 2434257	STORAGE	4	Storage Room 4-slot Coupon
+2638849	SELECT	0	Max Slot Selector Coupon (from Kenny, FunStuff cf29552b)
+2639827	SELECT	0	Max Slot Selector Coupon

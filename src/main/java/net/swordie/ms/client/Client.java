@@ -230,12 +230,16 @@ public class Client extends NettyClient {
 
 	/**
 	 * The v271 login knows only the first 10 bytes of the machine id (CHECK_SPW_REQUEST's hwid string); a shorter
-	 * stored id is compared as a prefix of the game connection's 16 bytes.
+	 * stored id is compared as a prefix of the game connection's 16 bytes. An empty stored id is one the login couldn't
+	 * know (a macOS client sends no hwid): any id passes and the caller's IP check stands alone.
 	 */
 	public boolean hasCorrectMachineID(byte[] machineID) {
 		byte[] own = getMachineID();
 		if (own == null || machineID == null) {
 			return own == machineID;
+		}
+		if (own.length == 0) {
+			return true;
 		}
 		if (own.length > 0 && own.length < machineID.length) {
 			return Arrays.equals(own, 0, own.length, machineID, 0, own.length);

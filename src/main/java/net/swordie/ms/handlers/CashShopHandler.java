@@ -44,6 +44,7 @@ import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.world.shop.cashshop.CashItemInfo;
 import net.swordie.ms.world.shop.cashshop.CashShop;
 import net.swordie.ms.world.shop.cashshop.HeroicCatalog;
+import net.swordie.ms.world.shop.cashshop.StyleBoxRates;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -1036,20 +1037,22 @@ public class CashShopHandler {
         var trunk = chr.getAccount().getTrunk();
         var item = trunk.getLockerItemBySn(id);
 
-        if (item == null) {
-            chr.boxMessage("Could not find that item.");
-            chr.write(CCashShop.queryCashResult(chr));
-            return;
-        }
-        CashItemInfo got = rollSurpriseItem(chr, item);
+        CashItemInfo got = opensInLocker(item) && (item.getQuantity() == 1 || !trunk.isFullLocker())
+                ? rollSurpriseItem(chr, item) : null;
         if (got == null) {
             chr.write(CCashShop.surpriseItemFailed());
+            chr.write(CCashShop.releaseRequestLock());
             return;
         }
-        trunk.addCashItem(got);
         int left = item.getQuantity() - 1;
         trunk.removeQuantity(item, 1);
+        trunk.addCashItem(got);
         chr.write(CCashShop.surpriseItemOpened(item, got, left));
+    }
+
+    private static boolean opensInLocker(CashItemInfo box) {
+        return box != null && box.getQuantity() > 0
+                && (box.getItem().getDateExpire() == null || !box.getItem().getDateExpire().isExpired());
     }
 
     /** A new item from the box's pool (Surprise Style Box, Wonderberry), or null for other items or an empty pool. */
@@ -1057,6 +1060,14 @@ public class CashShopHandler {
         if (WonderPets.isWonderberry(box.getItemId())) {
             int petId = WonderPets.rollWonderberryPet();
             return petId == 0 ? null : CashItemInfo.fromNewItem(chr, petId, 1);
+        }
+        if (StyleBoxRates.has(box.getItemId())) {
+            int rewardId = StyleBoxRates.roll(box.getItemId());
+            if (rewardId == 0 || ItemData.getItemDeepCopy(rewardId) == null) {
+                log.warn("Style box {} rolled an item the data doesn't have: {}", box.getItemId(), rewardId);
+                return null;
+            }
+            return CashItemInfo.fromNewItem(chr, rewardId, 1);
         }
         if (box.getItemId() != ItemConstants.SURPRISE_STYLE_BOX) {
             return null;
@@ -1069,36 +1080,48 @@ public class CashShopHandler {
     /** Use 1 / Use All on a Cash Inventory box: opens up to the asked count from each locker stack. */
     private static void handleUseLockerItems(Client c, InPacket inPacket, Char chr, Trunk trunk) {
         boolean fromCashInventory = inPacket.decodeByte() != 0;
-        inPacket.decodeInt(); // item id
+        int boxId = inPacket.decodeInt();
         int n = inPacket.decodeInt();
         var mode = fromCashInventory ? WvsContext.GachaponWindowMode.CASH_INVENTORY
                 : WvsContext.GachaponWindowMode.CASH_SHOP;
+        List<CashItemInfo> got = new ArrayList<>();
         for (int i = 0; i < n && inPacket.getUnreadAmount() >= 16; i++) {
             long sn = inPacket.decodeLong();
             inPacket.decodeInt();
             int count = inPacket.decodeInt();
             CashItemInfo box = trunk.getLockerItemBySn(sn);
-            if (box == null) {
+            if (!opensInLocker(box) || count <= 0 || box.getItemId() != boxId) {
                 continue;
             }
-            List<CashItemInfo> got = new ArrayList<>();
-            int open = Math.min(Math.max(1, count), box.getQuantity());
+            int open = Math.min(count, box.getQuantity());
+            int free = Math.max(0, GameConstants.MAX_LOCKER_SIZE - trunk.getLocker().size());
+            if (open != box.getQuantity() || open > free + 1) {
+                open = Math.min(open, free);
+            }
+            List<CashItemInfo> rolled = new ArrayList<>();
             for (int j = 0; j < open; j++) {
                 CashItemInfo item = rollSurpriseItem(chr, box);
                 if (item == null) {
                     break;
                 }
-                trunk.addCashItem(item);
-                got.add(item);
+                rolled.add(item);
             }
-            if (got.isEmpty()) {
-                break;
+            if (!rolled.isEmpty()) {
+                if (rolled.size() > free && rolled.size() != box.getQuantity()) {
+                    rolled.removeLast(); // a failed roll kept the stack's locker slot occupied
+                }
+                if (!rolled.isEmpty()) {
+                    trunk.removeQuantity(box, rolled.size());
+                    rolled.forEach(trunk::addCashItem);
+                    got.addAll(rolled);
+                }
             }
-            trunk.removeQuantity(box, got.size());
+        }
+        if (!got.isEmpty()) {
             // locker and request lock before the result, which opens the reveal window (modal) with its own Use buttons
             c.write(CCashShop.loadLockerDone(chr.getAccount()));
             c.write(CCashShop.releaseRequestLock());
-            c.write(WvsContext.cashGachaponResult(mode, box.getItemId(),
+            c.write(WvsContext.cashGachaponResult(mode, boxId,
                     got.stream().map(CashItemInfo::getItem).toList()));
             return;
         }

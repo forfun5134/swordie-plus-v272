@@ -10,7 +10,7 @@ sm.setSpeakerID(3003146)
 
 
 def skip_level(a):
-    # players skip an area once they've outleveled it (the next area's level)
+    # an area can be skipped from the level that enters it
     if hasattr(ArcaneRiverSkipModule, "getSkipLevel"):
         return ArcaneRiverSkipModule.getSkipLevel(chr, a)
     return a.getLevel()

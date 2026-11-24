@@ -3340,12 +3340,17 @@ public class AdminCommands {
                 return;
             }
             if (args.length < 4) {
-                chr.chatMessage("Usage: !guildstat <level> <ggp> <igp>");
+                chr.chatMessage("Usage: !guildstat <level> <ggp> <igp> [noblesse sp]");
                 return;
             }
             guild.setLevel(Integer.parseInt(args[1]));
             guild.setGgp(Integer.parseInt(args[2]));
             gm.setIgp(Integer.parseInt(args[3]));
+            if (args.length > 4) {
+                guild.setNoblesseSp(Integer.parseInt(args[4]));
+                chr.write(WvsContext.guildResult(
+                        net.swordie.ms.client.guild.result.GuildResult.battleSkillOpen(guild)));
+            }
             guild.syncLevelSkills(true);
             guild.updateToMembers();
         }

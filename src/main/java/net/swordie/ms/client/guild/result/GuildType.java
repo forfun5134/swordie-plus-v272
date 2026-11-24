@@ -125,8 +125,12 @@ public enum GuildType {
     /** v271 53 in v272: no client case, the generic guild error. */
     private static final int V272_NO_CASE = 76;
     private static final int V272_JOINED = 36;
-    /** v272 case 72: the join settings changed (see GuildResult.joinSettingsDone). */
-    public static final int V272_JOIN_SETTINGS_DONE = 72;
+    /**
+     * v272 123 (v271 100, v265 SetAdmission_Done): the join settings changed (see GuildResult.joinSettingsDone). The
+     * client's switch goes through a byte table (0x1460aeaec): 123 reaches case label 0x48, while 72 reaches label
+     * 0x28, "'%s' is taking care of another invitation."
+     */
+    public static final int V272_JOIN_SETTINGS_DONE = 123;
 
     private final int val;
 

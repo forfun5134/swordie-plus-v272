@@ -436,6 +436,9 @@ public class UpgradeFinder {
                 continue;
             }
             Equip current = equippedAt(chr, part);
+            if (isFixedInPlace(current)) {
+                continue;
+            }
             Stats before = scorer.stats(current);
             double beforeScore = scorer.score(before);
             if (ItemConstants.isOverall(e.getItemId())) {
@@ -595,6 +598,12 @@ public class UpgradeFinder {
         return s;
     }
 
+    /** Worn gear the game never lets come off (Character.wz info/unchangeable): Angelic Buster's Soul Ring. */
+    public static boolean isFixedInPlace(Equip worn) {
+        var info = worn == null ? null : ItemData.getEquipInfoById(worn.getItemId());
+        return info != null && info.isUnchangeable();
+    }
+
     private static boolean isGearSlot(int part) {
         for (int slot : GEAR_SLOTS) {
             if (slot == part) {
@@ -739,6 +748,9 @@ public class UpgradeFinder {
                     continue;
                 }
                 Equip worn = equippedAt(chr, part);
+                if (isFixedInPlace(worn)) {
+                    continue;
+                }
                 if (unique && chr.getEquippedInventory().getItems().stream()
                         .anyMatch(w -> w.getItemId() == e.getItemId() && w != worn)) {
                     continue; // only the worn copy's slot could take it
