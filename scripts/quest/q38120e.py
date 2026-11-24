@@ -7,5 +7,8 @@ if sm.hasQuest(parentID):
     sm.setBoxChat()
     sm.sendNext("Heading out, are ya? Can't say I'm surprised. Folks like you never stay put for long.")
     sm.sendNext("You've done right by Hotel Arcus. The door's always open, so don't be a stranger.")
-    sm.completeQuest(parentID)
+    if not sm.canHold(1713001):
+        sm.sendSayOkay("Make room in your Equip inventory first, so I can hand you your Sacred Symbol: Arcus.")
+    else:
+        sm.completeQuest(parentID)
 sm.dispose()

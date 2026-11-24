@@ -22,6 +22,11 @@ import java.util.function.Supplier;
  */
 public final class ExpCouponBoxes {
     private static final long DAY_MILLIS = 86_400_000L;
+    /** The item's box state: the claim period above the low byte, the claim count in it. */
+    private static final int CLAIM_BITS = 8;
+    private static final long CLAIM_MASK = (1L << CLAIM_BITS) - 1;
+    /** Weekly boxes refill on Monday at this game time. */
+    private static final LocalTime WEEKLY_REFILL = LocalTime.of(10, 0);
 
     private enum Schedule { ONCE, DAILY, WEEKLY }
 
@@ -64,9 +69,9 @@ public final class ExpCouponBoxes {
         }
 
         long previousState = item.getExpCouponBoxState();
-        int claims = (int) (previousState & 0xff);
+        int claims = (int) (previousState & CLAIM_MASK);
         long period = claimPeriod(now, box.schedule() == Schedule.WEEKLY);
-        if (box.schedule() != Schedule.ONCE && previousState != 0 && previousState >>> 8 >= period) {
+        if (box.schedule() != Schedule.ONCE && previousState != 0 && previousState >>> CLAIM_BITS >= period) {
             return box.schedule() == Schedule.WEEKLY
                     ? "This box refills Monday at 10 AM (game time)."
                     : "You've already opened this box today.";
@@ -91,7 +96,7 @@ public final class ExpCouponBoxes {
         } else if (claims + 1 >= box.claims()) {
             chr.consumeItem(item, 1);
         } else {
-            item.setExpCouponBoxState((period << 8) | (claims + 1));
+            item.setExpCouponBoxState((period << CLAIM_BITS) | (claims + 1));
         }
         reward.setQuantity(box.quantity());
         chr.addItemToInventory(reward);
@@ -104,7 +109,7 @@ public final class ExpCouponBoxes {
             return now.toLocalDate().toEpochDay();
         }
         var monday = now.toLocalDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        if (now.isBefore(monday.atTime(LocalTime.of(10, 0)))) {
+        if (now.isBefore(monday.atTime(WEEKLY_REFILL))) {
             monday = monday.minusWeeks(1);
         }
         return monday.toEpochDay();

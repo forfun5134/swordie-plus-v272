@@ -110,7 +110,11 @@ public final class LoginContextPackets {
             }
             case BEFORE_TRUNK_DLG -> chr.write(flagList682());
             case BEFORE_EXTRA_SYSTEM_RESULT -> chr.write(mode539());
-            case AFTER_FIRST_PING_CHECK -> chr.write(localInt1664());
+            case AFTER_FIRST_PING_CHECK -> {
+                // GMS: the vessel (voyage info type 12) right before this packet, after the first ping check
+                chr.getVessel().updateToChar(chr);
+                chr.write(localInt1664());
+            }
         }
         GmsLoginTables.packets(slot).forEach(chr::write);
     }

@@ -23,6 +23,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntPredicate;
+import java.util.function.IntSupplier;
+import java.util.function.ToIntFunction;
 
 /**
  * The job story choice a new character gets first (UI.wz StoryUI.img/tutoskipUI, AskStoryUI):
@@ -412,7 +415,7 @@ public final class StorySkipModule {
         }
         int job = chr.getJob();
         int subJob = chr.getSubJob();
-        java.util.function.IntPredicate confirm = finalJob -> confirmJob(sm, finalJob);
+        IntPredicate confirm = finalJob -> confirmJob(sm, finalJob);
         if (isExplorerBeginner(job, subJob)) {
             return pickExplorerJob(() -> sm.sendAskStoryUI(UI + 2, STORY_UI_KEY, STORY_UI_TYPE),
                     screen -> askCards(sm, screen), confirm);
@@ -498,9 +501,9 @@ public final class StorySkipModule {
      *
      * @return the chosen final job
      */
-    static int pickExplorerJob(java.util.function.IntSupplier askClass,
-                               java.util.function.ToIntFunction<int[]> askJob,
-                               java.util.function.IntPredicate confirm) {
+    static int pickExplorerJob(IntSupplier askClass,
+                               ToIntFunction<int[]> askJob,
+                               IntPredicate confirm) {
         while (true) {
             int a = askClass.getAsInt();
             if (a < FIRST_CARD || a >= FIRST_CARD + EXPLORER_JOBS.length) {

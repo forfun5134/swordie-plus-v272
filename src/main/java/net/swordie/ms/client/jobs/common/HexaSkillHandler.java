@@ -79,7 +79,7 @@ public class HexaSkillHandler implements ICommonSkillHandler {
     private static final String FATE_SHUFFLE_KEY = String.valueOf(PHANTOM_FATE_SHUFFLE);
 
     private static final int MS_PER_SECOND = 1000;
-    private static final int HECATE_PARTICLE_ATTACKS_END = 1;
+    private static final int HECATE_LAST_HIT_VARIANT = 2; // hardcode-ok: GMS logs, 5412 bursts end with 0, 1 or 2, each a third
     private static final int DUSK_RANGE = 500;
     private static final int DUSK_EFFECT_LEVEL = 1;
     private static final int AFTERIMAGE = 400001065;
@@ -261,6 +261,7 @@ public class HexaSkillHandler implements ICommonSkillHandler {
         }
         SecondAtomInfo sai = particle.getSecondAtomInfos().get(0);
         int bullets = Math.max(1, hecate.getValue(bulletCount, Math.max(1, chr.getSkillLevel(SOL_HECATE))));
+        int hitVariant = Util.getRandom(HECATE_LAST_HIT_VARIANT);
         List<SecondAtom> atoms = new ArrayList<>();
         for (int i = 0; i < bullets; i++) {
             int rotation = Util.getRandom(spread.randRotate()) - spread.randRotate() / 2;
@@ -269,7 +270,7 @@ public class HexaSkillHandler implements ICommonSkillHandler {
                     sai.getExpire(), rotation, sai.getAttackableCount(), particleSpot(at, spread), sai.getCustomList());
             atom.setFirstAngleStart(spread.followAngle());
             atoms.add(atom.special().inGroupOf(atoms.isEmpty() ? atom.getObjectId() : atoms.get(0).getObjectId(),
-                    HECATE_PARTICLE_ATTACKS_END));
+                    hitVariant));
         }
         chr.spawnSecondAtoms(atoms);
     }
@@ -412,7 +413,7 @@ public class HexaSkillHandler implements ICommonSkillHandler {
         return true;
     }
 
-    /** Styx's wave binds every mob it hits for the bind skill's time. */
+    /** Styx's wave binds every mob it hits for the bind skill's time; a bound mob then resists Styx for subTime. */
     private void hecateBind(AttackInfo attackInfo) {
         SkillInfo si = SkillData.getSkillInfoById(SOL_HECATE_STYX_BIND);
         if (si == null || attackInfo.mobAttackInfo == null || attackInfo.mobAttackInfo.isEmpty()) {
@@ -422,6 +423,7 @@ public class HexaSkillHandler implements ICommonSkillHandler {
         o.nOption = 1;
         o.rOption = SOL_HECATE_STYX_BIND;
         o.tOption = si.getValue(time, Math.max(1, attackInfo.slv));
+        o.mobStunSkillCooldown = si.getValue(subTime, Math.max(1, attackInfo.slv)) * MS_PER_SECOND;
         DebuffUtil.applyDebuffOnMobs(chr, MobStat.Freeze, o, attackInfo.getMobIds());
     }
 

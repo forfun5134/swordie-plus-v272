@@ -38,8 +38,9 @@ public final class HeroicRules {
     public enum Enhancement { SLOT_SCROLL, HAMMER, BONUS_POTENTIAL, REGULAR_POTENTIAL, STAR_FORCE, FLAME }
     public static boolean allowsEnhancement(WorldType type, Enhancement action) {
         return type != WorldType.Reboot || switch (action) {
-            case REGULAR_POTENTIAL, STAR_FORCE, FLAME -> true;
-            case SLOT_SCROLL, HAMMER, BONUS_POTENTIAL -> false;
+            // GMS Heroic worlds have Bonus Potential (cubes from play and the meso reset), not NX-bought cubes
+            case REGULAR_POTENTIAL, BONUS_POTENTIAL, STAR_FORCE, FLAME -> true;
+            case SLOT_SCROLL, HAMMER -> false;
         };
     }
 

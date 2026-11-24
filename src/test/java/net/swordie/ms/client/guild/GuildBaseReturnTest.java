@@ -26,6 +26,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.swordie.ms.connection.packet.field.FieldPacket;
+import net.swordie.ms.connection.packet.PacketBytes;
+import java.util.Arrays;
 
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.mock;
@@ -56,6 +59,7 @@ public class GuildBaseReturnTest {
     private Char chr;
     private Portal arrivedAt;
     private int disposes;
+    private int sentBeforeWarp = -1;
     private Guild guild = new Guild(true);
     private final List<String> chat = new ArrayList<>();
 
@@ -97,6 +101,7 @@ public class GuildBaseReturnTest {
             @Override
             public void warp(Field toField, Portal portal, boolean characterData) {
                 arrivedAt = portal;
+                sentBeforeWarp = sent.size();
                 setField(toField);
             }
 
@@ -167,6 +172,29 @@ public class GuildBaseReturnTest {
         assertEquals(HENESYS, chr.getFieldID());
     }
 
+    /** 1111-night 2234 Channel 1.txt 23:50:17.488: out00 completes quest 26010 (01 9A650000 02 FILETIME), then warps. */
+    @Test
+    public void theExitCompletesTheReturnRecordBeforeTheWarp() {
+        enterFrom(HENESYS);
+        sent.clear();
+        useExitPortal();
+        assertEquals(1, sent.size());
+        assertEquals(1, sentBeforeWarp);
+        String body = PacketBytes.hex(sent.get(0)).replace(" ", "").substring(4);
+        assertEquals("quest 26010, completed, then the time", 2 * 14, body.length());
+        assertEquals("019A65000002", body.substring(0, 12));
+        assertEquals(String.valueOf(HENESYS), chr.getQuestManager().getHiddenRecord(RETURN_RECORD));
+    }
+
+    @Test
+    public void theWayToTopOfTheHillCompletesItToo() {
+        chr.setField(fields.get(GameConstants.GUILD_BASE));
+        useExitPortal();
+        assertEquals(TOWN, chr.getFieldID());
+        assertEquals(1, sentBeforeWarp);
+        assertEquals("019A65000002", PacketBytes.hex(sent.get(0)).replace(" ", "").substring(4, 16));
+    }
+
     @Test
     public void theButtonInsideGoesBackToThatMap() {
         enterFrom(HENESYS);
@@ -226,9 +254,9 @@ public class GuildBaseReturnTest {
         assertEquals(String.valueOf(HENESYS), chr.getQuestManager().getHiddenRecord(RETURN_RECORD));
         assertEquals("quest 26010 map, then CLOSE_UI 1257", 2, sent.size());
         OutPacket close = sent.get(1);
-        assertEquals(net.swordie.ms.connection.packet.field.FieldPacket.closeUI(1257).getHeader(), close.getHeader());
+        assertEquals(FieldPacket.closeUI(GuildBaseReturn.GUILD_WINDOW).getHeader(), close.getHeader());
         byte[] data = close.getData();
-        assertArrayEquals(new byte[]{(byte) 0xE9, 0x04, 0, 0}, java.util.Arrays.copyOfRange(data, data.length - 4, data.length));
+        assertArrayEquals(new byte[]{(byte) 0xE9, 0x04, 0, 0}, Arrays.copyOfRange(data, data.length - 4, data.length));
     }
 
     @Test

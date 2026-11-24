@@ -12,7 +12,6 @@ import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.Reactor;
 import net.swordie.ms.life.drop.Drop;
 import net.swordie.ms.life.mob.Mob;
-import net.swordie.ms.life.mob.skill.MobCastingBarSkill;
 import net.swordie.ms.life.mob.skill.MobSkillID;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.world.field.Field;
@@ -172,11 +171,9 @@ public class ZakumInstanceHelper extends InstanceHelper {
                         body.addBlockedSkill(body.getSkillByMobSkillInfo(201, 162)); // Fire
                         body.addBlockedSkill(body.getSkillByMobSkillInfo(170, 1)); // Teleport, only done via attack
                     });
-            // Stop cast bars
             new HashSet<>(field.getMobs()).stream()
                     .filter(m -> MobConstants.isZakumArmRegen(m.getTemplateId()))
                     .forEach(m -> {
-                        field.broadcastPacket(MobPool.castingBarSkill(m.getObjectId(), MobCastingBarSkill.end(false, 0, MobSkillID.CastingBar.getVal(), 13, 0)));
                         field.removeLife(m);
                         resetBodySuspend(field);
                     });

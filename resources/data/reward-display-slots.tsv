@@ -1,0 +1,292 @@
+# Client build 26758903 (v272.3). Written by tools/reward-display/extract.jsh from UI.wz; do not edit by hand.
+# HyperStepup3 has ten rows with text 20 although its rewardLayer has no layer:20 (the client draws no picture there); count_shown is the Winter itemCountPos rule, and false for the three Winter tooltips.
+window	kind	path	level	qrex_key	client_item	client_text	count_shown
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/0/reward/0	0		2439178	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/0/reward/1	0		2433444	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/0/reward/2	0		2637177	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/0/reward/3	0		2634979	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/0/reward/4	0		2632789	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/1/reward/0	200	1	1712001	Lv.10	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/1/reward/1	200	2	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/1/reward/2	200	3	2439429	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/1/reward/3	200	4	2637998	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/1/burningReward/0	200	1	1712001	Lv.10	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/1/burningReward/1	200	2	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/1/burningReward/2	200	3	2439429	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/1/burningReward/3	200	4	2637998	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/2/reward/0	210	101	1712002	Lv.10	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/2/reward/1	210	102	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/2/reward/2	210	103	2632823	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/2/reward/3	210	104	2710041	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/2/burningReward/0	210	101	1712002	Lv.10	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/2/burningReward/1	210	102	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/2/burningReward/2	210	103	2632823	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/2/burningReward/3	210	104	2710041	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/3/reward/0	215	151	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/3/reward/1	215	152	2048768	100	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/3/burningReward/0	215	151	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/3/burningReward/1	215	152	2048768	100	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/4/reward/0	220	201	1712003	Lv.10	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/4/reward/1	220	202	2832263	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/4/burningReward/0	220	201	1712003	Lv.10	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/4/burningReward/1	220	202	2832263	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/5/reward/0	225	251	1712004	Lv.10	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/5/reward/1	225	252	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/5/reward/2	225	253	2637170	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/5/burningReward/0	225	251	1712004	Lv.10	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/5/burningReward/1	225	252	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/5/burningReward/2	225	253	2637170	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/6/reward/0	230	301	1712005	Lv.10	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/6/reward/1	230	302	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/6/reward/2	230	303	2634983	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/6/reward/3	230	304	2637167	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/6/burningReward/0	230	301	1712005	Lv.10	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/6/burningReward/1	230	302	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/6/burningReward/2	230	303	2634983	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/6/burningReward/3	230	304	2637167	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/7/reward/0	235	351	1712006	Lv.10	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/7/reward/1	235	352	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/7/reward/2	235	353	2630437	400	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/7/burningReward/0	235	351	1712006	Lv.10	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/7/burningReward/1	235	352	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/7/burningReward/2	235	353	2630437	400	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/8/reward/0	240	401	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/8/reward/1	240	402	2634982	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/8/burningReward/0	240	401	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/9/reward/0	245	451	2630437	400	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/9/reward/1	245	452	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/9/burningReward/0	245	451	2630437	400	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/9/burningReward/1	245	452	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/10/reward/0	250	501	2630437	400	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/10/reward/1	250	502	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/10/burningReward/0	250	501	2630437	400	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/10/burningReward/1	250	502	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/11/reward/0	255	551	2630437	400	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/11/reward/1	255	552	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/11/burningReward/0	255	551	2630437	400	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/11/burningReward/1	255	552	2631527	40	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/12/reward/0	260	603	1713000	Lv.5	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/12/reward/1	260	601	2636375	100	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/12/reward/2	260	602	1143407	1	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/12/burningReward/0	260	603	1713000	Lv.5	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/12/burningReward/1	260	601	2636375	100	1
+HyperStepup	HYPER	UI/UIWindowEvent.img/HyperStepup/step/12/burningReward/2	260	602	1143407	1	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/0/reward/0	0		2439178	1	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/0/reward/1	0		2433444	1	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/0/reward/2	0		2637177	1	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/0/reward/3	0		2634979	1	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/0/reward/4	0		2632789	1	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/1/reward/0	200		1712001	Lv.7	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/1/reward/1	200		2436078	100	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/1/burningReward/0	200		1712001	Lv.10	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/1/burningReward/1	200		2436078	200	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/1/burningReward/2	200		2439429	1	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/1/burningReward/3	200		2637998	1	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/2/reward/0	210		1712002	Lv.7	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/2/reward/1	210		2436078	100	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/2/burningReward/0	210		1712002	Lv.10	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/2/burningReward/1	210		2436078	200	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/2/burningReward/2	210		2632823	1	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/2/burningReward/3	210		2710041	50	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/3/reward/0	215		2436078	100	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/3/burningReward/0	215		2436078	200	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/3/burningReward/1	215		2048768	100	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/4/reward/0	220		1712003	Lv.7	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/4/reward/1	220		2637922	1	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/4/burningReward/0	220		1712003	Lv.10	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/4/burningReward/1	220		2637922	1	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/5/reward/0	225		1712004	Lv.7	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/5/reward/1	225		2436078	100	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/5/burningReward/0	225		1712004	Lv.10	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/5/burningReward/1	225		2436078	200	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/5/burningReward/2	225		2435925	1	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/6/reward/0	230		1712005	Lv.7	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/6/reward/1	230		2436078	100	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/6/reward/2	230		2634983	1	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/6/burningReward/0	230		1712005	Lv.10	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/6/burningReward/1	230		2436078	200	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/6/burningReward/2	230		2634983	1	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/6/burningReward/3	230		2637167	1	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/7/reward/0	235		1712006	Lv.7	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/7/reward/1	235		2631527	5	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/7/reward/2	235		2630437	150	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/7/burningReward/0	235		1712006	Lv.10	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/7/burningReward/1	235		2631527	10	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/7/burningReward/2	235		2630437	250	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/8/reward/0	240		2631527	5	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/8/reward/1	240		2634982	1	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/8/burningReward/0	240		2631527	10	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/8/burningReward/1	240		2634982	1	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/9/reward/0	245		2631527	5	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/9/reward/1	245		2630437	150	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/9/burningReward/0	245		2631527	10	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/9/burningReward/1	245		2630437	250	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/10/reward/0	250		2631527	5	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/10/reward/1	250		2630437	150	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/10/burningReward/0	250		2631527	10	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/10/burningReward/1	250		2630437	250	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/11/reward/0	255		2631527	5	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/11/reward/1	255		2630437	150	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/11/burningReward/0	255		2631527	10	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/11/burningReward/1	255		2630437	250	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/12/reward/0	260		2636375	100	1
+HyperStepup2	HYPER	UI/UIWindowEvent.img/HyperStepup2/step/12/reward/1	260		1143308	1	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/0/reward/0	0		2439178	1	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/0/reward/1	0		2433444	1	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/0/reward/2	0		2637177	1	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/0/reward/3	0		2634979	1	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/0/reward/4	0		2632789	1	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/1/reward/0	200		1712001	Lv.7	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/1/reward/1	200		2631527	20	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/1/reward/2	200		2439429	1	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/2/reward/0	210		1712002	Lv.7	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/2/reward/1	210		2631527	20	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/3/reward/0	215		2631527	20	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/4/reward/0	220		1712003	Lv.7	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/4/reward/1	220		2637922	1	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/5/reward/0	225		1712004	Lv.7	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/5/reward/1	225		2631527	20	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/6/reward/0	230		1712005	Lv.7	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/6/reward/1	230		2631527	20	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/6/reward/2	230		2634983	1	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/7/reward/0	235		1712006	Lv.7	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/7/reward/1	235		2631527	20	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/7/reward/2	235		2630437	150	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/8/reward/0	240		2631527	20	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/8/reward/1	240		2634982	1	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/9/reward/0	245		2631527	20	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/9/reward/1	245		2630437	150	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/10/reward/0	250		2631527	20	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/10/reward/1	250		2630437	150	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/11/reward/0	255		2631527	20	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/11/reward/1	255		2630437	150	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/12/reward/0	260		2636375	100	1
+HyperStepup3	HYPER	UI/UIWindowEvent.img/HyperStepup3/step/12/reward/1	260		1713000	Lv.5	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/0/reward/0	0		2439178	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/0/reward/1	0		2433444	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/0/reward/2	0		2637177	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/0/reward/3	0		2634979	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/0/reward/4	0		2632789	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/1/reward/0	200	1	1712001	Lv.10	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/1/reward/1	200	2	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/1/reward/2	200	3	2439429	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/1/reward/3	200	4	2637998	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/1/burningReward/0	200	1	1712001	Lv.10	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/1/burningReward/1	200	2	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/1/burningReward/2	200	3	2439429	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/1/burningReward/3	200	4	2637998	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/2/reward/0	210	101	1712002	Lv.10	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/2/reward/1	210	102	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/2/reward/2	210	103	2632823	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/2/reward/3	210	104	2710041	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/2/burningReward/0	210	101	1712002	Lv.10	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/2/burningReward/1	210	102	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/2/burningReward/2	210	103	2632823	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/2/burningReward/3	210	104	2710041	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/3/reward/0	215	151	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/3/reward/1	215	152	2048768	100	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/3/burningReward/0	215	151	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/3/burningReward/1	215	152	2048768	100	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/4/reward/0	220	201	1712003	Lv.10	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/4/reward/1	220	202	2832263	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/4/burningReward/0	220	201	1712003	Lv.10	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/4/burningReward/1	220	202	2832263	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/5/reward/0	225	251	1712004	Lv.10	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/5/reward/1	225	252	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/5/reward/2	225	253	2637170	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/5/burningReward/0	225	251	1712004	Lv.10	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/5/burningReward/1	225	252	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/5/burningReward/2	225	253	2637170	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/6/reward/0	230	301	1712005	Lv.10	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/6/reward/1	230	302	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/6/reward/2	230	303	2634983	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/6/reward/3	230	304	2637167	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/6/burningReward/0	230	301	1712005	Lv.10	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/6/burningReward/1	230	302	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/6/burningReward/2	230	303	2634983	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/6/burningReward/3	230	304	2637167	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/7/reward/0	235	351	1712006	Lv.10	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/7/reward/1	235	352	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/7/reward/2	235	353	2630437	400	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/7/burningReward/0	235	351	1712006	Lv.10	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/7/burningReward/1	235	352	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/7/burningReward/2	235	353	2630437	400	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/8/reward/0	240	401	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/8/reward/1	240	402	2634982	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/8/burningReward/0	240	401	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/9/reward/0	245	451	2630437	400	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/9/reward/1	245	452	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/9/burningReward/0	245	451	2630437	400	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/9/burningReward/1	245	452	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/10/reward/0	250	501	2630437	400	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/10/reward/1	250	502	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/10/burningReward/0	250	501	2630437	400	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/10/burningReward/1	250	502	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/11/reward/0	255	551	2630437	400	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/11/reward/1	255	552	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/11/burningReward/0	255	551	2630437	400	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/11/burningReward/1	255	552	2631527	40	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/12/reward/0	260	603	1713000	Lv.5	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/12/reward/1	260	601	2636375	100	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/12/reward/2	260	602	1143407	1	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/12/burningReward/0	260	603	1713000	Lv.5	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/12/burningReward/1	260	601	2636375	100	1
+QuanahBurning	HYPER	UI/UIWindowEvent.img/QuanahBurning/step/12/burningReward/2	260	602	1143407	1	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/1/reward/0	261	611	2637338	1	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/2/reward/0	262	621	4009548	20	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/3/reward/0	263	631	2637338	1	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/4/reward/0	264	641	4009548	20	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/5/reward/0	265	651	2639960	Lv.5	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/6/reward/0	266	661	2637338	2	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/7/reward/0	267	671	4009548	30	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/8/reward/0	268	681	2637338	2	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/9/reward/0	269	691	4009548	30	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/10/reward/0	270	701	2639961	Lv.5	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/10/reward/1	270	702	2639895	1	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/11/reward/0	271	711	2637338	2	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/12/reward/0	272	721	4009548	40	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/13/reward/0	273	731	2637338	2	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/14/reward/0	274	741	4009548	40	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/15/reward/0	275	751	2832284	Lv.5	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/15/reward/1	275	752	2832286	1	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/16/reward/0	276	761	2637338	2	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/17/reward/0	277	771	4009548	60	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/18/reward/0	278	781	2637338	2	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/19/reward/0	279	791	4009548	60	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/20/reward/0	280	801	2832285	Lv.5	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/20/reward/1	280	802	2637338	2	1
+burningBeyond	BEYOND	UI/UIWindowEvent.img/burningBeyond/step/20/reward/2	280	803	2832287	1	1
+burningBeyond	ICON	UI/UIWindowEvent.img/burningBeyond/step/1/reward/0	261	611	2637338		1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot/itemslot:1	1		2450163	5	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot/itemslot:2	2		2637168	10	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot/itemslot:3	3		2638457	2	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot/itemslot:4	4		2638500	1000	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot/itemslot:5	5		2637927		0
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot/itemslot:6	6		2637168	10	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot/itemslot:7	7		2638457	2	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot/itemslot:8	8		2638500	1000	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot/itemslot:9	9		2637337		0
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot/itemslot:10	10		2637927		0
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot/itemslot:11	11		2637168	10	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot/itemslot:12	12		2638457	2	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot/itemslot:13	13		2638500	1000	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot/itemslot:14	14		2637337		0
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot/itemslot:15	15		2637928		0
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot2/itemslot:16	16		2450198		0
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot2/itemslot:17	17		2637168	10	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot2/itemslot:18	18		2433808	50	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot2/itemslot:19	19		2439869	50	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot2/itemslot:20	20		2638884		0
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot2/itemslot:21	21		2450198		0
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot2/itemslot:22	22		2637168	10	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot2/itemslot:23	23		2637464	60	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot2/itemslot:24	24		2632290	5	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot2/itemslot:25	25		2636350		0
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot2/itemslot:26	26		2637656		0
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot2/itemslot:27	27		2644100		0
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot2/itemslot:28	28		2710043	100	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot2/itemslot:29	29		2831137	20	1
+2511WinterCountDown	WINTER	UI/UIWindowEvent4.img/2511WinterCountDown/itemslot2/itemslot:30	30		2637337	2	1
+2511WinterCountDown	WINTER_TOOLTIP	UI/UIWindowEvent4.img/2511WinterCountDown/tooltip:0	31		2450163		0
+2511WinterCountDown	WINTER_TOOLTIP	UI/UIWindowEvent4.img/2511WinterCountDown/tooltip:1	32		2450198		0
+2511WinterCountDown	WINTER_TOOLTIP	UI/UIWindowEvent4.img/2511WinterCountDown/tooltip:4	33		2637927		0

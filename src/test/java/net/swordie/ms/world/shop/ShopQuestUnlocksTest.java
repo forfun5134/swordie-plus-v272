@@ -1,5 +1,6 @@
 package net.swordie.ms.world.shop;
 
+import java.util.ArrayList;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.QuestManager;
@@ -72,7 +73,7 @@ public class ShopQuestUnlocksTest {
 
     @Test
     public void herosPotionCompletedHereOffersTheElixirsAfterTheRest() {
-        List<Integer> all = new java.util.ArrayList<>(List.of(ELIXIR));
+        List<Integer> all = new ArrayList<>(List.of(ELIXIR));
         all.addAll(ELIXIRS);
         assertEquals(all, offered(collector(), character(1, 200, true)));
     }

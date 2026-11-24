@@ -53,8 +53,9 @@ public class ChatHandler {
         int emoticonId = 0;
         if ((type & 0x8) != 0) {
             // Emoticon
-            emoticonId = Integer.parseInt(msg.split(":")[1]);
-            if (!ChatEmoticons.owns(chr, emoticonId)) {
+            emoticonId = parseEmoticonId(msg);
+            if (emoticonId <= 0 || !ChatEmoticons.owns(chr, emoticonId)) {
+                emoticonId = 0;
                 type = 3;
             } else {
                 msg = "";
@@ -91,6 +92,33 @@ public class ChatHandler {
         }
     }
 
+    /** The emoticon id of an emoticon chat's ":id:" text, or 0 when the text isn't one (never throws on client text). */
+    public static int parseEmoticonId(String msg) {
+        String[] parts = msg.split(":");
+        if (parts.length < 2) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(parts[1].trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Chat line for a command that failed because of the player's input, or null when it is a real error.
+     */
+    public static String causeMessage(Throwable cause, String commandName) {
+        if (cause instanceof NumberFormatException nfe) {
+            String text = nfe.getMessage() == null ? "" : nfe.getMessage().replace("For input string: ", "");
+            return "Not a number: " + text;
+        }
+        if (cause instanceof ArrayIndexOutOfBoundsException) {
+            return "Missing arguments for " + commandName + ".";
+        }
+        return null;
+    }
+
     public static void executeAdminCommand(Client c, Char chr, String msg) {
         boolean executed = false;
         String command = msg.split(" ")[0].replace("!", "");
@@ -114,8 +142,9 @@ public class ChatHandler {
                     method.invoke(adminCommand, c.getChr(), split);
                 } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException |
                          InstantiationException e) {
-                    if (e.getCause() instanceof NumberFormatException nfe) {
-                        chr.chatMessage("Not a number: " + nfe.getMessage().replace("For input string: ", ""));
+                    String known = causeMessage(e.getCause(), "!" + command);
+                    if (known != null) {
+                        chr.chatMessage(known);
                     } else {
                         chr.chatMessage("Exception: " + e.getCause().toString());
                         log.error("ChatHandler.executeAdminCommand", e);
@@ -158,6 +187,11 @@ public class ChatHandler {
                     method.invoke(playerCommand, c.getChr(), split);
                 } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException |
                          InstantiationException e) {
+                    String known = causeMessage(e.getCause(), "@" + command);
+                    if (known != null) {
+                        chr.chatMessage(known);
+                        continue;
+                    }
                     chr.chatMessage("Something went wrong while executing the command.");
                     if (Server.DEBUG) {
                         log.error("ChatHandler.executePlayerCommand", e);

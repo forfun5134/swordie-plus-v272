@@ -1,5 +1,6 @@
 package net.swordie.ms.world.settings;
 
+import net.swordie.ms.constants.FeatureDates;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.ServerFeatures.Feature;
 import net.swordie.ms.constants.ServerFeatures.Preset;
@@ -72,6 +73,20 @@ public final class WorldFeatureStore {
 
         public long getActual() {
             return actual;
+        }
+    }
+
+    /** A save the settings' own rules refuse, about one setting. Nothing was written. */
+    public static final class SettingRefusedException extends IllegalArgumentException {
+        private final Feature feature;
+
+        public SettingRefusedException(Feature feature, String message) {
+            super(message);
+            this.feature = feature;
+        }
+
+        public Feature getFeature() {
+            return feature;
         }
     }
 
@@ -180,6 +195,12 @@ public final class WorldFeatureStore {
             next = new FeatureValues(merged);
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("World " + worldId + ": " + e.getMessage(), e);
+        }
+        if (changes.keySet().stream().anyMatch(FeatureDates.WINTER_DATES::contains)) {
+            FeatureDates.Refusal refusal = FeatureDates.winterRefusal(next);
+            if (refusal != null) {
+                throw new SettingRefusedException(refusal.feature(), refusal.message());
+            }
         }
         boolean changed = false;
         try (PreparedStatement value = con.prepareStatement("UPDATE " + VALUE_TABLE + " SET saved_value = ?, "

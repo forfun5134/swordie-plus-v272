@@ -128,6 +128,8 @@ public class AngelicBuster extends Job {
     private static final int SOUL_RESONANCE_GUARD_MS = 2000;
     public static final int INFILTRATE = 60011001;
     public static final int PINK_SOUL_RING = 1352601;
+    /** The Soul Ring of the 2nd, 3rd and 4th job (quests 25825, 25826 and 25827 hand them out). */
+    private static final int[] TIER_SOUL_RINGS = {1352602, 1352603, 1352604};
     public static final int PANTHEON_FIELD = 940011000;
 
 
@@ -168,6 +170,54 @@ public class AngelicBuster extends Job {
         chr.getEquippedInventory().addItem(secondary);
         chr.setSpToCurrentJob(5);
         chr.getAvatarData().getCharacterStat().setPosMap(PANTHEON_FIELD);
+    }
+
+    /** The advancement tier a Soul Ring belongs to (1 = Pink Soul Ring, 2-4 = the tier rings), 0 for any other item. */
+    public static int soulRingTier(int itemId) {
+        if (itemId == PINK_SOUL_RING) {
+            return 1;
+        }
+        for (int i = 0; i < TIER_SOUL_RINGS.length; i++) {
+            if (TIER_SOUL_RINGS[i] == itemId) {
+                return i + 2;
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * The Soul Ring an Angelic Buster of this job should wear instead of the worn secondary, or 0 to leave it: the
+     * worn one must be a Soul Ring of a lower tier than the job's, so another secondary or a higher ring stays.
+     */
+    public static int soulRingToWear(int jobId, int wornItemId) {
+        int wornTier = soulRingTier(wornItemId);
+        int jobTier = Math.min(JobConstants.getAdvancementTier(jobId), TIER_SOUL_RINGS.length + 1);
+        if (!JobConstants.isAngelicBuster(jobId) || wornTier == 0 || jobTier <= wornTier) {
+            return 0;
+        }
+        return TIER_SOUL_RINGS[jobTier - 2];
+    }
+
+    /**
+     * Login repair for Angelic Busters who advanced before the job advancement gave the tier's Soul Ring: swaps the
+     * worn lower tier Soul Ring for the job's, keeping its potentials. Runs once the character is in the field. Does nothing once the ring is right.
+     */
+    public static void repairSoulRing(Char chr) {
+        Item worn = chr.getEquippedItemByBodyPart(BodyPart.Shield);
+        if (worn == null) {
+            return;
+        }
+        int wanted = soulRingToWear(chr.getJob(), worn.getItemId());
+        if (wanted != 0) {
+            chr.giveNewSecondary(wanted);
+        }
+    }
+
+    /** The 2nd to 4th job swap the worn Soul Ring for the tier's, as the job advancement quests do. */
+    public static void giveTierSoulRing(Char chr, int tier) {
+        if (tier >= 2 && tier - 2 < TIER_SOUL_RINGS.length) {
+            chr.giveNewSecondary(TIER_SOUL_RINGS[tier - 2]);
+        }
     }
 
     /**

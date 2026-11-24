@@ -1,0 +1,16 @@
+# Burning-event rewards for regular (Heroic and Interactive) worlds, NX41132. Only rows whose item ids are resolved are
+# here; a milestone with an unresolved item is listed in rules.tsv <track>.withheld_milestones instead and has no rows.
+# expiry: RUN = the run's item expiry, DAYS:<n> from the claim, PERMANENT. policy: SYMBOL_LEVEL:<n> (an Arcane Symbol
+# made at that level), CHOICE (pick one of the milestone's CHOICE rows), or -.
+# Hyper Burning MAX and Burning Beyond step rewards are not here: they are v272's (BurningGifts).
+track	milestone	world_scope	item	quantity	expiry	trade	policy	status	manifest
+# Tera Blink, from a GMS Kronos (Heroic) run of 2026-11-12. start:<n> = handed out when mission n starts (the
+# item its objective uses), mission:<n> = when it completes, complete = after the last mission.
+TERA	start:1	REGULAR	2000068	1000	PERMANENT	UNTRADABLE	-	RESOLVED	T-30
+TERA	start:3	REGULAR	5002680	1	PERMANENT	WORLD	-	RESOLVED	T-31
+TERA	start:3	REGULAR	2001540	500	PERMANENT	UNTRADABLE	-	CONFLICT_RESOLVED	T-35
+TERA	start:7	REGULAR	2636880	1	PERMANENT	WORLD	-	RESOLVED	T-33
+TERA	start:13	REGULAR	1122444	1	PERMANENT	UNTRADABLE	-	RESOLVED	T-34
+TERA	start:15	REGULAR	1122445	1	PERMANENT	UNTRADABLE	-	RESOLVED	T-34
+TERA	complete	REGULAR	3019187	1	PERMANENT	WORLD	-	CONFLICT_RESOLVED	T-32
+TERA	complete	REGULAR	5010321	1	PERMANENT	WORLD	-	CONFLICT_RESOLVED	T-32

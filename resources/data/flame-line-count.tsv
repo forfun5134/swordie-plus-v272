@@ -1,0 +1,10 @@
+# Chance (%) of each number of bonus stat lines a Rebirth Flame gives an equip that is not a boss reward
+# (Character.wz info/bossReward 1 always gets 4 lines).
+# GMS 271 logs, 99 flame results on 5 such items (Chaos Horntail Necklace 39, Utgard Giantslayer Sword 40, Solid Gollux
+# Earrings 18, Pensalir Sentinel Boots 1, Superior Engraved Gollux Pendant 1): 42 / 40 / 13 / 4 results with 1-4 lines.
+# The 182 results on 16 boss reward items in the same logs all have 4 lines. The numbers are Nexon's published table.
+lines	chance	note
+1	40	GMS: 42 of 99
+2	40	GMS: 40 of 99
+3	16	GMS: 13 of 99
+4	4	GMS: 4 of 99

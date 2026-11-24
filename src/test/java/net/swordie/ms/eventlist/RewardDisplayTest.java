@@ -1,0 +1,308 @@
+package net.swordie.ms.eventlist;
+
+import net.swordie.ms.client.character.BurningRewards;
+import net.swordie.ms.client.character.BurningRewards.Reward;
+import net.swordie.ms.client.character.BurningWindows.Kind;
+import net.swordie.ms.constants.FeatureOverrides;
+import net.swordie.ms.constants.ServerFeatures.Feature;
+import net.swordie.ms.eventlist.RewardDisplay.DisplayList;
+import net.swordie.ms.eventlist.RewardDisplay.Entry;
+import net.swordie.ms.loaders.BurningEventData;
+import net.swordie.ms.loaders.RewardDisplayData;
+import net.swordie.ms.loaders.RewardDisplayData.Slot;
+import net.swordie.ms.loaders.RewardDisplayData.SlotKind;
+import net.swordie.ms.util.ResetClock;
+import net.swordie.ms.world.events.BurningEventRun;
+import net.swordie.ms.world.events.EventContext;
+import net.swordie.ms.world.events.RunDraft;
+import net.swordie.ms.world.events.RunOverrides;
+import net.swordie.ms.world.events.RunPhase;
+import net.swordie.ms.world.events.RunRewards;
+import net.swordie.ms.world.events.RunRewards.RewardValue;
+import net.swordie.ms.world.events.Track;
+import org.junit.After;
+import org.junit.Test;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+/** What the client is told to draw instead of its own UI.wz values. */
+public class RewardDisplayTest {
+    private static final String WINTER = "UI/UIWindowEvent4.img/2511WinterCountDown/";
+    private static final String EVENT = "UI/UIWindowEvent.img/";
+    private static final List<String> VALUE_NAMES = List.of("itemID", "itemCount", "tooltipItemID", "rewardID",
+            "rewardStr", "start", "end", "alertTimeStart", "alertTimeEnd");
+    private static final List<String> WINDOW_PREFIXES = List.of(WINTER, EVENT + "HyperStepup/",
+            EVENT + "HyperStepup2/", EVENT + "HyperStepup3/", EVENT + "QuanahBurning/", EVENT + "burningBeyond/");
+    private static final int HYPER_LEVEL = 215, HYPER_SLOT = 1, HYPER_KEY = 151;
+    private static final int POTION = 2000005, POTION_COUNT = 5, OTHER_ITEM = 2000006;
+    private static final int SYMBOL = 1712002, SYMBOL_LEVEL = 10;
+    private static final int BEYOND_LEVEL = 262, BEYOND_SLOT = 1;
+    private static final int COUNTED_WINTER = 4, UNCOUNTED_WINTER = 5, EDITED_COUNT = 4;
+    private static final int WORLD = 1;
+    private static final Instant START = Instant.parse("2026-11-11T14:00:00Z");
+    private static final String RUN_END_DAY = "2027-05-01T05:00:00Z";
+    private static final int PACIFIC_OFFSET_HOURS = -8;
+
+    @After
+    public void restoreZone() {
+        ResetClock.useForTest(ResetClock.DEFAULT_ZONE, Clock.systemUTC());
+    }
+
+    private static Optional<EventContext> run(Track track, Map<String, RewardValue> rewards, Instant end) {
+        BurningEventData profile = BurningEventData.load().with(RunOverrides.of(Map.of(), Map.of(), null, rewards));
+        RunDraft draft = new RunDraft("Test", Set.of(WORLD), Set.of(track), START, end,
+                end.plusSeconds(86400), end.plusSeconds(86400), "p");
+        BurningEventRun run = new BurningEventRun(1, draft, null, null, RunPhase.ACTIVE, 1, "t", START);
+        return Optional.of(new EventContext(run, profile, track, 1, 1, WORLD, START.plusSeconds(60)));
+    }
+
+    private static Optional<EventContext> run(Map<String, RewardValue> rewards, Instant end) {
+        return run(Track.HYPER_MAX, rewards, end);
+    }
+
+    private static Optional<EventContext> run(Map<String, RewardValue> rewards) {
+        return run(rewards, Instant.parse("2027-02-10T07:59:00Z"));
+    }
+
+    private static Map<Integer, RewardValue> defaultWinter() {
+        Map<Integer, RewardValue> winter = new HashMap<>();
+        for (Slot s : RewardDisplayData.slots()) {
+            if (s.kind() == SlotKind.WINTER || s.kind() == SlotKind.WINTER_TOOLTIP) {
+                winter.put(s.level(), new RewardValue(s.clientItem(),
+                        s.clientText().isEmpty() ? 1 : Integer.parseInt(s.clientText()), 0));
+            }
+        }
+        return winter;
+    }
+
+    private static Map<Integer, RewardValue> winterWith(int slot, RewardValue value) {
+        Map<Integer, RewardValue> winter = defaultWinter();
+        winter.put(slot, value);
+        return winter;
+    }
+
+    private static Slot winterSlot(int level) {
+        return RewardDisplayData.slots().stream()
+                .filter(s -> s.kind() == SlotKind.WINTER && s.level() == level).findFirst().orElseThrow();
+    }
+
+    private static Slot tooltipSlot() {
+        return RewardDisplayData.slots().stream().filter(s -> s.kind() == SlotKind.WINTER_TOOLTIP).findFirst()
+                .orElseThrow();
+    }
+
+    private static DisplayList nothingEdited() {
+        return RewardDisplay.build(Optional.empty(), defaultWinter(), WinterSchedule.CLIENT, true);
+    }
+
+    private static Entry find(DisplayList list, String path) {
+        return list.entries().stream().filter(e -> e.path().equals(path)).findFirst().orElse(null);
+    }
+
+    private static List<Slot> slotsOf(SlotKind kind, int level, int slotNumber, int span) {
+        return RewardDisplayData.slots().stream().filter(s -> s.kind() == kind && s.level() == level
+                && s.qrexKey() != RewardDisplayData.NO_KEY && s.qrexKey() % span == slotNumber).toList();
+    }
+
+    private static WinterSchedule world(int start, int dday, int end) {
+        WinterSchedule schedule = WinterSchedule.of(FeatureOverrides.worldValues(Map.of(Feature.WINTER_START, start,
+                Feature.WINTER_DDAY, dday, Feature.WINTER_END, end)));
+        assertNotNull(schedule);
+        return schedule;
+    }
+
+    @Test
+    public void noRunDefaultWinterIsEmpty() {
+        assertEquals(List.of(), nothingEdited().entries());
+    }
+
+    @Test
+    public void everyStepSlotFindsItsShippedReward() {
+        for (Slot s : RewardDisplayData.slots()) {
+            if ((s.kind() == SlotKind.HYPER || s.kind() == SlotKind.BEYOND)
+                    && s.qrexKey() != RewardDisplayData.NO_KEY) {
+                assertNotNull(s.path(), RewardDisplay.rewardOf(BurningRewards.all(), s));
+            }
+        }
+    }
+
+    @Test
+    public void editedHyperSlotGivesBothValues() {
+        Optional<EventContext> run = run(Map.of(RunRewards.key(Kind.HYPER, HYPER_LEVEL, HYPER_SLOT),
+                new RewardValue(POTION, POTION_COUNT, 0)));
+        DisplayList list = RewardDisplay.build(run, defaultWinter(), WinterSchedule.CLIENT, true);
+        List<Slot> variants = slotsOf(SlotKind.HYPER, HYPER_LEVEL, HYPER_SLOT, RewardDisplay.HYPER_KEY_BLOCK);
+        assertEquals(4, variants.size());
+        for (Slot s : variants) {
+            assertEquals(s.path(), POTION, find(list, s.path() + "/rewardID").number());
+            assertEquals(s.path(), "5", find(list, s.path() + "/rewardStr").text());
+        }
+        assertTrue(variants.stream().anyMatch(s -> s.path().contains("/reward/0")));
+        assertTrue(variants.stream().anyMatch(s -> s.path().contains("/burningReward/0")));
+        assertEquals(variants.size() * 2, list.entries().stream().filter(e -> e.path().contains("/reward")).count());
+    }
+
+    @Test
+    public void defaultRewardDifferingFromAVariantIsCorrected() {
+        Slot s = new Slot("HyperStepup", SlotKind.HYPER, EVENT + "HyperStepup/step/3/reward/0", HYPER_LEVEL, HYPER_KEY,
+                POTION, String.valueOf(POTION_COUNT), true);
+        DisplayList list = RewardDisplay.build(List.of(s), List.of(), Optional.empty(), Optional.empty(), Map.of(), null, false);
+        Reward shipped = RunRewards.shipped(Kind.HYPER, HYPER_LEVEL, HYPER_SLOT).orElseThrow();
+        assertEquals(shipped.item(), find(list, s.path() + "/rewardID").number());
+        assertEquals(String.valueOf(shipped.count()), find(list, s.path() + "/rewardStr").text());
+    }
+
+    @Test
+    public void solErdaUsesTheIcon() {
+        Optional<EventContext> run = run(Map.of(RunRewards.key(Kind.BEYOND, BEYOND_LEVEL, BEYOND_SLOT),
+                new RewardValue(0, POTION_COUNT, 0)));
+        DisplayList list = RewardDisplay.build(run, defaultWinter(), WinterSchedule.CLIENT, true);
+        Slot s = slotsOf(SlotKind.BEYOND, BEYOND_LEVEL, BEYOND_SLOT, RewardDisplay.BEYOND_KEY_BLOCK).get(0);
+        assertEquals(RewardDisplayData.solErdaIcon(), find(list, s.path() + "/rewardID").number());
+        assertEquals("5", find(list, s.path() + "/rewardStr").text());
+    }
+
+    @Test
+    public void symbolShowsLevel() {
+        Optional<EventContext> run = run(Map.of(RunRewards.key(Kind.HYPER, HYPER_LEVEL, HYPER_SLOT),
+                new RewardValue(SYMBOL, 1, SYMBOL_LEVEL)));
+        DisplayList list = RewardDisplay.build(run, defaultWinter(), WinterSchedule.CLIENT, true);
+        Slot s = slotsOf(SlotKind.HYPER, HYPER_LEVEL, HYPER_SLOT, RewardDisplay.HYPER_KEY_BLOCK).get(0);
+        assertEquals("Lv.10", find(list, s.path() + "/rewardStr").text());
+        assertEquals(SYMBOL, find(list, s.path() + "/rewardID").number());
+    }
+
+    @Test
+    public void winterSlotWithoutCountSendsNoCount() {
+        Slot uncounted = winterSlot(UNCOUNTED_WINTER);
+        Slot counted = winterSlot(COUNTED_WINTER);
+        Map<Integer, RewardValue> winter = winterWith(UNCOUNTED_WINTER, new RewardValue(OTHER_ITEM, 1, 0));
+        winter.put(COUNTED_WINTER, new RewardValue(counted.clientItem(), EDITED_COUNT, 0));
+        DisplayList list = RewardDisplay.build(Optional.empty(), winter, WinterSchedule.CLIENT, true);
+        assertEquals(OTHER_ITEM, find(list, uncounted.path() + "/itemID").number());
+        assertNull(find(list, uncounted.path() + "/itemCount"));
+        assertEquals(EDITED_COUNT, find(list, counted.path() + "/itemCount").number());
+        assertNull(find(list, counted.path() + "/itemID"));
+    }
+
+    @Test
+    public void winterTooltipFollowsItsSlot() {
+        Slot tooltip = tooltipSlot();
+        DisplayList list = RewardDisplay.build(Optional.empty(), winterWith(tooltip.level(),
+                new RewardValue(OTHER_ITEM, 1, 0)), WinterSchedule.CLIENT, true);
+        assertEquals(OTHER_ITEM, find(list, tooltip.path() + "/tooltipItemID").number());
+        assertEquals(1, list.entries().size());
+    }
+
+    @Test
+    public void winterDatesShiftWithTheWorld() {
+        DisplayList list = RewardDisplay.build(Optional.empty(), defaultWinter(), world(20261201, 20261225, 20270107),
+                true);
+        String attend = WINTER + "button:attend/showBy/enable/conditionTree/and:0/time:0/";
+        assertEquals(202612010000L, find(list, attend + "start").number());
+        assertEquals(202612242359L, find(list, attend + "end").number());
+    }
+
+    @Test
+    public void runEndMovesTheAlert() {
+        ResetClock.useForTest(ZoneOffset.ofHours(PACIFIC_OFFSET_HOURS), Clock.systemUTC());
+        DisplayList list = RewardDisplay.build(run(Map.of(), Instant.parse(RUN_END_DAY)), defaultWinter(),
+                WinterSchedule.CLIENT, true);
+        String alert = EVENT + "HyperStepup/alert/";
+        assertEquals(202704300000L, find(list, alert + "alertTimeStart").number());
+        assertEquals(202704302359L, find(list, alert + "alertTimeEnd").number());
+    }
+
+    @Test
+    public void theClientZoneDecidesTheRunEndsDay() {
+        ResetClock.useForTest(ZoneOffset.UTC, Clock.systemUTC());
+        DisplayList list = RewardDisplay.build(run(Map.of(), Instant.parse(RUN_END_DAY)), defaultWinter(),
+                WinterSchedule.CLIENT, true);
+        String alert = EVENT + "HyperStepup/alert/";
+        assertEquals(202705010000L, find(list, alert + "alertTimeStart").number());
+        assertEquals(202705012359L, find(list, alert + "alertTimeEnd").number());
+    }
+
+    private static final String BEYOND_WINDOW_PATH = EVENT + "burningBeyond/";
+
+    private static Map<String, RewardValue> beyondEdit() {
+        return Map.of(RunRewards.key(Kind.BEYOND, BEYOND_LEVEL, BEYOND_SLOT), new RewardValue(POTION, POTION_COUNT, 0));
+    }
+
+    @Test
+    public void aBeyondOnlyRunReachesTheBeyondWindow() {
+        ResetClock.useForTest(ZoneOffset.ofHours(PACIFIC_OFFSET_HOURS), Clock.systemUTC());
+        DisplayList list = RewardDisplay.build(Optional.empty(), run(Track.BEYOND, beyondEdit(),
+                Instant.parse(RUN_END_DAY)), defaultWinter(), WinterSchedule.CLIENT, true);
+        Slot s = slotsOf(SlotKind.BEYOND, BEYOND_LEVEL, BEYOND_SLOT, RewardDisplay.BEYOND_KEY_BLOCK).get(0);
+        assertEquals(POTION, find(list, s.path() + "/rewardID").number());
+        assertTrue(list.entries().stream().anyMatch(e -> e.path().startsWith(BEYOND_WINDOW_PATH)
+                && e.path().endsWith("/end") && e.number() == 202704302359L));
+        assertTrue(list.entries().stream().noneMatch(e -> e.path().contains("/HyperStepup")
+                || e.path().contains("/QuanahBurning")));
+    }
+
+    @Test
+    public void aHyperOnlyRunLeavesTheBeyondWindowAlone() {
+        ResetClock.useForTest(ZoneOffset.ofHours(PACIFIC_OFFSET_HOURS), Clock.systemUTC());
+        Map<String, RewardValue> edits = new HashMap<>(beyondEdit());
+        edits.put(RunRewards.key(Kind.HYPER, HYPER_LEVEL, HYPER_SLOT), new RewardValue(POTION, POTION_COUNT, 0));
+        DisplayList list = RewardDisplay.build(run(Track.HYPER_MAX, edits, Instant.parse(RUN_END_DAY)),
+                Optional.empty(), defaultWinter(), WinterSchedule.CLIENT, true);
+        assertTrue(list.entries().stream().anyMatch(e -> e.path().contains("/HyperStepup/")));
+        assertTrue(list.entries().stream().noneMatch(e -> e.path().startsWith(BEYOND_WINDOW_PATH)));
+    }
+
+    @Test
+    public void winterOffSendsNoWinterEntries() {
+        Map<Integer, RewardValue> winter = winterWith(COUNTED_WINTER, new RewardValue(OTHER_ITEM, EDITED_COUNT, 0));
+        WinterSchedule moved = world(20261201, 20261225, 20270107);
+        assertEquals(List.of(), RewardDisplay.build(Optional.empty(), winter, moved, false).entries());
+        DisplayList on = RewardDisplay.build(Optional.empty(), winter, moved, true);
+        assertFalse(on.entries().isEmpty());
+        assertTrue(on.entries().stream().allMatch(e -> e.path().startsWith(WINTER)));
+    }
+
+    @Test
+    public void equalListsHaveEqualRevisions() {
+        Map<Integer, RewardValue> winter = winterWith(COUNTED_WINTER, new RewardValue(OTHER_ITEM, EDITED_COUNT, 0));
+        DisplayList a = RewardDisplay.build(Optional.empty(), winter, WinterSchedule.CLIENT, true);
+        DisplayList b = RewardDisplay.build(Optional.empty(), new HashMap<>(winter), WinterSchedule.CLIENT, true);
+        assertEquals(a.revision(), b.revision());
+        assertEquals(a, b);
+        assertTrue(a.revision() != nothingEdited().revision());
+    }
+
+    @Test
+    public void everyPathIsAllowed() {
+        ResetClock.useForTest(ZoneOffset.ofHours(PACIFIC_OFFSET_HOURS), Clock.systemUTC());
+        Map<String, RewardValue> edits = Map.of(RunRewards.key(Kind.HYPER, HYPER_LEVEL, HYPER_SLOT),
+                new RewardValue(POTION, POTION_COUNT, 0), RunRewards.key(Kind.BEYOND, BEYOND_LEVEL, BEYOND_SLOT),
+                new RewardValue(0, POTION_COUNT, 0));
+        Map<Integer, RewardValue> winter = winterWith(COUNTED_WINTER, new RewardValue(OTHER_ITEM, EDITED_COUNT, 0));
+        winter.put(UNCOUNTED_WINTER, new RewardValue(OTHER_ITEM, 1, 0));
+        winter.put(tooltipSlot().level(), new RewardValue(OTHER_ITEM, 1, 0));
+        DisplayList list = RewardDisplay.build(run(edits, Instant.parse(RUN_END_DAY)), winter,
+                world(20261201, 20261225, 20270107), true);
+        assertFalse(list.entries().isEmpty());
+        for (Entry e : list.entries()) {
+            assertTrue(e.path(), WINDOW_PREFIXES.stream().anyMatch(e.path()::startsWith));
+            assertTrue(e.path(), VALUE_NAMES.contains(e.path().substring(e.path().lastIndexOf('/') + 1)));
+        }
+        assertTrue(list.entries().stream().anyMatch(e -> e.path().endsWith("/alertTimeStart")));
+        assertTrue(list.entries().stream().anyMatch(e -> e.path().endsWith("/tooltipItemID")));
+    }
+}

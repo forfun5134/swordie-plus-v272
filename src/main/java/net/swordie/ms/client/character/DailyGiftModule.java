@@ -237,6 +237,11 @@ public final class DailyGiftModule {
     }
 
     private static void claimLocked(Char chr,int itemId){
+        if (!AccountDailyGift.isReadable(chr)) {
+            chr.chatMessage("The Daily Gift could not be confirmed. Reconnect before trying again.");
+            chr.dispose();
+            return;
+        }
         boolean coinsOn = SwordieCoinRewards.on(chr);
         HeroicAttendanceCoupons.reconcile(chr);
         int[][] gifts = gifts();

@@ -55,6 +55,8 @@ public class PetHandler {
     private static final int[] CLOSENESS = {1, 3, 6, 14, 31, 60, 108, 181, 287, 434, 632, 891, 1224, 1642, 2161,
             2793, 3557, 4467, 5542, 6801, 8263, 9950, 11882, 14084, 16578, 19391, 22547, 26074, 30000};
     private static final int PET_SHOP_ID = 1012004;
+    /** USER_CASH_PET_SKILL_SETTING_REQUEST's body: int tick, int flag, byte on/off. */
+    private static final int SKILL_SETTING_SIZE = Integer.BYTES + Integer.BYTES + Byte.BYTES;
     private static final int MAX_FULLNESS = 100;
     // Item.wz Consume/0212.img spec incRepleteness and incTameness of both pet foods
     private static final int FOOD_FULLNESS = 30;
@@ -530,7 +532,7 @@ public class PetHandler {
     // CASH_PET_SKILL_SETTING_RESULT (no body)
     @Handler(op = InHeader.USER_CASH_PET_SKILL_SETTING_REQUEST)
     public static void handleUserCashPetSkillSettingRequest(Char chr, InPacket inPacket) {
-        if (inPacket.getUnreadAmount() >= 9) {
+        if (inPacket.getUnreadAmount() >= SKILL_SETTING_SIZE) {
             inPacket.decodeInt(); // tick
             int flag = inPacket.decodeInt();
             PetSkillSettings.set(chr, flag, inPacket.decodeByte() != 0);

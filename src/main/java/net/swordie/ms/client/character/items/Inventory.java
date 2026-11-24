@@ -3,6 +3,8 @@ package net.swordie.ms.client.character.items;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.client.character.EquipPresetModule;
+import net.swordie.ms.client.character.events.IgnitiaEffects;
+import net.swordie.ms.client.character.events.ItemBurningEquipment;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.enums.InvType;
@@ -393,7 +395,8 @@ public class Inventory {
                 }
             }
 
-            var setId = info.getSetItemID();
+            var setId = chr != null && this == chr.getEquippedInventory()
+                    ? IgnitiaEffects.setFor(chr, equip, info.getSetItemID()) : info.getSetItemID();
             if (setId != 0 && !ItemConstants.isNotSetItemApplyBodyPart(equip.getBagIndex())) {
                 setCount.put(setId, 1 + setCount.getOrDefault(setId, 0));
             }
@@ -404,6 +407,7 @@ public class Inventory {
         }
 
         if (chr != null && this == chr.getEquippedInventory()) {
+            ItemBurningEquipment.addSetPieces(chr, setCount);
             net.swordie.ms.client.character.GoldenLeafModule.onSetsWorn(chr, setCount); // before the joker counts
         }
         applySets(setCount, jokerItems);

@@ -87,8 +87,8 @@ public class InnerAbilityRankRangeTest {
     }
 
     /**
-     * Miracle Circulator: every line of 10 GMS 272 results (gms-1112-v272-friend1112/6.txt 18:33:16-18:33:40) had the
-     * top level of its rank: LUK Epic 20, STR/DEX Rare 10, Attack Epic 10, STR/LUK Unique 30, Drop Rate Legendary 40.
+     * Miracle Circulator: every line of 10 GMS 272 results had the top level of its rank: LUK Epic 20, STR/DEX Rare 10,
+     * Attack Epic 10, STR/LUK Unique 30, Drop Rate Legendary 40.
      */
     @Test
     public void miracleCirculatorGivesTheTopOfEachRank() {

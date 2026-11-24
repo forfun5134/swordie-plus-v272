@@ -1,0 +1,236 @@
+package net.swordie.ms.eventlist;
+
+import net.swordie.ms.client.character.BurningGifts;
+import net.swordie.ms.client.character.BurningRewards.Reward;
+import net.swordie.ms.client.character.BurningWindows.Kind;
+import net.swordie.ms.client.character.BurningModule;
+import net.swordie.ms.client.character.Char;
+import net.swordie.ms.loaders.RewardDisplayData;
+import net.swordie.ms.loaders.RewardDisplayData.Anchor;
+import net.swordie.ms.loaders.RewardDisplayData.DateNode;
+import net.swordie.ms.loaders.RewardDisplayData.Slot;
+import net.swordie.ms.loaders.RewardDisplayData.SlotKind;
+import net.swordie.ms.util.FileTime;
+import net.swordie.ms.world.events.BurningEventService;
+import net.swordie.ms.world.events.EventContext;
+import net.swordie.ms.world.events.RunBurns;
+import net.swordie.ms.world.events.RunRewards;
+import net.swordie.ms.world.events.RunRewards.RewardValue;
+import net.swordie.ms.world.events.Track;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * What the client is told to draw in its event reward windows in place of its own UI.wz values: only where the run's
+ * or the world's value differs from the client's. Dates are numbers on the client's clock ({@link DisplayClock}).
+ */
+public final class RewardDisplay {
+    private static final Logger log = LogManager.getLogger(RewardDisplay.class);
+
+    public enum EntryKind { NUMBER, TEXT }
+
+    /** @param number the value of a NUMBER entry @param text the value of a TEXT entry, "" for a NUMBER */
+    public record Entry(String path, EntryKind kind, long number, String text) {
+        static Entry number(String path, long value) {
+            return new Entry(path, EntryKind.NUMBER, value, "");
+        }
+
+        static Entry text(String path, String value) {
+            return new Entry(path, EntryKind.TEXT, 0, value);
+        }
+    }
+
+    /** @param revision a hash of the entries: equal lists have equal revisions */
+    public record DisplayList(int revision, List<Entry> entries) {
+    }
+
+    static final String REWARD_ID = "rewardID", REWARD_STR = "rewardStr", ITEM_ID = "itemID", ITEM_COUNT = "itemCount",
+            TOOLTIP_ITEM_ID = "tooltipItemID";
+    private static final String SEPARATOR = "/";
+    /** a Hyper step's qrexKey is its gift's key base (a multiple of this) plus the slot */
+    static final int HYPER_KEY_BLOCK = 50;
+    /** a Beyond step's qrexKey ends with its slot */
+    static final int BEYOND_KEY_BLOCK = 10;
+    private static final int HASH_BASE = 31;
+    private static final LocalTime FIRST_MINUTE = LocalTime.MIN, LAST_MINUTE = LocalTime.of(23, 59);
+
+    private RewardDisplay() {
+    }
+
+    /** @return the list for the character: its run's rewards and its world's Winter Countdown when that is on */
+    public static DisplayList forCharacter(Char chr) {
+        Optional<EventContext> hyperRun = BurningGifts.run(chr);
+        Optional<EventContext> beyondRun = beyondRun(chr);
+        WinterCountdown.Settings settings = chr.getAccount() == null ? null : WinterCountdown.settingsOf(chr);
+        boolean winterOn = settings != null && settings.on() && settings.schedule() != null;
+        Map<Integer, RewardValue> winter = Map.of();
+        if (winterOn) {
+            try {
+                winter = WinterCountdown.rewards(chr.getAccount().getWorldId());
+            } catch (SQLException e) {
+                log.error("the Winter Countdown rewards of world " + chr.getAccount().getWorldId()
+                        + " couldn't be read, so the client keeps its own", e);
+                winterOn = false;
+            }
+        }
+        return build(hyperRun, beyondRun, winter, winterOn ? settings.schedule() : null, winterOn);
+    }
+
+    /** @return the Beyond run that governs the character's world, else one still taking its claims */
+    private static Optional<EventContext> beyondRun(Char chr) {
+        if (chr.getAccount() == null) {
+            return Optional.empty();
+        }
+        Instant now = BurningModule.now();
+        Optional<EventContext> governing = RunBurns.governing(chr, Track.BEYOND, now);
+        return governing.isPresent() ? governing
+                : BurningEventService.get().held(chr, Track.BEYOND, now).stream().findFirst();
+    }
+
+    /** One run that offers both tracks: it decides the Hyper and the Beyond windows alike. */
+    public static DisplayList build(Optional<EventContext> run, Map<Integer, RewardValue> winter,
+                                    WinterSchedule worldDates, boolean winterOn) {
+        return build(run, run, winter, worldDates, winterOn);
+    }
+
+    /** The Hyper windows follow the Hyper track's run and the Beyond window the Beyond track's. */
+    public static DisplayList build(Optional<EventContext> hyperRun, Optional<EventContext> beyondRun,
+                                    Map<Integer, RewardValue> winter, WinterSchedule worldDates, boolean winterOn) {
+        return build(RewardDisplayData.slots(), RewardDisplayData.dates(), hyperRun, beyondRun, winter, worldDates,
+                winterOn);
+    }
+
+    static DisplayList build(List<Slot> slots, List<DateNode> dates, Optional<EventContext> hyperRun,
+                             Optional<EventContext> beyondRun, Map<Integer, RewardValue> winter,
+                             WinterSchedule worldDates, boolean winterOn) {
+        List<Entry> entries = new ArrayList<>();
+        List<Reward> hyperRewards = RunRewards.all(hyperRun);
+        List<Reward> beyondRewards = RunRewards.all(beyondRun);
+        Set<String> beyondWindows = new HashSet<>();
+        for (Slot slot : slots) {
+            if (slot.kind() == SlotKind.BEYOND) {
+                beyondWindows.add(slot.window());
+            }
+        }
+        for (Slot slot : slots) {
+            switch (slot.kind()) {
+                case HYPER -> stepEntries(entries, slot, hyperRewards);
+                case BEYOND -> stepEntries(entries, slot, beyondRewards);
+                case WINTER, WINTER_TOOLTIP -> {
+                    if (winterOn) {
+                        winterEntries(entries, slot, winter.get(slot.level()));
+                    }
+                }
+                case ICON -> {
+                }
+            }
+        }
+        for (DateNode node : dates) {
+            dateEntry(node, beyondWindows.contains(node.window()) ? beyondRun : hyperRun, worldDates, winterOn).ifPresent(entries::add);
+        }
+        return new DisplayList(revision(entries), List.copyOf(entries));
+    }
+
+    /** @return the shipped or run-changed reward a step slot of the client's window shows, null when it has none */
+    static Reward rewardOf(List<Reward> rewards, Slot slot) {
+        if (slot.qrexKey() == RewardDisplayData.NO_KEY) {
+            return null;
+        }
+        boolean beyond = slot.kind() == SlotKind.BEYOND;
+        Kind kind = beyond ? Kind.BEYOND : Kind.HYPER;
+        int number = slot.qrexKey() % (beyond ? BEYOND_KEY_BLOCK : HYPER_KEY_BLOCK);
+        for (Reward r : rewards) {
+            if (r.kind() == kind && r.level() == slot.level() && r.slot() == number) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    private static void stepEntries(List<Entry> entries, Slot slot, List<Reward> rewards) {
+        Reward reward = rewardOf(rewards, slot);
+        if (reward == null) {
+            return;
+        }
+        int item = reward.isSolErda() ? RewardDisplayData.solErdaIcon() : reward.item();
+        String text = RunRewards.countText(RunRewards.valueOf(reward));
+        if (item != slot.clientItem()) {
+            entries.add(Entry.number(slot.path() + SEPARATOR + REWARD_ID, item));
+        }
+        if (!text.equals(slot.clientText())) {
+            entries.add(Entry.text(slot.path() + SEPARATOR + REWARD_STR, text));
+        }
+    }
+
+    private static void winterEntries(List<Entry> entries, Slot slot, RewardValue value) {
+        if (value == null) {
+            return;
+        }
+        if (slot.kind() == SlotKind.WINTER_TOOLTIP) {
+            if (value.item() != slot.clientItem()) {
+                entries.add(Entry.number(slot.path() + SEPARATOR + TOOLTIP_ITEM_ID, value.item()));
+            }
+            return;
+        }
+        if (value.item() != slot.clientItem()) {
+            entries.add(Entry.number(slot.path() + SEPARATOR + ITEM_ID, value.item()));
+        }
+        if (slot.countShown() && !String.valueOf(value.count()).equals(slot.clientText())) {
+            entries.add(Entry.number(slot.path() + SEPARATOR + ITEM_COUNT, value.count()));
+        }
+    }
+
+    private static Optional<Entry> dateEntry(DateNode node, Optional<EventContext> run, WinterSchedule world,
+                                             boolean winterOn) {
+        Anchor anchor = node.anchor();
+        long value;
+        if (anchor == Anchor.RUN_END_START || anchor == Anchor.RUN_END_END) {
+            if (run.isEmpty()) {
+                return Optional.empty();
+            }
+            Instant end = run.get().run().progressionEnd();
+            LocalDate lastDay = LocalDateTime.ofInstant(end, FileTime.clientZone()).toLocalDate();
+            value = DisplayClock.toClient(lastDay.atTime(anchor == Anchor.RUN_END_START ? FIRST_MINUTE : LAST_MINUTE));
+        } else {
+            if (!winterOn || world == null) {
+                return Optional.empty();
+            }
+            LocalDate from = winterDay(WinterSchedule.CLIENT, anchor), to = winterDay(world, anchor);
+            value = DisplayClock.toClient(DisplayClock.wall(node.clientValue())
+                    .plusDays(ChronoUnit.DAYS.between(from, to)));
+        }
+        return value == node.clientValue() ? Optional.empty() : Optional.of(Entry.number(node.path(), value));
+    }
+
+    private static LocalDate winterDay(WinterSchedule schedule, Anchor anchor) {
+        return switch (anchor) {
+            case WINTER_START -> schedule.start();
+            case WINTER_DDAY -> schedule.dday();
+            case WINTER_END -> schedule.end();
+            default -> throw new IllegalArgumentException(anchor + " isn't a Winter date");
+        };
+    }
+
+    /** @return a hash of the entries that doesn't change from one run of the server to the next */
+    private static int revision(List<Entry> entries) {
+        int hash = 1;
+        for (Entry e : entries) {
+            hash = HASH_BASE * hash + Objects.hash(e.path(), e.kind().name(), e.number(), e.text());
+        }
+        return hash;
+    }
+}

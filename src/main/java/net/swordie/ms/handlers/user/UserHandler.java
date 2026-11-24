@@ -6,6 +6,8 @@ import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstanceHelper;
 import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.client.character.HyperBlinkTutorial;
+import net.swordie.ms.client.character.events.ItemBurningWindow;
+import net.swordie.ms.eventlist.WinterCountdown;
 import net.swordie.ms.client.character.challenger.ChallengerSeason;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
 import net.swordie.ms.client.character.challenger.NewRecruitMissions;
@@ -91,6 +93,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import net.swordie.ms.client.guild.GuildBaseReturn;
 
 import static net.swordie.ms.enums.ChatType.SystemNotice;
 
@@ -108,7 +111,8 @@ public class UserHandler {
         int ui = inPacket.decodeInt();
         int button = inPacket.decodeInt();
         if (BattlesimInstanceHelper.onButton(chr, ui, button) || HyperBlinkTutorial.onButton(chr, ui, button)
-                || net.swordie.ms.client.guild.GuildBaseReturn.onButton(chr, ui, button)) {
+                || ItemBurningWindow.onButton(chr, ui, button) || WinterCountdown.onButton(chr, ui, button)
+                || GuildBaseReturn.onButton(chr, ui, button)) {
             return;
         }
         net.swordie.ms.client.character.BurningGifts.onButton(chr, ui, button);
@@ -602,9 +606,14 @@ public class UserHandler {
         }
 
         // Chr on Rune Cooltime
+        if (chr.hasSkillOnCooldown(RuneStone.FAILED_RUNE_POWER) && !chr.hasSkillOnCooldown(runestoneSkillId)) {
+            // the 3 s after a wrong arrow: GMS answers a new try with the time left, like the 15 min one
+            runestoneSkillId = RuneStone.FAILED_RUNE_POWER;
+        }
         if (chr.hasSkillOnCooldown(runestoneSkillId)) {
             var cdTime = chr.getRemainingCoolTime(runestoneSkillId);
             chr.write(FieldPacket.runeStoneUseAck(chr.getFieldID(), RuneStoneAckType.CantUseAnotherRuneYet, runestoneId, null, (int) cdTime));
+            chr.dispose();
             return;
         }
 
@@ -612,6 +621,7 @@ public class UserHandler {
         int minLevel = chr.getField().getMobs().stream().mapToInt(m -> m.getForcedMobStat().getLevel()).min().orElse(0);
         if (minLevel - GameConstants.RUNE_LEVEL_RANGE > chr.getLevel()) {
             chr.write(FieldPacket.runeStoneUseAck(chr.getFieldID(), RuneStoneAckType.TooStrongForYouToHandle_Rune));
+            chr.dispose();
             return;
         }
 
@@ -619,6 +629,7 @@ public class UserHandler {
         Rect rect = runeStone.getPosition().getRectAround(GameConstants.RUNE_USE_RECT);
         if (!rect.hasPositionInside(chr.getPosition())) {
             chr.write(FieldPacket.runeStoneUseAck(chr.getFieldID(), RuneStoneAckType.TooFarAway));
+            chr.dispose();
             return;
         }
 
@@ -640,10 +651,13 @@ public class UserHandler {
         boolean started = om.getRandArrows() != null;
         om.resetRunestoneInfo();
         if (!success || !started || runeStone == null || chr.hasSkillOnCooldown(RuneStone.SEALED_RUNE_POWER)) {
+            chr.dispose();
             return;
         }
         RuneStoneFieldModule.useRuneStone(chr, field, runeStone);
         runeStone.activateRuneStoneEffect(chr);
+        // the end notice locked the client's requests; only the Giants' Potion needs them back before it is drunk
+        chr.write(FieldPacket.runeStoneUseEnd(runeStone.getRuneType() == RuneType.Might));
         chr.addSkillCoolTime(RuneStone.SEALED_RUNE_POWER, GameConstants.RUNE_COOLDOWN_TIME * 60 * 1000);
     }
 
@@ -662,8 +676,14 @@ public class UserHandler {
 
         // the client judges the arrows and reports in RUNE_STONE_END_NOTICE; key numbering not confirmed yet, so only log
         var expected = om.getRandArrows();
-        if (expected != null && idx >= 0 && idx < expected.length && arrowSide != expected[idx]) {
+        if (RuneStone.isWrongArrow(expected, idx, arrowSide)) {
             log.debug("Rune arrow {} of {}: input {} but the set has {}", idx, chr.getName(), arrowSide, expected[idx]);
+            // GMS ends a wrong arrow here: no RUNE_STONE_END_NOTICE follows it, the server starts the 3 s cooldown
+            // (Adele Skills.txt 13:02:55.964 -> 13:02:56.065) and the client's rune lock is released
+            om.resetRunestoneInfo();
+            chr.addSkillCoolTime(RuneStone.FAILED_RUNE_POWER, RuneStone.FAILED_RUNE_COOLDOWN_MS);
+            chr.dispose();
+            return;
         }
         om.setCorrectArrows(om.getCorrectArrows() + 1);
 
@@ -843,7 +863,7 @@ public class UserHandler {
      * Gives a Monster Collection reward once (room checked, claim written, then the item); false when not given. The
      * claim record goes before the result, as GMS sends them.
      */
-    private static boolean giveCollectionReward(Char chr, MonsterCollection mc, int region, int session, int group,
+    static boolean giveCollectionReward(Char chr, MonsterCollection mc, int region, int session, int group,
                                                 int itemId, int quantity, int periodMinutes, Runnable sendRecord) {
         Item item = itemId <= 0 ? null : ItemData.getItemDeepCopy(itemId);
         if (item == null) {
@@ -862,6 +882,8 @@ public class UserHandler {
             return false;
         }
         if (!mc.claimReward(region, session, group)) {
+            // the client asking again means its record doesn't show the claim (one sent before a relog, or lost): send it
+            sendRecord.run();
             chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.AlreadyClaimedReward, null));
             return false;
         }
@@ -953,7 +975,7 @@ public class UserHandler {
         if (chr == null) {
             return;
         }
-        c.write(EventListPacket.list(ChallengerSeason.current(), EventListData.getActiveEvents()));
+        c.write(EventListPacket.list(chr, ChallengerSeason.current(),EventListData.getActiveEvents()));
     }
 
     @Handler(op = InHeader.ACHIEVEMENT_REQUEST)

@@ -75,6 +75,7 @@ import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Rect;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
+import net.swordie.ms.world.field.FieldSkillRules;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -82,6 +83,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.KeyDownAreaMoving;
@@ -91,6 +93,8 @@ public class SkillHandler {
 
     private static final Logger log = LogManager.getLogger();
     private static final int MAX_MULTI_AREA_DOT_RECTS = 32;
+    /** Storm Break's Shock Field length when the skill it comes from has no v (Advanced Storm Break's 3 seconds). */
+    private static final int SHOCK_FIELD_DEFAULT_SEC = 3;
 
 
     @Handler(op = InHeader.USER_SKILL_CANCEL_REQUEST)
@@ -265,9 +269,9 @@ public class SkillHandler {
     /** Takes a skin id (or an item id); the Char setters look skins up by item id. */
     private static void activateDamageSkin(Char chr, int id, boolean premium) {
         var acc = chr.getAccount();
-        var dssd = acc.getDamageSkinBySkinID(id);
+        var dssd = chr.getSavedDamageSkinBySkinID(id);
         if (dssd == null) {
-            dssd = acc.getDamageSkinByItemID(id);
+            dssd = chr.getSavedDamageSkinByItemID(id);
         }
         if (id == 0) {
             if (premium) {
@@ -326,12 +330,12 @@ public class SkillHandler {
             // saves the skin in use; the client sends no skin id
             if (curSkin == null || curSkin.getItemID() == 0 || curSkin.getDamageSkinID() == 0 || curSkin.isNotSave()) {
                 UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Fail_NotSave);
-            } else if (acc.getDamageSkinBySkinID(curSkin.getDamageSkinID()) != null) {
+            } else if (chr.getSavedDamageSkinBySkinID(curSkin.getDamageSkinID()) != null) {
                 UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Fail_AlreadyExist);
             } else if (CharEncoder.savedDamageSkins(chr).size() >= CharEncoder.DAMAGE_SKIN_SLOTS) {
                 UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Fail_SlotCount);
             } else {
-                acc.addDamageSkin(DamageSkinSaveData.getByItemID(curSkin.getItemID()));
+                chr.saveDamageSkin(DamageSkinSaveData.getByItemID(curSkin.getItemID()));
                 UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Success);
             }
             return;
@@ -344,7 +348,7 @@ public class SkillHandler {
         short skinId = inPacket.decodeShort();
         var saved = CharEncoder.savedDamageSkins(chr);
         DamageSkinSaveData dssd = index >= 0 && index < saved.size() && saved.get(index).getDamageSkinID() == skinId
-                ? saved.get(index) : acc.getDamageSkinBySkinID(skinId);
+                ? saved.get(index) : chr.getSavedDamageSkinBySkinID(skinId);
         if (dssd == null) {
             UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Fail_Unknown);
             return;
@@ -352,9 +356,9 @@ public class SkillHandler {
         switch (dst) {
             case Req_Remove:
                 // several items share a skin id (the basic skin has two): drop every copy
-                for (DamageSkinSaveData same : new ArrayList<>(acc.getDamageSkins())) {
+                for (DamageSkinSaveData same : new ArrayList<>(chr.getSavedDamageSkins())) {
                     if (same.getDamageSkinID() == skinId) {
-                        acc.removeDamageSkin(same);
+                        chr.removeSavedDamageSkin(same);
                     }
                 }
                 UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Success);
@@ -425,8 +429,9 @@ public class SkillHandler {
         aa.setRect(aa.getPosition().getRectAround(fci.getFirstRect()));
         // Storm Break's Shock Field lasts the v seconds of the skill it comes from (Advanced 3, HEXA 4)
         SkillInfo parent = skillID2 != skillID ? SkillData.getSkillInfoById(skillID2) : null;
-        int seconds = parent != null && parent.getValue(SkillStat.v, slv) > 0 ? parent.getValue(SkillStat.v, slv) : 3;
-        aa.setDuration(seconds * 1000 * (SkillChangeConstants.PRE_PORT_CUSTOMS ? SkillChangeConstants.ADVANCED_TILES_DURATION_MULTIPLIER : 1));
+        int seconds = parent != null && parent.getValue(SkillStat.v, slv) > 0 ? parent.getValue(SkillStat.v, slv)
+                : SHOCK_FIELD_DEFAULT_SEC;
+        aa.setDuration((int) TimeUnit.SECONDS.toMillis(seconds) * (SkillChangeConstants.PRE_PORT_CUSTOMS ? SkillChangeConstants.ADVANCED_TILES_DURATION_MULTIPLIER : 1));
         chr.getField().spawnAffectedArea(aa);
     }
 
@@ -612,6 +617,9 @@ public class SkillHandler {
 
     /** @return false when the cast was refused (cost, cooldown, the job's own checks) */
     static boolean useSkill(Client c, Char chr, InPacket inPacket, int skillID, int slv, SkillUseInfo skillUseInfo) {
+        if (FieldSkillRules.refusesSkill(chr.getField(), skillID)) {
+            return false;
+        }
         if (!chr.payForSkill(skillID, slv, new AttackInfo(), skillUseInfo, SkillUseSource.SkillUseRequest)) {
             return false;
         }

@@ -2,6 +2,7 @@ package net.swordie.ms.connection.packet.field;
 
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.handlers.header.OutHeader;
+import net.swordie.ms.life.mob.boss.papulatus.PapulatusClock;
 import net.swordie.ms.life.mob.boss.papulatus.PapulatusFieldObject;
 
 public class PapulatusFieldPacket {
@@ -22,38 +23,21 @@ public class PapulatusFieldPacket {
         return outPacket;
     }
 
-    public static OutPacket papulatusClock(int type) {
+    /** Papulatus's clock face during the seal time (GMS v272): opens, moves, changes its pieces, or closes. */
+    public static OutPacket papulatusClock(PapulatusClock clock) {
         OutPacket outPacket = new OutPacket(OutHeader.PAPULATUS_CLOCK);
+        outPacket.encode(clock);
+        return outPacket;
+    }
 
-        outPacket.encodeByte(type);
-        switch (type) {
-            case 0: // Init
-                outPacket.encodeInt(0); // nSeconds
-                outPacket.encodeInt(0); // nRedHandPos
-                outPacket.encodeInt(0); // nBlueHandPos
-                int size = 0;
-                outPacket.encodeInt(size);
-                for (int i = 0; i < size; i++) {
-                    outPacket.encodeInt(0); // nType (0%, 1%, etc) (values: 0~3)
-                    outPacket.encodeByte(false); // bChosen (chosen = greyed out)
-                }
-                break;
-            case 1: // Hands only
-                outPacket.encodeInt(0);
-                outPacket.encodeInt(0);
-                break;
-            case 2: // Clock pieces only
-                size = 0;
-                outPacket.encodeInt(size);
-                for (int i = 0; i < size; i++) {
-                    outPacket.encodeInt(0);
-                    outPacket.encodeByte(false);
-                }
-                break;
-            case 3: // Disable
-                break;
-        }
-
+    /**
+     * A monster drawn into Papulatus's clock, sent before it leaves (GMS v272 op 919: an index counting up, then the
+     * monster). The client answers with the index, the monster, its template and where it was.
+     */
+    public static OutPacket mobAbsorbed(int index, int mobObjectId) {
+        OutPacket outPacket = new OutPacket(OutHeader.PAPULATUS_MOB_ABSORBED);
+        outPacket.encodeInt(index);
+        outPacket.encodeInt(mobObjectId);
         return outPacket;
     }
 

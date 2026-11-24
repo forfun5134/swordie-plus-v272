@@ -105,6 +105,46 @@ public class MobDeathOrderTest {
         assertBytes("C606 00 6C410F00", MobPool.changeController(mob, false, false));
     }
 
+    /** Papulatus 11-11 20:28:22.447: 8500012 enters as the Clock's revive (appear -3 + the Clock's id) before the Clock leaves. */
+    @Test
+    public void theReviveEntersBeforeTheDeadMobLeaves() {
+        List<String> order = new ArrayList<>();
+        Field field = new Field(220080200) {
+            @Override
+            public void broadcastPacket(OutPacket outPacket) {
+                order.add(OutHeader.getOutHeaderByOp(outPacket.getHeader()).name());
+            }
+
+            @Override
+            public void onMobDeath(Mob dead) {
+            }
+        };
+        Mob mob = new Mob(8500011) {
+            @Override
+            public MobInfo getMobInfo() {
+                return new MobInfo(8500011);
+            }
+
+            @Override
+            public void distributeExp() {
+            }
+
+            @Override
+            public void dropDrops() {
+            }
+
+            @Override
+            public void reviveMob() {
+                order.add("revive");
+            }
+        };
+        mob.setField(field);
+        mob.setHp(0);
+        mob.die(true);
+        assertEquals(List.of("revive", "MOB_LEAVE_FIELD"), order.stream()
+                .filter(e -> e.equals("revive") || e.equals("MOB_LEAVE_FIELD")).toList());
+    }
+
     /** Quanah World Bosses 21:50:32.057: the window GMS closes for a kill that gives EXP, before the EXP message. */
     @Test
     public void theKillsClosedWindowIsGmsBytes() {

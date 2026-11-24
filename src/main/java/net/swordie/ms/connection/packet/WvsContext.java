@@ -2007,6 +2007,8 @@ public class WvsContext {
         return outPacket;
     }
 
+    private static final int EMPTY_ITEM_LIST = 0;
+
     public static OutPacket updateVoyageInfo(VoyageInfoType type, Vessel vessel) {
         return updateVoyageInfo(type, vessel, false, 0);
     }
@@ -2016,26 +2018,33 @@ public class WvsContext {
     }
 
     public static OutPacket updateVoyageInfo(VoyageInfoType type, Vessel vessel, boolean isInParty, int routeId) {
+        return updateVoyageInfo(type, vessel, isInParty, routeId, FileTime.currentTime());
+    }
+
+    public static OutPacket updateVoyageInfo(VoyageInfoType type, Vessel vessel, boolean isInParty, int routeId,
+                                             FileTime vesselTime) {
         OutPacket outPacket = new OutPacket(OutHeader.UPDATE_VOYAGE_INFO);
 
         outPacket.encodeByte(type.getVal());
         switch (type) {
             // More unknown/unhandled VoyageInfoTypes
             case UpdateInventoryInfo:
+                // the client reader (272.3 0x145f90760) reads the party byte, one more byte and then an item list;
+                // nothing sends this yet, so the list goes out empty (a 0 count)
                 outPacket.encodeByte(isInParty);
+                outPacket.encodeByte(true);
+                outPacket.encodeInt(EMPTY_ITEM_LIST);
                 break;
             case UpdateVesselInfo:
             case UpdateVesselInfo_2:
                 var encodeVesselInfo = true;
                 outPacket.encodeByte(encodeVesselInfo);
                 if (encodeVesselInfo) {
-                    outPacket.encode(vessel);
+                    vessel.encode(outPacket, vesselTime);
                 }
                 break;
             case UnlockVoyageRoute:
-                // the v265 handler on this opcode reads 10 more bytes when this byte is nonzero and
-                // does not look like a voyage handler; false makes it stop here
-                outPacket.encodeByte(false);
+                outPacket.encodeByte(true);
                 outPacket.encodeByte(routeId);
                 break;
         }

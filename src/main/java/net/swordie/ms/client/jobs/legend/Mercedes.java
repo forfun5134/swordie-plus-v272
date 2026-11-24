@@ -162,7 +162,6 @@ public class Mercedes extends Job {
     @Override
     public boolean setTutorialCreationStats(Char chr) {
         super.setCharCreationStats(chr);
-        chr.getAvatarData().getAvatarLook().setDrawElfEar(true);
         chr.getAvatarData().getAvatarLook().setEarStyle(EarStyle.Elf);
         Item item = ItemData.getItemDeepCopy(MAGIC_ARROWS);
         item.setBagIndex(BodyPart.Shield.getVal());
@@ -180,7 +179,6 @@ public class Mercedes extends Job {
     @Override
     public void setCharCreationStats(Char chr) {
         super.setCharCreationStats(chr);
-        chr.getAvatarData().getAvatarLook().setDrawElfEar(true);
         Item item = ItemData.getItemDeepCopy(MAGIC_ARROWS); // Secondary
         item.setBagIndex(BodyPart.Shield.getVal());
         chr.getEquippedInventory().addItem(item);

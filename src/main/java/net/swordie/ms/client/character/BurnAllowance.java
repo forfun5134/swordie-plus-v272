@@ -110,7 +110,8 @@ public final class BurnAllowance {
             int hyper = 0;
             int beyond = 0;
             for (Char chr : acc.getCharacters()) {
-                if (chr.getAvatarData() == null) {
+                // a run's burn spends no allowance, so it never counts as one used
+                if (chr.getAvatarData() == null || BurningModule.isRunBurn(chr)) {
                     continue;
                 }
                 int type = chr.getAvatarData().getCharacterStat().getBurningType();

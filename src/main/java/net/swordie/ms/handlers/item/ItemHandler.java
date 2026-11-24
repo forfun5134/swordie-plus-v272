@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.ZeroWeaponModule;
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.HyperBlink;
+import net.swordie.ms.client.character.events.ItemBurningEquipment;
 import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.client.character.BeautyMix;
@@ -796,6 +797,9 @@ public class ItemHandler {
             return;
         }
 
+        if (SetConversionScroll.use(chr, item)) {
+            return;
+        }
         ItemInfo rewardInfo = ItemData.getItemInfoByID(itemID);
         if (itemID == ItemConstants.FAMILIAR_ESSENCE) {
             if(FamiliarPolicy.officialLike(chr)) {
@@ -1614,7 +1618,7 @@ public class ItemHandler {
             return;
         }
         ItemInfo enchanterInfo = ItemData.getItemInfoByID(item.getItemId());
-        if (enchanterInfo == null) {
+        if (enchanterInfo == null || !ItemBurningEquipment.allowSetEffect(chr, equip)) {
             chr.dispose();
             return;
         }
@@ -1889,7 +1893,7 @@ public class ItemHandler {
         for (int i = 0; i < n && inPacket.getUnreadAmount() >= 8; i++) {
             int invType = inPacket.decodeInt();
             int slot = inPacket.decodeInt();
-            var inv = chr.getInventoryByType(net.swordie.ms.enums.InvType.getInvTypeByVal(invType));
+            var inv = chr.getInventoryByType(InvType.getInvTypeByVal(invType));
             Item item = inv == null ? null : inv.getItemBySlot(slot);
             if (item != null && !souls.contains(item)) {
                 souls.add(item);

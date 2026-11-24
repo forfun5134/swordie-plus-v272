@@ -44,6 +44,14 @@ public class RuneStone {
 
     public static final int LIBERATED_RUNE_POWER = 80002280;
     public static final int SEALED_RUNE_POWER = 80002282;
+    /** The Sealed Rune Power GMS shows for 3 s after a wrong arrow (the short cooldown, SealedRuneCooltime r=80002303 t=3000). */
+    public static final int FAILED_RUNE_POWER = 80002303;
+    public static final int FAILED_RUNE_COOLDOWN_MS = 3000;
+
+    /** True when the arrow the client pressed at this index is not the one the rune's set has there. */
+    public static boolean isWrongArrow(int[] expected, int idx, int pressed) {
+        return expected != null && idx >= 0 && idx < expected.length && pressed != expected[idx];
+    }
     public static final int LIBERATE_THE_SWIFT_RUNE = 80001427;
     public static final int LIBERATE_THE_RECOVERY_RUNE = 80001428;
     public static final int LIBERATE_THE_DESTRUCTIVE_RUNE = 80001431; // DoT

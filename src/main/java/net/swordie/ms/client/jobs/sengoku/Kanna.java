@@ -33,6 +33,7 @@ import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.world.field.Field;
+import net.swordie.ms.world.field.SkillAreaActor;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -131,6 +132,7 @@ public class Kanna extends Job implements ActorOwner {
     public static final int TRUE_NAME_REVELATION = 42121054;
 
     // HEXA / 6th
+    public static final int HEXA_HEART_WRECK_TALISMAN = 42141001;
     public static final int HEXA_HEART_WRECK_TALISMAN_ATTACK = 42141002;
     public static final int HEXA_SUMMON_ONI = 42141003;
     public static final int HEXA_CELESTIAL_STRIKE = 42141004;
@@ -195,6 +197,9 @@ public class Kanna extends Job implements ActorOwner {
 
     public static final int CONTROLLER_HASH = 0xa5c63793;
     private static final int ACTOR_ID_BASE = 0x30000000;
+    /** The skill-area asset key (slot 31) GMS sends for Heart-Wreck Talisman's talisman. */
+    private static final long HEART_WRECK_ASSET = 0x76de05d93f67d07dL;
+    private static final float MS_PER_SECOND = 1000f;
     private static final int USER_CONTROLLER = 5;
     private static final String FIELD_ACTORS = "test.kannaFieldActors";
     private static final AtomicInteger NEXT_ACTOR_BLOCK = new AtomicInteger();
@@ -315,6 +320,11 @@ public class Kanna extends Job implements ActorOwner {
 
     public int getControllerId() {
         return actorId(7);
+    }
+
+    /** The AUserController this Kanna's current actor set carries. */
+    public int userControllerId() {
+        return actorId(USER_CONTROLLER);
     }
 
     public boolean isActorId(int objectId) {
@@ -870,6 +880,18 @@ public class Kanna extends Job implements ActorOwner {
         DebuffUtil.applyDebuffOnMobs(chr, MobStat.KannaAddAttack, o, attackInfo.getMobIds());
     }
 
+    /**
+     * The talisman Heart-Wreck Talisman leaves where it is cast: a skill area the client attacks from (42121023, HEXA
+     * 42141002) every subTime for its time, the first hit attackDelay after the cast.
+     */
+    static SkillAreaActor.Kind heartWreckArea(int skillId, SkillInfo si, int slv) {
+        float interval = si.getValue(subTime, slv) / MS_PER_SECOND;
+        int life = si.getValue(time, slv);
+        int hits = interval > 0 ? Math.round(life / interval) : life;
+        return new SkillAreaActor.Kind(skillId, 0, interval, life, hits, HEART_WRECK_ASSET,
+                si.getValue(attackDelay, slv) / (double) MS_PER_SECOND);
+    }
+
     static Option heartWreckMark(int skillId, int slv) {
         SkillInfo si = SkillData.getSkillInfoById(skillId);
         if (si == null) {
@@ -1051,6 +1073,12 @@ public class Kanna extends Job implements ActorOwner {
             case HEXA_UNLEASH_RADIANT_FLAME:
                 radiantFlame(tsm, skillId, si, slv);
                 break;
+            case HEART_WRECK_TALISMAN:
+            case HEXA_HEART_WRECK_TALISMAN: {
+                Position at = skillUseInfo.targetPosition != null ? skillUseInfo.targetPosition : chr.getPosition();
+                SkillAreaActor.spawn(chr, heartWreckArea(skillId, si, slv), slv, at, skillUseInfo.isLeft ? 1 : 0);
+                break;
+            }
             case ORDER_STANDBY:
                 toggleStandby(tsm, skillId);
                 break;

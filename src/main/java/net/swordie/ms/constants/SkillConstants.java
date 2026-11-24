@@ -2927,12 +2927,17 @@ public class SkillConstants {
     // Used for Skills that are leveled through a different skill
     /**
      * Skills that take no SP: their level is another skill's (String.wz "Unaffected by SP. Instead this skill is based
-     * on the skill level of ..."): Sia's Empowered Ray and Enhanced Boom follow Stellar Enhancement II.
+     * on the skill level of ..."): Sia's Empowered Ray and Enhanced Boom follow Stellar Enhancement II. Night Walker's
+     * Shadow Bat attacks (Skill.wz info/invisible, listed in Shadow Bat's psdSkill) follow Shadow Bat; the skill window
+     * doesn't show them.
      * @return the skill whose level it has, or 0
      */
     public static int getLevelSourceSkill(int skillID) {
-        return skillID == SiaAstelle.EMPOWERED_RAY || skillID == SiaAstelle.ENHANCED_BOOM
-                ? SiaAstelle.STELLAR_ENHANCEMENT_II : 0;
+        return switch (skillID) {
+            case SiaAstelle.EMPOWERED_RAY, SiaAstelle.ENHANCED_BOOM -> SiaAstelle.STELLAR_ENHANCEMENT_II;
+            case NightWalker.SHADOW_BAT_ATOM, NightWalker.SHADOW_BAT_FROM_MOB_ATOM -> NightWalker.SHADOW_BAT;
+            default -> 0;
+        };
     }
 
     public static int[] getAutoLevelSkillsBySkillID(int skillID) {
@@ -2964,6 +2969,8 @@ public class SkillConstants {
 
             case SiaAstelle.STELLAR_ENHANCEMENT_II:
                 return new int[]{SiaAstelle.EMPOWERED_RAY, SiaAstelle.ENHANCED_BOOM};
+            case NightWalker.SHADOW_BAT:
+                return new int[]{NightWalker.SHADOW_BAT_ATOM, NightWalker.SHADOW_BAT_FROM_MOB_ATOM};
 
             default:
                 return new int[]{};
@@ -4645,6 +4652,7 @@ public class SkillConstants {
         switch (skillId) {
             case SkillConstants.XENON_POD_FOR_COOLDOWN:
             case RuneStone.SEALED_RUNE_POWER:
+            case RuneStone.FAILED_RUNE_POWER:
             case Adele.ORDER:
                 return true;
         }
@@ -5173,6 +5181,7 @@ public class SkillConstants {
     public static boolean isSeparateIncapacitateSkillId(int skillId) { // Skills that have their own specific stun cooldown.
         return skillId == Zero.CRITICAL_BIND
                 || skillId == ItemSkillHandler.LUCIDS_NIGHTMARE
+                || skillId == HexaSkillHandler.SOL_HECATE_STYX_BIND
                 || SkillData.getSuperBind(skillId) != null;
     }
 
@@ -5355,6 +5364,7 @@ public class SkillConstants {
             case Buccaneer.TIME_LEAP:
 
             case RuneStone.SEALED_RUNE_POWER:
+            case RuneStone.FAILED_RUNE_POWER:
 
             case Bishop.HOLY_MAGIC_SHELL_COOLTIME:
             case Bishop.HEAVENS_DOOR_SKILL_USE:
@@ -5563,6 +5573,10 @@ public class SkillConstants {
             case SiaAstelle.EMPOWERED_RAY:
             case SiaAstelle.ENHANCED_BOOM:
                 return SiaAstelle.STELLAR_ENHANCEMENT_II;
+            // Shadow Bat's psdSkill: the bats' attacks have Shadow Bat's level
+            case NightWalker.SHADOW_BAT_ATOM:
+            case NightWalker.SHADOW_BAT_FROM_MOB_ATOM:
+                return NightWalker.SHADOW_BAT;
         }
 
         return skillId;

@@ -14,9 +14,13 @@ public class StarForceTutorialCostTest {
     private static final int ORDINARY_NECKLACE = 1122444;
 
     private EquipItemInfo saved;
+    private boolean taken;
 
     private Equip necklace(boolean tutorial, int stars) {
-        saved = ItemData.getEquips().get(ORDINARY_NECKLACE);
+        if (!taken) {
+            saved = ItemData.getEquips().get(ORDINARY_NECKLACE);
+            taken = true;
+        }
         var info = new EquipItemInfo();
         info.setItemId(ORDINARY_NECKLACE);
         info.setrLevel((short) 100);

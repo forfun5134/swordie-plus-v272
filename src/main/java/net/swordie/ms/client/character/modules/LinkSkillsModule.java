@@ -198,6 +198,32 @@ public class LinkSkillsModule {
         return res;
     }
 
+    private static void addLevel(Map<Integer, Integer> res, int d, Map<Integer, Integer> best, int own, int ownLv) {
+        if (res.containsKey(d)) {
+            return;
+        }
+        int[] parts = SkillConstants.getIndividualsByStackLink(d);
+        int lv = 0;
+        if (parts.length > 0) {
+            for (int p : parts) {
+                int l = best.getOrDefault(p, 0);
+                if (p == own) {
+                    l = Math.max(l, ownLv);
+                }
+                lv += l;
+            }
+            lv = Math.min(lv, maxLevel(d, parts.length * 3));
+        } else {
+            lv = best.getOrDefault(d, 0);
+            if (d == own) {
+                lv = Math.max(lv, ownLv);
+            }
+        }
+        if (lv > 0) {
+            res.put(d, lv);
+        }
+    }
+
     /** Level of each link id the account lends, own levels added the way the client adds them. */
     public static Map<Integer, Integer> levels(Char chr, List<Source> sources) {
         Map<Integer, Integer> best = new HashMap<>(); // linked skill -> highest level
@@ -208,30 +234,11 @@ public class LinkSkillsModule {
         int ownLv = ownRawLevel(chr);
         Map<Integer, Integer> res = new TreeMap<>();
         for (Source s : sources) {
-            int d = displayOf(s.linkId());
-            if (res.containsKey(d)) {
-                continue;
-            }
-            int[] parts = SkillConstants.getIndividualsByStackLink(d);
-            int lv = 0;
-            if (parts.length > 0) {
-                for (int p : parts) {
-                    int l = best.getOrDefault(p, 0);
-                    if (p == own) {
-                        l = Math.max(l, ownLv);
-                    }
-                    lv += l;
-                }
-                lv = Math.min(lv, maxLevel(d, parts.length * 3));
-            } else {
-                lv = best.getOrDefault(d, 0);
-                if (d == own) {
-                    lv = Math.max(lv, ownLv);
-                }
-            }
-            if (lv > 0) {
-                res.put(d, lv);
-            }
+            addLevel(res, displayOf(s.linkId()), best, own, ownLv);
+        }
+        // the character's own link counts even when no other character lends it
+        if (own != 0 && ownLv > 0) {
+            addLevel(res, displayOf(own), best, own, ownLv);
         }
         return res;
     }

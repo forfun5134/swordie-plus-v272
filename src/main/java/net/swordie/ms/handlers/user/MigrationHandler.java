@@ -1,6 +1,13 @@
 package net.swordie.ms.handlers.user;
 
+import net.swordie.ms.client.character.BurningGifts;
+import net.swordie.ms.client.character.BurningModule;
+import net.swordie.ms.client.character.HyperBlink;
+import net.swordie.ms.client.character.challenger.ItemBurningPlus;
+import net.swordie.ms.client.character.events.TeraBlinkRun;
 import net.swordie.ms.client.character.CharState;
+import net.swordie.ms.client.character.challenger.ChallengerMissions;
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.challenger.EmergencyEscape;
 import net.swordie.ms.client.character.challenger.ChallengerLeap;
 import net.swordie.ms.client.character.CharacterMutation;
@@ -9,7 +16,10 @@ import net.swordie.ms.client.character.HeroicMonsterCollection;
 import net.swordie.ms.client.character.HeroicPassives;
 import net.swordie.ms.client.character.RewardPointWallet;
 import net.swordie.ms.client.character.TitleActivation;
+import net.swordie.ms.client.character.challenger.ItemBurningPlus;
+import net.swordie.ms.client.character.challenger.NewRecruitMissions;
 import net.swordie.ms.client.character.familiar.FamiliarPolicy;
+import net.swordie.ms.client.jobs.nova.AngelicBuster;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.Server;
@@ -41,6 +51,8 @@ import net.swordie.ms.constants.*;
 import net.swordie.ms.enums.*;
 import net.swordie.ms.events.Events;
 import net.swordie.ms.handlers.Handler;
+import net.swordie.ms.eventlist.RewardDisplaySender;
+import net.swordie.ms.eventlist.WinterCountdown;
 import net.swordie.ms.handlers.header.InHeader;
 import net.swordie.ms.handlers.life.ShopModule;
 import net.swordie.ms.world.HeroicRules;
@@ -99,11 +111,34 @@ public class MigrationHandler {
         }
     }
 
+    /** What MIGRATE_IN carries after the machine id today: 1 1 4 4 4 4, the 32-byte machine vector, 1 1 1, B8. */
+    private static final int MIGRATE_TAIL_BYTES = 66;
+    private static final int ANNOUNCEMENT_BYTES = 2 * Integer.BYTES;
+    /** "SPDS" as little-endian bytes 53 44 50 53. */
+    private static final int ANNOUNCEMENT_MAGIC = 0x53504453;
+
+    /**
+     * The display format a hook announced by appending the magic and its format to MIGRATE_IN, read from the bytes
+     * after the machine id without consuming them: the packet's last 8 bytes, when it has at least that many beyond
+     * today's tail. A shorter packet, or another magic, is format 0.
+     */
+    static int announcedDisplayFormat(InPacket afterMachineId) {
+        int unread = afterMachineId.getUnreadAmount();
+        if (unread < MIGRATE_TAIL_BYTES + ANNOUNCEMENT_BYTES) {
+            return RewardDisplayPacket.NO_FORMAT;
+        }
+        if (afterMachineId.peekInt(unread - ANNOUNCEMENT_BYTES) != ANNOUNCEMENT_MAGIC) {
+            return RewardDisplayPacket.NO_FORMAT;
+        }
+        return afterMachineId.peekInt(unread - Integer.BYTES);
+    }
+
     private static void migrateIn(Client c, InPacket inPacket) {
         int worldId = inPacket.decodeInt();
         inPacket.decodeInt(); // user id
         int charId = inPacket.decodeInt();
         byte[] machineID = inPacket.decodeArr(16);
+        int displayFormat = announcedDisplayFormat(inPacket);
         // the rest (66 bytes in v265 and v271 alike: 1 1 4 4 4 4, the 32-byte machine vector, 1 1 1, B8) is not read
 
         if (testGateStops(c, worldId, charId, machineID, inPacket)) {
@@ -123,6 +158,7 @@ public class MigrationHandler {
         c.write(Login.sendServerValues());
         c.write(Login.sendServerEnvironment());
         c.setMachineID(machineID);
+        c.setDisplayFormat(displayFormat);
         c.setOldChannel(oldClient.getOldChannel());
         c.setUser(user);
         Account acc = oldClient.getAccount();
@@ -208,9 +244,9 @@ public class MigrationHandler {
         }
         // these records must be in the CharacterData that SET_FIELD carries: the Cash Shop's CheckQuest and the
         // Beyond window's step checks read the quest list, and a record sent after SET_FIELD can be ignored
-        net.swordie.ms.client.character.BurningModule.prepareBeyondWindow(chr);
-        net.swordie.ms.client.character.challenger.ChallengerPass.prepare(chr);
-        net.swordie.ms.client.character.BurningGifts.prepareBeyond(chr);
+        BurningModule.prepareBeyondWindow(chr);
+        ChallengerPass.prepare(chr);
+        BurningGifts.prepareBeyond(chr);
         chr.warp(field, true);
         sendAfterSetField(chr);
         sendLoginState(c, chr, acc);
@@ -336,6 +372,13 @@ public class MigrationHandler {
             SurpriseMissionModule.showSurpriseMissionToClient(chr, chr.getSurpriseMission());
         }
 
+        if (chr.getUser() != null) {
+            synchronized (chr.getUser()) { // the login's save lock: no save meets a half replayed gain
+                TeraBlinkRun.replayUnpublished(chr);
+                ItemBurningPlus.restoreAtLogin(chr);
+                HyperBlink.rewardUnsettled(chr);
+            }
+        }
         chr.setOnline(true); // v195+: respect 'invisible login' setting
 
         // the server values (v232's UI_PERMISSIONS) now go out with the channel hello
@@ -362,6 +405,13 @@ public class MigrationHandler {
         // as GMS, every login: the client otherwise keeps the event list of the character it showed before
         if (HeroicRules.type(chr).isHeroic()) {
             chr.write(EventListPacket.invalidate());
+        }
+        WinterCountdown.onEnter(chr);
+        try {
+            RewardDisplaySender.onEnter(chr);
+        } catch (RuntimeException e) {
+            log.error("The reward display of " + chr.getName() + " couldn't be sent; they see the new rewards at their "
+                    + "next channel entry", e);
         }
         chr.initPetPotions();
         if (chr.getFamiliarCodexManager() != null) {
@@ -408,10 +458,10 @@ public class MigrationHandler {
         }
 
         // after the login's own records: the client drops these on the first connection too, not only on channel entries
-        net.swordie.ms.client.character.challenger.NewRecruitMissions.sync(chr);
-        net.swordie.ms.client.character.challenger.ChallengerPass.sync(chr);
-        net.swordie.ms.client.character.challenger.ItemBurningPlus.sync(chr);
-        net.swordie.ms.client.character.BurningGifts.syncBeyond(chr);
+        NewRecruitMissions.sync(chr);
+        ChallengerPass.sync(chr);
+        ItemBurningPlus.sync(chr);
+        BurningGifts.syncBeyond(chr);
         FriendshipRingService.onEnter(chr);
     }
 
@@ -420,6 +470,8 @@ public class MigrationHandler {
      * since the position is only as recent as the last movement packet.
      */
     private static final int PORTAL_MAX_DISTANCE = 800;
+    /** Map.wz info/lvLimit: the map beyond needs this level. */
+    static final String AREA_LEVEL_LIMIT = "You must be at least level %d to enter that area.";
 
     /** Story fights where dying is a retry inside the story, not an exit (the map's return map isn't in the instance). */
     private static final java.util.Set<Integer> STORY_RETRY_MAPS = java.util.Set.of(927000020);
@@ -448,7 +500,11 @@ public class MigrationHandler {
         chr.write(LoginPackets.questClear());
         chr.write(LoginPackets.tamingMobInfo(chr));
         // a channel change must pay any level mission the level-up hook missed, without a relog
-        net.swordie.ms.client.character.challenger.ChallengerMissions.catchUp(chr);
+        ChallengerMissions.catchUp(chr);
+        // Angelic Busters who advanced before the tier Soul Rings were given; swaps through packets, so after SET_FIELD
+        if (JobConstants.isAngelicBuster(chr.getJob())) {
+            AngelicBuster.repairSoulRing(chr);
+        }
     }
 
     /** GMS sends these with the field data on every login; a character still to make its story choice also gets the mentoring record. */
@@ -570,6 +626,9 @@ public class MigrationHandler {
             return;
         }
         if (portal.getScript() != null && !portal.getScript().equals("")) {
+            if (PortalFallback.handle(chr, portal, portal.getScript())) {
+                return; // its script is missing, but the data says where it leads
+            }
             chr.getScriptManager().startScript(portal.getId(), portal.getScript(), ScriptType.Portal);
         } else {
             Field toField = chr.getOrCreateFieldByCurrentInstanceType(portal.getTargetMapId());
@@ -582,8 +641,7 @@ public class MigrationHandler {
             }
             int lvLimit = toField.getInfo().getLvLimit();
             if (!chr.canWarpTo(toField) && chr.getUser().getAccountType() == AccountType.Player) {
-                // Map.wz info/lvLimit: the map beyond needs this level
-                chr.chatMessage(String.format("You must be at least level %d to enter that area.", lvLimit));
+                chr.chatMessage(String.format(AREA_LEVEL_LIMIT, lvLimit));
                 chr.dispose();
                 return;
             }
@@ -726,6 +784,9 @@ public class MigrationHandler {
             script = "".equals(portal.getScript()) ? portalName : portal.getScript();
             if (BossUiEntry.isExit(chr.getFieldID(), script) && BossUiEntry.leave(chr)) {
                 return;
+            }
+            if (PortalFallback.handle(chr, portal, script)) {
+                return; // its script is missing, but the data says where it leads
             }
             chr.getScriptManager().startScript(portalID, script, ScriptType.Portal);
         } else {

@@ -101,8 +101,8 @@ public final class SolHecateSkins {
                         } else if (key.equals("equip")) {
                             equipped = Integer.parseInt(val);
                         }
-                    } catch (NumberFormatException ignored) {
-                        // a broken record counts as nothing owned there
+                    } catch (NumberFormatException e) {
+                        log.warn("Sol Hecate skin record has a bad {} value '{}'; it counts as nothing owned", key, val);
                     }
                 }
             }
@@ -196,8 +196,6 @@ public final class SolHecateSkins {
         return state.owns(s.family()) ? Refusal.NONE : Refusal.NOT_OWNED;
     }
 
-    // ---- the game data -----------------------------------------------------------------------------------------
-
     private static volatile Catalog catalog;
 
     /** Reads the catalog ahead of time, so the first login after a start doesn't wait for Etc.wz. */
@@ -265,8 +263,6 @@ public final class SolHecateSkins {
         return node instanceof WzProperty<?> prop ? prop.getIntValue() : 0;
     }
 
-    // ---- the character ----------------------------------------------------------------------------------------
-
     public static State stateOf(Char chr) {
         return State.parse(chr.getQuestManager().getHiddenRecord(RECORD));
     }
@@ -323,7 +319,9 @@ public final class SolHecateSkins {
                     refuse(chr, why);
                     return;
                 }
-                reload(chr);
+                if (reloadsMap(REQUEST_UNLOCK)) { // false: players saw the map warp replay on an unlock
+                    reload(chr);
+                }
                 chr.write(WvsContext.skinEquipMessage(SHOW_ACTIVATED, cat.baseSkin(value)));
             }
             case REQUEST_EQUIP -> {
@@ -341,6 +339,11 @@ public final class SolHecateSkins {
             }
             default -> chr.dispose();
         }
+    }
+
+    /** Only wearing a different skin reloads the map; unlocking a family doesn't. */
+    static boolean reloadsMap(int requestType) {
+        return requestType == REQUEST_EQUIP;
     }
 
     private static void refuse(Char chr, Refusal why) {

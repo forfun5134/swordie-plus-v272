@@ -15,6 +15,7 @@ import org.apache.logging.log4j.Logger;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.DayOfWeek;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -71,7 +72,7 @@ public final class SwordieCoinRewards {
     private static final Set<String> WEEKLY_COINS_WHILE_DAILY = Set.of("Cygnus", "HillaHard", "PinkBeanHard");
 
     static {
-        tier(2, "CygnusEasy", "Cygnus", "ZakumHard", "HillaHard", "PinkBeanHard", "QueenHard", "PierreHard",
+        tier(2, "Cygnus", "ZakumHard", "HillaHard", "PinkBeanHard", "QueenHard", "PierreHard",
                 "VonBonHard", "MagnusHard", "PapulatusHard");
         tier(4, "VellumHard", "Akechi");
         tier(8, "Lotus", "Damien", "GuardianAngelSlime", "LucidEasy", "Lucid", "WillEasy", "Will", "Gloom", "Darknell");
@@ -176,6 +177,34 @@ public final class SwordieCoinRewards {
         } catch (Exception e) {
             log.error("Could not save " + TABLE + " " + kind + "/" + key + " of account " + accId, e);
             return false;
+        }
+    }
+
+    /** @return whether the record is there, read on the caller's transaction with the row locked */
+    public static boolean held(Connection con, int accId, String kind, String key, String period) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("SELECT amount FROM " + TABLE
+                + " WHERE accid = ? AND kind = ? AND rkey = ? AND period = ? FOR UPDATE")) {
+            ps.setInt(1, accId);
+            ps.setString(2, kind);
+            ps.setString(3, key);
+            ps.setString(4, period);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    /** Saves a new record on the caller's transaction; one already there fails it. */
+    public static void insert(Connection con, int accId, String kind, String key, String period, int amount)
+            throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("INSERT INTO " + TABLE
+                + " (accid, kind, rkey, period, amount) VALUES (?, ?, ?, ?, ?)")) {
+            ps.setInt(1, accId);
+            ps.setString(2, kind);
+            ps.setString(3, key);
+            ps.setString(4, period);
+            ps.setInt(5, amount);
+            ps.executeUpdate();
         }
     }
 

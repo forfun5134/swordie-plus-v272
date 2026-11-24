@@ -1,6 +1,7 @@
 package net.swordie.ms.life.mob;
 
 import net.swordie.ms.client.character.NewPlayerModule;
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.hexa.SixthJobQuest;
 import net.swordie.ms.client.guild.GuildMission;
 import net.swordie.ms.client.guild.GuildPointsModule;
@@ -17,6 +18,7 @@ import net.swordie.ms.client.character.BossClearRecords;
 import net.swordie.ms.client.character.HuntExpRecords;
 import net.swordie.ms.client.character.StoryBossRecords;
 import net.swordie.ms.client.character.challenger.QuanahBossMissions;
+import net.swordie.ms.eventlist.WinterCountdown;
 import net.swordie.ms.client.character.BossMileage;
 import net.swordie.ms.client.character.SwordieCoinRewards;
 
@@ -808,6 +810,7 @@ public class Mob extends Life {
         Char controller = field.getLifeToControllers().get(this);
         getField().removeLife(getObjectId());
         if (!isSplit()) {
+            reviveMob();
             if (getHpTagFace().hasHpTag()) {
                 field.broadcastPacket(FieldPacket.fieldEffect(FieldEffect.mobHPTagFieldEffect(this)));
             }
@@ -864,8 +867,6 @@ public class Mob extends Life {
             EliteFieldModule.checkSpawnElite(field, this);
         }
 
-        // TEST
-        reviveMob();
         HyperBlinkMissions.onMobHp(this);
 
         // Mobs that are part of a boss but have their own templateId (Such as GrossoPolpo and his Arms)
@@ -1609,7 +1610,7 @@ public class Mob extends Life {
             log.error("Item Burning Plus: boss mission for monster " + getTemplateId(), e);
         }
         try {
-            net.swordie.ms.client.character.challenger.ChallengerPass.onMobKilled(this); // pass points
+            ChallengerPass.onMobKilled(this); // pass points
         } catch (Exception e) {
             log.error("Challenger Pass: kill for monster " + getTemplateId(), e);
         }
@@ -1645,6 +1646,14 @@ public class Mob extends Life {
         }
         // event finds (Halloween ticket pieces, Secret Agent items) and kill counters
         net.swordie.ms.world.SeasonalEvents.onMobKilled(this);
+        try {
+            Char killer = getMostDamageChar();
+            if (killer != null) {
+                WinterCountdown.onMobKilled(killer, this);
+            }
+        } catch (Exception e) {
+            log.error("Winter Countdown kill count failed for mob " + getTemplateId(), e);
+        }
     }
 
     public Char getMostDamageChar() {
@@ -2487,7 +2496,6 @@ public class Mob extends Life {
         return split;
     }
 
-    /** The mob whose HP this one uses (Mob.wz HpLinkMob): hits on this mob go to it. */
     public boolean hasHpTag() {
         MobInfo mobInfo = getMobInfo();
         return mobInfo != null && mobInfo.isBoss() && mobInfo.getHpTagColor() != 0;
@@ -2502,6 +2510,7 @@ public class Mob extends Life {
         hpTagFace = face;
     }
 
+    /** The mob whose HP this one uses (Mob.wz HpLinkMob): hits on this mob go to it. */
     public Mob getHpLinkMob() {
         return hpLinkMob;
     }

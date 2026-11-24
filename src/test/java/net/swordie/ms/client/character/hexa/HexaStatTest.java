@@ -183,4 +183,79 @@ public class HexaStatTest {
         assertEquals(inte + 500, chr.getTotalStat(BaseStat.inte)); // additional lv 5: indieStat 5, in hundreds
         assertEquals(2.45, HexaEffects.getStat(chr, BaseStat.crDmg), 1e-9); // additional lv 7: cdPerM 245
     }
+
+    private void sixthJob() {
+        chr.getQuestManager().getQuests().put(HexaConstants.SIXTH_JOB_QUEST,
+                new Quest(HexaConstants.SIXTH_JOB_QUEST, QuestStatus.Completed));
+    }
+
+    private OutPacket lastMessage() {
+        OutPacket message = null;
+        for (OutPacket p : sent) {
+            if (p.getHeader() == OutHeader.HEXA_MESSAGE.getValue()) {
+                message = p;
+            }
+        }
+        return message;
+    }
+
+    /** "[Stat] SaveToSubSlot" (272 0x1430aa160): a node at its max level 20 copies its main slot to the sub slot. */
+    @Test
+    public void aSaveFillsTheSubSlot() {
+        sixthJob();
+        node(NODE_I, BOSS_DAMAGE, 10, DAMAGE, 4, MAIN_STAT, 6);
+
+        HexaModule.handleOperation(chr, new InPacket(hexBytes("04000000 80F0FA02")));
+
+        assertBytes("5F02 01000000 80F0FA02 80F0FA02 00000000 01000000 01000000 0A000000 03000000 04000000"
+                + " 06000000 06000000 80F0FA02 01000000 01000000 01000000 0A000000 03000000 04000000 06000000"
+                + " 06000000 01000000 80F0FA02 80F0FA02 00000000 00000000 00000000", lastStatUpdate());
+        assertBytes("5D02 04000000 00000000", lastMessage());
+    }
+
+    @Test
+    public void aNodeBelowItsMaxLevelIsNotSaved() {
+        sixthJob();
+        HexaStat stat = node(NODE_I, BOSS_DAMAGE, 10, DAMAGE, 4, MAIN_STAT, 5);
+
+        HexaModule.handleOperation(chr, new InPacket(hexBytes("04000000 80F0FA02")));
+
+        assertEquals(false, stat.isSubSaved());
+        assertEquals(null, lastStatUpdate());
+    }
+
+    /** "[Stat] SetUsingSlot" (272 0x1430b9e60): the saved lines count while the main slot is reset and rolled again. */
+    @Test
+    public void theSubSlotInUseGivesTheStats() {
+        sixthJob();
+        int bossDamage = chr.getTotalStat(BaseStat.bd);
+        node(NODE_I, BOSS_DAMAGE, 10, DAMAGE, 4, MAIN_STAT, 6);
+        HexaModule.handleOperation(chr, new InPacket(hexBytes("04000000 80F0FA02")));
+        HexaModule.handleOperation(chr, new InPacket(hexBytes("05000000 80F0FA02 01000000")));
+        chr.getAvatarData().getCharacterStat().setMoney(HexaConstants.STAT_RESET_MESO);
+        HexaModule.handleOperation(chr, new InPacket(hexBytes("06000000 80F0FA02")));
+
+        HexaStat stat = chr.getHexaStats().get(0);
+        assertEquals(0, stat.getTotalLevel());
+        assertEquals(HexaStat.SUB_SLOT, stat.getUsingSlot());
+        assertEquals(bossDamage + 20, chr.getTotalStat(BaseStat.bd));
+        assertBytes("5F02 01000000 80F0FA02 80F0FA02 00000000 01000000 01000000 00000000 03000000 00000000"
+                + " 06000000 00000000 80F0FA02 01000000 01000000 01000000 0A000000 03000000 04000000 06000000"
+                + " 06000000 01000000 80F0FA02 80F0FA02 01000000 00000000 00000000", lastStatUpdate());
+
+        HexaModule.handleOperation(chr, new InPacket(hexBytes("05000000 80F0FA02 00000000")));
+        assertBytes("5D02 05000000 00000000", lastMessage());
+        assertEquals(bossDamage, chr.getTotalStat(BaseStat.bd));
+    }
+
+    @Test
+    public void anEmptySubSlotCannotBeUsed() {
+        sixthJob();
+        HexaStat stat = node(NODE_I, BOSS_DAMAGE, 10, DAMAGE, 4, MAIN_STAT, 6);
+
+        HexaModule.handleOperation(chr, new InPacket(hexBytes("05000000 80F0FA02 01000000")));
+
+        assertEquals(HexaStat.MAIN_SLOT, stat.getUsingSlot());
+        assertEquals(null, lastStatUpdate());
+    }
 }

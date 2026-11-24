@@ -129,9 +129,10 @@ public class MessagePacket implements Encodable {
                 outPacket.encodeInt(MONEY_REASON_PLAIN);
                 break;
             case INC_COMMITMENT_MESSAGE:
+                // GMS sends the amount three times; a different second number shows the weekly limit line instead
                 outPacket.encodeInt(intValue);
-                outPacket.encodeInt(5); // nOverflowCommitment
-                outPacket.encodeInt(0); // makes the overflow message not appear
+                outPacket.encodeInt(intValue);
+                outPacket.encodeInt(intValue);
                 break;
             case SYSTEM_MESSAGE:
                 outPacket.encodeString(strValue);

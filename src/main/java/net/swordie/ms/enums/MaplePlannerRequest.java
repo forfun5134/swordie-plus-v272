@@ -12,8 +12,8 @@ public enum MaplePlannerRequest {
     Complete(1),
     /** Move to the row's map. */
     Move(2),
-    /** Start All / Complete All over the scheduled rows. */
-    All(3),
+    /** Accept All for the scheduled Daily quests. The request has no tab or row fields. */
+    StartAll(3),
     /** Save: the rows the player checked. */
     Save(5),
     /** The row types the tab shows, in the player's order (sender 0x142b20e00). */

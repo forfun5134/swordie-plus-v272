@@ -13,6 +13,7 @@ import net.swordie.ms.client.character.quest.QuietQuests;
 import net.swordie.ms.client.character.quest.QuestNpcVisibility;
 import net.swordie.ms.client.character.quest.requirement.QuestStartMinStatRequirement;
 import net.swordie.ms.client.character.quest.requirement.QuestStartRequirement;
+import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.constants.FeatureValues;
@@ -702,11 +703,31 @@ public final class ArcaneRiverSkipModule {
     }
 
     private static void tryOpenPrompt(Char chr, List<Area> areas, int next) {
+        tryOpenPrompt(chr, areas, next, 0);
+    }
+
+    /** Retry for an offer that came due on a boss, waiting or reward map: every 15 s, for 10 minutes */
+    private static final int OFFER_RETRY_MS = 15_000;
+    private static final int OFFER_RETRIES = 40;
+
+    /** @return whether the character stands where the offer may open (see FieldConstants#allowsSkipOffer) */
+    static boolean isOfferField(Char chr) {
+        var field = chr.getField();
+        return field != null && chr.getInstance() == null
+                && FieldConstants.allowsSkipOffer(field.getInfo(), field.getId());
+    }
+
+    private static void tryOpenPrompt(Char chr, List<Area> areas, int next, int retries) {
         if (chr.getClient() == null || chr.getField() == null) {
             return; // logged out
         }
         Area area = areas.get(next);
-        boolean busy = chr.getInstance() != null || chr.getHP() <= 0 || chr.isTalkingToNpc() || chr.getShop() != null
+        if (!isOfferField(chr) && retries < OFFER_RETRIES) {
+            // a boss, waiting or reward map (or an instance): the offer waits until the player is somewhere calm
+            EventManager.addEvent(() -> tryOpenPrompt(chr, areas, next, retries + 1), OFFER_RETRY_MS);
+            return;
+        }
+        boolean busy = !isOfferField(chr) || chr.getInstance() != null || chr.getHP() <= 0 || chr.isTalkingToNpc() || chr.getShop() != null
                 || chr.getMiniRoom() != null || chr.isInTrunk() || chr.getSession().has(PROMPT);
         if (busy) {
             if (areas == GRANDIS_AREAS) {

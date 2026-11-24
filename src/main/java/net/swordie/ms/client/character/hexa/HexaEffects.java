@@ -63,8 +63,8 @@ public final class HexaEffects {
         int total = 0;
         for (HexaStat stat : chr.getHexaStats()) {
             for (int i = 0; i < 3; i++) {
-                if (stat.getType(i) == type) {
-                    total += HexaCoreData.getStatValue(type, stat.getLevel(i), i == 0);
+                if (stat.getActiveType(i) == type) {
+                    total += HexaCoreData.getStatValue(type, stat.getActiveLevel(i), i == 0);
                 }
             }
         }
@@ -111,8 +111,8 @@ public final class HexaEffects {
         }
         for (HexaStat stat : chr.getHexaStats()) {
             for (int i = 0; i < 3; i++) {
-                if (stat.getType(i) == IGNORE_DEFENSE && stat.getLevel(i) > 0) {
-                    res.add(HexaCoreData.getStatValue(IGNORE_DEFENSE, stat.getLevel(i), i == 0) / 100);
+                if (stat.getActiveType(i) == IGNORE_DEFENSE && stat.getActiveLevel(i) > 0) {
+                    res.add(HexaCoreData.getStatValue(IGNORE_DEFENSE, stat.getActiveLevel(i), i == 0) / 100);
                 }
             }
         }

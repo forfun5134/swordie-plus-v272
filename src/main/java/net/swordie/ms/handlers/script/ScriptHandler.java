@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.AutoAbilityModule;
 import net.swordie.ms.client.character.AutoSkillPointModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
+import net.swordie.ms.client.character.events.ItemBurningWindow;
 import net.swordie.ms.client.character.union.ChampionRaid;
 import net.swordie.ms.client.character.MonsterParkExtreme;
 import net.swordie.ms.client.character.items.Item;
@@ -325,6 +326,10 @@ public class ScriptHandler {
                     net.swordie.ms.client.character.MenuModule.openStorage(chr);
                 }
             }
+            return;
+        }
+        if (type == ItemBurningWindow.RUN_SCRIPT_STAGES) {
+            ItemBurningWindow.sendStages(chr);
             return;
         }
         if (type == ItemBurningPlus.RUN_SCRIPT_MISSION_GEAR) {

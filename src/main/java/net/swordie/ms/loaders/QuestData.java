@@ -40,7 +40,7 @@ public class QuestData {
      * Version of the quests.dat layout. Bump this whenever the layout written by saveAllQuestInfos changes; an
      * outdated quests.dat is then regenerated from Quest.wz automatically.
      */
-    private static final int QUESTS_DAT_VERSION = 12; // 12: fail script
+    private static final int QUESTS_DAT_VERSION = 13; // 13: pet set requirements and alternate IDs
     private static final int ARCANE_SYMBOL_CHU_CHU_ISLAND = 1712002;
     private static final int ARCANE_SYMBOL_LACHELEIN = 1712003;
     private static final int ARCANE_SYMBOL_ARCANA = 1712004;
@@ -299,22 +299,35 @@ public class QuestData {
                     }
                 }
 
-                // Pet requirement: one of the listed pets (any pet with allPet) summoned, with enough closeness
+                // petEquipAll requires one summoned pet from each row. alterPet lists that row's accepted variants.
                 WzObject<?, ?> petNode = statusNode.getChild("pet");
                 WzObject<?, ?> petTamenessNode = statusNode.getChild("pettamenessmin");
-                if (petNode != null || petTamenessNode != null) {
-                    Set<Integer> petIds = new HashSet<>();
+                boolean petEquipAll = ((WzProperty) statusNode.getChild("petEquipAll", 0)).getIntValue() != 0;
+                if (petNode != null || petTamenessNode != null || petEquipAll) {
+                    List<Set<Integer>> groups = new ArrayList<>();
                     boolean allPet = ((WzProperty) statusNode.getChild("allPet", 0)).getIntValue() != 0;
                     if (petNode != null && !allPet) {
                         for (WzObject<?, ?> petIdNode : petNode) {
+                            Set<Integer> petIds = new HashSet<>();
                             int petId = ((WzProperty) petIdNode.getChild("id", 0)).getIntValue();
                             if (petId > 0) {
                                 petIds.add(petId);
                             }
+                            WzObject<?, ?> variants = petIdNode.getChild("alterPet");
+                            if (variants != null) {
+                                for (WzObject<?, ?> variant : variants) {
+                                    if (variant instanceof WzProperty<?> property && property.getIntValue() > 0) {
+                                        petIds.add(property.getIntValue());
+                                    }
+                                }
+                            }
+                            if (petEquipAll || !petIds.isEmpty()) {
+                                groups.add(petIds);
+                            }
                         }
                     }
                     int minTameness = petTamenessNode == null ? 0 : ((WzProperty) petTamenessNode).getIntValue();
-                    reqs.add(new QuestPetRequirement(petIds, minTameness));
+                    reqs.add(new QuestPetRequirement(groups, minTameness, petEquipAll));
                 }
 
                 // Job requirement: "job" plus the global-only additions in "job_GL" (and a typo'd "job ")

@@ -45,6 +45,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import static net.swordie.ms.client.character.skills.SkillStat.*;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
 
@@ -52,6 +55,7 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
  * Created on 12/14/2017.
  */
 public class Shade extends Job {
+    private static final Logger log = LogManager.getLogger(Shade.class);
     // job advancement quests completed with an advancement that skips them
     private static final int THE_RETURN_QUEST = 38030;
     private static final int[] THIRD_JOB_QUESTS = {38074, 38075, 38076};
@@ -683,6 +687,12 @@ public class Shade extends Job {
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
         int slv = chr.getSkillLevel(SPIRIT_INCARNATION);
         SkillInfo si = SkillData.getSkillInfoById(SPIRIT_INCARNATION);
+        if (si == null) {
+            log.error("Skill.wz has no Spirit Incarnation {}; character {} keeps its cooldown", SPIRIT_INCARNATION, chr.getId());
+            tsm.removeStat(IndieKeyDownTime);
+            tsm.removeStat(KeyDownAreaMoving);
+            return;
+        }
         long holdLeft = tsm.getRemainingTime(KeyDownEnable, SPIRIT_INCARNATION);
         int perMs = si.getValue(x, slv) * 1000;
         if (perMs > 0 && holdLeft >= perMs && chr.hasSkillOnCooldown(SPIRIT_INCARNATION)) {

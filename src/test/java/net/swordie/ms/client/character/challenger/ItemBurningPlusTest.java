@@ -105,7 +105,7 @@ public class ItemBurningPlusTest {
             }
         };
         assertBytes("240B" + "01000000" + "1400" + "6D697373696F6E305F636F6F6C646F776E436170" + "01000000" + HAT_RECORD,
-                ItemBurningPlusPacket.missionGear("mission0_cooldownCap", List.of(hat)));
+                ItemBurningPlusPacket.stage(ItemBurningPlus.LISTENER, "mission0_cooldownCap", List.of(hat)));
     }
 
     /** The issued hat: 17 stars, Epic DEX % lines, the four bonus stat lines at tier 3 (exGradeOption 243173043013). */

@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.ZeroWeaponModule;
 import net.swordie.ms.client.character.items.BodyPart;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.items.ItemRestrictions;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.WvsContext;
@@ -147,7 +148,8 @@ public class ZeroHandler {
     @Handler(op = InHeader.INHERITANCE_INFO_REQUEST)
     public static void handleInheritanceInfoRequest(Char chr, InPacket inPacket) {
         Equip equip = (Equip) chr.getEquippedItemByBodyPart(BodyPart.Weapon);
-        if (equip == null || equip.getItemId() < ItemConstants.SHARP_SHADOW || equip.getItemId() > GENESIS_LAZULI) {
+        if (equip == null || equip.getItemId() < ItemConstants.SHARP_SHADOW || equip.getItemId() > GENESIS_LAZULI
+                || ItemRestrictions.refuses(equip, ItemRestrictions.Operation.ENHANCE)) {
             chr.write(ZeroPool.inheritanceFailed());
             return;
         }

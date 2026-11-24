@@ -11,6 +11,7 @@ import org.junit.Rule;
 import org.junit.Test;
 
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 /**
  * The Daily Gift is the account's, as in GMS: a gift claimed on one character is today's gift claimed for every
@@ -47,6 +48,19 @@ public class AccountDailyGiftTest {
         Assert.assertTrue(DailyGiftModule.claimedToday(second));
         Assert.assertFalse(DailyGiftModule.claimedToday(elsewhere));
         Assert.assertTrue(DailyGiftModule.nxRecord(second).endsWith("day=1;count=1"));
+    }
+
+    @Test
+    public void anUnreadableCalendarIsNotTakenForAnEmptyOne() {
+        Char chr = player(83031, ACCOUNT + 20);
+        database.failReadOn("account_daily_gift");
+        Assert.assertFalse(AccountDailyGift.isReadable(chr));
+        Assert.assertNull(AccountDailyGift.get(chr));
+
+        database.recover();
+        database.answer("account_daily_gift", List.of(DailyGiftModule.monthForProbe(), 3, today()));
+        Assert.assertTrue(AccountDailyGift.isReadable(chr));
+        Assert.assertTrue(DailyGiftModule.claimedToday(chr));
     }
 
     @Test

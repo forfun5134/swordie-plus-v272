@@ -4,8 +4,10 @@ import net.swordie.ms.client.anticheat.Offense;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.PowerCrystalSales;
 import net.swordie.ms.client.character.ProgressionLog;
+import net.swordie.ms.client.character.challenger.ChallengerMissions;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.items.ItemRestrictions;
 import net.swordie.ms.client.character.skills.SkillStat;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.connection.InPacket;
@@ -225,6 +227,9 @@ public class ShopModule {
             PowerCrystalSales.tell(chr, result);
             return true;
         }
+        if (ItemRestrictions.refuse(chr, item, ItemRestrictions.Operation.SELL)) {
+            return false;
+        }
         if (ItemConstants.isEquip(itemId)) {
             quantity = 1;
         }
@@ -415,15 +420,15 @@ public class ShopModule {
             }
         } else if (nsi.getPointQuestID() != 0) {
             long pointCost = (long) nsi.getPointPrice() * quantity;
-            if (net.swordie.ms.client.character.challenger.ChallengerMissions.isCoinRecord(nsi.getPointQuestID())) {
+            if (ChallengerMissions.isCoinRecord(nsi.getPointQuestID())) {
                 // the Challenger World's coins are account-wide: the buying character's own record may be older
-                var coins = net.swordie.ms.client.character.challenger.ChallengerMissions
+                var coins = ChallengerMissions
                         .coinBalance(chr, nsi.getPointQuestID());
                 if (coins < pointCost) {
                     chr.chatMessage("Not enough points to buy this item.");
                     return;
                 }
-                if (net.swordie.ms.client.character.challenger.ChallengerMissions
+                if (ChallengerMissions
                         .spendCoin(chr, nsi.getPointQuestID(), (int) pointCost) < 0) {
                     chr.chatMessage("The points could not be spent. Please try again.");
                     return;

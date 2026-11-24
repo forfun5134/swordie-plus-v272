@@ -6,7 +6,7 @@ SYMBOL = 1713004
 
 sm.setSpeakerID(9010000)
 if chr.getLevel() < MIN_LEVEL:
-    sm.sendSayOkay("#t%d:# can only be used by characters #b#eLv. 270#n#k or above." % parentID)
+    sm.sendSayOkay("#t%d:# can only be used by characters #b#eLv. %d#n#k or above." % (parentID, MIN_LEVEL))
 elif sm.canHold(SYMBOL):
     symbol = ItemData.getItemDeepCopy(SYMBOL)
     symbol.setSymbolLevel(5)

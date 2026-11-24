@@ -346,6 +346,329 @@ CREATE TABLE `bosscooldowns` (
 /*!40000 ALTER TABLE `bosscooldowns` ENABLE KEYS */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `burning_event_claims` (
+  `run_id` bigint NOT NULL,
+  `user_id` int NOT NULL,
+  `track` varchar(24) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `claim_key` varchar(64) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `character_id` int NOT NULL,
+  `world_id` int NOT NULL,
+  `state` varchar(16) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `created_at_ms` bigint NOT NULL,
+  `applied_at_ms` bigint DEFAULT NULL,
+  `receipt` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`run_id`,`user_id`,`track`,`claim_key`),
+  KEY `burning_event_claims_character` (`character_id`),
+  KEY `burning_event_claims_track` (`run_id`,`track`),
+  CONSTRAINT `burning_event_claims_track` FOREIGN KEY (`run_id`, `track`) REFERENCES `burning_event_run_tracks` (`run_id`, `track`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `burning_event_claims` DISABLE KEYS */;
+/*!40000 ALTER TABLE `burning_event_claims` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `burning_event_default_runs` (
+  `default_key` varchar(32) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `run_id` bigint DEFAULT NULL,
+  `recorded_at_ms` bigint NOT NULL,
+  PRIMARY KEY (`default_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `burning_event_default_runs` DISABLE KEYS */;
+/*!40000 ALTER TABLE `burning_event_default_runs` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `burning_event_enrollments` (
+  `run_id` bigint NOT NULL,
+  `user_id` int NOT NULL,
+  `track` varchar(24) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `character_id` int NOT NULL,
+  `world_id` int NOT NULL,
+  `enrolled_level` int NOT NULL,
+  `enrolled_at_ms` bigint NOT NULL,
+  `creation_evidence` varchar(16) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `character_created_at_ms` bigint DEFAULT NULL,
+  `state` varchar(16) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `state_changed_at_ms` bigint NOT NULL,
+  `revision` bigint NOT NULL DEFAULT '0',
+  PRIMARY KEY (`run_id`,`user_id`,`track`,`character_id`),
+  KEY `burning_event_enrollments_character` (`character_id`),
+  KEY `burning_event_enrollments_track` (`run_id`,`track`),
+  CONSTRAINT `burning_event_enrollments_track` FOREIGN KEY (`run_id`, `track`) REFERENCES `burning_event_run_tracks` (`run_id`, `track`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `burning_event_enrollments` DISABLE KEYS */;
+/*!40000 ALTER TABLE `burning_event_enrollments` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `burning_event_item_bindings` (
+  `run_id` bigint NOT NULL,
+  `character_id` int NOT NULL,
+  `slot` int NOT NULL,
+  `kind` varchar(16) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `item_sn` bigint NOT NULL,
+  `item_template` int NOT NULL,
+  `stage` int NOT NULL,
+  `state` varchar(16) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `snapshot` varchar(1024) CHARACTER SET ascii COLLATE ascii_general_ci DEFAULT NULL,
+  `expires_at_ms` bigint NOT NULL,
+  `updated_at_ms` bigint NOT NULL,
+  PRIMARY KEY (`run_id`,`character_id`,`slot`),
+  KEY `burning_event_item_bindings_character` (`character_id`),
+  KEY `burning_event_item_bindings_item` (`item_sn`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `burning_event_item_bindings` DISABLE KEYS */;
+/*!40000 ALTER TABLE `burning_event_item_bindings` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `burning_event_item_boss_proofs` (
+  `run_id` bigint NOT NULL,
+  `character_id` int NOT NULL,
+  `encounter_id` varchar(64) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `boss` varchar(48) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `difficulty` varchar(16) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `practice` tinyint(1) NOT NULL,
+  `world_id` int NOT NULL,
+  `cleared_at_ms` bigint NOT NULL,
+  `recorded_at_ms` bigint NOT NULL,
+  PRIMARY KEY (`run_id`,`character_id`,`encounter_id`,`boss`,`difficulty`),
+  KEY `burning_event_item_boss_proofs_character` (`character_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `burning_event_item_boss_proofs` DISABLE KEYS */;
+/*!40000 ALTER TABLE `burning_event_item_boss_proofs` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `burning_event_item_crest_weeks` (
+  `run_id` bigint NOT NULL,
+  `character_id` int NOT NULL,
+  `week_start_ms` bigint NOT NULL,
+  `credited` int NOT NULL,
+  `boss` varchar(48) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `difficulty` varchar(16) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `encounter_id` varchar(64) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `updated_at_ms` bigint NOT NULL,
+  PRIMARY KEY (`run_id`,`character_id`,`week_start_ms`),
+  KEY `burning_event_item_crest_weeks_character` (`character_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `burning_event_item_crest_weeks` DISABLE KEYS */;
+/*!40000 ALTER TABLE `burning_event_item_crest_weeks` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `burning_event_item_keys` (
+  `run_id` bigint NOT NULL,
+  `character_id` int NOT NULL,
+  `slot` int NOT NULL,
+  `key_item_sn` bigint NOT NULL,
+  `target_item_sn` bigint NOT NULL,
+  `applied_at_ms` bigint NOT NULL,
+  PRIMARY KEY (`run_id`,`character_id`,`slot`),
+  KEY `burning_event_item_keys_character` (`character_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `burning_event_item_keys` DISABLE KEYS */;
+/*!40000 ALTER TABLE `burning_event_item_keys` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `burning_event_item_progress` (
+  `run_id` bigint NOT NULL,
+  `character_id` int NOT NULL,
+  `user_id` int NOT NULL,
+  `world_id` int NOT NULL,
+  `state` varchar(16) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `stage` int NOT NULL,
+  `box_item_sn` bigint NOT NULL,
+  `set_id` int NOT NULL,
+  `expires_at_ms` bigint NOT NULL,
+  `granted_at_ms` bigint NOT NULL,
+  `updated_at_ms` bigint NOT NULL,
+  PRIMARY KEY (`run_id`,`character_id`),
+  KEY `burning_event_item_progress_character` (`character_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `burning_event_item_progress` DISABLE KEYS */;
+/*!40000 ALTER TABLE `burning_event_item_progress` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `burning_event_item_stage_claims` (
+  `run_id` bigint NOT NULL,
+  `character_id` int NOT NULL,
+  `stage` int NOT NULL,
+  `crests_spent` int NOT NULL,
+  `keys_granted` int NOT NULL,
+  `claimed_at_ms` bigint NOT NULL,
+  PRIMARY KEY (`run_id`,`character_id`,`stage`),
+  KEY `burning_event_item_stage_claims_character` (`character_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `burning_event_item_stage_claims` DISABLE KEYS */;
+/*!40000 ALTER TABLE `burning_event_item_stage_claims` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `burning_event_recipients` (
+  `run_id` bigint NOT NULL,
+  `user_id` int NOT NULL,
+  `track` varchar(24) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `seq` int NOT NULL,
+  `character_id` int NOT NULL,
+  `world_id` int NOT NULL,
+  `enrolled_level` int NOT NULL,
+  `enrolled_at_ms` bigint NOT NULL,
+  `creation_evidence` varchar(16) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `character_created_at_ms` bigint DEFAULT NULL,
+  `released_at_ms` bigint DEFAULT NULL,
+  `release_reason` varchar(16) CHARACTER SET ascii COLLATE ascii_general_ci DEFAULT NULL,
+  PRIMARY KEY (`run_id`,`user_id`,`track`,`seq`),
+  KEY `burning_event_recipients_character` (`character_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `burning_event_recipients` DISABLE KEYS */;
+/*!40000 ALTER TABLE `burning_event_recipients` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `burning_event_run_overrides` (
+  `run_id` bigint NOT NULL,
+  `scope` varchar(16) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `item_key` varchar(64) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `value` mediumtext NOT NULL,
+  `updated_by` varchar(32) NOT NULL,
+  `updated_at_ms` bigint NOT NULL,
+  PRIMARY KEY (`run_id`,`scope`,`item_key`),
+  CONSTRAINT `burning_event_run_overrides_run` FOREIGN KEY (`run_id`) REFERENCES `burning_event_runs` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `burning_event_run_overrides` DISABLE KEYS */;
+/*!40000 ALTER TABLE `burning_event_run_overrides` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `burning_event_run_tracks` (
+  `run_id` bigint NOT NULL,
+  `track` varchar(24) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  PRIMARY KEY (`run_id`,`track`),
+  CONSTRAINT `burning_event_run_tracks_run` FOREIGN KEY (`run_id`) REFERENCES `burning_event_runs` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `burning_event_run_tracks` DISABLE KEYS */;
+/*!40000 ALTER TABLE `burning_event_run_tracks` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `burning_event_run_worlds` (
+  `run_id` bigint NOT NULL,
+  `world_id` int NOT NULL,
+  PRIMARY KEY (`run_id`,`world_id`),
+  KEY `burning_event_run_worlds_world` (`world_id`),
+  CONSTRAINT `burning_event_run_worlds_run` FOREIGN KEY (`run_id`) REFERENCES `burning_event_runs` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `burning_event_run_worlds` DISABLE KEYS */;
+/*!40000 ALTER TABLE `burning_event_run_worlds` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `burning_event_runs` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `name` varchar(60) NOT NULL,
+  `profile_id` varchar(64) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `starts_at_ms` bigint NOT NULL,
+  `ends_at_ms` bigint NOT NULL,
+  `claims_end_at_ms` bigint NOT NULL,
+  `equipment_expires_at_ms` bigint NOT NULL,
+  `ended_early_at_ms` bigint DEFAULT NULL,
+  `cancelled_at_ms` bigint DEFAULT NULL,
+  `quota_scope` varchar(16) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL DEFAULT 'LOGIN',
+  `recorded_phase` varchar(12) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL DEFAULT 'SCHEDULED',
+  `phase_recorded_at_ms` bigint NOT NULL,
+  `revision` bigint NOT NULL DEFAULT '0',
+  `created_by` varchar(32) NOT NULL DEFAULT '',
+  `created_at_ms` bigint NOT NULL,
+  `updated_by` varchar(32) NOT NULL DEFAULT '',
+  `updated_at_ms` bigint NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `burning_event_runs_start` (`starts_at_ms`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `burning_event_runs` DISABLE KEYS */;
+/*!40000 ALTER TABLE `burning_event_runs` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `burning_event_tera_grants` (
+  `run_id` bigint NOT NULL,
+  `character_id` int NOT NULL,
+  `mission` int NOT NULL,
+  `user_id` int NOT NULL,
+  `world_id` int NOT NULL,
+  `granted_at_ms` bigint NOT NULL,
+  `receipt` varchar(96) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  PRIMARY KEY (`run_id`,`character_id`,`mission`),
+  KEY `burning_event_tera_grants_character` (`character_id`),
+  KEY `burning_event_tera_grants_login` (`run_id`,`user_id`,`mission`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `burning_event_tera_grants` DISABLE KEYS */;
+/*!40000 ALTER TABLE `burning_event_tera_grants` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `burning_event_tera_missions` (
+  `run_id` bigint NOT NULL,
+  `character_id` int NOT NULL,
+  `mission` int NOT NULL,
+  `user_id` int NOT NULL,
+  `world_id` int NOT NULL,
+  `quest_id` int NOT NULL,
+  `exp` bigint NOT NULL,
+  `automatic` tinyint(1) NOT NULL,
+  `completed_at_ms` bigint NOT NULL,
+  `receipt` varchar(96) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `level_from` int NOT NULL,
+  `exp_from` bigint NOT NULL,
+  `ap_from` int NOT NULL,
+  `sp_from` int NOT NULL,
+  `str_from` int NOT NULL,
+  `dex_from` int NOT NULL,
+  `int_from` int NOT NULL,
+  `luk_from` int NOT NULL,
+  `max_hp_from` int NOT NULL,
+  `max_mp_from` int NOT NULL,
+  `sp_pools_from` varchar(128) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `level_to` int NOT NULL,
+  `exp_to` bigint NOT NULL,
+  `ap_to` int NOT NULL,
+  `sp_to` int NOT NULL,
+  `str_to` int NOT NULL,
+  `dex_to` int NOT NULL,
+  `int_to` int NOT NULL,
+  `luk_to` int NOT NULL,
+  `max_hp_to` int NOT NULL,
+  `max_mp_to` int NOT NULL,
+  `sp_pools_to` varchar(128) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `state` varchar(16) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  PRIMARY KEY (`run_id`,`character_id`,`mission`),
+  KEY `burning_event_tera_missions_character` (`character_id`),
+  KEY `burning_event_tera_missions_state` (`character_id`,`state`),
+  KEY `burning_event_tera_missions_login` (`run_id`,`user_id`,`mission`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `burning_event_tera_missions` DISABLE KEYS */;
+/*!40000 ALTER TABLE `burning_event_tera_missions` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `cashiteminfos` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `accountid` int DEFAULT NULL,
@@ -488,6 +811,7 @@ CREATE TABLE `characters` (
   `lastrename` bigint DEFAULT NULL,
   `rankinghidden` tinyint(1) NOT NULL DEFAULT '0',
   `reserveddelete` bigint DEFAULT NULL,
+  `created_at_ms` bigint DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `avatardata` (`avatardata`),
   KEY `equippedinventory` (`equippedinventory`),
@@ -793,8 +1117,11 @@ CREATE TABLE `damageskinsavedatas` (
   `notsave` tinyint(1) DEFAULT NULL,
   `description` varchar(255) DEFAULT NULL,
   `accid` int DEFAULT NULL,
+  `charid` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `accid` (`accid`),
+  KEY `damageskinsavedatas_charid` (`charid`),
+  CONSTRAINT `damageskinsavedatas_chfk` FOREIGN KEY (`charid`) REFERENCES `characters` (`id`) ON DELETE CASCADE,
   CONSTRAINT `damageskinsavedatas_ibfk_1` FOREIGN KEY (`accid`) REFERENCES `accounts` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -1900,6 +2227,14 @@ CREATE TABLE `hexa_stats` (
   `level1` int NOT NULL DEFAULT '0',
   `stat2` int NOT NULL DEFAULT '-1',
   `level2` int NOT NULL DEFAULT '0',
+  `sub_stat0` int NOT NULL DEFAULT '-1',
+  `sub_level0` int NOT NULL DEFAULT '0',
+  `sub_stat1` int NOT NULL DEFAULT '-1',
+  `sub_level1` int NOT NULL DEFAULT '0',
+  `sub_stat2` int NOT NULL DEFAULT '-1',
+  `sub_level2` int NOT NULL DEFAULT '0',
+  `sub_saved` tinyint(1) NOT NULL DEFAULT '0',
+  `using_slot` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `hexa_stats_char_core` (`charid`,`coreid`),
   CONSTRAINT `hexa_stats_ibfk_1` FOREIGN KEY (`charid`) REFERENCES `characters` (`id`) ON DELETE CASCADE
@@ -2281,7 +2616,7 @@ CREATE TABLE `migration_history` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 /*!40000 ALTER TABLE `migration_history` DISABLE KEYS */;
-INSERT INTO `migration_history` VALUES (79,'V79_Add_AR_To_DailyEntries.sql','2026-01-01 00:00:00'),(80,'V80_Widen_QuestRecord_And_EmoticonShortcut_Columns.sql','2026-01-01 00:00:00'),(81,'V81_Max_Inventory_Slots.sql','2026-01-01 00:00:00'),(82,'V82_Delete_Unused_Admin_Logins.sql','2026-01-01 00:00:00'),(83,'V83_Remove_Vote_And_Donation_Points.sql','2026-01-01 00:00:00'),(84,'V84_Reverse_City_Quest_Drops.sql','2026-01-01 00:00:00'),(85,'V85_Monster_Park_100_Daily_Clears.sql','2026-01-01 00:00:00'),(86,'V86_Arcane_Symbol_Drop_Rate_x3.sql','2026-01-01 00:00:00'),(87,'V87_Remove_Leftover_Quests.sql','2026-01-01 00:00:00'),(88,'V88_Server_Rates.sql','2026-01-01 00:00:00'),(89,'V89_Quest_Item_Drops.sql','2026-01-01 00:00:00'),(90,'V90_NX_Per_Kill_Curve.sql','2026-01-01 00:00:00'),(91,'V91_Gollux_Pennies_x3.sql','2026-01-01 00:00:00'),(92,'V92_Gollux_Coins_x5.sql','2026-01-01 00:00:00'),(93,'V93_Totems_In_Smithy_Shop.sql','2026-01-01 00:00:00'),(94,'V94_Android_And_Crafting_Shops.sql','2026-01-01 00:00:00'),(95,'V95_Story_Quest_Drops.sql','2026-01-01 00:00:00'),(96,'V96_Tutorial_Story_Drops.sql','2026-01-01 00:00:00'),(97,'V97_Narin_Story_Drops.sql','2026-01-01 00:00:00'),(98,'V98_Story_Quest_Drops_2.sql','2026-01-01 00:00:00'),(99,'V99_Zero_Story_Drops.sql','2026-01-01 00:00:00'),(100,'V100_Mushroom_Castle_Drops.sql','2026-01-01 00:00:00'),(101,'V101_Remove_Capture_Item_Drops.sql','2026-01-01 00:00:00'),(102,'V102_Android_Shop_Prices.sql','2026-01-01 00:00:00'),(103,'V103_Town_Shop_Stock.sql','2026-01-01 00:00:00'),(104,'V104_Arcane_Grandis_Merchants.sql','2026-01-01 00:00:00'),(105,'V105_Mushroom_Shrine_Tales_Drops.sql','2026-01-01 00:00:00'),(106,'V106_FriendStory_Drops.sql','2026-01-01 00:00:00'),(107,'V107_Grand_Athenaeum_Drops.sql','2026-01-01 00:00:00'),(108,'V108_New_Player_Progress.sql','2026-01-01 00:00:00'),(109,'V109_Boss_First_Clears.sql','2026-01-01 00:00:00'),(110,'V110_Halloween_Event_Drops.sql','2026-01-01 00:00:00'),(111,'V111_Arcane_Symbol_Drop_Rate_x5.sql','2026-01-01 00:00:00'),(112,'V112_Christmas_Warm_Milk.sql','2026-01-01 00:00:00'),(113,'V113_Story_Drops_KFT_Partem.sql','2026-01-01 00:00:00'),(114,'V114_Afterlands_Sunni_Shop.sql','2026-01-01 00:00:00'),(115,'V115_Quest_Item_Drops_2.sql','2026-01-01 00:00:00'),(116,'V116_Shop_Item_Not_In_Client.sql','2026-01-01 00:00:00'),(117,'V117_FriendStory_Granny_Food_Truck.sql','2026-01-01 00:00:00'),(118,'V118_Quest_Item_Drops_3.sql','2026-01-01 00:00:00'),(119,'V119_Gourd_Drops.sql','2026-01-01 00:00:00'),(120,'V120_Book_Pile_Drop.sql','2026-01-01 00:00:00'),(121,'V121_Lich_Quest_Drops.sql','2026-01-01 00:00:00'),(122,'V122_Elodin_Hay_Drop.sql','2026-01-01 00:00:00'),(123,'V123_Elodin_Pure_Water_Drops.sql','2026-01-01 00:00:00'),(124,'V124_Knight_Stronghold_Emblem.sql','2026-01-01 00:00:00'),(125,'V125_Taeha_Toy_Plane.sql','2026-01-01 00:00:00'),(126,'V126_Rates_Exp2_Meso200.sql','2026-01-01 00:00:00'),(127,'V127_Buffed_Weekends_All_Channels.sql','2026-01-01 00:00:00'),(129,'V129_Explorer_Fourth_Job_Tokens.sql','2026-01-01 00:00:00'),(130,'V130_Undo_V129_Fourth_Job_Tokens.sql','2026-01-01 00:00:00'),(131,'V131_Fantasy_Theme_World_Quest_Drops.sql','2026-01-01 00:00:00'),(132,'V132_Totems_Cost_Swordie_Coins.sql','2026-01-01 00:00:00'),(133,'V133_Evan_Farm_Stump_Branch.sql','2026-01-01 00:00:00'),(134,'V134_Angry_Targa_Furious_Scarboss_Hats.sql','2026-01-01 00:00:00'),(135,'V135_Angry_Targa_Furious_Scarboss_Gear.sql','2026-01-01 00:00:00'),(136,'V136_Remove_Stimulator_And_Manual_Drops.sql','2026-01-01 00:00:00'),(137,'V137_Familiar_Shop_Mesos.sql','2026-01-01 00:00:00'),(138,'V138_Remove_Familiar_Essence_From_Shop.sql','2026-01-01 00:00:00'),(139,'V139_Phantasma_Coin_Exchange_And_Shop.sql','2026-01-01 00:00:00'),(140,'V140_Arcane_River_Droplet_Stone_2_Percent.sql','2026-01-01 00:00:00'),(141,'V141_Maximum_Storage_Slots_For_All_Accounts.sql','2026-01-01 00:00:00'),(142,'V142_AbsoLab_Core_Drops.sql','2026-01-01 00:00:00'),(143,'V143_Persist_Secondary_Quest_Records.sql','2026-01-01 00:00:00'),(145,'V145_Damien_Normal_Drops.sql','2026-01-01 00:00:00'),(146,'V146_Boss_Drop_Tables.sql','2026-01-01 00:00:00'),(147,'V147_No_Lucky_Item_Scroll_Drop.sql','2026-01-01 00:00:00'),(148,'V148_Fame_First_Clears_Rebirths.sql','2026-01-01 00:00:00'),(149,'V149_Soul_Shards_30_Percent.sql','2026-01-01 00:00:00'),(150,'V150_Sacred_Symbol_Drops.sql','2026-01-01 00:00:00'),(151,'V151_Quest_Item_Drops.sql','2026-01-01 00:00:00'),(152,'V152_Quest_Item_Drops_2.sql','2026-01-01 00:00:00'),(153,'V153_Kentas_Freezer_Leather.sql','2026-01-01 00:00:00'),(154,'V154_Timmy_Shaolin.sql','2026-01-01 00:00:00'),(155,'V155_Drop_Nonexistent_Item.sql','2026-01-01 00:00:00'),(156,'V156_Server_Features.sql','2026-01-01 00:00:00'),(157,'V157_FriendStory_Love_Letter_Drop.sql','2026-01-01 00:00:00'),(158,'V158_Specter_Corps_Letter_Drop.sql','2026-01-01 00:00:00'),(159,'V159_Lord_Pirate_Mark_Drops.sql','2026-01-01 00:00:00'),(160,'V160_Boss_Piece_Core_Droplet_Drops.sql','2026-01-01 00:00:00'),(161,'V161_Spell_Trace_Rate.sql','2026-01-01 00:00:00'),(162,'V162_Hexa_Matrix.sql','2026-01-01 00:00:00'),(163,'V163_Union_Artifacts.sql','2026-01-01 00:00:00'),(164,'V164_Removed_Mob_Drops.sql','2026-01-01 00:00:00'),(165,'V165_Login_Quick_Start.sql','2026-01-01 00:00:00'),(166,'V166_Inner_Ability_Presets.sql','2026-01-01 00:00:00'),(167,'V167_Burning_Types.sql','2026-01-01 00:00:00'),(168,'V168_Beauty_Albums.sql','2026-01-01 00:00:00'),(169,'V169_Arcane_Skip_Toggles.sql','2026-01-01 00:00:00'),(170,'V170_Swordie_Coin_Shop_Off.sql','2026-01-01 00:00:00'),(171,'V171_Parcels.sql','2026-01-01 00:00:00'),(172,'V172_Equip_Cube_Ceiling.sql','2026-01-01 00:00:00'),(173,'V173_Cash_Shop_Coupons.sql','2026-01-01 00:00:00'),(174,'V174_Daily_Gift_Edit.sql','2026-01-01 00:00:00'),(175,'V175_Remove_Old_Gift_Box_Rows.sql','2026-01-01 00:00:00'),(176,'V176_Equip_Exceptional.sql','2026-01-01 00:00:00'),(177,'V177_Maple_Achievements.sql','2026-01-01 00:00:00'),(178,'V178_Quest_Story_Drops_3.sql','2026-01-01 00:00:00'),(179,'V179_Union_Champions.sql','2026-01-01 00:00:00'),(180,'V180_Town_Shops_v265.sql','2026-01-01 00:00:00'),(181,'V181_Erda_Link.sql','2026-01-01 00:00:00'),(182,'V182_Quest_Story_Drops_4.sql','2026-01-01 00:00:00'),(183,'V183_Quest_Story_Drops_5.sql','2026-01-01 00:00:00'),(184,'V184_Zero_Mirror_World_Drops.sql','2026-01-01 00:00:00'),(185,'V185_Regular_Shop_Stock.sql','2026-01-01 00:00:00'),(186,'V186_Carcion_Quest_Drops.sql','2026-01-01 00:00:00'),(187,'V187_Arcane_Quest_Drops.sql','2026-01-01 00:00:00'),(188,'V188_Swordie_Coins.sql','2026-01-01 00:00:00'),(189,'V189__Boss_Reward_Drops_v265.sql','2026-01-01 00:00:00'),(190,'V190_Class_Start_Quest_Drops.sql','2026-01-01 00:00:00'),(191,'V191_Verus_Hilla_Pendant_Rings.sql','2026-01-01 00:00:00'),(192,'V192_Char_Mannequins.sql','2026-01-01 00:00:00'),(193,'V193_Dojo_Ranking.sql','2026-01-01 00:00:00'),(194,'V194_Dojo_Unity_Training_Charms.sql','2026-01-01 00:00:00'),(195,'V195_Prototype_Soul_Enchanter_Rate.sql','2026-01-01 00:00:00'),(196,'V196_Spell_Trace_Drops.sql','2026-01-01 00:00:00'),(197,'V197_Equip_Presets.sql','2026-01-01 00:00:00'),(198,'V198_Golden_Leaf_Sets.sql','2026-01-01 00:00:00'),(199,'V199_Link_Skill_Presets.sql','2026-01-01 00:00:00'),(200,'V200_New_Class_Weapon_Drops.sql','2026-01-01 00:00:00'),(201,'V201_Guild_Week_And_CheckIn.sql','2026-01-01 00:00:00'),(202,'V202_Quest_Item_Drops_3.sql','2026-01-01 00:00:00'),(203,'V203_Guild_Weekly_Mission.sql','2026-01-01 00:00:00'),(204,'V204_Carcion_Water_Drop_Flower.sql','2026-01-01 00:00:00'),(205,'V205_Grandis_Quest_Item_Drops.sql','2026-01-01 00:00:00'),(206,'V206_Monster_Park_Extreme_Clears.sql','2026-01-01 00:00:00'),(207,'V207_Esfera_Origin_Droplet_Drops.sql','2026-01-01 00:00:00'),(208,'V208_Eternal_Set_Sources.sql','2026-01-01 00:00:00'),(209,'V209_Eternal_Box_Rates.sql','2026-01-01 00:00:00'),(210,'V210_Auction_House_Trades.sql','2026-01-01 00:00:00'),(211,'V211_Mihile_Story_Drops.sql','2026-01-01 00:00:00'),(212,'V212_AvatarLook_Mixed_Eye_Color.sql','2026-01-01 00:00:00'),(213,'V213_Champion_Raid.sql','2026-01-01 00:00:00'),(214,'V214_No_Table_Power_Crystals.sql','2026-01-01 00:00:00'),(215,'V215_Malefic_Star_Jupiter_Drops.sql','2026-01-01 00:00:00'),(216,'V216_Login_Theme.sql','2026-01-01 00:00:00'),(217,'V217_Chaos_Root_Abyss_Runes.sql','2026-01-01 00:00:00'),(218,'V218_Boss_Drop_Cleanup.sql','2026-01-01 00:00:00'),(219,'V219_Old_Fans_To_Spirit_Walker_Fans.sql','2026-01-01 00:00:00'),(220,'V220_Legion_Weekly_Dragon_Record.sql','2026-01-01 00:00:00'),(221,'V221_Power_Item_Drop_Rates.sql','2026-01-01 00:00:00'),(222,'V222_Boss_Drop_Counts_GMS_v271.sql','2026-01-01 00:00:00'),(223,'V223_Grandis_Symbol_Drops.sql','2026-01-01 00:00:00'),(224,'V224_Princess_No_Drops_GMS_v271.sql','2026-01-01 00:00:00'),(225,'V225_Pull_Broken_Shop_Items.sql','2026-01-01 00:00:00'),(226,'V226_Equip_Upgrade_Slot_Bonus.sql','2026-01-01 00:00:00'),(227,'V227_Erel_Light_Story_Drops.sql','2026-01-01 00:00:00'),(228,'V228_Drops_Missing_Ids.sql','2026-01-01 00:00:00'),(229,'V229_Hidden_Map_Drops.sql','2026-01-01 00:00:00'),(230,'V230_Bare_Mob_Drops.sql','2026-01-01 00:00:00'),(231,'V231_Boss_Set_Piece_Sources.sql','2026-01-01 00:00:00'),(232,'V232_Mob_Drops_Indexes.sql','2026-01-01 00:00:00'),(233,'V233_Bare_Mob_Drops_2.sql','2026-01-01 00:00:00'),(234,'V234_Drop_Missing_Item_40302.sql','2026-01-01 00:00:00'),(235,'V235_Town_Stores_GMS_Stock.sql','2026-01-01 00:00:00'),(236,'V236_Story_Quest_Drops_3.sql','2026-01-01 00:00:00'),(237,'V237_Story_Quest_Drops_4.sql','2026-01-01 00:00:00'),(238,'V238_Mushroom_Shrine_Shops.sql','2026-01-01 00:00:00'),(239,'V239_Familiar_Card_Drops.sql','2026-01-01 00:00:00'),(240,'V240_Rien_Shop_GMS_Stock.sql','2026-01-01 00:00:00'),(241,'V241_Boss_Faint_Sol_Erda_Energy.sql','2026-01-01 00:00:00'),(242,'V242_Buffed_Channel_One.sql','2026-01-01 00:00:00'),(243,'V243_Boss_Drops_GMS.sql','2026-01-01 00:00:00'),(244,'V244_Potential_Odds_GMS.sql','2026-01-01 00:00:00'),(245,'V245_Boss_Cubes_Logs.sql','2026-01-01 00:00:00'),(246,'V246_Union_Preset_Count.sql','2026-01-01 00:00:00'),(247,'V247_Cygnus_Start_Drops_GMS.sql','2026-01-01 00:00:00'),(248,'V248_Coloring_Prism.sql','2026-01-01 00:00:00'),(249,'V249_Crafting_Material_Drops_GMS.sql','2026-01-01 00:00:00'),(250,'V250_Leftover_Drop_Rows_GMS.sql','2026-01-01 00:00:00'),(251,'V251_Global_Spell_Trace_Row_GMS.sql','2026-01-01 00:00:00'),(252,'V252_Global_Spell_Trace_Row_Any_Chance.sql','2026-01-01 00:00:00'),(253,'V253_Heroic_Gift_Claims.sql','2026-01-01 00:00:00'),(254,'V254_Heroic_Economic_Transactions.sql','2026-01-01 00:00:00'),(255,'V255_World_Map_Travel.sql','2026-01-01 00:00:00'),(256,'V256_Character_Boss_Clears.sql','2026-01-01 00:00:00'),(257,'V257_Heroic_Crystal_Sales.sql','2026-01-01 00:00:00'),(258,'V258_Beginner_Reward_Claims.sql','2026-01-01 00:00:00'),(259,'V259_V271_Matrix_Transactions.sql','2026-01-01 00:00:00'),(260,'V260_V271_Special_Node_Ownership.sql','2026-01-01 00:00:00'),(261,'V261_Heroic_Utility_Purchases.sql','2026-01-01 00:00:00'),(262,'V262_Heroic_Reward_Points.sql','2026-01-01 00:00:00'),(263,'V263_Heroic_Reward_Point_Purchases.sql','2026-01-01 00:00:00'),(264,'V264_Account_Artifact_State.sql','2026-01-01 00:00:00'),(265,'V265_Heroic_Ursus_Rewards.sql','2026-01-01 00:00:00'),(266,'V266_Arcane_Rewards.sql','2026-01-01 00:00:00'),(267,'V267_Heroic_Familiar_Progression.sql','2026-01-01 00:00:00'),(268,'V268_Heroic_Maple_Tour.sql','2026-01-01 00:00:00'),(269,'V269_Heroic_Monster_Collection.sql','2026-01-01 00:00:00'),(270,'V270_Heroic_Attendance_Coupons.sql','2026-01-01 00:00:00'),(271,'V271_Heroic_Collection_Daily_Rewards.sql','2026-01-01 00:00:00'),(272,'V272_Heroic_Cash_Purchases.sql','2026-01-01 00:00:00'),(273,'V273_World_Feature_Profiles.sql','2026-01-01 00:00:00'),(274,'V274_Auction_World.sql','2026-01-01 00:00:00'),(275,'V275_World_Registry.sql','2026-01-01 00:00:00'),(276,'V276_Field_Material_Rates_GMS.sql','2026-01-01 00:00:00'),(277,'V277_Boss_Rewards_Client_Lists.sql','2026-01-01 00:00:00'),(278,'V278_Droplet_Stones_And_Nodestones.sql','2026-01-01 00:00:00'),(279,'V279_Character_Created_Time.sql','2026-01-01 00:00:00'),(280,'V280_Akechi_Rewards_From_Sword.sql','2026-01-01 00:00:00'),(281,'V281_Unit_Damage_Skin.sql','2026-01-01 00:00:00'),(282,'V282_Account_Wide_Legion_Artifact.sql','2026-01-01 00:00:00'),(283,'V283_Boss_Rare_Rates_And_Listed_Rewards.sql','2026-01-01 00:00:00'),(284,'V284_Service_Rewards.sql','2026-01-01 00:00:00'),(285,'V285_Character_Last_Rename.sql','2026-01-01 00:00:00'),(286,'V286_Character_Ranking_Hidden.sql','2026-01-01 00:00:00'),(287,'V287_Character_Created_Time_Backfill.sql','2026-01-01 00:00:00'),(288,'V288_Character_Reserved_Delete.sql','2026-01-01 00:00:00'),(289,'V289_Equip_Special_Drops.sql','2026-01-01 00:00:00'),(290,'V290_World_Gms_Names.sql','2026-01-01 00:00:00'),(291,'V291_Matilda_Shop_Removed.sql','2026-01-01 00:00:00'),(292,'V292_Shop_Tab_Index.sql','2026-01-01 00:00:00'),(293,'V293_Equip_Jewel_Options.sql','2026-01-01 00:00:00'),(294,'V294_Boss_Gear_Boxes.sql','2026-01-01 00:00:00'),(295,'V295_Boss_Reward_Gaps.sql','2026-01-01 00:00:00'),(296,'V296_Boss_Material_Placeholders_And_Doubled_Rows.sql','2026-01-01 00:00:00'),(297,'V297_V271_Database_Catch_Up.sql','2026-01-01 00:00:00'),(298,'V298_Legion_Stat_Presets.sql','2026-01-01 00:00:00'),(299,'V299_Monster_Collection_Rewards_Per_Collection.sql','2026-01-01 00:00:00'),(300,'V300_V271_Jewel_Options_Catch_Up.sql','2026-01-01 00:00:00'),(301,'V301_Retire_Play_Style_Settings.sql','2026-01-01 00:00:00'),(302,'V302_AvatarLook_Item_Effect_Setting.sql','2026-01-01 00:00:00'),(303,'V303_Gift_Box_Stored_Item.sql','2026-01-01 00:00:00'),(304,'V304_Guild_Noblesse_Sp.sql','2026-01-01 00:00:00'),(305,'V305_Reported_Combat_Power.sql','2026-01-01 00:00:00'),(306,'V306_Guild_Mission_Gms_Scale.sql','2026-01-01 00:00:00'),(307,'V307_Guild_Noblesse_Keep_Level_Given.sql','2026-01-01 00:00:00'),(308,'V308_Widen_Coin_Rewards_Kind.sql','2026-01-01 00:00:00'),(309,'V309_Achievement_Rank_Index.sql','2026-01-01 00:00:00'),(310,'V310_Meso_Market.sql','2026-01-01 00:00:00'),(311,'V311_Item_Position_Lock.sql','2026-01-01 00:00:00'),(312,'V312_Shop_Item_Int_Quantity.sql','2026-01-01 00:00:00'),(313,'V313_Heliseum_Reagent_Drops.sql','2026-01-01 00:00:00'),(314,'V314_Challenger_World_Shop.sql','2026-01-01 00:00:00'),(315,'V315_Challenger_Shop_MaxPerSlot.sql','2026-01-01 00:00:00'),(316,'V316_Collector_Elixirs.sql','2026-01-01 00:00:00'),(317,'V317_Class_Story_Quest_Drops.sql','2026-01-01 00:00:00'),(318,'V318_Linked_Rings.sql','2026-01-01 00:00:00'),(319,'V319_Exp_Coupon_Box_State.sql','2026-01-01 00:00:00'),(320,'V320_Freestyle_Coupon.sql','2026-01-01 00:00:00');
+INSERT INTO `migration_history` VALUES (79,'V79_Add_AR_To_DailyEntries.sql','2026-01-01 00:00:00'),(80,'V80_Widen_QuestRecord_And_EmoticonShortcut_Columns.sql','2026-01-01 00:00:00'),(81,'V81_Max_Inventory_Slots.sql','2026-01-01 00:00:00'),(82,'V82_Delete_Unused_Admin_Logins.sql','2026-01-01 00:00:00'),(83,'V83_Remove_Vote_And_Donation_Points.sql','2026-01-01 00:00:00'),(84,'V84_Reverse_City_Quest_Drops.sql','2026-01-01 00:00:00'),(85,'V85_Monster_Park_100_Daily_Clears.sql','2026-01-01 00:00:00'),(86,'V86_Arcane_Symbol_Drop_Rate_x3.sql','2026-01-01 00:00:00'),(87,'V87_Remove_Leftover_Quests.sql','2026-01-01 00:00:00'),(88,'V88_Server_Rates.sql','2026-01-01 00:00:00'),(89,'V89_Quest_Item_Drops.sql','2026-01-01 00:00:00'),(90,'V90_NX_Per_Kill_Curve.sql','2026-01-01 00:00:00'),(91,'V91_Gollux_Pennies_x3.sql','2026-01-01 00:00:00'),(92,'V92_Gollux_Coins_x5.sql','2026-01-01 00:00:00'),(93,'V93_Totems_In_Smithy_Shop.sql','2026-01-01 00:00:00'),(94,'V94_Android_And_Crafting_Shops.sql','2026-01-01 00:00:00'),(95,'V95_Story_Quest_Drops.sql','2026-01-01 00:00:00'),(96,'V96_Tutorial_Story_Drops.sql','2026-01-01 00:00:00'),(97,'V97_Narin_Story_Drops.sql','2026-01-01 00:00:00'),(98,'V98_Story_Quest_Drops_2.sql','2026-01-01 00:00:00'),(99,'V99_Zero_Story_Drops.sql','2026-01-01 00:00:00'),(100,'V100_Mushroom_Castle_Drops.sql','2026-01-01 00:00:00'),(101,'V101_Remove_Capture_Item_Drops.sql','2026-01-01 00:00:00'),(102,'V102_Android_Shop_Prices.sql','2026-01-01 00:00:00'),(103,'V103_Town_Shop_Stock.sql','2026-01-01 00:00:00'),(104,'V104_Arcane_Grandis_Merchants.sql','2026-01-01 00:00:00'),(105,'V105_Mushroom_Shrine_Tales_Drops.sql','2026-01-01 00:00:00'),(106,'V106_FriendStory_Drops.sql','2026-01-01 00:00:00'),(107,'V107_Grand_Athenaeum_Drops.sql','2026-01-01 00:00:00'),(108,'V108_New_Player_Progress.sql','2026-01-01 00:00:00'),(109,'V109_Boss_First_Clears.sql','2026-01-01 00:00:00'),(110,'V110_Halloween_Event_Drops.sql','2026-01-01 00:00:00'),(111,'V111_Arcane_Symbol_Drop_Rate_x5.sql','2026-01-01 00:00:00'),(112,'V112_Christmas_Warm_Milk.sql','2026-01-01 00:00:00'),(113,'V113_Story_Drops_KFT_Partem.sql','2026-01-01 00:00:00'),(114,'V114_Afterlands_Sunni_Shop.sql','2026-01-01 00:00:00'),(115,'V115_Quest_Item_Drops_2.sql','2026-01-01 00:00:00'),(116,'V116_Shop_Item_Not_In_Client.sql','2026-01-01 00:00:00'),(117,'V117_FriendStory_Granny_Food_Truck.sql','2026-01-01 00:00:00'),(118,'V118_Quest_Item_Drops_3.sql','2026-01-01 00:00:00'),(119,'V119_Gourd_Drops.sql','2026-01-01 00:00:00'),(120,'V120_Book_Pile_Drop.sql','2026-01-01 00:00:00'),(121,'V121_Lich_Quest_Drops.sql','2026-01-01 00:00:00'),(122,'V122_Elodin_Hay_Drop.sql','2026-01-01 00:00:00'),(123,'V123_Elodin_Pure_Water_Drops.sql','2026-01-01 00:00:00'),(124,'V124_Knight_Stronghold_Emblem.sql','2026-01-01 00:00:00'),(125,'V125_Taeha_Toy_Plane.sql','2026-01-01 00:00:00'),(126,'V126_Rates_Exp2_Meso200.sql','2026-01-01 00:00:00'),(127,'V127_Buffed_Weekends_All_Channels.sql','2026-01-01 00:00:00'),(129,'V129_Explorer_Fourth_Job_Tokens.sql','2026-01-01 00:00:00'),(130,'V130_Undo_V129_Fourth_Job_Tokens.sql','2026-01-01 00:00:00'),(131,'V131_Fantasy_Theme_World_Quest_Drops.sql','2026-01-01 00:00:00'),(132,'V132_Totems_Cost_Swordie_Coins.sql','2026-01-01 00:00:00'),(133,'V133_Evan_Farm_Stump_Branch.sql','2026-01-01 00:00:00'),(134,'V134_Angry_Targa_Furious_Scarboss_Hats.sql','2026-01-01 00:00:00'),(135,'V135_Angry_Targa_Furious_Scarboss_Gear.sql','2026-01-01 00:00:00'),(136,'V136_Remove_Stimulator_And_Manual_Drops.sql','2026-01-01 00:00:00'),(137,'V137_Familiar_Shop_Mesos.sql','2026-01-01 00:00:00'),(138,'V138_Remove_Familiar_Essence_From_Shop.sql','2026-01-01 00:00:00'),(139,'V139_Phantasma_Coin_Exchange_And_Shop.sql','2026-01-01 00:00:00'),(140,'V140_Arcane_River_Droplet_Stone_2_Percent.sql','2026-01-01 00:00:00'),(141,'V141_Maximum_Storage_Slots_For_All_Accounts.sql','2026-01-01 00:00:00'),(142,'V142_AbsoLab_Core_Drops.sql','2026-01-01 00:00:00'),(143,'V143_Persist_Secondary_Quest_Records.sql','2026-01-01 00:00:00'),(145,'V145_Damien_Normal_Drops.sql','2026-01-01 00:00:00'),(146,'V146_Boss_Drop_Tables.sql','2026-01-01 00:00:00'),(147,'V147_No_Lucky_Item_Scroll_Drop.sql','2026-01-01 00:00:00'),(148,'V148_Fame_First_Clears_Rebirths.sql','2026-01-01 00:00:00'),(149,'V149_Soul_Shards_30_Percent.sql','2026-01-01 00:00:00'),(150,'V150_Sacred_Symbol_Drops.sql','2026-01-01 00:00:00'),(151,'V151_Quest_Item_Drops.sql','2026-01-01 00:00:00'),(152,'V152_Quest_Item_Drops_2.sql','2026-01-01 00:00:00'),(153,'V153_Kentas_Freezer_Leather.sql','2026-01-01 00:00:00'),(154,'V154_Timmy_Shaolin.sql','2026-01-01 00:00:00'),(155,'V155_Drop_Nonexistent_Item.sql','2026-01-01 00:00:00'),(156,'V156_Server_Features.sql','2026-01-01 00:00:00'),(157,'V157_FriendStory_Love_Letter_Drop.sql','2026-01-01 00:00:00'),(158,'V158_Specter_Corps_Letter_Drop.sql','2026-01-01 00:00:00'),(159,'V159_Lord_Pirate_Mark_Drops.sql','2026-01-01 00:00:00'),(160,'V160_Boss_Piece_Core_Droplet_Drops.sql','2026-01-01 00:00:00'),(161,'V161_Spell_Trace_Rate.sql','2026-01-01 00:00:00'),(162,'V162_Hexa_Matrix.sql','2026-01-01 00:00:00'),(163,'V163_Union_Artifacts.sql','2026-01-01 00:00:00'),(164,'V164_Removed_Mob_Drops.sql','2026-01-01 00:00:00'),(165,'V165_Login_Quick_Start.sql','2026-01-01 00:00:00'),(166,'V166_Inner_Ability_Presets.sql','2026-01-01 00:00:00'),(167,'V167_Burning_Types.sql','2026-01-01 00:00:00'),(168,'V168_Beauty_Albums.sql','2026-01-01 00:00:00'),(169,'V169_Arcane_Skip_Toggles.sql','2026-01-01 00:00:00'),(170,'V170_Swordie_Coin_Shop_Off.sql','2026-01-01 00:00:00'),(171,'V171_Parcels.sql','2026-01-01 00:00:00'),(172,'V172_Equip_Cube_Ceiling.sql','2026-01-01 00:00:00'),(173,'V173_Cash_Shop_Coupons.sql','2026-01-01 00:00:00'),(174,'V174_Daily_Gift_Edit.sql','2026-01-01 00:00:00'),(175,'V175_Remove_Old_Gift_Box_Rows.sql','2026-01-01 00:00:00'),(176,'V176_Equip_Exceptional.sql','2026-01-01 00:00:00'),(177,'V177_Maple_Achievements.sql','2026-01-01 00:00:00'),(178,'V178_Quest_Story_Drops_3.sql','2026-01-01 00:00:00'),(179,'V179_Union_Champions.sql','2026-01-01 00:00:00'),(180,'V180_Town_Shops_v265.sql','2026-01-01 00:00:00'),(181,'V181_Erda_Link.sql','2026-01-01 00:00:00'),(182,'V182_Quest_Story_Drops_4.sql','2026-01-01 00:00:00'),(183,'V183_Quest_Story_Drops_5.sql','2026-01-01 00:00:00'),(184,'V184_Zero_Mirror_World_Drops.sql','2026-01-01 00:00:00'),(185,'V185_Regular_Shop_Stock.sql','2026-01-01 00:00:00'),(186,'V186_Carcion_Quest_Drops.sql','2026-01-01 00:00:00'),(187,'V187_Arcane_Quest_Drops.sql','2026-01-01 00:00:00'),(188,'V188_Swordie_Coins.sql','2026-01-01 00:00:00'),(189,'V189__Boss_Reward_Drops_v265.sql','2026-01-01 00:00:00'),(190,'V190_Class_Start_Quest_Drops.sql','2026-01-01 00:00:00'),(191,'V191_Verus_Hilla_Pendant_Rings.sql','2026-01-01 00:00:00'),(192,'V192_Char_Mannequins.sql','2026-01-01 00:00:00'),(193,'V193_Dojo_Ranking.sql','2026-01-01 00:00:00'),(194,'V194_Dojo_Unity_Training_Charms.sql','2026-01-01 00:00:00'),(195,'V195_Prototype_Soul_Enchanter_Rate.sql','2026-01-01 00:00:00'),(196,'V196_Spell_Trace_Drops.sql','2026-01-01 00:00:00'),(197,'V197_Equip_Presets.sql','2026-01-01 00:00:00'),(198,'V198_Golden_Leaf_Sets.sql','2026-01-01 00:00:00'),(199,'V199_Link_Skill_Presets.sql','2026-01-01 00:00:00'),(200,'V200_New_Class_Weapon_Drops.sql','2026-01-01 00:00:00'),(201,'V201_Guild_Week_And_CheckIn.sql','2026-01-01 00:00:00'),(202,'V202_Quest_Item_Drops_3.sql','2026-01-01 00:00:00'),(203,'V203_Guild_Weekly_Mission.sql','2026-01-01 00:00:00'),(204,'V204_Carcion_Water_Drop_Flower.sql','2026-01-01 00:00:00'),(205,'V205_Grandis_Quest_Item_Drops.sql','2026-01-01 00:00:00'),(206,'V206_Monster_Park_Extreme_Clears.sql','2026-01-01 00:00:00'),(207,'V207_Esfera_Origin_Droplet_Drops.sql','2026-01-01 00:00:00'),(208,'V208_Eternal_Set_Sources.sql','2026-01-01 00:00:00'),(209,'V209_Eternal_Box_Rates.sql','2026-01-01 00:00:00'),(210,'V210_Auction_House_Trades.sql','2026-01-01 00:00:00'),(211,'V211_Mihile_Story_Drops.sql','2026-01-01 00:00:00'),(212,'V212_AvatarLook_Mixed_Eye_Color.sql','2026-01-01 00:00:00'),(213,'V213_Champion_Raid.sql','2026-01-01 00:00:00'),(214,'V214_No_Table_Power_Crystals.sql','2026-01-01 00:00:00'),(215,'V215_Malefic_Star_Jupiter_Drops.sql','2026-01-01 00:00:00'),(216,'V216_Login_Theme.sql','2026-01-01 00:00:00'),(217,'V217_Chaos_Root_Abyss_Runes.sql','2026-01-01 00:00:00'),(218,'V218_Boss_Drop_Cleanup.sql','2026-01-01 00:00:00'),(219,'V219_Old_Fans_To_Spirit_Walker_Fans.sql','2026-01-01 00:00:00'),(220,'V220_Legion_Weekly_Dragon_Record.sql','2026-01-01 00:00:00'),(221,'V221_Power_Item_Drop_Rates.sql','2026-01-01 00:00:00'),(222,'V222_Boss_Drop_Counts_GMS_v271.sql','2026-01-01 00:00:00'),(223,'V223_Grandis_Symbol_Drops.sql','2026-01-01 00:00:00'),(224,'V224_Princess_No_Drops_GMS_v271.sql','2026-01-01 00:00:00'),(225,'V225_Pull_Broken_Shop_Items.sql','2026-01-01 00:00:00'),(226,'V226_Equip_Upgrade_Slot_Bonus.sql','2026-01-01 00:00:00'),(227,'V227_Erel_Light_Story_Drops.sql','2026-01-01 00:00:00'),(228,'V228_Drops_Missing_Ids.sql','2026-01-01 00:00:00'),(229,'V229_Hidden_Map_Drops.sql','2026-01-01 00:00:00'),(230,'V230_Bare_Mob_Drops.sql','2026-01-01 00:00:00'),(231,'V231_Boss_Set_Piece_Sources.sql','2026-01-01 00:00:00'),(232,'V232_Mob_Drops_Indexes.sql','2026-01-01 00:00:00'),(233,'V233_Bare_Mob_Drops_2.sql','2026-01-01 00:00:00'),(234,'V234_Drop_Missing_Item_40302.sql','2026-01-01 00:00:00'),(235,'V235_Town_Stores_GMS_Stock.sql','2026-01-01 00:00:00'),(236,'V236_Story_Quest_Drops_3.sql','2026-01-01 00:00:00'),(237,'V237_Story_Quest_Drops_4.sql','2026-01-01 00:00:00'),(238,'V238_Mushroom_Shrine_Shops.sql','2026-01-01 00:00:00'),(239,'V239_Familiar_Card_Drops.sql','2026-01-01 00:00:00'),(240,'V240_Rien_Shop_GMS_Stock.sql','2026-01-01 00:00:00'),(241,'V241_Boss_Faint_Sol_Erda_Energy.sql','2026-01-01 00:00:00'),(242,'V242_Buffed_Channel_One.sql','2026-01-01 00:00:00'),(243,'V243_Boss_Drops_GMS.sql','2026-01-01 00:00:00'),(244,'V244_Potential_Odds_GMS.sql','2026-01-01 00:00:00'),(245,'V245_Boss_Cubes_Logs.sql','2026-01-01 00:00:00'),(246,'V246_Union_Preset_Count.sql','2026-01-01 00:00:00'),(247,'V247_Cygnus_Start_Drops_GMS.sql','2026-01-01 00:00:00'),(248,'V248_Coloring_Prism.sql','2026-01-01 00:00:00'),(249,'V249_Crafting_Material_Drops_GMS.sql','2026-01-01 00:00:00'),(250,'V250_Leftover_Drop_Rows_GMS.sql','2026-01-01 00:00:00'),(251,'V251_Global_Spell_Trace_Row_GMS.sql','2026-01-01 00:00:00'),(252,'V252_Global_Spell_Trace_Row_Any_Chance.sql','2026-01-01 00:00:00'),(253,'V253_Heroic_Gift_Claims.sql','2026-01-01 00:00:00'),(254,'V254_Heroic_Economic_Transactions.sql','2026-01-01 00:00:00'),(255,'V255_World_Map_Travel.sql','2026-01-01 00:00:00'),(256,'V256_Character_Boss_Clears.sql','2026-01-01 00:00:00'),(257,'V257_Heroic_Crystal_Sales.sql','2026-01-01 00:00:00'),(258,'V258_Beginner_Reward_Claims.sql','2026-01-01 00:00:00'),(259,'V259_V271_Matrix_Transactions.sql','2026-01-01 00:00:00'),(260,'V260_V271_Special_Node_Ownership.sql','2026-01-01 00:00:00'),(261,'V261_Heroic_Utility_Purchases.sql','2026-01-01 00:00:00'),(262,'V262_Heroic_Reward_Points.sql','2026-01-01 00:00:00'),(263,'V263_Heroic_Reward_Point_Purchases.sql','2026-01-01 00:00:00'),(264,'V264_Account_Artifact_State.sql','2026-01-01 00:00:00'),(265,'V265_Heroic_Ursus_Rewards.sql','2026-01-01 00:00:00'),(266,'V266_Arcane_Rewards.sql','2026-01-01 00:00:00'),(267,'V267_Heroic_Familiar_Progression.sql','2026-01-01 00:00:00'),(268,'V268_Heroic_Maple_Tour.sql','2026-01-01 00:00:00'),(269,'V269_Heroic_Monster_Collection.sql','2026-01-01 00:00:00'),(270,'V270_Heroic_Attendance_Coupons.sql','2026-01-01 00:00:00'),(271,'V271_Heroic_Collection_Daily_Rewards.sql','2026-01-01 00:00:00'),(272,'V272_Heroic_Cash_Purchases.sql','2026-01-01 00:00:00'),(273,'V273_World_Feature_Profiles.sql','2026-01-01 00:00:00'),(274,'V274_Auction_World.sql','2026-01-01 00:00:00'),(275,'V275_World_Registry.sql','2026-01-01 00:00:00'),(276,'V276_Field_Material_Rates_GMS.sql','2026-01-01 00:00:00'),(277,'V277_Boss_Rewards_Client_Lists.sql','2026-01-01 00:00:00'),(278,'V278_Droplet_Stones_And_Nodestones.sql','2026-01-01 00:00:00'),(279,'V279_Character_Created_Time.sql','2026-01-01 00:00:00'),(280,'V280_Akechi_Rewards_From_Sword.sql','2026-01-01 00:00:00'),(281,'V281_Unit_Damage_Skin.sql','2026-01-01 00:00:00'),(282,'V282_Account_Wide_Legion_Artifact.sql','2026-01-01 00:00:00'),(283,'V283_Boss_Rare_Rates_And_Listed_Rewards.sql','2026-01-01 00:00:00'),(284,'V284_Service_Rewards.sql','2026-01-01 00:00:00'),(285,'V285_Character_Last_Rename.sql','2026-01-01 00:00:00'),(286,'V286_Character_Ranking_Hidden.sql','2026-01-01 00:00:00'),(287,'V287_Character_Created_Time_Backfill.sql','2026-01-01 00:00:00'),(288,'V288_Character_Reserved_Delete.sql','2026-01-01 00:00:00'),(289,'V289_Equip_Special_Drops.sql','2026-01-01 00:00:00'),(290,'V290_World_Gms_Names.sql','2026-01-01 00:00:00'),(291,'V291_Matilda_Shop_Removed.sql','2026-01-01 00:00:00'),(292,'V292_Shop_Tab_Index.sql','2026-01-01 00:00:00'),(293,'V293_Equip_Jewel_Options.sql','2026-01-01 00:00:00'),(294,'V294_Boss_Gear_Boxes.sql','2026-01-01 00:00:00'),(295,'V295_Boss_Reward_Gaps.sql','2026-01-01 00:00:00'),(296,'V296_Boss_Material_Placeholders_And_Doubled_Rows.sql','2026-01-01 00:00:00'),(297,'V297_V271_Database_Catch_Up.sql','2026-01-01 00:00:00'),(298,'V298_Legion_Stat_Presets.sql','2026-01-01 00:00:00'),(299,'V299_Monster_Collection_Rewards_Per_Collection.sql','2026-01-01 00:00:00'),(300,'V300_V271_Jewel_Options_Catch_Up.sql','2026-01-01 00:00:00'),(301,'V301_Retire_Play_Style_Settings.sql','2026-01-01 00:00:00'),(302,'V302_AvatarLook_Item_Effect_Setting.sql','2026-01-01 00:00:00'),(303,'V303_Gift_Box_Stored_Item.sql','2026-01-01 00:00:00'),(304,'V304_Guild_Noblesse_Sp.sql','2026-01-01 00:00:00'),(305,'V305_Reported_Combat_Power.sql','2026-01-01 00:00:00'),(306,'V306_Guild_Mission_Gms_Scale.sql','2026-01-01 00:00:00'),(307,'V307_Guild_Noblesse_Keep_Level_Given.sql','2026-01-01 00:00:00'),(308,'V308_Widen_Coin_Rewards_Kind.sql','2026-01-01 00:00:00'),(309,'V309_Achievement_Rank_Index.sql','2026-01-01 00:00:00'),(310,'V310_Meso_Market.sql','2026-01-01 00:00:00'),(311,'V311_Item_Position_Lock.sql','2026-01-01 00:00:00'),(312,'V312_Shop_Item_Int_Quantity.sql','2026-01-01 00:00:00'),(313,'V313_Heliseum_Reagent_Drops.sql','2026-01-01 00:00:00'),(314,'V314_Challenger_World_Shop.sql','2026-01-01 00:00:00'),(315,'V315_Challenger_Shop_MaxPerSlot.sql','2026-01-01 00:00:00'),(316,'V316_Collector_Elixirs.sql','2026-01-01 00:00:00'),(317,'V317_Class_Story_Quest_Drops.sql','2026-01-01 00:00:00'),(318,'V318_Linked_Rings.sql','2026-01-01 00:00:00'),(319,'V319_Exp_Coupon_Box_State.sql','2026-01-01 00:00:00'),(320,'V320_Freestyle_Coupon.sql','2026-01-01 00:00:00'),(321,'V321_Burning_Event_Runs.sql','2026-01-01 00:00:00'),(322,'V322_Burning_Event_Recipients.sql','2026-01-01 00:00:00'),(323,'V323_Burning_Event_Tera_Missions.sql','2026-01-01 00:00:00'),(324,'V324_Burning_Event_Tera_Grants.sql','2026-01-01 00:00:00'),(325,'V325_Burning_Event_Item_Equipment.sql','2026-01-01 00:00:00'),(326,'V326_Burning_Event_Item_Missions.sql','2026-01-01 00:00:00'),(327,'V327_Burning_Event_Tera_Login_Keys.sql','2026-01-01 00:00:00'),(328,'V328_Burning_Event_Run_Overrides.sql','2026-01-01 00:00:00'),(329,'V329_Winter_Countdown_Accounts.sql','2026-01-01 00:00:00'),(330,'V330_Burning_Event_Default_Runs.sql','2026-01-01 00:00:00'),(331,'V331_Burning_Event_Enrollment_Characters.sql','2026-01-01 00:00:00'),(332,'V332_Winter_Countdown_Rewards.sql','2026-01-01 00:00:00'),(333,'V333_Hexa_Stat_Sub_Slot.sql','2026-01-01 00:00:00'),(334,'V334_Damage_Skins_Per_Character.sql','2026-01-01 00:00:00');
 /*!40000 ALTER TABLE `migration_history` ENABLE KEYS */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -3116,6 +3451,57 @@ CREATE TABLE `vessel` (
 
 /*!40000 ALTER TABLE `vessel` DISABLE KEYS */;
 /*!40000 ALTER TABLE `vessel` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `winter_countdown_accounts` (
+  `account_id` int NOT NULL,
+  `joined_at_ms` bigint NOT NULL,
+  `schedule_stamp` bigint NOT NULL DEFAULT '0',
+  `countdown_days` int NOT NULL DEFAULT '0',
+  `last_check_in` int NOT NULL DEFAULT '0',
+  `countdown_gifts` char(15) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL DEFAULT '000000000000000',
+  `winter_gifts` char(15) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL DEFAULT '000000000000000',
+  `mission_week` int NOT NULL DEFAULT '0',
+  `week_kills` int NOT NULL DEFAULT '0',
+  `week_fills` int NOT NULL DEFAULT '0',
+  `total_fills` int NOT NULL DEFAULT '0',
+  `coupons_3x` int NOT NULL DEFAULT '0',
+  `coupons_4x` int NOT NULL DEFAULT '0',
+  `special_gifts` int NOT NULL DEFAULT '0',
+  `updated_at_ms` bigint NOT NULL,
+  PRIMARY KEY (`account_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `winter_countdown_accounts` DISABLE KEYS */;
+/*!40000 ALTER TABLE `winter_countdown_accounts` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `winter_countdown_reward_revisions` (
+  `world_id` int NOT NULL,
+  `revision` int NOT NULL,
+  PRIMARY KEY (`world_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `winter_countdown_reward_revisions` DISABLE KEYS */;
+/*!40000 ALTER TABLE `winter_countdown_reward_revisions` ENABLE KEYS */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `winter_countdown_rewards` (
+  `world_id` int NOT NULL,
+  `slot` tinyint NOT NULL,
+  `item_id` int NOT NULL,
+  `count` int NOT NULL,
+  `symbol_level` tinyint NOT NULL DEFAULT '0',
+  `updated_by` varchar(32) NOT NULL DEFAULT '',
+  `updated_at_ms` bigint NOT NULL,
+  PRIMARY KEY (`world_id`,`slot`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40000 ALTER TABLE `winter_countdown_rewards` DISABLE KEYS */;
+/*!40000 ALTER TABLE `winter_countdown_rewards` ENABLE KEYS */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `world_feature_bootstrap` (

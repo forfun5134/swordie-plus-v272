@@ -12,7 +12,7 @@ import org.junit.Test;
 import java.util.HashMap;
 import java.util.Map;
 
-/** @upgrades leaves worn gear the game marks unchangeable alone (Angelic Buster's Pink Soul Ring, KB2022). */
+/** @upgrades leaves worn gear the game marks unchangeable alone (Angelic Buster's Pink Soul Ring). */
 public class UpgradeFinderFixedGearTest {
 
     /** Character.wz Weapon/01352601.img info/unchangeable 1 */

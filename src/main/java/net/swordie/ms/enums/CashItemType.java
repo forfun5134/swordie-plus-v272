@@ -334,6 +334,11 @@ public enum CashItemType {
     FailReason_NotAvailableLockerTransfer(92),
     FailReason_DormancyAccount(93),
 
+    /** Buy_Failed texts of the v271/v272 client table (142061520), where the legacy numbers above show other ones. */
+    BuyFailed_TooManyCashItems(63),
+    BuyFailed_NotEnoughRewardPoints(77),
+    BuyFailed_PurchaseLimitExceeded(100),
+
     No(-1);
 
     private int val;

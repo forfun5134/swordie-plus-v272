@@ -1,0 +1,11 @@
+# The monsters Spiegelmann summons for a hunt, or ahead of an Elite Monster or Elite Boss, under a run: v272's World
+# Inside the Hat (HyperBlinkMissions: its wave size, kills for the elite and refill; HP from hyper-blink-mobs.tsv and
+# elite-monsters.tsv). The 271.5 preset (burning-events/presets.tsv) holds 271.5's estimates.
+key	value	source
+mobs	9834329,9834328	HyperBlinkMissions: Orange Mushroom and Slime
+size	20	HyperBlinkMissions WAVE_SIZE
+respawn_ms	2200	HyperBlinkMissions REFILL_MS
+elite_after	25	HyperBlinkMissions KILLS_FOR_ELITE
+elite_hp	14850000	the Lv. 160 wave monster of hyper-blink-mobs.tsv (495,000) times elite-monsters.tsv's 30 from Lv. 150
+boss_hp	73912500	hyper-blink-mobs.tsv: the Black Knight (9834330) at Lv. 190
+door_hp	70000000	the door's game data (9834332)

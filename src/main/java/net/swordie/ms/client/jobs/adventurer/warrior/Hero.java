@@ -369,8 +369,7 @@ public class Hero extends Warrior {
     private Mob bossFirstTarget(AttackInfo attackInfo) {
         Mob target = null;
         for (MobAttackInfo mai : attackInfo.mobAttackInfo) {
-            Mob mob = (Mob) chr.getField().getLifeByObjectID(mai.mobId);
-            if (mob == null || mob.getHp() <= 0) {
+            if (!(chr.getField().getLifeByObjectID(mai.mobId) instanceof Mob mob) || mob.getHp() <= 0) {
                 continue;
             }
             if (target == null || (mob.isBoss() && !target.isBoss())

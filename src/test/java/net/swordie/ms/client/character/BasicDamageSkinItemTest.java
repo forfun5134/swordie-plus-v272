@@ -15,6 +15,8 @@ import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.enums.QuestStatus;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
@@ -55,9 +57,9 @@ public class BasicDamageSkinItemTest {
         Char chr = spy(MockUtil.createChar());
         doNothing().when(chr).write(any(OutPacket.class));
         chr.getInventories().forEach(inv -> inv.setChr(chr));
-        chr.setQuestManager(new net.swordie.ms.client.character.quest.QuestManager(chr));
+        chr.setQuestManager(new QuestManager(chr));
         chr.setAccount(new Account(8401, 0));
-        chr.getQuestManager().addQuest(new Quest(QuestConstants.DAMAGE_SKIN, net.swordie.ms.enums.QuestStatus.Started));
+        chr.getQuestManager().addQuest(new Quest(QuestConstants.DAMAGE_SKIN, QuestStatus.Started));
         int listed = CharEncoder.savedDamageSkins(chr).size();
 
         Assert.assertTrue(chr.addDamageSkin(BASIC_DAMAGE_SKIN_ITEM));

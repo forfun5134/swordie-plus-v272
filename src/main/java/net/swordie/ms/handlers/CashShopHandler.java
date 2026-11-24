@@ -710,15 +710,19 @@ public class CashShopHandler {
     }
 
     private static void writeHeroicNxFailure(Client c, HeroicNxShop.Result result) {
-        switch (result) {
-            case PURCHASED -> {
-            }
-            case INSUFFICIENT_NX -> c.write(CCashShop.message(CashItemType.FailReason_NoRemainCash));
-            case INSUFFICIENT_POINTS -> c.write(CCashShop.message(CashItemType.FailReason_NoRemainCashMileage));
-            case LIMIT_REACHED -> c.write(CCashShop.message(CashItemType.FailReason_PurchaseLimitOver));
-            case NO_SPACE -> c.write(CCashShop.message(CashItemType.FailReason_NoEmptyPos));
-            default -> c.write(CCashShop.error());
+        if (result != HeroicNxShop.Result.PURCHASED) {
+            c.write(CCashShop.message(heroicNxFailReason(result)));
         }
+    }
+
+    static CashItemType heroicNxFailReason(HeroicNxShop.Result result) {
+        return switch (result) {
+            case INSUFFICIENT_NX -> CashItemType.FailReason_NoRemainCash;
+            case INSUFFICIENT_POINTS -> CashItemType.BuyFailed_NotEnoughRewardPoints;
+            case LIMIT_REACHED -> CashItemType.BuyFailed_PurchaseLimitExceeded;
+            case NO_SPACE -> CashItemType.BuyFailed_TooManyCashItems;
+            default -> CashItemType.FailReason_DBQueryFailed;
+        };
     }
 
     private static void handleBuy(Client c, InPacket inPacket, Char chr, User user, Account account, Trunk trunk) {

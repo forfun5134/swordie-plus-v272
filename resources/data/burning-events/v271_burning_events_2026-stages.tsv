@@ -1,0 +1,11 @@
+# Item Burning Plus stages (summer 2026, eight stages). target = level and solo boss (and crests); what each stage's
+# upgrade changes on the equipment is in equipment.tsv. Unresolved stages keep Item Burning Plus unavailable.
+stage	world_scope	target	status	manifest
+1	REGULAR	level:200;boss:Zakum/Chaos	CONFLICT_RESOLVED	I-20
+2	REGULAR	level:210;boss:Vellum/Chaos	CONFLICT_RESOLVED	I-21
+3	REGULAR	level:225;boss:Lotus/Normal	CONFLICT_RESOLVED	I-22
+4	REGULAR	level:250;boss:Lucid/Easy	CONFLICT_RESOLVED	I-23
+5	REGULAR	level:265;boss:Verus Hilla/Hard;crest:600	CONFLICT_RESOLVED	I-24
+6	REGULAR	level:270;boss:Chosen Seren/Normal;crest:800	RESOLVED	I-25
+7	REGULAR	level:275;boss:Kalos the Guardian/Easy;crest:1000	RESOLVED	I-26
+8	REGULAR	level:280;boss:First Adversary/Easy;crest:1500	RESOLVED	I-27

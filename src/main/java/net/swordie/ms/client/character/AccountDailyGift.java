@@ -45,14 +45,26 @@ public final class AccountDailyGift {
         ready = true;
     }
 
-    /** @return the account's calendar, or null without an account or a claim on it yet */
+    /** @return the account's calendar, or null without an account, a claim on it yet or a readable row */
     public static State get(Char chr) {
+        Optional<State> state = cached(chr);
+        return state == null ? null : state.orElse(null);
+    }
+
+    /** @return false when the account's calendar couldn't be read, so a claim can't know what was claimed */
+    public static boolean isReadable(Char chr) {
+        return chr.getAccount() == null || cached(chr) != null;
+    }
+
+    /** The account's loaded calendar; null without an account or when it couldn't be read (tried again next time). */
+    private static Optional<State> cached(Char chr) {
         if (chr.getAccount() == null) {
             return null;
         }
-        return CACHE.computeIfAbsent(chr.getAccount().getId(), AccountDailyGift::load).orElse(null);
+        return CACHE.computeIfAbsent(chr.getAccount().getId(), AccountDailyGift::load);
     }
 
+    /** @return the row, empty without one, or null when the read failed (so nothing is cached) */
     private static Optional<State> load(int accountId) {
         try (Connection con = HikariCPDataSource.getConnection()) {
             ensureTable(con);
@@ -65,8 +77,8 @@ public final class AccountDailyGift {
                 }
             }
         } catch (Exception e) {
-            log.error("Could not read the account's Daily Gift", e);
-            return Optional.empty();
+            log.error("Could not read the Daily Gift of account " + accountId, e);
+            return null;
         }
     }
 
@@ -90,7 +102,8 @@ public final class AccountDailyGift {
                 con.commit();
             }
         } catch (Exception e) {
-            log.error("Could not save the account's Daily Gift", e);
+            log.error(String.format("Could not save the Daily Gift of account %d (month %s, day %d, last %s)",
+                    accountId, month, day, last), e);
         }
     }
 

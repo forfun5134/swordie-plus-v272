@@ -585,7 +585,7 @@ public class HighMountainInstanceHelper extends InstanceHelper {
 
     /**
      * GMS takes Sun Surge's and Solar Flare's Authority and sends their cooltime with the cast, also for one that hits
-     * nothing (Kanna Dailies Weeklies 3 22:45:10.353: an empty Solar Flare, 350 -> 200 and its 1000 ms cooltime).
+     * nothing (an empty Solar Flare still goes 350 -> 200 with its 1000 ms cooltime).
      * An attack that can no longer be paid for loses its hits.
      */
     @Override
@@ -876,7 +876,9 @@ public class HighMountainInstanceHelper extends InstanceHelper {
             tsm.removeStat(CharacterTemporaryStat.Morph, false);
         }
         endUnleash(chr);
-        prominenceShots.remove(chr.getId());
+        synchronized (this) {
+            prominenceShots.remove(chr.getId());
+        }
         if (tsm.hasStat(CharacterTemporaryStat.EpicDungeonGauge)) {
             tsm.removeStat(CharacterTemporaryStat.EpicDungeonGauge, false);
         }

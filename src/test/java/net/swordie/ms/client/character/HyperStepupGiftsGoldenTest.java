@@ -12,6 +12,7 @@ import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.enums.QuestStatus;
+import net.swordie.ms.mockutil.GameDataAssume;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -174,6 +175,8 @@ public class HyperStepupGiftsGoldenTest {
     /** 18:28:50.680-18:28:50.712: record 600194 takes 002, 003, 004, then 001 with the symbol. */
     @Test
     public void takeAllMarksTheHyperStepupRecordByPlace() {
+        // the gifts are given only when their items load
+        GameDataAssume.dats();
         Char chr = supported(200);
         chr.getQuestManager().addCustomQuest(new Quest(HYPER_STEPUP_RECORD, QuestStatus.NotStarted));
         chr.getQuestManager().addCustomQuest(new Quest(LV_200_GIFT_QUEST, QuestStatus.NotStarted));
@@ -205,6 +208,8 @@ public class HyperStepupGiftsGoldenTest {
     /** A level's tab ticks once its last item is taken: its gift quest completes, as the creation support gift's does. */
     @Test
     public void theLevelTicksWhenEveryItemIsClaimed() {
+        // the gifts are given only when their items load
+        GameDataAssume.dats();
         Char chr = supported(200);
         chr.getQuestManager().addCustomQuest(new Quest(HYPER_STEPUP_RECORD, QuestStatus.NotStarted));
         chr.getQuestManager().addCustomQuest(new Quest(LV_200_GIFT_QUEST, QuestStatus.NotStarted));

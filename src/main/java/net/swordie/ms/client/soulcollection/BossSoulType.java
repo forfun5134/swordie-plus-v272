@@ -10,11 +10,11 @@ import java.util.Arrays;
 public enum BossSoulType {
     Cygnus(0),
     VonLeon(1),
-    SpiritOfRock(2, false),
-    Ephenia(3, false),
+    SpiritOfRock(2),
+    Ephenia(3),
     Balrog(4),
-    PrisonGuardAni(5, false),
-    MuGong(6, false),
+    PrisonGuardAni(5),
+    MuGong(6),
     Ursus(7),
     Magnus(8),
     Arkarium(9),
@@ -32,11 +32,11 @@ public enum BossSoulType {
     Pierre(21),
     CrimsonQueen(22),
     Vellum(23),
-    CaptainDarkgoo(24, false),
-    Xerxes(25, false),
-    Rex(26, false),
-    Pianus(27, false),
-    DragonRider(28, false),
+    CaptainDarkgoo(24),
+    Xerxes(25),
+    Rex(26),
+    Pianus(27),
+    DragonRider(28),
     Lucid(29),
     Papulatus(30),
     Will(31),
@@ -45,23 +45,13 @@ public enum BossSoulType {
 
     ;
     private int val;
-    private boolean hasMagnificent = true;
 
     BossSoulType(int val) {
         this.val = val;
     }
 
-    BossSoulType(int val, boolean hasMagnificent) {
-        this.val = val;
-        this.hasMagnificent = hasMagnificent;
-    }
-
     public int getVal() {
         return val;
-    }
-
-    public boolean hasMagnificent() {
-        return hasMagnificent;
     }
 
     public static BossSoulType getByVal(int val) {

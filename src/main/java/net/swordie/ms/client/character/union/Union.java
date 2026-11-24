@@ -467,7 +467,7 @@ public class Union {
     /**
      * Member effects of every eligible character (client 0x1460f3c40, the highest level of each effect skill), then the
      * active stat preset's stats while the preset passes the client's checks (0x1410ce210). Nothing before the Legion is
-     * founded: the client counts none of it then (KB1485, a Lv. 260 Lethe's +50 stats and +2500 Max HP missing).
+     * founded: the client counts none of it then (a Lv. 260 Lethe's +50 stats and +2500 Max HP missing).
      */
     public void updateUnionBonuses(Char chr) {
         removeUnionBonuses();

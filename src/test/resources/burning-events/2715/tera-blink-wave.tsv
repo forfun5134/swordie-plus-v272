@@ -1,0 +1,10 @@
+# The monsters Spiegelmann summons for a hunt, or ahead of an Elite Monster or Elite Boss. ESTIMATES: the GMS video
+# -Olv0b9plkA shows the monsters and how long the hunts took, not these numbers.
+key	value	source
+mobs	9834329,9834328	video 06:09 Spiegelmann's Orange Mushroom, 06:20 "mushrooms and slimes"
+size	10	estimate: Lv. 80 to 100 is about 150 kills at the summons table's EXP and took 25 seconds (video 06:04-06:29)
+respawn_ms	800	estimate: the wave fills up again while the hunt lasts
+elite_after	20	estimate: the elite came 8 to 13 seconds into the hunt (video 08:38-08:46, 09:38-09:51)
+elite_hp	15	estimate: the Elite Monster fell within seconds (video 08:46-08:55); the v271.5 client shows 1 damage a hit on it (native check)
+boss_hp	40	estimate: the Elite Boss took 25 seconds (video 10:03-10:28); 1 damage a hit as the Elite Monster
+door_hp	40	estimate: the door took 15 seconds of attacks (video 11:03-11:18); its game data has 70,000,000 HP and PDRate 130, so a new character's hit shows 1 damage on it in the v271.5 client (native check)

@@ -46,6 +46,9 @@ public class Client extends NettyClient {
 	private boolean authorized;
 	private Channel channelInstance;
 	private byte[] machineID;
+	private int displayFormat;
+	private volatile Integer displayRevisionSent;
+	private final Object displayLock = new Object();
 	private Map<Short, Short> encryptedHeaderToNormalHeaders = new HashMap<>();
 	private int oldChannel;
 	private long ping;
@@ -241,11 +244,34 @@ public class Client extends NettyClient {
 		if (own.length == 0) {
 			return true;
 		}
-		if (own.length > 0 && own.length < machineID.length) {
+		if (own.length < machineID.length) {
 			return Arrays.equals(own, 0, own.length, machineID, 0, own.length);
 		}
 		return Arrays.equals(machineID, own);
 	}
+
+    /** The reward display format the client's hook announced at MIGRATE_IN; 0 = none. */
+    public int getDisplayFormat() {
+        return displayFormat;
+    }
+
+    public void setDisplayFormat(int displayFormat) {
+        this.displayFormat = displayFormat;
+    }
+
+    /** @return the revision of the last reward display list sent on this connection, null when none was */
+    public Integer getDisplayRevisionSent() {
+        return displayRevisionSent;
+    }
+
+    /** Held while a reward display list is computed, compared, written and recorded, so the last one written is the one recorded. */
+    public Object getDisplayLock() {
+        return displayLock;
+    }
+
+    public void setDisplayRevisionSent(Integer displayRevisionSent) {
+        this.displayRevisionSent = displayRevisionSent;
+    }
 
     public void setMachineID(byte[] machineID) {
         this.machineID = machineID;

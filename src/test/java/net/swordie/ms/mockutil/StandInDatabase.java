@@ -42,6 +42,7 @@ public final class StandInDatabase extends ExternalResource {
     public final List<String> events = new ArrayList<>();
     private final Map<String, List<List<Object>>> answers = new LinkedHashMap<>();
     private final List<String> failing = new ArrayList<>();
+    private final List<String> failingReads = new ArrayList<>();
     /** Kept tables' committed rows, by table, each row by lower-case column. */
     private final Map<String, List<Map<String, Object>>> tables = new LinkedHashMap<>();
     private HikariDataSource pool;
@@ -55,6 +56,17 @@ public final class StandInDatabase extends ExternalResource {
     /** A write whose SQL contains this text fails, as a lost connection or a full disk would. */
     public void failOn(String sqlPart) {
         failing.add(sqlPart);
+    }
+
+    /** A read whose SQL contains this text fails, until {@link #recover()}. */
+    public void failReadOn(String sqlPart) {
+        failingReads.add(sqlPart);
+    }
+
+    /** Reads and writes stop failing. */
+    public void recover() {
+        failing.clear();
+        failingReads.clear();
     }
 
     /**
@@ -169,6 +181,12 @@ public final class StandInDatabase extends ExternalResource {
                 yield null;
             }
             case "executeQuery" -> {
+                for (String part : failingReads) {
+                    if (sql.contains(part)) {
+                        events.add("failed read");
+                        throw new SQLException("stand-in read failure: " + part);
+                    }
+                }
                 List<List<Object>> answer = answerTo(sql);
                 if (answer.isEmpty() && table != null && verb.equals("select")) {
                     yield select(working.read(table), sql, new ArrayList<>(params.values()));

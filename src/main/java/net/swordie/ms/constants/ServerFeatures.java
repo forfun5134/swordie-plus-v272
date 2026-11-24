@@ -1,13 +1,19 @@
 package net.swordie.ms.constants;
 
+import net.swordie.ms.ServerConstants;
+import net.swordie.ms.Server;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.BeautyAlbum;
 import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.MaxSlotsModule;
+import net.swordie.ms.client.character.items.Inventory;
 import net.swordie.ms.life.drop.EquipCatalogDrops;
 import net.swordie.ms.world.Channel;
 import net.swordie.ms.world.WorldType;
+import net.swordie.ms.eventlist.RewardDisplaySender;
+import net.swordie.ms.world.eventlist.RunEntries;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.instance.Instance;
 import net.swordie.ms.world.settings.WorldFeatureService;
@@ -76,6 +82,7 @@ public final class ServerFeatures {
         SERVICES("Menu services"),
         COMMANDS("Player commands"),
         ACCOUNTS("Accounts and characters"),
+        EVENTS("Events"),
         BOTS("Bots"),
         SERVER("Server"),
         ;
@@ -88,6 +95,17 @@ public final class ServerFeatures {
 
         public String getLabel() {
             return label;
+        }
+    }
+
+    /** Winter Countdown's defaults for a world that hasn't set its own */
+    static final class WinterDefaults {
+        /** Maple Points a Winter Pass use costs (no GMS source: the Event List package's price) */
+        static final int PASS_PRICE = 3000;
+        /** the kills the window's "2,000 enemies" names */
+        static final int KILLS_PER_FILL = 2000;
+
+        private WinterDefaults() {
         }
     }
 
@@ -289,10 +307,10 @@ public final class ServerFeatures {
                 "Each account gets the eight Plus Gift Boxes once, the first time one of its characters reaches level 30, 50, 60, 80, 90, 110, 120 and 150 (characters already past a level get theirs on their next login). Contents in resources/item-box-rewards.tsv. Off: no new boxes are given; boxes already given still open.",
                 true, false),
         MAX_SLOTS("max_slots", Category.ACCOUNTS, Scope.WORLD, "Every slot open",
-                "Accounts and characters have every slot the Cash Shop sells: " + net.swordie.ms.ServerConstants.MAX_CHARACTERS + " character slots, " + net.swordie.ms.client.character.items.Inventory.MAX_SLOTS + " slots in each inventory tab, " + GameConstants.MAX_TRUNK_SIZE + " storage slots, a full Beauty Album, " + GameConstants.MAX_FAMILIAR_SLOTS + " familiar slots and the second pendant slot. Older accounts and characters get them at their next login. Off: new accounts and characters start with the usual counts and expand them in the Cash Shop; slots already open stay open.",
+                "Accounts and characters have every slot the Cash Shop sells: " + ServerConstants.MAX_CHARACTERS + " character slots, " + Inventory.MAX_SLOTS + " slots in each inventory tab, " + GameConstants.MAX_TRUNK_SIZE + " storage slots, a full Beauty Album, " + GameConstants.MAX_FAMILIAR_SLOTS + " familiar slots and the second pendant slot. Older accounts and characters get them at their next login. Off: new accounts and characters start with the usual counts and expand them in the Cash Shop; slots already open stay open.",
                 true, false),
         CHARACTER_SLOT_LIMIT("character_slot_limit", Category.ACCOUNTS, Scope.WORLD, "Character slots from the Cash Shop",
-                "As on the official servers: character select opens only the login's own character slots (" + net.swordie.ms.client.character.MaxSlotsModule.START_CHARACTERS + " to start, one more per Character Slot Coupon) and a character can only be made in an open slot. On in the GMS-like preset. Off: all " + net.swordie.ms.ServerConstants.MAX_CHARACTERS + " slots are open. Challenger Worlds and Quanah keep their own slot counts; with \"Every slot open\" on, the login already has every slot.",
+                "As on the official servers: character select opens only the login's own character slots (" + MaxSlotsModule.START_CHARACTERS + " to start, one more per Character Slot Coupon) and a character can only be made in an open slot. On in the GMS-like preset. Off: all " + ServerConstants.MAX_CHARACTERS + " slots are open. Challenger Worlds and Quanah keep their own slot counts; with \"Every slot open\" on, the login already has every slot.",
                 false, false),
 
         BEAUTY_ALBUM_COUPONS("beauty_album_coupons", Category.ACCOUNTS, Scope.WORLD, "Beauty Album grows with slot coupons",
@@ -532,6 +550,29 @@ public final class ServerFeatures {
                 "A few seconds after a player enters a map, the server asks their game for the Combat Power its stat window shows, so the login screen and the info window others open show that same number. GMS asks only in boss maps. Off: they show the server's own estimate until the game is asked.",
                 true, false),
 
+        // events
+        WINTER_COUNTDOWN("winter_countdown", Category.EVENTS, Scope.WORLD, "Winter Countdown",
+                "The Winter Countdown event (Cassandra, Lv. 101+): a daily check-in for gifts, the Winter Pass for missed days and the Special Mission, between the dates below. Progress belongs to the account. Off: the event isn't listed and nothing in it can be used.",
+                true, false),
+        WINTER_START("winter_start", Category.EVENTS, Scope.WORLD, "Winter Countdown start (yyyyMMdd)",
+                "The first day of Winter Countdown, in the server's time zone. The Special Mission runs from here until 5 days before the D-day. The game's window always shows 10/07/2026 in its picture.",
+                FeatureDates.WINTER_CLIENT_START, FeatureDates.FIRST, FeatureDates.LAST, false),
+        WINTER_DDAY("winter_dday", Category.EVENTS, Scope.WORLD, "Winter Countdown D-day (yyyyMMdd)",
+                "The first Winter Gift day: the countdown's last day is the day before, and Winter Gifts 1 to 14 are one a day from here. Must be at least 6 days after the start.",
+                FeatureDates.WINTER_CLIENT_DDAY, FeatureDates.FIRST, FeatureDates.LAST, false),
+        WINTER_END("winter_end", Category.EVENTS, Scope.WORLD, "Winter Countdown end (yyyyMMdd)",
+                "The last day of Winter Countdown. Must be at least 13 days after the D-day, so the 14 Winter Gift days fit.",
+                FeatureDates.WINTER_CLIENT_END, FeatureDates.FIRST, FeatureDates.LAST, false),
+        WINTER_PASS_PRICE("winter_pass_price", Category.EVENTS, Scope.WORLD, "Winter Pass price (Maple Points)",
+                "Maple Points one use of the Winter Pass costs: it completes one missed countdown day.",
+                WinterDefaults.PASS_PRICE, 0, 1_000_000, false),
+        WINTER_KILLS_PER_FILL("winter_kills_per_fill", Category.EVENTS, Scope.WORLD, "Special Mission kills per fill",
+                "Monsters near your level an account defeats for one Special Power fill. The game's window always reads \"2,000 enemies\".",
+                WinterDefaults.KILLS_PER_FILL, 1, 1_000_000, false),
+        WINTER_FILLS_PER_WEEK("winter_fills_per_week", Category.EVENTS, Scope.WORLD, "Special Mission fills per week",
+                "Special Power fills an account can make each week (from Thursday). The game's window stops offering Fill at 5.",
+                5, 1, 5, false),
+
         // server
         AUTOSAVE_MINUTES("autosave_minutes", Category.SERVER, Scope.SERVER, "Autosave (minutes)",
                 "How often everyone online is saved. 0 = only when the server stops. Takes effect at the next server start.",
@@ -761,10 +802,15 @@ public final class ServerFeatures {
         private Integer parseInt(String t) {
             try {
                 int v = Integer.parseInt(t);
-                return v < min || v > max ? null : v;
+                return v < min || v > max || isDate() && FeatureDates.date(v) == null ? null : v;
             } catch (NumberFormatException e) {
                 return null;
             }
+        }
+
+        /** @return whether the whole number is a calendar date written yyyyMMdd */
+        public boolean isDate() {
+            return this == WINTER_START || this == WINTER_DDAY || this == WINTER_END;
         }
 
         private String parseChoice(String t) {
@@ -1080,6 +1126,8 @@ public final class ServerFeatures {
             throw new IllegalStateException("The world settings are already installed");
         }
         worldFeatures = service;
+        RunEntries.watchWinter(service, () -> Server.getInstance().getAllOnlineCharacters());
+        RewardDisplaySender.watchWinter(service, () -> Server.getInstance().getAllOnlineCharacters());
     }
 
     /** @return the world settings the server installed */
@@ -1232,6 +1280,22 @@ public final class ServerFeatures {
             serverScopeValues = values;
         }
         return values;
+    }
+
+    /**
+     * @return the settings of the character's account's world as that world has them, or null when they can't be read
+     * (no account, no installed settings, a world without a state): never the server-wide stand-in
+     */
+    public static FeatureValues ownWorldValues(Char chr) {
+        WorldFeatureService installed = worldFeatures;
+        if (chr == null || chr.getAccount() == null || installed == null) {
+            return null;
+        }
+        try {
+            return installed.state(chr.getAccount().getWorldId()).runtime();
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return null;
+        }
     }
 
     private static FeatureValues worldValues(int worldId) {

@@ -148,4 +148,10 @@ public class ReactorItemEventsTest {
             Files.deleteIfExists(dir);
         }
     }
+
+    @Test
+    public void thePapulatusPortalTakesThePieceAsLateAsGms() {
+        assertEquals(3500, ReactorItemEvents.takeDelayMs(2201004));
+        assertEquals(1200, ReactorItemEvents.takeDelayMs(2292008));
+    }
 }

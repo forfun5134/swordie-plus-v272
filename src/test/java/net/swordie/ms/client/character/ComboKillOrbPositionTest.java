@@ -16,7 +16,7 @@ import static org.junit.Assert.assertNotSame;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 
-/** GMS 272 (2026-11-11 2234 Channel 1, 22:50:56.010): the Combo Kill orb lies where the dying monster was, (-143, 5), not under the player at y 245. */
+/** On GMS the Combo Kill orb lies where the dying monster was, (-143, 5), not under the player at y 245. */
 public class ComboKillOrbPositionTest {
 
     @Test

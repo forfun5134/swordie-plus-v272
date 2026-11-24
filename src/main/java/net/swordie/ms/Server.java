@@ -1,5 +1,6 @@
 package net.swordie.ms;
 
+import net.swordie.ms.client.character.SolHecateSkins;
 import net.swordie.ms.client.character.items.SetBoxes;
 import net.swordie.ms.client.character.achievement.MapleAchievements;
 import net.swordie.ms.client.AuthInfo;
@@ -30,6 +31,7 @@ import net.swordie.ms.enums.WorldId;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.Familiar;
 import net.swordie.ms.loaders.*;
+import net.swordie.ms.loaders.SymbolTargetData;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.util.ErrorLogger;
 import net.swordie.ms.util.FileTime;
@@ -419,8 +421,8 @@ public class Server extends Properties {
 			ScriptManagerImpl.warmUp();
 			net.swordie.ms.client.character.skills.info.SkillInfo.warmUp();
 			SetBoxes.warmUp();
-			net.swordie.ms.loaders.SymbolTargetData.warmUp();
-			net.swordie.ms.client.character.SolHecateSkins.warmUp();
+			SymbolTargetData.warmUp();
+			SolHecateSkins.warmUp();
 		}, "script-warm-up").start();
 
 		if (!TEST_READ_MOSTLY) {

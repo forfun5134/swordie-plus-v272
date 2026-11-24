@@ -421,11 +421,8 @@ public class BossConstants {
 
     //  Cygnus -------------------------------------------------------------------------------------------------------------
     public static final int CYGNUS_TIME = 30 * 60; // 30 min timer
-    public static final int CYGNUS_EASY = 8850111;
-    public static final int SHINSOO_CYGNUS_EASY = 8850110;
     public static final int CYGNUS_NORMAL = 8850011;
     public static final int CYGNUS_FLAMES_DELAY = 2500; //ms
-    public static final int CYGNUS_EASY_MAP = 271041100;
     public static final int CYGNUS_NORMAL_MAP = 271040100;
 
 
@@ -502,6 +499,14 @@ public class BossConstants {
     public static final int PAPULATUS_LASER_OFF_MAX_MILLIS = 1000 * 12;
     public static final int PAPULATUS_TWEEZERS = 6;
     public static final int PAPULATUS_TIME = 30 * 60; // 30 minutes
+    public static final int PAPULATUS_OTHERWORLD = 8500015;
+    /** Where the clocktower maps place the Otherworld Papulatus (Map.wz life, x 445 on foothold 51). */
+    public static final int PAPULATUS_OTHERWORLD_X = 445;
+    public static final int PAPULATUS_OTHERWORLD_Y = 26;
+    /** The portal's hit animation (Reactor.wz 2201004, 8 frames); GMS v272 brings the Time Sphere 1.7-2.2 s after it. */
+    public static final int PAPULATUS_TIME_SPHERE_DELAY_MILLIS = 1700;
+    /** GMS v272 brings a new Otherworld Papulatus 0.7-0.9 s after Papulatus falls. */
+    public static final int PAPULATUS_OTHERWORLD_RETURN_MILLIS = 800;
     public static final int PAPULATUS_SOLO_TIMER_MOB_COUNT = 3; // 30 minutes
 
     public static final int PAPULATUS_EASY_P0 = 8500000;

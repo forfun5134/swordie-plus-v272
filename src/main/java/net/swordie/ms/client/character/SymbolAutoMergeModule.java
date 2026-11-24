@@ -80,7 +80,32 @@ public final class SymbolAutoMergeModule {
         if (!settings.on(ServerFeatures.Feature.AUTO_MERGE_SYMBOLS)) {
             return false;
         }
+        if (!(item instanceof Equip)) {
+            return mergeCoupons(chr, item);
+        }
         return mergeIntoWorn(chr, item);
+    }
+
+    /**
+     * A Sacred Symbol coupon (symbol-areas.tsv) whose symbol is worn is used right away, the way "Combine with
+     * Equipped Symbol" at the Maple Administrator does it. A coupon that can't be used (symbol not worn, no room for
+     * the symbol) stays in the inventory.
+     *
+     * @return whether the coupons were all used
+     */
+    private static boolean mergeCoupons(Char chr, Item item) {
+        int symbolId = SymbolAreas.symbolOfCoupon(item.getItemId());
+        if (symbolId == 0 || findEquipped(chr, symbolId) == null || ItemData.getItemDeepCopy(symbolId) == null) {
+            return false;
+        }
+        for (int i = 0; i < item.getQuantity(); i++) {
+            if (!chr.hasItem(item.getItemId()) || !chr.canHold(symbolId, 1)) {
+                return false;
+            }
+            chr.consumeItem(item.getItemId(), 1);
+            combineCoupon(chr, symbolId);
+        }
+        return true;
     }
 
     /**

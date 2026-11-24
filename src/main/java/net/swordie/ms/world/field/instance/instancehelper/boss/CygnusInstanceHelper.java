@@ -33,8 +33,7 @@ public class CygnusInstanceHelper extends InstanceHelper {
     }
 
     private Mob getCygnus(){
-        return getField().getMobs().stream().filter(mob -> mob.getTemplateId() == BossConstants.CYGNUS_EASY ||
-                mob.getTemplateId() == BossConstants.CYGNUS_NORMAL).findFirst().orElse(null);
+        return getField().getMobs().stream().filter(mob -> mob.getTemplateId() == BossConstants.CYGNUS_NORMAL).findFirst().orElse(null);
 
     }
 }

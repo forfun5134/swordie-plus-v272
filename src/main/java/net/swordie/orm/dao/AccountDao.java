@@ -10,7 +10,6 @@ import net.swordie.ms.client.blacklist.BlackListEntry;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.client.character.MonsterCollection;
-import net.swordie.ms.client.character.damage.DamageSkinSaveData;
 import net.swordie.ms.client.character.union.Union;
 import net.swordie.ms.client.character.union.UnionRaid;
 import net.swordie.ms.client.soulcollection.SoulCollectionEntry;
@@ -34,7 +33,6 @@ public class AccountDao implements SworDao<Account> {
     private static final Logger log = LogManager.getLogger();
 
     private static final CharDao charDao = (CharDao) SworDaoFactory.getByClass(Char.class);
-    private static final DamageSkinSaveDataDao dssdDao = (DamageSkinSaveDataDao) SworDaoFactory.getByClass(DamageSkinSaveData.class);
     private static final LinkSkillDao linkSkillDao = (LinkSkillDao) SworDaoFactory.getByClass(LinkSkill.class);
     private static final AccountBossCooldownDao abcDao = (AccountBossCooldownDao) SworDaoFactory.getByClass(AccountBossCooldown.class);
 
@@ -65,7 +63,6 @@ public class AccountDao implements SworDao<Account> {
         }
 
         // 1 to many
-        steps.run("damage skins", () -> dssdDao.saveOrUpdate(account, account.getDamageSkins()));
         steps.run("link skills", () -> linkSkillDao.saveOrUpdate(account, account.getLinkSkills()));
         // off in the account's world: don't load or save them; a world without settings fails only this part
         steps.run("boss cooldowns", () -> {

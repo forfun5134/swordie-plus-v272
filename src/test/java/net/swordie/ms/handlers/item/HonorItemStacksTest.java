@@ -13,6 +13,7 @@ import net.swordie.ms.util.FileTime;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import net.swordie.ms.client.character.quest.QuestManager;
 
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -53,7 +54,7 @@ public class HonorItemStacksTest {
         Char chr = spy(MockUtil.createChar());
         doNothing().when(chr).write(any(OutPacket.class));
         chr.getInventories().forEach(inv -> inv.setChr(chr));
-        chr.setQuestManager(new net.swordie.ms.client.character.quest.QuestManager(chr));
+        chr.setQuestManager(new QuestManager(chr));
         return chr;
     }
 

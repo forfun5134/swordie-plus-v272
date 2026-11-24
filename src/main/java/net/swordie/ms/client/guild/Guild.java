@@ -43,6 +43,8 @@ public class Guild implements Encodable {
     public static final int GRADE_SIZE = 10;
     public static final int MIN_GRADE_SIZE = 5;
     public static final int MASTER = 1, JR_MASTER = 2, VETERAN = 3, MEMBER = 4, NEW = 5;
+    /** The longest guild notice the server keeps. */
+    public static final int MAX_NOTICE_LENGTH = 150;
 
     private int id;
     private String name;

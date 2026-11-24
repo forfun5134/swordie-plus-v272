@@ -1,5 +1,6 @@
 package net.swordie.ms.handlers.user;
 
+import java.util.Map;
 import net.swordie.ms.client.anticheat.OffenseManager;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.damage.DamageCalc;
@@ -474,7 +475,7 @@ public class MitraScreenAttackTest {
     public void executedMonstersAreNotRangeOffenses() throws ReflectiveOperationException {
         // in front of the caster (facing right), inside the doubled range but past the range check's 1.5 times
         mob(NORMAL_MOB, false, NORMAL_HP, new Position(CASTER.getX() + 1150, CASTER.getY()));
-        net.swordie.ms.client.anticheat.OffenseManager offenses =
+        OffenseManager offenses =
                 Mockito.mock(OffenseManager.class);
         Mockito.when(chr.getOffenseManager()).thenReturn(offenses);
         HighMountainInstanceHelper h = helper(1000);
@@ -540,8 +541,8 @@ public class MitraScreenAttackTest {
     public void leavingClearsTheProminenceShot() throws ReflectiveOperationException {
         HighMountainInstanceHelper h = helper(1000);
         h.onShootObject(chr, PROMINENCE);
-        assertEquals(1, ((java.util.Map<?, ?>) get(h, "prominenceShots")).size());
+        assertEquals(1, ((Map<?, ?>) get(h, "prominenceShots")).size());
         h.onChrRemoved(chr);
-        assertTrue(((java.util.Map<?, ?>) get(h, "prominenceShots")).isEmpty());
+        assertTrue(((Map<?, ?>) get(h, "prominenceShots")).isEmpty());
     }
 }

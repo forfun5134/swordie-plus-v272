@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * New Recruit Missions (Event List 3/8, window 1803), as GMS v272.2 runs it. The window is client-side
+ * New Recruit Missions (Event List category 3, event 8, window 1803), as GMS v272.2 runs it. The window is client-side
  * (UI.wz/UIWindowEvent2.img/2606newCharacterMission) and reads three records:
  *
  * <ul>
@@ -32,7 +32,7 @@ import java.util.function.Supplier;
  *       key is not 2, and the server sets it to 2 once that line's item was given.</li>
  * </ul>
  *
- * <p>GMS 2026-11-19 14:51:58/14:52:04: claiming a mission writes qN=2 and the mission's r lines to 1; claiming a line
+ * <p>On GMS, claiming a mission writes qN=2 and the mission's r lines to 1; claiming a line
  * gives its item and hides the button. The mission and reward tables are in resources/data
  * (new-recruit-missions-272.tsv, new-recruit-rewards-272.tsv), taken from the window's buttons and itemslots.
  */
@@ -40,7 +40,7 @@ public final class NewRecruitMissions {
 
     private static final Logger log = LogManager.getLogger(NewRecruitMissions.class);
 
-    /** The window GMS opens from Event List 3/8; UI_BUTTON_REQUEST's ui id. */
+    /** The window GMS opens from this Event List entry; UI_BUTTON_REQUEST's ui id. */
     public static final int WINDOW = 1803;
     /** The event quest (startscript q103126s) whose quest-ex record carries the two track flags. */
     static final int START_QUEST = 103126;

@@ -67,6 +67,7 @@ public class FieldPacket {
 
     private static final int RUNE_DISAPPEAR_DELAY = 100;
     private static final int RUNE_ACT_SUCCESS_VALUE = 3;
+    private static final byte RUNE_STONE_USE_END_VALUE = 1;
 
     public static OutPacket quickslotInit(List<Integer> keys) {
         OutPacket outPacket = new OutPacket(OutHeader.QUICKSLOT_INIT);
@@ -1209,6 +1210,15 @@ public class FieldPacket {
         OutPacket outPacket = new OutPacket(OutHeader.RUNE_ACT_SUCCESS);
 
         outPacket.encodeInt(RUNE_ACT_SUCCESS_VALUE);
+
+        return outPacket;
+    }
+
+    public static OutPacket runeStoneUseEnd(boolean releaseLock) {
+        OutPacket outPacket = new OutPacket(OutHeader.RUNE_STONE_USE_END);
+
+        outPacket.encodeByte(RUNE_STONE_USE_END_VALUE);
+        outPacket.encodeByte(releaseLock);
 
         return outPacket;
     }

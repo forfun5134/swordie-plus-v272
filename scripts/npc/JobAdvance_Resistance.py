@@ -260,8 +260,7 @@ def DemonSlayer_3rdJob():
             sm.giveAndEquip(1099003) 
             sm.completeQuestNoRewards(23213)
             sm.completeQuestNoRewards(23214)
-            sm.createQuestWithQRValue(23206, "1", False) # the Demon Slayer path (23215 next), sent as the quest record too (MR !22)
-            sm.updateQRValue(23206, True)
+            sm.setDemonJobPath() # the Demon Slayer path (23215 next) (MR !22)
             #sm.dispose()
         else:
             sm.sendSayOkay("\t#ePlease make more space in your EQUIP inventory.")
@@ -304,8 +303,7 @@ def DemonAvenger_3rdJob():
             sm.giveAndEquip(1099008) 
             sm.completeQuestNoRewards(23213)
             sm.completeQuestNoRewards(23218)
-            sm.createQuestWithQRValue(23206, "2", False) # the Demon Avenger path (23219 next), sent as the quest record too (MR !22)
-            sm.updateQRValue(23206, True)
+            sm.setDemonJobPath() # the Demon Avenger path (23219 next) (MR !22)
             #sm.dispose()
         else:
             sm.sendSayOkay("\t#ePlease make more space in your EQUIP inventory.")

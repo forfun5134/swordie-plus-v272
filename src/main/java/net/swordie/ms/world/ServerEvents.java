@@ -3,6 +3,7 @@ package net.swordie.ms.world;
 import net.swordie.ms.Server;
 import net.swordie.ms.client.character.BurnAllowance;
 import net.swordie.ms.client.character.BurnType;
+import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.SwordieCoinRewards;
 import net.swordie.ms.constants.FeatureValues;
@@ -10,6 +11,9 @@ import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.ext.ServerHooks;
 import net.swordie.ms.util.ResetClock;
+import net.swordie.ms.world.events.BurningEventRun;
+import net.swordie.ms.world.events.BurningEventService;
+import net.swordie.ms.world.events.RunPhase;
 import net.swordie.orm.connection.HikariCPDataSource;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -29,6 +33,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -347,8 +352,28 @@ public final class ServerEvents {
 
     // --------------------------------------------------------------------------------------------------- giving
 
-    /** At server start and every minute: gives what's due. */
+    /**
+     * At server start and every minute: gives what's due, keeps the runs made before the v272 settings on 271.5's
+     * (once), schedules the default burning-event runs not scheduled yet and records the phase of every run.
+     */
     public static synchronized void tick() {
+        try {
+            BurningEventService events = BurningEventService.get();
+            Map<Long, RunPhase> before = new HashMap<>();
+            events.runs().forEach(run -> before.put(run.id(), run.recordedPhase()));
+            Instant now = Instant.now();
+            events.keepOldRunsOn2715(now);
+            events.seedDefaults(now);
+            events.reconcile(now);
+            List<BurningEventRun> changed = events.runs().stream()
+                    .filter(run -> run.phase(now) != before.get(run.id())).toList();
+            if (!changed.isEmpty()) {
+                BurningModule.runPhasesChanged(changed); // a run's burn ends with its run
+            }
+        } catch (SQLException | RuntimeException e) {
+            // the gifts below still run; the next minute tries again
+            log.error("[Events] Could not reconcile the burning-event runs", e);
+        }
         List<Event> due;
         try {
             due = dueEvents(list(), System.currentTimeMillis());

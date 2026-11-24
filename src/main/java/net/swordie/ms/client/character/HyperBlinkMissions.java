@@ -1,5 +1,7 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.character.events.TeraBlinkRun;
+import net.swordie.ms.client.character.events.TeraBlinkSummons;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.jobs.SkillBuffs;
 import net.swordie.ms.connection.packet.MobPool;
@@ -97,14 +99,38 @@ public final class HyperBlinkMissions {
     private static final Map<Field, Waves> WAVES = new ConcurrentHashMap<>();
     private static final Logger log = LogManager.getLogger();
 
+    /** How many monsters stand at once, how many kills call the elite and how often the wave fills up. */
+    record WaveRules(int size, int eliteAfter, long refillMs) {
+        static final WaveRules V272 = new WaveRules(WAVE_SIZE, KILLS_FOR_ELITE, REFILL_MS);
+
+        /** @return the waves as a run's view of the summons sets them */
+        static WaveRules of(TeraBlinkSummons summons) {
+            return new WaveRules(summons.size(), summons.eliteAfter(), summons.respawnMs());
+        }
+    }
+
+    /** @return the waves of the run whose rules govern the character's hat, else v272's */
+    static WaveRules waveRules(Char chr) {
+        if (chr == null) {
+            return WaveRules.V272;
+        }
+        return TeraBlinkRun.governing(chr).map(run -> WaveRules.of(TeraBlinkRun.summons(run))).orElse(WaveRules.V272);
+    }
+
     static final class Waves {
         final int questId;
+        final WaveRules rules;
         final Set<Mob> alive = ConcurrentHashMap.newKeySet();
         int kills;
         ScheduledFuture<?> refill;
 
         Waves(int questId) {
+            this(questId, WaveRules.V272);
+        }
+
+        Waves(int questId, WaveRules rules) {
             this.questId = questId;
+            this.rules = rules;
         }
     }
 
@@ -126,21 +152,28 @@ public final class HyperBlinkMissions {
         if (questId != ELITE_MONSTER_QUEST && questId != ELITE_BOSS_QUEST && questId != LEVEL_HUNT_QUEST) {
             return;
         }
-        Waves waves = new Waves(questId);
+        Waves waves = begin(field, questId, waveRules(chr));
+        waves.refill = EventManager.addFixedRateEvent(() -> refill(field, waves), FIRST_WAVE_MS,
+                waves.rules.refillMs());
+    }
+
+    /** The field's waves from now on: an earlier mission's stop. */
+    static Waves begin(Field field, int questId, WaveRules rules) {
+        Waves waves = new Waves(questId, rules);
         Waves old = WAVES.put(field, waves);
         if (old != null) {
             stop(field, old);
         }
-        waves.refill = EventManager.addFixedRateEvent(() -> refill(field, waves), FIRST_WAVE_MS, REFILL_MS);
+        return waves;
     }
 
-    private static void refill(Field field, Waves waves) {
+    static void refill(Field field, Waves waves) {
         if (WAVES.get(field) != waves || field.getChars().isEmpty()) {
             stop(field, waves);
             return;
         }
         waves.alive.removeIf(m -> m.getField() != field || m.getHp() <= 0);
-        for (int i = waves.alive.size(); i < WAVE_SIZE; i++) {
+        for (int i = waves.alive.size(); i < waves.rules.size(); i++) {
             int template = ThreadLocalRandom.current().nextBoolean() ? SLIME : ORANGE_MUSHROOM;
             Mob mob = spawn(field, template, spawnX(ThreadLocalRandom.current().nextInt(SPAWN_STEPS)), ownerLevel(field));
             if (mob != null) {
@@ -245,7 +278,7 @@ public final class HyperBlinkMissions {
         mob.setHomeFoothold(fh);
     }
 
-    private static void stop(Field field, Waves waves) {
+    static void stop(Field field, Waves waves) {
         if (waves.refill != null) {
             waves.refill.cancel(false);
         }
@@ -286,7 +319,7 @@ public final class HyperBlinkMissions {
     static boolean countKill(Waves waves) {
         synchronized (waves) {
             waves.kills++;
-            return waves.questId != LEVEL_HUNT_QUEST && waves.kills == KILLS_FOR_ELITE;
+            return waves.questId != LEVEL_HUNT_QUEST && waves.kills == waves.rules.eliteAfter();
         }
     }
 

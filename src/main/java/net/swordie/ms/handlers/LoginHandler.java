@@ -1190,7 +1190,7 @@ public class LoginHandler {
         var hardwareId2 = inPacket.decodeString();
         // v271 (sender in 0x1439ca2f0): the same mac / hwid strings as CHECK_SPW_REQUEST, which this path skips;
         // MIGRATE_IN is checked against the hwid's machine id
-        byte[] machineIdPrefix = machineIdPrefixOf(hardwareId2, hardwareId);
+        byte[] machineIdPrefix = machineIdPrefixOf(hardwareId2);
         if (machineIdPrefix != null) {
             c.setMachineID(machineIdPrefix);
         }
@@ -1226,26 +1226,19 @@ public class LoginHandler {
     /**
      * The machine id's first 10 bytes from the login's hwid string ("F057A69A6E64_02D3CEC8": 6 + 4 bytes in hex, the
      * same bytes MIGRATE_IN starts its 16-byte machine id with). Null when the string has another shape.
+     * <p>
+     * An empty id when the hwid is empty. A macOS client sends no hwid and only its active network address, while its
+     * machine id starts with the highest address of every interface (Apple Silicon has internal ones it never lists),
+     * so its login can't know the machine id: MIGRATE_IN then checks the IP and the transfer only.
      */
     static byte[] machineIdPrefixOf(String hwid) {
+        if (hwid != null && hwid.isBlank()) {
+            return new byte[0];
+        }
         if (hwid == null || !hwid.matches("[0-9A-Fa-f]{12}_[0-9A-Fa-f]{8}")) {
             return null;
         }
         return hexBytes(hwid.replace("_", ""));
-    }
-
-    /**
-     * The hwid's prefix; an empty id when the hwid is empty. A macOS client sends no hwid and only its active
-     * network address, while its machine id starts with the highest address of every interface (Apple Silicon has
-     * internal ones it never lists), so its login can't know the machine id: MIGRATE_IN then checks the IP and the
-     * transfer only.
-     */
-    static byte[] machineIdPrefixOf(String hwid, String macs) {
-        byte[] prefix = machineIdPrefixOf(hwid);
-        if (prefix == null && hwid != null && hwid.isBlank()) {
-            return new byte[0];
-        }
-        return prefix;
     }
 
     private static byte[] hexBytes(String hex) {
@@ -1274,7 +1267,7 @@ public class LoginHandler {
         boolean invisible = inPacket.decodeByte() != 0;
         String mac = inPacket.decodeString();
         String hwid = inPacket.decodeString();
-        byte[] machineIdPrefix = machineIdPrefixOf(hwid, mac);
+        byte[] machineIdPrefix = machineIdPrefixOf(hwid);
         if (machineIdPrefix != null) {
             c.setMachineID(machineIdPrefix);
         }

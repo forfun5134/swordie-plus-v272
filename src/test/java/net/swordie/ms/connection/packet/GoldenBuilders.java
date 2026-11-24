@@ -5,6 +5,8 @@ import net.swordie.ms.client.character.hexa.HexaSkill;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.familiar.FamiliarModifiedType;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.commerce.vessel.Vessel;
+import net.swordie.ms.client.character.commerce.voyage.VoyageInfoType;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.life.mob.Mob;
@@ -108,6 +110,8 @@ public final class GoldenBuilders {
             Map.entry("fieldBuffRule", a -> FieldBuffRulePacket.rule(flag(a, 0))),
             Map.entry("fieldBuffRuleAckResult", a -> FieldBuffRulePacket.ackResult()),
             Map.entry("statChanged", a -> statChanged(a)),
+            Map.entry("voyageVessel", a -> WvsContext.updateVoyageInfo(VoyageInfoType.UpdateVesselInfo_2, vessel(a),
+                    false, 0, wireTime(num(a, 3), num(a, 4)))),
             Map.entry("remoteResetTemporaryStat", a -> remoteReset(a)),
             Map.entry("npcEnterField", a -> NpcPool.npcEnterField(npc(a))),
             Map.entry("npcChangeController", a -> NpcPool.npcChangeController(npc(a), flag(a, 8))),
@@ -165,6 +169,26 @@ public final class GoldenBuilders {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** a FILETIME as its two wire ints, first and second */
+    private static FileTime wireTime(int first, int second) {
+        FileTime time = new FileTime(second, first);
+        time.setConvertedForClient(true);
+        return time;
+    }
+
+    private static Vessel vessel(List<Object> a) {
+        Vessel v = new Vessel() {
+            @Override
+            public int getMaxEnergy() {
+                return 100;
+            }
+        };
+        v.setLevel(num(a, 0));
+        v.setExp(num(a, 1));
+        v.setEnergy(num(a, 2));
+        return v;
     }
 
     private static OutPacket statChanged(List<Object> a) {

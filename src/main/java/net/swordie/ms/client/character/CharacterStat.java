@@ -78,6 +78,7 @@ public class CharacterStat {
     private long combatPowerAt;
     private long reportedCombatPower;
     private transient boolean combatPowerAsked;
+    private transient BurningModule.RunDisplay burningRunDisplay; // a run's burn: its levels and window for the stat block
     private FileTime lastLogout;
     private int gachExp;
     private int honorExp;
@@ -545,6 +546,14 @@ public class CharacterStat {
         this.burningStartLevel = burningStartLevel;
     }
 
+    public BurningModule.RunDisplay getBurningRunDisplay() {
+        return burningRunDisplay;
+    }
+
+    public void setBurningRunDisplay(BurningModule.RunDisplay burningRunDisplay) {
+        this.burningRunDisplay = burningRunDisplay;
+    }
+
     public boolean isBurningEnded() {
         return burningEnded;
     }
@@ -663,7 +672,7 @@ public class CharacterStat {
     }
 
     public void setPop(int pop) {
-        this.pop = pop;
+        this.pop = GameConstants.capFame(pop);
     }
 
     public void setPrevPop(int prevPop) {

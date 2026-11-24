@@ -1,0 +1,11 @@
+# What Spiegelmann's summoned monsters (Mob.wz changeableMob_Type teraBlink) are at a character's level. GMS scaled
+# them on its server, so no game data states the rule: every row is an ESTIMATE from the GMS video -Olv0b9plkA.
+# exp = the "You received EXP" line of one kill; the level is the character's last level seen before that line.
+# hp = 2 at every level: in the v271.5 client a basic attack on these monsters showed 3 or 4 damage at Lv. 80 to 100
+# and 1 damage from Lv. 130 (native check, a Hero with a Hand Axe), so a summoned monster dies in one or two hits.
+# Between rows the values follow a steady percentage per level; outside them, the nearest two rows' percentage.
+level	exp	hp	source
+90	33282	2	video 06:21 (Lv. 90 at 06:17)
+95	38855	2	video 06:26 (Lv. 100 at 06:29)
+125	173392	2	video 08:41 (Lv. 120 at 07:17, Lv. 135 at 08:55)
+175	1120362	2	video 09:40 (Lv. 175 at 09:39)

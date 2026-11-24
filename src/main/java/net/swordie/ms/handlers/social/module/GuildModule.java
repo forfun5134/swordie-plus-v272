@@ -9,6 +9,7 @@ import net.swordie.ms.client.character.skills.SkillStat;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.client.guild.Guild;
+import net.swordie.ms.client.guild.GuildEmblemImage;
 import net.swordie.ms.client.guild.HeroicGuildRules;
 import net.swordie.ms.connection.ClientText;
 import net.swordie.ms.world.HeroicRules;
@@ -41,10 +42,6 @@ import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.FileTime;
 import net.swordie.orm.dao.AllianceDao;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.BufferedInputStream;
-import java.io.ByteArrayInputStream;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -59,13 +56,13 @@ public class GuildModule {
     private static final GuildDao guildDao = (GuildDao) SworDaoFactory.getByClass(Guild.class);
     private static final CharDao charDao = (CharDao) SworDaoFactory.getByClass(Char.class);
     private static final AllianceDao allianceDao = (AllianceDao) SworDaoFactory.getByClass(Alliance.class);
-    private static final int CUSTOM_MARK_DIMENSIONS = 17; // 17x17 pixels
+    private static final int CUSTOM_MARK_MIN_LEVEL = 10;
     private static final int CUSTOMMARK_MAX_LENGTH = 20000;
 
     // ----------------------------------------------------------------------------------------------------------------
     public static final long CREATE_COST = 5_000_000L, ALLIANCE_COST = 5_000_000L;
     public static final int FOUNDING_CONTRIBUTION = 500, FOUNDER_ALLIANCE_GRADE = 3;
-    public static final int CHECK_IN_CONTRIBUTION = 30;
+    public static final int CHECK_IN_CONTRIBUTION = 60;
     /** Official: 20 members to start, +10 per expansion for 10,000 x (1 + expansions so far) GP, up to 200. */
     public static final int BASE_MEMBERS = 20, MEMBERS_PER_EXPANSION = 10, EXPANSION_GP = 10_000;
     public static final int ALLIANCE_MAX_GUILDS = 5;
@@ -446,7 +443,7 @@ public class GuildModule {
         return EXPANSION_GP * (1 + expansions);
     }
 
-    /** the daily guild check-in (Req_CheckIn): 30 Contribution once a day. */
+    /** the daily guild check-in (Req_CheckIn): 60 Contribution once a day (GMS 2234 Channel 1 23:51:59.838: member 60/60, guild points +60, GGP +18). */
     public static void handleCheckIn(Char chr, Guild guild, GuildMember gm) {
         if (guild == null || gm == null) {
             chr.write(WvsContext.guildResult(GuildResult.checkInFailed(2)));
@@ -655,38 +652,48 @@ public class GuildModule {
     }
 
     public static void handleSetMark(InPacket inPacket, Char chr, Guild guild, Field field, GuildMember gm) {
-        if (guild == null || gm == null || !gm.hasPermission(GuildPermission.EditMark)) {
+        if (guild == null || gm == null || !gm.hasPermission(GuildPermission.EditMark) || inPacket.getUnreadAmount() < 1) {
             chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetMark_Unknown)));
             return;
         }
         var isCustomMark = inPacket.decodeByte() != 0;
 
         if (!isCustomMark) {
+            if (inPacket.getUnreadAmount() < 6) {
+                chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetMark_Unknown)));
+                return;
+            }
             guild.setMarkBg(inPacket.decodeShort());
             guild.setMarkBgColor(inPacket.decodeByte());
             guild.setMark(inPacket.decodeShort());
             guild.setMarkColor(inPacket.decodeByte());
             guild.setCustomMark(null);
         } else {
-            guild.setCustomMarkType(inPacket.decodeByte());
-            var customLength = inPacket.decodeInt();
-
-            if (customLength <= 0 || customLength > CUSTOMMARK_MAX_LENGTH) {
-                chr.chatMessage("That emblem file is invalid.");
-                chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetCustomMark_Unknown)));
+            if (guild.getLevel() < CUSTOM_MARK_MIN_LEVEL) {
+                rejectCustomMark(chr, "Your guild needs to be level 10 to upload an emblem.");
                 return;
             }
-            var customMark = inPacket.decodeArr(customLength);
-            if (checkCustomMark(customMark)) {
-                guild.setCustomMark(customMark);
-                guild.setMarkBg(0);
-                guild.setMarkBgColor(0);
-                guild.setMark(0);
-                guild.setMarkColor(0);
-            } else {
-                chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetCustomMark_Unknown)));
+            if (inPacket.getUnreadAmount() < 1 + Integer.BYTES) {
+                rejectCustomMark(chr, "The emblem upload was incomplete. Select the image and try again.");
                 return;
             }
+            byte customType = inPacket.decodeByte();
+            int customLength = inPacket.decodeInt();
+            if (customLength <= 0 || customLength > CUSTOMMARK_MAX_LENGTH || customLength > inPacket.getUnreadAmount()) {
+                rejectCustomMark(chr, "The emblem upload was incomplete or too large.");
+                return;
+            }
+            byte[] customMark = inPacket.decodeArr(customLength);
+            if (!GuildEmblemImage.isValid(customMark)) {
+                rejectCustomMark(chr, "Choose a valid 17 x 17 PNG or JPG for the emblem.");
+                return;
+            }
+            guild.setCustomMarkType(customType);
+            guild.setCustomMark(customMark);
+            guild.setMarkBg(0);
+            guild.setMarkBgColor(0);
+            guild.setMark(0);
+            guild.setMarkColor(0);
         }
 
         guild.broadcast(WvsContext.guildResult(GuildResult.setMark(guild, gm)));
@@ -1407,14 +1414,9 @@ public class GuildModule {
         return exact ? s.equalsIgnoreCase(lowerQuery) : s.toLowerCase().contains(lowerQuery);
     }
 
-    private static boolean checkCustomMark(byte[] customMark) {
-        try {
-            BufferedInputStream inputStream = new BufferedInputStream(new ByteArrayInputStream(customMark));
-            BufferedImage img = ImageIO.read(inputStream);
-            return img.getHeight() == CUSTOM_MARK_DIMENSIONS && img.getWidth() == CUSTOM_MARK_DIMENSIONS;
-        } catch (Exception e) {
-            return false;
-        }
+    private static void rejectCustomMark(Char chr, String reason) {
+        chr.chatMessage(reason);
+        chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetCustomMark_Unknown)));
     }
 
     public static void handleSetNotice(InPacket inPacket, Char chr, Guild guild, GuildMember gm) {
@@ -1424,7 +1426,7 @@ public class GuildModule {
         }
 
         var notice = inPacket.decodeString();
-        if (notice.length() > 150) {
+        if (notice.length() > Guild.MAX_NOTICE_LENGTH) {
             chr.boxMessage("That notice is too long.");
             chr.dispose();
             return;
@@ -1448,7 +1450,8 @@ public class GuildModule {
         int reqLevel = inPacket.decodeInt();
         String notice = inPacket.decodeString();
         boolean appliable = inPacket.decodeByte() != 0;
-        if (notice.length() > 150 || reqLevel < 0 || reqLevel > GameConstants.charExp.length) {
+        if (notice.length() > Guild.MAX_NOTICE_LENGTH || reqLevel < 0 || reqLevel > GameConstants.charExp.length
+                || joinType < Guild.JOIN_DISALLOWED || joinType > Guild.JOIN_AUTO) {
             chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetAdmission_Unknown)));
             return;
         }

@@ -1,8 +1,14 @@
 package net.swordie.ms.client.character.items;
 
+import net.swordie.ms.client.character.Char;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.enums.InvType;
 import org.junit.Assert;
 import org.junit.Test;
+
+import java.util.HexFormat;
+
+import static org.mockito.Mockito.mock;
 
 /** Freestyle Coupon: the equip becomes unisex and carries item state bit 26 in its packet. */
 public class FreestyleCouponTest {
@@ -48,6 +54,16 @@ public class FreestyleCouponTest {
     }
 
     @Test
+    public void anInventoryTheCharacterHasNotIsNoItem() {
+        Char chr = mock(Char.class);
+        Assert.assertEquals(FreestyleCoupon.Refusal.NO_ITEM,
+                FreestyleCoupon.use(chr, InvType.DEC.getVal(), 1, CAT_SUIT_F).refusal());
+        Assert.assertEquals(FreestyleCoupon.Refusal.NO_ITEM,
+                FreestyleCoupon.use(chr, InvType.EQUIPPED.getVal(), 1, CAT_SUIT_F).refusal());
+        Assert.assertEquals(FreestyleCoupon.Refusal.NO_ITEM, FreestyleCoupon.use(chr, 0, 1, CAT_SUIT_F).refusal());
+    }
+
+    @Test
     public void theMarkTravelsAsStateBit26() {
         Equip plain = equip(CAT_SUIT_F);
         Equip unisex = equip(CAT_SUIT_F);
@@ -56,6 +72,6 @@ public class FreestyleCouponTest {
         byte[] b = encode(unisex);
         // the state int joins the other stats: 4 more bytes, 00 00 00 04
         Assert.assertEquals(a.length + 4, b.length);
-        Assert.assertTrue(java.util.HexFormat.of().formatHex(b).contains("00000004"));
+        Assert.assertTrue(HexFormat.of().formatHex(b).contains("00000004"));
     }
 }

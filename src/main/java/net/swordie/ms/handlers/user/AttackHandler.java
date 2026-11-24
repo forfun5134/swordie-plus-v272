@@ -67,6 +67,7 @@ import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Rect;
 import net.swordie.ms.world.field.Field;
+import net.swordie.ms.world.field.FieldSkillRules;
 import net.swordie.ms.world.field.fieldeffect.FieldEffect;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -119,6 +120,12 @@ public class AttackHandler {
         if (skillID != 0 && (!FieldConstants.isBypassFieldLimitCheckField(field.getId()) && (field.getInfo().getFieldLimit() & FieldOption.SkillLimit.getVal()) > 0
                 || (field.getInfo().getFieldLimit() & FieldOption.MoveSkillOnly.getVal()) > 0)) {
             // don't allow skills on maps where it's not allowed
+            return;
+        }
+        if (FieldSkillRules.dropsAttack(field, attackInfo)) {
+            if (attackInfo.attackHeader != OutHeader.SUMMONED_ATTACK) {
+                chr.dispose();
+            }
             return;
         }
         boolean levelUpShockwave = skillID == SkillConstants.LEVEL_UP_DAMAGE_SKILL_ID;

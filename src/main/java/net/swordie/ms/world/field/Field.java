@@ -1,5 +1,6 @@
 package net.swordie.ms.world.field;
 
+import net.swordie.ms.client.character.challenger.NewRecruitMissions;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.Server;
 import net.swordie.ms.client.character.CharacterBossClears;
@@ -9,6 +10,7 @@ import net.swordie.ms.constants.GameConstants;
 import io.netty.util.internal.ConcurrentSet;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.events.ItemBurningMissions;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.items.PowerCrystal;
 import net.swordie.ms.client.character.runestones.RuneStone;
@@ -1893,7 +1895,8 @@ public class Field {
         return pos;
     }
 
-    private ScriptManagerImpl getScriptManager() {
+    /** The map's own script manager (its field scripts and their timers). */
+    public ScriptManagerImpl getScriptManager() {
         if (scriptManager == null) {
             setScriptManager(new ScriptManagerImpl(this));
         }
@@ -2067,6 +2070,11 @@ public class Field {
         noRespawnMobs.add(templateId);
     }
 
+    /** Lets this monster template respawn again. */
+    public void allowRespawn(int templateId) {
+        noRespawnMobs.remove(templateId);
+    }
+
     /** Lets every monster template respawn again (undoes {@link #setNoRespawn}). */
     public void clearRespawn() {
         noRespawnMobs.clear();
@@ -2214,12 +2222,15 @@ public class Field {
         }
 
         Events.onMobDeath(this, mob);
-        net.swordie.ms.client.character.challenger.NewRecruitMissions.onBossDeath(this, mob);
+        NewRecruitMissions.onBossDeath(this, mob);
 
         if (!heroicBoss) applyBossCooldown(mob);
     }
 
-    /** Only Mob.die(true) calls this, before rewards, removal or completion callbacks. Expiry is not a clear. */
+    /**
+     * Only Mob.die(true) calls this, before rewards, removal or completion callbacks. Expiry is not a clear. Item
+     * Burning Plus's boss evidence is taken here in every world, after a Heroic clear was recorded.
+     */
     public void recordHeroicBossClear(Mob mob) {
         var world = heroicBossWorld(mob);
         if (world != null) {
@@ -2230,6 +2241,12 @@ public class Field {
                     net.swordie.ms.world.field.instance.instancehelper.events.UrsusInstanceHelper ursus) {
                 ursus.recordHeroicClearBeforeDeath(mob);
             }
+        }
+        try {
+            ItemBurningMissions.onMobKilled(this, mob);
+        } catch (RuntimeException e) {
+            // event evidence never holds up the kill: its own record retries and logs it
+            log.error("Could not record the Item Burning Plus clear of " + mob.getTemplateId(), e);
         }
     }
 

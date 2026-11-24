@@ -23,7 +23,7 @@ import static org.junit.Assert.assertTrue;
 /** New Recruit Missions, window 1803: the button and reward tables from the v272 client's UI.wz, and the records. */
 public class NewRecruitMissionsTest {
 
-    /** GMS 2026-11-19 14:51:49: the window's mission cards, six rows, 23 All + 12 Lethe reward lines. */
+    /** On GMS the window's mission cards, six rows, 23 All + 12 Lethe reward lines. */
     @Test
     public void rewardTableMatchesTheWindow() {
         List<NewRecruitMissions.Reward> rewards = NewRecruitMissions.rewards();
@@ -114,7 +114,7 @@ public class NewRecruitMissionsTest {
     }
 
     /**
-     * GMS 2026-11-19 14:51:58: claiming a mission sets its q key to 2 and its reward lines to 1; the line buttons
+     * On GMS, claiming a mission sets its q key to 2 and its reward lines to 1; the line buttons
      * then grant their items.
      */
     @Test

@@ -4,6 +4,7 @@ import net.swordie.ms.ServerSettings;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.items.ItemRestrictions;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.FeatureValues;
@@ -94,7 +95,8 @@ public class EquipExtraction {
         String name = StringData.getItemStringById(itemId);
         var info = ItemData.getItemInfoByID(itemId);
         if (!ItemConstants.isEquip(itemId) || equip.isCash()
-                || (info != null && info.isQuest()) || isUndecomposable(itemId)) {
+                || (info != null && info.isQuest()) || isUndecomposable(itemId)
+                || ItemRestrictions.refuses(equip, ItemRestrictions.Operation.DECOMPOSE)) {
             chr.chatMessage(String.format("%s cannot be disassembled.", name));
             return -1;
         }

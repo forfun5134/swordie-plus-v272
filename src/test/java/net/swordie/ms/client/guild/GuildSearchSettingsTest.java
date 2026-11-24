@@ -5,8 +5,8 @@ import org.junit.Assert;
 import org.junit.Test;
 
 /**
- * A guild's join settings in the recruitment list against GMS v272 (gms-1111-v272-lethe-friend, 2016 Channel 1,
- * 20:16:40.750 GUILD_SEARCH_RESULT, the guild "Inspectors": open, join type 2, Lv. 260).
+ * A guild's join settings in the recruitment list against GMS v272 (GUILD_SEARCH_RESULT for an open guild, join type
+ * 2, Lv. 260).
  */
 public class GuildSearchSettingsTest {
 

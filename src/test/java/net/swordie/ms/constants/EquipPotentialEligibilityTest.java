@@ -61,6 +61,14 @@ public class EquipPotentialEligibilityTest {
         assertFalse(ItemConstants.canEquipHavePotential(equip(TENEBRIS_RING, 0)));
     }
 
+    @Test
+    public void chaosRingVariantsTakePotentialWithNoUpgradeSlots() {
+        assertTrue(ItemConstants.canEquipHavePotential(equip(1114305, 0)));
+        assertTrue(ItemConstants.canEquipHavePotential(equip(1114306, 0)));
+        assertFalse(ItemConstants.canEquipHavePotential(equip(1114312, 0)));
+        assertFalse(ItemConstants.canEquipHavePotential(equip(1114327, 0)));
+    }
+
     /** A fixedPotential weapon comes from its box with potential, which scrolls and cubes then can't change. */
     @Test
     public void aFixedPotentialItemKeepsWhatItCameWith() {

@@ -258,12 +258,17 @@ public class ItemConstants {
             32601, // BD
     };
 
-    /** Rings without upgrade slots that still take potential: the 272 client's is_tuc_ignore_item (0x140a05ab0). */
+    private static final int CHAOS_RING = 1114305;
+    private static final int CHAOS_RING_ALT = 1114306;
+
+    /** Rings without upgrade slots that still take potential. */
     private static final Set<Integer> TUC_IGNORE_ITEMS = Set.of(
             1113231, // Master Ring SS
             1114301, // Heroic Vengeful Ring
             1114302, // Synergy Ring
             1114304, // Heroic Cosmos Ring
+            CHAOS_RING, // accepted by event potential scrolls and cubes
+            CHAOS_RING_ALT,
             1114308, // Heroic Tenebris Expedition Ring (Stage 1)
             1114309, // Heroic Tenebris Expedition Ring (Stage 2)
             1114310, // Heroic Tenebris Expedition Ring (Stage 3)
@@ -2932,7 +2937,7 @@ public class ItemConstants {
     public static final int MEDAL_OF_HONOR_OLD = 2434021;
     /** Chance (out of 10000, before the drop rate) that a monster of level 30 or higher drops a Medal of Honor. */
     public static final int MEDAL_OF_HONOR_DROP_CHANCE = 150;
-    /** Honor EXP per Medal of Honor (an Inner Ability reroll costs 100; locking lines costs more). */
+    /** Honor EXP per Medal of Honor (an Inner Ability reroll costs 100 at Rare up to 8,000 at Legendary). */
     public static final int MEDAL_OF_HONOR_EXP = 100;
     public static final int BOSS_MEDAL_OF_HONOR_EXP = 1000;
     /** The Large Boss Medal of Honor dropped by bosses; 5,000 Honor EXP (per its description). */

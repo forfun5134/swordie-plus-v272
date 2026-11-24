@@ -4,6 +4,7 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.SkillStat;
+import net.swordie.ms.client.jobs.common.HexaSkillHandler;
 import net.swordie.ms.client.jobs.cygnus.NightWalker;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.connection.OutPacket;
@@ -28,6 +29,7 @@ public class MobTemporaryStat {
 	private static final long STUN_COOLDOWN = 60000; // 1 minute
 	private static final long BIND_TIME = 120000;
 	private static final int SUPER_BIND_REGISTER_VALUE = 9;
+	private static final int STYX_BIND_REGISTER_VALUE = 11;
 
 	private final TreeMap<MobStat, Option> currentStatVals = new TreeMap<>();
 	private final TreeMap<MobStat, Option> newStatVals = new TreeMap<>();
@@ -815,10 +817,13 @@ public class MobTemporaryStat {
 			// one entry per caster and skill: re-applying a stat refreshes it (it grew by one per hit before)
 			bindInfos.removeIf(bi -> bi.endTime() <= now || (bi.charId() == charId && bi.skillId() == skillId));
 			boolean superBind = SkillData.getSuperBind(skillId) != null;
+			boolean styx = skillId == HexaSkillHandler.SOL_HECATE_STYX_BIND;
 			if (superBind) {
 				value = SUPER_BIND_REGISTER_VALUE;
+			} else if (styx) {
+				value = STYX_BIND_REGISTER_VALUE;
 			}
-			long bindTime = superBind && option.mobStunSkillCooldown > 0 ? option.mobStunSkillCooldown : BIND_TIME;
+			long bindTime = (superBind || styx) && option.mobStunSkillCooldown > 0 ? option.mobStunSkillCooldown : BIND_TIME;
 			bindInfos.add(new BindInfo(charId, value, skillId, unk, now + bindTime));
 			binds = new ArrayList<>(bindInfos);
 		}

@@ -103,4 +103,10 @@ public class SolHecateSkinsTest {
         assertEquals(Refusal.NONE, SolHecateSkins.checkEquip(State.parse("owned=1"), c, 3));
         assertEquals(Refusal.UNKNOWN, SolHecateSkins.checkEquip(State.parse("owned=1"), c, 99));
     }
+
+    @Test
+    public void unlockingDoesNotReloadTheMap() {
+        assertFalse(SolHecateSkins.reloadsMap(SolHecateSkins.REQUEST_UNLOCK));
+        assertTrue(SolHecateSkins.reloadsMap(SolHecateSkins.REQUEST_EQUIP));
+    }
 }

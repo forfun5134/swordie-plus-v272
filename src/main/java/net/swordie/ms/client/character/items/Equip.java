@@ -14,6 +14,7 @@ import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.*;
 import net.swordie.ms.life.android.Android;
+import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.containerclasses.EquipItemInfo;
 import net.swordie.ms.loaders.containerclasses.ItemInfo;
@@ -24,6 +25,7 @@ import net.swordie.ms.world.HeroicRules;
 import javax.persistence.Convert;
 import javax.persistence.Transient;
 import java.util.*;
+import java.util.function.Supplier;
 
 /**
  * Created on 11/23/2017.
@@ -1641,6 +1643,7 @@ public class Equip extends Item {
                         GameConstants.getEnchantmentValByChuc(this, es, (short) i, (int) getBaseStat(es.getEquipBaseStat())));
             }
         }
+        ChallengerStarForce.apply(this, getEnchantStats()); // the event's own Star Force stats on Item Burning pieces
     }
 
     /**
@@ -1998,7 +2001,7 @@ public class Equip extends Item {
         long exGradeOption = 0;
         // boss items roll tiers 3..7, others 1..5
         int tierBase = info.isBossReward() ? 0 : -2;
-        int bonusStats = info.isBossReward() ? 4 : Util.getRandom(1, 4);
+        int bonusStats = info.isBossReward() ? BOSS_REWARD_FLAME_LINES : rollFlameLineCount();
         int statsApplied = 0;
         boolean[] flameApplied = new boolean[FlameStat.values().length];
         while (statsApplied < bonusStats) {
@@ -2136,6 +2139,42 @@ public class Equip extends Item {
     }
 
     // boss-item tier odds (%): Powerful 3..6, Eternal / Black 4..7
+    private static final int BOSS_REWARD_FLAME_LINES = 4;
+    private static final int PERCENT = 100;
+
+    /**
+     * Chance (%) of 1, 2, 3 ... bonus stat lines on an equip that isn't a boss reward:
+     * resources/data/flame-line-count.tsv. 99 GMS flame results on such items had 1-4 lines 42 / 40 / 13 / 4 times.
+     */
+    private static final Supplier<int[]> FLAME_LINE_COUNT = DataTable.cached("flame-line-count", t -> {
+        TreeMap<Integer, Integer> byLines = new TreeMap<>();
+        for (var r : t.rows()) {
+            byLines.put(r.i("lines"), r.i("chance"));
+        }
+        int[] odds = new int[byLines.isEmpty() ? 0 : byLines.lastKey()];
+        byLines.forEach((lines, chance) -> odds[lines - 1] = chance);
+        return odds;
+    });
+
+    static int[] flameLineCountOdds() {
+        return FLAME_LINE_COUNT.get().clone();
+    }
+
+    /** @return how many bonus stat lines a roll of 0-99 gives: the first count whose share of the odds holds it */
+    static int flameLineCountOf(int roll, int[] odds) {
+        for (int i = 0; i < odds.length; i++) {
+            if (roll < odds[i]) {
+                return i + 1;
+            }
+            roll -= odds[i];
+        }
+        return Math.max(1, odds.length);
+    }
+
+    static int rollFlameLineCount() {
+        return flameLineCountOf(Util.getRandom(PERCENT - 1), FLAME_LINE_COUNT.get());
+    }
+
     private static final int[] FLAME_TIERS_POWERFUL = {20, 30, 36, 14};
     private static final int[] FLAME_TIERS_ETERNAL = {29, 45, 25, 1};
 
@@ -2593,6 +2632,7 @@ public class Equip extends Item {
                 || chr.getEquipInventory().getEmptySlots() == 0
                 || getChuc() >= GameConstants.getMaxStars(this)
                 || hasSpecialAttribute(EquipSpecialAttribute.Vestige)
-                || ZeroWeaponModule.partnerBlocks(chr, this);
+                || ZeroWeaponModule.partnerBlocks(chr, this)
+                || ItemRestrictions.refuses(this, ItemRestrictions.Operation.ENHANCE);
     }
 }

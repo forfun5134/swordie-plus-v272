@@ -6,6 +6,9 @@ import net.swordie.ms.client.User;
 import net.swordie.ms.enums.AccountType;
 import net.swordie.ms.mockutil.SettingsRouteFixture.Logs;
 import net.swordie.webapi.exceptions.ExceptionHandler;
+import net.swordie.webapi.routes.EventRunsRoute;
+import net.swordie.webapi.routes.EventRunSettingsRoute;
+import net.swordie.webapi.routes.WinterCountdownRoute;
 import net.swordie.webapi.routes.FeaturesRoute;
 import net.swordie.webapi.routes.SettingsRoute;
 import org.apache.logging.log4j.Level;
@@ -85,7 +88,9 @@ public class WebApiProvidersTest {
                     .header(ApiConstants.TOKEN_HEADER, token));
             Assert.assertEquals(200, capabilities.getStatus());
             Assert.assertEquals(Map.of("worldSettings", false, "sharedSettingsSave", false, "settingsVersion", 2,
-                    "worldManagement", false), new JSONObject(capabilities.getContentAsString()).toMap());
+                    "worldManagement", false, "eventRuns", EventRunsRoute.VERSION, "eventSettings",
+                    EventRunSettingsRoute.VERSION, "winterCountdown", WinterCountdownRoute.VERSION, "eventRunPresets", 1, "eventRunRewards", 1, "winterCountdownRewards", 1),
+                    new JSONObject(capabilities.getContentAsString()).toMap());
 
             MockHttpResponse badId = send(dispatcher, MockHttpRequest.get("/admin/features?scope=world&worldId=Bera")
                     .header(ApiConstants.TOKEN_HEADER, token));

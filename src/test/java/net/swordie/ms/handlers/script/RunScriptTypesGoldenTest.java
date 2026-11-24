@@ -6,6 +6,7 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.MenuModule;
 import net.swordie.ms.client.character.MonsterParkExtreme;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
+import net.swordie.ms.client.character.events.ItemBurningWindow;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.world.field.instance.instancehelper.epic.EpicDungeon;
 import org.junit.After;
@@ -38,7 +39,7 @@ public class RunScriptTypesGoldenTest {
     @Before
     public void setUp() {
         for (Class<?> c : new Class<?>[]{AutoAbilityModule.class, AutoSkillPointModule.class, EpicDungeon.class,
-                MonsterParkExtreme.class, MenuModule.class, ItemBurningPlus.class}) {
+                MonsterParkExtreme.class, MenuModule.class, ItemBurningPlus.class, ItemBurningWindow.class}) {
             features.add(mockStatic(c, this::record));
         }
         chr = mock(Char.class);
@@ -151,6 +152,12 @@ public class RunScriptTypesGoldenTest {
         reaches(116, "AutoAbilityModule.toggle");
         reaches(117, "AutoSkillPointModule.toggle");
         reaches(120, "ItemBurningPlus.sendGear");
+    }
+
+    @Test
+    public void theEightStageWindowsStagesAreType119AndWindow1798KeepsType120() {
+        reaches(ItemBurningWindow.RUN_SCRIPT_STAGES, "ItemBurningWindow.sendStages");
+        reaches(ItemBurningPlus.RUN_SCRIPT_MISSION_GEAR, "ItemBurningPlus.sendGear");
     }
 
     @Test

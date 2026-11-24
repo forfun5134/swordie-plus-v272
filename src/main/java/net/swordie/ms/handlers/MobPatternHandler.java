@@ -68,7 +68,7 @@ public class MobPatternHandler {
     // 272 0x1404069f0: the zone these runs leave lasts to their deadline 0; 0x141ebabb0 checks it has passed
     private static final Set<Integer> ZONE_TIMER_PATTERNS = Set.of(104100003, 104101003);
     private static final int PATTERNS_PER_CATEGORY = 100000;
-    // Specter A: the only charges seen in a GMS log (End Bosses 18:44:02-18:47:50)
+    // Specter A: the only charges seen in a GMS log
     private static final int SPECTER_A_CATEGORY = 1010;
     private static final Set<Integer> GMS_RUSH_CATEGORIES = Set.of(SPECTER_A_CATEGORY);
     private static final int DEBRIS_CATEGORY = 1002, DEBRIS_PATTERN = 4;
@@ -484,7 +484,7 @@ public class MobPatternHandler {
      * Where a charge (SkillData/rush) of this request takes the mob, or NONE. Only for categories GMS was seen
      * running ({@link #GMS_RUSH_CATEGORIES}) and only when the requester controls the mob. The charge starts from
      * where the server has the mob, not from the requested position (GMS's requested x was 0-17 px from its own on
-     * the 13 Specter A starts without a charge, End Bosses 18:44:06-18:47:47).
+     * the 13 Specter A starts without a charge).
      */
     static RunTarget chargeTarget(Field field, Char requester, Mob mob, int patternId, Rush rush,
                                   boolean facingLeft) {
@@ -496,8 +496,8 @@ public class MobPatternHandler {
     }
 
     /**
-     * Run +68 and +70: where a rush pattern takes the mob and the foothold it starts from. GMS v272 (End Bosses
-     * 18:44:02-18:47:50, Specter A 101000001/101000002, 12 of 12 starts): distance px from the mob's x, the way it
+     * Run +68 and +70: where a rush pattern takes the mob and the foothold it starts from. GMS v272 (Specter A
+     * 101000001/101000002, 12 of 12 starts): distance px from the mob's x, the way it
      * faces for direction 1 and the other way for 2, along its floor; the run's own position is that spot too, and
      * the server has the mob there from then on. Without it the client charged the mob to 0,0. NONE off the floor.
      */

@@ -6,6 +6,7 @@ import net.swordie.ms.world.World;
 import net.swordie.orm.dao.CharDao;
 import org.junit.Test;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -64,6 +65,45 @@ public class CharacterMutationTest {
             try {saving.get(3,TimeUnit.SECONDS);fail();}catch(ExecutionException e){ // SaveSteps reports the failed part when the save ends
                 assertTrue(String.valueOf(e.getCause()),e.getCause() instanceof net.swordie.ms.connection.db.DatabaseException && e.getCause().getMessage().contains("avatarData"));}
         } finally {executor.shutdownNow();}
+    }
+    /** A character on a non-Heroic world whose save stops at its first read, recording that it started. */
+    private static Char interactive(AtomicBoolean read) {
+        World world = mock(World.class);
+        when(world.isReboot()).thenReturn(false);
+        return new Char() {
+            @Override public World getWorld() { return world; }
+            @Override public AvatarData getAvatarData() { read.set(true); throw new StopSnapshot(); }
+        };
+    }
+
+    @Test public void aQuarantinedCharacterIsNotSavedOnANonHeroicWorld() {
+        AtomicBoolean read = new AtomicBoolean();
+        Char stale = interactive(read);
+        assertFalse(CharacterMutation.guards(stale));
+        CharacterMutation.LOCK.lock();
+        try {
+            CharacterMutation.quarantine(stale);
+        } finally {CharacterMutation.LOCK.unlock();}
+
+        new CharDao().saveOrUpdate(stale);
+        new CharDao().saveOrUpdate(null, stale);
+        // the burning designation's write takes the whole quest record with it
+        new CharDao().saveBurningDesignation(stale);
+
+        assertFalse("the save returned before reading the character", read.get());
+    }
+
+    @Test public void aCharacterNotQuarantinedOnANonHeroicWorldIsSavedWithoutTheLock() throws Exception {
+        AtomicBoolean read = new AtomicBoolean();
+        Char chr = interactive(read);
+        var executor = Executors.newSingleThreadExecutor();
+        CharacterMutation.LOCK.lock();
+        try {
+            // as on v272: a non-Heroic save doesn't wait for the lock
+            Future<?> saving = executor.submit(() -> new CharDao().saveOrUpdate(chr));
+            try {saving.get(3, TimeUnit.SECONDS);fail();}catch(ExecutionException expected){}
+            assertTrue("the save read the character", read.get());
+        } finally {CharacterMutation.LOCK.unlock();executor.shutdownNow();}
     }
     private static final class StopSnapshot extends RuntimeException {}
 }

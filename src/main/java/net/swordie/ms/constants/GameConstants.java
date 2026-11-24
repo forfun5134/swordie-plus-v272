@@ -278,9 +278,19 @@ public class GameConstants {
      * The v271.5 client's own limit (0x1409491B3 returns 0x9184E729FFF). Contributed by irohn (from GitLab).
      */
     public static final long MAX_MONEY = 9_999_999_999_999L;
+    /** GMS keeps Fame between -99,999 and 99,999. */
+    public static final int MAX_FAME = 99_999;
+    public static final int MIN_FAME = -99_999;
+
+    /** @return fame held between {@link #MIN_FAME} and {@link #MAX_FAME} */
+    public static int capFame(long fame) {
+        return (int) Math.max(MIN_FAME, Math.min(MAX_FAME, fame));
+    }
     public static final short DAMAGE_SKIN_MAX_SIZE = 100;
     public static final int MAX_PET_AMOUNT = 3;
     public static final int MAX_HP_MP = 500000;
+    /** Max HP or Max MP one ability point adds. */
+    public static final int HP_MP_PER_AP = 20;
     public static final long DAMAGE_CAP = 10_000_000_000_000L;
     public static final int BEGINNER_SP_MAX_LV = 7;
     public static final int RESISTANCE_SP_MAX_LV = 10;
@@ -727,6 +737,8 @@ public class GameConstants {
     // Skills
     public static final int TIME_LEAP_QR_KEY = 99996; // Quest where personal Time Leap CDs get stored
     public static final int COOLTIME_THRESHOLD_MS = 10000; // When switch from reduceCooltime to reduceCooltimeR  is
+    /** each 200 ms of a flat cooldown cut left unused below COOLTIME_THRESHOLD_MS becomes 1% */
+    public static final int UNUSED_COOLTIME_MS_PER_PERCENT = 200;
     public static final int NO_REDUCE_COOLTIME_CD_MS = 5000; // if cd is below  this  cdReductions wont apply
 
     //Merchant
@@ -2165,54 +2177,60 @@ public class GameConstants {
     }
 
     /**
-     * Chance (%) that resetting Inner Ability in the Ability window raises its rank, by the current rank.
+     * Rank-up chances (%) of an Inner Ability reset by current rank, {honor, miracle}:
+     * resources/data/inner-ability-rank-up.tsv. GMS raised the rank once in 63 Honor EXP resets at Epic and once in
+     * 123 at Unique, and never lowered it.
+     */
+    private static final Supplier<int[][]> CHAR_POT_RANK_UP =
+            DataTable.cached("inner-ability-rank-up", t -> {
+                int[][] chances = new int[CharPotGrade.values().length][2];
+                for (var r : t.rows()) {
+                    chances[CharPotGrade.valueOf(r.str("rank")).ordinal()] = new int[]{r.i("honor"), r.i("miracle")};
+                }
+                return chances;
+            });
+
+    /**
+     * Chance (%) that resetting Inner Ability with Honor EXP in the Ability window raises its rank, by the current
+     * rank. Locked lines don't change it.
      */
     public static int getCharPotRankUpChance(CharPotGrade current) {
-        switch (current) {
-            case Rare:
-                return 20; // -> Epic
-            case Epic:
-                return 10; // -> Unique
-            case Unique:
-                return 5; // -> Legendary
-            default:
-                return 0; // Legendary is the highest
-        }
+        return current == null ? 0 : CHAR_POT_RANK_UP.get()[current.ordinal()][0];
     }
 
+    /** Chance (%) that a Miracle Circulator raises the Inner Ability rank, by the current rank. */
+    public static int getCharPotMiracleRankUpChance(CharPotGrade current) {
+        return current == null ? 0 : CHAR_POT_RANK_UP.get()[current.ordinal()][1];
+    }
+
+    /**
+     * Honor EXP a reset costs in the Inner Ability window, by rank (Rare .. Legendary) and locked lines (0-2):
+     * resources/data/inner-ability-honor-cost.tsv, the values of Etc.wz InnerAbility.img/OptionRequirePoint. GMS
+     * charges the same (198 resets: Epic, Unique and Legendary, the last also with one line locked).
+     */
+    private static final Supplier<int[][]> CHAR_POT_REQUIRE_POINT =
+            DataTable.cached("inner-ability-honor-cost", t -> {
+                int[][] costs = new int[CharPotGrade.values().length][];
+                for (var r : t.rows()) {
+                    costs[CharPotGrade.valueOf(r.str("rank")).ordinal()] =
+                            new int[]{r.i("lock0"), r.i("lock1"), r.i("lock2")};
+                }
+                return costs;
+            });
+
+    private static int charPotRequirePoint(CharPotGrade grade, int lockedLines) {
+        int[] row = CHAR_POT_REQUIRE_POINT.get()[grade == null ? 0 : grade.ordinal()];
+        return row[Math.max(0, Math.min(lockedLines, row.length - 1))];
+    }
+
+    /** @return the Honor EXP a reset with no locked line costs at this rank */
     public static int getCharPotResetCost(CharPotGrade value) {
-        switch (value) {
-            case Rare:
-                return 100;
-            case Epic:
-                return 100;
-            case Unique:
-                return 100;
-            case Legendary:
-                return 100;
-        }
-
-        return 100;
+        return charPotRequirePoint(value, 0);
     }
 
+    /** @return the Honor EXP locking this many lines adds to {@link #getCharPotResetCost} at this rank */
     public static int getCharPotLockCost(int size, CharPotGrade gradeVal) {
-        if (size == 0 || gradeVal == CharPotGrade.Rare || gradeVal == CharPotGrade.Epic) {
-            return 0;
-        }
-
-        if (gradeVal == CharPotGrade.Unique) {
-            if (size == 1) {
-                return 1500;
-            }
-
-            return 4000;
-        } else {
-            if (size == 1) {
-                return 3000;
-            }
-
-            return 8000;
-        }
+        return charPotRequirePoint(gradeVal, size) - charPotRequirePoint(gradeVal, 0);
     }
 
     public static class UnionChucMultiplier {

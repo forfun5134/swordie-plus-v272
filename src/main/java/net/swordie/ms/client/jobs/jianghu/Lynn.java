@@ -223,7 +223,7 @@ public class Lynn extends Job implements ActorOwner {
         return CONTROLLER_ID_BASE | (actorBlock() << 1);
     }
 
-    private int userControllerId() {
+    public int userControllerId() {
         return getControllerId() | 1;
     }
 
@@ -752,14 +752,14 @@ public class Lynn extends Job implements ActorOwner {
         }
         int healR = si.getValue(hp, slv) * (100 + boostR) / 100;
         EventManager.stopTimer(focusHealTimer);
-        focusHealTimer = healOverTime(target, skillId, healR, duration, slv);
+        focusHealTimer = healOverTime(target, skillId, healR, duration, slv > 0);
         target.getTemporaryStatManager().sendSetStatPacket();
         showFocusHealEffect(skillId, slv);
 
         if (target != chr) {
             int resonantId = skillId == HEXA_FOCUS_HEAL ? HEXA_FOCUS_HEAL_RESONANT : FOCUS_HEAL_2;
             EventManager.stopTimer(resonantHealTimer);
-            resonantHealTimer = healOverTime(chr, resonantId, si.getValue(s2, slv), si.getValue(s, slv), 0);
+            resonantHealTimer = healOverTime(chr, resonantId, si.getValue(s2, slv), si.getValue(s, slv), false);
         }
     }
 
@@ -775,13 +775,13 @@ public class Lynn extends Job implements ActorOwner {
     }
 
     /** Heals healR% of the target's Max HP every second for duration sec (IndieDotHealHP shows it). */
-    private ScheduledFuture healOverTime(Char target, int reasonId, int healR, int duration, int effectSlv) {
+    private ScheduledFuture healOverTime(Char target, int reasonId, int healR, int duration, boolean loopEffect) {
         if (healR <= 0 || duration <= 0) {
             return null;
         }
         TemporaryStatManager ttsm = target.getTemporaryStatManager();
         int tick = (int) ((long) target.getMaxHP() * healR / 100);
-        if (effectSlv > 0) {
+        if (loopEffect) {
             ttsm.putCharacterStatValue(IndieLoopEffect, new Option(chr.getId(), reasonId, duration));
         }
         Option dotHeal = new Option(tick, reasonId, duration);

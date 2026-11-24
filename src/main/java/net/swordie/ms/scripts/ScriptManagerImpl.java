@@ -2,6 +2,11 @@ package net.swordie.ms.scripts;
 
 import net.swordie.ms.ext.ServerHooks;
 import net.swordie.ms.loaders.DataTable;
+import net.swordie.ms.loaders.QuestSayData;
+import net.swordie.ms.world.events.ActionResult;
+import net.swordie.ms.world.events.EventContext;
+import net.swordie.ms.world.events.RewardChoice;
+import net.swordie.ms.world.events.Track;
 import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstanceHelper;
 import net.swordie.ms.world.field.instance.instancehelper.InstanceHelperFactory;
 import net.swordie.ms.client.character.BeginnerRewards;
@@ -10,7 +15,15 @@ import net.swordie.ms.client.character.ContentsGuideRewards;
 import net.swordie.ms.client.character.TutorialModule;
 import net.swordie.ms.client.character.HeroicGiftClaims;
 import net.swordie.ms.client.character.HyperBlink;
+import net.swordie.ms.client.character.events.BurningEventEnrollment;
+import net.swordie.ms.client.character.events.IgnitiaEffects;
+import net.swordie.ms.client.character.events.ItemBurningEquipment;
+import net.swordie.ms.client.character.events.ItemBurningProgress;
+import net.swordie.ms.client.character.events.ItemBurningWindow;
+import net.swordie.ms.client.character.events.TeraBlinkRun;
 import net.swordie.ms.client.character.JobPathModule;
+import net.swordie.ms.client.character.AutoAbilityModule;
+import net.swordie.ms.client.character.JobMedalModule;
 import net.swordie.ms.client.character.StorySkipModule;
 import net.swordie.ms.client.character.PowerCrystalSales;
 import net.swordie.ms.constants.GameConstants;
@@ -76,6 +89,7 @@ import net.swordie.ms.life.drop.DropInfo;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.life.mob.boss.papulatus.PapulatusFieldObject;
 import net.swordie.ms.life.mob.boss.papulatus.PapulatusLaserInfo;
+import net.swordie.ms.life.mob.boss.papulatus.PapulatusSealTime;
 import net.swordie.ms.life.mob.boss.papulatus.PapulatusTweezerInfo;
 import net.swordie.ms.life.mob.boss.will.WillModule;
 import net.swordie.ms.life.mob.skill.MobSkillID;
@@ -131,6 +145,8 @@ import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import net.swordie.ms.ServerSettings;
+import net.swordie.ms.client.character.skills.vmatrix.V271Matrix;
 
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.PapulatusTimeLock;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.RideVehicle;
@@ -176,6 +192,9 @@ public class ScriptManagerImpl implements ScriptManager {
     private static final int BLACK_HEAVEN_CORE_MOB_2 = 8950100;
     private static final int GOLDEN_WYVERN_MOB = 9833111;
     private static final int MU_LUNG_DOJO_ATRIUM_FIELD = 925070000;
+    /** Picks the Demon's 3rd and 4th job quests: Demon Slayer's 23214, 23215 or Demon Avenger's 23218, 23219. */
+    private static final int DEMON_PATH_RECORD = 23206;
+    private static final String DEMON_SLAYER_PATH = "1", DEMON_AVENGER_PATH = "2";
 
     private static final AllianceDao allianceDao = (AllianceDao) SworDaoFactory.getByClass(Alliance.class);
     private static final CharDao charDao = (CharDao) SworDaoFactory.getByClass(Char.class);
@@ -424,6 +443,12 @@ public class ScriptManagerImpl implements ScriptManager {
         // answer): its stop() would reset the shared dialog state and the open chat would never get the player's answer.
         // The official client can't use portals while talking either.
         Char runner = scriptType == ScriptType.Portal || scriptType == ScriptType.Reactor ? getChr() : null;
+        if (runner != null && runner.isSkipPromptProtected() && isActive(ScriptType.Npc)
+                && !isActive(ScriptType.Quest)) {
+            // Spiegelmann's skip offer opens by itself and must never hold the player: a portal or reactor closes it
+            ArcaneRiverSkipModule.endPrompt(runner);
+            dispose();
+        }
         if (runner != null && (isWaitingForAnswer() || isActive(ScriptType.Npc) || isActive(ScriptType.Quest))) {
             log.debug(String.format("Did not start %s script %s: a dialog is open (%s)", scriptType, scriptName,
                     getLastActiveScriptType()));
@@ -534,70 +559,70 @@ public class ScriptManagerImpl implements ScriptManager {
         }
     }
 
-    private String getScriptDir(String name, ScriptType scriptType) {
-        var isTespia = ServerConstants.IS_TESPIA;
+    /** Whether this character runs a script of that name (tespia, heroic or normal folder), without logging a missing one. */
+    public boolean hasScript(String name, ScriptType scriptType) {
+        return existingScriptDir(name, scriptType) != null;
+    }
 
-        // First check if script is in scripts_tespia directory
-        if (isTespia) {
-            String dir = String.format("%s/%s/%s%s", ServerConstants.SCRIPT_DIR_TESPIA,
-                    scriptType.getDir().toLowerCase(), name, SCRIPT_ENGINE_EXTENSION);
-            boolean exists = scriptCache.containsKey(dir) || new File(dir).exists();
-            if (exists && scriptCache.containsKey(dir)) {
-                exists = scriptCache.get(dir) != null;
-            }
-            if (exists) {
+    private static String scriptPath(String root, String name, ScriptType scriptType) {
+        return String.format("%s/%s/%s%s", root, scriptType.getDir().toLowerCase(), name, SCRIPT_ENGINE_EXTENSION);
+    }
+
+    private static boolean scriptFileExists(String dir) {
+        return scriptCache.containsKey(dir) ? scriptCache.get(dir) != null : new File(dir).exists();
+    }
+
+    /** The script's file in the first folder that has it: tespia (on a tespia server), heroic (heroic worlds), normal. */
+    private String existingScriptDir(String name, ScriptType scriptType) {
+        if (ServerConstants.IS_TESPIA) {
+            String dir = scriptPath(ServerConstants.SCRIPT_DIR_TESPIA, name, scriptType);
+            if (scriptFileExists(dir)) {
                 return dir;
             }
         }
-
         if (RewardPointWallet.heroic(getChr())) {
-            String heroicDir = String.format("%s/%s/%s%s", ServerConstants.SCRIPT_DIR_HEROIC,
-                    scriptType.getDir().toLowerCase(), name, SCRIPT_ENGINE_EXTENSION);
-            if (scriptCache.containsKey(heroicDir) ? scriptCache.get(heroicDir) != null : new File(heroicDir).exists()) {
+            String heroicDir = scriptPath(ServerConstants.SCRIPT_DIR_HEROIC, name, scriptType);
+            if (scriptFileExists(heroicDir)) {
                 return heroicDir;
             }
         }
+        String dir = scriptPath(ServerConstants.SCRIPT_DIR, name, scriptType);
+        return scriptFileExists(dir) ? dir : null;
+    }
 
-        // If script doesn't exist in scripts_tespia directory. Look into normal scripts directory
-        String dir = String.format("%s/%s/%s%s", ServerConstants.SCRIPT_DIR,
-                scriptType.getDir().toLowerCase(), name, SCRIPT_ENGINE_EXTENSION);
-        boolean exists = scriptCache.containsKey(dir) || new File(dir).exists();
-        if (exists && scriptCache.containsKey(dir)) {
-            exists = scriptCache.get(dir) != null;
+    private String getScriptDir(String name, ScriptType scriptType) {
+        String found = existingScriptDir(name, scriptType);
+        if (found != null) {
+            return found;
         }
-
         // v265 data renamed boss first-enter scripts to <name>pre; without a <name>pre script, run <name>
-        if (!exists && (scriptType == ScriptType.Field || scriptType == ScriptType.FirstEnterField)
+        if ((scriptType == ScriptType.Field || scriptType == ScriptType.FirstEnterField)
                 && name.length() > 3 && name.endsWith("pre")) {
             return getScriptDir(name.substring(0, name.length() - 3), scriptType);
         }
 
         // If script doesn't exist in normal scripts directory either. return the default script
-        if (!exists) {
-            if (scriptType == ScriptType.Item && name.matches("cash_[0-9]+") && RewardPointWallet.heroic(getChr())
-                    && HeroicPetLife.isWater(Integer.parseInt(name.substring(5)))) {
-                return ServerConstants.SCRIPT_DIR+"/item/heroic_water_of_life.py";
-            }
-            // Heroic RP end scripts share one claim adapter. Interactive retains its original undefined fallback.
-            if (scriptType == ScriptType.Quest && name.matches("q[0-9]+e")) {
-                try {
-                    int quest = Integer.parseInt(name.substring(1, name.length() - 1));
-                    if (RewardPointWallet.handles(getChr(), quest)) {
-                        return ServerConstants.SCRIPT_DIR + "/quest/heroic_reward_points.py";
-                    }
-                } catch (NumberFormatException ignored) { }
-            }
-            log.debug(String.format("[Error] Could not find script %s/%s", scriptType.getDir().toLowerCase(), name));
-            Char runner = getChr();
-            ServerHooks.onScriptMissing(runner, scriptType, name);
-            if (runner != null) {
-                runner.debugMessage(String.format("[Script] Could not find script %s/%s", scriptType.getDir().toLowerCase(), name));
-            }
-            scriptCache.put(dir, null);
-            dir = String.format("%s/%s/%s%s", ServerConstants.SCRIPT_DIR,
-                    scriptType.getDir().toLowerCase(), DEFAULT_SCRIPT, SCRIPT_ENGINE_EXTENSION);
+        if (scriptType == ScriptType.Item && name.matches("cash_[0-9]+") && RewardPointWallet.heroic(getChr())
+                && HeroicPetLife.isWater(Integer.parseInt(name.substring(5)))) {
+            return ServerConstants.SCRIPT_DIR+"/item/heroic_water_of_life.py";
         }
-        return dir;
+        // Heroic RP end scripts share one claim adapter. Interactive retains its original undefined fallback.
+        if (scriptType == ScriptType.Quest && name.matches("q[0-9]+e")) {
+            try {
+                int quest = Integer.parseInt(name.substring(1, name.length() - 1));
+                if (RewardPointWallet.handles(getChr(), quest)) {
+                    return ServerConstants.SCRIPT_DIR + "/quest/heroic_reward_points.py";
+                }
+            } catch (NumberFormatException ignored) { }
+        }
+        log.debug(String.format("[Error] Could not find script %s/%s", scriptType.getDir().toLowerCase(), name));
+        Char runner = getChr();
+        ServerHooks.onScriptMissing(runner, scriptType, name);
+        if (runner != null) {
+            runner.debugMessage(String.format("[Script] Could not find script %s/%s", scriptType.getDir().toLowerCase(), name));
+        }
+        scriptCache.put(scriptPath(ServerConstants.SCRIPT_DIR, name, scriptType), null);
+        return scriptPath(ServerConstants.SCRIPT_DIR, DEFAULT_SCRIPT, scriptType);
     }
 
     // the script type whose code runs on this thread (scripts run on pooled threads, one script at a time per thread)
@@ -1377,7 +1402,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public boolean hasDamageSkin(int itemID) {
-        return getChr().getAccount().getDamageSkinByItemID(itemID) != null;
+        return getChr().getSavedDamageSkinByItemID(itemID) != null;
     }
 
     public net.swordie.ms.world.field.instance.Instance getInstance() {
@@ -1692,9 +1717,15 @@ public class ScriptManagerImpl implements ScriptManager {
     @Override
     public void jobAdvance(short jobID) {
         // gives the advancement's SP. GMS: no AP at the 1st or 2nd job; 3rd/4th keep the +5 (unverified)
-        if (advanceJob(jobID) && net.swordie.ms.constants.JobConstants.getAdvancementTier(jobID) >= 3) {
+        boolean advanced = advanceJob(jobID);
+        if (advanced && JobConstants.getAdvancementTier(jobID) >= 3) {
             addAP(5);
-            net.swordie.ms.client.character.AutoAbilityModule.onLevelUp(getChr()); // with the toggle on, spent at once
+            AutoAbilityModule.onLevelUp(getChr()); // with the toggle on, spent at once
+        }
+        if (advanced) {
+            // a medal whose level came before this job (Cygnus Advanced Knight at 60 before 3rd job) is only checked
+            // at level up otherwise
+            JobMedalModule.check(getChr());
         }
     }
 
@@ -4330,11 +4361,11 @@ public class ScriptManagerImpl implements ScriptManager {
      * @param part   0 = start, 1 = end
      * @param branch "say", "yes" or "no"
      */
-    public java.util.List<net.swordie.ms.loaders.QuestSayData.Line> getQuestSay(int questId, int part, String branch) {
-        return net.swordie.ms.loaders.QuestSayData.getLines(questId, part, branch);
+    public List<QuestSayData.Line> getQuestSay(int questId, int part, String branch) {
+        return QuestSayData.getLines(questId, part, branch);
     }
 
-    private void questSaySpeaker(net.swordie.ms.loaders.QuestSayData.Line line, int npc) {
+    private void questSaySpeaker(QuestSayData.Line line, int npc) {
         final int defaultSpeaker = MenuModule.SPEAKER; // Maple Administrator: lines the player says in quests without an NPC
         if (line.isUserSay()) {
             setSpeakerID(line.getNpcId() > 0 ? line.getNpcId() : npc > 0 ? npc : defaultSpeaker);
@@ -4358,7 +4389,7 @@ public class ScriptManagerImpl implements ScriptManager {
         return qi == null ? 0 : part == 0 ? qi.getStartNpc() : qi.getEndNpc();
     }
 
-    private void questSayLines(java.util.List<net.swordie.ms.loaders.QuestSayData.Line> lines, int npc, boolean okayLast) {
+    private void questSayLines(List<QuestSayData.Line> lines, int npc, boolean okayLast) {
         for (int i = 0; i < lines.size(); i++) {
             questSaySpeaker(lines.get(i), npc);
             if (okayLast && i == lines.size() - 1) {
@@ -4384,9 +4415,9 @@ public class ScriptManagerImpl implements ScriptManager {
             return false;
         }
         npc = questSayNpc(questId, 0, npc);
-        var say = net.swordie.ms.loaders.QuestSayData.getLines(questId, 0, "say");
-        var yes = net.swordie.ms.loaders.QuestSayData.getLines(questId, 0, "yes");
-        var no = net.swordie.ms.loaders.QuestSayData.getLines(questId, 0, "no");
+        var say = QuestSayData.getLines(questId, 0, "say");
+        var yes = QuestSayData.getLines(questId, 0, "yes");
+        var no = QuestSayData.getLines(questId, 0, "no");
         if (!say.isEmpty()) {
             questSayLines(say.subList(0, say.size() - 1), npc, false);
             var last = say.get(say.size() - 1);
@@ -4425,11 +4456,11 @@ public class ScriptManagerImpl implements ScriptManager {
             return false;
         }
         npc = questSayNpc(questId, 1, npc);
-        questSayLines(net.swordie.ms.loaders.QuestSayData.getLines(questId, 1, "say"), npc, false);
+        questSayLines(QuestSayData.getLines(questId, 1, "say"), npc, false);
         if (!completeQuest(questId)) {
             return false;
         }
-        questSayLines(net.swordie.ms.loaders.QuestSayData.getLines(questId, 1, "yes"), npc, true);
+        questSayLines(QuestSayData.getLines(questId, 1, "yes"), npc, true);
         return true;
     }
 
@@ -4441,19 +4472,19 @@ public class ScriptManagerImpl implements ScriptManager {
      * @param reason npc, item, mob, quest, info or default (QuestManager#stopReason); null to look it up
      * @return the lines (empty if the quest has none)
      */
-    public java.util.List<net.swordie.ms.loaders.QuestSayData.Line> questStopLines(int questId, int part, int npc,
+    public List<QuestSayData.Line> questStopLines(int questId, int part, int npc,
                                                                                  String reason) {
         if (reason == null) {
             reason = getChr().getQuestManager().stopReason(questId, part, npc);
         }
-        java.util.List<String> order = new java.util.ArrayList<>();
+        List<String> order = new ArrayList<>();
         if (reason != null) {
             order.add("stop/" + reason);
         }
         java.util.Collections.addAll(order, "stop/default", "stop", "stop/npc", "stop/item", "stop/mob",
                 "stop/quest", "stop/info");
         for (String branch : order) {
-            var lines = net.swordie.ms.loaders.QuestSayData.getLines(questId, part, branch);
+            var lines = QuestSayData.getLines(questId, part, branch);
             if (!lines.isEmpty()) {
                 return lines;
             }
@@ -4508,6 +4539,17 @@ public class ScriptManagerImpl implements ScriptManager {
 
     public void createQuestWithQRValue(Char chr, int questId, String qrValue) {
         createQuestWithQRValue(chr, questId, qrValue, true);
+    }
+
+    /**
+     * Sets the Demon's job path record for the character's class. Quest.wz Check.img infoex compares the whole value,
+     * so it is set, never appended ("1;1" matches neither). It goes out as both the quest record and the ex record, as
+     * Mastema's quest list reads the quest record.
+     */
+    public void setDemonJobPath() {
+        String path = JobConstants.isDemonAvenger(getChr().getJob()) ? DEMON_AVENGER_PATH : DEMON_SLAYER_PATH;
+        createQuestWithQRValue(DEMON_PATH_RECORD, path, false);
+        updateQRValue(DEMON_PATH_RECORD, true);
     }
 
     public void createQuestWithQRValue(Char character, int questId, String qrValue, boolean ex) {
@@ -4644,8 +4686,8 @@ public class ScriptManagerImpl implements ScriptManager {
     /**
      * @return the names of the equipped items that must come off before a rebirth
      */
-    public java.util.List<String> getRebirthBlockingEquipNames() {
-        java.util.List<String> res = new java.util.ArrayList<>();
+    public List<String> getRebirthBlockingEquipNames() {
+        List<String> res = new ArrayList<>();
         for (var equip : net.swordie.ms.client.character.RebirthModule.getEquipsBlockingRebirth(getChr())) {
             String name = StringData.getItemStringById(equip.getItemId());
             res.add(name == null ? String.valueOf(equip.getItemId()) : name);
@@ -4666,16 +4708,16 @@ public class ScriptManagerImpl implements ScriptManager {
 
     // Job paths (@job, see JobPathModule) --------------------------------------------------------------------------
 
-    public java.util.List<net.swordie.ms.client.character.JobPathModule.ClassChoice> getJobPathChoices() {
-        return net.swordie.ms.client.character.JobPathModule.getChoices(getChr());
+    public List<JobPathModule.ClassChoice> getJobPathChoices() {
+        return JobPathModule.getChoices(getChr());
     }
 
     public String[] getJobPathGroups() {
-        return net.swordie.ms.client.character.JobPathModule.GROUPS;
+        return JobPathModule.GROUPS;
     }
 
-    public net.swordie.ms.client.character.JobPathModule.ClassChoice getPreviousClass() {
-        return net.swordie.ms.client.character.JobPathModule.getPreviousClass(getChr());
+    public JobPathModule.ClassChoice getPreviousClass() {
+        return JobPathModule.getPreviousClass(getChr());
     }
 
     public boolean isBeginnerJob() {
@@ -4683,14 +4725,14 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public String getJobPathStatus() {
-        return net.swordie.ms.client.character.JobPathModule.getStatus(getChr());
+        return JobPathModule.getStatus(getChr());
     }
 
     /**
      * @return a message for the player: what happened, or why it didn't
      */
     public String chooseJobPath(int finalJob) {
-        return net.swordie.ms.client.character.JobPathModule.choosePath(getChr(), finalJob);
+        return JobPathModule.choosePath(getChr(), finalJob);
     }
 
     public boolean isComplete(int questID) {
@@ -4700,59 +4742,59 @@ public class ScriptManagerImpl implements ScriptManager {
 
     // Arcane River story skip (Chief Legato, see ArcaneRiverSkipModule) ---------------------------------------------
 
-    public java.util.List<net.swordie.ms.client.character.ArcaneRiverSkipModule.Area> getArcaneRiverSkipAreas() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.getSkippableAreas(getChr());
+    public List<ArcaneRiverSkipModule.Area> getArcaneRiverSkipAreas() {
+        return ArcaneRiverSkipModule.getSkippableAreas(getChr());
     }
 
-    public java.util.List<net.swordie.ms.client.character.ArcaneRiverSkipModule.Area> getArcaneRiverAreas() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.AREAS;
+    public List<ArcaneRiverSkipModule.Area> getArcaneRiverAreas() {
+        return ArcaneRiverSkipModule.AREAS;
     }
 
     public boolean hasFifthJob() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.hasFifthJob(getChr());
+        return ArcaneRiverSkipModule.hasFifthJob(getChr());
     }
 
     /**
      * @return a message for the player: what was skipped, or why nothing was
      */
     public String skipArcaneRiver(int lastAreaIndex) {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.skip(getChr(), lastAreaIndex);
+        return ArcaneRiverSkipModule.skip(getChr(), lastAreaIndex);
     }
 
     public boolean isSpiegelmannShown() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.isSpiegelmannShown(getChr());
+        return ArcaneRiverSkipModule.isSpiegelmannShown(getChr());
     }
 
     /** Nameless Town's enter script: Chief Legato's one-time offer to skip the Vanishing Journey story */
     public void offerArcaneSkipOnArrival() {
-        net.swordie.ms.client.character.ArcaneRiverSkipModule.offerOnArrival(getChr());
+        ArcaneRiverSkipModule.offerOnArrival(getChr());
     }
 
     /** @return the area the open level-up prompt offers to go to, or null if it's no longer open */
-    public net.swordie.ms.client.character.ArcaneRiverSkipModule.Area getArcaneSkipPromptArea() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.getPromptArea(getChr());
+    public ArcaneRiverSkipModule.Area getArcaneSkipPromptArea() {
+        return ArcaneRiverSkipModule.getPromptArea(getChr());
     }
 
-    public net.swordie.ms.client.character.ArcaneRiverSkipModule.Area getArcaneSkipPromptSkippedArea() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.getPromptSkippedArea(getChr());
+    public ArcaneRiverSkipModule.Area getArcaneSkipPromptSkippedArea() {
+        return ArcaneRiverSkipModule.getPromptSkippedArea(getChr());
     }
 
     /** @return "Arcane River" or "Grandis" for the open level-up prompt, or null */
     public String getArcaneSkipPromptRegion() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.getPromptRegion(getChr());
+        return ArcaneRiverSkipModule.getPromptRegion(getChr());
     }
 
     /** @return whether the open prompt is the level 260 Cernium offer (the Black Mage story isn't done) */
     public boolean isCerniumSkipPrompt() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.isCerniumPrompt(getChr());
+        return ArcaneRiverSkipModule.isCerniumPrompt(getChr());
     }
 
     public String acceptArcaneSkipPrompt() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.acceptPrompt(getChr());
+        return ArcaneRiverSkipModule.acceptPrompt(getChr());
     }
 
     public void endArcaneSkipPrompt() {
-        net.swordie.ms.client.character.ArcaneRiverSkipModule.endPrompt(getChr());
+        ArcaneRiverSkipModule.endPrompt(getChr());
     }
 
     private static volatile Map<Integer, List<String>> npcDefaultLines;
@@ -6011,9 +6053,115 @@ public class ScriptManagerImpl implements ScriptManager {
         }
     }
 
-    /** Hyper Blink: into World Inside the Hat, with its warp and clock. */
-    public void hyperBlinkEnter() {
-        HyperBlink.enter(getChr());
+    /** Hyper Blink: into World Inside the Hat, with its warp and clock; false when a run governs and refuses it. */
+    public boolean hyperBlinkEnter() {
+        return HyperBlink.enter(getChr());
+    }
+
+    /** Tera Blink as a run governs it for the character (visit length, who may enter, the run's lines); else v272's. */
+    public TeraBlinkRun.Rule teraBlinkRule() {
+        return TeraBlinkRun.rule(getChr());
+    }
+
+    /**
+     * @return whether the character may be offered to join its world's Item Burning Plus run now: the run is open for
+     * progression under the 8-stage rules, the character isn't in it yet and nothing bars it (level, quest, made during
+     * the event, its login's one character); joining checks everything again
+     */
+    public boolean canJoinItemBurning() {
+        return ItemBurningEquipment.context(getChr()).filter(EventContext::progressionOpen)
+                .filter(c -> c.profile().available(Track.ITEM_BURNING_PLUS))
+                .filter(c -> ItemBurningWindow.eightStages(c.profile()))
+                .filter(c -> getChr().getItemBurning().participation(c.run().id()).isEmpty())
+                .filter(c -> BurningEventEnrollment.blocker(getChr(), c) == null).isPresent();
+    }
+
+    /**
+     * Joins the world's Item Burning Plus run and hands out its box.
+     *
+     * @return "" when done, else what to tell the player
+     */
+    public String joinItemBurning() {
+        Optional<EventContext> ctx = ItemBurningEquipment.context(getChr());
+        if (ctx.isEmpty()) {
+            return ItemBurningEquipment.message(ActionResult.INELIGIBLE);
+        }
+        ActionResult result = ItemBurningEquipment.participate(getChr(), ctx.get());
+        if (result == ActionResult.APPLIED) {
+            return "";
+        }
+        String why = result == ActionResult.INELIGIBLE ? BurningEventEnrollment.blocker(getChr(), ctx.get()) : null;
+        return why != null ? why : ItemBurningEquipment.message(result);
+    }
+
+    /** @return whether the character has the Item Burning Plus window of a run it took part in */
+    public boolean hasItemBurningWindow() {
+        return ItemBurningWindow.canOpen(getChr());
+    }
+
+    /** Opens the Item Burning Plus window of the run the character took part in. */
+    public void openItemBurningWindow() {
+        ItemBurningWindow.open(getChr());
+    }
+
+    /** @return the Challenger weapons the Item Burning Box lets this character choose from (empty: no choice) */
+    public List<Integer> getItemBurningWeapons() {
+        return ItemBurningEquipment.context(getChr()).map(c -> ItemBurningEquipment.choices(getChr(), c))
+                .orElse(List.of());
+    }
+
+    /**
+     * Opens the Item Burning Box this item script runs for: the character's own box row, never one the client names.
+     *
+     * @param weapon the chosen Challenger weapon, 0 for none
+     * @return "" when opened, else what to tell the player
+     */
+    public String openItemBurningBox(int weapon) {
+        Optional<EventContext> ctx = ItemBurningEquipment.context(getChr());
+        if (ctx.isEmpty()) {
+            return ItemBurningEquipment.message(ActionResult.INELIGIBLE);
+        }
+        int boxId = getParentIDByScriptType(ScriptType.Item);
+        long sn = getChr().getItemBurning().participation(ctx.get().run().id())
+                .map(ItemBurningProgress.Participation::boxItemSn).orElse(0L);
+        Item box = getChr().getConsumeInventory().getItems().stream()
+                .filter(i -> i.getItemId() == boxId && i.getId() == sn).findFirst().orElse(null);
+        if (box == null) {
+            return ItemBurningEquipment.message(ActionResult.INELIGIBLE);
+        }
+        var result = ItemBurningEquipment.openBox(getChr(), ctx.get(), box.getId(), weapon == 0
+                ? RewardChoice.NONE : RewardChoice.of(weapon));
+        return result == ActionResult.APPLIED ? "" : ItemBurningEquipment.message(result);
+    }
+
+    /**
+     * Zero's Ignitia NPC: uses one of the character's Challenger Keys on its weapon slot. Only the NPC the profile
+     * names may do it (the NPC this script runs for).
+     *
+     * @return "" when done, else what to tell the player
+     */
+    public String applyZeroIgnitia() {
+        Optional<EventContext> ctx = ItemBurningEquipment.context(getChr());
+        if (ctx.isEmpty()) {
+            return ItemBurningEquipment.message(ActionResult.INELIGIBLE);
+        }
+        var result = IgnitiaEffects.applyZero(getChr(), ctx.get(), getParentIDByScriptType(ScriptType.Npc));
+        return result == ActionResult.APPLIED ? "" : ItemBurningEquipment.message(result);
+    }
+
+    /** @return what this NPC offers the character for Zero's Ignitia (NONE to everyone but an eligible Zero) */
+    public IgnitiaEffects.ZeroOffer zeroIgnitiaOffer() {
+        if (!JobConstants.isZero(getChr().getJob())) {
+            return IgnitiaEffects.ZeroOffer.NONE;
+        }
+        return ItemBurningEquipment.context(getChr())
+                .map(c -> IgnitiaEffects.zeroOffer(getChr(), c, getParentIDByScriptType(ScriptType.Npc)))
+                .orElse(IgnitiaEffects.ZeroOffer.NONE);
+    }
+
+    /** Writes the character's Ignitia record again from the server's key ledger (Zero's NPC restores it). */
+    public void restoreIgnitia() {
+        IgnitiaEffects.restore(getChr());
     }
 
     /** Hyper Blink: out of the hat to the map it was entered from. */
@@ -6114,8 +6262,8 @@ public class ScriptManagerImpl implements ScriptManager {
 
     /** Returns true when the item script still needs to consume the legacy Nodestone. */
     public boolean openNodestone(int id) {
-        if (net.swordie.ms.ServerSettings.getBoolean("test.v271Matrix", true) && net.swordie.ms.client.character.skills.vmatrix.V271Matrix.isGemstone(id)) {
-            net.swordie.ms.client.character.skills.vmatrix.V271Matrix.useGemstonesFromItem(getChr(), id, 1); // v271 consumes the item itself
+        if (ServerSettings.getBoolean("test.v271Matrix", true) && V271Matrix.isGemstone(id)) {
+            V271Matrix.useGemstonesFromItem(getChr(), id, 1); // v271 consumes the item itself
             getChr().dispose();
             return false;
         }
@@ -6134,8 +6282,8 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void openMultiNodestones(int id, int amount) {
-        if (net.swordie.ms.ServerSettings.getBoolean("test.v271Matrix", true) && net.swordie.ms.client.character.skills.vmatrix.V271Matrix.isGemstone(id)) {
-            net.swordie.ms.client.character.skills.vmatrix.V271Matrix.useGemstonesFromItem(getChr(), id, amount); // v271: Nodestones give V points
+        if (ServerSettings.getBoolean("test.v271Matrix", true) && V271Matrix.isGemstone(id)) {
+            V271Matrix.useGemstonesFromItem(getChr(), id, amount); // v271: Nodestones give V points
             getChr().dispose();
             return;
         }
@@ -6285,6 +6433,40 @@ public class ScriptManagerImpl implements ScriptManager {
         getField().broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.tweezers(papulatusTweezers(1))));
     }
 
+    /**
+     * The Piece of Cracked Dimension filled the crack: the Otherworld Papulatus appears, and once the portal's hit
+     * animation has played the time attack music starts, the Time Sphere comes and the crack's notice shows (GMS v272).
+     */
+    public void startPapulatusTimeSphere(int sphereId, int x, int y) {
+        Field field = getField();
+        field.spawnMob(BossConstants.PAPULATUS_OTHERWORLD, BossConstants.PAPULATUS_OTHERWORLD_X,
+                BossConstants.PAPULATUS_OTHERWORLD_Y, false, 0);
+        addEvent(EventManager.addEvent(() -> {
+            if (field.getChars().isEmpty()) {
+                return;
+            }
+            field.broadcastPacket(FieldPacket.fieldEffect(FieldEffect.changeBGM("Bgm09/TimeAttack", 0, 0)));
+            field.spawnMob(sphereId, x, y, false, 0);
+            field.broadcastPacket(WvsContext.message(MessagePacket.systemMessage(
+                    "The Dimensional Crack was closed by the Dimensional Crack Fragment.")));
+        }, BossConstants.PAPULATUS_TIME_SPHERE_DELAY_MILLIS));
+    }
+
+    /** After Papulatus falls the monsters left in the map go, and the Otherworld Papulatus comes back (GMS v272). */
+    public void clearPapulatusMobs() {
+        Field field = getField();
+        for (Mob mob : new ArrayList<>(field.getMobs())) {
+            field.removeLife(mob.getObjectId());
+            field.broadcastPacket(MobPool.leaveFieldCleared(mob.getObjectId()));
+        }
+        addEvent(EventManager.addEvent(() -> {
+            if (!field.getChars().isEmpty()) {
+                field.spawnMob(BossConstants.PAPULATUS_OTHERWORLD, BossConstants.PAPULATUS_OTHERWORLD_X,
+                        BossConstants.PAPULATUS_OTHERWORLD_Y, false, 0);
+            }
+        }, BossConstants.PAPULATUS_OTHERWORLD_RETURN_MILLIS));
+    }
+
     /** GMS has 6 tweezers: state 1 while the fight runs, 0 once it is over. */
     private static List<PapulatusTweezerInfo> papulatusTweezers(int state) {
         var tweezers = new ArrayList<PapulatusTweezerInfo>();
@@ -6311,7 +6493,57 @@ public class ScriptManagerImpl implements ScriptManager {
         getField().broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(
                 PapulatusFieldObject.alarmClockTimer(true, false, BossConstants.PAPULATUS_ALARM_CLOCK_COOLTIME_MILLIS))
         );
-        addEvent(EventManager.addEvent(this::papulatusAlarmClockActivate, BossConstants.PAPULATUS_ALARM_CLOCK_COOLTIME_MILLIS));
+        addEvent(EventManager.addEvent(inPapulatusCycle(this::papulatusAlarmClockActivate),
+                BossConstants.PAPULATUS_ALARM_CLOCK_COOLTIME_MILLIS));
+    }
+
+    private int papulatusCycle() {
+        Object cycle = getField().getProperty(PapulatusSealTime.CYCLE_PROPERTY);
+        return cycle instanceof Integer i ? i : 0;
+    }
+
+    /** A Papulatus alarm or laser timer: it does nothing once the schedule it was set in has been paused. */
+    private Runnable inPapulatusCycle(Runnable timer) {
+        int cycle = papulatusCycle();
+        return () -> {
+            if (cycle == papulatusCycle()) {
+                timer.run();
+            }
+        };
+    }
+
+    /**
+     * The seal time starts: as GMS, the alarm and the lasers stop (FIELD_CONSUME_ITEM_COOLTIME 0, the alarm timer
+     * off, the alarm not ringing, no lasers) and their timers set so far do nothing.
+     */
+    public void pausePapulatusCycles(int clockTemplateId) {
+        var field = getField();
+        field.setProperty(PapulatusSealTime.CYCLE_PROPERTY, papulatusCycle() + 1);
+        var papulatus = getPapulatus();
+        if (papulatus != null) {
+            papulatus.addBlockedSkill(papulatus.getSkillByMobSkillInfo(MobSkillID.PapulatusSkill.getVal(), 6));
+        }
+        field.setConsumeItemCoolTime(0);
+        field.broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(
+                PapulatusFieldObject.alarmClockTimer(false, false, BossConstants.PAPULATUS_ALARM_CLOCK_COOLTIME_MILLIS)));
+        field.broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.alarmState(clockTemplateId, false)));
+        field.broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.lasers(new ArrayList<>())));
+    }
+
+    /** The seal time is over: the alarm timer starts again and the lasers come back at once (GMS v272). */
+    public void resumePapulatusCycles() {
+        startPapulatusAlarmClockTimer();
+        startPapulatusLaserTimer();
+    }
+
+    /** papulatusBlock, the Dimensional Portal: seals the piece of the clock the hands point at, during the seal time. */
+    public boolean sealPapulatusTime() {
+        return PapulatusSealTime.seal(getChr());
+    }
+
+    /** A Time Travel Item (2437659-64) picked up: Papulatus's clock moves on by these hours and minutes. */
+    public void movePapulatusClock(int hours, int minutes) {
+        PapulatusSealTime.moveHands(getChr(), hours, minutes);
     }
 
     public void papulatusAlarmClockActivate() {
@@ -6332,19 +6564,19 @@ public class ScriptManagerImpl implements ScriptManager {
         getField().broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.lasers(new ArrayList<>())));
 
         // clock keys
-        addEvent(EventManager.addFixedRateEvent(() -> createObstacleAtom(ObstacleAtomEnum.PapulatusPurpleKey, 1, 50, 9, 10, 25)
+        addEvent(EventManager.addFixedRateEvent(inPapulatusCycle(() -> createObstacleAtom(ObstacleAtomEnum.PapulatusPurpleKey, 1, 50, 9, 10, 25))
                 , 0, 5000, (BossConstants.PAPULATUS_ALARM_CLOCK_MILLIS / 5000) - 1));
-        addEvent(EventManager.addFixedRateEvent(() -> createObstacleAtom(ObstacleAtomEnum.PapulatusYellowKey, 1, 50, 12, 10, 50)
+        addEvent(EventManager.addFixedRateEvent(inPapulatusCycle(() -> createObstacleAtom(ObstacleAtomEnum.PapulatusYellowKey, 1, 50, 12, 10, 50))
                 , 0, 5000, (BossConstants.PAPULATUS_ALARM_CLOCK_MILLIS / 5000) - 1));
 
-        addEvent(EventManager.addEvent(() -> {
+        addEvent(EventManager.addEvent(inPapulatusCycle(() -> {
             var p = getPapulatus();
             if (p != null) {
                 getField().broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(
                         PapulatusFieldObject.alarmState(p.getTemplateId(), false)));
             }
             startPapulatusAlarmClockTimer();
-        }, BossConstants.PAPULATUS_ALARM_CLOCK_MILLIS));
+        }), BossConstants.PAPULATUS_ALARM_CLOCK_MILLIS));
     }
 
     /** The laser pairs GMS uses (index 2k and 2k+1): start angle and turn, as GMS Chaos. */
@@ -6356,14 +6588,14 @@ public class ScriptManagerImpl implements ScriptManager {
     };
 
     public void startPapulatusLaserCooltimeTimerInit() {
-        addEvent(EventManager.addEvent(this::startPapulatusLaserTimer, BossConstants.PAPULATUS_LASER_INIT_COOLTIME_MILLIS));
+        addEvent(EventManager.addEvent(inPapulatusCycle(this::startPapulatusLaserTimer), BossConstants.PAPULATUS_LASER_INIT_COOLTIME_MILLIS));
     }
 
     /** Lasers off as GMS: a 2 s fade, then an empty list; back on after a short break. */
     public void startPapulatusLaserCooltimeTimer() {
         getField().broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.laserEnd(2000)));
         getField().broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.lasers(new ArrayList<>())));
-        addEvent(EventManager.addEvent(this::startPapulatusLaserTimer, Util.getRandom(
+        addEvent(EventManager.addEvent(inPapulatusCycle(this::startPapulatusLaserTimer), Util.getRandom(
                 BossConstants.PAPULATUS_LASER_OFF_MIN_MILLIS, BossConstants.PAPULATUS_LASER_OFF_MAX_MILLIS)));
     }
 
@@ -6375,7 +6607,7 @@ public class ScriptManagerImpl implements ScriptManager {
         list.add(new PapulatusLaserInfo(pattern * 2 + 1, true, pair[1][0], pair[1][1]));
         getField().broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.lasers(list)));
 
-        addEvent(EventManager.addEvent(this::startPapulatusLaserCooltimeTimer, Util.getRandom(
+        addEvent(EventManager.addEvent(inPapulatusCycle(this::startPapulatusLaserCooltimeTimer), Util.getRandom(
                 BossConstants.PAPULATUS_LASER_ON_MIN_MILLIS, BossConstants.PAPULATUS_LASER_ON_MAX_MILLIS)));
     }
 
@@ -6383,6 +6615,7 @@ public class ScriptManagerImpl implements ScriptManager {
     public void endPapulatusFight(int templateId) {
         stopEvents();
         var field = getField();
+        field.setProperty(PapulatusSealTime.CYCLE_PROPERTY, papulatusCycle() + 1); // timers set by the map's own manager too
         field.setConsumeItemCoolTime(0);
         field.broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(
                 PapulatusFieldObject.alarmClockTimer(false, false, BossConstants.PAPULATUS_ALARM_CLOCK_COOLTIME_MILLIS)));

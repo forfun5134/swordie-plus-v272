@@ -74,7 +74,8 @@ People who sent fixes or improvements that made it into this source. Thank you!
   buy-back prices, saved weekly clears, Monster Park Extreme and Dojo records, flame rules, hidden-skill cooldowns, the Maple Guide's Monster Park button,
   Wish Unending, Polo's and Fritto's bounty coins, the Burning text, launch token and X-Forwarded-For checks, the launcher's Logs page and a restart
   loop in Start Server.bat, per-world settings, world types and the world registry, Heroic worlds, the drop table
-  alignment and boss reward lists, and the launcher's Worlds, World settings, Shared settings and Events tabs.
+  alignment and boss reward lists, the launcher's Worlds, World settings, Shared settings and Events tabs, scheduled
+  burning event runs with their settings and rewards, Winter Countdown, and the event windows' reward display.
 - Eldam (from the Discord): Grand Sacred Symbol EXP, Meso and Drop in the tooltip and the Sacred Equipment window, and
   finding that Exceptional Hammer stages and cube ceiling counters were not being saved, and tracking the Daily Gift
   window down to the character data flag that kept it closed, the Crystal Collector's GMS accounting in every world,

@@ -1,0 +1,25 @@
+# A GMS Kronos (Heroic) run of 2026-11-12 (Hyper Burning MAX, story skip from level 30), one line per mission
+# recorded, in order. Percent in hundredths, floored as the client shows them. A "from" that differs from the
+# previous "to" is the state after hunting. gain = hunt: the change was the hunting toward a Lv. objective (quest EXP 0).
+mission	from_level	from_hundredths	to_level	to_hundredths	gain
+0	30	0	30	0	quest
+1	30	0	30	0	quest
+2	30	0	30	0	quest
+3	30	0	30	0	quest
+4	30	0	30	0	quest
+5	30	0	50	13	quest
+6	50	13	55	553	quest
+7	55	553	60	5679	quest
+8	60	5679	60	5679	quest
+9	60	5679	80	1836	quest
+10	80	1836	100	4	hunt
+11	100	4	100	4	quest
+12	100	4	100	4	quest
+13	100	4	120	1	quest
+14	120	1	130	1	quest
+15	130	1	130	1	quest
+16	130	9041	140	4828	quest
+17	140	4828	160	1436	quest
+18	160	1436	180	487	quest
+19	180	2480	200	254	quest
+20	200	254	200	254	quest

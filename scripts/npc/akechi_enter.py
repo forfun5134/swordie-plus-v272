@@ -25,5 +25,5 @@ if enter and sm.sendAskYesNo("#e<Boss: Akechi Mitsuhide>#n\r\nAkechi Mitsuhide h
         sm.setNextInstanceDeathCount(5)
         sm.warpInstanceIn(BossConstants.AKECHI_FIELD, 0, True)
         sm.setBossCooldown(BossCooldown.Akechi)
-        sm.setInstanceTime(30 * 60, BossConstants.AKECHI_ENTRANCE)
+        sm.setInstanceTime(30 * 60)
 sm.dispose()

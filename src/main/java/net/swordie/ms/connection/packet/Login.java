@@ -240,6 +240,7 @@ public class Login {
             outPacket.encodeShort(chr.getJob());
             outPacket.encodeLong(chr.getShownCombatPower());
             chr.rebuildAvatarLook();
+            BurningModule.syncDisplay(chr); // a run's burn shows the run's levels in the list entry
             chr.getAvatarData().encode(outPacket);
         }
 
@@ -679,6 +680,7 @@ public class Login {
         for (Char chr : chars) {
             chr.getShownCombatPower(); // fills the entry's combat power
             chr.rebuildAvatarLook();
+            BurningModule.syncDisplay(chr); // a run's burn shows the run's levels in the list entry
             chr.getAvatarData().encode(outPacket);
         }
 

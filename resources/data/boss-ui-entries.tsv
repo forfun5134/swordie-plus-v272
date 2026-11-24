@@ -30,7 +30,6 @@ boss	difficulty	field	clock	deaths	cooldown	item	npc	name	notice	ap	exit	text	fi
 10	0	401060400	600	5	MagnusEasy			Magnus					401060300	1800	Waiting room; the instance carries the fight map and its clock
 11	1	270050100	1800	5	PinkBean			Pink Bean			270050000				Normal altar; the way out returns to the entrance
 11	3	270051100	1800	5	PinkBeanHard			Pink Bean			270050000				GMS v272: Enter goes straight to the fight, 1800 s, 5 deaths, Kirston starts it (a GMS v272 log 15:19:38.342, lands in the fight with the PinkBeenHard mobs; 15:20:10.546)
-12	0	271041100	1800	5	CygnusEasy			Cygnus			271040000				Easy fight map
 12	1	271040100	1800	5	Cygnus			Cygnus			271040000				GMS v272: Enter goes straight to the fight, 1800 s, 5 deaths (2356 Channel 1 00:40:48.458); cygnus_Summon
 13	1	350069600	600	5	Lotus			Lotus							Normal waiting room (boss-waiting-rooms.tsv)						Erel Light 18:53:13.477
 13	2	350069700	600	5	LotusHard			Lotus							Hard waiting room (boss-waiting-rooms.tsv)						Erel Light 18:54:17.588
@@ -44,8 +43,8 @@ boss	difficulty	field	clock	deaths	cooldown	item	npc	name	notice	ap	exit	text	fi
 19	2	450020200	600	10	LucidHard			Lucid							Hard waiting room (boss-waiting-rooms.tsv); room, clock and deaths as the earlier entry, no GMS Hard entry seen
 21	1	221030910	1800	5	OmniCln			OMNI-CLN			221030900				GMS v272: 221030910, 1800 s, 5 deaths (2356 Channel 1 00:35:44.376, 2016 Channel 1 20:27:20.869); Fenter_221030910 spawns OMNI-CLN
 22	0	220080100	1200	50	PapulatusEasy			Papulatus							Easy clocktower
-22	1	220080200	1800	5	Papulatus			Papulatus							GMS window entry; item, notice and points unknown
-22	3	220080400	600	5	PapulatusHard	4031179	2041021	Papulatus	14			MATERIALS			GMS window entry; item, notice and points unknown						4.txt 17:44:34.577
+22	1	220080200	1800	5	Papulatus	4031179	2041021	Papulatus	14			MATERIALS			GMS window entry; item and notice from the v272 log, points unknown
+22	3	220080400	600	5	PapulatusHard	4031179	2041021	Papulatus	14		220080000	MATERIALS			GMS window entry; item, notice and points unknown						4.txt 17:44:34.577
 23	0	450020300	600	10	WillEasy			Will							Easy waiting room (boss-waiting-rooms.tsv)
 23	1	450020400	600	10	Will			Will							Normal waiting room (boss-waiting-rooms.tsv); room, clock and deaths as the earlier entry, no GMS Normal entry seen
 23	2	450020500	600	10	WillHard			Will							Hard waiting room (boss-waiting-rooms.tsv); room, clock and deaths as the earlier entry, no GMS Hard entry seen
@@ -62,7 +61,7 @@ boss	difficulty	field	clock	deaths	cooldown	item	npc	name	notice	ap	exit	text	fi
 31	1	410030800	600		Kaling			Kaling			410007025				Map.wz Four Seasons Pavilion <Normal> waiting room, as karing_enterGate.py; no GMS log; boss-waiting-rooms.tsv; max_party 6 = a full party: BossParty.img node 31 (children 0-3, difficulty 0/1/2/4) has no maxMemberCount			kalingMode	1	6
 31	2	410030900	600		Kaling			Kaling			410007025				Map.wz Four Seasons Pavilion <Hard> waiting room, as karing_enterGate.py; no GMS log; boss-waiting-rooms.tsv; max_party 6 = a full party: BossParty.img node 31 (children 0-3, difficulty 0/1/2/4) has no maxMemberCount			kalingMode	2	6
 31	4	410031000	600		Kaling			Kaling			410007025				Map.wz Four Seasons Pavilion <Extreme> waiting room, as karing_enterGate.py; no GMS log; boss-waiting-rooms.tsv; max_party 6 = a full party: BossParty.img node 31 (children 0-3, difficulty 0/1/2/4) has no maxMemberCount			kalingMode	3	6
-107	1	874006000	600	5	Akechi			Akechi Mitsuhide			874000005				Normal waiting room, Akechi Mitsuhide inside starts the fight (boss-waiting-rooms.tsv)
+107	1	874006000	600	5	Akechi			Akechi Mitsuhide			874004000				Normal waiting room, Akechi Mitsuhide inside starts the fight (boss-waiting-rooms.tsv); out to the Ritual Altar, the fight maps' forced return, as the GMS exit portal (Akechi and Princess No 21:23:59.845)
 33	1	410031100	600		Limbo			Limbo			410007601				Normal waiting room, the Gate inside starts the fight (boss-waiting-rooms.tsv)			limboMode	0	3	272 End Bosses 18:43:49.442
 33	2	410031200	600		Limbo			Limbo			410007601				Hard waiting room			limboMode	1	3
 34	1	410031300	600		Baldrix			Baldrix			410013608				Normal waiting room			baldrixMode	0	3	272 End Bosses 18:48:02.441

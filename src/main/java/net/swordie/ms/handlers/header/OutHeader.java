@@ -557,7 +557,8 @@ public enum OutHeader {
     MONSTER_PARK_EXTREME_BOSS(2626), // v271 (v265 2513); 0x142488240: int, int, FT leaves at, int, int hp 1/1000, int ms on the map; 271.5 2585, 272 0xa41 from the client
     MONSTER_PARK_EXTREME_ALTAR(2627), // v271 (v265 2514); 0x142488280: int value, int state 0 disabled, 1 enabled, 2 activating, 3 activated; 271.5 2586, 272 0xa42 from the client
     EPIC_DUNGEON_UI_OPEN(2841), // v271 (v265 2713): UI router 0x1444f5800 -> 0x142c41640, reads equal; 0x1426833c0: int region, int n, n x (int region, int, int nxRecordKey, str record)
-    ITEM_BURNING_PLUS_MISSION_GEAR(2852), // 272 no handler in the export tables: 4 1, str mission<n>[_cooldownCap], 4 n, n items; the Item Burning Plus window's gear after each stage (gms-1115-v272-bowmaster 15:08:27.016, 22 sends)
+    ITEM_BURNING_PLUS_MISSION_GEAR(2852), // 272 UI-event router 0x144989100 -> 0x141c5ce60: 4 listener key (0 = window 1740, 1 = window 1798), str mission<n>[_cooldownCap], 4 n, n items; the Item Burning Plus window's gear after each stage (gms-1115-v272-bowmaster 15:08:27.016, 22 sends)
+    ITEM_BURNING_PLUS_RESET(2853), // 272 UI-event router 0x144989100 -> 0x141c5d1a0: 4 listener key; closes the window and empties its stage cache
     MONSTER_PARK_RESULT(2843), // v271 (v265 2715): 0x1426cbfb0; window kind 1 reads 6 ints (v265 5), see ContentPacket; v265 RE 0x143ebfcb0 -> 0x142192810: int kind; 1: int window (1 MP, 2 MP Extreme), [1: int, 5 ints, int n, n x (int, int, str, str, int, int, int)]; 2: int result, str message (Spiegelmann dialog unless 1)
     UNION_PRESET_INFO_RESULT(522), // v271 (v265 505): case stub -> 0x145a27030 (4, preset record)
     // HEXA Matrix and Union Artifacts: v271 numbers from the ctx table, handlers compared with v265's
@@ -687,7 +688,7 @@ public enum OutHeader {
     STACK_OVER_TIME_SKILL_RESULT(594), // v271 ctx 0x145b62b00: 4 skill (or key < 0), 1 restart, 4 (-1 for skills); GMS answers each stack-over-time increase request
     SCROLL_RESULT_NOTICE(1602), // v271 local 0x1454e80e0: 1 success, 4 scroll, 4 item, 1; chat line after a potential scroll
     CUBE_RESULT_NOTICE(1605), // v271 local 0x1454e8990: 1 ok, 4 cube, 4, 4 item, 1; chat line after a cube
-    UPDATE_VOYAGE_INFO(627), // v271 (v265 603): ctx 0x1459ac3e0; encoder does not match yet (route unlock leaves a byte, inventory info reads past the end)
+    UPDATE_VOYAGE_INFO(734), // 272.3 case 734 of 0x145f15430 -> 0x145f90760 (272.1 0x145f8f000): 1 type, 9..17; 11 and 12: 1 ok then the vessel 1 4 4 4 FILETIME into CharacterData+0x1933, which the sailing UI reads for its energy check; 13 1 ok, 1 route. GMS sends 0C 01 00 01000000 00000000 64000000 FT (codex sample, 12 logs)
     UNK_SESSION_KEY_630(630), // 272 0x145fdc560: S "world_charId_yyyyMMddHHmmssSSS_" -> ctx+0x78, then B4 -> ctx+0x80 (0)
 
     SUMMON_SKILL_RESULT(UNVERIFIED_OP), // v232 525
@@ -724,6 +725,7 @@ public enum OutHeader {
     SET_FARM_FIELD(UNVERIFIED_OP), // v232 553
     SET_AUCTION_HOUSE_FIELD(792), // v271 (v265 720): stage selector 0x14411e430 -> 0x144120fe0: B8, CharacterData mode 0 (the auction ctor reads nothing)
     // blank
+    REWARD_DISPLAY(3046), // our hook only: 4 format (1), 4 revision, 2 n, n x (S path, 1 kind, 8 number or S text); no 272.3 client handler, so a client without the hook ignores it
     EVENT_LIST_SET(382), // 272 0x145f65270 -> 0x140d88150: 4 type (28 = all), 4 n, n x event record 0x1413a3a40 (S name, 9 ints, 1, ..., S description); replaces that type's events at ctx+0x4230; GMS sends the Cash Inventory Transfer Event (type 25) on Cash Shop entry
     UNK_PERIOD_LIST_443(443), // 272 0x145f6bf60: B8 start, B8 end, 4 n, n x 0x14139e9e0 (4, 4 n, n x 4, 4) at ctx+0x4390; GMS sends 2013-08-15 to 2015-05-20 and no entries on every Cash Shop entry
     SET_CASH_SHOP(793), // v271 (v265 721): stage selector 0x14411e430 -> 0x144120c50 (B8, CharacterData, CCashShop ctor 0x14202d6e0)
@@ -843,6 +845,7 @@ public enum OutHeader {
     GROUP_CHAIR_INVITATION_RESULT(917), // v271 (v265 841): field table (out-map), 4 1 [4] as v265; v265 RE CField 0x142edb3e0: int type, byte, [type 3: int]
     // blank
     UNK_606(UNVERIFIED_OP), // v232 659
+    PAPULATUS_MOB_ABSORBED(919), // v272 (log 0x0396, one below PAPULATUS_FIELD_OBJECT_CHANGED): int index, int mob object id; GMS sends it for each monster Papulatus's seal time takes away (2016 Channel 1 20:31:34.256)
     PAPULATUS_FIELD_OBJECT_CHANGED(920), // v271 (v265 844): Papulatus field 0x14367b010 -> 0x14367b160, as v265; v265 RE Papulatus field 0x14307bf50 -> 0x14307c0a0: int type 0/1/2/4/5/6 (3 unused), then by type
     FIELD_CONSUME_ITEM_COOLTIME(921), // v271: CField 0x1434cdd30, 4 seconds; overrides the map's consumeItemCoolTime (0x14346f8c0) while above 0
     // Somewhere
@@ -1264,6 +1267,7 @@ public enum OutHeader {
     MOVE_PARTICLE_EFF(1384), // v271 (v265 1292): CUserLocal table, reads as v265
     DO_ACTIVE_EVENT_SKILL_BY_SCRIPT(UNVERIFIED_OP), // v265 1293; v271 1293 is IN_GAME_DIRECTION_EVENT
     RUNE_STONE_SKILL_ACK(1387), // v271 (v265 1295): local table, reads 4 as v265
+    RUNE_STONE_USE_END(1574), // 272 0x145a63ba0: 1 (always 1), 1 flag; a set flag clears the request lock at ctx+0x2550 the rune's end notice set; GMS sends it last after every rune, flag 1 when a Rune of Might leaves its potion
     RESET_RUNE_STONE_ACTION(1388), // v271 (v265 1296): local table, between 1361 and 1363
     MOVE_TO_CONTENTS_CANNOT_MIGRATE(1389), // v265 1297
     UNK_921(UNVERIFIED_OP), // v232 1009
@@ -2914,7 +2918,6 @@ public enum OutHeader {
     UNK_LOCAL_INT_1486(1487), // 272 local-user dispatcher 0x145bdda50 (case not resolved): 4, 0 at every field entry (501 sends)
     MOB_STUN_IMMUNE_MESSAGE(1508), // v271 0x1454ea760: 4, 4 mob; shows "Protected by monster's unique energy and cannot be stunned." throttled to 30 s
     DRAGON_BALL_UPDATE(732), // v271 0x145a19300: 4, 1, 1, 1; UI/UIWindow.img/DragonBall_A and DragonBall_B windows
-    UNK_MODE_734(734), // 272 0x145f8f000: 1 mode then by mode (0x0c: 1, then 0x11's 1 4 4 4, FILETIME); its callees show voyage strings (SP 18663 "You can sail to this location.")
     UNK_CHECK_VALUE_738(738), // 272 0x145f93950: 4 mode (0 list, 1 clear, 3 compare, 4 text); 3 compares the int with 0x1492160b8+0x14 and answers In 1327 2 when it differs; GMS sends 3, 0x0C3F32A8
     SKIN_EQUIP_MESSAGE(702), // v271 0x1417063f0: mode 0 "The %s skin has been equipped", 1 "has been enabled"; 4 skin id
     EQUIP_POLISH_RESULT(2836), // v271 0x1421e2880: polish result messages (untradable only, seal/lock, level, mesos, materials)

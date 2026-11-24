@@ -738,17 +738,75 @@ public final class SoulWeaponData {
     }
 
     /**
-     * @return a random line for a Magnificent soul (one of seven, equal odds), or 0 if it isn't one
+     * The soul option ids Item.wz ItemOption.img holds for Magnificent soul lines, per tier. The client draws the
+     * line from this id, so it has to be the soul-specific one (the 32xxx potential options have other values).
+     * Order: HP, All Stat, ATT, MATT, Crit, IED, Boss. Ids with the same value are interchangeable to the client.
+     */
+    private static final Map<Tier, int[]> LINE_OPTIONS = new EnumMap<>(Tier.class);
+    /** Every soul-specific line option id mapped to its line kind (the LINE_* code the stats switch uses). */
+    private static final Map<Integer, Integer> OPTION_KIND = new HashMap<>();
+
+    private static void lines(Tier t, String ids) {
+        int[] o = Arrays.stream(ids.split(",")).mapToInt(Integer::parseInt).toArray();
+        LINE_OPTIONS.put(t, o);
+        boolean sss = t == Tier.SSS;
+        int[] kinds = {LINE_HP, LINE_ALL_STAT, sss ? LINE_ATT_R : LINE_ATT, sss ? LINE_MATT_R : LINE_MATT,
+                LINE_CRIT, LINE_IED, LINE_BOSS};
+        for (int i = 0; i < kinds.length; i++) {
+            OPTION_KIND.put(o[i], kinds[i]);
+        }
+    }
+
+    /** The S tier specials' stronger line: the soul option with that value. */
+    private static final int OPT_HP_1500 = Integer.parseInt("142");
+    private static final int OPT_ALL_STAT_20 = Integer.parseInt("209");
+    private static final int OPT_ATT_10 = Integer.parseInt("161");
+    private static final int OPT_MATT_10 = Integer.parseInt("162");
+    private static final int OPT_CRIT_10 = Integer.parseInt("303");
+
+    static {
+        lines(Tier.B, "140,207,155,156,301,401,601");
+        lines(Tier.B_PLUS, "176,206,171,172,304,401,601");
+        lines(Tier.A, "141,208,159,160,302,402,602");
+        lines(Tier.S, "190,212,191,192,308,402,602");
+        lines(Tier.SS, "142,209,161,162,303,403,603");
+        lines(Tier.SSS, "178,391,306,307,305,404,604");
+    }
+
+    /** @return the soul option id for one line kind (a LINE_* code) of a Magnificent soul */
+    private static int lineOption(MagTier mt, int kind) {
+        int[] ids = LINE_OPTIONS.get(mt.tier);
+        Special e = mt.special;
+        switch (kind) {
+            case LINE_HP:
+                return e == Special.VICIOUS_HUNTER ? OPT_HP_1500 : ids[0];
+            case LINE_ALL_STAT:
+                return e == Special.BAD_BRAWLER ? OPT_ALL_STAT_20 : ids[1];
+            case LINE_ATT:
+            case LINE_ATT_R:
+                return e == Special.BLACK_KNIGHT ? OPT_ATT_10 : ids[2];
+            case LINE_MATT:
+            case LINE_MATT_R:
+                return e == Special.MAD_MAGE ? OPT_MATT_10 : ids[3];
+            case LINE_CRIT:
+                return e == Special.RAMPANT_CYBORG ? OPT_CRIT_10 : ids[4];
+            case LINE_IED:
+                return ids[5];
+            default:
+                return ids[6];
+        }
+    }
+
+    /**
+     * @return a random line (the soul option id) for a Magnificent soul (one of seven, equal odds), or 0 if it isn't one
      */
     public static int getRandomMagnificentLine(int soulItemId) {
         MagTier mt = MAGNIFICENT.get(soulItemId);
         if (mt == null) {
             return 0;
         }
-        boolean sss = mt.tier == Tier.SSS;
-        List<Integer> lines = List.of(LINE_HP, LINE_ALL_STAT, sss ? LINE_ATT_R : LINE_ATT, sss ? LINE_MATT_R : LINE_MATT,
-                LINE_CRIT, LINE_IED, LINE_BOSS);
-        return Util.getRandomFromCollection(lines);
+        List<Integer> kinds = List.of(LINE_HP, LINE_ALL_STAT, LINE_ATT, LINE_MATT, LINE_CRIT, LINE_IED, LINE_BOSS);
+        return lineOption(mt, Util.getRandomFromCollection(kinds));
     }
 
     /**
@@ -767,6 +825,7 @@ public final class SoulWeaponData {
         }
         Tier t = mt.tier;
         Special e = mt.special;
+        line = OPTION_KIND.getOrDefault(line, line); // soul option ids; the older 32xxx codes stay as they were
         Map<BaseStat, Double> res = new EnumMap<>(BaseStat.class);
         switch (line) {
             case LINE_HP:

@@ -5,6 +5,7 @@ import net.swordie.ms.world.HeroicRules.Enhancement;
 
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.items.ItemRestrictions;
 import net.swordie.ms.client.character.items.ScrollUpgradeInfo;
 import net.swordie.ms.enums.SpellTraceScrollType;
 import net.swordie.ms.constants.GameConstants;
@@ -167,7 +168,8 @@ public class AutoEnhanceModule {
     }
 
     private static Plan plan(Char chr, Equip equip, Mode mode, boolean fullStars, int starMode, boolean safeguard) {
-        if (equip.getInfo() == null || equip.hasSpecialAttribute(EquipSpecialAttribute.Vestige)) {
+        if (equip.getInfo() == null || equip.hasSpecialAttribute(EquipSpecialAttribute.Vestige)
+                || ItemRestrictions.refuses(equip, ItemRestrictions.Operation.ENHANCE)) {
             return null;
         }
         FeatureValues settings = ServerFeatures.forCharacter(chr);
@@ -719,7 +721,8 @@ public class AutoEnhanceModule {
         items.sort(Comparator.comparingInt(Item::getBagIndex));
         for (Item item : items) {
             if (item instanceof Equip equip && !equip.isCash() && !isZeroSecondWeapon(chr, equip)
-                    && ItemConstants.canEquipHavePotential(equip) && equip.getOption(0, bonus) == 0) {
+                    && ItemConstants.canEquipHavePotential(equip) && equip.getOption(0, bonus) == 0
+                    && !ItemRestrictions.refuses(equip, ItemRestrictions.Operation.ENHANCE)) {
                 list.add(equip);
             }
         }
@@ -840,7 +843,8 @@ public class AutoEnhanceModule {
     }
 
     public static boolean canFlame(Equip equip) {
-        return equip != null && ItemConstants.canEquipHaveFlame(equip);
+        return equip != null && ItemConstants.canEquipHaveFlame(equip)
+                && !ItemRestrictions.refuses(equip, ItemRestrictions.Operation.FLAME);
     }
 
     /** Rerolls the item's bonus stats (flames) as a Rebirth Flame does; never fails. */
@@ -875,7 +879,8 @@ public class AutoEnhanceModule {
             return "Bonus Potential is unavailable in Heroic worlds.";
         }
         String what = bonus ? "bonus potential" : "potential";
-        if (equip == null || !ItemConstants.canEquipHavePotential(equip)) {
+        if (equip == null || !ItemConstants.canEquipHavePotential(equip)
+                || ItemRestrictions.refuses(equip, ItemRestrictions.Operation.ENHANCE)) {
             return "That item can't have a " + what + ".";
         }
         if (equip.getOption(0, bonus) != 0) {

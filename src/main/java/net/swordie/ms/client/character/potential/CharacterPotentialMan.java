@@ -260,20 +260,26 @@ public class CharacterPotentialMan {
         return Math.max(LEVELS_PER_RANK, rankTopLevel(maxLevel, grade));
     }
 
-    /** The grade a reroll lands on: one up at the rank-up chance, never past Legendary. */
-    private byte rollGrade(byte grade, FeatureValues settings) {
+    /** @return the chance (%) a reset raises this rank: the Honor EXP one, or the Miracle Circulator's */
+    static int rankUpChance(byte grade, boolean miracle) {
         var grades = CharPotGrade.values();
         var gradeVal = grades[Math.max(0, Math.min(grade, grades.length - 1))];
-        if (grade < CharPotGrade.Legendary.ordinal() && Util.succeedProp(GameConstants.boosted(
-                GameConstants.getCharPotRankUpChance(gradeVal), settings))) {
+        return miracle ? GameConstants.getCharPotMiracleRankUpChance(gradeVal)
+                : GameConstants.getCharPotRankUpChance(gradeVal);
+    }
+
+    /** The grade a reroll lands on: one up at the rank-up chance, never past Legendary and never down. */
+    private byte rollGrade(byte grade, boolean miracle, FeatureValues settings) {
+        if (grade < CharPotGrade.Legendary.ordinal()
+                && Util.succeedProp(GameConstants.boosted(rankUpChance(grade, miracle), settings))) {
             grade++;
         }
         return grade;
     }
 
-    /** New lines for every unlocked line of a preset at a rolled grade; nothing is applied. */
+    /** New lines for every unlocked line of a preset at a rolled grade (Honor EXP odds); nothing is applied. */
     private List<CharacterPotential> rollLines(int preset, Set<Integer> lockedLines, FeatureValues settings) {
-        return rollLines(preset, lockedLines, rollGrade(getGrade(preset), settings));
+        return rollLines(preset, lockedLines, rollGrade(getGrade(preset), false, settings));
     }
 
     /** Line 1 gets the Ability rank, the other new lines a lower one; locked lines stay as they are. */
@@ -349,7 +355,7 @@ public class CharacterPotentialMan {
         } else if (ItemConstants.isValueCirculator(itemId)) {
             pendingLines = rerollValues(preset);
         } else if (ItemConstants.isTopValueCirculator(itemId)) {
-            pendingLines = atTopLevels(rollLines(preset, Set.of(), settings));
+            pendingLines = atTopLevels(rollLines(preset, Set.of(), rollGrade(getGrade(preset), true, settings)));
         } else {
             pendingLines = rollLines(preset, Set.of(), settings);
         }

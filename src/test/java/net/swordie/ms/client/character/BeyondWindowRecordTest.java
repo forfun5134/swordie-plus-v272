@@ -4,6 +4,8 @@ import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.avatar.AvatarData;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.constants.FeatureOverrides;
+import net.swordie.ms.constants.ServerFeatures.Feature;
 import net.swordie.ms.enums.QuestStatus;
 import org.junit.After;
 import org.junit.Before;
@@ -61,6 +63,23 @@ public class BeyondWindowRecordTest {
         BurningRewards.useLedger(old);
     }
 
+    /** The world pays Burning level rewards: the Beyond gifts are level rewards, behind that setting. */
+    @Before
+    public void levelRewardsOn() {
+        levelRewards(true);
+    }
+
+    @After
+    public void clearWorldSettings() {
+        FeatureOverrides.clear();
+    }
+
+    private static void levelRewards(boolean on) {
+        FeatureOverrides.setWorld(WORLD, Map.of(Feature.BURNING, true, Feature.BURNING_LEVEL_REWARDS, on));
+    }
+
+    private static final int WORLD = 1;
+
     private static Char character(int type, int level) {
         Char chr = new Char();
         chr.setAvatarData(new AvatarData());
@@ -70,7 +89,7 @@ public class BeyondWindowRecordTest {
         cs.setBurningStartLevel(261);
         chr.getAvatarData().setCharacterStat(cs);
         chr.setId(1000001);
-        chr.setAccount(new Account(7, 1));
+        chr.setAccount(new Account(7, WORLD));
         chr.setQuestManager(new QuestManager(chr));
         return chr;
     }
@@ -118,16 +137,21 @@ public class BeyondWindowRecordTest {
         GameDataAssume.wz();
         Char chr = character(BurningModule.TYPE_BEYOND, 272);
         BurningGifts.prepareBeyond(chr);
-        assertNull(record(chr, 103049));
+        // 103050 is the Lv. 273 step (UI.wz burningBeyond step 13)
+        assertNull(record(chr, 103050));
 
+        // as Char#addExp does: the new level is the character's before the level-up hooks run
+        chr.getAvatarData().getCharacterStat().setLevel(273);
         BurningGifts.onLevelUp(chr, 272, 273);
 
-        assertEquals("start=1", record(chr, 103049));
+        assertEquals("start=1", record(chr, 103050));
         assertEquals("startlevel=260;before=273", record(chr, 102450));
     }
 
     @Test
     public void theReceiveButtonClaimsItsStep() {
+        // the gifts are given only when their items load
+        GameDataAssume.dats();
         Char chr = character(BurningModule.TYPE_BEYOND, 271);
         BurningGifts.prepareBeyond(chr);
 
@@ -142,6 +166,35 @@ public class BeyondWindowRecordTest {
 
         BurningGifts.onButton(chr, 1663, 12);
         assertEquals("0", chr.getScriptManager().getQRValue(BurningRewards.BEYOND_RECORD, "721"));
+    }
+
+    @Test
+    public void aCharacterSetAsBeyondLaterClaimsOnlyFromItsStartLevel() {
+        // the gifts are given only when their items load
+        GameDataAssume.dats();
+        Char chr = character(BurningModule.TYPE_BEYOND, 271);
+        chr.getAvatarData().getCharacterStat().setBurningStartLevel(270);
+        BurningGifts.prepareBeyond(chr);
+        assertNull("no step below the start", record(chr, 102688));
+
+        BurningGifts.onButton(chr, 1663, BurningGifts.BUTTON_ALL);
+
+        assertEquals("0", chr.getScriptManager().getQRValue(BurningRewards.BEYOND_RECORD, "611"));
+        assertEquals("1", chr.getScriptManager().getQRValue(BurningRewards.BEYOND_RECORD, "701"));
+        assertEquals("1", chr.getScriptManager().getQRValue(BurningRewards.BEYOND_RECORD, "711"));
+    }
+
+    @Test
+    public void aWorldWithoutLevelRewardsOffersNoBeyondGifts() {
+        levelRewards(false);
+        Char chr = character(BurningModule.TYPE_BEYOND, 271);
+        BurningGifts.prepareBeyond(chr);
+
+        BurningGifts.onButton(chr, 1663, 1);
+
+        assertNull(record(chr, BurningRewards.BEYOND_RECORD));
+        assertNull(record(chr, 102688));
+        assertEquals(0, ledger.size());
     }
 
     @Test

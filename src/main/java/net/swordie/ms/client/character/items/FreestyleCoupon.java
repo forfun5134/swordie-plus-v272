@@ -10,10 +10,10 @@ import net.swordie.ms.enums.InvType;
  * <p>
  * The client double-clicks the coupon, picks the equip and confirms "Do you want to use 1 Freestyle Coupon to remove
  * the gender restrictions for ...?". The request (USER_CONSUME_CASH_ITEM_USE_REQUEST, after the coupon) is
- * {@code int inventory, int slot, int item} (v272 live: 6, 3, 1051002 for a Cat Suit in the Decoration inventory).
+ * {@code int inventory, int slot, int item} (6, 3, 1051002 for a Cat Suit in the Decoration inventory).
  * The equip keeps the mark in its item state (bit 26, {@link Equip#STATE_UNISEX}); with it the client shows
  * "Cat Suit (F)[Unisex]", Gender Shared and "Gender Restrictions Removed (Freestyle Coupon Applied)", and lets either
- * gender wear it (v272.3 live 11-23).
+ * gender wear it.
  * <p>
  * {@link #use} works out the result and changes only the equip; {@link #sendUseResult} replies.
  */
@@ -54,7 +54,8 @@ public final class FreestyleCoupon {
     /** Makes the item at {@code slot} of inventory {@code invType} (it must be {@code targetId}) unisex. */
     public static UseResult use(Char chr, int invType, int slot, int targetId) {
         InvType type = InvType.getInvTypeByVal(invType);
-        Item target = type == null || type == InvType.EQUIPPED ? null : chr.getInventoryByType(type).getItemBySlot(slot);
+        Inventory inventory = type == null || type == InvType.EQUIPPED ? null : chr.getInventoryByType(type);
+        Item target = inventory == null ? null : inventory.getItemBySlot(slot);
         return apply(target, targetId);
     }
 

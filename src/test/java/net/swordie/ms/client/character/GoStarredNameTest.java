@@ -4,7 +4,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 
-/** KB1958: @go with letters the client's chat filter starred out (Etc.wz Curse.img: "ass" in "morass"). */
+/** @go with letters the client's chat filter starred out (Etc.wz Curse.img: "ass" in "morass"). */
 public class GoStarredNameTest {
 
     @Test

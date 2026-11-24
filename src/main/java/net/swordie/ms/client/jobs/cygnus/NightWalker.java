@@ -3,6 +3,7 @@ package net.swordie.ms.client.jobs.cygnus;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.info.HitInfo;
+import net.swordie.ms.client.character.skills.BypassCooldownCheckType;
 import net.swordie.ms.client.character.skills.ExtraSkillInfo;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.Skill;
@@ -42,6 +43,7 @@ import java.util.stream.Collectors;
 
 import static net.swordie.ms.client.character.skills.SkillStat.*;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
+import org.apache.logging.log4j.LogManager;
 
 /**
  * Created on 12/14/2017.
@@ -245,6 +247,8 @@ public class NightWalker extends Noblesse {
 
     private int throwingStarCount = 0;
     private int darkOmenCount = 0;
+    static final long DARK_OMEN_RESUMMON_MS = 500;
+    private long darkOmenSummonedAt;
     private Summon darkServant;
     private int darkSightCDCount = 0;
     private boolean ascendingRevive = false;
@@ -254,6 +258,45 @@ public class NightWalker extends Noblesse {
         if (isHandlerOfJob(chr.getJob())) {
             giveAddedSkills(addedSkills, true);
             removeSkillBeforeFourthJob(CALL_OF_CYGNUS_NW);
+            syncBatAttacks(chr);
+        }
+    }
+
+    /** Server-only record: "1" once the SP put into the Shadow Bat attacks before they followed Shadow Bat came back. */
+    static final int BAT_ATTACK_SP_REFUNDED_QR = 89999964;
+
+    /**
+     * The Shadow Bat attacks take no SP: both have Shadow Bat's level (the client shows neither). Auto-Assign used to
+     * spend up to 20 SP on each; that SP goes back to the 1st job once. Runs when the character loads, before the
+     * skills are sent.
+     */
+    public static void syncBatAttacks(Char chr) {
+        var qm = chr.getQuestManager();
+        if (qm == null) {
+            return;
+        }
+        int[] attacks = {SHADOW_BAT_ATOM, SHADOW_BAT_FROM_MOB_ATOM};
+        if (!"1".equals(qm.getHiddenRecord(BAT_ATTACK_SP_REFUNDED_QR))) {
+            int spent = 0;
+            for (int id : attacks) {
+                var have = chr.getSkill(id);
+                if (have != null) {
+                    spent += Math.max(0, have.getCurrentLevel());
+                }
+            }
+            if (spent > 0) {
+                chr.addSpToJobOfSkill(SHADOW_BAT, spent);
+                LogManager.getLogger().info(String.format("[SP] %s got back %d SP put into the Shadow Bat attacks",
+                        chr.getName(), spent));
+            }
+            qm.setHiddenRecord(BAT_ATTACK_SP_REFUNDED_QR, "1");
+        }
+        int level = Math.max(0, chr.getSkillLevel(SHADOW_BAT));
+        for (int id : attacks) {
+            var have = chr.getSkill(id);
+            if (have != null) {
+                have.setCurrentLevel(level);
+            }
         }
     }
 
@@ -544,6 +587,25 @@ public class NightWalker extends Noblesse {
     private static boolean isDarkOmen(int skillId) {
         return skillId == DARK_OMEN || skillId == DARK_OMEN_WEAKENED
                 || skillId == HEXA_DARK_OMEN || skillId == HEXA_DARK_OMEN_WEAKENED;
+    }
+
+    /** Dark Omen with its bats still out is cast again to re-summon them, during its cooldown, 0.5 s apart. */
+    boolean canResummonDarkOmen() {
+        Field field = chr.getField();
+        return field != null && System.currentTimeMillis() - darkOmenSummonedAt >= DARK_OMEN_RESUMMON_MS
+                && field.getSummons().stream().anyMatch(s -> s.getChr() == chr && isDarkOmenSummon(s.getSkillID()));
+    }
+
+    void darkOmenSummoned() {
+        darkOmenSummonedAt = System.currentTimeMillis();
+    }
+
+    @Override
+    public BypassCooldownCheckType canBypassCooldownCheck(int skillId, AttackInfo attackInfo, SkillUseInfo sui, SkillUseSource source) {
+        if (source.isSkillRequest() && isDarkOmen(skillId) && chr.hasSkillOnCooldown(skillId) && canResummonDarkOmen()) {
+            return BypassCooldownCheckType.BypassCheckAndCooldown;
+        }
+        return super.canBypassCooldownCheck(skillId, attackInfo, sui, source);
     }
 
     private boolean isThrowingStarSkill(int skillId) {
@@ -1250,6 +1312,7 @@ public class NightWalker extends Noblesse {
                     summon.setClientEffectIds(skillUseInfo.effectIds.clone());
                 }
                 field.spawnSummonAndRemoveOld(summon);
+                darkOmenSummoned();
                 break;
             case SHADOW_SPEAR:
                 o1.nOption = 1;

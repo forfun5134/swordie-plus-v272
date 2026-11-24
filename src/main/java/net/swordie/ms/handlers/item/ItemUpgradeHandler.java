@@ -33,6 +33,7 @@ import org.apache.logging.log4j.Logger;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import static net.swordie.ms.enums.ChatType.SystemNotice;
 import static net.swordie.ms.enums.EquipBaseStat.*;
@@ -40,6 +41,7 @@ import static net.swordie.ms.enums.InvType.*;
 
 public class ItemUpgradeHandler {
     private static final int BLACK_REBIRTH_FLAME = 2048753;
+    private static final Set<Integer> EVENT_RING_LEGENDARY_POTENTIAL_SCROLLS = Set.of(2644100, 2644101);
     private static final int ADVANCED_EQUIP_ENHANCEMENT_SCROLL = 2049023;
     private static final int ADVANCED_EQUIP_ENHANCEMENT_SCROLL_2 = 2049300;
     private static final int EQUIPMENT_ENHANCEMENT_SCROLL = 2049301;
@@ -90,6 +92,10 @@ public class ItemUpgradeHandler {
         Char chr = c.getChr();
         if (flameId < 0) {
             Item eq = chr.getInventoryByType(eqpPosition < 0 ? EQUIPPED : EQUIP).getItemBySlot(eqpPosition);
+            if (ItemRestrictions.refuse(chr, eq, ItemRestrictions.Operation.FLAME)) {
+                chr.write(WvsContext.flameApplied());
+                return;
+            }
             mesoFlame(chr, eq instanceof Equip e ? e : null, flameId, flameCount);
             return;
         }
@@ -98,6 +104,10 @@ public class ItemUpgradeHandler {
         Item eqItem = chr.getInventoryByType(invType).getItemBySlot(eqpPosition);
         Equip equip = eqItem instanceof Equip e ? e : null;
 
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.FLAME)) {
+            chr.write(WvsContext.flameApplied());
+            return;
+        }
         if (flame == null || flame.getItemId() != flameId || equip == null || !ItemConstants.canEquipHaveFlame(equip)) {
             chr.chatMessage(SystemNotice, "Could not find flame or equip.");
             chr.write(WvsContext.flameApplied());
@@ -357,6 +367,10 @@ public class ItemUpgradeHandler {
 
         Equip equip = (Equip) chr.getInventoryByType(invType).getItemBySlot((short) ePos);
         Item hammer = chr.getInventoryByType(CONSUME).getItemBySlot((short) iPos);
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
+            chr.write(WvsContext.goldHammerItemUpgradeResult(GoldHammerResult.Error, 1, 0));
+            return;
+        }
         short maxHammers = ItemConstants.MAX_HAMMER_SLOTS;
 
         if (ItemConstants.isRetiredGoldenHammer(hammerID)) {
@@ -456,6 +470,9 @@ public class ItemUpgradeHandler {
             chr.chatMessage(SystemNotice, "Could not find scroll or equip.");
             return;
         }
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
+            return;
+        }
         int scrollID = scroll.getItemId();
         if (!ItemHandlerModule.applyAssistScroll(chr, scrollID, equip)) {
             chr.dispose();
@@ -489,6 +506,9 @@ public class ItemUpgradeHandler {
         if (scroll == null || !(equip instanceof Equip)) {
             chr.chatMessage("Could not find the scroll or the equip.");
             chr.dispose();
+            return;
+        }
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
             return;
         }
 
@@ -623,6 +643,9 @@ public class ItemUpgradeHandler {
         if (equip == null || equip.hasSpecialAttribute(EquipSpecialAttribute.Vestige)) {
             chr.chatMessage(SystemNotice, "Could not find scroll or equip.");
             chr.dispose();
+            return;
+        }
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
             return;
         }
 
@@ -821,6 +844,10 @@ public class ItemUpgradeHandler {
      * third line chance}, or null (Potential Stamps are retired: their data only runs a script now).
      */
     static int[] potentialScrollInfo(int scrollId) {
+        if (EVENT_RING_LEGENDARY_POTENTIAL_SCROLLS.contains(scrollId)) {
+            return new int[]{0, ItemGrade.HiddenLegendary.getVal(), ItemGrade.HiddenUnique.getVal(),
+                    ItemConstants.getThirdLineChance()};
+        }
         String name = net.swordie.ms.loaders.StringData.getItemStringById(scrollId);
         if (name == null || !name.contains("Potential Scroll")) {
             return null;
@@ -861,6 +888,9 @@ public class ItemUpgradeHandler {
         if (scroll == null || equip == null) {
             chr.chatMessage(SystemNotice, "Could not find scroll or equip.");
             chr.dispose();
+            return;
+        }
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
             return;
         }
         int scrollID = scroll.getItemId();
@@ -932,6 +962,9 @@ public class ItemUpgradeHandler {
 
         int itemID = item.getItemId();
         Equip equip = (Equip) equipItem;
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
+            return;
+        }
 
         if (((Equip) equipItem).getOptionBonus(2) != 0) {
             chr.chatMessage("This item already has 3 bonus potentials.");
@@ -985,6 +1018,9 @@ public class ItemUpgradeHandler {
 
         int itemID = item.getItemId();
         Equip equip = (Equip) equipItem;
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
+            return;
+        }
 
         if (((Equip) equipItem).getOptionBase(2) != 0) {
             chr.chatMessage("This item already has 3 potentials.");
@@ -1039,6 +1075,9 @@ public class ItemUpgradeHandler {
             chr.chatMessage(SystemNotice, "Could not find scroll or equip.");
             return;
         }
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
+            return;
+        }
         int scrollID = scroll.getItemId();
         FeatureValues settings = ServerFeatures.forCharacter(chr);
         int[] ps = potentialScrollInfo(scrollID);
@@ -1054,7 +1093,8 @@ public class ItemUpgradeHandler {
             return;
         }
         ItemInfo scrollInfo = ItemData.getItemInfoByID(scrollID);
-        if (scrollInfo == null) {
+        if (!ItemConstants.canEquipHavePotential(equip) || scrollInfo == null || !scrollInfo.canBeUsedOnItem(equip)) {
+            chr.chatMessage(SystemNotice, "This item's Potential cannot be set.");
             chr.dispose();
             return;
         }
@@ -1140,6 +1180,10 @@ public class ItemUpgradeHandler {
         if (!(fromRaw instanceof Equip fromEquip) || !(toRaw instanceof Equip toEquip)) {
             chr.chatMessage("Could not find the equipment.");
             chr.dispose();
+            return;
+        }
+        if (ItemRestrictions.refuse(chr, fromEquip, ItemRestrictions.Operation.TRANSFER)
+                || ItemRestrictions.refuse(chr, toEquip, ItemRestrictions.Operation.TRANSFER)) {
             return;
         }
         if (!ItemConstants.isSameBodyPart(fromEquip.getItemId(), toEquip.getItemId())) {

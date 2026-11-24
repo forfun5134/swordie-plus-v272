@@ -6,33 +6,38 @@ import net.swordie.ms.loaders.DatSerializable;
 
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
- * Pet requirement from Quest.wz/Check.img/[id]/[0|1]: one of the pets in <code>pet/[n]/id</code> must be summoned
- * (any pet when the list is empty or <code>allPet</code> is set), with at least <code>pettamenessmin</code>
- * closeness.
+ * Each Check.img pet row lists one pet and its alterPet variants. An ordinary pet check accepts any matching
+ * summoned pet. A petEquipAll check needs a different summoned pet for each row.
  */
 public class QuestPetRequirement implements QuestStartRequirement {
 
-    private Set<Integer> petIds = new HashSet<>();
-    private int minTameness;
+    private final List<Set<Integer>> groups;
+    private final int minTameness;
+    private final boolean requireAll;
 
     public QuestPetRequirement() {
+        this(List.of(), 0, false);
     }
 
-    public QuestPetRequirement(Set<Integer> petIds, int minTameness) {
-        this.petIds = petIds;
+    public QuestPetRequirement(List<Set<Integer>> groups, int minTameness, boolean requireAll) {
+        this.groups = groups.stream().map(Set::copyOf).toList();
         this.minTameness = minTameness;
+        this.requireAll = requireAll;
     }
 
-    public Set<Integer> getPetIds() {
-        return petIds;
+    public List<Set<Integer>> getGroups() {
+        return groups;
     }
 
-    public int getMinTameness() {
-        return minTameness;
+    public boolean requiresAll() {
+        return requireAll;
     }
 
     @Override
@@ -40,16 +45,29 @@ public class QuestPetRequirement implements QuestStartRequirement {
         if (chr.getPets() == null) {
             return false;
         }
-        for (Pet pet : chr.getPets()) {
-            if (pet == null) {
-                continue;
-            }
-            if (!getPetIds().isEmpty() && !getPetIds().contains(pet.getTemplateId())) {
-                continue;
-            }
-            int tameness = pet.getItem() == null ? 0 : pet.getItem().getTameness();
-            if (tameness >= getMinTameness()) {
-                return true;
+        List<Pet> available = chr.getPets().stream().filter(Objects::nonNull)
+                .filter(pet -> (pet.getItem() == null ? 0 : pet.getItem().getTameness()) >= minTameness)
+                .distinct().toList();
+        if (requireAll) {
+            return !groups.isEmpty() && groups.size() <= available.size()
+                    && matchesEveryGroup(available, 0, new boolean[available.size()]);
+        }
+        return available.stream().anyMatch(pet -> groups.isEmpty()
+                || groups.stream().anyMatch(group -> group.contains(pet.getTemplateId())));
+    }
+
+    private boolean matchesEveryGroup(List<Pet> pets, int groupIndex, boolean[] used) {
+        if (groupIndex == groups.size()) {
+            return true;
+        }
+        Set<Integer> ids = groups.get(groupIndex);
+        for (int index = 0; index < pets.size(); index++) {
+            if (!used[index] && ids.contains(pets.get(index).getTemplateId())) {
+                used[index] = true;
+                if (matchesEveryGroup(pets, groupIndex + 1, used)) {
+                    return true;
+                }
+                used[index] = false;
             }
         }
         return false;
@@ -57,20 +75,31 @@ public class QuestPetRequirement implements QuestStartRequirement {
 
     @Override
     public void write(RandomAccessFile dos) throws IOException {
-        dos.writeShort(getPetIds().size());
-        for (int id : getPetIds()) {
-            dos.writeInt(id);
+        dos.writeBoolean(requireAll);
+        dos.writeInt(minTameness);
+        dos.writeShort(groups.size());
+        for (Set<Integer> group : groups) {
+            dos.writeShort(group.size());
+            for (int id : group) {
+                dos.writeInt(id);
+            }
         }
-        dos.writeInt(getMinTameness());
     }
 
     @Override
     public DatSerializable load(RandomAccessFile dis) throws IOException {
-        Set<Integer> ids = new HashSet<>();
-        short size = dis.readShort();
-        for (int i = 0; i < size; i++) {
-            ids.add(dis.readInt());
+        boolean all = dis.readBoolean();
+        int tameness = dis.readInt();
+        int groupCount = dis.readUnsignedShort();
+        List<Set<Integer>> loaded = new ArrayList<>(groupCount);
+        for (int group = 0; group < groupCount; group++) {
+            int size = dis.readUnsignedShort();
+            Set<Integer> ids = new HashSet<>();
+            for (int i = 0; i < size; i++) {
+                ids.add(dis.readInt());
+            }
+            loaded.add(ids);
         }
-        return new QuestPetRequirement(ids, dis.readInt());
+        return new QuestPetRequirement(loaded, tameness, all);
     }
 }

@@ -876,6 +876,8 @@ public class JobPathModule {
             ErelLight.giveSkippedStart(chr);
         } else if (JobConstants.isErelLight(job)) { // Erel Light: the job's Keir and medal
             ErelLight.giveAdvancementExtras(chr, job);
+        } else if (JobConstants.isAngelicBuster(job) && JobConstants.getAdvancementTier(job) > 1) { // the tier's Soul Ring
+            AngelicBuster.giveTierSoulRing(chr, JobConstants.getAdvancementTier(job));
         } else if (JobConstants.isDemon(job) && JobConstants.getAdvancementTier(job) > 1) { // Demon Slayer and Demon Avenger: the tier's Force Shield
             int shield = JobAdvanceGearModule.getPieceForTier(chr, JobConstants.getAdvancementTier(job));
             if (shield != 0) {

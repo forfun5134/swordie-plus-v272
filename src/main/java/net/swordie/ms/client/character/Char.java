@@ -1,7 +1,9 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.character.challenger.ItemBurningPlus;
 import net.swordie.ms.client.jobs.common.GuildSkillHandler;
 import net.swordie.ms.client.character.challenger.EmergencyEscape;
+import net.swordie.ms.eventlist.WinterCountdown;
 import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstanceHelper;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.challenger.ChallengerMissions;
@@ -118,6 +120,8 @@ import net.swordie.ms.connection.packet.*;
 import net.swordie.ms.connection.packet.field.FieldBuffRulePacket;
 import net.swordie.ms.connection.packet.field.FieldEntryStates;
 import net.swordie.ms.connection.packet.field.FieldPacket;
+import net.swordie.ms.connection.packet.field.PapulatusFieldPacket;
+import net.swordie.ms.life.mob.boss.papulatus.PapulatusClock;
 import net.swordie.ms.client.trunk.TrunkDlg;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.constants.*;
@@ -168,6 +172,11 @@ import org.apache.logging.log4j.Logger;
 import java.awt.*;
 import java.io.IOException;
 import java.security.InvalidParameterException;
+import java.time.Instant;
+import net.swordie.ms.client.character.events.BurningEventProgress;
+import net.swordie.ms.client.character.events.ItemBurningEquipment;
+import net.swordie.ms.client.character.events.ItemBurningProgress;
+import net.swordie.ms.client.character.events.TeraBlinkRun;
 import net.swordie.ms.client.character.achievement.MapleAchievements;
 import java.util.List;
 import java.util.*;
@@ -179,6 +188,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import net.swordie.ms.client.guild.GuildContents;
+import net.swordie.ms.handlers.social.module.GuildModule;
 
 import static net.swordie.ms.client.character.skills.BypassCooldownCheckType.BypassCheck;
 import static net.swordie.ms.client.character.skills.BypassCooldownCheckType.BypassCheckAndCooldown;
@@ -206,6 +217,7 @@ public class Char {
     private static final SkillDao skillDao = (SkillDao) SworDaoFactory.getByClass(Skill.class);
     private static final FriendDao friendDao = (FriendDao) SworDaoFactory.getByClass(Friend.class);
     private static final CharacterPotentialDao cpDao = (CharacterPotentialDao) SworDaoFactory.getByClass(CharacterPotential.class);
+    private static final DamageSkinSaveDataDao dssdDao = (DamageSkinSaveDataDao) SworDaoFactory.getByClass(DamageSkinSaveData.class);
     private static final MacroDao macroDao = (MacroDao) SworDaoFactory.getByClass(Macro.class);
     private static final StolenSkillDao stolenSkillDao = (StolenSkillDao) SworDaoFactory.getByClass(StolenSkill.class);
     private static final ChosenSkillDao chosenSkillDao = (ChosenSkillDao) SworDaoFactory.getByClass(ChosenSkill.class);
@@ -259,6 +271,8 @@ public class Char {
     private Set<CharacterPotential> potentials;
 
     private List<Macro> macros;
+    /** The skins this character saved; GMS keeps the list per character, not per account. */
+    private Set<DamageSkinSaveData> savedDamageSkins;
 
     private Set<StolenSkill> stolenSkills;
     private Set<ChosenSkill> chosenSkills;
@@ -267,6 +281,12 @@ public class Char {
     private List<HexaSkill> hexaSkills;
     private List<HexaStat> hexaStats;
     private List<net.swordie.ms.client.character.erdalink.ErdaLinkStone> erdaLinkStones;
+    private BurningEventProgress burningEvents;
+    private ItemBurningProgress itemBurning;
+    /** Tera Blink mission EXP given to this object that no save has stored yet */
+    private final TeraBlinkRun.Gains teraBlinkGains = new TeraBlinkRun.Gains();
+    /** when the server made this character (characters.created_at_ms), or null for a character made before it kept one */
+    private Instant createdAt;
 
     private List<MatrixSlot> matrixSlots;
 
@@ -491,6 +511,7 @@ public class Char {
     public Char(Account account, String name, int keySettingType, int eventNewCharSaleJob, int job, short curSelectedSubJob,
                 byte gender, byte skin, int face, int hair, int[] items) {
         this();
+        createdAt = Instant.ofEpochMilli(System.currentTimeMillis()); // as stored: whole milliseconds
         FeatureValues settings = ServerFeatures.forAccount(account);
         this.account = account;
         MaxSlotsModule.raiseInventories(this, settings);
@@ -948,6 +969,11 @@ public class Char {
         return combatOrders;
     }
 
+    /** @return whether the character has its quests (a character made without them has none) */
+    public boolean hasQuestManager() {
+        return questManager != null;
+    }
+
     public QuestManager getQuestManager() {
         if (questManager.getChr() == null) {
             questManager.setChr(this);
@@ -1379,6 +1405,20 @@ public class Char {
         } else {
             num += cs.getSp();
             getAvatarData().getCharacterStat().setSp(num);
+        }
+    }
+
+    /**
+     * Adds SP to the job advancement the skill belongs to (its ExtendSP slot), or to the plain SP of a job without
+     * slots. Sends nothing.
+     */
+    public void addSpToJobOfSkill(int skillId, int num) {
+        CharacterStat cs = getAvatarData().getCharacterStat();
+        if (JobConstants.isExtendSpJob(getJob()) && cs.getExtendSP() != null) {
+            int jobLevel = JobConstants.getJobLevel(SkillConstants.getSkillRootFromSkill(skillId));
+            cs.getExtendSP().setSpToJobLevel(jobLevel, cs.getExtendSP().getSpByJobLevel((byte) jobLevel) + num);
+        } else {
+            cs.setSp(cs.getSp() + num);
         }
     }
 
@@ -3025,6 +3065,9 @@ public class Char {
         if (currentField != null) {
             write(WvsContext.extraSystemInit());
             RuneStoneFieldModule.onLeaving(this, currentField);
+            if (FieldConstants.isPapulatusField(currentField.getId()) && toField != currentField) {
+                write(PapulatusFieldPacket.papulatusClock(PapulatusClock.off())); // GMS, before SET_FIELD
+            }
             removedLifesToTransfer = removeLifesFromCurrentField();
 
             toField = getChannelFieldIfFieldIsNeverInstanced(toField);
@@ -3247,10 +3290,10 @@ public class Char {
         write(WvsContext.guildResult(GuildResult.loadGuild(getGuild(), this))); // carries the alliance too
         // GMS sends the contents table right after the guild at login; the guild window's Noblesse reset reads its
         // GP cost from it and does nothing until it arrives
-        write(net.swordie.ms.client.guild.GuildContents.contentsTable());
+        write(GuildContents.contentsTable());
         if (getGuild() != null) {
             try {
-                net.swordie.ms.handlers.social.module.GuildModule.giveWeeklyBanner(this); // Banner of Plenty
+                GuildModule.giveWeeklyBanner(this); // Banner of Plenty
             } catch (Exception e) {
                 log.error("Could not give Banner of Plenty to " + getId(), e);
             }
@@ -3324,7 +3367,7 @@ public class Char {
         ChallengerWorld.onLogin(this);
         ChallengerMissions.onLogin(this);
         NewRecruitMissions.onLogin(this); // 600560/600561 for the client-side New Recruit window
-        net.swordie.ms.client.character.challenger.ItemBurningPlus.sync(this); // 102992 start=0 lets 1798 open
+        ItemBurningPlus.sync(this); // 102992 start=0 lets 1798 open
         NewPlayerModule.onLogin(this); // rested EXP
         ProgressionLog.onLogin(this);
         net.swordie.ms.client.jobs.Zero.onLogin(this); // both forms' max HP for the level
@@ -4216,7 +4259,7 @@ public class Char {
     }
 
     private DamageSkinSaveData getDamageSkinByItemId(int itemId) {
-        return getAccount().getDamageSkinByItemID(itemId);
+        return getSavedDamageSkinByItemID(itemId);
     }
 
     public void setPartyInvitable(boolean partyInvitable) {
@@ -5658,6 +5701,7 @@ public class Char {
             removeExpireOnLogoutItems();
             NewPlayerModule.onLogout(this); // when, for rested EXP
             ProgressionLog.onLogout(this);
+            WinterCountdown.onLogout(this); // the kills counted in memory
             net.swordie.ms.ext.ServerHooks.onLogout(this);
 
         } catch (Exception e) {
@@ -6092,6 +6136,37 @@ public class Char {
         return macros;
     }
 
+    public Set<DamageSkinSaveData> getSavedDamageSkins() {
+        if (savedDamageSkins == null) {
+            savedDamageSkins = new HashSet<>(dssdDao.byChar(this));
+            if (savedDamageSkins.stream().noneMatch(d -> d.getDamageSkinID() == 0)) {
+                savedDamageSkins.add(new DamageSkinSaveData(0, ItemConstants.BASIC_DAMAGE_SKIN, false, "The default damage skin."));
+            }
+        }
+        return savedDamageSkins;
+    }
+
+    public void saveDamageSkin(DamageSkinSaveData dssd) {
+        if (getSavedDamageSkinByItemID(dssd.getItemID()) == null) {
+            getSavedDamageSkins().add(dssd);
+        }
+    }
+
+    public void removeSavedDamageSkin(DamageSkinSaveData dssd) {
+        if (dssd != null) {
+            getSavedDamageSkins().remove(dssd);
+            dssdDao.delete(dssd);
+        }
+    }
+
+    public DamageSkinSaveData getSavedDamageSkinByItemID(int itemID) {
+        return getSavedDamageSkins().stream().filter(d -> d.getItemID() == itemID).findAny().orElse(null);
+    }
+
+    public DamageSkinSaveData getSavedDamageSkinBySkinID(int skinID) {
+        return getSavedDamageSkins().stream().filter(d -> d.getDamageSkinID() == skinID).findAny().orElse(null);
+    }
+
     public void setMacros(List<Macro> macros) {
         this.macros = macros;
     }
@@ -6116,8 +6191,8 @@ public class Char {
         defaultSkin.encode(outPacket); // unit damage skin
 
         outPacket.encodeShort(GameConstants.DAMAGE_SKIN_MAX_SIZE); // slotCount
-        outPacket.encodeShort(getAccount().getDamageSkins().size());
-        for (DamageSkinSaveData dssd : getAccount().getDamageSkins()) {
+        outPacket.encodeShort(getSavedDamageSkins().size());
+        for (DamageSkinSaveData dssd : getSavedDamageSkins()) {
             dssd.encode(outPacket);
         }
     }
@@ -6419,7 +6494,7 @@ public class Char {
             stat += SoulWeaponData.getGaugeAttBonus(getTemporaryStatManager().getOption(SoulMP).nOption, hasSoul);
         }
 
-        // Max HP per level from passives is raised by Max HP % (KB1485: a Lv. 260 Hero's 20 per level and 20% show
+        // Max HP per level from passives is raised by Max HP % (a Lv. 260 Hero's 20 per level and 20% show
         // 9240 = (2300 + 200 + 5200) x 1.2 in the client)
         boolean perLevelBeforeRate = levelVar == BaseStat.mhpLv;
         if (perLevelBeforeRate) {
@@ -6854,6 +6929,7 @@ public class Char {
         SkillCooldownStart.Trigger kind = SkillCooldownStart.kindOf(source);
         List<SkillCooldownStart.Rule> started = SkillCooldownStart.started(skillID, kind);
         boolean skipped = SkillCooldownStart.skips(skillID, kind);
+        int rawSkillID = skillID;
         int timeSkill = SkillConstants.getCooltimeTimeSkillID(skillID);
         skillID = SkillConstants.getCorrectCooltimeSkillID(skillID);
         var checkType = getJobHandler().canBypassCooldownCheck(skillID, attackInfo, sui, source);
@@ -6867,6 +6943,10 @@ public class Char {
         }
 
         if (skipped && source.isAttackRequest()) {
+            return true;
+        }
+        if (skipped && source.isSkillRequest() && takePreparedCast(rawSkillID)) {
+            // GMS starts Dark Omen's cooldown on the key-down start and still takes the cast that follows it
             return true;
         }
         int checked = started.isEmpty() || source.isAttackRequest() ? skillID : started.get(0).key();
@@ -6922,9 +7002,33 @@ public class Char {
         if (started.isEmpty() || hasSkillCDBypass()) {
             return false;
         }
+        // a start during the cooldown begins nothing, so it lets no cast through either
+        boolean wasReady = !hasSkillOnCooldown(started.get(0).key());
         startCooldowns(started, SkillConstants.getCorrectCooltimeSkillID(skillID), new AttackInfo(), new SkillUseInfo(),
                 SkillUseSource.SkillUseRequest);
+        if (kind == SkillCooldownStart.Trigger.prepare && wasReady) {
+            preparedCastSkill = skillID;
+            preparedCastAt = System.currentTimeMillis();
+        }
         return true;
+    }
+
+    /**
+     * How long after a key-down start its cast is still taken past the cooldown that start began. GMS sends the
+     * cast about 0.35 s after the start; the rest allows for lag.
+     */
+    static final long PREPARED_CAST_WINDOW_MS = 3000;
+    private transient int preparedCastSkill;
+    private transient long preparedCastAt;
+
+    /** @return whether this cast follows its own key-down start, which began its cooldown; the start is used up */
+    boolean takePreparedCast(int skillID) {
+        boolean taken = preparedCastSkill == skillID && preparedCastSkill != 0
+                && System.currentTimeMillis() - preparedCastAt <= PREPARED_CAST_WINDOW_MS;
+        if (taken) {
+            preparedCastSkill = 0;
+        }
+        return taken;
     }
 
     private void startCooldowns(List<SkillCooldownStart.Rule> rules, int requestSkill, AttackInfo attackInfo, SkillUseInfo sui,
@@ -7049,6 +7153,11 @@ public class Char {
 
             if (!hasSkillCDBypass() && cdInMillis > 0) {
                 addSkillCoolTime(skillId, cdInMillis);
+                for (int shared : SkillCooldownStart.sharedKeys(skillId)) {
+                    if (!hasSkillOnCooldown(shared)) {
+                        addSkillCoolTime(shared, cdInMillis);
+                    }
+                }
             }
         }
     }
@@ -7067,7 +7176,7 @@ public class Char {
         int unusedMS = Math.max(0, redCdMs - Math.max(0, (cdInMillis - GameConstants.COOLTIME_THRESHOLD_MS)));
         int newCd = cdInMillis - Math.max(0, (redCdMs - unusedMS));
         if (unusedMS > 0) {
-            int convertToR = unusedMS / 200; // converts MS into % at a rate of 0.01sec -> 0.05% cdr
+            int convertToR = unusedMS / GameConstants.UNUSED_COOLTIME_MS_PER_PERCENT;
             newCd -= (int) (newCd * (convertToR / 100D));
         }
         return Math.max(newCd, GameConstants.NO_REDUCE_COOLTIME_CD_MS);
@@ -7124,6 +7233,7 @@ public class Char {
                 break;
 
             case RuneStone.SEALED_RUNE_POWER:
+            case RuneStone.FAILED_RUNE_POWER:
                 cts = SealedRuneCooltime;
                 break;
         }
@@ -7758,6 +7868,7 @@ public class Char {
         boolean expiryWarnings = ServerFeatures.forCharacter(this).on(ServerFeatures.Feature.EXPIRY_WARNINGS);
         AccountArtifactService.expire(this);
         HeroicPetLife.expire(this);
+        ItemBurningEquipment.expire(this, Instant.now());
         V271MatrixTransactions.expireSpecial(this,ResetClock.millis());
         Set<Item> expiredItems = new HashSet<>();
         var inventories = getInventories();
@@ -7962,6 +8073,38 @@ public class Char {
     /** @return whether the Erda Link stones were read from the database (only then they need saving) */
     public boolean isErdaLinkLoaded() {
         return erdaLinkStones != null;
+    }
+
+    /** @return the character's burning-event designations; read once from the database, then kept current */
+    public BurningEventProgress getBurningEvents() {
+        var progress = burningEvents;
+        if (progress == null || progress.characterId() != getId()) {
+            progress = new BurningEventProgress(getId());
+            burningEvents = progress;
+        }
+        return progress;
+    }
+
+    /** @return the character's Item Burning Plus equipment and bindings; read once from the database, then kept current */
+    public ItemBurningProgress getItemBurning() {
+        var progress = itemBurning;
+        if (progress == null || progress.characterId() != getId()) {
+            progress = new ItemBurningProgress(getId());
+            itemBurning = progress;
+        }
+        return progress;
+    }
+
+    public TeraBlinkRun.Gains getTeraBlinkGains() {
+        return teraBlinkGains;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
     }
 
     /** @return whether the HEXA lists were read from the database (only those need saving) */
@@ -8882,7 +9025,7 @@ public class Char {
         QuestManager qm = getQuestManager();
         Quest q = qm.getQuestById(QuestConstants.DAMAGE_SKIN);
         if (q != null) {
-            DamageSkinSaveData dssd = getAccount().getDamageSkinBySkinID(Integer.parseInt(q.getQRValue()));
+            DamageSkinSaveData dssd = getSavedDamageSkinBySkinID(Integer.parseInt(q.getQRValue()));
             setDamageSkin(dssd);
         }
     }
@@ -10071,6 +10214,7 @@ public class Char {
         if (HeroicRules.type(this) == WorldType.Reboot) clearPendingEnhancementChoices();
         enterZeroAsAlpha();
         ZeroWeaponModule.repairPair(this);
+        ItemBurningEquipment.onEnter(this); // expired event equipment goes before its stats count
         initEquips();
         initDamageSkin();
         initAndroid(false);
@@ -10465,7 +10609,7 @@ public class Char {
             error = DamageSkinType.Res_Fail_Unknown;
         } else if (basic) {
             // the Basic skin is never in the list (GMS keeps it out too): its item only puts it back on
-        } else if (acc.getDamageSkinByItemID(itemID) != null) {
+        } else if (getSavedDamageSkinByItemID(itemID) != null) {
             error = DamageSkinType.Res_Fail_AlreadyExist;
         } else if (CharEncoder.savedDamageSkins(this).size() >= CharEncoder.DAMAGE_SKIN_SLOTS) {
             error = DamageSkinType.Res_Fail_SlotCount;
@@ -10483,7 +10627,7 @@ public class Char {
             DamageSkinSaveData dssd = skin;
             q.setQrValue(String.valueOf(dssd.getDamageSkinID()));
             if (!basic) {
-                acc.addDamageSkin(dssd);
+                saveDamageSkin(dssd);
             }
             setDamageSkin(dssd);
             UserLocal.sendDamageSkinResult(this, DamageSkinType.Req_Reg, DamageSkinType.Res_Success);

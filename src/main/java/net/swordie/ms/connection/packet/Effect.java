@@ -89,7 +89,7 @@ public class Effect {
     public boolean hasTrailingInt() {
         var t = getUserEffectType();
         return t != UserEffectType.EffectUOL && t != UserEffectType.PickUpItem && t != UserEffectType.SkillObjectEffect
-                && t != UserEffectType.MoXuanEff;
+                && t != UserEffectType.MoXuanEff && t != UserEffectType.EffectPath;
     }
 
     public static int v271Type(UserEffectType type) {
@@ -327,6 +327,9 @@ public class Effect {
             case IncDecHPRegenEffect:
                 outPacket.encodeInt(getArg1()); // hp amount
                 break;
+            case EffectPath:
+                outPacket.encodeString(getString());
+                break;
             case EffectUOL:
                 outPacket.encodeString(getString());
                 outPacket.encodeByte(getArg1());
@@ -396,19 +399,15 @@ public class Effect {
                 outPacket.encodeInt(getArg1()); // Number on Arrow
                 break;
             case ReservedEffectRepeat:
-                outPacket.encodeString(getString());    // effect
-                outPacket.encodeByte(getArg2() != 0);        // bDuration
-                if (getArg2() != 0) {
-                    outPacket.encodeByte(getArg1());        // bSomething2
-                    if (getArg1() != 0) {
-                        outPacket.encodeByte(getArg3());    // bShow?
-                        outPacket.encodeInt(getArg4());     // nX
-                        outPacket.encodeInt(getArg5());     // nY
-                    }
-                } else {
-                    outPacket.encodeInt(getArg2());    // nDuration (seconds)
-                    outPacket.encodeInt(getArg4());     // nX
-                    outPacket.encodeInt(getArg5());     // nY
+                // GMS v272 always sends 1 here, then whether the effect starts; a start has a flag and its position
+                // (gms-1115-v272-bowmaster 13:57:34 start, 13:57:41 stop, 15:09:25 start with the flag set)
+                outPacket.encodeString(getString());
+                outPacket.encodeByte(true);
+                outPacket.encodeByte(getArg1()); // starts
+                if (getArg1() != 0) {
+                    outPacket.encodeByte(getArg3());
+                    outPacket.encodeInt(getArg4()); // x
+                    outPacket.encodeInt(getArg5()); // y
                 }
                 break;
             case RobbinsBomb:
@@ -1284,6 +1283,13 @@ public class Effect {
         return effect;
     }
 
+    /** An effect played on the user from its path alone, as GMS sends the Monster Collection's registration. */
+    public static Effect effectPath(String effectPath) {
+        Effect effect = new Effect(UserEffectType.EffectPath);
+        effect.setString(effectPath);
+        return effect;
+    }
+
     public static Effect effectFromWZ(String effectPath, boolean flip, int duration, int type, int itemID) {
         Effect effect = new Effect(EffectUOL);
 
@@ -1357,11 +1363,15 @@ public class Effect {
         return effect;
     }
 
-    public static Effect reservedEffectRepeat(String effectName, boolean idk, boolean show, int x, int y, int duration) {
+    /**
+     * A repeating effect started at a position ({@code start}) or stopped. {@code duration} is what the script maker
+     * wrote down; GMS v272 never sends the form that would carry it.
+     */
+    public static Effect reservedEffectRepeat(String effectName, boolean start, boolean show, int x, int y, int duration) {
         Effect effect = new Effect(ReservedEffectRepeat);
 
         effect.string = effectName;
-        effect.arg1 = idk ? 1 : 0;
+        effect.arg1 = start ? 1 : 0;
         effect.arg2 = duration;
         effect.arg3 = show ? 1 : 0;
         effect.arg4 = x;

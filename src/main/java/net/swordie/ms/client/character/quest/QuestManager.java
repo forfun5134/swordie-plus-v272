@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.ArcaneRiverSkipModule;
 import net.swordie.ms.client.character.BeginnerRewards;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.ClassQuestSetupModule;
+import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.client.character.RewardPointWallet;
 import net.swordie.ms.client.character.familiar.FamiliarProgression;
 import net.swordie.ms.client.character.items.Item;
@@ -825,6 +826,10 @@ public class QuestManager {
         if (r instanceof QuestEquipRequirement) {
             return String.format("You need to be wearing the item this quest asks for to %s it.", what);
         }
+        if (r instanceof QuestPetRequirement pets) {
+            return pets.requiresAll() ? "Equip every pet in the required set at the same time."
+                    : "Equip a pet that meets this quest's requirements.";
+        }
         if (r instanceof QuestRecordRequirement) {
             return String.format("You haven't done what this quest asks yet, so you can't %s it.", what);
         }
@@ -1091,7 +1096,8 @@ public class QuestManager {
             return false;
         }
         Quest existing = getQuestById(questId);
-        if (existing != null && existing.getStatus() == QuestStatus.Completed) {
+        boolean firstCompletion = existing == null || existing.getStatus() != QuestStatus.Completed;
+        if (!firstCompletion) {
             // already done (repeatable quests are started again first): completing it again, e.g. from a script that
             // runs every time a map is entered, must not give the rewards again
             giveRewards = false;
@@ -1172,6 +1178,9 @@ public class QuestManager {
         net.swordie.ms.client.character.ClassQuestSetupModule.onQuestCompleted(chr, questId);
         ArcaneRiverSkipModule.onQuestCompleted(chr, questId);
         net.swordie.ms.client.character.achievement.MapleAchievements.onQuestState(chr, questId, 2);
+        if (firstCompletion) {
+            HyperBlink.onQuestCompleted(chr, questId);
+        }
         if (giveRewards) {
             net.swordie.ms.world.HolidayEvents.onQuestCompleted(chr, questId); // holiday event rewards
             net.swordie.ms.client.character.hexa.HexaEffects.onQuestCompleted(chr, questId); // Sol Erda energy
@@ -1331,14 +1340,14 @@ public class QuestManager {
             return;
         }
         QuestInfo qi = QuestData.getQuestInfoById(questId);
-        Integer fieldId = qi == null || qi.getTransferFields() == null ? null : qi.getTransferFields().get(0);
+        Integer fieldId = qi == null || qi.getTransferFields() == null ? null : qi.getTransferFields().get(QuestTransferPortals.START_STEP);
         if (fieldId == null || fieldId <= 0 || fieldId == GameConstants.NO_MAP_ID || fieldId == chr.getFieldID()
                 || cannotMoveNow(chr) || !startTransferTarget(fieldId)) {
             return;
         }
         Field field = chr.getOrCreateFieldByCurrentInstanceType(fieldId);
         if (field != null) {
-            chr.warp(field, QuestTransferPortals.portal(field, questId, 0));
+            chr.warp(field, QuestTransferPortals.portal(field, questId, QuestTransferPortals.START_STEP));
         }
     }
 

@@ -255,6 +255,6 @@ public class Pirate extends Beginner {
 
     /** Double Down - Enhance's roll: a 4, 5 or 6 */
     protected static int enhancedFace() {
-        return ENHANCED_LOWEST_FACE + new Random().nextInt(ENHANCED_FACE_COUNT);
+        return Util.getRandom(ENHANCED_LOWEST_FACE, ENHANCED_LOWEST_FACE + ENHANCED_FACE_COUNT);
     }
 }

@@ -182,7 +182,6 @@ public final class BossReadinessModule {
         b("Arkarium", "Easy", 130, BossConstants.ARKARIUM_EASY_HP, 60, 0);
         b("Von Leon", "Normal", 129, 6_300_000_000L, 80, 0);
         b("Magnus", "Normal", 130, 6 * b, 50, 0);
-        b("Cygnus", "Easy", 140, 10_500_000_000L, 100, 0);
         b("Von Leon", "Hard", 150, 10_500_000_000L, 90, 0);
         // two bodies of RANMARU_HARD_HP each (the second, which the first revives into, has the higher defense)
         b("Mori Ranmaru", "Hard", 195, 2 * BossConstants.RANMARU_HARD_HP, 90, 0);

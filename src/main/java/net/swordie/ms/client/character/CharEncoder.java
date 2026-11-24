@@ -249,6 +249,7 @@ public class CharEncoder {
         outPacket.encodeByte(0); // no (8 bytes) lists
 
         // F0
+        BurningModule.syncDisplay(chr); // a run's burn shows the run's levels from the first stat block
         int statStart = outPacket.getLength();
         chr.getAvatarData().getCharacterStat().encode(outPacket, chr.getAvatarData().getAvatarLook());
         int statEnd = outPacket.getLength();
@@ -685,6 +686,7 @@ public class CharEncoder {
         outPacket.encodeByte(0); // no (8 bytes) lists
 
         if (mask.isInMask(DBChar.Character)) {
+            BurningModule.syncDisplay(chr);
             chr.getAvatarData().getCharacterStat().encode(outPacket, chr.getAvatarData().getAvatarLook());
             outPacket.encodeByte(chr.getBuddyCapacity());
 
@@ -1220,7 +1222,7 @@ public class CharEncoder {
         if (chr.getAccount() == null) {
             return List.of();
         }
-        return chr.getAccount().getDamageSkins().stream().filter(skin -> skin.getDamageSkinID() != 0)
+        return chr.getSavedDamageSkins().stream().filter(skin -> skin.getDamageSkinID() != 0)
                 .sorted(java.util.Comparator.comparingInt(DamageSkinSaveData::getDamageSkinID)
                         .thenComparingInt(DamageSkinSaveData::getItemID)).toList();
     }

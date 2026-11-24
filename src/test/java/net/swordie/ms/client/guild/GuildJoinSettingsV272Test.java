@@ -1,10 +1,21 @@
 package net.swordie.ms.client.guild;
 
+import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.guild.result.GuildRequestType;
 import net.swordie.ms.client.guild.result.GuildResult;
+import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.WvsContext;
+import net.swordie.ms.handlers.social.module.GuildModule;
 import org.junit.Assert;
 import org.junit.Test;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+
+import org.mockito.Mockito;
+
+import static org.mockito.Mockito.mock;
 
 /**
  * v272 join settings: request 24 (0x1434e5f50) and the reply, GUILD_RESULT 123 (0x1460a8fa0 label 0x48 -> 0x1408d5e90).
@@ -40,5 +51,37 @@ public class GuildJoinSettingsV272Test {
     @Test
     public void requestTwentyFourIsTheJoinSettings() {
         Assert.assertEquals(24, GuildRequestType.V272_JOIN_SETTINGS);
+    }
+
+    private static InPacket settings(int joinType, int reqLevel, String notice) {
+        byte[] text = notice.getBytes(StandardCharsets.US_ASCII);
+        ByteBuffer body = ByteBuffer.allocate(1 + 4 + 2 + text.length + 1).order(ByteOrder.LITTLE_ENDIAN);
+        body.put((byte) joinType).putInt(reqLevel).putShort((short) text.length).put(text).put((byte) 1);
+        return new InPacket(body.array());
+    }
+
+    private static Guild guildOf(GuildMember[] master) {
+        Guild guild = new Guild(true);
+        GuildMember gm = new GuildMember(guild);
+        gm.setCharID(7);
+        guild.addMember(gm);
+        master[0] = gm;
+        return guild;
+    }
+
+    @Test
+    public void aJoinTypeTheWindowDoesNotHaveIsRefused() {
+        Char chr = mock(Char.class);
+        Mockito.when(chr.getId()).thenReturn(7);
+        GuildMember[] master = new GuildMember[1];
+        Guild guild = guildOf(master);
+        guild.setJoinType(Guild.JOIN_REQUESTS);
+
+        GuildModule.handleJoinSettings(settings(Guild.JOIN_AUTO + 1, 10, "Hi"), chr, guild);
+        Assert.assertEquals(Guild.JOIN_REQUESTS, guild.getJoinType());
+        GuildModule.handleJoinSettings(settings(-1, 10, "Hi"), chr, guild);
+        Assert.assertEquals(Guild.JOIN_REQUESTS, guild.getJoinType());
+        GuildModule.handleJoinSettings(settings(Guild.JOIN_AUTO, 10, "Hi"), chr, guild);
+        Assert.assertEquals("the master's own change is kept", Guild.JOIN_AUTO, guild.getJoinType());
     }
 }

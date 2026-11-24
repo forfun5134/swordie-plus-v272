@@ -36,6 +36,7 @@ import net.swordie.ms.life.Reactor;
 import net.swordie.ms.life.ReactorItemEvents;
 import net.swordie.ms.life.drop.Drop;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.life.mob.boss.papulatus.PapulatusSealTime;
 import net.swordie.ms.life.mob.skill.MobSkillID;
 import net.swordie.ms.loaders.containerclasses.MobSkillInfo;
 import net.swordie.ms.util.Position;
@@ -285,6 +286,7 @@ public class Events {
      */
     public static void onMobDeath(Field field, Mob mob) {
         net.swordie.ms.life.mob.boss.papulatus.PapulatusPhases.onDeath(mob);
+        PapulatusSealTime.onMobDeath(field, mob);
         var instanceHelper = InstanceHelperFactory.getHelperByInstance(field.getInstance());
         if (instanceHelper != null) {
             instanceHelper.onMobDeath(field, mob);
@@ -298,6 +300,7 @@ public class Events {
      */
     public static void onMobSpawn(Field field, Mob mob) {
         net.swordie.ms.life.mob.boss.papulatus.PapulatusPhases.onSpawn(mob);
+        PapulatusSealTime.onMobSpawn(field, mob);
         var instanceHelper = InstanceHelperFactory.getHelperByInstance(field.getInstance());
         if (instanceHelper != null) {
             instanceHelper.onMobSpawn(field, mob);

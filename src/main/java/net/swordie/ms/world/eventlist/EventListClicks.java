@@ -2,8 +2,11 @@ package net.swordie.ms.world.eventlist;
 
 import net.swordie.ms.client.character.BurningGifts;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.challenger.ChallengerMissions;
+import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.challenger.NewRecruitMissions;
 import net.swordie.ms.connection.packet.field.FieldPacket;
+import net.swordie.ms.eventlist.WinterCountdown;
 import net.swordie.ms.handlers.life.NpcHandler;
 import net.swordie.ms.scripts.ScriptType;
 import org.apache.logging.log4j.LogManager;
@@ -24,7 +27,15 @@ public final class EventListClicks {
             log.warn("Event List click on {}/{} by {}: no such entry", category, id, chr.getName());
             return;
         }
+        if (RunEntries.onClick(chr, category, id, participate)) {
+            return;
+        }
         var click = entry.click();
+        if (click.kind() == EventList.ClickKind.UI && click.value() == WinterCountdown.WINDOW) {
+            // Winter Countdown opens through its own gate (per world and per account), never by the row's action
+            WinterCountdown.open(chr);
+            return;
+        }
         if (participate && entry.action().kind() != EventList.ActionKind.NONE
                 && (click.kind() == EventList.ClickKind.NONE || click.kind() == EventList.ClickKind.UI)) {
             runAction(chr, entry.action());
@@ -85,9 +96,9 @@ public final class EventListClicks {
 
     /** Opens an event window, with the Challenger World's balances and weekly records current first. */
     private static void openUI(Char chr, int ui) {
-        if (ui == 1799) {
-            net.swordie.ms.client.character.challenger.ChallengerMissions.syncShopPoints(chr);
-            net.swordie.ms.client.character.challenger.ChallengerWorld.syncWeekly(chr);
+        if (ui == ChallengerWorld.WINDOW) {
+            ChallengerMissions.syncShopPoints(chr);
+            ChallengerWorld.syncWeekly(chr);
         }
         chr.write(FieldPacket.openUI(ui));
     }

@@ -1,5 +1,5 @@
 # Challenger World (Event List 1/0, window 1799): the character creation gift claim.
-# GMS 2026-11-19 14:50:55: "This character has already received the Challenger World Character Creation Gifts.
+# GMS answers a repeat claim with "This character has already received the Challenger World Character Creation Gifts.
 # Please check your inventory. * Available Gift Count: 4".
 from net.swordie.ms.client.character.challenger import ChallengerWorld
 

@@ -34,7 +34,7 @@ public class SkillAreaActor {
     private static final int LAST_INT_SLOT = 13;
     private static final int FIRST_BYTE_SLOT = 14;
     private static final int LAST_BYTE_SLOT = 15;
-    private static final int SLOT_ZERO_LONG = 27;
+    private static final int SLOT_ATTACK_DELAY = 27;
     private static final long MS_PER_SECOND = 1000;
     private static final int SLOT_FIELD_TICK = 12;
     private static final int SLOT_SKILL = 20;
@@ -52,8 +52,21 @@ public class SkillAreaActor {
     /** What GMS's create carries in every slot the area does not use. */
     private static final int EMPTY = 0;
 
-    /** What a kind of area sends besides its skill, level, place and direction. */
-    public record Kind(int skillId, int targets, float interval, float lifeSec, int hits, long assetKey) {
+    /**
+     * What a kind of area sends besides its skill, level, place and direction. The attack delay is the skill's
+     * attackDelay in seconds: the client's first hit comes that long after the create, and the area lasts that much
+     * longer than its life.
+     */
+    public record Kind(int skillId, int targets, float interval, float lifeSec, int hits, long assetKey,
+                       double attackDelaySec) {
+
+        public Kind(int skillId, int targets, float interval, float lifeSec, int hits, long assetKey) {
+            this(skillId, targets, interval, lifeSec, hits, assetKey, 0);
+        }
+
+        public long lastsMs() {
+            return (long) ((lifeSec + attackDelaySec) * MS_PER_SECOND);
+        }
     }
 
     private final Field field;
@@ -139,7 +152,7 @@ public class SkillAreaActor {
             return;
         }
         boolean ownerGone = owner.getClient() == null || owner.getField() != field || owner.isDead();
-        if (ownerGone || System.currentTimeMillis() - createdAt >= (long) (kind.lifeSec() * MS_PER_SECOND)) {
+        if (ownerGone || System.currentTimeMillis() - createdAt >= kind.lastsMs()) {
             end();
             return;
         }
@@ -214,8 +227,8 @@ public class SkillAreaActor {
         encodeFloat(out, kind.lifeSec());
         out.encodeShort(SLOT_DIRECTION);
         out.encodeByte(direction);
-        out.encodeShort(SLOT_ZERO_LONG);
-        out.encodeLong(EMPTY);
+        out.encodeShort(SLOT_ATTACK_DELAY);
+        out.encodeLong(Double.doubleToLongBits(kind.attackDelaySec()));
         out.encodeShort(SLOT_ACTIVE);
         out.encodeByte(true);
         out.encodeShort(SLOT_ENDING);

@@ -23,6 +23,7 @@ import net.swordie.ms.jwzlib.WzFile;
 import net.swordie.ms.jwzlib.WzObject;
 import net.swordie.ms.jwzlib.WzProperty;
 import net.swordie.ms.constants.BossConstants;
+import net.swordie.ms.life.mob.boss.papulatus.PapulatusSealTime;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.MobConstants;
 import net.swordie.ms.enums.BaseStat;
@@ -96,6 +97,9 @@ public class MobSkillModule {
                 break;
             case PAPULATUS_ALARM_MODE:
                 papulatusAlarm(mts.getMob(), msi, field);
+                break;
+            case PapulatusSealTime.MISSION_LEVEL:
+                PapulatusSealTime.start(mts.getMob(), msi, field);
                 break;
         }
     }
@@ -550,12 +554,6 @@ public class MobSkillModule {
                 m.setMobSpawnerId(mob.getObjectId());
                 m.setSelfDestructionTimer();
                 mob.increaseMobGroupSpawnProgress();
-            } else{
-                switch(mob.getTemplateId()){
-                    case BossConstants.CYGNUS_EASY: //Only FSM skill when all have knights have already spawned
-                        mob.setForcedSkill(200, 222);
-                        break;
-                }
             }
         }
     }
@@ -1318,17 +1316,6 @@ public class MobSkillModule {
         if (msi.getLevel() == 14) {
             // Will spawn eye
             WillModule.spawnEye(mob);
-        }
-        else if(msi.getLevel() == 1){ //Shinsoo
-            if(mob.getTemplateId() == BossConstants.SHINSOO_CYGNUS_EASY) {
-                Mob cygnus = mob.getField().getMobs().stream().filter(fieldMob -> fieldMob.getTemplateId() == BossConstants.CYGNUS_EASY).findFirst().orElse(null);
-                if (cygnus != null) {
-                    ms.applyEffect(cygnus, true);
-                }
-            }
-            if(mob.getTemplateId() != BossConstants.CYGNUS_EASY) {
-                giveTotalImmunity(mob, mts, msi, o, o2);
-            }
         }
         else{
             giveTotalImmunity(mob, mts, msi, o, o2);

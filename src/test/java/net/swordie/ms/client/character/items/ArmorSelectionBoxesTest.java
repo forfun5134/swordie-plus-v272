@@ -20,7 +20,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * KB1959: selection armor boxes whose Item.wz script has no file. Kai's Eternal Armor Box 2831039 and the other newer
+ * Selection armor boxes whose Item.wz script has no file. Kai's Eternal Armor Box 2831039 and the other newer
  * Eternal boxes go to EternalSources (shoes, gloves or cape); the AbsoLab and Arcane Umbra armor boxes without a script
  * are SetBoxes choices that list their pieces by id.
  */

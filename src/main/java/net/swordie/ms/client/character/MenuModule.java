@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import java.util.regex.Pattern;
 import net.swordie.ms.ServerSettings;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.trunk.TrunkDlg;
@@ -490,14 +491,14 @@ public final class MenuModule {
 
     /**
      * The client's chat filter (Etc.wz Curse.img) stars out the letters of a listed word inside a name before the
-     * message is sent ("@go morass" arrives as "@go mor***", KB1958): a star stands for any one letter.
+     * message is sent ("@go morass" arrives as "@go mor***"): a star stands for any one letter.
      */
     static int starredMatchScore(String name, String full, String area, String query) {
         StringBuilder regex = new StringBuilder();
         for (char c : query.toCharArray()) {
-            regex.append(c == '*' ? "." : java.util.regex.Pattern.quote(String.valueOf(c)));
+            regex.append(c == '*' ? "." : Pattern.quote(String.valueOf(c)));
         }
-        java.util.regex.Pattern p = java.util.regex.Pattern.compile(regex.toString());
+        Pattern p = Pattern.compile(regex.toString());
         if (p.matcher(name).matches() || p.matcher(full).matches() || area != null && p.matcher(area).matches()) {
             return 6;
         }
@@ -657,7 +658,7 @@ public final class MenuModule {
             return blocker;
         }
         return String.format("%s is now a Burning character. %s",
-                chr.getName(), BurningModule.describe(chr.getAvatarData().getCharacterStat()));
+                chr.getName(), BurningModule.describe(chr));
     }
 
     /** The stats summary (was @check). */
@@ -741,7 +742,7 @@ public final class MenuModule {
     /** @return how many ability points can go into a stat */
     public static int getAddableAbility(Char chr, int index) {
         if (isHpMp(index)) {
-            int room = Math.max(0, GameConstants.MAX_HP_MP - getAbility(chr, index)) / UserStatHandler.HP_MP_PER_AP;
+            int room = Math.max(0, GameConstants.MAX_HP_MP - getAbility(chr, index)) / GameConstants.HP_MP_PER_AP;
             return Math.max(0, Math.min(chr.getStat(Stat.ap), room));
         }
         return Math.max(0, Math.min(chr.getStat(Stat.ap), MAX_ABILITY_STAT - getAbility(chr, index)));

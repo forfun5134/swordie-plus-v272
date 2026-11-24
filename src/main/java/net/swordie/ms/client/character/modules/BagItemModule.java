@@ -76,19 +76,28 @@ public class BagItemModule {
         return oldIndex + 1;
     }
 
+    /** The spec/type of the Soul Bags (0265xxxx); Item.wz gives it to the soul shards as info/bagType but not to the souls. */
+    static final int SOUL_BAG_TYPE = 2;
+
+    /** The kind of bag an item goes into: its info/bagType, and the souls (2591xxx, which have none) go into Soul Bags. */
+    static int itemBagType(int itemId, int infoBagType) {
+        return infoBagType > 0 ? infoBagType : ItemConstants.isSoul(itemId) ? SOUL_BAG_TYPE : 0;
+    }
+
     /**
      * The opened bag a new item goes into, as on GMS: the first one (by slot) of the item's info/bagType with room.
-     * Null when the item has no bag type or no such bag has room.
+     * Null when the item has no bag type (souls count as Soul Bag items) or no such bag has room.
      */
     public static Item bagFor(Char chr, InvType invType, int itemId) {
         ItemInfo ii = ItemData.getItemInfoByID(itemId);
-        if (ii == null || ii.getBagType() <= 0 || ItemConstants.isBagItem(itemId) || chr.getInventoryByType(invType) == null) {
+        int bagType = ii == null ? 0 : itemBagType(itemId, ii.getBagType());
+        if (bagType <= 0 || ItemConstants.isBagItem(itemId) || chr.getInventoryByType(invType) == null) {
             return null;
         }
         return getBagItemOwners(chr, invType).stream()
                 .filter(bag -> {
                     ItemInfo bagInfo = ItemData.getItemInfoByID(bag.getItemId());
-                    return bagInfo != null && bagInfo.getBagType() == ii.getBagType();
+                    return bagInfo != null && bagInfo.getBagType() == bagType;
                 })
                 .filter(bag -> !isBagItemFull(chr, bag))
                 .min(Comparator.comparingInt(Item::getBagIndex))

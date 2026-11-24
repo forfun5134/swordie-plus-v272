@@ -1,0 +1,232 @@
+package net.swordie.ms.world.eventlist;
+
+import net.swordie.ms.Server;
+import net.swordie.ms.client.character.BurningModule;
+import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.events.ItemBurningWindow;
+import net.swordie.ms.connection.packet.EventListPacket;
+import net.swordie.ms.constants.ServerFeatures;
+import net.swordie.ms.enums.ChatType;
+import net.swordie.ms.eventlist.WinterCountdown;
+import net.swordie.ms.loaders.DataTable;
+import net.swordie.ms.util.FileTime;
+import net.swordie.ms.world.events.BurningEventRun;
+import net.swordie.ms.world.events.BurningEventService;
+import net.swordie.ms.world.events.EventSettings;
+import net.swordie.ms.world.events.RunBurns;
+import net.swordie.ms.world.events.RunPhase;
+import net.swordie.ms.world.events.Track;
+import net.swordie.ms.world.settings.WorldFeatureService;
+
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Supplier;
+
+/**
+ * The Event List rows a burning-event run drives (resources/data/burning-events/event-list-runs.tsv), laid over v272's
+ * rows per character. A row is the v272 one, unchanged, wherever no run holds its track: v272's world switches govern
+ * there. Winter Countdown's row takes the character's world's own dates.
+ */
+public final class RunEntries {
+
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmm", Locale.ROOT);
+    private static final DateTimeFormatter UNTIL = DateTimeFormatter.ofPattern("MM/dd/yyyy (EEE) hh:mm a", Locale.US)
+            .withZone(ZoneOffset.UTC);
+    private static final String UNTIL_PREFIX = "Until ";
+    private static final String UNTIL_SUFFIX = " UTC";
+    private static final int WINTER_CATEGORY = 3;
+    private static final int WINTER_ID = 7;
+    static final String ITEM_BURNING_JOIN = "Item Burning Plus: talk to the Maple Administrator to join this event.";
+
+    private static final Set<ServerFeatures.Feature> WINTER_SETTINGS = EnumSet.of(
+            ServerFeatures.Feature.WINTER_COUNTDOWN, ServerFeatures.Feature.WINTER_START,
+            ServerFeatures.Feature.WINTER_DDAY, ServerFeatures.Feature.WINTER_END);
+
+    private static final Supplier<List<Row>> ROWS = DataTable.cached("burning-events/event-list-runs", RunEntries::rows);
+
+    private RunEntries() {
+    }
+
+    private record Row(int category, int id, Track track, EventSettings.StageProfile stages, String title,
+                       String description, String eligibility, int ui) {
+    }
+
+    /** What the run lookups need, so the rows can be tested without a server. */
+    public interface Runs {
+        /** @return the world's run of the track whose claims are open at that instant */
+        Optional<BurningEventRun> holding(int worldId, Track track, Instant at);
+
+        /** @return whether the run plays the 8-stage Item Burning Plus (else v272's own 11 stages) */
+        boolean eightStages(BurningEventRun run);
+    }
+
+    /** The server's runs. */
+    public static final Runs SERVER = new Runs() {
+        @Override
+        public Optional<BurningEventRun> holding(int worldId, Track track, Instant at) {
+            BurningEventService service = BurningEventService.get();
+            return track == Track.ITEM_BURNING_PLUS ? service.itemRunIn(worldId, at) : service.openIn(worldId, track, at);
+        }
+
+        @Override
+        public boolean eightStages(BurningEventRun run) {
+            BurningEventService service = BurningEventService.get();
+            return EventSettings.stageProfile(service.profile(run)) == EventSettings.StageProfile.EIGHT;
+        }
+    };
+
+    public static EventList.Entry overlay(Char chr, EventList.Entry entry, Instant now) {
+        return overlay(SERVER, chr, entry, now);
+    }
+
+    /**
+     * @return the entry as this character's list shows it: with its run's dates while a run of its track is open in the
+     * character's world, the v272 entry otherwise; null when the entry isn't listed for the character
+     */
+    public static EventList.Entry overlay(Runs runs, Char chr, EventList.Entry entry, Instant now) {
+        if (chr == null || chr.getAccount() == null) {
+            return entry;
+        }
+        int world = chr.getAccount().getWorldId();
+        if (entry.category() == WINTER_CATEGORY && entry.id() == WINTER_ID) {
+            EventList.Entry winter = WinterCountdown.listEntry(chr);
+            return winter == null ? null : inWorld(winter, world);
+        }
+        Row row = row(runs, entry.category(), entry.id(), null);
+        if (row == null) {
+            return entry;
+        }
+        Optional<BurningEventRun> run = runs.holding(world, row.track(), now).filter(r -> r.phase(now).claimsOpen());
+        if (run.isEmpty()) {
+            return entry;
+        }
+        row = row(runs, entry.category(), entry.id(), run.get());
+        if (row == null) {
+            return entry;
+        }
+        DateTimeFormatter clientDate = DATE.withZone(FileTime.clientZone());
+        String from = clientDate.format(run.get().config().start());
+        Instant end = run.get().progressionEnd();
+        return inWorld(new EventList.Entry(entry.category(), entry.id(), text(row.title(), entry.title()),
+                text(row.description(), entry.description()), text(row.eligibility(), entry.eligibility()),
+                UNTIL_PREFIX + UNTIL.format(end) + UNTIL_SUFFIX, from, clientDate.format(end), from, "", entry.action(),
+                entry.openAction(), entry.coverFlags(), row.ui() == 0 ? entry.ui() : row.ui(), entry.icon(), entry.background(), entry.tag(),
+                entry.minLevel(), entry.jobs(), entry.ranks(), entry.worlds(), entry.shownIf(), entry.states(),
+                entry.alertIf(), entry.rewards(), entry.endFlags(), entry.stateMode(), entry.click()), world);
+    }
+
+    /** The entry listed in the character's world too, when it is listed by world at all. */
+    private static EventList.Entry inWorld(EventList.Entry e, int world) {
+        if (e.worlds().length == 0 || Arrays.stream(e.worlds()).anyMatch(w -> w == world)) {
+            return e;
+        }
+        int[] worlds = Arrays.copyOf(e.worlds(), e.worlds().length + 1);
+        worlds[worlds.length - 1] = world;
+        return new EventList.Entry(e.category(), e.id(), e.title(), e.description(), e.eligibility(), e.period(),
+                e.start(), e.end(), e.shownFrom(), e.season(), e.action(), e.openAction(), e.coverFlags(), e.ui(),
+                e.icon(), e.background(), e.tag(), e.minLevel(), e.jobs(), e.ranks(), worlds, e.shownIf(), e.states(),
+                e.alertIf(), e.rewards(), e.endFlags(), e.stateMode(), e.click());
+    }
+
+    private static String text(String own, String v272) {
+        return own.isBlank() ? v272 : own;
+    }
+
+    /** @param run the run holding the track: picks the row of its stage profile; null reads the track's first row */
+    private static Row row(Runs runs, int category, int id, BurningEventRun run) {
+        for (Row row : ROWS.get()) {
+            if (row.category() != category || row.id() != id) {
+                continue;
+            }
+            if (run == null || row.stages() == null
+                    || (row.stages() == EventSettings.StageProfile.EIGHT) == runs.eightStages(run)) {
+                return row;
+            }
+        }
+        return null;
+    }
+
+    public static boolean onClick(Char chr, int category, int id, boolean participate) {
+        return onClick(SERVER, chr, category, id, participate, Instant.now());
+    }
+
+    /**
+     * A click on a run-driven row. Item Burning Plus of an 8-stage run opens its window; Participate on a leveling burn
+     * row joins the character to the run that governs it, when the character burns no other way.
+     *
+     * @return whether the click was answered here (false: v272's answer stands)
+     */
+    public static boolean onClick(Runs runs, Char chr, int category, int id, boolean participate, Instant now) {
+        if (chr == null || chr.getAccount() == null) {
+            return false;
+        }
+        Row row = row(runs, category, id, null);
+        if (row == null) {
+            return false;
+        }
+        int world = chr.getAccount().getWorldId();
+        Optional<BurningEventRun> run = runs.holding(world, row.track(), now).filter(r -> r.phase(now).claimsOpen());
+        if (run.isEmpty()) {
+            return false;
+        }
+        if (row.track() == Track.ITEM_BURNING_PLUS) {
+            if (!runs.eightStages(run.get())) {
+                return false;
+            }
+            if (!ItemBurningWindow.open(chr)) {
+                chr.chatMessage(ChatType.Notice2, ITEM_BURNING_JOIN);
+            }
+            return true;
+        }
+        if (!participate || !RunBurns.burns(row.track()) || run.get().phase(now) != RunPhase.ACTIVE
+                || chr.getAvatarData().getCharacterStat().getBurningType() != BurningModule.TYPE_NONE) {
+            return false;
+        }
+        String refusal = BurningModule.startBurning(chr, RunBurns.type(row.track(), world));
+        if (refusal != null) {
+            chr.chatMessage(ChatType.Notice2, refusal);
+        }
+        return true;
+    }
+
+    /** Asks every online character of these worlds for the Event List again. */
+    public static void refresh(Collection<Integer> worlds) {
+        refresh(worlds, Server.getInstance().getAllOnlineCharacters());
+    }
+
+    static void refresh(Collection<Integer> worlds, Collection<Char> online) {
+        for (Char chr : online) {
+            if (chr.getAccount() != null && worlds.contains(chr.getAccount().getWorldId())) {
+                chr.write(EventListPacket.invalidate());
+            }
+        }
+    }
+
+    /** A saved or switched Winter Countdown setting changes its row's dates in that world. */
+    public static void watchWinter(WorldFeatureService service, Supplier<Collection<Char>> online) {
+        service.addListener((worldId, changed) -> {
+            if (changed.stream().anyMatch(WINTER_SETTINGS::contains)) {
+                refresh(Set.of(worldId), online.get());
+            }
+        });
+    }
+
+    private static List<Row> rows(DataTable t) {
+        List<Row> list = new ArrayList<>();
+        for (var r : t.rows()) {
+            list.add(new Row(r.i("category"), r.i("id"), Track.valueOf(r.str("track").trim()),
+                    r.has("stage_profile") ? EventSettings.StageProfile.valueOf(r.str("stage_profile").trim()) : null,
+                    r.str("title"), r.str("description"), r.str("eligibility"), r.has("ui") ? r.i("ui") : 0));
+        }
+        return List.copyOf(list);
+    }
+}

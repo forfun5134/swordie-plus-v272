@@ -38,6 +38,7 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.ConstelHornedWhelk;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.RabbitStack;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.ShineMageAppear;
+import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.ShineMageButterfly;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.ShineMageCircleOfSaviour;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.ShineMageWitchHat;
 import static net.swordie.ms.client.character.skills.BypassCooldownCheckType.BypassCheckAndCooldown;
@@ -133,6 +134,8 @@ public class SiaAstelle extends Job {
     public static final int HEXA_FOMALHAUT_CONCH = 182141010;
     public static final int STELLAR_VEGA = 182121003; // ConstelEagle: Starlight Wings, the client attacks with 182121004
     public static final int STELLAR_VEGA_FUSION = 182121005;
+    public static final int VEGA_WINGS = 182121004;
+    public static final int VEGA_FUSION_WINGS = 182121006;
 
     // Etc/ForceAtomInfo.img start points (centres of the lt/rb boxes), one per atom
     private static final Position[] IZAR_START = {new Position(390, -330), new Position(340, -160),
@@ -193,13 +196,7 @@ public class SiaAstelle extends Job {
                 }
             }
             if (spent > 0) {
-                var cs = chr.getAvatarData().getCharacterStat();
-                if (JobConstants.isExtendSpJob(chr.getJob()) && cs.getExtendSP() != null) {
-                    int slot = JobConstants.getJobLevel((short) (STELLAR_ENHANCEMENT_II / 10000));
-                    cs.getExtendSP().setSpToJobLevel(slot, cs.getExtendSP().getSpByJobLevel((byte) slot) + spent);
-                } else {
-                    cs.setSp(cs.getSp() + spent);
-                }
+                chr.addSpToJobOfSkill(STELLAR_ENHANCEMENT_II, spent);
                 LogManager.getLogger().info(String.format("[SP] %s got back %d SP put into Empowered Ray / Enhanced Boom", chr.getName(), spent));
             }
             qm.setHiddenRecord(ENHANCED_SP_REFUNDED_QR, "1");
@@ -272,14 +269,21 @@ public class SiaAstelle extends Job {
                 chr.getField().spawnSummonAndRemoveOld(Summon.getSummonBy(chr, skillId, slv));
                 SkillBuffs.giveIndieBuff(chr, skillId, slv);
             }
-            case STELLAR_BELLATRIX, STELLAR_BELLATRIX_2 -> SkillBuffs.giveIndieBuff(chr, skillId, slv, true, 0, 0);
-            case APPEAR -> {
-                SkillBuffs.giveIndieBuff(chr, skillId, slv, false,
-                        chr.getSkillStatValue(time, APPEAR_PERSIST), chr.getSkillStatValue(indiePMdR, APPEAR_ENHANCE));
-                // the marking skills' Appear look is the caster's own
+            case STELLAR_BELLATRIX, STELLAR_BELLATRIX_2 -> {
+                // Starlight Link comes from ShineMageButterfly, the caster's own; GMS sends it with the Damage %
                 if (tsm == chr.getTemporaryStatManager()) {
-                    putFlagStat(tsm, ShineMageAppear, skillId, slv, chr.getSkillStatValue(time, APPEAR_PERSIST));
+                    tsm.putCharacterStatValue(ShineMageButterfly, new Option(1, skillId, SkillData.getSkillInfoById(skillId).getValue(time, slv)));
                 }
+                SkillBuffs.giveIndieBuff(chr, skillId, slv, true, 0, 0);
+            }
+            case APPEAR -> {
+                int persist = chr.getSkillStatValue(time, APPEAR_PERSIST);
+                // the marking skills' Appear look is the caster's own; GMS sends it with the Final Damage
+                if (tsm == chr.getTemporaryStatManager()) {
+                    tsm.putCharacterStatValue(ShineMageAppear, SkillBuffs.buffOption(tsm, 1, skillId,
+                            SkillData.getSkillInfoById(skillId).getValue(time, slv), persist));
+                }
+                SkillBuffs.giveIndieBuff(chr, skillId, slv, false, persist, chr.getSkillStatValue(indiePMdR, APPEAR_ENHANCE));
             }
             case PULSE -> tsm.removeAllDebuffs();
             case SHINE -> { // fusion effects always on for time (the client's part)
@@ -432,7 +436,7 @@ public class SiaAstelle extends Job {
         }
     }
 
-    // Fomalhaut: the conches spin around her for time sec; the client draws them and attacks from this stat
+    // Fomalhaut: the conches spin around her for time sec; the client draws them and attacks from this stat (GMS: n 1, time not stretched)
     private void putFomalhaut(int skillId, int slv) {
         var si = SkillData.getSkillInfoById(skillId);
         int lv = slv > 0 ? slv : chr.getSkillLevel(STELLAR_FOMALHAUT);
@@ -440,8 +444,7 @@ public class SiaAstelle extends Job {
             return;
         }
         var tsm = chr.getTemporaryStatManager();
-        tsm.putCharacterStatValue(ConstelHornedWhelk, new Option(Math.max(1, si.getValue(x, lv)), skillId,
-                si.getValue(time, lv)));
+        tsm.putCharacterStatValue(ConstelHornedWhelk, new Option(1, skillId, si.getValue(time, lv)), true);
         tsm.sendSetStatPacket();
         fomalhautCastTime = System.currentTimeMillis();
     }
@@ -472,15 +475,16 @@ public class SiaAstelle extends Job {
                 0, 0, null, 0, chr.getPosition(), 0));
     }
 
-    // Vega: Starlight Wings for x sec (the fusion id has the longer x); the client attacks around her from this stat
+    // Vega: Starlight Wings for the wings skill's time (not stretched); the client attacks around her with the stat's skill
     private void putVega(int skillId, int slv) {
-        var si = SkillData.getSkillInfoById(skillId);
+        int wingsId = skillId == STELLAR_VEGA_FUSION ? VEGA_FUSION_WINGS : VEGA_WINGS;
+        var si = SkillData.getSkillInfoById(wingsId);
         int lv = slv > 0 ? slv : chr.getSkillLevel(STELLAR_VEGA);
         if (si == null || lv <= 0) {
             return;
         }
         var tsm = chr.getTemporaryStatManager();
-        tsm.putCharacterStatValue(ConstelEagle, new Option(1, skillId, si.getValue(x, lv)));
+        tsm.putCharacterStatValue(ConstelEagle, new Option(1, wingsId, si.getValue(time, lv)), true);
         tsm.sendSetStatPacket();
     }
 
@@ -694,15 +698,29 @@ public class SiaAstelle extends Job {
         scheduleRabbitRecharge(id);
     }
 
-    // Fomalhaut's conches attack with its id while ConstelHornedWhelk is on; the cast already set the cooldown
+    // Fomalhaut's conches attack with its id while ConstelHornedWhelk is on
+    private boolean isConchHit(int skillId, SkillUseSource source) {
+        return isFomalhaut(skillId) && source == SkillUseSource.AttackUseRequest
+                && chr.getTemporaryStatManager().hasStat(ConstelHornedWhelk);
+    }
+
+    // the cast already set the cooldown
     @Override
     public BypassCooldownCheckType canBypassCooldownCheck(int skillId, AttackInfo attackInfo, SkillUseInfo sui,
                                                           SkillUseSource source) {
-        if (isFomalhaut(skillId) && source == SkillUseSource.AttackUseRequest
-                && chr.getTemporaryStatManager().hasStat(ConstelHornedWhelk)) {
+        if (isConchHit(skillId, source)) {
             return BypassCheckAndCooldown;
         }
         return super.canBypassCooldownCheck(skillId, attackInfo, sui, source);
+    }
+
+    // the cast paid: GMS takes no MP for the conches' hits
+    @Override
+    public int alterMpCon(int mpCon, int skillId, int slv, AttackInfo attackInfo, SkillUseInfo sui, SkillUseSource source) {
+        if (isConchHit(skillId, source)) {
+            return 0;
+        }
+        return super.alterMpCon(mpCon, skillId, slv, attackInfo, sui, source);
     }
 
     @Override

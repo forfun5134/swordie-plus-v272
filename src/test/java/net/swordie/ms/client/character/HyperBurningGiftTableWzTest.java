@@ -81,4 +81,35 @@ public class HyperBurningGiftTableWzTest {
             }
         }
     }
+    /** The window ticks a level once every key of its step is set, so each step's reward needs a row to set its key. */
+    @Test
+    public void everyStepRewardHasARowSoItsLevelCanTick() {
+        Element ui = WzXml.root(UI);
+        for (String window : WINDOWS) {
+            for (int i = 0; i < BurningGifts.GIFT_LEVELS.length; i++) {
+                int level = BurningGifts.GIFT_LEVELS[i];
+                Map<Integer, WzReward> wz = rewards(WzXml.at(ui, window + "/step/" + (i + 1)));
+                List<Reward> rows = BurningGifts.rewardsOf(level);
+                for (Map.Entry<Integer, WzReward> e : wz.entrySet()) {
+                    assertFalse(window + " Lv. " + level + " item " + e.getKey() + " has no row",
+                            rows.stream().noneMatch(r -> r.item() == e.getKey()));
+                }
+                assertEquals(window + " Lv. " + level, wz.size(), rows.size());
+            }
+        }
+    }
+
+    @Test
+    public void theWindowsSymbolsComeAtTheLevelItShows() {
+        for (Reward r : BurningGifts.rewardsOf(260)) {
+            if (r.item() == 1713000) {
+                assertEquals(5, r.symbolLevel());
+            }
+        }
+        for (Reward r : BurningGifts.rewardsOf(210)) {
+            if (r.item() == 1712002) {
+                assertEquals(10, r.symbolLevel());
+            }
+        }
+    }
 }

@@ -703,8 +703,8 @@ public class Zero extends Job {
 
     /**
      * Mega Groundbreaker's and HEXA Groundbreaker's Shock Field: an affected area of the skill itself (its data has the
-     * tile), laid where the shock wave hits, v seconds long, with the skill's second rect (lt2/rb2). HEXA's comes after its shock wave 101141004 (v272.3 live
-     * 11-23: the client sends that attack and nothing else for the field).
+     * tile), laid where the shock wave hits, v seconds long, with the skill's second rect (lt2/rb2). HEXA's comes after
+     * its shock wave 101141004: the client sends that attack and nothing else for the field.
      */
     private void castGroundbreakerShockField(Char chr, int skillId) {
         if (chr.getSkill(skillId) == null) {
@@ -712,6 +712,9 @@ public class Zero extends Job {
         }
         int slv = chr.getSkill(skillId).getCurrentLevel();
         SkillInfo fci = SkillData.getSkillInfoById(skillId);
+        if (fci == null) {
+            return;
+        }
         AffectedArea aa = AffectedArea.getPassiveAA(chr, skillId, slv);
         aa.setPosition(chr.getPosition());
         aa.setSkillID(skillId);

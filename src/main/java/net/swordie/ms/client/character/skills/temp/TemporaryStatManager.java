@@ -147,6 +147,15 @@ public class TemporaryStatManager {
         return putCount;
     }
 
+    /** A skill's time in ms after this character's buff duration, as a buff put without noBuffDurationInc gets it. */
+    public int stretchedMillis(int skillId, int seconds) {
+        long ms = seconds * 1000L;
+        if (skillId < 0 || SkillConstants.isNoBuffDurationAppliedSkill(skillId)) {
+            return (int) ms;
+        }
+        return (int) (getChr().getTotalStat(BaseStat.buffTimeR) * ms / 100);
+    }
+
     public void putCharacterStatValue(CharacterTemporaryStat cts, Option option, boolean noBuffDurationInc) { // reapply is used when the buff's Options have to be changed whilst the duration stays the same (e.g. Infinity)
         putCount++;
         cts = boosterStatFor(cts, option);

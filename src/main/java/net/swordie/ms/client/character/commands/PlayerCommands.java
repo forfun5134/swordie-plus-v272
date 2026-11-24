@@ -395,7 +395,7 @@ public class PlayerCommands {
                 } else {
                     String r = BurningModule.startBurning(chr, BurningModule.TYPE_TERA);
                     chr.chatMessage(r != null ? r : chr.getName() + " is now a Tera Burning character. "
-                            + BurningModule.describe(chr.getAvatarData().getCharacterStat()));
+                            + BurningModule.describe(chr));
                 }
                 return;
             }

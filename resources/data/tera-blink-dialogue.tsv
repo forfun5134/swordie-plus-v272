@@ -1,0 +1,84 @@
+# What Spiegelmann says for each Tera Blink mission (GMS sends these from its server: no game data holds them).
+# Source: the GMS video -Olv0b9plkA, read frame by frame; a row marked "ours" is not in the video.
+# moment: say = before the mission starts; offer = a Yes/No where No doesn't start it; guide_ask = a Yes/No where
+# both start it; guide = after Yes; no = after No; met = it starts with its objectives already met;
+# remind[:<record key>] = handed in too early; done = after the hand-in. Rows of one moment are said in order.
+mission	moment	text	source
+0	say	That's right! It's called the World Inside the Hat! Hehehe...	video 02:29
+0	offer	Would you like to try the missions I've prepared?	video 02:30
+0	done	Good decision! Let's get started, then.\r\nFirst things first: as a matter of procedure, I must check to see if you have a Job.	video 02:33
+1	guide_ask	Before we begin, do you want to see the mission guide I prepared for you?\r\nIf you select No, you'll proceed with the mission right away!	video 02:37
+1	guide	Open your inventory, go to the Use tab, and double-click Spiegelmann's Power Elixir.	video 02:44 objective banner
+1	no	Aha! I see you're already knowledgeable about using potions!\r\nGo ahead and proceed with the next mission right away.	video 02:43
+1	remind	You haven't used Spiegelmann's Power Elixir yet.\r\nYou can find it in your inventory's Use tab.	video 02:45
+1	done	Although there are special cases, such as potion seals and consumable item cooldowns, in most cases, potions will greatly aid in your survival.	video 02:51
+2	guide_ask	Before we begin, do you want to see the mission guide I prepared for you?\r\nIf you select No, you'll proceed with the mission right away!	video 02:52
+2	guide	Open the Skill window, put Skill Points into a skill, then drag the skill onto a hotkey.	ours: not shown in the video
+2	no	Aha! I see you're already knowledgeable about skills!\r\nGo ahead and proceed with the next mission right away.	video 02:56
+2	met	Oh? It seems you've already allocated your Skill Points, and have assigned skills to hotkeys!\r\nGreat job. Let's move on, then!	video 02:57
+2	remind	You haven't used your Skill Points and assigned a skill to a hotkey yet.	ours: not shown in the video
+2	done	You will gain Skill Points every time you level up.	video 02:58
+3	guide_ask	Before we begin, do you want to see the mission guide I prepared for you?\r\nIf you select No, you'll proceed with the mission right away!	video 03:00
+3	guide	Equip the Dazzling Hat pet. Register Spiegelmann's Power Elixir to the pet potion setting, assign the pet's skill to the pet skill slot, and feed pet food to the Dazzling Hat.	video 03:05 objective banner
+3	no	Aha! I see you're already knowledgeable about pets!\r\nGo ahead and proceed with the next mission right away.	video 03:03
+3	remind:petPotion	You haven't set up any potions or buff skills to be used automatically yet.\r\nEquip the Spiegelmann's Power Elixir as a potion to be used automatically, and a skill as an automatic buff skill.	video 03:05 (the skill's name left out: ours differs)
+3	remind:petBuff	You haven't set up any potions or buff skills to be used automatically yet.\r\nEquip the Spiegelmann's Power Elixir as a potion to be used automatically, and a skill as an automatic buff skill.	video 03:05 (the skill's name left out: ours differs)
+3	remind:petFood	Hm! You still haven't fed your pet. Don't keep it starving; use the Pet Food to feed it!	video 03:34
+4	remind	Reach Lv. 30 by defeating the monsters I've summoned.	ours: not shown in the video
+5	say	After you finish your 2nd Job Advancement, you can head to the Event List and press Tera Blink to fast travel.	video 03:41
+5	remind	Come back after completing the 2nd Job Advancement via the Maple Guide.\r\nPress the Exit button to leave this place.	video 03:42 objective banner
+6	guide_ask	Before we begin, do you want to see the mission guide I prepared for you?\r\nIf you select No, you'll proceed with the mission right away!	video 03:47
+6	guide	Open the Character Info window and press Auto-Assign to spend your Ability Points.	ours: not shown in the video
+6	no	Aha! I see you're already knowledgeable about allocating stats!\r\nGo ahead and proceed with the next mission right away.	video 03:50
+6	met	Hm? It seems you're already using the Auto-Assign on Level Up feature!\r\nGreat! Let's move on.	video 03:51
+6	remind	You still have Ability Points to assign.	ours: not shown in the video
+7	guide_ask	Before we begin, do you want to see the mission guide I prepared for you?\r\nIf you select No, you'll proceed with the mission right away!	video 03:53
+7	guide	Use a Special Medal of Honor to earn Honor EXP.\r\nOpen your Character Info window and click the Ability button.	video 03:56 objective banner
+7	remind	You haven't used the Special Medal of Honor yet.\r\nYou can find it in your inventory's Use tab.	video 03:58
+8	say	After you finish your 3rd Job Advancement, you can head to the Event List and press Tera Blink to return here right away.	video 04:05
+8	remind	Come back after completing the 3rd Job Advancement via the Maple Guide.	video 04:06 objective banner
+8	done	Does your 3rd Job Advancement feel different from the 2nd?\r\nEven if you feel stronger, there's always room for improvement.\r\nOf course, the 3rd Job Advancement isn't the end either... Hehehe.	video 05:53
+9	guide_ask	This time, I'll teach you about Link Skills!\r\nIf you want to see the guide, press Yes. If you're already familiar with them, press No!	video 05:54
+9	guide	A character's Link Skill can be passed on to the other characters of your account in the Link Skills window.	ours: not shown in the video
+9	no	Aha! I see you're already knowledgeable about Link Skills!\r\nLet's move on right away.	video 05:59 (the second sentence is partly unreadable)
+9	done	Each Job has a unique Link Skill, so make sure you make characters of different Jobs and train them up!	video 06:00 (one word unreadable)
+10	offer	What say we start right away?\r\n#b* Upon accepting, multiple monsters will spawn.#k	video 06:01
+10	remind	Reach Lv. 100 by defeating the summoned enemies.	video 06:04 objective banner
+11	say	Don't you think you'll feel complete after your 4th Job Advancement? It's like a fresh start!	video 06:31
+11	say	Now it's time to complete your 4th Job Advancement!\r\nYou should be quite familiar with the Maple Guide by now, right?	video 06:32
+11	say	You can always leave the hat by clicking the Exit button at the top right, then open the Maple Guide (F1) and proceed to the Job Advancement quest.	video 06:33
+11	say	After you finish your Job Advancement, head to the Event List and press Tera Blink to return here!	video 06:34
+11	remind	Come back after completing the 4th Job Advancement via the Maple Guide.	ours: not shown in the video
+12	guide_ask	Before we begin, do you want to see the mission guide I prepared for you?\r\nIf you select No, you'll proceed with the mission right away!	video 07:14
+12	guide	Open Decorations from the menu, press Beauty Salon, pick a slot and save your look.	ours: not shown in the video
+12	no	Aha! I see you're already knowledgeable about the Beauty Salon!\r\nGo ahead and proceed with the next mission right away.	video 07:16
+12	remind	You haven't saved a look in the Beauty Salon yet.	ours: not shown in the video
+13	say	Next up are some missions to make you more powerful! Let's dive right in.	video 07:17 (end of the line unreadable)
+13	guide_ask	Before we begin, do you want to see the mission guide I prepared for you?\r\nIf you select No, you'll proceed with the mission right away!	video 07:18
+13	guide	Open the Equipment Enhancement window, choose Scroll, and use scrolls on Spiegelmann's Ordinary Necklace until it has no upgrade slots left. It takes no Spell Traces.	ours: not shown in the video
+13	remind	Spiegelmann's Ordinary Necklace still has upgrade slots left. Use scrolls on all of them.	ours: not shown in the video
+14	guide_ask	Before we begin, do you want to see the mission guide I prepared for you?\r\nIf you select No, you'll proceed with the mission right away!	video 07:25
+14	guide	Enhance Spiegelmann's Ordinary Necklace to Star Force 8-Star.	video 07:34 objective banner
+14	no	Aha! I see you're already knowledgeable about Star Force!\r\nGo ahead and proceed with the next mission right away, then.	video 07:32
+14	remind	Looks like you haven't reached 8 stars yet. Try enhancing the Spiegelmann's Ordinary Necklace to 8 stars via the Equipment Enhancement UI.\r\nPlease equip the Spiegelmann's Ordinary Necklace, then talk to me again.	video 07:36 and 07:27
+14	done	You've reached 8-star Star Force! How d'ya like them apples? Er, stars?	video 08:09
+15	guide_ask	Before we begin, do you want to see the mission guide I prepared for you?\r\nIf you select No, you'll proceed with the mission right away!	video 08:10
+15	guide	Transfer the Star Force Enhancements on Spiegelmann's Ordinary Necklace to Spiegelmann's Sparkling Necklace.\r\nSelect Spiegelmann's Ordinary Necklace as the extraction target and Spiegelmann's Sparkling Necklace as the transfer target.	video 08:16 objective banner
+15	no	Aha! I see you're already knowledgeable about Equipment Transfers!\r\nGo ahead and proceed with the next mission right away, then.	video 08:12
+15	remind	You haven't done the Equipment Transfer yet.	ours: not shown in the video
+15	done	But keep an eye on the item level too! If the extraction item is Lv. 119 or below, you can transfer stats to items that are 1-20 levels higher.	video 08:30 (the lines around it unreadable)
+16	say	In your travels, have you ever beheld giant monsters?\r\nOnes far larger and more imposing than others?	video 08:33
+16	offer	How would you like to face down an Elite Monster right now? It'll appear as you defeat the monsters I summon for you!\r\n#b* Upon accepting, multiple monsters will spawn.#k	video 08:34
+16	remind	Defeat the summoned Elite Monster.	video 08:36 objective banner
+17	guide_ask	This time, I'll teach you about Hyper Stats!\r\nIf you want to see the guide, press Yes. If you already know Hyper Stats well enough that you don't need a guide, press No!	video 08:55
+17	guide	You're Lv. 140 already! Amaz-tastic! At Lv. 140, you unlock Hyper Stats.	video 08:55
+17	guide	Do be aware that it costs 2 million Mesos to swap between presets.	video 08:57
+18	guide_ask	Before we begin, do you want to see the mission guide I prepared for you?\r\nIf you select No, you'll proceed with the mission right away!	video 09:00
+18	guide	Level up a newly unlocked skill in the Active Skill tab.	video 09:02 objective banner
+18	no	Aha! I see you're already knowledgeable about Hyper Skills!\r\nGo ahead and proceed with the next mission right away.	video 09:01
+18	remind	I see that you have unused skill points for Active Hyper Skills.\r\nGo ahead and learn all the ones you can learn at your current level!	video 09:03
+19	offer	So, are you ready to take on an Elite Boss? It'll appear as you defeat the monsters I summon for you!\r\n#b* Upon accepting, multiple monsters will spawn.#k	video 09:33
+19	remind	Defeat the summoned Elite Boss.	video 09:35 objective banner
+19	done	I do so look forward to seeing how much you'll grow in the future.	video 10:50
+20	offer	Now, then... Are you ready to leave this place, and begin your true journey?	video 10:50
+20	remind	Is the door locked tight? Try talking to me! I think I can help you.	video 11:02

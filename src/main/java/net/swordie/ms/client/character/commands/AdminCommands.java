@@ -14,6 +14,9 @@ import net.swordie.ms.client.character.ArcaneRiverSkipModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.client.character.ZeroWeaponModule;
+import net.swordie.ms.events.Events;
+import net.swordie.ms.client.character.BossUiEntry;
+import net.swordie.ms.handlers.item.InventoryHandler;
 import net.swordie.ms.handlers.item.ItemHandlerModule;
 import net.swordie.ms.client.character.JobPathModule;
 import net.swordie.ms.client.character.HeroicMonsterCollectionCatalog;
@@ -87,6 +90,7 @@ import java.util.stream.Collectors;
 import net.swordie.ms.client.jobs.adventurer.Kinesis;
 import net.swordie.ms.client.jobs.shine.SiaAstelle;
 import net.swordie.ms.client.jobs.anima.Ren;
+import net.swordie.ms.client.guild.result.GuildResult;
 
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
 import static net.swordie.ms.enums.AccountType.*;
@@ -247,8 +251,8 @@ public class AdminCommands {
         public static void execute(Char chr, String[] args) {
             if (args.length > 1 && "leave".equalsIgnoreCase(args[1])) {
                 HyperBlink.leave(chr);
-            } else {
-                HyperBlink.enter(chr);
+            } else if (!HyperBlink.enter(chr)) {
+                chr.chatMessage("A run governs the hat here: only its Hyper Burning MAX character can enter.");
             }
         }
     }
@@ -1072,7 +1076,7 @@ public class AdminCommands {
             chr.jumpToLevel(Integer.parseInt(args[1]));
             if (chr.getLevel() > old) {
                 // a real level-up's hooks: Burning gifts, Challenger missions and their coins, Beyond steps
-                net.swordie.ms.events.Events.onLevelUp(chr, old, chr.getLevel(), false);
+                Events.onLevelUp(chr, old, chr.getLevel(), false);
             }
         }
     }
@@ -1623,7 +1627,7 @@ public class AdminCommands {
                 }
                 // not isPsd/isPassiveSkill: v271 marks attacks linked to a passive (Raging Blow) that way
                 if (s.getCurrentLevel() <= 0 || si == null || si.isInvisible() || si.getHyper() == 1
-                        || !FuncKeyRules.isAllowed(1, s.getSkillId())
+                        || !FuncKeyRules.isAllowed(FuncKeyRules.TYPE_SKILL, s.getSkillId())
                         || !looksActive(si, s.getCurrentLevel())) {
                     continue;
                 }
@@ -2691,7 +2695,7 @@ public class AdminCommands {
     @Command(names = {"fp", "findportal"}, requiredType = Tester)
     public static class FP extends AdminCommand { // FindPortal
         public static void execute(Char chr, String[] args) {
-            if (args.length < 1) {
+            if (args.length < 2) {
                 chr.chatMessage(SpeakerChannel, "Invalid args. Use !findportal <id/name>");
                 return;
             }
@@ -2860,10 +2864,58 @@ public class AdminCommands {
 
         public static void execute(Char chr, String[] args) {
             if (args.length < 2) {
-                chr.chatMessage("Needs a UI id.");
+                chr.chatMessage("!openui <id or name>. Names: " + names());
                 return;
             }
-            chr.write(FieldPacket.openUI(Integer.parseInt(args[1])));
+            if (args[1].equalsIgnoreCase("boss")) {
+                // the boss window is its own packet: !openui boss [boss number in BossParty.img order, default 0]
+                BossUiEntry.open(chr, args.length > 2 ? Integer.parseInt(args[2]) : 0);
+                return;
+            }
+            Integer ui = uiId(args[1]);
+            if (ui == null) {
+                chr.chatMessage("Not a UI id or name: " + args[1] + ". Names: " + names());
+                return;
+            }
+            chr.write(FieldPacket.openUI(ui));
+        }
+
+        public static String names() {
+            return "boss [n], or any UIType name such as " + UIType.SAILING.name().toLowerCase();
+        }
+
+        /** A UI id, or a UIType constant's name (case-insensitive); null for neither. */
+        public static Integer uiId(String arg) {
+            if (Util.isNumber(arg)) {
+                return Integer.parseInt(arg);
+            }
+            for (UIType type : UIType.values()) {
+                if (type.name().equalsIgnoreCase(arg)) {
+                    return type.getVal();
+                }
+            }
+            return null;
+        }
+    }
+
+    @Command(names = {"dropitem", "dropinv"}, requiredType = Tester)
+    public static class DropItem extends AdminCommand {
+
+        public static void execute(Char chr, String[] args) {
+            if (args.length < 2 || !Util.isNumber(args[1])) {
+                chr.chatMessage("!dropitem <item id> [quantity]: drops it from your inventory at your feet, like dragging it out.");
+                return;
+            }
+            int itemId = Integer.parseInt(args[1]);
+            int quantity = args.length > 2 && Util.isNumber(args[2]) ? Integer.parseInt(args[2]) : 1;
+            for (InvType type : new InvType[]{InvType.EQUIP, InvType.CONSUME, InvType.INSTALL, InvType.ETC, InvType.CASH}) {
+                Item item = chr.getInventoryByType(type).getItemByItemID(itemId);
+                if (item != null) {
+                    InventoryHandler.moveSlot(chr, type, (short) item.getBagIndex(), (short) 0, quantity);
+                    return;
+                }
+            }
+            chr.chatMessage("You have no item " + itemId + " to drop.");
         }
     }
 
@@ -3349,7 +3401,7 @@ public class AdminCommands {
             if (args.length > 4) {
                 guild.setNoblesseSp(Integer.parseInt(args[4]));
                 chr.write(WvsContext.guildResult(
-                        net.swordie.ms.client.guild.result.GuildResult.battleSkillOpen(guild)));
+                        GuildResult.battleSkillOpen(guild)));
             }
             guild.syncLevelSkills(true);
             guild.updateToMembers();
@@ -4031,7 +4083,7 @@ public class AdminCommands {
                     boolean in = kind.equals("login");
                     gm.setOnline(in);
                     guild.broadcast(WvsContext.guildResult(
-                            net.swordie.ms.client.guild.result.GuildResult.notifyLoginOrLogout(guild, gm, in, true)));
+                            GuildResult.notifyLoginOrLogout(guild, gm, in, true)));
                     chr.chatMessage(target.getName() + (in ? " shown online." : " shown offline."));
                 }
                 case "leave" -> {
@@ -4039,7 +4091,7 @@ public class AdminCommands {
                         chr.chatMessage(target.getName() + " is not in your guild.");
                         return;
                     }
-                    guild.broadcast(WvsContext.guildResult(net.swordie.ms.client.guild.result.GuildResult
+                    guild.broadcast(WvsContext.guildResult(GuildResult
                             .leaveGuild(guild, gm.getCharID(), gm.getName(), true)));
                     guild.removeMember(gm);
                     target.setGuild(null);

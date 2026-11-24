@@ -1192,7 +1192,7 @@ public class Adele extends Job {
         chr.addItemToInventory(item);
         chr.addSkill(LEVITATION, 0, 1);
 
-        chr.getAvatarData().getAvatarLook().setEarStyle(EarStyle.Flora);
+        chr.getAvatarData().getAvatarLook().setEarStyle(EarStyle.Flora2);
     }
 
     /** The tutorial's first map (The Void). */
@@ -1208,7 +1208,7 @@ public class Adele extends Job {
         chr.getAvatarData().getCharacterStat().setPosMap(TUTORIAL_MAP);
         chr.addItemToInventory(ItemData.getItemDeepCopy(TRACE_BLADEBINDER));
         chr.addSkill(LEVITATION, 0, 1);
-        chr.getAvatarData().getAvatarLook().setEarStyle(EarStyle.Flora);
+        chr.getAvatarData().getAvatarLook().setEarStyle(EarStyle.Flora2);
         return true;
     }
 

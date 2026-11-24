@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.character.events.TeraBlinkRun;
 import net.swordie.ms.client.character.avatar.AvatarLook;
 import net.swordie.ms.client.character.info.ZeroInfo;
 import net.swordie.ms.client.character.items.DressUpInfo;
@@ -357,6 +358,9 @@ public final class BeautyModule {
             return;
         }
         ALBUM_DAO.save(album);
+        if (TeraBlinkRun.governing(chr).isPresent()) {
+            HyperBlink.meet(chr, HyperBlink.LOOK_QUEST, HyperBlink.LOOK_KEY);
+        }
         chr.write(BeautyAlbumPacket.saved(type, slot, look));
     }
 

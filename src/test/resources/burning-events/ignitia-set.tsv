@@ -1,0 +1,24 @@
+# Ignitia Set Effect (Nexon news 41132, June 17 2026), one row per stat. key = the Etc.wz
+# GL_ItemBurningChallenge.img/data/itemBurningChallenge/effectInfo key the client shows that stat with.
+pieces	key	value	manifest
+1	incPADMAD	30	I-60
+1	incIMDR	10	I-60
+2	incPADMAD	30	I-60
+2	incAllStat	20	I-60
+2	incBDR	10	I-60
+3	incPADMAD	20	I-60
+3	incPDD	200	I-60
+3	incIMDR	10	I-60
+4	incPADMAD	30	I-60
+4	incMHPMMP	2000	I-60
+4	incBDR	10	I-60
+5	incPADMAD	30	I-60
+5	incAllStat	20	I-60
+5	incIMDR	10	I-60
+6	incPADMAD	30	I-60
+6	incRMHPMMP	30	I-60
+6	incBDR	10	I-60
+7	incPADMAD	30	I-60
+7	incCDAM	5	I-60
+8	incPADMAD	20	I-60
+8	incBDR	10	I-60

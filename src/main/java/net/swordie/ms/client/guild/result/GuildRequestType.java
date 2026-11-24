@@ -74,6 +74,11 @@ public enum GuildRequestType {
         return -1;
     }
 
+    /**
+     * v272 1: int n, n x int charId (the account's characters, e.g. 294, 298, 532), sent when the Attendance window
+     * opens. No GMS log holds it (2234 Channel 1 has every guild request GMS sent), so nothing is answered.
+     */
+    public static final int V272_CHARACTER_LIST = 1;
     /** v272 9 (0x1434e5a30): int guildId, then the accept list of type 7. */
     public static final int V272_ACCEPT_WITH_GUILD = 9;
     /** v272 10 (0x1434e5c70): int guildId, int charId: a named character of the account quits. */
@@ -89,8 +94,7 @@ public enum GuildRequestType {
      * accept 7 and reject 8 (0x1419e3c00, the requests window), quit 12 (no body, 0x1434e5c70, GMS log before a World
      * Leap) and kick 13 (0x14386c590, "Expel '%s'") for v271 8 and 9, member grade 16 and the rank, mark and notice
      * block 18-23 four lower, 30-39 one higher (reset 30, change master 31, guild by id 32, load 33, invite 34,
-     * check-in 35, notice read 38 in GMS logs), 40-54 two higher (search 45), rename close 97. Not paired yet: 1 (a
-     * list of ids), 11, 24, 25, 94 and 144.
+     * check-in 35, notice read 38 in GMS logs), 40-54 two higher (search 45), rename close 97. Not paired yet: 11, 24, 25, 94 and 144.
      */
     public static int v271FromV272(int t) {
         if (t >= 2 && t <= 5 || t == 7 || t == 8) return t - 1;
