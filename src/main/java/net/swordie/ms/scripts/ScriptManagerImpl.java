@@ -1692,9 +1692,15 @@ public class ScriptManagerImpl implements ScriptManager {
     @Override
     public void jobAdvance(short jobID) {
         // gives the advancement's SP. GMS: no AP at the 1st or 2nd job; 3rd/4th keep the +5 (unverified)
-        if (advanceJob(jobID) && net.swordie.ms.constants.JobConstants.getAdvancementTier(jobID) >= 3) {
+        boolean advanced = advanceJob(jobID);
+        if (advanced && net.swordie.ms.constants.JobConstants.getAdvancementTier(jobID) >= 3) {
             addAP(5);
             net.swordie.ms.client.character.AutoAbilityModule.onLevelUp(getChr()); // with the toggle on, spent at once
+        }
+        if (advanced) {
+            // a medal whose level was reached before this job (Cygnus Advanced Knight at 60 before 3rd job) was only
+            // checked at level up, so it never came
+            net.swordie.ms.client.character.JobMedalModule.check(getChr());
         }
     }
 
