@@ -127,7 +127,10 @@ public class QuestNpcVisibility {
         Quest record = qm.getQuestById(recordId);
         String current = record == null ? null : record.getProperty(key);
         if (current != null && !current.isEmpty() && !("," + hideValues + ",").contains("," + current + ",")) {
-            return; // already visible (this or another visible state)
+            // already visible (this or another visible state) here, but most of these records aren't in the login's
+            // quest ex list, so the client only knows them once they're sent again
+            chr.write(WvsContext.message(MessagePacket.questRecordExMessage(record)));
+            return;
         }
         if (record == null) {
             record = QuestData.createQuestFromId(recordId);
@@ -144,6 +147,8 @@ public class QuestNpcVisibility {
         Quest record = qm.getQuestById(recordId);
         String current = record == null ? null : record.getCustomQrValue();
         if (current != null && !current.isEmpty() && !("," + hideValues + ",").contains("," + current + ",")) {
+            chr.write(WvsContext.message(MessagePacket.questRecordMessage(record)));
+            chr.write(WvsContext.message(MessagePacket.questRecordExMessage(record)));
             return;
         }
         if (record == null) {
