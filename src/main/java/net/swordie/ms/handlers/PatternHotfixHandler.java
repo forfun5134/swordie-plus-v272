@@ -156,6 +156,16 @@ public class PatternHotfixHandler {
 
     private static volatile long nextLoadTry;
 
+    /** At server start: read on the first field entry otherwise, which then took 0.6 to 1.8 s. */
+    public static void preload() {
+        String path = net.swordie.ms.ServerSettings.getString("test.patternFile", "").trim();
+        if (!path.isEmpty()) {
+            synchronized (PatternHotfixHandler.class) {
+                load(path);
+            }
+        }
+    }
+
     /** The patterns the blob in test.patternFile has for this category and difficulty (empty: none, or no blob). */
     public static List<PatternInfo> patterns(int category, int difficulty) {
         String path = net.swordie.ms.ServerSettings.getString("test.patternFile", "").trim();
