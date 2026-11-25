@@ -166,7 +166,7 @@ public class UltimaReportTest {
 
         UltimaReport.claimStep(chr, 36);
 
-        gifts.verify(() -> EventGifts.give(eq(chr), eq(2637168), eq(50), contains("step 36")));
+        gifts.verify(() -> EventGifts.give(eq(chr), eq(2831743), eq(50), contains("step 36")));
         assertEquals("2", get(chr, LADDER_2, "36"));
         assertEquals("", get(chr, LADDER, "36"));
     }
@@ -452,5 +452,21 @@ public class UltimaReportTest {
         assertEquals(UltimaReport.PASS_COST, chr.getNX());
         assertEquals("5", get(chr, DEFENCE_PASS, "wPass"));
         assertEquals(UltimaTraining.KILLS_PER_WEEK, UltimaTraining.kills(chr));
+    }
+
+    /**
+     * A character that started the story and stopped has 103101 in progress, and then the Event List shows neither
+     * 4/0 (needs not-started) nor 4/1..4/5 (need completed), so the whole group disappears. Login finishes it.
+     */
+    @Test
+    public void aHalfFinishedStoryIsCompletedAtLogin() {
+        Char chr = player();
+        chr.getQuestManager().getQuests().put(UltimaEvent.STORY_QUEST,
+                new Quest(UltimaEvent.STORY_QUEST, QuestStatus.Started));
+
+        UltimaEvent.sync(chr);
+
+        assertEquals(QuestStatus.Completed,
+                chr.getQuestManager().getQuestById(UltimaEvent.STORY_QUEST).getStatus());
     }
 }

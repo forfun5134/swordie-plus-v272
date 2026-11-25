@@ -1,7 +1,9 @@
 package net.swordie.ms.client.character.ultima;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.connection.packet.field.FieldPacket;
+import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.util.ResetClock;
 import net.swordie.ms.world.eventlist.EventList;
 
@@ -84,6 +86,7 @@ public final class UltimaEvent {
         if (chr.getQuestManager() == null || chr.getScriptManager() == null) {
             return;
         }
+        finishStoryIfStuck(chr);
         UltimaReport.checkIn(chr);
         for (int record : RECORDS) {
             resend(chr, record);
@@ -91,6 +94,17 @@ public final class UltimaEvent {
         UltimaArchive.sync(chr);
         UltimaTraining.sync(chr);
         ShadowBounties.sync(chr);
+    }
+
+    /**
+     * The Event List hides the whole Operation Ultima group when 103101 is neither not-started (4/0) nor completed
+     * (4/1..4/5), so a half-finished story leaves no entry at all. A character that started it and stopped heals here.
+     */
+    private static void finishStoryIfStuck(Char chr) {
+        Quest story = chr.getQuestManager().getQuestById(STORY_QUEST);
+        if (story != null && story.getStatus() == QuestStatus.Started) {
+            chr.getQuestManager().completeQuestSilently(STORY_QUEST);
+        }
     }
 
     /** @return whether this character finished the Operation Ultima story quest, which shows the sub-entries */

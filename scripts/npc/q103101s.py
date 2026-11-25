@@ -17,7 +17,7 @@ sm.sendSay("All of the #r#eOperation Ultima#n#k events will be started at once.\
 
 # GMS shows "Quest complete! [Operation Ultima] Start." here; the completed quest is what hides the 4/0 entry
 # and makes the sub-events (4/1, 4/2, ...) appear.
-sm.completeQuest(103101)
+sm.completeQuestNoCheck(103101)
 
 sm.openUI(1794)
 sm.openUI(1795)
