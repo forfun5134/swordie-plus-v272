@@ -1,5 +1,6 @@
 package net.swordie.ms.connection.packet;
 
+import net.swordie.ms.client.character.ItemCollectionModule;
 import net.swordie.ms.client.character.items.ItemCoolTimes;
 import net.swordie.ms.client.character.hexa.HexaSkill;
 import net.swordie.ms.client.character.Char;
@@ -58,6 +59,7 @@ public final class GoldenBuilders {
             Map.entry("screenMessage", a -> WvsContext.screenMessage(str(a, 0))),
             Map.entry("noticeMsg", a -> UserLocal.noticeMsg(str(a, 0), flag(a, 1), flag(a, 2))),
             Map.entry("setMaplePoints", a -> WvsContext.setMaplePoints(num(a, 0))),
+            Map.entry("itemCollectionList", a -> ItemCollectionModule.listPacket()),
             Map.entry("loginAccountId", a -> Login.loginAccountId(num(a, 0))),
             Map.entry("securityPacketCodeAttach", a -> Login.sendSecurityCodePacketAttach()),
             Map.entry("monsterBookSetCard", a -> WvsContext.monsterBookSetCard(num(a, 0))),
@@ -98,7 +100,7 @@ public final class GoldenBuilders {
             Map.entry("mobPatternQueue", a -> mobPatternQueue(num(a, 0), num(a, 1))),
             Map.entry("mobPercentAndMax", a -> MobPool.percentAndMax(num(a, 0), num(a, 1), num(a, 2))),
             Map.entry("mobHpIndicator", a -> MobPool.hpIndicator(num(a, 0), num(a, 1))),
-            Map.entry("loginTagStateInit", a -> MapLoadable.loginTagStateInit()),
+            Map.entry("eventTagStateInit", a -> MapLoadable.eventTagStateInit()),
             Map.entry("protectedTickReply", a -> new OutPacket(OutHeader.PROTECTED_TICK_REPLY)),
             Map.entry("itemUseUnlock", a -> UserLocal.itemUseUnlock()),
             Map.entry("bonusExpRateCleared", a -> WvsContext.bonusExpRateCleared(num(a, 0), flag(a, 1))),

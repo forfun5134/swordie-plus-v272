@@ -20,6 +20,20 @@ public final class GameDataAssume {
         Assume.assumeTrue("no skills.dat in " + ServerConstants.DAT_DIR, Files.isRegularFile(Path.of(ServerConstants.DAT_DIR, "skills.dat")));
     }
 
+    /** Skips a test that builds its field from fields.dat, which the full-dats build doesn't make (it comes from the DB build). */
+    public static void fields() {
+        dat("fields.dat");
+    }
+
+    /** Skips a test that reads mobs.dat, which the full-dats build doesn't make (it comes from the DB build). */
+    public static void mobs() {
+        dat("mobs.dat");
+    }
+
+    private static void dat(String name) {
+        Assume.assumeTrue("no " + name + " in " + ServerConstants.DAT_DIR, Files.isRegularFile(Path.of(ServerConstants.DAT_DIR, name)));
+    }
+
     /** Skips a test that reads the generated item, skill and V Matrix data when the dat folder (SWORDIE_DATA_DAT_DIR) lacks it. */
     public static void dats() {
         for (String dat : new String[]{"items.dat", "equips.dat", "skills.dat", "vcore_data.dat"}) {

@@ -36,4 +36,15 @@ public class MonsterCollectionAlreadyClaimedTest {
         Assert.assertEquals(1, sent.get());
         verify(chr).write(any(OutPacket.class));
     }
+
+    @Test
+    public void aGroupOrPageTheServerHasClaimedAlsoResendsItsRecord() {
+        Char chr = mock(Char.class);
+        AtomicInteger sent = new AtomicInteger();
+
+        UserHandler.answerAlreadyClaimed(chr, sent::incrementAndGet);
+
+        Assert.assertEquals(1, sent.get());
+        verify(chr).write(any(OutPacket.class));
+    }
 }

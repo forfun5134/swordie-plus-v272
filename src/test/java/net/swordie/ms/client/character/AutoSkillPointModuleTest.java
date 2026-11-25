@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.character.skills.Skill;
+import net.swordie.ms.client.jobs.shine.SiaAstelle;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.constants.JobConstants;
@@ -277,6 +278,7 @@ public class AutoSkillPointModuleTest {
 
     @Test
     public void lv140GetsTheFirstHyperActiveAndPassive() {
+        GameDataAssume.wz(); // the Hyper Skills open at their Skill.wz reqLev
         Char chr = lethe(19212, 141);
         changePoint = 0x14;
         AutoSkillPointModule.onLevelUp(chr);
@@ -288,6 +290,7 @@ public class AutoSkillPointModuleTest {
 
     @Test
     public void lv190GetsTheLastHyperActiveAndPassive() {
+        GameDataAssume.wz(); // the Hyper Skills open at their Skill.wz reqLev
         Char chr = lethe(19212, 191);
         for (int id : new int[]{192120031, 192120034, 192120037, 192120038, 192121042, 192121043}) {
             learn(chr, id, 1);
@@ -599,5 +602,42 @@ public class AutoSkillPointModuleTest {
             }
         }
         return lines;
+    }
+
+    /** Empowered Ray and Enhanced Boom take no SP; auto-assign never spends on them, whatever the SP. */
+    @Test
+    public void siaAutoAssignLeavesEmpoweredRayAndEnhancedBoomAlone() {
+        Char chr = character(18212, 150, 18200, 18210, 18211, 18212);
+        learn(chr, 182110000, 10); // Skill.wz req of Stellar Enhancement II: a skill below its req takes no auto-assign SP
+        learn(chr, SiaAstelle.STELLAR_ENHANCEMENT_II, 20);
+        addSp(chr, 4, 200);
+        int before = chr.getAvatarData().getCharacterStat().getExtendSP().getSpByJobLevel((byte) 4);
+        int levelsBefore = chr.getSpSkillsForJobLevel(4).stream().mapToInt(Skill::getCurrentLevel).sum();
+        AutoSkillPointModule.onLevelUp(chr);
+        int spent = before - chr.getAvatarData().getCharacterStat().getExtendSP().getSpByJobLevel((byte) 4);
+        int levelsAfter = chr.getSpSkillsForJobLevel(4).stream().mapToInt(Skill::getCurrentLevel).sum();
+        assertEquals("every SP spent went into a skill that takes SP", levelsAfter - levelsBefore, spent);
+        int stellar = chr.getSkill(SiaAstelle.STELLAR_ENHANCEMENT_II).getCurrentLevel();
+        assertTrue("auto-assign raised Stellar Enhancement II, so the two follow it", stellar > 20);
+        assertEquals(stellar, chr.getSkill(SiaAstelle.EMPOWERED_RAY).getCurrentLevel());
+        assertEquals(stellar, chr.getSkill(SiaAstelle.ENHANCED_BOOM).getCurrentLevel());
+    }
+
+    /** Sia's fusion, wings and conch skills take the plain skill's level: SP put into them was wasted. */
+    @Test
+    public void siaSpendsNothingOnFusionAndWingsSkills() {
+        Char chr = character(18212, 260, 18200, 18210, 18211, 18212);
+        int[] noSp = {182121002, 182121004, 182121005, 182121006};
+        for (int id : noSp) {
+            assertTrue(id + " is in Sia's skills", chr.getSkill(id) != null);
+        }
+        for (int jobLevel = 1; jobLevel <= 4; jobLevel++) {
+            addSp(chr, jobLevel, 10);
+        }
+        AutoSkillPointModule.onLevelUp(chr);
+        for (int id : noSp) {
+            assertEquals(id + " got SP", 0, chr.getSkill(id).getCurrentLevel());
+        }
+        assertTrue("the plain Vega got its SP", chr.getSkill(182121003).getCurrentLevel() > 0);
     }
 }

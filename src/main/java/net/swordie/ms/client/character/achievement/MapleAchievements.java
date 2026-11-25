@@ -1592,11 +1592,11 @@ public class MapleAchievements {
             return;
         }
         ensureLoaded();
-        refresh(chr);
-        sendRecords(chr, new ArrayList<>(state(chr).keySet()));
+        // the character data block already carried every record, the insignias and the rank (GMS sends nothing
+        // more at login, 272 End Bosses 18:40 / lethe-friend 1619): a second full copy lets the client's grade
+        // check run on records it had, so only what refresh() just completed goes out
+        sendRecords(chr, refresh(chr));
         syncInsignias(chr);
-        sendInsignias(chr, null);
-        sendRank(chr);
         sendCompletions(chr);
     }
 
@@ -1846,17 +1846,21 @@ public class MapleAchievements {
         sendInsignias(chr, changed);
     }
 
-    /** The owned insignias (null = all of them), as (id, state, FT obtained). */
+    /**
+     * The owned insignias (null = all of them), as (id, state, FT obtained): state 2 only on the one Maple Crest shows,
+     * so a block read before the rows are synced (login, another account's info) has no stale or second state 2.
+     */
     private static List<Object[]> insigniaList(Char chr, Collection<Integer> ids) {
         return insigniaList(state(chr), ids);
     }
 
     static List<Object[]> insigniaList(Map<Integer, Rec> st, Collection<Integer> ids) {
         List<Object[]> out = new ArrayList<>();
+        int show = insigniaToShow(st);
         for (int id : insignias.keySet()) {
             Rec r = st.get(key(INSIGNIA_ROW, id));
             if (r != null && (ids == null || ids.contains(id))) {
-                out.add(new Object[]{id, r.status, r.time});
+                out.add(new Object[]{id, id == show ? SHOWN : OWNED, r.time});
             }
         }
         return out;

@@ -58,7 +58,7 @@ public class ChallengerBossPrereqTest {
     @Test
     public void aClassicCharacterElsewhereStillNeedsTheStoryQuest() {
         Char chr = character(WorldId.Bera, false);
-        assertEquals(HELISEUM_FINAL_BATTLE, BossPrereqModule.getMissingQuest(chr, BossCooldown.Magnus));
+        assertEquals(34330, BossPrereqModule.getMissingQuest(chr, BossCooldown.Lucid));
         assertFalse(BossUiAccess.isBypassOn(chr));
     }
 
@@ -66,7 +66,7 @@ public class ChallengerBossPrereqTest {
     public void aChallengerNeedsNoStoryQuestAtTheEntryOrInTheBossWindow() {
         GameDataAssume.wz();
         Char chr = character(WorldId.Challenger, true);
-        assertEquals(0, BossPrereqModule.getMissingQuest(chr, BossCooldown.Magnus));
+        assertEquals(0, BossPrereqModule.getMissingQuest(chr, BossCooldown.Lucid));
         assertTrue(BossUiAccess.isBypassOn(chr));
         assertTrue(BossUiAccess.getQuestsToShowCompleted(chr).contains(HELISEUM_FINAL_BATTLE));
     }

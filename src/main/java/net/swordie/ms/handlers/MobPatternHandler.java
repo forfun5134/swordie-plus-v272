@@ -93,6 +93,15 @@ public class MobPatternHandler {
     private static final boolean SUMMONS =
             net.swordie.ms.ServerSettings.getBoolean("test.patternSummons", true);
 
+    /** 4 mob object id; GMS answers the sender with the mob's HP tag and HP indicator (5 of 5 requests in the v272 logs). */
+    @Handler(op = InHeader.MOB_HP_DISPLAY_REQUEST)
+    public static void handleMobHpDisplayRequest(Char chr, InPacket inPacket) {
+        Field field = chr.getField();
+        if (field != null && field.getLifeByObjectID(inPacket.decodeInt()) instanceof Mob mob && mob.getHp() > 0) {
+            mob.sendHpDisplayTo(chr);
+        }
+    }
+
     @Handler(op = InHeader.MOB_REQUEST)
     public static void handleMobRequest(Char chr, InPacket inPacket) {
         Field field = chr.getField();

@@ -954,7 +954,7 @@ public class ItemData {
                         item.setCash(((WzProperty) infoNode.getChild("cash", 0)).getIntValue() != 0);
                         item.setPrice(((WzProperty) infoNode.getChild("price", 1)).getIntValue());
                         item.setSlotMax((((WzProperty) infoNode.getChild("slotMax", 200)).getIntValue()));
-                        if (ItemConstants.isRebirthFlame(item.getItemId())) {
+                        if (ItemConstants.isClassicRebirthFlame(item.getItemId())) {
                             item.setSlotMax(100);
                         }
 

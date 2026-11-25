@@ -7,6 +7,7 @@ import net.swordie.ms.client.character.events.TeraBlinkRun.MissionReward;
 import net.swordie.ms.constants.JobConstants.JobEnum;
 import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.loaders.DataTable;
+import net.swordie.ms.loaders.FieldData;
 import net.swordie.ms.world.events.BurningEventRun;
 import net.swordie.ms.world.events.BurningEventTestProfile;
 import net.swordie.ms.world.events.EventContext;
@@ -176,7 +177,8 @@ public class TeraBlinkProgressTest {
                 "tera.exit_field", "100000000"), Map.of(), null));
         assertEquals(15 * 60, TeraBlinkRun.entrySeconds(view));
         assertEquals(40 * 60, TeraBlinkRun.entrySeconds(shipped));
-        assertEquals(100000000, TeraBlinkRun.field(view, TeraBlinkRun.EXIT_FIELD_RULE, 1));
+        int henesys = FieldData.getFieldInfoById(100000000) != null ? 100000000 : 1;
+        assertEquals(henesys, TeraBlinkRun.field(view, TeraBlinkRun.EXIT_FIELD_RULE, 1));
         assertEquals("a map that isn't there falls back", 1, TeraBlinkRun.field(shipped.with(RunOverrides.of(
                 Map.of("tera.exit_field", "999999999"), Map.of(), null)), TeraBlinkRun.EXIT_FIELD_RULE, 1));
     }

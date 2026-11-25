@@ -238,15 +238,7 @@ public class CharEncoder {
             mask[CharacterDataDefaults.TIMED_RANK_FLAG] = 1;
         }
         outPacket.encodeArr(mask);
-
-        outPacket.encodeByte(chr.getCombatOrders());
-        for (int i = 0; i < GameConstants.MAX_PET_AMOUNT; i++) {
-            outPacket.encodeInt(PET_SKILL_READY); // pet skill cool time left (stored as deadlines)
-        }
-        outPacket.encodeByte(0); // client +5923, unknown, GMS sends 0
-        outPacket.encodeByte(0); // int list
-        outPacket.encodeInt(0); // (int, 8 bytes) list
-        outPacket.encodeByte(0); // no (8 bytes) lists
+        encodeV271Prefix(chr, outPacket);
 
         // F0
         BurningModule.syncDisplay(chr); // a run's burn shows the run's levels from the first stat block
@@ -427,7 +419,7 @@ public class CharEncoder {
             for (CharacterDataDefaults section : new CharacterDataDefaults[]{CharacterDataDefaults.NESTED_LIST, CharacterDataDefaults.GRADE_LIST, CharacterDataDefaults.SLOT_SETS}) {
                 section.write(outPacket);
             }
-            SolHecateSkins.encodeCharData(chr, outPacket); // F80 (was QUAD_LIST): the owned Sol Hecate skins
+            SolHecateSkins.encodeCharData(chr, outPacket); // F80: the owned Sol Hecate skins
             for (CharacterDataDefaults section : new CharacterDataDefaults[]{CharacterDataDefaults.EQUIP_SLOTS_9,
                     CharacterDataDefaults.SLOT_LIST_90, CharacterDataDefaults.NO_DATE_BLOCK}) {
                 section.write(outPacket);
@@ -436,6 +428,34 @@ public class CharEncoder {
         if (ServerSettings.getBoolean("test.fieldGate", false)) {
             dumpV271(chr, outPacket.getData(), start, statStart - start, statEnd - statStart);
         }
+    }
+
+    /** The reads before the first section, whatever the mask: combat orders, pet skill cool times, three lists. */
+    private static void encodeV271Prefix(Char chr, OutPacket outPacket) {
+        outPacket.encodeByte(chr.getCombatOrders());
+        for (int i = 0; i < GameConstants.MAX_PET_AMOUNT; i++) {
+            outPacket.encodeInt(PET_SKILL_READY); // pet skill cool time left (stored as deadlines)
+        }
+        outPacket.encodeByte(0); // client +5923, unknown, GMS sends 0
+        outPacket.encodeByte(0); // int list
+        outPacket.encodeInt(0); // (int, 8 bytes) list
+        outPacket.encodeByte(0); // no (8 bytes) lists
+    }
+
+    /**
+     * A CharacterData with only F80 flagged (Out 495, 272.1 0x145f6b890): the prefix, then the reads the client
+     * makes whatever the mask (0x140829e90): the two access flags, which it stores again, so they stay 1 as at login,
+     * and the (int, Str) list, then the given Sol Hecate skin rows. The client adds or updates each row by skin id.
+     */
+    public static void encodeV271SolHecateSkins(Char chr, OutPacket outPacket, List<SolHecateSkins.Entry> rows) {
+        byte[] mask = new byte[100];
+        mask[CharacterDataDefaults.SOL_HECATE_SKINS.flag()] = 1;
+        outPacket.encodeArr(mask);
+        encodeV271Prefix(chr, outPacket);
+        outPacket.encodeByte(true); // bNxRecordAccessAuth
+        outPacket.encodeByte(true); // NX records access
+        outPacket.encodeInt(0); // (int, Str) list
+        SolHecateSkins.encodeRows(outPacket, rows);
     }
 
     /**

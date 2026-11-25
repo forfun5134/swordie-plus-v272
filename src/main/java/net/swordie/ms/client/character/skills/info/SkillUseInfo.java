@@ -47,6 +47,9 @@ public class SkillUseInfo {
     // Projectile
     public int projectileItemId;
 
+    // the bytes after the skill-use list; Spirit Chains: its chain's four points (8 floats) and the bound mob's id
+    public byte[] trailer;
+
     // Rock 'N Shock (Mechanic)
     public byte rockNshockSize;
     public int[] rockNshockLifes = new int[2]; // used on last rockNshock, client encodes 2 previous rockNshocks planted in the Field.

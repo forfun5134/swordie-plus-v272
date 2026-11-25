@@ -50,6 +50,8 @@ import net.swordie.ms.client.jobs.nova.Kain;
 import net.swordie.ms.client.jobs.nova.Kaiser;
 import net.swordie.ms.client.jobs.resistance.*;
 import net.swordie.ms.client.jobs.resistance.demon.Demon;
+import net.swordie.ms.client.jobs.legend.Luminous;
+import net.swordie.ms.client.jobs.resistance.Xenon;
 import net.swordie.ms.client.jobs.resistance.demon.DemonAvenger;
 import net.swordie.ms.client.jobs.resistance.demon.DemonSlayer;
 import net.swordie.ms.client.jobs.resistance.demon.Lethe;
@@ -3513,9 +3515,17 @@ public class SkillConstants {
             case 182121044: // Capella
             case 400021148: // Sadalsuud
             case 182141002: // Shine Antares
-            case 182141005: // HEXA Algol
-            case 182141009: // HEXA Fomalhaut
+            case 182111004: // Bellatrix
+            case 182111006: // Fomalhaut
                 return skillID - 1;
+            // the SHINE versions replace the base skill on the quickslot (changeSkill), so the client keeps them on
+            // the base skill's cooldown, fused or not (Stellar II - Algol 45 s, Stellar V - Fomalhaut 30 s)
+            case 182141004: // SHINE Algol
+            case 182141005: // SHINE Algol, fusion
+                return SiaAstelle.STELLAR_ALGOL;
+            case 182141008: // SHINE Fomalhaut
+            case 182141009: // SHINE Fomalhaut, fusion
+                return SiaAstelle.STELLAR_FOMALHAUT;
             case SiaAstelle.HEXA_SHINE: // the boosted Shine pays Shine's cooldown, as the client keys it
                 return SiaAstelle.SHINE;
             case 182121005: // Vega
@@ -5178,6 +5188,24 @@ public class SkillConstants {
         return skillId;
     }
 
+    /** v272 String.wz: "Enemies hit by this will resist stuns for 90 seconds" (nine skills; Binding Darkness: bosses and regular monsters). */
+    public static boolean givesStunResist(int skillId) {
+        switch (skillId) {
+            case 12111022:
+            case Paladin.SMITE_SHIELD:
+            case 2221002:
+            case IceLightning.FREEZING_BREATH:
+            case Luminous.ARMAGEDDON:
+            case DemonSlayer.BINDING_DARKNESS:
+            case DemonAvenger.BLOOD_PRISON:
+            case Xenon.ENTANGLISH_LASH:
+            case 142121031:
+                return true;
+            default:
+                return false;
+        }
+    }
+
     public static boolean isSeparateIncapacitateSkillId(int skillId) { // Skills that have their own specific stun cooldown.
         return skillId == Zero.CRITICAL_BIND
                 || skillId == ItemSkillHandler.LUCIDS_NIGHTMARE
@@ -5569,6 +5597,44 @@ public class SkillConstants {
             case net.swordie.ms.client.jobs.shine.SiaAstelle.SADALSUUD_BURST:
             case net.swordie.ms.client.jobs.shine.SiaAstelle.TIME_BINDER:
                 return net.swordie.ms.client.jobs.shine.SiaAstelle.STELLAR_XII_SADALSUUD;
+            // Stellagram Fusion casts: the fusion id is never learned (no SP of its own), its level is the plain skill's
+            // (the client sends 0 for it, and Algol's summon then came out at level 0: no icon, no hits)
+            case SiaAstelle.STELLAR_ANTARES_FUSION:
+                return SiaAstelle.STELLAR_ANTARES;
+            case SiaAstelle.SHINE_STELLAR_ANTARES_FUSION:
+                return SiaAstelle.SHINE_STELLAR_ANTARES;
+            case SiaAstelle.STELLAR_ALGOL_FUSION:
+                return SiaAstelle.STELLAR_ALGOL;
+            case SiaAstelle.HEXA_ALGOL_FUSION:
+                return SiaAstelle.HEXA_ALGOL;
+            case SiaAstelle.STELLAR_ALCHIBA_FUSION:
+                return SiaAstelle.STELLAR_ALCHIBA;
+            case SiaAstelle.STELLAR_BELLATRIX_2:
+                return SiaAstelle.STELLAR_BELLATRIX;
+            case SiaAstelle.STELLAR_FOMALHAUT_FUSION:
+                return SiaAstelle.STELLAR_FOMALHAUT;
+            case SiaAstelle.HEXA_FOMALHAUT_FUSION:
+                return SiaAstelle.HEXA_FOMALHAUT;
+            case SiaAstelle.STELLAR_IZAR_FUSION:
+                return SiaAstelle.STELLAR_IZAR;
+            case SiaAstelle.STELLAR_VEGA_FUSION:
+                return SiaAstelle.STELLAR_VEGA;
+            case SiaAstelle.SADALMELIK_FUSION:
+                return SiaAstelle.SADALMELIK;
+            case SiaAstelle.STELLAR_CANOPUS_FUSION:
+                return SiaAstelle.STELLAR_CANOPUS;
+            case SiaAstelle.STELLAR_CAPELLA_2:
+                return SiaAstelle.STELLAR_CAPELLA;
+            case SiaAstelle.STELLAR_XI_SIRIUS_FUSION:
+                return SiaAstelle.STELLAR_XI_SIRIUS;
+            // Vega's wings and Fomalhaut's conches are what the client attacks with after the cast
+            case SiaAstelle.VEGA_WINGS:
+            case SiaAstelle.VEGA_FUSION_WINGS:
+                return SiaAstelle.STELLAR_VEGA;
+            case SiaAstelle.FOMALHAUT_CONCH:
+                return SiaAstelle.STELLAR_FOMALHAUT;
+            case SiaAstelle.HEXA_FOMALHAUT_CONCH:
+                return SiaAstelle.HEXA_FOMALHAUT;
             // no SP of their own: the client (0x140bd8860) reads them at Stellar Enhancement II's level
             case SiaAstelle.EMPOWERED_RAY:
             case SiaAstelle.ENHANCED_BOOM:

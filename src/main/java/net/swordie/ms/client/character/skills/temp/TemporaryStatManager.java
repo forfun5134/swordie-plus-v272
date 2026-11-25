@@ -1587,6 +1587,20 @@ public class TemporaryStatManager {
         return silentSet;
     }
 
+    /** The delay (ms) the next TEMPORARY_STAT_SET carries: the client holds the buff back while the cast plays. */
+    private short nextSetDelay;
+
+    public void setNextSetDelay(int millis) {
+        nextSetDelay = (short) millis;
+    }
+
+    /** The delay for the set being written; it applies to that one packet only. */
+    public short takeSetDelay() {
+        short delay = nextSetDelay;
+        nextSetDelay = 0;
+        return delay;
+    }
+
     public void sendSetStatPacket() {
         synchronized (statLock) {
             if (newStats.size() != 0) {
@@ -1604,6 +1618,7 @@ public class TemporaryStatManager {
                         getChr().write(WvsContext.statChangePoint(getChr(), getChr().nextStatChangePoint()));
                     }
                 } else {
+                    nextSetDelay = 0;
                     clearNewStats();
                 }
             }
@@ -2067,7 +2082,7 @@ public class TemporaryStatManager {
                 } else {
                     var opt = entry.getValue().get(0);
                     var endTime = opt.tStartLong + opt.tOption;
-                    if (opt.tOption > 0 && FileTime.isExpired(endTime)) {
+                    if (opt.tOption > 0 && FileTime.isExpired(endTime) && !isOwnClock(cts)) {
                         toRemove.add(cts);
                     }
                 }
@@ -2086,6 +2101,11 @@ public class TemporaryStatManager {
     private static final long MISMATCH_LOG_INTERVAL = 60_000;
     private final Map<Integer, Long> orphanSince = new ConcurrentHashMap<>();
     private final Map<Integer, Long> mismatchLogged = new ConcurrentHashMap<>();
+
+    /** A stat whose time its own code keeps (the Continuous Ring's preparation pauses in boss fights): never run out here. */
+    private static boolean isOwnClock(CharacterTemporaryStat cts) {
+        return cts == CommonItemSkillContinuous;
+    }
 
     /**
      * The client reports local stats whose time ran out (v271 In 413, client stat indices). Our own expiry goes first;
@@ -2115,7 +2135,7 @@ public class TemporaryStatManager {
             orphanSince.remove(i);
             for (CharacterTemporaryStat cts : held) {
                 for (Option o : new ArrayList<>(getOptions(cts))) {
-                    if (o.tOption < 0 || cts.isIndie() && heldSkills().contains(o.rOption)) {
+                    if (o.tOption < 0 || isOwnClock(cts) || cts.isIndie() && heldSkills().contains(o.rOption)) {
                         continue;
                     }
                     long left = o.getRemainingTime();

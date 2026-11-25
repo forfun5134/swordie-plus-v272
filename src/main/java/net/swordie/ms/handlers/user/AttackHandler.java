@@ -1,5 +1,6 @@
 package net.swordie.ms.handlers.user;
 
+import net.swordie.ms.client.character.BlueberryFarm;
 import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.events.Events;
 import net.swordie.ms.client.jobs.sengoku.Hayato;
@@ -83,6 +84,7 @@ import static net.swordie.ms.enums.ChatType.Mob;
 public class AttackHandler {
     private static final String MAGIC_WRITER = "User Magic Skill System";
     private static final int MAGIC_SKILL_HEAD_BYTES = 34;
+    private static final String VARIABLE_RECT_WRITER = "Summon Variable Rect";
 
     private static final java.util.Set<Integer> NON_TARGET_FLAME_IDS = java.util.Set.of(BlazeWizard.ORBITAL_FLAME_ATOM,
             BlazeWizard.GREATER_ORBITAL_FLAME_ATOM, BlazeWizard.GRAND_ORBITAL_FLAME_ATOM,
@@ -238,7 +240,7 @@ public class AttackHandler {
             }
 
             // MultiKill Message Popup & Exp
-            if (multiKillMessage > 2) {
+            if (multiKillMessage > 2 && !BlueberryFarm.isFarm(chr.getField())) { // none in the Blueberry Farm
                 chr.multiKillMessage(multiKillMessage, mobexp);
             }
             chr.getHologramSkills().onAttack(attackInfo);
@@ -445,29 +447,22 @@ public class AttackHandler {
             return;
         }
         ai.summon = (Summon) summonLife;
+        decodeSummonedAttack(inPacket, ai);
+        Summon.startAttackCooldown(chr, ai.skillId);
+        handleAttack(c, ai);
+    }
+
+    /** The summoned attack after the summon's object id and the int after it, up to the closing int. */
+    static void decodeSummonedAttack(InPacket inPacket, AttackInfo ai) {
         ai.updateTime = inPacket.decodeInt();
         int skillId = inPacket.decodeInt();
         ai.skillId = skillId;
         ai.sui.skillID = skillId;
         ai.summonSpecialSkillId = inPacket.decodeInt();
-        inPacket.decodeInt(); // 272: new int
-        inPacket.decodeByte();
-        inPacket.decodeByte();
-        inPacket.decodeByte();
-        int bonusCount = inPacket.decodeInt();
-        for (int i = 0; i < bonusCount; i++) {
-            inPacket.decodeInt();
-            inPacket.decodeInt();
+        if (hasRectIndex(inPacket)) {
+            inPacket.decodeInt(); // v272 (client 0x1445c8a10): the index into the skill's rect list
         }
-        // v271 (client 0x1411d34d0): the int before the string is gone; an int list follows the byte
-        inPacket.decodeString();
-        inPacket.decodeInt();
-        inPacket.decodeByte();
-        int extraCount = inPacket.decodeInt();
-        for (int i = 0; i < extraCount; i++) {
-            inPacket.decodeInt();
-        }
-
+        decodeSummonAttackWriter(inPacket);
 
         byte leftAndAction = inPacket.decodeByte();
         ai.attackActionType = (byte) (leftAndAction & 0x7F); // attackActionType 25 = ExplosionRemove
@@ -531,10 +526,38 @@ public class AttackHandler {
             parseAttackInfoPacket(inPacket, mai);
             ai.mobAttackInfo.add(mai);
         }
-        Summon.startAttackCooldown(chr, skillId);
-        // if TeslaCoil || JaguarSkill
-        // decodeInt
-        handleAttack(c, ai);
+    }
+
+    /** v272 (client 0x1413d5790) @return the name of the client's summon attack writer, sent in this block */
+    private static String decodeSummonAttackWriter(InPacket inPacket) {
+        inPacket.decodeInt();
+        inPacket.decodeByte();
+        inPacket.decodeByte();
+        inPacket.decodeByte();
+        int bonusCount = inPacket.decodeInt();
+        for (int i = 0; i < bonusCount; i++) {
+            inPacket.decodeInt();
+            inPacket.decodeInt();
+        }
+        String writer = inPacket.decodeString();
+        inPacket.decodeInt();
+        inPacket.decodeByte();
+        int extraCount = inPacket.decodeInt();
+        for (int i = 0; i < extraCount; i++) {
+            inPacket.decodeInt();
+        }
+        return writer;
+    }
+
+    /** Only the Variable Rect writer sends the rect index, an int in front of its block (Illium's Ex and Machina). */
+    private static boolean hasRectIndex(InPacket inPacket) {
+        InPacket peek = inPacket.clone();
+        try {
+            peek.decodeInt();
+            return VARIABLE_RECT_WRITER.equals(decodeSummonAttackWriter(peek));
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
 

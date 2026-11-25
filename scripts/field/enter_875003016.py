@@ -1,7 +1,9 @@
 # Xuanshan School Ruins (875003016): the ruined school and Shang Xuan's last words (65935 Scenes Unknown)
 execfile("scripts/quest/_moxuan_story.py")
 SHANG_XUAN_SPIRIT = 9401301
+SCENES_UNKNOWN = 65935
 NIGHTMARES_MADE_REAL = 65936
+SCHOOL_STATE = 65999
 XUANSHAN_SCHOOL_RUINS = 875003017
 sm.lockInGameUI(True, False)
 xiao_xiao = sm.sendNpcController(XIAO_XIAO, -2050, -10)
@@ -111,6 +113,9 @@ sm.sendDelay(5000)
 sm.blind(True, 255, 0, 0, 0, 600)
 sm.sendDelay(900)
 sm.lockInGameUI(False, True)
+for school_part in ("main", "entrance", "training", "left", "right"):
+    sm.setQuestEx(SCHOOL_STATE, school_part, "1")
+sm.completeQuest(SCENES_UNKNOWN)
 sm.giveExp(1460)
 sm.giveExp(2584)
 sm.sendNpcController(xiao_xiao3, False)

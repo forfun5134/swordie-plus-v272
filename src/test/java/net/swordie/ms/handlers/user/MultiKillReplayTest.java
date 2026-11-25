@@ -141,6 +141,8 @@ public class MultiKillReplayTest {
     public void theTenDeathsSendWhatTheRecordedReplaySent() throws Exception {
         GameDataAssume.dats();
         GameDataAssume.wz();
+        GameDataAssume.fields();
+        GameDataAssume.mobs();
         Replay run = replay(() -> {
         });
         List<String> sent = run.sent();

@@ -2,6 +2,7 @@ package net.swordie.ms.handlers;
 
 import net.swordie.ms.client.Client;
 import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.ServerSettings;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.handlers.header.InHeader;
 import net.swordie.ms.handlers.header.OutHeader;
@@ -143,7 +144,7 @@ public class PatternHotfixHandler {
         long now = System.currentTimeMillis();
         if (patternIndex.isEmpty() && now >= nextLoadTry) {
             nextLoadTry = now + 10_000;
-            String path = net.swordie.ms.ServerSettings.getString("test.patternFile", "").trim();
+            String path = ServerSettings.getString("test.patternFile", "").trim();
             if (path.isEmpty()) {
                 return false;
             }
@@ -156,9 +157,19 @@ public class PatternHotfixHandler {
 
     private static volatile long nextLoadTry;
 
+    /** At server start: read on the first field entry otherwise, which then took 0.6 to 1.8 s. */
+    public static void preload() {
+        String path = ServerSettings.getString("test.patternFile", "").trim();
+        if (!path.isEmpty()) {
+            synchronized (PatternHotfixHandler.class) {
+                load(path);
+            }
+        }
+    }
+
     /** The patterns the blob in test.patternFile has for this category and difficulty (empty: none, or no blob). */
     public static List<PatternInfo> patterns(int category, int difficulty) {
-        String path = net.swordie.ms.ServerSettings.getString("test.patternFile", "").trim();
+        String path = ServerSettings.getString("test.patternFile", "").trim();
         if (path.isEmpty()) {
             return Collections.emptyList();
         }
@@ -173,7 +184,7 @@ public class PatternHotfixHandler {
     @Handler(op = InHeader.FIELD_ENTER_INT_NOTICE)
     public static void handlePatternVersion(Client c, InPacket inPacket) {
         int clientVersion = inPacket.getUnreadAmount() >= 4 ? inPacket.decodeInt() : 0;
-        String path = net.swordie.ms.ServerSettings.getString("test.patternFile", "").trim();
+        String path = ServerSettings.getString("test.patternFile", "").trim();
         if (path.isEmpty()) {
             return;
         }

@@ -1,7 +1,6 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.character.achievement.MapleAchievements;
-import net.swordie.ms.client.character.potential.CharacterPotentialMan;
 import net.swordie.ms.client.character.union.ChampionModule;
 import net.swordie.ms.client.character.union.UnionArtifactModule;
 import net.swordie.ms.client.character.skills.Skill;
@@ -289,14 +288,7 @@ public final class LevelUnlockModule {
         if (chr.getLevel() < INNER_ABILITY_LEVEL || playsUnlockQuests(chr)) {
             return;
         }
-        CharacterPotentialMan cpm = chr.getPotentialMan();
-        boolean added = false;
-        for (byte key = 1; key <= 3; key++) {
-            if (cpm.getPotentialByKey(key) == null) {
-                cpm.addPotential(cpm.generateRandomPotential(key));
-                added = true;
-            }
-        }
+        boolean added = chr.getPotentialMan().addStartingLines();
         for (int q : INNER_ABILITY_QUESTS) {
             completeQuietly(chr, q);
         }

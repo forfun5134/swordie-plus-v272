@@ -70,6 +70,7 @@ public class UserStatHandler {
         int skillID = inPacket.decodeInt();
         int amount = inPacket.decodeInt();
 
+        amount = skillUpAmount(amount);
         if (amount < 1) {
             chr.dispose();
             return;
@@ -199,6 +200,15 @@ public class UserStatHandler {
         }
     }
 
+
+    /**
+     * The client sends amount 0 when levelling a skill that is one level from its max (Khali's Impulse
+     * 8 to 9: 28 61 2f 09 00 00 00 00), and 1 for the levels before it. Zero means one level; the SP and max level
+     * checks below still bound it. Negative amounts stay invalid.
+     */
+    static int skillUpAmount(int amount) {
+        return amount == 0 ? 1 : amount;
+    }
 
     /** The game data's max level: a learned skill keeps the max it had when learned, which a newer client may raise. */
     public static int spMaxLevel(Skill data, Skill learned) {

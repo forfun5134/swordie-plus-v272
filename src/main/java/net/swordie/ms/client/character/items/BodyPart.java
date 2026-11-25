@@ -235,6 +235,11 @@ public enum BodyPart {
         return val;
     }
 
+    public static boolean isZeroBetaCashSlot(int slot) {
+        int pos = Math.abs(slot);
+        return pos >= ZeroBase.getVal() && pos < ZeroEnd.getVal();
+    }
+
     public BodyPart getBetaCashBodyPart() {
         switch (this) {
             case EyeAccessory:

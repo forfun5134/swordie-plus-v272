@@ -34,21 +34,18 @@ public class EpicDungeonPacket {
     }
 
     /**
-     * ClearRewardUI / BonusRewardUI: int key, long EXP, items (int n, n x (int id, int qty)), [bonus: int NX record
-     * key], int tier 1 price, int tier 2 price, Erda tiers (int n, tier 1..n: int, items (int m, m x (int id, int extra
-     * multiple))), EXP tiers (int n, tier 1..n: int total multiplier, int m, m x (int, int)). Tier arrays are indexed
+     * ClearRewardUI / BonusRewardUI: int key, long EXP, items, [bonus: int NX record key], int tier 1 price, int tier 2
+     * price, then the EXP tiers and the item tiers. Each tier table is int n, then per tier 1..n: int value and two
+     * items lists (int m, m x (int id, int qty)). The EXP tier value is the total EXP multiplier. In the item tiers the
+     * first list multiplies a clear item's quantity and the second gives its quantity outright. Tier arrays are indexed
      * by tier (index 0 unused).
      */
     public static OutPacket rewardWindow(OutHeader header, int nxRecord, long exp, int[][] items, boolean bonus,
-                                         int[] bonusCost, int[] erdaExtra, int[] expMult) {
+                                         int[] bonusCost, int[] expMult, int[][][] expItems, int[][][] erdaItems) {
         OutPacket out = new OutPacket(header);
         out.encodeInt(nxRecord);
         out.encodeLong(exp);
-        out.encodeInt(items.length);
-        for (int[] item : items) {
-            out.encodeInt(item[0]);
-            out.encodeInt(item[1]);
-        }
+        encodeItems(out, items);
         if (bonus) {
             out.encodeInt(nxRecord);
         }
@@ -56,18 +53,24 @@ public class EpicDungeonPacket {
         out.encodeInt(bonusCost[2]);
         out.encodeInt(REWARD_TIERS);
         for (int tier = 1; tier <= REWARD_TIERS; tier++) {
-            out.encodeInt(erdaExtra[tier]);
-            out.encodeInt(items.length);
-            for (int[] item : items) {
-                out.encodeInt(item[0]);
-                out.encodeInt(erdaExtra[tier]);
-            }
+            out.encodeInt(expMult[tier]);
+            encodeItems(out, new int[0][]);
+            encodeItems(out, expItems[tier - 1]);
         }
         out.encodeInt(REWARD_TIERS);
         for (int tier = 1; tier <= REWARD_TIERS; tier++) {
-            out.encodeInt(expMult[tier]);
-            out.encodeInt(0); // no items
+            out.encodeInt(tier);
+            encodeItems(out, new int[0][]);
+            encodeItems(out, erdaItems[tier - 1]);
         }
         return out;
+    }
+
+    private static void encodeItems(OutPacket out, int[][] items) {
+        out.encodeInt(items.length);
+        for (int[] item : items) {
+            out.encodeInt(item[0]);
+            out.encodeInt(item[1]);
+        }
     }
 }

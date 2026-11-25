@@ -1,5 +1,6 @@
 package net.swordie.ms.connection.packet;
 
+import net.swordie.ms.enums.UserEffectType;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharEncoder;
 import net.swordie.ms.client.character.avatar.ItemEffectSetting;
@@ -165,12 +166,15 @@ public class UserPacket {
         return outPacket;
     }
     
+    /** The int that closes a local effect: no target. */
+    private static final int EFFECT_NO_TARGET = -1;
+
     public static OutPacket effect(Effect effect) {
         OutPacket outPacket = new OutPacket(OutHeader.EFFECT);
 
         effect.encode(outPacket);
-        if (effect.hasTrailingInt()) {
-            outPacket.encodeInt(-1);
+        if (effect.hasTrailingInt() || effect.getUserEffectType() == UserEffectType.EffectUOL) {
+            outPacket.encodeInt(EFFECT_NO_TARGET); // GMS ends the full path effect (type 38) with it too
         }
 
         return outPacket;

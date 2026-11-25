@@ -37,6 +37,7 @@ public class CharacterPotentialMan {
     public static final int PRESET_QR = 89999994; // server-only record: active Inner Ability preset
 
     private static final byte FIRST_LINE_KEY = 1;
+    private static final int STARTING_ABILITY = 70000015; // All Stats Increase
     // Each rank a line comes in covers this many of its levels, the Legendary ones ending at its Skill.wz maxLevel:
     // a maxLevel 40 line comes in every rank, a maxLevel 10 line (Attack Speed) only in Legendary.
     private static final int LEVELS_PER_RANK = 10;
@@ -169,6 +170,29 @@ public class CharacterPotentialMan {
         } else {
             chr.write(WvsContext.characterPotentialSet(chr, potential.getPreset()));
         }
+    }
+
+    /**
+     * The first Inner Ability GMS gives (quest 12396, the same lines for every character in the v272 GMS logs):
+     * All Stats +15 at Epic on line 1 and All Stats +5 at Rare on lines 2 and 3. Adds the missing lines one by one,
+     * so the client gets one preset reset per line as in GMS.
+     * @return true when a line was added
+     */
+    public boolean addStartingLines() {
+        boolean added = false;
+        for (byte key = 1; key <= 3; key++) {
+            if (getPotentialByKey(key) == null) {
+                addPotential(startingLine(getActivePreset(), key));
+                added = true;
+            }
+        }
+        return added;
+    }
+
+    public static CharacterPotential startingLine(int preset, byte key) {
+        return key == FIRST_LINE_KEY
+                ? new CharacterPotential(preset, key, STARTING_ABILITY, 15, (byte) CharPotGrade.Epic.ordinal())
+                : new CharacterPotential(preset, key, STARTING_ABILITY, 5, (byte) CharPotGrade.Rare.ordinal());
     }
 
     public void removePotential(byte key) {

@@ -1,0 +1,22 @@
+# NPC_TEMPLATE_LIST (Out 256) GMS v272 sends on entering these fields, between FORCED_STAT_RESET and SET_QUICK_MOVE_INFO:
+# the NPC templates, in its order. Every entry of a listed field in the v272 logs carried the same list; no other field got one.
+field	npcs	note
+100000000	9402374	45 of 45 entries in 12 logs, e.g. gms-1111-v272-1111-night/2026-11-11 2234 Channel 1.txt 22:37:33.356
+100000100	9330072	7 of 7 entries in 3 logs, e.g. gms-1111-v272-1111-night/2026-11-11 2356 Channel 1.txt 00:40:16.932
+101000000	9330072	1 of 1 entries in 1 logs, e.g. gms-1122-v272-hayato/Hayato ToO Quests Boss Kai.txt 09:11:16.885
+102000000	9330189,9330072	1 of 1 entries in 1 logs, e.g. gms-1111-v272-1111-night/2026-11-11 2356 Channel 1.txt 00:05:16.179
+104000000	9201152,9330072	2 of 2 entries in 2 logs, e.g. gms-1115-v272-bowmaster/2026-11-15 1355 Channel 1.txt 14:11:19.942
+105000000	9330072	1 of 1 entries in 1 logs, e.g. gms-1115-v272-bowmaster/2026-11-15 1355 Channel 1.txt 14:45:57.612
+130000200	9330072	2 of 2 entries in 1 logs, e.g. gms-1111-v272-1111-night/2026-11-11 2234 Channel 1.txt 23:22:41.160
+200000000	9330072	5 of 5 entries in 5 logs, e.g. gms-1111-v272-1111-night/2026-11-11 2234 Channel 1.txt 22:56:32.748
+211000000	9330072	1 of 1 entries in 1 logs, e.g. gms-1115-v272-bowmaster/2026-11-15 1355 Channel 1.txt 14:48:36.822
+211042300	9000453	6 of 6 entries in 3 logs, e.g. gms-1111-v272-1111-night/2026-11-11 2234 Channel 1.txt 23:25:13.789
+240000000	9330072	1 of 1 entries in 1 logs, e.g. gms-1111-v272-1111-night/2026-11-11 2356 Channel 1.txt 00:06:44.039
+261000000	9330072	2 of 2 entries in 1 logs, e.g. gms-1111-v272-1111-night/2026-11-11 2234 Channel 1.txt 23:11:11.647
+261020000	9000068	3 of 3 entries in 1 logs, e.g. gms-1111-v272-1111-night/2026-11-11 2234 Channel 1.txt 23:12:05.783
+310070000	9330072	5 of 5 entries in 4 logs, e.g. gms-1111-v272-lethe-friend/2026-11-11 1621 Channel 1 (2).txt 16:21:42.582
+400000000	9330072	6 of 6 entries in 2 logs, e.g. gms-1111-v272-1111-night/2026-11-11 2234 Channel 1.txt 23:16:15.531
+410000500	9063499,9063498,9063602,9063603,9402374	7 of 7 entries in 4 logs, e.g. gms-1112-v272-friend1112b/Lethe level 260.txt 21:07:46.688
+450001000	9330072	54 of 54 entries in 13 logs, e.g. gms-1111-v272-1111-night/2026-11-11 2356 Channel 1.txt 00:19:57.524
+910000000	9000133	2 of 2 entries in 1 logs, e.g. gms-1111-v272-1111-night/2026-11-11 2356 Channel 1.txt 00:40:19.606
+931050500	9073006	2 of 2 entries in 1 logs, e.g. gms-1111-v272-1111-night/2026-11-11 2356 Channel 1.txt 00:05:33.404

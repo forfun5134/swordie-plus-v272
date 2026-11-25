@@ -75,6 +75,7 @@ public class MobInfo {
     private int explosiveReward;
     private int charismaEXP;
     private int quanahExp;
+    private Rect frameBox;
     private int flySpeed;
     private int wp;
     private int summonEffect;
@@ -628,6 +629,18 @@ public class MobInfo {
 
     public void setQuanahExp(int quanahExp) {
         this.quanahExp = quanahExp;
+    }
+
+    /**
+     * The mob's frame box: lt/rb of stand/0 (move/0, then fly/0, when there is no stand frame box), relative to its
+     * position, as it faces left. Null when none has one (skeleton mobs).
+     */
+    public Rect getFrameBox() {
+        return frameBox;
+    }
+
+    public void setFrameBox(Rect frameBox) {
+        this.frameBox = frameBox;
     }
 
     public int getFlySpeed() {

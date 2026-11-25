@@ -500,6 +500,11 @@ public class Summon extends Life {
     }
 
     public void onAttack(int attackSkillId) {
+        onAttack(attackSkillId, 0, (byte) 0);
+    }
+
+    /** A summon skill attack the client reports (In SUMMONED_SKILL_ATTACK), with the skill that set it off */
+    public void onAttack(int attackSkillId, int triggerSkillId, byte flag) {
         Char chr = getChr();
         if (!chr.hasSkill(attackSkillId)) {
             return;
@@ -519,6 +524,10 @@ public class Summon extends Life {
                 break;
 
             default:
+                if (chr.getJobHandler() instanceof Illium illium
+                        && illium.onSummonReaction(this, attackSkillId, slv, triggerSkillId, flag)) {
+                    break;
+                }
                 chr.chatMessage(String.format("Unhandled Summon Attack: %d. Used by Summon: %d", attackSkillId, getSkillID()));
                 log.error(String.format("Unhandled Summon Attack: %d. Used by Summon: %d", attackSkillId, getSkillID()));
                 break;

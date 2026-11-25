@@ -15,7 +15,7 @@ NOTES = {
     "HEART": "#eShop#n: the Android Shop (#b@menu#k > Shops) sells the permanent hearts (Iron to Lidium) and the "
              "Electronic Heart series (14 days). A heart only works with an Android of its grade or higher.",
     "POCKET": "#eShop#n: Nave at the Henesys Market sells pocket items for 50,000 mesos; Laku in Monster Park trades "
-              "Spiegelmann's Autograph for 100 Monster Park coins. The slot opens at Charm level 30.",
+              "Spiegelmann's Autograph for 100 Monster Park coins. The slot has no usage requirement.",
     "BADGE": "#eShop#n: Laku in Monster Park has Spiegelmann's Badge Chest for 30 Monster Park coins.",
     "EMBLEM": "#eShop#n: Shiro in the Free Market sells the gold class emblems for 10,000,000 mesos.",
 }

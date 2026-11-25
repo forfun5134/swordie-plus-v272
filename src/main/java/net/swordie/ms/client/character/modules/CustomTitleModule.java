@@ -26,6 +26,11 @@ public class CustomTitleModule {
         chr.write(WvsContext.setUserCustomTitle(lookTitle.getItemId(), statTitle.getItemId(), titleName, FileTime.MAX_TIME()));
     }
 
+    public static String titleName(Char chr) {
+        var title = chr.getQuestManager().getOrCreateQuestById(QuestConstants.CUSTOM_TITLE_QUEST_ID).getProperty("Title");
+        return title == null ? "" : title;
+    }
+
     public static void updateUserCustomTitle(Char openToChr, Char customTitleChr) {
         var q = customTitleChr.getQuestManager().getOrCreateQuestById(QuestConstants.CUSTOM_TITLE_QUEST_ID);
 

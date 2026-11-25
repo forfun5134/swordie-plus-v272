@@ -1,24 +1,13 @@
 # 65928 Mission Briefing: asking the shopkeepers about the animals
 execfile("scripts/quest/_moxuan_story.py")
+TUTORIAL_TARGET_QUEST = 1951
+HEJIN_TOWN = 875001000
 line(XIAO_XIAO, "#face4#So, where should we stop by first?", True, param=BOX_CLOSEABLE)
 line(MO_XUAN, "#face1#Xiao Xiao... What was the mission assigned to you?", param=BOX_CLOSEABLE)
 line(XIAO_XIAO, "#face4#Err... Um... Animals around the village have become violent. They've been damaging businesses and attacking travelers in the countryside. I'm supposed to take care of them.", param=BOX_CLOSEABLE)
 line(MO_XUAN, "#face1#Why don't you start by asking around to learn more about the animals' whereabouts?", param=BOX_CLOSEABLE)
 if ask(XIAO_XIAO, "#face3#Oh! Good idea, Brother! Let's visit the #eshop in the middle of town#n."):
     sm.startQuest(parentID)
-    line(JU_JI, "#face0#Hello there. Oh my, aren't you students of the Xuanshan School?", True, param=BOX_CLOSEABLE)
-    line(MO_XUAN, "#face1#That's right. I'm Mo Xuan.", param=BOX_CLOSEABLE)
-    line(XIAO_XIAO, "#face3#And I'm Xiao Xiao! We heard you guys have been having some trouble with some animals lately!", param=BOX_CLOSEABLE)
-    line(JU_JI, "#face0#Oh, you don't know the half of it! The wild Moshas are usually so adorable, but they've suddenly gotten so rowdy.", param=BOX_CLOSEABLE)
-    line(HEJIN_LOCAL, "#face0#Not to mention everyone's pet rabbits turning feral all of a sudden. You'd think a bunch of little rabbits would be no problem to handle, but you'd be dead wrong!!", param=BOX_CLOSEABLE)
-    line(JU_JI, "#face0#And on top of everything else, people have been seeing Spotted Shanbeasts and Stump Spooks around lately.", param=BOX_CLOSEABLE)
-    line(HEJIN_LOCAL, "#face0#Since when do Spotted Shanbeasts show up around here?", param=BOX_CLOSEABLE)
-    line(JU_JI, "#face0#All I know is that people are seeing them. Maybe it has to do with the animals acting up or something.", param=BOX_CLOSEABLE)
-    line(MO_XUAN, "#face3#(Hmm. There were also those Stump Spooks back at the school.)", param=BOX_CLOSEABLE)
-    line(MO_XUAN, "#face3#It's certainly unusual.", param=BOX_CLOSEABLE)
-    line(JU_JI, "#face0#I don't know what we would do if those beasts made their way into town.", param=BOX_CLOSEABLE)
-    line(XIAO_XIAO, "#face4#We'll start with the Moshas and rabbits. But don't worry, we'll keep an out for those Shanbeasts, too.", param=BOX_CLOSEABLE)
-    line(HEJIN_LOCAL, "#face0#Oh, thank you both!", param=BOX_CLOSEABLE)
-    line(JU_JI, "#face0#Follow the river and you'll find them no problem.", param=BOX_CLOSEABLE)
-    line(XIAO_XIAO, "#face4#I'm going to scout ahead. Catch up when you're ready, Brother!", param=BOX_CLOSEABLE)
+    sm.setQuestEx(TUTORIAL_TARGET_QUEST, "targetMapID", str(HEJIN_TOWN))
+    sm.setQuestEx(TUTORIAL_TARGET_QUEST, "questID", "0")
 sm.dispose()

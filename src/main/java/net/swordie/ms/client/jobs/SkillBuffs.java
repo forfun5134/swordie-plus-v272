@@ -247,13 +247,22 @@ public final class SkillBuffs {
     }
 
     /**
+     * Whether a summon's skill gets the buff icon: showSummonedBuffIcon, or Hero's Burning Soul Blade (both forms), which
+     * GMS gives an icon although its data has no flag.
+     */
+    static boolean showsSummonBuffIcon(SkillInfo si, int skillId) {
+        return si != null && ((si.getKeyFlags() & FuncKeyRules.SUMMON_BUFF_ICON) != 0
+                || skillId == Hero.BURNING_SOUL_BLADE || skillId == Hero.BURNING_SOUL_BLADE_STATIONARY);
+    }
+
+    /**
      * A summon whose skill has showSummonedBuffIcon gets a buff icon for its time, as GMS sends it (IndieBuffIcon,
      * value 1, the summon's skill) for the summon's own term (0: a summon that stays).
      */
     public static void giveSummonBuffIcon(Char chr, int skillId, int slv) {
         SkillInfo si = SkillData.getSkillInfoById(skillId);
         Summon summon = si == null || chr.getField() == null ? null : chr.getField().getSummonByChrAndSkillId(chr, skillId);
-        if (summon == null || (si.getKeyFlags() & FuncKeyRules.SUMMON_BUFF_ICON) == 0) {
+        if (summon == null || !showsSummonBuffIcon(si, skillId)) {
             return;
         }
         TemporaryStatManager tsm = chr.getTemporaryStatManager();

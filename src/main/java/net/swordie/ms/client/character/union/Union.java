@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character.union;
 
+import java.util.function.ToLongFunction;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.Quest;
@@ -41,6 +42,8 @@ public class Union {
     public static final int BASIC_STAT_MAX_LEVEL = 15;
     /** https://strategywiki.org/wiki/MapleStory/Maple_Union#Attacker_Union_Power */
     private static final int ATTACKER_BASE_POWER = 12500;
+    private static final int POWER_MAX_LEVEL = 300;
+    private static final int CP_POWER_OFFSET = 30000;
 
     private Account account;
 
@@ -267,20 +270,45 @@ public class Union {
     /** The Legion Raid power of the ranking members (the client's help: "based on your ranking members"). */
     public long getUnionPower(Char chr) {
         long power = 0;
-        for (Char member : liveMembers(getRankingMembers(), chr)) {
-            power += attackPower(member) + starForcePower(member);
+        for (Char member : highestPower(liveMembers(getEligibleUnionChars(), chr), Union::memberPower, getAttackerCount())) {
+            power += memberPower(member);
         }
         return power;
     }
 
-    private static long attackPower(Char member) {
-        return (long) (GameConstants.getUnionMultiplier(member.getLevel()) * Math.pow(member.getLevel(), 3)
-                + ATTACKER_BASE_POWER);
+    private static long memberPower(Char member) {
+        return memberPower(UnionMember.NORMAL_TYPE, member.getLevel(), member.getCombatPower(), member.getTotalChuc());
     }
 
-    private static long starForcePower(Char member) {
-        long chuc = member.getTotalChuc();
-        GameConstants.UnionChucMultiplier mult = GameConstants.getUnionChucMultiplier(member.getTotalChuc());
+    /**
+     * One member's Legion Power as the client works it out (0x145558350 / 0x145558790): the level term plus the Combat
+     * Power term, or the Star Force term when the Combat Power is -1. Mobile (2) and lab-like (3-5) members count 0.
+     */
+    static long memberPower(int type, int level, long cp, int chuc) {
+        if (type == UnionMember.MOBILE_TYPE || type >= 3 && type <= 5) {
+            return 0;
+        }
+        long clampedLevel = Math.min(level, POWER_MAX_LEVEL);
+        long levelTerm = (long) (Math.pow(clampedLevel, 3) * GameConstants.getUnionLevelMultiplierF32(level)
+                + ATTACKER_BASE_POWER);
+        if (cp == -1) {
+            return levelTerm + starForcePower(chuc);
+        }
+        long clampedCp = Math.min(cp, GameConstants.UNION_CP_MAX);
+        double cpMult = GameConstants.getUnionCpMultiplier(cp);
+        long cpTerm = (long) (Math.sqrt(clampedCp + CP_POWER_OFFSET) * 750.0 * cpMult + 300000.0);
+        return levelTerm + cpTerm;
+    }
+
+    /** UI.wz UIMapleUnion tooltip: "Raid Power is calculated by adding up the Legion Power of your characters with the highest Legion Power." */
+    static <T> List<T> highestPower(List<T> members, ToLongFunction<T> power, int count) {
+        var sorted = new ArrayList<>(members);
+        sorted.sort(Comparator.comparingLong(power).reversed());
+        return sorted.subList(0, Math.max(0, Math.min(count, sorted.size())));
+    }
+
+    private static long starForcePower(long chuc) {
+        GameConstants.UnionChucMultiplier mult = GameConstants.getUnionChucMultiplier((int) chuc);
         return (long) (mult.firstMulti * Math.pow(chuc, 3) + mult.secondMulti * Math.pow(chuc, 2)
                 + mult.thirdMulti * chuc + mult.fourthMulti);
     }

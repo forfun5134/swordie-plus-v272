@@ -11,6 +11,7 @@ import net.swordie.ms.world.field.instance.Instance;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Champion Trials (quests 102241, 102187-102190): the champion clears the trial boss solo within 20 minutes, which
@@ -22,6 +23,10 @@ import java.util.WeakHashMap;
 public class ChampionTrials {
 
     public static final long TIME_LIMIT_MS = 20 * 60 * 1000L;
+    /** v272 notes: Black Mage's Champion Mode clock is 20 minutes (the same as the others here). */
+    public static final long BLACK_MAGE_TIME_LIMIT_MS = 20 * 60 * 1000L;
+    /** Final Damage cut (%) per trial rank (ChampionModule.TRIAL_QUESTS): Lotus H, Verus Hilla H, Black Mage H, Seren H, Kalos N. */
+    private static final int[] DAMAGE_CUT_PERCENT = {30, 30, 25, 30, 30};
     private static final int LOTUS_HARD = BossConstants.LOTUS_HARD_P3;
     private static final int VERUS_HILLA_HARD = BossConstants.VERUS_HILLA_HARD;
     private static final int BLACK_MAGE_HARD = 8880519; // the level 275 set's last phase (280 is Extreme)
@@ -46,15 +51,67 @@ public class ChampionTrials {
         return qm.hasQuestInProgress(quest) ? rank : -1;
     }
 
+    /** The trial whose boss fight holds this field, or -1 (Hard Lotus, Hard Verus Hilla, Hard Black Mage, Hard Seren, Normal Kalos). */
+    static int trialOfField(int fieldId) {
+        if (BossConstants.getLotusV265Mode(fieldId) == 1) {
+            return 0;
+        }
+        if (fieldId == BossConstants.VERUS_HILLA_HARD_FIELD) {
+            return 1;
+        }
+        if (BossConstants.getBlackMageMode(fieldId) == 0) {
+            return 2;
+        }
+        if (BossConstants.getSerenMode(fieldId) == 1) {
+            return 3;
+        }
+        if (BossConstants.getKalosMode(fieldId) == 1) {
+            return 4;
+        }
+        return -1;
+    }
+
+    /** The clock of a trial. */
+    static long timeLimitMs(int trial) {
+        return trial == 2 ? BLACK_MAGE_TIME_LIMIT_MS : TIME_LIMIT_MS;
+    }
+
+    /** A hit after the trial's Final Damage cut, never below 1 while the hit did damage. */
+    static long cutDamage(long damage, int trial) {
+        if (damage <= 0 || trial < 0 || trial >= DAMAGE_CUT_PERCENT.length) {
+            return damage;
+        }
+        return Math.max(1, damage - damage / 100 * DAMAGE_CUT_PERCENT[trial]);
+    }
+
+    /**
+     * Mob.damage: the client computes player damage and the server applies it here, so the Champion Mode Final
+     * Damage cut goes here. Champion Mode is a solo champion with the trial running on that trial's boss maps.
+     */
+    public static long onMobDamage(Mob mob, Char attacker, long damage) {
+        if (attacker == null || damage <= 0 || mob.getField() == null || !mob.isBoss()) {
+            return damage;
+        }
+        int trial = trialOfField(mob.getField().getId());
+        if (trial < 0 || activeTrial(attacker) != trial) {
+            return damage;
+        }
+        Instance inst = attacker.getInstance();
+        if (inst == null || inst.getChars().size() != 1) {
+            return damage;
+        }
+        return cutDamage(damage, trial);
+    }
+
     private static void clear(Char chr, int trial) {
         Instance inst = chr.getInstance();
         if (inst == null || inst.getChars().size() != 1) {
             return; // solo only
         }
         Long start = starts.get(inst);
-        if (start != null && System.currentTimeMillis() - start > TIME_LIMIT_MS) {
+        if (start != null && System.currentTimeMillis() - start > timeLimitMs(trial)) {
             chr.chatMessage(ChatType.SystemNotice, String.format("Champion Trial: more than %d minutes passed, so it "
-                    + "doesn't count.", TIME_LIMIT_MS / 60000));
+                    + "doesn't count.", TimeUnit.MILLISECONDS.toMinutes(timeLimitMs(trial))));
             return;
         }
         chr.getScriptManager().setQRValue(ChampionModule.TRIAL_RECORD, "clear", "1");

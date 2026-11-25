@@ -3,8 +3,11 @@ package net.swordie.ms.client.character;
 import net.swordie.ms.client.party.Party;
 import net.swordie.ms.client.party.PartyMember;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.enums.BossCooldown;
+import net.swordie.ms.loaders.FieldData;
 import net.swordie.ms.scripts.ScriptManagerImpl;
+import net.swordie.ms.world.field.instance.Instance;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
@@ -132,19 +135,20 @@ public class BossUiEnterChecksTest {
 
     /**
      * boss, difficulty, entrance map, map entered, clock (s), clock's end map, deaths, cooldown, mode property and its
-     * value: rows that follow GMS v272's Enter, or Map.wz's waiting room where GMS has no log.
+     * value, and whether a GMS v272 log shows the waiting room's clocks (boss-ui-entries.tsv room_clocks): rows that
+     * follow GMS v272's Enter, or Map.wz's waiting room where GMS has no log.
      */
     private static final Object[][] ENTERS = {
-            {3, 2, 262030000, 262031300, 1800, 0, 15, BossCooldown.HillaHard, null, -1},
-            {10, 1, 401060000, 401060200, 1800, 0, 10, BossCooldown.Magnus, null, -1},
-            {11, 3, 270050000, 270051100, 1800, 270050000, 5, BossCooldown.PinkBeanHard, null, -1},
-            {12, 1, 271040000, 271040100, 1800, 271040000, 5, BossCooldown.Cygnus, null, -1},
-            {21, 1, 221030900, 221030910, 1800, 221030900, 5, BossCooldown.OmniCln, null, -1},
-            {28, 2, 410000670, 410030100, 600, 410000670, 8, BossCooldown.SerenHard, null, -1},
-            {31, 0, 410007025, 410030700, 600, 410007025, 0, BossCooldown.Kaling, "kalingMode", 0},
-            {31, 4, 410007025, 410031000, 600, 410007025, 0, BossCooldown.Kaling, "kalingMode", 3},
-            {35, 0, 410007019, 410031500, 600, 410007019, 0, BossCooldown.FirstAdversary, "adversaryMode", 0},
-            {35, 2, 410007019, 410031700, 600, 410007019, 0, BossCooldown.FirstAdversary, "adversaryMode", 2},
+            {3, 2, 262030000, 262031300, 1800, 0, 15, BossCooldown.HillaHard, null, -1, false},
+            {10, 1, 401060000, 401060200, 1800, 0, 10, BossCooldown.Magnus, null, -1, false},
+            {11, 3, 270050000, 270051100, 1800, 270050000, 5, BossCooldown.PinkBeanHard, null, -1, false},
+            {12, 1, 271040000, 271040100, 1800, 271040000, 5, BossCooldown.Cygnus, null, -1, false},
+            {21, 1, 221030900, 221030910, 1800, 221030900, 5, BossCooldown.OmniCln, null, -1, false},
+            {28, 2, 410000670, 410030100, 600, 410000670, 8, BossCooldown.SerenHard, null, -1, false},
+            {31, 0, 410007025, 410030700, 600, 410007025, 0, BossCooldown.Kaling, "kalingMode", 0, true},
+            {31, 4, 410007025, 410031000, 600, 410007025, 0, BossCooldown.Kaling, "kalingMode", 3, false},
+            {35, 0, 410007019, 410031500, 600, 410007019, 0, BossCooldown.FirstAdversary, "adversaryMode", 0, true},
+            {35, 2, 410007019, 410031700, 600, 410007019, 0, BossCooldown.FirstAdversary, "adversaryMode", 2, false},
     };
 
     @Test
@@ -160,7 +164,12 @@ public class BossUiEnterChecksTest {
             BossUiEntry.press(chr, (int) e[0], (int) e[1], false, new int[]{entrance, 100});
             verify(sm).checkParty((BossCooldown) e[7], 100);
             verify(sm).warpInstanceIn((int) e[3], 0, true);
-            verify(sm).setInstanceTime((int) e[4], (int) e[5]);
+            if ((boolean) e[10] && FieldConstants.isBossWaitingRoom(FieldData.getFieldInfoById((int) e[3]))) {
+                verify(sm).setNextInstanceProperty(Instance.ENTRY_CLOCK_KEY, (int) e[4]);
+                verify(sm, never()).setInstanceTime(anyInt(), anyInt());
+            } else {
+                verify(sm).setInstanceTime((int) e[4], (int) e[5]);
+            }
             if ((int) e[6] > 0) {
                 verify(chr).prepareDeathCount((int) e[6]);
             } else {

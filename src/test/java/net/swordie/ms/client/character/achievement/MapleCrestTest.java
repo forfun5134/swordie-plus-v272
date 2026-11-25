@@ -112,6 +112,27 @@ public class MapleCrestTest {
         assertEquals(GMS_INSIGNIAS, hex(out.getData()));
     }
 
+    private static String states(Map<Integer, MapleAchievements.Rec> st) {
+        StringBuilder sb = new StringBuilder();
+        for (Object[] ins : MapleAchievements.insigniaList(st, null)) {
+            sb.append(ins[0]).append('=').append(ins[1]).append(' ');
+        }
+        return sb.toString().trim();
+    }
+
+    @Test
+    public void theBlockShowsTheBestOwnedEvenBeforeTheRowsAreSynced() {
+        assertEquals("1=1 2=2", states(rows(BRONZE, BRONZE, SILVER)));
+        assertEquals("1=2 2=1", states(picked(BRONZE, BRONZE, SILVER)));
+    }
+
+    @Test
+    public void onlyOneInsigniaIsEverSentShown() {
+        Map<Integer, MapleAchievements.Rec> st = picked(GOLD, BRONZE, SILVER, GOLD);
+        st.get(BRONZE).status = SHOWN;
+        assertEquals("1=1 2=1 3=2", states(st));
+    }
+
     @Test
     public void onlyAMasterEligibleScoreWaitsForTheFirstRankingRead() {
         MapleAchievements.Ranks before = MapleAchievements.ranks;

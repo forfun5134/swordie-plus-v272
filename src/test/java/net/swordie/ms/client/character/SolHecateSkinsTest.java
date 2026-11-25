@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -104,9 +105,27 @@ public class SolHecateSkinsTest {
         assertEquals(Refusal.UNKNOWN, SolHecateSkins.checkEquip(State.parse("owned=1"), c, 99));
     }
 
+    /** The new family's row goes out in Out 495 in place of the old map reload, with the rows already owned. */
     @Test
     public void unlockingDoesNotReloadTheMap() {
-        assertFalse(SolHecateSkins.reloadsMap(SolHecateSkins.REQUEST_UNLOCK));
-        assertTrue(SolHecateSkins.reloadsMap(SolHecateSkins.REQUEST_EQUIP));
+        assertEquals(List.of(new Entry(1, 0), new Entry(6, 0)),
+                SolHecateSkins.update(State.parse("owned=1"), State.parse("owned=1,2"), catalog()));
+    }
+
+    @Test
+    public void wearingAnotherColourClearsTheOldWornRow() {
+        // the client keeps rows it isn't sent, so the colour worn before goes out again as owned
+        assertEquals(List.of(new Entry(1, 0), new Entry(6, 0), new Entry(9, 1), new Entry(8, 0)),
+                SolHecateSkins.update(State.parse("owned=1,2;equip=8"), State.parse("owned=1,2;equip=9"), catalog()));
+        assertEquals(List.of(new Entry(1, 0), new Entry(6, 0), new Entry(8, 0)),
+                SolHecateSkins.update(State.parse("owned=1,2;equip=8"), State.parse("owned=1,2;equip=0"), catalog()));
+        // a family's first colour stays listed, so its row is just updated
+        assertEquals(List.of(new Entry(1, 0), new Entry(6, 1)),
+                SolHecateSkins.update(State.parse("owned=1,2;equip=1"), State.parse("owned=1,2;equip=6"), catalog()));
+    }
+
+    @Test
+    public void wearingAnswersWithTheChatLineAndThePopUp() {
+        assertArrayEquals(new int[]{SolHecateSkins.SHOW_EQUIPPED, SolHecateSkins.SHOW_ACTIVATED}, SolHecateSkins.WEAR_MESSAGES);
     }
 }

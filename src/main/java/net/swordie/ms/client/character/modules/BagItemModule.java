@@ -4,18 +4,23 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.connection.packet.ItemOperation;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.enums.InvType;
+import net.swordie.ms.enums.InventoryOperation;
 import net.swordie.ms.enums.SpecStat;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.containerclasses.ItemInfo;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -120,5 +125,108 @@ public class BagItemModule {
 
     public static int getBagItemIdentifierByBagItemIndex(int bagItemIndex) {
         return 10000 + ((bagItemIndex + 1) * 100);
+    }
+
+    /**
+     * Sorts one opened bag by item id into its first slots (gaps close), as the tab sort does for the tab. The 272 client
+     * names the bag by its bag index (Item.getBagItemIndex, the index the bag data was sent under), not by 10000+ slot.
+     * Each change is a BagToBag move; a slot taken by another item swaps, as the client applies it.
+     */
+    public static List<ItemOperation> sortBag(Char chr, InvType invType, int bagItemIndex) {
+        return packBag(chr, invType, bagItemIndex, Comparator.comparingInt(Item::getItemId).thenComparingInt(Item::getBagIndex));
+    }
+
+    /**
+     * Consolidates one opened bag, as the tab's Gather does: partial stacks of the same item merge up to the item's
+     * slot max (position-locked items stay out), then the items close up into the first slots, keeping their order.
+     */
+    public static List<ItemOperation> gatherBag(Char chr, InvType invType, int bagItemIndex) {
+        List<ItemOperation> ops = mergeBagStacks(chr, invType, bagItemIndex);
+        ops.addAll(packBag(chr, invType, bagItemIndex, Comparator.comparingInt(Item::getBagIndex)));
+        return ops;
+    }
+
+    /**
+     * Merges partial stacks of the same item (same expiry) in one bag, filling the earlier stacks first, as
+     * Char.mergeStacks does for a tab. Each stack that changed is one UpdateBagQuantity (op 8: byte op, byte tab,
+     * short bag slot, int quantity), each stack that emptied one BagRemove (op 9: byte op, byte tab, short bag slot).
+     */
+    private static List<ItemOperation> mergeBagStacks(Char chr, InvType invType, int bagItemIndex) {
+        List<ItemOperation> ops = new ArrayList<>();
+        if (!invType.isStackable() || getBagItemOwnerByBagItemIndex(chr, invType, bagItemIndex) == null) {
+            return ops;
+        }
+        List<Item> items = getItemsByBagItemIndex(chr, invType, bagItemIndex).stream()
+                .filter(i -> !i.isPositionLocked() && invType.isStackable(i.getItemId()))
+                .sorted(Comparator.comparingInt(Item::getBagIndex))
+                .collect(Collectors.toList());
+        Map<String, Item> open = new HashMap<>();
+        Set<Item> changed = new LinkedHashSet<>();
+        List<Item> emptied = new ArrayList<>();
+        for (Item item : items) {
+            ItemInfo ii = ItemData.getItemInfoByID(item.getItemId());
+            int slotMax = ii == null || ii.getSlotMax() <= 0 ? 1 : ii.getSlotMax();
+            String key = item.getItemId() + ":" + (item.getDateExpire() == null ? "" : item.getDateExpire().toLong());
+            Item target = open.get(key);
+            if (target != null && target.getQuantity() < slotMax) {
+                int move = Math.min(slotMax - target.getQuantity(), item.getQuantity());
+                target.addQuantity(move);
+                changed.add(target);
+                if (move >= item.getQuantity()) {
+                    emptied.add(item);
+                } else {
+                    item.setQuantity(item.getQuantity() - move);
+                    changed.add(item);
+                }
+                if (target.getQuantity() >= slotMax) {
+                    open.remove(key);
+                }
+                if (!emptied.contains(item)) {
+                    open.put(key, item);
+                }
+            } else if (item.getQuantity() < slotMax) {
+                open.put(key, item);
+            }
+        }
+        for (Item item : changed) {
+            if (!emptied.contains(item)) {
+                ops.add(new ItemOperation(InventoryOperation.UpdateBagQuantity, item, (short) item.getBagIndex(), (short) -1));
+            }
+        }
+        for (Item item : emptied) {
+            short slot = (short) item.getBagIndex();
+            chr.consumeItemFull(item, true, false);
+            ops.add(new ItemOperation(InventoryOperation.BagRemove, item, slot, (short) 0));
+        }
+        return ops;
+    }
+
+    private static List<ItemOperation> packBag(Char chr, InvType invType, int bagItemIndex, Comparator<Item> order) {
+        List<ItemOperation> ops = new ArrayList<>();
+        if (getBagItemOwnerByBagItemIndex(chr, invType, bagItemIndex) == null) {
+            return ops;
+        }
+        int base = getBagItemIdentifierByBagItemIndex(bagItemIndex);
+        List<Item> items = getItemsByBagItemIndex(chr, invType, bagItemIndex).stream().sorted(order).collect(Collectors.toList());
+        for (int i = 0; i < items.size(); i++) {
+            Item item = items.get(i);
+            int target = base + 1 + i;
+            int from = item.getBagIndex();
+            if (from == target) {
+                continue;
+            }
+            Item occupant = chr.getInventoryByType(invType).getItemBySlot(target);
+            if (occupant != null) {
+                occupant.setBagIndex(from);
+            }
+            item.setBagIndex(target);
+            ItemOperation op = new ItemOperation();
+            op.type = InventoryOperation.BagToBag;
+            op.item = item;
+            op.pos = (short) from;
+            op.newPos = (short) target;
+            ops.add(op);
+        }
+        return ops;
     }
 }

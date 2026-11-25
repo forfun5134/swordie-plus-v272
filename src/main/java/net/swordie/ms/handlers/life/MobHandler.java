@@ -96,8 +96,11 @@ public class MobHandler {
 
         Life life = field.getLifeByObjectID(objectID);
         if (!(life instanceof Mob)) {
-            // a mob this client still controls but the field no longer has: remove it from the client
-            chr.write(MobPool.leaveField(objectID, net.swordie.ms.life.DeathType.EXPLODE));
+            // a mob this client still controls but the field no longer has: remove it from the client, unless it
+            // just died (its leave went out with the death, and the client moves it while the death plays)
+            if (!field.mobLeftRecently(objectID, System.currentTimeMillis())) {
+                chr.write(MobPool.leaveField(objectID, DeathType.EXPLODE));
+            }
             return;
         }
 

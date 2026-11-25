@@ -10,6 +10,7 @@ import net.swordie.ms.client.character.skills.SkillUseSource;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.connection.packet.UserPool;
+import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.enums.Stat;
@@ -79,7 +80,10 @@ public class DoubleJumpPartsTest {
     }
 
     private void learn(int skillId, int level) {
-        chr.setJobHandler(skillId == PATHFINDER_DOUBLE_JUMP ? new Pathfinder(chr) : new BowMaster(chr));
+        boolean pathfinder = skillId == PATHFINDER_DOUBLE_JUMP;
+        chr.setJobHandler(pathfinder ? new Pathfinder(chr) : new BowMaster(chr));
+        chr.getAvatarData().getCharacterStat().setJob((pathfinder ? JobConstants.JobEnum.PATHFINDER_4
+                : JobConstants.JobEnum.BOWMASTER).getJobId());
         Skill skill = SkillData.getSkillDeepCopyById(skillId);
         skill.setCurrentLevel(level);
         chr.getSkills().add(skill);

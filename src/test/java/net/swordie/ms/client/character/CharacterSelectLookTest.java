@@ -113,6 +113,21 @@ public class CharacterSelectLookTest {
     }
 
     @Test
+    public void angelicBusterShowsInTheFormSheLoggedOutIn() {
+        for (boolean dressedUp : new boolean[]{true, false}) {
+            Char chr = new Char(newAccount(), "Look", 0, 0, 6512, (short) 0, (byte) 1, (byte) 0, 21173, 37141,
+                    new int[0]);
+            chr.getAvatarData().getCharacterStat().setJob(6512);
+            BeautyAlbum album = new BeautyAlbum(0);
+            album.setDressOn(dressedUp);
+            chr.setBeautyAlbum(album);
+            chr.getAvatarData().getAvatarLook().setDressUp(!dressedUp);
+            chr.rebuildAvatarLook();
+            Assert.assertEquals(dressedUp, chr.getAvatarData().getAvatarLook().isDressUp());
+        }
+    }
+
+    @Test
     public void theSavedLookEncodesAsTheLookInGame() {
         Char chr = staleKanna();
         chr.rebuildAvatarLook();

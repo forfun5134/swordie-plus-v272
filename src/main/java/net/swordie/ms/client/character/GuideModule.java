@@ -194,11 +194,8 @@ public final class GuideModule {
                     "#b@enhance#k rerolls flames for mesos. On a weapon they can roll Boss Damage, Damage % and ATT."));
         }
         if (!pocket) {
-            int charm = GameConstants.getTraitLevel(chr.getStat(Stat.charmEXP));
             tips.add(new Tip(GEAR, "No pocket item",
-                    "Nave (Henesys Market) sells them for 50,000 mesos. The slot opens at Charm 30"
-                            + (charm < 30 ? " (yours: " + charm + "): every boss clear gives 2,000 Charm EXP, about "
-                            + "six clears." : ".")));
+                    "Nave (Henesys Market) sells them for 50,000 mesos. The slot has no usage requirement."));
         }
         List<String> small = new ArrayList<>();
         if (!badge) {

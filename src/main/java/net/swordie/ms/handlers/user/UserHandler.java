@@ -7,6 +7,7 @@ import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstan
 import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.client.character.HyperBlinkTutorial;
 import net.swordie.ms.client.character.events.ItemBurningWindow;
+import net.swordie.ms.client.character.events.LuxeSauna;
 import net.swordie.ms.eventlist.WinterCountdown;
 import net.swordie.ms.client.character.challenger.ChallengerSeason;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
@@ -112,7 +113,8 @@ public class UserHandler {
         int button = inPacket.decodeInt();
         if (BattlesimInstanceHelper.onButton(chr, ui, button) || HyperBlinkTutorial.onButton(chr, ui, button)
                 || ItemBurningWindow.onButton(chr, ui, button) || WinterCountdown.onButton(chr, ui, button)
-                || GuildBaseReturn.onButton(chr, ui, button)) {
+                || GuildBaseReturn.onButton(chr, ui, button)
+                || LuxeSauna.onButton(chr, ui, button)) {
             return;
         }
         net.swordie.ms.client.character.BurningGifts.onButton(chr, ui, button);
@@ -809,14 +811,14 @@ public class UserHandler {
                     giveCollectionReward(chr, mc, region, session, group, rewardInfo.getLeft(),
                             rewardInfo.getRight(), 0, () -> mc.sendClaimedRecord(chr, region, session));
                 } else if (mcs != null && mcs.isRewardClaimed()) {
-                    chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.AlreadyClaimedReward, null));
+                    answerAlreadyClaimed(chr, () -> mc.sendClaimedRecord(chr, region, session));
                 } else {
                     chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.CompleteCollectionBeforeClaim, null));
                 }
                 break;
             case Page:
                 if (mc.isPageClaimed(region, session)) {
-                    chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.AlreadyClaimedReward, null));
+                    answerAlreadyClaimed(chr, () -> mc.sendClaimedRecord(chr, region, session));
                 } else if (!mc.isPageComplete(region, session)) {
                     chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.CompleteCollectionBeforeClaim, null));
                 } else {
@@ -860,6 +862,16 @@ public class UserHandler {
     }
 
     /**
+     * The client asking for a reward the server has claimed means its record doesn't show the claim (one sent before
+     * a relog, or lost): the record goes first, then the answer (the checks that answer before the claim
+     * didn't resend it, so the Claim button stayed).
+     */
+    static void answerAlreadyClaimed(Char chr, Runnable sendRecord) {
+        sendRecord.run();
+        chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.AlreadyClaimedReward, null));
+    }
+
+    /**
      * Gives a Monster Collection reward once (room checked, claim written, then the item); false when not given. The
      * claim record goes before the result, as GMS sends them.
      */
@@ -882,9 +894,7 @@ public class UserHandler {
             return false;
         }
         if (!mc.claimReward(region, session, group)) {
-            // the client asking again means its record doesn't show the claim (one sent before a relog, or lost): send it
-            sendRecord.run();
-            chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.AlreadyClaimedReward, null));
+            answerAlreadyClaimed(chr, sendRecord);
             return false;
         }
         chr.addItemToInventory(item);

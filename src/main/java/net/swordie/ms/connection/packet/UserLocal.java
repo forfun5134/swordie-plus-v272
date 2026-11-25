@@ -51,6 +51,8 @@ public class UserLocal {
     // unknown fields GMS fills with a fixed value
     private static final int POPUP_SAY_TAIL_INT = 300;
     private static final int NO_VALUE = -1;
+    // GMS's stack tick answer: 0 on the first tick, later 0 or a few below 0 (-3..-31, Illium.txt 22:09:49-22:10:38); meaning unknown
+    private static final int STACK_TICK_UNKNOWN = 0;
     private static final int NO_ENTRIES = 0;
     private static final int MOBS_PER_RAND_AREA_ATTACK = 1;
     private static final short B2_BODY_TAIL_SHORT = 10;
@@ -225,6 +227,24 @@ public class UserLocal {
         outPacket.encodeInt(skillId);
         outPacket.encodeByte(true); // unknown flag
         outPacket.encodeInt(NO_VALUE); // unknown, GMS sends -1
+        return outPacket;
+    }
+
+    /** GMS's answer to a stack tick that leaves the stack open (Illium's crystal below full charge). */
+    public static OutPacket stackOverTimeSkillTickResult(int skillId) {
+        return stackOverTimeSkillTickResult(skillId, STACK_TICK_UNKNOWN);
+    }
+
+    /** The same, with the ms the client moves its next tick by (StackTickClock). */
+    public static OutPacket stackOverTimeSkillTickResult(int skillId, int correctionMs) {
+        int[] skills = {skillId};
+        OutPacket outPacket = new OutPacket(OutHeader.STACK_OVER_TIME_SKILL_TICK_RESULT);
+        outPacket.encodeByte(false);
+        outPacket.encodeByte(true);
+        outPacket.encodeInt(skills.length);
+        outPacket.encodeInt(skillId);
+        outPacket.encodeInt(correctionMs);
+        outPacket.encodeInt(NO_VALUE);
         return outPacket;
     }
 
@@ -951,6 +971,14 @@ public class UserLocal {
         OutPacket outPacket = new OutPacket(OutHeader.SET_STAND_ALONE_MODE);
 
         outPacket.encodeByte(on);
+
+        return outPacket;
+    }
+
+    public static OutPacket bossIntroSkipButton(BossIntroSkipStage stage) {
+        OutPacket outPacket = new OutPacket(OutHeader.BOSS_INTRO_SKIP_BUTTON);
+
+        outPacket.encodeInt(stage.getVal());
 
         return outPacket;
     }
@@ -1787,5 +1815,14 @@ public class UserLocal {
         out.encodeString("");
         out.encodeInt(levelCap);
         return out;
+    }
+
+    /** ILLUMINANT_CLUSTER_RESULT (272 0x1438e3de0): 4 result (0 launch, -9999 cooldown), 4 char id, S object name. */
+    public static OutPacket illuminantClusterResult(int result, int charId, String objectName) {
+        OutPacket outPacket = new OutPacket(OutHeader.ILLUMINANT_CLUSTER_RESULT);
+        outPacket.encodeInt(result);
+        outPacket.encodeInt(charId);
+        outPacket.encodeString(objectName);
+        return outPacket;
     }
 }

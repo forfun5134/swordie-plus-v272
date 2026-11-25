@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
  * <p>
  * Map flow as GMS v271 runs it: cut 874004500 (letterbox Sengoku3/screen/0) -> phase 1 on 874004550 (9601622) ->
  * cut 874004600 (screen/1) -> phase 2 on 874004650 (9601623, the boss with the rewards). The timer and deaths carry
- * over. The two phases take about the same time on GMS, so each holds half of {@link BossConstants#AKECHI_HP}.
+ * over. GMS v264 set the total to 700b; the split is inferred at 350b per phase ({@link BossConstants#AKECHI_P1_HP}, {@link BossConstants#AKECHI_P2_HP}).
  * <ul>
  *     <li>Cruel Brand: every hit a player takes adds a stack, every 5 seconds without one removes one; at 30 Mitsuhide
  *     answers with a full-map strike (100% HP) and the stacks reset.</li>
@@ -32,6 +32,7 @@ import java.util.concurrent.TimeUnit;
 public class AkechiInstanceHelper extends BossMechanicsHelper {
 
     private static final int BRAND_MAX = 30;
+    private static final int SPAWN_X = 250, SPAWN_Y = 306;
     private static final long PROVOKE_TARGET = 20_000_000_000L;
     private static final long CUT_MS = 7_000;
     private static final long SPAWN_MS = 2_000;
@@ -59,13 +60,13 @@ public class AkechiInstanceHelper extends BossMechanicsHelper {
     @Override
     protected void startMechanics() {
         cutThenFight(BossConstants.AKECHI_FIELD, "Map/EffectPL.img/Sengoku3/screen/0",
-                BossConstants.AKECHI_P1_FIELD, BossConstants.AKECHI_P1);
+                BossConstants.AKECHI_P1_FIELD, BossConstants.AKECHI_P1, BossConstants.AKECHI_P1_HP);
         every(1000, this::brandTick);
         every(60_000, this::provoke);
     }
 
     /** Letterbox on the cut map, then the fight map and its Akechi. */
-    private void cutThenFight(int cutField, String effect, int fightField, int mobId) {
+    private void cutThenFight(int cutField, String effect, int fightField, int mobId, long hp) {
         Field cut = getInstance() == null ? null : getInstance().getField(cutField);
         if (cut != null) {
             cut.broadcastPacket(FieldPacket.fieldEffect(FieldEffect.getFieldEffectFromWz(effect, 0)));
@@ -76,7 +77,7 @@ public class AkechiInstanceHelper extends BossMechanicsHelper {
             later(SPAWN_MS, () -> {
                 Field f = getField();
                 if (f != null && f.getMobs().stream().noneMatch(m -> m.getTemplateId() == mobId)) {
-                    f.spawnMob(mobId, 250, 306, false, BossConstants.AKECHI_HP / 2);
+                    f.spawnMob(mobId, SPAWN_X, SPAWN_Y, false, hp);
                 }
             });
         });
@@ -90,7 +91,7 @@ public class AkechiInstanceHelper extends BossMechanicsHelper {
                 fieldId = BossConstants.AKECHI_CUT_2;
                 getInstance().warp(BossConstants.AKECHI_CUT_2);
                 later(1_000, () -> cutThenFight(BossConstants.AKECHI_CUT_2, "Map/EffectPL.img/Sengoku3/screen/1",
-                        BossConstants.AKECHI_FIELD_2, BossConstants.AKECHI));
+                        BossConstants.AKECHI_FIELD_2, BossConstants.AKECHI, BossConstants.AKECHI_P2_HP));
             });
         }
     }

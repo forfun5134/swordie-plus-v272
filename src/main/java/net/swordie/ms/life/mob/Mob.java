@@ -1,5 +1,7 @@
 package net.swordie.ms.life.mob;
 
+import net.swordie.ms.client.character.union.ChampionTrials;
+import net.swordie.ms.client.character.BlueberryFarm;
 import net.swordie.ms.client.character.NewPlayerModule;
 import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.hexa.SixthJobQuest;
@@ -477,6 +479,7 @@ public class Mob extends Life {
         if (damageDealer != null && damageDealer.isSkipPromptProtected()) {
             return; // no damage (summons, familiars, ...) while the Arcane River skip prompt protects the player
         }
+        totalDamage = ChampionTrials.onMobDamage(this, damageDealer, totalDamage); // Champion Mode Final Damage cut
         if (getField() != null && getField().getInstance() != null && getField().getInstance().getInstanceHelper() != null) {
             totalDamage = getField().getInstance().getInstanceHelper().onMobHit(this, damageDealer, totalDamage);
             if (totalDamage <= 0) {
@@ -574,6 +577,15 @@ public class Mob extends Life {
         }
         lastHpIndicator = left;
         getField().broadcastPacket(MobPool.hpIndicator(getObjectId(), left));
+    }
+
+    /** The answer to MOB_HP_DISPLAY_REQUEST: the HP tag (when it has one) and the HP left, to this character only. */
+    public void sendHpDisplayTo(Char chr) {
+        if (getHpTagFace().hasHpTag()) {
+            chr.write(FieldPacket.fieldEffect(FieldEffect.mobHPTagFieldEffect(this)));
+        }
+        int steps = hpIndicatorSteps(getTemplateId());
+        chr.write(MobPool.hpIndicator(getObjectId(), (int) (getHp() * steps / Math.max(1, getMaxHp()))));
     }
 
     /** The boss HP tag (bosses with an hpTagColor) and the HP bar percent, as GMS sends them after every HP change. */
@@ -1178,7 +1190,7 @@ public class Mob extends Life {
         boolean heroicWorld = getField().heroicBossWorld(this) != null;
         List<Char> fighters = rewardFighters(settings, heroicWorld);
         List<DropInfo> personalRewards = fighters.isEmpty() ? Collections.emptyList()
-                : takePersonalRewards(dropInfoSet, heroicWorld);
+                : takePersonalRewards(getTemplateId(), dropInfoSet, heroicWorld);
         getField().drop(dropInfoSet, getField().getInfo().getFootholdById(fhID), getPosition(), ownerID, totalMesoRate,
                 totalDropRate, getMobInfo().getExplosiveReward() != 0, this, silent, settings);
         if (!personalRewards.isEmpty()) {
@@ -1241,11 +1253,11 @@ public class Mob extends Life {
     }
 
     /** Takes the rows each fighter gets as their own out of a kill's shared drops, at the amount each one gets. */
-    private List<DropInfo> takePersonalRewards(Set<DropInfo> dropInfoSet, boolean heroicWorld) {
+    static List<DropInfo> takePersonalRewards(int templateId, Set<DropInfo> dropInfoSet, boolean heroicWorld) {
         List<DropInfo> personal = new ArrayList<>();
         for (Iterator<DropInfo> it = dropInfoSet.iterator(); it.hasNext(); ) {
             DropInfo di = it.next();
-            int amount = di.isMoney() ? 0 : PersonalBossRewards.amountFor(getTemplateId(), di.getItemID(), heroicWorld);
+            int amount = di.isMoney() ? 0 : PersonalBossRewards.amountFor(templateId, di.getItemID(), heroicWorld);
             if (amount <= 0) {
                 continue;
             }
@@ -1478,7 +1490,7 @@ public class Mob extends Life {
 
     public void distributeExp() {
         boolean bossFightAdd = isBossFightAdd(); // no NX from a boss fight's adds
-        long exp = getForcedMobStat().getExp();
+        long exp = BlueberryFarm.killExp(this, getForcedMobStat().getExp());
         long totalDamage = getDamageDone().values().stream().mapToLong(l -> l).sum();
         Map<Party, PartyDamageInfo> damagePercPerParty = new HashMap<>();
         for (Char chr : getDamageDone().keySet()) {
@@ -1534,8 +1546,8 @@ public class Mob extends Life {
         }
 
         // 2x/3x EXP coupon (Cash tab, in its time window)
-        int couponRate = RateCoupons.getRate(chr,
-                RateCoupons.EXP);
+        int couponRate = BlueberryFarm.isFarm(getField()) ? 1 // no EXP buff effects there
+                : RateCoupons.getRate(chr, RateCoupons.EXP);
         if (couponRate > 1) {
             long couponExp = appliedExpPre * (couponRate - 1);
             eei.setItemBonusExp(Util.maxInt(couponExp));
@@ -1599,6 +1611,11 @@ public class Mob extends Life {
     private void onKilledForSystems() {
         // 5 Swordie Coins for each boss's first clear of the day
         SwordieCoinRewards.onMobKilled(this);
+        try {
+            BlueberryFarm.onMobKilled(this); // the harvest's waves and progress
+        } catch (Exception e) {
+            log.error("Blueberry Farm: kill of monster " + getTemplateId(), e);
+        }
         try {
             ChallengerMissions.onMobKilled(this);
         } catch (Exception e) {

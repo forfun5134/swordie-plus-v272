@@ -6,6 +6,7 @@ import net.swordie.ms.enums.InvType;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.db.converters.InlinedIntArrayConverter;
 import net.swordie.ms.constants.FeatureValues;
+import net.swordie.ms.connection.packet.GmsLoginTables;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.constants.ServerFeatures;
@@ -1989,6 +1990,11 @@ public class Equip extends Item {
     // Boss rewards are guaranteed to give 4 bonus stats.
     // 'settings' are the game settings of the world the equip is flamed in (its luck_boost raises the tiers).
     public void randomizeFlameStats(boolean obtained, FeatureValues settings) {
+        randomizeFlameStats(obtained ? FLAME_TYPE_ETERNAL : FLAME_TYPE_POWERFUL, settings);
+    }
+
+    /** As above for a flame of this info/createType: its tiers come from GMS's own row (GmsLoginTables.flameTierOdds). */
+    public void randomizeFlameStats(int createType, FeatureValues settings) {
         resetFlameStats();
 
         if (!ItemConstants.canEquipHaveFlame(this)) {
@@ -2015,7 +2021,7 @@ public class Equip extends Item {
                 continue;
             }
 
-            short flameTier = (short) (rollFlameTier(obtained, settings) + tierBase);
+            short flameTier = (short) (rollFlameTier(createType, settings) + tierBase);
             addFlame(flameStat, flameTier);
             exGradeOption += Math.pow(FLAME_LINE_BASE, statsApplied) * flameCode(flameStat, flameTier);
             flameApplied[stat] = true;
@@ -2175,13 +2181,15 @@ public class Equip extends Item {
         return flameLineCountOf(Util.getRandom(PERCENT - 1), FLAME_LINE_COUNT.get());
     }
 
-    private static final int[] FLAME_TIERS_POWERFUL = {20, 30, 36, 14};
-    private static final int[] FLAME_TIERS_ETERNAL = {29, 45, 25, 1};
+    /** info/createType of the Powerful flame (and the type of drops without a flame) and of the Eternal and Black ones */
+    public static final int FLAME_TYPE_POWERFUL = 6;
+    public static final int FLAME_TYPE_ETERNAL = 7;
+    private static final int FLAME_FIRST_TIER = 3;
 
-    private static int rollFlameTier(boolean eternal, FeatureValues settings) {
-        int[] odds = GameConstants.boostedOdds(eternal ? FLAME_TIERS_ETERNAL : FLAME_TIERS_POWERFUL, settings);
+    static int rollFlameTier(int createType, FeatureValues settings) {
+        int[] odds = GameConstants.boostedOdds(GmsLoginTables.flameTierOdds(createType), settings);
         int roll = Util.getRandom(99);
-        int tier = eternal ? 4 : 3;
+        int tier = FLAME_FIRST_TIER;
         for (int odd : odds) {
             if (roll < odd) {
                 return tier;

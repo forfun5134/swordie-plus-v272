@@ -15,8 +15,29 @@ import java.util.Set;
  */
 public class MapLoadable {
 
-    private static final List<String> HIDDEN_EVENT_TAGS = List.of("GLGOWEST1", "GLGOWEST2", "JPKonosuba1", "JPKonosuba2");
+    public static final List<String> HIDDEN_EVENT_TAGS = List.of("GLGOWEST1", "GLGOWEST2", "JPKonosuba1", "JPKonosuba2");
     private static final int FADE_DEFAULT = -1;
+
+    public static OutPacket tagFade(String tag, boolean visible, int durationMs) {
+        OutPacket outPacket = new OutPacket(OutHeader.FIELD_TAG_FADE);
+
+        outPacket.encodeString(tag);
+        outPacket.encodeInt(visible ? 1 : 0);
+        outPacket.encodeInt(durationMs);
+
+        return outPacket;
+    }
+
+    public static OutPacket tagGroups(List<String> first, List<String> second) {
+        OutPacket outPacket = new OutPacket(OutHeader.FIELD_TAG_GROUPS);
+
+        for (List<String> tags : List.of(first, second)) {
+            outPacket.encodeShort(tags.size());
+            tags.forEach(outPacket::encodeString);
+        }
+
+        return outPacket;
+    }
 
     public static OutPacket tagStateInit(List<String> hiddenTags) {
         OutPacket outPacket = new OutPacket(OutHeader.FIELD_TAG_STATE_INIT);
@@ -45,7 +66,7 @@ public class MapLoadable {
         return outPacket;
     }
 
-    public static OutPacket loginTagStateInit() {
+    public static OutPacket eventTagStateInit() {
         return tagStateInit(HIDDEN_EVENT_TAGS);
     }
 

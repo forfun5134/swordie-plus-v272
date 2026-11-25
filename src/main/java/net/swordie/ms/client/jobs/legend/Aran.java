@@ -15,6 +15,7 @@ import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.jobs.Job;
+import net.swordie.ms.client.jobs.common.StackTickClock;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.Effect;
 import net.swordie.ms.connection.packet.UserPacket;
@@ -52,6 +53,8 @@ public class Aran extends Job {
 
     public static final int COMBO_ABILITY = 21100019; // v265: 2nd job, the combo builds over time too
     public static final int ADVANCED_COMBO_ABILITY = 21110000;
+    /** The client asks for Combo Ability's stack every 500 ms (272 0x140732230). */
+    static final int COMBO_ABILITY_TICK_MS = 500;
     public static final int COMBAT_STEP = 20001295;
     public static final int REGAINED_MEMORY = 20000194;
     public static final int RETURN_TO_RIEN = 20001296;
@@ -130,6 +133,7 @@ public class Aran extends Job {
     private int combo;
     private int rushHits; // direct skill attacks landed during Adrenaline Rush
     private long lastDireWolfCurse = Long.MIN_VALUE;
+    private final StackTickClock comboAbilityTicks = new StackTickClock(COMBO_ABILITY_TICK_MS);
     private static final int direWolfCurseInterval = 2000;
 
 
@@ -206,6 +210,11 @@ public class Aran extends Job {
                 setComboAndBroadcast(combo + si.getValue(v, chr.getSkillLevel(COMBO_ABILITY)));
             }
         }, interval, interval, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    /** The ms Combo Ability's tick result (Out 595) moves the client's next request by. */
+    public int nextComboAbilityTick(long now) {
+        return comboAbilityTicks.next(now);
     }
 
     @Override

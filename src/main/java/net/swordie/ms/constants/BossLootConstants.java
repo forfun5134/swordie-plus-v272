@@ -240,9 +240,7 @@ public class BossLootConstants {
             Map.entry(BossConstants.MALEFIC_BASE[1] + BossConstants.MALEFIC_CHEST, 950_000_000L),
             Map.entry(BossConstants.JUPITER_BASE[0] + BossConstants.JUPITER_CHEST, 760_000_000L),
             Map.entry(BossConstants.JUPITER_BASE[1] + BossConstants.JUPITER_CHEST, 1_200_000_000L),
-            // Kai: no published price; between First Adversary and Limbo by entry level
-            Map.entry(BossConstants.KAI_BASE[0] + BossConstants.KAI_CHEST, 300_000_000L),
-            Map.entry(BossConstants.KAI_BASE[1] + BossConstants.KAI_CHEST, 640_000_000L),
+            // Kai (v272): no crystal; clears don't count toward the weekly boss limit
             Map.entry(BossConstants.GENESIS_CRUX, 500_000_000L)
     );
 

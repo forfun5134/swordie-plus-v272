@@ -7,6 +7,9 @@ GRENDEL = 1032001
 PLAYER = 0
 RETURN_MAP_RECORD = 59744
 CASE_PROGRESS = 59761
+WHERES_TUTU = 59704
+FLIER_RECORD = 59746
+FLIERS = 3
 LIBRARY_MAP = 101000003
 ELLINIA_MAP = 101000000
 LEAFRE_FOREST_MAP = 240010000
@@ -126,3 +129,15 @@ def readDiary():
 
 def readNextPage():
     return chaseMenu("Grendel the Really Old said I just have to open to the page I want to fill in... Let's inspect the next page.\r\n\r\n#b#L0#1. Read it now.#l\r\n\r\n#L1#2. Read it later.#l") == 0
+
+
+def postFlier(number):
+    if sm.hasQuest(WHERES_TUTU):
+        key = "chk%d" % number
+        if sm.getQuestEx(FLIER_RECORD, key) != "1":
+            sm.setQuestEx(FLIER_RECORD, key, "1")
+        sm.completeQuestNoRewards(FLIER_RECORD + number)
+
+
+def allFliersPosted():
+    return all(sm.getQuestEx(FLIER_RECORD, "chk%d" % number) == "1" for number in range(1, FLIERS + 1))

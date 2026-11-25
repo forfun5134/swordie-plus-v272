@@ -17,6 +17,10 @@ import java.util.List;
 import static org.junit.Assert.*;
 
 public class EventListTransportTest {
+    private boolean gateWasHold;
+    @org.junit.Before public void gateOnHold(){gateWasHold=FieldGateMode.isHold();FieldGateMode.setHold(true);}
+    @org.junit.After public void gateRestore(){FieldGateMode.setHold(gateWasHold);}
+
     @Test
     public void modernGiftListAndRefreshReachTheClientThroughTheQaFilterAndEncoder() {
         byte[] seed = {(byte) 0xBC, 0x51, 0x42, (byte) 0xF2};

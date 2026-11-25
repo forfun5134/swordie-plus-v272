@@ -6,7 +6,6 @@ import net.swordie.ms.loaders.containerclasses.MobInfo;
 import net.swordie.ms.world.field.Field;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -52,6 +51,48 @@ public final class ChangeableMobStats {
         if (s == null) {
             return false;
         }
+        apply(mob, s, level);
+        return true;
+    }
+
+    /**
+     * As {@link #scale}, but a level the table lacks takes the stats of the nearest level it has for the type (the
+     * monster still shows the given level). For types logged at few levels, such as the Blueberry Farm's.
+     *
+     * @return whether the type has any row
+     */
+    public static boolean scaleNearest(Mob mob, int level) {
+        String type = typeOf(mob);
+        Stats s = nearest(type, level);
+        if (s == null) {
+            return false;
+        }
+        apply(mob, s, level);
+        return true;
+    }
+
+    static Stats nearest(String type, int level) {
+        Stats exact = statsFor(type, level);
+        if (exact != null || type == null) {
+            return exact;
+        }
+        String prefix = type + ":";
+        Stats best = null;
+        int bestDistance = Integer.MAX_VALUE;
+        for (Map.Entry<String, Stats> e : STATS.get().entrySet()) {
+            if (!e.getKey().startsWith(prefix)) {
+                continue;
+            }
+            int distance = Math.abs(Integer.parseInt(e.getKey().substring(prefix.length())) - level);
+            if (distance < bestDistance) {
+                best = e.getValue();
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
+    private static void apply(Mob mob, Stats s, int level) {
         ForcedMobStat fms = mob.getForcedMobStat();
         fms.setLevel(level);
         fms.setMaxHP(s.hp());
@@ -67,15 +108,12 @@ public final class ChangeableMobStats {
         fms.setSpeed(s.speed());
         mob.setHp(s.hp());
         mob.setMp(s.mp());
-        return true;
     }
 
     /** A spawn point's monster takes the level of the lowest character in the map. */
     public static void onSpawn(Field field, Mob mob) {
-        List<Char> chars = field.getChars();
-        if (!chars.isEmpty()) {
-            scale(mob, chars.stream().mapToInt(Char::getLevel).min().getAsInt());
-        }
+        // the last character can leave between a size check and the read, so the minimum is taken once
+        field.getChars().stream().mapToInt(Char::getLevel).min().ifPresent(level -> scale(mob, level));
     }
 
     /** A character alone in the map gets its untouched monsters at its own level before it sees them. */

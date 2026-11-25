@@ -64,10 +64,11 @@ public class BossUiIgnoreQuestsTest {
         Char chr = character(false, HERO);
         assertFalse(BossUiAccess.isBypassOn(chr));
         assertTrue(BossPrereqModule.needsPrereqs(chr));
-        assertEquals(HELISEUM_FINAL_BATTLE, BossPrereqModule.getMissingQuest(chr, BossCooldown.Magnus));
+        assertEquals(0, BossPrereqModule.getMissingQuest(chr, BossCooldown.Magnus)); // v272: level only
         assertEquals(LUCID_QUEST, BossPrereqModule.getMissingQuest(chr, BossCooldown.LucidHard));
         assertEquals(WILL_QUEST, BossPrereqModule.getMissingQuest(chr, BossCooldown.Will));
-        assertTrue(BossUiAccess.getQuestsToShowCompleted(chr).isEmpty());
+        assertFalse(BossUiAccess.getQuestsToShowCompleted(chr).contains(LUCID_QUEST));
+        assertFalse(BossUiAccess.getQuestsToShowCompleted(chr).contains(WILL_QUEST));
     }
 
     @Test
@@ -92,8 +93,9 @@ public class BossUiIgnoreQuestsTest {
     @Test
     public void zeroNeedsItsOwnStoryOnlyWithTheSettingOff() {
         assertEquals(BossPrereqModule.ZERO_STORY,
-                BossPrereqModule.getMissingQuest(character(false, ZERO), BossCooldown.Magnus));
-        assertEquals(0, BossPrereqModule.getMissingQuest(character(true, ZERO), BossCooldown.Magnus));
+                BossPrereqModule.getMissingQuest(character(false, ZERO), BossCooldown.Lucid));
+        assertEquals(0, BossPrereqModule.getMissingQuest(character(true, ZERO), BossCooldown.Lucid));
+        assertEquals(0, BossPrereqModule.getMissingQuest(character(false, ZERO), BossCooldown.Magnus));
     }
 
     @Test
@@ -101,6 +103,6 @@ public class BossUiIgnoreQuestsTest {
         Char chr = character(false, HERO);
         chr.getQuestManager().getQuests().put(LUCID_QUEST, new Quest(LUCID_QUEST, QuestStatus.Completed));
         assertEquals(0, BossPrereqModule.getMissingQuest(chr, BossCooldown.Lucid));
-        assertEquals(HELISEUM_FINAL_BATTLE, BossPrereqModule.getMissingQuest(chr, BossCooldown.Magnus));
+        assertEquals(WILL_QUEST, BossPrereqModule.getMissingQuest(chr, BossCooldown.Will));
     }
 }

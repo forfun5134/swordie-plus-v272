@@ -65,6 +65,7 @@ public enum InHeader {
     CLIENT_ERROR(172), // v271 (v265 171): the client's copy of a packet it failed to read
     APPLY_HOTFIX(175), // v271 (v265 174)
     SERVER_STATUS_REQUEST(177), // v271 (v265 176), bracket only
+    LOGIN_FILE_CHECK_REPORT_SINK(178), // 272 0x1416ffc90 (sibling of 177, same function): 4 index, 4 5, 2 len, hashed file entries; ~190 per login right after the world pick, GMS answers none
     WVS_SET_UP_STEP(180), // v271 (v265 179): login setup step numbers (0x11..0x1d at start)
     WVS_CRASH_CALLBACK(181), // v271 (v265 180): sender 0x1431f9f40, S
     SELECT_CHARACTER_AFTER_CREATE(185), // v271 (v265 184): sent by the create result 0x1439ca2f0, 4 1 S S
@@ -158,6 +159,8 @@ public enum InHeader {
     UNK233_264(UNVERIFIED_OP), // v232 263
     USER_GATHER_ITEM_REQUEST(323), // v271 (v265 314): 4 tick, 1 inv
     USER_SORT_ITEM_REQUEST(324), // v271 (v265 315): 4 tick, 1 inv
+    BAG_GATHER_ITEM_REQUEST(330), // 272 client: 4 tick, 1 inv, 4 bag index (0-based), sent by the bag window Gather
+    BAG_SORT_ITEM_REQUEST(331), // 272 client: same layout, sent by the bag window Sort
     USER_CHANGE_SLOT_POSITION_REQUEST(325), // v271 (v265 316): sender 0x1459ace60, 4 1 2 2 4(qty) B8 4 4
     USER_TEXT_EQUIP_INFO(326), // v271 (v265 317): send-site alignment, 4 S
     USER_POP_OR_PUSH_BAG_ITEM_TO_INVEN(327), // v265 318
@@ -179,9 +182,9 @@ public enum InHeader {
     USER_DESTROY_PET_ITEM_REQUEST(343), // v271 (v265 335): send-site alignment, 4 B8
     USER_BRIDLE_ITEM_USE_REQUEST(344), // v271 (v265 336): send-site alignment, 4 2 4 4
     USER_SKILL_LEARN_ITEM_USE_REQUEST(345), // v271 (v265 337): send-site alignment, 4 2 4
-    USER_SKILL_RESET_ITEM_USE_REQUEST(346), // v271 (v265 338): bracket 342/346, no literal sender in either client; 4 tick, 2 slot, 4 item
-    USER_ABILITY_RESET_ITEM_USE_REQUEST(347), // v271 (v265 339): bracket, as above; 4 tick, 2 slot, 4 item
-    USER_ABILITY_CHANGE_ITEM_USE_REQUEST(348), // v271 (v265 340): bracket, as above; 4 tick, 2 slot, 4 item, B8, B8
+    USER_SKILL_RESET_ITEM_USE_REQUEST(346), // 272 0x145f37520 (packet init 0x140ef7c10, not OutPacketInit): Use 2500000-2500999: 4 tick, 2 slot, 4 item; the cash ones go as 340
+    USER_ABILITY_RESET_ITEM_USE_REQUEST(347), // 272 0x145f37a90: Use 2501000-2501999: 4 tick, 2 slot, 4 item; the cash ones go as 340
+    USER_ABILITY_CHANGE_ITEM_USE_REQUEST(348), // 272 0x145f37fa0: Use 2502000: 4 tick, 2 slot, 4 item, B8, B8; the cash one goes as 340
     USER_EXP_CONSUME_ITEM_USE_REQUEST(UNVERIFIED_OP), // 340 is the AP change request
     USER_MONSTER_LIFE_INVITE_ITEM_USE_REQUEST(UNVERIFIED_OP), // v232 290
     USER_EXP_ITEM_GET_REQUEST(349), // v271 (v265 341): send-site alignment, 4 2 4
@@ -212,6 +215,7 @@ public enum InHeader {
     USER_FREE_MIRACLE_CUBE_ITEM_USE_REQUEST(374), // v271 (v265 367): sender 0x1433df8a0, 4 tick, 2 cube, 2 equip, 4, 1 1 S
     USER_BONUS_MYSTICAL_CUBE_ITEM_USE_REQUEST(375), // v271 (v265 368): 4 tick, 2 cube, 4 item, 4 equip, 4, 1 1 S
     USER_BONUS_BRIGHT_CUBE_ITEM_USE_REQUEST(376), // v271 (v265 369): 4 tick, 4 item, 2 cube, 2 equip, 4, 1 count, 1 1 S
+    USER_SET_CONVERSION_ITEM_USE_REQUEST(377), // 272 0x145f22d10 (scroll dragged onto the item, 0x1437e3d20, Item.wz forceReplace scrolls such as 2539000): 4 tick, 4 use slot, 4 scroll id, 4 equip slot, 1
     USER_EQUIPMENT_ENCHANT_WITH_SINGLE_UI_REQUEST(378), // v271 (v265 371): senders 0x1421f4980 (52) / 0x1421f4b50 (1 / 7) / scroll tab
     USER_SELF_ENCHANT_REQUEST(379), // v271 (v265 372): 4 4 4 B8
     USER_SELF_ENCHANT_REQUEST_2(380), // v271 (v265 373): 4 4 4 B8
@@ -262,6 +266,7 @@ public enum InHeader {
     TRAP_SEED_TRIGGER_REQUEST(635), // v271: sender 0x14162c910, 4 area object id, 4 tick, 1, 4 n, n x 4 seed index
     USER_GUARD_AREA_REQUEST(703), // v271 (v265 687): sender 0x14539a990, 4 (0), 4 x 4 (guard area), the send's trailing int; sent while Reactive Focus guards
     BOSS_UI_REQUEST(718), // v271 (v265 700): sender 0x145b06680 (mov edx 0x2c4) via encoder 0x1403ef320 = v265 0x140342710 (4 1 1 4 1 1)
+    CLIENT_FIELD_STATE_REPORT_SINK(719), // 272 0x1460891c0 (4 count, then a set of ids, 243 bytes in GMS) and 0x146089620 (4 = 1): sent right after the field loads and every minute or so, GMS answers none
     BOSS_UI_NOTICE_ANSWER(720), // v271: sender 0x145b078c6 in 0x145b06fc0, the answer to Out 222: S event, 1 ok, 4 4 4, 4 id, 4 4 4
     USER_ACTIVATE_PET_REQUEST(418), // v271 (v265 403): sender 0x145a67310, 4 tick 2 slot
     USER_REGISTER_PET_AUTO_BUFF_REQUEST(419), // v271 (v265 404): senders 0x145a67880/0x145a67ab0, 4 pet 4 slot 4 skill 1
@@ -295,6 +300,7 @@ public enum InHeader {
     USER_REPAIR_DURABILITY(UNVERIFIED_OP), // v232 381
     USER_QUEST_RECORD_SET_STATE(UNVERIFIED_OP), // v232 382
     USER_SKILL_SEQUENCE_SKILLS(441), // v271 0x141c37ad0: the Sequence window's Skills store, same layout as Out 636
+    USER_SKILL_SEQUENCE_RUN(443), // v272 senders 0x141f96a00 / 0x141e06970 (start: 1, tab, row), 0x141e078a0 / 0x141f96590 (stop: 0)
     USER_CLIENT_RESOLUTION_RESULT(452), // v265 434
     USER_FOLLOW_CHARACTER_REQUEST(453), // v265 435
     USER_FOLLOW_CHARACTER_WITHDRAW(454), // v265 436
@@ -605,6 +611,11 @@ public enum InHeader {
     USER_HONOR_ITEM_USE_REQUEST(1170), // 272 0x145485cd0: item id and quantity
     MISSION_GUIDE_REQUEST(2033), // 272 0x141e2d850: 4 type 5 (a watched guide step met), 4 0, 4 quest, 4 step; 0x141e2cce0: 4 type 6 (skip the guide), 4 0, 4 quest
     ANDROID_LOOK_REQUEST(1214), // v271 sender 0x141c55920: 4 type; type 0 = 4 owner id, 4 own id
+    LUXE_SAUNA_CHARGE_MP(1215), // 272.3 Luxe Sauna Maple Point window 1878, button 1001 (0x145dc5ad0): 4 count (3,000 MP, 720 ticks each); see LuxeSauna
+    LUXE_SAUNA_CHARGE_COUPON(1216), // 272.3 Luxe Sauna coupon window 1879, button 1001 (0x145dc7ac0): 4 count of quest-ex 600190 useItemID (360 ticks each)
+    LUXE_SAUNA_EXIT_LEVEL(1217), // 272.3 Luxe Sauna windows 1874/1875 (0x145dbd360, 0x145dc8590): 4 Auto-Exit level, 0 off; sent when it changes and as the window opens
+    LUXE_SAUNA_ROOM_START(1218), // 272.3 Luxe Sauna Room field init (0x145dbc510): 4 level, 8 exp, 4 ticks left, 8 event end (FILETIME)
+    LUXE_SAUNA_RESULT_SEEN(1221), // 272.3 field entry check 0x145dbcac0: empty; the result window of quest-ex 102967 (exist=1) was shown
     E_N_D__A_N_D_R_O_I_D(UNVERIFIED_OP), // v271 754 is SUMMONED_AREA_NOTICE
     SUMMONED_AREA_NOTICE(771), // v271 (v265 742): summon id, int, skill id, int, duration, 4 ints (area); GMS sends no reply
 
@@ -805,7 +816,9 @@ public enum InHeader {
     HEXA_ERDA_CONVERSION(1151), // v271 (v265 1125): | 4 4
     ITEM_USE_COUNT_REQUEST(1152), // v271 only, sender 0x14298f3af: 4 item id, 4 count (the "how many?" box; Sol Erda energy)
     UNION_ARTIFACT_UPDATE_REQUEST(1153), // v271 (v265 1126): send-site alignment; type 7 on field entry // T value, client read order
+    EQUIP_POLISH_REQUEST(1158), // 272 sender 0x142591420 (OutPacketInit 0x486): 4 ring slot, then the chosen row (0x140365dd0: 4 stone, 4 count, 4 rate, 8 mesos, 4 alt cost, 4 ring, 4 level, 4 target level)
     HEXA_FATE_SHUFFLE_REQUEST(1162), // v271.5 sender 0x1429BE000: 4 the Mille Aiguilles mode (24141001 / 24141002), then Fate Shuffle's effect (0x1429BE730; 1143 at 0x1429C1068 is Storm Rider 400031078). It was 1143, so Fate Shuffle failed
+    CRYSTAL_ATTUNEMENT_SELECT_REQUEST(1164), // 272 sender 0x142d9fef0 (OutPacketInit 0x48c): 4 the skill picked with the arrow keys after Crystal Attunement 400021150, Crystalline Spirit 400021068 or Crystalline Essence 400021151; the client reads it back from quest-ex 1544 key 400021150 (0x1459b0c20)
 
     USER_SKILL_INFO(982), // v271 (v265 959): send-site alignment
     UNK227_869(UNVERIFIED_OP), // v232 877
@@ -818,6 +831,7 @@ public enum InHeader {
     USER_TELEPORT_ROCK_ALLOWED_SETTING_REQUEST(UNVERIFIED_OP), // v232 885
 
     INCREASE_SKILL_STACK_REQUEST(997), // v271 (v265 973): GMS 978 = 4 stack, 4 skill, 4 -1 (4516x)
+    CONTINUOUS_RING_REQUEST(998), // 272 sender 0x145a1dec0: 4 skill just used, 4 ring skill 80003341, 4 its level; only while CommonItemSkillContinuous's explicit int is 1, at most once a second; GMS answers every one with 80003342's stats (272 End Bosses x676)
 
     ANTI_MACRO_VIOLETTA_RESPONSE(UNVERIFIED_OP), // v232 897
     DIVINE_ECHO_EXPIRE_REQUEST(1010), // v265 985
@@ -826,6 +840,7 @@ public enum InHeader {
     UNK227_892(UNVERIFIED_OP), // v232 900
     INFERNO_SPHERE_FEATHER_COUNT(1007),
 
+    CRYSTAL_BATTERY_CHARGE_REQUEST(1014), // 272: Illium's crystal asks for its next charge every second while not full: 4 Crystal Battery 152100010, 4 tick, 4 -1 (gms-1121 Illium.txt 22:09:49.664, only Illium in every 272 log)
     LARA_STACK_OVER_TIME_SKILL_INCREASE_REQUEST(1015), // v271 (v265 992): send-site alignment, 4 4
     STACK_OVER_TIME_SKILL_NOTICE(1016), // 272 0x145a24380 (the stack-over-time loop, its only sender): 4 skill, then the -1 every stack request ends with; GMS never answers (Challenger World 4 Events.txt 18:19:32.732 Grazing Cut 41001001, 6-ch-full x4, bowmaster x6)
     HYPER_ROCK_PRICE_REQUEST(2004), // v271 sender 0x1459c8220, empty: the Hyper Teleport Rock rental window asks for its prices
@@ -997,7 +1012,7 @@ public enum InHeader {
     FAMILIAR_ATTACK(1297), // v271 (v265 1228): 0x143443f70, 1 4 1 1 4 4 4 8 as v265
     FAMILIAR_SKILL(1298), // v271 (v265 1229): 0x143444680, 1 4 1 4 4 as v265
 
-    SET_USER_CUSTOM_TITLE_REQUEST(1281), // v232 1069, IDB medium
+    SET_USER_CUSTOM_TITLE_REQUEST(1314), // 272 0x14330e660 (Custom Title window, SAVE): 4 title, 4 its Install slot, S text; 0x144c10730 (a title dragged onto the Custom Title): 4 Custom Title, 4 its slot, 4 title, 4 its slot; v271 1281
     UPDATE_USER_CUSTOM_TITLE_REQUEST(UNVERIFIED_OP), // v265 1249 (0x14413e990: int slot); v271 1249 is an empty request, sender not found
     SLASH_COMMAND(UNVERIFIED_OP), // v232 1071
 
@@ -1289,6 +1304,15 @@ public enum InHeader {
 
     PAPULATUS_LASER_TOUCH(1591), // v271 sender 0x14367ab30 (0x614, no body) after its laser hit check; v232 1334
     PAPULATUS_TWEEZER_GRAB(1593), // v271 sender 0x14367ab30 (0x616): int tweezer index, int x; v232 1335
+    MOB_HP_DISPLAY_REQUEST(1595), // 272 0x143a888e0: 4 mob object id, sent when the client first shows a boss; GMS answers its MobHPTag field effect and MOB_HP_INDICATOR for that mob, to the sender
+    ILLUMINANT_CLUSTER_REQUEST(1727), // 272 0x1438e3d70 (Up arrow on a Map.wz illuminantCluster object, Sellas): 4 char id, S object name ("illuminant1"); GMS answers ILLUMINANT_CLUSTER_RESULT to the map 50 ms later (gms-1112-v272-friend1112 6.txt 18:26:24.129)
+    DOJANG_FLOOR_CLEAR_TIME_REPORT(1729), // 272 0x1439c67a0: 4 minutes, 4 seconds of the run so far, sent once when the floor's clear-check mob 9300216 is in the map; no GMS log has it, the client expects no answer
+    BOSS_DEBUFF_WINDOW_REQUEST(1730), // 272 0x1439c6db0: 4 mob template id, 4 mob object id, sent when a boss shows its debuff icons (Papulatus); no GMS log has it, the client expects no answer
+    USER_STATE_REFRESH_REQUEST(1136), // 272 0x145b73510 (271.5 In 1115): 4 character id (the player's own in every GMS log), then -1 in the logs; a client timer asks at most every 500 ms; GMS answers nothing for it that the log can tie to it (its own buff updates follow on their own timers; Erel Light, Ren, Mercedes, 272.3 logs)
+    CLIENT_ITEM_LIST_STATE_REPORT_1084(1084), // 272 0x146086c90/0x146086f60/0x146086fe0 (271.5 In 1064): a name string, a byte and lists, 35 to 1075 bytes, in a burst after a map change; a 4 byte form (int 3) follows the Continuous Ring request; no GMS reply is tied to it (Ren 272.3 21:09:11.474, 21:14:04.781)
+    MOB_STATUS_EXPIRY_REQUEST(1389), // 272 0x14405af20 (271.5 In 1354): 4 mob object id; the client sends it when one of the mob's status entries has under 300 ms left (checked each tick, at most 10 times per entry, 120 ms apart); GMS answers nothing directly, its MOB_STAT_SET / MOB_STAT_RESET for the mob come on the server's own timers (Ren 272.3 Chosen Seren Attempt 21:20:04)
+    BOSS_INTRO_SKIP_REQUEST(1780), // 272 0x142eec3e0 (271.5 In 1744): empty, the player pressing Skip in a boss entry cutscene, at most every 200 ms; GMS answers the first press with FIELD_EFFECT ScreenOverlay + Out BOSS_INTRO_SKIP_BUTTON 2, the second with the skip direction events + BOSS_INTRO_SKIP_BUTTON 3 (Guardian Angel Slime, Ren 272.3 21:09:06.655)
+    FIELD_ENTER_STATE_REPORT(1764), // 272 0x145fd9e50 (271.5 In 1729): 4 type; types 3 to 6, 10 and 11 add a block (24 to 216 bytes) built by 0x145fd9ef0; sent from 0x142dbfc40 on every field entry; no GMS reply (Ren, End Bosses, 181 packets in the 272 logs)
     PAPULATUS_TWEEZER_RELEASE(1594), // v271 sender 0x14367b0f0 (0x617): int tweezer index, from the grabbed state's timeout; v232 1336
 
     WILL_INFECTION_HIT(1598), // v271 (v265 1526): send-site alignment, 4 4 4 4 4; v265 RE high

@@ -469,7 +469,7 @@ public class WvsContext {
         tsm.clearNewStats();
         boolean hasMovingAffectingStat = V271LocalStats.hasMoving(sent);
 
-        outPacket.encodeShort(0); // delay
+        outPacket.encodeShort(tsm.takeSetDelay()); // delay
         outPacket.encodeByte(false); // unknown, GMS sends 0
         outPacket.encodeByte(false); // hide buff
         outPacket.encodeByte(withoutEffect);
@@ -953,7 +953,8 @@ public class WvsContext {
     /**
      * A Sol Hecate skin worn or unlocked (272 0x1417063f0): 4 1, 4 mode, 4 skin id.
      *
-     * @param mode {@link net.swordie.ms.client.character.SolHecateSkins#SHOW_EQUIPPED} or
+     * @param mode {@link net.swordie.ms.client.character.SolHecateSkins#SHOW_EQUIPPED},
+     *             {@link net.swordie.ms.client.character.SolHecateSkins#SHOW_ENABLED} or
      *             {@link net.swordie.ms.client.character.SolHecateSkins#SHOW_ACTIVATED}
      */
     public static OutPacket skinEquipMessage(int mode, int skinId) {
@@ -963,6 +964,13 @@ public class WvsContext {
         outPacket.encodeInt(mode);
         outPacket.encodeInt(skinId);
 
+        return outPacket;
+    }
+
+    /** The Sol Hecate skin rows as a CharacterData of F80 alone: the skin window's lists change without a warp. */
+    public static OutPacket solHecateSkinsUpdate(Char chr, List<SolHecateSkins.Entry> rows) {
+        OutPacket outPacket = new OutPacket(OutHeader.CHARACTER_DATA_UPDATE);
+        CharEncoder.encodeV271SolHecateSkins(chr, outPacket, rows);
         return outPacket;
     }
 
@@ -2259,30 +2267,27 @@ public class WvsContext {
             outPacket.encodeInt(statTitle);
             outPacket.encodeString(name);
             outPacket.encodeFT(expire);
-        }, 0);
+        }, null);
     }
 
-    /** The title record, then the result; a refusal carries its reason (and one more int for reason 6). */
-    private static OutPacket customTitleResult(CustomTitleResult result, Consumer<OutPacket> record, int reason) {
+    /** The title record, then the result; a refusal carries its reason (and the minutes left for TooSoon). */
+    private static OutPacket customTitleResult(CustomTitleResult result, Consumer<OutPacket> record, CustomTitleFailReason reason) {
         var outPacket = new OutPacket(OutHeader.SET_USER_CUSTOM_TITLE);
 
         record.accept(outPacket);
         outPacket.encodeInt(result.getVal());
         if (result == CustomTitleResult.Refused) {
-            outPacket.encodeInt(reason);
-            if (reason == 6) {
-                outPacket.encodeInt(0); // v271: the message formats this int in
+            outPacket.encodeInt(reason.getVal());
+            if (reason == CustomTitleFailReason.TooSoon) {
+                outPacket.encodeInt(0);
             }
         }
 
         return outPacket;
     }
 
-    /**
-     * Custom title refused: the current record, then 1 and a reason (1 can't be used, 2 frame only, 3 over 20
-     * characters, 4 bad text, 5 not set up, 6 a source title, 7 expired).
-     */
-    public static OutPacket setUserCustomTitleFail(Char chr, int reason) {
+    /** Custom title refused: the current record, then 1 and the reason. */
+    public static OutPacket setUserCustomTitleFail(Char chr, CustomTitleFailReason reason) {
         return customTitleResult(CustomTitleResult.Refused, outPacket -> CustomTitleModule.encodeCustomTitle(chr, outPacket), reason);
     }
 

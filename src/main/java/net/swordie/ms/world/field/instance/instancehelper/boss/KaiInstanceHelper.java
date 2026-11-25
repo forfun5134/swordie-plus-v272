@@ -13,11 +13,11 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Kai, the Season boss (maplestorywiki.net, GMS; BossParty.img 36): Normal (level 270), Hard (280), solo only,
- * 20 minutes, death count 5. One HP (the wiki's two phases of 63T / 241.5T each); at 50% Kai becomes Transcended
+ * Kai, the returning boss (GMS v272 notes, BossParty.img 36): Normal only (level 235), solo only, 20 minutes,
+ * death count 10. One HP (two phases; Normal 63T less the v272 cut of ~90.4% each); at 50% Kai becomes Transcended
  * Kai with the HP he has left (BossFieldSetInfo.img/bossChrono: HP 50% -> mob change 8881860 -> 8881864, Phase 2).
- * Then the Chrono Module Type-F on the Terrace. The clear pays BossParty.img's seasonBossReward: Golden Meso Pouches
- * (30 / 60) and 10,000,000 mesos.
+ * Then the Chrono Module Type-F on the Terrace. The clear pays nothing itself: v272 only counts it for the Challenger
+ * World and Item Burning Plus missions (they read the Type-F kill).
  * <p>
  * Chrono Gauge (user context Gauge 0-1000, drawn by the client from Out 971): +24/s from 8 s after entering while
  * Chrono Rend and Time Distortion are off and the player lives; Chrono Rend (80004040, Skill.wz t 0.6 / v 30 /
@@ -51,7 +51,6 @@ public class KaiInstanceHelper extends StagedBossHelper {
 
     private volatile int mode = -1;
     private Stage[] stages;
-    private volatile boolean rewarded;
     private volatile boolean transcended;
     private volatile Mob energy;
     private volatile long energySince;
@@ -316,23 +315,5 @@ public class KaiInstanceHelper extends StagedBossHelper {
     @Override
     protected String bossName() {
         return "Kai";
-    }
-
-    @Override
-    public void onMobDeath(Field field, Mob mob) {
-        super.onMobDeath(field, mob);
-        if (mob.getTemplateId() != chestId() || rewarded) {
-            return;
-        }
-        rewarded = true;
-        int m = mode();
-        for (Char chr : new ArrayList<>(field.getChars())) {
-            chr.addMoney(BossConstants.KAI_REWARD_MESO);
-            if (chr.canHold(BossConstants.KAI_REWARD_ITEM, BossConstants.KAI_REWARD_COUNT[m])) {
-                chr.addItemToInventory(BossConstants.KAI_REWARD_ITEM, BossConstants.KAI_REWARD_COUNT[m]);
-            } else {
-                chr.chatMessage("Your Use inventory is full: the Golden Meso Pouches could not be given.");
-            }
-        }
     }
 }

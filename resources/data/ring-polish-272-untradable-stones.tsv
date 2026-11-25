@@ -1,0 +1,6 @@
+# Ours, not GMS (11-25, KB2158): the untradable grindstone twins polish like the tradable ones, unless testers say otherwise.
+# Every row of ring-polish-272.tsv with `stone` is sent again, same rate, cost, ring and levels, with `twin` as the stone, after GMS's rows.
+# 2539005 (Inspector's Grindstone) is untradable itself and has no twin. Item.wz/Consume/0253.img: 2539002 and 2539004 carry tradeBlock.
+stone	twin	note
+2539001	2539002	Grindstone of Life
+2539003	2539004	Grindstone of Faith

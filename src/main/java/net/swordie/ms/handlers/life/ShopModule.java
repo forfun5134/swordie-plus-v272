@@ -261,12 +261,12 @@ public class ShopModule {
             return false;
         }
         if (equip) {
-            cost = equipInfo.getPrice();
+            cost = HeroicRules.sellPrice(HeroicRules.type(chr), itemId, equipInfo.getPrice());
         } else if (isBundle) {
             quantity = item.getQuantity();
-            cost = info.getPrice();
+            cost = HeroicRules.sellPrice(HeroicRules.type(chr), itemId, info.getPrice());
         } else {
-            cost = (long) info.getPrice() * quantity;
+            cost = HeroicRules.sellPrice(HeroicRules.type(chr), itemId, info.getPrice()) * quantity;
         }
         if (item.getPowerCrystalInfo() != null) {
             cost = getPowerCrystalCollectorPrice(chr, item);

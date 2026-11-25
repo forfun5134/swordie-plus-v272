@@ -4,6 +4,7 @@ import net.swordie.ms.client.character.BurningGifts;
 import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
+import net.swordie.ms.client.character.events.LuxeSauna;
 import net.swordie.ms.client.character.events.TeraBlinkRun;
 import net.swordie.ms.client.character.CharState;
 import net.swordie.ms.client.character.challenger.ChallengerMissions;
@@ -89,7 +90,6 @@ import net.swordie.ms.client.character.SkillSequences;
 import net.swordie.ms.client.friend.FriendshipRingService;
 
 import static net.swordie.ms.enums.ChatType.Notice2;
-import net.swordie.ms.connection.packet.MapLoadable;
 
 public class MigrationHandler {
 
@@ -366,8 +366,6 @@ public class MigrationHandler {
 
     /** What a login sends after SET_FIELD: the client's settings, records and lists, then the character's login. */
     private static void sendLoginState(Client c, Char chr, Account acc) {
-        chr.write(MapLoadable.loginTagStateInit());
-
         if (chr.getSurpriseMission() != null) {
             SurpriseMissionModule.showSurpriseMissionToClient(chr, chr.getSurpriseMission());
         }
@@ -459,6 +457,7 @@ public class MigrationHandler {
 
         // after the login's own records: the client drops these on the first connection too, not only on channel entries
         NewRecruitMissions.sync(chr);
+        LuxeSauna.sync(chr); // 600190/600191/102109/102967 for the Luxe Sauna windows
         ChallengerPass.sync(chr);
         ItemBurningPlus.sync(chr);
         BurningGifts.syncBeyond(chr);

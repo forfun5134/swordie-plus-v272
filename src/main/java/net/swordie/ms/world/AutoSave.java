@@ -3,6 +3,7 @@ package net.swordie.ms.world;
 import net.swordie.ms.Server;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.skills.RelogBuffMemory;
 import net.swordie.ms.connection.db.SaveRetry;
 import net.swordie.orm.dao.SworDaoFactory;
 import net.swordie.orm.dao.UserDao;
@@ -146,6 +147,13 @@ public final class AutoSave {
             return Outcome.SKIPPED;
         }
         String who = chr.getName() + " (" + chr.getId() + ")";
+        if (chr.isOnline()) {
+            try {
+                RelogBuffMemory.keep(chr);
+            } catch (RuntimeException e) {
+                log.warn("AutoSave: buffs of " + who + " not kept", e);
+            }
+        }
         Boolean[] skipped = {false};
         boolean saved = SaveRetry.run("AutoSave", who, () -> {
             synchronized (user) {

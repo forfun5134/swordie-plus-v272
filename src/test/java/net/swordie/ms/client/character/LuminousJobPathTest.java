@@ -1,5 +1,7 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.character.avatar.AvatarLook;
+import net.swordie.ms.client.character.avatar.EarStyle;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.union.Union;
@@ -48,6 +50,9 @@ public class LuminousJobPathTest {
         Char chr = WorldTestUtil.player(WorldType.Normal);
         chr.setSkills(ConcurrentHashMap.newKeySet());
         chr.setPosition(new Position(0, 0));
+        var look = new AvatarLook(true); // the starter kit puts on the items it gives
+        look.setEarStyle(EarStyle.Normal);
+        chr.getAvatarData().setAvatarLook(look);
         var field = new Field(100000000);
         field.setChannelInstance(new Channel(WorldId.Bera, 1));
         chr.setField(field);

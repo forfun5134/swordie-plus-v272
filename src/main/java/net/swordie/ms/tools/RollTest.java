@@ -2,6 +2,7 @@ package net.swordie.ms.tools;
 
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.connection.db.DatabaseManager;
+import net.swordie.ms.connection.packet.GmsLoginTables;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.ItemConstants;
@@ -230,19 +231,19 @@ public final class RollTest {
 
     // ------------------------------------------------------------------------------------------------ flames
     private static void flames() throws Exception {
-        System.out.println("== Flames: tier odds (boss items; ordinary items are 2 tiers lower). Expected = the server's table, UNVERIFIED"); // hardcode-ok
-        Method roll = Equip.class.getDeclaredMethod("rollFlameTier", boolean.class, FeatureValues.class);
+        System.out.println("== Flames: tier odds (boss items; ordinary items are 2 tiers lower). Expected = GMS's optionVarProb row of the flame's createType"); // hardcode-ok
+        Method roll = Equip.class.getDeclaredMethod("rollFlameTier", int.class, FeatureValues.class);
         roll.setAccessible(true);
-        int[][] gms = {{20, 30, 36, 14}, {29, 45, 25, 1}}; // Powerful 3-6, Eternal 4-7: the server's Equip.FLAME_TIERS_* (unverified: no data source)
-        for (int eternal = 0; eternal < 2; eternal++) {
+        String[] names = {"Powerful", "Eternal", "RED", "Abyssal", "Lava Stone"};
+        int[] types = {6, 7, 8, 12, 21};
+        for (int k = 0; k < types.length; k++) {
+            int[] gms = GmsLoginTables.flameTierOdds(types[k]);
             long[] count = new long[10];
             for (int i = 0; i < n; i++) {
-                count[(int) roll.invoke(null, eternal == 1, settings)]++;
+                count[(int) roll.invoke(null, types[k], settings)]++;
             }
-            int first = eternal == 1 ? 4 : 3;
-            for (int t = 0; t < 4; t++) {
-                line((eternal == 1 ? "Eternal" : "Powerful") + " tier " + (first + t), gms[eternal][t] / 100.0,
-                        count[first + t], n);
+            for (int t = 0; t < gms.length; t++) {
+                line(names[k] + " tier " + (3 + t), gms[t] / 100.0, count[3 + t], n);
             }
         }
         System.out.println("  (drops call randomizeFlameStats(true), so they roll with the Eternal odds)"); // hardcode-ok

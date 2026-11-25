@@ -50,6 +50,7 @@ public class KinesisAttackProcsTest {
     @Before
     public void aFourthJobKinesis() {
         GameDataAssume.skills();
+        GameDataAssume.mobs();
         field = new Field(FIELD_ID);
         field.setFieldOwnershipManager(new FieldOwnershipManager(field));
         chr = CastHarness.newChar(1, LEVEL, sink, "SELF");

@@ -9,6 +9,7 @@ import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.SkillUseSource;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
+import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.character.skills.temp.V271LocalStatsReader;
 import net.swordie.ms.connection.OutPacket;
@@ -65,9 +66,35 @@ public class SiaConstellationBuffGoldenTest {
             + "0000001bcbda0a0a00000038e2460800000000609f000000000000000000000000000000000000850100000101010000"
             + "0000000affffffff";
 
+    private static final String GMS_SHIELD = "000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            + "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            + "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            + "000000000000000000000000000000000000000000000000000000000001000000320000000100000030f2da0a010000"
+            + "00c4d6460800000000d00700000000000000000000000000000000000000000000000101000000000008ffffffff";
+    private static final String GMS_TROPHY = "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            + "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            + "000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000"
+            + "0000000000000000000000000000000014002ff2da0adf2e000000000000000000000000000000000000008501000001"
+            + "0101000000000008ffffffff";
+    private static final String GMS_M1 = "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            + "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            + "000000000000000000000000000000000000000000000000000000000000000000000000000020000000000000000000"
+            + "00000000000000000000000000000000d00700000095ba0a000000000000000000000000000000000000000000000000"
+            + "00000101000000000006ffffffff";
+    private static final String GMS_M2 = "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            + "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            + "000000000000000000000000000000000000000000000000000000000000000000000000000020000000000000000000"
+            + "00000000000000000000000000000000980800000095ba0a000000000000000000000000000000000000000000000000"
+            + "0000010100000000000bffffffff";
+    private static final String GMS_M3 = "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            + "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            + "000000000000000000000000000000000000000000000000000000000000000000000000000020000000000000000000"
+            + "00000000000000000000000000000000b60800000095ba0a000000000000000000000000000000000000000000000000"
+            + "0000010100000000000bffffffff";
     private static final int BUFF_DURATION_R = 136;
     private static final int OPCODE_BYTES = 2;
-    private static final int INDIE_TICK_AT = 203;
+    private static final int INDIE_TICK_FROM_END = 45; // the Indie entry's start tick, the same distance from the set's end
+    private static final int WITH_INDIE_BYTES = 230;
     private static final int BUFF_COUNT_FROM_END = 5;
     private static final int MAX_MP = 30_000;
     private static final int CONCH_HITS = 4;
@@ -76,6 +103,7 @@ public class SiaConstellationBuffGoldenTest {
     public StandInDatabase db = new StandInDatabase();
 
     private final List<byte[]> statSets = new ArrayList<>();
+    private final List<byte[]> statResets = new ArrayList<>();
     private Char chr;
     private SiaAstelle sia;
 
@@ -89,6 +117,8 @@ public class SiaConstellationBuffGoldenTest {
                 int op = (data[0] & 0xff) | ((data[1] & 0xff) << 8);
                 if (op == OutHeader.TEMPORARY_STAT_SET.getValue()) {
                     statSets.add(Arrays.copyOfRange(data, OPCODE_BYTES, data.length));
+                } else if (op == OutHeader.TEMPORARY_STAT_RESET.getValue()) {
+                    statResets.add(Arrays.copyOfRange(data, OPCODE_BYTES, data.length));
                 }
             }
 
@@ -125,15 +155,14 @@ public class SiaConstellationBuffGoldenTest {
         return statSets.get(0);
     }
 
-    /** Masks what depends on the moment and the rest of the character: the Indie entry's start tick and elapsed time, the
-     * set's delay (GMS 389 ms on these direct casts, ours 0) and the count of the character's buffs. */
+    /** Masks what depends on the moment and the rest of the character: the Indie entry's start tick and elapsed time and
+     * the count of the character's buffs. The set's delay stays: GMS sends 389 ms on the direct constellation casts. */
     private static String comparable(byte[] body) {
         byte[] b = body.clone();
-        if (b.length > INDIE_TICK_AT + 2 * Integer.BYTES + V271LocalStatsReader.SET_TAIL_BYTES) {
-            Arrays.fill(b, INDIE_TICK_AT, INDIE_TICK_AT + 2 * Integer.BYTES, (byte) 0);
+        if (b.length > WITH_INDIE_BYTES) {
+            int tick = b.length - INDIE_TICK_FROM_END;
+            Arrays.fill(b, tick, tick + 2 * Integer.BYTES, (byte) 0);
         }
-        int tail = b.length - V271LocalStatsReader.SET_TAIL_BYTES;
-        Arrays.fill(b, tail, tail + Short.BYTES, (byte) 0);
         b[b.length - BUFF_COUNT_FROM_END] = 0;
         return HexFormat.of().formatHex(b);
     }
@@ -141,6 +170,48 @@ public class SiaConstellationBuffGoldenTest {
     private static void assertAsGms(String gms, byte[] ours) {
         V271LocalStatsReader.checkSetPacket(ours);
         Assert.assertEquals(comparable(HexFormat.of().parseHex(gms)), comparable(ours));
+    }
+
+    private List<byte[]> castAll(int skillId, int slv) {
+        learn(skillId, slv);
+        statSets.clear();
+        sia.handleSkill(chr, chr.getTemporaryStatManager(), skillId, slv, null, new SkillUseInfo());
+        return new ArrayList<>(statSets);
+    }
+
+    /** TEMPORARY_STAT_SET (WvsContext.temporaryStatSet): the delay field takes the 389 ms of GMS's direct casts. */
+    @Test
+    public void sadalmeliksShieldAndTrophyAreTwoSetsTheTrophyWithTheCastsDelay() {
+        List<byte[]> sets = castAll(SiaAstelle.SADALMELIK, 20);
+        Assert.assertEquals(2, sets.size());
+        assertAsGms(GMS_SHIELD, sets.get(0));
+        assertAsGms(GMS_TROPHY, sets.get(1));
+        Assert.assertFalse(chr.getTemporaryStatManager().hasStat(CharacterTemporaryStat.IndieDamReduceR));
+    }
+
+    @Test
+    public void markingRecordsEachMarkAsADigitFromTheLeft() {
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        statSets.clear();
+        sia.addMark(SiaAstelle.ENHANCED_BOOM);
+        sia.addMark(SiaAstelle.ENHANCED_BOOM);
+        sia.addMark(SiaAstelle.POLE);
+        Assert.assertEquals(3, statSets.size());
+        assertAsGms(GMS_M1, statSets.get(0));
+        assertAsGms(GMS_M2, statSets.get(1));
+        assertAsGms(GMS_M3, statSets.get(2));
+        Assert.assertEquals(2230, tsm.getOption(CharacterTemporaryStat.MarkingStella).nOption);
+    }
+
+    @Test
+    public void aConstellationCastResetsTheMarks() {
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        sia.addMark(SiaAstelle.POLE);
+        Assert.assertTrue(tsm.hasStat(CharacterTemporaryStat.MarkingStella));
+        statResets.clear();
+        cast(SiaAstelle.STELLAR_BELLATRIX, 20);
+        Assert.assertFalse(tsm.hasStat(CharacterTemporaryStat.MarkingStella));
+        Assert.assertEquals(1, statResets.size());
     }
 
     @Test
@@ -163,6 +234,60 @@ public class SiaConstellationBuffGoldenTest {
     public void fomalhautsConchesTakeOneStackForTheSkillsOwnTime() {
         byte[] body = cast(SiaAstelle.STELLAR_FOMALHAUT, 20);
         assertAsGms(GMS_FOMALHAUT, body);
+    }
+
+    /** The cast pays the base skill's cooldown first; the fusion's own handling used to ask for that cooldown and quit. */
+    private void fusionCastPaysThenStartsTheConches(int fusionId, int learnedBase) {
+        learn(learnedBase, 20);
+        chr.getAvatarData().getCharacterStat().setMaxMp(MAX_MP);
+        chr.getAvatarData().getCharacterStat().setMp(MAX_MP);
+        SkillUseInfo sui = new SkillUseInfo();
+        sui.slv = 20;
+        Assert.assertTrue(chr.payForSkill(fusionId, 20, new AttackInfo(), sui, SkillUseSource.SkillUseRequest));
+        Assert.assertTrue("cooldown on the base key", chr.hasSkillOnCooldown(SiaAstelle.STELLAR_FOMALHAUT));
+        sia.handleSkill(chr, chr.getTemporaryStatManager(), fusionId, 20, null, sui);
+        Assert.assertTrue(chr.getTemporaryStatManager().hasStat(ConstelHornedWhelk));
+        Assert.assertEquals(fusionId, chr.getTemporaryStatManager().getOption(ConstelHornedWhelk).rOption);
+        Assert.assertFalse("a second cast waits for the cooldown",
+                chr.payForSkill(fusionId, 20, new AttackInfo(), sui, SkillUseSource.SkillUseRequest));
+    }
+
+    @Test
+    public void fomalhautsFusionStartsItsConchesAndTakesFomalhautsCooldown() {
+        fusionCastPaysThenStartsTheConches(SiaAstelle.STELLAR_FOMALHAUT_FUSION, SiaAstelle.STELLAR_FOMALHAUT);
+    }
+
+    @Test
+    public void shineFomalhautsFusionStartsItsConchesAndTakesFomalhautsCooldown() {
+        fusionCastPaysThenStartsTheConches(SiaAstelle.HEXA_FOMALHAUT_FUSION, SiaAstelle.STELLAR_FOMALHAUT);
+    }
+
+    /** The client casts the fusion id, which no one learns; its level is the plain skill's. */
+    @Test
+    public void aFusionCastTakesTheLevelOfItsPlainSkill() {
+        learn(SiaAstelle.STELLAR_ALGOL, 20);
+        learn(SiaAstelle.HEXA_ALGOL, 25);
+        Assert.assertEquals(20, chr.getSkillLevel(SiaAstelle.STELLAR_ALGOL_FUSION));
+        Assert.assertEquals(25, chr.getSkillLevel(SiaAstelle.HEXA_ALGOL_FUSION));
+    }
+
+    /** Skill.wz 400021144 / 400021146: the howl after the wolf is 6 s of Ignore Defense, as its own skill. */
+    @Test
+    public void siriusHowlIsItsOwnSixSecondIgnoreDefenseBuff() {
+        sia.giveHowl(SiaAstelle.SIRIUS_HOWL, 20);
+        var plain = chr.getTemporaryStatManager().getOptByCTSAndSkill(CharacterTemporaryStat.IndieIgnoreMobpdpR, SiaAstelle.SIRIUS_HOWL);
+        Assert.assertNotNull(plain);
+        Assert.assertEquals(6000, plain.tOption); // ms in the stat manager
+        Assert.assertEquals(8, plain.nOption); // 4 + d(20 / 5)
+        sia.giveHowl(SiaAstelle.SIRIUS_HOWL_FUSION, 20);
+        Assert.assertNotNull(chr.getTemporaryStatManager().getOptByCTSAndSkill(CharacterTemporaryStat.IndieIgnoreMobpdpR, SiaAstelle.SIRIUS_HOWL_FUSION));
+        Assert.assertFalse(chr.getTemporaryStatManager().hasStatBySkillId(SiaAstelle.STELLAR_XI_SIRIUS));
+    }
+
+    @Test
+    public void siriusFusionTakesSiriusLevel() {
+        learn(SiaAstelle.STELLAR_XI_SIRIUS, 17);
+        Assert.assertEquals(17, chr.getSkillLevel(SiaAstelle.STELLAR_XI_SIRIUS_FUSION));
     }
 
     @Test

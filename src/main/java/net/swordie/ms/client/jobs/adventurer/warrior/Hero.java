@@ -283,11 +283,39 @@ public class Hero extends Warrior {
         super.handleRevive();
     }
 
+    private int orbEffectOption() {
+        return orbEffectOption(chr.getQuestManager().getQuestById(QuestConstants.SKILL_COMMAND_LOCK_QUEST_ID_2));
+    }
+
+    /**
+     * ComboCounter's x: 1 hides the Combo Orb effect, 0 shows it (272 client 0x1455cedc0, 0x14560d600). The right-click
+     * toggle keeps its own key (1100013) in quest-ex 1544; nothing else in that record counts.
+     */
+    static int orbEffectOption(Quest toggles) {
+        return orbEffectShown(toggles) ? 0 : 1;
+    }
+
+    static boolean orbEffectShown(Quest toggles) {
+        return toggles == null || !toggles.hasProperty(String.valueOf(COMBO_ATTACK));
+    }
+
+    /** The orb toggle changed: the counter goes out again with the new effect flag, the count kept. */
+    public void refreshOrbEffect() {
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        if (!tsm.hasStat(ComboCounter)) {
+            return;
+        }
+        Option o = tsm.getOption(ComboCounter).deepCopy();
+        o.xOption = orbEffectOption();
+        tsm.putCharacterStatValue(ComboCounter, o);
+        tsm.sendSetStatPacket();
+    }
+
     private void giveComboCounter() {
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
         if (chr.hasSkill(COMBO_ATTACK) && !tsm.hasStat(ComboCounter)) {
             Option o = new Option(1, COMBO_ATTACK, 0);
-            o.xOption = 1;
+            o.xOption = orbEffectOption();
             tsm.putCharacterStatValue(ComboCounter, o);
             tsm.sendSetStatPacket();
         }
@@ -315,16 +343,9 @@ public class Hero extends Warrior {
                 count = getMaxCombo();
             }
 
-            var lock = false;
-            int questId = QuestConstants.SKILL_COMMAND_LOCK_QUEST_ID_2; // questId 1544
-            Quest quest = chr.getQuestManager().getQuestById(questId);
-            if (quest != null) {
-                lock = quest.getQRValue().equalsIgnoreCase("");
-            }
-
             o1.nOption = count;
             o1.rOption = skill.getSkillId();
-            o1.xOption = lock ? 0 : 1;
+            o1.xOption = orbEffectOption();
             tsm.putCharacterStatValue(ComboCounter, o1);
             tsm.sendSetStatPacket();
         }
@@ -350,16 +371,9 @@ public class Hero extends Warrior {
         int currentCount = getComboCount();
         int newCount = currentCount - count;
 
-        var lock = false;
-        int questId = QuestConstants.SKILL_COMMAND_LOCK_QUEST_ID_2; // questId 1544
-        Quest quest = chr.getQuestManager().getQuestById(questId);
-        if (quest != null) {
-            lock = quest.getQRValue().equalsIgnoreCase("");
-        }
-
         o.nOption = Math.max(newCount, 0);
         o.rOption = COMBO_ATTACK;
-        o.xOption = lock ? 0 : 1;
+        o.xOption = orbEffectOption();
         tsm.putCharacterStatValue(ComboCounter, o);
         tsm.sendSetStatPacket();
     }
@@ -418,7 +432,14 @@ public class Hero extends Warrior {
 
     /** The small number on the buff icon is the int the buff packet sends after Stance. */
     private void showCryValhallaCallsLeft(int skillId, int left) {
-        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        sendCallsLeft(chr.getTemporaryStatManager(), skillId, left);
+    }
+
+    /**
+     * Puts the strike count on the Stance icon with the time the buff has left. The put must not stretch that time by
+     * the character's buff duration again.
+     */
+    static void sendCallsLeft(TemporaryStatManager tsm, int skillId, int left) {
         if (tsm.getOptByCTSAndSkill(Stance, skillId) == null) {
             return;
         }
@@ -428,7 +449,7 @@ public class Hero extends Warrior {
         o.xOption = Math.max(0, left);
         o.tOption = (int) tsm.getRemainingTime(Stance, skillId);
         o.setInMillis(true);
-        tsm.putCharacterStatValue(Stance, o);
+        tsm.putCharacterStatValue(Stance, o, true);
         tsm.sendSetStatPacket();
     }
 
@@ -458,15 +479,21 @@ public class Hero extends Warrior {
         return -1;
     }
 
+    /**
+     * The counter is orbs + 1; the orbs top out at x of Advanced Combo when learned, else Combo Synergy's, else Combo
+     * Attack's (Skill.wz: 5 + d(lv/6) and 5). The 272 client caps the orbs it counts by the same x (0x1411d7e50).
+     */
     private int getMaxCombo() {
-        int num = 0;
-        if (chr.hasSkill(COMBO_ATTACK)) {
-            num = 6;
+        for (int skillId : new int[]{ADVANCED_COMBO, COMBO_SYNERGY, COMBO_ATTACK}) {
+            if (chr.hasSkill(skillId)) {
+                return maxComboCount(chr.getSkillStatValue(x, skillId));
+            }
         }
-        if (chr.hasSkill(ADVANCED_COMBO)) {
-            num = 11;
-        }
-        return num;
+        return 0;
+    }
+
+    static int maxComboCount(int maxOrbs) {
+        return maxOrbs > 0 ? maxOrbs + 1 : 0;
     }
 
     /** Final Damage per Combo Orb: Advanced Combo's #v (10% at max level) in place of Combo Synergy's #damR (5%). */
@@ -492,6 +519,16 @@ public class Hero extends Warrior {
 
 
     // Attack related methods ------------------------------------------------------------------------------------------
+
+    /** Puncture's Incizing: n/r/t as the debuff, then wOption 0, uOption = the skill's u, pOption 0. */
+    public static Option incizingOption(Option puncture, int u) {
+        Option o = new Option();
+        o.nOption = puncture.nOption;
+        o.rOption = puncture.rOption;
+        o.tOption = puncture.tOption;
+        o.uOption = u;
+        return o;
+    }
 
     @Override
     public void handleAttack(Client c, AttackInfo attackInfo) {
@@ -553,6 +590,8 @@ public class Hero extends Warrior {
                     MobTemporaryStat mts = mob.getTemporaryStat();
 
                     mts.addStatOptionsAndBroadcast(chr, MobStat.HitCriDamR, o1);
+                    // the boss HP bar swaps this skill id for Incizing's, so Incizing has to be on the mob too
+                    mts.addStatOptionsAndBroadcast(chr, MobStat.Incizing, incizingOption(o1, si.getValue(u, slv)));
                     if (Util.succeedProp(si.getValue(prop, slv))) {
                         mts.createAndAddBurnedInfo(chr, skill);
                     }
@@ -716,15 +755,9 @@ public class Hero extends Warrior {
                 tsm.putCharacterStatValue(IndiePowerGuard, o2);
                 break;
             case COMBO_ATTACK:
-                var lock = false;
-                int questId = QuestConstants.SKILL_COMMAND_LOCK_QUEST_ID_2; // questId 1544
-                Quest quest = chr.getQuestManager().getQuestById(questId);
-                if (quest != null) {
-                    lock = quest.getQRValue().equalsIgnoreCase("");
-                }
                 o1.nOption = 1;
                 o1.rOption = skillId;
-                o1.xOption = lock ? 0 : 1;
+                o1.xOption = orbEffectOption();
                 tsm.putCharacterStatValue(ComboCounter, o1);
                 break;
             case CRY_VALHALLA:

@@ -60,8 +60,6 @@ boss_id	item_id	kind	reset_group	source_key
 8881745	4001928	WEEKLY	FirstAdversary	server:BossCooldown+BossLootConstants
 8881775	4001928	WEEKLY	FirstAdversary	server:BossCooldown+BossLootConstants
 8881805	4001928	WEEKLY	FirstAdversary	server:BossCooldown+BossLootConstants
-8881868	4001928	WEEKLY	Kai	server:BossCooldown+BossLootConstants
-8881878	4001928	WEEKLY	Kai	server:BossCooldown+BossLootConstants
 8881904	4001928	WEEKLY	MaleficStar	server:BossCooldown+BossLootConstants
 8881954	4001928	WEEKLY	MaleficStar	server:BossCooldown+BossLootConstants
 8882013	4001928	WEEKLY	Jupiter	server:BossCooldown+BossLootConstants

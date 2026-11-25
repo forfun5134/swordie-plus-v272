@@ -80,10 +80,19 @@ public class HeroicEnhancementTest extends ItemHandlerModule {
     @Test public void worldActionMatrix() {
         for (var action:HeroicRules.Enhancement.values()) {
             assertTrue(HeroicRules.allowsEnhancement(WorldType.Normal,action));
-            boolean allowed=Set.of(HeroicRules.Enhancement.REGULAR_POTENTIAL,HeroicRules.Enhancement.BONUS_POTENTIAL,
-                    HeroicRules.Enhancement.STAR_FORCE,HeroicRules.Enhancement.FLAME).contains(action);
+            boolean allowed=Set.of(HeroicRules.Enhancement.REGULAR_POTENTIAL,HeroicRules.Enhancement.STAR_FORCE,
+                    HeroicRules.Enhancement.FLAME).contains(action);
             assertEquals(allowed,HeroicRules.allowsEnhancement(WorldType.Reboot,action));
         }
+    }
+    @Test public void ordinaryPotentialOpcodeCannotApplyBonusScroll() {
+        Char chr=player(WorldType.Reboot); Equip eq=gear(chr,false);
+        eq.setOption(0,10001,false);
+        Item scroll=consumable(chr,2049700);
+        var before=new ArrayList<>(eq.getOptions());
+        ItemUpgradeHandler.handleUserItemOptionUpgradeItemUseRequest(chr.getClient(),scrollRequest());
+        assertEquals(3,scroll.getQuantity()); assertEquals(before,eq.getOptions());
+        assertEquals(1_000_000_000L,chr.getMoney());
     }
     @Test public void blockedHandlersDoNotConsumeOrFlagOrdinaryRequests() {
         Char chr=player(WorldType.Reboot); Equip eq=gear(chr,false); Item item=consumable(chr,2049700);
@@ -91,16 +100,26 @@ public class HeroicEnhancementTest extends ItemHandlerModule {
         ItemUpgradeHandler.handleGoldHammerRequest(chr,new InPacket());
         ItemUpgradeHandler.handleUserUpgradeItemUseRequest(chr.getClient(),new InPacket());
         ItemUpgradeHandler.handleUserUpgradeAssistItemUseRequest(chr.getClient(),new InPacket());
+        ItemUpgradeHandler.handleUserAdditionalSlotExtendItemUseRequest(chr,new InPacket());
         doEnchantScrollUpgrade(chr.getClient(),new InPacket(),chr);
         assertFalse(applyAssistScroll(chr,2049700,eq));
+        handlePotentialMesoReset(chr.getClient(),chr,-2,(short)1,3);
+        assertTrue(handleBonusCube(chr.getClient(),chr,(short)1,ItemConstants.BONUS_GLOWING_CUBE,item,(short)1,1));
         assertEquals(3,item.getQuantity()); assertEquals(before,eq.getOptions());
         assertEquals(1_000_000_000L,chr.getMoney()); assertNull(chr.getMemorialCubeInfo());
     }
-    @Test public void enhanceAndOptimizeCubeBonusPotentialInHeroic() {
+    @Test public void customEnhanceAndOptimizeCannotGrantOrCubeBonusPotential() {
         Char chr=player(WorldType.Reboot); Equip eq=gear(chr,true);
+        assertTrue(AutoEnhanceModule.getBonusPotentialCandidates(chr).isEmpty());
+        assertFalse(AutoEnhanceModule.addBonusPotential(chr,eq).startsWith("Added"));
         eq.setOption(0,10001,true);
-        assertTrue(CubingModule.getCandidates(chr,true).contains(eq));
-        assertTrue(HeroicRules.allowsEnhancement(WorldType.Reboot,HeroicRules.Enhancement.BONUS_POTENTIAL));
+        var before=new ArrayList<>(eq.getOptions());
+        assertTrue(CubingModule.getCandidates(chr,true).isEmpty());
+        assertEquals(0,CubingModule.cube(chr,eq,true,Map.of("Rank",4),50).cubesUsed);
+        assertEquals(0,AutoGearModule.cubeHigher(chr,eq,true,50));
+        assertEquals(0,AutoGearModule.cubeAll(chr,50,50,50).cubes);
+        assertEquals(before,eq.getOptions()); assertEquals(100_000,chr.getNX());
+        assertEquals(1_000_000_000L,chr.getMoney());
     }
     @Test public void planningAndStaleExecutionCannotScrollHeroicGear() throws Exception {
         Char chr=player(WorldType.Normal); Equip eq=gear(chr,true);
@@ -141,7 +160,7 @@ public class HeroicEnhancementTest extends ItemHandlerModule {
         assertEquals(eq.getTuc(),preview.getTuc()); assertEquals(0,preview.getCuc());
         assertEquals(0,eq.getChuc());
     }
-    @Test public void transferHammerCarriesBonusPotential() {
+    @Test public void transferHammerCannotCarryLegacyBonusPotential() {
         Char chr=player(WorldType.Reboot); Equip from=gear(chr,false), to=gear(chr,false);
         to.setBagIndex(2); to.setId(701);
         from.setChuc((short)1,false); from.setOption(0,10001,true);
@@ -149,7 +168,7 @@ public class HeroicEnhancementTest extends ItemHandlerModule {
         var packet=new InPacket(ByteBuffer.allocate(6).order(ByteOrder.LITTLE_ENDIAN)
                 .putShort((short)1).putShort((short)1).putShort((short)2).array());
         ItemUpgradeHandler.handleUserToadsHammerRequest(chr,packet);
-        assertEquals(10001,to.getOption(0,true));
+        assertEquals(original,to.getOptions()); assertEquals(1,from.getQuantity()); assertEquals(0,to.getChuc());
     }
 
 }

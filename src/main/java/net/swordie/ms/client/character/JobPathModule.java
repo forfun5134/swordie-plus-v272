@@ -323,6 +323,19 @@ public class JobPathModule {
     }
 
     /**
+     * @return the name with "a" or "an" in front, by its first sound: "an Ark", "an Evan", "a Hero", "a Unicorn"
+     */
+    public static String withArticle(String name) {
+        String lower = name.toLowerCase();
+        boolean vowel = "aeiou".indexOf(lower.charAt(0)) >= 0;
+        // a leading U or Eu that sounds like "you" takes "a"
+        if (lower.startsWith("eu") || lower.startsWith("uni") || lower.startsWith("use") || lower.startsWith("ut")) {
+            vowel = false;
+        }
+        return (vowel ? "an " : "a ") + name;
+    }
+
+    /**
      * @return e.g. "Hero (2nd job)"
      */
     public static String getJobName(List<Integer> path, int index) {
@@ -504,6 +517,7 @@ public class JobPathModule {
         List<Integer> path = getActivePath(chr);
         if (!path.isEmpty()) {
             checkAdvancement(chr);
+            LevelUnlockModule.check(chr);
             return getStatus(chr);
         }
         List<ClassChoice> choices = getChoices(chr);
@@ -591,9 +605,10 @@ public class JobPathModule {
             AutoSkillPointModule.onJobAdvance(chr);
             // the first job choice (as a beginner) comes with a starter kit: a weapon and the class's secondary
             List<String> kit = JobStarterKit.give(chr, finalJob);
+            LevelUnlockModule.check(chr);
             log.info(String.format("Char %d (%s) chose the job path %s (%s) at level %d.", chr.getId(), chr.getName(),
                     choice.getName(), pathToString(path), chr.getLevel()));
-            return "You are now a " + getJobName(path, advancements - 1) + "! You will advance automatically at "
+            return "You are now " + withArticle(getJobName(path, advancements - 1)) + "! You will advance automatically at "
                     + "the job advancement levels. Your SP has been set for your level."
                     + (refunded > 0 ? " Your STR, DEX, INT and LUK were reset to " + MIN_ABILITY_STAT + " and the "
                     + refunded + " points in them were returned as ability points (AP) to spend on your new class."
@@ -605,6 +620,7 @@ public class JobPathModule {
         }
         log.info(String.format("Char %d (%s) now follows the job path %s.", chr.getId(), chr.getName(), choice.getName()));
         checkAdvancement(chr);
+        LevelUnlockModule.check(chr);
         return "You will now advance automatically as a " + choice.getName() + ". " + getStatus(chr);
     }
 

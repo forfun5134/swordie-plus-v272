@@ -41,6 +41,7 @@ public final class BossReadinessModule {
     public static final double UPTIME = 0.75;
     /** The usual boss time limit (seconds); each boss has its own in {@link Boss#timeLimitSeconds}. */
     public static final int TIME_LIMIT_SECONDS = 30 * 60;
+    private static final int PAPULATUS_NORMAL_LEVEL = 155, RANMARU_HARD_LEVEL = 195, AKECHI_LEVEL = 210, AKECHI_PDR = 300;
     /** "Comfortable" kills take at most this part of the time limit. */
     public static final double COMFORTABLE_PART = 1 / 3D;
 
@@ -183,8 +184,8 @@ public final class BossReadinessModule {
         b("Von Leon", "Normal", 129, 6_300_000_000L, 80, 0);
         b("Magnus", "Normal", 130, 6 * b, 50, 0);
         b("Von Leon", "Hard", 150, 10_500_000_000L, 90, 0);
-        // two bodies of RANMARU_HARD_HP each (the second, which the first revives into, has the higher defense)
-        b("Mori Ranmaru", "Hard", 195, 2 * BossConstants.RANMARU_HARD_HP, 90, 0);
+        // the first body (9421583) revives into the final one (9421589, finalmaxHP in the data); the final one has the higher defense
+        b("Mori Ranmaru", "Hard", RANMARU_HARD_LEVEL, BossConstants.RANMARU_HARD_HP + BossConstants.RANMARU_HARD_FINAL_HP, 90, 0);
         b("Arkarium", "Normal", 170, BossConstants.ARKARIUM_NORMAL_HP, 90, 0);
         b("Hilla", "Hard", 190, 16_800_000_000L, 100, 0);
         b("Zakum", "Chaos", 180, 168 * b, 100, 0); // body 84b + 8 arms of 10.5b
@@ -246,7 +247,7 @@ public final class BossReadinessModule {
             g("Kai", BossConstants.KAI_MODE_NAMES[m], BossConstants.KAI_REQ_LEVEL[m], 2 * BossConstants.KAI_HP[m], 380, 0);
         }
         b("Papulatus", "Easy", 125, 400_000_000L, 50, 0);
-        b("Papulatus", "Normal", 155, 16_800_000_000L, 90, 0);
+        b("Papulatus", "Normal", PAPULATUS_NORMAL_LEVEL, BossConstants.PAPULATUS_NORMAL_CLOCK_HP + BossConstants.PAPULATUS_NORMAL_HP, 90, 0);
         b("Papulatus", "Chaos", 190, 504 * b, 250, 0);
         b("OMNI-CLN", "Normal", 180, 1_680_000_000L, 60, 0);
         // Gollux: the head's three phases (the arms, legs and body before it are much smaller). The mode is set by the
@@ -260,7 +261,7 @@ public final class BossReadinessModule {
         b("Gollux", "Hell", 52, golluxHp(BossConstants.HELL_GOLLUX_HEAD_JAW, BossConstants.HELL_GOLLUX_HEAD_EYES,
                 BossConstants.HELL_GOLLUX_HEAD_JEWEL), 10, 0);
         b("Princess No", "Normal", 180, BossConstants.getOfficialMaxHp(BossConstants.PRINCESS_NO), 100, 0);
-        b("Akechi Mitsuhide", "Normal", 210, BossConstants.AKECHI_HP, 300, 0);
+        b("Akechi Mitsuhide", "Normal", AKECHI_LEVEL, BossConstants.AKECHI_P1_HP + BossConstants.AKECHI_P2_HP, AKECHI_PDR, 0);
         b("Lucid", "Hard", 230, BossConstants.LUCID_HARD_HP_1 + BossConstants.LUCID_HARD_HP_2
                 + BossConstants.LUCID_HARD_HP_3, 300, 360);
         b("Will", "Easy", 235, 2 * BossConstants.EASY_WILL_P1_HP + BossConstants.EASY_WILL_P2_HP

@@ -1,0 +1,168 @@
+package net.swordie.ms.handlers.user;
+
+import org.junit.Test;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+/** The skills GMS v272 answers with no unlock after a cast, each with a GMS log cast that got none (skill-use-unlock.tsv). */
+public class SkillUseUnlockTableTest {
+    private static final Object[][] NO_UNLOCK = {
+            {1002, "gms-1115-v272-bowmaster/2026-11-15 1355 Channel 1.txt 14:01:31.658"},
+            {3011004, "gms-1121-friend-classes/Phantom.txt 22:16:11.663"},
+            {3011006, "gms-1121-friend-classes/Pathfinder.txt 21:52:44.519"},
+            {3011007, "gms-1121-friend-classes/Pathfinder.txt 21:53:57.066"},
+            {3101009, "gms-1115-v272-bowmaster/2026-11-15 1355 Channel 1.txt 15:04:27.500"},
+            {3111020, "gms-1115-v272-bowmaster/2026-11-15 1355 Channel 1.txt 14:59:16.158"},
+            {3121009, "gms-1115-v272-bowmaster/2026-11-15 1355 Channel 1.txt 15:22:59.601"},
+            {3311010, "gms-1121-friend-classes/Pathfinder.txt 21:52:49.747"},
+            {3321003, "gms-1121-friend-classes/Pathfinder.txt 21:52:35.494"},
+            {3321006, "gms-1121-friend-classes/Pathfinder.txt 21:52:40.674"},
+            {3321012, "gms-1121-friend-classes/Pathfinder.txt 21:53:41.918"},
+            {3321016, "gms-1121-friend-classes/Pathfinder.txt 21:52:53.970"},
+            {3321023, "gms-1121-friend-classes/Pathfinder.txt 21:52:26.459"},
+            {4121054, "gms-1121-friend-classes/Phantom.txt 22:17:54.804"},
+            {11001022, "gms-1121-friend-classes/Dawn Warrior.txt 21:36:21.435"},
+            {11001024, "gms-1121-friend-classes/Dawn Warrior.txt 21:36:09.384"},
+            {11001025, "gms-1121-friend-classes/Dawn Warrior.txt 21:37:22.512"},
+            {11001028, "gms-1121-friend-classes/Dawn Warrior.txt 21:36:02.668"},
+            {11001029, "gms-1121-friend-classes/Dawn Warrior.txt 21:36:26.367"},
+            {11121000, "gms-1121-friend-classes/Dawn Warrior.txt 21:37:52.530"},
+            {11121018, "gms-1121-friend-classes/Dawn Warrior.txt 21:36:13.564"},
+            {11121054, "gms-1121-friend-classes/Dawn Warrior.txt 21:36:27.566"},
+            {20001295, "gms-1121-friend-classes/Aran.txt 21:56:01.419"},
+            {20031205, "gms-1121-friend-classes/Phantom.txt 22:19:08.288"},
+            {21101005, "gms-1121-friend-classes/Aran.txt 21:55:47.698"},
+            {21101006, "gms-1121-friend-classes/Aran.txt 21:55:49.392"},
+            {21111030, "gms-1121-friend-classes/Aran.txt 21:57:30.202"},
+            {21121030, "gms-1121-friend-classes/Aran.txt 21:57:49.049"},
+            {21121057, "gms-1121-friend-classes/Aran.txt 21:56:38.482"},
+            {23001002, "gms-1121-friend-classes/Mercedes 2 into Switch Char.txt 21:27:26.466"},
+            {23121004, "gms-1121-friend-classes/Mercedes 2 into Switch Char.txt 21:30:47.949"},
+            {23121054, "gms-1121-friend-classes/Mercedes 2 into Switch Char.txt 21:29:36.208"},
+            {23141500, "gms-1121-friend-classes/Mercedes 2 into Switch Char.txt 21:27:54.725"},
+            {24001002, "gms-1121-friend-classes/Phantom.txt 22:14:36.944"},
+            {24001005, "gms-1121-friend-classes/Phantom.txt 22:16:56.543"},
+            {33001001, "gms-1121-friend-classes/Switch char 3 272.3.txt 21:32:42.258"},
+            {33001002, "gms-1121-friend-classes/Switch char 3 272.3.txt 21:32:39.705"},
+            {33001004, "gms-1121-friend-classes/Switch char 3 272.3.txt 21:33:04.224"},
+            {33001007, "gms-1121-friend-classes/Switch char 3 272.3.txt 21:33:12.300"},
+            {33121004, "gms-1121-friend-classes/Switch char 3 272.3.txt 21:33:25.004"},
+            {33121043, "gms-1121-friend-classes/Switch char 3 272.3.txt 21:32:57.658"},
+            {33141500, "gms-1121-friend-classes/Switch char 3 272.3.txt 21:33:41.382"},
+            {41001003, "gms-1122-v272-hayato/Hayato Farming Maps.txt 10:18:35.816"},
+            {41121054, "gms-1122-v272-hayato/Hayato ToO Quests Boss Kai.txt 09:25:53.181"},
+            {41141500, "gms-1122-v272-hayato/Hayato ToO Quests Boss Kai.txt 09:24:23.497"},
+            {41141501, "gms-1122-v272-hayato/Hayato ToO Quests Boss Kai.txt 09:24:37.653"},
+            {41141505, "gms-1122-v272-hayato/Hayato Farming Maps.txt 10:20:28.650"},
+            {42001003, "gms-1121-friend-classes/Kanna.txt 21:58:59.719"},
+            {42101002, "gms-1121-friend-classes/Kanna.txt 21:59:03.440"},
+            {42111001, "gms-1121-friend-classes/Kanna.txt 21:59:00.308"},
+            {42111003, "gms-1121-friend-classes/Kanna.txt 21:59:05.714"},
+            {42111004, "gms-1121-friend-classes/Kanna.txt 21:59:12.112"},
+            {42121003, "gms-1121-friend-classes/Kanna.txt 21:59:01.061"},
+            {42121009, "gms-1121-friend-classes/Kanna.txt 21:59:04.620"},
+            {65001001, "gms-1121-friend-classes/Angelic Buster.txt 22:12:11.124"},
+            {65001004, "gms-1121-friend-classes/Angelic Buster.txt 22:12:22.771"},
+            {80003894, "gms-1112-v272-friend1112/272 End Bosses.txt 18:37:26.904"},
+            {80004039, "gms-1122-v272-hayato/Hayato ToO Quests Boss Kai.txt 09:24:48.831"},
+            {80004040, "gms-1122-v272-hayato/Hayato ToO Quests Boss Kai.txt 09:27:20.636"},
+            {80004046, "gms-1112-v272-friend1112/272 End Bosses.txt 18:41:00.653"},
+            {80013197, "gms-1112-v272-friend1112c/Quanah World Bosses.txt 22:15:53.713"},
+            {142001002, "gms-1121-friend-classes/Kinesis.txt 21:48:29.100"},
+            {142001004, "gms-1121-friend-classes/Kinesis.txt 21:50:19.680"},
+            {142121001, "gms-1121-friend-classes/Kinesis.txt 21:50:21.339"},
+            {142121004, "gms-1121-friend-classes/Kinesis.txt 21:50:24.383"},
+            {142121005, "gms-1121-friend-classes/Kinesis.txt 21:50:23.861"},
+            {142121041, "gms-1121-friend-classes/Kinesis.txt 21:50:29.675"},
+            {142121042, "gms-1121-friend-classes/Kinesis.txt 21:50:30.458"},
+            {152001011, "gms-1121-friend-classes/Illium.txt 22:09:56.718"},
+            {152101003, "gms-1121-friend-classes/Illium.txt 22:10:53.292"},
+            {152101007, "gms-1121-friend-classes/Illium.txt 22:09:43.494"},
+            {152110004, "gms-1121-friend-classes/Illium.txt 22:11:36.963"},
+            {152111003, "gms-1121-friend-classes/Illium.txt 22:10:42.267"},
+            {154001001, "gms-1121-friend-classes/Khali.txt 21:39:24.896"},
+            {154101005, "gms-1121-friend-classes/Khali.txt 21:41:20.813"},
+            {154111000, "gms-1121-friend-classes/Khali.txt 21:43:20.800"},
+            {154111006, "gms-1121-friend-classes/Khali.txt 21:42:36.169"},
+            {154121001, "gms-1121-friend-classes/Khali.txt 21:42:34.607"},
+            {154121002, "gms-1121-friend-classes/Khali.txt 21:42:35.215"},
+            {154121003, "gms-1121-friend-classes/Khali.txt 21:44:43.598"},
+            {154121004, "gms-1121-friend-classes/Khali.txt 21:43:21.359"},
+            {154121005, "gms-1121-friend-classes/Khali.txt 21:43:22.238"},
+            {154121043, "gms-1121-friend-classes/Khali.txt 21:43:11.037"},
+            {161001002, "gms-1112-v272-friend1112/272 End Bosses.txt 18:37:26.397"},
+            {161101005, "gms-1121-friend-classes/Ren 272.3 Chosen Seren Attempt.txt 21:03:40.006"},
+            {161121015, "gms-1112-v272-friend1112/272 End Bosses.txt 18:51:16.049"},
+            {172001001, "gms-1121-friend-classes/Lynn.txt 22:20:53.063"},
+            {172001002, "gms-1121-friend-classes/Lynn.txt 22:20:50.683"},
+            {181111000, "gms-1112-v272-friend1112/Events.txt 19:03:05.140"},
+            {181121012, "gms-1121-friend-classes/erellight 272.3 bosses remote char info.txt 20:54:50.903"},
+            {181121042, "gms-1121-friend-classes/erellight 272.3 bosses remote char info.txt 20:52:49.093"},
+            {181141500, "gms-1112-v272-friend1112/Erel Light.txt 18:57:16.117"},
+            {182001003, "gms-1121-friend-classes/Sia Light.txt 22:08:50.248"},
+            {182101005, "gms-1121-friend-classes/Sia Light.txt 22:06:12.289"},
+            {182111003, "gms-1121-friend-classes/Sia Light.txt 22:09:02.854"},
+            {182111005, "gms-1121-friend-classes/Sia Light.txt 22:09:01.616"},
+            {182121007, "gms-1121-friend-classes/Sia Light.txt 22:08:59.925"},
+            {182121011, "gms-1121-friend-classes/Sia Light.txt 22:08:52.771"},
+            {192001003, "gms-1111-v272-1111-night/2026-11-11 2234 Channel 1.txt 22:40:05.217"},
+            {192101004, "gms-1111-v272-lethe-friend/2026-11-11 1928 Channel 1.txt 19:48:17.319"},
+            {192101010, "gms-1111-v272-1111-night/2026-11-11 2234 Channel 1.txt 23:53:35.513"},
+            {192110005, "gms-1111-v272-1111-night/2026-11-11 2234 Channel 1.txt 23:26:25.657"},
+            {192111009, "gms-1111-v272-1111-night/2026-11-11 2234 Channel 1.txt 23:15:25.599"},
+            {192121006, "gms-1111-v272-1111-night/2026-11-11 2234 Channel 1.txt 23:47:04.112"},
+            {192121009, "gms-1111-v272-1111-night/2026-11-11 2234 Channel 1.txt 23:16:52.531"},
+            {192121010, "gms-1111-v272-1111-night/2026-11-11 2234 Channel 1.txt 23:53:13.565"},
+            {192121043, "gms-1111-v272-1111-night/2026-11-11 2356 Channel 1.txt 24:27:43.879"},
+            {400001002, "gms-1113-v272-lethe-skip-arcane/2026-11-13 2046 Channel 1 (2).txt 20:49:58.981"},
+            {400001003, "gms-1113-v272-lethe-skip-arcane/2026-11-13 2046 Channel 1 (2).txt 20:50:00.438"},
+            {400001004, "gms-1113-v272-lethe-skip-arcane/2026-11-13 2046 Channel 1 (2).txt 20:50:02.165"},
+            {400001009, "gms-1113-v272-lethe-skip-arcane/2026-11-13 2046 Channel 1 (2).txt 20:50:32.123"},
+            {400001020, "gms-1112-v272-friend1112/Erel Light.txt 18:53:24.863"},
+            {400001042, "gms-1115-v272-bowmaster/2026-11-15 1355 Channel 1.txt 15:23:17.605"},
+            {400011000, "gms-1112-v272-friend1112/Erel Light.txt 18:55:13.775"},
+            {400011026, "gms-1122-v272-hayato/Hayato ToO Quests Boss Kai.txt 09:19:48.775"},
+            {400011029, "gms-1122-v272-hayato/Hayato Farming Maps.txt 10:17:52.977"},
+            {400011055, "gms-1121-friend-classes/Dawn Warrior.txt 21:37:31.643"},
+            {400011142, "gms-1121-friend-classes/Dawn Warrior.txt 21:36:33.480"},
+            {400021000, "gms-1113-v272-lethe-skip-arcane/2026-11-13 2046 Channel 1 (2).txt 20:50:45.948"},
+            {400021060, "gms-1113-v272-lethe-skip-arcane/2026-11-13 2046 Channel 1 (2).txt 20:50:56.742"},
+            {400021168, "gms-1111-v272-1111-night/2026-11-11 2356 Channel 1.txt 24:27:42.161"},
+            {400021169, "gms-1111-v272-1111-night/2026-11-11 2356 Channel 1.txt 24:32:10.522"},
+            {400021170, "gms-1111-v272-1111-night/2026-11-11 2356 Channel 1.txt 24:27:41.472"},
+            {400021171, "gms-1111-v272-1111-night/2026-11-11 2356 Channel 1.txt 24:40:56.967"},
+            {400031000, "gms-1121-friend-classes/Switch char 3 272.3.txt 21:33:00.748"},
+            {400031017, "gms-1121-friend-classes/Mercedes 2 into Switch Char.txt 21:29:06.181"},
+            {400031053, "gms-1115-v272-bowmaster/2026-11-15 1355 Channel 1.txt 15:04:22.497"},
+            {400031071, "gms-1121-friend-classes/Switch char 3 272.3.txt 21:33:01.799"},
+            {400031073, "gms-1121-friend-classes/Switch char 3 272.3.txt 21:35:00.138"},
+            {400031074, "gms-1121-friend-classes/Switch char 3 272.3.txt 21:33:32.846"},
+            {400041082, "gms-1121-friend-classes/Khali.txt 21:42:36.685"},
+            {400041084, "gms-1121-friend-classes/Khali.txt 21:46:00.370"},
+            {400041086, "gms-1121-friend-classes/Khali.txt 21:43:16.826"},
+            {400051011, "gms-1121-friend-classes/Angelic Buster.txt 22:12:51.470"},
+            {400051018, "gms-1121-friend-classes/Angelic Buster.txt 22:12:58.858"},
+            {400051098, "gms-1121-friend-classes/Angelic Buster.txt 22:12:51.974"},
+    };
+
+    @Test
+    public void everySkillGmsAnswersWithoutTheUnlockIsListedWithout() {
+        for (Object[] row : NO_UNLOCK) {
+            assertFalse(row[0] + " gets no unlock on GMS (" + row[1] + ")", SkillUseUnlock.unlocksAfterCast((Integer) row[0]));
+        }
+    }
+
+    @Test
+    public void lockingSkillsAndSkillsInNoLogStillUnlock() {
+        assertTrue(SkillUseUnlock.unlocksAfterCast(192001004));
+        assertTrue(SkillUseUnlock.unlocksAfterCast(192111000));
+        assertTrue(SkillUseUnlock.unlocksAfterCast(152120001));
+        assertTrue(SkillUseUnlock.unlocksAfterCast(1001008));
+    }
+
+    @Test
+    public void majeureKeepsItsRow() {
+        assertFalse(SkillUseUnlock.unlocksAfterCast(192121003));
+    }
+}

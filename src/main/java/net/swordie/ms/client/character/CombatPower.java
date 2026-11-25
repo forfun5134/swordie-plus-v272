@@ -183,8 +183,8 @@ public class CombatPower {
         return (4 * chr.getTotalStat(main) + chr.getTotalStat(sub)) * 0.01;
     }
 
-    /** The client's magic-attack jobs for Combat Power. */
-    private static boolean isMagicJob(int job) {
+    /** The client's magic-attack jobs (Combat Power, the magic form of a shared summon). */
+    public static boolean isMagicJob(int job) {
         int branch = job / 100;
         if (branch == 36 || branch == 37) {
             return false;

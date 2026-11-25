@@ -6,10 +6,8 @@ import net.swordie.ms.world.WorldType;
 import net.swordie.ms.mockutil.StandInDatabase;
 import org.junit.Rule;
 import net.swordie.ms.client.User;
-import net.swordie.ms.client.character.ActivityPoints;
 import net.swordie.ms.client.character.BroadcastMsg;
 import net.swordie.ms.client.character.Char;
-import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.PacketBytes;
@@ -104,10 +102,7 @@ public class BossPartyGoldenTest {
         chr.getAvatarData().getCharacterStat().setLevel(60);
         chr.getAvatarData().getCharacterStat().setPosMap(280030200);
         chr.setQuestManager(new QuestManager(chr));
-        Quest points = new Quest();
-        points.setQRKey(ActivityPoints.RECORD);
-        points.setQrValue(ActivityPoints.value(2858, 2858, "202611081554"));
-        chr.getQuestManager().getQuests().put(ActivityPoints.RECORD, points);
+        chr.getAvatarData().getCharacterStat().setReportedCombatPower(2858); // the Combat Power the entry carries
         Party party = new Party();
         party.setId(PARTY_ID);
         party.setName("Kananazy's Party");

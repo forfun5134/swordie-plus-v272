@@ -1,0 +1,20 @@
+# Map.wz illuminantCluster (v272): the launchers of Sellas and the event maps (IlluminantClusterHandler, In 1727 / Out 2604). cooldown: ms between two launches off one object (the client's own check, 0 on every map); start/end/speed are the client's launch line, kept for reference.
+map	object	cooldown	start_x	start_y	end_x	end_y	size	speed
+450016030	illuminant1	0	-829	247	-1183	-395	124	800.0
+450016030	illuminant2	0	1391	-482	811	237	124	800.0
+450016060	illuminant1	0	-1136	18	294	-525	124	800.0
+450016060	illuminant2	0	1173	-528	675	238	124	800.0
+450016090	illuminant1	0	-853	247	-1228	-461	124	800.0
+450016090	illuminant2	0	810	-312	1062	238	124	800.0
+450016130	illuminant1	0	-236	1026	-839	239	124	800.0
+450016130	illuminant2	0	989	263	1220	1019	124	800.0
+450016160	illuminant1	0	-397	154	95	1020	124	800.0
+450016160	illuminant2	0	1257	1027	1746	98	124	800.0
+450016230	illuminant1	0	-603	228	-996	-651	124	800.0
+450016230	illuminant2	0	1236	-357	771	220	124	800.0
+450016260	illuminant1	0	-368	227	-880	-319	124	800.0
+450016260	illuminant2	0	1450	-313	1109	212	124	800.0
+993185004	illuminant1	0	540	184	1092	-590	124	800.0
+993185004	illuminant2	0	765	-587	-1044	-151	124	800.0
+993215407	illuminant1	0	-1136	18	294	-525	124	800.0
+993215407	illuminant2	0	1173	-528	675	238	124	800.0

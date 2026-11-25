@@ -149,7 +149,7 @@ public final class ServerFeatures {
                 "Quest items only drop for players who still need more of them for a quest they're doing.",
                 GameConstants.QUEST_DROPS_ONLY_WHILE_NEEDED, false),
         BOSS_UI_IGNORE_QUESTS("boss_ui_ignore_quests", Category.QUESTS, Scope.WORLD, "Boss window skips prerequisite quests",
-                "Every teleport button in the boss window and every boss entry work without the boss's story quests. The window's buttons change for a player after they log in again or change channel.",
+                "Every teleport button in the boss window and every boss entry work without the boss's story quests (GMS v272 already drops them for the bosses before Arcane River except Root Abyss and Gollux, so this adds the Arcane River bosses and later, Root Abyss and Gollux), and the Tallahart story can be skipped (GMS leaves it out). The window's buttons change for a player after they log in again or change channel.",
                 GameConstants.BOSS_UI_IGNORE_QUEST_REQUIREMENTS, false),
         BOSS_COOLDOWNS("boss_cooldowns", Category.RESETS, Scope.WORLD, "Boss cooldowns",
                 "Bosses can only be entered again after their usual waiting time. Off: any boss can be entered again right away. Counts from the next entry or clear.",

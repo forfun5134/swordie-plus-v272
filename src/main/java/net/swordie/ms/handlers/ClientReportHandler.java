@@ -58,7 +58,11 @@ public class ClientReportHandler {
             InHeader.UNKNOWN_OPCODE_1832_SINK, InHeader.UNKNOWN_OPCODE_2006_SINK,
             InHeader.CLIENT_STATE_CHECK_REPLY, InHeader.CLIENT_SESSION_TOKEN_REPORT, InHeader.CLIENT_VERSION_REPORT,
             InHeader.CLIENT_INTEGRITY_REPORT, InHeader.SECURITY_MODULE_REPORT, InHeader.CLIENT_OPTION_REPORT,
-            InHeader.STACK_OVER_TIME_SKILL_NOTICE
+            InHeader.STACK_OVER_TIME_SKILL_NOTICE, InHeader.LOGIN_FILE_CHECK_REPORT_SINK,
+            InHeader.CLIENT_FIELD_STATE_REPORT_SINK,
+            InHeader.BOSS_DEBUFF_WINDOW_REQUEST, InHeader.USER_STATE_REFRESH_REQUEST,
+            InHeader.CLIENT_ITEM_LIST_STATE_REPORT_1084, InHeader.MOB_STATUS_EXPIRY_REQUEST,
+            InHeader.FIELD_ENTER_STATE_REPORT
     })
     public static void handleIgnoredClientPacket(Client c, InPacket inPacket) {
         // sent on login, field entry or as a periodic client report; the client expects no reply

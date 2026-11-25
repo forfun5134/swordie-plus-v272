@@ -31,6 +31,11 @@ public final class RidingSkillData {
         static final Map<Integer, Vehicle> VEHICLES = load();
     }
 
+    /** At server start: read lazily, the first login after a restart waited for it. */
+    public static void preload() {
+        Loaded.VEHICLES.size();
+    }
+
     public static int getVehicleId(int skillId, IntSupplier gender, int fallback) {
         Vehicle vehicle = Loaded.VEHICLES.get(skillId);
         return vehicle == null ? fallback : vehicle.forGender(gender.getAsInt());

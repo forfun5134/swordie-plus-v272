@@ -16,6 +16,8 @@ import static org.mockito.Mockito.when;
  */
 public class ElderCrystalPacketsGoldenTest {
 
+    private static final int[] BATTERY_II_FORMS = {30, 60, 150}; // Crystal Battery II x, y, z
+
     private static Summon crystal(int objectId, int charge) {
         Char owner = mock(Char.class);
         when(owner.getId()).thenReturn(0x00C71409);
@@ -23,7 +25,7 @@ public class ElderCrystalPacketsGoldenTest {
         crystal.setChr(owner);
         crystal.setObjectId(objectId);
         crystal.setCount(charge);
-        crystal.setState(Illium.getCrystalStateByCharge(charge));
+        crystal.setState(Illium.getCrystalState(charge, BATTERY_II_FORMS));
         return crystal;
     }
 
@@ -49,10 +51,24 @@ public class ElderCrystalPacketsGoldenTest {
     }
 
     @Test
+    public void spiritCooltimeAsTheClientReadsIt() {
+        // no GMS sample of a Crystalline Spirit yet: 272 0x1445e6620 reads type 6 as 4 skill, 4 ms
+        Summon spirit = crystal(0x0CCA16, 0);
+        assertBytes("B106 0914C700 16CA0C00 06000000 B2031109 A00F0000",
+                Summoned.summonUpgradeStage(spirit, Summoned.SUMMON_SKILL_COOLTIME_STAGE, 152110002, 4000));
+    }
+
+    @Test
+    public void imitatedReactionEffectSetsTheLastByte() {
+        Summon crystal = crystal(0x0CCA15, 129);
+        assertBytes("AF06 0914C700 15CA0C00 04000000 B1031109 01", Summoned.effect(crystal, 4, 152110001, (byte) 1));
+    }
+
+    @Test
     public void stateStaysTwoFromSixtyUntilFullCharge() {
-        Assert.assertEquals(1, Illium.getCrystalStateByCharge(34));
-        Assert.assertEquals(2, Illium.getCrystalStateByCharge(101));
-        Assert.assertEquals(2, Illium.getCrystalStateByCharge(149));
-        Assert.assertEquals(4, Illium.getCrystalStateByCharge(150));
+        Assert.assertEquals(1, Illium.getCrystalState(34, BATTERY_II_FORMS));
+        Assert.assertEquals(2, Illium.getCrystalState(101, BATTERY_II_FORMS));
+        Assert.assertEquals(2, Illium.getCrystalState(149, BATTERY_II_FORMS));
+        Assert.assertEquals(4, Illium.getCrystalState(150, BATTERY_II_FORMS));
     }
 }

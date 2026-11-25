@@ -16,6 +16,7 @@ import net.swordie.ms.client.character.skills.jupiterthunder.JupiterThunderUpdat
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.jobs.Job;
+import net.swordie.ms.client.jobs.common.ContinuousRing;
 import net.swordie.ms.client.jobs.common.LinkSkillHandler;
 import net.swordie.ms.client.jobs.Zero;
 import net.swordie.ms.client.jobs.adventurer.BeastTamer;
@@ -400,6 +401,9 @@ public class JobSkillHandler {
         Position position = inPacket.decodePositionInt();
 
         var life = field.getLifeByObjectID(objectId);
+        if (!(life instanceof AffectedArea) && skillID == Job.DECENT_HOLY_FOUNTAIN) {
+            return; // GMS: presses sent after the fountain is used up get no reply
+        }
         if (!(life instanceof AffectedArea)) {
             chr.getOffenseManager().addOffense(String.format("Character %d tried to interact with AffectedArea (%d) whilst there isn't any on the field.", chr.getId(), skillID));
             return;
@@ -410,6 +414,10 @@ public class JobSkillHandler {
         switch (skillID) {
             case Bishop.HOLY_FOUNTAIN:
                 chr.heal((int) (chr.getMaxHP() / ((double) 100 / 40)));
+                break;
+
+            case Job.DECENT_HOLY_FOUNTAIN:
+                useDecentHolyFountain(chr, aa);
                 break;
 
             case Cannoneer.POOLMAKER_AA:
@@ -423,6 +431,52 @@ public class JobSkillHandler {
                 tsm.sendSetStatPacket();
                 break;
         }
+    }
+
+    /**
+     * Only the fountain's owner and the owner's party members (String.wz 400001097: "Summon a Holy Fountain that
+     * restores party members' HP. Even party members with the Undead status can use it.").
+     */
+    public static boolean mayUseDecentHolyFountain(Char chr, AffectedArea aa) {
+        Char owner = aa.getOwner();
+        if (owner == null || owner == chr || owner.getId() == chr.getId()) {
+            return owner != null;
+        }
+        var party = owner.getParty();
+        return party != null && party.getPartyMemberByID(chr.getId()) != null;
+    }
+
+    /** Decent Holy Fountain's heal in HP: x percent of the max HP, rounded down (GMS: 1597 of 31956 at x 5). */
+    public static int decentHolyFountainHeal(int maxHP, int percent) {
+        return (int) ((long) maxHP * percent / 100);
+    }
+
+    /**
+     * One press on the Decent Holy Fountain: heals x percent of max HP, and the y-th press turns the area into
+     * Vestige of Divinity for the time left. GMS answers HP, then on the last press the area
+     * removal and the Vestige, then the SkillAffected effect.
+     */
+    public static void useDecentHolyFountain(Char chr, AffectedArea aa) {
+        if (aa.getHealsLeft() <= 0 || !mayUseDecentHolyFountain(chr, aa)) {
+            return;
+        }
+        SkillInfo si = SkillData.getSkillInfoById(aa.getSkillID());
+        if (si == null) {
+            return;
+        }
+        int slv = aa.getSlv();
+        chr.heal(decentHolyFountainHeal(chr.getMaxHP(), si.getValue(SkillStat.x, slv)));
+        aa.setHealsLeft(aa.getHealsLeft() - 1);
+        if (aa.getHealsLeft() == 0) {
+            Field field = aa.getField();
+            int left = (int) Math.max(0, aa.getExpireAtMs() - System.currentTimeMillis());
+            field.removeLife(aa.getObjectId(), false);
+            AffectedArea vestige = AffectedArea.getPassiveAA(aa.getOwner(), SkillConstants.VESTIGE_OF_DIVINITY, slv, aa.getPosition());
+            vestige.setRect(aa.getPosition().getRectAround(new Rect(0, 0, 0, 0)));
+            vestige.setDuration(left);
+            field.spawnAffectedArea(vestige, left);
+        }
+        chr.write(UserPacket.effect(Effect.skillAffected(aa.getSkillID(), slv, 0)));
     }
 
     @Handler(op = InHeader.REQUEST_DEC_COMBO)
@@ -812,6 +866,22 @@ public class JobSkillHandler {
         }
     }
 
+    @Handler(op = InHeader.CRYSTAL_BATTERY_CHARGE_REQUEST)
+    public static void handleCrystalBatteryChargeRequest(Char chr, InPacket inPacket) {
+        int skillId = inPacket.decodeInt();
+        if (chr.getJobHandler() instanceof Illium illium) {
+            illium.chargeCrystalByBattery(skillId);
+        }
+    }
+
+    @Handler(op = InHeader.CRYSTAL_ATTUNEMENT_SELECT_REQUEST)
+    public static void handleCrystalAttunementSelectRequest(Char chr, InPacket inPacket) {
+        int skillId = inPacket.decodeInt();
+        if (chr.getJobHandler() instanceof Illium illium) {
+            illium.selectAttunement(skillId);
+        }
+    }
+
     @Handler(op = InHeader.CRYSTAL_SKILL_REQUEST)
     public static void handleCrystalSkillRequest(Char chr, InPacket inPacket) {
         int skillId = inPacket.decodeInt();
@@ -1101,6 +1171,9 @@ public class JobSkillHandler {
         if (!SkillConstants.isRecordOnlyActionToggle(key)) {
             chr.getField().broadcastPacket(UserPool.skillOnOffEffectOf(chr.getId(), key, on));
         }
+        if (key == Hero.COMBO_ATTACK && chr.getJobHandler() instanceof Hero hero) {
+            hero.refreshOrbEffect();
+        }
         if (!on && chr.getJobHandler() instanceof NightWalker nw) {
             nw.toggleOff(key);
         }
@@ -1145,7 +1218,15 @@ public class JobSkillHandler {
             return;
         }
         increaseStackOverTimeSkill(chr, skillID);
-        chr.write(UserLocal.stackOverTimeSkillResult(skillID)); // GMS answers every request after the stack it adds; the client restarts its timer
+        // GMS answers every request after the stack it adds; the client restarts its timer. Aran's Combo Ability climbs on
+        // the server's own timer and gets the tick result (Out 595) to every request (gms-1121 Aran.txt, 203 of 203)
+        if (skillID == Aran.COMBO_ABILITY) {
+            int correction = chr.getJobHandler() instanceof Aran aran
+                    ? aran.nextComboAbilityTick(System.currentTimeMillis()) : 0;
+            chr.write(UserLocal.stackOverTimeSkillTickResult(skillID, correction));
+        } else {
+            chr.write(UserLocal.stackOverTimeSkillResult(skillID));
+        }
     }
 
     /**
@@ -1346,6 +1427,14 @@ public class JobSkillHandler {
         if (JobConstants.isArk(chr.getJob())) {
             ((Ark) chr.getJobHandler()).modifySpectraEnergy();
         }
+    }
+
+    /** The Continuous Ring is ready and a skill was used: 4 that skill, 4 the ring's skill, 4 its level. */
+    @Handler(op = InHeader.CONTINUOUS_RING_REQUEST)
+    public static void handleContinuousRingRequest(Char chr, InPacket inPacket) {
+        inPacket.decodeInt();
+        int ringSkill = inPacket.decodeInt();
+        ContinuousRing.onRequest(chr, ringSkill);
     }
 
     @Handler(op = InHeader.INCREASE_SKILL_STACK_REQUEST)

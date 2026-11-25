@@ -3,6 +3,7 @@ package net.swordie.ms.world.field;
 import net.swordie.ms.client.character.challenger.NewRecruitMissions;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.Server;
+import net.swordie.ms.ServerSettings;
 import net.swordie.ms.client.character.CharacterBossClears;
 import net.swordie.ms.client.character.RewardPointWallet;
 import net.swordie.ms.client.character.union.AccountArtifactService;
@@ -74,6 +75,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -218,10 +221,35 @@ public class Field {
         removeLifeType(life);
         getLifes().remove(life.getObjectId());
         getLifeToControllers().remove(life);
+        if (life instanceof Mob) {
+            noteMobLeft(id, System.currentTimeMillis());
+        }
 
         var future = getLifeSchedules().remove(life);
         EventManager.stopTimer(future);
         getLifeSchedules().remove(life);
+    }
+
+    /** How long a monster that left is remembered: its death animation, while the client may still move it. */
+    static final long MOB_LEFT_MEMORY_MS = 5000;
+    /** The remembered monsters are pruned of expired ones past this many. */
+    private static final int MOBS_LEFT_PRUNE_SIZE = 256;
+    private final Map<Integer, Long> mobsLeft = new ConcurrentHashMap<>();
+
+    private void noteMobLeft(int objectId, long nowMs) {
+        if (mobsLeft.size() > MOBS_LEFT_PRUNE_SIZE) {
+            mobsLeft.values().removeIf(at -> nowMs - at > MOB_LEFT_MEMORY_MS);
+        }
+        mobsLeft.put(objectId, nowMs);
+    }
+
+    /**
+     * True for a monster that left this field a moment ago. The client keeps moving a monster while its death plays;
+     * answering those moves with another leave sent three MOB_LEAVE_FIELD per kill.
+     */
+    public boolean mobLeftRecently(int objectId, long nowMs) {
+        Long at = mobsLeft.get(objectId);
+        return at != null && nowMs - at <= MOB_LEFT_MEMORY_MS;
     }
 
     private void removeLifeType(Life life) {
@@ -356,7 +384,9 @@ public class Field {
                         entering.setOption(appear.option());
                     }
                 }
-                determineNewLifeControllerIfAbsent(life);
+                // a monster's spawn packet to everyone carries the grant: told first as well, the controller got the
+                // grant twice, the first time for a monster its client didn't have yet
+                determineNewLifeControllerIfAbsent(life, entering == null);
                 life.broadcastSpawnPacket(onlyChar, enterType);
                 if (entering != null && entering.getAppearType() != -2) {
                     entering.setAppearType((byte) -2); // the entrance plays once; later views see a plain mob
@@ -387,13 +417,18 @@ public class Field {
     }
 
     private void determineNewLifeControllerIfAbsent(Life life) {
+        determineNewLifeControllerIfAbsent(life, true);
+    }
+
+    /** @param notify false when the spawn packet that follows goes to every character and carries the controller */
+    private void determineNewLifeControllerIfAbsent(Life life, boolean notify) {
         Char controller = null;
         if (getLifeToControllers().containsKey(life)) {
             controller = getLifeToControllers().get(life);
         }
         if (controller == null) {
             // an NPC's spawn packet that follows carries the controller
-            setRandomController(life, !(life instanceof Npc));
+            setRandomController(life, notify && !(life instanceof Npc));
         }
     }
 
@@ -740,6 +775,7 @@ public class Field {
     public void spawnAffectedArea(AffectedArea aa, int lifeMs) {
         addLife(aa);
         if (lifeMs > 0) {
+            aa.setExpireAtMs(System.currentTimeMillis() + lifeMs);
             ScheduledFuture sf = EventManager.addEvent(() -> removeLife(aa.getObjectId(), true), lifeMs);
             addLifeSchedule(aa, sf);
         }
@@ -1051,7 +1087,11 @@ public class Field {
                 broadcastPacket(DropPool.dropLeaveField(DropLeaveType.Fade, pickupUserID, life.getObjectId(),
                         (short) 0, 0, 0));
             }
-            removeLife(dropID, fromSchedule);
+            // not removeLife(id, fromSchedule): that broadcasts the drop's Fade leave as well, so every pickup and
+            // every expired drop reached the clients twice
+            removeLife(dropID);
+            removeSchedule(life, fromSchedule);
+            ((Drop) life).cancelOwnerResetTimer();
         }
     }
 
@@ -1917,6 +1957,8 @@ public class Field {
         if (init || getChars().size() > 0) {
             // Buffed channels are a setting with a schedule (weekends), see BuffedChannels
             boolean buffed = isChannelField() && BuffedChannels.isBuffed(getChannelWorld(), getChannel());
+            boolean spread = !init && isChannelField() && SPAWN_BATCH > 0;
+            List<MobGen> wave = new ArrayList<>();
             int currentMobs = getMobs().size();
             List<MobGen> shuffledMobs = new ArrayList<>(getMobGens());
             // shuffle so the mobs spawn on random positions, instead of a fixed order
@@ -1926,14 +1968,19 @@ public class Field {
                     continue;
                 }
                 if (mg.canSpawnOnField(this)) {
-                    mg.spawnMob(buffed);
+                    if (spread) {
+                        mg.setSpawnPending(true);
+                        wave.add(mg);
+                    } else {
+                        mg.spawnMob(buffed);
+                    }
                     currentMobs++;
-                    if ((getInfo().getFieldLimit() & FieldOption.NoMobCapacityLimit.getVal()) == 0
-                            && currentMobs >= getMobCapacity()) {
+                    if (atMobCapacity(getInfo().getFieldLimit(), currentMobs, getMobCapacity())) {
                         break;
                     }
                 }
             }
+            spawnSpread(wave, buffed);
         }
 
         if (hasFieldBoss() &&
@@ -1948,6 +1995,65 @@ public class Field {
                 spawnMob(bossId, xPos, yPos, false, hp);
                 setLastFieldBossSpawnTime(Util.getCurrentTimeLong());
             }
+        }
+    }
+
+    /**
+     * Respawns on channel maps go out SPAWN_BATCH at a time, SPAWN_GAP_MS apart (server.properties mob.spawnBatch,
+     * mob.spawnGapMs; batch 0 = all at once). A whole wave in one tick made the client stall: each new monster is
+     * an enter, a controller grant with its full data and a target packet, and the client handles them on its
+     * drawing thread. The monster count and the 5 s refill are unchanged; a wave of 35 now takes about a second.
+     */
+    static final int SPAWN_BATCH = ServerSettings.getInt("mob.spawnBatch", 0);
+    static final int SPAWN_GAP_MS = ServerSettings.getInt("mob.spawnGapMs", 150);
+
+    /** @return the wave in groups of batch (one group when batch is below 1) */
+    static <T> List<List<T>> spawnGroups(List<T> wave, int batch) {
+        List<List<T>> groups = new ArrayList<>();
+        int size = batch < 1 ? Math.max(1, wave.size()) : batch;
+        for (int i = 0; i < wave.size(); i += size) {
+            groups.add(new ArrayList<>(wave.subList(i, Math.min(wave.size(), i + size))));
+        }
+        return groups;
+    }
+
+    /** @return whether a map with this field limit and mob count is full (never, with NoMobCapacityLimit) */
+    static boolean atMobCapacity(long fieldLimit, int mobs, int capacity) {
+        return (fieldLimit & FieldOption.NoMobCapacityLimit.getVal()) == 0 && mobs >= capacity;
+    }
+
+    /** The first group now, the rest later while players are still here and the map has room. */
+    private void spawnSpread(List<MobGen> wave, boolean buffed) {
+        List<List<MobGen>> groups = spawnGroups(wave, SPAWN_BATCH);
+        for (int i = 0; i < groups.size(); i++) {
+            List<MobGen> group = groups.get(i);
+            Runnable spawn = () -> spawnGroup(group,
+                    () -> getChars().isEmpty()
+                            || atMobCapacity(getInfo().getFieldLimit(), getMobs().size(), getMobCapacity()),
+                    mg -> mg.spawnMob(buffed));
+            if (i == 0) {
+                spawn.run();
+            } else {
+                EventManager.addEvent(spawn, (long) i * SPAWN_GAP_MS);
+            }
+        }
+    }
+
+    /**
+     * Spawns one queued group until stop says so. Every spawn point of the group stops being pending, spawned or
+     * not, so the next respawn tick can pick the ones left over.
+     */
+    static void spawnGroup(List<MobGen> group, BooleanSupplier stop, Consumer<MobGen> spawn) {
+        try {
+            for (MobGen mg : group) {
+                if (stop.getAsBoolean()) {
+                    return;
+                }
+                mg.setSpawnPending(false);
+                spawn.accept(mg);
+            }
+        } finally {
+            group.forEach(mg -> mg.setSpawnPending(false));
         }
     }
 

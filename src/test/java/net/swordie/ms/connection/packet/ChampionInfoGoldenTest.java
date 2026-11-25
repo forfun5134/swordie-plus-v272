@@ -61,6 +61,7 @@ public class ChampionInfoGoldenTest {
         FeatureOverrides.setWorld(WorldId.Bera.getVal(), Map.of());
         FeatureValues owners = ServerFeatures.forWorld(WorldId.Bera.getVal());
         Char member = member();
+        member.setLoadedAccount(new Account(201, WorldId.Bera.getVal()));
 
         List<OutPacket> parts = ContentPacket.championInfoAll(SLOT, member, owners);
 
@@ -93,7 +94,7 @@ public class ChampionInfoGoldenTest {
         return false;
     }
 
-    /** A character as CharDao.byAccount loads it: no account, client or map. */
+    /** A character with no account, client or map. */
     private static Char member() {
         Char chr = new Char();
         chr.setAvatarData(new AvatarData());

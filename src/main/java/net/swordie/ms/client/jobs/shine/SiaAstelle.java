@@ -28,7 +28,6 @@ import net.swordie.ms.life.mob.MobStat;
 
 import static net.swordie.ms.client.character.skills.SkillStat.*;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.EMAD;
-import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.IndieDamReduceR;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.IndieBuffIcon;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.IndieNotDamaged;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.ShineMageShine;
@@ -39,6 +38,8 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.RabbitStack;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.ShineMageAppear;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.ShineMageButterfly;
+import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.ShineMageTrophy;
+import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.MarkingStella;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.ShineMageCircleOfSaviour;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.ShineMageWitchHat;
 import static net.swordie.ms.client.character.skills.BypassCooldownCheckType.BypassCheckAndCooldown;
@@ -46,6 +47,7 @@ import static net.swordie.ms.client.character.skills.BypassCooldownCheckType.Byp
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.ScheduledFuture;
 import net.swordie.ms.client.character.skills.atom.forceatom.ForceAtom;
 import net.swordie.ms.client.character.skills.info.ForceAtomInfo;
 import net.swordie.ms.enums.ForceAtomEnum;
@@ -87,6 +89,14 @@ public class SiaAstelle extends Job {
     public static final int IN_SEARCH_OF_ANTARES_QUEST = 67290;
     private static final int[] STORY_SKILLS = {STELLAR_MARKING, STARRY_WAVE, STELLAR_RESET};
     public static final int RAY = 182001000;
+    public static final int BOOM = 182101000;
+    /** The direct constellation casts GMS sends with this set delay (ms): Bellatrix, Fomalhaut, Sadalmelik. */
+    private static final int CAST_SET_DELAY_MS = 389;
+    private static final int SADALMELIK_SHIELD = 182121008; // the Indie shield's own id
+    private static final int SADALMELIK_TROPHY_N = 20;
+    private static final int SADALMELIK_TROPHY_MS = 11999;
+    private static final int SADALMELIK_SHIELD_MS = 2000;
+    private static final int MARK_DIGITS = 4;
     public static final int RETURN_TO_OORT = 180001000;
     public static final int STARLIGHT = 182001003; // on/off: ShineMageStarlight; the client adds the Starlight attacks
 
@@ -154,6 +164,8 @@ public class SiaAstelle extends Job {
     public static final int SHINE = 400021142;
     public static final int HEXA_SHINE = 500061074; // the client casts this in place of Shine once its boost node is learned
     public static final int STELLAR_XI_SIRIUS = 400021143;
+    public static final int SIRIUS_HOWL = 400021144; // the wolf's howl when it ends: its own skill, 6 s of Ignore Defense
+    public static final int SIRIUS_HOWL_FUSION = 400021146;
     public static final int STELLAR_XII_SADALSUUD = 400021147;
     public static final int STELLAR_XII_SADALSUUD_FUSION = 400021148;
     public static final int SADALSUUD_BURST = 400021153; // the client's attack when the hourglass ends
@@ -247,11 +259,72 @@ public class SiaAstelle extends Job {
         return JobConstants.isSiaAstelle(id);
     }
 
+    /**
+     * Stellar marking: the stat's n is the record of marks, one digit each from the left (Ray 1, Boom 2, Pole 3, Link 4,
+     * Shine 5): GMS sent 2000 after Enhanced Boom, 2200 after the next, 2230 after Pole. A constellation cast resets it.
+     */
+    private static int markOf(int skillId) {
+        return switch (skillId) {
+            case RAY, 182001006, EMPOWERED_RAY, 182141000 -> 1;
+            case BOOM, ENHANCED_BOOM, 182141003 -> 2;
+            case POLE -> 3;
+            case LINK -> 4;
+            case SHINE, HEXA_SHINE -> 5;
+            default -> 0;
+        };
+    }
+
+    private static boolean isConstellation(int skillId) {
+        return getCommandLockIndex(skillId) > 0 && skillId != STARRY_WAVE || switch (skillId) {
+            case STELLAR_ANTARES_FUSION, SHINE_STELLAR_ANTARES, SHINE_STELLAR_ANTARES_FUSION, STELLAR_ALGOL_FUSION,
+                 HEXA_ALGOL, HEXA_ALGOL_FUSION, STELLAR_ALCHIBA_FUSION, STELLAR_BELLATRIX_2, STELLAR_FOMALHAUT_FUSION,
+                 HEXA_FOMALHAUT, HEXA_FOMALHAUT_FUSION, STELLAR_IZAR_FUSION, STELLAR_VEGA_FUSION, SADALMELIK_FUSION,
+                 STELLAR_CANOPUS_FUSION, STELLAR_CAPELLA_2, STELLAR_XI_SIRIUS_FUSION, STELLAR_XII_SADALSUUD_FUSION -> true;
+            default -> false;
+        };
+    }
+
+    void addMark(int skillId) {
+        int mark = markOf(skillId);
+        var tsm = chr.getTemporaryStatManager();
+        if (mark == 0) {
+            return;
+        }
+        int record = tsm.hasStat(MarkingStella) ? tsm.getOption(MarkingStella).nOption : 0;
+        int place = 1;
+        for (int i = 1; i < MARK_DIGITS; i++) {
+            place *= 10;
+        }
+        while (place > 0 && record / place % 10 != 0) { // the next free digit
+            place /= 10;
+        }
+        if (place == 0) {
+            return; // the record holds four marks
+        }
+        tsm.putCharacterStatValue(MarkingStella, new Option(record + mark * place, STELLAR_MARKING, 0), true);
+        tsm.sendSetStatPacket();
+    }
+
+    private void clearMarks() {
+        var tsm = chr.getTemporaryStatManager();
+        if (tsm.hasStat(MarkingStella)) {
+            tsm.removeStat(MarkingStella, false);
+            tsm.sendResetStatPacket();
+        }
+    }
+
     @Override
     public void handleSkill(Char chr, TemporaryStatManager tsm, int skillId, int slv, InPacket inPacket, SkillUseInfo skillUseInfo) {
         super.handleSkill(chr, tsm, skillId, slv, inPacket, skillUseInfo);
         if (SkillData.getSkillInfoById(skillId) == null) {
             return;
+        }
+        if (tsm == chr.getTemporaryStatManager()) {
+            if (isConstellation(skillId)) {
+                clearMarks();
+            } else {
+                addMark(skillId);
+            }
         }
         switch (skillId) {
             case CELESTIAL_ALIGNMENT, STELLAR_CAPELLA, STELLAR_CAPELLA_2, OBSERVE
@@ -264,15 +337,12 @@ public class SiaAstelle extends Job {
                 SkillBuffs.giveIndieBuff(chr, skillId, slv);
                 putFlagStat(chr.getTemporaryStatManager(), ShineMageCircleOfSaviour, skillId, slv, 0);
             }
-            case STELLAR_XI_SIRIUS, STELLAR_XI_SIRIUS_FUSION -> {
-                // the wolf walks and attacks; its howl's Ignore Defense is given with it
-                chr.getField().spawnSummonAndRemoveOld(Summon.getSummonBy(chr, skillId, slv));
-                SkillBuffs.giveIndieBuff(chr, skillId, slv);
-            }
+            case STELLAR_XI_SIRIUS, STELLAR_XI_SIRIUS_FUSION -> putSirius(skillId, slv);
             case STELLAR_BELLATRIX, STELLAR_BELLATRIX_2 -> {
                 // Starlight Link comes from ShineMageButterfly, the caster's own; GMS sends it with the Damage %
                 if (tsm == chr.getTemporaryStatManager()) {
                     tsm.putCharacterStatValue(ShineMageButterfly, new Option(1, skillId, SkillData.getSkillInfoById(skillId).getValue(time, slv)));
+                    tsm.setNextSetDelay(CAST_SET_DELAY_MS);
                 }
                 SkillBuffs.giveIndieBuff(chr, skillId, slv, true, 0, 0);
             }
@@ -321,11 +391,10 @@ public class SiaAstelle extends Job {
                 }
                 createIzarBlades(skillId, slv);
             }
-            case STELLAR_FOMALHAUT, STELLAR_FOMALHAUT_FUSION, HEXA_FOMALHAUT, HEXA_FOMALHAUT_FUSION -> {
-                if (!isFomalhautFusion(skillId) || !fusionOnCooldown(skillId, skillId, baseFomalhaut(skillId))) {
+            // the cast already paid the base skill's cooldown (SkillConstants.getCorrectCooltimeSkillID), and a cast on
+            // cooldown never gets here: asking for it again here refused every fusion
+            case STELLAR_FOMALHAUT, STELLAR_FOMALHAUT_FUSION, HEXA_FOMALHAUT, HEXA_FOMALHAUT_FUSION ->
                     putFomalhaut(skillId, slv);
-                }
-            }
             case FOMALHAUT_CONCH, HEXA_FOMALHAUT_CONCH -> createConches();
             case STELLAR_VEGA, STELLAR_VEGA_FUSION -> putVega(skillId, slv);
             case STARLIGHT -> { // the client cancels it itself while it is on; a second use turns it off too
@@ -343,6 +412,7 @@ public class SiaAstelle extends Job {
     @Override
     public void handleAttack(Client c, AttackInfo attackInfo) {
         int skillId = attackInfo.skillId;
+        addMark(skillId);
         if (skillId == SADALMELIK || skillId == SADALMELIK_FUSION) {
             sadalmelik(skillId, attackInfo.slv); // in case the cast comes only as an attack
         } else if (skillId == STELLAR_VEGA || skillId == STELLAR_VEGA_FUSION) {
@@ -410,8 +480,34 @@ public class SiaAstelle extends Job {
         return skillId == STELLAR_FOMALHAUT_FUSION || skillId == HEXA_FOMALHAUT_FUSION;
     }
 
-    private static int baseFomalhaut(int skillId) {
-        return skillId == HEXA_FOMALHAUT_FUSION ? HEXA_FOMALHAUT : STELLAR_FOMALHAUT;
+    /**
+     * Sirius: the wolf stays for the skill's time and attacks. Its Ignore Defense comes as the howl after it ends (Skill.wz:
+     * "When the fusion duration expires, the wolf will let out a howl that buffs you for a set duration"; the howl is
+     * 400021144 / 400021146, 6 s). The fusion version's own stat holds while the wolf is out.
+     */
+    private void putSirius(int skillId, int slv) {
+        boolean fusion = skillId == STELLAR_XI_SIRIUS_FUSION;
+        Summon wolf = Summon.getSummonBy(chr, skillId, slv);
+        chr.getField().spawnSummonAndRemoveOld(wolf);
+        if (fusion) {
+            SkillBuffs.giveIndieBuff(chr, skillId, slv);
+        }
+        cancelHowl();
+        int howlId = fusion ? SIRIUS_HOWL_FUSION : SIRIUS_HOWL;
+        if (wolf.getSummonTerm() > 0) {
+            siriusHowl = EventManager.addEvent(() -> giveHowl(howlId, slv), wolf.getSummonTerm());
+        }
+    }
+
+    void giveHowl(int howlId, int slv) {
+        SkillBuffs.giveIndieBuff(chr, howlId, slv);
+    }
+
+    private void cancelHowl() {
+        if (siriusHowl != null) {
+            siriusHowl.cancel(false);
+            siriusHowl = null;
+        }
     }
 
     // Algol: the lizard walks and dashes on its own; GMS spawns it as WalkSmart with the shoot-object assist type,
@@ -422,6 +518,15 @@ public class SiaAstelle extends Job {
         summon.setAssistType(AssistType.CreateB2BodyRequests);
         chr.getField().spawnSummonAndRemoveOld(summon);
         registerExtraSkills(skillId);
+        if (skillId == STELLAR_ALGOL_FUSION || skillId == HEXA_ALGOL_FUSION) {
+            // the fusion version is invisible and pairs with Algol (Skill.wz pairskill 182101001): the buff icon is Algol's,
+            // as the Antares fusion's is Antares'
+            var tsm = chr.getTemporaryStatManager();
+            Option icon = new Option(1, STELLAR_ALGOL, summon.getSummonTerm());
+            icon.setInMillis(true);
+            tsm.putCharacterStatValue(IndieBuffIcon, icon, true);
+            tsm.sendSetStatPacket();
+        }
     }
 
     private void registerExtraSkills(int skillId) {
@@ -445,6 +550,7 @@ public class SiaAstelle extends Job {
         }
         var tsm = chr.getTemporaryStatManager();
         tsm.putCharacterStatValue(ConstelHornedWhelk, new Option(1, skillId, si.getValue(time, lv)), true);
+        tsm.setNextSetDelay(CAST_SET_DELAY_MS);
         tsm.sendSetStatPacket();
         fomalhautCastTime = System.currentTimeMillis();
     }
@@ -518,11 +624,18 @@ public class SiaAstelle extends Job {
         var tsm = chr.getTemporaryStatManager();
         var si = SkillData.getSkillInfoById(skillId);
         int lv = slv > 0 ? slv : chr.getSkillLevel(SADALMELIK);
-        if (si == null || lv <= 0 || tsm.hasAOptByCTSAndSkill(IndieDamReduceR, skillId)) {
+        if (si == null || lv <= 0 || tsm.hasAOptByCTSAndSkill(ShineMageTrophy, skillId)) {
             return;
         }
-        tsm.putCharacterStatValue(IndieNotDamaged, new Option(1, skillId, si.getValue(x, lv)));
-        tsm.putCharacterStatValue(IndieDamReduceR, new Option(si.getValue(z, lv), skillId, si.getValue(y, lv)));
+        // GMS: the shield (its own id, 2 s) is its own set, then the Trophy with the cast's delay, unstretched
+        Option shield = new Option(1, SADALMELIK_SHIELD, SADALMELIK_SHIELD_MS);
+        shield.setInMillis(true);
+        tsm.putCharacterStatValue(IndieNotDamaged, shield, true);
+        tsm.sendSetStatPacket();
+        Option trophy = new Option(SADALMELIK_TROPHY_N, skillId, SADALMELIK_TROPHY_MS);
+        trophy.setInMillis(true);
+        tsm.putCharacterStatValue(ShineMageTrophy, trophy, true);
+        tsm.setNextSetDelay(CAST_SET_DELAY_MS);
         tsm.sendSetStatPacket();
     }
 
@@ -530,8 +643,11 @@ public class SiaAstelle extends Job {
     private static final int RABBIT_RECHARGE_SECONDS = 15;
     private java.util.concurrent.ScheduledFuture<?> rabbitRecharge;
 
+    private ScheduledFuture<?> siriusHowl;
+
     @Override
     public void stopTimers() {
+        cancelHowl();
         if (rabbitRecharge != null) {
             rabbitRecharge.cancel(false);
             rabbitRecharge = null;

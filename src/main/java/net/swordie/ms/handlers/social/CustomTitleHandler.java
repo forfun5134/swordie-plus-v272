@@ -7,6 +7,7 @@ import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.UserRemote;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.constants.ItemConstants;
+import net.swordie.ms.enums.CustomTitleFailReason;
 import net.swordie.ms.handlers.Handler;
 import net.swordie.ms.handlers.header.InHeader;
 
@@ -16,6 +17,8 @@ import net.swordie.ms.handlers.header.InHeader;
  * @author Asura
  */
 public class CustomTitleHandler {
+
+    private static final int MAX_TITLE_BYTES = 20;
 
     @Handler(op = InHeader.UPDATE_USER_CUSTOM_TITLE_REQUEST)
     public static void handleUpdateUserCustomTitleRequest(Char chr, InPacket inPacket) {
@@ -31,42 +34,45 @@ public class CustomTitleHandler {
         CustomTitleModule.updateUserCustomTitle(chr, chr);
     }
 
+    /**
+     * The window's SAVE sends the title and its text; a title dragged onto the Custom Title sends the Custom Title and
+     * the title, and keeps the text. One title gives both the look and the stats.
+     */
     @Handler(op = InHeader.SET_USER_CUSTOM_TITLE_REQUEST)
     public static void handleSetUserCustomTitleRequest(Char chr, InPacket inPacket) {
-        var lookTitleItemId = inPacket.decodeInt();
-        var lookTitleInsPos = inPacket.decodeInt();
+        var install = chr.getInstallInventory();
+        var titleItemId = inPacket.decodeInt();
+        var titleInsPos = inPacket.decodeInt();
+        String titleName;
+        if (ItemConstants.isCustomTitle(titleItemId)) {
+            var customTitle = install.getItemBySlot(titleInsPos);
+            if (customTitle == null || customTitle.getItemId() != titleItemId) {
+                chr.write(WvsContext.setUserCustomTitleFail(chr, CustomTitleFailReason.CannotBeUsed));
+                return;
+            }
+            titleItemId = inPacket.decodeInt();
+            titleInsPos = inPacket.decodeInt();
+            titleName = CustomTitleModule.titleName(chr);
+        } else {
+            titleName = inPacket.decodeString();
+            if (titleName.isBlank() || ClientText.byteLength(titleName) > MAX_TITLE_BYTES) {
+                chr.write(WvsContext.setUserCustomTitleFail(chr, CustomTitleFailReason.CannotBeUsed));
+                return;
+            }
+        }
 
-        var statTitleItemId = inPacket.decodeInt();
-        var statTitleInsPos = inPacket.decodeInt();
-
-        var titleName = inPacket.decodeString();
-
-
-        var lookTitle = chr.getInstallInventory().getItemBySlot(lookTitleInsPos);
-        var statTitle = chr.getInstallInventory().getItemBySlot(statTitleInsPos);
-
-        if (!chr.getInstallInventory().hasItem(ItemConstants.CUSTOM_TITLE_ITEM_ID)) {
-            chr.write(WvsContext.setUserCustomTitleFail(chr, 1));
+        var title = install.getItemBySlot(titleInsPos);
+        boolean hasCustomTitle = install.hasItem(ItemConstants.CUSTOM_TITLE_ITEM_ID)
+                || install.hasItem(ItemConstants.CUSTOM_BOOST_TITLE_ITEM_ID);
+        if (!hasCustomTitle || title == null || title.getItemId() != titleItemId
+                || ItemConstants.isCustomTitle(titleItemId) || !ItemConstants.isTitle(titleItemId)) {
+            chr.write(WvsContext.setUserCustomTitleFail(chr, CustomTitleFailReason.CannotBeUsed));
             return;
         }
 
-        if (lookTitle == null || lookTitle.getItemId() != lookTitleItemId || statTitle == null || statTitle.getItemId() != statTitleItemId) {
-            chr.write(WvsContext.setUserCustomTitleFail(chr, 6));
-            return;
-        }
-
-        if (titleName.isBlank()) {
-            chr.write(WvsContext.setUserCustomTitleFail(chr, 4));
-            return;
-        }
-        if (ClientText.byteLength(titleName) > 20) {
-            chr.write(WvsContext.setUserCustomTitleFail(chr, 3));
-            return;
-        }
-
-        CustomTitleModule.setUserCustomTitle(chr, lookTitle, statTitle, titleName);
+        CustomTitleModule.setUserCustomTitle(chr, title, title, titleName);
         // others see the new text when the custom title is the one worn
-        if (chr.getNickItem() == ItemConstants.CUSTOM_TITLE_ITEM_ID && chr.getField() != null) {
+        if (ItemConstants.isCustomTitle(chr.getNickItem()) && chr.getField() != null) {
             chr.getField().broadcastPacket(UserRemote.setActiveNickItem(chr, null), chr);
         }
     }

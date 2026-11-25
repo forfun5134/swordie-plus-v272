@@ -1,13 +1,17 @@
 package net.swordie.ms.world.events;
 
+import net.swordie.ms.ServerConstants;
 import net.swordie.ms.mockutil.GameDataAssume;
 import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.world.events.BurningEventRefusal.Reason;
 import net.swordie.ms.world.events.RunOverrideStore.Scope;
 import net.swordie.ms.world.events.RunOverrideStore.Stored;
 import org.json.JSONArray;
+import org.junit.Assume;
 import org.junit.Test;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -253,7 +257,8 @@ public class EventSettingsValidationTest {
 
     @Test
     public void aKnownMapPasses() throws BurningEventRefusal {
-        GameDataAssume.wz();
+        Assume.assumeTrue("no fields.dat in " + ServerConstants.DAT_DIR,
+                Files.isRegularFile(Path.of(ServerConstants.DAT_DIR, "fields.dat")));
         EventSettings.validate(SHIPPED, run(ALL_TRACKS), RunPhase.ACTIVE, Track.TERA_BLINK, RunOverrides.EMPTY,
                 List.of(rule(EXIT_FIELD, Integer.toString(HENESYS))));
     }

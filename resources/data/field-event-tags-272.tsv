@@ -1,0 +1,6 @@
+# Fields where GMS v272 hides the event tags (MapLoadable.HIDDEN_EVENT_TAGS) on every entry, right after SET_QUICK_MOVE_INFO:
+# FIELD_TAG_FADE hidden for each tag, FIELD_TAG_STATE_INIT with all four, then FIELD_TAG_GROUPS listing them twice.
+field	note
+100000000	45 of 45 entries, e.g. gms-1111-v272-1111-night/2026-11-11 2234 Channel 1.txt 22:37:33.356
+450001000	54 of 54 entries, e.g. gms-1111-v272-1111-night/2026-11-11 2356 Channel 1.txt 00:19:57.524
+410000500	7 of 7 entries, e.g. gms-1112-v272-friend1112b/Lethe level 260.txt 21:07:46.688

@@ -38,6 +38,7 @@ import net.swordie.ms.client.alliance.Alliance;
 import net.swordie.ms.client.character.BossUiEntry;
 import net.swordie.ms.client.character.BeautyModule;
 import net.swordie.ms.client.character.ArcaneRiverSkipModule;
+import net.swordie.ms.client.character.QuanahStorySkip;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.HeroicPetLife;
 import net.swordie.ms.client.character.RewardPointWallet;
@@ -1980,6 +1981,8 @@ public class ScriptManagerImpl implements ScriptManager {
         boolean standAlone = uiLocked && !sceneSkipping;
         uiLocked = false;
         sceneSkipping = false;
+        passBossIntroSkipOn();
+        endBossIntroSkip();
         markDirectionMode(false);
         chr.write(UserLocal.setInGameDirectionMode(false, true, false));
         if (standAlone) {
@@ -2019,6 +2022,7 @@ public class ScriptManagerImpl implements ScriptManager {
         markDirectionMode(lock);
         if (!lock) {
             sceneSkipping = false;
+            endBossIntroSkip();
         }
         Char runner = getChr();
         if (runner != null) {
@@ -2101,6 +2105,248 @@ public class ScriptManagerImpl implements ScriptManager {
         }
         for (Char member : partySceneMembers()) {
             member.getScriptManager().skipScene();
+        }
+    }
+
+    /** GMS's transition over a skipped boss intro, and the direction delay it plays for. */
+    private static final String BOSS_INTRO_SKIP_TRANSITION = "UI/UIWindow8.img/DirectionSkip/effect/transition";
+    private static final int BOSS_INTRO_SKIP_TRANSITION_FADE_MS = 100;
+    private static final int BOSS_INTRO_SKIP_TRANSITION_ALPHA = 255;
+    private static final int BOSS_INTRO_SKIP_END_MS = 1500;
+    /** How long past the transition the server waits for the client to answer its delay. */
+    private static final int BOSS_INTRO_SKIP_ANSWER_GRACE_MS = 3000;
+    /** The blind's final mode after a skipped boss intro (a plain scene fade sends 2). */
+    private static final int BOSS_INTRO_SKIP_BLIND_MODE = 3;
+    private static final int BLIND_ALPHA_FULL = 255;
+
+    private final Object bossIntroLock = new Object();
+    /** The boss intro's Skip window as the client shows it; null outside a boss intro or once it has ended. */
+    private BossIntroSkipStage bossIntroStage;
+    /** Whether this player has the Skip window open: in a party only the appointed skipper does. */
+    private boolean bossIntroButtonShown;
+    /** The script's timers from before the intro began; a skip stops only the intro's own. */
+    private Set<ScheduledFuture> eventsBeforeBossIntro = Set.of();
+
+    /**
+     * Shows a locked boss intro's Skip window (Out BOSS_INTRO_SKIP_BUTTON 1), as GMS v272 does after the intro's
+     * opening effects. The intro's lock passes no skip key (lockInGameUI(true, blackFrame, false)): this window is
+     * its only skip. In a party only the appointed skipper (see {@link #bossIntroSkipper}) gets the window; the
+     * others' intros wait for the skipper's press.
+     */
+    public void showBossIntroSkip() {
+        Char runner = getChr();
+        if (runner == null || !uiLocked) {
+            return;
+        }
+        synchronized (bossIntroLock) {
+            eventsBeforeBossIntro = Set.copyOf(getEvents().keySet());
+            bossIntroStage = BossIntroSkipStage.SHOW;
+            bossIntroButtonShown = false;
+        }
+        if (bossIntroSkipper(null) == runner) {
+            for (Char other : bossIntroParty(null)) {
+                if (other != runner) {
+                    other.getScriptManager().closeBossIntroButton();
+                }
+            }
+            openBossIntroButton();
+        }
+    }
+
+    private void openBossIntroButton() {
+        Char runner = getChr();
+        synchronized (bossIntroLock) {
+            if (runner == null || !inBossIntro()) {
+                return;
+            }
+            bossIntroButtonShown = true;
+        }
+        runner.write(UserLocal.bossIntroSkipButton(BossIntroSkipStage.SHOW));
+    }
+
+    /** The skipper is someone else now: this player's window goes away and the intro keeps playing. */
+    private void closeBossIntroButton() {
+        Char runner = getChr();
+        synchronized (bossIntroLock) {
+            if (runner == null || !bossIntroButtonShown) {
+                return;
+            }
+            bossIntroButtonShown = false;
+            bossIntroStage = BossIntroSkipStage.SHOW;
+        }
+        runner.write(UserLocal.bossIntroSkipButton(BossIntroSkipStage.CLOSE));
+    }
+
+    private boolean inBossIntro() {
+        synchronized (bossIntroLock) {
+            return bossIntroStage == BossIntroSkipStage.SHOW || bossIntroStage == BossIntroSkipStage.ARMED;
+        }
+    }
+
+    /** The party members (this player included) in this player's map whose boss intro can still be skipped. */
+    private List<Char> bossIntroParty(Char excluding) {
+        Char runner = getChr();
+        List<Char> inIntro = new ArrayList<>();
+        Party party = runner == null ? null : runner.getParty();
+        if (party != null) {
+            for (PartyMember pm : party.getPartyMembers()) {
+                Char c = pm == null ? null : pm.getChr();
+                if (c != null && c != excluding && c.getFieldID() == runner.getFieldID()
+                        && c.getScriptManager().inBossIntro()) {
+                    inIntro.add(c);
+                }
+            }
+        }
+        if (inIntro.isEmpty() && runner != null && runner != excluding && inBossIntro()) {
+            inIntro.add(runner);
+        }
+        return inIntro;
+    }
+
+    /**
+     * Who presses Skip for the party (GMS v255 notes: the party leader's ESC skips the cutscene, and if the leader
+     * is gone another member is appointed): the leader when in the intro, otherwise the first party member in it.
+     * A player outside a party is their own skipper.
+     *
+     * @return null when nobody in the intro is left to skip it
+     */
+    private Char bossIntroSkipper(Char excluding) {
+        List<Char> inIntro = bossIntroParty(excluding);
+        Char runner = getChr();
+        Party party = runner == null ? null : runner.getParty();
+        if (party == null || inIntro.size() <= 1) {
+            return inIntro.isEmpty() ? null : inIntro.get(0);
+        }
+        return inIntro.stream().filter(party::hasCharAsLeader).findFirst().orElse(inIntro.get(0));
+    }
+
+    /**
+     * This player leaves the intro's map or the game: if they held the Skip window, the next party member in the
+     * intro gets it.
+     */
+    private void passBossIntroSkipOn() {
+        Char leaver = getChr();
+        boolean held;
+        synchronized (bossIntroLock) {
+            held = bossIntroButtonShown;
+            bossIntroButtonShown = false;
+        }
+        if (!held || leaver == null) {
+            return;
+        }
+        Char next = bossIntroSkipper(leaver);
+        if (next != null) {
+            next.getScriptManager().openBossIntroButton();
+        }
+    }
+
+    /** The player leaves the game: their party's boss intro Skip window goes to the next member. */
+    public void leaveBossIntro() {
+        passBossIntroSkipOn();
+        endBossIntroSkip();
+    }
+
+    /**
+     * The Skip window's button (In BOSS_INTRO_SKIP_REQUEST). As GMS v272 in every boss intro of its logs: the first
+     * press only darkens the screen and arms the button, and the intro plays on; the second skips it (direction
+     * event 37, the transition, a 1500 ms delay, the window closed) and the script fast-forwards to
+     * {@link #finishBossIntroSkip}. In a party only the skipper's press counts, and the skip applies to every
+     * party member in the intro's map.
+     */
+    public void skipBossIntro() {
+        Char runner = getChr();
+        if (runner == null || bossIntroSkipper(null) != runner) {
+            return;
+        }
+        synchronized (bossIntroLock) {
+            if (bossIntroStage == BossIntroSkipStage.SHOW) {
+                bossIntroStage = BossIntroSkipStage.ARMED;
+                runner.write(FieldPacket.fieldEffect(FieldEffect.screenOverlay(true)));
+                runner.write(UserLocal.bossIntroSkipButton(BossIntroSkipStage.ARMED));
+                return;
+            }
+            if (bossIntroStage != BossIntroSkipStage.ARMED || !uiLocked) {
+                return;
+            }
+        }
+        List<Char> party = bossIntroParty(null);
+        applyBossIntroSkip();
+        for (Char member : party) {
+            if (member != runner) {
+                member.getScriptManager().applyBossIntroSkip();
+            }
+        }
+    }
+
+    /** The skip for this player: the skipper's second press, or for a party member the skipper's. */
+    private void applyBossIntroSkip() {
+        Char runner = getChr();
+        synchronized (bossIntroLock) {
+            if (runner == null || !uiLocked || !inBossIntro()) {
+                return;
+            }
+            bossIntroStage = BossIntroSkipStage.CLOSE;
+            sceneSkipping = true;
+            stopBossIntroEvents();
+            getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
+            runner.write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.skipped()));
+            runner.write(ScenePacket.illustrationShow("skip", BOSS_INTRO_SKIP_TRANSITION, false, 0, 0, 0,
+                    BOSS_INTRO_SKIP_TRANSITION_FADE_MS, true, 1, BOSS_INTRO_SKIP_TRANSITION_ALPHA));
+            runner.write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.delay(BOSS_INTRO_SKIP_END_MS)));
+            if (bossIntroButtonShown) {
+                runner.write(UserLocal.bossIntroSkipButton(BossIntroSkipStage.CLOSE));
+            }
+            bossIntroButtonShown = false;
+        }
+        for (var si : getScripts().values()) {
+            if (si != null && si.isWaiting()) {
+                si.addResponse(1);
+            }
+        }
+    }
+
+    private void stopBossIntroEvents() {
+        for (ScheduledFuture event : getEvents().keySet()) {
+            if (!eventsBeforeBossIntro.contains(event)) {
+                EventManager.stopTimer(event);
+                getEvents().remove(event);
+            }
+        }
+    }
+
+    /**
+     * Where a boss intro's own scene ends, before its boss guides and its unlock: after a skip, waits for the
+     * client to answer the transition's delay and fades out as GMS does (blind mode 3); the guides then show as
+     * after a full intro. A press from here on does nothing.
+     *
+     * @return whether the intro was skipped
+     */
+    public boolean finishBossIntroSkip() {
+        boolean skipped;
+        synchronized (bossIntroLock) {
+            skipped = bossIntroStage == BossIntroSkipStage.CLOSE;
+            bossIntroStage = null;
+            bossIntroButtonShown = false;
+            eventsBeforeBossIntro = Set.of();
+        }
+        if (!skipped) {
+            return false;
+        }
+        sceneSkipping = false;
+        ScriptType type = getLastActiveScriptType();
+        ScriptInfo si = type == null ? null : getScriptInfoByType(type);
+        if (si != null && si.isActive()) {
+            si.awaitResponse(BOSS_INTRO_SKIP_END_MS + BOSS_INTRO_SKIP_ANSWER_GRACE_MS);
+        }
+        blind(1, BLIND_ALPHA_FULL, 0, 0, 0, 0, BOSS_INTRO_SKIP_BLIND_MODE);
+        return true;
+    }
+
+    private void endBossIntroSkip() {
+        synchronized (bossIntroLock) {
+            bossIntroStage = null;
+            bossIntroButtonShown = false;
+            eventsBeforeBossIntro = Set.of();
         }
     }
 
@@ -4795,6 +5041,11 @@ public class ScriptManagerImpl implements ScriptManager {
 
     public void endArcaneSkipPrompt() {
         ArcaneRiverSkipModule.endPrompt(getChr());
+    }
+
+    /** A Quanah World [Quanah] Cutting Edge Tech quest's end: skips its Grandis area (see QuanahStorySkip) */
+    public boolean completeQuanahStorySkip(int questId) {
+        return QuanahStorySkip.complete(getChr(), questId);
     }
 
     private static volatile Map<Integer, List<String>> npcDefaultLines;

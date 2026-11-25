@@ -43,6 +43,8 @@ import net.swordie.ms.util.Position;
 import net.swordie.ms.util.container.Tuple;
 import net.swordie.ms.world.field.Field;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -64,6 +66,7 @@ public class Effect {
     private List<Tuple<Integer, Integer>> list = new ArrayList<>();
     private List<int[]> speedMirages = new ArrayList<>(); // x, y, left (0/1), angle
     private SkillUseInfo skillUseInfo;
+    private byte[] skillObjectArgs;
 
     private int arg1;
     private int arg2;
@@ -85,7 +88,7 @@ public class Effect {
      * against v265 0x144ac6d00, matched by each case's reads): 0-26 unchanged, v265 27 and 29 gone, 28 is 27,
      * 30-67 are two lower, v271 66 is new, 68-99 are one lower; 100 and up are not matched.
      */
-    /** Whether the client reads the int after this effect (GMS sends none for EffectUOL and PickUpItem). */
+    /** Whether the client reads the int after this effect (GMS sends none for PickUpItem; for EffectUOL UserPacket.effect adds it). */
     public boolean hasTrailingInt() {
         var t = getUserEffectType();
         return t != UserEffectType.EffectUOL && t != UserEffectType.PickUpItem && t != UserEffectType.SkillObjectEffect
@@ -172,6 +175,9 @@ public class Effect {
                 break;
             case SkillObjectEffect:
                 outPacket.encodeInt(skillID);
+                if (skillObjectArgs != null) {
+                    outPacket.encodeArr(skillObjectArgs);
+                }
                 break;
             case SkillSpecial:
                 outPacket.encodeInt(skillID); // skill id
@@ -1027,6 +1033,17 @@ public class Effect {
         return effect;
     }
 
+    /**
+     * Spirit Chains' chain (GMS sends it after the attack): the four points and mob id the client's attack carried,
+     * then the skill's x as a float and an int, 40 in every GMS packet.
+     */
+    public static Effect skillObjectEffect(int skillID, byte[] chain, float x, int last) {
+        Effect effect = skillObjectEffect(skillID);
+        effect.skillObjectArgs = ByteBuffer.allocate(chain.length + Float.BYTES + Integer.BYTES)
+                .order(ByteOrder.LITTLE_ENDIAN).put(chain).putFloat(x).putInt(last).array();
+        return effect;
+    }
+
     public static Effect surfeitOnVassal(int vassalSkillId) {
         Effect effect = skillSpecial(Lethe.SURFEIT);
         effect.setArg2(vassalSkillId);
@@ -1300,6 +1317,7 @@ public class Effect {
         if (type == 2) {
             effect.setArg4(itemID);
         }
+        effect.setArg5(1); // GMS (Luxe Sauna vipSauna) sends 1 here
 
         return effect;
     }

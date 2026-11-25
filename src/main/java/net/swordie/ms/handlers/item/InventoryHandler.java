@@ -24,6 +24,7 @@ import net.swordie.ms.connection.packet.LoginPackets;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.ItemConstants;
+import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.enums.AccountType;
 import net.swordie.ms.enums.BagItemInventoryOperation;
@@ -395,10 +396,15 @@ public class InventoryHandler {
         }
 
         // a Freestyle Coupon equip is worn by either gender: check it against its own
+        boolean zero = JobConstants.isZero(chr.getJob());
         int wearerGender = equip instanceof Equip e && e.isUnisex()
                 ? ItemConstants.getGenderFromId(itemId)
+                : zero ? zeroWearerGender(newPos)
                 : chr.getAvatarData().getCharacterStat().getGender();
         List<Integer> possibleEquipPositions = ItemConstants.getBodyPartArrayFromItem(itemId, wearerGender);
+        if (!zero) {
+            possibleEquipPositions.removeIf(BodyPart::isZeroBetaCashSlot);
+        }
 
         var bodyPart = BodyPart.getByVal(Math.abs(newPos));
         var equippable = bodyPart != null && bodyPart.matches(equip);
@@ -451,6 +457,15 @@ public class InventoryHandler {
         return canEquip;
     }
 
+    /** Beta's cash slots take female items, Alpha's male, and the gear both forms share either. */
+    static int zeroWearerGender(int pos) {
+        int slot = Math.abs(pos);
+        if (BodyPart.isZeroBetaCashSlot(slot)) {
+            return 1;
+        }
+        return slot >= BodyPart.BPEnd.getVal() && slot < BodyPart.CBPEnd.getVal() ? 0 : 2;
+    }
+
     /** takenOff: the worn overall or bottom this item comes on for, which goes to takenOffTo */
     private static boolean equipFromEquipToEquipped(Char chr, short newPos, Item item, Item swapItem, Item takenOff,
                                                     short takenOffTo) {
@@ -481,18 +496,19 @@ public class InventoryHandler {
     /**
      * An overall covers the bottom slot too: putting on a bottom takes off the overall, and putting on an overall
      * takes off the bottom (wearing both used to work, with both items' stats). Every top/bottom slot pair (normal,
-     * cash, android, Zero's) has the bottom right after the top.
+     * cash, android) has the bottom right after the top; Beta's are 1505 and 1508.
      *
      * @return the worn overall a bottom takes the place of, or the worn bottom an overall does; null if there is none
      */
     private static Item wornOverallOrBottom(Char chr, Item item, short newPos) {
         int pos = Math.abs(newPos);
+        int gap = BodyPart.isZeroBetaCashSlot(pos) ? BodyPart.ZeroBottom.getVal() - BodyPart.ZeroTop.getVal() : 1;
         if (ItemConstants.isBottom(item.getItemId())) {
-            Item top = chr.getEquippedInventory().getItemBySlot(pos - 1);
+            Item top = chr.getEquippedInventory().getItemBySlot(pos - gap);
             return top != null && ItemConstants.isOverall(top.getItemId()) ? top : null;
         }
         if (ItemConstants.isOverall(item.getItemId())) {
-            Item bottom = chr.getEquippedInventory().getItemBySlot(pos + 1);
+            Item bottom = chr.getEquippedInventory().getItemBySlot(pos + gap);
             return bottom != null && ItemConstants.isBottom(bottom.getItemId()) ? bottom : null;
         }
         return null;
@@ -679,6 +695,32 @@ public class InventoryHandler {
 
         chr.write(WvsContext.inventoryOperation(true, false, itemOps));
         chr.write(WvsContext.sortItemResult(invType.getVal()));
+        chr.dispose();
+    }
+
+    /** 272 bag window Gather (In 330): tick, tab, bag index (0-based, Item.getBagItemIndex of the bag). */
+    @Handler(op = InHeader.BAG_GATHER_ITEM_REQUEST)
+    public static void handleBagGatherItemRequest(Char chr, InPacket inPacket) {
+        handleBagRequest(chr, inPacket, false);
+    }
+
+    /** 272 bag window Sort (In 331): same layout as In 330. */
+    @Handler(op = InHeader.BAG_SORT_ITEM_REQUEST)
+    public static void handleBagSortItemRequest(Char chr, InPacket inPacket) {
+        handleBagRequest(chr, inPacket, true);
+    }
+
+    private static void handleBagRequest(Char chr, InPacket inPacket, boolean sort) {
+        inPacket.decodeInt(); // tick
+        InvType invType = InvType.getInvTypeByVal(inPacket.decodeByte());
+        int bagItemIndex = inPacket.decodeInt();
+        if (invType == null || chr.getInventoryByType(invType) == null) {
+            chr.dispose();
+            return;
+        }
+        var ops = sort ? BagItemModule.sortBag(chr, invType, bagItemIndex) : BagItemModule.gatherBag(chr, invType, bagItemIndex);
+        chr.write(WvsContext.inventoryOperation(true, false, ops));
+        chr.write(sort ? WvsContext.sortItemResult(invType.getVal()) : WvsContext.gatherItemResult(invType.getVal()));
         chr.dispose();
     }
 

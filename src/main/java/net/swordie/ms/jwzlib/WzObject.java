@@ -99,7 +99,8 @@ public abstract class WzObject<E extends WzObject, T extends WzObject<?, ?>> imp
 	}
 
 	public boolean hasChild(String name) {
-		return getChildren().containsKey(name);
+		// a leaf (a canvas link, a value) has no child map
+		return getChildren() != null && getChildren().containsKey(name);
 	}
 
 	// UOL-specific

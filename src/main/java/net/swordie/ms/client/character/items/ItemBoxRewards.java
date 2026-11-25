@@ -27,6 +27,13 @@ import java.util.*;
  */
 public class ItemBoxRewards {
     private static final int LEVELED_RING = 1113329; // not an Oz ring, but its level is set like one
+    private static final int LIBAE_RING_FIRST = 1113361; // Libae's Prototype R Ring
+    private static final int LIBAE_RING_LAST = 1113366; // Libae's Prototype W-L Ring
+
+    /** StoreMS: Libae's Prototype rings (R, C, W-S/D/I/L), skill rings whose level the Prototype Ring Box sets. */
+    private static boolean isLibaeRing(int itemId) {
+        return itemId >= LIBAE_RING_FIRST && itemId <= LIBAE_RING_LAST;
+    }
     private static final Logger log = LogManager.getLogger();
     private static final String FILE = ServerConstants.RESOURCES_DIR + "/item-box-rewards.tsv";
 
@@ -177,7 +184,7 @@ public class ItemBoxRewards {
                             equip.setSymbolLevel((short) Math.min(r.stars(),
                                     ItemConstants.getMaxSymbolLevel(r.itemId())));
                         }
-                    } else if (ItemConstants.isOzRing(r.itemId()) || r.itemId() == LEVELED_RING) {
+                    } else if (ItemConstants.isOzRing(r.itemId()) || r.itemId() == LEVELED_RING || isLibaeRing(r.itemId())) {
                         // the stars column is the ring's level
                         if (r.stars() > 0) {
                             equip.setLevel((short) r.stars());

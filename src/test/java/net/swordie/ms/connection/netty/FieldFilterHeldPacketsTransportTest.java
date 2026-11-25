@@ -46,15 +46,14 @@ public class FieldFilterHeldPacketsTransportTest {
         }
     }
 
-    /** GMS sends the full path effect (type 38) with an int after it that our encoder leaves out. */
+    /** The full path effect (type 38) is on test.fieldAllowLife now that it ends with the int GMS sends. */
     @Test
     public void theFullPathEffectStaysHeld() {
         var channel = new EmbeddedChannel();
         var client = new Client(channel, new byte[4], new byte[4]);
         client.setFieldTestGate(true);
         try {
-            client.write(UserPacket.effect(Effect.effectFromWZ("Effect/BasicEff.img/monsterCollectionGet", false, 0, 4, 0)));
-            assertNull(channel.readOutbound());
+            assertPasses(client, channel, UserPacket.effect(Effect.effectFromWZ("Effect/BasicEff.img/monsterCollectionGet", false, 0, 4, 0)));
         } finally {
             channel.finishAndReleaseAll();
         }

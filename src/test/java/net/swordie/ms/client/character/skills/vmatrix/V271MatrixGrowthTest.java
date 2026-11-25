@@ -4,6 +4,7 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
 import io.netty.channel.ChannelPromise;
 import io.netty.channel.embedded.EmbeddedChannel;
+import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
@@ -20,6 +21,7 @@ import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.enums.InvType;
 import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.enums.WorldId;
+import net.swordie.ms.jwzlib.WzFile;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.containerclasses.ItemInfo;
 import net.swordie.ms.mockutil.GameDataAssume;
@@ -62,6 +64,8 @@ public class V271MatrixGrowthTest {
     public void setUp() {
         GameDataAssume.wz();
         GameDataAssume.skills();
+        // the game's own cores: other tests in this JVM load the heroic-v271 test VCore.img and leave it loaded
+        V271Matrix.loadFrom(new WzFile(ServerConstants.WZ_DIR + "/Etc.wz").getChild("VCore.img"));
         Item.setIdAssigner(new IdAssigner<>(Item.class));
         old3 = ItemData.items.put(NODESTONE_3, consume(NODESTONE_3));
         old1 = ItemData.items.put(NODESTONE_1, consume(NODESTONE_1));

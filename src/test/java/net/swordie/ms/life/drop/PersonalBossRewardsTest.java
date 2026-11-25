@@ -38,4 +38,18 @@ public class PersonalBossRewardsTest {
         assertTrue(PersonalBossRewards.dealtEnough(0, 0, 5));
         assertTrue(PersonalBossRewards.dealtEnough(Long.MAX_VALUE / 20 + 1, Long.MAX_VALUE, 5));
     }
+
+    @Test
+    public void grindstonesAreOwnDropsOnHeroicOnly() {
+        int[] life = {8880808, 8880845, 8881038, 8881058, 8881745, 8881775, 8881805, 8881904};
+        int[] faith = {8880945, 8880975, 8881334, 8881384, 8881624, 8881674, 8881954, 8882013, 8882063};
+        for (int mob : life) {
+            assertEquals(1, PersonalBossRewards.amountFor(mob, 2539001, true));
+            assertEquals(0, PersonalBossRewards.amountFor(mob, 2539001, false));
+        }
+        for (int mob : faith) {
+            assertEquals(1, PersonalBossRewards.amountFor(mob, 2539003, true));
+            assertEquals(0, PersonalBossRewards.amountFor(mob, 2539003, false));
+        }
+    }
 }

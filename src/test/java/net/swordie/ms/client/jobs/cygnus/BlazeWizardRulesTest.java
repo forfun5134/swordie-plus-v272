@@ -3,6 +3,7 @@ package net.swordie.ms.client.jobs.cygnus;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.Skill;
+import net.swordie.ms.client.character.skills.SkillCooldownStart;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.MobAttackInfo;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
@@ -26,6 +27,7 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.OrbitalExplosion;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.inOrder;
@@ -142,12 +144,17 @@ public class BlazeWizardRulesTest {
                 tsm.getOptByCTSAndSkill(IndieNotDamaged, BlazeWizard.CATACLYSM).tOption);
     }
 
-    /** Blazing Extinction's throw starts the Flame Fox sphere's cooldown too (COOLTIME 12121025 30000 after 12121001; 2 of 2). */
+    /**
+     * Blazing Extinction's throw starts the Flame Fox sphere's cooldown too (COOLTIME 12121025 30000 after 12121001; 2 of
+     * 2): the cooldown table starts it with the throw, and the skill handler doesn't start it a second time.
+     */
     @Test
     public void blazingExtinctionStartsTheFoxSphereCooldown() {
+        Assert.assertTrue(SkillCooldownStart.started(BlazeWizard.BLAZING_EXTINCTION, SkillCooldownStart.Trigger.grenade)
+                .stream().anyMatch(rule -> rule.key() == BlazeWizard.BLAZING_EXTINCTION_FOX));
         when(chr.getSpecialNode()).thenReturn(mock(SpecialNode.class));
         blazeWizard.handleSkill(chr, tsm, BlazeWizard.BLAZING_EXTINCTION, LEVEL, null, new SkillUseInfo());
-        verify(chr).setSkillCooldown(BlazeWizard.BLAZING_EXTINCTION_FOX, LEVEL);
+        verify(chr, never()).setSkillCooldown(eq(BlazeWizard.BLAZING_EXTINCTION_FOX), anyInt());
     }
 
     @Test

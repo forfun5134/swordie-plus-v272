@@ -63,6 +63,7 @@ import net.swordie.ms.handlers.header.InHeader;
 import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstanceHelper;
 import net.swordie.ms.life.AffectedArea;
 import net.swordie.ms.life.npc.Npc;
+import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.QuestData;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.loaders.VCoreData;
@@ -84,6 +85,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.KeyDownAreaMoving;
@@ -225,12 +227,16 @@ public class SkillHandler {
             }
 
             // v271: only answer atom types whose CREATE_FORCE_ATOM reply is checked (Nether Shield 3/4, bats 15/16);
-            // Demon Fury orbs (0) never recreate, they only give DF; others just end on the server
+            // Demon Fury orbs (0) never recreate, they only give DF; others just end on the server.
+            // Shadow Bite (42) shares its type with Erda Shower's orbs but its collision gives the buff (inferred, no log)
             if (forceAtomType == 0 || forceAtomType == 3 || forceAtomType == 4 || forceAtomType == 15
-                    || forceAtomType == 16) {
+                    || forceAtomType == 16 || fa.getForceAtomEnum() == ForceAtomEnum.SHADOW_BITE) {
                 chr.getJobHandler().handleForceAtomCollision(fa, faci);
             } else {
                 chr.removeForceAtomByKey(faci.forceAtomKey);
+                if (fa.getForceAtomEnum() == ForceAtomEnum.ERDA_SHOWER) {
+                    chr.getJobHandler().onErdaShowerOrbCollected();
+                }
             }
         }
         chr.getDamageCalc().onForceAtomCollision(skillId, collided);
@@ -539,14 +545,14 @@ public class SkillHandler {
     @Handler(op = InHeader.USER_SKILL_USE_REQUEST)
     public static void handleUserSkillUseRequest(Client c, InPacket inPacket) {
         Char chr = c.getChr();
-        if (forbidsSkills(chr.getField())) {
-            chr.dispose();
-            return;
-        }
         SkillUseInfo skillUseInfo = new SkillUseInfo();
         inPacket.decodeInt(); // crc
         inPacket.decodeInt(); // v271: the int after the skill id moved here (-1)
         int skillID = inPacket.decodeInt();
+        if (refusesCast(chr.getField(), skillID)) {
+            chr.dispose();
+            return;
+        }
         if (BattlesimInstanceHelper.useBarSkill(chr, skillID)) {
             chr.dispose();
             return;
@@ -641,10 +647,28 @@ public class SkillHandler {
         return true;
     }
 
+    private static final Supplier<Set<Integer>> MOVE_ONLY_SKILLS = DataTable.cached("move-only-skills-272",
+            t -> t.rows().stream().map(r -> r.i("skill")).collect(Collectors.toUnmodifiableSet()));
+
+    /**
+     * SkillLimit refuses every cast; MoveSkillOnly refuses all but the movement skills (move-only-skills-272.tsv). The
+     * v272 sender (0x14592a630) never tests MoveSkillOnly, and GMS charges the MP of the movement skills cast there
+     * (Lethe Teleport and Ascend in maps 910001000, 262010001 and 693100005).
+     */
+    static boolean refusesCast(Field field, int skillId) {
+        if (forbidsSkills(field)) {
+            return true;
+        }
+        return checksFieldLimit(field) && (field.getInfo().getFieldLimit() & FieldOption.MoveSkillOnly.getVal()) > 0
+                && !MOVE_ONLY_SKILLS.get().contains(skillId);
+    }
+
     static boolean forbidsSkills(Field field) {
-        return GameConstants.getMaplerunnerField(field.getId()) == -1 && !FieldConstants.isBypassFieldLimitCheckField(field.getId())
-                && ((field.getInfo().getFieldLimit() & FieldOption.SkillLimit.getVal()) > 0
-                || (field.getInfo().getFieldLimit() & FieldOption.MoveSkillOnly.getVal()) > 0);
+        return checksFieldLimit(field) && (field.getInfo().getFieldLimit() & FieldOption.SkillLimit.getVal()) > 0;
+    }
+
+    private static boolean checksFieldLimit(Field field) {
+        return GameConstants.getMaplerunnerField(field.getId()) == -1 && !FieldConstants.isBypassFieldLimitCheckField(field.getId());
     }
 
     /**
@@ -654,7 +678,7 @@ public class SkillHandler {
      * @return false when the field allows no skills
      */
     public static boolean castToggleAtLogin(Char chr, int skillID, int slv) {
-        if (chr.getField() == null || forbidsSkills(chr.getField())) {
+        if (chr.getField() == null || refusesCast(chr.getField(), skillID)) {
             return false;
         }
         SkillUseInfo skillUseInfo = new SkillUseInfo();

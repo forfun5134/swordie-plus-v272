@@ -1,0 +1,7 @@
+# Luxe Sauna total charge time rewards, from UI.wz UIVipSauna.img/info/reward in the order of window 1877's
+# buttons (10000 + n): key = the 600191 key and its hours, ticks = receiveButtonDisabled's bonusTotal (5 s each).
+key	ticks	item	name
+30	21600	4037415	Sleepywood Sink
+100	72000	4037416	Sleepywood Sauna Bathtub
+200	144000	4037442	Sleepywood Foot Bath
+500	360000	4037458	Luxe Sauna Cafe

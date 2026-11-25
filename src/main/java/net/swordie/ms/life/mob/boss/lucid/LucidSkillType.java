@@ -19,6 +19,7 @@ public enum LucidSkillType {
     WelcomeBarrage(9),
     FairyDust2(10),
     TeleportEasy(11),
+    DreamBubble(12),
     ;
 
     int val;

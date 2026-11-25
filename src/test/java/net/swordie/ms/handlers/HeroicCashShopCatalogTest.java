@@ -6,6 +6,7 @@ import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.CharEncoder;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.crypto.MapleCrypto;
+import net.swordie.ms.connection.netty.FieldGateMode;
 import net.swordie.ms.connection.netty.NettyClient;
 import net.swordie.ms.connection.netty.PacketEncoder;
 import net.swordie.ms.connection.packet.Stage;
@@ -120,6 +121,8 @@ public class HeroicCashShopCatalogTest {
         channel.attr(NettyClient.CRYPTO_KEY).set(new MapleCrypto());
         client.setWorldId((byte) WorldId.Kronos.getVal());
         client.setChr(chr); chr.setClient(client); client.setFieldTestGate(true);
+        boolean wasHold = FieldGateMode.isHold();
+        FieldGateMode.setHold(true);
         try {
             client.write(Stage.setCashShop(chr, new CashShop(), HeroicCatalog.hiddenOffers(chr)));
             ByteBuf frame = channel.readOutbound();
@@ -149,7 +152,7 @@ public class HeroicCashShopCatalogTest {
             assertEquals("a6ae0605e6d38c154d3d091cbbdcfc7672a2bab210e47e776377d8992a532d24", sha256(rest));
             client.write(new OutPacket(32760));
             assertNull("Unverified packets must remain blocked", channel.readOutbound());
-        } finally { chr.setClient(null); channel.finishAndReleaseAll(); }
+        } finally { FieldGateMode.setHold(wasHold); chr.setClient(null); channel.finishAndReleaseAll(); }
     }
 
     @Test public void heroicWorldHidesTheOffersItDoesNotDeliver() {

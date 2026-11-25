@@ -175,6 +175,11 @@ public class ClientRecordHandler {
         chr.getScriptManager().skipScene();
     }
 
+    @Handler(op = InHeader.BOSS_INTRO_SKIP_REQUEST)
+    public static void handleBossIntroSkip(Char chr, InPacket inPacket) {
+        chr.getScriptManager().skipBossIntro();
+    }
+
     /** The page GMS opens for the Maple Guides button. */
     static final String MAPLE_GUIDES_URL = "https://maplestory.nexon.net/news/59803/maple-guides";
 

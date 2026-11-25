@@ -1,15 +1,33 @@
 package net.swordie.ms.scripts;
 
+import net.swordie.ms.client.character.BlueberryFarm;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.enums.QuestStatus;
+import net.swordie.ms.mockutil.StandInDatabase;
+import net.swordie.ms.util.ResetClock;
+import org.junit.Rule;
 import org.junit.Test;
 import org.python.util.PythonInterpreter;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Map;
+
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyShort;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -19,6 +37,9 @@ import static org.mockito.Mockito.when;
  * plain give/record/warp items and the two selectors.
  */
 public class EventRewardItemScriptsRuntimeTest {
+
+    @Rule
+    public StandInDatabase database = new StandInDatabase();
 
     private static void run(ScriptManagerImpl sm, Char chr, int itemId, String file) {
         try (PythonInterpreter py = new PythonInterpreter()) {
@@ -30,16 +51,60 @@ public class EventRewardItemScriptsRuntimeTest {
     }
 
     @Test
-    public void saunaCouponAddsThirtyMinutesInFiveSecondTicks() {
+    public void saunaCouponOpensTheCouponWindowForItself() {
+        // the coupon is notConsume: it opens the coupon window (UI 1879), which counts quest-ex 600190 useItemID;
+        // the window's Charge (In 1216) asks, and the question's Yes takes the coupons and adds the time (LuxeSauna)
         ScriptManagerImpl sm = mock(ScriptManagerImpl.class);
         Char chr = mock(Char.class);
-        when(sm.getQRValue(600191, "bonusTotal")).thenReturn("120");
+        QuestManager qm = mock(QuestManager.class);
+        when(chr.getQuestManager()).thenReturn(qm);
+        when(qm.putExKeys(anyInt(), any())).thenReturn(mock(Quest.class));
 
-        run(sm, chr, 2638457, "scripts/item/consume_2638457.py");
+        duringTheSauna(() -> run(sm, chr, 2831211, "scripts/item/consume_2831211.py"));
 
-        verify(sm).setQRValue(600191, "bonusTotal", "480");
-        verify(sm).consumeItem();
-        verify(sm).sendSayOkay(contains("30 minutes"));
+        verify(qm).putExKeys(eq(600190), eq(Map.of("useItemID", "2831211")));
+        verify(chr).write(any(OutPacket.class));
+        verify(chr).dispose();
+        verify(sm, never()).consumeItem();
+    }
+
+    @Test
+    public void saunaCouponAddsThirtyMinutesInFiveSecondTicks() {
+        // the coupon question's Yes (scripts/npc/luxeSaunaCoupon.py): one coupon, 360 ticks of 5 s on bonusCoupon
+        ScriptManagerImpl sm = mock(ScriptManagerImpl.class);
+        Char chr = mock(Char.class);
+        QuestManager qm = mock(QuestManager.class);
+        Quest record = mock(Quest.class);
+        when(chr.getQuestManager()).thenReturn(qm);
+        when(qm.getQuestById(600190)).thenReturn(record);
+        when(record.getProperty("bonusCoupon")).thenReturn("2160");
+        when(record.getProperty("bonusUsed")).thenReturn("6");
+        when(qm.putExKeys(anyInt(), any())).thenReturn(mock(Quest.class));
+        when(chr.hasItemCount(2638457, 1)).thenReturn(true);
+        when(sm.sendAskYesNo(anyString())).thenReturn(true);
+
+        duringTheSauna(() -> {
+            try (PythonInterpreter py = new PythonInterpreter()) {
+                py.set("sm", sm);
+                py.set("chr", chr);
+                py.set("item", 2638457);
+                py.set("count", 1);
+                py.execfile("scripts/npc/luxeSaunaCoupon.py");
+            }
+        });
+
+        verify(chr).consumeItem(2638457, 1);
+        verify(qm).putExKeys(eq(600190), eq(Map.of("bonusCoupon", "2520", "bonusUsed", "6")));
+        verify(sm).sendSayOkay(contains("#e30 minute(s)#n"));
+    }
+
+    private static void duringTheSauna(Runnable r) {
+        ResetClock.useForTest(ResetClock.DEFAULT_ZONE, Clock.fixed(Instant.parse("2026-11-25T20:00:00Z"), ZoneOffset.UTC));
+        try {
+            r.run();
+        } finally {
+            ResetClock.useForTest(ResetClock.DEFAULT_ZONE, Clock.systemUTC());
+        }
     }
 
     @Test
@@ -51,8 +116,77 @@ public class EventRewardItemScriptsRuntimeTest {
         run(sm, chr, 2638500, "scripts/item/consume_2638500.py");
 
         verify(sm).consumeItem();
-        verify(chr).addExp(1036000000L);
-        verify(sm).sendSayOkay(contains("1,036,000,000"));
+        verify(chr).addExp(550174000L);
+        verify(sm).sendSayOkay(contains("550,174,000"));
+    }
+
+    private static void assertVoucherAt(int level, long exp) {
+        ScriptManagerImpl sm = mock(ScriptManagerImpl.class);
+        Char chr = mock(Char.class);
+        when(chr.getLevel()).thenReturn((short) level);
+
+        run(sm, chr, 2638500, "scripts/item/consume_2638500.py");
+
+        verify(sm).consumeItem();
+        verify(chr).addExp(exp);
+    }
+
+    @Test
+    public void advancedExpVoucherAtTheEdgesAndTheWikiLevel() {
+        assertVoucherAt(260, 388229000L);
+        assertVoucherAt(265, 462779000L);
+        assertVoucherAt(289, 959736000L);
+        assertVoucherAt(290, 1078497000L);
+    }
+
+    @Test
+    public void advancedExpVoucherAbove290GivesTheLevel290Amount() {
+        assertVoucherAt(295, 1078497000L);
+    }
+
+    @Test
+    public void advancedExpVoucherBelow260IsRefused() {
+        ScriptManagerImpl sm = mock(ScriptManagerImpl.class);
+        Char chr = mock(Char.class);
+        when(chr.getLevel()).thenReturn((short) 259);
+
+        run(sm, chr, 2638500, "scripts/item/consume_2638500.py");
+
+        verify(sm, never()).consumeItem();
+        verify(chr, never()).addExp(anyLong());
+    }
+
+    @Test
+    public void advancedExpVoucherRefusesAZeroBeforeStoryQuestAct2() {
+        ScriptManagerImpl sm = mock(ScriptManagerImpl.class);
+        Char chr = mock(Char.class);
+        QuestManager qm = mock(QuestManager.class);
+        when(chr.getLevel()).thenReturn((short) 270);
+        when(chr.getJob()).thenReturn((short) 10112);
+        when(chr.getQuestManager()).thenReturn(qm);
+        when(qm.hasQuestCompleted(40914)).thenReturn(false);
+
+        run(sm, chr, 2638500, "scripts/item/consume_2638500.py");
+
+        verify(sm, never()).consumeItem();
+        verify(chr, never()).addExp(anyLong());
+        verify(sm).sendSayOkay(contains("Story Quest Act 2"));
+    }
+
+    @Test
+    public void advancedExpVoucherWorksForAZeroWhoFinishedAct2() {
+        ScriptManagerImpl sm = mock(ScriptManagerImpl.class);
+        Char chr = mock(Char.class);
+        QuestManager qm = mock(QuestManager.class);
+        when(chr.getLevel()).thenReturn((short) 270);
+        when(chr.getJob()).thenReturn((short) 10112);
+        when(chr.getQuestManager()).thenReturn(qm);
+        when(qm.hasQuestCompleted(40914)).thenReturn(true);
+
+        run(sm, chr, 2638500, "scripts/item/consume_2638500.py");
+
+        verify(sm).consumeItem();
+        verify(chr).addExp(550174000L);
     }
 
     @Test
@@ -95,16 +229,48 @@ public class EventRewardItemScriptsRuntimeTest {
 
     @Test
     public void blueberryPassWritesAccessThenWarps() {
-        ScriptManagerImpl sm = mock(ScriptManagerImpl.class);
-        Char chr = mock(Char.class);
-        when(chr.getLevel()).thenReturn((short) 270);
-        when(sm.getFieldID()).thenReturn(0);
+        Char chr = BlueberryFarmScriptsTest.player(BlueberryFarmScriptsTest.HENESYS, 112);
+        ScriptManagerImpl sm = BlueberryFarmScriptsTest.sm(BlueberryFarmScriptsTest.HENESYS);
 
-        run(sm, chr, 2832350, "scripts/item/consume_2832350.py");
+        run(sm, chr, 2832350, BlueberryFarmScriptsTest.PASS);
 
-        verify(sm).setQRValue(102990, "access", "1");
+        verify(sm).sendAskYesNo(startsWith("Would you like to go to the #b#eBlueberry Farm#k#n now?"));
         verify(sm).consumeItem();
-        verify(sm).warp(993300000, 0);
+        verify(sm).systemMessage("A Blueberry Farm Entry Pass has been used.");
+        verify(sm).warp(BlueberryFarm.ENTRANCE, 0);
+        assertEquals("1", BlueberryFarmScriptsTest.value(chr, "access"));
+        assertEquals("0", BlueberryFarmScriptsTest.value(chr, "wave"));
+        assertEquals(String.valueOf(BlueberryFarmScriptsTest.HENESYS), BlueberryFarmScriptsTest.value(chr, "rMap"));
+    }
+
+    @Test
+    public void blueberryPassIsRefusedWhileAnotherIsInUse() {
+        Char chr = BlueberryFarmScriptsTest.player(BlueberryFarmScriptsTest.HENESYS, 112);
+        BlueberryFarm.openPass(chr, System.currentTimeMillis());
+        ScriptManagerImpl sm = BlueberryFarmScriptsTest.sm(BlueberryFarmScriptsTest.HENESYS);
+
+        run(sm, chr, 2832350, BlueberryFarmScriptsTest.PASS);
+
+        verify(sm, never()).consumeItem();
+        verify(sm, never()).warp(anyInt(), anyInt());
+    }
+
+    /** A Zero with Act 1 (40905) but not the end of Act 2 (40914) can't use the pass. */
+    @Test
+    public void blueberryPassIsRefusedForAZeroWithoutStoryAct2() {
+        Char chr = BlueberryFarmScriptsTest.player(BlueberryFarmScriptsTest.HENESYS, 10112);
+        chr.getQuestManager().getQuests().put(40905, new Quest(40905, QuestStatus.Completed));
+        ScriptManagerImpl sm = BlueberryFarmScriptsTest.sm(BlueberryFarmScriptsTest.HENESYS);
+        when(sm.hasQuestCompleted(40905)).thenReturn(true);
+
+        run(sm, chr, 2832350, BlueberryFarmScriptsTest.PASS);
+
+        verify(sm).sendSayOkay(BlueberryFarm.RULES);
+        verify(sm, never()).consumeItem();
+
+        when(sm.hasQuestCompleted(40914)).thenReturn(true);
+        run(sm, chr, 2832350, BlueberryFarmScriptsTest.PASS);
+        verify(sm).consumeItem();
     }
 
     @Test

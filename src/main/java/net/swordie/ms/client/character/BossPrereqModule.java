@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.constants.JobConstants;
+import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.enums.BossCooldown;
 
 import java.util.EnumMap;
@@ -16,6 +17,11 @@ import java.util.Set;
  * As in the data: Zero needs its own story (40905) for every boss, and some jobs have their own Magnus and Arkarium
  * quest ("Except"); for the bosses with a world share record ("wsr"), another character on the account that did the
  * quest is enough.
+ * <p>
+ * GMS v272 (patch notes, "Boss Prerequisite Quest Removal") dropped the quest requirement of every boss before the
+ * Arcane River region except Root Abyss and Gollux: only the level applies. {@link #QUEST_FREE} lists those; their
+ * entries in {@link #QUESTS} stay for the boss window, which is still told only what the character really completed
+ * (no GMS log of the v272 window yet: reporting them done for everyone would also show those story quests as done).
  */
 public final class BossPrereqModule {
 
@@ -24,6 +30,10 @@ public final class BossPrereqModule {
 
     /** Zero's story: BossParty's Except 101 asks for it at every boss. */
     public static final int ZERO_STORY = 40905;
+    /** The end of Zero's story, Act 2: Kai's allowedCondition also asks a Zero for it (queststate 40914 2). */
+    public static final int ZERO_LAST_STORY = QuestConstants.ZERO_LAST_QUEST;
+    /** Bosses that ask a Zero for the end of its story (BossParty.img: only Kai, 36). */
+    private static final Set<BossCooldown> ZERO_LAST_STORY_BOSSES = EnumSet.of(BossCooldown.Kai);
 
     private static final Map<BossCooldown, int[]> QUESTS = new EnumMap<>(BossCooldown.class);
     /** Bosses whose quest also counts when another character on the account did it (wsr). */
@@ -31,6 +41,18 @@ public final class BossPrereqModule {
     /** Fights the boss window (and so its Zero rule) doesn't cover. */
     private static final Set<BossCooldown> NO_BOSS_WINDOW = EnumSet.of(BossCooldown.Akechi, BossCooldown.Gollux,
             BossCooldown.Ranmaru, BossCooldown.RanmaruHard, BossCooldown.ScarlionTarga, BossCooldown.Dorothy);
+
+    /** v272: the bosses before Arcane River, bar Root Abyss (Pierre, Von Bon, Queen, Vellum) and Gollux: level only. */
+    private static final Set<BossCooldown> QUEST_FREE = EnumSet.of(BossCooldown.ZakumEasy, BossCooldown.Zakum,
+            BossCooldown.ZakumHard, BossCooldown.HorntailEasy, BossCooldown.Horntail, BossCooldown.HorntailHard,
+            BossCooldown.Hilla, BossCooldown.HillaHard, BossCooldown.VonLeonEasy, BossCooldown.VonLeon,
+            BossCooldown.VonLeonHard, BossCooldown.ArkariumEasy, BossCooldown.Arkarium, BossCooldown.MagnusEasy,
+            BossCooldown.Magnus, BossCooldown.MagnusHard, BossCooldown.PinkBean, BossCooldown.PinkBeanHard,
+            BossCooldown.CygnusEasy, BossCooldown.Cygnus, BossCooldown.OmniCln, BossCooldown.PapulatusEasy,
+            BossCooldown.Papulatus, BossCooldown.PapulatusHard, BossCooldown.Lotus, BossCooldown.LotusHard,
+            BossCooldown.LotusExtreme, BossCooldown.Damien, BossCooldown.DamienHard);
+    /** The job-specific Magnus and Arkarium quests of {@link #getQuests}, also not asked for any more. */
+    private static final int[] QUEST_FREE_JOB_QUESTS = {31498, 34735, 31686, 31198};
 
     private static void q(int[] quests, boolean accountWide, BossCooldown... bosses) {
         for (BossCooldown bc : bosses) {
@@ -85,6 +107,35 @@ public final class BossPrereqModule {
         return chr != null && chr.getQuestManager() != null && !BossUiAccess.isBypassOn(chr);
     }
 
+    /** @return whether GMS v272 asks no story quest for this boss, only its level */
+    public static boolean isQuestFree(BossCooldown bc) {
+        return QUEST_FREE.contains(bc);
+    }
+
+    /**
+     * @return whether this quest is asked for only by bosses that need no quest in v272 (for the boss window, once a
+     * GMS log shows what v272 tells it)
+     */
+    public static boolean isQuestFreeQuest(int questId) {
+        for (int q : QUEST_FREE_JOB_QUESTS) {
+            if (q == questId) {
+                return true;
+            }
+        }
+        boolean free = false;
+        for (Map.Entry<BossCooldown, int[]> e : QUESTS.entrySet()) {
+            for (int q : e.getValue()) {
+                if (q == questId) {
+                    if (!QUEST_FREE.contains(e.getKey())) {
+                        return false;
+                    }
+                    free = true;
+                }
+            }
+        }
+        return free;
+    }
+
     /** @return the boss's quests for this character's job (any one of them will do), or an empty array */
     public static int[] getQuests(Char chr, BossCooldown bc) {
         if (bc == null) {
@@ -125,12 +176,16 @@ public final class BossPrereqModule {
 
     /** @return the quest this character still has to complete before this boss, or 0 */
     public static int getMissingQuest(Char chr, BossCooldown bc) {
-        if (bc == null || !needsPrereqs(chr)) {
+        if (bc == null || QUEST_FREE.contains(bc) || !needsPrereqs(chr)) {
             return 0;
         }
         var qm = chr.getQuestManager();
         if (JobConstants.isZero(chr.getJob()) && !NO_BOSS_WINDOW.contains(bc) && !qm.hasQuestCompleted(ZERO_STORY)) {
             return ZERO_STORY;
+        }
+        if (JobConstants.isZero(chr.getJob()) && ZERO_LAST_STORY_BOSSES.contains(bc)
+                && !qm.hasQuestCompleted(ZERO_LAST_STORY)) {
+            return ZERO_LAST_STORY;
         }
         int[] quests = getQuests(chr, bc);
         if (quests.length == 0) {

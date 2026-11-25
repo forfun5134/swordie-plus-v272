@@ -31,4 +31,24 @@ public class ChangeableMobStatsTest {
         Assert.assertNull(ChangeableMobStats.statsFor("TDungeon30to60Boss", 40));
         Assert.assertNull(ChangeableMobStats.statsFor(null, 40));
     }
+
+    /** GMS v272 (Hayato ToO Quests Boss Kai.txt 09:17:50.759, 09:20:07.441): the farm's monsters at Lv. 262. */
+    @Test
+    public void theBlueberryFarmsMonstersAtLevel262() {
+        ChangeableMobStats.Stats berry = ChangeableMobStats.statsFor("blueberryFarm", 262);
+        Assert.assertEquals(2_712_500_000L, berry.hp());
+        Assert.assertEquals(1_775_159L, berry.exp());
+        Assert.assertEquals(10_000_000_000L, ChangeableMobStats.statsFor("blueberryFarm_boss", 262).hp());
+    }
+
+    /** The farm's only logged level stands in for the others; an exact row still wins, and the boss type stays apart. */
+    @Test
+    public void theNearestLoggedLevelStandsInForAMissingOne() {
+        Assert.assertSame(ChangeableMobStats.statsFor("blueberryFarm", 262), ChangeableMobStats.nearest("blueberryFarm", 290));
+        Assert.assertSame(ChangeableMobStats.statsFor("blueberryFarm_boss", 262),
+                ChangeableMobStats.nearest("blueberryFarm_boss", 260));
+        Assert.assertSame(ChangeableMobStats.statsFor(THEME_DUNGEON, 40), ChangeableMobStats.nearest(THEME_DUNGEON, 40));
+        Assert.assertNull(ChangeableMobStats.nearest("noSuchType", 40));
+        Assert.assertNull(ChangeableMobStats.nearest(null, 40));
+    }
 }

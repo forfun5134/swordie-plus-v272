@@ -158,7 +158,7 @@ public enum ForceAtomEnum {
 
     GLORY_WING_WING_BEAT_2(41, 1),
 
-    UNK_2(42, 1), // Blue orb
+    ERDA_SHOWER(42, 0), // Erda Shower: an erda orb from each monster hit to the caster
     SHADOW_BITE(42, 2), // NW 3rd V Skill
 
     BASIC_CHARGE(43, 1),

@@ -82,6 +82,9 @@ public class AffectedArea extends Life {
     private boolean flip;
     private boolean groupLead;
     private int duration;
+    /** Decent Holy Fountain: heals still to give (-1 = not counted), and when the area ends (ms clock, 0 = unset). */
+    private int healsLeft = -1;
+    private long expireAtMs;
     private ScheduledFuture aaTimer;
     private int idk;
     private int mobOwnerOID;
@@ -778,6 +781,22 @@ public class AffectedArea extends Life {
 
     public int getDuration() {
         return duration;
+    }
+
+    public int getHealsLeft() {
+        return healsLeft;
+    }
+
+    public void setHealsLeft(int healsLeft) {
+        this.healsLeft = healsLeft;
+    }
+
+    public long getExpireAtMs() {
+        return expireAtMs;
+    }
+
+    public void setExpireAtMs(long expireAtMs) {
+        this.expireAtMs = expireAtMs;
     }
 
     public void setDuration(int duration) {

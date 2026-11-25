@@ -29,7 +29,7 @@ import static org.junit.Assert.assertTrue;
 public class StyxBindResistTest {
     private static final int MOB = 8880150;
     private static final int CHR_ID = 0x000FD429;
-    private static final int OTHER_BIND = 33121042;
+    private static final int OTHER_BIND = 31121006; // Binding Darkness, one of the nine skills with the 90 s resist
     private static final int STYX_TIME = 4;
     private static final int STYX_RESIST_MS = 39_000;
     private static final int STYX_TYPE = 11;

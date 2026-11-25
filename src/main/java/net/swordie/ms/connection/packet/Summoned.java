@@ -499,8 +499,15 @@ public class Summoned {
 
     /** The byte after the skill of a type 4 effect: 0 in the GMS v272 sample. */
     private static final byte CRYSTAL_SKILL_EFFECT_FLAG = 0;
+    /** SUMMONED_UPGRADE_STAGE type of a summon's own skill cooldown (272 0x1445e6620: 4 skill, 4 ms; type 5 reads only the skill) */
+    public static final int SUMMON_SKILL_COOLTIME_STAGE = 6;
 
     public static OutPacket effect(Summon summon, int effectType, int skillID) {
+        return effect(summon, effectType, skillID, CRYSTAL_SKILL_EFFECT_FLAG);
+    }
+
+    /** Type 4 is a crystal Reaction as others see it: the skill and the imitation byte of its cast */
+    public static OutPacket effect(Summon summon, int effectType, int skillID, byte flag) {
         // something with 400021054 (Spirit's Domain)
         // also used by Hayato's 3rd V skill summon
         OutPacket outPacket = new OutPacket(OutHeader.SUMMONED_EFFECT);
@@ -520,20 +527,39 @@ public class Summoned {
                 break;
             case 4:
                 outPacket.encodeInt(skillID);
-                outPacket.encodeByte(CRYSTAL_SKILL_EFFECT_FLAG);
+                outPacket.encodeByte(flag);
                 break;
         }
 
         return outPacket;
     }
 
-    public static OutPacket summonUseSpecifiedSkill(Summon summon, int skillId) {
+    /**
+     * The summon casts a skill by itself: the skill, the skill that set it off and the byte the client's summon skill
+     * attack ended with (GMS: Illium.txt 22:09:54.915, Reaction - Destruction II set off by Radiant Javelin II).
+     */
+    public static OutPacket summonUseSpecifiedSkill(Summon summon, int skillId, int triggerSkillId, byte flag) {
         OutPacket outPacket = new OutPacket(OutHeader.SUMMONED_SUMMON_USE_SPECIFIED_SKILL);
 
         outPacket.encodeInt(summon.getChr().getId());
         outPacket.encodeInt(summon.getObjectId());
 
         outPacket.encodeInt(skillId);
+        outPacket.encodeInt(triggerSkillId);
+        outPacket.encodeByte(flag);
+
+        return outPacket;
+    }
+
+    /** start: the client builds the leg list and steps it on the summon's attacks; end: it stops. Either way it answers with In 770. */
+    public static OutPacket sequenceAttack(Summon summon, boolean start) {
+        OutPacket outPacket = new OutPacket(OutHeader.SUMMONED_SEQUENCE_ATTACK);
+
+        outPacket.encodeInt(summon.getChr().getId());
+        outPacket.encodeInt(summon.getObjectId());
+        outPacket.encodeInt(start ? 1 : 2);
+        outPacket.encodeInt(summon.getSkillID());
+        outPacket.encodeInt(summon.getSlv());
 
         return outPacket;
     }
@@ -564,6 +590,7 @@ public class Summoned {
                 outPacket.encodeInt(0); // unk
                 outPacket.encodeInt(0); // unk
                 break;
+            case SUMMON_SKILL_COOLTIME_STAGE:
             case 5: // Set Cooltime for Summon Skill
                 outPacket.encodeInt(skillID);
                 outPacket.encodeInt(cooltime);

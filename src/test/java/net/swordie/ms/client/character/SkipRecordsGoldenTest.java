@@ -131,6 +131,31 @@ public class SkipRecordsGoldenTest {
                 "MaxAP=523;RecentAP=523;Date=202611120629"), values(ActivityPoints.RECORD));
     }
 
+    /** Boss-entry points go to our own record; the Combat Power in 101635 is neither changed nor sent. */
+    @Test
+    public void bossPointsLeaveTheCombatPowerAlone() {
+        Char chr = lethe();
+        String cp = ActivityPoints.value(530, 520, "202611120634");
+        chr.getQuestManager().setHiddenRecord(ActivityPoints.RECORD, cp);
+        ActivityPoints.award(chr, 1722);
+        ActivityPoints.award(chr, 100);
+        assertEquals(1822, ActivityPoints.points(chr));
+        assertEquals(cp, chr.getQuestManager().getHiddenRecord(ActivityPoints.RECORD));
+        assertTrue(sent.isEmpty());
+        assertTrue(QuestManager.isHiddenRecordId(ActivityPoints.POINTS_RECORD));
+    }
+
+    /** The points do not hold back a Combat Power update, as the old MaxAP bump did. */
+    @Test
+    public void bossPointsDoNotBlockALevelUpRecord() {
+        Char chr = lethe();
+        chr.getQuestManager().setHiddenRecord(ActivityPoints.RECORD, ActivityPoints.value(530, 530, "202611120634"));
+        ActivityPoints.award(chr, 1722);
+        ActivityPoints.update(chr, 600, "202611120636");
+        assertEquals(List.of("MaxAP=530;RecentAP=530;Date=202611120636", "MaxAP=600;RecentAP=530;Date=202611120636",
+                "MaxAP=600;RecentAP=600;Date=202611120636"), values(ActivityPoints.RECORD));
+    }
+
     /** 19:28:33.965 and 19:28:34.002: the skip record's values, raw for two of them. */
     @Test
     public void skipRecordValues() {

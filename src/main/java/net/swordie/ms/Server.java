@@ -28,6 +28,7 @@ import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.constants.ServerRates;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.enums.WorldId;
+import net.swordie.ms.handlers.PatternHotfixHandler;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.Familiar;
 import net.swordie.ms.loaders.*;
@@ -83,7 +84,11 @@ public class Server extends Properties {
 	private static final String NO_EVENT_MESSAGE = null;
 
 	public static final boolean SHOW_EXCEPTIONS = true;
-	public static boolean DEBUG = true;
+	/**
+	 * Logs every packet in and out in hex (log.packets in server.properties, off by default: formatting a dump of each
+	 * packet slows logins and busy maps). A GM turns it on or off without a restart with !packetlog.
+	 */
+	public static volatile boolean DEBUG = ServerSettings.getBoolean("log.packets", false);
 	public static boolean DEBUG_MOVEMENT = false;
 	public static boolean DEBUG_PACKET_TIMES = true;
 	public static boolean OPCODE_ENCRYPTION = false; // v265: the reference server never sends the key; turn on only after testing with the client
@@ -372,6 +377,15 @@ public class Server extends Properties {
         long start = System.currentTimeMillis();
         VCoreData.loadVCoreData();
         log.info("Loaded VCore data in " + (System.currentTimeMillis() - start) + "ms");
+
+        // read on first use otherwise, inside the first login (about 1.8 s) or the first fight (about 2 s)
+        long startLazy = System.currentTimeMillis();
+        HexaCoreData.preload();
+        ArtifactData.preload();
+        ErdaLinkData.preload();
+        RidingSkillData.preload();
+        PatternHotfixHandler.preload();
+        log.info("Preloaded HEXA, artifact, Erda Link, riding and boss pattern data in " + (System.currentTimeMillis() - startLazy) + "ms");
 
         long startCashShop = System.currentTimeMillis();
 		initCashShop();
@@ -731,7 +745,7 @@ public class Server extends Properties {
 	 *     <li>setItemInfos 2: all stat and boss damage set effects added up correctly; 3: every id of a multi-id part (ItemID/n/1..k)</li>
 	 *     <li>ItemData 4: equip IUCMax (golden hammer limit) and accountSharable</li>
 	 *     <li>ItemData 5: one-of-a-kind (only) and expireOnLogout of non-equip items; 6: equip reqSpecJob/reqJob2</li>
-	 *     <li>MobData 2: the map each ban (banish) destination is for; 3: info/ex; 4: HitParts; 5: info/ignoreMovable; 6: info/damagedByMob; 7: info/quanahExp</li>
+	 *     <li>MobData 2: the map each ban (banish) destination is for; 3: info/ex; 4: HitParts; 5: info/ignoreMovable; 6: info/damagedByMob; 7: info/quanahExp; 8: frame box (stand/0 lt/rb)</li>
 	 *     <li>FieldData 2: linked maps (info/link), reactor names/respawn times, needSkillForFly, limitedName;
 	 *     3: Gollux heart exit portal script; 4: barrierAut (Authentic Force)</li>
 	 *     <li>ReactorData 2: reactor info read for every reactor</li>
@@ -747,7 +761,7 @@ public class Server extends Properties {
 			Map.entry("FieldData", 4),
 			Map.entry("ReactorData", 2),
 			Map.entry("StringData", 2),
-			Map.entry("MobData", 7), // 3: info/ex; 4: HitParts; 5: info/ignoreMovable; 6: info/damagedByMob; 7: info/quanahExp
+			Map.entry("MobData", 8), // 3: info/ex; 4: HitParts; 5: info/ignoreMovable; 6: info/damagedByMob; 7: info/quanahExp; 8: frame box
 			Map.entry("NpcData", 3), // 2: trunkGet/trunkPut -1 when absent (v265 keepers have 0); 3: info/forceMove
 			Map.entry("mobCollectionRegions", 2), // 2: sessions, groups and mobs from Etc.wz/mobCollection.img (v1 had regions only)
 			Map.entry("commodityItems", 3),

@@ -161,6 +161,27 @@ public class GameSettingHandler {
                 () -> log.warn(String.format("Skill sequences from character %d refused: %d bytes", chr.getId(), size)));
     }
 
+    @Handler(op = InHeader.USER_SKILL_SEQUENCE_RUN)
+    public static void handleSkillSequenceRun(Char chr, InPacket inPacket) {
+        int size = inPacket.getUnreadAmount();
+        if (decodeSkillSequenceRun(inPacket).isEmpty()) {
+            log.warn(String.format("Skill sequence run from character %d refused: %d bytes", chr.getId(), size));
+        }
+    }
+
+    /** In 443: 1 byte 0 (stop), or 1 byte 1, 4 tab, 4 row (start); see SkillSequences.run. */
+    public static Optional<SkillSequences.Run> decodeSkillSequenceRun(InPacket inPacket) {
+        int size = inPacket.getUnreadAmount();
+        if (size < 1) {
+            return Optional.empty();
+        }
+        int flag = inPacket.decodeByte();
+        boolean start = size == SkillSequences.RUN_START_BYTES;
+        int tab = start ? inPacket.decodeInt() : 0;
+        int row = start ? inPacket.decodeInt() : 0;
+        return SkillSequences.run(size, flag, tab, row);
+    }
+
     /**
      * The Settings window's world-share records in the order the client reads them (table 0x1472C9990, used by
      * 0x140CC4A90 through 0x140771150): it takes a setting from the first of these that has it, so a setting already in

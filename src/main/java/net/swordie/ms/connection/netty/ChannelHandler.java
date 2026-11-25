@@ -41,6 +41,10 @@ import static net.swordie.ms.connection.netty.NettyClient.CLIENT_KEY;
  * Created by Sjonnie on 2/28/2017.
  */
 public class ChannelHandler extends SimpleChannelInboundHandler<InPacket> {
+    /** The test log lines show the clock modulo this, and the opcode as an unsigned short. */
+    private static final int LOG_CLOCK = 100000;
+    private static final int OP_MASK = 0xFFFF;
+
     private static final UserDao userDao = (UserDao) SworDaoFactory.getByClass(User.class);
 
     public static final Map<InHeader, HandleTimeInfo> timeInfo = new java.util.concurrent.ConcurrentHashMap<>(); // all event loops write it
@@ -147,8 +151,8 @@ public class ChannelHandler extends SimpleChannelInboundHandler<InPacket> {
 
         Client c = (Client) ctx.channel().attr(CLIENT_KEY).get();
         if (c != null && c.isFieldTestGate()) {
-            log.info(String.format("[Test] %s field test: connection closed at %d. Out held back: %s. In not handled: %s",
-                    c.logWho(), System.currentTimeMillis() % 100000, c.fieldTestHeldSummary(), c.fieldTestUnhandledSummary()));
+            log.info(String.format("[Test] %s field test: connection closed at %d. Out held back: %s. Out not on the allow list: %s. In not handled: %s",
+                    c.logWho(), System.currentTimeMillis() % LOG_CLOCK, c.fieldTestHeldSummary(), c.fieldTestNotListedSummary(), c.fieldTestUnhandledSummary()));
         }
         if (c != null) {
             User user = c.getUser();
@@ -227,12 +231,19 @@ public class ChannelHandler extends SimpleChannelInboundHandler<InPacket> {
         if (c.isFieldTestGate() && (inHeader == null || !NettyClient.FIELD_TEST_IN_ALLOW.contains(inHeader.name()))) {
             // v271 field test: the in-game In numbers are still v265's, so nothing is handled; first one of each logged
             if (c.noteUnhandledByFieldTest(op & 0xFFFF)) {
-                log.info(String.format("[Test] %s field test: In %d (v265 name %s), %d bytes at %d, not handled | %s",
-                        c.logWho(), op & 0xFFFF, inHeader, inPacket.getUnreadAmount(), System.currentTimeMillis() % 100000,
-                        inPacket));
+                if (FieldGateMode.isHold() || inHeader == null) {
+                    log.info(String.format("[Test] %s field test: In %d (v265 name %s), %d bytes at %d, not handled | %s",
+                            c.logWho(), op & OP_MASK, inHeader, inPacket.getUnreadAmount(),
+                            System.currentTimeMillis() % LOG_CLOCK, inPacket));
+                } else {
+                    log.warn(String.format("[Test] %s field test: In %d (%s) is not on the allow list", c.logWho(),
+                            op & OP_MASK, inHeader));
+                }
             }
-            ClientRequestLock.release(c, op);
-            return;
+            if (FieldGateMode.isHold() || inHeader == null) {
+                ClientRequestLock.release(c, op);
+                return;
+            }
         }
         if (c.isFieldTestGate() && c.noteHandledByFieldTest(op & 0xFFFF)) {
             log.info(String.format("[Test] %s field test: In %d %s, %d bytes at %d, handled | %s", c.logWho(),
@@ -243,7 +254,7 @@ public class ChannelHandler extends SimpleChannelInboundHandler<InPacket> {
             handleUnknown(inPacket, op, chr);
             return;
         }
-        if (!InHeader.isSpamHeader(InHeader.getInHeaderByOp(op))) {
+        if (Server.DEBUG && !InHeader.isSpamHeader(InHeader.getInHeaderByOp(op))) {
             log.debug(String.format("[In]\t| %s, %d/0x%s, %s\t| %s", InHeader.getInHeaderByOp(op), op,
                     Integer.toHexString(op).toUpperCase(), c.logWho(), inPacket));
         }

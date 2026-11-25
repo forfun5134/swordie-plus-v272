@@ -3,7 +3,6 @@ package net.swordie.ms.client.jobs.flora;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
-import net.swordie.ms.client.character.avatar.EarStyle;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.skills.AreaDotRect;
 import net.swordie.ms.client.character.skills.GraveProclomation;
@@ -1191,8 +1190,6 @@ public class Adele extends Job {
         Item item = ItemData.getItemDeepCopy(TRACE_BLADEBINDER);
         chr.addItemToInventory(item);
         chr.addSkill(LEVITATION, 0, 1);
-
-        chr.getAvatarData().getAvatarLook().setEarStyle(EarStyle.Flora2);
     }
 
     /** The tutorial's first map (The Void). */
@@ -1208,7 +1205,6 @@ public class Adele extends Job {
         chr.getAvatarData().getCharacterStat().setPosMap(TUTORIAL_MAP);
         chr.addItemToInventory(ItemData.getItemDeepCopy(TRACE_BLADEBINDER));
         chr.addSkill(LEVITATION, 0, 1);
-        chr.getAvatarData().getAvatarLook().setEarStyle(EarStyle.Flora2);
         return true;
     }
 

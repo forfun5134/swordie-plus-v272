@@ -42,6 +42,28 @@ public class BossHpCutsTest {
     }
 
     @Test
+    public void papulatusNormalTotalsTheDataAndSplitsLikeChaos() {
+        // Mob.wz finalmaxHP 16.6b on 8500011 and 8500012; no cut row for Normal
+        Assert.assertEquals(16_600_000_000L, BossConstants.getOfficialMaxHp(8500011) + BossConstants.getOfficialMaxHp(8500012));
+        Assert.assertEquals(3 * BossConstants.getOfficialMaxHp(8500012), BossConstants.getOfficialMaxHp(8500011));
+    }
+
+    @Test
+    public void ranmaruHardFinalBodyIsTheDataAndNothingIsCutTwice() {
+        // Mob.wz finalmaxHP 84b on 9421589, the only body 9421583 revives into
+        Assert.assertEquals(84_000_000_000L, BossConstants.RANMARU_HARD_FINAL_HP);
+        Assert.assertEquals(84_000_000_000L, BossHpCuts.cut("Mori Ranmaru", "Hard", 84_000_000_000L));
+    }
+
+    @Test
+    public void akechiSecondPhaseIsTheData() {
+        // GMS v264 notes (32522.txt:2610): 700b total of phase 1 + phase 2; the 350b split is inferred
+        Assert.assertEquals(350_000_000_000L, BossConstants.AKECHI_P2_HP);
+        Assert.assertEquals(350_000_000_000L, BossConstants.AKECHI_P1_HP);
+        Assert.assertEquals(700_000_000_000L, BossConstants.AKECHI_P1_HP + BossConstants.AKECHI_P2_HP);
+    }
+
+    @Test
     public void magnusHardFromTheDataIsCutOnce() {
         Assert.assertEquals(81_960_000_000L, BossHpCuts.cutMob(8880000, 120_000_000_000L));
         Assert.assertEquals(120_000_000_000L, BossHpCuts.cutMob(8880002, 120_000_000_000L));
@@ -49,8 +71,9 @@ public class BossHpCutsTest {
 
     @Test
     public void unlistedBossesKeepTheirNumber() {
-        Assert.assertEquals(800_000_000_000L, BossConstants.VON_BON_CHAOS_HP);
-        Assert.assertEquals(63_000_000_000_000L, BossConstants.KAI_HP[0]);
+        Assert.assertEquals(800_000_000_000L, BossHpCuts.cut("Von Bon", "Chaos", 800_000_000_000L));
+        Assert.assertEquals(241_500_000_000_000L, BossConstants.KAI_HP[1]); // Kai Hard has no cut
+        Assert.assertEquals(6_048_000_000_000L, BossConstants.KAI_HP[0]); // Kai Normal: v272 ~90.4%
         Assert.assertEquals(84_000_000_000L, BossHpCuts.cut("Zakum", "Normal", 84_000_000_000L));
         Assert.assertEquals(7L, BossHpCuts.cut("Nobody", "Hard", 7L));
     }

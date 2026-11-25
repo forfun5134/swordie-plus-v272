@@ -35,6 +35,10 @@ public final class SkillSequences {
     private static final String NAME_SEPARATOR_PATTERN = Pattern.quote(NAME_SEPARATOR);
     private static final String TAIL_KEY = "t";
 
+    public static final int RUN_SKILLS = 12;
+    public static final int RUN_SKILLS_AND_ITEMS = 13;
+    public static final int RUN_START_BYTES = 1 + 2 * Integer.BYTES;
+
     public record Row(String name, List<Integer> skills) {
         public Row {
             skills = List.copyOf(skills);
@@ -62,7 +66,26 @@ public final class SkillSequences {
         }
     }
 
+    /**
+     * In 443: the client starts casting a sequence (tab 12 is the Skills tab, 13 the tab that also takes items) or
+     * stops one. GMS answers nothing; each cast of the sequence comes as its own skill-use request.
+     */
+    public record Run(boolean start, int tab, int row) {
+        public static final Run STOP = new Run(false, 0, 0);
+    }
+
     private SkillSequences() {
+    }
+
+    public static Optional<Run> run(int size, int flag, int tab, int row) {
+        if (size == 1) {
+            return flag == 0 ? Optional.of(Run.STOP) : Optional.empty();
+        }
+        if (size != RUN_START_BYTES || flag != 1) {
+            return Optional.empty();
+        }
+        boolean known = tab == RUN_SKILLS ? row < MAX_ROWS : tab == RUN_SKILLS_AND_ITEMS;
+        return known && row >= 0 ? Optional.of(new Run(true, tab, row)) : Optional.empty();
     }
 
     /** @return the store, or empty when the packet doesn't fit the layout (logged) */

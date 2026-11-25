@@ -73,7 +73,9 @@ public final class BossFirstClearModule {
             add(m, "Baldrix", BossConstants.BALDRIX_MODE_NAMES[i], BossConstants.BALDRIX_BASE[i] + 24);
             add(m, "Malefic Star", BossConstants.MALEFIC_MODE_NAMES[i], BossConstants.MALEFIC_BASE[i] + BossConstants.MALEFIC_CHEST);
             add(m, "Jupiter", BossConstants.JUPITER_MODE_NAMES[i], BossConstants.JUPITER_BASE[i] + BossConstants.JUPITER_CHEST);
-            add(m, "Kai", BossConstants.KAI_MODE_NAMES[i], BossConstants.KAI_BASE[i] + BossConstants.KAI_CHEST);
+            if (i < BossConstants.KAI_OPEN_MODES) {
+                add(m, "Kai", BossConstants.KAI_MODE_NAMES[i], BossConstants.KAI_BASE[i] + BossConstants.KAI_CHEST);
+            }
         }
         // others (Gigatoad, ...) use their monster name
         return Map.copyOf(m);

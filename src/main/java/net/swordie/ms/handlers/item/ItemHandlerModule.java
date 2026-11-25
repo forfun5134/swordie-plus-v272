@@ -477,7 +477,39 @@ public class ItemHandlerModule {
         weatherUntil.put(field, now + WEATHER_SECONDS * 1000L);
         field.broadcastPacket(FieldPacket.blowWeather(item.getItemId(),
                 String.format("%s : %s", chr.getName(), text), WEATHER_SECONDS));
-        chr.consumeItem(item, 1);
+        // INFERRED (no GMS log of a use): String.wz says "everyone in the map receives" the buff of the item's
+        // info/stateChangeItem (5121057 -> 2023520, 5122000 -> 2022302, 5121171 -> 2024307); given after the weather
+        ItemInfo ii = ItemData.getItemInfoByID(item.getItemId());
+        int buff = ii == null ? 0 : ii.getStateChangeItem();
+        giveCashBuff(chr, field.getCharsReadOnly(), item, buff == 0 ? null : ItemData.getItemDeepCopy(buff));
+    }
+
+    /**
+     * A cash item that gives a buff (info/stateChangeItem): the buff consumable's own effect, the way using that
+     * consumable gives it (Char#useStatChangeItem), to each of {@code targets}; the cash item is used up once.
+     */
+    static void giveCashBuff(Char user, Collection<Char> targets, Item cash, Item buffItem) {
+        user.consumeItem(cash, 1);
+        if (buffItem == null) {
+            return;
+        }
+        for (Char target : targets) {
+            target.useStatChangeItem(buffItem, false);
+        }
+    }
+
+    /**
+     * MVP Superpower Buff (5880000) and other cash items whose only effect is their info/stateChangeItem buff, for
+     * the user alone (its String.wz text: "Increases your Attack Power and Magic Attack"; INFERRED, no GMS log).
+     */
+    static boolean useStateChangeCashItem(Char chr, ItemInfo ii, Item item) {
+        int buff = ii == null ? 0 : ii.getStateChangeItem();
+        Item buffItem = buff == 0 ? null : ItemData.getItemDeepCopy(buff);
+        if (buffItem == null) {
+            return false;
+        }
+        giveCashBuff(chr, List.of(chr), item, buffItem);
+        return true;
     }
 
     /** Pet and android names: 1-12 letters, digits and spaces, no forbidden words. */

@@ -1,10 +1,16 @@
 package net.swordie.ms.tools;
 
+import net.swordie.ms.constants.SkillConstants;
+import net.swordie.ms.handlers.user.JobSkillHandler;
+import net.swordie.ms.loaders.SkillData;
+import net.swordie.ms.client.character.skills.info.SkillInfo;
+import net.swordie.ms.life.AffectedArea;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.client.character.skills.temp.V271LocalStatsReader;
 import net.swordie.ms.client.jobs.Job;
+import net.swordie.ms.client.party.Party;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.mockutil.GameDataAssume;
@@ -104,5 +110,48 @@ public class DecentHolyFountainGoldenTest {
         List<Integer> ops = sink.stream().map(l -> Integer.parseInt(l.split("\t")[1])).toList();
         assertEquals(ops.indexOf((int) OutHeader.AFFECTED_AREA_CREATED.getValue()) + 1,
                 ops.indexOf((int) OutHeader.TEMPORARY_STAT_SET.getValue()));
+    }
+    /** GMS: y presses heal, the last one turns the area into Vestige of Divinity, later presses get no reply. */
+    @Test
+    public void thePressesHealThenTheAreaBecomesTheVestige() {
+        var field = chr.getField();
+        var aa = (AffectedArea) field.getLifes().values().stream()
+                .filter(l -> l instanceof AffectedArea).findFirst().orElseThrow();
+        int presses = aa.getHealsLeft();
+        assertEquals(SkillInfo.class,
+                SkillData.getSkillInfoById(Job.DECENT_HOLY_FOUNTAIN).getClass());
+        for (int i = 0; i < presses; i++) {
+            JobSkillHandler.useDecentHolyFountain(chr, aa);
+        }
+        assertEquals(0, aa.getHealsLeft());
+        boolean vestige = field.getLifes().values().stream().anyMatch(l -> l instanceof AffectedArea a
+                && a.getSkillID() == SkillConstants.VESTIGE_OF_DIVINITY);
+        assertEquals(true, vestige);
+        assertEquals(null, field.getLifeByObjectID(aa.getObjectId()));
+    }
+
+    /** String.wz 400001097: the fountain "restores party members' HP": the owner and its party only. */
+    @Test
+    public void onlyTheOwnerAndItsPartyCanUseIt() {
+        var field = chr.getField();
+        var aa = (AffectedArea) field.getLifes().values().stream()
+                .filter(l -> l instanceof AffectedArea).findFirst().orElseThrow();
+        Char other = CastHarness.newChar(2, LEVEL, new ArrayList<>(), "OTHER");
+        other.setField(field);
+        other.setJob(JobConstants.JobEnum.NIGHT_WALKER_4.getJobId());
+        other.initBaseStats();
+        field.getChars().add(other);
+        int left = aa.getHealsLeft();
+
+        JobSkillHandler.useDecentHolyFountain(other, aa);
+        assertEquals("not in the owner's party", left, aa.getHealsLeft());
+
+        Party party = new Party();
+        party.addPartyMember(chr);
+        party.addPartyMember(other);
+        JobSkillHandler.useDecentHolyFountain(other, aa);
+        assertEquals("a party member", left - 1, aa.getHealsLeft());
+        JobSkillHandler.useDecentHolyFountain(chr, aa);
+        assertEquals("the owner", left - 2, aa.getHealsLeft());
     }
 }

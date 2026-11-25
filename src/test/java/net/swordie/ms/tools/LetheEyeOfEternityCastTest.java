@@ -46,6 +46,7 @@ public class LetheEyeOfEternityCastTest {
     @Before
     public void aLetheWithVassalsOut() {
         GameDataAssume.skills();
+        GameDataAssume.fields();
         field = new Field(FIELD_ID);
         field.setFieldOwnershipManager(new FieldOwnershipManager(field));
         chr = CastHarness.newChar(0xc6f34d, LEVEL, sink, "SELF");

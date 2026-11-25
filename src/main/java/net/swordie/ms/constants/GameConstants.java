@@ -1062,7 +1062,9 @@ public class GameConstants {
     }
 
     private static void initEnchantRatesSuperior() {
-        // superior (Tyrant) items: the wiki has no table for them, so these stay the GMS rates; a failure drops a star
+        // superior (Tyrant) items: the wiki has no table for them, so these stay the GMS rates (hyperEnchant_superior);
+        // a failure drops a star. {success, destroyed share of a failure}, both out of 1000: GMS's shares (15%, 25%)
+        // are not whole tenths of an attempt, so the share is kept, not the chance per attempt
         enchantSuccessRatesSuperior = new int[][]{
                 {500, 0}, // 0 -> 1
                 {500, 0},
@@ -1070,17 +1072,17 @@ public class GameConstants {
                 {400, 0},
                 {400, 0},
 
-                {400, 18}, // 5 -> 6
-                {400, 30},
-                {400, 42},
-                {400, 60},
-                {370, 95},
+                {400, 30}, // 5 -> 6
+                {400, 50},
+                {400, 70},
+                {400, 100},
+                {370, 150},
 
-                {350, 130}, // 10 -> 11
-                {350, 163},
-                {30, 485},
-                {20, 490},
-                {10, 495},
+                {350, 200}, // 10 -> 11
+                {350, 250},
+                {30, 500},
+                {20, 500},
+                {10, 500},
         };
     }
 
@@ -1531,6 +1533,9 @@ public class GameConstants {
         if (chuc < 0 || chuc >= rates.length) {
             return 0; // the superior table is shorter (15 stars)
         }
+        if (superior) { // the table keeps the destroyed share of a failure
+            return (int) Math.round(rates[chuc][1] * (1000 - rates[chuc][0]) / 1000D);
+        }
         return rates[chuc][1];
     }
 
@@ -1603,6 +1608,11 @@ public class GameConstants {
             mode = starForceMode(equip, mode, safeguard);
             int row = equip.getChuc() - 15;
             return new int[]{boosted(SF_MODE_SUCCESS[row][mode], 1000, settings), SF_MODE_DESTROY_SHARE[row][mode]};
+        }
+        if (equip.getInfo().isSuperiorEqp()) {
+            int chuc = equip.getChuc();
+            boolean never = alwaysSucceeds || equip.getDropStreak() >= 2 || chuc < 0 || chuc >= enchantSuccessRatesSuperior.length;
+            return new int[]{boosted(success, 1000, settings), never ? 0 : enchantSuccessRatesSuperior[chuc][1]};
         }
         int destroy = getEnchantmentDestroyRate(equip, alwaysSucceeds);
         // luck_boost raises the success only; the destroyed share of a failure is the official one
@@ -1933,26 +1943,47 @@ public class GameConstants {
         }
     }
 
-    public static double getUnionMultiplier(int level) {
-        double multiplier = 0.5; // default for 60~99
-        if (level >= 100 && level <= 139) {
-            multiplier = 0.4;
-        } else if (level >= 140 && level <= 179) {
-            multiplier = 0.7;
-        } else if (level >= 180 && level <= 199) {
-            multiplier = 0.8;
-        } else if (level >= 200 && level <= 209) {
-            multiplier = 1.0;
-        } else if (level >= 210 && level <= 219) {
-            multiplier = 1.1;
-        } else if (level >= 220 && level <= 229) {
-            multiplier = 1.15;
-        } else if (level >= 230 && level <= 239) {
-            multiplier = 1.2;
-        } else if (level >= 240) {
-            multiplier = 1.25;
+    /** Etc.wz/mapleUnion.img RaidInfo/attackPower/Level: the upper level of each bracket and its multiplier. */
+    private static final int[] UNION_LEVEL_TOPS = {99, 139, 179, 199, 209, 219, 229, 239, 249, 259, 269, 279, 289, 299, 300};
+    private static final double[] UNION_LEVEL_MULTS = {0.5, 0.4, 0.7, 0.8, 1.0, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45, 1.5, 1.55};
+
+    /** Etc.wz/mapleUnion.img RaidInfo/attackPower/attackPower: the upper Combat Power of each bracket and its multiplier. */
+    private static final long[] UNION_CP_TOPS = {499999L, 999999L, 4999999L, 9999999L, 19999999L, 39999999L, 59999999L,
+            79999999L, 99999999L, 124999999L, 149999999L, 174999999L, 199999999L, 249999999L, 299999999L, 349999999L,
+            399999999L, 499999999L, 1999999999L};
+    private static final float[] UNION_CP_MULTS = {2.0f, 2.05f, 2.1f, 2.15f, 2.2f, 2.25f, 2.3f, 2.35f, 2.4f, 2.45f,
+            2.5f, 2.55f, 2.6f, 2.65f, 2.7f, 2.75f, 2.8f, 2.85f, 2.9f};
+
+    /** The client reads these multipliers as float32 (client 145558350); the value it multiplies with is the widened float. */
+    public static double getUnionLevelMultiplierF32(int level) {
+        return (float) getUnionMultiplier(level);
+    }
+
+    /** Highest Combat Power the client's Legion Power table is read at (the last key; larger values are clamped to it). */
+    public static final long UNION_CP_MAX = UNION_CP_TOPS[UNION_CP_TOPS.length - 1];
+
+    /** The float32 Combat Power multiplier: the first bracket whose key is >= cp, the last one above the top key. */
+    public static double getUnionCpMultiplier(long cp) {
+        for (int i = 0; i < UNION_CP_TOPS.length; i++) {
+            if (cp <= UNION_CP_TOPS[i]) {
+                return UNION_CP_MULTS[i];
+            }
         }
-        return multiplier;
+        return UNION_CP_MULTS[UNION_CP_MULTS.length - 1];
+    }
+
+    /** The Star Force range of the 0.19 bracket (Etc.wz mapleUnion.img RaidInfo/attackPower/Starforce: up to 399). */
+    private static final int UNION_CHUC_19_FROM = 380;
+    private static final int UNION_CHUC_19_TO = 399;
+
+    /** The level multiplier of a member's Legion Power, from the brackets of mapleUnion.img RaidInfo/attackPower/Level (up to 300). */
+    public static double getUnionMultiplier(int level) {
+        for (int i = 0; i < UNION_LEVEL_TOPS.length; i++) {
+            if (level <= UNION_LEVEL_TOPS[i]) {
+                return UNION_LEVEL_MULTS[i];
+            }
+        }
+        return UNION_LEVEL_MULTS[UNION_LEVEL_MULTS.length - 1];
     }
 
     public static UnionChucMultiplier getUnionChucMultiplier(int chuc) {
@@ -2001,7 +2032,7 @@ public class GameConstants {
             secondMulti = 27.0;
             thirdMulti = 1350.0;
             fourthMulti = 10000.0;
-        } else if (chuc >= 380 && chuc <= 300) {
+        } else if (chuc >= UNION_CHUC_19_FROM && chuc <= UNION_CHUC_19_TO) {
             firstMulti = 0.19;
             secondMulti = 28.5;
             thirdMulti = 1425.0;

@@ -1,5 +1,6 @@
 package net.swordie.ms.connection.packet.field;
 
+import net.swordie.ms.client.jobs.Job;
 import net.swordie.ms.client.jobs.adventurer.magician.Bishop;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharEncoder;
@@ -126,7 +127,8 @@ public class FieldPacket {
             strike.encode(outPacket);
         }
         if (aa.getSkillID() == SkillConstants.VESTIGE_OF_DIVINITY || aa.getSkillID() == Bishop.HOLY_WATER) { // Vestige of Divinity, Holy Water
-            outPacket.encodeInt(0); // unknown, GMS sends 0
+            // GMS: the Vestige repeats its remaining time here, Holy Water sends 0
+            outPacket.encodeInt(aa.getSkillID() == SkillConstants.VESTIGE_OF_DIVINITY ? aa.getDuration() : 0);
         }
         return outPacket;
     }
@@ -140,7 +142,8 @@ public class FieldPacket {
             outPacket.encodeInt(mistEruption ? FirePoison.POISON_MIST : 0);
             outPacket.encodeInt(0); // unknown, GMS sends 0
         } else {
-            outPacket.encodeInt(1); // GMS sends 1
+            // GMS sends 1; 0 when the Decent Holy Fountain is used up
+            outPacket.encodeInt(aa.getSkillID() == Job.DECENT_HOLY_FOUNTAIN ? 0 : 1);
         }
 
         return outPacket;

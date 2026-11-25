@@ -25,6 +25,7 @@ import net.swordie.ms.enums.*;
 import net.swordie.ms.handlers.Handler;
 import net.swordie.ms.handlers.header.InHeader;
 import net.swordie.ms.loaders.ItemData;
+import net.swordie.ms.loaders.StringData;
 import net.swordie.ms.loaders.containerclasses.ItemInfo;
 import net.swordie.ms.util.Util;
 import org.apache.logging.log4j.LogManager;
@@ -63,14 +64,27 @@ public class ItemUpgradeHandler {
     private static final int BONUS_STAMP_FIRST = 2048300, BONUS_STAMP_LAST = 2048399;
 
 
-    /** Flames that show the before/after window (as in GMS): Black and Abyssal Rebirth Flames. */
+    /** Flames that show the before/after window (as in GMS): Black, Abyssal and Burning Rebirth Flames. */
     public static boolean isChoiceFlame(int flameId) {
-        String name = net.swordie.ms.loaders.StringData.getItemStringById(flameId);
+        return isChoiceFlameName(StringData.getItemStringById(flameId));
+    }
+
+    static boolean isChoiceFlameName(String name) {
         if (name == null) {
             return false;
         }
         name = name.toLowerCase();
-        return name.contains("black") || name.contains("abyssal");
+        return name.contains("black") || name.contains("abyssal") || name.contains("burning");
+    }
+
+    /** info/createType 7 and up (Black, Abyssal) roll the Eternal tiers; 6 (Powerful, Burning) the Powerful ones. */
+    static boolean isEternalFlame(Map<ScrollStat, Integer> flameStats) {
+        return flameStats.getOrDefault(ScrollStat.createType, 6) >= 7;
+    }
+
+    /** The flame's info/createType: the row of GMS's tier odds it rolls (6 when it has none). */
+    static int flameCreateType(Map<ScrollStat, Integer> flameStats) {
+        return flameStats.getOrDefault(ScrollStat.createType, Equip.FLAME_TYPE_POWERFUL);
     }
 
     @Handler(op = InHeader.USER_EX_ITEM_UPGRADE_ITEM_USE_REQUEST)
@@ -142,11 +156,11 @@ public class ItemUpgradeHandler {
             FeatureValues settings = ServerFeatures.forCharacter(chr);
             boolean success = GameConstants.rollScrollSuccess(vals.getOrDefault(ScrollStat.success, 100), settings);
 
-            boolean eternalFlame = vals.getOrDefault(ScrollStat.createType, 6) >= 7;
+            int flameType = flameCreateType(vals);
             if (success && isChoiceFlame(flame.getItemId())) {
                 // the new stats wait on a copy until the player keeps them or the old ones
                 Equip result = equip.deepCopy();
-                result.randomizeFlameStats(true, settings);
+                result.randomizeFlameStats(flameType, settings);
                 chr.setMemorialFlameInfo(new MemorialFlameInfo(equip, result, flame.getItemId()));
                 chr.consumeItem(flame);
                 chr.write(WvsContext.memorialFlameResult(equip, result, flameId, maxFlameTier(result)));
@@ -154,7 +168,7 @@ public class ItemUpgradeHandler {
                 return;
             }
             if (success) {
-                equip.randomizeFlameStats(eternalFlame, settings); // Generate high stats if it's an eternal/RED flame only.
+                equip.randomizeFlameStats(flameType, settings); // Generate high stats if it's an eternal/RED flame only.
                 applyFlame(chr, equip, equip);
             }
 
@@ -222,12 +236,12 @@ public class ItemUpgradeHandler {
         Map<Stat, Integer> traitExp = new HashMap<>();
         MESO_FLAME_TRAIT_EXP.forEach((trait, exp) -> traitExp.put(trait, exp * count));
         chr.addTraitExp(traitExp);
-        boolean eternal = vals.getOrDefault(ScrollStat.createType, 6) >= 7;
+        int flameType = flameCreateType(vals);
         java.util.List<Equip> results = new java.util.ArrayList<>();
         int tier = 0;
         for (int i = 0; i < count; i++) {
             Equip result = equip.deepCopy();
-            result.randomizeFlameStats(eternal, settings);
+            result.randomizeFlameStats(flameType, settings);
             results.add(result);
             tier = Math.max(tier, maxFlameTier(result));
         }
@@ -490,6 +504,16 @@ public class ItemUpgradeHandler {
 
         equip.updateToChar(chr);
         chr.consumeItem(scroll);
+    }
+
+    @Handler(op = InHeader.USER_SET_CONVERSION_ITEM_USE_REQUEST)
+    public static void handleUserSetConversionItemUseRequest(Char chr, InPacket inPacket) {
+        inPacket.decodeInt(); // tick
+        int scrollSlot = inPacket.decodeInt();
+        int scrollId = inPacket.decodeInt();
+        int equipSlot = inPacket.decodeInt();
+        inPacket.decodeByte();
+        SetConversionScroll.use(chr, scrollSlot, scrollId, equipSlot);
     }
 
     @Handler(op = InHeader.USER_HYPER_UPGRADE_ITEM_USE_REQUEST)
@@ -1250,5 +1274,17 @@ public class ItemUpgradeHandler {
     @Handler(op = InHeader.USER_TOADS_HAMMER_HELP_REQUEST)
     public static void handleUserToadsHammerHelpRequest(Char chr, InPacket inPacket) {
         chr.dispose();
+    }
+
+    // Polish Special Skill Ring: int ring slot, then the chosen row as the client sent it (0x140365dd0)
+    @Handler(op = InHeader.EQUIP_POLISH_REQUEST)
+    public static void handleEquipPolishRequest(Char chr, InPacket inPacket) {
+        int slot = inPacket.decodeInt();
+        RingPolish.polish(chr, slot, decodePolishRow(inPacket));
+    }
+
+    public static RingPolish.Row decodePolishRow(InPacket in) {
+        return new RingPolish.Row(in.decodeInt(), in.decodeInt(), in.decodeInt(), in.decodeLong(), in.decodeInt(),
+                in.decodeInt(), in.decodeInt(), in.decodeInt());
     }
 }

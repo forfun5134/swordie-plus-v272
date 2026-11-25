@@ -685,14 +685,28 @@ public final class SoulWeaponData {
     private static final class MagTier {
         final Tier tier;
         final Special special;
+        /** The one line (a LINE_* code) this soul always gives, or 0 when it rolls one of seven. */
+        final int fixedKind;
 
         MagTier(Tier tier, Special special) {
+            this(tier, special, 0);
+        }
+
+        MagTier(Tier tier, Special special, int fixedKind) {
             this.tier = tier;
             this.special = special;
+            this.fixedKind = fixedKind;
         }
     }
 
     private static final Map<Integer, MagTier> MAGNIFICENT = new HashMap<>();
+
+    /** Lucid and Verus Hilla repeats, Baldrix, First Adversary, Malefic Star, Jupiter. */
+    private static final int[] SSS_ADDED = {2591735, 2591753, 2591779, 2591826, 2591859, 2591876};
+    /** Magnus, Lotus, Damien, Lucid, Will, Verus Hilla, Darknell, Kai, Dragon Roar, Mayrin: 3% Attack Power only. */
+    private static final int[] FIXED_ATT = {2591802, 2591804, 2591806, 2591808, 2591810, 2591812, 2591814, 2591849, 2591885, 2591887};
+    /** The same ten bosses, 3% Magic ATT only. */
+    private static final int[] FIXED_MATT = {2591803, 2591805, 2591807, 2591809, 2591811, 2591813, 2591815, 2591850, 2591886, 2591888};
 
     static {
         MAGNIFICENT.put(2591202, new MagTier(Tier.S, Special.NONE)); // Arkarium
@@ -731,6 +745,34 @@ public final class SoulWeaponData {
         MAGNIFICENT.put(2591086, new MagTier(Tier.A, Special.NONE)); // Von Leon
         MAGNIFICENT.put(2591640, new MagTier(Tier.SSS, Special.NONE)); // Will
         MAGNIFICENT.put(2591163, new MagTier(Tier.B_PLUS, Special.NONE)); // Zakum
+
+        // Repeat souls of Lucid (2591735) and Verus Hilla (2591753): 4252.txt:34 lists them like the first ones, so the
+        // same SSS lines. Then the new bosses (all SSS, seven lines: Attack Power 3%, Magic ATT 3%, All Stats 5%,
+        // Max HP 2,000, Crit 12%, IED 7%, Boss 7%): Baldrix, First Adversary, Malefic Star, Jupiter.
+        // Baldrix, 31006.txt:138-146: "Magnificent Baldrix Soul / Grants the following bonus stats at random: Weapon
+        // Attack: +3 / Magic ATT: +3% / All Stats: +5% / Max HP: +2,000 / Critical Rate: +12% / Ignored Enemy
+        // Defense: +7% / Boss Damage: +7%" (the "+3" without a % is the patch note's slip; the other six lines match SSS)
+        // First Adversary, 33938.txt:562-572: "Magnificent First Adversary's Soul ... Grants the following bonus stats at
+        // random: Attack Power: +3% / Magic ATT: +3% / All Stats: +5% / Max HP: +2,000 / Critical Rate: +12% /
+        // Ignored Enemy Defense: +7% / Boss Damage: +7%"
+        // Malefic Star, 41138.txt:719-721: "Magnificent Malefic Star Soul / Grants the following bonus stats at random:
+        // Weapon Attack: +3% | Magic ATT: +3% | All Stats: +5% | Max HP: +2,000 | Critical Rate: +12% | Ignored Enemy
+        // Defense: +7% | Boss Damage: +7%"
+        // Jupiter, 42415.txt:120-122: "Magnificent Jupiter Soul / Grants the following bonus stats at random: Attack
+        // Power: +3% | Magic ATT: +3% | All Stats: +5% | Max HP: +2,000 | Critical Rate: +12% | Ignored Enemy Defense:
+        // +7% | Boss Damage: +7%"
+        for (int id : SSS_ADDED) {
+            MAGNIFICENT.put(id, new MagTier(Tier.SSS, Special.NONE));
+        }
+        // Fixed-line souls: each one's own String.wz Consume desc says "Bonus Potential stats are set at 3% Attack
+        // Power" or "3% Magic ATT" (also 41138.txt:882 for Kai, 47132.txt:3620-3621 for Mayrin). Option 306 = incPADr 3,
+        // 307 = incMADr 3 (ItemOption.img), the SSS ATT and MATT lines.
+        for (int id : FIXED_ATT) {
+            MAGNIFICENT.put(id, new MagTier(Tier.SSS, Special.NONE, LINE_ATT_R));
+        }
+        for (int id : FIXED_MATT) {
+            MAGNIFICENT.put(id, new MagTier(Tier.SSS, Special.NONE, LINE_MATT_R));
+        }
     }
 
     public static boolean isMagnificentSoul(int soulItemId) {
@@ -798,12 +840,15 @@ public final class SoulWeaponData {
     }
 
     /**
-     * @return a random line (the soul option id) for a Magnificent soul (one of seven, equal odds), or 0 if it isn't one
+     * @return a random line (the soul option id) for a Magnificent soul (one of seven, equal odds, or the one fixed line), or 0 if it isn't one
      */
     public static int getRandomMagnificentLine(int soulItemId) {
         MagTier mt = MAGNIFICENT.get(soulItemId);
         if (mt == null) {
             return 0;
+        }
+        if (mt.fixedKind != 0) {
+            return lineOption(mt, mt.fixedKind);
         }
         List<Integer> kinds = List.of(LINE_HP, LINE_ALL_STAT, LINE_ATT, LINE_MATT, LINE_CRIT, LINE_IED, LINE_BOSS);
         return lineOption(mt, Util.getRandomFromCollection(kinds));

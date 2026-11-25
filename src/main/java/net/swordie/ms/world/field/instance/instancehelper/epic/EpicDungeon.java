@@ -153,24 +153,78 @@ public class EpicDungeon {
         }
     }
 
-    /** the clear reward items (Etc.wz MapleScheduler weekly epicDungeon): Sol Erda x1, Sol Erda Fragment x15 */
-    public static final int[][] CLEAR_ITEMS = {{2637338, 1}, {4009550, 15}};
-    /** Nightmare Paradise's clear reward: 2 Sol Erda and 70 fragments in Heroic worlds, 10 fragments in Interactive ones */
-    private static final int[][] NIGHTMARE_HEROIC_ITEMS = {{2637338, 2}, {4009548, 70}};
-    private static final int[][] NIGHTMARE_INTERACTIVE_ITEMS = {{4009550, 10}};
+    public static final int SOL_ERDA = 2637338;
+    /** String.wz: Dense Sol Erda Energy, the untradable one with a time limit (Item.wz timeLimited, tradeBlock) */
+    public static final int DENSE_SOL_ERDA_ENERGY = 2638231;
+    /** Item.wz tradeBlock: the Sol Erda Fragment Heroic worlds get (untradable) */
+    public static final int FRAGMENT_UNTRADABLE = 4009548;
+    /** Item.wz: the Sol Erda Fragment Interactive worlds get (no trade block) */
+    public static final int FRAGMENT_TRADABLE = 4009550;
+    /** GMS: Sol Erda and Dense Sol Erda Energy from Epic Dungeons last 30 days */
+    public static final int TIME_LIMITED_DAYS = 30;
 
-    public static int[][] clearItems(Char chr, Dungeon d) {
-        if (d != Dungeon.NIGHTMARE) {
-            return CLEAR_ITEMS;
-        }
-        return chr.getWorld().isReboot() ? NIGHTMARE_HEROIC_ITEMS : NIGHTMARE_INTERACTIVE_ITEMS;
+    /** Heroic (Reboot) clear fragments per dungeon: High Mountain, Angler Company, Nightmare Paradise */
+    private static final int[] HEROIC_FRAGMENTS = {50, 65, 80};
+    /** Interactive clear fragments, the same for every dungeon */
+    private static final int INTERACTIVE_FRAGMENTS = 15;
+    /** Sol Erda per clear, by dungeon */
+    private static final int[] CLEAR_SOL_ERDA = {1, 1, 2};
+    /** Sol Erda per Sol Erda bonus tier 1 and 2 (Interactive only), by dungeon */
+    private static final int[][] BONUS_SOL_ERDA = {{4, 8}, {4, 8}, {8, 16}};
+    /** Dense Sol Erda Energy of the Sol Erda bonus tier 1 and 2 (Angler Company) */
+    private static final int[] BONUS_DENSE = {4, 8};
+    /** fragments of the Sol Erda bonus and of the EXP bonus, tier 1 and 2 (Interactive only) */
+    private static final int[] BONUS_FRAGMENTS = {30, 60};
+
+    private static boolean hasDense(Dungeon d) {
+        return d == Dungeon.ANGLER;
     }
+
+    private static boolean heroic(Char chr) {
+        return chr.getWorld().isReboot();
+    }
+
+    /** Sol Erda and Dense Sol Erda Energy expire, the fragments don't */
+    public static boolean timeLimited(int itemId) {
+        return itemId == SOL_ERDA || itemId == DENSE_SOL_ERDA_ENERGY;
+    }
+
+    /** the clear reward items {id, count}: Heroic worlds get untradable fragments, Interactive ones tradable ones */
+    public static int[][] clearItems(Char chr, Dungeon d) {
+        boolean heroic = heroic(chr);
+        int fragments = heroic ? HEROIC_FRAGMENTS[d.region] : INTERACTIVE_FRAGMENTS;
+        int fragmentId = heroic ? FRAGMENT_UNTRADABLE : FRAGMENT_TRADABLE;
+        if (hasDense(d)) {
+            return new int[][]{{DENSE_SOL_ERDA_ENERGY, 1}, {SOL_ERDA, CLEAR_SOL_ERDA[d.region]}, {fragmentId, fragments}};
+        }
+        return new int[][]{{SOL_ERDA, CLEAR_SOL_ERDA[d.region]}, {fragmentId, fragments}};
+    }
+
+    /** Sol Erda bonus items of a tier (1-2), in total; Interactive worlds only (Heroic has no bonus rewards) */
+    public static int[][] erdaBonusItems(Char chr, Dungeon d, int tier) {
+        if (heroic(chr) || tier < 1) {
+            return new int[0][];
+        }
+        int sol = BONUS_SOL_ERDA[d.region][tier - 1];
+        if (hasDense(d)) {
+            return new int[][]{{DENSE_SOL_ERDA_ENERGY, BONUS_DENSE[tier - 1]}, {SOL_ERDA, sol},
+                    {FRAGMENT_TRADABLE, BONUS_FRAGMENTS[tier - 1]}};
+        }
+        return new int[][]{{SOL_ERDA, sol}, {FRAGMENT_TRADABLE, BONUS_FRAGMENTS[tier - 1]}};
+    }
+
+    /** EXP bonus items of a tier (1-2), in total: tradable fragments with the EXP; Interactive worlds only */
+    public static int[][] expBonusItems(Char chr, int tier) {
+        if (heroic(chr) || tier < 1) {
+            return new int[0][];
+        }
+        return new int[][]{{FRAGMENT_TRADABLE, BONUS_FRAGMENTS[tier - 1]}};
+    }
+
     /** bonus tier prices in Maple Points (tier 1, tier 2; the window shows tier 2 as the full price) */
     public static final int[] BONUS_COST = {0, 3_000, 6_000};
     /** EXP bonus tier: total EXP multiplier (the window adds EXP x (mult - 1)) */
     public static final int[] EXP_MULT = {1, 2, 3};
-    /** Erda bonus tier: extra multiples of each clear item */
-    public static final int[] ERDA_EXTRA = {0, 1, 2};
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yy/MM/dd");
 
@@ -424,8 +478,8 @@ public class EpicDungeon {
 
     // ---------------------------------------------------------------------------------------------- the rewards
 
-    private static boolean validTier(int tier) {
-        return tier >= 0 && tier <= 2;
+    private static boolean validTier(Char chr, int tier) {
+        return tier >= 0 && tier <= (heroic(chr) ? 0 : 2);
     }
 
     private static boolean hm(Dungeon d) {
@@ -446,7 +500,7 @@ public class EpicDungeon {
 
     /** run script 87: the clear reward with the bonus tiers picked in the window */
     private static void claimClearReward(Char chr, Dungeon d, int expTier, int erdaTier) {
-        if (!hasReward(chr, d) || !validTier(expTier) || !validTier(erdaTier)) {
+        if (!hasReward(chr, d) || !validTier(chr, expTier) || !validTier(chr, erdaTier)) {
             chr.dispose();
             return;
         }
@@ -455,8 +509,8 @@ public class EpicDungeon {
             popup(chr, "You don't have enough Maple Points for that bonus.");
             return;
         }
-        int mult = 1 + ERDA_EXTRA[erdaTier];
-        if (!canHoldItems(chr, d, mult)) {
+        int[][] items = bonusDelta(chr, d, 0, 0, expTier, erdaTier, true);
+        if (!canHoldItems(chr, items)) {
             popup(chr, hm(d) ? "Make room in your USE and ETC inventories, then talk to Selazar at the summit."
                     : "Make room in your USE and ETC inventories, then talk to Selazar again.");
             return;
@@ -464,7 +518,8 @@ public class EpicDungeon {
         takeReward(chr, d);
         setBonusTiers(chr, d, expTier, erdaTier);
         chr.deductNX(cost);
-        giveReward(chr, d, clearExp(d, chr.getLevel()) * EXP_MULT[expTier], mult);
+        giveItems(chr, items);
+        giveExp(chr, clearExp(d, chr.getLevel()) * EXP_MULT[expTier]);
         sendRecord(chr, d);
         chr.dispose();
         if (chr.getFieldID() == d.rewardRoom && chr.getInstance() != null) {
@@ -474,6 +529,10 @@ public class EpicDungeon {
 
     /** run script 91 (Selazar's window): the bonus reward window, after this week's clear reward was taken */
     private static void openBonusWindow(Char chr, Dungeon d) {
+        if (heroic(chr)) {
+            popup(chr, "Bonus rewards are only for Interactive worlds.");
+            return;
+        }
         if (!clearedThisWeek(chr, d)) {
             popup(chr, hm(d) ? "Reach the summit of High Mountain this week first."
                     : "Clear " + d.title() + " this week first.");
@@ -496,7 +555,7 @@ public class EpicDungeon {
     private static void buyBonus(Char chr, Dungeon d, int expTier, int erdaTier) {
         int curExp = bonusTier(chr, d, false);
         int curErda = bonusTier(chr, d, true);
-        if (!clearedThisWeek(chr, d) || hasReward(chr, d) || !validTier(expTier) || !validTier(erdaTier)
+        if (!clearedThisWeek(chr, d) || hasReward(chr, d) || !validTier(chr, expTier) || !validTier(chr, erdaTier)
                 || expTier < curExp || erdaTier < curErda || (expTier == curExp && erdaTier == curErda)) {
             chr.dispose();
             return;
@@ -506,14 +565,15 @@ public class EpicDungeon {
             popup(chr, "You don't have enough Maple Points for that bonus.");
             return;
         }
-        int extra = ERDA_EXTRA[erdaTier] - ERDA_EXTRA[curErda];
-        if (extra > 0 && !canHoldItems(chr, d, extra)) {
+        int[][] extra = bonusDelta(chr, d, curExp, curErda, expTier, erdaTier, false);
+        if (!canHoldItems(chr, extra)) {
             popup(chr, "Make room in your USE and ETC inventories first.");
             return;
         }
         setBonusTiers(chr, d, expTier, erdaTier);
         chr.deductNX(cost);
-        giveReward(chr, d, clearExp(d, chr.getLevel()) * (EXP_MULT[expTier] - EXP_MULT[curExp]), extra);
+        giveItems(chr, extra);
+        giveExp(chr, clearExp(d, chr.getLevel()) * (EXP_MULT[expTier] - EXP_MULT[curExp]));
         sendRecord(chr, d);
         chr.dispose();
     }
@@ -555,31 +615,63 @@ public class EpicDungeon {
         chr.dispose();
     }
 
-    private static boolean canHoldItems(Char chr, Dungeon d, int mult) {
-        for (int[] item : clearItems(chr, d)) {
-            if (!chr.canHold(item[0], item[1] * mult)) {
+    /**
+     * the items a claim adds: the clear items (when claiming) plus the bonus tiers raised from the current ones to
+     * the new ones (each tier lists its total, so only the difference is given)
+     */
+    static int[][] bonusDelta(Char chr, Dungeon d, int curExp, int curErda, int expTier, int erdaTier, boolean clear) {
+        Map<Integer, Integer> sum = new LinkedHashMap<>();
+        if (clear) {
+            for (int[] item : clearItems(chr, d)) {
+                sum.merge(item[0], item[1], Integer::sum);
+            }
+        }
+        for (int[] item : erdaBonusItems(chr, d, erdaTier)) {
+            sum.merge(item[0], item[1], Integer::sum);
+        }
+        for (int[] item : erdaBonusItems(chr, d, curErda)) {
+            sum.merge(item[0], -item[1], Integer::sum);
+        }
+        for (int[] item : expBonusItems(chr, expTier)) {
+            sum.merge(item[0], item[1], Integer::sum);
+        }
+        for (int[] item : expBonusItems(chr, curExp)) {
+            sum.merge(item[0], -item[1], Integer::sum);
+        }
+        return sum.entrySet().stream().filter(e -> e.getValue() > 0)
+                .map(e -> new int[]{e.getKey(), e.getValue()}).toArray(int[][]::new);
+    }
+
+    private static boolean canHoldItems(Char chr, int[][] items) {
+        for (int[] item : items) {
+            if (!chr.canHold(item[0], item[1])) {
                 return false;
             }
         }
         return true;
     }
 
-    private static void giveReward(Char chr, Dungeon d, long exp, int itemMult) {
-        var sm = chr.getScriptManager();
+    private static void giveExp(Char chr, long exp) {
         if (exp > 0) {
-            sm.giveExp(exp);
+            chr.getScriptManager().giveExp(exp);
         }
-        if (itemMult > 0) {
-            for (int[] item : clearItems(chr, d)) {
-                sm.giveItem(item[0], item[1] * itemMult);
+    }
+
+    private static void giveItems(Char chr, int[][] items) {
+        for (int[] item : items) {
+            if (timeLimited(item[0])) {
+                chr.addItemToInventory(item[0], item[1], "day", TIME_LIMITED_DAYS);
+            } else {
+                chr.getScriptManager().giveItem(item[0], item[1]);
             }
         }
     }
 
-    /** the clear (218) or bonus (219) reward window */
+    /** the clear (221) or bonus (222) reward window */
     public static OutPacket rewardWindow(OutHeader header, Char chr, Dungeon d, boolean bonus) {
         return EpicDungeonPacket.rewardWindow(header, d.nxRecord, clearExp(d, chr.getLevel()), clearItems(chr, d), bonus,
-                BONUS_COST, ERDA_EXTRA, EXP_MULT);
+                BONUS_COST, EXP_MULT, new int[][][]{expBonusItems(chr, 1), expBonusItems(chr, 2)},
+                new int[][][]{erdaBonusItems(chr, d, 1), erdaBonusItems(chr, d, 2)});
     }
 
     // ------------------------------------------------------------------------------------------- the allowance

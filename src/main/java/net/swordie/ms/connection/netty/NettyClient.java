@@ -27,6 +27,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
@@ -368,12 +369,37 @@ public class NettyClient {
             }
             return false;
         }
+        if (!FieldGateMode.isHold()) {
+            // log mode: not on the allow list, sent anyway; one warning per opcode and connection, at most 100 names
+            int n = notListedByFieldTest.merge(name, 1, Integer::sum);
+            if (n == 1) {
+                int names = notListedByFieldTest.size();
+                if (names <= NOT_LISTED_LOG_LIMIT) {
+                    log.warn(String.format("[Test] %s field test: %s (v265 number %d) is not on the allow list", logWho(),
+                            name, msg.getHeader() & NOT_LISTED_OP_MASK));
+                } else if (names == NOT_LISTED_LOG_LIMIT + 1) {
+                    log.warn(String.format("[Test] %s field test: more than %d packets not on the allow list, no more logged",
+                            logWho(), NOT_LISTED_LOG_LIMIT));
+                }
+            }
+            return false;
+        }
         int n = heldByFieldTest.merge(name, 1, Integer::sum);
         if (n == 1) {
             log.info(String.format("[Test] %s field test: held back %s (v265 number %d)", logWho(), name,
                     msg.getHeader() & 0xFFFF));
         }
         return true;
+    }
+
+    /** Most opcodes per connection that log mode warns about. */
+    private static final int NOT_LISTED_LOG_LIMIT = 100;
+    private static final int NOT_LISTED_OP_MASK = 0xFFFF;
+    private final Map<String, Integer> notListedByFieldTest = new ConcurrentHashMap<>();
+
+    /** Out packets sent although not on the allow list (log mode), with counts. */
+    public String fieldTestNotListedSummary() {
+        return notListedByFieldTest.toString();
     }
 
     /** The headers held back so far on this connection, with counts. */

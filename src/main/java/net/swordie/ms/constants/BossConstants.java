@@ -172,10 +172,6 @@ public class BossConstants {
     public static final int PIERRE_CHAOS_BOX = 8900003;
     public static final int QUEEN_CHAOS = 8920002;
     public static final int VELLUM_CHAOS = 8930000;
-    public static final long VON_BON_CHAOS_HP = 800_000_000_000L;
-    public static final long VELLUM_CHAOS_HP = 1_200_000_000_000L;
-    public static final long QUEEN_CHAOS_HP = 900_000_000_000L;
-    public static final long PIERRE_CHAOS_HP = 600_000_000_000L;
 
     //Pierre-----------------------------------------------------------------------------------------------------------
     public static final int PIERRE_CHAOS_FIELDID = 105200610;
@@ -370,8 +366,6 @@ public class BossConstants {
 
     // Chaos
     public static final int HORNTAIL_HARD = 8810122;
-    public static final long HORNTAIL_CHAOS_MULTIPLIER = 4;
-    public static final long HORNTAIL_CHAOS_HP = 10_000_000_000L * HORNTAIL_CHAOS_MULTIPLIER; // 40bil
     public static final int CHAOS_HORNTAIL_TIME = 150 * 60; // 2 hrs, 30 min timer
 
     public static final int CHAOS_HORNTAIL_HEAD_1 = 8810100;
@@ -489,6 +483,9 @@ public class BossConstants {
     public static final String PINK_BEAN_CTR = "bossesKilled";
 
     //  Papulatus ----------------------------------------------------------------------------------------------------------
+    // Normal Papulatus: 16.6b total from the data's finalmaxHP, split 75/25 as Chaos (378b/126b of 504b)
+    public static final long PAPULATUS_NORMAL_CLOCK_HP = 12_450_000_000L;
+    public static final long PAPULATUS_NORMAL_HP = 4_150_000_000L;
     public static final int PAPULATUS_ALARM_CLOCK_COOLTIME_MILLIS = 1000 * 60 * 2; // 2 minutes
     public static final int PAPULATUS_ALARM_CLOCK_MILLIS = 1000 * 30; // 30 seconds
     // lasers (GMS Chaos): the first pair ~10 s in, on 10-25 s, then a 2 s fade and 8-12 s off
@@ -605,7 +602,11 @@ public class BossConstants {
     // 9601623 is the boss version in the v232 data (boss reward explosion, final max HP 120b); 9601622 is the story one.
     // [Maple Rewards] Defeat Normal Akechi Mitsuhide (66446) counts 9601623.
     public static final int AKECHI = 9601623;
-    public static final long AKECHI_HP = 120_000_000_000L; // v232 game data (finalmaxHP); the wiki only estimates 350b
+    // GMS v264 notes (plans/class-history/sources/32522.txt:2610): "HP has been increased to 700,000,000,000 (Total HP of Phase 1 + Phase 2)".
+    // Beats Mob.wz (9601622 at the 2.1b cap, 9601623 finalmaxHP 120b). No source gives the split: INFERRED 350b + 350b,
+    // the wiki's "Estimated" 350b per phase (maplestorywiki.net) and the v264 notes' total.
+    public static final long AKECHI_P1_HP = 350_000_000_000L;
+    public static final long AKECHI_P2_HP = 350_000_000_000L;
     public static final int AKECHI_ENTRANCE = 874000005; // Fort Asura Entrance
     // GMS v271 flow: cut 874004500 -> phase 1 874004550 (9601622) -> cut 874004600 -> phase 2 874004650 (9601623)
     public static final int AKECHI_FIELD = 874004500;
@@ -686,7 +687,9 @@ public class BossConstants {
     public static final int RANMARU_HEALING_SPIRIT_WALKER_NORMAL = 9421576;
 
     // Hard
-    public static final long RANMARU_HARD_HP = 10_500_000_000L; // 10.5 bil HP
+    public static final long RANMARU_HARD_HP = 10_500_000_000L; // first body 9421583: no number in the data (2.1b cap), our own
+    // 9421583 revives into 9421589 only (the other bodies are not in the chain); 9421589 finalmaxHP in the data
+    public static final long RANMARU_HARD_FINAL_HP = 84_000_000_000L;
     public static final int RANMARU_HARD_BODY_1 = 9421583;
     public static final int RANMARU_HARD_BODY_2 = 9421586;
     public static final int RANMARU_HARD_BODY_3 = 9421587;
@@ -1092,22 +1095,23 @@ public class BossConstants {
     public static final int JUPITER_REQ_LEVEL = 295;
 
     //  Kai (Nexus Tower Delta 3: Elevator No. 14) ------------------------------------------------------------------
-    // Index 0 Normal, 1 Hard (BossParty.img 36, Season Boss). Level 270 / 280, solo only, 20 minutes, death count
-    // 5, one clear a week (maplestorywiki.net, GMS; HP marked as estimates there).
+    // Index 0 Normal, 1 Hard. GMS v272 ("Returning Boss: Kai", BossParty.img 36) has Normal only: level 235, solo
+    // only, 20 minutes, death count 10, one clear a week, and Kai (Normal) HP cut by ~90.4% (boss-hp-cuts.tsv). The
+    // Hard numbers stay for the Hard field data; the entry menu offers the first KAI_OPEN_MODES modes.
     public static final String KAI_MODE_KEY = "kaiMode";
     public static final int KAI_LOBBY = 993277350;
     public static final String[] KAI_MODE_NAMES = {"Normal", "Hard"};
-    public static final int[] KAI_REQ_LEVEL = {270, 280};
+    public static final int KAI_OPEN_MODES = 1;
+    public static final int[] KAI_REQ_LEVEL = {235, 280};
+    public static final int KAI_DEATH_COUNT = 10; // 5 before v272
     // fight (Fl. 88 Private Hall), reward (Top Floor Terrace)
     public static final int[][] KAI_FIELDS = {{993277600, 993277800}, {993278200, 993278400}};
     // Kai +0, Transcended Kai +4, Chrono Module Type-F (reward) +8
     public static final int[] KAI_BASE = {8881860, 8881870};
     public static final int KAI_CHEST = 8;
-    public static final long[] KAI_HP = {63_000_000_000_000L, 241_500_000_000_000L}; // each phase
-    // BossParty.img seasonBossReward: Golden Meso Pouch x30 / x60 and 10,000,000 mesos
-    public static final int KAI_REWARD_ITEM = 2024309;
-    public static final int[] KAI_REWARD_COUNT = {30, 60};
-    public static final long KAI_REWARD_MESO = 10_000_000L;
+    // each phase; Normal is the old 63T less the v272 cut (6,048,000,000,000, from the notes' ~90.4%, no exact GMS figure)
+    public static final long[] KAI_HP = {BossHpCuts.cut("Kai", "Normal", 63_000_000_000_000L), 241_500_000_000_000L};
+    // v272: clearing Kai pays no items or mesos (only the Challenger World and Item Burning Plus missions count it)
 
     public static int[] chestsOf(int[] bases, int offset) {
         int[] res = new int[bases.length];
@@ -1227,17 +1231,18 @@ public class BossConstants {
         OFFICIAL_MAX_HP.put(8810109, 900_000_000L);
         OFFICIAL_MAX_HP.put(8810118, 20_000_000_000L);
         OFFICIAL_MAX_HP.put(8810122, 20_000_000_000L);
-        // Papulatus Normal (clock 12.6b, Papulatus 4.2b) and Chaos (378b, 126b); the data has 2.1b and 504b
-        OFFICIAL_MAX_HP.put(8500011, 12_600_000_000L);
-        OFFICIAL_MAX_HP.put(8500012, 4_200_000_000L);
+        // Papulatus Normal: the data's finalmaxHP is 16.6b on both bodies (maxHP is the 2.1b cap), split 75/25 like Chaos
+        // (clock 12.45b, Papulatus 4.15b). Chaos: 504b in the data, clock 378b + Papulatus 126b, then the v272 cut.
+        OFFICIAL_MAX_HP.put(PAPULATUS_NORMAL_P1, PAPULATUS_NORMAL_CLOCK_HP);
+        OFFICIAL_MAX_HP.put(PAPULATUS_NORMAL_P2, PAPULATUS_NORMAL_HP);
         OFFICIAL_MAX_HP.put(8500021, BossHpCuts.cut("Papulatus", "Chaos", 378_000_000_000L));
         OFFICIAL_MAX_HP.put(8500022, BossHpCuts.cut("Papulatus", "Chaos", 126_000_000_000L));
-        // Von Leon Normal: 6.3b (the data has 3.15b)
-        OFFICIAL_MAX_HP.put(8840000, 6_300_000_000L);
-        OFFICIAL_MAX_HP.put(8840014, VON_LEON_HARD_HP); // Hard Von Leon (the WZ value is 2.1b)
+        // Von Leon Normal: 6.3b (finalmaxHP in the data, the same)
+        OFFICIAL_MAX_HP.put(VON_LEON_NORMAL, 6_300_000_000L);
+        OFFICIAL_MAX_HP.put(VON_LEON_HARD, VON_LEON_HARD_HP); // Hard Von Leon (finalmaxHP in the data, the same)
         // Princess No (Normal): 500b (the data has 200b)
         OFFICIAL_MAX_HP.put(9450022, 500_000_000_000L);
-        // Normal Arkarium: 12.6b (the data has 2.1b, the same as Easy); set on the mob itself so every way it spawns gets it, not only the altar's script
+        // Normal Arkarium: 12.6b (finalmaxHP in the data, the same; Easy is 2.1b); set on the mob itself so every way it spawns gets it, not only the altar's script
         OFFICIAL_MAX_HP.put(ARKARIUM_NORMAL, ARKARIUM_NORMAL_HP);
     }
 

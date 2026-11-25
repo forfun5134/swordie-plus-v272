@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.handlers.header.InHeader;
+import net.swordie.ms.loaders.SkillData;
 import org.junit.Test;
 import org.mockito.Answers;
 import org.mockito.MockedConstruction;
@@ -128,8 +129,15 @@ public class AttackDecodePinTest {
         if (dumpPath != null) {
             Files.writeString(Path.of(dumpPath), all);
         }
-        assertEquals(PINNED, lines.size() + " " + HexFormat.of().formatHex(digest.digest()));
+        assertEquals(SkillData.getSkillInfoById(SHOOT_OBJECT_SKILL) != null ? PINNED_WITH_SKILL_DATA : PINNED,
+                lines.size() + " " + HexFormat.of().formatHex(digest.digest()));
     }
 
-    private static final String PINNED = "160 5d6c4626741b6bf4f6d2d1ebfa5c56e1b81c5f605443aac3e9b5ab7c23f4f7e7";
+    private static final String PINNED = "160 ad62b7a4233b2acee9584931f6086613aa5d1205f1401861c3ad963e300f571d";
+    /**
+     * With skill data the decode also reads the shoot object (id, end point, byte) of the skills whose Skill.wz entry
+     * names one (SkillConstants.isShootObj): 80013201 and two HEXA Mo Xuan attacks in these requests.
+     */
+    private static final String PINNED_WITH_SKILL_DATA = "160 b5e0ab842e191a4045ee87a4f54e8474c1bf227cab67246825a42cbdc7b5d760";
+    private static final int SHOOT_OBJECT_SKILL = 80013201;
 }

@@ -21,6 +21,7 @@ import net.swordie.ms.client.character.JobPathModule;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
+import net.swordie.ms.client.character.CombatPower;
 import net.swordie.ms.client.character.info.HitInfo;
 import net.swordie.ms.client.character.items.BodyPart;
 import net.swordie.ms.client.character.items.Equip;
@@ -83,6 +84,7 @@ import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.loaders.RidingSkillData;
 import net.swordie.ms.loaders.StringData;
 import net.swordie.ms.loaders.VCoreData;
+import net.swordie.ms.loaders.containerclasses.MobInfo;
 import net.swordie.ms.loaders.containerclasses.SkillStringInfo;
 import net.swordie.ms.loaders.containerclasses.VCoreInfo;
 import net.swordie.ms.util.Position;
@@ -219,10 +221,13 @@ public abstract class Job {
     public static final int DECENT_SPEED_INFUSION_V = 400001006;
     public static final int DECENT_HOLY_SYMBOL = 400001020;
     public static final int BLINK = 400001007;
+    /** Soaring: each race's beginner job * 10000 + 1026 (Zero 100001026); the client knows it by the last four digits (272 0x14126cb90). */
+    public static final int SOARING = 1026;
     public static final int BLINK_FLOAT = 400001052;
     public static final int ERDA_NOVA = 400001008;
     public static final int WILL_OF_ERDA = 400001009;
     public static final int ERDA_SHOWER = 400001036;
+    private static final Rect ERDA_ORB_MOB_BOX = new Rect(-45, -110, 45, 0);
     public static final int ERDA_FOUNTAIN = 400001064; // Erda Shower with its right-click toggle on
     public static final int SOLAR_CREST = 400001059; // attack, then the Flame Emblem summon
     public static final int SOLAR_CREST_EMBLEM = 400001060;
@@ -655,6 +660,52 @@ public abstract class Job {
         }
     }
 
+    /**
+     * Erda Shower sends an erda orb from each monster it hits to the caster, after the cooldown. GMS's rect is the
+     * monster's frame box (Mob.wz stand/0 lt/rb) at its position, mirrored when it faces right (20:50:33.252: the
+     * move action's low bit is 1 facing left); a box of a small monster's size stands in for mobs with no frame box.
+     */
+    void sendErdaShowerAtoms(Char chr, AttackInfo attackInfo) {
+        int createTime = Util.getCurrentTime();
+        for (var mai : attackInfo.mobAttackInfo) {
+            Mob mob = mai.mob;
+            if (mob == null || mob.getPosition() == null) {
+                continue;
+            }
+            ForceAtomInfo orb = ForceAtomInfo.scattered(chr.getNewForceAtomKey(), ForceAtomEnum.ERDA_SHOWER, createTime, 0,
+                    new Position());
+            chr.createForceAtom(new ForceAtom(true, chr.getId(), mob.getObjectId(), ForceAtomEnum.ERDA_SHOWER, false,
+                    chr.getId(), ERDA_SHOWER, orb, mob.getPosition().getRectAround(erdaOrbBox(mob)), 0, 0, null, 0,
+                    null, 0));
+        }
+    }
+
+    private static Rect erdaOrbBox(Mob mob) {
+        MobInfo info = mob.getMobInfo();
+        Rect box = info == null ? null : info.getFrameBox();
+        if (box == null) {
+            return ERDA_ORB_MOB_BOX;
+        }
+        boolean left = (mob.getMoveAction() & 1) != 0;
+        return left ? box : new Rect(-box.getRight(), box.getTop(), -box.getLeft(), box.getBottom());
+    }
+
+    /** An Erda Shower orb reached the caster: x seconds off the cooldown, which GMS answers with the time left. */
+    public void onErdaShowerOrbCollected() {
+        long left = chr.getRemainingCoolTime(ERDA_SHOWER);
+        SkillInfo si = SkillData.getSkillInfoById(ERDA_SHOWER);
+        if (left <= 0 || si == null) {
+            return;
+        }
+        int cut = si.getValue(x, Math.max(1, chr.getSkillLevel(ERDA_SHOWER))) * 1000;
+        chr.addSkillCoolTime(ERDA_SHOWER, (int) Math.max(0, left - cut));
+    }
+
+    /** True Arachnid Reflection's spider: 400001041 (its attack info has magicAttack) for the magic jobs, else 400001040. */
+    static int trueArachnidReflectionSummon(int job) {
+        return CombatPower.isMagicJob(job) ? TRUE_ARACHNID_REFLECTION_SUMMON_2 : TRUE_ARACHNID_REFLECTION_SUMMON_1;
+    }
+
     private void materialiseIncarnationOnHit(Char chr, TemporaryStatManager tsm, Field field, AttackInfo attackInfo) {
         // Kain - Incarnation
         if (tsm.hasStat(IncarnationAura)) { // has Incarnation Aura
@@ -676,7 +727,7 @@ public abstract class Job {
         Option o4 = new Option();
         switch (skillID) {
             case ERDA_SHOWER:
-                chr.reduceSkillCoolTime(skillID, 1000 * attackInfo.mobAttackInfo.size());
+                sendErdaShowerAtoms(chr, attackInfo);
                 break;
             case SOLAR_CREST:
                 // Mitra's Fire leaves the Flame Emblem where it struck
@@ -725,12 +776,14 @@ public abstract class Job {
                 chr.addSkillCoolTime(CONVERSION_OVERDRIVE_ATTACK, si.getValue(x, slv) * 1000);
                 break;
             case TRUE_ARACHNID_REFLECTION_SKILL_USE:
-                Summon arachnid = Summon.getSummonBy(chr, TRUE_ARACHNID_REFLECTION_SUMMON_1, slv);
+                int arachnidId = trueArachnidReflectionSummon(chr.getJob());
+                Summon arachnid = Summon.getSummonBy(chr, arachnidId, slv);
                 arachnid.setAssistType(AssistType.ExplosionAttack);
                 arachnid.setMoveAbility(MoveAbility.Stop);
                 arachnid.setTemplateId(0);
                 field.spawnSummonAndRemoveOld(arachnid);
-                SkillBuffs.giveSummonBuffIcon(chr, TRUE_ARACHNID_REFLECTION_SUMMON_1, slv);
+                SkillBuffs.giveSummonBuffIcon(chr, arachnidId, slv);
+                ArachnidAttackMode.start(arachnid, SkillData.getSkillInfoById(skillID).getValue(SkillStat.q, slv));
                 break;
         }
     }
@@ -1191,6 +1244,9 @@ public abstract class Job {
             doHomeTeleport(chr, slv, o1, si);
         } else {
             int noviceSkill = SkillConstants.getNoviceSkillFromRace(skillId);
+            if (noviceSkill == SOARING) {
+                castSoaring(tsm, skillId, field != null && field.getInfo() != null && field.getInfo().isFly());
+            }
             if (ANGEL_SUMMON_NOVICE_SKILLS.contains(noviceSkill)) {
                 summon = Summon.getSummonBy(chr, skillId, slv);
                 summon.setMoveAction((byte) 4);
@@ -1694,6 +1750,7 @@ public abstract class Job {
             fountain.setRect(fountain.getPosition().getRectAround(si.getFirstRect()));
         }
         fountain.setDuration(si.getValue(time, slv) * 1000);
+        fountain.setHealsLeft(si.getValue(y, slv)); // GMS: one heal per press, y presses, then the area turns into Vestige of Divinity
         field.spawnAffectedArea(fountain);
         o1.nOption = 1;
         o1.rOption = skillId;
@@ -2018,29 +2075,55 @@ public abstract class Job {
         tsm.putCharacterStatValue(HolySymbol, o1);
     }
 
+    /** The client works out the z% final damage from ManaOverload itself: GMS sends n 1 at every level and no IndiePMdR. */
     private void castManaOverload(Char chr, TemporaryStatManager tsm, int skillId, int slv, SkillInfo si) {
-        Option o1 = new Option();
-        Option o2 = new Option();
         if (tsm.hasStat(ManaOverload)) {
             tsm.removeStatsBySkill(MANA_OVERLOAD);
         } else {
-            o1.nOption = 10;
+            Option o1 = new Option();
+            o1.nOption = 1;
             o1.rOption = skillId;
             tsm.putCharacterStatValue(ManaOverload, o1);
-            o2.rOption = skillId;
-            o2.nOption = si.getValue(z, slv);
-            tsm.putCharacterStatValue(IndiePMdR, o2);
         }
     }
 
     private void castEtherealForm(Char chr, TemporaryStatManager tsm, int skillId, int slv, SkillInfo si) {
         Option o1 = new Option();
-        o1.nOption = si.getValue(x, slv);
+        o1.nOption = 1;
         o1.rOption = skillId;
         o1.tOption = si.getValue(time, slv);
         o1.xOption = si.getValue(s, slv); // RGB
         o1.yOption = si.getValue(y, slv);
         tsm.putCharacterStatValue(EtherealForm, o1);
+        Option o2 = new Option();
+        o2.nOption = 1;
+        o2.rOption = skillId;
+        o2.tOption = si.getValue(time, slv);
+        tsm.putCharacterStatValue(IndieNotDamaged, o2);
+    }
+
+    /**
+     * Soaring flies while the Flying stat is on, and the next cast lands. The 272 client turns its flight on with that
+     * stat (0x14557a7d0) and draws the race's Soaring wings from it (0x1457bc430). It only takes off on a map whose
+     * Map.wz info has fly 1 (149 maps in 272). No GMS log has the cast, so n 1 with no time is inferred.
+     */
+    static void castSoaring(TemporaryStatManager tsm, int skillId, boolean flyMap) {
+        Option cur = tsm.getOptByCTSAndSkill(Flying, skillId);
+        if (cur != null) {
+            tsm.removeStatsBySkill(skillId);
+            return;
+        }
+        if (flyMap) {
+            tsm.putCharacterStatValue(Flying, new Option(1, skillId, 0));
+        }
+    }
+
+    /** Soaring's flight ends with the map: called by a field change, before the new map loads. */
+    public static void endSoaring(TemporaryStatManager tsm) {
+        Option cur = tsm.getOption(Flying);
+        if (cur != null && cur.rOption > 0 && SkillConstants.getNoviceSkillFromRace(cur.rOption) == SOARING) {
+            tsm.removeStatsBySkill(cur.rOption);
+        }
     }
 
     private void castBlinkFloat(Char chr, TemporaryStatManager tsm, int skillId, int slv, SkillInfo si) {
@@ -3301,13 +3384,21 @@ public abstract class Job {
     public void handleDodgeSkillRequest(int skillId) {
     }
 
+    /** A hit the client reported while the character takes no damage (god mode, an invincibility buff); jobs whose skill reacts to being hit override it. */
+    protected void handleHitWhileInvincible() {
+    }
+
     /**
      * Handles the initial part of a hit, the initial packet processing.
      *
      * @param inPacket The packet to be processed
      */
     public void handleHit(InPacket inPacket) {
-        if (chr.isInvincible() || chr.isDead()) {
+        if (chr.isDead()) {
+            return;
+        }
+        if (chr.isInvincible()) {
+            handleHitWhileInvincible();
             return;
         }
 
@@ -3599,7 +3690,6 @@ public abstract class Job {
         takeOffDamageReduce(chr, tsm, hitInfo);
         countHypogramSupportDodge(chr, tsm, hitInfo);
         hitShieldOfLight(chr, tsm, hitInfo);
-        stackImpenetrableSkin(chr, tsm, hitInfo);
         useHolyMagicShell(chr, tsm, hitInfo);
         shareWithSoulLink(chr, tsm, hitInfo);
         applyMagicGuard(chr, tsm, hitInfo);
@@ -3662,34 +3752,6 @@ public abstract class Job {
             Char mihileChr = chr.getField().getCharByID(tsm.getOption(RhoAias).xOption);
             if (mihileChr != null) {
                 ((Mihile) mihileChr.getJobHandler()).hitShieldOfLight();
-            }
-        }
-    }
-
-    // Warrior V - Impenetrable Skin
-    private void stackImpenetrableSkin(Char chr, TemporaryStatManager tsm, HitInfo hitInfo) {
-        Option o1 = new Option();
-        Option o2 = new Option();
-        if (tsm.hasStat(ImpenetrableSkin) && chr.hasSkill(IMPENETRABLE_SKIN)) {
-            Skill skill = chr.getSkill(IMPENETRABLE_SKIN);
-            SkillInfo si = SkillData.getSkillInfoById(skill.getSkillId());
-            int slv = skill.getCurrentLevel();
-            int count = tsm.getOption(ImpenetrableSkin).xOption;
-            if (count < si.getValue(y, slv)) {
-                count++;
-
-                o1.nOption = 100;
-                o1.rOption = skill.getSkillId();
-                o1.tOption = (int) (tsm.getRemainingTime(ImpenetrableSkin, IMPENETRABLE_SKIN));
-                o1.xOption = count;
-                o1.setInMillis(true);
-                tsm.putCharacterStatValue(ImpenetrableSkin, o1, true);
-                o2.nOption = si.getValue(x, slv) * count;
-                o2.rOption = skill.getSkillId();
-                o2.tOption = (int) (tsm.getRemainingTime(ImpenetrableSkin, IMPENETRABLE_SKIN));
-                o2.setInMillis(true);
-                tsm.putCharacterStatValue(IndieDamR, o2, true);
-                tsm.sendSetStatPacket();
             }
         }
     }

@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
+import net.swordie.ms.client.jobs.common.ContinuousRing;
 import net.swordie.ms.client.jobs.common.GuildSkillHandler;
 import net.swordie.ms.client.character.challenger.EmergencyEscape;
 import net.swordie.ms.eventlist.WinterCountdown;
@@ -176,6 +177,7 @@ import java.time.Instant;
 import net.swordie.ms.client.character.events.BurningEventProgress;
 import net.swordie.ms.client.character.events.ItemBurningEquipment;
 import net.swordie.ms.client.character.events.ItemBurningProgress;
+import net.swordie.ms.client.character.events.LuxeSauna;
 import net.swordie.ms.client.character.events.TeraBlinkRun;
 import net.swordie.ms.client.character.achievement.MapleAchievements;
 import java.util.List;
@@ -523,7 +525,7 @@ public class Char {
         avatarLook.setSkin(skin);
         avatarLook.setFace(face);
         avatarLook.setHair(hair);
-        avatarLook.setEarStyle(EarStyle.Normal);
+        avatarLook.setEarStyle(EarStyle.defaultEar(job));
         List<Integer> hairEquips = new ArrayList<>();
         for (int itemId : items) {
             Equip equip = ItemData.getEquipDeepCopy(itemId, false);
@@ -1151,11 +1153,19 @@ public class Char {
         if (job == null) {
             return;
         }
+        int oldJob = getAvatarData().getCharacterStat().getJob();
         getAvatarData().getCharacterStat().setJob(id);
         // the look carries its own job; it decides the class-only fields of the look packet (Demon/Xenon face marks,
         // Zero, Beast Tamer ears). Left at an old class, the client reads the look 4 bytes off.
-        if (getAvatarData().getAvatarLook() != null) {
-            getAvatarData().getAvatarLook().setJob(id);
+        AvatarLook look = getAvatarData().getAvatarLook();
+        boolean newEars = false;
+        if (look != null) {
+            look.setJob(id);
+            EarStyle ear = EarStyle.defaultEar(id);
+            newEars = ear != EarStyle.Normal && ear != EarStyle.defaultEar(oldJob) && look.getEarStyle() != ear;
+            if (newEars) {
+                look.setEarStyle(ear);
+            }
         }
         startSkillIds = new int[0];
         Job handler = JobManager.getJobById((short) id, this);
@@ -1219,6 +1229,9 @@ public class Char {
         }
         ClassQuestSetupModule.onJobChanged(this); // e.g. Phantom's Judgment Draw
         getJobHandler().onJobChanged();
+        if (newEars && getField() != null) {
+            broadcastRemoteAvatarModified();
+        }
     }
 
     /**
@@ -1457,6 +1470,8 @@ public class Char {
                     || (SkillConstants.isInvisible(si) && skill.getCurrentLevel() <= 0) || si.getHyper() > 0
                     || si.getHyperStat() > 0 || si.getFixLevel() > 0 || SkillData.isSpLocked(si.getSkillId())
                     || SkillConstants.getLevelSourceSkill(si.getSkillId()) != 0
+                    // a fusion, wings or tap skill has no SP of its own: it takes the plain skill's level
+                    || SkillConstants.getOriginalSkillForSlv(si.getSkillId()) != si.getSkillId()
                     || JobConstants.isBeginnerJob((short) si.getRootId())
                     || (jobLevel > 0 && !SkillConstants.isValidSkillForJobAndJobLevel(skill.getSkillId(), getJob(), jobLevel))
                     || (jobLevel <= 0 && !SkillConstants.isMatching(si.getRootId(), getJob()))) {
@@ -2512,6 +2527,8 @@ public class Char {
             getTemporaryStatManager().sendResetStatPacket();
         }
 
+        ContinuousRing.onUnequip(this, equip);
+        GenesisWeaponSkills.sync(this);
         List<Skill> skills = new ArrayList<>();
         for (ItemSkill itemSkill : ItemData.getEquipInfoById(item.getItemId()).getItemSkillsByEquipLv(equip.getItemLevel())) {
             Skill skill = getSkill(itemSkill.getSkill());
@@ -2584,7 +2601,7 @@ public class Char {
      * @param item The Item to equip.
      */
     /** The skills an equip gives at its item level (Equip info/level), sent in one skill update. */
-    private void addItemSkills(Equip equip) {
+    public void addItemSkills(Equip equip) {
         List<Skill> skills = new ArrayList<>();
         var ei = ItemData.getEquipInfoById(equip.getItemId());
         for (ItemSkill itemSkill : ei.getItemSkillsByEquipLv(equip.getItemLevel())) {
@@ -2641,6 +2658,8 @@ public class Char {
         }
 
         addItemSkills(equip);
+        GenesisWeaponSkills.sync(this);
+        ContinuousRing.onEquip(this, equip);
 
         int equippedSummonSkill = ItemConstants.getEquippedSummonSkillItem(equip.getItemId(), getJob());
         if (equippedSummonSkill != 0) {
@@ -2775,6 +2794,10 @@ public class Char {
             return;
         }
         al.setJob(cs.getJob());
+        if (JobConstants.isAngelicBuster(cs.getJob())) {
+            // the character list builds this look without the album ever being read: keep the form she logged out in
+            al.setDressUp(getBeautyAlbum().isDressOn());
+        }
         if (!JobConstants.isZero(cs.getJob())) {
             al.setGender(cs.getGender());
             al.setSkin(cs.getSkin());
@@ -3054,6 +3077,9 @@ public class Char {
         if (currentField != null && getScriptManager() != null) {
             getScriptManager().endSceneOnFieldLeave(currentField.getId());
         }
+        if (currentField != null && currentField != toField) {
+            Job.endSoaring(tsm);
+        }
         setInTrunk(false); // a storage window doesn't survive a map change
         clearPendingEnhancementChoices(); // pending picks do not survive map transitions
 
@@ -3065,6 +3091,7 @@ public class Char {
         if (currentField != null) {
             write(WvsContext.extraSystemInit());
             RuneStoneFieldModule.onLeaving(this, currentField);
+            LuxeSauna.onFieldLeave(this, currentField, toField); // its result record, before SET_FIELD
             if (FieldConstants.isPapulatusField(currentField.getId()) && toField != currentField) {
                 write(PapulatusFieldPacket.papulatusClock(PapulatusClock.off())); // GMS, before SET_FIELD
             }
@@ -3146,6 +3173,8 @@ public class Char {
                 getJobHandler().fillStacksOnWaitingRoomEntry();
             }
         }
+        GenesisWeaponSkills.sync(this);
+        ContinuousRing.onFieldEnter(this, characterData);
 
         if (!sameFieldReload) {
             removeWarpBuffs(tsm);
@@ -3161,10 +3190,12 @@ public class Char {
 
         // GMS clears any forced stats on every field entry
         write(new net.swordie.ms.connection.OutPacket(net.swordie.ms.handlers.header.OutHeader.FORCED_STAT_RESET));
+        FieldEntryStates.npcTemplateList(toField.getId()).forEach(this::write);
         var instance = getInstance();
         // GMS: flag 1 everywhere, the button's entries only in towns (an empty list hides it, so it doesn't sit over
         // the Arcane / Sacred Force widget in hunting maps)
         write(FieldPacket.setQuickMoveInfo(true, getAvailableQuickMoves()));
+        FieldEntryStates.eventTags(toField.getId()).forEach(this::write);
 
         if (instance != null && (int) (instance.getRemainingTime() / 1000) > 0) {
             sendInstanceClock(instance);
@@ -3341,6 +3372,13 @@ public class Char {
         }
 
         updateCooltimeBuffs();
+        if (!isInit()) {
+            try {
+                RelogBuffMemory.onLogin(this);
+            } catch (RuntimeException e) {
+                log.warn(String.format("Character %d: kept buffs not restored at login", getId()), e);
+            }
+        }
 
         write(WvsContext.powerCrystalInfo(getInventoryByType(ETC).getItems().stream().filter(it -> it.getPowerCrystalInfo() != null).collect(Collectors.toList())));
         write(WvsContext.emptyBossRewardStorage()); // no party reward distribution here, so it stays empty
@@ -3359,6 +3397,8 @@ public class Char {
         net.swordie.ms.client.character.items.InverseCodex.onLogin(this); // the codex's daily anti-magic loss
         TutorialModule.onLogin(this);
         DailyGiftModule.onLogin(this); // the Daily Gift calendar
+        ItemCollectionModule.onLogin(this);
+        write(RingPolish.tablePacket(RingPolish.table())); // the Polish Special Skill Ring rows
         PlusGiftBoxes.onLogin(this); // stage boxes for levels reached before
         ServerEvents.tellGifts(this); // gifts of burns it hasn't heard about
         MaxSlotsModule.onLogin(this); // storage, Beauty Album, familiar and pendant slots (max_slots)
@@ -3628,6 +3668,9 @@ public class Char {
         if (instance.getEnterFieldId() == HyperBlink.FIELD && fieldId != HyperBlink.FIELD) {
             return true;
         }
+        if (instance.getEnterFieldId() == BlueberryFarm.FARM && fieldId != BlueberryFarm.FARM) {
+            return true; // a character's own farm: any other map is outside it
+        }
         var helper = net.swordie.ms.world.field.instance.instancehelper.InstanceHelperFactory.getHelperByInstance(instance);
         if (helper != null && !helper.usesField(fieldId)) {
             return true;
@@ -3702,7 +3745,8 @@ public class Char {
     public int getCurrentLevelExpRate() {
         // the rate depends on the level (EXP curve), so it's refreshed whenever the level changed, however it changed
         // (level up, rebirth, a GM setting the level, ...)
-        if (currentExpRate == 0 || currentExpRateLevel != getLevel()) {
+        if (currentExpRate == 0
+                || currentExpRateLevel != BlueberryFarm.expLevel(getLevel(), BlueberryFarm.isFarm(getField()))) {
             updateExpRate();
         }
 
@@ -3710,7 +3754,8 @@ public class Char {
     }
 
     public void updateExpRate() {
-        currentExpRateLevel = getLevel();
+        // Lv. 279 at most in the Blueberry Farm
+        currentExpRateLevel = BlueberryFarm.expLevel(getLevel(), BlueberryFarm.isFarm(getField()));
         currentExpRate = MobExpConstants.getRateForCharacterLevel(currentExpRateLevel,
                 ServerFeatures.forCharacter(this));
         int server = net.swordie.ms.constants.ServerRates.getExpRate();
@@ -3823,7 +3868,9 @@ public class Char {
             return;
         }
         long incExp = eii == null ? amount : eii.getIncEXP();
-        long expFromExtraExpR = (long) (incExp * ((getTotalStat(BaseStat.expR) - 100) / 100D)); // int capped big gains
+        // the Blueberry Farm applies no EXP buff effects
+        long expFromExtraExpR = BlueberryFarm.isFarm(getField()) ? 0
+                : (long) (incExp * ((getTotalStat(BaseStat.expR) - 100) / 100D)); // int capped big gains
         if (eii != null) {
             eii.setIndieBonusExp(Util.maxInt(expFromExtraExpR));
         }
@@ -5651,7 +5698,14 @@ public class Char {
             } catch (RuntimeException e) {
                 log.warn(String.format("Character %d: toggle skills not kept at logout", getId()), e);
             }
+            try {
+                RelogBuffMemory.keep(this);
+            } catch (RuntimeException e) {
+                log.warn(String.format("Character %d: buffs not kept at logout", getId()), e);
+            }
             stopTimers();
+            getScriptManager().leaveBossIntro();
+            ContinuousRing.onLogout(this);
             getOffenseManager().punishLieDetectorEvasion(false);
             getOffenseManager().stopLieDetectorTimer();
             Field field = getField();
@@ -5779,6 +5833,17 @@ public class Char {
 
     public void setBossUiPending(BossUiEntry.Pending bossUiPending) {
         this.bossUiPending = bossUiPending;
+    }
+
+    /** The current stay in the Luxe Sauna Room, while there. */
+    private transient volatile LuxeSauna.Stay luxeSaunaStay;
+
+    public LuxeSauna.Stay getLuxeSaunaStay() {
+        return luxeSaunaStay;
+    }
+
+    public void setLuxeSaunaStay(LuxeSauna.Stay luxeSaunaStay) {
+        this.luxeSaunaStay = luxeSaunaStay;
     }
 
     public void setBossPractice(boolean bossPractice) {
@@ -10442,6 +10507,11 @@ public class Char {
             }
         }
         return beautyAlbum;
+    }
+
+    /** For tests: stands in for the saved album */
+    public synchronized void setBeautyAlbum(BeautyAlbum album) {
+        beautyAlbum = album;
     }
 
     public Set<Emoticon> getEmoticons() {

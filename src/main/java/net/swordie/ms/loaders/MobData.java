@@ -310,6 +310,13 @@ public class MobData {
                 raf.writeInt(mob.getIgnoreMovable()); // dat part version 5
                 raf.writeInt(mob.getDamagedByMob()); // dat part version 6
                 raf.writeInt(mob.getQuanahExp()); // dat part version 7
+                raf.writeBoolean(mob.getFrameBox() != null); // dat part version 8
+                if (mob.getFrameBox() != null) {
+                    raf.writeInt(mob.getFrameBox().getLeft());
+                    raf.writeInt(mob.getFrameBox().getTop());
+                    raf.writeInt(mob.getFrameBox().getRight());
+                    raf.writeInt(mob.getFrameBox().getBottom());
+                }
             }
             IOHelper.writeOffsetTable(mobOffsets, raf);
         } catch (IOException e) {
@@ -571,6 +578,13 @@ public class MobData {
             mob.setIgnoreMovable(raf.readInt());
             mob.setDamagedByMob(raf.readInt());
             mob.setQuanahExp(raf.readInt());
+            if (raf.readBoolean()) {
+                int left = raf.readInt();
+                int top = raf.readInt();
+                int right = raf.readInt();
+                int bottom = raf.readInt();
+                mob.setFrameBox(new Rect(left, top, right, bottom));
+            }
 
             addMob(mob);
         } catch (IOException e) {
@@ -579,6 +593,19 @@ public class MobData {
         return mob;
     }
 
+
+    /** The lt/rb of the first frame of stand, else move, else fly: the box GMS's Erda Shower orbs take (null when none has one). */
+    static Rect frameBox(WzObject<?, ?> mobNode) {
+        for (String action : new String[]{"stand", "move", "fly"}) {
+            WzObject<?, ?> frame = mobNode.getChild(action) == null ? null : mobNode.getChild(action).getChild("0");
+            if (frame != null && frame.hasChild("lt") && frame.hasChild("rb")
+                    && frame.getChild("lt") instanceof WzProperty<?> ltp && ltp.getValue() instanceof Point lt
+                    && frame.getChild("rb") instanceof WzProperty<?> rbp && rbp.getValue() instanceof Point rb) {
+                return new Rect(lt, rb);
+            }
+        }
+        return null;
+    }
 
     public static void loadMobsFromWz() {
         String[] wzDirs = new String[]{"/Mob.wz", "/Mob2.wz", "/Mob001.wz", "/Mob002.wz"};
@@ -898,6 +925,8 @@ public class MobData {
                         mob.addHitPart(part.getName(), durability);
                     }
                 }
+
+                mob.setFrameBox(frameBox(idNode));
 
                 getMobs().put(mob.getTemplateId(), mob);
                 idNode.clear();

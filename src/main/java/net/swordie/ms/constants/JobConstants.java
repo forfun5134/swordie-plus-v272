@@ -1810,7 +1810,6 @@ public class JobConstants {
         put(JobEnum.NIGHT_WALKER_4.getJobId(), new ArrayList<>(){{
             add(NightWalker.SHADOW_SPEAR);
             add(NightWalker.GREATER_DARK_SERVANT);
-            add(NightWalker.SHADOW_SLIDE);
             add(NightWalker.SHADOW_BITE);
             add(NightWalker.RAPID_THROW);
         }});
@@ -1876,7 +1875,6 @@ public class JobConstants {
             add(DemonAvenger.DEMONIC_BLAST_HOLDDOWN);
             add(DemonAvenger.DIMENSIONAL_SWORD_SUMMON);
             add(DemonAvenger.REVENANT);
-            add(DemonAvenger.FRENZY_BREAK); // v271 core list
         }});
 
         put(JobEnum.BATTLE_MAGE_4.getJobId(), new ArrayList<>(){{

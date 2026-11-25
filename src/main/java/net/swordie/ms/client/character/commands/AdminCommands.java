@@ -3051,6 +3051,16 @@ public class AdminCommands {
         }
     }
 
+    @Command(names = {"packetlog"}, requiredType = Tester)
+    public static class PacketLog extends AdminCommand {
+
+        public static void execute(Char chr, String[] args) {
+            Server.DEBUG = !Server.DEBUG;
+            chr.chatMessage(AdminChat, "Packet hex log: " + (Server.DEBUG ? "on" : "off")
+                    + " (until the next restart; log.packets in server.properties sets the default)");
+        }
+    }
+
     @Command(names = {"debug", "debugmode"}, requiredType = Tester)
     public static class DebugMode extends AdminCommand {
 

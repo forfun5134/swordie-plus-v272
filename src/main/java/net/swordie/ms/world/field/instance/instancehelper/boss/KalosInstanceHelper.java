@@ -56,6 +56,8 @@ public class KalosInstanceHelper extends BossMechanicsHelper {
     private static final int[] ACTIVATION_MS = {80_000, 70_000, 60_000, 60_000};
     private static final int SECOND_ACTIVATION_MS = 150_000;
     private static final int[] EYE_INTERVAL_MS = {15_000, 15_000, 13_500, 13_000};
+    /** How much sooner than its interval an Eye's fire request may come (network jitter) and still fire at once. */
+    private static final int FIRE_SLACK_MS = 1000;
     private static final int[] EYE_HITS = {2, 2, 3, 3}, BEAM_PASSES = {1, 1, 2, 2}, SPHERE_HITS = {1, 2, 2, 2};
     private static final int[] ABYSS_KINDS = {17, 23, 29};
 
@@ -73,6 +75,8 @@ public class KalosInstanceHelper extends BossMechanicsHelper {
     private final boolean[] awake = new boolean[4];
     private final int[] hits = new int[4], needed = new int[4];
     private int laserSeq, volleySeq, droneSeq, arrowSeq;
+    private final long[] lastFireAt = new long[2];
+    private final boolean[] firePending = new boolean[2];
     private int droneX = 0;
     private long activationAt, secondActivationAt, secondPausedLeft = -1;
     private volatile boolean poweredUp;
@@ -189,11 +193,18 @@ public class KalosInstanceHelper extends BossMechanicsHelper {
         return Math.max(1, field == null ? 1 : field.getChars().size());
     }
 
+    private boolean canPowerUp() {
+        return mode() >= 2;
+    }
+
     private OutPacket wakePacket(int s) {
-        int m = mode();
+        int interval = EYE_INTERVAL_MS[mode()];
+        int powered = canPowerUp() ? interval : 0;
         return switch (s) {
-            case PENITENCE -> KalosFieldPacket.result(KalosResult.penitenceOn(structureMob(), EYE_INTERVAL_MS[m], needed[s]));
-            case ABYSS -> KalosFieldPacket.result(KalosResult.abyssOn(structureMob(), EYE_INTERVAL_MS[m], needed[s]));
+            case PENITENCE -> KalosFieldPacket.result(KalosResult.penitenceOn(structureMob(), interval, powered,
+                    needed[s], poweredUp));
+            case ABYSS -> KalosFieldPacket.result(KalosResult.abyssOn(structureMob(), interval, powered, needed[s],
+                    poweredUp));
             case BEAM -> KalosFieldPacket.result(KalosResult.beamDrone(droneSeq, structureMob(), needed[s], true, 0, 0, droneX));
             default -> KalosFieldPacket.result(KalosResult.sphereOn(structureMob(), needed[s], SPHERE_PATH));
         };
@@ -230,6 +241,9 @@ public class KalosInstanceHelper extends BossMechanicsHelper {
         };
         hits[s] = 0;
         awake[s] = true;
+        if (s == PENITENCE || s == ABYSS) {
+            lastFireAt[s] = System.currentTimeMillis();
+        }
         if (s == BEAM) {
             droneX = nextDroneTarget(0);
         }
@@ -260,7 +274,7 @@ public class KalosInstanceHelper extends BossMechanicsHelper {
     }
 
     private void updatePowerUp() {
-        if (mode() < 2) {
+        if (!canPowerUp()) {
             return;
         }
         boolean on = awakeCount() >= 3;
@@ -348,6 +362,70 @@ public class KalosInstanceHelper extends BossMechanicsHelper {
             activateRandom(false);
             broadcast(KalosFieldPacket.result(KalosResult.timer(true, SECOND_ACTIVATION_MS)));
         }
+        for (int eye = PENITENCE; eye <= ABYSS; eye++) {
+            if (firePending[eye] && awake[eye] && cooledDown(eye, now)) {
+                fire(eye, now);
+            }
+        }
+    }
+
+    private boolean cooledDown(int eye, long now) {
+        return now - lastFireAt[eye] >= EYE_INTERVAL_MS[mode()] - FIRE_SLACK_MS;
+    }
+
+    /**
+     * The client asks to fire once the interval has passed since the volley it was last sent, and waits for the answer
+     * before asking again. One that asks early is answered when the interval is over (by the tick), so an Eye fires
+     * at most once per interval whatever the client sends.
+     */
+    private void requestFire(int eye, long now) {
+        if (cooledDown(eye, now)) {
+            fire(eye, now);
+        } else {
+            firePending[eye] = true;
+        }
+    }
+
+    private void fire(int eye, long now) {
+        firePending[eye] = false;
+        lastFireAt[eye] = now;
+        if (eye == PENITENCE) {
+            fireLasers();
+        } else {
+            fireVolley();
+        }
+    }
+
+    private void fireLasers() {
+        laserSeq++;
+        List<int[]> spots = new ArrayList<>();
+        Char target = randomLiving();
+        if (target != null && target.getPosition() != null) {
+            spots.add(new int[]{target.getPosition().getX(), target.getPosition().getY()});
+        }
+        while (spots.size() < (eyesEnhanced() ? 2 : 1)) {
+            spots.add(randomSpot());
+        }
+        broadcast(KalosFieldPacket.result(KalosResult.penitenceLasers(laserSeq, spots)));
+    }
+
+    private void fireVolley() {
+        Field field = getField();
+        List<Char> present = field == null ? List.of() : new ArrayList<>(field.getChars());
+        if (present.isEmpty()) {
+            return;
+        }
+        volleySeq++;
+        int[] targets = new int[ABYSS_KINDS.length];
+        List<int[]> marks = eyesEnhanced() ? new ArrayList<>() : null;
+        for (int i = 0; i < targets.length; i++) {
+            Char t = randomLiving();
+            targets[i] = (t == null ? present.get(0) : t).getId();
+            if (marks != null) {
+                marks.add(randomSpot());
+            }
+        }
+        broadcast(KalosFieldPacket.result(KalosResult.abyssVolley(volleySeq, ABYSS_KINDS, targets, marks)));
     }
 
     /**
@@ -427,34 +505,11 @@ public class KalosInstanceHelper extends BossMechanicsHelper {
                 droneX = nextDroneTarget(x);
                 broadcast(KalosFieldPacket.result(KalosResult.beamDrone(droneSeq, structureMob(), needed[BEAM], false, x, y, droneX)));
             }
-        } else if (type == 3 && sub == 5 && left >= 4) {
+        } else if (type == 3 && (sub == 5 || sub == 6) && left >= 4) {
+            int eye = sub == 5 ? PENITENCE : ABYSS;
             int seq = in.decodeInt();
-            if (awake[PENITENCE] && seq == laserSeq) {
-                laserSeq++;
-                List<int[]> spots = new ArrayList<>();
-                Char target = randomLiving();
-                if (target != null && target.getPosition() != null) {
-                    spots.add(new int[]{target.getPosition().getX(), target.getPosition().getY()});
-                }
-                while (spots.size() < (eyesEnhanced() ? 2 : 1)) {
-                    spots.add(randomSpot());
-                }
-                broadcast(KalosFieldPacket.result(KalosResult.penitenceLasers(laserSeq, spots)));
-            }
-        } else if (type == 3 && sub == 6 && left >= 4) {
-            int seq = in.decodeInt();
-            if (awake[ABYSS] && seq == volleySeq) {
-                volleySeq++;
-                int[] targets = new int[ABYSS_KINDS.length];
-                List<int[]> marks = eyesEnhanced() ? new ArrayList<>() : null;
-                for (int i = 0; i < targets.length; i++) {
-                    Char t = randomLiving();
-                    targets[i] = t == null ? chr.getId() : t.getId();
-                    if (marks != null) {
-                        marks.add(randomSpot());
-                    }
-                }
-                broadcast(KalosFieldPacket.result(KalosResult.abyssVolley(volleySeq, ABYSS_KINDS, targets, marks)));
+            if (awake[eye] && seq == (eye == PENITENCE ? laserSeq : volleySeq)) {
+                requestFire(eye, now);
             }
         } else if (type == 3 && sub == 7 && left >= 4) {
             broadcast(KalosFieldPacket.result(KalosResult.abyssHit(in.decodeInt(), chr.getId())));

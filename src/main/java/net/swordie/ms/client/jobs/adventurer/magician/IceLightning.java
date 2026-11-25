@@ -30,7 +30,12 @@ import net.swordie.ms.util.Rect;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.*;
+import net.swordie.ms.ServerConstants;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import java.util.concurrent.TimeUnit;
@@ -202,8 +207,7 @@ public class IceLightning extends Magician {
                 }
                 break;
             case SPIRIT_OF_SNOW:
-                applyFreezingCrushOnMob(attackInfo, attackInfo.skillId);
-                applyFreezingCrushOnMob(attackInfo, attackInfo.skillId);
+                // the stacks (3 against a single target) come from the generic call at the top of handleAttack
                 break;
             case THUNDER_STORM:
             case HEXA_THUNDER_STORM:
@@ -252,17 +256,54 @@ public class IceLightning extends Magician {
         chr.addSkillCoolTime(HEXA_CHAIN_LIGHTNING_TILE, 7000);
     }
 
+    private static final int FREEZING_CRUSH_MAX_STACKS = 5; // hardcode-ok: Freezing Crush's String.wz text, s -15 / v -75 at 5
+    private static final int FREEZING_CRUSH_SLOW_PER_STACK = -15; // hardcode-ok: Skill.wz s of every ice skill
+
+    /** Ice skills (Skill.wz elemAttr "i") and Absolute Zero Aura, whose node has no elemAttr, add stacks. */
+    static boolean addsFreezingStacks(String elemAttr, int skillID) {
+        return skillID == ABSOLUTE_ZERO_AURA || (elemAttr != null && elemAttr.contains("i")) || ELEM_ATTR2_ICE.contains(skillID);
+    }
+
+    /** Skills with elemAttr2 "i": the dat cache keeps only elemAttr, so they come from resources/data/skill-elemattr2-ice.tsv. */
+    private static final Set<Integer> ELEM_ATTR2_ICE = loadElemAttr2Ice();
+
+    private static Set<Integer> loadElemAttr2Ice() {
+        Set<Integer> ids = new HashSet<>();
+        try {
+            for (String line : Files.readAllLines(Path.of(ServerConstants.RESOURCES_DIR, "data", "skill-elemattr2-ice.tsv"),
+                    StandardCharsets.UTF_8)) {
+                if (!line.isBlank() && !line.startsWith("#")) {
+                    ids.add(Integer.parseInt(line.split("	")[0].trim()));
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            LogManager.getLogger(IceLightning.class).error("Could not read skill-elemattr2-ice.tsv", e);
+        }
+        return ids;
+    }
+
+    /** The stack count after a hit: ice adds (up to 5), lightning takes one off and leaves an unfrozen enemy alone. */
+    static int freezingStacksAfterHit(int stacks, boolean ice, int iceStacks) {
+        if (ice) {
+            return Math.min(FREEZING_CRUSH_MAX_STACKS, stacks + iceStacks);
+        }
+        return Math.max(0, stacks - 1);
+    }
+
     private void applyFreezingCrushOnMob(AttackInfo attackInfo, int skillID) {
         if (!chr.hasSkill(FREEZING_CRUSH)) {
             return;
         }
         SkillInfo si = SkillData.getSkillInfoById(skillID);
         int slv = chr.getSkillLevel(skillID);
-        if (si != null && (si.getElemAttr().contains("i") || si.getElemAttr().contains("l"))) {
-            Option o1 = new Option();
-            o1.rOption = COLD_BEAM;
-            o1.tOption = si.getValue(time, slv);
-            boolean isIceSkill = si.getElemAttr().contains("i");
+        if (si != null && (addsFreezingStacks(si.getElemAttr(), skillID) || si.getElemAttr().contains("l"))) {
+            boolean isIceSkill = addsFreezingStacks(si.getElemAttr(), skillID);
+            // the freeze time sits in subTime when the skill's time is its own duration (Elquines, Frozen Orb, Frost Ark, Spirit of Snow)
+            int subSec = si.getValue(subTime, slv);
+            int freezeTime = subSec > 0 ? subSec : si.getValue(time, slv);
+            // Spirit of Snow adds its z (3) stacks only against a single target
+            int iceStacks = skillID == SPIRIT_OF_SNOW && attackInfo.mobAttackInfo.size() == 1
+                    ? Math.max(1, si.getValue(z, slv)) : 1;
             List<Integer> cryoShockTargets = new ArrayList<>();
             for (MobAttackInfo mai : attackInfo.mobAttackInfo) {
                 Mob mob = (Mob) chr.getField().getLifeByObjectID(mai.mobId);
@@ -271,23 +312,29 @@ public class IceLightning extends Magician {
                 }
                 MobTemporaryStat mts = mob.getTemporaryStat();
 
-                int counter = 1;
+                int counter = 0;
                 if (mts.hasCurrentMobStat(MobStat.Speed)) {
                     counter = mts.getCurrentOptionsByMobStat(MobStat.Speed).mOption;
-                    if (counter >= 5 && !isIceSkill && chr.hasSkill(CRYO_SHOCK)) {
+                    if (counter >= FREEZING_CRUSH_MAX_STACKS && !isIceSkill && chr.hasSkill(CRYO_SHOCK)) {
                         // Cryo Shock: a lightning hit on a fully frozen enemy shatters the stacks
                         mts.removeMobStat(MobStat.Speed);
                         cryoShockTargets.add(mob.getObjectId());
                         continue;
                     }
-                    if (counter < 5 && isIceSkill) {
-                        counter++;
-                    } else if (counter > 0 && !isIceSkill) {
-                        counter--;
-                    }
                 }
-                o1.nOption = -15 * counter;
-                o1.mOption = counter;
+                if (counter == 0 && !isIceSkill) {
+                    continue; // lightning on an unfrozen enemy does nothing
+                }
+                int next = freezingStacksAfterHit(counter, isIceSkill, iceStacks);
+                if (next == 0) {
+                    mts.removeMobStat(MobStat.Speed);
+                    continue;
+                }
+                Option o1 = new Option();
+                o1.rOption = COLD_BEAM;
+                o1.tOption = freezeTime;
+                o1.nOption = FREEZING_CRUSH_SLOW_PER_STACK * next;
+                o1.mOption = next;
                 mts.addStatOptionsAndBroadcast(chr, MobStat.Speed, o1);
             }
             if (!cryoShockTargets.isEmpty() && skillID != CRYO_SHOCK) {

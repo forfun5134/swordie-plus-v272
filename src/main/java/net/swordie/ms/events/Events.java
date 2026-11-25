@@ -3,6 +3,7 @@ package net.swordie.ms.events;
 import net.swordie.ms.client.character.union.UnionStatResult;
 import net.swordie.ms.connection.packet.CUIHandler;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.events.LuxeSauna;
 import net.swordie.ms.client.character.ArcaneRiverSkipModule;
 import net.swordie.ms.client.character.JobMedalModule;
 import net.swordie.ms.client.character.AutoAbilityModule;
@@ -402,6 +403,9 @@ public class Events {
      */
     public static void onWarp(Char chr, Field currentField, Field newField) {
 
+        if (newField == null) {
+            LuxeSauna.onDisconnect(chr); // a stay in the Luxe Sauna Room ends
+        }
         if (chr.getJobHandler() != null) {
             chr.getJobHandler().onWarp(currentField, newField);
         }

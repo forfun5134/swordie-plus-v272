@@ -162,6 +162,8 @@ public class ItemConstants {
 
 
     public static final int CUSTOM_TITLE_ITEM_ID = 3700623;
+    public static final int CUSTOM_BOOST_TITLE_ITEM_ID = 3700870;
+    private static final int TITLE_PREFIX = 370;
     public static final int EMPTY_SOCKET_ID = 3;
     public static final short INACTIVE_SOCKET = 0;
     public static final short MIN_LEVEL_FOR_SOUL_SOCKET = 75;
@@ -899,8 +901,20 @@ public class ItemConstants {
         return getItemPrefix(itemID) == EquipPrefix.MechanicalHeart.getVal();
     }
 
+    private static final int BURNING_REBIRTH_FLAME_FIRST = 2536001, BURNING_REBIRTH_FLAME_LAST = 2536006;
+
     public static boolean isRebirthFlame(int itemId) {
+        return isClassicRebirthFlame(itemId) || isBurningRebirthFlame(itemId);
+    }
+
+    /** The 20487xx flames (their stack size is capped at 100 on load). */
+    public static boolean isClassicRebirthFlame(int itemId) {
         return itemId >= 2048700 && itemId < 2048800;
+    }
+
+    /** v271 Karma Black, Burning, Karma Burning and Black Rebirth Flames (2536001-2536006); all keep/replace. */
+    public static boolean isBurningRebirthFlame(int itemId) {
+        return itemId >= BURNING_REBIRTH_FLAME_FIRST && itemId <= BURNING_REBIRTH_FLAME_LAST;
     }
 
     public static boolean isNebulite(int itemId) {
@@ -1269,6 +1283,14 @@ public class ItemConstants {
                 || id == GLOWING_CUBE || id == BRIGHT_CUBE || id == BONUS_GLOWING_CUBE || id == BONUS_BRIGHT_CUBE
                 || (id / 100 == 27100) || (id / 100 == 27110) // 2710xxx Mystical/Hard/Solid, 2711xxx Occult/etc
                 || id / 1000 == 2730; // Use-tab bonus potential cubes
+    }
+
+    public static boolean isTitle(int id) {
+        return getItemPrefix(id) == TITLE_PREFIX;
+    }
+
+    public static boolean isCustomTitle(int id) {
+        return id == CUSTOM_TITLE_ITEM_ID || id == CUSTOM_BOOST_TITLE_ITEM_ID;
     }
 
     public static boolean isAPResetItem(int id) {

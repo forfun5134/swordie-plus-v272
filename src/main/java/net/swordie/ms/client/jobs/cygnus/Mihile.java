@@ -78,8 +78,9 @@ public class Mihile extends Job {
     private static final int SHIELD_OF_LIGHT_LAYERS = 3; // hardcode-ok
     private static final int SWORD_OF_LIGHT_ACC = -30; // hardcode-ok
     // Royal Guard's guard window: shorter per stack, longer under Sacred Cube
-    private static final int ROYAL_GUARD_WINDOW_MS = 920; // hardcode-ok
-    private static final int ROYAL_GUARD_WINDOW_STACK_MS = 200; // hardcode-ok
+    private static final int ROYAL_GUARD_LAST_STAGE = 4; // hardcode-ok: Skill.wz has five stage skills, 51001006-51001010
+    private static final int ROYAL_GUARD_STAGE_0_X_MS = 420; // hardcode-ok: only when Skill.wz can't be read
+    private static final int ROYAL_GUARD_WINDOW_EXTRA_MS = 500; // hardcode-ok
     private static final int DURENDAL_OPENING_MS = 10000; // hardcode-ok
     public static final int RADIANT_CROSS = 51121009;
     public static final int RADIANT_CROSS_SPREAD = 51120057;
@@ -334,22 +335,28 @@ public class Mihile extends Job {
         Option o1 = new Option();
 
         o1.nOption = 1;
-        o1.rOption = ROYAL_GUARD;
-        o1.tOption = calcRoyalGuardTime();
+        o1.rOption = royalGuardStageSkill();
+        o1.tOption = royalGuardWindowMs(o1.rOption);
         o1.setInMillis(true);
         tsm.putCharacterStatValue(RoyalGuardPrepare, o1, true);
         tsm.sendSetStatPacket();
     }
 
-    private int calcRoyalGuardTime() {
+    /** The client reads the guard window from the skill in rOption, and each stack stage is its own skill (HEXA has its own set). */
+    private int royalGuardStageSkill() {
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
-        int royalGuardTime = ROYAL_GUARD_WINDOW_MS;
         int curStack = (tsm.hasStat(RoyalGuardState) ? tsm.getOption(RoyalGuardState).xOption : 0);
-        royalGuardTime -= curStack * ROYAL_GUARD_WINDOW_STACK_MS;
-        return royalGuardTime;
+        int base = chr.hasSkill(HEXA_ROYAL_GUARD) ? HEXA_ROYAL_GUARD : ROYAL_GUARD;
+        return base + Math.max(0, Math.min(curStack, ROYAL_GUARD_LAST_STAGE));
     }
 
-    private void successfulGuard() {
+    /** GMS sends the stage's x plus half a second (420 + 500 = 920 at stage 0, Mihile Skills.txt). */
+    private int royalGuardWindowMs(int stageSkill) {
+        SkillInfo si = SkillData.getSkillInfoById(stageSkill);
+        return (si == null ? ROYAL_GUARD_STAGE_0_X_MS : si.getValue(x, 1)) + ROYAL_GUARD_WINDOW_EXTRA_MS;
+    }
+
+    void successfulGuard() {
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
         tsm.removeStat(RoyalGuardPrepare);
         giveRoyalGuardBuff();
@@ -738,7 +745,7 @@ public class Mihile extends Job {
             case ROYAL_GUARD_2:
             case ROYAL_GUARD_3:
             case ROYAL_GUARD_4:
-            case ROYAL_GUARD_5: // window ROYAL_GUARD_WINDOW_MS
+            case ROYAL_GUARD_5:
             case HEXA_ROYAL_GUARD_3: // HEXA Royal Guard and its stacked forms
             case HEXA_ROYAL_GUARD:
             case HEXA_ROYAL_GUARD_4:
@@ -880,6 +887,26 @@ public class Mihile extends Job {
 
 
     // Hit related methods ---------------------------------------------------------------------------------------------
+
+    /** Royal Guard counts a hit while invincible: "It will now trigger skill when blocking enemy attacks even when invincible" (4803.txt:1489, v233). */
+    @Override
+    protected void handleHitWhileInvincible() {
+        if (!chr.isGodMode() && chr.getTemporaryStatManager().hasStat(RoyalGuardPrepare)) {
+            successfulGuard();
+        }
+    }
+
+    /**
+     * While a guard is up the client resolves the hit itself and sends USER_GUARD_AREA_REQUEST (In 703, client
+     * 0x1458e0780, jobs 5100-5199) instead of USER_HIT, so the guard succeeds here; one request spends the guard.
+     */
+    @Override
+    public void handleGuardAreaRequest() {
+        if (chr.isDead() || chr.isGodMode() || !chr.getTemporaryStatManager().hasStat(RoyalGuardPrepare)) {
+            return;
+        }
+        successfulGuard();
+    }
 
     @Override
     public void handleHit(Client c, InPacket inPacket, HitInfo hitInfo) {

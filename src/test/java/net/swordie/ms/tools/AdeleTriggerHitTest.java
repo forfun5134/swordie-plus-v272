@@ -77,6 +77,7 @@ public class AdeleTriggerHitTest {
     @Before
     public void aFourthJobAdeleWithAetherForgeOn() {
         GameDataAssume.skills();
+        GameDataAssume.mobs();
         field = new Field(FIELD_ID);
         field.setFieldOwnershipManager(new FieldOwnershipManager(field));
         chr = CastHarness.newChar(CHAR_ID, LEVEL, sink, "SELF");

@@ -1,7 +1,6 @@
 # id 811000021 (Hieizan : Path to West Tower), field 811000021
 sm.lockInGameUI(True, True)
-sm.spawnNpc(9131000, 0, 0)
-sm.showNpcSpecialActionByTemplateId(9131000, "summon", 0)
+# npc 9131000 (Akechi Mitsuhide) is not in the v272 Npc.wz, so the lines play without spawning him
 sm.setSpeakerType(3)
 sm.setParam(5)
 sm.setParam(17)

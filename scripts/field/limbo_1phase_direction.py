@@ -2,8 +2,9 @@
 # skeleton plays with its four sounds, the boss guide pages, then phase 1 (+100).
 from net.swordie.ms.ext import ServerHooks
 fieldId = sm.getFieldID()
-sm.lockInGameUI(True, False)
+sm.lockInGameUI(True, False, False)
 sm.blind(1, 255, 0, 0)
+sm.showBossIntroSkip()
 MODE = "hard" if fieldId == 410011000 else "normal"
 sm.invokeAfterDelay(550, "bossEnterSkeleton", "Mob/BossPattern/BossEnterAni.img/limbo/1phase/skeleton.skel", "animation")
 sm.invokeAfterDelay(950, "playSound", "Sound/Etc.img/Limbo1PhaseEnterEff", 100)
@@ -17,6 +18,7 @@ else:
     sm.warpLaterIfStillIn(75550, fieldId, fieldId + 100)  # backup if the client never answers the scene
     # as GMS: the boss guide pages (shown once per character by the client; it answers when they're closed)
     sm.sendDelay(15550)
+    sm.finishBossIntroSkip()
     for key in ["limbo_common_1", "limbo_" + MODE + "_1"]:
         sm.sendBossGuide(key)
     sm.lockInGameUI(False)

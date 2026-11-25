@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.handlers.user.GameSettingHandler;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.PacketBytes;
@@ -66,5 +67,24 @@ public class SkillSequencesTest {
         OutPacket out = WvsContext.skillSequenceSkills(sample());
         PacketBytes.assertBytes("85 02 01 07 00 61 2C 62 3B 63 7C 64 "
                 + "2D 46 0F 00 D3 CC 10 00 DB F3 10 00" + " 00 00 00 00".repeat(12) + " 01 0F 00", out);
+    }
+
+    @Test
+    public void readsTheRunStartAndStopGmsClientsSend() {
+        Assert.assertEquals(new SkillSequences.Run(true, SkillSequences.RUN_SKILLS, 1),
+                GameSettingHandler.decodeSkillSequenceRun(packet("01 0C000000 01000000")).orElseThrow());
+        Assert.assertEquals(SkillSequences.Run.STOP, GameSettingHandler.decodeSkillSequenceRun(packet("00")).orElseThrow());
+        Assert.assertEquals(new SkillSequences.Run(true, SkillSequences.RUN_SKILLS_AND_ITEMS, 12),
+                GameSettingHandler.decodeSkillSequenceRun(packet("01 0D000000 0C000000")).orElseThrow());
+    }
+
+    @Test
+    public void refusesARunOutsideTheLayout() {
+        Assert.assertTrue(GameSettingHandler.decodeSkillSequenceRun(packet("01")).isEmpty());
+        Assert.assertTrue(GameSettingHandler.decodeSkillSequenceRun(packet("01 0C000000")).isEmpty());
+        Assert.assertTrue(GameSettingHandler.decodeSkillSequenceRun(packet("01 0B000000 00000000")).isEmpty());
+        Assert.assertTrue(GameSettingHandler.decodeSkillSequenceRun(packet("01 0C000000 0A000000")).isEmpty());
+        Assert.assertTrue(GameSettingHandler.decodeSkillSequenceRun(packet("01 0D000000 FFFFFFFF")).isEmpty());
+        Assert.assertTrue(GameSettingHandler.decodeSkillSequenceRun(packet("00 0C000000 00000000")).isEmpty());
     }
 }

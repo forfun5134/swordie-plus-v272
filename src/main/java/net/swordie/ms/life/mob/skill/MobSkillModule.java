@@ -37,6 +37,7 @@ import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.life.mob.MobStat;
 import net.swordie.ms.life.mob.MobTemporaryStat;
 import net.swordie.ms.life.mob.boss.lucid.FairyDust;
+import net.swordie.ms.life.mob.boss.lucid.LucidDreamBubble;
 import net.swordie.ms.life.mob.boss.lucid.LucidSkillType;
 import net.swordie.ms.life.mob.boss.will.WillModule;
 import net.swordie.ms.life.mob.boss.will.WillSkillPacket;
@@ -85,6 +86,7 @@ public class MobSkillModule {
     private static final int FIRE_BOMB_TIME = 900;
     private static final int DAZZLE_TIME = 5;
     private static final int LUCID_BOMB_MS = 5355;
+    private static final int LUCID_BOMB_KNOCKBACK = 100;
 
     private static final Logger log = LogManager.getLogger();
 
@@ -268,11 +270,32 @@ public class MobSkillModule {
     }
 
     /**
+     * What one bomb deals to its carrier: 180% of the carrier's max HP divided by the players sharing the blast, the
+     * carrier counted (LucidDreamBubble.blastMaxHpRate: alone in a Dream Bubble it is 90%). Players next to the carrier
+     * only lower the share; each carrier's own bomb hurts nobody else, so two grouped carriers take 90% once each.
+     */
+    static int lucidBombDamage(Char carrier, Collection<Char> chars, List<LucidDreamBubble.Bubble> bubbles) {
+        int sharing = 1;
+        for (Char c : chars) {
+            if (c != carrier && !c.isDead() && c.getHP() > 0
+                    && LucidDreamBubble.sharesBlast(carrier.getPosition(), c.getPosition())) {
+                sharing++;
+            }
+        }
+        double rate = LucidDreamBubble.blastMaxHpRate(LucidDreamBubble.inAny(bubbles, carrier.getPosition()), sharing);
+        return (int) Math.min(Integer.MAX_VALUE, (long) (carrier.getMaxHP() * rate) / sharing);
+    }
+
+    /**
      * Lucid's bomb (mob skill 238 level 12, maplestorywiki.net): up to "count" players carry a bomb with a countdown
-     * (GMS sends it as Contagion with LUCID_BOMB_MS left); it then deals 180% of the carrier's max HP, split between
-     * everyone in its range (lt/rb around the carrier, the carrier included).
+     * (GMS sends it as Contagion with LUCID_BOMB_MS left); it then deals 180% of the carrier's max HP to the carrier
+     * alone, divided by the players whose bomb box meets the carrier's (lucidBombDamage; the level's lt/rb is the whole
+     * map). Her Dream Bubbles come with it (LucidDreamBubble); a carrier alone in one takes 90%.
      */
     private static void lucidBomb(MobSkillInfo msi, Field field) {
+        List<LucidDreamBubble.Bubble> bubbles = LucidDreamBubble.pick(BossConstants.isLucidPhase1Field(field.getId()),
+                new Random());
+        field.broadcastPacket(LucidFieldPacket.doLucidSkillDreamBubble(bubbles));
         List<Char> targets = new ArrayList<>(field.getChars());
         targets.removeIf(c -> c.isDead() || c.getHP() <= 0);
         Collections.shuffle(targets);
@@ -290,24 +313,11 @@ public class MobSkillModule {
                 if (chr.getField() != field || chr.isDead() || chr.getHP() <= 0) {
                     return;
                 }
-                Rect range = chr.getPosition().getRectAround(new Rect(msi.getLt(), msi.getRb()));
-                List<Char> hit = new ArrayList<>();
-                for (Char c : field.getChars()) {
-                    if (!c.isDead() && c.getHP() > 0 && range.hasPositionInside(c.getPosition())) {
-                        hit.add(c);
-                    }
-                }
-                if (!hit.contains(chr)) {
-                    hit.add(chr);
-                }
-                long total = (long) (chr.getMaxHP() * 1.8);
-                int each = (int) Math.min(Integer.MAX_VALUE, total / hit.size());
+                int each = lucidBombDamage(chr, field.getChars(), bubbles);
                 int bx = chr.getPosition().getX(), by = chr.getPosition().getY();
-                for (Char c : hit) {
-                    c.damage(each);
-                    // the blast: the damage number and a knock-back away from the carrier
-                    c.write(net.swordie.ms.connection.packet.UserLocal.timeBombAttack(0, bx, by, 100, each));
-                }
+                // the blast hurts its carrier only (KMS 1.2.348 / GMS v227), with the knock-back away from the carrier
+                chr.damage(each);
+                chr.write(UserLocal.timeBombAttack(0, bx, by, LUCID_BOMB_KNOCKBACK, each));
             }, LUCID_BOMB_MS);
         }
     }
@@ -405,15 +415,31 @@ public class MobSkillModule {
     }
 
     private static volatile Set<Integer> summonOnce;
+    private static volatile Map<Integer, List<Position>> fixedPositions;
 
     // Contributed by Arixal (from GitLab).
     /** MobSkill 200/201 levels with summonOnce, as skill * 1000 + level (read once; the dat cache doesn't keep it). */
     static Set<Integer> summonOnceLevels() {
-        Set<Integer> set = summonOnce;
-        if (set != null) {
-            return set;
+        if (summonOnce == null) {
+            loadSummonLevels();
         }
-        set = new HashSet<>();
+        return summonOnce;
+    }
+
+    /** MobSkill 200/201 levels with fixedPos, as skill * 1000 + level: the field spots the summons enter at, in order. */
+    static Map<Integer, List<Position>> fixedPositions() {
+        if (summonOnce == null) {
+            loadSummonLevels();
+        }
+        return fixedPositions;
+    }
+
+    private static synchronized void loadSummonLevels() {
+        if (summonOnce != null) {
+            return;
+        }
+        Set<Integer> once = new HashSet<>();
+        Map<Integer, List<Position>> fixed = new HashMap<>();
         try {
             // MobSkill is opened like SkillData.loadMobSkillsFromWz does; works for each wz folder layout
             var file = new WzFile(ServerConstants.WZ_DIR + "/Skill001.wz");
@@ -424,14 +450,15 @@ public class MobSkillModule {
                     log.warn("summonOnce: no MobSkill " + skill + " in " + file.getSource());
                     continue;
                 }
-                set.addAll(summonOnceLevelsOf(skill, node));
+                once.addAll(summonOnceLevelsOf(skill, node));
+                fixed.putAll(fixedPositionsOf(skill, node));
             }
             file.clear();
         } catch (RuntimeException e) {
             log.warn("summonOnce: can't read Skill.wz MobSkill: " + e);
         }
-        summonOnce = set;
-        return set;
+        fixedPositions = fixed;
+        summonOnce = once;
     }
 
     /** Summoned mobs that land at random spots on the ground instead of at the summoner (Papulatus's Cracks in Time). */
@@ -453,6 +480,36 @@ public class MobSkillModule {
             }
         }
         return levels;
+    }
+
+    /** The fixedPos spots of one MobSkill image's levels, as skill * 1000 + level. */
+    static Map<Integer, List<Position>> fixedPositionsOf(int skill, WzObject<?, ?> skillNode) {
+        Map<Integer, List<Position>> positions = new HashMap<>();
+        WzObject<?, ?> levelTop = skillNode.getChild("level");
+        if (levelTop == null) {
+            return positions;
+        }
+        for (WzObject<?, ?> level : levelTop) {
+            WzObject<?, ?> fixedPos = level.getChild("fixedPos");
+            if (!Util.isNumber(level.getName()) || fixedPos == null) {
+                continue;
+            }
+            List<Position> spots = new ArrayList<>();
+            for (WzObject<?, ?> spot : fixedPos) {
+                if (spot instanceof WzProperty<?> vector && vector.getValue() instanceof java.awt.Point point) {
+                    spots.add(new Position(point));
+                }
+            }
+            if (!spots.isEmpty()) {
+                positions.put(skill * 1000 + Integer.parseInt(level.getName()), spots);
+            }
+        }
+        return positions;
+    }
+
+    /** Where the index-th mob of a summon enters: its own fixedPos spot, a random one when the level lists fewer or more spots than mobs. */
+    static Position fixedSpot(List<Position> spots, int index, int mobCount) {
+        return spots.size() == mobCount ? spots.get(index) : Util.getRandomFromCollection(spots);
     }
 
     public static void summonMobs(Mob mob, MobSkillInfo msi, Field field, boolean afterDead) {
@@ -490,7 +547,10 @@ public class MobSkillModule {
             Collections.shuffle(new ArrayList<>(toSpawnIds));
         }
         int xOffset = 0;
+        List<Position> fixedSpots = fixedPositions().get(skillId * 1000 + msi.getLevel());
+        int index = -1;
         for (int mobId : msi.getInts()) {
+            index++;
             long spawnedSize = spawnedMobs.stream().filter(m -> m.getTemplateId() == mobId).count();
             int maxSpawned = msi.getSkillStatIntValue(limit);
             boolean spawnOnce = maxSpawned == -1;
@@ -498,7 +558,10 @@ public class MobSkillModule {
                 maxSpawned = 100;
             }
             int targetType = msi.getSkillStatIntValue(MobSkillStat.targetType);
-            if (targetType == 1) { //target type 1 is on a position
+            if (fixedSpots != null) {
+                spawnPos = fixedSpot(fixedSpots, index, msi.getInts().size());
+                xOffset = 0;
+            } else if (targetType == 1) { //target type 1 is on a position
                 Char target = Util.getRandomFromCollection(field.getChars());
                 if (target == null) {
                     return; // everyone left the map

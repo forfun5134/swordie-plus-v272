@@ -14,8 +14,10 @@ import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
@@ -28,9 +30,10 @@ import java.util.TreeSet;
  * owned when its colour-0 skin is listed with state 0 or more, and the skin listed with state 1 is the one worn.
  * <p>
  * Request 673 (client 0x14195bb80 / 0x14195bc10): 4 type, 4 value. Type 2 = unlock a family (the confirm window's OK,
- * after the client checked the price, town and death), type 1 = wear a skin. The answer is 702 (4 1, 4 mode, 4 skin
- * id: mode 0 "The %s skin has been equipped.", 2 the "activated" pop-up); the window's lists only change with a new
- * CharacterData, so the character is reloaded on the same map first, as the mannequins do.
+ * after the client checked the price, town and death), type 1 = wear a skin. The window's lists only change with a new
+ * CharacterData, so the changed rows go out first in Out 495 (a CharacterData of F80 alone, on the live character),
+ * then 702 (4 1, 4 mode, 4 skin id: mode 0 "The %s skin has been equipped." in chat, 1 the same with the pop-up,
+ * 2 the pop-up alone). No GMS log has either for a skin, so the order is built from the client code.
  * <p>
  * Stored per character in a server-only record: "owned=1,3;equip=7".
  */
@@ -43,8 +46,9 @@ public final class SolHecateSkins {
     public static final long PRICE = 1_000_000_000L;
     public static final int REQUEST_EQUIP = 1;
     public static final int REQUEST_UNLOCK = 2;
-    /** SKIN_EQUIP_MESSAGE modes: "The %s skin has been equipped." in chat, and the "activated" pop-up */
+    /** SKIN_EQUIP_MESSAGE modes: the chat line alone, the chat line and the pop-up, the pop-up alone */
     public static final int SHOW_EQUIPPED = 0;
+    public static final int SHOW_ENABLED = 1;
     public static final int SHOW_ACTIVATED = 2;
     static final int TYPE_MESOS = 0;
     static final int STATE_OWNED = 0;
@@ -168,6 +172,24 @@ public final class SolHecateSkins {
         return res;
     }
 
+    /**
+     * The rows Out 495 sends after a change: every row of the new state, and each row the client still holds from the
+     * old state with state 0, since the client adds or updates rows by skin id and never drops one.
+     */
+    public static List<Entry> update(State before, State after, Catalog catalog) {
+        List<Entry> res = new ArrayList<>(entries(after, catalog));
+        Set<Integer> sent = new HashSet<>();
+        for (Entry e : res) {
+            sent.add(e.skin());
+        }
+        for (Entry e : entries(before, catalog)) {
+            if (sent.add(e.skin())) {
+                res.add(new Entry(e.skin(), STATE_OWNED));
+            }
+        }
+        return res;
+    }
+
     public enum Refusal {
         NONE, UNKNOWN, NOT_FOR_MESOS, OWNED, NOT_OWNED, NO_MESOS
     }
@@ -275,7 +297,11 @@ public final class SolHecateSkins {
     public static void encodeCharData(Char chr, OutPacket out) {
         State state = chr == null || chr.getQuestManager() == null ? null : stateOf(chr);
         boolean none = state == null || state.owned().isEmpty() && state.equipped() == DEFAULT_SKIN;
-        List<Entry> rows = none ? List.of() : entries(state, catalog());
+        encodeRows(out, none ? List.of() : entries(state, catalog()));
+    }
+
+    /** F80 rows: count, then (4 skin id, 4, 8 expiry, 4 state) each */
+    public static void encodeRows(OutPacket out, List<Entry> rows) {
         out.encodeInt(rows.size());
         for (Entry e : rows) {
             out.encodeInt(e.skin());
@@ -304,13 +330,14 @@ public final class SolHecateSkins {
             case REQUEST_UNLOCK -> {
                 // the check, the mesos and the record in one mutation: a concurrent spend can't make it free
                 Refusal why;
+                State before = null;
                 boolean locked = CharacterMutation.lockMutable(chr);
                 try {
-                    State state = stateOf(chr);
-                    why = checkUnlock(state, cat, value, chr.getMoney());
+                    before = stateOf(chr);
+                    why = checkUnlock(before, cat, value, chr.getMoney());
                     if (why == Refusal.NONE) {
                         chr.deductMoney(PRICE, ProgressionLog.Sink.OTHER);
-                        save(chr, state.withOwned(value));
+                        save(chr, before.withOwned(value));
                     }
                 } finally {
                     CharacterMutation.unlock(locked);
@@ -319,10 +346,8 @@ public final class SolHecateSkins {
                     refuse(chr, why);
                     return;
                 }
-                if (reloadsMap(REQUEST_UNLOCK)) { // false: players saw the map warp replay on an unlock
-                    reload(chr);
-                }
-                chr.write(WvsContext.skinEquipMessage(SHOW_ACTIVATED, cat.baseSkin(value)));
+                chr.write(WvsContext.solHecateSkinsUpdate(chr, update(before, before.withOwned(value), cat)));
+                chr.write(WvsContext.skinEquipMessage(SHOW_ENABLED, cat.baseSkin(value)));
             }
             case REQUEST_EQUIP -> {
                 State state = stateOf(chr);
@@ -332,19 +357,23 @@ public final class SolHecateSkins {
                     return;
                 }
                 if (state.equipped() != value) {
-                    save(chr, state.withEquipped(value));
-                    reload(chr);
+                    State after = state.withEquipped(value);
+                    save(chr, after);
+                    chr.write(WvsContext.solHecateSkinsUpdate(chr, update(state, after, cat)));
                 }
-                chr.write(WvsContext.skinEquipMessage(SHOW_EQUIPPED, value));
+                for (int mode : WEAR_MESSAGES) {
+                    chr.write(WvsContext.skinEquipMessage(mode, value));
+                }
             }
             default -> chr.dispose();
         }
     }
 
-    /** Only wearing a different skin reloads the map; unlocking a family doesn't. */
-    static boolean reloadsMap(int requestType) {
-        return requestType == REQUEST_EQUIP;
-    }
+    /**
+     * What wearing a skin answers: the chat line and the pop-up. The client's reader (272.1 0x141959dc0) shows the
+     * pop-up for modes 1 and 2 only, so mode 0 alone left a colour change without a confirmation box.
+     */
+    static final int[] WEAR_MESSAGES = {SHOW_EQUIPPED, SHOW_ACTIVATED};
 
     private static void refuse(Char chr, Refusal why) {
         switch (why) {
@@ -355,11 +384,5 @@ public final class SolHecateSkins {
             default -> chr.chatMessage("That skin can't be unlocked.");
         }
         chr.dispose();
-    }
-
-    /** The skin window's lists come from CharacterData: resend it on the same map, near where the character stood. */
-    private static void reload(Char chr) {
-        Field field = chr.getField();
-        chr.warp(field, QuietQuests.nearestPortal(field, chr.getPosition()), true);
     }
 }

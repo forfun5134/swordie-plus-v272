@@ -221,7 +221,7 @@ public class FirePoison extends Magician {
                     continue;
                 }
                 MobTemporaryStat mts = mob.getTemporaryStat();
-                if (!mob.isBoss() && Util.succeedProp(si.getValue(subProp, slv))) {
+                if (!mob.isBoss() && !mob.getMobInfo().isMoveStopImmune() && Util.succeedProp(si.getValue(subProp, slv))) {
                     o1.nOption = 1;
                     o1.rOption = skill.getSkillId();
                     o1.tOption = si.getValue(time, slv);

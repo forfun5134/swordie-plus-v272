@@ -312,6 +312,9 @@ public class ItemHandler {
                         ItemHandlerModule.handleRewardItem(chr, itemInfo, item);
                         return;
                     }
+                    if (ItemHandlerModule.useStateChangeCashItem(chr, itemInfo, item)) {
+                        return;
+                    }
                     chr.chatMessage(Mob, String.format("Cash item %d is not implemented, notify Sjonnie pls.", itemId));
                     log.debug(String.format("Cash item %d is not implemented, rest packet: %s.", itemId, inPacket));
                     chr.dispose();
@@ -797,9 +800,6 @@ public class ItemHandler {
             return;
         }
 
-        if (SetConversionScroll.use(chr, item)) {
-            return;
-        }
         ItemInfo rewardInfo = ItemData.getItemInfoByID(itemID);
         if (itemID == ItemConstants.FAMILIAR_ESSENCE) {
             if(FamiliarPolicy.officialLike(chr)) {
@@ -1873,6 +1873,28 @@ public class ItemHandler {
                 && (ii.getScript() == null || ii.getScript().isEmpty())) {
             if (unk1 == 0 && unk2 == 0) {
                 ItemHandlerModule.handleRewardItem(chr, ii, item);
+            }
+            chr.dispose();
+            return;
+        }
+
+        // StoreMS: ring boxes (Life / Jade / Shiny / Tower Boost Ring Box) are used through this request too; their
+        // rewards are in item-box-rewards.tsv: open them straight away (no spinning UI)
+        var rewardBox = ItemConstants.isLotteryItem(itemId) ? null : ItemBoxRewards.get(itemId);
+        if (rewardBox != null) {
+            if (unk1 == 0 && rewardBox.isChoice()) {
+                chr.getScriptManager().startScript(itemId, "box_selector", ScriptType.Item);
+                return;
+            }
+            if (unk1 == 0) {
+                var rewards = ItemBoxRewards.rewardsFor(chr, rewardBox);
+                if (rewardBox.isRandom() && !rewards.isEmpty()) {
+                    rewards = List.of(ItemBoxRewards.pick(rewards));
+                }
+                String why = ItemBoxRewards.open(chr, item, rewards);
+                if (why != null) {
+                    chr.chatMessage(why);
+                }
             }
             chr.dispose();
             return;
