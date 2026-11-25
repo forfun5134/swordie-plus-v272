@@ -1917,6 +1917,8 @@ public class Field {
         if (init || getChars().size() > 0) {
             // Buffed channels are a setting with a schedule (weekends), see BuffedChannels
             boolean buffed = isChannelField() && BuffedChannels.isBuffed(getChannelWorld(), getChannel());
+            boolean spread = !init && isChannelField() && SPAWN_BATCH > 0;
+            List<MobGen> wave = new ArrayList<>();
             int currentMobs = getMobs().size();
             List<MobGen> shuffledMobs = new ArrayList<>(getMobGens());
             // shuffle so the mobs spawn on random positions, instead of a fixed order
@@ -1926,14 +1928,18 @@ public class Field {
                     continue;
                 }
                 if (mg.canSpawnOnField(this)) {
-                    mg.spawnMob(buffed);
+                    if (spread) {
+                        wave.add(mg);
+                    } else {
+                        mg.spawnMob(buffed);
+                    }
                     currentMobs++;
-                    if ((getInfo().getFieldLimit() & FieldOption.NoMobCapacityLimit.getVal()) == 0
-                            && currentMobs >= getMobCapacity()) {
+                    if (atMobCapacity(getInfo().getFieldLimit(), currentMobs, getMobCapacity())) {
                         break;
                     }
                 }
             }
+            spawnSpread(wave, buffed);
         }
 
         if (hasFieldBoss() &&
@@ -1947,6 +1953,52 @@ public class Field {
                 var hp = fieldBossInfo[3];
                 spawnMob(bossId, xPos, yPos, false, hp);
                 setLastFieldBossSpawnTime(Util.getCurrentTimeLong());
+            }
+        }
+    }
+
+    /**
+     * Respawns on channel maps go out SPAWN_BATCH at a time, SPAWN_GAP_MS apart (server.properties mob.spawnBatch,
+     * mob.spawnGapMs; batch 0 = all at once). A whole wave in one tick made the client stall: each new monster is
+     * an enter, a controller grant with its full data and a target packet, and the client handles them on its
+     * drawing thread. The monster count and the 5 s refill are unchanged; a wave of 35 now takes about a second.
+     */
+    static final int SPAWN_BATCH = net.swordie.ms.ServerSettings.getInt("mob.spawnBatch", 5);
+    static final int SPAWN_GAP_MS = net.swordie.ms.ServerSettings.getInt("mob.spawnGapMs", 150);
+
+    /** @return the wave in groups of batch (one group when batch is below 1) */
+    static <T> List<List<T>> spawnGroups(List<T> wave, int batch) {
+        List<List<T>> groups = new ArrayList<>();
+        int size = batch < 1 ? Math.max(1, wave.size()) : batch;
+        for (int i = 0; i < wave.size(); i += size) {
+            groups.add(new ArrayList<>(wave.subList(i, Math.min(wave.size(), i + size))));
+        }
+        return groups;
+    }
+
+    /** @return whether a map with this field limit and mob count is full (never, with NoMobCapacityLimit) */
+    static boolean atMobCapacity(long fieldLimit, int mobs, int capacity) {
+        return (fieldLimit & FieldOption.NoMobCapacityLimit.getVal()) == 0 && mobs >= capacity;
+    }
+
+    /** The first group now, the rest later while players are still here and the map has room. */
+    private void spawnSpread(List<MobGen> wave, boolean buffed) {
+        List<List<MobGen>> groups = spawnGroups(wave, SPAWN_BATCH);
+        for (int i = 0; i < groups.size(); i++) {
+            List<MobGen> group = groups.get(i);
+            Runnable spawn = () -> {
+                for (MobGen mg : group) {
+                    if (getChars().isEmpty()
+                            || atMobCapacity(getInfo().getFieldLimit(), getMobs().size(), getMobCapacity())) {
+                        return;
+                    }
+                    mg.spawnMob(buffed);
+                }
+            };
+            if (i == 0) {
+                spawn.run();
+            } else {
+                EventManager.addEvent(spawn, (long) i * SPAWN_GAP_MS);
             }
         }
     }
