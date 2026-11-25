@@ -1051,7 +1051,11 @@ public class Field {
                 broadcastPacket(DropPool.dropLeaveField(DropLeaveType.Fade, pickupUserID, life.getObjectId(),
                         (short) 0, 0, 0));
             }
-            removeLife(dropID, fromSchedule);
+            // not removeLife(id, fromSchedule): that broadcasts the drop's Fade leave as well, so every pickup and
+            // every expired drop reached the clients twice
+            removeLife(dropID);
+            removeSchedule(life, fromSchedule);
+            ((Drop) life).cancelOwnerResetTimer();
         }
     }
 
