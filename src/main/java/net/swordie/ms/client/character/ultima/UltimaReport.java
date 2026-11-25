@@ -80,6 +80,8 @@ public final class UltimaReport {
 
     /** A week has five check-in days (capture 2026-11-23: day=3), so couponMax caps at 15. */
     static final int DAYS_PER_WEEK = 5;
+    /** Five passes of each kind a week (capture 2026-11-23: 600526 aPass=5, 600531 wPass=5). */
+    static final int PASSES_PER_WEEK = 5;
     /** couponMax = 3 x day, read back as 3x EXP Coupons in the Supply Report. */
     static final int COUPONS_PER_DAY = 3;
     /** The claim dialog: every ladder claim gives 3x EXP Coupon x3 (capture 2026-11-22). */
@@ -350,6 +352,9 @@ public final class UltimaReport {
         set(chr, ATTEND_RECORD, KEY_WEEKLY_COUNT, "0");
         set(chr, ATTEND_RECORD, KEY_DAY, "0");
         set(chr, ATTEND_RECORD, KEY_LAST_RESET, weekStartDate());
+        // five passes of each kind a week (capture 2026-11-23: 600526 aPass=5 on day 3, 600531 wPass=5)
+        set(chr, SUPPLY_PASS_RECORD, SUPPLY_PASS_KEY, String.valueOf(PASSES_PER_WEEK));
+        set(chr, DEFENCE_PASS_RECORD, DEFENCE_PASS_KEY, String.valueOf(PASSES_PER_WEEK));
     }
 
     /** @return the week the reset key is stored as, yy/MM/dd, as the neighbours keep theirs */
