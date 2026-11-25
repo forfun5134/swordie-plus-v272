@@ -454,6 +454,16 @@ public class UltimaReportTest {
         assertEquals(UltimaTraining.KILLS_PER_WEEK, UltimaTraining.kills(chr));
     }
 
+    @Test
+    public void theStoryButtonGoesToUltimapolis() {
+        Char chr = org.mockito.Mockito.mock(Char.class);
+        org.mockito.Mockito.when(chr.getFieldID()).thenReturn(100000000);
+
+        UltimaReport.onButton(chr, UltimaEvent.REPORT, 2008);
+
+        verify(chr).warp(UltimaReport.STORY_MAP);
+    }
+
     /**
      * A character that started the story and stopped has 103101 in progress, and then the Event List shows neither
      * 4/0 (needs not-started) nor 4/1..4/5 (need completed), so the whole group disappears. Login finishes it.
