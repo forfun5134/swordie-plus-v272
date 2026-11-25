@@ -84,6 +84,11 @@ public class HexaCoreData {
     private static final Map<Integer, Integer> energyItems = new HashMap<>(); // item -> Sol Erda energy
     private static boolean loaded;
 
+    /** At server start: read lazily, the first fight after a restart stalled about 2 s inside an attack. */
+    public static void preload() {
+        ensureLoaded();
+    }
+
     private static synchronized void ensureLoaded() {
         if (loaded) {
             return;

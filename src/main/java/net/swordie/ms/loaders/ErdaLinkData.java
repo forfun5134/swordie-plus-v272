@@ -110,6 +110,11 @@ public class ErdaLinkData {
     private static final Map<String, Cost> enforcement = new HashMap<>();
     private static boolean loaded;
 
+    /** At server start: read lazily, the first login after a restart waited for it. */
+    public static void preload() {
+        ensureLoaded();
+    }
+
     private static synchronized void ensureLoaded() {
         if (loaded) {
             return;

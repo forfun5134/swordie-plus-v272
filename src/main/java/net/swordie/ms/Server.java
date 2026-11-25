@@ -373,6 +373,15 @@ public class Server extends Properties {
         VCoreData.loadVCoreData();
         log.info("Loaded VCore data in " + (System.currentTimeMillis() - start) + "ms");
 
+        // read on first use otherwise, inside the first login (about 1.8 s) or the first fight (about 2 s)
+        long startLazy = System.currentTimeMillis();
+        net.swordie.ms.loaders.HexaCoreData.preload();
+        net.swordie.ms.loaders.ArtifactData.preload();
+        net.swordie.ms.loaders.ErdaLinkData.preload();
+        net.swordie.ms.loaders.RidingSkillData.preload();
+        net.swordie.ms.handlers.PatternHotfixHandler.preload();
+        log.info("Preloaded HEXA, artifact, Erda Link, riding and boss pattern data in " + (System.currentTimeMillis() - startLazy) + "ms");
+
         long startCashShop = System.currentTimeMillis();
 		initCashShop();
 		log.info("Loaded Cash Shop in " + (System.currentTimeMillis() - startCashShop) + "ms");
