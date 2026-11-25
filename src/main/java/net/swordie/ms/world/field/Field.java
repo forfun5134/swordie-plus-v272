@@ -356,7 +356,9 @@ public class Field {
                         entering.setOption(appear.option());
                     }
                 }
-                determineNewLifeControllerIfAbsent(life);
+                // a monster's spawn packet to everyone carries the grant: told first as well, the controller got the
+                // grant twice, the first time for a monster its client didn't have yet
+                determineNewLifeControllerIfAbsent(life, entering == null);
                 life.broadcastSpawnPacket(onlyChar, enterType);
                 if (entering != null && entering.getAppearType() != -2) {
                     entering.setAppearType((byte) -2); // the entrance plays once; later views see a plain mob
@@ -387,13 +389,18 @@ public class Field {
     }
 
     private void determineNewLifeControllerIfAbsent(Life life) {
+        determineNewLifeControllerIfAbsent(life, true);
+    }
+
+    /** @param notify false when the spawn packet that follows goes to every character and carries the controller */
+    private void determineNewLifeControllerIfAbsent(Life life, boolean notify) {
         Char controller = null;
         if (getLifeToControllers().containsKey(life)) {
             controller = getLifeToControllers().get(life);
         }
         if (controller == null) {
             // an NPC's spawn packet that follows carries the controller
-            setRandomController(life, !(life instanceof Npc));
+            setRandomController(life, notify && !(life instanceof Npc));
         }
     }
 
