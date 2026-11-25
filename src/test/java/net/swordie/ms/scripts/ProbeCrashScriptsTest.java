@@ -107,7 +107,7 @@ public class ProbeCrashScriptsTest {
         try (var py = run("scripts/npc/q103101s.py", 0, 0)) {
             assertEquals("True", py.eval("str(any(c[0] == 'startQuestNoCheck' and c[1] == 103101 "
                     + "for c in sm.calls))").toString());
-            assertEquals("True", py.eval("str(any(c[0] == 'completeQuest' and c[1] == 103101 "
+            assertEquals("True", py.eval("str(any(c[0] == 'completeQuestNoCheck' and c[1] == 103101 "
                     + "for c in sm.calls))").toString());
             assertEquals("True", py.eval("str(any(c[0] == 'openUI' and c[1] == 1794 for c in sm.calls))").toString());
             assertEquals("True", py.eval("str(any(c[0] == 'openUI' and c[1] == 1795 for c in sm.calls))").toString());
@@ -145,11 +145,11 @@ public class ProbeCrashScriptsTest {
     public void operationUltimaFobScriptWarpsOnlyWhenNotThere() {
         Char chr = mock(Char.class);
         assertUltimaScript(mock(ScriptManagerImpl.class), chr, "scripts/npc/pt_in_993299900.py");
-        verify(chr).warp(450001005);
+        verify(chr).warp(993299900);
         verify(chr, never()).chatMessage(anyString());
 
         Char there = mock(Char.class);
-        when(there.getFieldID()).thenReturn(450001005);
+        when(there.getFieldID()).thenReturn(993299900);
         assertUltimaScript(mock(ScriptManagerImpl.class), there, "scripts/npc/pt_in_993299900.py");
         verify(there).chatMessage("You're already at the forward operating base.");
         verify(there, never()).warp(anyInt());

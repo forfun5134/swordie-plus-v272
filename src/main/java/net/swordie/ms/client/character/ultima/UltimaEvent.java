@@ -30,7 +30,8 @@ public final class UltimaEvent {
     public static final int RELICS = 1806;
     public static final int BOUNTIES = 1726;
 
-    public static final int FOB_MAP = 450001005;
+    /** The forward operating base itself: the script's own name, pt_in_993299900, and String.wz "Forward Operating Base". */
+    public static final int FOB_MAP = 993299900;
     public static final int STORY_QUEST = 103101;
     public static final int MIN_LEVEL = 101;
 
