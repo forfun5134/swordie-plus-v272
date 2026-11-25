@@ -243,7 +243,7 @@ public class ChannelHandler extends SimpleChannelInboundHandler<InPacket> {
             handleUnknown(inPacket, op, chr);
             return;
         }
-        if (!InHeader.isSpamHeader(InHeader.getInHeaderByOp(op))) {
+        if (net.swordie.ms.Server.DEBUG && !InHeader.isSpamHeader(InHeader.getInHeaderByOp(op))) {
             log.debug(String.format("[In]\t| %s, %d/0x%s, %s\t| %s", InHeader.getInHeaderByOp(op), op,
                     Integer.toHexString(op).toUpperCase(), c.logWho(), inPacket));
         }

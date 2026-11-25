@@ -83,7 +83,11 @@ public class Server extends Properties {
 	private static final String NO_EVENT_MESSAGE = null;
 
 	public static final boolean SHOW_EXCEPTIONS = true;
-	public static boolean DEBUG = true;
+	/**
+	 * Logs every packet in and out in hex (log.packets in server.properties, off by default: formatting a dump of each
+	 * packet slows logins and busy maps). A GM turns it on or off without a restart with !packetlog.
+	 */
+	public static volatile boolean DEBUG = ServerSettings.getBoolean("log.packets", false);
 	public static boolean DEBUG_MOVEMENT = false;
 	public static boolean DEBUG_PACKET_TIMES = true;
 	public static boolean OPCODE_ENCRYPTION = false; // v265: the reference server never sends the key; turn on only after testing with the client
