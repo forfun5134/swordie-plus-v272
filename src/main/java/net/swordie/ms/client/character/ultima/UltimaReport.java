@@ -406,6 +406,11 @@ public final class UltimaReport {
         return SUPPLIES.get().stream().filter(s -> s.level() == step).findFirst().orElse(null);
     }
 
+    /** The 60 ladder rewards, the one table the claims and the report's reward slots both read. */
+    static java.util.List<Supply> supplies() {
+        return SUPPLIES.get();
+    }
+
     private static int record(int step) {
         return step <= FIRST_PAGE_LAST_STEP ? LADDER_RECORD : LADDER_RECORD_2;
     }

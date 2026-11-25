@@ -54,16 +54,24 @@ public final class UltimaArchive {
     private static final int CLAIMABLE = 1;
     private static final int DONE = 2;
 
-    /** One reward: its claim button is 6000 + tier and it opens at {@link #VIEWS_PER_REWARD} x tier views. */
-    record Reward(int tier, int item, int count) {
+    /**
+     * One reward: its claim button is 6000 + tier and it opens at {@link #VIEWS_PER_REWARD} x tier views. {@code inven}
+     * and {@code expire} are the envelope the server table carries for the icon: tier 2's item sits in SETUP and has no
+     * expireDate, the other five are USE items with the event's expiry.
+     */
+    record Reward(int tier, int item, int count, int inven, String expire) {
 
         int views() {
             return tier * VIEWS_PER_REWARD;
         }
     }
 
+    /** The tab and expiry a row uses when the table leaves its inven/expire cells empty (the five USE rows). */
+    static final int DEFAULT_INVEN = 2;
+
     private static final Supplier<List<Reward>> REWARDS_TABLE = DataTable.cached("ultima-archive-272",
-            t -> t.rows().stream().map(r -> new Reward(r.i("tier"), r.i("item"), r.i("count"))).toList());
+            t -> t.rows().stream().map(r -> new Reward(r.i("tier"), r.i("item"), r.i("count"),
+                    r.i("inven", DEFAULT_INVEN), r.str("expire").trim())).toList());
 
     private UltimaArchive() {
     }

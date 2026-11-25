@@ -94,6 +94,8 @@ public final class UltimaEvent {
         UltimaArchive.sync(chr);
         UltimaTraining.sync(chr);
         ShadowBounties.sync(chr);
+        // the tree the 1795/1797 reward slots read their icons from; GMS sends it once per channel entry
+        chr.write(UltimaRewardTable.table());
     }
 
     /**

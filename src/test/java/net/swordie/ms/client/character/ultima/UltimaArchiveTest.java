@@ -113,7 +113,7 @@ public class UltimaArchiveTest {
 
         UltimaArchive.onButton(chr, WINDOW, FIRST_REWARD);
 
-        gifts.verify(() -> EventGifts.give(eq(chr), eq(2637168), eq(1), contains("reward 1")));
+        gifts.verify(() -> EventGifts.give(eq(chr), eq(2832303), eq(1), contains("reward 1")));
         assertEquals(2, UltimaArchive.rewardState(chr, 1));
     }
 
@@ -182,11 +182,12 @@ public class UltimaArchiveTest {
         }
 
         verifyGifts(6);
-        gifts.verify(() -> EventGifts.give(eq(chr), eq(2637168), eq(1), anyString()));
-        gifts.verify(() -> EventGifts.give(eq(chr), eq(2632290), eq(1), anyString()));
-        gifts.verify(() -> EventGifts.give(eq(chr), eq(2831743), eq(1), anyString()));
-        gifts.verify(() -> EventGifts.give(eq(chr), eq(2638457), eq(1), anyString()));
-        gifts.verify(() -> EventGifts.give(eq(chr), eq(2637656), eq(1), anyString()), times(2));
+        gifts.verify(() -> EventGifts.give(eq(chr), eq(2832303), eq(1), anyString()));
+        gifts.verify(() -> EventGifts.give(eq(chr), eq(3019832), eq(1), anyString()));
+        gifts.verify(() -> EventGifts.give(eq(chr), eq(2832304), eq(1), anyString()));
+        gifts.verify(() -> EventGifts.give(eq(chr), eq(2832305), eq(1), anyString()));
+        gifts.verify(() -> EventGifts.give(eq(chr), eq(2832307), eq(1), anyString()));
+        gifts.verify(() -> EventGifts.give(eq(chr), eq(2832308), eq(1), anyString()));
 
         for (int tier = 0; tier < 6; tier++) {
             UltimaArchive.onButton(chr, WINDOW, FIRST_REWARD + tier);
