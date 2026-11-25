@@ -122,8 +122,8 @@ public class ProbeCrashScriptsTest {
      */
     @Test
     public void operationUltimaEntryScriptsOpenTheirWindows() {
-        assertUltimaScript("scripts/npc/q102982s.py", List.of("FE0402070000"));
-        assertUltimaScript("scripts/npc/1794_openUI.py", List.of("FE0402070000"));
+        assertUltimaScript("scripts/npc/q102982s.py", List.of("FE0402070000", "FE0403070000"));
+        assertUltimaScript("scripts/npc/1794_openUI.py", List.of("FE0402070000", "FE0403070000"));
         assertUltimaScript("scripts/npc/ultima_skill_checkUI.py", List.of("FE0402070000", "FE0404070000"));
         assertUltimaScript("scripts/npc/open_Eterion.py", List.of("FE0402070000", "FE040E070000"));
         assertUltimaScript("scripts/npc/q506229s.py", List.of("FE0402070000", "FE04BE060000"));

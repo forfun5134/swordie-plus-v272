@@ -73,6 +73,12 @@ public final class UltimaEvent {
         chr.write(FieldPacket.openUI(window));
     }
 
+    /** The Event List's report entry opens the Supply Report with it, as GMS does (q103101s opens 1794 and 1795). */
+    public static void openReport(Char chr) {
+        open(chr, REPORT);
+        chr.write(FieldPacket.openUI(SUPPLY));
+    }
+
     /** Re-sends the records the windows read, when they exist; a record the character never had is not created. */
     public static void sync(Char chr) {
         if (chr.getQuestManager() == null || chr.getScriptManager() == null) {
