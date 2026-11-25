@@ -218,10 +218,33 @@ public class Field {
         removeLifeType(life);
         getLifes().remove(life.getObjectId());
         getLifeToControllers().remove(life);
+        if (life instanceof net.swordie.ms.life.mob.Mob) {
+            noteMobLeft(id, System.currentTimeMillis());
+        }
 
         var future = getLifeSchedules().remove(life);
         EventManager.stopTimer(future);
         getLifeSchedules().remove(life);
+    }
+
+    /** How long a monster that left is remembered: its death animation, while the client may still move it. */
+    static final long MOB_LEFT_MEMORY_MS = 5000;
+    private final Map<Integer, Long> mobsLeft = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private void noteMobLeft(int objectId, long nowMs) {
+        if (mobsLeft.size() > 256) {
+            mobsLeft.values().removeIf(at -> nowMs - at > MOB_LEFT_MEMORY_MS);
+        }
+        mobsLeft.put(objectId, nowMs);
+    }
+
+    /**
+     * True for a monster that left this field a moment ago. The client keeps moving a monster while its death plays;
+     * answering those moves with another leave sent three MOB_LEAVE_FIELD per kill.
+     */
+    public boolean mobLeftRecently(int objectId, long nowMs) {
+        Long at = mobsLeft.get(objectId);
+        return at != null && nowMs - at <= MOB_LEFT_MEMORY_MS;
     }
 
     private void removeLifeType(Life life) {
