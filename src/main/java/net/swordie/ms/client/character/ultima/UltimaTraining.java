@@ -294,6 +294,7 @@ public final class UltimaTraining {
         }
         set(chr, CARD_RECORD, skill.cardKey(), String.valueOf(cards - 1));
         set(chr, CARD_RECORD, String.valueOf(slot), String.valueOf(level + 1));
+        syncSkillLevel(chr, slot, level + 1);
         chr.chatMessage(String.format("%s: level %d/%d. %d %s left.",
                 skill.name(), level + 1, MAX_LEVEL, cards - 1, skill.cardName()));
     }
@@ -324,6 +325,51 @@ public final class UltimaTraining {
     }
 
     /** Creates the records a fresh character lacks; a record that already exists is left as it is. */
+    /** The 17 cards are real skills: Etc.wz UIEvent.img skillData/2606UltimaSkill Skill/N -> id 80003441+N, and the
+     *  client builds each card's Train strip from them, so a character owning none draws no strip even with the
+     *  record. 80004164 is that table's baseSkill. */
+    private static final int BASE_SKILL = 80004164;
+    private static final int FIRST_TRAINED_SKILL = 80003441;
+
+    /** Creates or levels the base skill and the 17 card skills to match the record; no packet, for the login path. */
+    private static void grantSkills(Char chr) {
+        grantSkill(chr, BASE_SKILL, 1);
+        for (Skill skill : skills()) {
+            grantSkill(chr, FIRST_TRAINED_SKILL + skill.slot(), Math.max(1, level(chr, skill.slot())));
+        }
+    }
+
+    private static void grantSkill(Char chr, int skillId, int level) {
+        net.swordie.ms.client.character.skills.Skill existing = chr.getSkill(skillId);
+        if (existing != null) {
+            if (existing.getCurrentLevel() != level) {
+                existing.setCurrentLevel(level);
+            }
+            return;
+        }
+        net.swordie.ms.client.character.skills.Skill skill = net.swordie.ms.loaders.SkillData.getSkillDeepCopyById(skillId);
+        if (skill == null) {
+            return;
+        }
+        skill.setCurrentLevel(level);
+        chr.addSkill(skill, true);
+    }
+
+    /** Pushes one card skill's level to the client after a Train click. */
+    private static void syncSkillLevel(Char chr, int slot, int level) {
+        int target = Math.max(1, level);
+        net.swordie.ms.client.character.skills.Skill skill = chr.getSkill(FIRST_TRAINED_SKILL + slot);
+        if (skill == null) {
+            grantSkill(chr, FIRST_TRAINED_SKILL + slot, target);
+            skill = chr.getSkill(FIRST_TRAINED_SKILL + slot);
+            if (skill == null) {
+                return;
+            }
+        }
+        skill.setCurrentLevel(target);
+        chr.write(WvsContext.changeSkillRecordResult(skill));
+    }
+
     private static void ensure(Char chr) {
         if (chr.getQuestManager().getQuestById(KILL_RECORD) == null) {
             chr.getScriptManager().startQuestNoCheck(KILL_RECORD);
@@ -364,6 +410,7 @@ public final class UltimaTraining {
         if (isEmpty(key(chr, SPARE_RECORD, KEY_SPARE_SPECIAL))) {
             set(chr, SPARE_RECORD, KEY_SPARE_SPECIAL, "1");
         }
+        grantSkills(chr);
     }
 
     /** Wednesday 00:00 in the server's reset clock, as ChallengerPass and ItemBurningPlus reset. */

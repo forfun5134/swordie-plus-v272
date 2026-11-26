@@ -82,6 +82,7 @@ public class UltimaReportTest {
         account.setNxPrepaid(maplePoints);
         chr.setAccount(account);
         chr.setQuestManager(new QuestManager(chr));
+        chr.setSkills(new java.util.HashSet<>());
         // the report shows for characters that finished the story quest
         chr.getQuestManager().getQuests().put(UltimaEvent.STORY_QUEST,
                 new Quest(UltimaEvent.STORY_QUEST, QuestStatus.Completed));

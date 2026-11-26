@@ -176,7 +176,19 @@ public final class ShadowSupplies {
             // GMS's own state after a login is on; the capture's toggle only ever moves it between 1 and 0
             setIfChanged(chr, SKILL_RECORD, KEY_ENABLED, "1");
         }
+        // the HUD (window 1804) binds data/skillID 80004175 ("Shadow Supplies"); with no such skill the client has
+        // nothing to build the floating window from, which is why OPEN_UI 1804 drew nothing
+        if (chr.getSkill(SKILL) == null) {
+            var skill = net.swordie.ms.loaders.SkillData.getSkillDeepCopyById(SKILL);
+            if (skill != null) {
+                skill.setCurrentLevel(1);
+                chr.addSkill(skill, true);
+            }
+        }
     }
+
+    /** The event's own Beginner skill (Skill.wz 800041.img 80004175, bound by the HUD's data/skillID). */
+    private static final int SKILL = 80004175;
 
     private static boolean eligible(Char chr) {
         return chr != null && chr.getQuestManager() != null && chr.getScriptManager() != null

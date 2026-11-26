@@ -69,6 +69,7 @@ public class ShadowSuppliesTest {
         chr.getAvatarData().getCharacterStat().setName("Ultima");
         chr.getAvatarData().getCharacterStat().setLevel(200);
         chr.setQuestManager(new QuestManager(chr));
+        chr.setSkills(new java.util.HashSet<>());
         // the Shadow Supplies entry shows for characters that finished the story quest
         chr.getQuestManager().getQuests().put(UltimaEvent.STORY_QUEST,
                 new Quest(UltimaEvent.STORY_QUEST, QuestStatus.Completed));
