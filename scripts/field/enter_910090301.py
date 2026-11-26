@@ -31,8 +31,7 @@ def skip_tutorial():
         sm.setDEX(4)
         sm.setLUK(4)
         sm.setAP(4 + chr.getLevel() * 5)
-        sm.jobAdvance(301)
-        sm.addSP(5)
+        sm.jobAdvance(301)  # gives the 1st job's SP; after a story skip the character is already past it
         sm.warp(map_to_warp)
 
         sm.dispose()

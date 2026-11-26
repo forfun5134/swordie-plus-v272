@@ -60,6 +60,9 @@ public final class StorySkipModule {
 
     static final int TARGET_LEVEL = 30;
     static final int ZERO_TARGET_LEVEL = 120;
+    private static final int PARTEM_FIRST_FIELD = 910090301; // Partem Ruins Interior 1, the Pathfinder tutorial's start
+    private static final int PARTEM_LAST_FIELD = 910090314; // Karuppa Town
+    private static final int PARTEM_ABYSS_FIELD = 910090350; // Deathly Abyss
     private static final int DUAL_BLADE_SUB_JOB = 1;
     private static final int CANNONEER_SUB_JOB = 2;
     /** one a second: a welcome or Burning window can stay open a few minutes */
@@ -415,6 +418,10 @@ public final class StorySkipModule {
         }
         int job = chr.getJob();
         int subJob = chr.getSubJob();
+        Integer tutorialClass = classOfTutorialField(chr.getFieldID());
+        if (job == JobEnum.BEGINNER.getJobId() && tutorialClass != null) {
+            return tutorialClass; // a Pathfinder is still a beginner when its tutorial asks the skip
+        }
         IntPredicate confirm = finalJob -> confirmJob(sm, finalJob);
         if (isExplorerBeginner(job, subJob)) {
             return pickExplorerJob(() -> sm.sendAskStoryUI(UI + 2, STORY_UI_KEY, STORY_UI_TYPE),
@@ -431,6 +438,17 @@ public final class StorySkipModule {
         }
         List<Integer> finals = finalJobsFor(job, subJob);
         return finals.size() == 1 ? finals.get(0) : null;
+    }
+
+    /**
+     * The Pathfinder's tutorial (Partem, 910090301-910090314 and 910090350) runs as a beginner with no sub job, like an
+     * Explorer's, and makes it a Pathfinder (301) only after the skip is chosen.
+     *
+     * @return the last job of the class whose tutorial this field is in, or null when the field doesn't tell
+     */
+    static Integer classOfTutorialField(int fieldId) {
+        boolean partem = fieldId >= PARTEM_FIRST_FIELD && fieldId <= PARTEM_LAST_FIELD || fieldId == PARTEM_ABYSS_FIELD;
+        return partem ? JobEnum.PATHFINDER_4.getJobId() : null;
     }
 
     private static boolean isExplorerBeginner(int job, int subJob) {
