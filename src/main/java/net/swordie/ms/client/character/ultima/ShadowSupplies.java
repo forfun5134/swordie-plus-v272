@@ -1,10 +1,18 @@
 package net.swordie.ms.client.character.ultima;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.CharState;
 import net.swordie.ms.client.character.SwordieCoinRewards;
+import net.swordie.ms.client.character.skills.Option;
+import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
+import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.model.MessagePacket;
+import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.loaders.MobData;
+import net.swordie.ms.util.Position;
+import net.swordie.ms.world.field.Field;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,16 +37,23 @@ import java.util.Map;
  *       {@code lastActDate}, {@code firstDayCnt}, {@code todayActCnt}) belong to the skill, not to this window.</li>
  * </ul>
  *
+ * <p><b>The window itself is never opened by a packet.</b> In the whole 2026-11-26 session (12:45:40-12:58:36, with
+ * the gauge running 107 -> 500) GMS sends no {@code OPEN_UI} or {@code CLOSE_UI} for 1804. What it does send is the
+ * event skill as a temporary stat: {@code TEMPORARY_STAT_SET} at 12:45:45.147, three seconds after {@code SET_FIELD},
+ * with skill {@code 80004175} in the Indie entry at client index 82 (the window's {@code data/skillID}). The client
+ * builds the floating HUD from that stat and closes it on a field change ({@code fieldMoveClose 1}), which is why it
+ * only shows while hunting and never needs an open packet. A forced {@code OPEN_UI 1804} sent during the field load is
+ * dropped by the client; sent later it shows the window in town too, so this class does not send one at all.
+ *
  * <p>Clicking {@code button:on} (id 1301, drawn while canFever is 1) turns the skill off and {@code button:off} (id
  * 1302, drawn while it is 0) turns it on; each click writes canFever and sends the line GMS sent in the same burst
  * (12:49:54.941 and 12:50:00.940): "The Shadow Supplies skill has been disabled." / "The Shadow Supplies skill has been
  * enabled."
  *
- * <p>With the skill on, every near-level monster killed increments {@code mobCnt}; at 500 the gauge resets to 0 and one
- * available supply is spent ({@code feverCnt 49 -> 48} in the same 12:49:39.232 packet, then {@code mobCnt=0}).
- * <b>A full gauge summons a Shadowdealers' Box in GMS; the box is not modelled here, so nothing is summoned.</b> The
- * record's daily grant (10 a day, up to 50) is not modelled either: a fresh record starts at the window's 50, which is
- * what the old script assumed when the counter was missing.
+ * <p>With the skill on, every near-level monster killed increments {@code mobCnt}. At 500 GMS writes {@code FL=0}
+ * (12:49:32.603), then spends one supply, resets the gauge and summons a Shadowdealers' Box (template 9834787,
+ * {@code MOB_ENTER_FIELD} at 12:49:39.232, {@code feverCnt 49 -> 48}). Kills while the box is up do not count toward
+ * the next gauge; killing the box itself is what ends that wave.
  */
 public final class ShadowSupplies {
 
@@ -57,6 +72,8 @@ public final class ShadowSupplies {
     private static final String KEY_SUPPLIES = "feverCnt";
     private static final String KEY_GAUGE = "mobCnt";
     private static final String KEY_ENABLED = "canFever";
+    /** Written as 0 when the gauge reaches 500 (capture 12:49:32.603, {@code feverCnt=49;FL=0;...;mobCnt=500}). */
+    private static final String KEY_FULL_FLAG = "FL";
 
     /** The window's own "/50" (label:1 and the tooltip's "Up to 50 per character"). */
     public static final int MAX_SUPPLIES = 50;
@@ -64,6 +81,30 @@ public final class ShadowSupplies {
     static final int GAUGE = 500;
     /** The same near-level band as the neighbouring Operation Ultima modules. */
     private static final int NEAR_LEVEL = 20;
+
+    /** The event skill the HUD is drawn from (Skill.wz 800041.img, the window's {@code data/skillID}). */
+    private static final int SKILL = 80004175;
+    /**
+     * The stat that carries the skill: GMS's 12:45:45.147 packet has mask bit 82 and an Indie entry at index 82 whose
+     * option is {@code rOption 80004175, nOption 1}, with indie values {1=2, 2=feverCnt, 3=0}. resources/
+     * v271-cts-local.tsv maps client index 82 to IndiePartyDrop, so that is the stat to send.
+     */
+    private static final CharacterTemporaryStat HUD_STAT = CharacterTemporaryStat.IndiePartyDrop;
+
+    /** The box GMS summons at a full gauge (String.wz "Shadowdealers' Box"). */
+    static final int BOX = 9834787;
+    /** How long the box stays in the field before it leaves on its own. */
+    private static final long BOX_LIFETIME_MS = 30_000;
+    /** The map is still loading while Field.addChar runs; GMS sends the skill stat about three seconds after SET_FIELD. */
+    private static final long FIELD_LOAD_MS = 1_200;
+
+    private static final CharState.Key<Boolean> BOX_UP = CharState.key();
+    private static final CharState.Key<Mob> BOX_MOB = CharState.key();
+
+    /** The wave's state key, exposed so a test can see that a box is up without needing the mob's data. */
+    static CharState.Key<Boolean> boxUpKey() {
+        return BOX_UP;
+    }
 
     /** Event List 4/5 (Shadow Supplies), whose period is its own: 202611110000..202612152359. */
     private static final int EVENT_CATEGORY = 4;
@@ -105,15 +146,28 @@ public final class ShadowSupplies {
 
     /**
      * A monster died: every near-level character the kill is credited to fills their own gauge while their skill is on
-     * and they still have supplies. A full gauge spends one supply and starts the next gauge; the box is not modelled.
+     * and they still have supplies. The kill that reaches 500 spawns a Shadowdealers' Box; the box's own death ends the
+     * wave and is not counted.
      */
     public static void onMobKilled(Mob mob) {
         if (mob == null || mob.getField() == null) {
             return;
         }
         List<Char> credited = SwordieCoinRewards.creditedInField(mob);
+        if (mob.getTemplateId() == BOX) {
+            // the box is the wave: its death frees the gauge for the next one, and the box itself never fills it
+            for (Char chr : credited) {
+                chr.getSession().remove(BOX_UP);
+                chr.getSession().remove(BOX_MOB);
+            }
+            return;
+        }
         for (Char chr : credited) {
             if (!eligible(chr) || Math.abs(chr.getLevel() - mob.getLevel()) > NEAR_LEVEL || !enabled(chr)) {
+                continue;
+            }
+            if (chr.getSession().has(BOX_UP)) {
+                // an active box takes the field: kills do not fill the next gauge until it is gone
                 continue;
             }
             int supplies = supplies(chr);
@@ -122,14 +176,51 @@ public final class ShadowSupplies {
             }
             int gauge = gauge(chr) + 1;
             if (gauge >= GAUGE) {
-                // the capture's order: feverCnt 49 -> 48 while mobCnt is still 500, then mobCnt -> 0
-                setIfChanged(chr, SUPPLY_RECORD, KEY_SUPPLIES, String.valueOf(supplies - 1));
-                setIfChanged(chr, SUPPLY_RECORD, KEY_GAUGE, "0");
-                // nothing is summoned: GMS drops a Shadowdealers' Box here and this server does not model it
+                // the capture's order: mobCnt -> 500 with FL=0, then the box, then feverCnt-1 and mobCnt=0
+                setIfChanged(chr, SUPPLY_RECORD, KEY_GAUGE, String.valueOf(GAUGE));
+                setIfChanged(chr, SUPPLY_RECORD, KEY_FULL_FLAG, "0");
+                spawnBox(chr);
             } else {
                 setIfChanged(chr, SUPPLY_RECORD, KEY_GAUGE, String.valueOf(gauge));
             }
         }
+    }
+
+    /**
+     * Spends the full gauge's supply and summons the Shadowdealers' Box at the character.
+     * GMS waits for the gauge-full effect first (12:49:32.603 -> 12:49:39.232); the effect packets are not sent here,
+     * so the box follows the last gauge write directly.
+     */
+    static void spawnBox(Char chr) {
+        if (chr == null || chr.getField() == null || chr.getSession().has(BOX_UP)) {
+            return;
+        }
+        chr.getSession().put(BOX_UP, true);
+        setIfChanged(chr, SUPPLY_RECORD, KEY_SUPPLIES, String.valueOf(Math.max(0, supplies(chr) - 1)));
+        setIfChanged(chr, SUPPLY_RECORD, KEY_GAUGE, "0");
+        Mob box = null;
+        if (MobData.getMobInfoById(BOX) != null) {
+            Position pos = chr.getPosition();
+            box = chr.getField().spawnMob(BOX, pos.getX(), pos.getY(), false, 1);
+        }
+        if (box != null) {
+            chr.getSession().put(BOX_MOB, box);
+        }
+        Mob spawned = box;
+        EventManager.addEvent(() -> expireBox(chr, spawned), BOX_LIFETIME_MS);
+    }
+
+    /** Takes the box out of the field when nobody killed it in time, freeing the gauge. */
+    private static void expireBox(Char chr, Mob box) {
+        if (box != null && box.getField() != null) {
+            if (box.isAlive()) {
+                box.getField().removeLife(box);
+            }
+            if (chr.getSession().get(BOX_MOB) == box) {
+                chr.getSession().remove(BOX_MOB);
+            }
+        }
+        chr.getSession().remove(BOX_UP);
     }
 
     /** Creates the keys a fresh character lacks and re-sends both records at login and on a channel change. */
@@ -140,35 +231,77 @@ public final class ShadowSupplies {
         ensure(chr);
         resend(chr, SUPPLY_RECORD);
         resend(chr, SKILL_RECORD);
-    }
-
-    /** Pushes the HUD's own skill (80004175) to the client; the window asks for it when it opens. */
-    public static void sendSkill(Char chr) {
-        var skill = chr.getSkill(SKILL);
-        if (skill != null) {
-            chr.write(WvsContext.changeSkillRecordResult(skill));
+        // GMS never sends 80004175 as a skill record (no CHANGE_SKILL_RECORD_RESULT carries it); it is only a stat.
+        // Drop a grant left by the first build so the client stops seeing it in the skill list.
+        if (chr.getSkill(SKILL) != null) {
+            chr.removeSkillAndSendPacket(SKILL);
         }
     }
 
     /**
-     * The HUD belongs to hunting maps: GMS shows it in a field with enemies near your level and closes it elsewhere
-     * (UIMake 1804 marks the window fieldMoveClose 1). Called on every field enter, so it also stops following the
-     * character into town when the client keeps a docked window open.
+     * The HUD belongs to hunting maps. GMS sends the skill stat as part of entering a field (12:45:45.147, three
+     * seconds after SET_FIELD); the client then draws window 1804 and closes it on the next field change. In a field
+     * without near-level monsters the stat is removed instead, so the window cannot follow the character into town.
+     *
+     * <p>Called from {@code Field.addChar}, while the client is still loading the map, so the packet goes out a moment
+     * later; a warp that already happened is detected and skipped.
      */
     public static void onFieldEnter(Char chr) {
-        if (!eligible(chr)) {
+        if (chr == null) {
             return;
         }
-        if (huntingField(chr)) {
-            chr.write(net.swordie.ms.connection.packet.field.FieldPacket.openUI(WINDOW));
-            sendSkill(chr);
-        } else {
-            chr.write(net.swordie.ms.connection.packet.field.FieldPacket.closeUI(WINDOW));
+        if (!eligible(chr)) {
+            removeStat(chr);
+            return;
         }
+        Field field = chr.getField();
+        if (field == null) {
+            return;
+        }
+        EventManager.addEvent(() -> {
+            if (chr.getClient() == null || chr.getField() != field) {
+                return;
+            }
+            if (huntingField(chr)) {
+                applyStat(chr);
+            } else {
+                removeStat(chr);
+            }
+        }, FIELD_LOAD_MS);
+    }
+
+    /** Sends the event skill as the temporary stat the HUD is built from; a stat already up is left alone. */
+    static void applyStat(Char chr) {
+        if (chr == null || chr.getTemporaryStatManager() == null) {
+            return;
+        }
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        if (tsm.hasStat(HUD_STAT)) {
+            return;
+        }
+        Option option = new Option(1, SKILL, 0);
+        option.indieValues.put(1, 2);
+        option.indieValues.put(2, supplies(chr));
+        option.indieValues.put(3, 0);
+        tsm.putCharacterStatValue(HUD_STAT, option);
+        tsm.sendSetStatPacket();
+    }
+
+    /** Takes the HUD's skill stat away, which closes the window in fields where it does not belong. */
+    static void removeStat(Char chr) {
+        if (chr == null || chr.getTemporaryStatManager() == null) {
+            return;
+        }
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        if (!tsm.hasStat(HUD_STAT)) {
+            return;
+        }
+        tsm.removeStat(HUD_STAT);
+        tsm.sendResetStatPacket();
     }
 
     private static boolean huntingField(Char chr) {
-        var field = chr.getField();
+        Field field = chr.getField();
         if (field == null) {
             return false;
         }
@@ -181,7 +314,8 @@ public final class ShadowSupplies {
     }
 
     /** @return the supplies still available, as label:0 reads them */
-    public static int supplies(Char chr) {        return intValue(chr, SUPPLY_RECORD, KEY_SUPPLIES);
+    public static int supplies(Char chr) {
+        return intValue(chr, SUPPLY_RECORD, KEY_SUPPLIES);
     }
 
     /** @return the gauge toward the next box, 0..500, as gaugeBar:0 reads it */
@@ -196,7 +330,7 @@ public final class ShadowSupplies {
 
     /**
      * Creates the keys a fresh record lacks; a key that already exists is left alone, so the record's other values
-     * (OnOff, chargeBef, lastDate, the skill record's incExp and dates) survive every write.
+     * (OnOff, chargeBef, lastDate, FL, the skill record's incExp and dates) survive every write.
      */
     private static void ensure(Char chr) {
         Map<String, String> supplies = new LinkedHashMap<>();
@@ -213,19 +347,7 @@ public final class ShadowSupplies {
             // GMS's own state after a login is on; the capture's toggle only ever moves it between 1 and 0
             setIfChanged(chr, SKILL_RECORD, KEY_ENABLED, "1");
         }
-        // the HUD (window 1804) binds data/skillID 80004175 ("Shadow Supplies"); with no such skill the client has
-        // nothing to build the floating window from, which is why OPEN_UI 1804 drew nothing
-        if (chr.getSkill(SKILL) == null) {
-            var skill = net.swordie.ms.loaders.SkillData.getSkillDeepCopyById(SKILL);
-            if (skill != null) {
-                skill.setCurrentLevel(1);
-                chr.addSkill(skill, true);
-            }
-        }
     }
-
-    /** The event's own Beginner skill (Skill.wz 800041.img 80004175, bound by the HUD's data/skillID). */
-    private static final int SKILL = 80004175;
 
     private static boolean eligible(Char chr) {
         return chr != null && chr.getQuestManager() != null && chr.getScriptManager() != null

@@ -173,6 +173,52 @@ public class ShadowSuppliesTest {
     }
 
     @Test
+    public void aFullGaugeMarksItselfAndSummonsTheBox() {
+        Char chr = player();
+        set(chr, SUPPLY, "mobCnt", String.valueOf(ShadowSupplies.GAUGE - 1));
+
+        kill(chr, 1);
+
+        // the capture's 12:49:32.603 write: FL=0 while mobCnt is still 500
+        assertEquals("0", text(chr, SUPPLY, "FL"));
+        assertTrue(chr.getSession().has(ShadowSupplies.boxUpKey()));
+    }
+
+    @Test
+    public void killsDoNotFillTheGaugeWhileTheBoxIsUp() {
+        Char chr = player();
+        set(chr, SUPPLY, "mobCnt", String.valueOf(ShadowSupplies.GAUGE - 1));
+
+        kill(chr, 1);   // fills the gauge, summons the box, spends one supply
+        kill(chr, 5);   // swallowed by the box
+
+        assertEquals(ShadowSupplies.MAX_SUPPLIES - 1, ShadowSupplies.supplies(chr));
+        assertEquals(0, ShadowSupplies.gauge(chr));
+    }
+
+    @Test
+    public void theBoxesOwnDeathFreesTheGaugeAndIsNotCounted() {
+        Char chr = player();
+        set(chr, SUPPLY, "mobCnt", String.valueOf(ShadowSupplies.GAUGE - 1));
+        kill(chr, 1);
+
+        Mob box = mock(Mob.class);
+        when(box.getField()).thenReturn(field);
+        when(box.getTemplateId()).thenReturn(ShadowSupplies.BOX);
+        Map<Char, Long> damage = new ConcurrentHashMap<>();
+        damage.put(chr, 1_000L);
+        when(box.getDamageDone()).thenReturn(damage);
+        ShadowSupplies.onMobKilled(box);
+
+        assertFalse(chr.getSession().has(ShadowSupplies.boxUpKey()));
+        assertEquals(0, ShadowSupplies.gauge(chr));
+
+        // the next kill fills the new gauge
+        kill(chr, 1);
+        assertEquals(1, ShadowSupplies.gauge(chr));
+    }
+
+    @Test
     public void aKillWhileTheSkillIsOffDoesNotCount() {
         Char chr = player();
         ShadowSupplies.onButton(chr, WINDOW, ShadowSupplies.BUTTON_ON);
@@ -201,9 +247,9 @@ public class ShadowSuppliesTest {
 
         kill(chr, 6);
 
-        // two kills reach 500 and spend one supply; the other four fill the next gauge
+        // two kills reach 500 and summon the box (spending one supply); the four after it are swallowed by the box
         assertEquals(ShadowSupplies.MAX_SUPPLIES - 1, ShadowSupplies.supplies(chr));
-        assertEquals(4, ShadowSupplies.gauge(chr));
+        assertEquals(0, ShadowSupplies.gauge(chr));
     }
 
     @Test

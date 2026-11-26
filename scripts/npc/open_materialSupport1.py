@@ -1,12 +1,9 @@
-# Operation Ultima (Event List 4/5, Shadow Supplies): participating opens the floating HUD and then runs Gen's dialog.
-# Opening it before the dialog matters: the client ignores an OPEN_UI sent while a script window is up.
-from net.swordie.ms.client.character.ultima import UltimaEvent
+# Operation Ultima (Event List 4/5, Shadow Supplies): Gen's dialog. The floating HUD is not opened here: the client
+# builds it from the event skill's temporary stat, which ShadowSupplies.onFieldEnter sends in hunting fields.
 from net.swordie.ms.client.character.ultima import ShadowSupplies
 
 Gen = 9063988
 MAX_DROPS = 50
-
-UltimaEvent.open(chr, 1804)
 
 sm.setSpeakerType(3)
 sm.setInnerOverrideSpeakerTemplateID(Gen)
