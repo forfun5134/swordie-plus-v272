@@ -99,8 +99,10 @@ public final class UltimaReport {
     /** The stored-coupon NPC: its dialog is npc_9063969.py (capture 2026-11-22 21:47:57, npc=9063969). */
     static final int COUPON_NPC = 9063969;
     private static final String COUPON_SCRIPT = "npc_9063969";
-    /** 1794's story button (2008, archiveArea/button:story); the story itself is not scripted yet. */
+    /** 1794's story button (2008, archiveArea/button:story); Aliene's prompt, as GMS shows it. */
     private static final int BUTTON_STORY = 2008;
+    /** Aliene, the story NPC the prompt comes from (quest 103141's start NPC). */
+    static final int STORY_NPC = 9064009;
 
     /** "3x EXP Coupon (30 min)" and "4x EXP Coupon (30 min)": the item the coupon dialog grants, and the trade's. */
     public static final int EXP_COUPON_3X = 2450163;
@@ -158,8 +160,8 @@ public final class UltimaReport {
                 case BUTTON_MESO_SHOP -> chr.getScriptManager().startScript(MESO_SHOP_NPC, "npc_9063977",
                         ScriptType.Npc);
                 case BUTTON_STORY -> {
-                    // "Enter Ultimapolis" opens the story, which is not scripted yet; 450001005 is Lakeshore, not it
-                    chr.chatMessage("The Ultimapolis story is not scripted yet.");
+                    // "Enter Ultimapolis": Aliene's prompt in GMS; the Chapter 1 story itself is not scripted yet
+                    chr.getScriptManager().startScript(STORY_NPC, "ultimaStory_prompt", ScriptType.Npc);
                 }
                 default -> {
                 }

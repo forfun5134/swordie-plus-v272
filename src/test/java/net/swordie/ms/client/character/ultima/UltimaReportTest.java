@@ -455,12 +455,14 @@ public class UltimaReportTest {
     }
 
     @Test
-    public void theStoryButtonDoesNotWarpAnywhere() {
+    public void theStoryButtonRunsAlienesPrompt() {
         Char chr = org.mockito.Mockito.mock(Char.class);
+        net.swordie.ms.scripts.ScriptManagerImpl sm = org.mockito.Mockito.mock(net.swordie.ms.scripts.ScriptManagerImpl.class);
+        org.mockito.Mockito.when(chr.getScriptManager()).thenReturn(sm);
 
         UltimaReport.onButton(chr, UltimaEvent.REPORT, 2008);
 
-        verify(chr).chatMessage(org.mockito.ArgumentMatchers.contains("not scripted yet"));
+        verify(sm).startScript(UltimaReport.STORY_NPC, "ultimaStory_prompt", net.swordie.ms.scripts.ScriptType.Npc);
         verify(chr, never()).warp(anyInt());
     }
 

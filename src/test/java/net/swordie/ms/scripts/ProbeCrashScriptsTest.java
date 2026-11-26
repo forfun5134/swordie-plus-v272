@@ -142,15 +142,23 @@ public class ProbeCrashScriptsTest {
     }
 
     @Test
-    public void operationUltimaFobScriptWarpsOnlyWhenNotThere() {
+    public void operationUltimaFobScriptAsksThenWarps() {
         Char chr = mock(Char.class);
-        assertUltimaScript(mock(ScriptManagerImpl.class), chr, "scripts/npc/pt_in_993299900.py");
+        ScriptManagerImpl yes = mock(ScriptManagerImpl.class);
+        when(yes.sendAskYesNo(anyString())).thenReturn(true);
+        assertUltimaScript(yes, chr, "scripts/npc/pt_in_993299900.py");
+        verify(yes).sendAskYesNo("Do you want to go to the forward operating base now?");
         verify(chr).warp(993299900);
-        verify(chr, never()).chatMessage(anyString());
+
+        Char declined = mock(Char.class);
+        ScriptManagerImpl no = mock(ScriptManagerImpl.class);
+        when(no.sendAskYesNo(anyString())).thenReturn(false);
+        assertUltimaScript(no, declined, "scripts/npc/pt_in_993299900.py");
+        verify(declined, never()).warp(anyInt());
 
         Char there = mock(Char.class);
         when(there.getFieldID()).thenReturn(993299900);
-        assertUltimaScript(mock(ScriptManagerImpl.class), there, "scripts/npc/pt_in_993299900.py");
+        assertUltimaScript(yes, there, "scripts/npc/pt_in_993299900.py");
         verify(there).chatMessage("You're already at the forward operating base.");
         verify(there, never()).warp(anyInt());
     }
