@@ -99,9 +99,8 @@ public final class UltimaReport {
     /** The stored-coupon NPC: its dialog is npc_9063969.py (capture 2026-11-22 21:47:57, npc=9063969). */
     static final int COUPON_NPC = 9063969;
     private static final String COUPON_SCRIPT = "npc_9063969";
-    /** 1794's story button (2008, archiveArea/button:story): the Ultimapolis story map, 103101's own rMap. */
+    /** 1794's story button (2008, archiveArea/button:story); the story itself is not scripted yet. */
     private static final int BUTTON_STORY = 2008;
-    public static final int STORY_MAP = 450001005;
 
     /** "3x EXP Coupon (30 min)" and "4x EXP Coupon (30 min)": the item the coupon dialog grants, and the trade's. */
     public static final int EXP_COUPON_3X = 2450163;
@@ -159,12 +158,8 @@ public final class UltimaReport {
                 case BUTTON_MESO_SHOP -> chr.getScriptManager().startScript(MESO_SHOP_NPC, "npc_9063977",
                         ScriptType.Npc);
                 case BUTTON_STORY -> {
-                    // "Enter Ultimapolis" (archiveArea/button:story): the story map the quest record remembers
-                    if (chr.getFieldID() == STORY_MAP) {
-                        chr.chatMessage("You're already in Ultimapolis.");
-                    } else {
-                        chr.warp(STORY_MAP);
-                    }
+                    // "Enter Ultimapolis" opens the story, which is not scripted yet; 450001005 is Lakeshore, not it
+                    chr.chatMessage("The Ultimapolis story is not scripted yet.");
                 }
                 default -> {
                 }

@@ -455,13 +455,13 @@ public class UltimaReportTest {
     }
 
     @Test
-    public void theStoryButtonGoesToUltimapolis() {
+    public void theStoryButtonDoesNotWarpAnywhere() {
         Char chr = org.mockito.Mockito.mock(Char.class);
-        org.mockito.Mockito.when(chr.getFieldID()).thenReturn(100000000);
 
         UltimaReport.onButton(chr, UltimaEvent.REPORT, 2008);
 
-        verify(chr).warp(UltimaReport.STORY_MAP);
+        verify(chr).chatMessage(org.mockito.ArgumentMatchers.contains("not scripted yet"));
+        verify(chr, never()).warp(anyInt());
     }
 
     /**

@@ -14,7 +14,7 @@ action = None
 
 if pending == "supplyPass":
     if sm.sendAskYesNo("Each use of a Supply Pass costs #b3,000 Maple Points#k.\r\n\r\n"
-                       "Use one for #ceach missed completion# in the #clast week#?"):
+                       "Use one for each missed completion in the last week?"):
         refusal = UltimaReport.useSupplyPass(chr)
         if refusal is None:
             sm.sendSayOkay("The Supply Pass counted one missed check-in.")
@@ -23,7 +23,7 @@ if pending == "supplyPass":
     sm.dispose()
 elif pending == "defencePass":
     if sm.sendAskYesNo("Each use of a Defence Pass costs #b3,000 Maple Points#k.\r\n\r\n"
-                       "Use one for #ceach missed completion# in the #clast week#?"):
+                       "Use one for each missed completion in the last week?"):
         refusal = UltimaReport.useDefencePass(chr)
         if refusal is None:
             sm.sendSayOkay("The Defence Pass counted one missed completion: #b2,000#k Defence Mission kills.")
@@ -35,6 +35,11 @@ else:
     if stored < 1:
         sm.sendSayOkay("You have no 3x EXP Coupons stored.")
         sm.dispose()
+    elif stored >= UltimaReport.TRADE_COUPONS and sm.sendAskYesNo(
+            "You can trade #b" + str(UltimaReport.TRADE_COUPONS) + " of the stored #b#i2450163:# #t2450163:##k"
+            " for #b#i2450198:# #t2450198:##k.\r\n\r\nWould you like to trade them now?"):
+        sm.sendSayOkay(UltimaReport.tradeCoupons(chr))
+        sm.dispose()
     else:
         count = sm.sendAskNumber("\r\nCurrent 3x EXP Coupon(s): #e" + str(stored) + "#n\r\n\r\n"
                                  "How many of the following would you like to claim? #b#i2450163:# #t2450163:##k\r\n"
@@ -45,9 +50,4 @@ else:
             if sm.sendAskYesNo("Would you like to claim the supplies now?\r\n\r\n"
                                "#b#e#i2450163:# #t2450163:# #rx" + str(count) + "#n#k"):
                 sm.sendSayOkay(UltimaReport.claimCoupons(chr, count))
-        left = UltimaReport.coupons(chr)
-        if left >= UltimaReport.TRADE_COUPONS:
-            if sm.sendAskYesNo("Would you like to trade " + str(UltimaReport.TRADE_COUPONS) + " of the stored "
-                               "3x EXP Coupons for #b#i2450198:# #t2450198:##k?"):
-                sm.sendSayOkay(UltimaReport.tradeCoupons(chr))
         sm.dispose()
