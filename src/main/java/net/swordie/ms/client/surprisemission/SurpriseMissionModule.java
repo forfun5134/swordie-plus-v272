@@ -82,7 +82,8 @@ public class SurpriseMissionModule {
         var quest = mission.getCurrentSurpriseMission();
         var info = mission.getSurpriseMissionInfo();
 
-        chr.write(WvsContext.message(MessagePacket.setCurrentTime(FileTime.currentTime())));
+        // No SET_CURRENT_TIME (MESSAGE type 50) first: the v272 client crashes on it (Error 38, "Data: 32 00 00"), and it
+        // only ever carried an empty string. The mission's start time is already in the info record's QET.
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(info)));
         chr.getQuestManager().addQuest(quest);
