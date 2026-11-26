@@ -1,8 +1,14 @@
 package net.swordie.ms.client.character.ultima;
 
+import net.swordie.ms.ServerConstants;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.handlers.header.OutHeader;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -44,6 +50,10 @@ public final class UltimaRewardTable {
 
     /** Section id and node shape of the reward block, as GMS writes them (capture offset 0x211 onward). */
     static final int REWARD_SECTION = 3;
+    /** The captured 693 packet, stored under resources/ultima; GMS sends the same bytes to every client. */
+    private static final String CAPTURED_FILE = "dailydata-693.bin";
+    private static final Logger log = LogManager.getLogger(UltimaRewardTable.class);
+    private static volatile byte[] captured;
     /** Both reward tables are USE-tab items; the client draws the icon only, the claim grants the item. */
     static final int REWARD_INVENTORY = 2;
     /** The reward rows' expireDate and the section's validDate/endTime: the event's item expiry, from the capture. */
@@ -52,12 +62,34 @@ public final class UltimaRewardTable {
     private UltimaRewardTable() {
     }
 
-    /** The packet GMS sends at channel entry. */
+    /** The packet GMS sends at channel entry: the captured tree, byte for byte. */
     public static OutPacket table() {
         OutPacket outPacket = new OutPacket(OutHeader.ULTIMA_DAILY_ATTEND_TABLE);
-        outPacket.encodeInt(REWARD_SECTION);
-        rewardSection().write(outPacket);
+        outPacket.encodeArr(captured());
         return outPacket;
+    }
+
+    /** The captured packet, whose header section the client parses before the reward tables (a lone section crashed it). */
+    private static byte[] captured() {
+        byte[] bytes = captured;
+        if (bytes == null) {
+            try {
+                bytes = Files.readAllBytes(Path.of(ServerConstants.RESOURCES_DIR, "ultima", CAPTURED_FILE));
+            } catch (IOException e) {
+                log.error("Could not read " + CAPTURED_FILE + "; the Ultima reward slots will not draw", e);
+                bytes = new byte[0];
+            }
+            captured = bytes;
+        }
+        return bytes;
+    }
+
+    /** Section 3 as our tables write it; the golden test proves it still equals the capture's own reward section. */
+    static byte[] rewardSectionBytes() {
+        OutPacket section = new OutPacket(OutHeader.ULTIMA_DAILY_ATTEND_TABLE);
+        section.encodeInt(REWARD_SECTION);
+        rewardSection().write(section);
+        return section.getData();
     }
 
     /** Section 3's root: the two reward tables and the date the client checks them against. */
@@ -75,8 +107,16 @@ public final class UltimaRewardTable {
         for (UltimaReport.Supply supply : UltimaReport.supplies()) {
             rows.table(String.valueOf(supply.level()), row(supply.count(), supply.item()));
         }
+        // the capture carries 62 rows; 61 and 62 are past the ladder's 60 steps, and GMS sends them all the same, so
+        // they are kept to keep the packet identical to the one the client already accepts
+        rows.table("61", row(1, UNUSED_61_ITEM));
+        rows.table("62", row(1, UNUSED_62_ITEM));
         return rows;
     }
+
+    /** The capture's rows 61 and 62 (2831239 x1 and 2049793 x1), which no ladder step reaches. */
+    private static final int UNUSED_61_ITEM = 2831239;
+    private static final int UNUSED_62_ITEM = 2049793;
 
     /** item2/<tier>: the Archive's six slots, from the same table the archive's claims pay out. */
     static Node archiveRows() {

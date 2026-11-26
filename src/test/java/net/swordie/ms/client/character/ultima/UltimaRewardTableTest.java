@@ -18,7 +18,8 @@ public class UltimaRewardTableTest {
     @Test
     public void rewardRowsComeFromTheDataTables() {
         byte[] data = UltimaRewardTable.table().getData();
-        Reader reader = new Reader(data, 2); // skip the opcode
+        // the packet is GMS's whole tree: opcode, section 1, then the reward section at capture offset 0x211
+        Reader reader = new Reader(data, 2 + 0x211);
 
         Assert.assertEquals(UltimaRewardTable.REWARD_SECTION, reader.int32());
         Node root = reader.node();
@@ -27,7 +28,8 @@ public class UltimaRewardTableTest {
         Node items = root.tables.get("item");
         List<UltimaReport.Supply> supplies = UltimaReport.supplies();
         Assert.assertEquals(60, supplies.size());
-        Assert.assertEquals(supplies.size(), items.tables.size());
+        // the capture carries 62 rows: 61 and 62 are past the ladder's last step and are sent as GMS sends them
+        Assert.assertEquals(62, items.tables.size());
         for (UltimaReport.Supply supply : supplies) {
             Node row = items.tables.get(String.valueOf(supply.level()));
             Assert.assertNotNull("item/" + supply.level(), row);

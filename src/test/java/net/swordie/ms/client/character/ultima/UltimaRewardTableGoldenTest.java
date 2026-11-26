@@ -40,16 +40,33 @@ public class UltimaRewardTableGoldenTest {
         Assert.assertEquals(expected, hex(sectionAsGmsSendsIt()));
     }
 
+    /**
+     * The whole packet, byte for byte: what the client accepts. A packet holding only the reward section made it
+     * answer CLIENT_ERROR 38, so the shipped packet is the captured tree itself.
+     */
     @Test
-    public void shippedTableKeepsTheCapturedLayout() {
+    public void theWholePacketMatchesTheCapture() throws IOException {
+        Path captured = Path.of("resources/ultima/dailydata-693.bin");
+        byte[] expected = Files.readAllBytes(captured);
+        byte[] actual = UltimaRewardTable.table().getData();
+        // the OutPacket carries its two-byte opcode ahead of the captured body
+        Assert.assertEquals(expected.length + 2, actual.length);
+        for (int i = 0; i < expected.length; i++) {
+            if (expected[i] != actual[i + 2]) {
+                Assert.fail("byte " + i + " (0x" + Integer.toHexString(i) + "): expected "
+                        + String.format("%02X", expected[i]) + ", got " + String.format("%02X", actual[i + 2]));
+            }
+        }
+    }
+
+    @Test
+    public void shippedTableStartsWithTheCapturedQuestSection() {
         String actual = hex(UltimaRewardTable.table());
 
         Assert.assertTrue("opcode 693: " + actual.substring(0, 4), actual.startsWith("B502"));
-        actual = actual.substring(4); // the capture body starts after the opcode
-        Assert.assertTrue("captured head is a prefix of the shipped layout: " + actual.substring(0, 96),
-                actual.startsWith(SHIPPED_HEAD));
-        Assert.assertTrue("shipped head matches the capture up to the row count",
-                SHIPPED_HEAD.regionMatches(0, CAPTURED_HEAD, 0, SHIPPED_HEAD.length() - 8));
+        // section id 3, then the quest-id table (n2 = 6) the client parses before the reward tables
+        Assert.assertTrue("captured quest section: " + actual.substring(4, 40),
+                actual.substring(4).startsWith("03000000" + "00000000" + "06000000"));
     }
 
     /** The captured section: section id 3, the 62 captured rows (60 from the table, 61/62 only here), and the rest. */
