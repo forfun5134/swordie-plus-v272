@@ -9,7 +9,18 @@ YUN_HAO = 9401286
 YUN_JING = 9401285
 THOSE_WHO_LEAVE_THOSE_WHO_START_AGAIN = 65948
 QUEST_65999 = 65999
+sm.lockInGameUI(True, False)  # direction mode first, or the client never answers the delays (black screen)
 sm.blind(True, 255, 0, 0, 0, 0)
+# the map places no NPCs. Ground: y -72 from -917 to -149; Mo Xuan spawns at -822 and walks right 100, then 230.
+# Xiao Xiao and Feng meet him first; the three survivors wait further on. All face left, toward him.
+GROUND = -72
+xiao_xiao = sm.sendNpcController(XIAO_XIAO, -640, GROUND, True)
+feng = sm.sendNpcController(FENG, -700, GROUND, True)
+disciple = sm.sendNpcController(XUANSHAN_DISCIPLE, -390, GROUND, True)
+yun_hao = sm.sendNpcController(YUN_HAO, -320, GROUND, True)
+yun_jing = sm.sendNpcController(YUN_JING, -250, GROUND, True)
+for npc in (xiao_xiao, feng, disciple, yun_hao, yun_jing):
+    sm.showNpcSpecialActionByObjectId(npc, "summon", 0)
 sm.sendDelay(1200)
 sm.blind(False, 0, 0, 0, 0, 1000)
 sm.sendDelay(1400)
@@ -39,6 +50,7 @@ line(YUN_JING, "#face0#How can you act so pathetic? And in front of our junior, 
 line(XUANSHAN_DISCIPLE, "#face0#I can't do this anymore... I quit.")
 line(YUN_JING, "#face0#If this setback is enough to break your will, then leave.")
 sm.sendDelay(300)
+sm.sendNpcController(disciple, False)  # he quits the school and goes
 sm.sendDelay(1000)
 sm.sendDelay(2500)
 line(YUN_JING, "#face0#Well, then... I suppose I should explain. We were captured during the attack.", True)
@@ -117,5 +129,6 @@ sm.setQuestEx(QUEST_65999, "right", "1")
 sm.setQuestEx(QUEST_65999, "f4", "1")
 sm.blind(True, 255, 0, 0, 0, 600)
 sm.sendDelay(900)
+sm.lockInGameUI(False, True)
 sm.warp(XUANSHAN_SCHOOL)
 sm.dispose()
