@@ -9805,8 +9805,9 @@ public class Char {
         if (getMP() > getMaxMP()) {
             healMP(getMaxMP() - getMP());
         }
-        if (JobConstants.isDemonAvenger(getJob())) {
-            ((DemonAvenger) getJobHandler()).sendHpUpdate();
+        // not by job: setJob stores a new Demon Avenger's job before it swaps in the Avenger handler
+        if (getJobHandler() instanceof DemonAvenger demonAvenger) {
+            demonAvenger.sendHpUpdate();
         }
     }
 
