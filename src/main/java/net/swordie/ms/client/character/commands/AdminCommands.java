@@ -1015,6 +1015,20 @@ public class AdminCommands {
         }
     }
 
+    /** !hyperburn [name]: Hyper Burning MAX at any level below 260 (BurningModule.grantHyperBurning). */
+    @Command(names = {"hyperburn"}, requiredType = Admin)
+    public static class HyperBurn extends AdminCommand {
+        public static void execute(Char chr, String[] args) {
+            Char target = args.length > 1 ? chr.getWorld().getCharByName(args[1]) : chr;
+            if (target == null) {
+                chr.chatMessage(args[1] + " isn't online in this world.");
+                return;
+            }
+            String blocker = net.swordie.ms.client.character.BurningModule.grantHyperBurning(target);
+            chr.chatMessage(blocker != null ? blocker : target.getName() + " is now Hyper Burning MAX.");
+        }
+    }
+
     @Command(names = {"setstat"}, requiredType = Admin)
     public static class SetStat extends AdminCommand {
         public static void execute(Char chr, String[] args) {
