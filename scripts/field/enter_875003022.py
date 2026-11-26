@@ -4,6 +4,7 @@ FENG = 9401278
 BEGGAR_GUILD_GRUNT = 9401302
 WHAT_TO_DO_NEXT = 65939
 HEJIN = 875001000
+sm.lockInGameUI(True, False)  # direction mode first, or the client never answers the delays (black screen)
 sm.blind(True, 255, 0, 0, 0, 0)
 sm.sendDelay(1200)
 sm.blind(False, 0, 0, 0, 0, 1000)

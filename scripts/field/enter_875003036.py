@@ -5,6 +5,7 @@ LAN_YI = 9401283
 FENG = 9401278
 MO_XUAN = 9401275
 A_STORYBOOK_WORLD = 65951
+sm.lockInGameUI(True, False)  # direction mode first, or the client never answers the delays (black screen)
 sm.blind(True, 255, 0, 0, 0, 0)
 sm.sendDelay(1200)
 sm.blind(False, 0, 0, 0, 0, 1000)
@@ -36,5 +37,6 @@ sm.completeQuest(A_STORYBOOK_WORLD)
 sm.giveExp(14072)
 sm.blind(True, 255, 0, 0, 0, 600)
 sm.sendDelay(900)
+sm.lockInGameUI(False, True)
 sm.warp(LITH_HARBOR)
 sm.dispose()

@@ -7,6 +7,7 @@ MO_XUAN = 9401275
 A_FRESH_WIND_BLOWS = 65959
 XUANSHAN_SCHOOL = 875000001
 
+sm.lockInGameUI(True, False)  # direction mode first, or the client never answers the delays (black screen)
 sm.blind(True, 255, 0, 0, 0, 0)
 sm.sendDelay(1200)
 sm.blind(False, 0, 0, 0, 0, 1000)
