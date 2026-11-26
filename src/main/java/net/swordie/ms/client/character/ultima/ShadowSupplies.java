@@ -212,13 +212,14 @@ public final class ShadowSupplies {
 
     /** Takes the box out of the field when nobody killed it in time, freeing the gauge. */
     private static void expireBox(Char chr, Mob box) {
-        if (box != null && box.getField() != null) {
-            if (box.isAlive()) {
+        if (box != null) {
+            if (chr.getSession().get(BOX_MOB) != box) {
+                return; // the box died and a later wave already owns the gauge
+            }
+            if (box.getField() != null && box.isAlive()) {
                 box.getField().removeLife(box);
             }
-            if (chr.getSession().get(BOX_MOB) == box) {
-                chr.getSession().remove(BOX_MOB);
-            }
+            chr.getSession().remove(BOX_MOB);
         }
         chr.getSession().remove(BOX_UP);
     }
@@ -261,6 +262,12 @@ public final class ShadowSupplies {
         EventManager.addEvent(() -> {
             if (chr.getClient() == null || chr.getField() != field) {
                 return;
+            }
+            Mob box = chr.getSession().get(BOX_MOB);
+            if (box != null && box.getField() != field) {
+                // the box is another map's wave: this map's gauge starts fresh
+                chr.getSession().remove(BOX_MOB);
+                chr.getSession().remove(BOX_UP);
             }
             if (huntingField(chr)) {
                 applyStat(chr);
