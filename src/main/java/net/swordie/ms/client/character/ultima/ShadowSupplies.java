@@ -273,7 +273,10 @@ public final class ShadowSupplies {
                 chr.getSession().remove(BOX_MOB);
                 chr.getSession().remove(BOX_UP);
             }
-            if (huntingField(chr)) {
+            boolean hunting = huntingField(chr);
+            log.debug("Shadow Supplies: field {} has {} mobs, hunting={} for {}",
+                    field.getId(), field.getMobs().size(), hunting, chr.getName());
+            if (hunting) {
                 applyStat(chr);
                 // the stat is what makes GMS's client draw the HUD; the open is a fallback for a client that keeps
                 // the window closed until told, and it is sent here (after the map load) so it is not dropped
