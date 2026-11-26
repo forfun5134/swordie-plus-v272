@@ -149,7 +149,9 @@ public class ScriptHandler {
                 break;
             case PlayMovieClip:
                 answer = inPacket.decodeByte();
-                action = (byte) (inPacket.decodeByte() > 0 ? 1 : -1);
+                // a script video (VIDEO_BY_SCRIPT, e.g. the Demon intro DemonSlayer1.avi) ends with this byte alone;
+                // reading a second one threw and left the player on a black screen
+                action = (byte) (inPacket.getUnreadAmount() > 0 ? (inPacket.decodeByte() > 0 ? 1 : -1) : 1);
                 break;
             case AskIngameDirection:
                 action = inPacket.decodeByte();
