@@ -334,17 +334,23 @@ public class ScriptHandler {
             return;
         }
         if (type == RUN_SCRIPT_EVENT_SKILL_WINDOW) {
-            // an Operation Ultima window asks with its id and the picked row (capture 2026-11-27): type 68, an int,
-            // the window id, then the row + 1 (0 = the window opened, not a press). GMS answers a press with the
-            // training confirmation dialog, not with skills.
+            // an Operation Ultima window asks with its id and the picked row (capture 2026-11-27): type 68, the
+            // current field, the window id, then the row + 1 (0 = the window opened, not a press). GMS answers a
+            // press with a dialog; an open is answered by re-sending the window's records, which is what makes the
+            // client re-evaluate the qrex conditions its Train buttons are gated by.
             if (inPacket.getUnreadAmount() >= 8) {
                 inPacket.decodeInt();
                 int ui = inPacket.decodeInt();
                 int row = inPacket.getUnreadAmount() >= 4 ? inPacket.decodeInt() : 0;
-                if (ui == net.swordie.ms.client.character.ultima.UltimaEvent.TRAINING && row >= 1 && row <= 17) {
-                    chr.getScriptManager().startScript(
-                            net.swordie.ms.client.character.ultima.UltimaReport.COUPON_NPC, "ultima_train",
-                            net.swordie.ms.scripts.ScriptType.Npc, java.util.Map.of("slot", row - 1));
+                if (ui == net.swordie.ms.client.character.ultima.UltimaEvent.TRAINING) {
+                    net.swordie.ms.client.character.ultima.UltimaTraining.refresh(chr);
+                    if (row >= 1 && row <= 17) {
+                        chr.getScriptManager().startScript(
+                                net.swordie.ms.client.character.ultima.UltimaReport.COUPON_NPC, "ultima_train",
+                                net.swordie.ms.scripts.ScriptType.Npc, java.util.Map.of("slot", row - 1));
+                    }
+                } else if (ui == net.swordie.ms.client.character.ultima.ShadowSupplies.WINDOW) {
+                    net.swordie.ms.client.character.ultima.ShadowSupplies.refresh(chr);
                 }
             }
             return;

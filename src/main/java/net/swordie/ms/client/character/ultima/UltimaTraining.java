@@ -460,15 +460,45 @@ public final class UltimaTraining {
     }
 
     private static void set(Char chr, int record, String key, String value) {
-        // the window's buttons are gated by qrex leaves, which read the record's ex copy only; keep both in step
-        chr.getScriptManager().setQRValue(record, key, value);
-        chr.getScriptManager().setQuestEx(record, java.util.Map.of(key, value));
+        // the window's Train buttons and rows are qrex leaves, which read the quest-ex message; GMS writes these
+        // records as 0x0D (quest record ex), so one write goes out per change and the client re-evaluates them
+        Quest quest = chr.getQuestManager().getQuestById(record);
+        if (quest == null) {
+            chr.getScriptManager().setQRValue(record, key, value);
+            quest = chr.getQuestManager().getQuestById(record);
+        } else {
+            quest.setProperty(key, value);
+        }
+        sendEx(chr, quest);
+    }
+
+    /** Sends the record the way GMS does after a Train press or a claim: the quest-ex message. */
+    private static void sendEx(Char chr, Quest quest) {
+        if (quest != null) {
+            chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
+        }
+    }
+
+    /**
+     * Re-sends the window's records. GMS writes 506005 and 600531 after 1796 opens (capture 12:55:35.687, four seconds
+     * after OPEN_UI), so the client re-evaluates every qrex condition with the data it just asked for.
+     */
+    public static void refresh(Char chr) {
+        resend(chr, CARD_RECORD);
+        resend(chr, DEFENCE_RECORD);
+        resend(chr, KILL_RECORD);
+        resend(chr, CREDIT_RECORD);
+        resend(chr, SPARE_RECORD);
     }
 
     private static void resend(Char chr, int record) {
-        String value = chr.getScriptManager().getQRValue(record);
+        Quest quest = chr.getQuestManager().getQuestById(record);
+        if (quest == null) {
+            return;
+        }
+        String value = quest.getQRValue();
         if (value != null && !value.isEmpty()) {
-            chr.getScriptManager().setQRValue(record, value, true);
+            sendEx(chr, quest);
         }
     }
 

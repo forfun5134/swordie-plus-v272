@@ -3,20 +3,22 @@ package net.swordie.ms.client.character.ultima;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharState;
 import net.swordie.ms.client.character.SwordieCoinRewards;
+import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.connection.packet.WvsContext;
+import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.loaders.MobData;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.world.field.Field;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * The Operation Ultima Shadow Supplies (window 1804; UI.wz UIWindowEvent5.img/2606materialSupport, from the window list
@@ -100,6 +102,8 @@ public final class ShadowSupplies {
 
     private static final CharState.Key<Boolean> BOX_UP = CharState.key();
     private static final CharState.Key<Mob> BOX_MOB = CharState.key();
+
+    private static final Logger log = LogManager.getLogger(ShadowSupplies.class);
 
     /** The wave's state key, exposed so a test can see that a box is up without needing the mob's data. */
     static CharState.Key<Boolean> boxUpKey() {
@@ -230,8 +234,8 @@ public final class ShadowSupplies {
             return;
         }
         ensure(chr);
-        resend(chr, SUPPLY_RECORD);
-        resend(chr, SKILL_RECORD);
+        sendEx(chr, SUPPLY_RECORD);
+        sendEx(chr, SKILL_RECORD);
         // GMS never sends 80004175 as a skill record (no CHANGE_SKILL_RECORD_RESULT carries it); it is only a stat.
         // Drop a grant left by the first build so the client stops seeing it in the skill list.
         if (chr.getSkill(SKILL) != null) {
@@ -271,8 +275,12 @@ public final class ShadowSupplies {
             }
             if (huntingField(chr)) {
                 applyStat(chr);
+                // the stat is what makes GMS's client draw the HUD; the open is a fallback for a client that keeps
+                // the window closed until told, and it is sent here (after the map load) so it is not dropped
+                chr.write(FieldPacket.openUI(WINDOW));
             } else {
                 removeStat(chr);
+                chr.write(FieldPacket.closeUI(WINDOW));
             }
         }, FIELD_LOAD_MS);
     }
@@ -292,6 +300,14 @@ public final class ShadowSupplies {
         option.indieValues.put(3, 0);
         tsm.putCharacterStatValue(HUD_STAT, option);
         tsm.sendSetStatPacket();
+        log.debug("Shadow Supplies: sent the HUD's skill stat {} to {}", SKILL, chr.getName());
+    }
+
+    /** Re-sends both records so an opening window re-evaluates its qrex content, as GMS's post-open writes do. */
+    public static void refresh(Char chr) {
+        sendEx(chr, SUPPLY_RECORD);
+        sendEx(chr, SKILL_RECORD);
+        applyStat(chr);
     }
 
     /** Takes the HUD's skill stat away, which closes the window in fields where it does not belong. */
@@ -340,15 +356,11 @@ public final class ShadowSupplies {
      * (OnOff, chargeBef, lastDate, FL, the skill record's incExp and dates) survive every write.
      */
     private static void ensure(Char chr) {
-        Map<String, String> supplies = new LinkedHashMap<>();
         if (isEmpty(key(chr, SUPPLY_RECORD, KEY_SUPPLIES))) {
-            supplies.put(KEY_SUPPLIES, String.valueOf(MAX_SUPPLIES));
+            setIfChanged(chr, SUPPLY_RECORD, KEY_SUPPLIES, String.valueOf(MAX_SUPPLIES));
         }
         if (isEmpty(key(chr, SUPPLY_RECORD, KEY_GAUGE))) {
-            supplies.put(KEY_GAUGE, "0");
-        }
-        if (!supplies.isEmpty()) {
-            chr.getScriptManager().setQuestEx(SUPPLY_RECORD, supplies);
+            setIfChanged(chr, SUPPLY_RECORD, KEY_GAUGE, "0");
         }
         if (isEmpty(key(chr, SKILL_RECORD, KEY_ENABLED))) {
             // GMS's own state after a login is on; the capture's toggle only ever moves it between 1 and 0
@@ -376,16 +388,32 @@ public final class ShadowSupplies {
     }
 
     private static void setIfChanged(Char chr, int record, String key, String value) {
-        if (!value.equals(key(chr, record, key))) {
-            chr.getScriptManager().setQRValue(record, key, value);
+        if (value.equals(key(chr, record, key))) {
+            return;
         }
+        Quest quest = chr.getQuestManager().getQuestById(record);
+        if (quest == null) {
+            chr.getScriptManager().setQRValue(record, key, value);
+            quest = chr.getQuestManager().getQuestById(record);
+        } else {
+            quest.setProperty(key, value);
+        }
+        // the HUD's labels and conditions are qrex: GMS writes 103113 as the quest-ex message (0x0D), one per kill
+        sendEx(chr, quest);
     }
 
-    private static void resend(Char chr, int record) {
-        String value = chr.getScriptManager().getQRValue(record);
-        if (value != null && !value.isEmpty()) {
-            chr.getScriptManager().setQRValue(record, value, true);
+    private static void sendEx(Char chr, int record) {
+        sendEx(chr, chr.getQuestManager().getQuestById(record));
+    }
+
+    private static void sendEx(Char chr, Quest quest) {
+        if (quest == null) {
+            return;
         }
+        if (quest.getQRValue() == null || quest.getQRValue().isEmpty()) {
+            return;
+        }
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
     }
 
     private static boolean isEmpty(String value) {
