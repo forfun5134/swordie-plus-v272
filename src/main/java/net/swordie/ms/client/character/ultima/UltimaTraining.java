@@ -478,7 +478,9 @@ public final class UltimaTraining {
     }
 
     private static void set(Char chr, int record, String key, String value) {
+        // the window's buttons are gated by qrex leaves, which read the record's ex copy only; keep both in step
         chr.getScriptManager().setQRValue(record, key, value);
+        chr.getScriptManager().setQuestEx(record, java.util.Map.of(key, value));
     }
 
     private static void resend(Char chr, int record) {

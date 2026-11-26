@@ -69,9 +69,15 @@ public final class UltimaEvent {
             // the report's own open is the check-in's other trigger beside the login sync; both are idempotent
             UltimaReport.checkIn(chr);
         }
-        // the operator's in-game check (2026-11-22): a sub-window does not open unless 1794 is already up
-        if (window != REPORT) {
+        // only the three report sub-windows are UIMake children of 1794 (parentUINum), so only they need it up first.
+        // Etherion (1806) and Shadow Bounties (1726) are standalone windows and open alone; Etherion's own children
+        // (1807/1808/1817) are parented to 1806, not to the report.
+        if (window == SUPPLY || window == TRAINING || window == ARCHIVE) {
             chr.write(FieldPacket.openUI(REPORT));
+        }
+        if (window == EtherionRelics.ACTIVATE || window == EtherionRelics.ENCHANT
+                || window == EtherionRelics.LEVEL_REWARDS) {
+            chr.write(FieldPacket.openUI(RELICS));
         }
         if (window == ARCHIVE) {
             // the row buttons are drawn from 600530 at open, so their states must be current before the window is sent

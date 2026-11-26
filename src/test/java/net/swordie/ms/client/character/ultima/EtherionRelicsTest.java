@@ -151,8 +151,8 @@ public class EtherionRelicsTest {
         EtherionRelics.onButton(chr, WINDOW, EtherionRelics.BUTTON_ENCHANT);
         EtherionRelics.onButton(chr, WINDOW, EtherionRelics.BUTTON_LEVEL_REWARDS);
 
-        // every child is drawn on 1806, and 1806 only on top of the report (1794)
-        fieldPacket.verify(() -> FieldPacket.openUI(UltimaEvent.REPORT), times(3));
+        // every child is drawn on 1806, which is standalone (no parentUINum): the report is never opened for Etherion
+        fieldPacket.verify(() -> FieldPacket.openUI(UltimaEvent.REPORT), times(0));
         fieldPacket.verify(() -> FieldPacket.openUI(WINDOW), times(3));
         fieldPacket.verify(() -> FieldPacket.openUI(ACTIVATE));
         fieldPacket.verify(() -> FieldPacket.openUI(ENCHANT));
