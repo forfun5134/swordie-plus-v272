@@ -769,10 +769,14 @@ public class ScriptManagerImpl implements ScriptManager {
             // of the scene won't run
             lockInGameUI(false);
         }
-        if (e.getMessage() != null && !e.getMessage().contains(INTENDED_NPE_MSG) && Server.DEBUG) {
+        if (e.getMessage() != null && !e.getMessage().contains(INTENDED_NPE_MSG)) {
+            // always logged: without packet logging a failed script left only "ended ...: error", with no cause
             String failure = failureLine(e, name, compiling);
             log.error(failure);
             log.error("ScriptManagerImpl.runScript", e);
+        }
+        if (e.getMessage() != null && !e.getMessage().contains(INTENDED_NPE_MSG) && Server.DEBUG) {
+            String failure = failureLine(e, name, compiling);
             Char runner = getChr();
             if (runner != null) {
                 runner.debugMessage(failure);
