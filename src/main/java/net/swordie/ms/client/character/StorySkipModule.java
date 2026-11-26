@@ -57,6 +57,11 @@ public final class StorySkipModule {
     private static final int SUMMARY = 1001;
     private static final int BACK = 2000;
     private static final int FIRST_CARD = 1000; // a card screen's buttons count up from here
+    /** A PLAY sooner than this after a Demon's screen opened came from the client's intro, not a click. */
+    private static final long INTRO_DISMISS_MS = 3_000;
+    private static final int MAX_INTRO_DISMISSALS = 2;
+    /** Milliseconds now; tests replace it. */
+    static java.util.function.LongSupplier clock = System::currentTimeMillis;
 
     static final int TARGET_LEVEL = 30;
     static final int ZERO_TARGET_LEVEL = 120;
@@ -134,8 +139,18 @@ public final class StorySkipModule {
         boolean zero = JobConstants.isZero(chr.getJob());
         int first = zero ? 12 : 0;
         int second = zero ? 13 : 1;
+        int introDismissals = 0;
         while (true) {
+            long asked = clock.getAsLong();
             int a = sm.sendAskStoryUI(UI + first, STORY_UI_KEY, STORY_UI_TYPE);
+            if (a == PLAY && JobConstants.isDemon(chr.getJob()) && introDismissals < MAX_INTRO_DISMISSALS
+                    && clock.getAsLong() - asked < INTRO_DISMISS_MS) {
+                // the Demon's tutorial map opens with the client's own intro, which dismisses the screen as PLAY
+                // before it is shown (live: 2 s, no click); ask again once the intro has the screen's place
+                introDismissals++;
+                log.info(chr.getName() + "'s story screen was dismissed by the Demon intro; asking again");
+                continue;
+            }
             if (a == PLAY) {
                 setRecord(chr, "play");
                 log.info(chr.getName() + " chose to play the job story");
