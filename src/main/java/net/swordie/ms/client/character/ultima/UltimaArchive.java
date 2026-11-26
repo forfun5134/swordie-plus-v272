@@ -14,6 +14,8 @@ import java.util.function.Supplier;
  * <p>Everything the window draws comes from one record, {@code 600530}, read back by its own conditions:
  * <ul>
  *   <li>{@code viewCnt}: how many records were viewed. The twelve status dots light at {@code viewCnt >= 1..12}.</li>
+ *   <li>{@code now}: the row whose description is on screen, 1..12 (the description windows switch on
+ *       {@code 600530:now == 1..12}); written whenever a row is viewed.</li>
  *   <li>{@code v0..v11}: each row's state. 0 is locked (button 3000+n's showBy, helpBox "Claim from the Supply Report
  *       #c5N# #ctimes to view#"), 1 is clickable (2000+n), 2 is viewed (4000+n).</li>
  *   <li>{@code r0..r5}: each reward's state. 1 draws the claim button (6001+k's showBy), 2 draws the cover over it
@@ -31,9 +33,11 @@ public final class UltimaArchive {
 
     public static final int WINDOW = UltimaEvent.ARCHIVE;
 
-    /** 600530, shared with the Supply Report's own claim counter: viewCnt, v0..v11 and r0..r5. */
+    /** 600530, shared with the Supply Report's own claim counter: viewCnt, now, v0..v11 and r0..r5. */
     static final int RECORD = UltimaReport.VIEW_COUNT_RECORD;
     private static final String VIEW_COUNT_KEY = "viewCnt";
+    /** The row whose description the window shows, 1..12 (capture 12:45:42 bundle: {@code viewCnt=1;v0=2;now=1}). */
+    private static final String NOW_KEY = "now";
 
     /** The twelve rows: 2000..2011 clickable, 3000..3011 locked, 4000..4011 viewed. */
     private static final int FIRST_ROW = 2000;
@@ -185,6 +189,8 @@ public final class UltimaArchive {
             return;
         }
         set(chr, key, DONE);
+        // the row the window shows, 1..12, so a reopen lands on the record that was just viewed
+        set(chr, NOW_KEY, row);
         int views = viewed(chr);
         set(chr, VIEW_COUNT_KEY, views);
         // the tiers this view opens; their cover comes off the moment their r key is 1

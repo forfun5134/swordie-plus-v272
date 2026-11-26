@@ -25,6 +25,11 @@ import java.util.function.Supplier;
  * completions claimed this week: the claim button shows while wCnt is below the completed count), 600534 point (the
  * Alliance Credits the claim pays) and 600533 sparePass1/sparePass2 (only the buy buttons' showBy enable condition).
  *
+ * <p>The claim's own bookkeeping is the 2026-11-26 capture (12:55:35.687): {@code 600531} gains {@code getSpDate=261126}
+ * (yyMMdd of the claim) and {@code wTotalCnt}, and the claim writes {@code totalSp1}/{@code totalSp2} on both
+ * {@code 506005} and {@code 600533} beside sp1/sp2. The 60-completion event cap is {@code wTotalCnt}; GMS's
+ * {@code 600531} record has no {@code wTotal} key.
+ *
  * <p>Quest.wz 600532 "[Event Skill] Defeat Enemies Near Your Level" asks for 10,000 kills, which is the week's cap.
  * Skill names and per-level values are resources/data/ultima-training-272.tsv, from each button's helpBox.
  */
@@ -41,16 +46,19 @@ public final class UltimaTraining {
     private static final int FIRST_SKILL_BUTTON = 6800;
     private static final int LAST_SKILL_BUTTON = 6816;
 
-    static final int CARD_RECORD = 506005;     // sp1, sp2 and the skill levels 0..16
-    static final int DEFENCE_RECORD = 600531;  // wCnt, and the server's wTotal/resetDate (wPass belongs to 1794)
+    static final int CARD_RECORD = 506005;     // sp1, sp2, totalSp1/2 and the skill levels 0..16
+    static final int DEFENCE_RECORD = 600531;  // wCnt, wTotalCnt and getSpDate (wPass belongs to 1794)
     static final int KILL_RECORD = 600532;     // m0, the Defence Mission kills this week
     static final int CREDIT_RECORD = 600534;   // point, the Alliance Credits
-    static final int SPARE_RECORD = 600533;    // sparePass1/2, the buy buttons' enable condition only
+    static final int SPARE_RECORD = 600533;    // sparePass1/2 and totalSp1/2
 
     private static final String KEY_COMBAT_CARDS = "sp1";
     private static final String KEY_SPECIAL_CARDS = "sp2";
+    private static final String KEY_COMBAT_TOTAL = "totalSp1";
+    private static final String KEY_SPECIAL_TOTAL = "totalSp2";
     private static final String KEY_CLAIMED = "wCnt";
-    private static final String KEY_EVENT_CLAIMS = "wTotal";
+    private static final String KEY_EVENT_CLAIMS = "wTotalCnt";
+    private static final String KEY_CLAIM_DATE = "getSpDate";
     private static final String KEY_RESET_DATE = "resetDate";
     private static final String KEY_KILLS = "m0";
     private static final String KEY_CREDITS = "point";
@@ -176,6 +184,7 @@ public final class UltimaTraining {
         resend(chr, CARD_RECORD);
         resend(chr, DEFENCE_RECORD);
         resend(chr, CREDIT_RECORD);
+        resend(chr, SPARE_RECORD);
     }
 
     /** @return the skills' card counts as the window's point1/point2 labels read them */
@@ -223,9 +232,18 @@ public final class UltimaTraining {
         }
         set(chr, DEFENCE_RECORD, KEY_CLAIMED, String.valueOf(claimed + 1));
         set(chr, DEFENCE_RECORD, KEY_EVENT_CLAIMS, String.valueOf(total + 1));
+        // the capture's 600531 write carries getSpDate=261126, the yyMMdd of the claim
+        set(chr, DEFENCE_RECORD, KEY_CLAIM_DATE, ResetClock.today("yyMMdd"));
         set(chr, CREDIT_RECORD, KEY_CREDITS,
                 String.valueOf(intValue(chr, CREDIT_RECORD, KEY_CREDITS) + CREDITS_PER_COMPLETION));
         addCards(chr, CARDS_PER_COMPLETION, CARDS_PER_COMPLETION);
+        // the capture writes totalSp1/totalSp2 on 506005 and on 600533 beside sp1/sp2: the cumulative cards of each kind
+        int combatTotal = intValue(chr, CARD_RECORD, KEY_COMBAT_TOTAL) + CARDS_PER_COMPLETION;
+        int specialTotal = intValue(chr, CARD_RECORD, KEY_SPECIAL_TOTAL) + CARDS_PER_COMPLETION;
+        set(chr, CARD_RECORD, KEY_COMBAT_TOTAL, String.valueOf(combatTotal));
+        set(chr, CARD_RECORD, KEY_SPECIAL_TOTAL, String.valueOf(specialTotal));
+        set(chr, SPARE_RECORD, KEY_COMBAT_TOTAL, String.valueOf(combatTotal));
+        set(chr, SPARE_RECORD, KEY_SPECIAL_TOTAL, String.valueOf(specialTotal));
         chr.chatMessage(String.format(
                 "Defence Mission completion %d/%d claimed: %d Alliance Credits and %d Combat + %d Special Training Cards.",
                 claimed + 1, COMPLETIONS_PER_WEEK, CREDITS_PER_COMPLETION, CARDS_PER_COMPLETION,

@@ -28,6 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -202,11 +203,13 @@ public class EtherionRelicsTest {
     @Test
     public void tenThousandNearLevelKillsFillOneCollection() {
         Char chr = player();
+        int before = EtherionRelics.ready(chr);
         set(chr, KILLS, "m0", String.valueOf(EtherionRelics.KILLS_PER_COLLECTION - 1));
 
         kill(chr, 1);
 
-        assertEquals(1, EtherionRelics.collected(chr));
+        // one collection on top of the week's own count
+        assertEquals(before + 1, EtherionRelics.ready(chr));
         assertEquals(0, EtherionRelics.kills(chr));
         // the gauge reads the record itself, so the kill counter must be the record's own key
         assertEquals(0, get(chr, KILLS, "m0"));
@@ -215,17 +218,19 @@ public class EtherionRelicsTest {
     @Test
     public void theGaugeKeepsTheRemainderOfTheNextCollection() {
         Char chr = player();
+        int before = EtherionRelics.ready(chr);
         set(chr, KILLS, "m0", String.valueOf(EtherionRelics.KILLS_PER_COLLECTION - 20));
 
         kill(chr, 30);
 
-        assertEquals(1, EtherionRelics.collected(chr));
+        assertEquals(before + 1, EtherionRelics.ready(chr));
         assertEquals(10, EtherionRelics.kills(chr));
     }
 
     @Test
     public void monstersOutsideTheTwentyLevelBandDoNotCount() {
         Char chr = player();
+        int before = EtherionRelics.ready(chr);
         Mob mob = mock(Mob.class);
         when(mob.getField()).thenReturn(field);
         when(mob.getLevel()).thenReturn((int) chr.getLevel() + 21);
@@ -236,7 +241,7 @@ public class EtherionRelicsTest {
         EtherionRelics.onMobKilled(mob);
 
         assertEquals(0, EtherionRelics.kills(chr));
-        assertEquals(0, EtherionRelics.collected(chr));
+        assertEquals(before, EtherionRelics.ready(chr));
     }
 
     @Test
@@ -264,30 +269,40 @@ public class EtherionRelicsTest {
     }
 
     @Test
-    public void aStoredCollectionWaitsForTheWeeklyUnlock() {
+    public void aCollectionWaitsUntilOneIsReady() {
         // the first week: one mission is unlocked, and the character has already collected it
         ResetClock.useForTest(ResetClock.DEFAULT_ZONE, Clock.fixed(Instant.parse("2026-11-12T12:00:00Z"), ZoneOffset.UTC));
         Char chr = player();
         set(chr, RELIC, "missionDone", "1");
-        set(chr, RELIC, "missionCnt", "1");
+        set(chr, RELIC, "missionCnt", "0");
 
         EtherionRelics.onButton(chr, WINDOW, EtherionRelics.BUTTON_COLLECT);
 
         assertEquals(1, EtherionRelics.missionsDone(chr));
-        assertEquals(1, EtherionRelics.collected(chr));
+        assertEquals(0, EtherionRelics.ready(chr));
+
+        // a full gauge is what puts one back
+        set(chr, RELIC, "missionCnt", "1");
+
+        EtherionRelics.onButton(chr, WINDOW, EtherionRelics.BUTTON_COLLECT);
+
+        assertEquals(2, EtherionRelics.missionsDone(chr));
+        assertEquals(0, EtherionRelics.ready(chr));
     }
 
     // --------------------------------------------------------------------------------------------------- missions
 
     @Test
     public void theFirstCollectionActivatesTheFirstRelicAndHandsOneCore() {
+        // the event's first week: one collection is unlocked, the one this test spends
+        ResetClock.useForTest(ResetClock.DEFAULT_ZONE, Clock.fixed(Instant.parse("2026-11-12T12:00:00Z"), ZoneOffset.UTC));
         Char chr = player();
         set(chr, RELIC, "missionCnt", "1");
 
         EtherionRelics.onButton(chr, WINDOW, EtherionRelics.BUTTON_COLLECT);
 
         assertEquals(1, EtherionRelics.missionsDone(chr));
-        assertEquals(0, EtherionRelics.collected(chr));
+        assertEquals(0, EtherionRelics.ready(chr));
         // slot 1 reads two keys for each of its relic and core, and the window needs both
         assertEquals("1", text(chr, RELIC, "0"));
         assertEquals("1", text(chr, RELIC, "1"));
@@ -314,7 +329,6 @@ public class EtherionRelicsTest {
         Char chr = player();
         set(chr, RELIC, "missionDone", "2");
         set(chr, RELIC, "missionCnt", "1");
-        set(chr, RELIC, "missionAble", "3");
 
         EtherionRelics.onButton(chr, WINDOW, EtherionRelics.BUTTON_COLLECT);
 
@@ -328,7 +342,6 @@ public class EtherionRelicsTest {
         Char chr = player();
         set(chr, RELIC, "missionDone", "11");
         set(chr, RELIC, "missionCnt", "1");
-        set(chr, RELIC, "missionAble", "12");
 
         EtherionRelics.onButton(chr, WINDOW, EtherionRelics.BUTTON_COLLECT);
 
@@ -379,13 +392,15 @@ public class EtherionRelicsTest {
         set(chr, RELIC, "core", "1");
 
         EtherionRelics.onButton(chr, ACTIVATE, 1001);
-        assertEquals("1", text(chr, UI, "sel1"));
+        // the selection is one index, 103122:enhSel, and 'activate' is what draws 1807's confirm button
+        assertEquals("0", text(chr, UI, "enhSel"));
+        assertEquals("1", text(chr, UI, "activate"));
 
         EtherionRelics.onButton(chr, ACTIVATE, EtherionRelics.BUTTON_ACTIVATE_CONFIRM);
 
         assertEquals(0, EtherionRelics.corePoints(chr));
         assertEquals(1, EtherionRelics.coreLevel(chr, 1));
-        assertEquals("0", text(chr, UI, "sel1"));
+        assertEquals("0", text(chr, UI, "activate"));
         assertEquals(0, EtherionRelics.missionsDone(chr));
     }
 
@@ -396,7 +411,8 @@ public class EtherionRelicsTest {
 
         EtherionRelics.onButton(chr, ACTIVATE, 1002);
 
-        assertEquals("", text(chr, UI, "sel2"));
+        // nothing is selected, so 'activate' never rises and the confirm button never appears
+        assertEquals("", text(chr, UI, "activate"));
 
         EtherionRelics.onButton(chr, ACTIVATE, EtherionRelics.BUTTON_ACTIVATE_CONFIRM);
 
@@ -413,13 +429,16 @@ public class EtherionRelicsTest {
         set(chr, RELIC, "core", "1");
 
         EtherionRelics.onButton(chr, ACTIVATE, 1001);
+        EtherionRelics.onButton(chr, ACTIVATE, EtherionRelics.BUTTON_ACTIVATE_CONFIRM);
+        assertEquals(0, EtherionRelics.corePoints(chr));
+
+        // the second slot can be selected, but the confirm has no point left to spend
         EtherionRelics.onButton(chr, ACTIVATE, 1002);
         EtherionRelics.onButton(chr, ACTIVATE, EtherionRelics.BUTTON_ACTIVATE_CONFIRM);
 
-        assertEquals(0, EtherionRelics.corePoints(chr));
         assertEquals(1, EtherionRelics.coreLevel(chr, 1));
         assertEquals(0, EtherionRelics.coreLevel(chr, 2));
-        assertEquals("1", text(chr, UI, "sel2"));
+        assertEquals("1", text(chr, UI, "activate"));
     }
 
     // ----------------------------------------------------------------------------------------------- enhancing
@@ -572,6 +591,81 @@ public class EtherionRelicsTest {
         assertEquals("4", text(chr, UI, "enhSel"));
     }
 
+    /**
+     * 600552 is GMS's record: missionCnt is the HUD's "Remaining Collections This Week" and missionAble is not bound to
+     * it, so the module must never overwrite GMS's own keys while it moves the count.
+     */
+    @Test
+    public void theCollectionCountIsMissionCntAndGmsOwnKeysAreLeftAlone() {
+        Char chr = player();
+        // the capture's login bundle: missionAble=3; lastWeek=5; usedEtr=4; start=1
+        set(chr, RELIC, "missionAble", "3");
+        set(chr, RELIC, "lastWeek", "5");
+        set(chr, RELIC, "usedEtr", "4");
+        set(chr, RELIC, "start", "1");
+        set(chr, RELIC, "missionDone", "11");
+        set(chr, RELIC, "missionCnt", "1");
+
+        EtherionRelics.onButton(chr, WINDOW, EtherionRelics.BUTTON_COLLECT);
+
+        assertEquals(12, EtherionRelics.missionsDone(chr));
+        assertEquals("3", text(chr, RELIC, "missionAble"));
+        assertEquals("5", text(chr, RELIC, "lastWeek"));
+        assertEquals("4", text(chr, RELIC, "usedEtr"));
+        assertEquals("1", text(chr, RELIC, "start"));
+        // the twelfth mission spent the one collection that was ready
+        assertEquals("0", text(chr, RELIC, "missionCnt"));
+    }
+
+    /** 103122 carries only the keys the capture writes: no sel1..6 and no selSum. */
+    @Test
+    public void theSelectionUsesOneIndexAndNoSelKeys() {
+        Char chr = player();
+        set(chr, RELIC, "0", "1");
+        set(chr, RELIC, "1", "1");
+        set(chr, RELIC, "core", "1");
+
+        EtherionRelics.onButton(chr, ACTIVATE, 1001);
+        EtherionRelics.onButton(chr, ACTIVATE, EtherionRelics.BUTTON_ACTIVATE_CONFIRM);
+
+        assertEquals("0", text(chr, UI, "enhSel"));
+        assertEquals("0", text(chr, UI, "activate"));
+        assertNull(text(chr, UI, "sel1"));
+        assertNull(text(chr, UI, "selSum"));
+    }
+
+    /** The capture's 12:51:23.354 burst: opening 1808 adds fail=0, pay=0 and success=0. */
+    @Test
+    public void theEnchantWindowAddsTheCapturesResultFlags() {
+        Char chr = player();
+
+        EtherionRelics.onButton(chr, WINDOW, EtherionRelics.BUTTON_ENCHANT);
+
+        assertEquals("0", text(chr, UI, "fail"));
+        assertEquals("0", text(chr, UI, "pay"));
+        assertEquals("0", text(chr, UI, "success"));
+
+        // a value that is already there is never reset by reopening
+        set(chr, UI, "success", "1");
+
+        EtherionRelics.onButton(chr, WINDOW, EtherionRelics.BUTTON_ENCHANT);
+
+        assertEquals("1", text(chr, UI, "success"));
+    }
+
+    /** 103122's first write: MESSAGE (0xB5), type 13, the record id little-endian, the string. */
+    @Test
+    public void theEnchantOpenReachesTheClientAsThe103122Record() {
+        Char chr = player();
+
+        EtherionRelics.onButton(chr, WINDOW, EtherionRelics.BUTTON_ENCHANT);
+
+        Quest ui = chr.getQuestManager().getQuestById(UI);
+        // 103122, then "success=0;pay=0;fail=0": GMS's own 12:51:23.354 burst, in its own key order
+        assertBytes("B500 0D D2920100 1600 737563636573733D303B7061793D303B6661696C3D30",
+                WvsContext.message(MessagePacket.questRecordExMessage(ui)));
+    }
+
     @Test
     public void theEventWindowIsClosedOutsideItsPeriod() {
         ResetClock.useForTest(ResetClock.DEFAULT_ZONE, Clock.fixed(Instant.parse("2027-03-01T12:00:00Z"), ZoneOffset.UTC));
@@ -580,6 +674,6 @@ public class EtherionRelicsTest {
         EtherionRelics.onButton(chr, WINDOW, EtherionRelics.BUTTON_COLLECT);
 
         fieldPacket.verify(() -> FieldPacket.openUI(anyInt()), never());
-        assertEquals(0, EtherionRelics.collected(chr));
+        assertEquals(0, EtherionRelics.missionsDone(chr));
     }
 }

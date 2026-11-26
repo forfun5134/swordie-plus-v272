@@ -4,6 +4,8 @@ import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.connection.packet.WvsContext;
+import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.enums.WorldId;
 import net.swordie.ms.life.mob.Mob;
@@ -22,6 +24,7 @@ import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
@@ -161,7 +164,7 @@ public class UltimaTrainingTest {
     @Test
     public void theEventStopsAt60Completions() {
         Char chr = player(0);
-        set(chr, DEFENCE, "wTotal", "60");
+        set(chr, DEFENCE, "wTotalCnt", "60");
         set(chr, KILLS, "m0", "2000");
 
         UltimaTraining.onButton(chr, WINDOW, CLAIM);
@@ -169,6 +172,40 @@ public class UltimaTrainingTest {
         assertEquals(0, UltimaTraining.claimed(chr));
         assertEquals(0, get(chr, CREDITS, "point"));
         assertEquals(0, UltimaTraining.cards(chr, false));
+    }
+
+    /**
+     * The capture's 12:55:35.687 claim burst: 600531 gains getSpDate=261126 (yyMMdd) and wTotalCnt, and totalSp1/totalSp2
+     * are written on 506005 and on 600533 beside sp1/sp2.
+     */
+    @Test
+    public void aClaimWritesTheClaimDateAndBothTotalCardCounts() {
+        Char chr = player(0);
+        set(chr, KILLS, "m0", "2000");
+
+        UltimaTraining.onButton(chr, WINDOW, CLAIM);
+
+        // the test clock is 2026-11-18, so yyMMdd is 261118
+        assertEquals("261118", chr.getScriptManager().getQRValue(DEFENCE, "getSpDate"));
+        assertEquals("1", chr.getScriptManager().getQRValue(DEFENCE, "wTotalCnt"));
+        assertEquals("5", chr.getScriptManager().getQRValue(CARDS, "totalSp1"));
+        assertEquals("5", chr.getScriptManager().getQRValue(CARDS, "totalSp2"));
+        assertEquals("5", chr.getScriptManager().getQRValue(UltimaTraining.SPARE_RECORD, "totalSp1"));
+        assertEquals("5", chr.getScriptManager().getQRValue(UltimaTraining.SPARE_RECORD, "totalSp2"));
+    }
+
+    /** 600533's last write of the claim: MESSAGE (0xB5), type 13, the record id, the string. */
+    @Test
+    public void theClaimReachesTheClientAsThe600533Record() {
+        Char chr = player(0);
+        set(chr, KILLS, "m0", "2000");
+
+        UltimaTraining.onButton(chr, WINDOW, CLAIM);
+
+        Quest spare = chr.getQuestManager().getQuestById(UltimaTraining.SPARE_RECORD);
+        // 600533, then the claim's totals: "sparePass1=1;sparePass2=1;totalSp1=5;totalSp2=5"
+        assertBytes("B500 0D D5290900 2F00 737061726550617373313D313B737061726550617373323D313B746F74616C5370313D353B746F74616C5370323D35",
+                WvsContext.message(MessagePacket.questRecordExMessage(spare)));
     }
 
     @Test

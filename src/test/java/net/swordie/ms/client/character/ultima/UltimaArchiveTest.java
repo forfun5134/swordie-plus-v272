@@ -4,6 +4,8 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.EventGifts;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.connection.packet.WvsContext;
+import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.loaders.QuestData;
 import net.swordie.ms.mockutil.MockUtil;
@@ -17,6 +19,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
+import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -212,5 +215,36 @@ public class UltimaArchiveTest {
 
         verifyGifts(0);
         assertEquals(0, UltimaArchive.rewardState(chr, 1));
+    }
+
+    /** 600530:now is the row on screen (the description windows switch on it); viewCnt keeps its own count. */
+    @Test
+    public void viewingARowWritesNowAndKeepsTheViewCount() {
+        Char chr = player();
+        withClaims(chr, 10);
+
+        UltimaArchive.onButton(chr, WINDOW, FIRST_ROW);
+
+        assertEquals("1", get(chr, "now"));
+        assertEquals("1", get(chr, "viewCnt"));
+
+        UltimaArchive.onButton(chr, WINDOW, FIRST_ROW + 1);
+
+        assertEquals("2", get(chr, "now"));
+        assertEquals("2", get(chr, "viewCnt"));
+    }
+
+    /** 600530's write after the first view: MESSAGE (0xB5), type 13, the record id little-endian, the string. */
+    @Test
+    public void viewingARowReachesTheClientAsThe600530Record() {
+        Char chr = player();
+        withClaims(chr, 10);
+
+        UltimaArchive.onButton(chr, WINDOW, FIRST_ROW);
+
+        Quest archive = chr.getQuestManager().getQuestById(VIEW_COUNT);
+        // 600530, then "viewCnt=1;v0=2;v1=1;now=1": the rows the ten claims opened, the viewed row and its number
+        assertBytes("B500 0D D2290900 1900 76696577436E743D313B76303D323B76313D313B6E6F773D31",
+                WvsContext.message(MessagePacket.questRecordExMessage(archive)));
     }
 }

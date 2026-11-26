@@ -194,18 +194,40 @@ public class ShadowBountiesTest {
     public void theWeeklyResetClearsTheCounters() {
         Char chr = player(1);
         kill(chr, MAYRIN_HARD);
-        assertEquals("26/11/18", chr.getScriptManager().getQRValue(TOTAL, "lastWeek"));
+        assertEquals("20261118", chr.getScriptManager().getQRValue(TOTAL, "lastReset"));
 
         // a week later, on the next Wednesday 00:00 of the reset clock
         ResetClock.useForTest(ZoneOffset.UTC, Clock.fixed(Instant.parse("2026-11-25T20:00:00Z"), ZoneOffset.UTC));
         kill(chr, LOTUS_NORMAL);
 
-        assertEquals("26/11/25", chr.getScriptManager().getQRValue(TOTAL, "lastWeek"));
+        assertEquals("20261125", chr.getScriptManager().getQRValue(TOTAL, "lastReset"));
         assertEquals(1_000, weekly(chr, ShadowBounties.BASIC));
         assertEquals(0, weekly(chr, ShadowBounties.INTERMEDIATE));
         assertEquals(0, weekly(chr, ShadowBounties.ADVANCED));
         // and the boss pays again, because last week's best went with the counters (the balance keeps what it had)
         assertEquals(4_000, balance(chr, ShadowBounties.BASIC));
+    }
+
+    /**
+     * The window reads 506229:reward as 50 characters, one per entry, but no data establishes which character is which
+     * boss (the window has no reward condition and the reward page's list is not 50 entries long), so the module must
+     * leave GMS's own value alone rather than light a guessed row.
+     */
+    @Test
+    public void theRewardBitmapAndGmsOwnRowKeysAreLeftAlone() {
+        Char chr = player(1);
+        String zeros = "0".repeat(ShadowBounties.REWARD_BITMAP);
+        chr.getScriptManager().setQRValue(TOTAL, "reward=" + zeros + ";bossPic=noPic;lastWeek=5;past=1");
+
+        kill(chr, LOTUS_NORMAL);
+
+        assertEquals(1_000, balance(chr, ShadowBounties.BASIC));
+        assertEquals(zeros, chr.getScriptManager().getQRValue(TOTAL, "reward"));
+        assertEquals("noPic", chr.getScriptManager().getQRValue(TOTAL, "bossPic"));
+        assertEquals("5", chr.getScriptManager().getQRValue(TOTAL, "lastWeek"));
+        assertEquals("1", chr.getScriptManager().getQRValue(TOTAL, "past"));
+        // the internal bookkeeping still records the clear
+        assertEquals("1000/0/0", chr.getScriptManager().getQRValue(TOTAL, "bLotus"));
     }
 
     @Test

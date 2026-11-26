@@ -25,10 +25,16 @@ import java.util.function.Supplier;
  * <p>The window draws everything from quest records, read back by its own labels: {@code 506229} {@code wPoint},
  * {@code wPoint2} and {@code wPoint3} (the coins earned this week, against the window's own 3000/2000/100 limits),
  * and {@code 506230}, {@code 506231} and {@code 506232} {@code point} (the three balances the Bounty Coin Shop
- * 9063985 spends). {@code 506229} also keeps this module's own keys: {@code lastWeek} (the week the counters belong
- * to) and {@code b<boss>} (the best payout that boss has paid this week, {@code basic/intermediate/advanced}), which
- * is what a harder clear's difference is measured against. The window never reads them, so their names only have to
- * be stable; no key contains {@code =} or {@code ;}.
+ * 9063985 spends). {@code 506229} also carries GMS's own row state: {@code bossPic} (the selected boss),
+ * {@code prac} and {@code reward} (50-character bitmaps, one character per entry), {@code hide}, {@code tuto},
+ * {@code lastWeek} and {@code past}. This class never writes those: it does not know the boss-to-character order
+ * (see the note in {@code onBossClear}), and {@code lastWeek} is GMS's week number, so the server's own week marker
+ * lives in a separate key.
+ *
+ * <p>{@code 506229} also keeps this module's own keys: {@code lastReset} (the week the counters belong to) and
+ * {@code b<boss>} (the best payout that boss has paid this week, {@code basic/intermediate/advanced}), which is what
+ * a harder clear's difference is measured against. The window never reads them, so their names only have to be
+ * stable; no key contains {@code =} or {@code ;}.
  *
  * <p>A clear pays the difference over the best payout that boss already paid this week, per tier, up to the weekly
  * caps, on the reset clock's Wednesday 00:00 week. Practice runs pay too: the event page says so, and the clear table
@@ -53,7 +59,7 @@ public final class ShadowBounties {
     /** scripts/npc/2606BossEvent_OpenShop.py: sm.openShop(9063985), the shop the coins are spent in. */
     static final String SHOP_SCRIPT = "2606BossEvent_OpenShop";
 
-    static final int TOTAL_RECORD = 506229;        // wPoint, wPoint2, wPoint3, lastWeek and the per-boss bests
+    static final int TOTAL_RECORD = 506229;        // wPoint, wPoint2, wPoint3, lastReset and the per-boss bests
     static final int BASIC_RECORD = 506230;        // point
     static final int INTERMEDIATE_RECORD = 506231; // point
     static final int ADVANCED_RECORD = 506232;     // point
@@ -71,9 +77,10 @@ public final class ShadowBounties {
     private static final int[] BALANCE_RECORDS = {BASIC_RECORD, INTERMEDIATE_RECORD, ADVANCED_RECORD};
     private static final String[] TIER_NAMES = {"Basic", "Intermediate", "Advanced"};
 
-    private static final String KEY_WEEK = "lastWeek";
+    private static final String KEY_WEEK = "lastReset";
     private static final String BEST_PREFIX = "b";
-    private static final DateTimeFormatter WEEK = DateTimeFormatter.ofPattern("yy/MM/dd");
+    /** 506229:reward is 50 characters, one per entry of the window's boss list (capture: 50 '0's at login). */
+    static final int REWARD_BITMAP = 50;
 
     /** One boss and difficulty: its three coin amounts and the clear monsters that report it. */
     record Row(String boss, String difficulty, List<Integer> mobs, int basic, int intermediate, int advanced) {
@@ -218,6 +225,13 @@ public final class ShadowBounties {
                 setBalance(chr, tier, balance(chr, tier) + due[tier]);
             }
         }
+        // 506229:reward, the window's 50-character bitmap of the entries paid this week ('1' paid, '0' not), is NOT
+        // written: the capture shows the key is 50 characters (reward=000...0 at login), but the boss-to-character
+        // order is not in any data this repo or the client reaches. The window (UIWindowEvent4.img/2512BossEvent)
+        // reads no reward condition at all (client code reads the bitmap), the ordered list its reward page 1725
+        // carries has 45 ctrlCanvas:<boss>_<difficulty> entries plus emptyN placeholders, not 50, and bossPic runs
+        // 0..62. A guessed order would light the wrong rows, so it stays as GMS left it until a capture of one paid
+        // solo clear shows which character moved.
         chr.chatMessage(String.format("%s: %s.", row.display(), paid(due)));
         return due;
     }
@@ -275,22 +289,30 @@ public final class ShadowBounties {
         }
     }
 
-    /** Wednesday 00:00 in the server's reset clock, as ChallengerPass and UltimaTraining reset. */
+    /**
+     * Wednesday 00:00 in the server's reset clock, as ChallengerPass and UltimaTraining reset. A record that has never
+     * carried the marker (a character from before this key, or one whose record came from GMS with {@code lastWeek}) only
+     * gains it: the first sight of a week must not wipe the counters the character already earned.
+     */
     private static void resetWeek(Char chr) {
         String week = weekKey();
-        if (week.equals(chr.getScriptManager().getQRValue(TOTAL_RECORD, KEY_WEEK))) {
+        String stored = chr.getScriptManager().getQRValue(TOTAL_RECORD, KEY_WEEK);
+        if (week.equals(stored)) {
             return;
         }
+        boolean firstSight = stored == null || stored.isEmpty();
         Map<String, String> values = new LinkedHashMap<>();
         values.put(KEY_WEEK, week);
-        for (String key : WEEKLY_KEYS) {
-            values.put(key, "0");
+        if (!firstSight) {
+            for (String key : WEEKLY_KEYS) {
+                values.put(key, "0");
+            }
         }
         chr.getScriptManager().setQuestEx(TOTAL_RECORD, values);
     }
 
     private static String weekKey() {
-        return ResetClock.weekStart(DayOfWeek.WEDNESDAY).format(WEEK);
+        return ResetClock.weekStart(DayOfWeek.WEDNESDAY).format(DateTimeFormatter.BASIC_ISO_DATE);
     }
 
     /** The boss's best payout after this clear: each paid tier moves up to the row's amount, the rest stay. */

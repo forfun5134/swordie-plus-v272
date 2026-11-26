@@ -9,6 +9,8 @@ import net.swordie.ms.world.eventlist.EventList;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Operation Ultima (Event List 4/0..4/99; UI.wz UIMake 1794..1797, 1806 and 1726). The story quest 103101 and its FOB
@@ -18,8 +20,9 @@ import java.time.format.DateTimeFormatter;
  * and 1726 Shadow Bounties. The sub-windows only open on top of 1794, so every open sends 1794 first.
  *
  * <p>Records the windows read: 600527 (EXP coupons), 600528/600529 (supply ladder claims), 600550 (Training Report),
- * 600552 (Etherion Relics) and 103122 (relic level-reward toggle). They are re-sent whole at login and on a channel
- * change, as {@code ChallengerPass} does, because the client drops them on the new connection.
+ * 600552 (Etherion Relics), 103122 (relic level-reward toggle), 103113/103125 (Shadow Supplies) and 506229 (Shadow
+ * Bounties). They are re-sent whole at login and on a channel change, as {@code ChallengerPass} does, because the
+ * client drops them on the new connection.
  */
 public final class UltimaEvent {
 
@@ -51,10 +54,11 @@ public final class UltimaEvent {
     /** Event List 4/1 (Ultima Report): the entry whose period the sub-events share. */
     private static final int EVENT_CATEGORY = 4;
     private static final int EVENT_ID = 1;
-    /** The entry's period, parsed once (blank/null when the entry has no bound). */
-    private static volatile String cachedPeriod;
-    private static volatile LocalDateTime cachedStart;
-    private static volatile LocalDateTime cachedEnd;
+    /** One entry's parsed period, kept by its raw start/end text so a changed entry is re-read. */
+    private record Period(LocalDateTime start, LocalDateTime end) {
+    }
+
+    private static final Map<String, Period> PERIODS = new ConcurrentHashMap<>();
 
     private UltimaEvent() {
     }
@@ -96,6 +100,7 @@ public final class UltimaEvent {
         UltimaTraining.sync(chr);
         EtherionRelics.sync(chr);
         ShadowBounties.sync(chr);
+        ShadowSupplies.sync(chr);
         // the tree the 1795/1797 reward slots read their icons from; GMS sends it once per channel entry
         chr.write(UltimaRewardTable.table());
     }
@@ -118,25 +123,36 @@ public final class UltimaEvent {
 
     /** The Event List entry's period in the server's time zone; closed without the entry. */
     public static boolean inPeriod() {
-        EventList.Entry entry = EventList.find(EVENT_CATEGORY, EVENT_ID);
-        if (entry == null) {
+        return inPeriod(EVENT_CATEGORY, EVENT_ID);
+    }
+
+    /** The period of one Event List entry, as {@link #inPeriod()} reads 4/1. */
+    static boolean inPeriod(int category, int id) {
+        Period period = period(category, id);
+        if (period == null) {
             return false;
         }
-        String key = entry.start() + "|" + entry.end();
-        if (!key.equals(cachedPeriod)) {
-            // parsed once per entry: the sub-windows ask this on every open
-            cachedStart = entry.start().isBlank() ? null : LocalDateTime.parse(entry.start(), EVENT_DATE);
-            cachedEnd = entry.end().isBlank() ? null : LocalDateTime.parse(entry.end(), EVENT_DATE).plusMinutes(1);
-            cachedPeriod = key;
-        }
         LocalDateTime now = ResetClock.now().toLocalDateTime();
-        return (cachedStart == null || !now.isBefore(cachedStart)) && (cachedEnd == null || now.isBefore(cachedEnd));
+        return (period.start() == null || !now.isBefore(period.start()))
+                && (period.end() == null || now.isBefore(period.end()));
+    }
+
+    /** @return the period of an entry, or null when the entry does not exist */
+    private static Period period(int category, int id) {
+        EventList.Entry entry = EventList.find(category, id);
+        if (entry == null) {
+            return null;
+        }
+        String key = entry.start() + "|" + entry.end();
+        return PERIODS.computeIfAbsent(key, k -> new Period(
+                entry.start().isBlank() ? null : LocalDateTime.parse(entry.start(), EVENT_DATE),
+                entry.end().isBlank() ? null : LocalDateTime.parse(entry.end(), EVENT_DATE).plusMinutes(1)));
     }
 
     /** @return the shared period's start in the reset zone, or null when the entry has none (or does not exist) */
     static LocalDateTime periodStart() {
-        inPeriod();
-        return cachedStart;
+        Period period = period(EVENT_CATEGORY, EVENT_ID);
+        return period == null ? null : period.start();
     }
 
     /** Event List 4/99: the forward operating base the story quest's own warp also names (103101 rMap). */

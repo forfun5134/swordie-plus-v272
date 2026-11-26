@@ -13,6 +13,7 @@ import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.items.ItemRental;
 import net.swordie.ms.client.character.ultima.EtherionRelics;
 import net.swordie.ms.client.character.ultima.ShadowBounties;
+import net.swordie.ms.client.character.ultima.ShadowSupplies;
 import net.swordie.ms.client.character.ultima.UltimaArchive;
 import net.swordie.ms.client.character.ultima.UltimaReport;
 import net.swordie.ms.client.character.ultima.UltimaTraining;
@@ -124,6 +125,7 @@ public class UserHandler {
         UltimaArchive.onButton(chr, ui, button);
         EtherionRelics.onButton(chr, ui, button);
         ShadowBounties.onButton(chr, ui, button);
+        ShadowSupplies.onButton(chr, ui, button);
     }
 
     @Handler(op = InHeader.TEMPORARY_SKILL_BAR_LOADOUT_REQUEST)

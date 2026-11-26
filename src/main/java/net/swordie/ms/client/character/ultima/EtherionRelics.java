@@ -11,9 +11,7 @@ import net.swordie.ms.util.ResetClock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,19 +23,24 @@ import java.util.Map;
  * <p>Everything the four windows draw comes from three quest records; there is no Etherion packet in the client's
  * data. Read from the windows themselves:
  * <ul>
- *   <li>{@code 600552} — {@code etr} (Etherion held, label:eterionCnt), {@code missionAble}, {@code missionCnt} and
- *       {@code missionDone} (the 12 collection markers), {@code core} (core activations not yet spent), one relic flag
- *       per slot, one core level per slot, {@code 15}/{@code 20}/{@code 25} (combined-level perks), {@code r0} (the
- *       combined-level-30 medal: 1 claimable, 2 claimed) and {@code r1} (the 300 Etherion of mission 12: 1 claimable,
- *       2 claimed).</li>
+ *   <li>{@code 600552} — {@code etr} (Etherion held, label:eterionCnt), {@code missionCnt} (the label's "Remaining
+ *       Collections This Week": one more every Wednesday at midnight, and one per full collection gauge, less the ones
+ *       collected), {@code missionDone} (the 12 collection markers), {@code core} (core activations not yet spent), one
+ *       relic flag per slot, one core level per slot, {@code 15}/{@code 20}/{@code 25} (combined-level perks), {@code
+ *       r0} (the combined-level-30 medal: 1 claimable, 2 claimed) and {@code r1} (the 300 Etherion of mission 12: 1
+ *       claimable, 2 claimed). {@code missionAble} and {@code lastWeek} are on GMS's record but no window binds them, so
+ *       this class never writes them.</li>
  *   <li>{@code 600553} — {@code m0}, the collection gauge: {@code gaugeBar:0} reads {@code questID 600553} {@code key
  *       m0} with {@code max 10000}, and {@code label:m0} prints {@code #R600553Exm0#}.</li>
  *   <li>{@code 600621} — {@code totalLv} (combined core level, label:totalLv), {@code nextM} (label:nextMissionLv) and
  *       {@code enhFail1}..{@code enhFail6} ({@code gaugeBar:0} of each 1808 detail, {@code max 30}, the Lv. 5 pity
  *       counter).</li>
- *   <li>{@code 103122} — the selection state the client draws: {@code sel1}..{@code sel6} and {@code selSum}
- *       (1807's selected slots), {@code activate} (1807's confirm button) and {@code enhSel} (1808's open detail:
- *       {@code 0} for slot 1, {@code n} for slot n).</li>
+ *   <li>{@code 103122} — the selection state the client draws: {@code enhSel} (the selected core index, the one value
+ *       1807's slot buttons and 1808's six tabs read), {@code activate} (1807's confirm button while it is 1), and the
+ *       {@code fail}/{@code pay}/{@code success} result flags GMS adds with it. The 2026-11-26 capture's 103122 writes
+ *       only those keys ({@code lvRwdToggle=1;enhSel=0} at 12:51:18, {@code success=0;pay=0;fail=0;lvRwdToggle=0;
+ *       enhSel=0} at 12:57:31); {@code sel1}..{@code sel6} and {@code selSum} are the client's own display state and are
+ *       not written here.</li>
  * </ul>
  *
  * <p>The relic and core keys are numeric, one pair per slot, straight from the windows' own conditions: slot 1 reads
@@ -45,9 +48,11 @@ import java.util.Map;
  * read {@code 2n} for the relic and {@code 2n+1} for the core level. 1808's {@code successRate} table reads the level
  * from the same key it charges by: 90/50/20/15/5% for 10/30/50/100/150 Etherion.
  *
- * <p>Weekly collections follow the event page: 10,000 near-level monsters fill one collection, and one further
- * collection unlocks every reset week (Wednesday, the server's reset clock), up to 12. Completions accumulate until
- * they are collected, which is what the page means by "accumulated completions can be used all at once".
+ * <p>{@code enhSel} is one index: 1808's six tabs test it at 0/2/3/4/5/6 (slot 1 is 0, slot n is n, and 1 is unused),
+ * so 1807's slot click and 1808's tab click both write that one value.
+ *
+ * <p>Weekly collections follow the window's helpbox: one collection at the event's first week and one more every
+ * Wednesday at midnight, and 10,000 near-level monsters fill one collection, up to 12 in all.
  *
  * <p>Records are the character's own, as in the four neighbouring Ultima modules. The page says progress is shared
  * across the account; a world-wide or account-wide ledger would need a table the other Ultima modules do not have.
@@ -111,17 +116,16 @@ public final class EtherionRelics {
 
     private static final String KEY_ETHERION = "etr";
     private static final String KEY_TOTAL_ETHERION = "totalEtr";
-    private static final String KEY_AVAILABLE = "missionAble";
-    private static final String KEY_COLLECTED = "missionCnt";
+    private static final String KEY_READY = "missionCnt";
     private static final String KEY_DONE = "missionDone";
     private static final String KEY_CORE_POINTS = "core";
-    private static final String KEY_WEEK = "lastWeek";
     private static final String KEY_TOTAL_LEVEL = "totalLv";
     private static final String KEY_NEXT_MILESTONE = "nextM";
-    private static final String KEY_SELECTED_PREFIX = "sel";
-    private static final String KEY_SELECTED_SUM = "selSum";
+    private static final String KEY_SELECTED = "enhSel";
     private static final String KEY_SELECTING = "activate";
-    private static final String KEY_ENCHANT_SLOT = "enhSel";
+    private static final String KEY_RESULT_FAIL = "fail";
+    private static final String KEY_RESULT_PAY = "pay";
+    private static final String KEY_RESULT_SUCCESS = "success";
     private static final String KEY_FAIL_PREFIX = "enhFail";
 
     private static final String KEY_MEDAL = "r0";
@@ -129,7 +133,6 @@ public final class EtherionRelics {
 
     private static final String CLAIMABLE = "1";
     private static final String CLAIMED = "2";
-    private static final DateTimeFormatter WEEK = DateTimeFormatter.ofPattern("yy/MM/dd");
 
     private EtherionRelics() {
     }
@@ -137,7 +140,23 @@ public final class EtherionRelics {
     /** Opens a child window; 1807, 1808 and 1817 only exist while 1806 is up, and 1806 needs 1794. */
     static void openChild(Char chr, int window) {
         UltimaEvent.open(chr, WINDOW);
+        if (window == ENCHANT) {
+            ensureResultFlags(chr);
+        }
         chr.write(FieldPacket.openUI(window));
+    }
+
+    /**
+     * The three result keys 1808 reads. GMS adds them as 0 when the window opens (capture 12:51:23.354: {@code fail=0},
+     * then {@code pay=0;fail=0}, then {@code success=0;pay=0;fail=0;lvRwdToggle=1;enhSel=0}); only a missing key is
+     * written, so a later value is never reset by reopening.
+     */
+    private static void ensureResultFlags(Char chr) {
+        for (String key : new String[]{KEY_RESULT_FAIL, KEY_RESULT_PAY, KEY_RESULT_SUCCESS}) {
+            if (isEmpty(key(chr, UI_RECORD, key))) {
+                setIfChanged(chr, UI_RECORD, key, "0");
+            }
+        }
     }
 
     /** A click in any of the four windows. */
@@ -188,9 +207,9 @@ public final class EtherionRelics {
     static void enchantWindow(Char chr, int button) {
         settle(chr);
         if (button >= BUTTON_TAB_OFFSET + 1 && button <= BUTTON_TAB_OFFSET + SLOTS) {
-            // the open detail is the client's own state; mirroring it keeps the highlight right on a reopen
+            // the open detail is one index (103122:enhSel), the same key 1807's slot buttons write
             int slot = button - BUTTON_TAB_OFFSET;
-            setIfChanged(chr, UI_RECORD, KEY_ENCHANT_SLOT, String.valueOf(slot == 1 ? 0 : slot));
+            setIfChanged(chr, UI_RECORD, KEY_SELECTED, String.valueOf(enchantIndex(slot)));
             return;
         }
         if (button >= BUTTON_ENCHANT_OFFSET + 1 && button <= BUTTON_ENCHANT_OFFSET + SLOTS) {
@@ -220,13 +239,13 @@ public final class EtherionRelics {
                 continue;
             }
             settle(chr);
-            if (missionsDone(chr) >= MISSIONS || collected(chr) >= MISSIONS) {
+            if (missionsDone(chr) >= MISSIONS || ready(chr) >= MISSIONS - missionsDone(chr)) {
                 continue;
             }
             int kills = kills(chr) + 1;
             if (kills >= KILLS_PER_COLLECTION) {
                 // the collection first: a write that fails must not also keep the kills
-                setIfChanged(chr, RECORD, KEY_COLLECTED, String.valueOf(collected(chr) + 1));
+                setIfChanged(chr, RECORD, KEY_READY, String.valueOf(ready(chr) + 1));
                 setIfChanged(chr, KILL_RECORD, "m0", "0");
             } else {
                 setIfChanged(chr, KILL_RECORD, "m0", String.valueOf(kills));
@@ -252,8 +271,7 @@ public final class EtherionRelics {
     /** The 1001 click: one stored collection becomes the next mission, with the reward that mission carries. */
     static void collect(Char chr) {
         int done = missionsDone(chr);
-        int ready = collected(chr);
-        int unlocked = available(chr);
+        int ready = ready(chr);
         if (done >= MISSIONS) {
             chr.chatMessage(String.format("You have collected all %d Etherion energy of the event.", MISSIONS));
             return;
@@ -263,15 +281,11 @@ public final class EtherionRelics {
                     KILLS_PER_COLLECTION));
             return;
         }
-        if (done >= unlocked) {
-            chr.chatMessage("The next Energy Collection unlocks on Wednesday.");
-            return;
-        }
         int mission = done + 1;
         // the markers first: a reward that fails to save must not let the same collection be claimed twice
         Map<String, String> markers = new LinkedHashMap<>();
         markers.put(KEY_DONE, String.valueOf(mission));
-        markers.put(KEY_COLLECTED, String.valueOf(ready - 1));
+        markers.put(KEY_READY, String.valueOf(ready - 1));
         chr.getScriptManager().setQuestEx(RECORD, markers);
         grant(chr, mission);
         mirrorLevels(chr);
@@ -317,7 +331,7 @@ public final class EtherionRelics {
         }
     }
 
-    /** The 1001..1006 click of 1807: toggle a slot in the pending selection. */
+    /** The 1001..1006 click of 1807: pick the slot the next core goes into (one index, 103122:enhSel). */
     static void selectSlot(Char chr, int slot) {
         if (!relicActive(chr, slot)) {
             chr.chatMessage(String.format("Activate the %s relic before placing a core in it.", RELIC_NAMES[slot - 1]));
@@ -327,43 +341,56 @@ public final class EtherionRelics {
             chr.chatMessage(String.format("The %s core is already active.", RELIC_NAMES[slot - 1]));
             return;
         }
-        boolean selected = selected(chr, slot);
-        setIfChanged(chr, UI_RECORD, KEY_SELECTED_PREFIX + slot, selected ? "0" : "1");
+        // 'activate' is what draws 1807's confirm button (1008) while a core is selected
+        setIfChanged(chr, UI_RECORD, KEY_SELECTED, String.valueOf(enchantIndex(slot)));
         setIfChanged(chr, UI_RECORD, KEY_SELECTING, "1");
-        setIfChanged(chr, UI_RECORD, KEY_SELECTED_SUM, String.valueOf(selectedSlots(chr)));
     }
 
     /**
-     * The 1008 click: one core activation per marked slot, in slot order, never more than the points held. The points
-     * are spent first, so a core that fails to save cannot be activated twice.
+     * The 1008 click: one core activation into the selected slot. The point is spent first, so a core that fails to save
+     * cannot be activated twice.
      */
     static void confirmActivation(Char chr) {
         int points = corePoints(chr);
-        List<Integer> slots = selectedSlotList(chr);
-        if (slots.isEmpty()) {
-            chr.chatMessage("Select the cores you want to activate first.");
+        // 'activate' is the pending-selection flag; enhSel alone defaults to slot 1 (index 0) on a fresh record
+        int slot = "1".equals(key(chr, UI_RECORD, KEY_SELECTING)) ? selectedSlot(chr) : 0;
+        if (slot == 0) {
+            chr.chatMessage("Select the core you want to activate first.");
             return;
         }
         if (points <= 0) {
             chr.chatMessage("You have no core activation left.");
             return;
         }
-        int used = Math.min(points, slots.size());
-        Map<String, String> values = new LinkedHashMap<>();
-        values.put(KEY_CORE_POINTS, String.valueOf(points - used));
-        chr.getScriptManager().setQuestEx(RECORD, values);
-        for (int i = 0; i < used; i++) {
-            int slot = slots.get(i);
-            for (String key : CORE_KEYS[slot - 1]) {
-                setIfChanged(chr, RECORD, key, "1");
-            }
-            setIfChanged(chr, UI_RECORD, KEY_SELECTED_PREFIX + slot, "0");
-            setIfChanged(chr, TOTAL_RECORD, KEY_FAIL_PREFIX + slot, "0");
+        if (!relicActive(chr, slot) || coreLevel(chr, slot) > 0) {
+            chr.chatMessage("The selected core cannot be activated.");
+            setIfChanged(chr, UI_RECORD, KEY_SELECTING, "0");
+            return;
         }
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put(KEY_CORE_POINTS, String.valueOf(points - 1));
+        chr.getScriptManager().setQuestEx(RECORD, values);
+        for (String key : CORE_KEYS[slot - 1]) {
+            setIfChanged(chr, RECORD, key, "1");
+        }
+        setIfChanged(chr, TOTAL_RECORD, KEY_FAIL_PREFIX + slot, "0");
         setIfChanged(chr, UI_RECORD, KEY_SELECTING, "0");
-        setIfChanged(chr, UI_RECORD, KEY_SELECTED_SUM, String.valueOf(selectedSlots(chr)));
         mirrorLevels(chr);
-        chr.chatMessage(used == 1 ? "1 core activated." : used + " cores activated.");
+        chr.chatMessage("1 core activated.");
+    }
+
+    /**
+     * 103122:enhSel as 1808's six tabs read it: slot 1 is 0 and slot n is n (the window has no {@code enhSel == 1}).
+     */
+    static int enchantIndex(int slot) {
+        return slot == 1 ? 0 : slot;
+    }
+
+    /** @return the slot {@code enhSel} points at, or 0 when nothing valid is selected */
+    static int selectedSlot(Char chr) {
+        int index = intValue(chr, UI_RECORD, KEY_SELECTED);
+        int slot = index == 0 ? 1 : index;
+        return slot >= 1 && slot <= SLOTS ? slot : 0;
     }
 
     /**
@@ -448,7 +475,7 @@ public final class EtherionRelics {
     /** Creates the records a fresh character lacks, in one write per record; a key that already exists is left as is. */
     private static void ensure(Char chr) {
         Map<String, String> record = new LinkedHashMap<>();
-        for (String key : new String[]{KEY_ETHERION, KEY_TOTAL_ETHERION, KEY_COLLECTED, KEY_DONE,
+        for (String key : new String[]{KEY_ETHERION, KEY_TOTAL_ETHERION, KEY_READY, KEY_DONE,
                 KEY_CORE_POINTS, KEY_MEDAL, KEY_FINAL_REWARD}) {
             if (isEmpty(key(chr, RECORD, key))) {
                 record.put(key, "0");
@@ -479,15 +506,17 @@ public final class EtherionRelics {
     }
 
     /**
-     * Brings the two derived values up to date: the mission the weekly unlock has reached, and the combined core level
-     * with the perks it switches on. Both only ever move up, so this can run on every open, kill and click.
+     * Brings the derived values up to date: the collections this week's Wednesdays have unlocked, and the combined core
+     * level with the perks it switches on. The collection count only ever moves up here, so this can run on every open,
+     * kill and click; collecting lowers it explicitly.
      */
     private static void settle(Char chr) {
         ensure(chr);
-        setIfChanged(chr, RECORD, KEY_AVAILABLE, String.valueOf(available(chr)));
-        String week = weekKey();
-        if (!week.equals(key(chr, RECORD, KEY_WEEK))) {
-            setIfChanged(chr, RECORD, KEY_WEEK, week);
+        // 600552:missionCnt is the window's "Remaining Collections This Week": the helpbox says it grows by 1 every
+        // Wednesday, so the floor is the event's week count less the missions already collected
+        int floor = Math.max(0, availableMissions() - missionsDone(chr));
+        if (ready(chr) < floor) {
+            setIfChanged(chr, RECORD, KEY_READY, String.valueOf(floor));
         }
         mirrorLevels(chr);
     }
@@ -518,9 +547,9 @@ public final class EtherionRelics {
     }
 
     /**
-     * The missions the weekly unlock has reached: one at the event's first week and one more every reset week, at most
-     * 12. A character that starts late sees the same count, because the page's unlock is the event's, not the
-     * character's.
+     * The collections the weekly unlock has reached: one at the event's first week and one more every Wednesday at
+     * midnight, at most 12. A character that starts late sees the same count, because the window's unlock is the
+     * event's, not the character's.
      */
     static int availableMissions() {
         LocalDateTime start = UltimaEvent.periodStart();
@@ -533,15 +562,6 @@ public final class EtherionRelics {
         return (int) Math.max(1, Math.min(MISSIONS, weeks + 1));
     }
 
-    /** The character's own unlock count, which never goes down when the clock or the event entry moves. */
-    static int available(Char chr) {
-        return Math.max(intValue(chr, RECORD, KEY_AVAILABLE), availableMissions());
-    }
-
-    private static String weekKey() {
-        return ResetClock.weekStart(DayOfWeek.WEDNESDAY).format(WEEK);
-    }
-
     // ------------------------------------------------------------------------------------------------ reading state
 
     /** @return the kills toward the next collection, as 1806's gauge reads them */
@@ -549,9 +569,9 @@ public final class EtherionRelics {
         return intValue(chr, KILL_RECORD, "m0");
     }
 
-    /** @return the collections stored and not yet turned into missions (1806 draws the collect button for them) */
-    static int collected(Char chr) {
-        return intValue(chr, RECORD, KEY_COLLECTED);
+    /** @return the collections ready to collect, as 1806's collect button and missionCnt label read them */
+    static int ready(Char chr) {
+        return intValue(chr, RECORD, KEY_READY);
     }
 
     /** @return the missions collected so far, 0..12 */
@@ -602,24 +622,6 @@ public final class EtherionRelics {
             }
         }
         return true;
-    }
-
-    static boolean selected(Char chr, int slot) {
-        return "1".equals(key(chr, UI_RECORD, KEY_SELECTED_PREFIX + slot));
-    }
-
-    static int selectedSlots(Char chr) {
-        return selectedSlotList(chr).size();
-    }
-
-    private static List<Integer> selectedSlotList(Char chr) {
-        List<Integer> slots = new ArrayList<>();
-        for (int slot = 1; slot <= SLOTS; slot++) {
-            if (selected(chr, slot) && coreLevel(chr, slot) == 0) {
-                slots.add(slot);
-            }
-        }
-        return slots;
     }
 
     /** @return the Lv. 5 failures of a slot's core, which 1808's gauge draws out of 30 */
