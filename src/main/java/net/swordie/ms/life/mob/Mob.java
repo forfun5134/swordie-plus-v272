@@ -1105,6 +1105,10 @@ public class Mob extends Life {
                 bossFightAdd, settings);
         SpellTraceDrops.add(dropInfoSet, getTemplateId(), getForcedMobStat().getLevel(), isBoss(),
                 bossFightAdd);
+        if (!bossFightAdd) {
+            // quest items from "monsters around your level" (Stellar Detectives' Litter and collect quests)
+            net.swordie.ms.life.drop.QuestLevelDrops.add(dropInfoSet, mostDamageChar, getForcedMobStat().getLevel());
+        }
         // Sol Erda energy and fragments from Lv. 260+ Grandis monsters
         if (!bossFightAdd) {
             net.swordie.ms.client.character.hexa.HexaEffects.addMobDrops(mostDamageChar, getField().getId(),

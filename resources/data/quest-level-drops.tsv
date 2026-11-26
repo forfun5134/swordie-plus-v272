@@ -1,0 +1,8 @@
+# Quest items any monster near the player's level drops while the quest is in progress (Quest.wz "defeating monsters around your level"), until the player holds `need`.
+# Level window as Quest.wz's MonstersNearYourLevel (9101025): `below` levels under the player to `above` levels over. chance is out of 10000 before the drop rate.
+quest	item	need	chance	below	above	note
+59708	4034895	10	6000	10	20	[Stellar Detectives] Garbage in the Wind: Litter
+59714	4034894	20	6000	10	20	[Stellar Detectives] Traces of Mana: Mana Particles
+59718	4034897	20	6000	10	20	[Stellar Detectives] A Space-Gun for Hire: Valuable Loot
+59719	4034898	30	6000	10	20	[Stellar Detectives] The Price of Knowledge: Awesome Monster Loot
+59723	4034893	5	6000	10	20	[Stellar Detectives] Tiger Trackers: Strange Animal Fur
