@@ -7251,7 +7251,7 @@
 4210009 - Silver wing ring
 4210010 - Silver wing ring 2 karat
 4210011 - Silver wing ring 3 karat
-4210012 - Eternal Fianc? Ring
+4210012 - Eternal Fiancé Ring
 4211000 - Simple Wedding Invitation
 4211001 - Grand Wedding Invitation
 4211002 - Premium Wedding Invitation
