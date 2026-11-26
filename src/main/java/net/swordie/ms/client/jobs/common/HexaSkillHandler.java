@@ -79,7 +79,7 @@ public class HexaSkillHandler implements ICommonSkillHandler {
     private static final String FATE_SHUFFLE_KEY = String.valueOf(PHANTOM_FATE_SHUFFLE);
 
     private static final int MS_PER_SECOND = 1000;
-    private static final int HECATE_LAST_HIT_VARIANT = 2; // hardcode-ok: GMS logs, 5412 bursts end with 0, 1 or 2, each a third
+    private static final int HECATE_LAST_HIT_VARIANT = 2; // hardcode-ok: GMS, 5412 bursts end with 0, 1 or 2, each a third
     private static final int DUSK_RANGE = 500;
     private static final int DUSK_EFFECT_LEVEL = 1;
     private static final int AFTERIMAGE = 400001065;

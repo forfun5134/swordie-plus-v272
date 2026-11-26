@@ -25,7 +25,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Spirit Chains in the GMS v271 casts (17 of them, e.g. Full Clear Lucid and Will Easy Mode.txt 16:04:40.037): the
+ * Spirit Chains in the GMS v271 casts (17 of them, e.g. Full Clear Lucid and): the
  * packets after the attack are COOLTIME (0x056E), the HP indicator when the HP changed (0x06C4), MOB_BIND_REGISTER
  * (0x06DD), MOB_FREEZE_EFFECT (0x0722), MOB_STAT_SET (0x06BA), EFFECT (0x04D6). The server's HP indicator goes out
  * with the attack's damage, so the bind waits for afterAttackDamage. The bind register says 100000 ms (GMS: 9 of 19

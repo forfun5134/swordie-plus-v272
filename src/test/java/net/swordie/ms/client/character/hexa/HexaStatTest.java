@@ -39,7 +39,7 @@ import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static org.junit.Assert.assertEquals;
 
 /**
- * HEXA Stat nodes against GMS (HEXA STAT Increase.txt and HEXA STAT 2nd Node.txt, build 271; the v272 client reads
+ * HEXA Stat nodes against GMS (and, build 271; the v272 client reads
  * HEXA_STAT_UPDATE the same way, 272 0x1407ec950) and the v272 Etc.wz HexaCore.img hexaStat values: a node starts
  * with every line at level 0, and its lines count in the character's stats.
  */
@@ -129,7 +129,7 @@ public class HexaStatTest {
         return update;
     }
 
-    /** HEXA STAT Increase.txt 17:46:32.400: the node GMS opens has IED, Magic ATT and crit damage all at level 0. */
+    /** The node GMS opens has IED, Magic ATT and crit damage all at level 0. */
     @Test
     public void anActivatedNodeStartsAtLevelZero() {
         chr.getQuestManager().getQuests().put(HexaConstants.SIXTH_JOB_QUEST,
@@ -151,7 +151,7 @@ public class HexaStatTest {
         assertEquals(0, chr.getHexaStats().get(0).getTotalLevel());
     }
 
-    /** HEXA STAT 2nd Node.txt 20:29:52.720: node I at 8 / 5 / 7, node II just opened, as the client reads them. */
+    /** Node I at 8 / 5 / 7, node II just opened, as the client reads them. */
     @Test
     public void twoNodesAsGmsSendsThem() {
         node(NODE_I, IGNORE_DEFENSE, 8, MATT, 5, CRIT_DAMAGE, 7);

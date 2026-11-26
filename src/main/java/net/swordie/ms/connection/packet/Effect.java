@@ -406,7 +406,7 @@ public class Effect {
                 break;
             case ReservedEffectRepeat:
                 // GMS v272 always sends 1 here, then whether the effect starts; a start has a flag and its position
-                // (gms-1115-v272-bowmaster 13:57:34 start, 13:57:41 stop, 15:09:25 start with the flag set)
+                // (start, stop, start with the flag set)
                 outPacket.encodeString(getString());
                 outPacket.encodeByte(true);
                 outPacket.encodeByte(getArg1()); // starts

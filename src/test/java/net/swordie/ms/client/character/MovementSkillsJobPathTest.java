@@ -35,11 +35,10 @@ import static org.junit.Assert.assertTrue;
 /**
  * Every class picked with @job (Auto-Assign on, as for a new character) holds its double jump, upward jump and teleport
  * skills as GMS gives them: the visible Skill.wz skills of the 1st job (and the 2nd job ones at Lv. 30). "id=level" is a
- * level a GMS log shows: Bowman gms-1115-v272-bowmaster 1355 Channel 1 14:12:55.492 (and the Double Jump Lv. 4 shot),
- * Lethe gms-1111-v272-lethe-friend 1928 Channel 1 19:28:34.002, Hayato 1117-evening Challenger World 4 Events
- * 18:14:45.083; the 271.5 grants Aran 2.txt 21:04:10.224, Demon Slayer 2.txt 18:50:37.207, Hoyoung 2.txt 18:59:06.814;
+ * level GMS shows: (and the Double Jump Lv. 4 shot),
+ * The 271.5 grants;
  * fixLevel skills at their Skill.wz fixLevel. "-id" is an invisible part the client casts at the visible skill's level
- * (gms-1115-v272-bowmaster casts 3000010 with no record of it), so the server gives it no record.
+ * (casts 3000010 with no record of it), so the server gives it no record.
  */
 public class MovementSkillsJobPathTest {
     private static final int FIRST_JOB_LEVEL = 10;

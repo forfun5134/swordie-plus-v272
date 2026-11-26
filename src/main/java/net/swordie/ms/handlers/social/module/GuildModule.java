@@ -69,12 +69,13 @@ public class GuildModule {
     /** GP for resetting the Noblesse skills: GMS v272's contents table entry 3 (GuildContents WEEKLY_CAPS). */
     public static final int NOBLESSE_RESET_GP = 10_000;
     /**
-     * After a Noblesse reset the guild holds this skill until 24 hours later ("After a skill reset, 24 hours must pass
-     * before resetting again."): the client reads its expiry from the guild's skill list (272 0x1408d2490) and shows
-     * "Cooldown due to Noblesse skill reset" on the four skills (0x14530e220).
+     * Two timers a Noblesse reset leaves in the guild's skill list, read by the client by their expiry (272
+     * 0x1408d2490): until 91000046's the reset button refuses (0x1460a5db0, "After a skill reset, 24 hours must pass
+     * before resetting again."); until 91000045's the four Noblesse skills say "You cannot use that skill yet."
+     * (0x1460a53a0). GMS guild data holds 91000045 23 hours before 91000046.
      */
-    public static final int NOBLESSE_RESET_COOLDOWN_SKILL = 91000045;
-    public static final long NOBLESSE_RESET_COOLDOWN_MS = 24L * 60 * 60 * 1000;
+    public static final int NOBLESSE_RESET_COOLDOWN_SKILL = 91000046, NOBLESSE_USE_COOLDOWN_SKILL = 91000045;
+    public static final long NOBLESSE_RESET_COOLDOWN_MS = 24L * 60 * 60 * 1000, NOBLESSE_USE_COOLDOWN_MS = 60L * 60 * 1000;
     /** Hidden per-character record: "ci" = last check-in day, "bp" = the week Banner of Plenty was handed out. */
     public static final int GUILD_QR = 89999991;
 
@@ -213,10 +214,14 @@ public class GuildModule {
         }
     }
 
-    /** Official guild names: 2-12 letters and numbers. */
+    /**
+     * The v272 client's own guild name check (0x14138ac50, run by the name box 0x14386c0f0 before it sends): 4-12
+     * letters and numbers, no forbidden word, and fewer than four 'I' and 'l' in all.
+     */
     public static boolean isValidGuildName(String name) {
-        return name != null && ClientText.byteLength(name) >= 2 && ClientText.byteLength(name) <= 12
+        return name != null && ClientText.byteLength(name) >= 4 && ClientText.byteLength(name) <= 12
                 && ClientText.isNameText(name)
+                && name.chars().filter(ch -> ch == 'I' || ch == 'l').count() < 4
                 && !ForbiddenWordsData.isForbiddenIGN(name);
     }
 
@@ -230,8 +235,7 @@ public class GuildModule {
             return "already in a guild";
         }
         if (!isValidGuildName(name)) {
-            chr.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage("A guild name is 2 to 12 letters and "
-                    + "numbers.")));
+            chr.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage("It cannot be used. Please check it again.")));
             return "invalid name";
         }
         if (chr.getMoney() < CREATE_COST) {
@@ -443,7 +447,7 @@ public class GuildModule {
         return EXPANSION_GP * (1 + expansions);
     }
 
-    /** the daily guild check-in (Req_CheckIn): 60 Contribution once a day (GMS 2234 Channel 1 23:51:59.838: member 60/60, guild points +60, GGP +18). */
+    /** the daily guild check-in (Req_CheckIn): 60 Contribution once a day (GMS: member 60/60, guild points +60, GGP +18). */
     public static void handleCheckIn(Char chr, Guild guild, GuildMember gm) {
         if (guild == null || gm == null) {
             chr.write(WvsContext.guildResult(GuildResult.checkInFailed(2)));
@@ -1555,6 +1559,7 @@ public class GuildModule {
             return;
         }
         GuildSkill cooldown;
+        GuildSkill useCooldown;
         synchronized (guild) {
             cooldown = guild.getSkillById(NOBLESSE_RESET_COOLDOWN_SKILL);
             if (cooldown != null && cooldown.getExpireDate() != null
@@ -1579,20 +1584,29 @@ public class GuildModule {
                 }
             }
             guild.addGgpNow(-NOBLESSE_RESET_GP);
-            if (cooldown == null) {
-                cooldown = new GuildSkill();
-                cooldown.setSkillID(NOBLESSE_RESET_COOLDOWN_SKILL);
-                guild.addGuildSkill(cooldown);
-            }
-            cooldown.setLevel(1);
-            cooldown.setExpireDate(FileTime.fromEpochMillis(System.currentTimeMillis() + NOBLESSE_RESET_COOLDOWN_MS));
-            cooldown.setBuyCharacterName(chr.getName());
-            cooldown.setExtendCharacterName("");
+            long now = System.currentTimeMillis();
+            cooldown = startResetTimer(guild, NOBLESSE_RESET_COOLDOWN_SKILL, now + NOBLESSE_RESET_COOLDOWN_MS);
+            useCooldown = startResetTimer(guild, NOBLESSE_USE_COOLDOWN_SKILL, now + NOBLESSE_USE_COOLDOWN_MS);
         }
         guild.broadcast(WvsContext.guildResult(GuildResult.resetBattleSkillDone(guild)));
         guild.broadcast(WvsContext.guildResult(GuildResult.setSkill(guild, cooldown, chr.getId())));
+        guild.broadcast(WvsContext.guildResult(GuildResult.setSkill(guild, useCooldown, chr.getId())));
         guild.broadcast(WvsContext.guildResult(GuildResult.setGgp(guild)));
         guildDao.saveOrUpdate(guild);
+    }
+
+    static GuildSkill startResetTimer(Guild guild, int skillId, long untilMillis) {
+        GuildSkill timer = guild.getSkillById(skillId);
+        if (timer == null) {
+            timer = new GuildSkill();
+            timer.setSkillID(skillId);
+            guild.addGuildSkill(timer);
+        }
+        timer.setLevel(1);
+        timer.setExpireDate(FileTime.fromEpochMillis(untilMillis));
+        timer.setBuyCharacterName("");
+        timer.setExtendCharacterName("");
+        return timer;
     }
 
     // ------------------------------------------------------------------------------- part 2 request types

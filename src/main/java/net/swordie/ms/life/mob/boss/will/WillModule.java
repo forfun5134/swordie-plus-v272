@@ -135,7 +135,7 @@ new NarrowWeb(0, 2, new Position(-683, 395)),
 
     /**
      * GMS, about every 1.1 s in phase 1: the HP resend, then the unlock once the countdown runs out, or the pupil test
-     * as soon as both Wills sit on the HP block (both reached 50% at 16:26:48.974, the test came at 16:26:50.034).
+     * as soon as both Wills sit on the HP block (both reached 50%, the test came).
      */
     public static void p1Tick(Field field) {
         boolean idle = !field.hasProperty(TEST_PROP) && !field.hasProperty(DESTROY_PROP);
@@ -201,7 +201,7 @@ new NarrowWeb(0, 2, new Position(-683, 395)),
 
     /**
      * A player's moonlight in phase 1, as GMS: the transition, then the client walks the player to the other
-     * dimension's portal (Full Clear Lucid and Will Easy Mode 16:24:30.751 down, 16:26:54.850 up).
+     * dimension's portal (Full Clear Lucid and down, up).
      */
     public static void moonlightCrossing(Char chr) {
         if (chr.getPosition() == null || chr.getField() == null) {
@@ -269,7 +269,7 @@ new NarrowWeb(0, 2, new Position(-683, 395)),
     private static final int BREAK_ATTACK_ACTION = 2;
     /** The phase 1 helper copies come in pairs, the purple dimension's one template after the blue one's. */
     private static final int PURPLE_DUMMY_OFFSET = 1;
-    /** After a failed Mirror of Lies, no new one before this time (inferred: GMS logs have no failed one). */
+    /** After a failed Mirror of Lies, no new one before this time (inferred: GMS have no failed one). */
     private static final String RETRY_AT_PROP = "willRetryAt";
 
     private static void removeBarriers(Field field) {
@@ -365,7 +365,7 @@ new NarrowWeb(0, 2, new Position(-683, 395)),
         field.addEvent(EventManager.addEvent(() -> destroyDimension(field, blue), DESTROY_DELAY));
     }
 
-    /** GMS evens the Wills' HP when the dimension breaks (Full Clear Lucid and Will Easy Mode 16:24:56.376). */
+    /** GMS evens the Wills' HP when the dimension breaks (Full Clear Lucid and). */
     private static void destroyDimension(Field field, boolean blue) {
         field.removeProperty(DESTROY_PROP);
         Mob[] wills = p1Trio(field);
@@ -450,7 +450,7 @@ new NarrowWeb(0, 2, new Position(-683, 395)),
     /**
      * GMS: the moonlight effect, the blue and purple Will's break action, and the HP bar opens to the next block; the
      * Wills stay blocked from attacking for the chance window. After the last block the bar shows none and the Wills
-     * keep their HP until the window ends (Full Clear Lucid and Will Easy Mode 16:28:17.913-16:28:31.093).
+     * keep their HP until the window ends (Full Clear Lucid and).
      */
     private static void willBreaks(Field field) {
         var wills = p1Wills(field);
@@ -481,7 +481,7 @@ new NarrowWeb(0, 2, new Position(-683, 395)),
         field.addEvent(EventManager.addEvent(() -> endChanceWindow(field, 1), CHANCE_WINDOW_MS));
     }
 
-    /** The Wills attack again and the moonlight effect ends (GMS 12 s after the break: 16:27:18.314-16:27:30.370). */
+    /** The Wills attack again and the moonlight effect ends (GMS 12 s after the break). */
     private static void endChanceWindow(Field field, int phase) {
         releaseTestMobs(field, phase);
         field.broadcastPacket(WillFieldPacket.moonlightShowEffectEnd());
@@ -606,7 +606,7 @@ new NarrowWeb(0, 2, new Position(-683, 395)),
 
     /**
      * GMS, about every 1.1 s in phase 2: the Mirror of Lies as soon as Will sits on the HP block (the HP bar showed 50%
-     * at 16:30:43.753, the test came at 16:30:45.720), then the blocks resent.
+     * The test came), then the blocks resent.
      */
     public static void p2Tick(Field field) {
         int mode = Math.max(0, BossConstants.getWillMode(field.getId()));
@@ -653,7 +653,7 @@ new NarrowWeb(0, 2, new Position(-683, 395)),
         field.setProperty(BossConstants.WILL_FIELD_P2_REFLECTED, reflection);
     }
 
-    /** GMS: the moonlight effect, Will's break action and "Now's your chance!" (16:31:04.692); attacks back 12 s later. */
+    /** GMS: the moonlight effect, Will's break action and "Now's your chance!"; attacks back 12 s later. */
     private static void finishWillTest2(Field field, Mob will) {
         field.removeProperty(BossConstants.WILL_FIELD_P2_REFLECTED);
         boolean failed = Boolean.TRUE.equals(field.getProperty(BossConstants.WILL_FIELD_FAIL_KEY));

@@ -1,6 +1,6 @@
 # Portal script talk_350011400.
 # Vertical Wire Route doors: the Black Wings pups remark on the locked door, and the boarding record's password step moves on.
-# The other doors of the route (pt_talk1, 2, 13, 15) and pt_talk12 show nothing in the logs.
+# The other doors of the route (pt_talk1, 2, 13, 15) and pt_talk12 show nothing on GMS.
 BOARDING = 33151
 LEPI = 1540504
 GUPI = 1540502

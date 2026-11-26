@@ -177,8 +177,8 @@ public class GuildContents {
     /**
      * Last week's results (the contents page's "last week" line). The first int is the guild's Noblesse SP: the
      * client keeps it (0x1431dd3c0 into 0x1495679e8) and its skill window allows that minus the four skills' levels
-     * (0x1460a5d60). GMS sends no block for a guild without last week's results (2356 Channel 1.txt 23:56:04.830)
-     * and lists each content with its rank, top % and SP (Erel Light.txt 18:52:48.326: 49 SP = 10 + 29 + 10).
+     * (0x1460a5d60). GMS sends no block for a guild without last week's results
+     * and lists each content with its rank, top % and SP (49 SP = 10 + 29 + 10).
      */
     static void encodeMissionBlock(OutPacket out, Guild own) {
         boolean results = own != null && (own.getNoblesseSp() > 0 || own.getMissionLastPoints() > 0);
@@ -255,7 +255,7 @@ public class GuildContents {
      * OUT 582 (v265 569), the contents page's table: int per-member weekly cap, int n, n x (int list, int m, m x (FILETIME
      * from, int a, a x (int rank, int SP), int b, b x (int top%, int SP), int c, c x (int score, int SP), int
      * gauge max)), then the cap table (int n, n x (int, int), 2 ints, int n, n x (int, int)), 30 ints (use unknown, 0).
-     * Only the weekly mission row, as GMS sends it (Erel Light.txt 18:52:48.327): no start date, its SP steps from the
+     * Only the weekly mission row, as GMS sends it: no start date, its SP steps from the
      * highest down, the gauge maximum.
      */
     public static OutPacket contentsTable() {

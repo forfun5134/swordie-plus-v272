@@ -11,7 +11,7 @@ import static org.junit.Assert.assertEquals;
 
 /**
  * Stellar Detectives (59700-59708, 59743): the quest ids its start and end scripts start and complete, and the three
- * Henesys fliers of Where's Tutu? (gms-1108-moxuan 2026-11-08 0859 Channel 1.txt 09:12:13-09:12:37).
+ * Henesys fliers of Where's Tutu?.
  */
 public class StellarDetectivesScriptsTest {
 

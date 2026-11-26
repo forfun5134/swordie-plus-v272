@@ -51,7 +51,7 @@ public class UserLocal {
     // unknown fields GMS fills with a fixed value
     private static final int POPUP_SAY_TAIL_INT = 300;
     private static final int NO_VALUE = -1;
-    // GMS's stack tick answer: 0 on the first tick, later 0 or a few below 0 (-3..-31, Illium.txt 22:09:49-22:10:38); meaning unknown
+    // GMS's stack tick answer: 0 on the first tick, later 0 or a few below 0 (-3..-31); meaning unknown
     private static final int STACK_TICK_UNKNOWN = 0;
     private static final int NO_ENTRIES = 0;
     private static final int MOBS_PER_RAND_AREA_ATTACK = 1;

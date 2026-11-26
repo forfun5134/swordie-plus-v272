@@ -221,7 +221,7 @@ public class AngelicBuster extends Job {
     }
 
     /**
-     * GMS's 1st job puts the Pink Soul Ring on (Angelic Buster 2.txt 18:57:24.602, slot -10), one she already carries
+     * GMS's 1st job puts the Pink Soul Ring on (slot -10), one she already carries
      * if she has it; the secondary worn before goes to its tab. Without room there the ring stays in the Equip tab.
      */
     public static void equipSoulRing(Char chr) {

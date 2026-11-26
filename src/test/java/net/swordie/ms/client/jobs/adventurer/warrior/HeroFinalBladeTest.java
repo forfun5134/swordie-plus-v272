@@ -47,7 +47,7 @@ public class HeroFinalBladeTest {
     private static final short SIXTH_JOB_CHARACTER_LEVEL = 270;
     private static final int CHARGES = 2;
     private static final int WINDOW_SECONDS = 2;
-    // plus-trace 2026-11-18 21:23:34.859: one shoot object request (952) and five attack requests (272) for one cast
+    // One shoot object request (952) and five attack requests (272) for one cast
     private static final int BLADE_HITS = 5;
 
     private Char chr;

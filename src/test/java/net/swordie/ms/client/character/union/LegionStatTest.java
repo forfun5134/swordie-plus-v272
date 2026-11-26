@@ -89,7 +89,7 @@ public class LegionStatTest {
         assertEquals(40, table.expandedCap(12500, 505));
     }
 
-    /** lethe-friend 1619 16:19:25.898: rank 402, these members and one SSS event block gave 158 points. */
+    /** Rank 402, these members and one SSS event block gave 158 points. */
     @Test
     public void pointsCountTheBestRankingMembersAsGmsDid() {
         friendsLegion();
@@ -105,7 +105,7 @@ public class LegionStatTest {
         assertEquals(0, union.getLegionPoints());
     }
 
-    /** lethe-friend 1619 16:20:11.927: the preset GMS took used exactly the 158 points. */
+    /** The preset GMS took used exactly the 158 points. */
     @Test
     public void theGmsPresetPassesAndOneLevelMoreDoesNot() {
         friendsLegion();

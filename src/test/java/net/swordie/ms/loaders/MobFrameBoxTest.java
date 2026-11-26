@@ -15,7 +15,7 @@ import java.nio.file.Files;
 
 /**
  * The frame box of a mob (Mob.wz lt/rb of frame 0): stand first, then move, then fly. GMS's Erda Shower orbs take it
- * (2026-11-13 2046 Channel 1 (2).txt 20:50:33.252: 87x107 = Mob.wz 8641000 stand/0 lt(-39,-107) rb(48,0)).
+ * (87x107 = Mob.wz 8641000 stand/0 lt(-39,-107) rb(48,0)).
  */
 public class MobFrameBoxTest {
     @Rule

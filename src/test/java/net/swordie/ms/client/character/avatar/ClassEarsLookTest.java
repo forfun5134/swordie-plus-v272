@@ -8,7 +8,7 @@ import java.util.Arrays;
 
 /**
  * Class ears in the character list and the field: GMS v272 sends the ear style (Mercedes 1, Adele 3) and 0 for the
- * draw-elf-ear byte (SELECT_WORLD_RESULT, Login log 1618: Mercedes 2312 style 1, Adele 15110 style 3; the same in
+ * draw-elf-ear byte (SELECT_WORLD_RESULT: Mercedes 2312 style 1, Adele 15110 style 3; the same in
  * USER_ENTER_FIELD).
  */
 public class ClassEarsLookTest {

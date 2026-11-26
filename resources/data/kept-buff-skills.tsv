@@ -1,5 +1,5 @@
 # KEPT_BUFF_SKILL_SET: the skill buffs the client keeps when it copies the buff set (FIELD_BUFF_RULE fields), as
-# GMS sends them at every field entry (the same 49 ids in every log from Oct and Nov 2026).
+# GMS sends them at every field entry (the same 49 ids every time).
 skill
 80002635
 80002636

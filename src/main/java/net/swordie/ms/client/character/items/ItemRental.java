@@ -87,7 +87,7 @@ public final class ItemRental {
         return LocalDateTime.ofInstant(Instant.ofEpochMilli(ResetClock.millis()), FileTime.clientZone());
     }
 
-    /** Thursdays passed since the first Thursday of the event (GMS: 0 on its first week, gms-1115-v272-bowmaster 15:09:25.245). */
+    /** Thursdays passed since the first Thursday of the event (GMS: 0 on its first week). */
     static int week(LocalDateTime now) {
         EventList.Entry entry = EventList.find(EVENT_CATEGORY, EVENT_ID);
         if (entry == null || entry.start().isBlank()) {
@@ -259,7 +259,7 @@ public final class ItemRental {
         put(chr, record(chr, INTRO_RECORD), values);
     }
 
-    /** The intro's end: its record completes before the warp back (GMS 15:10:06.716). */
+    /** The intro's end: its record completes before the warp back (GMS). */
     public static void finishIntro(Char chr) {
         chr.getScriptManager().completeQuestNoRewards(INTRO_RECORD);
     }

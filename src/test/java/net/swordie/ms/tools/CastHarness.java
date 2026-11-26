@@ -93,7 +93,7 @@ import static org.mockito.Mockito.when;
  * a prepare request to run first (optional, for an attack that follows one), the stats the character already holds
  * (optional, stat|skill|n|duration ms entries joined by semicolons), the cooldowns it was waiting out (optional,
  * skill|ms left entries joined by semicolons), whether random procs fire (1; default they never do), and the cooldown
- * end the log shows around the cast (pre: the skill's last cooldown ended just before the request; a number: run the events
+ * end around the cast (pre: the skill's last cooldown ended just before the request; a number: run the events
  * due within that many milliseconds after it), the prepare stop the client sent right after the attack (optional), and
  * the combo count the character had (optional, Aran's gauge), and the mobs' HP (optional; by default no hit kills them).
  * The other random numbers are seeded. The output has BEGIN n, INFO n
@@ -129,7 +129,7 @@ public final class CastHarness {
     private static final String COOLDOWN_ENDED_BEFORE = "pre";
     private static final long DUE_SLACK_MS = 100;
     private static final double DUE_SLACK_RATIO = 0.35;
-    /** -Dharness.olderAttacks=true: the requests come from a 271.5 log */
+    /** -Dharness.olderAttacks=true: the requests come from GMS 271.5 */
     private static final boolean OLDER_ATTACKS = Boolean.getBoolean("harness.olderAttacks");
     private static boolean procsFire;
     /** Job's counts of attacks toward a buff (Elementalism) */
@@ -310,7 +310,7 @@ public final class CastHarness {
             spawnWreckages(chr, field, wreckages, out, n);
             faceAsLogged(chr, lastMove, out, n);
             if (wrongBlockTail) {
-                out.println("INFO\t" + n + "\trequest bytes from " + InPacket.SHORT_FIRST_BLOCK + " on zeroed: the log holds them decrypted with the wrong first block");
+                out.println("INFO\t" + n + "\trequest bytes from " + InPacket.SHORT_FIRST_BLOCK + " on zeroed: they are decrypted with the wrong first block");
             }
             sink.clear();
             out.println("INFO\t" + n + "\tjob=" + chr.getJob() + " handler="
@@ -359,7 +359,7 @@ public final class CastHarness {
     }
 
     /**
-     * A "Skill System" attack longer than the first block is encrypted with a 1452-byte first block, and a log holds it
+     * A "Skill System" attack longer than the first block is encrypted with a 1452-byte first block, and GMS holds it
      * decrypted with the default one: its bytes from 1452 on are noise. The handler's reply never reads them.
      */
     static boolean hasWrongBlockTail(byte[] request) {
@@ -518,7 +518,7 @@ public final class CastHarness {
         announce.invoke(chr, skillId, ended);
     }
 
-    /** the scheduled events the cast set up that fall due within the log's window, run in due order (cooldown ends, buff ends) */
+    /** the scheduled events the cast set up that fall due within the cast window, run in due order (cooldown ends, buff ends) */
     private static void runDueEvents(long advance) {
         capturing = false;
         if (advance <= 0) {

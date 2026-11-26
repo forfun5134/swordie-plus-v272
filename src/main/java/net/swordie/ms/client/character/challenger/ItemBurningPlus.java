@@ -113,7 +113,7 @@ public final class ItemBurningPlus {
     static final int ISSUED = -1;
     private static final int HAT = 1;
     private static final int WEAPON = 8;
-    /** The order GMS adds the pieces in (gms-1115-v272-bowmaster 15:08:27.016: bow, hat, shoes, cape, gloves, top, pants, shoulder). */
+    /** The order GMS adds the pieces in (bow, hat, shoes, cape, gloves, top, pants, shoulder). */
     private static final int[] ISSUE_ORDER = {WEAPON, HAT, 4, 5, 6, 2, 3, 7};
     /** Etc.wz GL_ItemBurningChallenge.img itemBurningChallenge: one p<n> / s<n> key pair per piece, and its season. */
     private static final int CHALLENGE_PIECES = 8;

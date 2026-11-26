@@ -28,7 +28,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * Drain heals its percent of the maximum HP for every monster a hit lands on, with one Drain effect each, after the
- * attack's damage (Aran Skills.txt 12:52:22.273: 2 monsters, hp 18373 to 18999 = 2 x 313, 2 effects; 313 of 313
+ * attack's damage (2 monsters, hp 18373 to 18999 = 2 x 313, 2 effects; 313 of 313
  * single-monster hits heal 313, 7 of 7 two-monster hits 626).
  */
 public class AranDrainTest {

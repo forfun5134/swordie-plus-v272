@@ -305,25 +305,35 @@ public class Hero extends Warrior {
         if (!tsm.hasStat(ComboCounter)) {
             return;
         }
-        Option o = tsm.getOption(ComboCounter).deepCopy();
-        o.xOption = orbEffectOption();
-        tsm.putCharacterStatValue(ComboCounter, o);
+        tsm.putCharacterStatValue(ComboCounter, comboCounter(getComboCount()));
         tsm.sendSetStatPacket();
+    }
+
+    private Option comboCounter(int count) {
+        return comboCounterOption(count, getMaxOrbs(), orbEffectOption());
+    }
+
+    /**
+     * ComboCounter: n is orbs + 1, x hides the orb effect and y is the orb max. The 272 client casts Raging Blow as
+     * 1120017 (HEXA: 1141001) once y + 1 <= n (0x145af3c4c), so y 0 made every cast the enhanced one.
+     */
+    static Option comboCounterOption(int count, int maxOrbs, int orbEffect) {
+        Option o = new Option(count, COMBO_ATTACK, 0);
+        o.xOption = orbEffect;
+        o.yOption = maxOrbs;
+        return o;
     }
 
     private void giveComboCounter() {
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
         if (chr.hasSkill(COMBO_ATTACK) && !tsm.hasStat(ComboCounter)) {
-            Option o = new Option(1, COMBO_ATTACK, 0);
-            o.xOption = orbEffectOption();
-            tsm.putCharacterStatValue(ComboCounter, o);
+            tsm.putCharacterStatValue(ComboCounter, comboCounter(1));
             tsm.sendSetStatPacket();
         }
     }
 
     private void addCombo() {
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
-        Option o1 = new Option();
         if (tsm.hasStat(ComboCounter) && chr.hasSkill(COMBO_ATTACK)) {
             Skill skill = chr.getSkill(COMBO_ATTACK);
             int slv = skill.getCurrentLevel();
@@ -343,10 +353,7 @@ public class Hero extends Warrior {
                 count = getMaxCombo();
             }
 
-            o1.nOption = count;
-            o1.rOption = skill.getSkillId();
-            o1.xOption = orbEffectOption();
-            tsm.putCharacterStatValue(ComboCounter, o1);
+            tsm.putCharacterStatValue(ComboCounter, comboCounter(count));
             tsm.sendSetStatPacket();
         }
     }
@@ -356,9 +363,7 @@ public class Hero extends Warrior {
         if (!tsm.hasStat(ComboCounter)) {
             return;
         }
-        Option o = tsm.getOption(ComboCounter).deepCopy();
-        o.nOption = getMaxCombo();
-        tsm.putCharacterStatValue(ComboCounter, o);
+        tsm.putCharacterStatValue(ComboCounter, comboCounter(getMaxCombo()));
         tsm.sendSetStatPacket();
     }
 
@@ -367,14 +372,7 @@ public class Hero extends Warrior {
         if (!tsm.hasStat(ComboCounter)) {
             return;
         }
-        Option o = new Option();
-        int currentCount = getComboCount();
-        int newCount = currentCount - count;
-
-        o.nOption = Math.max(newCount, 0);
-        o.rOption = COMBO_ATTACK;
-        o.xOption = orbEffectOption();
-        tsm.putCharacterStatValue(ComboCounter, o);
+        tsm.putCharacterStatValue(ComboCounter, comboCounter(Math.max(getComboCount() - count, 0)));
         tsm.sendSetStatPacket();
     }
 
@@ -484,9 +482,13 @@ public class Hero extends Warrior {
      * Attack's (Skill.wz: 5 + d(lv/6) and 5). The 272 client caps the orbs it counts by the same x (0x1411d7e50).
      */
     private int getMaxCombo() {
+        return maxComboCount(getMaxOrbs());
+    }
+
+    private int getMaxOrbs() {
         for (int skillId : new int[]{ADVANCED_COMBO, COMBO_SYNERGY, COMBO_ATTACK}) {
             if (chr.hasSkill(skillId)) {
-                return maxComboCount(chr.getSkillStatValue(x, skillId));
+                return Math.max(chr.getSkillStatValue(x, skillId), 0);
             }
         }
         return 0;
@@ -755,10 +757,7 @@ public class Hero extends Warrior {
                 tsm.putCharacterStatValue(IndiePowerGuard, o2);
                 break;
             case COMBO_ATTACK:
-                o1.nOption = 1;
-                o1.rOption = skillId;
-                o1.xOption = orbEffectOption();
-                tsm.putCharacterStatValue(ComboCounter, o1);
+                tsm.putCharacterStatValue(ComboCounter, comboCounter(1));
                 break;
             case CRY_VALHALLA:
             case HEXA_CRY_VALHALLA:

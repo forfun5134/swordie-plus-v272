@@ -96,7 +96,7 @@ public class RuneUseUnlockTest {
             }
         }
         assertTrue("no RUNE_STONE_SKILL_ACK", ack >= 0 && ack + 1 < sent.size());
-        // gms-1111-v272-1111-night 2234 Channel 1 23:01:53.086: SKILL_ACK 05 00000000, then STAT_CHANGED 01 00 01 ...
+        // SKILL_ACK 05 00000000, then STAT_CHANGED 01 00 01 ...
         assertBytes("6B050500000000", sent.get(ack));
         assertBytes("A40001000100000000000000000000", sent.get(ack + 1));
         assertEquals(OutHeader.STAT_CHANGED.getValue(), sent.get(ack + 1).getHeader());
@@ -104,7 +104,7 @@ public class RuneUseUnlockTest {
 
     @Test
     public void theUseEndReleasesTheLockOnlyForThePotion() {
-        // gms-1112-v272-friend1112b lethe 6 20:34:50.792 after a rune: 01 00; a Rune of Might's potion: 01 01
+        // after a rune: 01 00; a Rune of Might's potion: 01 01
         assertBytes("26060100", FieldPacket.runeStoneUseEnd(false));
         assertBytes("26060101", FieldPacket.runeStoneUseEnd(true));
     }

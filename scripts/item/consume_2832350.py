@@ -1,5 +1,5 @@
 # Blueberry Farm Entry Pass (2832350): a new harvest open for 24 hours, then to the Blueberry Farm Entrance. The
-# dialog, the record's keys and the order are GMS v272's (Hayato ToO Quests Boss Kai.txt 09:17:36).
+# dialog, the record's keys and the order are GMS v272's.
 from java.lang import System
 from net.swordie.ms.client.character import BlueberryFarm
 
@@ -21,7 +21,7 @@ if refusal is not None:
 elif sm.getFieldID() == BlueberryFarm.FARM:
     sm.dispose()
 elif BlueberryFarm.passInUse(chr, now):
-    # no second pass while one is open (no GMS log of this case: nothing is said)
+    # no second pass while one is open (this case is not known on GMS: nothing is said)
     sm.dispose()
 elif sm.sendAskYesNo(ASK):
     BlueberryFarm.openPass(chr, now)

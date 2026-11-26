@@ -1593,7 +1593,7 @@ public class MapleAchievements {
         }
         ensureLoaded();
         // the character data block already carried every record, the insignias and the rank (GMS sends nothing
-        // more at login, 272 End Bosses 18:40 / lethe-friend 1619): a second full copy lets the client's grade
+        // more at login): a second full copy lets the client's grade
         // check run on records it had, so only what refresh() just completed goes out
         sendRecords(chr, refresh(chr));
         syncInsignias(chr);

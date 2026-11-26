@@ -1,6 +1,6 @@
 # Map ID :: 931060089
 # Hidden Street : Logo
-# GMS asks SKIP or PLAY here, as the new Xenon arrives (Xenon 2.txt 18:51:20.470)
+# GMS asks SKIP or PLAY here, as the new Xenon arrives
 SECRET_PLAZA = 310010000
 EDELSTEIN_OUTSKIRTS_1 = 931050900
 

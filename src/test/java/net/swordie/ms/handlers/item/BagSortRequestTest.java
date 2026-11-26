@@ -33,7 +33,7 @@ import static org.junit.Assert.assertSame;
 
 /**
  * The 272 bag window buttons: Sort sends In 331 and Gather In 330, 9 bytes each: int tick, byte tab, int bag index. Bytes
- * below are from a live 272 log (Minerals bag index 0, Herbs bag index 1). The tab buttons (In 323/324) are untouched.
+ * below are from a live on GMS (Minerals bag index 0, Herbs bag index 1). The tab buttons (In 323/324) are untouched.
  */
 public class BagSortRequestTest {
     @Rule public StandInDatabase db = new StandInDatabase();

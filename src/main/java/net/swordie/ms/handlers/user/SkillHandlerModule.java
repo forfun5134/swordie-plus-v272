@@ -30,7 +30,7 @@ public class SkillHandlerModule {
 
     protected static void handleMakeRecipe(Char chr, int recipeID) {
         if (chr != null && HeroicRules.blocksRecipe(HeroicRules.type(chr), recipeID)) {
-            // Etc.wz reboot/blockMakingRecipe; no GMS log or data names a client refusal, so the request just ends
+            // Etc.wz reboot/blockMakingRecipe; no GMS or data names a client refusal, so the request just ends
             chr.dispose();
             return;
         }

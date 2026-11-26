@@ -52,7 +52,7 @@ public enum InHeader {
     PRIVATE_SERVER_PACKET(153),
     RESET_LOGIN_STATE_ON_CHECK_OTP(154),
     CHANGE_SPW_REQUEST_OLD(UNVERIFIED_OP), // v232 135
-    // v271: 151 is new (socket log sender 0x1431fcac0), so v265 151..162 are +1 (157..163 by send-site alignment)
+    // v271: 151 is new (socket sender 0x1431fcac0), so v265 151..162 are +1 (157..163 by send-site alignment)
     CHECK_SOW_REQUEST_FAKE(157),
     CHECK_OTP_REQUEST(158),
     CHECK_DELETE_CHARACTER_OTP(159),
@@ -129,7 +129,7 @@ public enum InHeader {
     USER_MONKEY_EFFECT_ITEM(UNVERIFIED_OP), // v265 283; v271 283 is USER_EMOTION
     USER_ACTIVATE_NICK_ITEM(291), // v271 (v265 284): send-site alignment, 4 4 (field entry sends 0 0)
     USER_ACTIVATE_DAMAGE_SKIN(292), // v271 (v265 285): senders 0x14269d611/6a3, B4 B4 [4 4] as v265
-    USER_NICK_ITEM_PRESET_REQUEST(293), // 272 0x141944610: 4 mode; mode 0 (wear) adds 4 title, right after USER_ACTIVATE_NICK_ITEM (GMS 2356 Channel 1 23:59:22.820)
+    USER_NICK_ITEM_PRESET_REQUEST(293), // 272 0x141944610: 4 mode; mode 0 (wear) adds 4 title, right after USER_ACTIVATE_NICK_ITEM (GMS)
     USER_ACTIVATE_DAMAGE_SKIN_PREMIUM(UNVERIFIED_OP), // v265 286 (the skill ring window); no v271 sender found
     USER_ACTIVATE_DAMAGE_SKIN_UNIT(294), // v271 (v265 287): 8 4; 271.5 291, 272 0x126 from the client
     USER_ACTIVATE_DAMAGE_SKIN_UNK(UNVERIFIED_OP), // collides with 285; probably a duplicate
@@ -161,7 +161,7 @@ public enum InHeader {
     USER_SORT_ITEM_REQUEST(324), // v271 (v265 315): 4 tick, 1 inv
     BAG_GATHER_ITEM_REQUEST(330), // 272 client: 4 tick, 1 inv, 4 bag index (0-based), sent by the bag window Gather
     BAG_SORT_ITEM_REQUEST(331), // 272 client: same layout, sent by the bag window Sort
-    USER_CHANGE_SLOT_POSITION_REQUEST(325), // v271 (v265 316): sender 0x1459ace60, 4 1 2 2 4(qty) B8 4 4
+    USER_CHANGE_SLOT_POSITION_REQUEST(325), // 272 sender 0x145f20c90: 4 tick, 1 inv, 2 from, 2 to, 4 qty, B8, 4 item at from, 4 item at to
     USER_TEXT_EQUIP_INFO(326), // v271 (v265 317): send-site alignment, 4 S
     USER_POP_OR_PUSH_BAG_ITEM_TO_INVEN(327), // v265 318
     USER_BAG_TO_BAG_ITEM(328), // v265 319
@@ -236,7 +236,7 @@ public enum InHeader {
     USER_USE_NAVI_FLYING_SKILL_REQUEST(UNVERIFIED_OP), // v232 326
     USER_TOADS_HAMMER_REQUEST(392), // v271 (v265 385): 2 2 2
     USER_TOADS_HAMMER_HELP_REQUEST(393), // v271 (v265 386)
-    ITEM_RENTAL_REQUEST(397), // 272 0x1426414c0 (271.5 394, 0x1422a5580): 1 0, 2 0, 2 row of UIItemRental's items; the window waits for ITEM_RENTAL_RESULT (Event Rental Gear.txt 20:24:19.597)
+    ITEM_RENTAL_REQUEST(397), // 272 0x1426414c0 (271.5 394, 0x1422a5580): 1 0, 2 0, 2 row of UIItemRental's items; the window waits for ITEM_RENTAL_RESULT
     USER_CHANGE_SOUL_COLLECTION_REQUEST(401), // v271 Soul Collection window (sender 0x14236dfb0): 4 n, n x (4 inventory type, 4 slot); GMS answers CHANGE_SOUL_COLLECTION_RESULT
     USER_SELECT_SOUL_SKILL_UP_REQUEST(399), // v271 (v265 389): 4 1 4 4 4
 
@@ -346,7 +346,7 @@ public enum InHeader {
     USER_GROUP_CHAIR_SIT_REQUEST(486), // v271 (v265 465): send-site alignment; v265 RE 0x145469330: int chair owner ("You cannot sit on a group chair.")
 
     ZERO_TAG(489), // v271 (v265 468): send-site alignment, 4 4
-    ZERO_SHARE_CASH_EQUIP_PART(490), // v271 (v265 469): send-site alignment, 4 1 4
+    ZERO_SHARE_CASH_EQUIP_PART(490), // 272 sender 0x145feb220: 4 body part, 1 share, 4 outfit page (-1 worn, 0-2 cash preset)
     ZERO_LAST_ASSIST_STATE(491), // v271 (v265 470): send-site alignment; 470 is USER_DAZZLE_HIT
     SHOOT_ATTACK_IN_FPS_REQUEST(UNVERIFIED_OP), // v265 471; v271 number taken, not mapped; v265 RE 0x144ed1780: 4 tick, 2 x, 2 y, 4 n, n x (4 mob, 4 4 1 1 1 2 2 2 2)
 
@@ -763,7 +763,7 @@ public enum InHeader {
     CREATE_PSYCHIC_LOCK(UNVERIFIED_OP), // v265 901; Kinesis psychic grab/areas are gone in v271 (no sender; GMS never sends 901)
     RESET_PATH_PSYCHIC_LOCK(UNVERIFIED_OP), // v265 902; Kinesis psychic grab/areas are gone in v271 (no sender; GMS never sends 902)
     RELEASE_PSYCHIC_LOCK(UNVERIFIED_OP), // v265 903; v271 903 is TELEMETRY_FIELD_ENTER_SINK // v232 823; v265 RE medium; 675 is a 24-byte client report in v265 (T: discard)
-    UNKNOWN_OPCODE_675_SINK(690), // v271 (v265 675): send-site alignment (medium), 1208-byte report // T: discard-only
+    CLIENT_LOG_REPORT(690), // 272 ~90 senders (0x1414180c0, 0x141701010, 0x143ca36b0 ...): int type, then that type's body; GMS answers none
     RESERVE_DAMAGE_PSYCHIC_LOCK(UNVERIFIED_OP), // v232 824
     CREATE_KINESIS_PSYCHIC_AREA(UNVERIFIED_OP), // v265 905; v271 905 is TELEMETRY_895_SINK // v232 825; v265 RE high
     DO_ACTIVE_PSYCHIC_AREA(UNVERIFIED_OP), // v232 826; psychic areas are gone in v271 (906 is a 4-byte report)
@@ -806,7 +806,7 @@ public enum InHeader {
     SPOTLIGHT_STACK_REQUEST(969), // v265 947 // client 0x144f131d0 (byte on, int count), sent by the Superstar / Triple Color Spotlight counters
 
     UNION_ASSIGN_REQUEST(973), // v271 (v265 951): send-site alignment, 4 + board; 271.5 955, 272 0x3cd from the client
-    UNION_STAT_REQUEST(975), // 272 0x141a9ec50 (and 0x141a9ee10, 0x141a9ef00, 0x141a9f100, 0x141aa07f0): int sub-type, int account id, int character id, body; lethe-friend 1619 16:19:27.413 (104), 16:19:36.969 (103), 16:20:11.927 (100)
+    UNION_STAT_REQUEST(975), // 272 0x141a9ec50 (and 0x141a9ee10, 0x141a9ef00, 0x141a9f100, 0x141aa07f0): int sub-type, int account id, int character id, body; (104), (103), (100)
     // HEXA Matrix and Union Artifacts: the reference tree's v265.3 values, checked against the client's read order
     PATHFINDER_CURSE_PICK_REQUEST(1144), // v271 (v265 1120): send-site alignment; int curse (arrow keys: 1-3) after Curse Enchant Force
     HEXA_SOL_JANUS_REQUEST(1145), // v271 (v265 1121): send-site alignment, 4
@@ -840,9 +840,9 @@ public enum InHeader {
     UNK227_892(UNVERIFIED_OP), // v232 900
     INFERNO_SPHERE_FEATHER_COUNT(1007),
 
-    CRYSTAL_BATTERY_CHARGE_REQUEST(1014), // 272: Illium's crystal asks for its next charge every second while not full: 4 Crystal Battery 152100010, 4 tick, 4 -1 (gms-1121 Illium.txt 22:09:49.664, only Illium in every 272 log)
+    CRYSTAL_BATTERY_CHARGE_REQUEST(1014), // 272: Illium's crystal asks for its next charge every second while not full: 4 Crystal Battery 152100010, 4 tick, 4 -1 (only Illium on GMS)
     LARA_STACK_OVER_TIME_SKILL_INCREASE_REQUEST(1015), // v271 (v265 992): send-site alignment, 4 4
-    STACK_OVER_TIME_SKILL_NOTICE(1016), // 272 0x145a24380 (the stack-over-time loop, its only sender): 4 skill, then the -1 every stack request ends with; GMS never answers (Challenger World 4 Events.txt 18:19:32.732 Grazing Cut 41001001, 6-ch-full x4, bowmaster x6)
+    STACK_OVER_TIME_SKILL_NOTICE(1016), // 272 0x145a24380 (the stack-over-time loop, its only sender): 4 skill, then the -1 every stack request ends with; GMS never answers (Grazing Cut 41001001, 6-ch-full x4, bowmaster x6)
     HYPER_ROCK_PRICE_REQUEST(2004), // v271 sender 0x1459c8220, empty: the Hyper Teleport Rock rental window asks for its prices
     HYPER_ROCK_BUY_REQUEST(2005), // v271 sender 0x1426dac00: 4 option index
     SCENE_SKIP_REQUEST(1224), // v271 senders 0x1421bbc10/0x1421bbcf0: S the key from SET_IN_GAME_DIRECTION_MODE (GMS "skip_<id>")
@@ -922,7 +922,7 @@ public enum InHeader {
     FAMILIAR_SHOP_OPEN_REQUEST(1255), // v271 (v265 1183): empty (senders 0x1412c34b0 / 0x1464592f0)
 
     GUILD_BBS(1267), // v271 (v265 1195): literal 0x4d2 in the board senders 0x1418ccf00..0x1418ce1e0; v232 1001; v265 RE medium (types 0/1/2/4/5/6/8, mgp_newArticle UI); 1157 is a periodic 13-byte client report in v265 (T: no handler)
-    UNKNOWN_OPCODE_1157_SINK(1193), // v271 (v265 1157): send-site alignment, 13-byte report
+    USER_SKILL_USE_STAT_REPORT(1193), // 272 0x1460eb8d0, every 30 s: skills sent per attack/skill opcode; GMS answers none
     MONSTER_PARK_UI_REQUEST(721), // v271 (v265 703), send-site alignment; v265 RE 0x142195d90: B4 (1), B4, int (reference: extreme, type, index)
     MONSTER_PARK_EXTREME_ALTAR_REQUEST(1779), // v271 (v265 1706), send-site alignment; v265 RE 0x142488310: int altar value, sent after holding the NPC chat key on an enabled altar
     UNION_CHAMPION_REQUEST(1154), // 272 0x141a44110: OutPacketInit 0x482; int type (0 register 0x141a41150, 1 release, 2 rank up 0x141a43fc0), byte slot, [type 0: long], byte n + n x (byte has, [long]) (0x142b33140), [type 0: int charId, int]
@@ -996,7 +996,7 @@ public enum InHeader {
     SHOP_COLLECTOR_CHECK_REQUEST(1096), // v271 0x140c57120/0x140c56ab0: 4 + 8 + 8, the collector period it holds; sent again only after SHOP_COLLECTOR_INIT
     UNKNOWN_OPCODE_1098_SINK(1118), // v271 0x1454d2030: empty, at most once a second
     MOB_PATTERN_RUN_END_REQUEST(1761), // 4 mob, 4 run, 4 state (0 = the run ended), 1 trailing byte; answered by Out 953 with the same 13 bytes
-    MOB_PATTERN_AREA_HIT_NOTICE(1763), // 272 0x142c97650 (271.5 In 1728): 4 mob, 4 template, 4 run key, 4 1, 1, 4 x, 4 y when the user's box meets a pattern area; GMS answers nothing (272 End Bosses.txt Limbo, 33 from 18:43:57.387)
+    MOB_PATTERN_AREA_HIT_NOTICE(1763), // 272 0x142c97650 (271.5 In 1728): 4 mob, 4 template, 4 run key, 4 1, 1, 4 x, 4 y when the user's box meets a pattern area; GMS answers nothing (Limbo, 33)
     UNKNOWN_OPCODE_1772_SINK(1809), // v271 0x14198a0b0: 4 type (7 = field timer expired), 4
     UNKNOWN_OPCODE_1777_SINK(1814), // v271 0x141f3d240: 4 object id, 4 4 4
     UNKNOWN_OPCODE_1831_SINK(1875), // v271 0x1435d12c0: empty, sent with 1832 when a window closes
@@ -1305,14 +1305,14 @@ public enum InHeader {
     PAPULATUS_LASER_TOUCH(1591), // v271 sender 0x14367ab30 (0x614, no body) after its laser hit check; v232 1334
     PAPULATUS_TWEEZER_GRAB(1593), // v271 sender 0x14367ab30 (0x616): int tweezer index, int x; v232 1335
     MOB_HP_DISPLAY_REQUEST(1595), // 272 0x143a888e0: 4 mob object id, sent when the client first shows a boss; GMS answers its MobHPTag field effect and MOB_HP_INDICATOR for that mob, to the sender
-    ILLUMINANT_CLUSTER_REQUEST(1727), // 272 0x1438e3d70 (Up arrow on a Map.wz illuminantCluster object, Sellas): 4 char id, S object name ("illuminant1"); GMS answers ILLUMINANT_CLUSTER_RESULT to the map 50 ms later (gms-1112-v272-friend1112 6.txt 18:26:24.129)
-    DOJANG_FLOOR_CLEAR_TIME_REPORT(1729), // 272 0x1439c67a0: 4 minutes, 4 seconds of the run so far, sent once when the floor's clear-check mob 9300216 is in the map; no GMS log has it, the client expects no answer
-    BOSS_DEBUFF_WINDOW_REQUEST(1730), // 272 0x1439c6db0: 4 mob template id, 4 mob object id, sent when a boss shows its debuff icons (Papulatus); no GMS log has it, the client expects no answer
-    USER_STATE_REFRESH_REQUEST(1136), // 272 0x145b73510 (271.5 In 1115): 4 character id (the player's own in every GMS log), then -1 in the logs; a client timer asks at most every 500 ms; GMS answers nothing for it that the log can tie to it (its own buff updates follow on their own timers; Erel Light, Ren, Mercedes, 272.3 logs)
-    CLIENT_ITEM_LIST_STATE_REPORT_1084(1084), // 272 0x146086c90/0x146086f60/0x146086fe0 (271.5 In 1064): a name string, a byte and lists, 35 to 1075 bytes, in a burst after a map change; a 4 byte form (int 3) follows the Continuous Ring request; no GMS reply is tied to it (Ren 272.3 21:09:11.474, 21:14:04.781)
-    MOB_STATUS_EXPIRY_REQUEST(1389), // 272 0x14405af20 (271.5 In 1354): 4 mob object id; the client sends it when one of the mob's status entries has under 300 ms left (checked each tick, at most 10 times per entry, 120 ms apart); GMS answers nothing directly, its MOB_STAT_SET / MOB_STAT_RESET for the mob come on the server's own timers (Ren 272.3 Chosen Seren Attempt 21:20:04)
-    BOSS_INTRO_SKIP_REQUEST(1780), // 272 0x142eec3e0 (271.5 In 1744): empty, the player pressing Skip in a boss entry cutscene, at most every 200 ms; GMS answers the first press with FIELD_EFFECT ScreenOverlay + Out BOSS_INTRO_SKIP_BUTTON 2, the second with the skip direction events + BOSS_INTRO_SKIP_BUTTON 3 (Guardian Angel Slime, Ren 272.3 21:09:06.655)
-    FIELD_ENTER_STATE_REPORT(1764), // 272 0x145fd9e50 (271.5 In 1729): 4 type; types 3 to 6, 10 and 11 add a block (24 to 216 bytes) built by 0x145fd9ef0; sent from 0x142dbfc40 on every field entry; no GMS reply (Ren, End Bosses, 181 packets in the 272 logs)
+    ILLUMINANT_CLUSTER_REQUEST(1727), // 272 0x1438e3d70 (Up arrow on a Map.wz illuminantCluster object, Sellas): 4 char id, S object name ("illuminant1"); GMS answers ILLUMINANT_CLUSTER_RESULT to the map 50 ms later
+    DOJANG_FLOOR_CLEAR_TIME_REPORT(1729), // 272 0x1439c67a0: 4 minutes, 4 seconds of the run so far, sent once when the floor's clear-check mob 9300216 is in the map; it is not known on GMS, the client expects no answer
+    BOSS_DEBUFF_WINDOW_REQUEST(1730), // 272 0x1439c6db0: 4 mob template id, 4 mob object id, sent when a boss shows its debuff icons (Papulatus); it is not known on GMS, the client expects no answer
+    USER_STATE_REFRESH_REQUEST(1136), // 272 0x145b73510 (271.5 In 1115): 4 character id (the player's own in GMS), then -1; a client timer asks at most every 500 ms; GMS answers nothing that ties to it (its own buff updates follow on their own timers; Erel Light, Ren, Mercedes, GMS 272.3)
+    CLIENT_ITEM_LIST_STATE_REPORT_1084(1084), // 272 0x146086c90/0x146086f60/0x146086fe0 (271.5 In 1064): a name string, a byte and lists, 35 to 1075 bytes, in a burst after a map change; a 4 byte form (int 3) follows the Continuous Ring request; no GMS reply is tied to it
+    MOB_STATUS_EXPIRY_REQUEST(1389), // 272 0x14405af20 (271.5 In 1354): 4 mob object id; the client sends it when one of the mob's status entries has under 300 ms left (checked each tick, at most 10 times per entry, 120 ms apart); GMS answers nothing directly, its MOB_STAT_SET / MOB_STAT_RESET for the mob come on the server's own timers
+    BOSS_INTRO_SKIP_REQUEST(1780), // 272 0x142eec3e0 (271.5 In 1744): empty, the player pressing Skip in a boss entry cutscene, at most every 200 ms; GMS answers the first press with FIELD_EFFECT ScreenOverlay + Out BOSS_INTRO_SKIP_BUTTON 2, the second with the skip direction events + BOSS_INTRO_SKIP_BUTTON 3 (Guardian Angel Slime)
+    FIELD_ENTER_STATE_REPORT(1764), // 272 0x145fd9e50 (271.5 In 1729): 4 type; types 3 to 6, 10 and 11 add a block (24 to 216 bytes) built by 0x145fd9ef0; sent from 0x142dbfc40 on every field entry; no GMS reply
     PAPULATUS_TWEEZER_RELEASE(1594), // v271 sender 0x14367b0f0 (0x617): int tweezer index, from the grabbed state's timeout; v232 1336
 
     WILL_INFECTION_HIT(1598), // v271 (v265 1526): send-site alignment, 4 4 4 4 4; v265 RE high

@@ -23,7 +23,7 @@ public class ScriptHandlerAnswerTest {
 
     @Test
     public void cameraAnswerResumesTheScriptWithoutAnExtraDelay() {
-        // gms-1112-v272-friend1112c Quanah World Start 21:45:11.027: the next server packet is the script's own delay
+        // The next server packet is the script's own delay
         Client client = clientWaitingFor(NpcMessageType.AskIngameDirection);
         InPacket in = new InPacket(new byte[]{0, 0, 0, 0, 0x15, 0x03, 0x00, 0x01, 0x01, 0, 0, 0});
         ScriptHandler.handleUserScriptMessageAnswer(client, in);
@@ -33,7 +33,7 @@ public class ScriptHandlerAnswerTest {
 
     @Test
     public void forcedMoveEndResumesTheScript() {
-        // gms-1112-v272-friend1112c Quanah World Start 21:46:06.182: 49 00 after a ForcedMove sent with its answer flag
+        // 49 00 after a ForcedMove sent with its answer flag
         Client client = clientWaitingFor(NpcMessageType.ForcedMoveDone);
         InPacket in = new InPacket(new byte[]{0, 0, 0, 0, 0x49, 0x00});
         ScriptHandler.handleUserScriptMessageAnswer(client, in);

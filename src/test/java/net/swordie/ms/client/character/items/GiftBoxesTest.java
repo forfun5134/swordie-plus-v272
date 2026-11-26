@@ -11,7 +11,7 @@ import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
-/** The 15-star Root Abyss Set Box 2637177 against GMS v272 (gms-1111-v272-1111-night 2356 Channel 1 00:08:34-37). */
+/** The 15-star Root Abyss Set Box 2637177 against GMS v272. */
 public class GiftBoxesTest {
 
     private static final int LETHE = 19200;
@@ -22,7 +22,7 @@ public class GiftBoxesTest {
             List.of(1042458, 1042459, 1042460, 1042461, 1042462),
             List.of(1062296, 1062297, 1062298, 1062299, 1062300));
 
-    /** 00:08:34.750: a Lethe is offered Intelligence (INT) only, as #L3#. */
+    /** A Lethe is offered Intelligence (INT) only, as #L3#. */
     @Test
     public void aLetheChoosesIntelligence() {
         assertEquals(List.of(GiftBoxes.PotentialStat.INT), GiftBoxes.potentialChoices(LETHE));
@@ -38,7 +38,7 @@ public class GiftBoxesTest {
         assertNull(GiftBoxes.potentialChoice(LETHE, 0));
     }
 
-    /** 00:08:37.164: the hat, top and bottom each come with INT +6%, +3%, +3% (ItemOption 20043, 10043, 10043). */
+    /** The hat, top and bottom each come with INT +6%, +3%, +3% (ItemOption 20043, 10043, 10043). */
     @Test
     public void theEpicLinesOfTheChosenStat() {
         assertEquals(20043, GiftBoxes.PotentialStat.INT.option(2));
@@ -47,7 +47,7 @@ public class GiftBoxesTest {
         assertEquals(20044, GiftBoxes.PotentialStat.LUK.option(2));
     }
 
-    /** 00:08:36.086: the Magician pieces; other classes take their own column. */
+    /** The Magician pieces; other classes take their own column. */
     @Test
     public void theClassPieces() {
         assertEquals(List.of(1006426, 1042459, 1062297), GiftBoxes.classPieces(LETHE, RA));
@@ -55,7 +55,7 @@ public class GiftBoxesTest {
         assertEquals(List.of(1006428, 1042461, 1062299), GiftBoxes.classPieces(NIGHT_LORD, RA));
     }
 
-    /** 00:08:37.164: one gain effect, the box -1 first, then the four items. */
+    /** One gain effect, the box -1 first, then the four items. */
     @Test
     public void theGainEffect() {
         List<Tuple<Integer, Integer>> shown = List.of(new Tuple<>(2637177, -1), new Tuple<>(1006426, 1),

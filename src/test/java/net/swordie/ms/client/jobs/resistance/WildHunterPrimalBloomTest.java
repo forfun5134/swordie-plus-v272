@@ -29,10 +29,10 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 
 /**
- * Primal Bloom and Overbite as Wild Hunter.txt shows them: under the bloom the Assist cooldown is t (1500 ms, 19:21:38.217)
- * and the Command cooldowns are w% shorter (19:46:23.074: 16732 = 20000 less 11%, less the character's 6%), a Crossbow
- * hit bites every marked mob v2 times (19:21:38.769 on: two sequences a hit, two stacks gone); bites count toward
- * Overbite only on bosses and elite monsters (the log's 497 bite sequences on plain Dark Constructs never count).
+ * Primal Bloom and Overbite as shows them: under the bloom the Assist cooldown is t (1500 ms)
+ * and the Command cooldowns are w% shorter (16732 = 20000 less 11%, less the character's 6%), a Crossbow
+ * hit bites every marked mob v2 times (on: two sequences a hit, two stacks gone); bites count toward
+ * Overbite only on bosses and elite monsters (GMS's bite sequences on plain Dark Constructs never count).
  */
 public class WildHunterPrimalBloomTest {
 

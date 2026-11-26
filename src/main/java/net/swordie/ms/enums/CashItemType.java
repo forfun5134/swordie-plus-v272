@@ -350,7 +350,7 @@ public enum CashItemType {
     /**
      * The v271 request type of a v272 one (In 1914; the v272 senders paired with the 271.5 ones by the function map
      * and write order): up to 0x34 the same, 0x35 is v272's new limit list, 0x36-0x4c one higher than v271 (meso
-     * checkout 0x41 in GMS logs, was 0x40; locker use 0x4c, was 0x4b), 0x78 and 0x7a seven higher.
+     * checkout 0x41 in GMS, was 0x40; locker use 0x4c, was 0x4b), 0x78 and 0x7a seven higher.
      */
     public static byte v271FromV272(byte type) {
         if (type >= 0x36 && type <= 0x4c) return (byte) (type - 1);

@@ -195,7 +195,7 @@ public class MessagePacket implements Encodable {
                 break;
             case ACHIEVEMENT_INIT:
                 // No clue about the packet structure or the values,
-                // so these are GMS's bytes as they are.
+                // so these are what GMS sends as they are.
                 int size = 1;
                 outPacket.encodeInt(size);
                 for (int i = 0; i < size; i++) {

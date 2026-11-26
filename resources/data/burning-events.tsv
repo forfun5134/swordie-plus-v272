@@ -17,8 +17,8 @@
 # hyper_blink: the Hyper Blink EXP passive of a Hyper Burning MAX character from min_level until max_level (setting
 # hyper_blink); end is HyperBlink/expSkillEndTime.
 # gifts_use_by: when the Hyper Burning MAX gift window's items expire ("Use the gifts by"); empty: the end. GMS v272
-# gave a type 5 character's gifts 2027-02-10 02:00 (Challenger World 4 Events log 18:16:21.596, 18:28:50.712),
-# a Challenger World character's the end (1111-night 00:08:06.264).
+# gave a type 5 character's gifts 2027-02-10 02:00,
+# a Challenger World character's the end.
 kind	client_type	min_level	zero_min_level	max_level	extra_levels	start_min	start_max	max_chars	start	end	start_record	start_record_key	challenger_only	skill	allow_worlds	season	gifts_use_by
 tera	3	10		200	2			3	202506171400	202702092359			1				
 hyper	5	10	100	260	4				202610280000	202702092359			0	80000936		202606	202702100200

@@ -61,7 +61,6 @@ sm.setParam(57)
 sm.setColor(1)
 sm.sendNext("#bAlika! They're heading to Svarti! ")
 sm.sendDelay(500)
-sm.showEffect("Effect/OnUserEff.img/emotionBalloon/exclamation", 1000, 0, 0, 0, 33954511, 0, 0)
 sm.sendDelay(2000)
 sm.setParam(37)
 sm.setInnerOverrideSpeakerTemplateID(9400580) # Alika
@@ -275,4 +274,4 @@ sm.sendDelay(2000)
 sm.completeQuestNoCheck(parentID)
 sm.startQuest(64089)
 sm.lockInGameUI(False, True)
-sm.warp(867201900)
+# the Abrup Basin map 867201900 is not in the v272 data, so there is no map to go on to

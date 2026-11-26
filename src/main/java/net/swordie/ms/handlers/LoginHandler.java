@@ -463,7 +463,7 @@ public class LoginHandler {
         inPacket.decodeByte();
         int worldId = inPacket.decodeByte();
         int channelId = inPacket.decodeByte() + 1;
-        // v271 (test 13 log): local ip (4), cpu name, os name, int ram, then 32 bytes not read here. The v265 login
+        // v271 (test on GMS): local ip (4), cpu name, os name, int ram, then 32 bytes not read here. The v265 login
         // type, auth string and machine id are gone; the login's machine id comes from CHECK_SPW_REQUEST instead.
         String cpu = "";
         String os = "";
@@ -803,7 +803,7 @@ public class LoginHandler {
     }
 
     /**
-     * v271 tail of CREATE_NEW_CHARACTER after the items (Test 36 log, 346 bytes): 7 strings of 32 hex digits, an int
+     * v271 tail of CREATE_NEW_CHARACTER after the items (Test on GMS, 346 bytes): 7 strings of 32 hex digits, an int
      * length with that many opaque bytes (36), then 2 more 32-hex strings. Client machine fingerprints from the
      * protected sender: read and dropped (nothing in them about the character or burning).
      */

@@ -38,9 +38,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Orbital Explosion on GMS (Cygnus Knight Skills.txt 13:53:38.242 to 13:53:39.672): every landing Orbital Flame attack
+ * Orbital Explosion on GMS: every landing Orbital Flame attack
  * sends, after its damage, TSS ElementFlameBuff and then TSS OrbitalExplosion with n one higher (n=2 .. n=11); the next
- * landing one sends USER_BONUS_ATTACK_REQUEST 12101030 and n=1 (5 of 5 explosions in the log). The explosion's own hit
+ * landing one sends USER_BONUS_ATTACK_REQUEST 12101030 and n=1 (5 of 5 explosions on GMS). The explosion's own hit
  * (12101030) neither counts nor refreshes the Flame Elemental buff (0 of 3).
  */
 public class BlazeWizardRulesTest {
@@ -133,7 +133,7 @@ public class BlazeWizardRulesTest {
         Assert.assertEquals(0, count());
     }
 
-    /** Cygnus Knight Skills.txt 13:55:48.259: kills, TSS ElementFlameBuff, then TSS IndieNotDamaged 12121052 t=5000. */
+    /** Kills, TSS ElementFlameBuff, then TSS IndieNotDamaged 12121052 t=5000. */
     @Test
     public void cataclysmIsInvincibleAfterTheElementalRefresh() {
         blazeWizard.afterAttackDamage(null, hitting(BlazeWizard.CATACLYSM));
@@ -165,7 +165,7 @@ public class BlazeWizardRulesTest {
         verify(tsm, never()).putCharacterStatValue(any(), any(Option.class), anyBoolean());
     }
 
-    /** Blaze Wizard.txt 18:55:01.668: Towering Inferno in a field without monsters, TSS ElementFlameBuff all the same. */
+    /** Towering Inferno in a field without monsters, TSS ElementFlameBuff all the same. */
     @Test
     public void aDirectAttackThatHitsNothingStillRefreshesTheElemental() {
         AttackInfo miss = hitting(BlazeWizard.TOWERING_INFERNO);

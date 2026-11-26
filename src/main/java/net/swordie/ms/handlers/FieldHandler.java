@@ -15,7 +15,7 @@ public class FieldHandler {
 
     private static final Logger log = LogManager.getLogger();
 
-    /** The client's empty notice after it loaded a field; GMS answers with the field's tag values (none in every v272 log). */
+    /** The client's empty notice after it loaded a field; GMS answers with the field's tag values (none on GMS v272). */
     @Handler(op = InHeader.UNKNOWN_OPCODE_1342_SINK)
     public static void handleFieldLoadedNotice(Char chr, InPacket inPacket) {
         chr.write(FieldPacket.fieldTagIntInit(Map.of()));

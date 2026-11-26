@@ -63,6 +63,5 @@ sm.blind(False, 0, 0, 0, 0, 1000)
 sm.sendDelay(1400)
 sm.lockInGameUI(False, True)
 res = sm.sendNext("#b(Something seems off...)\r\n#L0#The situation sounds grim! I should start my journey from El Nath.#l\r\n#L1#I need to get on this as soon as possible, but I have a few things to finish up first...#l")
-sm.startQuest(64154)
 sm.startQuest(parentID)
-sm.warp(867200100)
+# the Abrup Basin map 867200100 is not in the v272 data, so there is no map to go on to

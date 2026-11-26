@@ -732,9 +732,9 @@ public class Ren extends Job {
         tsm.sendSetStatPacket();
     }
 
-    private static final int DANCE_ICON_SEC = 5; // hardcode-ok: Bosses 20261023 17:16:37
-    private static final int DANCE_SHIELD_SEC = 6; // hardcode-ok: Bosses 20261023 17:16:37
-    private static final int DANCE_DAMAGE_REDUCE_R = 50; // hardcode-ok: Bosses 20261023 17:16:37
+    private static final int DANCE_ICON_SEC = 5; // hardcode-ok
+    private static final int DANCE_SHIELD_SEC = 6; // hardcode-ok
+    private static final int DANCE_DAMAGE_REDUCE_R = 50; // hardcode-ok
 
     /** Dancing Annihilation: the cast puts the skill on cooldown and gives the guard buffs while the key is held. */
     private void danceShield(Char chr, int skillId) {

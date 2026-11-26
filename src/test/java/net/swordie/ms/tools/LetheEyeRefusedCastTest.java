@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 
-/** A cast of Dominus: Eye of Eternity that the cooldown or the MP refuses leaves the vassals as they were (request: lethe 6.txt 21:34:01.216, gms-1112-v272-friend1112b). */
+/** A cast of Dominus: Eye of Eternity that the cooldown or the MP refuses leaves the vassals as they were (request). */
 public class LetheEyeRefusedCastTest {
     private static final int FIELD_ID = 100000000;
     private static final int LEVEL = 280;

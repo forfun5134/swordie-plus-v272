@@ -1,5 +1,5 @@
 # What Spiegelmann's summoned monsters (Mob.wz changeableMob_Type teraBlink) are at a character's level under a run:
-# v272's wave monsters (template 0 of hyper-blink-mobs.tsv, from the friend's Lethe log). Between rows the values follow
+# v272's wave monsters (template 0 of hyper-blink-mobs.tsv, from the GMS). Between rows the values follow
 # a steady percentage per level; outside them, the nearest two rows' percentage. The 271.5 preset
 # (burning-events/presets.tsv) holds 271.5's estimates from the GMS video -Olv0b9plkA.
 level	exp	hp	source

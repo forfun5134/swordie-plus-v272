@@ -16,7 +16,7 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** Zero's Soaring (100001026): the 272 client flies while Flying (mask 378) is on (0x14557a7d0); inferred, no GMS log. */
+/** Zero's Soaring (100001026): the 272 client flies while Flying (mask 378) is on (0x14557a7d0); inferred, no GMS. */
 public class SoaringTest {
 
     private static final int ZERO_SOARING = 100001026;

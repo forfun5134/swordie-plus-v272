@@ -17,7 +17,7 @@ import java.util.random.RandomGenerator;
 /**
  * Skills of a mob the client moves itself (Mob.wz info/moveAbility 1: Qiongqi, Kaling) that carry a positionList: the
  * mob flies to one of the points. GMS's Qiongqi 274 level 2 always went to a point at the far end from where it stood
- * (Bosses 20261023.txt 17:19:19-17:21:31, 7 of 7), landing on the floor under it: (-430,-258) and (1654,-258) to y
+ * (7 of 7), landing on the floor under it: (-430,-258) and (1654,-258) to y
  * -212, (1654,91) to y 106 on 410008040's footholds.
  */
 public final class MobSkillMove {
@@ -29,7 +29,7 @@ public final class MobSkillMove {
     private MobSkillMove() {
     }
 
-    // mobs whose client sends MOB_REQUEST attacks (sub 1) in GMS logs: Qiongqi (Bosses 20261023.txt) and 9834626
+    // mobs whose client sends MOB_REQUEST attacks (sub 1) in GMS: Qiongqi and 9834626
     // (Nightmare Paradise), counted as client-moved even where Mob.wz can't be read
     private static final Set<Integer> SELF_MOVED_TEMPLATES = Set.of(8880900, 9834626);
     private static final Map<Integer, Integer> moveAbilities = new ConcurrentHashMap<>();

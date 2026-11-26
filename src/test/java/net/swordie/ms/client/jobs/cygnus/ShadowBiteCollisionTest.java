@@ -36,7 +36,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * A Shadow Bite atom is type 42 like Erda Shower's orbs. Its collision has to reach Night Walker's handler (the Shadow
- * Bite buff, IndiePMdR). No GMS log has this collision, so the buff on collision is inferred.
+ * Bite buff, IndiePMdR). This collision is not known on GMS, so the buff on collision is inferred.
  */
 public class ShadowBiteCollisionTest {
 

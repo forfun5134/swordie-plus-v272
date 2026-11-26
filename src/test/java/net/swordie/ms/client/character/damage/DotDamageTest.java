@@ -11,7 +11,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** A damage-over-time tick takes the same bonuses as a hit: GMS ticks of Evan's Return Flame sit with the hits of the same logs, 1.6 to 1.8 times above the bare stat range x skill %. */
+/** A damage-over-time tick takes the same bonuses as a hit: GMS ticks of Evan's Return Flame sit with the hits, 1.6 to 1.8 times above the bare stat range x skill %. */
 public class DotDamageTest {
 
     private static Char evan200() {

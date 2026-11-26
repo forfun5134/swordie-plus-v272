@@ -12,7 +12,7 @@ import java.util.Map;
 
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 
-/** The Hologram skills' levels and activations as GMS v272 has them (gms-1112-v272-friend1112c Quanah World Bosses). */
+/** The Hologram skills' levels and activations as GMS v272 has them. */
 public class HologramSkillsTest {
 
     private static Equip withOptions(Integer... options) {
@@ -21,7 +21,7 @@ public class HologramSkillsTest {
         return equip;
     }
 
-    /** 22:22:59.973: the top with 4, 7, 9 for the one with 7, 3; Snipe gone, Chain Lightning at level 2 from 22:25:08. */
+    /** The top with 4, 7, 9 for the one with 7, 3; Snipe gone, Chain Lightning at level 2. */
     @Test
     public void wornOptionsGiveTheLevels() {
         List<Item> before = List.of(withOptions(2), withOptions(11, 4), withOptions(7, 3), withOptions(5, 12, 4));
@@ -43,7 +43,7 @@ public class HologramSkillsTest {
         Assert.assertEquals(3, (int) levels.get(80013192));
     }
 
-    /** 22:13:46.625: Raging Blow and Chain Lightning in one packet, at the character, facing 0. */
+    /** Raging Blow and Chain Lightning in one packet, at the character, facing 0. */
     @Test
     public void baseActivationsAsGmsSendsThem() {
         Position at = new Position(1024, 61);
@@ -61,7 +61,7 @@ public class HologramSkillsTest {
                         HologramSkills.activation(80013196, at, false, 2))));
     }
 
-    /** 22:13:44.683: Worldreaver after a Raging Blow hit, data index 5. */
+    /** Worldreaver after a Raging Blow hit, data index 5. */
     @Test
     public void anEnhancedActivationAsGmsSendsIt() {
         assertBytes("A205A2E7C40401000000000089E7C404"

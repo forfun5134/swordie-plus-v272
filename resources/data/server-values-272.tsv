@@ -1,4 +1,4 @@
-# GMS v272 server values and environment, as sent at every channel entry (GMS log 2026-11-11 2229 Channel 1, 22:29:34): kind, index, key, value, condition
+# GMS v272 server values and environment, as sent at every channel entry (GMS): kind, index, key, value, condition
 value	33	74	7	Project|Center|WorldID|45
 value	36	163	50000	Project|Center|WorldID|45
 value	49	164	200	Project|Center|WorldID|45

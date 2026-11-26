@@ -1,15 +1,13 @@
 # SP auto-assign (quest-ex 26031 instantsp=1): the order GMS v272 spends a job advancement's SP in, one row per step.
 # A step raises its skill up to its level (capped at the skill's max); the server takes the first step it can still
 # do (skill learned, Skill.wz req met), then starts over, until the SP runs out. A job without rows: every skill to
-# level 1, then each to its max, by skill id (no GMS log for it yet). Lethe: gms-1111-v272-lethe-friend 1927/1928
-# Channel 1 (19:27:50, 19:28:34, 19:36:07, 19:37:14, 19:38:31) and gms-1111-v272-1111-night 2234/2356 Channel 1
-# (22:39:32, 22:41:32, 22:47:16, 22:58:23, 23:15:46, 23:31:40, 23:36:37, 23:45:13, 23:47:51, 23:57:27, 00:00:33, 00:02:42).
-# Bowmaster 300/310/311/312: gms-1115-v272-bowmaster 1355 Channel 1, the 119 SP spends 14:12:55 to 14:58:17. A packet lists the
+# level 1, then each to its max, by skill id (it is not known on GMS yet). Lethe: and
+# Bowmaster 300/310/311/312: the 119 SP spends. A packet lists the
 # skills last-raised first, so each event's rows are its records reversed; the order inside one event is inferred.
-# 310 at Lv. 45 (14:41:17.007, 49 SP saved): the new-skill list gives the order the skills were first learned and
+# 310 at Lv. 45 (49 SP saved): the new-skill list gives the order the skills were first learned and
 # the records the order they were last raised, so 3100011 gets a point before 3101008, and 3100000 reaches 5 (3100002's
 # Skill.wz req) before 3100002 and 10 after it. Every step's req must be met by the rows above it (AutoSkillPointModuleTest).
-# Hayato 4100: 1117-evening Challenger World 4 Events 18:14:45.083, the 1st job SP spends (41001001:1 41001002:1 41000004:1
+# Hayato 4100: the 1st job SP spends (41001001:1 41001002:1 41000004:1
 # 41001000:5 first, then 41001000 and 41001001 to 20, Battoujutsu Dash to 5, 41000004 to 20).
 job	skill	level
 19200	192001000	1

@@ -24,7 +24,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * Phase 2 keeps the Frenzy's hidden attacker (the forms' MobSkill 268 multipleStrike refMobID) on the field, as phase 1
- * keeps the hidden Kalos beside the boss (GMS Ren.txt 20:12:54.987, both enter together): the 272 client strikes the
+ * keeps the hidden Kalos beside the boss (GMS, both enter together): the 272 client strikes the
  * Frenzy as that mob, looked up in the field's mob pool (0x1431b2840 -> 0x1440d5d40), and without it no dome strike
  * plays while the form is gone.
  */

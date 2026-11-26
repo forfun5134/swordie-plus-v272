@@ -39,7 +39,7 @@ public final class ContinuousRing {
     public static final int BUFF = 80003342;
     static final int PREPARING = 0;
     static final int READY = 1;
-    /** The time GMS sends for a ring that has only just turned ready (-1 to -5 ms in its logs). */
+    /** The time GMS sends for a ring that has only just turned ready (-1 to -5 ms on GMS). */
     static final int JUST_READY = -1;
     /** The buff's attack and magic attack: GMS sends both at 0 with the data's stats. */
     private static final int BUFF_ATTACK = 0;

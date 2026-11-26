@@ -536,7 +536,7 @@ public class Summoned {
 
     /**
      * The summon casts a skill by itself: the skill, the skill that set it off and the byte the client's summon skill
-     * attack ended with (GMS: Illium.txt 22:09:54.915, Reaction - Destruction II set off by Radiant Javelin II).
+     * attack ended with (GMS: Reaction - Destruction II set off by Radiant Javelin II).
      */
     public static OutPacket summonUseSpecifiedSkill(Summon summon, int skillId, int triggerSkillId, byte flag) {
         OutPacket outPacket = new OutPacket(OutHeader.SUMMONED_SUMMON_USE_SPECIFIED_SKILL);

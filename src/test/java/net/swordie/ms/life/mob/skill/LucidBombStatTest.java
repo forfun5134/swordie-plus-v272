@@ -19,7 +19,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * GMS 271 "Lucid Easy Phase 2 did not complete" 22:18:07.613 (and five more bombs that fight): Lucid's bomb is
+ * GMS 271: Lucid's bomb is
  * Contagion (mask index 523) with n 1, mob skill 238 level 12 and 5355 ms left.
  */
 public class LucidBombStatTest {

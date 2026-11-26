@@ -978,9 +978,14 @@ public class JobSkillHandler {
         }
     }
 
+    /**
+     * Client 0x1459cb5a0: 4 phase. The client sends the stone's next phase (1 under 2.5 s petrified, 2 under 5 s, 3 up
+     * to 7.5 s, then 4; 0x1459cb2a0) and 0 once the key mashing empties the escape gauge (0x1459cb3f0). GMS answers a
+     * phase with the stat at that phase and the time left, and 0 with the stat's reset.
+     */
     @Handler(op = InHeader.USER_UPDATE_LAPIDIFICATION)
     public static void handleUserLapidificationUpdate(Char chr, InPacket inPacket) {
-        // the client runs the escape gauge (arrow keys or its mini UI) for any mob skill on the Lapidification stat
+        int phase = inPacket.decodeInt();
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
         if (!tsm.hasStat(CharacterTemporaryStat.Lapidification)) {
             return;
@@ -989,7 +994,6 @@ public class JobSkillHandler {
             tsm.removeStat(CharacterTemporaryStat.Lapidification, false);
             return;
         }
-        int phase = inPacket.decodeInt();
         if (phase == 0) {
             // gauge emptied: freed, no death
             tsm.removeStat(CharacterTemporaryStat.Lapidification, false);
@@ -1219,7 +1223,7 @@ public class JobSkillHandler {
         }
         increaseStackOverTimeSkill(chr, skillID);
         // GMS answers every request after the stack it adds; the client restarts its timer. Aran's Combo Ability climbs on
-        // the server's own timer and gets the tick result (Out 595) to every request (gms-1121 Aran.txt, 203 of 203)
+        // the server's own timer and gets the tick result (Out 595) to every request (203 of 203)
         if (skillID == Aran.COMBO_ABILITY) {
             int correction = chr.getJobHandler() instanceof Aran aran
                     ? aran.nextComboAbilityTick(System.currentTimeMillis()) : 0;

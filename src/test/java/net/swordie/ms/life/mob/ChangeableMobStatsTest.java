@@ -32,7 +32,7 @@ public class ChangeableMobStatsTest {
         Assert.assertNull(ChangeableMobStats.statsFor(null, 40));
     }
 
-    /** GMS v272 (Hayato ToO Quests Boss Kai.txt 09:17:50.759, 09:20:07.441): the farm's monsters at Lv. 262. */
+    /** GMS v272: the farm's monsters at Lv. 262. */
     @Test
     public void theBlueberryFarmsMonstersAtLevel262() {
         ChangeableMobStats.Stats berry = ChangeableMobStats.statsFor("blueberryFarm", 262);

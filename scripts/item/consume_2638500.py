@@ -20,7 +20,7 @@ if chr.getLevel() < MIN_LEVEL:
     sm.sendSayOkay("#t%d:# can only be used by characters #b#eLv. 260#n#k or above." % parentID)
 elif JobConstants.isZero(chr.getJob()) and not chr.getQuestManager().hasQuestCompleted(QuestConstants.ZERO_LAST_QUEST):
     # String.wz: "In the case of Zero, only Lv. 260+ characters who have completed Story Quest Act 2 can use this."
-    # (40914 ends Act 2.) No GMS log of the refusal; this wording is inferred.
+    # (40914 ends Act 2.) The refusal is not known on GMS; this wording is inferred.
     sm.sendSayOkay("Zero characters can only use #t%d:# after completing #b#eStory Quest Act 2#n#k." % parentID)
 elif chr.getLevel() >= GameConstants.MAX_CHAR_LEVEL:
     sm.sendSayOkay("Maximum-level characters cannot benefit from this item.")

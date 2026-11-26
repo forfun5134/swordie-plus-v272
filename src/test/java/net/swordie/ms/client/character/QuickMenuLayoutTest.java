@@ -67,7 +67,7 @@ public class QuickMenuLayoutTest {
     public void replyIsTheRecordAsQuestEx() {
         Quest q = record("");
         QuickMenuLayout.write(managerWith(mock(Char.class), q), LAYOUT);
-        // MESSAGE, quest ex (13), int 1955, string "0=1001;1=0;2=4;3=21;4=11;5=17;6=1007;7=1005;8=-1", no ';' after the last (GMS: lethe-friend 1928 19:28:31.752)
+        // MESSAGE, quest ex (13), int 1955, string "0=1001;1=0;2=4;3=21;4=11;5=17;6=1007;7=1005;8=-1", no ';' after the last (GMS)
         PacketBytes.assertBytes("B5000DA30700003000303D313030313B313D303B323D343B333D32313B343D31313B353D3137"
                 + "3B363D313030373B373D313030353B383D2D31", WvsContext.message(MessagePacket.questRecordExMessage(q)));
     }

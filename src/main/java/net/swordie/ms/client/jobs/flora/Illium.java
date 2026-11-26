@@ -495,8 +495,8 @@ public class Illium extends Job {
     /**
      * A Reaction the crystal or a Crystalline Spirit fired by itself (In SUMMONED_SKILL_ATTACK, with the skill that set
      * it off). The client keeps that summon from reacting again until the stage 3 reset. For the crystal GMS gives the
-     * owner the cooldown, the summon's cast and the reset (Illium.txt 22:09:54.843 to .915) and everyone else the
-     * Reaction effect and the reset (2234 Channel 1.txt 23:12:11.758). A spirit keeps its own cooldown (stage 6).
+     * owner the cooldown, the summon's cast and the reset and everyone else the
+     * Reaction effect and the reset. A spirit keeps its own cooldown (stage 6).
      *
      * @return false when this is not a Reaction of this character's crystal or spirit
      */

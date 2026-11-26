@@ -21,7 +21,7 @@ import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-/** The tabs a job advancement grows, against GMS v272 (gms-1111-v272-lethe-friend 1928 Channel 1, 19:28:34.002). */
+/** The tabs a job advancement grows, against GMS v272. */
 public class JobInventoryGrowthTest {
     @Rule
     public StandInDatabase db = new StandInDatabase();
@@ -89,7 +89,7 @@ public class JobInventoryGrowthTest {
         assertEquals(3, sent.size());
     }
 
-    /** Bucanneer 2.txt: Pirates grow to 60 at the 1st job and 72 at the 2nd; Bishop 2.txt: Magicians only Use and Etc. */
+    /** Pirates grow to 60 at the 1st job and 72 at the 2nd; Magicians only Use and Etc. */
     @Test
     public void classesGrowTheirOwnTabs() {
         assertEquals(Map.of(InvType.EQUIP, 72, InvType.CONSUME, 72, InvType.INSTALL, 72, InvType.ETC, 72),

@@ -28,7 +28,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Arcane Seal's Participate against GMS v272 (gms-1115-v272-bowmaster 1355 Channel 1 15:09:02.725-15:09:02.852). */
+/** Arcane Seal's Participate against GMS v272. */
 public class ArcaneSealTest {
 
     private static final int CHARACTER = 13104878;
@@ -59,7 +59,7 @@ public class ArcaneSealTest {
         return chr;
     }
 
-    /** 15:09:02.768: QuestEx 600548 grows key by key to enchant=0;equip=0;ldate=261115;start=1;CID=...;rod=3 and the rest. */
+    /** QuestEx 600548 grows key by key to enchant=0;equip=0;ldate=261115;start=1;CID=...;rod=3 and the rest. */
     @Test
     public void theSealRecord() {
         Char chr = character(200, false);

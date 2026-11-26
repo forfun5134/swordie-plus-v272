@@ -42,7 +42,7 @@ public class ForcedMobStatBlockTest {
         return PacketBytes.hex(out).replace(" ", "");
     }
 
-    /** 2026-11-11 2234 Channel 1 22:36:53.935: monster 1210102 with its Mob.wz stats (level 10, 125 HP) ends with 1. */
+    /** Monster 1210102 with its Mob.wz stats (level 10, 125 HP) ends with 1. */
     @Test
     public void templateStatsEndWithOne() {
         ForcedMobStat wz = stat(125, 10, 17, 41, 35, 10, 0, 10, 0, 10);
@@ -51,7 +51,7 @@ public class ForcedMobStatBlockTest {
                 + "00000000" + "01", encode(wz.deepCopy(), wz));
     }
 
-    /** 22:50:14.174: monster 3501000 sent at level 46 with 2520 HP (Mob.wz level 30, 1800 HP) ends with 0. */
+    /** Monster 3501000 sent at level 46 with 2520 HP (Mob.wz level 30, 1800 HP) ends with 0. */
     @Test
     public void scaledStatsEndWithZero() {
         ForcedMobStat wz = stat(1800, 120, 86, 137, 130, 40, 3, 150, -30, 30);
@@ -67,7 +67,7 @@ public class ForcedMobStatBlockTest {
     }
 
     /**
-     * 2026-11-11 2234 Channel 1 22:36:54.364: the controller change of an Orange Mushroom with its Mob.wz stats, up to
+     * The controller change of an Orange Mushroom with its Mob.wz stats, up to
      * the end of its stat block.
      */
     @Test

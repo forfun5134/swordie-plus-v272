@@ -35,8 +35,7 @@ import static org.mockito.Mockito.when;
 public class CashShopEntryTest {
 
     /**
-     * v272 GMS: lethe-friend 2026-11-11 1619 Channel 1.txt 16:20:45.364, 1928 Channel 1.txt 20:16:09.898 and 1111-night
-     * 2026-11-11 2356 Channel 1.txt 00:47:50.700: the IncMobRateDummy and MobZoneState resets, then 1486 with int 0,
+     * v272 GMS: and: the IncMobRateDummy and MobZoneState resets, then 1486 with int 0,
      * before MIGRATE_COMMAND (3 of 3 entries).
      */
     @Test

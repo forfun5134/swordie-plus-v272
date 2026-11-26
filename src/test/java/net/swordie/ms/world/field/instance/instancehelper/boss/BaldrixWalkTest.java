@@ -31,7 +31,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-/** Baldrix's phase 1 walk: GMS v272 End Bosses 18:48:15-18:52:00, Baldrix 8881601. */
+/** Baldrix's phase 1 walk: GMS v272, Baldrix 8881601. */
 public class BaldrixWalkTest {
 
     private static final int OBJECT_ID = 0x008F5FDB;
@@ -42,7 +42,7 @@ public class BaldrixWalkTest {
 
     @Test
     public void leftOrderMatchesGms() {
-        // 18:48:22.092; GMS's byte before the direction is 1, the client reads it for move modes 100-199 only
+        // GMS's byte before the direction is 1, the client reads it for move modes 100-199 only
         String gms = "DB5F8F00" + "00000000" + "C1858700" + "E860CB00" + "00000000" + "01000000" + "69000000"
                 + "12000000" + "01" + "0000803F" + "00000000";
         String ours = HexFormat.of().withUpperCase().formatHex(MobPool.requestResult(0x008F5FDB,
@@ -53,7 +53,7 @@ public class BaldrixWalkTest {
 
     @Test
     public void mobWzSpeedMinusTwentyWalksAboutEightyPixelsASecond() {
-        // 18:50:44.088 left from 510, 18:50:46.425 right from 409, 18:50:47.546 left from 498: 89 px in 1.121 s
+        // left from 510, right from 409, left from 498: 89 px in 1.121 s
         assertEquals(80, MoveOrderWalk.pxPerSecond(-20));
     }
 
@@ -63,11 +63,11 @@ public class BaldrixWalkTest {
      */
     @Test
     public void theWalkFromAnOrderEndsWhereGmsHadIt() {
-        assertWalk(105, MoveMode.LEFT, 910, 31);   // 18:48:22.092 -> 18:48:23.002
-        assertWalk(24, MoveMode.RIGHT, 1753, 163); // 18:48:24.356 -> 18:48:26.109
-        assertWalk(0, MoveMode.LEFT, 984, -78);    // 18:50:16.182 -> 18:50:17.166
-        assertWalk(-168, MoveMode.RIGHT, 836, -101); // 18:50:19.542 -> 18:50:20.378
-        assertWalk(510, MoveMode.LEFT, 569, 463);  // 18:50:44.088 -> 18:50:44.657
+        assertWalk(105, MoveMode.LEFT, 910, 31);   //
+        assertWalk(24, MoveMode.RIGHT, 1753, 163); //
+        assertWalk(0, MoveMode.LEFT, 984, -78);    //
+        assertWalk(-168, MoveMode.RIGHT, 836, -101); //
+        assertWalk(510, MoveMode.LEFT, 569, 463);  //
     }
 
     @Test

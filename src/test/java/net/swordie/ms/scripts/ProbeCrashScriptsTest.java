@@ -243,7 +243,82 @@ public class ProbeCrashScriptsTest {
         try (var py = runWith("scripts/field/enter_811000500.py", "{'getChr': None}")) {
             assertEquals("False", called(py, "'showEffectOnPosition'"));
             assertEquals("True", called(py, "'spawnMob'"));
-            assertEquals("5", py.eval("str(len([c for c in sm.calls if c[0] == 'spawnNpc']))").toString());
+            // the shrine npcs 9130110-9130114 are not in v272, so none is spawned
+            assertEquals("0", py.eval("str(len([c for c in sm.calls if c[0] == 'spawnNpc']))").toString());
+        }
+    }
+
+    @Test
+    public void scriptsDoNotReachMoreMapsV272Dropped() throws Exception {
+        // not in the v272 Map.wz: Henesys-side 104040000 is only a driver test, the rest are reached from scripts
+        var dead = java.util.regex.Pattern.compile("\b(550000000|551030200|541010060|540010000|541000000|551000000|807040000|807040100|690000041|690000044|690000047|866603000|866605000)\b");
+        try (var files = java.nio.file.Files.walk(java.nio.file.Path.of("scripts"))) {
+            // field/kenjiTutoDirection.py only runs in the Honnou-ji tutorial maps (8071xxxxx), which v272 dropped as well
+            for (var f : (Iterable<java.nio.file.Path>) files.filter(x -> x.toString().endsWith(".py") && !x.endsWith("kenjiTutoDirection.py") || x.toString().contains("portal") && x.toString().endsWith("kenjiTutoDirection.py"))::iterator) {
+                for (String line : java.nio.file.Files.readAllLines(f)) {
+                    int hash = line.indexOf('#');
+                    String code = hash >= 0 ? line.substring(0, hash) : line;
+                    assertEquals(f + " uses a map v272 dropped: " + line, false, dead.matcher(code).find());
+                }
+            }
+        }
+    }
+
+    @Test
+    public void questsAndNpcsDoNotWarpToMapsV272DroppedInAbrupBasinStumpTownAndHonnouJi() throws Exception {
+        // Abrup Basin (8672xxxxx), Stump Town (866000000) and Honnou-ji Eastern Grounds (807100002) are not in v272
+        var dead = java.util.regex.Pattern.compile("warp[A-Za-z]*\\((8672\\d{5}|866000000|807100002)\\b");
+        for (String dir : new String[]{"scripts/quest", "scripts/item", "scripts/npc"}) {
+            try (var files = java.nio.file.Files.list(java.nio.file.Path.of(dir))) {
+                for (var f : (Iterable<java.nio.file.Path>) files.filter(x -> x.toString().endsWith(".py"))::iterator) {
+                    var m = dead.matcher(java.nio.file.Files.readString(f));
+                    assertEquals(f + " warps to a map v272 dropped", false, m.find());
+                }
+            }
+        }
+        try (var py = runWith("scripts/npc/kenjiTutoGate.py", "{'hasMobsInField': False}")) {
+            assertEquals("False", called(py, "'warp', 'warpInstanceOut'"));
+        }
+    }
+
+    @Test
+    public void scriptsDoNotReachCurbrocksRouteKrexelNlcStationOrTheResearchSite() throws Exception {
+        // not in the v272 Map.wz: Curbrock's Escape Route, Krexel's room, New Leaf City Station, Dr. Bing's research site
+        var dead = java.util.regex.Pattern.compile("\b(600050040|600050050|541020700|600010001|861000000)\b");
+        for (String f : new String[]{"scripts/field/die_curbrock1.py", "scripts/field/die_curbrock2.py",
+                "scripts/field/Curbrock_Summon1.py", "scripts/field/Curbrock_Summon2.py", "scripts/npc/treeboss01.py",
+                "scripts/npc/NLC_ticketing.py", "scripts/quest/q17206s.py"}) {
+            for (String line : Files.readAllLines(Path.of(f))) {
+                int hash = line.indexOf('#');
+                assertEquals(f + ": " + line, false, dead.matcher(hash >= 0 ? line.substring(0, hash) : line).find());
+            }
+        }
+        try (var py = runWith("scripts/npc/treeboss01.py", "{'sendAskYesNo': True}")) {
+            assertEquals("('warpInstanceOut',)", py.eval("str(sm.calls[-1])").toString());
+        }
+    }
+
+    @Test
+    public void mapWideScriptsWithNothingToDoClose() {
+        for (String script : new String[]{"scripts/field/Wz2_Mukhyun_story.py", "scripts/field/Helisium.py",
+                "scripts/field/Crosshunter2023.py"}) {
+            try (var py = runWith(script, "{}")) {
+                assertEquals(script, "dispose", py.eval("sm.calls[-1][0]").toString());
+                assertEquals(script, "1", py.eval("str(len(sm.calls))").toString());
+            }
+        }
+    }
+
+    @Test
+    public void yunWusBetrayalPortalLeadsToTheDocksAndTheCrowsTestExitLeavesTheInstance() {
+        try (var py = runWith("scripts/portal/out_Q65947.py", "{'getFieldID': 875004900, 'hasQuest': True}")) {
+            assertEquals("('warp', 875003034)", py.eval("str(sm.calls[-2])").toString());
+        }
+        try (var py = runWith("scripts/portal/out_Q65947.py", "{'getFieldID': 875004900, 'hasQuest': False}")) {
+            assertEquals("False", called(py, "'warp'"));
+        }
+        try (var py = runWith("scripts/portal/PT_tengouExitS.py", "{}")) {
+            assertEquals("('warpInstanceOut', 800024008, 0)", py.eval("str(sm.calls[-2])").toString());
         }
     }
 

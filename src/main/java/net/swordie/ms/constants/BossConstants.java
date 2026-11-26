@@ -1048,8 +1048,7 @@ public class BossConstants {
     public static final String BALDRIX_MODE_KEY = "baldrixMode";
     public static final int BALDRIX_LOBBY = 410013608;
     public static final String[] BALDRIX_MODE_NAMES = {"Normal", "Hard"};
-    // phase 1, phase 2, phase 3, treasure; phase 1 is Hallowed Sanctuary (fieldType 411, GMS v272 End Bosses
-    // 18:48:09.317), Beyond Grace and Hostile Sanctum next to it are Sleipnir's and the Ancient God's rooms
+    // phase 1, phase 2, phase 3, treasure; phase 1 is Hallowed Sanctuary (fieldType 411, GMS v272), Beyond Grace and Hostile Sanctum next to it are Sleipnir's and the Ancient God's rooms
     public static final int[][] BALDRIX_FIELDS = {{410014100, 410014500, 410014900, 410015000},
             {410015200, 410015600, 410016000, 410016100}};
     // Baldrix +1, Magic-assimilating Baldrix +14 (HP only, no body) fought as +15 (Mob.wz HpLinkMob +14; PatternSystem.img

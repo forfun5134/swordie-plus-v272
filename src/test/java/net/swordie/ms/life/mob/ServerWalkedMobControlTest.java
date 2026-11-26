@@ -23,8 +23,8 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
 
 /**
- * A mob the server walks with move orders gets no MOB_CHANGE_CONTROLLER: every mob with move orders in the GMS v272
- * logs (End Bosses 8881300/8881302/8881601/8881603/8881700/8881900, Erel Light 8881151/8881152, Quanah World Bosses
+ * A mob the server walks with move orders gets no MOB_CHANGE_CONTROLLER: every mob with move orders on GMS v272
+ * (8881300/8881302/8881601/8881603/8881700/8881900, 8881151/8881152,
  * 8881101/8881102) comes with MOB_ENTER_FIELD only and the client never sends MOB_MOVE for it.
  */
 public class ServerWalkedMobControlTest {
@@ -71,7 +71,7 @@ public class ServerWalkedMobControlTest {
         Mob mob = mob(field);
         mob.setWalkedByServer(true);
         mob.notifyControllerChange(controller);
-        // End Bosses 18:48:10.583, right before Baldrix's MOB_ENTER_FIELD at 18:48:10.617
+        // Right before Baldrix's MOB_ENTER_FIELD
         assertEquals(List.of(PacketBytes.hex(MobPool.nextTargetFromSvr(OBJECT_ID, CHAR_ID))), toController);
         PacketBytes.assertBytes("3A07 DB5F8F00 E860CB00", MobPool.nextTargetFromSvr(OBJECT_ID, CHAR_ID));
         assertTrue(toOther.isEmpty());

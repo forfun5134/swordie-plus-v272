@@ -1,6 +1,6 @@
 # Hyper Blink's World Inside the Hat (HyperBlink): per mission quest, the level its completion raises the character to
 # (0: none), the item whose use meets the mission (0: none) and the quest record key it sets, and the notice GMS shows
-# when the mission is met. GMS v272: the 1111-night log 11-12 00:09-00:16 and the friend's Lethe log 11-11 19:28-19:56.
+# when the mission is met. GMS v272, 11-11 and 11-12.
 quest	level	item	key	notice
 102428	0	0	-	You've completed your 1st Job Advancement. Talk to Spiegelmann to proceed with the next mission!
 102429	0	2000068	potion	You successfully used the potion! Please talk to Spiegelmann to proceed with the mission!

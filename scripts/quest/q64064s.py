@@ -92,4 +92,4 @@ sm.setInnerOverrideSpeakerTemplateID(9400622) # Williams
 sm.sendSay("#h0#, please take care of 50 Raging Werebeast monsters!")
 sm.startQuest(parentID)
 sm.lockInGameUI(False, True)
-sm.warp(867201360)
+# the Abrup Basin map 867201360 is not in the v272 data, so there is no map to go on to

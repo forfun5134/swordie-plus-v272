@@ -93,14 +93,14 @@ public class WorldMapTravelTest {
         }
     }
     @Test public void travelRecordNamesTheRentalOnlyWhileOneWasBought() {
-        // gms-1111-v272-1111-night 2234 Channel 1 22:49:49.303: a free move writes only "can", 5 minutes on
+        // A free move writes only "can", 5 minutes on
         String free=WorldMapTravel.travelRecord(0,0);
         assertTrue(free.startsWith("can="));
         assertFalse(free.contains("time="));
         assertTrue(WorldMapTravel.travelRecord(0,86_400_000).contains(";time="));
     }
     @Test public void moveNoticeNamesTheMapWithoutItsStreet() {
-        // gms-1111-v272-lethe-friend 1928 Channel 1 20:08:58.080: MESSAGE 11 "You will be teleported to Nameless Town."
+        // MESSAGE 11 "You will be teleported to Nameless Town."
         StringData.getMapStrings().put(450001000,"Arcane River : Nameless Town");
         List<byte[]> sent=new ArrayList<>();
         Char chr=new Char(){@Override public void write(OutPacket p){sent.add(p.getData());}};

@@ -442,7 +442,7 @@ public class ErelLight extends Job {
         }
     }
 
-    /** A 2nd-4th job's quest, level, Keir and medal (the 3rd/4th Keir and medal come from the data, not a GMS log). */
+    /** A 2nd-4th job's quest, level, Keir and medal (the 3rd/4th Keir and medal come from the data, not GMS). */
     private record Advancement(JobConstants.JobEnum from, JobConstants.JobEnum to, int level, int quest, int keir,
                                int medal) {
     }

@@ -58,7 +58,7 @@ public class LotusV265InstanceHelper extends StagedBossHelper {
     private static final int BARRIER_TICK_MS = 500;
     private final ShieldGauges barriers = new ShieldGauges();
 
-    // GMS v272 (Quanah World Bosses 22:33:00, Erel Light Normal and Hard): phase 2 comes on the upper platform,
+    // GMS v272 (Erel Light Normal and Hard): phase 2 comes on the upper platform,
     // phase 3 on the right ledge
     // phase maps after the instance's base field id
     private static final int[] PHASE_FIELD_OFFSET = {100, 300, 500};

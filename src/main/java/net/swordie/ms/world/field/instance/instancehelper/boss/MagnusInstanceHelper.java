@@ -43,8 +43,6 @@ public class MagnusInstanceHelper extends InstanceHelper {
         if(mob.getTemplateId() == BossConstants.EASY_MAGNUS_TEMPLATE || mob.getTemplateId() == BossConstants.NORMAL_MAGNUS_TEMPLATE || mob.getTemplateId() == BossConstants.HARD_MAGNUS_TEMPLATE) {
             // GMS at the kill: phase 6666, zone 0 and this notice
             mob.changePhase(6666);
-            // GMS: Magnus's Soul (the next id) stays where he fell
-            field.spawnMobRevivedFrom(mob.getTemplateId() + 1, mob, 1);
             field.broadcastPacket(FieldPacket.smartMobNotice(0, mob.getTemplateId(), 5, 6666,
                     "Beating Magnus has made you immune to Guwaru's power."));
             stopTimers();

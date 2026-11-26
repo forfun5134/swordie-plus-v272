@@ -21,7 +21,7 @@ import java.util.Set;
  * GMS v272 (patch notes, "Boss Prerequisite Quest Removal") dropped the quest requirement of every boss before the
  * Arcane River region except Root Abyss and Gollux: only the level applies. {@link #QUEST_FREE} lists those; their
  * entries in {@link #QUESTS} stay for the boss window, which is still told only what the character really completed
- * (no GMS log of the v272 window yet: reporting them done for everyone would also show those story quests as done).
+ * (the v272 window is not known on GMS yet: reporting them done for everyone would also show those story quests as done).
  */
 public final class BossPrereqModule {
 
@@ -114,7 +114,7 @@ public final class BossPrereqModule {
 
     /**
      * @return whether this quest is asked for only by bosses that need no quest in v272 (for the boss window, once a
-     * GMS log shows what v272 tells it)
+     * GMS shows what v272 tells it)
      */
     public static boolean isQuestFreeQuest(int questId) {
         for (int q : QUEST_FREE_JOB_QUESTS) {

@@ -23,7 +23,7 @@ public class RemoteViewTest {
 
     @Test
     public void skillUseEffectMatchesGms() {
-        // GMS, another player's Mihile casting Roiling Soul (Full Clear Lucid and Will Easy Mode.txt 15:49:58.079)
+        // GMS, another player's Mihile casting Roiling Soul (Full Clear Lucid and)
         assertBytes("B404 2E330D00 01 6E0B0C03 18010000 1E000000 FFFFFFFF",
                 UserRemote.effect(0x0D332E, Effect.skillUse(ROILING_SOUL, 280, 30, 0)));
     }

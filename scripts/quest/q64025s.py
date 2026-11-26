@@ -62,4 +62,4 @@ sm.forcedMove(True, 300)
 sm.sendDelay(2000)
 sm.lockInGameUI(False, True)
 sm.startQuest(parentID)
-sm.warp(867200440)
+# the Abrup Basin map 867200440 is not in the v272 data, so there is no map to go on to

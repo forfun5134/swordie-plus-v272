@@ -11,7 +11,7 @@ import static org.junit.Assert.assertEquals;
 
 /**
  * Mo Xuan's intro (65920-65944): the start and end scripts that were missing, and the two quest maps whose fights
- * GMS plays (gms-1108-moxuan 2026-11-08 0925 Channel 1.txt 09:30:14 Xiao Xiao, 09:31:43 Stump Spooks).
+ * GMS plays (Xiao Xiao, Stump Spooks).
  */
 public class MoXuanIntroScriptsTest {
 

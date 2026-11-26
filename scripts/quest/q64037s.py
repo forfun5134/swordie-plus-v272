@@ -5,4 +5,4 @@ sm.setColor(1)
 sm.sendNext("#b(Vice Captain Butler makes a strong argument.) ")
 sm.sendSay("#b(But I chose to rest. I chose to make this an opportunity to recover, rather than despair.) ")
 sm.sendSay("#b(It might be nice to find branches for a fire, and some meat to eat.) ")
-sm.warp(867200802)
+# the Abrup Basin map 867200802 is not in the v272 data, so there is no map to go on to

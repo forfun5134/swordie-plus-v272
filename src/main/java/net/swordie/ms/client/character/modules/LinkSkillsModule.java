@@ -484,7 +484,7 @@ public class LinkSkillsModule {
         sendOwn(chr, origin, s.ownLevel);
     }
 
-    /** The stat change point, then the own link with its display id (all 9 own-link packets of the 272 logs). */
+    /** The stat change point, then the own link with its display id (all 9 own-link packets on GMS). */
     private static void sendOwn(Char chr, int origin, int raw) {
         chr.write(WvsContext.statChangePoint(chr, chr.nextStatChangePoint()));
         chr.write(WvsContext.linkedSkillOwnInfo(chr.getId(), origin, raw, ownDisplay(chr)));

@@ -68,7 +68,7 @@ public final class DiscordRelay {
         }
     }
 
-    /** Reads discord-webhook.txt (and resources/discord.properties) again if they changed. */
+    /** (and resources/discord.properties) again if they changed. */
     private static synchronized void reload() {
         Path file = Paths.get(ServerConstants.DISCORD_WEBHOOK_FILE);
         Path props = Paths.get(ServerConstants.RESOURCES_DIR, "discord.properties");

@@ -12,6 +12,7 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.List;
 
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
@@ -195,6 +196,30 @@ public class RingPolishTest {
         ring.setDateExpire(FileTime.currentTime());
         written.clear();
         assertRefused(RingPolish.ERR_UNTRADABLE_ONLY, THREE_LIFE); // a timed ring only for being tradable
+    }
+
+    private static final String GMS_1111_EQUIP_SLOT_22_UNWORN_CONTINUOUS_RING_LV3 = "F1FC1000" + "00"
+            + "008005BB46E61702" + "FFFFFFFF" + "00" + "CF000000" + "0400".repeat(6)
+            + "10001400" + "03" + "FF" + "00110000";
+
+    @Test
+    public void anUnwornRingThatBindsOnEquipPolishes() {
+        InPacket gms = new InPacket(HexFormat.of().parseHex(GMS_1111_EQUIP_SLOT_22_UNWORN_CONTINUOUS_RING_LV3));
+        assertEquals(CONTINUOUS_RING, gms.decodeInt());
+        gms.decodeArr(1 + 8 + 4 + 1);
+        int stats = gms.decodeInt();
+        gms.decodeArr(2 * Integer.bitCount(stats));
+        int other = gms.decodeInt();
+        assertEquals(0, other & (1 << 2));
+        assertEquals(3, gms.decodeByte());
+
+        ring.removeAttribute(EquipAttribute.Untradable);
+        ring.setEquipTradeBlock(true);
+        assertEquals(true, ring.isTradable());
+        assertEquals(RingPolish.SUCCESS, polish(THREE_LIFE, true));
+        verify(chr).consumeItem(LIFE, 3);
+        assertEquals(5, ring.getItemLevel());
+        assertBytes("140B" + "00000000", written.getFirst());
     }
 
     /** The 272 client has no popup for a timed ring (1425ba550: 7 is "break the seal"), so a timed ring polishes. */

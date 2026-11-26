@@ -51,6 +51,11 @@ public class SymbolTargetBossDamageTest {
         assertTrue(geardock.mobs().contains(JUPITER));
     }
 
+    @Test
+    public void peekAnswersOnceTheDataIsRead() {
+        assertNotNull(SymbolTargetData.peek(TALLAHART));
+    }
+
     private static Char wearing(int itemId, int level) {
         Equip symbol = new Equip();
         symbol.setItemId(itemId);

@@ -41,10 +41,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Reaction - Destruction II as GMS 272 runs it (gms-1121-friend-classes Illium.txt 22:09:54.843): the client reports the
+ * Reaction - Destruction II as GMS 272 runs it: the client reports the
  * crystal's cast with the skill that set it off (In 769), GMS answers with the cooldown, the summon's cast (Out 1712:
  * skill, trigger, the byte) and the crystal attack reset, and sends no reset after the hit itself. Everyone else sees
- * the Reaction effect (type 4) and then the reset (2234 Channel 1.txt 23:12:11.758).
+ * the Reaction effect (type 4) and then the reset.
  */
 public class IlliumReactionDestructionTest {
 
@@ -114,7 +114,7 @@ public class IlliumReactionDestructionTest {
 
     @Test
     public void destructionIiCastAnswersLikeGms() {
-        // C>S 769 at 22:09:54.843: crystal, tick, Deploy Crystal, Reaction - Destruction II, Radiant Javelin II, 0
+        // C>S 769: crystal, tick, Deploy Crystal, Reaction - Destruction II, Radiant Javelin II, 0
         SummonedHandler.handleSummonedSkillAttack(chr, in("F1630600 BEEF3808 88E01009 B1031109 C12A1109 00"));
         verify(chr).setSkillCooldown(Illium.REACTION_DESTRUCTION_II, SLV);
         Assert.assertEquals(1, written.size());
@@ -202,7 +202,7 @@ public class IlliumReactionDestructionTest {
 
     @Test
     public void castPacketMatchesGms() {
-        // S>C 1712 at 22:09:54.915: Reaction - Destruction II set off by Radiant Javelin II
+        // S>C 1712: Reaction - Destruction II set off by Radiant Javelin II
         assertBytes("B006 06E09500 F1630600 B1031109 C12A1109 00",
                 Summoned.summonUseSpecifiedSkill(crystal, Illium.REACTION_DESTRUCTION_II, 152120001, (byte) 0));
     }

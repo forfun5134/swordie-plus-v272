@@ -141,7 +141,7 @@ public class Aran extends Job {
             REGAINED_MEMORY,
             RETURN_TO_RIEN,
     };
-    /** Combat Step, Aran's double jump, comes from the tutorial (Aran 2.txt 21:04:10.224); a 1st job Aran always has it. */
+    /** Combat Step, Aran's double jump, comes from the tutorial; a 1st job Aran always has it. */
     private static final int[] advancedAddedSkills = new int[]{
             REGAINED_MEMORY,
             RETURN_TO_RIEN,

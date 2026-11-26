@@ -5,4 +5,4 @@ sm.setColor(1)
 sm.sendNext("#b(Now that I know where the cabin is, I should head out soon.)")
 res = sm.sendNext("#b(In the end, perhaps it would be best to just get going right away.)\r\n#L0# 'I'd better get going.'#l")
 sm.startQuest(parentID)
-sm.warp(867201050)
+# the Abrup Basin map 867201050 is not in the v272 data, so there is no map to go on to

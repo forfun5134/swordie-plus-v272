@@ -8,5 +8,5 @@ if sm.hasQuest(parentID) and sm.completeQuest(parentID):
         sm.startQuest(59020)
     if sm.getChr().getLevel() < 10:
         sm.addLevel(10 - sm.getChr().getLevel())
-    sm.warpInstanceOut(866000000, 0)
+    # Stump Town (866000000) is not in the v272 data, so there is no map to go on to
 sm.dispose()

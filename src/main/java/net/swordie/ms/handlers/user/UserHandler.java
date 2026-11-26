@@ -681,7 +681,7 @@ public class UserHandler {
         if (RuneStone.isWrongArrow(expected, idx, arrowSide)) {
             log.debug("Rune arrow {} of {}: input {} but the set has {}", idx, chr.getName(), arrowSide, expected[idx]);
             // GMS ends a wrong arrow here: no RUNE_STONE_END_NOTICE follows it, the server starts the 3 s cooldown
-            // (Adele Skills.txt 13:02:55.964 -> 13:02:56.065) and the client's rune lock is released
+            // and the client's rune lock is released
             om.resetRunestoneInfo();
             chr.addSkillCoolTime(RuneStone.FAILED_RUNE_POWER, RuneStone.FAILED_RUNE_COOLDOWN_MS);
             chr.dispose();

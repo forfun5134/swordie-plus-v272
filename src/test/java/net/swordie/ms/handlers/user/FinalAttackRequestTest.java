@@ -25,9 +25,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * GMS answers every attack that a final attack can follow with one request, a missed roll included (272 Bowmaster log
- * 2026-11-15 1355 Channel 1.txt: 3,405 requests, 1,498 of them misses; 271.5 Mihile Skills.txt 14:11:30.828 and
- * 14:11:31.516 miss, 14:11:32.206 hit).
+ * GMS answers every attack that a final attack can follow with one request, a missed roll included (and
+ * miss, hit).
  */
 public class FinalAttackRequestTest {
 
@@ -42,7 +41,7 @@ public class FinalAttackRequestTest {
     private static final int HIT_MOB = 7;
     private static final int OPCODE_BYTES = 2;
     private static final int TIME_BYTES = 4;
-    /** 272 2026-11-15 1355 Channel 1.txt 14:15:45.600, after the 5E 6C 25 09 time. */
+    /** After the 5E 6C 25 09 time. */
     private static final String GMS_ARROW_BLOW_MISS = "00000000acca2d00000000000000000000000000";
 
     private Char chr;

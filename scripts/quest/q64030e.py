@@ -5,4 +5,4 @@ sm.setColor(1)
 sm.setInnerOverrideSpeakerTemplateID(9400590) # Slaka
 sm.sendNext("#face0#There! That's it! Hunting over, let's go!")
 sm.completeQuestNoCheck(parentID)
-sm.warp(867200407)
+# the Abrup Basin map 867200407 is not in the v272 data, so there is no map to go on to

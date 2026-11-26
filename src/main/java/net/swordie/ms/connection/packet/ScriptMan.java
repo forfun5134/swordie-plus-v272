@@ -16,7 +16,7 @@ public class ScriptMan {
     /** GMS asks the story UI not cancellable. */
     private static final short STORY_UI_ASK_PARAM = 1;
     private static final short STORY_UI_CLOSE_PARAM = 0;
-    /** The story UI's ask and close carry color 0 in every v272 log, whatever box the scene used before. */
+    /** The story UI's ask and close carry color on GMS v272, whatever box the scene used before. */
     private static final byte STORY_UI_COLOR = 0;
     /** AskSlideMenu list of {@link net.swordie.ms.enums.DimensionalPortalType} (the Maple Guide's mirror entries). */
     public static final int SLIDE_MENU_DIMENSIONAL_PORTAL = 0;

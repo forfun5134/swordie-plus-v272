@@ -33,4 +33,4 @@ sm.setParam(57)
 sm.sendSay("#b(Yeah, might as well sneak out and get this done.) ")
 sm.lockInGameUI(False, True)
 sm.startQuest(parentID)
-sm.warp(867202200)
+# the Abrup Basin map 867202200 is not in the v272 data, so there is no map to go on to

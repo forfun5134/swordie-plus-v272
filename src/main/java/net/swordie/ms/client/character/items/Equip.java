@@ -891,7 +891,7 @@ public class Equip extends Item {
     }
 
     // GW_ItemSlotEquipBase masks: stats, then everything else in one mask. GMS 271/272 have no MDD bit: Speed is bit
-    // 10 and Jump bit 11 (shoes 1073032 with both: 271 Akechi Normal 17:55:17.732; 1072967, Speed only: bit 10)
+    // 10 and Jump bit 11 (shoes 1073032 with both; 1072967, Speed only: bit 10)
     private static final EquipBaseStat[] V265_STATS = {
             EquipBaseStat.iStr, EquipBaseStat.iDex, EquipBaseStat.iInt, EquipBaseStat.iLuk, EquipBaseStat.iMaxHP,
             EquipBaseStat.iMaxMP, EquipBaseStat.iPAD, EquipBaseStat.iMAD, EquipBaseStat.iDEF, EquipBaseStat.iCraft,

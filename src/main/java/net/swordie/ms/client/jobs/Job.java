@@ -318,6 +318,7 @@ public abstract class Job {
 
     // Second Branch V Skills
     public static final int IMPENETRABLE_SKIN = 400011066;
+    public static final int TANADIAN_RUIN = 80002632;
     public static final int AEONIAN_RISE = 80002633;
     public static final int ETHEREAL_FORM = 400021060;
     public static final int VICIOUS_SHOT = 400031023;
@@ -662,7 +663,7 @@ public abstract class Job {
 
     /**
      * Erda Shower sends an erda orb from each monster it hits to the caster, after the cooldown. GMS's rect is the
-     * monster's frame box (Mob.wz stand/0 lt/rb) at its position, mirrored when it faces right (20:50:33.252: the
+     * monster's frame box (Mob.wz stand/0 lt/rb) at its position, mirrored when it faces right (the
      * move action's low bit is 1 facing left); a box of a small monster's size stands in for mobs with no frame box.
      */
     void sendErdaShowerAtoms(Char chr, AttackInfo attackInfo) {
@@ -1318,6 +1319,9 @@ public abstract class Job {
                     break;
                 case WILL_OF_ERDA:
                     tsm.removeAllDebuffs();
+                    break;
+                case TANADIAN_RUIN:
+                    toggleTanadianRuin(tsm, skillId);
                     break;
                 case AEONIAN_RISE:
                     castAeonianRise(chr, tsm, skillId, slv, si);
@@ -2105,7 +2109,7 @@ public abstract class Job {
     /**
      * Soaring flies while the Flying stat is on, and the next cast lands. The 272 client turns its flight on with that
      * stat (0x14557a7d0) and draws the race's Soaring wings from it (0x1457bc430). It only takes off on a map whose
-     * Map.wz info has fly 1 (149 maps in 272). No GMS log has the cast, so n 1 with no time is inferred.
+     * Map.wz info has fly 1 (149 maps in 272). The cast is not known on GMS, so n 1 with no time is inferred.
      */
     static void castSoaring(TemporaryStatManager tsm, int skillId, boolean flyMap) {
         Option cur = tsm.getOptByCTSAndSkill(Flying, skillId);
@@ -2134,6 +2138,14 @@ public abstract class Job {
         Option floating = new Option(1, skillId, floatMs);
         floating.setInMillis(true);
         tsm.putCharacterStatValue(IndieFloating, floating);
+    }
+
+    static void toggleTanadianRuin(TemporaryStatManager tsm, int skillId) {
+        if (tsm.hasStatBySkillId(skillId)) {
+            tsm.removeStatsBySkill(skillId);
+        } else {
+            tsm.putCharacterStatValue(TanadianRuin, new Option(1, skillId, 0), true);
+        }
     }
 
     private void castAeonianRise(Char chr, TemporaryStatManager tsm, int skillId, int slv, SkillInfo si) {

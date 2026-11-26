@@ -188,7 +188,7 @@ public class Stage {
     /**
      * A length-prefixed actor object stream for the user's channel (see {@link ActorPacket}): a Kanna's actors, Lynn's
      * ALynnController, or else the AUserController. GMS carries the AUserController in every map change's SET_FIELD at
-     * any level (every v272 GMS log), not in the login one, and the guild window's Go to Guild Castle button calls it.
+     * any level (every v272 GMS), not in the login one, and the guild window's Go to Guild Castle button calls it.
      */
     public static void encodeActorBuffer(Char chr, OutPacket outPacket, boolean characterData) {
         OutPacket buffer = new OutPacket();

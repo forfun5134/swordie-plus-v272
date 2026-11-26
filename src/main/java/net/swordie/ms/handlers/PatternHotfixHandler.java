@@ -276,7 +276,7 @@ public class PatternHotfixHandler {
     }
 
     /**
-     * Out 679 packets. The client's receiver: D4 offset; offset 0 starts a blob (packed size, buffer resized) and sets
+     * Out on GMS. The client's receiver: D4 offset; offset 0 starts a blob (packed size, buffer resized) and sets
      * a remaining count; a packet is skipped if offset >= remaining; while remaining > 0x10000 it reads 0x10000 bytes
      * at buffer+offset and lowers remaining by 0x10000, otherwise it reads `remaining` bytes and parses the buffer.
      * One packet up to 0x10000 bytes. Larger blobs: declared size 2*(tiles-1)*0x10000 + 2 (zero tail), tiles at

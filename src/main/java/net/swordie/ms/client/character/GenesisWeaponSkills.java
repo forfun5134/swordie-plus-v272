@@ -17,7 +17,7 @@ import java.util.function.Supplier;
 /**
  * The weapon skills a Genesis or Destiny weapon gives (genesis-weapon-skills.tsv). Neither weapon has a skill in its
  * Character.wz node or its quest rewards. A GMS skill list with a Genesis Sword worn carries Tanadian Ruin and Aeonian
- * Rise at level 1, and the logs show no skill-record change at equip time. The skills are held while such a weapon is
+ * Rise at level 1, and GMS shows no skill-record change at equip time. The skills are held while such a weapon is
  * worn and dropped when the last one comes off. Zero wears two weapons, so every worn item counts.
  */
 public final class GenesisWeaponSkills {

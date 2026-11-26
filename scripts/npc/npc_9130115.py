@@ -1,6 +1,6 @@
 # id 9130115 (100-Generation Blacksmith), field 801000000
 # For Will of the Five Planets 3 (58952) he takes the Scrap Metal and the mesos and makes the Golden Family Plaque, for
-# the price he names. The lines are the recording's own.
+# the price he names. The lines are GMS's own.
 SCRAP, PLAQUE, PRICE = 4034138, 4034139, 1000000
 
 sm.setSpeakerID(9130115) # 100-Generation Blacksmith

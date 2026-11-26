@@ -17,7 +17,7 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-/** Every Thousand Blossom Flurry cast resets the Flurry buff before the new one is set, held or not (272 End Bosses.txt 18:36:19.649). */
+/** Every Thousand Blossom Flurry cast resets the Flurry buff before the new one is set, held or not. */
 public class RenFlurryCastTest {
 
     private static final String ZEROS = "00000000000000000000000000000000";

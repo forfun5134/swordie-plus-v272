@@ -16,7 +16,7 @@ import java.util.Map;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-/** Every boss's way out lands where GMS v272 sends the player: the fight map's forced return, or the GMS log's map. */
+/** Every boss's way out lands where GMS v272 sends the player: the fight map's forced return, or GMS's map. */
 public class BossExitScriptsTest {
     private static final int HILLA_TOWER_ENTRANCE = 262030000;
     private static final int HILLA_NORMAL_FIGHT = 262030300;

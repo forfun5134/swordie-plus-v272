@@ -11,6 +11,7 @@ import net.swordie.ms.client.character.ZeroWeaponModule;
 import net.swordie.ms.client.character.info.ZeroInfo;
 import net.swordie.ms.client.character.info.ZeroInfoCashLinkFlag;
 import net.swordie.ms.client.character.info.ZeroInfoFlag;
+import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.items.BodyPart;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Inventory;
@@ -49,7 +50,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 import static net.swordie.ms.enums.InvType.*;
@@ -60,6 +60,10 @@ public class InventoryHandler {
     private static final Logger log = LogManager.getLogger();
 
 
+    /**
+     * Client 0x145f20c90: 4 tick, 1 inventory, 2 from, 2 to, 4 quantity, 8 bytes of the client's drag state (0 in every
+     * GMS move), then the item id the client has at from and the one it has at to (0 when that slot is empty).
+     */
     @Handler(op = InHeader.USER_CHANGE_SLOT_POSITION_REQUEST)
     public static void handleUserChangeSlotPositionRequest(Client c, InPacket inPacket) {
         Char chr = c.getChr();
@@ -73,8 +77,11 @@ public class InventoryHandler {
         InvType invType = InvType.getInvTypeByVal(inPacket.decodeByte());
         short oldPos = inPacket.decodeShort();
         short newPos = inPacket.decodeShort();
-        int quantity = inPacket.decodeInt(); // v271: 4 bytes, then B8 and two item ids (unused)
-        moveSlot(chr, invType, oldPos, newPos, quantity);
+        int quantity = inPacket.decodeInt();
+        inPacket.decodeLong();
+        int itemId = inPacket.decodeInt();
+        int targetItemId = inPacket.decodeInt();
+        moveSlot(chr, invType, oldPos, newPos, quantity, itemId, targetItemId);
     }
 
     /**
@@ -82,19 +89,33 @@ public class InventoryHandler {
      * equip slots), with all of its checks. Used by the slot change request and by @upgrades.
      */
     public static void moveSlot(Char chr, InvType invType, short oldPos, short newPos, int quantity) {
+        moveSlot(chr, invType, oldPos, newPos, quantity, 0, 0);
+    }
+
+    /**
+     * A move the client asked for: itemId and targetItemId are the items it shows at oldPos and newPos (0 = none named).
+     * A move whose items aren't the ones the server has there is dropped, as the client's view is out of date.
+     */
+    public static void moveSlot(Char chr, InvType invType, short oldPos, short newPos, int quantity, int itemId,
+                                int targetItemId) {
         // Bundle moves must keep their reads, merge debit and publication in one economic mutation.
         // Do not extend this lock across field drops or equipment effects.
         if (newPos > 0 && invType != EQUIP && invType != EQUIPPED && invType != DEC) {
             boolean mutationLocked = CharacterMutation.lockMutable(chr);
             try {
-                moveSlotInternal(chr, invType, oldPos, newPos, quantity);
+                moveSlotInternal(chr, invType, oldPos, newPos, quantity, itemId, targetItemId);
             } finally { CharacterMutation.unlock(mutationLocked); }
         } else {
-            moveSlotInternal(chr, invType, oldPos, newPos, quantity);
+            moveSlotInternal(chr, invType, oldPos, newPos, quantity, itemId, targetItemId);
         }
     }
 
-    private static void moveSlotInternal(Char chr, InvType invType, short oldPos, short newPos, int quantity) {
+    private static boolean shownAs(Item item, int clientItemId) {
+        return item == null || clientItemId == 0 || item.getItemId() == clientItemId;
+    }
+
+    private static void moveSlotInternal(Char chr, InvType invType, short oldPos, short newPos, int quantity,
+                                         int itemId, int targetItemId) {
         Client c = chr.getClient();
         if (EquipPresetModule.handleMove(chr, invType, oldPos, newPos)) {
             return; // a preset page that isn't applied
@@ -131,6 +152,13 @@ public class InventoryHandler {
         }
 
         Item swapItem = inventoryTo.getItemBySlot(newPos);
+        if (!shownAs(item, itemId) || newPos != 0 && !shownAs(swapItem, targetItemId)) {
+            log.debug(String.format("[CharId: %d] Slot move %d -> %d dropped: the client shows %d and %d there, the "
+                    + "server has %d and %s", chr.getId(), oldPos, newPos, itemId, targetItemId, item.getItemId(),
+                    swapItem == null ? "nothing" : swapItem.getItemId()));
+            chr.dispose();
+            return;
+        }
         if (newPos != 0) {
             swapItem = EquipPresetModule.beforeMove(chr, invType, oldPos, newPos, item, swapItem);
         }
@@ -277,40 +305,47 @@ public class InventoryHandler {
         }
     }
 
+    /**
+     * Client 0x145feb220: 4 body part, 1 share (Beta wears Alpha's cash item there), 4 outfit page: -1 the worn outfit,
+     * 0-2 a cash preset page, whose links sit in the ZERO_INFO mask block the client finds from quest ex 27043
+     * (ZeroInfoCashLinkFlag.block). The client sends it with share 0 after each cash item put on one of Beta's slots.
+     * A preset page's items aren't worn, so only its bit changes there.
+     */
     @Handler(op = InHeader.ZERO_SHARE_CASH_EQUIP_PART)
     public static void handleZeroShareCashEquipPart(Char chr, InPacket inPacket) {
         int bodyPartVal = inPacket.decodeInt();
-        boolean share = inPacket.decodeByte() != 0; // if true, place onto other body part too
+        boolean share = inPacket.decodeByte() != 0;
+        int page = inPacket.decodeInt();
 
         BodyPart bodyPart = BodyPart.getByVal(bodyPartVal);
-        if (bodyPart == null) {
-            log.error("Could not find BodyPart for value = " + bodyPartVal);
+        if (bodyPart == null || !ZeroInfoCashLinkFlag.isPage(page)) {
+            log.error("Zero cash link request for body part " + bodyPartVal + " on outfit page " + page + " dropped");
+            chr.dispose();
             return;
         }
-        BodyPart cashBodyPart = BodyPart.getByVal(Math.abs(bodyPartVal) + 100);
-        Equip alphaEquip = (Equip) chr.getEquippedInventory().getItemBySlot(cashBodyPart.getVal()); // Alpha
-
         BodyPart betaCashBodyPart = bodyPart.getBetaCashBodyPart();
-        if (betaCashBodyPart == null) {
+        ZeroInfoCashLinkFlag cashLink = betaCashBodyPart == null ? null
+                : ZeroInfoCashLinkFlag.getByBetaCashBodyPart(betaCashBodyPart);
+        if (cashLink == null) {
             log.error("Found no Beta CashBodyPart for BodyPart " + bodyPartVal);
             chr.dispose();
             return;
         }
 
-        if (chr.getEquipInventory().isFull()) {
-            chr.chatMessage("You do not have enough space.");
-            chr.dispose();
-            return;
-        }
-
-        ZeroInfo zi = chr.getZeroInfo();
-        Set<ZeroInfoCashLinkFlag> cashLinks = ZeroInfoCashLinkFlag.getCashLinksFromFlag(zi.getDbcharZeroLinkCashPart());
-        ZeroInfoCashLinkFlag cashLink = ZeroInfoCashLinkFlag.getByBetaCashBodyPart(betaCashBodyPart);
-        if (share) {
+        boolean worn = page == -1;
+        if (worn && share) {
+            BodyPart cashBodyPart = BodyPart.getByVal(Math.abs(bodyPartVal) + 100);
+            Equip alphaEquip = cashBodyPart == null ? null
+                    : (Equip) chr.getEquippedInventory().getItemBySlot(cashBodyPart.getVal()); // Alpha
             Equip betaEquip = (Equip) chr.getEquippedInventory().getItemBySlot(betaCashBodyPart.getVal()); // Beta
+            if (betaEquip != null && chr.getDecInventory().isFull()) {
+                chr.chatMessage("You do not have enough space.");
+                chr.dispose();
+                return;
+            }
             if (betaEquip != null) {
                 chr.unequip(betaEquip);
-                int bagIndex = chr.getEquipInventory().getFirstOpenSlot();
+                int bagIndex = chr.getDecInventory().getFirstOpenSlot();
                 betaEquip.setBagIndex(bagIndex);
                 chr.write(WvsContext.inventoryOperation(true, false, Move, (short) -betaCashBodyPart.getVal(), (short) bagIndex,
                         0, betaEquip));
@@ -319,17 +354,17 @@ public class InventoryHandler {
             if (alphaEquip != null) {
                 chr.equipAvatarLookLogic(alphaEquip, betaCashBodyPart.getVal());
             }
-
-            cashLinks.add(cashLink);
-
-            zi.setDbcharZeroLinkCashPart(ZeroInfoCashLinkFlag.getMaskByCashLinks(cashLinks));
-        } else {
-            cashLinks.remove(cashLink);
-            zi.setDbcharZeroLinkCashPart(ZeroInfoCashLinkFlag.getMaskByCashLinks(cashLinks));
         }
+        Quest presets = chr.getQuestManager().getQuestById(QuestConstants.CASH_OUTFIT_PRESETS);
+        int block = ZeroInfoCashLinkFlag.block(page,
+                presets == null ? null : presets.getProperty(ZeroInfoCashLinkFlag.APPLIED_KEY));
+        ZeroInfo zi = chr.getZeroInfo();
+        zi.setDbcharZeroLinkCashPart(ZeroInfoCashLinkFlag.link(zi.getDbcharZeroLinkCashPart(), cashLink, block, share));
 
-        chr.write(WvsContext.zeroInfo(chr.getZeroInfo(), ZeroInfoFlag.ZeroLinkCashPart.getVal()));
-        chr.write(UserRemote.avatarModified(chr, AvatarModifiedMask.getAvatarLookVal(), (byte) 0));
+        chr.write(WvsContext.zeroInfo(zi, ZeroInfoFlag.ZeroLinkCashPart.getVal()));
+        if (worn) {
+            chr.write(UserRemote.avatarModified(chr, AvatarModifiedMask.getAvatarLookVal(), (byte) 0));
+        }
     }
 
     private static void swapEquippedItem(Char chr, short newPos, Item item) { // Used for Zero's switching of Cash Equips between Alpha&Beta

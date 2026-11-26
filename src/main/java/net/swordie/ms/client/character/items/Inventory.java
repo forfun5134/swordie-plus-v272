@@ -28,7 +28,7 @@ public class Inventory {
     private static final ItemDao itemDao = (ItemDao) SworDaoFactory.getByClass(Item.class);
 
     public static final int MAX_SLOTS = 128;
-    /** A new character's tab size with max_slots off: 48, as every new character in the 271.5 and 272 logs */
+    /** A new character's tab size with max_slots off: 48, as every new character on GMS 271.5 and 272 */
     public static final int START_SLOTS = 48;
 
     private Char chr;

@@ -23,7 +23,7 @@ import static org.mockito.Mockito.*;
 
 /**
  * In 1727 / Out 2604 (Sellas illuminantCluster launch), In 1729 (Mu Lung Dojo clear time) and In 1730 (boss debuff window).
- * GMS bytes: gms-1112-v272-friend1112 6.txt, request 18:26:24.129 (17 bytes), answer 18:26:24.179 (21 bytes).
+ * what GMS sends: request (17 bytes), answer (21 bytes).
  */
 public class IlluminantClusterTest {
     private static final String REQUEST = "4DF3C600" + "0B00" + "696C6C756D696E616E7431";

@@ -100,7 +100,7 @@ public class Mob extends Life {
     private volatile Mob hpLinkMob;
     /**
      * The mob whose id and colors the boss bar shows for this one's HP. A holder shows the form last hit through
-     * HpLinkMob: GMS v272 End Bosses tags each Baldrix form that is hit (8881601, 03, 05-09) with the one HP they
+     * HpLinkMob: GMS v272 tags each Baldrix form that is hit (8881601, 03, 05-09) with the one HP they
      * share, and the client has bar icons for the forms, not for the holders (UI.wz MobGage: 8881615 yes, its holder
      * 8881614 no, so Mano's). A form fought without its holder shows the holder (Seren's phase 2 forms have no
      * hpTagColor; their Mob.wz HpLinkMob +2 has it and the icon).

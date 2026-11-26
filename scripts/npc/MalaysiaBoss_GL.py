@@ -1,2 +1,2 @@
-sm.sendAskYesNo("Do you want to go to the Spooky World Entrance?")
-sm.warp(551030200)
+# Spooky World Entrance (551030200) is not in the v272 data, so there is nowhere to go
+sm.dispose()

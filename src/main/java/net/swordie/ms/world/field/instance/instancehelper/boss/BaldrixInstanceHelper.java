@@ -26,7 +26,7 @@ public class BaldrixInstanceHelper extends StagedBossHelper {
 
     private volatile int mode = -1;
     private Stage[] stages;
-    // GMS v272 End Bosses 18:48:15-18:52:00: phase 1 never moves itself, the server walks it with move orders; pattern
+    // GMS v272: phase 1 never moves itself, the server walks it with move orders; pattern
     // 000 (the strike) lands only by its facing and place
     private final MoveOrderWalk walk = new MoveOrderWalk();
     private static final long WALK_TICK_MS = 250;

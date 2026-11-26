@@ -26,7 +26,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 
-/** Tyneran Grit (2026-11-11 2356 Channel 1 24:27:20.088): mp, COOLTIME, stat set; Noto (Hayato 4th job skills 13:26:39.313): mp, stat set, COOLTIME. */
+/** Tyneran Grit: mp, COOLTIME, stat set; Noto (Hayato 4th job skills): mp, stat set, COOLTIME. */
 public class CastCostOrderTest {
 
     private static final int TYNERAN_GRIT = 192121041;

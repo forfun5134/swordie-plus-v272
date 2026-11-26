@@ -19,8 +19,7 @@ import java.util.List;
 import static org.junit.Assert.*;
 
 /**
- * The Blueberry Farm: GMS v272 patch notes ("Blueberry Farm") and a GMS v272 run (Hayato ToO Quests Boss Kai.txt,
- * 09:17:36 pass, 09:17:48 entry, 09:20:10 the Giant Blueberry, 09:20:15 out at the entrance).
+ * The Blueberry Farm: GMS v272 patch notes ("Blueberry Farm") and a GMS v272 run (pass, entry, the Giant Blueberry, out at the entrance).
  */
 public class BlueberryFarmTest {
 
@@ -138,7 +137,7 @@ public class BlueberryFarmTest {
 
     /**
      * The record through a whole harvest, against GMS's strings at the pass, the entry and the Giant's kill. The
-     * character had harvested before (GMS 09:17:37: the record from the 11-18 run).
+     * character had harvested before (GMS: the record from its run).
      */
     @Test
     public void aWholeHarvestWritesGmssRecord() {

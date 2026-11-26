@@ -1,12 +1,11 @@
 # Item Burning Plus gear (Challenger World, Heroic) at each stage, as GMS v272 issued it and showed every stage's result
-# (gms-1115-v272-bowmaster 1355 Channel 1 15:08:27.016: the issue's inventory add and the 22 mission packets; a
+# (the issue's inventory add and the 22 mission packets; a
 # Bowmaster, DEX). step -1 = as issued, n = after stage n cleared. pieces: rows of challenger-gear.tsv (1 hat, 2 top,
 # 3 pants, 4 shoes, 5 cape, 6 gloves, 7 shoulder, 8 weapon). potential: the lines, stat:<tier> = the class's main stat %,
 # att:<tier> = Attack Power % or Magic ATT % by the main stat, else an ItemOption id. cooldown: the hat's lines when the
 # player picks the cooldown hat (record 102992 useCooldownCap), empty = the same lines. flames (issue rows): the bonus
 # stat lines in exGradeOption order, main = the main stat, pair = main + secondary stat, att = Attack Power or Magic ATT
-# by the main stat (the same lines on a Lethe's Challenger gear: gms-1113-v272-lethe-skip-arcane 2046 Channel 1 (2)
-# 20:47:46.899). flame_up: tiers added to every issued line.
+# by the main stat (the same lines on a Lethe's Challenger gear). flame_up: tiers added to every issued line.
 step	pieces	stars	potential	cooldown	flames	flame_up
 -1	1,2,3,4,5,6	17	stat:2,stat:1,stat:1		main:3,pair:3,att:3,allstat:3	0
 -1	7	17	stat:2,stat:1,stat:1			0

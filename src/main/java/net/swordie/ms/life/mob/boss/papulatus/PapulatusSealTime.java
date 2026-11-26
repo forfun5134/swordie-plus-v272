@@ -29,7 +29,7 @@ import java.util.concurrent.ScheduledFuture;
 
 /**
  * Papulatus's seal time, "11:59 Mission" (MobSkill 241 level 7, cast by the clock at 20% HP), as GMS v272 Chaos runs
- * it (2016 Channel 1 20:31:34-20:32:35, lost with 3 seals; 4.txt 17:46:50-17:47:50, won with 5).
+ * it (lost with 3 seals; won with 5).
  * <p>
  * The clock stops, the alarm and the lasers go quiet, and the clock face opens for 60 seconds with its hands at 11:57.
  * The face has 6 pieces of 2 hours each. Darkstars come out of the map's spawn points and drop Time Travel Items, which
@@ -68,7 +68,7 @@ public final class PapulatusSealTime {
     static final int TICK_TOCK = 8500007;
     /** Time Travel Items 1-6: +10 min, +30 min, +50 min, +2 h, +4 h, +9 h (scripts/item/consume_2437659-64). */
     static final int[] TIME_TRAVEL_ITEMS = {2437659, 2437660, 2437661, 2437662, 2437663, 2437664};
-    /** GMS: 57 of 70 Darkstars killed dropped one (2016 Channel 1). */
+    /** GMS: 57 of 70 Darkstars killed dropped one. */
     static final int DROP_PERCENT = 80;
 
     static final int WEATHER_ITEM = 5120177;

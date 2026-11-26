@@ -17,7 +17,7 @@ public final class SkillUseUnlock {
 
     private SkillUseUnlock() {}
 
-    /** A skill in no GMS log keeps the unlock: a missing one leaves the client locked. */
+    /** A skill in no GMS keeps the unlock: a missing one leaves the client locked. */
     public static boolean unlocksAfterCast(int skillId) {
         return UNLOCKS.get().getOrDefault(skillId, true);
     }

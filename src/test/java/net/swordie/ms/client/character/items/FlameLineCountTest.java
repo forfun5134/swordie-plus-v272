@@ -8,8 +8,7 @@ import java.util.Arrays;
 /**
  * How many bonus stat lines a Rebirth Flame gives an equip that isn't a boss reward
  * (resources/data/flame-line-count.tsv). GMS: 99 flame results on Chaos Horntail Necklace, Utgard Giantslayer Sword
- * and Solid Gollux Earrings (Bright Cube, Bonus Bright Cube 08:24:00; Export Ren Star Enhancement and Bonus Stat
- * Reroll 11:44:45; HEXA STAT Increase 17:42:58) had 1, 2, 3, 4 lines 42, 40, 13, 4 times.
+ * and Solid Gollux Earrings (Bright Cube; Export Ren Star Enhancement and) had 1, 2, 3, 4 lines 42, 40, 13, 4 times.
  */
 public class FlameLineCountTest {
 

@@ -24,9 +24,8 @@ import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
 
 /**
- * The check-in gave 30 (GMS 60: gms-1111-v272-1111-night 2234 Channel 1 23:51:59.838 and 23:52:14.577,
- * member commitment 60/60, guild points +60, GGP +18 = 60 * 0.3) and the Attendance window's request 1 was logged as
- * unhandled (no GMS log of it, so no answer).
+ * The check-in gave 30 (GMS 60: member commitment 60/60, guild points +60, GGP +18 = 60 * 0.3) and the Attendance window's request 1 was logged as
+ * unhandled (it is not known on GMS, so no answer).
  */
 public class GuildCheckInV272Test {
     @Rule public StandInDatabase db = new StandInDatabase();

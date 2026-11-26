@@ -33,7 +33,7 @@ import java.util.TreeSet;
  * after the client checked the price, town and death), type 1 = wear a skin. The window's lists only change with a new
  * CharacterData, so the changed rows go out first in Out 495 (a CharacterData of F80 alone, on the live character),
  * then 702 (4 1, 4 mode, 4 skin id: mode 0 "The %s skin has been equipped." in chat, 1 the same with the pop-up,
- * 2 the pop-up alone). No GMS log has either for a skin, so the order is built from the client code.
+ * 2 the pop-up alone). Either for a skin is not known on GMS, so the order is built from the client code.
  * <p>
  * Stored per character in a server-only record: "owned=1,3;equip=7".
  */

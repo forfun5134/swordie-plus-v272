@@ -1,6 +1,6 @@
 # Consumable cooldowns of GMS's special worlds (ItemCoolTimes), from Etc.wz SpecialServerInfo.img of the v272 client.
 # kind world: a special world's PotionCooltime in seconds (GL_SP is named "Quanah"; our Quanah is the Challenger leap
-# world). kind exempt: a consumable GMS used there without a cooldown (friend v272 logs c, Quanah World Bosses.txt).
+# world). kind exempt: a consumable GMS used there without a cooldown (GMS v272 c).
 kind	key	value	note
 world	GL_SP	9	Quanah: SpecialServerInfo.img/GL_SP/PotionCooltime
-exempt	2003617	0	22:36:22.317 used, no SET_ITEM_COOL_TIME (spec plusExpRate)
+exempt	2003617	0	 used, no SET_ITEM_COOL_TIME (spec plusExpRate)

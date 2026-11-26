@@ -8,6 +8,7 @@ sm.setPlayerAsSpeaker()
 sm.sendNext("The tales of your beauty are not exaggerations, Lady Nou, but you ust stand aside. Your husband is my sworn enemy.")
 sm.setSpeakerID(parentID)
 sm.sendNext("Cocky little brat, are you trying to pick a fight with me?")
-sm.warp(807040000)
+# Momijigaoka: The Unfamiliar Hillside (807040000) is not in the v272 data, so there is no map to go on to
+sm.dispose()
 
 

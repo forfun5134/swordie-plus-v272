@@ -1,8 +1,8 @@
 # The main stat GMS sets at the 1st job advancement with AP Auto-Assign on (STR/DEX/INT/LUK back to 4, the main stat to
 # this value, the rest becomes AP). A job without a row takes AutoAbilityModule's value for its main stat.
-# 200: gms-1107-explorer 083730 8585-63368 08:49:57.711. 18100: gms-1104-183142 erel-tutorial-henesys 18:32:17.185.
-# 18200: gms-1106 170840_8585 17:10:58.779. 19200: gms-1111-v272-1111-night 2234 Channel 1 22:39:32.332 and
-# gms-1111-v272-lethe-friend 1928 Channel 1 19:28:34.002 (Lv. 21 and Lv. 10: the value does not follow the level).
+# 200:. 18100:.
+# 18200:. 19200: and
+# (Lv. 21 and Lv. 10: the value does not follow the level).
 job	value
 200	20
 18100	35

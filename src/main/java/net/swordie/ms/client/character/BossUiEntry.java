@@ -90,7 +90,7 @@ public final class BossUiEntry {
     }
 
     /** A request waiting for the client's answer to the missing-item notice. */
-    public record Pending(int boss, int difficulty) {
+    public record Pending(int boss, int difficulty, int noticeId) {
     }
 
     private static final Supplier<List<Row>> ROWS = DataTable.cached("boss-ui-entries", t -> t.rows().stream()
@@ -282,7 +282,7 @@ public final class BossUiEntry {
             party.broadcast(WvsContext.partyResult(PartyResult.createNewParty(party)));
         }
         if (row.item() > 0 && !sm.hasItem(row.item()) && sm.canHold(row.item())) {
-            chr.setBossUiPending(new Pending(boss, difficulty));
+            chr.setBossUiPending(new Pending(boss, difficulty, row.notice()));
             chr.write(BossUiPacket.notice(missingItemNotice(row.text(), row.name(), row.item(), row.npc(), row.notice(),
                     boss, difficulty, chr.isBossPractice())));
             chr.write(BossUiPacket.result(row.notice()));

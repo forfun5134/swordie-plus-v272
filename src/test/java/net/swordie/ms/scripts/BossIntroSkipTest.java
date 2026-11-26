@@ -28,7 +28,7 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
 
-/** A boss intro's Skip window against GMS v272: Guardian Angel Slime, gms-1121-friend-classes Ren 272.3 21:09:05.645-21:09:08.736. */
+/** A boss intro's Skip window against GMS v272: Guardian Angel Slime. */
 public class BossIntroSkipTest {
 
     private static final String WINDOW_SHOWN = "2D06 01000000";

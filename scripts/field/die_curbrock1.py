@@ -1,4 +1,3 @@
 # 9400930
-CURBROCKS_ESCAPE_ROUTE_VER2 = 600050040
-sm.warp(CURBROCKS_ESCAPE_ROUTE_VER2)
+# Curbrock's Escape Route (600050040) is not in the v272 data, so there is no map to go on to
 sm.stopEvents()

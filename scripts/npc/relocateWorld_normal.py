@@ -1,5 +1,4 @@
-# Mover (9000234), Character World Leap: the Challenger World Leap to Quanah (GMS v272, friend1112b MoveToQuanahWorld
-# 21:43:37-21:44:12; the client then asks for the leap with WORLD_LEAP_IN_GAME_REQUEST, see ChallengerLeap)
+# Mover (9000234), Character World Leap: the Challenger World Leap to Quanah (GMS v272; the client then asks for the leap with WORLD_LEAP_IN_GAME_REQUEST, see ChallengerLeap)
 from java.time import LocalDateTime, ZoneOffset
 from java.time.format import DateTimeFormatter
 from net.swordie.ms.client.character.challenger import ChallengerLeap

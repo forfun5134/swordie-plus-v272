@@ -40,8 +40,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * A death and its revive on GMS v272 (Quanah Lethe.txt 18:05:51.150 death, 18:05:52.671 revive; Bowmaster 1355
- * Channel 1.txt 15:15:48.734 and 15:15:50.266 in place): the summons leave with leave type 9 and the icon each shows,
+ * A death and its revive on GMS v272 (death, revive; in place): the summons leave with leave type 9 and the icon each shows,
  * every other buff stays, and the revive sends SET_BUFF_PROTECTOR 0 and brings the summons and icons back.
  */
 public class DeathHoldTest {
@@ -212,7 +211,7 @@ public class DeathHoldTest {
         verify(job).handleDeath();
     }
 
-    /** GMS Quanah Lethe.txt 18:05:52.671: the revive into 693100010 brings the summons along. */
+    /** GMS: the revive into 693100010 brings the summons along. */
     @Test
     public void aReviveInAnotherMapBringsTheSummonThere() {
         chr.getDeathHold().onDeath(chr);

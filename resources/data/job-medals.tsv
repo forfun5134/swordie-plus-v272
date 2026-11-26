@@ -1,9 +1,9 @@
 # Job medals (JobPathModule.giveJobMedal): the 1st job of a path, then the medals its advancements give, 1st job's first.
 # The client starts and ends each medal's quest (Quest.wz viewMedalItem) once the medal is in the inventory. The 1st
-# and 2nd job medals are the ones GMS's story skips give (the class's "2.txt" log); the later ones follow the class's
+# and 2nd job medals are the ones GMS's story skips give; the later ones follow the class's
 # medal quests in Quest.wz order.
 job	medals	note
-# Explorers (Hero 2 19:52:02.379, Night Lord 2, Shadower 2, Dual Blader 2, Cannoneer 2)
+# Explorers (Night Lord 2, Shadower 2, Dual Blader 2, Cannoneer 2)
 100	1142107,1142108,1142109,1142110	Warrior: Beginner, Junior, Veteran, Master Adventurer (29900-29903)
 200	1142107,1142108,1142109,1142110	Magician
 300	1142107,1142108,1142109,1142110	Bowman

@@ -228,7 +228,7 @@ public class SkillHandler {
 
             // v271: only answer atom types whose CREATE_FORCE_ATOM reply is checked (Nether Shield 3/4, bats 15/16);
             // Demon Fury orbs (0) never recreate, they only give DF; others just end on the server.
-            // Shadow Bite (42) shares its type with Erda Shower's orbs but its collision gives the buff (inferred, no log)
+            // Shadow Bite (42) shares its type with Erda Shower's orbs but its collision gives the buff (inferred, not seen on GMS)
             if (forceAtomType == 0 || forceAtomType == 3 || forceAtomType == 4 || forceAtomType == 15
                     || forceAtomType == 16 || fa.getForceAtomEnum() == ForceAtomEnum.SHADOW_BITE) {
                 chr.getJobHandler().handleForceAtomCollision(fa, faci);

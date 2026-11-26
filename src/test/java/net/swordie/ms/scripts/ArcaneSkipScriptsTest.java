@@ -98,7 +98,6 @@ public class ArcaneSkipScriptsTest {
         assertTrue(sent.contains("record\t" + area.progress() + "\t\talert"));
     }
 
-    /** 2026-11-11 2356 Channel 1.txt 24:23:20.083 */
     @Test
     public void vanishingJourney() {
         List<String> sent = play("q34100s", A_GREATER_POWER);
@@ -109,7 +108,6 @@ public class ArcaneSkipScriptsTest {
         assertSymbolQuest(1712001, sent);
     }
 
-    /** 2026-11-11 2016 Channel 1.txt 20:21:01.417 */
     @Test
     public void chuChuIsland() {
         List<String> sent = play("q34200s");
@@ -119,7 +117,7 @@ public class ArcaneSkipScriptsTest {
         assertSymbolQuest(1712002, sent);
     }
 
-    /** 2026-11-11 2016 Channel 1.txt 20:25:26.025 (the Lachelein skip gives an Amazing Nodestone, not the symbol) */
+    /** (the Lachelein skip gives an Amazing Nodestone, not the symbol) */
     @Test
     public void lachelein() {
         List<String> sent = play("q34300s");
@@ -128,7 +126,6 @@ public class ArcaneSkipScriptsTest {
         assertSymbolQuest(1712003, sent);
     }
 
-    /** gms-1112-v272-friend1112/4.txt 17:27:19.235 */
     @Test
     public void arcana() {
         List<String> sent = play("q34450s");
@@ -138,7 +135,6 @@ public class ArcaneSkipScriptsTest {
         assertSymbolQuest(1712004, sent);
     }
 
-    /** gms-1112-v272-friend1112/4.txt 17:56:14.493 */
     @Test
     public void morass() {
         List<String> sent = play("q34249s");
@@ -149,7 +145,7 @@ public class ArcaneSkipScriptsTest {
         assertSymbolQuest(1712005, sent);
     }
 
-    /** gms-1112-v272-friend1112/6.txt 18:10:28.728 (the Esfera skip gives a Mirror World Nodestone, not the symbol) */
+    /** (the Esfera skip gives a Mirror World Nodestone, not the symbol) */
     @Test
     public void esfera() {
         List<String> sent = play("q37851s");

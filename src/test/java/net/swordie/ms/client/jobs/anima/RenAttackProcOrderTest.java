@@ -37,11 +37,11 @@ import static org.mockito.Mockito.when;
 
 /**
  * The order of the packets an attack makes Ren send: the chain result, Spirit Strike, the final attack request,
- * Raining Blossoms, the divine strike, the blossom strike (272 End Bosses.txt 18:36:21.156: EXT 161141001, FAR, EXT
- * 161140007, EXT 400011150, BONUS_ATTACK, TSS). Over the whole log Spirit Strike comes before the request 152 times of
+ * Raining Blossoms, the divine strike, the blossom strike (EXT 161141001, FAR, EXT
+ * 161140007, EXT 400011150, BONUS_ATTACK, TSS). Over the whole GMS run Spirit Strike comes before the request 152 times of
  * 155 and Raining Blossoms after it 241 of 241. Spirit Strike follows only Storm and Dancing Annihilation there (937 of
  * 937), the request only skills with a Skill.wz finalAttack node, and the Wish Unending count's reset comes before the
- * stat set (117 of 120 blasts, e.g. 18:36:26.233).
+ * stat set (117 of 120 blasts, e.g.).
  */
 public class RenAttackProcOrderTest {
 

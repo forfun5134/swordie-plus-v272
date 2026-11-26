@@ -8,9 +8,9 @@
 # 101243), else the item's place in its level's menu, its qrexKey's last digit in UI.wz UIWindowEvent.img
 # QuanahBurning/step (record 600941) and HyperStepup/step (record 600194): Lv. 200 001-004, Lv. 210 101-104,
 # Lv. 215 151-152, ... Lv. 260 601-603; a Beyond step's place in burningBeyond/step (record 600195), 611, 621, ... 803.
-# needs: a quest that must be complete to claim it (1466 A Greater Power for the Lv. 200 symbol, GMS 11-12 00:21:45).
+# needs: a quest that must be complete to claim it (1466 A Greater Power for the Lv. 200 symbol, GMS).
 # The window's symbols past Lv. 200 (Chu Chu .. Esfera at 210-235, the Lv. 5 Sacred Symbol at 260) are held back on
-# GMS behind a quest no data names (its Lv. 211 Take All, 11-12 00:44:28.947, gave 102-104 but not the Chu Chu symbol
+# GMS behind a quest no data names (its Lv. 211 Take All, gave 102-104 but not the Chu Chu symbol
 # 101 with A Greater Power done); here each needs its area's symbol slot quest (symbol-areas.tsv slotQuest).
 # symbol_level: the level a symbol is given at, or the Lv. the client shows on a symbol coupon; empty for any other item.
 kind	level	reward	count	slot	needs	symbol_level	note

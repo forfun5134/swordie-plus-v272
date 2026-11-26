@@ -61,7 +61,7 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
- * Quanah's Battlesim, as the one GMS v272 run in the logs plays it: I-BA's window (UI 140121) and its start button, the
+ * Quanah's Battlesim, as GMS v272 plays it: I-BA's window (UI 140121) and its start button, the
  * lobby (693126500) with the run's 30-minute clock, then one floor after another through the pt_QD_Next portals:
  * pt_Normal to a battle floor (defeat every monster, or survive 30 seconds), pt_Special to the Simulation Console's
  * room, every fifth floor a boss floor. A cleared floor pauses the clock, gives Bytes and Inspector EXP and opens the

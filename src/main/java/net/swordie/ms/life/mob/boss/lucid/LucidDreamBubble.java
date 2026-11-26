@@ -8,9 +8,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Lucid's Dream Bubbles, sent with her bomb as DO_LUCID_SKILL 238 level 12 (GMS 271 "Lucid Easy Phase 2 did not
- * complete" 22:18:07.613 and five more casts, "271 Easy Lucid" 17:06:09.195, "Full Clear Lucid and Will Easy Mode"
- * 16:08:20.497): two in phase 1 and three in phase 2, each a strip (left, top, right, bottom) with the bubble's x
+ * Lucid's Dream Bubbles, sent with her bomb as DO_LUCID_SKILL 238 level 12 (GMS 271): two in phase 1 and three in phase 2, each a strip (left, top, right, bottom) with the bubble's x
  * somewhere in it. The strips here are the ones those ten casts use.
  */
 public final class LucidDreamBubble {
@@ -34,8 +32,8 @@ public final class LucidDreamBubble {
     /** The blast deals this share of the carrier's max HP in all (maplestorywiki.net). */
     public static final double BLAST_MAX_HP_RATE = 1.8;
     /**
-     * A carrier alone in a bubble takes half: GMS 271 "Lucid Easy Phase 2 did not complete" 22:18:13.054 takes 77904 HP
-     * to 7791 after the client reported a bubble (2), and the blast kills at 22:24:35.200 after it reported none (1).
+     * A carrier alone in a bubble takes half: GMS 271 takes 77904 HP
+     * to 7791 after the client reported a bubble (2), and the blast kills after it reported none (1).
      */
     public static final double BUBBLE_MAX_HP_RATE = 0.9;
 

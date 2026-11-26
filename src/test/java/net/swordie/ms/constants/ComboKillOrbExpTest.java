@@ -4,7 +4,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 
-/** Combo Kill orbs give 5, 7 and 10 times one EXP amount, as every orb of one hunt in the v272 logs does. */
+/** Combo Kill orbs give 5, 7 and 10 times one EXP amount, as every orb of one hunt on GMS v272 does. */
 public class ComboKillOrbExpTest {
 
     private static final double EPSILON = 1e-9;

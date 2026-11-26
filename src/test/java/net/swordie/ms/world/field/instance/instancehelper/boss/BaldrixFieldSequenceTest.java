@@ -35,7 +35,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
 
 /**
- * Baldrix Normal's way in and phase 1's spawn, against GMS v272 End Bosses (gms-1112-v272-friend1112): Path to Baldrix
+ * Baldrix Normal's way in and phase 1's spawn, against GMS v272: Path to Baldrix
  * opens the boss window, its Enter goes to the waiting room, the Gate there to the intro, the intro to Hallowed
  * Sanctuary, where Baldrix enters at (0, 18) on the map's only floor.
  */
@@ -44,14 +44,14 @@ public class BaldrixFieldSequenceTest {
     private static final int NORMAL = 0;
     private static final int BALDRIX_UI = 34;
     // SET_FIELD (IN 0x0316) bytes 36-39, the map id
-    private static final String WAITING_ROOM = "C4947018";       // 18:48:02.441
-    private static final String INTRO = "30517018";              // 18:48:05.348
-    private static final String HALLOWED_SANCTUARY = "94517018"; // 18:48:09.317, 18:50:10.616, 18:51:55.100
-    private static final String LOBBY = "A84F7018";              // 18:52:05.277, the Gate's "Do you want to exit?"
-    // CLOCK (IN 0x033C) 18:48:05.348 on entering the intro: type 2, 1200 s
+    private static final String WAITING_ROOM = "C4947018";       //
+    private static final String INTRO = "30517018";              //
+    private static final String HALLOWED_SANCTUARY = "94517018"; //
+    private static final String LOBBY = "A84F7018";              //, the Gate's "Do you want to exit?"
+    // CLOCK (IN 0x033C) on entering the intro: type 2, 1200 s
     private static final String FIGHT_CLOCK = "02B0040000";
-    // MOB_ENTER_FIELD (IN 0x06B9) 18:48:10.617, Baldrix 8881601: the tag, then at 269 x 0, y 18, the move action and
-    // foothold 1 (Map.wz 410014100 foothold 1, -900..900 at y 18); the same at 18:50:10.617 and 18:51:55.100
+    // MOB_ENTER_FIELD (IN 0x06B9), Baldrix 8881601: the tag, then at 269 x 0, y 18, the move action and
+    // foothold 1 (Map.wz 410014100 foothold 1, -900..900 at y 18); the same
     private static final String ENTER_TAG = "00" + "1300" + "626F737342616C647269785F4E6F726D616C5F";
     private static final String ENTER_SPOT = "00001200" + "02" + "0100";
 

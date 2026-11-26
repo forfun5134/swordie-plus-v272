@@ -74,6 +74,15 @@ public final class BossUiPacket {
             inPacket.decodeInt();
             return new NoticeAnswer(event, request, noticeId, inPacket.decodeInt() != 0);
         }
+
+        public void encode(OutPacket outPacket) {
+            outPacket.encodeString(event);
+            request.encode(outPacket);
+            outPacket.encodeInt(noticeId);
+            outPacket.encodeInt(request.boss());
+            outPacket.encodeInt(request.difficulty());
+            outPacket.encodeInt(ok ? 1 : 0);
+        }
     }
 
     private record Group(int key, int[] ints) {

@@ -60,7 +60,7 @@ public enum BodyPart {
     Badge(56),
     Emblem(61),
     ZeroSecondary(62),
-    SpecialRing(63), // GMS 271: Continuous Ring 1113329 worn here next to four rings (290 Ren Login 19:35:26.594)
+    SpecialRing(63), // GMS 271: Continuous Ring 1113329 worn here next to four rings
     ExtendedPendant(65),
     Sticker(100),
     BPEnd(100, false),
@@ -271,6 +271,8 @@ public enum BodyPart {
                 return ZeroRing1;
             case Pendant:
                 return ZeroPendant;
+            case ExtendedPendant:
+                return ZeroExtendedPendant;
 
             default:
                 return null;
@@ -307,6 +309,8 @@ public enum BodyPart {
                 return Ring1;
             case ZeroPendant:
                 return Pendant;
+            case ZeroExtendedPendant:
+                return ExtendedPendant;
 
             default:
                 return null;

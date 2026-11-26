@@ -14,7 +14,7 @@ elif unavailable is not None:
 elif sm.hasSkill(skill):
     sm.chat("You already have the '" + MOUNT + "' mount.")
 elif sm.isRunOnPickup():
-    # used as it is picked up: no dialog to wait on (no GMS log of one)
+    # used as it is picked up: no dialog to wait on (one is not known on GMS)
     sm.giveSkill(skill)
     sm.chat("Successfully added the '" + MOUNT + "' mount.")
 else:

@@ -186,7 +186,7 @@ public class SummonedHandler {
         int unk1 = inPacket.decodeInt();
         int summonSkillId = inPacket.decodeInt(); // Skill ID the Summon originates from
         int summonAttackId = inPacket.decodeInt(); // Attack Skill Id
-        // 272: the skill that set the attack off and a byte (GMS Illium.txt 22:09:54.843: Radiant Javelin II, 0)
+        // 272: the skill that set the attack off and a byte (GMS: Radiant Javelin II, 0)
         int triggerSkillId = inPacket.getUnreadAmount() >= 4 ? inPacket.decodeInt() : 0;
         byte flag = inPacket.getUnreadAmount() >= 1 ? inPacket.decodeByte() : 0;
 

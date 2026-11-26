@@ -9,7 +9,7 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-/** The job medals a story skip gives, as GMS's skips give them (Hero 2, Night Lord 2, Dual Blader 2, Pathfinder 2). */
+/** The job medals a story skip gives, as GMS's skips give them (Hero, Night Lord, Dual Blader, Pathfinder). */
 public class JobMedalsTest {
 
     private static final int BEGINNER_ADVENTURER = 1142107;

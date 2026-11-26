@@ -293,7 +293,7 @@ public class MobModule {
     /**
      * MOB_REQUEST skill use: the client of a mob it moves itself (272 sender 0x142346020) asks to use a skill of
      * the mob's list and waits for the answer. GMS: MOB_SKILL_DELAY, a move order to where the mob stands, then
-     * the use answer (271 Kaling Easy.txt 18:01:17.334, First Adversary Kaling.txt 21:11:27.731). A request the
+     * the use answer. A request the
      * mob can't follow now gets no answer; the client asks again a second later.
      */
     public static void useRequestedSkill(Char chr, Mob mob, int skillId, int slv, boolean left, int requestNo) {
@@ -328,9 +328,9 @@ public class MobModule {
 
     /**
      * A used skill with a Mob.wz positionList moves the mob: GMS sends the move (with the next request number) and
-     * a move order to where the mob stands at the skill's skillAfter (Bosses 20261023.txt 17:19:19.624 answer,
-     * 17:19:20.419 move; 788-815 ms after each answer for skillAfter 780). A skill without a skillAfter moves at
-     * once (inferred: no GMS log has one). It isn't sent if chr no longer controls the mob by then, or a later move
+     * a move order to where the mob stands at the skill's skillAfter (answer,
+     * move; 788-815 ms after each answer for skillAfter 780). A skill without a skillAfter moves at
+     * once (inferred: one is not known on GMS). It isn't sent if chr no longer controls the mob by then, or a later move
      * is already pending.
      */
     static void startSkillMove(Char chr, Field field, Mob mob, MobSkill mobSkill, boolean left, int answered) {
@@ -367,7 +367,7 @@ public class MobModule {
 
     /**
      * MOB_REQUEST subtype 6: the client reports the skill move arrived (request number, level, point). GMS answers
-     * once, with the mob landing on the move's point (Bosses 20261023.txt 17:19:23.997 / 17:19:24.063, 6 of 6); the mob is
+     * once, with the mob landing on the move's point (6 of 6); the mob is
      * there from now on (later orders carry it). Only the mob's controller's report counts, and only the first.
      */
     public static void answerSkillMoveArrival(Char chr, Mob mob, int requestNo) {
@@ -387,7 +387,7 @@ public class MobModule {
     /**
      * MOB_REQUEST subtype 1: the client of a mob it moves itself asks to attack (action 13 + attack index, facing,
      * request number). GMS answers every one: a move order first when the facing changes, then the attack from
-     * where the mob stands with the request number + 1 (Bosses 20261023.txt 17:19:02.998-17:21:40.464, 22 of 22).
+     * where the mob stands with the request number + 1 (22 of 22).
      * GMS's client never asked while its last attack still ran, so such a request, and one for a mob the client
      * doesn't move itself (a pattern boss), gets no answer.
      */
@@ -459,8 +459,7 @@ public class MobModule {
 
     /**
      * The skill's Mob.wz skillForbid as its cooldown when longer than the skill data's interval: GMS's Qiongqi asks
-     * for 274 level 2 (skillForbid 20000) again 20.1 s after an answer at the soonest (First Adversary Kaling.txt
-     * 21:11:27-21:13:52, 271 Kaling Easy.txt 18:01:17-18:01:37).
+     * for 274 level 2 (skillForbid 20000) again 20.1 s after an answer at the soonest.
      */
     static void startRequestedSkillCooldown(Mob mob, MobSkill mobSkill) {
         if (mobSkill.getSkillForbid() > 0) {

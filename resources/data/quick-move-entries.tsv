@@ -1,5 +1,4 @@
-# GMS v272's Quick Move entries as every town sends them (SET_QUICK_MOVE_INFO, gms-1111-v272-1111-night
-# 2234 Channel 1.txt 22:37:33.356; all 95 town packets the same). code: the client places an entry by it
+# GMS v272's Quick Move entries as every town sends them (SET_QUICK_MOVE_INFO; all 95 town packets the same). code: the client places an entry by it
 # (code + 2000). after_npc: the int GMS sends after the NPC. run_script / run_npc: what a click runs here
 # (run_npc empty: the entry's NPC).
 code	npc	level	quest	after_npc	title	tooltip	requirement	gms_script	run_script	run_npc

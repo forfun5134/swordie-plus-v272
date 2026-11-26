@@ -23,8 +23,8 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * Sol Hecate: Styx's bind is a bind type of its own: GMS lists it in MOB_BIND_REGISTER as type 11 with the skill's
- * subTime as its resist (271 Easy Lucid.txt 16:52:27.194: 0B 00 00 00 F6 68 CD 1D 00 00 00 00 98 B7 00 00, 47000 ms
- * with v271's subTime 47; v272's is 39), next to a super bind's entry still running (17:03:07.880).
+ * subTime as its resist (0B 00 00 00 F6 68 CD 1D 00 00 00 00 98 B7 00 00, 47000 ms
+ * with v271's subTime 47; v272's is 39), next to a super bind's entry still running.
  */
 public class StyxBindResistTest {
     private static final int MOB = 8880150;

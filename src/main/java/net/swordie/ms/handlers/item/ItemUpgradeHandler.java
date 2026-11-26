@@ -58,7 +58,7 @@ public class ItemUpgradeHandler {
     private static final int CLIENT_DEFAULT_SUCCESS = 50;
     /** The scroll request carries the Enhance window's chances in hundredths of a percent. */
     private static final int CLIENT_RATE_SCALE = 100;
-    /** A failed info/successRates scroll keeps the item until a GMS log shows what a failure does. */
+    /** A failed info/successRates scroll keeps the item until GMS shows what a failure does. */
     static final boolean SUCCESS_RATES_FAILURE_KEEPS_ITEM = true;
     /** The bonus potential stamps the slot extend handles (item ids 20483xx). */
     private static final int BONUS_STAMP_FIRST = 2048300, BONUS_STAMP_LAST = 2048399;

@@ -350,7 +350,7 @@ public class Mihile extends Job {
         return base + Math.max(0, Math.min(curStack, ROYAL_GUARD_LAST_STAGE));
     }
 
-    /** GMS sends the stage's x plus half a second (420 + 500 = 920 at stage 0, Mihile Skills.txt). */
+    /** GMS sends the stage's x plus half a second (420 + 500 = 920 at stage 0). */
     private int royalGuardWindowMs(int stageSkill) {
         SkillInfo si = SkillData.getSkillInfoById(stageSkill);
         return (si == null ? ROYAL_GUARD_STAGE_0_X_MS : si.getValue(x, 1)) + ROYAL_GUARD_WINDOW_EXTRA_MS;

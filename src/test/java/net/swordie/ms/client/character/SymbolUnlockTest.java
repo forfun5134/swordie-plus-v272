@@ -113,7 +113,7 @@ public class SymbolUnlockTest {
         assertEquals(0, SymbolAreas.openSlots(qm, VANISHING_JOURNEY));
     }
 
-    /** 2026-11-11 2016 Channel 1.txt 20:21:01.417: the Chu Chu skip names 34221 in 1099, then starts it. */
+    /** The Chu Chu skip names 34221 in 1099, then starts it. */
     @Test
     public void doneAreaStartsItsSymbolRecordAfterTheAlert() {
         Char chr = newChar();
@@ -146,7 +146,7 @@ public class SymbolUnlockTest {
         assertFalse(qm.hasQuestInProgress(34458));
     }
 
-    /** gms-1112-v272-friend1112/4.txt 17:27:19.235: the Arcana skip completes 34458, then starts it again. */
+    /** The Arcana skip completes 34458, then starts it again. */
     @Test
     public void completedSymbolRecordIsStartedAgain() {
         Char chr = newChar();

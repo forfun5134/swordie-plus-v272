@@ -1659,7 +1659,7 @@ public class Field {
 
     /**
      * As spawnMob; walkedByServer: the server walks it with move orders and no client gets its control. GMS enters
-     * such a mob in its walking action, facing right (End Bosses 18:48:10.617, Quanah World Bosses 22:33:00.074).
+     * such a mob in its walking action, facing right.
      */
     public Mob spawnMob(int id, int x, int y, boolean respawnable, long hp, int appearType, int option,
                         boolean walkedByServer) {

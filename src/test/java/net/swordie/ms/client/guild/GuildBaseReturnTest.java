@@ -48,7 +48,7 @@ public class GuildBaseReturnTest {
     private static final int TOWN_ENTRANCE_PORTAL = 11;
     private static final int RETURN_RECORD = 26010;
     private static final int EXIT_PORTAL = 3;
-    /** USER_PORTAL_SCRIPT_REQUEST as the 272 client sends it (field key, name, x, y; 2016 Channel 1.txt 20:31:43.792). */
+    /** USER_PORTAL_SCRIPT_REQUEST as the 272 client sends it (field key, name, x, y). */
     private static final byte[] OUT00_REQUEST = {0x28, 5, 0, 'o', 'u', 't', '0', '0', 0x55, 0x02, (byte) 0x8F, 0};
 
     @Rule
@@ -172,7 +172,7 @@ public class GuildBaseReturnTest {
         assertEquals(HENESYS, chr.getFieldID());
     }
 
-    /** 1111-night 2234 Channel 1.txt 23:50:17.488: out00 completes quest 26010 (01 9A650000 02 FILETIME), then warps. */
+    /** Out00 completes quest 26010 (01 9A650000 02 FILETIME), then warps. */
     @Test
     public void theExitCompletesTheReturnRecordBeforeTheWarp() {
         enterFrom(HENESYS);

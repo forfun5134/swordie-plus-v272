@@ -204,7 +204,7 @@ public class Party {
         // the Party window's Combat Power: GMS v272 sends the member's latest Combat Power here (the RecentAP of
         // quest-ex 101635, which is the client's own report), never the highest one
         outPacket.encodeLong(c == null ? 0 : c.getShownCombatPower());
-        outPacket.encodeLong(0); // v271: new long (0x140e42ba0); 0 in every GMS v272 member entry (372 in 28 logs)
+        outPacket.encodeLong(0); // v271: new long (0x140e42ba0); 0 in every GMS v272 member entry (on GMS)
         outPacket.encodeArr(packedLook480(c));
     }
 

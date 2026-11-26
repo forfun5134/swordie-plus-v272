@@ -10,12 +10,12 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 
 /**
- * World Inside the Hat's monsters at the character's level, against GMS v272 (the friend's Lethe log, "1928 Channel 1"):
+ * World Inside the Hat's monsters at the character's level, against GMS v272 (the GMS):
  * the stat block of each entry the hat's waves send.
  */
 public class HyperBlinkMobScaleTest {
 
-    /** 19:45:47.997: an Orange Mushroom (9834329) entering at level 80, its stat block as GMS sends it. */
+    /** An Orange Mushroom (9834329) entering at level 80, its stat block as GMS sends it. */
     private static final String LEVEL_80_BLOCK =
             "D430000000000000D00700001B48000000000000F4010000E50100000A0000000A000000A0000000270000002003000000000000500000000000000000";
 
@@ -49,7 +49,7 @@ public class HyperBlinkMobScaleTest {
         assertEquals(80, HyperBlinkMissions.statsFor(HyperBlinkMissions.SLIME, 50).level());
     }
 
-    /** 19:51:54.069: the Elite Monster mission's elite, its level-160 Slime times the 150-199 band. */
+    /** The Elite Monster mission's elite, its level-160 Slime times the 150-199 band. */
     @Test
     public void theHatsEliteIsItsScaledMonsterTimesItsBand() {
         Mob elite = new Mob(HyperBlinkMissions.SLIME);

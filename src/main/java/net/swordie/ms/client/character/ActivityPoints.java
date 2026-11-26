@@ -83,7 +83,7 @@ public final class ActivityPoints {
 
     /**
      * Adds boss-entry points to our own server-only record. GMS has no record for them (101635 is the Combat Power; its
-     * every write in the v272 logs is a level-up or login report), so nothing is sent and 101635 stays as GMS writes it.
+     * every write on GMS v272 is a level-up or login report), so nothing is sent and 101635 stays as GMS writes it.
      */
     public static void award(Char chr, int points) {
         chr.getQuestManager().setHiddenRecord(POINTS_RECORD, POINTS_KEY + "=" + (points(chr) + points));

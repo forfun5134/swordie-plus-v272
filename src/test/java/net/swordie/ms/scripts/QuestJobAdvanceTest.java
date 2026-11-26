@@ -24,8 +24,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * A quest's job advancement as GMS sends it: the quest record first, then the job, no job change effect for the
- * character (gms-1111-v272-1111-night 2234 Channel 1 22:58:23.385/.477 and 23:15:46.812, Lethe's 3rd and 4th jobs;
- * 271.5 gms-1103 182600_8585-channel 18:37:25.501, Wild Hunter).
+ * character (Lethe's 3rd and 4th jobs;
+ * Wild Hunter).
  */
 public class QuestJobAdvanceTest {
 

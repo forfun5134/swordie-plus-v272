@@ -20,7 +20,7 @@ keeps the ranges in `resources/data/range-scrolls.tsv` (148 scrolls in v272.2), 
 | Magical Weapon | 9-11 |
 | Miracle Weapon | 2-5 |
 
-The odds have no GMS source yet (no GMS log holds a range scroll being used), so they are a stand-in: the lowest
+The odds have no GMS source yet (a range scroll being used is not known on GMS), so they are a stand-in: the lowest
 value 85%, then 10%, then 5% for three values, and 85% / 15% for two. Magical Weapon scrolls (+9 to +11) list their own:
 9 at 50%, 10 at 40%, 11 at 10%. Wider ranges (Heart Necklace Boost +3 to +7, Miracle +2 to +5, ...) roll every value
 equally. A fixed bonus in the scroll's Item.wz info (All Stats +3 on Magical, All Stats +5 on Heart Necklace Boost) is

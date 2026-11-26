@@ -48,7 +48,7 @@ public class MonsterParkExtreme {
     public static final int CLEARS_PER_WORLD = 2;
     public static final int WINDOW_QUEST = 502345;
     public static final String TABLE = "monster_park_extreme_clears";
-    public static final short RUN_SCRIPT_WINDOW = 99; // 272 0x142a72c10, twin of 271.5 0x1426d0cd0 (type 98 in GMS Dailies Weeklies Monster Park.txt 00:14:31.382)
+    public static final short RUN_SCRIPT_WINDOW = 99; // 272 0x142a72c10, twin of 271.5 0x1426d0cd0 (type 98 in GMS)
     /** The hub portal's script, which also answers the window's Enter. */
     public static final String ENTRY_SCRIPT = "extreme_in03";
     private static final int BUTTON_ENTER = 2, BUTTON_AUTO_MATCHING = 3;

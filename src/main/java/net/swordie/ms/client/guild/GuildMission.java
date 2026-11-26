@@ -35,15 +35,15 @@ public class GuildMission {
 
     private static final Logger log = LogManager.getLogger();
 
-    /** Erel Light.txt / lethe 3.txt / lethe 6.txt: huntPoint 5001, 10000 and 15001 each bring one mission point. */
+    /** HuntPoint 5001, 10000 and 15001 each bring one mission point. */
     public static final int HUNT_KILLS_PER_POINT = 5_000;
     public static final int HUNT_LEVEL_RANGE = 20;
-    /** Erel Light.txt 18:57:45.062 / 19:01:55.535: bossPoint 60 brings none, 120 brings one. */
+    /** BossPoint 60 brings none, 120 brings one. */
     public static final int BOSS_POINTS_PER_POINT = 80;
-    /** GUILD_CONTENTS_TABLE's first int (Erel Light.txt 18:52:48.327); no member above it in the contents ranking. */
+    /** GUILD_CONTENTS_TABLE's first int; no member above it in the contents ranking. */
     public static final int MEMBER_WEEK_CAP = 10;
     public static final int BOSS_WEEK_CAP = MEMBER_WEEK_CAP * BOSS_POINTS_PER_POINT;
-    /** GUILD_CONTENTS_TABLE list 3 gauge maximum (Erel Light.txt 18:52:48.327). */
+    /** GUILD_CONTENTS_TABLE list 3 gauge maximum. */
     public static final int GUILD_WEEK_GOAL = 200;
     /** Boss points per boss clear: {boss level from, points}; GMS gives 60 for the level-210 Lotus and Damien. */
     public static final int[][] BOSS_POINTS = {{0, 15}, {150, 30}, {200, 60}, {240, 90}, {260, 150}};
@@ -188,8 +188,8 @@ public class GuildMission {
 
     /**
      * The contents messages after the huntPoint/bossPoint record, in GMS's order: boss points then a refresh, a refresh
-     * then the mission point (Erel Light.txt 19:01:55.535: 11, 10, 10, 12; lethe 3.txt 20:16:05.614: 10, 12). A kill
-     * alone sends only the record, as GMS does on every kill (2234 Channel 1.txt 23:53:26.825, huntPoint 1, 2, 3...).
+     * then the mission point (11, 10, 10, 12;: 10, 12). A kill
+     * alone sends only the record, as GMS does on every kill (huntPoint 1, 2, 3...).
      */
     static List<OutPacket> messages(Gain gain) {
         List<OutPacket> out = new ArrayList<>();

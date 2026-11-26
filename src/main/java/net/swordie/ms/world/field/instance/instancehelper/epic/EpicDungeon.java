@@ -36,10 +36,10 @@ public class EpicDungeon {
     public static final int REGION_ANGLER = 1;
     public static final int REGION_NIGHTMARE = 2;
 
-    public static final short RUN_REWARD = 87; // 272 0x143030680 (271.5 GMS Nightmare Paradise.txt 18:49:07.105)
+    public static final short RUN_REWARD = 87; // 272 0x143030680 (271.5 GMS)
     public static final short RUN_BONUS_REWARD_OK = 88; // 272 0x143028920 (reads expbonus/erdabonus)
     public static final short RUN_STORY_START = 89; // 272 0x14303d970 storyModeStart
-    public static final short RUN_ENTER = 90; // 272 0x14303de60 enter (271.5 GMS Nightmare Paradise.txt 18:17:44.814)
+    public static final short RUN_ENTER = 90; // 272 0x14303de60 enter (271.5 GMS)
     public static final short RUN_BONUS_REWARD = 91; // 272 0x14303de60 bonusReward
     public static final short RUN_EXPRESS = 92; // 272 0x14303de60 quickPath
 

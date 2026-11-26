@@ -24,7 +24,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** Pet hunger as GMS runs it: 2026-11-08 0859 Channel 1.txt 09:04:24.095 to 09:05:18.204 and 2026-11-08 0800 Channel 1.txt 08:20:25.698 to 08:21:32.833. */
+/** Pet hunger as GMS runs it: and. */
 public class PetHungerTest {
 
     private static final int PET_ID = 5000001;

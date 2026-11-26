@@ -87,7 +87,7 @@ public class InGameDirectionEvent implements Encodable {
                     outPacket.encodeInt(arg2); // nScale
                     outPacket.encodeInt(arg3); // nTimePos
                     outPacket.encodePositionInt(pos);
-                    outPacket.encodeInt(arg5); // 272: the zoom's curve (the v272 logs: 0, 1, 3 or 5)
+                    outPacket.encodeInt(arg5); // 272: the zoom's curve (GMS v272: 0, 1, 3 or 5)
                     // a string and two bytes (meaning not mapped)
                     outPacket.encodeString("");
                     outPacket.encodeByte(false);
@@ -95,7 +95,7 @@ public class InGameDirectionEvent implements Encodable {
                 }
                 break;
             case CameraReleaseFromUserPoint:
-                outPacket.encodeInt(arg1); // 272: the time back, ms (0 or 500 in the v272 logs)
+                outPacket.encodeInt(arg1); // 272: the time back, ms (0 or on GMS v272)
                 break;
             case VansheeMode:
                 outPacket.encodeByte(arg1); // bVanshee
@@ -346,7 +346,7 @@ public class InGameDirectionEvent implements Encodable {
     }
 
     /**
-     * Sent right before every scene unlock in the v272 logs, always with 700; 271.5 0x14385dd30 case 0x1c keeps it on
+     * Sent right before every scene unlock on GMS v272, always with 700; 271.5 0x14385dd30 case 0x1c keeps it on
      * the local user.
      */
     public static InGameDirectionEvent sceneEnd() {

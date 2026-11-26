@@ -27,8 +27,8 @@ import java.util.Objects;
 
 /**
  * Majeure's cast (192121003) as GMS answers it: the MP cost in a STAT_CHANGED first (exclusive byte 0, MP only), then
- * the vassals' empower and their icons as buff sets, with no buff reset (Lethe level 260.txt 20:34:43.620,
- * gms-1112-v272-friend1112b; with no vassals 2026-11-11 1928 Channel 1.txt 20:06:18.858, gms-1111-v272-lethe-friend).
+ * the vassals' empower and their icons as buff sets, with no buff reset (Lethe level,
+ * With no vassals).
  */
 public class LetheMajeureCastTest {
     private static final int FIELD_ID = 100000000;

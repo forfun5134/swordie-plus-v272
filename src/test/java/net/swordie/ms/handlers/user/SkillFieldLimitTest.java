@@ -21,7 +21,7 @@ public class SkillFieldLimitTest {
     @Test
     public void ardentmillTakesTheMovementSkillsGmsCharges() {
         // Ardentmill 910001000 and Ariant 262010001 field limits (MoveSkillOnly, no SkillLimit); GMS charged Lethe's
-        // Teleport there: 2026-11-11 2234 Channel 1.txt 23:06:53.851 and 23:18:02.889
+        // Teleport there
         Assert.assertFalse(SkillHandler.refusesCast(field(910001000, 0x1000806cL), 192001004)); // Teleport
         Assert.assertFalse(SkillHandler.refusesCast(field(262010001, 0x1605e2e8L), 192001005)); // Ascend
         Assert.assertFalse(SkillHandler.refusesCast(field(910001000, 0x1000806cL), 2001009)); // magician Flash Jump

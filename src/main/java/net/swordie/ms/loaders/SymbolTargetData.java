@@ -34,6 +34,9 @@ public final class SymbolTargetData {
         static final Map<Integer, Target> TARGETS = load();
     }
 
+    /** Set once the data is read; lets {@link #peek} answer without waiting on the class that is reading it. */
+    private static volatile Map<Integer, Target> ready;
+
     /**
      * Reads the data ahead of time. Reading Character.wz takes half a minute, and the first attack that asked for it
      * used to wait that long on the packet thread.
@@ -47,7 +50,22 @@ public final class SymbolTargetData {
         return Loaded.TARGETS.get(itemId);
     }
 
+    /**
+     * Like {@link #get}, but never waits for the half-minute read of Character.wz: null until it is done. For
+     * simulated hits (journey bots), which would otherwise stall their tick in the class initialiser for that long.
+     */
+    public static Target peek(int itemId) {
+        Map<Integer, Target> data = ready;
+        return data == null ? null : data.get(itemId);
+    }
+
     private static Map<Integer, Target> load() {
+        Map<Integer, Target> data = read();
+        ready = data;
+        return data;
+    }
+
+    private static Map<Integer, Target> read() {
         try {
             var dir = new WzFile(ServerConstants.WZ_DIR + "/Character.wz").getChild("AuthenticForce");
             if (dir != null) {

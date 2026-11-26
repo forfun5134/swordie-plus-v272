@@ -20,8 +20,8 @@ import static org.junit.Assert.*;
 /** In 1016 from the stack-over-time loop is handled with the field test gate on, and like GMS it gets no reply. */
 public class StackOverTimeNoticeTransportTest {
 
-    private static final String GRAZING_CUT_NOTICE = "29a07102ffffffff"; // Challenger World 4 Events.txt 18:19:32.732
-    private static final String LIGHT_CUTTER_NOTICE = "60afd717ffffffff"; // 6-ch-full.txt 12:07:56.325
+    private static final String GRAZING_CUT_NOTICE = "29a07102ffffffff"; //
+    private static final String LIGHT_CUTTER_NOTICE = "60afd717ffffffff"; //
 
     @Test
     public void opcode1016IsTheStackOverTimeNoticeAndPassesTheFieldTestGate() throws Exception {

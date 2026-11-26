@@ -45,7 +45,7 @@ import static org.mockito.Mockito.when;
 /** Requests a modified client can send: each must be refused with nothing changed. */
 public class BadRequestTest {
 
-    /** GMS Evan, 271.5 log "Bright Cube, Bonus Bright Cube.txt" 08:40:12.582: the reply to CREATE_AREA_DOT_INFO after Return Flame */
+    /** GMS Evan, GMS 271.5 "Bright Cube, ": the reply to CREATE_AREA_DOT_INFO after Return Flame */
     private static final String RETURN_FLAME_TILE_AREA_DOT_REQUEST =
             "01 00 00 00 ED 49 52 01 00 00 00 00 01 00 AD 02 00 00 BD FA FF FF E7 05 00 00 BD FA FF FF FF FF FF FF";
 

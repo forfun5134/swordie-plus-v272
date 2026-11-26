@@ -20,7 +20,7 @@ public class ErelLightTest {
         return done;
     }
 
-    /** Erel Light Bossing and Skills.txt (271.5) 13:59:32.901-13:59:33.277: Spear of Lugh, Fury, Sting, then the shield. */
+    /** Erel Light (271.5): Spear of Lugh, Fury, Sting, then the shield. */
     @Test
     public void furyAndStingAfterSpearOfLughGiveTheShield() {
         Assert.assertArrayEquals(new boolean[]{false, false, true},

@@ -5,8 +5,15 @@ import net.swordie.ms.handlers.executors.EventManager;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import com.sun.management.GarbageCollectionNotificationInfo;
+
+import javax.management.NotificationEmitter;
+import javax.management.openmbean.CompositeData;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.lang.management.GarbageCollectorMXBean;
+import java.lang.management.ManagementFactory;
+import java.lang.management.MemoryUsage;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -21,7 +28,9 @@ import java.util.concurrent.atomic.LongAdder;
  * <li>"packet": each packet handler, by packet name;</li>
  * <li>"timer": each server timer task (Server#safely);</li>
  * <li>"field": a single map inside a timer task, when it alone was slow (Channel#forEachSafely);</li>
- * <li>"db": each database statement, by its first words (never the values).</li>
+ * <li>"db": each database statement, by its first words (never the values);</li>
+ * <li>"gc": each garbage collection pause, by collector; every thread stops for it, so a slow one shows as slow
+ * packets, maps and bot ticks all at once.</li>
  * </ul>
  * Anything over its threshold is logged as "[Perf] slow ..." (at most once a minute per name). Every
  * {@link #REPORT_MINUTES} minutes the busiest names of each kind go to the server log and logs/perf.log, then the
@@ -33,7 +42,8 @@ public final class PerfLog {
 
     public static final int REPORT_MINUTES = 10;
     private static final int TOP = 8;
-    private static final Map<String, Long> SLOW_MS = Map.of("packet", 50L, "timer", 250L, "field", 100L, "db", 300L);
+    private static final Map<String, Long> SLOW_MS = Map.of("packet", 50L, "timer", 250L, "field", 100L, "db", 300L,
+            "gc", 500L);
 
     private static final class Stat {
         final LongAdder count = new LongAdder();
@@ -63,8 +73,11 @@ public final class PerfLog {
         if (start == 0) {
             return;
         }
+        record(kind, name, System.nanoTime() - start, detail);
+    }
+
+    private static void record(String kind, String name, long nanos, String detail) {
         try {
-            long nanos = System.nanoTime() - start;
             if (!started) {
                 startReports();
             }
@@ -103,7 +116,45 @@ public final class PerfLog {
             return;
         }
         started = true;
+        watchGcPauses();
         EventManager.addFixedRateEvent(PerfLog::report, REPORT_MINUTES, REPORT_MINUTES, TimeUnit.MINUTES);
+    }
+
+    /** @return how many collectors are watched (the concurrent ones never stop the threads, so they are left out) */
+    static synchronized int watchGcPauses() {
+        if (gcWatched >= 0) {
+            return gcWatched;
+        }
+        gcWatched = 0;
+        for (GarbageCollectorMXBean gc : ManagementFactory.getGarbageCollectorMXBeans()) {
+            if (!(gc instanceof NotificationEmitter emitter) || gc.getName().contains("Concurrent")
+                    || gc.getName().contains("Cycles")) {
+                continue;
+            }
+            emitter.addNotificationListener((n, handback) -> {
+                if (!GarbageCollectionNotificationInfo.GARBAGE_COLLECTION_NOTIFICATION.equals(n.getType())) {
+                    return;
+                }
+                var info = GarbageCollectionNotificationInfo.from((CompositeData) n.getUserData());
+                long used = 0;
+                for (MemoryUsage u : info.getGcInfo().getMemoryUsageAfterGc().values()) {
+                    used += u.getUsed();
+                }
+                record("gc", info.getGcName(), info.getGcInfo().getDuration() * 1_000_000L, String.format(
+                        "%s, heap %,d of %,d MB after", info.getGcCause(), used >> 20,
+                        Runtime.getRuntime().maxMemory() >> 20));
+            }, null, null);
+            gcWatched++;
+        }
+        return gcWatched;
+    }
+
+    private static int gcWatched = -1;
+
+    /** How many runs of this kind were recorded since the last report. */
+    static long runs(String kind) {
+        Map<String, Stat> byName = stats.get(kind);
+        return byName == null ? 0 : byName.values().stream().mapToLong(st -> st.count.sum()).sum();
     }
 
     private static void report() {

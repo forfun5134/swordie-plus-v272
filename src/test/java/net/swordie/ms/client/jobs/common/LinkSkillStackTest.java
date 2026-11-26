@@ -51,7 +51,7 @@ public class LinkSkillStackTest {
 
     @Test
     public void solusDamageMatchesGmsAtLevelTwo() {
-        // GMS Bosses 20261023.txt 17:12:40-17:13:23: stacks 1..5 gave IndieDamR 3, 5, 7, 9, 11
+        // GMS: stacks 1..5 gave IndieDamR 3, 5, 7, 9, 11
         int[] gms = {3, 5, 7, 9, 11};
         for (int stacks = 1; stacks <= SOLUS_MAX_STACKS; stacks++) {
             assertEquals(gms[stacks - 1],
@@ -61,7 +61,7 @@ public class LinkSkillStackTest {
 
     @Test
     public void qiCultivationStacksUpToItsMost() {
-        // GMS Bosses 20261023.txt 17:12:58-17:13:09: MukhyunLinkSkill n 1..6, then stays 6
+        // GMS: MukhyunLinkSkill n 1..6, then stays 6
         assertEquals(1, LinkSkillHandler.nextStack(0, QI_MAX_STACKS));
         assertEquals(QI_MAX_STACKS, LinkSkillHandler.nextStack(QI_MAX_STACKS - 1, QI_MAX_STACKS));
         assertEquals(QI_MAX_STACKS, LinkSkillHandler.nextStack(QI_MAX_STACKS, QI_MAX_STACKS));

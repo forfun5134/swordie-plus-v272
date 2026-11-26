@@ -145,7 +145,7 @@ public class V271MatrixGrowthTest {
         V271Matrix.handleRequest(chr, new InPacket(b.array()));
     }
 
-    /** 2026-11-11 2356 Channel 1 24:44:05.356 (40 x 2631527: 0 -> 120); 1928 Channel 1 20:04:19.519 (6 x 2435719: 0 -> 6) */
+    /** (40 x 2631527: 0 -> 120); (6 x 2435719: 0 -> 6) */
     @Test
     public void nodestonesBecomeVPoints() {
         hold(NODESTONE_3, 40, 1);
@@ -158,7 +158,7 @@ public class V271MatrixGrowthTest {
         assertEquals(0, chr.getConsumeInventory().getItems().size());
     }
 
-    /** 2016 Channel 1 20:22:40.388: Beckon: Vargr Boost 1 -> 60 costs 79 (161 -> 82); 2356 Channel 1 24:35:18.834: 0 -> 1 costs 1 */
+    /** Beckon: Vargr Boost 1 -> 60 costs 79 (161 -> 82);: 0 -> 1 costs 1 */
     @Test
     public void vPointsBuyCoreLevels() {
         hold(NODESTONE_3, 60, 1);

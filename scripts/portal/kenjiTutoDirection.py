@@ -42,5 +42,5 @@ sm.sendDelay(1000)
 sm.forcedInput(7)
 sm.sendDelay(200)
 
-sm.warp(807040000)
+# The Unfamiliar Hillside (807040000) is not in the v272 data, so the scene ends where it is
 sm.dispose() # needed here or script will never stop for the next player

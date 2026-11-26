@@ -19,7 +19,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.spy;
 
-/** Quanah's lives, Quanah World Bosses.txt 22:03:57.306 (life 2 -> 1) and 22:04:58.672 (1 -> 0). */
+/** Quanah's lives, (life 2 -> 1) and (1 -> 0). */
 public class EmergencyEscapeTest {
 
     @Test

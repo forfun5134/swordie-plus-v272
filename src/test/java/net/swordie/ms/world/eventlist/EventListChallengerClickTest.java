@@ -30,7 +30,7 @@ public class EventListChallengerClickTest {
         assertEquals(EventList.ClickKind.BURNING, EventList.find(2, 8).click().kind());
     }
 
-    /** 18:28:58.042 EVENT_LIST_ENTRY_REQUEST 3/8, 18:28:58.085 OPEN_UI 1803 and nothing else. */
+    /** EVENT_LIST_ENTRY_REQUEST category 3 entry 8, OPEN_UI 1803 and nothing else. */
     @Test
     public void newRecruitMissionsOpensItsWindow() {
         Player chr = new Player();

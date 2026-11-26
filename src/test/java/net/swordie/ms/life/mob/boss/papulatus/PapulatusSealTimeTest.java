@@ -18,7 +18,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** The seal time's clock face, seals and end, against what GMS v272 Chaos did (2016 Channel 1 and 4.txt). */
+/** The seal time's clock face, seals and end, against what GMS v272 Chaos did. */
 public class PapulatusSealTimeTest {
 
     private static final long MAX_HP = 2_100_000_000L;
@@ -74,7 +74,7 @@ public class PapulatusSealTimeTest {
     @Test
     public void fiveSealsWinWithoutAHeal() {
         var sealTime = sealTime();
-        // 4.txt sealed pieces 5, 3, 4, 2 and 0
+        // GMS sealed pieces 5, 3, 4, 2 and 0
         int[][] moves = {{6, 10}, {2, 0}, {9, 0}, {7, 0}};
         int[] pieces = {3, 4, 2, 0};
         assertTrue(sealTime.sealPiece());

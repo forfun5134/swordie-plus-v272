@@ -65,7 +65,7 @@ public class BurningWindowsTest {
         assertEquals(Kind.BEYOND, BurningModule.activeKind(burning(BurningModule.TYPE_HYPER_MAX, 262, 10)));
     }
 
-    /** GMS v272 2026-11-11 2234 Channel 1: the Quanah World Leap Lethe went 10, 11 (22:36:14.516), 16, 21, ... 126. */
+    /** GMS v272: the Quanah World Leap Lethe went 10, 11, 16, 21, ... 126. */
     @Test
     public void aQuanahWorldLeapCharacterBurnsFromLevel11As1Plus4() {
         CharacterStat cs = burning(BurningModule.TYPE_HYPER_CHALLENGER, 10, 11);
@@ -77,7 +77,7 @@ public class BurningWindowsTest {
                 BurningModule.getDisplay(burning(BurningModule.TYPE_HYPER_CHALLENGER, 16, 11)));
     }
 
-    /** GMS v272 friend1112b MoveToQuanahWorld 21:39:03.847: the leap character past 260 still sends 11, 260, 4, 100. */
+    /** GMS v272: the leap character past 260 still sends 11, 260, 4, 100. */
     @Test
     public void aQuanahWorldLeapCharacterKeepsItsBlockPast260() {
         assertArrayEquals(new int[]{11, 260, 4, 100},

@@ -12,7 +12,7 @@ import java.util.Set;
 
 /**
  * The chance an Inner Ability reset raises the rank (resources/data/inner-ability-rank-up.tsv). In 198 GMS Honor EXP
- * resets (Evan Inner Ability Reset 20:33:42-20:37) the rank went up once in 63 resets at Epic and once in 123 at
+ * resets the rank went up once in 63 resets at Epic and once in 123 at
  * Unique, and never down; Nexon's published table for the system is 100 / 2 / 1 % with Honor EXP and 30 / 10 % with
  * a Miracle Circulator.
  */

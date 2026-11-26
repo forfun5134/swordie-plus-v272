@@ -4,8 +4,7 @@ import net.swordie.ms.connection.Encodable;
 import net.swordie.ms.connection.OutPacket;
 
 /**
- * What PAPULATUS_CLOCK tells the client about Papulatus's clock face during the seal time (GMS v272, 2016 Channel 1
- * 20:31:34-20:32:35): it opens, its hands move, its pieces change, or it closes.
+ * What PAPULATUS_CLOCK tells the client about Papulatus's clock face during the seal time (GMS v272): it opens, its hands move, its pieces change, or it closes.
  */
 public final class PapulatusClock implements Encodable {
 

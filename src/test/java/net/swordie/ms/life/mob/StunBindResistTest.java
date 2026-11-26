@@ -16,7 +16,7 @@ import static org.junit.Assert.assertTrue;
 /**
  * v272 String.wz: nine bind skills say "Enemies hit by this will resist stuns for 90 seconds" (Binding Darkness: "both
  * bosses and regular monsters"). Any other stun or freeze is another matter: GMS stuns the same ordinary mob again within seconds
- * (43 stun repeats at 0.5 to 5.7 s in the Kaiser and Angelic Buster logs, 42 more freeze re-sets within 90 s), so only a boss keeps the 60 s cooldown after one.
+ * (43 stun repeats at 0.5 to 5.7 s on GMS, 42 more freeze re-sets within 90 s), so only a boss keeps the 60 s cooldown after one.
  */
 public class StunBindResistTest {
     private static final int ORDINARY = 8641000;

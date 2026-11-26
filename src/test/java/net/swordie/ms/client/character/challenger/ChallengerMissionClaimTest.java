@@ -39,10 +39,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 
 /**
- * A Challenger boss mission's clear and claim against GMS gms-1115-v272-bowmaster 1355 Channel 1: the Chaos Zakum body
- * dies at 15:15:51.493 (506083 IsPracticeMode=0, 506083 COMPLETE, the success line), and the player's start-script
- * request for 506123 at 15:15:53.829 is answered at 15:15:53.880 (506123 COMPLETE, no started record) and
- * 15:15:53.924 (two empty INVENTORY_OPERATIONs after the points records).
+ * A Challenger boss mission's clear and claim against GMS: the Chaos Zakum body
+ * dies at (506083 IsPracticeMode=0, 506083 COMPLETE, the success line), and the player's start-script
+ * request for 506123 is answered at (506123 COMPLETE, no started record) and
+ * (two empty INVENTORY_OPERATIONs after the points records).
  */
 public class ChallengerMissionClaimTest {
 

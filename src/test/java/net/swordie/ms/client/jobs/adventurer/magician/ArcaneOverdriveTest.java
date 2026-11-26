@@ -205,7 +205,7 @@ public class ArcaneOverdriveTest {
         assertEquals(startLong, laterFd.tStartLong);
     }
 
-    /** The client draws Infinity's n on the Arcane Overdrive icons (272 0x144696db0); inferred, no GMS log. */
+    /** The client draws Infinity's n on the Arcane Overdrive icons (272 0x144696db0); inferred, no GMS. */
     @Test
     public void arcaneOverdriveIconCountsItsStagesDown() {
         cast(Magician.UNRELIABLE_MEMORY);

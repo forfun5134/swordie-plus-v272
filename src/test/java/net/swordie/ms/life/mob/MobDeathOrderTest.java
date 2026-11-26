@@ -21,7 +21,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.spy;
 
 /**
- * A monster's death in GMS v272's order: the leave first, then the EXP, then the drops (35,496 deaths in 23 v272 logs:
+ * A monster's death in GMS v272's order: the leave first, then the EXP, then the drops (35,496 deaths on GMS v272:
  * MOB_LEAVE_FIELD follows the controller change, and drops never come before the EXP message).
  */
 public class MobDeathOrderTest {
@@ -105,7 +105,7 @@ public class MobDeathOrderTest {
         assertBytes("C606 00 6C410F00", MobPool.changeController(mob, false, false));
     }
 
-    /** Papulatus 11-11 20:28:22.447: 8500012 enters as the Clock's revive (appear -3 + the Clock's id) before the Clock leaves. */
+    /** 8500012 enters as the Clock's revive (appear -3 + the Clock's id) before the Clock leaves. */
     @Test
     public void theReviveEntersBeforeTheDeadMobLeaves() {
         List<String> order = new ArrayList<>();
@@ -145,7 +145,7 @@ public class MobDeathOrderTest {
                 .filter(e -> e.equals("revive") || e.equals("MOB_LEAVE_FIELD")).toList());
     }
 
-    /** Quanah World Bosses 21:50:32.057: the window GMS closes for a kill that gives EXP, before the EXP message. */
+    /** The window GMS closes for a kill that gives EXP, before the EXP message. */
     @Test
     public void theKillsClosedWindowIsGmsBytes() {
         assertBytes("FF04 9B050000", FieldPacket.closeUI(Mob.KILL_EXP_CLOSED_UI));

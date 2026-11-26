@@ -1,74 +1,74 @@
 # The Equip, Use, Set-up and Etc tab sizes a job advancement raises the tabs to (GMS sends INVENTORY_GROW for each
-# tab below the size; 0 = the tab stays). Every new character starts at 48. Read from the GMS logs named in the
-# last column (a job's first advancement into it, the Skip runs of the class logs); jobs not listed grow nothing.
+# tab below the size; 0 = the tab stays). Every new character starts at 48. Read from GMS
+# (a job's first advancement into it, the Skip runs of the class); jobs not listed grow nothing.
 job	equip	use	setup	etc	logs
-100	52	52	52	52	Dark Knight 2, Hero 2, Paladin 2
-110	0	56	0	56	Hero 2
-120	0	56	0	56	Paladin 2
-130	0	56	0	56	Dark Knight 2
-200	0	52	0	52	Bishop 2, Fire Poison 2, Ice Lightning 2
-300	52	52	0	52	Bow Master 2, Marksman 2
-301	52	52	52	52	Pathfinder 2
-330	0	56	0	56	Pathfinder 2
-400	52	52	0	52	Dual Blader 2, Night Lord 2, Shadower 2
-500	60	60	60	60	Bucanneer 2, Corsair 2
-501	60	60	60	60	Cannoneer 2
-510	72	72	72	72	Bucanneer 2
-520	72	72	72	72	Corsair 2
-530	72	72	72	72	Cannoneer 2
-1100	52	52	52	52	Dawn Warrior 2, 2026-11-07 0937 Channel 1
-1300	52	52	52	52	Wind Archer 2
-1400	52	52	52	52	Night Walker 1
-1500	52	52	52	52	Thunder Breaker 2
-2100	52	52	52	52	Aran 2
-2110	0	56	0	56	Aran 2
-2200	52	52	52	52	Evan Riena Strait and Evan 3rd Job plus Quests
-2300	52	52	52	52	Mercedes 2
-2310	0	56	0	56	Mercedes 2
-2400	52	52	52	52	Phantom 2
-2500	52	52	52	52	Shade 2
-2510	0	56	0	56	Shade 2
-2700	52	52	52	52	Luminous Dark 2, Luminous Light 2
-3100	52	52	52	52	Demon Slayer 2
-3101	52	52	52	52	Demon Avenger 2
-3200	52	52	52	52	Battle Mage 2
-3300	52	52	52	52	Wild Hunter 2
-3500	52	52	52	52	Mechanic 2
-3600	52	52	52	52	Xenon 2
-3610	0	56	0	56	Xenon 2
-3700	52	52	52	52	Blaster 2
-4100	52	52	52	52	Hayato 2
-4110	0	56	0	56	Hayato 2
-4200	52	52	52	52	Kanna Create
-4210	0	56	0	56	Kanna Create
-5100	52	52	52	52	Mihile 2
-6100	52	52	52	52	Kaiser 2
-6300	52	52	52	52	Kain 2
-6310	0	56	0	56	Kain 2
-6500	52	52	52	52	Angelic Buster 2
-6510	0	56	0	56	Angelic Buster 2
-14200	52	52	52	52	Kinesis Created and Skip Tutorial
-14210	56	56	56	56	Kinesis Created and Skip Tutorial
-15100	52	52	52	52	Adele 2
-15110	0	56	0	56	Adele 2
-15200	52	52	52	52	Illium 2
-15400	52	52	52	52	Khali 2
-15410	0	56	0	56	Khali 2
-15500	52	52	52	52	Ark 2
-15510	0	56	0	56	Ark 2
-16100	52	52	52	52	Ren 2
-16110	0	56	0	56	Ren 2
-16200	52	52	52	52	Lara 2
-16210	0	56	0	56	Lara 2
-16400	52	52	52	52	Hoyoung 2
-16410	0	56	0	56	Hoyoung 2
-17200	52	52	52	52	Lynn 2
-17210	0	56	0	56	Lynn 2
-17500	52	52	52	52	MoXuan 2, 2026-11-08 0925 Channel 1
-17510	0	56	0	56	MoXuan 2, 2026-11-08 0951 Channel 1
-18100	52	52	52	52	Erel Light After Creation to Level 30
-18110	0	56	0	56	Erel Light After Creation to Level 30
-18200	52	52	52	52	Sia Astelle 2
-18210	0	56	0	56	Sia Astelle 2
-19200	52	52	52	52	gms-1111-v272-lethe-friend 1927/1928 Channel 1, gms-1111-v272-1111-night 2234 Channel 1
-19210	0	56	0	56	gms-1111-v272-lethe-friend 1927/1928 Channel 1, gms-1111-v272-1111-night 2234 Channel 1
+100	52	52	52	52	
+110	0	56	0	56	
+120	0	56	0	56	
+130	0	56	0	56	
+200	0	52	0	52	
+300	52	52	0	52	
+301	52	52	52	52	
+330	0	56	0	56	
+400	52	52	0	52	
+500	60	60	60	60	
+501	60	60	60	60	
+510	72	72	72	72	
+520	72	72	72	72	
+530	72	72	72	72	
+1100	52	52	52	52	
+1300	52	52	52	52	
+1400	52	52	52	52	
+1500	52	52	52	52	
+2100	52	52	52	52	
+2110	0	56	0	56	
+2200	52	52	52	52	
+2300	52	52	52	52	
+2310	0	56	0	56	
+2400	52	52	52	52	
+2500	52	52	52	52	
+2510	0	56	0	56	
+2700	52	52	52	52	
+3100	52	52	52	52	
+3101	52	52	52	52	
+3200	52	52	52	52	
+3300	52	52	52	52	
+3500	52	52	52	52	
+3600	52	52	52	52	
+3610	0	56	0	56	
+3700	52	52	52	52	
+4100	52	52	52	52	
+4110	0	56	0	56	
+4200	52	52	52	52	
+4210	0	56	0	56	
+5100	52	52	52	52	
+6100	52	52	52	52	
+6300	52	52	52	52	
+6310	0	56	0	56	
+6500	52	52	52	52	
+6510	0	56	0	56	
+14200	52	52	52	52	
+14210	56	56	56	56	
+15100	52	52	52	52	
+15110	0	56	0	56	
+15200	52	52	52	52	
+15400	52	52	52	52	
+15410	0	56	0	56	
+15500	52	52	52	52	
+15510	0	56	0	56	
+16100	52	52	52	52	
+16110	0	56	0	56	
+16200	52	52	52	52	
+16210	0	56	0	56	
+16400	52	52	52	52	
+16410	0	56	0	56	
+17200	52	52	52	52	
+17210	0	56	0	56	
+17500	52	52	52	52	
+17510	0	56	0	56	
+18100	52	52	52	52	
+18110	0	56	0	56	
+18200	52	52	52	52	
+18210	0	56	0	56	
+19200	52	52	52	52	
+19210	0	56	0	56	

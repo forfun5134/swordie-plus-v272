@@ -23,7 +23,7 @@ import static org.junit.Assert.assertTrue;
 /**
  * A relogin (the menu's exit, a World Leap) logs in at QUICK_LOGIN_REQUEST, gets its world list from
  * CHECK_LOGIN_AUTH_INFO and then sends SPECIAL_LOGIN_AUTH_REQUEST with the same token. GMS answers that one without a
- * login result (friend1112b Login Quanah World 21:44:20.551); it used to get CHECK_PASSWORD_RESULT 7 ("The ID you
+ * login result; it used to get CHECK_PASSWORD_RESULT 7 ("The ID you
  * entered is currently logged in"), whose OK closes the client.
  */
 public class TokenReloginTest {

@@ -5,7 +5,7 @@ import net.swordie.ms.handlers.header.OutHeader;
 
 import java.util.List;
 
-/** Quanah's Battlesim packets that have no exported handler, as GMS v272 sends them (Quanah World Bosses 22:00-22:04). */
+/** Quanah's Battlesim packets that have no exported handler, as GMS v272 sends them. */
 public final class BattlesimPacket {
 
     private static final int OBJECTIVE_TYPE = 3;

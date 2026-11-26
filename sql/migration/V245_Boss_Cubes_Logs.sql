@@ -1,6 +1,6 @@
 -- Boss cubes only where GMS kills dropped them (21 rows, 18 bosses): Mystical Cubes from Papulatus, Hilla, Von Bon, Crimson Queen,
 -- Vellum, Von Leon and Arkarium, Hard Cubes from Lucid, Will, Slime, Lotus, Damien and Gloom, and a rare Solid Cube from Chaos Von Bon and
--- Crimson Queen. Chance = share of kills that dropped it, quantity = objects per kill. Bosses the logs never killed keep no cubes.
+-- Crimson Queen. Chance = share of kills that dropped it, quantity = objects per kill. Bosses not seen killed on GMS keep no cubes.
 INSERT INTO mob_drops (mobid, itemid, chance, minquant, maxquant) SELECT 8500012, 2710033, 10000, 3, 3 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM mob_drops WHERE mobid = 8500012 AND itemid = 2710033);
 INSERT INTO mob_drops (mobid, itemid, chance, minquant, maxquant) SELECT 8500022, 2710033, 10000, 15, 15 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM mob_drops WHERE mobid = 8500022 AND itemid = 2710033);
 INSERT INTO mob_drops (mobid, itemid, chance, minquant, maxquant) SELECT 8870000, 2710033, 10000, 1, 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM mob_drops WHERE mobid = 8870000 AND itemid = 2710033);

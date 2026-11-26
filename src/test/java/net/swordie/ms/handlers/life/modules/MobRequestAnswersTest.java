@@ -25,7 +25,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Qiongqi 8880900's MOB_REQUEST attacks and skill move arrivals, answered as GMS does in Bosses 20261023.txt
+ * Qiongqi 8880900's MOB_REQUEST attacks and skill move arrivals, answered as GMS does
  * (object 0x139657E5, controller 0x00CB60E8).
  */
 public class MobRequestAnswersTest {
@@ -92,7 +92,7 @@ public class MobRequestAnswersTest {
 
     @Test
     public void anAttackInTheSameFacingIsAnsweredAlone() {
-        // 17:19:07.205 request 1 (action 13, right) after a right-facing order -> 17:19:07.263
+        // request 1 (action 13, right) after a right-facing order ->
         mob.setOrderedLeft(false);
         mob.setPosition(new Position(673, 106));
         MobModule.answerAttackRequest(chr, mob, 13, false, 1);
@@ -103,7 +103,7 @@ public class MobRequestAnswersTest {
 
     @Test
     public void anAttackThatTurnsTheMobFirstGetsAMoveOrder() {
-        // 17:19:08.834 request 2 (action 14, left) -> 17:19:08.889 move order mode 1, then the attack
+        // request 2 (action 14, left) -> move order mode 1, then the attack
         mob.setOrderedLeft(false);
         mob.setPosition(new Position(680, 106));
         MobModule.answerAttackRequest(chr, mob, 14, true, 2);
@@ -117,7 +117,7 @@ public class MobRequestAnswersTest {
 
     @Test
     public void theClientsAttackRequestIsReadPastItsPrefix() {
-        // 17:19:07.205, a 6-byte prefix
+        // A 6-byte prefix
         mob.setOrderedLeft(false);
         mob.setPosition(new Position(673, 106));
         MobPatternHandler.handleMobRequest(chr, new InPacket(HexFormat.of().parseHex(
@@ -129,7 +129,7 @@ public class MobRequestAnswersTest {
 
     @Test
     public void theClientsArrivalReportIsReadPastItsPrefix() {
-        // 17:19:23.997, a 14-byte prefix
+        // A 14-byte prefix
         mob.setSkillMove(new MobSkillMove.Pending(5, new Position(-430, -212), 2));
         MobPatternHandler.handleMobRequest(chr, new InPacket(HexFormat.of().parseHex(
                 "89FF44851F9E3D624E1ACD969DA7" + "E5579613" + "06000000" + "05000000" + "02000000" + "52FEFFFF"
@@ -154,7 +154,7 @@ public class MobRequestAnswersTest {
 
     @Test
     public void theSkillMoveArrivalLandsTheMobOnce() {
-        // 17:19:20.419 move 5 to -430,-212 (274 level 2, action 2); 17:19:23.997 arrival -> 17:19:24.063
+        // move 5 to -430,-212 (274 level 2, action 2); arrival ->
         mob.setPosition(new Position(1193, 106));
         mob.setSkillMove(new MobSkillMove.Pending(5, new Position(-430, -212), 2));
         MobModule.answerSkillMoveArrival(chr, mob, 5);

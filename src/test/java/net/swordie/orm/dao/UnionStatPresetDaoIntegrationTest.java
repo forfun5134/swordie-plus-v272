@@ -21,7 +21,7 @@ public class UnionStatPresetDaoIntegrationTest {
     @Rule public HeroicTestDatabase db = new HeroicTestDatabase();
     private static final long UNION = 1900301;
     private static final int LEGENDARY_II = 402;
-    /** lethe-friend 1619 16:20:11.927: the levels of the preset GMS saved (STR 15, ATT 15, Crit Dmg 40, ...). */
+    /** The levels of the preset GMS saved (STR 15, ATT 15, Crit Dmg 40, ...). */
     private static final byte[] GMS_SAVE = {15, 0, 0, 0, 15, 0, 0, 0, 40, 0, 0, 8, 0, 40, 0, 40};
 
     private long reloadedUnion;

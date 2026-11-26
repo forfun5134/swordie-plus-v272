@@ -16,8 +16,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Lucid's Dream Bubbles ride on DO_LUCID_SKILL 238 level 12, sent with her bomb (GMS 271 "Lucid Easy Phase 2
- * did not complete" 22:18:07.613 in phase 1, 22:24:29.744 in phase 2).
+ * Lucid's Dream Bubbles ride on DO_LUCID_SKILL 238 level 12, sent with her bomb (GMS 271, in phase 1 and in phase 2).
  */
 public class LucidDreamBubbleTest {
 

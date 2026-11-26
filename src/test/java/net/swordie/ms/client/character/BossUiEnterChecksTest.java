@@ -2,9 +2,12 @@ package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.party.Party;
 import net.swordie.ms.client.party.PartyMember;
+import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.connection.packet.BossUiPacket;
 import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.enums.BossCooldown;
+import net.swordie.ms.handlers.user.UserHandler;
 import net.swordie.ms.loaders.FieldData;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.world.field.instance.Instance;
@@ -17,6 +20,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
+import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -135,8 +139,8 @@ public class BossUiEnterChecksTest {
 
     /**
      * boss, difficulty, entrance map, map entered, clock (s), clock's end map, deaths, cooldown, mode property and its
-     * value, and whether a GMS v272 log shows the waiting room's clocks (boss-ui-entries.tsv room_clocks): rows that
-     * follow GMS v272's Enter, or Map.wz's waiting room where GMS has no log.
+     * value, and whether GMS v272 shows the waiting room's clocks (boss-ui-entries.tsv room_clocks): rows that
+     * follow GMS v272's Enter, or Map.wz's waiting room where GMS shows none.
      */
     private static final Object[][] ENTERS = {
             {3, 2, 262030000, 262031300, 1800, 0, 15, BossCooldown.HillaHard, null, -1, false},
@@ -189,5 +193,28 @@ public class BossUiEnterChecksTest {
         BossUiEntry.press(chr, LOTUS, NORMAL, false, null);
         verify(chr).chatMessage("That boss can't be entered from the boss window yet.");
         assertRefused();
+    }
+
+    @Test
+    public void normalZakumWithoutTheEyeWaitsForTheNoticesOk() {
+        Party party = party(1, true);
+        when(sm.getParty()).thenReturn(party);
+        when(party.getPartyMembersInSameField(chr)).thenReturn(Collections.emptySet());
+        when(sm.checkParty(any(), anyInt())).thenReturn(true);
+        when(sm.canHold(4001017)).thenReturn(true);
+        when(chr.getFieldID()).thenReturn(211042300);
+        BossUiEntry.press(chr, 1, 1, false, new int[]{211042300, 50});
+        ArgumentCaptor<BossUiEntry.Pending> pending = ArgumentCaptor.forClass(BossUiEntry.Pending.class);
+        verify(chr, Mockito.times(2)).setBossUiPending(pending.capture());
+        assertEquals(new BossUiEntry.Pending(1, 1, 14), pending.getValue());
+        verify(sm, never()).warpInstanceIn(anyInt(), anyInt(), anyBoolean());
+
+        when(chr.getBossUiPending()).thenReturn(pending.getValue());
+        OutPacket ok = new OutPacket();
+        new BossUiPacket.NoticeAnswer(BossUiEntry.MISSING_ITEM_EVENT, new BossUiPacket.Request(1, false, 1),
+                pending.getValue().noticeId(), true).encode(ok);
+        UserHandler.handleBossUiNoticeAnswer(chr, new InPacket(ok.getData()));
+        verify(sm).giveItem(4001017);
+        verify(sm).warpInstanceIn(280030100, 0, true);
     }
 }

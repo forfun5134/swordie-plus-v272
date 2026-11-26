@@ -24,6 +24,7 @@ import net.swordie.ms.loaders.MobData;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.ResetClock;
 import net.swordie.ms.loaders.DataTable;
+import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.fieldeffect.FieldEffect;
@@ -69,6 +70,11 @@ public class ChampionRaid {
     public static final int EXIT = 993265600;
     public static final int MIN_LEVEL = 260;
     public static final int MIN_CHAMPIONS = 2;
+    public static final int HAMSELOT = 9010112;
+    public static final String ENTRY_SCRIPT = "championBattleground";
+    public static final String TOO_FEW_CHAMPIONS = "Champion Battleground, Draco Isle can only be entered when there "
+            + "are #r" + MIN_CHAMPIONS + " or more characters registered as Champion#k.\r\nTry again after registering "
+            + "enough Champions.";
     public static final int COIN_QUEST = 505005;
     public static final int COIN_ITEM_NAME = 4310387;
     /** maplestorywiki Legion Champion: each champion can be used for up to 1 minute 40 seconds. */
@@ -188,9 +194,18 @@ public class ChampionRaid {
             return "You are already in a raid.";
         }
         if (squad(chr).size() < MIN_CHAMPIONS) {
-            return "You need at least " + MIN_CHAMPIONS + " registered Legion Champions to enter.";
+            return TOO_FEW_CHAMPIONS;
         }
         return null;
+    }
+
+    /** The Legion window's Champion Battleground button: Sir Hamselot says why not, or off to the Wanderer's Cabin. */
+    public static void enterFromLegion(Char chr) {
+        if (getEntryBlock(chr) == null) {
+            toCabin(chr);
+        } else {
+            chr.getScriptManager().startScript(HAMSELOT, ENTRY_SCRIPT, ScriptType.Npc);
+        }
     }
 
     private static List<Member> squad(Char owner) {
@@ -227,7 +242,7 @@ public class ChampionRaid {
     public static boolean enter(Char chr) {
         String block = getEntryBlock(chr);
         if (block != null) {
-            chr.chatMessage(block.replace("#b", "").replace("#k", ""));
+            chr.chatMessage(block.replace("#b", "").replace("#r", "").replace("#k", ""));
             return false;
         }
         chr.getTemporaryStatManager().removeAllStats();

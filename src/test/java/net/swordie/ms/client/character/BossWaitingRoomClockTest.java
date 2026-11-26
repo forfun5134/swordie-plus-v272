@@ -28,9 +28,9 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * A boss window entry into a waiting room sends GMS v272's clock sequence: CLOCK 600 before SET_FIELD, then the fight
- * clock and CLOCK 600 after it, and the room's clock once more shortly after. GMS: 272 End Bosses 18:36:06.526
- * (410031500, then 600 at 18:36:06.977), Erel Light 18:53:13.477 (350069600), 4.txt 17:35:41.157 (105201000, fight 600),
- * Quanah World Bosses 22:24:53.335 (350160500: the fight clock slot and the resend are CLOCK type 17 over 600 s).
+ * clock and CLOCK 600 after it, and the room's clock once more shortly after. GMS
+ * (410031500, then 600), (350069600), (105201000, fight 600),
+ * (350160500: the fight clock slot and the resend are CLOCK type 17 over 600 s).
  */
 public class BossWaitingRoomClockTest {
 

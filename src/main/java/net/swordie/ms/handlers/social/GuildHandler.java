@@ -76,7 +76,7 @@ public class GuildHandler {
             return;
         }
         if (v272Type == GuildRequestType.V272_CHARACTER_LIST) {
-            return; // the Attendance window's list of the account's characters: GMS logs show no answer
+            return; // the Attendance window's list of the account's characters: GMS show no answer
         }
         if (v272Type == GuildRequestType.V272_JOIN_SETTINGS) {
             GuildModule.handleJoinSettings(inPacket, chr, chr.getGuild());

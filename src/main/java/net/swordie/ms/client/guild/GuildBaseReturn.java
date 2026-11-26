@@ -92,7 +92,7 @@ public final class GuildBaseReturn {
 
     /**
      * The exit (portal out_guild, or the transfer request again from inside): back where the character came from.
-     * GMS completes quest 26010 just before the warp (1111-night 2234 Channel 1.txt 23:50:17.488 and 23:52:21).
+     * GMS completes quest 26010 just before the warp.
      */
     public static void leave(Char chr) {
         int to = chr.getQuestManager().getHiddenRecordInt(RETURN_RECORD, 0);

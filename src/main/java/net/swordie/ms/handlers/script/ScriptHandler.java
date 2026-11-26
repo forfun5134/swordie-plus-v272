@@ -12,7 +12,6 @@ import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.world.field.instance.instancehelper.epic.EpicDungeon;
 import net.swordie.ms.constants.GameConstants;
-import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.enums.*;
@@ -284,8 +283,8 @@ public class ScriptHandler {
 
     public static final short RUN_SCRIPT_STORAGE_ROOM = 112; // 271.5 sent 111
     public static final short RUN_SCRIPT_MENU_STORAGE_ROOM = 113; // 271.5 sent 112
-    private static final short RUN_SCRIPT_UNION_RAID = 17;
-    private static final short RUN_SCRIPT_UNION_CHAMPION = 18;
+    public static final short RUN_SCRIPT_UNION_CHAMPION_BATTLEGROUND = 17;
+    public static final short RUN_SCRIPT_UNION_HELP = 18;
     private static final short RUN_SCRIPT_UNION_COIN = 19;
 
     @Handler(op = InHeader.USER_RUN_SCRIPT)
@@ -336,33 +335,24 @@ public class ScriptHandler {
             ItemBurningPlus.sendGear(chr);
             return;
         }
-        if (type == RUN_SCRIPT_UNION_RAID || type == RUN_SCRIPT_UNION_COIN) {
-            // Legion window buttons (client 0x14490df40): short type + int current field
+        if (type == RUN_SCRIPT_UNION_COIN) {
+            // Legion window Claim Coins (272 0x14483dcc0, button 3008): short type + int current field
             int fieldID = inPacket.decodeInt();
-            if (chr.getFieldID() != fieldID || chr.getUnionRaid() == null || chr.getUnion() == null) {
-                return;
-            }
-            if (type == RUN_SCRIPT_UNION_COIN) {
+            if (chr.getFieldID() == fieldID && chr.getUnionRaid() != null && chr.getUnion() != null) {
                 chr.getUnionRaid().claimCoins(chr);
-            } else if (chr.getInstance() == null && !chr.isTalkingToNpc() && chr.getHP() > 0
-                    && !FieldConstants.isUnionRaidField(fieldID)) {
-                chr.getScriptManager().createQuestWithQRValue(QuestConstants.UNION_MAP, "map=" + fieldID);
-                chr.getUnionRaid().enter(chr);
             }
             return;
         }
-        if (type == RUN_SCRIPT_UNION_CHAMPION) {
-            // Legion window Champion battleground button (client 0x1443c44f0): short type + int current field
+        if (type == RUN_SCRIPT_UNION_CHAMPION_BATTLEGROUND) {
+            // Legion window Champion Battleground (272 0x14483dcc0, button 3003): short type + int current field
             int fieldID = inPacket.decodeInt();
-            if (chr.getFieldID() != fieldID || chr.isTalkingToNpc() || chr.getHP() <= 0) {
-                return;
+            if (chr.getFieldID() == fieldID && !chr.isTalkingToNpc() && chr.getHP() > 0) {
+                ChampionRaid.enterFromLegion(chr);
             }
-            String block = ChampionRaid.getEntryBlock(chr);
-            if (block != null) {
-                chr.chatMessage(block.replace("#b", "").replace("#k", ""));
-            } else {
-                ChampionRaid.toCabin(chr);
-            }
+            return;
+        }
+        if (type == RUN_SCRIPT_UNION_HELP) {
+            // the Legion window's help button (272 0x14483dcc0, button 1001): short type + int current field
             return;
         }
         if (type == 11) {

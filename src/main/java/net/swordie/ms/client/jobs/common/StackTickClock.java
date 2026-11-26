@@ -5,7 +5,7 @@ package net.swordie.ms.client.jobs.common;
  * client asks once its interval has passed since its last tick (272 0x1413e6ac0) and sets that tick to its own time
  * plus the answer (0x1460ea9c0), so the answer takes back how late the request came: the elapsed time past whole
  * intervals, as a negative number. A request inside one interval, the first one and one after a long pause get 0.
- * The rule is inferred from gms-1121 Aran.txt (203 ticks, all within a few ms of the log's clock).
+ * The rule is inferred from GMS (203 ticks, all within a few ms of its clock).
  */
 public final class StackTickClock {
     /** After this many intervals without a request the clock starts over. */

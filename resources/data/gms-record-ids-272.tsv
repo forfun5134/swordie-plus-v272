@@ -1,4 +1,4 @@
-# quest record ids the v272 GMS logins carry in CharacterData (15 logins, 2026-11-11/12 logs): kind (ex = quest ex records, quest = quests in progress), id
+# quest record ids GMS v272 carries in CharacterData: kind (ex = quest ex records, quest = quests in progress), id
 ex	1062
 ex	1072
 ex	1073

@@ -40,7 +40,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Crystal Battery as GMS 272 runs it (gms-1121-friend-classes Illium.txt, Crystal Battery III): the client asks every
+ * Crystal Battery as GMS 272 runs it (Crystal Battery III): the client asks every
  * second (In 1014, 152100010), the crystal gains s3 and GMS answers with the charge (UPGRADE_STAGE 2, EFFECT 2) and Out
  * 595; a new form adds the crystal skills reached (STATE_CHANGED 2) and EFFECT 3; the tick that fills it gives the
  * 300 s icon and the stack result instead of 595.
@@ -128,7 +128,7 @@ public class IlliumCrystalBatteryTest {
 
     @Test
     public void firstTickResultMatchesGms() {
-        // S>C 595 at 22:09:49.708, the answer to the crystal's first In 1014
+        // S>C 595, the answer to the crystal's first In 1014
         assertBytes("5302 00 01 01000000 AADC1009 00000000 FFFFFFFF",
                 stackOverTimeSkillTickResult(Illium.CRYSTAL_BATTERY));
     }

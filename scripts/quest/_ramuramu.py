@@ -1,4 +1,4 @@
-# Ramuramu (36011-36013): Chief Slime's quests (execfile). Quest.wz has no Say or Act text for them and no GMS log
+# Ramuramu (36011-36013): Chief Slime's quests (execfile). Quest.wz has no Say or Act text for them and no GMS
 # shows them, so the Chief asks with his own String.wz line and refuses with the quests' Say stop line. The Slimes'
 # talks (Check.img npcSpeech q3601x_npcN) have no script on the server: NpcHandler records each one as
 # "NpcSpeech=<npc><order>" in the quest's record, which the hand-in checks.

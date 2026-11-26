@@ -1,5 +1,5 @@
 # Miho (9063600): at the Blueberry Farm Entrance (993301000) the way in and the farm's rules; in the farm (993300000)
-# the way out. The entrance dialog is GMS v272's (Hayato ToO Quests Boss Kai.txt 09:17:48, 09:20:17-33).
+# the way out. The entrance dialog is GMS v272's.
 from java.lang import System
 from net.swordie.ms.client.character import BlueberryFarm
 
@@ -31,7 +31,7 @@ sm.setParam(4)
 sm.setInnerOverrideSpeakerTemplateID(BlueberryFarm.MIHO)
 
 if sm.getFieldID() == BlueberryFarm.FARM:
-    # no GMS log of Miho in the farm: her own words about leaving, then out
+    # Miho in the farm is not known on GMS: her own words about leaving, then out
     if sm.sendAskYesNo(LEAVE_INFO):
         BlueberryFarm.leave(chr)
 else:

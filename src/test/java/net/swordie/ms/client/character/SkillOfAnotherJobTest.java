@@ -12,7 +12,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** Every skill a GMS client sent with a grenade or a prepare start (271.5 and 272 logs) is of the sender's job. */
+/** Every skill a GMS client sent with a grenade or a prepare start (271.5 and 272) is of the sender's job. */
 public class SkillOfAnotherJobTest {
 
     private static final short SIXTH_JOB_CHARACTER_LEVEL = 270;

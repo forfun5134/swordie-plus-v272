@@ -17,7 +17,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 
-/** friend v272 logs b, lethe 1 19:05:54.336 and lethe 6: the state check goes out once the character is in, then every 1800 s. */
+/** GMS v272 b, and lethe 6: the state check goes out once the character is in, then every 1800 s. */
 public class ClientStateCheckTest {
 
     @Test

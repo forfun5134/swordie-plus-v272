@@ -1,5 +1,5 @@
-# The items of each collection set GMS v272 sends at login (ITEM_COLLECTION_LIST, Out 478), in its order:
-# gms-1111-v272-1111-night/2026-11-11 2229 Channel 1.txt 22:29:34.569. Read by the client at 0x140712f90; count is the amount to register (at least 1).
+# The items of each collection set GMS v272 sends at login (ITEM_COLLECTION_LIST, Out 478), in its order.
+# Read by the client at 0x140712f90; count is the amount to register (at least 1).
 group	set	item	value	slot	order	count	link	link2
 0	0	1302020	0	0	0	1	-1	-1
 0	0	1382009	0	1	1	1	-1	-1

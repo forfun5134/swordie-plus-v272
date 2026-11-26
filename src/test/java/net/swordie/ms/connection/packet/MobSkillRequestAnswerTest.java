@@ -13,7 +13,7 @@ import static org.junit.Assert.assertEquals;
 
 /**
  * GMS answer to a MOB_REQUEST skill use, Qiongqi 8880900 using 274 level 2 (skill index 1, skillAfter 780):
- * First Adversary Kaling.txt 21:12:54.908 (request number 0x18), bodies as the 271 build sent them; the 272
+ * (request number 0x18), bodies as the 271 build sent them; the 272
  * readers 0x143770d10, 0x142347500 and 0x142348550 read the same fields.
  */
 public class MobSkillRequestAnswerTest {

@@ -148,7 +148,7 @@ public class ForcedMobStat {
 
     /**
      * Whether every sent stat is the template's: GMS v272 ends the block with 1 then (2824 of 2824 such entries in
-     * the build 272 logs) and 0 for level-scaled or changed monsters (1458, e.g. a Horntail part with 0 EXP).
+     * the build on GMS) and 0 for level-scaled or changed monsters (1458, e.g. a Horntail part with 0 EXP).
      */
     boolean sameStats(ForcedMobStat t) {
         return t != null && maxHP == t.maxHP && maxMP == t.maxMP && exp == t.exp && pushed == t.pushed

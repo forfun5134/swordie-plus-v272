@@ -6,7 +6,7 @@ import org.junit.Test;
 
 import java.util.Map;
 
-/** Quest records keep GMS v272's key order as keys are added (gms-1111-v272-1111-night 2234 Channel 1). */
+/** Quest records keep GMS v272's key order as keys are added. */
 public class QuestRecordOrderTest {
 
     private static Quest record(String value) {
@@ -20,7 +20,7 @@ public class QuestRecordOrderTest {
         quest.putRecordKeys(Map.of(key, value));
     }
 
-    /** 37215 at 22:37:14.261, 22:37:28.753 and 22:38:37.882: each new key lands where GMS's table puts it. */
+    /** 37215: each new key lands where GMS's table puts it. */
     @Test
     public void toMapleWorldRecordGrowsAsGms() {
         Quest quest = record("first=end");
@@ -33,7 +33,7 @@ public class QuestRecordOrderTest {
         Assert.assertEquals("exp=give;talk=1;NpcSpeech=10121251/10121022/13000073;first=end", quest.getQRValue());
     }
 
-    /** 37216 at 22:39:32.332 and 22:40:25.325. */
+    /** 37216. */
     @Test
     public void felKingRecordGrowsAsGms() {
         Quest quest = record("exp=give");

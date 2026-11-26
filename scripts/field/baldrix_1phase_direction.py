@@ -1,7 +1,7 @@
 from net.swordie.ms.constants import BossConstants
 from net.swordie.ms.ext import ServerHooks
 fieldId = sm.getFieldID()
-# GMS v272 End Bosses 18:48:09.317: the intro ends in Hallowed Sanctuary
+# GMS v272: the intro ends in Hallowed Sanctuary
 HALLOWED_SANCTUARY = BossConstants.BALDRIX_FIELDS[0][0]
 sm.lockInGameUI(True, False, False)
 sm.blind(1, 255, 0, 0)

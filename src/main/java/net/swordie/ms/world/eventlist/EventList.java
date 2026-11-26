@@ -53,7 +53,7 @@ public final class EventList {
         }
     }
 
-    /** What the server does for a click (from the v272 logs). */
+    /** What the server does for a click (from GMS v272). */
     public enum ClickKind {NONE, BURNING, UI, NPC, SCRIPT}
 
     public record Click(ClickKind kind, int value) {

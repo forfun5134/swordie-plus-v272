@@ -435,7 +435,7 @@ public class FieldPacket {
         return outPacket;
     }
 
-    /** 272 CHARACTER_INFO's Legion int: GMS sends 0 for every character, with a Legion or without (9 of 9 replies, 1111-night) */
+    /** 272 CHARACTER_INFO's Legion int: GMS sends 0 for every character, with a Legion or without */
     static final int INFO_LEGION = 0;
 
     /** 272 CHARACTER_INFO: the alliance and guild names, the Mu Lung floor, a string, then the Legion int */
@@ -1357,7 +1357,7 @@ public class FieldPacket {
     /** GMS sends 0 in all 877 of its v272 sends. */
     private static final int LOCAL_INT_1486_VALUE = 0;
 
-    /** GMS sends it right before the SET_FIELD of every field change (370 of 370 in the v272 logs). */
+    /** GMS sends it right before the SET_FIELD of every field change (370 on GMS v272). */
     public static OutPacket unkLocalInt1486() {
         var outPacket = new OutPacket(OutHeader.UNK_LOCAL_INT_1486);
 

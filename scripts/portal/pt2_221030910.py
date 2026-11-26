@@ -1,5 +1,5 @@
 # Air Vent D-77 (OMNI-CLN): back to the Pilothouse, the vent's forced return
-# GMS v272 2356 Channel 1 24:36:05.066 (OMNI-CLN defeated): speaker type 3, no NPC, param 0x38, color 1
+# GMS v272 (OMNI-CLN defeated): speaker type 3, no NPC, param 0x38, color 1
 others = [c for c in sm.getField().getChars() if c.getId() != chr.getId()]
 if not sm.hasMobsInField():
     question = "Return to your previous location?"

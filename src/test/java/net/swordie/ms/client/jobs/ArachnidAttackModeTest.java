@@ -12,7 +12,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * SUMMONED_SEQUENCE_ATTACK as the 272 client reads it (0x144673450: owner, summon object id; 0x1445e8520: type, skill,
- * level). No GMS log has it yet, so the layout is the client's.
+ * level). It is not known on GMS yet, so the layout is the client's.
  */
 public class ArachnidAttackModeTest {
 

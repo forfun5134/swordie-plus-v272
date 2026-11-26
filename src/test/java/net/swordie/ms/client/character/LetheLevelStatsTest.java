@@ -23,7 +23,7 @@ import java.util.List;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 
-/** Lethe's level and 1st job stats against GMS v272 (gms-1111-v272-1111-night, gms-1111-v272-lethe-friend). */
+/** Lethe's level and 1st job stats against GMS v272. */
 public class LetheLevelStatsTest {
     @Rule
     public StandInDatabase db = new StandInDatabase();
@@ -32,7 +32,7 @@ public class LetheLevelStatsTest {
 
     @Test
     public void letheGainsTwentyHpAndThirtyNineMpALevel() {
-        // +20 / +39 in 134 level ups of 2234, 2356 Channel 1 and lethe-friend 1927, 1928 Channel 1 (beginner to 4th job)
+        // +20 / +39 per level on GMS (beginner to 4th job)
         for (int job : new int[]{19000, 19200, 19210, 19211, 19212}) {
             assertArrayEquals(new int[]{20, 39}, GameConstants.getHpMpPerLevel((short) job));
         }
@@ -71,7 +71,7 @@ public class LetheLevelStatsTest {
         cs.setLuk(4);
         AutoAbilityModule.setDefaultOn(chr);
         AutoAbilityModule.onFirstJobAdvance(chr);
-        // lethe-friend 1928 Channel 1, 19:28:34.002: STR 4, DEX 4, INT 35, AP 23, then INT +23
+        // STR 4, DEX 4, INT 35, AP 23, then INT +23
         List<Integer> intSets = new ArrayList<>();
         for (OutPacket p : sent) {
             ByteBuffer b = ByteBuffer.wrap(p.getData()).order(ByteOrder.LITTLE_ENDIAN);
@@ -81,7 +81,7 @@ public class LetheLevelStatsTest {
         }
         assertEquals(List.of(35), intSets);
         assertEquals("[4, 4, 58, 4, 0]", List.of(cs.getStr(), cs.getDex(), cs.getInt(), cs.getLuk(), cs.getAp()).toString());
-        // explorer magician: gms-1107-explorer 083730 8585-63368, 08:49:57.711 (INT 20)
+        // explorer magician: (INT 20)
         assertEquals(20, AutoAbilityModule.firstJobRequirement(200, Stat.inte));
     }
 }

@@ -477,7 +477,7 @@ public class ItemHandlerModule {
         weatherUntil.put(field, now + WEATHER_SECONDS * 1000L);
         field.broadcastPacket(FieldPacket.blowWeather(item.getItemId(),
                 String.format("%s : %s", chr.getName(), text), WEATHER_SECONDS));
-        // INFERRED (no GMS log of a use): String.wz says "everyone in the map receives" the buff of the item's
+        // INFERRED (a use is not known on GMS): String.wz says "everyone in the map receives" the buff of the item's
         // info/stateChangeItem (5121057 -> 2023520, 5122000 -> 2022302, 5121171 -> 2024307); given after the weather
         ItemInfo ii = ItemData.getItemInfoByID(item.getItemId());
         int buff = ii == null ? 0 : ii.getStateChangeItem();
@@ -500,7 +500,7 @@ public class ItemHandlerModule {
 
     /**
      * MVP Superpower Buff (5880000) and other cash items whose only effect is their info/stateChangeItem buff, for
-     * the user alone (its String.wz text: "Increases your Attack Power and Magic Attack"; INFERRED, no GMS log).
+     * the user alone (its String.wz text: "Increases your Attack Power and Magic Attack"; INFERRED, no GMS).
      */
     static boolean useStateChangeCashItem(Char chr, ItemInfo ii, Item item) {
         int buff = ii == null ? 0 : ii.getStateChangeItem();

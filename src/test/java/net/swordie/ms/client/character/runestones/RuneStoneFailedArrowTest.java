@@ -7,7 +7,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/** A wrong rune arrow ends the try with the short cooldown GMS shows (Adele Skills.txt 13:02:56: r=80002303 t=3000). */
+/** A wrong rune arrow ends the try with the short cooldown GMS shows (r=80002303 t=3000). */
 public class RuneStoneFailedArrowTest {
 
     @Test

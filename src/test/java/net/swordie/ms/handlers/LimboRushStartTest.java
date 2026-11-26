@@ -28,7 +28,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * Specter A's charges (PatternSystem 1010 001 backward, 002 forward; SkillData/rush distance 280) against GMS v272
- * End Bosses.txt (gms-1112-v272-friend1112), Limbo Normal phase 1, map 410009100.
+ * Limbo Normal phase 1, map 410009100.
  */
 public class LimboRushStartTest {
 
@@ -92,7 +92,7 @@ public class LimboRushStartTest {
 
     private static String start(int run, int patternId, Rush rush, String where) {
         byte[] at = where(where);
-        // GMS's server position at a charge is not in the log; here the server has the mob where it was requested
+        // GMS's server position at a charge is not known; here the server has the mob where it was requested
         Mob specter = specterAt(from(at));
         Char chr = mock(Char.class);
         Field field = controlledBy(limboFloor(), specter, chr);
@@ -105,7 +105,7 @@ public class LimboRushStartTest {
 
     @Test
     public void forwardChargeStartMatchesGms() {
-        // 18:44:02.366: requested at 221 facing left, target at 157; charged to -59 from foothold 70
+        // Requested at 221 facing left, target at 157; charged to -59 from foothold 70
         assertEquals("4507" + "65ED8E000E000000E860CB000100000042230506C5FFFFFF0300000000000000"
                         + "DD00000003000000019D00000003000000" + "C5FFFFFF0300000046000000"
                         + "00".repeat(RUN_DATA_AFTER_TARGET),
@@ -114,7 +114,7 @@ public class LimboRushStartTest {
 
     @Test
     public void backwardChargeStartMatchesGms() {
-        // 18:44:26.522: requested at -136 facing left, target at 64 behind it; charged to 144 from foothold 65
+        // Requested at -136 facing left, target at 64 behind it; charged to 144 from foothold 65
         assertEquals("4507" + "65ED8E000E000000E860CB00050000004123050690000000030000000000000078FFFFFF"
                         + "0300000001400000000300000090000000" + "0300000041000000"
                         + "00".repeat(RUN_DATA_AFTER_TARGET),
@@ -124,10 +124,10 @@ public class LimboRushStartTest {
     @Test
     public void facingRightChargesGoTheOtherWay() {
         Field field = limboFloor();
-        // 18:44:39.079 backward from -347 facing right: -627, foothold 68
+        // backward from -347 facing right: -627, foothold 68
         assertEquals(new RunTarget(-627, 3, 68),
                 MobPatternHandler.rushTarget(field, BACK, new Position(-347, 3), false));
-        // 18:44:53.920 forward from -464 facing right: -184, foothold 68
+        // forward from -464 facing right: -184, foothold 68
         assertEquals(new RunTarget(-184, 3, 68),
                 MobPatternHandler.rushTarget(field, FORTH, new Position(-464, 3), false));
     }

@@ -18,14 +18,14 @@ import static org.junit.Assert.assertEquals;
 
 /**
  * The Grandis weekly bosses' waiting rooms hold the GMS v272 fight clock themselves, 1200 s, so the fight gets it even
- * before the weekly cap: 272 End Bosses CLOCK 02 B0040000 after the fight SET_FIELD at 18:36:10.455 (First Adversary
- * Easy), 18:38:50.883 (Kaling Easy), 18:40:11.434 (Malefic Star Normal), 18:43:52.141 (Limbo Normal), 18:48:05.348
+ * before the weekly cap: CLOCK 02 B0040000 after the fight SET_FIELD (First Adversary
+ * Easy, Kaling Easy, Malefic Star Normal, Limbo Normal
  * (Baldrix Normal); the v272 patch notes set every weekly and monthly boss to 20 minutes.
  */
 public class GrandisBossFightClockTest {
 
     private static final String GMS_FIGHT_CLOCK = "3D03 02 B0040000";
-    /** waiting room, fight map (GMS v272, 272 End Bosses) */
+    /** waiting room, fight map (GMS v272) */
     private static final int[][] LOGGED = {
             {410031500, 410020000},
             {410030700, 410008000},

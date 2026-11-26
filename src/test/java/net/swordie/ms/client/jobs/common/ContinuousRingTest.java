@@ -37,9 +37,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * The Continuous Ring against GMS 272.1 "272 End Bosses" (Ren, ring level 3): the stat at login (18:34:41.428), in a
- * boss waiting room (18:36:06.613), the time left on leaving the boss (34767 at 18:38:35.214), and the buff GMS
- * answers a ring request with (18:36:18.684).
+ * The Continuous Ring against GMS 272.1 (Ren, ring level 3): the stat at login, in a
+ * boss waiting room, the time left on leaving the boss (34767), and the buff GMS
+ * answers a ring request with.
  */
 public class ContinuousRingTest {
 

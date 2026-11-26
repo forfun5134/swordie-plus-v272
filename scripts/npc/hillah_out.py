@@ -1,6 +1,5 @@
 # Leave Hilla's Tower: Medina (2184001), the exit statue (9091003) and the exit portal (pt_hillah), Normal and Hard.
-# GMS v272: out to Hilla's Tower Entrance, the tower's forced return, whose exit portal leads on (2234 Channel 1
-# 23:54:11.926 with Hilla alive, 2356 Channel 1 24:29:51.752 after her defeat)
+# GMS v272: out to Hilla's Tower Entrance, the tower's forced return, whose exit portal leads on (with Hilla alive, after her defeat)
 from net.swordie.ms.constants import BossConstants
 
 HILLA_TOWER_ENTRANCE = 262030000

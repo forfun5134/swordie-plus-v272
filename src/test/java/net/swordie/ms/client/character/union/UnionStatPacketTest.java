@@ -38,10 +38,10 @@ import static org.mockito.Mockito.when;
 /** UNION_STAT_RESULT and UNION_STAT_REQUEST against the GMS v272 bytes. */
 public class UnionStatPacketTest {
 
-    /** lethe-friend 1619 16:20:12.034: preset 0 saved with STR 15, ATT 15, Crit Dmg 40, Crit Rate 8, Normal 40, IED 40. */
+    /** Preset 0 saved with STR 15, ATT 15, Crit Dmg 40, Crit Rate 8, Normal 40, IED 40. */
     private static final String SAVED = "0602 64000000 00000000 0F000000 0F000000 28000008 00280028";
     /**
-     * lethe-friend 1619 16:20:11.989, between the save request and the reply: no stat, only the next stat change point
+     * Between the save request and the reply: no stat, only the next stat change point
      * (GMS 0x2D there; the third byte is 02 in that session, the writer's 01 elsewhere).
      */
     private static final String STAT_CHANGE_POINT_1 = "A400 000001 0000000000000000 0101 00";
@@ -66,7 +66,7 @@ public class UnionStatPacketTest {
         EtcData.setUnionStatTable(null);
     }
 
-    /** 1111-night 2229 22:29:36.345: a login with no Legion members, no points and the 10 empty presets. */
+    /** A login with no Legion members, no points and the 10 empty presets. */
     @Test
     public void infoWithoutMembersIsTheGmsLogin() {
         String presets = "00".repeat(UnionStatPreset.STAT_COUNT * 10);
@@ -81,13 +81,13 @@ public class UnionStatPacketTest {
         PacketBytes.assertBytes(SAVED, CUIHandler.unionStatResult(UnionStatResult.save(0, preset)));
     }
 
-    /** lethe-friend 1619 16:19:37.067: the window opened on the stats tab with 900 unclaimed raid coins. */
+    /** The window opened on the stats tab with 900 unclaimed raid coins. */
     @Test
     public void openWindowIsTheTabThenTheCoins() {
         PacketBytes.assertBytes("0602 67000000 00 84030000", CUIHandler.unionStatResult(UnionStatResult.openWindow(false, 900)));
     }
 
-    /** 1111-night 2234 22:56:14.739 (Lv. 60, job 19210, CP 6857; the id and name here are the test's own). */
+    /** (Lv. 60, job 19210, CP 6857; the id and name here are the test's own). */
     @Test
     public void memberUpdateCarriesNoRank() {
         Char chr = spy(MockUtil.createChar());
@@ -107,7 +107,7 @@ public class UnionStatPacketTest {
                 CUIHandler.unionStatResult(UnionStatResult.error(UnionStatError.NAME_SEMICOLON)));
     }
 
-    /** lethe-friend 1619 16:20:11.927 (the account and character ids here are the test's own). */
+    /** (the account and character ids here are the test's own). */
     @Test
     public void theGmsSaveRequestStoresThePresetAndGetsTheGmsReply() {
         union.setUnionRank(505);

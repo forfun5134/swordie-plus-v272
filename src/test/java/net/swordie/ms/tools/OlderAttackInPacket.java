@@ -12,7 +12,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * An attack request of client build 271.5 read by the build 272 attack reader, for the harnesses that replay 271.5 logs:
+ * An attack request of client build 271.5 read by the build 272 attack reader, for the harnesses that replay GMS 271.5:
  * the fields build 272 added read as zero without taking bytes, and the two per-mob actions build 272 widened to ints
  * take the one byte 271.5 sent. The reads are found by their lines in AttackHandler.java, so the harness must run from
  * the checkout root.

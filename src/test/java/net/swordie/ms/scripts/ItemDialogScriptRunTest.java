@@ -41,7 +41,7 @@ import static org.mockito.Mockito.spy;
 /**
  * The Prototype Etherion and the Sol Erda selector on the real script engine: the item is taken only once the last
  * answer came, what it gives lands in the inventory or record, and the item effect follows the closing Say as in
- * GMS v272 (1118 use-items.txt).
+ * GMS v272.
  */
 public class ItemDialogScriptRunTest {
 
@@ -157,14 +157,13 @@ public class ItemDialogScriptRunTest {
         return kinds;
     }
 
-    /** The record as the character logged in with it (use-items.txt 12:23:02.326), Etherion 4 of 4. */
+    /** The record as the character logged in with it, Etherion 4 of 4. */
     private static void etherionRecord(Char chr) {
         Quest record = new Quest(ETHERION_RECORD, QuestStatus.Started);
         record.setQrValue("etr=4;totalEtr=4");
         chr.getQuestManager().getQuests().put(ETHERION_RECORD, record);
     }
 
-    /** use-items.txt 12:23:31.637-12:23:34.017 */
     @Test
     public void etherionGoesIntoTheRecordAndItsEffectFollowsTheSay() throws InterruptedException {
         Char chr = holding(PROTOTYPE_ETHERION, 3);
@@ -183,7 +182,7 @@ public class ItemDialogScriptRunTest {
         assertEquals("EF 04 08 01 10 38 2B 00 FD FF FF FF 00 FF FF FF FF", hex(sent.get(sent.size() - 1)));
     }
 
-    /** use-items.txt 12:23:31.680-12:23:35.068: answered once after the first dialog, no unlock after the Yes or Say. */
+    /** Answered once after the first dialog, no unlock after the Yes or Say. */
     @Test
     public void etherionUseIsAnsweredOnceRightAfterTheFirstDialog() throws InterruptedException {
         Char chr = holding(PROTOTYPE_ETHERION, 3);
@@ -221,7 +220,7 @@ public class ItemDialogScriptRunTest {
         assertEquals("4", new ScriptManagerImpl(chr).getQuestEx(ETHERION_RECORD, "etr"));
     }
 
-    /** use-items.txt 12:24:03.809-12:24:06.791: 3 coupons for 3 Sol Erda that expire in 7 days. */
+    /** 3 coupons for 3 Sol Erda that expire in 7 days. */
     @Test
     public void solErdaGivenOnceClaimIsTyped() throws InterruptedException {
         Char chr = holding(SOL_ERDA_SELECTOR, 3);
@@ -238,7 +237,7 @@ public class ItemDialogScriptRunTest {
                 hex(sent.get(sent.size() - 1)));
     }
 
-    /** 12:23:45.028-12:23:52.055: a misspelt word keeps the coupon. */
+    /** A misspelt word keeps the coupon. */
     @Test
     public void solErdaMisspeltKeepsTheCoupon() throws InterruptedException {
         Char chr = holding(SOL_ERDA_SELECTOR, 5);

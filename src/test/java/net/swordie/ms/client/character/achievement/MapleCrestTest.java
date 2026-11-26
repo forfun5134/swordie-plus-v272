@@ -19,7 +19,7 @@ public class MapleCrestTest {
     private static final byte OWNED = 1, SHOWN = 2;
     private static final int UNRANKED = -1;
 
-    /** gms-1111-v272-lethe-friend 1927 Channel 1 19:27:45.594, SET_FIELD character data: the insignia block */
+    /** SET_FIELD character data: the insignia block */
     private static final String GMS_INSIGNIAS = "02000000"
             + "01000000" + "02" + "10094D178A67D501"
             + "02000000" + "01" + "80875402" + "8E76DC01";

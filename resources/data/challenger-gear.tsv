@@ -1,7 +1,5 @@
 # Challenger World gear from the Event List's "A Gift for the Future" (14/3, script Quanah_ItemBurningStep2, Althea
-# 9201880), once per account, as GMS v272 gave it to a Lethe (gms-1113-v272-lethe-skip-arcane 2046 Channel 1 (2)
-# 20:47:37-20:47:46, gms-1111-v272-1111-night 2356 Channel 1 00:26:00-00:26:05, gms-1111-v272-lethe-friend 1928
-# Channel 1 19:56:40-19:56:49). Rows in the order the items are added; batch 1 comes before record 600983 ib2=1, batch 2
+# 9201880), once per account, as GMS v272 gave it to a Lethe. Rows in the order the items are added; batch 1 comes before record 600983 ib2=1, batch 2
 # after it. items: the ids of one piece (the first the class can use), set:<Etc SetItemInfo id> (the class's weapon of
 # the set), sets:<ids> (the first of those sets with a weapon the class can use: the Challenger weapon sets 1015
 # Warrior .. 1019 Pirate) or name:<prefix> (the class's secondary of that name). potential: the Unique lines, stat = the

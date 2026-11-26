@@ -23,7 +23,7 @@ import static org.mockito.Mockito.*;
 
 /**
  * In 1595: the client sends the object id of the boss it shows (4 bytes); GMS answers the sender with the MobHPTag field
- * effect and MOB_HP_INDICATOR of that mob (gms-1111-v272-lethe-friend 2026-11-11 2016 Channel 1.txt 20:28:24.248: 3E 69 40 00,
+ * effect and MOB_HP_INDICATOR of that mob (3E 69 40 00,
  * then FIELD_EFFECT MobHPTag and MOB_HP_INDICATOR 3E 69 40 00 60 00 00 00 00 00 36 ms later).
  */
 public class MobHpDisplayRequestTest {

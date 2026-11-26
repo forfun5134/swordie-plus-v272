@@ -147,6 +147,8 @@ public class QuestConstants {
 
     public static final int MEDAL_REISSUE_QUEST = 29949;
     public static final int CASH_SHOP_TUTORIAL = 61646;
+    /** Cash outfit presets: preset0-2 (page order), applied_new, preset_new, click, preset (the applied page). */
+    public static final int CASH_OUTFIT_PRESETS = 27043;
 
     // Voyage
     public static final int VOYAGE_PRE_QUEST = 17614;
@@ -185,7 +187,7 @@ public class QuestConstants {
     public static final int ACTIVE_TITLE_QUEST_ID = 9_999_999;
     /** The worn title's item id, as GMS keeps it; the client re-applies it from this record on field entry (0x1453ae050). */
     public static final int ACTIVE_TITLE_RECORD = 7290;
-    public static final int CUSTOM_TITLE_QUEST_ID = 65503; // Look=3700625;expire=2021/10/14 11:29:00:000;Stat=3700625;date=2021/10/14 02:39:17:855;Title=MVP Red
+    public static final int CUSTOM_TITLE_QUEST_ID = 65503; // Look=3700625;expire=:000;Stat=3700625;date=:855;Title=MVP Red
 
     // Boss prequests
     // TODO: Lotus/Damien quests

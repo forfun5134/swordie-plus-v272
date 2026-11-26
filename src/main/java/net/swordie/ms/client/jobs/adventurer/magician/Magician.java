@@ -276,7 +276,7 @@ public class Magician extends Beginner {
 
     /**
      * The stack number on the buff icon: the client draws Infinity's n on Arcane Overdrive's icons (272 0x144696db0,
-     * set from the Infinity stat by 0x141350710). No GMS log has the cast, so the stat is inferred from the client.
+     * set from the Infinity stat by 0x141350710). The cast is not known on GMS, so the stat is inferred from the client.
      */
     private static long putOverdriveStacks(TemporaryStatManager tsm, int skillId, int stacks, int time) {
         Option o = new Option(stacks, skillId, time);

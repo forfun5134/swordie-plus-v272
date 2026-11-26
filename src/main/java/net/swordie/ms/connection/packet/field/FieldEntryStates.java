@@ -28,7 +28,7 @@ public final class FieldEntryStates {
 
     private static final Supplier<Set<Integer>> RELAY_BLOCKED_FIELDS = DataTable.cached("maple-relay-blocked-272",
             t -> t.rows().stream().map(r -> r.i("field")).collect(Collectors.toUnmodifiableSet()));
-    /** GMS sends MAPLE_RELAY_BLOCK_FIELD twice after the SET_FIELD of every field change (867 of 867 in the v272 logs). */
+    /** GMS sends MAPLE_RELAY_BLOCK_FIELD twice after the SET_FIELD of every field change (867 on GMS v272). */
     private static final int RELAY_BLOCK_REPEATS = 2;
 
     private static final Supplier<int[]> KEPT_BUFF_SKILLS = DataTable.cached("kept-buff-skills",
@@ -99,7 +99,7 @@ public final class FieldEntryStates {
         }
     }
 
-    /** GMS resets these two on every field change, held or not, right before UNK_LOCAL_INT_1486 and SET_FIELD (370 of 370 in the v272 logs). */
+    /** GMS resets these two on every field change, held or not, right before UNK_LOCAL_INT_1486 and SET_FIELD (370 on GMS v272). */
     private static final CharacterTemporaryStat[] FIELD_CHANGE_RESETS = {
             CharacterTemporaryStat.IncMobRateDummy, CharacterTemporaryStat.MobZoneState};
 

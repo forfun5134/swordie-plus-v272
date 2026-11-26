@@ -16,9 +16,9 @@ import java.util.HexFormat;
 import static org.junit.Assert.*;
 
 /**
- * Four v272 client requests that the v272 logs show with no reply tied to them (271.5 numbers in brackets):
- * the handler only discards them. The bytes are first samples from gms-1121-friend-classes (272.3) and
- * gms-1111-v272-1111-night / gms-1112-v272-friend1112 (272.1/272.2, same sizes).
+ * Four v272 client requests that GMS v272 show with no reply tied to them (271.5 numbers in brackets):
+ * the handler only discards them. The bytes are first samples from (272.3) and
+ * / (272.1/272.2, same sizes).
  */
 public class BossClientRequestSinkTest {
 
@@ -36,25 +36,25 @@ public class BossClientRequestSinkTest {
         method.invoke(null, null, packet);
     }
 
-    /** [1729] 0x06E4 from the field entry: int type 1, gms-1111-v272-1111-night 2356 Channel 1.txt 00:27:34.739 (4 bytes) */
+    /** [1729] 0x06E4 from the field entry: int type 1, (4 bytes) */
     @Test
     public void fieldEnterStateReport() throws Exception {
         check(InHeader.FIELD_ENTER_STATE_REPORT, 1764, "01000000");
     }
 
-    /** [1115] 0x0470: char id + -1, Ren 272.3 Chosen Seren Attempt.txt 21:09:38.954 (8 bytes) */
+    /** [1115] 0x0470: char id + -1, (8 bytes) */
     @Test
     public void userStateRefreshRequest() throws Exception {
         check(InHeader.USER_STATE_REFRESH_REQUEST, 1136, "FED29A09FFFFFFFF");
     }
 
-    /** [1354] 0x056D: mob object id, Ren 272.3 Chosen Seren Attempt.txt 21:20:04.069 (4 bytes) */
+    /** [1354] 0x056D: mob object id, (4 bytes) */
     @Test
     public void mobStatusExpiryRequest() throws Exception {
         check(InHeader.MOB_STATUS_EXPIRY_REQUEST, 1389, "803DA900");
     }
 
-    /** [1744] 0x06F4 (empty, erellight 272.3 bosses remote char info.txt 20:53:15.315) is the boss intro Skip button. */
+    /** [1744] 0x06F4 (empty, erellight 272.3 bosses remote) is the boss intro Skip button. */
     @Test
     public void bossIntroSkipRequest() throws Exception {
         assertEquals(InHeader.BOSS_INTRO_SKIP_REQUEST, InHeader.getInHeaderByOp((short) 1780));
@@ -64,7 +64,7 @@ public class BossClientRequestSinkTest {
         assertEquals(InHeader.BOSS_INTRO_SKIP_REQUEST, handler.getAnnotation(Handler.class).op());
     }
 
-    /** [1064] 0x043C: the 4 byte form, Ren 272.3 Chosen Seren Attempt.txt 21:09:11.474 */
+    /** [1064] 0x043C: the 4 byte form. */
     @Test
     public void clientItemListStateReport() throws Exception {
         check(InHeader.CLIENT_ITEM_LIST_STATE_REPORT_1084, 1084, "03000000");

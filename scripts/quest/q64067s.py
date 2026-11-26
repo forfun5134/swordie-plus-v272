@@ -46,4 +46,4 @@ sm.sendSay("#face1#I was told that the leatty gather on the snowfield near the r
 sm.startQuest(parentID)
 sm.sendDelay(2000)
 sm.lockInGameUI(False, True)
-sm.warp(867201180)
+# the Abrup Basin map 867201180 is not in the v272 data, so there is no map to go on to

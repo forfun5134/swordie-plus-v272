@@ -158,7 +158,7 @@ public final class BuffedChannels {
         return Math.max(1, expMultiplier);
     }
 
-    /** @return a world's buffed channels, e.g. "Channel 3", "Channels 2 and 3", "Every channel" */
+    /** @return a world's buffed channels, e.g., "Channels 2 and 3", "Every channel" */
     public static String channelsText(World world) {
         List<Integer> ids = getChannelIds(world);
         if (ids.size() >= channelCount(world)) {

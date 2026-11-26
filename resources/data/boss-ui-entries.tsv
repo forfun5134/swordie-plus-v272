@@ -1,55 +1,55 @@
 # What the boss window's Enter button does for a boss (BossParty.img order) and difficulty: the map entered, the fight
 # clock (s) and death count, the entry limit, the item that calls the boss, the NPC and name in the missing-item
 # notice, that notice's id, the activity points the entry gives (empty: none known) and the map the clock's end returns
-# to (empty: the instance's own), the notice's wording (BossUiEntry.NoticeText, empty: MATERIAL), and, for a waiting room that doesn't name its fight in boss-waiting-rooms.tsv, the fight map and fight clock the instance carries (a fight clock alone: the one the waiting room shows on entry). room_clocks: the GMS v272 log of a boss window entry into this waiting room; set, the entry sends GMS's waiting-room clocks (BossUiEntry.enterWaitingRoom), empty: one clock at the given length. An empty cooldown or death count: the entry sets none. Level comes from BossParty.img.
+# to (empty: the instance's own), the notice's wording (BossUiEntry.NoticeText, empty: MATERIAL), and, for a waiting room that doesn't name its fight in boss-waiting-rooms.tsv, the fight map and fight clock the instance carries (a fight clock alone: the one the waiting room shows on entry). room_clocks: GMS v272 of a boss window entry into this waiting room; set, the entry sends GMS's waiting-room clocks (BossUiEntry.enterWaitingRoom), empty: one clock at the given length. An empty cooldown or death count: the entry sets none. Level comes from BossParty.img.
 boss	difficulty	field	clock	deaths	cooldown	item	npc	name	notice	ap	exit	text	fight	fight_clock	note	record	record_value	property	property_value	max_party	room_clocks
 1	0	280030200	1200	50	ZakumEasy	4001796	2030008	Zakum	14	1722					Easy altar; points from a level 60 entry
 1	1	280030100	1800	5	Zakum	4001017	2030008	Zakum	14			ITEM			Normal altar
-1	3	211042500	600	5	ZakumHard	4001017	2030008	Zakum	14			ITEM			Chaos waiting room, Adobis starts the fight (boss-waiting-rooms.tsv)						2016 Channel 1 20:25:47.778; 1355 Channel 1 15:13:17.974
+1	3	211042500	600	5	ZakumHard	4001017	2030008	Zakum	14			ITEM			Chaos waiting room, Adobis starts the fight (boss-waiting-rooms.tsv)						GMS v272
 0	0	105100400	1200					Balrog			105100100				Easy tomb; no death count, cooldown or points in the entry
 2	0	240060002	1800	10	HorntailEasy			Horntail							Easy cave
 2	1	240060000	1800	5	Horntail			Horntail							Normal cave
 2	3	240060001	1800	5	HorntailHard			Horntail							GMS window entry; item, notice and points unknown
 3	1	262030300	1800		Hilla			Hilla							GMS window entry; item, notice and points unknown
-3	2	262031300	1800	15	HillaHard			Hilla							GMS v272: Enter goes straight to the fight, 1800 s, 15 deaths (2356 Channel 1 00:28:46.186, 2016 Channel 1 20:26:42.512, 1355 Channel 1 15:18:19.795); HardHillaInstanceHelper
+3	2	262031300	1800	15	HillaHard			Hilla							GMS v272: Enter goes straight to the fight, 1800 s, 15 deaths; HardHillaInstanceHelper
 4	1	105200210	900	5	Pierre			Pierre							GMS window entry; item, notice and points unknown
 4	3	105201100	1200	5	PierreHard			Pierre							GMS window entry; item, notice and points unknown
 5	1	105200110	480	5	VonBon			Von Bon							GMS window entry; item, notice and points unknown
-5	3	105201000	600	5	VonBonHard			Von Bon						600	GMS window entry; waiting room 600, fight 600 (4.txt 17:35:41.157, 17:35:44.805); item, notice and points unknown						4.txt 17:35:41.157
+5	3	105201000	600	5	VonBonHard			Von Bon						600	GMS window entry; waiting room 600, fight 600; item, notice and points unknown						GMS v272
 6	1	105200310	900	5	Queen			Crimson Queen							GMS window entry; item, notice and points unknown
 6	3	105201200	1200	5	QueenHard			Crimson Queen							GMS window entry; item, notice and points unknown
 7	1	105200410	900	5	Vellum			Vellum							GMS window entry; item, notice and points unknown
-7	3	105201300	600	5	VellumHard			Vellum							GMS window entry; item, notice and points unknown; waiting room 600 (4.txt 17:37:08.256)						4.txt 17:37:08.256
+7	3	105201300	600	5	VellumHard			Vellum							GMS window entry; item, notice and points unknown; waiting room 600						GMS v272
 8	0	211070300	1800	5	VonLeonEasy			Von Leon							GMS window entry; item, notice and points unknown
 8	1	211070500	1800	5	VonLeon			Von Leon							GMS window entry; item, notice and points unknown					
 8	2	211070400	1800	5	VonLeonHard			Von Leon							GMS window entry; item, notice and points unknown
 9	0	272020210	1800	5	ArkariumEasy			Arkarium							GMS window entry; item, notice and points unknown
 9	1	272020200	1800	5	Arkarium			Arkarium							GMS window entry; item, notice and points unknown
-10	1	401060200	1800	10	Magnus			Magnus							GMS v272: Enter goes straight to the fight, 1800 s, 10 deaths (2356 Channel 1 00:27:32.819); magnus_summon_N
-10	2	401060400	600	15	MagnusHard			Magnus					401060100	1800	Waiting room; the instance carries the fight map and its clock						4.txt 17:42:39.106
+10	1	401060200	1800	10	Magnus			Magnus							GMS v272: Enter goes straight to the fight, 1800 s, 10 deaths; magnus_summon_N
+10	2	401060400	600	15	MagnusHard			Magnus					401060100	1800	Waiting room; the instance carries the fight map and its clock						GMS v272
 10	0	401060400	600	5	MagnusEasy			Magnus					401060300	1800	Waiting room; the instance carries the fight map and its clock
 11	1	270050100	1800	5	PinkBean			Pink Bean			270050000				Normal altar; the way out returns to the entrance
-11	3	270051100	1800	5	PinkBeanHard			Pink Bean			270050000				GMS v272: Enter goes straight to the fight, 1800 s, 5 deaths, Kirston starts it (a GMS v272 log 15:19:38.342, lands in the fight with the PinkBeenHard mobs; 15:20:10.546)
-12	1	271040100	1800	5	Cygnus			Cygnus			271040000				GMS v272: Enter goes straight to the fight, 1800 s, 5 deaths (2356 Channel 1 00:40:48.458); cygnus_Summon
-13	1	350069600	600	5	Lotus			Lotus							Normal waiting room (boss-waiting-rooms.tsv)						Erel Light 18:53:13.477
-13	2	350069700	600	5	LotusHard			Lotus							Hard waiting room (boss-waiting-rooms.tsv)						Erel Light 18:54:17.588
-13	4	350069800	600	5	LotusExtreme			Lotus							Extreme waiting room (boss-waiting-rooms.tsv); GMS: room 350069800, 600 s, fight 1800 s, 5 deaths (Erel Light Bossing and Skills 13:58:30-13:58:37); 2 members at most (BossParty.img 13, child 2 = difficulty 4: maxMemberCount 2)					2
-15	1	350160500	600	10	Damien			Damien							Normal waiting room (boss-waiting-rooms.tsv)						Quanah World Bosses 22:24:53.335
-15	2	350160600	600	10	DamienHard			Damien							Hard waiting room (boss-waiting-rooms.tsv)						Erel Light 18:58:07.837
+11	3	270051100	1800	5	PinkBeanHard			Pink Bean			270050000				GMS v272: Enter goes straight to the fight, 1800 s, 5 deaths, Kirston starts it (a GMS v272, lands in the fight with the PinkBeenHard mobs)
+12	1	271040100	1800	5	Cygnus			Cygnus			271040000				GMS v272: Enter goes straight to the fight, 1800 s, 5 deaths; cygnus_Summon
+13	1	350069600	600	5	Lotus			Lotus							Normal waiting room (boss-waiting-rooms.tsv)						GMS v272
+13	2	350069700	600	5	LotusHard			Lotus							Hard waiting room (boss-waiting-rooms.tsv)						GMS v272
+13	4	350069800	600	5	LotusExtreme			Lotus							Extreme waiting room (boss-waiting-rooms.tsv); GMS: room 350069800, 600 s, fight 1800 s, 5 deaths; 2 members at most (BossParty.img 13, child 2 = difficulty 4: maxMemberCount 2)					2
+15	1	350160500	600	10	Damien			Damien							Normal waiting room (boss-waiting-rooms.tsv)						GMS v272
+15	2	350160600	600	10	DamienHard			Damien							Hard waiting room (boss-waiting-rooms.tsv)						GMS v272
 17	2	807300210	3600	5	RanmaruHard			Ranmaru							GMS window entry; item, notice and points unknown	501940	RANMARU_check=clear
 18	1	811002000	600	5				Princess No							Normal waiting room, Ayame inside starts the fight
 19	0	450020000	600	10	LucidEasy			Lucid							Easy waiting room, the Protective Mask inside starts the fight (boss-waiting-rooms.tsv)
 19	1	450020100	600	10	Lucid			Lucid							Normal waiting room (boss-waiting-rooms.tsv)
 19	2	450020200	600	10	LucidHard			Lucid							Hard waiting room (boss-waiting-rooms.tsv); room, clock and deaths as the earlier entry, no GMS Hard entry seen
-21	1	221030910	1800	5	OmniCln			OMNI-CLN			221030900				GMS v272: 221030910, 1800 s, 5 deaths (2356 Channel 1 00:35:44.376, 2016 Channel 1 20:27:20.869); Fenter_221030910 spawns OMNI-CLN
+21	1	221030910	1800	5	OmniCln			OMNI-CLN			221030900				GMS v272: 221030910, 1800 s, 5 deaths; Fenter_221030910 spawns OMNI-CLN
 22	0	220080100	1200	50	PapulatusEasy			Papulatus							Easy clocktower
-22	1	220080200	1800	5	Papulatus	4031179	2041021	Papulatus	14			MATERIALS			GMS window entry; item and notice from the v272 log, points unknown
-22	3	220080400	600	5	PapulatusHard	4031179	2041021	Papulatus	14		220080000	MATERIALS			GMS window entry; item, notice and points unknown						4.txt 17:44:34.577
+22	1	220080200	1800	5	Papulatus	4031179	2041021	Papulatus	14			MATERIALS			GMS window entry; item and notice from GMS v272, points unknown
+22	3	220080400	600	5	PapulatusHard	4031179	2041021	Papulatus	14		220080000	MATERIALS			GMS window entry; item, notice and points unknown						GMS v272
 23	0	450020300	600	10	WillEasy			Will							Easy waiting room (boss-waiting-rooms.tsv)
 23	1	450020400	600	10	Will			Will							Normal waiting room (boss-waiting-rooms.tsv); room, clock and deaths as the earlier entry, no GMS Normal entry seen
 23	2	450020500	600	10	WillHard			Will							Hard waiting room (boss-waiting-rooms.tsv); room, clock and deaths as the earlier entry, no GMS Hard entry seen
-24	1	450020800	1800	5	VerusHilla			Verus Hilla							GMS window entry (271 Akechi Normal 17:55:28.313: 450020800, 1800 s, 5 deaths); waiting room in boss-waiting-rooms.tsv; item, notice and points unknown
-24	2	450020900	1800	5	VerusHillaHard			Verus Hilla							GMS window entry (First Adversary Easy 21:49:09.982: copy 450020903 of this waiting room, 1800 s, 5 deaths); waiting room in boss-waiting-rooms.tsv; hardMode marks the Hard fight for JinHillah_onFirstUserEnterpre; max_party 6 = a full party: BossParty.img node 24 has no maxMemberCount; item, notice and points unknown			hardMode	1	6
+24	1	450020800	1800	5	VerusHilla			Verus Hilla							GMS window entry (450020800, 1800 s, 5 deaths); waiting room in boss-waiting-rooms.tsv; item, notice and points unknown
+24	2	450020900	1800	5	VerusHillaHard			Verus Hilla							GMS window entry (copy 450020903 of this waiting room, 1800 s, 5 deaths); waiting room in boss-waiting-rooms.tsv; hardMode marks the Hard fight for JinHillah_onFirstUserEnterpre; max_party 6 = a full party: BossParty.img node 24 has no maxMemberCount; item, notice and points unknown			hardMode	1	6
 26	1	450020600	1800	5	Gloom			Gloom							GMS window entry; item, notice and points unknown
 26	3	450020700	1800	5	GloomHard			Gloom							GMS window entry; item, notice and points unknown; the GMS map was an instance copy (id + 1) of this waiting room, which v272 Map.wz has no map for
 27	1	450021000	1800	5	Darknell			Darknell							GMS window entry; item, notice and points unknown
@@ -57,20 +57,20 @@ boss	difficulty	field	clock	deaths	cooldown	item	npc	name	notice	ap	exit	text	fi
 28	2	410030100	600	8	SerenHard			Seren			410000670				GMS window entry; item, notice and points unknown; the GMS map was an instance copy (id + 1) of this waiting room, which v272 Map.wz has no map for; clock and return map as the NPC path (seren_enter.py: 600 s, SEREN_ENTRANCE 410000670)
 29	1	160080000	600	5	GuardianAngelSlime			Guardian Angel Slime			160000000				Normal waiting room, the Mysterious Statue inside starts the fight
 29	3	160080100	600	5	GuardianAngelSlimeChaos			Guardian Angel Slime			160000000				Chaos waiting room, the Mysterious Statue inside starts the fight
-31	0	410030700	600		Kaling			Kaling			410007025				GMS v272: 410030700, 600 s, no death count (272 End Bosses 18:38:47.914, practice); boss-waiting-rooms.tsv; max_party 6 = a full party: BossParty.img node 31 (children 0-3, difficulty 0/1/2/4) has no maxMemberCount			kalingMode	0	6	272 End Bosses 18:38:47.914
-31	1	410030800	600		Kaling			Kaling			410007025				Map.wz Four Seasons Pavilion <Normal> waiting room, as karing_enterGate.py; no GMS log; boss-waiting-rooms.tsv; max_party 6 = a full party: BossParty.img node 31 (children 0-3, difficulty 0/1/2/4) has no maxMemberCount			kalingMode	1	6
-31	2	410030900	600		Kaling			Kaling			410007025				Map.wz Four Seasons Pavilion <Hard> waiting room, as karing_enterGate.py; no GMS log; boss-waiting-rooms.tsv; max_party 6 = a full party: BossParty.img node 31 (children 0-3, difficulty 0/1/2/4) has no maxMemberCount			kalingMode	2	6
-31	4	410031000	600		Kaling			Kaling			410007025				Map.wz Four Seasons Pavilion <Extreme> waiting room, as karing_enterGate.py; no GMS log; boss-waiting-rooms.tsv; max_party 6 = a full party: BossParty.img node 31 (children 0-3, difficulty 0/1/2/4) has no maxMemberCount			kalingMode	3	6
-107	1	874006000	600	5	Akechi			Akechi Mitsuhide			874004000				Normal waiting room, Akechi Mitsuhide inside starts the fight (boss-waiting-rooms.tsv); out to the Ritual Altar, the fight maps' forced return, as the GMS exit portal (Akechi and Princess No 21:23:59.845)
-33	1	410031100	600		Limbo			Limbo			410007601				Normal waiting room, the Gate inside starts the fight (boss-waiting-rooms.tsv)			limboMode	0	3	272 End Bosses 18:43:49.442
+31	0	410030700	600		Kaling			Kaling			410007025				GMS v272: 410030700, 600 s, no death count (practice); boss-waiting-rooms.tsv; max_party 6 = a full party: BossParty.img node 31 (children 0-3, difficulty 0/1/2/4) has no maxMemberCount			kalingMode	0	6	GMS v272
+31	1	410030800	600		Kaling			Kaling			410007025				Map.wz Four Seasons Pavilion <Normal> waiting room, as karing_enterGate.py; no GMS; boss-waiting-rooms.tsv; max_party 6 = a full party: BossParty.img node 31 (children 0-3, difficulty 0/1/2/4) has no maxMemberCount			kalingMode	1	6
+31	2	410030900	600		Kaling			Kaling			410007025				Map.wz Four Seasons Pavilion <Hard> waiting room, as karing_enterGate.py; no GMS; boss-waiting-rooms.tsv; max_party 6 = a full party: BossParty.img node 31 (children 0-3, difficulty 0/1/2/4) has no maxMemberCount			kalingMode	2	6
+31	4	410031000	600		Kaling			Kaling			410007025				Map.wz Four Seasons Pavilion <Extreme> waiting room, as karing_enterGate.py; no GMS; boss-waiting-rooms.tsv; max_party 6 = a full party: BossParty.img node 31 (children 0-3, difficulty 0/1/2/4) has no maxMemberCount			kalingMode	3	6
+107	1	874006000	600	5	Akechi			Akechi Mitsuhide			874004000				Normal waiting room, Akechi Mitsuhide inside starts the fight (boss-waiting-rooms.tsv); out to the Ritual Altar, the fight maps' forced return, as the GMS exit portal (Akechi and)
+33	1	410031100	600		Limbo			Limbo			410007601				Normal waiting room, the Gate inside starts the fight (boss-waiting-rooms.tsv)			limboMode	0	3	GMS v272
 33	2	410031200	600		Limbo			Limbo			410007601				Hard waiting room			limboMode	1	3
-34	1	410031300	600		Baldrix			Baldrix			410013608				Normal waiting room			baldrixMode	0	3	272 End Bosses 18:48:02.441
+34	1	410031300	600		Baldrix			Baldrix			410013608				Normal waiting room			baldrixMode	0	3	GMS v272
 34	2	410031400	600		Baldrix			Baldrix			410013608				Hard waiting room			baldrixMode	1	3
-35	0	410031500	600		FirstAdversary			First Adversary			410007019				GMS v272: 410031500, 600 s (272 End Bosses 18:36:06.526, practice); GMS also sends a death count of 1000, the helper keeps the Will itself; boss-waiting-rooms.tsv			adversaryMode	0	3	272 End Bosses 18:36:06.526
-35	1	410031600	600		FirstAdversary			First Adversary			410007019				Map.wz From Whence Will Flows <Normal> waiting room, as adversary_enter.py; no GMS log; boss-waiting-rooms.tsv			adversaryMode	1	3
-35	2	410031700	600		FirstAdversary			First Adversary			410007019				Map.wz From Whence Will Flows <Hard> waiting room, as adversary_enter.py; no GMS log; boss-waiting-rooms.tsv			adversaryMode	2	3
-35	4	410031800	600		FirstAdversary			First Adversary			410007019				Map.wz From Whence Will Flows <Extreme> waiting room, as adversary_enter.py; no GMS log; boss-waiting-rooms.tsv			adversaryMode	3	3
-37	1	410031900	600	5	MaleficStar			Malefic Star			410007670				Normal waiting room			maleficMode	0	3	272 End Bosses 18:40:09.537
+35	0	410031500	600		FirstAdversary			First Adversary			410007019				GMS v272: 410031500, 600 s (practice); GMS also sends a death count of 1000, the helper keeps the Will itself; boss-waiting-rooms.tsv			adversaryMode	0	3	GMS v272
+35	1	410031600	600		FirstAdversary			First Adversary			410007019				Map.wz From Whence Will Flows <Normal> waiting room, as adversary_enter.py; no GMS; boss-waiting-rooms.tsv			adversaryMode	1	3
+35	2	410031700	600		FirstAdversary			First Adversary			410007019				Map.wz From Whence Will Flows <Hard> waiting room, as adversary_enter.py; no GMS; boss-waiting-rooms.tsv			adversaryMode	2	3
+35	4	410031800	600		FirstAdversary			First Adversary			410007019				Map.wz From Whence Will Flows <Extreme> waiting room, as adversary_enter.py; no GMS; boss-waiting-rooms.tsv			adversaryMode	3	3
+37	1	410031900	600	5	MaleficStar			Malefic Star			410007670				Normal waiting room			maleficMode	0	3	GMS v272
 37	2	410032000	600	5	MaleficStar			Malefic Star			410007670				Hard waiting room			maleficMode	1	3
 25	2	450021200	600	12	BlackMage			Black Mage			450012500				Hard waiting room					
 25	4	450021300	600	12	BlackMage			Black Mage			450012500				Extreme waiting room					

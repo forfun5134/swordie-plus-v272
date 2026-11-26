@@ -3913,7 +3913,7 @@ public class Char {
                     gainLevel(stats, false);
                     level++;
                 }
-                // GMS v272 shows the level-up to the others only (no local effect in the 272 logs)
+                // GMS v272 shows the level-up to the others only (no local effect on GMS)
                 getField().broadcastPacket(UserRemote.effect(getId(), Effect.levelUpEffect()), this);
                 heal(getMaxHP(), false, false, 0, stats);
                 healMP(getMaxMP(), 0, stats);

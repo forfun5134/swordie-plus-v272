@@ -115,14 +115,14 @@ public class ErdaSpectrumInstanceHelper extends ArcaneInstanceHelper {
     /** 450001400 extinctMO/hockeyPuck/puckTime: how long the collector stays red / blue and purple (v265 data) */
     static final int PUCK_TIME_MS = 5000, SPECIAL_PUCK_TIME_MS = 2500;
     /**
-     * The colours after the first drain tick, in the GMS log's order (it starts red, the gauge's 0, for one tick, then
+     * The colours after the first drain tick, in GMS's order (it starts red, the gauge's 0, for one tick, then
      * purple, blue, purple, red, ... in both runs).
      */
     static final CollectorColour[] COLOUR_CYCLE = {CollectorColour.Purple, CollectorColour.Blue, CollectorColour.Purple,
             CollectorColour.Red};
     /** GMS makes one gimmick every 10 to 11 s, both phases: an erdaLoss while the collector is on, else an erdaGain */
     static final int GIMMICK_EVERY_MS = 10_000;
-    /** the GMS log's FIELD_GIMMICK_CREATE values: duration, then the rect around (x, y) */
+    /** GMS's FIELD_GIMMICK_CREATE values: duration, then the rect around (x, y) */
     static final int LOSS_MS = 3000, LOSS_LEFT = -120, LOSS_TOP = -154, LOSS_RIGHT = 120, LOSS_BOTTOM = 5;
     static final int GAIN_MS = 2500, GAIN_LEFT = -120, GAIN_TOP = -128, GAIN_RIGHT = 120, GAIN_BOTTOM = 5;
     /** where GMS puts them: 450001400 x -282 + 300 k on the y 47 floor, 450001500 x -674 + 90 k on either floor */

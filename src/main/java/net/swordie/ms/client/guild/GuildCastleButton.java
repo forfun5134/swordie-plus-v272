@@ -10,8 +10,8 @@ import net.swordie.ms.scripts.ScriptType;
  * The guild window's Go to Guild Castle button. The client calls RPC 57 with an int 0 on the player's own
  * AUserController (USER_ACTOR_RPC 09 xx 0A00 &lt;object&gt; 3900 00000000), so the button does nothing until that
  * controller came in a SET_FIELD. GMS answers a guild master with the Maple Administrator's Guild Castle offer
- * (1109 ren-guildcastle 22:07:22.385, script q66651s) and anyone else with quest-ex 66704 "" and the "has not yet
- * activated the Guild Castle" line (1111-night 2234 Channel 1.txt 23:52:17.004), both from q66651s here.
+ * (script q66651s) and anyone else with quest-ex 66704 "" and the "has not yet
+ * activated the Guild Castle" line, both from q66651s here.
  */
 public final class GuildCastleButton {
 

@@ -919,7 +919,7 @@ public class MobTemporaryStat {
 	/**
 	 * One of the nine skills whose String.wz text promises it makes any mob resist stuns and binds for 90 s. Any other
 	 * stun or freeze does that only to a boss, for 60 s: GMS stuns and freezes the same ordinary mob again within
-	 * seconds (Kaiser Skills, Angelic Buster and 42 other re-sets in the logs).
+	 * seconds (Kaiser Skills, Angelic Buster and 42 other re-sets on GMS).
 	 */
 	private void startStunResist(int skillId) {
 		long resist = SkillConstants.givesStunResist(skillId) ? BIND_RESIST

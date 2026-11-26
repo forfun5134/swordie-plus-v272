@@ -15,8 +15,7 @@ import static org.junit.Assert.assertTrue;
  * Maestra Fiametta's trade voyage window. The 272.3 client reads the voyage info on Out 734 (case 734 of
  * 0x145f15430 -> 0x145f90760): 1 type, then for 12 a success byte and the vessel (1 type, 4 level, 4 exp, 4 energy,
  * FILETIME) that the sailing window checks its energy against. We sent it as 627, a Zero/Angelic Buster handler, so the
- * window saw no energy and other servers' clients got a packet they did not expect. GMS sends the same body on 734
- * (2026-11-11 2229 Channel 1 22:29:39.620 and 11 more logs).
+ * window saw no energy and other servers' clients got a packet they did not expect. GMS sends the same body on 734.
  */
 public class VoyageInfoLayoutTest {
 

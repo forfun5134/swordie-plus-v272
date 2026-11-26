@@ -173,7 +173,7 @@ public class CharacterPotentialMan {
     }
 
     /**
-     * The first Inner Ability GMS gives (quest 12396, the same lines for every character in the v272 GMS logs):
+     * The first Inner Ability GMS gives (quest 12396, the same lines for every character on GMS v272):
      * All Stats +15 at Epic on line 1 and All Stats +5 at Rare on lines 2 and 3. Adds the missing lines one by one,
      * so the client gets one preset reset per line as in GMS.
      * @return true when a line was added

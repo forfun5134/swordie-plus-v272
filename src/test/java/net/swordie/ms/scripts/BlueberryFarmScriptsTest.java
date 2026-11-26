@@ -22,7 +22,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Miho at the Blueberry Farm (the pass: EventRewardItemScriptsRuntimeTest), run on a mocked script manager with GMS v272's dialog (Hayato ToO Quests Boss Kai.txt). */
+/** Miho at the Blueberry Farm (the pass: EventRewardItemScriptsRuntimeTest), run on a mocked script manager with GMS v272's dialog. */
 public class BlueberryFarmScriptsTest {
 
     static final int HENESYS = 100000000;

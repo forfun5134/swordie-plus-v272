@@ -1,7 +1,6 @@
 # Equips that come with equipment skills (the GL_JewelOption skill options of hologram-skills.tsv): Libae's Supercharged
-# hats, tops, pants, shoes, gloves and capes, the kinds the GMS v272 logs show with them (gms-1112-v272-friend1112c
-# Quanah World Start/Bosses 21:53-22:36, 23 drops: 8 with one option, 7 with two, 8 with three, options 1-13 each
-# seen, none twice on an item; their shoulders and weapons came with none). Unconfirmed odds: one log.
+# hats, tops, pants, shoes, gloves and capes, the kinds GMS v272 shows with them (23 drops: 8 with one option, 7 with two, 8 with three, options 1-13 each
+# seen, none twice on an item; their shoulders and weapons came with none). Unconfirmed odds: one sample.
 item	name
 1007353	Libae's Supercharged Hat (Warrior)
 1007354	Libae's Supercharged Hat (Bowman)

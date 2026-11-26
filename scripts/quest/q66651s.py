@@ -16,7 +16,7 @@ if guild is None:
     sm.dispose()
 sm.setSpeakerID(0)
 if not guild.isGuildMaster(chr):
-    # 1111-night 2234 Channel 1.txt 23:52:17.131: anyone else hears that the castle is not open yet
+    # Anyone else hears that the castle is not open yet
     sm.setSpeakerType(3)
     sm.setParam(CLOSED_BOX)
     sm.setColor(1)
@@ -24,7 +24,7 @@ if not guild.isGuildMaster(chr):
     sm.sendNext("Sorry, the <" + guild.getName() + "> guild has not yet activated the Guild Castle. Only the guild leader can do that.")
     sm.dispose()
 if sm.hasQuest(QUEST) or sm.hasQuestCompleted(QUEST):
-    # no GMS log of a master past the offer, and the castle itself is not built here
+    # a master past the offer is not known on GMS, and the castle itself is not built here
     chr.chatMessage("The Guild Castle isn't available on this server yet.")
     sm.dispose()
 

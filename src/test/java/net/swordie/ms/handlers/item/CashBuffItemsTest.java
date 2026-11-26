@@ -18,7 +18,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Cash items that give a buff (Item.wz info/stateChangeItem). No GMS log shows a use, so who gets it follows the
+ * Cash items that give a buff (Item.wz info/stateChangeItem). A use is not known on GMS, so who gets it follows the
  * String.wz text: the weather items give it to everyone in the map, 5880000 to the user alone.
  */
 public class CashBuffItemsTest {

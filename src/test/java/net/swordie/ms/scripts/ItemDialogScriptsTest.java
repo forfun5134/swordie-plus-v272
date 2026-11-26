@@ -13,8 +13,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * The Prototype Etherion, the Sol Erda selector, the Mysterious Star Speck Box and the mount coupons against GMS v272
- * (1118 use-items.txt and bags-use-open-transfer.txt): their dialog lines, speakers and limits, and the
+ * The Prototype Etherion, the Sol Erda selector, the Mysterious Star Speck Box and the mount coupons against GMS v272: their dialog lines, speakers and limits, and the
  * item taken only after the last answer, so a dialog closed early or a wrong word keeps it. Runs the scripts on the
  * flow stand-in (src/test/resources/flows/script_stand_in.py); a line of the client's answers starts with '>'.
  * Each line's head is speaker type, template, param, color, inner speaker.
@@ -85,7 +84,7 @@ public class ItemDialogScriptsTest {
     private static final int CHESTNUT_COUPON = 2437809;
     private static final int CHESTNUT_MOUNT = 80002367;
     private static final short LEVEL = 260;
-    // the Etherion record before the use (use-items.txt 12:23:02.326, the character's quest records at login)
+    // the Etherion record before the use (the character's quest records at login)
     private static final List<List<String>> ETHERION_RECORD = List.of(List.of("etr", "4"), List.of("totalEtr", "4"));
 
     private static List<String> use(int item, int held, int skill, List<List<Object>> answers) {
@@ -120,7 +119,7 @@ public class ItemDialogScriptsTest {
             + "#t2832400:##k x#b3#k?\\nYou'll get #b#eEtherion x3#n#k.\\n\\n#r* The first #t2832400# in your inventory "
             + "is used first, regardless of tradability.";
 
-    /** use-items.txt 12:23:31.637-12:23:34.017: all 3 at once, etr then totalEtr 4 -> 7, the Say, the -3 effect. */
+    /** All 3 at once, etr then totalEtr 4 -> 7, the Say, the -3 effect. */
     @Test
     public void etherionAllAtOnce() {
         List<String> sent = use(PROTOTYPE_ETHERION, 3, 0, List.of(List.of("number", 3), List.of("yesno", true)));
@@ -174,7 +173,7 @@ public class ItemDialogScriptsTest {
                 + "#b#fs18##e<Current Character> Lv. 260 #h0# #n#fs12##k\t\t1\t30";
     }
 
-    /** use-items.txt 12:23:45.028-12:23:52.055: a misspelt word ends it with the coupon kept. */
+    /** A misspelt word ends it with the coupon kept. */
     @Test
     public void solErdaMisspeltKeepsTheCoupon() {
         List<String> sent = use(SOL_ERDA_SELECTOR, 5, 0,
@@ -185,7 +184,7 @@ public class ItemDialogScriptsTest {
                 "say\t3\t0\t5\t0\t9010000\t00\t\\nYou need to enter it correctly to receive the item."), sent);
     }
 
-    /** 12:24:03.809-12:24:06.791: 3 coupons for 3 Sol Erda (7 days), the Say, then the coupons' and Sol Erda's effect. */
+    /** 3 coupons for 3 Sol Erda (7 days), the Say, then the coupons' and Sol Erda's effect. */
     @Test
     public void solErdaThreeAtOnce() {
         List<String> sent = use(SOL_ERDA_SELECTOR, 3, 0,
@@ -200,7 +199,7 @@ public class ItemDialogScriptsTest {
                         + "#fUI/UIWindow2.img/QuestIcon/4/0##b#e\\n#i2637338:# #t2637338:# x3#n#k"), sent);
     }
 
-    /** 12:23:59.244-12:24:02.351: one coupon for 30 Sol Erda Fragments, which never expire. */
+    /** One coupon for 30 Sol Erda Fragments, which never expire. */
     @Test
     public void solErdaFragments() {
         List<String> sent = use(SOL_ERDA_SELECTOR, 4, 0,
@@ -227,7 +226,7 @@ public class ItemDialogScriptsTest {
         assertTrue(sent.get(2), sent.get(2).endsWith("at once.\t300\t1\t300"));
     }
 
-    /** use-items.txt 12:24:18.551-12:24:19.972: 7 boxes, each taken then its specks, the Say, then 7 effects. */
+    /** 7 boxes, each taken then its specks, the Say, then 7 effects. */
     @Test
     public void starSpeckBoxesOpenedAtOnce() {
         List<String> sent = use(STAR_SPECK_BOX, 7, 0, List.of(List.of("number", 7)));
@@ -257,7 +256,7 @@ public class ItemDialogScriptsTest {
         assertEquals(List.of("unanswered\tnumber"), sent.subList(1, sent.size()));
     }
 
-    /** bags-use-open-transfer.txt 12:18:08.891-12:18:08.967: the coupon, the skill (level 1, master 0), the Say. */
+    /** The coupon, the skill (level 1, master 0), the Say. */
     @Test
     public void meowMeowMountCoupon() {
         List<String> sent = use(MEOW_MEOW_COUPON, 1, MEOW_MEOW_MOUNT, List.of());
@@ -266,7 +265,7 @@ public class ItemDialogScriptsTest {
                 "say\t3\t0\t4\t0\t9010000\t01\tYou learned the #b#s 80012717# #q80012717# #kskill!"), sent);
     }
 
-    /** 12:18:11.323-12:18:11.362: the Chestnut coupon (shared _mount_coupon.py) shows the same Say. */
+    /** The Chestnut coupon (shared _mount_coupon.py) shows the same Say. */
     @Test
     public void everyMountCouponShowsTheLearnedSay() {
         List<String> sent = use(CHESTNUT_COUPON, 1, CHESTNUT_MOUNT, List.of());
@@ -275,7 +274,7 @@ public class ItemDialogScriptsTest {
                 sent.get(sent.size() - 1));
     }
 
-    /** A coupon used as it is picked up gives the mount at once, with no Say to wait on (no GMS log of one). */
+    /** A coupon used as it is picked up gives the mount at once, with no Say to wait on (one is not known on GMS). */
     @Test
     public void aMountCouponPickedUpShowsNoSay() {
         List<String> sent = use(MEOW_MEOW_COUPON, 0, MEOW_MEOW_MOUNT, List.of(), ETHERION_RECORD, true);

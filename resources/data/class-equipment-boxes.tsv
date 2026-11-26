@@ -1,6 +1,6 @@
 # Boxes holding a weapon and an armor set for the opener's class (ClassEquipmentBoxes): the weapon is the first row the
 # class can use (EquipDropFilter), a weapon of the type it holds first; the armor is the first set it can wear whole.
-# 2435742 Lv. 30 Equipment Box (Tera Burning gift): GMS's contents are in no v272 log, so these are the Lv. 30 gear of
+# 2435742 Lv. 30 Equipment Box (Tera Burning gift): GMS's contents are in no GMS v272, so these are the Lv. 30 gear of
 # consume_2433956 (custom), with the classes it missed added from Character.wz (reqLevel 30, no info/only).
 box	part	items	note
 2435742	weapon	1302008	Gladius (one-handed sword)

@@ -21,10 +21,9 @@ import static org.junit.Assert.assertTrue;
 /**
  * The Hat's 3rd and 4th job missions for a character that already has that advancement, as GMS v272 runs them: the
  * dialog ends before "I'll pop you into the outside world now!", nobody is sent out, and the client completes the
- * mission at once (Quest.wz jobLevelDemand 3 and 4). 3rd job: gms-1111-v272-1111-night 2356 Channel 1 00:12:32.407-
- * 00:12:36.082 and gms-1111-v272-lethe-friend 1928 Channel 1 19:44:14.837-19:44:18.975; 4th job: 2356 Channel 1
- * 00:12:45.832-00:12:49.945, where Spiegelmann's notice shows before the completion (00:12:49.793). A character
- * without it is sent out (gms-1115-v272-bowmaster 1355 Channel 1 14:42:34.598 SET_FIELD 100000000).
+ * mission at once (Quest.wz jobLevelDemand 3 and 4). 3rd job: -
+ * and; 4th job: where Spiegelmann's notice shows before the completion. A character
+ * without it is sent out (SET_FIELD 100000000).
  */
 public class HyperBlinkJobMissionTest {
 

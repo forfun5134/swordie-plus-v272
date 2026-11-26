@@ -76,7 +76,7 @@ public class QuickStartOrderTest {
         assertEquals(1, sent.stream().filter(p -> p.getHeader() == OutHeader.QUICK_LOGIN.getValue()).count());
     }
 
-    /** lethe-skip-arcane 2055 Login 20:55:24.782: the menu's Log Out, back on the title after its relogin. */
+    /** The menu's Log Out, back on the title after its relogin. */
     private static final String LOG_OUT_WORLD_LIST_REQUEST =
             "34 00 00 00 00 00 00 00 89 BB C7 00 01 34 00 00 00 00 00 00 00 89 BB C7 00 FF FF FF FF";
     private static final String WORLD_INFO_REQUEST = "01";

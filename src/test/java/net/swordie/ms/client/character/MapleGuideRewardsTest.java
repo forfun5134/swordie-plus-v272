@@ -16,8 +16,7 @@ import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static org.junit.Assert.assertEquals;
 
 /**
- * The Maple Guide's level reward claims against GMS v272 (gms-1111-v272-lethe-friend 2016 Channel 1 20:24:08-20:24:26,
- * gms-1113-v272-lethe-skip-arcane 2022 Channel 1 20:43:10-20:43:28).
+ * The Maple Guide's level reward claims against GMS v272.
  */
 public class MapleGuideRewardsTest {
 
@@ -39,13 +38,13 @@ public class MapleGuideRewardsTest {
         assertEquals(List.of(), MapleGuideRewards.of(3));
     }
 
-    /** 20:24:08.990: the empty update GMS sends before the items. */
+    /** The empty update GMS sends before the items. */
     @Test
     public void theEmptyUpdate() {
         assertBytes("9600" + "00000000000000", WvsContext.inventoryOperation(false, false, new ArrayList<>()));
     }
 
-    /** 20:24:09.069: the system line of the Lv. 30 reward. */
+    /** The system line of the Lv. 30 reward. */
     @Test
     public void theDistributedLine() {
         String text = MapleGuideRewards.distributedLine(30);
@@ -53,7 +52,7 @@ public class MapleGuideRewardsTest {
         assertBytes("B500" + "0B" + "3700" + hex(text), WvsContext.message(MessagePacket.systemMessage(text)));
     }
 
-    /** 20:24:21.252: the Lv. 160 reward's two items in one gain effect, then the quest complete effect. */
+    /** The Lv. 160 reward's two items in one gain effect, then the quest complete effect. */
     @Test
     public void theEffects() {
         assertBytes("EF04" + "0802" + "1A2E280001000000" + "00" + "852E280001000000" + "00" + "FFFFFFFF",

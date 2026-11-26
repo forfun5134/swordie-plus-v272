@@ -97,31 +97,31 @@ public class QuestNavigationTargetTest {
         List<byte[]> packets = new ArrayList<>();
         Char chr = recording(packets);
 
-        // gms-1111-v272-1111-night 2229 Channel 1 22:33:01.111: no quest recorded yet, the map goes out alone first
+        // No quest recorded yet, the map goes out alone first
         ClientRecordHandler.navigateTo(chr, 301080002, 37215);
         assertEquals(List.of("targetMapID=301080002", "targetMapID=301080002;questID=37215"), sent(packets));
 
-        // 22:33:11.252: the recorded target again, no answer
+        // The recorded target again, no answer
         packets.clear();
         ClientRecordHandler.navigateTo(chr, 301080002, 37215);
         assertEquals(List.of(), sent(packets));
 
-        // 2234 Channel 1 22:37:14.373: only the map changed, one record
+        // Only the map changed, one record
         packets.clear();
         ClientRecordHandler.navigateTo(chr, 100010000, 37215);
         assertEquals(List.of("targetMapID=100010000;questID=37215"), sent(packets));
 
-        // 22:41:08.499 style: only the quest changed, one record
+        // style: only the quest changed, one record
         packets.clear();
         ClientRecordHandler.navigateTo(chr, 100010000, 37217);
         assertEquals(List.of("targetMapID=100010000;questID=37217"), sent(packets));
 
-        // 22:41:22.321: both changed, the recorded quest with the new map first
+        // Both changed, the recorded quest with the new map first
         packets.clear();
         ClientRecordHandler.navigateTo(chr, 100000201, 37218);
         assertEquals(List.of("targetMapID=100000201;questID=37217", "targetMapID=100000201;questID=37218"), sent(packets));
 
-        // 2356 Channel 1 00:04:25.181 and 00:07:19.596: quest 0 is recorded and carried like any other
+        // Quest 0 is recorded and carried like any other
         packets.clear();
         ClientRecordHandler.navigateTo(chr, 310000000, 0);
         ClientRecordHandler.navigateTo(chr, 240090300, 31335);

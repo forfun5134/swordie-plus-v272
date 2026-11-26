@@ -177,8 +177,13 @@ public class JobSkillCastPinTest {
     }
 
     static String useAll(Class<? extends Job> cls, boolean inOrder, Use use) throws Exception {
+        return useAll(cls, cls, inOrder, use);
+    }
+
+    /** As {@link #useAll(Class, boolean, Use)}, with the skill ids named by {@code idsFrom} (Job's shared skills). */
+    static String useAll(Class<? extends Job> cls, Class<?> idsFrom, boolean inOrder, Use use) throws Exception {
         TreeSet<Integer> ids = new TreeSet<>();
-        for (var f : cls.getDeclaredFields()) {
+        for (var f : idsFrom.getDeclaredFields()) {
             if (Modifier.isStatic(f.getModifiers()) && Modifier.isFinal(f.getModifiers()) && f.getType() == int.class) {
                 f.setAccessible(true);
                 int v = f.getInt(null);

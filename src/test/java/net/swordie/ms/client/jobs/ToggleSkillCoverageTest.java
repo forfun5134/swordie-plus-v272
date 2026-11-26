@@ -3,6 +3,7 @@ package net.swordie.ms.client.jobs;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.ToggleSkillMemory;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
+import net.swordie.ms.client.jobs.adventurer.warrior.Warrior;
 import net.swordie.ms.connection.InPacket;
 import org.junit.Test;
 import org.mockito.Mockito;
@@ -45,23 +46,25 @@ public class ToggleSkillCoverageTest {
     @Test
     public void everyKeptToggleIsOnUntilCastAgain() throws Exception {
         Set<Integer> toggles = new HashSet<>();
+        JobSkillCastPinTest.Use use = (job, chr, tsm, id, standIns) -> {
+            try {
+                job.handleSkill(chr, tsm, id, 1, new InPacket(new byte[0]), new SkillUseInfo());
+            } finally {
+                for (Invocation call : Mockito.mockingDetails(tsm).getInvocations()) {
+                    if (isToggleCall(call, id)) {
+                        toggles.add(id);
+                    }
+                }
+            }
+        };
         java.lang.reflect.Field classes = JobManager.class.getDeclaredField("jobClasses");
         classes.setAccessible(true);
         for (Class<?> cls : (Class<?>[]) classes.get(null)) {
             @SuppressWarnings("unchecked")
             Class<? extends Job> jobClass = (Class<? extends Job>) cls;
-            JobSkillCastPinTest.useAll(jobClass, true, (job, chr, tsm, id, standIns) -> {
-                try {
-                    job.handleSkill(chr, tsm, id, 1, new InPacket(new byte[0]), new SkillUseInfo());
-                } finally {
-                    for (Invocation call : Mockito.mockingDetails(tsm).getInvocations()) {
-                        if (isToggleCall(call, id)) {
-                            toggles.add(id);
-                        }
-                    }
-                }
-            });
+            JobSkillCastPinTest.useAll(jobClass, true, use);
         }
+        JobSkillCastPinTest.useAll(Warrior.class, Job.class, true, use);
         List<Integer> notToggles = new ArrayList<>();
         for (ToggleSkillMemory.Row row : ToggleSkillMemory.rows().values()) {
             if (row.store() == ToggleSkillMemory.Store.tsm && !toggles.contains(row.skill())) {

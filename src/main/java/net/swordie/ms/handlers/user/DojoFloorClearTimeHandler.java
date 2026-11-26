@@ -11,7 +11,7 @@ import org.apache.logging.log4j.Logger;
 /**
  * DOJANG_FLOOR_CLEAR_TIME_REPORT (272 0x1439c67a0): the Mu Lung Dojo client sends 4 minutes, 4 seconds once, when the
  * clear-check mob 9300216 is in the map; they are the run's elapsed time ((s / 60) % 60, s % 60), the same time the
- * ranking keeps (die_dojang.py reads the run's StartTime). No GMS log has it and the client expects no answer, so it is only
+ * ranking keeps (die_dojang.py reads the run's StartTime). It is not known on GMS and the client expects no answer, so it is only
  * checked against the server's clock.
  */
 public class DojoFloorClearTimeHandler {

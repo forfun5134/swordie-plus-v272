@@ -8,7 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** What each landed attack adds to Elemental Radiance, in the order of one GMS circle (Evan 5th Job Skills.txt 20:48:53-20:49:05). */
+/** What each landed attack adds to Elemental Radiance, in the order of one GMS circle. */
 public class EvanRadianceChargeTest {
 
     private static final int ELEMENTAL_CHARGE = 3;

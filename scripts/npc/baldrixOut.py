@@ -13,7 +13,7 @@ elif all(t in CHESTS for t in mobs):
 elif others:
     question = "Would you like to leave the fight? Your party will continue without you."
 else:
-    # GMS v272 End Bosses 18:52:04.958 (solo, fight on): speaker type 3, no NPC, param 0x38, color 1
+    # GMS v272 (solo, fight on): speaker type 3, no NPC, param 0x38, color 1
     question = "Do you want to exit?"
 sm.setSpeakerID(0)
 sm.flipSpeaker()
@@ -22,6 +22,6 @@ sm.setBoxChat()
 sm.setColor(1)
 sm.setSpeakerType(3)
 if sm.sendAskYesNo(question):
-    # GMS 18:52:05.277: back at the lobby's spawn point
+    # GMS: back at the lobby's spawn point
     sm.warpInstanceOut(BossConstants.BALDRIX_LOBBY, 0)
 sm.dispose()

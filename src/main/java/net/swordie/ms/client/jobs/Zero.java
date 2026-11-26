@@ -260,7 +260,7 @@ public class Zero extends Job {
     private static final int BLESSING_NEXT_ATTACK_SEC = 2; // hardcode-ok
     private static final int TWIN_BLADES_KEYDOWN_SEC = 15; // hardcode-ok
     public static final int SHADOW_STRIKE = 101000202;
-    // the ranges of the 77 WP orbs in Zero Create 2 (the rect there is the monster's body, 200-340 each way)
+    // the ranges of the 77 WP orbs (the rect there is the monster's body, 200-340 each way)
     private static final int WP_ORB_IMPACT_MIN = 35;
     private static final int WP_ORB_IMPACT_MAX = 49;
     private static final int WP_ORB_SECOND_IMPACT_MIN = 5;
@@ -1277,7 +1277,7 @@ public class Zero extends Job {
         createWpOrb(mob);
     }
 
-    /** The orb that flies from the defeated monster to Zero with each WP (Zero Create 2 21:15:47.844). */
+    /** The orb that flies from the defeated monster to Zero with each WP. */
     private void createWpOrb(Mob mob) {
         ForceAtomEnum fae = ForceAtomEnum.MOB_ORB_1;
         ForceAtomInfo fai = new ForceAtomInfo(chr.getNewForceAtomKey(), fae.getInc(), Util.getRandomInclUpperBound(WP_ORB_IMPACT_MIN, WP_ORB_IMPACT_MAX),

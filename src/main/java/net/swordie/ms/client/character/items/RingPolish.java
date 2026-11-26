@@ -150,7 +150,7 @@ public final class RingPolish {
         if (ring.getItemLevel() != row.level()) {
             return ERR_LEVEL;
         }
-        if (ring.isTradable()) {
+        if (ring.isTradable() && !ring.isEquipTradeBlock()) {
             return ERR_UNTRADABLE_ONLY;
         }
         if (!chr.hasItemCount(row.stone(), row.count())) {

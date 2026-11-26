@@ -10,7 +10,7 @@ public class UnionStatResult {
 
     /** The Info record's four optional members (client 0x1410cb1b0, kept at +0x68, +0xa8, +0xb8 and +0xc8). */
     private static final int OPTIONAL_MEMBERS = 4;
-    /** Every MemberUpdate in the v272 logs carries rank -1; the client works the rank out from the level. */
+    /** Every MemberUpdate on GMS v272 carries rank -1; the client works the rank out from the level. */
     private static final int UNRANKED = -1;
 
     private final UnionStatResultType type;

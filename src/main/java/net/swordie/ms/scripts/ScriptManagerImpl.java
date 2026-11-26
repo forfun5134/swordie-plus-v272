@@ -2247,7 +2247,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     /**
-     * The Skip window's button (In BOSS_INTRO_SKIP_REQUEST). As GMS v272 in every boss intro of its logs: the first
+     * The Skip window's button (In BOSS_INTRO_SKIP_REQUEST). As GMS v272 in every boss intro: the first
      * press only darkens the screen and arms the button, and the intro plays on; the second skips it (direction
      * event 37, the transition, a 1500 ms delay, the window closed) and the script fast-forwards to
      * {@link #finishBossIntroSkip}. In a party only the skipper's press counts, and the skip applies to every
@@ -2709,7 +2709,7 @@ public class ScriptManagerImpl implements ScriptManager {
         }
     }
 
-    /** GMS breaks the line with a lone \r (272 End Bosses 18:40:11.213). */
+    /** GMS breaks the line with a lone \r. */
     static final Map<String, String> ENTRY_LINES = Map.of("Awakener",
             "\r#r* If no Awakener has been designated upon entry, the party leader will be selected as the Awakener.");
 
@@ -2759,9 +2759,9 @@ public class ScriptManagerImpl implements ScriptManager {
         return false;
     }
 
-    /** GMS v272 asks every waiting room's entry question with parameter 0x10 (272 End Bosses 18:36:10.051, 4.txt 17:42:41.273). */
+    /** GMS v272 asks every waiting room's entry question with parameter 0x10. */
     static final short BOSS_ENTRY_PARAM = 0x10;
-    /** An NPC asking (Adobis, 2016 Channel 1 20:25:50.369) speaks with type 4, the ptBossIn portal (no NPC) with 8. */
+    /** An NPC asking (Adobis) speaks with type 4, the ptBossIn portal (no NPC) with 8. */
     static final byte BOSS_ENTRY_NPC_SPEAKER_TYPE = 4;
     static final byte BOSS_ENTRY_PORTAL_SPEAKER_TYPE = 8;
     static final byte BOSS_ENTRY_COLOR = 0;
@@ -2963,7 +2963,16 @@ public class ScriptManagerImpl implements ScriptManager {
             instance = chr.getInstance();
             stopEvents();
             if (instance == null) {
-                // no info, just warp them
+                // no info, just warp them; with no map named (warpInstanceOut()) the map's own way back
+                if (fieldId < 0) {
+                    fieldId = chr.getField() == null ? 0 : chr.getField().getInfo().getForcedReturn();
+                    if (fieldId <= 0 || fieldId >= GameConstants.NO_MAP_ID) {
+                        fieldId = chr.getField() == null ? 0 : chr.getField().getInfo().getReturnMap();
+                    }
+                    if (fieldId <= 0 || fieldId >= GameConstants.NO_MAP_ID || fieldId == chr.getFieldID()) {
+                        return;
+                    }
+                }
                 chr.setDeathCount(-1);
                 chr.warp(fieldId, portalId);
             } else {

@@ -87,7 +87,7 @@ public class Adele extends Job {
     public static final int ATTRIBUTE = 151100015; // passive  |  Heal HP/MP over Time
     public static final int TRAIN = 151100016; // passive
     public static final int ETHER = 151100017; // passive gauge
-    private static final int ETHER_STAT_SOURCE = 15002; // the r of every LW_Ether set in 114 GMS packets (Adele Skills 12:57:05)
+    private static final int ETHER_STAT_SOURCE = 15002; // the r of every LW_Ether set on GMS
     public static final int PUNTO = 151101000; // Attack  |  [Trigger Skill]
     public static final int IMPALE = 151101001; // Attack
     public static final int RESONANCE = 151101003; // Attack  |  Rushes to Ether Crystal on Map

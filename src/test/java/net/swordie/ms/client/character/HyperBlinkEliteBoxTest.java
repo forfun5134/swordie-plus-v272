@@ -18,8 +18,8 @@ import static org.junit.Assert.assertTrue;
 /**
  * The Elite Boss's Rare Treasure Chest (2433834, Item.wz tradeBlock=1) in the Hat's Might of the Elite Boss mission, as
  * GMS v272 drops it: a drop of its own owned by the character that the pet picks up, the item lasting 24 hours from the
- * drop (gms-1115-v272-bowmaster 1355 Channel 1 15:01:20.052 DROP_ENTER_FIELD, owner the character, pet pick-up 1,
- * expiry 2026-11-16 23:01:19 UTC; 15:01:24.372 PET_DROP_PICK_UP_REQUEST and 15:01:24.414 the chest in the Use
+ * drop (DROP_ENTER_FIELD, owner the character, pet pick-up 1,
+ * expiry UTC; PET_DROP_PICK_UP_REQUEST and the chest in the Use
  * inventory). Before, the untradable chest only faded away on the ground.
  */
 public class HyperBlinkEliteBoxTest {

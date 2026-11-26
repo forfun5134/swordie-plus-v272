@@ -17,8 +17,8 @@ import java.util.function.Supplier;
  * The Map.wz illuminantCluster launchers (Sellas and the event maps): Up arrow on an object sends
  * ILLUMINANT_CLUSTER_REQUEST (272 0x1438e3d70: 4 char id, S object name); the client moves nobody until the server
  * answers ILLUMINANT_CLUSTER_RESULT (0x1438e3de0 -> 0x1431f39f0). GMS answers every request 50 ms later with result 0, to
- * the whole map, the launcher's own id in it (gms-1112-v272-friend1112 6.txt: requests 18:26:24.129, 18:27:56.893 ... each
- * answered at +50 ms; the 1111 logs hold other players' launches with their ids). The logs hold no -9999 and every map's cooldown
+ * the whole map, the launcher's own id in it (each
+ * answered at +50 ms; other players' launches come with their ids). GMS sends no -9999 and every map's cooldown
  * is 0, so the cooldown refusal is inferred from the client: -9999 shows the cooldown notice (StringPool 0x319f), sent to
  * the requester only.
  */

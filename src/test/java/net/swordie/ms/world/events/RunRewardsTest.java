@@ -126,6 +126,7 @@ public class RunRewardsTest {
 
     @Test
     public void aBadValueIsNamed() {
+        GameDataAssume.dats(); // item 2000005 comes from the game data, not from another test
         assertNull(RunRewards.problem("hyper:215:1", RunRewards.json(new RewardValue(POTION, 1, 0))));
         assertNotNull(RunRewards.problem("hyper:215:9", RunRewards.json(new RewardValue(POTION, 1, 0))));
         assertNotNull(RunRewards.problem("hyper:215:1", RunRewards.json(new RewardValue(POTION, 0, 0))));

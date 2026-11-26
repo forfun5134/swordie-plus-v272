@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/** Server-wide tables GMS sends with every login, sent as GMS's own bytes (resources/data/gms-login-tables.tsv). */
+/** Server-wide tables GMS sends with every login, sent as GMS sends them (resources/data/gms-login-tables.tsv). */
 public final class GmsLoginTables {
     private static final Logger log = LogManager.getLogger(GmsLoginTables.class);
     private static final Supplier<List<Table>> TABLES = DataTable.cached("gms-login-tables", GmsLoginTables::build);

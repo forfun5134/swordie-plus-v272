@@ -22,7 +22,7 @@ import static org.mockito.Mockito.when;
 /**
  * Jupiter's HP sits on an invisible holder (8882000) and its forms are HP-linked, so the boss bar only came
  * with a hit. A form that enters now brings the bar with it, named after the form, with the holder's HP (GMS v272
- * End Bosses 18:49:03.575, Baldrix: a tag right after each tagged form's MOB_ENTER_FIELD).
+ * Baldrix: a tag right after each tagged form's MOB_ENTER_FIELD).
  */
 public class JupiterBossBarTest {
     private static final int HOLDER = 8882000;
