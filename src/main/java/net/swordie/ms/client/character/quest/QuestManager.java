@@ -1155,6 +1155,10 @@ public class QuestManager {
         }
         QuestNpcVisibility.refresh(chr); // the NPC that starts the next quest may be hidden in this map
         QuestMapTags.onQuestChanged(chr, questId);
+        if (!isQuiet() && net.swordie.ms.connection.packet.field.FieldEntryStates.isNotifierQuest(questId)) {
+            // the next quest of the notifier chain (Stellar Detectives) shows now, not on the next field change
+            net.swordie.ms.connection.packet.field.FieldEntryStates.sendNotifierQuests(chr);
+        }
 
         if (QuestConstants.isSurpriseMissionQuest(questId)) {
             SurpriseMissionModule.completeSurpriseMission(chr);

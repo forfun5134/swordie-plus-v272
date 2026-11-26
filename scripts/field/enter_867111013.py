@@ -1,0 +1,43 @@
+# Henesys (867111013) - Traces of Mana (59714) start scene: Kanna senses a weak aura towards Perion and asks for Mana
+# Particles to confirm it is Nenne's. Lines as in the GMS playthrough (Jaqdaw, "Stellar Detective 2", 8:16 to 9:10).
+# The map has no spawn portal, so the player is moved to where 867111012's scene stood.
+execfile("scripts/quest/_stellar.py")
+
+TRACES_OF_MANA = 59714
+
+if not sm.hasQuest(TRACES_OF_MANA):
+    sm.dispose()
+openScene()
+sm.teleportInField(5560, 444)
+kanna = actor(KANNA, 5250, 444)
+haku = actor(HAKU, 5300, 444)
+hayato = actor(HAYATO, 5420, 444)
+hero = actor(CHASE, 5560, 444)
+sm.sendDelay(SCENE_BEAT_MS)
+scene(CHASE, "Alright, Chase's Agents! What's our next step?", True)
+scene(HAYATO, "You are not calling us that.")
+scene(CHASE, "No...? You're right, I can do better! I'll sleep on it.")
+scene(HAYATO, "Uh... So, Kanna, can you sense Nenne's aura from here?")
+scene(KANNA, "Hmm... I'm not sure... I sense something, but it's weak... There's no guarantee it's Nenne.")
+scene(KANNA, "I sense something somewhere near Perion.")
+scene(CHASE, "PERION? Did you say Perion? Mrs. Ming Ming said there's someone selling rare animals in Perion.")
+scene(HAYATO, "If they dared sell Nenne, I'll slice them in two!")
+scene(CHASE, "So touching! You must really miss Nenne, Agent Swiftblade! Such a big heart.")
+scene(HAYATO, "W-what? Don't be ridiculous... I'm just furious he was stolen under my watch.")
+scene(KANNA, "Hayato, you don't need to put up a front. You're among friends.")
+scene(HAYATO, "...")
+scene(CHASE, "Then we're off to Perion! Let's see where this lead takes us.")
+scene(HAYATO, "That is the first thing you have said that I can agree with.")
+scene(KANNA, "I felt a unique aura in the direction of Perion but it was very weak...")
+scene(HAYATO, "What are you saying, Kanna?")
+scene(KANNA, "Before we waste any time setting off for Perion, I need to confirm whether this aura really belongs to Nenne.")
+scene(CHASE, "Confirm it? How do we do that?")
+scene(KANNA, "Nenne possesses a great deal of Mana. Anywhere he goes, he leaves trace amounts of Mana particles behind.")
+scene(KANNA, "If any monsters absorbed the Mana that Nenne left behind, I should be able to verify that it's his when we collect it.")
+scene(KANNA, "I can't identify whether it's Nenne's with just one particle, but if we gather enough...")
+scene(CHASE, "Say no more! Detective Chase is a quick study. We'll rough up some monsters and collect Nenne's magicky-stuff!")
+scene(KANNA, "That's right. We just have to collect enough Mana.")
+sm.sendDelay(SCENE_BEAT_MS)
+scene(PLAYER, "I guess I've got to collect some Mana traces. I hope there's still some left.", True)
+sm.sendDelay(SCENE_BEAT_MS)
+closeScene([kanna, haku, hayato, hero])
