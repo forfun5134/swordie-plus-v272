@@ -282,6 +282,8 @@ public class ScriptHandler {
 
     public static final short RUN_SCRIPT_STORAGE_ROOM = 112; // 271.5 sent 111
     public static final short RUN_SCRIPT_MENU_STORAGE_ROOM = 113; // 271.5 sent 112
+    /** An Operation Ultima window asking for its live-event skills (capture 2026-11-27, USER_RUN_SCRIPT 0x44). */
+    public static final short RUN_SCRIPT_EVENT_SKILL_WINDOW = 68;
     private static final short RUN_SCRIPT_UNION_RAID = 17;
     private static final short RUN_SCRIPT_UNION_CHAMPION = 18;
     private static final short RUN_SCRIPT_UNION_COIN = 19;
@@ -293,6 +295,7 @@ public class ScriptHandler {
         // every sender writes the type and an int field (6 bytes); at 2, an unsalted 10-byte request read as salt
         inPacket.skipClientSalt(6, 0xFF);
         short type = inPacket.decodeShort();
+        log.debug("USER_RUN_SCRIPT type {} from {}", type, chr.getName());
         if (type == AutoAbilityModule.RUN_SCRIPT_TOGGLE) {
             AutoAbilityModule.toggle(chr);
             return;
@@ -328,6 +331,14 @@ public class ScriptHandler {
         }
         if (type == ItemBurningPlus.RUN_SCRIPT_MISSION_GEAR) {
             ItemBurningPlus.sendGear(chr);
+            return;
+        }
+        if (type == RUN_SCRIPT_EVENT_SKILL_WINDOW) {
+            // an Operation Ultima window opening asks for the live-event skills it draws from (capture 2026-11-27:
+            // USER_RUN_SCRIPT carrying 0x44 with the window id 1796/1804); the client builds the Training Report's
+            // Train buttons and the Shadow Supplies HUD from those skill records
+            net.swordie.ms.client.character.ultima.UltimaTraining.sendSkills(chr);
+            net.swordie.ms.client.character.ultima.ShadowSupplies.sendSkill(chr);
             return;
         }
         if (type == RUN_SCRIPT_UNION_RAID || type == RUN_SCRIPT_UNION_COIN) {

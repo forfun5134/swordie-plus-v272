@@ -370,6 +370,24 @@ public final class UltimaTraining {
         chr.write(WvsContext.changeSkillRecordResult(skill));
     }
 
+    /** Pushes the base skill and the 17 card skills to the client; the window asks for them when it opens. */
+    public static void sendSkills(Char chr) {
+        java.util.List<net.swordie.ms.client.character.skills.Skill> skills = new java.util.ArrayList<>();
+        net.swordie.ms.client.character.skills.Skill base = chr.getSkill(BASE_SKILL);
+        if (base != null) {
+            skills.add(base);
+        }
+        for (Skill card : skills()) {
+            net.swordie.ms.client.character.skills.Skill owned = chr.getSkill(FIRST_TRAINED_SKILL + card.slot());
+            if (owned != null) {
+                skills.add(owned);
+            }
+        }
+        if (!skills.isEmpty()) {
+            chr.write(WvsContext.changeSkillRecordResult(skills));
+        }
+    }
+
     private static void ensure(Char chr) {
         if (chr.getQuestManager().getQuestById(KILL_RECORD) == null) {
             chr.getScriptManager().startQuestNoCheck(KILL_RECORD);

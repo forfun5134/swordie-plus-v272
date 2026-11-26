@@ -1,17 +1,19 @@
-# Operation Ultima (Event List 4/5, Shadow Supplies): Gen's dialog. GMS's own lines and options come from the
-# 2026-11-26 reference. The "Supply Drops Available" number is the HUD's own counter, 103113:feverCnt (the label reads
-# #R103113ExfeverCnt# and the tooltip's helpBox says "/50"); 600553 is Etherion's collection gauge and carries only m0,
-# so nothing is stored there.
+# Operation Ultima (Event List 4/5, Shadow Supplies): participating opens the floating HUD and then runs Gen's dialog.
+# Opening it before the dialog matters: the client ignores an OPEN_UI sent while a script window is up.
+from net.swordie.ms.client.character.ultima import UltimaEvent
 from net.swordie.ms.client.character.ultima import ShadowSupplies
 
 Gen = 9063988
+MAX_DROPS = 50
+
+UltimaEvent.open(chr, 1804)
+ShadowSupplies.sendSkill(chr)
 
 sm.setSpeakerType(3)
 sm.setInnerOverrideSpeakerTemplateID(Gen)
-available = sm.getQRValue(ShadowSupplies.SUPPLY_RECORD, "feverCnt")
-available = int(available) if available not in (None, "") else ShadowSupplies.MAX_SUPPLIES
+available = ShadowSupplies.supplies(chr)
 sm.sendNext("Ah, I know that look-you've got a burning question on your mind, don't you? Well, what can I help you with?\r\n\r\n"
-            "#bSupply Drops Available: " + str(available) + "/" + str(ShadowSupplies.MAX_SUPPLIES) + "#k")
+            "#bSupply Drops Available: " + str(available) + "/" + str(MAX_DROPS) + "#k")
 
 if sm.sendAskYesNo("Would you like to hear about the Shadow Supplies?"):
     sm.sendSay("Defeat 500 enemies near your level to fill the gauge and summon a Shadowdealers' Box.\r\n"

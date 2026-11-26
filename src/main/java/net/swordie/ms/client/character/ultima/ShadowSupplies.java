@@ -142,8 +142,16 @@ public final class ShadowSupplies {
         resend(chr, SKILL_RECORD);
     }
 
+    /** Pushes the HUD's own skill (80004175) to the client; the window asks for it when it opens. */
+    public static void sendSkill(Char chr) {
+        var skill = chr.getSkill(SKILL);
+        if (skill != null) {
+            chr.write(WvsContext.changeSkillRecordResult(skill));
+        }
+    }
+
     /** @return the supplies still available, as label:0 reads them */
-    static int supplies(Char chr) {
+    public static int supplies(Char chr) {
         return intValue(chr, SUPPLY_RECORD, KEY_SUPPLIES);
     }
 
