@@ -16,6 +16,7 @@ import net.swordie.ms.world.field.instance.instancehelper.events.monsterdefense.
 import net.swordie.ms.world.field.instance.instancehelper.pq.*;
 import net.swordie.ms.world.field.instance.instancehelper.quests.ClosedLabInstanceHelper;
 import net.swordie.ms.world.field.instance.instancehelper.quests.ProtectSurlInstanceHelper;
+import net.swordie.ms.world.field.instance.instancehelper.quests.PygmyGrassInstanceHelper;
 
 /**
  * Created on 02/02/2022.
@@ -372,6 +373,11 @@ public class InstanceHelperFactory {
 
         if (fieldId == ProtectSurlInstanceHelper.PARK_CORNER) {
             instance.setInstanceHelper(new ProtectSurlInstanceHelper());
+        }
+
+        // Francois's Project (2778): look after the Pigmy in the Pygmy Grass Field
+        if (fieldId == PygmyGrassInstanceHelper.PYGMY_GRASS_FIELD) {
+            instance.setInstanceHelper(new PygmyGrassInstanceHelper());
         }
 
         //Closed Lab (Used for Quest: [Magatia's Secret] Zenumist and the Missing Alchemist)
