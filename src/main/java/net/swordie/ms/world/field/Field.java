@@ -474,6 +474,7 @@ public class Field {
                 }
             }
             execUserEnterScript(chr);
+            net.swordie.ms.client.character.ultima.ShadowSupplies.onFieldEnter(chr);
         }
         broadcastPacket(UserPool.userEnterField(chr), chr);
     }

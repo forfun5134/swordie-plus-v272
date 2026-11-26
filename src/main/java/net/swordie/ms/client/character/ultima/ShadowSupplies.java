@@ -150,9 +150,38 @@ public final class ShadowSupplies {
         }
     }
 
+    /**
+     * The HUD belongs to hunting maps: GMS shows it in a field with enemies near your level and closes it elsewhere
+     * (UIMake 1804 marks the window fieldMoveClose 1). Called on every field enter, so it also stops following the
+     * character into town when the client keeps a docked window open.
+     */
+    public static void onFieldEnter(Char chr) {
+        if (!eligible(chr)) {
+            return;
+        }
+        if (huntingField(chr)) {
+            chr.write(net.swordie.ms.connection.packet.field.FieldPacket.openUI(WINDOW));
+            sendSkill(chr);
+        } else {
+            chr.write(net.swordie.ms.connection.packet.field.FieldPacket.closeUI(WINDOW));
+        }
+    }
+
+    private static boolean huntingField(Char chr) {
+        var field = chr.getField();
+        if (field == null) {
+            return false;
+        }
+        for (Mob mob : field.getMobs()) {
+            if (Math.abs(mob.getLevel() - chr.getLevel()) <= NEAR_LEVEL) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** @return the supplies still available, as label:0 reads them */
-    public static int supplies(Char chr) {
-        return intValue(chr, SUPPLY_RECORD, KEY_SUPPLIES);
+    public static int supplies(Char chr) {        return intValue(chr, SUPPLY_RECORD, KEY_SUPPLIES);
     }
 
     /** @return the gauge toward the next box, 0..500, as gaugeBar:0 reads it */

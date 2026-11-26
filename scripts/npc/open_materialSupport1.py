@@ -7,7 +7,6 @@ Gen = 9063988
 MAX_DROPS = 50
 
 UltimaEvent.open(chr, 1804)
-ShadowSupplies.sendSkill(chr)
 
 sm.setSpeakerType(3)
 sm.setInnerOverrideSpeakerTemplateID(Gen)

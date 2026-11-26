@@ -277,8 +277,34 @@ public final class UltimaTraining {
      * A 6800..6816 click: one level of that skill for one card of its kind. The spent card is the marker, written
      * before the level, so a level can never be granted without paying for it.
      */
-    static void train(Char chr, int slot) {
+    /** The confirmation GMS asks before a training (capture 2026-11-26 12:56:06.272), or null if none is possible. */
+    public static String trainingPrompt(Char chr, int slot) {
         Skill skill = skill(slot);
+        if (skill == null) {
+            return null;
+        }
+        int level = level(chr, slot);
+        if (level >= MAX_LEVEL) {
+            return null;
+        }
+        String card = skill.cardName();
+        int cards = cards(chr, skill.special());
+        if (cards < 1) {
+            return null;
+        }
+        return String.format("#eTraining Field: #b%s (Lv. %d -> Lv. %d)\r\n\r\n"
+                        + "#kStats After Training: #r%s\r\n#k#n\r\n"
+                        + "Are you sure you want to use #e#b%s x1#n#k\r\n"
+                        + "to enhance #b#e%s#k#n\r\nto #r#eLv.%d#n#k ?#n",
+                skill.name(), level, level + 1, skill.levels().get(level), card, skill.name(), level + 1);
+    }
+
+    /** A Train click's script entry: the level-up proper (record, toast, chat). */
+    public static void trainFromDialog(Char chr, int slot) {
+        train(chr, slot);
+    }
+
+    static void train(Char chr, int slot) {        Skill skill = skill(slot);
         if (skill == null) {
             return;
         }
@@ -294,7 +320,9 @@ public final class UltimaTraining {
         }
         set(chr, CARD_RECORD, skill.cardKey(), String.valueOf(cards - 1));
         set(chr, CARD_RECORD, String.valueOf(slot), String.valueOf(level + 1));
-        syncSkillLevel(chr, slot, level + 1);
+        // GMS answers a training with this toast (0x0110 SCRIPT_PROGRESS_MESSAGE, capture 2026-11-26 12:56:10.787)
+        chr.write(net.swordie.ms.connection.packet.UserPacket.scriptProgressMessage(
+                String.format("%s is now Lv. %d.", skill.name(), level + 1)));
         chr.chatMessage(String.format("%s: level %d/%d. %d %s left.",
                 skill.name(), level + 1, MAX_LEVEL, cards - 1, skill.cardName()));
     }
@@ -325,69 +353,6 @@ public final class UltimaTraining {
     }
 
     /** Creates the records a fresh character lacks; a record that already exists is left as it is. */
-    /** The 17 cards are real skills: Etc.wz UIEvent.img skillData/2606UltimaSkill Skill/N -> id 80003441+N, and the
-     *  client builds each card's Train strip from them, so a character owning none draws no strip even with the
-     *  record. 80004164 is that table's baseSkill. */
-    private static final int BASE_SKILL = 80004164;
-    private static final int FIRST_TRAINED_SKILL = 80003441;
-
-    /** Creates or levels the base skill and the 17 card skills to match the record; no packet, for the login path. */
-    private static void grantSkills(Char chr) {
-        grantSkill(chr, BASE_SKILL, 1);
-        for (Skill skill : skills()) {
-            grantSkill(chr, FIRST_TRAINED_SKILL + skill.slot(), Math.max(1, level(chr, skill.slot())));
-        }
-    }
-
-    private static void grantSkill(Char chr, int skillId, int level) {
-        net.swordie.ms.client.character.skills.Skill existing = chr.getSkill(skillId);
-        if (existing != null) {
-            if (existing.getCurrentLevel() != level) {
-                existing.setCurrentLevel(level);
-            }
-            return;
-        }
-        net.swordie.ms.client.character.skills.Skill skill = net.swordie.ms.loaders.SkillData.getSkillDeepCopyById(skillId);
-        if (skill == null) {
-            return;
-        }
-        skill.setCurrentLevel(level);
-        chr.addSkill(skill, true);
-    }
-
-    /** Pushes one card skill's level to the client after a Train click. */
-    private static void syncSkillLevel(Char chr, int slot, int level) {
-        int target = Math.max(1, level);
-        net.swordie.ms.client.character.skills.Skill skill = chr.getSkill(FIRST_TRAINED_SKILL + slot);
-        if (skill == null) {
-            grantSkill(chr, FIRST_TRAINED_SKILL + slot, target);
-            skill = chr.getSkill(FIRST_TRAINED_SKILL + slot);
-            if (skill == null) {
-                return;
-            }
-        }
-        skill.setCurrentLevel(target);
-        chr.write(WvsContext.changeSkillRecordResult(skill));
-    }
-
-    /** Pushes the base skill and the 17 card skills to the client; the window asks for them when it opens. */
-    public static void sendSkills(Char chr) {
-        java.util.List<net.swordie.ms.client.character.skills.Skill> skills = new java.util.ArrayList<>();
-        net.swordie.ms.client.character.skills.Skill base = chr.getSkill(BASE_SKILL);
-        if (base != null) {
-            skills.add(base);
-        }
-        for (Skill card : skills()) {
-            net.swordie.ms.client.character.skills.Skill owned = chr.getSkill(FIRST_TRAINED_SKILL + card.slot());
-            if (owned != null) {
-                skills.add(owned);
-            }
-        }
-        if (!skills.isEmpty()) {
-            chr.write(WvsContext.changeSkillRecordResult(skills));
-        }
-    }
-
     private static void ensure(Char chr) {
         if (chr.getQuestManager().getQuestById(KILL_RECORD) == null) {
             chr.getScriptManager().startQuestNoCheck(KILL_RECORD);
@@ -428,7 +393,6 @@ public final class UltimaTraining {
         if (isEmpty(key(chr, SPARE_RECORD, KEY_SPARE_SPECIAL))) {
             set(chr, SPARE_RECORD, KEY_SPARE_SPECIAL, "1");
         }
-        grantSkills(chr);
     }
 
     /** Wednesday 00:00 in the server's reset clock, as ChallengerPass and ItemBurningPlus reset. */

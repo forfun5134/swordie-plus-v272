@@ -102,7 +102,7 @@ public final class UltimaReport {
     private static final int MESO_SHOP_NPC = 9063977;
     private static final int CREDIT_SHOP_NPC = 9063979;
     /** The stored-coupon NPC: its dialog is npc_9063969.py (capture 2026-11-22 21:47:57, npc=9063969). */
-    static final int COUPON_NPC = 9063969;
+    public static final int COUPON_NPC = 9063969;
     private static final String COUPON_SCRIPT = "npc_9063969";
     /** 1794's story button (2008, archiveArea/button:story). */
     private static final int BUTTON_STORY = 2008;

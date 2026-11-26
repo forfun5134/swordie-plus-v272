@@ -334,11 +334,19 @@ public class ScriptHandler {
             return;
         }
         if (type == RUN_SCRIPT_EVENT_SKILL_WINDOW) {
-            // an Operation Ultima window opening asks for the live-event skills it draws from (capture 2026-11-27:
-            // USER_RUN_SCRIPT carrying 0x44 with the window id 1796/1804); the client builds the Training Report's
-            // Train buttons and the Shadow Supplies HUD from those skill records
-            net.swordie.ms.client.character.ultima.UltimaTraining.sendSkills(chr);
-            net.swordie.ms.client.character.ultima.ShadowSupplies.sendSkill(chr);
+            // an Operation Ultima window asks with its id and the picked row (capture 2026-11-27): type 68, an int,
+            // the window id, then the row + 1 (0 = the window opened, not a press). GMS answers a press with the
+            // training confirmation dialog, not with skills.
+            if (inPacket.getUnreadAmount() >= 8) {
+                inPacket.decodeInt();
+                int ui = inPacket.decodeInt();
+                int row = inPacket.getUnreadAmount() >= 4 ? inPacket.decodeInt() : 0;
+                if (ui == net.swordie.ms.client.character.ultima.UltimaEvent.TRAINING && row >= 1 && row <= 17) {
+                    chr.getScriptManager().startScript(
+                            net.swordie.ms.client.character.ultima.UltimaReport.COUPON_NPC, "ultima_train",
+                            net.swordie.ms.scripts.ScriptType.Npc, java.util.Map.of("slot", row - 1));
+                }
+            }
             return;
         }
         if (type == RUN_SCRIPT_UNION_RAID || type == RUN_SCRIPT_UNION_COIN) {
