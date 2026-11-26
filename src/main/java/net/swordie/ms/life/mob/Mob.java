@@ -1624,6 +1624,11 @@ public class Mob extends Life {
             log.error("Operation Ultima: bounty coins for monster " + getTemplateId(), e);
         }
         try {
+            net.swordie.ms.client.character.ultima.EtherionRelics.onMobKilled(this); // energy collection kills
+        } catch (Exception e) {
+            log.error("Operation Ultima: energy collection for monster " + getTemplateId(), e);
+        }
+        try {
             net.swordie.ms.client.character.union.UnionArtifactModule.onMobKilled(this); // artifact hunting missions
         } catch (Exception e) {
             log.error("Union Artifact mob count failed", e);

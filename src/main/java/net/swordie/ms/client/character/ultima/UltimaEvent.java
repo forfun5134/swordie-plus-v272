@@ -94,6 +94,7 @@ public final class UltimaEvent {
         }
         UltimaArchive.sync(chr);
         UltimaTraining.sync(chr);
+        EtherionRelics.sync(chr);
         ShadowBounties.sync(chr);
         // the tree the 1795/1797 reward slots read their icons from; GMS sends it once per channel entry
         chr.write(UltimaRewardTable.table());
@@ -130,6 +131,12 @@ public final class UltimaEvent {
         }
         LocalDateTime now = ResetClock.now().toLocalDateTime();
         return (cachedStart == null || !now.isBefore(cachedStart)) && (cachedEnd == null || now.isBefore(cachedEnd));
+    }
+
+    /** @return the shared period's start in the reset zone, or null when the entry has none (or does not exist) */
+    static LocalDateTime periodStart() {
+        inPeriod();
+        return cachedStart;
     }
 
     /** Event List 4/99: the forward operating base the story quest's own warp also names (103101 rMap). */
