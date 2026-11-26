@@ -30,6 +30,13 @@ elif pending == "defencePass":
         else:
             sm.sendSayOkay(refusal.message())
     sm.dispose()
+elif pending == "trade":
+    if UltimaReport.coupons(chr) < UltimaReport.TRADE_COUPONS:
+        sm.sendSayOkay("You need " + str(UltimaReport.TRADE_COUPONS) + " 3x EXP Coupons to trade.")
+    elif sm.sendAskYesNo("Your #b3x EXP Coupon (30 min)#k x" + str(UltimaReport.TRADE_COUPONS) +
+                         " can be traded for #b4x EXP Coupon (30 min)#k x1.\r\n\r\nWould you like to trade them now?"):
+        sm.sendSayOkay(UltimaReport.tradeCoupons(chr))
+    sm.dispose()
 else:
     stored = UltimaReport.coupons(chr)
     if stored < 1:

@@ -466,6 +466,32 @@ public class UltimaReportTest {
         verify(chr, never()).warp(anyInt());
     }
 
+    @Test
+    public void theCouponButtonOpensGmsSelectWindow() {
+        Char chr = org.mockito.Mockito.mock(Char.class);
+        org.mockito.Mockito.when(chr.getScriptManager())
+                .thenReturn(org.mockito.Mockito.mock(net.swordie.ms.scripts.ScriptManagerImpl.class));
+
+        UltimaReport.onButton(chr, UltimaEvent.SUPPLY, 2000);
+
+        var packet = org.mockito.ArgumentCaptor.forClass(net.swordie.ms.connection.OutPacket.class);
+        verify(chr).write(packet.capture());
+        assertEquals("FE04BC060000",
+                net.swordie.ms.connection.packet.PacketBytes.hex(packet.getValue()).replace(" ", ""));
+    }
+
+    @Test
+    public void theSelectWindowClaimsAndTrades() {
+        Char chr = org.mockito.Mockito.mock(Char.class);
+        net.swordie.ms.scripts.ScriptManagerImpl sm = org.mockito.Mockito.mock(net.swordie.ms.scripts.ScriptManagerImpl.class);
+        org.mockito.Mockito.when(chr.getScriptManager()).thenReturn(sm);
+
+        UltimaReport.onButton(chr, UltimaReport.COUPON_SELECT_WINDOW, 2002);
+
+        verify(sm).startScript(UltimaReport.COUPON_NPC, "npc_9063969", net.swordie.ms.scripts.ScriptType.Npc,
+                java.util.Map.of("action", "trade"));
+    }
+
     /**
      * A character that started the story and stopped has 103101 in progress, and then the Event List shows neither
      * 4/0 (needs not-started) nor 4/1..4/5 (need completed), so the whole group disappears. Login finishes it.

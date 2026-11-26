@@ -2,6 +2,7 @@ package net.swordie.ms.client.character.ultima;
 
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.EventGifts;
+import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.ResetClock;
@@ -47,6 +48,10 @@ public final class UltimaReport {
     private static final int LAST_STEP = 60;
     private static final int BUTTON_COUPONS = 2000;         // button:getExpCoupon
     private static final int BUTTON_CLAIM_ALL = 2001;       // button:rewardAll
+    /** GMS's "Select a reward." popup: 1724, UIWindowEvent3.img/2512FantasiaEXP (opened by the coupon Claim button). */
+    static final int COUPON_SELECT_WINDOW = 1724;
+    private static final int COUPON_SELECT_3X = 2001;       // its left Claim button
+    private static final int COUPON_SELECT_4X = 2002;       // its right Claim button: trades 15 for one 4x
 
     static final int SUPPLY_PASS_RECORD = 600526;   // keys aPass, aBWeek, aCWeek
     static final int COUPON_RECORD = 600527;        // keys coupon, couponMax, day, chk, week
@@ -172,11 +177,21 @@ public final class UltimaReport {
             }
             return;
         }
+        if (ui == COUPON_SELECT_WINDOW) {
+            if (button == COUPON_SELECT_3X) {
+                chr.getScriptManager().startScript(COUPON_NPC, COUPON_SCRIPT, ScriptType.Npc);
+            } else if (button == COUPON_SELECT_4X) {
+                chr.getScriptManager().startScript(COUPON_NPC, COUPON_SCRIPT, ScriptType.Npc,
+                        Map.of("action", "trade"));
+            }
+            return;
+        }
         if (ui != UltimaEvent.SUPPLY) {
             return;
         }
         if (button == BUTTON_COUPONS) {
-            chr.getScriptManager().startScript(COUPON_NPC, COUPON_SCRIPT, ScriptType.Npc);
+            // GMS's own "Select a reward." window: 1724 (2512FantasiaEXP), whose two Claim buttons are 2001 and 2002
+            chr.write(FieldPacket.openUI(COUPON_SELECT_WINDOW));
             return;
         }
         if (button == BUTTON_CLAIM_ALL) {

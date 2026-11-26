@@ -52,6 +52,8 @@ public final class UltimaTraining {
     static final int CREDIT_RECORD = 600534;   // point, the Alliance Credits
     static final int SPARE_RECORD = 600533;    // sparePass1/2 and totalSp1/2
 
+    private static final String KEY_START = "start";
+    private static final String KEY_BUY_COUNT = "buySpCnt";
     private static final String KEY_COMBAT_CARDS = "sp1";
     private static final String KEY_SPECIAL_CARDS = "sp2";
     private static final String KEY_COMBAT_TOTAL = "totalSp1";
@@ -325,6 +327,25 @@ public final class UltimaTraining {
     private static void ensure(Char chr) {
         if (chr.getQuestManager().getQuestById(KILL_RECORD) == null) {
             chr.getScriptManager().startQuestNoCheck(KILL_RECORD);
+        }
+        // the capture's own record shape: start=1, buySpCnt, the two totals and a level for all 17 skills. Without
+        // start and the level keys the client never draws the Train buttons on a fresh character.
+        if (isEmpty(key(chr, CARD_RECORD, KEY_START))) {
+            set(chr, CARD_RECORD, KEY_START, "1");
+        }
+        if (isEmpty(key(chr, CARD_RECORD, KEY_BUY_COUNT))) {
+            set(chr, CARD_RECORD, KEY_BUY_COUNT, "0");
+        }
+        if (isEmpty(key(chr, CARD_RECORD, KEY_COMBAT_TOTAL))) {
+            set(chr, CARD_RECORD, KEY_COMBAT_TOTAL, "0");
+        }
+        if (isEmpty(key(chr, CARD_RECORD, KEY_SPECIAL_TOTAL))) {
+            set(chr, CARD_RECORD, KEY_SPECIAL_TOTAL, "0");
+        }
+        for (Skill skill : skills()) {
+            if (isEmpty(key(chr, CARD_RECORD, String.valueOf(skill.slot())))) {
+                set(chr, CARD_RECORD, String.valueOf(skill.slot()), "0");
+            }
         }
         if (isEmpty(key(chr, CARD_RECORD, KEY_COMBAT_CARDS))) {
             set(chr, CARD_RECORD, KEY_COMBAT_CARDS, "0");
