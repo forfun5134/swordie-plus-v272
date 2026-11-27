@@ -118,6 +118,15 @@ public class KaiInstanceHelper extends StagedBossHelper {
         return stages;
     }
 
+    /** As on GMS, entering the fight tells the player how the Chrono Gauge fills and drains. */
+    static final String CHRONO_GAUGE_LINE = "Your Chrono Gauge charges over time, but taking damage from Kai's attacks"
+            + " will drain it!";
+
+    @Override
+    protected String entryLine(int index) {
+        return index == 0 ? CHRONO_GAUGE_LINE : null;
+    }
+
     private Stage stageOf(int holder) {
         return new Stage(BossConstants.KAI_FIELDS[mode()][0], holder, totalHp(), new int[0], 0, BOSS_POS.getX(),
                 BOSS_POS.getY());

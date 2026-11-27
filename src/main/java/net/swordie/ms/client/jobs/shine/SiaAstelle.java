@@ -32,6 +32,7 @@ import static net.swordie.ms.client.character.skills.SkillStat.*;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.EMAD;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.IndieBuffIcon;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.IndieNotDamaged;
+import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.IndieSummon;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.ShineMageShine;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.ShineMageHourglass;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.ShineMageStarlight;
@@ -511,6 +512,18 @@ public class SiaAstelle extends Job {
         SkillBuffs.giveIndieBuff(chr, howlId, slv);
     }
 
+    // the wolf's extra skill is its howl, which comes only when the wolf's time ends
+    @Override
+    public boolean registersExtraSkills(int skillId) {
+        return skillId == STELLAR_XI_SIRIUS || skillId == STELLAR_XI_SIRIUS_FUSION;
+    }
+
+    // the howl is given when the wolf leaves, never on the client's own request
+    @Override
+    public boolean refusesSkillUse(int skillId) {
+        return skillId == SIRIUS_HOWL || skillId == SIRIUS_HOWL_FUSION;
+    }
+
     private void cancelHowl() {
         if (siriusHowl != null) {
             siriusHowl.cancel(false);
@@ -519,15 +532,23 @@ public class SiaAstelle extends Job {
     }
 
     // Algol: the lizard walks and dashes on its own; GMS spawns it as WalkSmart with the shoot-object assist type,
-    // and the upgraded one hands the client its hit skill through extraSkillInfo
+    // and the upgraded one hands the client its hit skill through extraSkillInfo.
+    // The fusion's lizard is Algol's own lizard for the fusion's time: the client only attacks with a lizard of a skill
+    // it has learned, and the fusion ids are never learned (GMS: an Algol lizard of 120 s with the summon time bonus)
     private void putAlgol(int skillId, int slv) {
-        removeAlgols();
-        Summon summon = Summon.getSummonBy(chr, skillId, slv);
+        boolean fusion = skillId == STELLAR_ALGOL_FUSION || skillId == HEXA_ALGOL_FUSION;
+        int lizardId = lizardOf(skillId);
+        removeAlgols(lizardId);
+        Summon summon = Summon.getSummonByNoCTS(chr, lizardId, slv);
+        if (fusion) {
+            summon.setSummonTermMs(Summon.withSummonTime(chr, SkillData.getSkillInfoById(skillId).getValue(time, slv)));
+        }
+        Summon.putSummonStat(chr, summon);
         summon.setMoveAbility(MoveAbility.WalkSmart);
         summon.setAssistType(AssistType.CreateB2BodyRequests);
         chr.getField().spawnSummonAndRemoveOld(summon);
-        registerExtraSkills(skillId);
-        if (skillId == STELLAR_ALGOL_FUSION || skillId == HEXA_ALGOL_FUSION) {
+        registerExtraSkills(lizardId);
+        if (fusion) {
             // the fusion version is invisible and pairs with Algol (Skill.wz pairskill 182101001): the buff icon is Algol's,
             // as the Antares fusion's is Antares'
             var tsm = chr.getTemporaryStatManager();
@@ -538,19 +559,42 @@ public class SiaAstelle extends Job {
         }
     }
 
+    /** The lizard a cast of Algol summons: a fusion summons its plain form's lizard. */
+    static int lizardOf(int skillId) {
+        return switch (skillId) {
+            case STELLAR_ALGOL_FUSION -> STELLAR_ALGOL;
+            case HEXA_ALGOL_FUSION -> HEXA_ALGOL;
+            default -> skillId;
+        };
+    }
+
     private static boolean isAlgol(int skillId) {
         return skillId == STELLAR_ALGOL || skillId == STELLAR_ALGOL_FUSION || skillId == HEXA_ALGOL || skillId == HEXA_ALGOL_FUSION;
     }
 
     // one lizard at a time, whichever form cast it
     void removeAlgols() {
+        removeAlgols(0);
+    }
+
+    // the lizard leaves with its summon stat: a new lizard of the same form puts its own in that stat's place, one of
+    // another form doesn't, so the old form's stat (and the summon it holds) would stay on the character until its time ran out
+    private void removeAlgols(int nextSkillId) {
         Field field = chr.getField();
         if (field == null) {
             return;
         }
+        var tsm = chr.getTemporaryStatManager();
         for (Summon s : new ArrayList<>(field.getSummons())) {
             if (s.getChr() == chr && isAlgol(s.getSkillID())) {
                 field.removeSummon(s);
+                if (s.getSkillID() != nextSkillId) {
+                    for (Option held : new ArrayList<>(tsm.getOptions(IndieSummon))) {
+                        if (held.summon == s) {
+                            tsm.removeIndieStat(IndieSummon, held, false);
+                        }
+                    }
+                }
             }
         }
     }

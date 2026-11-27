@@ -131,7 +131,7 @@ public final class HexaModule {
     }
 
     /** Gives back the skills of the job's learned nodes that the character's skill record lacks or holds lower */
-    static void restoreNodeSkills(Char chr) {
+    public static void restoreNodeSkills(Char chr) {
         int job = chr.getJob();
         Map<HexaCoreData.SkillCore, Integer> learned = new LinkedHashMap<>();
         for (HexaSkill hs : new ArrayList<>(chr.getHexaSkills())) {
@@ -321,6 +321,9 @@ public final class HexaModule {
                 set++;
             }
         }
+        // a node already at its max keeps its level but not always its skills (a test character back on this class
+        // had them dropped as another class's): give those back now, not at the next login
+        restoreNodeSkills(chr);
         chr.write(HexaPacket.skillUpdate(chr));
         return set;
     }

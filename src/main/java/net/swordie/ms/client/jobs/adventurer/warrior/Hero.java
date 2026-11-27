@@ -165,13 +165,13 @@ public class Hero extends Warrior {
         tsm.sendSetStatPacket();
     }
 
-    // HEXA Beam Blade: the client asks for a charge every v2 seconds (up to 2)
+    // HEXA Beam Blade: the client asks for a charge every v2 seconds (up to 2). The count it shows is
+    // HeroAuraBladeStack's n; the request's only answer is STACK_OVER_TIME_SKILL_RESULT, sent by the request handler
     public void increaseBeamBlade() {
         if (!chr.hasSkill(HEXA_BEAM_BLADE)) {
             return;
         }
         changeStack(HeroAuraBladeStack, HEXA_BEAM_BLADE, 1, beamBladeMax());
-        chr.write(WvsContext.stackSkillRequestResult(HEXA_BEAM_BLADE, getStack(HeroAuraBladeStack)));
     }
 
     // One HEXA Beam Blade is one shoot object request and about five attack requests, one per blade that hits
@@ -188,7 +188,6 @@ public class Hero extends Warrior {
             return;
         }
         changeStack(HeroAuraBladeStack, HEXA_BEAM_BLADE, -1, beamBladeMax());
-        chr.write(WvsContext.stackSkillRequestResult(HEXA_BEAM_BLADE, getStack(HeroAuraBladeStack)));
         if (getStack(HeroAuraBladeStack) > 0) {
             openFinalBladeWindow(SkillData.getSkillInfoById(HEXA_BEAM_BLADE), chr.getSkillLevel(HEXA_BEAM_BLADE));
         }
@@ -256,7 +255,6 @@ public class Hero extends Warrior {
         }
         if (chr.hasSkill(HEXA_BEAM_BLADE)) {
             changeStack(HeroAuraBladeStack, HEXA_BEAM_BLADE, beamBladeMax(), beamBladeMax());
-            chr.write(WvsContext.stackSkillRequestResult(HEXA_BEAM_BLADE, getStack(HeroAuraBladeStack)));
         }
     }
 
@@ -575,7 +573,6 @@ public class Hero extends Warrior {
                 break;
             case FINAL_BLADE:
                 changeStack(HeroAuraBladeStack, HEXA_BEAM_BLADE, -1, beamBladeMax());
-                chr.write(WvsContext.stackSkillRequestResult(HEXA_BEAM_BLADE, getStack(HeroAuraBladeStack)));
                 closeFinalBladeWindow();
                 break;
             case PUNCTURE:

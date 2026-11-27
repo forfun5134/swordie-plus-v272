@@ -1,5 +1,6 @@
 package net.swordie.ms.world.field;
 
+import net.swordie.ms.client.character.AstraInfusion;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.jobs.Job;
 import net.swordie.ms.handlers.header.OutHeader;
@@ -11,7 +12,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * GMS v272 field rules for some skills: Erda Shower and Erda Fountain can't be used in boss battle maps, Mu Lung Dojo
+ * GMS v272 field rules for some skills: Erda Shower and Erda Fountain can't be used in boss battle maps (nor Astra Infusion), Mu Lung Dojo
  * or Sharenian Culvert (resources/data/erda-blocked-fields.tsv), and summons don't attack in Boss Reward Rooms
  * (Map.wz rewardMap, resources/data/boss-reward-fields.tsv).
  */
@@ -48,7 +49,7 @@ public final class FieldSkillRules {
     }
 
     public static boolean refusesSkill(Field field, int skillId) {
-        return isErdaSkill(skillId) && blocksErda(field);
+        return (isErdaSkill(skillId) || skillId == AstraInfusion.SKILL) && blocksErda(field);
     }
 
     public static boolean isBossRewardRoom(int fieldId) {

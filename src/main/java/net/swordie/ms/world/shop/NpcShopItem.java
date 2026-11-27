@@ -52,13 +52,15 @@ public class NpcShopItem {
     private int discountPerc;
     @Transient
     private boolean isQuest;
+    private static final int DEFAULT_MAX_PER_SLOT = 1000;
+
     @Transient
     private boolean isBuyBack;
 
     public NpcShopItem() {
         sellStart = FileTime.fromType(FileTime.Type.ZERO_TIME);
         sellEnd = FileTime.fromType(FileTime.Type.MAX_TIME);
-        maxPerSlot = 1000;
+        maxPerSlot = DEFAULT_MAX_PER_SLOT;
     }
 
     /**
@@ -391,7 +393,8 @@ public class NpcShopItem {
     }
 
     public int getMaxPerSlot() {
-        return maxPerSlot;
+        // a row saved with 0 (Roro's Familiar shop) tells the client nothing can be bought: use the default slot size
+        return maxPerSlot > 0 ? maxPerSlot : DEFAULT_MAX_PER_SLOT;
     }
 
     /**

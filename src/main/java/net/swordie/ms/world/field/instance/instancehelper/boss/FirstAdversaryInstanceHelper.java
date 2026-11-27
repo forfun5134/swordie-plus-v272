@@ -123,6 +123,15 @@ public class FirstAdversaryInstanceHelper extends StagedBossHelper {
         return stages;
     }
 
+    /** As on GMS, entering phase 1 tells the player how Enduring Will feeds the Godsphere. */
+    static final String ENDURING_WILL_LINE = "Use Enduring Will to negate attacks from the First Adversary for a short"
+            + " time. Successfully doing so empowers your Godsphere, increasing the Power of Order.";
+
+    @Override
+    protected String entryLine(int index) {
+        return index == 0 ? ENDURING_WILL_LINE : null;
+    }
+
     /**
      * Fallback attacks: damage from maplestorywiki.net (Easy/Normal/Hard, Extreme), cooldowns from PatternSystem.img
      * categories 1069 / 1074 / 1079. The 999% / 1000% patterns (Powerful Strike, Sword Storm, Snipe's elemental shot)

@@ -188,12 +188,19 @@ public final class V271LocalStats {
     /** Stats already warned about once (dropped from local buff packets). */
     private static final Set<CharacterTemporaryStat> DROPPED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /**
+     * Stats the v272 client has no slot for: its table has no free index between the neighbours these sat between,
+     * and GMS sends Weapon Aura without the stack. Kept server-side only, so no warning.
+     */
+    static final Set<CharacterTemporaryStat> UNSLOTTED_STATS = EnumSet.of(Warrior_AuraWeaponStack, LiberationOrb,
+            LiberationOrbPassive);
+
     private static Map<CharacterTemporaryStat, List<Option>> sentOnly(Map<CharacterTemporaryStat, List<Option>> stats) {
         Map<CharacterTemporaryStat, List<Option>> res = new EnumMap<>(CharacterTemporaryStat.class);
         for (Map.Entry<CharacterTemporaryStat, List<Option>> e : stats.entrySet()) {
             if (e.getValue() != null && isSent(e.getKey())) {
                 res.put(e.getKey(), e.getValue());
-            } else if (e.getValue() != null && e.getKey().getBitPos() >= 0 && DROPPED.add(e.getKey())) {
+            } else if (e.getValue() != null && e.getKey().getBitPos() >= 0 && !UNSLOTTED_STATS.contains(e.getKey()) && DROPPED.add(e.getKey())) {
                 // a client-side buff with no v271 slot: its skill shows nothing (plans/v271-cts-missing.tsv)
                 log.warn("[Buffs] " + e.getKey() + " has no v271 slot: left out of the buff packet");
             }

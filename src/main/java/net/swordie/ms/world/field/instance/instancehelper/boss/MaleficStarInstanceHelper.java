@@ -197,11 +197,9 @@ public class MaleficStarInstanceHelper extends StagedBossHelper {
         }
         if (crossedThreshold(80)) {
             ctx.set("Phase", 2);
-            notice("Malefic Star's hunger deepens. (Phase 2)");
         }
         if (crossedThreshold(40)) {
             ctx.set("Phase", 3);
-            notice("Malefic Star unleashes her full radiance. (Phase 3)");
         }
         long in = System.currentTimeMillis() - roomSince;
         if (!swapping) {
@@ -233,7 +231,6 @@ public class MaleficStarInstanceHelper extends StagedBossHelper {
     private void fail() {
         failed = true;
         ctx.flush(getField(), false);
-        notice("Malefic Star's Hunger is sated. The fight is lost.");
         EventManager.addEvent(() -> {
             if (getInstance() != null && !isBossDead()) {
                 getInstance().clear();

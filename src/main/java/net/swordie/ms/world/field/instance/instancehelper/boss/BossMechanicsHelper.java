@@ -6,6 +6,7 @@ import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.enums.WeatherEffNoticeType;
+import net.swordie.ms.handlers.PatternHotfixHandler;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.DeathType;
 import net.swordie.ms.life.mob.Mob;
@@ -192,8 +193,30 @@ public abstract class BossMechanicsHelper extends InstanceHelper {
 
     /** the boss's map notice, in its GMS style and duration */
     protected void bossNotice(WeatherEffNoticeType type, String text, int durationMs) {
+        bossNotice(type.getVal(), text, durationMs);
+    }
+
+    /** the boss's map notice with a weather type taken from the boss's pattern data */
+    protected void bossNotice(int type, String text, int durationMs) {
         if (getInstance() != null) {
             getInstance().broadcast(WvsContext.weatherEffectNotice(type, text, durationMs));
+        }
+    }
+
+    /**
+     * A pattern's SkillData/message, shown as on GMS when the pattern starts: the grey chat line, then the weather
+     * notice in the data's type and duration. Patterns without a message show nothing.
+     */
+    protected void patternMessage(PatternHotfixHandler.PatternInfo pattern) {
+        PatternHotfixHandler.GaugeMessage message = pattern == null ? null : pattern.message();
+        if (message == null) {
+            return;
+        }
+        if (message.system() != null && !message.system().isEmpty()) {
+            systemNotice(message.system());
+        }
+        if (message.weather() != null && !message.weather().isEmpty()) {
+            bossNotice(message.type(), message.weather(), message.durationMs());
         }
     }
 

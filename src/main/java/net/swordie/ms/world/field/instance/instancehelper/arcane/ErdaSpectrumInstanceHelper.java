@@ -191,10 +191,11 @@ public class ErdaSpectrumInstanceHelper extends ArcaneInstanceHelper {
     }
 
     /** The field UI's exit button (SPECIAL_GAME_EXIT with field type 220 / 222): out to Nina, no clear. */
-    public void leave(Char chr) {
+    @Override
+    public boolean leave(Char chr) {
         Instance instance = getInstance();
         if (instance == null) {
-            return;
+            return false;
         }
         synchronized (this) {
             if (instance.getChars().size() <= 1) {
@@ -203,6 +204,7 @@ public class ErdaSpectrumInstanceHelper extends ArcaneInstanceHelper {
             }
         }
         instance.removeChar(chr, EXIT, 0, true, false);
+        return true;
     }
 
     @Override
@@ -359,11 +361,12 @@ public class ErdaSpectrumInstanceHelper extends ArcaneInstanceHelper {
         cycleIndex = -1;
         nextColour = nextDrain;
         lastCluster = 0;
-        // the activation (80002682) is client side only: the Erda monsters leave while the collector runs
+        // the activation (80002682) is client side only: the Erda monsters leave at once while the collector runs
+        // (leave type 3: the client fades them in 30 ms, 0x143fabfc8, not over their death animation)
         field.setRespawn(false);
         for (Mob mob : new ArrayList<>(field.getMobs())) {
             if (isErdaMob(mob.getTemplateId())) {
-                field.removeLife(mob.getObjectId(), true);
+                field.removeMobAtOnce(mob);
             }
         }
         if (!alive(field, collector)) {
@@ -441,10 +444,8 @@ public class ErdaSpectrumInstanceHelper extends ArcaneInstanceHelper {
                 clusters.remove(objectId);
                 continue;
             }
-            Position pos = cluster.getPosition();
-            if (pos != null && (side == SIDE_LEFT ? pos.getX() > COLLECTOR_X : pos.getX() < COLLECTOR_X)) {
-                continue; // we last saw it on the other side of the collector
-            }
+            // the client's word for where it is: a cluster knocked across the collector into the far gate still has
+            // the position it came out at here, and was turned away every frame (it stayed in the gate)
             clusters.remove(objectId);
             field.removeLife(objectId, true);
             int gained = pointsFor(cluster.getTemplateId(), side, gateSwap);

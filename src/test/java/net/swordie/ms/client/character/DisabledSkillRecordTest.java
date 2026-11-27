@@ -2,6 +2,8 @@ package net.swordie.ms.client.character;
 
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.character.skills.Skill;
+import net.swordie.ms.constants.JobConstants;
+import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.WvsContext;
@@ -22,7 +24,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
@@ -36,6 +40,9 @@ import static org.junit.Assert.assertTrue;
  * Skill.wz disable=1 skills stay out of the skill records (login and CHANGE_SKILL_RECORD_RESULT), as on GMS, for every
  * job file of Skill.wz; the other skills of those files are still listed. Kain's 2nd job showed [Possess] Strike Arrow
  * and [Possess] Scattering Shot twice: the disabled 63100100 / 63100104 beside the real 63101100 / 63101104.
+ * The disable=1 skills of the beginner files are still listed, as on GMS (a Dawn Warrior's login lists Blessing of the
+ * Fairy, Empress's Blessing and Noble Mind): left out, Zero's Temple Recall, Burst Jump and Burst Step and every
+ * character's blessings showed at level 0 in the skill window.
  */
 public class DisabledSkillRecordTest {
     private static final int SKILL_RECORD_ENTRY_BYTES = 16;
@@ -135,14 +142,18 @@ public class DisabledSkillRecordTest {
         Set<Integer> disabledRoots = new HashSet<>();
         List<Skill> skills = new ArrayList<>();
         List<Integer> wrong = new ArrayList<>();
+        List<Integer> expected = new ArrayList<>();
         for (int id : wz.disabled()) {
             if (!SkillData.isDisabled(id)) {
                 wrong.add(id);
             }
             disabledRoots.add(id / 10000);
             skills.add(skill(id));
+            if (JobConstants.isBeginnerJob(SkillConstants.getSkillRootFromSkill(id))
+                    && SkillConstants.getLevelSourceSkill(id) == 0) {
+                expected.add(id);
+            }
         }
-        List<Integer> expected = new ArrayList<>();
         for (int id : wz.enabled()) {
             if (disabledRoots.contains(id / 10000)) {
                 if (SkillData.isDisabled(id)) {
@@ -155,7 +166,7 @@ public class DisabledSkillRecordTest {
         assertEquals("skills whose disable flag the server reads wrong", List.of(), wrong);
 
         List<Integer> listed = changeSkillRecordIds(skills);
-        assertEquals("every skill of those files but the disabled ones", expected, listed);
+        assertEquals("every skill of those files but the disabled ones of a job file", expected, listed);
     }
 
     @Test
@@ -186,6 +197,91 @@ public class DisabledSkillRecordTest {
         assertEquals(List.of(KAIN_LISTED[0], KAIN_LISTED[1]), ids);
         for (int id : KAIN_DISABLED) {
             assertTrue("the server keeps " + id, chr.getSkill(id) != null);
+        }
+    }
+    /** Ids and levels of a login skill record. */
+    private static Map<Integer, Integer> loginRecord(Char chr) {
+        OutPacket out = new OutPacket();
+        CharEncoder.encodeSkillsV271(chr, out);
+        InPacket in = new InPacket(out.getData());
+        in.decodeByte();
+        int n = in.decodeShort();
+        Map<Integer, Integer> levels = new LinkedHashMap<>();
+        for (int i = 0; i < n; i++) {
+            int id = in.decodeInt();
+            levels.put(id, in.decodeInt());
+            in.decodeLong();
+            if (CharEncoder.needsMasterLevelV271(id)) {
+                in.decodeInt();
+            }
+        }
+        return levels;
+    }
+
+    // Zero's beginner tab: Temple Recall, Divine Aura, Burst Jump, Burst Step, Dual Combat, Rhinne's Protection,
+    // Resolution Time (all disable=1 in 10000.img)
+    private static final int[] ZERO_BEGINNER = {100001262, 100000263, 100001265, 100001266, 100001268, 100001269,
+            100001270, 100000279};
+
+    @Test
+    public void zerosLoginRecordListsItsBeginnerSkillsAtTheirLevels() {
+        skillWz();
+        Char chr = WorldTestUtil.player(WorldType.Normal);
+        chr.getAvatarData().getCharacterStat().setJob(10112);
+        chr.setSkills(ConcurrentHashMap.newKeySet());
+        for (int id : ZERO_BEGINNER) {
+            assertTrue(id + " is disable=1 in Skill.wz", SkillData.isDisabled(id));
+            Skill s = skill(id);
+            if (id == 100000279) {
+                s.setCurrentLevel(5);
+                s.setMasterLevel(5);
+            }
+            chr.addSkill(s);
+        }
+        Map<Integer, Integer> record = loginRecord(chr);
+        for (int id : ZERO_BEGINNER) {
+            assertEquals("level of " + id + " in the login record", (Integer) (id == 100000279 ? 5 : 1),
+                    record.get(id));
+        }
+        assertEquals(List.of(100001265), changeSkillRecordIds(List.of(chr.getSkill(100001265))));
+    }
+
+    @Test
+    public void blessingOfTheFairyFromALevel150CharacterIsListedAtLevel15() {
+        skillWz();
+        Char chr = WorldTestUtil.player(WorldType.Normal);
+        chr.getAvatarData().getCharacterStat().setJob(10112);
+        chr.setSkills(ConcurrentHashMap.newKeySet());
+        Char other = WorldTestUtil.player(WorldType.Normal);
+        other.setId(102);
+        other.getAvatarData().getCharacterStat().setName("HeroicTest2");
+        other.getAvatarData().getCharacterStat().setJob(112);
+        other.getAvatarData().getCharacterStat().setLevel(150);
+        chr.getAccount().addCharacter(chr);
+        chr.getAccount().addCharacter(other);
+
+        chr.initBlessingSkills();
+
+        int fairy = SkillConstants.getFairyBlessingByJob(chr.getJob());
+        assertEquals(100000012, fairy);
+        assertTrue("Zero's Blessing of the Fairy is disable=1 in Skill.wz", SkillData.isDisabled(fairy));
+        assertEquals("Blessing of the Fairy in the login record", (Integer) 15, loginRecord(chr).get(fairy));
+        assertEquals(List.of(fairy), changeSkillRecordIds(List.of(chr.getSkill(fairy))));
+    }
+
+    @Test
+    public void cygnusBlessingsAndNobleMindAreListed() {
+        skillWz();
+        Char chr = WorldTestUtil.player(WorldType.Normal);
+        chr.getAvatarData().getCharacterStat().setJob(1112);
+        chr.setSkills(ConcurrentHashMap.newKeySet());
+        int[] ids = {10000012, 10000073, 10000202};
+        for (int id : ids) {
+            chr.addSkill(skill(id));
+        }
+        Map<Integer, Integer> record = loginRecord(chr);
+        for (int id : ids) {
+            assertEquals("level of " + id + " in the login record", (Integer) 1, record.get(id));
         }
     }
 }

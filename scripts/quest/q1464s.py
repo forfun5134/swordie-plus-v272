@@ -1,18 +1,27 @@
-# 1464 Arcane Stone of Tynerum
+# 1464 Arcane Stone of Tynerum. Lethe, a demon of Tynerum, talks with her about Tynerum; as on GMS an Explorer only
+# asks whether she will help.
+from net.swordie.ms.constants import JobConstants
+
 GODDESS_OF_TYNERUM = 1540944
 
 sm.setSpeakerType(3)
 sm.setParam(4)
 sm.setInnerOverrideSpeakerTemplateID(GODDESS_OF_TYNERUM)
-sm.sendNext("If Maple World is a world of rules and order, Tynerum is a world of chaos and uncertainty. We played as shadows do in candlelight for a very long time. You surely know this well, for you are a demon yourself.")
-sm.sendSay("In truth, I have no interest in the affairs of Maple World. But the balance between their world and ours must be preserved. The Black Mage must be stopped.")
-sm.setParam(16)
-sm.sendSay("Is our world becoming unstable because it's merging with Maple World?")
-sm.setParam(4)
-sm.setInnerOverrideSpeakerTemplateID(GODDESS_OF_TYNERUM)
-sm.sendSay("That's right. But it is also why you were able to pass yourself of as an Explorer, was it not?")
-sm.setParam(16)
-sm.sendSay("I suppose that's one way to put it. Does that mean you intend to help me?")
+if JobConstants.isLethe(chr.getJob()):
+    sm.sendNext("If Maple World is a world of rules and order, Tynerum is a world of chaos and uncertainty. We played as shadows do in candlelight for a very long time. You surely know this well, for you are a demon yourself.")
+    sm.sendSay("In truth, I have no interest in the affairs of Maple World. But the balance between their world and ours must be preserved. The Black Mage must be stopped.")
+    sm.setParam(16)
+    sm.sendSay("Is our world becoming unstable because it's merging with Maple World?")
+    sm.setParam(4)
+    sm.setInnerOverrideSpeakerTemplateID(GODDESS_OF_TYNERUM)
+    sm.sendSay("That's right. But it is also why you were able to pass yourself of as an Explorer, was it not?")
+    sm.setParam(16)
+    sm.sendSay("I suppose that's one way to put it. Does that mean you intend to help me?")
+else:
+    sm.sendNext("If Maple World is a world of rules and order, Tynerum is a world of chaos and uncertainty. We played as shadows do in candlelight for a very long time.")
+    sm.sendSay("In truth, I have no interest in the affairs of Maple World. But the balance between their world and ours must be preserved. The Black Mage must be stopped.")
+    sm.setParam(16)
+    sm.sendSay("Will you help?")
 sm.setParam(4)
 sm.setInnerOverrideSpeakerTemplateID(GODDESS_OF_TYNERUM)
 sm.sendSay("Hm? I never said that.")

@@ -4,7 +4,7 @@
 
 *The source and every future update stay free. Nothing will ever be behind a paywall. Tips are just a thank-you with money attached.*
 
-A MapleStory server for GMS v272.3 (Steam build 26758903), based on Swordie Plus (v232, v265.3, then v271.5). It keeps
+A MapleStory server for GMS v272.3 (Steam build 26880381), based on Swordie Plus (v232, v265.3, then v271.5). It keeps
 everything the earlier versions fixed and moves it all to the v272 client: its packets, Lethe, and the Challenger
 World season with Quanah. This is the first v272 release, so not everything works yet; what's missing is on the
 project site.

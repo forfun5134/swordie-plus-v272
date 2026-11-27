@@ -793,6 +793,11 @@ public class BossConstants {
         return fieldId == 450004150 || fieldId == 450004450 || fieldId == 450003840;
     }
 
+    /** Lucid's second phase (Easy, Normal, Hard), the maps whose next map is the Final Music Box. */
+    public static boolean isLucidPhase2Field(int fieldId) {
+        return fieldId == LUCID_EASY_FIELD + 3 * 40 || fieldId == LUCID_FIELD + 3 * 50 || fieldId == LUCID_HARD_FIELD + 3 * 50;
+    }
+
     public static boolean isLucidHardField(int fieldId) {
         return fieldId >= 450004400 && fieldId <= 450004699;
     }

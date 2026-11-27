@@ -2,6 +2,8 @@ package net.swordie.ms.world.field.instance.instancehelper.boss;
 
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.connection.packet.UserPacket;
+import net.swordie.ms.connection.packet.WvsContext;
+import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.enums.ProgressMessageColourType;
 import net.swordie.ms.enums.ProgressMessageFontType;
 import net.swordie.ms.handlers.executors.EventManager;
@@ -126,9 +128,26 @@ public abstract class StagedBossHelper extends BossMechanicsHelper {
         return false;
     }
 
+    /** The grey chat line GMS shows a player on entering this stage's map (null: none). */
+    protected String entryLine(int index) {
+        return null;
+    }
+
     @Override
     public void onWarp(Char chr, Field oldField, Field newField) {
         super.onWarp(chr, oldField, newField);
+        if (newField != null && newField != oldField) {
+            Stage[] st = stages();
+            for (int i = 0; i < st.length; i++) {
+                if (st[i].fieldId() == newField.getId()) {
+                    String line = entryLine(i);
+                    if (line != null) {
+                        chr.write(WvsContext.message(MessagePacket.systemMessage(line)));
+                    }
+                    break;
+                }
+            }
+        }
         if (gauge() != Gauge.NONE && isFightField(newField)) {
             EventManager.addEvent(() -> sendGauge(chr, gaugeValue(chr)), 1000); // after the client sets the field up
         }

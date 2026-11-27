@@ -68,7 +68,6 @@ import static net.swordie.ms.enums.InvType.EQUIPPED;
  */
 public class WvsContext {
     private static final long ITEM_COOL_TIME_NO_SERIAL = 0;
-    private static final int FLAME_CROWN = 1005458;
     /** 272 0x141944330 applies a title change only with mode 0. */
     private static final int NICK_ITEM_CHANGE_APPLIED = 0;
     /** The byte the client keeps with each party in the search list (0x14230D080), before the member count. */
@@ -1821,112 +1820,92 @@ public class WvsContext {
         return outPacket;
     }
 
-    /** The only index a claim answer carries (one reward is claimed at a time) */
-    private static final int CLAIMED_REWARD_IDX = 1;
-
     /** The error code both error answers send */
     private static final int FIRST_ENTER_ERROR_TYPE = 101;
 
-    public static OutPacket firstEnterReward(Set<FirstEnterReward> firstEnterRewards, FirstEnterRewardPacketType type, int receiveQuantity) {
+    /** The gift list sends each gift with its four dates (bit 1) and its description (bit 8) */
+    private static final int GIFT_LIST_MASK = 9;
+
+    /**
+     * The gift box: the list (Load_Items), the answer to a claim (claimed: the gift, which the client takes off its
+     * list; the point answer finds it by its index, the others by the key the list sent last in each gift, the gift's
+     * id here) or an error. The client clears its list on each Load_Items and then reads every gift.
+     */
+    public static OutPacket firstEnterReward(Set<FirstEnterReward> firstEnterRewards, FirstEnterRewardPacketType type,
+                                             FirstEnterReward claimed) {
         OutPacket outPacket = new OutPacket(OutHeader.FIRST_ENTER_REWARD);
         outPacket.encodeByte((byte)type.getVal());
-
+        int id = claimed == null ? 0 : (int) claimed.getId();
+        int amount = claimed == null ? 0 : claimed.getQuantity();
         switch (type) {
-            case Load_Items: // Item
-                int size = firstEnterRewards.size();
-                outPacket.encodeLong(0); // unknown, GMS sends 0
-                outPacket.encodeInt(size);
-
+            case Load_Items:
+                outPacket.encodeLong(0); // unknown, the client keeps it with the list
+                outPacket.encodeInt(firstEnterRewards.size());
                 for (FirstEnterReward firstEnterReward : firstEnterRewards) {
-                    int mask = 9; // hardcoded
-                    outPacket.encodeInt((int)firstEnterReward.getId()); // nIdx
-                    if ((mask & 1) != 0) {
-                        outPacket.encodeFT(firstEnterReward.getExpireTime());
-                        outPacket.encodeFT(firstEnterReward.getExpireTime()); // ftRewardExpireDate
-                        outPacket.encodeFT(firstEnterReward.getExpireTime());
-                        outPacket.encodeFT(firstEnterReward.getExpireTime());
-                    }
-                    outPacket.encodeInt(firstEnterReward.getRewardType().getVal()); // nRewardType: 1 = Item, 2 = Item, 3 = Maple Points, 4 = Meso, 5 = EXP
-                    int itemId = 0;
-                    int quantity = 0;
-                    if(firstEnterReward.getRewardType() == FirstEnterRewardType.CashItem || firstEnterReward.getRewardType() == FirstEnterRewardType.GameItem){
-                        itemId = firstEnterReward.getItemId();
-                        quantity = firstEnterReward.getQuantity();
-                    }
-                    outPacket.encodeInt(itemId); // nItemId
-                    outPacket.encodeInt(quantity); // nQuantity
-                    outPacket.encodeInt(12);
-                    outPacket.encodeFT(firstEnterReward.getExpireTime());
-                    outPacket.encodeInt(13);
-                    int maplePoints = 0;
-                    if(firstEnterReward.getRewardType() == FirstEnterRewardType.MaplePoints){
-                        maplePoints = firstEnterReward.getQuantity();
-                    }
-                    outPacket.encodeInt(maplePoints); // nMaplePoints
-
-                    long meso = 0L;
-                    if(firstEnterReward.getRewardType() == FirstEnterRewardType.Meso){
-                        meso = firstEnterReward.getQuantity();
-                    }
-                    outPacket.encodeLong(meso); // nMeso
-
-                    int exp = 0;
-                    if(firstEnterReward.getRewardType() == FirstEnterRewardType.Exp){
-                        exp = firstEnterReward.getQuantity();
-                    }
-                    outPacket.encodeInt(exp); // nExp
-                    outPacket.encodeInt(17);
-                    outPacket.encodeInt(18);
-                    outPacket.encodeString("2000000"); // hardcode-ok
-                    outPacket.encodeString("2000000"); // hardcode-ok
-                    outPacket.encodeString("2000000"); // hardcode-ok
-                    if ((mask & 8) != 0) {
-                        outPacket.encodeString(firstEnterReward.getDescription());
-                    }
-                    boolean canClaim = true;
-                    outPacket.encodeInt(canClaim ? 0 : 1);
-                    outPacket.encodeInt(21);
+                    encodeGift(outPacket, firstEnterReward, GIFT_LIST_MASK);
                 }
                 break;
-            case Nx_Claimed: // Maple Points
-                outPacket.encodeInt(CLAIMED_REWARD_IDX); // nIdx
-                outPacket.encodeInt(receiveQuantity); // nAmount
-                outPacket.encodeInt(0); // unknown, GMS sends 0
+            case Nx_Claimed:
+                outPacket.encodeInt(id);
+                outPacket.encodeInt(amount); // the points, in the notice
                 break;
-            case Item_Claimed: // Game Item
-                outPacket.encodeInt(CLAIMED_REWARD_IDX); // nIdx
-                outPacket.encodeInt(ItemConstants.SWORD); // nItemId?
-                outPacket.encodeInt(0); // unknown, GMS sends 0
+            case Item_Claimed:
+            case Cash_Item_Claimed:
+                outPacket.encodeInt(id);
+                outPacket.encodeInt(id); // key
                 break;
-            case Cash_Item_Claimed: // Cash Item
-                outPacket.encodeInt(CLAIMED_REWARD_IDX); // nIdx
-                outPacket.encodeInt(FLAME_CROWN); // nItemId?
-                outPacket.encodeInt(0); // unknown, GMS sends 0
+            case Meso_Claimed:
+            case Exp_Claimed:
+                outPacket.encodeInt(id);
+                outPacket.encodeLong(amount); // the mesos or EXP, in the notice
+                outPacket.encodeInt(id); // key
                 break;
-            case Meso_Claimed: // Mesos
-                outPacket.encodeInt(CLAIMED_REWARD_IDX); // nIdx
-                outPacket.encodeInt(receiveQuantity); // nAmount
-                outPacket.encodeInt(0); // unknown, GMS sends 0
-                outPacket.encodeInt(0); // unknown, GMS sends 0
+            case Error:
+                outPacket.encodeByte(FIRST_ENTER_ERROR_TYPE); // 102, 103 and 104 have their own notice, others the general one
                 break;
-            case Exp_Claimed: // Exp
-                outPacket.encodeInt(CLAIMED_REWARD_IDX); // nIdx
-                outPacket.encodeInt(receiveQuantity); // nAmount
-                outPacket.encodeInt(0); // unknown, GMS sends 0
+            case Error2:
+                outPacket.encodeByte(FIRST_ENTER_ERROR_TYPE); // 0, 33 and 164 have their own notice, others the general one
                 break;
-            case Error: // Error
-                outPacket.encodeByte(FIRST_ENTER_ERROR_TYPE); // 101~103, errorType
-                break;
-            case Error2: // Error 2
-                outPacket.encodeByte(FIRST_ENTER_ERROR_TYPE); // 0/33/147, errorType
-                break;
-            case Meso_Error: // Meso Error
-            case Exp_Error: // Exp Error
-            case Time_Expired: // Error: Time has passed
+            case Meso_Error:
+            case Exp_Error:
+            case Time_Expired:
                 break;
         }
-
         return outPacket;
+    }
+
+    /**
+     * One gift, as the client reads it in the list (mask 9) and sends it back with a claim (mask 0). Bit 2 (six ints
+     * and three strings) and bit 4 (a long text) are not used by the list.
+     */
+    static void encodeGift(OutPacket outPacket, FirstEnterReward gift, int mask) {
+        FirstEnterRewardType type = gift.getRewardType();
+        outPacket.encodeInt((int) gift.getId());
+        if ((mask & 1) != 0) {
+            for (int i = 0; i < 4; i++) {
+                outPacket.encodeFT(gift.getExpireTime());
+            }
+        }
+        boolean item = type == FirstEnterRewardType.CashItem || type == FirstEnterRewardType.GameItem;
+        outPacket.encodeInt(type.getVal());
+        outPacket.encodeInt(item ? gift.getItemId() : 0);
+        outPacket.encodeInt(item ? gift.getQuantity() : 0);
+        outPacket.encodeInt(0); // unknown
+        outPacket.encodeFT(gift.getExpireTime());
+        outPacket.encodeInt(0); // Cash Shop item number: for a cash gift the client takes its count from that item
+        outPacket.encodeInt(type == FirstEnterRewardType.MaplePoints ? gift.getQuantity() : 0);
+        outPacket.encodeLong(type == FirstEnterRewardType.Meso ? gift.getQuantity() : 0);
+        outPacket.encodeLong(type == FirstEnterRewardType.Exp ? gift.getQuantity() : 0);
+        outPacket.encodeInt(0); // unknown
+        outPacket.encodeInt(0); // unknown
+        outPacket.encodeString(""); // up to 100 characters
+        outPacket.encodeString(""); // up to 50 characters
+        outPacket.encodeString(""); // up to 50 characters
+        if ((mask & 8) != 0) {
+            outPacket.encodeString(gift.getDescription());
+        }
+        outPacket.encodeInt(0); // 0 = can be claimed (as in older clients)
+        outPacket.encodeInt((int) gift.getId()); // key the claim answers name
     }
 
     public static OutPacket emoticonResult(EmoticonResult result) {
@@ -2360,7 +2339,8 @@ public class WvsContext {
         return outPacket;
     }
 
-    /** A skill's stack count (T STACK_SKILL_REQUEST_RESULT); -2 is the V-skill stack shown by StackOverTimeSkill. */
+    /** A skill's stack count (T STACK_SKILL_REQUEST_RESULT); -2 is the V-skill stack shown by StackOverTimeSkill.
+     * Unused on 272: the opcode does not exist there, the client's answer is UserLocal.stackOverTimeSkillResult. */
     public static OutPacket stackSkillRequestResult(int skillId, int stack) {
         var outPacket = new OutPacket(OutHeader.STACK_SKILL_REQUEST_RESULT);
 

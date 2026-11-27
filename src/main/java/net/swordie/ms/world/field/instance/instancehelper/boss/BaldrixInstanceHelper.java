@@ -89,6 +89,31 @@ public class BaldrixInstanceHelper extends StagedBossHelper {
         return stages;
     }
 
+    /** As on GMS, entering Baldrix's room (phase 1) warns about his strong side. */
+    static final String STRONG_SIDE_LINE = "Attacks dealt to Baldrix's strong side deal reduced Final Damage.";
+    /** PatternSystem.img bossData/baldrix/common/weatherMsg/10, shown as on GMS about a second after phase 1 starts. */
+    static final String MAGIC_RISE_LINE = "Baldrix's magic will slowly increase. If it reaches a certain point, all"
+            + " party members will be at risk.";
+    static final String MAGIC_RISE_NOTICE = "Soon I will control even here. Try as you might to resist. ";
+    static final int BALDRIX_NOTICE_TYPE = 445;
+    static final int BALDRIX_NOTICE_MS = 2500;
+    static final long MAGIC_RISE_DELAY_MS = 1300;
+
+    @Override
+    protected String entryLine(int index) {
+        return index == 0 ? STRONG_SIDE_LINE : null;
+    }
+
+    /** Phase 1's patterns (Baldrix's, Sleipnir's and the Ancient God's) show their data's chat line and notice. */
+    @Override
+    public void onPatternStarting(Mob mob, PatternHotfixHandler.PatternInfo pattern) {
+        super.onPatternStarting(mob, pattern);
+        int category = pattern.id() / KEY_PER_CATEGORY;
+        if (category >= PHASE1_CATEGORY_FIRST && category <= PHASE1_CATEGORY_LAST) {
+            patternMessage(pattern);
+        }
+    }
+
     @Override
     protected boolean walkedByServer(int index) {
         return index == 0;
@@ -105,6 +130,17 @@ public class BaldrixInstanceHelper extends StagedBossHelper {
     protected void onStageStarted(int index) {
         super.onStageStarted(index);
         startRooms(index == 0, System.currentTimeMillis());
+        if (index == 0) {
+            later(MAGIC_RISE_DELAY_MS, this::magicRiseWarning);
+        }
+    }
+
+    /** Phase 1's opening warning about the rising magic: the chat line, then Baldrix's notice, as on GMS. */
+    void magicRiseWarning() {
+        if (stageIndex() == 0 && !isBossDead()) {
+            systemNotice(MAGIC_RISE_LINE);
+            bossNotice(BALDRIX_NOTICE_TYPE, MAGIC_RISE_NOTICE, BALDRIX_NOTICE_MS);
+        }
     }
 
     /** Phase 1's room gauges start empty (stopped in the other phases); they move from ROOM_START_MS on. */

@@ -591,7 +591,7 @@ public enum OutHeader {
     TREASURE_HUNTER_EVENT(585), // 272 0x145f86f70: S event name "TreasureHunter"; sent on its own later in the same hunting fields
     SIXTH_SKILL_COUNT(578), // v271 ctx 0x145b63070: int n, n x (int skill, int uses); GMS sends each Ascent skill's 6thCount at a boss entry
     EXTRA_SYSTEM_RESULT(559), // v271 (v265 545): ctx 0x145a2a700; reads as v265 plus one int; T value; the client's case opens with int, short (Mo Xuan's gauge)
-    STACK_SKILL_REQUEST_RESULT(UNVERIFIED_OP), // v265 570; v271 570 is DEATH_PENALTY // T value; the client's case opens with int, byte
+    STACK_SKILL_REQUEST_RESULT(UNVERIFIED_OP), // v265 570 (0x145556440: 4 key, 1 flag, the open stack request closed and its timer restarted) is the 272 client's STACK_OVER_TIME_SKILL_RESULT 594 (0x1460ea880, the same body); 272 has no second packet for it
     REN_IMUGI_SPIRIT_SWORD_REQUEST(UNVERIFIED_OP), // T 639
     UNK203_426(UNVERIFIED_OP), // v232 438
     UNK203_427(UNVERIFIED_OP), // v232 439
@@ -701,7 +701,7 @@ public enum OutHeader {
     UNK203_485(UNVERIFIED_OP), // v232 526
     UPDATE_DBCHAR(UNVERIFIED_OP), // v232 527
     MAGIC_GACHAPON_WHEEL_MSG(UNVERIFIED_OP), // v232 528
-    FIRST_ENTER_REWARD(UNVERIFIED_OP), // v232 529
+    FIRST_ENTER_REWARD(736), // v232 529; 272 0x1460516e0: 1 type; 9 = 8, n gifts (0x1407fe960, mask 9); 11 = 4 index 4 points; 12 and 13 = 4 index 4 key; 14 and 15 = 4 index 8 amount 4 key; 21 and 22 = 1 code; 20, 23, 24 and 27 nothing
     ACCEPT_SOME_QUEST(UNVERIFIED_OP), // v232 530
     UNK203_491(UNVERIFIED_OP), // v232 531
     UNK203_492(UNVERIFIED_OP), // v232 532
@@ -2747,9 +2747,11 @@ public enum OutHeader {
     UNK_2879(2880), // 272 0x14498c250: 4 4 B8 B8 4 x7; a different FILETIME each login
     UNK_200_1900(UNVERIFIED_OP), // v232 2229
     FIELD_ATTACK_SET_ATTACK(2976), // v271 (v265 2824): same router, 4 obj, 4 attack
-    FIELD_ATTACK_RESULT_BOARD(2882),
-    FIELD_ATTACK_RESULT_GET_OFF(2883),
-    FIELD_ATTACK_PUSH_ACT(2884),
+    // 272.3 router 0x1439672a0 -> per-object 0x1439673e0 (int object id first): 0xba1 0x1439642b0 byte boarded, int,
+    // int char id (clears the client's request lock); 0xba2 0x143964320 byte (got off); 0xba3 0x143964940 int, byte
+    FIELD_ATTACK_RESULT_BOARD(2977),
+    FIELD_ATTACK_RESULT_GET_OFF(2978),
+    FIELD_ATTACK_PUSH_ACT(2979),
     UNK_PERIODS_2885(2886), // 272 0x1405e8510: B4 B4 B8 B8 4 x11 B4 B4; GMS sends 4 (index 0-3, two FILETIMEs each) at login
     UNK_203_1930(UNVERIFIED_OP), // v232 2235
     FIELD_ATTACK_INFO(UNVERIFIED_OP), // v232 2236

@@ -5,7 +5,12 @@ MO_XUAN = 9401275
 QUEST_65998 = 65998
 YUN_WU_S_BETRAYAL = 65947
 XUANSHAN_SCHOOL = 875003035
+sm.lockInGameUI(True, False)  # direction mode first, or the client never answers the delays (black screen)
 sm.blind(True, 255, 0, 0, 0, 0)
+# the map places no NPCs: Yun Wu stands at the dock's left end (the dock is -1430 to 315 at y 160, water below),
+# facing Mo Xuan at the spawn point (sp -920); he jumps in and Mo Xuan runs 350 after him
+yun_wu = sm.sendNpcController(YUN_WU, -1330, 160, False)
+sm.showNpcSpecialActionByObjectId(yun_wu, "summon", 0)
 sm.sendDelay(1200)
 sm.blind(False, 0, 0, 0, 0, 1000)
 sm.sendDelay(1400)
@@ -43,6 +48,7 @@ sm.showEffect("Effect/OnUserEff.img/emotion/oh", 0, 0, 0, 0, 0, True, 0)
 sm.sendDelay(1000)
 sm.forcedMove(True, 350)
 sm.playSound("Sound/SoundEffWz2.img/Mukhyun/plop", 100)
+sm.sendNpcController(yun_wu, False)  # he jumps into the water and gets away
 sm.sendDelay(1000)
 sm.playExclSoundWithDownBGM("VoiceWz2.img/Mukhyun/Nxa_E/Male/24", 100)
 line(MO_XUAN, "#face6##b!!!!!!!!", True)

@@ -37,6 +37,7 @@ import static org.mockito.Mockito.when;
 public class SiaSummonedStarsTest {
 
     private static final int SLV = 20;
+    private static final int SUMMON_TIME_R = 110; // the base 100% and a 10% summon time bonus
     private static final int WOLF_X = 420;
     private static final int WOLF_Y = -85;
 
@@ -77,7 +78,7 @@ public class SiaSummonedStarsTest {
 
             @Override
             public int getTotalStat(BaseStat stat) {
-                return 0;
+                return stat == BaseStat.summonTimeR ? SUMMON_TIME_R : 0;
             }
         };
         chr.setAvatarData(new AvatarData());
@@ -118,10 +119,61 @@ public class SiaSummonedStarsTest {
     @Test
     public void aFusionAlgolTakesThePlainOnesPlace() {
         cast(SiaAstelle.STELLAR_ALGOL);
+        Summon plain = summons.iterator().next();
         cast(SiaAstelle.STELLAR_ALGOL_FUSION);
-        Assert.assertEquals(List.of(SiaAstelle.STELLAR_ALGOL_FUSION), summonSkills());
+        Assert.assertEquals(1, summons.size());
+        Summon fusion = summons.iterator().next();
+        Assert.assertNotSame(plain, fusion);
+        Assert.assertEquals(132_000, fusion.getSummonTerm());
         cast(SiaAstelle.STELLAR_ALGOL);
-        Assert.assertEquals(List.of(SiaAstelle.STELLAR_ALGOL), summonSkills());
+        Assert.assertEquals(1, summons.size());
+        Assert.assertEquals(66_000, summons.iterator().next().getSummonTerm());
+    }
+
+    @Test
+    public void theReplacedLizardLeavesTheCharactersSummonsAndStats() {
+        var tsm = chr.getTemporaryStatManager();
+        cast(SiaAstelle.STELLAR_ALGOL_FUSION);
+        cast(SiaAstelle.STELLAR_ALGOL);
+        Assert.assertNull(tsm.getOptByCTSAndSkill(CharacterTemporaryStat.IndieSummon, SiaAstelle.STELLAR_ALGOL_FUSION));
+        Assert.assertEquals(Set.copyOf(summons), chr.getSummons());
+        cast(SiaAstelle.STELLAR_ALGOL_FUSION);
+        Assert.assertEquals(1, tsm.getOptions(CharacterTemporaryStat.IndieSummon).size());
+        Assert.assertEquals(Set.copyOf(summons), chr.getSummons());
+    }
+
+    /** A stat left by a lizard that is gone (an earlier build's fusion lizard) goes with the next cast. */
+    @Test
+    public void aLeftoverFusionSummonStatGoesWithTheNextLizard() {
+        var tsm = chr.getTemporaryStatManager();
+        Summon old = Summon.getSummonBy(chr, SiaAstelle.STELLAR_ALGOL_FUSION, SLV);
+        spawn(old);
+        cast(SiaAstelle.STELLAR_ALGOL);
+        Assert.assertNull(tsm.getOptByCTSAndSkill(CharacterTemporaryStat.IndieSummon, SiaAstelle.STELLAR_ALGOL_FUSION));
+        Assert.assertEquals(Set.copyOf(summons), chr.getSummons());
+    }
+
+    @Test
+    public void theUpgradedFusionSummonsTheUpgradedLizard() {
+        Assert.assertEquals(SiaAstelle.HEXA_ALGOL, SiaAstelle.lizardOf(SiaAstelle.HEXA_ALGOL_FUSION));
+        Assert.assertEquals(SiaAstelle.STELLAR_ALGOL, SiaAstelle.lizardOf(SiaAstelle.STELLAR_ALGOL_FUSION));
+        Assert.assertEquals(SiaAstelle.HEXA_ALGOL, SiaAstelle.lizardOf(SiaAstelle.HEXA_ALGOL));
+    }
+
+    @Test
+    public void recastingTheSameLizardKeepsOneSummonStat() {
+        var tsm = chr.getTemporaryStatManager();
+        cast(SiaAstelle.STELLAR_ALGOL_FUSION);
+        cast(SiaAstelle.STELLAR_ALGOL_FUSION);
+        Assert.assertEquals(1, tsm.getOptions(CharacterTemporaryStat.IndieSummon).size());
+        Assert.assertSame(summons.iterator().next(), chr.getSummons().iterator().next());
+    }
+
+    @Test
+    public void endingAlgolsIconTakesTheFusionLizardsSummonStatToo() {
+        cast(SiaAstelle.STELLAR_ALGOL_FUSION);
+        sia.handleSkillRemove(chr, SiaAstelle.STELLAR_ALGOL, new HashMap<>());
+        Assert.assertTrue(chr.getSummons().isEmpty());
     }
 
     @Test
@@ -155,5 +207,40 @@ public class SiaSummonedStarsTest {
         wolf.setField(mock(Field.class));
         sia.howl(wolf, SiaAstelle.SIRIUS_HOWL, SLV);
         Assert.assertTrue(summonSkills().isEmpty());
+    }
+
+    /** Skill.wz: the wolf's extra skill is its howl, so its hits register none; any other skill keeps the data's. */
+    @Test
+    public void theWolfsHitsDoNotRegisterTheHowl() {
+        Assert.assertEquals(SiaAstelle.SIRIUS_HOWL, (int) SkillData.getSkillInfoById(SiaAstelle.STELLAR_XI_SIRIUS)
+                .getExtraSkillInfo().get(0).keySet().iterator().next());
+        Assert.assertEquals(SiaAstelle.SIRIUS_HOWL_FUSION, (int) SkillData.getSkillInfoById(SiaAstelle.STELLAR_XI_SIRIUS_FUSION)
+                .getExtraSkillInfo().get(0).keySet().iterator().next());
+        Assert.assertTrue(sia.registersExtraSkills(SiaAstelle.STELLAR_XI_SIRIUS));
+        Assert.assertTrue(sia.registersExtraSkills(SiaAstelle.STELLAR_XI_SIRIUS_FUSION));
+        Assert.assertFalse(sia.registersExtraSkills(SiaAstelle.STELLAR_ALGOL));
+    }
+
+    @Test
+    public void onlyTheHowlsOwnRequestIsRefused() {
+        Assert.assertTrue(sia.refusesSkillUse(SiaAstelle.SIRIUS_HOWL));
+        Assert.assertTrue(sia.refusesSkillUse(SiaAstelle.SIRIUS_HOWL_FUSION));
+        Assert.assertFalse(sia.refusesSkillUse(SiaAstelle.STELLAR_XI_SIRIUS));
+        Assert.assertFalse(sia.refusesSkillUse(SiaAstelle.STELLAR_XI_SIRIUS_FUSION));
+        Assert.assertFalse(sia.refusesSkillUse(SiaAstelle.STELLAR_ALGOL_FUSION));
+    }
+
+    /** The Fusion lizard is Algol's lizard (walks on its own, shoot-object assist), for the Fusion's 120 s and the summon time bonus. */
+    @Test
+    public void theFusionLizardSpawnsLikeAlgolsForItsOwnTime() {
+        cast(SiaAstelle.STELLAR_ALGOL);
+        Summon plain = summons.iterator().next();
+        cast(SiaAstelle.STELLAR_ALGOL_FUSION);
+        Summon fusion = summons.iterator().next();
+        Assert.assertEquals(SiaAstelle.STELLAR_ALGOL, fusion.getSkillID());
+        Assert.assertEquals(plain.getMoveAbility(), fusion.getMoveAbility());
+        Assert.assertEquals(plain.getAssistType(), fusion.getAssistType());
+        Assert.assertEquals(SLV, fusion.getSlv());
+        Assert.assertEquals(132_000, fusion.getSummonTerm());
     }
 }

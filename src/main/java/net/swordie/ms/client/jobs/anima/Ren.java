@@ -986,7 +986,6 @@ public class Ren extends Job {
         o.rOption = skillId;
         tsm.putCharacterStatValue(RenPlumSwordForm3Stack, o);
         tsm.sendSetStatPacket();
-        chr.write(WvsContext.stackSkillRequestResult(skillId, 1));
     }
 
     // endregion

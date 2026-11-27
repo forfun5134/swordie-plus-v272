@@ -398,7 +398,7 @@ public class SkillHandler {
     }
 
     /** The item stays in the inventory; the skin goes in the collection's unit record and shows on the character. */
-    private static void activateUnitDamageSkin(Char chr, int itemId) {
+    public static void activateUnitDamageSkin(Char chr, int itemId) {
         if (!chr.hasItem(itemId) || Char.unitDamageSkinIdOf(itemId) < 0) {
             UserLocal.sendDamageSkinResult(chr, DamageSkinType.Req_ActiveUnit, DamageSkinType.Res_Fail_ServerValueBlock);
             return;
@@ -628,6 +628,11 @@ public class SkillHandler {
     /** @return false when the cast was refused (cost, cooldown, the job's own checks) */
     static boolean useSkill(Client c, Char chr, InPacket inPacket, int skillID, int slv, SkillUseInfo skillUseInfo) {
         if (FieldSkillRules.refusesSkill(chr.getField(), skillID)) {
+            return false;
+        }
+        if (chr.getJobHandler() != null && chr.getJobHandler().refusesSkillUse(skillID)) {
+            // the client takes the cost off its own MP bar when the key is pressed: send back what the server kept
+            chr.setStatAndSendPacket(Stat.mp, chr.getStat(Stat.mp));
             return false;
         }
         if (!chr.payForSkill(skillID, slv, new AttackInfo(), skillUseInfo, SkillUseSource.SkillUseRequest)) {

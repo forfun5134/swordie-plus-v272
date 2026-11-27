@@ -907,6 +907,27 @@ public class ChampionRaid {
         }
     }
 
+    /**
+     * The raid stages' exit button (Etc.wz ExitButton, field type 409: "Do you want to leave the Champion Raid?"; the
+     * client sends SPECIAL_GAME_EXIT): the run ends as when time runs out - back to the owner, the score so far into
+     * coins - and out to the stages' returnMap. False when the character is not in a raid stage.
+     */
+    public static boolean leave(Char chr) {
+        if (chr == null || !isRaidField(chr.getFieldID())) {
+            return false;
+        }
+        Run run = runsByClient.get(chr.getClient());
+        if (run != null) {
+            end(run, true);
+            return true;
+        }
+        if (chr.getInstance() == null) {
+            return false;
+        }
+        chr.getScriptManager().warpInstanceOut(EXIT, 0);
+        return true;
+    }
+
     /** Before a logout: the session's character goes back to the owner so the owner is the one saved and removed. */
     public static Char onDisconnect(Char chr) {
         if (chr == null) {

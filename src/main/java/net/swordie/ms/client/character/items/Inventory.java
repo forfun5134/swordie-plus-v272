@@ -12,6 +12,7 @@ import net.swordie.ms.loaders.EtcData;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.containerclasses.ItemInfo;
 import net.swordie.ms.loaders.containerclasses.SetItemInfo;
+import net.swordie.ms.util.FileTime;
 import net.swordie.ms.util.Util;
 import net.swordie.orm.dao.ItemDao;
 import net.swordie.orm.dao.SworDaoFactory;
@@ -291,6 +292,22 @@ public class Inventory {
 
     public Item getItemByItemID(int itemId) {
         return Util.findWithPred(getItems(), i -> i.getItemId() == itemId);
+    }
+
+    /**
+     * The first stack of the item with room left that the item merges into: one with the same expiry (a stack of
+     * another expiry stays apart), or any expiry when dateExpire is null.
+     */
+    public Item getStackFor(int itemId, FileTime dateExpire) {
+        ItemInfo ii = ItemData.getItemInfoByID(itemId);
+        if (ii == null) {
+            return getItemByItemID(itemId);
+        }
+        return getItems().stream()
+                .filter(item -> item.getItemId() == itemId && item.getQuantity() < ii.getSlotMax()
+                        && (dateExpire == null || dateExpire.equals(item.getDateExpire())))
+                .findFirst()
+                .orElse(null);
     }
 
     public Item getItemByItemIDAndStackable(int itemId) {

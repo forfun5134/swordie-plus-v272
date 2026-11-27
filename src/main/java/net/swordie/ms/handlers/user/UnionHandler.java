@@ -264,6 +264,7 @@ public class UnionHandler {
             return;
         }
         chr.getUnion().setStatPresetNames(names);
+        chr.sendUnionPresetRecord();
     }
 
     /** GMS: the character's own member record, the raid and coin records, UNION_COIN, the window, UNION_COIN again. */

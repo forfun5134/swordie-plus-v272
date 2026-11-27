@@ -1681,6 +1681,11 @@ public class QuestManager {
             addQuest(questId);
         }
         quest = getQuestById(questId);
+        if (quest == null) {
+            // another thread took the record out between the add and this read: keep one, never hand back null
+            // (a Quest.wz quest's stays not started, an ex-only record is started, as newExRecord makes them)
+            quest = newExRecord(questId);
+        }
         return quest;
     }
 
@@ -1699,7 +1704,7 @@ public class QuestManager {
         if (rank == 0) {
             rank = 101;
         }
-        unionPresetQuest.setQrValue(Union.presetRecord(chr.getActiveUnionPreset()));
+        unionPresetQuest.setQrValue(chr.getUnion().presetRecord());
         addQuest(unionQuest);
         Quest rankRecord = getQuestById(QuestConstants.UNION_RANK);
         if (rankRecord != null) {

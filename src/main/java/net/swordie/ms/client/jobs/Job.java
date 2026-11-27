@@ -1,5 +1,6 @@
 package net.swordie.ms.client.jobs;
 
+import net.swordie.ms.client.character.AstraInfusion;
 import net.swordie.ms.client.character.challenger.EmergencyEscape;
 import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.client.character.skills.SkillCooldownStart;
@@ -140,6 +141,7 @@ public abstract class Job {
                 new SoulSkillHandler(chr),
                 new SpecialNodeSkillHandler(chr),
                 new HexaSkillHandler(chr), // Sol Janus
+                new AstraInfusionHandler(chr),
 
                 new LinkSkillHandler(chr),
 
@@ -161,6 +163,7 @@ public abstract class Job {
     public static final int REBOOT2 = 80000187;
 
     public static final int MAPLERUNNER_DASH = 80001965;
+    public static final int ASTRA_INFUSION = AstraInfusion.SKILL; // Demon's Astra Force Shield
 
 
     /* Exclusive Spells */
@@ -277,7 +280,6 @@ public abstract class Job {
             if (!chr.getTemporaryStatManager().hasStat(Warrior_AuraWeaponStack)) {
                 setWeaponAuraStack(chr, weaponAuraMaxStack(chr));
             }
-            chr.write(WvsContext.stackSkillRequestResult(WEAPON_AURA, 1));
         }
     }
 
@@ -285,8 +287,6 @@ public abstract class Job {
     public static void addWeaponAuraStack(Char chr) {
         if (chr.hasSkill(WEAPON_AURA)) {
             setWeaponAuraStack(chr, Math.min(weaponAuraMaxStack(chr), weaponAuraStack(chr) + 1));
-            // the byte is an accept flag, not the count: 0 makes the client ask again right away
-            chr.write(WvsContext.stackSkillRequestResult(WEAPON_AURA, 1));
         }
     }
 
@@ -2429,6 +2429,11 @@ public abstract class Job {
     /** False refuses an attack request with this skill before it costs or hits anything. */
     public boolean acceptsAttack(int skillId) {
         return true;
+    }
+
+    /** True refuses a skill use request with this skill before it costs or gives anything. */
+    public boolean refusesSkillUse(int skillId) {
+        return false;
     }
 
     /** Ammo a shoot-object skill uses up; false refuses the shot. Most classes use none. */

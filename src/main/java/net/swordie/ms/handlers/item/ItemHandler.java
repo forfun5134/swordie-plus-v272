@@ -41,6 +41,7 @@ import net.swordie.ms.constants.*;
 import net.swordie.ms.enums.*;
 import net.swordie.ms.handlers.Handler;
 import net.swordie.ms.handlers.header.InHeader;
+import net.swordie.ms.handlers.user.SkillHandler;
 import net.swordie.ms.life.mob.boss.will.WillModule;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.SkillData;
@@ -946,7 +947,10 @@ public class ItemHandler {
             chr.dispose();
             return;
         }
-        if (chr.addDamageSkin(itemID)) {
+        if (DamageSkinConstants.isUnitSkinItem(itemID)) {
+            // Unit and Symbol skins stay in the inventory and replace the unit skin, they never join the collection
+            SkillHandler.activateUnitDamageSkin(chr, itemID);
+        } else if (chr.addDamageSkin(itemID)) {
             var itemName = StringData.getItemStringById(itemID);
             chr.chatMessage(String.format("the %s has been added to your account's damage skin collection.", itemName != null ? itemName : "Unknown Damage Skin"));
         }

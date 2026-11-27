@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character.items;
 
+import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.connection.packet.WvsContext;
@@ -92,20 +93,52 @@ public class WonderPets {
 
     /** Wonderberry: a random Wonderberry pet. @return null if done, else why not */
     public static String openWonderberry(Char chr, Item berry) {
-        int petId = rollWonderberryPet();
-        if (petId == 0) {
-            return "The Wonderberry has nothing to give right now.";
+        return openWonderberries(chr, berry, 1);
+    }
+
+    /**
+     * Use All on a Wonderberry stack: opens min(count, stack) berries, stopping early when the pet inventory is full,
+     * and answers with one window listing every pet.
+     *
+     * @return null if all asked were opened, else why it stopped
+     */
+    public static String openWonderberries(Char chr, Item berry, int count) {
+        int wanted = Math.max(1, Math.min(count, berry.getQuantity()));
+        List<Item> pets = new ArrayList<>();
+        String why = null;
+        for (int i = 0; i < wanted; i++) {
+            int petId = rollWonderberryPet();
+            if (petId == 0) {
+                why = "The Wonderberry has nothing to give right now.";
+                break;
+            }
+            Item pet = ItemData.getItemDeepCopy(petId);
+            if (pet == null) {
+                why = "That pet can't be made right now.";
+                break;
+            }
+            if (!chr.canHold(pet.deepCopy())) {
+                why = "Please make room in your Cash inventory first.";
+                break;
+            }
+            hand(chr, pet, berry);
+            pets.add(pet);
         }
-        Item pet = ItemData.getItemDeepCopy(petId);
-        if (pet == null) {
-            return "That pet can't be made right now.";
+        if (!pets.isEmpty()) {
+            chr.write(WvsContext.cashGachaponResult(WvsContext.GachaponWindowMode.FIELD, berry.getItemId(), pets));
         }
-        if (!chr.canHold(pet.deepCopy())) {
-            return "Please make room in your Cash inventory first.";
+        return why;
+    }
+
+    /** The count in the tail of the cash item request (int 1, int, int 0, int 2, int count), 1 when the tail is short. */
+    public static int requestedCount(InPacket inPacket) {
+        if (inPacket.getUnreadAmount() < 20) {
+            return 1;
         }
-        hand(chr, pet, berry);
-        chr.write(WvsContext.cashGachaponResult(WvsContext.GachaponWindowMode.FIELD, berry.getItemId(), List.of(pet)));
-        return null;
+        for (int i = 0; i < 4; i++) {
+            inPacket.decodeInt();
+        }
+        return Math.max(1, inPacket.decodeInt());
     }
 
     /**

@@ -326,17 +326,21 @@ public class Summon extends Life {
 
     public static Summon getSummonBy(Char chr, int skillID, int slv) {
         Summon summon = getSummonByNoCTS(chr, skillID, slv);
+        putSummonStat(chr, summon);
+        return summon;
+    }
 
+    /** The owner's IndieSummon for a summon (its skill, its term), which holds the summon while it is out. */
+    public static void putSummonStat(Char chr, Summon summon) {
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
         Option o1 = new Option();
-        o1.rOption = skillID;
+        o1.rOption = summon.getSkillID();
         o1.nOption = 1;
         o1.summon = summon;
         o1.tOption = summon.getSummonTerm();
         o1.setInMillis(true);
         tsm.putCharacterStatValue(IndieSummon, o1, true);
         tsm.sendSetStatPacket();
-        return summon;
     }
 
     /** A summon time of the given seconds in ms with the character's summon duration bonus. */

@@ -188,6 +188,18 @@ public class Mob extends Life {
     private MobSkill preparedSkillFromAttack;
     private int mobGroupSpawnProgress = 0;
 
+    /**
+     * A mob taken away by Field.removeLife(id, true) (a script's or an instance's, not a kill: die() sends its own):
+     * it leaves with its death animation. Life's leave is empty, so such a mob stayed on everyone's screen.
+     */
+    @Override
+    public void broadcastLeavePacket() {
+        Field field = getField();
+        if (field != null) {
+            field.broadcastPacket(MobPool.leaveField(getObjectId(), DeathType.ANIMATION_DEATH));
+        }
+    }
+
     public Mob(int templateId) {
         super(templateId);
         forcedMobStat = new ForcedMobStat();
@@ -1033,7 +1045,12 @@ public class Mob extends Life {
     private void autoLootNewDrops(Char mostDamageChar, Set<Drop> dropsBefore, boolean silent) {
         Set<Drop> newDrops = new HashSet<>(getField().getDrops());
         newDrops.removeAll(dropsBefore);
-        autoLootBossDrops(mostDamageChar, newDrops);
+        try {
+            autoLootBossDrops(mostDamageChar, newDrops);
+        } catch (RuntimeException e) {
+            // what wasn't looted stays on the ground; the death events and boss clear after this still run
+            log.error(String.format("Auto-loot of mob %d's drops failed", getTemplateId()), e);
+        }
         if (silent) {
             for (Drop drop : newDrops) {
                 getField().showDrop(drop, getPosition());

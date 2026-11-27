@@ -8,6 +8,10 @@ import net.swordie.ms.client.character.damage.DamageSkinSaveData;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.handlers.item.ItemHandler;
+import net.swordie.ms.connection.db.IdAssigner;
+import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.ItemData;
@@ -305,5 +309,102 @@ public class DamageSkinItemsWzTest {
         assertEquals(ACORN_30_DAYS_SKIN, saved.getDamageSkinID());
         long expire = saved.getDateExpire().toMillis();
         assertTrue(expire >= before + TimeUnit.DAYS.toMillis(30) && expire <= ResetClock.millis() + TimeUnit.DAYS.toMillis(30));
+    }
+
+    /** Item.wz Consume items with info/damageSkinID: item id -> {skin id, has a spec}. */
+    private static Map<Integer, int[]> itemSkins() throws Exception {
+        Map<Integer, int[]> out = new TreeMap<>();
+        try (var files = Files.list(WzXml.file("Item.wz/Consume/0243.img.xml").getParent())) {
+            for (Path f : (Iterable<Path>) files.filter(x -> x.toString().endsWith(".img.xml"))::iterator) {
+                Map<Integer, Integer> skin = new HashMap<>();
+                Set<Integer> spec = new TreeSet<>();
+                Deque<String> stack = new ArrayDeque<>();
+                XMLStreamReader r = XMLInputFactory.newInstance().createXMLStreamReader(Files.newInputStream(f));
+                while (r.hasNext()) {
+                    int ev = r.next();
+                    if (ev == XMLStreamConstants.START_ELEMENT) {
+                        String name = r.getAttributeValue(null, "name");
+                        String value = r.getAttributeValue(null, "value");
+                        if (stack.size() == 3 && "damageSkinID".equals(name)) {
+                            skin.put(Integer.parseInt(new ArrayList<>(stack).get(1).trim()), Integer.parseInt(value));
+                        }
+                        if (stack.size() == 2 && "spec".equals(name)) {
+                            spec.add(Integer.parseInt(new ArrayList<>(stack).get(1).trim()));
+                        }
+                        stack.addLast(name == null ? "" : name);
+                    } else if (ev == XMLStreamConstants.END_ELEMENT) {
+                        stack.removeLast();
+                    }
+                }
+                skin.forEach((item, s) -> out.put(item, new int[]{s, spec.contains(item) ? 1 : 0}));
+            }
+        }
+        return out;
+    }
+
+    @Test
+    public void everyItemWithADamageSkinIdResolvesToItsSkinAndTheClientHasIt() throws Exception {
+        GameDataAssume.dats();
+        Set<Integer> clientSkins = new TreeSet<>(skinItems().keySet());
+        // DamageSkin.img lacks these skins (their items are in Item.wz): the client cannot show them
+        Set<Integer> notInClientData = new TreeSet<>();
+        List<String> wrong = new ArrayList<>();
+        Map<Integer, int[]> items = itemSkins();
+        assertTrue("Item.wz read " + items.size() + " skin items", items.size() > 1500);
+        for (var e : items.entrySet()) {
+            int item = e.getKey();
+            int skin = e.getValue()[0];
+            if (DamageSkinConstants.getDamageSkinIdByItemId(item) != skin) {
+                wrong.add(item + " resolves to " + DamageSkinConstants.getDamageSkinIdByItemId(item) + ", data " + skin);
+            }
+            if (!clientSkins.contains(skin) && skin != 0) {
+                notInClientData.add(item);
+            }
+        }
+        assertEquals(List.of(), wrong);
+        assertEquals(Set.of(2438761, 2438806, 2438866, 2438867, 2438868, 2633985), notInClientData);
+    }
+
+    @Test
+    public void everyItemWithoutASpecIsAUnitSkinItemAndNoScriptItemIs() throws Exception {
+        GameDataAssume.dats();
+        int unit = 0;
+        List<String> wrong = new ArrayList<>();
+        for (var e : itemSkins().entrySet()) {
+            boolean noSpec = e.getValue()[1] == 0;
+            unit += noSpec ? 1 : 0;
+            if (DamageSkinConstants.isUnitSkinItem(e.getKey()) != noSpec) {
+                wrong.add(e.getKey() + (noSpec ? " should be a unit skin item" : " should not be"));
+            }
+        }
+        assertTrue("Item.wz has " + unit + " unit skin items", unit > 190);
+        assertEquals(List.of(), wrong);
+    }
+
+    @Test
+    public void yesOnTheReplacePromptAppliesASymbolSkinItemAsTheUnitSkinAndKeepsTheItem() {
+        GameDataAssume.dats();
+        GameDataAssume.wz();
+        int symbolItem = 2740041; // Victoria Monster Collection Damage Skin (Symbol), skin 1578
+        Char chr = spy(MockUtil.createChar());
+        doNothing().when(chr).write(any(OutPacket.class));
+        chr.getInventories().forEach(inv -> inv.setChr(chr));
+        chr.setQuestManager(new QuestManager(chr));
+        chr.setAccount(new Account(8404, 0));
+        Item.setIdAssigner(new IdAssigner<>(Item.class));
+        Item item = ItemData.getItemDeepCopy(symbolItem);
+        chr.getConsumeInventory().addItem(item);
+        OutPacket out = new OutPacket();
+        out.encodeInt(0);
+        out.encodeInt(item.getBagIndex());
+        out.encodeInt(symbolItem);
+        out.encodeInt(1578);
+
+        ItemHandler.handleUserDamageSkinItemReplaceRequest(chr,
+                new InPacket(out.getData()));
+
+        assertEquals(1578, chr.getUnitDamageSkin().getDamageSkinID());
+        assertTrue(chr.hasItem(symbolItem));
+        assertTrue(CharEncoder.savedDamageSkins(chr).isEmpty());
     }
 }

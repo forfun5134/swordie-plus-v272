@@ -31,8 +31,7 @@ def skip_tutorial():
         sm.setDEX(4)
         sm.setLUK(4)
         sm.setAP(4 + chr.getLevel() * 5)
-        sm.jobAdvance(301)
-        sm.addSP(5)
+        sm.jobAdvance(301)  # gives the 1st job's SP; after a story skip the character is already past it
         sm.warp(map_to_warp)
 
         sm.dispose()
@@ -102,7 +101,6 @@ sm.avatarOriented("UI/tutorial.img/34")
 sm.createQuestWithQRValue(42102, "date=00/00/00/00/00")
 sm.createQuestWithQRValue(7264, "dojangRank=0")
 sm.createQuestWithQRValue(7264, "dojangRankJob=0;dojangRank=0")
-sm.startQuest(7621)
 sm.startQuest(100194)
 res = sm.sendAskAccept("#face0#Okay. I guess the plan is to head where the altar keys point me. Doesn't look like it's too far off, but all the same, I shouldn't try my luck by hanging around here any longer than I need to.")
 sm.sendNext("#face0#Whatever the key's responding to, it's just beyond here.")

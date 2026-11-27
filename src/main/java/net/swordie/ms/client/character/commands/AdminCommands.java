@@ -13,6 +13,7 @@ import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.ArcaneRiverSkipModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterMutation;
+import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.ZeroWeaponModule;
 import net.swordie.ms.events.Events;
 import net.swordie.ms.client.character.BossUiEntry;
@@ -1046,6 +1047,20 @@ public class AdminCommands {
         }
     }
 
+    /** !hyperburn [name]: Hyper Burning MAX at any level below 260 (BurningModule.grantHyperBurning). */
+    @Command(names = {"hyperburn"}, requiredType = Admin)
+    public static class HyperBurn extends AdminCommand {
+        public static void execute(Char chr, String[] args) {
+            Char target = args.length > 1 ? chr.getWorld().getCharByName(args[1]) : chr;
+            if (target == null) {
+                chr.chatMessage(args[1] + " isn't online in this world.");
+                return;
+            }
+            String blocker = BurningModule.grantHyperBurning(target);
+            chr.chatMessage(blocker != null ? blocker : target.getName() + " is now Hyper Burning MAX.");
+        }
+    }
+
     @Command(names = {"setstat"}, requiredType = Admin)
     public static class SetStat extends AdminCommand {
         public static void execute(Char chr, String[] args) {
@@ -1580,23 +1595,58 @@ public class AdminCommands {
 
         /**
          * The learned skill whose key casts this one: itself when the client keeps it on a key, else a keyable skill
-         * it requires (HEXA Beam Blade is cast from Beam Blade's key); null when there is none.
+         * it requires (HEXA Beam Blade is cast from Beam Blade's key); null when there is none. A HEXA skill that
+         * requires an upgrade passive goes down that chain to the skill of its name: HEXA Radiant Javelin requires
+         * Radiant Javelin II, which requires Radiant Javelin (the key), Lucent Brand II and Wings of Glory. Without
+         * the names (no skill strings) the nearest keyable skill with the lowest id is taken.
          */
         static Skill keyFor(Char chr, Skill skill) {
             if (FuncKeyRules.isAllowed(FuncKeyRules.TYPE_SKILL, skill.getSkillId())) {
                 return skill;
             }
-            SkillInfo si = SkillData.getSkillInfoById(skill.getSkillId());
-            if (si == null) {
+            String name = baseName(skill.getSkillId());
+            Skill direct = null;
+            Set<Integer> seen = new HashSet<>(Set.of(skill.getSkillId()));
+            List<Integer> level = List.of(skill.getSkillId());
+            for (int depth = 1; depth <= 3 && !level.isEmpty(); depth++) {
+                List<Integer> next = new ArrayList<>();
+                for (int id : level) {
+                    SkillInfo si = SkillData.getSkillInfoById(id);
+                    if (si == null) {
+                        continue;
+                    }
+                    for (int req : new TreeSet<>(si.getReqSkills().keySet())) {
+                        if (!seen.add(req)) {
+                            continue;
+                        }
+                        if (!FuncKeyRules.isAllowed(FuncKeyRules.TYPE_SKILL, req)) {
+                            next.add(req); // an upgrade passive (Radiant Javelin II): its own reqs hold the key
+                            continue;
+                        }
+                        Skill base = chr.getSkill(req);
+                        if (base == null || base.getCurrentLevel() <= 0) {
+                            continue;
+                        }
+                        if (name != null && name.equalsIgnoreCase(baseName(req))) {
+                            return base;
+                        }
+                        if (direct == null) {
+                            direct = base; // nearest, then lowest id: an upgrade's own base is the earliest job's
+                        }
+                    }
+                }
+                level = next;
+            }
+            return direct;
+        }
+
+        /** The skill's name without "HEXA " in front or a rank (II, III, IV) after; null without a name */
+        static String baseName(int skillId) {
+            var ssi = StringData.getSkillStringById(skillId);
+            if (ssi == null || ssi.getName() == null) {
                 return null;
             }
-            for (int req : si.getReqSkills().keySet()) {
-                Skill base = chr.getSkill(req);
-                if (base != null && base.getCurrentLevel() > 0 && FuncKeyRules.isAllowed(FuncKeyRules.TYPE_SKILL, req)) {
-                    return base;
-                }
-            }
-            return null;
+            return ssi.getName().trim().replaceFirst("^HEXA\\s+", "").replaceFirst("\\s+(I{1,3}|IV|V|VI)$", "");
         }
 
         /**
@@ -1606,6 +1656,9 @@ public class AdminCommands {
          * character needs one to have them bound.
          */
         static Set<Integer> learnLinkedSkills(Char chr) {
+            // the job's learned nodes give their own skills first: a test character back on this class had them
+            // dropped as another class's, and only the login gave them back
+            HexaModule.restoreNodeSkills(chr);
             Map<Integer, Integer> linked = new LinkedHashMap<>(); // skill -> level
             Map<Integer, Integer> vSkills = new HashMap<>();
             for (Skill s : new ArrayList<>(chr.getSkills())) {
@@ -1618,7 +1671,8 @@ public class AdminCommands {
                     subs.forEach(sub -> linked.merge(sub, vSkills.get(parent), Math::max)));
             for (var node : new ArrayList<>(chr.getHexaSkills())) {
                 var core = HexaCoreData.getSkillCore(node.getCoreId());
-                if (core != null && node.getLevel() > 0) {
+                // only this job's nodes: an earlier class's node would teach its skills back every time
+                if (core != null && node.getLevel() > 0 && HexaCoreData.isJobCore(chr.getJob(), core.id)) {
                     core.descSkills.forEach(id -> linked.merge(id, Math.min(node.getLevel(), core.maxLevel), Math::max));
                 }
             }
@@ -1687,35 +1741,16 @@ public class AdminCommands {
             }
             active.sort(Comparator.comparing((Skill s) -> isSharedSkill(s.getSkillId()))
                     .thenComparingInt(s -> -(s.getSkillId() / 10000)).thenComparingInt(Skill::getSkillId));
-            // !bindskills <id> ...: those skills take the first keys (the list is longer than the keys for most classes)
+            // !bindskills <id> ...: those skills take the first keys, the Nth id on the Nth key (the list is longer
+            // than the keys for most classes); an id that can't be bound leaves its key empty, so the ids after it
+            // keep their keys
             List<String> skipped = new ArrayList<>();
-            for (int i = args.length - 1; i >= 1; i--) {
-                int id;
-                try {
-                    id = Integer.parseInt(args[i]);
-                } catch (NumberFormatException e) {
-                    skipped.add(args[i]);
-                    continue;
-                }
-                Skill want = chr.getSkill(id);
-                if (want == null || want.getCurrentLevel() <= 0) {
-                    chr.chatMessage(String.format("Skill %d isn't learned, so it can't be bound.", id));
-                    skipped.add(args[i]);
-                    continue;
-                }
-                Skill keyed = keyFor(chr, want);
-                if (keyed == null) {
-                    chr.chatMessage(String.format("Skill %d can't be put on a key.", id));
-                    skipped.add(args[i]);
-                    continue;
-                }
-                if (keyed != want) {
-                    chr.chatMessage(String.format("Skill %d is cast from the key of %d, so that one is bound.", id,
-                            keyed.getSkillId()));
-                }
-                active.removeIf(s -> s.getSkillId() == keyed.getSkillId());
-                active.add(0, keyed);
-            }
+            List<Skill> layout = resolveIds(chr, args, skipped);
+            Set<Integer> chosen = layout.stream().filter(Objects::nonNull).map(Skill::getSkillId)
+                    .collect(Collectors.toSet());
+            active.removeIf(s -> chosen.contains(s.getSkillId()));
+            layout.addAll(active);
+            active = layout;
             // skill keys left from earlier classes make the client refuse them ("current weapon"): clear every skill
             // key first; other key types (items, emotes, menus) stay
             for (var fkm : chr.getFuncKeyMap()) {
@@ -1728,11 +1763,17 @@ public class AdminCommands {
             }
             StringBuilder sb = new StringBuilder();
             int n = Math.min(active.size(), BIND_KEYS.length);
+            int bound = 0;
             for (int i = 0; i < n; i++) {
+                if (active.get(i) == null) {
+                    sb.append(BIND_NAMES[i]).append("=- ");
+                    continue;
+                }
                 for (var fkm : chr.getFuncKeyMap()) {
                     fkm.putKeyBinding(BIND_KEYS[i], (byte) 1, active.get(i).getSkillId());
                 }
                 sb.append(BIND_NAMES[i]).append('=').append(active.get(i).getSkillId()).append(' ');
+                bound++;
             }
             // live: entries the client refuses are sent empty (FuncKeyRules), so the layout should load mid-game
             chr.write(net.swordie.ms.connection.packet.FuncKeyMappedMan.funcKeyMappedManInit(chr));
@@ -1743,13 +1784,59 @@ public class AdminCommands {
             fkmDao.saveOrUpdate(chr, chr.getFuncKeyMap());
             // keys then hold the class's own list, not the ids asked for: say which ids were left out, and which
             // active skills found no key
-            String noKey = active.subList(n, active.size()).stream().map(sk -> String.valueOf(sk.getSkillId()))
-                    .collect(Collectors.joining(" "));
+            String noKey = active.subList(n, active.size()).stream().filter(Objects::nonNull)
+                    .map(sk -> String.valueOf(sk.getSkillId())).collect(Collectors.joining(" "));
+            long inAll = active.stream().filter(Objects::nonNull).count();
             log.info("[TestClass] " + chr.getName() + " keys: " + sb.toString().trim()
                     + (skipped.isEmpty() ? "" : " | not bound: " + String.join(" ", skipped))
                     + (noKey.isEmpty() ? "" : " | no key: " + noKey));
-            chr.chatMessage(String.format("%d skills on keys (%d active in all).", n, active.size())
-                    + (skipped.isEmpty() ? "" : " Not bound: " + String.join(" ", skipped)));
+            chr.chatMessage(String.format("%d skills on keys (%d active in all).", bound, inAll)
+                    + (skipped.isEmpty() ? "" : " Not bound (key left empty): " + String.join(" ", skipped)));
+        }
+
+        /**
+         * The skills !bindskills puts on the first keys for these ids (args[1..]), one per id in order: the id's own
+         * skill, or the one whose key casts it (keyFor); null where an id can't be bound (added to skipped).
+         */
+        static List<Skill> resolveIds(Char chr, String[] args, List<String> skipped) {
+            List<Skill> layout = new ArrayList<>();
+            Set<Integer> taken = new HashSet<>();
+            for (int i = 1; i < args.length; i++) {
+                int id;
+                try {
+                    id = Integer.parseInt(args[i]);
+                } catch (NumberFormatException e) {
+                    skipped.add(args[i]);
+                    layout.add(null);
+                    continue;
+                }
+                Skill want = chr.getSkill(id);
+                if (want == null || want.getCurrentLevel() <= 0) {
+                    chr.chatMessage(String.format("Skill %d isn't learned, so it can't be bound.", id));
+                    skipped.add(args[i]);
+                    layout.add(null);
+                    continue;
+                }
+                Skill keyed = keyFor(chr, want);
+                if (keyed == null) {
+                    chr.chatMessage(String.format("Skill %d can't be put on a key.", id));
+                    skipped.add(args[i]);
+                    layout.add(null);
+                    continue;
+                }
+                if (keyed != want) {
+                    chr.chatMessage(String.format("Skill %d is cast from the key of %d, so that one is bound.", id,
+                            keyed.getSkillId()));
+                }
+                if (!taken.add(keyed.getSkillId())) {
+                    chr.chatMessage(String.format("Skill %d is already on an earlier key.", keyed.getSkillId()));
+                    skipped.add(args[i]);
+                    layout.add(null);
+                    continue;
+                }
+                layout.add(keyed);
+            }
+            return layout;
         }
     }
 

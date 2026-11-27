@@ -466,7 +466,6 @@ public class MoXuan extends Job {
         o.rOption = SECRET_ART_ARROW_FLIGHT;
         tsm.putCharacterStatValue(StackOverTimeSkill, o);
         tsm.sendSetStatPacket();
-        chr.write(WvsContext.stackSkillRequestResult(-2, 1));
     }
 
     // endregion

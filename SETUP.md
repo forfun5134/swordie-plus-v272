@@ -13,7 +13,7 @@ Already running a 271.5 server? Set v272 up next to it with these steps, then se
   with it too.
 - **MySQL 8**. [MySQL Community Server](https://dev.mysql.com/downloads/mysql/). Write down the root password you
   pick during the install.
-- **MapleStory v272.3 from Steam** (Steam build 26758903). The server reads its game data from that version.
+- **MapleStory v272.3 from Steam** (Steam build 26880381, or the older 26758903: both have the same game client). The server reads its game data from that version.
 - **About 8 GB of free memory** for the server.
 
 ## 1. Get the code
@@ -27,10 +27,10 @@ Explorer, click the address bar, type `cmd` and press Enter.
 ## 2. The game data
 
 The server is v272 and the game has to match it exactly. Install MapleStory from Steam; if Steam has already
-moved on to a newer version, get build 26758903 from the Steam console (Windows + R, `steam://open/console`):
+moved on to a newer version, get build 26880381 from the Steam console (Windows + R, `steam://open/console`):
 
 ```
-download_depot 216150 216151 7536789195552759604
+download_depot 216150 216151 6123374576886031852
 ```
 
 The launcher can also download that exact build for players with steamcmd.

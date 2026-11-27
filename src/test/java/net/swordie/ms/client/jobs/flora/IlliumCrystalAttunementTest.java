@@ -3,6 +3,8 @@ package net.swordie.ms.client.jobs.flora;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.client.character.skills.Option;
+import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.connection.InPacket;
@@ -30,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.IndieSummon;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.WingsOfGlory;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -59,6 +62,7 @@ public class IlliumCrystalAttunementTest {
     private final Quest record = new Quest(QuestConstants.SKILL_COMMAND_LOCK_QUEST_ID_2, QuestStatus.Started);
     private final Set<Summon> summons = new LinkedHashSet<>();
     private final List<OutPacket> written = new ArrayList<>();
+    private final List<Option> indie = new ArrayList<>();
 
     @Before
     public void setUp() {
@@ -82,6 +86,8 @@ public class IlliumCrystalAttunementTest {
         doAnswer(i -> written.add(i.getArgument(0))).when(chr).write(any(OutPacket.class));
         when(field.getSummons()).thenReturn(summons);
         doAnswer(i -> summons.remove(i.<Summon>getArgument(0))).when(field).removeSummon(any(Summon.class));
+        when(tsm.getOptions(IndieSummon)).thenReturn(indie);
+        doAnswer(i -> indie.remove(i.<Option>getArgument(1))).when(tsm).removeIndieStat(eq(IndieSummon), any(Option.class), eq(false));
         crystal = summon(CRYSTAL_OID, Illium.DEPLOY_CRYSTAL);
         crystal.setPosition(new Position(300, 40));
         illium = new Illium(chr);
@@ -100,6 +106,21 @@ public class IlliumCrystalAttunementTest {
         s.setSkillID(skillId);
         summons.add(s);
         return s;
+    }
+
+    /** A spirit as its cast leaves it: on the field and held by its own summon stat */
+    private Summon heldSpirit(int objectId) {
+        Summon s = summon(objectId, Illium.CRYSTALLINE_SPIRIT);
+        Option o = new Option();
+        o.rOption = Illium.CRYSTALLINE_SPIRIT;
+        o.nOption = 1;
+        o.summon = s;
+        indie.add(o);
+        return s;
+    }
+
+    private boolean held(Summon s) {
+        return indie.stream().anyMatch(o -> o.summon == s);
     }
 
     private static InPacket pick(String hex) {
@@ -131,6 +152,40 @@ public class IlliumCrystalAttunementTest {
     }
 
     @Test
+    public void essenceTakesTheSpiritsSummonStatsToo() {
+        Summon first = heldSpirit(SPIRIT_OID);
+        Summon second = heldSpirit(SPIRIT_OID + 1);
+        Option crystalStat = new Option();
+        crystalStat.rOption = Illium.DEPLOY_CRYSTAL;
+        crystalStat.summon = crystal;
+        indie.add(crystalStat);
+        JobSkillHandler.handleCrystalAttunementSelectRequest(chr, pick("9FD6D717"));
+        Assert.assertFalse(held(first));
+        Assert.assertFalse(held(second));
+        Assert.assertEquals(List.of(crystalStat), indie);
+        Assert.assertEquals(Set.of(crystal), summons);
+    }
+
+    @Test
+    public void spiritPickKeepsTheSpiritsAndTheirStats() {
+        Summon spirit = heldSpirit(SPIRIT_OID);
+        JobSkillHandler.handleCrystalAttunementSelectRequest(chr, pick("4CD6D717"));
+        Assert.assertTrue(held(spirit));
+        Assert.assertTrue(summons.contains(spirit));
+    }
+
+    @Test
+    public void wingsOfGloryTakesTheSpiritsSummonStatsToo() {
+        Summon first = heldSpirit(SPIRIT_OID);
+        Summon second = heldSpirit(SPIRIT_OID + 1);
+        when(chr.getSkill(Illium.WINGS_OF_GLORY)).thenReturn(mock(Skill.class));
+        illium.handleSkill(chr, tsm, Illium.WINGS_OF_GLORY, 1, null, null);
+        Assert.assertFalse(held(first));
+        Assert.assertFalse(held(second));
+        Assert.assertFalse(summons.contains(first) || summons.contains(second));
+    }
+
+    @Test
     public void spiritPickIsKeptButFormsNoSpirit() {
         JobSkillHandler.handleCrystalAttunementSelectRequest(chr, pick("4CD6D717"));
         Assert.assertEquals("400021068", record.getProperty("400021150"));
@@ -156,11 +211,13 @@ public class IlliumCrystalAttunementTest {
 
     @Test
     public void aThirdSpiritTakesTheOldestsPlace() {
-        Summon oldest = summon(SPIRIT_OID, Illium.CRYSTALLINE_SPIRIT);
-        summon(SPIRIT_OID + 1, Illium.CRYSTALLINE_SPIRIT);
+        Summon oldest = heldSpirit(SPIRIT_OID);
+        Summon newer = heldSpirit(SPIRIT_OID + 1);
         illium.spawnCrystallineSpirit(30);
         verify(field).removeSummon(oldest);
         verify(field).spawnSummon(any(Summon.class));
+        Assert.assertFalse(held(oldest));
+        Assert.assertTrue(held(newer));
     }
 
     @Test

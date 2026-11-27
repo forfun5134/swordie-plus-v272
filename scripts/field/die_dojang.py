@@ -216,7 +216,7 @@ if fieldId in bossinfos:
     stage = ((fieldId % 10000) / 100)
 
     if not "point" in (sm.getQRValue(DOJO_QUEST) or ""):
-        sm.startQuest(DOJO_QUEST)
+        sm.startQuest(int(DOJO_QUEST))  # a server-side record, no Quest.wz entry
         sm.setQRValue(DOJO_QUEST, "point", "0")
 
     bossinfo = bossinfos[fieldId]
@@ -235,12 +235,12 @@ if fieldId in bossinfos:
         sm.progressMessageFont(1, 14, 4, 0, "You have gained " + str(pointsToBeAdded) + " dojo points. (total: " + str(totalPoints) + ")")
         sm.showEffectToField(WzConstants.EFFECT_DOJO_CLEAR, 0)
         field.setProperty("cleared", True)
+        sm.setDojoClockPaused(True)
         sm.setQRValue(DOJO_QUEST, "floor", str(floor))
         sm.setQRValue(DOJO_QUEST, "time", str(sm.getCurClockTimeSec()))
         best = int(sm.getQRValue(DOJO_QUEST, "best") or "0")
         if floor > best:
             sm.setQRValue(DOJO_QUEST, "best", str(floor))
         if DojoRanking is not None:
-            started = chr.getInstance().getField(925070000).getProperty("StartTime") if chr.getInstance() is not None else None
-            elapsed = int((System.currentTimeMillis() - started) / 1000) if started is not None else 0
+            elapsed = max(0, sm.getDojoElapsedSec())
             DojoRanking.record(chr, floor, elapsed)

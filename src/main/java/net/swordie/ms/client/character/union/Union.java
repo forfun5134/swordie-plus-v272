@@ -192,6 +192,24 @@ public class Union {
         return PRESET_RECORD_KEY + "=" + preset;
     }
 
+    /**
+     * The same record with the preset names the player gave, one "n=name" pair per named preset. INFERRED: the
+     * Legion window reads a preset's name from this record under the preset's number (client 0x141a9f710 asks record
+     * 500630 for the key "0".."4" and falls back to the default "Preset n" when it is empty); the pair order and
+     * the separator are not seen on GMS.
+     */
+    public String presetRecord() {
+        StringBuilder record = new StringBuilder(presetRecord(getActivePreset()));
+        List<UnionStatPreset> presets = getStatPresets();
+        for (int preset = 0; preset < presets.size(); preset++) {
+            String name = presets.get(preset).getName();
+            if (!name.isEmpty()) {
+                record.append(';').append(preset).append('=').append(name);
+            }
+        }
+        return record.toString();
+    }
+
     /** The UNION_RANK record key the client checks on a session's first Legion info: unset, it asks for it (and shows the stats-reset notice once). */
     public static final String STAT_NOTICE_KEY = "notice";
     public static final int STAT_NOTICE_SEEN = 1;

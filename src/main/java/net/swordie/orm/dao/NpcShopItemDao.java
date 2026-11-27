@@ -133,7 +133,7 @@ public class NpcShopItemDao implements SworDao<NpcShopItem> {
             nsi.setId(resultSet.getLong(alias + ".id"));
             nsi.setShopID(resultSet.getInt(alias + ".shopid"));
             nsi.setItemID(resultSet.getInt(alias + ".itemid"));
-            nsi.setPrice(resultSet.getInt(alias + ".price"));
+            nsi.setPrice(resultSet.getLong(alias + ".price")); // BIGINT since V348
             nsi.setTokenItemID(resultSet.getInt(alias + ".tokenitemid"));
             nsi.setTokenPrice(resultSet.getInt(alias + ".tokenprice"));
             nsi.setPointQuestID(resultSet.getInt(alias + ".pointquestid"));

@@ -660,6 +660,12 @@ public class BurningModule {
      * @param settings        the character's world's settings
      */
     private static String getBlocker(Char chr, int type, boolean ignoreAllowance, FeatureValues settings) {
+        return getBlocker(chr, type, ignoreAllowance, settings, false);
+    }
+
+    /** @param anyLevel an Admin's grant: Hyper Burning MAX at any level below 260, not just the event's levels */
+    private static String getBlocker(Char chr, int type, boolean ignoreAllowance, FeatureValues settings,
+                                     boolean anyLevel) {
         if (chr == null || chr.getAvatarData() == null) {
             return NOT_FOUND;
         }
@@ -711,6 +717,11 @@ public class BurningModule {
         Window existing = window(Kind.HYPER_EXISTING);
         if (existing == null || window(Kind.HYPER) == null) {
             return NOT_AVAILABLE;
+        }
+        if (anyLevel) {
+            Window hyper = window(Kind.HYPER);
+            return level >= hyper.maxLevel() ? String.format("Hyper Burning MAX ends at level %d.", hyper.maxLevel())
+                    : null;
         }
         if (level > newMax && (level < existing.startMin() || level > existing.startMax())) {
             return String.format("Hyper Burning MAX is for a new character (up to level %d) or one at level %d-%d.",
@@ -801,6 +812,19 @@ public class BurningModule {
     }
 
     /**
+     * An Admin's grant (!hyperburn): Hyper Burning MAX for a character at any level below 260, which the event only
+     * allows a new character (up to level 30) or one at level 200-258. Spends nothing from the account.
+     *
+     * @return null if it now burns, otherwise why not
+     */
+    public static String grantHyperBurning(Char chr) {
+        if (chr == null || chr.getAvatarData() == null) {
+            return NOT_FOUND;
+        }
+        return start(chr, TYPE_HYPER_MAX, true, ServerFeatures.forCharacter(chr), true);
+    }
+
+    /**
      * Runs the work under the lock a world-switch burn starts under, so a run's limit on an account's burning
      * characters and a world-switch burn are decided one at a time. Take it before the character mutation lock.
      */
@@ -812,7 +836,13 @@ public class BurningModule {
      * @param fromItem a Burninator: it spends nothing, and the account is seeded first so this burn is never counted
      * @param settings the character's world's settings, read before anything is spent
      */
-    private static synchronized String start(Char chr, int type, boolean fromItem, FeatureValues settings) {
+    private static String start(Char chr, int type, boolean fromItem, FeatureValues settings) {
+        return start(chr, type, fromItem, settings, false);
+    }
+
+    /** @param anyLevel see {@link #grantHyperBurning} */
+    private static synchronized String start(Char chr, int type, boolean fromItem, FeatureValues settings,
+                                             boolean anyLevel) {
         if (type == TYPE_HYPER_CHALLENGER && !ChallengerWorld.isChallenger(settings)) {
             type = TYPE_HYPER_MAX;
         }
@@ -826,11 +856,11 @@ public class BurningModule {
         if (fromItem && chr != null && !BurnAllowance.seed(chr.getAccount())) {
             return COULD_NOT_CHECK;
         }
-        String blocker = getBlocker(chr, type, fromItem, settings);
+        String blocker = getBlocker(chr, type, fromItem, settings, anyLevel);
         if (blocker != null) {
             return blocker;
         }
-        type = resolveType(chr, type);
+        type = anyLevel ? TYPE_HYPER_MAX : resolveType(chr, type);
         // spent before the burn is set: a crash in between can cost a burn, but can never give a free one
         if (!fromItem && type != TYPE_TERA && type != TYPE_HYPER_CHALLENGER && !BurnAllowance.spend(chr.getAccount(),
                 type == TYPE_BEYOND ? BurnType.BEYOND : BurnType.HYPER, settings)) {

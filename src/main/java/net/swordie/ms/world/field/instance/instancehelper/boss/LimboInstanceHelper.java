@@ -91,6 +91,8 @@ public class LimboInstanceHelper extends StagedBossHelper {
     private static final String EROSION_WORSENED = "The erosion worsened because you didn't use enough cleansing energy.";
     private static final String FIRST_FORM_TURN = "A powerful soul created an erosive area.";
     private static final String SECOND_FORM_TURN = "The platform will occasionally sink due to the source.";
+    /** PatternSystem.img bossData/limbo/common/weatherMsg/0: the notice GMS shows with TURN_SOON in phase 1. */
+    static final String TURN_SOON_SHOUT = "Squirm all you want, but there is no escape!";
     private static final String FIRST_FORM_SHOUT = "Despair bears down upon you!";
     private static final String SECOND_FORM_SHOUT = "Ha ha ha! You've nowhere to run!";
     private static final String SOUL_AREA_TOUCHED = "Touching areas of overwhelming souls will cause the erosion to worsen.";
@@ -435,11 +437,7 @@ public class LimboInstanceHelper extends StagedBossHelper {
     }
 
     private void scheduleTurn(int index) {
-        later(TURN_MS - TURN_NOTICE_LEAD_MS, () -> {
-            if (stageIndex() == index) {
-                systemNotice(TURN_SOON);
-            }
-        });
+        later(TURN_MS - TURN_NOTICE_LEAD_MS, () -> turnWarning(index));
         later(TURN_MS - TURN_SOON_LEAD_MS, () -> {
             if (stageIndex() == index) {
                 broadcastFight(phase() == SIDELESS_TURN_PHASE ? LimboFieldPacket.turnSoon()
@@ -447,6 +445,17 @@ public class LimboInstanceHelper extends StagedBossHelper {
             }
         });
         later(TURN_MS, () -> turn(index));
+    }
+
+    /** The warning before the space transforms: the chat line, and in phase 1 also Limbo's notice, as on GMS. */
+    void turnWarning(int index) {
+        if (stageIndex() != index) {
+            return;
+        }
+        systemNotice(TURN_SOON);
+        if (index == 0) {
+            bossNotice(WeatherEffNoticeType.Limbo, TURN_SOON_SHOUT, TURN_SHOUT_MS);
+        }
     }
 
     private void turn(int index) {

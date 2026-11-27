@@ -1430,6 +1430,15 @@ public class ScriptManagerImpl implements ScriptManager {
         return row == null ? 0 : row.i("instructor");
     }
 
+    /**
+     * Whether the job is an Explorer branch of the Explorer story (its own row in resources/data/explorer-story.tsv, not
+     * the Beginner fallback): those Explorers knew the Goddess of Maple World as Sugar.
+     */
+    public static boolean hasExplorerStory(int job) {
+        DataTable.Row row = explorerStoryRow(DataTable.read("explorer-story").rows(), job);
+        return job >= 10 && row != null && row.i("branch") == job / 10;
+    }
+
     /** The job branch's row, else the Beginner row (branch 0). */
     static DataTable.Row explorerStoryRow(List<DataTable.Row> rows, int job) {
         DataTable.Row beginner = null;
@@ -5951,8 +5960,26 @@ public class ScriptManagerImpl implements ScriptManager {
         }
     }
 
+    /**
+     * A cleared Dojo floor stops the run's clock; the next floor's entry sends the clock again (Char.sendInstanceClock)
+     * and resumes it. The client has no packet we know that freezes its own count, so it keeps showing on the cleared floor.
+     */
     public void setDojoClockPaused(boolean isPaused) {
-        chrOrStop().write(FieldPacket.clock(ClockPacket.pauseTimer(false, 0)));
+        Instance instance = getChr().getInstance();
+        if (instance == null || instance.getClockPacket() == null) {
+            return;
+        }
+        if (isPaused) {
+            instance.pauseTimer();
+        } else {
+            instance.resumeTimer();
+        }
+    }
+
+    /** Seconds of the Dojo run so far, the paused part not counted; -1 outside a run. */
+    public int getDojoElapsedSec() {
+        Instance instance = getChr().getInstance();
+        return instance == null ? -1 : instance.getDojoElapsedSec();
     }
 
     public String getCurClockTime() {
@@ -5971,7 +5998,7 @@ public class ScriptManagerImpl implements ScriptManager {
         Instance instance = runner == null ? null : runner.getInstance();
         if (instance != null && instance.getClockPacket() != null) {
             long time = instance.getClockPacket().getCurDuration();
-            seconds = (time / 1000);
+            seconds = instance.getDojoElapsedSec() >= 0 ? instance.getDojoElapsedSec() : (time / 1000);
         }
         return seconds;
     }

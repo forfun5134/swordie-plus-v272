@@ -37,6 +37,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -140,6 +141,35 @@ public class IlliumReactionDestructionTest {
         SummonedHandler.handleSummonedSkillAttack(chr, in("F1630600 BEEF3808 88E01009 B1031109 C12A1109 00"));
         assertBytes("B006 06E09500 F1630600 B1031109 C12A1109 01", written.get(0));
         assertBytes("AF06 06E09500 F1630600 04000000 B1031109 01", others.get(0));
+    }
+
+    @Test
+    public void essenceCopyIsCastAndResetWithoutStartingTheCooldownAgain() {
+        record.putRecordKeys(Map.of("400021150", Illium.CRYSTALLINE_ESSENCE));
+        SummonedHandler.handleSummonedSkillAttack(chr, in("F1630600 BEEF3808 88E01009 B1031109 C12A1109 00"));
+        // the copy's own report, with the last byte set
+        SummonedHandler.handleSummonedSkillAttack(chr, in("F1630600 66F23808 88E01009 B1031109 C12A1109 01"));
+        verify(chr, times(1)).setSkillCooldown(Illium.REACTION_DESTRUCTION_II, SLV);
+        Assert.assertEquals(2, written.size());
+        assertBytes("B006 06E09500 F1630600 B1031109 C12A1109 01", written.get(1));
+        Assert.assertEquals(2, broadcast.size());
+        assertBytes("B106 06E09500 F1630600 03000000", broadcast.get(1));
+    }
+
+    @Test
+    public void onlyOneCopyPerReaction() {
+        record.putRecordKeys(Map.of("400021150", Illium.CRYSTALLINE_ESSENCE));
+        SummonedHandler.handleSummonedSkillAttack(chr, in("F1630600 BEEF3808 88E01009 B1031109 C12A1109 00"));
+        SummonedHandler.handleSummonedSkillAttack(chr, in("F1630600 66F23808 88E01009 B1031109 C12A1109 01"));
+        SummonedHandler.handleSummonedSkillAttack(chr, in("F1630600 90F23808 88E01009 B1031109 C12A1109 01"));
+        verify(chr, times(2)).setSkillCooldown(Illium.REACTION_DESTRUCTION_II, SLV);
+    }
+
+    @Test
+    public void aCopyNoCastAskedForStartsTheCooldownLikeAReaction() {
+        record.putRecordKeys(Map.of("400021150", Illium.CRYSTALLINE_SPIRIT));
+        SummonedHandler.handleSummonedSkillAttack(chr, in("F1630600 66F23808 88E01009 B1031109 C12A1109 01"));
+        verify(chr).setSkillCooldown(Illium.REACTION_DESTRUCTION_II, SLV);
     }
 
     @Test

@@ -179,6 +179,8 @@ public class LegionStatTest {
         assertEquals(UnionStatError.NAME_SEMICOLON, Union.checkPresetNames(List.of("a;b")));
         union.setStatPresetNames(List.of("Bossing", "Training"));
         assertEquals("Training", union.getStatPreset(1).getName());
+        // the window reads the names from record 500630 under the preset number (INFERRED key format)
+        assertEquals("presetNo=" + union.getActivePreset() + ";0=Bossing;1=Training", union.presetRecord());
         assertEquals("", union.getStatPreset(2).getName());
     }
 

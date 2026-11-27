@@ -1,6 +1,7 @@
 package net.swordie.ms.constants;
 
 import net.swordie.ms.loaders.DataTable;
+import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.util.Util;
 
 import java.util.HashMap;
@@ -1139,6 +1140,16 @@ public class DamageSkinConstants {
     /** Days the skin an item gives lasts, as its String.wz desc says; 0 for a permanent skin. */
     public static int periodDays(int itemId) {
         return PERIOD_DAYS.get().getOrDefault(itemId, 0);
+    }
+
+    /**
+     * A unit (or symbol) skin item: it has an info/damageSkinID but no spec and no script, so the damage skin window
+     * applies it as the unit skin and the item stays in the inventory.
+     */
+    public static boolean isUnitSkinItem(int itemId) {
+        var ii = getDamageSkinIdByItemId(itemId) >= 0 ? ItemData.getItemInfoByID(itemId) : null;
+        return ii != null && ii.getSpecStats().isEmpty()
+                && (ii.getScript() == null || ii.getScript().isEmpty());
     }
 
     public static boolean isHandledDamageSkinItemId(int itemId) {

@@ -1,4 +1,5 @@
 # 1465 5th Job: Record of Power, start
+from net.swordie.ms.connection.packet import NpcNoticePacket
 from net.swordie.ms.connection.packet.field import FieldPacket
 from net.swordie.ms.enums import UIType
 from net.swordie.ms.world.field.fieldeffect import FieldEffect
@@ -17,6 +18,11 @@ FIFTH_JOB_SOUND = "Sound/SoundEff.img/5thJob"
 FIFTH_JOB_CHARACTER_EFFECT = "Effect/5skill.img/character_delayed"
 V_MATRIX_VIDEO = "https://g.nexonstatic.com/maplestory/cms/v1/ms-hyper-blink-v-matrix-igv"
 V_MATRIX_TUTORIAL_SEEN = "2"
+# Spiegelette's Hyper Blink notice at the screen edge, listed, as GMS shows it once the 5th job is done
+HYPER_BLINK_NOTICE_TITLE = "Hyper Blink"
+HYPER_BLINK_NOTICE_MS = 10000
+HYPER_BLINK_NOTICE_ID = 2
+GREATER_POWER_NOTICE = "Now that you've completed your 5th Job Advancement, you can start the #rA Greater Power#k quest.\r\nWhat do you say? Ready to dive in?"
 
 sm.setSpeakerType(3)
 sm.setParam(4)
@@ -40,6 +46,8 @@ if sm.sendAskYesNo("Now, close your eyes. I will awaken the new potential in you
     if sm.getQuestEx(MAPLE_GUIDE_ARCANE, "m2") == "":
         sm.setQuestEx(MAPLE_GUIDE_ARCANE, "m2", "1")
     sm.setQuestEx(MAPLE_GUIDE_ARCANE, "arcane", "1")
+    chr.write(NpcNoticePacket.show(NpcNoticePacket.Notice(SPIEGELETTE, HYPER_BLINK_NOTICE_TITLE, HYPER_BLINK_NOTICE_MS,
+            GREATER_POWER_NOTICE, HYPER_BLINK_NOTICE_ID, True)))
     sm.sendNext("You can use the Arcane Stones to accumulate hunting EXP. Once you've accumulated enough through the Arcane Stone, you'll gain your EXP in the form of an EXP potion.")
     sm.sendSay("You have a skill that only you can use. Please check it out.")
     sm.openUI(UIType.V_MATRIX)

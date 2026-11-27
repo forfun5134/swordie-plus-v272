@@ -83,6 +83,11 @@ public class MidnightChaserInstanceHelper extends ArcaneInstanceHelper {
     private int step;
     private boolean cleared;
 
+    @Override
+    protected int exitField() {
+        return EXIT;
+    }
+
     public static boolean isField(int fieldId) {
         return fieldId == FIELD;
     }

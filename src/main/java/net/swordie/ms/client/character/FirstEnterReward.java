@@ -220,31 +220,36 @@ public class FirstEnterReward implements Saveable {
         }
         if (isRemovedSource(claimTarget.getDescription()) || refused) {
             chr.removeFirstEnterReward(claimTarget);
-            chr.write(WvsContext.firstEnterReward(chr.getFirstEnterRewards(), FirstEnterRewardPacketType.Load_Items, 0));
+            chr.write(WvsContext.firstEnterReward(chr.getFirstEnterRewards(), FirstEnterRewardPacketType.Load_Items,
+                    null));
             return;
         }
         if (claimTarget.getExpireTime().isExpired()) {
-            chr.write(WvsContext.firstEnterReward(chr.getFirstEnterRewards(), FirstEnterRewardPacketType.Time_Expired, 0));
+            chr.write(WvsContext.firstEnterReward(chr.getFirstEnterRewards(), FirstEnterRewardPacketType.Time_Expired,
+                    null));
             chr.removeFirstEnterReward(claimTarget);
-            chr.write(WvsContext.firstEnterReward(chr.getFirstEnterRewards(), FirstEnterRewardPacketType.Load_Items, 0));
+            chr.write(WvsContext.firstEnterReward(chr.getFirstEnterRewards(), FirstEnterRewardPacketType.Load_Items,
+                    null));
             return;
         }
         if (claimTarget.getItem() != null) {
             Given given = giveStored(chr, claimTarget);
             if (given == Given.GIVEN) {
                 chr.write(WvsContext.firstEnterReward(chr.getFirstEnterRewards(), claimedNotice(claimTarget.getRewardType()),
-                        claimTarget.getQuantity()));
+                        claimTarget));
             }
             if (given == Given.GIVEN || given == Given.GONE) {
-                chr.write(WvsContext.firstEnterReward(chr.getFirstEnterRewards(), FirstEnterRewardPacketType.Load_Items, 0));
+                chr.write(WvsContext.firstEnterReward(chr.getFirstEnterRewards(), FirstEnterRewardPacketType.Load_Items,
+                        null));
             }
             return;
         }
         if (give(chr, claimTarget)) {
             chr.write(WvsContext.firstEnterReward(chr.getFirstEnterRewards(), claimedNotice(claimTarget.getRewardType()),
-                    claimTarget.getQuantity()));
+                    claimTarget));
             chr.removeFirstEnterReward(claimTarget);
-            chr.write(WvsContext.firstEnterReward(chr.getFirstEnterRewards(), FirstEnterRewardPacketType.Load_Items, 0));
+            chr.write(WvsContext.firstEnterReward(chr.getFirstEnterRewards(), FirstEnterRewardPacketType.Load_Items,
+                    null));
         }
     }
 

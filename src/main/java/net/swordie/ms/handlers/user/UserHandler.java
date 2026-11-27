@@ -1119,14 +1119,18 @@ public class UserHandler {
     @Handler(op = InHeader.REQUEST_FIRST_ENTER_REWARD)
     public static void handleFirstEnterRewardClaimRequest(Char chr, InPacket inPacket) {
         int id = inPacket.decodeInt();
-        // the gift's type, item, quantity, response type, time, 7 ints, 3 strings and 2 ints, then the answer
+        // the gift as the list sent it: type, item, quantity, 4, date, 4, points, 8 mesos, 8 EXP, 4, 4, 3 strings,
+        // 4 and the key, then the answer
         for (int i = 0; i < 4; i++) {
             inPacket.decodeInt();
         }
         inPacket.decodeFT();
-        for (int i = 0; i < 7; i++) {
-            inPacket.decodeInt();
-        }
+        inPacket.decodeInt();
+        inPacket.decodeInt();
+        inPacket.decodeLong();
+        inPacket.decodeLong();
+        inPacket.decodeInt();
+        inPacket.decodeInt();
         for (int i = 0; i < 3; i++) {
             inPacket.decodeString();
         }

@@ -144,6 +144,8 @@ public class Illium extends Job {
     public static final int CRYSTALLINE_ESSENCE = 400021151;
     private static final String ATTUNEMENT_KEY = String.valueOf(CRYSTAL_ATTUNEMENT);
     private static final int MAX_CRYSTALLINE_SPIRITS = 2;
+    /** The Reaction whose Crystalline Essence copy the client still has to report (0: none) */
+    private int pendingImitation;
     private static final int STAGE_RESET_REACTION = 3;
     private static final int EFFECT_REACTION = 4;
 
@@ -438,6 +440,7 @@ public class Illium extends Job {
                 break;
             case RADIANT_ORB:
             case RADIANT_ORB_II:
+                // no cast here: the client fires Reaction - Domination itself on the orb's contact (onCrystalAttack)
                 increment = 2;
                 break;
             case LONGINUS_SPEAR:
@@ -489,7 +492,9 @@ public class Illium extends Job {
         if (applyCooltime) {
             chr.addSkillCoolTime(skillid, chr.getSkillStatValue(cooltime, skillid) * 1000);
         }
-        chr.write(Summoned.summonUseSpecifiedSkill(crystal, skillid, triggerSkillId, imitateFlag((byte) 0)));
+        byte imitate = imitateFlag((byte) 0);
+        pendingImitation = imitate != 0 ? skillid : 0;
+        chr.write(Summoned.summonUseSpecifiedSkill(crystal, skillid, triggerSkillId, imitate));
         broadcastCrystalStage(crystal, STAGE_RESET_REACTION);
     }
 
@@ -506,6 +511,11 @@ public class Illium extends Job {
      * it off). The client keeps that summon from reacting again until the stage 3 reset. For the crystal GMS gives the
      * owner the cooldown, the summon's cast and the reset and everyone else the
      * Reaction effect and the reset. A spirit keeps its own cooldown (stage 6).
+     * <p>
+     * With Crystalline Essence picked, the cast's imitation byte has the client fire a copy of the Reaction about 0.6 s
+     * later (Skill.wz 400021151 x = 600) and report it with the last byte set; the client skips the cooldown check for
+     * that report. The copy gets its cast and reset like the Reaction, but does not start the Reaction's cooldown again:
+     * as its tooltip says, cooldown effects do not touch it.
      *
      * @return false when this is not a Reaction of this character's crystal or spirit
      */
@@ -515,10 +525,17 @@ public class Illium extends Job {
         }
         if (summon.getSkillID() == DEPLOY_CRYSTAL) {
             byte imitate = imitateFlag(flag);
+            // only the one copy each imitating cast asked for
+            boolean imitation = flag != 0 && pendingImitation == skillId;
             if (isAdvancedDestruction(skillId)) {
-                chr.setSkillCooldown(skillId, slv);
+                if (imitation) {
+                    pendingImitation = 0;
+                } else {
+                    chr.setSkillCooldown(skillId, slv);
+                    pendingImitation = imitate != 0 ? skillId : 0;
+                }
                 chr.write(Summoned.summonUseSpecifiedSkill(summon, skillId, triggerSkillId, imitate));
-            } else if (!chr.hasSkillOnCooldown(skillId)) {
+            } else if (!imitation && !chr.hasSkillOnCooldown(skillId)) {
                 chr.setSkillCooldown(skillId, slv);
             }
             chr.getField().broadcastPacket(Summoned.effect(summon, EFFECT_REACTION, skillId, imitate), chr);
@@ -561,12 +578,37 @@ public class Illium extends Job {
         Quest quest = chr.getQuestManager().putExKeys(QuestConstants.SKILL_COMMAND_LOCK_QUEST_ID_2,
                 Map.of(ATTUNEMENT_KEY, skillId));
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
-        Field field = chr.getField();
         if (skillId == CRYSTALLINE_ESSENCE) {
-            for (Summon spirit : new ArrayList<>(field.getSummons())) {
-                if (spirit.getChr() == chr && spirit.getSkillID() == CRYSTALLINE_SPIRIT) {
-                    field.removeSummon(spirit);
-                }
+            removeCrystallineSpirits();
+        }
+    }
+
+    private void removeCrystallineSpirits() {
+        Field field = chr.getField();
+        if (field == null) {
+            return;
+        }
+        for (Summon spirit : new ArrayList<>(field.getSummons())) {
+            if (spirit.getChr() == chr && spirit.getSkillID() == CRYSTALLINE_SPIRIT) {
+                removeCrystallineSpirit(spirit);
+            }
+        }
+    }
+
+    /**
+     * A spirit leaves with the summon stat that holds it: the field alone would let it go on the client, while the
+     * character kept the summon and its stat until the spirit's time ran out.
+     */
+    private void removeCrystallineSpirit(Summon spirit) {
+        Field field = chr.getField();
+        if (spirit == null || field == null) {
+            return;
+        }
+        field.removeSummon(spirit);
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        for (Option held : new ArrayList<>(tsm.getOptions(IndieSummon))) {
+            if (held.summon == spirit) {
+                tsm.removeIndieStat(IndieSummon, held, false);
             }
         }
     }
@@ -751,41 +793,10 @@ public class Illium extends Job {
 
         switch (attackInfo.skillId) {
             case DEPLOY_CRYSTAL:
-                var crystal = getCrystal();
-                int attackingSkillId = attackInfo.summonSpecialSkillId;
-                switch (attackingSkillId) {
-                    case REACTION_DOMINATION_II:
-                    case HEXA_REACTION_DOMINATION:
-                    case REACTION_DOMINATION:
-                        applyUmbralBrandFromAttack(attackInfo);
-                        // fall through
-                    case REACTION_DESTRUCTION:
-                        chr.addSkillCoolTime(attackingSkillId, chr.getSkillStatValue(cooltime, attackingSkillId) * 1000);
-                        break;
-                    case HEXA_REACTION_DESTRUCTION:
-                        applyUmbralBrandFromAttack(attackInfo);
-                        break;
-                    case VORTEX_OF_LIGHT:
-                        // [Illium] Custom Skill Change
-                        if (SkillChangeConstants.CUSTOM_GAUGE_SYSTEM) {
-                            reduceCrystalCharge(getCrystalChargeBySkill(CRYSTAL_SKILL_ID_VORTEX_OF_LIGHT));
-                            changeCrystalCharge(getCrystalCharge());
-                        } else {
-                            crystalSkillMap.put(CRYSTAL_SKILL_ID_VORTEX_OF_LIGHT, false);
-                            broadcastCrystalState(crystal, 2);
-                        }
-                        break;
-                    case REFLECTION_SPECTRAL_BLAST:
-                        chr.setSkillCooldown(attackingSkillId, chr.getSkillLevel(CRYSTAL_IGNITION)); // hardcode-ok
-                        break;
-                }
-                // Reaction - Destruction II's reset went out with its cast (onSummonReaction); GMS sends none after the hit
-                if (!isAdvancedDestruction(attackingSkillId)) {
-                    broadcastCrystalStage(crystal, 3); // resets crystal attacks
-                }
+                onCrystalAttack(attackInfo);
                 break;
             case CRYSTALLINE_SPIRIT:
-                attackingSkillId = attackInfo.summonSpecialSkillId;
+                int attackingSkillId = attackInfo.summonSpecialSkillId;
                 if (attackInfo.summon == null || attackInfo.summon.getChr() != chr) {
                     return;
                 }
@@ -967,6 +978,48 @@ public class Illium extends Job {
         chr.createForceAtom(fa);
     }
 
+    /**
+     * A hit of the crystal the client reports (In SUMMONED_ATTACK, the crystal's skill then the skill it used).
+     * Reaction - Domination is the client's own at every level: it fires it when a Radiant Orb reaches the crystal and
+     * reports only this hit (GMS: no cast from the server, unlike Destruction II). GMS answers a Domination hit with the
+     * cooldown, an Umbral Brand stack on each monster hit, then the stage 3 reset.
+     */
+    void onCrystalAttack(AttackInfo attackInfo) {
+        var crystal = getCrystal();
+        int attackingSkillId = attackInfo.summonSpecialSkillId;
+        switch (attackingSkillId) {
+            case REACTION_DOMINATION_II:
+            case HEXA_REACTION_DOMINATION:
+            case REACTION_DOMINATION:
+                chr.addSkillCoolTime(attackingSkillId, chr.getSkillStatValue(cooltime, attackingSkillId) * 1000);
+                applyUmbralBrandFromAttack(attackInfo);
+                break;
+            case REACTION_DESTRUCTION:
+                chr.addSkillCoolTime(attackingSkillId, chr.getSkillStatValue(cooltime, attackingSkillId) * 1000);
+                break;
+            case HEXA_REACTION_DESTRUCTION:
+                applyUmbralBrandFromAttack(attackInfo);
+                break;
+            case VORTEX_OF_LIGHT:
+                // [Illium] Custom Skill Change
+                if (SkillChangeConstants.CUSTOM_GAUGE_SYSTEM) {
+                    reduceCrystalCharge(getCrystalChargeBySkill(CRYSTAL_SKILL_ID_VORTEX_OF_LIGHT));
+                    changeCrystalCharge(getCrystalCharge());
+                } else {
+                    crystalSkillMap.put(CRYSTAL_SKILL_ID_VORTEX_OF_LIGHT, false);
+                    broadcastCrystalState(crystal, 2);
+                }
+                break;
+            case REFLECTION_SPECTRAL_BLAST:
+                chr.setSkillCooldown(attackingSkillId, chr.getSkillLevel(CRYSTAL_IGNITION)); // hardcode-ok
+                break;
+        }
+        // Reaction - Destruction II's reset went out with its cast (onSummonReaction); GMS sends none after the hit
+        if (!isAdvancedDestruction(attackingSkillId)) {
+            broadcastCrystalStage(crystal, 3); // resets crystal attacks
+        }
+    }
+
     private void applyUmbralBrandFromAttack(AttackInfo attackInfo) {
         if (getUmbralBrandSkillID() == 0) {
             return;
@@ -1100,9 +1153,7 @@ public class Illium extends Job {
                     return;
                 }
                 int dispersedSpirits = getCrystallineSpiritsCount();
-                while (field.getSummonByChrAndSkillId(chr, CRYSTALLINE_SPIRIT) != null) {
-                    field.removeSummon(field.getSummonByChrAndSkillId(chr, CRYSTALLINE_SPIRIT));
-                }
+                removeCrystallineSpirits();
                 o1.nOption = 1;
                 o1.rOption = skillId;
                 o1.tOption = si.getValue(time, slv);
@@ -1538,7 +1589,7 @@ public class Illium extends Job {
                 .filter(s -> s.getSkillID() == CRYSTALLINE_SPIRIT && s.getChr() == chr)
                 .min(Comparator.comparingInt(Life::getObjectId))
                 .orElse(null);
-        field.removeSummon(firstCrystallineSpirit);
+        removeCrystallineSpirit(firstCrystallineSpirit);
     }
 
     private void deployCrystal() {

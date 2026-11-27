@@ -655,8 +655,10 @@ public enum InHeader {
     USER_TIME_EVENT_COMPLETE_REQUEST(UNVERIFIED_OP), // v232 719
     USER_TIME_EVENT_PASSED_TIME_SET(UNVERIFIED_OP), // v232 720
     INVASION_SETTING_REQUEST(UNVERIFIED_OP), // v232 721
-    USER_FIELD_ATTACK_OBJ_REQUEST_BOARDING(UNVERIFIED_OP), // v232 722
-    USER_FIELD_ATTACK_OBJ_REQUEST_GET_OFF(UNVERIFIED_OP), // v232 723
+    // 272.3 0x143967ab0: int object id, int x, int y (the client boards first and waits for FIELD_ATTACK_RESULT_BOARD;
+    // e.g. 5E 42 0F 00 99 08 00 00 D7 00 00 00 for Esfera Guardian's turret)
+    USER_FIELD_ATTACK_OBJ_REQUEST_BOARDING(828), // v232 722
+    USER_FIELD_ATTACK_OBJ_REQUEST_GET_OFF(829), // v232 723; 272.3 0x1439684c3: int object id, byte
     //MONSTER_BATTLE(714),
     BOSS_ARENA_MATCH_REQUEST(UNVERIFIED_OP), // v232 724
     BOSS_ARENA_MIGRATE_REQUEST(UNVERIFIED_OP), // v232 725
@@ -1243,7 +1245,9 @@ public enum InHeader {
     MIDNIGHT_CHASER_REQUEST(1789), // v271 (v265 1716), send-site alignment; empty body, sent right after each USER_PORTAL_TELEPORT_REQUEST in the field; not a search, GMS answers nothing; 271.5 1753
     ACTOR_RPC_ALT(1773), // v271 (v265 1700): same body as USER_ACTOR_RPC; the client picks it when its other actor channel is unset
     SPIRIT_SAVIOR_REQUEST(1701), // v271 (v265 1630), send-site alignment; v265 RE 0x143108b60 (Spirit Savior field, mouse-up): empty body
-    ESFERA_GUARDIAN_REQUEST(1520), // v271 GMS: int type (1 fire), int chr id, int (5, 4 on the last shot), byte 1
+    // 272.3 sender 0x143964a10 (a field attack object's action, sent by its rider): int object id, int rider char id,
+    // int action (5, 4 on the last shot), byte; v271 notes read the first int as "type 1"
+    ESFERA_GUARDIAN_REQUEST(1520),
     RANHEIM_DEFENSE_LAUNCH_REQUEST(1770), // v271 (v265 1697): int launcher 0-5 (harvest key on a Light Magic Launcher)
     RANHEIM_DEFENSE_SHOT_REQUEST(1771), // v271 (v265 1698): int launcher (its shot landed)
     HUNGRY_MUTO_DELIVER(1724), // v271 sender 0x143420650 (v265 1653): int x, int y, repeated while the player stands in Muto's goal area
@@ -1457,7 +1461,7 @@ public enum InHeader {
     REQUEST_FARM_FRIEND_INFO(UNVERIFIED_OP), // v232 1622
     REQUEST_FARM_TODAY(UNVERIFIED_OP), // v232 1623
     UNK232_1624(UNVERIFIED_OP), // v232 1624; int + zeros, once after login
-    REQUEST_FIRST_ENTER_REWARD(UNVERIFIED_OP), // v232 1627
+    REQUEST_FIRST_ENTER_REWARD(2052), // v232 1627; 272 0x144f5b930: the gift (0x1407fe480, mask 0), then 1 = claim, 2 = refuse
     UNK227_1591(UNVERIFIED_OP), // v232 1628
     CHECK_ADMIN_ACCOUNT_LOG(UNVERIFIED_OP), // v232 1629
     E_N_D__F_A_R_M(UNVERIFIED_OP), // v232 1630

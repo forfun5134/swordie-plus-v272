@@ -118,6 +118,7 @@ import net.swordie.ms.client.surprisemission.SurpriseMission;
 import net.swordie.ms.client.surprisemission.SurpriseMissionCompleter;
 import net.swordie.ms.client.surprisemission.SurpriseMissionModule;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.ServerConstants;
 import net.swordie.ms.connection.db.UnitOfWork;
 import net.swordie.ms.connection.db.DatabaseException;
 import net.swordie.ms.connection.packet.*;
@@ -733,11 +734,11 @@ public class Char {
                 : BagItemModule.bagFor(this, type, item.getItemId());
         // only room is checked here: the one-of-a-kind rule is for getting items (canHold), and an item given back
         // or moved (a cancelled trade, a reclaimed auction item, NX equips moved at login) must never be lost
-        if (inventory == null || (bag == null && !hasSpaceFor(item.getItemId(), item.getQuantity()))) {
+        if (inventory == null || (bag == null && !hasSpaceFor(item))) {
             throw new IllegalStateException("Cannot add item to a full inventory.");
         }
         int quantity = item.getQuantity();
-        Item existingItem = inventory.getItemByItemIDAndStackable(item.getItemId());
+        Item existingItem = inventory.getStackFor(item.getItemId(), item.getDateExpire());
 
         if (item.getItemId() == CustomConstants.PET_VAC) {
             setHasPetVac(true);
@@ -2535,6 +2536,7 @@ public class Char {
 
         ContinuousRing.onUnequip(this, equip);
         GenesisWeaponSkills.sync(this);
+        AstraInfusion.sync(this);
         List<Skill> skills = new ArrayList<>();
         for (ItemSkill itemSkill : ItemData.getEquipInfoById(item.getItemId()).getItemSkillsByEquipLv(equip.getItemLevel())) {
             Skill skill = getSkill(itemSkill.getSkill());
@@ -2665,6 +2667,7 @@ public class Char {
 
         addItemSkills(equip);
         GenesisWeaponSkills.sync(this);
+        AstraInfusion.sync(this);
         ContinuousRing.onEquip(this, equip);
 
         int equippedSummonSkill = ItemConstants.getEquippedSummonSkillItem(equip.getItemId(), getJob());
@@ -3186,7 +3189,7 @@ public class Char {
         }
         // getField() is new field
 
-        write(WvsContext.firstEnterReward(getFirstEnterRewards(), FirstEnterRewardPacketType.Load_Items, 0));
+        checkFirstEnterReward();
 
         setLastFieldSwitchTime();
         boolean sameFieldReload = characterData && currentField != null && currentField == getField();
@@ -3242,6 +3245,7 @@ public class Char {
             }
         }
         GenesisWeaponSkills.sync(this);
+        AstraInfusion.sync(this);
         ContinuousRing.onFieldEnter(this, characterData);
 
         if (!sameFieldReload) {
@@ -3335,6 +3339,9 @@ public class Char {
         } else if (instance.getClockPacket() != null && instance.getClockPacket().getClockType() == ClockType.ElapsedTimer) {
             write(FieldPacket.clock(instance.elapsedClock()));
         } else if (instance.getClockPacket() != null && instance.getClockPacket().getClockType() == ClockType.TimerInfoEx) {
+            if (instance.isTimerPaused() && getField() != null && !Boolean.TRUE.equals(getField().getProperty("cleared"))) {
+                instance.resumeTimer(); // the next floor: the run's clock goes on from where the clear stopped it
+            }
             write(FieldPacket.clock(ClockPacket.DojoTimer(DOJO_CLOCK_SECONDS,
                     DOJO_CLOCK_SECONDS - (int) (instance.getRemainingTime() / 1000))));
         }
@@ -6068,6 +6075,11 @@ public class Char {
 
     /** canHoldItem without the one-of-a-kind rule: only whether there's room. */
     private boolean hasSpaceForItem(int id, int quantity) {
+        return hasSpaceForItem(id, quantity, null);
+    }
+
+    /** @param dateExpire the expiry a stack must have to take the item in a full tab, null for any */
+    private boolean hasSpaceForItem(int id, int quantity, FileTime dateExpire) {
         boolean canHold;
         boolean isEquip = ItemConstants.isEquip(id);
 
@@ -6097,7 +6109,7 @@ public class Char {
                 return true;
             }
 
-            Item curItem = inv.getItemByItemIDAndStackable(id); // look for the first item that's not maxStack
+            Item curItem = inv.getStackFor(id, dateExpire); // the first stack it merges into that's not maxStack
             canHold = (curItem != null && curItem.getQuantity() + quantity <= ii.getSlotMax());
         }
         return canHold;
@@ -6110,34 +6122,56 @@ public class Char {
     /** canHold(id, quantity) without the one-of-a-kind rule. */
     private boolean hasSpaceFor(int id, int quantity) {
         Item item = ItemData.getItemDeepCopy(id);
-        ItemInfo itemInfo = ItemData.getItemInfoByID(id);
-        List<Item> items = new ArrayList<>();
-        if (itemInfo != null) {
-            if (itemInfo.getSlotMax() == 1) {
-                item.setQuantity(1);
-                for (int i = 0; i < quantity; i++) {
-                    items.add(item);
-                }
-            } else if (itemInfo.getSlotMax() > 1 && quantity > itemInfo.getSlotMax()
-                    && !ItemConstants.isRechargable(id)) {
-                // more than one stack: each needs its own slot (a recharged set above slotMax is still one)
-                int slotMax = itemInfo.getSlotMax();
-                Inventory inv = getInventoryByType(itemInfo.getInvType());
-                if (inv == null || (quantity + slotMax - 1) / slotMax > inv.getEmptySlots() + 1) {
-                    return false;
-                }
-                for (int left = quantity; left > 0; left -= slotMax) {
-                    Item stack = ItemData.getItemDeepCopy(id);
-                    stack.setQuantity(Math.min(left, slotMax));
-                    items.add(stack);
-                }
+        if (item == null) {
+            return false;
+        }
+        item.setQuantity(quantity);
+        return hasSpaceFor(item);
+    }
+
+    /** Whether addItemToInventory has room for the item in its tab (bags aside), as it splits and stacks it. */
+    private boolean hasSpaceFor(Item item) {
+        return hasSpaceFor(Collections.singletonList(item));
+    }
+
+    /** The one room check of canHold and addItemToInventory: each item takes the stacks addItemToInventory makes. */
+    private boolean hasSpaceFor(Collection<Item> items) {
+        List<Item> stacks = new ArrayList<>();
+        for (Item item : items) {
+            if (!addStacks(item, stacks)) {
+                return false;
             }
         }
-        if(items.size() == 0){
-            item.setQuantity(quantity);
-            items.add(item);
+        return canHold(stacks, deepCopyForInvCheck(stacks));
+    }
+
+    /**
+     * Adds the stacks the item goes in as (addItemToInventoryInternal): one per slotMax when there's more than
+     * slotMax of a stackable item (one each when slotMax is 1), else the item itself.
+     *
+     * @return false when the stacks can't fit in the tab's empty slots (plus one stack topping up a partial one)
+     */
+    private boolean addStacks(Item item, List<Item> stacks) {
+        int id = item.getItemId();
+        ItemInfo ii = ItemConstants.isEquip(id) ? null : ItemData.getItemInfoByID(id);
+        InvType type = item.getInvType() != null ? item.getInvType() : ii == null ? null : ii.getInvType();
+        int quantity = item.getQuantity();
+        if (ii == null || type == null || ii.getSlotMax() < 1 || quantity <= ii.getSlotMax()
+                || !type.isStackable(id)) {
+            stacks.add(item); // a recharged set above slotMax, a pet, an equip, ... is one
+            return true;
         }
-        return canHold(items, deepCopyForInvCheck(items));
+        int slotMax = ii.getSlotMax();
+        Inventory inv = getInventoryByType(type);
+        if (inv == null || (quantity + (long) slotMax - 1) / slotMax > inv.getEmptySlots() + 1) {
+            return false;
+        }
+        for (int left = quantity; left > 0; left -= slotMax) {
+            Item stack = item.deepCopy();
+            stack.setQuantity(Math.min(left, slotMax));
+            stacks.add(stack);
+        }
+        return true;
     }
 
     /** The tab an item takes room in: an equip goes to EQUIP, or DEC when it's cash; others by their item data. */
@@ -6166,7 +6200,7 @@ public class Char {
                 return false;
             }
         }
-        return canHold(items, deepCopyForInvCheck(items));
+        return hasSpaceFor(items);
     }
 
     /**
@@ -6184,7 +6218,7 @@ public class Char {
         }
 
         Item item = items.get(0);
-        if (hasSpaceForItem(item.getItemId(), item.getQuantity())) {
+        if (hasSpaceForItem(item.getItemId(), item.getQuantity(), item.getDateExpire())) {
             Inventory inv = deepCopiedChar.getInventoryByType(item.getInvType());
 
             //Can't have an early out, because items can be part of multiple inventories
@@ -9200,18 +9234,23 @@ public class Char {
     }
 
     public void setActiveUnionPreset(int preset) {
+        getUnion().setActivePreset(preset);
+        sendUnionPresetRecord();
+    }
+
+    /** Sends the Legion preset record (active preset and preset names) when it differs from what the client has. */
+    public void sendUnionPresetRecord() {
         QuestManager qm = getQuestManager();
         Quest quest = qm.getQuestById(QuestConstants.UNION_PRESET);
         if (quest == null) {
             qm.addQuest(QuestConstants.UNION_PRESET);
             quest = qm.getQuestById(QuestConstants.UNION_PRESET);
         }
-        if (!String.valueOf(preset).equals(quest.getProperty(Union.PRESET_RECORD_KEY))) {
-            quest.setQrValue(Union.presetRecord(preset));
+        String value = getUnion().presetRecord();
+        if (!value.equals(quest.getQRValue())) {
+            quest.setQrValue(value);
             write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
         }
-
-        getUnion().setActivePreset(preset);
     }
 
     public long getUnionPower() {
@@ -10283,8 +10322,12 @@ public class Char {
                 // mesos too, so they get the same checks and bonuses as a normal pickup
                 added = addDrop(drop, false);
             } catch (RuntimeException e) {
+                // the rest of the kill (other drops, death events, the boss clear) must still run
                 drop.releaseClaim();
-                throw e;
+                log.error(String.format("Auto-loot of drop %d (item %d x%d) for %s failed; it stays on the ground",
+                        drop.getObjectId(), drop.getItem() == null ? 0 : drop.getItem().getItemId(),
+                        drop.getItem() == null ? 0 : drop.getItem().getQuantity(), getName()), e);
+                continue;
             }
             if (added) {
                 field.removeDrop(drop.getObjectId(), getId(), false, 0);
@@ -11061,8 +11104,18 @@ public class Char {
         return true;
     }
 
+    /**
+     * The gift box's list, only while the box holds something (an empty list is not among the packets GMS sends at
+     * login) and only on a client whose gift box packet has a known number.
+     */
     public void checkFirstEnterReward() {
-        write(WvsContext.firstEnterReward(getFirstEnterRewards(), FirstEnterRewardPacketType.Load_Items, 0));
+        if (getFirstEnterRewards() == null || getFirstEnterRewards().isEmpty()) {
+            return;
+        }
+        OutPacket giftList = WvsContext.firstEnterReward(getFirstEnterRewards(), FirstEnterRewardPacketType.Load_Items, null);
+        if (giftList.getHeader() != ServerConstants.UNVERIFIED_OP) {
+            write(giftList);
+        }
     }
 
     public void removeFirstEnterReward(FirstEnterReward firstEnterReward) {

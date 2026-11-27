@@ -359,9 +359,9 @@ public class ItemHandlerModule {
                 renameAndroid(chr, inPacket.decodeString(), item);
                 chr.dispose();
                 return true;
-            case WonderPets.WONDERBERRY: // confirm dialog, then nothing more
+            case WonderPets.WONDERBERRY: // Use 1 / Use All dialog; Use All sends the count last
             case WonderPets.WONDERBERRY_2: {
-                String why = WonderPets.openWonderberry(chr, item);
+                String why = WonderPets.openWonderberries(chr, item, WonderPets.requestedCount(inPacket));
                 if (why != null) {
                     chr.chatMessage(why);
                 }
