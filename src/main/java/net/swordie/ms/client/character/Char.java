@@ -2536,6 +2536,14 @@ public class Char {
      */
     /** The skills an equip gives at its item level (Equip info/level), sent in one skill update. */
     private void addItemSkills(Equip equip) {
+        // a special skill ring made before its default level was set (level 0) is brought to that level on equip
+        if (equip.getItemLevel() == 0) {
+            int defaultLevel = ItemConstants.getDefaultSlotLevel(equip.getItemId());
+            if (defaultLevel > 0) {
+                equip.setLevel((short) defaultLevel);
+                equip.updateToChar(this);
+            }
+        }
         List<Skill> skills = new ArrayList<>();
         var ei = ItemData.getEquipInfoById(equip.getItemId());
         for (ItemSkill itemSkill : ei.getItemSkillsByEquipLv(equip.getItemLevel())) {

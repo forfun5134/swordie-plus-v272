@@ -57,15 +57,51 @@ public class UltimaRewardItemsTest {
         assertTrue(code.contains("STONE_COUNT = 10"));
     }
 
-    /** The Arcane and Sacred coupons can use a whole stack in one dialog (Firexx held 500 Arcane coupons). */
+    /** The Arcane and Sacred coupons keep their typed quantity; no "use all" choice (reverted by request). */
     @Test
-    public void theSymbolCouponsCanUseAWholeStack() throws IOException {
+    public void theSymbolCouponsKeepTheirQuantityDialog() throws IOException {
         for (String name : new String[]{"consume_2630437.py", "_sacred_symbol_selector.py"}) {
             String text = script(name);
-            assertTrue(name, text.contains("#L2#"));
-            assertTrue(name, text.contains("getEmptyInventorySlots(InvType.EQUIP)"));
-            assertTrue(name, text.contains("combineIntoWornSymbol"));
+            assertTrue(name, text.contains("sendAskNumber"));
+            assertFalse(name, text.contains("#L2#"));
         }
+    }
+
+    /** 2831743 is the v272 Symbol Selector Coupon id, with the same choices as 2637464. */
+    @Test
+    public void theV272SymbolSelectorRowIsThere() {
+        ItemBoxRewards.Box box = ItemBoxRewards.get(2831743);
+        assertNotNull(box);
+        assertTrue(box.isChoice());
+        assertEquals(List.of(2630437, 2633336),
+                box.rewards().stream().map(ItemBoxRewards.Reward::itemId).toList());
+        assertEquals(List.of(5, 2), box.rewards().stream().map(ItemBoxRewards.Reward::count).toList());
+    }
+
+    /** The Challenger rings come at level 4 (defaultSlotLevel), so their skills are added at level 4. */
+    @Test
+    public void theChallengerRingsComeAtLevelFour() {
+        assertEquals(4, net.swordie.ms.constants.ItemConstants.getDefaultSlotLevel(1113344));
+        assertEquals(4, net.swordie.ms.constants.ItemConstants.getDefaultSlotLevel(1113345));
+    }
+
+    /** The Continuous Ring's buff is applied on attack; the Restraint Ring's skill was already handled. */
+    @Test
+    public void theContinuousRingAppliesItsBuff() throws IOException {
+        String source = Files.readString(Path.of("src", "main", "java", "net", "swordie", "ms", "client", "jobs",
+                "common", "OzSkillHandler.java"), StandardCharsets.UTF_8);
+        assertTrue(source.contains("CONTINUOUS_RING_BUFF = 80003342"));
+        assertTrue(source.contains("putCharacterStatValue(IndiePADR, pad)"));
+        assertTrue(source.contains("putCharacterStatValue(IndieBDR, bdr)"));
+    }
+
+    /** The Sylph stones can be double-clicked, since the Enhance window refuses the ring. */
+    @Test
+    public void theSylphStonesCanBeDoubleClicked() throws IOException {
+        String source = Files.readString(Path.of("src", "main", "java", "net", "swordie", "ms", "handlers", "item",
+                "ItemHandlerModule.java"), StandardCharsets.UTF_8);
+        assertTrue(source.contains("useSylphRingStone(chr, item)"));
+        assertTrue(source.contains("SYLPH_RING_STONE_FIRST = 2643116"));
     }
 
     /** The Challenger ring selectors: Lv. 3/4 gated by the Challenger World, Lv. 5 lists the regular skill rings. */

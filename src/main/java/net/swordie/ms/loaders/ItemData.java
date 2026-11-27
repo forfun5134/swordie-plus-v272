@@ -73,8 +73,12 @@ public class ItemData {
     }
 
     private static Equip withCreationLevel(int itemId, Equip eqp) {
-        // Equips that are created with a random level.
-        if (ItemConstants.isRandomLevelUponEquipCreationItem(itemId)) {
+        // a ring the data gives a level (Character.wz info/level/defaultSlotLevel) comes at that level
+        int defaultLevel = ItemConstants.getDefaultSlotLevel(itemId);
+        if (defaultLevel > 0) {
+            eqp.setLevel((short) defaultLevel);
+        } else if (ItemConstants.isRandomLevelUponEquipCreationItem(itemId)) {
+            // Equips that are created with a random level.
             eqp.setLevel((short) ItemConstants.getRandomLevelByItemId(itemId));
         }
 

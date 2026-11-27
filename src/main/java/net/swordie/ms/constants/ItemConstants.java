@@ -3148,6 +3148,23 @@ public class ItemConstants {
     }
 
     /**
+     * The level a ring comes at (Character.wz info/level/defaultSlotLevel), 0 when the data gives none and the ring
+     * rolls one instead. The Challenger special skill rings are given at level 4, not rolled.
+     *
+     * @param itemId
+     * @return
+     */
+    public static int getDefaultSlotLevel(int itemId) {
+        switch (itemId) {
+            case 1113344: // Challenger Ring of Restraint
+            case 1113345: // Challenger Continuous Ring
+                return 4;
+            default:
+                return 0;
+        }
+    }
+
+    /**
      * Used for items that have a set random level upon creation (such as Oz Rings)
      *
      * @param itemId

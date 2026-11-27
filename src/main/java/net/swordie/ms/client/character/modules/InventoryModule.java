@@ -331,6 +331,13 @@ public class InventoryModule {
 
     private static void equipAdditionalChecks(Char chr, Equip equip) {
         int itemID = equip.getItemId();
+        if (equip.getItemLevel() == 0) {
+            int defaultLevel = net.swordie.ms.constants.ItemConstants.getDefaultSlotLevel(itemID);
+            if (defaultLevel > 0) {
+                equip.setLevel((short) defaultLevel);
+                equip.updateToChar(chr);
+            }
+        }
         List<Skill> skills = new ArrayList<>();
         for (ItemSkill itemSkill : ItemData.getEquipInfoById(equip.getItemId()).getItemSkillsByEquipLv(equip.getItemLevel())) {
             Skill skill = SkillData.getSkillDeepCopyById(itemSkill.getSkill());
