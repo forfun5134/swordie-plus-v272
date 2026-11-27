@@ -87,6 +87,9 @@ public final class ShadowSupplies {
 
     /** The window's own "/50" (label:1 and the tooltip's "Up to 50 per character"). */
     public static final int MAX_SUPPLIES = 50;
+    /** The event page's daily grant: 10 a day, never beyond MAX_SUPPLIES. */
+    private static final int DAILY_SUPPLIES = 10;
+    private static final String KEY_LAST_DATE = "lastDate";
     /** gaugeBar:0 max and data/maxKillCount. */
     static final int GAUGE = 500;
     /** The same near-level band as the neighbouring Operation Ultima modules. */
@@ -217,6 +220,7 @@ public final class ShadowSupplies {
             return;
         }
         chr.addExactExp(exp, true);
+        chr.chatMessage(String.format("You received EXP (%,d) from the Shadowdealers' Box.", exp));
         long total = longValue(chr, SKILL_RECORD, KEY_INC_EXP) + exp;
         setIfChanged(chr, SKILL_RECORD, KEY_INC_EXP, String.valueOf(total));
         log.debug("Shadow Supplies: box paid {} EXP to {}, incExp now {}", exp, chr.getName(), total);
@@ -409,6 +413,25 @@ public final class ShadowSupplies {
             // GMS's own state after a login is on; the capture's toggle only ever moves it between 1 and 0
             setIfChanged(chr, SKILL_RECORD, KEY_ENABLED, "1");
         }
+        grantDailySupplies(chr);
+    }
+
+    /**
+     * The event page: "Each character receives 10 Shadow Supplies activations upon daily login, up to a maximum of
+     * 50 stored activations. Activations beyond the maximum are not granted." The 103113 record carries the day the
+     * grant was last made in {@code lastDate} (capture: 26/11/26).
+     */
+    private static void grantDailySupplies(Char chr) {
+        String today = net.swordie.ms.util.ResetClock.todayYYMMDD();
+        if (today.equals(key(chr, SUPPLY_RECORD, KEY_LAST_DATE))) {
+            return;
+        }
+        int current = supplies(chr);
+        int granted = Math.min(MAX_SUPPLIES, current + DAILY_SUPPLIES);
+        if (granted > current) {
+            setIfChanged(chr, SUPPLY_RECORD, KEY_SUPPLIES, String.valueOf(granted));
+        }
+        setIfChanged(chr, SUPPLY_RECORD, KEY_LAST_DATE, today);
     }
 
     private static boolean eligible(Char chr) {
