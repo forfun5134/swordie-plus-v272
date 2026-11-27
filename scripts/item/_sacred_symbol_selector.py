@@ -1,5 +1,6 @@
 # Sacred Symbol Selector Coupon: a Sacred Symbol of an area whose story the character has finished, combined into the
 # worn one or as an item.
+from net.swordie.ms.enums import InvType
 
 AREAS = [
     (1713000, 39818),  # Cernium
@@ -58,6 +59,35 @@ def receive_item(symbol):
         sm.giveItem(symbol)
 
 
+def use_all(symbol):
+    # One dialog for the whole stack: fill the worn symbol, then hand out what the Equip tab can hold.
+    owned = sm.getQuantityOfItem(parentID)
+    need = sm.getSymbolGrowthToMax(symbol)
+    combined = min(owned, need) if need > 0 else 0
+    if combined > 0 and sm.combineIntoWornSymbol(symbol, combined):
+        sm.consumeItem(parentID, combined)
+    else:
+        combined = 0
+    left = owned - combined
+    given = min(left, sm.getEmptyInventorySlots(InvType.EQUIP))
+    if given > 0:
+        sm.consumeItem(parentID, given)
+        for i in range(given):
+            sm.giveItem(symbol)
+    left -= given
+    admin_speaker()
+    text = ""
+    if combined > 0:
+        text += "Combined #b%d#k with the equipped #t%d#.\r\n" % (combined, symbol)
+    if given > 0:
+        text += "Received #b%d#k #t%d#.\r\n" % (given, symbol)
+    if left > 0:
+        text += "You have #r%d#k coupons left; make room in your Equip tab and use them again." % left
+    if not text:
+        text = "There is nothing to use right now."
+    sm.sendSayOkay(text)
+
+
 qm = chr.getQuestManager()
 done = [(i, symbol) for i, (symbol, quest) in enumerate(AREAS) if qm.hasQuestCompleted(quest)]
 menu_speaker()
@@ -74,9 +104,13 @@ else:
         symbol = chosen[0]
         menu_speaker()
         choice = sm.sendNext("\r\nDo you want to claim the #b#i%d:# #t%d:##k you selected right now?\r\n"
+                             "#L2# #e#bUse all %d coupons at once#n#k#l\r\n"
                              "#L1# #e#bCombine with Equipped Symbol#n#k#l\r\n"
-                             "#L0# #b#eReceive Equipment Item in Inventory#n#k#l" % (symbol, symbol))
-        if choice == COMBINE:
+                             "#L0# #b#eReceive Equipment Item in Inventory#n#k#l"
+                             % (symbol, symbol, sm.getQuantityOfItem(parentID)))
+        if choice == 2:
+            use_all(symbol)
+        elif choice == COMBINE:
             combine_with_worn(symbol)
         else:
             receive_item(symbol)

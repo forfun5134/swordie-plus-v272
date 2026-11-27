@@ -192,9 +192,9 @@ public class ItemHandlerModule {
     }
 
     /**
-     * Damage Skin Extraction Coupon (2639043): the damage skin in use becomes its item again, with no expiry, and
-     * the character is back on the Basic Damage Skin. The Basic Damage Skin and skins that can't be saved can't be
-     * extracted. The item's own data decides whether the extracted item can be traded.
+     * Damage Skin Extraction Coupon (2639043): the damage skin in use becomes a tradable item again, with no expiry,
+     * and the character is back on the Basic Damage Skin. The Basic Damage Skin and skins that can't be saved can't be
+     * extracted, and so can't a skin that only exists on untradable items.
      */
     private static void extractDamageSkin(Char chr, Item coupon) {
         DamageSkinSaveData active = chr.getActiveDamageSkin();
@@ -203,11 +203,16 @@ public class ItemHandlerModule {
             chr.chatMessage("The Basic Damage Skin and damage skins that can't be saved can't be extracted.");
             return;
         }
-        if (!chr.canHold(active.getItemID(), 1)) {
+        // the coupon's own text: an item that can be traded and has no expiration
+        int skinItemId = DamageSkinConstants.getTradeableItemIdByDmgSkinId(skinId);
+        if (skinItemId == 0) {
+            chr.chatMessage("This damage skin has no tradable item to extract.");
+            return;
+        }
+        if (!chr.canHold(skinItemId, 1)) {
             chr.chatMessage("Please make room in your Use tab first.");
             return;
         }
-        int skinItemId = active.getItemID();
         // only the skin that was applied goes back to basic; the others the character has stay as they are.
         // the unset state is the -1 "not save" one the fields start with, as the default skin is never stored
         DamageSkinSaveData premium = chr.getPremiumDamageSkin();
