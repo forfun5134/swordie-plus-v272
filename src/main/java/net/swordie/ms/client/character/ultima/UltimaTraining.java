@@ -9,6 +9,8 @@ import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.util.ResetClock;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.time.DayOfWeek;
 import java.time.format.DateTimeFormatter;
@@ -34,6 +36,8 @@ import java.util.function.Supplier;
  * Skill names and per-level values are resources/data/ultima-training-272.tsv, from each button's helpBox.
  */
 public final class UltimaTraining {
+
+    private static final Logger log = LogManager.getLogger(UltimaTraining.class);
 
     public static final int WINDOW = UltimaEvent.TRAINING;
 
@@ -199,10 +203,12 @@ public final class UltimaTraining {
         for (int skillId = FIRST_TRAINED_SKILL; skillId <= FIRST_TRAINED_SKILL + 16; skillId++) {
             if (chr.getSkill(skillId) != null) {
                 chr.removeSkillAndSendPacket(skillId);
+                log.debug("Ultima Training: removed owned event skill {} from {}", skillId, chr.getName());
             }
         }
         if (chr.getSkill(BASE_SKILL) != null) {
             chr.removeSkillAndSendPacket(BASE_SKILL);
+            log.debug("Ultima Training: removed owned event base skill {} from {}", BASE_SKILL, chr.getName());
         }
     }
 
