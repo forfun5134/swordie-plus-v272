@@ -73,6 +73,17 @@ public final class UltimaTraining {
 
     /** levelUp buttons hide at 6 (skill/data/maxSkillLevel), so 6 is the cap. */
     static final int MAX_LEVEL = 6;
+
+    /**
+     * The 17 rows' real skill ids, in the table's row order (Etc.wz UIEvent.img skillData/2606UltimaSkill). They are
+     * not 80003441+slot: row 10 is Sacred Power 80003458 and row 11 is Sol Erda 80003451.
+     */
+    private static final int[] SKILL_IDS = {
+            80003441, 80003442, 80003443, 80003444, 80003445, 80003446, 80003447, 80003448,
+            80003449, 80003450, 80003458, 80003451, 80003452, 80003454, 80003455, 80003456, 80003457
+    };
+    /** The table's baseSkill (Skill.wz 800041.img), max level 1 and no stats; GMS sends only this one. */
+    private static final int BASE_SKILL = 80004164;
     /** Item 4037494/4037495: "defeating 2,000 enemies near your level" is one completion, 5 cards each. */
     static final int KILLS_PER_COMPLETION = 2000;
     static final int COMPLETIONS_PER_WEEK = 5;
@@ -191,38 +202,32 @@ public final class UltimaTraining {
         resend(chr, DEFENCE_RECORD);
         resend(chr, CREDIT_RECORD);
         resend(chr, SPARE_RECORD);
-        ensureSkills(chr);
     }
 
-    /**
-     * The 17 rows are event skills; the client applies them from the skill list, using the level the event table
-     * (Etc.wz liveEventSkill/24's {@code lv/questEx}) reads from 506005. The ids are the table's own, not 80003441+slot:
-     * row 10 is Sacred Power 80003458 and row 11 is Sol Erda 80003451, so an offset grant owned the wrong skills.
-     */
-    private static final int[] SKILL_IDS = {
-            80003441, 80003442, 80003443, 80003444, 80003445, 80003446, 80003447, 80003448,
-            80003449, 80003450, 80003458, 80003451, 80003452, 80003454, 80003455, 80003456, 80003457
-    };
-    /** The table's baseSkill (Skill.wz 800041.img), max level 1 and no stats. */
-    private static final int BASE_SKILL = 80004164;
-
-    private static void ensureSkills(Char chr) {
-        // the base skill is the event's anchor (liveEventSkill/24's baseSkill); the rows are the skills the client
-        // draws and applies, so they have to exist. Their levels are left at 1: the record is what the window shows,
-        // and keeping the skill itself out of step is what tells the two apart.
-        grantSkill(chr, BASE_SKILL, 1);
-        for (Skill s : skills()) {
-            int slot = s.slot();
-            if (slot >= 0 && slot < SKILL_IDS.length) {
-                grantSkill(chr, SKILL_IDS[slot], 1);
-            }
+    /** Puts the event base skill on the character so the character data a login or channel change carries has it. */
+    public static void ensureBaseSkill(Char chr) {
+        if (chr == null || chr.getQuestManager() == null || !UltimaEvent.started(chr)) {
+            return;
         }
+        if (chr.getSkill(BASE_SKILL) != null) {
+            return;
+        }
+        net.swordie.ms.client.character.skills.Skill skill =
+                net.swordie.ms.loaders.SkillData.getSkillDeepCopyById(BASE_SKILL);
+        if (skill == null) {
+            log.warn("Ultima Training: base skill {} is not in the skill data", BASE_SKILL);
+            return;
+        }
+        skill.setCurrentLevel(1);
+        skill.setMasterLevel(0); // max level 1: the client writes no master level for it
+        chr.addSkill(skill, true);
+        log.debug("Ultima Training: granted base skill {} to {}", BASE_SKILL, chr.getName());
     }
 
     /**
-     * Takes the event skills out of the character data a channel change carries. The client applies them from there
-     * on top of the event table, which doubled every bonus (5% showed as 10% after a channel change). The sync that
-     * runs after SET_FIELD grants them again, and in that state the rows draw and only the table applies the levels.
+     * Removes the 17 row skills from the character. GMS never sends them: owning them makes the client apply each
+     * bonus once from the skill and again from the event table, which doubled every level after a channel change.
+     * The rows are drawn from the event table, so nothing else depends on them.
      */
     public static void stripEventSkills(Char chr) {
         if (chr == null || chr.getQuestManager() == null || !UltimaEvent.started(chr)) {
@@ -231,24 +236,6 @@ public final class UltimaTraining {
         for (int skillId : SKILL_IDS) {
             chr.removeSkill(skillId);
         }
-        chr.removeSkill(BASE_SKILL);
-    }
-
-    private static void grantSkill(Char chr, int skillId, int level) {
-        net.swordie.ms.client.character.skills.Skill owned = chr.getSkill(skillId);
-        if (owned != null) {
-            return; // the level is read from the record; the record is what changes
-        }
-        net.swordie.ms.client.character.skills.Skill skill =
-                net.swordie.ms.loaders.SkillData.getSkillDeepCopyById(skillId);
-        if (skill == null) {
-            log.warn("Ultima Training: skill {} is not in the skill data", skillId);
-            return;
-        }
-        skill.setCurrentLevel(level);
-        skill.setMasterLevel(MAX_LEVEL);
-        chr.addSkill(skill, true);
-        log.debug("Ultima Training: granted event skill {} at level {} to {}", skillId, level, chr.getName());
     }
 
     /** @return the skills' card counts as the window's point1/point2 labels read them */

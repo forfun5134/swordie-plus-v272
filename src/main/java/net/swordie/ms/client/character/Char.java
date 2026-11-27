@@ -3518,9 +3518,10 @@ public class Char {
         if (characterData) {
             ChallengerWorld.syncWorldPassive(this);
             rebuildAvatarLook();
-            // a channel change carries the character's skill list, and the client counts the Training Report's event
-            // skills from it; the sync re-adds them after SET_FIELD, which is the state where the rows draw and the
-            // event table alone applies the levels
+            // GMS's character data carries the event's base skill (80004164) and none of the 17 row skills. The rows
+            // come from the event table, and owning them makes the client apply every bonus twice, so they are taken
+            // off before SET_FIELD and the base skill is put on.
+            net.swordie.ms.client.character.ultima.UltimaTraining.ensureBaseSkill(this);
             net.swordie.ms.client.character.ultima.UltimaTraining.stripEventSkills(this);
         }
         write(Stage.setField(this, toField, getChannel(), false, 0, characterData, hasBuffProtector(),
