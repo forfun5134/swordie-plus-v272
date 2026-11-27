@@ -191,6 +191,41 @@ public final class UltimaTraining {
         resend(chr, DEFENCE_RECORD);
         resend(chr, CREDIT_RECORD);
         resend(chr, SPARE_RECORD);
+        ensureSkills(chr);
+    }
+
+    /**
+     * The 17 rows are event skills; the client applies them from the skill list, using the level the event table
+     * (Etc.wz liveEventSkill/24's {@code lv/questEx}) reads from 506005. The ids are the table's own, not 80003441+slot:
+     * row 10 is Sacred Power 80003458 and row 11 is Sol Erda 80003451, so an offset grant owned the wrong skills.
+     */
+    private static final int[] SKILL_IDS = {
+            80003441, 80003442, 80003443, 80003444, 80003445, 80003446, 80003447, 80003448,
+            80003449, 80003450, 80003458, 80003451, 80003452, 80003454, 80003455, 80003456, 80003457
+    };
+    /** The table's baseSkill (Skill.wz 800041.img), max level 1 and no stats. */
+    private static final int BASE_SKILL = 80004164;
+
+    private static void ensureSkills(Char chr) {
+        // the base skill is the event's anchor (liveEventSkill/24's baseSkill); the 17 rows come from the table, and
+        // owning them as well applied every bonus twice
+        grantSkill(chr, BASE_SKILL, 1);
+    }
+
+    private static void grantSkill(Char chr, int skillId, int level) {
+        net.swordie.ms.client.character.skills.Skill owned = chr.getSkill(skillId);
+        if (owned != null) {
+            return; // the level is read from the record; the record is what changes
+        }
+        net.swordie.ms.client.character.skills.Skill skill =
+                net.swordie.ms.loaders.SkillData.getSkillDeepCopyById(skillId);
+        if (skill == null) {
+            log.warn("Ultima Training: skill {} is not in the skill data", skillId);
+            return;
+        }
+        skill.setCurrentLevel(level);
+        skill.setMasterLevel(MAX_LEVEL);
+        chr.addSkill(skill, true);
     }
 
     /** @return the skills' card counts as the window's point1/point2 labels read them */
