@@ -207,9 +207,16 @@ public final class UltimaTraining {
     private static final int BASE_SKILL = 80004164;
 
     private static void ensureSkills(Char chr) {
-        // the base skill is the event's anchor (liveEventSkill/24's baseSkill); the 17 rows come from the table, and
-        // owning them as well applied every bonus twice
+        // the base skill is the event's anchor (liveEventSkill/24's baseSkill); the rows are the skills the client
+        // draws and applies, so they have to exist. Their levels are left at 1: the record is what the window shows,
+        // and keeping the skill itself out of step is what tells the two apart.
         grantSkill(chr, BASE_SKILL, 1);
+        for (Skill s : skills()) {
+            int slot = s.slot();
+            if (slot >= 0 && slot < SKILL_IDS.length) {
+                grantSkill(chr, SKILL_IDS[slot], 1);
+            }
+        }
     }
 
     private static void grantSkill(Char chr, int skillId, int level) {
@@ -226,6 +233,7 @@ public final class UltimaTraining {
         skill.setCurrentLevel(level);
         skill.setMasterLevel(MAX_LEVEL);
         chr.addSkill(skill, true);
+        log.debug("Ultima Training: granted event skill {} at level {} to {}", skillId, level, chr.getName());
     }
 
     /** @return the skills' card counts as the window's point1/point2 labels read them */
