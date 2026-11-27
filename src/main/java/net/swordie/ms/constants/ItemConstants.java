@@ -877,6 +877,14 @@ public class ItemConstants {
         return getItemPrefix(itemID) == EquipPrefix.Badge.getVal();
     }
 
+    /** Quanah's badge from Black Mage (Hard/Extreme): up to 22 stars, and unlike other badges its stars add ATT. */
+    public static final int INSPECTORS_MAPAE = 1182311;
+
+    /** GMS: Star Force on a badge adds stats but no ATT or Magic ATT, except on Inspector's Mapae. */
+    public static boolean isNoStarForceAttBadge(int itemID) {
+        return isBadge(itemID) && itemID != INSPECTORS_MAPAE;
+    }
+
     public static boolean isEmblem(int itemID) {
         return getItemPrefix(itemID) == EquipPrefix.Emblem.getVal();
     }
@@ -2533,6 +2541,7 @@ public class ItemConstants {
                 return 15;
             case 1182060: // Ghost Ship Exorcist
             case 1182273: // Sengoku Hakase Badge
+            case INSPECTORS_MAPAE:
                 return 22;
         }
         return -1;
