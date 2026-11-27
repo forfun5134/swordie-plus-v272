@@ -1724,7 +1724,7 @@ public class GameConstants {
                 if (base > 0) {
                     stat += star <= 15 ? base / 50 + 1 : starForceAtt(SF_WEAPON_ATT, band, star);
                 }
-            } else {
+            } else if (!ItemConstants.isNoStarForceAttBadge(itemId)) { // GMS: a badge's stars add no ATT (Mapae aside)
                 stat += starForceAtt(SF_ARMOR_ATT, band, star);
                 if (ItemConstants.isGlove(itemId) && (star == 5 || star == 7 || star == 9 || star == 11 || star >= 13) && star <= 15) {
                     stat += 1;
