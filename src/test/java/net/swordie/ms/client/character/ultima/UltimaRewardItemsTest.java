@@ -104,16 +104,17 @@ public class UltimaRewardItemsTest {
         assertTrue(source.contains("SYLPH_RING_STONE_FIRST = 2643116"));
     }
 
-    /** The Challenger ring selectors: Lv. 3/4 gated by the Challenger World, Lv. 5 lists the regular skill rings. */
+    /** The Challenger ring selectors: Lv. 3/4 at their tier and gated by the Challenger World, Lv. 5 lists the rings. */
     @Test
     public void theChallengerRingSelectorsHaveTheirLists() throws IOException {
         String shared = script("_challenger_ring_selector.py");
-        assertTrue(shared.contains("2832310: [1113344, 1113345]"));
-        assertTrue(shared.contains("2639051: [1113344, 1113345]"));
+        assertTrue(shared.contains("2832310: (3, [1113344, 1113345])"));
+        assertTrue(shared.contains("2639051: (4, [1113344, 1113345])"));
         for (int ring : new int[]{1113122, 1113329, 1113113, 1113114, 1113115, 1113116, 1113098, 1113108, 1113104}) {
             assertTrue("ring " + ring, shared.contains(String.valueOf(ring)));
         }
         assertTrue(shared.contains("ChallengerWorld.isChallenger(chr)"));
+        assertTrue(shared.contains("sm.giveRingAtLevel(rings[selection], level)"));
         for (int item : new int[]{2832310, 2639051, 2637912}) {
             assertTrue("coupon " + item, script("consume_" + item + ".py").contains("_challenger_ring_selector.py"));
         }

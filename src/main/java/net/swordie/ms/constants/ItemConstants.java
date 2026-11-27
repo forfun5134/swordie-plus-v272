@@ -3158,6 +3158,12 @@ public class ItemConstants {
         switch (itemId) {
             case 1113344: // Challenger Ring of Restraint
             case 1113345: // Challenger Continuous Ring
+            case 1113346: // Challenger Weapon Jump S Ring
+            case 1113347: // Challenger Weapon Jump D Ring
+            case 1113348: // Challenger Weapon Jump I Ring
+            case 1113349: // Challenger Weapon Jump L Ring
+            case 1113355: // Infinite Red Beryl Ring
+            case 1113356: // Finite Red Beryl Ring
                 return 4;
             default:
                 return 0;
