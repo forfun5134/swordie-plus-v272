@@ -618,6 +618,7 @@
 2634916	all	1006049*1*0;1053874*1*0;1092116*1*0;1103480*1*0;1073667*1*0	Knight of Light Outfit Set Coupon
 2634924	all	5152273*1*0;5150204*1*0	Chief Knight Face/Hair Coupon Box
 2634926	all	5002510*1*0;1802930*1*0	Lil Shinsoo Pet Package
+2634927	all	1115357*1*0;1115257*1*0	Knights Label/Chat Ring Box
 2634960	all	1712001*1*0	Arcane Symbol: Vanishing Journey x1 Coupon
 2634961	all	1712002*1*0	Arcane Symbol: Chu Chu Island x1 Coupon
 2634962	all	1712003*1*0	Arcane Symbol: Lachelein x1 Coupon
@@ -903,7 +904,6 @@
 2637396	all	2632793*1*0;4009546*1*0	Neverending Dream Gift Box
 2637459	all	1703480*1*0	Sunshine Cotton Candy Coupon
 2637460	all	2632793*1*0;4009546*1*0	Golden Giveaway Special Box
-2637464	choose	2437750*5*0;2633616*2*0	Symbol Selector Coupon
 2637472	all	5150228*1*0	Spiegelette's Hair Selector Coupon Voucher
 2637473	all	5152296*1*0	Spiegelette's Face Selector Coupon Voucher
 2637476	all	1073876*1*0	Magician of the Sacred Forest Shoes Coupon
