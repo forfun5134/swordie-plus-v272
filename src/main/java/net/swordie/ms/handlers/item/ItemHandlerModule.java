@@ -215,6 +215,14 @@ public class ItemHandlerModule {
             chr.dispose();
             return true;
         }
+        if (itemId == 2632290) {
+            // Experience Nodestone: "Obtain 3 V Points" (its own description), the V Matrix's 1477 vPoint record
+            net.swordie.ms.client.character.skills.vmatrix.V271Matrix.addPoints(chr, 3);
+            chr.consumeItem(item, 1);
+            chr.chatMessage("You gained 3 V Points.");
+            chr.dispose();
+            return true;
+        }
         if (net.swordie.ms.client.character.skills.vmatrix.NodestoneModule.isFixedNodestone(itemId)) {
             String why = net.swordie.ms.client.character.skills.vmatrix.NodestoneModule.openExperience(chr, item);
             if (why != null) {

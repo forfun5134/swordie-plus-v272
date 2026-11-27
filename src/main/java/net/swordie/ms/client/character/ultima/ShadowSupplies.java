@@ -7,6 +7,7 @@ import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
+import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.connection.packet.model.MessagePacket;
@@ -76,6 +77,13 @@ public final class ShadowSupplies {
     private static final String KEY_ENABLED = "canFever";
     /** Written as 0 when the gauge reaches 500 (capture 12:49:32.603, {@code feverCnt=49;FL=0;...;mobCnt=500}). */
     private static final String KEY_FULL_FLAG = "FL";
+    /** 103125's running total of the EXP the boxes have paid (capture: 21,479,075,730 at login). */
+    private static final String KEY_INC_EXP = "incExp";
+    /**
+     * The box's EXP at level 275 (capture 12:49:44.380: "You received EXP (+1596523110)" and the matching stat
+     * change). GMS caps a box at one level, so a grant is min(this, the EXP left to the next level).
+     */
+    private static final long BOX_EXP = 1_596_523_110L;
 
     /** The window's own "/50" (label:1 and the tooltip's "Up to 50 per character"). */
     public static final int MAX_SUPPLIES = 50;
@@ -159,10 +167,12 @@ public final class ShadowSupplies {
         }
         List<Char> credited = SwordieCoinRewards.creditedInField(mob);
         if (mob.getTemplateId() == BOX) {
-            // the box is the wave: its death frees the gauge for the next one, and the box itself never fills it
+            // the box is the wave: its death pays the event EXP, frees the gauge for the next one, and the box
+            // itself never fills it
             for (Char chr : credited) {
                 chr.getSession().remove(BOX_UP);
                 chr.getSession().remove(BOX_MOB);
+                grantBoxExp(chr);
             }
             return;
         }
@@ -191,6 +201,28 @@ public final class ShadowSupplies {
     }
 
     /**
+     * Pays the box's EXP. GMS's value at level 275 was 1,596,523,110 and the event caps one box at a single level,
+     * so the grant is min(the captured value, the EXP left to the next level). The running total goes to 103125's
+     * {@code incExp}, which GMS keeps there (21,479,075,730 at the capture's login).
+     */
+    private static void grantBoxExp(Char chr) {
+        int level = chr.getLevel();
+        if (level < 0 || level >= GameConstants.charExp.length) {
+            return;
+        }
+        long remaining = Math.max(0, GameConstants.charExp[level]
+                - chr.getAvatarData().getCharacterStat().getExp());
+        long exp = Math.min(BOX_EXP, remaining);
+        if (exp <= 0) {
+            return;
+        }
+        chr.addExactExp(exp, true);
+        long total = longValue(chr, SKILL_RECORD, KEY_INC_EXP) + exp;
+        setIfChanged(chr, SKILL_RECORD, KEY_INC_EXP, String.valueOf(total));
+        log.debug("Shadow Supplies: box paid {} EXP to {}, incExp now {}", exp, chr.getName(), total);
+    }
+
+    /**
      * Spends the full gauge's supply and summons the Shadowdealers' Box at the character.
      * GMS waits for the gauge-full effect first (12:49:32.603 -> 12:49:39.232); the effect packets are not sent here,
      * so the box follows the last gauge write directly.
@@ -203,10 +235,17 @@ public final class ShadowSupplies {
         setIfChanged(chr, SUPPLY_RECORD, KEY_SUPPLIES, String.valueOf(Math.max(0, supplies(chr) - 1)));
         setIfChanged(chr, SUPPLY_RECORD, KEY_GAUGE, "0");
         Mob box = null;
-        if (MobData.getMobInfoById(BOX) != null) {
+        var boxInfo = MobData.getMobInfoById(BOX);
+        if (boxInfo != null) {
             Position pos = chr.getPosition();
-            // hp 0 keeps the template's own HP (9834787 has 51,973,800 and 10,000 EXP)
+            // hp 0 keeps the template's own HP (9834787 has 51,973,800 and 10,000 base EXP)
             box = chr.getField().spawnMob(BOX, pos.getX(), pos.getY(), false, 0);
+        }
+        if (box == null) {
+            log.warn("Shadow Supplies: could not spawn box {} in field {} for {} (mob data {})",
+                    BOX, chr.getFieldID(), chr.getName(), boxInfo != null);
+        } else {
+            log.debug("Shadow Supplies: spawned box {} as oid {} for {}", BOX, box.getObjectId(), chr.getName());
         }
         if (box != null) {
             chr.getSession().put(BOX_MOB, box);
@@ -386,6 +425,15 @@ public final class ShadowSupplies {
         String value = key(chr, record, key);
         try {
             return value == null || value.isEmpty() ? 0 : Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static long longValue(Char chr, int record, String key) {
+        String value = key(chr, record, key);
+        try {
+            return value == null || value.isEmpty() ? 0 : Long.parseLong(value);
         } catch (NumberFormatException e) {
             return 0;
         }

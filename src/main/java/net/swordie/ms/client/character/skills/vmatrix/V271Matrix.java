@@ -547,6 +547,17 @@ public class V271Matrix {
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(pointQuest(chr))));
     }
 
+    /** Adds V points (the Experience Nodestone's 3), capped at MAX_POINTS, and sends the 1477 record. */
+    public static void addPoints(Char chr, int amount) {
+        if (chr == null || amount <= 0) {
+            return;
+        }
+        Quest q = pointQuest(chr);
+        int points = Math.min(MAX_POINTS, q.getIntProperty(POINT_KEY) + amount);
+        q.setProperty(POINT_KEY, points);
+        sendPointRecord(chr);
+    }
+
     /** Creates the V point record (no packet) so the login's quest ex section carries it */
     public static void ensurePoints(Char chr) {
         if (chr.getId() != 0) {
