@@ -187,7 +187,29 @@ public final class UltimaTraining {
         resend(chr, DEFENCE_RECORD);
         resend(chr, CREDIT_RECORD);
         resend(chr, SPARE_RECORD);
+        dropOwnedSkills(chr);
     }
+
+    /**
+     * The 17 rows are event skill table entries (Etc.wz liveEventSkill/24), not owned skills: GMS never sends them in
+     * any skill record, the client applies their stats from 506005's levels itself. A character that still owns them
+     * (an early build granted them) would get every stat twice, so they are removed here.
+     */
+    private static void dropOwnedSkills(Char chr) {
+        for (int skillId = FIRST_TRAINED_SKILL; skillId <= FIRST_TRAINED_SKILL + 16; skillId++) {
+            if (chr.getSkill(skillId) != null) {
+                chr.removeSkillAndSendPacket(skillId);
+            }
+        }
+        if (chr.getSkill(BASE_SKILL) != null) {
+            chr.removeSkillAndSendPacket(BASE_SKILL);
+        }
+    }
+
+    /** Etc.wz UIEvent.img skillData/2606UltimaSkill Skill/0's id. */
+    private static final int FIRST_TRAINED_SKILL = 80003441;
+    /** That table's baseSkill. */
+    private static final int BASE_SKILL = 80004164;
 
     /** @return the skills' card counts as the window's point1/point2 labels read them */
     static int cards(Char chr, boolean special) {

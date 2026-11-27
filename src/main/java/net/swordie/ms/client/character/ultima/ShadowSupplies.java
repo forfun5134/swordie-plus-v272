@@ -99,6 +99,10 @@ public final class ShadowSupplies {
     private static final long BOX_LIFETIME_MS = 30_000;
     /** The map is still loading while Field.addChar runs; GMS sends the skill stat about three seconds after SET_FIELD. */
     private static final long FIELD_LOAD_MS = 1_200;
+    /** How long to wait before looking again when the map's monsters are not up yet. */
+    private static final long FIELD_RETRY_MS = 1_500;
+    /** How many times a field is checked before the HUD is closed: the first wait, then two retries. */
+    private static final int FIELD_CHECKS = 3;
 
     private static final CharState.Key<Boolean> BOX_UP = CharState.key();
     private static final CharState.Key<Mob> BOX_MOB = CharState.key();
@@ -205,7 +209,8 @@ public final class ShadowSupplies {
         Mob box = null;
         if (MobData.getMobInfoById(BOX) != null) {
             Position pos = chr.getPosition();
-            box = chr.getField().spawnMob(BOX, pos.getX(), pos.getY(), false, 1);
+            // hp 0 keeps the template's own HP (9834787 has 51,973,800 and 10,000 EXP)
+            box = chr.getField().spawnMob(BOX, pos.getX(), pos.getY(), false, 0);
         }
         if (box != null) {
             chr.getSession().put(BOX_MOB, box);
@@ -263,29 +268,46 @@ public final class ShadowSupplies {
         if (field == null) {
             return;
         }
+        checkField(chr, field, 0);
+    }
+
+    /**
+     * Decides whether this field gets the HUD. A map change is not instant: the mobs and the client's own load finish
+     * after the character is added, so the check is repeated a few times before the window is closed. GMS sends the
+     * skill stat three seconds after SET_FIELD, which is the same wait.
+     */
+    private static void checkField(Char chr, Field field, int attempt) {
+        long delay = attempt == 0 ? FIELD_LOAD_MS : FIELD_RETRY_MS;
         EventManager.addEvent(() -> {
             if (chr.getClient() == null || chr.getField() != field) {
                 return;
             }
             Mob box = chr.getSession().get(BOX_MOB);
             if (box != null && box.getField() != field) {
-                // the box is another map's wave: this map's gauge starts fresh
+                // the box belongs to the field it was summoned in and disappears when the character leaves it
+                if (box.getField() != null && box.isAlive()) {
+                    box.getField().removeLife(box);
+                }
                 chr.getSession().remove(BOX_MOB);
                 chr.getSession().remove(BOX_UP);
             }
             boolean hunting = huntingField(chr);
-            log.debug("Shadow Supplies: field {} has {} mobs, hunting={} for {}",
-                    field.getId(), field.getMobs().size(), hunting, chr.getName());
+            log.debug("Shadow Supplies: field {} has {} mobs, hunting={} (check {}) for {}",
+                    field.getId(), field.getMobs().size(), hunting, attempt + 1, chr.getName());
             if (hunting) {
                 applyStat(chr);
                 // the stat is what makes GMS's client draw the HUD; the open is a fallback for a client that keeps
                 // the window closed until told, and it is sent here (after the map load) so it is not dropped
                 chr.write(FieldPacket.openUI(WINDOW));
-            } else {
-                removeStat(chr);
-                chr.write(FieldPacket.closeUI(WINDOW));
+                return;
             }
-        }, FIELD_LOAD_MS);
+            if (attempt + 1 < FIELD_CHECKS) {
+                checkField(chr, field, attempt + 1);
+                return;
+            }
+            removeStat(chr);
+            chr.write(FieldPacket.closeUI(WINDOW));
+        }, delay);
     }
 
     /** Sends the event skill as the temporary stat the HUD is built from; a stat already up is left alone. */
