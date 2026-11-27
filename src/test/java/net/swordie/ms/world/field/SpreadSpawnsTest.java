@@ -46,6 +46,15 @@ public class SpreadSpawnsTest {
         assertFalse(Field.atMobCapacity(noLimit, 500, 10));
     }
 
+    /** Erda Spectrum's collector turns the spawn points off: a wave group queued before must not spawn after. */
+    @Test
+    public void aQueuedGroupStopsOnceTheSpawnPointsAreOff() {
+        assertTrue(Field.stopsWave(true, false, false));
+        assertFalse(Field.stopsWave(false, false, false));
+        assertTrue(Field.stopsWave(false, true, false));
+        assertTrue(Field.stopsWave(false, false, true));
+    }
+
     @Test
     public void aSpawnPointWaitingInAWaveIsNotPickedAgain() {
         MobGen mg = new MobGen(100100);

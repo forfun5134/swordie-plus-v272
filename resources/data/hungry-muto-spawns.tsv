@@ -1,0 +1,43 @@
+# Hungry Muto (HungryMutoInstanceHelper): the spawn points of each area (hungry-muto-mobs), one monster each.
+# The v265 server's points (BossHelper.xy); each lands on a foothold of 272 921170050 (checked: 6-49 px above it).
+area	x	y	note
+0	-224	-380	left of centre (Pinedeer)
+0	-58	-380
+0	124	-380
+0	300	-380
+0	530	-380
+1	2320	-380	right of centre (Ewenana)
+1	2510	-380
+1	2730	-380
+1	2860	-380
+1	3050	-380
+2	-1287	-380	far left, lower (Flyon)
+2	-1042	-380
+2	-939	-380
+2	-796	-380
+2	-583	-380
+3	3363	-380	far right, lower (Wolfruit)
+3	3511	-380
+3	3748	-380
+3	3964	-380
+3	4177	-380
+4	-1530	-890	far left, upper (Catfish)
+4	-1270	-890
+4	-980	-890
+4	-870	-890
+4	-700	-890
+5	3536	-890	far right, upper (Rhyturtle)
+5	3711	-890
+5	3942	-890
+5	4189	-890
+5	4365	-890
+6	1120	-800	above centre (Crilia)
+6	1400	-800
+6	1730	-800
+6	1413	-970
+6	1413	-1100
+7	1113	-1650	above centre, highest (Birdshark)
+7	1422	-1650
+7	1720	-1650
+7	1370	-1830
+7	1646	-1950

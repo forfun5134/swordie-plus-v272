@@ -188,6 +188,18 @@ public class Mob extends Life {
     private MobSkill preparedSkillFromAttack;
     private int mobGroupSpawnProgress = 0;
 
+    /**
+     * A mob taken away by Field.removeLife(id, true) (a script's or an instance's, not a kill: die() sends its own):
+     * it leaves with its death animation. Life's leave is empty, so such a mob stayed on everyone's screen.
+     */
+    @Override
+    public void broadcastLeavePacket() {
+        Field field = getField();
+        if (field != null) {
+            field.broadcastPacket(MobPool.leaveField(getObjectId(), DeathType.ANIMATION_DEATH));
+        }
+    }
+
     public Mob(int templateId) {
         super(templateId);
         forcedMobStat = new ForcedMobStat();

@@ -2747,9 +2747,11 @@ public enum OutHeader {
     UNK_2879(2880), // 272 0x14498c250: 4 4 B8 B8 4 x7; a different FILETIME each login
     UNK_200_1900(UNVERIFIED_OP), // v232 2229
     FIELD_ATTACK_SET_ATTACK(2976), // v271 (v265 2824): same router, 4 obj, 4 attack
-    FIELD_ATTACK_RESULT_BOARD(2882),
-    FIELD_ATTACK_RESULT_GET_OFF(2883),
-    FIELD_ATTACK_PUSH_ACT(2884),
+    // 272.3 router 0x1439672a0 -> per-object 0x1439673e0 (int object id first): 0xba1 0x1439642b0 byte boarded, int,
+    // int char id (clears the client's request lock); 0xba2 0x143964320 byte (got off); 0xba3 0x143964940 int, byte
+    FIELD_ATTACK_RESULT_BOARD(2977),
+    FIELD_ATTACK_RESULT_GET_OFF(2978),
+    FIELD_ATTACK_PUSH_ACT(2979),
     UNK_PERIODS_2885(2886), // 272 0x1405e8510: B4 B4 B8 B8 4 x11 B4 B4; GMS sends 4 (index 0-3, two FILETIMEs each) at login
     UNK_203_1930(UNVERIFIED_OP), // v232 2235
     FIELD_ATTACK_INFO(UNVERIFIED_OP), // v232 2236

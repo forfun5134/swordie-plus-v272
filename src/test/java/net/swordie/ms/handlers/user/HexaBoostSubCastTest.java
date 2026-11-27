@@ -28,6 +28,7 @@ public class HexaBoostSubCastTest {
         when(chr.getField()).thenReturn(mock(Field.class));
         when(chr.getTemporaryStatManager()).thenReturn(tsm);
         when(chr.getJobHandler()).thenReturn(job);
+        when(job.acceptsCast(anyInt())).thenReturn(true);
         when(chr.getSixthJobState()).thenReturn(new SixthJobSkills.State()); // a cooldown skill's cast is noted there
         when(chr.hasSkill(Pathfinder.OBSIDIAN_BARRIER_NONE)).thenReturn(true);
         when(chr.getSkillLevel(Pathfinder.OBSIDIAN_BARRIER_NONE)).thenReturn(7);

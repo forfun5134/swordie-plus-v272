@@ -2431,6 +2431,11 @@ public abstract class Job {
         return true;
     }
 
+    /** False refuses a skill key cast before it costs MP or starts its cooldown; the client is unlocked. */
+    public boolean acceptsCast(int skillId) {
+        return true;
+    }
+
     /** Ammo a shoot-object skill uses up; false refuses the shot. Most classes use none. */
     public boolean useShootObjAmmo(Char chr, ShootObjectSkillInfo sosi) {
         return true;

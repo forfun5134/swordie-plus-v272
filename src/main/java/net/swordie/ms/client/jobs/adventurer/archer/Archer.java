@@ -76,6 +76,18 @@ public class Archer extends Beginner {
         super(chr);
     }
 
+    /** Fury of the Wild infuses the Phoenix, Frostprey or Shadow Raven that is out: without one it isn't cast. */
+    @Override
+    public boolean acceptsCast(int skillId) {
+        return !isFuryOfTheWild(skillId) || hasFuryBirdOut();
+    }
+
+    private boolean hasFuryBirdOut() {
+        Field field = chr.getField();
+        return field != null && field.getSummons().stream()
+                .anyMatch(s -> s.getChr() == chr && isFuryBird(s.getSkillID()));
+    }
+
     @Override
     public boolean isHandlerOfJob(short id) {
         return id == JobConstants.JobEnum.BOWMAN.getJobId();

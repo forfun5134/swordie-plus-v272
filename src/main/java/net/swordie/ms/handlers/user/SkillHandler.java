@@ -630,6 +630,11 @@ public class SkillHandler {
         if (FieldSkillRules.refusesSkill(chr.getField(), skillID)) {
             return false;
         }
+        if (chr.getJobHandler() != null && !chr.getJobHandler().acceptsCast(skillID)) {
+            // the client takes the cost off its own MP bar when the key is pressed: send back what the server kept
+            chr.setStatAndSendPacket(Stat.mp, chr.getStat(Stat.mp));
+            return false;
+        }
         if (!chr.payForSkill(skillID, slv, new AttackInfo(), skillUseInfo, SkillUseSource.SkillUseRequest)) {
             return false;
         }

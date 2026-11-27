@@ -155,6 +155,29 @@ public class BowMaster extends Archer {
         chr.createForceAtom(new ForceAtom(chr.getId(), fae, mob.getObjectId(), INHUMAN_SPEED_2, forceAtomInfo));
     }
 
+    /**
+     * The cartridge is loaded with Magic Arrows on the first attack, buff icon included (Skill.wz notRemoved); the
+     * skill key only swaps the arrowheads after that.
+     */
+    void loadQuiverCartridge(TemporaryStatManager tsm) {
+        if (tsm.hasStat(QuiverCatridge)) {
+            return;
+        }
+        int skillId = chr.hasSkill(HEXA_QUIVER_CARTRIDGE) ? HEXA_QUIVER_CARTRIDGE
+                : chr.hasSkill(QUIVER_CARTRIDGE) ? QUIVER_CARTRIDGE : 0;
+        if (skillId != 0) {
+            tsm.putCharacterStatValue(QuiverCatridge, new Option(1, skillId, 0)); // hitStats sends it
+        }
+    }
+
+    /**
+     * The arrowhead swap animation: Skill.wz 3101009/mode/0 (Magic Arrows) and mode/1 (Blood Arrows), played by the
+     * SkillMode user effect (checked in game on 272.3; HEXA Quiver Cartridge swaps show the same one).
+     */
+    static Effect quiverSwapEffect(int quiverMode) {
+        return Effect.skillModeEffect(QUIVER_CARTRIDGE, quiverMode == 2 ? 1 : 0, 0);
+    }
+
     // QuiverCatridge nOption: 1 Magic Arrows, 2 Blood Arrows; Quiver Barrage fires both
     private void quiverCartridge(TemporaryStatManager tsm, AttackInfo attackInfo) {
         if (!tsm.hasStat(QuiverCatridge) && !tsm.hasStat(QuiverBarrage)) {
@@ -394,15 +417,20 @@ public class BowMaster extends Archer {
         speedMirageQuickHits = 0;
         speedMirageNext = now + Math.max(1, si.getValue(cooltime, slv)) * 1000L;
         showSpeedMirageStacks(tsm, toggle, 1);
-        Mob target = attackInfo.mobAttackInfo.stream().map(mai -> mai.mob).filter(Objects::nonNull)
+        Mob hit = attackInfo.mobAttackInfo.stream().map(mai -> mai.mob).filter(Objects::nonNull)
                 .filter(m -> m.getHp() > 0).findFirst().orElse(null);
-        if (target == null) {
+        Rect range = si.getFirstRect();
+        List<Mob> inRange = range == null || chr.getField() == null ? List.of()
+                : chr.getField().getMobsInRect(chr.getRectAround(range));
+        List<Mob> targets = speedMirageTargets(hit, inRange);
+        if (targets.isEmpty()) {
             return;
         }
         List<net.swordie.ms.client.character.skills.atom.secondatom.SecondAtom> atoms = new ArrayList<>();
         List<int[]> afterimages = new ArrayList<>();
         int count = Math.max(1, images);
         for (int i = 0; i < count; i++) {
+            Mob target = targets.get(i % targets.size());
             var sai = atomSi.getSecondAtomInfos().get(Math.min(i, atomSi.getSecondAtomInfos().size() - 1));
             // afterimages around the target, alternately left/right and above/below
             int dx = (i % 2 == 0 ? -1 : 1) * Util.getRandom(130, 250);
@@ -418,6 +446,27 @@ public class BowMaster extends Archer {
         Effect eff = Effect.speedMirage(toggle, chr.getId(), afterimages);
         chr.write(UserPacket.effect(eff));
         chr.getField().broadcastPacket(UserRemote.effect(chr.getId(), eff), chr);
+    }
+
+    /**
+     * Who the afterimages shoot at: the monster the attack hit first, then the other live monsters in the skill's
+     * range (its first rect around the character, 1600 x 1000) in random order, so they also reach other platforms.
+     * Afterimage i takes target i modulo the list.
+     */
+    static List<Mob> speedMirageTargets(Mob hit, List<Mob> inRange) {
+        List<Mob> others = new ArrayList<>();
+        for (Mob mob : inRange) {
+            if (mob != null && mob.getHp() > 0 && mob != hit) {
+                others.add(mob);
+            }
+        }
+        Collections.shuffle(others);
+        List<Mob> targets = new ArrayList<>();
+        if (hit != null) {
+            targets.add(hit);
+        }
+        targets.addAll(others);
+        return targets;
     }
 
     /** The rapid arrow skills whose hits only count as one strike every u2 hits (the skill's tooltip). */
@@ -475,6 +524,7 @@ public class BowMaster extends Archer {
         }
         boolean finalAttackWent = attackInfo.summon == null && asksForFinalAttack(attackInfo.skillId) && sendFinalAttackRequest(attackInfo);
         if (hasHitMobs && isBowMasterSkillId(attackInfo.skillId)) {
+            loadQuiverCartridge(tsm);
             hitStats(tsm, attackInfo, finalAttackWent);
 
             // Quiver Cartridge | Enchanted Cartridge
@@ -924,6 +974,7 @@ public class BowMaster extends Archer {
                         && (skillId == HEXA_QUIVER_CARTRIDGE || chr.hasSkill(ENCHANTED_QUIVER)) ? 2 : 1;
                 o1.rOption = skillId;
                 tsm.putCharacterStatValue(QuiverCatridge, o1);
+                chr.write(UserPacket.effect(quiverSwapEffect(o1.nOption)));
                 break;
             case CONCENTRATION:
                 o1.nOption = si.getValue(indiePad, slv);
