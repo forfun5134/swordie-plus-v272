@@ -97,12 +97,8 @@ public final class ShadowSupplies {
     static final int BOX = 9834787;
     /** How long the box stays in the field before it leaves on its own. */
     private static final long BOX_LIFETIME_MS = 30_000;
-    /** The map is still loading while Field.addChar runs; GMS sends the skill stat about three seconds after SET_FIELD. */
+    /** The map is still loading while Field.addChar runs; GMS sends the skill stat about a second after SET_FIELD. */
     private static final long FIELD_LOAD_MS = 1_200;
-    /** How long to wait before looking again when the map's monsters are not up yet. */
-    private static final long FIELD_RETRY_MS = 1_500;
-    /** How many times a field is checked before the HUD is closed: the first wait, then two retries. */
-    private static final int FIELD_CHECKS = 3;
 
     private static final CharState.Key<Boolean> BOX_UP = CharState.key();
     private static final CharState.Key<Mob> BOX_MOB = CharState.key();
@@ -249,9 +245,10 @@ public final class ShadowSupplies {
     }
 
     /**
-     * The HUD belongs to hunting maps. GMS sends the skill stat as part of entering a field (12:45:45.147, three
-     * seconds after SET_FIELD); the client then draws window 1804 and closes it on the next field change. In a field
-     * without near-level monsters the stat is removed instead, so the window cannot follow the character into town.
+     * The HUD belongs to hunting maps. GMS decides that from the map, not from the monsters that are up: in the capture
+     * the skill stat goes out right after the field load (12:45:18.142, 0.7 s after SET_FIELD) and before the first
+     * kill, and the town load at 12:42:17 never gets it. A map with a spawn list that is not a town is a hunting map;
+     * its stat is removed in every other field so the window cannot follow the character into town.
      *
      * <p>Called from {@code Field.addChar}, while the client is still loading the map, so the packet goes out a moment
      * later; a warp that already happened is detected and skipped.
@@ -268,16 +265,6 @@ public final class ShadowSupplies {
         if (field == null) {
             return;
         }
-        checkField(chr, field, 0);
-    }
-
-    /**
-     * Decides whether this field gets the HUD. A map change is not instant: the mobs and the client's own load finish
-     * after the character is added, so the check is repeated a few times before the window is closed. GMS sends the
-     * skill stat three seconds after SET_FIELD, which is the same wait.
-     */
-    private static void checkField(Char chr, Field field, int attempt) {
-        long delay = attempt == 0 ? FIELD_LOAD_MS : FIELD_RETRY_MS;
         EventManager.addEvent(() -> {
             if (chr.getClient() == null || chr.getField() != field) {
                 return;
@@ -292,22 +279,18 @@ public final class ShadowSupplies {
                 chr.getSession().remove(BOX_UP);
             }
             boolean hunting = huntingField(chr);
-            log.debug("Shadow Supplies: field {} has {} mobs, hunting={} (check {}) for {}",
-                    field.getId(), field.getMobs().size(), hunting, attempt + 1, chr.getName());
+            log.debug("Shadow Supplies: field {} spawns {}, town={}, hunting={} for {}",
+                    field.getId(), field.getMobGens().size(), field.getInfo().isTown(), hunting, chr.getName());
             if (hunting) {
                 applyStat(chr);
-                // the stat is what makes GMS's client draw the HUD; the open is a fallback for a client that keeps
-                // the window closed until told, and it is sent here (after the map load) so it is not dropped
+                // the stat is what makes GMS's client draw the HUD (GMS sends no OPEN_UI); the open is kept as a
+                // fallback for a client that keeps the window closed until told, and is sent after the map load
                 chr.write(FieldPacket.openUI(WINDOW));
-                return;
-            }
-            if (attempt + 1 < FIELD_CHECKS) {
-                checkField(chr, field, attempt + 1);
                 return;
             }
             removeStat(chr);
             chr.write(FieldPacket.closeUI(WINDOW));
-        }, delay);
+        }, FIELD_LOAD_MS);
     }
 
     /** Sends the event skill as the temporary stat the HUD is built from; a stat already up is left alone. */
@@ -350,15 +333,11 @@ public final class ShadowSupplies {
 
     private static boolean huntingField(Char chr) {
         Field field = chr.getField();
-        if (field == null) {
-            return false;
-        }
-        for (Mob mob : field.getMobs()) {
-            if (Math.abs(mob.getLevel() - chr.getLevel()) <= NEAR_LEVEL) {
-                return true;
-            }
-        }
-        return false;
+        // GMS decides from the map, not from the monsters that happen to be spawned: the capture's stat goes out right
+        // after the field load, before the first kill, and never in the town load. A town, or a map without a spawn
+        // list, is not a hunting map.
+        return field != null && field.isChannelField() && !field.getInfo().isTown()
+                && !field.getMobGens().isEmpty();
     }
 
     /** @return the supplies still available, as label:0 reads them */
