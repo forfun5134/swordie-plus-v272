@@ -170,6 +170,14 @@ public class BowMaster extends Archer {
         }
     }
 
+    /**
+     * The arrowhead swap animation: Skill.wz 3101009/mode/0 (Magic Arrows) and mode/1 (Blood Arrows), played by the
+     * SkillMode user effect (checked in game on 272.3; HEXA Quiver Cartridge swaps show the same one).
+     */
+    static Effect quiverSwapEffect(int quiverMode) {
+        return Effect.skillModeEffect(QUIVER_CARTRIDGE, quiverMode == 2 ? 1 : 0, 0);
+    }
+
     // QuiverCatridge nOption: 1 Magic Arrows, 2 Blood Arrows; Quiver Barrage fires both
     private void quiverCartridge(TemporaryStatManager tsm, AttackInfo attackInfo) {
         if (!tsm.hasStat(QuiverCatridge) && !tsm.hasStat(QuiverBarrage)) {
@@ -966,6 +974,7 @@ public class BowMaster extends Archer {
                         && (skillId == HEXA_QUIVER_CARTRIDGE || chr.hasSkill(ENCHANTED_QUIVER)) ? 2 : 1;
                 o1.rOption = skillId;
                 tsm.putCharacterStatValue(QuiverCatridge, o1);
+                chr.write(UserPacket.effect(quiverSwapEffect(o1.nOption)));
                 break;
             case CONCENTRATION:
                 o1.nOption = si.getValue(indiePad, slv);

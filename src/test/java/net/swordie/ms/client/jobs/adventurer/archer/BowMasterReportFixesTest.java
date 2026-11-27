@@ -111,4 +111,13 @@ public class BowMasterReportFixesTest {
         when(field.getSummons()).thenReturn(Set.of(theirs));
         assertFalse(new BowMaster(chr).acceptsCast(Archer.FURY_OF_THE_WILD));
     }
+
+    @Test
+    public void theSwapPlaysTheModeOfTheNewArrowheads() {
+        var magic = BowMaster.quiverSwapEffect(1);
+        assertEquals(net.swordie.ms.enums.UserEffectType.SkillMode, magic.getUserEffectType());
+        assertEquals(BowMaster.QUIVER_CARTRIDGE, magic.getArg1());
+        assertEquals(0, magic.getArg2());
+        assertEquals(1, BowMaster.quiverSwapEffect(2).getArg2());
+    }
 }
