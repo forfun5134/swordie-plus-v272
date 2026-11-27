@@ -47,6 +47,7 @@ import net.swordie.ms.life.mob.skill.MobSkillStat;
 import net.swordie.ms.loaders.MobData;
 import net.swordie.ms.loaders.QuestData;
 import net.swordie.ms.loaders.SkillData;
+import net.swordie.ms.loaders.containerclasses.MobInfo;
 import net.swordie.ms.loaders.containerclasses.MobSkillInfo;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Rect;
@@ -286,6 +287,14 @@ public class MobHandler {
         field.broadcastPacket(MobPool.damageShareInfoToRemote(mob, sharers));
     }
 
+    /** The zone a fight's helper set (Black Mage phase 3), else the mob's only Mob.wz mobZone (Guardian Angel Slime). */
+    static int defaultZone(int curZone, MobInfo mobInfo) {
+        if (curZone != 0 || mobInfo == null) {
+            return curZone;
+        }
+        return mobInfo.getOnlyMobZone();
+    }
+
     @Handler(op = InHeader.USER_REQUEST_CHANGE_MOB_ZONE_STATE)
     public static void handleUserRequestChangeMobZoneState(Client c, InPacket inPacket) {
         Char chr = c.getChr();
@@ -327,7 +336,7 @@ public class MobHandler {
                     break;
 
                 default:
-                    zoneId = mob.getCurZoneDataType(); // set by the fight's helper (Black Mage phase 3)
+                    zoneId = defaultZone(mob.getCurZoneDataType(), mob.getMobInfo());
                     if (zoneId == 0) {
                         log.error("Unhandled mob zone stat for mob template id " + life.getTemplateId());
                     }

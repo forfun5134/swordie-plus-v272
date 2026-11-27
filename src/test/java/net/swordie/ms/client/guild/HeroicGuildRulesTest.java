@@ -1,5 +1,6 @@
 package net.swordie.ms.client.guild;
 
+import net.swordie.ms.mockutil.SkillOffsets;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.Char;
@@ -31,7 +32,7 @@ public class HeroicGuildRulesTest {
             rows=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8).lines()
                     .filter(l->!l.startsWith("#")&&!l.startsWith("world")&&!l.isBlank()).map(l->l.split("\\t",-1)).toList();
         }
-        offsets=SkillData.class.getDeclaredField("skillOffsets");offsets.setAccessible(true);oldOffsets=offsets.get(null);
+        offsets=SkillData.class.getDeclaredField("skillOffsets");offsets.setAccessible(true);oldOffsets=SkillOffsets.real();
         var map=new HashMap<Integer,Integer>();
         if(oldOffsets!=null)map.putAll((Map<Integer,Integer>)oldOffsets);
         for(var row:rows) {

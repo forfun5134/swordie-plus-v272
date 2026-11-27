@@ -1,5 +1,6 @@
 package net.swordie.ms.client.jobs.sengoku;
 
+import net.swordie.ms.mockutil.SkillOffsets;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.skills.SkillStat;
@@ -28,8 +29,8 @@ import static org.mockito.Mockito.when;
  * Spirit Chains in the GMS v271 casts (17 of them, e.g. Full Clear Lucid and): the
  * packets after the attack are COOLTIME (0x056E), the HP indicator when the HP changed (0x06C4), MOB_BIND_REGISTER
  * (0x06DD), MOB_FREEZE_EFFECT (0x0722), MOB_STAT_SET (0x06BA), EFFECT (0x04D6). The server's HP indicator goes out
- * with the attack's damage, so the bind waits for afterAttackDamage. The bind register says 100000 ms (GMS: 9 of 19
- * registers; the others 102000-105000), where every other bind says 120000.
+ * with the attack's damage, so the bind waits for afterAttackDamage. The bind register says 100000 ms (GMS: at
+ * times 102000-105000), where every other bind says 120000.
  */
 public class KannaSpiritChainsBindOrderTest {
 
@@ -46,7 +47,7 @@ public class KannaSpiritChainsBindOrderTest {
     public void cast() throws Exception {
         offsets = SkillData.class.getDeclaredField("skillOffsets");
         offsets.setAccessible(true);
-        savedOffsets = offsets.get(null);
+        savedOffsets = SkillOffsets.real();
         Map<Integer, Integer> testOffsets = new HashMap<>();
         if (savedOffsets != null) {
             testOffsets.putAll((Map<Integer, Integer>) savedOffsets);

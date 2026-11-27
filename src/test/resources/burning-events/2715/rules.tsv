@@ -25,7 +25,7 @@ tera.heroic_auto_mission	13	RESOLVED	T-12
 tera.mission_quests	102428-102448	RESOLVED	T-10;T-11
 # mission 1 "Use Spiegelmann's Power Elixir" (String.wz Consume.img)
 tera.potion_item	2000068	RESOLVED	T-30
-# mission 7 "Use a Medal of Honor": the Special Medal of Honor a GMS run used
+# mission 7 "Use a Medal of Honor": the Special Medal of Honor GMS counts
 tera.honor_item	2636880	RESOLVED	T-33
 # the completion pays the chair and the effect (owner: most likely after Worlds Beyond)
 tera.milestones	complete	RESOLVED	T-32

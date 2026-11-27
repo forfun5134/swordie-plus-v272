@@ -41,7 +41,7 @@ public class ChangeableMobStatsTest {
         Assert.assertEquals(10_000_000_000L, ChangeableMobStats.statsFor("blueberryFarm_boss", 262).hp());
     }
 
-    /** The farm's only logged level stands in for the others; an exact row still wins, and the boss type stays apart. */
+    /** The farm's only known level stands in for the others; an exact row still wins, and the boss type stays apart. */
     @Test
     public void theNearestLoggedLevelStandsInForAMissingOne() {
         Assert.assertSame(ChangeableMobStats.statsFor("blueberryFarm", 262), ChangeableMobStats.nearest("blueberryFarm", 290));

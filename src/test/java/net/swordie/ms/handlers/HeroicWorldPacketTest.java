@@ -2,6 +2,7 @@ package net.swordie.ms.handlers;
 
 import net.swordie.ms.client.QuickStart;
 import net.swordie.ms.client.Account;
+import net.swordie.ms.client.User;
 import net.swordie.ms.connection.packet.Login;
 import net.swordie.ms.constants.FeatureOverrides;
 import net.swordie.ms.enums.LoginType;
@@ -48,7 +49,7 @@ public class HeroicWorldPacketTest {
 
     private void checkWorldLogin(WorldType type, int expectedType) {
         var records = new QuickStart.Records(QuickStart.Entry.NONE, QuickStart.Entry.NONE);
-        var data = ByteBuffer.wrap(Login.selectWorldResult(null, new Account(null, 1), (byte) 0,
+        var data = ByteBuffer.wrap(Login.selectWorldResult(new User("worldSelect"), new Account(null, 1), (byte) 0,
                 world(type), 1, false, records).getData()).order(ByteOrder.LITTLE_ENDIAN);
         data.getShort();
         assertEquals(0, data.get());

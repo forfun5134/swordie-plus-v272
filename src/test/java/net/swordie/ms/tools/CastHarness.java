@@ -107,7 +107,7 @@ public final class CastHarness {
     private static final int DEFAULT_MOB = 100100;
     private static final int DEFAULT_MOB_OID = 5000001;
     private static final int MOB_X = 150;
-    /** the logged hits would kill the mob, and its death drops and exp need a database: it stays alive */
+    /** the given hits would kill the mob, and its death drops and exp need a database: it stays alive */
     private static final long MOB_HP = Long.MAX_VALUE / 4;
     private static final int OPCODE_BYTES = 2;
     private static final int ZERO_DOUBLE_TIME_LEVEL = 100;
@@ -445,7 +445,7 @@ public final class CastHarness {
         }
     }
 
-    /** the summons the logged character had out (skill|level): ones a skill's hits look for, such as Elemental Radiance's circle */
+    /** the summons the given character had out (skill|level): ones a skill's hits look for, such as Elemental Radiance's circle */
     /** Evan's Magic Debris pieces on the map before the request ("skill|type;..."), left by earlier attacks */
     static void spawnWreckages(Char chr, Field field, String wreckages, PrintStream out, int n) {
         int spawned = 0;
@@ -482,7 +482,7 @@ public final class CastHarness {
         }
     }
 
-    /** the stats the logged character already carried: put like a skill put them, with the duration their packet carried */
+    /** the stats the given character already carried: put like a skill put them, with the duration their packet carried */
     static void applyHeld(Char chr, String held, PrintStream out, int n) {
         int applied = 0;
         for (String entry : held.split(HELD_ENTRY_SEPARATOR)) {
@@ -534,7 +534,7 @@ public final class CastHarness {
         }
     }
 
-    /** the cooldowns the logged character was still waiting out: skill|milliseconds left entries joined by semicolons */
+    /** the cooldowns the given character was still waiting out: skill|milliseconds left entries joined by semicolons */
     static void applyCooldowns(Char chr, String cooling) {
         for (String entry : cooling.split(HELD_ENTRY_SEPARATOR)) {
             if (!entry.isBlank()) {
@@ -586,8 +586,8 @@ public final class CastHarness {
         }
     }
 
-    /** only the V skills the logged character showed (semicolon list, "-" for none); blank keeps every one */
-    /** the character faces as its last logged movement left it (the USER_MOVE request's bytes) */
+    /** only the V skills the given character showed (semicolon list, "-" for none); blank keeps every one */
+    /** the character faces as its last movement left it (the USER_MOVE request's bytes) */
     static void faceAsLogged(Char chr, String move, PrintStream out, int n) {
         if (move.isBlank()) {
             return;
@@ -610,10 +610,10 @@ public final class CastHarness {
     }
 
     /**
-     * the levels the logged character's own skill list showed (semicolon list of skill|level), its link skills too; a
+     * the levels the given character's own skill list showed (semicolon list of skill|level), its link skills too; a
      * hyper skill it doesn't list it never took. Blank keeps every skill as given.
      */
-    /** a link skill the logged character hasn't linked: neither it nor the stacking link it is part of was listed */
+    /** a link skill the given character hasn't linked: neither it nor the stacking link it is part of was listed */
     private static boolean unlinked(int skillId, Map<Integer, Integer> levels) {
         int job = skillId / SKILL_JOB_DIVISOR;
         boolean link = job == LINK_JOB || job == LINK_JOB_2;
@@ -681,7 +681,7 @@ public final class CastHarness {
         }
     }
 
-    /** the request names the oids it hits, so the mobs come as oid:template pairs, oid:template:hp for one the logged hit killed; none given = one default mob */
+    /** the request names the oids it hits, so the mobs come as oid:template pairs, oid:template:hp for one the hit killed; none given = one default mob */
     private static void spawnMobs(Field field, String mobs) throws ReflectiveOperationException {
         List<String> pairs = mobs.isBlank() ? List.of(DEFAULT_MOB_OID + ":" + DEFAULT_MOB) : List.of(mobs.split(","));
         for (String pair : pairs) {

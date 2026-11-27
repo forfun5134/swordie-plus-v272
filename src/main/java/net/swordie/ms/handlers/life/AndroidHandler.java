@@ -1,6 +1,5 @@
 package net.swordie.ms.handlers.life;
 
-import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.AndroidPacket;
@@ -40,33 +39,6 @@ public class AndroidHandler {
         MovementInfo mi = new MovementInfo(inPacket);
         mi.applyTo(android);
         chr.getField().broadcastPacket(AndroidPacket.move(android, mi), chr);
-    }
-
-    /**
-     * SHOP button of the Android tab (equipment window): char id, 2, x, y. Officially it opens a general store through a
-     * shop-capable android with a Heart; here it opens the Regular Shop of @shop.
-     */
-    @Handler(op = InHeader.USER_QUICK_MOVE_SCRIPT)
-    public static void handleAndroidShopButton(Char chr, InPacket inPacket) {
-        if (inPacket.getUnreadAmount() == 4) {
-            // a Quick Move entry click: one int, the entry's code. GMS v272 sends it only from the town list (13 clicks
-            // on GMS v272, all 4 bytes, each after a 1814-byte town list), so useQuickMove takes only entries
-            // the current map offers; the android SHOP button below is longer and keeps its own android check
-            int code = inPacket.decodeInt();
-            var qmi = net.swordie.ms.constants.GameConstants.getQuickMoveInfos().stream()
-                    .filter(info -> info.getV265Code() == code).findFirst().orElse(null);
-            if (qmi == null) {
-                chr.dispose();
-                return;
-            }
-            net.swordie.ms.handlers.user.MigrationHandler.useQuickMove(chr, qmi);
-            return;
-        }
-        if (chr.getAndroid() == null || chr.getShop() != null || chr.isTalkingToNpc()) {
-            chr.dispose();
-            return;
-        }
-        chr.getScriptManager().openShop(GameConstants.COLLECTOR_NPC);
     }
 
     /**

@@ -1,5 +1,6 @@
 package net.swordie.ms.client.jobs.sengoku;
 
+import net.swordie.ms.mockutil.SkillOffsets;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.QuestManager;
@@ -58,7 +59,7 @@ public class HayatoAttackTest {
     private static final int SHOGETSU_FORM_SECONDS = 30;
     /** Skill.wz 41111002 common/updatableTime. */
     private static final int DARK_MOON_CUT_DRAW_MS = 2260;
-    /** A draw whose slashes reached the server 7.7 s after its prepare was seen; a little later than that. */
+    /** A draw whose slashes reach the server 7.7 s after its prepare; a little later than that. */
     private static final long LATE_DRAW_MS = 8000;
     private static final long STALE_DRAW_MS = 60_000;
     /** Shogetsu Form's draw ids and the cooldown each checks (Skill.wz info/CooltimeCheckSkillID_WZ2). */
@@ -84,7 +85,7 @@ public class HayatoAttackTest {
     public void aHayato() throws Exception {
         offsets = SkillData.class.getDeclaredField("skillOffsets");
         offsets.setAccessible(true);
-        savedOffsets = offsets.get(null);
+        savedOffsets = SkillOffsets.real();
         Map<Integer, Integer> testOffsets = new HashMap<>();
         if (savedOffsets != null) {
             testOffsets.putAll((Map<Integer, Integer>) savedOffsets);
@@ -164,7 +165,7 @@ public class HayatoAttackTest {
     }
 
     /**
-     * Every GMS draw (on GMS 271.5 and v272) sends dummyStr attack packets with the drawn id, the client's own
+     * A draw (on GMS 271.5 and v272) sends dummyStr attack packets with the drawn id, the client's own
      * tick fixed after the prepare (Dark Moon Cut 1110 ms), so
      * a draw lands all of its slashes however late they arrive, and the draw pays for no more.
      */

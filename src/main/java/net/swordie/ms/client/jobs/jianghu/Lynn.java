@@ -791,12 +791,13 @@ public class Lynn extends Job implements ActorOwner {
         dotHeal.indieValues2.put(HEAL_OVER_TIME_INTERVAL, chr.getId());
         ttsm.sendSetStatPacket();
         healTarget(target, tick);
+        // GMS heals duration times in all, the first one right away
         return EventManager.addFixedRateEvent(() -> {
             if (target.getClient() != null && target.getField() != null && !target.isDead()
                     && target.getTemporaryStatManager().hasStatBySkillId(reasonId)) {
                 healTarget(target, (int) ((long) target.getMaxHP() * healR / 100));
             }
-        }, HEAL_OVER_TIME_INTERVAL, HEAL_OVER_TIME_INTERVAL, duration);
+        }, HEAL_OVER_TIME_INTERVAL, HEAL_OVER_TIME_INTERVAL, duration - 1);
     }
 
     /**

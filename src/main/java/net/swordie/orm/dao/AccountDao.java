@@ -113,9 +113,10 @@ public class AccountDao implements SworDao<Account> {
                     "unionid, " +
                     "unionraidid, " +
                     "completedAccountQuests, " +
+                    "damageSkinSlots, " +
                     "userid, " +
                     "id " +
-                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         } else {
             query = "UPDATE accounts SET " +
                     "worldId = ?," +
@@ -125,6 +126,7 @@ public class AccountDao implements SworDao<Account> {
                     "unionid = ?," +
                     "unionraidid = ?," +
                     "completedAccountQuests = ?," +
+                    "damageSkinSlots = ?," +
                     "userid = ? " +
                     "WHERE ID = ?";
         }
@@ -138,6 +140,7 @@ public class AccountDao implements SworDao<Account> {
         args.add(account.getUnion() == null ? null : account.getUnion().getId());
         args.add(account.getUnionRaid() == null ? null : account.getUnionRaid().getId());
         args.add(InlinedIntSetConverter.toDbColumn(account.getCompletedAccountQuests()));
+        args.add(account.getDamageSkinSlots());
         args.add(user.getId());
         args.add(account.getId());
         long id = DatabaseManager.executeQuery(query, args.toArray());
@@ -163,6 +166,7 @@ public class AccountDao implements SworDao<Account> {
             account = new Account(resultSet.getInt(alias + ".id"), resultSet.getInt(alias + ".worldid"));
             account.setNxCredit(resultSet.getInt(alias + ".nxCredit"));
             account.setNxPrepaid(resultSet.getInt(alias + ".nxPrepaid"));
+            account.setDamageSkinSlots(resultSet.getInt(alias + ".damageSkinSlots"));
             account.setCompletedAccountQuests(InlinedIntSetConverter.fromDbColumn(resultSet.getString(alias + ".completedAccountQuests")));
             account.setTrunk(trunkDao.fromResultSet(resultSet, "t"));
             account.setMonsterCollection(monsterCollectionDao.fromResultSet(resultSet, "mc"));

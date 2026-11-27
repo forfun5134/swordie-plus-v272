@@ -16,7 +16,7 @@ import static org.junit.Assert.*;
 /** In 178, the second file-check report the client sends right after the world pick (sibling of In 177), is discarded like GMS. */
 public class LoginFileCheckReportTest {
 
-    // First 20 bytes of the 344-byte packet
+    // The packet's first 20 bytes
     private static final String GMS_FIRST_BYTES = "b200" + "00000000050000003400" + "44a3c53577f62746" + "9656";
 
     @Test

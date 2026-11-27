@@ -188,6 +188,10 @@ public class InstanceHelper extends InstanceEvents {
         return MobPatternHandler.RunObjects.NONE;
     }
 
+    /** A mob of this instance is about to start a pattern the client asked for, before any of the run's packets. */
+    public void onPatternStarting(Mob mob, PatternHotfixHandler.PatternInfo pattern) {
+    }
+
     /** A mob of this instance started a pattern the client asked for (MOB_REQUEST use request). */
     public void onPatternStarted(Mob mob, PatternHotfixHandler.PatternInfo pattern) {
     }

@@ -321,6 +321,17 @@ public class CharacterStat {
         return lastFatigueUpdateTime;
     }
 
+    /** Crafting fatigue counts per day (day = yyyyMMdd); a total from an earlier day reads 0. */
+    public int getFatigueOn(int day) {
+        return lastFatigueUpdateTime == day ? fatigue : 0;
+    }
+
+    /** Adds to the day's fatigue (negative amounts recover it), kept within 0..cap. */
+    public void addFatigue(int amount, int day, int cap) {
+        fatigue = Math.max(0, Math.min(cap, getFatigueOn(day) + amount));
+        lastFatigueUpdateTime = day;
+    }
+
     public int getSubJob() {
         return subJob;
     }

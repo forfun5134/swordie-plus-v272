@@ -37,9 +37,13 @@ import static net.swordie.ms.world.field.instance.instancehelper.boss.GuardianAn
  *     <li>Surface (90 s): field skill 100023 throws Magma Slimes and leaves 4 spots, one on each ledge pair. Players
  *     fill their gauge, pick a Magma Slime up and shoot it into the four crystals. Field skill 100025 rains slimes
  *     on the ledges.</li>
- *     <li>Guardian Wave: the floor opens onto one of four pit layouts and players block the wave with Crystal Drops.
- *     The client reports each gate (In 1703). A blocked wave stuns the slime for 15 s (damage meter on); either
- *     way there are 10 s to climb back before the floor closes.</li>
+ *     <li>Guardian Wave: the floor opens onto one of five pit layouts and players steer the wave with Crystal Drops.
+ *     The client reports each Holy Gate the wave falls into. A regular wave must reach a blocked gate (two Magma
+ *     Slimes) within three tries; a golden wave, announced during the surface before it, must reach an open gate at
+ *     its only try. Success stuns the slime for 15 s (damage meter on); either way there are 10 s to climb back
+ *     before the floor closes.</li>
+ *     <li>Regeneration: during the surface the slime heals 1% of its max HP every minute (Normal) or 30 s (Chaos),
+ *     counted from the surface's start or from the end of the stun, never past the damage dealt while stunned.</li>
  * </ul>
  */
 public class GuardianAngelSlimeInstanceHelper extends BossMechanicsHelper {
@@ -58,6 +62,15 @@ public class GuardianAngelSlimeInstanceHelper extends BossMechanicsHelper {
     private static final int CLIMB_MS = 10_400;
     private static final int GAUGE_STEP = 25;
     private static final int GAUGE_TICK_MS = 2_200;
+    /** Safety end for a wave the client never reports; GMS waves run up to about 46 s after the wave appears. */
+    private static final int WAVE_TIMEOUT_MS = 60_000;
+    /** Magma Slimes that block a Holy Gate, and the tries a regular wave gets. */
+    static final int GATE_BLOCKED = 2, WAVE_TRIES = 3;
+    static final int REGEN_NORMAL_MS = 60_000, REGEN_CHAOS_MS = 30_000;
+    /** Chance that a wave (not the first, never two in a row) is golden; the announcement comes 15 s into the surface. */
+    private static final int GOLDEN_WAVE_PROP = 10; // GMS showed 1 golden in 14 waves; the trigger itself is unknown
+    private static final int GOLDEN_NOTICE_MS = 15_000, NOTICE_MS = 5_000;
+    static final String GOLDEN_NOTICE = "Hmm, you could only block 2 Holy Gates this time...";
     private static final int MAGMA_SLIME_CHAOS_MOB = 8880702;
     private static final int TROUBLEMAKER_SLIME_CHAOS_MOB = 8880704;
     private static final int EXPLOSIVE_SLIME_CHAOS_MOB = 8880705;
@@ -82,8 +95,8 @@ public class GuardianAngelSlimeInstanceHelper extends BossMechanicsHelper {
     private final Map<Integer, ScheduledFuture> gaugeTimers = new ConcurrentHashMap<>();
     private final Set<Integer> spots = ConcurrentHashMap.newKeySet();
     private final int[] crystals = new int[4];
-    private volatile boolean started, wave, groggy;
-    private int spotSeq, launcherSeq = 59, dropSeq = 59, layout = -1;
+    private volatile boolean started, wave, groggy, golden, goldenNext;
+    private int spotSeq, launcherSeq = 59, dropSeq = 59, layout = -1, waves;
     private long groggyDamage;
 
     private boolean isChaos() {
@@ -187,7 +200,7 @@ public class GuardianAngelSlimeInstanceHelper extends BossMechanicsHelper {
         field.broadcastPacket(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.phase(1, 0)));
         field.broadcastPacket(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_ALL, OBJ_ALL_ON)));
         field.broadcastPacket(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.groggyDamage(0)));
-        field.broadcastPacket(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.setup(1)));
+        field.broadcastPacket(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.setup(setupValue(isChaos()))));
         field.broadcastPacket(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.phase(1, 3000)));
         field.broadcastPacket(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.crystalLayout()));
         field.broadcastPacket(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.goldenSlime(goldId(), 12, -1086)));
@@ -195,7 +208,7 @@ public class GuardianAngelSlimeInstanceHelper extends BossMechanicsHelper {
         for (Char chr : field.getChars()) {
             resetGauge(chr);
         }
-        phaseLater(4_000, this::surface);
+        phaseLater(4_000, () -> surface(0));
         every(21_000, () -> summon(summonIds()[0]));
         every(35_000, () -> summon(summonIds()[Util.succeedProp(50) ? 1 : 2]));
         every(300_000, () -> summon(summonIds()[3]));
@@ -213,7 +226,8 @@ public class GuardianAngelSlimeInstanceHelper extends BossMechanicsHelper {
         }
     }
 
-    private void surface() {
+    /** The surface phase; {@code stunMs} is the stun that starts with it (0 when there is none). */
+    private void surface(long stunMs) {
         cancelPhase();
         wave = false;
         broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_ALL, OBJ_ALL_ON)));
@@ -237,7 +251,60 @@ public class GuardianAngelSlimeInstanceHelper extends BossMechanicsHelper {
         }
         phaseEvery(16_000, 15_700, this::magmaThrow);
         phaseEvery(9_000, 13_500, () -> slimeRain(false));
+        long regen = isChaos() ? REGEN_CHAOS_MS : REGEN_NORMAL_MS;
+        phaseEvery(stunMs + regen, regen, this::regen);
+        goldenNext = waves > 0 && !golden && Util.succeedProp(GOLDEN_WAVE_PROP);
+        if (goldenNext) {
+            phaseLater(GOLDEN_NOTICE_MS, () -> broadcast(WvsContext.weatherEffectNotice(WeatherEffNoticeType.GuardianAngelSlime,
+                    GOLDEN_NOTICE, NOTICE_MS)));
+        }
         phaseLater(SURFACE_MS, this::guardianWave);
+    }
+
+    /** One regeneration tick (surface only, not while stunned). */
+    private void regen() {
+        Mob boss = getBoss();
+        if (boss == null || groggy || wave) {
+            return;
+        }
+        long dealt;
+        synchronized (this) {
+            dealt = groggyDamage;
+        }
+        synchronized (boss) {
+            long hp = boss.getHp();
+            long healed = regenHp(hp, boss.getMaxHp(), dealt);
+            if (healed > hp) {
+                boss.setHp(healed);
+                boss.sendHpUpdate();
+            }
+        }
+    }
+
+    /** The slime's HP after one regeneration tick: 1% of max HP, never past the damage dealt while it was stunned. */
+    static long regenHp(long hp, long maxHp, long groggyDamage) {
+        long cap = Math.max(0, maxHp - groggyDamage);
+        return hp <= 0 || hp >= cap ? hp : Math.min(cap, hp + maxHp / 100);
+    }
+
+    /** The field setup value: 1 Normal, 2 Chaos. */
+    static int setupValue(boolean chaos) {
+        return chaos ? 2 : 1;
+    }
+
+    /**
+     * What a wave's gate report does: 1 the slime is stunned, 0 the wave gets another try, -1 the wave is lost. A
+     * regular wave must fall into a blocked Holy Gate within three tries, a golden wave into an open one at its only try.
+     */
+    static int waveOutcome(boolean golden, int tries, int gateHits) {
+        boolean blocked = gateHits >= GATE_BLOCKED;
+        if (golden) {
+            return blocked ? -1 : 1;
+        }
+        if (blocked) {
+            return 1;
+        }
+        return tries >= WAVE_TRIES ? -1 : 0;
     }
 
     private void magmaThrow() {
@@ -279,10 +346,13 @@ public class GuardianAngelSlimeInstanceHelper extends BossMechanicsHelper {
     private void guardianWave() {
         cancelPhase();
         wave = true;
+        golden = goldenNext;
+        goldenNext = false;
+        waves++;
         int prev = layout;
         int next;
         do {
-            next = Util.getRandom(3);
+            next = Util.getRandom(OBJ_SET.length - 1);
         } while (next == prev);
         layout = next;
         broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.magmaClear()));
@@ -312,12 +382,13 @@ public class GuardianAngelSlimeInstanceHelper extends BossMechanicsHelper {
         broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.magmaPhase()));
         phaseEvery(8_000, 15_700, () -> slimeRain(true));
         phaseLater(11_200, () -> {
-            broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.waveCreate(getField().getNewObjectID(), false)));
-            phaseLater(30_000, () -> endWave(false)); // the client never reported the wave's end
+            broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.waveCreate(getField().getNewObjectID(), golden)));
+            phaseLater(WAVE_TIMEOUT_MS, () -> endWave(false, -1)); // the client never reported the wave's end
         });
     }
 
-    private synchronized void endWave(boolean blocked) {
+    /** Ends the wave; {@code gate} is the Holy Gate that stunned the slime, sent back after the floor closes. */
+    private synchronized void endWave(boolean blocked, int gate) {
         if (!wave) {
             return;
         }
@@ -331,16 +402,16 @@ public class GuardianAngelSlimeInstanceHelper extends BossMechanicsHelper {
         broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.phase(4, 10_000)));
         Mob boss = getBoss();
         if (blocked) {
-            broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.waveGateResult(1)));
+            broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.waveGateResult(gate)));
             broadcast(WvsContext.weatherEffectNotice(WeatherEffNoticeType.GuardianAngelSlime, "You did it! Now get to higher ground. You've got 10 seconds!", 5000));
             if (boss != null) {
-                broadcast(FieldPacket.changeMobZone(boss.getObjectId(), 0));
+                boss.changeZoneId(0);
             }
         } else {
             broadcast(WvsContext.weatherEffectNotice(WeatherEffNoticeType.GuardianAngelSlime, "The bottom area will close in 10 seconds! Get to higher ground!", 5000));
         }
         phaseLater(CLIMB_MS, () -> {
-            surface();
+            surface(blocked ? GROGGY_MS : 0);
             if (blocked) {
                 startGroggy();
             }
@@ -354,7 +425,7 @@ public class GuardianAngelSlimeInstanceHelper extends BossMechanicsHelper {
             groggy = false;
             Mob boss = getBoss();
             if (boss != null) {
-                broadcast(FieldPacket.changeMobZone(boss.getObjectId(), 1));
+                boss.changeZoneId(1);
             }
         });
     }
@@ -454,6 +525,9 @@ public class GuardianAngelSlimeInstanceHelper extends BossMechanicsHelper {
                 if (crystal >= 0 && crystal < crystals.length) {
                     int count;
                     synchronized (crystals) {
+                        if (crystals[crystal] >= GATE_BLOCKED) { // already blocked: GMS never counts past two
+                            return;
+                        }
                         count = ++crystals[crystal];
                     }
                     broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.magmaCrystal(spot, crystal, count)));
@@ -481,10 +555,23 @@ public class GuardianAngelSlimeInstanceHelper extends BossMechanicsHelper {
         if (!wave || chr.getFieldID() != fightFieldId()) {
             return;
         }
-        if (value == 1 || count >= 3) {
-            endWave(value == 1);
-        } else {
+        if (value < 0 || value >= crystals.length) {
+            return;
+        }
+        int hits;
+        synchronized (crystals) {
+            hits = crystals[value];
+        }
+        int outcome = waveOutcome(golden, count, hits);
+        if (outcome > 0) {
+            endWave(true, value);
+            return;
+        }
+        if (!golden) { // a regular wave's missed gate is shown, the third miss too; a golden miss just ends it
             broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.waveGateResult(value)));
+        }
+        if (outcome < 0) {
+            endWave(false, -1);
         }
     }
 

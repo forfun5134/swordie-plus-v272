@@ -323,11 +323,24 @@ public class ProbeCrashScriptsTest {
     }
 
     @Test
+    public void westTowerShrinePortalLeadsNowhereAndTheEventMobScriptDoesNothing() {
+        // Inside West Tower Central Shrine 1 (811000026) is not in the v272 data
+        try (var py = runWith("scripts/portal/in00_025.py", "{'hasQuestCompleted': True}")) {
+            assertEquals("False", called(py, "'warp'"));
+            assertEquals("dispose", py.eval("sm.calls[-1][0]").toString());
+        }
+        try (var py = runWith("scripts/field/Saint_eventMob.py", "{}")) {
+            assertEquals("0", py.eval("str(len(sm.calls))").toString());
+        }
+    }
+
+    @Test
     public void scenesForOneCharacterWithNobodyLeftStopFirst() {
         for (String script : SCENES_FOR_ONE_CHARACTER) {
-            try (var py = runWith(script, "{'getChr': None, '_stopOnDispose': True}")) {
+            // dispose here does not end the script: the guard itself must keep the scene from running
+            try (var py = runWith(script, "{'getChr': None}")) {
                 assertEquals(script, "dispose", py.eval("sm.calls[-1][0]").toString());
-                assertEquals(script, "False", called(py, "'lockInGameUI', 'sendNext', 'spawnMob'"));
+                assertEquals(script, "False", called(py, "'lockInGameUI', 'sendNext', 'spawnMob', 'blind'"));
             }
         }
     }

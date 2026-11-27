@@ -11,6 +11,9 @@ import net.swordie.ms.world.field.Field;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Malefic Star (maplestorywiki.net, GMS): Normal, Hard; level 280, 30 minutes, 1-3 players, death count 5.
@@ -30,6 +33,13 @@ import java.util.List;
  * <li>Radiant pillars (illusion cores) in reality: left = Star -250 and Final Damage -5/-10/-15, right = Star +250
  * and Final Damage +5/+10/+15 (by Star below 500 / below 750 / up to 1000); FinalDamR -10..30, -10 on entering
  * reality with Star above 0.</li>
+ * <li>Essences of Illusion (BossObject.img/227, left by her patterns 1091/0-3, two at once by 1091/20-21): the client
+ * runs the object and reports each handler it fires (In 1809 type 0); the handler's customEventName drives the
+ * bossYmir event graph. Essence_Add / Essence_Subtract keep the user's EssenceCount (both swap skills are blocked
+ * while one is up). Cleansing one (Detect_1 / Detect_2) fills Detect by 1000 / 500; a full Detect empties it,
+ * takes 40 Prey and then lowers Star by 200 in the illusion or raises the radiant pillars in reality. An essence
+ * left to fade (Detect_expired_1 / _2) adds Star 100/200 (50/100 for one of two) in the illusion, Prey 50/60
+ * (25/30) in reality, Normal/Hard.</li>
  * </ul>
  * The patterns (Mob.wz patternSys 1091-1094) are not in the v271 client data; the Out 679 pattern blob
  * (test.patternFile) brings rebuilt ones. Malefic Star's own attacks (1091) are gated by the Illusion and Phase
@@ -37,14 +47,31 @@ import java.util.List;
  * Hall, 1093 (reality spells) in the Ruins, and 1094 (Floating Disaster) in the Ruins while Risk is 2 or more.
  * Without the blob the fallback attacks run. Client hits and fallback hits feed the meters alike. The pillar and
  * orb objects (1107, 1109) are not run: the pillar is picked at random (the client's own text says an unpicked
- * pillar is chosen at random), the first player is the Awakened, and the Essences / Detect gauge do not run.
+ * pillar is chosen at random) and the first player is the Awakened. Until a client reports an essence, the pillars
+ * also rise on a timer, so a fight without essences still has them.
  */
 public class MaleficStarInstanceHelper extends StagedBossHelper {
 
     private static final long ROOM_MS = 220_000; // BossYmir.img realityAlert loopTime
     private static final long ILLUSION_HUNGER_MS = 60_000; // the PreyIncrease timer's last 60 s
     private static final long PILLAR_AT_MS = 20_000; // inferred
-    private static final long PILLAR_PICK_MS = 15_000; // inferred
+    private static final long PILLAR_PICK_MS = 7_000; // GMS: 7 s to choose
+    static final int ESSENCE_OBJECT = 227; // BossObject.img/227
+    // BossObject.img/227/Event/handler: handler index -> the custom event it sends the field set
+    static final Map<Integer, String> ESSENCE_EVENTS = Map.ofEntries(
+            Map.entry(2, "Detect_1"), Map.entry(7, "Detect_1"), Map.entry(8, "Detect_1"), Map.entry(9, "Detect_1"),
+            Map.entry(10, "Detect_2"), Map.entry(11, "Detect_2"),
+            Map.entry(6, "Detect_expired_1"), Map.entry(12, "Detect_expired_1"), Map.entry(13, "Detect_expired_1"),
+            Map.entry(14, "Detect_expired_1"), Map.entry(15, "Detect_expired_2"), Map.entry(16, "Detect_expired_2"),
+            Map.entry(18, "Essence_Add"), Map.entry(19, "Essence_Subtract"));
+    static final int DETECT_FULL = 1000;
+    static final int DETECT_ONE = 1000; // Detect_1: one essence
+    static final int DETECT_HALF = 500; // Detect_2: one of two
+    static final int CLEANSE_PREY = 40;
+    static final int CLEANSE_STAR = 200;
+    // [Detect_expired_1, Detect_expired_2][Normal, Hard]
+    static final int[][] EXPIRED_STAR = {{100, 200}, {50, 100}};
+    static final int[][] EXPIRED_PREY = {{50, 60}, {25, 30}};
     private static final long STATE_SKILL_COOLDOWN_MS = 30_000; // Skill.wz 80004046/80004047 cooltime
     private static final int HARD_REALITIES = 80004046;
     private static final int FICTIOUS_VISIONS = 80004047;
@@ -67,6 +94,10 @@ public class MaleficStarInstanceHelper extends StagedBossHelper {
     private volatile boolean failed;
     private volatile long roomSince = System.currentTimeMillis();
     private volatile int pillarStep; // 0 none yet, 1 shown, 2 picked (this reality stay)
+    private volatile long pillarShownAt;
+    private volatile boolean essenceSeen; // a client reported an essence this fight
+    private final Map<Integer, Char> essences = new ConcurrentHashMap<>(); // object serial -> the user it counts for
+    private final Set<Long> essenceReports = ConcurrentHashMap.newKeySet(); // serial << 8 | handler, seen once
     private volatile boolean illusionHungerSaid;
     private volatile int awakened;
     private final List<Mob> parts = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -270,6 +301,9 @@ public class MaleficStarInstanceHelper extends StagedBossHelper {
         if (chr.getId() != awakened || swapping || failed) {
             return;
         }
+        if (!essences.isEmpty()) {
+            return; // GMS greys out both swap skills while an essence is up
+        }
         if (ctx.get("IsPenalty") == 1) {
             chr.chatMessage("The illusion cannot be dispelled because Malefic Star's too powerful. Destroy the core "
                     + "and use the radiant pillars to weaken her illusory magic.");
@@ -331,6 +365,7 @@ public class MaleficStarInstanceHelper extends StagedBossHelper {
     private void enterRoom(int r) {
         pillarStep = 0;
         illusionHungerSaid = false;
+        clearEssences();
         if (r == 0) {
             ctx.set("Illusion", 1);
             ctx.set("Star", 1000);
@@ -366,19 +401,122 @@ public class MaleficStarInstanceHelper extends StagedBossHelper {
     }
 
     private void pillarTick(long in) {
-        if (pillarStep == 0 && in >= PILLAR_AT_MS) {
-            pillarStep = 1;
-            ctx.set("IsAltarAlive", 1);
-            notice("Radiant pillars have appeared. The left pillar weakens Malefic Star and reduces Final Damage. "
-                    + "The right pillar strengthens Malefic Star and increases Final Damage.");
-            notice("If a radiant pillar is not chosen in time, one will be chosen at random.");
-        } else if (pillarStep == 1 && in >= PILLAR_AT_MS + PILLAR_PICK_MS) {
+        if (pillarStep == 0 && !essenceSeen && in >= PILLAR_AT_MS) {
+            showPillars(false);
+        } else if (pillarStep == 1 && System.currentTimeMillis() - pillarShownAt >= PILLAR_PICK_MS) {
             pillarStep = 2;
             boolean right = Util.succeedProp(50);
             ctx.set("RandomAltarActive", right ? 1 : 0);
             ctx.set("IsAltarAlive", 0);
             pickPillar(right);
         }
+    }
+
+    private void showPillars(boolean byEssence) {
+        if (pillarStep == 1) {
+            return;
+        }
+        pillarStep = 1;
+        pillarShownAt = System.currentTimeMillis();
+        ctx.set("IsAltarAlive", 1);
+        String pillars = "The left pillar weakens Malefic Star and reduces Final Damage. "
+                + "The right pillar strengthens Malefic Star and increases Final Damage.";
+        if (byEssence) {
+            notice(pillars);
+        } else {
+            notice("Radiant pillars have appeared. " + pillars);
+            notice("If a radiant pillar is not chosen in time, one will be chosen at random.");
+        }
+    }
+
+    // ---- Essences of Illusion ----
+
+    /**
+     * A client ran one of a boss object's event handlers (In 1809 type 0). Only Essences of Illusion count; every
+     * client in the party may report the same handler, so each (object, handler) counts once.
+     */
+    public void onObjectEvent(Char chr, int template, int serial, int handler) {
+        String event = template == ESSENCE_OBJECT ? ESSENCE_EVENTS.get(handler) : null;
+        if (event != null && chr != null && inFight(chr.getField())) {
+            applyEssenceEvent(chr, serial, handler, event);
+        }
+    }
+
+    /** One essence handler's custom event, as bossYmir's event graph runs it. */
+    void applyEssenceEvent(Char chr, int serial, int handler, String event) {
+        if (swapping || failed || !essenceReports.add(((long) serial << 8) | (handler & 0xFF))) {
+            return;
+        }
+        essenceSeen = true;
+        int hard = mode();
+        switch (event) {
+            case "Essence_Add" -> {
+                if (essences.isEmpty()) {
+                    notice("An illusion core is forming. Once destroyed, Malefic Star can be weakened.");
+                }
+                essences.put(serial, chr);
+                ctx.add(chr, "EssenceCount", 1);
+            }
+            case "Essence_Subtract" -> {
+                Char owner = essences.remove(serial);
+                if (owner != null) {
+                    ctx.add(owner, "EssenceCount", -1);
+                }
+            }
+            case "Detect_1" -> addDetect(DETECT_ONE);
+            case "Detect_2" -> addDetect(DETECT_HALF);
+            case "Detect_expired_1" -> essenceFaded(0, hard);
+            case "Detect_expired_2" -> essenceFaded(1, hard);
+            default -> {
+            }
+        }
+        ctx.flush(getField(), false);
+    }
+
+    private void addDetect(int amount) {
+        if (ctx.add("Detect", amount) < DETECT_FULL) {
+            return;
+        }
+        ctx.set("Detect", 0);
+        ctx.add("Prey", -CLEANSE_PREY);
+        if (room == 0) {
+            ctx.add("Star", -CLEANSE_STAR);
+        } else if (pillarStep == 0) {
+            showPillars(true);
+        }
+    }
+
+    private void essenceFaded(int which, int hard) {
+        if (room == 0) {
+            ctx.add("Star", EXPIRED_STAR[which][hard]);
+            notice("The illusory magic grows stronger because the illusion core was not destroyed.");
+        } else {
+            ctx.add("Prey", EXPIRED_PREY[which][hard]);
+            notice("The Hunger rises because the illusion core was not destroyed.");
+        }
+    }
+
+    private void clearEssences() {
+        for (Char owner : essences.values()) {
+            ctx.set(owner, "EssenceCount", 0);
+        }
+        essences.clear();
+        essenceReports.clear();
+        ctx.set("Detect", 0);
+    }
+
+    /** Tests: which room the fight is in, without moving anyone. */
+    void setRoom(int r) {
+        room = r;
+        ctx.set("Illusion", r == 0 ? 1 : 0);
+    }
+
+    int contextValue(String key) {
+        return ctx.get(key);
+    }
+
+    int contextValue(Char chr, String key) {
+        return ctx.get(chr, key);
     }
 
     private static int pillarDamR(int star) {

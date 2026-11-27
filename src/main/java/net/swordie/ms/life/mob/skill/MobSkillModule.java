@@ -23,6 +23,7 @@ import net.swordie.ms.jwzlib.WzFile;
 import net.swordie.ms.jwzlib.WzObject;
 import net.swordie.ms.jwzlib.WzProperty;
 import net.swordie.ms.constants.BossConstants;
+import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.life.mob.boss.papulatus.PapulatusSealTime;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.MobConstants;
@@ -774,6 +775,43 @@ public class MobSkillModule {
         }
     }
 
+    /**
+     * Verus Hilla's poison mist: one round area per cast at a random spot, growing and shrinking by one of the level's
+     * scale patterns. The client draws it and reports the hits; the Mold's previous mist goes as the new one comes.
+     */
+    public static void createMultiScaleInstallArea(Mob mob, short skill, short slv, MobSkillInfo msi, Field field) {
+        MultiScaleInstallArea data = MultiScaleInstallArea.get(skill, slv);
+        if (data == null) {
+            log.warn(String.format("No multiScaleInstallArea for mob skill %d level %d (mob %d)", skill, slv, mob.getTemplateId()));
+            return;
+        }
+        placeMultiScaleArea(mob, skill, slv, msi, field, data);
+    }
+
+    static void placeMultiScaleArea(Mob mob, short skill, short slv, MobSkillInfo msi, Field field, MultiScaleInstallArea data) {
+        List<AffectedArea> previous = field.getAffectedAreas().stream()
+                .filter(a -> a.isMobOwnedAA() && a.getMobOwnerOID() == mob.getObjectId() && a.getSkillID() == skill)
+                .toList();
+        AffectedArea aa = multiScaleArea(mob, skill, slv, msi, data);
+        field.spawnAffectedArea(aa, 0);
+        for (AffectedArea old : previous) {
+            field.removeLife(old.getObjectId(), false);
+        }
+    }
+
+    static AffectedArea multiScaleArea(Mob mob, short skill, short slv, MobSkillInfo msi, MultiScaleInstallArea data) {
+        AffectedArea aa = AffectedArea.getMobAAWithoutRect(mob, skill, slv, msi);
+        MultiScaleInstallArea.Shape shape = data.pickShape();
+        Position center = data.pickCenter(mob.getPosition());
+        int r = data.getRadius();
+        aa.setRect(new Rect(center.getX() - r, center.getY() - r, center.getX() + r, center.getY() + r));
+        aa.setPosition(center);
+        aa.setDelay(data.pickDelay());
+        aa.setDuration(shape.duration());
+        aa.setMultiScale(shape);
+        return aa;
+    }
+
     public static void createAffectedArea(Mob mob, short skill, short slv, MobSkillInfo msi, MobSkillID msID, Field field) {
         if (mob.getSkillDelayRects(msID, slv) != null && mob.getSkillDelayRects(msID, slv).size() > 0) {
             for (var skillDelayRect : mob.getSkillDelayRects(msID, slv)) {
@@ -797,12 +835,18 @@ public class MobSkillModule {
                 aa.setPosition(pos);
                 field.broadcastPacket(UserPacket.scriptProgressMessage("A crack has appeared in the Temporal Crevasse."));
             }
-            if (msID == MobSkillID.AreaForce && net.swordie.ms.constants.FieldConstants.isVellumField(field.getId())) {
+            if (msID == MobSkillID.AreaForce && slv == DEEP_BREATH_FIRST_LEVEL
+                    && FieldConstants.isVellumField(field.getId())) {
                 field.broadcastPacket(UserPacket.scriptProgressMessage("Vellum is taking a deep breath."));
             }
 
-            // Lotus  Gravity Pull && Queen pulls
-            if (msID.equals(MobSkillID.AreaForceFromUser) || msID.equals(MobSkillID.AreaForce)) {
+            if (msID == MobSkillID.AreaForce) {
+                Char target = msi.getSkillStatIntValue(targetType) == 1 ? Util.getRandomFromCollection(field.getChars()) : null;
+                placeAreaForce(aa, mob.isLeft(), msi, target == null ? mob.getPosition() : target.getPosition(),
+                        footholdSpan(field.getInfo().getFootholds().values()));
+            }
+            // Lotus Gravity Pull
+            if (msID.equals(MobSkillID.AreaForceFromUser)) {
                 Rect rect;
                 if (msi.getLt() != null) {
                     aa.setIdk2((byte) 1);
@@ -843,6 +887,53 @@ public class MobSkillModule {
             }
             field.spawnAffectedArea(aa);
         }
+    }
+
+    /** Chaos Vellum's Deep Breath opens with MobSkill 186 level 3 (Mob.wz 8930000 attack/8); GMS shows its notice with that area only. */
+    private static final int DEEP_BREATH_FIRST_LEVEL = 3;
+    /** Wind areas are elemAttr G. */
+    private static final int AREA_FORCE_ELEM_ATTR = 8;
+    private static final int AREA_FORCE_TO_X_MASK = 0xFFFF;
+    /** A wind level without lt/rb covers the map's footholds: 20 in from each side, 310 above the top, 20 below the bottom. */
+    private static final int FOOTHOLD_SPAN_INSET_X = 20;
+    private static final int FOOTHOLD_SPAN_ABOVE = 310;
+    private static final int FOOTHOLD_SPAN_BELOW = 20;
+
+    /**
+     * MobSkill 186 as GMS sends it (Chaos Vellum on both sides of the cave, Gloom, Chaos Crimson Queen): the level's lt/rb turned the way the monster faces around the spot, or the foothold span when the level has
+     * none; the force always positive in the high half, and in the low half the x the wind blows to, forcex in front of
+     * the spot; option and the flag byte 0.
+     */
+    public static void placeAreaForce(AffectedArea aa, boolean facingLeft, MobSkillInfo msi, Position at, Rect footholdSpan) {
+        Rect rect = footholdSpan;
+        if (msi.getLt() != null && msi.getRb() != null) {
+            rect = new Rect(msi.getLt(), msi.getRb());
+            if (!facingLeft) {
+                rect = rect.horizontalFlipAround(0);
+            }
+            rect = at.getRectAround(rect);
+        }
+        int forcex = msi.getSkillStatIntValue(MobSkillStat.forcex);
+        int toX = at.getX() + (facingLeft ? -forcex : forcex);
+        aa.setRect(rect);
+        aa.setPosition(at);
+        aa.setElemAttr(AREA_FORCE_ELEM_ATTR);
+        aa.setForce((msi.getSkillStatIntValue(MobSkillStat.force) << 16) | (toX & AREA_FORCE_TO_X_MASK));
+    }
+
+    public static Rect footholdSpan(Collection<Foothold> footholds) {
+        if (footholds.isEmpty()) {
+            return new Rect(0, 0, 0, 0);
+        }
+        int left = Integer.MAX_VALUE, top = Integer.MAX_VALUE, right = Integer.MIN_VALUE, bottom = Integer.MIN_VALUE;
+        for (Foothold fh : footholds) {
+            left = Math.min(left, Math.min(fh.getX1(), fh.getX2()));
+            right = Math.max(right, Math.max(fh.getX1(), fh.getX2()));
+            top = Math.min(top, Math.min(fh.getY1(), fh.getY2()));
+            bottom = Math.max(bottom, Math.max(fh.getY1(), fh.getY2()));
+        }
+        return new Rect(left + FOOTHOLD_SPAN_INSET_X, top - FOOTHOLD_SPAN_ABOVE, right - FOOTHOLD_SPAN_INSET_X,
+                bottom + FOOTHOLD_SPAN_BELOW);
     }
 
     /**
@@ -1111,6 +1202,7 @@ public class MobSkillModule {
             case AreaForceFromUser:
             case TrueHillaScreenSwipe:
             case TrueHillaRedStringHand:
+            case TrueHillaMultiScaleInstallArea:
             case SerenAttack:
             case ArkariumShield:
             case AngelSlimeAction:

@@ -43,7 +43,7 @@ import static org.mockito.Mockito.when;
  * (Luminous Crossroads of), an Equilibrium magic hit opens
  * nothing (Death Scythe), the mode then holds through every light and dark hit (218
  * in Sunfire or Eclipse, no gauge since v.267) and turns to Eclipse with n=2 when Equilibrium ends. A hit
- * sends the mode, then Dark Crescendo, then the Self Recovery effect (41 of 41 hits with both procs). In Equilibrium a
+ * sends the mode, then Dark Crescendo, then the Self Recovery effect. In Equilibrium a
  * hit of a skill on Equilibrium Liberation's skillList cuts Baptism of Light and Darkness's cooldown by its w seconds
  * (Skill.wz v272 27101009 skillList, 400021071 w 2; String.wz text, v.237 / v.263), Aether Conduit not per hit.
  */

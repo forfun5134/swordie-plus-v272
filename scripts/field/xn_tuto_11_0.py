@@ -14,8 +14,7 @@ elif job == 2001: # Evan Beginner Job ID
     female = sm.getChr().getAvatarData().getAvatarLook().getGender() == 1
     sm.showScene("Effect.wz/Direction4.img", "crash", "Scene1" if female else "Scene0")
 elif job == 10112:  # Zero
-    sm.giveSkill(100001270, 1)  # Dual Combat
-    sm.giveSkill(100000282, 1)  # Dual Combat 2
+    sm.giveSkill(100000282, 1)  # Dual Combat
     sm.giveSkill(100001262, 1)  # Temple Recall
     sm.giveSkill(100000279, 5)  # Resolution Time
     sm.giveSkill(100001265, 1)  # Burst Jump

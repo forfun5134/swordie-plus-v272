@@ -21,7 +21,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.spy;
 
 /**
- * A monster's death in GMS v272's order: the leave first, then the EXP, then the drops (35,496 deaths on GMS v272:
+ * A monster's death in GMS v272's order: the leave first, then the EXP, then the drops (GMS v272:
  * MOB_LEAVE_FIELD follows the controller change, and drops never come before the EXP message).
  */
 public class MobDeathOrderTest {
@@ -64,7 +64,7 @@ public class MobDeathOrderTest {
                 .filter(e -> e.equals("MOB_LEAVE_FIELD") || e.equals("exp") || e.equals("drops")).toList());
     }
 
-    /** 34,544 of the 35,496 deaths: the controller is told it lost the mob (00 + its id) right before the leave. */
+    /** As on GMS, the controller is told it lost the mob (00 + its id) right before the leave. */
     @Test
     public void theControllerLosesTheMobRightBeforeTheLeave() {
         List<String> order = new ArrayList<>();

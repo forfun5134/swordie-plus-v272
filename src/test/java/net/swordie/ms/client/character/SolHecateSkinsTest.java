@@ -8,11 +8,12 @@ import net.swordie.ms.client.character.SolHecateSkins.Skin;
 import net.swordie.ms.client.character.SolHecateSkins.State;
 import org.junit.Test;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -124,8 +125,43 @@ public class SolHecateSkinsTest {
                 SolHecateSkins.update(State.parse("owned=1,2;equip=1"), State.parse("owned=1,2;equip=6"), catalog()));
     }
 
+    /**
+     * Modes 1 and 2 show the unlock's "You obtained the %s skin." pop-up and the reader has no "equipped" pop-up, so
+     * wearing answers the "equipped" chat line alone, mode 0.
+     */
     @Test
     public void wearingAnswersWithTheChatLineAndThePopUp() {
-        assertArrayEquals(new int[]{SolHecateSkins.SHOW_EQUIPPED, SolHecateSkins.SHOW_ACTIVATED}, SolHecateSkins.WEAR_MESSAGES);
+        byte[] data = SolHecateSkins.wornMessage(catalog(), 8).getData();
+        ByteBuffer b = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
+        b.position(data.length - 12);
+        assertEquals(1, b.getInt());
+        assertEquals(SolHecateSkins.SHOW_EQUIPPED, b.getInt());
+        assertEquals(2, b.getInt()); // skin 8 is family 2's third colour
+    }
+
+    /**
+     * The worn message names the skin by its family: the client looks the id up in the family list, so skin 6
+     * (Zephyr's first colour) read as family 6, Mimica.
+     */
+    @Test
+    public void theWornMessageNamesTheFamily() {
+        Catalog c = catalog();
+        assertEquals(1, SolHecateSkins.wornMessageFamily(c, 1));
+        assertEquals(1, SolHecateSkins.wornMessageFamily(c, 3));
+        assertEquals(2, SolHecateSkins.wornMessageFamily(c, 6));
+        assertEquals(2, SolHecateSkins.wornMessageFamily(c, 10));
+        assertEquals(6, SolHecateSkins.wornMessageFamily(c, 26));
+        assertEquals(0, SolHecateSkins.wornMessageFamily(c, 0));
+    }
+
+    /** Others see the worn skin when the wearer owns its family (as the client's own check), else the default. */
+    @Test
+    public void othersSeeTheWornSkinOfAnOwnedFamily() {
+        Catalog c = catalog();
+        assertEquals(8, SolHecateSkins.shownSkin(State.parse("owned=1,2;equip=8"), c));
+        assertEquals(1, SolHecateSkins.shownSkin(State.parse("owned=1;equip=1"), c));
+        assertEquals(0, SolHecateSkins.shownSkin(State.parse("owned=1;equip=8"), c));
+        assertEquals(0, SolHecateSkins.shownSkin(State.parse("owned=1;equip=99"), c));
+        assertEquals(0, SolHecateSkins.shownSkin(State.parse(""), c));
     }
 }

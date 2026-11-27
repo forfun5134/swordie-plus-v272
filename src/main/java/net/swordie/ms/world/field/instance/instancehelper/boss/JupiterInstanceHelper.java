@@ -7,6 +7,7 @@ import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.BossConstants;
+import net.swordie.ms.handlers.PatternHotfixHandler;
 import net.swordie.ms.enums.WeatherEffNoticeType;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.handlers.user.UserStatHandler;
@@ -41,8 +42,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * </ul>
  * Magic Sync gauge 0-1000 (500): hits on the Jupiter side lower it, on the Entity side raise it; every 3 s it
  * drifts 25 further when outside 400-600; back to 500 at each merge. Disruption (user context DeathCount, 0-1000)
- * replaces the death count: +150 per death while split, +200 merged, out of the fight at 1000. The values reach the
- * client's Jupiter window through Out 971.
+ * replaces the death count: +150 per death while split, +200 merged, +5 / +10 per pattern hit while the Balance gauge
+ * is 1 / 2, -40 / +30 / +60 by Magic Deflection at a Balanced merge's end, out of the fight at 1000. The values reach
+ * the client's Jupiter window through Out 971.
  * <p>
  * Attacks are the client's pattern system (Mob.wz info/patternSys, categories 1095-1111). Split: Jupiter (+1) and its
  * helper (+2, 1096) with the small objects (+15 / +16) above, the Entity (+4) and its helper (+5, 1099) below. Merged:
@@ -93,7 +95,23 @@ public class JupiterInstanceHelper extends StagedBossHelper {
     private static final long WARNING_MS = 7_500;
     private static final long DRIFT_MS = 3_000;
     private static final long DRIFT_DELAY_MS = 5_000;
-    private static final long BALANCE_TICK_MS = 20_000; // inferred
+    /** Jupiter's PatternSystem categories (Mob.wz info/patternSys) and the global pattern key's parts. */
+    private static final int CAT_FIRST = 1095, CAT_LAST = 1111;
+    private static final int KEY_PER_CATEGORY = 100_000, KEY_PER_PATTERN = 1000;
+    /** Bond Initiative (BalanceGauge 0 / 1 / 2): each pattern hit taken adds {Disruption, RollBackDeathCount}. */
+    private static final int[][] BOND_HIT = {{0, 0}, {5, 2}, {10, 5}};
+    /** Balance Jupiter (1103) and its helper (1104); 1103/5 moves Magic Deflection only on its first hit. */
+    private static final int CAT_BALANCE = 1103, CAT_BALANCE_HELPER = 1104, CUTTING_SHOT = 5;
+    private static final int ANY_SUB = -1;
+    // Magic Deflection (BiasLv) per hit while Balanced: {category, pattern, sub-skill (-1 any)}
+    private static final int[][] DEFLECT_DOWN = {{CAT_BALANCE, 3, ANY_SUB}, {CAT_BALANCE_HELPER, 1, ANY_SUB},
+            {CAT_BALANCE, 7, 0}, {CAT_BALANCE, 6, 0}, {CAT_BALANCE, 2, 0}};
+    private static final int[][] DEFLECT_UP = {{CAT_BALANCE_HELPER, 2, ANY_SUB}, {CAT_BALANCE, 0, 0},
+            {CAT_BALANCE, 8, 0}, {CAT_BALANCE, 4, 0}, {CAT_BALANCE, 4, 1}, {CAT_BALANCE, 4, 2}, {CAT_BALANCE, 2, 1},
+            {CAT_BALANCE, CUTTING_SHOT, ANY_SUB}};
+    /** Disruption at a Balanced merge's end by |BiasLv|: up to 1, up to 3, beyond. */
+    private static final int DEFLECT_EVEN_MAX = 1, DEFLECT_NEAR_MAX = 3;
+    private static final int DEFLECT_EVEN = -40, DEFLECT_NEAR = 30, DEFLECT_FAR = 60;
     private static final long MOVE_MS = 1_500;
     private static final long HIT_THROTTLE_MS = 1_000;
     private static final int[] COMMAND_FAIL = {0, 60, 80, 100};
@@ -145,7 +163,6 @@ public class JupiterInstanceHelper extends StagedBossHelper {
     private volatile int commandsDone;
     private volatile boolean warned;
     private volatile long nextDrift;
-    private volatile long nextBalanceTick;
     private volatile int lastForm = -1;
     private int mergeCount;
     private int specialPicks;
@@ -239,10 +256,6 @@ public class JupiterInstanceHelper extends StagedBossHelper {
                 startSplit(false);
             }
         }
-        if (ctx.get("BalanceGauge") > 0 && now >= nextBalanceTick) {
-            nextBalanceTick = now + BALANCE_TICK_MS;
-            balanceTick();
-        }
         ctx.flush(field, false);
     }
 
@@ -312,6 +325,7 @@ public class JupiterInstanceHelper extends StagedBossHelper {
         ctx.set("SpecialMergeFlag", 0);
         ctx.set("SpecialMergeTypeFlag", 0);
         if (!first) {
+            settleDeflection();
             balanceAtSplit();
             queuePattern(controller, CAT_CONTROLLER, 1);
         }
@@ -596,10 +610,6 @@ public class JupiterInstanceHelper extends StagedBossHelper {
         if (bg > 0) {
             int n = ctx.add("MergeCountWhenBalanceNotZero", 1);
             ctx.set("RollBackDeathCountPercent", n <= 2 ? 80 : n == 3 ? 50 : n == 4 ? 20 : 0);
-            long now = System.currentTimeMillis();
-            if (nextBalanceTick < now) {
-                nextBalanceTick = now + BALANCE_TICK_MS;
-            }
         }
     }
 
@@ -626,18 +636,81 @@ public class JupiterInstanceHelper extends StagedBossHelper {
         }
     }
 
-    private void balanceTick() {
+    /**
+     * The client's report of a Jupiter pattern hitting this player (global pattern key, sub-skill). As on GMS, while
+     * the Balance gauge is up every hit adds Disruption (5 / 10) and a part of it to win back (2 / 5); while Balanced,
+     * Balance Jupiter's green attacks lower the player's Magic Deflection by 1 and its purple ones raise it by 1.
+     */
+    public void onPatternAttackHit(Char chr, int patternKey, int sub) {
         Field field = getField();
-        if (field == null) {
+        int category = patternKey / KEY_PER_CATEGORY;
+        if (field == null || chr.getField() != field || !started || category < CAT_FIRST || category > CAT_LAST) {
             return;
         }
-        boolean full = ctx.get("BalanceGauge") == 2;
-        for (Char chr : new ArrayList<>(field.getChars())) {
-            if (ctx.get(chr, "DeathCount") >= DISRUPTION_MAX) {
-                continue;
+        int pattern = patternKey % KEY_PER_PATTERN;
+        synchronized (this) {
+            int[] bond = BOND_HIT[Math.max(0, Math.min(2, ctx.get("BalanceGauge")))];
+            if (bond[0] > 0 && ctx.get(chr, "DeathCount") < DISRUPTION_MAX) {
+                changeDisruption(chr, bond[0]);
+                ctx.add(chr, "RollBackDeathCount", bond[1]);
             }
-            changeDisruption(chr, full ? 10 : 5);
-            ctx.add(chr, "RollBackDeathCount", full ? 5 : 2);
+            if (merged == BALANCED && !moving) {
+                deflect(chr, category, pattern, sub);
+            }
+            ctx.flush(field, false);
+        }
+    }
+
+    private void deflect(Char chr, int category, int pattern, int sub) {
+        if (category == CAT_BALANCE && pattern == CUTTING_SHOT) {
+            if (ctx.get(chr, "CuttingShotHitCount") != 0) {
+                return;
+            }
+            ctx.set(chr, "CuttingShotHitCount", 1);
+        }
+        if (matches(DEFLECT_UP, category, pattern, sub)) {
+            ctx.add(chr, "BiasLv", 1);
+        } else if (matches(DEFLECT_DOWN, category, pattern, sub)) {
+            ctx.add(chr, "BiasLv", -1);
+        }
+    }
+
+    private static boolean matches(int[][] table, int category, int pattern, int sub) {
+        for (int[] t : table) {
+            if (t[0] == category && t[1] == pattern && (t[2] == ANY_SUB || t[2] == sub)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** At a Balanced merge's end each player's Magic Deflection sets Disruption (-40 / +30 / +60), then resets. */
+    private void settleDeflection() {
+        Field field = getField();
+        if (field == null || lastForm != BALANCED) {
+            return;
+        }
+        for (Char chr : new ArrayList<>(field.getChars())) {
+            int bias = Math.abs(ctx.get(chr, "BiasLv"));
+            ctx.set(chr, "BiasLv", 0);
+            changeDisruption(chr, bias <= DEFLECT_EVEN_MAX ? DEFLECT_EVEN
+                    : bias <= DEFLECT_NEAR_MAX ? DEFLECT_NEAR : DEFLECT_FAR);
+        }
+    }
+
+    /** Balance Jupiter's Cutting Shot (1103/5) moves Magic Deflection once per run. */
+    @Override
+    public void onPatternStarting(Mob mob, PatternHotfixHandler.PatternInfo pattern) {
+        super.onPatternStarting(mob, pattern);
+        Field field = getField();
+        if (field == null || pattern.id() / KEY_PER_CATEGORY != CAT_BALANCE
+                || pattern.id() % KEY_PER_PATTERN != CUTTING_SHOT) {
+            return;
+        }
+        synchronized (this) {
+            for (Char chr : new ArrayList<>(field.getChars())) {
+                ctx.set(chr, "CuttingShotHitCount", 0);
+            }
         }
     }
 

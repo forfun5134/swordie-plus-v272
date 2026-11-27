@@ -1634,10 +1634,7 @@ public class ItemData {
         return info != null && info.isExpireOnLogout();
     }
 
-    public static ItemInfo getItemInfoByID(int itemId) {
-        if (getItems().containsKey(itemId)) {
-            return getItems().get(itemId);
-        }
+    private static void loadItemOffsets() {
         if (itemOffsets == null) {
             synchronized (ItemData.class) { // loaded once; the map is shown only when it's complete
                 if (itemOffsets == null) {
@@ -1647,6 +1644,25 @@ public class ItemData {
                 }
             }
         }
+    }
+
+    /** @return whether the item is in the loaded item data (no error is logged when it is not) */
+    public static boolean itemExists(int itemId) {
+        if (ItemConstants.isEquip(itemId)) {
+            return getEquipInfoById(itemId) != null;
+        }
+        if (getItems().containsKey(itemId)) {
+            return true;
+        }
+        loadItemOffsets();
+        return itemOffsets.containsKey(itemId);
+    }
+
+    public static ItemInfo getItemInfoByID(int itemId) {
+        if (getItems().containsKey(itemId)) {
+            return getItems().get(itemId);
+        }
+        loadItemOffsets();
         if (!itemOffsets.containsKey(itemId)) {
             if (!ItemConstants.isEquip(itemId)) {
                 log.error("[ItemData] Could not find item " + itemId);

@@ -113,6 +113,12 @@ public class BroadcastMsg {
             case Yellow_2:
                 getItem().encode(outPacket); // Item encode
                 break;
+            case GachaponWinner:
+                outPacket.encodeInt(getArg1()); // channel, -1 from the Cash Shop
+                outPacket.encodeInt(getArg2()); // box item id, 0 for a ticket
+                outPacket.encodeString(getString2());
+                getItem().encodeUnmarked(outPacket);
+                break;
             case TryRegisterAutoStartQuest:
                 outPacket.encodeInt(getArg1()); // Quest Id
                 outPacket.encodeInt(getArg2()); // Time Out
@@ -240,6 +246,19 @@ public class BroadcastMsg {
 
         return broadcastMsg;
     }
+    public static BroadcastMsg gachaponWinner(String string, int channel, int boxItemId, String source, Item item) {
+        BroadcastMsg broadcastMsg = new BroadcastMsg();
+        broadcastMsg.setBroadcastMsgType(BroadcastMsgType.GachaponWinner);
+
+        broadcastMsg.setString(string);
+        broadcastMsg.setArg1(channel);
+        broadcastMsg.setArg2(boxItemId);
+        broadcastMsg.setString2(source);
+        broadcastMsg.setItem(item);
+
+        return broadcastMsg;
+    }
+
     public static BroadcastMsg slideNoticeOff() {
         BroadcastMsg broadcastMsg = new BroadcastMsg();
         broadcastMsg.setBroadcastMsgType(BroadcastMsgType.SlideNotice);

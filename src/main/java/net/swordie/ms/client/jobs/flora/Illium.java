@@ -24,14 +24,12 @@ import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.MobConstants;
 import net.swordie.ms.constants.QuestConstants;
-import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.constants.SkillChangeConstants;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.AssistType;
 import net.swordie.ms.enums.ForceAtomEnum;
 import net.swordie.ms.enums.MoveAbility;
 import net.swordie.ms.enums.RemoveForceAtomType;
-import net.swordie.ms.enums.Stat;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.AffectedArea;
 import net.swordie.ms.life.ImmovableObj;
@@ -90,6 +88,7 @@ public class Illium extends Job {
     public static final int CRYSTAL_BATTERY = 152100010;
     public static final int VORTEX_OF_LIGHT = 152101006;
     public static final int UMBRAL_BRAND = 152100012;
+    private static final int UMBRAL_BRAND_STAT_REASON = 152000010;
     public static final int GAUNTLET_FRENZY = 152101007;
     public static final int MACHINA = 152101008;
     public static final int AEGIS_OF_LIGHT = 152100011;
@@ -167,6 +166,7 @@ public class Illium extends Job {
 
     public static final int ILLIUM_TIDE_OF_BATTLE = 150000017;
     public static final int INFILTRATE = 150001001;
+    private static final long ACADEMY_RETURN_DELAY_MS = 1500;
     public static final int BASIC_LUCENT_WINGS = 1353500;
     public static final int GARBAGE_DUMP_DEPTHS_FIELD = 940202013;
 
@@ -214,14 +214,12 @@ public class Illium extends Job {
     /**
      * The tutorial skip leaves out the Crystal Academy story (34800-34816) that leads to the 2nd job quest. From Lv. 30
      * an Illium still on his 1st job who isn't at the academy is offered the way back to the Practice Lab
-     * (scripts/quest/illium_academy_return.py), which also marks the skipped academy quests done. Only where job
-     * advancements come from quests (not with @job or automatic advancement).
+     * (scripts/quest/illium_academy_return.py), which also marks the skipped academy quests done. Not for an Illium
+     * on a job path (@job advances it).
      */
     private void offerAcademyReturn(long delayMs) {
         if (chr.getJob() != JobConstants.JobEnum.ILLIUM_1.getJobId() || chr.getLevel() < 30
                 || chr.getQuestManager().hasQuestCompleted(STATUE_REMODELING)
-                || !ServerFeatures.forCharacter(chr).on(
-                        net.swordie.ms.constants.ServerFeatures.Feature.JOB_ADVANCEMENT_BY_QUEST_ONLY)
                 || net.swordie.ms.client.character.JobPathModule.isManaged(chr)) {
             return;
         }
@@ -253,6 +251,17 @@ public class Illium extends Job {
 
     public Summon getCrystal() {
         return chr.getField().getSummons().stream().filter(s -> s.getSkillID() == DEPLOY_CRYSTAL && s.getChr() == chr).findAny().orElse(null);
+    }
+
+    /** GMS: Machina appears on the Elder Crystal, wherever the caster stands, and with the attack byte clear. */
+    void placeMachina(Summon summon) {
+        summon.setAttackActive(false);
+        Summon crystal = getCrystal();
+        if (crystal == null || crystal.getPosition() == null) {
+            return;
+        }
+        summon.setPosition(crystal.getPosition().deepCopy());
+        summon.setCurFoothold(crystal.getCurFoothold());
     }
 
     // Crystal Skills can come in with no crystal on the field (map change, probe); there is then nothing to update
@@ -541,7 +550,8 @@ public class Illium extends Job {
 
     /**
      * The arrow-key pick after Crystal Attunement (In 1164), kept in quest-ex 1544 where the client reads it back.
-     * Crystalline Spirit forms a spirit at the crystal; Crystalline Essence lets the spirits go.
+     * The pick forms no spirit (Crystalline Spirit is its own cast, Skill.wz 400021068 mpCon 500, time 65);
+     * Crystalline Essence lets the spirits go.
      */
     public void selectAttunement(int skillId) {
         if (skillId != CRYSTALLINE_SPIRIT && skillId != CRYSTALLINE_ESSENCE
@@ -558,15 +568,11 @@ public class Illium extends Job {
                     field.removeSummon(spirit);
                 }
             }
-            return;
         }
-        int slv = chr.hasSkill(CRYSTALLINE_SPIRIT) ? chr.getSkillLevel(CRYSTALLINE_SPIRIT)
-                : chr.getSkillLevel(CRYSTAL_ATTUNEMENT);
-        spawnCrystallineSpirit(slv);
     }
 
     /** A Crystalline Spirit at the crystal, at most 2 (the oldest goes); none while Wings of Glory is on */
-    private void spawnCrystallineSpirit(int slv) {
+    void spawnCrystallineSpirit(int slv) {
         Summon crystal = getCrystal();
         if (crystal == null || chr.getTemporaryStatManager().hasStat(WingsOfGlory)) {
             return;
@@ -977,43 +983,42 @@ public class Illium extends Job {
         }
     }
 
-    private void applyUmbralBrand(Mob mob) {
-        if (getUmbralBrandSkillID() == 0) {
+    /**
+     * One more Umbral Brand stack on the mob, up to the brand skill's x. GMS: n and y = the stacks, x = the DEF cut
+     * (the stack tier's value per stack), z = the brand skill, r 152000010, then the status effect of the brand skill.
+     */
+    void applyUmbralBrand(Mob mob) {
+        int brandId = getUmbralBrandSkillID();
+        SkillInfo si = SkillData.getSkillInfoById(brandId);
+        int slv = chr.getSkillLevel(brandId);
+        if (brandId == 0 || si == null || slv <= 0) {
             return;
         }
         MobTemporaryStat mts = mob.getTemporaryStat();
-        Option o = new Option();
-        SkillInfo si = SkillData.getSkillInfoById(getUmbralBrandSkillID());
-        int slv = chr.getSkillLevel(getUmbralBrandSkillID());
         int stack = 1;
         if (mts.hasCurrentMobStat(MobStat.UmbralBrand)) {
-            stack = mts.getCurrentOptionsByMobStat(MobStat.UmbralBrand).nOption;
-            if (stack < getMaxUmbralBrand()) {
-                stack++;
-            }
+            stack = Math.min(mts.getCurrentOptionsByMobStat(MobStat.UmbralBrand).nOption + 1,
+                    Math.max(1, si.getValue(x, slv)));
         }
+        Option o = new Option();
         o.nOption = stack;
-        o.rOption = 152000010; // hardcode-ok
+        o.rOption = UMBRAL_BRAND_STAT_REASON;
         o.tOption = si.getValue(time, slv);
-        o.xOption = getDEFDecreaseByUmbralStack(stack);
-        o.yOption = 0;
-        o.zOption = getUmbralBrandSkillID();
+        o.xOption = umbralBrandDefCut(si, slv, stack);
+        o.yOption = stack;
+        o.zOption = brandId;
         mts.addStatOptionsAndBroadcast(chr, MobStat.UmbralBrand, o);
-        chr.getField().broadcastPacket(MobPool.statusEffectBySkill(mob, UMBRAL_BRAND, chr.getId()));
+        chr.getField().broadcastPacket(MobPool.statusEffectBySkill(mob, brandId, chr.getId()));
     }
 
-    private int getDEFDecreaseByUmbralStack(int stack) {
-        int def = 0;
-        if (stack >= 1) {
-            def += chr.getSkillStatValue(w, getUmbralBrandSkillID());
+    // tooltip: 1 stack DEF -w%, 2-3 stacks -z%, 4-5 stacks -y%, per stack (GMS x = 4, 8, 12 at Umbral Brand III lv 10)
+    private static int umbralBrandDefCut(SkillInfo si, int slv, int stack) {
+        SkillStat tier = stack >= 4 ? y : stack >= 2 ? z : w;
+        int perStack = si.getValue(tier, slv);
+        if (perStack == 0) {
+            perStack = si.getValue(w, slv);
         }
-        if (stack >= 2) {
-            def += chr.getSkillStatValue(z, getUmbralBrandSkillID());
-        }
-        if (stack >= 4) {
-            def += chr.getSkillStatValue(y, getUmbralBrandSkillID());
-        }
-        return def;
+        return perStack * stack;
     }
 
 
@@ -1147,9 +1152,10 @@ public class Illium extends Job {
                 field.spawnSummonAndRemoveOld(summon);
                 break;
             }
-            case MACHINA: // spawn at Crystal Position
+            case MACHINA:
             case HEXA_MACHINA: {
                 summon = Summon.getSummonBy(chr, skillId, slv);
+                placeMachina(summon);
                 summon.setMoveAbility(MoveAbility.Fly);
                 summon.setAssistType(AssistType.Attack);
                 field.spawnSummonAndRemoveOld(summon);
@@ -1654,16 +1660,6 @@ public class Illium extends Job {
         return skill;
     }
 
-    private int getMaxUmbralBrand() {
-        int maxStack = 0;
-        for (int umbralSkillId : umbralSkills) {
-            if (chr.hasSkill(umbralSkillId)) {
-                maxStack = chr.getSkillStatValue(x, umbralSkillId);
-            }
-        }
-        return maxStack;
-    }
-
     private int getUmbralBrandSkillID() {
         int skillID = 0;
         for (int umbralSkillId : umbralSkills) {
@@ -1741,30 +1737,6 @@ public class Illium extends Job {
     @Override
     public void handleLevelUp() {
         super.handleLevelUp();
-        if (!net.swordie.ms.client.character.JobPathModule.classHandlesAdvancement(chr)) {
-            offerAcademyReturn(1500);
-            return; // job path chosen with @job, or a reborn character: JobPathModule advances it
-        }
-        int level = chr.getLevel();
-        if (level == 10) {
-            chr.advanceJob(JobConstants.JobEnum.ILLIUM_1.getJobId()); // + its advancement SP
-            chr.setStatAndSendPacket(Stat.inte, 65);
-            chr.setStatAndSendPacket(Stat.ap, 5);
-            chr.setStatAndSendPacket(Stat.str, 4);
-            chr.addStatAndSendPacket(Stat.mhp, 350);
-            chr.addStatAndSendPacket(Stat.mmp, 250);
-        } else if (level == 30) {
-            chr.advanceJob(JobConstants.JobEnum.ILLIUM_2.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.mhp, 350);
-            chr.addStatAndSendPacket(Stat.mmp, 250);
-        } else if (level == 60) {
-            chr.advanceJob(JobConstants.JobEnum.ILLIUM_3.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.mhp, 350);
-            chr.addStatAndSendPacket(Stat.mmp, 250);
-        } else if (level == 100) {
-            chr.advanceJob(JobConstants.JobEnum.ILLIUM_4.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.mhp, 350);
-            chr.addStatAndSendPacket(Stat.mmp, 250);
-        }
+        offerAcademyReturn(ACADEMY_RETURN_DELAY_MS);
     }
 }

@@ -12,7 +12,6 @@ import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.constants.CustomConstants;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.ItemConstants;
-import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.constants.SoulCollectionConstants;
 import net.swordie.ms.enums.InvType;
@@ -367,8 +366,8 @@ public class InventoryModule {
 
         equip.updateDecentSkills(chr, true);
 
-        if (JobConstants.isDemonAvenger(chr.getJob())) {
-            ((DemonAvenger) chr.getJobHandler()).sendHpUpdate();
+        if (chr.getJobHandler() instanceof DemonAvenger demonAvenger) {
+            demonAvenger.sendHpUpdate();
         }
 
         // check android status
@@ -421,8 +420,8 @@ public class InventoryModule {
 
         equip.updateDecentSkills(chr, false);
 
-        if (JobConstants.isDemonAvenger(chr.getJob())) {
-            ((DemonAvenger) chr.getJobHandler()).sendHpUpdate();
+        if (chr.getJobHandler() instanceof DemonAvenger demonAvenger) {
+            demonAvenger.sendHpUpdate();
         }
 
         if (ItemConstants.isAndroid(itemID) || ItemConstants.isMechanicalHeart(itemID)) {

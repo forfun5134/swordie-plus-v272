@@ -7,20 +7,25 @@ import net.swordie.ms.world.field.fieldskill.KalingSpiritParade;
 import net.swordie.ms.world.field.fieldskill.HundunDarkCloud;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.handlers.PatternHotfixHandler;
 import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.world.field.Field;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 
 /**
  * Baldrix (maplestorywiki.net, GMS): Normal, Hard; level 290, 30 minutes, 1-3 players.
  * Phase 1 Baldrix, phase 2 Magic-assimilating Baldrix, phase 3 Godslayer Baldrix, then the Concentrated Magical
- * Essence. Instead of a death count the party shares a Magic gauge: a death adds 200 (solo), 100 (2) or 70 (3) and
- * the fight fails at 1000 (PatternSystem.img bossData/baldrix failGauge). The client shows what is left of 1000 in the
- * pattern field's death count number (BOSS_PATTERN_FIELD_RESULT type 7). Sleipnir, the possessed statues, the Magic
- * Mirror and the pattern hits' incFailGauge aren't run.
+ * Essence. Instead of a death count the party shares a Magic Erosion gauge: a death adds 200 (solo), 100 (2) or 70
+ * (3) and the fight fails at 1000 (PatternSystem.img bossData/baldrix failGauge). As on GMS the client shows the
+ * erosion so far in the pattern field's death count number (BOSS_PATTERN_FIELD_RESULT type 7). Phase 1 runs the
+ * Overflowing Magic room gauges (see {@link #roomTick}). Sleipnir's and the Ancient God's rooms, the room penalties at
+ * 750 and 1000, the possessed statues, the Magic Mirror, phase 2's three gauges and phase 3's Squeezing Magic aren't
+ * run.
  */
 public class BaldrixInstanceHelper extends StagedBossHelper {
 
@@ -30,6 +35,32 @@ public class BaldrixInstanceHelper extends StagedBossHelper {
     // 000 (the strike) lands only by its facing and place
     private final MoveOrderWalk walk = new MoveOrderWalk();
     private static final long WALK_TICK_MS = 250;
+
+    // Phase 1 Overflowing Magic (PatternSystem.img bossData/baldrix/<mode>/0/gauge/1phase, globalPattern/1phase/0): a
+    // gauge per room, keyed by the room's field type (Baldrix 411, Sleipnir 412, the Ancient God 413), 0 to 1000
+    static final int[] ROOM_IDS = {411, 412, 413};
+    /** Ours fights phase 1 in Baldrix's room only. */
+    static final int PLAYER_ROOM = 0;
+    static final int ROOM_GAUGE_MAX = 1000;
+    static final long ROOM_TICK_MS = 1000;
+    static final long ROOM_START_MS = 3000;
+    private static final int ROOM_RISE = 8;
+    private static final int[] ROOM_FALL = {12, 10};
+    /** The 2-minute sweep to another room; each gauge adds the erosion of the highest line it reached. */
+    static final long SWEEP_MS = 120_000;
+    private static final int[][] SWEEP_EROSION = {{1000, 90}, {750, 70}, {500, 50}, {250, 20}};
+    /** Phase 1's PatternSystem categories: Baldrix 1041 to the Ancient God's 1053. */
+    private static final int PHASE1_CATEGORY_FIRST = 1041;
+    private static final int PHASE1_CATEGORY_LAST = 1053;
+    private static final int KEY_PER_CATEGORY = 100_000;
+    /** SkillData keys: what a hit adds to the room's gauge, and what it adds to the Magic Erosion. */
+    private static final String HIT_GAUGE_KEY = "incGauge";
+    private static final String HIT_EROSION_KEY = "incFailGauge";
+    private final int[] roomGauge = new int[ROOM_IDS.length];
+    private boolean roomsOn;
+    private boolean roomsStarted;
+    private long roomsTickFrom;
+    private long nextSweepAt;
 
     private int mode() {
         if (mode < 0) {
@@ -67,6 +98,116 @@ public class BaldrixInstanceHelper extends StagedBossHelper {
     protected void startMechanics() {
         super.startMechanics();
         every(WALK_TICK_MS, this::walkTick);
+        every(ROOM_TICK_MS, () -> roomTick(System.currentTimeMillis()));
+    }
+
+    @Override
+    protected void onStageStarted(int index) {
+        super.onStageStarted(index);
+        startRooms(index == 0, System.currentTimeMillis());
+    }
+
+    /** Phase 1's room gauges start empty (stopped in the other phases); they move from ROOM_START_MS on. */
+    synchronized void startRooms(boolean on, long now) {
+        roomsOn = on;
+        roomsStarted = false;
+        Arrays.fill(roomGauge, 0);
+        roomsTickFrom = now + ROOM_START_MS;
+        nextSweepAt = now + SWEEP_MS;
+        if (on) {
+            broadcastRooms();
+        }
+    }
+
+    /**
+     * As on GMS, once a second the room with a player loses 12 (Hard 10) and each empty room gains 8, each change
+     * shown on its own. Every 2 minutes the party is swept away: each gauge at 250 / 500 / 750 / 1000 or more adds
+     * 20 / 50 / 70 / 90 to the Magic Erosion, and the gauges empty and start again ROOM_START_MS later.
+     */
+    synchronized void roomTick(long now) {
+        if (!roomsOn || stageIndex() != 0) {
+            return;
+        }
+        if (now >= nextSweepAt) {
+            sweepRooms(now);
+            return;
+        }
+        if (now < roomsTickFrom) {
+            return;
+        }
+        roomsStarted = true;
+        for (int i = 0; i < roomGauge.length; i++) {
+            int value = i == PLAYER_ROOM ? Math.max(0, roomGauge[i] - ROOM_FALL[mode()])
+                    : Math.min(ROOM_GAUGE_MAX, roomGauge[i] + ROOM_RISE);
+            setRoomGauge(i, value);
+        }
+    }
+
+    private void sweepRooms(long now) {
+        int erosion = 0;
+        for (int i = 0; i < roomGauge.length; i++) {
+            erosion += sweepErosion(roomGauge[i]);
+            setRoomGauge(i, 0);
+        }
+        nextSweepAt = now + SWEEP_MS;
+        roomsTickFrom = now + ROOM_START_MS;
+        addSharedGauge(erosion);
+    }
+
+    /** The Magic Erosion a room gauge adds at the sweep. */
+    static int sweepErosion(int gauge) {
+        for (int[] line : SWEEP_EROSION) {
+            if (gauge >= line[0]) {
+                return line[1];
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * The client's report of a phase 1 pattern attack hitting this player (its global pattern key, and the sub attack
+     * or -1): as on GMS the attack's SkillData incGauge (a sub attack's own) is added to the gauge of the player's
+     * room, and an incFailGauge to the Magic Erosion.
+     */
+    public synchronized void onPatternAttackHit(Char chr, int patternKey, int sub) {
+        int category = patternKey / KEY_PER_CATEGORY;
+        if (!roomsOn || stageIndex() != 0 || chr.getField() != getField() || category < PHASE1_CATEGORY_FIRST
+                || category > PHASE1_CATEGORY_LAST) {
+            return;
+        }
+        PatternHotfixHandler.PatternInfo pattern = PatternHotfixHandler.pattern(patternKey);
+        if (pattern == null) {
+            return;
+        }
+        int rise = sub < 0 ? pattern.skill(HIT_GAUGE_KEY) : pattern.subSkill(sub, HIT_GAUGE_KEY);
+        if (rise > 0) {
+            setRoomGauge(PLAYER_ROOM, Math.min(ROOM_GAUGE_MAX, roomGauge[PLAYER_ROOM] + rise));
+        }
+        addSharedGauge(sub < 0 ? pattern.skill(HIT_EROSION_KEY) : 0);
+    }
+
+    synchronized int roomGauge(int room) {
+        return roomGauge[room];
+    }
+
+    private void setRoomGauge(int room, int value) {
+        if (roomGauge[room] != value) {
+            roomGauge[room] = value;
+            broadcastRooms();
+        }
+    }
+
+    private void broadcastRooms() {
+        Field field = getField();
+        if (field != null) {
+            field.broadcastPacket(roomGaugesPacket());
+        }
+    }
+
+    private synchronized OutPacket roomGaugesPacket() {
+        boolean[] occupied = new boolean[ROOM_IDS.length];
+        occupied[PLAYER_ROOM] = true;
+        return BossPatternFieldPacket.roomGauges(ROOM_IDS, roomGauge.clone(), occupied, roomsStarted);
     }
 
     private void walkTick() {
@@ -153,11 +294,15 @@ public class BaldrixInstanceHelper extends StagedBossHelper {
 
     @Override
     protected void sendGauge(Char chr, int value) {
-        chr.write(BossPatternFieldPacket.deathCount(Math.max(0, gaugeMax() - value), false));
+        sendGaugeChange(chr, value);
+        Field field = chr.getField();
+        if (roomsOn && stageIndex() == 0 && field != null && field.getId() == stages()[0].fieldId()) {
+            chr.write(roomGaugesPacket());
+        }
     }
 
     @Override
     protected void sendGaugeChange(Char chr, int value) {
-        chr.write(BossPatternFieldPacket.deathCount(Math.max(0, gaugeMax() - value), true));
+        chr.write(BossPatternFieldPacket.deathCount(Math.min(gaugeMax(), value), false));
     }
 }

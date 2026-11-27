@@ -2,7 +2,9 @@ package net.swordie.ms.client.character;
 
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.character.quest.QuietQuests;
+import net.swordie.ms.client.jobs.common.HexaSkillHandler;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.connection.packet.UserRemote;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.jwzlib.WzFile;
 import net.swordie.ms.jwzlib.WzObject;
@@ -32,8 +34,14 @@ import java.util.TreeSet;
  * Request 673 (client 0x14195bb80 / 0x14195bc10): 4 type, 4 value. Type 2 = unlock a family (the confirm window's OK,
  * after the client checked the price, town and death), type 1 = wear a skin. The window's lists only change with a new
  * CharacterData, so the changed rows go out first in Out 495 (a CharacterData of F80 alone, on the live character),
- * then 702 (4 1, 4 mode, 4 skin id: mode 0 "The %s skin has been equipped." in chat, 1 the same with the pop-up,
- * 2 the pop-up alone). Either for a skin is not known on GMS, so the order is built from the client code.
+ * then 702 (4 1, 4 mode, 4 family id, the name taken from the family list: mode 0 "The %s skin has been equipped." in
+ * chat, 1 "The %s skin has been enabled." in chat and the "You obtained the %s skin." pop-up, 2 the pop-up alone).
+ * Wearing answers mode 0, unlocking mode 1. Either for a skin is not known on GMS, so the order is built from the
+ * client code. A worn skin also re-makes the Sol Hecate spirit, which keeps the skin it was made in.
+ * <p>
+ * Other players see the skin through Out 1247 (4 char id, 4 skin id): the client starts every other player on the
+ * default skin and USER_ENTER_FIELD carries none, so it goes out after each enter of a player wearing one, and to the
+ * whole field when a player wears another (the default included).
  * <p>
  * Stored per character in a server-only record: "owned=1,3;equip=7".
  */
@@ -46,10 +54,13 @@ public final class SolHecateSkins {
     public static final long PRICE = 1_000_000_000L;
     public static final int REQUEST_EQUIP = 1;
     public static final int REQUEST_UNLOCK = 2;
-    /** SKIN_EQUIP_MESSAGE modes: the chat line alone, the chat line and the pop-up, the pop-up alone */
+    /**
+     * SKIN_EQUIP_MESSAGE modes: the "equipped" chat line alone, the "enabled" chat line and the "You obtained" pop-up,
+     * the pop-up alone
+     */
     public static final int SHOW_EQUIPPED = 0;
     public static final int SHOW_ENABLED = 1;
-    public static final int SHOW_ACTIVATED = 2;
+    public static final int SHOW_OBTAINED = 2;
     static final int TYPE_MESOS = 0;
     static final int STATE_OWNED = 0;
     static final int STATE_WORN = 1;
@@ -347,7 +358,7 @@ public final class SolHecateSkins {
                     return;
                 }
                 chr.write(WvsContext.solHecateSkinsUpdate(chr, update(before, before.withOwned(value), cat)));
-                chr.write(WvsContext.skinEquipMessage(SHOW_ENABLED, cat.baseSkin(value)));
+                chr.write(WvsContext.skinEquipMessage(SHOW_ENABLED, value));
             }
             case REQUEST_EQUIP -> {
                 State state = stateOf(chr);
@@ -356,13 +367,17 @@ public final class SolHecateSkins {
                     refuse(chr, why);
                     return;
                 }
-                if (state.equipped() != value) {
-                    State after = state.withEquipped(value);
+                boolean changed = state.equipped() != value;
+                State after = state.withEquipped(value);
+                if (changed) {
                     save(chr, after);
                     chr.write(WvsContext.solHecateSkinsUpdate(chr, update(state, after, cat)));
                 }
-                for (int mode : WEAR_MESSAGES) {
-                    chr.write(WvsContext.skinEquipMessage(mode, value));
+                chr.write(wornMessage(cat, value));
+                if (changed) {
+                    // the others first (the default too, to undo the old one), then the spirit they see is re-made
+                    field.broadcastPacket(UserRemote.solHecateSkin(chr.getId(), shownSkin(after, cat)), chr);
+                    HexaSkillHandler.refreshHecateSpirit(chr);
                 }
             }
             default -> chr.dispose();
@@ -370,10 +385,47 @@ public final class SolHecateSkins {
     }
 
     /**
-     * What wearing a skin answers: the chat line and the pop-up. The client's reader (272.1 0x141959dc0) shows the
-     * pop-up for modes 1 and 2 only, so mode 0 alone left a colour change without a confirmation box.
+     * The id SKIN_EQUIP_MESSAGE names a worn skin by: its family. The client looks the name up in the family list
+     * (272.1 0x1419591e0), so a skin id showed another family's name (Zephyr's first colour, skin 6, read as
+     * Mimica) or none at all (skin 11 and up).
      */
-    static final int[] WEAR_MESSAGES = {SHOW_EQUIPPED, SHOW_ACTIVATED};
+    static int wornMessageFamily(Catalog catalog, int skin) {
+        Skin s = catalog.skins().get(skin);
+        return s == null ? DEFAULT_SKIN : s.family();
+    }
+
+    /**
+     * The skin others see: the worn one when the client would take it (a skin of the game data whose family is owned,
+     * as the local check 0x1410a9a60 asks), else the default, 0.
+     */
+    static int shownSkin(State state, Catalog catalog) {
+        Skin worn = catalog.skins().get(state.equipped());
+        return worn != null && state.owns(worn.family()) ? worn.id() : DEFAULT_SKIN;
+    }
+
+    /**
+     * What others in the field get when this character comes into view: the worn skin, or null for the default,
+     * which the client starts every other player on.
+     */
+    public static OutPacket remoteSkinPacket(Char chr) {
+        return remoteSkinPacket(chr, catalog());
+    }
+
+    static OutPacket remoteSkinPacket(Char chr, Catalog catalog) {
+        if (chr == null || chr.getQuestManager() == null) {
+            return null;
+        }
+        int skin = shownSkin(stateOf(chr), catalog);
+        return skin == DEFAULT_SKIN ? null : UserRemote.solHecateSkin(chr.getId(), skin);
+    }
+
+    /**
+     * What wearing a skin answers: the "equipped" chat line alone. Modes 1 and 2 show the "You obtained the %s skin."
+     * pop-up, which belongs to unlocking.
+     */
+    static OutPacket wornMessage(Catalog catalog, int skin) {
+        return WvsContext.skinEquipMessage(SHOW_EQUIPPED, wornMessageFamily(catalog, skin));
+    }
 
     private static void refuse(Char chr, Refusal why) {
         switch (why) {

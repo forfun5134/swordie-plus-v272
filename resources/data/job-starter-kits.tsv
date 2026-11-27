@@ -23,7 +23,7 @@ job	items	secondaryAt30	worn	note
 512	1482000	1352900		Buccaneer: Steel Knuckler; level 30: Wrist Band; nothing put on at the GMS 1st job
 522	1492000,2330000	1352910		Corsair: Pistol, Weapons; level 30: Eagle Eye; nothing put on at the GMS 1st job
 532	1532000	1352920		Cannoneer: Novice Cannon; level 30: Pin Fire Bomb; nothing put on at the GMS 1st job
-572	1492000,1352300,2330000			Jett: Pistol, Weapons, Core Fragment; Core Fragment carried, inferred (not seen on GMS)
+572	1492000,1352300,2330000			Jett: Pistol, Weapons, Core Fragment; Core Fragment carried, inferred (unconfirmed for GMS)
 # Cygnus Knights
 1112	1402076			Dawn Warrior: Swordsman's Two-Handed Sword; nothing put on at the GMS 1st job
 1212	1382100			Blaze Wizard: Beginner Magician's Staff; nothing put on at the GMS 1st job
@@ -33,7 +33,7 @@ job	items	secondaryAt30	worn	note
 5112	1302077,1098000		1098000	Mihile: Beginner Warrior's Sword, Soul Shield of Protection; worn: (1098010)
 # Heroes
 2112	1442000	1352930		Aran: polearm; level 30: Silver Beast Mass; nothing put on at the GMS 1st job
-2217	1382100	1352940		Evan: Beginner Magician's Staff; level 30: Dragon Master's Records; nothing worn, inferred (not seen on GMS)
+2217	1382100	1352940		Evan: Beginner Magician's Staff; level 30: Dragon Master's Records; nothing worn, inferred (unconfirmed for GMS)
 2312	1522000,1352000		1522000,1352000	Mercedes: Trusty & Faithful, Magic Arrows; worn: (1522165, 1352014)
 2412	1362001,1352100		1362001,1352100	Phantom: Novice Cane, Carte Magique; worn: (1362163, 1352114)
 2512	1482000,1353109		1353109	Shade: Steel Knuckler, Blue Fox Marble (level 20); worn:
@@ -67,8 +67,8 @@ job	items	secondaryAt30	worn	note
 18112	1433001,1352880		1433001,1352880	Erel Light: level 10 Gram, Keir (its skills need the secondary); worn: Erel Light After Creation to
 # Other
 4112	1542000,1352800		1542000,1352800	Hayato: Simple Iron Sword, White Tiger Blade; worn:
-4212	1254001,1354300		1354300	Kanna: Iron Fan (Spirit Walker Fan), Talisman; worn inferred (not seen on GMS)
-11212	1252001			Beast Tamer: Beast Tamer Scepter (the client lets it wear no secondary); inferred (not seen on GMS)
-14212	1262000,1353200		1353200	Kinesis: Prototype Psy-limiter, Pawn Chess Piece; worn inferred (not seen on GMS)
+4212	1254001,1354300		1354300	Kanna: Iron Fan (Spirit Walker Fan), Talisman; worn inferred (unconfirmed for GMS)
+11212	1252001			Beast Tamer: Beast Tamer Scepter (the client lets it wear no secondary); inferred (unconfirmed for GMS)
+14212	1262000,1353200		1353200	Kinesis: Prototype Psy-limiter, Pawn Chess Piece; worn inferred (unconfirmed for GMS)
 10112	1572000,1562000		1572000,1562000	Zero: Lazuli (Alpha), Lapis (Beta); worn:
 19212	1216036,1726010		1216036,1726010	Lethe: the weapon and Quill the 1st job gives on GMS (both worn at the advancement); worn:

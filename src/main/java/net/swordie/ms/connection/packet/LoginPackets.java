@@ -13,7 +13,7 @@ public final class LoginPackets {
     private static final int MENTORING_BODY_BYTES = 14;
     private static final double ANNUAL_EVENT_RATE = 1.0;
     private static final int ANNUAL_EVENT_FLAGS = 4;
-    /** The event object GMS switches off at every login. */
+    /** The event object GMS switches off at login. */
     private static final int LOGIN_EVENT_OBJECT = 0x7A4FA;
 
     private LoginPackets() {

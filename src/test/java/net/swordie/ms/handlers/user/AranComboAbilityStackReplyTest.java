@@ -17,7 +17,7 @@ import java.util.List;
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 
 /**
- * Aran's Combo Ability asks for its stack every ~500 ms (In 1013) and GMS answers each of the 203 requests in
+ * Aran's Combo Ability asks for its stack every ~500 ms (In 1013) and GMS answers each request
  * with Out 595 (+52ms: 00 01, 1, 21100019, 0, -1), never with 594.
  */
 public class AranComboAbilityStackReplyTest {

@@ -17,6 +17,18 @@ public class BossConstants {
     public static final int NORMAL_ZAKUM_BODY = 8800002;
     public static final int HARD_ZAKUM_BODY = 8800102;
 
+    //  Balrog -------------------------------------------------------------------------------------------------------------
+    public static final int EASY_BALROG_FIELD = 105100400;
+    public static final int NORMAL_BALROG_FIELD = 105100300;
+    /** Body, left arm, right arm: their Mob.wz maxHP adds up to the HP-tag mob's, which takes their hits. */
+    public static final int[] EASY_BALROG_PARTS = {8830007, 8830008, 8830009};
+    public static final int[] NORMAL_BALROG_PARTS = {8830000, 8830001, 8830002};
+    public static final int EASY_BALROG_HP_TAG = 8830010;
+    public static final int NORMAL_BALROG_HP_TAG = 8830003;
+    /** The sealed left arm (maxHP 1, Mob.wz revive = the left arm) that holds the fight's first minutes. */
+    public static final int EASY_BALROG_SEAL = 8830013;
+    public static final int NORMAL_BALROG_SEAL = 8830006;
+
 //  Lotus --------------------------------------------------------------------------------------------------------------
 
     //      General
@@ -870,6 +882,18 @@ public class BossConstants {
             for (int p = 0; p < fields.length; p++) {
                 if (fields[p] == fieldId) {
                     return p + 1;
+                }
+            }
+        }
+        return 0;
+    }
+
+    /** @return the map of the next phase of a Will fight (phase 1 -> 2 -> 3), else 0 */
+    public static int getWillNextField(int fieldId) {
+        for (int[] fields : WILL_FIELDS) {
+            for (int p = 0; p < fields.length - 1; p++) {
+                if (fields[p] == fieldId) {
+                    return fields[p + 1];
                 }
             }
         }

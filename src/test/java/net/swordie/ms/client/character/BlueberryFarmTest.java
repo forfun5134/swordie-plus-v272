@@ -19,7 +19,7 @@ import java.util.List;
 import static org.junit.Assert.*;
 
 /**
- * The Blueberry Farm: GMS v272 patch notes ("Blueberry Farm") and a GMS v272 run (pass, entry, the Giant Blueberry, out at the entrance).
+ * The Blueberry Farm: GMS v272 patch notes ("Blueberry Farm") and GMS v272 (pass, entry, the Giant Blueberry, out at the entrance).
  */
 public class BlueberryFarmTest {
 

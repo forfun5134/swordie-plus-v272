@@ -13,7 +13,7 @@ import static org.junit.Assert.assertEquals;
 
 /**
  * 272 Epic Dungeon reward windows as the client reads them. These opcodes is not known on GMS, so the bytes follow the
- * client's decoders (client-derived, not a GMS sample).
+ * client's decoders (client-derived).
  * EPIC_DUNGEON_CLEAR_REWARD (Out 221): router 0x145f13cd0 case 0xdd -> 0x145f3d2d0 -> 0x14302f460: Decode4 key,
  * Decode8 EXP, items (Decode4 n, n x (Decode4 id, Decode4 qty)), Decode4 price 1, Decode4 price 2, then two tier
  * tables. Each is Decode4 n, then per tier: Decode4 value, two maps of Decode4 m, m x (Decode4 id, Decode4 qty)

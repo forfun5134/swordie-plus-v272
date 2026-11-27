@@ -53,4 +53,32 @@ public class TemporaryStatManagerLockTest {
         Assert.assertFalse(tsm.hasStat(IndieMHP));
         Assert.assertNotNull(WvsContext.temporaryStatSet(tsm));
     }
+
+    /** A lookup walking a stat's Indie options (no lock) while one of them runs out and another is put. */
+    @Test
+    public void indieOptionsCanBeReadWhileTheyChange() {
+        TemporaryStatManager tsm = new TemporaryStatManager(mock(Char.class));
+        Option first = new Option(10, -1, 60000);
+        first.setInMillis(true);
+        Option second = new Option(20, -2, 60000);
+        second.setInMillis(true);
+        tsm.putCharacterStatValue(IndieMHP, first, true);
+        tsm.putCharacterStatValue(IndieMHP, second, true);
+
+        int seen = 0;
+        for (Option o : tsm.getOptions(IndieMHP)) {
+            seen++;
+            if (seen == 1) {
+                tsm.removeIndieStat(IndieMHP, first);
+                Option third = new Option(30, -3, 60000);
+                third.setInMillis(true);
+                tsm.putCharacterStatValue(IndieMHP, third, true);
+            }
+        }
+
+        Assert.assertEquals("the walk saw the options as they were", 2, seen);
+        Assert.assertNull(tsm.getOptByCTSAndSkill(IndieMHP, -1));
+        Assert.assertNotNull(tsm.getOptByCTSAndSkill(IndieMHP, -2));
+        Assert.assertNotNull(tsm.getOptByCTSAndSkill(IndieMHP, -3));
+    }
 }

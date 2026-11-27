@@ -1147,10 +1147,8 @@ public class ItemHandlerModule {
             chr.dispose();
             return;
         }
-        // a Heroic-world convenience on this Interactive server
         FeatureValues settings = ServerFeatures.forCharacter(chr);
-        if (!settings.on(ServerFeatures.Feature.HEROIC_MESO_POTENTIAL_RESET)
-                || !net.swordie.ms.ServerSettings.getBoolean("enhance.heroic.mesoPotentialReset", true)) {
+        if (!settings.on(ServerFeatures.Feature.HEROIC_MESO_POTENTIAL_RESET)) {
             chr.dispose();
             return;
         }
@@ -1200,8 +1198,7 @@ public class ItemHandlerModule {
      */
     public static long potentialMesoResetCost(Equip equip, boolean bonus, FeatureValues settings) {
         if (equip == null || isFixedPotential(equip) || ItemRestrictions.refuses(equip, ItemRestrictions.Operation.ENHANCE)
-                || !settings.on(ServerFeatures.Feature.HEROIC_MESO_POTENTIAL_RESET)
-                || !net.swordie.ms.ServerSettings.getBoolean("enhance.heroic.mesoPotentialReset", true)) {
+                || !settings.on(ServerFeatures.Feature.HEROIC_MESO_POTENTIAL_RESET)) {
             return -1;
         }
         long price = mesoResetPrice(equip, bonus);

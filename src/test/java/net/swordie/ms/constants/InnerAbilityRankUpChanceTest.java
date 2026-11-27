@@ -11,9 +11,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The chance an Inner Ability reset raises the rank (resources/data/inner-ability-rank-up.tsv). In 198 GMS Honor EXP
- * resets the rank went up once in 63 resets at Epic and once in 123 at
- * Unique, and never down; Nexon's published table for the system is 100 / 2 / 1 % with Honor EXP and 30 / 10 % with
+ * The chance an Inner Ability reset raises the rank (resources/data/inner-ability-rank-up.tsv). On GMS an Honor EXP
+ * reset rarely raises the rank at Epic or
+ * Unique, and never lowers it; Nexon's published table for the system is 100 / 2 / 1 % with Honor EXP and 30 / 10 % with
  * a Miracle Circulator.
  */
 public class InnerAbilityRankUpChanceTest {

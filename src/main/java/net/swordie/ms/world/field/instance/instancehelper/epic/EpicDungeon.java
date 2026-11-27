@@ -693,12 +693,12 @@ public class EpicDungeon {
     }
 
     /**
-     * With the character's world's setting epic_dungeon_per_character off (official): why this character can't run
+     * With the character's world's setting epic_dungeon_runs official: why this character can't run
      * this dungeon this week, or null. A run already counted for this character and dungeon may go on.
      */
     static String allowanceBlock(Char chr, Dungeon d) {
         FeatureValues settings = ServerFeatures.forCharacter(chr);
-        if (unlimited(settings) || settings.on(ServerFeatures.Feature.EPIC_DUNGEON_PER_CHARACTER)) {
+        if (!official(settings)) {
             return null;
         }
         var runs = net.swordie.ms.client.character.AccountWeekly.clears(chr,
@@ -720,10 +720,15 @@ public class EpicDungeon {
     }
 
     static boolean unlimited(FeatureValues settings) {
-        return settings.on(ServerFeatures.Feature.EPIC_DUNGEON_UNLIMITED);
+        return ServerFeatures.EpicDungeonRuns.UNLIMITED.equals(settings.choice(ServerFeatures.Feature.EPIC_DUNGEON_RUNS));
     }
 
-    /** setting epic_dungeon_unlimited: a cleared run whose reward was claimed starts over from stage 1 */
+    /** @return whether the world keeps the official weekly limits (two runs per account, one per character) */
+    static boolean official(FeatureValues settings) {
+        return ServerFeatures.EpicDungeonRuns.OFFICIAL.equals(settings.choice(ServerFeatures.Feature.EPIC_DUNGEON_RUNS));
+    }
+
+    /** setting epic_dungeon_runs unlimited: a cleared run whose reward was claimed starts over from stage 1 */
     private static void restartIfUnlimited(Char chr, Dungeon d) {
         if (!unlimited(ServerFeatures.forCharacter(chr)) || !clearedThisWeek(chr, d) || hasReward(chr, d)) {
             return;
@@ -738,7 +743,7 @@ public class EpicDungeon {
 
     static void countRun(Char chr, Dungeon d) {
         FeatureValues settings = ServerFeatures.forCharacter(chr);
-        if (!unlimited(settings) && !settings.on(ServerFeatures.Feature.EPIC_DUNGEON_PER_CHARACTER)) {
+        if (official(settings)) {
             net.swordie.ms.client.character.AccountWeekly.record(chr, runKey(d), DayOfWeek.THURSDAY);
         }
     }

@@ -240,6 +240,30 @@ public enum BodyPart {
         return pos >= ZeroBase.getVal() && pos < ZeroEnd.getVal();
     }
 
+    /**
+     * Beta's cash slot over a body part, as the client pairs them (272.1 0x1406a7db0): 0 for a part Beta has no cash
+     * slot for (her look shows Alpha's cash item there).
+     */
+    public static int zeroBetaCashSlot(int part) {
+        return switch (part) {
+            case 3 -> 1500;
+            case 1 -> 1501;
+            case 2 -> 1502;
+            case 4 -> 1503;
+            case 9 -> 1504;
+            case 5 -> 1505;
+            case 8 -> 1506;
+            case 11 -> 1507;
+            case 6 -> 1508;
+            case 7 -> 1509;
+            case 12 -> 1510;
+            case 13 -> 1511;
+            case 17 -> 1512;
+            case 65 -> 1513;
+            default -> 0;
+        };
+    }
+
     public BodyPart getBetaCashBodyPart() {
         switch (this) {
             case EyeAccessory:

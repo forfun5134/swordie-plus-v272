@@ -10,8 +10,8 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 
 /**
- * Stellar Detectives (59700-59708, 59743): the quest ids its start and end scripts start and complete, and the three
- * Henesys fliers of Where's Tutu?.
+ * Stellar Detectives (59700-59708, 59737, 59741, 59743): the quest ids its start and end scripts start and complete,
+ * the three Henesys fliers of Where's Tutu?, and the two chapters Quest.wz gives no start script.
  */
 public class StellarDetectivesScriptsTest {
 
@@ -31,6 +31,7 @@ public class StellarDetectivesScriptsTest {
             + "    def startQuest(self, q): self.steps.append('start %d' % q)\n"
             + "    def completeQuest(self, q): self.steps.append('complete %d' % q)\n"
             + "    def completeQuestNoRewards(self, q): self.steps.append('record %d' % q)\n"
+            + "    def completeQuestNoCheck(self, q): self.steps.append('complete %d' % q)\n"
             + "    def warp(self, m, *args): self.steps.append('warp %d' % m)\n"
             + "    def sendSay(self, *args): return 0\n"
             + "    def sendAskYesNo(self, *args): return True\n"
@@ -94,5 +95,18 @@ public class StellarDetectivesScriptsTest {
     @Test public void canvassingAndGarbageInTheWindPlayTheirHandInScenes() {
         assertEquals(List.of("warp 867111004"), run("scripts/quest/q59706e.py", 59706, new int[]{59706}, NONE, ""));
         assertEquals(List.of("warp 867111006"), run("scripts/quest/q59708e.py", 59708, new int[]{59708}, NONE, ""));
+    }
+
+    @Test public void cuddlyCaptiveAnimalsOnlyRecordsItsCaseStep() {
+        // no start script on GMS: the client accepts and completes it, and the completion hook records the step
+        assertEquals(List.of("ex 59761 38=1"), run("scripts/quest/done_59737.py", 59737, NONE, new int[]{59737}, ""));
+    }
+
+    @Test public void aConspiracyContinuedPlaysTheEndingAfterTheAccept() {
+        // no start script on GMS either: the accept hook takes the player to the ending, which completes the quest
+        int[] ending = {59741};
+        assertEquals(List.of("warp 867111039"), run("scripts/quest/start_59741.py", 59741, ending, NONE, ""));
+        assertEquals(List.of("complete 59741", "ex 59761 42=1", "warp 240010000"),
+                run("scripts/field/enter_867111039.py", 0, ending, NONE, ""));
     }
 }

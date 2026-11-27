@@ -23,13 +23,16 @@ import java.util.List;
  */
 public class RenWishUnendingChainTest {
 
-    /** The steps with a next step, as the client's table at 0x140f450b0 lists them. */
+    /** The steps with a next step, as the client's table at 0x140f450b0 lists them, that it attacks with. */
     private static final int[] CONFIRMED_STEPS = {
             161111008, // Burrowing Earth
             161121004, // Ravenous Spirit
-            161121043, // Years Uncounted
             161141002, // HEXA Burrowing Earth
             161141003, // HEXA Ravenous Spirit
+    };
+    /** Years Uncounted is cast before it attacks; GMS confirms the cast once, never its attacks. */
+    private static final int[] CAST_STEPS = {
+            161121043, // Years Uncounted
             161141004, // HEXA Years Uncounted
     };
 
@@ -71,6 +74,24 @@ public class RenWishUnendingChainTest {
             Assert.assertEquals("packets for " + skillId, 1, sent.size());
             Assert.assertArrayEquals("packet for " + skillId,
                     WvsContext.skillChainResult(skillId, true).getData(), sent.get(0).getData());
+        }
+    }
+
+    @Test
+    public void yearsUncountedIsConfirmedOnceOnItsCastAndNotOnEachAttack() {
+        for (int skillId : CAST_STEPS) {
+            sent.clear();
+            ren.confirmChainStep(skillId);
+            Assert.assertTrue("attack packet for " + skillId, sent.isEmpty());
+            ren.confirmCastChainStep(skillId);
+            Assert.assertEquals("cast packets for " + skillId, 1, sent.size());
+            Assert.assertArrayEquals("cast packet for " + skillId,
+                    WvsContext.skillChainResult(skillId, true).getData(), sent.get(0).getData());
+        }
+        for (int skillId : CONFIRMED_STEPS) {
+            sent.clear();
+            ren.confirmCastChainStep(skillId);
+            Assert.assertTrue("cast packet for " + skillId, sent.isEmpty());
         }
     }
 

@@ -65,6 +65,8 @@ public class ItemHandler {
     private static final Logger log = LogManager.getLogger();
     /** 272 0x141944610: the preset request's wear, the one mode that carries a title. */
     private static final int NICK_PRESET_WEAR = 0;
+    /** The client's own refusal (StringPool 10190), for an item this server has no use for. */
+    static final String ITEM_CANNOT_BE_USED = "This item cannot be used.";
 
     @Handler(op = InHeader.USER_PORTAL_SCROLL_USE_REQUEST)
     public static void handleUserPortalScrollUseRequest(Client c, InPacket inPacket) {
@@ -315,7 +317,7 @@ public class ItemHandler {
                     if (ItemHandlerModule.useStateChangeCashItem(chr, itemInfo, item)) {
                         return;
                     }
-                    chr.chatMessage(Mob, String.format("Cash item %d is not implemented, notify Sjonnie pls.", itemId));
+                    chr.chatMessage(SystemNotice, ITEM_CANNOT_BE_USED);
                     log.debug(String.format("Cash item %d is not implemented, rest packet: %s.", itemId, inPacket));
                     chr.dispose();
                     return;

@@ -1,9 +1,13 @@
 package net.swordie.ms.world.field.instance.instancehelper.boss;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.connection.packet.field.BossFieldSetInfoPacket;
+import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.BossConstants;
+import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.life.mob.MobPatternDriver;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.world.field.Field;
 
@@ -30,8 +34,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * distortion opens Kai's distortion attacks (1088/1090 004-006) and blocks his normal ones for 20 s, 58 s after it
  * spawns and then every 70 s. The server spawns Chrono Energy with Kai and again at the transformation (so the next
  * distortion comes ~59 s later), and mirrors the window in TimeDistortionOn (no gauge regen, hits cost no gauge).
- * Without the blob the fallback attacks run and count as the pattern hits. FeverCount and the Sequencer outcomes
- * are not run.
+ * Without the blob the fallback attacks run and count as the pattern hits.
+ * <p>
+ * Fever count (BossFieldSetInfo.img/bossChrono, as on GMS): each Time Distortion shows the fever UI (1895) and sets
+ * FeverCount to 0; it then rises 18 every 30 ms for 20 s (50 every 100 ms for 30 s after a revive), stops on death,
+ * and a hit by one of the distortion attacks takes that pattern's share while it is below 10000. When the distortion
+ * ends (also when Kai transcends during one) every cooldown left drops by 10 s at 6000, 20 s at 8000 and 40 s at
+ * 10000. The stun at 10000 is Kai's own pattern (1088/007), which the pattern blob does not carry, so it is not run.
  */
 public class KaiInstanceHelper extends StagedBossHelper {
 
@@ -48,6 +57,21 @@ public class KaiInstanceHelper extends StagedBossHelper {
     private static final long DISTORTION_FIRST_MS = 58_000; // 1089/000 startCooltimeMS
     private static final long DISTORTION_CYCLE_MS = 70_000; // 1089/000 cooltimeMS
     private static final long DISTORTION_MS = 20_000;
+    static final int FEVER_UI = 1895;
+    static final int FEVER_MAX = 10_000;
+    // fever count tiers at the distortion's end: 10 s off the cooldowns from 6000, 20 s from 8000, 40 s at the top
+    private static final int FEVER_TIER_10S = 6000;
+    private static final int FEVER_TIER_20S = 8000;
+    private static final int[] FEVER_CUT_MS = {10_000, 20_000, 40_000};
+    private static final int KAI_PATTERNS = 1088;
+    private static final int TRANSCENDED_PATTERNS = 1090;
+    private static final String FEVER = "FeverCount";
+    // {amount, everyMs, forMs}: from the distortion's start, and after a revive inside one
+    static final int[] FEVER_RISE = {18, 30, 20_000};
+    static final int[] FEVER_RISE_REVIVED = {50, 100, 30_000};
+    // fever lost per distortion attack hit {Normal, Hard}: 1088 (Kai) / 1090 (Transcended Kai) patterns 004-006
+    private static final int[][] FEVER_LOSS_1088 = {{750, 1500}, {500, 1000}, {1000, 2000}};
+    private static final int[][] FEVER_LOSS_1090 = {{375, 750}, {750, 1500}, {500, 1000}};
 
     private volatile int mode = -1;
     private Stage[] stages;
@@ -58,6 +82,8 @@ public class KaiInstanceHelper extends StagedBossHelper {
     private final Map<Integer, Long> entered = new ConcurrentHashMap<>();
     private final Map<Integer, Long> rendSince = new ConcurrentHashMap<>();
     private final Map<Integer, Long> rendReadyAt = new ConcurrentHashMap<>();
+    // a player's running fever rise: {amount, everyMs, last step at, ends at}
+    private final Map<Integer, long[]> feverRise = new ConcurrentHashMap<>();
     private final FieldSetContext ctx = new FieldSetContext()
             .field("Phase", 1, 1, 2)
             .user("Gauge", 0, 0, 1000).user("BulletTime", 0, 0, 1).user("TimeDistortionOn", 0, 0, 1)
@@ -140,9 +166,108 @@ public class KaiInstanceHelper extends StagedBossHelper {
         if (field == null) {
             return;
         }
+        long now = System.currentTimeMillis();
         for (Char chr : new ArrayList<>(field.getChars())) {
             ctx.set(chr, "TimeDistortionOn", on ? 1 : 0);
+            if (on) {
+                ctx.set(chr, FEVER, 0);
+                chr.write(BossFieldSetInfoPacket.uiVisible(FEVER_UI, true));
+                if (chr.getHP() > 0) {
+                    startFever(chr, FEVER_RISE, now);
+                }
+            } else {
+                endFever(chr, now);
+            }
         }
+    }
+
+    void startFever(Char chr, int[] rise, long now) {
+        feverRise.put(chr.getId(), new long[]{rise[0], rise[1], now, now + rise[2]});
+        chr.write(FieldPacket.fieldSetContextUserTimedAdd(chr.getId(), FEVER, rise[0], rise[1], rise[2]));
+    }
+
+    /** Adds the steps of a player's fever rise up to now. */
+    void stepFever(Char chr, long now) {
+        long[] rise = feverRise.get(chr.getId());
+        if (rise == null) {
+            return;
+        }
+        long until = Math.min(now, rise[3]);
+        long steps = Math.max(0, (until - rise[2]) / rise[1]);
+        if (steps > 0) {
+            ctx.add(chr, FEVER, (int) Math.min(FEVER_MAX, steps * rise[0]));
+            rise[2] += steps * rise[1];
+        }
+    }
+
+    private void stopFever(Char chr, long now) {
+        stepFever(chr, now);
+        if (feverRise.remove(chr.getId()) != null) {
+            chr.write(FieldPacket.fieldSetContextUserTimedStop(chr.getId(), FEVER));
+        }
+    }
+
+    /** The distortion ended: the fever UI goes and the cooldowns drop by the fever count reached. */
+    void endFever(Char chr, long now) {
+        stopFever(chr, now);
+        chr.write(BossFieldSetInfoPacket.uiVisible(FEVER_UI, false));
+        int fever = ctx.get(chr, FEVER);
+        int cut = cooldownCutMs(fever);
+        if (cut > 0) {
+            cutCooldowns(chr, cut);
+        }
+        chr.chatMessage(feverNotice(fever));
+    }
+
+    int fever(Char chr) {
+        return ctx.get(chr, FEVER);
+    }
+
+    /** The cooldown cut a fever count buys when the distortion ends (6000 / 8000 / 10000, as on GMS). */
+    static int cooldownCutMs(int fever) {
+        if (fever >= FEVER_MAX) {
+            return FEVER_CUT_MS[2];
+        } else if (fever >= FEVER_TIER_20S) {
+            return FEVER_CUT_MS[1];
+        } else if (fever >= FEVER_TIER_10S) {
+            return FEVER_CUT_MS[0];
+        }
+        return 0;
+    }
+
+    static String feverNotice(int fever) {
+        return switch (cooldownCutMs(fever)) {
+            case 40_000 -> "Kai's Sequencer releases a ton of time energy, reducing your skill cooldowns by 40 sec.";
+            case 20_000 -> "Kai's Sequencer releases time energy, reducing your skill cooldowns by 20 sec.";
+            case 10_000 -> "Kai's Sequencer releases time energy, reducing your skill cooldowns by 10 sec.";
+            default -> "Failing to stop the time distortion allowed Kai's Sequencer to be restored.";
+        };
+    }
+
+    /** Every cooldown the player has left drops by ms (to 0 at most), each sent with its new time left as on GMS. */
+    static void cutCooldowns(Char chr, int ms) {
+        for (int skillId : new ArrayList<>(chr.getSkillCoolTimes().keySet())) {
+            if (skillId <= 0 || SkillConstants.isInternalCooltime(skillId)) {
+                continue;
+            }
+            long left = chr.getRemainingCoolTime(skillId);
+            if (left > 0) {
+                chr.addSkillCoolTime(skillId, (int) Math.max(0, left - ms));
+            }
+        }
+    }
+
+    /** The fever a hit by this pattern run takes (global id category * 100000 + mode * 1000 + id), 0 for others. */
+    static int feverLoss(int run) {
+        int category = run / 100_000;
+        int mode = run / 1000 % 100;
+        int id = run % 1000;
+        int[][] table = category == KAI_PATTERNS ? FEVER_LOSS_1088
+                : category == TRANSCENDED_PATTERNS ? FEVER_LOSS_1090 : null;
+        if (table == null || id < 4 || id > 6 || mode > 1) {
+            return 0;
+        }
+        return table[id - 4][mode];
     }
 
     private void tick() {
@@ -157,7 +282,14 @@ public class KaiInstanceHelper extends StagedBossHelper {
         setDistortion(inDistortion(now));
         for (Char chr : new ArrayList<>(field.getChars())) {
             boolean alive = chr.getHP() > 0;
+            boolean revived = alive && ctx.get(chr, "Alive") == 0;
             ctx.set(chr, "Alive", alive ? 1 : 0);
+            if (distorted) {
+                stepFever(chr, now);
+                if (revived && !feverRise.containsKey(chr.getId())) {
+                    startFever(chr, FEVER_RISE_REVIVED, now);
+                }
+            }
             Long since = rendSince.get(chr.getId());
             if (since != null) {
                 if (now - since >= REND_DRAIN_AFTER_MS && ctx.add(chr, "Gauge", -REND_DRAIN) <= 0) {
@@ -233,12 +365,23 @@ public class KaiInstanceHelper extends StagedBossHelper {
         ctx.add(chr, "Gauge", mode() == 1 ? -60 : -30);
     }
 
-    /** Most of Kai's attacks cost 30 / 60 gauge; distortion attacks cost FeverCount instead (not run). */
+    /** Most of Kai's attacks cost 30 / 60 gauge; in a distortion his attacks cost fever count instead. */
     @Override
     protected void onPatternHit(Char chr, int mobTemplateId) {
         if (ctx.get(chr, "TimeDistortionOn") == 0) {
             ctx.add(chr, "Gauge", mode() == 1 ? -60 : -30);
-            ctx.flush(getField(), false);
+        } else {
+            Mob kai = getBoss();
+            loseFever(chr, kai == null ? -1 : MobPatternDriver.lastRun(kai), System.currentTimeMillis());
+        }
+        ctx.flush(getField(), false);
+    }
+
+    /** A distortion attack hit: below 10000 the fever count loses that pattern's share. */
+    void loseFever(Char chr, int run, long now) {
+        stepFever(chr, now);
+        if (ctx.get(chr, FEVER) < FEVER_MAX) {
+            ctx.add(chr, FEVER, -feverLoss(run));
         }
     }
 
@@ -246,6 +389,7 @@ public class KaiInstanceHelper extends StagedBossHelper {
     public void onChrDeath(Char chr) {
         super.onChrDeath(chr);
         rendOff(chr);
+        stopFever(chr, System.currentTimeMillis());
         ctx.set(chr, "Alive", 0);
     }
 
@@ -259,6 +403,7 @@ public class KaiInstanceHelper extends StagedBossHelper {
             EventManager.addEvent(() -> ctx.send(chr), 1000); // after the client sets the field up
         } else if (inFight(oldField)) {
             rendOff(chr);
+            feverRise.remove(chr.getId());
         }
     }
 

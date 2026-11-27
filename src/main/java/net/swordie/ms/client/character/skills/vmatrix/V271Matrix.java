@@ -485,7 +485,7 @@ public class V271Matrix {
         encode(entries(chr), outPacket);
     }
 
-    /** The notice every GMS v272 MATRIX_UPDATE names after its flag: none */
+    /** The notice GMS v272's MATRIX_UPDATE names after its flag: none */
     private static final int NO_NOTICE = 0;
 
     /** GMS v272 sets the notice flag on every MATRIX_UPDATE, core requests and job advancements alike */

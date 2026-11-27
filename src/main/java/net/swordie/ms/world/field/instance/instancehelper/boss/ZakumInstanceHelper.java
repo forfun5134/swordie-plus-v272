@@ -33,6 +33,8 @@ public class ZakumInstanceHelper extends InstanceHelper {
     private static final String ZAKUM_SPAWNED_KEY = "ZakumSpawned";
     private static final String ALTAR_REACTOR = "boss";
     private static final String SUMMON_TEXT = "The power of this ore will summon Zakum.";
+    static final int FURY_FLAME_SUMMON = 201;
+    static final int FURY_FLAME_SUMMON_LEVEL = 162;
 
     // GMS phases (CHANGE_PHASE + MOB_ATTACK_PRIORITY, attack indices of Mob.wz info/attack): 1 arms up, 2 Arm Clap
     // (flame up), 3 arms gone (summons + Area Explosion), 4 at 20% (burrow, then Ground Slam and stalactites)
@@ -168,7 +170,7 @@ public class ZakumInstanceHelper extends InstanceHelper {
                         for (var skill : body.getSkills()) {
                             body.removeBlockedSkill(skill);
                         }
-                        body.addBlockedSkill(body.getSkillByMobSkillInfo(201, 162)); // Fire
+                        body.addBlockedSkill(body.getSkillByMobSkillInfo(FURY_FLAME_SUMMON, FURY_FLAME_SUMMON_LEVEL));
                         body.addBlockedSkill(body.getSkillByMobSkillInfo(170, 1)); // Teleport, only done via attack
                     });
             new HashSet<>(field.getMobs()).stream()
@@ -202,6 +204,16 @@ public class ZakumInstanceHelper extends InstanceHelper {
         field.broadcastPacket(WvsContext.message(MessagePacket.systemMessage(SUMMON_TEXT)));
     }
 
+    /** While the arms are up the body neither attacks nor casts, but for Fury's Flame. */
+    static void holdBody(Mob body) {
+        body.setBlockAttack(true);
+        for (var skill : body.getSkills()) {
+            body.addBlockedSkill(skill);
+        }
+        // every body's Mob.wz skill/1 is Summon 201 level 162, Fury's Flame 8800117 (the Arm Clap and its platforms)
+        body.removeBlockedSkill(body.getSkillByMobSkillInfo(FURY_FLAME_SUMMON, FURY_FLAME_SUMMON_LEVEL));
+    }
+
     private void spawnZakum(Char chr, Field field) {
         var fieldId = field.getId();
         Mob mainBody = null;
@@ -231,16 +243,7 @@ public class ZakumInstanceHelper extends InstanceHelper {
         }
 
         if (mainBody != null) {
-            mainBody.setBlockAttack(true);
-
-            for (var skill : mainBody.getSkills()) {
-                mainBody.addBlockedSkill(skill);
-            }
-
-            var templateId = mainBody.getTemplateId();
-            if (templateId == BossConstants.HARD_ZAKUM_BODY) {
-                mainBody.removeBlockedSkill(mainBody.getSkillByMobSkillInfo(201, 162)); // Fire
-            }
+            holdBody(mainBody);
         }
 
         toggleFootholdsAndArmClaps(field, false);

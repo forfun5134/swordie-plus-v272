@@ -185,7 +185,7 @@ public class Effect {
                     outPacket.encodeInt(getArg2());
                     outPacket.encodeInt(getArg3());
                     outPacket.encodeInt(getArg4());
-                } else if (skillID == BattleMage.DARK_SHOCK) {
+                } else if (BattleMage.isDarkShock(skillID)) {
                     outPacket.encodeInt(getArg2()); // slv
                     outPacket.encodeInt(getArg3()); // show effect
                     outPacket.encodePositionInt(new Position(getArg4(), getArg5())); // Origin Position -  arg4 = x, arg5 = y
@@ -1035,7 +1035,7 @@ public class Effect {
 
     /**
      * Spirit Chains' chain (GMS sends it after the attack): the four points and mob id the client's attack carried,
-     * then the skill's x as a float and an int, 40 in every GMS packet.
+     * then the skill's x as a float and an int, 40 on GMS.
      */
     public static Effect skillObjectEffect(int skillID, byte[] chain, float x, int last) {
         Effect effect = skillObjectEffect(skillID);

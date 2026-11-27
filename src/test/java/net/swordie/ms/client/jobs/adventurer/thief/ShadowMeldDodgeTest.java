@@ -25,8 +25,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * Shadow Meld as GMS runs it: a dodge, or any hit on Mirrored Target,
- * gets DODGE_SKILL_READY at most once per 5 s (18 of 18, 40 zero-damage hits), the client asks for the buff with the
- * skill id (18 of 18) and gets IndiePAD indiePad for time sec. alone (n=15 t=7000 at level 20).
+ * gets DODGE_SKILL_READY at most once per 5 s, the client asks for the buff with the
+ * skill id and gets IndiePAD indiePad for time sec. alone (n=15 t=7000 at level 20).
  */
 public class ShadowMeldDodgeTest {
 

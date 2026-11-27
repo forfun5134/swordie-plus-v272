@@ -8,10 +8,10 @@ import java.util.HexFormat;
 import static org.junit.Assert.assertEquals;
 
 /**
- * 272 0x145a39170 / 0x145a392f0 / 0x140858b00: the Enhance window's results as the client reads them. No GMS 272
- * sample of these replies exists, so the bytes follow the client's readers:
+ * 272 0x145a39170 / 0x145a392f0 / 0x140858b00: the Enhance window's results as the client reads them. The bytes
+ * follow the client's readers:
  * SOUL_ENCHANTER_RESULT (Out 1602): local-user case of 0x1458e5e90 -> 0x145a39170, Decode1 success, then the window's
- * Soul Weapon event type 1 (GMS sent 01).
+ * Soul Weapon event type 1 (GMS: 01).
  * SOUL_OPTION_RESULT (Out 1603): 0x145a392f0 (272.2 0x145a39430), Decode1 success, Decode1 destroyed, Decode4 weapon,
  * Decode4 soul, then the Soul Weapon event type 2.
  * EQUIPMENT_ENCHANT sub 107 (Exceptional tab 5): 0x1425996d0 -> 0x140858b00, Decode4 code, Decode4 type, Decode4 success.

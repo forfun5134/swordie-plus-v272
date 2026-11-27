@@ -216,6 +216,8 @@ def buy(itemId, cost):
         return
     if not HeroicRules.allowsNxPurchase(HeroicRules.type(chr), itemId):
         sm.sendSayOkay("That item is no longer available for NX.")
+    elif itemId in EXPIRY_HOURS and not sm.canHoldSeparate(itemId, n):
+        sm.sendSayOkay("Please make some space in your inventory first.")
     elif not sm.canHold(itemId, n):
         sm.sendSayOkay("Please make some space in your inventory first.")
     elif chr.getNX() < price:

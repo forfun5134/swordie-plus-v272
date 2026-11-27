@@ -176,27 +176,28 @@ public final class HeroicMonsterCollection {
     public static boolean opensManyAtOnce(int item){return item==VICTORIA_MONSTERBLOOM;}
     /** stop is null when every one was opened. */
     public record BloomRun(int opened,int added,Result stop){}
-    /** Opens up to count Monsterblooms of the slot one by one, each a whole openBloom; the first failure stops the run. */
-    public static BloomRun openBlooms(Char chr,int slot,int count){
+    /** Opens up to count Monsterblooms of the slot one by one while it still holds itemId, each a whole openBloom; the first failure stops the run. */
+    public static BloomRun openBlooms(Char chr,int slot,int itemId,int count){
         var random=ThreadLocalRandom.current();
         int before=chr.getAccount().getMonsterCollection().getMobs().size(),opened=0;Result stop=null;
         for(int i=0;i<Math.min(count,BLOOMS_AT_ONCE);i++){
-            var result=openBloom(chr,slot,random.nextInt(),TX,random::nextInt,false);
+            var result=openBloom(chr,slot,itemId,random.nextInt(),TX,random::nextInt,false);
             if(result!=Result.CLAIMED){stop=result;break;}
             opened++;
         }
         return new BloomRun(opened,chr.getAccount().getMonsterCollection().getMobs().size()-before,stop);
     }
     static Result openBloom(Char chr,int slot,int tick,EconomicTransaction tx,IntUnaryOperator random){
-        return openBloom(chr,slot,tick,tx,random,true);
+        return openBloom(chr,slot,0,tick,tx,random,true);
     }
-    private static Result openBloom(Char chr,int slot,int tick,EconomicTransaction tx,IntUnaryOperator random,boolean announce){
+    /** expectedItem 0 opens whatever bloom the slot holds. */
+    private static Result openBloom(Char chr,int slot,int expectedItem,int tick,EconomicTransaction tx,IntUnaryOperator random,boolean announce){
         if(!valid(chr))return Result.INELIGIBLE;
         CharacterMutation.LOCK.lock();
         try{
             if(CharacterMutation.isQuarantined(chr))return Result.RETRY;
             var item=chr.getConsumeInventory().getItemBySlot(slot);
-            if(item==null || !handlesBloom(chr,item.getItemId()) || item.getId()<=0 || item.getQuantity()<1 || !item.isNotInBag()
+            if(item==null || expectedItem!=0 && item.getItemId()!=expectedItem || !handlesBloom(chr,item.getItemId()) || item.getId()<=0 || item.getQuantity()<1 || !item.isNotInBag()
                     || !item.getDateExpire().isMaxTime() && item.getDateExpire().toMillis()<=ResetClock.millis())return Result.INELIGIBLE;
             var profile=HeroicMonsterblooms.get(item.getItemId());Result[] answer={Result.RETRY};int[] captured={0};boolean[] duplicate={false};
             List<HeroicItemReward> grants=new ArrayList<>();List<net.swordie.ms.client.character.quest.Quest> quests=new ArrayList<>();

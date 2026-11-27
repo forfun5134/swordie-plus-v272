@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * The client-context records GMS sends with every login, read by the client's CWvsContext handlers. {@link #write}
+ * The client-context records GMS sends at login, read by the client's CWvsContext handlers. {@link #write}
  * sends the ones of one place in GMS's login order ({@link Slot}), with the GMS tables of that place ({@link GmsLoginTables}).
  */
 public final class LoginContextPackets {

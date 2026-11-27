@@ -1,9 +1,11 @@
 package net.swordie.ms.world.field.instance.instancehelper.boss;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.connection.packet.MobPool;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.enums.ObstacleAtomCreateType;
 import net.swordie.ms.enums.ObstacleAtomEnum;
+import net.swordie.ms.life.AffectedArea;
 import net.swordie.ms.life.mob.skill.MobSkill;
 import net.swordie.ms.life.mob.skill.MobSkillID;
 import net.swordie.ms.life.mob.skill.MobSkillModule;
@@ -14,13 +16,17 @@ import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.util.Rect;
 import net.swordie.ms.util.Util;
+import net.swordie.ms.loaders.SkillData;
+import net.swordie.ms.loaders.containerclasses.MobSkillInfo;
 import net.swordie.ms.world.field.Field;
+import net.swordie.ms.world.field.Foothold;
 import net.swordie.ms.world.field.fieldskill.FieldSkillInfo;
 import net.swordie.ms.world.field.fieldskill.GloomTentacle;
 import net.swordie.ms.world.field.fieldskill.GloomTerrorFlame;
 import net.swordie.ms.util.Position;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -105,6 +111,9 @@ public class GloomInstanceHelper extends BossMechanicsHelper {
     // area force (186 lv11, the energy gathers) and the laser beam (252 lv1) go off together
     private static final long[] EYE_OPEN_MS = {26_600, 25_500};
     private static final int EYE_WARNING_SKILL = 186, EYE_WARNING_LEVEL = 11, BEAM_SKILL = 252, BEAM_LEVEL = 1;
+    // GMS, the same at every eye opening: the wind lasts 8420 ms, the beam starts 22 (x100 ms) later and lasts 7220
+    // ms, and Gloom is forced into action 2
+    static final int EYE_WIND_MS = 8420, BEAM_DELAY = 22, BEAM_MS = 7220, EYE_ACTION = 2;
     private static final int TENTACLE_NOTICE_TYPE = 250, TENTACLE_NOTICE_MS = 3000;
     private static final String TENTACLE_NOTICE =
             "Gloom is about to attack with its tentacles! If you can withstand it, the Eye of the Void will be exposed!";
@@ -186,23 +195,36 @@ public class GloomInstanceHelper extends BossMechanicsHelper {
         }
     }
 
-    /** The tentacles are gone: the warning text, then the area force and the laser beam together. */
+    /** The tentacles are gone: the area force and the laser beam, Gloom's eye action, then the warning text. */
     private void openEye(Mob boss, Field field) {
+        MobSkillInfo wind = SkillData.getMobSkillInfoByIdAndLevel(EYE_WARNING_SKILL, EYE_WARNING_LEVEL);
+        MobSkillInfo beam = SkillData.getMobSkillInfoByIdAndLevel(BEAM_SKILL, BEAM_LEVEL);
+        if (wind == null || beam == null) {
+            log.error("Gloom eye: no MobSkill data for {} lv{} or {} lv{}", EYE_WARNING_SKILL, EYE_WARNING_LEVEL,
+                    BEAM_SKILL, BEAM_LEVEL);
+        } else {
+            field.spawnAffectedArea(eyeWind(boss, wind, field.getInfo().getFootholds().values()));
+            field.spawnAffectedArea(eyeBeam(boss, beam));
+        }
+        field.broadcastPacket(MobPool.forcedAction(boss.getObjectId(), EYE_ACTION, true));
         field.broadcastPacket(WvsContext.weatherEffectNotice(EYE_NOTICE_TYPE, EYE_NOTICE, EYE_NOTICE_MS));
-        castBossSkill(boss, EYE_WARNING_SKILL, EYE_WARNING_LEVEL);
-        castBossSkill(boss, BEAM_SKILL, BEAM_LEVEL);
         // the small tentacles keep coming through the open eye, the first one this long after it (GMS)
         nextSmall = System.currentTimeMillis() + SMALL_AFTER_EYE_MS;
     }
 
-    private static void castBossSkill(Mob boss, int skillId, int level) {
-        MobSkill skill = boss.getSkillByMobSkillInfo(skillId, level);
-        if (skill == null) {
-            skill = new MobSkill();
-            skill.setSkillID(skillId);
-            skill.setLevel(level);
-        }
-        skill.applyEffect(boss, false);
+    static AffectedArea eyeWind(Mob boss, MobSkillInfo msi, Collection<Foothold> footholds) {
+        AffectedArea aa = AffectedArea.getMobAAWithoutRect(boss, (short) EYE_WARNING_SKILL, (short) EYE_WARNING_LEVEL, msi);
+        MobSkillModule.placeAreaForce(aa, boss.isLeft(), msi, boss.getPosition(), MobSkillModule.footholdSpan(footholds));
+        aa.setDuration(EYE_WIND_MS);
+        return aa;
+    }
+
+    static AffectedArea eyeBeam(Mob boss, MobSkillInfo msi) {
+        AffectedArea aa = AffectedArea.getMobAA(boss, (short) BEAM_SKILL, (short) BEAM_LEVEL, msi);
+        aa.setPosition(boss.getPosition());
+        aa.setDelay((short) BEAM_DELAY);
+        aa.setDuration(BEAM_MS);
+        return aa;
     }
 
     private void dropMeteors() {

@@ -1,5 +1,6 @@
 package net.swordie.ms.client.jobs.flora;
 
+import net.swordie.ms.mockutil.SkillOffsets;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
 import net.swordie.ms.client.character.avatar.AvatarData;
@@ -41,7 +42,7 @@ public class AdeleHexaImpaleCooldownTest {
     public void anAdeleWithHexaImpale() throws Exception {
         offsets = SkillData.class.getDeclaredField("skillOffsets");
         offsets.setAccessible(true);
-        savedOffsets = offsets.get(null);
+        savedOffsets = SkillOffsets.real();
         Map<Integer, Integer> testOffsets = new HashMap<>();
         if (savedOffsets != null) {
             testOffsets.putAll((Map<Integer, Integer>) savedOffsets);

@@ -1,4 +1,4 @@
-# Meso drops per kill of the monsters GMS was seen killing 100+ times with the killer 0-29 levels above them (and dropping items); chance is out of 10000
+# Meso drops per kill on GMS of these monsters with the killer 0-29 levels above them (and dropping items); chance is out of 10000
 mobId	level	kills	mesoDrops	chance
 3401002	36	213	173	8122
 6150000	61	119	97	8151

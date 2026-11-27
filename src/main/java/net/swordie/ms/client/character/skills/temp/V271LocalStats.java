@@ -57,7 +57,7 @@ public final class V271LocalStats {
     private static final int PAST_TIME = 1;
     /** Ids 4 and 8 carry four more ints. */
     private static final int WIDE_GROUP_INTS = 4;
-    /** The int Spirit Ward's explicit field holds in every GMS packet, whatever the shield count. */
+    /** The int Spirit Ward's explicit field holds on GMS, whatever the shield count. */
     private static final int SPIRIT_GUARD_FLAG = 1;
     /** The int GMS v272 sends in Chains of Command's explicit field. */
     private static final int CHAIN_COMMAND_FLAG = 1;
@@ -241,7 +241,7 @@ public final class V271LocalStats {
     /**
      * The set packet's flag that makes the client skip the one-time effect and stance change: on when a source skill
      * of the new stats is sent that way by GMS, for this very group of stats if GMS has it, else for the skill (an
-     * Indie stat counts by the options put since the last set). A set naming a skill GMS has no sample of goes by
+     * Indie stat counts by the options put since the last set). A set naming a skill with no GMS rule goes by
      * its stats.
      */
     public static boolean isWithoutEffect(TemporaryStatManager tsm,

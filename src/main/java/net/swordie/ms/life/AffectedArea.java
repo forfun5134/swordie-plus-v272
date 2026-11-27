@@ -37,6 +37,7 @@ import net.swordie.ms.life.mob.boss.demian.sword.DemianFlyingSwordPath;
 import net.swordie.ms.life.mob.skill.MobSkillID;
 import net.swordie.ms.life.mob.skill.MobSkillModule;
 import net.swordie.ms.life.mob.skill.MobSkillStat;
+import net.swordie.ms.life.mob.skill.MultiScaleInstallArea;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.loaders.containerclasses.MobSkillInfo;
 import net.swordie.ms.util.Position;
@@ -65,7 +66,7 @@ public class AffectedArea extends Life {
     // Crimson Queen breath damage, split between the players standing in it
     private static final int CRIMSON_QUEEN_BREATH_DAMAGE = 50000;
     private static final int CHAOS_CRIMSON_QUEEN_BREATH_DAMAGE = 80000;
-    private static final int DELAY_STEP_MS = 100;
+    public static final int DELAY_STEP_MS = 100;
     private static final Logger log = LogManager.getLogger();
 
     private Char owner;
@@ -91,8 +92,11 @@ public class AffectedArea extends Life {
     private int mobOwnerTID;
     private byte idk2;
     private List<AreaStrike> strikes = List.of();
+    private MultiScaleInstallArea.Shape multiScale;
     private int strikeHits;
     public boolean byMistEruption;
+    /** Set as the area leaves its field, before its buffs come off the characters inside; a later entry gives none. */
+    private volatile boolean left;
 
     public AffectedArea(int templateId) {
         super(templateId);
@@ -298,7 +302,8 @@ public class AffectedArea extends Life {
         return aa;
     }
 
-    public static AffectedArea getMobAA(Mob mob, short skill, short slv, MobSkillInfo msi) {
+    /** A monster's area with no rect yet: its owner, skill and level, the skill's time as its duration. */
+    public static AffectedArea getMobAAWithoutRect(Mob mob, short skill, short slv, MobSkillInfo msi) {
         AffectedArea aa = new AffectedArea(0);
 
         aa.setAaType((byte) 1); // From Mob Type
@@ -309,6 +314,11 @@ public class AffectedArea extends Life {
         aa.setMobLv(mob.getLevel());
         aa.setDuration(msi.getSkillStatIntValue(MobSkillStat.time) * 1000);
         aa.setChrLv(mob.getLevel());
+        return aa;
+    }
+
+    public static AffectedArea getMobAA(Mob mob, short skill, short slv, MobSkillInfo msi) {
+        AffectedArea aa = getMobAAWithoutRect(mob, skill, slv, msi);
         if (msi.getLt() != null) {
             aa.setRect(mob.getPosition().getRectAround(new Rect(msi.getLt(), msi.getRb())));
         } else {
@@ -441,7 +451,7 @@ public class AffectedArea extends Life {
 
     public void handleCharInside(Char chr) {
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
-        if (tsm.hasAffectedArea(this) || (chr == getOwner() && Pirate.isHexaPiratesBanner(getSkillID()))) {
+        if (left || tsm.hasAffectedArea(this) || (chr == getOwner() && Pirate.isHexaPiratesBanner(getSkillID()))) {
             return; // the HEXA banner's caster buff runs its own time, in the area or not
         }
         tsm.addAffectedArea(this);
@@ -450,6 +460,15 @@ public class AffectedArea extends Life {
         } else {
             applyPlayerAreaTo(chr, tsm);
         }
+        if (left) {
+            // the leave ran while this was added and may not have seen it
+            tsm.removeAffectedArea(this);
+        }
+    }
+
+    @Override
+    public void onFieldEnter() {
+        left = false;
     }
 
     /** A monster's area on a character who steps in: the boss breath cases, else the area's mob skill (and its other). */
@@ -480,6 +499,9 @@ public class AffectedArea extends Life {
                 var ownerMob = getOwnerMob();
                 if (mobSkill != null && ownerMob != null) {
                     var ownerSkill = ownerMob.getSkillByMobSkillInfo(mobSkill);
+                    if (ownerSkill == null) {
+                        ownerSkill = ownerMob.getAttackByDisease(getSkillID(), getSlv());
+                    }
                     if (ownerSkill != null) {
                         MobSkillModule.applyEffect(chr, ownerSkill);
                     }
@@ -617,9 +639,11 @@ public class AffectedArea extends Life {
                 if (chr == getOwner()) {
                     o1.nOption = si.getValue(indiePadR, slv);
                     o1.rOption = skillID;
+                    o1.tOption = si.getValue(time, slv);
                     tsm.putCharacterStatValue(IndiePADR, o1);
                     o2.nOption = si.getValue(indieMadR, slv);
                     o2.rOption = skillID;
+                    o2.tOption = si.getValue(time, slv);
                     tsm.putCharacterStatValue(IndieMADR, o2);
                 }
                 break;
@@ -783,12 +807,26 @@ public class AffectedArea extends Life {
         return duration;
     }
 
-    public int getHealsLeft() {
+    public synchronized int getHealsLeft() {
         return healsLeft;
     }
 
-    public void setHealsLeft(int healsLeft) {
+    public synchronized void setHealsLeft(int healsLeft) {
         this.healsLeft = healsLeft;
+    }
+
+    /** What one press on a counted area took: nothing (no heals left), a heal, or its last heal. */
+    public enum HealTake {
+        NONE, TAKEN, LAST
+    }
+
+    /** Takes one of the area's heals; only one press gets the last. */
+    public synchronized HealTake takeHeal() {
+        if (healsLeft <= 0) {
+            return HealTake.NONE;
+        }
+        healsLeft--;
+        return healsLeft == 0 ? HealTake.LAST : HealTake.TAKEN;
     }
 
     public long getExpireAtMs() {
@@ -844,12 +882,12 @@ public class AffectedArea extends Life {
             field.broadcastPacket(FieldPacket.affectedAreaCreated(this));
         } else {
             onlyChar.write(FieldPacket.affectedAreaCreated(this));
-            field.checkCharInAffectedAreas(onlyChar);
         }
     }
 
     @Override
     public void broadcastLeavePacket() {
+        left = true;
         EventManager.stopTimer(aaTimer);
         handleAARemoved(); // events to happen upon removal of AffectedArea
         Field field = getField();
@@ -868,6 +906,15 @@ public class AffectedArea extends Life {
 
     public void setStrikes(List<AreaStrike> strikes) {
         this.strikes = List.copyOf(strikes);
+    }
+
+    /** The growing and shrinking steps of a multiScaleInstallArea mob area, or null for any other area. */
+    public MultiScaleInstallArea.Shape getMultiScale() {
+        return multiScale;
+    }
+
+    public void setMultiScale(MultiScaleInstallArea.Shape multiScale) {
+        this.multiScale = multiScale;
     }
 
     /** Counts one hit of a strike; false once every strike has hit. */

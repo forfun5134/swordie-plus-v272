@@ -22,7 +22,6 @@ import net.swordie.ms.connection.packet.ActorPacket;
 import net.swordie.ms.connection.packet.Effect;
 import net.swordie.ms.connection.packet.UserPacket;
 import net.swordie.ms.constants.JobConstants;
-import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.handlers.user.ClientRecordHandler;
 import net.swordie.ms.client.character.skills.debuff.DebuffUtil;
@@ -212,7 +211,7 @@ public class Kanna extends Job implements ActorOwner {
      * as the client only asks for it after the chain effect, which is held back.
      */
     private static final long SPIRIT_CHAINS_FLIGHT_MS = 500;
-    /** The int after the chain in every GMS Spirit Chains effect. */
+    /** The int after the chain in GMS's Spirit Chains effect. */
     private static final int SPIRIT_CHAINS_EFFECT_LAST = 40;
     /** GMS's client sends the RPC about 0.5 s after the attack; a later one has no attack behind it. */
     private static final long BIND_BARRIER_WINDOW_MS = 3000;
@@ -968,7 +967,7 @@ public class Kanna extends Job implements ActorOwner {
         spiritChainsSlv = Math.max(1, slv);
     }
 
-    /** One barrier per Spirit Chains attack, where the client's chain landed; direction 0 in all 20 GMS creates. */
+    /** One barrier per Spirit Chains attack, where the client's chain landed; direction 0 on GMS. */
     SkillAreaActor spiritChainsBarrier(Position at, SkillInfo si) {
         if (si == null || System.currentTimeMillis() - spiritChainsAt > BIND_BARRIER_WINDOW_MS) {
             return null;
@@ -992,10 +991,8 @@ public class Kanna extends Job implements ActorOwner {
 
     @Override
     public void handleLevelUp() {
-        // the character's world decides, read once before the level-up changes anything
-        boolean questOnly = ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.JOB_ADVANCEMENT_BY_QUEST_ONLY);
         super.handleLevelUp();
-        boolean byQuest = questOnly && !JobPathModule.isManaged(chr);
+        boolean byQuest = !JobPathModule.isManaged(chr);
         if (byQuest && chr.getJob() < JobConstants.JobEnum.KANNA_3.getJobId()) {
             advanceByLevel(JobConstants.JobEnum.KANNA_1.getJobId(), JobConstants.JobEnum.KANNA_2.getJobId());
             return;

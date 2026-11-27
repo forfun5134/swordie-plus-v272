@@ -18,13 +18,13 @@ public class VoyageFieldPool {
 
         outPacket.encodeByte(type.getVal());
         switch (type) {
-            case VoyageStarted: // TODO
+            case VoyageStarted:
                 outPacket.encodeInt(0);
                 outPacket.encodeInt(0);
                 outPacket.encodeInt(0);
-                outPacket.encodeByte(0);
+                outPacket.encodeByte(false); // 1 = a tutorial voyage: 10 s while Bon Voyage 3 is open
                 outPacket.encodeInt(info.voyageId);
-                outPacket.encodeByte(true);
+                outPacket.encodeByte(true); // a new voyage; 0 = resumed, then elapsed time, counters and open windows
                 break;
 
             case VoyageCompleted:

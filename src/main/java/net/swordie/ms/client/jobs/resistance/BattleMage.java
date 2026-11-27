@@ -268,6 +268,11 @@ public class BattleMage extends Citizen {
         super.handleAttack(c, attackInfo);
     }
 
+    /** Dark Shock or its HEXA skill: the client sends and reads the same streak start and end for both (272 0x141222c60). */
+    public static boolean isDarkShock(int skillId) {
+        return skillId == DARK_SHOCK || skillId == HEXA_DARK_SHOCK;
+    }
+
     private void doDarkShockBonusAttack(AttackInfo attackInfo) {
         List<Integer> mobObjIdList = new ArrayList<>();
         for (MobAttackInfo mai : attackInfo.mobAttackInfo) {

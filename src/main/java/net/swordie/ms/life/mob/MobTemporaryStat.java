@@ -30,7 +30,7 @@ public class MobTemporaryStat {
 	/** v272 String.wz, nine skills: "Enemies hit by this will resist stuns for 90 seconds" (bosses and regular monsters). */
 	static final long BIND_RESIST = 90000;
 	private static final long BIND_TIME = 120000;
-	/** Barrier: Spirit Chains: GMS's bind register says 100000 ms for it (9 of 19 casts; the rest 102000-105000). */
+	/** Barrier: Spirit Chains: GMS's bind register says 100000 ms for it (at times 102000-105000). */
 	private static final long SPIRIT_CHAINS_BIND_TIME = 100000;
 	private static final int SPIRIT_CHAINS = 42121001;
 	private static final int SUPER_BIND_REGISTER_VALUE = 9;
@@ -784,7 +784,7 @@ public class MobTemporaryStat {
 			mob.getField().broadcastPacket(MobPool.timeResist(getMob().getObjectId(), option));
 		}
 		boolean followed = mobStat.isSent() && (hasCurrentMobStat(mobStat) || mobStat.isIndie())
-				&& mobStat != AddDamParty && !mobStat.isIndie() && !isMarkOfDarkness(mobStat, option);
+				&& mobStat != AddDamParty && mobStat != UmbralBrand && !mobStat.isIndie() && !isMarkOfDarkness(mobStat, option);
 		if (followed && mobStat == Freeze) {
 			mob.getField().broadcastPacket(bindRegisterPacket(chr, mobStat, option));
 			mob.getField().broadcastPacket(MobPool.freezeEffect(getMob()));

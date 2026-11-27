@@ -20,7 +20,7 @@ scene(CHASE, "Have you heard anything that might help me? Aaaaaanyyyyyythiiiiiii
 scene(MRS_MING_MING, "There was something... but not about a frog. I also heard some gossip about unusually aggressive monsters.")
 scene(CHASE, "I know about the angry monsters! I gave them the ol' wham-bam-kapow! They all had these weird jewels poking out of them.")
 scene(MRS_MING_MING, "Jewels? How bizarre.")
-scene(CHASE, "#face1#(Sniffs) But I guess my friend isn't here.... Tutu... WaAAHHHhh!")
+scene(CHASE, "#face1#(Sobs) But I guess my friend isn't here.... Tutu... WaAAHHHhh!")
 scene(MRS_MING_MING, "Oh, you poor thing. Why don't I ask around town for you?")
 scene(CHASE, "Really?! You'd do that for me? I'd be really really really grateful! I'd do anything!")
 scene(MRS_MING_MING, "Well actually, if you want to help...")

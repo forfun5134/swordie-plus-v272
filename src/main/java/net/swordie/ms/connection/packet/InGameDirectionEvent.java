@@ -14,6 +14,8 @@ import net.swordie.ms.util.Position;
 public class InGameDirectionEvent implements Encodable {
     private static final int FORCED_ACTION_NONE = -1;
     private static final int SCENE_END_VALUE = 700;
+    /** An EffectPlay z or extend NPC of this value is left out (its flag byte 0); GMS v272 sends negative z with the flag. */
+    public static final int EFFECT_PLAY_ABSENT = -2;
     private InGameDirectionEventType type;
     private int arg1, arg2, arg3, arg4, arg5, arg6;
     private String str, str2;
@@ -44,12 +46,12 @@ public class InGameDirectionEvent implements Encodable {
                 outPacket.encodeString(str); // sEffectUOL
                 outPacket.encodeInt(arg1); // tDuration (0 => take effect's duration)
                 outPacket.encodePositionInt(pos);
-                outPacket.encodeByte(arg2 >= -1);
-                if (arg2 >= -1) {
+                outPacket.encodeByte(arg2 != EFFECT_PLAY_ABSENT);
+                if (arg2 != EFFECT_PLAY_ABSENT) {
                     outPacket.encodeInt(arg2); // z
                 }
-                outPacket.encodeByte(arg3 >= -1);
-                if (arg3 >= -1) {
+                outPacket.encodeByte(arg3 != EFFECT_PLAY_ABSENT);
+                if (arg3 != EFFECT_PLAY_ABSENT) {
                     outPacket.encodeInt(arg3); // dwNpcID (for CNpcPool::GetNpcForExtend)
                     outPacket.encodeByte(arg4);
                     outPacket.encodeByte(arg5);

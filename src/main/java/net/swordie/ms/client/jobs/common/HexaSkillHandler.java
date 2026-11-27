@@ -215,16 +215,7 @@ public class HexaSkillHandler implements ICommonSkillHandler {
     private static void solHecate(Char chr, int skillId) {
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
         if (skillId == SOL_HECATE) {
-            Field field = chr.getField();
-            int slv = Math.max(1, chr.getSkillLevel(SOL_HECATE));
-            if (field != null) {
-                Summon summon = Summon.getSummonByNoCTS(chr, SOL_HECATE, slv);
-                summon.setSummonTerm(0);
-                summon.setMoveAbility(MoveAbility.Walk);
-                summon.setAssistType(AssistType.SequenceAttack);
-                summon.setFlyMob(false);
-                field.spawnSummonAndRemoveOld(summon);
-            }
+            spawnHecateSpirit(chr);
             tsm.putCharacterStatValue(CharacterTemporaryStat.Hekate, new Option(1, skillId, 0));
             tsm.putCharacterStatValue(CharacterTemporaryStat.IndieBuffIcon, new Option(1, skillId, 0), true);
             tsm.sendSetStatPacket();
@@ -234,6 +225,41 @@ public class HexaSkillHandler implements ICommonSkillHandler {
             tsm.putCharacterStatValue(CharacterTemporaryStat.HekateStyx, o);
             tsm.sendSetStatPacket();
         }
+    }
+
+    /** Puts Sol Hecate's spirit out, taking off the one already out. */
+    private static void spawnHecateSpirit(Char chr) {
+        Field field = chr.getField();
+        if (field == null) {
+            return;
+        }
+        Summon summon = Summon.getSummonByNoCTS(chr, SOL_HECATE, Math.max(1, chr.getSkillLevel(SOL_HECATE)));
+        summon.setSummonTerm(0);
+        summon.setMoveAbility(MoveAbility.Walk);
+        summon.setAssistType(AssistType.SequenceAttack);
+        summon.setFlyMob(false);
+        field.spawnSummonAndRemoveOld(summon);
+    }
+
+    /** @return the character's Sol Hecate spirit in its field, or null */
+    static Summon hecateSpirit(Char chr) {
+        Field field = chr.getField();
+        return field == null ? null : field.getSummonByChrAndSkillId(chr, SOL_HECATE);
+    }
+
+    /**
+     * A new Sol Hecate skin is worn: the spirit already out goes and a new one comes out in the new skin. The client
+     * reads the worn skin when the spirit first plays each of its moves (272.1 0x1445e9a40) and keeps it, so the
+     * spirit that was out kept the old skin for the moves it had shown and took the new one for the rest.
+     *
+     * @return whether a spirit was out
+     */
+    public static boolean refreshHecateSpirit(Char chr) {
+        if (hecateSpirit(chr) == null) {
+            return false;
+        }
+        spawnHecateSpirit(chr);
+        return true;
     }
 
     /**

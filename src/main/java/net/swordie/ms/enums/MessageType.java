@@ -53,7 +53,7 @@ public enum MessageType {
     ACHIEVEMENT_INIT(45),
     ACHIEVEMENT_COMPLETE(46), // v200.1 updated
 
-    SET_CURRENT_TIME(50), // v271 unchecked (v265 50 = v271 51 or later)
+    SET_CURRENT_TIME(50), // 272 0x145fdc6a0 case 0x32: kind byte, then string(s); without the byte the client fails (Error 38)
     NEW_SKILL_MESSAGE(54), // 272 0x145fdc6a0 case 0x36: byte count, int skill ids (the skill window marks them new)
     ;
 

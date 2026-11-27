@@ -75,7 +75,7 @@ public final class TitleActivation {
         updatePreset(chr, false);
     }
 
-    /** The preset record set to the worn title and sent as it is: GMS sends it at every login, before SET_FIELD. */
+    /** The preset record set to the worn title and sent as it is: GMS sends it at login, before SET_FIELD. */
     public static void sendPreset(Char chr) {
         updatePreset(chr, true);
     }

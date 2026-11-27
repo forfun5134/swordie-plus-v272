@@ -40,7 +40,7 @@ sm.setParam(1)
 sm.sendSay("Everybody at once!")
 sm.lockInGameUI(False, True)
 
-# GMS's login data (quest records reset, event quests started) is left out, since it would overwrite the
+# GMS's quest record setup for this scene (records reset, event quests started) is left out, since it would overwrite the
 # player's own progress. What GMS leaves out is the fight: the priests attack, and one of them carries the
 # Nefarious Pouch (quest 25852). The exit portal (portal/check_25852.py) leads back to Pantheon.
 if sm.hasQuest(25852) and not sm.hasItem(4033460):

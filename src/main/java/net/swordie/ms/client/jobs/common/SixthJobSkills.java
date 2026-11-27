@@ -42,6 +42,7 @@ public final class SixthJobSkills {
     public static final class State {
         private Object runInstance;
         private Map<Integer, Integer> usesLeft;
+        private int takenFor;
         private final Map<Integer, Long> castUntil = new HashMap<>();
 
         /** Starts a run with these uses; false when that instance's run already started. */
@@ -62,6 +63,7 @@ public final class SixthJobSkills {
 
         /** Takes one use in the current instance: true when one was left. Leaving the run ends it. */
         synchronized boolean takeUse(Object currentInstance, int skillId) {
+            takenFor = 0;
             if (usesLeft != null && runInstance != currentInstance) {
                 usesLeft = null;
                 runInstance = null;
@@ -72,7 +74,15 @@ public final class SixthJobSkills {
                 return false;
             }
             usesLeft.put(skillId, left - 1);
+            takenFor = skillId;
             return true;
+        }
+
+        /** Whether the last take was a use of this skill; the cast that took it asks once, so it is cleared. */
+        synchronized boolean tookUse(int skillId) {
+            boolean took = takenFor == skillId;
+            takenFor = 0;
+            return took;
         }
 
         synchronized void cast(int skillId, long until) {
@@ -201,5 +211,13 @@ public final class SixthJobSkills {
      */
     public static boolean useWithoutCooldown(Char chr, int skillId) {
         return chr.getSixthJobState().takeUse(chr.getInstance(), skillId);
+    }
+
+    /**
+     * The same cast asked again (the cooldown check, then the cooldown start): the use it already took counts, and a
+     * second one is taken only when the first ask never came.
+     */
+    public static boolean isFreeUse(Char chr, int skillId) {
+        return chr.getSixthJobState().tookUse(skillId) || useWithoutCooldown(chr, skillId);
     }
 }

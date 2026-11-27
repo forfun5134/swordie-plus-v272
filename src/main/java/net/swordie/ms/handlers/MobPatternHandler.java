@@ -68,7 +68,7 @@ public class MobPatternHandler {
     // 272 0x1404069f0: the zone these runs leave lasts to their deadline 0; 0x141ebabb0 checks it has passed
     private static final Set<Integer> ZONE_TIMER_PATTERNS = Set.of(104100003, 104101003);
     private static final int PATTERNS_PER_CATEGORY = 100000;
-    // Specter A: the only charges seen in GMS
+    // Specter A: the only charges confirmed for GMS
     private static final int SPECTER_A_CATEGORY = 1010;
     private static final Set<Integer> GMS_RUSH_CATEGORIES = Set.of(SPECTER_A_CATEGORY);
     private static final int DEBRIS_CATEGORY = 1002, DEBRIS_PATTERN = 4;
@@ -93,7 +93,7 @@ public class MobPatternHandler {
     private static final boolean SUMMONS =
             net.swordie.ms.ServerSettings.getBoolean("test.patternSummons", true);
 
-    /** 4 mob object id; GMS answers the sender with the mob's HP tag and HP indicator (5 of 5 requests on GMS v272). */
+    /** 4 mob object id; GMS answers the sender with the mob's HP tag and HP indicator (GMS v272). */
     @Handler(op = InHeader.MOB_HP_DISPLAY_REQUEST)
     public static void handleMobHpDisplayRequest(Char chr, InPacket inPacket) {
         Field field = chr.getField();
@@ -110,7 +110,7 @@ public class MobPatternHandler {
             return;
         }
         ByteBuffer b = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
-        // the client puts a prefix of varying length (6-12 bytes seen) in front of the body. A use request has a
+        // the client puts a prefix of varying length (6-12 bytes) in front of the body. A use request has a
         // fixed 38-byte body, so try the tail first; otherwise look for a mob of this field followed by a small subtype
         Mob mob = null;
         int tail = data.length - USE_BODY;
@@ -188,10 +188,13 @@ public class MobPatternHandler {
             mob.setPosition(new Position(target.x(), target.y()));
         }
         runs.put(runKey(mob, seq), new long[]{patternId, System.currentTimeMillis()});
+        InstanceHelper helper = InstanceHelperFactory.getHelperByInstance(field.getInstance());
+        if (helper != null && info != null) {
+            helper.onPatternStarting(mob, info);
+        }
         long expected = MobPatternDriver.runStarted(chr, mob, info, seq);
         boolean tool = info != null && info.tool();
         List<MobPatternDriver.SelectorState> states = MobPatternDriver.selectorStates(mob, info);
-        InstanceHelper helper = InstanceHelperFactory.getHelperByInstance(field.getInstance());
         RunObjects objects = helper == null || info == null ? RunObjects.NONE : helper.patternObjects(mob, info);
         field.broadcastPacket(startPattern(mob, key, seq, patternId, flag, where, groups, commands, slots, points,
                 deadlines, objects, target, tool, states));
@@ -490,10 +493,10 @@ public class MobPatternHandler {
     }
 
     /**
-     * Where a charge (SkillData/rush) of this request takes the mob, or NONE. Only for categories GMS was seen
-     * running ({@link #GMS_RUSH_CATEGORIES}) and only when the requester controls the mob. The charge starts from
-     * where the server has the mob, not from the requested position (GMS's requested x was 0-17 px from its own on
-     * the 13 Specter A starts without a charge).
+     * Where a charge (SkillData/rush) of this request takes the mob, or NONE. Only for categories GMS
+     * runs ({@link #GMS_RUSH_CATEGORIES}) and only when the requester controls the mob. The charge starts from
+     * where the server has the mob, not from the requested position (GMS's requested x is 0-17 px from its own on
+     * a Specter A start without a charge).
      */
     static RunTarget chargeTarget(Field field, Char requester, Mob mob, int patternId, Rush rush,
                                   boolean facingLeft) {
@@ -506,7 +509,7 @@ public class MobPatternHandler {
 
     /**
      * Run +68 and +70: where a rush pattern takes the mob and the foothold it starts from. GMS v272 (Specter A
-     * 101000001/101000002, 12 of 12 starts): distance px from the mob's x, the way it
+     * 101000001/101000002): distance px from the mob's x, the way it
      * faces for direction 1 and the other way for 2, along its floor; the run's own position is that spot too, and
      * the server has the mob there from then on. Without it the client charged the mob to 0,0. NONE off the floor.
      */

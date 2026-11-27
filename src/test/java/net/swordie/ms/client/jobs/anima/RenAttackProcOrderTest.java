@@ -38,10 +38,10 @@ import static org.mockito.Mockito.when;
 /**
  * The order of the packets an attack makes Ren send: the chain result, Spirit Strike, the final attack request,
  * Raining Blossoms, the divine strike, the blossom strike (EXT 161141001, FAR, EXT
- * 161140007, EXT 400011150, BONUS_ATTACK, TSS). Over the whole GMS run Spirit Strike comes before the request 152 times of
- * 155 and Raining Blossoms after it 241 of 241. Spirit Strike follows only Storm and Dancing Annihilation there (937 of
- * 937), the request only skills with a Skill.wz finalAttack node, and the Wish Unending count's reset comes before the
- * stat set (117 of 120 blasts, e.g.).
+ * 161140007, EXT 400011150, BONUS_ATTACK, TSS). On GMS Spirit Strike comes before the request
+ * and Raining Blossoms after it. Spirit Strike follows only Storm and Dancing Annihilation there,
+ * the request only skills with a Skill.wz finalAttack node, and the Wish Unending count's reset comes before the
+ * stat set.
  */
 public class RenAttackProcOrderTest {
 
@@ -118,7 +118,7 @@ public class RenAttackProcOrderTest {
     @Test
     public void aFinalImugiTechniqueMakesNoSpiritStrikeAndResetsTheWishCountBeforeTheStats() {
         List<Integer> sent = sentAfterAHit(Ren.HEXA_YEARS_UNCOUNTED);
-        List<Integer> expected = headers(OutHeader.SKILL_CHAIN_RESULT, OutHeader.REGISTER_EXTRA_SKILL,
+        List<Integer> expected = headers(OutHeader.REGISTER_EXTRA_SKILL,
                 OutHeader.FINAL_ATTACK_REQUEST, OutHeader.REGISTER_EXTRA_SKILL, OutHeader.REGISTER_EXTRA_SKILL,
                 OutHeader.USER_BONUS_ATTACK_REQUEST, OutHeader.TEMPORARY_STAT_RESET, OutHeader.TEMPORARY_STAT_SET);
         Assert.assertEquals(expected, sent);

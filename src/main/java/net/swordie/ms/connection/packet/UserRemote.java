@@ -446,6 +446,19 @@ public class UserRemote {
         return outPacket;
     }
 
+    /**
+     * The Sol Hecate skin another player wears: the client keeps it on that player and draws their Sol Hecate spirit
+     * in it. A player who just came into view counts as wearing the default (skin 0) until this comes.
+     */
+    public static OutPacket solHecateSkin(int charId, int skinId) {
+        OutPacket outPacket = new OutPacket(OutHeader.REMOTE_SOL_HECATE_SKIN);
+
+        outPacket.encodeInt(charId);
+        outPacket.encodeInt(skinId);
+
+        return outPacket;
+    }
+
     public static OutPacket skillPrepare(Char chr, KeyDownSkillInfo si) {
         OutPacket outPacket = new OutPacket(OutHeader.REMOTE_SKILL_PREPARE);
 

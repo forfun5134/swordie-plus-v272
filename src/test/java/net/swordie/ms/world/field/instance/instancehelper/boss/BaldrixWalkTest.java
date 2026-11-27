@@ -59,7 +59,7 @@ public class BaldrixWalkTest {
 
     /**
      * From a move order, the server's spot at the next pattern start (the run start's server x, MOB_REQUEST_RESULT
-     * type 14) as GMS had it: order time, mode, x, then the run start's time and server x.
+     * type 14) as GMS has it: order time, mode, x, then the run start's time and server x.
      */
     @Test
     public void theWalkFromAnOrderEndsWhereGmsHadIt() {

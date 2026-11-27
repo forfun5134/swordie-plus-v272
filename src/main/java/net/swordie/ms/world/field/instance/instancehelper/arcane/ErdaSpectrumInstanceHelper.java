@@ -116,7 +116,7 @@ public class ErdaSpectrumInstanceHelper extends ArcaneInstanceHelper {
     static final int PUCK_TIME_MS = 5000, SPECIAL_PUCK_TIME_MS = 2500;
     /**
      * The colours after the first drain tick, in GMS's order (it starts red, the gauge's 0, for one tick, then
-     * purple, blue, purple, red, ... in both runs).
+     * purple, blue, purple, red, ...).
      */
     static final CollectorColour[] COLOUR_CYCLE = {CollectorColour.Purple, CollectorColour.Blue, CollectorColour.Purple,
             CollectorColour.Red};
@@ -132,7 +132,7 @@ public class ErdaSpectrumInstanceHelper extends ArcaneInstanceHelper {
     private int phase = 1;
     private int charge;
     private int points;
-    /** false = red gate left / blue right, true = blue left / red right (GMS had one of each in two runs) */
+    /** false = red gate left / blue right, true = blue left / red right (GMS has both) */
     private final boolean gateSwap;
     private CollectorColour colour = CollectorColour.Red;
     private int cycleIndex = -1;

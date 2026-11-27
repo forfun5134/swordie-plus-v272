@@ -1478,6 +1478,17 @@ public class QuestManager {
         chr.write(WvsContext.message(MessagePacket.questRemovedMessage(q, wasCompleted)));
     }
 
+    /** Drops a quest without telling the client; false when the character does not have it. */
+    public boolean removeQuestQuietly(int questID) {
+        Quest q = getQuestById(questID);
+        if (q == null) {
+            return false;
+        }
+        q.setStatus(NotStarted);
+        takeOut(q);
+        return true;
+    }
+
     /** Takes a quest out; its row is deleted by the next save, which may already be writing it on another thread. */
     private void takeOut(Quest q) {
         synchronized (saveLock) {
@@ -1700,7 +1711,7 @@ public class QuestManager {
             addQuest(unionRankQuest);
         }
         addQuest(unionPresetQuest);
-        getChr().getUnionRaid().initialize();
+        getChr().getUnionRaid().initializeIfNew();
     }
 
     public void addQuestWithQr(Char chr, int questId, String qrValue) {

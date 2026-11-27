@@ -55,7 +55,7 @@ public class ErdaSpectrumFieldPacket {
      * whose update plays extinctMO/loss / gain.
      */
     public static final int GIMMICK_ERDA_LOSS = 31, GIMMICK_ERDA_GAIN = 33;
-    /** the key's first int: 1 in all 33 FIELD_GIMMICK_CREATE of GMS, and in the client's FIELD_GIMMICK_HIT */
+    /** the key's first int: 1 in GMS's FIELD_GIMMICK_CREATE, and in the client's FIELD_GIMMICK_HIT */
     private static final int GIMMICK_KEY_HEAD = 1;
 
     private static void gimmickKey(OutPacket out, int type, int id, int charId) {

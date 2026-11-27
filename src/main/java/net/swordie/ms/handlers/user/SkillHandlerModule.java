@@ -108,6 +108,7 @@ public class SkillHandlerModule {
         }
 
         chr.addMakingSkillProficiency(recipeID, incSkillProficiency);
+        chr.addMakingFatigue(msr.getIncFatigability());
         net.swordie.ms.client.character.achievement.MapleAchievements.onCraft(chr, recipeID, success);
         if (success) {
             var trait = SkillConstants.getIncStatByMakingSkill(reqSkillID);

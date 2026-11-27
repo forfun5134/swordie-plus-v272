@@ -35,7 +35,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The Blueberry Farm (GMS v272 patch notes, "Blueberry Farm", and a GMS v272 run): Lv. 260-300 only (a Zero needs
+ * The Blueberry Farm (GMS v272 patch notes, "Blueberry Farm", and GMS v272): Lv. 260-300 only (a Zero needs
  * the end of its story, Act 2); the pass opens the farm for 24 hours; 30 minutes inside; no EXP buff effects and no
  * Multi-Kills; Lv. 280 and above earn what a Lv. 279 character does.
  * <p>

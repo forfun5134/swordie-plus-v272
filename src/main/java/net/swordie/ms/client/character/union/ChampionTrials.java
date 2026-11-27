@@ -2,6 +2,7 @@ package net.swordie.ms.client.character.union;
 
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.connection.packet.BossUiPacket;
 import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.life.mob.Mob;
@@ -17,7 +18,8 @@ import java.util.concurrent.TimeUnit;
  * Champion Trials (quests 102241, 102187-102190): the champion clears the trial boss solo within 20 minutes, which
  * sets record 102198 clear=1 so the quest can be handed in, and then ranks up in the Legion window (1127 type 2).
  * Rank C -> B: Hard Lotus, B -> A: Hard Verus Hilla, A -> S: Hard Black Mage, S -> SS: Hard Chosen Seren,
- * SS -> SSS: Normal Kalos the Guardian (Quest.wz texts). The client's separate "Champion Mode" entry isn't used: any
+ * SS -> SSS: Normal Kalos the Guardian (Quest.wz texts). The boss window offers a champion the trial boss's Champion
+ * button (difficulty 7), enterable while that trial runs; it enters the same maps as the trial's difficulty, and any
  * solo clear by a champion with the trial running counts.
  */
 public class ChampionTrials {
@@ -30,6 +32,12 @@ public class ChampionTrials {
     private static final int LOTUS_HARD = BossConstants.LOTUS_HARD_P3;
     private static final int VERUS_HILLA_HARD = BossConstants.VERUS_HILLA_HARD;
     private static final int BLACK_MAGE_HARD = 8880519; // the level 275 set's last phase (280 is Extreme)
+
+    /** The boss window's Champion button. */
+    public static final int CHAMPION_DIFFICULTY = 7;
+    /** Boss window order (BossParty.img) and difficulty of each trial's boss, by trial rank. */
+    private static final int[][] TRIAL_BOSSES = {{13, 2}, {24, 2}, {25, 2}, {28, 2}, {30, 1}};
+    private static final String CLEARED = "1";
 
     private static final Map<Instance, Long> starts = Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -49,6 +57,52 @@ public class ChampionTrials {
         QuestManager qm = chr.getQuestManager();
         int quest = ChampionModule.TRIAL_QUESTS[rank];
         return qm.hasQuestInProgress(quest) ? rank : -1;
+    }
+
+    /** The trial whose boss the boss window shows for this boss (window order), or -1. */
+    static int trialOfBoss(int boss) {
+        for (int i = 0; i < TRIAL_BOSSES.length; i++) {
+            if (TRIAL_BOSSES[i][0] == boss) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean canEnterChampionMode(Char chr, int trial) {
+        return activeTrial(chr) == trial
+                && !CLEARED.equals(chr.getScriptManager().getQRValue(ChampionModule.TRIAL_RECORD, "clear"));
+    }
+
+    /**
+     * The Champion button of the boss window for a champion on a trial boss, or null (not a champion, or a boss
+     * without a trial): enterable while that boss's trial runs and isn't cleared yet.
+     */
+    public static BossUiPacket.Entry championEntry(Char chr, int boss, boolean practice) {
+        int trial = trialOfBoss(boss);
+        if (trial < 0 || chr.getAccount() == null || ChampionModule.getSlotOf(chr) < 0) {
+            return null;
+        }
+        return new BossUiPacket.Entry(CHAMPION_DIFFICULTY, canEnterChampionMode(chr, trial)
+                ? BossUiPacket.EntryState.ENTERABLE : BossUiPacket.EntryState.CONDITIONS_NOT_MET, practice);
+    }
+
+    /** @return the trial difficulty of the boss its Champion button enters, or -1 for any other button */
+    public static int championBaseDifficulty(int boss, int difficulty) {
+        int trial = trialOfBoss(boss);
+        return difficulty == CHAMPION_DIFFICULTY && trial >= 0 ? TRIAL_BOSSES[trial][1] : -1;
+    }
+
+    /**
+     * The difficulty an Enter of the boss window goes in at: the Champion button enters the trial's difficulty while
+     * the trial runs; otherwise the difficulty pressed (the Champion button then has no entry and is refused).
+     */
+    public static int entryDifficulty(Char chr, int boss, int difficulty) {
+        int base = championBaseDifficulty(boss, difficulty);
+        if (base < 0 || chr.getAccount() == null || !canEnterChampionMode(chr, trialOfBoss(boss))) {
+            return difficulty;
+        }
+        return base;
     }
 
     /** The trial whose boss fight holds this field, or -1 (Hard Lotus, Hard Verus Hilla, Hard Black Mage, Hard Seren, Normal Kalos). */

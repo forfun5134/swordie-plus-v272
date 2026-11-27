@@ -57,7 +57,7 @@ public final class ChangeableMobStats {
 
     /**
      * As {@link #scale}, but a level the table lacks takes the stats of the nearest level it has for the type (the
-     * monster still shows the given level). For types logged at few levels, such as the Blueberry Farm's.
+     * monster still shows the given level). For types known at few levels, such as the Blueberry Farm's.
      *
      * @return whether the type has any row
      */

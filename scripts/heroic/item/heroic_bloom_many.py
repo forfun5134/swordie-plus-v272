@@ -11,7 +11,7 @@ else:
     count = sm.sendAskNumber("How many #b#t" + str(parentID) + "##k would you like to open?\r\n"
                              "(You have #b" + str(held) + "#k. Up to " + str(most) + " at a time.)", most, 1, most)
     count = min(count, sm.getQuantityOfItem(parentID), MAX_AT_ONCE)
-    run = HeroicMonsterCollection.openBlooms(chr, bloomSlot, count)
+    run = HeroicMonsterCollection.openBlooms(chr, bloomSlot, parentID, count)
     if run.opened() == 0:
         if run.stop() is not None:
             HeroicMonsterCollection.tell(chr, run.stop())

@@ -831,6 +831,9 @@ public class Mob extends Life {
         if (controller != null && !walkedByServer) {
             controller.write(MobPool.changeController(this, false, false));
         }
+        if (!isSplit() && hidesHpTag()) {
+            field.broadcastPacket(FieldPacket.fieldEffect(FieldEffect.mobHPTagEndFieldEffect(this)));
+        }
         field.broadcastPacket(MobPool.leaveField(getObjectId(), DeathType.ANIMATION_DEATH));
         for (Char c : new ArrayList<>(field.getChars())) {
             var scm = c.getScriptManager();
@@ -1691,6 +1694,11 @@ public class Mob extends Life {
         return Util.findWithPred(getMobInfo().getAttacks(), att -> att.getSkillIdx() == attackID);
     }
 
+    /** The attack that leaves this mob skill as its disease (Mob.wz attack/N/disease and level), or null. */
+    public MobSkill getAttackByDisease(int skillId, int slv) {
+        return Util.findWithPred(getMobInfo().getAttacks(), att -> att.getDisease() == skillId && att.getLevel() == slv);
+    }
+
     @Override
     public int hashCode() {
         return java.util.Objects.hash(getTemplateId(), getObjectId());
@@ -2440,6 +2448,15 @@ public class Mob extends Life {
         getField().broadcastPacket(MobPool.mobAttackBlock(this, getBlockedAttacks()));
     }
 
+    /** Replaces the attacks (Mob.wz info/attack index) the mob's controller may not pick and sends the list once. */
+    public void setBlockedAttacks(Collection<Integer> attackIds) {
+        getBlockedAttacks().clear();
+        getBlockedAttacks().addAll(attackIds);
+        if (getField() != null) {
+            getField().broadcastPacket(MobPool.mobAttackBlock(this, getBlockedAttacks()));
+        }
+    }
+
     public void removeBlockedAttack(int attackID){
         getBlockedAttacks().remove(attackID);
         getField().broadcastPacket(MobPool.mobAttackBlock(this, getBlockedAttacks()));
@@ -2513,9 +2530,15 @@ public class Mob extends Life {
         return split;
     }
 
+    /** GMS sends no HP tag with HP for a Mob.wz info/HPgaugeHide mob, only its end tag at the death (hidesHpTag). */
     public boolean hasHpTag() {
         MobInfo mobInfo = getMobInfo();
-        return mobInfo != null && mobInfo.isBoss() && mobInfo.getHpTagColor() != 0;
+        return mobInfo != null && mobInfo.isBoss() && mobInfo.getHpTagColor() != 0 && !mobInfo.isHPgaugeHide();
+    }
+
+    public boolean hidesHpTag() {
+        MobInfo mobInfo = getMobInfo();
+        return mobInfo != null && mobInfo.isHPgaugeHide() && mobInfo.getHpTagColor() != 0;
     }
 
     public Mob getHpTagFace() {

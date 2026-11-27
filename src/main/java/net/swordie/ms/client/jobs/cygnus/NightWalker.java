@@ -648,10 +648,11 @@ public class NightWalker extends Noblesse {
         chr.getField().broadcastPacket(Summoned.summonedSkill(shadowBat, (byte) 0, 0, null));
     }
 
+    // the atom names the bat it leaves from, so the bat goes only after it
     private void doShadowBatAttack(AttackInfo attackInfo, Summon shadowBat) {
         makeShadowBatInvisible(shadowBat);
-        removeShadowBat(shadowBat);
         createBatForceAtom(attackInfo, shadowBat);
+        removeShadowBat(shadowBat);
     }
 
     private void removeShadowBat(Summon shadowBat) {
@@ -680,14 +681,20 @@ public class NightWalker extends Noblesse {
         // w sec (60); setSummonTerm takes seconds
         int batTime = chr.getSkillStatValue(w, batDataSkill());
         shadowBat.setSummonTerm(batTime > 0 ? batTime : 60);
-        // the client draws the bat from the template skill's summon node: only Bat Affinity III has one
-        // (Shadow Bat / Affinity I / II have none and the client throws on the first action it can't load)
-        if (ravenousBat()) {
-            shadowBat.setTemplateId(batDataSkill());
-        } else {
-            shadowBat.setTemplateId(chr.hasSkill(BAT_AFFINITY_III) ? BAT_AFFINITY_III : 0);
-        }
+        shadowBat.setTemplateId(batTemplate());
         chr.getField().spawnSummon(shadowBat);
+    }
+
+    /**
+     * The summon node the client draws the bat from: Bat Affinity III's for the plain Shadow Bat (Shadow Bat / Affinity
+     * I / II have none and the client throws on the first action it can't load); the Ravenous and HEXA bats draw their
+     * own and GMS sends 0 (272 0x1445e9a40 reads the template for 14000027 only).
+     */
+    int batTemplate() {
+        if (ravenousBat() || hexaBat()) {
+            return 0;
+        }
+        return chr.hasSkill(BAT_AFFINITY_III) ? BAT_AFFINITY_III : 0;
     }
 
     private void resendBatToggle() {
@@ -747,7 +754,6 @@ public class NightWalker extends Noblesse {
             return;
         }
         makeShadowBatInvisible(bat);
-        removeShadowBat(bat);
         int id = bat.getSkillID();
         int atom;
         ForceAtomEnum fae;
@@ -771,16 +777,18 @@ public class NightWalker extends Noblesse {
         }
         ForceAtomInfo fai = new ForceAtomInfo(chr.getNewForceAtomKey(), fae.getInc(), 1, 5,
                 (int) Util.getAngleOfTwoPositions(chr.getPosition(), mob.getPosition()), 500, Util.getCurrentTime(), 0, 0,
-                new Position(bat.getX() - chr.getPosition().getX(), bat.getY() - chr.getPosition().getY()));
+                new Position());
         ForceAtom fa = new ForceAtom(false, 0, chr.getId(), fae,
                 true, mob.getObjectId(), atom, fai, chr.getRectAround(new Rect(-20, -20, 20, 20)), 0, 0,
                 new Position(), 0, new Position(), 0);
+        fa.setSummonObjectId(bat.getObjectId());
         if (id == ENHANCED_BAT || id == HEXA_ENHANCED_BAT) {
             // the Ravenous ones bite their target three times and don't bounce
             fa.setMaxRecreationCount(chr.getSkillStatValue(u2, BAT_AFFINITY_II) + 1);
         }
         chr.createForceAtom(fa);
         enhancedBatSequences.put(fai.getKey(), enhancedBatsSpawned);
+        removeShadowBat(bat);
     }
 
     private void createBatForceAtom(AttackInfo attackInfo, Summon shadowBat) {
@@ -793,19 +801,39 @@ public class NightWalker extends Noblesse {
             }
             mob = Util.getRandomFromCollection(field.getMobsInRect(rect));
         }
-        boolean ravenous = ravenousBat();
-        ForceAtomEnum fae = ravenous || chr.hasSkill(BAT_AFFINITY_III) ? ForceAtomEnum.NIGHT_WALKER_BAT_4 : ForceAtomEnum.NIGHT_WALKER_BAT;
-        ForceAtomInfo fai = new ForceAtomInfo(chr.getNewForceAtomKey(), fae.getInc(), 1, 5,
-                (int) Util.getAngleOfTwoPositions(chr.getPosition(), mob.getPosition()), 500, Util.getCurrentTime(), 0, 0,
-                new Position(shadowBat.getX() - chr.getPosition().getX(), shadowBat.getY() - chr.getPosition().getY()));
-        ForceAtom fa = new ForceAtom(false, 0, chr.getId(), fae,
-                true, mob.getObjectId(), batAtomSkill(), fai, chr.getRectAround(new Rect(-20, -20, 20, 20)), 0, 0,
+        ForceAtom fa = batForceAtom(shadowBat, mob.getObjectId(),
+                (int) Util.getAngleOfTwoPositions(chr.getPosition(), mob.getPosition()), chr.getNewForceAtomKey(),
+                Util.getCurrentTime(), chr.getRectAround(new Rect(-20, -20, 20, 20)));
+        chr.createForceAtom(fa);
+    }
+
+    // Etc.wz ForceAtomInfo.img/15 startDelayMin = startDelayMax
+    private static final int BAT_FLIGHT_START_DELAY = 500;
+
+    /** A bat's flight at a monster: it starts at the bat (named by its object id), in the sprite of the bat toggle on. */
+    ForceAtom batForceAtom(Summon bat, int mobObjectId, int angle, int key, int createTime, Rect rect) {
+        ForceAtomEnum fae = batAtomType();
+        ForceAtomInfo fai = new ForceAtomInfo(key, fae.getInc(), 1, 5, angle, BAT_FLIGHT_START_DELAY, createTime, 0, 0,
+                new Position());
+        ForceAtom fa = new ForceAtom(false, 0, chr.getId(), fae, true, mobObjectId, batAtomSkill(), fai, rect, 0, 0,
                 new Position(), 0, new Position(), 0);
-        if (!ravenous) {
+        fa.setSummonObjectId(bat.getObjectId());
+        if (!ravenousBat()) {
             // Ravenous Bats hit their target and don't bounce
             fa.setMaxRecreationCount(getShadowBatRecreationCount() + 1);
         }
-        chr.createForceAtom(fa);
+        return fa;
+    }
+
+    /** Effect.wz CharacterEff forceAtom/15/atom: 1 Shadow Bat, 2 with Bat Affinity III, 4 Ravenous, 6 HEXA, 8 HEXA Ravenous */
+    ForceAtomEnum batAtomType() {
+        if (ravenousBat()) {
+            return hexaBat() ? ForceAtomEnum.NIGHT_WALKER_HEXA_RAVENOUS : ForceAtomEnum.NIGHT_WALKER_RAVENOUS;
+        }
+        if (hexaBat()) {
+            return ForceAtomEnum.NIGHT_WALKER_HEXA_BAT;
+        }
+        return chr.hasSkill(BAT_AFFINITY_III) ? ForceAtomEnum.NIGHT_WALKER_BAT_4 : ForceAtomEnum.NIGHT_WALKER_BAT;
     }
 
     private void healByShadowBat() {

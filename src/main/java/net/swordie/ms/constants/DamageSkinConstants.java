@@ -1,10 +1,12 @@
 package net.swordie.ms.constants;
 
+import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.util.Util;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -13,6 +15,13 @@ import java.util.stream.Collectors;
  * @author Asura
  */
 public class DamageSkinConstants {
+    /** Damage Skin Storage slots an account starts with. */
+    public static final int START_SLOTS = 35;
+    /** The most a Damage Skin Slot Expansion Coupon raises them to (its String.wz text: up to 96). */
+    public static final int MAX_SLOTS = 96;
+    /** The client's own text for it (StringPool 0x35bb): current and max slots. */
+    public static final String SLOTS_AT_MAX =
+            "Damage Skin Storage Slots\nhave a maximum of %d / %d slots\nand cannot be expanded.";
     private static final Map<Integer, Integer> damageSkin = new HashMap<>() {{
         // region Auto-generated Damage Skin Map
         put(2431965, 0);  // Basic Damage Skin
@@ -134,10 +143,6 @@ public class DamageSkinConstants {
         put(2438186, 28);  // Pink Bean Damage Skin
         put(2438421, 28);  // Pink Bean Damage Skin
         put(2433990, 29);  // Pig Bar Damage Skin
-        put(-1, 30);  // Hard-Hitting Damage Skin
-        put(-1, 31);  // Keyboard Warrior
-        put(-1, 32);  // Orange Mushroom Damage Skin
-        put(-1, 33);  // Snowflake Damage Skin
         put(2434248, 34);  // Rainbow Boom Damage Skin
         put(2435027, 34);  // Rainbow Boom Damage Skin
         put(2435117, 34);  // Rainbow Boom Damage Skin
@@ -185,33 +190,10 @@ public class DamageSkinConstants {
         put(2432749, 50);  // Zombie Damage Skin
         put(2434710, 51);  // MVP Special Damage Skin
         put(2438205, 51);  // MVP Special Damage Skin
-        put(-1, 52);  // Black Heaven Damage Skin
         put(2434824, 53);  // Monster Park Damage Skin
         put(2438207, 53);  // Monster Park Damage Skin
-        put(-1, 54);  // Digitized Damage Skin
-        put(-1, 55);  // Kritias Damaged Skin
-        put(-1, 56);  // Sweet Tea Cake Damage Skin
         put(2438157, 57);  // Christmas Jubilation Damage Skin
         put(2438166, 57);  // Christmas Jubilation Damage Skin
-        put(-1, 58);  // Gentle Springtime Breeze Damage Skin
-        put(-1, 59);  // Striped Damage Skin
-        put(-1, 60);  // Full of Stars Damage Skin
-        put(-1, 61);  // Yeti and Pepe Damage Skin
-        put(-1, 62);  // Slime and Mushroom Damage Skin
-        put(-1, 63);  // Rainbow Boom Damage Skin
-        put(-1, 64);  // Night Sky Damage Skin
-        put(-1, 65);  // Marshmallow Damage Skin
-        put(-1, 66);  // Teddy Damage Skin
-        put(-1, 67);  // Scorching Heat Damage Skin
-        put(-1, 68);  // USA Damage Skin
-        put(-1, 69);  // Churro Damage Skin
-        put(-1, 70);  // Singapore Night Damage Skin
-        put(-1, 71);  // Scribbler Damage Skin
-        put(-1, 72);  // Full Moon Damage Skin
-        put(-1, 73);  // Sunny Damage Skin
-        put(-1, 74);  // Jelly Bean Damage Skin
-        put(-1, 75);  // Soft Serve Damage Skin
-        put(-1, 76);  // Christmas Lights Damage Skin
         put(2438211, 77);  // Heroes Phantom Damage Skin
         put(2435043, 77);  // Heroes Phantom Damage Skin
         put(2435044, 78);  // Heroes Mercedes Damage Skin
@@ -305,9 +287,7 @@ public class DamageSkinConstants {
         put(2438247, 113);  // Purple Damage Skin
         put(2435433, 114);  // Nanopixel Damage Skin
         put(2438248, 114);  // Nanopixel Damage Skin
-        put(-1, 115);  // Invisible Damage Skin
         put(2435521, 116);  // Crystal Damage Skin
-        put(-1, 117);  // Crow Damage Skin
         put(2435523, 118);  // Chocolate Damage Skin
         put(2435524, 119);  // Spark Damage Skin
         put(2436561, 119);  // Spark Damage Skin
@@ -376,8 +356,6 @@ public class DamageSkinConstants {
         put(2436478, 152);  // Full of Hearts Damage Skin (30 Day)
         put(2436528, 152);  // Full of Hearts Damage Skin
         put(2438279, 152);  // Full of Hearts Damage Skin
-        put(-1, 153);  // Sheep Damage Skin
-        put(-1, 154);  // Remnant of the Goddess Damage Skin
         put(2436553, 155);  // Returned Legend Damage Skin
         put(2437697, 155);  // Returned Legend Damage Skin
         put(2438282, 155);  // Returned Legend Damage Skin
@@ -425,8 +403,6 @@ public class DamageSkinConstants {
         put(2438925, 176);  // Cadena Damage Skin
         put(2437238, 177);  // Black Rose Damage Skin
         put(2438303, 177);  // Black Rose Damage Skin
-        put(-1, 178);  // Masque's Puzzle Damage Skin
-        put(-1, 179);  // Chess Damage Skin
         put(2437495, 180);  // Stormcloud Damage Skin
         put(2438306, 180);  // Stormcloud Damage Skin
         put(2437496, 181);  // Drizzly Damage Skin
@@ -478,7 +454,6 @@ public class DamageSkinConstants {
         put(2438881, 206);  // Monster Damage Skin
         put(2438884, 207);  // 14th Street Damage Skin
         put(2438885, 207);  // 14th Street Damage Skin
-        put(-1, 208);  // null // TODO Hangul Version of Unit Dmg Skin (Basic Dmg Skin)
         put(2439256, 209);  // Shinsoo Damage Skin
         put(2439298, 209);  // Shinsoo Damage Skin
         put(2439264, 210);  // Foggy Damage Skin
@@ -494,7 +469,6 @@ public class DamageSkinConstants {
         put(2439395, 215);  // Labyrinth Flame Damage Skin
         put(2439407, 216);  // Living Chain Damage Skin
         put(2439408, 216);  // Living Chain Damage Skin
-        put(-1, 217);  // null // TODO Hangul Version of Unit Dmg Skin (Star Planet Dmg Skin)
         put(2439616, 218);  // Challenge Damage Skin: Season 1
         put(2439617, 218);  // Challenge Damage Skin: Season 1
         put(2439652, 219);  // Harvest Damage Skin
@@ -509,7 +483,6 @@ public class DamageSkinConstants {
         put(2439926, 224);  // Detective Yettson and Peplock Damage Skin
         put(2439927, 225);  // Pew Pew Damage Skin (Ver. 3)
         put(2439928, 225);  // Pew Pew Damage Skin (Ver. 3)
-        put(-1, 226);  // 100% Crit Rate Damage Skin
         put(2630132, 227);  // Adventure Damage Skin
         put(2630137, 227);  // Adventure Damage Skin
         put(2630010, 228);  // Dazzling Ruby Damage Skin
@@ -591,7 +564,6 @@ public class DamageSkinConstants {
         put(2631493, 269);  // Stained Glass Damage Skin
         put(2631610, 270);  // Adele Damage Skin
         put(2631611, 270);  // Adele Damage Skin
-        put(-1, 271);  // Purple Crown Damage Skin (TODO Unknown ItemID)
         put(2631797, 273);  // Wind Damage Skin
         put(2631798, 273);  // Wind Damage Skin
         put(2631814, 274);  // Cute Pink Bean Damage Skin
@@ -691,10 +663,7 @@ public class DamageSkinConstants {
         put(2434004, 1041);  // Alishan Damage Skin
         put(2434147, 1042);  // Irena's Band Damage Skin
         put(2434157, 1043);  // Damien's Band Damage Skin
-        put(-1, 1044);  // Dark Blood Damage Skin (TODO Unknown ItemID)
         put(2434375, 1045);  // Bonfire Damage Skin
-        put(-1, 1046);  // Unknown Damage Skin (TODO Unknown ItemID)
-        put(-1, 1047);  // Unknown Damage Skin (TODO Unknown ItemID)
         put(2434374, 1048);  // Autumn Festival Full Moon Damage Skin
         put(2434499, 1049);  // Autumn Festival Fireworks Damage Skin
         put(2434601, 1050);  // Invisible Damage Skin
@@ -718,10 +687,6 @@ public class DamageSkinConstants {
         put(2434817, 1068);  // Cube Damage Skin
         put(2434818, 1069);  // One Winter Night Damage Skin
         put(2435374, 1070);  // Monkey Damage Skin
-        put(-1, 1071);  // Unknown Damage Skin (TODO Unknown ItemID)
-        put(-1, 1072);  // Unknown Damage Skin (TODO Unknown ItemID)
-        put(-1, 1073);  // Unknown Damage Skin (TODO Unknown ItemID)
-        put(-1, 1074);  // Unknown Damage Skin (TODO Unknown ItemID)
         put(2435194, 1075);  // Crimson Knight Damage Skin
         put(2435195, 1076);  // Corrupted Magician Damage Skin
         put(2435193, 1077);  // Krakian Damage Skin
@@ -769,7 +734,6 @@ public class DamageSkinConstants {
         put(2436133, 1134);  // Chick Damage Skin
         put(2436134, 1135);  // null
         put(2436136, 1136);  // 'Magical' Bottle for Souls
-        put(-1, 1137);  // Unknown Damage Skin (TODO Unknown ItemID)
         put(2436227, 1140);  // Lucid Butterfly Damage Skin (30 Day)
         put(2436228, 1141);  // Lucid Butterfly Damage Skin
         put(2436229, 1142);  // Cozy Christmas Damage Skin (30 Day)
@@ -798,7 +762,6 @@ public class DamageSkinConstants {
         put(2436653, 1239);  // Reverse Damage Skin
         put(2438814, 1239);  // Reverse Damage Skin
         put(2436654, 1240);  // Reverse Damage Skin (30 Day)
-        put(2631749, 1240);  // Reverse Damage Skin
         put(2631750, 1240);  // Reverse Damage Skin
         put(2436655, 1241);  // Neon Easter Egg Damage Skin
         put(2436656, 1242);  // Neon Easter Egg Damage Skin (30 Day)
@@ -867,7 +830,6 @@ public class DamageSkinConstants {
         put(2438839, 1288);  // Ribbon Damage Skin
         put(2437489, 1289);  // Ribbon Damage Skin (30 Day)
         put(2437490, 1290);  // Acorn Damage Skin
-        put(2437491, 1291);  // Acorn Damage Skin (30 Day)
         put(2438840, 1291);  // Acorn Damage Skin
         put(2437521, 1292);  // Christmas Cane Damage Skin
         put(2437522, 1293);  // Christmas Cane Damage Skin (30 Day)
@@ -918,7 +880,6 @@ public class DamageSkinConstants {
         put(2438302, 1313);  // Cadena Damage Skin
         put(2438925, 1313);  // Cadena Damage Skin
         put(2437490, 1314);  // Acorn Damage Skin
-        put(2437491, 1314);  // Acorn Damage Skin (30 Day)
         put(2438840, 1314);  // Acorn Damage Skin
         put(2438085, 1315);  // Hong Bao Damage Skin
         put(2438848, 1315);  // Hong Bao Damage Skin
@@ -950,7 +911,6 @@ public class DamageSkinConstants {
         put(2438861, 1328);  // Garden Damage Skin
         put(2438596, 1329);  // Cake Icing Damage Skin
         put(2438862, 1329);  // Cake Icing Damage Skin
-        put(-1, 1330);  // Unknown Damage Skin (TODO Unknown ItemID)
         put(2438655, 1331);  // Golden Damage Skin
         put(2438863, 1331);  // Golden Damage Skin
         put(2438659, 1332);  // Stamp Damage Skin
@@ -966,7 +926,6 @@ public class DamageSkinConstants {
         put(2438931, 1341);  // 14th Anniversary Damage Skin
         put(2438927, 1342);  // Surfing Damage Skin
         put(2438928, 1343);  // Sweet Peach Damage Skin
-        put(-1, 1344);  // Basic Damage Skin (Pink) (TODO Unknown ItemID)
         put(2439155, 1345);  // Abrup's Snowstorm Damage Skin
         put(2439156, 1345);  // Abrup's Snowstorm Damage Skin
         put(2439157, 1345);  // Abrup's Snowstorm Damage Skin
@@ -1042,9 +1001,7 @@ public class DamageSkinConstants {
         put(2631038, 1389);  // Modern Art Damage Skin
         put(2631149, 1390);  // Sparkles Damage Skin
         put(2631150, 1390);  // Sparkles Damage Skin
-        put(2631152, 1391);  // Snow-capped Damage Skin
         put(2631153, 1391);  // Snow-capped Damage Skin
-        put(2631152, 1392);  // Snow-capped Damage Skin
         put(2631390, 1393);  // Snowy Mouse Damage Skin
         put(2631391, 1393);  // Snowy Mouse Damage Skin
         put(2631423, 1394);  // Showa Town Damage Skin
@@ -1070,7 +1027,6 @@ public class DamageSkinConstants {
         put(2631658, 1403);  // Easter Cookie Damage Skin
         put(2631752, 1404);  // Summer Seashell Damage Skin
         put(2631753, 1404);  // Summer Seashell Damage Skin
-        put(-1, 1405);  // Unknown Damage Skin (TODO Unknown ItemID)
         put(2631786, 1407);  // Maple Welcome Damage Skin
         put(2631794, 1407);  // Maple Welcome Damage Skin
         put(2631825, 1408);  // Chug Boat Damage Skin
@@ -1081,7 +1037,6 @@ public class DamageSkinConstants {
         put(2631930, 1410);  // Sticker Banner Damage Skin
         put(2631932, 1411);  // Pastel Animal Damage Skin
         put(2631933, 1411);  // Pastel Animal Damage Skin
-        put(-1, 1412);  // Unknown Damage Skin (TODO Unknown ItemID)
         put(2632009, 1413);  // Oda Damage Skin
         put(2632010, 1414);  // Sakuno Damage Skin
         put(2632011, 1415);  // Mitsuhide Damage Skin
@@ -1158,17 +1113,32 @@ public class DamageSkinConstants {
         // endregion Auto-generated Damage Skin Map
     }};
 
+    private static final Supplier<Map<Integer, Integer>> SCRIPT_ITEM_SKINS = DataTable.cached("damage-skin-items-272",
+            t -> t.rows().stream().collect(Collectors.toUnmodifiableMap(r -> r.i("item"), r -> r.i("skin"))));
+
     public static int getFirstItemIdByDmgSkinId(int dmgSkinId) {
         return damageSkin.entrySet().stream().filter(ds -> ds.getValue() == dmgSkinId).map(Map.Entry::getKey).findFirst().orElse(0);
     }
 
-    /** The damage skin of an item: Item.wz info/damageSkinID first (the v265 data), else the table above. */
+    /**
+     * The damage skin of an item: Item.wz info/damageSkinID first, then the script-only skin items of
+     * resources/data/damage-skin-items-272.tsv, else the table above.
+     */
     public static int getDamageSkinIdByItemId(int itemId) {
         var ii = itemId / 1000000 == 2 ? net.swordie.ms.loaders.ItemData.getItemInfoByID(itemId) : null;
         if (ii != null && ii.getDamageSkinId() >= 0) {
             return ii.getDamageSkinId();
         }
-        return damageSkin.getOrDefault(itemId, -1);
+        Integer scriptItemSkin = SCRIPT_ITEM_SKINS.get().get(itemId);
+        return scriptItemSkin != null ? scriptItemSkin : damageSkin.getOrDefault(itemId, -1);
+    }
+
+    private static final Supplier<Map<Integer, Integer>> PERIOD_DAYS = DataTable.cached("damage-skin-periods-272",
+            t -> t.rows().stream().collect(Collectors.toUnmodifiableMap(r -> r.i("item"), r -> r.i("days"))));
+
+    /** Days the skin an item gives lasts, as its String.wz desc says; 0 for a permanent skin. */
+    public static int periodDays(int itemId) {
+        return PERIOD_DAYS.get().getOrDefault(itemId, 0);
     }
 
     public static boolean isHandledDamageSkinItemId(int itemId) {

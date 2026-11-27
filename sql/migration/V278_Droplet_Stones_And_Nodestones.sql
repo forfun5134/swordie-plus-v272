@@ -1,5 +1,5 @@
 -- Droplet Stones (4001878, 4001889) at the table's lowest chance, 0.01%, on the ordinary monsters of the areas the Maple Guide lists them for
--- (GMS kills: none in 789 kills of monsters that had them at 2%), and Nodestone rows on the monsters of those areas that lacked one.
+-- (GMS drops none from monsters that had them at 2%), and Nodestone rows on the monsters of those areas that lacked one.
 -- Each update matches the old row and each insert checks first, so edited rows and bosses stay. Safe to run twice.
 UPDATE mob_drops SET chance = 1 WHERE mobid = 8643000 AND itemid = 4001878 AND chance = 200 AND minquant = 1 AND maxquant = 1;
 UPDATE mob_drops SET chance = 1 WHERE mobid = 8643001 AND itemid = 4001878 AND chance = 200 AND minquant = 1 AND maxquant = 1;

@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 public class ForcedMobStat {
-    /** Monsters from this level up enter without the stat block when no logged entry names their template. */
+    /** Monsters from this level up enter without the stat block when the table doesn't name their template. */
     private static final int ENTER_WITHOUT_FROM_LEVEL = 190;
     private static final int ELITE_PUSHED = 2_100_000_000;
     private static final int ELITE_SPEED = 140;
@@ -147,8 +147,8 @@ public class ForcedMobStat {
     }
 
     /**
-     * Whether every sent stat is the template's: GMS v272 ends the block with 1 then (2824 of 2824 such entries in
-     * the build on GMS) and 0 for level-scaled or changed monsters (1458, e.g. a Horntail part with 0 EXP).
+     * Whether every sent stat is the template's: GMS v272 ends the block with 1 then
+     * and 0 for level-scaled or changed monsters (e.g. a Horntail part with 0 EXP).
      */
     boolean sameStats(ForcedMobStat t) {
         return t != null && maxHP == t.maxHP && maxMP == t.maxMP && exp == t.exp && pushed == t.pushed

@@ -20,6 +20,7 @@ package net.swordie.ms.connection.netty;
 import io.netty.channel.Channel;
 import io.netty.util.AttributeKey;
 import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.Packet;
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.connection.crypto.MapleCrypto;
@@ -181,6 +182,7 @@ public class NettyClient {
             return;
         }
         msg = overridden(msg);
+        sent(msg);
         if (msg.size() > MAX_PACKET_SIZE) {
             log.error(String.format("Packet is too big! ([%s] %d size = %d)",
                     msg instanceof InPacket ? "In" : "Out", msg.getHeader(), msg.size()));
@@ -255,7 +257,9 @@ public class NettyClient {
                 .map(f -> f.getClassName().substring(f.getClassName().lastIndexOf('.') + 1) + "." + f.getMethodName())
                 .collect(java.util.stream.Collectors.joining(" < ")));
         if (loggedUnverifiedSenders.add(sender)) {
-            log.warn("Dropped a packet with an unverified opcode, sent from {}", sender);
+            String name = msg instanceof OutPacket op ? op.getHeaderName() : null;
+            log.warn("Dropped a packet with an unverified opcode ({}, {} bytes), sent from {}",
+                    name == null ? "unnamed" : name, msg.getLength(), sender);
         }
         return true;
     }
@@ -423,12 +427,16 @@ public class NettyClient {
         return unhandledByFieldTest.toString();
     }
 
+    protected void sent(Packet msg) {
+    }
+
     public void write(List<Packet> messages) {
         for (var msg : messages) {
             if (isUnverifiedHeader(msg) || isHeldByFieldTest(msg)) {
                 continue;
             }
             msg = overridden(msg);
+            sent(msg);
             if (msg.size() > MAX_PACKET_SIZE) {
                 log.error(String.format("Packet is too big! ([%s] %d size = %d)",
                         msg instanceof InPacket ? "In" : "Out", msg.getHeader(), msg.size()));

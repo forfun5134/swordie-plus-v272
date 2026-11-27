@@ -5,9 +5,11 @@ import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.db.TrackedObject;
 import net.swordie.ms.constants.DamageSkinConstants;
 import net.swordie.ms.loaders.StringData;
+import net.swordie.ms.util.FileTime;
 
 import javax.persistence.*;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Created on 4/5/2018.
@@ -27,6 +29,7 @@ public class DamageSkinSaveData extends TrackedObject {
     private int itemID;
     private boolean notSave;
     private String description;
+    private FileTime dateExpire;
 
     public DamageSkinSaveData(boolean init) {
         if (init) {
@@ -101,14 +104,37 @@ public class DamageSkinSaveData extends TrackedObject {
         this.description = description;
     }
 
+    /** When the skin runs out, null for a permanent skin. */
+    public FileTime getDateExpire() {
+        return dateExpire;
+    }
+
+    public void setDateExpire(FileTime dateExpire) {
+        this.dateExpire = dateExpire;
+    }
+
+    public boolean isExpiredAt(long nowMillis) {
+        return dateExpire != null && !dateExpire.isMaxTime() && dateExpire.toMillis() <= nowMillis;
+    }
+
     @Override
     public int getTransactionalHash() {
-        return Objects.hash(damageSkinID, itemID, notSave, description);
+        return Objects.hash(damageSkinID, itemID, notSave, description, dateExpire == null ? 0 : dateExpire.toMillis());
     }
 
     public static DamageSkinSaveData getByItemID(int itemID) {
         return new DamageSkinSaveData(DamageSkinConstants.getDamageSkinIdByItemId(itemID), itemID, false,
                 StringData.getItemStringById(itemID));
+    }
+
+    /** The skin an item gives when used: a "(30 Days)" item's skin runs out that long after now. */
+    public static DamageSkinSaveData usedFromItem(int itemID, long nowMillis) {
+        DamageSkinSaveData skin = getByItemID(itemID);
+        int days = DamageSkinConstants.periodDays(itemID);
+        if (days > 0) {
+            skin.setDateExpire(FileTime.fromEpochMillis(nowMillis + TimeUnit.DAYS.toMillis(days)));
+        }
+        return skin;
     }
 
 }

@@ -2,6 +2,7 @@ package net.swordie.ms.handlers.user;
 
 import com.google.common.primitives.Ints;
 import net.swordie.ms.client.Client;
+import net.swordie.ms.client.jobs.anima.Ren;
 import net.swordie.ms.client.jobs.flora.Adele;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.JobPathModule;
@@ -446,7 +447,7 @@ public class JobSkillHandler {
         return party != null && party.getPartyMemberByID(chr.getId()) != null;
     }
 
-    /** Decent Holy Fountain's heal in HP: x percent of the max HP, rounded down (GMS: 1597 of 31956 at x 5). */
+    /** Decent Holy Fountain's heal in HP: x percent of the max HP, rounded down (as GMS). */
     public static int decentHolyFountainHeal(int maxHP, int percent) {
         return (int) ((long) maxHP * percent / 100);
     }
@@ -457,17 +458,20 @@ public class JobSkillHandler {
      * removal and the Vestige, then the SkillAffected effect.
      */
     public static void useDecentHolyFountain(Char chr, AffectedArea aa) {
-        if (aa.getHealsLeft() <= 0 || !mayUseDecentHolyFountain(chr, aa)) {
+        if (!mayUseDecentHolyFountain(chr, aa)) {
             return;
         }
         SkillInfo si = SkillData.getSkillInfoById(aa.getSkillID());
         if (si == null) {
             return;
         }
+        AffectedArea.HealTake take = aa.takeHeal();
+        if (take == AffectedArea.HealTake.NONE) {
+            return;
+        }
         int slv = aa.getSlv();
         chr.heal(decentHolyFountainHeal(chr.getMaxHP(), si.getValue(SkillStat.x, slv)));
-        aa.setHealsLeft(aa.getHealsLeft() - 1);
-        if (aa.getHealsLeft() == 0) {
+        if (take == AffectedArea.HealTake.LAST) {
             Field field = aa.getField();
             int left = (int) Math.max(0, aa.getExpireAtMs() - System.currentTimeMillis());
             field.removeLife(aa.getObjectId(), false);
@@ -490,8 +494,8 @@ public class JobSkillHandler {
 
     @Handler(op = InHeader.REQUEST_SET_HP_BASE_DAMAGE)
     public static void handleRequestSetHpBaseDamage(Char chr, InPacket inPacket) {
-        if (JobConstants.isDemonAvenger(chr.getJob())) {
-            ((DemonAvenger) chr.getJobHandler()).sendHpUpdate();
+        if (chr.getJobHandler() instanceof DemonAvenger demonAvenger) {
+            demonAvenger.sendHpUpdate();
         }
     }
 
@@ -730,6 +734,10 @@ public class JobSkillHandler {
             return;
         }
         inPacket.decodeInt(); // mob object id
+        if (skillId == Job.EMPIRICAL_KNOWLEDGE) {
+            chr.write(UserLocal.clearMobAdvMarks(skillId));
+            return;
+        }
         if (skillId != net.swordie.ms.client.jobs.resistance.WildHunter.PREDATORS_POUNCE
                 && skillId != net.swordie.ms.client.jobs.resistance.demon.Lethe.PROSCRIBE) {
             return;
@@ -879,6 +887,14 @@ public class JobSkillHandler {
         int skillId = inPacket.decodeInt();
         if (chr.getJobHandler() instanceof Illium illium) {
             illium.selectAttunement(skillId);
+        }
+    }
+
+    @Handler(op = InHeader.UNITY_SELECT_REQUEST)
+    public static void handleUnitySelectRequest(Char chr, InPacket inPacket) {
+        int skillId = inPacket.decodeInt();
+        if (chr.getJobHandler() instanceof Ren ren) {
+            ren.selectUnity(skillId);
         }
     }
 
@@ -1183,6 +1199,40 @@ public class JobSkillHandler {
         }
     }
 
+    /**
+     * Modal Shift's popup pick (Xenon): the client shows and casts the mode it reads from the skill command record
+     * (21770) under the id of the skill whose Skill.wz anotherModeInfo lists it (272 0x1459ac810).
+     */
+    @Handler(op = InHeader.SKILL_ANOTHER_MODE_REQUEST)
+    public static void handleSkillAnotherModeRequest(Char chr, InPacket inPacket) {
+        int modeSkillId = inPacket.decodeInt();
+        int parent = SkillData.getAnotherModeParent(modeSkillId);
+        if (parent == 0 || !chr.hasSkill(parent)) {
+            log.debug("[ModalShift] no mode " + modeSkillId + " for char " + chr.getId() + " (parent " + parent + ")");
+            return;
+        }
+        Quest quest = chr.getQuestManager().putExKeys(QuestConstants.SKILL_COMMAND_LOCK_QUEST_ID,
+                Map.of(String.valueOf(parent), modeSkillId));
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
+    }
+
+    /**
+     * A pick from a skill's arrow-key popup (Skill.wz skillSelect, Shade's Blade Imp - Direct): GMS keeps it in the skill
+     * command record (21770) as &lt;skill&gt;=&lt;pick&gt; and answers with that record alone.
+     */
+    @Handler(op = InHeader.SKILL_SELECT_REQUEST)
+    public static void handleSkillSelectRequest(Char chr, InPacket inPacket) {
+        int skillId = inPacket.decodeInt();
+        int pick = inPacket.decodeInt();
+        if (!chr.hasSkill(skillId) || !SkillData.getSkillSelectOptions(skillId).contains(pick)) {
+            log.debug("[SkillSelect] pick " + pick + " for skill " + skillId + " refused for char " + chr.getId());
+            return;
+        }
+        Quest quest = chr.getQuestManager().putExKeys(QuestConstants.SKILL_COMMAND_LOCK_QUEST_ID,
+                Map.of(String.valueOf(skillId), pick));
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
+    }
+
     @Handler(op = InHeader.USER_SKILL_KEYDOWN_CHARGE_REQUEST)
     public static void handleUserSkillKeydownChargeRequest(Char chr, InPacket inPacket) {
         boolean charging = inPacket.decodeByte() != 0;
@@ -1223,7 +1273,7 @@ public class JobSkillHandler {
         }
         increaseStackOverTimeSkill(chr, skillID);
         // GMS answers every request after the stack it adds; the client restarts its timer. Aran's Combo Ability climbs on
-        // the server's own timer and gets the tick result (Out 595) to every request (203 of 203)
+        // the server's own timer and gets the tick result (Out 595) to every request
         if (skillID == Aran.COMBO_ABILITY) {
             int correction = chr.getJobHandler() instanceof Aran aran
                     ? aran.nextComboAbilityTick(System.currentTimeMillis()) : 0;

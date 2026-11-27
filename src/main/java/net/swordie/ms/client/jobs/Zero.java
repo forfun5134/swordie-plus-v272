@@ -24,6 +24,7 @@ import net.swordie.ms.connection.packet.*;
 import net.swordie.ms.constants.*;
 import net.swordie.ms.enums.MoveAbility;
 import net.swordie.ms.enums.Stat;
+import net.swordie.ms.handlers.user.ZeroHandler;
 import net.swordie.ms.life.AffectedArea;
 import net.swordie.ms.life.Life;
 import net.swordie.ms.life.Summon;
@@ -215,7 +216,6 @@ public class Zero extends Job {
     private final List<Object[]> timeTraces = new ArrayList<>();
 
     private static final int[] addedSkills = new int[]{
-            DUAL_COMBAT,
             DUAL_COMBAT_2,
             TEMPLE_RECALL,
             DIVINE_AURA,
@@ -235,6 +235,17 @@ public class Zero extends Job {
             ADV_WHEEL_WIND,
             ADV_EARTH_BREAK,
     };
+
+    /**
+     * Login repair: the hidden Dual Combat (invisible in Skill.wz, the one Forward Tag's cooltime reads) was handed
+     * out beside the visible one with the right-click lock, so the window listed two. Takes it back through the
+     * skill-record packet; call once the character is in the field.
+     */
+    public static void repairDualCombat(Char chr) {
+        if (chr.hasSkill(DUAL_COMBAT)) {
+            chr.removeSkillAndSendPacket(DUAL_COMBAT);
+        }
+    }
 
     private static final int NO_COMMAND_LOCK = -1;
     private static final int BURST_COMMAND_LOCK = 0;
@@ -367,6 +378,7 @@ public class Zero extends Job {
     public void handleLevelUp() {
         short level = chr.getLevel();
         chr.write(UserLocal.zeroLevelUpAlarm(level));
+        ZeroHandler.openGrowthWindowOnLevelUp(chr);
 
         // Link Skill
         chr.giveLinkSkillToAccount();

@@ -61,7 +61,7 @@ public class PetHandler {
     // Item.wz Consume/0212.img spec incRepleteness and incTameness of both pet foods
     private static final int FOOD_FULLNESS = 30;
     private static final int FOOD_CLOSENESS = 1;
-    // GMS raised closeness on 21 of 35 feedings of a hungry pet
+    // GMS raises closeness on only some feedings of a hungry pet
     private static final int FOOD_CLOSENESS_CHANCE = 50;
 
     /** Raises the pet's closeness; true when that took it to a new level. */

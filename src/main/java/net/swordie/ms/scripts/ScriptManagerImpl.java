@@ -212,6 +212,7 @@ public class ScriptManagerImpl implements ScriptManager {
     private static final String DEFAULT_SCRIPT = "undefined";
     public static final String INTENDED_NPE_MSG = "Intended NPE by forceful script stop.";
     private static final String SCRIPT_INFO_GONE = "its script info was stopped while it waited";
+    private static final String CHARACTER_GONE = "its character left the map";
     private static final int MAPLE_ADMINISTRATOR = 2007;
     // shared by every script thread; a null value marks a script file that doesn't exist
     private static final Map<String, CompiledScript> scriptCache = Collections.synchronizedMap(new HashMap<>());
@@ -633,6 +634,16 @@ public class ScriptManagerImpl implements ScriptManager {
     // how the script running on this thread was started; a stop or dispose resets its ScriptInfo
     private static final ThreadLocal<ScriptStart> RUNNING_SCRIPT_START = new ThreadLocal<>();
 
+    /** The file of the script whose code runs on this thread (e.g. "q59020s.py"), or null outside a script. */
+    public static String runningScriptFile() {
+        ScriptInfo si = RUNNING_SCRIPT_INFO.get();
+        if (si == null) {
+            return null;
+        }
+        String dir = si.getFileDir();
+        return dir == null ? si.getScriptName() : new File(dir).getName();
+    }
+
     /** A script's parent id, and whether it is a runOnPickup item's script (no item in the inventory). */
     private record ScriptStart(int parentID, boolean pickedUp) {
     }
@@ -761,7 +772,8 @@ public class ScriptManagerImpl implements ScriptManager {
     /** A script that threw: a dispose or a timed-out wait stops it on purpose, anything else is an error. */
     private String scriptFailed(ScriptException e, String name, ScriptType scriptType, boolean compiling) {
         boolean stopped = e.getMessage() != null && e.getMessage().contains(INTENDED_NPE_MSG);
-        if (e.getMessage() != null && !e.getMessage().contains(INTENDED_NPE_MSG)) {
+        boolean failed = e.getMessage() != null && !stopped;
+        if (failed) {
             ServerHooks.onScriptError(getChr(), name, scriptType, e.getMessage());
         }
         if (uiLocked) {
@@ -769,10 +781,12 @@ public class ScriptManagerImpl implements ScriptManager {
             // of the scene won't run
             lockInGameUI(false);
         }
-        if (e.getMessage() != null && !e.getMessage().contains(INTENDED_NPE_MSG) && Server.DEBUG) {
-            String failure = failureLine(e, name, compiling);
+        String failure = failed ? failureLine(e, name, compiling) : null;
+        if (failed) {
             log.error(failure);
             log.error("ScriptManagerImpl.runScript", e);
+        }
+        if (failed && Server.DEBUG) {
             Char runner = getChr();
             if (runner != null) {
                 runner.debugMessage(failure);
@@ -782,6 +796,9 @@ public class ScriptManagerImpl implements ScriptManager {
         }
         if (stopped && e.getMessage().contains(SCRIPT_INFO_GONE)) {
             return "stopped (" + SCRIPT_INFO_GONE + ")";
+        }
+        if (stopped && e.getMessage().contains(CHARACTER_GONE)) {
+            return "stopped (" + CHARACTER_GONE + ")";
         }
         return stopped ? "stopped (dispose, end of chat or a wait timed out)" : "error";
     }
@@ -906,11 +923,11 @@ public class ScriptManagerImpl implements ScriptManager {
                 if (lastType.isPrevPossible() && response == 0) {
                     // back button pressed
                     NpcScriptInfo prev = sm.getPreviousScriptInfo();
-                    getChr().write(ScriptMan.scriptMessage(prev, prev.getMessageType()));
+                    chrOrStop().write(ScriptMan.scriptMessage(prev, prev.getMessageType()));
                 } else {
                     if (getMemory().isInMemory()) {
                         NpcScriptInfo next = sm.getNextScriptInfo();
-                        getChr().write(ScriptMan.scriptMessage(next, next.getMessageType()));
+                        chrOrStop().write(ScriptMan.scriptMessage(next, next.getMessageType()));
                     } else {
                         ScriptInfo si = getScriptInfoByType(scriptType);
                         if (si != null && si.isActive()) {
@@ -998,6 +1015,14 @@ public class ScriptManagerImpl implements ScriptManager {
         return si.awaitResponse();
     }
 
+    /** An answer of the wrong type (a bot sent a number to a text box) ends the script like a cancel. */
+    static <T> T typedAnswer(Object response, Class<T> type) {
+        if (!type.isInstance(response)) {
+            throw new NullPointerException(INTENDED_NPE_MSG);
+        }
+        return type.cast(response);
+    }
+
     @Override
     public int sendSay(String text) {
         if (getLastActiveScriptType() == ScriptType.None) {
@@ -1028,7 +1053,7 @@ public class ScriptManagerImpl implements ScriptManager {
         npcScriptInfo.setMessageType(nmt);
         npcScriptInfo.setInDirectionMode(isInDirectionMode());
         npcScriptInfo.setSayIndex(nmt == Say || nmt == SayOk || nmt == SayNext || nmt == SayPrev ? ++sayLines : 0);
-        getChr().write(ScriptMan.scriptMessage(npcScriptInfo, nmt));
+        chrOrStop().write(ScriptMan.scriptMessage(npcScriptInfo, nmt));
         getMemory().addMemoryInfo(npcScriptInfo);
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
@@ -1038,7 +1063,7 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (int) response;
+        return typedAnswer(response, Integer.class);
     }
 
     @Override
@@ -1091,7 +1116,7 @@ public class ScriptManagerImpl implements ScriptManager {
         npcScriptInfo.setText(text);
         npcScriptInfo.setMessageType(AskText);
         npcScriptInfo.setInDirectionMode(isInDirectionMode());
-        getChr().write(ScriptMan.scriptMessage(npcScriptInfo, AskText));
+        chrOrStop().write(ScriptMan.scriptMessage(npcScriptInfo, AskText));
         getMemory().addMemoryInfo(npcScriptInfo);
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
@@ -1101,7 +1126,7 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (String) response;
+        return typedAnswer(response, String.class);
     }
 
     @Override
@@ -1318,7 +1343,7 @@ public class ScriptManagerImpl implements ScriptManager {
         NpcScriptInfo nsi = getNpcScriptInfo();
         nsi.setHintText(key);
         nsi.setMessageType(NpcMessageType.CloseStoryUI);
-        getChr().write(ScriptMan.scriptMessage(nsi, NpcMessageType.CloseStoryUI));
+        chrOrStop().write(ScriptMan.scriptMessage(nsi, NpcMessageType.CloseStoryUI));
         return awaitDirectionAnswer();
     }
 
@@ -1391,6 +1416,35 @@ public class ScriptManagerImpl implements ScriptManager {
         setBoxChat();
         flipBoxChat();
         flipBoxChatPlayerAsSpeaker();
+    }
+
+    /** The player's own story box in the Explorer story (resources/data/explorer-story.tsv), by job and gender. */
+    public int getExplorerStorySpeaker() {
+        DataTable.Row row = explorerStoryRow(DataTable.read("explorer-story").rows(), chr.getJob());
+        return row == null ? 0 : row.i(chr.getAvatarData().getAvatarLook().getGender() == 1 ? "female" : "male");
+    }
+
+    /** The map of the Job Instructor who gives this Explorer the 3rd job quest (resources/data/explorer-story.tsv). */
+    public int getExplorerInstructorMap() {
+        DataTable.Row row = explorerStoryRow(DataTable.read("explorer-story").rows(), chr.getJob());
+        return row == null ? 0 : row.i("instructor");
+    }
+
+    /** The job branch's row, else the Beginner row (branch 0). */
+    static DataTable.Row explorerStoryRow(List<DataTable.Row> rows, int job) {
+        DataTable.Row beginner = null;
+        for (DataTable.Row r : rows) {
+            if (r.i("branch") == job / 10) {
+                return r;
+            }
+            if (r.i("branch") == 0) {
+                beginner = r;
+            }
+        }
+        if (beginner == null) {
+            log.error("explorer-story.tsv has no row for job {} and no branch 0 row", job);
+        }
+        return beginner;
     }
 
     public boolean hasMobById(int templateID) {
@@ -1583,7 +1637,7 @@ public class ScriptManagerImpl implements ScriptManager {
         int currentSP = getChr().getAvatarData().getCharacterStat().getExtendSP().getSpByJobLevel(jobLevel);
         setSP(currentSP + amount);
         if (jobAdv) {
-            getChr().write(WvsContext.message(MessagePacket.incSpMessage(JobConstants.getIncSpMessageJob(getChr().getJob()), (byte) amount)));
+            chrOrStop().write(WvsContext.message(MessagePacket.incSpMessage(JobConstants.getIncSpMessageJob(getChr().getJob()), (byte) amount)));
         }
     }
 
@@ -1592,7 +1646,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setSpToCurrentJob(amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.sp, getChr().getAvatarData().getCharacterStat().getExtendSP());
-        getChr().write(WvsContext.statChanged(getChr(), stats));
+        chrOrStop().write(WvsContext.statChanged(getChr(), stats));
     }
 
     @Override
@@ -1606,7 +1660,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setStat(Stat.ap, (short) amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.ap, (short) amount);
-        getChr().write(WvsContext.statChanged(getChr(), stats));
+        chrOrStop().write(WvsContext.statChanged(getChr(), stats));
     }
 
     @Override
@@ -1614,7 +1668,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setStat(Stat.str, amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.str, amount);
-        getChr().write(WvsContext.statChanged(getChr(), stats));
+        chrOrStop().write(WvsContext.statChanged(getChr(), stats));
     }
 
     @Override
@@ -1622,7 +1676,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setStat(Stat.inte, amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.inte, amount);
-        getChr().write(WvsContext.statChanged(getChr(), stats));
+        chrOrStop().write(WvsContext.statChanged(getChr(), stats));
     }
 
     @Override
@@ -1630,7 +1684,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setStat(Stat.dex, amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.dex, amount);
-        getChr().write(WvsContext.statChanged(getChr(), stats));
+        chrOrStop().write(WvsContext.statChanged(getChr(), stats));
     }
 
     @Override
@@ -1638,7 +1692,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setStat(Stat.luk, amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.luk, amount);
-        getChr().write(WvsContext.statChanged(getChr(), stats));
+        chrOrStop().write(WvsContext.statChanged(getChr(), stats));
     }
 
     public void addMaxHP(int amount) {
@@ -1652,7 +1706,7 @@ public class ScriptManagerImpl implements ScriptManager {
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.mhp, amount);
         stats.put(Stat.hp, amount);
-        getChr().write(WvsContext.statChanged(getChr(), stats));
+        chrOrStop().write(WvsContext.statChanged(getChr(), stats));
     }
 
     public void addMaxMP(int amount) {
@@ -1666,7 +1720,7 @@ public class ScriptManagerImpl implements ScriptManager {
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.mmp, amount);
         stats.put(Stat.mp, amount);
-        getChr().write(WvsContext.statChanged(getChr(), stats));
+        chrOrStop().write(WvsContext.statChanged(getChr(), stats));
     }
 
     /**
@@ -1888,7 +1942,7 @@ public class ScriptManagerImpl implements ScriptManager {
     public void setLevel(int level) {
         getChr().setStatAndSendPacket(Stat.level, level);
         getChr().setStatAndSendPacket(Stat.exp, 0);
-        getChr().getJobHandler().handleLevelUp();
+        getChr().getOrCreateJobHandler().handleLevelUp();
         getField().broadcastPacket(UserRemote.effect(getChr().getId(), Effect.levelUpEffect()), getChr());
     }
 
@@ -1900,7 +1954,7 @@ public class ScriptManagerImpl implements ScriptManager {
             stats.put(Stat.level, i);
             stats.put(Stat.exp, (long) 0);
             ContentsGuideRewards.send(getChr());
-            getChr().write(WvsContext.statChanged(getChr(), stats));
+            chrOrStop().write(WvsContext.statChanged(getChr(), stats));
             getChr().getOrCreateJobHandler().handleLevelUp();
             getField().broadcastPacket(UserRemote.effect(getChr().getId(), Effect.levelUpEffect()), getChr());
         }
@@ -2410,7 +2464,7 @@ public class ScriptManagerImpl implements ScriptManager {
 
     public void curNodeEventEnd(boolean enable) {
         setCurNodeEventEnd(enable);
-        getChr().write(FieldPacket.curNodeEventEnd(enable));
+        chrOrStop().write(FieldPacket.curNodeEventEnd(enable));
     }
 
     public void setCurNodeEventEnd(boolean curNodeEventEnd) {
@@ -2445,11 +2499,11 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void setDirectionMode(boolean show, int unk) {
-        getChr().write(UserLocal.setDirectionMode(show, unk));
+        chrOrStop().write(UserLocal.setDirectionMode(show, unk));
     }
 
     public void openUIWithOption(int uiID, int option) {
-        getChr().write(FieldPacket.openUIWithOption(uiID, option, new int[0]));
+        chrOrStop().write(FieldPacket.openUIWithOption(uiID, option, new int[0]));
     }
 
     public void openUIWithOption(UIType uiType, int option) {
@@ -2457,25 +2511,25 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void openUIWithOption(int uiID, int option, int extra) {
-        getChr().write(FieldPacket.openUIWithOption(uiID, option, new int[]{extra}));
+        chrOrStop().write(FieldPacket.openUIWithOption(uiID, option, new int[]{extra}));
     }
 
     /** Highlights a rectangle (left, top, right, bottom) of a window for a guide; all zero marks the whole window. */
     public void highlightUI(int uiId, int left, int top, int right, int bottom) {
-        getChr().write(UIGuidePacket.highlight(getChr().getFieldID(), uiId, left, top, right, bottom));
+        chrOrStop().write(UIGuidePacket.highlight(getChr().getFieldID(), uiId, left, top, right, bottom));
     }
 
     public void clearUIHighlights() {
-        getChr().write(UIGuidePacket.clear(getChr().getFieldID()));
+        chrOrStop().write(UIGuidePacket.clear(getChr().getFieldID()));
     }
 
     /** A quest record watch of a guide, sent on its own (the script's last call is hyperBlinkGuideWatch). */
     public void uiGuideWatch(int questId, String key, String value) {
-        getChr().write(UIGuidePacket.watch(getChr().getFieldID(), questId, key, value));
+        chrOrStop().write(UIGuidePacket.watch(getChr().getFieldID(), questId, key, value));
     }
 
     public void moveUI(int uiId, int x, int y) {
-        getChr().write(FieldPacket.uiWindowPosition(uiId, x, y));
+        chrOrStop().write(FieldPacket.uiWindowPosition(uiId, x, y));
     }
 
     /** Spawns the NPC at the position for this character's direction scene; returns its object id (0 if the NPC is unknown). */
@@ -2498,18 +2552,22 @@ public class ScriptManagerImpl implements ScriptManager {
             return;
         }
         if (controller) {
-            getChr().write(NpcPool.npcChangeController((Npc) life, true));
+            chrOrStop().write(NpcPool.npcChangeController((Npc) life, true));
         } else {
             getField().removeLife(life);
         }
     }
 
     public void localEmotion(int emotion, int duration, boolean byItemOption) {
-        getChr().write(UserLocal.emotion(emotion, duration, byItemOption));
+        chrOrStop().write(UserLocal.emotion(emotion, duration, byItemOption));
     }
 
 
     // Field-related methods -------------------------------------------------------------------------------------------
+
+    public boolean fieldExists(int fieldId) {
+        return FieldData.getFieldInfoById(fieldId) != null;
+    }
 
     public void warpField(int fieldId, int portalId) {
         for (Char chrz : new HashSet<>(getField().getChars())) {
@@ -2878,9 +2936,11 @@ public class ScriptManagerImpl implements ScriptManager {
         }
     }
 
-    /** Balrog: body, both arms and the damage sink (the one with the HP bar) at the altar. */
+    /** Balrog: body, the sealed left arm, the right arm and the HP-tag mob at the altar, as on GMS v272. */
     public void spawnBalrog(boolean easy) {
-        int[] spawns = easy ? new int[]{8830007, 8830008, 8830009, 8830010} : new int[]{8830000, 8830001, 8830002, 8830003}; // hardcode-ok
+        int[] parts = easy ? BossConstants.EASY_BALROG_PARTS : BossConstants.NORMAL_BALROG_PARTS;
+        int[] spawns = {parts[0], easy ? BossConstants.EASY_BALROG_SEAL : BossConstants.NORMAL_BALROG_SEAL, parts[2],
+                easy ? BossConstants.EASY_BALROG_HP_TAG : BossConstants.NORMAL_BALROG_HP_TAG};
         for (int id : spawns) {
             spawnMob(id, 412, 258, false);
         }
@@ -3164,19 +3224,19 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void showOffFieldEffect(String dir) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.getOffFieldEffectFromWz(dir, 0)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.getOffFieldEffectFromWz(dir, 0)));
     }
 
     public void changeBGM(String dir, int startTime, int idk) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.changeBGM(dir, startTime, idk)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.changeBGM(dir, startTime, idk)));
     }
 
     public void bgmVolumeOnly(boolean volumeOnly) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.bgmVolumeOnly(volumeOnly)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.bgmVolumeOnly(volumeOnly)));
     }
 
     public void bgmVolume(int volume, int fadingDuration) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.bgmVolume(volume, fadingDuration)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.bgmVolume(volume, fadingDuration)));
     }
 
     public void showFieldBackgroundEffect(String dir) {
@@ -3184,27 +3244,27 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void showFieldBackgroundEffect(String dir, int delay) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.getFieldBackgroundEffectFromWz(dir, delay)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.getFieldBackgroundEffectFromWz(dir, delay)));
     }
 
     public void showFadeTransition(int duration, int fadeInTime, int fadeOutTime) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.takeSnapShotOfClient2(fadeInTime, duration, fadeOutTime, true)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.takeSnapShotOfClient2(fadeInTime, duration, fadeOutTime, true)));
     }
 
     public void showFade(int duration) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.takeSnapShotOfClient(duration)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.takeSnapShotOfClient(duration)));
     }
 
     public void setFieldColour(GreyFieldType colorFieldType, short red, short green, short blue, int time) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.setFieldColor(colorFieldType, red, green, blue, time)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.setFieldColor(colorFieldType, red, green, blue, time)));
     }
 
     public void setFieldGrey(GreyFieldType colorFieldType, boolean show) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.setFieldGrey(colorFieldType, show)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.setFieldGrey(colorFieldType, show)));
     }
 
     public void removeOverlapScreen(int duration) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.removeOverlapScreen(duration)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.removeOverlapScreen(duration)));
     }
 
     public void onLayer(int duration, String key, int x, int y, int z, String origin, int org, boolean postRender, int idk, boolean repeat) {
@@ -3212,7 +3272,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void moveLayer(int duration, String key, int x, int y) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.onOffLayer(1, duration, key, x, y, 0, null, 0, false, 0, false)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.onOffLayer(1, duration, key, x, y, 0, null, 0, false, 0, false)));
     }
 
     public void offLayer(int duration, String key, boolean repeat) {
@@ -3221,7 +3281,7 @@ public class ScriptManagerImpl implements ScriptManager {
 
     public void spineScreen(boolean binary, boolean loop, boolean postRender, int endDelay, String path,
                             String animationName, String keyName) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.spineScreen(binary, loop, postRender, endDelay, path, animationName, keyName)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.spineScreen(binary, loop, postRender, endDelay, path, animationName, keyName)));
     }
 
     /** Kaling's Four Seasons hub: opens the season picker (KalingSeasonPick). */
@@ -3231,12 +3291,12 @@ public class ScriptManagerImpl implements ScriptManager {
 
     /** A boss intro spine scene, as GMS v271. */
     public void spineIntro(String key, String path, String animation) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.spineScene(key, path, animation)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.spineScene(key, path, animation)));
     }
 
     /** A boss entrance animation, as GMS v271. */
     public void bossEnterAnimation(String path) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.bossEnterAnimation(path)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.bossEnterAnimation(path)));
     }
 
     /** where GMS puts Limbo's entrance skeleton; Lotus's sits at 0, 0 */
@@ -3244,12 +3304,12 @@ public class ScriptManagerImpl implements ScriptManager {
 
     /** A boss entrance skeleton at Limbo's offset, as GMS v271. */
     public void bossEnterSkeleton(String path, String animation) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.bossEnterSkeleton(path, animation, LIMBO_SKELETON_X,
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.bossEnterSkeleton(path, animation, LIMBO_SKELETON_X,
                 LIMBO_SKELETON_Y)));
     }
 
     public void offSpineScreen(String keyName, int type, String aniName, int alphaTime) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.offSpineScreen(keyName, type, aniName, alphaTime)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.offSpineScreen(keyName, type, aniName, alphaTime)));
     }
 
     @Override
@@ -3328,7 +3388,7 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public void teleportInField(Position position) {
-        getChr().write(FieldPacket.teleport(position, getChr()));
+        chrOrStop().write(FieldPacket.teleport(position, getChr()));
     }
 
     @Override
@@ -3349,7 +3409,7 @@ public class ScriptManagerImpl implements ScriptManager {
         if (portal != null) {
             Position position = new Position(portal.getX(), portal.getY());
             getChr().setPosition(position.deepCopy()); // the server knows where it is right away (the client reports later)
-            getChr().write(FieldPacket.teleport(position, getChr()));
+            chrOrStop().write(FieldPacket.teleport(position, getChr()));
         }
     }
 
@@ -3499,10 +3559,10 @@ public class ScriptManagerImpl implements ScriptManager {
                     if (ShopModule.gmsCrystalRules(getChr())) {
                         PowerCrystalSales.sync(getChr());
                     }
-                    getChr().write(ShopDlg.shopCollectorInit(getChr()));
+                    chrOrStop().write(ShopDlg.shopCollectorInit(getChr()));
                 }
 
-                getChr().write(ShopDlg.openShop(getChr(), 0, nsd));
+                chrOrStop().write(ShopDlg.openShop(getChr(), 0, nsd));
             }
         } else {
             chat(String.format("Could not find shop with id %d.", shopID));
@@ -3517,7 +3577,7 @@ public class ScriptManagerImpl implements ScriptManager {
             return;
         }
         getChr().setInTrunk(true); // storage requests are only accepted while the storage is open
-        getChr().write(FieldPacket.trunkDlg(TrunkDlg.open(npcTemplateID, getChr().getAccount().getTrunk())));
+        chrOrStop().write(FieldPacket.trunkDlg(TrunkDlg.open(npcTemplateID, getChr().getAccount().getTrunk())));
     }
 
     @Override
@@ -3558,7 +3618,7 @@ public class ScriptManagerImpl implements ScriptManager {
             log.debug(String.format("[hideNpcByTemplateId] npc %d is null or not an instance of Npc", npcTemplateId));
             return;
         }
-        getChr().write(NpcPool.npcViewOrHide(life.getObjectId(), !hideTemplate, !hideNameTag));
+        chrOrStop().write(NpcPool.npcViewOrHide(life.getObjectId(), !hideTemplate, !hideNameTag));
     }
 
     public void hideNpcByObjectId(int npcObjId, boolean hide) {
@@ -3581,7 +3641,7 @@ public class ScriptManagerImpl implements ScriptManager {
             log.debug(String.format("[hideNpcByObjectId] npc %d is null or not an instance of Npc", npcObjId));
             return;
         }
-        getChr().write(NpcPool.npcViewOrHide(life.getObjectId(), !hideTemplate, !hideNameTag));
+        chrOrStop().write(NpcPool.npcViewOrHide(life.getObjectId(), !hideTemplate, !hideNameTag));
     }
 
     @Override
@@ -3592,7 +3652,7 @@ public class ScriptManagerImpl implements ScriptManager {
             log.debug(String.format("[moveNpcByTemplateId] npc %d is null or not an instance of Npc", npcTemplateId));
             return;
         }
-        getChr().write(NpcPool.npcSetForceMove(life.getObjectId(), left, distance, speed));
+        chrOrStop().write(NpcPool.npcSetForceMove(life.getObjectId(), left, distance, speed));
     }
 
     @Override
@@ -3603,7 +3663,7 @@ public class ScriptManagerImpl implements ScriptManager {
             log.debug(String.format("[moveNpcByObjectId] npc %d is null or not an instance of Npc", npcObjId));
             return;
         }
-        getChr().write(NpcPool.npcSetForceMove(life.getObjectId(), left, distance, speed));
+        chrOrStop().write(NpcPool.npcSetForceMove(life.getObjectId(), left, distance, speed));
     }
 
     @Override
@@ -3614,7 +3674,7 @@ public class ScriptManagerImpl implements ScriptManager {
             log.debug(String.format("[flipNpcByTemplateId] npc %d is null or not an instance of Npc", npcTemplateId));
             return;
         }
-        getChr().write(NpcPool.npcSetForceFlip(life.getObjectId(), left));
+        chrOrStop().write(NpcPool.npcSetForceFlip(life.getObjectId(), left));
     }
 
     @Override
@@ -3625,7 +3685,7 @@ public class ScriptManagerImpl implements ScriptManager {
             log.debug(String.format("[flipNpcByObjectId] npc %d is null or not an instance of Npc", npcObjId));
             return;
         }
-        getChr().write(NpcPool.npcSetForceFlip(life.getObjectId(), left));
+        chrOrStop().write(NpcPool.npcSetForceFlip(life.getObjectId(), left));
     }
 
     public void showNpcSpecialActionByTemplateId(int npcTemplateId, String effectName) {
@@ -3640,7 +3700,7 @@ public class ScriptManagerImpl implements ScriptManager {
             log.debug(String.format("[showNpcSpecialActionByTemplateId] npc %d is null or not an instance of Npc", npcTemplateId));
             return;
         }
-        getChr().write(NpcPool.npcSetSpecialAction(life.getObjectId(), effectName, duration));
+        chrOrStop().write(NpcPool.npcSetSpecialAction(life.getObjectId(), effectName, duration));
     }
 
     /** The NPC plays one of its actions once. */
@@ -3674,13 +3734,13 @@ public class ScriptManagerImpl implements ScriptManager {
             return;
         }
         if (getField().getLifeByObjectID(npcObjId) instanceof Npc) {
-            getChr().write(NpcPool.npcSetSpecialActions(npcObjId, true, actions, durationsMs));
+            chrOrStop().write(NpcPool.npcSetSpecialActions(npcObjId, true, actions, durationsMs));
         }
     }
 
     public void setNpcAlphaByObjectId(int npcObjId, int alpha, int fadeMs) {
         if (getField().getLifeByObjectID(npcObjId) instanceof Npc) {
-            getChr().write(NpcPool.npcSetAlpha(npcObjId, alpha, fadeMs));
+            chrOrStop().write(NpcPool.npcSetAlpha(npcObjId, alpha, fadeMs));
         }
     }
 
@@ -3695,7 +3755,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void resetNpcSpecialActionByObjectId(int objectId) {
-        getChr().write(NpcPool.npcResetSpecialAction(objectId));
+        chrOrStop().write(NpcPool.npcResetSpecialAction(objectId));
     }
 
     public int getNpcObjectIdByTemplateId(int npcTemplateId) {
@@ -4009,7 +4069,7 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public void showGuildCreateWindow() {
-        getChr().write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_InputGuildName)));
+        chrOrStop().write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_InputGuildName)));
     }
 
     @Override
@@ -4075,7 +4135,16 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void systemMessage(String message) {
-        getChr().write(WvsContext.message(MessagePacket.systemMessage(message)));
+        chrOrStop().write(WvsContext.message(MessagePacket.systemMessage(message)));
+    }
+
+    /** The character a packet goes to; a map's own scene whose player left the map stops quietly. */
+    private Char chrOrStop() {
+        Char chr = getChr();
+        if (chr == null) {
+            throw new NullPointerException(INTENDED_NPE_MSG + " " + CHARACTER_GONE);
+        }
+        return chr;
     }
 
     /** Sends the packet to the script's character; a map's own script may have none left in the map. */
@@ -4109,13 +4178,13 @@ public class ScriptManagerImpl implements ScriptManager {
     @Override
     public void giveMesos(long mesos) {
         getChr().addMoney(mesos);
-        getChr().write(WvsContext.message(MessagePacket.incMoneyMessage(mesos)));
+        chrOrStop().write(WvsContext.message(MessagePacket.incMoneyMessage(mesos)));
     }
 
     @Override
     public void deductMesos(long mesos) {
         getChr().deductMoney(mesos, ProgressionLog.Sink.FEES);
-        getChr().write(WvsContext.message(MessagePacket.incMoneyMessage(-mesos)));
+        chrOrStop().write(WvsContext.message(MessagePacket.incMoneyMessage(-mesos)));
     }
 
     @Override
@@ -4243,12 +4312,23 @@ public class ScriptManagerImpl implements ScriptManager {
         writeStepEffect(getChr(), UserPacket.effect(Effect.gainQuestItem(shown)));
     }
 
-    public void giveItemWithExpiry(int id, int hours) {
+    public boolean giveItemWithExpiry(int id, int hours) {
         var item = ItemData.getItemDeepCopy(id);
+        if (item == null || !canHoldSeparate(id, 1)) {
+            chatRed("Please make room in your inventory first.");
+            return false;
+        }
         item.setDateExpire(FileTime.fromDate(LocalDateTime.now().plusHours(hours)));
         item.setQuantity(1);
         getChr().addItemToInventory(item.getInvType(), item, false, true);
         showQuestItemEffect(id, 1);
+        return true;
+    }
+
+    /** Room for count separate copies of the item, one free slot each (timed items never stack). */
+    public boolean canHoldSeparate(int id, int count) {
+        var info = ItemData.getItemInfoByID(id);
+        return info != null && getChr().getInventoryByType(info.getInvType()).getEmptySlots() >= count;
     }
 
     public void giveAndEquip(int id) {
@@ -4400,9 +4480,9 @@ public class ScriptManagerImpl implements ScriptManager {
             getChr().unequip(equip);
             equip.setBagIndex(getChr().getEquipInventory().getFirstOpenSlot());
             equip.updateToChar(getChr());
-            getChr().write(WvsContext.inventoryOperation(true, false, InventoryOperation.Move,
+            chrOrStop().write(WvsContext.inventoryOperation(true, false, InventoryOperation.Move,
                     (short) -oldBagIndex, (short) equip.getBagIndex(), 0, equip));
-            getChr().write(WvsContext.inventoryOperation(true, false, InventoryOperation.Remove,
+            chrOrStop().write(WvsContext.inventoryOperation(true, false, InventoryOperation.Remove,
                     (short) -oldBagIndex, (short) 0, 0, equip));
         }
     }
@@ -5263,7 +5343,7 @@ public class ScriptManagerImpl implements ScriptManager {
         Set<ObstacleAtomInfo> atomInfos = ObstacleAtomFactory.createObstacleAtoms(oae, allowedFhs,
                 field.getInfo().getVrTop(), damage, velocity, angle, chance, amount);
 
-        getChr().write(FieldPacket.createObstacle(oact, oiri, ori, atomInfos));
+        chrOrStop().write(FieldPacket.createObstacle(oact, oiri, ori, atomInfos));
     }
 
     @Override
@@ -5522,14 +5602,14 @@ public class ScriptManagerImpl implements ScriptManager {
             if (back) {
                 // a skipped scene still brings the camera back (see sendCameraDirection)
                 cameraMoved = false;
-                getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraMove(true, speed, new Position(x, y))));
+                chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraMove(true, speed, new Position(x, y))));
             }
             return 1;
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
         cameraMoved = !back;
         cameraPinned |= !back;
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraMove(back, speed, new Position(x, y))));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraMove(back, speed, new Position(x, y))));
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
         if (isActive(lastActiveScriptType)) {
@@ -5538,7 +5618,7 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (int) response;
+        return typedAnswer(response, Integer.class);
     }
 
     public void moveCamera(int speed, int x, int y) {
@@ -5550,7 +5630,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void zoomCameraNoResponse(int time, int scale, int timePos, int x, int y) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(time, scale, timePos, new Position(x, y))));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(time, scale, timePos, new Position(x, y))));
     }
 
     public int zoomCamera(int time, int scale, int timePos, int x, int y) {
@@ -5564,7 +5644,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
         cameraZoomed = true;
         cameraPinned = true;
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(time, scale, timePos,
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(time, scale, timePos,
                 new Position(x, y), curve)));
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
@@ -5574,7 +5654,7 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (int) response;
+        return typedAnswer(response, Integer.class);
     }
 
     @Override
@@ -5585,7 +5665,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
         cameraZoomed = true;
         cameraPinned = true;
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(inZoomDuration, scale, 1000, new Position(x, y))));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(inZoomDuration, scale, 1000, new Position(x, y))));
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
         if (isActive(lastActiveScriptType)) {
@@ -5594,11 +5674,11 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (int) response;
+        return typedAnswer(response, Integer.class);
     }
 
     public void zoomCameraNoResponse(int zoomInDuration, int scale, int x, int y) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(zoomInDuration, scale, 1000, new Position(x, y))));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(zoomInDuration, scale, 1000, new Position(x, y))));
     }
 
     @Override
@@ -5606,7 +5686,7 @@ public class ScriptManagerImpl implements ScriptManager {
         cameraPinned = false;
         cameraMoved = false;
         cameraZoomed = false;
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraOnCharacter(0))); // 0 resets the Camera
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraOnCharacter(0))); // 0 resets the Camera
     }
 
     /** Takes the scene's camera zoom back to normal; the script goes on once the client answers. */
@@ -5625,16 +5705,16 @@ public class ScriptManagerImpl implements ScriptManager {
         if (sceneSkipping) {
             // a skipped scene still gives the camera back: without this the camera stays where the scene left it and
             // the map no longer scrolls with the player (Dark Knight's Rondo's Hat scene, 993166026)
-            getChr().write(UserLocal.inGameDirectionEvent(event));
+            chrOrStop().write(UserLocal.inGameDirectionEvent(event));
             return 1;
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
-        getChr().write(UserLocal.inGameDirectionEvent(event));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(event));
         return awaitDirectionAnswer();
     }
 
     public void setCameraOnNpc(int npcTemplateId) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraOnCharacter(npcTemplateId)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraOnCharacter(npcTemplateId)));
     }
 
     /**
@@ -5646,7 +5726,7 @@ public class ScriptManagerImpl implements ScriptManager {
             return 1;
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.bossGuide(key)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.bossGuide(key)));
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
         if (isActive(lastActiveScriptType)) {
@@ -5655,7 +5735,7 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (int) response;
+        return typedAnswer(response, Integer.class);
     }
 
     /**
@@ -5679,7 +5759,7 @@ public class ScriptManagerImpl implements ScriptManager {
             return 1;
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.delay(delay)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.delay(delay)));
         return awaitDirectionAnswer();
     }
 
@@ -5690,7 +5770,7 @@ public class ScriptManagerImpl implements ScriptManager {
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.Monologue);
         getNpcScriptInfo().setText(text);
-        getChr().write(ScenePacket.narration(text, clear, offsetY, fadeMs, align, backColor));
+        chrOrStop().write(ScenePacket.narration(text, clear, offsetY, fadeMs, align, backColor));
         return awaitDirectionAnswer();
     }
 
@@ -5703,7 +5783,7 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (int) response;
+        return typedAnswer(response, Integer.class);
     }
 
     @Override
@@ -5714,7 +5794,7 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public void forcedMove(boolean left, int distance) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedMove(left, distance)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedMove(left, distance)));
     }
 
     /** A forced move the script waits out: the client answers when the character has walked the distance. */
@@ -5727,18 +5807,18 @@ public class ScriptManagerImpl implements ScriptManager {
             return 1;
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.ForcedMoveDone);
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedMove(left, distance, true)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedMove(left, distance, true)));
         return awaitDirectionAnswer();
     }
 
     @Override
     public void forcedFlip(boolean left) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedFlip(left)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedFlip(left)));
     }
 
     @Override
     public void forcedAction(int type, int duration) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedAction(type, duration)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedAction(type, duration)));
     }
 
     @Override
@@ -5748,11 +5828,11 @@ public class ScriptManagerImpl implements ScriptManager {
             log.error(String.format("Unknown Forced Input Type %d", type));
             return;
         }
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedInput(type)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedInput(type)));
     }
 
     public void patternInputRequest(String pattern, int act, int requestCount, int time) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.patternInputRequest(pattern, act, requestCount, time)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.patternInputRequest(pattern, act, requestCount, time)));
     }
 
     @Override
@@ -5777,7 +5857,7 @@ public class ScriptManagerImpl implements ScriptManager {
     public void showBalloonMsgOnNpc(String path, int duration, int x, int y, int templateID) {
         int objectID = getNpcObjectIdByTemplateId(templateID);
         if (objectID == 0) return;
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.effectPlay(path, duration,
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.effectPlay(path, duration,
                 new Position(x, y), 0, objectID, false, 0)));
     }
 
@@ -5788,12 +5868,12 @@ public class ScriptManagerImpl implements ScriptManager {
     public void showNpcEffectOnPosition(String path, int x, int y, int templateID) {
         int objectID = getNpcObjectIdByTemplateId(templateID);
         if (objectID == 0) return;
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.effectPlay(path, 0,
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.effectPlay(path, 0,
                 new Position(x, y), 0, objectID, false, 0)));
     }
 
     public void showBalloonMsg(String path, int duration) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.effectPlay(path, duration,
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.effectPlay(path, duration,
                 new Position(0, -100), 0, 0, true, 0)));
     }
 
@@ -5803,7 +5883,7 @@ public class ScriptManagerImpl implements ScriptManager {
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.Monologue);
         getNpcScriptInfo().setText(text);
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.monologue(text, isEnd)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.monologue(text, isEnd)));
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
         if (isActive(lastActiveScriptType)) {
@@ -5812,23 +5892,23 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (int) response;
+        return typedAnswer(response, Integer.class);
     }
 
     public void avatarLookSet(int[] equipIDs) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.avatarLookSet(equipIDs)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.avatarLookSet(equipIDs)));
     }
 
     public void removeAdditionalEffect() {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.removeAdditionalEffect()));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.removeAdditionalEffect()));
     }
 
     public void faceOff(int faceItemID) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.faceOff(faceItemID)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.faceOff(faceItemID)));
     }
 
     public void monologueScroll(String msg, boolean stayModal, short align, int updateSpeedTime, int decTic) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.monologueScroll(msg, stayModal, align,
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.monologueScroll(msg, stayModal, align,
                 updateSpeedTime, decTic)));
     }
 
@@ -5872,7 +5952,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void setDojoClockPaused(boolean isPaused) {
-        getChr().write(FieldPacket.clock(ClockPacket.pauseTimer(false, 0)));
+        chrOrStop().write(FieldPacket.clock(ClockPacket.pauseTimer(false, 0)));
     }
 
     public String getCurClockTime() {
@@ -5910,12 +5990,12 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void openUI(int id) {
-        getChr().write(FieldPacket.openUI(id));
+        chrOrStop().write(FieldPacket.openUI(id));
     }
 
     @Override
     public void openDimensionalMirror() {
-        getChr().write(FieldPacket.openDimensionalMirror());
+        chrOrStop().write(FieldPacket.openDimensionalMirror());
     }
 
     @Override
@@ -5925,12 +6005,12 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void closeUI(int id) {
-        getChr().write(FieldPacket.closeUI(id));
+        chrOrStop().write(FieldPacket.closeUI(id));
     }
 
     @Override
     public void showClearStageExpWindow(long expGiven) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.showClearStageExpWindow((int) expGiven)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.showClearStageExpWindow((int) expGiven)));
         giveExpNoMsg(expGiven);
     }
 
@@ -5940,7 +6020,7 @@ public class ScriptManagerImpl implements ScriptManager {
 
     public void blowWeather(int itemID, String message) {
         removeBlowWeather();// removing old one if exists.
-        getChr().write(FieldPacket.blowWeather(itemID, message));
+        chrOrStop().write(FieldPacket.blowWeather(itemID, message));
     }
 
     public void playSound(String sound) {
@@ -5956,14 +6036,14 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void blind(int enable, int x, int color, int unk1, int unk2, int time) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.blind(enable, x, color, unk1, unk2, time)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.blind(enable, x, color, unk1, unk2, time)));
     }
 
     /** A fade to or from a colour; GMS's scene fades send a final mode of 2. */
     public void blind(int enable, int x, int color, int unk1, int unk2, int time, int mode) {
         FieldEffect effect = FieldEffect.blind(enable, x, color, unk1, unk2, time);
         effect.setArg7(mode);
-        getChr().write(FieldPacket.fieldEffect(effect));
+        chrOrStop().write(FieldPacket.fieldEffect(effect));
     }
 
     @Override
@@ -6003,7 +6083,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void reservedEffect(String effectPath) {
-        getChr().write(UserPacket.effect(Effect.reservedEffect(effectPath)));
+        chrOrStop().write(UserPacket.effect(Effect.reservedEffect(effectPath)));
 
         String[] splitted = effectPath.split("/");
         String sceneName = splitted[splitted.length - 2];
@@ -6015,15 +6095,15 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void reservedEffect(boolean screenCoord, int x, int y, String effectName) {
-        getChr().write(UserPacket.effect(Effect.reservedEffect(screenCoord, x, y, effectName)));
+        chrOrStop().write(UserPacket.effect(Effect.reservedEffect(screenCoord, x, y, effectName)));
     }
 
     public void reservedEffectRepeat(String effectPath, boolean start) {
-        getChr().write(UserPacket.effect(Effect.reservedEffectRepeat(effectPath, start)));
+        chrOrStop().write(UserPacket.effect(Effect.reservedEffectRepeat(effectPath, start)));
     }
 
     public void reservedEffectRepeat(String effectName, boolean idk, boolean show, int x, int y, int duration) {
-        getChr().write(UserPacket.effect(Effect.reservedEffectRepeat(effectName, idk, show, x, y, duration)));
+        chrOrStop().write(UserPacket.effect(Effect.reservedEffectRepeat(effectName, idk, show, x, y, duration)));
     }
 
     public void reservedEffectRepeat(String effectPath) {
@@ -6035,30 +6115,30 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void blindEffect(boolean blind) {
-        getChr().write(UserPacket.effect(Effect.blindEffect(blind)));
+        chrOrStop().write(UserPacket.effect(Effect.blindEffect(blind)));
     }
 
     public void fadeInOut(int fadeIn, int delay, int fadeOut, int alpha) {
-        getChr().write(UserPacket.effect(Effect.fadeInOut(fadeIn, delay, fadeOut, alpha)));
+        chrOrStop().write(UserPacket.effect(Effect.fadeInOut(fadeIn, delay, fadeOut, alpha)));
     }
 
     public void createFieldTextEffect(String msg, int letterDelay, int showTime, int clientPosition,
                                       int x, int y, int align, int lineSpace, int type,
                                       int enterType, int leaveType) {
         TextEffectType tet = TextEffectType.values()[type];
-        getChr().write(UserPacket.effect(Effect.createFieldTextEffect(msg, letterDelay, showTime, clientPosition, new Position(x, y),
+        chrOrStop().write(UserPacket.effect(Effect.createFieldTextEffect(msg, letterDelay, showTime, clientPosition, new Position(x, y),
                 align, lineSpace, tet, enterType, leaveType)));
     }
 
     public void speechBalloon(boolean normal, int idx, int linkType, String speech, int time, int align, int x,
                               int y, int z, int lineSpace, int npcTemplateId, int idk) {
-        getChr().write(UserPacket.effect(Effect.speechBalloon(normal, idx, linkType, speech, time, align, x, y, z, lineSpace, npcTemplateId, idk)));
+        chrOrStop().write(UserPacket.effect(Effect.speechBalloon(normal, idx, linkType, speech, time, align, x, y, z, lineSpace, npcTemplateId, idk)));
     }
 
     /** A balloon over an NPC for this character only. */
     public void speechBalloonForUser(boolean normal, int idx, int linkType, String speech, int time, int align, int x,
                                      int y, int z, int lineSpace, int npcTemplateId) {
-        getChr().write(UserPacket.effect(Effect.speechBalloonForUser(normal, idx, linkType, speech, time, align, x, y, z,
+        chrOrStop().write(UserPacket.effect(Effect.speechBalloonForUser(normal, idx, linkType, speech, time, align, x, y, z,
                 lineSpace, npcTemplateId, getChr().getId())));
     }
 
@@ -6250,7 +6330,7 @@ public class ScriptManagerImpl implements ScriptManager {
     @Override
     public int playVideoByScript(String videoPath) {
         getNpcScriptInfo().setMessageType(NpcMessageType.PlayMovieClip);
-        getChr().write(UserLocal.videoByScript(videoPath, false));
+        chrOrStop().write(UserLocal.videoByScript(videoPath, false));
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
         if (isActive(lastActiveScriptType)) {
@@ -6259,12 +6339,12 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (int) response;
+        return typedAnswer(response, Integer.class);
     }
 
     @Override
     public void playWebVideoByScript(String pageUrl) {
-        getChr().write(UserLocal.videoWebByScript(pageUrl, false));
+        chrOrStop().write(UserLocal.videoWebByScript(pageUrl, false));
     }
 
     /** A web video the script waits out: the client answers when it ends or is closed. */
@@ -6273,33 +6353,33 @@ public class ScriptManagerImpl implements ScriptManager {
             return 1;
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.PlayWebVideo);
-        getChr().write(UserLocal.videoWebByScript(pageUrl, false));
+        chrOrStop().write(UserLocal.videoWebByScript(pageUrl, false));
         return awaitDirectionAnswer();
     }
 
     public void setFuncKeyByScript(boolean add, int action, int key) {
-        getChr().write(UserLocal.setFuncKeyByScript(add, action, key));
+        chrOrStop().write(UserLocal.setFuncKeyByScript(add, action, key));
         getChr().getFuncKeyMap().get(0).putKeyBinding(key, add ? (byte) 1 : (byte) 0, action);
     }
 
     public void setActionBar(boolean show, ActionBarType type){
-        getChr().write(UserLocal.setActionBar(show, type));
+        chrOrStop().write(UserLocal.setActionBar(show, type));
     }
 
     public void setMapTaggedObjectSmoothVisible(String key, boolean visible, int manual, int delay) {
-        getChr().write(MapLoadable.setMapTaggedObjectSmoothVisible(new MapTaggedObject(key, visible, manual, delay)));
+        chrOrStop().write(MapLoadable.setMapTaggedObjectSmoothVisible(new MapTaggedObject(key, visible, manual, delay)));
     }
 
     public void setMapTaggedObjectVisible(String key, boolean visible, int manual, int delay) {
-        getChr().write(MapLoadable.setMapTaggedObjectVisible(new MapTaggedObject(key, visible, manual, delay)));
+        chrOrStop().write(MapLoadable.setMapTaggedObjectVisible(new MapTaggedObject(key, visible, manual, delay)));
     }
 
     public void addPopUpSay(int npcID, int duration, String message, String effect) {
-        getChr().write(UserLocal.addPopupSay(npcID, duration, message, effect));
+        chrOrStop().write(UserLocal.addPopupSay(npcID, duration, message, effect));
     }
 
     public void moveParticleEff(String type, int startX, int startY, int endX, int endY, int moveTime, int totalCount, int oneSprayMin, int oneSprayMax) {
-        getChr().write(UserLocal.moveParticleEff(type, new Position(startX, startY), new Position(endX, endY), moveTime, totalCount, oneSprayMin, oneSprayMax));
+        chrOrStop().write(UserLocal.moveParticleEff(type, new Position(startX, startY), new Position(endX, endY), moveTime, totalCount, oneSprayMin, oneSprayMax));
     }
 
     public void levelUntil(int toLevel) {
@@ -6517,7 +6597,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void balloonMsg(String message) {
-        getChr().write(UserLocal.balloonMsg(message, 100, 3, null));
+        chrOrStop().write(UserLocal.balloonMsg(message, 100, 3, null));
     }
 
     /** Returns true when the item script still needs to consume the legacy Nodestone. */
@@ -6574,7 +6654,7 @@ public class ScriptManagerImpl implements ScriptManager {
             getChr().chatMessage("You have the maximum amount of Nodestones in your VMatrix.");
         }
 
-        getChr().write(WvsContext.matrixUpdate(getChr(), false, 0, 0));
+        chrOrStop().write(WvsContext.matrixUpdate(getChr(), false, 0, 0));
         consumeItem(id, consumeAmount);
     }
 
@@ -6921,7 +7001,7 @@ public class ScriptManagerImpl implements ScriptManager {
 
         var trait = SkillConstants.getIncStatByMakingSkill(skillId);
         getChr().addTraitExp(trait, GameConstants.getTraitExpByMakingSkillLevel(reqLevel));
-        getChr().write(FieldPacket.gatherResult(getChr(), success));
+        chrOrStop().write(FieldPacket.gatherResult(getChr(), success));
     }
 
 

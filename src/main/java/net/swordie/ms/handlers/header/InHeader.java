@@ -71,7 +71,7 @@ public enum InHeader {
     SELECT_CHARACTER_AFTER_CREATE(185), // v271 (v265 184): sent by the create result 0x1439ca2f0, 4 1 S S
     CHAR_POSITION_CHANGE(186), // v271 (v265 185): sender 0x14206a6f0, 4 account, 4 n, n x 4
     UNK288_169(UNVERIFIED_OP), // v232 169
-    ANTI_MACRO_RESPONSE(UNVERIFIED_OP), // v232 170
+    ANTI_MACRO_RESPONSE(192), // 272 senders 0x142e88520 / 0x142e7a860: 4 anti-macro type, S typed answer; the drawing test sends 4 type + n x (4 x, 4 y) (0x142f748c0)
     SOME_CHANNEL_INFO_REQUEST(UNVERIFIED_OP), // v232 182
     WORLD_STATUS_REQUEST(184), // v271 (v265 183): sender 0x1439d21b0, 1 4 4 1 4 (Burning dialog)
     USE_AUTH_SERVER(194), // v271 (v265 192)
@@ -260,13 +260,13 @@ public enum InHeader {
     USER_PARTY_REQUEST(UNVERIFIED_OP), // v265 402; v271 402 is USER_DOT_HEAL
     USER_UNK218_347(UNVERIFIED_OP), // v232 352
     TEMPORARY_SKILL_BAR_LOADOUT_REQUEST(710), // 272 0x140fcf490: 4 bar (0x8b), 4 n, n x (S key, 4 value); GMS sends bar 139's slots before a Battlesim run (1_0..1_3 = 7..10)
-    USER_CHARACTER_INFO_SELF_REQUEST(711), // v271 (v265 695): send-site alignment; test 15 sent 8 bytes when a window opened
+    USER_CHARACTER_INFO_SELF_REQUEST(711), // v271 (v265 695): send-site alignment; 8 bytes, sent when a window opens
     USER_CHARACTER_INFO_REQUEST(712), // v271 (v265 696): GMS 703 before each 209: int tick, str name
     TRAP_SEED_PLACE_REQUEST(634), // v271: sender 0x141629af0, 4 area object id, 4 tick, 4 delay ms, 4 n, n x (4 x, 4 y); every attackDelay of a standing Trap Seed
     TRAP_SEED_TRIGGER_REQUEST(635), // v271: sender 0x14162c910, 4 area object id, 4 tick, 1, 4 n, n x 4 seed index
     USER_GUARD_AREA_REQUEST(703), // v271 (v265 687): sender 0x14539a990, 4 (0), 4 x 4 (guard area), the send's trailing int; sent while Reactive Focus guards
     BOSS_UI_REQUEST(718), // v271 (v265 700): sender 0x145b06680 (mov edx 0x2c4) via encoder 0x1403ef320 = v265 0x140342710 (4 1 1 4 1 1)
-    CLIENT_FIELD_STATE_REPORT_SINK(719), // 272 0x1460891c0 (4 count, then a set of ids, 243 bytes in GMS) and 0x146089620 (4 = 1): sent right after the field loads and every minute or so, GMS answers none
+    CLIENT_FIELD_STATE_REPORT_SINK(719), // 272 0x1460891c0 (4 count, then a set of ids) and 0x146089620 (4 = 1): sent right after the field loads and every minute or so, GMS answers none
     BOSS_UI_NOTICE_ANSWER(720), // v271: sender 0x145b078c6 in 0x145b06fc0, the answer to Out 222: S event, 1 ok, 4 4 4, 4 id, 4 4 4
     USER_ACTIVATE_PET_REQUEST(418), // v271 (v265 403): sender 0x145a67310, 4 tick 2 slot
     USER_REGISTER_PET_AUTO_BUFF_REQUEST(419), // v271 (v265 404): senders 0x145a67880/0x145a67ab0, 4 pet 4 slot 4 skill 1
@@ -307,7 +307,7 @@ public enum InHeader {
     USER_SELECT_PQ_REWARD(UNVERIFIED_OP), // v232 386
     USER_REQUEST_PQ_REWARD(UNVERIFIED_OP), // v232 387
     SET_PASSENGER_RESULT(455), // v265 437
-    USER_REQUEST_INSTANCE_TABLE(456), // v271 (v265 438): S 4 4; test 15 polled ("hyper", 28, 0) ~1,900 times
+    USER_REQUEST_INSTANCE_TABLE(456), // v271 (v265 438): S 4 4; polled over and over ("hyper", 28, 0)
     // Item Pot: gone from the v265 client (no sender between 438 and 439, its strings unreferenced; the imps say
     // "can't be used now"), kept unnumbered
     USER_REQUEST_CREATE_ITEM_POT(UNVERIFIED_OP), // v232 390
@@ -319,7 +319,7 @@ public enum InHeader {
     USER_CONSUME_HAIR_ITEM_USE_REQUEST(458), // v271 (v265 440): sender 0x145af71b0, 4 4 2 4 1 B8 as v265
     USER_MIX_DYE_ITEM_USE_REQUEST(459), // v271 (v265 441): sender 0x145af8460, as v265; v265 RE 0x1454f44d0: Use-tab mix dye coupons
     USER_FORCE_ATOM_COLLISION(460), // v271 (v265 442): seen after Nether Shield, v265 body plus one int
-    USER_DEBUFF_OBJ_COLLISION(461), // v265 443
+    USER_DEBUFF_OBJ_COLLISION(461), // 272 0x143bd9d10 (271.5 In 453): 4 type (1 with a mob, 0 and 3 without), 4 mob object id or 0, then -1; Wild Hunter in combat; GMS answers nothing tied to it (no reply type above its random rate over 1091 requests, 271.5 and 272.3)
     USER_CREATE_LUCK_OF_THE_DRAW(463), // v265 445
     USER_UPDATE_PARTY_BUFF_AREA(464), // v265 446 // v232 403; v265 RE medium (empty, Benediction sender)
     USER_UPDATE_DEBUFF_OBJ(UNVERIFIED_OP), // v232 405
@@ -400,8 +400,8 @@ public enum InHeader {
     GUEST_BLESS(UNVERIFIED_OP), // v232 477
     BOOBY_TRAP_ALERT(UNVERIFIED_OP), // v232 478
     STALK_BEGIN(UNVERIFIED_OP), // v232 479
-    ALLIANCE_REQUEST(UNVERIFIED_OP), // v232 480
-    ALLIANCE_RESULT(UNVERIFIED_OP), // v232 481
+    ALLIANCE_REQUEST(UNVERIFIED_OP), // v232 480; unused on 272: no such opcode, the alliance window sends GUILD_REQUEST 512 types 47-54 (withdraw 47 from 0x14347f530, "Are you sure you want to leave the Union?"), handled in GuildHandler.handleGuildRequest
+    ALLIANCE_RESULT(UNVERIFIED_OP), // v232 481; unused on 272: no such opcode (alliance answers are GUILD_REQUEST types, see ALLIANCE_REQUEST)
     TALK_TO_TUTOR(UNVERIFIED_OP), // v232 482
     TALK_TO_PARTNER(UNVERIFIED_OP), // v232 483
     USER_SWITCH_R_P(UNVERIFIED_OP), // v232 484
@@ -691,7 +691,7 @@ public enum InHeader {
     EPIC_DUNGEON2_FIELD_REQUEST(1845), // v271 (v265 1765), send-site alignment; client 0x142025060: no body, Angler Area 3 field (375)
     EPIC_DUNGEON2_OBJECT_REQUEST(1846), // v271 (v265 1766), send-site alignment; Angler fields/objects: int sub-op (18 hack, 19 str str, 22 int, 23 int, 32, 33), then by sub-op
 
-    USER_NON_TARGET_FORCE_ATOM_ATTACK(852), // v271 (v265 822, run +13): sender 0x1453dc2b0; GMS 835 (Orbital Flame hits): 20 bytes, 4, 4, then the magic-attack body
+    USER_NON_TARGET_FORCE_ATOM_ATTACK(852), // v271 (v265 822, run +13): sender 0x1453dc2b0; 835 (Orbital Flame hits): 4, 4, then the magic-attack body
     UI_SCRIPT_REQUEST(UNVERIFIED_OP), // v232 746
     CHECK_BOSS_PARTY_BY_SCRIPT(861), // v271 (v265 833): send-site alignment, 4 4 4
     TIDE_OF_BATTLE_INCREASE_STACK_REQUEST(UNVERIFIED_OP), // v232 748
@@ -785,6 +785,8 @@ public enum InHeader {
     SKILL_COMMAND_LOCK_ARAN(936), // v271 (v265 917): command-lock list 0x14101d6b0 (Aran, Sia, DS/DA wings, Zero, Ark...), quest-ex 21770 index 0x14101d950
     SKILL_COMMAND_LOCK_ARK(937), // v271: right-click on/off for a fixed skill list (Magic Debris auto mode, 5311013, 11121018, 155141034, 162101012...); int skillId, state in quest-ex 1544
     SKILL_ACTION_TOGGLE(938), // 272 0x1410a7840: the toggle list (Double Jump "Action Customization", Shadow Jump...); answered by quest-ex 1544, SKILL_ON_OFF_EFFECT only for some
+    SKILL_ANOTHER_MODE_REQUEST(939), // 272 0x1458e3730: Modal Shift popup pick (up/left/right), int mode skillId; read back from quest-ex 21770 "<owner>=<mode>" (0x1459ac810)
+    SKILL_SELECT_REQUEST(708), // 272 0x142d8ef40 (271.5 In 699): 4 skill, 4 the skill picked in its Skill.wz skillSelect popup; GMS keeps it in quest-ex 21770 as <skill>=<pick> and answers that record alone (Shade Blade Imp - Direct 25101013, 3 picks on 271.5)
     BEAST_FORM_WING_OFF(UNVERIFIED_OP), // v232 840
     RESET_AIR_HIT_COUNT_REQUEST(UNVERIFIED_OP), // v232 841
     RW_ACTION_CANCEL(UNVERIFIED_OP), // v232 843
@@ -819,6 +821,7 @@ public enum InHeader {
     EQUIP_POLISH_REQUEST(1158), // 272 sender 0x142591420 (OutPacketInit 0x486): 4 ring slot, then the chosen row (0x140365dd0: 4 stone, 4 count, 4 rate, 8 mesos, 4 alt cost, 4 ring, 4 level, 4 target level)
     HEXA_FATE_SHUFFLE_REQUEST(1162), // v271.5 sender 0x1429BE000: 4 the Mille Aiguilles mode (24141001 / 24141002), then Fate Shuffle's effect (0x1429BE730; 1143 at 0x1429C1068 is Storm Rider 400031078). It was 1143, so Fate Shuffle failed
     CRYSTAL_ATTUNEMENT_SELECT_REQUEST(1164), // 272 sender 0x142d9fef0 (OutPacketInit 0x48c): 4 the skill picked with the arrow keys after Crystal Attunement 400021150, Crystalline Spirit 400021068 or Crystalline Essence 400021151; the client reads it back from quest-ex 1544 key 400021150 (0x1459b0c20)
+    UNITY_SELECT_REQUEST(1165), // 272 sender 0x142da40a0 (OutPacketInit 0x48d): 4 the Riotous Heart form picked with the arrow keys after Unity 161121015 (161121005/161121014, HEXA 161141009/161141013); GMS keeps it in quest-ex 1544 as 161121015=<skill>, read back by 0x1459b1710 (no value = Riotous Heart)
 
     USER_SKILL_INFO(982), // v271 (v265 959): send-site alignment
     UNK227_869(UNVERIFIED_OP), // v232 877
@@ -940,6 +943,14 @@ public enum InHeader {
     UNKNOWN_OPCODE_1109_SINK(1131), // v271 (v265 1109) // 0x144f4ff70: byte
     UNKNOWN_OPCODE_212_SINK(212), // 0x1404a4080..: int type 0/1/3/4, int
     UNKNOWN_OPCODE_1930_SINK(1974), // 0x143471790 / 0x143481e70: empty (world list release)
+    UNKNOWN_OPCODE_1934_SINK(1934), // 272 0x144f282d0 (271.5 In 1890): 4 object id, 2 short, 4, 4 (6, 4036503, quest 37169 seen); Night Walker; GMS answers nothing (24 requests, no reply within 120 ms of any)
+    UNKNOWN_OPCODE_1933_SINK(1933), // 272 0x144f22940 (271.5 In 1889): 4 object id, 1 flag (1 on open, 0 from the object's destructor); Night Walker; GMS answers nothing (6 requests)
+    UNKNOWN_OPCODE_299_SINK(299), // 272 0x145fe95c0 (271.5 In 296): 4 item id 5010090 to 5010092, 0 when it goes off; sent with In 298; GMS answers nothing (4 requests)
+    UNKNOWN_OPCODE_298_SINK(298), // 272 0x145fe95c0 (271.5 In 295): 4 item id 5010087 to 5010089, 0 when it goes off; GMS answers nothing (4 requests)
+    UNKNOWN_OPCODE_438_SINK(438), // 272 0x143c51df0 (271.5 In 430): 4 skill (61111100 seen), 4 value, 1 flag, then -1; Kaiser, every 330 ms; GMS answers nothing (28 requests, no reply within 120 ms of any)
+    UNKNOWN_OPCODE_572_SINK(572), // 272 0x145b56fa0 (271.5 In 563): empty, then -1; Kaiser, a burst every 30 ms, the first after an Advanced Tempest Blades (61120007) cast; GMS answers nothing (42 requests, no reply within 120 ms of any)
+    AUTH_CODE_CHANGED_REPLY(923), // 272 0x1435f5620 (271.5 In 906): 4 int, sent about 2 ms after each AUTH_CODE_CHANGED (Out 35), which GMS sends after the 20-byte In 922 report; GMS answers nothing (41 requests on 272)
+    UNKNOWN_OPCODE_941_SINK(941), // 272 0x1458d05b0 (271.5 In 923): empty, then -1; Aran in combat (19 requests, 271.5 and 272.3); GMS answers nothing (no reply within 150 ms of any)
     // v265 RE client telemetry, ignored
     TELEMETRY_CHAR_NAME_SINK(598), // v271 (v265 582): same bytes // 0x144f21c20: every 10 min, int charId, str name
     TELEMETRY_HARDWARE_SINK(790), // v271 (v265 761), +12 as its neighbours // 0x142c0d820: GPU name, driver, ...

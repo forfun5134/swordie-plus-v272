@@ -5,7 +5,7 @@
 # The numbers are Nexon's published table for the same system (KMS probability guide, ability/reputevalue and
 # ability/miraclecirculator); it lists no Miracle rate at Rare, where the Honor rate is used.
 rank	honor	miracle	note
-Rare	100	100	a Rare Ability becomes Epic on its first reset; no GMS sample
+Rare	100	100	a Rare Ability becomes Epic on its first reset (unconfirmed for GMS)
 Epic	2	30	GMS: 1 in 63 Honor resets
 Unique	1	10	GMS: 1 in 123 Honor resets
 Legendary	0	0	the highest rank

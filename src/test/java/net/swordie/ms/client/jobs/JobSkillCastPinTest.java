@@ -308,7 +308,7 @@ public class JobSkillCastPinTest {
         assertEquals(XENON, castAll(Xenon.class, true));
     }
 
-    private static final String ILLIUM = "78 674a162c40bd5e9df62d05edb10169baa90cf48b9f59d0730bee77fad484c1c3";
+    private static final String ILLIUM = "79 e38fc055aca51d5c4bb76b3f9e2c8167e867d9e0771ab39817c2d91795de9805";
     private static final String BEAST_TAMER = "88 6d7a6b1605ae5fef4711bcca171412724cf9092c2034b9b917b25c95932c6dd6";
     private static final String MECHANIC = "50 4e6718d670df78cc6ac2c4da6abb4afecba2a269a89871f62430b4adcfa4a039";
     private static final String BATTLE_MAGE = "39 08b3d2377404ceb1e142555dd6ea06e6cd75c53f9e590678f6606d0940f1063c";

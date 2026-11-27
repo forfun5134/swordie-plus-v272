@@ -41,6 +41,24 @@ public class ScriptHandlerAnswerTest {
     }
 
     @Test
+    public void scriptVideoAnswerResumesTheScript() {
+        // the client's answer to VIDEO_BY_SCRIPT: type 22 and whether the video played
+        Client client = clientWaitingFor(NpcMessageType.PlayMovieClip);
+        InPacket in = new InPacket(new byte[]{0, 0, 0, 0, 0x16, 0x01});
+        ScriptHandler.handleUserScriptMessageAnswer(client, in);
+        Mockito.verify(client.getChr().getScriptManager()).handleAction(NpcMessageType.PlayMovieClip, (byte) 1, 1);
+        Assert.assertEquals(0, in.getUnreadAmount());
+    }
+
+    @Test
+    public void aScriptVideoThatCouldNotPlayStillResumesTheScript() {
+        Client client = clientWaitingFor(NpcMessageType.PlayMovieClip);
+        InPacket in = new InPacket(new byte[]{0, 0, 0, 0, 0x16, 0x00});
+        ScriptHandler.handleUserScriptMessageAnswer(client, in);
+        Mockito.verify(client.getChr().getScriptManager()).handleAction(NpcMessageType.PlayMovieClip, (byte) 1, 0);
+    }
+
+    @Test
     public void narrationAnswerIsTheTypeByteAlone() {
         InPacket in = new InPacket(new byte[]{0, 0, 0, 0, 0x29});
         ScriptHandler.handleUserScriptMessageAnswer(clientWithNoDialog(), in);

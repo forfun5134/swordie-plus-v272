@@ -362,6 +362,12 @@ public class PetItem extends Item {
         chr.removeSkills(gone);
     }
 
+    /** Whether the item is one of the character's summoned pets: it can't leave the inventory until put away. */
+    public static boolean isSummoned(Char chr, Item item) {
+        return item instanceof PetItem && chr.getPets().stream().map(Pet::getItem)
+                .anyMatch(p -> p == item || p != null && item.getId() != 0 && p.getId() == item.getId());
+    }
+
     public PetItem deepCopy() {
         PetItem petItem = new PetItem();
 

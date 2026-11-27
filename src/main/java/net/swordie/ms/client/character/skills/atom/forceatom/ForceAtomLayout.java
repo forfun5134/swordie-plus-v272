@@ -126,7 +126,8 @@ public final class ForceAtomLayout {
         RECT_SUMMON((o, fa) -> {
             o.encodeRectInt(fa.getRect());
             o.encodeByte(false); // unknown, GMS sends 0
-            o.encodeInt(0); // summon object id (0 = none)
+            // 272 0x1438b2f50: the client starts the atom at this summon of the user's, 0 = at the rect
+            o.encodeInt(fa.getSummonObjectId());
         }),
         RECT_FORCED((o, fa) -> {
             o.encodeRectInt(fa.getRect());

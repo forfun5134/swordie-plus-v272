@@ -5,7 +5,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 
-/** Bytes from console-20261117-130646.log line 38008 (v272 client, 36 bytes plus the trailing -1). */
+/** A v272 client request ( 36 bytes plus the trailing -1). */
 public class JupiterThunderUpdateRequestTest {
 
     private static InPacket fromHex(String hex) {

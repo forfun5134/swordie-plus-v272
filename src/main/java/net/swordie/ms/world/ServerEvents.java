@@ -432,7 +432,7 @@ public final class ServerEvents {
                 continue;
             }
             String key = String.valueOf(event.id());
-            // written before telling: a message missed is better than one repeated at every login
+            // written before telling: a message missed is better than one repeated at each login
             if (SwordieCoinRewards.stored(accId, KIND_SEEN, key, SwordieCoinRewards.EVER) == -1
                     && SwordieCoinRewards.store(accId, KIND_SEEN, key, SwordieCoinRewards.EVER, 1)) {
                 chr.chatMessage(ChatType.Notice2, "You received " + giftText(event.effects())

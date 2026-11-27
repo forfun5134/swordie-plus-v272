@@ -22,16 +22,10 @@ public class HeroicEnhancementTest extends ItemHandlerModule {
     private EquipItemInfo oldEquip;
     private final Map<Integer,ItemInfo> oldItems = new HashMap<>();
     private final Map<Integer,String> oldNames = new HashMap<>();
-    private java.lang.reflect.Field settings;
-    private Properties props;
-    private Object oldReset;
     @Before public void fixtures() throws Exception {
         FeatureOverrides.setWorld(WorldId.Bera.getVal(), Map.of(ServerFeatures.Feature.FREE_ENHANCE, true,
                 ServerFeatures.Feature.HEROIC_MESO_POTENTIAL_RESET, true, ServerFeatures.Feature.SCROLLS_ALWAYS_SUCCEED, true,
                 ServerFeatures.Feature.STAR_FORCE_ALWAYS_SUCCEEDS, true));
-        settings = net.swordie.ms.ServerSettings.class.getDeclaredField("PROPS"); settings.setAccessible(true);
-        props = (Properties) settings.get(null);
-        oldReset = props.put("enhance.heroic.mesoPotentialReset","true");
         oldEquip = ItemData.getEquips().get(1002000);
         var eq = new EquipItemInfo(); eq.setItemId(1002000); eq.setrLevel((short)140); eq.setTuc((short)7);
         eq.setOptions(List.of(0,0,0,0,0,0,0)); ItemData.getEquips().put(1002000, eq);
@@ -47,7 +41,6 @@ public class HeroicEnhancementTest extends ItemHandlerModule {
         ItemData.addItemInfo(info); StringData.itemStrings.put(id,name);
     }
     @After public void restore() {
-        if(oldReset == null) props.remove("enhance.heroic.mesoPotentialReset"); else props.put("enhance.heroic.mesoPotentialReset",oldReset);
         if(oldEquip == null) ItemData.getEquips().remove(1002000); else ItemData.getEquips().put(1002000,oldEquip);
         oldItems.forEach((id,v)->{if(v==null) ItemData.getItems().remove(id); else ItemData.getItems().put(id,v);});
         oldNames.forEach((id,v)->{if(v==null) StringData.itemStrings.remove(id); else StringData.itemStrings.put(id,v);});

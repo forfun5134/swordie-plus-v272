@@ -1,0 +1,10 @@
+# Champion Raid stages (ChampionRaidStage): the score span of the stage's five missions (each mission's goal is
+# an equal share of it), the missions in order, and the hunt monsters kept alive (scouts, brutes).
+# Stages 1 and 2 are as on GMS. Stages 3-6 repeat stage 2's numbers and alternate the order until their own are known.
+stage	span	missions	scouts	brutes	note
+0	2000	hunt,boss,hunt,boss,hunt	50	5	Emerald Valley
+1	6000	boss,hunt,boss,hunt,boss	50	5	Sapphire Gorge (the fifth mission inferred from the alternation)
+2	6000	hunt,boss,hunt,boss,hunt	50	5	Ruby Ravine (stand-in)
+3	6000	boss,hunt,boss,hunt,boss	50	5	Great Emerald Valley (stand-in)
+4	6000	hunt,boss,hunt,boss,hunt	50	5	Glittering Sapphire Gorge (stand-in)
+5	6000	boss,hunt,boss,hunt,boss	50	5	Wrathful Ruby Ravine (stand-in)

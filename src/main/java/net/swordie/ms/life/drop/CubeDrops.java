@@ -45,17 +45,14 @@ public final class CubeDrops {
     }
 
     /**
-     * Adds this kill's cube and flame chances for ordinary monsters.
+     * Adds this kill's cube and flame chances for ordinary monsters; a chance of 0 turns them off.
      *
      * @param settings the settings of the world the kill is in
      */
     public static void add(Set<DropInfo> drops, int templateId, int level, boolean boss, boolean bossFightAdd,
                            FeatureValues settings) {
-        if (!rolls(templateId, boss, bossFightAdd) || !settings.on(Feature.CUBE_FLAME_DROPS)) {
-            return;
-        }
         int mobChance = settings.getInt(Feature.MOB_CUBE_FLAME_CHANCE);
-        if (mobChance <= 0) {
+        if (mobChance <= 0 || !rolls(templateId, boss, bossFightAdd)) {
             return;
         }
         int cube = cubeFor(level);

@@ -148,8 +148,9 @@ public class ScriptHandler {
                 answer = inPacket.decodeByte();
                 break;
             case PlayMovieClip:
+                // 272 0x1459c87e0: one byte, whether the video played; the script goes on either way
                 answer = inPacket.decodeByte();
-                action = (byte) (inPacket.decodeByte() > 0 ? 1 : -1);
+                action = 1;
                 break;
             case AskIngameDirection:
                 action = inPacket.decodeByte();
@@ -259,15 +260,17 @@ public class ScriptHandler {
 
     @Handler(op = InHeader.USER_CONTENTS_MAP_REQUEST)
     public static void handleUserContentsMapRequest(Char chr, InPacket inPacket) {
-        // v265: all senders (0x142660420/640/860) write only the field id
+        // 272 0x14301b2c0/0x14301b4e0/0x14301b700: the Maple Guide's move, only the field id (999999999 for none)
         if (inPacket.getUnreadAmount() < 4) {
             return;
         }
         int fieldId = inPacket.decodeInt();
 
-        if (!EtcData.getGrowthHelp().containsKey(fieldId) || EtcData.getGrowthHelp().get(fieldId) > chr.getLevel()) {
-            chr.getOffenseManager().addOffense(String.format("Tried going to %d, requires lv %d. Current lv: %d",
-                    fieldId, EtcData.getGrowthHelp().get(fieldId), chr.getLevel()));
+        boolean special = EtcData.isContentsGuideStoryCard(fieldId);
+        Integer requiredLv = EtcData.contentsGuideMoveLevel(fieldId);
+        if (requiredLv == null || requiredLv > chr.getLevel()) {
+            chr.getOffenseManager().addOffense(String.format("Tried going to %d, requires lv %s. Current lv: %d",
+                    fieldId, requiredLv, chr.getLevel()));
             return;
         }
 
@@ -277,7 +280,10 @@ public class ScriptHandler {
             chr.dispose();
             return;
         }
-
+        if (special && chr.getScriptManager() != null) {
+            // a story card's map leads back out to where the guide was used (Conference Pavilion's UMFieldOut)
+            chr.getScriptManager().setReturnField(chr.getFieldID());
+        }
         chr.warp(field);
     }
 

@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character.items;
 
+import net.swordie.ms.mockutil.SkillOffsets;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.HeroicPetLife;
@@ -42,7 +43,7 @@ public class HeroicPetRulesTest {
     private final Set<Integer> blocked = new HashSet<>();
     @Before @SuppressWarnings("unchecked") public void fixture() throws Exception {
         offsets=SkillData.class.getDeclaredField("skillOffsets"); offsets.setAccessible(true);
-        savedOffsets=offsets.get(null);
+        savedOffsets=SkillOffsets.real();
         Map<Integer,Integer> testOffsets=new HashMap<>();
         if (savedOffsets!=null) testOffsets.putAll((Map<Integer,Integer>)savedOffsets);
         var petMethod=ItemData.class.getDeclaredMethod("getPets"); petMethod.setAccessible(true);

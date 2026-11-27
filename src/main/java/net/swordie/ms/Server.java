@@ -64,6 +64,8 @@ import java.lang.reflect.Method;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import net.swordie.ms.connection.netty.SendTrail;
+import net.swordie.ms.connection.netty.SendTrails;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
@@ -100,6 +102,7 @@ public class Server extends Properties {
 
 	private List<World> worldList = new ArrayList<>();
 	private static Map<String, AuthInfo> authTokens = new ConcurrentHashMap<>();
+	private final SendTrails sendTrails = new SendTrails();
 	private Map<Integer, User> users = new ConcurrentHashMap<>(); // also read by the web API's threads
 	private CashShop cashShop;
 	private Set<ScheduledFuture> shutdownFutures = new HashSet<>();
@@ -119,6 +122,10 @@ public class Server extends Properties {
 	private DailiesManager dailiesManager = new DailiesManager();
 	private volatile WorldRegistryService worldRegistry;
 
+
+	public SendTrail getSendTrail(int userId) {
+		return sendTrails.get(userId, System.currentTimeMillis());
+	}
 
 	public static Server getInstance() {
 		return server;

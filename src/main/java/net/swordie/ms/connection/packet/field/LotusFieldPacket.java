@@ -42,12 +42,15 @@ public class LotusFieldPacket {
         return out;
     }
 
-    /** reason: the pattern key that changed it, or 0 (the client's "Update" label) */
-    public static OutPacket setGauge(boolean second, int value, int reason) {
+    /**
+     * reason: the pattern key that changed it, or 0 (the client's "Update" label); onPlayer: the pattern hit a player
+     * rather than Lotus
+     */
+    public static OutPacket setGauge(boolean second, int value, int reason, boolean onPlayer) {
         OutPacket out = gauge(second ? LotusGaugeType.SetGauge2 : LotusGaugeType.SetGauge);
         out.encodeInt(value);
         out.encodeInt(reason);
-        out.encodeByte(0);
+        out.encodeByte(onPlayer);
         return out;
     }
 

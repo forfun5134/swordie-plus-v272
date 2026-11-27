@@ -23,12 +23,17 @@ import net.swordie.ms.enums.AssistType;
 import net.swordie.ms.enums.MoveAbility;
 import net.swordie.ms.life.Summon;
 import net.swordie.ms.loaders.SkillData;
+import net.swordie.ms.loaders.StringData;
 import net.swordie.ms.util.Position;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
@@ -37,6 +42,7 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
  * Erel Light (18001, 18100-18112): its summons; the buffs come from the data (SkillBuffs).
  */
 public class ErelLight extends Job {
+    private static final Logger log = LogManager.getLogger(ErelLight.class);
     public static final int SHIELD_OF_CHULAINN = 181121012;
     public static final int LIGHTS_BLESSING = 181121016;
     private static final int START_MAP = 693007000; // hardcode-ok: map with no String.wz name
@@ -45,6 +51,8 @@ public class ErelLight extends Job {
     private static final int QUEST_GRACE_LEVELS = 10;
     public static final int KEIR = 1352880;
     public static final int RETURN_TO_HELIA = 180011000;
+    /** The Keir and medal ids a full Equip tab held back at an advancement. */
+    static final int OWED_QR = 89999965;
 
     public ErelLight(Char chr) {
         super(chr);
@@ -457,25 +465,112 @@ public class ErelLight extends Job {
 
     /**
      * As GMS q61740s: the new Keir replaces the worn one, and the job's medal (its medal quest completes from the
-     * client). Used by the quests, the level-up fallback, the story skip and job paths.
+     * client). Used by the quests, the level-up fallback, the story skip and job paths. One that finds no free slot is
+     * owed ({@link #OWED_QR}) and given by {@link #giveOwedExtras} at a later login or level up.
      */
     public static void giveAdvancementExtras(Char chr, int job) {
         for (Advancement a : ADVANCEMENTS) {
             if (a.to().getJobId() != job) {
                 continue;
             }
-            var sm = chr.getScriptManager();
-            if (!sm.isEquipped(a.keir()) && !sm.hasItem(a.keir())) {
-                Item worn = chr.getEquippedItemByBodyPart(BodyPart.Shield);
-                if (worn != null && isKeir(worn.getItemId())) {
-                    chr.consumeItemFull(worn);
-                }
-                sm.giveAndEquip(a.keir());
+            List<Integer> owed = owedIds(chr);
+            List<Integer> skipped = new ArrayList<>();
+            if (!giveKeir(chr, a)) {
+                skipped.add(a.keir());
             }
-            if (!sm.isEquipped(a.medal()) && !sm.hasItem(a.medal())) {
-                sm.giveItem(a.medal());
+            if (!giveMedal(chr, a)) {
+                skipped.add(a.medal());
+            }
+            for (int id : skipped) {
+                if (!owed.contains(id)) {
+                    owed.add(id);
+                }
+                chr.chatMessage("Your Equip inventory is full. " + StringData.getItemStringById(id)
+                        + " will be given at your next login or level up with a free slot.");
+            }
+            setOwed(chr, owed);
+        }
+    }
+
+    /**
+     * Gives the Keir and medal a full Equip tab held back. A Keir is only given while its job is the character's
+     * job: a later advancement brought a newer one.
+     */
+    public static void giveOwedExtras(Char chr) {
+        List<Integer> owed = owedIds(chr);
+        if (owed.isEmpty()) {
+            return;
+        }
+        owed.removeIf(id -> settled(chr, id));
+        setOwed(chr, owed);
+    }
+
+    /** @return whether an owed id is given now or no longer owed */
+    private static boolean settled(Char chr, int id) {
+        for (Advancement a : ADVANCEMENTS) {
+            if (a.keir() == id) {
+                return a.to().getJobId() != chr.getJob() || giveKeir(chr, a);
+            }
+            if (a.medal() == id) {
+                return giveMedal(chr, a);
             }
         }
+        return true;
+    }
+
+    /** Wearing it needs no slot, except to take another shield off into the Equip tab. @return whether it is held */
+    private static boolean giveKeir(Char chr, Advancement a) {
+        var sm = chr.getScriptManager();
+        if (sm.isEquipped(a.keir()) || sm.hasItem(a.keir())) {
+            return true;
+        }
+        Item worn = chr.getEquippedItemByBodyPart(BodyPart.Shield);
+        boolean wornKeir = worn != null && isKeir(worn.getItemId());
+        if (!wornKeir && worn != null && !chr.canHold(a.keir(), 1)) {
+            return false;
+        }
+        if (wornKeir) {
+            chr.consumeItemFull(worn);
+        }
+        sm.giveAndEquip(a.keir());
+        return true;
+    }
+
+    /** @return whether the medal is held */
+    private static boolean giveMedal(Char chr, Advancement a) {
+        var sm = chr.getScriptManager();
+        if (sm.isEquipped(a.medal()) || sm.hasItem(a.medal())) {
+            return true;
+        }
+        if (!chr.canHold(a.medal(), 1)) {
+            return false;
+        }
+        sm.giveItem(a.medal());
+        return true;
+    }
+
+    private static List<Integer> owedIds(Char chr) {
+        List<Integer> ids = new ArrayList<>();
+        String value = chr.getQuestManager() == null ? null : chr.getQuestManager().getHiddenRecord(OWED_QR);
+        if (value == null || value.isEmpty()) {
+            return ids;
+        }
+        for (String s : value.split(",")) {
+            try {
+                ids.add(Integer.parseInt(s.trim()));
+            } catch (NumberFormatException e) {
+                log.warn("Character " + chr.getId() + ": owed Erel Light item '" + s + "' is no number");
+            }
+        }
+        return ids;
+    }
+
+    private static void setOwed(Char chr, List<Integer> ids) {
+        var qm = chr.getQuestManager();
+        if (qm == null || ids.isEmpty() && qm.getHiddenRecord(OWED_QR) == null) {
+            return;
+        }
+        qm.setHiddenRecord(OWED_QR, ids.stream().map(String::valueOf).collect(Collectors.joining(",")));
     }
 
     /** What GMS's story skip gives besides the 1st job: Return to Helia (its medal is in job-medals.tsv). */

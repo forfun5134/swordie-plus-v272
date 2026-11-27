@@ -213,7 +213,8 @@ public class MessagePacket implements Encodable {
                 break;
 
             case SET_CURRENT_TIME:
-                // v265 reads a string here and prints it to chat when non-empty
+                // 272 0x145fdc6a0 case 0x32: a kind byte first (0 and 2: one string, 1: two), then the string
+                outPacket.encodeByte(0);
                 outPacket.encodeString("");
                 break;
         }

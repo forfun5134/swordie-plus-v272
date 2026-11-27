@@ -233,9 +233,6 @@ public class GameConstants {
     public static final int REBIRTH_QR = 89999952; // server-only record: rebirth count and old job path
     public static final int JOB_PATH_MIN_LEVEL = 10; // @job: level from which a beginner can choose any job path
     public static final int JOB_PATH_QR = 89999953; // server-only record: the job path chosen with @job
-    // Only characters that chose a path with @job advance automatically (JobPathModule), 5th job included. Everyone
-    // else advances through their class's official job advancement quests, as on the official servers.
-    public static final boolean JOB_ADVANCEMENT_BY_QUEST_ONLY = true;
     // Shown wherever @job is offered: choosing a path skips the class's official questline
     public static final String JOB_PATH_WARNING = "Choosing a job path with @job advances you automatically, so you "
             + "won't experience your class's job advancement questline and story as intended on the official servers.";
@@ -296,7 +293,7 @@ public class GameConstants {
     public static final int RESISTANCE_SP_MAX_LV = 10;
     public static final int QUICKSLOT_LENGTH = 32;
     public static final int MAX_TRUNK_SIZE = 128;
-    public static final int DEFAULT_TRUNK_SIZE = 20; // a new account's storage with max_slots off
+    public static final int DEFAULT_TRUNK_SIZE = 20; // a new account's storage with no extra storage slots
     public static final int MAX_CHAT_MESSAGE_LENGTH = 70;
     // the v265 client reads the rest of a remote attack / skill prepare while the action is below its action count
     // (over 3100, loaded at start; HEXA and newer class actions are past 2386): send it for any real action
@@ -511,7 +508,6 @@ public class GameConstants {
     public static final int RUNE_ANTIBOT_TIME = 15; // minutes
     public static final int RUNE_MIN_LEVEL_FOR_ANTIBOT = 150;
     public static final int RUNE_LEVEL_RANGE = 20;
-    public static final int THUNDER_RUNE_ATTACK_DELAY = 4; // seconds
     public static final int DARKNESS_RUNE_NUMBER_OF_ELITE_MOBS_SPAWNED = 3; // number of elites spawned when activating Rune of Darkness
     public static final String RUNE_NOTICE_TEXT = "Free the rune and lift the Elite Boss curse!\\nCurse Stage %d: %d%% reduction of EXP and Drop Rate in effect";
     public static final String RUNE_LIFTED_TEXT = "The Elite Boss curse has been lifted!";
@@ -611,6 +607,7 @@ public class GameConstants {
     public static final int MAX_CASH_SHOP_BUY_QUANT = 100;
 
     // Surprise Missions
+    public static final boolean SURPRISE_MISSIONS_AVAILABLE = ServerConstants.VERSION < 272; // removed from GMS in the Ignition update
     public static final int SURPRISE_MISSION_MIN_LEVEL = 33;
     public static final int SURPRISE_MISSION_CLAIM_REWARD_TIME_LIMIT = 60; // seconds
     public static final int SURPRISE_MISSION_COOLTIME = 20 * 60 * 1000; // 20 minutes | Cooltime on mission

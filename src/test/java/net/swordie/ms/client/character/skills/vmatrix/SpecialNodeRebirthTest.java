@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character.skills.vmatrix;
 
+import net.swordie.ms.mockutil.SkillOffsets;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterMutation;
@@ -43,7 +44,7 @@ public class SpecialNodeRebirthTest {
     @Before public void setup() throws Exception {
         offsets = SkillData.class.getDeclaredField("skillOffsets");
         offsets.setAccessible(true);
-        savedOffsets = offsets.get(null);
+        savedOffsets = SkillOffsets.real();
         Map<Integer, Integer> testOffsets = new java.util.HashMap<>();
         if (savedOffsets != null) testOffsets.putAll((Map<Integer, Integer>) savedOffsets);
         for (int id : new int[]{FATAL_STRIKE_BUFF, HEROIC_MARKER, HEROIC_PASSIVE}) {

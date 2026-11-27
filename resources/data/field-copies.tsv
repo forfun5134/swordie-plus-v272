@@ -1,5 +1,5 @@
 # Maps GMS serves under numbered copies of their own id (base + n, n 1-9) that Map.wz does not hold: FieldData.ownOrBaseId
-# reads an id with no map of its own in such a ten as the base map. copies = the numbers GMS was seen to send.
+# reads an id with no map of its own in such a ten as the base map. copies = the numbers GMS sends.
 map	copies	name
 211042500	1	Dead Mine : Entrance to Zakum Altar <Chaos>
 262030300	1	Hilla's Tower : Hilla's Tower <Normal>

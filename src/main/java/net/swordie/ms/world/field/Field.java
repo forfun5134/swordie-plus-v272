@@ -6,6 +6,7 @@ import net.swordie.ms.Server;
 import net.swordie.ms.ServerSettings;
 import net.swordie.ms.client.character.CharacterBossClears;
 import net.swordie.ms.client.character.RewardPointWallet;
+import net.swordie.ms.client.character.SolHecateSkins;
 import net.swordie.ms.client.character.union.AccountArtifactService;
 import net.swordie.ms.constants.GameConstants;
 import io.netty.util.internal.ConcurrentSet;
@@ -114,6 +115,7 @@ public class Field {
     private Map<String, Object> properties;
     private long lastFieldBossSpawnTime;
     private FieldEvent fieldEvent;
+    private ScheduledFuture<?> blowWeatherClear;
     private Instance instance;
     private FieldOwnershipManager fieldOwnershipManager;
     private volatile boolean bossSpawned; // a boss monster has appeared here (boss encounters reset cooldowns on leaving)
@@ -373,9 +375,11 @@ public class Field {
         if (life instanceof Mob mob && mob.getEnterTag().isEmpty()) {
             mob.setEnterTag(MobEnterTags.forField(getId()));
         }
+        boolean shownToChar = false;
         synchronized (this) {
             addLife(life);
             if (getChars().size() > 0) {
+                shownToChar = onlyChar != null;
                 Mob entering = life instanceof Mob && onlyChar == null ? (Mob) life : null;
                 if (entering != null && spawnedTemplates.add(entering.getTemplateId()) && entering.getAppearType() == -2) {
                     BossAppear.Appear appear = BossAppear.get(entering.getTemplateId());
@@ -397,6 +401,9 @@ public class Field {
                     }
                 });
             }
+        }
+        if (shownToChar && life instanceof AffectedArea) {
+            checkCharInAffectedAreas(onlyChar);
         }
 
         if (life instanceof Mob) {
@@ -513,6 +520,10 @@ public class Field {
             execUserEnterScript(chr);
         }
         broadcastPacket(UserPool.userEnterField(chr), chr);
+        OutPacket hecateSkin = SolHecateSkins.remoteSkinPacket(chr);
+        if (hecateSkin != null) {
+            broadcastPacket(hecateSkin, chr); // before the summons that come along, so their spirit is drawn in it
+        }
     }
 
     private void initTimers() {
@@ -613,6 +624,7 @@ public class Field {
 
         // Life
         ChangeableMobStats.onEnter(this, chr);
+        boolean areaShown = false;
         synchronized (this) {
             Set<Life> alreadySent = lifesSentBeforeLoad.remove(chr);
             for (Life life : new HashSet<>(getLifes().values())) {
@@ -624,7 +636,11 @@ public class Field {
                 }
                 determineNewLifeControllerIfAbsent(life);
                 life.broadcastSpawnPacket(chr, EnterType.NoAnimation);
+                areaShown |= life instanceof AffectedArea;
             }
+        }
+        if (areaShown) {
+            checkCharInAffectedAreas(chr);
         }
 
         for (SkillAreaActor area : skillAreaActors) {
@@ -730,6 +746,16 @@ public class Field {
 
     public void broadcastPacket(OutPacket outPacket) {
         getCharsReadOnly().forEach(c -> c.write(outPacket));
+    }
+
+    /** A boss line as GMS sends it to the map: a clear, the BLOW_WEATHER line, and a clear when its seconds are up. */
+    public synchronized void broadcastBlowWeather(int itemID, String message, int durationSec, boolean flag) {
+        if (blowWeatherClear != null) {
+            blowWeatherClear.cancel(false);
+        }
+        broadcastPacket(FieldPacket.removeBlowWeather());
+        broadcastPacket(FieldPacket.blowWeather(itemID, message, durationSec, flag));
+        blowWeatherClear = EventManager.addEvent(() -> broadcastPacket(FieldPacket.removeBlowWeather()), durationSec * 1000L);
     }
 
     public void broadcastPacket(OutPacket outPacket, Char exceptChr) {
@@ -1046,28 +1072,33 @@ public class Field {
      *
      * @return whether a mist was removed
      */
-    public synchronized boolean removeAffectedAreaByMistEruption(Char owner, int id, java.util.Set<Integer> mistSkills,
-                                                                 boolean fromSchedule) {
-        Life life = getLifeByObjectID(id);
-        if (!(life instanceof AffectedArea aa) || owner == null || aa.getCharID() != owner.getId()
-                || !mistSkills.contains(aa.getSkillID())) {
-            return false;
+    public boolean removeAffectedAreaByMistEruption(Char owner, int id, Set<Integer> mistSkills, boolean fromSchedule) {
+        Life life;
+        synchronized (this) {
+            life = getLifeByObjectID(id);
+            if (!(life instanceof AffectedArea aa) || owner == null || aa.getCharID() != owner.getId()
+                    || !mistSkills.contains(aa.getSkillID())) {
+                return false;
+            }
+            aa.byMistEruption = true;
+            removeLife(id);
+            removeSchedule(life, fromSchedule);
         }
-        aa.byMistEruption = true;
-
-        removeLife(id);
-        removeSchedule(life, fromSchedule);
         life.broadcastLeavePacket();
         return true;
     }
 
-    public synchronized void removeLife(int id, boolean fromSchedule) {
-        Life life = getLifeByObjectID(id);
-        if (life == null || life instanceof MobGen) {
-            return;
+    /** The leave runs after the field's lock is let go: it reaches into characters' buffs, whose lock is taken first. */
+    public void removeLife(int id, boolean fromSchedule) {
+        Life life;
+        synchronized (this) {
+            life = getLifeByObjectID(id);
+            if (life == null || life instanceof MobGen) {
+                return;
+            }
+            removeLife(id);
+            removeSchedule(life, fromSchedule);
         }
-        removeLife(id);
-        removeSchedule(life, fromSchedule);
         life.broadcastLeavePacket();
     }
 

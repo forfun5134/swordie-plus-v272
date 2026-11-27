@@ -28,6 +28,18 @@ public class CrimsonQueenInstanceHelper extends BossMechanicsHelper {
             BossConstants.CHAOS_CRIMSON_QUEEN_SIMMERING, BossConstants.CHAOS_CRIMSON_QUEEN_JOYOUS,
             BossConstants.CHAOS_CRIMSON_QUEEN_WRATHFUL};
 
+    private record FaceLine(int weatherItem, String text) {}
+
+    private static final int SIMMERING_LINE_ITEM = 5120099;
+    private static final int JOYOUS_LINE_ITEM = 5120101;
+    private static final int WRATHFUL_LINE_ITEM = 5120100;
+    /** The line each Chaos face says as she takes it, in CHAOS_FACES order (BLOW_WEATHER, 3 s, cleared after). */
+    private static final FaceLine[] CHAOS_FACE_LINES = {
+            new FaceLine(SIMMERING_LINE_ITEM, "I'll be your opponent.  "),
+            new FaceLine(JOYOUS_LINE_ITEM, "I'll destroy you all!  "),
+            new FaceLine(WRATHFUL_LINE_ITEM, "To ashes! ")};
+    private static final int FACE_LINE_SECONDS = 3;
+
     private volatile Field bossField;
 
     @Override
@@ -87,6 +99,10 @@ public class CrimsonQueenInstanceHelper extends BossMechanicsHelper {
         Mob queen = field.spawnMob(faces[next], pos.getX(), pos.getY(), false, maxHp);
         if (queen != null) {
             queen.setHp(hp);
+        }
+        if (faces == CHAOS_FACES) {
+            FaceLine line = CHAOS_FACE_LINES[next];
+            field.broadcastBlowWeather(line.weatherItem(), line.text(), FACE_LINE_SECONDS, false);
         }
         field.broadcastPacket(MobPool.leaveField(boss.getObjectId(), DeathType.STAY));
         field.removeLife(boss.getObjectId());

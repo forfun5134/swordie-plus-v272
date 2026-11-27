@@ -28,6 +28,17 @@ public class ShopSellTest {
     }
 
     @Test
+    public void aSaleOverTwoBillionIsBoughtBackAtWhatItPaid() {
+        Char chr = new Char();
+        Item sold = new Item(4000000, 1, -1, FileTime.fromType(FileTime.Type.MAX_TIME), InvType.ETC, false,
+                Item.Type.ITEM);
+
+        ShopModule.listForBuyBack(chr, sold, (short) 1, 4_000_000_000L);
+
+        Assert.assertEquals(4_000_000_000L, chr.getBuyBack().get(0).getPrice());
+    }
+
+    @Test
     public void theBuyBackTabKeepsTheLastTenSales() {
         Char chr = new Char();
         for (int i = 0; i < Char.BUY_BACK_MAX + 2; i++) {

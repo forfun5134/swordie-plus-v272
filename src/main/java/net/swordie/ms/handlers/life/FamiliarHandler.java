@@ -159,9 +159,10 @@ public class FamiliarHandler {
             chr.dispose();
             return;
         }
-        if (famModifiedRequest == null) {
-            chr.chatMessage("Unknown familiar request.");
+        if (famModifiedRequest == null || !famModifiedRequest.isRequest()) {
+            // the v272 client sends types 0-5 and 12-15 only; anything else is released without a word
             log.debug("Unknown familiar request: " + type);
+            chr.dispose();
             return;
         }
 
@@ -189,8 +190,8 @@ public class FamiliarHandler {
                 handleRelease(chr, familiarId, inPacket);
                 break;
             default:
-                chr.chatMessage("Unhandled familiar request.");
                 log.debug("Unhandled familiar request: " + famModifiedRequest);
+                chr.dispose();
                 break;
         }
     }

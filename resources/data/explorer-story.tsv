@@ -1,0 +1,20 @@
+# The Explorer story by job branch (job / 10 after the 2nd job, 0 before it): the player's own story box for a
+# male and a female character (Npc.wz 1541033-1541062, named by String.wz) and the map of the Job Instructor who
+# starts the 3rd job quest (Quest.wz 1430/1434/1438/1441/1444 start NPC). As on GMS a female Bowman speaks as
+# 1541050 and a female Beginner as 1541034, and a Bowman lands in the Bowman Instructional School.
+branch	male	female	instructor	note
+0	1541033	1541034	0	Beginner
+11	1541035	1541036	102000003	Hero
+12	1541037	1541038	102000003	Paladin
+13	1541039	1541040	102000003	Dark Knight
+21	1541041	1541042	101000003	Arch Mage (Fire, Poison); which Arch Mage pair is which is not seen yet
+22	1541043	1541044	101000003	Arch Mage (Ice, Lightning)
+23	1541045	1541046	101000003	Bishop
+31	1541049	1541050	100000201	Bow Master
+32	1541047	1541048	100000201	Marksman
+41	1541053	1541054	103000003	Night Lord
+42	1541051	1541052	103000003	Shadower
+43	1541055	1541056	103000003	Dual Blade (3rd job from the Dark Lord, Quest.wz 1441)
+51	1541057	1541058	120000101	Buccaneer
+52	1541059	1541060	120000101	Corsair
+53	1541061	1541062	120000101	Cannoneer

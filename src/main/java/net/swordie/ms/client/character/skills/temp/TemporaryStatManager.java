@@ -28,6 +28,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
@@ -203,7 +204,8 @@ public class TemporaryStatManager {
                 if (hasStat(cts)) {
                     optList = getCurrentStats().get(cts);
                 } else {
-                    optList = new ArrayList<>();
+                    // readers walk an Indie stat's options without the lock: changes copy the list
+                    optList = new CopyOnWriteArrayList<>();
                 }
                 if (optList.contains(option)) {
                     // remove old option of the same skill (an equal option without a skill isn't found by skill)

@@ -40,8 +40,8 @@ import static org.mockito.Mockito.when;
 /**
  * Orbital Explosion on GMS: every landing Orbital Flame attack
  * sends, after its damage, TSS ElementFlameBuff and then TSS OrbitalExplosion with n one higher (n=2 .. n=11); the next
- * landing one sends USER_BONUS_ATTACK_REQUEST 12101030 and n=1 (5 of 5 explosions on GMS). The explosion's own hit
- * (12101030) neither counts nor refreshes the Flame Elemental buff (0 of 3).
+ * landing one sends USER_BONUS_ATTACK_REQUEST 12101030 and n=1. The explosion's own hit
+ * (12101030) neither counts nor refreshes the Flame Elemental buff.
  */
 public class BlazeWizardRulesTest {
 

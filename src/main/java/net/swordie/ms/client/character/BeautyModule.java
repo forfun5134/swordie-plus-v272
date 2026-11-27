@@ -181,6 +181,16 @@ public final class BeautyModule {
         return isAngelicBuster(chr) && chr.getBeautyAlbum().isDressOn();
     }
 
+    /** The look the character list shows: Angelic Buster in the form she logged out in, anyone else as they are. */
+    public static AvatarLook selectLook(Char chr) {
+        AvatarLook al = chr.getAvatarData().getAvatarLook();
+        if (!isDressedUp(chr)) {
+            return al;
+        }
+        BeautyAlbum album = chr.getBeautyAlbum();
+        return al.dressedUp(album.getDressFace(), album.getDressHair(), album.getDressSkin(), DRESS_UP_SUIT);
+    }
+
     public static DressUpInfo dressUpInfo(Char chr) {
         DressUpInfo info = new DressUpInfo();
         if (isAngelicBuster(chr)) {

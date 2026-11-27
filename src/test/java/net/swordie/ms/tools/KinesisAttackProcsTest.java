@@ -30,10 +30,10 @@ import java.util.HexFormat;
 import java.util.List;
 
 /**
- * Kinesis's attack procs as GMS 271.5 runs them: Ultimate: Pressure opens only on an attack that lands (40 trigger
- * attacks that hit nothing opened none, 150 of 151 openings followed an attack that hit), Kinetic Combo only while a
- * monster the attack hit still stands (436 attacks that killed every monster they hit made no bombs), Concentration
- * absorbs 5% of Max MP with its level-1 effect (mp 13874 to 15177 of 26075).
+ * Kinesis's attack procs as GMS 271.5 runs them: Ultimate: Pressure opens only on an attack that lands,
+ * Kinetic Combo only while a
+ * monster the attack hit still stands (an attack that killed every monster it hit makes no bombs), Concentration
+ * absorbs 5% of Max MP with its level-1 effect.
  */
 public class KinesisAttackProcsTest {
     private static final int FIELD_ID = 100000000;

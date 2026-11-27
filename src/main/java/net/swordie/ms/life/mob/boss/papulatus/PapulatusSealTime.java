@@ -68,7 +68,7 @@ public final class PapulatusSealTime {
     static final int TICK_TOCK = 8500007;
     /** Time Travel Items 1-6: +10 min, +30 min, +50 min, +2 h, +4 h, +9 h (scripts/item/consume_2437659-64). */
     static final int[] TIME_TRAVEL_ITEMS = {2437659, 2437660, 2437661, 2437662, 2437663, 2437664};
-    /** GMS: 57 of 70 Darkstars killed dropped one. */
+    /** GMS: about 80% of Darkstars killed drop one. */
     static final int DROP_PERCENT = 80;
 
     static final int WEATHER_ITEM = 5120177;

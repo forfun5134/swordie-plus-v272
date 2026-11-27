@@ -26,8 +26,10 @@ final class MoXuanGauge {
         return art(charged ? TIAN_STAGE_CHARGED : TIAN_STAGE);
     }
 
-    Message di() {
-        return art(artStage == DI_STAGE ? DI_STAGE_CHARGED : DI_STAGE);
+    /** GMS sends either Di stage after a Di attack, no pattern, and the charged one after a Tian stage. */
+    Message di(boolean charged) {
+        boolean afterTian = artStage == TIAN_STAGE || artStage == TIAN_STAGE_CHARGED;
+        return art(charged || afterTian ? DI_STAGE_CHARGED : DI_STAGE);
     }
 
     Message art(int stage) {

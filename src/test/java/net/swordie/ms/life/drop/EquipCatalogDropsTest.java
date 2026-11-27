@@ -34,14 +34,13 @@ public class EquipCatalogDropsTest {
     private static final List<Entry> ENTRIES = List.of(WARRIOR_ROW, MAGICIAN_ROW, ALL_CLASS_ROW, FAR_ROW);
     private static final List<Entry> BAND = List.of(WARRIOR_ROW, MAGICIAN_ROW, ALL_CLASS_ROW);
 
-    private static FeatureValues settings(boolean on, int chance, boolean classOnly) {
+    private static FeatureValues settings(int chance, boolean classOnly) {
         Map<Feature, Object> m = new EnumMap<>(Feature.class);
         ServerFeatures.Preset.SWORDIE_PLUS.getValues().forEach((f, v) -> {
             if (f.getScope() == ServerFeatures.Scope.WORLD) {
                 m.put(f, v);
             }
         });
-        m.put(Feature.EQUIP_DROP_CATALOG, on);
         m.put(Feature.EQUIP_DROP_CHANCE, chance);
         m.put(Feature.EQUIP_DROPS_FOR_KILLER_ONLY, classOnly);
         return new FeatureValues(m);
@@ -68,7 +67,7 @@ public class EquipCatalogDropsTest {
             Mockito.when(killer.getLevel()).thenReturn((short) kill[1]);
             Set<DropInfo> drops = new HashSet<>();
 
-            EquipCatalogDrops.add(drops, kill[0], killer, List.of(killer), settings(true,
+            EquipCatalogDrops.add(drops, kill[0], killer, List.of(killer), settings(
                     EquipCatalogDrops.DEFAULT_CHANCE, false));
 
             Assert.assertEquals("monster " + kill[0] + ", killer " + kill[1], 1, drops.size());
@@ -99,7 +98,7 @@ public class EquipCatalogDropsTest {
     public void theAddedDropUsesTheWorldsChance() {
         Set<DropInfo> drops = new HashSet<>();
 
-        EquipCatalogDrops.add(drops, MOB_LEVEL, id -> true, settings(true, EquipCatalogDrops.DEFAULT_CHANCE,
+        EquipCatalogDrops.add(drops, MOB_LEVEL, id -> true, settings(EquipCatalogDrops.DEFAULT_CHANCE,
                 false), ENTRIES, new Random(1));
 
         Assert.assertEquals(1, drops.size());
@@ -112,10 +111,7 @@ public class EquipCatalogDropsTest {
     public void offOrZeroAddsNothing() {
         Set<DropInfo> drops = new HashSet<>();
 
-        EquipCatalogDrops.add(drops, MOB_LEVEL, id -> true, settings(false, EquipCatalogDrops.DEFAULT_CHANCE,
-                false), ENTRIES, new Random(1));
-        EquipCatalogDrops.add(drops, MOB_LEVEL, id -> true, settings(true, 0, false), ENTRIES,
-                new Random(1));
+        EquipCatalogDrops.add(drops, MOB_LEVEL, id -> true, settings(0, false), ENTRIES, new Random(1));
 
         Assert.assertTrue(drops.isEmpty());
     }

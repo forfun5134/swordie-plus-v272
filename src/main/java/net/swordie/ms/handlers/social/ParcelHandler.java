@@ -2,19 +2,21 @@ package net.swordie.ms.handlers.social;
 
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.ProgressionLog;
+import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.items.PetItem;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.db.DatabaseException;
 import net.swordie.ms.connection.db.DatabaseManager;
 import net.swordie.ms.connection.packet.ParcelPacket;
 import net.swordie.ms.constants.ItemConstants;
+import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.enums.InvType;
 import net.swordie.ms.handlers.Handler;
 import net.swordie.ms.handlers.header.InHeader;
 import net.swordie.ms.world.AutoSave;
 import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.world.World;
-import net.swordie.orm.dao.CharDao;
 import net.swordie.orm.dao.ItemDao;
 import net.swordie.orm.dao.SworDaoFactory;
 import org.apache.logging.log4j.LogManager;
@@ -32,7 +34,6 @@ public class ParcelHandler {
 
     private static final Logger log = LogManager.getLogger();
     private static final ItemDao itemDao = (ItemDao) SworDaoFactory.getByClass(Item.class);
-    private static final CharDao charDao = (CharDao) SworDaoFactory.getByClass(Char.class);
 
     private static final int REQ_OPEN = 0;
     private static final int REQ_OPEN_QUICK = 1;
@@ -64,33 +65,30 @@ public class ParcelHandler {
             return;
         }
         int type = inPacket.decodeByte();
-        boolean moved = false;
         switch (type) {
             case REQ_OPEN, REQ_OPEN_QUICK -> chr.write(ParcelPacket.open(load(chr.getId())));
-            case REQ_SEND -> moved = handleSend(chr, inPacket);
-            case REQ_CLAIM -> moved = handleClaim(chr, inPacket.decodeInt());
+            case REQ_SEND -> handleSend(chr, inPacket);
+            case REQ_CLAIM -> handleClaim(chr, inPacket.decodeInt());
             case REQ_DELETE -> handleDelete(chr, inPacket.decodeInt());
             default -> {
             }
         }
-        if (moved) {
-            saveChar(chr);
-        }
-    }
-
-    /**
-     * A send writes the parcel and a claim deletes it at once, so the character's side is saved with it, not at the
-     * next autosave: a crash in between copied a sent parcel or lost a claimed one (audit F-51, as AuctionHandler).
-     */
-    private static void saveChar(Char chr) {
-        chr.flushRemovedItems();
-        charDao.saveOrUpdate(chr);
     }
 
     // Contributed by Arixal (from GitLab).
     /** What a parcel takes from a stack: a throwing-star or bullet set goes whole (part of one would be a second set). */
     static int sendAmount(Item item, int quantity) {
         return ItemConstants.isRechargable(item.getItemId()) ? item.getQuantity() : quantity;
+    }
+
+    /** The parcel's own copy: an equip uses up its one move (Platinum Scissors), as in a trade. */
+    static Item parcelCopy(Item item, int amount) {
+        Item sent = item.deepCopy();
+        sent.setQuantity(amount);
+        if (sent instanceof Equip equip) {
+            equip.removeScissor();
+        }
+        return sent;
     }
 
     private static boolean handleSend(Char chr, InPacket inPacket) {
@@ -129,6 +127,11 @@ public class ParcelHandler {
                 chr.write(ParcelPacket.result(ParcelPacket.BAD_REQUEST));
                 return false;
             }
+            if (PetItem.isSummoned(chr, item)) {
+                chr.chatMessage(ChatType.GameDesc, "Put the pet away before sending it.");
+                chr.write(ParcelPacket.result(ParcelPacket.BAD_REQUEST));
+                return false;
+            }
         }
         if (item == null && meso <= 0) {
             chr.write(ParcelPacket.result(ParcelPacket.BAD_REQUEST));
@@ -146,8 +149,7 @@ public class ParcelHandler {
         long id = 0;
         try {
             if (item != null) {
-                sent = item.deepCopy();
-                sent.setQuantity(amount);
+                sent = parcelCopy(item, amount);
                 sent.assignId();
                 itemDao.saveOrUpdate(sent);
             }

@@ -53,13 +53,12 @@ public class FeatureScopeTest {
     public void applicabilityFollowsMechanicsRatherThanHeroicPrefix() {
         for (ServerFeatures.Feature feature : List.of(HEROIC_FAMILIAR_OFFICIAL_LIKE,
                 HEROIC_ARTIFACT_STARTING_POINTS, HEROIC_MESO_MULTIPLIER, HEROIC_CRYSTAL_MULTIPLIER,
-                HEROIC_BOSS_MIN_DAMAGE,
-                HEROIC_CUBE_SHOP, HEROIC_CUSTOM_CUBE_PRICES, STORY_SKIP)) {
+                HEROIC_BOSS_MIN_DAMAGE, HEROIC_CUSTOM_CUBE_PRICES, STORY_SKIP)) {
             assertTrue(feature.getKey(), feature.isApplicableTo(WorldType.Reboot));
             assertFalse(feature.getKey(), feature.isApplicableTo(WorldType.Normal));
         }
         for (ServerFeatures.Feature feature : List.of(AUTO_LOOT,
-                HEROIC_MESO_FLAME, HEROIC_MESO_POTENTIAL_RESET)) {
+                HEROIC_MESO_FLAME, HEROIC_MESO_POTENTIAL_RESET, HEROIC_CUBE_SHOP)) {
             assertTrue(feature.getKey(), feature.isApplicableTo(WorldType.Normal));
             assertTrue(feature.getKey(), feature.isApplicableTo(WorldType.Reboot));
         }

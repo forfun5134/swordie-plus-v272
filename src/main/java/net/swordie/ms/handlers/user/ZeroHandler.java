@@ -8,6 +8,7 @@ import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.items.ItemRestrictions;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.ZeroPool;
 import net.swordie.ms.connection.packet.model.MessagePacket;
@@ -145,23 +146,44 @@ public class ZeroHandler {
 
 
 
-    @Handler(op = InHeader.INHERITANCE_INFO_REQUEST)
-    public static void handleInheritanceInfoRequest(Char chr, InPacket inPacket) {
-        Equip equip = (Equip) chr.getEquippedItemByBodyPart(BodyPart.Weapon);
+    private static Equip growableLazuli(Char chr) {
+        Equip equip = chr.getEquippedItemByBodyPart(BodyPart.Weapon) instanceof Equip e ? e : null;
         if (equip == null || equip.getItemId() < ItemConstants.SHARP_SHADOW || equip.getItemId() > GENESIS_LAZULI
                 || ItemRestrictions.refuses(equip, ItemRestrictions.Operation.ENHANCE)) {
+            return null;
+        }
+        return equip;
+    }
+
+    private static OutPacket inheritanceInfo(int curRank) {
+        int nextRank = curRank + 1;
+        return ZeroPool.inheritanceInfo(curRank, getReqLvByNextRank(nextRank), ItemConstants.SHARP_SHADOW + nextRank,
+                ItemConstants.MASSIVE_SHADOW + nextRank, nextRank, getReqItemByNextRank(nextRank),
+                getReqItemCountByNextRank(nextRank));
+    }
+
+    /** GMS opens the weapon growth window on each Zero level-up once the next Lapis/Lazuli's level is reached. */
+    public static void openGrowthWindowOnLevelUp(Char chr) {
+        Equip equip = growableLazuli(chr);
+        if (equip == null) {
+            return;
+        }
+        int curRank = equip.getItemId() - ItemConstants.SHARP_SHADOW;
+        if (curRank >= 1 && curRank < GENESIS_RANK && chr.getLevel() >= getReqLvByNextRank(curRank + 1)) {
+            chr.write(inheritanceInfo(curRank));
+        }
+    }
+
+    @Handler(op = InHeader.INHERITANCE_INFO_REQUEST)
+    public static void handleInheritanceInfoRequest(Char chr, InPacket inPacket) {
+        Equip equip = growableLazuli(chr);
+        if (equip == null) {
             chr.write(ZeroPool.inheritanceFailed());
             return;
         }
         int curRank = equip.getItemId() - ItemConstants.SHARP_SHADOW;
-        int nextRank = curRank + 1;
-        int reqLv = getReqLvByNextRank(nextRank);
-
-        int itemId = getReqItemByNextRank(nextRank);
-        int itemCount = getReqItemCountByNextRank(nextRank);
-
-        if (curRank < 10) {
-            chr.write(ZeroPool.inheritanceInfo(curRank, reqLv, ItemConstants.SHARP_SHADOW + nextRank, ItemConstants.MASSIVE_SHADOW + nextRank, nextRank, itemId, itemCount));
+        if (curRank < GENESIS_RANK) {
+            chr.write(inheritanceInfo(curRank));
         } else {
             chr.chatMessage("Your Weapon is already at the highest level it can be.");
         }

@@ -195,7 +195,7 @@ public abstract class StagedBossHelper extends BossMechanicsHelper {
         return false;
     }
 
-    private Mob holder() {
+    protected Mob holder() {
         Field field = getField();
         if (field == null) {
             return null;
@@ -395,28 +395,47 @@ public abstract class StagedBossHelper extends BossMechanicsHelper {
     @Override
     public void onChrDeath(Char chr) {
         if (gauge() == Gauge.PER_PLAYER || gauge() == Gauge.PER_PLAYER_RISING) {
-            changePlayerGauge(chr, gaugeCost()[0], "death");
+            changePlayerGauge(chr, deathCost(chr), "death");
         } else if (gauge() == Gauge.SHARED) {
             int[] costs = gaugeCost();
             int members = Math.max(1, getInstance() == null ? 1 : getInstance().getChars().size());
-            sharedGauge += costs[Math.min(members, costs.length) - 1];
-            if (sharedGauge >= gaugeMax() && !isBossDead()) {
-                notice(gaugeName() + " overflows. The fight is lost.");
-                EventManager.addEvent(() -> {
-                    if (getInstance() != null) {
-                        getInstance().clear();
-                    }
-                }, 3000);
-            } else {
-                notice(gaugeName() + ": " + sharedGauge + " / " + gaugeMax());
-            }
-            if (getInstance() != null) {
-                for (Char c : new ArrayList<>(getInstance().getChars())) {
-                    sendGaugeChange(c, sharedGauge);
-                }
-            }
+            addSharedGauge(costs[Math.min(members, costs.length) - 1]);
         }
         super.onChrDeath(chr);
+    }
+
+    /** How long after a full shared gauge the fight closes. */
+    private static final long LOST_CLEAR_DELAY_MS = 3000;
+
+    /**
+     * Raises the shared gauge by amount (a death, or another cost such as a boss's own penalty) and shows it to the
+     * party; at gaugeMax() the fight is lost.
+     */
+    protected synchronized void addSharedGauge(int amount) {
+        if (amount <= 0) {
+            return;
+        }
+        sharedGauge += amount;
+        if (sharedGauge >= gaugeMax() && !isBossDead()) {
+            notice(gaugeName() + " overflows. The fight is lost.");
+            EventManager.addEvent(() -> {
+                if (getInstance() != null) {
+                    getInstance().clear();
+                }
+            }, LOST_CLEAR_DELAY_MS);
+        } else {
+            notice(gaugeName() + ": " + sharedGauge + " / " + gaugeMax());
+        }
+        if (getInstance() != null) {
+            for (Char c : new ArrayList<>(getInstance().getChars())) {
+                sendGaugeChange(c, sharedGauge);
+            }
+        }
+    }
+
+    /** What a death costs on a per-player gauge (gaugeCost()[0] by default). */
+    protected int deathCost(Char chr) {
+        return gaugeCost()[0];
     }
 
     /**

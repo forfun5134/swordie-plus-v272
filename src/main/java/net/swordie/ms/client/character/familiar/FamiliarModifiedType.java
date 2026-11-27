@@ -33,6 +33,15 @@ public enum FamiliarModifiedType {
         return val;
     }
 
+    /**
+     * Whether the client sends this type in FAMILIAR_EDIT_REQUEST: 272 senders write 0-5 (0x146a100d0, 0x146a154b0,
+     * 0x1469d70b0, 0x146a175f0, 0x146a672e0, 0x146a13640) and 12-15 (0x146a0fa50, 0x146a127c0, 0x146a1a240,
+     * 0x146a0f410); 7, 10 and 11 only come back in results.
+     */
+    public boolean isRequest() {
+        return this != RankIncreased && this != MaxLvIncreased && this != FamiliarSlotExpanded;
+    }
+
     public static FamiliarModifiedType byVal(byte val) {
         return Arrays.stream(values()).filter(fmt -> fmt.getVal() == val).findFirst().orElse(null);
     }

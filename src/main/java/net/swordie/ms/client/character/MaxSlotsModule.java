@@ -2,24 +2,22 @@ package net.swordie.ms.client.character;
 
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.User;
-import net.swordie.ms.client.character.familiar.FamiliarCodexManager;
-import net.swordie.ms.client.character.familiar.FamiliarCodexUpdateMask;
 import net.swordie.ms.client.character.items.Inventory;
 import net.swordie.ms.client.trunk.Trunk;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.ServerFeatures;
+import net.swordie.ms.constants.ServerFeatures.Feature;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 /**
- * The max_slots setting: every slot the Cash Shop sells is open (character slots, inventory tabs, storage, Beauty
- * Album rooms, familiar storage, the second pendant slot). New accounts and characters start with them and older
- * ones are raised when they log in. Nothing is ever lowered, also with the setting off.
+ * A world's slot settings: character slots per world, extra inventory slots and extra storage slots. 0 is the official
+ * count. Each one only opens slots: a lower setting, or 0, never closes a slot a login, character or account already
+ * has, and never hides a character or an item.
  * <p>
- * Each world has its own setting. Character slots belong to the login, which has no world: a new login starts with
- * {@link #START_CHARACTERS}, raised when the player picks a world whose setting is on. A new account or character
- * opens the slots of its own world's setting.
+ * Character slots belong to the login, which has no world: a new login starts with {@link #START_CHARACTERS}, and a
+ * world's setting opens at least that many in that world without changing the login's own count.
  */
 public final class MaxSlotsModule {
 
@@ -33,37 +31,33 @@ public final class MaxSlotsModule {
 
     /** @param settings the new account's world's settings */
     public static int newTrunkSlots(FeatureValues settings) {
-        return settings.on(ServerFeatures.Feature.MAX_SLOTS) ? GameConstants.MAX_TRUNK_SIZE
-                : GameConstants.DEFAULT_TRUNK_SIZE;
-    }
-
-    /**
-     * When the player picks a world, before its character list is sent: the login's character slots, by that world's
-     * setting.
-     */
-    public static void raiseCharacterSlots(User user, FeatureValues settings) {
-        if (settings.on(ServerFeatures.Feature.MAX_SLOTS)
-                && user.getCharacterSlots() < ServerConstants.MAX_CHARACTERS) {
-            log.info("[Slots] login id {}: character slots {} -> {}", user.getId(), user.getCharacterSlots(),
-                    ServerConstants.MAX_CHARACTERS);
-            user.setCharacterSlots(ServerConstants.MAX_CHARACTERS);
-        }
+        return storageSlots(settings);
     }
 
     /**
      * @param characters the login's characters in the world, never hidden behind a closed slot
-     * @return the character slots open to this login in a world: its own with character_slot_limit on, else all
+     * @return the character slots open to this login in a world: its own (as on GMS), or the world's character slots
+     * when that is more
      */
     public static int characterSlots(User user, FeatureValues settings, int characters) {
-        if (!settings.on(ServerFeatures.Feature.CHARACTER_SLOT_LIMIT)) {
-            return ServerConstants.MAX_CHARACTERS;
-        }
-        return Math.min(ServerConstants.MAX_CHARACTERS, Math.max(user.getCharacterSlots(), characters));
+        int open = Math.max(user.getCharacterSlots(), settings.getInt(Feature.CHARACTER_SLOTS));
+        return Math.min(ServerConstants.MAX_CHARACTERS, Math.max(open, characters));
+    }
+
+    /** @return the slots each inventory tab opens to in a world with these settings */
+    public static int inventorySlots(FeatureValues settings) {
+        return Math.min(Inventory.MAX_SLOTS, Inventory.START_SLOTS + settings.getInt(Feature.EXTRA_INVENTORY_SLOTS));
+    }
+
+    /** @return the storage slots an account opens to in a world with these settings */
+    public static int storageSlots(FeatureValues settings) {
+        return Math.min(GameConstants.MAX_TRUNK_SIZE,
+                GameConstants.DEFAULT_TRUNK_SIZE + settings.getInt(Feature.EXTRA_STORAGE_SLOTS));
     }
 
     /**
-     * Before the character data is sent (Char#initBeforeWarp): inventories below the maximum are raised, and saved
-     * that way.
+     * Before the character data is sent (Char#initBeforeWarp): inventories below the world's size are raised, and
+     * saved that way.
      */
     public static void raiseInventories(Char chr) {
         raiseInventories(chr, ServerFeatures.forCharacter(chr));
@@ -75,42 +69,25 @@ public final class MaxSlotsModule {
      * @param settings the character's world's settings, as the caller read them
      */
     public static void raiseInventories(Char chr, FeatureValues settings) {
-        if (!settings.on(ServerFeatures.Feature.MAX_SLOTS)) {
-            return;
-        }
+        int slots = inventorySlots(settings);
         for (Inventory inventory : new Inventory[]{chr.getEquipInventory(), chr.getConsumeInventory(),
                 chr.getEtcInventory(), chr.getInstallInventory()}) {
-            if (inventory != null && inventory.getSlots() < Inventory.MAX_SLOTS) {
-                inventory.setSlots(Inventory.MAX_SLOTS);
+            if (inventory != null && inventory.getSlots() < slots) {
+                inventory.setSlots(slots);
             }
         }
     }
 
-    /**
-     * On entering the game: storage, Beauty Album, familiar storage and the pendant slot (inventories: before the
-     * character data, {@link #raiseInventories}).
-     */
+    /** On entering the game: the account's storage (inventories: before the character data, {@link #raiseInventories}). */
     public static void onLogin(Char chr) {
-        if (!ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.MAX_SLOTS)) {
-            return;
-        }
+        int slots = storageSlots(ServerFeatures.forCharacter(chr));
         try {
             Trunk trunk = chr.getAccount().getTrunk();
-            if (trunk != null && trunk.getSlotCount() < GameConstants.MAX_TRUNK_SIZE) {
-                trunk.setSlotCount(GameConstants.MAX_TRUNK_SIZE);
-            }
-            BeautyAlbum album = chr.getBeautyAlbum();
-            if (album.openAll()) {
-                BeautyModule.ALBUM_DAO.save(album);
-            }
-            FamiliarCodexManager fcm = chr.getFamiliarCodexManager();
-            if (fcm != null && fcm.getFamiliarSlots() < GameConstants.MAX_FAMILIAR_SLOTS) {
-                fcm.setFamiliarSlots(GameConstants.MAX_FAMILIAR_SLOTS);
-                fcm.updateForClient(FamiliarCodexUpdateMask.FamiliarSlots.getVal());
+            if (trunk != null && trunk.getSlotCount() < slots) {
+                trunk.setSlotCount(slots);
             }
         } catch (Exception e) {
-            log.error("[Slots] could not open the slots of character " + chr.getId(), e);
+            log.error("[Slots] could not open the storage slots of character " + chr.getId(), e);
         }
-        PendantSlotModule.onLogin(chr);
     }
 }

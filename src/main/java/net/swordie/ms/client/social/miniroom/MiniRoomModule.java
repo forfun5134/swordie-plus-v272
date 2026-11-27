@@ -2,6 +2,7 @@ package net.swordie.ms.client.social.miniroom;
 
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.items.PetItem;
 import net.swordie.ms.client.social.miniroom.gameroom.MiniGameRoom;
 import net.swordie.ms.client.social.miniroom.gameroom.memory.MemoryGameRoom;
 import net.swordie.ms.client.social.miniroom.gameroom.omok.OmokGameRoom;
@@ -11,6 +12,7 @@ import net.swordie.ms.connection.packet.MiniRoomPool;
 import net.swordie.ms.connection.packet.UserPacket;
 import net.swordie.ms.connection.packet.model.MiniRoomPacket;
 import net.swordie.ms.constants.ItemConstants;
+import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.enums.FieldOption;
 import net.swordie.ms.enums.InvType;
 import net.swordie.ms.enums.MiniRoomAction;
@@ -186,6 +188,10 @@ public class MiniRoomModule {
 
                 if (!item.isTradable()) {
                     chr.getOffenseManager().addOffense(String.format("Character {%d} tried to trade an item {%d} whilst it was trade blocked.", chr.getId(), item.getItemId()));
+                    return;
+                }
+                if (PetItem.isSummoned(chr, item)) {
+                    chr.chatMessage(ChatType.GameDesc, "Put the pet away before trading it.");
                     return;
                 }
                 if (ItemConstants.isEquip(item.getItemId()) && (quantity != 1 || item.getQuantity() != 1)) {

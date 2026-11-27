@@ -1156,6 +1156,11 @@ public class MobInfo {
         getMobZones().put(zoneId, mobZone);
     }
 
+    /** The zone id when Mob.wz mobZone has exactly one zone, else 0 */
+    public int getOnlyMobZone() {
+        return getMobZones().size() == 1 ? getMobZones().keySet().iterator().next() : 0;
+    }
+
     /** Mob.wz HitParts: part name to its first stage durability (-1 when it has none), sorted by name */
     public Map<String, Integer> getHitParts() {
         return hitParts;

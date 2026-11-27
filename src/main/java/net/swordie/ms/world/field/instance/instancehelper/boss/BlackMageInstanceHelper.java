@@ -294,6 +294,9 @@ public class BlackMageInstanceHelper extends StagedBossHelper {
         field.broadcastPacket(BlackMageFieldPacket.nextPattern(timer.level()));
         if (timer.arg() == 1) {
             field.broadcastPacket(BlackMageFieldPacket.timer(BlackMageTimerType.Pattern));
+            for (int createType : BlackMageFightData.createTypes()) {
+                field.broadcastPacket(BlackMageFieldPacket.clearObstacles(createType));
+            }
         }
         Entry walls = BlackMageFightData.first(modeKey(), phase, Kind.walls);
         int step = walls == null ? -1

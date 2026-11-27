@@ -30,8 +30,8 @@ import java.util.stream.Collectors;
  */
 public class BagItemModule {
     /**
-     * 272: the slot of each opened Setup bag, "&lt;bag index&gt;=&lt;slot&gt;" (the key read as the bag index from the one bag
-     * GMS showed, index 0). GMS sends it when a Setup bag is first opened and when it moves, and keeps it in the
+     * 272: the slot of each opened Setup bag, "&lt;bag index&gt;=&lt;slot&gt;" (the key read as the bag index,
+     * index 0 on GMS). GMS sends it when a Setup bag is first opened and when it moves, and keeps it in the
      * character data; Use bags have none. Quest.wz has no such quest.
      */
     public static final int SETUP_BAG_SLOT_RECORD = 7420;
@@ -110,13 +110,28 @@ public class BagItemModule {
     }
 
     public static boolean isBagItemFull(Char chr, Item bagItemOwner) {
-        ItemInfo ii = ItemData.getItemInfoByID(bagItemOwner.getItemId());
-        if (ii == null) {
-            return true;
-        }
         var size = getItemsByBagItemIndex(chr, bagItemOwner.getInvType(), bagItemOwner.getBagItemIndex()).size();
-        var capSize = ii.getSpecStats().getOrDefault(SpecStat.slotCount, 0);
-        return size >= capSize;
+        return size >= slotCount(bagItemOwner);
+    }
+
+    /** The bag's slots (Item.wz spec/slotCount); 0 for an item without bag data. */
+    static int slotCount(Item bagItemOwner) {
+        ItemInfo ii = ItemData.getItemInfoByID(bagItemOwner.getItemId());
+        return ii == null ? 0 : ii.getSpecStats().getOrDefault(SpecStat.slotCount, 0);
+    }
+
+    /**
+     * The opened bag of this tab that holds the bag position (10000 + (bag index + 1) * 100 + slot), or null when
+     * the position is no slot of any bag the character has.
+     */
+    public static Item bagAt(Char chr, InvType invType, int bagPos) {
+        int bagItemIndex = getBagItemIndexByBagItemIdentifier(bagPos);
+        int slot = bagPos - getBagItemIdentifierByBagItemIndex(bagItemIndex);
+        if (bagItemIndex < 0 || slot < 1 || invType == null || chr.getInventoryByType(invType) == null) {
+            return null;
+        }
+        Item bag = getBagItemOwnerByBagItemIndex(chr, invType, bagItemIndex);
+        return bag == null || slot > slotCount(bag) ? null : bag;
     }
 
     public static int getBagItemIndexByBagItemIdentifier(int bagItemId) {

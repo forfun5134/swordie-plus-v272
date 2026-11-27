@@ -2,6 +2,7 @@ package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.character.challenger.QuanahBossMissions;
 import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.client.character.union.ChampionTrials;
 import net.swordie.ms.client.party.Party;
 import net.swordie.ms.connection.packet.BossUiPacket;
 import net.swordie.ms.connection.packet.WvsContext;
@@ -21,6 +22,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -144,7 +146,13 @@ public final class BossUiEntry {
                         ? new BossUiPacket.Entry(e.getKey(), BossUiPacket.EntryState.ENTERABLE,
                         PRACTICE.get().contains(new Button(boss, e.getKey())))
                         : new BossUiPacket.Entry(e.getKey(), BossUiPacket.EntryState.LEVEL_TOO_LOW))
-                .toList();
+                .collect(Collectors.toCollection(ArrayList::new));
+        int championBase = ChampionTrials.championBaseDifficulty(boss, ChampionTrials.CHAMPION_DIFFICULTY);
+        BossUiPacket.Entry champion = entries.isEmpty() ? null : ChampionTrials.championEntry(chr, boss,
+                PRACTICE.get().contains(new Button(boss, championBase)));
+        if (champion != null) {
+            entries.add(champion);
+        }
         if (entries.isEmpty()) {
             log.warn("The boss window has no entries for boss {}", boss);
             return;

@@ -46,6 +46,7 @@ public class Item extends TrackedObject implements Serializable, Encodable {
     private static final Set<OutHeader> UNMARKED_ITEM_PACKETS = EnumSet.of(OutHeader.SET_FIELD, OutHeader.SET_CASH_SHOP,
             OutHeader.CHARACTER_INFO, OutHeader.CASH_SHOP_CASH_ITEM_RESULT, OutHeader.CASH_SHOP_SURPRISE_ITEM_RESULT,
             OutHeader.GACH_RESULT);
+    private static final ThreadLocal<Boolean> UNMARKED_ENCODE = ThreadLocal.withInitial(() -> false);
     private static IdAssigner<Item> idAssigner;
 
     private long id;
@@ -197,6 +198,16 @@ public class Item extends TrackedObject implements Serializable, Encodable {
         return isCash || getInvType() == CASH;
     }
 
+    /** Encodes the item with 0 in the byte after the bag, whatever the packet (the gachapon winner message). */
+    public void encodeUnmarked(OutPacket outPacket) {
+        UNMARKED_ENCODE.set(true);
+        try {
+            encode(outPacket);
+        } finally {
+            UNMARKED_ENCODE.set(false);
+        }
+    }
+
     public void encode(OutPacket outPacket) {
         int itemId = getItemId();
         outPacket.encodeByte(getType().getVal());
@@ -209,7 +220,8 @@ public class Item extends TrackedObject implements Serializable, Encodable {
         outPacket.encodeFT(getDateExpire());
         // a bag owner sends its bag; every other item -1 and 1, as GMS sends for equips, use, etc, cash items and pets
         outPacket.encodeInt(isBagItemOwner() && getBagItemIndex() >= 0 ? getBagItemIndex() : NO_BAG);
-        outPacket.encodeByte(!UNMARKED_ITEM_PACKETS.contains(OutHeader.getOutHeaderByOp(outPacket.getHeader())));
+        outPacket.encodeByte(!UNMARKED_ENCODE.get()
+                && !UNMARKED_ITEM_PACKETS.contains(OutHeader.getOutHeaderByOp(outPacket.getHeader())));
         if (getType() == Type.ITEM) { // bundle
             outPacket.encodeInt(getQuantity()); // nQuantity (v271: 4 bytes)
             outPacket.encodeString(getOwner(), 13); // sOwner (fixed length in v265)

@@ -1,5 +1,7 @@
 package net.swordie.ms.client.guild;
 
+import org.junit.BeforeClass;
+import net.swordie.ms.mockutil.GameDataAssume;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.QuestManager;
@@ -41,6 +43,12 @@ import static org.mockito.Mockito.when;
  * in, or to Top of the Hill (200000300) at in00 when there is no usable return map.
  */
 public class GuildBaseReturnTest {
+    /** Skips without the generated item and skill data (a plain `mvn package` has none). */
+    @BeforeClass
+    public static void needsGameData() {
+        GameDataAssume.dats();
+    }
+
 
     private static final int HENESYS = 100000000;
     private static final int INSTANCE_MAP = 910000000;
@@ -92,6 +100,7 @@ public class GuildBaseReturnTest {
         field(TOWN, true, true);
         field(GameConstants.GUILD_BASE, true, true);
         field(INSTANCE_MAP, false, false);
+        field(GuildCulvert.ENTRANCE, false, true);
         chr = new Char() {
             @Override
             public Field getOrCreateFieldByCurrentInstanceType(int id) {
@@ -276,14 +285,89 @@ public class GuildBaseReturnTest {
         assertEquals(1, disposes);
     }
 
+    /** Only Flag Race still says so; the Culvert button enters the Culvert. */
     @Test
     public void flagRaceAndCulvertSayTheyAreNotHere() {
         chr.setField(fields.get(HENESYS));
         assertTrue(GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.FLAG_RACE_BUTTON));
-        assertTrue(GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.CULVERT_BUTTON));
         assertEquals(HENESYS, chr.getFieldID());
-        assertEquals(2, chat.size());
-        assertEquals(2, disposes);
+        assertEquals(1, chat.size());
+        assertEquals(1, disposes);
+    }
+
+    /** As Daedal's "Enter the Sharenian Culvert.": quest-ex 100811 rMap, CLOSE_UI 1257, the Culvert Entrance. */
+    @Test
+    public void theCulvertButtonGoesToTheCulvertEntrance() {
+        chr.setField(fields.get(HENESYS));
+        assertTrue(GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.CULVERT_BUTTON));
+        assertEquals(GuildCulvert.ENTRANCE, chr.getFieldID());
+        assertEquals(HENESYS, GuildCulvert.returnMap(chr));
+        assertTrue(chat.isEmpty());
+        assertEquals("quest-ex 100811, then CLOSE_UI 1257", 2, sent.size());
+        assertEquals(2, sentBeforeWarp);
+        assertTrue(PacketBytes.hex(sent.get(0)).replace(" ", "").contains(hexOf("rMap=" + HENESYS)));
+        assertEquals(FieldPacket.closeUI(GuildBaseReturn.GUILD_WINDOW).getHeader(), sent.get(1).getHeader());
+    }
+
+    @Test
+    public void theCulvertNeedsAGuild() {
+        guild = null;
+        chr.setField(fields.get(HENESYS));
+        GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.CULVERT_BUTTON);
+        assertEquals(HENESYS, chr.getFieldID());
+        assertEquals(1, disposes);
+    }
+
+    @Test
+    public void theCulvertEntranceExitGoesBackWhereTheCharacterCameFrom() {
+        chr.setField(fields.get(HENESYS));
+        GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.CULVERT_BUTTON);
+        useCulvertExit();
+        assertEquals(HENESYS, chr.getFieldID());
+    }
+
+    @Test
+    public void theCulvertEntranceExitWithoutAReturnMapGoesToTheGuildBase() {
+        chr.setField(fields.get(GuildCulvert.ENTRANCE));
+        useCulvertExit();
+        assertEquals(GameConstants.GUILD_BASE, chr.getFieldID());
+    }
+
+    @Test
+    public void daedalOnlyLeadsToTheAltarFromThePath() {
+        chr.setField(fields.get(GuildCulvert.ENTRANCE));
+        GuildCulvert.toAltar(chr);
+        assertEquals(GuildCulvert.ENTRANCE, chr.getFieldID());
+        assertEquals(1, disposes);
+    }
+
+    @Test
+    public void theAltarLastsTheCountdownTheFightAndTheFinish() {
+        assertEquals(131, GuildCulvert.altarSeconds());
+    }
+
+    private void useCulvertExit() {
+        try (PythonInterpreter py = new PythonInterpreter()) {
+            py.set("chr", chr);
+            py.exec("class Sm:\n"
+                    + "    def __init__(self):\n"
+                    + "        self.disposed = False\n"
+                    + "    def getFieldID(self):\n"
+                    + "        return chr.getFieldID()\n"
+                    + "    def dispose(self):\n"
+                    + "        self.disposed = True\n"
+                    + "sm = Sm()\n");
+            py.execfile("scripts/portal/gb_out.py");
+            assertTrue("gb_out.py ends with sm.dispose()", py.eval("sm.disposed").__nonzero__());
+        }
+    }
+
+    private static String hexOf(String text) {
+        StringBuilder sb = new StringBuilder();
+        for (char c : text.toCharArray()) {
+            sb.append(String.format("%02X", (int) c));
+        }
+        return sb.toString();
     }
 
     @Test

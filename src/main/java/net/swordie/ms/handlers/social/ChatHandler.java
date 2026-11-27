@@ -16,6 +16,7 @@ import net.swordie.ms.connection.packet.AndroidPacket;
 import net.swordie.ms.connection.packet.UserPacket;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.GameConstants;
+import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.AndroidEmoteType;
 import net.swordie.ms.enums.ChatUserType;
 import net.swordie.ms.enums.GroupMessageType;
@@ -175,8 +176,9 @@ public class ChatHandler {
             }
             if (matchingCommand) {
                 executed = true;
-                if (!PlayerCommands.isOn(chr, command)) { // switched off on the admin page (settings cmd_*)
-                    chr.chatMessage(PlayerCommands.OFF_TEXT);
+                String off = PlayerCommands.getOffText(command, ServerFeatures.forCharacter(chr));
+                if (off != null) {
+                    chr.chatMessage(off);
                     continue;
                 }
                 String[] split = null;

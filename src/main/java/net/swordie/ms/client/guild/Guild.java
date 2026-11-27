@@ -343,6 +343,9 @@ public class Guild implements Encodable {
     }
 
     public void removeMember(GuildMember guildMember) {
+        if (guildMember == null) {
+            return;
+        }
         if (guildMember.getChr() != null) {
             guildMember.getChr().setGuild(null);
         }
@@ -351,14 +354,18 @@ public class Guild implements Encodable {
     }
 
     public void removeMember(Char chr) {
-        removeMember(getMemberByChar(chr));
+        GuildMember guildMember = getMemberByChar(chr);
+        if (guildMember == null) {
+            org.apache.logging.log4j.LogManager.getLogger(Guild.class).warn("Guild " + getId()
+                    + " has no member entry for leaving character " + (chr == null ? "null" : chr.getId()));
+            return;
+        }
+        removeMember(guildMember);
     }
 
+    /** By character id: the member set keys on it, so an entry left from an earlier join can hold no Char. */
     public GuildMember getMemberByChar(Char chr) {
-        return getMembers().stream()
-                .filter(gm -> gm.getChr() != null && gm.getChr().equals(chr))
-                .findAny()
-                .orElse(null);
+        return chr == null ? null : getMemberByCharID(chr.getId());
     }
 
     public int getLeaderID() {

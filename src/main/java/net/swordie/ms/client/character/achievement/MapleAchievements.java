@@ -8,6 +8,9 @@ import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.enums.Stat;
 import net.swordie.ms.connection.db.BackgroundWrites;
+import java.util.function.BooleanSupplier;
+import net.swordie.ms.client.User;
+import net.swordie.ms.Server;
 import net.swordie.ms.connection.db.DatabaseException;
 import net.swordie.ms.connection.db.DatabaseManager;
 import net.swordie.ms.handlers.executors.EventManager;
@@ -798,6 +801,20 @@ public class MapleAchievements {
         long time = r.time;
         BackgroundWrites.submit("achievement " + id + "/" + mission + " of account " + accId,
                 () -> DatabaseManager.executeQuery(SAVE_ROW, accId, id, mission, status, value, time));
+    }
+
+    /** The account's last character logged out: its progress leaves memory once the writes queued before are done. */
+    public static void onLogout(Char chr) {
+        if (chr == null || chr.getAccount() == null || chr.getUser() == null) {
+            return;
+        }
+        User user = chr.getUser();
+        evictWhenOffline(chr.getAccount().getId(), () -> Server.getInstance().isUserLoggedIn(user));
+    }
+
+    static void evictWhenOffline(int accId, BooleanSupplier online) {
+        BackgroundWrites.submit("achievements of account " + accId + " leave memory",
+                () -> accounts.computeIfPresent(accId, (id, progress) -> online.getAsBoolean() ? progress : null));
     }
 
     public static boolean isComplete(Char chr, int id) {
@@ -1799,7 +1816,7 @@ public class MapleAchievements {
         return best;
     }
 
-    /** Maple Crest only, as every GMS login's skill list has it; the rank crests are no skills there. */
+    /** Maple Crest only, as GMS's skill list has it; the rank crests are no skills there. */
     private static void giveCrestSkills(Char chr) {
         if (chr.getClient() == null) {
             return;

@@ -16,6 +16,8 @@
         <test.datDir>${project.build.directory}/test-dat</test.datDir>
         <test.fullDats>false</test.fullDats>
         <test.heap>3g</test.heap>
+        <test.forks>1</test.forks>
+        <test.forkHeap>${test.heap}</test.forkHeap>
     </properties>
 
     <build>
@@ -39,8 +41,9 @@
                 <version>3.5.4</version>
                 <configuration>
                     <!-- without -Xmx each fork takes a quarter of the PC's memory, next to the server -->
-                    <forkCount>1</forkCount>
-                    <argLine>-Xmx${test.heap} -Dnet.bytebuddy.experimental=true</argLine>
+                    <forkCount>${test.forks}</forkCount>
+                    <reuseForks>true</reuseForks>
+                    <argLine>-Xmx${test.forkHeap} -Dnet.bytebuddy.experimental=true</argLine>
                     <!-- unit tests never read the live game data: a dat made by an older format would fail them -->
                     <environmentVariables>
                         <SWORDIE_DATA_DAT_DIR>${test.datDir}</SWORDIE_DATA_DAT_DIR>
@@ -107,6 +110,20 @@
                 <test.datDir>${project.build.directory}/full-dats/test-dat</test.datDir>
                 <test.fullDats>true</test.fullDats>
                 <test.heap>4g</test.heap>
+            </properties>
+        </profile>
+        <!-- -Dtest.mergeForks=true (the merge gate): the whole suite with game data in two forks of 4 GB (3 GB ran out at 6466 tests) -->
+        <profile>
+            <id>full-dat-forks</id>
+            <activation>
+                <property>
+                    <name>test.mergeForks</name>
+                    <value>true</value>
+                </property>
+            </activation>
+            <properties>
+                <test.forks>2</test.forks>
+                <test.forkHeap>4g</test.forkHeap>
             </properties>
         </profile>
     </profiles>

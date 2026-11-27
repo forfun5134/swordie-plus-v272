@@ -297,6 +297,7 @@ public enum WeatherEffNoticeType {
     KalingSummer(383),
     KalingFall(384),
     Limbo(423),
+    ChampionRaid(441),
     FirstAdversary(458),
     BossLuppiter(476),
     //

@@ -47,13 +47,12 @@ def count_kills(ids, total):
         sm.chatScript("Enemies Defeated: %d/%d" % (killed, total))
 
 
-field = chr.getField()
-fid = field.getId()
+fid = sm.getFieldID()
 floor = FLOORS.get(fid)
 if floor is not None:
     if fid == TOWER:
         sm.setInstanceTime(FIGHT_SECONDS)
-        sm.addPopUpSay(LETHE, FIRST_FLOOR_LINE_MS, FIRST_FLOOR_LINE, "")
+        sm.addPopUpSay(lethe(), FIRST_FLOOR_LINE_MS, FIRST_FLOOR_LINE, "")
     for mob, (x, y) in zip(floor, TOWER_SPOTS):
         sm.spawnMob(mob, x, y)
     count_kills(sorted(set(floor)), len(floor))
@@ -62,7 +61,7 @@ elif fid in STORY_FIGHTS:
     sm.setInstanceTime(FIGHT_SECONDS)
     if fid == MUSHROOM_TRAIL:
         for ms, text in MUSHROOM_TRAIL_LINES:
-            sm.addPopUpSay(LETHE, ms, text, "")
+            sm.addPopUpSay(lethe(), ms, text, "")
     else:
         sm.spawnMob(mob, MUSHMOM_SPOT[0], MUSHMOM_SPOT[1])
     count_kills((mob,), count)

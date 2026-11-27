@@ -517,7 +517,9 @@ public class AdminCommands {
             }
             applyProStats(chr, equip, stat, atk, flames);
 
-            chr.addItemToInventory(equip);
+            if (!giveIfRoom(chr, chr, equip)) {
+                return;
+            }
             chr.write(WvsContext.inventoryOperation(true, false,
                     Add, (short) equip.getBagIndex(), (byte) 1,
                     0, equip));
@@ -718,6 +720,17 @@ public class AdminCommands {
         }
     }
 
+    /** Gives target the item when there is room for it; otherwise tells gm the tab is full and gives nothing. */
+    static boolean giveIfRoom(Char gm, Char target, Item item) {
+        if (!target.hasRoomFor(item)) {
+            gm.chatMessage(WorldName, String.format("%s %s tab is full: %d was not given.",
+                    gm == target ? "Your" : target.getName() + "'s", item.getInvType(), item.getItemId()));
+            return false;
+        }
+        target.addItemToInventory(item);
+        return true;
+    }
+
     @Command(names = {"getitem", "item"}, requiredType = Tester)
     public static class GetItem extends AdminCommand {
         public static void execute(Char chr, String[] args) {
@@ -737,14 +750,16 @@ public class AdminCommands {
                         return;
                     }
                     item.setQuantity(quant);
-                    chr.addItemToInventory(item);
+                    giveIfRoom(chr, chr, item);
                 } else {
                     if (equip.getItemId() != id) {
                         chr.chatMessage(WorldName, String.format("%d can't be shown by this client (it would disconnect you): giving %d instead", id, equip.getItemId()));
                     }
                     for (int i = 0; i < quant; i++) {
                         equip = ItemData.getEquipDeepCopy(id, true, settings);
-                        chr.addItemToInventory(equip);
+                        if (!giveIfRoom(chr, chr, equip)) {
+                            break;
+                        }
                     }
                 }
             } else {
@@ -773,7 +788,9 @@ public class AdminCommands {
                         }
                         for (int i = 0; i < quant; i++) {
                             equip = ItemData.getEquipDeepCopy(id, true, settings);
-                            chr.addItemToInventory(equip);
+                            if (!giveIfRoom(chr, chr, equip)) {
+                                break;
+                            }
                         }
                         return;
                     }
@@ -784,7 +801,7 @@ public class AdminCommands {
                         continue;
                     }
                     item.setQuantity(quant);
-                    chr.addItemToInventory(item);
+                    giveIfRoom(chr, chr, item);
                     return;
                 }
             }
@@ -799,7 +816,15 @@ public class AdminCommands {
                 return;
             }
 
-            var other = chr.getField().getCharByName(args[1]);
+            var other = chr.getWorld().getCharByName(args[1]);
+            if (other == null) {
+                chr.chatMessage(WorldName, String.format("No online character named %s in this world.", args[1]));
+                return;
+            }
+            if (args.length > 3 && !Util.isNumber(args[3])) {
+                chr.chatMessage(WorldName, String.format("Quantity must be a number, got %s.", args[3]));
+                return;
+            }
             FeatureValues settings = ServerFeatures.forCharacter(other);
 
             if (Util.isNumber(args[2])) {
@@ -817,10 +842,10 @@ public class AdminCommands {
                         quant = Integer.parseInt(args[3]);
                     }
                     item.setQuantity(quant);
-                    other.addItemToInventory(item);
-                    chr.chatMessage(String.format("Gave item %s (%s) to %s.", item.getItemId(), item.getQuantity(), other.getName()));
-                } else {
-                    other.addItemToInventory(equip);
+                    if (giveIfRoom(chr, other, item)) {
+                        chr.chatMessage(String.format("Gave item %s (%s) to %s.", item.getItemId(), item.getQuantity(), other.getName()));
+                    }
+                } else if (giveIfRoom(chr, other, equip)) {
                     chr.chatMessage(String.format("Gave item %s (%s) to %s.", equip.getItemId(), equip.getQuantity(), other.getName()));
                 }
             } else {
@@ -838,6 +863,7 @@ public class AdminCommands {
                 Map<Integer, String> map = StringData.getItemStringByName(query.toString(), false);
                 if (map.size() == 0) {
                     chr.chatMessage(WorldName, "No items found for query " + query);
+                    return;
                 }
                 for (Map.Entry<Integer, String> entry : map.entrySet()) {
                     int id = entry.getKey();
@@ -847,7 +873,9 @@ public class AdminCommands {
                         if (equip.getItemId() < 1000000) { // hardcode-ok
                             continue;
                         }
-                        other.addItemToInventory(equip);
+                        if (!giveIfRoom(chr, other, equip)) {
+                            return;
+                        }
                         other.write(WvsContext.inventoryOperation(true, false,
                                 Add, (short) equip.getBagIndex(), (byte) -1, 0, equip));
                         chr.chatMessage(String.format("Gave item %s (%s) to %s.", item.getItemId(), item.getQuantity(), other.getName()));
@@ -858,12 +886,15 @@ public class AdminCommands {
                         continue;
                     }
                     item.setQuantity(quant);
-                    other.addItemToInventory(item);
+                    if (!giveIfRoom(chr, other, item)) {
+                        return;
+                    }
                     other.write(WvsContext.inventoryOperation(true, false,
                             Add, (short) item.getBagIndex(), (byte) -1, 0, item));
                     chr.chatMessage(String.format("Gave item %s (%s) to %s.", item.getItemId(), item.getQuantity(), other.getName()));
                     return;
                 }
+                chr.chatMessage(WorldName, "No giveable item found for query " + query);
             }
         }
     }
@@ -1153,6 +1184,27 @@ public class AdminCommands {
                 tsm.removeStat(RideVehicle, false);
             }
             chr.chatMessage(Notice2, "Mount removed.");
+        }
+    }
+
+    @Command(names = {"liedetector", "ld"}, requiredType = GameMaster)
+    public static class LieDetector extends AdminCommand {
+        public static void execute(Char chr, String[] args) {
+            Char target = args.length > 1 ? chr.getWorld().getCharByName(args[1]) : chr;
+            if (target == null) {
+                chr.chatMessage(Notice2, "No character named " + args[1] + " is online.");
+                return;
+            }
+            if (target.getOffenseManager().isDoingLieDetector()) {
+                chr.chatMessage(Notice2, target.getName() + " is already taking a Lie Detector test.");
+                return;
+            }
+            if (target.getInstance() != null || target.isInInterface()) {
+                chr.chatMessage(Notice2, target.getName() + " is in an instance or a window; no test sent.");
+                return;
+            }
+            target.sendLieDetector(true);
+            chr.chatMessage(Notice2, "Lie Detector test sent to " + target.getName() + ".");
         }
     }
 

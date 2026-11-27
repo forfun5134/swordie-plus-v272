@@ -124,6 +124,8 @@ public class Aran extends Job {
     public static final int FINAL_CHARGE_2 = 21001012;
     public static final int FINAL_TOSS_2 = 21001013;
     public static final int COLD_FOREST_1_FIELD = 140090010;
+    /** Map.wz 993218100 Heroes' Barracks: onUserEnter enter_993218100, the story's SKIP / PLAY question. */
+    public static final int HEROES_BARRACKS_FIELD = 993218100;
     private static final int[] LAST_STAND_IDS = {LAST_STAND, LAST_STAND_2, LAST_STAND_3,
             HEXA_LAST_STAND, HEXA_LAST_STAND_2, HEXA_LAST_STAND_3};
 
@@ -565,18 +567,16 @@ public class Aran extends Job {
         sendAwakeningGauge();
     }
 
-    // Hunter's Prey: invincible while held, then u seconds after release
+    // Hunter's Prey: the hold state while held, then u seconds of invincibility after release
     @Override
     public void handleKeyDownSkill(Char chr, int skillID, InPacket inPacket) {
         switch (skillID) {
             case FINISHER_HUNTER_PREY:
             case HEXA_FINISHER_HUNTER_PREY:
                 var tsm = chr.getTemporaryStatManager();
-                SkillInfo si = SkillData.getSkillInfoById(skillID);
-                int hold = si != null ? si.getValue(subTime, chr.getSkillLevel(skillID)) : 6;
-                tsm.putCharacterStatValue(IndieNotDamaged, new Option(1, skillID, Math.max(1, hold)), true);
-                tsm.sendSetStatPacket();
                 consumeUse(skillID);
+                tsm.putCharacterStatValue(AranBoostEndHunt, new Option(1, skillID, 0));
+                tsm.sendSetStatPacket();
                 break;
         }
         super.handleKeyDownSkill(chr, skillID, inPacket);
@@ -584,6 +584,7 @@ public class Aran extends Job {
 
     @Override
     public void handleCancelKeyDownSkill(Char chr, int skillID) {
+        super.handleCancelKeyDownSkill(chr, skillID);
         switch (skillID) {
             case FINISHER_HUNTER_PREY:
             case HEXA_FINISHER_HUNTER_PREY:
@@ -597,7 +598,12 @@ public class Aran extends Job {
                 }
                 break;
         }
-        super.handleCancelKeyDownSkill(chr, skillID);
+    }
+
+    @Override
+    public CharacterTemporaryStat[] statsSetOnRelease(int skillId) {
+        return skillId == FINISHER_HUNTER_PREY || skillId == HEXA_FINISHER_HUNTER_PREY
+                ? new CharacterTemporaryStat[]{IndieNotDamaged} : super.statsSetOnRelease(skillId);
     }
 
     private boolean isNoIncComboAbilitySkill(int skillId) {
@@ -855,6 +861,14 @@ public class Aran extends Job {
 
     // Hit related methods ---------------------------------------------------------------------------------------------
 
+
+    /** GMS makes a new Aran at Lv. 1 as a beginner in Heroes' Barracks, where the story's SKIP / PLAY question comes. */
+    @Override
+    public boolean setTutorialCreationStats(Char chr) {
+        super.setCharCreationStats(chr);
+        chr.getAvatarData().getCharacterStat().setPosMap(HEROES_BARRACKS_FIELD);
+        return true;
+    }
 
     @Override
     public void setCharCreationStats(Char chr) {

@@ -60,8 +60,17 @@ public class ItemUpgradeHandler {
     private static final int CLIENT_RATE_SCALE = 100;
     /** A failed info/successRates scroll keeps the item until GMS shows what a failure does. */
     static final boolean SUCCESS_RATES_FAILURE_KEEPS_ITEM = true;
-    /** The bonus potential stamps the slot extend handles (item ids 20483xx). */
-    private static final int BONUS_STAMP_FIRST = 2048300, BONUS_STAMP_LAST = 2048399;
+    /** A stamp's window (Item.wz info/path) says which slot it adds: the bonus potential's or the potential's. */
+    private static final String BONUS_STAMP_WINDOW = "UI/UIWindow2.img/AdditionalPotentialStamp/";
+    private static final String POTENTIAL_STAMP_WINDOW = "UI/UIWindow2.img/PotentialStamp";
+
+    static boolean isBonusPotentialStamp(ItemInfo info) {
+        return info != null && info.getPath() != null && info.getPath().startsWith(BONUS_STAMP_WINDOW);
+    }
+
+    static boolean isPotentialStamp(ItemInfo info) {
+        return info != null && POTENTIAL_STAMP_WINDOW.equals(info.getPath());
+    }
 
 
     /** Flames that show the before/after window (as in GMS): Black, Abyssal and Burning Rebirth Flames. */
@@ -966,6 +975,13 @@ public class ItemUpgradeHandler {
         chr.write(net.swordie.ms.connection.packet.UserLocal.scrollResultNotice(success, scrollID, equip.getItemId()));
     }
 
+    private static void refuseSlotExtendItem(Char chr, int itemId) {
+        log.warn(String.format("Character %d used %d as a slot extend item, which is not a stamp for that slot.",
+                chr.getId(), itemId));
+        chr.chatMessage(SystemNotice, ItemHandler.ITEM_CANNOT_BE_USED);
+        chr.dispose();
+    }
+
     @Handler(op = InHeader.USER_ADDITIONAL_SLOT_EXTEND_ITEM_USE_REQUEST)
     public static void handleUserAdditionalSlotExtendItemUseRequest(Char chr, InPacket inPacket) {
         if (!HeroicRules.allowsEnhancement(HeroicRules.type(chr), Enhancement.BONUS_POTENTIAL)) {
@@ -996,8 +1012,8 @@ public class ItemUpgradeHandler {
             return;
         }
         ItemInfo scrollInfo = ItemData.getItemInfoByID(itemID);
-        if (scrollInfo == null) {
-            chr.dispose();
+        if (!isBonusPotentialStamp(scrollInfo)) {
+            refuseSlotExtendItem(chr, itemID);
             return;
         }
 
@@ -1005,11 +1021,6 @@ public class ItemUpgradeHandler {
         FeatureValues settings = ServerFeatures.forCharacter(chr);
         boolean success = GameConstants.rollScrollSuccess(successChance, settings);
         if (success) {
-            if (itemID < BONUS_STAMP_FIRST || itemID > BONUS_STAMP_LAST) {
-                log.error("Unhandled slot extend item " + itemID);
-                chr.chatMessage("Unhandled slot extend item " + itemID);
-                return;
-            }
             equip.setOption(2, equip.getRandomOption(true, 2, settings), true);
             equip.updateToChar(chr);
 
@@ -1052,8 +1063,8 @@ public class ItemUpgradeHandler {
             return;
         }
         ItemInfo scrollInfo = ItemData.getItemInfoByID(itemID);
-        if (scrollInfo == null) {
-            chr.dispose();
+        if (!isPotentialStamp(scrollInfo)) {
+            refuseSlotExtendItem(chr, itemID);
             return;
         }
 
@@ -1061,11 +1072,6 @@ public class ItemUpgradeHandler {
         FeatureValues settings = ServerFeatures.forCharacter(chr);
         boolean success = GameConstants.rollScrollSuccess(successChance, settings);
         if (success) {
-            if (!ItemConstants.isPotentialStamp(itemID)) {
-                log.error("Unhandled slot extend item " + itemID);
-                chr.chatMessage("Unhandled slot extend item " + itemID);
-                return;
-            }
             equip.setOption(2, equip.getRandomOption(false, 2, settings), false);
             equip.updateToChar(chr);
 

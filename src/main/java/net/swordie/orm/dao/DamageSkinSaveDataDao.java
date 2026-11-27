@@ -5,6 +5,7 @@ import net.swordie.ms.util.Util;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.damage.DamageSkinSaveData;
 import net.swordie.ms.connection.db.DatabaseManager;
+import net.swordie.ms.connection.db.converters.FileTimeConverter;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -30,16 +31,18 @@ public class DamageSkinSaveDataDao implements SworDao<DamageSkinSaveData> {
                     "itemID, " +
                     "notSave, " +
                     "description, " +
+                    "dateExpire, " +
                     "accid, " +
                     "charid, " +
                     "id " +
-                    ") VALUES (?, ?, ?, ?, ?, ?, ?)";
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         } else {
             query = "UPDATE damageskinsavedatas SET " +
                     "damageSkinID = ?," +
                     "itemID = ?," +
                     "notSave = ?," +
                     "description = ?," +
+                    "dateExpire = ?," +
                     "accid = ?," +
                     "charid = ?" +
                     " WHERE ID = ?";
@@ -49,6 +52,7 @@ public class DamageSkinSaveDataDao implements SworDao<DamageSkinSaveData> {
                 damageSkinSavedata.getItemID(),
                 damageSkinSavedata.isNotSave(),
                 damageSkinSavedata.getDescription(),
+                FileTimeConverter.toDbColumn(damageSkinSavedata.getDateExpire()),
                 chr.getAccount().getId(),
                 chr.getId(),
                 damageSkinSavedata.getId()
@@ -79,6 +83,7 @@ public class DamageSkinSaveDataDao implements SworDao<DamageSkinSaveData> {
             dssd.setItemID(resultSet.getInt(alias + ".itemid"));
             dssd.setNotSave(resultSet.getBoolean(alias + ".notsave"));
             dssd.setDescription(resultSet.getString(alias + ".description"));
+            dssd.setDateExpire(FileTimeConverter.fromDbColumn(resultSet.getTimestamp(alias + ".dateexpire")));
             dssd.setLastSavedHash();
         } catch (SQLException e) {
             log.error("DamageSkinSaveDataDao.fromResultSet", e);

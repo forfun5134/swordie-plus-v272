@@ -17,7 +17,7 @@ import java.util.TreeMap;
 /** UI.wz ChatEmoticon.img/Emoticon: the chat emoticon groups, their emoticon ids and the groups every character has. */
 public final class ChatEmoticonData {
     private static final Logger log = LogManager.getLogger();
-    /** the desc of the groups GMS gives every character: in v272 the 9 groups and 62 emoticons of every GMS login */
+    /** the desc of the groups GMS gives every character: in v272 the 9 groups and 62 emoticons GMS gives */
     static final String DEFAULT_GROUP_DESC_SUFFIX = "(Default)";
     /** an emoticon id is its group * 10000 + its number (272 0x1460a2a70 sub-type 4 divides the id by 10000) */
     public static final int GROUP_ID_FACTOR = 10_000;

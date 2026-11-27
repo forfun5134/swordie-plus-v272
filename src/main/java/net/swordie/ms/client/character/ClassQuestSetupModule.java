@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.ServerConstants;
+import net.swordie.ms.client.jobs.flora.Adele;
 import net.swordie.ms.client.jobs.flora.Ark;
 import net.swordie.ms.client.jobs.jianghu.MoXuan;
 import net.swordie.ms.client.jobs.legend.Luminous;
@@ -25,7 +26,7 @@ import java.util.stream.IntStream;
  * Each job advancement quest in Quest.wz requires the class's earlier story quests (e.g. Kain's "Second Malice" needs
  * "First Malice", which the Kain tutorial completes). Once a character has its class's 1st job, those earlier quests
  * are completed here (no rewards: what the tutorial gave was given at character creation or by the skip). Called on
- * every login; it only does something the first time it's needed.
+ * each login; it only does something the first time it's needed.
  */
 public final class ClassQuestSetupModule {
     private static final int KINGS_SEAT_FIELD = 101050010;
@@ -73,7 +74,7 @@ public final class ClassQuestSetupModule {
         }
         if (JobConstants.isMoXuan(job) && job >= JobConstants.JobEnum.MO_XUAN_1.getJobId()
                 && notStarted(chr.getQuestManager(), MoXuan.FIRST_TUTORIAL_QUEST)) {
-            // 1st job without the tutorial (@job): else the client opens auto-start Return to Xuanshan on every login
+            // 1st job without the tutorial (@job): else the client opens auto-start Return to Xuanshan at each login
             return IntStream.rangeClosed(MoXuan.FIRST_TUTORIAL_QUEST, MoXuan.LAST_TUTORIAL_QUEST).toArray();
         }
         return new int[0];
@@ -252,6 +253,7 @@ public final class ClassQuestSetupModule {
             onJobChanged(chr);
             Luminous.giveMissingRoute(chr);
             Ark.giveMissingMasterCorruption(chr);
+            Adele.giveHighRise(chr);
             completeRequiredQuests(chr);
             setStoryRecords(chr);
             repairMissedAdvancements(chr);

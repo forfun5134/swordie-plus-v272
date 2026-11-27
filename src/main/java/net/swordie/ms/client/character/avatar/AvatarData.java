@@ -43,10 +43,17 @@ public class AvatarData {
     }
 
     public void encode(OutPacket outPacket) {
+        encode(outPacket, avatarLook);
+    }
+
+    /** With another look in the look's place (the character list's); the stats keep the character's own. */
+    public void encode(OutPacket outPacket, AvatarLook shown) {
         characterStat.encode(outPacket, avatarLook);
         characterStat.encodeAvatarExtra(outPacket);
         labelLooks();
-        avatarLook.encode(outPacket);
+        shown.setName(characterStat.getName());
+        shown.setCreatedDay(characterStat.getCreatedDay());
+        shown.encode(outPacket);
         if (JobConstants.isZero(getCharacterStat().getJob())) {
             zeroAvatarLook.encode(outPacket);
         }

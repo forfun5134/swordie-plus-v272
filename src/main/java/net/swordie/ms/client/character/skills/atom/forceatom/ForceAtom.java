@@ -43,6 +43,7 @@ public class ForceAtom {
     private Position forcedTargetPosition, position;
     private int forcedTargetMobId;
     private int bulletId;
+    private int summonObjectId;
     private int time;
 
     public ForceAtom(boolean byMob, int userOwner, int charId, ForceAtomEnum forceAtomEnum,
@@ -122,6 +123,7 @@ public class ForceAtom {
         this.forcedTargetPosition = fa.getForcedTargetPosition();
         this.position = fa.getPosition();
         this.bulletId = fa.getBulletId();
+        this.summonObjectId = fa.getSummonObjectId();
         this.time = fa.getTime();
     }
 
@@ -251,6 +253,15 @@ public class ForceAtom {
 
     public void setBulletId(int bulletId) {
         this.bulletId = bulletId;
+    }
+
+    /** The user's summon the atom starts at (type 15: the Night Walker bat that flies off), 0 for none */
+    public int getSummonObjectId() {
+        return summonObjectId;
+    }
+
+    public void setSummonObjectId(int summonObjectId) {
+        this.summonObjectId = summonObjectId;
     }
 
     public int getTime() {

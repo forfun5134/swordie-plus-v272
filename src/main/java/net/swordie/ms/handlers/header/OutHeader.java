@@ -16,58 +16,58 @@ import static net.swordie.ms.ServerConstants.UNVERIFIED_OP;
 public enum OutHeader {
 
     // CLogin::OnPacket        v223.1
-    CHECK_PASSWORD_RESULT(0), // v271: login, unshifted below 41; in the GMS login
-    WORLD_INFORMATION(11), // v271: login, unshifted below 41; in the GMS login
+    CHECK_PASSWORD_RESULT(0), // v271: login, unshifted below 41; sent at login
+    WORLD_INFORMATION(11), // v271: login, unshifted below 41; sent at login
     LATEST_CONNECTED_WORLD(12), // 272 0x143dea1a0: int world, selected in the world list; GMS sends it after the list end
-    SET_CLIENT_KEY(16), // v271: login, unshifted below 41; in the GMS login
-    SET_PHYSICAL_WORLD_ID(17), // v271: login, unshifted below 41; in the GMS login
+    SET_CLIENT_KEY(16), // v271: login, unshifted below 41; sent at login
+    SET_PHYSICAL_WORLD_ID(17), // v271: login, unshifted below 41; sent at login
     SET_PHYSICAL_WORLD_ATTACH(624), // v271 (v265 600): the field-stage switch base moved from 0x90 to 0x94
-    SELECT_WORLD_BUTTON(18), // v271: login, unshifted below 41; in the GMS login
-    SELECT_WORLD_RESULT(19), // v271: login, unshifted below 41; in the GMS login
-    SELECT_CHARACTER_RESULT(20), // v271: login, unshifted below 41; in the GMS login
-    ACCOUNT_INFO_RESULT(21), // v271: login, unshifted below 41; in the GMS login
+    SELECT_WORLD_BUTTON(18), // v271: login, unshifted below 41; sent at login
+    SELECT_WORLD_RESULT(19), // v271: login, unshifted below 41; sent at login
+    SELECT_CHARACTER_RESULT(20), // v271: login, unshifted below 41; sent at login
+    ACCOUNT_INFO_RESULT(21), // v271: login, unshifted below 41; sent at login
     CREATE_MAPLE_ACCOUNT_RESULT(22),
-    CHECK_DUPLICATED_ID_RESULT(23), // v271: login, unshifted below 41; in the GMS login
+    CHECK_DUPLICATED_ID_RESULT(23), // v271: login, unshifted below 41; sent at login
     CUSTOM_KEY_SETTING(24), // v271 0x1439c90f0: the account's Custom key layout, for character creation
-    CREATE_NEW_CHARACTER_RESULT(25), // v271: login, unshifted below 41; in the GMS login
-    DELETE_CHARACTER_RESULT(26), // v271: login, unshifted below 41; in the GMS login
+    CREATE_NEW_CHARACTER_RESULT(25), // v271: login, unshifted below 41; sent at login
+    DELETE_CHARACTER_RESULT(26), // v271: login, unshifted below 41; sent at login
     BURNING_COUNTS(27), // 272 0x143de6910: the account's Burning block (0x1407d97b0), before CHARACTER_BURNING
     RESERVED_DELETE_CHARACTER_RESULT(28),
     RESERVED_DELETE_CHARACTER_CANCEL_RESULT(29),
     SET_CHARACTER_ID(UNVERIFIED_OP), // v271: 29 is RESERVED_DELETE_CHARACTER_CANCEL_RESULT
     MIGRATE_COMMAND(31), // v271: unshifted below 41 (socket dispatcher is VM code); handler 0x1431f6180 reads 1 4 2 4
-    ALIVE_REQ(32), // v271: login, unshifted below 41; in the GMS login
+    ALIVE_REQ(32), // v271: login, unshifted below 41; sent at login
     PING_CHECK_RESULT(33), // in-game keepalive, empty; answered by In PING_CHECK_ACK
     AUTH_CODE_CHANGED(35),
     AUTH_MESSAGE(36),
-    SECURITY_PACKET(38), // v271: login, unshifted below 41; in the GMS login
+    SECURITY_PACKET(38), // v271: login, unshifted below 41; sent at login
     PRIVATE_SERVER_PACKET(37),
     RECOMMENDED_WORLD_MESSAGE(15),
     IN_GAME_PING_REQ(34),
-    SECURITY_PACKET_CODE(39), // v271: login, unshifted below 41; in the GMS login
+    SECURITY_PACKET_CODE(39), // v271: login, unshifted below 41; sent at login
     SECURITY_PACKET_CODE_ATTACH(42), // 272 login: empty, after SECURITY_PACKET_CODE and CHAT_COMMAND_LIST on GMS v272 (v265 42); not on the channel connection
-    LOGIN_ACCOUNT_ID(43), // 272 CLogin 0x143dea320: 4 account id (stored at +0x244c), S (empty); GMS sends it right after the login result with the id ACCOUNT_INFO_RESULT carries, in all 23 v272 login
-    CHAT_COMMAND_LIST(3021), // 272 login, protected socket code (no CLogin case): 4 n, n x (S "/command", 4, S CP949 help); the same 51,235 bytes (1,092 commands) in all 23 v272 login, between SECURITY_PACKET_CODE and SECURITY_PACKET_CODE_ATTACH
-    UNK_LOGIN_CLEAR_92(92), // 272 CLogin 0x143dead50: 4 (ignored), clears +0x24c0; GMS sends 0 right before the login result of every 245-byte CHECK_LOGIN_AUTH_INFO login (11 of 11, none of the 12 others); not sent: our hook login has no such split
-    UNK_LOGIN_TOKEN_96(96), // 272 login, no CLogin case: 1 (2), 1 (1), S hex token "hash:hash:..." of 256 chars, new at every login (on GMS); held: a per-login token of GMS's services
-    UNK_LOGIN_INT_3042(3043), // 272 CLogin 0x143dd6dd0: 4 (0x3E91B405 in 22 of 22) handed to 0x145e6e4f0; held with WEB_API_URLS
+    LOGIN_ACCOUNT_ID(43), // 272 CLogin 0x143dea320: 4 account id (stored at +0x244c), S (empty); GMS sends it right after the login result with the id ACCOUNT_INFO_RESULT carries
+    CHAT_COMMAND_LIST(3021), // 272 login, protected socket code (no CLogin case): 4 n, n x (S "/command", 4, S CP949 help); 1,092 commands, the same for every account, between SECURITY_PACKET_CODE and SECURITY_PACKET_CODE_ATTACH
+    UNK_LOGIN_CLEAR_92(92), // 272 CLogin 0x143dead50: 4 (ignored), clears +0x24c0; GMS sends 0 right before the login result of a long-form CHECK_LOGIN_AUTH_INFO login only; not sent: our hook login has no such split
+    UNK_LOGIN_TOKEN_96(96), // 272 login, no CLogin case: 1 (2), 1 (1), S hex token "hash:hash:..." of 256 chars, a new one each login; held: a per-login token of GMS's services
+    UNK_LOGIN_INT_3042(3043), // 272 CLogin 0x143dd6dd0: 4 (GMS: 0x3E91B405) handed to 0x145e6e4f0; held with WEB_API_URLS
     WEB_API_URLS(3044), // 272 CLogin 0x143dd6e20: S api url, S in-game auction url (GMS: https://api-dev.ms.nexon.com/, https://maple-auction-ingame-dev.ms.nexon.com); held: they point the client at Nexon's services
     // v271: a new CLogin case 43 shifts v265 43..110 by +1 (CLogin table; v265 95 stays 95, 111 and 126 are +4)
-    WZ_CHECK_LIST(56), // 272 login, protected socket code (no CLogin case): 4 n, n x S client file; GMS sends the 391 files of ClientFileLists.wzCheckNames after SERVER_ENVIRONMENT in all 23 v272 login; not on the channel connection
+    WZ_CHECK_LIST(56), // 272 login, protected socket code (no CLogin case): 4 n, n x S client file; GMS sends the 391 files of ClientFileLists.wzCheckNames after SERVER_ENVIRONMENT; not on the channel connection
     FILE_CHECK_LIST(UNVERIFIED_OP), // v265 62; handled in the protected dispatcher, v271 number unknown (63 closed the client in test 10)
     SERVER_VALUE(70), // v265 69; the v232 UI_PERMISSIONS list (index, key, value, "All"); v271 reader 0x14060ab50
     SERVER_ENVIRONMENT(71), // v265 70; v271 reader 0x14060ac90
-    CLIENT_ALIVE(82), // v271 (v265 81): CLogin, empty in the GMS login
+    CLIENT_ALIVE(82), // v271 (v265 81): CLogin, empty at login
     LOGIN_JOB_VALUES(101), // v271 (v265 99): CLogin, 38 entries
-    UNK_FILETIME_106(106), // 272 no exported handler (socket-level): a FILETIME as high int, low int; GMS sends the current time at every login
+    UNK_FILETIME_106(106), // 272 no exported handler (socket-level): a FILETIME as high int, low int; GMS sends the current time at login
     USER_GET_TIME_RESULT(107), // v271 (v265 105): CLogin, FT
-    UNK_RECORDS_113(113), // 272 no exported handler (socket level): 11863 bytes of records with FILETIMEs, the same in all 15 v272 login
+    UNK_RECORDS_113(113), // 272 no exported handler (socket level): records with FILETIMEs, the same for every account
     GAME_KICK(UNVERIFIED_OP), // v265 106; 271.5 107, 272 number not verified
     CREATE_NEW_CHARACTER_CHECKER_RESULT(2941), // v271 CLogin case 0xb44 -> 0x1439cccf0 (v265 2789): 1 0, then the 38-race job list
     ALLOW_LOGIN(2930),
     QUICK_LOGIN(3022), // v271 handler 0x1439b9ba0 (v265 2874)
-    CHANNEL_TEN_MINUTE_TICK(3024), // 272 no handler in CField 0x143863540 (default branch) or its overrides: empty; GMS sends it to everyone on a channel every 600 s on one channel-wide clock (51 sends on GMS v272, phase fixed per channel server)
-    CACHE_RESET_TICK(2695), // 272 0x143cb31d0 (via 0x143cb32b0): empty; clears the client tables at 0x149572590 and 0x1495725a0 and restarts their timer; GMS sends it to everyone on a channel every 1260 s on one channel-wide clock (the same phase every day on GMS v272)
+    CHANNEL_TEN_MINUTE_TICK(3024), // 272 no handler in CField 0x143863540 (default branch) or its overrides: empty; GMS sends it to everyone on a channel every 600 s on one channel-wide clock (phase fixed per channel server)
+    CACHE_RESET_TICK(2695), // 272 0x143cb31d0 (via 0x143cb32b0): empty; clears the client tables at 0x149572590 and 0x1495725a0 and restarts their timer; GMS sends it to everyone on a channel every 1260 s on one channel-wide clock (the same phase every day)
     ILLUMINANT_CLUSTER_RESULT(2604), // 272 0x1438e3de0 -> 0x1431f39f0: 4 result (0 launches the character along the object's Map.wz start-end line, -9999 shows the cooldown notice), 4 char id, S object name; GMS sends it to the whole map 50 ms after the launcher's ILLUMINANT_CLUSTER_REQUEST (with charIds of other players)
     CHANNEL_ENTER_FLAG(3015), // v271 protected socket code (cmp at 0x141968d03); GMS sends 01 on channel entry before SET_FIELD, the client answers In 1966 01
     CHANGE_SPW_RESULT(UNVERIFIED_OP), // v232 26
@@ -87,7 +87,7 @@ public enum OutHeader {
     UNK212_41(UNVERIFIED_OP), // v232 40
     UNK212_42(UNVERIFIED_OP), // v232 41
     HOTFIX(62), // v271: receiver 0x1431fef20: packed size, D4 SHA-1[0:4] of the file, then 0x10000 bytes per packet (later packets bytes only) -> Data.wz; size -1 = none (deletes Data.wz), 0 = apply the one on disk
-    UNK_ENCRYPTED_63(63), // 272 no exported handler (socket level): 4 length, then high-entropy bytes, different at every channel, Cash Shop and 8789 entry (about 10970 bytes)
+    UNK_ENCRYPTED_63(63), // 272 no exported handler (socket level): 4 length, then high-entropy bytes, different at every channel, Cash Shop and 8789 entry
     MOB_PATTERN_SYSTEM_HOTFIX(690), // v271 CWvsContext case 679 -> 0x14193aee0: D4 write offset (0 = first: + packed size), bytes; blob = WZ image of version-named overlays for Mob/BossPattern/PatternSystem.img, client answers In 1204; sent by PatternHotfixHandler when test.patternFile is set
     OPCODE_ENCRYPTION(44), // v265 43
     UNK_EMPTY_59(59), // 272 no exported handler (socket-level): empty; GMS sends it on every channel, Cash Shop and auction entry
@@ -169,7 +169,7 @@ public enum OutHeader {
     MEMO_RESULT(182), // v271 (v265 176): ctx table, read sequence equal
     MAP_TRANSFER_RESULT(183), // v271 (v265 177): ctx table, 1 1 4 4
     UNK203_111(UNVERIFIED_OP), // v232 117
-    ANTI_MACRO_RESULT(UNVERIFIED_OP), // v232 118
+    ANTI_MACRO_RESULT(185), // 272 0x146002230 ("%s has used the Lie Detector Test."; result texts 0x142ed55a0): 1 flag (non-zero: two 128-byte blocks first), secure buffer 4 key 4 len n (4 result, 4 anti-macro type, 4 sub type, S name); result 8 then 1 4 n image + secure buffer (4 test id), as on GMS
     ANTI_MACRO_BOMB_RESULT(UNVERIFIED_OP), // v232 119
     // blank
     UNK_218_122(UNVERIFIED_OP), // v232 121
@@ -216,9 +216,9 @@ public enum OutHeader {
     GUILD_REQUEST(228), // v271 (v265 219): only the alliance invitation is left (type 50)
     GUILD_RESULT(229), // v271 (v265 220): ctx 145b260b0, types renumbered (GuildType.v271)
     UNK_232_156(UNVERIFIED_OP), // v232 156
-    ALLIANCE_RESULT(UNVERIFIED_OP), // v271 (v265 221): 0x1408767e0, int type, guild-data events (1 = 4, GuildData; 0x22/0x25/0x2c 4 4; 0x74 4 4 4 skill; 0x81 4 4 S), as v265 0x14073e430; AllianceResult's v232 layout is not it: not sent on login/join; 271.5 227, 272 number not verified
+    ALLIANCE_RESULT(UNVERIFIED_OP), // v271 (v265 221): 0x1408767e0, int type, guild-data events (1 = 4, GuildData; 0x22/0x25/0x2c 4 4; 0x74 4 4 4 skill; 0x81 4 4 S), as v265 0x14073e430; AllianceResult's v232 layout is not it: not sent on login/join; 271.5 227. Unused on 272: no such opcode, GUILD_RESULT 229 is followed by TOWN_PORTAL 230, and alliance events are GUILD_RESULT types (0x1460a8fa0 holds "'%s' became %s Alliance Leader.", AlliancePacket)
     TOWN_PORTAL(230), // v271 (v265 222): ctx table, reads as v265
-    BROADCAST_MSG(232), // v271 (v265 224): ctx 0x145a7ca10, types 0-0x17 read as v265 (0x18 balloon B480, 0x22+ new)
+    BROADCAST_MSG(232), // v271 (v265 224): ctx 0x145a7ca10, types 0-0x17 read as v265 (0x18 balloon B480), 0x22 gachapon winner 272 0x145ffdcf0
     INCUBATOR_RESULT(233), // v271 (v265 225): ctx table, reads as v265; encoder matches the v271 handler 0x145acd3c0 (emulated); 271.5 231, 272 0xe9 from the client
     INCUBATOR_HOT_ITEM_RESULT(UNVERIFIED_OP), // v265 226; v271 226 is GUILD_RESULT
     MARRIAGE_REQUEST(UNVERIFIED_OP), // v265 227; v271 227 is ALLIANCE_RESULT
@@ -261,11 +261,11 @@ public enum OutHeader {
     ACHIEVEMENT_UPDATE(576), // v271 ctx 0x145a10730: the boss field block (WvsContext.bossFieldInfo), 0 outside boss runs; GMS sends it after every SET_FIELD
     ACHIEVEMENT_RESULT(239), // v271 (v265 231): ctx 0x145af38b0, reads as v265; 0x1454efe70: int type; 6 = int yyyymmdd, int n, n x (int achievement, int completions); 7 = int (update done). 0-3 never: client integrity checks
     PASS_WINDOW_244(244), // 272 0x1460283d0: int index of an UNK_PASS_ITEM_245 entry, opens its window (0x142afb720, UI 0x67d); nothing without that list; GMS sends 0 after the Genesis Pass is used
-    UNK_PASS_ITEM_245(245), // 272 0x145ddcde0: int n, n x (0x141463870: int index, int item, int commodity SN, int record quest, str key, 8 end time); GMS: the Genesis Pass at index 0, 116 bytes, the same in every v272 login
+    UNK_PASS_ITEM_245(245), // 272 0x145ddcde0: int n, n x (0x141463870: int index, int item, int commodity SN, int record quest, str key, 8 end time); GMS: the Genesis Pass at index 0, the same for every account
     SKILL_SEQUENCE_SKILLS(645), // v271 (v265 621): ctx 0x1459cb5f0, reads as v265; T value, sent at login
     SKILL_SEQUENCE_BUFFS(646), // v271 (v265 622): ctx 0x1459cb630, reads as v265; T value, sent at login
-    UNK_CATEGORY_LIST_647(647), // 272 0x145f3fdd0: (B4 B4 S) records named Common Skills, Guild, Combat Potion, Boss Rewards, Elixirs, Legion, Monster Park; 3519 bytes, the same in all 15 v272 login
-    UNK_SHOP_ENTRIES_648(648), // 272 0x145f3ff00: shop entries with "qState" and the Hero's Potion text; 24730 bytes, after a shop opens (not at login)
+    UNK_CATEGORY_LIST_647(647), // 272 0x145f3fdd0: (B4 B4 S) records named Common Skills, Guild, Combat Potion, Boss Rewards, Elixirs, Legion, Monster Park; the same for every account
+    UNK_SHOP_ENTRIES_648(648), // 272 0x145f3ff00: shop entries with "qState" and the Hero's Potion text; sent after a shop opens (not at login)
     // Contributed by Arixal (from GitLab).
     SKILL_CHAIN_RESULT(665), // v271: ctx 0x145b64c70: int type; 0 = byte ok, int skill (ok clears the next step's pending flag, 0 rolls back a step); 1 = int root skill (resets the chain)
     SET_MONSTER_DEBUFF_MARK(1544), // v271 (v265 1463): local table
@@ -291,7 +291,7 @@ public enum OutHeader {
     ZERO_INFO_SUB_HP(291), // v271 (v265 283): ctx 0x145a5dcd0, 1 4
     CLEAR_ANNOUNCED_QUEST(292), // v271 (v265 284): ctx 0x1459cf0e0, no body
     RESULT_INSTANCE_TABLE(297), // v271 (v265 288): S 4 4 1 4, reads as v265
-    PROBABILITY_TABLES(298), // 272 0x1460b7830: 4 n, n x (S name, table via 0x14090c250: 4 4, rows of 4 n ints ...); 13 tables abilitySet_skillProp, dropArmorOptionWeight, dropWeaponOptionWeight, hyperEnchant_normal..superior, optionVarProb, skill_levelProp; the same 47848 bytes in 11 v272 login
+    PROBABILITY_TABLES(298), // 272 0x1460b7830: 4 n, n x (S name, table via 0x14090c250: 4 4, rows of 4 n ints ...); 13 tables abilitySet_skillProp, dropArmorOptionWeight, dropWeaponOptionWeight, hyperEnchant_normal..superior, optionVarProb, skill_levelProp; the same for every account
     COOL_TIME_SET(UNVERIFIED_OP), // v265-era 289; v271 289 is CLEAR_ANNOUNCED_QUEST
     ITEM_POT_CHANGE(299), // v265 290
     SET_ITEM_COOL_TIME(300), // 272 0x145f58070: 1 mode (0 start, 1 end), 4 item, 8 serial (0: keyed by item); Quanah only
@@ -362,9 +362,9 @@ public enum OutHeader {
     UNK227_281(UNVERIFIED_OP), // v232 284
     REBIRTH_FLAME_RESULT(UNVERIFIED_OP), // v232 285
     BLACK_FLAME_OF_RESURRECTION_MODIFIED(356), // v271 (v265 346): ctx 0x145b20e20, 4 type; 1 = flame info [B8 2 4 2, 1 n, n x 8] + window, 2 = close; type 0 reads nothing now
-    UNK_POTENTIAL_GRADES_357(357), // 272 0x140679f80: list keyed by potential grade names (Normal..Legendary, additional*, B*, R*, Custom); 3308 bytes, the same in 11 v272 login
+    UNK_POTENTIAL_GRADES_357(357), // 272 0x140679f80: list keyed by potential grade names (Normal..Legendary, additional*, B*, R*, Custom); the same for every account
     MESO_FLAME_ITEM(591), // v271 only: ctx 0x1421e2950, 4 flame id; a bonus-stat reset for mesos sends -id (0 = off)
-    UNK_TABLE_592(592), // 272 0x1425ba470 (no read order in the export): 39912 bytes without strings, the same in 11 v272 login
+    UNK_TABLE_592(592), // 272 0x1425ba470 (no read order in the export): no strings, the same for every account
     DRESS_UP_INFO_MODIFIED(UNVERIFIED_OP), // v265 347; v271 352 is BLACK_FLAME_OF_RESURRECTION_MODIFIED (flame info reader 0x140793190)
     MIRACLE_CIRCULATOR_RESULT(359), // v271 (v265 348): ctx table, reads as v265
     UNK_200_270(UNVERIFIED_OP), // v232 287
@@ -423,7 +423,7 @@ public enum OutHeader {
     WORLD_TRANSFER_RESULT(420), // v265 407
     TRUNK_SLOT_INC_RESULT(421), // v265 408
     UNK_LIST_423(423), // 272 0x1460fafa0: the World Transfer window's worlds (byte: 1 = "ready soon"; int n + n leap worlds, the window refuses to open while empty; two more int-n lists, GMS empty); GMS Challenger World 40, 45, 70
-    UNK_INT_424(424), // 272 handler not resolved (the table points at Decode4): 4, 0 in every v272 login
+    UNK_INT_424(424), // 272 handler not resolved (the table points at Decode4): 4, 0 at login
     ELITE_MOB_WMI(UNVERIFIED_OP), // v232 347
     RANDOM_PORTAL_NOTICE(UNVERIFIED_OP), // v265 409; v271 409 is BOSS_ARENA_MATCH_REQUEST_DONE
     UNK_200_332(UNVERIFIED_OP), // v232 349
@@ -473,13 +473,13 @@ public enum OutHeader {
     CHECK_COLLECTION_COMPLETE_RESULT(461),
     ITEM_COLLECTION_LIST(478), // v265 457; 272 0x1460b8c30: 2 n, n x (2 group, 2 m, 6 x 4, m x (2 set, 2 k, 0x140713750: 2 4 4 4 2, k x (1, 0x140712f90: 4 4 2 2 2 2 2)))
     RECEIVE_TOADS_HAMMER_REQUEST_RESULT(479), // v271 (v265 458): ctx 0x145ac2000
-    UNK_483(483), // 272 handler not resolved (the table entry reads nothing): 16 bytes 3 0 1 1 in all 15 v272 login
+    UNK_483(483), // 272 handler not resolved (the table entry reads nothing): 16 bytes 3 0 1 1 at login
     ITEM_RENTAL_RESULT(484), // 272 0x1460434a0 (271.5 479, 0x145ac23d0): 2, frees the rental window for its next request
     RECEIVE_HYPER_STAT_SKILL_RESET_RESULT(485), // v271 (v265 460): ctx table, reads 1 4 1
     GET_SAVED_URSUS_SKILL(UNVERIFIED_OP), // v232 397
     UNK227_394(UNVERIFIED_OP), // v232 398
     INVENTORY_OPERATION_RESULT(488), // v265 463
-    MVP_URL_INFO(490), // 272 0x140d62410: S S (https://g.nexonstatic.com/maplestory/ingame/mvp/ and .../mvp), then per-grade flag rows; the same in 11 v272 login
+    MVP_URL_INFO(490), // 272 0x140d62410: S S (https://g.nexonstatic.com/maplestory/ingame/mvp/ and .../mvp), then per-grade flag rows; the same for every account
     SET_ROLE_PLAYING_CHARACTER_INFO(UNVERIFIED_OP), // v265 464; v271 464 is BEAUTY_COUPON_TEST_RESULT (v271 484 by table)
     MVP_ALARM(UNVERIFIED_OP), // v232 401
     MONSTER_COLLECTION_RESULT(491), // v271 (v265 466): context table, 4 4 4 4 4 4 1 S as v265
@@ -580,7 +580,7 @@ public enum OutHeader {
     UNION_ARTIFACT_MSG(614), // v271 (v265 589): 4 4 4
     UNION_ARTIFACT_UPDATE(615), // v271 (v265 590): case 0x145a04110 -> 0x144f0d9f0 as v265, only while the artifact window exists
     UNION_ARTIFACT_QUEST_MSG(616), // v271 (v265 591): B4, 4 4 4 4 4
-    UNK_LIMIT_MAP_617(617), // 272 0x145f79460: 4 value, 4 n, n x (4, 8) into the singleton 0x1494b8218; 1000000000 and n 0 in every v272 login
+    UNK_LIMIT_MAP_617(617), // 272 0x145f79460: 4 value, 4 n, n x (4, 8) into the singleton 0x1494b8218; 1000000000 and n 0 at login
     // v265 class packets: the reference tree's values
     POTENTIAL_RPC_RESULT(560), // v271 ctx case 0x1459a0fee -> 0x1467def00: 4 call id, 4 status (0 = ok, else the call fails),
     // ok: the method's reply, B mask, [1: 4 result (0 = ok)] [2: 4 rank up] [4: 8] [8: 4]; any reply clears the request lock
@@ -650,7 +650,7 @@ public enum OutHeader {
     UNK227_494(UNVERIFIED_OP), // v232 488
     UNK228_497(UNVERIFIED_OP), // v232 489
     HYPER_STAT_SKILL_UPDATE_RESULT(597), // v271 (v265 572), handler 0x145a12270 reads as v265; v265 RE 0x145407ea0: byte preset, byte has, presets x (int n, n x 4 4 4)
-    UNK_INT_LIST_599(599), // 272 0x1460332e0: 4 n, n x 4 (only while 0x149561970 exists); n 0 in every v272 login
+    UNK_INT_LIST_599(599), // 272 0x1460332e0: 4 n, n x 4 (only while 0x149561970 exists); n 0 at login
     UNK_INTS_602(602), // 272 0x145f4a890: 4 4 4 (0-40, 0-3000, 0-5); 16 sends in the 2229 and on GMS only
     UNK214_488(UNVERIFIED_OP), // v232 491
     UNK214_489(UNVERIFIED_OP), // v232 492
@@ -667,7 +667,7 @@ public enum OutHeader {
     SET_GENDER(717), // 272 0x146052e70: 1 -> ctx+0x2450, the gender the face check 0x141f249d0 reads for every job but Zero; GMS sends the character's gender
     UNK203_453(UNVERIFIED_OP), // v232 491
     GUILD_BBS_RESULT(718), // v271 (v265 659): ctx -> 0x145a18f90, new board (GuildBBSPacket); v232 502; v265 RE 0x145525f30: byte type, 3 = pages (int, int, int n, ...), 7 = record
-    UNK_CTX_INT_719(719), // 272 0x145f90870: 4 -> ctx+0x5a44 (no exported reader); a different value at every v272 login
+    UNK_CTX_INT_719(719), // 272 0x145f90870: 4 -> ctx+0x5a44 (no exported reader); a different value each login
     UNK203_461(UNVERIFIED_OP), // v232 503
     UNK203_462(UNVERIFIED_OP), // v232 504
     REDUCE_POTIONS_PRICE_BY_EQUIP(721), // v265 662 // v232 505; v265 RE 0x14540dd40 ("For equipping %s, potions will be discounted %d%%")
@@ -694,7 +694,7 @@ public enum OutHeader {
     STACK_OVER_TIME_SKILL_TICK_RESULT(595), // 272: 1 0, 1 1, 4 count 1, then 4 skill, 4, 4 -1; GMS answers each stack tick that leaves the stack open with it (after In 1014, after In 1013)
     SCROLL_RESULT_NOTICE(1602), // v271 local 0x1454e80e0: 1 success, 4 scroll, 4 item, 1; chat line after a potential scroll
     CUBE_RESULT_NOTICE(1605), // v271 local 0x1454e8990: 1 ok, 4 cube, 4, 4 item, 1; chat line after a cube
-    UPDATE_VOYAGE_INFO(734), // 272.3 case 734 of 0x145f15430 -> 0x145f90760 (272.1 0x145f8f000): 1 type, 9..17; 11 and 12: 1 ok then the vessel 1 4 4 4 FILETIME into CharacterData+0x1933, which the sailing UI reads for its energy check; 13 1 ok, 1 route. GMS sends 0C 01 00 01000000 00000000 64000000 FT (codex sample, on GMS)
+    UPDATE_VOYAGE_INFO(734), // 272.3 case 734 of 0x145f15430 -> 0x145f90760 (272.1 0x145f8f000): 1 type, 9..17; 11 and 12: 1 ok then the vessel 1 4 4 4 FILETIME into CharacterData+0x1933, which the sailing UI reads for its energy check; 13 1 ok, 1 route. GMS sends 0C 01 00 01000000 00000000 64000000 FT
     UNK_SESSION_KEY_630(630), // 272 0x145fdc560: S "world_charId_yyyyMMddHHmmssSSS_" -> ctx+0x78, then B4 -> ctx+0x80 (0)
 
     SUMMON_SKILL_RESULT(UNVERIFIED_OP), // v232 525
@@ -717,7 +717,7 @@ public enum OutHeader {
     UNK203_504(UNVERIFIED_OP), // v232 542
     UNK203_505(UNVERIFIED_OP), // v232 543
     SET_USER_CUSTOM_TITLE(747), // v271 (v265 694): ctx 0x145a1b0c0, record (4 4 S B8) then 4 B4 4 (v265 4 4 4); v265 RE CWvsContext 0x145410420: record (4 4 S FT), int 0 ok / 1 + int reason
-    UNK_TIMED_RECORDS_750(750), // 272 0x146ac99a0: 4 1 n x (B8 4 4 4 4 4 B8 8) twice, 4 1 4, two more lists, 4 (4 4 4) 1; 37304 bytes, the same in 11 v272 login
+    UNK_TIMED_RECORDS_750(750), // 272 0x146ac99a0: 4 1 n x (B8 4 4 4 4 4 B8 8) twice, 4 1 4, two more lists, 4 (4 4 4) 1; the same for every account
     UPDATE_USER_CUSTOM_TITLE(UNVERIFIED_OP), // v265 695; v265 695 has no v271 ctx case (v271 695 is another packet); v265 RE CWvsContext 0x1454106a0: record (4 4 S FT), opens the window
     UNK203_538(UNVERIFIED_OP), // v232 546
     UNK203_539(UNVERIFIED_OP), // v232 547
@@ -800,6 +800,7 @@ public enum OutHeader {
     BLACK_MAGE_OBSTACLE(865), // v271 field table 0x1435dbc40: 1 type, 1 has, then one atom: 4 x7, 1, 16, 4 x7, 8 (double angle), 4 4, 1 [4 4]; GMS Black Mage FieldSkill 100010 (BMObstacle)
     UNK_562(UNVERIFIED_OP), // v232 614
     CLEAR_OBSTACLE(866), // v271 (v265 793): field table, no payload
+    OBSTACLE_CLEAR_BY_TYPE(869), // 272 0x1439e9b30 (272.1 868, 271 843): 4 create type; atoms of the field's obstacle list whose +0x28 matches go (not started) or end; GMS Black Mage phase 2 sends 0 then 5 right after the pattern timer
     OBSTACLE_SUPPRESS_KEY(870), // v271 field table 0x1435dc7b0: 4 (key); atoms with that key go inert, 0 clears
     UNK_510(UNVERIFIED_OP), // v232 616
     B2_FOOT_HOLD_CREATE(871), // v271 (v265 796): field table, as v265
@@ -1027,11 +1028,11 @@ public enum OutHeader {
     CLIENT_SESSION_TOKEN_SET(73), // v271 handler 0x1431f8b70: string, the client answers In 203 with the token it stored before
     COMBAT_POWER_REQUEST(1445), // v271 handler 0x1454c1670: empty, the client answers In 1984
     ANDROID_LOOK_RESULT(673), // v271 handler 0x141c56340: 4 type; type 1 = 4 owner id, AvatarLook
-    UNK_RECORDS_674(674), // 272 0x145dba480: 4 n, n x (4 4 4 4 1 1 4 1 1 1); 8 records, the same in 11 v272 login
-    UNK_NPC_LINES_676(676), // 272 0x145e2b210: 4 4 n x S, NPC talk lines ("Why do you use a sword?", "Tell me of your fight with Balrog."); 2822 bytes, the same in all 15 v272 login
+    UNK_RECORDS_674(674), // 272 0x145dba480: 4 n, n x (4 4 4 4 1 1 4 1 1 1); 8 records, the same for every account
+    UNK_NPC_LINES_676(676), // 272 0x145e2b210: 4 4 n x S, NPC talk lines ("Why do you use a sword?", "Tell me of your fight with Balrog."); the same for every account
     UNK_INTS_678(678), // 272 0x141944330: B4 mode (0 applies), 4 previous title, 4 title: the worn title changed (draws it, redoes stats)
     UNK_FLAG_LIST_682(682), // 272 0x145f8de10: 1 flag, then 4 n, n x (4, B8, 1); GMS sends 1 with n 0 at login
-    UNK_SPIRIT_EVENT_688(688), // 272 0x141c45b00: 4 4 4 (S 1 4) records: Radiant Spirit, Malefic Spirit (hType hidden), specialReward2, diceRoll; 513 bytes, the same in all 15 v272 login
+    UNK_SPIRIT_EVENT_688(688), // 272 0x141c45b00: 4 4 4 (S 1 4) records: Radiant Spirit, Malefic Spirit (hType hidden), specialReward2, diceRoll; the same for every account
     FIELD_BUFF_RULE(668), // v271 handler 0x145b50140: 4 a, 4 on, 4 c, 4 d; entering a boss waiting room (on) and leaving the run (off); the client answers In 1160
     FIELD_BUFF_RULE_ACK_RESULT(669), // v271 handler 0x145b502e0, empty: the answer to In 1160
     NPC_NOTICE(672), // 272 0x145f8dbe0 (only while 0x149216198 exists): B4 mode; 0 = show: 4 NPC id, S title, 4 ms shown, S text, 4 id, 4 listed, 4 (100), 1, 1 (clears the box), 1, 4, 1 (+ avatar look); 1 = 4 id to take away. GMS: Maple Administrator 9010000 with the Hyper Burning MAX greeting, NPC 9063744 Hyper Blink / Jump-Start Tutorial guides
@@ -1144,6 +1145,9 @@ public enum OutHeader {
     REMOTE_UNK_800(UNVERIFIED_OP), // v232 883
     REMOTE_UNK_801(UNVERIFIED_OP), // v232 884
     REMOTE_UNK_802(UNVERIFIED_OP), // v232 885
+    // 272.1 remote user table 0x145bde8f0 case 0x4de -> 0x145c18ab0: 4 char id, 4 Sol Hecate skin id, kept on the
+    // remote user (+0xb6e8) and read when that user's Sol Hecate spirit loads a move (0x1419590d0)
+    REMOTE_SOL_HECATE_SKIN(1247),
     REMOTE_THROW_GRENADE(1250), // v271 (v265 1160): remote 0x1456a6f20; encoder matches (emulated, 53 bytes read)
 
     // CUserLocal::OnPacket        v223.1
@@ -1297,7 +1301,7 @@ public enum OutHeader {
     ACTION_LAYER_RELMOVE(1408), // v265 1318
     UNK_940(UNVERIFIED_OP), // v232 1028
     SEND_CLIENT_RESOLUTION(1410), // v271 (v265 1320): local 0x1454a2b10, empty
-    USER_BONUS_ATTACK_REQUEST(1411), // 272 0x145b5d880: skill, n, byte, int, int, n x (4 4), per-skill extras; GMS Ren 29 bytes, its int = the triggering attack
+    USER_BONUS_ATTACK_REQUEST(1411), // 272 0x145b5d880: skill, n, byte, int, int, n x (4 4), per-skill extras; the int is the triggering attack
     USER_RAND_AREA_ATTACK_REQUEST(1412), // v271 (v265 1322): local table, reads 4 4 4 4 4 4 as v265
     USER_EXTRA_ATTACK_REQUEST(1413), // v265 1323
     JAGUAR_ACTIVE(UNVERIFIED_OP), // v265 1324; v271 1324 is ROULETTE_START
@@ -1336,10 +1340,10 @@ public enum OutHeader {
     USER_RENAME_RESULT(1382),
     USER_SWITCH_CHARACTER_RESULT(634), // v271 (v265 609): CWvsContext table, reads 1 4 1 S as v265
     DAMAGE_SKIN_SAVE_RESULT(635), // v271 (v265 610): context table, 1 1 1 as v265
-    UNK_DATE_NAME_LIST_637(637), // 272 0x142f06080: 4 4 n x (4 S "dateXX" S "nameXX"); 372 bytes, the same in all 15 v272 login
+    UNK_DATE_NAME_LIST_637(637), // 272 0x142f06080: 4 4 n x (4 S "dateXX" S "nameXX"); the same for every account
     MAPLE_PLANNER_UPDATE(638), // v271 (v265 613): CUserLocal dispatcher 0x14599f4f0 case 629 -> 0x142b1b080: 4 request, 4 result (0 = ok)
-    UNK_GLOBALS_639(639), // 272 0x142d8af90: 4 4 4 1 4 4 into globals 0x149562cf0..d04 (read by stat code 0x1413240f0); 30 10 5 1 100 0 in every v272 login
-    UNK_INTS_641(641), // 272 0x14292b950: 124 bytes of signed ints (-300, -370, 300, 220 ...), the same in all 15 v272 login
+    UNK_GLOBALS_639(639), // 272 0x142d8af90: 4 4 4 1 4 4 into globals 0x149562cf0..d04 (read by stat code 0x1413240f0); 30 10 5 1 100 0 at login
+    UNK_INTS_641(641), // 272 0x14292b950: signed ints (-300, -370, 300, 220 ...), the same for every account
     UNK203_987(UNVERIFIED_OP), // v232 1065
     BURNING_RESULT(UNVERIFIED_OP), // v232 1066
     UNK203_990(UNVERIFIED_OP), // v232 1067
@@ -1492,15 +1496,16 @@ public enum OutHeader {
     UNK203_1064(UNVERIFIED_OP), // v232 1207
     HYPER_ROCK_PRICE_LIST(1587), // v271 CUserLocal 0x14550bc60: opens the Hyper Teleport Rock window (UI 0x652); 4 n, n x (4 minutes, 4, 4 mesos)
     HYPER_ROCK_BUY_RESULT(1588), // v271 CUserLocal 0x14550bd80: 1 ok, 4, 4 minutes; reads quest-ex 1953 "time" for the message
+    SCREEN_NOTICE_PAIR(1589), // 272 0x145a66680 (272.1 1588): S, S; each non-empty one shown as a screen notice (0xffc898ff, 2000 ms), the second first; GMS sends the Trace of Darkness line with an empty second
     UNK203_1066(UNVERIFIED_OP), // v232 1209
     UNK203_1067(UNVERIFIED_OP), // v232 1210
     UNK203_1068(UNVERIFIED_OP), // v232 1211
     UNK203_1069(UNVERIFIED_OP), // v232 1212
     CHARACTER_DATA_LOG(1655), // v265 1568
-    UNK_ANDROID_TEXTS_1655(1656), // 272 local-user dispatcher 0x145bdda50: android model texts (Aster AS37, Rhea RH621, Kat KT4917) and action names; 2594 bytes, the same in 11 v272 login
-    UNK_LOCAL_INT_1664(1665), // 272 0x145bdda50 -> 0x1458e5e90 table case 0x145a7ffb0: clears the id set at ctx+0x5c00, then 4 n, n x 4 id, and refreshes it; 0 in every v272 login, about 5 s after the field
+    UNK_ANDROID_TEXTS_1655(1656), // 272 local-user dispatcher 0x145bdda50: android model texts (Aster AS37, Rhea RH621, Kat KT4917) and action names; the same for every account
+    UNK_LOCAL_INT_1664(1665), // 272 0x145bdda50 -> 0x1458e5e90 table case 0x145a7ffb0: clears the id set at ctx+0x5c00, then 4 n, n x 4 id, and refreshes it; 0 at login, about 5 s after the field
     UNK_TIME_INT_1668(1669), // 272 0x145f93d20: FILETIME -> ctx+0x5ec8, 4 -> ctx+0x5ed0; 1900 + a random int on most logins, a 2026 time + 1 on the new character
-    CHAT_POINT_MISSIONS(1670), // 272 local-user dispatcher 0x145bdda50: NPC favors that earn Chat Points (Cayne, Kenshin, Shingen, Alika, Gillie: "Earn 25 Chat Points each time you eliminate 300 monsters near your level"); 2500 bytes, the same in 11 v272 login
+    CHAT_POINT_MISSIONS(1670), // 272 local-user dispatcher 0x145bdda50: NPC favors that earn Chat Points (Cayne, Kenshin, Shingen, Alika, Gillie: "Earn 25 Chat Points each time you eliminate 300 monsters near your level"); the same for every account
     UNK203_1071(UNVERIFIED_OP), // v232 1214
     UNK203_1072(UNVERIFIED_OP), // v232 1215
     UNK203_1073(UNVERIFIED_OP), // v232 1216
@@ -2158,7 +2163,7 @@ public enum OutHeader {
     GLOOM_TERROR_SURVIVED(2223), // v271 Gloom field 0x142d3fe60: 4 char id; skill 80003926 effect on that character; its Terror ran out without a death; 271.5 2186, 272 0x8ae from the client
 
     // will again
-    WILL_USE_SKILL(2224), // v271 (v265 2123): Will field case 87 (v265 86, +64), as v265; v265 RE (boss-mech): Will/Gloom field OnPacket, +419; 271.5 2187, 272 0x8af from the client
+    WILL_USE_SKILL(2224), // 272 0x1431377a8: Darknell field (type 204) case 0x8b0 -> 0x143137fb0, byte-led list of elite attacks (entry 0x1404056f0, golden DarknellElitePatternGoldenTest); Will field case 87 as v265; 271.5 2187
 
     // CHundredRSP
     UNK212_1601(UNVERIFIED_OP), // v232 1705
@@ -2296,7 +2301,7 @@ public enum OutHeader {
     SURVIVOR_FIELD_UNK215_1683(UNVERIFIED_OP), // v232 1794
 
     // CFieldUnk
-    VOYAGE_FIELD_INFO(UNVERIFIED_OP), // v232 1795
+    VOYAGE_FIELD_INFO(2357), // 272.3 0x143adf220: the En Route field (fieldType 56) OnPacket takes 0x935 -> 0x143adf630, 1 type 4..9 (272.1 0x143add740, 0x934); v232 1795
 
     // CField
     UNK203_1570(UNVERIFIED_OP), // v232 1796
@@ -2597,8 +2602,8 @@ public enum OutHeader {
 
     // CAuctionMan::OnPacket
     AUCTION_RESULT(2787), // v271 (v265 2660): auction stage 0x1427b1d70 -> 0x142b03800; types as v265 up to 56, 57/58 gone
-    UNK_INTS_2791(2792), // 272 0x144987f60: 4 n, int rows; 260 bytes, the same in 11 v272 login
-    UNK_TIMED_ENTRIES_2793(2794), // 272 0x144988030: 4 n, n x (4 id, 1, 1, FILETIME, FILETIME, 4); one entry (id 194) in 11 v272 login
+    UNK_INTS_2791(2792), // 272 0x144987f60: 4 n, int rows; the same for every account
+    UNK_TIMED_ENTRIES_2793(2794), // 272 0x144988030: 4 n, n x (4 id, 1, 1, FILETIME, FILETIME, 4); one entry (id 194) for every account
     UNK204_1799(UNVERIFIED_OP), // v232 2079
 
     // CUIHandler::OnPacket
@@ -2712,19 +2717,19 @@ public enum OutHeader {
     // CUIEgoEquip::OnPacket
     GOLD_HAMMER_ITEM_UPGRADE_RESULT(2925), // v271 (v265 2775): 0x1434db6b0 (2855..2868 = v265 2762..2775)
     GOLD_HAMMER_ITEM_UPGRADE_REQUEST(2826),
-    UNK_PREMIUM_GIFTS_2828(2829), // 272 0x14498b090: 4 n x (1 (1 S S) 4 (1 S S)): PC Cafe / premium time login gifts; 76229 bytes, the same in 11 v272 login
+    UNK_PREMIUM_GIFTS_2828(2829), // 272 0x14498b090: 4 n x (1 (1 S S) 4 (1 S S)): PC Cafe / premium time login gifts; the same for every account
 
     // ZeroWeaponGrade
     EGO_EQUIP_GAUGE_COMPLETE_RETURN(2954), // v271 (v265 2802): 0x14461b4b0 (cmp 0xb51), empty; v265 RE CUIEgoEquip::OnPacket 0x143fe4280 (2801..2806 via 0x142ead830): empty
     EGO_EQUIP_CREATE_UPGRADE_ITEM_COST_RESULT(2955), // v271 (v265 2803): 0x14461b4b0 (cmp 0xb51), 4 4 4 1 1 1; v265 RE: 4 type, 4 meso, 4 wp, 1 ask, 1, 1 sealed
     EGO_EQUIP_CHECK_UPDATE_ITEM_RESULT(2956), // v271 (v265 2804): 0x14461b4b0 (cmp 0xb51), 1 S 4; v265 RE: 1 ok, S error, 4 slot
     GUILD_ATTEND_MAP_INFO(2859), // v271 only: router 0x1444f5800 -> 0x14086ab70: 4 n {4 map}, 4 m {4 lo, 4 hi}, 4 version
-    UNK_ENTRIES_2861(2862), // 272 0x14064bd20: 4 n, n x (4 4 4 S); two entries with "2606_6" in 11 v272 login
-    UNK_EVENT_ACHIEVEMENTS_2865(2866), // 272 0x14498b570: 4 4 4 n x (4 4 S S 4 4 4 S 4 4 4): Nenne/TuTu hunts ("Hunt 100 Tutu Clones", keys 59600_1 ...); 1703 bytes, the same in 11 v272 login
-    UNK_JOB_STAGES_2866(2867), // 272 0x14498b5d0: 4 S 4 n x (4 4 4 S 4 4 S S 4) per job (Aran, Demon, Evan, Lumi ...) with BtNormal/BtQuestion/Stage/cdirec_N; 3286 bytes, the same in 11 v272 login
-    UNK_2868(2869), // 272 0x14498b6e0: 4 n, n x (4 x9 S 4 4 4 4 S S 4 S 4); 3147 bytes, the same in 11 v272 login
-    UNK_EVENT_BENEFITS_2874(2875), // 272 0x14498b810: event item benefits ("Double-click to obtain the Viva Unlimited Elixir", Hyper Teleport Rock every 30 minutes); 4896 bytes, 6 variants in 11 v272 login
-    UNK_REWARD_POINTS_2875(2876), // 272 0x14498c040: n x (4 4 B8 B8 ... S ... S 4 4): "Press the [Button] to receive 100 Reward Points." rows; 3922 bytes, the same in 11 v272 login
+    UNK_ENTRIES_2861(2862), // 272 0x14064bd20: 4 n, n x (4 4 4 S); two entries with "2606_6" for every account
+    UNK_EVENT_ACHIEVEMENTS_2865(2866), // 272 0x14498b570: 4 4 4 n x (4 4 S S 4 4 4 S 4 4 4): Nenne/TuTu hunts ("Hunt 100 Tutu Clones", keys 59600_1 ...); the same for every account
+    UNK_JOB_STAGES_2866(2867), // 272 0x14498b5d0: 4 S 4 n x (4 4 4 S 4 4 S S 4) per job (Aran, Demon, Evan, Lumi ...) with BtNormal/BtQuestion/Stage/cdirec_N; the same for every account
+    UNK_2868(2869), // 272 0x14498b6e0: 4 n, n x (4 x9 S 4 4 4 4 S S 4 S 4); the same for every account
+    UNK_EVENT_BENEFITS_2874(2875), // 272 0x14498b810: event item benefits ("Double-click to obtain the Viva Unlimited Elixir", Hyper Teleport Rock every 30 minutes); a few variants
+    UNK_REWARD_POINTS_2875(2876), // 272 0x14498c040: n x (4 4 B8 B8 ... S ... S 4 4): "Press the [Button] to receive 100 Reward Points." rows; the same for every account
     EGO_EQUIP_COMPLETE(2957), // v271 (v265 2805): 0x14461b4b0 (cmp 0xb51); v271 2805 is GUILD_ATTEND_MAP_INFO; v265 RE: 1 success, 1 effect (2794 is a CField sub-router, not this)
 
     // Inheritance
@@ -2739,13 +2744,13 @@ public enum OutHeader {
     FIELD_ATTACK_REMOVE_BY_KEY(2971), // v271 (v265 2819): 0x14355a750, 4
     FIELD_ATTACK_REMOVE_LIST(2877),
     MAPLE_RELAY_BLOCK_FIELD(2878), // 272 0x1444fa260: 1 closes the Maple Relay windows and blocks their key, 0 releases it; GMS sends it twice after the SET_FIELD of every field change, 1 in 57 fields (resources/data/maple-relay-blocked-272.tsv)
-    UNK_2879(2880), // 272 0x14498c250: 4 4 B8 B8 4 x7; 132 bytes, a different FILETIME at each of 11 v272 login
+    UNK_2879(2880), // 272 0x14498c250: 4 4 B8 B8 4 x7; a different FILETIME each login
     UNK_200_1900(UNVERIFIED_OP), // v232 2229
     FIELD_ATTACK_SET_ATTACK(2976), // v271 (v265 2824): same router, 4 obj, 4 attack
     FIELD_ATTACK_RESULT_BOARD(2882),
     FIELD_ATTACK_RESULT_GET_OFF(2883),
     FIELD_ATTACK_PUSH_ACT(2884),
-    UNK_PERIODS_2885(2886), // 272 0x1405e8510: B4 B4 B8 B8 4 x11 B4 B4; GMS sends 4 (index 0-3, two FILETIMEs each) at every login
+    UNK_PERIODS_2885(2886), // 272 0x1405e8510: B4 B4 B8 B8 4 x11 B4 B4; GMS sends 4 (index 0-3, two FILETIMEs each) at login
     UNK_203_1930(UNVERIFIED_OP), // v232 2235
     FIELD_ATTACK_INFO(UNVERIFIED_OP), // v232 2236
 
@@ -2757,7 +2762,7 @@ public enum OutHeader {
     AGGRO_RANK_INFO(2988), // 272 0x142276360: 4 n, n x (str name, 4, 4, 4); GMS sends it with AGGRO_RANK_INFO_NAME on the same names right before it, during boss fights (values 50 50 100 or 100 0 100)
     AGGRO_MONITORING_INFO(2893),
     SKILL_DAMAGE_LOG(2894),
-    MINIGAME_EVENT_LIST(2902), // 272 0x1438c0fd0: event minigame entries (HundredShooting, BullsAndCows, multiBingo, mapleLIVE, BloomingRace ...); 868 bytes, the same in 11 v272 login
+    MINIGAME_EVENT_LIST(2902), // 272 0x1438c0fd0: event minigame entries (HundredShooting, BullsAndCows, multiBingo, mapleLIVE, BloomingRace ...); the same for every account
     REQUEST_STATUS_CHECK(2993), // v271 (v265 2841): answer to In REQUEST_STATUS_CHECK: int id, byte (matches GMS)
     UNK_SKILL_SLOTS_3008(3009), // 272 0x1429114d0: 4 n (must be 100), 100 x (1, 1 slot, 4 skill id) via 0x140574ec0; GMS fills them with the character's skills (Erda Shower 400001036, Sol Janus 500001000)
     UNK_IGNORED_3009(3010), // 272 0x1429114d0 does nothing for this number: 3 bytes; 00 00 00 for a new character
@@ -2851,7 +2856,7 @@ public enum OutHeader {
     // CField_GiantBoss::OnPacket       v223.1
     GOLLUX_MINI_MAP(3032), // v271 (v265 2884): GiantBoss field 1435d1370, 4 + n x (S S)
     GOLLUX_PORTAL_OPEN(3033), // v271 (v265 2885): GiantBoss field 1435d1370, S 4
-    UNK_FLAG_3036(3037), // 272 0x1438f9d30: 1 (only while 0x14956c028 exists); 0 in every v272 login
+    UNK_FLAG_3036(3037), // 272 0x1438f9d30: 1 (only while 0x14956c028 exists); 0 at login
 
     // CField::OnPacket       v223.1
     UNK204_2039(UNVERIFIED_OP), // v232 2341
@@ -2873,14 +2878,14 @@ public enum OutHeader {
     ATTACK_MONSTER_DEBUFF_MARK(1546), // v271 (v265 1465): int skill, int max stack, int, int n, n x (int mob, int delay), int attack skill
     SET_MOB_ADVENTURER_MARK(1547), // v271 (v265 1466): int skill, byte isSet; set: rest is read by the mark object of that skill
     ATTACK_ADVENTURER_MARK(1548), // v271 (v265 1467): 4 4 4 4 4 4: int original skill, int skill, int, int n, n x (int mob, int)
-    UNK_LOCAL_INT_1565(1566), // 272 0x145bdda50 -> 0x1458e5e90 table case 0x1459ec2a0: 4, kept at user local +0xcb68 only when the character has Grand Orbital Flame 12110020; 0 in every v272 login
+    UNK_LOCAL_INT_1565(1566), // 272 0x145bdda50 -> 0x1458e5e90 table case 0x1459ec2a0: 4, kept at user local +0xcb68 only when the character has Grand Orbital Flame 12110020; 0 at login
 
     MANNEQUIN_RESULT(430), // v271 (v265 417): ctx 0x145af6520, B1 B1 B4 as v265; v265 RE CWvsContext 0x1454f28c0: B1 type, B1, B4, then more; messages via 0x1428b5020 (mannequin StringPool 0x3700..)
     ERDA_LINK_INFO(751), // v271 (v265 699): ctx 0x145a1c6e0, reads as v265; v271 699 is USER_REPORT_RESULT; v265 RE CWvsContext 0x145413570: decoder 0x1406525d0 (int n, n x (stone, int, level), byte, int m, m x int)
     ERDA_LINK_RESULT(752), // v271 (v265 700): ctx 0x145a1c790, B4 as v265; v265 RE CWvsContext 0x145413620: int type; 0/1: int code + (stone, B4 category[, before, after]); 2 clears
     BEAUTY_ALBUM_RESULT(753), // v271: CWvsContext 0x14599f4f0 -> 0x145b05db0: 1 album type, 1 mode, 1 (unread); BeautyAlbumMode
-    BOSS_MISSION_INFO(776), // 272 0x1412bcb70: 4 4 4 4 4 S B4 S records: per-boss challenge texts ("Challenge on Hard Mode", "Start with a Death Count of 2", "Hit Lotus with laser 5 times"); 2556 bytes, the same in 11 v272 login
-    UNK_LISTS_778(778), // 272 0x141495620: nested int lists (4 4 4 2 2 2 2 rows); 371 bytes, the same in all 15 v272 login
+    BOSS_MISSION_INFO(776), // 272 0x1412bcb70: 4 4 4 4 4 S B4 S records: per-boss challenge texts ("Challenge on Hard Mode", "Start with a Death Count of 2", "Hit Lotus with laser 5 times"); the same for every account
+    UNK_LISTS_778(778), // 272 0x141495620: nested int lists (4 4 4 2 2 2 2 rows); the same for every account
     // Seren field (fieldType 270/271, OnPacket 0x1427bd720)
     SEREN_SUN_GAUGE(2263), // v271 (v265 2164): Seren field 0x142d89350 -> 0x142d8a230, 4 4 as v265; 0x1427be2c0: int max, int cur; 271.5 2226, 272 0x8d6 from the client
     SEREN_SUN_CLOCK(2264), // v271 Seren phase 2 field 0x142d8ade0: 4 type, then by type (SerenSunClock); 271.5 2227, 272 0x8d7 from the client
@@ -2911,7 +2916,7 @@ public enum OutHeader {
     LIMBO_FIELD_RESULT(2290), // 272 0x142b64a70 -> switch 0x142b64ab0 (jump table 0x142b64b70, 0-15): int type; 0 = int phase, int Spirit Purification energy, int risk; 1 = int phase, int energy, byte used; 2 = int risk; 3 = int (new in 272, 0x142b66d10); 4, 5 = byte side (turn soon, turn), field type 383 (vtable 0x147d2cb98): 4 no body, 5 int form (0x142b6f5b0); 13 = int skill, int, str platform; 271.5 2250 had no type 3 (turns 3 and 4, platform 12); GMS type 4, type 5, type 13
     // pattern-system boss fields, Baldrix 411-417 (OnPacket 0x1417a63d0)
     BOSS_PATTERN_FIELD_RESULT(2708), // v271 (v265 2593): pattern field 0x141b6d940 -> 0x141b6e5d0 -> 0x141b6e7a0 (= v265 0x1417a70a0, 39 reads); 0x1417a7060: int type; 7 = byte effect, int value for the 4-digit deathCountNumber (0x1417a70a0); 271.5 2666, 272 0xa93 from the client
-    UNK_CHAR_ID_2713(2714), // 272 no exported handler: 4 character id (own at login, others in the map later); 412 sends on GMS v272
+    UNK_CHAR_ID_2713(2714), // 272 no exported handler: 4 character id (own at login, others in the map later)
     LUXE_SAUNA_EXP(2717), // 272.3 Luxe Sauna Room field (993263300, type 448) override 0x145dc8630: 8 EXP gained so far, 8 of it under the Red PC penalty; each send counts a tick in the room window; see LuxeSaunaPacket
     MVP_RESORT_EXP(2718), // 272 MVP Resort field (993267600) override 0x145dd7160 of CField 0x143863540: 8 EXP gained so far, 8 (on GMS); stored at field+0x868 (+0x18, +0x28), UI refresh 0x145ddc820. GMS: every 5 s while in the resort, +40,328,634 per send
     UNK_FIELD_INT_2723(2724), // 272 0x1438f40f0: 4 n, records with strings; 0 at every field entry (512 sends)
@@ -2921,7 +2926,7 @@ public enum OutHeader {
     UNK_TIME_WINDOW_741(741), // 272 0x146051ff0: 1 on, then FILETIME start and end -> ctx+0x596c; off resets them; GMS sends 0 at login
     MEDAL_OBTAINED_MESSAGE(1468), // v271 0x145492670: 4, 4 medal id -> chat line "Obtained <%s> medal."
     SACRED_SYMBOL_ENHANCE_RESULT(2813), // v271 0x1444f7740: Sacred Symbol enhance failure and max-level messages; next to ARCANE_SYMBOL_ENHANCE
-    UNK_LEVEL_GOALS_2814(2815), // 272 0x144989f10: 1 4 n x (4 4 (S 4 4 S 4 ...)) 4 4: "Lv. 205!\nClear Monster Park <Vanishing Journey> 2x" .. "Lv. 220!\nComplete Lachelein Story Quest"; the same in 11 v272 login
+    UNK_LEVEL_GOALS_2814(2815), // 272 0x144989f10: 1 4 n x (4 4 (S 4 4 S 4 ...)) 4 4: "Lv. 205!\nClear Monster Park <Vanishing Journey> 2x" .. "Lv. 220!\nComplete Lachelein Story Quest"; the same for every account
     ENCHANT_EFFECT(1034), // v271 0x1450a4b60: 1 success, plays Effect/BasicEff.img/Enchant/Success or Failure
     QUEST_ARRIVED_EFFECT(1479), // v271 0x1454cfcb0: Effect/BasicEff.img/QuestEffect/<name>, "A quest has arrived" light bulb notice
     UNK_LOCAL_INT_1486(1487), // 272 local-user dispatcher 0x145bdda50 (case not resolved): 4, 0 at every field entry (501 sends)
@@ -2930,16 +2935,16 @@ public enum OutHeader {
     UNK_CHECK_VALUE_738(738), // 272 0x145f93950: 4 mode (0 list, 1 clear, 3 compare, 4 text); 3 compares the int with 0x1492160b8+0x14 and answers In 1327 2 when it differs; GMS sends 3, 0x0C3F32A8
     SKIN_EQUIP_MESSAGE(702), // v271 0x1417063f0: mode 0 "The %s skin has been equipped", 1 "has been enabled"; 4 skin id
     EQUIP_POLISH_RESULT(2836), // 272 0x1425663f0: 4 code (0 polished, 1 failed, 3-12 error box); 15 = the rows: 4 sub-type, 4 n, n x 36-byte row; GMS sends 15, 1, 90 rows in the login burst
-    UNK_ID_LIST_2836(2837), // 272 0x14045abc0: 4 n (1147), n ints; 4676 bytes, the same in 11 v272 login
-    UNK_2837(2838), // 272 0x1410acd30: 4 4 4 4 then rows; 332 bytes, the same in 11 v272 login
+    UNK_ID_LIST_2836(2837), // 272 0x14045abc0: 4 n (1147), n ints; the same for every account
+    UNK_2837(2838), // 272 0x1410acd30: 4 4 4 4 then rows; the same for every account
     PROTECTED_TICK_REPLY(3016), // v271 protected socket code (no case in the exported dispatcher, like 2958): empty body, GMS answers each empty In 1967 about 30 ms later; no client state read
     CTX_CHAR_DOUBLE_MAP(603), // v271 ctx 0x1459fe200: 4 n, n x (4 charId, 8 double) replaces the map at ctx+0x45c8; GMS sends one with the player's own id and 20.0 every few seconds in boss fights, n 0 otherwise
     UNK_REPORT_SEED_604(604), // 272 0x145f8aee0: 4 -> ctx+0x5728, the key 0x1414180c0 puts in the In 690 report every 300000 ms; GMS rotates 10 values, about every 7 minutes
     CTX_STORED_INT(692), // 272 0x145f5e5f0: 4, stored at ctx+0x40bc (0 when the client starts); read only by 0x145f8ea60 (< 5000, else < limit) for Cassandra's Crystal Ball (80004127, 80004136-80004139, limit 15000), so without it the client counts the player as always in combat. GMS sends it about every 5 s in every field (also idle and in towns): ms since the player's last attack (USER_*_ATTACK and some skill uses, not USER_AFFECTED_AREA_FOR_SCREEN_ATTACK), 0 right after an attack; a field change resets it, so it then reads the channel's uptime. Not sent: which skill uses count is not settled and we have no Crystal Ball
-    UNK_DICE_BOARD_693(693), // 272 0x140bd0a20: string-keyed records of a dice board event (mapQuestID, spDice, tileData, FertBonus, item rewards with an expiry); 38708 bytes, the same in all 15 v272 login
+    UNK_DICE_BOARD_693(693), // 272 0x140bd0a20: string-keyed records of a dice board event (mapQuestID, spDice, tileData, FertBonus, item rewards with an expiry); the same for every account
     UNK_MODE_697(697), // 272 0x145f8ede0: 2 mode (5, 6, 9) on ctx+0x5888; GMS sends 9 at login
-    UNK_PLAYABLE_BOSS_700(700), // 272 0x141092f60: S, (4 4) and (8 8) maps: a playable-boss game (Lucid, Gaon, Keira, playable_boss_lucid, elements, classes); 62274 bytes, the same in all 15 v272 login
-    EVENT_KEY_CONFIG(701), // 272 0x1405ca630: S "UI/UIChangeBurning.img/Lucid/EventKeyConfig", 36 skill ids 80004200-80004235, then per-key B1 rows; 336 bytes, the same in all 15 v272 login
+    UNK_PLAYABLE_BOSS_700(700), // 272 0x141092f60: S, (4 4) and (8 8) maps: a playable-boss game (Lucid, Gaon, Keira, playable_boss_lucid, elements, classes); the same for every account
+    EVENT_KEY_CONFIG(701), // 272 0x1405ca630: S "UI/UIChangeBurning.img/Lucid/EventKeyConfig", 36 skill ids 80004200-80004235, then per-key B1 rows; the same for every account
     FIELD_TAG_STATE_INIT(934), // v271 field table 0x1434db170: 4 n, n x (S tag, 1, 1, 4); empty at nearly every field entry, filled for about 25 maps (event and story states such as off/backOff, lightSpring, core_open); the per-map values are not derivable from our data
     USER_COMMON_ID_PAIR(1071), // 272 0x1457f2410 (user dispatcher 0x145bdda50 case 0x42e): 4, 4 at user+0x2430/0x2434, both zeroed unless the first is an emoji item 3120000..3129999; GMS sends the char id and 0, 0 at login and after every slot move (not a bag push)
     MOB_PERCENT_AND_MAX(1835), // v271 mob router 0x143c52ee0: 4 percent (previous kept at +0x12a4), 8 max at CMob+0x12a8; 0 to above 0 builds a mob gauge; GMS boss runs send 100 down to 0 with max 21000000 or 10500000
@@ -2961,8 +2966,8 @@ public enum OutHeader {
     SET_SERVER_FILETIME(531), // 272 0x14604a7e0: FILETIME -> ctx+0x48a8 with the tick at ctx+0x48b0; 0x14604a770 returns it plus the ticks since (the client's server clock)
     UNK_CHAR_RECORD_538(538), // 272 0x146073570: 4 4 (2 4 8 S) (B8 B8 4 4 4 1 4 S 4 S S S 4 4) 1; holds the character's id and name, 86 bytes at login
     UNK_MODE_539(539), // 272 0x146073680: B1 mode, then by mode (0x66: 4 n records via 0x140f0e9d0); GMS sends 0x66 with n 0 at login
-    UNK_DOUBLE_540(540), // 272 0x145f7d910: double -> ctx+0x4958 (no exported reader); 1.0 in every v272 login
-    UNK_DATE_RANGES_541(541), // 272 0x145f7de90: records with yyyymmdd start/end strings (2016-2023); 2793 bytes, the same in 11 v272 login
+    UNK_DOUBLE_540(540), // 272 0x145f7d910: double -> ctx+0x4958 (no exported reader); 1.0 at login
+    UNK_DATE_RANGES_541(541), // 272 0x145f7de90: records with yyyymmdd start/end strings (2016-2023); the same for every account
     CHARACTER_CREATE_TIME(503), // v271 ctx 0x145ac8120: FILETIME (UTC, to the minute) kept at ctx+0x44e8; Send Package refuses characters made less than 3 days ago (0x143e24b10, StringPool 0x23af), events check it against their start
     ITEM_USE_UNLOCK(1575), // v271 0x14550ea30: empty; clears the request lock at ctx+0x24b8 and restarts its timer (0x1459ab710), which 0x1459ab560 checks before item use; GMS sends it last after every potion use
     FIELD_TAG_INT_INIT(818), // v271 field table 0x1434eced0: 4 n, n x (S tag, 4); GMS sends 0 at every field entry

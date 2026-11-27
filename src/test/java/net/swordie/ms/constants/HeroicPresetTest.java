@@ -15,7 +15,7 @@ public class HeroicPresetTest {
     }
     private static final Set<ServerFeatures.Feature> DROP_FEATURES = EnumSet.of(
             EQUIP_DROPS_FOR_KILLER_ONLY, NO_GENERIC_SCROLL_DROPS, NO_RECIPE_DROPS,
-            QUEST_DROPS_ONLY_WHILE_NEEDED, NO_MAXED_SYMBOL_DROPS, CUBE_FLAME_DROPS,
+            QUEST_DROPS_ONLY_WHILE_NEEDED, NO_MAXED_SYMBOL_DROPS,
             SPELL_TRACE_DROP_CHANCE, SOL_ERDA_ENERGY_CHANCE, SOL_ERDA_FRAGMENT_CHANCE,
             ARCANE_SYMBOL_CHANCE, SACRED_SYMBOL_DROPS, NODESTONE_DROPS, MEDAL_OF_HONOR_CHANCE,
             MOB_CUBE_FLAME_CHANCE, BOSS_SOUL_CHANCE,
@@ -34,12 +34,12 @@ public class HeroicPresetTest {
     @Test public void eachSavedDropChoiceSurvivesThePreset() {
         Map<String,String> saved = new HashMap<>();
         for (var feature : DROP_FEATURES) saved.put(feature.getKey(),
-                "0");
+                feature.getType() == ServerFeatures.Type.BOOL ? "0" : String.valueOf(feature.getMin()));
         var problems = new ArrayList<String>();
         var actual = ServerFeatures.resolve(ServerFeatures.Preset.HEROIC, saved, problems);
         assertTrue(problems.toString(), problems.isEmpty());
         for (var feature : DROP_FEATURES) assertEquals(feature.getKey(),
-                feature.getType() == ServerFeatures.Type.BOOL ? Boolean.FALSE : Integer.valueOf(0), actual.get(feature));
+                feature.getType() == ServerFeatures.Type.BOOL ? Boolean.FALSE : Integer.valueOf(feature.getMin()), actual.get(feature));
     }
 
     @Test public void officialEconomyAndFallbackDefaultsApplyOnlyWithoutSavedChoices() {

@@ -7,7 +7,7 @@ import org.junit.Test;
 
 /**
  * Which ranks an ability comes in and the levels it rolls there, from its Skill.wz 7000.img maxLevel. The ranges are
- * the ones seen in 198 GMS Honor EXP resets: maxLevel 40 lines roll 5-10,
+ * GMS's for Honor EXP resets: maxLevel 40 lines roll 5-10,
  * 15-20, 25-30, 35-40 from Rare up; Attack Increase (maxLevel 30) 5-10 at Epic, 15-20 at Unique; Boss Damage
  * (maxLevel 20) 9 at Unique, 18 at Legendary; Attack Speed (maxLevel 10) only Legendary, level 7.
  */

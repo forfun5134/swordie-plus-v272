@@ -51,7 +51,7 @@ import net.swordie.ms.world.field.Field;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.util.function.Function;
+import java.util.function.BiFunction;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -699,23 +699,15 @@ public class Summon extends Life {
 
     /**
      * Writes a packet about this summon to its owner as the owner's !remote copy has it: the copy's summon has the copy
-     * as owner and an object id of its own.
+     * as owner and an object id of its own. The packet gets the copy and that id; this summon is left as it is.
      */
-    public synchronized void writeToOwnerCopy(Function<Summon, OutPacket> packet) {
+    public void writeToOwnerCopy(BiFunction<Char, Integer, OutPacket> packet) {
         Char owner = getChr();
         Char copy = owner == null ? null : owner.getCopy();
         if (copy == null) {
             return;
         }
-        int objectId = getObjectId();
-        setChr(copy);
-        setObjectId(COPY_OBJECT_ID_BASE + objectId);
-        try {
-            owner.write(packet.apply(this));
-        } finally {
-            setChr(owner);
-            setObjectId(objectId);
-        }
+        owner.write(packet.apply(copy, COPY_OBJECT_ID_BASE + getObjectId()));
     }
 
     @Override
@@ -725,7 +717,7 @@ public class Summon extends Life {
             onlyChar.write(Summoned.summonedCreated(this, enterType));
         } else {
             field.broadcastPacket(Summoned.summonedCreated(this, enterType));
-            writeToOwnerCopy(s -> Summoned.summonedCreated(s, enterType));
+            writeToOwnerCopy((copy, id) -> Summoned.summonedCreated(this, copy, id, enterType));
         }
     }
 
@@ -747,7 +739,7 @@ public class Summon extends Life {
         }
         field.broadcastPacket(Summoned.summonedRemoved(this, leaveType));
         LeaveType copyLeave = leaveType;
-        writeToOwnerCopy(s -> Summoned.summonedRemoved(s, copyLeave));
+        writeToOwnerCopy((copy, id) -> Summoned.summonedRemoved(copy.getId(), id, copyLeave));
     }
 
     @Override

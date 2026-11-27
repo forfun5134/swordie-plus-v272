@@ -691,14 +691,6 @@ public class ItemConstants {
         return itemId / 100 == 20499;
     }
 
-    public static boolean isPotentialStamp(int itemId) {
-        return itemId / 100 == 20495;
-    }
-
-    public static boolean isBonusPotentialStamp(int itemId) {
-        return itemId >= 2048200 && itemId <= 2048304;
-    }
-
     public static boolean isHat(int itemID) {
         return getItemPrefix(itemID) == EquipPrefix.Hat.getVal();
     }

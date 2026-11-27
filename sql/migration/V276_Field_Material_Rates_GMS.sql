@@ -1,6 +1,6 @@
--- Ordinary monster materials at the rates GMS kills showed: first etc item 75% -> 60% (GMS 57.8% over 16,071 kills of 77 items),
--- second etc item 75% -> 5% (9.5% over 2,939 kills), crystal ores, rocks, magic powders and the ores V249 left 75% -> 0.5% (none in 930 kills),
--- Twisted Time 0.5% -> 0.35% (0.24% over 6,768 kills). Each update matches the old row, so edited, boss and quest rows stay.
+-- Ordinary monster materials at GMS's rates: first etc item 75% -> 60% (GMS about 58%),
+-- second etc item 75% -> 5% (GMS about 9.5%), crystal ores, rocks, magic powders and the ores V249 left 75% -> 0.5% (about none on GMS),
+-- Twisted Time 0.5% -> 0.35% (GMS about 0.24%). Each update matches the old row, so edited, boss and quest rows stay.
 UPDATE mob_drops SET chance = 6000 WHERE mobid = 100000 AND itemid = 4000019 AND chance = 7500 AND minquant = 1 AND maxquant = 1;
 UPDATE mob_drops SET chance = 6000 WHERE mobid = 100001 AND itemid = 4000000 AND chance = 7500 AND minquant = 1 AND maxquant = 1;
 UPDATE mob_drops SET chance = 6000 WHERE mobid = 100002 AND itemid = 4000016 AND chance = 7500 AND minquant = 1 AND maxquant = 1;

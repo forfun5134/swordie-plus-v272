@@ -641,7 +641,7 @@ public final class ItemBurningMissions {
         };
     }
 
-    /** @return the run's recorded fights of the character */
+    /** @return the run's stored fights of the character */
     static List<Encounter> proofs(Connection con, long runId, int characterId) throws SQLException {
         List<Encounter> res = new ArrayList<>();
         try (PreparedStatement ps = con.prepareStatement("SELECT boss, difficulty FROM "

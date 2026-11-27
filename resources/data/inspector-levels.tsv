@@ -2,7 +2,7 @@
 # next one, the rest kept (exp 92664, then a 72 kill gives level 2 with exp 41;
 # Exp 95441, a 72 kill gives level 3 with exp 37;: exp 74609,
 # a Battlesim floor clear of 27600 gives level 4 with exp 3869).
-# Only levels GMS showed are listed; at a level with no row the Inspector stays there.
+# Only levels confirmed for GMS are listed; at a level with no row the Inspector stays there.
 level	exp
 1	92695
 2	95476

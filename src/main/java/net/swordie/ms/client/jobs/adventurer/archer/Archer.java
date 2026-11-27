@@ -3,7 +3,6 @@ package net.swordie.ms.client.jobs.adventurer.archer;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.info.HitInfo;
-import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
@@ -217,34 +216,6 @@ public class Archer extends Beginner {
             chr.write(UserLocal.dodgeSkillReady());
         }
         super.handleHit(c, inPacket, hitInfo);
-    }
-
-    @Override
-    public void handleLevelUp() {
-        super.handleLevelUp();
-        if (!net.swordie.ms.client.character.JobPathModule.classHandlesAdvancement(chr)) {
-            return; // job path chosen with @job, or a reborn character: JobPathModule advances it
-        }
-        // hacks to bypass the quest glitch (accept but no packet)
-        short level = chr.getLevel();
-        QuestManager qm = chr.getQuestManager();
-        boolean isPathfinder = JobConstants.isPathFinder(chr.getJob());
-        if (level == 30) {
-            if (isPathfinder) {
-                chr.advanceJob(JobConstants.JobEnum.PATHFINDER_2.getJobId()); // + its advancement SP
-                chr.addSkill(Pathfinder.ANCIENT_CURSE, 2, 4);
-            }
-        } else if (level == 60) {
-            if (isPathfinder) {
-                chr.advanceJob(JobConstants.JobEnum.PATHFINDER_3.getJobId()); // + its advancement SP
-                chr.addSkill(Pathfinder.ANCIENT_CURSE, 3, 4);
-            }
-        } else if (level == 100) {
-            if (isPathfinder) {
-                chr.advanceJob(JobConstants.JobEnum.PATHFINDER_4.getJobId()); // + its advancement SP
-                chr.addSkill(Pathfinder.ANCIENT_CURSE, 4, 4);
-            }
-        }
     }
 
     @Override

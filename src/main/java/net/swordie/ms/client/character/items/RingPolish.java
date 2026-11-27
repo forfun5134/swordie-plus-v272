@@ -36,6 +36,7 @@ public final class RingPolish {
     private static final Supplier<List<Row>> GMS_ROWS = DataTable.cached("ring-polish-272", RingPolish::rows);
     private static final Supplier<List<Row>> ROWS = DataTable.cached("ring-polish-272-untradable-stones",
             RingPolish::withTwins);
+    private static final Supplier<DataTable> TWINS = DataTable.cached("ring-polish-272-untradable-stones", t -> t);
 
     private RingPolish() {
     }
@@ -77,6 +78,25 @@ public final class RingPolish {
             }
         }
         return List.copyOf(list);
+    }
+
+    /** The other grindstone of a tradable / untradable pair (Grindstone of Faith 2539003 / 2539004), or 0. */
+    static int twinOf(int stone) {
+        for (var t : TWINS.get().rows()) {
+            if (t.i("stone") == stone) {
+                return t.i("twin");
+            }
+            if (t.i("twin") == stone) {
+                return t.i("stone");
+            }
+        }
+        return 0;
+    }
+
+    private static int stoneCount(Char chr, int stone) {
+        Inventory inv = chr.getInventoryByType(InvType.CONSUME);
+        return inv == null ? 0 : inv.getItems().stream().filter(i -> i.getItemId() == stone)
+                .mapToInt(Item::getQuantity).sum();
     }
 
     /** The rows the client gets: GMS's, then ours. */
@@ -123,7 +143,16 @@ public final class RingPolish {
             chr.write(result(code));
             return code;
         }
-        chr.consumeItem(row.stone(), row.count());
+        if (chr.hasItemCount(row.stone(), row.count())) {
+            chr.consumeItem(row.stone(), row.count());
+        } else {
+            // the client picks the row of one twin, the rest comes from the other (both are named alike)
+            int own = Math.min(row.count(), stoneCount(chr, row.stone()));
+            if (own > 0) {
+                chr.consumeItem(row.stone(), own);
+            }
+            chr.consumeItem(twinOf(row.stone()), row.count() - own);
+        }
         if (row.mesos() > 0) {
             chr.deductMoney(row.mesos(), ProgressionLog.Sink.OTHER);
         }
@@ -154,7 +183,10 @@ public final class RingPolish {
             return ERR_UNTRADABLE_ONLY;
         }
         if (!chr.hasItemCount(row.stone(), row.count())) {
-            return ERR_STONES;
+            int twin = twinOf(row.stone());
+            if (twin == 0 || stoneCount(chr, row.stone()) + stoneCount(chr, twin) < row.count()) {
+                return ERR_STONES;
+            }
         }
         if (chr.getMoney() < row.mesos()) {
             return ERR_MESOS;

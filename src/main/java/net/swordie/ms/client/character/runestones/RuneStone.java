@@ -334,11 +334,20 @@ public class RuneStone {
         tsm.putCharacterStatValue(RandAreaAttack, o1);
         tsm.sendSetStatPacket();
 
-        int executes = tOption / (GameConstants.THUNDER_RUNE_ATTACK_DELAY);
+        int delayMs = thunderAttackDelayMs(si.getValue(x, slv));
+        int executes = tOption * MS_PER_SECOND / delayMs;
 
         int fieldID = chr.getFieldID();
         EventManager.stopTimer(randAreaAttackTimer);
-        randAreaAttackTimer = EventManager.addFixedRateEvent(() -> randAreaAttack(fieldID, tsm, chr), GameConstants.THUNDER_RUNE_ATTACK_DELAY * 1000, GameConstants.THUNDER_RUNE_ATTACK_DELAY * 1000, executes);
+        randAreaAttackTimer = EventManager.addFixedRateEvent(() -> randAreaAttack(fieldID, tsm, chr), delayMs, delayMs, executes);
+    }
+
+    private static final int THUNDER_ATTACK_DEFAULT_MS = 5000;
+    private static final int MS_PER_SECOND = 1000;
+
+    /** Rune of Thunder strikes every x ms of its skill data (5000), not a fixed constant. */
+    static int thunderAttackDelayMs(int skillDataX) {
+        return skillDataX > 0 ? skillDataX : THUNDER_ATTACK_DEFAULT_MS;
     }
 
     private void randAreaAttack(int fieldID, TemporaryStatManager tsm, Char chr) {

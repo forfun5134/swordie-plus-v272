@@ -30,6 +30,7 @@ import net.swordie.ms.client.character.skills.vmatrix.MatrixSlot;
 import net.swordie.ms.client.soulcollection.SoulCollectionEntry;
 import net.swordie.ms.client.jobs.resistance.WildHunterInfo;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.constants.DamageSkinConstants;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.JobConstants;
@@ -43,6 +44,7 @@ import net.swordie.ms.connection.packet.BeautyAlbumPacket;
 import net.swordie.ms.connection.packet.UserLocal;
 import net.swordie.ms.client.character.familiar.FamiliarPresets;
 import net.swordie.ms.loaders.QuestData;
+import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.FileTime;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.client.character.keys.CustomKeyRecords;
@@ -462,9 +464,10 @@ public class CharEncoder {
      * F8: 1 (1 = replace), 2 n {4 id, 4 level, B8 expire, [4 master level]}, 1 hyper stat preset, 3 x (4 n, n x 4 4 4);
      * F73/F71/F74/F72: link skills; F15: 2 n {4 id, 4 seconds left}.
      */
-    private static void encodeSkillsV271(Char chr, OutPacket outPacket) {
+    static void encodeSkillsV271(Char chr, OutPacket outPacket) {
         outPacket.encodeByte(true);
         List<Skill> skills = chr.getSkills().stream().filter(s -> !SkillConstants.isUnionSkill(s.getSkillId()))
+                .filter(s -> !SkillData.isLeftOutOfSkillRecords(s.getSkillId()))
                 .sorted(Comparator.comparingInt(Skill::getSkillId)).collect(Collectors.toList());
         outPacket.encodeShort(skills.size());
         for (Skill skill : skills) {
@@ -1235,7 +1238,10 @@ public class CharEncoder {
         return FileTime.currentTime();
     }
 
-    public static final int DAMAGE_SKIN_SLOTS = 35;
+    /** The account's Damage Skin Storage slots. */
+    public static int damageSkinSlots(Char chr) {
+        return chr.getAccount() == null ? DamageSkinConstants.START_SLOTS : chr.getAccount().getDamageSkinSlots();
+    }
 
     /** The collection as the client lists it (its requests name a skin by index in this list): no default skin, by id. */
     public static List<DamageSkinSaveData> savedDamageSkins(Char chr) {
@@ -1249,7 +1255,7 @@ public class CharEncoder {
 
     /** v265 damage skin block: slot count, saved skins, active, premium and the unit skin */
     public static void encodeDamageSkins(Char chr, OutPacket outPacket) {
-        outPacket.encodeInt(DAMAGE_SKIN_SLOTS);
+        outPacket.encodeInt(damageSkinSlots(chr));
         var saved = savedDamageSkins(chr);
         outPacket.encodeInt(saved.size());
         for (var skin : saved) {
@@ -1365,7 +1371,7 @@ public class CharEncoder {
         outPacket.encodeShort(0); // range list, empty
     }
 
-    /** F41: one (account id, -1) row on every GMS login; none without an account */
+    /** F41: one (account id, -1) row at login, as GMS sends it; none without an account */
     static void encodeAccountRows(Char chr, OutPacket outPacket) {
         List<Integer> accountIds = chr.getAccount() == null ? List.of() : List.of(chr.getAccount().getId());
         outPacket.encodeInt(accountIds.size());

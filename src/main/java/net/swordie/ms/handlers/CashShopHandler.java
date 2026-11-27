@@ -795,12 +795,16 @@ public class CashShopHandler {
             return;
         }
 
+        CashItemInfo cii = comItem.toCashItemInfo(account, 1);
+        var similarItem = trunk.getSimilarEndDateItem(cii);
+        if (similarItem == null && trunk.isFullLocker()) {
+            c.write(CCashShop.fullInventoryMsg());
+            return;
+        }
+
         if (!applyCostWithRewardPoints(c, chr, user, account, paymentMethod, comItem, useRewardPoints)) return;
         ChallengerPass.markPurchased(chr, commoditySn);
 
-        CashItemInfo cii = comItem.toCashItemInfo(account, 1);
-
-        var similarItem = trunk.getSimilarEndDateItem(cii);
         if (similarItem != null) {
             similarItem.addQuantity(cii.getQuantity());
             cii = similarItem;

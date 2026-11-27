@@ -69,6 +69,20 @@ public class GenesisWeaponSkillsTest {
     }
 
     @Test
+    public void everyWeaponTypeIsCovered() {
+        int[] genesis = {1312213, 1322264, 1332289, 1362149, 1372237, 1382274, 1402268, 1403022, 1404022, 1412189,
+                1422197, 1432227, 1433024, 1442285, 1452266, 1462252, 1472275, 1482232, 1492245, 1522152, 1532157,
+                1542128, 1552130, 1582044, 1592022};
+        for (int id : genesis) {
+            Assert.assertArrayEquals("Genesis " + id, new int[]{80002632, 80002633}, GenesisWeaponSkills.skillsOf(id));
+        }
+        int[] destiny = {1302373, 1402290, 1452285, 1462268, 1492259, 1532170, 1552152, 1592049};
+        for (int id : destiny) {
+            Assert.assertArrayEquals("Destiny " + id, new int[]{80003873, 80003874}, GenesisWeaponSkills.skillsOf(id));
+        }
+    }
+
+    @Test
     public void equipGivesAndUnequipTakesAway() {
         try (MockedStatic<SkillData> data = mockStatic(SkillData.class)) {
             setUp(data);

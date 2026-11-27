@@ -1,5 +1,5 @@
 # NPC_TEMPLATE_LIST (Out 256) GMS v272 sends on entering these fields, between FORCED_STAT_RESET and SET_QUICK_MOVE_INFO:
-# the NPC templates, in its order. Every entry of a listed field on GMS v272 carried the same list; no other field got one.
+# the NPC templates, in its order. A listed field always gets the same list on GMS v272; no other field gets one.
 field	npcs	note
 100000000	9402374	
 100000100	9330072	

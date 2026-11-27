@@ -3,7 +3,7 @@ package net.swordie.ms.handlers.user;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.InPacket;
-import net.swordie.ms.handlers.life.AndroidHandler;
+import net.swordie.ms.life.android.Android;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.world.field.Field;
@@ -51,7 +51,7 @@ public class QuickMoveGateTest {
     }
 
     private void clickByCode(Char chr) {
-        AndroidHandler.handleAndroidShopButton(chr, intPacket(MONSTER_PARK_CODE));
+        MigrationHandler.handleUserQuickMoveScript(chr, intPacket(MONSTER_PARK_CODE));
     }
 
     private void clickByNpc(Char chr) {
@@ -85,6 +85,16 @@ public class QuickMoveGateTest {
         Char chr = chrIn(HENESYS, true);
         clickByCode(chr);
         assertRejected(chr);
+    }
+
+    @Test
+    public void longerPacketOpensNoShop() {
+        Char chr = chrIn(HENESYS, false);
+        when(chr.getAndroid()).thenReturn(mock(Android.class));
+        MigrationHandler.handleUserQuickMoveScript(chr, new InPacket(new byte[4 * Integer.BYTES]));
+        verify(scripts, never()).openShop(anyInt());
+        verify(scripts, never()).startScript(anyInt(), anyInt(), anyString(), any(ScriptType.class));
+        verify(chr).dispose();
     }
 
     @Test

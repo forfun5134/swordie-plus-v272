@@ -58,8 +58,6 @@ public class Shade extends Job {
     private static final Logger log = LogManager.getLogger(Shade.class);
     // job advancement quests completed with an advancement that skips them
     private static final int THE_RETURN_QUEST = 38030;
-    private static final int[] THIRD_JOB_QUESTS = {38074, 38075, 38076};
-    private static final int FOURTH_JOB_QUEST = 38073;
     public static final int FOX_GODS_FAVOR = 25001007; // booster
     public static final int LIVER = 2434851;
 
@@ -98,7 +96,7 @@ public class Shade extends Job {
     public static final int FOXLIGHT = 400051100; // the attack the client fires while Foxlights are active
     public static final int SPIRITGATE_SUMMONER = 400051022;
     public static final int SPIRITGATE_SUMMONS = 400051023;
-    private static final int SPIRITGATE_ATOMS_PER_TRIGGER = 2; // guess: no GMS sample, the old summon count
+    private static final int SPIRITGATE_ATOMS_PER_TRIGGER = 2; // guess: the old summon count
     public static final int TRUE_SPIRIT_CLAW = 400051043;
     public static final int SMASHING_MULTIPUNCH_KEYDOWN = 400051078;
     public static final int SMASHING_MULTIPUNCH_FINALE = 400051079;
@@ -805,33 +803,13 @@ public class Shade extends Job {
     public void handleLevelUp() {
         super.handleLevelUp();
         var level = chr.getLevel();
-        boolean classAdv = net.swordie.ms.client.character.JobPathModule.classHandlesAdvancement(chr);
-        if (classAdv && level == 10) {
-            chr.advanceJob(JobConstants.JobEnum.SHADE_1.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.ap, 5);
-
-            chr.addSkill(SPIRIT_BOND_I, 0, 10);
-        } else if (!classAdv && level == 30 && chr.getJob() == JobConstants.JobEnum.SHADE_1.getJobId()
+        if (level == 30 && chr.getJob() == JobConstants.JobEnum.SHADE_1.getJobId()
                 && !net.swordie.ms.client.character.JobPathModule.isManaged(chr)
-                && chr.getQuestManager().hasQuestCompleted(38030)) {
+                && chr.getQuestManager().hasQuestCompleted(THE_RETURN_QUEST)) {
             // official (v232): the 2nd job comes with "The Return" (38030, back in Maple World) at level 30; Shade
             // has no 2nd job quest of its own. If 38030 is done at 30+, its script advances instead.
             chr.advanceJob(JobConstants.JobEnum.SHADE_2.getJobId()); // + its advancement SP
             chr.addStatAndSendPacket(Stat.ap, 5);
-        } else if (classAdv && level == 30) {
-            chr.advanceJob(JobConstants.JobEnum.SHADE_2.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.ap, 5);
-            chr.getQuestManager().completeQuest(THE_RETURN_QUEST);
-        } else if (classAdv && level == 60) {
-            chr.advanceJob(JobConstants.JobEnum.SHADE_3.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.ap, 5);
-            for (int quest : THIRD_JOB_QUESTS) {
-                chr.getQuestManager().completeQuest(quest);
-            }
-        } else if (classAdv && level == 100) {
-            chr.advanceJob(JobConstants.JobEnum.SHADE_4.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.ap, 5);
-            chr.getQuestManager().completeQuest(FOURTH_JOB_QUEST);
         } else if (level == 200) {
             QuestManager qm = chr.getQuestManager();
             qm.completeQuest(QuestConstants.SPIRIT_BOND_MAX_QUEST_ID);

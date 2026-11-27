@@ -58,20 +58,26 @@ public class HeroicCrystalTest {
         item.setBagIndex(1);
         return item;
     }
+    /**
+     * The prices the window shows for a crystal obtained now: the current period's (the one after the list), each listed
+     * price with the percent the client adds to it (0x140cea140). Every period lists a crystal once.
+     */
     private Map<Integer, Long> displayed(Char chr) {
         ByteBuffer b = ByteBuffer.wrap(ShopDlg.shopCollectorInit(chr).getData()).order(ByteOrder.LITTLE_ENDIAN);
-        b.position(32);
+        b.position(28);
+        int percent = b.getInt();
         int listed = b.getInt();
         Map<Integer,Long> prices = new HashMap<>();
         for (int period = 0; period < listed + 1; period++) {
             b.getLong(); b.getLong();
             int count = b.getInt();
             assertTrue(count > 0);
+            Map<Integer,Long> periodPrices = new HashMap<>();
             for (int i = 0; i < count; i++) {
                 int boss = b.getInt(); long price = b.getLong(); b.getInt();
-                Long previous = prices.put(boss, price);
-                if (previous != null) assertEquals(previous.longValue(), price);
+                assertNull(periodPrices.put(boss, percent > 0 ? (long) ((percent / 100.0 + 1.0) * price) : price));
             }
+            prices = periodPrices;
         }
         assertFalse(b.hasRemaining());
         return prices;

@@ -298,6 +298,14 @@ public class HeroicMonsterCollectionIntegrationTest {
         var chr=player(92301,92301);collect(chr,0,1,-1);assertEquals(HeroicMonsterCollection.Result.CLAIMED,HeroicMonsterCollection.claim(chr,1,0,1,0,0));
         assertEquals(NOW+6000*60_000L,chr.getConsumeInventory().getItemByItemID(id).getDateExpire().toMillis());
     }
+    @Test public void bulkBloomOpeningStopsWhenAnotherBloomTakesTheSlot()throws Exception {
+        var chr=player(92301,92301);var other=bloom(chr,2434942,2);
+        var run=HeroicMonsterCollection.openBlooms(chr,1,2434943,2);
+        assertEquals(0,run.opened());assertEquals(HeroicMonsterCollection.Result.INELIGIBLE,run.stop());
+        assertEquals(2,other.getQuantity());assertEquals(0,db.scalar("SELECT COUNT(*) FROM heroic_collection_mobs"));
+        run=HeroicMonsterCollection.openBlooms(chr,1,2434942,1);
+        assertEquals(1,run.opened());assertEquals(1,other.getQuantity());
+    }
     private Item bloom(Char chr,int id,int quantity)throws Exception {
         ItemData.items.get(id).setSlotMax(100);
         CharacterMutation.LOCK.lock();

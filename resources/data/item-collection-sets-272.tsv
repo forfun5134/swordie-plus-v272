@@ -1,5 +1,5 @@
 # The Maple Memorabilia collections GMS v272 sends at login (ITEM_COLLECTION_LIST, Out 478), in its order:
-# The same 7185 bytes on GMS v272.
+# The same table for every account.
 # Read by the client at 0x1460b8c30: per group 6 ints (key is read and dropped), per set 5 values (0x140713750).
 group	group_key	group_record	group_value	medal	group_mode	group_extra	set	set_index	record	record2	reward	reward_count
 0	15527	15528	18967	1142972	3	0	0	0	15529	15530	4001832	1000

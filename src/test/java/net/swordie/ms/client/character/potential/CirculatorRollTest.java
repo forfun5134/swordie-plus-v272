@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * Circulators with a set rank (Item.wz 0270 condition + String Consume "reset ... to Legendary/Unique"; the client's
  * confirmation names the rank for 2702002 and 2702006) and the value-only ones (Chaos, Black). Lines 2 and 3 roll below
- * the Ability rank, as in every GMS Honor EXP reset.
+ * the Ability rank, as GMS's Honor EXP reset does.
  */
 public class CirculatorRollTest {
 

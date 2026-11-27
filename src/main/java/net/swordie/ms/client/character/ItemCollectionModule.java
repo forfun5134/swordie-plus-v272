@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * The Collection window's Maple Memorabilia sets (ITEM_COLLECTION_LIST): the table GMS v272 sends at every login,
+ * The Collection window's Maple Memorabilia sets (ITEM_COLLECTION_LIST): the table GMS v272 sends at login,
  * the same bytes for every account, kept in resources/data/item-collection-sets-272.tsv and item-collection-272.tsv.
  * The client (0x1460b8c30) reads groups, each group's sets, each set's items; without it the window is empty.
  */

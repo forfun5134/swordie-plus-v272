@@ -3,6 +3,7 @@ package net.swordie.ms.life;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.jobs.flora.Illium;
 import net.swordie.ms.client.jobs.resistance.BattleMage;
+import net.swordie.ms.client.jobs.shine.SiaAstelle;
 import net.swordie.ms.connection.Encodable;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.UserPacket;
@@ -84,6 +85,10 @@ public class ImmovableObj extends Life implements Encodable {
             case Illium.CRYSTAL_GATE_PORTAL:
                 immovableObj.setIoType(ImmovableObjType.LefMageCrystalGate);
                 break;
+            case SiaAstelle.STELLAR_XII_SADALSUUD:
+            case SiaAstelle.STELLAR_XII_SADALSUUD_FUSION:
+                immovableObj.setIoType(ImmovableObjType.ShineMageHourglass);
+                break;
             default:
                 log.warn(String.format("Unhanded ImmovableObj skillID %d", skillId));
                 break;
@@ -119,6 +124,9 @@ public class ImmovableObj extends Life implements Encodable {
     public enum ImmovableObjType {
         LefMageCrystalGate(1),
         BMageAbyssalLightning(2),
+        // inferred: the client draws Sia's hourglass only while she owns a typed object, and type 3 is the one
+        // that plays the object's skill effect on create and its End effect on removal
+        ShineMageHourglass(3),
         ;
 
         private int val;

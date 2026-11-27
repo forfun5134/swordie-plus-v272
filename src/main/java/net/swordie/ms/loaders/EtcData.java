@@ -248,6 +248,50 @@ public class EtcData {
         return contentsGuideFields;
     }
 
+    private static Map<Integer, Integer> contentsGuideSpecialFields;
+
+    /**
+     * ContentsGuide.img/special (story, growth, arcane, competition cards) that name a field: field -> the level the
+     * card moves from (moveLv, else beginLv). The Maple Guide moves there with USER_CONTENTS_MAP_REQUEST.
+     */
+    /** Level a Maple Guide move to fieldId needs, or null when the guide offers no such move. Growth-help maps win over story cards. */
+    public static Integer contentsGuideMoveLevel(int fieldId) {
+        return contentsGuideMoveLevel(fieldId, getGrowthHelp(), getContentsGuideSpecialFields());
+    }
+
+    static Integer contentsGuideMoveLevel(int fieldId, Map<Integer, Integer> growthHelp, Map<Integer, Integer> special) {
+        Integer lv = growthHelp.get(fieldId);
+        return lv != null ? lv : special.get(fieldId);
+    }
+
+    /** True when the move is a story card (not a growth-help map): its map leads back out to where the guide was used. */
+    public static boolean isContentsGuideStoryCard(int fieldId) {
+        return getContentsGuideSpecialFields().containsKey(fieldId) && !getGrowthHelp().containsKey(fieldId);
+    }
+
+    public static synchronized Map<Integer, Integer> getContentsGuideSpecialFields() {
+        if (contentsGuideSpecialFields != null) {
+            return contentsGuideSpecialFields;
+        }
+        Map<Integer, Integer> fields = new HashMap<>();
+        WzObject<?, ?> root = etcImage("ContentsGuide.img");
+        WzObject<?, ?> special = root == null ? null : root.getChild("special");
+        if (special != null) {
+            for (WzObject<?, ?> category : special) {
+                for (WzObject<?, ?> card : category) {
+                    int field = intOf(card.getChild("field"));
+                    if (field <= 0) {
+                        continue;
+                    }
+                    int moveLv = intOf(card.getChild("moveLv"));
+                    fields.merge(field, moveLv > 0 ? moveLv : intOf(card.getChild("beginLv")), Math::min);
+                }
+            }
+        }
+        contentsGuideSpecialFields = Map.copyOf(fields);
+        return contentsGuideSpecialFields;
+    }
+
     /** ContentsGuide.img/boss: boss mobId -> the number of its row, the key the client matches a reward preview to. */
     public static synchronized Map<Integer, Integer> getContentsGuideBossRows() {
         if (contentsGuideBossRows != null) {

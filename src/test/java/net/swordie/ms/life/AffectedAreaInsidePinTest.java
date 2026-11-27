@@ -120,5 +120,6 @@ public class AffectedAreaInsidePinTest {
         assertEquals(PIN, pin());
     }
 
-    private static final String PIN = "194 dfbe4e3d16e8c63d7d894932cab8b91e3390f7b3529656bb594ef5b3d2dcbb23";
+    // re-pinned: a monster's area its own skills don't name falls back to the attack whose disease it is
+    private static final String PIN = "196 43823de83e0b0d79269b93d3e44cb1b362fd08c7091a58ca0401a6625f91dd9b";
 }

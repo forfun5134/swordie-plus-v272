@@ -8,6 +8,7 @@ import net.swordie.ms.enums.InvType;
 import net.swordie.ms.enums.ScrollStat;
 import net.swordie.ms.enums.SpecStat;
 import net.swordie.ms.loaders.ItemData;
+import java.util.stream.Collectors;
 import net.swordie.ms.util.container.Tuple;
 
 import java.util.*;
@@ -377,10 +378,14 @@ public class ItemInfo {
     /**
      * Rolls a reward of this box (the chances are weights).
      *
+     * Entries whose item the loaded item data does not have are left out of the roll.
+     *
      * @return the reward entry: an item, or mesos when its item id is 0 (the amount is its count); null if none
      */
     public ItemRewardInfo getRandomRewardInfo() {
-        List<ItemRewardInfo> iris = new ArrayList<>(getItemRewardInfos());
+        List<ItemRewardInfo> iris = getItemRewardInfos().stream()
+                .filter(iri -> iri.getItemID() == 0 || ItemData.itemExists(iri.getItemID()))
+                .collect(Collectors.toCollection(ArrayList::new));
         iris.sort(Comparator.comparingDouble(ItemRewardInfo::getProb));
         Collections.reverse(iris);
         double total = iris.stream().mapToDouble(ItemRewardInfo::getProb).sum();

@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.mockutil.SkillOffsets;
 import net.swordie.ms.client.character.avatar.AvatarLook;
 import net.swordie.ms.client.character.avatar.EarStyle;
 import net.swordie.ms.client.character.items.BodyPart;
@@ -100,7 +101,7 @@ public class RebirthClassStartTest {
         SkillData.getSkillInfos().put(Ark.MASTER_CORRUPTION, si);
         offsets = SkillData.class.getDeclaredField("skillOffsets");
         offsets.setAccessible(true);
-        savedOffsets = offsets.get(null);
+        savedOffsets = SkillOffsets.real();
         Map<Integer, Integer> testOffsets = new HashMap<>();
         if (savedOffsets != null) {
             testOffsets.putAll((Map<Integer, Integer>) savedOffsets);

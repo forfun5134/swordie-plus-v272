@@ -15,7 +15,9 @@ public final class BossUiPacket {
     /** What the window shows for a difficulty button. */
     public enum EntryState {
         ENTERABLE(7),
-        LEVEL_TOO_LOW(8);
+        LEVEL_TOO_LOW(8),
+        /** v272: the Champion and Genesis Mission buttons of a character that can't take them (shown greyed). */
+        CONDITIONS_NOT_MET(59);
 
         private final int val;
 

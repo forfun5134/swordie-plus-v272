@@ -16,7 +16,6 @@ import net.swordie.ms.client.character.ReservedDeletion;
 import net.swordie.ms.enums.AccountType;
 import net.swordie.ms.client.character.CharacterStat;
 import net.swordie.ms.client.character.HeroicPassives;
-import net.swordie.ms.client.character.MaxSlotsModule;
 import net.swordie.ms.client.character.avatar.AvatarLook;
 import net.swordie.ms.client.character.items.BodyPart;
 import net.swordie.ms.client.character.items.Equip;
@@ -32,11 +31,9 @@ import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.netty.LogoutsInProgress;
 import net.swordie.ms.client.guild.result.GuildResult;
 import net.swordie.ms.client.friend.FriendshipRingService;
-import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.constants.JobConstants;
-import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.CashItemType;
 import net.swordie.ms.enums.CharNameResult;
 import net.swordie.ms.enums.LoginType;
@@ -507,15 +504,12 @@ public class LoginHandler {
     }
 
     /**
-     * The login session's account for this world, world and channel; the login's character slots follow this world's
-     * settings. Package-private for WorldCharacterSlotsTest.
+     * The login session's account for this world, world and channel. Package-private for WorldCharacterSlotsTest.
      */
     static void bindWorld(Client c, User user, World world, int channelId) {
         byte worldId = (byte) world.getWorldId().getVal();
-        FeatureValues settings = ServerFeatures.forWorld(world.getWorldId().getVal());
         try {
             userLoggedInLock.lock();
-            MaxSlotsModule.raiseCharacterSlots(user, settings);
             Account acc = user.getAccountByWorldId(worldId);
             if (acc == null) {
                 acc = new Account(user, worldId);
@@ -554,21 +548,30 @@ public class LoginHandler {
     private static List<OutPacket> worldListPackets(Client c) {
         List<OutPacket> packets = new ArrayList<>();
         packets.add(Login.setLoginBackground(Util.getRandomFromCollection(LOGIN_BACKGROUNDS)));
-        int charCount = c.getAccount() != null ? c.getAccount().getCharacters().size() : 0;
-        World first = null;
-        for (World world : Server.getInstance().getWorlds()) {
-            if (first == null) {
-                first = world;
-            }
-            packets.add(Login.sendWorldInformation(world, charCount, null));
-        }
         User user = c.getUser();
+        List<World> worlds = Server.getInstance().getWorlds();
+        World first = worlds.isEmpty() ? null : worlds.get(0);
+        packets.addAll(worldInformation(user, worlds));
         QuickLoginPick pick = user == null ? null : quickLoginPick(user);
         QuickStart.Records records = quickStartRecords(user, pick);
         packets.add(Login.sendWorldInformationEnd(first == null ? 0 : first.getWorldId().getVal(),
                 records, Server.getInstance().getWorlds()));
         packets.addAll(quickStartPackets(c, records, pick));
         return packets;
+    }
+
+    /** One entry per world, each with the login's characters in that world, those reserved for deletion included. */
+    static List<OutPacket> worldInformation(User user, List<World> worlds) {
+        List<OutPacket> packets = new ArrayList<>();
+        for (World world : worlds) {
+            packets.add(Login.sendWorldInformation(world, characterCount(user, world.getWorldId().getVal()), null));
+        }
+        return packets;
+    }
+
+    private static int characterCount(User user, int worldId) {
+        Account acc = user == null ? null : user.getAccountByWorldId(worldId);
+        return acc == null ? 0 : acc.getCharacters().size();
     }
 
     /**
@@ -1308,31 +1311,46 @@ public class LoginHandler {
 
     @Handler(op = InHeader.EXCEPTION_LOG)
     public static void handleExceptionLog(Client c, InPacket inPacket) {
+        String report = null;
+        try {
+            report = readExceptionLog(inPacket);
+        } finally {
+            ErrorLogger.logAsClientError((report == null ? "Exception log unreadable" : report) + sendTrailBlock(c));
+        }
+    }
+
+    /** The packets last sent to the account, kept across the disconnect: the client reports a crash on its next login. */
+    static String sendTrailBlock(Client c) {
+        var trail = c.getSendTrail();
+        if (trail == null) {
+            return "";
+        }
+        return "\n last sent to login " + c.getUser().getId() + ", oldest first:" + trail.drain(System.currentTimeMillis());
+    }
+
+    /** Returns the report's line for the console log and clienterror.txt. */
+    private static String readExceptionLog(InPacket inPacket) {
         // v265: an int, then the text as raw bytes up to the end of the packet
         var lenOrSomething = inPacket.decodeInt();
         String str = new String(inPacket.decodeArr(inPacket.getUnreadAmount()), StandardCharsets.US_ASCII);
         if (!str.contains("]")) {
             var toLog = String.format("[%d] Exception log (ignore first 6 bytes of data): %s", lenOrSomething, str);
-            log.error(toLog);
-            ErrorLogger.logAsClientError(toLog);
-            return;
+            return toLog;
         }
         String[] parts = str.split("[]]");
         if (parts.length < 2 || parts[1].length() < 12) {
-            log.error("[{}] Exception log without a packet: {}", lenOrSomething, str);
-            return;
+            return String.format("[%d] Exception log without a packet: %s", lenOrSomething, str);
         }
         String packet = parts[1].substring(12); // skip everything up until the opcode
         byte[] fullPacketArr = Util.getByteArrayByString(packet);
         if (fullPacketArr.length < 2) {
-            log.error("[{}] Exception log packet too short: {}", lenOrSomething, str);
-            return;
+            return String.format("[%d] Exception log packet too short: %s", lenOrSomething, str);
         }
         short op = (short) ((fullPacketArr[0] & 0xFF) + ((fullPacketArr[1] & 0xFF) << 8));
         byte[] packetData = new byte[fullPacketArr.length - 2];
         System.arraycopy(fullPacketArr, 2, packetData, 0, packetData.length);
         OutHeader header = OutHeader.getOutHeaderByOp(op);
-        ErrorLogger.logAsClientError(String.format("[%d] Exception log: [%s], %d/0x%X\t| %s", lenOrSomething, header, op, op, Util.readableByteArray(packetData)));
+        String toLog = String.format("[%d] Exception log: [%s], %d/0x%X\t| %s", lenOrSomething, header, op, op, Util.readableByteArray(packetData));
         if (header == OutHeader.TEMPORARY_STAT_SET || header == OutHeader.REMOTE_SET_TEMPORARY_STAT
                 || header == OutHeader.USER_ENTER_FIELD) {
             inPacket = new InPacket(packetData);
@@ -1370,6 +1388,7 @@ public class LoginHandler {
                 }
             }
         }
+        return toLog;
     }
 
     /**

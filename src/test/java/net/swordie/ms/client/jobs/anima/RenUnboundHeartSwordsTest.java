@@ -17,8 +17,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * Blade of the Unbound Heart's twelve swords start at the angles of the skill's SecondAtom data (0, 30 .. 330) when Ren
- * faces right and at the negated angles when she faces left: 44 casts, the cast's facing byte 1 gave
- * 0, -30 .. -330 29 times of 29, 0 gave 0, 30 .. 330 15 times of 15.
+ * faces right and at the negated angles when she faces left: the cast's facing byte 1 gives
+ * 0, -30 .. -330, 0 gives 0, 30 .. 330.
  */
 public class RenUnboundHeartSwordsTest {
 

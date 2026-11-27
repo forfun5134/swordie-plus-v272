@@ -1,5 +1,5 @@
 # Ingredients for the Recipe for Disaster (25852, Angelic Buster) - Eskalade
-# Takes Angelic Buster to the Nefarious Priests (the Pantheon Vacant Lot, 940010000, whose recorded scene starts the
+# Takes Angelic Buster to the Nefarious Priests (the Pantheon Vacant Lot, 940010000, whose scene starts the
 # fight), where the Nefarious Pouch is found. No Say.img lines exist for it; written from the quest's own summary.
 ESKALADE = 3000018
 

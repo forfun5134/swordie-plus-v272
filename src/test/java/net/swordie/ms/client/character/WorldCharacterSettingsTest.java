@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character;
 
 import io.netty.channel.embedded.EmbeddedChannel;
+import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.commands.PlayerCommands;
 import net.swordie.ms.client.character.items.Item;
@@ -84,9 +85,9 @@ public class WorldCharacterSettingsTest {
     private static final String ACTOR = "admin";
     private static final String NEW_LOGIN = "slotTestNew";
 
-    private static final Map<Feature, Object> BERA_SETTINGS = Map.of(REMOTE_SELL, true, CMD_SELL, true, BURNING, true,
+    private static final Map<Feature, Object> BERA_SETTINGS = Map.of(REMOTE_SELL, true, BURNING, true,
             BURNING_FREE_HYPER, 3, BURNING_FREE_BEYOND, 2, RESTED_EXP, true, GOLDEN_LEAVES, false);
-    private static final Map<Feature, Object> KRONOS_SETTINGS = Map.of(REMOTE_SELL, false, CMD_SELL, false,
+    private static final Map<Feature, Object> KRONOS_SETTINGS = Map.of(REMOTE_SELL, false,
             BURNING, true, BURNING_FREE_HYPER, 1, BURNING_FREE_BEYOND, 0, RESTED_EXP, false, GOLDEN_LEAVES, true,
             GOLDEN_LEAF_KEEP, KRONOS_LEAF_KEEP);
 
@@ -202,11 +203,11 @@ public class WorldCharacterSettingsTest {
         assertEquals(answers(service.state(KRONOS).runtime(), 0), answers(kronos));
     }
 
-    /** A login belongs to no world, so it starts with the default character slots whatever the worlds' max_slots. */
+    /** A login belongs to no world, so it starts with the default character slots whatever the worlds' character slots. */
     @Test
     public void aNewLoginStartsWithTheDefaultCharacterSlots() throws Exception {
-        save(BERA, Map.of(MAX_SLOTS, true));
-        save(KRONOS, Map.of(MAX_SLOTS, true));
+        save(BERA, Map.of(CHARACTER_SLOTS, ServerConstants.MAX_CHARACTERS));
+        save(KRONOS, Map.of(CHARACTER_SLOTS, ServerConstants.MAX_CHARACTERS));
         OutPacket request = new OutPacket();
         request.encodeString(NEW_LOGIN);
         request.encodeString("slotTestPassword");
@@ -240,7 +241,7 @@ public class WorldCharacterSettingsTest {
 
     /** The answers a world's settings give, with this many free Hyper Burns used. */
     private static List<Object> answers(FeatureValues settings, int hyperUsed) {
-        return List.of(settings.on(REMOTE_SELL), settings.on(CMD_SELL),
+        return List.of(settings.on(REMOTE_SELL), settings.on(REMOTE_SELL),
                 burnRules(settings.getInt(BURNING_FREE_HYPER) - hyperUsed, settings.getInt(BURNING_FREE_BEYOND)));
     }
 

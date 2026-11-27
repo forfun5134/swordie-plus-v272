@@ -1,4 +1,4 @@
-# Fields where GMS v272 sends MAPLE_RELAY_BLOCK_FIELD 1 (twice after every SET_FIELD of a field change; every other field gets 0). Observed on GMS v272 (57 fields with 1, 160 with 0, never both), plans/v272/maple-relay-fields-272.tsv; no rule is derived from it.
+# Fields where GMS v272 sends MAPLE_RELAY_BLOCK_FIELD 1 (twice after every SET_FIELD of a field change; every other field gets 0). GMS v272's list (57 fields with 1, 160 with 0); no rule is derived from it.
 field
 105100400
 105100401

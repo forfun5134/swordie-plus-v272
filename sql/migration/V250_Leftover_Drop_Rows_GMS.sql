@@ -1,4 +1,4 @@
--- Leftover item rows on the Arcane River and Grandis monsters that GMS kills covered (26,591 kills of 27 monsters, killer under 30 levels above the monster).
+-- Leftover item rows on the Arcane River and Grandis monsters with known GMS rates (27 monsters, killer under 30 levels above the monster).
 -- Rows GMS never showed go: potions 2000036 and 2000037 at 1% (0 of about 118 and 113 expected) and Confusion Fragment at 0.1% (0 of about 12).
 -- Twisted Time dropped on 0.08% of kills (the table had 0.5%). Only rows at the old chances on these monsters are touched; boss rows (V146) and edited rows stay.
 

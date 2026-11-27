@@ -11,7 +11,9 @@ import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import org.apache.logging.log4j.LogManager;
+import net.swordie.ms.life.ImmovableObj;
 import net.swordie.ms.life.Summon;
+import net.swordie.ms.world.field.Field;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.JobConstants.JobEnum;
@@ -47,6 +49,7 @@ import static net.swordie.ms.client.character.skills.BypassCooldownCheckType.Byp
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ScheduledFuture;
 import net.swordie.ms.client.character.skills.atom.forceatom.ForceAtom;
 import net.swordie.ms.client.character.skills.info.ForceAtomInfo;
@@ -261,7 +264,7 @@ public class SiaAstelle extends Job {
 
     /**
      * Stellar marking: the stat's n is the record of marks, one digit each from the left (Ray 1, Boom 2, Pole 3, Link 4,
-     * Shine 5): GMS sent 2000 after Enhanced Boom, 2200 after the next, 2230 after Pole. A constellation cast resets it.
+     * Shine 5): GMS sends 2000 after Enhanced Boom, 2200 after the next, 2230 after Pole. A constellation cast resets it.
      */
     private static int markOf(int skillId) {
         return switch (skillId) {
@@ -329,10 +332,7 @@ public class SiaAstelle extends Job {
         switch (skillId) {
             case CELESTIAL_ALIGNMENT, STELLAR_CAPELLA, STELLAR_CAPELLA_2, OBSERVE
                     -> SkillBuffs.giveIndieBuff(chr, skillId, slv);
-            case STELLAR_ALCHIBA -> { // the witch hat the client draws comes from ShineMageWitchHat
-                SkillBuffs.giveIndieBuff(chr, skillId, slv);
-                putAlchibaHat(tsm, skillId, slv);
-            }
+            case STELLAR_ALCHIBA, STELLAR_ALCHIBA_FUSION -> putAlchiba(tsm, skillId, slv);
             case SAVIOR_CIRCLE -> { // the circle and the extra Antares/Algol/Sirius hits come from its stat
                 SkillBuffs.giveIndieBuff(chr, skillId, slv);
                 putFlagStat(chr.getTemporaryStatManager(), ShineMageCircleOfSaviour, skillId, slv, 0);
@@ -365,12 +365,6 @@ public class SiaAstelle extends Job {
             }
             case STELLAR_XII_SADALSUUD, STELLAR_XII_SADALSUUD_FUSION -> putHourglass(skillId, slv);
             case SHINE_TREE_OF_STARS_A, SHINE_TREE_OF_STARS_B -> registerExtraSkills(skillId);
-            case STELLAR_ALCHIBA_FUSION -> { // fusion version adds Magic ATT (emad)
-                SkillBuffs.giveIndieBuff(chr, skillId, slv);
-                var si = SkillData.getSkillInfoById(skillId);
-                tsm.putCharacterStatValue(EMAD, new Option(si.getValue(emad, slv), skillId, si.getValue(time, slv)));
-                putAlchibaHat(tsm, skillId, slv);
-            }
             case LINK -> { // mass spell: called for each party member in range, through its own stat manager
                 var si = SkillData.getSkillInfoById(skillId);
                 Char target = tsm.getChr() != null ? tsm.getChr() : chr;
@@ -495,8 +489,22 @@ public class SiaAstelle extends Job {
         cancelHowl();
         int howlId = fusion ? SIRIUS_HOWL_FUSION : SIRIUS_HOWL;
         if (wolf.getSummonTerm() > 0) {
-            siriusHowl = EventManager.addEvent(() -> giveHowl(howlId, slv), wolf.getSummonTerm());
+            siriusHowl = EventManager.addEvent(() -> howl(wolf, howlId, slv), wolf.getSummonTerm());
         }
+    }
+
+    /** The howl has its own summon (Skill.wz 400021144 / 400021146: summoned, stand, attack1, 6 s): it stands where the wolf was. */
+    void howl(Summon wolf, int howlId, int slv) {
+        siriusHowl = null;
+        Field field = chr.getField();
+        if (field != null && field == wolf.getField()) {
+            Summon howl = Summon.getSummonBy(chr, howlId, slv);
+            howl.setPosition(wolf.getPosition().deepCopy());
+            howl.setCurFoothold(wolf.getCurFoothold());
+            howl.setMoveAbility(wolf.getMoveAbility());
+            field.spawnSummonAndRemoveOld(howl);
+        }
+        giveHowl(howlId, slv);
     }
 
     void giveHowl(int howlId, int slv) {
@@ -513,6 +521,7 @@ public class SiaAstelle extends Job {
     // Algol: the lizard walks and dashes on its own; GMS spawns it as WalkSmart with the shoot-object assist type,
     // and the upgraded one hands the client its hit skill through extraSkillInfo
     private void putAlgol(int skillId, int slv) {
+        removeAlgols();
         Summon summon = Summon.getSummonBy(chr, skillId, slv);
         summon.setMoveAbility(MoveAbility.WalkSmart);
         summon.setAssistType(AssistType.CreateB2BodyRequests);
@@ -527,6 +536,32 @@ public class SiaAstelle extends Job {
             tsm.putCharacterStatValue(IndieBuffIcon, icon, true);
             tsm.sendSetStatPacket();
         }
+    }
+
+    private static boolean isAlgol(int skillId) {
+        return skillId == STELLAR_ALGOL || skillId == STELLAR_ALGOL_FUSION || skillId == HEXA_ALGOL || skillId == HEXA_ALGOL_FUSION;
+    }
+
+    // one lizard at a time, whichever form cast it
+    void removeAlgols() {
+        Field field = chr.getField();
+        if (field == null) {
+            return;
+        }
+        for (Summon s : new ArrayList<>(field.getSummons())) {
+            if (s.getChr() == chr && isAlgol(s.getSkillID())) {
+                field.removeSummon(s);
+            }
+        }
+    }
+
+    // the fusion lizard's icon is Algol's, so ending that icon early sends it away too
+    @Override
+    public void handleSkillRemove(Char chr, int skillID, Map<CharacterTemporaryStat, Option> removedOptions) {
+        if (skillID == STELLAR_ALGOL || skillID == HEXA_ALGOL) {
+            removeAlgols();
+        }
+        super.handleSkillRemove(chr, skillID, removedOptions);
     }
 
     private void registerExtraSkills(int skillId) {
@@ -677,11 +712,21 @@ public class SiaAstelle extends Job {
         }
     }
 
-    // the client's Alchiba effect (182111001) is read from the stat slot that holds Starlight in the layout RE, so both are set
-    private void putAlchibaHat(TemporaryStatManager tsm, int skillId, int slv) {
-        putFlagStat(tsm, ShineMageWitchHat, skillId, slv, 0);
-        if (!tsm.hasStat(ShineMageStarlight)) {
-            putFlagStat(tsm, ShineMageStarlight, skillId, slv, 0);
+    // Alchiba: the witch hat (ShineMageWitchHat), the fusion's Magic ATT and the Ignore Defense go out in one set, as on GMS
+    private void putAlchiba(TemporaryStatManager tsm, int skillId, int slv) {
+        var si = SkillData.getSkillInfoById(skillId);
+        if (si == null) {
+            return;
+        }
+        int duration = si.getValue(time, slv);
+        if (skillId == STELLAR_ALCHIBA_FUSION) {
+            tsm.putCharacterStatValue(EMAD, new Option(si.getValue(emad, slv), skillId, duration));
+        }
+        tsm.putCharacterStatValue(ShineMageWitchHat, new Option(1, skillId, duration));
+        if (tsm == chr.getTemporaryStatManager()) {
+            SkillBuffs.giveIndieBuff(chr, skillId, slv);
+        } else {
+            SkillBuffs.giveIndieBuff(tsm, skillId, slv);
         }
     }
 
@@ -708,10 +753,45 @@ public class SiaAstelle extends Job {
         }
         Option o = new Option(Math.max(1, si.getValue(v, lv)), skillId, si.getValue(time, lv));
         o.xOption = 1;
+        placeHourglass(skillId, si.getValue(time, lv) * 1000); // before the stat: the client checks for it when the stat arrives
         var tsm = chr.getTemporaryStatManager();
         tsm.putCharacterStatValue(ShineMageHourglass, o);
         tsm.sendSetStatPacket();
         registerExtraSkills(skillId);
+    }
+
+    // the client draws the hourglass only while she owns an immovable object (see ImmovableObjType.ShineMageHourglass)
+    private void placeHourglass(int skillId, int durationMs) {
+        Field field = chr.getField();
+        if (field == null) {
+            return;
+        }
+        removeHourglass(field);
+        field.spawnImmovableObj(ImmovableObj.getByInfo(chr, skillId, chr.getPosition().deepCopy(), durationMs));
+    }
+
+    private void removeHourglass(Field field) {
+        if (field == null) {
+            return;
+        }
+        field.getImmovableObjs().stream()
+                .filter(io -> io.getOwner() == chr && io.getIoType() == ImmovableObj.ImmovableObjType.ShineMageHourglass)
+                .toList()
+                .forEach(field::removeImmovableObj);
+    }
+
+    @Override
+    public void handleRemoveCTS(CharacterTemporaryStat cts, Option option) {
+        if (cts == ShineMageHourglass) {
+            removeHourglass(chr.getField());
+        }
+        super.handleRemoveCTS(cts, option);
+    }
+
+    @Override
+    public void onWarp(Field oldField, Field newField) {
+        removeHourglass(oldField);
+        super.onWarp(oldField, newField);
     }
 
     // Time Binder: binds every monster it hits for time sec; one already stunned or bound is left alone

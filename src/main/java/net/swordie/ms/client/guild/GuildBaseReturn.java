@@ -34,8 +34,8 @@ public final class GuildBaseReturn {
     public static final int CULVERT_BUTTON = 1221;
 
     /**
-     * A button of the v272 guild window. GMS answers Guild Base with quest 26010 "&lt;map&gt;", CLOSE_UI 1257 and the warp.
-     * Flag Race and Culvert would go to their lobbies, but neither runs here.
+     * A button of the v272 guild window. GMS answers Guild Base with quest 26010 "&lt;map&gt;", CLOSE_UI 1257 and the warp;
+     * Culvert goes to the Culvert Entrance as Daedal does. Flag Race doesn't run here.
      */
     public static boolean onButton(Char chr, int ui, int button) {
         if (ui != GUILD_WINDOW) {
@@ -44,7 +44,7 @@ public final class GuildBaseReturn {
         switch (button) {
             case BASE_BUTTON -> baseButton(chr);
             case FLAG_RACE_BUTTON -> notHere(chr, "Flag Race");
-            case CULVERT_BUTTON -> notHere(chr, "The Sharenian Culvert");
+            case CULVERT_BUTTON -> GuildCulvert.enter(chr);
             default -> {
                 return false;
             }

@@ -4,6 +4,7 @@ import net.swordie.ms.Server;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.Packet;
+import net.swordie.ms.connection.netty.SendTrail;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.connection.crypto.TripleDESCipher;
 import net.swordie.ms.connection.netty.LoginOrder;
@@ -40,6 +41,7 @@ public class Client extends NettyClient {
 	private Char chr;
 	private Lock lock;
 	private Account account;
+	private volatile SendTrail sendTrail;
 	private User user;
 	private int channel;
 	private byte worldId;
@@ -130,6 +132,33 @@ public class Client extends NettyClient {
 			}
 		}
 		super.write(packet);
+	}
+
+	@Override
+	protected void sent(Packet packet) {
+		SendTrail trail = getSendTrail();
+		if (trail == null) {
+			return;
+		}
+		Char c = getChr();
+		trail.record(packet.getHeader(), packet.size(), c == null ? 0 : c.getFieldID(), System.currentTimeMillis());
+	}
+
+	/** The login's trail, null before login; the first call of a connection marks where it starts. */
+	public SendTrail getSendTrail() {
+		SendTrail trail = sendTrail;
+		if (trail != null && !trail.isDropped()) {
+			return trail;
+		}
+		User u = user;
+		if (u == null) {
+			return null;
+		}
+		long now = System.currentTimeMillis();
+		trail = Server.getInstance().getSendTrail(u.getId());
+		trail.markConnection(now);
+		sendTrail = trail;
+		return trail;
 	}
 
 	public void setAccount(Account account) {
@@ -326,6 +355,7 @@ public class Client extends NettyClient {
 	}
 
 	public void setUser(User user) {
+		this.sendTrail = null;
 		this.user = user;
 	}
 

@@ -365,7 +365,7 @@ public class AttackHandler {
                         return;
                     }
                     chr.getField().broadcastPacket(Summoned.summonedAttack(chr.getId(), attackInfo, false), chr);
-                    attackInfo.summon.writeToOwnerCopy(s -> Summoned.summonedAttack(s.getChr().getId(), attackInfo, false));
+                    attackInfo.summon.writeToOwnerCopy((copy, id) -> Summoned.summonedAttack(copy, id, attackInfo, false));
                     break;
                 case FAMILIAR_INFO:
                     if (attackInfo.familiar != null) {

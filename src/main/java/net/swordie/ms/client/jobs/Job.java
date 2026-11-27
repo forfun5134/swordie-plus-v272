@@ -38,6 +38,7 @@ import net.swordie.ms.client.character.skills.temp.TemporaryStatBase;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.character.skills.vmatrix.MatrixRecord;
 import net.swordie.ms.client.jobs.adventurer.BeastTamer;
+import net.swordie.ms.client.jobs.adventurer.archer.AdventurerMark;
 import net.swordie.ms.client.jobs.adventurer.archer.Pathfinder;
 import net.swordie.ms.client.jobs.adventurer.magician.Bishop;
 import net.swordie.ms.client.jobs.adventurer.magician.Magician;
@@ -64,6 +65,7 @@ import net.swordie.ms.client.jobs.sengoku.Kanna;
 import net.swordie.ms.client.party.Party;
 import net.swordie.ms.client.party.PartyMember;
 import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.*;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.*;
@@ -186,6 +188,8 @@ public abstract class Job {
     private static final int KANNA_MP_RECOVERY = 42000008;
     private static final int BATTLE_MAGE_MP_RECOVERY = 32100008;
     public static final int EMPIRICAL_KNOWLEDGE = 80002762;
+    /** GMS sends every Empirical Knowledge mark as just gained: elapsed 0 ms. */
+    private static final int EMPIRICAL_KNOWLEDGE_MARK_ELAPSED_MS = 0;
     public static final int ADVENTURERS_CURIOSITY = 80002766;
     public static final int THIEFS_CUNNING = 80002770;
     public static final int PIRATE_BLESSING = 80002774;
@@ -864,6 +868,14 @@ public abstract class Job {
 
         tsm.putCharacterStatValue(EmpiricalKnowledge, o, true);
         tsm.sendSetStatPacket();
+        chr.write(empiricalKnowledgeMark(selectedMob.getObjectId(), stack, o.tOption));
+    }
+
+    /** The client keeps the stacks it adds to its damage on this mark, not on the stat (SET_MOB_ADVENTURER_MARK). */
+    public static OutPacket empiricalKnowledgeMark(int mobObjectId, int stack, int durationSec) {
+        return UserLocal.setStackedMobAdvMark(EMPIRICAL_KNOWLEDGE,
+                List.of(new AdventurerMark.Stacked(mobObjectId, stack, EMPIRICAL_KNOWLEDGE_MARK_ELAPSED_MS)),
+                (int) TimeUnit.SECONDS.toMillis(durationSec));
     }
 
 
@@ -1029,10 +1041,10 @@ public abstract class Job {
     private int elementalismCount;
 
     /**
-     * Elementalism (Kanna 40020002 / link 80000004, v271): after x attack-skill uses, the next one gives indieDamR for
-     * the skill's time.
+     * Elementalism (Kanna 40020002 / link 80000004): after x attack-skill uses, the next one gives indieDamR for the
+     * skill's time. Uses made while the buff is up count too, so on GMS it renews every x + 1 uses.
      */
-    private void elementalism(AttackInfo attackInfo) {
+    void elementalism(AttackInfo attackInfo) {
         if (attackInfo.skillId == 0 || attackInfo.summon != null || attackInfo.attackHeader == net.swordie.ms.handlers.header.OutHeader.SUMMONED_ATTACK) {
             return;
         }
@@ -1046,15 +1058,12 @@ public abstract class Job {
         if (esi == null || esi.getValue(indieDamR, lv) <= 0) {
             return;
         }
-        TemporaryStatManager tsm = chr.getTemporaryStatManager();
-        if (tsm.getOptByCTSAndSkill(IndieDamR, id) != null) {
-            return;
-        }
         if (elementalismCount < esi.getValue(x, lv)) {
             elementalismCount++;
             return;
         }
         elementalismCount = 0;
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
         tsm.putCharacterStatValue(IndieDamR, new Option(esi.getValue(indieDamR, lv), id, esi.getValue(time, lv)), true);
         tsm.sendSetStatPacket();
     }
@@ -2397,6 +2406,10 @@ public abstract class Job {
         tsm.removeStat(KeyDownAreaMoving);
     }
 
+    /** Stats the release of a held skill sets under the skill's own id, kept by the release's clean-up. */
+    public CharacterTemporaryStat[] statsSetOnRelease(int skillId) {
+        return new CharacterTemporaryStat[0];
+    }
 
 
     public void handleSkillPrepareStart(Char chr, int skillId, SkillUseInfo sui) {
@@ -4126,6 +4139,9 @@ public abstract class Job {
     public void raiseToClassStart(Char chr) {
     }
 
+    /** A new Lv. 1 character's HP and MP, as GMS creates every class. */
+    protected static final int NEW_CHARACTER_HP = 50, NEW_CHARACTER_MP = 5;
+
     /** The level a class made at Lv. 1 in its tutorial gets on PLAY, the start it had before */
     protected static final int CLASS_START_LEVEL = 10;
 
@@ -4150,10 +4166,10 @@ public abstract class Job {
         characterStat.setDex(5);
         characterStat.setInt(4);
         characterStat.setLuk(4);
-        characterStat.setHp(50);
-        characterStat.setMaxHp(50);
-        characterStat.setMp(50);
-        characterStat.setMaxMp(50);
+        characterStat.setHp(NEW_CHARACTER_HP);
+        characterStat.setMaxHp(NEW_CHARACTER_HP);
+        characterStat.setMp(NEW_CHARACTER_MP);
+        characterStat.setMaxMp(NEW_CHARACTER_MP);
 
         characterStat.setPosMap(FieldConstants.HENESYS_FIELD_ID);
     }

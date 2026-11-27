@@ -30,6 +30,7 @@ import java.util.stream.IntStream;
  */
 public class Util {
     private static final Logger log = LogManager.getLogger();
+    private static final StackWalker STACK_WALKER = StackWalker.getInstance();
 
 
     /**
@@ -680,13 +681,11 @@ public class Util {
         return sb.toString();
     }
 
+    /** The frame at the index Thread.getStackTrace would give it (1 = this method), without building the whole trace. */
     public static String getCallerMethod(int stackFramePosition) {
-        var stackFrames = Thread.currentThread().getStackTrace();
-        var caller = "Could not find caller?";
-        if (stackFrames != null && stackFrames.length > stackFramePosition) {
-            caller = stackFrames[stackFramePosition].toString();
-        }
-        return caller;
+        return STACK_WALKER.walk(frames -> frames.skip(Math.max(0, stackFramePosition - 1)).findFirst())
+                .map(StackWalker.StackFrame::toString)
+                .orElse("Could not find caller?");
     }
 
     public static DropInfo getRandomDropInfoByChance(Set<DropInfo> dropInfos) {

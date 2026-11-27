@@ -12,6 +12,7 @@ from net.swordie.ms.client.character import MenuModule
 from net.swordie.ms.client.character import NewPlayerModule
 from net.swordie.ms.client.character import OnboardingModule
 from net.swordie.ms.client.character import QuickMoveModule
+from net.swordie.ms.client.character.modules import LinkSkillsModule
 from net.swordie.ms.client.character import LevelUnlockModule
 from net.swordie.ms.client.character.potential import CharacterPotentialMan
 from net.swordie.ms.client.character.commands import PlayerCommands
@@ -819,13 +820,44 @@ def links_page():
             text += "#L1##bClasses I don't have#k#l\r\n" if page == 0 else "#L1##bNext page#k#l\r\n"
         if page > 0:
             text += "#L2##bPrevious page#k#l\r\n"
+        else:
+            text += "#L3##bFill a preset with my best links#k#l\r\n#L4##bSwitch link preset#k#l\r\n"
         sel = sm.sendNext(text + back_line())
         if sel == 1 and page < count - 1:
             page += 1
         elif sel == 2 and page > 0:
             page -= 1
+        elif sel in (3, 4) and page == 0:
+            link_preset_page(sel == 3)
         else:
             return
+
+
+def link_preset_page(fill):
+    applied = LinkSkillsModule.appliedPreset(chr)
+    text = "#e#bLink skill presets#k#n\r\n\r\n"
+    if fill:
+        text += "Which preset gets your best links? Each at its highest level, up to {}; it's used right away.\r\n\r\n".format(
+            LinkSkillsModule.MAX_SLOTS)
+    else:
+        text += "Which preset should be used?\r\n\r\n"
+    for p in range(LinkSkillsModule.PRESETS):
+        text += "#L{}#Preset {} ({} links){}#l\r\n".format(p, p + 1, LinkSkillsModule.presetLinks(chr, p).size(),
+                                                          " #d(in use)#k" if p == applied else "")
+    sel = sm.sendNext(text + back_line())
+    if sel < 0 or sel >= LinkSkillsModule.PRESETS:
+        return
+    refused = LinkSkillsModule.fillBest(chr, sel) if fill else LinkSkillsModule.applyPreset(chr, sel)
+    if refused:
+        say(refused)
+        return
+    links = LinkSkillsModule.presetLinks(chr, sel)
+    text = "Preset {} is in use.\r\n\r\n".format(sel + 1)
+    if links.size() == 0:
+        text += "#dNo other character of yours lends a link yet.#k" if fill else "#dIt has no links yet.#k"
+    for link in links:
+        text += "#s{0}# #q{0}#\r\n".format(link)
+    say(text)
 
 
 def lfg_page():

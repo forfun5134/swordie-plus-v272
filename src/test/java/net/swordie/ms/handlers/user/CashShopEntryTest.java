@@ -36,7 +36,7 @@ public class CashShopEntryTest {
 
     /**
      * v272 GMS: and: the IncMobRateDummy and MobZoneState resets, then 1486 with int 0,
-     * before MIGRATE_COMMAND (3 of 3 entries).
+     * before MIGRATE_COMMAND.
      */
     @Test
     public void enteringTheCashShopResetsTheTwoStatsThenSends1486BeforeTheMigrate() {

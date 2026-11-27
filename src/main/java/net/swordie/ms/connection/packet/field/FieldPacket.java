@@ -121,7 +121,10 @@ public class FieldPacket {
         outPacket.encodeByte(aa.isGroupLead());
         outPacket.encodeByte(true); // unknown, GMS sends 1
 
-        outPacket.encodeByte(false); // no extra block follows
+        outPacket.encodeByte(aa.getMultiScale() != null);
+        if (aa.getMultiScale() != null) {
+            aa.getMultiScale().encode(outPacket);
+        }
         outPacket.encodeInt(aa.getStrikes().size());
         for (AreaStrike strike : aa.getStrikes()) {
             strike.encode(outPacket);
@@ -142,8 +145,8 @@ public class FieldPacket {
             outPacket.encodeInt(mistEruption ? FirePoison.POISON_MIST : 0);
             outPacket.encodeInt(0); // unknown, GMS sends 0
         } else {
-            // GMS sends 1; 0 when the Decent Holy Fountain is used up
-            outPacket.encodeInt(aa.getSkillID() == Job.DECENT_HOLY_FOUNTAIN ? 0 : 1);
+            // GMS sends 1; 0 when the Decent Holy Fountain is used up and for every monster's area
+            outPacket.encodeInt(aa.getSkillID() == Job.DECENT_HOLY_FOUNTAIN || aa.isMobOwnedAA() ? 0 : 1);
         }
 
         return outPacket;
@@ -1354,10 +1357,10 @@ public class FieldPacket {
         return outPacket;
     }
 
-    /** GMS sends 0 in all 877 of its v272 sends. */
+    /** GMS v272 always sends 0. */
     private static final int LOCAL_INT_1486_VALUE = 0;
 
-    /** GMS sends it right before the SET_FIELD of every field change (370 on GMS v272). */
+    /** GMS sends it right before the SET_FIELD of every field change. */
     public static OutPacket unkLocalInt1486() {
         var outPacket = new OutPacket(OutHeader.UNK_LOCAL_INT_1486);
 
@@ -1688,7 +1691,7 @@ public class FieldPacket {
                 outPacket.encodeInt(0); // unknown, GMS sends 0
                 outPacket.encodeInt(cooldown);
                 outPacket.encodeByte(keyFlag); // process key at disable
-                outPacket.encodeByte(0); // 0 in every GMS record
+                outPacket.encodeByte(0); // 0 on GMS
                 outPacket.encodeByte(0); // v271
                 outPacket.encodeByte(0); // v271
                 // 0x1412133b0: int, int type, int, int, int n (+ n keyed entries)
@@ -1911,6 +1914,8 @@ public class FieldPacket {
     }
 
     public enum FieldSetContextUpdateType {
+        UserTimedAdd(2),
+        UserTimedStop(3),
         UserTimeScale(4),
         ;
 
@@ -1925,12 +1930,38 @@ public class FieldPacket {
         }
     }
 
+    /**
+     * FIELD_SET_CONTEXT_UPDATE: the client adds amount to a player's context value every everyMs for forMs on its own
+     * (Kai's FeverCount: 18 every 30 ms for 20 s, as on GMS); the server's resent store corrects it.
+     */
+    public static OutPacket fieldSetContextUserTimedAdd(int charId, String key, int amount, int everyMs, int forMs) {
+        OutPacket outPacket = fieldSetContextUserUpdate(FieldSetContextUpdateType.UserTimedAdd, charId);
+        outPacket.encodeString(key);
+        outPacket.encodeInt(amount);
+        outPacket.encodeInt(everyMs);
+        outPacket.encodeInt(forMs);
+        return outPacket;
+    }
+
+    /** FIELD_SET_CONTEXT_UPDATE: stops the client's timed add on a player's context value. */
+    public static OutPacket fieldSetContextUserTimedStop(int charId, String key) {
+        OutPacket outPacket = fieldSetContextUserUpdate(FieldSetContextUpdateType.UserTimedStop, charId);
+        outPacket.encodeString(key);
+        return outPacket;
+    }
+
     /** FIELD_SET_CONTEXT_UPDATE: a player's time scale in the field-set context store, sent after the store on entry. */
     public static OutPacket fieldSetContextUserTimeScale(int charId, double scale) {
-        OutPacket outPacket = new OutPacket(OutHeader.FIELD_SET_CONTEXT_UPDATE);
-        outPacket.encodeInt(FieldSetContextUpdateType.UserTimeScale.getVal());
-        outPacket.encodeInt(charId);
+        OutPacket outPacket = fieldSetContextUserUpdate(FieldSetContextUpdateType.UserTimeScale, charId);
         outPacket.encodeDouble(scale);
+        return outPacket;
+    }
+
+    /** FIELD_SET_CONTEXT_UPDATE's head for a player's entry: the update type and the character. */
+    private static OutPacket fieldSetContextUserUpdate(FieldSetContextUpdateType type, int charId) {
+        OutPacket outPacket = new OutPacket(OutHeader.FIELD_SET_CONTEXT_UPDATE);
+        outPacket.encodeInt(type.getVal());
+        outPacket.encodeInt(charId);
         return outPacket;
     }
 

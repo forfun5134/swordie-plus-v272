@@ -16,6 +16,7 @@ import net.swordie.ms.client.dailies.AccountDailyEntries;
 import net.swordie.ms.client.soulcollection.SoulCollectionEntry;
 import net.swordie.ms.client.trunk.Trunk;
 import net.swordie.ms.constants.BossConstants;
+import net.swordie.ms.constants.DamageSkinConstants;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.QuestConstants;
@@ -72,6 +73,8 @@ public class Account {
 
     private int nxPrepaid;
 
+    private int damageSkinSlots = DamageSkinConstants.START_SLOTS;
+
     private Union union;
     private UnionRaid unionRaid;
 
@@ -93,7 +96,7 @@ public class Account {
     private AccountDailyEntries dailyEntries;
     private Map<Integer, UnionArtifact> unionArtifacts;
 
-    /** A new account in the world: its storage opens as the world's max_slots says. */
+    /** A new account in the world: its storage opens as the world's extra storage slots say. */
     public Account(User user, int worldId) {
         this.user = user;
         this.worldId = worldId;
@@ -242,6 +245,14 @@ public class Account {
 
     public void setNxPrepaid(int nxPrepaid) {
         this.nxPrepaid = nxPrepaid;
+    }
+
+    public int getDamageSkinSlots() {
+        return damageSkinSlots;
+    }
+
+    public void setDamageSkinSlots(int damageSkinSlots) {
+        this.damageSkinSlots = damageSkinSlots;
     }
 
     public void addNXPrepaid(int prepaid) {

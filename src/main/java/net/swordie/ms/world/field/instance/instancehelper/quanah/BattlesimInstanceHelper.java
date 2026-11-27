@@ -117,7 +117,7 @@ public class BattlesimInstanceHelper extends InstanceHelper {
     static final int SHORT_NOTICE_MS = 3000;
     static final int OFFERED_PROGRAMS = 3;
     static final int BROKEN_HEART = BattlesimProgramEffects.BROKEN_HEART;
-    /** the floors' sector (69482 sector, 1 in the one run) */
+    /** the floors' sector (69482 sector, 1 on GMS) */
     static final int SECTOR = 1;
     /** Skill.wz 80013244 time and 80013256 w: Quality Assurance's and Memory Leak's period */
     static final int PROGRAM_TICK_SECONDS = 10;

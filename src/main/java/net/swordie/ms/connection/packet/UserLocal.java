@@ -478,7 +478,7 @@ public class UserLocal {
     public static OutPacket userBonusAttackRequest(int skillId, List<Integer> mobObjIdList, int hits, int lightningStrikes,
                                                    Rect rect, boolean left, int delayMs) {
         return userBonusAttackRequest(skillId, mobObjIdList, hits, lightningStrikes, rect, left, delayMs,
-                mobObjIdList.size() <= 0, 0);
+                mobObjIdList.size() <= 0, 0, false);
     }
 
     /** A bonus attack at the target mob that the client still plays from the character (Wild Hunter's assist). */
@@ -487,17 +487,22 @@ public class UserLocal {
     }
 
     public static OutPacket userBonusAttackRequestOnChar(int skillId, List<Integer> mobObjIdList, int delayMs) {
-        return userBonusAttackRequest(skillId, mobObjIdList, 0, 0, null, true, delayMs, true, 0);
+        return userBonusAttackRequest(skillId, mobObjIdList, 0, 0, null, true, delayMs, true, 0, false);
+    }
+
+    /** Offensive Defense's Light Shockwave on the marked monsters; lightWave adds Soul Majesty's Light Wave. */
+    public static OutPacket offensiveDefenseShockwave(int skillId, List<Integer> mobObjIdList, boolean lightWave) {
+        return userBonusAttackRequest(skillId, mobObjIdList, 0, 0, null, true, 0, mobObjIdList.size() <= 0, 0, lightWave);
     }
 
     /** A bonus attack that carries the skill of the attack that set it off (GMS: Ren's Thousand Blossom Flurry EX). */
     public static OutPacket userBonusAttackRequestFrom(int skillId, List<Integer> mobObjIdList, int triggerSkillId) {
-        return userBonusAttackRequest(skillId, mobObjIdList, 0, 0, null, true, 0, mobObjIdList.size() <= 0, triggerSkillId);
+        return userBonusAttackRequest(skillId, mobObjIdList, 0, 0, null, true, 0, mobObjIdList.size() <= 0, triggerSkillId, false);
     }
 
     private static OutPacket userBonusAttackRequest(int skillId, List<Integer> mobObjIdList, int hits, int lightningStrikes,
                                                     Rect rect, boolean left, int delayMs, boolean placeOnChrPosition,
-                                                    int triggerSkillId) {
+                                                    int triggerSkillId, boolean lightWave) {
         OutPacket outPacket = new OutPacket(OutHeader.USER_BONUS_ATTACK_REQUEST);
 
         outPacket.encodeInt(skillId);
@@ -534,8 +539,8 @@ public class UserLocal {
         } else if (skillId == IceLightning.CRYO_SHOCK) { // Cryo Shock
             outPacket.encodeInt(0); // unknown, sent as 0
         }
-        if (skillId == Mihile.OFFENSIVE_DEFENSE_WAVE || skillId == Mihile.HEXA_OFFENSIVE_DEFENSE_WAVE) { // Offensive Defense Wave family (client family check)
-            outPacket.encodeByte(false); // unknown flag
+        if (skillId == Mihile.OFFENSIVE_DEFENSE_WAVE || skillId == Mihile.HEXA_OFFENSIVE_DEFENSE_WAVE) {
+            outPacket.encodeByte(lightWave); // 272 0x145b5d880: set, the client follows the shockwave with Soul Majesty's Light Wave
         }
 
         return outPacket;
@@ -1293,6 +1298,16 @@ public class UserLocal {
 
         outPacket.encodeInt(success ? HYPER_ROCK_BOUGHT : HYPER_ROCK_FAILED);
         outPacket.encodeInt(minutes);
+
+        return outPacket;
+    }
+
+    /** Two screen notices; an empty one is not shown. */
+    public static OutPacket screenNoticePair(String first, String second) {
+        OutPacket outPacket = new OutPacket(OutHeader.SCREEN_NOTICE_PAIR);
+
+        outPacket.encodeString(first);
+        outPacket.encodeString(second);
 
         return outPacket;
     }

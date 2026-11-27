@@ -29,9 +29,9 @@ import static org.mockito.Mockito.when;
 
 /**
  * Equinox Cycle's stance change and Luster Charge / Blazing Assault's invincibility go out after the attack's damage
- * and kills: on GMS every stance change of a Solar/Luna attack that hit follows its last MOB_HP_INDICATOR (16 of 16,
- * e.g. Luna Divide: 3 kills, then TSR and TSS PoseType 2 r=11001025), and so
- * does IndieNotDamaged t=1800 (4 of 4, Luster Charge, Blazing Assault).
+ * and kills: on GMS every stance change of a Solar/Luna attack that hit follows its last MOB_HP_INDICATOR
+ * (e.g. Luna Divide: 3 kills, then TSR and TSS PoseType 2 r=11001025), and so
+ * does IndieNotDamaged t=1800 (Luster Charge, Blazing Assault).
  */
 public class DawnWarriorAfterDamageTest {
 

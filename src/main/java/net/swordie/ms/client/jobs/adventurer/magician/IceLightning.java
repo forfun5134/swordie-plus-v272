@@ -290,7 +290,14 @@ public class IceLightning extends Magician {
         return Math.max(0, stacks - 1);
     }
 
-    private void applyFreezingCrushOnMob(AttackInfo attackInfo, int skillID) {
+    private static void removeFreezingStacks(MobTemporaryStat mts) {
+        if (mts.hasCurrentMobStat(MobStat.ArcMage2Stack)) {
+            mts.removeMobStat(MobStat.ArcMage2Stack);
+        }
+        mts.removeMobStat(MobStat.Speed);
+    }
+
+    void applyFreezingCrushOnMob(AttackInfo attackInfo, int skillID) {
         if (!chr.hasSkill(FREEZING_CRUSH)) {
             return;
         }
@@ -317,7 +324,7 @@ public class IceLightning extends Magician {
                     counter = mts.getCurrentOptionsByMobStat(MobStat.Speed).mOption;
                     if (counter >= FREEZING_CRUSH_MAX_STACKS && !isIceSkill && chr.hasSkill(CRYO_SHOCK)) {
                         // Cryo Shock: a lightning hit on a fully frozen enemy shatters the stacks
-                        mts.removeMobStat(MobStat.Speed);
+                        removeFreezingStacks(mts);
                         cryoShockTargets.add(mob.getObjectId());
                         continue;
                     }
@@ -327,9 +334,15 @@ public class IceLightning extends Magician {
                 }
                 int next = freezingStacksAfterHit(counter, isIceSkill, iceStacks);
                 if (next == 0) {
-                    mts.removeMobStat(MobStat.Speed);
+                    removeFreezingStacks(mts);
                     continue;
                 }
+                // the 272 client draws Skill.wz 2200011/mob/<n-1> and tints the mob by ArcMage2Stack's n (0x143ffe400, 0x144005d50)
+                Option stack = new Option();
+                stack.rOption = FREEZING_CRUSH;
+                stack.tOption = freezeTime;
+                stack.nOption = next;
+                mts.addStatOptions(MobStat.ArcMage2Stack, stack);
                 Option o1 = new Option();
                 o1.rOption = COLD_BEAM;
                 o1.tOption = freezeTime;

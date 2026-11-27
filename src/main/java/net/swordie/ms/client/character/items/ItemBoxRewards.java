@@ -50,7 +50,12 @@ public class ItemBoxRewards {
 
     public record Box(int itemId, String mode, List<Reward> rewards) {
         public boolean isChoice() {
-            return "choose".equals(mode);
+            return "choose".equals(mode) || isLevelChoice();
+        }
+
+        /** StoreMS: chooselevel = the player picks the item, its level (stars) is rolled by weight (Jade Boss Ring Selection Boxes) */
+        public boolean isLevelChoice() {
+            return "chooselevel".equals(mode);
         }
 
         /** random = one reward by its weight (the odds the description gives, else equal) */
@@ -122,6 +127,14 @@ public class ItemBoxRewards {
 
     /** The rewards a box gives this character: for gender boxes, the ones for their gender (or unisex). */
     public static List<Reward> rewardsFor(Char chr, Box box) {
+        if (box.isLevelChoice()) {
+            // one choice per item; its level is rolled when it is picked
+            Map<Integer, Reward> first = new LinkedHashMap<>();
+            for (Reward r : box.rewards()) {
+                first.putIfAbsent(r.itemId(), new Reward(r.itemId(), r.count(), r.days(), r.kind(), 1, 0, ""));
+            }
+            return new ArrayList<>(first.values());
+        }
         if (!"gender".equals(box.mode())) {
             return box.rewards();
         }
@@ -213,7 +226,12 @@ public class ItemBoxRewards {
         if (item == null) {
             item = chr.getCashInventory().getItemByItemID(boxId);
         }
-        return open(chr, item, List.of(rewards.get(index)));
+        Reward chosen = rewards.get(index);
+        if (box.isLevelChoice()) {
+            int itemId = chosen.itemId();
+            chosen = pick(box.rewards().stream().filter(r -> r.itemId() == itemId).toList());
+        }
+        return open(chr, item, List.of(chosen));
     }
 
     /**

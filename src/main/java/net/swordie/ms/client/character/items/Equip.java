@@ -2150,7 +2150,7 @@ public class Equip extends Item {
 
     /**
      * Chance (%) of 1, 2, 3 ... bonus stat lines on an equip that isn't a boss reward:
-     * resources/data/flame-line-count.tsv. 99 GMS flame results on such items had 1-4 lines 42 / 40 / 13 / 4 times.
+     * resources/data/flame-line-count.tsv.
      */
     private static final Supplier<int[]> FLAME_LINE_COUNT = DataTable.cached("flame-line-count", t -> {
         TreeMap<Integer, Integer> byLines = new TreeMap<>();

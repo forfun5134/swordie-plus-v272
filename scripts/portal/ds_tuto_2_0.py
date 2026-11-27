@@ -3,8 +3,24 @@ MOB = 9300455
 # the game data gives the guards 15,000,000 HP at level 3, more than a level 1 character can take down
 GUARD_HP = 200
 
-# Arkarium's scene plays once (23204, set when the map is entered); touching the portal again does nothing
+GUARD_SPOTS = [450, 400, 350]
+
+
+def spawnGuards():
+    for x in GUARD_SPOTS:
+        sm.spawnMob(MOB, x, 71, False, GUARD_HP)
+
+
+# Arkarium's scene plays once (23204, set when the map is entered). If it was cut off, the guards are put back
 if not sm.hasQuest(23204):
+    if sm.hasQuest(23205):
+        if not sm.hasMobById(MOB):
+            sm.chatScript("Eliminate all guards.")
+            spawnGuards()
+    elif not sm.hasQuestCompleted(23205):
+        sm.startQuestNoCheck(23205)
+        sm.chatScript("Eliminate all guards.")
+        spawnGuards()
     sm.dispose()
 
 sm.completeQuestNoRewards(23204)
@@ -66,9 +82,7 @@ sm.lockInGameUI(False)
 sm.chatScript("Eliminate all guards.")
 sm.playSound("demonSlayer/summonGuard", 100)
 
-sm.spawnMob(MOB, 450, 71, False, GUARD_HP)
-sm.spawnMob(MOB, 400, 71, False, GUARD_HP)
-sm.spawnMob(MOB, 350, 71, False, GUARD_HP)
+spawnGuards()
 sm.startQuestNoCheck(23205)
 sm.reservedEffect("Effect/Direction6.img/DemonTutorial/Scene4")
 

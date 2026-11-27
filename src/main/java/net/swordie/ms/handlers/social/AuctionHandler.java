@@ -7,6 +7,7 @@ import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.EquipAttribute;
 import net.swordie.ms.client.character.items.Inventory;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.items.PetItem;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.InPacket;
@@ -21,15 +22,13 @@ import net.swordie.ms.handlers.user.MigrationHandler;
 import net.swordie.ms.loaders.QuestData;
 import net.swordie.ms.loaders.StringData;
 import net.swordie.ms.util.FileTime;
+import net.swordie.ms.world.AutoSave;
 import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.world.World;
 import net.swordie.ms.world.auction.AuctionItem;
 import net.swordie.ms.world.auction.AuctionTx;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-
-import net.swordie.orm.dao.CharDao;
-import net.swordie.orm.dao.SworDaoFactory;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -55,7 +54,6 @@ public class AuctionHandler {
     private static final Logger log = LogManager.getLogger();
 
     private static final ReentrantLock LOCK = new ReentrantLock();
-    private static final CharDao charDao = (CharDao) SworDaoFactory.getByClass(Char.class);
 
     private static final int REQ_INIT = 0;
     private static final int REQ_SELL = 5;
@@ -117,7 +115,8 @@ public class AuctionHandler {
             return;
         }
         if (type == REQ_INIT || unlocks(type)) {
-            saveChar(chr);
+            // saved first: a trade's own writes must never pair with older unsaved state after a crash
+            AutoSave.saveNow(chr);
         }
         World world = chr.getWorld();
         LOCK.lock();
@@ -149,15 +148,6 @@ public class AuctionHandler {
         } finally {
             LOCK.unlock();
         }
-    }
-
-    /**
-     * Everything the character did before entering is saved first, so a trade's own writes (mesos, moved items) can
-     * never pair with older unsaved state after a crash.
-     */
-    private static void saveChar(Char chr) {
-        chr.flushRemovedItems();
-        charDao.saveOrUpdate(chr);
     }
 
     private static boolean unlocks(int type) {
@@ -237,7 +227,7 @@ public class AuctionHandler {
             fail(chr, REQ_SELL, "This item cannot be listed.");
             return;
         }
-        if (chr.getPets().stream().anyMatch(p -> p.getItem() == item)) {
+        if (PetItem.isSummoned(chr, item)) {
             fail(chr, REQ_SELL, "Put the pet away before listing it.");
             return;
         }

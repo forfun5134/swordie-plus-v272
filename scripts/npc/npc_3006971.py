@@ -16,6 +16,7 @@ if choice == 0:
         ChampionRaid.enter(chr)
 elif choice == 1:
     sm.sendSayOkay("Every mission you clear raises your #bscore#k. When the raid ends, beating this month's best "
-                   "score earns the difference in #bChampion Coins#k (you have #b%d#k). Scores and coins reset on "
-                   "the 1st of each month." % ChampionRaid.getCoins(chr.getAccount()))
+                   "score earns the difference in #bChampion Coins#k (you have #b%d#k). Scores reset on the 1st of "
+                   "each month; coins left at the month's end are kept until the #b7th of the next month#k." %
+                   ChampionRaid.getCoins(chr.getAccount()))
 sm.dispose()

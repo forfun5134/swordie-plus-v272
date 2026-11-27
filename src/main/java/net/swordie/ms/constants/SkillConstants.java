@@ -214,6 +214,9 @@ public class SkillConstants {
     public static final int MAKING_SKILL_EXPERT_LEVEL = 10;
     public static final int MAKING_SKILL_MASTER_LEVEL = 11;
     public static final int MAKING_SKILL_MEISTER_LEVEL = 12;
+    // 272 0x140d92740: the craft window refuses at 500 fatigue a day, 600 on Heroic worlds
+    public static final int MAKING_FATIGUE_DAILY_CAP = 500;
+    public static final int MAKING_FATIGUE_DAILY_CAP_HEROIC = 600;
 
     // used for char specific Xenon pod cooldown.
     public static final int XENON_POD_FOR_COOLDOWN = 899999999;

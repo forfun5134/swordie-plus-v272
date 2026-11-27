@@ -17,6 +17,7 @@ import net.swordie.ms.loaders.containerclasses.FieldInfo;
 import net.swordie.ms.loaders.containerclasses.monsterdefense.MonsterDefenseInfo;
 import net.swordie.ms.loaders.containerclasses.monsterdefense.MonsterDefenseMobGenInfo;
 import net.swordie.ms.loaders.containerclasses.monsterdefense.MonsterDefenseWaveInfo;
+import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.*;
@@ -28,6 +29,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.io.*;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -43,6 +45,10 @@ public class FieldData {
     private static volatile Map<Integer, Integer> fieldOffsets;
     private static List<Integer> worldMapFields = new ArrayList<>();
     private static final Logger log = LogManager.getLogger(FieldData.class);
+    private static final Set<Integer> MISSING_FIELDS_LOGGED = ConcurrentHashMap.newKeySet();
+    private static final StackWalker CALLER_WALKER = StackWalker.getInstance();
+    private static final Set<String> LOADER_CLASSES = Set.of(FieldData.class.getName(), "net.swordie.ms.world.Channel");
+    private static final int CALLER_FRAMES_SHOWN = 3;
     private static final int COPIES_PER_BASE = 10;
     private static final Supplier<Set<Integer>> COPY_BASES =
             DataTable.cached("field-copies", t -> t.rows().stream().map(r -> r.i("map")).collect(Collectors.toSet()));
@@ -905,7 +911,11 @@ public class FieldData {
 
         FieldInfo field = getFieldInfoById(id);
         if (field == null) {
-            log.error("Could not find field " + id);
+            if (MISSING_FIELDS_LOGGED.add(id)) {
+                log.error("Could not find field " + id + " (asked by " + askedBy() + ")");
+            } else {
+                log.debug("Could not find field " + id);
+            }
             return null;
         }
 
@@ -913,6 +923,17 @@ public class FieldData {
     }
 
 
+
+    /** The script running on this thread, else the first frames outside the field loaders. */
+    static String askedBy() {
+        String script = ScriptManagerImpl.runningScriptFile();
+        String frames = CALLER_WALKER.walk(s -> s
+                .filter(f -> !LOADER_CLASSES.contains(f.getClassName()))
+                .limit(CALLER_FRAMES_SHOWN)
+                .map(StackWalker.StackFrame::toString)
+                .collect(Collectors.joining(" < ")));
+        return script == null ? frames : "script " + script + ", " + frames;
+    }
 
     public static void clear() {
         getFields().clear();

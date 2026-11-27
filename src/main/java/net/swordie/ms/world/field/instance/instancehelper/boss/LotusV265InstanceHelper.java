@@ -50,6 +50,8 @@ public class LotusV265InstanceHelper extends StagedBossHelper {
     // phase 3 (GMS): starts in maximum alert (2) with the second gauge at 0; full = safe mode (3, "System
     // overheated"), which drains back to 0 and maximum alert again. The purge routines run in maximum alert only.
     private static final int MODE_MAX_ALERT = 2, MODE_SAFE = 3;
+    private static final int TRACKING_LASER = 0;
+    private static final String[] LASER_ON_LOTUS = {"z2", "x2", "y2"};
     // fields whose gauge is in alert mode
     private static final Set<Field> alertFields = ConcurrentHashMap.newKeySet();
 
@@ -185,7 +187,7 @@ public class LotusV265InstanceHelper extends StagedBossHelper {
         }
     }
 
-    private void gaugeTick(Field field, int phase) {
+    void gaugeTick(Field field, int phase) {
         PatternHotfixHandler.AlertGauge g = PatternHotfixHandler.alertGauge(1000 + 2 * phase, mode());
         if (g == null) {
             return;
@@ -243,7 +245,7 @@ public class LotusV265InstanceHelper extends StagedBossHelper {
 
     private void thirdPhaseTick(Field field, PatternHotfixHandler.AlertGauge g, long now) {
         if (alertMode == MODE_MAX_ALERT) {
-            // GMS: in maximum alert the gauge only rises from the pattern hits the clients report (In 1777)
+            // GMS: in maximum alert the gauge only moves from the pattern hits the clients report (In 1777, In 669)
             nextGaugeAt = now + Math.max(250, g.tick());
         } else {
             // safe mode drains by the phase's decrease every tick (1004: 25 / 30 / 40)
@@ -259,39 +261,50 @@ public class LotusV265InstanceHelper extends StagedBossHelper {
         }
     }
 
+    /** In 1777 type 4: a client reports a phase pattern's hit on Lotus (key, and the hit's index). */
+    public void onPatternHit(int key, int index) {
+        onGaugeHit(key, index, false);
+    }
+
+    /** In 669: a phase pattern hit a player (key, and the attack's index). */
+    public void onPlayerHit(int key, int index) {
+        onGaugeHit(key, index, true);
+    }
+
     /**
-     * In 1777 type 4 (GMS): a client reports a phase pattern's hit (key = category * 100000 + difficulty * 1000
-     * + pattern, and a byte). Phases 1-2 (1001/1003): pattern 0 takes 70 (byte 1) or 200 (byte 0), pattern 1 takes 30;
-     * phase 3 (1005): pattern 0 adds 60 per byte (200 for byte 0), pattern 1 adds 40, pattern 2 adds 60.
+     * How a gauge pattern's hit moves the gauge, from its SkillData (the sign is the phase's: phases 1-2 rise on a
+     * player and fall on Lotus, phase 3 the other way round). Tracking lasers (pattern 0): index 0 = z on a player,
+     * z2 on Lotus; on Lotus index 1 = x2, 2 = y2. The others (arms, missiles): x on a player, y on Lotus, index 1 from
+     * subSkillData 0 (Extreme's large arm).
      */
-    public synchronized void onPatternHit(int key, int flag) {
+    static int gaugeDelta(PatternHotfixHandler.PatternInfo p, int index, boolean onPlayer) {
+        if (p.id() % 1000 == TRACKING_LASER) {
+            if (onPlayer) {
+                return index == 0 ? p.skill("z") : 0;
+            }
+            return index >= 0 && index < LASER_ON_LOTUS.length ? p.skill(LASER_ON_LOTUS[index]) : 0;
+        }
+        String key = onPlayer ? "x" : "y";
+        return index == 0 ? p.skill(key) : index == 1 ? p.subSkill(0, key) : 0;
+    }
+
+    private synchronized void onGaugeHit(int key, int index, boolean onPlayer) {
         int phase = gaugeFor;
         Field field = gaugeField;
         if (field == null || phase < 0 || key / 100000 != 1001 + 2 * phase) {
             return;
         }
         PatternHotfixHandler.AlertGauge g = PatternHotfixHandler.alertGauge(1000 + 2 * phase, mode());
-        if (g == null) {
+        PatternHotfixHandler.PatternInfo p = PatternHotfixHandler.pattern(key);
+        if (g == null || p == null || alertMode != (phase == SECOND_GAUGE_PHASE ? MODE_MAX_ALERT : MODE_OFF)) {
             return;
         }
-        int pattern = key % 1000;
-        int delta;
-        if (phase == SECOND_GAUGE_PHASE) {
-            if (alertMode != MODE_MAX_ALERT) {
-                return;
-            }
-            delta = pattern == 0 ? (flag == 0 ? 200 : 60 * flag) : pattern == 1 ? 40 : pattern == 2 ? 60 : 0;
-        } else {
-            if (alertMode != MODE_OFF) {
-                return;
-            }
-            delta = pattern == 0 ? (flag == 1 ? -70 : -200) : pattern == 1 ? -30 : 0;
-        }
-        if (delta == 0) {
+        int next = Math.max(g.min(), Math.min(g.max(), gauge + gaugeDelta(p, index, onPlayer)));
+        if (next == gauge) {
             return;
         }
-        gauge = Math.max(g.min(), Math.min(g.max(), gauge + delta));
-        field.broadcastPacket(gaugePacket(phase, gauge, key));
+        gauge = next;
+        field.broadcastPacket(gaugePacket(phase, gauge, key, onPlayer));
         if (phase == SECOND_GAUGE_PHASE && gauge >= g.max()) {
             alertMode = MODE_SAFE;
             alertFields.remove(field);
@@ -347,13 +360,13 @@ public class LotusV265InstanceHelper extends StagedBossHelper {
      * damage source.
      */
     private OutPacket gaugePacket(int phase, int value) {
-        return gaugePacket(phase, value, 0);
+        return gaugePacket(phase, value, 0, false);
     }
 
     /** reason: the pattern key that changed it (GMS), or 0 for the timed rise. */
-    private OutPacket gaugePacket(int phase, int value, int reason) {
+    private OutPacket gaugePacket(int phase, int value, int reason, boolean onPlayer) {
         // GMS sends the fill itself in both gauges
-        return LotusFieldPacket.setGauge(phase == SECOND_GAUGE_PHASE, value, reason);
+        return LotusFieldPacket.setGauge(phase == SECOND_GAUGE_PHASE, value, reason, onPlayer);
     }
 
     private static OutPacket modePacket(int mode) {

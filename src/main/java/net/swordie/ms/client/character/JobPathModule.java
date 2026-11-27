@@ -436,16 +436,6 @@ public class JobPathModule {
                 || (JobConstants.isBeginnerJob(chr.getJob()) && RebirthModule.isReborn(chr));
     }
 
-    /**
-     * For the class job handlers that advance their characters themselves on level up (Kain, Shade, Evan, ...): they
-     * should only do so if this module doesn't.
-     */
-    public static boolean classHandlesAdvancement(Char chr) {
-        // with job_advancement_by_quest_only, characters without a path advance through their class's quests instead
-        return !isManaged(chr)
-                && !ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.JOB_ADVANCEMENT_BY_QUEST_ONLY);
-    }
-
     // ------------------------------------------------------------------------------------------------- choosing
 
     /**
@@ -894,7 +884,7 @@ public class JobPathModule {
             ErelLight.giveAdvancementExtras(chr, job);
         } else if (JobConstants.isAngelicBuster(job) && JobConstants.getAdvancementTier(job) > 1) { // the tier's Soul Ring
             AngelicBuster.giveTierSoulRing(chr, JobConstants.getAdvancementTier(job));
-        } else if (JobConstants.isDemon(job) && JobConstants.getAdvancementTier(job) > 1) { // Demon Slayer and Demon Avenger: the tier's Force Shield
+        } else if ((JobConstants.isDemon(job) || JobConstants.isXenon(job)) && JobConstants.getAdvancementTier(job) > 1) { // the tier's Force Shield or Controller
             int shield = JobAdvanceGearModule.getPieceForTier(chr, JobConstants.getAdvancementTier(job));
             if (shield != 0) {
                 chr.giveNewSecondary(shield);

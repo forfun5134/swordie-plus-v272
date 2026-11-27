@@ -131,10 +131,16 @@ public class IlliumCrystalAttunementTest {
     }
 
     @Test
-    public void spiritPickFormsASpiritAtTheCrystal() {
+    public void spiritPickIsKeptButFormsNoSpirit() {
         JobSkillHandler.handleCrystalAttunementSelectRequest(chr, pick("4CD6D717"));
         Assert.assertEquals("400021068", record.getProperty("400021150"));
         Assert.assertFalse(illium.isEssenceAttunement());
+        verify(field, never()).spawnSummon(any(Summon.class));
+    }
+
+    @Test
+    public void theSpiritCastFormsASpiritAtTheCrystal() {
+        illium.spawnCrystallineSpirit(30);
         ArgumentCaptor<Summon> spawned = ArgumentCaptor.forClass(Summon.class);
         verify(field).spawnSummon(spawned.capture());
         Assert.assertEquals(Illium.CRYSTALLINE_SPIRIT, spawned.getValue().getSkillID());
@@ -144,7 +150,7 @@ public class IlliumCrystalAttunementTest {
     @Test
     public void noSpiritWhileWingsOfGloryIsOn() {
         when(tsm.hasStat(WingsOfGlory)).thenReturn(true);
-        JobSkillHandler.handleCrystalAttunementSelectRequest(chr, pick("4CD6D717"));
+        illium.spawnCrystallineSpirit(30);
         verify(field, never()).spawnSummon(any(Summon.class));
     }
 
@@ -152,7 +158,7 @@ public class IlliumCrystalAttunementTest {
     public void aThirdSpiritTakesTheOldestsPlace() {
         Summon oldest = summon(SPIRIT_OID, Illium.CRYSTALLINE_SPIRIT);
         summon(SPIRIT_OID + 1, Illium.CRYSTALLINE_SPIRIT);
-        JobSkillHandler.handleCrystalAttunementSelectRequest(chr, pick("4CD6D717"));
+        illium.spawnCrystallineSpirit(30);
         verify(field).removeSummon(oldest);
         verify(field).spawnSummon(any(Summon.class));
     }

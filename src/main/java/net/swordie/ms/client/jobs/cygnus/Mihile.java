@@ -30,6 +30,10 @@ import net.swordie.ms.util.Rect;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -72,7 +76,7 @@ public class Mihile extends Job {
     public static final int HEXA_OFFENSIVE_DEFENSE = 51141016;
     public static final int HEXA_OFFENSIVE_DEFENSE_WAVE = 51141017;
     public static final int HEXA_SOUL_MAJESTY = 51141019;
-    private static final int SOUL_MAJESTY_WAVE_COOLDOWN_MS = 2000;
+    private static final int OFFENSIVE_DEFENSE_MARK_STACKS = 1;
     // no Skill.wz stat for these (Sword of Light's -30% accuracy is in its tooltip text only)
     private static final int SHIELD_OF_LIGHT_AURA_SEC = 2; // hardcode-ok
     private static final int SHIELD_OF_LIGHT_LAYERS = 3; // hardcode-ok
@@ -618,9 +622,9 @@ public class Mihile extends Job {
         super.handleAttack(c, attackInfo);
     }
 
-    // Offensive Defense: Royal Guard's counter marks enemies for time; a Radiant Soul hit on a marked enemy sends the
-    // light shockwave there (cooldown) and clears the mark
-    private final java.util.Map<Integer, Long> offensiveDefenseMarks = new java.util.HashMap<>();
+    // Offensive Defense: Royal Guard's counter (and Install Shield under Soul Majesty) marks enemies for time; a Radiant
+    // Soul hit on a marked enemy sends the light shockwave there (cooldown) and clears the mark
+    private final Map<Integer, Long> offensiveDefenseMarks = new LinkedHashMap<>();
 
     private static boolean isRoyalGuardCounter(int skillId) {
         return (skillId >= ROYAL_GUARD && skillId <= ROYAL_GUARD_6) || skillId == ROYAL_GUARD_7 || skillId == ROYAL_GUARD_8
@@ -633,6 +637,25 @@ public class Mihile extends Job {
                 || skillId == HEXA_RADIANT_CROSS_ASSAULT || skillId == CHARGING_LIGHT || skillId == HEXA_CHARGING_LIGHT;
     }
 
+    private int activeSoulMajesty() {
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        if (tsm.hasStatBySkillId(HEXA_SOUL_MAJESTY)) {
+            return HEXA_SOUL_MAJESTY;
+        }
+        return tsm.hasStatBySkillId(SOUL_MAJESTY) ? SOUL_MAJESTY : 0;
+    }
+
+    private boolean marksOffensiveDefense(AttackInfo attackInfo) {
+        if (isRoyalGuardCounter(attackInfo.skillId)) {
+            return true;
+        }
+        return (attackInfo.skillId == INSTALL_SHIELD || attackInfo.skillId == HEXA_INSTALL_SHIELD) && activeSoulMajesty() != 0;
+    }
+
+    private boolean isAlive(int mobId) {
+        return chr.getField().getLifeByObjectID(mobId) instanceof Mob mob && mob.getHp() > 0;
+    }
+
     private void offensiveDefense(AttackInfo attackInfo) {
         boolean hexa = chr.hasSkill(HEXA_OFFENSIVE_DEFENSE);
         int passive = hexa ? HEXA_OFFENSIVE_DEFENSE : OFFENSIVE_DEFENSE;
@@ -640,32 +663,43 @@ public class Mihile extends Job {
             return;
         }
         SkillInfo si = SkillData.getSkillInfoById(passive);
+        if (si == null) {
+            return;
+        }
         int slv = chr.getSkillLevel(passive);
-        long now = Util.getCurrentTimeLong();
-        offensiveDefenseMarks.values().removeIf(t -> t <= now);
-        if (isRoyalGuardCounter(attackInfo.skillId)) {
-            for (MobAttackInfo mai : attackInfo.mobAttackInfo) {
-                offensiveDefenseMarks.put(mai.mobId, now + si.getValue(time, slv) * 1000L);
-            }
-            return;
-        }
         int wave = hexa ? HEXA_OFFENSIVE_DEFENSE_WAVE : OFFENSIVE_DEFENSE_WAVE;
-        if (!isRadiantSoulSkill(attackInfo.skillId) || chr.hasSkillOnCooldown(wave)) {
-            return;
-        }
-        java.util.List<Integer> targets = new java.util.ArrayList<>();
-        for (MobAttackInfo mai : attackInfo.mobAttackInfo) {
-            if (offensiveDefenseMarks.remove(mai.mobId) != null) {
-                targets.add(mai.mobId);
+        long now = Util.getCurrentTimeLong();
+        int markCount = offensiveDefenseMarks.size();
+        offensiveDefenseMarks.entrySet().removeIf(e -> e.getValue() <= now || !isAlive(e.getKey()));
+        boolean marksChanged = markCount != offensiveDefenseMarks.size();
+        int markMs = si.getValue(time, slv) * 1000;
+        if (marksOffensiveDefense(attackInfo)) {
+            for (MobAttackInfo mai : attackInfo.mobAttackInfo) {
+                if (isAlive(mai.mobId)) {
+                    offensiveDefenseMarks.put(mai.mobId, now + markMs);
+                    marksChanged = true;
+                }
+            }
+        } else if (isRadiantSoulSkill(attackInfo.skillId) && !chr.hasSkillOnCooldown(wave)) {
+            List<Integer> targets = new ArrayList<>();
+            for (MobAttackInfo mai : attackInfo.mobAttackInfo) {
+                if (offensiveDefenseMarks.remove(mai.mobId) != null) {
+                    targets.add(mai.mobId);
+                }
+            }
+            if (!targets.isEmpty()) {
+                marksChanged = true;
+                int majesty = activeSoulMajesty();
+                chr.write(UserLocal.offensiveDefenseShockwave(wave, targets, majesty != 0));
+                chr.addSkillCoolTime(wave, majesty != 0
+                        ? SkillData.getSkillInfoById(majesty).getValue(v, Math.max(1, chr.getSkillLevel(majesty))) * 1000
+                        : Math.max(1, si.getValue(cooltime, slv)) * 1000);
             }
         }
-        if (!targets.isEmpty()) {
-            chr.write(UserLocal.userBonusAttackRequest(wave, targets));
-            // Soul Majesty: Light Shockwave every 2 s while it lasts
-            boolean majesty = chr.getTemporaryStatManager().hasStatBySkillId(SOUL_MAJESTY)
-                    || chr.getTemporaryStatManager().hasStatBySkillId(HEXA_SOUL_MAJESTY);
-            chr.addSkillCoolTime(wave, majesty ? SOUL_MAJESTY_WAVE_COOLDOWN_MS
-                    : Math.max(1, si.getValue(cooltime, slv)) * 1000);
+        if (marksChanged) {
+            Map<Integer, int[]> stacks = new LinkedHashMap<>();
+            offensiveDefenseMarks.forEach((oid, until) -> stacks.put(oid, new int[]{OFFENSIVE_DEFENSE_MARK_STACKS, (int) Math.max(0, until - now)}));
+            chr.write(UserLocal.setMonsterDebuffMark(passive, wave, OFFENSIVE_DEFENSE_MARK_STACKS, markMs, stacks));
         }
     }
 
@@ -940,21 +974,5 @@ public class Mihile extends Job {
         EventManager.stopTimer(selfRecoveryTimer);
         startSelfRecovery();
         super.updateTimerSkill();
-    }
-
-    @Override
-    public void handleLevelUp() {
-        super.handleLevelUp();
-        if (!net.swordie.ms.client.character.JobPathModule.classHandlesAdvancement(chr)) {
-            return; // job path chosen with @job, or a reborn character: JobPathModule advances it
-        }
-        short level = chr.getLevel();
-        if (level == 30) {
-            chr.advanceJob(JobConstants.JobEnum.MIHILE_2.getJobId()); // + its advancement SP (once, also if a quest did it)
-        } else if (level == 60) {
-            chr.advanceJob(JobConstants.JobEnum.MIHILE_3.getJobId()); // + its advancement SP (once, also if a quest did it)
-        } else if (level == 100) {
-            chr.advanceJob(JobConstants.JobEnum.MIHILE_4.getJobId()); // + its advancement SP (once, also if a quest did it)
-        }
     }
 }

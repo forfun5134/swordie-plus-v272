@@ -1,7 +1,7 @@
 {
   "version": "GMS v271",
   "client_sha256": "1526ba144a2ee1dcb104a6ea6a228cb8151eb1baee592a56479a7540cceddfbb",
-  "evidence_kind": "native-static-trace-not-live-capture",
+  "evidence_kind": "native-static-trace",
   "boss_claim": {
     "opcode": 1153,
     "sender": "14180BE5B",

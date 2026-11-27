@@ -14,8 +14,8 @@ import java.time.LocalDateTime;
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 
 /**
- * GLOBAL_MESO_MARKET_RESULT (877) in the order the 272 client's handler 0x14242e8f0 reads it; no GMS sample of this
- * window exists, so the layout is the client's.
+ * GLOBAL_MESO_MARKET_RESULT (877) in the order the 272 client's handler 0x14242e8f0 reads it; the
+ * layout is the client's.
  */
 public class MesoMarketPacketTest {
     private static final int OPCODE_BYTES = 2, INT = 4;

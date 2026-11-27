@@ -28,7 +28,7 @@ public class Inventory {
     private static final ItemDao itemDao = (ItemDao) SworDaoFactory.getByClass(Item.class);
 
     public static final int MAX_SLOTS = 128;
-    /** A new character's tab size with max_slots off: 48, as every new character on GMS 271.5 and 272 */
+    /** A new character's tab size with no extra inventory slots: 48, as on GMS 271.5 and 272 */
     public static final int START_SLOTS = 48;
 
     private Char chr;
@@ -53,9 +53,15 @@ public class Inventory {
         this.slots = slots;
     }
 
+    /** A copy with its own copies of the items, at the same slots and with the same ids. */
     public Inventory deepCopy() {
         Inventory inventory = new Inventory(getType(), getSlots());
-        inventory.setItems(new CopyOnWriteArrayList<>(getItems()));
+        for (Item item : getItems()) {
+            Item itemCopy = item.deepCopy();
+            itemCopy.setBagItemIndex(item.getBagItemIndex());
+            itemCopy.setId(item.getId());
+            inventory.getItems().add(itemCopy);
+        }
         return inventory;
     }
 
@@ -83,14 +89,29 @@ public class Inventory {
         this.slots = slots;
     }
 
+    /** Adds the item at its bag index, or at the first open slot when it has none (0). */
+    public void addItem(Item item) {
+        add(item, false);
+    }
+
+    /** Adds the item at the first open slot of the tab, picked under the same lock as the add. */
+    public void addItemToFirstOpenSlot(Item item) {
+        add(item, true);
+    }
+
     // addItem/removeItem/sortItemsByIndex are synchronized: boss auto-loot adds items to other players' inventories
     // from the killer's thread while their own packets change them (two items could get the same free slot)
-    public void addItem(Item item) {
+    private void add(Item item, boolean firstOpenSlot) {
         boolean mutationLocked = CharacterMutation.lock(CharacterMutation.guards(chr));
         try {
 
-            if (getItemsNotInBag().size() < getSlots()) {
-                if (item.getBagIndex() == 0 && getType() != InvType.EQUIPPED) {
+            synchronized (this) {
+                // an item headed into an opened bag takes no tab slot
+                if ((firstOpenSlot || item.isNotInBag()) && getItemsNotInBag().size() >= getSlots()) {
+                    throw new IllegalStateException("Cannot add item " + item.getItemId() + " to a full "
+                            + getType() + " inventory.");
+                }
+                if (firstOpenSlot || (item.getBagIndex() == 0 && getType() != InvType.EQUIPPED)) {
                     item.setBagIndex(getFirstOpenSlot());
                 }
                 if (item.getId() == 0) {

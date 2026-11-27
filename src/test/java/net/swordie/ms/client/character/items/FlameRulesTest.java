@@ -62,7 +62,11 @@ public class FlameRulesTest {
         assertTrue(FlameRules.isFlameableException(1143471)); // Immortal Legacy, a medal
         assertTrue(FlameRules.isFlameableException(1202287)); // Ancient Slate Replica, a totem
         assertTrue(FlameRules.isFlameableException(1152155)); // Scarlet Shoulder
-        assertTrue(FlameRules.isFlameableException(1113015)); // Secret Ring
+    }
+
+    @Test
+    public void secretRingIsNotAnException() {
+        assertFalse(FlameRules.isFlameableException(1113015));
     }
 
     @Test

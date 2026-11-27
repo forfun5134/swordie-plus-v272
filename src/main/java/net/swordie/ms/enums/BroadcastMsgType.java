@@ -28,7 +28,8 @@ public enum BroadcastMsgType {
     Yellow(21), // Holds item info
     Yellow_2(22),
     MegaphoneNoMessage(23),
-    BalloonMessage(24); // TODO   Contains PackedCharLook
+    BalloonMessage(24), // TODO   Contains PackedCharLook
+    GachaponWinner(34); // 272 0x145ffdcf0: channel, box item id, source name, then the item
 
     private byte val;
 

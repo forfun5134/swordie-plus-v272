@@ -33,6 +33,7 @@ import net.swordie.ms.world.WorldType;
 import net.swordie.ms.world.shop.NpcShopDlg;
 import net.swordie.ms.world.shop.NpcShopItem;
 import net.swordie.ms.world.shop.RechargePrices;
+import net.swordie.ms.world.shop.ShopPurchases;
 import net.swordie.ms.world.shop.result.ShopResult;
 import net.swordie.ms.world.shop.result.ShopResultType;
 import org.apache.logging.log4j.LogManager;
@@ -402,6 +403,15 @@ public class ShopModule {
             return;
         }
 
+        long bought = Math.max(0, ShopPurchases.bought(chr.getId(), nsd.getShopID(), nsi));
+        int stock = nsi.stockLeft(bought);
+        if (stock >= 0 && quantity > stock) {
+            log.warn(String.format("Shop %d buy of %d x%d with %d in stock (chr %d)", nsd.getShopID(), itemId,
+                    quantity, stock, chr.getId()));
+            chr.write(ShopDlg.shopResult(ShopResult.intMsg(ShopResultType.NotEnoughInStockMsg, itemId)));
+            return;
+        }
+
         // made before paying: a shop row for an item missing from the data is refused, not charged
         Item fresh = nsi.isBuyBack() ? null : ItemData.getItemDeepCopy(itemId);
         if (!nsi.isBuyBack() && fresh == null) {
@@ -486,6 +496,8 @@ public class ShopModule {
             net.swordie.ms.client.character.achievement.MapleAchievements.onShopBuy(chr, cost);
         }
 
+        ShopPurchases.record(chr.getId(), nsd.getShopID(), nsi, quantity);
+
         Item item;
         int buyBackIndex = chr.getBuyBack().indexOf(nsi);
         if (nsi.isBuyBack()) {
@@ -507,7 +519,7 @@ public class ShopModule {
             chr.write(ShopDlg.shopResult(ShopResult.buyBack(buyBackIndex)));
         } else {
             // GMS answers a purchase with the Buy result; the full refresh makes the client jump to the buyback tab
-            chr.write(ShopDlg.shopResult(ShopResult.buy(itemId, nsi.stockAfterBuy(quantity))));
+            chr.write(ShopDlg.shopResult(ShopResult.buy(itemId, nsi.stockLeft(bought + quantity))));
         }
     }
 }

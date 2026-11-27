@@ -23,7 +23,7 @@ public final class MapleTour {
     private static boolean valid(Char chr){return RewardPointWallet.heroic(chr) && chr.getAccount()!=null && chr.getUserId()>0 && chr.getAccount().getWorldId()==chr.getWorld().getWorldId().getVal();}
     public static long quoteClear(int level,double rate){
         if(level<200 || level>300 || !Double.isFinite(rate) || rate<1 || rate>10000 || rate!=Math.rint(rate))throw new IllegalArgumentException("Unsupported Maple Tour reward inputs");
-        // Integer arithmetic, nearest half-up. Official v220 percentages + independently observed GMS amounts.
+        // Integer arithmetic, nearest half-up. Official v220 percentages + GMS amounts.
         long baseline=(27_234_075L*(700+4L*(Math.min(level,250)-200))+500)/1000;
         return Math.multiplyExact(baseline,(long)rate);
     }

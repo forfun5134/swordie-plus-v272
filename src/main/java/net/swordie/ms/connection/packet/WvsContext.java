@@ -47,7 +47,9 @@ import net.swordie.ms.handlers.header.InHeader;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.life.RandomPortal;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.AntiMacro;
+import net.swordie.ms.util.Util;
 import net.swordie.ms.util.FileTime;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.container.Tuple;
@@ -55,6 +57,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -73,7 +76,7 @@ public class WvsContext {
 
     private static final Logger log = LogManager.getRootLogger();
 
-    /** The int GMS v272 sends with EXCL_REQUEST: -1 in every sample. */
+    /** The int GMS v272 sends with EXCL_REQUEST: -1. */
     private static final int EXCL_REQUEST_VALUE = -1;
 
     public static OutPacket exclRequest() {
@@ -444,12 +447,13 @@ public class WvsContext {
     private static OutPacket changeSkillRecordResult(Collection<Skill> skills, boolean exclRequestSent,
                                                      boolean showResult, byte statChangePoint) {
         OutPacket outPacket = new OutPacket(OutHeader.CHANGE_SKILL_RECORD_RESULT);
+        List<Skill> listed = skills.stream().filter(s -> !SkillData.isLeftOutOfSkillRecords(s.getSkillId())).toList();
 
         outPacket.encodeByte(exclRequestSent);
         outPacket.encodeByte(showResult);
         // v265 has no remove-link-skill byte here (reference server: byte, byte, short count, ...)
-        outPacket.encodeShort(skills.size());
-        for (Skill skill : skills) {
+        outPacket.encodeShort(listed.size());
+        for (Skill skill : listed) {
             outPacket.encodeInt(skill.getSkillId());
             outPacket.encodeInt(skill.getCurrentLevel());
             outPacket.encodeInt(skill.getMasterLevel());
@@ -951,18 +955,19 @@ public class WvsContext {
     private static final int SKIN_MESSAGE_LEAD = 1;
 
     /**
-     * A Sol Hecate skin worn or unlocked (272 0x1417063f0): 4 1, 4 mode, 4 skin id.
+     * A Sol Hecate skin worn or unlocked (272 0x1417063f0): 4 1, 4 mode, 4 family id. The client names the skin by
+     * looking the id up in the family list (Etc/SolHekateSkin.img skin/n/name), so it takes the family, not a skin id.
      *
      * @param mode {@link net.swordie.ms.client.character.SolHecateSkins#SHOW_EQUIPPED},
      *             {@link net.swordie.ms.client.character.SolHecateSkins#SHOW_ENABLED} or
-     *             {@link net.swordie.ms.client.character.SolHecateSkins#SHOW_ACTIVATED}
+     *             {@link net.swordie.ms.client.character.SolHecateSkins#SHOW_OBTAINED}
      */
-    public static OutPacket skinEquipMessage(int mode, int skinId) {
+    public static OutPacket skinEquipMessage(int mode, int familyId) {
         OutPacket outPacket = new OutPacket(OutHeader.SKIN_EQUIP_MESSAGE);
 
         outPacket.encodeInt(SKIN_MESSAGE_LEAD);
         outPacket.encodeInt(mode);
-        outPacket.encodeInt(skinId);
+        outPacket.encodeInt(familyId);
 
         return outPacket;
     }
@@ -1552,32 +1557,43 @@ public class WvsContext {
         return outPacket;
     }
 
+    private static final AtomicInteger ANTI_MACRO_TEST_ID = new AtomicInteger();
+
     public static OutPacket antiMacroResult(final byte[] image,
                                             AntiMacro.AntiMacroResultType notificationType,
                                             AntiMacro.AntiMacroType antiMacroType,
                                             int subType) {
+        return antiMacroResult(image, notificationType, antiMacroType.getVal(), subType, "",
+                ANTI_MACRO_TEST_ID.incrementAndGet(), Util.getRandom(Integer.MAX_VALUE - 1),
+                Util.getRandom(Integer.MAX_VALUE - 1));
+    }
+
+    /**
+     * The Lie Detector window (result 8, with the image) or a result line (pass, fail, ...), as on GMS: no signature
+     * blocks, then the secure buffer with the result, the test type, the sub type and a character name; the window adds
+     * the image and a second secure buffer with the test id. A result packet ends after the first secure buffer.
+     */
+    public static OutPacket antiMacroResult(byte[] image, AntiMacro.AntiMacroResultType notificationType,
+                                            int antiMacroType, int subType, String name,
+                                            int testId, int key, int testIdKey) {
         OutPacket outPacket = new OutPacket(OutHeader.ANTI_MACRO_RESULT);
+        outPacket.encodeByte(false); // non-zero: two 128-byte blocks the client checks before the rest
 
         var secureOutPacket = new OutPacket();
         secureOutPacket.encodeInt(notificationType.getVal());
-        secureOutPacket.encodeInt(antiMacroType.getVal());
-        secureOutPacket.encodeInt(subType); // nSubType
-        secureOutPacket.encodeString(""); // targetChr
-        outPacket.encodeEncryptedBuffer(secureOutPacket.getData());
+        secureOutPacket.encodeInt(antiMacroType);
+        secureOutPacket.encodeInt(subType);
+        secureOutPacket.encodeString(name);
+        outPacket.encodeSecureBuffer(key, secureOutPacket.getData());
 
         if (notificationType == AntiMacro.AntiMacroResultType.AntiMacroRes) {
-            outPacket.encodeByte(true); // false = transparent no timer, true = solid yes timer
+            outPacket.encodeByte(false); // 0 as on GMS
             outPacket.encodeInt(image.length);
             outPacket.encodeArr(image);
-        } else {
-            outPacket.encodeString("");
+            var idOutPacket = new OutPacket();
+            idOutPacket.encodeInt(testId);
+            outPacket.encodeSecureBuffer(testIdKey, idOutPacket.getData());
         }
-
-        // the client reads three more ints (a short packet crashed it)
-        outPacket.encodeInt(0); // unknown, GMS sends 0
-        outPacket.encodeInt(0); // unknown, GMS sends 0
-        outPacket.encodeInt(0); // unknown, GMS sends 0
-
         return outPacket;
     }
 
@@ -2101,7 +2117,12 @@ public class WvsContext {
                         outPacket.encodeString(""); // unknown
                     }
                 } else if (tab.equals(BlackListTabType.Guild)) {
-                    // TODO  Packet Structure
+                    // 272 0x141399770: id before name, unlike the add and remove replies
+                    outPacket.encodeShort(entries.size());
+                    for (var e : entries) {
+                        outPacket.encodeInt(e.getGuildId());
+                        outPacket.encodeString(e.getTargetName());
+                    }
                 }
                 break;
             case FailedRequest: // Failed to make the request. Please try again later.

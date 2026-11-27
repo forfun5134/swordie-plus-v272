@@ -61,8 +61,8 @@ public class InventoryHandler {
 
 
     /**
-     * Client 0x145f20c90: 4 tick, 1 inventory, 2 from, 2 to, 4 quantity, 8 bytes of the client's drag state (0 in every
-     * GMS move), then the item id the client has at from and the one it has at to (0 when that slot is empty).
+     * Client 0x145f20c90: 4 tick, 1 inventory, 2 from, 2 to, 4 quantity, 8 bytes of the client's drag state (0 on
+     * GMS), then the item id the client has at from and the one it has at to (0 when that slot is empty).
      */
     @Handler(op = InHeader.USER_CHANGE_SLOT_POSITION_REQUEST)
     public static void handleUserChangeSlotPositionRequest(Client c, InPacket inPacket) {
@@ -278,7 +278,7 @@ public class InventoryHandler {
     }
 
     /**
-     * Whether a moved equip is sent again before the move: when the move changed it, and (GMS v272, 334 of 334 such
+     * Whether a moved equip is sent again before the move: when the move changed it, and (GMS v272, such
      * moves) whenever a non-cash equip goes onto or off a preset slot, as its Preset 1 bit 20 flips there.
      */
     private static boolean resent(Char chr, Item item, String before, short from, short to) {
@@ -334,9 +334,6 @@ public class InventoryHandler {
 
         boolean worn = page == -1;
         if (worn && share) {
-            BodyPart cashBodyPart = BodyPart.getByVal(Math.abs(bodyPartVal) + 100);
-            Equip alphaEquip = cashBodyPart == null ? null
-                    : (Equip) chr.getEquippedInventory().getItemBySlot(cashBodyPart.getVal()); // Alpha
             Equip betaEquip = (Equip) chr.getEquippedInventory().getItemBySlot(betaCashBodyPart.getVal()); // Beta
             if (betaEquip != null && chr.getDecInventory().isFull()) {
                 chr.chatMessage("You do not have enough space.");
@@ -351,9 +348,6 @@ public class InventoryHandler {
                         0, betaEquip));
                 betaEquip.updateToChar(chr);
             }
-            if (alphaEquip != null) {
-                chr.equipAvatarLookLogic(alphaEquip, betaCashBodyPart.getVal());
-            }
         }
         Quest presets = chr.getQuestManager().getQuestById(QuestConstants.CASH_OUTFIT_PRESETS);
         int block = ZeroInfoCashLinkFlag.block(page,
@@ -363,6 +357,8 @@ public class InventoryHandler {
 
         chr.write(WvsContext.zeroInfo(zi, ZeroInfoFlag.ZeroLinkCashPart.getVal()));
         if (worn) {
+            // a linked part shows Alpha's cash item on Beta, an unlinked one her own
+            chr.refreshZeroBetaLook();
             chr.write(UserRemote.avatarModified(chr, AvatarModifiedMask.getAvatarLookVal(), (byte) 0));
         }
     }
@@ -770,6 +766,7 @@ public class InventoryHandler {
         // 3  RemoveFromBagItem First Slot
         var inventoryType = inPacket.decodeByte();
         InvType invType = InvType.getInvTypeByVal(inventoryType);
+        Inventory inv = invType == null ? null : chr.getInventoryByType(invType);
 
         var bagPos = -1;
         var invenPos = -1;
@@ -779,11 +776,15 @@ public class InventoryHandler {
         if (changeType != BagItemInventoryOperation.RemoveFromBagFirstPos) {
             invenPos = inPacket.decodeShort(); // invenPos
         }
+        if (changeType == null || inv == null) {
+            chr.dispose();
+            return;
+        }
 
         switch (changeType) {
             case AddToBag:
             case AddToBagFirstPos:
-                Item item = chr.getInventoryByType(getInvTypeByVal(inventoryType)).getItemBySlot(invenPos);
+                Item item = inv.getItemBySlot(invenPos);
                 if (item == null) {
                     break;
                 }
@@ -803,13 +804,13 @@ public class InventoryHandler {
                 break;
             case RemoveFromBag:
             case RemoveFromBagFirstPos:
-                item = chr.getInventoryByType(getInvTypeByVal(inventoryType)).getItemBySlot(bagPos);
+                item = inv.getItemBySlot(bagPos);
                 if (item == null) {
                     break;
                 }
 
                 if (changeType == BagItemInventoryOperation.RemoveFromBagFirstPos) {
-                    invenPos = chr.getInventoryByType(invType).getFirstOpenSlot();
+                    invenPos = inv.getFirstOpenSlot();
                 }
 
                 moveItemFromBagItem(chr, item, invType, bagPos, invenPos);
@@ -818,14 +819,23 @@ public class InventoryHandler {
         chr.dispose();
     }
 
-    private static void moveItemFromBagItem(Char chr, Item item, InvType invType, int bagPos, int invPos) {
-        int bagItemIndex = BagItemModule.getBagItemIndexByBagItemIdentifier(bagPos);
+    /** Whether the slot is one of the tab's own slots (1 to its size), where a bag item can go back to. */
+    private static boolean isTabSlot(Inventory inv, int pos) {
+        return pos >= 1 && pos <= inv.getSlots();
+    }
 
-        if (chr.getInventoryByType(invType).isFull()) {
+    private static void moveItemFromBagItem(Char chr, Item item, InvType invType, int bagPos, int invPos) {
+        Inventory inv = chr.getInventoryByType(invType);
+        Item bag = BagItemModule.bagAt(chr, invType, bagPos);
+        if (bag == null || !item.isInBag() || !isTabSlot(inv, invPos) || inv.isFull()) {
             return;
         }
+        int bagItemIndex = bag.getBagItemIndex();
 
-        Item toItem = chr.getInventoryByType(invType).getItemBySlot(invPos);
+        Item toItem = inv.getItemBySlot(invPos);
+        if (toItem != null && ItemConstants.isBagItem(toItem.getItemId())) {
+            return;
+        }
         if (toItem != null) {
             toItem.setBagItemIndex(bagItemIndex);
             toItem.setBagIndex(bagPos);
@@ -838,17 +848,21 @@ public class InventoryHandler {
 
     /** @return whether the item moved: its inventory operation then answers the request on its own, as on GMS */
     private static boolean moveItemToBagItem(Char chr, Item item, InvType invType, int bagPos, int invPos) {
-        int bagItemIndex = BagItemModule.getBagItemIndexByBagItemIdentifier(bagPos);
-        Item bagItemOwner = BagItemModule.getBagItemOwnerByBagItemIndex(chr, invType, bagItemIndex);
+        Inventory inv = chr.getInventoryByType(invType);
+        if (!item.isNotInBag() || !isTabSlot(inv, invPos) || ItemConstants.isBagItem(item.getItemId())) {
+            return false;
+        }
+        Item bagItemOwner = BagItemModule.bagAt(chr, invType, bagPos);
         if (bagItemOwner == null) {
             return false;
         }
+        int bagItemIndex = bagItemOwner.getBagItemIndex();
 
         if (BagItemModule.isBagItemFull(chr, bagItemOwner)) {
             return false;
         }
 
-        Item toItem = chr.getInventoryByType(invType).getItemBySlot(bagPos);
+        Item toItem = inv.getItemBySlot(bagPos);
         if (toItem != null) {
             toItem.setBagItemIndex(-1);
             toItem.setBagIndex(invPos);
@@ -872,31 +886,28 @@ public class InventoryHandler {
         chr.dispose();
     }
 
+    /** Moves a bag item to another bag slot, swapping with the item there; refused unless both slots are in the character's bags. */
     public static void moveItemInBag(Char chr, int fromBagPos, int toBagPos, InvType it) {
+        Item fromBag = BagItemModule.bagAt(chr, it, fromBagPos);
+        Item toBag = BagItemModule.bagAt(chr, it, toBagPos);
+        if (fromBag == null || toBag == null) {
+            return;
+        }
         Item fromItem = chr.getInventoryByType(it).getItemBySlot(fromBagPos);
-        int fromBagItemIndex = BagItemModule.getBagItemIndexByBagItemIdentifier(fromBagPos);
-        if (fromItem == null) {
-            chr.dispose();
+        if (fromItem == null || !fromItem.isInBag()) {
+            return;
+        }
+        Item toItem = chr.getInventoryByType(it).getItemBySlot(toBagPos);
+        if (toItem == null && toBag != fromBag && BagItemModule.isBagItemFull(chr, toBag)) {
             return;
         }
 
-        List<ItemOperation> ios = new ArrayList<>();
-        Item toItem = chr.getInventoryByType(it).getItemBySlot(toBagPos);
-        int toBagItemIndex = BagItemModule.getBagItemIndexByBagItemIdentifier(toBagPos);
-
-        // Move FromItem to ToBagPos
-        ItemOperation io = new ItemOperation();
-        io.type = BagToBag;
-        io.pos = (short) fromBagPos;
-        io.newPos = (short) toBagPos;
-        io.item = fromItem;
-        ios.add(io);
         fromItem.setBagIndex(toBagPos);
-        fromItem.setBagItemIndex(toBagItemIndex);
+        fromItem.setBagItemIndex(toBag.getBagItemIndex());
 
         if (toItem != null) {
             toItem.setBagIndex(fromBagPos);
-            toItem.setBagItemIndex(fromBagItemIndex);
+            toItem.setBagItemIndex(fromBag.getBagItemIndex());
         }
 
         chr.write(WvsContext.inventoryOperation(true, false, BagToBag, (short) fromBagPos, (short) toBagPos, 0, fromItem));

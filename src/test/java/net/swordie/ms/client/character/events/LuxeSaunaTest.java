@@ -318,7 +318,7 @@ public class LuxeSaunaTest {
                 LuxeSauna.chargedText(chr(250, "2520", "6"), 30));
     }
 
-    /** GMS sent 353 chars for the question and 136 for the Say: every break is \r\n, a bare \n cut the client. */
+    /** GMS sends a long question and Say: every break is \r\n, a bare \n cut the client. */
     @Test
     public void theCouponTextsUseCrLfAsOnGms() {
         String question = LuxeSauna.couponQuestion(2638457, 1);

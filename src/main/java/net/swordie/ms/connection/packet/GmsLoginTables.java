@@ -16,10 +16,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/** Server-wide tables GMS sends with every login, sent as GMS sends them (resources/data/gms-login-tables.tsv). */
+/** Server-wide tables GMS sends at login, sent as GMS sends them (resources/data/login-tables.tsv). */
 public final class GmsLoginTables {
     private static final Logger log = LogManager.getLogger(GmsLoginTables.class);
-    private static final Supplier<List<Table>> TABLES = DataTable.cached("gms-login-tables", GmsLoginTables::build);
+    private static final Supplier<List<Table>> TABLES = DataTable.cached("login-tables", GmsLoginTables::build);
 
     private record Table(OutHeader header, LoginContextPackets.Slot slot, byte[] body) {
     }
@@ -34,7 +34,7 @@ public final class GmsLoginTables {
                 tables.add(new Table(OutHeader.valueOf(row.str("name")),
                         LoginContextPackets.Slot.valueOf(row.str("slot")), Util.getByteArrayByString(row.str("hex"))));
             } catch (IllegalArgumentException e) {
-                log.error("gms-login-tables line {}: unknown name or slot {} / {}", row.line(), row.str("name"),
+                log.error("login-tables line {}: unknown name or slot {} / {}", row.line(), row.str("name"),
                         row.str("slot"));
             }
         }
@@ -59,7 +59,7 @@ public final class GmsLoginTables {
     }
 
     private static final Supplier<Map<String, ProbabilityTable>> PROBABILITY_TABLES =
-            DataTable.cached("gms-login-tables", data -> decodeProbabilityTables(build(data)));
+            DataTable.cached("login-tables", data -> decodeProbabilityTables(build(data)));
 
     /** @return GMS's PROBABILITY_TABLES (Out 298) by name, decoded in the client's order (0x1460b7830) */
     public static Map<String, ProbabilityTable> probabilityTables() {

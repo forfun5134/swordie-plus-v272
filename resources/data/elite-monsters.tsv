@@ -1,7 +1,7 @@
 # Elite monsters (EliteFieldModule): an elite has its monster's stats times these, by the monster's level band; its
-# grade (0-2, at random) only chooses its skills. GMS v272 and 271.5: 72 elites on GMS, every grade of a band with
-# the same multipliers (levels seen: 13-22, 40-59, 71, 110, 155-161, 207-278; the band edges between them are not
-# logged).
+# grade (0-2, at random) only chooses its skills. GMS v272 and 271.5: every grade of a band with
+# the same multipliers (confirmed levels: 13-22, 40-59, 71, 110, 155-161, 207-278; the band edges between them are
+# unconfirmed).
 min_level	hp	exp	attack
 0	15	10	1.0
 30	18	12	1.0

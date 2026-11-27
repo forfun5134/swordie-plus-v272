@@ -22,7 +22,7 @@ public class NpcShopItem {
     @Transient
     private Item item;
     private int itemID;
-    private int price;
+    private long price;
     private int tokenItemID;
     private int tokenPrice;
     private int pointQuestID;
@@ -67,8 +67,13 @@ public class NpcShopItem {
      * byte, four ints and 32-byte block are gone).
      */
     public void encode(OutPacket outPacket, int index) {
+        encode(outPacket, index, 0);
+    }
+
+    /** @param bought how many of this row the character already bought: the first int is the stock left to them */
+    public void encode(OutPacket outPacket, int index, long bought) {
         int limit = getBuyLimit() == 0 ? -1 : getBuyLimit(); // -1 = infinite
-        outPacket.encodeInt(limit);
+        outPacket.encodeInt(stockLeft(bought));
         outPacket.encodeInt(index);
         outPacket.encodeInt(getItemID());
         outPacket.encodeInt(getTabIndex());
@@ -153,7 +158,7 @@ public class NpcShopItem {
         this.itemID = itemID;
     }
 
-    public int getPrice() {
+    public long getPrice() {
         return price;
     }
 
@@ -161,7 +166,7 @@ public class NpcShopItem {
      * Sets the price of this item, in mesos. If both this and token price are set, the item will not be displayed.
      * @param price The price of this item
      */
-    public void setPrice(int price) {
+    public void setPrice(long price) {
         this.price = price;
     }
 
@@ -341,7 +346,12 @@ public class NpcShopItem {
 
     /** The stock the purchase answer reports: the listed stock less what was bought, -1 for a row listed without one. */
     public int stockAfterBuy(int quantity) {
-        return getBuyLimit() == 0 ? -1 : Math.max(0, getBuyLimit() - quantity);
+        return stockLeft(quantity);
+    }
+
+    /** The stock left to a character who bought this many of the row, -1 for a row listed without one. */
+    public int stockLeft(long bought) {
+        return getBuyLimit() <= 0 ? -1 : (int) Math.max(0, getBuyLimit() - bought);
     }
 
     /**

@@ -108,10 +108,12 @@ public class WorldAccountSettingsIntegrationTest {
     private static final int SWORD_ATTACK = 100;
     private static final int FACE = 20000;
     private static final int HAIR = 30000;
+    private static final int BERA_EXTRA_SLOTS = 16;
 
-    private static final Map<Feature, Object> BERA_SETTINGS = Map.of(BOSS_COOLDOWNS, false, MAX_SLOTS, true,
+    private static final Map<Feature, Object> BERA_SETTINGS = Map.of(BOSS_COOLDOWNS, false, EXTRA_INVENTORY_SLOTS, BERA_EXTRA_SLOTS,
+            EXTRA_STORAGE_SLOTS, BERA_EXTRA_SLOTS,
             BURNING, true, BURNING_FREE_HYPER, 3, BURNING_FREE_BEYOND, 2);
-    private static final Map<Feature, Object> KRONOS_SETTINGS = Map.of(BOSS_COOLDOWNS, true, MAX_SLOTS, false,
+    private static final Map<Feature, Object> KRONOS_SETTINGS = Map.of(BOSS_COOLDOWNS, true, EXTRA_INVENTORY_SLOTS, 0, EXTRA_STORAGE_SLOTS, 0,
             BURNING, true, BURNING_FREE_HYPER, 1, BURNING_FREE_BEYOND, 0,
             HEROIC_ARTIFACT_STARTING_POINTS, KRONOS_STARTING_POINTS);
 
@@ -221,16 +223,16 @@ public class WorldAccountSettingsIntegrationTest {
                 + KRONOS_CHARACTER));
     }
 
-    /** max_slots: on in Bera, off in Kronos (and off server-wide). */
+    /** Extra inventory and storage slots: 16 in Bera, official (0) in Kronos. */
     @Test
     public void newAccountsAndCharactersOpenTheirWorldsSlots() throws Exception {
         User user = user();
         Account beraAccount = new Account(user, BERA);
         Account kronosAccount = new Account(user, KRONOS);
-        assertEquals(GameConstants.MAX_TRUNK_SIZE, beraAccount.getTrunk().getSlotCount());
+        assertEquals(GameConstants.DEFAULT_TRUNK_SIZE + BERA_EXTRA_SLOTS, beraAccount.getTrunk().getSlotCount());
         assertEquals(GameConstants.DEFAULT_TRUNK_SIZE, kronosAccount.getTrunk().getSlotCount());
-        assertEquals(List.of(Inventory.MAX_SLOTS, Inventory.MAX_SLOTS, Inventory.MAX_SLOTS, Inventory.MAX_SLOTS),
-                slots(newCharacter(beraAccount)));
+        int beraTab = Inventory.START_SLOTS + BERA_EXTRA_SLOTS;
+        assertEquals(List.of(beraTab, beraTab, beraTab, beraTab), slots(newCharacter(beraAccount)));
         assertEquals(List.of(Inventory.START_SLOTS, Inventory.START_SLOTS, Inventory.START_SLOTS,
                 Inventory.START_SLOTS), slots(newCharacter(kronosAccount)));
     }

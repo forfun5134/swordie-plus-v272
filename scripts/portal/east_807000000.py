@@ -2,7 +2,7 @@
 # Destinations come from the game's map data (the portal's own target, the portal on the other side that
 # leads here, or the room's exit to its town).
 DEST = {
-    (807000000, 8): (807000011, 1),  # Zipangu / Momijigaoka -> 807000011 (reverse link)
+    (807000000, 13): (807000011, 1),  # Zipangu / Momijigaoka east01 -> 807000011 exit00 (reverse link)
 }
 
 dest = DEST.get((sm.getFieldID(), parentID))

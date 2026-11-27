@@ -76,7 +76,7 @@ public enum GuildRequestType {
 
     /**
      * v272 1: int n, n x int charId (the account's characters, e.g. 294, 298, 532), sent when the Attendance window
-     * opens. No GMS holds it (has every guild request GMS sent), so nothing is answered.
+     * opens. GMS doesn't answer it, so nothing is answered.
      */
     public static final int V272_CHARACTER_LIST = 1;
     /** v272 9 (0x1434e5a30): int guildId, then the accept list of type 7. */

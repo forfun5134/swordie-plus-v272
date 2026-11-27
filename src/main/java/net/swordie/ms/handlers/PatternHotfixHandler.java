@@ -37,6 +37,8 @@ public class PatternHotfixHandler {
     private static final int CHUNK = 0x10000;
     private static final int KEY_PER_CATEGORY = 100000;
     private static final int KEY_PER_DIFFICULTY = 1000;
+    /** A weather notice's duration when the data names none. */
+    private static final int NOTICE_DEFAULT_MS = 2500;
 
     private static File loadedFile;
     private static long loadedStamp;
@@ -60,16 +62,23 @@ public class PatternHotfixHandler {
      * what its start event's handlers do to other patterns (see {@link #startHandlers}), mobZone = SkillData/mobZone
      * (null without one), serverOrdered = Condition controlType 1 with enterSyncPattern 1 (GMS orders these, the
      * client never asks for them), ranges = SkillData/range/n as {lt x, lt y, rb x, rb y}, rush = SkillData/rush
-     * (null without one).
+     * (null without one), subSkills = SkillData/subSkillData/n's int values, message = SkillData/message (the chat
+     * line and weather notice GMS shows when the pattern starts; null without one).
      */
     public record PatternInfo(int id, int cooltimeMs, int startCooltimeMs, int priority, int actionCount,
                               int commandCount, List<String> actions, boolean tool, int skillX, int lifeTimeMs,
                               List<Summon> summons, Map<String, Integer> skill, int pointCount,
                               int summonRandomCount, List<CooldownChange> cooldownChanges,
                               int allMobsGlobalCooltimeMs, MobZone mobZone, boolean serverOrdered,
-                              List<int[]> ranges, Rush rush) {
+                              List<int[]> ranges, Rush rush, List<Map<String, Integer>> subSkills,
+                              GaugeMessage message) {
         public int skill(String key) {
             return skill.getOrDefault(key, 0);
+        }
+
+        /** An int value of SkillData/subSkillData/index, or 0. */
+        public int subSkill(int index, String key) {
+            return index >= 0 && index < subSkills.size() ? subSkills.get(index).getOrDefault(key, 0) : 0;
         }
 
         /** SkillData/range/index as {lt x, lt y, rb x, rb y}, or null. */
@@ -418,7 +427,7 @@ public class PatternHotfixHandler {
                                 mobZone(skill),
                                 cond != null && cond.intOf("controlType", 0) == 1
                                         && cond.intOf("enterSyncPattern", 0) != 0,
-                                ranges(skill), rush(skill)));
+                                ranges(skill), rush(skill), subSkills(skill), message(skill)));
                     }
                     if (!list.isEmpty()) {
                         index.put(category * 100 + difficulty, Collections.unmodifiableList(list));
@@ -433,6 +442,16 @@ public class PatternHotfixHandler {
     private static Rush rush(Node skill) {
         Node rush = skill == null ? null : skill.child("rush");
         return rush == null ? null : new Rush(rush.intOf("direction", 0), rush.intOf("distance", 0));
+    }
+
+    private static GaugeMessage message(Node skill) {
+        Node m = skill == null ? null : skill.child("message");
+        if (m == null) {
+            return null;
+        }
+        Node sys = m.child("systemMessage"), text = m.child("weatherEffectMessage");
+        return new GaugeMessage(sys == null ? null : sys.str, text == null ? null : text.str,
+                m.intOf("weatherEffectType", 0), m.intOf("weatherEffectDuration", NOTICE_DEFAULT_MS));
     }
 
     private static MobZone mobZone(Node skill) {
@@ -540,6 +559,18 @@ public class PatternHotfixHandler {
             }
         }
         return Collections.unmodifiableMap(out);
+    }
+
+    private static List<Map<String, Integer>> subSkills(Node skill) {
+        Node list = skill == null ? null : skill.child("subSkillData");
+        if (list == null) {
+            return Collections.emptyList();
+        }
+        List<Map<String, Integer>> out = new ArrayList<>();
+        for (Node s : list.children) {
+            out.add(ints(s));
+        }
+        return Collections.unmodifiableList(out);
     }
 
     private static List<int[]> ranges(Node skill) {

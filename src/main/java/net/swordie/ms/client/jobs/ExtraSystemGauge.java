@@ -32,7 +32,7 @@ public final class ExtraSystemGauge {
                 chr.nextExtraSystemSeq()));
     }
 
-    /** Every slot cleared and then type 48: GMS sends them on each field entry, the login included (393 on GMS v272). */
+    /** Every slot cleared and then type 48: GMS sends them on each field entry, the login included. */
     public static void sendCleared(Char chr) {
         clearAll(chr.getMsSinceGaugeChange()).forEach(message -> write(chr, message));
         chr.write(WvsContext.extraSystemGaugesCleared());

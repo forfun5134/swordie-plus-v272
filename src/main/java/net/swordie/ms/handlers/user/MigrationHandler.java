@@ -15,11 +15,13 @@ import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.client.character.ContentsGuideRewards;
 import net.swordie.ms.client.character.HeroicMonsterCollection;
 import net.swordie.ms.client.character.HeroicPassives;
+import net.swordie.ms.client.character.QuanahStorySkip;
 import net.swordie.ms.client.character.RewardPointWallet;
 import net.swordie.ms.client.character.TitleActivation;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
 import net.swordie.ms.client.character.challenger.NewRecruitMissions;
 import net.swordie.ms.client.character.familiar.FamiliarPolicy;
+import net.swordie.ms.client.jobs.Zero;
 import net.swordie.ms.client.jobs.nova.AngelicBuster;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.FieldConstants;
@@ -98,7 +100,7 @@ public class MigrationHandler {
     private static final Lock transferLock = new ReentrantLock();
     private static final long STATE_WAIT_TIMEOUT = 120000; // 2 minutes
     private static final String TOWN_PORTAL_SCRIPT = "pt_regionMove";
-    /** The scroll fever state GMS sends at every login. */
+    /** The scroll fever state GMS sends at login. */
     private static final int LOGIN_SCROLL_FEVER_STATE = 5;
     private static final int TOWN_PORTAL_NPC = 9010113;
 
@@ -244,6 +246,7 @@ public class MigrationHandler {
         }
         // these records must be in the CharacterData that SET_FIELD carries: the Cash Shop's CheckQuest and the
         // Beyond window's step checks read the quest list, and a record sent after SET_FIELD can be ignored
+        SurpriseMissionModule.forfeitLeftoverMissions(chr);
         BurningModule.prepareBeyondWindow(chr);
         ChallengerPass.prepare(chr);
         BurningGifts.prepareBeyond(chr);
@@ -400,7 +403,7 @@ public class MigrationHandler {
         for (LoginContextPackets.Slot slot : LoginContextPackets.channelSlots()) {
             LoginContextPackets.write(chr, slot);
         }
-        // as GMS, every login: the client otherwise keeps the event list of the character it showed before
+        // as GMS, at each login: the client otherwise keeps the event list of the character it showed before
         if (HeroicRules.type(chr).isHeroic()) {
             chr.write(EventListPacket.invalidate());
         }
@@ -492,7 +495,7 @@ public class MigrationHandler {
     }
 
 
-    /** What GMS sends right after SET_FIELD on every login (272): the clock, the taming mob record. */
+    /** What GMS sends right after SET_FIELD at login (272): the clock, the taming mob record. */
     private static void sendAfterSetField(Char chr) {
         chr.write(LoginPackets.authMessage());
         chr.write(LoginPackets.hourChanged(ResetClock.now())); // the client's clock zone
@@ -504,9 +507,12 @@ public class MigrationHandler {
         if (JobConstants.isAngelicBuster(chr.getJob())) {
             AngelicBuster.repairSoulRing(chr);
         }
+        if (JobConstants.isZero(chr.getJob())) {
+            Zero.repairDualCombat(chr);
+        }
     }
 
-    /** GMS sends these with the field data on every login; a character still to make its story choice also gets the mentoring record. */
+    /** GMS sends these with the field data at login; a character still to make its story choice also gets the mentoring record. */
     private static void sendFieldRecords(Char chr) {
         boolean choiceOpen = StorySkipModule.choiceOpen(chr);
         chr.write(LoginPackets.skillSequenceBuffs());
@@ -881,8 +887,10 @@ public class MigrationHandler {
             chr.dispose();
             return;
         }
-        // the map's MigrateLimit, and places a return to the same map id can't restore (instances)
-        if (field == null || field.getInfo() == null || !field.isChannelField() || chr.getInstance() != null
+        // the map's MigrateLimit, and places a return to the same map id can't restore (instances); GMS refuses every
+        // Quanah World request with reason 2, also in its towns (fieldLimit 0)
+        if (QuanahStorySkip.isQuanahWorld(chr)
+                || field == null || field.getInfo() == null || !field.isChannelField() || chr.getInstance() != null
                 || (field.getInfo().getFieldLimit() & FieldOption.MigrateLimit.getVal()) != 0) {
             chr.write(FieldPacket.transferChannelReqIgnored(FieldPacket.TRANSFER_IGNORED_CASH_SHOP));
             chr.dispose();
@@ -1017,6 +1025,23 @@ public class MigrationHandler {
     private static boolean hasTownPortal(Field field) {
         return field != null && (field.getLifeByTemplateId(TOWN_PORTAL_NPC) instanceof Npc
                 || field.getInfo().getPortals().stream().anyMatch(p -> TOWN_PORTAL_SCRIPT.equals(p.getScript())));
+    }
+
+    /** A Quick Move entry clicked in the town list: one int, the entry's code (272 0x144f216f0 sends nothing else). */
+    @Handler(op = InHeader.USER_QUICK_MOVE_SCRIPT)
+    public static void handleUserQuickMoveScript(Char chr, InPacket inPacket) {
+        if (inPacket.getUnreadAmount() != Integer.BYTES) {
+            chr.dispose();
+            return;
+        }
+        int code = inPacket.decodeInt();
+        QuickMoveInfo qmi = GameConstants.getQuickMoveInfos().stream()
+                .filter(info -> info.getV265Code() == code).findFirst().orElse(null);
+        if (qmi == null) {
+            chr.dispose();
+            return;
+        }
+        useQuickMove(chr, qmi);
     }
 
     @Handler(op = InHeader.MAKE_ENTER_FIELD_PACKET_FOR_QUICK_MOVE)

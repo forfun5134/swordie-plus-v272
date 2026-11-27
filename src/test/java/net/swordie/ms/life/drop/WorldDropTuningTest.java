@@ -37,7 +37,7 @@ public class WorldDropTuningTest {
     private static final int KRONOS = WorldId.Kronos.getVal();
     /** a Chaos Root Abyss boss: its runes and piece boxes have their own settings */
     private static final int ROOT_ABYSS_BOSS = 8900003;
-    private static final int GOLLUX_PENNY = 4310098;
+    private static final int GOLLUX_PENNY = 4310289;
     private static final int NODESTONE = 2435719;
     private static final int PIECE_BOX = 2434584;
     private static final int YGGDRASIL_RUNE = 4310064;
@@ -45,9 +45,9 @@ public class WorldDropTuningTest {
     private static final int ORDINARY_MOB = 100100;
     private static final int MOB_LEVEL = 150;
     private static final int SOUL_BOSS = 8800002;
-    private static final String SOUL_BOSS_NAME = "Zakum";
+    private static final String SOUL_BOSS_NAME = "Zzyzx";
     private static final int BEEFY_ZAKUM_SOUL = 2591010;
-    private static final String BEEFY_ZAKUM_SOUL_NAME = "Beefy Zakum Soul";
+    private static final String BEEFY_ZAKUM_SOUL_NAME = "Beefy Zzyzx Soul";
     private static final long CRYSTAL_BASE = 200_000;
     private static final int CASES = 200;
     private static final int THREADS = 8;
@@ -56,14 +56,14 @@ public class WorldDropTuningTest {
             Map.entry(Feature.SPELL_TRACE_DROP_CHANCE, 50), Map.entry(Feature.GOLLUX_PENNIES, 50),
             Map.entry(Feature.NODESTONE_DROPS, 3), Map.entry(Feature.PIECE_BOXES, 1),
             Map.entry(Feature.PIECE_BOX_CHANCE, 35), Map.entry(Feature.CRA_RUNES, 1),
-            Map.entry(Feature.CUBE_FLAME_DROPS, true), Map.entry(Feature.MOB_CUBE_FLAME_CHANCE, 2),
+            Map.entry(Feature.MOB_CUBE_FLAME_CHANCE, 2),
             Map.entry(Feature.CRYSTAL_TOP_PRICE, 0), Map.entry(Feature.HEROIC_CRYSTAL_MULTIPLIER, 5),
             Map.entry(Feature.BOSS_SOUL_CHANCE, 0), Map.entry(Feature.FIELD_BOSS_SOUL_CHANCE, 0));
     private static final Map<Feature, Object> KRONOS_SETTINGS = Map.ofEntries(
             Map.entry(Feature.SPELL_TRACE_DROP_CHANCE, 300), Map.entry(Feature.GOLLUX_PENNIES, 300),
             Map.entry(Feature.NODESTONE_DROPS, 50), Map.entry(Feature.PIECE_BOXES, 5),
             Map.entry(Feature.PIECE_BOX_CHANCE, 100), Map.entry(Feature.CRA_RUNES, 4),
-            Map.entry(Feature.CUBE_FLAME_DROPS, false), Map.entry(Feature.MOB_CUBE_FLAME_CHANCE, 2),
+            Map.entry(Feature.MOB_CUBE_FLAME_CHANCE, 0),
             Map.entry(Feature.CRYSTAL_TOP_PRICE, 500), Map.entry(Feature.HEROIC_CRYSTAL_MULTIPLIER, 7),
             Map.entry(Feature.BOSS_SOUL_CHANCE, 100), Map.entry(Feature.MAGNIFICENT_SOUL_CHANCE, 0));
 

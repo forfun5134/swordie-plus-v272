@@ -1,5 +1,6 @@
 package net.swordie.ms.connection.packet;
 
+import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.avatar.AvatarLook;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.MobAttackInfo;
@@ -237,11 +238,16 @@ public class Summoned {
     }
 
     public static OutPacket summonedCreated(Summon summon, EnterType enterType) {
+        return summonedCreated(summon, summon.getChr(), summon.getObjectId(), enterType);
+    }
+
+    /** The summon as the given owner has it under the given object id (an owner's !remote copy). */
+    public static OutPacket summonedCreated(Summon summon, Char owner, int objectId, EnterType enterType) {
         int skillId = summon.getSkillID();
         OutPacket outPacket = new OutPacket(OutHeader.SUMMONED_CREATED);
 
-        outPacket.encodeInt(summon.getChr().getId());
-        outPacket.encodeInt(summon.getObjectId());
+        outPacket.encodeInt(owner.getId());
+        outPacket.encodeInt(objectId);
 
         outPacket.encodeInt(summon.getSkillID());
         outPacket.encodeInt(summon.getCharLevel());
@@ -259,7 +265,7 @@ public class Summoned {
         outPacket.encodeByte(pick(head.fly(), summon.isFlyMob() ? 1 : 0));
         outPacket.encodeByte(summon.isBeforeFirstAttack());
         outPacket.encodeInt(pick(head.template(), Math.max(NO_TEMPLATE, summon.getTemplateId())));
-        outPacket.encodeInt(has(Rule.bulletOfOwner, skillId) ? summon.getChr().getBulletIDForAttack()
+        outPacket.encodeInt(has(Rule.bulletOfOwner, skillId) ? owner.getBulletIDForAttack()
                 : pick(head.bullet(), summon.getBulletID()));
         AvatarLook al = summon.getAvatarLook();
         outPacket.encodeByte(al != null);
@@ -361,10 +367,14 @@ public class Summoned {
     }
 
     public static OutPacket summonedRemoved(Summon summon, LeaveType leaveType) {
+        return summonedRemoved(summon.getChr().getId(), summon.getObjectId(), leaveType);
+    }
+
+    public static OutPacket summonedRemoved(int charId, int objectId, LeaveType leaveType) {
         OutPacket outPacket = new OutPacket(OutHeader.SUMMONED_REMOVED);
 
-        outPacket.encodeInt(summon.getChr().getId());
-        outPacket.encodeInt(summon.getObjectId());
+        outPacket.encodeInt(charId);
+        outPacket.encodeInt(objectId);
 
         outPacket.encodeByte(leaveType.getVal());
 
@@ -372,11 +382,21 @@ public class Summoned {
     }
 
     public static OutPacket summonedAttack(int charID, AttackInfo ai, boolean counter) {
+        return summonedAttack(charID, ai.summon.getObjectId(), ai.summon.getChr().getPosition(), ai, counter);
+    }
+
+    /** The attack as the given owner sees its summon under the given object id (an owner's !remote copy). */
+    public static OutPacket summonedAttack(Char owner, int objectId, AttackInfo ai, boolean counter) {
+        return summonedAttack(owner.getId(), objectId, owner.getPosition(), ai, counter);
+    }
+
+    private static OutPacket summonedAttack(int charID, int objectId, Position ownerPosition, AttackInfo ai,
+                                            boolean counter) {
         OutPacket outPacket = new OutPacket(OutHeader.SUMMONED_ATTACK);
         Summon summon = ai.summon;
 
         outPacket.encodeInt(charID);
-        outPacket.encodeInt(summon.getObjectId());
+        outPacket.encodeInt(objectId);
 
         outPacket.encodeInt(summon.getCharLevel());
         byte left = (byte) (ai.left ? 1 : 0);
@@ -401,7 +421,7 @@ public class Summoned {
         boolean otherSkill = attackSkill != 0 && attackSkill != summon.getSkillID();
         outPacket.encodeInt(otherSkill ? attackSkill : 0);
         outPacket.encodeByte(otherSkill);
-        outPacket.encodePosition(summon.getChr().getPosition());
+        outPacket.encodePosition(ownerPosition);
         outPacket.encodeByte(ai.skillId == CRYSTALLINE_ESSENCE);
         if (Lethe.isVassal(summon.getSkillID())) {
             outPacket.encodeByte(false);
@@ -497,7 +517,7 @@ public class Summoned {
         return outPacket;
     }
 
-    /** The byte after the skill of a type 4 effect: 0 in the GMS v272 sample. */
+    /** The byte after the skill of a type 4 effect: 0 on GMS v272. */
     private static final byte CRYSTAL_SKILL_EFFECT_FLAG = 0;
     /** SUMMONED_UPGRADE_STAGE type of a summon's own skill cooldown (272 0x1445e6620: 4 skill, 4 ms; type 5 reads only the skill) */
     public static final int SUMMON_SKILL_COOLTIME_STAGE = 6;

@@ -221,7 +221,7 @@ public class MakingSkillRecipe {
             chr.write(UserLocal.noticeMsg("You must be a Meister to craft this.", true));
             return false;
         }
-        if (chr.getStat(Stat.fatigue) >= 200) {
+        if (chr.getStat(Stat.fatigue) >= chr.getMakingFatigueCap()) {
             chr.write(UserLocal.noticeMsg("You are too fatigued.", true));
             return false;
         }

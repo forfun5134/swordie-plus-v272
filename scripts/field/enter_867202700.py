@@ -64,7 +64,7 @@ sm.lockInGameUI(False, True)
 sm.createQuestWithQRValue(16119, "")
 sm.createQuestWithQRValue(16150, "")
 
-# The Fembris fight. The recorded scene above stops here, but quest 64123 "Reversal" asks for one Fembris (and the
+# The Fembris fight. The scene above stops here, but quest 64123 "Reversal" asks for one Fembris (and the
 # map has no portals). Fembris replaces its scene NPC; clear_867202700.py continues the story once it's defeated.
 if sm.hasQuest(64123):
     sm.removeNpc(9400669)

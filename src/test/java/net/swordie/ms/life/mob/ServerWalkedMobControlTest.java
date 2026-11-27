@@ -23,7 +23,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
 
 /**
- * A mob the server walks with move orders gets no MOB_CHANGE_CONTROLLER: every mob with move orders on GMS v272
+ * A mob the server walks with move orders gets no MOB_CHANGE_CONTROLLER: a mob with move orders on GMS v272
  * (8881300/8881302/8881601/8881603/8881700/8881900, 8881151/8881152,
  * 8881101/8881102) comes with MOB_ENTER_FIELD only and the client never sends MOB_MOVE for it.
  */

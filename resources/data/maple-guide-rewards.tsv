@@ -1,5 +1,5 @@
 # Maple Guide level rewards (USER_GROWTH_HELPER_REQUEST type 4 + the row's index in Etc ContentsGuide.img/levelReward):
-# the row's qr_key level, its reward items, and what GMS v272 gave with them: counts and days until the item expires
+# the row's qr_key level, its reward items, and what GMS v272 gives with them: counts and days until the item expires
 # (0 = never), and.
 index	level	item	count	days	note
 0	30	2634282	1	7	Sprout Box

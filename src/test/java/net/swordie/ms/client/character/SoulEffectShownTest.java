@@ -12,7 +12,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** The soul effect byte other players get in USER_ENTER_FIELD: on until the quest's effect setting says off (GMS 149 of 151). */
+/** The soul effect byte other players get in USER_ENTER_FIELD: on until the quest's effect setting says off (as GMS). */
 public class SoulEffectShownTest {
 
     private static Char withQuest(Quest quest) {

@@ -7,6 +7,7 @@ import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstan
 import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.client.character.HyperBlinkTutorial;
 import net.swordie.ms.client.character.events.ItemBurningWindow;
+import net.swordie.ms.client.character.union.ChampionTrials;
 import net.swordie.ms.client.character.events.LuxeSauna;
 import net.swordie.ms.eventlist.WinterCountdown;
 import net.swordie.ms.client.character.challenger.ChallengerSeason;
@@ -256,7 +257,7 @@ public class UserHandler {
 
     @Handler(op = InHeader.USER_OPEN_QUICK_MOVE_REQUEST)
     public static void handleUserOpenQuickMoveRequest(Char chr, InPacket inPacket) {
-        // the short echoes the flag of the last SET_QUICK_MOVE_INFO. GMS v272 answers a single 00 every time (11 of 11); client 0x144f1f4e0 then opens the panel with the list the
+        // the short echoes the flag of the last SET_QUICK_MOVE_INFO. GMS v272 answers a single 00 every time; client 0x144f1f4e0 then opens the panel with the list the
         // last SET_QUICK_MOVE_INFO gave it (non-empty)
         inPacket.decodeShort();
         chr.write(FieldPacket.userOpenQuickMove());
@@ -286,9 +287,10 @@ public class UserHandler {
             }
             int mapleGuideMapId = inPacket.decodeInt();
 
-            if (!EtcData.getGrowthHelp().containsKey(mapleGuideMapId) || EtcData.getGrowthHelp().get(mapleGuideMapId) > chr.getLevel()) {
-                chr.getOffenseManager().addOffense(String.format("Tried going to %d, requires lv %d. Current lv: %d",
-                        mapleGuideMapId, EtcData.getGrowthHelp().get(mapleGuideMapId), chr.getLevel()));
+            Integer requiredLv = EtcData.contentsGuideMoveLevel(mapleGuideMapId);
+            if (requiredLv == null || requiredLv > chr.getLevel()) {
+                chr.getOffenseManager().addOffense(String.format("Tried going to %d, requires lv %s. Current lv: %d",
+                        mapleGuideMapId, requiredLv, chr.getLevel()));
                 return;
             }
 
@@ -296,6 +298,10 @@ public class UserHandler {
             if (toField == null || FieldConstants.teleportWouldBreak(null, toField)) {
                 chr.dispose();
                 return;
+            }
+            if (EtcData.isContentsGuideStoryCard(mapleGuideMapId) && chr.getScriptManager() != null) {
+                // a story card's map leads back out to where the guide was used
+                chr.getScriptManager().setReturnField(chr.getFieldID());
             }
             chr.warp(toField);
         }
@@ -763,8 +769,9 @@ public class UserHandler {
     @Handler(op = InHeader.BOSS_UI_REQUEST)
     public static void handleBossUiRequest(Char chr, InPacket inPacket) {
         BossUiPacket.Request request = BossUiPacket.Request.decode(inPacket);
-        BossUiEntry.press(chr, request.boss(), request.difficulty(), request.practice(),
-                BossUiAccess.getEntry(request.boss(), request.difficulty()));
+        int difficulty = ChampionTrials.entryDifficulty(chr, request.boss(), request.difficulty());
+        BossUiEntry.press(chr, request.boss(), difficulty, request.practice(),
+                BossUiAccess.getEntry(request.boss(), difficulty));
     }
 
     /** The answer to the boss window's message box: the event name and whether it was confirmed. */
@@ -955,7 +962,7 @@ public class UserHandler {
         } else if (SkillConstants.isHomeTeleportSkill(skillId)) {
             effect = Effect.skillUse(skillId, chr.getLevel(), slv, 0);
 
-        } else if (skillId == BattleMage.DARK_SHOCK) {
+        } else if (BattleMage.isDarkShock(skillId)) {
             Position origin = inPacket.decodePositionInt();
             Position dest = inPacket.decodePositionInt();
             effect = Effect.showDarkShockSkill(skillId, slv, origin, dest);

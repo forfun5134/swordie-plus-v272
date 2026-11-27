@@ -1,0 +1,60 @@
+# Damage skin items Item.wz gives no info/damageSkinID (they only name a script), with the v272 skin each one gives.
+# from extract: Etc.wz/DamageSkin.img/<skin>/extractID is the item. from name: the only skin whose items and desc carry
+# the item's String.wz name. A "(30 Days)" item gives the skin of the same name for 30 days (DamageSkinConstants.periodDays).
+# Items with no such skin, or two or more, are left out (Golden Week, Remnant of the Goddess, Snowfield Monster,
+# Epic Lulz, Stamp, Bubblegum, Snowstorm, Stained Glass (Unit)).
+item	skin	from	note
+2632705	267	extract	Paper Ribbon Damage Skin (Unit)
+2630306	295	name	Rock Spirit Damage Skin (30 Days)
+2435960	1126	name	War of Roses Damage Skin (30 Days)
+2436135	1136	extract	Chick Damage Skin
+2437086	1272	extract	Runes of Eluna Damage Skin
+2437491	1291	extract	Acorn Damage Skin (30 Days)
+2632698	1302	name	Winter Night Damage Skin
+2438593	1327	name	Round 'n' Round Damage Skin (30 Days)
+2438595	1328	name	Garden Damage Skin (30 Days)
+2438597	1329	name	Cake Icing Damage Skin (30 Days)
+2438662	1333	name	Mustache Damage Skin (30 Days)
+2438719	1337	name	High Noon Damage Skin (30 Days)
+2438919	1339	name	Droplet Damage Skin (30 Days)
+2438921	1340	name	Gummy Bear Damage Skin (30 Days)
+2438922	1341	name	14th Anniversary Damage Skin
+2438923	1341	name	14th Anniversary Damage Skin (30 Days)
+2439131	1348	name	Summer Sea Damage Skin (30 Days)
+2439134	1349	name	Popsicle Damage Skin (30 Days)
+2439375	1351	name	Bitty Baby Feet Damage Skin (30 Days)
+2439378	1352	name	Pink Princess Damage Skin (30 Days)
+2439522	1354	name	8-Bit Damage Skin (30 Days)
+2439553	1355	name	Devil Font Damage Skin (30 Days)
+2439556	1356	name	Trick or Treat Damage Skin (30 Days)
+2439699	1358	name	3D Effect Damage Skin (30 Days)
+2439802	1362	name	Jolly Holiday Damage Skin (30 Days)
+2439807	1363	name	Golden Tinsel Damage Skin (30 Days)
+2439896	1364	name	Lunar New Year Damage Skin (30 Days)
+2439899	1365	name	Valentine Damage Skin (30 Days)
+2630155	1368	name	Coral Reef Damage Skin (30 Days)
+2630158	1369	name	Shimmerlight Damage Skin (30 Days)
+2630303	1370	name	Bunny Blossom Damage Skin (30 Days)
+2630392	1372	name	Bingo Damage Skin (30 Days)
+2630395	1373	name	Momentum Damage Skin (30 Days)
+2630771	1382	name	Scribbled Note Damage Skin (30 Days)
+2630774	1383	name	Firework Burst Damage Skin (30 Days)
+2630839	1386	name	Ghoulish Goo Damage Skin (30 Days)
+2631036	1388	name	Sealing Wax Damage Skin (30 Days)
+2631039	1389	name	Modern Art Damage Skin (30 Days)
+2631151	1390	name	Sparkles Damage Skin (30 Days)
+2631152	1391	extract	Snow-capped Damage Skin
+2631154	1391	name	Snow-capped Damage Skin (30 Days)
+2631387	1392	extract	New Year Damage Skin
+2631388	1392	name	New Year Damage Skin
+2631389	1392	name	New Year Damage Skin (30 Days)
+2631392	1393	name	Snowy Mouse Damage Skin (30 Days)
+2631918	1401	extract	Extravagameza Damage Skin
+2631749	1405	extract	Reverse Damage Skin
+2632372	1423	name	Maplemas Ornament Damage Skin
+2632916	1431	name	Xuanshan Damage Skin
+2633079	1431	extract	Xuanshan Damage Skin
+2637788	1551	extract	Fluffy Damage Skin (Unit)
+2637789	1551	name	Fluffy Damage Skin (Unit)
+2637794	1553	extract	Dream Festa Damage Skin (Symbol)
+2637795	1553	name	Dream Festa Damage Skin (Symbol)

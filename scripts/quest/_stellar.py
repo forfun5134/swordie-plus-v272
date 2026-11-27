@@ -40,7 +40,79 @@ DIARY_PAGES = [
         "I hope Toots is okay!",
         "The Chief said Mrs. Ming Ming knows something about a lost animal. I've got to look into it right away!",
     ]),
+    # pages 4 and on: as on GMS
+    (59709, "Page 4 - Lost Animals", [
+        "There's been a huge development in my case!",
+        "According to Mrs. Ming Ming's information, there's a person in Perion selling rare animals.",
+        "Is that person going to sell Tutu? (sobs)",
+        "There's also someone in Henesys whose turtle was stolen. My detective-senses are tingling!",
+        "I have to talk to Maya right away!",
+    ]),
+    # a ("chase", text) line is Chase thinking in a dialogue box over the page, not a monologue line
+    (59713, "Pg. 5 - New Partners", [
+        "I've got partners! Any detective worth her salt needs good partners!",
+        "Today, Agent Swiftblade and Agent White Fan signed on to the Chase Detective Agency!",
+        ("chase", "Hayato and Kanna lost their turtle friend Nenne... I've got to help them!"),
+        ("chase", "Nenne and Tutu could be together!"),
+        "But... where do we go from here? I should ask Kanna!",
+    ]),
+    (59715, "Pg. 6 - The Perion Predicament", [
+        "Yes-yes-yes! We're on our way to interrogate the suspicious animal merchant in Perion!",
+        "Agent White Fan is already proving her worth as a partner! Now to find the merchant.",
+    ]),
 ]
+# Pg. 7 on: the pages live in files by chapter group (p3 to p7), which appends (quest, title, lines) to DIARY_PAGES in
+# story order. A missing file just means those pages aren't written yet.
+for _part in ("p3", "p4", "p5", "p6", "p7"):
+    try:
+        execfile("scripts/quest/_stellar_pages_%s.py" % _part)
+    except IOError:
+        pass
+HAYATO = 9400032
+KANNA = 9400033
+JETT = 9400034
+ZEN = 9400035
+TUTU = 9400036
+NENNE = 9400037
+HAKU = 9400040
+YUKIMORI = 9400049
+MAYA = 1012101
+
+
+def actor(npc, x, y):
+    """Spawns a scene NPC (sendNpcController) and plays its summon action; returns the object id."""
+    obj = sm.sendNpcController(npc, x, y)
+    sm.showNpcSpecialActionByObjectId(obj, "summon", 0)
+    return obj
+
+
+def openScene():
+    sm.lockInGameUI(True, False)
+    sm.hideUser(True)
+
+
+def closeScene(actors, nextMap=None):
+    """Ends a scene map: removes its actors, then warps to the next scene map or back where the page was read."""
+    sm.hideUser(False)
+    sm.lockInGameUI(False, True)
+    for obj in actors:
+        sm.sendNpcController(obj, False)
+    sm.warp(nextMap if nextMap else returnMapOf(LEAFRE_FOREST_MAP))
+    sm.dispose()
+
+
+def party(xs, heroX, y):
+    """Zen, Hayato, Kanna, Haku and Jett at xs, and Chase where the player stood (heroX); returns the object ids."""
+    sm.teleportInField(heroX, y)
+    actors = [actor(npc, x, y) for npc, x in zip((ZEN, HAYATO, KANNA, HAKU, JETT), xs)]
+    return actors + [actor(CHASE, heroX, y)]
+
+
+def clearPage(questId, step, exp=PAGE_REWARD_EXP):
+    """A scene quest's end: completes it, records the case step and shows the stage clear EXP window."""
+    sm.completeQuestNoCheck(questId)
+    sm.setQuestEx(CASE_PROGRESS, str(step), "1")
+    sm.showClearStageExpWindow(exp)
 CASE_DIARY_INTRO = "Judging from the pages you've collected so far, this looks like a detective's casebook. That is, if detectives mostly wrote in colored crayon."
 DIARY_THOUGHT_LINE = (59707, 1)
 
@@ -78,13 +150,39 @@ def returnMapOf(fallback):
     return int(value) if value else fallback
 
 
+def stranded():
+    """A scene map entered with none of its scenes in progress (a relog, or the client completing a fight quest on its
+    own): the ISS Pillager rooms have no portal out, so send the player back where the diary was read."""
+    sm.warp(returnMapOf(LEAFRE_FOREST_MAP))
+    sm.dispose()
+
+
 def rememberReturnMap():
     sm.createQuestWithQRValue(RETURN_MAP_RECORD, str(sm.getFieldID()), False)
 
 
+# server-only (not in Quest.wz): "<quest>;<scene map>" of the last scene a quest start opened. Not 59747: upstream's
+# Where's Tutu? fliers complete 59747 to 59749 as GMS's flier records.
+SCENE_RECORD = 59762
+# collect quests stay in progress after their start scene on purpose: nothing to go back to
+COLLECT_QUESTS = (59714, 59718, 59719, 59723)
+
+
 def startScene(sceneMap):
     rememberReturnMap()
+    sm.createQuestWithQRValue(SCENE_RECORD, "%d;%d" % (parentID, sceneMap), False)
     sm.warp(sceneMap)
+
+
+def unfinishedScene():
+    """@return (quest, scene map) of a scene quest still in progress (the player died or left mid-scene), or None"""
+    value = sm.getQRValue(SCENE_RECORD)
+    if not value or ";" not in value:
+        return None
+    quest, sceneMap = [int(part) for part in value.split(";")]
+    if quest in COLLECT_QUESTS or not sm.hasQuest(quest):
+        return None
+    return quest, sceneMap
 
 
 def finishPage(questId, step, exp):
@@ -94,12 +192,23 @@ def finishPage(questId, step, exp):
     sm.showClearStageExpWindow(exp)
 
 
-def diaryMonologue(pageQuest, day):
-    lines = [page for page in DIARY_PAGES if page[0] == pageQuest][0][2]
+def diaryMonologue(pageQuest, day, lines=None, header=None):
+    """Plays a diary page: its lines from DIARY_PAGES, or `lines` given by the page's own script, under the header
+    "[Case Diary: Day <day>]" or `header`."""
+    if lines is None:
+        lines = [page for page in DIARY_PAGES if page[0] == pageQuest][0][2]
+    # the client answers delays and monologue lines only in direction mode; without it the page hangs dimmed
+    sm.lockInGameUI(True, False)
     sm.blind(True, DIARY_BLIND_ALPHA, 0, 0, 0, DIARY_BLIND_MS)
     sm.sendDelay(2200)
-    sm.sayMonologue("[Case Diary: Day %d]" % day, False)
+    sm.sayMonologue(header if header else "[Case Diary: Day %d]" % day, False)
+    lastWasBox = False
     for index, text in enumerate(lines):
+        if isinstance(text, tuple):
+            thought(text[1], not lastWasBox)
+            lastWasBox = True
+            continue
+        lastWasBox = False
         if (pageQuest, index) == DIARY_THOUGHT_LINE:
             thought(text, True)
         else:
@@ -121,6 +230,7 @@ def thought(text, first=False, color=1):
 def closeDiary():
     sm.sendDelay(2200)
     sm.blind(False, 0, 0, 0, 0, DIARY_BLIND_MS)
+    sm.lockInGameUI(False, True)
 
 
 def readDiary():

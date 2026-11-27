@@ -31,8 +31,8 @@ public final class DropTuning {
     private static final String NODESTONES = "nodestones", SOUL_SHARDS = "soulShards", ETERNAL_BOXES = "eternalBoxes",
             CRA_BOSSES = "craBosses", CRA_RUNES = "craRunes", PIECE_BOX_BOSSES = "pieceBoxBosses",
             PIECE_BOXES = "pieceBoxes", CORES_DROPLETS = "coresDroplets", FIXED_BOSS_REWARDS = "fixedBossRewards";
-    private static final int GOLLUX_PENNY = 4310098;
-    private static final int GOLLUX_COIN = 4310097;
+    private static final int GOLLUX_PENNY = 4310289;
+    private static final int GOLLUX_COIN = 4310288;
     private static final int MAX_CHANCE = 1_000_000;
     /** Chance scales are in 1/10,000 of the table: this is the whole table, PERCENT is one percent */
     static final int SCALE_FULL = 10_000;

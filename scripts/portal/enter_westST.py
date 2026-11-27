@@ -7,7 +7,7 @@ DEST = {
 
 dest = DEST.get((sm.getFieldID(), parentID))
 # Angelic Buster on West Sanctum Security (25857) sees something strange on the way (Near West Sanctum, 940010040,
-# whose recorded scene exists).
+# whose scene exists).
 if dest is not None and sm.hasQuest(25857) and sm.getQRValue(25914) != "1":
     dest = (940010040, 0)
 # Kaiser on What About the West Sanctum? (25743) finds it already ransacked (West Sanctum, 940000100, event_25743).

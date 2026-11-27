@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntUnaryOperator;
 
@@ -491,6 +492,44 @@ public class AvatarLook {
             }
             return nextRing[0] < RING_PARTS.length ? RING_PARTS[nextRing[0]++].getVal() : 0;
         };
+    }
+
+    private static final Set<Integer> PARTS_OVER_DRESS_UP = Set.of(BodyPart.Shield.getVal(), BodyPart.Weapon.getVal(),
+            BodyPart.Medal.getVal());
+
+    /**
+     * Angelic Buster's dress-up form as GMS lists her at character select: the dress-up face, hair and skin (0 keeps
+     * her own), the suit over everything but the secondary, weapon and medal, and what it covers in the hidden list.
+     */
+    public AvatarLook dressedUp(int encodedFace, int encodedHair, int skin, int suit) {
+        AvatarLook res = deepCopy();
+        if (encodedFace > 0) {
+            res.setEncodedFace(encodedFace);
+        }
+        if (encodedHair > 0) {
+            res.setEncodedHair(encodedHair);
+        }
+        if (skin > 0) {
+            res.setSkin(skin);
+        }
+        IntUnaryOperator shownParts = listBodyParts();
+        List<Integer> shown = new ArrayList<>();
+        List<Integer> covered = new ArrayList<>();
+        for (int itemId : new ArrayList<>(getHairEquips())) {
+            (PARTS_OVER_DRESS_UP.contains(shownParts.applyAsInt(itemId)) ? shown : covered).add(itemId);
+        }
+        IntUnaryOperator hiddenParts = listBodyParts();
+        List<Integer> hidden = new ArrayList<>();
+        for (int itemId : new ArrayList<>(getUnseenEquips())) {
+            if (PARTS_OVER_DRESS_UP.contains(hiddenParts.applyAsInt(itemId))) {
+                hidden.add(itemId);
+            }
+        }
+        hidden.addAll(covered);
+        shown.add(0, suit);
+        res.setHairEquips(shown);
+        res.setUnseenEquips(hidden);
+        return res;
     }
 
     public void encode(OutPacket outPacket) {

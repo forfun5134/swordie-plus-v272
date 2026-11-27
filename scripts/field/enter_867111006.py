@@ -19,7 +19,7 @@ scene(MRS_MING_MING, "Oh! Thank you, dear. Actually, I have something to tell yo
 scene(CHASE, "Did you locate Toots? Where did the bad guys take him? Lemme at em!")
 scene(MRS_MING_MING, "Well, I'm afraid no one's seen a frog around town...")
 scene(CHASE, "Tutu... wasn't here?")
-scene(CHASE, "I... (sniffs) I guess I'll look somewhere else...")
+scene(CHASE, "I... (sobs) I guess I'll look somewhere else...")
 scene(MRS_MING_MING, "Wait! I wasn't done, dear. I spoke with Maya, and she says she met someone who lost a turtle. I know that's not what you're looking for, but maybe it's related?")
 scene(CHASE, "A turtle? Well, it's a lead. Detective Chase will interrogate the witness!")
 scene(MRS_MING_MING, "I also heard something about a person in Perion selling rare animals.")

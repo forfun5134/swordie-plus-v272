@@ -16,9 +16,9 @@ import java.util.HexFormat;
 import static org.junit.Assert.*;
 
 /**
- * Four v272 client requests that GMS v272 show with no reply tied to them (271.5 numbers in brackets):
- * the handler only discards them. The bytes are first samples from (272.3) and
- * / (272.1/272.2, same sizes).
+ * Four v272 client requests that GMS v272 gives no reply to (271.5 numbers in brackets):
+ * the handler only discards them. The bytes are of 272.3 and
+ * 272.1/272.2 (same sizes).
  */
 public class BossClientRequestSinkTest {
 

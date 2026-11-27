@@ -1,16 +1,81 @@
-# 36327 The Truth Beneath the Hat - start (Rondo, Six Path Crossway). Rondo explains his fox ears; handed in to
-# Cartalion in Pantheon.
-sm.setSpeakerID(1541007)
-sm.setPlayerAsSpeaker()
-sm.sendNext("#b(What's so important about Rondo's hat?)#k")
-sm.setSpeakerID(1541007)
-sm.sendSay("...You saw them, didn't you? My ears. I'm not like other people. I've hidden them under this hat as long "
-           "as I can remember.")
-sm.sendSay("I don't know where I come from. But I heard there are people with ears like mine somewhere far away, near "
-           "#bPantheon#k.")
-if not sm.sendAskAccept("Will you help me find out? There's someone in #b#m400000000##k who might know: "
-                        "#bCartalion#k."):
+# 36327 The Truth Beneath the Hat - Rondo, Six Path Crossway: why he hides his ears; Rondo moves on to Pantheon
+from net.swordie.ms.connection.packet.field import ScenePacket
+
+SELF_CLOSEABLE = 548
+BOX_CLOSEABLE = 36
+RONDO = 1541025
+PLAYER = sm.getExplorerStorySpeaker()
+STAGE_RECORD = 36300
+QUEST_ALERT = 1099
+CARTALION_NPC = 3000000
+PANTHEON = 400000000
+
+sm.setSpeakerType(3)
+sm.setParam(SELF_CLOSEABLE)
+sm.setColor(1)
+sm.setInnerOverrideSpeakerTemplateID(PLAYER)
+sm.sendNext("#face0#Can I ask why you need the hat so badly?")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(RONDO)
+sm.playExclSoundWithDownBGM("Voice6.img/adventure/28/2", 100)
+sm.sendSay("#face0#Well, that's, um... I guess I can tell YOU, #h0#.")
+sm.playExclSoundWithDownBGM("Voice6.img/adventure/28/3", 100)
+sm.sendSay("#face0#As you can see, I'm not exactly like most people.")
+sm.playExclSoundWithDownBGM("Voice6.img/adventure/28/4", 100)
+sm.sendSay("#face0#I'm an orphan, so I don't know why I was born like this.")
+sm.setParam(SELF_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(PLAYER)
+sm.sendSay("#face0#So you wear the hat to hide your ears?")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(RONDO)
+sm.playExclSoundWithDownBGM("Voice6.img/adventure/28/6", 100)
+sm.sendSay("#face0#Yeah. I don't know where I'm from, even. My best guess is... not from this world.")
+sm.playExclSoundWithDownBGM("Voice6.img/adventure/28/7", 100)
+sm.sendSay("#face0#I started adventuring to see if I could find anybody else who looks like me, but...")
+sm.playExclSoundWithDownBGM("Voice6.img/adventure/28/8", 100)
+sm.sendSay("#face0#...so far, no luck.")
+sm.playExclSoundWithDownBGM("Voice6.img/adventure/28/9", 100)
+sm.sendSay("#face0#The only animal ears I've seen on people are all decorations.")
+sm.setParam(SELF_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(PLAYER)
+sm.sendSay("#face0#Oh... I had no idea.")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(RONDO)
+sm.playExclSoundWithDownBGM("Voice6.img/adventure/28/11", 100)
+sm.sendSay("#face0#You're the first person I've told.")
+sm.playExclSoundWithDownBGM("Voice6.img/adventure/28/12", 100)
+sm.sendSay("#face3#You're a good friend. I know I can trust you.")
+sm.playExclSoundWithDownBGM("Voice6.img/adventure/28/13", 100)
+sm.sendSay("#face0#Ahem. Anyway, that's why I've been trying to use the Interdimensional Portal.")
+sm.setParam(SELF_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(PLAYER)
+sm.sendSay("#face0#The Interdimensional Portal?")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(RONDO)
+sm.playExclSoundWithDownBGM("Voice6.img/adventure/28/15", 100)
+sm.sendSay("#face0#Yeah. It's a gate that leads to another world. Kind of scary, I know...")
+sm.playExclSoundWithDownBGM("Voice6.img/adventure/28/16", 100)
+sm.sendSay("#face0#I mean, I'M not scared, but I'm a Thief. I've gotta be cautious.")
+sm.setParam(SELF_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(PLAYER)
+sm.sendSay("#face0#Oh, wait, I think I've heard about this other world. Is it called #bGrandis#k?")
+sm.setParam(BOX_CLOSEABLE)
+sm.setInnerOverrideSpeakerTemplateID(RONDO)
+sm.playExclSoundWithDownBGM("Voice6.img/adventure/28/17", 100)
+sm.sendSay("#face1#That's the place. Um, do you want to go with me? I mean, again, not that I'm scared...")
+sm.playExclSoundWithDownBGM("Voice6.img/adventure/28/18", 100)
+if not sm.sendAskYesNo("#face1#But yeah, if you're looking for adventure, why not go check out a whole other world? How about it?"):
     sm.dispose()
+sm.playExclSoundWithDownBGM("Voice6.img/adventure/28/19", 100)
+sm.sendNext("#face4#Really?!")
+sm.playExclSoundWithDownBGM("Voice6.img/adventure/28/20", 100)
+sm.sendSay("#face2#Cool, it'll be a great experience for both of us.")
+sm.playExclSoundWithDownBGM("Voice6.img/adventure/28/21", 100)
+sm.sendSay("#face0#Let's go right now.")
+chr.write(ScenePacket.navigationToNpc(PANTHEON, CARTALION_NPC, parentID))
+sm.setQRValue(STAGE_RECORD, "07", "h0")
+sm.setQRValue(STAGE_RECORD, "74", "h1")
+sm.setQuestEx(QUEST_ALERT, "qid", str(parentID))
 sm.startQuest(parentID)
-sm.chatScript("Ask Cartalion in Pantheon about fox-eared people.")
+sm.reservedEffectRepeat("Map/Obj/guide.img/tutorial/key/5", True, False, -870, -1100, 1)
 sm.dispose()

@@ -367,7 +367,7 @@ public class MobModule {
 
     /**
      * MOB_REQUEST subtype 6: the client reports the skill move arrived (request number, level, point). GMS answers
-     * once, with the mob landing on the move's point (6 of 6); the mob is
+     * once, with the mob landing on the move's point; the mob is
      * there from now on (later orders carry it). Only the mob's controller's report counts, and only the first.
      */
     public static void answerSkillMoveArrival(Char chr, Mob mob, int requestNo) {
@@ -387,8 +387,8 @@ public class MobModule {
     /**
      * MOB_REQUEST subtype 1: the client of a mob it moves itself asks to attack (action 13 + attack index, facing,
      * request number). GMS answers every one: a move order first when the facing changes, then the attack from
-     * where the mob stands with the request number + 1 (22 of 22).
-     * GMS's client never asked while its last attack still ran, so such a request, and one for a mob the client
+     * where the mob stands with the request number + 1.
+     * GMS's client never asks while its last attack still runs, so such a request, and one for a mob the client
      * doesn't move itself (a pattern boss), gets no answer.
      */
     public static void answerAttackRequest(Char chr, Mob mob, int action, boolean left, int requestNo) {

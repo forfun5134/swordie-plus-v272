@@ -1,7 +1,7 @@
-# Skills whose cast GMS v272 answers with an unlock (unlock 1) or with nothing (unlock 0) once it went through. The unlock is the empty STAT_CHANGED with excl 1 (Lethe level after Teleport); GMS never sends EXCL_REQUEST after a skill use (0 of 21,098 casts).
-# From every build on GMS: casts = USER_SKILL_USE_REQUEST seen, unlocked = casts followed by that packet. A skill is listed with 5 or more casts and unlocked on at least 90% (1) or at most 10% (0) of them; the rest stays off the list.
+# Skills whose cast GMS v272 answers with an unlock (unlock 1) or with nothing (unlock 0) once it went through. The unlock is the empty STAT_CHANGED with excl 1 (Lethe level after Teleport); GMS never sends EXCL_REQUEST after a skill use.
+# casts and unlocked: the weight of the skill's casts and of those GMS answers with that packet. A skill is listed with 5 or more casts and unlocked on at least 90% (1) or at most 10% (0) of them; the rest stays off the list.
 # A skill not listed gets the unlock: a missing one leaves the client locked, a needless one only restarts its short request gate.
-# A second pass over 105 build on GMS: a cast counts only when no other request that GMS answers with the unlock was sent in the 500 ms before it and no client request but movement came between it and the unlock; every logged skill fell at 0% or 100% of such casts. Rows with unlock 0 were added for each unlisted skill at 0% (casts and unlocked are those casts; one is enough, since no skill at 100% missed a single one).
+# A cast counts only when no other request that GMS answers with the unlock was sent in the 500 ms before it and no client request but movement came between it and the unlock; every listed skill is at 0% or 100% of such casts. Rows with unlock 0 were added for each unlisted skill at 0% (casts and unlocked are those casts; one is enough, since no skill at 100% missed a single one).
 skill	unlock	casts	unlocked	name
 1002	0	1	0	Nimble Feet
 3000008	0	13	0	Double Jump

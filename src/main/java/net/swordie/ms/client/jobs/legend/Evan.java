@@ -711,34 +711,6 @@ public class Evan extends Job {
     }
 
     @Override
-    public void handleLevelUp() {
-        super.handleLevelUp();
-        if (!net.swordie.ms.client.character.JobPathModule.classHandlesAdvancement(chr)) {
-            return; // job path chosen with @job, or a reborn character: JobPathModule advances it
-        }
-        int job = -1;
-        switch (chr.getLevel()) {
-            case 10:
-                job = JobConstants.JobEnum.EVAN_1.getJobId();
-                break;
-            case 30:
-                job = JobConstants.JobEnum.EVAN_2.getJobId();
-                break;
-            case 60:
-                job = JobConstants.JobEnum.EVAN_3.getJobId();
-                break;
-            case 100:
-                job = JobConstants.JobEnum.EVAN_4.getJobId();
-                break;
-
-        }
-        if (job != -1) {
-            chr.advanceJob(job); // + its advancement SP
-            spawnMir();
-        }
-    }
-
-    @Override
     public void onWarp(Field oldField, Field newField) {
         super.onWarp(oldField, newField);
         if (chr.getJob() != JobConstants.JobEnum.EVAN_NOOB.getJobId()) {

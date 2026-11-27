@@ -1,5 +1,5 @@
 # Polish Special Skill Ring rows GMS v272.3 sends at login (EQUIP_POLISH_RESULT 15, sub-type 1), in its order:
-# The same 3252 bytes in every v272 login.
+# The same table for every account.
 # alt_cost is the client's other currency, used only in a world type our worlds are not; mesos apply here.
 stone	count	rate	mesos	alt_cost	ring	level	target
 2539001	1	10	500000000	50	1113098	4	5
