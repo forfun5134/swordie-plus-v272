@@ -2868,3 +2868,13 @@
 2637880	all	1115544*1*0;1115442*1*0	Shade Label/Chat Ring Coupon
 2832420	all	1115376*1*0;1115274*1*0	Khali Label/Chat Ring Coupon
 2637337	choose	2637338*1*0;4009547*30*0	Sol Erda/Sol Erda Fragment Selector Coupon
+# Event Ring Selector chain: the selector grants GMS's choice of coupons, and each coupon grants its ring
+2633377	all	1113231*1*0	Master Ring SS Coupon
+2633338	all	1114300*1*0*1*0*Rare	Complete Vengeful Ring Coupon
+2436513	all	1114302*1*0*1*0*Rare	Synergy Ring Coupon
+2633337	all	1114303*1*0*1*0*Rare	Complete Cosmos Ring Coupon
+2439118	all	1114306*1*0*1*0*Rare	Chaos Ring Coupon
+2635798	all	1114307*1*0;2643131*3*0	Tenebris Expedition Ring Coupon
+2636704	all	1114316*1*0	Glory Guard Ring: Justicar Coupon
+2635799	all	1114318*1*0;2643132*3*0	Awake Ring Coupon
+2637656	choose	2633377*1*0;2633338*1*0;2436513*1*0;2633337*1*0;2439118*1*0;2636705*1*0;2635798*1*0;2636704*1*0;2635799*1*0;1114312*1*0;1114327*1*0	Event Ring Selector Coupon
