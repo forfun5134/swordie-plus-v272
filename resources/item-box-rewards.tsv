@@ -2856,3 +2856,15 @@
 2831922	all	2672326*1*0	One Card Deck Coupon
 2832151	choose	1007160*1*0;1007161*1*0;1007162*1*0	Maple Invasion Hairband Selector Coupon
 2830867	all	2350001*5*0	Character Slot Expansion x5 Coupon
+
+# Operation Ultima coupons resolved from their String.wz descriptions (see .audit/ultima-reward-items.tsv)
+2632835	choose	2893015*1*0;2893016*1*0;2893017*1*0;2893018*1*0;2893024*1*0;2893023*1*0;2893029*1*0;2893034*1*0	Skin Coupon Selector Coupon
+2831401	choose	5552000*1*0;5553000*1*0;5554000*1*0	Beauty Salon Slot Expansion Coupon
+2832304	all	2677080*1*0	Operation Ultima Hologram Furnishing Coupon
+2832578	all	1143593*1*0	Etherion Overload Coupon
+2634419	all	1115344*1*0;1115243*1*0	Dreaming of Adventure Label/Chat Ring Box
+2637042	all	1115507*1*0;1115405*1*0	Angelic Buster Label/Chat Ring Coupon
+2637869	all	1115543*1*0;1115441*1*0	Aran Label/Chat Ring Coupon
+2637880	all	1115544*1*0;1115442*1*0	Shade Label/Chat Ring Coupon
+2832420	all	1115376*1*0;1115274*1*0	Khali Label/Chat Ring Coupon
+2637337	choose	2637338*1*0;4009547*30*0	Sol Erda/Sol Erda Fragment Selector Coupon
