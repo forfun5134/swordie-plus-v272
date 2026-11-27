@@ -6,7 +6,7 @@ import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.handlers.Handler;
 import net.swordie.ms.handlers.header.InHeader;
-import net.swordie.ms.world.field.instance.instancehelper.arcane.ErdaSpectrumInstanceHelper;
+import net.swordie.ms.world.field.instance.instancehelper.arcane.ArcaneInstanceHelper;
 import net.swordie.ms.world.field.instance.instancehelper.epic.AnglerCompanyInstanceHelper;
 import net.swordie.ms.world.field.instance.instancehelper.epic.EpicDungeon;
 import net.swordie.ms.world.field.instance.instancehelper.epic.HighMountainInstanceHelper;
@@ -44,10 +44,11 @@ public class SpecialGameExitHandler {
                     EpicDungeon.ANGLER_SAVE_ZONE, 0);
             return;
         }
-        // Erda Spectrum's (type 5, field type 220 / 222): out to Nina at the base, the run is lost
+        // the Arcane River games' (Erda Spectrum 5 / 220, 222; Spirit Savior 3 / 168; Hungry Muto 13 / 148; Midnight
+        // Chaser 12 / 318; Esfera Guardian 12 / 282; Ranheim Defense 12 / 286 - 272.3 sender 0x144b3e8a0 sends the
+        // field type, not the map): out to the game's exit map, the run is lost
         if (chr.getInstance() != null && chr.getInstance().getInstanceHelper()
-                instanceof ErdaSpectrumInstanceHelper es) {
-            es.leave(chr);
+                instanceof ArcaneInstanceHelper arcane && arcane.leave(chr)) {
             return;
         }
         // the Legion Raid's Retreat sends its field type (155), not the map
