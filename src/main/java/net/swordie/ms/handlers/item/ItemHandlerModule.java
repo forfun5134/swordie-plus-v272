@@ -197,6 +197,15 @@ public class ItemHandlerModule {
             return false;
         }
         int itemId = item.getItemId();
+        if (itemId == 2832305 || itemId == 2832307) {
+            // Operation Ultima Base: the character select theme is Etc.wz/customLoginTheme.img id 8, whose name is
+            // "Operation Ultima Base". The client reads the saved theme at login.
+            net.swordie.ms.client.QuickStart.saveTheme(chr.getUser(), 8);
+            chr.consumeItem(item, 1);
+            chr.chatMessage("The Operation Ultima Base theme has been applied.");
+            chr.dispose();
+            return true;
+        }
         if (ItemConstants.isRetiredGoldenHammer(itemId)) {
             // GMS v271: "This item is no longer in use ... Use to obtain Spell Trace x..." (one hammer per use)
             int traces = ItemConstants.getRetiredGoldenHammerTraces(itemId);
