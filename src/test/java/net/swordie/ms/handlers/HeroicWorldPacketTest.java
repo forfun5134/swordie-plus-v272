@@ -108,15 +108,30 @@ public class HeroicWorldPacketTest {
     }
 
     // v271 0x143a6d430 builds the world select rows from the second list, with a group heading where the group changes
+    // GMS lists Heroic first, then Interactive, then Seasonal (Quanah), whatever order the server runs them in
     @Test public void everyWorldIsListedUnderItsGroup() {
         var records = new QuickStart.Records(QuickStart.Entry.NONE, QuickStart.Entry.NONE);
-        var worlds = List.of(world(WorldType.Reboot), world(WorldType.Normal));
+        var worlds = List.of(world(WorldType.Normal), world(WorldType.Reboot));
         ByteBuffer data = listEnd(Login.sendWorldInformationEnd(1, records, worlds).getData(), 1);
         int[] rest = {
-                2, 1, 1, 45, 2, // world -> group
-                2, 1, 45, // the listed worlds, Interactive first
-                2, 1, 1, 45, 1, // world -> list state
-                2, 1, 1, 2, 1}; // group -> its world count
+                2, 45, 2, 1, 1, // world -> group
+                2, 45, 1, // the listed worlds, Heroic first
+                2, 45, 1, 1, 1, // world -> list state
+                2, 2, 1, 1, 1}; // group -> its world count
+        for (int value : rest) assertEquals(value, data.getInt());
+        assertFalse(data.hasRemaining());
+    }
+
+    @Test public void seasonalWorldComesAfterHeroicAndInteractive() {
+        var records = new QuickStart.Records(QuickStart.Entry.NONE, QuickStart.Entry.NONE);
+        var quanah = new World(WorldId.Quanah, "test", 0, "", 100, 100, 0, 0, false, WorldType.Reboot);
+        var worlds = List.of(quanah, world(WorldType.Normal), world(WorldType.Reboot));
+        ByteBuffer data = listEnd(Login.sendWorldInformationEnd(1, records, worlds, id -> id == 40).getData(), 1);
+        int[] rest = {
+                3, 45, 2, 1, 1, 40, 4, // world -> group
+                3, 45, 1, 40, // the listed worlds: Heroic, Interactive, Seasonal
+                2, 45, 1, 1, 1, // world -> list state (no event worlds)
+                3, 2, 1, 1, 1, 4, 1}; // group -> its world count
         for (int value : rest) assertEquals(value, data.getInt());
         assertFalse(data.hasRemaining());
     }
