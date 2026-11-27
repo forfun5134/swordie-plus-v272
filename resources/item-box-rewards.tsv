@@ -2878,3 +2878,11 @@
 2636704	all	1114316*1*0	Glory Guard Ring: Justicar Coupon
 2635799	all	1114318*1*0;2643132*3*0	Awake Ring Coupon
 2637656	choose	2633377*1*0;2633338*1*0;2436513*1*0;2633337*1*0;2439118*1*0;2636705*1*0;2635798*1*0;2636704*1*0;2635799*1*0;1114312*1*0;1114327*1*0	Event Ring Selector Coupon
+# Coupons resolved from abbreviated String.wz names and their transfer flags, or by the shop that sells them
+2636758	choose	2047407*1*0;2047408*1*0	Karma Premium Scroll - Accessory Selector Coupon
+2636759	choose	2048838*1*0;2048839*1*0	Karma Premium Scroll - Pet Equipment Selector Coupon
+2637594	choose	2643009*1*0;2643010*1*0	Karma Special Heart Scroll Selector Coupon
+2637464	choose	2630437*5*0;2633336*2*0	Symbol Selector Coupon
+2633384	all	2631180*3*0	Extreme Growth Potion x3 Coupon
+2634220	all	2702008*3*0	Black Circulator x3 Coupon
+2831136	all	2710042*2*0	Karma Solid Cube x2 Coupon
