@@ -1,6 +1,5 @@
 package net.swordie.ms.world.field.instance.instancehelper.arcane;
 
-import java.util.stream.IntStream;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.connection.packet.field.HungryMutoFieldPacket;
 import net.swordie.ms.client.character.Char;
@@ -21,6 +20,7 @@ import net.swordie.ms.world.field.fieldeffect.FieldEffectType;
 import net.swordie.ms.world.field.instance.Instance;
 import net.swordie.ms.world.field.instance.instancehelper.InstanceHelper;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,13 +51,17 @@ public class HungryMutoInstanceHelper extends ArcaneInstanceHelper {
     private static final int FIRST_INGREDIENT = 2435856; // Sweet Hoof; the food truck's material n is this + n
     private static final int FIRST_DISH = 4034959; // Fried Treat; food n is this + n
     private static final Rect GOAL = new Rect(1265, -40, 1565, 160);
-    private static final int PER_MOB = 6;
+    /**
+     * Each area's spawn points, one monster each (hungry-muto-spawns: the v265 server's points, which land on the
+     * same footholds of 272 921170050; its Map.wz has no life). Both phases' monsters of an area use them.
+     */
+    static final List<List<Position>> AREA_POINTS = areaPoints();
     private static final int RESPAWN_MS = 3000;
     private static final int SLURPY_TREE = 9833046;
     /** each phase's monsters (Bighorn Pinedeer etc. replace the first ones) and the material each drops */
     private static final List<DataTable.Row> MOB_ROWS = DataTable.read("hungry-muto-mobs").rows();
-    private static final int[][] PHASE_MOBS = IntStream.range(0, 2).mapToObj(p -> MOB_ROWS.stream()
-            .filter(r -> r.i("phase") == p).mapToInt(r -> r.i("mob")).toArray()).toArray(int[][]::new);
+    /** [phase][area]: the monster living in each area */
+    static final int[][] PHASE_MOBS = phaseMobs();
     private static final Map<Integer, Integer> MOB_MATERIAL = materials();
     /** food truck recipes: {material, count} pairs per food (Etc.wz ChewChewFoodTruck/food) */
     private static final int[][][] RECIPES = {
@@ -78,12 +82,51 @@ public class HungryMutoInstanceHelper extends ArcaneInstanceHelper {
     private int dishes;
     private long startedAt;
     private boolean over;
+    /** object id -> the point it came out at, where it grows back */
+    private final Map<Integer, Position> spawnPoints = new HashMap<>();
+    /** counts phase changes: a respawn queued before one is dropped */
+    private int spawnGeneration;
+
+    private static List<List<Position>> areaPoints() {
+        List<List<Position>> areas = new ArrayList<>();
+        for (DataTable.Row r : DataTable.read("hungry-muto-spawns").rows()) {
+            int area = r.i("area");
+            while (areas.size() <= area) {
+                areas.add(new ArrayList<>());
+            }
+            areas.get(area).add(new Position(r.i("x"), r.i("y")));
+        }
+        return areas.stream().map(List::copyOf).toList();
+    }
+
+    private static int[][] phaseMobs() {
+        int[][] mobs = new int[2][AREA_POINTS.size()];
+        MOB_ROWS.forEach(r -> mobs[r.i("phase")][r.i("area")] = r.i("mob"));
+        return mobs;
+    }
 
     private static Map<Integer, Integer> materials() {
         Map<Integer, Integer> m = new HashMap<>();
         MOB_ROWS.forEach(r -> m.put(r.i("mob"), r.i("material")));
         m.put(SLURPY_TREE, 16);
         return Map.copyOf(m);
+    }
+
+    @Override
+    protected int exitField() {
+        return EXIT;
+    }
+
+    /** The exit button: as a failed run, out to the exit map at once. */
+    @Override
+    public boolean leave(Char chr) {
+        synchronized (this) {
+            if (getInstance() != null && getInstance().getChars().size() <= 1) {
+                over = true;
+            }
+        }
+        chr.getScriptManager().setQRValue(WEEKLY_QR, "inGame", "0");
+        return super.leave(chr);
     }
 
     public static boolean isField(int fieldId) {
@@ -100,7 +143,7 @@ public class HungryMutoInstanceHelper extends ArcaneInstanceHelper {
         startedAt = System.currentTimeMillis();
         Field field = getField();
         spawnPhase(field, 0);
-        field.spawnMob(SLURPY_TREE, randomPos(field).getX(), randomPos(field).getY(), false, 0);
+        spawnTree(field);
         for (Char chr : instance.getChars()) {
             var sm = chr.getScriptManager();
             sm.setQRValue(WEEKLY_QR, "inGame", "1");
@@ -133,23 +176,47 @@ public class HungryMutoInstanceHelper extends ArcaneInstanceHelper {
         }
     }
 
-    private static Position randomPos(Field field) {
-        Position p = field.getRandomPosOnWalkableFoothold(30, false);
-        return p != null ? p : new Position(1426, -170);
-    }
-
-    private void spawnPhase(Field field, int newPhase) {
+    synchronized void spawnPhase(Field field, int newPhase) {
+        spawnGeneration++;
         for (Mob m : List.copyOf(field.getMobs())) {
-            Integer mat = MOB_MATERIAL.get(m.getTemplateId());
-            if (mat != null && m.getTemplateId() != SLURPY_TREE) {
+            if (m.getTemplateId() != SLURPY_TREE && MOB_MATERIAL.containsKey(m.getTemplateId())) {
+                spawnPoints.remove(m.getObjectId());
                 field.removeLife(m.getObjectId(), true);
             }
         }
-        for (int template : PHASE_MOBS[newPhase]) {
-            for (int i = 0; i < PER_MOB; i++) {
-                Position p = randomPos(field);
-                field.spawnMob(template, p.getX(), p.getY(), false, 0);
+        for (int area = 0; area < AREA_POINTS.size(); area++) {
+            for (Position p : AREA_POINTS.get(area)) {
+                spawnAt(field, PHASE_MOBS[newPhase][area], p);
             }
+        }
+    }
+
+    /** The Slurpy Tree grows in one of the ingredient areas, picked again each time it grows back. */
+    synchronized void spawnTree(Field field) {
+        List<Position> area = AREA_POINTS.get(Util.getRandom(AREA_POINTS.size() - 1));
+        spawnAt(field, SLURPY_TREE, area.get(Util.getRandom(area.size() - 1)));
+    }
+
+    private void spawnAt(Field field, int template, Position p) {
+        Mob mob = field.spawnMob(template, p.getX(), p.getY(), false, 0);
+        if (mob != null) {
+            spawnPoints.put(mob.getObjectId(), p);
+        }
+    }
+
+    synchronized int getSpawnGeneration() {
+        return spawnGeneration;
+    }
+
+    /** A monster grows back at its point, unless the run is over or another phase's monsters replaced it. */
+    synchronized void respawn(Field field, int template, Position point, int generation) {
+        if (over) {
+            return;
+        }
+        if (template == SLURPY_TREE) {
+            spawnTree(field);
+        } else if (generation == spawnGeneration && point != null) {
+            spawnAt(field, template, point);
         }
     }
 
@@ -206,16 +273,13 @@ public class HungryMutoInstanceHelper extends ArcaneInstanceHelper {
             field.drop(new Drop(-1, item), mob.getPosition(), true);
         }
         int template = mob.getTemplateId();
-        addTimer(EventManager.addEvent(() -> {
-            boolean current = template == SLURPY_TREE;
-            for (int t : PHASE_MOBS[phase]) {
-                current |= t == template;
-            }
-            if (!over && current) {
-                Position p = randomPos(field);
-                field.spawnMob(template, p.getX(), p.getY(), false, 0);
-            }
-        }, RESPAWN_MS));
+        Position point;
+        int generation;
+        synchronized (this) {
+            point = spawnPoints.remove(mob.getObjectId());
+            generation = spawnGeneration;
+        }
+        addTimer(EventManager.addEvent(() -> respawn(field, template, point, generation), RESPAWN_MS));
     }
 
     @Override

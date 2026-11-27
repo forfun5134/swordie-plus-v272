@@ -1102,6 +1102,20 @@ public class Field {
         life.broadcastLeavePacket();
     }
 
+    /**
+     * Takes a mob out of the map at once: leave type 3, which the client fades out in 30 ms (272.3 0x143fabfc8)
+     * instead of over the mob's death animation. No death events.
+     */
+    public synchronized void removeMobAtOnce(Mob mob) {
+        if (mob == null || getLifeByObjectID(mob.getObjectId()) != mob) {
+            return;
+        }
+        removeLife(mob.getObjectId());
+        removeSchedule(mob, true);
+        broadcastPacket(net.swordie.ms.connection.packet.MobPool.leaveField(mob.getObjectId(),
+                net.swordie.ms.life.DeathType.INSTA_DEATH));
+    }
+
     public synchronized void removeDrop(int dropID, int pickupUserID, boolean fromSchedule, int petID) {
         Life life = getLifeByObjectID(dropID);
         if (life instanceof Drop) {
@@ -2058,9 +2072,10 @@ public class Field {
         List<List<MobGen>> groups = spawnGroups(wave, SPAWN_BATCH);
         for (int i = 0; i < groups.size(); i++) {
             List<MobGen> group = groups.get(i);
+            // a later group runs on a timer: it stops when the spawn points were turned off in between too
             Runnable spawn = () -> spawnGroup(group,
-                    () -> getChars().isEmpty()
-                            || atMobCapacity(getInfo().getFieldLimit(), getMobs().size(), getMobCapacity()),
+                    () -> stopsWave(respawnOff, getChars().isEmpty(),
+                            atMobCapacity(getInfo().getFieldLimit(), getMobs().size(), getMobCapacity())),
                     mg -> mg.spawnMob(buffed));
             if (i == 0) {
                 spawn.run();
@@ -2074,6 +2089,11 @@ public class Field {
      * Spawns one queued group until stop says so. Every spawn point of the group stops being pending, spawned or
      * not, so the next respawn tick can pick the ones left over.
      */
+    /** Whether a queued wave group stops: the map's spawn points are off, nobody is in it, or it is full. */
+    static boolean stopsWave(boolean respawnOff, boolean noChars, boolean full) {
+        return respawnOff || noChars || full;
+    }
+
     static void spawnGroup(List<MobGen> group, BooleanSupplier stop, Consumer<MobGen> spawn) {
         try {
             for (MobGen mg : group) {
