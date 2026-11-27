@@ -3518,6 +3518,10 @@ public class Char {
         if (characterData) {
             ChallengerWorld.syncWorldPassive(this);
             rebuildAvatarLook();
+            // a channel change carries the character's skill list, and the client counts the Training Report's event
+            // skills from it; the sync re-adds them after SET_FIELD, which is the state where the rows draw and the
+            // event table alone applies the levels
+            net.swordie.ms.client.character.ultima.UltimaTraining.stripEventSkills(this);
         }
         write(Stage.setField(this, toField, getChannel(), false, 0, characterData, hasBuffProtector(),
                 (byte) (portal != null ? portal.getId() : 0), false, 100, null, false, -1));

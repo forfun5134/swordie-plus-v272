@@ -219,6 +219,21 @@ public final class UltimaTraining {
         }
     }
 
+    /**
+     * Takes the event skills out of the character data a channel change carries. The client applies them from there
+     * on top of the event table, which doubled every bonus (5% showed as 10% after a channel change). The sync that
+     * runs after SET_FIELD grants them again, and in that state the rows draw and only the table applies the levels.
+     */
+    public static void stripEventSkills(Char chr) {
+        if (chr == null || chr.getQuestManager() == null || !UltimaEvent.started(chr)) {
+            return;
+        }
+        for (int skillId : SKILL_IDS) {
+            chr.removeSkill(skillId);
+        }
+        chr.removeSkill(BASE_SKILL);
+    }
+
     private static void grantSkill(Char chr, int skillId, int level) {
         net.swordie.ms.client.character.skills.Skill owned = chr.getSkill(skillId);
         if (owned != null) {
