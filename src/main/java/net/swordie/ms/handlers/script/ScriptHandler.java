@@ -334,20 +334,20 @@ public class ScriptHandler {
             return;
         }
         if (type == RUN_SCRIPT_EVENT_SKILL_WINDOW) {
-            // an Operation Ultima window asks with its id and the picked row (capture 2026-11-27): type 68, the
-            // current field, the window id, then the row + 1 (0 = the window opened, not a press). GMS answers a
-            // press with a dialog; an open is answered by re-sending the window's records, which is what makes the
-            // client re-evaluate the qrex conditions its Train buttons are gated by.
+            // an Operation Ultima window sends this when a row is pressed (capture 2026-11-27): type 68, a constant,
+            // the window id, then the skill's 0-based index (0 = Attack Power & Magic ATT, 1 = Boss Damage, ...).
+            // GMS sends the window's records itself; the Training Report's rows are qrex-gated, so they are re-sent
+            // before the dialog, as GMS does after the window opens.
             if (inPacket.getUnreadAmount() >= 8) {
                 inPacket.decodeInt();
                 int ui = inPacket.decodeInt();
                 int row = inPacket.getUnreadAmount() >= 4 ? inPacket.decodeInt() : 0;
                 if (ui == net.swordie.ms.client.character.ultima.UltimaEvent.TRAINING) {
                     net.swordie.ms.client.character.ultima.UltimaTraining.refresh(chr);
-                    if (row >= 1 && row <= 17) {
+                    if (row >= 0 && row <= 16) {
                         chr.getScriptManager().startScript(
                                 net.swordie.ms.client.character.ultima.UltimaReport.COUPON_NPC, "ultima_train",
-                                net.swordie.ms.scripts.ScriptType.Npc, java.util.Map.of("slot", row - 1));
+                                net.swordie.ms.scripts.ScriptType.Npc, java.util.Map.of("slot", row));
                     }
                 } else if (ui == net.swordie.ms.client.character.ultima.ShadowSupplies.WINDOW) {
                     net.swordie.ms.client.character.ultima.ShadowSupplies.refresh(chr);
