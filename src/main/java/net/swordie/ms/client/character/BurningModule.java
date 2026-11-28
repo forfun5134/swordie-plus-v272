@@ -994,8 +994,10 @@ public class BurningModule {
         if (!expiry.equals(record(chr, EXPIRY_RECORD))) {
             setRecord(chr, EXPIRY_RECORD, expiry);
         }
-        // a run that keeps the existing-character window off writes no season for it
-        if (!isChallenger && run.isPresent() && !RunBurns.on(run.get(), RunBurns.EXISTING_WINDOW)) {
+        // a run that keeps the existing-character window off writes no season for an existing character's burn; a new
+        // character's still needs it, or the Event List hides its Hyper Burning MAX entry
+        if (!isChallenger && run.isPresent() && !RunBurns.on(run.get(), RunBurns.EXISTING_WINDOW)
+                && existing.hasStartRange() && startLevel >= existing.startMin()) {
             return;
         }
         String season = startRecordValue(isChallenger ? challenger : existing, startLevel);
