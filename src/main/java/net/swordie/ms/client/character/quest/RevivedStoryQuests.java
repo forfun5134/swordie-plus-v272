@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.IntFunction;
+import java.util.function.IntPredicate;
 import java.util.stream.IntStream;
 
 /**
@@ -81,19 +82,24 @@ public final class RevivedStoryQuests {
         return null;
     }
 
-    /** What the server does by itself: a lightbulb quest not offered yet, or a done autoComplete quest, or null. */
+    /**
+     * What the server does by itself, or null: a lightbulb quest not offered yet, a done autoComplete quest, and,
+     * because the client answers a click on a scriptless NPC itself (Princess Sakuno sends no USER_SELECT_NPC), a
+     * quest whose start NPC stands in this map (once per visit) or a done one whose end NPC does.
+     */
     static Step autoStep(Char chr, QuestManager qm, List<Integer> quests, IntFunction<QuestInfo> info,
-                         Set<Integer> alreadyOffered) {
+                         Set<Integer> alreadyOffered, IntPredicate npcHere) {
         for (int q : quests) {
             QuestInfo qi = info.apply(q);
             if (qi == null || qi.isBlocked()) {
                 continue;
             }
             if (qm.hasQuestInProgress(q)) {
-                if (qi.isAutoComplete() && done(chr, qm, q)) {
+                if ((qi.isAutoComplete() || npcHere.test(qi.getEndNpc())) && done(chr, qm, q)) {
                     return new Step(q, false);
                 }
-            } else if (isLightbulb(qi) && !alreadyOffered.contains(q) && qm.canStartQuestQuietly(q)) {
+            } else if ((isLightbulb(qi) || npcHere.test(qi.getStartNpc())) && !alreadyOffered.contains(q)
+                    && qm.canStartQuestQuietly(q)) {
                 return new Step(q, true);
             }
         }
@@ -128,7 +134,25 @@ public final class RevivedStoryQuests {
         return true;
     }
 
-    /** A map change, or a covered quest finished or moved on: look for a lightbulb or auto hand-in shortly. */
+    /**
+     * A map change: an NPC quest declined in the last map is offered again here (lightbulbs wait for the next
+     * login), then the usual check.
+     */
+    public static void onFieldEnter(Char chr) {
+        if (chr == null) {
+            return;
+        }
+        Set<Integer> mine = offered.get(chr);
+        if (mine != null) {
+            mine.removeIf(q -> {
+                QuestInfo qi = QuestData.getQuestInfoById(q);
+                return qi == null || !isLightbulb(qi);
+            });
+        }
+        check(chr);
+    }
+
+    /** A covered quest finished or moved on (or a map change): look for a quest to open shortly. */
     public static void check(Char chr) {
         if (chr == null || chr.getQuestManager() == null) {
             return;
@@ -142,7 +166,9 @@ public final class RevivedStoryQuests {
                 return;
             }
             Set<Integer> mine = offered.computeIfAbsent(chr, c -> Collections.synchronizedSet(new HashSet<>()));
-            Step step = autoStep(chr, chr.getQuestManager(), QUESTS, QuestData::getQuestInfoById, mine);
+            var field = chr.getField();
+            IntPredicate npcHere = npc -> npc > 0 && field.getNpcs().stream().anyMatch(n -> n.getTemplateId() == npc);
+            Step step = autoStep(chr, chr.getQuestManager(), QUESTS, QuestData::getQuestInfoById, mine, npcHere);
             if (step == null) {
                 return;
             }
@@ -153,9 +179,11 @@ public final class RevivedStoryQuests {
                 return;
             }
             if (step.start()) {
-                mine.add(step.questId()); // a "no" waits for the next login, or a talk to the NPC
+                mine.add(step.questId()); // a "no" waits for the next login (lightbulb) or map change (NPC quest)
             }
-            run(chr, step, 0);
+            QuestInfo qi = QuestData.getQuestInfoById(step.questId());
+            int npc = qi == null ? 0 : step.start() ? qi.getStartNpc() : qi.getEndNpc();
+            run(chr, step, npcHere.test(npc) ? npc : 0);
         } catch (Exception e) {
             log.error("RevivedStoryQuests: auto check of char " + chr.getId(), e);
         }

@@ -56,8 +56,11 @@ public class RevivedStoryQuestsTest {
         return RevivedStoryQuests.npcStep(chr, qm, npc, toList(ids), infos::get);
     }
 
+    /** NPCs standing in the character's map */
+    private final Set<Integer> here = new HashSet<>();
+
     private Step autoStep(Set<Integer> offered, int... ids) {
-        return RevivedStoryQuests.autoStep(chr, qm, toList(ids), infos::get, offered);
+        return RevivedStoryQuests.autoStep(chr, qm, toList(ids), infos::get, offered, here::contains);
     }
 
     private static List<Integer> toList(int... ids) {
@@ -119,11 +122,43 @@ public class RevivedStoryQuestsTest {
     }
 
     @Test
-    public void anNpcOfferedQuestIsNeverStartedByItself() {
+    public void anNpcOfferedQuestWaitsForItsNpcsMap() {
         quest(65508, SAKUNO, SAKUNO, false, false);
         when(qm.canStartQuestQuietly(65508)).thenReturn(true);
 
         assertNull(autoStep(new HashSet<>(), 65508));
+    }
+
+    /** The client answers a click on a scriptless NPC itself (Sakuno: no USER_SELECT_NPC), so her map opens it. */
+    @Test
+    public void anNpcOfferedQuestOpensInItsNpcsMapOncePerVisit() {
+        quest(65508, SAKUNO, SAKUNO, false, false);
+        when(qm.canStartQuestQuietly(65508)).thenReturn(true);
+        here.add(SAKUNO);
+        Set<Integer> offered = new HashSet<>();
+
+        assertEquals(new Step(65508, true), autoStep(offered, 65508));
+        offered.add(65508);
+        assertNull(autoStep(offered, 65508));
+    }
+
+    @Test
+    public void aDoneQuestIsHandedInInItsEndNpcsMap() {
+        quest(65509, SAKUNO, HARUAKI, false, false);
+        inProgress(65509, true);
+        assertNull(autoStep(new HashSet<>(), 65509));
+
+        here.add(HARUAKI);
+        assertEquals(new Step(65509, false), autoStep(new HashSet<>(), 65509));
+    }
+
+    @Test
+    public void anUnfinishedQuestIsNotHandedIn() {
+        quest(65509, SAKUNO, HARUAKI, false, false);
+        inProgress(65509, false);
+        here.add(HARUAKI);
+
+        assertNull(autoStep(new HashSet<>(), 65509));
     }
 
     @Test
