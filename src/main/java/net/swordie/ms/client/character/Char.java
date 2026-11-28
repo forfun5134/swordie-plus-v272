@@ -6,7 +6,6 @@ import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstan
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.challenger.ChallengerMissions;
 import net.swordie.ms.client.character.challenger.NewRecruitMissions;
-import net.swordie.ms.client.character.familiar.FamiliarGauge;
 import net.swordie.ms.client.character.skills.vmatrix.V271MatrixTransactions;
 import net.swordie.ms.client.character.skills.vmatrix.V271SpecialNodes;
 import net.swordie.ms.client.character.union.AccountArtifactService;

@@ -3874,6 +3874,47 @@ public class ScriptManagerImpl implements ScriptManager {
         showQuestItemEffect(id, 1);
     }
 
+    /** Whether the character has a Complete Sylph Ring stone (2643116-2643127) in the Use tab. */
+    public boolean hasSylphStone() {
+        return getChr() != null && getChr().getConsumeInventory().getItems().stream()
+                .anyMatch(item -> item.getItemId() >= 2643116 && item.getItemId() <= 2643127);
+    }
+
+    /** Whether the character has a Complete Sylph Ring equipped. */
+    public boolean hasEquippedSylphRing() {
+        return getChr() != null && getChr().getEquippedInventory().getItems().stream()
+                .anyMatch(item -> item instanceof Equip equip
+                        && net.swordie.ms.constants.ItemConstants.isSylphRing(equip.getItemId()));
+    }
+
+    /**
+     * Uses one Complete Sylph Ring stone from the Use tab on the equipped ring (the client's Enhance window refuses
+     * onlyUpgrade equipment, so the event NPC's dialog calls this).
+     *
+     * @return why it can't be used, or null when the stone was applied
+     */
+    public String useSylphStone() {
+        Char chr = getChr();
+        if (chr == null) {
+            return "No character.";
+        }
+        Equip ring = null;
+        for (Item item : chr.getEquippedInventory().getItems()) {
+            if (item instanceof Equip equip && net.swordie.ms.constants.ItemConstants.isSylphRing(equip.getItemId())) {
+                ring = equip;
+                break;
+            }
+        }
+        Item stone = null;
+        for (Item item : chr.getConsumeInventory().getItems()) {
+            if (item.getItemId() >= 2643116 && item.getItemId() <= 2643127) {
+                stone = item;
+                break;
+            }
+        }
+        return net.swordie.ms.handlers.item.ItemUpgradeHandler.applySylphStone(chr, ring, stone);
+    }
+
     /** A pet whose item never expires and whose life ends after its Item.wz life in days, as GMS gives a box's pet. */
     public void givePet(int id) {
         if (!(ItemData.getItemDeepCopy(id) instanceof PetItem pet)) {

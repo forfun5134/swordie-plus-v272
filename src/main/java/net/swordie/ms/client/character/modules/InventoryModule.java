@@ -1,6 +1,5 @@
 package net.swordie.ms.client.character.modules;
 
-import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.items.*;
 import net.swordie.ms.client.character.skills.Skill;

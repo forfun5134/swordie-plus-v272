@@ -1,6 +1,5 @@
 package net.swordie.ms.client.character.ultima;
 
-import net.swordie.ms.connection.OutPacket;
 import org.junit.Assert;
 import org.junit.Test;
 

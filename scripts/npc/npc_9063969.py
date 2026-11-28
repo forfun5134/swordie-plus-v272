@@ -38,23 +38,34 @@ elif pending == "trade":
         sm.sendSayOkay(UltimaReport.tradeCoupons(chr))
     sm.dispose()
 else:
-    stored = UltimaReport.coupons(chr)
-    if stored < 1:
-        sm.sendSayOkay("You have no 3x EXP Coupons stored.")
-        sm.dispose()
-    elif stored >= UltimaReport.TRADE_COUPONS and sm.sendAskYesNo(
-            "You can trade #b" + str(UltimaReport.TRADE_COUPONS) + " of the stored #b#i2450163:# #t2450163:##k"
-            " for #b#i2450198:# #t2450198:##k.\r\n\r\nWould you like to trade them now?"):
-        sm.sendSayOkay(UltimaReport.tradeCoupons(chr))
-        sm.dispose()
-    else:
-        count = sm.sendAskNumber("\r\nCurrent 3x EXP Coupon(s): #e" + str(stored) + "#n\r\n\r\n"
-                                 "How many of the following would you like to claim? #b#i2450163:# #t2450163:##k\r\n"
-                                 "\r\n\r\n#r* Every time you claim supplies, you'll get\r\n"
-                                 "    #e#t2450163:##n#r #ex3#n.",
-                                 1, 0, stored)
-        if count > 0:
-            if sm.sendAskYesNo("Would you like to claim the supplies now?\r\n\r\n"
-                               "#b#e#i2450163:# #t2450163:# #rx" + str(count) + "#n#k"):
-                sm.sendSayOkay(UltimaReport.claimCoupons(chr, count))
-        sm.dispose()
+    # the client's Enhance window refuses the ring (onlyUpgrade), so the stones are used through this dialog
+    sylphDone = False
+    if sm.hasEquippedSylphRing() and sm.hasSylphStone():
+        choice = sm.sendNext("Your #bComplete Sylph Ring#k can take a Sylph Stone.\r\n\r\n"
+                             "#L0# Use a Sylph Stone on the equipped ring#l\r\n"
+                             "#L1# Claim 3x EXP Coupons#l")
+        if choice == 0:
+            why = sm.useSylphStone()
+            sm.sendSayOkay(why if why is not None else "The Sylph Stone was used on your ring.")
+            sylphDone = True
+    if not sylphDone:
+        stored = UltimaReport.coupons(chr)
+        if stored < 1:
+            sm.sendSayOkay("You have no 3x EXP Coupons stored.")
+            sm.dispose()
+        elif stored >= UltimaReport.TRADE_COUPONS and sm.sendAskYesNo(
+                "You can trade #b" + str(UltimaReport.TRADE_COUPONS) + " of the stored #b#i2450163:# #t2450163:##k"
+                " for #b#i2450198:# #t2450198:##k.\r\n\r\nWould you like to trade them now?"):
+            sm.sendSayOkay(UltimaReport.tradeCoupons(chr))
+            sm.dispose()
+        else:
+            count = sm.sendAskNumber("\r\nCurrent 3x EXP Coupon(s): #e" + str(stored) + "#n\r\n\r\n"
+                                     "How many of the following would you like to claim? #b#i2450163:# #t2450163:##k\r\n"
+                                     "\r\n\r\n#r* Every time you claim supplies, you'll get\r\n"
+                                     "    #e#t2450163:##n#r #ex3#n.",
+                                     1, 0, stored)
+            if count > 0:
+                if sm.sendAskYesNo("Would you like to claim the supplies now?\r\n\r\n"
+                                   "#b#e#i2450163:# #t2450163:# #rx" + str(count) + "#n#k"):
+                    sm.sendSayOkay(UltimaReport.claimCoupons(chr, count))
+            sm.dispose()
