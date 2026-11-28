@@ -251,6 +251,10 @@ public class QuestManager {
                     QuestNpcVisibility.refresh(chr); // the NPC that ends it may be hidden in this map
                 }
                 QuestMapTags.onQuestChanged(chr, quest.getQRKey());
+                if (RevivedStoryQuests.covers(quest.getQRKey())) {
+                    // house: a started Asura quest can open the next (65510's start script unlocks 65511)
+                    RevivedStoryQuests.check(chr);
+                }
             }
         }
     }
