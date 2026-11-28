@@ -122,6 +122,10 @@ public class NpcHandler {
             chr.write(FieldPacket.trunkDlg(TrunkDlg.open(templateID, chr.getAccount().getTrunk())));
             return;
         }
+        if (net.swordie.ms.client.character.quest.RevivedStoryQuests.onNpcTalk(chr, templateID)) {
+            // house rule: a long-gone event's story quest (The Asura Crisis) the client won't offer or hand in
+            return;
+        }
         if (net.swordie.ms.world.HolidayEvents.hasDialog(chr, templateID)) {
             // an NPC with an event quest to start or hand in (the client won't offer quests whose Quest.wz dates are long
             // past): scripts/npc/holidayNpc.py, which can still open the NPC's own shop or script

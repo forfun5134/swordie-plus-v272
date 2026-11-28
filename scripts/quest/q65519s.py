@@ -1,0 +1,10 @@
+# 65519 [The Asura Crisis] An Elemental Problem - start (Tsuchimikado Haruaki, auto start once 65518 is done)
+execfile("scripts/quest/_asura.py")
+
+say(HARUAKI, "#h0#, I apologize for the sudden visit. There's been a new development that you must hear about.", True)
+say(HARUAKI, "I'm afraid the Oda army has invaded #bMushroom Shrine#k. They are likely after the #bPower of the Elements#k.")
+me("How can this be...?")
+say(KINO_KONOKO, "The Yokai have been trying to hold the Oda army at bay, but during the initial invasion...")
+sm.startQuest(parentID)
+sm.warp(MUSHROOM_SHRINE_SCENE)
+sm.dispose()

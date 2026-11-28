@@ -57,6 +57,9 @@ public class QuestManagerHandler {
                     chr.write(WvsContext.message(MessagePacket.questRecordMessage(q)));
                 }
                 manager.notifyIfReady(q); // was not complete before this kill
+                if (RevivedStoryQuests.covers(questID) && q.isComplete(chr)) {
+                    RevivedStoryQuests.check(chr); // house: an Asura Crisis kill quest hands itself in
+                }
             }
         }
 

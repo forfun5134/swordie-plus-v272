@@ -251,6 +251,13 @@ public class QuestManager {
                     QuestNpcVisibility.refresh(chr); // the NPC that ends it may be hidden in this map
                 }
                 QuestMapTags.onQuestChanged(chr, quest.getQRKey());
+                if (quest.getQRKey() == AsuraManaShrines.QUEST) {
+                    AsuraManaShrines.onQuestStart(chr); // house: today's shrine count starts from 0
+                }
+                if (RevivedStoryQuests.covers(quest.getQRKey())) {
+                    // house: a started Asura quest can open the next (65510's start script unlocks 65511)
+                    RevivedStoryQuests.check(chr);
+                }
             }
         }
     }
@@ -1155,6 +1162,9 @@ public class QuestManager {
         }
         QuestNpcVisibility.refresh(chr); // the NPC that starts the next quest may be hidden in this map
         QuestMapTags.onQuestChanged(chr, questId);
+        if (RevivedStoryQuests.covers(questId)) {
+            RevivedStoryQuests.check(chr); // house: the next Asura Crisis lightbulb
+        }
 
         if (QuestConstants.isSurpriseMissionQuest(questId)) {
             SurpriseMissionModule.completeSurpriseMission(chr);

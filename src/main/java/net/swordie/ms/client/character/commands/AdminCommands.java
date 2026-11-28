@@ -3792,6 +3792,16 @@ public class AdminCommands {
         }
     }
 
+    /** House: a Hidden Mana Shrine portal (65514 Hidden Mana Shrines) by the player now, to test it. */
+    @Command(names = {"manashrine"}, requiredType = Tester)
+    public static class ManaShrine extends AdminCommand {
+        public static void execute(Char chr, String[] args) {
+            if (!net.swordie.ms.client.character.quest.AsuraManaShrines.open(chr)) {
+                chr.chatMessage("No ground here to open a shrine portal on.");
+            }
+        }
+    }
+
     @Command(names = {"warpother"}, requiredType = GameMaster)
     public static class WarpOther extends AdminCommand {
         public static void execute(Char chr, String[] args) {
