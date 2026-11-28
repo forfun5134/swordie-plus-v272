@@ -55,7 +55,7 @@ public class UltimaRewardItemsTest {
             assertFalse("pendant stone " + pendantStone, code.contains(String.valueOf(pendantStone)));
         }
         assertTrue(code.contains("STONE_COUNT = 10"));
-        assertTrue(code.contains("giveEquipAtLevel(ring, 6)"));
+        assertTrue(code.contains("sm.giveItem(ring)"));
     }
 
     /** The Arcane and Sacred coupons keep their typed quantity; no "use all" choice (reverted by request). */

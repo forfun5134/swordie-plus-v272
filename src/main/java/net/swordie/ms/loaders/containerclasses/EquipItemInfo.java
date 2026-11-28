@@ -189,9 +189,7 @@ public class EquipItemInfo {
      */
     public short getFreshTuc() {
         boolean bonus = tuc > 0 && !cash && !exceptUpgrade
-                && !net.swordie.ms.util.Util.makeSet(net.swordie.ms.constants.ItemConstants.HORNTAIL_NECKLACE).contains(itemId)
-                // the Complete Sylph Ring's data says 10 slots and GMS gives it 10 (+ 2 hammers), not the +1
-                && !net.swordie.ms.constants.ItemConstants.isSylphRing(itemId);
+                && !net.swordie.ms.util.Util.makeSet(net.swordie.ms.constants.ItemConstants.HORNTAIL_NECKLACE).contains(itemId);
         return (short) (bonus ? tuc + 1 : tuc);
     }
 

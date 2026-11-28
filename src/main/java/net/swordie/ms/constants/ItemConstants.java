@@ -3147,11 +3147,6 @@ public class ItemConstants {
         return isOzRing(itemId);
     }
 
-    /** The six Complete Sylph Rings (Character.wz Ring 01114226-01114231), a growth-level ring given fully grown. */
-    public static boolean isSylphRing(int itemId) {
-        return itemId >= 1114226 && itemId <= 1114231;
-    }
-
     /**
      * The level a ring comes at (Character.wz info/level/defaultSlotLevel), 0 when the data gives none and the ring
      * rolls one instead. The Challenger special skill rings are given at level 4, not rolled.

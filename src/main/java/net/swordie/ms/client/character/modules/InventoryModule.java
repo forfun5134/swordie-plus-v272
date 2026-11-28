@@ -337,18 +337,6 @@ public class InventoryModule {
                 equip.updateToChar(chr);
             }
         }
-        if (net.swordie.ms.constants.ItemConstants.isSylphRing(itemID) && equip.getItemLevel() == 0) {
-            equip.setLevel((short) 6);
-            equip.updateToChar(chr);
-        }
-        if (net.swordie.ms.constants.ItemConstants.isSylphRing(itemID) && equip.getIuc() == 0 && equip.getCuc() == 0
-                && equip.getChuc() == 0) {
-            var info = ItemData.getEquipInfoById(itemID);
-            if (info != null && equip.getTuc() == info.getTuc() + 1) {
-                equip.setTuc(info.getTuc());
-                equip.updateToChar(chr);
-            }
-        }
         List<Skill> skills = new ArrayList<>();
         for (ItemSkill itemSkill : ItemData.getEquipInfoById(equip.getItemId()).getItemSkillsByEquipLv(equip.getItemLevel())) {
             Skill skill = SkillData.getSkillDeepCopyById(itemSkill.getSkill());

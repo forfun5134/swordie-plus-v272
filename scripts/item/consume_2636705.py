@@ -47,7 +47,7 @@ else:
         stoneChoice = sm.sendNext(text)
         if 0 <= stoneChoice < len(STONES):
             stone = STONES[stoneChoice][0]
-            sm.giveEquipAtLevel(ring, 6) # the Complete ring is the final growth stage (info/level/info/1..6)
+            sm.giveItem(ring)
             sm.giveItem(stone, STONE_COUNT)
             sm.consumeItem()
         else:
