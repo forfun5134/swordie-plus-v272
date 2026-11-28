@@ -181,6 +181,7 @@ public final class HyperBlink {
                 removeHatSkill(chr);
             }
         }
+        HyperBlinkMissions.resume(chr);
         int npc = switch (chr.getFieldID()) {
             case FieldConstants.HENESYS_FIELD_ID -> 0;
             case ArcaneRiverSkipModule.NAMELESS_TOWN -> 1;

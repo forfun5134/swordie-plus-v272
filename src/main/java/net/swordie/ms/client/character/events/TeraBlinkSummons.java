@@ -163,6 +163,17 @@ public final class TeraBlinkSummons {
         return value(DOOR_HP);
     }
 
+    /** Gives the hat's door its HP. @return whether the profile sets one */
+    public boolean door(Mob mob) {
+        int hp = doorHp();
+        if (hp <= 0) {
+            return false;
+        }
+        mob.setMaxHp(hp);
+        mob.setHp(hp);
+        return true;
+    }
+
     /** @return how many summoned monsters fall before the elite comes */
     public int eliteAfter() {
         return value(ELITE_AFTER);
