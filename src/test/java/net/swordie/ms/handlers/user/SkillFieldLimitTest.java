@@ -28,6 +28,14 @@ public class SkillFieldLimitTest {
     }
 
     @Test
+    public void adeleCanHighRiseInTheFreeMarket() {
+        // Free Market field limit (MoveSkillOnly). The client floats on the key whatever the field says, so a refused
+        // High Rise left Adele in the air with no NewFlying to end it (#bug-reports)
+        Assert.assertFalse(SkillHandler.refusesCast(field(910000001, 0x104120ecL), 151001004)); // High Rise
+        Assert.assertFalse(SkillHandler.refusesCast(field(910000001, 0x104120ecL), 151001002)); // Jaunt
+    }
+
+    @Test
     public void aSkillLimitFieldStillRefusesCasts() {
         Assert.assertTrue(SkillHandler.refusesCast(field(302050030, 0x8422faL), 192001004));
     }
