@@ -70,6 +70,22 @@ public class ChallengerTierRewardTest {
     }
 
     @Test
+    public void aClaimMadeBeforeTheKeyChangedIsMarkedAndPaysNothing() {
+        Char chr = player();
+        chr.getScriptManager().setQRValue(ChallengerMissions.TIER_REWARD_RECORD, "t0", "1");
+        // paid under the old marker before the window's key was matched: bronze slot 0 is 600582 r0
+        chr.getScriptManager().setQRValue(ChallengerMissions.TIER_CLAIM_RECORD, "r0", "1");
+
+        assertFalse("the row was already paid, so the click pays nothing",
+                ChallengerMissions.claimTierReward(chr, "bronze", 0));
+        gifts.verifyNoInteractions();
+        assertEquals("the window's key is marked so the button greys out", "1",
+                chr.getScriptManager().getQRValue(ChallengerMissions.TIER_REWARD_RECORD, "r00"));
+        assertFalse("it stays spent", ChallengerMissions.claimTierReward(chr, "bronze", 0));
+        gifts.verifyNoInteractions();
+    }
+
+    @Test
     public void anUnreachedTierPaysNothing() {
         Char chr = player();
 
