@@ -3,6 +3,8 @@ package net.swordie.ms.client.character.commands;
 import net.swordie.ms.client.character.challenger.ChallengerLeap;
 import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.items.Equip;
+import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.MenuModule;
 import net.swordie.ms.client.character.NewPlayerModule;
 import net.swordie.ms.constants.FeatureValues;
@@ -269,6 +271,45 @@ public class PlayerCommands {
             // scrolls and Star Forces equipped items to the max, potentials, cubing, ... (autoEnhance.py)
             if (!busy(chr)) {
                 MenuModule.open(chr, "enhance");
+            }
+        }
+    }
+
+    @Command(names = {"sylph", "sylphstone"}, requiredType = Player)
+    public static class SylphStone extends PlayerCommand {
+        public static void execute(Char chr, String[] args) {
+            // the client's Enhance window refuses the ring (onlyUpgrade), so use a stone from the Use tab here
+            if (busy(chr)) {
+                return;
+            }
+            Equip ring = null;
+            for (Item item : chr.getEquippedInventory().getItems()) {
+                if (item instanceof Equip e && net.swordie.ms.constants.ItemConstants.isSylphRing(e.getItemId())) {
+                    ring = e;
+                    break;
+                }
+            }
+            if (ring == null) {
+                chr.chatMessage("Equip the Complete Sylph Ring first.");
+                return;
+            }
+            Item stone = null;
+            for (Item item : chr.getConsumeInventory().getItems()) {
+                if (item.getItemId() >= 2643116 && item.getItemId() <= 2643127) {
+                    stone = item;
+                    break;
+                }
+            }
+            if (stone == null) {
+                chr.chatMessage("There is no Sylph Stone in the Use tab.");
+                return;
+            }
+            String why = net.swordie.ms.handlers.item.ItemUpgradeHandler.applySylphStone(chr, ring, stone);
+            if (why != null) {
+                chr.chatMessage(why);
+            } else {
+                chr.chatMessage(String.format("Applied %s. Slots left: %d.",
+                        net.swordie.ms.loaders.StringData.getItemStringById(stone.getItemId()), ring.getTuc()));
             }
         }
     }
