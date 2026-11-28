@@ -2549,6 +2549,15 @@ public class Char {
             equip.setLevel((short) 6);
             equip.updateToChar(this);
         }
+        // its data gives 10 upgrade slots; GMS's one-slot bonus is not added to this ring
+        if (ItemConstants.isSylphRing(equip.getItemId()) && equip.getIuc() == 0 && equip.getCuc() == 0
+                && equip.getChuc() == 0) {
+            var info = ItemData.getEquipInfoById(equip.getItemId());
+            if (info != null && equip.getTuc() == info.getTuc() + 1) {
+                equip.setTuc(info.getTuc());
+                equip.updateToChar(this);
+            }
+        }
         List<Skill> skills = new ArrayList<>();
         var ei = ItemData.getEquipInfoById(equip.getItemId());
         for (ItemSkill itemSkill : ei.getItemSkillsByEquipLv(equip.getItemLevel())) {
