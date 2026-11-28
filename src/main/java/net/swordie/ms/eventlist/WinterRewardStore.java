@@ -34,7 +34,6 @@ public final class WinterRewardStore {
     private static final int NO_REVISION = 0;
     private static final int SINGLE = 1;
     private static final int NO_SYMBOL = 0;
-    private static final int NO_ITEM = 0;
 
     /** the window's own values, by slot: read once from the client data */
     private static volatile Map<Integer, Slot> windowSlots;

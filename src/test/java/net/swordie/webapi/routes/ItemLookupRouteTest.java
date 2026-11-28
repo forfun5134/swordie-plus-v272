@@ -5,6 +5,7 @@ import jakarta.ws.rs.core.Response;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.loaders.HexaCoreData;
 import net.swordie.ms.loaders.ItemData;
+import net.swordie.ms.loaders.StringData;
 import net.swordie.ms.mockutil.HeroicTestDatabase;
 import net.swordie.ms.mockutil.SettingsRouteFixture.Session;
 import net.swordie.ms.world.events.RunRewards;
@@ -13,6 +14,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 
+import java.util.List;
 import java.util.Map;
 
 import static net.swordie.ms.mockutil.SettingsRouteFixture.BERA;
@@ -91,5 +93,123 @@ public class ItemLookupRouteTest {
     @Test
     public void onlyAnAdminMayLookItemsUp() {
         assertThrows(ForbiddenException.class, () -> new ItemLookupRoute().item(POTION, session.player));
+    }
+
+    private static final String RUN = "run";
+    private static final String BEYOND = "beyond";
+    private static final String WINTER = "winter";
+    private static final String SYMBOL_NAME = "Arcane Symbol Search Test";
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> matches(Map<String, Object> answer) {
+        return (List<Map<String, Object>>) answer.get("matches");
+    }
+
+    private static List<Object> ids(Map<String, Object> answer) {
+        return matches(answer).stream().map(m -> m.get("id")).toList();
+    }
+
+    private static final String POTION_NAME = "Search Test Potion";
+    private static final String SWORD_NAME = "Search Test Sword";
+
+    private static String potionName() {
+        return POTION_NAME.toLowerCase();
+    }
+
+    @Before
+    public void nameTheItems() {
+        StringData.itemStrings.put(POTION, POTION_NAME);
+        StringData.itemStrings.put(SWORD, SWORD_NAME);
+    }
+
+    @After
+    public void forgetTheNames() {
+        StringData.itemStrings.remove(POTION);
+        StringData.itemStrings.remove(SWORD);
+    }
+
+    @Test
+    public void searchNeedsAdmin() {
+        assertThrows(jakarta.ws.rs.ForbiddenException.class, () -> new ItemLookupRoute().search(potionName(), null, null, session.player));
+    }
+
+    @Test
+    public void searchWithoutSlotMarksRewards() {
+        StringData.itemStrings.put(PET, "Pet Search Test");
+        try {
+            ItemLookupRoute route = new ItemLookupRoute();
+            Map<String, Object> pet = matches(route.search("pet search test", null, null, session.admin)).get(0);
+            assertEquals(PET, pet.get("id"));
+            assertEquals(false, pet.get("reward"));
+            assertEquals(false, pet.containsKey("maxCount"));
+
+            Map<String, Object> potion = matches(route.search(potionName(), null, null, session.admin)).stream()
+                    .filter(m -> m.get("id").equals(POTION)).findFirst().orElseThrow();
+            assertEquals(true, potion.get("reward"));
+            assertEquals(ItemData.getItemInfoByID(POTION).getSlotMax(), potion.get("maxCount"));
+            assertEquals("STACK", potion.get("kind"));
+        } finally {
+            StringData.itemStrings.remove(PET);
+        }
+    }
+
+    @Test
+    public void searchForRunLeavesOutSolErda() {
+        assertEquals(false, ids(new ItemLookupRoute().search("sol erda", RUN, null, session.admin)).contains(SOL_ERDA));
+    }
+
+    @Test
+    public void searchForBeyondOffersSolErdaNotSymbols() {
+        ItemLookupRoute route = new ItemLookupRoute();
+        assertEquals(SOL_ERDA, ids(route.search("sol erda", BEYOND, null, session.admin)).get(0));
+        StringData.itemStrings.put(ARCANE_SYMBOL, SYMBOL_NAME);
+        try {
+            assertEquals(List.of(), ids(route.search(SYMBOL_NAME, BEYOND, null, session.admin)));
+            assertEquals(List.of(ARCANE_SYMBOL), ids(route.search(SYMBOL_NAME, RUN, null, session.admin)));
+        } finally {
+            StringData.itemStrings.remove(ARCANE_SYMBOL);
+        }
+    }
+
+    @Test
+    public void searchForWinterLeavesOutSolErda() {
+        assertEquals(false, ids(new ItemLookupRoute().search("sol erda", WINTER, null, session.admin)).contains(SOL_ERDA));
+    }
+
+    @Test
+    public void limitAndMore() {
+        ItemLookupRoute route = new ItemLookupRoute();
+        Map<String, Object> one = route.search("search test", RUN, 1, session.admin);
+        assertEquals(1, matches(one).size());
+        assertEquals(true, one.get("more"));
+        assertEquals(true, matches(route.search("search test", RUN, 500, session.admin)).size() <= 200);
+        assertEquals(false, route.search(SYMBOL_NAME + " nothing like this", RUN, null, session.admin).get("more"));
+    }
+
+    @Test
+    public void descIsPlainText() {
+        StringData.itemDescs.put(POTION, "Restores 300 HP.");
+        try {
+            Map<String, Object> potion = matches(new ItemLookupRoute().search(potionName(), null, null, session.admin)).stream()
+                    .filter(m -> m.get("id").equals(POTION)).findFirst().orElseThrow();
+            assertEquals("Restores 300 HP.", potion.get("desc"));
+        } finally {
+            StringData.itemDescs.remove(POTION);
+        }
+    }
+
+    @Test
+    public void unknownSlotIsRefused() {
+        Response response = refused(() -> new ItemLookupRoute().search(potionName(), "mailbox", null, session.admin));
+
+        assertEquals(400, response.getStatus());
+        assertEquals("SLOT_UNKNOWN", body(response).get("code"));
+    }
+
+    @Test
+    public void shortQueryAnswersNothing() {
+        Map<String, Object> answer = new ItemLookupRoute().search("p", RUN, null, session.admin);
+        assertEquals(List.of(), matches(answer));
+        assertEquals(false, answer.get("more"));
     }
 }
