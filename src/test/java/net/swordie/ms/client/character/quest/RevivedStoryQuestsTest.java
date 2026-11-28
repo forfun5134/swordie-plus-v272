@@ -109,7 +109,7 @@ public class RevivedStoryQuestsTest {
     }
 
     @Test
-    public void aLightbulbQuestIsOfferedOncePerLogin() {
+    public void aLightbulbQuestIsOfferedOncePerVisit() {
         quest(65507, HARUAKI, HARUAKI, true, true);
         when(qm.canStartQuestQuietly(65507)).thenReturn(true);
         Set<Integer> offered = new HashSet<>();

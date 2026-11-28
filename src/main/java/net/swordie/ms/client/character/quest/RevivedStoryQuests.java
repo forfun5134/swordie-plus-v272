@@ -27,8 +27,9 @@ import java.util.stream.IntStream;
  * So the server does both itself:
  * <ul>
  * <li>talking to a quest's start NPC starts it, and talking to its end NPC hands it in once it is done;</li>
- * <li>a lightbulb quest (autoStart) is offered once per login, on a map change or a finished quest, when no other
- * script is running; an autoComplete quest hands itself in once it is done.</li>
+ * <li>a lightbulb quest (autoStart) is offered on a map change or a started or finished quest, when no other
+ * script is running, and a "no" is offered again on the next map change; an autoComplete quest hands itself in
+ * once it is done.</li>
  * </ul>
  * Each runs the quest's own start or end script, or with none, its Quest.wz dialogue (scripts/quest/revivedQuest.py).
  * Covered: The Asura Crisis 65507-65542 (dates 2020-10-07 to 2020-11-10), less its blocked quests; 65548, the
@@ -45,7 +46,7 @@ public final class RevivedStoryQuests {
     private static final long CHECK_DELAY_MS = 800, RETRY_MS = 1500;
     private static final int RETRIES = 20; // a running scene or talk: look again for half a minute
 
-    /** lightbulb quests already offered to this login (a new login is a new Char) */
+    /** quests already offered in this map visit (cleared on a map change; a new login is a new Char) */
     private static final Map<Char, Set<Integer>> offered = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** A quest to start (start) or hand in (!start). */
@@ -134,20 +135,14 @@ public final class RevivedStoryQuests {
         return true;
     }
 
-    /**
-     * A map change: an NPC quest declined in the last map is offered again here (lightbulbs wait for the next
-     * login), then the usual check.
-     */
+    /** A map change: any quest declined in the last map (lightbulb or NPC quest) is offered again here. */
     public static void onFieldEnter(Char chr) {
         if (chr == null) {
             return;
         }
         Set<Integer> mine = offered.get(chr);
         if (mine != null) {
-            mine.removeIf(q -> {
-                QuestInfo qi = QuestData.getQuestInfoById(q);
-                return qi == null || !isLightbulb(qi);
-            });
+            mine.clear();
         }
         check(chr);
     }
@@ -179,7 +174,7 @@ public final class RevivedStoryQuests {
                 return;
             }
             if (step.start()) {
-                mine.add(step.questId()); // a "no" waits for the next login (lightbulb) or map change (NPC quest)
+                mine.add(step.questId()); // a "no" waits for the next map change
             }
             QuestInfo qi = QuestData.getQuestInfoById(step.questId());
             int npc = qi == null ? 0 : step.start() ? qi.getStartNpc() : qi.getEndNpc();
