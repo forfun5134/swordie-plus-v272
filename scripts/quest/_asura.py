@@ -122,9 +122,12 @@ def scene_close(objs, warp_to=None):
     for obj in objs:
         sm.sendNpcController(obj, False)
     sm.hideUser(False)
-    sm.lockInGameUI(False, True)
     if warp_to is not None:
+        # the warp ends the scene (endSceneOnFieldLeave); unlocking first shows the UI over the black before the
+        # map change fades again
         sm.warp(warp_to, 0)
+    else:
+        sm.lockInGameUI(False, True)
 
 
 def oda_waves(ground, left, right, timeout_map, goal_text, waves=5, per_wave=10, seconds=15 * 60):

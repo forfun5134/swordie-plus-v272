@@ -37,6 +37,6 @@ sm.blind(True, 255, 0, 0, 0, 600)
 sm.sendDelay(900)
 for npc in npcs:
     sm.sendNpcController(npc, False)
-sm.lockInGameUI(False, True)
+# the warp ends the scene (endSceneOnFieldLeave): unlocking first shows the UI over the black before the map fade
 sm.warp(MOMIJIGAOKA)
 sm.dispose()

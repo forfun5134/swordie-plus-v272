@@ -25,6 +25,6 @@ say(ASIA, "Seek out their aid...")
 sm.blind(True, 255, 0, 0, 0, 600)
 sm.sendDelay(900)
 sm.hideUser(False)
-sm.lockInGameUI(False, True)
+# the warp ends the scene (endSceneOnFieldLeave): unlocking first shows the UI over the black before the map fade
 sm.warp(SAKUNOS_CAMP)
 sm.dispose()

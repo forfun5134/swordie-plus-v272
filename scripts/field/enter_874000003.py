@@ -35,6 +35,6 @@ sm.blind(True, 255, 0, 0, 0, 600)
 sm.sendDelay(900)
 sm.sendNpcController(kino, False)
 sm.hideUser(False)
-sm.lockInGameUI(False, True)
+# the warp ends the scene (endSceneOnFieldLeave): unlocking first shows the UI over the black before the map fade
 sm.warp(KAMUNA_SCENE)
 sm.dispose()

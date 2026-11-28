@@ -37,6 +37,6 @@ sm.completeQuest(HEAVY_IS_THE_HEAD)
 sm.blind(True, 255, 0, 0, 0, 600)
 sm.sendDelay(900)
 sm.sendNpcController(sakuno, False)
-sm.lockInGameUI(False, True)
+# the warp ends the scene (endSceneOnFieldLeave): unlocking first shows the UI over the black before the map fade
 sm.warp(SAKUNOS_CAMP)
 sm.dispose()

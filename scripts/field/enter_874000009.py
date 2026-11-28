@@ -57,6 +57,6 @@ sm.sendDelay(900)
 sm.sendNpcController(kengo, False)
 sm.sendNpcController(taro, False)
 sm.hideUser(False)
-sm.lockInGameUI(False, True)
+# the warp ends the scene (endSceneOnFieldLeave): unlocking first shows the UI over the black before the map fade
 sm.warp(ALTAR_SCENE, 0)
 sm.dispose()
