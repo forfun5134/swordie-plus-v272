@@ -1,6 +1,6 @@
 # Ritual Altar (874000017), a scene map after the Mitsuhide duel: Sakuno turns her mana on the ritual, the player
 # pulls her out, and Niwa Nagahide carries the wounded Nobunaga away. Mitsuhide slips off too. Plays once (record
-# 501104 "rescue"), then back to the camp.
+# 501104 "rescue"), then the walk out of the fortress (874000018).
 execfile("scripts/quest/_asura.py")
 
 if not sm.hasQuestCompleted(WARS_END) or sm.getQRValueByKey(ASURA_RECORD, "rescue") == "1":
@@ -74,5 +74,5 @@ say(HARUAKI, "Generals, our first priority is the health of Princess Sakuno and 
 say(HARUAKI, "For now, let us hurry back to our encampment and tend to all of our wounded.")
 
 sm.setQuestEx(ASURA_RECORD, "rescue", "1")
-scene_close([mouri, haruaki, kenshin, shingen, sakuno], SAKUNOS_CAMP)
+scene_close([mouri, haruaki, kenshin, shingen, sakuno], ESCAPE_RUN)
 sm.dispose()
