@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.party.PartyRecruitment;
 import net.swordie.ms.client.character.quest.QuestManager;
@@ -98,9 +99,10 @@ public final class BossClearRecords {
 
     /** Writes the boss window and Contents Guide clears of this mob for everyone the clear counts for. */
     public static void onMobKilled(Mob mob) {
-        int mobId = mob.getTemplateId();
+        int fieldId = mob.getField() == null ? 0 : mob.getField().getId();
+        int mobId = BossConstants.clearCreditMob(mob.getTemplateId(), fieldId); // Extreme Black Mage's crux
         Integer recordId = BossUiAccess.getClearMobs().contains(mobId) ? recordId(mobId) : null;
-        int[] guide = guideEntry(mobId, mob.getField() == null ? 0 : mob.getField().getId());
+        int[] guide = guideEntry(mobId, fieldId);
         Integer guideId = guide == null ? null : guide[1];
         if (recordId == null && guideId == null) {
             return;

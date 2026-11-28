@@ -106,6 +106,21 @@ public class BossConstants {
             {63_000_000_000_000L, 115_500_000_000_000L, 157_500_000_000_000L, 136_500_000_000_000L}, // Hard (maplestorywiki)
             {1_180_000_000_000_000L, 1_191_000_000_000_000L, 1_285_000_000_000_000L, 1_155_000_000_000_000L}}); // Extreme (maplestorywiki estimates; Mob.wz hides maxHP)
 
+    /** Extreme's own Genesis Crux: the client's boss window record (35383) and Artifact mission 149 name it. */
+    public static final int BLACK_MAGE_GENESIS_CRUX_EXTREME = 8880548;
+
+    /**
+     * The monster a kill counts as for the boss window records and Artifact missions. Both Black Mage modes spawn the
+     * Hard Genesis Crux (8880518) as their reward box, which the loot, crystals and quests key on; broken in an
+     * Extreme map it counts as Extreme's crux (8880548), whose record and mission the client and Etc.wz use.
+     */
+    public static int clearCreditMob(int templateId, int fieldId) {
+        if (templateId == BLACK_MAGE_GENESIS_CRUX && getBlackMageMode(fieldId) == 1) {
+            return BLACK_MAGE_GENESIS_CRUX_EXTREME;
+        }
+        return templateId;
+    }
+
     /** @return the Black Mage mode whose maps hold this field, or -1 */
     public static int getBlackMageMode(int fieldId) {
         for (int m = 0; m < BLACK_MAGE_FIELDS.length; m++) {
