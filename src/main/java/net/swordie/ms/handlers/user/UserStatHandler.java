@@ -419,7 +419,7 @@ public class UserStatHandler {
         }
         Effect effect;
         if (skillId == Job.INVINCIBLE_BELIEF) {
-            int slv = SkillConstants.getOriginAndLinkByStackingLink(skillId).stream().mapToInt(chr::getSkillLevel).sum();
+            int slv = Job.stackingLinkLevel(chr, skillId);
             effect = Effect.skillUse(skillId, chr.getLevel(), slv, 0);
         } else if (Lynn.isFocusHealSkill(skillId)) {
             effect = Effect.skillSpecialAffected(skillId, chr.getSkillLevel(skillId), chr.getLevel());
