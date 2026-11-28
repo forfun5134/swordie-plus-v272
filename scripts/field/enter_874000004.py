@@ -28,5 +28,5 @@ sm.blind(True, 255, 0, 0, 0, 600)
 sm.sendDelay(900)
 sm.sendNpcController(sakuno, False)
 sm.lockInGameUI(False, True)
-sm.warp(SAKUNOS_CAMP)
+sm.warp(ODA_SCENE)  # Nobunaga hears of the march (enter_874000006), then back to the camp
 sm.dispose()

@@ -17,6 +17,18 @@ KINO_KONOKO = 9401185
 ASIA = 9401209
 ODA_MECHA_WARRIOR = 9401210
 ODA_SPIRIT_WALKER = 9401212
+NIWA_NAGAHIDE = 9401191
+ODA_NOBUNAGA = 9401207
+SAKUNO_CHAMBERS_NPC = 9401215  # the Sakuno who stands in her chambers
+TARO = 9401194
+RINGO = 9401195
+SABURO = 9401196
+MITSUHIDE = 9401197  # Kengo unmasked
+# the Honnou-ji flashback cast
+PAST_NOBUNAGA = 9401190
+PAST_MITSUHIDE = 9401189
+NOHIME = 9401192  # "Princess No"
+MORI_RANMARU = 9401193
 
 MOMIJIGAOKA = 874000000
 SAKUNOS_CAMP = 874000050
@@ -27,6 +39,14 @@ MUSHROOM_SHRINE_SCENE = 874000003
 SPEECH_SCENE = 874000004
 KAMUNA_SCENE = 874000024
 YOKAI_ADVANCE = 874001100
+ODA_SCENE = 874000006
+SAKUNOS_CHAMBERS = 874000051
+FORT_GATE_SCENE = 874000009
+ALTAR_SCENE = 874000015
+HONNOUJI_PAST_SCENE = 874000012  # "Honnou-ji, The Past" title card
+HONNOUJI_HALL_SCENE = 874000014
+HONNOUJI_WALL_SCENE = 874000013
+MITSUHIDE_DUEL = 874000016
 
 BACK_TO_MOMIJIGAOKA = 65507
 A_ROYAL_SUMMONS = 65508
@@ -38,9 +58,18 @@ HEAVY_IS_THE_HEAD = 65518
 AN_ELEMENTAL_PROBLEM = 65519
 THE_PRINCESSS_SPEECH = 65520
 YOKAI_ADVANCE_QUEST = 65521
-# Kenshin's and Shingen's event minigames and the blocked event dailies after them. The story needs 65527 done
-# (65534 Oda's Awakening asks for it), so the Yokai Advance run completes this side branch along with its own quest.
-ELEMENT_SIDE_QUESTS = (65522, 65523, 65525, 65526, 65527)
+# Kenshin's and Shingen's event minigames and the blocked event dailies after them, completed by the Yokai Advance
+# run along with its own quest. 65527 is held back: 65534 Oda's Awakening asks only for it, so finishing it here
+# would light Sakuno's bulb before the story reaches the fortress. q65533s completes it.
+ELEMENT_SIDE_QUESTS = (65522, 65523, 65525, 65526)
+THE_MANA_HEIST = 65527
+AN_UNEXPECTED_CONVERSATION = 65524
+SEEKING_SAKUNO = 65531
+THE_REVELATION = 65532
+FIND_THE_PRINCESS = 65533
+ODAS_AWAKENING = 65534
+PROMISES_AND_BETRAYAL = 65535
+WARS_END = 65536  # infoex "boss" = 1 once Mitsuhide falls
 TO_MOMIJIGAOKA = 65542
 # Ayame's shrine quests (65511-65515) wait for this record's "field" value to be 1
 ASURA_RECORD = 501104
@@ -48,6 +77,42 @@ ASURA_RECORD = 501104
 
 ODA_SPEARMAN = 9601547  # Fort Asura 1F
 ODA_MECHA_INFANTRY = 9601543  # Fort Asura 2F
+MITSUHIDE_MOB = 9601505  # the story Mitsuhide (Lv 119); the boss versions are 9601622/9601623
+MITSUHIDE_DUEL_HP = 30000000  # its data HP is 150m, far past a Lv 101 quest; the duel spawns it with this instead
+
+
+def scene_npcs(*placements):
+    """Puts out scene NPCs, (id, x, y, faceLeft) each, and returns their object ids."""
+    objs = []
+    for npc, x, y, face_left in placements:
+        obj = sm.sendNpcController(npc, x, y, face_left)
+        sm.showNpcSpecialActionByObjectId(obj, "summon", 0)
+        objs.append(obj)
+    return objs
+
+
+def scene_open(hide=True):
+    sm.lockInGameUI(True, False)  # direction mode first, or the client never answers the delays (black screen)
+    sm.blind(True, 255, 0, 0, 0, 0)
+    if hide:
+        sm.hideUser(True)
+
+
+def scene_reveal():
+    sm.sendDelay(1000)
+    sm.blind(False, 0, 0, 0, 0, 1000)
+    sm.sendDelay(1200)
+
+
+def scene_close(objs, warp_to=None):
+    sm.blind(True, 255, 0, 0, 0, 600)
+    sm.sendDelay(900)
+    for obj in objs:
+        sm.sendNpcController(obj, False)
+    sm.hideUser(False)
+    sm.lockInGameUI(False, True)
+    if warp_to is not None:
+        sm.warp(warp_to, 0)
 
 
 def oda_waves(ground, left, right, timeout_map, goal_text, waves=5, per_wave=10, seconds=15 * 60):
@@ -81,10 +146,12 @@ def say(npc, text, first=False):
     return sm.sendSay(text)
 
 
-def me(text, npc=HARUAKI):
+def me(text, npc=HARUAKI, first=False):
     # the player, on the left of the box (the NPC id only anchors the dialog)
     setSpeaker(SPEAKER_NPC, npc, BOX_FLIP, 1)
     sm.setInnerOverrideSpeakerTemplateID(0)
+    if first:
+        return sm.sendNext(text)
     return sm.sendSay(text)
 
 
