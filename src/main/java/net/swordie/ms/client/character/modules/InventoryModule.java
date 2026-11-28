@@ -338,6 +338,10 @@ public class InventoryModule {
                 equip.updateToChar(chr);
             }
         }
+        if (net.swordie.ms.constants.ItemConstants.isSylphRing(itemID) && equip.getItemLevel() == 0) {
+            equip.setLevel((short) 6);
+            equip.updateToChar(chr);
+        }
         List<Skill> skills = new ArrayList<>();
         for (ItemSkill itemSkill : ItemData.getEquipInfoById(equip.getItemId()).getItemSkillsByEquipLv(equip.getItemLevel())) {
             Skill skill = SkillData.getSkillDeepCopyById(itemSkill.getSkill());

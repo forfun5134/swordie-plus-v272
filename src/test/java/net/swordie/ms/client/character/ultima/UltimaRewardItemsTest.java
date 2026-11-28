@@ -55,6 +55,7 @@ public class UltimaRewardItemsTest {
             assertFalse("pendant stone " + pendantStone, code.contains(String.valueOf(pendantStone)));
         }
         assertTrue(code.contains("STONE_COUNT = 10"));
+        assertTrue(code.contains("giveEquipAtLevel(ring, 6)"));
     }
 
     /** The Arcane and Sacred coupons keep their typed quantity; no "use all" choice (reverted by request). */
@@ -107,7 +108,7 @@ public class UltimaRewardItemsTest {
             assertTrue("ring " + ring, shared.contains(String.valueOf(ring)));
         }
         assertTrue(shared.contains("ChallengerWorld.isChallenger(chr)"));
-        assertTrue(shared.contains("sm.giveRingAtLevel(rings[selection], level)"));
+        assertTrue(shared.contains("sm.giveEquipAtLevel(rings[selection], level)"));
         for (int item : new int[]{2832310, 2639051, 2637912}) {
             assertTrue("coupon " + item, script("consume_" + item + ".py").contains("_challenger_ring_selector.py"));
         }

@@ -24,7 +24,7 @@ else:
     selection = sm.sendNext(text)
     if 0 <= selection < len(rings):
         if sm.canHold(rings[selection]):
-            sm.giveRingAtLevel(rings[selection], level)
+            sm.giveEquipAtLevel(rings[selection], level)
             sm.consumeItem()
         else:
             sm.sendSayOkay("Please make room in your Equip inventory first.")

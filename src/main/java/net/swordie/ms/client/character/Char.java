@@ -2544,6 +2544,11 @@ public class Char {
                 equip.updateToChar(this);
             }
         }
+        // the Complete Sylph Ring is the final growth stage of the ring (Character.wz info/level/info/1..6)
+        if (ItemConstants.isSylphRing(equip.getItemId()) && equip.getItemLevel() == 0) {
+            equip.setLevel((short) 6);
+            equip.updateToChar(this);
+        }
         List<Skill> skills = new ArrayList<>();
         var ei = ItemData.getEquipInfoById(equip.getItemId());
         for (ItemSkill itemSkill : ei.getItemSkillsByEquipLv(equip.getItemLevel())) {
