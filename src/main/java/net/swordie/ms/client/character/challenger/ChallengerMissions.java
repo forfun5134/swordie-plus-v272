@@ -776,9 +776,14 @@ public final class ChallengerMissions {
         if (!claimWeekly(chr, season)) {
             return;
         }
-        if (!pay(chr, m)) {
+        // the week's claim and its coins belong together: without the coins the week stays open
+        if (!giveCoins(chr, m)) {
             releaseWeekly(chr, season);
+            log.error("Challenger World: coins of the weekly mission of " + chr.getName()
+                    + " were not saved, so the week stays open");
+            return;
         }
+        pay(chr, m);
     }
 
     /** The week's world reward is paid once per account: true the first time, false after (or when it cannot be saved). */
@@ -822,36 +827,69 @@ public final class ChallengerMissions {
         }
     }
 
-    /** @return whether the mission was new for the account: then it is marked done and its points added */
+    /**
+     * Marks the mission done for the account and pays it: the ledger key, the season's points and the coins are
+     * written together. If the coins cannot be paid, every value this call changed is put back, so a later check pays
+     * the whole mission instead of finding it marked done with the coins missing.
+     *
+     * @return whether the mission was new for the account and was paid now
+     */
     private static boolean credit(Char chr, ChallengerSeason season, Mission m) {
         int accId = chr.getAccount().getId();
         String key = seasonKey(season, "m:" + m.quest());
+        String pointsKey = seasonKey(season, "points");
         synchronized (ChallengerMissions.class) {
             if (ledger.has(accId, ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER)) {
                 return false;
             }
+            int pointsBefore = m.points() > 0
+                    ? Math.max(0, ledger.read(accId, ChallengerWorld.LEDGER_KIND, pointsKey, SwordieCoinRewards.EVER))
+                    : 0;
+            Integer coinsBefore = storedBalance(chr, CHALLENGER_POINT_RECORD);
+            Integer advancedBefore = storedBalance(chr, ADVANCED_POINT_RECORD);
             if (!ledger.write(accId, ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER, 1)) {
                 log.error("Challenger World: mission " + m.quest() + " of account " + accId + " not saved");
                 return false;
             }
-            if (m.points() > 0) {
-                String pointsKey = seasonKey(season, "points");
-                int points = Math.max(0, ledger.read(accId, ChallengerWorld.LEDGER_KIND, pointsKey,
-                        SwordieCoinRewards.EVER));
-                if (!ledger.write(accId, ChallengerWorld.LEDGER_KIND, pointsKey, SwordieCoinRewards.EVER,
-                        points + m.points())) {
-                    // no points, no mission: give the key back so the claim can be paid later
-                    ledger.write(accId, ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER, AccountLedger.NONE);
-                    log.error("Challenger World: points of mission " + m.quest() + " of account " + accId
-                            + " not saved");
-                    return false;
+            if (m.points() > 0 && !ledger.write(accId, ChallengerWorld.LEDGER_KIND, pointsKey,
+                    SwordieCoinRewards.EVER, pointsBefore + m.points())) {
+                // no points, no mission: give the key back so the claim can be paid later
+                ledger.write(accId, ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER, AccountLedger.NONE);
+                log.error("Challenger World: points of mission " + m.quest() + " of account " + accId
+                        + " not saved");
+                return false;
+            }
+            if (!giveCoins(chr, m)) {
+                // the coins are part of the payment: without them the mission stays unpaid
+                restoreBalance(chr, CHALLENGER_POINT_RECORD, coinsBefore);
+                restoreBalance(chr, ADVANCED_POINT_RECORD, advancedBefore);
+                if (m.points() > 0) {
+                    ledger.write(accId, ChallengerWorld.LEDGER_KIND, pointsKey, SwordieCoinRewards.EVER, pointsBefore);
                 }
+                ledger.write(accId, ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER, AccountLedger.NONE);
+                log.error("Challenger World: coins of mission " + m.quest() + " of account " + accId
+                        + " were not saved, so the mission stays unpaid");
+                return false;
             }
         }
         return true;
     }
 
-    private static boolean pay(Char chr, Mission m) {
+    /** Puts a balance back after a failed payment (the coin write already reached the ledger and the record). */
+    private static void restoreBalance(Char chr, int record, Integer before) {
+        if (before == null) {
+            return;
+        }
+        try {
+            writeBalance(chr, record, before);
+            setPoint(chr, record, before);
+        } catch (Exception e) {
+            log.error("Challenger World: could not restore the " + record + " balance of " + chr.getName(), e);
+        }
+    }
+
+    /** The display half of a paid mission: the coins were already added by {@link #credit}. */
+    private static void pay(Char chr, Mission m) {
         completeQuest(chr, m.quest());
         markSeasonalClear(chr, m);
         if (m.kind() == Kind.WEEKLY) {
@@ -860,7 +898,6 @@ public final class ChallengerMissions {
         }
         chr.chatMessage(ChatType.Notice2, String.format("Challenger mission done: %s (%,d points, %,d coins%s).",
                 m.note(), m.points(), m.coins(), m.advanced() > 0 ? ", " + m.advanced() + " Advanced Challenger Coins" : ""));
-        return giveCoins(chr, m);
     }
 
     private static boolean giveCoins(Char chr, Mission m) {
