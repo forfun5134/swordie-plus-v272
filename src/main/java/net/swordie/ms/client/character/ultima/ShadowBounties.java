@@ -225,6 +225,8 @@ public final class ShadowBounties {
         }
         ensure(chr);
         resetWeek(chr);
+        // a bounty clear is a weekly boss clear for the Challenger Pass missions
+        net.swordie.ms.client.character.challenger.ChallengerPass.onWeeklyBoss(chr);
         // the window's "This Week's Boss Clear" shows this boss's picture and name (506229:bossPic), paid or capped
         Integer pic = PICS.get().get(row.key());
         if (pic != null) {

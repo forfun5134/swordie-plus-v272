@@ -1,4 +1,5 @@
 # Shadow Bounties: the boss picture the window shows in "This Week's Boss Clear" for 506229:bossPic.
+pic	boss	difficulty
 # From UIWindowEvent4.img/2512BossEvent (changeText actions naming each bossPic value).
 # pic	boss	difficulty
 5	Pierre	Chaos

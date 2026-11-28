@@ -212,7 +212,8 @@ public class ShadowBountiesTest {
     /**
      * The window reads 506229:reward as 50 characters, one per entry, but no data establishes which character is which
      * boss (the window has no reward condition and the reward page's list is not 50 entries long), so the module must
-     * leave GMS's own value alone rather than light a guessed row.
+     * leave GMS's own value alone rather than light a guessed row. bossPic is different: the window's own changeText
+     * rules name each value, so a clear writes it (that is what draws "This Week's Boss Clear").
      */
     @Test
     public void theRewardBitmapAndGmsOwnRowKeysAreLeftAlone() {
@@ -224,7 +225,8 @@ public class ShadowBountiesTest {
 
         assertEquals(1_000, balance(chr, ShadowBounties.BASIC));
         assertEquals(zeros, chr.getScriptManager().getQRValue(TOTAL, "reward"));
-        assertEquals("noPic", chr.getScriptManager().getQRValue(TOTAL, "bossPic"));
+        assertEquals("the cleared boss is shown: 11 is Lotus (Normal)", "11",
+                chr.getScriptManager().getQRValue(TOTAL, "bossPic"));
         assertEquals("5", chr.getScriptManager().getQRValue(TOTAL, "lastWeek"));
         assertEquals("1", chr.getScriptManager().getQRValue(TOTAL, "past"));
         // the internal bookkeeping still records the clear
@@ -269,6 +271,16 @@ public class ShadowBountiesTest {
         assertEquals(0, balance(chr, ShadowBounties.BASIC));
         assertEquals(0, balance(chr, ShadowBounties.INTERMEDIATE));
         assertEquals(0, balance(chr, ShadowBounties.ADVANCED));
+    }
+
+    @Test
+    public void aClearNamesItsBossForTheWindowPicture() {
+        Char chr = player(1);
+
+        kill(chr, 8882013); // Jupiter (Normal)
+
+        // 506229:bossPic is what "This Week's Boss Clear" draws; 55 is Jupiter (Normal) in the window's own table
+        assertEquals("55", chr.getScriptManager().getQRValue(ShadowBounties.TOTAL_RECORD, "bossPic"));
     }
 
     @Test

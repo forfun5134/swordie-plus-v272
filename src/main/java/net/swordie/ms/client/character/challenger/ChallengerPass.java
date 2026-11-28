@@ -40,6 +40,21 @@ public final class ChallengerPass {
 
     static final int MAIN_RECORD = 506175;
     static final int PROGRESS_RECORD = 506195;
+
+    /**
+     * The pass's weekly missions (Quest.wz 506179-506189): the counter they read from {@link #PROGRESS_RECORD},
+     * the value it needs, and the flag that marks it paid. Each one pays {@link #MISSION_POINTS} once a week.
+     */
+    private record Mission(String counter, int need, String flag) {
+    }
+
+    private static final java.util.List<Mission> MISSIONS = java.util.List.of(
+            new Mission("da", 1, "c1"), new Mission("da", 3, "c2"), new Mission("da", 5, "c3"),
+            new Mission("ed", 1, "c4"), new Mission("mp", 7, "c5"),
+            new Mission("wb", 6, "c6"), new Mission("wb", 12, "c7"),
+            new Mission("m0", 10_000, "c8"), new Mission("m0", 20_000, "c9"),
+            new Mission("m0", 30_000, "c10"), new Mission("m0", 40_000, "c11"));
+    static final int MISSION_POINTS = 100;
     static final int NORMAL_RECORD = 506176;
     static final int EXP_RECORD = 506177;
     static final int PREMIUM_RECORD = 506178;
@@ -70,7 +85,7 @@ public final class ChallengerPass {
     private static final int BUTTON_NORMAL_TRACK = 2200;
     private static final int BUTTON_EXP_TRACK = 3200;
     private static final int BUTTON_PREMIUM_TRACK = 4200;
-    private static final int NEAR_LEVEL_KILL_CAP = 5000;
+    private static final int NEAR_LEVEL_KILL_CAP = 40000;
     private static final int ADMIN_NPC = 9010000;
 
     private static final DateTimeFormatter WEEK = DateTimeFormatter.ofPattern("yy/MM/dd");
@@ -126,6 +141,7 @@ public final class ChallengerPass {
         }
         startMainRecord(chr);
         resetWeek(chr);
+        onLoginDay(chr);
         resend(chr, MAIN_RECORD);
         resend(chr, PROGRESS_RECORD);
         resend(chr, NORMAL_RECORD);
@@ -226,7 +242,7 @@ public final class ChallengerPass {
         // the window's "Enemies Near Your Level" reads 506195 m0; it is separate from the pass's own points
         int kills = Math.min(NEAR_LEVEL_KILL_CAP, intValue(chr, PROGRESS_RECORD, "m0") + 1);
         set(chr, PROGRESS_RECORD, "m0", String.valueOf(kills));
-        addExp(chr, 1);
+        checkMissions(chr);
     }
 
     private static int claimAll(Char chr) {
@@ -418,6 +434,50 @@ public final class ChallengerPass {
 
     private static boolean isActive(Char chr, int record) {
         return "1".equals(chr.getScriptManager().getQRValue(record, "active"));
+    }
+
+    /**
+     * Counts the character's login for the day (the pass's "Log In" missions read {@code da}), then pays every
+     * mission whose counter has reached its need.
+     */
+    public static void onLoginDay(Char chr) {
+        if (!started(chr)) {
+            return;
+        }
+        resetWeek(chr);
+        String today = java.time.LocalDate.now(java.time.ZoneId.of("UTC")).toString();
+        if (!today.equals(chr.getScriptManager().getQRValue(PROGRESS_RECORD, "resetDate_da"))) {
+            set(chr, PROGRESS_RECORD, "resetDate_da", today);
+            set(chr, PROGRESS_RECORD, "da", String.valueOf(intValue(chr, PROGRESS_RECORD, "da") + 1));
+        }
+        checkMissions(chr);
+    }
+
+    /** a weekly boss clear counts for the two "Defeat a Weekly Boss" missions */
+    public static void onWeeklyBoss(Char chr) {
+        if (!started(chr)) {
+            return;
+        }
+        resetWeek(chr);
+        set(chr, PROGRESS_RECORD, "wb", String.valueOf(intValue(chr, PROGRESS_RECORD, "wb") + 1));
+        checkMissions(chr);
+    }
+
+    /** Pays 100 points for every mission whose counter reached its need and whose flag is clear. */
+    static void checkMissions(Char chr) {
+        if (!started(chr)) {
+            return;
+        }
+        for (Mission m : MISSIONS) {
+            if ("1".equals(chr.getScriptManager().getQRValue(PROGRESS_RECORD, m.flag()))) {
+                continue;
+            }
+            if (intValue(chr, PROGRESS_RECORD, m.counter()) < m.need()) {
+                continue;
+            }
+            set(chr, PROGRESS_RECORD, m.flag(), "1");
+            grantPoints(chr, MISSION_POINTS);
+        }
     }
 
     /**
