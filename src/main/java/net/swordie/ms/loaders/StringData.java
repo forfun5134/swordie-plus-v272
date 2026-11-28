@@ -19,6 +19,7 @@ import java.util.*;
 public class StringData {
     public static Map<Integer, SkillStringInfo> skillString = new HashMap<>();
     public static Map<Integer, String> itemStrings = new HashMap<>();
+    public static Map<Integer, String> itemDescs = new HashMap<>();
     public static Map<Integer, String> hairStrings = new HashMap<>();
     public static Map<Integer, String> faceStrings = new HashMap<>();
     public static Map<Integer, String> mapStrings = new HashMap<>();
@@ -27,9 +28,15 @@ public class StringData {
     public static Map<Integer, String> questStrings = new HashMap<>();
 
     private static final Logger log = LogManager.getRootLogger();
+    private static final String ITEM_DESCS_FILE = "/itemDescs.dat";
 
     public static Map<Integer, String> getItemStrings() {
         return itemStrings;
+    }
+
+    /** @return the item's description as plain text, or an empty string when it has none */
+    public static String getItemDesc(int id) {
+        return itemDescs.getOrDefault(id, "");
     }
 
     public static Map<Integer, String> getMapStrings() {
@@ -59,37 +66,38 @@ public class StringData {
             if (fileDir.equalsIgnoreCase("etc")) {
                 WzObject<?, ?> etcNode = topNode.getChild("Etc");
                 for (WzObject<?, ?> itemIdNode : etcNode) {
-                    int id = Integer.parseInt(itemIdNode.getName());
-                    WzObject<?, ?> nameNode = itemIdNode.getChild("name");
-                    if (nameNode != null) {
-                        String name = nameNode.toString().trim(); // some names have stray spaces/newlines
-                        itemStrings.put(id, name);
-                    }
+                    readItemString(itemIdNode);
                 }
             } else if (fileDir.equalsIgnoreCase("eqp")) {
                 WzObject<?, ?> eqpNode = topNode.getChild("Eqp");
                 for (WzObject<?, ?> catNode : eqpNode) {
                     for (WzObject<?, ?> itemIdNode : catNode) {
-                        int id = Integer.parseInt(itemIdNode.getName());
-                        WzObject<?, ?> nameNode = itemIdNode.getChild("name");
-                        if (nameNode != null) {
-                            String name = nameNode.toString().trim(); // some names have stray spaces/newlines
-                            itemStrings.put(id, name);
-                        }
+                        readItemString(itemIdNode);
                     }
                 }
             } else {
                 for (WzObject<?, ?> itemIdNode : topNode) {
-                    int id = Integer.parseInt(itemIdNode.getName());
-                    WzObject<?, ?> nameNode = itemIdNode.getChild("name");
-                    if (nameNode != null) {
-                        String name = nameNode.toString().trim(); // some names have stray spaces/newlines
-                        itemStrings.put(id, name);
-                    }
+                    readItemString(itemIdNode);
                 }
             }
         }
         log.info(String.format("Loaded item strings from wz in %dms.", System.currentTimeMillis() - start));
+    }
+
+    private static void readItemString(WzObject<?, ?> itemIdNode) {
+        int id = Integer.parseInt(itemIdNode.getName());
+        WzObject<?, ?> nameNode = itemIdNode.getChild("name");
+        if (nameNode == null) {
+            return;
+        }
+        itemStrings.put(id, nameNode.toString().trim()); // some names have stray spaces/newlines
+        WzObject<?, ?> descNode = itemIdNode.getChild("desc");
+        if (descNode != null) {
+            String desc = ItemDescText.plain(descNode.toString());
+            if (!desc.isEmpty()) {
+                itemDescs.put(id, desc);
+            }
+        }
     }
 
     public static void loadSkillStringsFromWz() {
@@ -321,6 +329,33 @@ public class StringData {
         } catch (IOException e) {
             log.error("StringData.saveItemStrings", e);
         }
+        File descFile = new File(dir + ITEM_DESCS_FILE);
+        try (DataOutputStream dataOutputStream = new DataOutputStream(new FileOutputStream(descFile))) {
+            dataOutputStream.writeInt(itemDescs.size());
+            for (Map.Entry<Integer, String> entry : itemDescs.entrySet()) {
+                dataOutputStream.writeInt(entry.getKey());
+                dataOutputStream.writeUTF(entry.getValue());
+            }
+        } catch (IOException e) {
+            log.error("StringData.saveItemStrings (descriptions)", e);
+        }
+    }
+
+    private static void loadItemDescs() {
+        File file = new File(ServerConstants.DAT_DIR + "/strings" + ITEM_DESCS_FILE);
+        if (!file.exists()) {
+            log.warn("No item descriptions data file; item searches show no descriptions until the strings are regenerated.");
+            return;
+        }
+        try (DataInputStream dataInputStream = new DataInputStream(new FileInputStream(file))) {
+            int size = dataInputStream.readInt();
+            for (int i = 0; i < size; i++) {
+                int id = dataInputStream.readInt();
+                itemDescs.put(id, dataInputStream.readUTF());
+            }
+        } catch (IOException e) {
+            log.error("StringData.loadItemDescs", e);
+        }
     }
 
     public static void loadItemStrings() {
@@ -341,6 +376,7 @@ public class StringData {
         } catch (IOException e) {
             log.error("StringData.loadItemStrings", e);
         }
+        loadItemDescs();
         log.info(String.format("Loaded item strings from data file in %dms.", System.currentTimeMillis() - start));
     }
 
