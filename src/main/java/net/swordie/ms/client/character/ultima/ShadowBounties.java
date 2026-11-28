@@ -58,6 +58,8 @@ public final class ShadowBounties {
     /** 1726's buttons (UI.wz 2512BossEvent's own int id): the payout table and the Bounty Coin Shop. */
     static final int BUTTON_REWARD = 2000; // button:reward
     static final int BUTTON_SHOP = 2001;   // button:shop
+    /** 1725's own OK (button:confirm); the client waits for CLOSE_UI before it puts the window away. */
+    static final int BUTTON_REWARD_CONFIRM = 2000;
     /** 1725 (2512BossEventReward): the reward list, parentUINum 1726. It draws the fixed payout table and nothing else. */
     static final int REWARD_TABLE = 1725;
     /** scripts/npc/2606BossEvent_OpenShop.py: sm.openShop(9063985), the shop the coins are spent in. */
@@ -116,6 +118,15 @@ public final class ShadowBounties {
         return Map.copyOf(rows);
     });
 
+    /** 506229:bossPic per boss and difficulty: the picture and name "This Week's Boss Clear" shows. */
+    private static final Supplier<Map<String, Integer>> PICS = DataTable.cached("ultima-boss-pics-272", t -> {
+        Map<String, Integer> pics = new LinkedHashMap<>();
+        for (DataTable.Row r : t.rows()) {
+            pics.put(bossKey(r.str("boss").trim(), r.str("difficulty").trim()), r.i("pic"));
+        }
+        return Map.copyOf(pics);
+    });
+
     private ShadowBounties() {
     }
 
@@ -136,8 +147,17 @@ public final class ShadowBounties {
     /**
      * A click in 1726: {@code 2000} shows the payout table (1725), {@code 2001} opens the Bounty Coin Shop. The close
      * button (1000) and the help box (1001, whose text the client holds) never reach the server.
+     *
+     * <p>1725's own OK (its {@code button:confirm}, 2000) does reach the server and the client keeps the window up
+     * until it is told to close it.
      */
     public static void onButton(Char chr, int ui, int button) {
+        if (ui == REWARD_TABLE) {
+            if (button == BUTTON_REWARD_CONFIRM) {
+                chr.write(FieldPacket.closeUI(REWARD_TABLE));
+            }
+            return;
+        }
         if (ui != WINDOW) {
             return;
         }
@@ -205,6 +225,11 @@ public final class ShadowBounties {
         }
         ensure(chr);
         resetWeek(chr);
+        // the window's "This Week's Boss Clear" shows this boss's picture and name (506229:bossPic), paid or capped
+        Integer pic = PICS.get().get(row.key());
+        if (pic != null) {
+            set(chr, TOTAL_RECORD, "bossPic", String.valueOf(pic));
+        }
         int[] best = best(chr, row.boss());
         int[] due = new int[3];
         for (int tier = 0; tier < 3; tier++) {
