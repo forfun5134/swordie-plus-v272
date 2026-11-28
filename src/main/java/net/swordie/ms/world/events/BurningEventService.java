@@ -1153,10 +1153,13 @@ public final class BurningEventService {
         if (chr == null || chr.getAccount() == null) {
             return Optional.empty();
         }
-        int worldId = chr.getAccount().getWorldId();
-        return open(worldId, track, at).filter(r -> r.phase(at).progressionOpen())
-                .max(Comparator.comparing(BurningEventRun::progressionEnd))
-                .map(r -> new EventContext(r, profile(r), track, chr.getUserId(), chr.getId(), worldId, at));
+        return active(chr.getUserId(), chr.getId(), chr.getAccount().getWorldId(), track, at);
+    }
+
+    /** {@link #active(Char, Track, Instant)} by ids. */
+    public Optional<EventContext> active(int userId, int characterId, int worldId, Track track, Instant at) {
+        return activeIn(worldId, track, at)
+                .map(r -> new EventContext(r, profile(r), track, userId, characterId, worldId, at));
     }
 
     /**
