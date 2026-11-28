@@ -33,11 +33,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Turning a stance off starts Equinox Cycle. GMS, Dawn Warrior Skills.txt: the cancel request of Rising Sun
- * (14:07:40.239) is answered by TSR IndieBooster, IndiePMdR, PoseType and then TSS PoseType n=2 r=11001025,
+ * Turning a stance off starts Equinox Cycle. GMS: the cancel request of Rising Sun
+ * is answered by TSR IndieBooster, IndiePMdR, PoseType and then TSS PoseType n=2 r=11001025,
  * GlimmeringTime n=1 r=11100031, IndieBooster / IndiePMdR r=11001025 and BuckShot / IndieCr r=11101032; the cancel
- * request of Falling Moon (14:07:49.953) by TSR IndieCr, BuckShot, PoseType and the same TSS. Casting a stance with
- * the cycle off leaves it off whatever the right-click lock says (14:03:07.425 and 14:05:30.249, lock on).
+ * request of Falling Moon by TSR IndieCr, BuckShot, PoseType and the same TSS. Casting a stance with
+ * the cycle off leaves it off whatever the right-click lock says (lock on).
  */
 public class DawnWarriorStanceOffTest {
 

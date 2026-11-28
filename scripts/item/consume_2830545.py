@@ -6,7 +6,7 @@ FABIAN = 9201664
 STAR_SPECK_BOX = 2830545
 STAR_SPECK = 4037446
 SHINING_STAR_SPECK = 4037447
-# (item, count, weight): no rates in the WZ; weights are the 68 logged GMS opens (plans/custom-overrides.md)
+# (item, count, weight): no rates in the WZ; weights follow GMS (plans/custom-overrides.md)
 CONTENTS = [(STAR_SPECK, 1, 39), (STAR_SPECK, 2, 13), (STAR_SPECK, 3, 7), (SHINING_STAR_SPECK, 1, 9)]
 MOST_AT_ONCE = 100
 ADMIN_SPEAKER = 4

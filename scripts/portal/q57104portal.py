@@ -1,6 +1,3 @@
 # Momijigaoka | Unfamiliar Hillside
-
-if sm.getFieldID() == 807040100:
-    sm.warp(807000000, 1)
-else:
-    sm.warp(807040100, 0)
+# Momijigaoka Entrance (807040100) and the Unfamiliar Hillside are not in the v272 data, so the portal leads nowhere
+sm.dispose()

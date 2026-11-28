@@ -45,4 +45,4 @@ sm.blind(True, 255, 240, 240, 240, 1300)
 sm.sendDelay(1600)
 sm.createQuestWithQRValue(64085, "dir=1")
 sm.lockInGameUI(False, True)
-sm.warp(867201802)
+# the Abrup Basin map 867201802 is not in the v272 data, so there is no map to go on to

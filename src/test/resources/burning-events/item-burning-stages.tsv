@@ -1,0 +1,13 @@
+# Item Burning Plus, eight stages (Nexon news 41132, June 17 2026; same table in CMS 42415 updated 9/9/2026).
+# level_quest, boss_quest, crest_quest and perk_quest are v271.5 Quest.wz ids; crest = the Check.img/<crest_quest>/0
+# infoex value on quest-ex 102706 key "crest" (0: no crest objective). perk_quest is the crest quest's Check.img
+# prerequisite ("-": none). keys = Challenger's Keys the stage grants.
+stage	level	level_quest	boss	difficulty	boss_quest	crest	crest_quest	perk_quest	keys	manifest
+1	200	102707	Zakum	Chaos	102715	0	-	-	2	I-20
+2	210	102708	Vellum	Chaos	102716	0	-	-	2	I-21
+3	225	102709	Lotus	Normal	102717	0	-	-	2	I-22
+4	250	102710	Lucid	Easy	102718	0	-	-	2	I-23
+5	265	102711	Verus Hilla	Hard	102719	600	102790	102794	0	I-24
+6	270	102712	Chosen Seren	Normal	102720	800	102791	102795	0	I-25
+7	275	102713	Kalos the Guardian	Easy	102721	1000	102792	102796	0	I-26
+8	280	102714	First Adversary	Easy	102722	1500	102793	102797	0	I-27

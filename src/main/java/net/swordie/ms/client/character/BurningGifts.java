@@ -3,6 +3,8 @@ package net.swordie.ms.client.character;
 import net.swordie.ms.client.character.BurningRewards.Reward;
 import net.swordie.ms.client.character.BurningWindows.Kind;
 import net.swordie.ms.client.character.BurningWindows.Window;
+import net.swordie.ms.client.character.events.BurningEventClaims;
+import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.modules.InventoryModule;
 import net.swordie.ms.client.character.quest.Quest;
@@ -17,22 +19,35 @@ import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.scripts.ScriptType;
+import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.util.FileTime;
 import net.swordie.ms.util.container.Tuple;
+import net.swordie.ms.world.events.ActionResult;
+import net.swordie.ms.world.events.BurningEventService;
+import net.swordie.ms.world.events.EventContext;
+import net.swordie.ms.world.events.RunBurns;
+import net.swordie.ms.world.events.RunRewards;
+import net.swordie.ms.world.events.Track;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Supplier;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * Hyper Burning MAX's gift window (Event List -> Hyper Burning MAX), as GMS v272 runs it: the creation support gift
  * (quest 101243), each gift level's menu, and taking everything claimable at once. Each reward goes to the account once
- * (BurningRewards' ledger); the window's claim record marks it under the key UI.wz gives it there, which the window's
- * level checks read. A Challenger World Hyper Burning MAX character (type 100) has UIMake 140145 QuanahBurning, a Hyper
+ * (BurningRewards' ledger), or, while a run governs the track in the character's world, once per login in that run
+ * (BurningEventClaims, apart from the ledger); the window's claim record marks it under the key UI.wz gives it there,
+ * which the window's level checks read. A Challenger World Hyper Burning MAX character (type 100) has UIMake 140145 QuanahBurning, a Hyper
  * Burning MAX character (type 5) UIMake 1346 HyperStepup: the same steps and rewards, each with its own record.
  */
 public final class BurningGifts {
@@ -62,21 +77,36 @@ public final class BurningGifts {
     static final int BUTTON_SUPPORT = 0;
     static final int BUTTON_ALL = 3000;
     static final int BUTTON_OPENED = 10000;
+    private static final int BUTTON_LAST_GIFT = 130;
+    /** "Set as Beyond Burning", the window's START step */
+    private static final int BEYOND_START_QUEST = 102703;
     /** GMS closes Beyond Burning's window and the other Hyper Burning MAX window before it opens one */
     private static final int BEYOND_WINDOW = 1663;
-    /** The step quests of UI.wz burningBeyond step 1..20 (levels 261..280); only their completion matters here. */
-    private static final int[] BEYOND_STEP_QUESTS = {
-            102688, 102689, 102690, 102691, 102692, 102693, 102694, 102695, 102696, 102697,
-            103048, 103049, 103050, 103051, 103052, 103053, 103054, 103055, 103056, 103057};
+    /** The step quests of UI.wz burningBeyond step 1..20 (levels 261..280, resources/data/burning-beyond-steps.tsv); only their completion matters here. */
+    private static final Supplier<int[]> BEYOND_STEP_QUESTS = DataTable.cached("burning-beyond-steps", t -> {
+        int[] quests = new int[BurningRewards.BEYOND_LAST_LEVEL - BurningRewards.BEYOND_FIRST_LEVEL + 1];
+        for (DataTable.Row r : t.rows()) {
+            int at = r.i("level") - BurningRewards.BEYOND_FIRST_LEVEL;
+            if (at >= 0 && at < quests.length) {
+                quests[at] = r.i("quest");
+            }
+        }
+        return quests;
+    });
     static final int SUPPORT_QUEST = 101243;
     static final int PROGRESS_RECORD = 101423;
     private static final String CLAIMED = "1";
     private static final String UNCLAIMED = "0";
     private static final int SUPPORT_LEVEL = 30;
+    private static final int SYMBOL_START_EXP = 1;
     static final int[] GIFT_LEVELS = {200, 210, 215, 220, 225, 230, 235, 240, 245, 250, 255, 260};
     /** UI.wz UIWindowEvent.img QuanahBurning/step/1..12: each gift level's qrexKey is this plus the reward's slot */
     private static final int[] GIFT_KEY_BASE = {0, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600};
     static final int NOT_NOW = 100;
+    /** said when the gifts taken can't be read: nothing is shown as open or given then */
+    public static final String UNREADABLE = "Your gift records can't be checked right now, so no gift can be claimed. "
+            + "Please try again in a moment.";
+    static final String STATE_UNREADABLE = "unreadable";
     private static final String SCRIPT = "hyperBurningGift";
     private static final int ADMIN = 9010000;
     private static final DateTimeFormatter END = DateTimeFormatter.ofPattern("M/d/yyyy (EEE) h:mm a", Locale.US);
@@ -88,25 +118,28 @@ public final class BurningGifts {
         return BurningModule.isHyper(chr.getAvatarData().getCharacterStat().getBurningType());
     }
 
-    /** A Beyond character can still open the Hyper Burning MAX window for gifts it has not claimed. */
+    /**
+     * A Beyond character of v272's own Beyond Burning can still open the Hyper Burning MAX window for gifts it has not
+     * claimed. A run's Beyond burner is its own designation: its Hyper Burning MAX gifts are a Hyper Burning MAX run's.
+     */
     static boolean isBeyond(Char chr) {
-        return chr.getAvatarData().getCharacterStat().getBurningType() == BurningModule.TYPE_BEYOND;
+        return chr.getAvatarData().getCharacterStat().getBurningType() == BurningModule.TYPE_BEYOND
+                && !BurningModule.isRunBurn(chr);
     }
 
-    /** @return whether the character may use the Beyond window's claim buttons (the event's own characters only) */
-    private static boolean canClaimBeyond(Char chr) {
-        if (chr.getAvatarData() == null) {
-            return false;
-        }
-        CharacterStat cs = chr.getAvatarData().getCharacterStat();
-        return !cs.isBurningEnded() && BurningRewards.kindAt(cs, 261) == Kind.BEYOND;
+    /** @return whether the character claims from the Hyper Burning MAX gift window */
+    static boolean usesGiftWindow(Char chr) {
+        return isHyper(chr) || isBeyond(chr);
     }
+
+    /** said when the gifts don't all fit */
+    static final String FULL = "Your inventory is full. Please make room in the item tabs before claiming the gifts.";
 
     private static boolean isChallenger(Char chr) {
         return chr.getAvatarData().getCharacterStat().getBurningType() == BurningModule.TYPE_HYPER_CHALLENGER;
     }
 
-    /** @return the character's gift window, null when it isn't Hyper Burning MAX */
+    /** @return the character's gift window, null when it has none */
     public static GiftWindow windowOf(Char chr) {
         if (isHyper(chr)) {
             return isChallenger(chr) ? GiftWindow.QUANAH_BURNING : GiftWindow.HYPER_STEPUP;
@@ -168,7 +201,7 @@ public final class BurningGifts {
 
     /** The Beyond window: 0 Receive (the step shown), 130 its Lv. 280 gift, 3000 all; 10..30 the step tabs. */
     private static void onBeyondButton(Char chr, int button) {
-        if (!canClaimBeyond(chr)) {
+        if (!BurningRewards.canClaimBeyond(chr)) {
             return;
         }
         if (button == BUTTON_OPENED) {
@@ -179,23 +212,23 @@ public final class BurningGifts {
         int claimed;
         if (button == BUTTON_ALL) {
             claimed = BurningRewards.claimBeyond(chr);
-        } else if (button == 130) {
-            claimed = BurningRewards.claimBeyondStep(chr, 280);
+        } else if (button == BUTTON_LAST_GIFT) {
+            claimed = BurningRewards.claimBeyondStep(chr, BurningRewards.BEYOND_LAST_LEVEL);
         } else if (button >= 1 && button <= 20) {
             // the step's Receive button reports its step type (UI.wz burningBeyond/step.type), one per gift level
-            claimed = BurningRewards.claimBeyondStep(chr, 260 + button);
+            claimed = BurningRewards.claimBeyondStep(chr, BurningModule.HYPER_MAX_LEVEL + button);
         } else if (button == 0) {
             // the window's own receive0, which has no id: claim the first unclaimed reached step
             int level = BurningRewards.selectedBeyondLevel(chr);
-            if (level < 261 || level > chr.getLevel() || !BurningRewards.hasUnclaimedBeyond(chr, level)) {
+            if (level < BurningRewards.BEYOND_FIRST_LEVEL || level > BurningRewards.beyondReachedLevel(chr)
+                    || !BurningRewards.hasUnclaimedBeyond(chr, level)) {
                 level = BurningRewards.currentBeyondLevel(chr);
             }
             claimed = level == 0 ? 0 : BurningRewards.claimBeyondStep(chr, level);
         } else {
             return;
         }
-        String text = claimed < 0
-                ? "Your inventory is full. Please make room in the item tabs before claiming the gifts."
+        String text = claimed < 0 ? FULL
                 : claimed == 0 ? "No Beyond Burning rewards are left to claim."
                 : String.format("Claimed %d Beyond Burning reward(s).", claimed);
         chr.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage(text)));
@@ -206,26 +239,30 @@ public final class BurningGifts {
      * buttons check the reached steps' quests, which are event records and not in Quest.wz.
      */
     public static void prepareBeyond(Char chr) {
-        if (chr.getQuestManager() == null || chr.getAvatarData() == null
-                || BurningRewards.kindAt(chr.getAvatarData().getCharacterStat(), 261) != Kind.BEYOND) {
+        if (chr.getQuestManager() == null || !BurningRewards.canClaimBeyond(chr)) {
             return;
         }
         completeBeyondStart(chr);
         BurningRewards.ensureBeyondRecord(chr);
-        for (int level = 261; level <= Math.min(280, chr.getLevel()); level++) {
+        startReachedSteps(chr);
+    }
+
+    /** The reached steps' quests, which the window's Claim buttons check, started (a claimed one stays completed). */
+    private static void startReachedSteps(Char chr) {
+        for (int level = BurningRewards.beyondFirstLevel(chr); level <= BurningRewards.beyondReachedLevel(chr); level++) {
             startStepQuest(chr, level);
         }
     }
 
-    /** The window's START step is the "Set as Beyond Burning" quest (102703); it must be completed once. */
+    /** The window's START step quest must be completed once. */
     private static void completeBeyondStart(Char chr) {
         var qm = chr.getQuestManager();
         if (qm == null) {
             return;
         }
-        Quest quest = qm.getQuestById(102703);
+        Quest quest = qm.getQuestById(BEYOND_START_QUEST);
         if (quest == null) {
-            quest = new Quest(102703, QuestStatus.Started);
+            quest = new Quest(BEYOND_START_QUEST, QuestStatus.Started);
             qm.addCustomQuest(quest);
         }
         if (quest.getStatus() != QuestStatus.Completed) {
@@ -237,15 +274,13 @@ public final class BurningGifts {
 
     /** The Beyond window's claimed keys (600524), which the client drops on a new connection. */
     public static void syncBeyond(Char chr) {
-        if (chr.getQuestManager() == null) {
+        if (chr.getQuestManager() == null || !BurningRewards.canClaimBeyond(chr)) {
             return;
         }
         BurningRewards.ensureBeyondRecord(chr);
         completeBeyondStart(chr);
         // the window's step quests are the client's condition for its Claim button: keep the reached ones started
-        for (int level = 261; level <= Math.min(280, chr.getLevel()); level++) {
-            startStepQuest(chr, level);
-        }
+        startReachedSteps(chr);
         var quest = chr.getQuestManager().getQuestById(BurningRewards.BEYOND_RECORD);
         if (quest == null) {
             return;
@@ -259,14 +294,11 @@ public final class BurningGifts {
      * at once instead of after the next channel change or login.
      */
     public static void onLevelUp(Char chr, int oldLevel, int newLevel) {
-        if (chr.getQuestManager() == null || chr.getAvatarData() == null) {
+        if (chr.getQuestManager() == null || !BurningRewards.canClaimBeyond(chr)) {
             return;
         }
-        CharacterStat cs = chr.getAvatarData().getCharacterStat();
-        if (cs.isBurningEnded() || BurningRewards.kindAt(cs, 261) != Kind.BEYOND) {
-            return;
-        }
-        for (int level = Math.max(261, oldLevel + 1); level <= Math.min(280, newLevel); level++) {
+        int last = Math.min(newLevel, BurningRewards.beyondLastLevel(chr));
+        for (int level = Math.max(BurningRewards.beyondFirstLevel(chr), oldLevel + 1); level <= last; level++) {
             startStepQuest(chr, level);
         }
         BurningModule.syncBeyondWindow(chr);
@@ -277,11 +309,14 @@ public final class BurningGifts {
      * window's Claim button checks — and is completed when the gift is taken.
      */
     private static void startStepQuest(Char chr, int level) {
-        if (level < 261 || level > 280) {
+        if (level < BurningRewards.BEYOND_FIRST_LEVEL || level > BurningRewards.BEYOND_LAST_LEVEL) {
             return;
         }
         var qm = chr.getQuestManager();
-        int id = BEYOND_STEP_QUESTS[level - 261];
+        if (qm == null) {
+            return;
+        }
+        int id = BEYOND_STEP_QUESTS.get()[level - BurningRewards.BEYOND_FIRST_LEVEL];
         Quest quest = qm.getQuestById(id);
         if (quest == null) {
             quest = new Quest(id, QuestStatus.Started);
@@ -309,11 +344,12 @@ public final class BurningGifts {
 
     /** A taken step's gift completes its quest, which greys the Claim button for that step. */
     static void completeStepQuest(Char chr, int level) {
-        if (level < 261 || level > 280 || chr.getQuestManager() == null) {
+        if (level < BurningRewards.BEYOND_FIRST_LEVEL || level > BurningRewards.BEYOND_LAST_LEVEL
+                || chr.getQuestManager() == null) {
             return;
         }
         var qm = chr.getQuestManager();
-        Quest quest = qm.getQuestById(BEYOND_STEP_QUESTS[level - 261]);
+        Quest quest = qm.getQuestById(BEYOND_STEP_QUESTS.get()[level - BurningRewards.BEYOND_FIRST_LEVEL]);
         if (quest == null || quest.getStatus() == QuestStatus.Completed) {
             return;
         }
@@ -330,11 +366,15 @@ public final class BurningGifts {
     static void syncRecord(Char chr) {
         ScriptManagerImpl sm = chr.getScriptManager();
         int record = claimRecord(chr);
+        Taken runClaims = runClaims(chr);
+        if (!runClaims.readable()) {
+            return;
+        }
         for (int i = 0; i < GIFT_LEVELS.length; i++) {
-            for (Reward r : rewardsOf(GIFT_LEVELS[i])) {
+            for (Reward r : rewardsOf(chr, GIFT_LEVELS[i])) {
                 String key = key(i, r.slot());
                 boolean set = CLAIMED.equals(sm.getQRValue(record, key));
-                boolean claimed = claimed(chr, r);
+                boolean claimed = claimed(chr, r, runClaims);
                 if (set != claimed) {
                     sm.setQRValue(record, key, claimed ? CLAIMED : UNCLAIMED);
                 }
@@ -347,9 +387,18 @@ public final class BurningGifts {
     }
 
     static List<Reward> rewardsOf(int level) {
+        return rewardsOf(Optional.empty(), level);
+    }
+
+    static List<Reward> rewardsOf(Char chr, int level) {
+        return rewardsOf(run(chr), level);
+    }
+
+    /** @return the level's gifts as the run gives them (the shipped ones with no run), by place */
+    static List<Reward> rewardsOf(Optional<EventContext> run, int level) {
         List<Reward> list = new ArrayList<>();
-        for (Reward r : BurningRewards.all()) {
-            if (r.kind() == Kind.HYPER && r.level() == level) {
+        for (Reward r : RunRewards.of(run, Kind.HYPER)) {
+            if (r.level() == level) {
                 list.add(r);
             }
         }
@@ -374,8 +423,56 @@ public final class BurningGifts {
         return chr.getAccount() == null ? 0 : chr.getAccount().getId();
     }
 
-    static boolean claimed(Char chr, Reward r) {
-        return BurningRewards.claimed(accountId(chr), r);
+    /**
+     * @return the run whose claims are the character's gifts: the ACTIVE run that governs the track in its world, else
+     * a run still taking claims in which the character is the designated burner (its gifts earned but not yet taken)
+     */
+    public static Optional<EventContext> run(Char chr) {
+        if (!isHyper(chr) || chr.getAccount() == null) {
+            return Optional.empty();
+        }
+        Instant now = BurningModule.now();
+        Optional<EventContext> governing = RunBurns.governing(chr, Track.HYPER_MAX, now);
+        if (governing.isPresent()) {
+            return governing;
+        }
+        return BurningEventService.get().held(chr, Track.HYPER_MAX, now).stream().findFirst();
+    }
+
+    /**
+     * What the gifts taken so far are: under a run its claims decide; otherwise the account's ledger does, and the
+     * keys are the login's claims in runs that covered the world, so a gift taken in a run isn't given again. When
+     * the claims can't be read the answer is unreadable: no gift is open then, and the ledger never decides alone.
+     */
+    private record Taken(boolean inRun, Set<String> keys, boolean readable) {
+        static final Taken UNREADABLE = new Taken(false, Set.of(), false);
+    }
+
+    private static Taken runClaims(Char chr) {
+        Optional<EventContext> run = run(chr);
+        if (run.isPresent()) {
+            return BurningEventClaims.claimedGifts(run.get()).map(keys -> new Taken(true, keys, true))
+                    .orElse(Taken.UNREADABLE);
+        }
+        if (chr.getAccount() == null || chr.getUserId() <= 0) {
+            return new Taken(false, Set.of(), true);
+        }
+        return BurningEventClaims.claimedGiftsInWorld(chr.getUserId(), chr.getAccount().getWorldId(), Track.HYPER_MAX)
+                .map(keys -> new Taken(false, keys, true)).orElse(Taken.UNREADABLE);
+    }
+
+    /** Tells the player when the gifts taken can't be checked. @return whether they could be read */
+    private static boolean readable(Char chr, Taken taken) {
+        if (!taken.readable()) {
+            chr.chatMessage(UNREADABLE);
+        }
+        return taken.readable();
+    }
+
+    /** an unreadable answer counts every gift as taken, so nothing is given on it */
+    private static boolean claimed(Char chr, Reward r, Taken taken) {
+        return !taken.readable() || taken.keys().contains(r.key())
+                || !taken.inRun() && BurningRewards.claimed(accountId(chr), r);
     }
 
     static boolean meets(Char chr, Reward r) {
@@ -383,12 +480,12 @@ public final class BurningGifts {
     }
 
     private static boolean isSymbol(Reward r) {
-        return ItemConstants.isArcaneSymbol(r.item());
+        return r.symbolLevel() > 0 && ItemConstants.isSymbol(r.item());
     }
 
     static String menuLine(Reward r) {
         if (isSymbol(r)) {
-            return String.format("#i%d:# #t%d:# Lv. 10", r.item(), r.item());
+            return String.format("#i%d:# #t%d:# Lv. %d", r.item(), r.item(), r.symbolLevel());
         }
         return r.count() > 1 ? String.format("#i%d:##t%d:# x%d", r.item(), r.item(), r.count())
                 : String.format("#i%d:# #t%d:#", r.item(), r.item());
@@ -396,7 +493,7 @@ public final class BurningGifts {
 
     static String listLine(Reward r) {
         if (isSymbol(r)) {
-            return String.format("#b#e#i%d# #t%d# Lv. 10", r.item(), r.item());
+            return String.format("#b#e#i%d# #t%d# Lv. %d", r.item(), r.item(), r.symbolLevel());
         }
         return String.format("#b#e#i%d:# #t%d# x%d", r.item(), r.item(), r.count());
     }
@@ -404,10 +501,14 @@ public final class BurningGifts {
     /** The menu of gift button 1.. (Lv. 200, 210, ...), with what the account already has marked. */
     public static String menu(Char chr, int button) {
         int level = GIFT_LEVELS[button - 1];
+        Taken runClaims = runClaims(chr);
+        if (!runClaims.readable()) {
+            return UNREADABLE;
+        }
         StringBuilder sb = new StringBuilder(String.format("Congratulations on reaching #b#eLv. %d#n#k!\r\n"
                 + "Take this gift I prepared to help you on your adventures!\r\n\r\n", level));
-        for (Reward r : rewardsOf(level)) {
-            if (claimed(chr, r)) {
+        for (Reward r : rewardsOf(chr, level)) {
+            if (claimed(chr, r, runClaims)) {
                 sb.append(String.format("#L%d##n#k%s#n#k #r(Obtained)#k#l\r\n", r.slot(), menuLine(r)));
             } else {
                 sb.append(String.format("#L%d##b#e%s#n#k#l\r\n", r.slot(), menuLine(r)));
@@ -418,10 +519,14 @@ public final class BurningGifts {
     }
 
     static Reward reward(int button, int slot) {
+        return reward(Optional.empty(), button, slot);
+    }
+
+    static Reward reward(Optional<EventContext> run, int button, int slot) {
         if (button < 1 || button > GIFT_LEVELS.length) {
             return null;
         }
-        for (Reward r : rewardsOf(GIFT_LEVELS[button - 1])) {
+        for (Reward r : rewardsOf(run, GIFT_LEVELS[button - 1])) {
             if (r.slot() == slot) {
                 return r;
             }
@@ -429,13 +534,17 @@ public final class BurningGifts {
         return null;
     }
 
-    /** "obtained", "needs" (its quest isn't done), "none" (no such reward) or "ok". */
+    /** "obtained", "needs" (its quest isn't done), "none" (no such reward), "unreadable" or "ok". */
     public static String state(Char chr, int button, int slot) {
-        Reward r = reward(button, slot);
+        Reward r = reward(run(chr), button, slot);
         if (r == null) {
             return "none";
         }
-        if (claimed(chr, r)) {
+        Taken taken = runClaims(chr);
+        if (!taken.readable()) {
+            return STATE_UNREADABLE;
+        }
+        if (claimed(chr, r, taken)) {
             return "obtained";
         }
         return meets(chr, r) ? "ok" : "needs";
@@ -445,12 +554,30 @@ public final class BurningGifts {
         return BurningWindows.of(isChallenger(chr) ? Kind.HYPER_CHALLENGER : Kind.HYPER);
     }
 
+    /** @return whether the level gifts are given: under a run its level_rewards switch says; otherwise they are */
+    static boolean levelGiftsOn(Char chr) {
+        return run(chr).map(r -> RunBurns.on(r, RunBurns.LEVEL_REWARDS)).orElse(true);
+    }
+
+    private static LocalDateTime utc(Instant at) {
+        return LocalDateTime.ofInstant(at, ZoneOffset.UTC);
+    }
+
+    /** Under a run the gifts are claimed until the run's claim deadline, and what they give expires with the run's items. */
     private static LocalDateTime end(Char chr) {
+        Optional<EventContext> run = run(chr);
+        if (run.isPresent()) {
+            return utc(run.get().run().config().claimDeadline());
+        }
         Window w = event(chr);
         return w == null ? null : w.end();
     }
 
     private static LocalDateTime useBy(Char chr) {
+        Optional<EventContext> run = run(chr);
+        if (run.isPresent()) {
+            return utc(run.get().run().config().equipmentExpiry());
+        }
         Window w = event(chr);
         return w == null ? null : w.giftsUseBy();
     }
@@ -474,12 +601,26 @@ public final class BurningGifts {
     }
 
     private static Item giftItem(Char chr, Reward r) {
+        return giftItem(chr, r, run(chr));
+    }
+
+    /** Under a run the items expire with the run's items (equips never); otherwise at the window's use-by date. */
+    private static Item giftItem(Char chr, Reward r, Optional<EventContext> run) {
         Item item = ItemData.getItemDeepCopy(r.item());
         if (item == null) {
             return null;
         }
         item.setQuantity(r.count());
-        FileTime expire = giftExpire(chr, r.item());
+        if (isSymbol(r) && item instanceof Equip symbol) {
+            symbol.initSymbolStats(r.symbolLevel(), SYMBOL_START_EXP, chr.getJob());
+        }
+        FileTime expire;
+        if (run.isPresent()) {
+            expire = ItemConstants.isEquip(r.item()) ? null
+                    : FileTime.fromEpochMillis(run.get().run().config().equipmentExpiry().toEpochMilli());
+        } else {
+            expire = giftExpire(chr, r.item());
+        }
         if (expire != null) {
             item.setDateExpire(expire);
         }
@@ -487,7 +628,7 @@ public final class BurningGifts {
     }
 
     public static String claimText(Char chr, int button, int slot) {
-        Reward r = reward(button, slot);
+        Reward r = reward(run(chr), button, slot);
         return String.format("\r\nDo you want to claim this reward now?\r\n\r\n#b#e#i%d:# #t%d:##n#k#e\r\n\r\n"
                 + "#k#n#r* Rewards can only be claimed once per account.#n#k\r\n#n#r* #eClaim the rewards#n by %s.\r\n"
                 + "    #eUse the rewards#n by %s.", r.item(), r.item(), endText(chr), useByText(chr));
@@ -495,26 +636,63 @@ public final class BurningGifts {
 
     /** Takes one menu reward (a Hyper Burning MAX character at the gift's level): its claim record key, then the item. */
     public static boolean claim(Char chr, int button, int slot) {
-        Reward r = reward(button, slot);
-        if (r == null || (!isHyper(chr) && !isBeyond(chr)) || chr.getLevel() < r.level() || !meets(chr, r)) {
+        Optional<EventContext> run = run(chr);
+        Reward r = reward(run, button, slot);
+        if (r == null || !usesGiftWindow(chr) || chr.getLevel() < r.level() || !meets(chr, r) || !levelGiftsOn(chr)) {
             return false;
         }
-        if (!fits(chr, List.of(r))) {
-            chr.chatMessage("Your inventory is full. Please make room in the item tabs before claiming the gift.");
-            return false;
+        if (run.isPresent()) {
+            if (!claimInRun(chr, run.get(), List.of(r))) {
+                return false;
+            }
+        } else {
+            Taken taken = runClaims(chr);
+            if (!readable(chr, taken) || claimed(chr, r, taken)) {
+                return false;
+            }
+            if (!fits(chr, List.of(r))) {
+                chr.chatMessage(FULL);
+                return false;
+            }
+            if (!BurningRewards.claim(accountId(chr), r)) {
+                return false;
+            }
+            give(chr, List.of(r));
         }
-        if (!BurningRewards.claim(accountId(chr), r)) {
-            return false;
-        }
-        give(chr, List.of(r));
         completeLevelIfDone(chr, r.level());
+        return true;
+    }
+
+    /**
+     * Takes the gifts as the run's claims, all or none: the claim rows, the items and the receipt commit together.
+     * What the claim record and the effect show follows, as for the ledger's gifts.
+     */
+    static boolean claimInRun(Char chr, EventContext run, List<Reward> rewards) {
+        List<Item> items = new ArrayList<>();
+        for (Reward r : rewards) {
+            Item item = giftItem(chr, r, Optional.of(run));
+            if (item == null) {
+                return false;
+            }
+            items.add(item);
+        }
+        ActionResult result = BurningEventClaims.claimGifts(chr, run, rewards.stream().map(Reward::key).toList(), items);
+        if (result != ActionResult.APPLIED) {
+            return false;
+        }
+        markClaimed(chr, rewards.stream().filter(r -> r.level() != SUPPORT_LEVEL).toList());
+        showGained(chr, rewards);
         return true;
     }
 
     /** A level's tab ticks once every one of its items is claimed, as the creation support gift's does (its quest done). */
     static void completeLevelIfDone(Char chr, int level) {
-        for (Reward r : rewardsOf(level)) {
-            if (!claimed(chr, r)) {
+        Taken runClaims = runClaims(chr);
+        if (!runClaims.readable()) {
+            return;
+        }
+        for (Reward r : rewardsOf(chr, level)) {
+            if (!claimed(chr, r, runClaims)) {
                 return;
             }
         }
@@ -524,34 +702,42 @@ public final class BurningGifts {
         }
     }
 
-    /** Whether the rewards' items all go in: a reward is claimed only when it can be given. */
+    /** Whether the rewards' items can all be made and go in: a reward is claimed only when it can be given. */
     static boolean fits(Char chr, List<Reward> rewards) {
         List<Item> items = new ArrayList<>();
         for (Reward r : rewards) {
             Item item = giftItem(chr, r);
-            if (item != null) {
-                items.add(item);
+            if (item == null) {
+                return false;
             }
+            items.add(item);
         }
         return InventoryModule.canHold(chr, items);
     }
 
     /** What All Claim gives, in GMS's order: the open creation support gift, then each gift level's items by id, equips last. */
     static List<Reward> claimable(Char chr) {
+        return claimable(chr, runClaims(chr));
+    }
+
+    private static List<Reward> claimable(Char chr, Taken runClaims) {
         List<Reward> list = new ArrayList<>();
+        if (!runClaims.readable()) {
+            return list;
+        }
         if (!chr.getQuestManager().hasQuestCompleted(SUPPORT_QUEST)) {
-            for (Reward r : rewardsOf(SUPPORT_LEVEL)) {
-                if (!claimed(chr, r)) {
+            for (Reward r : rewardsOf(chr, SUPPORT_LEVEL)) {
+                if (!claimed(chr, r, runClaims)) {
                     list.add(r);
                 }
             }
         }
         for (int level : GIFT_LEVELS) {
-            if (chr.getLevel() < level) {
+            if (chr.getLevel() < level || !levelGiftsOn(chr)) {
                 break;
             }
-            for (Reward r : rewardsOf(level)) {
-                if (!claimed(chr, r) && meets(chr, r)) {
+            for (Reward r : rewardsOf(chr, level)) {
+                if (!claimed(chr, r, runClaims) && meets(chr, r)) {
                     list.add(r);
                 }
             }
@@ -562,9 +748,13 @@ public final class BurningGifts {
         return list;
     }
 
-    /** The take-all question, or null when nothing is left. */
+    /** The take-all question, {@link #UNREADABLE} when the gifts taken can't be read, or null when nothing is left. */
     public static String claimAllText(Char chr) {
-        List<Reward> list = claimable(chr);
+        Taken taken = runClaims(chr);
+        if (!taken.readable()) {
+            return UNREADABLE;
+        }
+        List<Reward> list = claimable(chr, taken);
         if (list.isEmpty()) {
             return null;
         }
@@ -581,12 +771,20 @@ public final class BurningGifts {
 
     /** @return false when the gifts don't all fit or the character isn't Hyper Burning MAX (nothing claimed then) */
     public static boolean claimAll(Char chr) {
-        if (!isHyper(chr) && !isBeyond(chr)) {
+        if (!usesGiftWindow(chr)) {
             return false;
         }
-        List<Reward> list = claimable(chr);
+        Taken read = runClaims(chr);
+        if (!readable(chr, read)) {
+            return false;
+        }
+        List<Reward> list = claimable(chr, read);
+        Optional<EventContext> run = run(chr);
+        if (run.isPresent()) {
+            return claimAllInRun(chr, run.get(), list);
+        }
         if (!fits(chr, list)) {
-            chr.chatMessage("Your inventory is full. Please make room in the item tabs before claiming the gifts.");
+            chr.chatMessage(FULL);
             return false;
         }
         if (list.stream().anyMatch(r -> r.level() == SUPPORT_LEVEL)) {
@@ -610,18 +808,58 @@ public final class BurningGifts {
         return true;
     }
 
-    /** The creation support gift: quest 101243 complete with receive=1, its items in one update. */
-    public static boolean claimSupport(Char chr) {
-        if ((!isHyper(chr) && !isBeyond(chr)) || chr.getQuestManager().hasQuestCompleted(SUPPORT_QUEST)) {
+    /** Under a run, take-all is one claim for every open step, the support gift's items among them. */
+    private static boolean claimAllInRun(Char chr, EventContext run, List<Reward> list) {
+        if (list.isEmpty()) {
+            return true;
+        }
+        if (!claimInRun(chr, run, list)) {
             return false;
         }
-        if (!fits(chr, rewardsOf(SUPPORT_LEVEL))) {
-            chr.chatMessage("Your inventory is full. Please make room in the item tabs before claiming the gift.");
+        if (list.stream().anyMatch(r -> r.level() == SUPPORT_LEVEL)) {
+            completeSupport(chr);
+        }
+        list.stream().map(Reward::level).filter(level -> level != SUPPORT_LEVEL).distinct()
+                .forEach(level -> completeLevelIfDone(chr, level));
+        return true;
+    }
+
+    private static void completeSupport(Char chr) {
+        chr.getQuestManager().completeQuestSilently(SUPPORT_QUEST);
+        chr.getScriptManager().setQRValue(SUPPORT_QUEST, "receive", "1");
+    }
+
+    /** The creation support gift: quest 101243 complete with receive=1, its items in one update. */
+    public static boolean claimSupport(Char chr) {
+        if (!usesGiftWindow(chr) || chr.getQuestManager().hasQuestCompleted(SUPPORT_QUEST)) {
+            return false;
+        }
+        Optional<EventContext> run = run(chr);
+        if (run.isPresent()) {
+            Optional<Set<String>> read = BurningEventClaims.claimedGifts(run.get());
+            if (read.isEmpty()) {
+                chr.chatMessage(UNREADABLE);
+                return false;
+            }
+            Set<String> taken = read.get();
+            List<Reward> open = rewardsOf(run, SUPPORT_LEVEL).stream().filter(r -> !taken.contains(r.key())).toList();
+            if (!open.isEmpty() && !claimInRun(chr, run.get(), open)) {
+                return false;
+            }
+            completeSupport(chr);
+            return true;
+        }
+        Taken taken = runClaims(chr);
+        if (!readable(chr, taken)) {
+            return false;
+        }
+        if (!fits(chr, rewardsOf(chr, SUPPORT_LEVEL))) {
+            chr.chatMessage(FULL);
             return false;
         }
         List<Reward> rewards = new ArrayList<>();
-        for (Reward r : rewardsOf(SUPPORT_LEVEL)) {
-            if (BurningRewards.claim(accountId(chr), r)) {
+        for (Reward r : rewardsOf(chr, SUPPORT_LEVEL)) {
+            if (!claimed(chr, r, taken) && BurningRewards.claim(accountId(chr), r)) {
                 rewards.add(r);
             }
         }
@@ -635,6 +873,11 @@ public final class BurningGifts {
 
     /** The claim keys go in by gift level and place (GMS: 002, 003, 004, then 001), the items as listed. */
     private static void give(Char chr, List<Reward> rewards) {
+        markClaimed(chr, rewards);
+        giveItems(chr, rewards);
+    }
+
+    private static void markClaimed(Char chr, List<Reward> rewards) {
         ScriptManagerImpl sm = chr.getScriptManager();
         int record = claimRecord(chr);
         List<Reward> byPlace = new ArrayList<>(rewards);
@@ -645,7 +888,6 @@ public final class BurningGifts {
                 sm.setQRValue(record, key(index, r.slot()), CLAIMED);
             }
         }
-        giveItems(chr, rewards);
     }
 
     private static void giveItems(Char chr, List<Reward> rewards) {
@@ -660,6 +902,15 @@ public final class BurningGifts {
             shown.add(new Tuple<>(r.item(), r.count()));
         }
         InventoryModule.addItems(chr, items, true);
+        chr.write(UserPacket.effect(Effect.gainQuestItem(shown)));
+    }
+
+    /** The effect of gifts a claim already put in the inventory. */
+    private static void showGained(Char chr, List<Reward> rewards) {
+        List<Tuple<Integer, Integer>> shown = new ArrayList<>();
+        for (Reward r : rewards) {
+            shown.add(new Tuple<>(r.item(), r.count()));
+        }
         chr.write(UserPacket.effect(Effect.gainQuestItem(shown)));
     }
 }

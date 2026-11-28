@@ -117,6 +117,7 @@ public class EtcData {
     }
 
     private static Map<Integer, Integer> contentsGuideBossRecords;
+    private static Map<Integer, List<int[]>> contentsGuideBossEntries = Map.of();
     private static Map<Integer, Integer> contentsGuideBossRows;
     private static Map<String, Map<Integer, SchedulerContent>> schedulerContents;
     private static Set<Integer> regionMoveFields;
@@ -225,6 +226,72 @@ public class EtcData {
         return children;
     }
 
+    private static Map<Integer, int[]> contentsGuideFields;
+
+    /** ContentsGuide.img/field: row number -> {quickMoveType, field}, the places the Maple Guide's Fast Travel lists. */
+    public static synchronized Map<Integer, int[]> getContentsGuideFields() {
+        if (contentsGuideFields != null) {
+            return contentsGuideFields;
+        }
+        Map<Integer, int[]> rows = new HashMap<>();
+        WzObject<?, ?> root = etcImage("ContentsGuide.img");
+        WzObject<?, ?> fields = root == null ? null : root.getChild("field");
+        if (fields != null) {
+            for (WzObject<?, ?> entry : fields) {
+                int field = intOf(entry.getChild("field"));
+                if (field > 0 && Util.isNumber(entry.getName())) {
+                    rows.put(Integer.parseInt(entry.getName()), new int[]{intOf(entry.getChild("quickMoveType")), field});
+                }
+            }
+        }
+        contentsGuideFields = Map.copyOf(rows);
+        return contentsGuideFields;
+    }
+
+    private static Map<Integer, Integer> contentsGuideSpecialFields;
+
+    /**
+     * ContentsGuide.img/special (story, growth, arcane, competition cards) that name a field: field -> the level the
+     * card moves from (moveLv, else beginLv). The Maple Guide moves there with USER_CONTENTS_MAP_REQUEST.
+     */
+    /** Level a Maple Guide move to fieldId needs, or null when the guide offers no such move. Growth-help maps win over story cards. */
+    public static Integer contentsGuideMoveLevel(int fieldId) {
+        return contentsGuideMoveLevel(fieldId, getGrowthHelp(), getContentsGuideSpecialFields());
+    }
+
+    static Integer contentsGuideMoveLevel(int fieldId, Map<Integer, Integer> growthHelp, Map<Integer, Integer> special) {
+        Integer lv = growthHelp.get(fieldId);
+        return lv != null ? lv : special.get(fieldId);
+    }
+
+    /** True when the move is a story card (not a growth-help map): its map leads back out to where the guide was used. */
+    public static boolean isContentsGuideStoryCard(int fieldId) {
+        return getContentsGuideSpecialFields().containsKey(fieldId) && !getGrowthHelp().containsKey(fieldId);
+    }
+
+    public static synchronized Map<Integer, Integer> getContentsGuideSpecialFields() {
+        if (contentsGuideSpecialFields != null) {
+            return contentsGuideSpecialFields;
+        }
+        Map<Integer, Integer> fields = new HashMap<>();
+        WzObject<?, ?> root = etcImage("ContentsGuide.img");
+        WzObject<?, ?> special = root == null ? null : root.getChild("special");
+        if (special != null) {
+            for (WzObject<?, ?> category : special) {
+                for (WzObject<?, ?> card : category) {
+                    int field = intOf(card.getChild("field"));
+                    if (field <= 0) {
+                        continue;
+                    }
+                    int moveLv = intOf(card.getChild("moveLv"));
+                    fields.merge(field, moveLv > 0 ? moveLv : intOf(card.getChild("beginLv")), Math::min);
+                }
+            }
+        }
+        contentsGuideSpecialFields = Map.copyOf(fields);
+        return contentsGuideSpecialFields;
+    }
+
     /** ContentsGuide.img/boss: boss mobId -> the number of its row, the key the client matches a reward preview to. */
     public static synchronized Map<Integer, Integer> getContentsGuideBossRows() {
         if (contentsGuideBossRows != null) {
@@ -251,6 +318,7 @@ public class EtcData {
             return contentsGuideBossRecords;
         }
         Map<Integer, Integer> records = new HashMap<>();
+        Map<Integer, List<int[]>> entries = new HashMap<>();
         WzObject<?, ?> root = new WzFile(ServerConstants.WZ_DIR + "/Etc.wz").getChild("ContentsGuide.img");
         WzObject<?, ?> boss = root == null ? null : root.getChild("boss");
         if (boss == null) {
@@ -261,11 +329,23 @@ public class EtcData {
                 int qrexId = intOf(entry.getChild("qrexId"));
                 if (mobId > 0 && qrexId > 0) {
                     records.put(mobId, qrexId);
+                    entries.computeIfAbsent(intOf(entry.getChild("bossNumber")), k -> new ArrayList<>())
+                            .add(new int[]{intOf(entry.getChild("difficulty")), mobId, qrexId});
                 }
             }
         }
         contentsGuideBossRecords = Map.copyOf(records);
+        contentsGuideBossEntries = Map.copyOf(entries);
         return contentsGuideBossRecords;
+    }
+
+    /**
+     * ContentsGuide.img/boss by BossParty.img boss number: each entry's {difficulty (0 Easy, 1 Normal, 2 Hard,
+     * 3 Chaos, 4 Extreme), mobId, qrexId}.
+     */
+    public static synchronized Map<Integer, List<int[]>> getContentsGuideBossEntries() {
+        getContentsGuideBossRecords();
+        return contentsGuideBossEntries;
     }
 
     /** The weekly clear count the Maple Planner row of an Arcane River content names (key wCount), 0 when none does. */

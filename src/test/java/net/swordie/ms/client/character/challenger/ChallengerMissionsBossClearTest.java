@@ -48,7 +48,7 @@ public class ChallengerMissionsBossClearTest {
     private static final int MAYRIN_NORMAL_MISSION = 506149;
     private static final int MAYRIN_HARD_MISSION = 506155;
     private static final int LOTUS_HARD_MISSION = 506139;
-    /** Chaos Zakum's arms die before its body (GMS gms-1115-v272-bowmaster 1355 15:13:43-15:13:50), and count for nothing. */
+    /** Chaos Zakum's arms die before its body (GMS), and count for nothing. */
     private static final int CHAOS_ZAKUM_ARM = 8800103;
     private static final int CHAOS_ZAKUM_BODY = 8800102;
     private static final int KAI_NORMAL_CHEST = BossConstants.KAI_BASE[0] + BossConstants.KAI_CHEST;
@@ -145,7 +145,7 @@ public class ChallengerMissionsBossClearTest {
         assertFalse(done(WILL_EASY_MISSION));
     }
 
-    /** GMS gms-1115-v272-bowmaster 1355 15:15:51.493: the Chaos Zakum body's death completes 506083 at once. */
+    /** GMS: the Chaos Zakum body's death completes 506083 at once. */
     @Test
     public void theClearCounts() {
         kill(CHAOS_ZAKUM_BODY, chr);

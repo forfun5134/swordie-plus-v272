@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character.challenger;
 
+import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.constants.FeatureOverrides;
@@ -20,7 +21,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * The Challenger Pass runs only for a Challenger World character at Lv. 260+, inside Event List 1/1's period
+ * The Challenger Pass runs only for a Challenger World character at Lv. 260+, inside its Event List entry's period
  * (202611111400 to 202702092359, server time zone): EVT-02.
  */
 public class ChallengerPassWindowTest {
@@ -43,7 +44,7 @@ public class ChallengerPassWindowTest {
 
     private static Char player(int level) {
         Char chr = MockUtil.createPlayer(1, 7, "Challenger", level);
-        chr.setAccount(new net.swordie.ms.client.Account(7, WorldId.Challenger.getVal()));
+        chr.setAccount(new Account(7, WorldId.Challenger.getVal()));
         chr.setQuestManager(new QuestManager(chr));
         return chr;
     }

@@ -47,6 +47,44 @@ public final class HeroicTestDatabase extends ExternalResource {
     public void sql(String... statements)throws SQLException{try(var c=open();var s=c.createStatement()){for(String sql:statements)s.execute(sql);}}
     public long scalar(String sql)throws SQLException{try(var c=open();var s=c.createStatement();var r=s.executeQuery(sql)){r.next();return r.getLong(1);}}
 
+    /** the character tables a fixture writes with ids of its own choosing, parents last */
+    private static final List<String> FIXTURE_TABLES = List.of("characters", "inventories", "accounts", "avatardata",
+            "characterstats", "extendsp");
+    private static final String CHARACTER_INVENTORIES = "c.equippedinventory = t.id OR c.equipinventory = t.id OR "
+            + "c.consumeinventory = t.id OR c.etcinventory = t.id OR c.installinventory = t.id OR c.cashinventory = t.id "
+            + "OR c.decinventory = t.id";
+
+    /**
+     * Deletes a fixture's characters with ids in [firstId, lastId] and their inventories in [firstInventory,
+     * lastInventory], children before parents, leaving every row another class still refers to. Then each table's
+     * counter goes back to just above its rows: an explicit id far above them would otherwise move it there, and the
+     * next class's own new rows would land inside some fixture's range.
+     */
+    public void clearCharacters(int firstId, int lastId, int firstInventory, int lastInventory) throws SQLException {
+        String ids = " BETWEEN " + firstId + " AND " + lastId;
+        String inventories = " BETWEEN " + firstInventory + " AND " + lastInventory;
+        sql("DELETE FROM items WHERE inventoryid" + inventories,
+                "DELETE FROM characters WHERE id" + ids,
+                "DELETE t FROM inventories t WHERE t.id" + inventories + " AND NOT EXISTS (SELECT 1 FROM characters c "
+                        + "WHERE " + CHARACTER_INVENTORIES + ")",
+                "DELETE t FROM accounts t WHERE t.id" + ids + " AND NOT EXISTS (SELECT 1 FROM characters c WHERE "
+                        + "c.accid = t.id)",
+                "DELETE t FROM avatardata t WHERE t.id" + ids + " AND NOT EXISTS (SELECT 1 FROM characters c WHERE "
+                        + "c.avatardata = t.id)",
+                "DELETE t FROM characterstats t WHERE t.id" + ids + " AND NOT EXISTS (SELECT 1 FROM avatardata a WHERE "
+                        + "a.characterstat = t.id)",
+                "DELETE t FROM extendsp t WHERE t.id" + ids + " AND NOT EXISTS (SELECT 1 FROM characterstats s WHERE "
+                        + "s.extendsp = t.id)");
+        for (String table : FIXTURE_TABLES) {
+            sql("ALTER TABLE " + table + " AUTO_INCREMENT = 1");
+        }
+    }
+
+    /** {@link #clearCharacters(int, int, int, int)} for a fixture without stored inventories. */
+    public void clearCharacters(int firstId, int lastId) throws SQLException {
+        clearCharacters(firstId, lastId, 0, -1);
+    }
+
     /** Every column of every row the query returns, in order: exact records to compare before and after. */
     public static List<List<Object>> rows(Connection con, String sql) throws SQLException {
         List<List<Object>> rows = new ArrayList<>();

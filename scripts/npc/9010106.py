@@ -1,8 +1,10 @@
-# Dame Appropriation (9010106), Legion Manager in the towns
+# Dame Appropriation (9010106), Legion Manager in the towns. As on GMS v272, every character of the account's Legion
+# can go into the Legion Raid from here, also one that never did the Legion introduction itself.
+from net.swordie.ms.client.character import LevelUnlockModule
 from net.swordie.ms.constants import QuestConstants
 from net.swordie.ms.enums import UIType
 
-if not sm.hasQuestCompleted(16013) and not sm.hasQuest(16014) and not sm.hasQuestCompleted(16014):
+if not LevelUnlockModule.hasLegion(chr) and not sm.hasQuest(16014) and not sm.hasQuestCompleted(16014):
     sm.sendSayOkay("Hey there! Legions are for battle-hardened warriors: a #bCumulative Level of 500#k over at least "
                    "#b3 characters#k (Lv. 60+, 2nd job). Come back once you're ready!")
 else:

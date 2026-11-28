@@ -5,7 +5,7 @@ QUEST_37212 = 37212
 sm.setSpeakerType(3)
 sm.setParam(BOX_CLOSEABLE)
 sm.setColor(1)
-sm.setInnerOverrideSpeakerTemplateID(LETHE)
+sm.setInnerOverrideSpeakerTemplateID(lethe())
 if not sm.sendAskYesNo("#face0##fc0xFFbfbfbf#(The safe is sealed.\r\nIt's time to find Haezel and sleep at last.)"):
     sm.dispose()
 sm.startQuest(QUEST_37212)

@@ -160,10 +160,13 @@ public class Option {
         tStartLong = System.currentTimeMillis();
     }
 
-    /** A copy that lasts only what is left of this option, for a client that has to show the timer from now. */
+    /**
+     * A copy that lasts only what is left of this option, for a client that has to show the timer from now. A negative
+     * time is a clock the stat counts up (the Continuous Ring once ready), not an end, and stays as it is.
+     */
     public Option withRemainingTime() {
         Option copy = deepCopy();
-        if (tOption != 0) {
+        if (tOption > 0) {
             copy.tOption = (int) Math.max(1, getRemainingTime());
             copy.setInMillis(true);
         }

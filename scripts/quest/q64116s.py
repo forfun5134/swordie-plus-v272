@@ -37,4 +37,4 @@ sm.sendSay("Yes, let's go.")
 sm.sendSay("Ah, before we go... This is for you. It's nothing compared to what you're wearing, but humor an old woman and take it.")
 sm.playExclSoundWithDownBGM("Field.img/masteryBook/EnchantSuccess", 100)
 sm.completeQuestNoCheck(parentID)
-sm.warp(867202305)
+# the Abrup Basin map 867202305 is not in the v272 data, so there is no map to go on to

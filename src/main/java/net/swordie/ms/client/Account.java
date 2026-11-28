@@ -1,13 +1,11 @@
 package net.swordie.ms.client;
 
-import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.Server;
 import net.swordie.ms.client.blacklist.BlackListEntry;
 import net.swordie.ms.client.blacklist.BlackListModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.MaxSlotsModule;
 import net.swordie.ms.client.character.MonsterCollection;
-import net.swordie.ms.client.character.damage.DamageSkinSaveData;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.skills.CoreAura;
 import net.swordie.ms.client.character.union.Union;
@@ -18,6 +16,7 @@ import net.swordie.ms.client.dailies.AccountDailyEntries;
 import net.swordie.ms.client.soulcollection.SoulCollectionEntry;
 import net.swordie.ms.client.trunk.Trunk;
 import net.swordie.ms.constants.BossConstants;
+import net.swordie.ms.constants.DamageSkinConstants;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.QuestConstants;
@@ -49,7 +48,6 @@ public class Account {
 
     private static final AccountDao accDao = (AccountDao) SworDaoFactory.getByClass(Account.class);
     private static final CharDao charDao = (CharDao) SworDaoFactory.getByClass(Char.class);
-    private static final DamageSkinSaveDataDao dssdDao = (DamageSkinSaveDataDao) SworDaoFactory.getByClass(DamageSkinSaveData.class);
     private static final LinkSkillDao linkSkillDao = (LinkSkillDao) SworDaoFactory.getByClass(LinkSkill.class);
     private static final AccountBossCooldownDao abcDao = (AccountBossCooldownDao) SworDaoFactory.getByClass(AccountBossCooldown.class);
     private static final AccountDailyEntriesDao deDao = (AccountDailyEntriesDao) SworDaoFactory.getByClass(AccountDailyEntries.class);
@@ -65,7 +63,6 @@ public class Account {
 
     private MonsterCollection monsterCollection;
 
-    private Set<DamageSkinSaveData> damageSkins;
 
     private Set<Char> characters;
 
@@ -75,6 +72,8 @@ public class Account {
     private int nxCredit;
 
     private int nxPrepaid;
+
+    private int damageSkinSlots = DamageSkinConstants.START_SLOTS;
 
     private Union union;
     private UnionRaid unionRaid;
@@ -97,20 +96,18 @@ public class Account {
     private AccountDailyEntries dailyEntries;
     private Map<Integer, UnionArtifact> unionArtifacts;
 
-    /** A new account in the world: its storage opens as the world's max_slots says. */
+    /** A new account in the world: its storage opens as the world's extra storage slots say. */
     public Account(User user, int worldId) {
         this.user = user;
         this.worldId = worldId;
         this.trunk = new Trunk(MaxSlotsModule.newTrunkSlots(ServerFeatures.forWorld(worldId)));
         this.monsterCollection = new MonsterCollection();
-        this.damageSkins = new HashSet<>();
         this.characters = new HashSet<>();
         this.linkSkills = new HashSet<>();
         this.union = new Union(Union.DEFAULT_PRESETS, Union.DEFAULT_RANK);
         this.unionRaid = new UnionRaid();
         completedAccountQuests = new HashSet<>();
         union.setAccount(this);
-        damageSkins.add(new DamageSkinSaveData(0, ItemConstants.BASIC_DAMAGE_SKIN, false, "The default damage skin."));
     }
 
     /** An account as stored, in its world from the start; the DAO fills in the rest. */
@@ -226,39 +223,6 @@ public class Account {
         this.id = id;
     }
 
-    public Set<DamageSkinSaveData> getDamageSkins() {
-        if (damageSkins == null) {
-            damageSkins = dssdDao.byAccount(this);
-        }
-
-        return damageSkins;
-    }
-
-    public void setDamageSkins(Set<DamageSkinSaveData> damageSkins) {
-        this.damageSkins = damageSkins;
-    }
-
-    public void addDamageSkin(DamageSkinSaveData dssd) {
-        if (getDamageSkinByItemID(dssd.getItemID()) == null) {
-            getDamageSkins().add(dssd);
-        }
-    }
-
-    public void removeDamageSkin(DamageSkinSaveData dssd) {
-        if (dssd != null) {
-            getDamageSkins().remove(dssd);
-            dssdDao.delete(dssd);
-        }
-    }
-
-    public DamageSkinSaveData getDamageSkinByItemID(int itemID) {
-        return getDamageSkins().stream().filter(d -> d.getItemID() == itemID).findAny().orElse(null);
-    }
-
-    public DamageSkinSaveData getDamageSkinBySkinID(int skinID) {
-        return getDamageSkins().stream().filter(d -> d.getDamageSkinID() == skinID).findAny().orElse(null);
-    }
-
     public Trunk getTrunk() {
         return trunk;
     }
@@ -281,6 +245,14 @@ public class Account {
 
     public void setNxPrepaid(int nxPrepaid) {
         this.nxPrepaid = nxPrepaid;
+    }
+
+    public int getDamageSkinSlots() {
+        return damageSkinSlots;
+    }
+
+    public void setDamageSkinSlots(int damageSkinSlots) {
+        this.damageSkinSlots = damageSkinSlots;
     }
 
     public void addNXPrepaid(int prepaid) {
@@ -535,10 +507,6 @@ public class Account {
 
     public void setBossCooldowns(Set<AccountBossCooldown> bossCooldowns) {
         this.bossCooldowns = bossCooldowns;
-    }
-
-    public boolean hasDamageSkin(int damageSkin) {
-        return getDamageSkinBySkinID(damageSkin) != null;
     }
 
     public Set<Integer> getCompletedAccountQuests() {

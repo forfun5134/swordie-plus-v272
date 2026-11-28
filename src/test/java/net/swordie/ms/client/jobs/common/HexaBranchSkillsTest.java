@@ -252,7 +252,7 @@ public class HexaBranchSkillsTest {
 
     @Test
     public void furyOfTheWildFliesAsGmsSendsIt() {
-        // GMS v272 Bowmaster 2026-11-15 1355 Channel 1.txt 15:20:53.065: SUMMONED_CREATED 400001012 moveAbility 3 assist 7
+        // GMS v272: SUMMONED_CREATED 400001012 moveAbility 3 assist 7
         assertFuryReplacesTheBird(BowMaster::new, JobEnum.BOWMASTER, BowMaster.PHOENIX, Archer.FURY_OF_THE_WILD);
     }
 

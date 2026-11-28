@@ -11,7 +11,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 /**
  * GMS v272's Event List (NEW_EVENT_LIST): resources/data/event-list-groups-272.tsv, event-list-272.tsv and
@@ -51,7 +53,7 @@ public final class EventList {
         }
     }
 
-    /** What the server does for a click (from the v272 logs). */
+    /** What the server does for a click (from GMS v272). */
     public enum ClickKind {NONE, BURNING, UI, NPC, SCRIPT}
 
     public record Click(ClickKind kind, int value) {
@@ -164,20 +166,16 @@ public final class EventList {
         return null;
     }
 
-    /** @return the group's section (0 events, 1 shops, 2 Cash Shop links) */
-    public static int section(int category) {
-        for (Group g : GROUPS.get()) {
-            if (g.category() == category) {
-                return g.section();
-            }
-        }
-        return 0;
-    }
-
     /** Writes the groups and their entries; season dates the challenger entries (null: the data's dates). */
     public static void encodeGroups(OutPacket out, ChallengerSeason season) {
+        encodeGroups(out, season, UnaryOperator.identity());
+    }
+
+    /** {@link #encodeGroups(OutPacket, ChallengerSeason)} with each entry as the overlay returns it (null: left out). */
+    public static void encodeGroups(OutPacket out, ChallengerSeason season, UnaryOperator<Entry> overlay) {
         for (Group g : groups()) {
-            g.encode(out, entries(g.category()), season);
+            List<Entry> shown = entries(g.category()).stream().map(overlay).filter(Objects::nonNull).toList();
+            g.encode(out, shown, season);
         }
     }
 

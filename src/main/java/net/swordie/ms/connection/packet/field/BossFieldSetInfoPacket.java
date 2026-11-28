@@ -3,12 +3,13 @@ package net.swordie.ms.connection.packet.field;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.handlers.header.OutHeader;
 
-/** FIELD_SET_EVENT, read by the client's BossFieldSetInfo (First Adversary). */
+/** FIELD_SET_EVENT, read by the client's BossFieldSetInfo (First Adversary, Kai). */
 public class BossFieldSetInfoPacket {
 
     public enum FieldSetEventType {
         End(3),
         FieldEffect(4),
+        UiVisible(12),
         TimerTick(25),
         ;
 
@@ -28,7 +29,7 @@ public class BossFieldSetInfoPacket {
     private static final int Z_TYPE = 11;
     private static final int Z = 999;
     private static final int[] END_VALUES = {0, 1, 6};
-    // the same in every GMS 272 type 0 and 4 effect
+    // always the same on GMS 272 for type 0 and 4 effects
     private static final long EFFECT_LONG = 0x14BCE8L;
     private static final int EFFECT_TAIL = 4;
     private static final int EFFECT_272_INTS = 5;
@@ -48,6 +49,14 @@ public class BossFieldSetInfoPacket {
             outPacket.encodeInt(value);
         }
         outPacket.encodeByte(false);
+        return outPacket;
+    }
+
+    /** Shows or hides a field-set UI (Kai's fever count: 1895, shown for each Time Distortion as on GMS). */
+    public static OutPacket uiVisible(int uiType, boolean visible) {
+        OutPacket outPacket = of(FieldSetEventType.UiVisible);
+        outPacket.encodeInt(uiType);
+        outPacket.encodeByte(visible);
         return outPacket;
     }
 

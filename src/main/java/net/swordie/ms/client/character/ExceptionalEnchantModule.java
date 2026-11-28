@@ -2,6 +2,7 @@ package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.EquipSpecialAttribute;
+import net.swordie.ms.client.character.items.ItemRestrictions;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.constants.FeatureValues;
@@ -159,6 +160,9 @@ public class ExceptionalEnchantModule {
         }
         if (equip.hasSpecialAttribute(EquipSpecialAttribute.Vestige)) {
             return ERR_TRACE;
+        }
+        if (ItemRestrictions.refuses(equip, ItemRestrictions.Operation.EXCEPTIONAL)) {
+            return ERR_CANNOT;
         }
         if (equip.isTradable()) {
             return ERR_TRADABLE;

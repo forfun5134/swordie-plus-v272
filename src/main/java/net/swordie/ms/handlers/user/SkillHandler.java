@@ -15,6 +15,7 @@ import net.swordie.ms.client.jobs.adventurer.pirate.Pirate;
 import net.swordie.ms.client.jobs.adventurer.PinkBean;
 import net.swordie.ms.client.jobs.adventurer.Kinesis;
 import net.swordie.ms.client.jobs.Zero;
+import net.swordie.ms.client.character.skills.SkillStat;
 import net.swordie.ms.client.jobs.common.SixthJobSkills;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.Client;
@@ -62,6 +63,7 @@ import net.swordie.ms.handlers.header.InHeader;
 import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstanceHelper;
 import net.swordie.ms.life.AffectedArea;
 import net.swordie.ms.life.npc.Npc;
+import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.QuestData;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.loaders.VCoreData;
@@ -74,6 +76,7 @@ import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Rect;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
+import net.swordie.ms.world.field.FieldSkillRules;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -81,6 +84,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.KeyDownAreaMoving;
@@ -90,6 +95,8 @@ public class SkillHandler {
 
     private static final Logger log = LogManager.getLogger();
     private static final int MAX_MULTI_AREA_DOT_RECTS = 32;
+    /** Storm Break's Shock Field length when the skill it comes from has no v (Advanced Storm Break's 3 seconds). */
+    private static final int SHOCK_FIELD_DEFAULT_SEC = 3;
 
 
     @Handler(op = InHeader.USER_SKILL_CANCEL_REQUEST)
@@ -116,7 +123,9 @@ public class SkillHandler {
             }
         }
 
+        CharacterTemporaryStat[] kept = new CharacterTemporaryStat[0];
         if (SkillConstants.isKeyDownSkill(skillId)) {
+            kept = chr.getJobHandler().statsSetOnRelease(SkillConstants.getCorrectCooltimeSkillID(skillId));
             if (tsm.hasStat(CharacterTemporaryStat.IndieKeyDownTime)) {
                 tsm.removeStat(CharacterTemporaryStat.IndieKeyDownTime);
             }
@@ -135,10 +144,10 @@ public class SkillHandler {
             }
         }
 
-        var removedOptions = tsm.removeStatsBySkill(skillId);
+        var removedOptions = tsm.removeStatsBySkillExcept(skillId, kept);
         int baseSkillId = SkillConstants.getHexaBoostBaseSkill(skillId);
         if (baseSkillId != skillId) {
-            removedOptions.putAll(tsm.removeStatsBySkill(baseSkillId));
+            removedOptions.putAll(tsm.removeStatsBySkillExcept(baseSkillId, kept));
             tsm.sendResetStatPacket();
             skillId = baseSkillId;
         }
@@ -220,12 +229,16 @@ public class SkillHandler {
             }
 
             // v271: only answer atom types whose CREATE_FORCE_ATOM reply is checked (Nether Shield 3/4, bats 15/16);
-            // Demon Fury orbs (0) never recreate, they only give DF; others just end on the server
+            // Demon Fury orbs (0) never recreate, they only give DF; others just end on the server.
+            // Shadow Bite (42) shares its type with Erda Shower's orbs but its collision gives the buff (inferred, unconfirmed for GMS)
             if (forceAtomType == 0 || forceAtomType == 3 || forceAtomType == 4 || forceAtomType == 15
-                    || forceAtomType == 16) {
+                    || forceAtomType == 16 || fa.getForceAtomEnum() == ForceAtomEnum.SHADOW_BITE) {
                 chr.getJobHandler().handleForceAtomCollision(fa, faci);
             } else {
                 chr.removeForceAtomByKey(faci.forceAtomKey);
+                if (fa.getForceAtomEnum() == ForceAtomEnum.ERDA_SHOWER) {
+                    chr.getJobHandler().onErdaShowerOrbCollected();
+                }
             }
         }
         chr.getDamageCalc().onForceAtomCollision(skillId, collided);
@@ -264,9 +277,9 @@ public class SkillHandler {
     /** Takes a skin id (or an item id); the Char setters look skins up by item id. */
     private static void activateDamageSkin(Char chr, int id, boolean premium) {
         var acc = chr.getAccount();
-        var dssd = acc.getDamageSkinBySkinID(id);
+        var dssd = chr.getSavedDamageSkinBySkinID(id);
         if (dssd == null) {
-            dssd = acc.getDamageSkinByItemID(id);
+            dssd = chr.getSavedDamageSkinByItemID(id);
         }
         if (id == 0) {
             if (premium) {
@@ -325,12 +338,14 @@ public class SkillHandler {
             // saves the skin in use; the client sends no skin id
             if (curSkin == null || curSkin.getItemID() == 0 || curSkin.getDamageSkinID() == 0 || curSkin.isNotSave()) {
                 UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Fail_NotSave);
-            } else if (acc.getDamageSkinBySkinID(curSkin.getDamageSkinID()) != null) {
+            } else if (chr.getSavedDamageSkinBySkinID(curSkin.getDamageSkinID()) != null) {
                 UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Fail_AlreadyExist);
-            } else if (CharEncoder.savedDamageSkins(chr).size() >= CharEncoder.DAMAGE_SKIN_SLOTS) {
+            } else if (CharEncoder.savedDamageSkins(chr).size() >= CharEncoder.damageSkinSlots(chr)) {
                 UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Fail_SlotCount);
             } else {
-                acc.addDamageSkin(DamageSkinSaveData.getByItemID(curSkin.getItemID()));
+                DamageSkinSaveData stored = DamageSkinSaveData.getByItemID(curSkin.getItemID());
+                stored.setDateExpire(curSkin.getDateExpire());
+                chr.saveDamageSkin(stored);
                 UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Success);
             }
             return;
@@ -343,7 +358,7 @@ public class SkillHandler {
         short skinId = inPacket.decodeShort();
         var saved = CharEncoder.savedDamageSkins(chr);
         DamageSkinSaveData dssd = index >= 0 && index < saved.size() && saved.get(index).getDamageSkinID() == skinId
-                ? saved.get(index) : acc.getDamageSkinBySkinID(skinId);
+                ? saved.get(index) : chr.getSavedDamageSkinBySkinID(skinId);
         if (dssd == null) {
             UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Fail_Unknown);
             return;
@@ -351,9 +366,9 @@ public class SkillHandler {
         switch (dst) {
             case Req_Remove:
                 // several items share a skin id (the basic skin has two): drop every copy
-                for (DamageSkinSaveData same : new ArrayList<>(acc.getDamageSkins())) {
+                for (DamageSkinSaveData same : new ArrayList<>(chr.getSavedDamageSkins())) {
                     if (same.getDamageSkinID() == skinId) {
-                        acc.removeDamageSkin(same);
+                        chr.removeSavedDamageSkin(same);
                     }
                 }
                 UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Success);
@@ -383,7 +398,7 @@ public class SkillHandler {
     }
 
     /** The item stays in the inventory; the skin goes in the collection's unit record and shows on the character. */
-    private static void activateUnitDamageSkin(Char chr, int itemId) {
+    public static void activateUnitDamageSkin(Char chr, int itemId) {
         if (!chr.hasItem(itemId) || Char.unitDamageSkinIdOf(itemId) < 0) {
             UserLocal.sendDamageSkinResult(chr, DamageSkinType.Req_ActiveUnit, DamageSkinType.Res_Fail_ServerValueBlock);
             return;
@@ -409,9 +424,11 @@ public class SkillHandler {
         }
         Position position = inPacket.decodePosition();
         byte isLeft = inPacket.decodeByte();
-        SkillInfo fci = SkillData.getSkillInfoOrLog(skillID, "aura by grenade");
+        // HEXA Storm Break's field has no data of its own: it has Severe Storm Break's shape
+        int shapeID = skillID == Zero.HEXA_STORM_BREAK_FIELD ? Zero.ADV_STORM_BREAK_SHOCKWAVE : skillID;
+        SkillInfo fci = SkillData.getSkillInfoOrLog(shapeID, "aura by grenade");
         var skill = chr.hasSkill(skillID2) ? chr.getSkill(skillID2) : chr.getSkill(skillID);
-        if (fci == null || skill == null) {
+        if (fci == null || fci.getFirstRect() == null || skill == null) {
             return;
         }
         int slv = skill.getCurrentLevel();
@@ -420,7 +437,11 @@ public class SkillHandler {
         aa.setSkillID(skillID);
         aa.setSlv(slv);
         aa.setRect(aa.getPosition().getRectAround(fci.getFirstRect()));
-        aa.setDuration(3000 * SkillChangeConstants.ADVANCED_TILES_DURATION_MULTIPLIER); // [Zero] Custom Skill Change
+        // Storm Break's Shock Field lasts the v seconds of the skill it comes from (Advanced 3, HEXA 4)
+        SkillInfo parent = skillID2 != skillID ? SkillData.getSkillInfoById(skillID2) : null;
+        int seconds = parent != null && parent.getValue(SkillStat.v, slv) > 0 ? parent.getValue(SkillStat.v, slv)
+                : SHOCK_FIELD_DEFAULT_SEC;
+        aa.setDuration((int) TimeUnit.SECONDS.toMillis(seconds) * (SkillChangeConstants.PRE_PORT_CUSTOMS ? SkillChangeConstants.ADVANCED_TILES_DURATION_MULTIPLIER : 1));
         chr.getField().spawnAffectedArea(aa);
     }
 
@@ -528,14 +549,14 @@ public class SkillHandler {
     @Handler(op = InHeader.USER_SKILL_USE_REQUEST)
     public static void handleUserSkillUseRequest(Client c, InPacket inPacket) {
         Char chr = c.getChr();
-        if (forbidsSkills(chr.getField())) {
-            chr.dispose();
-            return;
-        }
         SkillUseInfo skillUseInfo = new SkillUseInfo();
         inPacket.decodeInt(); // crc
         inPacket.decodeInt(); // v271: the int after the skill id moved here (-1)
         int skillID = inPacket.decodeInt();
+        if (refusesCast(chr.getField(), skillID)) {
+            chr.dispose();
+            return;
+        }
         if (BattlesimInstanceHelper.useBarSkill(chr, skillID)) {
             chr.dispose();
             return;
@@ -606,6 +627,14 @@ public class SkillHandler {
 
     /** @return false when the cast was refused (cost, cooldown, the job's own checks) */
     static boolean useSkill(Client c, Char chr, InPacket inPacket, int skillID, int slv, SkillUseInfo skillUseInfo) {
+        if (FieldSkillRules.refusesSkill(chr.getField(), skillID)) {
+            return false;
+        }
+        if (chr.getJobHandler() != null && chr.getJobHandler().refusesSkillUse(skillID)) {
+            // the client takes the cost off its own MP bar when the key is pressed: send back what the server kept
+            chr.setStatAndSendPacket(Stat.mp, chr.getStat(Stat.mp));
+            return false;
+        }
         if (!chr.payForSkill(skillID, slv, new AttackInfo(), skillUseInfo, SkillUseSource.SkillUseRequest)) {
             return false;
         }
@@ -627,10 +656,28 @@ public class SkillHandler {
         return true;
     }
 
+    private static final Supplier<Set<Integer>> MOVE_ONLY_SKILLS = DataTable.cached("move-only-skills-272",
+            t -> t.rows().stream().map(r -> r.i("skill")).collect(Collectors.toUnmodifiableSet()));
+
+    /**
+     * SkillLimit refuses every cast; MoveSkillOnly refuses all but the movement skills (move-only-skills-272.tsv). The
+     * v272 sender (0x14592a630) never tests MoveSkillOnly, and GMS charges the MP of the movement skills cast there
+     * (Lethe Teleport and Ascend in maps 910001000, 262010001 and 693100005).
+     */
+    static boolean refusesCast(Field field, int skillId) {
+        if (forbidsSkills(field)) {
+            return true;
+        }
+        return checksFieldLimit(field) && (field.getInfo().getFieldLimit() & FieldOption.MoveSkillOnly.getVal()) > 0
+                && !MOVE_ONLY_SKILLS.get().contains(skillId);
+    }
+
     static boolean forbidsSkills(Field field) {
-        return GameConstants.getMaplerunnerField(field.getId()) == -1 && !FieldConstants.isBypassFieldLimitCheckField(field.getId())
-                && ((field.getInfo().getFieldLimit() & FieldOption.SkillLimit.getVal()) > 0
-                || (field.getInfo().getFieldLimit() & FieldOption.MoveSkillOnly.getVal()) > 0);
+        return checksFieldLimit(field) && (field.getInfo().getFieldLimit() & FieldOption.SkillLimit.getVal()) > 0;
+    }
+
+    private static boolean checksFieldLimit(Field field) {
+        return GameConstants.getMaplerunnerField(field.getId()) == -1 && !FieldConstants.isBypassFieldLimitCheckField(field.getId());
     }
 
     /**
@@ -640,7 +687,7 @@ public class SkillHandler {
      * @return false when the field allows no skills
      */
     public static boolean castToggleAtLogin(Char chr, int skillID, int slv) {
-        if (chr.getField() == null || forbidsSkills(chr.getField())) {
+        if (chr.getField() == null || refusesCast(chr.getField(), skillID)) {
             return false;
         }
         SkillUseInfo skillUseInfo = new SkillUseInfo();

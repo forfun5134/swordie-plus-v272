@@ -25,6 +25,7 @@ import net.swordie.ms.enums.*;
 import net.swordie.ms.handlers.Handler;
 import net.swordie.ms.handlers.header.InHeader;
 import net.swordie.ms.loaders.ItemData;
+import net.swordie.ms.loaders.StringData;
 import net.swordie.ms.loaders.containerclasses.ItemInfo;
 import net.swordie.ms.util.Util;
 import org.apache.logging.log4j.LogManager;
@@ -33,6 +34,7 @@ import org.apache.logging.log4j.Logger;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import static net.swordie.ms.enums.ChatType.SystemNotice;
 import static net.swordie.ms.enums.EquipBaseStat.*;
@@ -40,6 +42,7 @@ import static net.swordie.ms.enums.InvType.*;
 
 public class ItemUpgradeHandler {
     private static final int BLACK_REBIRTH_FLAME = 2048753;
+    private static final Set<Integer> EVENT_RING_LEGENDARY_POTENTIAL_SCROLLS = Set.of(2644100, 2644101);
     private static final int ADVANCED_EQUIP_ENHANCEMENT_SCROLL = 2049023;
     private static final int ADVANCED_EQUIP_ENHANCEMENT_SCROLL_2 = 2049300;
     private static final int EQUIPMENT_ENHANCEMENT_SCROLL = 2049301;
@@ -55,20 +58,42 @@ public class ItemUpgradeHandler {
     private static final int CLIENT_DEFAULT_SUCCESS = 50;
     /** The scroll request carries the Enhance window's chances in hundredths of a percent. */
     private static final int CLIENT_RATE_SCALE = 100;
-    /** A failed info/successRates scroll keeps the item until a GMS log shows what a failure does. */
+    /** A failed info/successRates scroll keeps the item until GMS shows what a failure does. */
     static final boolean SUCCESS_RATES_FAILURE_KEEPS_ITEM = true;
-    /** The bonus potential stamps the slot extend handles (item ids 20483xx). */
-    private static final int BONUS_STAMP_FIRST = 2048300, BONUS_STAMP_LAST = 2048399;
+    /** A stamp's window (Item.wz info/path) says which slot it adds: the bonus potential's or the potential's. */
+    private static final String BONUS_STAMP_WINDOW = "UI/UIWindow2.img/AdditionalPotentialStamp/";
+    private static final String POTENTIAL_STAMP_WINDOW = "UI/UIWindow2.img/PotentialStamp";
+
+    static boolean isBonusPotentialStamp(ItemInfo info) {
+        return info != null && info.getPath() != null && info.getPath().startsWith(BONUS_STAMP_WINDOW);
+    }
+
+    static boolean isPotentialStamp(ItemInfo info) {
+        return info != null && POTENTIAL_STAMP_WINDOW.equals(info.getPath());
+    }
 
 
-    /** Flames that show the before/after window (as in GMS): Black and Abyssal Rebirth Flames. */
+    /** Flames that show the before/after window (as in GMS): Black, Abyssal and Burning Rebirth Flames. */
     public static boolean isChoiceFlame(int flameId) {
-        String name = net.swordie.ms.loaders.StringData.getItemStringById(flameId);
+        return isChoiceFlameName(StringData.getItemStringById(flameId));
+    }
+
+    static boolean isChoiceFlameName(String name) {
         if (name == null) {
             return false;
         }
         name = name.toLowerCase();
-        return name.contains("black") || name.contains("abyssal");
+        return name.contains("black") || name.contains("abyssal") || name.contains("burning");
+    }
+
+    /** info/createType 7 and up (Black, Abyssal) roll the Eternal tiers; 6 (Powerful, Burning) the Powerful ones. */
+    static boolean isEternalFlame(Map<ScrollStat, Integer> flameStats) {
+        return flameStats.getOrDefault(ScrollStat.createType, 6) >= 7;
+    }
+
+    /** The flame's info/createType: the row of GMS's tier odds it rolls (6 when it has none). */
+    static int flameCreateType(Map<ScrollStat, Integer> flameStats) {
+        return flameStats.getOrDefault(ScrollStat.createType, Equip.FLAME_TYPE_POWERFUL);
     }
 
     @Handler(op = InHeader.USER_EX_ITEM_UPGRADE_ITEM_USE_REQUEST)
@@ -90,6 +115,10 @@ public class ItemUpgradeHandler {
         Char chr = c.getChr();
         if (flameId < 0) {
             Item eq = chr.getInventoryByType(eqpPosition < 0 ? EQUIPPED : EQUIP).getItemBySlot(eqpPosition);
+            if (ItemRestrictions.refuse(chr, eq, ItemRestrictions.Operation.FLAME)) {
+                chr.write(WvsContext.flameApplied());
+                return;
+            }
             mesoFlame(chr, eq instanceof Equip e ? e : null, flameId, flameCount);
             return;
         }
@@ -98,6 +127,10 @@ public class ItemUpgradeHandler {
         Item eqItem = chr.getInventoryByType(invType).getItemBySlot(eqpPosition);
         Equip equip = eqItem instanceof Equip e ? e : null;
 
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.FLAME)) {
+            chr.write(WvsContext.flameApplied());
+            return;
+        }
         if (flame == null || flame.getItemId() != flameId || equip == null || !ItemConstants.canEquipHaveFlame(equip)) {
             chr.chatMessage(SystemNotice, "Could not find flame or equip.");
             chr.write(WvsContext.flameApplied());
@@ -132,11 +165,11 @@ public class ItemUpgradeHandler {
             FeatureValues settings = ServerFeatures.forCharacter(chr);
             boolean success = GameConstants.rollScrollSuccess(vals.getOrDefault(ScrollStat.success, 100), settings);
 
-            boolean eternalFlame = vals.getOrDefault(ScrollStat.createType, 6) >= 7;
+            int flameType = flameCreateType(vals);
             if (success && isChoiceFlame(flame.getItemId())) {
                 // the new stats wait on a copy until the player keeps them or the old ones
                 Equip result = equip.deepCopy();
-                result.randomizeFlameStats(true, settings);
+                result.randomizeFlameStats(flameType, settings);
                 chr.setMemorialFlameInfo(new MemorialFlameInfo(equip, result, flame.getItemId()));
                 chr.consumeItem(flame);
                 chr.write(WvsContext.memorialFlameResult(equip, result, flameId, maxFlameTier(result)));
@@ -144,7 +177,7 @@ public class ItemUpgradeHandler {
                 return;
             }
             if (success) {
-                equip.randomizeFlameStats(eternalFlame, settings); // Generate high stats if it's an eternal/RED flame only.
+                equip.randomizeFlameStats(flameType, settings); // Generate high stats if it's an eternal/RED flame only.
                 applyFlame(chr, equip, equip);
             }
 
@@ -212,12 +245,12 @@ public class ItemUpgradeHandler {
         Map<Stat, Integer> traitExp = new HashMap<>();
         MESO_FLAME_TRAIT_EXP.forEach((trait, exp) -> traitExp.put(trait, exp * count));
         chr.addTraitExp(traitExp);
-        boolean eternal = vals.getOrDefault(ScrollStat.createType, 6) >= 7;
+        int flameType = flameCreateType(vals);
         java.util.List<Equip> results = new java.util.ArrayList<>();
         int tier = 0;
         for (int i = 0; i < count; i++) {
             Equip result = equip.deepCopy();
-            result.randomizeFlameStats(eternal, settings);
+            result.randomizeFlameStats(flameType, settings);
             results.add(result);
             tier = Math.max(tier, maxFlameTier(result));
         }
@@ -357,6 +390,10 @@ public class ItemUpgradeHandler {
 
         Equip equip = (Equip) chr.getInventoryByType(invType).getItemBySlot((short) ePos);
         Item hammer = chr.getInventoryByType(CONSUME).getItemBySlot((short) iPos);
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
+            chr.write(WvsContext.goldHammerItemUpgradeResult(GoldHammerResult.Error, 1, 0));
+            return;
+        }
         short maxHammers = ItemConstants.MAX_HAMMER_SLOTS;
 
         if (ItemConstants.isRetiredGoldenHammer(hammerID)) {
@@ -456,6 +493,9 @@ public class ItemUpgradeHandler {
             chr.chatMessage(SystemNotice, "Could not find scroll or equip.");
             return;
         }
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
+            return;
+        }
         int scrollID = scroll.getItemId();
         if (!ItemHandlerModule.applyAssistScroll(chr, scrollID, equip)) {
             chr.dispose();
@@ -475,6 +515,16 @@ public class ItemUpgradeHandler {
         chr.consumeItem(scroll);
     }
 
+    @Handler(op = InHeader.USER_SET_CONVERSION_ITEM_USE_REQUEST)
+    public static void handleUserSetConversionItemUseRequest(Char chr, InPacket inPacket) {
+        inPacket.decodeInt(); // tick
+        int scrollSlot = inPacket.decodeInt();
+        int scrollId = inPacket.decodeInt();
+        int equipSlot = inPacket.decodeInt();
+        inPacket.decodeByte();
+        SetConversionScroll.use(chr, scrollSlot, scrollId, equipSlot);
+    }
+
     @Handler(op = InHeader.USER_HYPER_UPGRADE_ITEM_USE_REQUEST)
     public static void handleUserHyperUpgradeItemUseRequest(Char chr, InPacket inPacket) {
         inPacket.decodeInt(); // tick
@@ -489,6 +539,9 @@ public class ItemUpgradeHandler {
         if (scroll == null || !(equip instanceof Equip)) {
             chr.chatMessage("Could not find the scroll or the equip.");
             chr.dispose();
+            return;
+        }
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
             return;
         }
 
@@ -623,6 +676,9 @@ public class ItemUpgradeHandler {
         if (equip == null || equip.hasSpecialAttribute(EquipSpecialAttribute.Vestige)) {
             chr.chatMessage(SystemNotice, "Could not find scroll or equip.");
             chr.dispose();
+            return;
+        }
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
             return;
         }
 
@@ -821,6 +877,10 @@ public class ItemUpgradeHandler {
      * third line chance}, or null (Potential Stamps are retired: their data only runs a script now).
      */
     static int[] potentialScrollInfo(int scrollId) {
+        if (EVENT_RING_LEGENDARY_POTENTIAL_SCROLLS.contains(scrollId)) {
+            return new int[]{0, ItemGrade.HiddenLegendary.getVal(), ItemGrade.HiddenUnique.getVal(),
+                    ItemConstants.getThirdLineChance()};
+        }
         String name = net.swordie.ms.loaders.StringData.getItemStringById(scrollId);
         if (name == null || !name.contains("Potential Scroll")) {
             return null;
@@ -861,6 +921,9 @@ public class ItemUpgradeHandler {
         if (scroll == null || equip == null) {
             chr.chatMessage(SystemNotice, "Could not find scroll or equip.");
             chr.dispose();
+            return;
+        }
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
             return;
         }
         int scrollID = scroll.getItemId();
@@ -912,6 +975,13 @@ public class ItemUpgradeHandler {
         chr.write(net.swordie.ms.connection.packet.UserLocal.scrollResultNotice(success, scrollID, equip.getItemId()));
     }
 
+    private static void refuseSlotExtendItem(Char chr, int itemId) {
+        log.warn(String.format("Character %d used %d as a slot extend item, which is not a stamp for that slot.",
+                chr.getId(), itemId));
+        chr.chatMessage(SystemNotice, ItemHandler.ITEM_CANNOT_BE_USED);
+        chr.dispose();
+    }
+
     @Handler(op = InHeader.USER_ADDITIONAL_SLOT_EXTEND_ITEM_USE_REQUEST)
     public static void handleUserAdditionalSlotExtendItemUseRequest(Char chr, InPacket inPacket) {
         if (!HeroicRules.allowsEnhancement(HeroicRules.type(chr), Enhancement.BONUS_POTENTIAL)) {
@@ -932,6 +1002,9 @@ public class ItemUpgradeHandler {
 
         int itemID = item.getItemId();
         Equip equip = (Equip) equipItem;
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
+            return;
+        }
 
         if (((Equip) equipItem).getOptionBonus(2) != 0) {
             chr.chatMessage("This item already has 3 bonus potentials.");
@@ -939,8 +1012,8 @@ public class ItemUpgradeHandler {
             return;
         }
         ItemInfo scrollInfo = ItemData.getItemInfoByID(itemID);
-        if (scrollInfo == null) {
-            chr.dispose();
+        if (!isBonusPotentialStamp(scrollInfo)) {
+            refuseSlotExtendItem(chr, itemID);
             return;
         }
 
@@ -948,11 +1021,6 @@ public class ItemUpgradeHandler {
         FeatureValues settings = ServerFeatures.forCharacter(chr);
         boolean success = GameConstants.rollScrollSuccess(successChance, settings);
         if (success) {
-            if (itemID < BONUS_STAMP_FIRST || itemID > BONUS_STAMP_LAST) {
-                log.error("Unhandled slot extend item " + itemID);
-                chr.chatMessage("Unhandled slot extend item " + itemID);
-                return;
-            }
             equip.setOption(2, equip.getRandomOption(true, 2, settings), true);
             equip.updateToChar(chr);
 
@@ -985,6 +1053,9 @@ public class ItemUpgradeHandler {
 
         int itemID = item.getItemId();
         Equip equip = (Equip) equipItem;
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
+            return;
+        }
 
         if (((Equip) equipItem).getOptionBase(2) != 0) {
             chr.chatMessage("This item already has 3 potentials.");
@@ -992,8 +1063,8 @@ public class ItemUpgradeHandler {
             return;
         }
         ItemInfo scrollInfo = ItemData.getItemInfoByID(itemID);
-        if (scrollInfo == null) {
-            chr.dispose();
+        if (!isPotentialStamp(scrollInfo)) {
+            refuseSlotExtendItem(chr, itemID);
             return;
         }
 
@@ -1001,11 +1072,6 @@ public class ItemUpgradeHandler {
         FeatureValues settings = ServerFeatures.forCharacter(chr);
         boolean success = GameConstants.rollScrollSuccess(successChance, settings);
         if (success) {
-            if (!ItemConstants.isPotentialStamp(itemID)) {
-                log.error("Unhandled slot extend item " + itemID);
-                chr.chatMessage("Unhandled slot extend item " + itemID);
-                return;
-            }
             equip.setOption(2, equip.getRandomOption(false, 2, settings), false);
             equip.updateToChar(chr);
 
@@ -1039,6 +1105,9 @@ public class ItemUpgradeHandler {
             chr.chatMessage(SystemNotice, "Could not find scroll or equip.");
             return;
         }
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
+            return;
+        }
         int scrollID = scroll.getItemId();
         FeatureValues settings = ServerFeatures.forCharacter(chr);
         int[] ps = potentialScrollInfo(scrollID);
@@ -1054,7 +1123,8 @@ public class ItemUpgradeHandler {
             return;
         }
         ItemInfo scrollInfo = ItemData.getItemInfoByID(scrollID);
-        if (scrollInfo == null) {
+        if (!ItemConstants.canEquipHavePotential(equip) || scrollInfo == null || !scrollInfo.canBeUsedOnItem(equip)) {
+            chr.chatMessage(SystemNotice, "This item's Potential cannot be set.");
             chr.dispose();
             return;
         }
@@ -1142,6 +1212,10 @@ public class ItemUpgradeHandler {
             chr.dispose();
             return;
         }
+        if (ItemRestrictions.refuse(chr, fromEquip, ItemRestrictions.Operation.TRANSFER)
+                || ItemRestrictions.refuse(chr, toEquip, ItemRestrictions.Operation.TRANSFER)) {
+            return;
+        }
         if (!ItemConstants.isSameBodyPart(fromEquip.getItemId(), toEquip.getItemId())) {
             chr.chatMessage("Both items must be the same equipment type.");
             chr.dispose();
@@ -1206,5 +1280,17 @@ public class ItemUpgradeHandler {
     @Handler(op = InHeader.USER_TOADS_HAMMER_HELP_REQUEST)
     public static void handleUserToadsHammerHelpRequest(Char chr, InPacket inPacket) {
         chr.dispose();
+    }
+
+    // Polish Special Skill Ring: int ring slot, then the chosen row as the client sent it (0x140365dd0)
+    @Handler(op = InHeader.EQUIP_POLISH_REQUEST)
+    public static void handleEquipPolishRequest(Char chr, InPacket inPacket) {
+        int slot = inPacket.decodeInt();
+        RingPolish.polish(chr, slot, decodePolishRow(inPacket));
+    }
+
+    public static RingPolish.Row decodePolishRow(InPacket in) {
+        return new RingPolish.Row(in.decodeInt(), in.decodeInt(), in.decodeInt(), in.decodeLong(), in.decodeInt(),
+                in.decodeInt(), in.decodeInt(), in.decodeInt());
     }
 }

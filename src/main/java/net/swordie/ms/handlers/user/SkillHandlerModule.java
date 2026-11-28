@@ -18,6 +18,7 @@ import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.loaders.StringData;
 import net.swordie.ms.loaders.containerclasses.MakingSkillRecipe;
 import net.swordie.ms.util.FileTime;
+import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.util.Randomizer;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.util.container.Tuple;
@@ -28,6 +29,11 @@ import java.util.List;
 public class SkillHandlerModule {
 
     protected static void handleMakeRecipe(Char chr, int recipeID) {
+        if (chr != null && HeroicRules.blocksRecipe(HeroicRules.type(chr), recipeID)) {
+            // Etc.wz reboot/blockMakingRecipe; no GMS or data names a client refusal, so the request just ends
+            chr.dispose();
+            return;
+        }
         MakingSkillRecipe msr = SkillData.getRecipeById(recipeID);
         if (chr == null || msr == null || !msr.isAbleToBeUsedBy(chr)) {
             chr.chatMessage("Could not find that item.");
@@ -102,6 +108,7 @@ public class SkillHandlerModule {
         }
 
         chr.addMakingSkillProficiency(recipeID, incSkillProficiency);
+        chr.addMakingFatigue(msr.getIncFatigability());
         net.swordie.ms.client.character.achievement.MapleAchievements.onCraft(chr, recipeID, success);
         if (success) {
             var trait = SkillConstants.getIncStatByMakingSkill(reqSkillID);

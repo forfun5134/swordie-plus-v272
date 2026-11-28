@@ -46,7 +46,7 @@ import static org.junit.Assert.assertTrue;
 /**
  * The class secondary the login and level-up check hands out ({@link JobStarterKit#giveMissingSecondary}) comes once:
  * a character whose job was set without @job keeps its old path's record, and the check used to count the worn or
- * carried secondary as another class's, adding one more at every login and level up. Kit secondaries carry no
+ * carried secondary as another class's, adding one more at each login and level up. Kit secondaries carry no
  * tradeBlock, notSale or quest flag in Character.wz, so the Equip tab drops them as any other equip.
  */
 public class KitSecondaryPileTest {

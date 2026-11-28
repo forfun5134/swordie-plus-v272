@@ -2,7 +2,11 @@ package net.swordie.ms.client.character.union;
 
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.enums.BaseStat;
+import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.jwzlib.WzFile;
 import net.swordie.ms.loaders.EtcData;
 import net.swordie.ms.loaders.SkillData;
@@ -85,7 +89,7 @@ public class LegionStatTest {
         assertEquals(40, table.expandedCap(12500, 505));
     }
 
-    /** lethe-friend 1619 16:19:25.898: rank 402, these members and one SSS event block gave 158 points. */
+    /** Rank 402, these members and one SSS event block gave 158 points. */
     @Test
     public void pointsCountTheBestRankingMembersAsGmsDid() {
         friendsLegion();
@@ -101,7 +105,7 @@ public class LegionStatTest {
         assertEquals(0, union.getLegionPoints());
     }
 
-    /** lethe-friend 1619 16:20:11.927: the preset GMS took used exactly the 158 points. */
+    /** The preset GMS took used exactly the 158 points. */
     @Test
     public void theGmsPresetPassesAndOneLevelMoreDoesNot() {
         friendsLegion();
@@ -154,6 +158,9 @@ public class LegionStatTest {
         Assume.assumeTrue("no Legion stat skills in the skill data", SkillData.getSkillInfoById(71004000) != null);
         friendsLegion();
         Char chr = chars.iterator().next();
+        chr.setQuestManager(new QuestManager(chr));
+        chr.getQuestManager().getQuests().put(QuestConstants.UNION_START_QUEST,
+                new Quest(QuestConstants.UNION_START_QUEST, QuestStatus.Completed));
         union.getStatPreset(0).setLevels(levels(STR, 15, ATT, 15, CRIT_RATE, 8));
         union.updateUnionBonuses(chr);
         assertEquals(75, union.getGridBaseStat(BaseStat.str));
@@ -172,6 +179,8 @@ public class LegionStatTest {
         assertEquals(UnionStatError.NAME_SEMICOLON, Union.checkPresetNames(List.of("a;b")));
         union.setStatPresetNames(List.of("Bossing", "Training"));
         assertEquals("Training", union.getStatPreset(1).getName());
+        // the window reads the names from record 500630 under the preset number (INFERRED key format)
+        assertEquals("presetNo=" + union.getActivePreset() + ";0=Bossing;1=Training", union.presetRecord());
         assertEquals("", union.getStatPreset(2).getName());
     }
 

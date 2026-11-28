@@ -18,7 +18,6 @@ public final class FlameRules {
 
     private static final Set<Integer> FLAMEABLE_EXCEPTIONS = Set.of(
             1152155, // Scarlet Shoulder
-            1113015, // Secret Ring
             1143471, // Immortal Legacy
             1202287  // Ancient Slate Replica
     );

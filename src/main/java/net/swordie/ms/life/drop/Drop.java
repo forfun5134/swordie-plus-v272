@@ -165,7 +165,7 @@ public class Drop extends Life {
                     || (item != null && ItemConstants.isEquip(item.getItemId()))
                     || (ii != null && chr != null
                         && chr.wantsQuestDrop(item.getItemId(), ii.isQuest() ? ii.getQuestIDs() : Collections.emptySet()))
-                ) && !chr.isInIgnoredItemList(this);
+                );
     }
 
     public void setMobExp(long mobExp) {

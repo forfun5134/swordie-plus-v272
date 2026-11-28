@@ -52,3 +52,5 @@ skill	base	name
 151141010	151101001	Impale
 192141008	192121006	Edict: Rampage
 192141013	192121004	Edict: Dread Advance
+# Zero: HEXA Shadow Rain is cast from Shadow Rain's key (not in the client table; v272.3 live 11-23, the client cast it again with a cooldown on the HEXA id)
+101141033	100001283	Shadow Rain

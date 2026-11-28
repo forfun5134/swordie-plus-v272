@@ -5,8 +5,10 @@ import net.swordie.ms.connection.Encodable;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.world.shop.NpcShopDlg;
 import net.swordie.ms.world.shop.NpcShopItem;
+import net.swordie.ms.world.shop.ShopPurchases;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Created on 3/29/2018.
@@ -20,6 +22,7 @@ public class ShopResult implements Encodable {
     private int arg3;
     private boolean buyBack;
     private List<NpcShopItem> buyBackItems;
+    private Map<Integer, Long> bought = Map.of();
 
     public ShopResult(ShopResultType type) {
         this.type = type;
@@ -43,7 +46,7 @@ public class ShopResult implements Encodable {
                 }
                 break;
             case Update:
-                shop.encode(outPacket, buyBackItems);
+                shop.encode(outPacket, buyBackItems, bought);
                 break;
             case Success:
                 outPacket.encodeInt(arg1); // nItemID
@@ -97,6 +100,7 @@ public class ShopResult implements Encodable {
 
         sr.shop = nsd;
         sr.buyBackItems = chr.getBuyBack();
+        sr.bought = ShopPurchases.bought(chr.getId(), nsd);
 
         return sr;
     }

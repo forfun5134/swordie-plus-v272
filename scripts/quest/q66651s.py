@@ -8,9 +8,24 @@ OFFER_BOX = 4
 BOX = 37
 BOX_FLIP = 57
 SCENE = 870001003
+CLOSED_BOX = 36
 
+# also the guild window's Go to Guild Castle button (GuildCastleButton); GMS speaks as no NPC here
 guild = chr.getGuild()
-if guild is None or not guild.isGuildMaster(chr):
+if guild is None:
+    sm.dispose()
+sm.setSpeakerID(0)
+if not guild.isGuildMaster(chr):
+    # Anyone else hears that the castle is not open yet
+    sm.setSpeakerType(3)
+    sm.setParam(CLOSED_BOX)
+    sm.setColor(1)
+    sm.setInnerOverrideSpeakerTemplateID(ADMINISTRATOR)
+    sm.sendNext("Sorry, the <" + guild.getName() + "> guild has not yet activated the Guild Castle. Only the guild leader can do that.")
+    sm.dispose()
+if sm.hasQuest(QUEST) or sm.hasQuestCompleted(QUEST):
+    # a master past the offer is not known on GMS, and the castle itself is not built here
+    chr.chatMessage("The Guild Castle isn't available on this server yet.")
     sm.dispose()
 
 sm.setSpeakerType(3)

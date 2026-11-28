@@ -1,5 +1,4 @@
-# GMS v272's Event List groups (NEW_EVENT_LIST, client reader 0x1410becc0), in GMS's order (gms-1111-v272-1111-night
-# 2356 Channel 1 00:07:32.862; the same 21 groups in every v272 log from 11-11 22:31 on). category: the group number the
+# GMS v272's Event List groups (NEW_EVENT_LIST, client reader 0x1410becc0), in GMS's order (21 groups on GMS v272). category: the group number the
 # client sends back with a click (EVENT_LIST_ENTRY_REQUEST); tab: the star menu tab (chal, hot, main, pass, spec,
 # premium); shown: the group's own folder in the window; section: 0 events, 1 shops, 2 the Cash Shop links.
 # Text: bytes outside printable ASCII are written \xHH.

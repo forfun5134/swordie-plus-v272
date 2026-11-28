@@ -5,13 +5,13 @@ import net.swordie.ms.client.character.AutoAbilityModule;
 import net.swordie.ms.client.character.AutoSkillPointModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
+import net.swordie.ms.client.character.events.ItemBurningWindow;
 import net.swordie.ms.client.character.union.ChampionRaid;
 import net.swordie.ms.client.character.MonsterParkExtreme;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.world.field.instance.instancehelper.epic.EpicDungeon;
 import net.swordie.ms.constants.GameConstants;
-import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.enums.*;
@@ -148,8 +148,9 @@ public class ScriptHandler {
                 answer = inPacket.decodeByte();
                 break;
             case PlayMovieClip:
+                // 272 0x1459c87e0: one byte, whether the video played; the script goes on either way
                 answer = inPacket.decodeByte();
-                action = (byte) (inPacket.decodeByte() > 0 ? 1 : -1);
+                action = 1;
                 break;
             case AskIngameDirection:
                 action = inPacket.decodeByte();
@@ -247,7 +248,8 @@ public class ScriptHandler {
         if (directionNode == null) {
             return;
         }
-        String script = directionNode.get(chr.getCurrentDirectionNode(node));
+        int index = chr.getCurrentDirectionNode(node);
+        String script = index < directionNode.size() ? directionNode.get(index) : null;
         if (script == null) {
             return;
         }
@@ -258,15 +260,17 @@ public class ScriptHandler {
 
     @Handler(op = InHeader.USER_CONTENTS_MAP_REQUEST)
     public static void handleUserContentsMapRequest(Char chr, InPacket inPacket) {
-        // v265: all senders (0x142660420/640/860) write only the field id
+        // 272 0x14301b2c0/0x14301b4e0/0x14301b700: the Maple Guide's move, only the field id (999999999 for none)
         if (inPacket.getUnreadAmount() < 4) {
             return;
         }
         int fieldId = inPacket.decodeInt();
 
-        if (!EtcData.getGrowthHelp().containsKey(fieldId) || EtcData.getGrowthHelp().get(fieldId) > chr.getLevel()) {
-            chr.getOffenseManager().addOffense(String.format("Tried going to %d, requires lv %d. Current lv: %d",
-                    fieldId, EtcData.getGrowthHelp().get(fieldId), chr.getLevel()));
+        boolean special = EtcData.isContentsGuideStoryCard(fieldId);
+        Integer requiredLv = EtcData.contentsGuideMoveLevel(fieldId);
+        if (requiredLv == null || requiredLv > chr.getLevel()) {
+            chr.getOffenseManager().addOffense(String.format("Tried going to %d, requires lv %s. Current lv: %d",
+                    fieldId, requiredLv, chr.getLevel()));
             return;
         }
 
@@ -276,14 +280,17 @@ public class ScriptHandler {
             chr.dispose();
             return;
         }
-
+        if (special && chr.getScriptManager() != null) {
+            // a story card's map leads back out to where the guide was used (Conference Pavilion's UMFieldOut)
+            chr.getScriptManager().setReturnField(chr.getFieldID());
+        }
         chr.warp(field);
     }
 
     public static final short RUN_SCRIPT_STORAGE_ROOM = 112; // 271.5 sent 111
     public static final short RUN_SCRIPT_MENU_STORAGE_ROOM = 113; // 271.5 sent 112
-    private static final short RUN_SCRIPT_UNION_RAID = 17;
-    private static final short RUN_SCRIPT_UNION_CHAMPION = 18;
+    public static final short RUN_SCRIPT_UNION_CHAMPION_BATTLEGROUND = 17;
+    public static final short RUN_SCRIPT_UNION_HELP = 18;
     private static final short RUN_SCRIPT_UNION_COIN = 19;
 
     @Handler(op = InHeader.USER_RUN_SCRIPT)
@@ -326,37 +333,32 @@ public class ScriptHandler {
             }
             return;
         }
+        if (type == ItemBurningWindow.RUN_SCRIPT_STAGES) {
+            ItemBurningWindow.sendStages(chr);
+            return;
+        }
         if (type == ItemBurningPlus.RUN_SCRIPT_MISSION_GEAR) {
             ItemBurningPlus.sendGear(chr);
             return;
         }
-        if (type == RUN_SCRIPT_UNION_RAID || type == RUN_SCRIPT_UNION_COIN) {
-            // Legion window buttons (client 0x14490df40): short type + int current field
+        if (type == RUN_SCRIPT_UNION_COIN) {
+            // Legion window Claim Coins (272 0x14483dcc0, button 3008): short type + int current field
             int fieldID = inPacket.decodeInt();
-            if (chr.getFieldID() != fieldID || chr.getUnionRaid() == null || chr.getUnion() == null) {
-                return;
-            }
-            if (type == RUN_SCRIPT_UNION_COIN) {
+            if (chr.getFieldID() == fieldID && chr.getUnionRaid() != null && chr.getUnion() != null) {
                 chr.getUnionRaid().claimCoins(chr);
-            } else if (chr.getInstance() == null && !chr.isTalkingToNpc() && chr.getHP() > 0
-                    && !FieldConstants.isUnionRaidField(fieldID)) {
-                chr.getScriptManager().createQuestWithQRValue(QuestConstants.UNION_MAP, "map=" + fieldID);
-                chr.getUnionRaid().enter(chr);
             }
             return;
         }
-        if (type == RUN_SCRIPT_UNION_CHAMPION) {
-            // Legion window Champion battleground button (client 0x1443c44f0): short type + int current field
+        if (type == RUN_SCRIPT_UNION_CHAMPION_BATTLEGROUND) {
+            // Legion window Champion Battleground (272 0x14483dcc0, button 3003): short type + int current field
             int fieldID = inPacket.decodeInt();
-            if (chr.getFieldID() != fieldID || chr.isTalkingToNpc() || chr.getHP() <= 0) {
-                return;
+            if (chr.getFieldID() == fieldID && !chr.isTalkingToNpc() && chr.getHP() > 0) {
+                ChampionRaid.enterFromLegion(chr);
             }
-            String block = ChampionRaid.getEntryBlock(chr);
-            if (block != null) {
-                chr.chatMessage(block.replace("#b", "").replace("#k", ""));
-            } else {
-                ChampionRaid.toCabin(chr);
-            }
+            return;
+        }
+        if (type == RUN_SCRIPT_UNION_HELP) {
+            // the Legion window's help button (272 0x14483dcc0, button 1001): short type + int current field
             return;
         }
         if (type == 11) {

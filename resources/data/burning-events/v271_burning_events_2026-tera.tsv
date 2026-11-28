@@ -1,0 +1,29 @@
+# Tera Blink missions (v266 20-mission version); quests from Quest.wz. Mission EXP (T-14) is GMS Kronos
+# (Heroic) on 2026-11-12, Hyper Burning MAX active, story skip from level 30, rate and buffs unstated (taken as 1x, no
+# EXP buffs): the smallest EXP that turns the level before into the level after under +4 extra levels. 0 = the mission
+# gave no EXP. Mission 4 (Lv. 30 hunt) completes by itself at level 30 and gave 0 there; below 30 it is taken as 0 too.
+# Mission 10 (Lv. 100 hunt) gives 0 like mission 4: its 80 -> 100 gain was the hunting toward its Lv. 100 objective.
+# items = every item the mission hands out
+# (rewards.tsv start:/mission: rows).
+mission	quest	exp	items	status	manifest
+0	102428	0	-	RESOLVED	T-14
+1	102429	0	2000068	RESOLVED	T-14
+2	102430	0	-	RESOLVED	T-14
+3	102431	0	5002680;2001540	CONFLICT_RESOLVED	T-14;T-35
+4	102432	0	-	RESOLVED	T-14
+5	102433	169006	-	RESOLVED	T-14
+6	102434	119734	-	RESOLVED	T-14
+7	102435	279754	2636880	RESOLVED	T-14
+8	102436	0	-	RESOLVED	T-14
+9	102437	1290633	-	RESOLVED	T-14
+10	102438	0	-	RESOLVED	T-14
+11	102439	0	-	RESOLVED	T-14
+12	102440	0	-	RESOLVED	T-14
+13	102441	13065612	1122444	RESOLVED	T-14
+14	102442	15357307	-	RESOLVED	T-14
+15	102443	0	1122445	RESOLVED	T-14;T-36
+16	102444	28827355	-	RESOLVED	T-14
+17	102445	151933501	-	RESOLVED	T-14
+18	102446	496108395	-	RESOLVED	T-14
+19	102447	1352474423	-	RESOLVED	T-14
+20	102448	0	-	RESOLVED	T-14

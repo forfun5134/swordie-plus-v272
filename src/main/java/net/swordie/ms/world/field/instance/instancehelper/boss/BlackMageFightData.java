@@ -181,6 +181,11 @@ public final class BlackMageFightData {
         return ATOMS.get().get(atomType);
     }
 
+    /** Every create type of blackmage-obstacles.tsv, lowest first. */
+    public static List<Integer> createTypes() {
+        return ATOMS.get().values().stream().map(AtomInfo::createType).distinct().sorted().toList();
+    }
+
     private static WzObject<?, ?> fieldSkillLevel(int skillId, int slv) {
         WzObject<?, ?> img = new WzFile(ServerConstants.WZ_DIR + "/Skill.wz").getChild("FieldSkill.img");
         return img == null ? null : img.getChildByPath(skillId + "/level/" + slv);

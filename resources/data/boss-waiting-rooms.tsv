@@ -5,8 +5,8 @@ room	fight	go	clock	name	arrival	note	entry_line	practice_clock	elapsed
 211042500	280030000	280030000	1800	Zakum		Chaos
 262031400	262031300	262031300	1800	Hilla		
 271041500	271040100	271040100	1800	Cygnus		
-350160500	350160200	350160260	1800	Commander Damien		CLOCK type 17 in the waiting room (Quanah World Bosses 22:24:53.335)			1
-350160600	350160100	350160160	1800	Commander Damien		Hard; CLOCK type 17 in the waiting room (Erel Light 18:58:07.837)			1
+350160500	350160200	350160260	1800	Commander Damien		CLOCK type 17 in the waiting room			1
+350160600	350160100	350160160	1800	Commander Damien		Hard; CLOCK type 17 in the waiting room			1
 105201300	105200810	105200810	1200	Vellum		
 220080400	220080300	220080300	1800	Papulatus		
 270051400	270051100	270051100	1800	Pink Bean		
@@ -23,28 +23,28 @@ room	fight	go	clock	name	arrival	note	entry_line	practice_clock	elapsed
 410030100	410002020	410002000	1200	Chosen Seren		
 410030200	410002220	410002200	1200	Chosen Seren		
 # Kaling: the Four Seasons hub (season picker, KalingSeasonPick), then the chosen season's scene and Peril
-410030700	410008040	410008000	1200	Apostle Kaling	410008040,410008080,410008120	Easy; practice 1200 s at the fight (272 End Bosses 18:38:50.883)		
+410030700	410008040	410008000	1200	Apostle Kaling	410008040,410008080,410008120	Easy; practice 1200 s at the fight		
 410030800	410007140	410007100	1200	Apostle Kaling	410007140,410007180,410007220	
 410030900	410008340	410008300	1200	Apostle Kaling	410008340,410008380,410008420	
 410031000	410008640	410008600	1200	Apostle Kaling	410008640,410008680,410008720	
-410031500	410020100	410020000	1200	First Adversary		Easy (intro: adversary_1phase_direction); practice 1200 s at the fight (272 End Bosses 18:36:10.455)		
+410031500	410020100	410020000	1200	First Adversary		Easy (intro: adversary_1phase_direction); practice 1200 s at the fight		
 410031600	410021100	410021000	1200	First Adversary		
 410031700	410022100	410022000	1200	First Adversary		
 410031800	410023100	410023000	1200	First Adversary		
-410031100	410009100	410009000	1200	Apostle Limbo		Normal (intro: limbo_1phase_direction); practice 1200 s at the fight (272 End Bosses 18:43:52.141)		
+410031100	410009100	410009000	1200	Apostle Limbo		Normal (intro: limbo_1phase_direction); practice 1200 s at the fight		
 410031200	410011100	410011000	1200	Apostle Limbo		
 450021000	450012210	450012210	1800	Darknell		Normal
 450021100	450012600	450012600	1800	Darknell		
-450020800	450010930	450010900	1800	Commander Verus Hilla		Normal (intro: JinHillah_direction1); 271 Akechi Normal 17:55:28-17:55:46
-450020900	450010500	450010400	1800	Commander Verus Hilla		Hard; GMS went through the copies 450020903 > 450010403 > 450010503 (First Adversary Easy 21:49:09-21:49:28)
+450020800	450010930	450010900	1800	Commander Verus Hilla		Normal (intro: JinHillah_direction1)
+450020900	450010500	450010400	1800	Commander Verus Hilla		Hard; GMS went through the copies 450020903 > 450010403 > 450010503
 # Lotus (v265 maps): GMS goes on to the mode's intro map; the fight (and its helper, which plays the intro and moves on) is phase 1, base + 100
 350069600	350066100	350066000	1800	Commander Lotus		Normal
 350069700	350067100	350067000	1800	Commander Lotus		
 350069800	350068100	350068000	1800	Commander Lotus		
 874006000	874004500	874004500	1800	Akechi Mitsuhide		
-410031300	410014100	410014000	1200	Apostle Baldrix		Normal (intro: baldrix_1phase_direction); practice 1200 s at the fight (272 End Bosses 18:48:05.348)		
+410031300	410014100	410014000	1200	Apostle Baldrix		Normal (intro: baldrix_1phase_direction); practice 1200 s at the fight		
 410031400	410015200	410015200	1200	Apostle Baldrix		Hard
-410031900	410025100	410025000	1200	Kai and		Normal (intro: ymir_direction); practice 1200 s at the fight (272 End Bosses 18:40:11.434); GMS names it "Kai and" in the question (272 End Bosses 18:40:11.213)	Awakener	
+410031900	410025100	410025000	1200	Kai and		Normal (intro: ymir_direction); practice 1200 s at the fight; GMS names it "Kai and" in the question	Awakener	
 410032000	410026100	410026100	1200	Malefic Star		Hard
 450021200	450013100	450013100	3600	Black Mage		Hard
 450021300	450013910	450013910	1800	Black Mage		Extreme

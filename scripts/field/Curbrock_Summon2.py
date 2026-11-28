@@ -1,6 +1,6 @@
 # Curbrock Summon 3
-CURBROCKS_ESCAPE_ROUTE_VER3 = 600050050 # MAP ID
 CURBROCK3 = 9400931 # MOD ID
 
+# Curbrock's Escape Route (600050040, 600050050) is not in the v272 data, so no forced-return map is set
 sm.spawnMob(CURBROCK3, 320, -208, False)
-sm.setInstanceTime(1800, CURBROCKS_ESCAPE_ROUTE_VER3)
+sm.setInstanceTime(1800)

@@ -16,7 +16,6 @@ import net.swordie.ms.client.character.ReservedDeletion;
 import net.swordie.ms.enums.AccountType;
 import net.swordie.ms.client.character.CharacterStat;
 import net.swordie.ms.client.character.HeroicPassives;
-import net.swordie.ms.client.character.MaxSlotsModule;
 import net.swordie.ms.client.character.avatar.AvatarLook;
 import net.swordie.ms.client.character.items.BodyPart;
 import net.swordie.ms.client.character.items.Equip;
@@ -31,11 +30,10 @@ import net.swordie.ms.connection.packet.Login;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.netty.LogoutsInProgress;
 import net.swordie.ms.client.guild.result.GuildResult;
-import net.swordie.ms.constants.FeatureValues;
+import net.swordie.ms.client.friend.FriendshipRingService;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.constants.JobConstants;
-import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.CashItemType;
 import net.swordie.ms.enums.CharNameResult;
 import net.swordie.ms.enums.LoginType;
@@ -462,7 +460,7 @@ public class LoginHandler {
         inPacket.decodeByte();
         int worldId = inPacket.decodeByte();
         int channelId = inPacket.decodeByte() + 1;
-        // v271 (test 13 log): local ip (4), cpu name, os name, int ram, then 32 bytes not read here. The v265 login
+        // v271 (test on GMS): local ip (4), cpu name, os name, int ram, then 32 bytes not read here. The v265 login
         // type, auth string and machine id are gone; the login's machine id comes from CHECK_SPW_REQUEST instead.
         String cpu = "";
         String os = "";
@@ -506,15 +504,12 @@ public class LoginHandler {
     }
 
     /**
-     * The login session's account for this world, world and channel; the login's character slots follow this world's
-     * settings. Package-private for WorldCharacterSlotsTest.
+     * The login session's account for this world, world and channel. Package-private for WorldCharacterSlotsTest.
      */
     static void bindWorld(Client c, User user, World world, int channelId) {
         byte worldId = (byte) world.getWorldId().getVal();
-        FeatureValues settings = ServerFeatures.forWorld(world.getWorldId().getVal());
         try {
             userLoggedInLock.lock();
-            MaxSlotsModule.raiseCharacterSlots(user, settings);
             Account acc = user.getAccountByWorldId(worldId);
             if (acc == null) {
                 acc = new Account(user, worldId);
@@ -553,21 +548,30 @@ public class LoginHandler {
     private static List<OutPacket> worldListPackets(Client c) {
         List<OutPacket> packets = new ArrayList<>();
         packets.add(Login.setLoginBackground(Util.getRandomFromCollection(LOGIN_BACKGROUNDS)));
-        int charCount = c.getAccount() != null ? c.getAccount().getCharacters().size() : 0;
-        World first = null;
-        for (World world : Server.getInstance().getWorlds()) {
-            if (first == null) {
-                first = world;
-            }
-            packets.add(Login.sendWorldInformation(world, charCount, null));
-        }
         User user = c.getUser();
+        List<World> worlds = Server.getInstance().getWorlds();
+        World first = worlds.isEmpty() ? null : worlds.get(0);
+        packets.addAll(worldInformation(user, worlds));
         QuickLoginPick pick = user == null ? null : quickLoginPick(user);
         QuickStart.Records records = quickStartRecords(user, pick);
         packets.add(Login.sendWorldInformationEnd(first == null ? 0 : first.getWorldId().getVal(),
                 records, Server.getInstance().getWorlds()));
         packets.addAll(quickStartPackets(c, records, pick));
         return packets;
+    }
+
+    /** One entry per world, each with the login's characters in that world, those reserved for deletion included. */
+    static List<OutPacket> worldInformation(User user, List<World> worlds) {
+        List<OutPacket> packets = new ArrayList<>();
+        for (World world : worlds) {
+            packets.add(Login.sendWorldInformation(world, characterCount(user, world.getWorldId().getVal()), null));
+        }
+        return packets;
+    }
+
+    private static int characterCount(User user, int worldId) {
+        Account acc = user == null ? null : user.getAccountByWorldId(worldId);
+        return acc == null ? 0 : acc.getCharacters().size();
     }
 
     /**
@@ -802,7 +806,7 @@ public class LoginHandler {
     }
 
     /**
-     * v271 tail of CREATE_NEW_CHARACTER after the items (Test 36 log, 346 bytes): 7 strings of 32 hex digits, an int
+     * v271 tail of CREATE_NEW_CHARACTER after the items (Test on GMS, 346 bytes): 7 strings of 32 hex digits, an int
      * length with that many opaque bytes (36), then 2 more 32-hex strings. Client machine fingerprints from the
      * protected sender: read and dropped (nothing in them about the character or burning).
      */
@@ -897,6 +901,7 @@ public class LoginHandler {
             chr.setGuild(null);
         }
         acc.removeChar(chr);
+        FriendshipRingService.characterDeleted(chr.getId());
         return LoginType.Success;
     }
 
@@ -1189,9 +1194,6 @@ public class LoginHandler {
         // v271 (sender in 0x1439ca2f0): the same mac / hwid strings as CHECK_SPW_REQUEST, which this path skips;
         // MIGRATE_IN is checked against the hwid's machine id
         byte[] machineIdPrefix = machineIdPrefixOf(hardwareId2);
-        if (machineIdPrefix == null) {
-            machineIdPrefix = machineIdPrefixOf(hardwareId, hardwareId);
-        }
         if (machineIdPrefix != null) {
             c.setMachineID(machineIdPrefix);
         }
@@ -1227,32 +1229,19 @@ public class LoginHandler {
     /**
      * The machine id's first 10 bytes from the login's hwid string ("F057A69A6E64_02D3CEC8": 6 + 4 bytes in hex, the
      * same bytes MIGRATE_IN starts its 16-byte machine id with). Null when the string has another shape.
+     * <p>
+     * An empty id when the hwid is empty. A macOS client sends no hwid and only its active network address, while its
+     * machine id starts with the highest address of every interface (Apple Silicon has internal ones it never lists),
+     * so its login can't know the machine id: MIGRATE_IN then checks the IP and the transfer only.
      */
     static byte[] machineIdPrefixOf(String hwid) {
+        if (hwid != null && hwid.isBlank()) {
+            return new byte[0];
+        }
         if (hwid == null || !hwid.matches("[0-9A-Fa-f]{12}_[0-9A-Fa-f]{8}")) {
             return null;
         }
         return hexBytes(hwid.replace("_", ""));
-    }
-
-    private static final String MAC_PATTERN = "([0-9A-Fa-f]{2}-){5}[0-9A-Fa-f]{2}";
-    private static final String NO_MAC = "00-00-00-00-00-00";
-
-    /**
-     * The hwid's prefix, else the first non-zero MAC: a macOS client's hwid is empty, its machine id starts with the MAC.
-     */
-    static byte[] machineIdPrefixOf(String hwid, String macs) {
-        byte[] prefix = machineIdPrefixOf(hwid);
-        if (prefix != null || macs == null) {
-            return prefix;
-        }
-        for (String mac : macs.split(",")) {
-            String m = mac.trim();
-            if (m.matches(MAC_PATTERN) && !m.equals(NO_MAC)) {
-                return hexBytes(m.replace("-", ""));
-            }
-        }
-        return null;
     }
 
     private static byte[] hexBytes(String hex) {
@@ -1281,7 +1270,7 @@ public class LoginHandler {
         boolean invisible = inPacket.decodeByte() != 0;
         String mac = inPacket.decodeString();
         String hwid = inPacket.decodeString();
-        byte[] machineIdPrefix = machineIdPrefixOf(hwid, mac);
+        byte[] machineIdPrefix = machineIdPrefixOf(hwid);
         if (machineIdPrefix != null) {
             c.setMachineID(machineIdPrefix);
         }
@@ -1322,31 +1311,46 @@ public class LoginHandler {
 
     @Handler(op = InHeader.EXCEPTION_LOG)
     public static void handleExceptionLog(Client c, InPacket inPacket) {
+        String report = null;
+        try {
+            report = readExceptionLog(inPacket);
+        } finally {
+            ErrorLogger.logAsClientError((report == null ? "Exception log unreadable" : report) + sendTrailBlock(c));
+        }
+    }
+
+    /** The packets last sent to the account, kept across the disconnect: the client reports a crash on its next login. */
+    static String sendTrailBlock(Client c) {
+        var trail = c.getSendTrail();
+        if (trail == null) {
+            return "";
+        }
+        return "\n last sent to login " + c.getUser().getId() + ", oldest first:" + trail.drain(System.currentTimeMillis());
+    }
+
+    /** Returns the report's line for the console log and clienterror.txt. */
+    private static String readExceptionLog(InPacket inPacket) {
         // v265: an int, then the text as raw bytes up to the end of the packet
         var lenOrSomething = inPacket.decodeInt();
         String str = new String(inPacket.decodeArr(inPacket.getUnreadAmount()), StandardCharsets.US_ASCII);
         if (!str.contains("]")) {
             var toLog = String.format("[%d] Exception log (ignore first 6 bytes of data): %s", lenOrSomething, str);
-            log.error(toLog);
-            ErrorLogger.logAsClientError(toLog);
-            return;
+            return toLog;
         }
         String[] parts = str.split("[]]");
         if (parts.length < 2 || parts[1].length() < 12) {
-            log.error("[{}] Exception log without a packet: {}", lenOrSomething, str);
-            return;
+            return String.format("[%d] Exception log without a packet: %s", lenOrSomething, str);
         }
         String packet = parts[1].substring(12); // skip everything up until the opcode
         byte[] fullPacketArr = Util.getByteArrayByString(packet);
         if (fullPacketArr.length < 2) {
-            log.error("[{}] Exception log packet too short: {}", lenOrSomething, str);
-            return;
+            return String.format("[%d] Exception log packet too short: %s", lenOrSomething, str);
         }
         short op = (short) ((fullPacketArr[0] & 0xFF) + ((fullPacketArr[1] & 0xFF) << 8));
         byte[] packetData = new byte[fullPacketArr.length - 2];
         System.arraycopy(fullPacketArr, 2, packetData, 0, packetData.length);
         OutHeader header = OutHeader.getOutHeaderByOp(op);
-        ErrorLogger.logAsClientError(String.format("[%d] Exception log: [%s], %d/0x%X\t| %s", lenOrSomething, header, op, op, Util.readableByteArray(packetData)));
+        String toLog = String.format("[%d] Exception log: [%s], %d/0x%X\t| %s", lenOrSomething, header, op, op, Util.readableByteArray(packetData));
         if (header == OutHeader.TEMPORARY_STAT_SET || header == OutHeader.REMOTE_SET_TEMPORARY_STAT
                 || header == OutHeader.USER_ENTER_FIELD) {
             inPacket = new InPacket(packetData);
@@ -1384,6 +1388,7 @@ public class LoginHandler {
                 }
             }
         }
+        return toLog;
     }
 
     /**

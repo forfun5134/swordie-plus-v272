@@ -72,7 +72,7 @@ public class SetBoxesTest {
         assertEquals(List.of(INTEMPESTUS_QUILL), SetBoxes.items(secondaryBox));
     }
 
-    /** 1111-night log 00:08:41.4: the 15-star Fafnir box offers a Lethe the time-limited Fafnir Edict alone. */
+    /** The 15-star Fafnir box offers a Lethe the time-limited Fafnir Edict alone. */
     @Test
     public void aTimeRestrictedBoxOffersOneTimeLimitedCopyPerName() {
         put(FAFNIR_EDICT, "Fafnir Edict", 0);

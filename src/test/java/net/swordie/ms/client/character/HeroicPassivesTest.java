@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.mockutil.SkillOffsets;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.SkillStat;
@@ -28,7 +29,7 @@ public class HeroicPassivesTest {
     @Before public void localWzFixture() throws Exception {
         offsets = SkillData.class.getDeclaredField("skillOffsets");
         offsets.setAccessible(true);
-        savedOffsets = offsets.get(null);
+        savedOffsets = SkillOffsets.real();
         Map<Integer, Integer> testOffsets = new HashMap<>();
         if (savedOffsets != null) testOffsets.putAll((Map<Integer, Integer>) savedOffsets);
         for (int id : List.of(MARKER, PASSIVE)) {

@@ -1,5 +1,6 @@
 package net.swordie.ms.client.jobs.adventurer.warrior;
 
+import net.swordie.ms.mockutil.SkillOffsets;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
 import net.swordie.ms.client.character.avatar.AvatarData;
@@ -22,6 +23,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -35,7 +37,9 @@ import java.util.stream.IntStream;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
@@ -63,15 +67,14 @@ public class BlitzBurstTest {
     private java.lang.reflect.Field offsets;
     private Object savedOffsets;
     private SkillInfo savedInfo;
-    private Map<Integer, Set<Integer>> triggers;
-    private Set<Integer> savedTriggers;
+    private MockedStatic<SkillData> skillData;
 
     @SuppressWarnings("unchecked")
     @Before
     public void aHeroWithBlitzBurst() throws Exception {
         offsets = SkillData.class.getDeclaredField("skillOffsets");
         offsets.setAccessible(true);
-        savedOffsets = offsets.get(null);
+        savedOffsets = SkillOffsets.real();
         Map<Integer, Integer> testOffsets = new HashMap<>();
         if (savedOffsets != null) {
             testOffsets.putAll((Map<Integer, Integer>) savedOffsets);
@@ -86,11 +89,9 @@ public class BlitzBurstTest {
         si.getSkillStatInfo().put(SkillStat.cooltimeMS, String.valueOf(COOLTIME_MS));
         si.addRect(BOX);
         SkillData.getSkillInfos().put(Warrior.BLITZ_BURST, si);
-        java.lang.reflect.Field cache = SkillData.class.getDeclaredField("triggerSkills");
-        cache.setAccessible(true);
-        triggers = (Map<Integer, Set<Integer>>) cache.get(null);
-        savedTriggers = triggers.get(Warrior.BLITZ_BURST);
-        triggers.put(Warrior.BLITZ_BURST, Set.of(HEXA_RAGING_BLOW, SWORD_ILLUSION_SLASH));
+        skillData = mockStatic(SkillData.class, CALLS_REAL_METHODS);
+        skillData.when(() -> SkillData.getTriggerSkills(Warrior.BLITZ_BURST))
+                .thenReturn(Set.of(HEXA_RAGING_BLOW, SWORD_ILLUSION_SLASH));
 
         chr = spy(new Char());
         chr.setId(1);
@@ -119,11 +120,7 @@ public class BlitzBurstTest {
         } else {
             SkillData.getSkillInfos().put(Warrior.BLITZ_BURST, savedInfo);
         }
-        if (savedTriggers == null) {
-            triggers.remove(Warrior.BLITZ_BURST);
-        } else {
-            triggers.put(Warrior.BLITZ_BURST, savedTriggers);
-        }
+        skillData.close();
     }
 
     private static final Map<Integer, Mob> LIVE = new HashMap<>();

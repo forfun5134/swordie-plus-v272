@@ -233,9 +233,6 @@ public class GameConstants {
     public static final int REBIRTH_QR = 89999952; // server-only record: rebirth count and old job path
     public static final int JOB_PATH_MIN_LEVEL = 10; // @job: level from which a beginner can choose any job path
     public static final int JOB_PATH_QR = 89999953; // server-only record: the job path chosen with @job
-    // Only characters that chose a path with @job advance automatically (JobPathModule), 5th job included. Everyone
-    // else advances through their class's official job advancement quests, as on the official servers.
-    public static final boolean JOB_ADVANCEMENT_BY_QUEST_ONLY = true;
     // Shown wherever @job is offered: choosing a path skips the class's official questline
     public static final String JOB_PATH_WARNING = "Choosing a job path with @job advances you automatically, so you "
             + "won't experience your class's job advancement questline and story as intended on the official servers.";
@@ -278,15 +275,25 @@ public class GameConstants {
      * The v271.5 client's own limit (0x1409491B3 returns 0x9184E729FFF). Contributed by irohn (from GitLab).
      */
     public static final long MAX_MONEY = 9_999_999_999_999L;
+    /** GMS keeps Fame between -99,999 and 99,999. */
+    public static final int MAX_FAME = 99_999;
+    public static final int MIN_FAME = -99_999;
+
+    /** @return fame held between {@link #MIN_FAME} and {@link #MAX_FAME} */
+    public static int capFame(long fame) {
+        return (int) Math.max(MIN_FAME, Math.min(MAX_FAME, fame));
+    }
     public static final short DAMAGE_SKIN_MAX_SIZE = 100;
     public static final int MAX_PET_AMOUNT = 3;
     public static final int MAX_HP_MP = 500000;
+    /** Max HP or Max MP one ability point adds. */
+    public static final int HP_MP_PER_AP = 20;
     public static final long DAMAGE_CAP = 10_000_000_000_000L;
     public static final int BEGINNER_SP_MAX_LV = 7;
     public static final int RESISTANCE_SP_MAX_LV = 10;
     public static final int QUICKSLOT_LENGTH = 32;
     public static final int MAX_TRUNK_SIZE = 128;
-    public static final int DEFAULT_TRUNK_SIZE = 20; // a new account's storage with max_slots off
+    public static final int DEFAULT_TRUNK_SIZE = 20; // a new account's storage with no extra storage slots
     public static final int MAX_CHAT_MESSAGE_LENGTH = 70;
     // the v265 client reads the rest of a remote attack / skill prepare while the action is below its action count
     // (over 3100, loaded at start; HEXA and newer class actions are past 2386): send it for any real action
@@ -501,7 +508,6 @@ public class GameConstants {
     public static final int RUNE_ANTIBOT_TIME = 15; // minutes
     public static final int RUNE_MIN_LEVEL_FOR_ANTIBOT = 150;
     public static final int RUNE_LEVEL_RANGE = 20;
-    public static final int THUNDER_RUNE_ATTACK_DELAY = 4; // seconds
     public static final int DARKNESS_RUNE_NUMBER_OF_ELITE_MOBS_SPAWNED = 3; // number of elites spawned when activating Rune of Darkness
     public static final String RUNE_NOTICE_TEXT = "Free the rune and lift the Elite Boss curse!\\nCurse Stage %d: %d%% reduction of EXP and Drop Rate in effect";
     public static final String RUNE_LIFTED_TEXT = "The Elite Boss curse has been lifted!";
@@ -601,6 +607,7 @@ public class GameConstants {
     public static final int MAX_CASH_SHOP_BUY_QUANT = 100;
 
     // Surprise Missions
+    public static final boolean SURPRISE_MISSIONS_AVAILABLE = ServerConstants.VERSION < 272; // removed from GMS in the Ignition update
     public static final int SURPRISE_MISSION_MIN_LEVEL = 33;
     public static final int SURPRISE_MISSION_CLAIM_REWARD_TIME_LIMIT = 60; // seconds
     public static final int SURPRISE_MISSION_COOLTIME = 20 * 60 * 1000; // 20 minutes | Cooltime on mission
@@ -727,6 +734,8 @@ public class GameConstants {
     // Skills
     public static final int TIME_LEAP_QR_KEY = 99996; // Quest where personal Time Leap CDs get stored
     public static final int COOLTIME_THRESHOLD_MS = 10000; // When switch from reduceCooltime to reduceCooltimeR  is
+    /** each 200 ms of a flat cooldown cut left unused below COOLTIME_THRESHOLD_MS becomes 1% */
+    public static final int UNUSED_COOLTIME_MS_PER_PERCENT = 200;
     public static final int NO_REDUCE_COOLTIME_CD_MS = 5000; // if cd is below  this  cdReductions wont apply
 
     //Merchant
@@ -1050,7 +1059,9 @@ public class GameConstants {
     }
 
     private static void initEnchantRatesSuperior() {
-        // superior (Tyrant) items: the wiki has no table for them, so these stay the GMS rates; a failure drops a star
+        // superior (Tyrant) items: the wiki has no table for them, so these stay the GMS rates (hyperEnchant_superior);
+        // a failure drops a star. {success, destroyed share of a failure}, both out of 1000: GMS's shares (15%, 25%)
+        // are not whole tenths of an attempt, so the share is kept, not the chance per attempt
         enchantSuccessRatesSuperior = new int[][]{
                 {500, 0}, // 0 -> 1
                 {500, 0},
@@ -1058,17 +1069,17 @@ public class GameConstants {
                 {400, 0},
                 {400, 0},
 
-                {400, 18}, // 5 -> 6
-                {400, 30},
-                {400, 42},
-                {400, 60},
-                {370, 95},
+                {400, 30}, // 5 -> 6
+                {400, 50},
+                {400, 70},
+                {400, 100},
+                {370, 150},
 
-                {350, 130}, // 10 -> 11
-                {350, 163},
-                {30, 485},
-                {20, 490},
-                {10, 495},
+                {350, 200}, // 10 -> 11
+                {350, 250},
+                {30, 500},
+                {20, 500},
+                {10, 500},
         };
     }
 
@@ -1519,6 +1530,9 @@ public class GameConstants {
         if (chuc < 0 || chuc >= rates.length) {
             return 0; // the superior table is shorter (15 stars)
         }
+        if (superior) { // the table keeps the destroyed share of a failure
+            return (int) Math.round(rates[chuc][1] * (1000 - rates[chuc][0]) / 1000D);
+        }
         return rates[chuc][1];
     }
 
@@ -1591,6 +1605,11 @@ public class GameConstants {
             mode = starForceMode(equip, mode, safeguard);
             int row = equip.getChuc() - 15;
             return new int[]{boosted(SF_MODE_SUCCESS[row][mode], 1000, settings), SF_MODE_DESTROY_SHARE[row][mode]};
+        }
+        if (equip.getInfo().isSuperiorEqp()) {
+            int chuc = equip.getChuc();
+            boolean never = alwaysSucceeds || equip.getDropStreak() >= 2 || chuc < 0 || chuc >= enchantSuccessRatesSuperior.length;
+            return new int[]{boosted(success, 1000, settings), never ? 0 : enchantSuccessRatesSuperior[chuc][1]};
         }
         int destroy = getEnchantmentDestroyRate(equip, alwaysSucceeds);
         // luck_boost raises the success only; the destroyed share of a failure is the official one
@@ -1705,7 +1724,7 @@ public class GameConstants {
                 if (base > 0) {
                     stat += star <= 15 ? base / 50 + 1 : starForceAtt(SF_WEAPON_ATT, band, star);
                 }
-            } else {
+            } else if (!ItemConstants.isNoStarForceAttBadge(itemId)) { // GMS: a badge's stars add no ATT (Mapae aside)
                 stat += starForceAtt(SF_ARMOR_ATT, band, star);
                 if (ItemConstants.isGlove(itemId) && (star == 5 || star == 7 || star == 9 || star == 11 || star >= 13) && star <= 15) {
                     stat += 1;
@@ -1921,26 +1940,47 @@ public class GameConstants {
         }
     }
 
-    public static double getUnionMultiplier(int level) {
-        double multiplier = 0.5; // default for 60~99
-        if (level >= 100 && level <= 139) {
-            multiplier = 0.4;
-        } else if (level >= 140 && level <= 179) {
-            multiplier = 0.7;
-        } else if (level >= 180 && level <= 199) {
-            multiplier = 0.8;
-        } else if (level >= 200 && level <= 209) {
-            multiplier = 1.0;
-        } else if (level >= 210 && level <= 219) {
-            multiplier = 1.1;
-        } else if (level >= 220 && level <= 229) {
-            multiplier = 1.15;
-        } else if (level >= 230 && level <= 239) {
-            multiplier = 1.2;
-        } else if (level >= 240) {
-            multiplier = 1.25;
+    /** Etc.wz/mapleUnion.img RaidInfo/attackPower/Level: the upper level of each bracket and its multiplier. */
+    private static final int[] UNION_LEVEL_TOPS = {99, 139, 179, 199, 209, 219, 229, 239, 249, 259, 269, 279, 289, 299, 300};
+    private static final double[] UNION_LEVEL_MULTS = {0.5, 0.4, 0.7, 0.8, 1.0, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45, 1.5, 1.55};
+
+    /** Etc.wz/mapleUnion.img RaidInfo/attackPower/attackPower: the upper Combat Power of each bracket and its multiplier. */
+    private static final long[] UNION_CP_TOPS = {499999L, 999999L, 4999999L, 9999999L, 19999999L, 39999999L, 59999999L,
+            79999999L, 99999999L, 124999999L, 149999999L, 174999999L, 199999999L, 249999999L, 299999999L, 349999999L,
+            399999999L, 499999999L, 1999999999L};
+    private static final float[] UNION_CP_MULTS = {2.0f, 2.05f, 2.1f, 2.15f, 2.2f, 2.25f, 2.3f, 2.35f, 2.4f, 2.45f,
+            2.5f, 2.55f, 2.6f, 2.65f, 2.7f, 2.75f, 2.8f, 2.85f, 2.9f};
+
+    /** The client reads these multipliers as float32 (client 145558350); the value it multiplies with is the widened float. */
+    public static double getUnionLevelMultiplierF32(int level) {
+        return (float) getUnionMultiplier(level);
+    }
+
+    /** Highest Combat Power the client's Legion Power table is read at (the last key; larger values are clamped to it). */
+    public static final long UNION_CP_MAX = UNION_CP_TOPS[UNION_CP_TOPS.length - 1];
+
+    /** The float32 Combat Power multiplier: the first bracket whose key is >= cp, the last one above the top key. */
+    public static double getUnionCpMultiplier(long cp) {
+        for (int i = 0; i < UNION_CP_TOPS.length; i++) {
+            if (cp <= UNION_CP_TOPS[i]) {
+                return UNION_CP_MULTS[i];
+            }
         }
-        return multiplier;
+        return UNION_CP_MULTS[UNION_CP_MULTS.length - 1];
+    }
+
+    /** The Star Force range of the 0.19 bracket (Etc.wz mapleUnion.img RaidInfo/attackPower/Starforce: up to 399). */
+    private static final int UNION_CHUC_19_FROM = 380;
+    private static final int UNION_CHUC_19_TO = 399;
+
+    /** The level multiplier of a member's Legion Power, from the brackets of mapleUnion.img RaidInfo/attackPower/Level (up to 300). */
+    public static double getUnionMultiplier(int level) {
+        for (int i = 0; i < UNION_LEVEL_TOPS.length; i++) {
+            if (level <= UNION_LEVEL_TOPS[i]) {
+                return UNION_LEVEL_MULTS[i];
+            }
+        }
+        return UNION_LEVEL_MULTS[UNION_LEVEL_MULTS.length - 1];
     }
 
     public static UnionChucMultiplier getUnionChucMultiplier(int chuc) {
@@ -1989,7 +2029,7 @@ public class GameConstants {
             secondMulti = 27.0;
             thirdMulti = 1350.0;
             fourthMulti = 10000.0;
-        } else if (chuc >= 380 && chuc <= 300) {
+        } else if (chuc >= UNION_CHUC_19_FROM && chuc <= UNION_CHUC_19_TO) {
             firstMulti = 0.19;
             secondMulti = 28.5;
             thirdMulti = 1425.0;
@@ -2165,54 +2205,60 @@ public class GameConstants {
     }
 
     /**
-     * Chance (%) that resetting Inner Ability in the Ability window raises its rank, by the current rank.
+     * Rank-up chances (%) of an Inner Ability reset by current rank, {honor, miracle}:
+     * resources/data/inner-ability-rank-up.tsv. GMS raised the rank once in 63 Honor EXP resets at Epic and once in
+     * 123 at Unique, and never lowered it.
+     */
+    private static final Supplier<int[][]> CHAR_POT_RANK_UP =
+            DataTable.cached("inner-ability-rank-up", t -> {
+                int[][] chances = new int[CharPotGrade.values().length][2];
+                for (var r : t.rows()) {
+                    chances[CharPotGrade.valueOf(r.str("rank")).ordinal()] = new int[]{r.i("honor"), r.i("miracle")};
+                }
+                return chances;
+            });
+
+    /**
+     * Chance (%) that resetting Inner Ability with Honor EXP in the Ability window raises its rank, by the current
+     * rank. Locked lines don't change it.
      */
     public static int getCharPotRankUpChance(CharPotGrade current) {
-        switch (current) {
-            case Rare:
-                return 20; // -> Epic
-            case Epic:
-                return 10; // -> Unique
-            case Unique:
-                return 5; // -> Legendary
-            default:
-                return 0; // Legendary is the highest
-        }
+        return current == null ? 0 : CHAR_POT_RANK_UP.get()[current.ordinal()][0];
     }
 
+    /** Chance (%) that a Miracle Circulator raises the Inner Ability rank, by the current rank. */
+    public static int getCharPotMiracleRankUpChance(CharPotGrade current) {
+        return current == null ? 0 : CHAR_POT_RANK_UP.get()[current.ordinal()][1];
+    }
+
+    /**
+     * Honor EXP a reset costs in the Inner Ability window, by rank (Rare .. Legendary) and locked lines (0-2):
+     * resources/data/inner-ability-honor-cost.tsv, the values of Etc.wz InnerAbility.img/OptionRequirePoint. GMS
+     * charges the same (198 resets: Epic, Unique and Legendary, the last also with one line locked).
+     */
+    private static final Supplier<int[][]> CHAR_POT_REQUIRE_POINT =
+            DataTable.cached("inner-ability-honor-cost", t -> {
+                int[][] costs = new int[CharPotGrade.values().length][];
+                for (var r : t.rows()) {
+                    costs[CharPotGrade.valueOf(r.str("rank")).ordinal()] =
+                            new int[]{r.i("lock0"), r.i("lock1"), r.i("lock2")};
+                }
+                return costs;
+            });
+
+    private static int charPotRequirePoint(CharPotGrade grade, int lockedLines) {
+        int[] row = CHAR_POT_REQUIRE_POINT.get()[grade == null ? 0 : grade.ordinal()];
+        return row[Math.max(0, Math.min(lockedLines, row.length - 1))];
+    }
+
+    /** @return the Honor EXP a reset with no locked line costs at this rank */
     public static int getCharPotResetCost(CharPotGrade value) {
-        switch (value) {
-            case Rare:
-                return 100;
-            case Epic:
-                return 100;
-            case Unique:
-                return 100;
-            case Legendary:
-                return 100;
-        }
-
-        return 100;
+        return charPotRequirePoint(value, 0);
     }
 
+    /** @return the Honor EXP locking this many lines adds to {@link #getCharPotResetCost} at this rank */
     public static int getCharPotLockCost(int size, CharPotGrade gradeVal) {
-        if (size == 0 || gradeVal == CharPotGrade.Rare || gradeVal == CharPotGrade.Epic) {
-            return 0;
-        }
-
-        if (gradeVal == CharPotGrade.Unique) {
-            if (size == 1) {
-                return 1500;
-            }
-
-            return 4000;
-        } else {
-            if (size == 1) {
-                return 3000;
-            }
-
-            return 8000;
-        }
+        return charPotRequirePoint(gradeVal, size) - charPotRequirePoint(gradeVal, 0);
     }
 
     public static class UnionChucMultiplier {

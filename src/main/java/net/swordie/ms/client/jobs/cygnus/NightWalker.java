@@ -3,6 +3,7 @@ package net.swordie.ms.client.jobs.cygnus;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.info.HitInfo;
+import net.swordie.ms.client.character.skills.BypassCooldownCheckType;
 import net.swordie.ms.client.character.skills.ExtraSkillInfo;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.Skill;
@@ -42,6 +43,7 @@ import java.util.stream.Collectors;
 
 import static net.swordie.ms.client.character.skills.SkillStat.*;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
+import org.apache.logging.log4j.LogManager;
 
 /**
  * Created on 12/14/2017.
@@ -245,6 +247,8 @@ public class NightWalker extends Noblesse {
 
     private int throwingStarCount = 0;
     private int darkOmenCount = 0;
+    static final long DARK_OMEN_RESUMMON_MS = 500;
+    private long darkOmenSummonedAt;
     private Summon darkServant;
     private int darkSightCDCount = 0;
     private boolean ascendingRevive = false;
@@ -254,6 +258,45 @@ public class NightWalker extends Noblesse {
         if (isHandlerOfJob(chr.getJob())) {
             giveAddedSkills(addedSkills, true);
             removeSkillBeforeFourthJob(CALL_OF_CYGNUS_NW);
+            syncBatAttacks(chr);
+        }
+    }
+
+    /** Server-only record: "1" once the SP put into the Shadow Bat attacks before they followed Shadow Bat came back. */
+    static final int BAT_ATTACK_SP_REFUNDED_QR = 89999964;
+
+    /**
+     * The Shadow Bat attacks take no SP: both have Shadow Bat's level (the client shows neither). Auto-Assign used to
+     * spend up to 20 SP on each; that SP goes back to the 1st job once. Runs when the character loads, before the
+     * skills are sent.
+     */
+    public static void syncBatAttacks(Char chr) {
+        var qm = chr.getQuestManager();
+        if (qm == null) {
+            return;
+        }
+        int[] attacks = {SHADOW_BAT_ATOM, SHADOW_BAT_FROM_MOB_ATOM};
+        if (!"1".equals(qm.getHiddenRecord(BAT_ATTACK_SP_REFUNDED_QR))) {
+            int spent = 0;
+            for (int id : attacks) {
+                var have = chr.getSkill(id);
+                if (have != null) {
+                    spent += Math.max(0, have.getCurrentLevel());
+                }
+            }
+            if (spent > 0) {
+                chr.addSpToJobOfSkill(SHADOW_BAT, spent);
+                LogManager.getLogger().info(String.format("[SP] %s got back %d SP put into the Shadow Bat attacks",
+                        chr.getName(), spent));
+            }
+            qm.setHiddenRecord(BAT_ATTACK_SP_REFUNDED_QR, "1");
+        }
+        int level = Math.max(0, chr.getSkillLevel(SHADOW_BAT));
+        for (int id : attacks) {
+            var have = chr.getSkill(id);
+            if (have != null) {
+                have.setCurrentLevel(level);
+            }
         }
     }
 
@@ -546,6 +589,25 @@ public class NightWalker extends Noblesse {
                 || skillId == HEXA_DARK_OMEN || skillId == HEXA_DARK_OMEN_WEAKENED;
     }
 
+    /** Dark Omen with its bats still out is cast again to re-summon them, during its cooldown, 0.5 s apart. */
+    boolean canResummonDarkOmen() {
+        Field field = chr.getField();
+        return field != null && System.currentTimeMillis() - darkOmenSummonedAt >= DARK_OMEN_RESUMMON_MS
+                && field.getSummons().stream().anyMatch(s -> s.getChr() == chr && isDarkOmenSummon(s.getSkillID()));
+    }
+
+    void darkOmenSummoned() {
+        darkOmenSummonedAt = System.currentTimeMillis();
+    }
+
+    @Override
+    public BypassCooldownCheckType canBypassCooldownCheck(int skillId, AttackInfo attackInfo, SkillUseInfo sui, SkillUseSource source) {
+        if (source.isSkillRequest() && isDarkOmen(skillId) && chr.hasSkillOnCooldown(skillId) && canResummonDarkOmen()) {
+            return BypassCooldownCheckType.BypassCheckAndCooldown;
+        }
+        return super.canBypassCooldownCheck(skillId, attackInfo, sui, source);
+    }
+
     private boolean isThrowingStarSkill(int skillId) {
         return skillId == LUCKY_SEVEN
                 || skillId == TRIPLE_THROW
@@ -586,10 +648,11 @@ public class NightWalker extends Noblesse {
         chr.getField().broadcastPacket(Summoned.summonedSkill(shadowBat, (byte) 0, 0, null));
     }
 
+    // the atom names the bat it leaves from, so the bat goes only after it
     private void doShadowBatAttack(AttackInfo attackInfo, Summon shadowBat) {
         makeShadowBatInvisible(shadowBat);
-        removeShadowBat(shadowBat);
         createBatForceAtom(attackInfo, shadowBat);
+        removeShadowBat(shadowBat);
     }
 
     private void removeShadowBat(Summon shadowBat) {
@@ -618,14 +681,20 @@ public class NightWalker extends Noblesse {
         // w sec (60); setSummonTerm takes seconds
         int batTime = chr.getSkillStatValue(w, batDataSkill());
         shadowBat.setSummonTerm(batTime > 0 ? batTime : 60);
-        // the client draws the bat from the template skill's summon node: only Bat Affinity III has one
-        // (Shadow Bat / Affinity I / II have none and the client throws on the first action it can't load)
-        if (ravenousBat()) {
-            shadowBat.setTemplateId(batDataSkill());
-        } else {
-            shadowBat.setTemplateId(chr.hasSkill(BAT_AFFINITY_III) ? BAT_AFFINITY_III : 0);
-        }
+        shadowBat.setTemplateId(batTemplate());
         chr.getField().spawnSummon(shadowBat);
+    }
+
+    /**
+     * The summon node the client draws the bat from: Bat Affinity III's for the plain Shadow Bat (Shadow Bat / Affinity
+     * I / II have none and the client throws on the first action it can't load); the Ravenous and HEXA bats draw their
+     * own and GMS sends 0 (272 0x1445e9a40 reads the template for 14000027 only).
+     */
+    int batTemplate() {
+        if (ravenousBat() || hexaBat()) {
+            return 0;
+        }
+        return chr.hasSkill(BAT_AFFINITY_III) ? BAT_AFFINITY_III : 0;
     }
 
     private void resendBatToggle() {
@@ -685,7 +754,6 @@ public class NightWalker extends Noblesse {
             return;
         }
         makeShadowBatInvisible(bat);
-        removeShadowBat(bat);
         int id = bat.getSkillID();
         int atom;
         ForceAtomEnum fae;
@@ -709,16 +777,18 @@ public class NightWalker extends Noblesse {
         }
         ForceAtomInfo fai = new ForceAtomInfo(chr.getNewForceAtomKey(), fae.getInc(), 1, 5,
                 (int) Util.getAngleOfTwoPositions(chr.getPosition(), mob.getPosition()), 500, Util.getCurrentTime(), 0, 0,
-                new Position(bat.getX() - chr.getPosition().getX(), bat.getY() - chr.getPosition().getY()));
+                new Position());
         ForceAtom fa = new ForceAtom(false, 0, chr.getId(), fae,
                 true, mob.getObjectId(), atom, fai, chr.getRectAround(new Rect(-20, -20, 20, 20)), 0, 0,
                 new Position(), 0, new Position(), 0);
+        fa.setSummonObjectId(bat.getObjectId());
         if (id == ENHANCED_BAT || id == HEXA_ENHANCED_BAT) {
             // the Ravenous ones bite their target three times and don't bounce
             fa.setMaxRecreationCount(chr.getSkillStatValue(u2, BAT_AFFINITY_II) + 1);
         }
         chr.createForceAtom(fa);
         enhancedBatSequences.put(fai.getKey(), enhancedBatsSpawned);
+        removeShadowBat(bat);
     }
 
     private void createBatForceAtom(AttackInfo attackInfo, Summon shadowBat) {
@@ -731,19 +801,39 @@ public class NightWalker extends Noblesse {
             }
             mob = Util.getRandomFromCollection(field.getMobsInRect(rect));
         }
-        boolean ravenous = ravenousBat();
-        ForceAtomEnum fae = ravenous || chr.hasSkill(BAT_AFFINITY_III) ? ForceAtomEnum.NIGHT_WALKER_BAT_4 : ForceAtomEnum.NIGHT_WALKER_BAT;
-        ForceAtomInfo fai = new ForceAtomInfo(chr.getNewForceAtomKey(), fae.getInc(), 1, 5,
-                (int) Util.getAngleOfTwoPositions(chr.getPosition(), mob.getPosition()), 500, Util.getCurrentTime(), 0, 0,
-                new Position(shadowBat.getX() - chr.getPosition().getX(), shadowBat.getY() - chr.getPosition().getY()));
-        ForceAtom fa = new ForceAtom(false, 0, chr.getId(), fae,
-                true, mob.getObjectId(), batAtomSkill(), fai, chr.getRectAround(new Rect(-20, -20, 20, 20)), 0, 0,
+        ForceAtom fa = batForceAtom(shadowBat, mob.getObjectId(),
+                (int) Util.getAngleOfTwoPositions(chr.getPosition(), mob.getPosition()), chr.getNewForceAtomKey(),
+                Util.getCurrentTime(), chr.getRectAround(new Rect(-20, -20, 20, 20)));
+        chr.createForceAtom(fa);
+    }
+
+    // Etc.wz ForceAtomInfo.img/15 startDelayMin = startDelayMax
+    private static final int BAT_FLIGHT_START_DELAY = 500;
+
+    /** A bat's flight at a monster: it starts at the bat (named by its object id), in the sprite of the bat toggle on. */
+    ForceAtom batForceAtom(Summon bat, int mobObjectId, int angle, int key, int createTime, Rect rect) {
+        ForceAtomEnum fae = batAtomType();
+        ForceAtomInfo fai = new ForceAtomInfo(key, fae.getInc(), 1, 5, angle, BAT_FLIGHT_START_DELAY, createTime, 0, 0,
+                new Position());
+        ForceAtom fa = new ForceAtom(false, 0, chr.getId(), fae, true, mobObjectId, batAtomSkill(), fai, rect, 0, 0,
                 new Position(), 0, new Position(), 0);
-        if (!ravenous) {
+        fa.setSummonObjectId(bat.getObjectId());
+        if (!ravenousBat()) {
             // Ravenous Bats hit their target and don't bounce
             fa.setMaxRecreationCount(getShadowBatRecreationCount() + 1);
         }
-        chr.createForceAtom(fa);
+        return fa;
+    }
+
+    /** Effect.wz CharacterEff forceAtom/15/atom: 1 Shadow Bat, 2 with Bat Affinity III, 4 Ravenous, 6 HEXA, 8 HEXA Ravenous */
+    ForceAtomEnum batAtomType() {
+        if (ravenousBat()) {
+            return hexaBat() ? ForceAtomEnum.NIGHT_WALKER_HEXA_RAVENOUS : ForceAtomEnum.NIGHT_WALKER_RAVENOUS;
+        }
+        if (hexaBat()) {
+            return ForceAtomEnum.NIGHT_WALKER_HEXA_BAT;
+        }
+        return chr.hasSkill(BAT_AFFINITY_III) ? ForceAtomEnum.NIGHT_WALKER_BAT_4 : ForceAtomEnum.NIGHT_WALKER_BAT;
     }
 
     private void healByShadowBat() {
@@ -1250,6 +1340,7 @@ public class NightWalker extends Noblesse {
                     summon.setClientEffectIds(skillUseInfo.effectIds.clone());
                 }
                 field.spawnSummonAndRemoveOld(summon);
+                darkOmenSummoned();
                 break;
             case SHADOW_SPEAR:
                 o1.nOption = 1;

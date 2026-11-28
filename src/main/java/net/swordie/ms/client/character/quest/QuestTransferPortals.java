@@ -27,6 +27,8 @@ public final class QuestTransferPortals {
     private QuestTransferPortals() {
     }
 
+    public static final int START_STEP = 0;
+
     static long key(int questId, int step, int fieldId) {
         return ((long) questId * 2 + step) * 1_000_000_000L + fieldId;
     }

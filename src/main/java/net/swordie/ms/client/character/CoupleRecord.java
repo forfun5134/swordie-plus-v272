@@ -49,10 +49,10 @@ public class CoupleRecord {
     }
 
     public void encode(OutPacket outPacket) {
-        outPacket.encodeInt(0xdeadbeef);
+        outPacket.encodeInt(getPairCharacterId());
         outPacket.encodeString(getPairCharacterName(), 13);
-        outPacket.encodeLong(0xdeadbeef);
-        outPacket.encodeLong(0xdeadbeef);
+        outPacket.encodeLong(getSn());
+        outPacket.encodeLong(getPairSn());
     }
 
     public void encodeForRemote(OutPacket outPacket) {

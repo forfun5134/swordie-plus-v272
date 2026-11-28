@@ -3,6 +3,7 @@ package net.swordie.ms.events;
 import net.swordie.ms.client.character.union.UnionStatResult;
 import net.swordie.ms.connection.packet.CUIHandler;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.events.LuxeSauna;
 import net.swordie.ms.client.character.ArcaneRiverSkipModule;
 import net.swordie.ms.client.character.JobMedalModule;
 import net.swordie.ms.client.character.AutoAbilityModule;
@@ -36,6 +37,7 @@ import net.swordie.ms.life.Reactor;
 import net.swordie.ms.life.ReactorItemEvents;
 import net.swordie.ms.life.drop.Drop;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.life.mob.boss.papulatus.PapulatusSealTime;
 import net.swordie.ms.life.mob.skill.MobSkillID;
 import net.swordie.ms.loaders.containerclasses.MobSkillInfo;
 import net.swordie.ms.util.Position;
@@ -285,6 +287,7 @@ public class Events {
      */
     public static void onMobDeath(Field field, Mob mob) {
         net.swordie.ms.life.mob.boss.papulatus.PapulatusPhases.onDeath(mob);
+        PapulatusSealTime.onMobDeath(field, mob);
         var instanceHelper = InstanceHelperFactory.getHelperByInstance(field.getInstance());
         if (instanceHelper != null) {
             instanceHelper.onMobDeath(field, mob);
@@ -298,6 +301,7 @@ public class Events {
      */
     public static void onMobSpawn(Field field, Mob mob) {
         net.swordie.ms.life.mob.boss.papulatus.PapulatusPhases.onSpawn(mob);
+        PapulatusSealTime.onMobSpawn(field, mob);
         var instanceHelper = InstanceHelperFactory.getHelperByInstance(field.getInstance());
         if (instanceHelper != null) {
             instanceHelper.onMobSpawn(field, mob);
@@ -399,6 +403,9 @@ public class Events {
      */
     public static void onWarp(Char chr, Field currentField, Field newField) {
 
+        if (newField == null) {
+            LuxeSauna.onDisconnect(chr); // a stay in the Luxe Sauna Room ends
+        }
         if (chr.getJobHandler() != null) {
             chr.getJobHandler().onWarp(currentField, newField);
         }

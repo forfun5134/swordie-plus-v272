@@ -1,10 +1,13 @@
 package net.swordie.ms.handlers.user;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.quest.DailyHuntQuest;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.UserLocal;
+import net.swordie.ms.connection.packet.WvsContext;
+import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.enums.MaplePlannerRequest;
 import net.swordie.ms.enums.MaplePlannerRowType;
 import net.swordie.ms.enums.MaplePlannerTab;
@@ -29,7 +32,7 @@ import java.util.stream.Collectors;
 
 /**
  * The Maple Planner. Save keeps a tab's checked rows in its quest-ex record (MaplePlannerTab). Start, Complete and
- * Start All / Complete All work on the quest rows of Etc.wz MapleScheduler.img/contents: they run the row's quest the
+ * Accept All work on the quest rows of Etc.wz MapleScheduler.img/contents: they run the row's quest the
  * way its NPC does (its start script, or the mission's end script once the mission is done), with the checks of a
  * quest request. Only quests listed in the planner can be started or completed this way.
  * <p>
@@ -48,7 +51,7 @@ public class MaplePlannerHandler {
     private static final String RECORD_SEPARATOR = ";";
     private static final String KEY_VALUE_SEPARATOR = "=";
     private static final String TYPE_SEPARATOR = ",";
-    private static final List<MaplePlannerTab> QUEST_TABS = List.of(MaplePlannerTab.Daily, MaplePlannerTab.Weekly);
+    private static final String ACCEPTED_ALL = "%d Daily Quest(s) accepted.";
 
     /** What a row's Start or Complete did. */
     private enum Outcome {
@@ -57,6 +60,9 @@ public class MaplePlannerHandler {
 
     @Handler(op = InHeader.MAPLE_PLANNER_MODIFIED)
     public static void handleMaplePlannerModified(Char chr, InPacket inPacket) {
+        if (inPacket.getUnreadAmount() < INT_SIZE) {
+            return;
+        }
         int requestVal = inPacket.decodeInt();
         if (requestVal == RewardPointHandler.CLAIM) {
             // the Boss Reward Points window's claim (Heroic): int count, count quest ids, no tab
@@ -65,7 +71,7 @@ public class MaplePlannerHandler {
             return;
         }
         MaplePlannerRequest request = MaplePlannerRequest.getByVal(requestVal);
-        MaplePlannerTab tab = inPacket.getUnreadAmount() >= INT_SIZE
+        MaplePlannerTab tab = request != MaplePlannerRequest.StartAll && inPacket.getUnreadAmount() >= INT_SIZE
                 ? MaplePlannerTab.getByVal(inPacket.decodeInt()) : null;
         if (request == null) {
             log.debug("Unknown Maple Planner request {} ({} bytes left)", requestVal, inPacket.getUnreadAmount());
@@ -83,7 +89,7 @@ public class MaplePlannerHandler {
                     complete(chr, tab, row, questId);
                 }
                 case Move -> move(chr, tab, inPacket);
-                case All -> advanceAll(chr);
+                case StartAll -> startAll(chr);
                 case Save -> save(chr, tab, inPacket);
                 case TypeOrder -> saveTypeOrder(chr, tab, inPacket);
             }
@@ -190,20 +196,24 @@ public class MaplePlannerHandler {
         }
     }
 
-    /**
-     * Start All (nothing scheduled taken yet) or Complete All over the scheduled daily and weekly rows. A quest that
-     * runs its NPC's script opens a dialog, so one press handles the rows up to the first dialog.
-     */
-    private static void advanceAll(Char chr) {
-        QuestManager qm = chr.getQuestManager();
-        List<SchedulerContent> scheduled = scheduled(chr);
-        boolean completing = scheduled.stream().flatMap(c -> c.quests().stream())
-                .anyMatch(q -> qm.hasQuestInProgress(q) || qm.hasQuestCompleted(q));
-        for (SchedulerContent content : scheduled) {
-            if ((completing ? completeReady(chr, content) : start(chr, content)) == Outcome.DIALOG) {
-                return;
+    /** Accept all checked Daily hunts without opening quest dialogs. */
+    private static void startAll(Char chr) {
+        Quest record = chr.getQuestManager().getQuestById(MaplePlannerTab.Daily.getRecordId());
+        String flags = record == null ? null : record.getProperty(SCHEDULED_KEY);
+        int accepted = 0;
+        for (int row = 0; flags != null && row < flags.length(); row++) {
+            SchedulerContent content = flags.charAt(row) == CHECKED ? content(MaplePlannerTab.Daily, row) : null;
+            if (content == null) {
+                continue;
+            }
+            int questId = content.quest();
+            boolean started = DailyHuntQuest.hasAssignment(questId) ? DailyHuntQuest.accept(chr, questId) > 0
+                    : start(chr, content, false) == Outcome.DONE;
+            if (started) {
+                accepted++;
             }
         }
+        chr.write(WvsContext.message(MessagePacket.systemMessage(String.format(ACCEPTED_ALL, accepted))));
     }
 
     /** Completes the first of the row's quests that is in progress and done. */
@@ -231,12 +241,19 @@ public class MaplePlannerHandler {
     }
 
     private static Outcome start(Char chr, SchedulerContent content) {
+        return start(chr, content, true);
+    }
+
+    private static Outcome start(Char chr, SchedulerContent content, boolean allowDialog) {
         QuestManager qm = chr.getQuestManager();
         QuestInfo qi = QuestData.getQuestInfoById(content.quest());
         if (qi == null || !qm.canStartQuest(content.quest())) {
             return Outcome.NOTHING;
         }
         if (hasScript(qi.getStartScript())) {
+            if (!allowDialog) {
+                return Outcome.NOTHING;
+            }
             // the script picks the mission (linkQuest) as the NPC does
             QuestHandler.openQuestScript(chr, qi, true, NO_NPC);
             return Outcome.DIALOG;
@@ -247,25 +264,6 @@ public class MaplePlannerHandler {
 
     private static boolean hasScript(String script) {
         return script != null && !script.isEmpty();
-    }
-
-    /** The scheduled ("scheduled" flag set) quest rows of the daily and weekly tabs. */
-    private static List<SchedulerContent> scheduled(Char chr) {
-        List<SchedulerContent> res = new ArrayList<>();
-        for (MaplePlannerTab tab : QUEST_TABS) {
-            Quest record = chr.getQuestManager().getQuestById(tab.getRecordId());
-            String flags = record == null ? null : record.getProperty(SCHEDULED_KEY);
-            if (flags == null) {
-                continue;
-            }
-            for (int row = 0; row < flags.length(); row++) {
-                SchedulerContent content = flags.charAt(row) == CHECKED ? content(tab, row) : null;
-                if (content != null) {
-                    res.add(content);
-                }
-            }
-        }
-        return res;
     }
 
     /** @return the tab's quest row, or null for other rows (field contents can't be started from the planner) */

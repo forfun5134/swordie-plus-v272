@@ -1,5 +1,6 @@
 package net.swordie.ms.client.guild;
 
+import net.swordie.ms.mockutil.SkillOffsets;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.Char;
@@ -31,7 +32,7 @@ public class HeroicGuildRulesTest {
             rows=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8).lines()
                     .filter(l->!l.startsWith("#")&&!l.startsWith("world")&&!l.isBlank()).map(l->l.split("\\t",-1)).toList();
         }
-        offsets=SkillData.class.getDeclaredField("skillOffsets");offsets.setAccessible(true);oldOffsets=offsets.get(null);
+        offsets=SkillData.class.getDeclaredField("skillOffsets");offsets.setAccessible(true);oldOffsets=SkillOffsets.real();
         var map=new HashMap<Integer,Integer>();
         if(oldOffsets!=null)map.putAll((Map<Integer,Integer>)oldOffsets);
         for(var row:rows) {
@@ -154,7 +155,7 @@ public class HeroicGuildRulesTest {
         for(int id:new int[]{91000016,91000042,91000008})
             assertNull(id+"",g.getSkillById(id));
     }
-    // Skill.wz 9100.img/91001036 reqGuildLv 30; GMS v272 level-30 guilds hold it at 1 (Erel Light.txt 18:52:48.327)
+    // Skill.wz 9100.img/91001036 reqGuildLv 30; GMS v272 level-30 guilds hold it at 1
     @Test public void levelThirtyBringsTheDemonMountInBothWorlds() {
         for(var world:List.of(WorldType.Normal,WorldType.Reboot)) {
             Guild g=guild(world);g.setLevel(29);g.syncLevelSkills(false);
@@ -169,7 +170,7 @@ public class HeroicGuildRulesTest {
         g.addGuildPoints(GameConstants.getExpRequiredForNextGuildLevel(4)-g.getPoints());
         assertEquals(5,g.getLevel());assertEquals(1,g.getSkillById(91000042).getLevel());
     }
-    // GMS v272: a level-10 guild holds no Noblesse skill (lethe 2.txt 19:12:27.666); they are bought with SP
+    // GMS v272: a level-10 guild holds no Noblesse skill; they are bought with SP
     @Test public void theGuildLevelGrantsNoNoblesseLevels() {
         Guild g=guild(WorldType.Normal);g.syncLevelSkills(false);
         for(int id=91001022;id<=91001025;id++)assertNull(id+"",g.getSkillById(id));
@@ -191,7 +192,7 @@ public class HeroicGuildRulesTest {
         GuildModule.buyNoblesseLevels(c,g,91001025,1);assertEquals(15,g.getSkillById(91001025).getLevel());
         assertEquals(45,g.getNoblesseSpLeft());
     }
-    // GMS v272 contents table, weekly mission: 1 SP per 20 points up to 10 at 200 (Erel Light.txt 18:52:48.327)
+    // GMS v272 contents table, weekly mission: 1 SP per 20 points up to 10 at 200
     @Test public void aSettledWeekEarnsSpUpToWhatTheSkillsCanTake() {
         assertEquals(0,GuildNoblesse.spForMissionPoints(19));assertEquals(1,GuildNoblesse.spForMissionPoints(20));
         assertEquals(9,GuildNoblesse.spForMissionPoints(199));assertEquals(10,GuildNoblesse.spForMissionPoints(1398));

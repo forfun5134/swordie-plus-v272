@@ -45,17 +45,22 @@ public final class GmsRecordIds {
     }
 
     /**
-     * @return whether a login sends this record as quest-ex: the ids GMS sends, and a quest in progress holding keys
-     * a script set (setQuestEx, e.g. 65980's chk=1 or 36735's dir=end). The client checks a hand-in's quest-ex
-     * condition (Check.img infoex) against this list, so without it a relog between accepting and handing in loses
-     * the hand-in. It is the value the live QUEST_RECORD_EX message already sent.
+     * @return whether a login sends this record as quest-ex: the ids GMS sends, a quest in progress holding keys
+     * a script set (setQuestEx, e.g. 65980's chk=1 or 36735's dir=end), and a record that shows a hidden quest NPC
+     * (QuestNpcVisibility, e.g. Rondo's 36300 key 07). The client checks a hand-in's quest-ex condition (Check.img
+     * infoex) and an NPC's Npc.wz condition against this list, so without it a relog loses the hand-in or hides the
+     * NPC again. It is the value the live QUEST_RECORD_EX message already sent.
      */
     public static boolean sendsAtLogin(Quest quest) {
         if (sendsAsQuestEx(quest.getQRKey())) {
             return true;
         }
         String value = quest.exMessageValue();
-        return quest.getStatus() == QuestStatus.Started && value != null && value.contains("=");
+        if (value == null || value.isEmpty()) {
+            return false;
+        }
+        return QuestNpcVisibility.isShowRecord(quest.getQRKey())
+                || quest.getStatus() == QuestStatus.Started && value.contains("=");
     }
 
     /** @return whether this id is a hidden record GMS carries in the quest ex list only, not among the quests in progress */

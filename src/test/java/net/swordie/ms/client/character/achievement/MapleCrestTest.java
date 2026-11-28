@@ -19,7 +19,7 @@ public class MapleCrestTest {
     private static final byte OWNED = 1, SHOWN = 2;
     private static final int UNRANKED = -1;
 
-    /** gms-1111-v272-lethe-friend 1927 Channel 1 19:27:45.594, SET_FIELD character data: the insignia block */
+    /** SET_FIELD character data: the insignia block */
     private static final String GMS_INSIGNIAS = "02000000"
             + "01000000" + "02" + "10094D178A67D501"
             + "02000000" + "01" + "80875402" + "8E76DC01";
@@ -110,6 +110,27 @@ public class MapleCrestTest {
             MapleAchievements.encodeInsignia(out, ins);
         }
         assertEquals(GMS_INSIGNIAS, hex(out.getData()));
+    }
+
+    private static String states(Map<Integer, MapleAchievements.Rec> st) {
+        StringBuilder sb = new StringBuilder();
+        for (Object[] ins : MapleAchievements.insigniaList(st, null)) {
+            sb.append(ins[0]).append('=').append(ins[1]).append(' ');
+        }
+        return sb.toString().trim();
+    }
+
+    @Test
+    public void theBlockShowsTheBestOwnedEvenBeforeTheRowsAreSynced() {
+        assertEquals("1=1 2=2", states(rows(BRONZE, BRONZE, SILVER)));
+        assertEquals("1=2 2=1", states(picked(BRONZE, BRONZE, SILVER)));
+    }
+
+    @Test
+    public void onlyOneInsigniaIsEverSentShown() {
+        Map<Integer, MapleAchievements.Rec> st = picked(GOLD, BRONZE, SILVER, GOLD);
+        st.get(BRONZE).status = SHOWN;
+        assertEquals("1=1 2=1 3=2", states(st));
     }
 
     @Test

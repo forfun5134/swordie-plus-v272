@@ -4,6 +4,7 @@ import net.swordie.ms.Server;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.Packet;
+import net.swordie.ms.connection.netty.SendTrail;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.connection.crypto.TripleDESCipher;
 import net.swordie.ms.connection.netty.LoginOrder;
@@ -40,12 +41,16 @@ public class Client extends NettyClient {
 	private Char chr;
 	private Lock lock;
 	private Account account;
+	private volatile SendTrail sendTrail;
 	private User user;
 	private int channel;
 	private byte worldId;
 	private boolean authorized;
 	private Channel channelInstance;
 	private byte[] machineID;
+	private int displayFormat;
+	private volatile Integer displayRevisionSent;
+	private final Object displayLock = new Object();
 	private Map<Short, Short> encryptedHeaderToNormalHeaders = new HashMap<>();
 	private int oldChannel;
 	private long ping;
@@ -127,6 +132,33 @@ public class Client extends NettyClient {
 			}
 		}
 		super.write(packet);
+	}
+
+	@Override
+	protected void sent(Packet packet) {
+		SendTrail trail = getSendTrail();
+		if (trail == null) {
+			return;
+		}
+		Char c = getChr();
+		trail.record(packet.getHeader(), packet.size(), c == null ? 0 : c.getFieldID(), System.currentTimeMillis());
+	}
+
+	/** The login's trail, null before login; the first call of a connection marks where it starts. */
+	public SendTrail getSendTrail() {
+		SendTrail trail = sendTrail;
+		if (trail != null && !trail.isDropped()) {
+			return trail;
+		}
+		User u = user;
+		if (u == null) {
+			return null;
+		}
+		long now = System.currentTimeMillis();
+		trail = Server.getInstance().getSendTrail(u.getId());
+		trail.markConnection(now);
+		sendTrail = trail;
+		return trail;
 	}
 
 	public void setAccount(Account account) {
@@ -230,18 +262,45 @@ public class Client extends NettyClient {
 
 	/**
 	 * The v271 login knows only the first 10 bytes of the machine id (CHECK_SPW_REQUEST's hwid string); a shorter
-	 * stored id is compared as a prefix of the game connection's 16 bytes.
+	 * stored id is compared as a prefix of the game connection's 16 bytes. An empty stored id is one the login couldn't
+	 * know (a macOS client sends no hwid): any id passes and the caller's IP check stands alone.
 	 */
 	public boolean hasCorrectMachineID(byte[] machineID) {
 		byte[] own = getMachineID();
 		if (own == null || machineID == null) {
 			return own == machineID;
 		}
-		if (own.length > 0 && own.length < machineID.length) {
+		if (own.length == 0) {
+			return true;
+		}
+		if (own.length < machineID.length) {
 			return Arrays.equals(own, 0, own.length, machineID, 0, own.length);
 		}
 		return Arrays.equals(machineID, own);
 	}
+
+    /** The reward display format the client's hook announced at MIGRATE_IN; 0 = none. */
+    public int getDisplayFormat() {
+        return displayFormat;
+    }
+
+    public void setDisplayFormat(int displayFormat) {
+        this.displayFormat = displayFormat;
+    }
+
+    /** @return the revision of the last reward display list sent on this connection, null when none was */
+    public Integer getDisplayRevisionSent() {
+        return displayRevisionSent;
+    }
+
+    /** Held while a reward display list is computed, compared, written and recorded, so the last one written is the one recorded. */
+    public Object getDisplayLock() {
+        return displayLock;
+    }
+
+    public void setDisplayRevisionSent(Integer displayRevisionSent) {
+        this.displayRevisionSent = displayRevisionSent;
+    }
 
     public void setMachineID(byte[] machineID) {
         this.machineID = machineID;
@@ -296,6 +355,7 @@ public class Client extends NettyClient {
 	}
 
 	public void setUser(User user) {
+		this.sendTrail = null;
 		this.user = user;
 	}
 

@@ -1,0 +1,87 @@
+# Single client-data values the burning-event profile relies on (v271.5 data). wz = file under data.wzDir, path = node
+# path inside it, expected = the node's value as text. The dates are the client's own event windows: they gate native
+# screens, not this server's runs.
+wz	path	expected	manifest
+Etc.wz	EventCharacterBurning.img/EventHyper/0/start	202610280000	P-03
+Etc.wz	EventCharacterBurning.img/EventHyper/0/end	202702092359	P-03
+Etc.wz	EventCharacterBurning.img/EventHyper/0/maxLevel	260	P-03
+Etc.wz	EventCharacterBurning.img/EventHyper/0/minLevel	10	P-03
+Etc.wz	EventCharacterBurning.img/EventHyper/0/addPoint	4	P-03
+Etc.wz	EventCharacterBurning.img/EventHyper/0/exceptJob/101/minLevel	100	P-03
+Etc.wz	EventCharacterBurning.img/EventHyper2/0/minLevel	200	P-04
+Etc.wz	EventCharacterBurning.img/EventHyper2/0/startLevSet/questID	101242	P-04
+Etc.wz	EventCharacterBurning.img/EventHyper2/0/startLevSet/key	startlevel	P-04
+Etc.wz	EventCharacterBurning.img/BurningTypeInfo/10/Info/start	202606030000	P-05
+Etc.wz	EventCharacterBurning.img/BurningTypeInfo/10/Info/end	202702092359	P-05
+Etc.wz	EventCharacterBurning.img/BurningTypeInfo/10/Info/minLevel	260	P-05
+Etc.wz	EventCharacterBurning.img/BurningTypeInfo/10/Info/maxLevel	280	P-05
+Etc.wz	EventCharacterBurning.img/BurningTypeInfo/10/Info/addPoint	1	P-05
+Etc.wz	EventCharacterBurning.img/BurningTypeInfo/10/StartLevSet/questID	102450	P-05
+Etc.wz	EventCharacterBurning.img/BurningTypeInfo/10/BurningDemand/minLevel	260	P-05
+Etc.wz	EventCharacterBurning.img/BurningTypeInfo/10/BurningDemand/maxLevel	278	P-05
+Etc.wz	EventCharacterBurning.img/burningDemand/6/minLevel	200	P-06
+Etc.wz	EventCharacterBurning.img/burningDemand/6/maxLevel	258	P-06
+Etc.wz	EventCharacterBurning.img/LimitedJobHyper/0	13000	P-07
+Etc.wz	EventCharacterBurning.img/LimitedJobHyper/1	13100	P-07
+Etc.wz	EventCharacterBurning.img/LimitedJobHyper/2	13500	P-07
+Etc.wz	EventCharacterBurning.img/LimitedJobHyper/18	12005	P-07
+Etc.wz	EventCharacterBurning.img/LimitedJobHyper/19	12100	P-07
+Etc.wz	EventCharacterBurning.img/LimitedJobHyper/20	12006	P-07
+Etc.wz	EventCharacterBurning.img/LimitedJobHyper/21	12200	P-07
+Etc.wz	GL_ItemBurningChallenge.img/data/itemBurningChallenge/setInfo	1112	I-60
+Etc.wz	GL_ItemBurningChallenge.img/data/quest/questID	68980	I-61
+Etc.wz	GL_ItemBurningChallenge.img/data/quest/season/1	2606	I-61
+Etc.wz	GL_ItemBurningChallenge.img/itemBurningChallenge/0/index	9	I-30
+Etc.wz	GL_ItemBurningChallenge.img/itemBurningChallenge/1/index	1	I-30
+Etc.wz	GL_ItemBurningChallenge.img/itemBurningChallenge/2/index	5	I-30
+Etc.wz	GL_ItemBurningChallenge.img/itemBurningChallenge/3/index	8	I-30
+Etc.wz	GL_ItemBurningChallenge.img/itemBurningChallenge/4/index	7	I-30
+Etc.wz	GL_ItemBurningChallenge.img/itemBurningChallenge/5/index	6	I-30
+Etc.wz	GL_ItemBurningChallenge.img/itemBurningChallenge/6/index	51	I-30
+Etc.wz	GL_ItemBurningChallenge.img/itemBurningChallenge/7/index	11	I-30
+Etc.wz	GL_ItemBurningChallenge.img/itemBurningChallenge/7/qrex	p7	I-30
+Etc.wz	GL_ItemBurningChallenge.img/itemBurningChallenge/7/qrex2	s7	I-30
+Etc.wz	SetItemInfo.img/1015/completeCount	7	I-31
+Etc.wz	SetItemInfo.img/1016/completeCount	7	I-31
+Etc.wz	SetItemInfo.img/1017/completeCount	7	I-31
+Etc.wz	SetItemInfo.img/1018/completeCount	7	I-31
+Etc.wz	SetItemInfo.img/1019/completeCount	7	I-31
+Etc.wz	SetItemInfo.img/1015/setItemName	Challenger Set (Warrior)	I-31
+Etc.wz	SetItemInfo.img/1112/completeCount	8	I-60
+Etc.wz	SetItemInfo.img/1112/setItemName	Ignitia Set	I-60
+Etc.wz	SetItemInfo.img/886/setItemName	Eternal Set (Warrior)	I-62
+Etc.wz	SetItemInfo.img/890/setItemName	Eternal Set (Pirate)	I-62
+Item.wz	Consume/0234.img/02340001/info/maxDays	120	I-50
+Item.wz	Consume/0234.img/02340001/info/tradeBlock	1	I-50
+Item.wz	Consume/0263.img/02638966/info/tradeBlock	1	I-10
+Item.wz	Consume/0263.img/02638966/spec/script	consume_2638966	I-10
+Item.wz	Consume/0263.img/02638967/info/accountSharable	1	I-10
+Item.wz	Consume/0263.img/02638967/spec/script	consume_2638967	I-10
+Item.wz	Consume/0283.img/02831400/spec/script	consume_2831400	I-43
+Quest.wz	Check.img/102707/0/end	202611102359	I-02
+Quest.wz	Check.img/102707/0/infoNumber	102705	I-02
+Quest.wz	Check.img/101244/0/end	202702092359	H-11
+Quest.wz	Check.img/101244/0/startscript	q101244s	H-11
+Quest.wz	Check.img/101261/0/lvmin	240	H-11
+Quest.wz	Check.img/101261/0/startscript	q101261s	H-11
+Quest.wz	Check.img/102703/0/end	202702092359	B-01
+Quest.wz	Check.img/102450/0/lvmin	260	B-01
+Quest.wz	Check.img/102450/0/lvmax	268	B-01
+Quest.wz	Check.img/102425/0/hyperBurningCharacter	3	T-01
+Quest.wz	Check.img/102425/0/lvmin	10	T-01
+Map.wz	Map/Map9/993236800.img/info/fieldScript	event_teraBlink_v1	T-20
+Map.wz	Map/Map9/993236800.img/info/onUserEnter	enter_993236800	T-20
+Map.wz	Map/Map9/993236800.img/info/returnMap	993237300	T-20
+Map.wz	Map/Map9/993236800.img/life/0/id	9063175	T-20
+UI.wz	UIWindowEvent4.img/itemBurningPlus/questID	102705	I-70
+UI.wz	UIWindowEvent.img/burningBeyond/data/onceMoveID	102450	B-20
+UI.wz	UIWindowEvent.img/burningBeyond/step/0/questID	102703	B-20
+UI.wz	UIWindowEvent.img/burningBeyond/step/1/questID	102688	B-20
+UI.wz	UIWindowEvent.img/burningBeyond/step/1/qrex	600524	B-20
+UI.wz	UIWindowEvent.img/burningBeyond/step/10/questID	102697	B-20
+UI.wz	UIWindowEvent.img/burningBeyond/step/10/level	270	B-20
+UI.wz	UIWindowEvent.img/burningBeyond/step/1/level	261	B-20
+UI.wz	UIWindowEvent.img/burningBeyond/step/0/mission	Set as Beyond Burning	B-20
+UI.wz	UIWindowEvent4.img/itemBurningPlus/step/0/levelQuestID	102707	I-70
+UI.wz	UIWindowEvent4.img/itemBurningPlus/step/0/button:able/btnScript	1	I-70
+Npc.wz	9010000.img/info/script/0/script	mapleAdmin	I-34

@@ -1,7 +1,7 @@
 # Zero's base stats: both forms start the same and gain the same per level (Zero.java).
-# source: GMS Zero creation and level-up logs, plans/research-zero-hp-1106.md
+# source: GMS Zero creation and level-up
 stat	value	source
-start_mhp	6485	creation log, level 100, both forms
-start_mmp	100	creation log, level 100, both forms
-mhp_per_level	68	level-up logs, levels 101-129 (6553 at 101, 7845 at 120)
-mmp_per_level	0	level-up logs, levels 101-129
+start_mhp	6485	creation, level 100, both forms
+start_mmp	100	creation, level 100, both forms
+mhp_per_level	68	level-up, levels 101-129 (6553 at 101, 7845 at 120)
+mmp_per_level	0	level-up, levels 101-129

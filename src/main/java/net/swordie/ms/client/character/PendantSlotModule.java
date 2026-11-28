@@ -10,7 +10,7 @@ import org.apache.logging.log4j.Logger;
 
 /**
  * The second pendant slot is open for every character, for good. The client reads it from quest record 122700
- * (the slot's expiry as a FileTime); every login makes sure it holds the max time.
+ * (the slot's expiry as a FileTime); each login makes sure it holds the max time.
  */
 public final class PendantSlotModule {
 

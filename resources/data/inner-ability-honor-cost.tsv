@@ -1,0 +1,5 @@
+rank	lock0	lock1	lock2	note
+Rare	100	400	900	Etc.wz InnerAbility.img/OptionRequirePoint/rare: Honor EXP per reset with 0, 1, 2 lines locked
+Epic	200	1100	2600	OptionRequirePoint/epic
+Unique	1500	3000	5500	OptionRequirePoint/unique
+Legendary	8000	11000	16000	OptionRequirePoint/legendary

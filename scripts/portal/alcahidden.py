@@ -3,4 +3,5 @@
 # portal leads back here. The original script may add conditions (quests, items, levels).
 # From 261020000 (Alcadno Research Institute : Lab - Central Hub)
 
-sm.warp(866605000, 1)  # Alcadno Laboratory : Secret Alcadno Passage, portal to261020000
+# Alcadno Laboratory : Secret Alcadno Passage (866605000) is not in the v272 data, so the portal leads nowhere
+sm.dispose()

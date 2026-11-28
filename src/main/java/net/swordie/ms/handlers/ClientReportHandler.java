@@ -9,6 +9,8 @@ import net.swordie.ms.handlers.header.InHeader;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -27,8 +29,7 @@ public class ClientReportHandler {
             InHeader.E_N_D__F_I_S_H_I_N_G_Z_O_N_E_P_O_O_L, InHeader.REQUEST_FARM_FRIEND_RECOMMEND,
             InHeader.ITEM_COLLECTION_SET_FLAG, InHeader.ITEM_COLLECTION_CHECK_COMPLETE,
             InHeader.SELF_STAT_CHANGE_REQUEST, InHeader.MIRROR_STUDY_COMPLETE, InHeader.WVS_SET_UP_STEP,
-            InHeader.USE_AUTH_SERVER, InHeader.MOB_CRC_DATA_RESULT, InHeader.UNKNOWN_OPCODE_675_SINK,
-            InHeader.UNKNOWN_OPCODE_202_SINK, InHeader.UNKNOWN_OPCODE_1157_SINK,
+            InHeader.USE_AUTH_SERVER, InHeader.MOB_CRC_DATA_RESULT, InHeader.UNKNOWN_OPCODE_202_SINK,
             InHeader.MOB_STATE_RESET_NOTICE, InHeader.UNKNOWN_OPCODE_760_SINK, InHeader.UNKNOWN_OPCODE_678_SINK,
             InHeader.UNKNOWN_OPCODE_1026_SINK, InHeader.UNKNOWN_OPCODE_506_SINK,
             InHeader.UNKNOWN_OPCODE_507_SINK, InHeader.UNKNOWN_OPCODE_1109_SINK,
@@ -58,10 +59,75 @@ public class ClientReportHandler {
             InHeader.UNKNOWN_OPCODE_1832_SINK, InHeader.UNKNOWN_OPCODE_2006_SINK,
             InHeader.CLIENT_STATE_CHECK_REPLY, InHeader.CLIENT_SESSION_TOKEN_REPORT, InHeader.CLIENT_VERSION_REPORT,
             InHeader.CLIENT_INTEGRITY_REPORT, InHeader.SECURITY_MODULE_REPORT, InHeader.CLIENT_OPTION_REPORT,
-            InHeader.STACK_OVER_TIME_SKILL_NOTICE
+            InHeader.STACK_OVER_TIME_SKILL_NOTICE, InHeader.LOGIN_FILE_CHECK_REPORT_SINK,
+            InHeader.CLIENT_FIELD_STATE_REPORT_SINK,
+            InHeader.BOSS_DEBUFF_WINDOW_REQUEST, InHeader.USER_STATE_REFRESH_REQUEST,
+            InHeader.CLIENT_ITEM_LIST_STATE_REPORT_1084, InHeader.MOB_STATUS_EXPIRY_REQUEST,
+            InHeader.FIELD_ENTER_STATE_REPORT, InHeader.USER_DEBUFF_OBJ_COLLISION,
+            InHeader.UNKNOWN_OPCODE_941_SINK, InHeader.AUTH_CODE_CHANGED_REPLY, InHeader.UNKNOWN_OPCODE_572_SINK, InHeader.UNKNOWN_OPCODE_438_SINK, InHeader.UNKNOWN_OPCODE_298_SINK, InHeader.UNKNOWN_OPCODE_299_SINK, InHeader.UNKNOWN_OPCODE_1933_SINK, InHeader.UNKNOWN_OPCODE_1934_SINK
     })
     public static void handleIgnoredClientPacket(Client c, InPacket inPacket) {
         // sent on login, field entry or as a periodic client report; the client expects no reply
+    }
+
+    /**
+     * Sent by about 90 client functions: int type, then a body per type. Types 1 to 4 are id lists with checksums,
+     * 43 is four ints; other types are taken as one block. GMS answers none.
+     */
+    @Handler(op = InHeader.CLIENT_LOG_REPORT)
+    public static void handleClientLogReport(Client c, InPacket inPacket) {
+        decodeClientLogReport(inPacket);
+    }
+
+    public static int decodeClientLogReport(InPacket inPacket) {
+        int type = inPacket.decodeInt();
+        switch (type) {
+            case 1 -> skipEntries(inPacket, inPacket.decodeInt(), 12);
+            case 2 -> skipEntries(inPacket, inPacket.decodeInt(), 8);
+            case 3 -> {
+                for (int i = inPacket.decodeInt(); i > 0; i--) {
+                    inPacket.decodeInt();
+                    skipEntries(inPacket, inPacket.decodeInt(), 4);
+                }
+            }
+            case 4 -> {
+                inPacket.decodeInt();
+                for (int i = inPacket.decodeInt(); i > 0; i--) {
+                    inPacket.decodeInt();
+                    skipEntries(inPacket, inPacket.decodeInt(), 8);
+                }
+            }
+            case 43 -> inPacket.decodeArr(16);
+            default -> inPacket.decodeArr(inPacket.getUnreadAmount());
+        }
+        return type;
+    }
+
+    /**
+     * 272 0x1460eb8d0, every 30 s: byte reset, then per attack or skill-use In opcode the skills sent with it and how
+     * often, then the counts above the last report's (empty in GMS) and an int -1. GMS answers none.
+     */
+    @Handler(op = InHeader.USER_SKILL_USE_STAT_REPORT)
+    public static void handleSkillUseStatReport(Client c, InPacket inPacket) {
+        decodeSkillUseStatReport(inPacket);
+    }
+
+    public static Map<Integer, Map<Integer, Integer>> decodeSkillUseStatReport(InPacket inPacket) {
+        inPacket.decodeByte();
+        Map<Integer, Map<Integer, Integer>> uses = new LinkedHashMap<>();
+        for (int i = inPacket.decodeInt(); i > 0; i--) {
+            Map<Integer, Integer> skills = uses.computeIfAbsent(inPacket.decodeInt(), op -> new LinkedHashMap<>());
+            for (int j = inPacket.decodeInt(); j > 0; j--) {
+                skills.put(inPacket.decodeInt(), inPacket.decodeInt());
+            }
+        }
+        skipEntries(inPacket, inPacket.decodeInt(), 8);
+        inPacket.decodeInt();
+        return uses;
+    }
+
+    private static void skipEntries(InPacket inPacket, int count, int size) {
+        inPacket.decodeArr(Math.multiplyExact(count, size));
     }
 
     /** 272 0x145a11c10: the client's own Combat Power (long), the answer to COMBAT_POWER_REQUEST */

@@ -1,7 +1,7 @@
 # A Battlesim floor's environment (BattlesimFloorEffects): Etc.wz GL_QuanahDungeon.img fieldEffect main 1-6 and sub 1-8
 # (positive -1: for the player, 0: against), with the skill the bar shows for it (Skill.wz 800133, its String.wz name).
-# The one GMS v272 run (gms-1112-v272-friend1112c Quanah World Bosses) shows main 1 as 80013310 (22:00:28.464), sub 6 as
-# 80013309 (22:01:29.367) and sub 4 as 80013308 (22:03:00.774); mains 3 and 6 showed no skill. The other skills are
+# GMS v272 (Quanah World Bosses) shows main 1 as 80013310, sub 6 as
+# 80013309 and sub 4 as 80013308; mains 3 and 6 show no skill. The other skills are
 # matched by name only (unconfirmed); 0 = none in Skill.wz.
 kind	id	name	positive	skill
 main	1	Blood for Blood	-1	80013310

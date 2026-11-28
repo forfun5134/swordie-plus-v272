@@ -27,6 +27,10 @@ import static org.junit.Assert.*;
 
 /** The default production filter must admit the request AND the reply, not just the handler in isolation. */
 public class SkillAlarmTransportTest {
+    private boolean gateWasHold;
+    @org.junit.Before public void gateOnHold(){gateWasHold=FieldGateMode.isHold();FieldGateMode.setHold(true);}
+    @org.junit.After public void gateRestore(){FieldGateMode.setHold(gateWasHold);}
+
     @Rule public StandInDatabase database = new StandInDatabase();
 
     @Test public void alarmChangesReachTheHandlerAndEncryptedWireWithTheDefaultFilterEnabled() throws Exception {

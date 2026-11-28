@@ -7,7 +7,9 @@ import net.swordie.ms.world.HeroicEconomy;
 import net.swordie.ms.world.WorldType;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -129,7 +131,6 @@ public class BossLootConstants {
             Map.entry(BossConstants.HORNTAIL_NORMAL, new Tuple<>(9210021, 8810018)),
             Map.entry(BossConstants.ARKARIUM_EASY, new Tuple<>(9210023, 8860005)),
             Map.entry(BossConstants.ARKARIUM_NORMAL, new Tuple<>(9210024, 8860000)),
-            Map.entry(BossConstants.CYGNUS_EASY, new Tuple<>(9210027, 8850111)),
             Map.entry(BossConstants.CYGNUS_NORMAL, new Tuple<>(9210028, 8850011)),
             Map.entry(BossConstants.LOTUS_HARD_P3, new Tuple<>(9210030, 8950001)),
             Map.entry(BossConstants.lotusV265Core(0), new Tuple<>(9210029, 8950101)),
@@ -177,7 +178,6 @@ public class BossLootConstants {
             Map.entry(BossConstants.NORMAL_MAGNUS_TEMPLATE, 2_073_600L),
             Map.entry(BossConstants.PAPULATUS_NORMAL_P2, 2_131_600L),
             Map.entry(BossConstants.RANMARU_HARD_BODY_5, 2_664_500L),
-            Map.entry(BossConstants.CYGNUS_EASY, 9_112_500L),
             Map.entry(BossConstants.HILLA_HARD, 2_250_000L),
             Map.entry(BossConstants.CHAOS_PINK_BEAN_P2, 2_560_000L),
             Map.entry(BossConstants.CYGNUS_NORMAL, 2_890_000L),
@@ -242,9 +242,7 @@ public class BossLootConstants {
             Map.entry(BossConstants.MALEFIC_BASE[1] + BossConstants.MALEFIC_CHEST, 950_000_000L),
             Map.entry(BossConstants.JUPITER_BASE[0] + BossConstants.JUPITER_CHEST, 760_000_000L),
             Map.entry(BossConstants.JUPITER_BASE[1] + BossConstants.JUPITER_CHEST, 1_200_000_000L),
-            // Kai: no published price; between First Adversary and Limbo by entry level
-            Map.entry(BossConstants.KAI_BASE[0] + BossConstants.KAI_CHEST, 300_000_000L),
-            Map.entry(BossConstants.KAI_BASE[1] + BossConstants.KAI_CHEST, 640_000_000L),
+            // Kai (v272): no crystal; clears don't count toward the weekly boss limit
             Map.entry(BossConstants.GENESIS_CRUX, 500_000_000L)
     );
 
@@ -400,8 +398,9 @@ public class BossLootConstants {
         if (templateId == BossConstants.GENESIS_CRUX && BossConstants.getBlackMageMode(fieldId) == 1) {
             return new long[]{BLACK_MAGE_EXTREME_CRYSTAL, BLACK_MAGE_EXTREME_ICON, BLACK_MAGE_EXTREME_PRICE};
         }
-        var ui = getPowerCrystalTemplateIdOverrideForUI(templateId);
-        return new long[]{ui == null ? templateId : ui.getLeft(), ui == null ? templateId : ui.getRight(),
+        int id = lootId(templateId);
+        var ui = getPowerCrystalTemplateIdOverrideForUI(id);
+        return new long[]{ui == null ? id : ui.getLeft(), ui == null ? id : ui.getRight(),
                 getPowerCrystalMesoByTemplateId(templateId)};
     }
 
@@ -428,6 +427,66 @@ public class BossLootConstants {
         }
         list.add(Map.entry(BLACK_MAGE_EXTREME_ICON, BLACK_MAGE_EXTREME_PRICE)); // GMS lists it as its own crystal
         return list;
+    }
+
+    /** What the Soul Crystal window adds to its listed (Interactive) prices in this world, in percent. */
+    public static int getPowerCrystalPricePercent(WorldType type, FeatureValues settings) {
+        return HeroicEconomy.crystalPricePercent(type,
+                settings.getInt(ServerFeatures.Feature.HEROIC_CRYSTAL_MULTIPLIER));
+    }
+
+    /** A row of the Soul Crystal price window: the crystal's name id, the monster whose icon it shows, its price. */
+    public record ShopCrystal(int crystal, int icon, long price) {}
+
+    private static final Supplier<List<int[]>> SHOP_CRYSTALS = DataTable.cached("power-crystal-shop", t -> {
+        List<int[]> rows = new ArrayList<>();
+        for (DataTable.Row r : t.rows()) {
+            rows.add(new int[]{r.i("crystal"), r.i("icon")});
+        }
+        return List.copyOf(rows);
+    });
+
+    /**
+     * The rows of the Soul Crystal price window as GMS v272 lists them (power-crystal-shop.tsv): each crystal once, in
+     * GMS order, priced as a sale of it pays.
+     */
+    public static List<ShopCrystal> getPowerCrystalShopRows() {
+        List<ShopCrystal> rows = new ArrayList<>();
+        for (int[] r : SHOP_CRYSTALS.get()) {
+            rows.add(new ShopCrystal(r[0], r[1], getPowerCrystalMesoByCrystalBossId(r[0])));
+        }
+        return rows;
+    }
+
+    /** A price period of the Soul Crystal window: client FILETIMEs and the rows it prices crystals obtained in it by. */
+    public record ShopPeriod(long start, long end, List<ShopCrystal> rows) {}
+
+    /** The end GMS v272 gives the current period. */
+    private static final long CURRENT_PERIOD_END = 150842304000000000L;
+
+    private static final Supplier<List<ShopPeriod>> EARLIER_SHOP_PERIODS = DataTable.cached("power-crystal-periods", t -> {
+        Map<Long, List<ShopCrystal>> rows = new LinkedHashMap<>();
+        Map<Long, Long> ends = new HashMap<>();
+        for (DataTable.Row r : t.rows()) {
+            long start = r.l("start");
+            ends.put(start, r.l("end"));
+            rows.computeIfAbsent(start, k -> new ArrayList<>()).add(new ShopCrystal(r.i("crystal"), r.i("icon"), r.l("price")));
+        }
+        List<ShopPeriod> periods = new ArrayList<>();
+        rows.forEach((start, list) -> periods.add(new ShopPeriod(start, ends.get(start), List.copyOf(list))));
+        return List.copyOf(periods);
+    });
+
+    /**
+     * The Soul Crystal window's price periods as GMS v272 sends them, oldest first: the earlier ones
+     * (power-crystal-periods.tsv) and the current one, which starts where the last earlier one ends.
+     */
+    public static List<ShopPeriod> getPowerCrystalShopPeriods() {
+        List<ShopPeriod> earlier = EARLIER_SHOP_PERIODS.get();
+        List<ShopPeriod> periods = new ArrayList<>(earlier);
+        long currentStart = earlier.isEmpty() ? 0 : earlier.getLast().end();
+        periods.add(new ShopPeriod(currentStart, CURRENT_PERIOD_END, getPowerCrystalShopRows()));
+        return periods;
     }
 
     public static boolean isDropPowerCrystal(int templateId) {

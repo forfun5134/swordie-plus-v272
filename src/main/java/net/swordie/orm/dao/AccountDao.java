@@ -10,7 +10,6 @@ import net.swordie.ms.client.blacklist.BlackListEntry;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.client.character.MonsterCollection;
-import net.swordie.ms.client.character.damage.DamageSkinSaveData;
 import net.swordie.ms.client.character.union.Union;
 import net.swordie.ms.client.character.union.UnionRaid;
 import net.swordie.ms.client.soulcollection.SoulCollectionEntry;
@@ -34,7 +33,6 @@ public class AccountDao implements SworDao<Account> {
     private static final Logger log = LogManager.getLogger();
 
     private static final CharDao charDao = (CharDao) SworDaoFactory.getByClass(Char.class);
-    private static final DamageSkinSaveDataDao dssdDao = (DamageSkinSaveDataDao) SworDaoFactory.getByClass(DamageSkinSaveData.class);
     private static final LinkSkillDao linkSkillDao = (LinkSkillDao) SworDaoFactory.getByClass(LinkSkill.class);
     private static final AccountBossCooldownDao abcDao = (AccountBossCooldownDao) SworDaoFactory.getByClass(AccountBossCooldown.class);
 
@@ -65,7 +63,6 @@ public class AccountDao implements SworDao<Account> {
         }
 
         // 1 to many
-        steps.run("damage skins", () -> dssdDao.saveOrUpdate(account, account.getDamageSkins()));
         steps.run("link skills", () -> linkSkillDao.saveOrUpdate(account, account.getLinkSkills()));
         // off in the account's world: don't load or save them; a world without settings fails only this part
         steps.run("boss cooldowns", () -> {
@@ -116,9 +113,10 @@ public class AccountDao implements SworDao<Account> {
                     "unionid, " +
                     "unionraidid, " +
                     "completedAccountQuests, " +
+                    "damageSkinSlots, " +
                     "userid, " +
                     "id " +
-                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         } else {
             query = "UPDATE accounts SET " +
                     "worldId = ?," +
@@ -128,6 +126,7 @@ public class AccountDao implements SworDao<Account> {
                     "unionid = ?," +
                     "unionraidid = ?," +
                     "completedAccountQuests = ?," +
+                    "damageSkinSlots = ?," +
                     "userid = ? " +
                     "WHERE ID = ?";
         }
@@ -141,6 +140,7 @@ public class AccountDao implements SworDao<Account> {
         args.add(account.getUnion() == null ? null : account.getUnion().getId());
         args.add(account.getUnionRaid() == null ? null : account.getUnionRaid().getId());
         args.add(InlinedIntSetConverter.toDbColumn(account.getCompletedAccountQuests()));
+        args.add(account.getDamageSkinSlots());
         args.add(user.getId());
         args.add(account.getId());
         long id = DatabaseManager.executeQuery(query, args.toArray());
@@ -166,6 +166,7 @@ public class AccountDao implements SworDao<Account> {
             account = new Account(resultSet.getInt(alias + ".id"), resultSet.getInt(alias + ".worldid"));
             account.setNxCredit(resultSet.getInt(alias + ".nxCredit"));
             account.setNxPrepaid(resultSet.getInt(alias + ".nxPrepaid"));
+            account.setDamageSkinSlots(resultSet.getInt(alias + ".damageSkinSlots"));
             account.setCompletedAccountQuests(InlinedIntSetConverter.fromDbColumn(resultSet.getString(alias + ".completedAccountQuests")));
             account.setTrunk(trunkDao.fromResultSet(resultSet, "t"));
             account.setMonsterCollection(monsterCollectionDao.fromResultSet(resultSet, "mc"));

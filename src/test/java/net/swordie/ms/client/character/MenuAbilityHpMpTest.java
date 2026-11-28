@@ -2,7 +2,6 @@ package net.swordie.ms.client.character;
 
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.enums.Stat;
-import net.swordie.ms.handlers.user.UserStatHandler;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -25,7 +24,7 @@ public class MenuAbilityHpMpTest {
     public void maxHpTakesApUpToTheLimitAndNeverGivesItBack() {
         Char chr = mock(Char.class);
         when(chr.getStat(Stat.ap)).thenReturn(50);
-        when(chr.getStat(Stat.mhp)).thenReturn(GameConstants.MAX_HP_MP - 10 * UserStatHandler.HP_MP_PER_AP);
+        when(chr.getStat(Stat.mhp)).thenReturn(GameConstants.MAX_HP_MP - 10 * GameConstants.HP_MP_PER_AP);
         when(chr.getStat(Stat.mmp)).thenReturn(1000);
 
         assertEquals(10, MenuModule.getAddableAbility(chr, MAX_HP_ROW));

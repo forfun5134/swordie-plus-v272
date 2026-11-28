@@ -1,19 +1,21 @@
 package net.swordie.ms.client.character.challenger;
 
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import net.swordie.ms.client.character.AccountLedger;
 import net.swordie.ms.client.character.BossFirstClearModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.EventGifts;
 import net.swordie.ms.client.character.SwordieCoinRewards;
+import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
-import net.swordie.ms.connection.packet.WvsContext;
-import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.client.party.Party;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.ChatType;
+import net.swordie.ms.enums.InvType;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.util.ResetClock;
@@ -279,7 +281,7 @@ public final class ChallengerMissions {
             return;
         }
         int accId = chr.getAccount().getId();
-        Map<String, String> values = new java.util.LinkedHashMap<>();
+        Map<String, String> values = new LinkedHashMap<>();
         for (Mission m : missions()) {
             if (m.kind() != Kind.LEVEL) {
                 continue;
@@ -437,7 +439,7 @@ public final class ChallengerMissions {
     }
 
     private static void convertCoinItems(Char chr, int itemId, int record) {
-        var inventory = chr.getInventoryByType(net.swordie.ms.enums.InvType.ETC);
+        var inventory = chr.getInventoryByType(InvType.ETC);
         if (inventory == null) {
             return;
         }
@@ -464,9 +466,9 @@ public final class ChallengerMissions {
     }
 
     private static int itemCount(Char chr, int itemId) {
-        var inv = chr.getInventoryByType(net.swordie.ms.enums.InvType.ETC);
+        var inv = chr.getInventoryByType(InvType.ETC);
         return inv == null ? 0 : inv.getItems().stream().filter(i -> i.getItemId() == itemId)
-                .mapToInt(net.swordie.ms.client.character.items.Item::getQuantity).sum();
+                .mapToInt(Item::getQuantity).sum();
     }
 
     private static int pointValue(Char chr, int record) {
@@ -502,22 +504,17 @@ public final class ChallengerMissions {
      */
     static final int SEASONAL_CLEAR_RECORD = 600551;
 
-    /** The window's 34 seasonal rows: condition key, the value its percentage caps at, the record and its rate key. */    private static final Object[][] SEASONAL_RATES = {
-            {"abilG", 2, 600576, "r0"}, {"abilG", 3, 600576, "r1"}, {"abil", 1, 600576, "r2"},
-            {"arc", 60, 600576, "r3"}, {"arc", 80, 600576, "r4"}, {"arc", 100, 600576, "r5"},
-            {"arc", 120, 600576, "r6"},
-            {"ath", 20, 600576, "r7"}, {"ath", 25, 600576, "r8"}, {"ath", 30, 600576, "r9"},
-            {"ath", 35, 600576, "r10"}, {"ath", 40, 600576, "r11"},
-            {"legEmb", 1, 600576, "r12"}, {"legSub", 1, 600576, "r13"},
-            {"AddUniqEmb", 1, 600576, "r14"}, {"AddUniqSub", 1, 600576, "r15"},
-            {"jobv", 2, 600576, "r16"},
-            {"jobv", 4, 600586, "r17"}, {"enhv", 2, 600586, "r18"}, {"enhv", 4, 600586, "r19"},
-            {"hexStat", 1, 600586, "r20"},
-            {"erda", 300, 600586, "r21"}, {"erda", 600, 600586, "r22"}, {"erda", 900, 600586, "r23"},
-            {"erda", 1200, 600586, "r24"}, {"erda", 1500, 600586, "r25"}, {"erda", 1800, 600586, "r26"},
-            {"ap", 1, 600586, "r27"}, {"ap", 3, 600586, "r28"}, {"ap", 5, 600586, "r29"},
-            {"ap", 7, 600586, "r30"}, {"ap", 10, 600586, "r31"},
-            {"genesis1", 1, 600586, "r32"}, {"genesis2", 1, 600586, "r33"}};
+    /** One of the window's 34 seasonal rows: condition key, the value its percentage caps at, the record and its rate key. */
+    private record SeasonalRate(String key, int cap, int record, String rate) {
+    }
+
+    private static final Supplier<List<SeasonalRate>> SEASONAL_RATES = DataTable.cached("challenger-seasonal-rates", t -> {
+        List<SeasonalRate> list = new ArrayList<>();
+        for (DataTable.Row r : t.rows()) {
+            list.add(new SeasonalRate(r.str("key").trim(), r.i("cap"), r.i("record"), r.str("rate").trim()));
+        }
+        return List.copyOf(list);
+    });
 
     /**
      * The seasonal window shows a row's progress as the value its condition currently has; those values live in
@@ -528,12 +525,11 @@ public final class ChallengerMissions {
         if (chr.getQuestManager() == null) {
             return;
         }
-        Map<Integer, Map<String, String>> byRecord = new java.util.HashMap<>();
-        Map<String, String> conditions = new java.util.LinkedHashMap<>();
-        for (Object[] row : SEASONAL_RATES) {
-            int threshold = (int) row[1];
-            int record = (int) row[2];
-            String key = (String) row[0];
+        Map<Integer, Map<String, String>> byRecord = new HashMap<>();
+        Map<String, String> conditions = new LinkedHashMap<>();
+        for (SeasonalRate row : SEASONAL_RATES.get()) {
+            int threshold = row.cap();
+            String key = row.key();
             long value = "ap".equals(key) ? chr.getCombatPower() / 10_000_000L
                     : Math.max(0, ChallengerGoals.value(chr, key));
             long rate;
@@ -543,8 +539,8 @@ public final class ChallengerMissions {
             } else {
                 rate = value * 10_000L / threshold;
             }
-            var values = byRecord.computeIfAbsent(record, k -> new java.util.LinkedHashMap<>());
-            values.put((String) row[3], String.valueOf((int) Math.min(10_000L, rate)));
+            byRecord.computeIfAbsent(row.record(), k -> new LinkedHashMap<>())
+                    .put(row.rate(), String.valueOf((int) Math.min(10_000L, rate)));
             // 600539 is the record the seasonal quests' Check/0 (infoNumber) compares: raw value, not the rate
             conditions.put(key, String.valueOf(value));
         }
@@ -565,7 +561,7 @@ public final class ChallengerMissions {
         }
         quest.convertQRValueToProperties();
         quest.convertQRExValueToPropertiesEx();
-        Map<String, String> all = new java.util.LinkedHashMap<>();
+        Map<String, String> all = new LinkedHashMap<>();
         all.putAll(quest.getProperties());
         all.putAll(quest.getPropertiesEx());
         all.putAll(values);
@@ -591,7 +587,7 @@ public final class ChallengerMissions {
         }
         quest.convertQRValueToProperties();
         quest.convertQRExValueToPropertiesEx();
-        Map<String, String> all = new java.util.LinkedHashMap<>();
+        Map<String, String> all = new LinkedHashMap<>();
         all.putAll(quest.getProperties());
         all.putAll(quest.getPropertiesEx());
         all.put(key, value);
@@ -720,14 +716,7 @@ public final class ChallengerMissions {
             log.error("Challenger World: claim of mission " + questId + " by " + chr.getName(), e);
         }
         if (credited) {
-            // each on its own: a coin payout that fails must not stop the tier (or the other way round)
-            try {
-                if (!giveCoins(chr, m)) {
-                    log.error("Challenger World: coins of mission " + questId + " of " + chr.getName() + " not paid");
-                }
-            } catch (Exception e) {
-                log.error("Challenger World: coins of mission " + questId + " of " + chr.getName(), e);
-            }
+            // credit() already paid the coins with the mission; a payout that failed left it unpaid
             try {
                 checkTiers(chr, season);
             } catch (Exception e) {
@@ -739,7 +728,7 @@ public final class ChallengerMissions {
         return credited;
     }
 
-    static boolean isAlone(Char chr) {
+    public static boolean isAlone(Char chr) {
         Party party = chr.getParty();
         return party == null || Arrays.stream(party.getPartyMembers()).filter(Objects::nonNull).count() <= 1;
     }

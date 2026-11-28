@@ -2,7 +2,7 @@
 # mob = the row's mobId, which the game data keeps between versions: the key sent is the row of that mob in the Etc.wz the
 # server runs on. key = the row number in the 271.5 data, used only when Etc.wz can't be read.
 # jobs empty: every character. A key lists every matching row's items, sorted by id; a key with no items is left out.
-# Jobs between the ones seen on GMS take their class line's list (2nd and 3rd jobs as the 4th); explorer 1st jobs
+# Jobs between the ones GMS lists take their class line's list (2nd and 3rd jobs as the 4th); explorer 1st jobs
 # (100-500, 501) list the branch's Royal Von Leon set without a weapon, as GMS does.
 key	mob	jobs	items	note
 0	8800022		1002357,1012478,1022231

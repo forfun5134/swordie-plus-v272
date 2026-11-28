@@ -269,14 +269,23 @@ public class Trunk {
         return pos >= 0 && pos < items.size() ? items.get(pos) : null;
     }
 
+    /** Takes the entry out of the locker; its item lives on (moved into an inventory). */
     public void removeCashItem(CashItemInfo cii) {
         getLocker().remove(cii);
         cashItemInfoDao.delete(cii);
     }
 
+    /** Takes the entry out of the locker and deletes its item with it (refunded, used up, unlinked). */
+    public void deleteCashItem(CashItemInfo cii) {
+        removeCashItem(cii);
+        if (cii.getItem() != null) {
+            itemDao.delete(List.of(cii.getItem()));
+        }
+    }
+
     public void removeQuantity(CashItemInfo item, int quantRemoved) {
         if (item.getQuantity() <= quantRemoved) {
-            removeCashItem(item);
+            deleteCashItem(item);
         } else {
             item.getItem().setQuantity(item.getQuantity() - quantRemoved);
         }

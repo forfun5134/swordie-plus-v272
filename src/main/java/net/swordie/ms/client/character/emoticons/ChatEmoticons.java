@@ -22,9 +22,9 @@ import java.util.stream.Collectors;
  */
 public final class ChatEmoticons {
     private static final Logger log = LogManager.getLogger();
-    /** FILETIME of an emoticon that never expires: 1900-01-01, on every emoticon of every v272 GMS login */
+    /** FILETIME of an emoticon that never expires: 1900-01-01, on every emoticon GMS v272 gives */
     public static final long NO_EXPIRY = 94354848000000000L;
-    /** the closing short of the CharacterData section: 40 in all 47 v272 GMS logins */
+    /** the closing short of the CharacterData section: on GMS v272 */
     static final short SECTION_END = 40;
     private static final String GROUP_SEPARATOR = ",";
 

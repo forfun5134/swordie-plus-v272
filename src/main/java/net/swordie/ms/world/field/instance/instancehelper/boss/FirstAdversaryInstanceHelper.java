@@ -7,17 +7,27 @@ import net.swordie.ms.world.field.fieldskill.KalingSpiritParade;
 import net.swordie.ms.world.field.fieldskill.HundunDarkCloud;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.skills.Option;
+import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
+import net.swordie.ms.constants.WzConstants;
+import net.swordie.ms.world.field.ClockPacket;
+import net.swordie.ms.world.field.Field;
+import net.swordie.ms.world.field.fieldeffect.FieldEffect;
 import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.util.Position;
+
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * First Adversary (maplestorywiki.net, GMS): Easy, Normal, Hard, Extreme; level 270, 30 minutes, 1-3 players.
  * Phase 1 Adversary's Valor, phase 2 Adversary's Conviction, phase 3 First Adversary, then the World Heart. Each
  * player has 1000 Adversarial Will; a death costs 200 and a player at 0 leaves the fight. The client keeps and shows
  * the Will in a user context (Mob.wz BossPattern/BossFieldSetInfo.img bossFirstAdversary: UserContext DeathCount,
- * FuncType DeathCountKey); the server fills it on entry and after each death, or the orb starts at 0. The patterns (elements, parries, Power of
- * Order) are drawn and judged by the client and aren't run here; the Power Cycle's -100/-200 Will needs the client's
- * Power of Order, which the server doesn't see.
+ * FuncType DeathCountKey); the server fills it on entry and after each death, or the orb starts at 0. The patterns
+ * (elements, parries) are drawn and judged by the client; the server keeps the Power of Order from the client's hit
+ * and parry reports and runs the Power Cycle, which costs Will by the Power of Order Level.
  */
 public class FirstAdversaryInstanceHelper extends StagedBossHelper {
 
@@ -58,6 +68,28 @@ public class FirstAdversaryInstanceHelper extends StagedBossHelper {
     private static final long PARRY_WINDOW_MS = 1000;
     private static final long PARRY_COOLTIME_MS = 4500;
 
+    // Power Cycle (PatternSystem.img 1069/1074/1079, patterns 7/6/6: cooltimeMS 138000). On GMS the first one comes
+    // about 135 s after the boss appears, with its warning 4.5 s before. Each player loses Will by the Level
+    // (maplestorywiki.net: 200 at Level 0, 100 at Level 1, none above; GMS at Level 0 took 200). A player whose Will
+    // reaches 0 dies (GMS: the fail screen and a 3 s clock) and leaves the fight on the revive. Everyone is
+    // invincible for 3 s (buff 80003898), and a Gauge under 500 returns to 500 (maplestorywiki.net).
+    static final long CYCLE_FIRST_MS = 135_000;
+    static final long CYCLE_INTERVAL_MS = 138_000;
+    static final long CYCLE_WARNING_MS = 4_500;
+    private static final long CYCLE_TICK_MS = 250;
+    private static final int[] CYCLE_WILL_LOSS = {200, 100, 0, 0, 0, 0};
+    static final int CYCLE_GAUGE_RESET = 500;
+    private static final int CYCLE_INVINCIBLE = 80003898;
+    private static final int CYCLE_INVINCIBLE_SECONDS = 3;
+    private static final int OUT_CLOCK_SECONDS = 3;
+    static final String CYCLE_WARNING = "The Godsphere reverberates with energy. The end is nigh! Without enough Power of"
+            + " Order, Adversarial Will shall diminish.";
+    static final String CYCLE_LOSS = "The Godsphere's Power of Order was consumed by chaos. Adversarial Will has been lost.";
+    private volatile long cycleAt;
+    private volatile boolean cycleWarned;
+    /** Players the Power Cycle is killing, with the Will that death costs (instead of the usual 200). */
+    final Map<Integer, Integer> cycleKills = new ConcurrentHashMap<>();
+
     private final java.util.Map<Integer, Long> parryUntil = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.Map<Integer, Long> parryCooldown = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile int lastStage = -1;
@@ -89,6 +121,15 @@ public class FirstAdversaryInstanceHelper extends StagedBossHelper {
                     new Stage(f + 500, b + 10, hp[2], new int[0], 0, -40, 108)};
         }
         return stages;
+    }
+
+    /** As on GMS, entering phase 1 tells the player how Enduring Will feeds the Godsphere. */
+    static final String ENDURING_WILL_LINE = "Use Enduring Will to negate attacks from the First Adversary for a short"
+            + " time. Successfully doing so empowers your Godsphere, increasing the Power of Order.";
+
+    @Override
+    protected String entryLine(int index) {
+        return index == 0 ? ENDURING_WILL_LINE : null;
     }
 
     /**
@@ -183,6 +224,89 @@ public class FirstAdversaryInstanceHelper extends StagedBossHelper {
         super.startMechanics();
         every(1000, this::drainTick);
         every(RESEND_MS, this::resendTick);
+        every(CYCLE_TICK_MS, this::cycleTick);
+    }
+
+    @Override
+    protected void onStageStarted(int index) {
+        super.onStageStarted(index);
+        cycleAt = System.currentTimeMillis() + CYCLE_FIRST_MS;
+        cycleWarned = false;
+    }
+
+    /** The Will each player loses to a Power Cycle at this Power of Order Level. */
+    static int cycleWillLoss(int level) {
+        return CYCLE_WILL_LOSS[Math.max(0, Math.min(CYCLE_WILL_LOSS.length - 1, level))];
+    }
+
+    private void cycleTick() {
+        long at = cycleAt;
+        var field = getField();
+        if (at == 0 || field == null || isBossDead() || holder() == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (!cycleWarned && now >= at - CYCLE_WARNING_MS) {
+            cycleWarned = true;
+            notice(CYCLE_WARNING);
+        }
+        if (now >= at) {
+            cycleAt = now + CYCLE_INTERVAL_MS;
+            cycleWarned = false;
+            runCycle(field);
+        }
+    }
+
+    /** One Power Cycle on the fight map. */
+    synchronized void runCycle(Field field) {
+        var chars = new ArrayList<>(field.getChars());
+        for (Char c : chars) {
+            var o = new Option();
+            o.nOption = 1;
+            o.rOption = CYCLE_INVINCIBLE;
+            o.tOption = CYCLE_INVINCIBLE_SECONDS;
+            var tsm = c.getTemporaryStatManager();
+            tsm.putCharacterStatValue(CharacterTemporaryStat.IndieNotDamaged, o, true);
+            tsm.sendSetStatPacket();
+        }
+        int loss = cycleWillLoss(ctx.get("Level"));
+        if (loss > 0) {
+            notice(CYCLE_LOSS);
+            for (Char c : chars) {
+                loseCycleWill(c, loss);
+            }
+        }
+        if (ctx.get("Gauge") < CYCLE_GAUGE_RESET) {
+            changeGauge(field, CYCLE_GAUGE_RESET, null);
+        }
+    }
+
+    /** A Power Cycle's Will loss; Will at 0 kills a living player, who leaves the fight on the revive. */
+    void loseCycleWill(Char chr, int loss) {
+        int will = gaugeValue(chr);
+        if (will <= 0) {
+            return;
+        }
+        if (will > loss || chr.getHP() <= 0) {
+            changePlayerGauge(chr, loss, "Power Cycle");
+            return;
+        }
+        cycleKills.put(chr.getId(), will);
+        try {
+            chr.die();
+        } finally {
+            cycleKills.remove(chr.getId());
+        }
+        if (gaugeValue(chr) <= 0) {
+            chr.write(FieldPacket.fieldEffect(FieldEffect.screen(WzConstants.BOSS_FAIL_SCREEN)));
+            chr.write(FieldPacket.clock(ClockPacket.secondsClock(OUT_CLOCK_SECONDS)));
+        }
+    }
+
+    @Override
+    protected int deathCost(Char chr) {
+        Integer cycle = cycleKills.get(chr.getId());
+        return cycle != null ? cycle : super.deathCost(chr);
     }
 
     private void drainTick() {

@@ -13,7 +13,7 @@ import java.time.format.DateTimeFormatter;
 /** The records and Honor EXP GMS v272 keeps per EXP level-up. */
 final class LevelUpRecords {
 
-    /** Started, value "0", sent at every level gained (all 538 in the 272 logs come with a level-up). */
+    /** Started, value "0", sent at every level gained (all on GMS come with a level-up). */
     static final int LEVEL_RECORD = 11620;
     private static final String LEVEL_RECORD_VALUE = "0";
     /** The minute (UTC) of the last level-up, sent with its first level when the minute changed. */
@@ -79,7 +79,7 @@ final class LevelUpRecords {
     static void addHonor(Char chr) {
         int honor = honorFor(chr.getLevel());
         if (honor > 0) {
-            chr.setHonorExp(chr.getHonorExp() + honor);
+            chr.setHonorExp((long) chr.getHonorExp() + honor);
         }
         chr.write(WvsContext.characterHonorExp(chr.getHonorExp()));
     }

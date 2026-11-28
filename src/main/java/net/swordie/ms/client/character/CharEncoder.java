@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.ServerSettings;
+import net.swordie.ms.client.friend.FriendshipRingService;
 import net.swordie.ms.client.jobs.adventurer.pirate.Corsair;
 import net.swordie.ms.client.jobs.adventurer.thief.BladeMaster;
 import net.swordie.ms.client.jobs.resistance.WildHunter;
@@ -29,6 +30,7 @@ import net.swordie.ms.client.character.skills.vmatrix.MatrixSlot;
 import net.swordie.ms.client.soulcollection.SoulCollectionEntry;
 import net.swordie.ms.client.jobs.resistance.WildHunterInfo;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.constants.DamageSkinConstants;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.JobConstants;
@@ -42,6 +44,7 @@ import net.swordie.ms.connection.packet.BeautyAlbumPacket;
 import net.swordie.ms.connection.packet.UserLocal;
 import net.swordie.ms.client.character.familiar.FamiliarPresets;
 import net.swordie.ms.loaders.QuestData;
+import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.FileTime;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.client.character.keys.CustomKeyRecords;
@@ -237,17 +240,10 @@ public class CharEncoder {
             mask[CharacterDataDefaults.TIMED_RANK_FLAG] = 1;
         }
         outPacket.encodeArr(mask);
-
-        outPacket.encodeByte(chr.getCombatOrders());
-        for (int i = 0; i < GameConstants.MAX_PET_AMOUNT; i++) {
-            outPacket.encodeInt(PET_SKILL_READY); // pet skill cool time left (stored as deadlines)
-        }
-        outPacket.encodeByte(0); // client +5923, unknown, GMS sends 0
-        outPacket.encodeByte(0); // int list
-        outPacket.encodeInt(0); // (int, 8 bytes) list
-        outPacket.encodeByte(0); // no (8 bytes) lists
+        encodeV271Prefix(chr, outPacket);
 
         // F0
+        BurningModule.syncDisplay(chr); // a run's burn shows the run's levels from the first stat block
         int statStart = outPacket.getLength();
         chr.getAvatarData().getCharacterStat().encode(outPacket, chr.getAvatarData().getAvatarLook());
         int statEnd = outPacket.getLength();
@@ -335,7 +331,7 @@ public class CharEncoder {
         }
         if (records) {
             encodeMinigameRecordsV271(outPacket);
-            encodeRingsV271(outPacket);
+            encodeRingsV271(chr, outPacket);
             encodeTeleportRockFieldsV271(chr, outPacket);
         }
         if (familiars) {
@@ -425,7 +421,7 @@ public class CharEncoder {
             for (CharacterDataDefaults section : new CharacterDataDefaults[]{CharacterDataDefaults.NESTED_LIST, CharacterDataDefaults.GRADE_LIST, CharacterDataDefaults.SLOT_SETS}) {
                 section.write(outPacket);
             }
-            SolHecateSkins.encodeCharData(chr, outPacket); // F80 (was QUAD_LIST): the owned Sol Hecate skins
+            SolHecateSkins.encodeCharData(chr, outPacket); // F80: the owned Sol Hecate skins
             for (CharacterDataDefaults section : new CharacterDataDefaults[]{CharacterDataDefaults.EQUIP_SLOTS_9,
                     CharacterDataDefaults.SLOT_LIST_90, CharacterDataDefaults.NO_DATE_BLOCK}) {
                 section.write(outPacket);
@@ -436,13 +432,42 @@ public class CharEncoder {
         }
     }
 
+    /** The reads before the first section, whatever the mask: combat orders, pet skill cool times, three lists. */
+    private static void encodeV271Prefix(Char chr, OutPacket outPacket) {
+        outPacket.encodeByte(chr.getCombatOrders());
+        for (int i = 0; i < GameConstants.MAX_PET_AMOUNT; i++) {
+            outPacket.encodeInt(PET_SKILL_READY); // pet skill cool time left (stored as deadlines)
+        }
+        outPacket.encodeByte(0); // client +5923, unknown, GMS sends 0
+        outPacket.encodeByte(0); // int list
+        outPacket.encodeInt(0); // (int, 8 bytes) list
+        outPacket.encodeByte(0); // no (8 bytes) lists
+    }
+
+    /**
+     * A CharacterData with only F80 flagged (Out 495, 272.1 0x145f6b890): the prefix, then the reads the client
+     * makes whatever the mask (0x140829e90): the two access flags, which it stores again, so they stay 1 as at login,
+     * and the (int, Str) list, then the given Sol Hecate skin rows. The client adds or updates each row by skin id.
+     */
+    public static void encodeV271SolHecateSkins(Char chr, OutPacket outPacket, List<SolHecateSkins.Entry> rows) {
+        byte[] mask = new byte[100];
+        mask[CharacterDataDefaults.SOL_HECATE_SKINS.flag()] = 1;
+        outPacket.encodeArr(mask);
+        encodeV271Prefix(chr, outPacket);
+        outPacket.encodeByte(true); // bNxRecordAccessAuth
+        outPacket.encodeByte(true); // NX records access
+        outPacket.encodeInt(0); // (int, Str) list
+        SolHecateSkins.encodeRows(outPacket, rows);
+    }
+
     /**
      * F8: 1 (1 = replace), 2 n {4 id, 4 level, B8 expire, [4 master level]}, 1 hyper stat preset, 3 x (4 n, n x 4 4 4);
      * F73/F71/F74/F72: link skills; F15: 2 n {4 id, 4 seconds left}.
      */
-    private static void encodeSkillsV271(Char chr, OutPacket outPacket) {
+    static void encodeSkillsV271(Char chr, OutPacket outPacket) {
         outPacket.encodeByte(true);
         List<Skill> skills = chr.getSkills().stream().filter(s -> !SkillConstants.isUnionSkill(s.getSkillId()))
+                .filter(s -> !SkillData.isLeftOutOfSkillRecords(s.getSkillId()))
                 .sorted(Comparator.comparingInt(Skill::getSkillId)).collect(Collectors.toList());
         outPacket.encodeShort(skills.size());
         for (Skill skill : skills) {
@@ -534,11 +559,12 @@ public class CharEncoder {
 
     /**
      * F11: couple (B33), friendship (B37) and marriage records, 2 n each (0x140789860, 0x1407898a0, 0x1407898e0).
-     * No ring is ever made here, so the lists go out empty as GMS sends them for a character without rings.
+     * The couple and friendship lists hold the Cash Shop ring pairs (FriendshipRingService); no marriage is ever made
+     * here, so that list goes out empty as GMS sends it for a character who isn't married.
      */
-    static void encodeRingsV271(OutPacket outPacket) {
-        outPacket.encodeShort(0);
-        outPacket.encodeShort(0);
+    static void encodeRingsV271(Char chr, OutPacket outPacket) {
+        FriendshipRingService.encodeCoupleLoginList(chr, outPacket);
+        FriendshipRingService.encodeLoginList(chr, outPacket);
         outPacket.encodeShort(0);
     }
 
@@ -683,6 +709,7 @@ public class CharEncoder {
         outPacket.encodeByte(0); // no (8 bytes) lists
 
         if (mask.isInMask(DBChar.Character)) {
+            BurningModule.syncDisplay(chr);
             chr.getAvatarData().getCharacterStat().encode(outPacket, chr.getAvatarData().getAvatarLook());
             outPacket.encodeByte(chr.getBuddyCapacity());
 
@@ -868,9 +895,7 @@ public class CharEncoder {
         }
 
         if (mask.isInMask(DBChar.CoupleRecord)) {
-            outPacket.encodeShort(0); // couple
-            outPacket.encodeShort(0); // friend
-            outPacket.encodeShort(0); // marriage
+            encodeRingsV271(chr, outPacket);
         }
 
         if (mask.isInMask(DBChar.MapTransfer)) {
@@ -1213,21 +1238,24 @@ public class CharEncoder {
         return FileTime.currentTime();
     }
 
-    public static final int DAMAGE_SKIN_SLOTS = 35;
+    /** The account's Damage Skin Storage slots. */
+    public static int damageSkinSlots(Char chr) {
+        return chr.getAccount() == null ? DamageSkinConstants.START_SLOTS : chr.getAccount().getDamageSkinSlots();
+    }
 
     /** The collection as the client lists it (its requests name a skin by index in this list): no default skin, by id. */
     public static List<DamageSkinSaveData> savedDamageSkins(Char chr) {
         if (chr.getAccount() == null) {
             return List.of();
         }
-        return chr.getAccount().getDamageSkins().stream().filter(skin -> skin.getDamageSkinID() != 0)
+        return chr.getSavedDamageSkins().stream().filter(skin -> skin.getDamageSkinID() != 0)
                 .sorted(java.util.Comparator.comparingInt(DamageSkinSaveData::getDamageSkinID)
                         .thenComparingInt(DamageSkinSaveData::getItemID)).toList();
     }
 
     /** v265 damage skin block: slot count, saved skins, active, premium and the unit skin */
     public static void encodeDamageSkins(Char chr, OutPacket outPacket) {
-        outPacket.encodeInt(DAMAGE_SKIN_SLOTS);
+        outPacket.encodeInt(damageSkinSlots(chr));
         var saved = savedDamageSkins(chr);
         outPacket.encodeInt(saved.size());
         for (var skin : saved) {
@@ -1343,7 +1371,7 @@ public class CharEncoder {
         outPacket.encodeShort(0); // range list, empty
     }
 
-    /** F41: one (account id, -1) row on every GMS login; none without an account */
+    /** F41: one (account id, -1) row at login, as GMS sends it; none without an account */
     static void encodeAccountRows(Char chr, OutPacket outPacket) {
         List<Integer> accountIds = chr.getAccount() == null ? List.of() : List.of(chr.getAccount().getId());
         outPacket.encodeInt(accountIds.size());

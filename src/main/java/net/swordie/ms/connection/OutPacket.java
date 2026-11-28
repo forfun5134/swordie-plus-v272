@@ -20,6 +20,7 @@ public class OutPacket extends Packet {
     private boolean encryptedByShanda = false;
     private short op;
     private ActorNote actorNote;
+    private String headerName;
     private static final Logger log = LogManager.getRootLogger();
 
     /**
@@ -75,6 +76,12 @@ public class OutPacket extends Packet {
      */
     public OutPacket(OutHeader header) {
         this(header.getValue());
+        this.headerName = header.name();
+    }
+
+    /** The OutHeader this packet was made with, for log lines (null when made from a number). */
+    public String getHeaderName() {
+        return headerName;
     }
 
     public OutPacket(ApiOutHeader requestTokenResult) {
@@ -295,7 +302,12 @@ public class OutPacket extends Packet {
      */
     @Override
     public int getLength() {
-        return getData().length;
+        return baosPtr;
+    }
+
+    @Override
+    public int size() {
+        return baosPtr;
     }
 
     public boolean isLoopback() {
@@ -403,14 +415,23 @@ public class OutPacket extends Packet {
 
     public int encodeEncryptedBuffer(byte[] buffer) {
         int randomKey = Util.getRandom(Integer.MAX_VALUE - 1);
-
-        encodeInt(randomKey);
-        encodeInt(buffer.length);
-        encodeEncryptedBuffer(randomKey, buffer);
-
+        encodeSecureBuffer(randomKey, buffer);
         return randomKey;
     }
 
+    /**
+     * Writes the key, the length and the encrypted buffer (the client's secure buffer reader).
+     */
+    public void encodeSecureBuffer(int key, byte[] buffer) {
+        encodeInt(key);
+        encodeInt(buffer.length);
+        encodeEncryptedBuffer(key, buffer);
+    }
+
+    /**
+     * Encrypts the buffer the way the v272 client decrypts it (0x143de80c0): per 4 bytes xor 0xAAAABBBB, minus key >>> 7,
+     * minus 0x369F144D, xor key, after adding offset * key; the bytes left over the same with byte constants.
+     */
     public void encodeEncryptedBuffer(int key, byte[] buffer) {
         int size = buffer.length;
         byte[] resBuf = new byte[buffer.length];
@@ -421,6 +442,7 @@ public class OutPacket extends Packet {
             System.arraycopy(buffer, i, curInt, 0, 4);
 
             int toInt = Util.toInt(curInt);
+            toInt += i * key;
             toInt ^= 0xAAAABBBB;
             toInt -= key >>> 7;
             toInt -= 916395085; // hardcode-ok
@@ -434,6 +456,7 @@ public class OutPacket extends Packet {
 
         for (; i < size; i++) {
             int curByte = buffer[i] & 0xFF;
+            curByte += i * key;
             curByte ^= 0xAB;
             curByte -= key >>> 7;
             curByte -= 55;

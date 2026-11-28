@@ -188,7 +188,7 @@ public class XenonProjectionRobotTest {
 
     @Test
     public void theRobotMatchesGms() {
-        // Quanah Lethe.txt (gms-1117-v272-quanah-lethe) 17:56:49.491 SUMMONED_CREATED 85 bytes, another Xenon's robot
+        // SUMMONED_CREATED 85 bytes, another Xenon's robot
         learn(Xenon.HEXA_BEAM_DANCE, HEXA_SLV);
         attack(Xenon.HEXA_BEAM_DANCE);
         Summon robot = robots().get(0);

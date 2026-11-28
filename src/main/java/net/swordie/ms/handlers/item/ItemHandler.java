@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.ZeroWeaponModule;
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.HyperBlink;
+import net.swordie.ms.client.character.events.ItemBurningEquipment;
 import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.client.character.BeautyMix;
@@ -40,6 +41,7 @@ import net.swordie.ms.constants.*;
 import net.swordie.ms.enums.*;
 import net.swordie.ms.handlers.Handler;
 import net.swordie.ms.handlers.header.InHeader;
+import net.swordie.ms.handlers.user.SkillHandler;
 import net.swordie.ms.life.mob.boss.will.WillModule;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.SkillData;
@@ -64,6 +66,8 @@ public class ItemHandler {
     private static final Logger log = LogManager.getLogger();
     /** 272 0x141944610: the preset request's wear, the one mode that carries a title. */
     private static final int NICK_PRESET_WEAR = 0;
+    /** The client's own refusal (StringPool 10190), for an item this server has no use for. */
+    static final String ITEM_CANNOT_BE_USED = "This item cannot be used.";
 
     @Handler(op = InHeader.USER_PORTAL_SCROLL_USE_REQUEST)
     public static void handleUserPortalScrollUseRequest(Client c, InPacket inPacket) {
@@ -137,6 +141,10 @@ public class ItemHandler {
             chr.dispose();
             return;
         }
+        if (ExpCouponBoxes.use(chr, item)) {
+            return;
+        }
+
         if (itemId == ChallengerPass.EXP_PASS_ITEM
                 || itemId == ChallengerPass.PREMIUM_PASS_ITEM) {
             ChallengerPass.useCashPass(chr, item);
@@ -161,6 +169,17 @@ public class ItemHandler {
             }
             ColoringPrism.UseResult result = ColoringPrism.use(chr, itemId, decorationSlot, targetId, chosen);
             ColoringPrism.sendUseResult(chr, item, result);
+            return;
+        }
+        if (FreestyleCoupon.isCoupon(itemId)) {
+            if (inPacket.getUnreadAmount() < FreestyleCoupon.TARGET_SIZE) {
+                chr.dispose();
+                return;
+            }
+            int invType = inPacket.decodeInt();
+            int slot = inPacket.decodeInt();
+            int targetId = inPacket.decodeInt();
+            FreestyleCoupon.sendUseResult(chr, item, FreestyleCoupon.use(chr, invType, slot, targetId));
             return;
         }
         if (BeautyMix.isMixItem(itemId)) {
@@ -300,7 +319,10 @@ public class ItemHandler {
                         ItemHandlerModule.handleRewardItem(chr, itemInfo, item);
                         return;
                     }
-                    chr.chatMessage(Mob, String.format("Cash item %d is not implemented, notify Sjonnie pls.", itemId));
+                    if (ItemHandlerModule.useStateChangeCashItem(chr, itemInfo, item)) {
+                        return;
+                    }
+                    chr.chatMessage(SystemNotice, ITEM_CANNOT_BE_USED);
                     log.debug(String.format("Cash item %d is not implemented, rest packet: %s.", itemId, inPacket));
                     chr.dispose();
                     return;
@@ -781,6 +803,10 @@ public class ItemHandler {
         if (chr.getItemCoolTimes().refuse(chr, itemID)) {
             return;
         }
+        if (ExpCouponBoxes.use(chr, item)) {
+            return;
+        }
+
         ItemInfo rewardInfo = ItemData.getItemInfoByID(itemID);
         if (itemID == ItemConstants.FAMILIAR_ESSENCE) {
             if(FamiliarPolicy.officialLike(chr)) {
@@ -812,6 +838,10 @@ public class ItemHandler {
             chr.write(UserLocal.userConsumeItemCooltime());
         }
         long hpBefore = chr.getHP();
+        // Timed EXP coupons replace the active coupon buff; using a stack would waste every coupon after the first.
+        if (rewardInfo != null && rewardInfo.getSpecStats().containsKey(SpecStat.expBuff)) {
+            uses = 1;
+        }
         chr.useStatChangeItem(item, true, uses);
         HyperBlink.onItemUsed(chr, itemID);
         chr.write(UserLocal.itemUseUnlock());
@@ -921,7 +951,10 @@ public class ItemHandler {
             chr.dispose();
             return;
         }
-        if (chr.addDamageSkin(itemID)) {
+        if (DamageSkinConstants.isUnitSkinItem(itemID)) {
+            // Unit and Symbol skins stay in the inventory and replace the unit skin, they never join the collection
+            SkillHandler.activateUnitDamageSkin(chr, itemID);
+        } else if (chr.addDamageSkin(itemID)) {
             var itemName = StringData.getItemStringById(itemID);
             chr.chatMessage(String.format("the %s has been added to your account's damage skin collection.", itemName != null ? itemName : "Unknown Damage Skin"));
         }
@@ -938,19 +971,41 @@ public class ItemHandler {
         }
         boolean locked = CharacterMutation.lockMutable(chr);
         try {
-            Item item = chr.getConsumeInventory().getItemByItemID(itemId);
-            if (item == null || item.getQuantity() < quantity
-                    || item.getDateExpire() != null && item.getDateExpire().isExpired()) {
+            // the medals can sit in several stacks (each expiry date is its own stack): the count is over all of them
+            List<Item> stacks = honorItemStacks(chr, itemId);
+            if (stacks.stream().mapToInt(Item::getQuantity).sum() < quantity) {
                 return;
             }
             int honorExp = (int) Math.min(Integer.MAX_VALUE, (long) info.getIncHonorExp() * quantity);
             chr.addHonorExp(honorExp);
-            chr.consumeItem(item, quantity, false);
+            int left = quantity;
+            for (Item stack : stacks) {
+                int taken = Math.min(left, stack.getQuantity());
+                chr.consumeItem(stack, taken, false);
+                left -= taken;
+                if (left <= 0) {
+                    break;
+                }
+            }
             HyperBlink.onItemUsed(chr, itemId);
             chr.write(WvsContext.honorItemUseResult(honorExp));
         } finally {
             CharacterMutation.unlock(locked);
         }
+    }
+
+    /** The unexpired stacks of this item in the Use inventory, the soonest to expire first. */
+    static List<Item> honorItemStacks(Char chr, int itemId) {
+        List<Item> stacks = new ArrayList<>();
+        for (Item item : chr.getConsumeInventory().getItems()) {
+            if (item.getItemId() == itemId && item.getQuantity() > 0
+                    && (item.getDateExpire() == null || !item.getDateExpire().isExpired())) {
+                stacks.add(item);
+            }
+        }
+        stacks.sort(Comparator.comparingLong(i -> i.getDateExpire() == null ? Long.MAX_VALUE
+                : i.getDateExpire().getLongValue()));
+        return stacks;
     }
 
     @Handler(op = InHeader.USER_SCRIPT_ITEM_USE_REQUEST)
@@ -981,6 +1036,10 @@ public class ItemHandler {
             chr.dispose();
             return;
         }
+        if (ExpCouponBoxes.use(chr, item)) {
+            return;
+        }
+
         if (BossMileage.appliesTo(chr)
                 && RewardPointPouches.distribution(itemID) != null) {
             BossMileage.openPouch(chr, item);
@@ -1023,7 +1082,7 @@ public class ItemHandler {
         // Damage Skin Check
         if (DamageSkinConstants.isHandledDamageSkinItemId(itemID)) {
             var success = chr.addDamageSkin(itemID);
-            if (success) {
+            if (success && DamageSkinConstants.getDamageSkinIdByItemId(itemID) != 0) {
                 var itemName = StringData.getItemStringById(itemID);
                 chr.chatMessage(String.format("the %s has been added to your account's damage skin collection.", itemName != null ? itemName : "Unknown Damage Skin"));
             }
@@ -1573,7 +1632,7 @@ public class ItemHandler {
             return;
         }
         ItemInfo enchanterInfo = ItemData.getItemInfoByID(item.getItemId());
-        if (enchanterInfo == null) {
+        if (enchanterInfo == null || !ItemBurningEquipment.allowSetEffect(chr, equip)) {
             chr.dispose();
             return;
         }
@@ -1631,11 +1690,7 @@ public class ItemHandler {
             }
             if (equip.getSoulOptionId() > 0) {
                 var soulSkillID = SoulCollectionConstants.getSoulSkillFromSoulID(equip.getSoulOptionId());
-                var soulType = SoulCollectionConstants.getBossSoulTypeBySoulId(equip.getSoulOptionId());
-                var soulSkillLv = 1;
-                if (soulType != null) {
-                    soulSkillLv = SoulCollectionModule.getSoulSkillLevelBySoulType(chr, soulType);
-                }
+                var soulSkillLv = SoulCollectionModule.getSoulSkillLevel(chr, equip.getSoulOptionId());
                 chr.addSkill(soulSkillID, soulSkillLv, 2);
             }
         }
@@ -1837,6 +1892,28 @@ public class ItemHandler {
             return;
         }
 
+        // StoreMS: ring boxes (Life / Jade / Shiny / Tower Boost Ring Box) are used through this request too; their
+        // rewards are in item-box-rewards.tsv: open them straight away (no spinning UI)
+        var rewardBox = ItemConstants.isLotteryItem(itemId) ? null : ItemBoxRewards.get(itemId);
+        if (rewardBox != null) {
+            if (unk1 == 0 && rewardBox.isChoice()) {
+                chr.getScriptManager().startScript(itemId, "box_selector", ScriptType.Item);
+                return;
+            }
+            if (unk1 == 0) {
+                var rewards = ItemBoxRewards.rewardsFor(chr, rewardBox);
+                if (rewardBox.isRandom() && !rewards.isEmpty()) {
+                    rewards = List.of(ItemBoxRewards.pick(rewards));
+                }
+                String why = ItemBoxRewards.open(chr, item, rewards);
+                if (why != null) {
+                    chr.chatMessage(why);
+                }
+            }
+            chr.dispose();
+            return;
+        }
+
         ItemHandlerModule.handleUserLotteryItemUseRequest(chr, item, unk1, unk2, quantity);
         chr.dispose();
     }
@@ -1852,7 +1929,7 @@ public class ItemHandler {
         for (int i = 0; i < n && inPacket.getUnreadAmount() >= 8; i++) {
             int invType = inPacket.decodeInt();
             int slot = inPacket.decodeInt();
-            var inv = chr.getInventoryByType(net.swordie.ms.enums.InvType.getInvTypeByVal(invType));
+            var inv = chr.getInventoryByType(InvType.getInvTypeByVal(invType));
             Item item = inv == null ? null : inv.getItemBySlot(slot);
             if (item != null && !souls.contains(item)) {
                 souls.add(item);

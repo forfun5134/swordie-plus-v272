@@ -182,14 +182,17 @@ public final class SkillBuffs {
         giveIndieBuff(chr, skillId, slv);
     }
 
-    /** Gives the skill's indie stats (plus extra damage % from damR when asked) for time + extraTime seconds. */
+    /**
+     * Gives the skill's indie stats (plus extra damage % from damR when asked) for time, stretched by buff duration,
+     * then extraTime more seconds: a Persist hyper's time is not stretched on GMS.
+     */
     public static void giveIndieBuff(Char chr, int skillId, int slv, boolean damRAsIndie, int extraTime, int extraPmdr) {
         SkillInfo si = SkillData.getSkillInfoById(skillId);
         if (si == null || slv <= 0) {
             return;
         }
-        int duration = si.getValue(time, slv) + extraTime;
-        if (duration <= 0) {
+        int duration = si.getValue(time, slv);
+        if (duration + extraTime <= 0) {
             return;
         }
         Set<Char> targets = new LinkedHashSet<>();
@@ -198,7 +201,7 @@ public final class SkillBuffs {
             targets.addAll(chr.getParty().getPartyMembersInSameField(chr));
         }
         for (Char target : targets) {
-            putIndieStats(target.getTemporaryStatManager(), si, skillId, slv, damRAsIndie, duration, extraPmdr);
+            putIndieStats(target.getTemporaryStatManager(), si, skillId, slv, damRAsIndie, duration, extraTime, extraPmdr);
         }
     }
 
@@ -212,24 +215,44 @@ public final class SkillBuffs {
         if (si == null || slv <= 0 || si.getValue(time, slv) <= 0) {
             return;
         }
-        putIndieStats(tsm, si, skillId, slv, false, si.getValue(time, slv), 0);
+        putIndieStats(tsm, si, skillId, slv, false, si.getValue(time, slv), 0, 0);
+    }
+
+    /** An option of the skill for its time in seconds, stretched by buff duration, plus extraTime unstretched seconds. */
+    public static Option buffOption(TemporaryStatManager tsm, int value, int skillId, int duration, int extraTime) {
+        Option o = new Option(value, skillId, duration);
+        if (extraTime != 0) {
+            o.tOption = tsm.stretchedMillis(skillId, duration) + extraTime * 1000;
+            o.setInMillis(true);
+            o.stretchedTime = o.tOption;
+        }
+        return o;
     }
 
     private static void putIndieStats(TemporaryStatManager tsm, SkillInfo si, int skillId, int slv, boolean damRAsIndie,
-                                      int duration, int extraPmdr) {
+                                      int duration, int extraTime, int extraPmdr) {
         for (var e : INDIE.entrySet()) {
             int value = si.getValue(e.getKey(), slv);
             if (e.getKey() == indiePMdR) {
                 value += extraPmdr;
             }
             if (value != 0) {
-                tsm.putCharacterStatValue(e.getValue(), new Option(value, skillId, duration));
+                tsm.putCharacterStatValue(e.getValue(), buffOption(tsm, value, skillId, duration, extraTime));
             }
         }
         if (damRAsIndie && si.getValue(damR, slv) != 0) {
-            tsm.putCharacterStatValue(IndieDamR, new Option(si.getValue(damR, slv), skillId, duration));
+            tsm.putCharacterStatValue(IndieDamR, buffOption(tsm, si.getValue(damR, slv), skillId, duration, extraTime));
         }
         tsm.sendSetStatPacket();
+    }
+
+    /**
+     * Whether a summon's skill gets the buff icon: showSummonedBuffIcon, or Hero's Burning Soul Blade (both forms), which
+     * GMS gives an icon although its data has no flag.
+     */
+    static boolean showsSummonBuffIcon(SkillInfo si, int skillId) {
+        return si != null && ((si.getKeyFlags() & FuncKeyRules.SUMMON_BUFF_ICON) != 0
+                || skillId == Hero.BURNING_SOUL_BLADE || skillId == Hero.BURNING_SOUL_BLADE_STATIONARY);
     }
 
     /**
@@ -239,7 +262,7 @@ public final class SkillBuffs {
     public static void giveSummonBuffIcon(Char chr, int skillId, int slv) {
         SkillInfo si = SkillData.getSkillInfoById(skillId);
         Summon summon = si == null || chr.getField() == null ? null : chr.getField().getSummonByChrAndSkillId(chr, skillId);
-        if (summon == null || (si.getKeyFlags() & FuncKeyRules.SUMMON_BUFF_ICON) == 0) {
+        if (summon == null || !showsSummonBuffIcon(si, skillId)) {
             return;
         }
         TemporaryStatManager tsm = chr.getTemporaryStatManager();

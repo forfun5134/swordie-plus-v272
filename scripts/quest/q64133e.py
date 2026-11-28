@@ -4,4 +4,4 @@ sm.setParam(57)
 sm.setColor(1)
 sm.sendNext("#b(I've gathered enough. I should get back.) ")
 sm.completeQuestNoCheck(parentID)
-sm.warp(867202313)
+# the Abrup Basin map 867202313 is not in the v272 data, so there is no map to go on to

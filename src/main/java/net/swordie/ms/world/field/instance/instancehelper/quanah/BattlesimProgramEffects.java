@@ -11,7 +11,7 @@ import java.util.Map;
 
 /**
  * What the Battlesim's Programs do, from Skill.wz 800132 (values by the Program's level) and the descriptions in Etc.wz
- * GL_QuanahDungeon.img code. Only Broken Heart's damage taken is in a GMS log; the rest follows the data.
+ * GL_QuanahDungeon.img code. Only Broken Heart's damage taken is in GMS; the rest follows the data.
  */
 public final class BattlesimProgramEffects {
 

@@ -23,7 +23,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * When Final Form ends with the swords out, GMS resets the form's stats and the Final Form swords in one packet,
- * then sends the normal swords back (Kaiser Skills.txt 14:22:31.652).
+ * then sends the normal swords back.
  */
 public class KaiserFinalFormEndTest {
 

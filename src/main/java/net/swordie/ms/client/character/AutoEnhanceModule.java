@@ -4,7 +4,9 @@ import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.world.HeroicRules.Enhancement;
 
 import net.swordie.ms.client.character.items.Equip;
+import net.swordie.ms.enums.ScrollStat;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.items.ItemRestrictions;
 import net.swordie.ms.client.character.items.ScrollUpgradeInfo;
 import net.swordie.ms.enums.SpellTraceScrollType;
 import net.swordie.ms.constants.GameConstants;
@@ -167,7 +169,8 @@ public class AutoEnhanceModule {
     }
 
     private static Plan plan(Char chr, Equip equip, Mode mode, boolean fullStars, int starMode, boolean safeguard) {
-        if (equip.getInfo() == null || equip.hasSpecialAttribute(EquipSpecialAttribute.Vestige)) {
+        if (equip.getInfo() == null || equip.hasSpecialAttribute(EquipSpecialAttribute.Vestige)
+                || ItemRestrictions.refuses(equip, ItemRestrictions.Operation.ENHANCE)) {
             return null;
         }
         FeatureValues settings = ServerFeatures.forCharacter(chr);
@@ -719,7 +722,8 @@ public class AutoEnhanceModule {
         items.sort(Comparator.comparingInt(Item::getBagIndex));
         for (Item item : items) {
             if (item instanceof Equip equip && !equip.isCash() && !isZeroSecondWeapon(chr, equip)
-                    && ItemConstants.canEquipHavePotential(equip) && equip.getOption(0, bonus) == 0) {
+                    && ItemConstants.canEquipHavePotential(equip) && equip.getOption(0, bonus) == 0
+                    && !ItemRestrictions.refuses(equip, ItemRestrictions.Operation.ENHANCE)) {
                 list.add(equip);
             }
         }
@@ -752,11 +756,12 @@ public class AutoEnhanceModule {
         return getMesoFlameItemId(chr) != 0 ? ItemUpgradeHandler.mesoFlameCost(chr) : ETERNAL_FLAME_MESOS;
     }
 
-    /** Whether the better flame rolls the higher tiers (the meso flame follows its flame's createType, as by hand). */
-    private static boolean betterFlameRollsHigh(Char chr) {
+    /** The createType the better flame rolls like (the meso flame follows its flame's createType, as by hand). */
+    private static int betterFlameType(Char chr) {
         int id = getMesoFlameItemId(chr);
         var info = id == 0 ? null : net.swordie.ms.loaders.ItemData.getItemInfoByID(id);
-        return info == null || info.getScrollStats().getOrDefault(net.swordie.ms.enums.ScrollStat.createType, 6) >= 7;
+        return info == null ? Equip.FLAME_TYPE_ETERNAL
+                : info.getScrollStats().getOrDefault(ScrollStat.createType, Equip.FLAME_TYPE_POWERFUL);
     }
 
     /** @return the flame's bonus stats on one short line ("none" without any) */
@@ -814,11 +819,11 @@ public class AutoEnhanceModule {
         long cost = optimizeMesos(chr, getFlameMesos(chr, true) * count);
         FeatureValues settings = ServerFeatures.forCharacter(chr);
         chr.deductMoney(cost, ProgressionLog.Sink.OTHER);
-        boolean high = betterFlameRollsHigh(chr);
+        int flameType = betterFlameType(chr);
         List<Equip> results = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             Equip copy = equip.deepCopy();
-            copy.randomizeFlameStats(high, settings);
+            copy.randomizeFlameStats(flameType, settings);
             results.add(copy);
         }
         return results;
@@ -840,7 +845,8 @@ public class AutoEnhanceModule {
     }
 
     public static boolean canFlame(Equip equip) {
-        return equip != null && ItemConstants.canEquipHaveFlame(equip);
+        return equip != null && ItemConstants.canEquipHaveFlame(equip)
+                && !ItemRestrictions.refuses(equip, ItemRestrictions.Operation.FLAME);
     }
 
     /** Rerolls the item's bonus stats (flames) as a Rebirth Flame does; never fails. */
@@ -854,7 +860,7 @@ public class AutoEnhanceModule {
         }
         FeatureValues settings = ServerFeatures.forCharacter(chr);
         chr.deductMoney(cost, ProgressionLog.Sink.OTHER);
-        equip.randomizeFlameStats(eternal && betterFlameRollsHigh(chr), settings);
+        equip.randomizeFlameStats(eternal ? betterFlameType(chr) : Equip.FLAME_TYPE_POWERFUL, settings);
         equip.updateToChar(chr);
         Equip other = ZeroWeaponModule.getOtherWeapon(chr, equip);
         if (other != null) {
@@ -875,7 +881,8 @@ public class AutoEnhanceModule {
             return "Bonus Potential is unavailable in Heroic worlds.";
         }
         String what = bonus ? "bonus potential" : "potential";
-        if (equip == null || !ItemConstants.canEquipHavePotential(equip)) {
+        if (equip == null || !ItemConstants.canEquipHavePotential(equip)
+                || ItemRestrictions.refuses(equip, ItemRestrictions.Operation.ENHANCE)) {
             return "That item can't have a " + what + ".";
         }
         if (equip.getOption(0, bonus) != 0) {

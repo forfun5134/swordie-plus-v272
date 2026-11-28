@@ -51,6 +51,8 @@ public class UserLocal {
     // unknown fields GMS fills with a fixed value
     private static final int POPUP_SAY_TAIL_INT = 300;
     private static final int NO_VALUE = -1;
+    // GMS's stack tick answer: 0 on the first tick, later 0 or a few below 0 (-3..-31); meaning unknown
+    private static final int STACK_TICK_UNKNOWN = 0;
     private static final int NO_ENTRIES = 0;
     private static final int MOBS_PER_RAND_AREA_ATTACK = 1;
     private static final short B2_BODY_TAIL_SHORT = 10;
@@ -225,6 +227,24 @@ public class UserLocal {
         outPacket.encodeInt(skillId);
         outPacket.encodeByte(true); // unknown flag
         outPacket.encodeInt(NO_VALUE); // unknown, GMS sends -1
+        return outPacket;
+    }
+
+    /** GMS's answer to a stack tick that leaves the stack open (Illium's crystal below full charge). */
+    public static OutPacket stackOverTimeSkillTickResult(int skillId) {
+        return stackOverTimeSkillTickResult(skillId, STACK_TICK_UNKNOWN);
+    }
+
+    /** The same, with the ms the client moves its next tick by (StackTickClock). */
+    public static OutPacket stackOverTimeSkillTickResult(int skillId, int correctionMs) {
+        int[] skills = {skillId};
+        OutPacket outPacket = new OutPacket(OutHeader.STACK_OVER_TIME_SKILL_TICK_RESULT);
+        outPacket.encodeByte(false);
+        outPacket.encodeByte(true);
+        outPacket.encodeInt(skills.length);
+        outPacket.encodeInt(skillId);
+        outPacket.encodeInt(correctionMs);
+        outPacket.encodeInt(NO_VALUE);
         return outPacket;
     }
 
@@ -458,7 +478,7 @@ public class UserLocal {
     public static OutPacket userBonusAttackRequest(int skillId, List<Integer> mobObjIdList, int hits, int lightningStrikes,
                                                    Rect rect, boolean left, int delayMs) {
         return userBonusAttackRequest(skillId, mobObjIdList, hits, lightningStrikes, rect, left, delayMs,
-                mobObjIdList.size() <= 0, 0);
+                mobObjIdList.size() <= 0, 0, false);
     }
 
     /** A bonus attack at the target mob that the client still plays from the character (Wild Hunter's assist). */
@@ -467,17 +487,22 @@ public class UserLocal {
     }
 
     public static OutPacket userBonusAttackRequestOnChar(int skillId, List<Integer> mobObjIdList, int delayMs) {
-        return userBonusAttackRequest(skillId, mobObjIdList, 0, 0, null, true, delayMs, true, 0);
+        return userBonusAttackRequest(skillId, mobObjIdList, 0, 0, null, true, delayMs, true, 0, false);
+    }
+
+    /** Offensive Defense's Light Shockwave on the marked monsters; lightWave adds Soul Majesty's Light Wave. */
+    public static OutPacket offensiveDefenseShockwave(int skillId, List<Integer> mobObjIdList, boolean lightWave) {
+        return userBonusAttackRequest(skillId, mobObjIdList, 0, 0, null, true, 0, mobObjIdList.size() <= 0, 0, lightWave);
     }
 
     /** A bonus attack that carries the skill of the attack that set it off (GMS: Ren's Thousand Blossom Flurry EX). */
     public static OutPacket userBonusAttackRequestFrom(int skillId, List<Integer> mobObjIdList, int triggerSkillId) {
-        return userBonusAttackRequest(skillId, mobObjIdList, 0, 0, null, true, 0, mobObjIdList.size() <= 0, triggerSkillId);
+        return userBonusAttackRequest(skillId, mobObjIdList, 0, 0, null, true, 0, mobObjIdList.size() <= 0, triggerSkillId, false);
     }
 
     private static OutPacket userBonusAttackRequest(int skillId, List<Integer> mobObjIdList, int hits, int lightningStrikes,
                                                     Rect rect, boolean left, int delayMs, boolean placeOnChrPosition,
-                                                    int triggerSkillId) {
+                                                    int triggerSkillId, boolean lightWave) {
         OutPacket outPacket = new OutPacket(OutHeader.USER_BONUS_ATTACK_REQUEST);
 
         outPacket.encodeInt(skillId);
@@ -514,8 +539,8 @@ public class UserLocal {
         } else if (skillId == IceLightning.CRYO_SHOCK) { // Cryo Shock
             outPacket.encodeInt(0); // unknown, sent as 0
         }
-        if (skillId == Mihile.OFFENSIVE_DEFENSE_WAVE || skillId == Mihile.HEXA_OFFENSIVE_DEFENSE_WAVE) { // Offensive Defense Wave family (client family check)
-            outPacket.encodeByte(false); // unknown flag
+        if (skillId == Mihile.OFFENSIVE_DEFENSE_WAVE || skillId == Mihile.HEXA_OFFENSIVE_DEFENSE_WAVE) {
+            outPacket.encodeByte(lightWave); // 272 0x145b5d880: set, the client follows the shockwave with Soul Majesty's Light Wave
         }
 
         return outPacket;
@@ -955,6 +980,14 @@ public class UserLocal {
         return outPacket;
     }
 
+    public static OutPacket bossIntroSkipButton(BossIntroSkipStage stage) {
+        OutPacket outPacket = new OutPacket(OutHeader.BOSS_INTRO_SKIP_BUTTON);
+
+        outPacket.encodeInt(stage.getVal());
+
+        return outPacket;
+    }
+
     /** Moves the user to the named portal of the map (GMS: Will's moonlight between his two dimensions). */
     public static OutPacket teleportToPortal(String portalName) {
         OutPacket outPacket = new OutPacket(OutHeader.TELEPORT_TO_PORTAL);
@@ -1265,6 +1298,16 @@ public class UserLocal {
 
         outPacket.encodeInt(success ? HYPER_ROCK_BOUGHT : HYPER_ROCK_FAILED);
         outPacket.encodeInt(minutes);
+
+        return outPacket;
+    }
+
+    /** Two screen notices; an empty one is not shown. */
+    public static OutPacket screenNoticePair(String first, String second) {
+        OutPacket outPacket = new OutPacket(OutHeader.SCREEN_NOTICE_PAIR);
+
+        outPacket.encodeString(first);
+        outPacket.encodeString(second);
 
         return outPacket;
     }
@@ -1787,5 +1830,14 @@ public class UserLocal {
         out.encodeString("");
         out.encodeInt(levelCap);
         return out;
+    }
+
+    /** ILLUMINANT_CLUSTER_RESULT (272 0x1438e3de0): 4 result (0 launch, -9999 cooldown), 4 char id, S object name. */
+    public static OutPacket illuminantClusterResult(int result, int charId, String objectName) {
+        OutPacket outPacket = new OutPacket(OutHeader.ILLUMINANT_CLUSTER_RESULT);
+        outPacket.encodeInt(result);
+        outPacket.encodeInt(charId);
+        outPacket.encodeString(objectName);
+        return outPacket;
     }
 }

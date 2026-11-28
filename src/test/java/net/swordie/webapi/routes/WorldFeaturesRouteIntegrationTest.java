@@ -138,7 +138,8 @@ public class WorldFeaturesRouteIntegrationTest {
     @Test
     public void capabilitiesAndWorldChoices() throws Exception {
         assertEquals(Map.of("worldSettings", true, "sharedSettingsSave", true, "settingsVersion", 2,
-                "worldManagement", true), settings().capabilities(session.admin));
+                "worldManagement", true, "eventRuns", EventRunsRoute.VERSION, "eventSettings", EventRunSettingsRoute.VERSION,
+                "winterCountdown", WinterCountdownRoute.VERSION, "eventRunPresets", 1, "eventRunRewards", 1, "winterCountdownRewards", 1), settings().capabilities(session.admin));
         List<Map<String, Object>> expected = List.of(
                 choice(BERA, "Bera", "interactive", true, true),
                 choice(AURORA, "Aurora", "interactive", false, false),
@@ -626,7 +627,9 @@ public class WorldFeaturesRouteIntegrationTest {
     public void aTestServerSharingTheLiveDatabaseNeverSaves() throws Exception {
         testServer = true;
         assertEquals("same keys, nothing to save with", Map.of("worldSettings", false, "sharedSettingsSave", false,
-                "settingsVersion", 2, "worldManagement", false), settings().capabilities(session.admin));
+                "settingsVersion", 2, "worldManagement", false, "eventRuns", EventRunsRoute.VERSION, "eventSettings",
+                EventRunSettingsRoute.VERSION, "winterCountdown", WinterCountdownRoute.VERSION, "eventRunPresets", 1, "eventRunRewards", 1, "winterCountdownRewards", 1),
+                settings().capabilities(session.admin));
         Profile before = service.state(BERA).profile();
         List<List<Object>> rows = settingsRows(db);
         List<ThrowingRunnable> writes = List.of(
@@ -674,6 +677,20 @@ public class WorldFeaturesRouteIntegrationTest {
         assertEquals(minutes, row(saved, AUTOSAVE_MINUTES).get("saved"));
         assertEquals(1, db.scalar("SELECT COUNT(*) FROM " + ServerFeatures.TABLE + " WHERE name = '"
                 + AUTOSAVE_MINUTES.getKey() + "' AND value = '" + minutes + "'"));
+    }
+
+    @Test
+    public void officialLikeFamiliarsHideTheSummonGaugeOnAHeroicWorld() throws Exception {
+        String kronos = String.valueOf(KRONOS);
+        assertEquals(true, row(features().features("world", kronos, session.admin), FAMILIAR_SUMMON_GAUGE)
+                .get("applicable"));
+
+        features().save(worldSave(service.state(KRONOS).profile().revision(),
+                Map.of(HEROIC_FAMILIAR_OFFICIAL_LIKE, true)), "world", kronos, session.admin);
+
+        Map<String, Object> after = features().features("world", kronos, session.admin);
+        assertEquals(false, row(after, FAMILIAR_SUMMON_GAUGE).get("applicable"));
+        assertEquals(true, row(after, HEROIC_FAMILIAR_OFFICIAL_LIKE).get("applicable"));
     }
 
     @Test

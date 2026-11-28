@@ -85,7 +85,7 @@ public class WorldRulesTest {
         assertNull(WorldNames.label(WorldId.Scania.getVal()));
     }
 
-    /** GMS v272 WORLD_INFORMATION names (2226 Login 22:26:51.691): 40 Quanah, 48 Burning, 52 Challenger. */
+    /** GMS v272 WORLD_INFORMATION names: 40 Quanah, 48 Burning, 52 Challenger. */
     @Test
     public void newWorldsGetTheNamesGmsSends() {
         assertEquals("Quanah", WorldNames.serverName(WorldId.Quanah.getVal()));

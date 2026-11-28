@@ -28,6 +28,9 @@ import java.util.List;
 public class Android extends Life implements Encodable {
 
     private static final int ANDROID_ITEM_SIZE = 7;
+    private static final String DEFAULT_NAME = "Android";
+    /** hair and face are saved as full item ids (hairs from 30000, faces from 20000); older saves held 0-999 */
+    private static final int FIRST_FULL_ID = 10000;
     /**
      * Quest record that remembers each android's look per character (key = android item id, value = skin_hair_face),
      * so the look stays the same between logins and can be changed by the Android Beautician.
@@ -121,23 +124,14 @@ public class Android extends Life implements Encodable {
             return false;
         }
         Quest quest = ownerChar.getQuestManager().getQuestById(ANDROID_LOOK_QR);
-        String value = quest == null ? null : quest.getProperty(getLookKey());
-        if (value == null) {
+        int[] look = parseLook(quest == null ? null : quest.getProperty(getLookKey()));
+        if (look == null) {
             return false;
         }
-        String[] parts = value.split("_");
-        if (parts.length != 3) {
-            return false;
-        }
-        try {
-            this.skin = Short.parseShort(parts[0]);
-            this.hair = Integer.parseInt(parts[1]);
-            this.face = Integer.parseInt(parts[2]);
-        } catch (NumberFormatException e) {
-            return false;
-        }
-        // looks saved before hair/face were full ids (0-999) aren't valid any more
-        return this.hair >= 10000 && this.face >= 10000;
+        this.skin = (short) look[0];
+        this.hair = look[1];
+        this.face = look[2];
+        return true;
     }
 
     /**
@@ -217,13 +211,49 @@ public class Android extends Life implements Encodable {
         outPacket.encodeInt(0); // v265 (reference tree)
     }
 
+    /**
+     * The android info an android item carries (272 0x1407d9e70): the look saved for it on its owner once it was first
+     * equipped, which makes the client show its iconD face instead of the box, like GMS; the default before that.
+     */
+    public static void encodeItemAndroidInfo(OutPacket outPacket, Char owner, int androidItemId) {
+        Quest record = owner == null || owner.getQuestManager() == null ? null
+                : owner.getQuestManager().getQuestById(ANDROID_LOOK_QR);
+        int[] look = parseLook(record == null ? null : record.getProperty(String.valueOf(androidItemId)));
+        if (look == null) {
+            encodeDefaultAndroidInfo(outPacket);
+            return;
+        }
+        String name = record.getProperty("n" + androidItemId);
+        encodeItemAndroidInfo(outPacket, (short) look[0], look[1], look[2],
+                name == null || name.isEmpty() ? DEFAULT_NAME : name);
+    }
+
+    /** skin, hair and face of a saved look ("skin_hair_face"), or null when there's none or it's from before hair and face were full ids */
+    private static int[] parseLook(String value) {
+        String[] parts = value == null ? new String[0] : value.split("_");
+        if (parts.length != 3) {
+            return null;
+        }
+        try {
+            int[] look = {Short.parseShort(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2])};
+            return look[1] >= FIRST_FULL_ID && look[2] >= FIRST_FULL_ID ? look : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     public static void encodeDefaultAndroidInfo(OutPacket outPacket) {
-        outPacket.encodeShort(0);
+        encodeItemAndroidInfo(outPacket, (short) 0, 0, 0, DEFAULT_NAME);
+    }
+
+    /** An android item's info: its look and name, then what every android item sends. */
+    private static void encodeItemAndroidInfo(OutPacket outPacket, short skin, int hair, int face, String name) {
+        outPacket.encodeShort(skin);
+        outPacket.encodeInt(hair);
+        outPacket.encodeInt(face);
+        outPacket.encodeString(name);
         outPacket.encodeInt(0);
-        outPacket.encodeInt(0);
-        outPacket.encodeString("Android");
-        outPacket.encodeInt(0);
-        outPacket.encodeFT(FileTime.MAX_TIME());
+        outPacket.encodeFT(FileTime.MIN_TIME()); // GMS 272 sends this in every android item
         outPacket.encodeInt(0); // v265 (reference tree)
     }
 

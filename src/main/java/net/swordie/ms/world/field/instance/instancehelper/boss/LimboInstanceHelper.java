@@ -34,20 +34,26 @@ import java.util.concurrent.ConcurrentHashMap;
  *     <li>Phase 3: Limbo Enlightened by Dark Truth and by Light Truth take turns (one HP).</li>
  * </ul>
  * Erosion is kept per player: a death adds 150, falling into a pit portal 50, an erosion area 10 then 3 a second,
- * and at each turn the risk left (1000 at the turn's start, 100 less per Spirit Purification) adds risk / 10;
+ * a pattern hit its PatternSystem SkillData incFailGauge (Normal / Hard values, e.g. the legs 10 / 15), and at each
+ * turn the risk left (1000 at the turn's start, 100 less per Spirit Purification) adds risk / 10;
  * 1000 takes the player out. Spirit Purification energy fills by 15 every second tick and by 20 once the player has
  * gone a while unhit, a hit takes 70 off, and a full gauge lets the Interact key purify, which brings back the broken
  * Phase 1 platform nearest the player. Specter B's platform patterns break one platform, or two two apart. Not run:
- * the pattern hits' own erosion, Phase 2's rising risk, the Soul Blossoms, the Shadow of the Source and the polluted
- * areas.
+ * Phase 2's rising risk, the Soul Blossoms, the Shadow of the Source and the polluted areas.
  */
 public class LimboInstanceHelper extends StagedBossHelper {
 
+    /** Limbo's PatternSystem categories: Specter A 1010 to Limbo's last special pattern 1035. */
+    private static final int PATTERN_CATEGORY_FIRST = 1010;
+    private static final int PATTERN_CATEGORY_LAST = 1035;
+    private static final int KEY_PER_CATEGORY = 100_000;
+    /** SkillData key of the erosion a pattern hit adds. */
+    private static final String HIT_EROSION_KEY = "incFailGauge";
     private static final int PIT_EROSION = 50;
     /** Specter D's pit portal fires again while the player is still inside it; repeats this close count once. */
     private static final long PIT_REPEAT_MS = 3000;
     /**
-     * Phase 1's area pit counts again only after this long (inferred: GMS gave Erosion to falls 630 ms apart, so a
+     * Phase 1's area pit counts again only after this long (inferred: GMS gives Erosion to falls 630 ms apart, so a
      * repeat sooner than that is the same fall).
      */
     private static final long AREA_PIT_REPEAT_MS = 500;
@@ -85,6 +91,8 @@ public class LimboInstanceHelper extends StagedBossHelper {
     private static final String EROSION_WORSENED = "The erosion worsened because you didn't use enough cleansing energy.";
     private static final String FIRST_FORM_TURN = "A powerful soul created an erosive area.";
     private static final String SECOND_FORM_TURN = "The platform will occasionally sink due to the source.";
+    /** PatternSystem.img bossData/limbo/common/weatherMsg/0: the notice GMS shows with TURN_SOON in phase 1. */
+    static final String TURN_SOON_SHOUT = "Squirm all you want, but there is no escape!";
     private static final String FIRST_FORM_SHOUT = "Despair bears down upon you!";
     private static final String SECOND_FORM_SHOUT = "Ha ha ha! You've nowhere to run!";
     private static final String SOUL_AREA_TOUCHED = "Touching areas of overwhelming souls will cause the erosion to worsen.";
@@ -346,6 +354,42 @@ public class LimboInstanceHelper extends StagedBossHelper {
         }
     }
 
+    /**
+     * The client's report of a pattern attack hitting this player (its global pattern key): as on GMS, the pattern's
+     * SkillData incFailGauge is added to the player's Erosion; a pattern without one adds nothing.
+     */
+    public void onPatternAttackHit(Char chr, int patternKey) {
+        int category = patternKey / KEY_PER_CATEGORY;
+        if (chr.getField() != getField() || category < PATTERN_CATEGORY_FIRST || category > PATTERN_CATEGORY_LAST) {
+            return;
+        }
+        PatternHotfixHandler.PatternInfo pattern = PatternHotfixHandler.pattern(patternKey);
+        int erosion = pattern == null ? 0 : pattern.skill(HIT_EROSION_KEY);
+        if (erosion > 0) {
+            changePlayerGauge(chr, erosion, "hit");
+        }
+    }
+
+    /**
+     * A pattern's SkillData/message, shown as on GMS before the run starts: the chat line, then the weather notice
+     * (Specter A's Abyss Watcher, Limbo's platform interference, Specter C's chain explosion, ...).
+     */
+    @Override
+    public void onPatternStarting(Mob mob, PatternHotfixHandler.PatternInfo pattern) {
+        super.onPatternStarting(mob, pattern);
+        int category = pattern.id() / KEY_PER_CATEGORY;
+        PatternHotfixHandler.GaugeMessage message = pattern.message();
+        if (message == null || category < PATTERN_CATEGORY_FIRST || category > PATTERN_CATEGORY_LAST) {
+            return;
+        }
+        if (message.system() != null) {
+            broadcastFight(WvsContext.message(MessagePacket.systemMessage(message.system())));
+        }
+        if (message.weather() != null) {
+            broadcastFight(WvsContext.weatherEffectNotice(message.type(), message.weather(), message.durationMs()));
+        }
+    }
+
     @Override
     protected void startMechanics() {
         super.startMechanics();
@@ -393,11 +437,7 @@ public class LimboInstanceHelper extends StagedBossHelper {
     }
 
     private void scheduleTurn(int index) {
-        later(TURN_MS - TURN_NOTICE_LEAD_MS, () -> {
-            if (stageIndex() == index) {
-                systemNotice(TURN_SOON);
-            }
-        });
+        later(TURN_MS - TURN_NOTICE_LEAD_MS, () -> turnWarning(index));
         later(TURN_MS - TURN_SOON_LEAD_MS, () -> {
             if (stageIndex() == index) {
                 broadcastFight(phase() == SIDELESS_TURN_PHASE ? LimboFieldPacket.turnSoon()
@@ -405,6 +445,17 @@ public class LimboInstanceHelper extends StagedBossHelper {
             }
         });
         later(TURN_MS, () -> turn(index));
+    }
+
+    /** The warning before the space transforms: the chat line, and in phase 1 also Limbo's notice, as on GMS. */
+    void turnWarning(int index) {
+        if (stageIndex() != index) {
+            return;
+        }
+        systemNotice(TURN_SOON);
+        if (index == 0) {
+            bossNotice(WeatherEffNoticeType.Limbo, TURN_SOON_SHOUT, TURN_SHOUT_MS);
+        }
     }
 
     private void turn(int index) {

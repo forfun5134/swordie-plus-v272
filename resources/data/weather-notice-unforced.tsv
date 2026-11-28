@@ -1,4 +1,4 @@
-# Weather notice types GMS sends without the forced flag (the last byte of WEATHER_EFFECT_NOTICE is 0 in every GMS sample of the type); every other type is sent forced.
+# Weather notice types GMS sends without the forced flag (the last byte of WEATHER_EFFECT_NOTICE is 0 for the type on GMS); every other type is sent forced.
 type
 216
 222

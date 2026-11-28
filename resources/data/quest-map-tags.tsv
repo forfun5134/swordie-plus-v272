@@ -1,7 +1,7 @@
 # Map.wz object tags named after a quest (q<id>, q<id>_<part> or <id>) that no Quest.wz QuestInfo/showLayerTag names.
 # The client shows showLayerTag tags by itself while their quest is in progress (88 GMS entries into such maps, 30
 # quests, 0 tag packets); these the server shows: SET_MAP_TAGGED_OBJECT_SMOOTH_VISIBLE on every entry, shown while
-# the quest is in progress, hidden otherwise (110 GMS packets of 5 tags in 5 logs, 0 against). From the v272 Map.wz
+# the quest is in progress, hidden otherwise (on GMS of 5 tags on GMS, 0 against). From the v272 Map.wz
 # and Quest.wz (plans/v272/guide-hint-tags.tsv).
 field	tag	quest	note
 103020200	q2865	2865	Kerning City Subway : Transfer Area
@@ -10,11 +10,11 @@ field	tag	quest	note
 130000210	q20779	20779	Empress' Road : Sky Ferry
 241020130	32494	32494	Kritias : Northeastern Road
 241020200	32494	32494	Kingdom Road : Northern Barracks
-261000001	q3311_a	3311	GMS: shown 4 entries with 3311 in progress, hidden 17 (Night Walker 3.txt 17:32:56.563, 2026-11-08 0800 Channel 1.txt 08:24:39.826)
+261000001	q3311_a	3311	GMS: shown 4 entries with 3311 in progress, hidden 17
 261000001	q3311_b	3311	Magatia : Home of the Missing Alchemist
 261000001	q3311_c	3311	Magatia : Home of the Missing Alchemist
-261000001	q3322	3322	GMS: shown 3 entries with 3322 in progress, hidden 18 (Night Walker 3.txt 17:36:26.211)
-261020200	q3314	3314	GMS: shown 2 entries with 3314 in progress, hidden 24 (Night Walker 3.txt 17:16:43.363)
+261000001	q3322	3322	GMS: shown 3 entries with 3322 in progress, hidden 18
+261020200	q3314	3314	GMS: shown 2 entries with 3314 in progress, hidden 24
 410013600	q36802_cl	36802	Tallahart : Grave of the Gods
 867111050	59704	59704	Henesys : Henesys
 867111050	q59704	59704	Henesys : Henesys

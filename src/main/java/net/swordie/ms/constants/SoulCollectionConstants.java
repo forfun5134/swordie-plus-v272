@@ -1,5 +1,6 @@
 package net.swordie.ms.constants;
 
+import net.swordie.ms.loaders.SoulCollectionData;
 import net.swordie.ms.client.jobs.common.SoulSkillHandler;
 import net.swordie.ms.client.soulcollection.BossSoulType;
 
@@ -1008,6 +1009,7 @@ public class SoulCollectionConstants {
             return SoulSkillHandler.GROUND_SMASH;
         }
 
-        return 0;
+        // the bosses after Darknell (First Adversary, ...): the skill their Soul Collection page names
+        return SoulCollectionData.getSoulSkill(soulID);
     }
 }

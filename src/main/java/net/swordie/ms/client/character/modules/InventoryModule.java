@@ -12,7 +12,6 @@ import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.constants.CustomConstants;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.ItemConstants;
-import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.constants.SoulCollectionConstants;
 import net.swordie.ms.enums.InvType;
@@ -361,18 +360,14 @@ public class InventoryModule {
 
         if (equip.getSoulOptionId() > 0) {
             var soulSkillID = SoulCollectionConstants.getSoulSkillFromSoulID(equip.getSoulOptionId());
-            var soulType = SoulCollectionConstants.getBossSoulTypeBySoulId(equip.getSoulOptionId());
-            var soulSkillLv = 1;
-            if (soulType != null) {
-                soulSkillLv = SoulCollectionModule.getSoulSkillLevelBySoulType(chr, soulType);
-            }
+            var soulSkillLv = SoulCollectionModule.getSoulSkillLevel(chr, equip.getSoulOptionId());
             chr.addSkill(soulSkillID, soulSkillLv, 2);
         }
 
         equip.updateDecentSkills(chr, true);
 
-        if (JobConstants.isDemonAvenger(chr.getJob())) {
-            ((DemonAvenger) chr.getJobHandler()).sendHpUpdate();
+        if (chr.getJobHandler() instanceof DemonAvenger demonAvenger) {
+            demonAvenger.sendHpUpdate();
         }
 
         // check android status
@@ -425,8 +420,8 @@ public class InventoryModule {
 
         equip.updateDecentSkills(chr, false);
 
-        if (JobConstants.isDemonAvenger(chr.getJob())) {
-            ((DemonAvenger) chr.getJobHandler()).sendHpUpdate();
+        if (chr.getJobHandler() instanceof DemonAvenger demonAvenger) {
+            demonAvenger.sendHpUpdate();
         }
 
         if (ItemConstants.isAndroid(itemID) || ItemConstants.isMechanicalHeart(itemID)) {

@@ -8,6 +8,7 @@ import net.swordie.ms.ServerStatus;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.QuickStart;
 import net.swordie.ms.client.User;
+import net.swordie.ms.client.character.BeautyModule;
 import net.swordie.ms.client.character.BurningCounts;
 import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.Char;
@@ -240,6 +241,7 @@ public class Login {
             outPacket.encodeShort(chr.getJob());
             outPacket.encodeLong(chr.getShownCombatPower());
             chr.rebuildAvatarLook();
+            BurningModule.syncDisplay(chr); // a run's burn shows the run's levels in the list entry
             chr.getAvatarData().encode(outPacket);
         }
 
@@ -616,7 +618,7 @@ public class Login {
     /**
      * @param characters the login's characters in the world
      * @return the character slots a login has in a world: Quanah's and a Challenger World's own count (GMS: 5),
-     * else the login's own slots with character_slot_limit on, else all of them
+     * else the login's own slots or the world's character slots, whichever is more
      */
     public static int characterSlots(User user, int worldId, int characters) {
         int worldSlots = ChallengerWorld.isLeapTarget(worldId) ? leapWorldSlots(characters)
@@ -627,7 +629,7 @@ public class Login {
 
     /**
      * @return how many characters a login can make in a world: Quanah and the Challenger Worlds keep their own rules
-     * (ChallengerWorld.creationBlocker), elsewhere the login's own slots with character_slot_limit on
+     * (ChallengerWorld.creationBlocker), elsewhere the login's own slots or the world's character slots
      */
     public static int creationLimit(User user, int worldId) {
         if (ChallengerWorld.isLeapTarget(worldId) || ChallengerWorld.characterSlots(worldId) >= 0) {
@@ -679,7 +681,8 @@ public class Login {
         for (Char chr : chars) {
             chr.getShownCombatPower(); // fills the entry's combat power
             chr.rebuildAvatarLook();
-            chr.getAvatarData().encode(outPacket);
+            BurningModule.syncDisplay(chr); // a run's burn shows the run's levels in the list entry
+            chr.getAvatarData().encode(outPacket, BeautyModule.selectLook(chr));
         }
 
         encodeCharacterSlots(outPacket, characterSlots(user, worldId, chars.size()));

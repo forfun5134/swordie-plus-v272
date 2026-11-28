@@ -1,5 +1,6 @@
 package net.swordie.ms.client.jobs.adventurer.warrior;
 
+import net.swordie.ms.mockutil.SkillOffsets;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
@@ -17,14 +18,22 @@ import net.swordie.ms.client.character.skills.shootobject.ShootObjectSkillInfo;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.loaders.SkillData;
+import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.handlers.header.OutHeader;
+import net.swordie.ms.handlers.user.JobSkillHandler;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.world.field.Field;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.HeroAuraBladeAdv;
@@ -47,7 +56,7 @@ public class HeroFinalBladeTest {
     private static final short SIXTH_JOB_CHARACTER_LEVEL = 270;
     private static final int CHARGES = 2;
     private static final int WINDOW_SECONDS = 2;
-    // plus-trace 2026-11-18 21:23:34.859: one shoot object request (952) and five attack requests (272) for one cast
+    // One shoot object request (952) and five attack requests (272) for one cast
     private static final int BLADE_HITS = 5;
 
     private Char chr;
@@ -56,13 +65,14 @@ public class HeroFinalBladeTest {
     private SkillInfo savedInfo;
     private java.lang.reflect.Field offsets;
     private Object savedOffsets;
+    private final List<OutPacket> sent = new ArrayList<>();
 
     @SuppressWarnings("unchecked")
     @Before
     public void aHeroWithHexaBeamBlade() throws Exception {
         offsets = SkillData.class.getDeclaredField("skillOffsets");
         offsets.setAccessible(true);
-        savedOffsets = offsets.get(null);
+        savedOffsets = SkillOffsets.real();
         Map<Integer, Integer> testOffsets = new HashMap<>();
         if (savedOffsets != null) {
             testOffsets.putAll((Map<Integer, Integer>) savedOffsets);
@@ -81,6 +91,11 @@ public class HeroFinalBladeTest {
             @Override
             public int getTotalStat(BaseStat stat) {
                 return 0;
+            }
+
+            @Override
+            public void write(OutPacket outPacket) {
+                sent.add(outPacket);
             }
         };
         chr.setId(1);
@@ -256,5 +271,32 @@ public class HeroFinalBladeTest {
         attack(Hero.FINAL_BLADE);
         assertEquals(0, charges());
         assertFalse(finalBladeAccepted());
+    }
+
+    private long sentWith(OutHeader header) {
+        return sent.stream().filter(p -> p.getHeader() == header.getValue()).count();
+    }
+
+    /** STACK_OVER_TIME_SKILL_INCREASE_REQUEST as the 272 client sends it: 4 skill, 4, 4 -1 */
+    private static InPacket stackRequest(int skillId) {
+        return new InPacket(ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN)
+                .putInt(skillId).putInt(0).putInt(-1).array());
+    }
+
+    @Test
+    public void aChargeRequestGetsOneStackResultAsOnGms() {
+        JobSkillHandler.handleStackOverTimeSkillIncreaseRequest(chr, stackRequest(Hero.HEXA_BEAM_BLADE));
+        assertEquals(1, charges());
+        assertEquals(1, sentWith(OutHeader.STACK_OVER_TIME_SKILL_RESULT));
+    }
+
+    @Test
+    public void chargingAndCastingSendNoPacketTheClientLacks() {
+        hero.increaseBeamBlade();
+        hero.increaseBeamBlade();
+        castBeamBlade();
+        attack(Hero.FINAL_BLADE);
+        hero.fillStacksOnWaitingRoomEntry();
+        assertEquals(0, sentWith(OutHeader.STACK_SKILL_REQUEST_RESULT));
     }
 }

@@ -118,6 +118,7 @@ SharpEyes	336	68	exact	SharpEyes
 ManaReflection	337	69	exact	ManaReflection
 Attract	338	70	exact	Attract
 NoBulletConsume	339	80	exact	NoBulletConsume
+Infinity	340	83	exact	Infinity
 AdvancedBless	341	84	exact	AdvancedBless
 IllusionStep	342	85	exact	IllusionStep
 Blind	343	86	exact	Blind
@@ -592,6 +593,7 @@ TempSecondaryStat	488	76	exact	TempSecondaryStat
 HarmonyLink	752	450	exact	HarmonyLink
 LefFastCharge	753	451	exact	LefFastCharge
 CrystalChargeBuffIcon	755	453	exact	CrystalChargeBuffIcon
+Deus	756	454	manual	Deus
 DslayerMetamorphosis	1003	729	exact	DslayerMetamorphosis
 Nightmare	993	716	exact	Nightmare
 RapidFire	995	718	exact	RapidFire

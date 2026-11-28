@@ -4,6 +4,7 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.SkillStat;
+import net.swordie.ms.client.jobs.common.HexaSkillHandler;
 import net.swordie.ms.client.jobs.cygnus.NightWalker;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.connection.OutPacket;
@@ -25,9 +26,15 @@ import static net.swordie.ms.life.mob.MobStat.*;
 
 
 public class MobTemporaryStat {
-	private static final long STUN_COOLDOWN = 60000; // 1 minute
+	private static final long STUN_COOLDOWN = 60000; // 1 minute: what a boss resists after a plain stun
+	/** v272 String.wz, nine skills: "Enemies hit by this will resist stuns for 90 seconds" (bosses and regular monsters). */
+	static final long BIND_RESIST = 90000;
 	private static final long BIND_TIME = 120000;
+	/** Barrier: Spirit Chains: GMS's bind register says 100000 ms for it (at times 102000-105000). */
+	private static final long SPIRIT_CHAINS_BIND_TIME = 100000;
+	private static final int SPIRIT_CHAINS = 42121001;
 	private static final int SUPER_BIND_REGISTER_VALUE = 9;
+	private static final int STYX_BIND_REGISTER_VALUE = 11;
 
 	private final TreeMap<MobStat, Option> currentStatVals = new TreeMap<>();
 	private final TreeMap<MobStat, Option> newStatVals = new TreeMap<>();
@@ -42,7 +49,7 @@ public class MobTemporaryStat {
 	private final List<BindInfo> bindInfos = new ArrayList<>();
 
 	private Mob mob;
-	private long lastStunTime;
+	private long stunResistEnd;
 	// Separate Incapacitate Skills
 	private Map<Integer, Long> stunCooldownMap = new HashMap<>(); // Used for skills that stun and don't share a cooldown with the other stun skills. Example: Critical Bind(Zero)
 
@@ -777,7 +784,7 @@ public class MobTemporaryStat {
 			mob.getField().broadcastPacket(MobPool.timeResist(getMob().getObjectId(), option));
 		}
 		boolean followed = mobStat.isSent() && (hasCurrentMobStat(mobStat) || mobStat.isIndie())
-				&& mobStat != AddDamParty && !mobStat.isIndie() && !isMarkOfDarkness(mobStat, option);
+				&& mobStat != AddDamParty && mobStat != UmbralBrand && !mobStat.isIndie() && !isMarkOfDarkness(mobStat, option);
 		if (followed && mobStat == Freeze) {
 			mob.getField().broadcastPacket(bindRegisterPacket(chr, mobStat, option));
 			mob.getField().broadcastPacket(MobPool.freezeEffect(getMob()));
@@ -795,6 +802,14 @@ public class MobTemporaryStat {
 
 	private static int bindSkillId(Char chr, Option option) {
 		return chr != null ? option.rOption : option.rOption & MOB_SKILL_ID_BITS;
+	}
+
+	/** How long the bind register says a bind lasts: the cooldown a super bind gives, else the skill's own, else the default. */
+	static long bindTime(int skillId, long cooldown) {
+		if (cooldown > 0) {
+			return cooldown;
+		}
+		return skillId == SPIRIT_CHAINS ? SPIRIT_CHAINS_BIND_TIME : BIND_TIME;
 	}
 
 	private OutPacket bindRegisterPacket(Char chr, MobStat mobStat, Option option) {
@@ -815,10 +830,13 @@ public class MobTemporaryStat {
 			// one entry per caster and skill: re-applying a stat refreshes it (it grew by one per hit before)
 			bindInfos.removeIf(bi -> bi.endTime() <= now || (bi.charId() == charId && bi.skillId() == skillId));
 			boolean superBind = SkillData.getSuperBind(skillId) != null;
+			boolean styx = skillId == HexaSkillHandler.SOL_HECATE_STYX_BIND;
 			if (superBind) {
 				value = SUPER_BIND_REGISTER_VALUE;
+			} else if (styx) {
+				value = STYX_BIND_REGISTER_VALUE;
 			}
-			long bindTime = superBind && option.mobStunSkillCooldown > 0 ? option.mobStunSkillCooldown : BIND_TIME;
+			long bindTime = bindTime(skillId, (superBind || styx) && option.mobStunSkillCooldown > 0 ? option.mobStunSkillCooldown : 0);
 			bindInfos.add(new BindInfo(charId, value, skillId, unk, now + bindTime));
 			binds = new ArrayList<>(bindInfos);
 		}
@@ -858,7 +876,7 @@ public class MobTemporaryStat {
 				if (cannotBeStunned()) {
 					return;
 				} else {
-					setLastStunTime(System.currentTimeMillis());
+					startStunResist(skillId);
 				}
 			} else { // Separate Cooldown for some stun skills
 				if (canByStunnedBySkill(skillId)) {
@@ -898,12 +916,19 @@ public class MobTemporaryStat {
 		}
 	}
 
-	private void setLastStunTime(long currentTimeMillis) {
-		lastStunTime = currentTimeMillis;
+	/**
+	 * One of the nine skills whose String.wz text promises it makes any mob resist stuns and binds for 90 s. Any other
+	 * stun or freeze does that only to a boss, for 60 s: GMS stuns and freezes the same ordinary mob again within
+	 * seconds (Kaiser Skills, Angelic Buster and 42 other re-sets on GMS).
+	 */
+	private void startStunResist(int skillId) {
+		long resist = SkillConstants.givesStunResist(skillId) ? BIND_RESIST
+				: getMob().isBoss() ? STUN_COOLDOWN : 0;
+		stunResistEnd = resist > 0 ? System.currentTimeMillis() + resist : 0;
 	}
 
 	private boolean cannotBeStunned() {
-		return lastStunTime + STUN_COOLDOWN > System.currentTimeMillis();
+		return stunResistEnd > System.currentTimeMillis();
 	}
 
 

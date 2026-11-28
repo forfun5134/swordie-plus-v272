@@ -6,6 +6,6 @@ if sm.hasQuest(parentID):
     sm.sendNext("I'm free! Thank you, thank you!")
     sm.setPlayerAsSpeaker()
     sm.sendNext("No problem! Saving cats is all in a day's work for a future hero. ...Hey, why the long face?")
-    if sm.completeQuest(parentID):
-        sm.warp(866104000, 0)
+    # the Arboren tutorial maps (866104000) are not in the v272 data, so there is no map to go on to
+    sm.completeQuest(parentID)
 sm.dispose()

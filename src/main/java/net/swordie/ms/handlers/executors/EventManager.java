@@ -6,6 +6,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Created on 12/12/2017.
@@ -64,13 +65,62 @@ public class EventManager {
      * @param runnable     The method that should be run
      * @param initialDelay The time that it should take before the first execution should start
      * @param delay        The time it should (in ms) take between the start of execution n and execution n+1
-     * @param executes     The amount of times the
+     * @param executes     How many times the runnable runs; the event is cancelled after the last run
      * @return The created event (ScheduledFuture)
      */
     public static ScheduledFuture addFixedRateEvent(Runnable runnable, long initialDelay, long delay, int executes) {
-        ScheduledFuture sf = scheduler.scheduleAtFixedRate(runnable, initialDelay, delay, TimeUnit.MILLISECONDS);
-        addEvent(() -> sf.cancel(false), 10 + initialDelay + delay * executes);
+        CountedRunnable counted = new CountedRunnable(runnable, executes);
+        ScheduledFuture sf = scheduler.scheduleAtFixedRate(counted, initialDelay, delay, TimeUnit.MILLISECONDS);
+        counted.start(sf);
         return sf;
+    }
+
+    /** Runs its task at most {@code executes} times and cancels its own event after the last run. */
+    private static final class CountedRunnable implements Runnable {
+        private final Runnable runnable;
+        private final int executes;
+        private final AtomicInteger runs = new AtomicInteger();
+        private volatile ScheduledFuture<?> future;
+
+        private CountedRunnable(Runnable runnable, int executes) {
+            this.runnable = runnable;
+            this.executes = executes;
+        }
+
+        private void start(ScheduledFuture<?> future) {
+            this.future = future;
+            if (runs.get() >= executes) {
+                future.cancel(false);
+            }
+        }
+
+        @Override
+        public void run() {
+            int run = runs.incrementAndGet();
+            if (run > executes) {
+                cancel();
+                return;
+            }
+            try {
+                runnable.run();
+            } finally {
+                if (run == executes) {
+                    cancel();
+                }
+            }
+        }
+
+        private void cancel() {
+            ScheduledFuture<?> f = future;
+            if (f != null) {
+                f.cancel(false);
+            }
+        }
+
+        @Override
+        public String toString() {
+            return runnable.toString();
+        }
     }
 
     /**

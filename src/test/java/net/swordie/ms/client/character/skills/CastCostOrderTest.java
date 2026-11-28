@@ -12,6 +12,7 @@ import net.swordie.ms.client.jobs.jianghu.Lynn;
 import net.swordie.ms.client.jobs.sengoku.Hayato;
 import net.swordie.ms.client.jobs.sengoku.Kanna;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.enums.Stat;
 import net.swordie.ms.handlers.header.OutHeader;
@@ -25,7 +26,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 
-/** Tyneran Grit (2026-11-11 2356 Channel 1 24:27:20.088): mp, COOLTIME, stat set; Noto (Hayato 4th job skills 13:26:39.313): mp, stat set, COOLTIME. */
+/** Tyneran Grit: mp, COOLTIME, stat set; Noto (Hayato 4th job skills): mp, stat set, COOLTIME. */
 public class CastCostOrderTest {
 
     private static final int TYNERAN_GRIT = 192121041;
@@ -51,6 +52,7 @@ public class CastCostOrderTest {
         chr.setSkillCoolTimes(new HashMap<>());
         chr.setQuestManager(new QuestManager(chr));
         chr.setJobHandler(new Ren(chr));
+        chr.getAvatarData().getCharacterStat().setJob(JobConstants.JobEnum.LETHE_4.getJobId()); // Tyneran Grit is Lethe's
         return chr;
     }
 

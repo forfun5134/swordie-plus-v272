@@ -9,5 +9,8 @@ else:
                "Please check your inventory.\r\n"
                "#r* Available Gift Count: %d#k" % ChallengerWorld.remainingCreationGifts(chr))
     ChallengerWorld.completeCreationGiftQuest(chr)
-if sm.hasQuest(103061):
+# a start script runs before the quest is in progress, so start it here or the complete below does nothing
+if not sm.hasQuestCompleted(103061):
+    if not sm.hasQuest(103061):
+        sm.startQuestNoCheck(103061)
     sm.completeQuest(103061)

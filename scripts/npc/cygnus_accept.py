@@ -5,7 +5,7 @@ from net.swordie.ms.constants import BossConstants
 CYGNUS = 12  # BossParty.img order
 CYGNUS_ENTRANCE = 271040000
 
-if sm.getFieldID() == BossConstants.CYGNUS_EASY_MAP or sm.getFieldID() == BossConstants.CYGNUS_NORMAL_MAP:
+if sm.getFieldID() == BossConstants.CYGNUS_NORMAL_MAP:
     if sm.sendAskYesNo("Would you like to leave the fight?"):
         sm.warpInstanceOut(CYGNUS_ENTRANCE, 0)
 else:

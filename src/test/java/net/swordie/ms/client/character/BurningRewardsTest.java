@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
@@ -60,23 +61,25 @@ public class BurningRewardsTest {
     public void past260TheRewardsAreBurningBeyonds() {
         List<Reward> due = BurningRewards.due(burning(BurningModule.TYPE_HYPER_MAX, 262), 259, 262).stream()
                 .sorted(Comparator.comparingInt(Reward::level)).toList();
-        assertEquals(List.of(260, 260, 261, 262), levels(due));
+        assertEquals(List.of(260, 260, 260, 261, 262), levels(due));
         assertEquals(Kind.HYPER, due.get(0).kind());
-        assertEquals(Kind.BEYOND, due.get(2).kind());
-        assertEquals(2637338, due.get(2).item());
+        assertEquals(Kind.BEYOND, due.get(3).kind());
+        assertTrue(due.get(3).isSolErda());
     }
 
     @Test
     public void beyondGiftsFollowTheWindowTable() {
-        assertEquals(2639960, BurningRewards.beyondRewardsOf(265).get(0).item());
-        assertEquals(List.of(2639961, 2639895),
-                BurningRewards.beyondRewardsOf(270).stream().map(Reward::item).toList());
-        assertEquals(List.of(2832285, 2637338, 2832287),
-                BurningRewards.beyondRewardsOf(280).stream().map(Reward::item).toList());
-        assertTrue(BurningRewards.beyondRewardsOf(281).isEmpty());
-        assertEquals("611", BurningRewards.beyondKey(261, 0));
-        assertEquals("702", BurningRewards.beyondKey(270, 1));
-        assertEquals("803", BurningRewards.beyondKey(280, 2));
+        assertEquals(2639960, BurningRewards.beyondRewardsOf(Optional.empty(), 265).get(0).item());
+        assertEquals(List.of(2639961, 2639895), BurningRewards.beyondRewardsOf(Optional.empty(), 270)
+                .stream().map(Reward::item).toList());
+        List<Reward> top = BurningRewards.beyondRewardsOf(Optional.empty(), 280);
+        assertEquals(List.of(2832285, 0, 2832287), top.stream().map(Reward::item).toList());
+        assertTrue(top.get(1).isSolErda());
+        assertTrue(BurningRewards.beyondRewardsOf(Optional.empty(), 281).isEmpty());
+        // UI.wz burningBeyond step/N/reward/M qrexKey: 600 + (level - 260) * 10 + the reward's place (its slot)
+        assertEquals("611", BurningRewards.beyondKey(261, 1));
+        assertEquals("702", BurningRewards.beyondKey(270, 2));
+        assertEquals("803", BurningRewards.beyondKey(280, 3));
     }
 
     @Test

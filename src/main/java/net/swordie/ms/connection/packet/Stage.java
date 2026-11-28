@@ -182,12 +182,13 @@ public class Stage {
         return outPacket;
     }
 
-    private static final int USER_CONTROLLER_MIN_LEVEL = 200;
     private static final int EXTRA_SYSTEM_KEY = 1 + new SecureRandom().nextInt(4095);
+    static final String USER_CONTROLLER_SETTING = "test.fieldActorStream";
 
     /**
-     * A length-prefixed actor object stream for the user's channel (see {@link ActorPacket}): a Kanna's actors, or the
-     * AUserController from level 200 as the reference tree sends it and Lynn's ALynnController.
+     * A length-prefixed actor object stream for the user's channel (see {@link ActorPacket}): a Kanna's actors, Lynn's
+     * ALynnController, or else the AUserController. GMS carries the AUserController in every map change's SET_FIELD at
+     * any level (every v272 GMS), not in the login one, and the guild window's Go to Guild Castle button calls it.
      */
     public static void encodeActorBuffer(Char chr, OutPacket outPacket, boolean characterData) {
         OutPacket buffer = new OutPacket();
@@ -195,8 +196,8 @@ public class Stage {
         if (!Kanna.encodeFieldActorsFor(chr, buffer, characterData)
                 && !Lynn.encodeFieldActorsFor(chr, buffer, characterData)
                 && !(chr.getJobHandler() instanceof ActorOwner)
-                && ServerSettings.getBoolean("test.fieldActorStream", false)
-                && chr.getLevel() >= USER_CONTROLLER_MIN_LEVEL) {
+                && !characterData
+                && ServerSettings.getBoolean(USER_CONTROLLER_SETTING, true)) {
             ActorPacket.encodeUserController(buffer, EXTRA_SYSTEM_KEY, chr.getUserId(), chr.getId(), false);
             carried.add(EXTRA_SYSTEM_KEY);
         }
@@ -210,6 +211,17 @@ public class Stage {
         byte[] data = buffer.getData();
         outPacket.encodeInt(data.length);
         outPacket.encodeArr(data);
+    }
+
+    /** The object id of the character's own AUserController, whichever stream carried it. */
+    public static int userControllerId(Char chr) {
+        if (chr.getJobHandler() instanceof Kanna kanna) {
+            return kanna.userControllerId();
+        }
+        if (chr.getJobHandler() instanceof Lynn lynn) {
+            return lynn.userControllerId();
+        }
+        return EXTRA_SYSTEM_KEY;
     }
 
     public static OutPacket setAuctionField(Char chr) {

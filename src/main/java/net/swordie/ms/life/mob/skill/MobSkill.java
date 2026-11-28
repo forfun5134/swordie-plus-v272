@@ -411,6 +411,9 @@ public class MobSkill {
             case AreaPoison:
                 MobSkillModule.createAreaPoison(mob, fromOtherSkill, skillId, slv, msi, field);
                 break;
+            case TrueHillaMultiScaleInstallArea:
+                MobSkillModule.createMultiScaleInstallArea(mob, skillId, slv, msi, field);
+                break;
             case PhysicalImmune:
                 MobSkillModule.giveImmunity(mts, msi, o, MobStat.PImmune);
                 break;

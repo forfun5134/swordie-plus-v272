@@ -18,12 +18,12 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 
-/** The Challenger gear against GMS v272 (gms-1113-v272-lethe-skip-arcane 2046 Channel 1 (2) 20:47:38-20:47:46, a Lethe). */
+/** The Challenger gear against GMS v272 (a Lethe). */
 public class ChallengerGearTest {
 
     private static final int LETHE = 19200;
 
-    /** 20:47:46.899: the armor's Unique lines INT +9% twice, the weapon's Boss, Ignore DEF and Magic ATT %. */
+    /** The armor's Unique lines INT +9% twice, the weapon's Boss, Ignore DEF and Magic ATT %. */
     @Test
     public void theUniqueLines() {
         assertEquals(List.of(30043, 30043), ChallengerGear.lines(LETHE, "stat,stat"));
@@ -43,7 +43,7 @@ public class ChallengerGearTest {
         assertEquals(13, ChallengerGear.rows().size());
     }
 
-    /** 20:47:46.899: the second update's gain effect, the three totems, the Pink Holy Cup and the Lethe's quill. */
+    /** The second update's gain effect, the three totems, the Pink Holy Cup and the Lethe's quill. */
     @Test
     public void theSecondGainEffect() {
         assertBytes("EF04" + "0805" + "9F58120001000000" + "00" + "A058120001000000" + "00" + "A158120001000000" + "00"

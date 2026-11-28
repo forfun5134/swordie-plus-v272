@@ -18,7 +18,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 
-/** friend v272 logs b, lethe 2 19:50:31.979: the client's empty clock request is answered with the server's time. */
+/** GMS v272 b: the client's empty clock request is answered with the server's time. */
 public class ServerTimeRequestTest {
 
     @Test

@@ -115,14 +115,14 @@ public class ErdaSpectrumInstanceHelper extends ArcaneInstanceHelper {
     /** 450001400 extinctMO/hockeyPuck/puckTime: how long the collector stays red / blue and purple (v265 data) */
     static final int PUCK_TIME_MS = 5000, SPECIAL_PUCK_TIME_MS = 2500;
     /**
-     * The colours after the first drain tick, in the GMS log's order (it starts red, the gauge's 0, for one tick, then
-     * purple, blue, purple, red, ... in both runs).
+     * The colours after the first drain tick, in GMS's order (it starts red, the gauge's 0, for one tick, then
+     * purple, blue, purple, red, ...).
      */
     static final CollectorColour[] COLOUR_CYCLE = {CollectorColour.Purple, CollectorColour.Blue, CollectorColour.Purple,
             CollectorColour.Red};
     /** GMS makes one gimmick every 10 to 11 s, both phases: an erdaLoss while the collector is on, else an erdaGain */
     static final int GIMMICK_EVERY_MS = 10_000;
-    /** the GMS log's FIELD_GIMMICK_CREATE values: duration, then the rect around (x, y) */
+    /** GMS's FIELD_GIMMICK_CREATE values: duration, then the rect around (x, y) */
     static final int LOSS_MS = 3000, LOSS_LEFT = -120, LOSS_TOP = -154, LOSS_RIGHT = 120, LOSS_BOTTOM = 5;
     static final int GAIN_MS = 2500, GAIN_LEFT = -120, GAIN_TOP = -128, GAIN_RIGHT = 120, GAIN_BOTTOM = 5;
     /** where GMS puts them: 450001400 x -282 + 300 k on the y 47 floor, 450001500 x -674 + 90 k on either floor */
@@ -132,7 +132,7 @@ public class ErdaSpectrumInstanceHelper extends ArcaneInstanceHelper {
     private int phase = 1;
     private int charge;
     private int points;
-    /** false = red gate left / blue right, true = blue left / red right (GMS had one of each in two runs) */
+    /** false = red gate left / blue right, true = blue left / red right (GMS has both) */
     private final boolean gateSwap;
     private CollectorColour colour = CollectorColour.Red;
     private int cycleIndex = -1;
@@ -191,10 +191,11 @@ public class ErdaSpectrumInstanceHelper extends ArcaneInstanceHelper {
     }
 
     /** The field UI's exit button (SPECIAL_GAME_EXIT with field type 220 / 222): out to Nina, no clear. */
-    public void leave(Char chr) {
+    @Override
+    public boolean leave(Char chr) {
         Instance instance = getInstance();
         if (instance == null) {
-            return;
+            return false;
         }
         synchronized (this) {
             if (instance.getChars().size() <= 1) {
@@ -203,6 +204,7 @@ public class ErdaSpectrumInstanceHelper extends ArcaneInstanceHelper {
             }
         }
         instance.removeChar(chr, EXIT, 0, true, false);
+        return true;
     }
 
     @Override
@@ -359,11 +361,12 @@ public class ErdaSpectrumInstanceHelper extends ArcaneInstanceHelper {
         cycleIndex = -1;
         nextColour = nextDrain;
         lastCluster = 0;
-        // the activation (80002682) is client side only: the Erda monsters leave while the collector runs
+        // the activation (80002682) is client side only: the Erda monsters leave at once while the collector runs
+        // (leave type 3: the client fades them in 30 ms, 0x143fabfc8, not over their death animation)
         field.setRespawn(false);
         for (Mob mob : new ArrayList<>(field.getMobs())) {
             if (isErdaMob(mob.getTemplateId())) {
-                field.removeLife(mob.getObjectId(), true);
+                field.removeMobAtOnce(mob);
             }
         }
         if (!alive(field, collector)) {
@@ -441,10 +444,8 @@ public class ErdaSpectrumInstanceHelper extends ArcaneInstanceHelper {
                 clusters.remove(objectId);
                 continue;
             }
-            Position pos = cluster.getPosition();
-            if (pos != null && (side == SIDE_LEFT ? pos.getX() > COLLECTOR_X : pos.getX() < COLLECTOR_X)) {
-                continue; // we last saw it on the other side of the collector
-            }
+            // the client's word for where it is: a cluster knocked across the collector into the far gate still has
+            // the position it came out at here, and was turned away every frame (it stayed in the gate)
             clusters.remove(objectId);
             field.removeLife(objectId, true);
             int gained = pointsFor(cluster.getTemplateId(), side, gateSwap);

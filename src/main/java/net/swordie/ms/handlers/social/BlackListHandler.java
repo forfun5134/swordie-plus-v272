@@ -33,6 +33,7 @@ public class BlackListHandler {
 
         BlackListResult result = null;
         BlackListEntry entry = new BlackListEntry();
+        entry.setTab(tab.ordinal());
         entry.setTargetName(inPacket.decodeString());
         if (tab.equals(BlackListTabType.Individual)) {
             entry.setNickName(inPacket.decodeString());
@@ -101,14 +102,14 @@ public class BlackListHandler {
 
 
 
-                } else if (tab.equals(BlackListTabType.Guild)) { // Guild
-                    // TODO Fix Guild Black Listing
-                    result = BlackListResult.FailedRequest;
-                    chr.chatMessage("Guilds Blacklisting has not been implemented yet");
-                    chr.write(WvsContext.blackList(tab, result, entry, null));
-                    return;
-
-                    // var guild = world.getGuildByID(entry.getGuildId());
+                } else if (tab.equals(BlackListTabType.Guild)) {
+                    var guild = world.getGuildByID(entry.getGuildId());
+                    if (guild == null || guild.getId() == chr.getGuildId() || BlackListModule.containsEntry(account, entry)) {
+                        chr.write(WvsContext.blackList(tab, BlackListResult.FailedRequest, entry, null));
+                        return;
+                    }
+                    entry.setTargetName(guild.getName());
+                    entry.setNickName("");
                 }
 
                 // Add to BlackList
@@ -135,12 +136,13 @@ public class BlackListHandler {
                     }
 
 
-                } else if (tab.equals(BlackListTabType.Guild)) { // Guild
-                    // TODO Fix Guild Black Listing
-                    result = BlackListResult.FailedRequest;
-                    chr.chatMessage("Guilds Blacklisting has not been implemented yet");
-                    chr.write(WvsContext.blackList(tab, result, entry, null));
-                    return;
+                } else if (tab.equals(BlackListTabType.Guild)) {
+                    removeEntry = BlackListModule.getByGuildId(account, entry.getGuildId());
+                    if (removeEntry == null) {
+                        // on the guild tab the client shows "This guild has not been registered yet."
+                        chr.write(WvsContext.blackList(tab, BlackListResult.CharacterNotInList, entry, null));
+                        return;
+                    }
                 }
 
 

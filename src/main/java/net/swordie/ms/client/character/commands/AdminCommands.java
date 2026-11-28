@@ -13,7 +13,11 @@ import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.ArcaneRiverSkipModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterMutation;
+import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.ZeroWeaponModule;
+import net.swordie.ms.events.Events;
+import net.swordie.ms.client.character.BossUiEntry;
+import net.swordie.ms.handlers.item.InventoryHandler;
 import net.swordie.ms.handlers.item.ItemHandlerModule;
 import net.swordie.ms.client.character.JobPathModule;
 import net.swordie.ms.client.character.HeroicMonsterCollectionCatalog;
@@ -87,6 +91,7 @@ import java.util.stream.Collectors;
 import net.swordie.ms.client.jobs.adventurer.Kinesis;
 import net.swordie.ms.client.jobs.shine.SiaAstelle;
 import net.swordie.ms.client.jobs.anima.Ren;
+import net.swordie.ms.client.guild.result.GuildResult;
 
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
 import static net.swordie.ms.enums.AccountType.*;
@@ -247,8 +252,8 @@ public class AdminCommands {
         public static void execute(Char chr, String[] args) {
             if (args.length > 1 && "leave".equalsIgnoreCase(args[1])) {
                 HyperBlink.leave(chr);
-            } else {
-                HyperBlink.enter(chr);
+            } else if (!HyperBlink.enter(chr)) {
+                chr.chatMessage("A run governs the hat here: only its Hyper Burning MAX character can enter.");
             }
         }
     }
@@ -513,7 +518,9 @@ public class AdminCommands {
             }
             applyProStats(chr, equip, stat, atk, flames);
 
-            chr.addItemToInventory(equip);
+            if (!giveIfRoom(chr, chr, equip)) {
+                return;
+            }
             chr.write(WvsContext.inventoryOperation(true, false,
                     Add, (short) equip.getBagIndex(), (byte) 1,
                     0, equip));
@@ -714,6 +721,17 @@ public class AdminCommands {
         }
     }
 
+    /** Gives target the item when there is room for it; otherwise tells gm the tab is full and gives nothing. */
+    static boolean giveIfRoom(Char gm, Char target, Item item) {
+        if (!target.hasRoomFor(item)) {
+            gm.chatMessage(WorldName, String.format("%s %s tab is full: %d was not given.",
+                    gm == target ? "Your" : target.getName() + "'s", item.getInvType(), item.getItemId()));
+            return false;
+        }
+        target.addItemToInventory(item);
+        return true;
+    }
+
     @Command(names = {"getitem", "item"}, requiredType = Tester)
     public static class GetItem extends AdminCommand {
         public static void execute(Char chr, String[] args) {
@@ -733,14 +751,16 @@ public class AdminCommands {
                         return;
                     }
                     item.setQuantity(quant);
-                    chr.addItemToInventory(item);
+                    giveIfRoom(chr, chr, item);
                 } else {
                     if (equip.getItemId() != id) {
                         chr.chatMessage(WorldName, String.format("%d can't be shown by this client (it would disconnect you): giving %d instead", id, equip.getItemId()));
                     }
                     for (int i = 0; i < quant; i++) {
                         equip = ItemData.getEquipDeepCopy(id, true, settings);
-                        chr.addItemToInventory(equip);
+                        if (!giveIfRoom(chr, chr, equip)) {
+                            break;
+                        }
                     }
                 }
             } else {
@@ -769,7 +789,9 @@ public class AdminCommands {
                         }
                         for (int i = 0; i < quant; i++) {
                             equip = ItemData.getEquipDeepCopy(id, true, settings);
-                            chr.addItemToInventory(equip);
+                            if (!giveIfRoom(chr, chr, equip)) {
+                                break;
+                            }
                         }
                         return;
                     }
@@ -780,7 +802,7 @@ public class AdminCommands {
                         continue;
                     }
                     item.setQuantity(quant);
-                    chr.addItemToInventory(item);
+                    giveIfRoom(chr, chr, item);
                     return;
                 }
             }
@@ -795,7 +817,15 @@ public class AdminCommands {
                 return;
             }
 
-            var other = chr.getField().getCharByName(args[1]);
+            var other = chr.getWorld().getCharByName(args[1]);
+            if (other == null) {
+                chr.chatMessage(WorldName, String.format("No online character named %s in this world.", args[1]));
+                return;
+            }
+            if (args.length > 3 && !Util.isNumber(args[3])) {
+                chr.chatMessage(WorldName, String.format("Quantity must be a number, got %s.", args[3]));
+                return;
+            }
             FeatureValues settings = ServerFeatures.forCharacter(other);
 
             if (Util.isNumber(args[2])) {
@@ -813,10 +843,10 @@ public class AdminCommands {
                         quant = Integer.parseInt(args[3]);
                     }
                     item.setQuantity(quant);
-                    other.addItemToInventory(item);
-                    chr.chatMessage(String.format("Gave item %s (%s) to %s.", item.getItemId(), item.getQuantity(), other.getName()));
-                } else {
-                    other.addItemToInventory(equip);
+                    if (giveIfRoom(chr, other, item)) {
+                        chr.chatMessage(String.format("Gave item %s (%s) to %s.", item.getItemId(), item.getQuantity(), other.getName()));
+                    }
+                } else if (giveIfRoom(chr, other, equip)) {
                     chr.chatMessage(String.format("Gave item %s (%s) to %s.", equip.getItemId(), equip.getQuantity(), other.getName()));
                 }
             } else {
@@ -834,6 +864,7 @@ public class AdminCommands {
                 Map<Integer, String> map = StringData.getItemStringByName(query.toString(), false);
                 if (map.size() == 0) {
                     chr.chatMessage(WorldName, "No items found for query " + query);
+                    return;
                 }
                 for (Map.Entry<Integer, String> entry : map.entrySet()) {
                     int id = entry.getKey();
@@ -843,7 +874,9 @@ public class AdminCommands {
                         if (equip.getItemId() < 1000000) { // hardcode-ok
                             continue;
                         }
-                        other.addItemToInventory(equip);
+                        if (!giveIfRoom(chr, other, equip)) {
+                            return;
+                        }
                         other.write(WvsContext.inventoryOperation(true, false,
                                 Add, (short) equip.getBagIndex(), (byte) -1, 0, equip));
                         chr.chatMessage(String.format("Gave item %s (%s) to %s.", item.getItemId(), item.getQuantity(), other.getName()));
@@ -854,12 +887,15 @@ public class AdminCommands {
                         continue;
                     }
                     item.setQuantity(quant);
-                    other.addItemToInventory(item);
+                    if (!giveIfRoom(chr, other, item)) {
+                        return;
+                    }
                     other.write(WvsContext.inventoryOperation(true, false,
                             Add, (short) item.getBagIndex(), (byte) -1, 0, item));
                     chr.chatMessage(String.format("Gave item %s (%s) to %s.", item.getItemId(), item.getQuantity(), other.getName()));
                     return;
                 }
+                chr.chatMessage(WorldName, "No giveable item found for query " + query);
             }
         }
     }
@@ -1011,6 +1047,20 @@ public class AdminCommands {
         }
     }
 
+    /** !hyperburn [name]: Hyper Burning MAX at any level below 260 (BurningModule.grantHyperBurning). */
+    @Command(names = {"hyperburn"}, requiredType = Admin)
+    public static class HyperBurn extends AdminCommand {
+        public static void execute(Char chr, String[] args) {
+            Char target = args.length > 1 ? chr.getWorld().getCharByName(args[1]) : chr;
+            if (target == null) {
+                chr.chatMessage(args[1] + " isn't online in this world.");
+                return;
+            }
+            String blocker = BurningModule.grantHyperBurning(target);
+            chr.chatMessage(blocker != null ? blocker : target.getName() + " is now Hyper Burning MAX.");
+        }
+    }
+
     @Command(names = {"setstat"}, requiredType = Admin)
     public static class SetStat extends AdminCommand {
         public static void execute(Char chr, String[] args) {
@@ -1072,7 +1122,7 @@ public class AdminCommands {
             chr.jumpToLevel(Integer.parseInt(args[1]));
             if (chr.getLevel() > old) {
                 // a real level-up's hooks: Burning gifts, Challenger missions and their coins, Beyond steps
-                net.swordie.ms.events.Events.onLevelUp(chr, old, chr.getLevel(), false);
+                Events.onLevelUp(chr, old, chr.getLevel(), false);
             }
         }
     }
@@ -1149,6 +1199,27 @@ public class AdminCommands {
                 tsm.removeStat(RideVehicle, false);
             }
             chr.chatMessage(Notice2, "Mount removed.");
+        }
+    }
+
+    @Command(names = {"liedetector", "ld"}, requiredType = GameMaster)
+    public static class LieDetector extends AdminCommand {
+        public static void execute(Char chr, String[] args) {
+            Char target = args.length > 1 ? chr.getWorld().getCharByName(args[1]) : chr;
+            if (target == null) {
+                chr.chatMessage(Notice2, "No character named " + args[1] + " is online.");
+                return;
+            }
+            if (target.getOffenseManager().isDoingLieDetector()) {
+                chr.chatMessage(Notice2, target.getName() + " is already taking a Lie Detector test.");
+                return;
+            }
+            if (target.getInstance() != null || target.isInInterface()) {
+                chr.chatMessage(Notice2, target.getName() + " is in an instance or a window; no test sent.");
+                return;
+            }
+            target.sendLieDetector(true);
+            chr.chatMessage(Notice2, "Lie Detector test sent to " + target.getName() + ".");
         }
     }
 
@@ -1524,23 +1595,58 @@ public class AdminCommands {
 
         /**
          * The learned skill whose key casts this one: itself when the client keeps it on a key, else a keyable skill
-         * it requires (HEXA Beam Blade is cast from Beam Blade's key); null when there is none.
+         * it requires (HEXA Beam Blade is cast from Beam Blade's key); null when there is none. A HEXA skill that
+         * requires an upgrade passive goes down that chain to the skill of its name: HEXA Radiant Javelin requires
+         * Radiant Javelin II, which requires Radiant Javelin (the key), Lucent Brand II and Wings of Glory. Without
+         * the names (no skill strings) the nearest keyable skill with the lowest id is taken.
          */
         static Skill keyFor(Char chr, Skill skill) {
             if (FuncKeyRules.isAllowed(FuncKeyRules.TYPE_SKILL, skill.getSkillId())) {
                 return skill;
             }
-            SkillInfo si = SkillData.getSkillInfoById(skill.getSkillId());
-            if (si == null) {
+            String name = baseName(skill.getSkillId());
+            Skill direct = null;
+            Set<Integer> seen = new HashSet<>(Set.of(skill.getSkillId()));
+            List<Integer> level = List.of(skill.getSkillId());
+            for (int depth = 1; depth <= 3 && !level.isEmpty(); depth++) {
+                List<Integer> next = new ArrayList<>();
+                for (int id : level) {
+                    SkillInfo si = SkillData.getSkillInfoById(id);
+                    if (si == null) {
+                        continue;
+                    }
+                    for (int req : new TreeSet<>(si.getReqSkills().keySet())) {
+                        if (!seen.add(req)) {
+                            continue;
+                        }
+                        if (!FuncKeyRules.isAllowed(FuncKeyRules.TYPE_SKILL, req)) {
+                            next.add(req); // an upgrade passive (Radiant Javelin II): its own reqs hold the key
+                            continue;
+                        }
+                        Skill base = chr.getSkill(req);
+                        if (base == null || base.getCurrentLevel() <= 0) {
+                            continue;
+                        }
+                        if (name != null && name.equalsIgnoreCase(baseName(req))) {
+                            return base;
+                        }
+                        if (direct == null) {
+                            direct = base; // nearest, then lowest id: an upgrade's own base is the earliest job's
+                        }
+                    }
+                }
+                level = next;
+            }
+            return direct;
+        }
+
+        /** The skill's name without "HEXA " in front or a rank (II, III, IV) after; null without a name */
+        static String baseName(int skillId) {
+            var ssi = StringData.getSkillStringById(skillId);
+            if (ssi == null || ssi.getName() == null) {
                 return null;
             }
-            for (int req : si.getReqSkills().keySet()) {
-                Skill base = chr.getSkill(req);
-                if (base != null && base.getCurrentLevel() > 0 && FuncKeyRules.isAllowed(FuncKeyRules.TYPE_SKILL, req)) {
-                    return base;
-                }
-            }
-            return null;
+            return ssi.getName().trim().replaceFirst("^HEXA\\s+", "").replaceFirst("\\s+(I{1,3}|IV|V|VI)$", "");
         }
 
         /**
@@ -1550,6 +1656,9 @@ public class AdminCommands {
          * character needs one to have them bound.
          */
         static Set<Integer> learnLinkedSkills(Char chr) {
+            // the job's learned nodes give their own skills first: a test character back on this class had them
+            // dropped as another class's, and only the login gave them back
+            HexaModule.restoreNodeSkills(chr);
             Map<Integer, Integer> linked = new LinkedHashMap<>(); // skill -> level
             Map<Integer, Integer> vSkills = new HashMap<>();
             for (Skill s : new ArrayList<>(chr.getSkills())) {
@@ -1562,7 +1671,8 @@ public class AdminCommands {
                     subs.forEach(sub -> linked.merge(sub, vSkills.get(parent), Math::max)));
             for (var node : new ArrayList<>(chr.getHexaSkills())) {
                 var core = HexaCoreData.getSkillCore(node.getCoreId());
-                if (core != null && node.getLevel() > 0) {
+                // only this job's nodes: an earlier class's node would teach its skills back every time
+                if (core != null && node.getLevel() > 0 && HexaCoreData.isJobCore(chr.getJob(), core.id)) {
                     core.descSkills.forEach(id -> linked.merge(id, Math.min(node.getLevel(), core.maxLevel), Math::max));
                 }
             }
@@ -1623,7 +1733,7 @@ public class AdminCommands {
                 }
                 // not isPsd/isPassiveSkill: v271 marks attacks linked to a passive (Raging Blow) that way
                 if (s.getCurrentLevel() <= 0 || si == null || si.isInvisible() || si.getHyper() == 1
-                        || !FuncKeyRules.isAllowed(1, s.getSkillId())
+                        || !FuncKeyRules.isAllowed(FuncKeyRules.TYPE_SKILL, s.getSkillId())
                         || !looksActive(si, s.getCurrentLevel())) {
                     continue;
                 }
@@ -1631,35 +1741,16 @@ public class AdminCommands {
             }
             active.sort(Comparator.comparing((Skill s) -> isSharedSkill(s.getSkillId()))
                     .thenComparingInt(s -> -(s.getSkillId() / 10000)).thenComparingInt(Skill::getSkillId));
-            // !bindskills <id> ...: those skills take the first keys (the list is longer than the keys for most classes)
+            // !bindskills <id> ...: those skills take the first keys, the Nth id on the Nth key (the list is longer
+            // than the keys for most classes); an id that can't be bound leaves its key empty, so the ids after it
+            // keep their keys
             List<String> skipped = new ArrayList<>();
-            for (int i = args.length - 1; i >= 1; i--) {
-                int id;
-                try {
-                    id = Integer.parseInt(args[i]);
-                } catch (NumberFormatException e) {
-                    skipped.add(args[i]);
-                    continue;
-                }
-                Skill want = chr.getSkill(id);
-                if (want == null || want.getCurrentLevel() <= 0) {
-                    chr.chatMessage(String.format("Skill %d isn't learned, so it can't be bound.", id));
-                    skipped.add(args[i]);
-                    continue;
-                }
-                Skill keyed = keyFor(chr, want);
-                if (keyed == null) {
-                    chr.chatMessage(String.format("Skill %d can't be put on a key.", id));
-                    skipped.add(args[i]);
-                    continue;
-                }
-                if (keyed != want) {
-                    chr.chatMessage(String.format("Skill %d is cast from the key of %d, so that one is bound.", id,
-                            keyed.getSkillId()));
-                }
-                active.removeIf(s -> s.getSkillId() == keyed.getSkillId());
-                active.add(0, keyed);
-            }
+            List<Skill> layout = resolveIds(chr, args, skipped);
+            Set<Integer> chosen = layout.stream().filter(Objects::nonNull).map(Skill::getSkillId)
+                    .collect(Collectors.toSet());
+            active.removeIf(s -> chosen.contains(s.getSkillId()));
+            layout.addAll(active);
+            active = layout;
             // skill keys left from earlier classes make the client refuse them ("current weapon"): clear every skill
             // key first; other key types (items, emotes, menus) stay
             for (var fkm : chr.getFuncKeyMap()) {
@@ -1672,11 +1763,17 @@ public class AdminCommands {
             }
             StringBuilder sb = new StringBuilder();
             int n = Math.min(active.size(), BIND_KEYS.length);
+            int bound = 0;
             for (int i = 0; i < n; i++) {
+                if (active.get(i) == null) {
+                    sb.append(BIND_NAMES[i]).append("=- ");
+                    continue;
+                }
                 for (var fkm : chr.getFuncKeyMap()) {
                     fkm.putKeyBinding(BIND_KEYS[i], (byte) 1, active.get(i).getSkillId());
                 }
                 sb.append(BIND_NAMES[i]).append('=').append(active.get(i).getSkillId()).append(' ');
+                bound++;
             }
             // live: entries the client refuses are sent empty (FuncKeyRules), so the layout should load mid-game
             chr.write(net.swordie.ms.connection.packet.FuncKeyMappedMan.funcKeyMappedManInit(chr));
@@ -1687,13 +1784,59 @@ public class AdminCommands {
             fkmDao.saveOrUpdate(chr, chr.getFuncKeyMap());
             // keys then hold the class's own list, not the ids asked for: say which ids were left out, and which
             // active skills found no key
-            String noKey = active.subList(n, active.size()).stream().map(sk -> String.valueOf(sk.getSkillId()))
-                    .collect(Collectors.joining(" "));
+            String noKey = active.subList(n, active.size()).stream().filter(Objects::nonNull)
+                    .map(sk -> String.valueOf(sk.getSkillId())).collect(Collectors.joining(" "));
+            long inAll = active.stream().filter(Objects::nonNull).count();
             log.info("[TestClass] " + chr.getName() + " keys: " + sb.toString().trim()
                     + (skipped.isEmpty() ? "" : " | not bound: " + String.join(" ", skipped))
                     + (noKey.isEmpty() ? "" : " | no key: " + noKey));
-            chr.chatMessage(String.format("%d skills on keys (%d active in all).", n, active.size())
-                    + (skipped.isEmpty() ? "" : " Not bound: " + String.join(" ", skipped)));
+            chr.chatMessage(String.format("%d skills on keys (%d active in all).", bound, inAll)
+                    + (skipped.isEmpty() ? "" : " Not bound (key left empty): " + String.join(" ", skipped)));
+        }
+
+        /**
+         * The skills !bindskills puts on the first keys for these ids (args[1..]), one per id in order: the id's own
+         * skill, or the one whose key casts it (keyFor); null where an id can't be bound (added to skipped).
+         */
+        static List<Skill> resolveIds(Char chr, String[] args, List<String> skipped) {
+            List<Skill> layout = new ArrayList<>();
+            Set<Integer> taken = new HashSet<>();
+            for (int i = 1; i < args.length; i++) {
+                int id;
+                try {
+                    id = Integer.parseInt(args[i]);
+                } catch (NumberFormatException e) {
+                    skipped.add(args[i]);
+                    layout.add(null);
+                    continue;
+                }
+                Skill want = chr.getSkill(id);
+                if (want == null || want.getCurrentLevel() <= 0) {
+                    chr.chatMessage(String.format("Skill %d isn't learned, so it can't be bound.", id));
+                    skipped.add(args[i]);
+                    layout.add(null);
+                    continue;
+                }
+                Skill keyed = keyFor(chr, want);
+                if (keyed == null) {
+                    chr.chatMessage(String.format("Skill %d can't be put on a key.", id));
+                    skipped.add(args[i]);
+                    layout.add(null);
+                    continue;
+                }
+                if (keyed != want) {
+                    chr.chatMessage(String.format("Skill %d is cast from the key of %d, so that one is bound.", id,
+                            keyed.getSkillId()));
+                }
+                if (!taken.add(keyed.getSkillId())) {
+                    chr.chatMessage(String.format("Skill %d is already on an earlier key.", keyed.getSkillId()));
+                    skipped.add(args[i]);
+                    layout.add(null);
+                    continue;
+                }
+                layout.add(keyed);
+            }
+            return layout;
         }
     }
 
@@ -2432,7 +2575,7 @@ public class AdminCommands {
             }
             int honor = Integer.parseInt(args[1]);
             chr.setHonorExp(honor);
-            chr.write(WvsContext.characterHonorExp(honor));
+            chr.write(WvsContext.characterHonorExp(chr.getHonorExp()));
         }
     }
 
@@ -2691,7 +2834,7 @@ public class AdminCommands {
     @Command(names = {"fp", "findportal"}, requiredType = Tester)
     public static class FP extends AdminCommand { // FindPortal
         public static void execute(Char chr, String[] args) {
-            if (args.length < 1) {
+            if (args.length < 2) {
                 chr.chatMessage(SpeakerChannel, "Invalid args. Use !findportal <id/name>");
                 return;
             }
@@ -2860,10 +3003,58 @@ public class AdminCommands {
 
         public static void execute(Char chr, String[] args) {
             if (args.length < 2) {
-                chr.chatMessage("Needs a UI id.");
+                chr.chatMessage("!openui <id or name>. Names: " + names());
                 return;
             }
-            chr.write(FieldPacket.openUI(Integer.parseInt(args[1])));
+            if (args[1].equalsIgnoreCase("boss")) {
+                // the boss window is its own packet: !openui boss [boss number in BossParty.img order, default 0]
+                BossUiEntry.open(chr, args.length > 2 ? Integer.parseInt(args[2]) : 0);
+                return;
+            }
+            Integer ui = uiId(args[1]);
+            if (ui == null) {
+                chr.chatMessage("Not a UI id or name: " + args[1] + ". Names: " + names());
+                return;
+            }
+            chr.write(FieldPacket.openUI(ui));
+        }
+
+        public static String names() {
+            return "boss [n], or any UIType name such as " + UIType.SAILING.name().toLowerCase();
+        }
+
+        /** A UI id, or a UIType constant's name (case-insensitive); null for neither. */
+        public static Integer uiId(String arg) {
+            if (Util.isNumber(arg)) {
+                return Integer.parseInt(arg);
+            }
+            for (UIType type : UIType.values()) {
+                if (type.name().equalsIgnoreCase(arg)) {
+                    return type.getVal();
+                }
+            }
+            return null;
+        }
+    }
+
+    @Command(names = {"dropitem", "dropinv"}, requiredType = Tester)
+    public static class DropItem extends AdminCommand {
+
+        public static void execute(Char chr, String[] args) {
+            if (args.length < 2 || !Util.isNumber(args[1])) {
+                chr.chatMessage("!dropitem <item id> [quantity]: drops it from your inventory at your feet, like dragging it out.");
+                return;
+            }
+            int itemId = Integer.parseInt(args[1]);
+            int quantity = args.length > 2 && Util.isNumber(args[2]) ? Integer.parseInt(args[2]) : 1;
+            for (InvType type : new InvType[]{InvType.EQUIP, InvType.CONSUME, InvType.INSTALL, InvType.ETC, InvType.CASH}) {
+                Item item = chr.getInventoryByType(type).getItemByItemID(itemId);
+                if (item != null) {
+                    InventoryHandler.moveSlot(chr, type, (short) item.getBagIndex(), (short) 0, quantity);
+                    return;
+                }
+            }
+            chr.chatMessage("You have no item " + itemId + " to drop.");
         }
     }
 
@@ -2996,6 +3187,16 @@ public class AdminCommands {
         public static void execute(Char chr, String[] args) {
             chr.setSkillInfoMode(!chr.isSkillInfoMode());
             chr.chatMessage(AdminChat, "skill info: " + chr.isSkillInfoMode());
+        }
+    }
+
+    @Command(names = {"packetlog"}, requiredType = Tester)
+    public static class PacketLog extends AdminCommand {
+
+        public static void execute(Char chr, String[] args) {
+            Server.DEBUG = !Server.DEBUG;
+            chr.chatMessage(AdminChat, "Packet hex log: " + (Server.DEBUG ? "on" : "off")
+                    + " (until the next restart; log.packets in server.properties sets the default)");
         }
     }
 
@@ -3340,12 +3541,17 @@ public class AdminCommands {
                 return;
             }
             if (args.length < 4) {
-                chr.chatMessage("Usage: !guildstat <level> <ggp> <igp>");
+                chr.chatMessage("Usage: !guildstat <level> <ggp> <igp> [noblesse sp]");
                 return;
             }
             guild.setLevel(Integer.parseInt(args[1]));
             guild.setGgp(Integer.parseInt(args[2]));
             gm.setIgp(Integer.parseInt(args[3]));
+            if (args.length > 4) {
+                guild.setNoblesseSp(Integer.parseInt(args[4]));
+                chr.write(WvsContext.guildResult(
+                        GuildResult.battleSkillOpen(guild)));
+            }
             guild.syncLevelSkills(true);
             guild.updateToMembers();
         }
@@ -4026,7 +4232,7 @@ public class AdminCommands {
                     boolean in = kind.equals("login");
                     gm.setOnline(in);
                     guild.broadcast(WvsContext.guildResult(
-                            net.swordie.ms.client.guild.result.GuildResult.notifyLoginOrLogout(guild, gm, in, true)));
+                            GuildResult.notifyLoginOrLogout(guild, gm, in, true)));
                     chr.chatMessage(target.getName() + (in ? " shown online." : " shown offline."));
                 }
                 case "leave" -> {
@@ -4034,7 +4240,7 @@ public class AdminCommands {
                         chr.chatMessage(target.getName() + " is not in your guild.");
                         return;
                     }
-                    guild.broadcast(WvsContext.guildResult(net.swordie.ms.client.guild.result.GuildResult
+                    guild.broadcast(WvsContext.guildResult(GuildResult
                             .leaveGuild(guild, gm.getCharID(), gm.getName(), true)));
                     guild.removeMember(gm);
                     target.setGuild(null);

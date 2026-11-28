@@ -8,7 +8,7 @@ MIN_TEXT = 1
 MAX_TEXT = 30
 ONCE = ("#r\r\n * You can only proceed with the Item Burning Plus event once per account.\r\n"
         " * You cannot restart the event with a different character even if you delete the character you started the Item Burning Plus Event with.#k")
-# No refusal is in the v272 logs: the client's own lines (StringPool 0x324c, 0x363a, 0x42d7, 0xb84) with the patch notes' requirements
+# No refusal is on GMS v272: the client's own lines (StringPool 0x324c, 0x363a, 0x42d7, 0xb84) with the patch notes' requirements
 CANNOT = "You cannot participate in the event.\r\n\r\n"
 REFUSALS = {
     "PERIOD": "You cannot participate in the event right now.",

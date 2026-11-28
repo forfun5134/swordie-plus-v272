@@ -4,8 +4,10 @@ import net.swordie.ms.client.anticheat.Offense;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.PowerCrystalSales;
 import net.swordie.ms.client.character.ProgressionLog;
+import net.swordie.ms.client.character.challenger.ChallengerMissions;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.items.ItemRestrictions;
 import net.swordie.ms.client.character.skills.SkillStat;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.connection.InPacket;
@@ -31,6 +33,7 @@ import net.swordie.ms.world.WorldType;
 import net.swordie.ms.world.shop.NpcShopDlg;
 import net.swordie.ms.world.shop.NpcShopItem;
 import net.swordie.ms.world.shop.RechargePrices;
+import net.swordie.ms.world.shop.ShopPurchases;
 import net.swordie.ms.world.shop.result.ShopResult;
 import net.swordie.ms.world.shop.result.ShopResultType;
 import org.apache.logging.log4j.LogManager;
@@ -225,6 +228,9 @@ public class ShopModule {
             PowerCrystalSales.tell(chr, result);
             return true;
         }
+        if (ItemRestrictions.refuse(chr, item, ItemRestrictions.Operation.SELL)) {
+            return false;
+        }
         if (ItemConstants.isEquip(itemId)) {
             quantity = 1;
         }
@@ -256,12 +262,12 @@ public class ShopModule {
             return false;
         }
         if (equip) {
-            cost = equipInfo.getPrice();
+            cost = HeroicRules.sellPrice(HeroicRules.type(chr), itemId, equipInfo.getPrice());
         } else if (isBundle) {
             quantity = item.getQuantity();
-            cost = info.getPrice();
+            cost = HeroicRules.sellPrice(HeroicRules.type(chr), itemId, info.getPrice());
         } else {
-            cost = (long) info.getPrice() * quantity;
+            cost = HeroicRules.sellPrice(HeroicRules.type(chr), itemId, info.getPrice()) * quantity;
         }
         if (item.getPowerCrystalInfo() != null) {
             cost = getPowerCrystalCollectorPrice(chr, item);
@@ -397,6 +403,15 @@ public class ShopModule {
             return;
         }
 
+        long bought = Math.max(0, ShopPurchases.bought(chr.getId(), nsd.getShopID(), nsi));
+        int stock = nsi.stockLeft(bought);
+        if (stock >= 0 && quantity > stock) {
+            log.warn(String.format("Shop %d buy of %d x%d with %d in stock (chr %d)", nsd.getShopID(), itemId,
+                    quantity, stock, chr.getId()));
+            chr.write(ShopDlg.shopResult(ShopResult.intMsg(ShopResultType.NotEnoughInStockMsg, itemId)));
+            return;
+        }
+
         // made before paying: a shop row for an item missing from the data is refused, not charged
         Item fresh = nsi.isBuyBack() ? null : ItemData.getItemDeepCopy(itemId);
         if (!nsi.isBuyBack() && fresh == null) {
@@ -415,15 +430,15 @@ public class ShopModule {
             }
         } else if (nsi.getPointQuestID() != 0) {
             long pointCost = (long) nsi.getPointPrice() * quantity;
-            if (net.swordie.ms.client.character.challenger.ChallengerMissions.isCoinRecord(nsi.getPointQuestID())) {
+            if (ChallengerMissions.isCoinRecord(nsi.getPointQuestID())) {
                 // the Challenger World's coins are account-wide: the buying character's own record may be older
-                var coins = net.swordie.ms.client.character.challenger.ChallengerMissions
+                var coins = ChallengerMissions
                         .coinBalance(chr, nsi.getPointQuestID());
                 if (coins < pointCost) {
                     chr.chatMessage("Not enough points to buy this item.");
                     return;
                 }
-                if (net.swordie.ms.client.character.challenger.ChallengerMissions
+                if (ChallengerMissions
                         .spendCoin(chr, nsi.getPointQuestID(), (int) pointCost) < 0) {
                     chr.chatMessage("The points could not be spent. Please try again.");
                     return;
@@ -481,6 +496,8 @@ public class ShopModule {
             net.swordie.ms.client.character.achievement.MapleAchievements.onShopBuy(chr, cost);
         }
 
+        ShopPurchases.record(chr.getId(), nsd.getShopID(), nsi, quantity);
+
         Item item;
         int buyBackIndex = chr.getBuyBack().indexOf(nsi);
         if (nsi.isBuyBack()) {
@@ -502,7 +519,7 @@ public class ShopModule {
             chr.write(ShopDlg.shopResult(ShopResult.buyBack(buyBackIndex)));
         } else {
             // GMS answers a purchase with the Buy result; the full refresh makes the client jump to the buyback tab
-            chr.write(ShopDlg.shopResult(ShopResult.buy(itemId, nsi.stockAfterBuy(quantity))));
+            chr.write(ShopDlg.shopResult(ShopResult.buy(itemId, nsi.stockLeft(bought + quantity))));
         }
     }
 }

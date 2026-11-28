@@ -14,6 +14,7 @@ import net.swordie.ms.client.character.ProgressionLog;
 import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.client.character.ZeroWeaponModule;
 import net.swordie.ms.client.character.avatar.EarStyle;
+import net.swordie.ms.client.character.events.ItemBurningEquipment;
 import net.swordie.ms.client.character.familiar.FamiliarCodexManager;
 import net.swordie.ms.client.character.familiar.FamiliarCodexUpdateMask;
 import net.swordie.ms.client.character.familiar.FamiliarModifiedMask;
@@ -358,9 +359,9 @@ public class ItemHandlerModule {
                 renameAndroid(chr, inPacket.decodeString(), item);
                 chr.dispose();
                 return true;
-            case WonderPets.WONDERBERRY: // confirm dialog, then nothing more
+            case WonderPets.WONDERBERRY: // Use 1 / Use All dialog; Use All sends the count last
             case WonderPets.WONDERBERRY_2: {
-                String why = WonderPets.openWonderberry(chr, item);
+                String why = WonderPets.openWonderberries(chr, item, WonderPets.requestedCount(inPacket));
                 if (why != null) {
                     chr.chatMessage(why);
                 }
@@ -476,7 +477,39 @@ public class ItemHandlerModule {
         weatherUntil.put(field, now + WEATHER_SECONDS * 1000L);
         field.broadcastPacket(FieldPacket.blowWeather(item.getItemId(),
                 String.format("%s : %s", chr.getName(), text), WEATHER_SECONDS));
-        chr.consumeItem(item, 1);
+        // INFERRED (a use is not known on GMS): String.wz says "everyone in the map receives" the buff of the item's
+        // info/stateChangeItem (5121057 -> 2023520, 5122000 -> 2022302, 5121171 -> 2024307); given after the weather
+        ItemInfo ii = ItemData.getItemInfoByID(item.getItemId());
+        int buff = ii == null ? 0 : ii.getStateChangeItem();
+        giveCashBuff(chr, field.getCharsReadOnly(), item, buff == 0 ? null : ItemData.getItemDeepCopy(buff));
+    }
+
+    /**
+     * A cash item that gives a buff (info/stateChangeItem): the buff consumable's own effect, the way using that
+     * consumable gives it (Char#useStatChangeItem), to each of {@code targets}; the cash item is used up once.
+     */
+    static void giveCashBuff(Char user, Collection<Char> targets, Item cash, Item buffItem) {
+        user.consumeItem(cash, 1);
+        if (buffItem == null) {
+            return;
+        }
+        for (Char target : targets) {
+            target.useStatChangeItem(buffItem, false);
+        }
+    }
+
+    /**
+     * MVP Superpower Buff (5880000) and other cash items whose only effect is their info/stateChangeItem buff, for
+     * the user alone (its String.wz text: "Increases your Attack Power and Magic Attack"; INFERRED, no GMS).
+     */
+    static boolean useStateChangeCashItem(Char chr, ItemInfo ii, Item item) {
+        int buff = ii == null ? 0 : ii.getStateChangeItem();
+        Item buffItem = buff == 0 ? null : ItemData.getItemDeepCopy(buff);
+        if (buffItem == null) {
+            return false;
+        }
+        giveCashBuff(chr, List.of(chr), item, buffItem);
+        return true;
     }
 
     /** Pet and android names: 1-12 letters, digits and spaces, no forbidden words. */
@@ -594,6 +627,9 @@ public class ItemHandlerModule {
             chr.chatMessage("Choose an equip to seal.");
             return;
         }
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.EXTEND)) {
+            return;
+        }
         if (equip.isCash()) {
             chr.chatMessage("Cash items can't be sealed.");
             return;
@@ -675,6 +711,9 @@ public class ItemHandlerModule {
             chr.chatMessage("The Scissors of Karma can't be used on that item.");
             return;
         }
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.TRADE)) {
+            return;
+        }
         if (equip.isTradable()) {
             chr.chatMessage("This item is already tradable.");
             return;
@@ -699,6 +738,10 @@ public class ItemHandlerModule {
         Inventory inv = chr.getEquipInventory();
         Equip appearance = (Equip) inv.getItemBySlot(appearancePos);
         Equip function = (Equip) inv.getItemBySlot(functionPos);
+        if (!ItemBurningEquipment.allowSetEffect(chr, function)) {
+            chr.dispose();
+            return;
+        }
         if (appearance != null && function != null && appearance.getItemId() / 10000 == function.getItemId() / 10000) {
             function.getOptions().set(6, appearance.getItemId() % 10000);
             function.updateToChar(chr);
@@ -897,6 +940,8 @@ public class ItemHandlerModule {
         if (equip == null) {
             chr.chatMessage(SystemNotice, "Could not find equip.");
             return true;
+        } else if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
+            return true;
         } else if (equip.getBonusGrade() < ItemGrade.Rare.getVal() || isFixedPotential(equip)) {
             chr.getOffenseManager().addOffense(String.format("Character %d tried to use cube (id %d) an equip without a potential (id %d)", chr.getId(), itemId, equip.getItemId()));
             chr.dispose();
@@ -924,6 +969,8 @@ public class ItemHandlerModule {
         if (equip == null) {
             chr.chatMessage(SystemNotice, "Could not find equip.");
             chr.dispose();
+            return true;
+        } else if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
             return true;
         } else if (equip.getBaseGrade() < ItemGrade.Rare.getVal() || isFixedPotential(equip)) {
             String msg = String.format("Character %d tried to use cube (id %d) an equip without a potential (id %d)", chr.getId(), itemId, equip.getItemId());
@@ -959,6 +1006,8 @@ public class ItemHandlerModule {
         } else if (cubeInfo != null && !cubeInfo.canBeUsedOnItem(equip)) {
             chr.chatMessage(SystemNotice, "This item's Potential cannot be reset.");
             chr.dispose();
+            return true;
+        } else if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
             return true;
         } else if (equip.getBaseGrade() < ItemGrade.Rare.getVal() || isFixedPotential(equip)) {
             String msg = String.format("Character %d tried to use cube (id %d) an equip without a potential (id %d)", chr.getId(), itemID, equip.getItemId());
@@ -1098,10 +1147,8 @@ public class ItemHandlerModule {
             chr.dispose();
             return;
         }
-        // a Heroic-world convenience on this Interactive server
         FeatureValues settings = ServerFeatures.forCharacter(chr);
-        if (!settings.on(ServerFeatures.Feature.HEROIC_MESO_POTENTIAL_RESET)
-                || !net.swordie.ms.ServerSettings.getBoolean("enhance.heroic.mesoPotentialReset", true)) {
+        if (!settings.on(ServerFeatures.Feature.HEROIC_MESO_POTENTIAL_RESET)) {
             chr.dispose();
             return;
         }
@@ -1109,7 +1156,8 @@ public class ItemHandlerModule {
         Equip equip = chr.getInventoryByType(ePos < 0 ? EQUIPPED : EQUIP).getItemBySlot(ePos) instanceof Equip e ? e : null;
         int grade = equip == null ? 0 : bonus ? equip.getBonusGrade() : equip.getBaseGrade();
         if (equip == null || (type != -1 && type != -2) || grade < ItemGrade.Rare.getVal()
-                || grade > ItemGrade.Legendary.getVal() || isFixedPotential(equip)) {
+                || grade > ItemGrade.Legendary.getVal() || isFixedPotential(equip)
+                || ItemRestrictions.refuses(equip, ItemRestrictions.Operation.ENHANCE)) {
             chr.dispose();
             return;
         }
@@ -1149,9 +1197,8 @@ public class ItemHandlerModule {
      * window wouldn't offer it (setting off, no Rare..Legendary potential, fixed potential)
      */
     public static long potentialMesoResetCost(Equip equip, boolean bonus, FeatureValues settings) {
-        if (equip == null || isFixedPotential(equip)
-                || !settings.on(ServerFeatures.Feature.HEROIC_MESO_POTENTIAL_RESET)
-                || !net.swordie.ms.ServerSettings.getBoolean("enhance.heroic.mesoPotentialReset", true)) {
+        if (equip == null || isFixedPotential(equip) || ItemRestrictions.refuses(equip, ItemRestrictions.Operation.ENHANCE)
+                || !settings.on(ServerFeatures.Feature.HEROIC_MESO_POTENTIAL_RESET)) {
             return -1;
         }
         long price = mesoResetPrice(equip, bonus);
@@ -1479,7 +1526,7 @@ public class ItemHandlerModule {
     private static boolean isSpResettable(SkillInfo si) {
         return si != null && si.getFixLevel() == 0 && !si.isInvisible() && si.getHyper() == 0
                 && si.getHyperStat() == 0 && !SkillConstants.isHyperstatSkill(si.getSkillId())
-                && !SkillData.isSpLocked(si.getSkillId());
+                && !SkillData.isSpLocked(si.getSkillId()) && SkillConstants.getLevelSourceSkill(si.getSkillId()) == 0;
     }
 
     protected static void handleFullSpReset(Char chr, Item item) {
@@ -1586,6 +1633,9 @@ public class ItemHandlerModule {
             chr.dispose();
             return;
         }
+        if (ItemRestrictions.refuse(chr, psokItem, ItemRestrictions.Operation.TRADE)) {
+            return;
+        }
 
         if (psokItem.applyPsok(chr)) {
             chr.consumeItem(item);
@@ -1605,6 +1655,10 @@ public class ItemHandlerModule {
         if (equip == null || equip.hasSpecialAttribute(EquipSpecialAttribute.Vestige) || !ItemConstants.isUpgradable(equip.getItemId())) {
             chr.getOffenseManager().addOffense(String.format("Character %d tried to enchant a non-enchantable equip (pos %d, itemid %d).",
                     chr.getId(), ePos, equip == null ? 0 : equip.getItemId()));
+            chr.write(FieldPacket.showUnknownEnchantFailResult((byte) 0));
+            return;
+        }
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
             chr.write(FieldPacket.showUnknownEnchantFailResult((byte) 0));
             return;
         }
@@ -1816,6 +1870,10 @@ public class ItemHandlerModule {
             chr.write(FieldPacket.showUnknownEnchantFailResult((byte) 0));
             return;
         }
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
+            chr.write(FieldPacket.showUnknownEnchantFailResult((byte) 0));
+            return;
+        }
 
         if (ItemConstants.isUpgradable(equip.getItemId()) && equip.getBaseStat(tuc) != 0 && !c.getWorld().isReboot()) {
             chr.chatMessage("Use up this item's upgrade slots (scrolls or Spell Traces) before Star Force.");
@@ -1994,6 +2052,10 @@ public class ItemHandlerModule {
 
         if (equip != null && ZeroWeaponModule.partnerBlocks(chr, equip)) {
             chr.chatMessage("Restore Lapis and Lazuli before enhancing them.");
+            chr.write(FieldPacket.showUnknownEnchantFailResult((byte) 0));
+            return;
+        }
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
             chr.write(FieldPacket.showUnknownEnchantFailResult((byte) 0));
             return;
         }
@@ -2315,6 +2377,9 @@ public class ItemHandlerModule {
      * @return whether it was applied (the player is told why not)
      */
     protected static boolean applyAssistScroll(Char chr, int scrollId, Equip equip) {
+        if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
+            return false;
+        }
         if (!HeroicRules.allowsEnhancement(HeroicRules.type(chr), Enhancement.SLOT_SCROLL)) {
             chr.dispose();
             return false;

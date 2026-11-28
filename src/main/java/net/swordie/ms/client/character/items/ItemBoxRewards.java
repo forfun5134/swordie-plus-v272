@@ -27,6 +27,13 @@ import java.util.*;
  */
 public class ItemBoxRewards {
     private static final int LEVELED_RING = 1113329; // not an Oz ring, but its level is set like one
+    private static final int LIBAE_RING_FIRST = 1113361; // Libae's Prototype R Ring
+    private static final int LIBAE_RING_LAST = 1113366; // Libae's Prototype W-L Ring
+
+    /** StoreMS: Libae's Prototype rings (R, C, W-S/D/I/L), skill rings whose level the Prototype Ring Box sets. */
+    private static boolean isLibaeRing(int itemId) {
+        return itemId >= LIBAE_RING_FIRST && itemId <= LIBAE_RING_LAST;
+    }
     private static final Logger log = LogManager.getLogger();
     private static final String FILE = ServerConstants.RESOURCES_DIR + "/item-box-rewards.tsv";
 
@@ -43,7 +50,12 @@ public class ItemBoxRewards {
 
     public record Box(int itemId, String mode, List<Reward> rewards) {
         public boolean isChoice() {
-            return "choose".equals(mode);
+            return "choose".equals(mode) || isLevelChoice();
+        }
+
+        /** StoreMS: chooselevel = the player picks the item, its level (stars) is rolled by weight (Jade Boss Ring Selection Boxes) */
+        public boolean isLevelChoice() {
+            return "chooselevel".equals(mode);
         }
 
         /** random = one reward by its weight (the odds the description gives, else equal) */
@@ -115,6 +127,14 @@ public class ItemBoxRewards {
 
     /** The rewards a box gives this character: for gender boxes, the ones for their gender (or unisex). */
     public static List<Reward> rewardsFor(Char chr, Box box) {
+        if (box.isLevelChoice()) {
+            // one choice per item; its level is rolled when it is picked
+            Map<Integer, Reward> first = new LinkedHashMap<>();
+            for (Reward r : box.rewards()) {
+                first.putIfAbsent(r.itemId(), new Reward(r.itemId(), r.count(), r.days(), r.kind(), 1, 0, ""));
+            }
+            return new ArrayList<>(first.values());
+        }
         if (!"gender".equals(box.mode())) {
             return box.rewards();
         }
@@ -177,7 +197,7 @@ public class ItemBoxRewards {
                             equip.setSymbolLevel((short) Math.min(r.stars(),
                                     ItemConstants.getMaxSymbolLevel(r.itemId())));
                         }
-                    } else if (ItemConstants.isOzRing(r.itemId()) || r.itemId() == LEVELED_RING) {
+                    } else if (ItemConstants.isOzRing(r.itemId()) || r.itemId() == LEVELED_RING || isLibaeRing(r.itemId())) {
                         // the stars column is the ring's level
                         if (r.stars() > 0) {
                             equip.setLevel((short) r.stars());
@@ -206,7 +226,12 @@ public class ItemBoxRewards {
         if (item == null) {
             item = chr.getCashInventory().getItemByItemID(boxId);
         }
-        return open(chr, item, List.of(rewards.get(index)));
+        Reward chosen = rewards.get(index);
+        if (box.isLevelChoice()) {
+            int itemId = chosen.itemId();
+            chosen = pick(box.rewards().stream().filter(r -> r.itemId() == itemId).toList());
+        }
+        return open(chr, item, List.of(chosen));
     }
 
     /**

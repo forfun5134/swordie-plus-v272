@@ -100,7 +100,11 @@ public final class DataTable {
 
     /** Reads resources/data/&lt;name&gt;.tsv now (no cache); a missing or broken file throws. */
     public static DataTable read(String name) {
-        Path file = DIR.resolve(name + ".tsv");
+        return read(DIR.resolve(name + ".tsv"), name);
+    }
+
+    /** Reads one table file in this format from anywhere (no cache); a missing or broken file throws. */
+    public static DataTable read(Path file, String name) {
         try {
             List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
             Map<String, Integer> cols = null;

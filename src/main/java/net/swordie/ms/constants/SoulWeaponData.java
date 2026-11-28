@@ -685,14 +685,28 @@ public final class SoulWeaponData {
     private static final class MagTier {
         final Tier tier;
         final Special special;
+        /** The one line (a LINE_* code) this soul always gives, or 0 when it rolls one of seven. */
+        final int fixedKind;
 
         MagTier(Tier tier, Special special) {
+            this(tier, special, 0);
+        }
+
+        MagTier(Tier tier, Special special, int fixedKind) {
             this.tier = tier;
             this.special = special;
+            this.fixedKind = fixedKind;
         }
     }
 
     private static final Map<Integer, MagTier> MAGNIFICENT = new HashMap<>();
+
+    /** Lucid and Verus Hilla repeats, Baldrix, First Adversary, Malefic Star, Jupiter. */
+    private static final int[] SSS_ADDED = {2591735, 2591753, 2591779, 2591826, 2591859, 2591876};
+    /** Magnus, Lotus, Damien, Lucid, Will, Verus Hilla, Darknell, Kai, Dragon Roar, Mayrin: 3% Attack Power only. */
+    private static final int[] FIXED_ATT = {2591802, 2591804, 2591806, 2591808, 2591810, 2591812, 2591814, 2591849, 2591885, 2591887};
+    /** The same ten bosses, 3% Magic ATT only. */
+    private static final int[] FIXED_MATT = {2591803, 2591805, 2591807, 2591809, 2591811, 2591813, 2591815, 2591850, 2591886, 2591888};
 
     static {
         MAGNIFICENT.put(2591202, new MagTier(Tier.S, Special.NONE)); // Arkarium
@@ -731,6 +745,34 @@ public final class SoulWeaponData {
         MAGNIFICENT.put(2591086, new MagTier(Tier.A, Special.NONE)); // Von Leon
         MAGNIFICENT.put(2591640, new MagTier(Tier.SSS, Special.NONE)); // Will
         MAGNIFICENT.put(2591163, new MagTier(Tier.B_PLUS, Special.NONE)); // Zakum
+
+        // Repeat souls of Lucid (2591735) and Verus Hilla (2591753): 4252.txt:34 lists them like the first ones, so the
+        // same SSS lines. Then the new bosses (all SSS, seven lines: Attack Power 3%, Magic ATT 3%, All Stats 5%,
+        // Max HP 2,000, Crit 12%, IED 7%, Boss 7%): Baldrix, First Adversary, Malefic Star, Jupiter.
+        // Baldrix, 31006.txt:138-146: "Magnificent Baldrix Soul / Grants the following bonus stats at random: Weapon
+        // Attack: +3 / Magic ATT: +3% / All Stats: +5% / Max HP: +2,000 / Critical Rate: +12% / Ignored Enemy
+        // Defense: +7% / Boss Damage: +7%" (the "+3" without a % is the patch note's slip; the other six lines match SSS)
+        // First Adversary, 33938.txt:562-572: "Magnificent First Adversary's Soul ... Grants the following bonus stats at
+        // random: Attack Power: +3% / Magic ATT: +3% / All Stats: +5% / Max HP: +2,000 / Critical Rate: +12% /
+        // Ignored Enemy Defense: +7% / Boss Damage: +7%"
+        // Malefic Star, 41138.txt:719-721: "Magnificent Malefic Star Soul / Grants the following bonus stats at random:
+        // Weapon Attack: +3% | Magic ATT: +3% | All Stats: +5% | Max HP: +2,000 | Critical Rate: +12% | Ignored Enemy
+        // Defense: +7% | Boss Damage: +7%"
+        // Jupiter, 42415.txt:120-122: "Magnificent Jupiter Soul / Grants the following bonus stats at random: Attack
+        // Power: +3% | Magic ATT: +3% | All Stats: +5% | Max HP: +2,000 | Critical Rate: +12% | Ignored Enemy Defense:
+        // +7% | Boss Damage: +7%"
+        for (int id : SSS_ADDED) {
+            MAGNIFICENT.put(id, new MagTier(Tier.SSS, Special.NONE));
+        }
+        // Fixed-line souls: each one's own String.wz Consume desc says "Bonus Potential stats are set at 3% Attack
+        // Power" or "3% Magic ATT" (also 41138.txt:882 for Kai, 47132.txt:3620-3621 for Mayrin). Option 306 = incPADr 3,
+        // 307 = incMADr 3 (ItemOption.img), the SSS ATT and MATT lines.
+        for (int id : FIXED_ATT) {
+            MAGNIFICENT.put(id, new MagTier(Tier.SSS, Special.NONE, LINE_ATT_R));
+        }
+        for (int id : FIXED_MATT) {
+            MAGNIFICENT.put(id, new MagTier(Tier.SSS, Special.NONE, LINE_MATT_R));
+        }
     }
 
     public static boolean isMagnificentSoul(int soulItemId) {
@@ -738,17 +780,78 @@ public final class SoulWeaponData {
     }
 
     /**
-     * @return a random line for a Magnificent soul (one of seven, equal odds), or 0 if it isn't one
+     * The soul option ids Item.wz ItemOption.img holds for Magnificent soul lines, per tier. The client draws the
+     * line from this id, so it has to be the soul-specific one (the 32xxx potential options have other values).
+     * Order: HP, All Stat, ATT, MATT, Crit, IED, Boss. Ids with the same value are interchangeable to the client.
+     */
+    private static final Map<Tier, int[]> LINE_OPTIONS = new EnumMap<>(Tier.class);
+    /** Every soul-specific line option id mapped to its line kind (the LINE_* code the stats switch uses). */
+    private static final Map<Integer, Integer> OPTION_KIND = new HashMap<>();
+
+    private static void lines(Tier t, String ids) {
+        int[] o = Arrays.stream(ids.split(",")).mapToInt(Integer::parseInt).toArray();
+        LINE_OPTIONS.put(t, o);
+        boolean sss = t == Tier.SSS;
+        int[] kinds = {LINE_HP, LINE_ALL_STAT, sss ? LINE_ATT_R : LINE_ATT, sss ? LINE_MATT_R : LINE_MATT,
+                LINE_CRIT, LINE_IED, LINE_BOSS};
+        for (int i = 0; i < kinds.length; i++) {
+            OPTION_KIND.put(o[i], kinds[i]);
+        }
+    }
+
+    /** The S tier specials' stronger line: the soul option with that value. */
+    private static final int OPT_HP_1500 = Integer.parseInt("142");
+    private static final int OPT_ALL_STAT_20 = Integer.parseInt("209");
+    private static final int OPT_ATT_10 = Integer.parseInt("161");
+    private static final int OPT_MATT_10 = Integer.parseInt("162");
+    private static final int OPT_CRIT_10 = Integer.parseInt("303");
+
+    static {
+        lines(Tier.B, "140,207,155,156,301,401,601");
+        lines(Tier.B_PLUS, "176,206,171,172,304,401,601");
+        lines(Tier.A, "141,208,159,160,302,402,602");
+        lines(Tier.S, "190,212,191,192,308,402,602");
+        lines(Tier.SS, "142,209,161,162,303,403,603");
+        lines(Tier.SSS, "178,391,306,307,305,404,604");
+    }
+
+    /** @return the soul option id for one line kind (a LINE_* code) of a Magnificent soul */
+    private static int lineOption(MagTier mt, int kind) {
+        int[] ids = LINE_OPTIONS.get(mt.tier);
+        Special e = mt.special;
+        switch (kind) {
+            case LINE_HP:
+                return e == Special.VICIOUS_HUNTER ? OPT_HP_1500 : ids[0];
+            case LINE_ALL_STAT:
+                return e == Special.BAD_BRAWLER ? OPT_ALL_STAT_20 : ids[1];
+            case LINE_ATT:
+            case LINE_ATT_R:
+                return e == Special.BLACK_KNIGHT ? OPT_ATT_10 : ids[2];
+            case LINE_MATT:
+            case LINE_MATT_R:
+                return e == Special.MAD_MAGE ? OPT_MATT_10 : ids[3];
+            case LINE_CRIT:
+                return e == Special.RAMPANT_CYBORG ? OPT_CRIT_10 : ids[4];
+            case LINE_IED:
+                return ids[5];
+            default:
+                return ids[6];
+        }
+    }
+
+    /**
+     * @return a random line (the soul option id) for a Magnificent soul (one of seven, equal odds, or the one fixed line), or 0 if it isn't one
      */
     public static int getRandomMagnificentLine(int soulItemId) {
         MagTier mt = MAGNIFICENT.get(soulItemId);
         if (mt == null) {
             return 0;
         }
-        boolean sss = mt.tier == Tier.SSS;
-        List<Integer> lines = List.of(LINE_HP, LINE_ALL_STAT, sss ? LINE_ATT_R : LINE_ATT, sss ? LINE_MATT_R : LINE_MATT,
-                LINE_CRIT, LINE_IED, LINE_BOSS);
-        return Util.getRandomFromCollection(lines);
+        if (mt.fixedKind != 0) {
+            return lineOption(mt, mt.fixedKind);
+        }
+        List<Integer> kinds = List.of(LINE_HP, LINE_ALL_STAT, LINE_ATT, LINE_MATT, LINE_CRIT, LINE_IED, LINE_BOSS);
+        return lineOption(mt, Util.getRandomFromCollection(kinds));
     }
 
     /**
@@ -767,6 +870,7 @@ public final class SoulWeaponData {
         }
         Tier t = mt.tier;
         Special e = mt.special;
+        line = OPTION_KIND.getOrDefault(line, line); // soul option ids; the older 32xxx codes stay as they were
         Map<BaseStat, Double> res = new EnumMap<>(BaseStat.class);
         switch (line) {
             case LINE_HP:

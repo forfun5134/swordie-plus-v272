@@ -30,7 +30,7 @@ public class BurningTextTest {
 
     @Test
     public void theBurningCommandsDoNotSoundLikeOneCharacterPerAccount() {
-        Assert.assertFalse(ServerFeatures.Feature.CMD_BURNING.getDescription().contains("account's Burning character"));
+        Assert.assertFalse(ServerFeatures.Feature.BURNING.getDescription().contains("account's Burning character"));
         boolean listed = false;
         for (String[] command : PlayerCommands.getHelpCommandList()) {
             if (command[0].equals("@burning")) {

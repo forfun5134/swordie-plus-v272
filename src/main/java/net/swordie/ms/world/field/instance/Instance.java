@@ -811,8 +811,23 @@ public class Instance {
         warpOutTimer = EventManager.addEvent(() -> clear(), seconds, TimeUnit.SECONDS);
         forcedReturn = FieldConstants.MU_LUNG_DOJO_EXIT_FIELD;
         warpOutTimeout = System.currentTimeMillis() + seconds * 1000L;
+        dojoSeconds = seconds;
         clockPacket = ClockPacket.DojoTimer(seconds, 0);
         broadcast(FieldPacket.clock(clockPacket));
+    }
+
+    private int dojoSeconds;
+
+    /** Seconds the Dojo run has counted, a pause (a cleared floor) not included; -1 when no Dojo clock runs. */
+    public int getDojoElapsedSec() {
+        if (clockPacket == null || clockPacket.getClockType() != ClockType.TimerInfoEx) {
+            return -1;
+        }
+        return (int) Math.max(0, (dojoSeconds * 1000L - getRemainingTime()) / 1000);
+    }
+
+    public boolean isTimerPaused() {
+        return pauseTime > 0L;
     }
 
     /**

@@ -1,7 +1,10 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.character.events.ItemBurningEquipment;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.items.ItemRestrictions;
+import net.swordie.ms.world.events.ActionResult;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.constants.ServerFeatures;
@@ -148,6 +151,15 @@ public class TransmogModule {
         }
         if (!owned) {
             return "You need that item in your Equip inventory or storage to copy its look.";
+        }
+        if (lookItemId != target.getItemId()) {
+            String refusal = ItemRestrictions.refusal(target, ItemRestrictions.Operation.SET_EFFECT);
+            if (refusal != null) {
+                return refusal;
+            }
+            if (!ItemBurningEquipment.allowSetEffect(chr, target)) {
+                return ItemBurningEquipment.message(ActionResult.RETRY);
+            }
         }
         setAnvil(chr, target, lookItemId == target.getItemId() ? 0 : lookItemId % 10000);
         if (lookItemId != target.getItemId()) {

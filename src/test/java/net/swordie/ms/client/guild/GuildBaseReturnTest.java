@@ -1,5 +1,7 @@
 package net.swordie.ms.client.guild;
 
+import org.junit.BeforeClass;
+import net.swordie.ms.mockutil.GameDataAssume;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.QuestManager;
@@ -26,6 +28,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.swordie.ms.connection.packet.field.FieldPacket;
+import net.swordie.ms.connection.packet.PacketBytes;
+import java.util.Arrays;
 
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.mock;
@@ -38,6 +43,12 @@ import static org.mockito.Mockito.when;
  * in, or to Top of the Hill (200000300) at in00 when there is no usable return map.
  */
 public class GuildBaseReturnTest {
+    /** Skips without the generated item and skill data (a plain `mvn package` has none). */
+    @BeforeClass
+    public static void needsGameData() {
+        GameDataAssume.dats();
+    }
+
 
     private static final int HENESYS = 100000000;
     private static final int INSTANCE_MAP = 910000000;
@@ -45,7 +56,7 @@ public class GuildBaseReturnTest {
     private static final int TOWN_ENTRANCE_PORTAL = 11;
     private static final int RETURN_RECORD = 26010;
     private static final int EXIT_PORTAL = 3;
-    /** USER_PORTAL_SCRIPT_REQUEST as the 272 client sends it (field key, name, x, y; 2016 Channel 1.txt 20:31:43.792). */
+    /** USER_PORTAL_SCRIPT_REQUEST as the 272 client sends it (field key, name, x, y). */
     private static final byte[] OUT00_REQUEST = {0x28, 5, 0, 'o', 'u', 't', '0', '0', 0x55, 0x02, (byte) 0x8F, 0};
 
     @Rule
@@ -56,6 +67,9 @@ public class GuildBaseReturnTest {
     private Char chr;
     private Portal arrivedAt;
     private int disposes;
+    private int sentBeforeWarp = -1;
+    private Guild guild = new Guild(true);
+    private final List<String> chat = new ArrayList<>();
 
     private Field field(int id, boolean town, boolean channelField) {
         FieldInfo info = new FieldInfo(id);
@@ -86,6 +100,7 @@ public class GuildBaseReturnTest {
         field(TOWN, true, true);
         field(GameConstants.GUILD_BASE, true, true);
         field(INSTANCE_MAP, false, false);
+        field(GuildCulvert.ENTRANCE, false, true);
         chr = new Char() {
             @Override
             public Field getOrCreateFieldByCurrentInstanceType(int id) {
@@ -95,6 +110,7 @@ public class GuildBaseReturnTest {
             @Override
             public void warp(Field toField, Portal portal, boolean characterData) {
                 arrivedAt = portal;
+                sentBeforeWarp = sent.size();
                 setField(toField);
             }
 
@@ -106,6 +122,16 @@ public class GuildBaseReturnTest {
             @Override
             public void dispose() {
                 disposes++;
+            }
+
+            @Override
+            public Guild getGuild() {
+                return guild;
+            }
+
+            @Override
+            public void chatMessage(String msg) {
+                chat.add(msg);
             }
         };
         Char template = WorldTestUtil.player(WorldType.Reboot);
@@ -153,6 +179,29 @@ public class GuildBaseReturnTest {
         enterFrom(HENESYS);
         useExitPortal();
         assertEquals(HENESYS, chr.getFieldID());
+    }
+
+    /** Out00 completes quest 26010 (01 9A650000 02 FILETIME), then warps. */
+    @Test
+    public void theExitCompletesTheReturnRecordBeforeTheWarp() {
+        enterFrom(HENESYS);
+        sent.clear();
+        useExitPortal();
+        assertEquals(1, sent.size());
+        assertEquals(1, sentBeforeWarp);
+        String body = PacketBytes.hex(sent.get(0)).replace(" ", "").substring(4);
+        assertEquals("quest 26010, completed, then the time", 2 * 14, body.length());
+        assertEquals("019A65000002", body.substring(0, 12));
+        assertEquals(String.valueOf(HENESYS), chr.getQuestManager().getHiddenRecord(RETURN_RECORD));
+    }
+
+    @Test
+    public void theWayToTopOfTheHillCompletesItToo() {
+        chr.setField(fields.get(GameConstants.GUILD_BASE));
+        useExitPortal();
+        assertEquals(TOWN, chr.getFieldID());
+        assertEquals(1, sentBeforeWarp);
+        assertEquals("019A65000002", PacketBytes.hex(sent.get(0)).replace(" ", "").substring(4, 16));
     }
 
     @Test
@@ -204,5 +253,126 @@ public class GuildBaseReturnTest {
         when(inBase.getScriptManager()).thenReturn(sm);
         MigrationHandler.handleUserPortalScriptRequest(client, new InPacket(OUT00_REQUEST));
         verify(sm).startScript(EXIT_PORTAL, "out_guild", ScriptType.Portal);
+    }
+
+    @Test
+    public void theV272BaseButtonRecordsClosesTheWindowAndWarps() {
+        chr.setField(fields.get(HENESYS));
+        assertTrue(GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.BASE_BUTTON));
+        assertEquals(GameConstants.GUILD_BASE, chr.getFieldID());
+        assertEquals(String.valueOf(HENESYS), chr.getQuestManager().getHiddenRecord(RETURN_RECORD));
+        assertEquals("quest 26010 map, then CLOSE_UI 1257", 2, sent.size());
+        OutPacket close = sent.get(1);
+        assertEquals(FieldPacket.closeUI(GuildBaseReturn.GUILD_WINDOW).getHeader(), close.getHeader());
+        byte[] data = close.getData();
+        assertArrayEquals(new byte[]{(byte) 0xE9, 0x04, 0, 0}, Arrays.copyOfRange(data, data.length - 4, data.length));
+    }
+
+    @Test
+    public void theV272BaseButtonInsideGoesBack() {
+        chr.setField(fields.get(HENESYS));
+        GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.BASE_BUTTON);
+        GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.BASE_BUTTON);
+        assertEquals(HENESYS, chr.getFieldID());
+    }
+
+    @Test
+    public void theV272BaseButtonNeedsAGuild() {
+        guild = null;
+        chr.setField(fields.get(HENESYS));
+        assertTrue(GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.BASE_BUTTON));
+        assertEquals(HENESYS, chr.getFieldID());
+        assertEquals(1, disposes);
+    }
+
+    /** Only Flag Race still says so; the Culvert button enters the Culvert. */
+    @Test
+    public void flagRaceAndCulvertSayTheyAreNotHere() {
+        chr.setField(fields.get(HENESYS));
+        assertTrue(GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.FLAG_RACE_BUTTON));
+        assertEquals(HENESYS, chr.getFieldID());
+        assertEquals(1, chat.size());
+        assertEquals(1, disposes);
+    }
+
+    /** As Daedal's "Enter the Sharenian Culvert.": quest-ex 100811 rMap, CLOSE_UI 1257, the Culvert Entrance. */
+    @Test
+    public void theCulvertButtonGoesToTheCulvertEntrance() {
+        chr.setField(fields.get(HENESYS));
+        assertTrue(GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.CULVERT_BUTTON));
+        assertEquals(GuildCulvert.ENTRANCE, chr.getFieldID());
+        assertEquals(HENESYS, GuildCulvert.returnMap(chr));
+        assertTrue(chat.isEmpty());
+        assertEquals("quest-ex 100811, then CLOSE_UI 1257", 2, sent.size());
+        assertEquals(2, sentBeforeWarp);
+        assertTrue(PacketBytes.hex(sent.get(0)).replace(" ", "").contains(hexOf("rMap=" + HENESYS)));
+        assertEquals(FieldPacket.closeUI(GuildBaseReturn.GUILD_WINDOW).getHeader(), sent.get(1).getHeader());
+    }
+
+    @Test
+    public void theCulvertNeedsAGuild() {
+        guild = null;
+        chr.setField(fields.get(HENESYS));
+        GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.CULVERT_BUTTON);
+        assertEquals(HENESYS, chr.getFieldID());
+        assertEquals(1, disposes);
+    }
+
+    @Test
+    public void theCulvertEntranceExitGoesBackWhereTheCharacterCameFrom() {
+        chr.setField(fields.get(HENESYS));
+        GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, GuildBaseReturn.CULVERT_BUTTON);
+        useCulvertExit();
+        assertEquals(HENESYS, chr.getFieldID());
+    }
+
+    @Test
+    public void theCulvertEntranceExitWithoutAReturnMapGoesToTheGuildBase() {
+        chr.setField(fields.get(GuildCulvert.ENTRANCE));
+        useCulvertExit();
+        assertEquals(GameConstants.GUILD_BASE, chr.getFieldID());
+    }
+
+    @Test
+    public void daedalOnlyLeadsToTheAltarFromThePath() {
+        chr.setField(fields.get(GuildCulvert.ENTRANCE));
+        GuildCulvert.toAltar(chr);
+        assertEquals(GuildCulvert.ENTRANCE, chr.getFieldID());
+        assertEquals(1, disposes);
+    }
+
+    @Test
+    public void theAltarLastsTheCountdownTheFightAndTheFinish() {
+        assertEquals(131, GuildCulvert.altarSeconds());
+    }
+
+    private void useCulvertExit() {
+        try (PythonInterpreter py = new PythonInterpreter()) {
+            py.set("chr", chr);
+            py.exec("class Sm:\n"
+                    + "    def __init__(self):\n"
+                    + "        self.disposed = False\n"
+                    + "    def getFieldID(self):\n"
+                    + "        return chr.getFieldID()\n"
+                    + "    def dispose(self):\n"
+                    + "        self.disposed = True\n"
+                    + "sm = Sm()\n");
+            py.execfile("scripts/portal/gb_out.py");
+            assertTrue("gb_out.py ends with sm.dispose()", py.eval("sm.disposed").__nonzero__());
+        }
+    }
+
+    private static String hexOf(String text) {
+        StringBuilder sb = new StringBuilder();
+        for (char c : text.toCharArray()) {
+            sb.append(String.format("%02X", (int) c));
+        }
+        return sb.toString();
+    }
+
+    @Test
+    public void otherWindowsAndButtonsAreLeftAlone() {
+        assertFalse(GuildBaseReturn.onButton(chr, 1799, GuildBaseReturn.BASE_BUTTON));
+        assertFalse(GuildBaseReturn.onButton(chr, GuildBaseReturn.GUILD_WINDOW, 1));
     }
 }

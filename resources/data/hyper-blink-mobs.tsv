@@ -1,6 +1,5 @@
 # World Inside the Hat's monsters (HyperBlinkMissions): GMS v272 spawns them at the character's level with these stats
-# (Mob.wz changeableMob_Type teraBlink), the same for every wave monster (template 0) at a level; the friend's Lethe log
-# 11-11 19:44-19:56 (gms-1111-v272-lethe-friend 1928 Channel 1). In the hat a Hyper Burning character is at 80-95 in
+# (Mob.wz changeableMob_Type teraBlink), the same for every wave monster (template 0) at a level. In the hat a Hyper Burning character is at 80-95 in
 # steps of 5 while hunting to 100, then fights at 160 (Elite Monster) and 190 (Elite Boss); another level takes the
 # highest row below it.
 level	template	hp	mp	exp	pad	mad	pdr	mdr	acc	eva	pushed	speed

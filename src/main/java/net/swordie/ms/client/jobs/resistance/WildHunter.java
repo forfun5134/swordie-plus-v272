@@ -18,6 +18,7 @@ import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.jobs.adventurer.archer.AdventurerMark;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.UserLocal;
+import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.enums.AssistType;
@@ -91,6 +92,9 @@ public class WildHunter extends Citizen {
     // v271 V core skills
     public static final int COMMAND_PREDATORS_EYE = 400031071;
     public static final int WILD_ARROW_BLAST_OVERDRIVE = 400031072;
+    public static final int WILD_ARROW_BLAST_OVERDRIVE_EXPLOSION = 400031073;
+    /** GMS: the first Overdrive hit that lands in a hold and every third one after it set off the explosion. */
+    static final int OVERDRIVE_HITS_PER_EXPLOSION = 3;
     public static final int PRIMAL_BLOOM = 400031074;
     public static final int OVERBITE = 400031076;
 
@@ -155,6 +159,7 @@ public class WildHunter extends Citizen {
     };
 
     private int pendingAssists;
+    private int overdriveHits;
     private final AnotherBiteMarks anotherBiteMarks = new AnotherBiteMarks();
 
     public WildHunter(Char chr) {
@@ -216,8 +221,20 @@ public class WildHunter extends Citizen {
             snare(attackInfo);
         }
         handleAnotherBite(attackInfo);
+        overdriveExplosion(attackInfo.skillId, hasHitMobs);
         followWithAssist(attackInfo, hasHitMobs);
         super.handleAttack(c, attackInfo);
+    }
+
+    /** The explosion is an extra skill the client casts where the server last saw the caster, facing as they face. */
+    void overdriveExplosion(int skillId, boolean landed) {
+        if (skillId != WILD_ARROW_BLAST_OVERDRIVE || !landed) {
+            return;
+        }
+        if (overdriveHits++ % OVERDRIVE_HITS_PER_EXPLOSION == 0) {
+            chr.write(FieldPacket.registerExtraSkill(chr, WILD_ARROW_BLAST_OVERDRIVE_EXPLOSION,
+                    List.of(WILD_ARROW_BLAST_OVERDRIVE_EXPLOSION)));
+        }
     }
 
     void snare(AttackInfo attackInfo) {
@@ -499,6 +516,7 @@ public class WildHunter extends Citizen {
         }
         super.handleKeyDownSkill(chr, skillID, inPacket);
         if (skillID == WILD_ARROW_BLAST_OVERDRIVE) {
+            overdriveHits = 0;
             putHoldGuard(skillID);
             holdMove(skillID, OVERDRIVE_KEY_DOWN_MOVING_N);
         }

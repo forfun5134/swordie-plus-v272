@@ -1,0 +1,25 @@
+# Tera Blink, the v266 20-mission version (CMS 35483, updated 2/17/2026). Mission numbers follow the official
+# "Mission 13 Equip Your Way to Victory!"; mission 0 is the welcome quest. objective = Check.img/<quest>/1 (exVariable
+# or jobLevelDemand); after = the quest it needs finished (Check.img/<quest>/0/quest/0/id); "-" = completed by its script only. lvmin = Check.img/<quest>/0/lvmin.
+mission	quest	name	lvmin	objective	after	manifest
+0	102428	[Hyper Blink] Welcome Inside My Hat!	10	jobLevelDemand=1	102425	T-10
+1	102429	[Hyper Blink] Potions Are Essential!	10	potion	102428	T-11
+2	102430	[Hyper Blink] What Skills Do You Have?	10	sp	102429	T-11
+3	102431	[Hyper Blink] Allies Have Your Back	10	petBuff	102430	T-11
+4	102432	[Hyper Blink] (Lv. 30) The Hunt is On!	10	1	102431	T-11
+5	102433	[Hyper Blink] The Next Big Step, 2nd Job Advancement!	30	jobLevelDemand=2	102432	T-11
+6	102434	[Hyper Blink] Stronger With Each Level!	30	ap	102433	T-11
+7	102435	[Hyper Blink] Unlock Your Hidden Potential!	50	honorItem	102434	T-11
+8	102436	[Hyper Blink] Ready For the 3rd Job Advancement?	60	jobLevelDemand=3	102435	T-11
+9	102437	[Hyper Blink] Transfer the Skills You've Honed!	60	-	102436	T-11
+10	102438	[Hyper Blink] (Lv. 100) Once More into the Hunt!	60	success	102437	T-11
+11	102439	[Hyper Blink] Behold the 4th Job Advancement!	100	jobLevelDemand=4	102438	T-11
+12	102440	[Hyper Blink] Look Good, Feel Good!	100	mannequin	102439	T-11
+13	102441	[Hyper Blink] Learn About Equipment Enhancement!	100	ruc	102440	T-12
+14	102442	[Tera Blink] Star Power Up!	100	curStar	102441	T-11
+15	102443	[Tera Blink] Equipment Transfer Time!	100	toad	102442	T-11
+16	102444	[Hyper Blink] Who's the Boss of the Monsters?	130	eliteMob	102441	T-11
+17	102445	[Hyper Blink] Time to Get Hyper!	140	hyper	102444	T-11
+18	102446	[Tera Blink] Grasp a New Skill!	160	hyper	102445	T-13
+19	102447	[Hyper Blink] The Might of the Elite Boss!	160	eliteBoss	102445	T-11
+20	102448	[Hyper Blink] Worlds Beyond	200	final	102447	T-11

@@ -57,7 +57,7 @@ public final class V271LocalStats {
     private static final int PAST_TIME = 1;
     /** Ids 4 and 8 carry four more ints. */
     private static final int WIDE_GROUP_INTS = 4;
-    /** The int Spirit Ward's explicit field holds in every GMS packet, whatever the shield count. */
+    /** The int Spirit Ward's explicit field holds on GMS, whatever the shield count. */
     private static final int SPIRIT_GUARD_FLAG = 1;
     /** The int GMS v272 sends in Chains of Command's explicit field. */
     private static final int CHAIN_COMMAND_FLAG = 1;
@@ -188,12 +188,19 @@ public final class V271LocalStats {
     /** Stats already warned about once (dropped from local buff packets). */
     private static final Set<CharacterTemporaryStat> DROPPED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /**
+     * Stats the v272 client has no slot for: its table has no free index between the neighbours these sat between,
+     * and GMS sends Weapon Aura without the stack. Kept server-side only, so no warning.
+     */
+    static final Set<CharacterTemporaryStat> UNSLOTTED_STATS = EnumSet.of(Warrior_AuraWeaponStack, LiberationOrb,
+            LiberationOrbPassive);
+
     private static Map<CharacterTemporaryStat, List<Option>> sentOnly(Map<CharacterTemporaryStat, List<Option>> stats) {
         Map<CharacterTemporaryStat, List<Option>> res = new EnumMap<>(CharacterTemporaryStat.class);
         for (Map.Entry<CharacterTemporaryStat, List<Option>> e : stats.entrySet()) {
             if (e.getValue() != null && isSent(e.getKey())) {
                 res.put(e.getKey(), e.getValue());
-            } else if (e.getValue() != null && e.getKey().getBitPos() >= 0 && DROPPED.add(e.getKey())) {
+            } else if (e.getValue() != null && e.getKey().getBitPos() >= 0 && !UNSLOTTED_STATS.contains(e.getKey()) && DROPPED.add(e.getKey())) {
                 // a client-side buff with no v271 slot: its skill shows nothing (plans/v271-cts-missing.tsv)
                 log.warn("[Buffs] " + e.getKey() + " has no v271 slot: left out of the buff packet");
             }
@@ -241,7 +248,7 @@ public final class V271LocalStats {
     /**
      * The set packet's flag that makes the client skip the one-time effect and stance change: on when a source skill
      * of the new stats is sent that way by GMS, for this very group of stats if GMS has it, else for the skill (an
-     * Indie stat counts by the options put since the last set). A set naming a skill GMS has no sample of goes by
+     * Indie stat counts by the options put since the last set). A set naming a skill with no GMS rule goes by
      * its stats.
      */
     public static boolean isWithoutEffect(TemporaryStatManager tsm,

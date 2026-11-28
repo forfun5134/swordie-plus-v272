@@ -9,7 +9,7 @@ import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 
-/** The record of quest-ex 101635: the highest total (at a level-up, the Combat Power), the latest total and when it was last updated. */
+/** The record of quest-ex 101635: the Combat Power (MaxAP the highest, RecentAP the latest, and when it was last updated). */
 public final class ActivityPoints {
 
     private static final Logger log = LogManager.getLogger(ActivityPoints.class);
@@ -18,6 +18,9 @@ public final class ActivityPoints {
     public static final String MAX_KEY = "MaxAP";
     private static final String RECENT_KEY = "RecentAP";
     private static final String DATE_KEY = "Date";
+    /** Server-only record (QuestManager.HIDDEN_RECORD_FIRST..LAST, never sent to the client) for the boss-entry points. */
+    public static final int POINTS_RECORD = 89999914;
+    private static final String POINTS_KEY = "Points";
 
     private ActivityPoints() {
     }
@@ -78,17 +81,19 @@ public final class ActivityPoints {
         return text == null ? 0 : Long.parseLong(text);
     }
 
-    /** Adds points: the client is sent the record as it was, then with the new highest total, then with the new latest total. */
+    /**
+     * Adds boss-entry points to our own server-only record. GMS has no record for them (101635 is the Combat Power; its
+     * every write on GMS v272 is a level-up or login report), so nothing is sent and 101635 stays as GMS writes it.
+     */
     public static void award(Char chr, int points) {
-        long max = read(chr, MAX_KEY);
-        long recent = read(chr, RECENT_KEY);
-        String date = DATE.format(ZonedDateTime.now(ZoneOffset.UTC));
-        long total = max + points;
-        send(chr, value(max, recent, date));
-        send(chr, value(total, recent, date));
-        String last = value(total, total, date);
-        send(chr, last);
-        chr.getQuestManager().setHiddenRecord(RECORD, last);
+        chr.getQuestManager().setHiddenRecord(POINTS_RECORD, POINTS_KEY + "=" + (points(chr) + points));
+    }
+
+    /** The boss-entry points earned so far (the server-only record, never 101635). */
+    public static long points(Char chr) {
+        String record = chr.getQuestManager().getHiddenRecord(POINTS_RECORD);
+        String text = record == null ? null : readText(record, POINTS_KEY);
+        return text == null ? 0 : Long.parseLong(text);
     }
 
     private static void send(Char chr, String value) {

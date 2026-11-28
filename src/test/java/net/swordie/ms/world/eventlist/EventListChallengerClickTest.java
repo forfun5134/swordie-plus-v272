@@ -4,6 +4,7 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
 import io.netty.channel.ChannelPromise;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.Map;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
@@ -20,7 +21,7 @@ import java.util.List;
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static org.junit.Assert.assertEquals;
 
-/** Event List clicks of the Challenger World list as GMS v272 answers them (1117-evening Challenger World 4 Events). */
+/** Event List clicks of the Challenger World list as GMS v272 answers them. */
 public class EventListChallengerClickTest {
 
     @Test
@@ -29,7 +30,7 @@ public class EventListChallengerClickTest {
         assertEquals(EventList.ClickKind.BURNING, EventList.find(2, 8).click().kind());
     }
 
-    /** 18:28:58.042 EVENT_LIST_ENTRY_REQUEST 3/8, 18:28:58.085 OPEN_UI 1803 and nothing else. */
+    /** EVENT_LIST_ENTRY_REQUEST category 3 entry 8, OPEN_UI 1803 and nothing else. */
     @Test
     public void newRecruitMissionsOpensItsWindow() {
         Player chr = new Player();
@@ -41,7 +42,7 @@ public class EventListChallengerClickTest {
     }
 
     /**
-     * GMS 2026-11-19 14:52:19: the 4/0 Participate runs q103101s. Its click is empty, so the entry click alone is
+     * On GMS the category 4 entry 0 Participate runs q103101s. Its click is empty, so the entry click alone is
      * only logged; the action must be the one that runs.
      */
     @Test
@@ -52,7 +53,7 @@ public class EventListChallengerClickTest {
         assertEquals(0, chr.sent.size());
     }
 
-    /** GMS 2026-11-19 14:51:49: 3/8 Participate starts quest 103126, then opens 1803. */
+    /** On GMS the category 3 event 8 Participate starts quest 103126, then opens 1803. */
     @Test
     public void newRecruitParticipateStartsQuestAndOpensTheWindow() {
         Player chr = new Player();
@@ -62,7 +63,7 @@ public class EventListChallengerClickTest {
         assertBytes("FE04" + "0B070000", chr.sent.get(0));
     }
 
-    /** GMS 2026-11-19 14:50:50: the 1/0 Participate runs q103060s, then opens 1799. */
+    /** On GMS the category 1 entry 0 Participate runs q103060s, then opens 1799. */
     @Test
     public void challengerWorldParticipateRunsItsScriptAndOpensTheWindow() {
         Player chr = new Player();
@@ -123,7 +124,7 @@ public class EventListChallengerClickTest {
         }
 
         @Override
-        public void setQuestEx(int questId, java.util.Map<?, ?> values) {
+        public void setQuestEx(int questId, Map<?, ?> values) {
         }
     }
 }

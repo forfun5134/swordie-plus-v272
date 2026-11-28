@@ -43,8 +43,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * Guardian's Frenzy's dome strike (KalosInstanceHelper.frenzyHit: the server's 999% hit on a character outside that
- * strike's dome) as GMS v272 ends a life: DEATH_COUNT_INFO_2, STAT_CHANGED hp=0, OPEN_UI_DEAD (Quanah Lethe.txt 18:05:51.150,
- * 272 End Bosses.txt 18:36:30.546). Under !god neither side sees a death: no packet, no HP lost, no life taken.
+ * strike's dome) as GMS v272 ends a life: DEATH_COUNT_INFO_2, STAT_CHANGED hp=0, OPEN_UI_DEAD.
+ * Under !god neither side sees a death: no packet, no HP lost, no life taken.
  */
 public class KalosFrenzyDeathTest {
 

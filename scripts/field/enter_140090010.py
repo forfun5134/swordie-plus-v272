@@ -1,5 +1,5 @@
-# Snow Island Ice Cave (140090010): Aran wakes up here (The Return of the Hero, 36901). v271's Aran starts here, so
-# the tutorial skip (SKIP/PLAY) is offered here as in aranTutorAlone.
+# Snow Island Ice Cave (140090010): Aran wakes up here (The Return of the Hero, 36901). A new Aran comes here on PLAY
+# from Heroes' Barracks (993218100); one that never saw that question is asked SKIP/PLAY here, as in aranTutorAlone.
 
 COMBAT_STEP = 20001295
 MAPLE_ADMINISTRATOR = 2007
@@ -22,5 +22,5 @@ if not sm.hasQuestCompleted(36901) and sm.getQRValue(21019) != "noskip":
     else:
         sm.createQuestWithQRValue(21019, "noskip")
         sm.lockInGameUI(False)
-        if not sm.hasQuest(36901):
-            sm.chatScript("You wake up in a cold cave. Someone is standing nearby...")
+if not sm.hasQuestCompleted(36901) and not sm.hasQuest(36901) and sm.getQRValue(21019) == "noskip":
+    sm.chatScript("You wake up in a cold cave. Someone is standing nearby...")

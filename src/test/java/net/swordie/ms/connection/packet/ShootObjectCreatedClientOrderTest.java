@@ -73,7 +73,7 @@ public class ShootObjectCreatedClientOrderTest {
 
     @Test
     public void threeObjectsMatchGmsV272() {
-        // 2026-11-15 1355 Channel 1.txt 14:15:44.119, the reply to the three-object request at 14:15:44.012
+        // The reply to the three-object request
         String gms = "01FFFFFFFFACCA2D0001000000030000000100000002000000" + "03000000";
         String ours = HexFormat.of().withUpperCase()
                 .formatHex(UserLocal.shootObjectCreated(shootObjects(3001004, 1, 2, 3)).getData()).substring(4);

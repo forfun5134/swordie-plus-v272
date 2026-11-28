@@ -31,19 +31,23 @@ public class BlackListModule {
     }
 
     public static BlackListEntry getByTargetName(Account account, String targetName) {
-        return account.getBlackListEntries().stream().filter(e -> e.getTargetName().equalsIgnoreCase(targetName)).findFirst().orElse(null);
+        return getIndividualBlackList(account).stream().filter(e -> e.getTargetName().equalsIgnoreCase(targetName)).findFirst().orElse(null);
     }
 
     public static BlackListEntry getByNickName(Account account, String nickName) {
-        return account.getBlackListEntries().stream().filter(e -> e.getNickName().equalsIgnoreCase(nickName)).findFirst().orElse(null);
+        return getIndividualBlackList(account).stream().filter(e -> e.getNickName().equalsIgnoreCase(nickName)).findFirst().orElse(null);
     }
 
     public static boolean containsChrId(Account account, int chrId) {
-        return account.getBlackListEntries().stream().anyMatch(e -> e.getChrId() == chrId);
+        return getIndividualBlackList(account).stream().anyMatch(e -> e.getChrId() == chrId);
     }
 
     public static boolean containsNickName(Account account, String nickName) {
-        return account.getBlackListEntries().stream().anyMatch(e -> e.getNickName().equalsIgnoreCase(nickName));
+        return getIndividualBlackList(account).stream().anyMatch(e -> e.getNickName().equalsIgnoreCase(nickName));
+    }
+
+    public static BlackListEntry getByGuildId(Account account, int guildId) {
+        return getGuildBlackList(account).stream().filter(e -> e.getGuildId() == guildId).findFirst().orElse(null);
     }
 
     public static boolean containsEntry(Account account, BlackListEntry entry) {

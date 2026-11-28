@@ -43,6 +43,8 @@ import net.swordie.ms.util.Position;
 import net.swordie.ms.util.container.Tuple;
 import net.swordie.ms.world.field.Field;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -64,6 +66,7 @@ public class Effect {
     private List<Tuple<Integer, Integer>> list = new ArrayList<>();
     private List<int[]> speedMirages = new ArrayList<>(); // x, y, left (0/1), angle
     private SkillUseInfo skillUseInfo;
+    private byte[] skillObjectArgs;
 
     private int arg1;
     private int arg2;
@@ -85,11 +88,11 @@ public class Effect {
      * against v265 0x144ac6d00, matched by each case's reads): 0-26 unchanged, v265 27 and 29 gone, 28 is 27,
      * 30-67 are two lower, v271 66 is new, 68-99 are one lower; 100 and up are not matched.
      */
-    /** Whether the client reads the int after this effect (GMS sends none for EffectUOL and PickUpItem). */
+    /** Whether the client reads the int after this effect (GMS sends none for PickUpItem; for EffectUOL UserPacket.effect adds it). */
     public boolean hasTrailingInt() {
         var t = getUserEffectType();
         return t != UserEffectType.EffectUOL && t != UserEffectType.PickUpItem && t != UserEffectType.SkillObjectEffect
-                && t != UserEffectType.MoXuanEff;
+                && t != UserEffectType.MoXuanEff && t != UserEffectType.EffectPath;
     }
 
     public static int v271Type(UserEffectType type) {
@@ -172,6 +175,9 @@ public class Effect {
                 break;
             case SkillObjectEffect:
                 outPacket.encodeInt(skillID);
+                if (skillObjectArgs != null) {
+                    outPacket.encodeArr(skillObjectArgs);
+                }
                 break;
             case SkillSpecial:
                 outPacket.encodeInt(skillID); // skill id
@@ -179,7 +185,7 @@ public class Effect {
                     outPacket.encodeInt(getArg2());
                     outPacket.encodeInt(getArg3());
                     outPacket.encodeInt(getArg4());
-                } else if (skillID == BattleMage.DARK_SHOCK) {
+                } else if (BattleMage.isDarkShock(skillID)) {
                     outPacket.encodeInt(getArg2()); // slv
                     outPacket.encodeInt(getArg3()); // show effect
                     outPacket.encodePositionInt(new Position(getArg4(), getArg5())); // Origin Position -  arg4 = x, arg5 = y
@@ -327,6 +333,9 @@ public class Effect {
             case IncDecHPRegenEffect:
                 outPacket.encodeInt(getArg1()); // hp amount
                 break;
+            case EffectPath:
+                outPacket.encodeString(getString());
+                break;
             case EffectUOL:
                 outPacket.encodeString(getString());
                 outPacket.encodeByte(getArg1());
@@ -396,19 +405,15 @@ public class Effect {
                 outPacket.encodeInt(getArg1()); // Number on Arrow
                 break;
             case ReservedEffectRepeat:
-                outPacket.encodeString(getString());    // effect
-                outPacket.encodeByte(getArg2() != 0);        // bDuration
-                if (getArg2() != 0) {
-                    outPacket.encodeByte(getArg1());        // bSomething2
-                    if (getArg1() != 0) {
-                        outPacket.encodeByte(getArg3());    // bShow?
-                        outPacket.encodeInt(getArg4());     // nX
-                        outPacket.encodeInt(getArg5());     // nY
-                    }
-                } else {
-                    outPacket.encodeInt(getArg2());    // nDuration (seconds)
-                    outPacket.encodeInt(getArg4());     // nX
-                    outPacket.encodeInt(getArg5());     // nY
+                // GMS v272 always sends 1 here, then whether the effect starts; a start has a flag and its position
+                // (start, stop, start with the flag set)
+                outPacket.encodeString(getString());
+                outPacket.encodeByte(true);
+                outPacket.encodeByte(getArg1()); // starts
+                if (getArg1() != 0) {
+                    outPacket.encodeByte(getArg3());
+                    outPacket.encodeInt(getArg4()); // x
+                    outPacket.encodeInt(getArg5()); // y
                 }
                 break;
             case RobbinsBomb:
@@ -1028,6 +1033,17 @@ public class Effect {
         return effect;
     }
 
+    /**
+     * Spirit Chains' chain (GMS sends it after the attack): the four points and mob id the client's attack carried,
+     * then the skill's x as a float and an int, 40 on GMS.
+     */
+    public static Effect skillObjectEffect(int skillID, byte[] chain, float x, int last) {
+        Effect effect = skillObjectEffect(skillID);
+        effect.skillObjectArgs = ByteBuffer.allocate(chain.length + Float.BYTES + Integer.BYTES)
+                .order(ByteOrder.LITTLE_ENDIAN).put(chain).putFloat(x).putInt(last).array();
+        return effect;
+    }
+
     public static Effect surfeitOnVassal(int vassalSkillId) {
         Effect effect = skillSpecial(Lethe.SURFEIT);
         effect.setArg2(vassalSkillId);
@@ -1284,6 +1300,13 @@ public class Effect {
         return effect;
     }
 
+    /** An effect played on the user from its path alone, as GMS sends the Monster Collection's registration. */
+    public static Effect effectPath(String effectPath) {
+        Effect effect = new Effect(UserEffectType.EffectPath);
+        effect.setString(effectPath);
+        return effect;
+    }
+
     public static Effect effectFromWZ(String effectPath, boolean flip, int duration, int type, int itemID) {
         Effect effect = new Effect(EffectUOL);
 
@@ -1294,6 +1317,7 @@ public class Effect {
         if (type == 2) {
             effect.setArg4(itemID);
         }
+        effect.setArg5(1); // GMS (Luxe Sauna vipSauna) sends 1 here
 
         return effect;
     }
@@ -1357,11 +1381,15 @@ public class Effect {
         return effect;
     }
 
-    public static Effect reservedEffectRepeat(String effectName, boolean idk, boolean show, int x, int y, int duration) {
+    /**
+     * A repeating effect started at a position ({@code start}) or stopped. {@code duration} is what the script maker
+     * wrote down; GMS v272 never sends the form that would carry it.
+     */
+    public static Effect reservedEffectRepeat(String effectName, boolean start, boolean show, int x, int y, int duration) {
         Effect effect = new Effect(ReservedEffectRepeat);
 
         effect.string = effectName;
-        effect.arg1 = idk ? 1 : 0;
+        effect.arg1 = start ? 1 : 0;
         effect.arg2 = duration;
         effect.arg3 = show ? 1 : 0;
         effect.arg4 = x;

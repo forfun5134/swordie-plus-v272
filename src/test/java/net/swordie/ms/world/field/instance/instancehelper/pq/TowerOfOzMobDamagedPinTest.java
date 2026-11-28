@@ -186,7 +186,7 @@ public class TowerOfOzMobDamagedPinTest {
                         template[0] = templateId;
                         at[0] = prop[0] ? new Position(5000, 0) : new Position(-5000, 0);
                         inWorld[0] = heroic ? world : null;
-                        Mockito.clearInvocations(instance, field, sm);
+                        Mockito.clearInvocations(instance, field, sm, mob, attacker, world);
                         statics.clear();
 
                         helper.onMobDamaged(attacker, mob, 1, 1, dead ? 0 : 1);

@@ -4,6 +4,7 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
 import io.netty.channel.ChannelPromise;
 import io.netty.channel.embedded.EmbeddedChannel;
+import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
@@ -20,6 +21,7 @@ import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.enums.InvType;
 import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.enums.WorldId;
+import net.swordie.ms.jwzlib.WzFile;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.containerclasses.ItemInfo;
 import net.swordie.ms.mockutil.GameDataAssume;
@@ -62,6 +64,8 @@ public class V271MatrixGrowthTest {
     public void setUp() {
         GameDataAssume.wz();
         GameDataAssume.skills();
+        // the game's own cores: other tests in this JVM load the heroic-v271 test VCore.img and leave it loaded
+        V271Matrix.loadFrom(new WzFile(ServerConstants.WZ_DIR + "/Etc.wz").getChild("VCore.img"));
         Item.setIdAssigner(new IdAssigner<>(Item.class));
         old3 = ItemData.items.put(NODESTONE_3, consume(NODESTONE_3));
         old1 = ItemData.items.put(NODESTONE_1, consume(NODESTONE_1));
@@ -141,7 +145,7 @@ public class V271MatrixGrowthTest {
         V271Matrix.handleRequest(chr, new InPacket(b.array()));
     }
 
-    /** 2026-11-11 2356 Channel 1 24:44:05.356 (40 x 2631527: 0 -> 120); 1928 Channel 1 20:04:19.519 (6 x 2435719: 0 -> 6) */
+    /** (40 x 2631527: 0 -> 120); (6 x 2435719: 0 -> 6) */
     @Test
     public void nodestonesBecomeVPoints() {
         hold(NODESTONE_3, 40, 1);
@@ -154,7 +158,7 @@ public class V271MatrixGrowthTest {
         assertEquals(0, chr.getConsumeInventory().getItems().size());
     }
 
-    /** 2016 Channel 1 20:22:40.388: Beckon: Vargr Boost 1 -> 60 costs 79 (161 -> 82); 2356 Channel 1 24:35:18.834: 0 -> 1 costs 1 */
+    /** Beckon: Vargr Boost 1 -> 60 costs 79 (161 -> 82);: 0 -> 1 costs 1 */
     @Test
     public void vPointsBuyCoreLevels() {
         hold(NODESTONE_3, 60, 1);

@@ -18,7 +18,7 @@ import static org.junit.Assert.*;
 
 public class FieldInitializationTransportTest {
     @Test public void rewardQuestWaitsForCharacterDataAndUsesTheChannelCipher() {
-        // Captured v271 login seed and the quest that became opcode 159 in the crash.
+        // A v271 login seed and the quest that became opcode 159 in the crash.
         byte[] seed={(byte)0xBC,0x51,0x42,(byte)0xF2};
         var channel=new EmbeddedChannel(new PacketEncoder());
         var client=new Client(channel,seed.clone(),new byte[4]);

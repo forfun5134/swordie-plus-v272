@@ -515,8 +515,8 @@ public class BlazeWizard extends Noblesse {
                 tsm.putCharacterStatValue(DevilishPower, o1);
                 break;
             case HEXA_BLAZING_EXTINCTION:
-                // the plain throw's second cooldown (the fox, 12121025) comes from skill-cooldown-start.tsv; no GMS
-                // log of the HEXA throw yet, and inheriting that row would put it on the plain fox's key
+                // the plain throw's second cooldown (the fox, 12121025) comes from skill-cooldown-start.tsv; GMS
+                // data of the HEXA throw yet, and inheriting that row would put it on the plain fox's key
                 chr.setSkillCooldown(HEXA_BLAZING_EXTINCTION_FOX, slv); // hardcode-ok
                 break;
             case BLAZING_EXTINCTION_FOX:

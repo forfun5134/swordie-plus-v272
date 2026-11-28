@@ -3,8 +3,9 @@ package net.swordie.ms.world.field.instance.instancehelper.arcane;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.connection.packet.field.EsferaGuardianFieldPacket;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.skills.Option;
+import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.connection.OutPacket;
-import net.swordie.ms.connection.packet.FieldAttackObjPool;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.life.FieldAttackObj;
 import net.swordie.ms.life.mob.Mob;
@@ -51,6 +52,11 @@ public class EsferaGuardianInstanceHelper extends ArcaneInstanceHelper {
     private boolean cleared;
     private long startedAt;
 
+    @Override
+    protected int exitField() {
+        return EXIT;
+    }
+
     public static boolean isField(int fieldId) {
         return fieldId == FIELD;
     }
@@ -72,10 +78,10 @@ public class EsferaGuardianInstanceHelper extends ArcaneInstanceHelper {
             field.spawnMob(g[0], g[1], g[2], false, 0);
         }
         for (Char chr : instance.getChars()) {
+            returnShells(chr);
             FieldAttackObj turret = new FieldAttackObj(TURRET_TEMPLATE, 0, TURRET_POS.deepCopy(), true);
             turret.setReserveID(chr.getId());
-            field.spawnLife(turret, chr);
-            chr.write(FieldAttackObjPool.objCreate(turret));
+            field.spawnLife(turret, chr); // sends the create to chr (it went twice, the same object id)
             chr.write(info());
             var sm = chr.getScriptManager();
             sm.setQRValue(SCORE_QR, "PassCount", "0");
@@ -137,21 +143,109 @@ public class EsferaGuardianInstanceHelper extends ArcaneInstanceHelper {
         }
     }
 
+    /** The turret's shells (272.3 0x1431856e0): 95001014 (A) costs a gauge slot, 95001015 (S, Super Erda Shell) a shot */
+    static final int SHELL = 95001014, SUPER_SHELL = 95001015;
+    private static final int[] SHELLS = {SHELL, SUPER_SHELL};
+    /** AimBox2D's n: the shell level (1, the skills' only one) */
+    static final int AIM_LEVEL = 1;
+
+    /** Erda a shell takes: what the client asks for before it lets it go (a slot or a shot), 0 for other skills */
+    static int costOf(int skillId) {
+        return skillId == SHELL ? ERDA_PER_SLOT : skillId == SUPER_SHELL ? ERDA_PER_SHOT : 0;
+    }
+
+    /** The turret's action for its attack n (Etc FieldAttackObjInfo/18/info/attackInfo/n: 0 Erda Shell, 1 Super) */
+    private static final int FIRST_ATTACK_ACTION = 4;
+
     /**
-     * The turret's fire request: GMS takes 45 Erda a shot (what's left when under 45), and the shell itself comes in
-     * as an ordinary attack. @return whether the shot was paid for
+     * The shell fired by a turret action (272.3 0x143962980 / 0x143964a10 send action 4 + the turret's attack
+     * index): 4 Erda Shell, 5 Super Erda Shell; 0 for any other action.
      */
-    public synchronized boolean fire(Char chr) {
-        if (cleared || erda < ERDA_PER_SLOT) {
+    static int shellOfAction(int action) {
+        return switch (action - FIRST_ATTACK_ACTION) {
+            case 0 -> SHELL;
+            case 1 -> SUPER_SHELL;
+            default -> 0;
+        };
+    }
+
+    /**
+     * ESFERA_GUARDIAN_REQUEST: the turret fired (272.3 0x1418d6ad0 sends it on the key press, before the shell flies).
+     * The Erda goes then, hit or miss; the shell's attack comes only when it hits something, so it pays nothing.
+     */
+    public boolean turretFired(Char chr, int action) {
+        return fire(chr, shellOfAction(action));
+    }
+
+    /** @return whether the shell was paid for (the client only fires one it has the Erda for) */
+    private synchronized boolean fire(Char chr, int skillId) {
+        int cost = costOf(skillId);
+        if (cleared || cost == 0 || erda < cost) {
             return false;
         }
-        erda -= Math.min(ERDA_PER_SHOT, erda);
+        erda -= cost;
         sendGauge(chr);
         return true;
     }
 
+    /**
+     * In the turret: AimBox2D (272.3 TEMPORARY_STAT_SET 0x1460cc289, bit 602) with the shell skill as its value puts the
+     * client in the turret's mode (0x1459dbcf0): the aiming arc, A / S to fire. Boarding alone leaves it without one.
+     */
+    public void boarded(Char chr) {
+        // the client only takes the mode with a shell skill it knows (0x1411839e0: 9500xxxx skills are looked up in
+        // the character's own skills), so the turret lends both while the character is in it
+        for (int skill : SHELLS) {
+            if (chr.getSkill(skill) == null) {
+                chr.addSkill(skill, 1, 1);
+            }
+        }
+        var tsm = chr.getTemporaryStatManager();
+        Option o = new Option();
+        // n: the shell's level. The client drops the mode (0x1458d7621) and won't fire (0x145b3fddf) while n <= 0,
+        // and n goes out as a short (no wide stat in the packet): the skill id there read back negative.
+        // r: the shell skill, which the mode takes (0x1460cc2b6 reads the second value, 0x14135b610).
+        o.nOption = AIM_LEVEL;
+        o.rOption = SHELL;
+        tsm.putCharacterStatValue(CharacterTemporaryStat.AimBox2D, o);
+        tsm.sendSetStatPacket();
+    }
+
+    /** Out of the turret (got off, left, cleared): the aiming mode ends. */
+    public void gotOff(Char chr) {
+        var tsm = chr.getTemporaryStatManager();
+        if (tsm.hasStat(CharacterTemporaryStat.AimBox2D)) {
+            tsm.removeStat(CharacterTemporaryStat.AimBox2D);
+        }
+        returnShells(chr);
+    }
+
+    /** The turret's skills go back (also at the start: a character that logged out in the turret kept them). */
+    static void returnShells(Char chr) {
+        for (int skill : SHELLS) {
+            if (chr.getSkill(skill) != null) {
+                chr.removeSkillAndSendPacket(skill);
+            }
+        }
+    }
+
+    @Override
+    public boolean leave(Char chr) {
+        gotOff(chr);
+        return super.leave(chr);
+    }
+
+    synchronized int getErda() {
+        return erda;
+    }
+
+    synchronized void setErda(int erda) {
+        this.erda = erda;
+    }
+
     private void clear(Char chr) {
         cleared = true;
+        gotOff(chr);
         var sm = chr.getScriptManager();
         long secs = Math.max(1, (System.currentTimeMillis() - startedAt) / 1000);
         recordArcaneClear(chr, WEEKLY_QR);

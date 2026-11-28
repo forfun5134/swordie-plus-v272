@@ -5,7 +5,10 @@ execfile("scripts/quest/_dialogue.py")
 from net.swordie.ms.connection.packet import NpcPool
 from net.swordie.ms.connection.packet.field import ScenePacket
 
-LETHE = 3007121
+FEMALE = 1
+LETHE_FEMALE = 3007120
+LETHE_MALE = 3007121
+MALE_OBJECT = "male"
 HAEZEL = 3007122
 FEL = 3007123
 SLAYER = 3007124
@@ -34,6 +37,21 @@ LEAFRE = 240000000
 NAMELESS_TOWN = 450001000
 
 SAY_PARAM = BOX_CLOSEABLE
+
+
+def female():
+    player = globals().get("chr")
+    avatar = player.getAvatarData() if hasattr(player, "getAvatarData") else None
+    look = avatar.getAvatarLook() if avatar is not None else None
+    return look is not None and look.getGender() == FEMALE
+
+
+def lethe():
+    return LETHE_FEMALE if female() else LETHE_MALE
+
+
+def show_gender_object():
+    sm.setMapTaggedObjectSmoothVisible(MALE_OBJECT, not female(), 0, 0)
 
 
 def say(inner, text, first=False):
@@ -104,7 +122,7 @@ def give_once(item):
 
 
 def voice(key):
-    gender = "female" if chr.getAvatarData().getAvatarLook().getGender() else "male"
+    gender = "female" if female() else "male"
     sm.playExclSoundWithDownBGM("Voice19.img/lethe/%s/%s" % (gender, key), 100)
 
 

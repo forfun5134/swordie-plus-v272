@@ -158,7 +158,7 @@ public final class SettingsWrites {
             }
             Object value = f.parse(String.valueOf(sent));
             if (value == null) {
-                throw new BadRequestException(f.getLabel() + " " + describeAllowed(f) + " (got " + sent + ").");
+                throw badSetting(f, f.getLabel() + " " + describeAllowed(f) + " (got " + sent + ").");
             }
             values.put(f, value);
         }
@@ -346,7 +346,7 @@ public final class SettingsWrites {
         for (Map.Entry<Feature, Object> e : sent.entrySet()) {
             Feature f = e.getKey();
             if (!f.isApplicableTo(world.type()) && !e.getValue().equals(saved.get(f))) {
-                throw new BadRequestException(String.format("%s doesn't apply to %s, whose world.type is %s, so it "
+                throw badSetting(f, String.format("%s doesn't apply to %s, whose world.type is %s, so it "
                                 + "can't be changed there; it keeps its saved value (%s). Nothing was saved.",
                         f.getLabel(), worldName(world), WorldConfig.typeName(world.type()), show(f, saved.get(f))));
             }
@@ -518,10 +518,20 @@ public final class SettingsWrites {
         return res;
     }
 
+    /** @return a 400 refusal about one setting: {err_msg, key} */
+    static BadRequestException badSetting(Feature f, String message) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put(ERROR_TEXT, message);
+        body.put("key", f.getKey());
+        return new BadRequestException(message, Response.status(Response.Status.BAD_REQUEST).entity(body)
+                .type(MediaType.APPLICATION_JSON_TYPE).build());
+    }
+
     static String describeAllowed(Feature f) {
         return switch (f.getType()) {
             case BOOL -> "must be on or off";
-            case INT -> "must be a whole number from " + f.getMin() + " to " + f.getMax();
+            case INT -> f.isDate() ? "must be a date written yyyyMMdd, for example 20261007"
+                    : "must be a whole number from " + f.getMin() + " to " + f.getMax();
             case CHOICE -> "must be one of " + String.join(", ", f.getChoices());
             case ZONE -> "must be a time zone such as America/Los_Angeles or UTC";
         };

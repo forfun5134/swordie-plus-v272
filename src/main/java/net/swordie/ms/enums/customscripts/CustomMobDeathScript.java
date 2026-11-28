@@ -27,6 +27,7 @@ public enum CustomMobDeathScript {
     SilentCrusade2("die_silentCrusade2", 9300477 ,9300878 ,9300879 ,8090000 ,9300510 ,9300479 ,9300480 ,9300511 ,9300512 ,9300482 ,9300475 ,9300514 ,9300880 ,9300478 ,9300513 ,9300515 ,9300516 ,9300517 ,9300518 ,9300519),
     PastSelfDS1("die_pastSelfDS1", 9001039),
     PastSelfDS2("die_pastSelfDS2", 9001041, 9001042), // 9001042: True Awakening (23219), the Demon Slayer 4th job
+    InnerRage("die_innerRage", 9001058), // Calm Before the Storm (23221), the Demon Avenger 4th job
     Mastema("die_mastema", 9001036),
     Mastema2("die_mastema2", 9001038),
     ChiefPriest("die_chiefPriest", 9601068),

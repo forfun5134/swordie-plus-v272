@@ -1,6 +1,4 @@
 # Irene (9270041)
 
-changiAirport = 540010000
-response = sm.sendAskYesNo("Would you like to go to Singapore?")
-if response:
-    sm.warp(changiAirport)
+# Changi Airport (540010000) is not in the v272 data, so the ticket leads nowhere
+sm.dispose()

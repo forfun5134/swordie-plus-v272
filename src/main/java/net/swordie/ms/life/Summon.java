@@ -51,7 +51,7 @@ import net.swordie.ms.world.field.Field;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.util.function.Function;
+import java.util.function.BiFunction;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -326,17 +326,21 @@ public class Summon extends Life {
 
     public static Summon getSummonBy(Char chr, int skillID, int slv) {
         Summon summon = getSummonByNoCTS(chr, skillID, slv);
+        putSummonStat(chr, summon);
+        return summon;
+    }
 
+    /** The owner's IndieSummon for a summon (its skill, its term), which holds the summon while it is out. */
+    public static void putSummonStat(Char chr, Summon summon) {
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
         Option o1 = new Option();
-        o1.rOption = skillID;
+        o1.rOption = summon.getSkillID();
         o1.nOption = 1;
         o1.summon = summon;
         o1.tOption = summon.getSummonTerm();
         o1.setInMillis(true);
         tsm.putCharacterStatValue(IndieSummon, o1, true);
         tsm.sendSetStatPacket();
-        return summon;
     }
 
     /** A summon time of the given seconds in ms with the character's summon duration bonus. */
@@ -500,6 +504,11 @@ public class Summon extends Life {
     }
 
     public void onAttack(int attackSkillId) {
+        onAttack(attackSkillId, 0, (byte) 0);
+    }
+
+    /** A summon skill attack the client reports (In SUMMONED_SKILL_ATTACK), with the skill that set it off */
+    public void onAttack(int attackSkillId, int triggerSkillId, byte flag) {
         Char chr = getChr();
         if (!chr.hasSkill(attackSkillId)) {
             return;
@@ -519,6 +528,10 @@ public class Summon extends Life {
                 break;
 
             default:
+                if (chr.getJobHandler() instanceof Illium illium
+                        && illium.onSummonReaction(this, attackSkillId, slv, triggerSkillId, flag)) {
+                    break;
+                }
                 chr.chatMessage(String.format("Unhandled Summon Attack: %d. Used by Summon: %d", attackSkillId, getSkillID()));
                 log.error(String.format("Unhandled Summon Attack: %d. Used by Summon: %d", attackSkillId, getSkillID()));
                 break;
@@ -690,23 +703,15 @@ public class Summon extends Life {
 
     /**
      * Writes a packet about this summon to its owner as the owner's !remote copy has it: the copy's summon has the copy
-     * as owner and an object id of its own.
+     * as owner and an object id of its own. The packet gets the copy and that id; this summon is left as it is.
      */
-    public synchronized void writeToOwnerCopy(Function<Summon, OutPacket> packet) {
+    public void writeToOwnerCopy(BiFunction<Char, Integer, OutPacket> packet) {
         Char owner = getChr();
         Char copy = owner == null ? null : owner.getCopy();
         if (copy == null) {
             return;
         }
-        int objectId = getObjectId();
-        setChr(copy);
-        setObjectId(COPY_OBJECT_ID_BASE + objectId);
-        try {
-            owner.write(packet.apply(this));
-        } finally {
-            setChr(owner);
-            setObjectId(objectId);
-        }
+        owner.write(packet.apply(copy, COPY_OBJECT_ID_BASE + getObjectId()));
     }
 
     @Override
@@ -716,7 +721,7 @@ public class Summon extends Life {
             onlyChar.write(Summoned.summonedCreated(this, enterType));
         } else {
             field.broadcastPacket(Summoned.summonedCreated(this, enterType));
-            writeToOwnerCopy(s -> Summoned.summonedCreated(s, enterType));
+            writeToOwnerCopy((copy, id) -> Summoned.summonedCreated(this, copy, id, enterType));
         }
     }
 
@@ -738,7 +743,7 @@ public class Summon extends Life {
         }
         field.broadcastPacket(Summoned.summonedRemoved(this, leaveType));
         LeaveType copyLeave = leaveType;
-        writeToOwnerCopy(s -> Summoned.summonedRemoved(s, copyLeave));
+        writeToOwnerCopy((copy, id) -> Summoned.summonedRemoved(copy.getId(), id, copyLeave));
     }
 
     @Override

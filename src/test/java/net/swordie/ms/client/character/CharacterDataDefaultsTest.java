@@ -6,7 +6,7 @@ import org.junit.Test;
 
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 
-/** The default sections, byte for byte as GMS's new Lethe login carries them (v272 2229 Channel 1, SET_FIELD at 22:29:34). */
+/** The default sections, byte for byte as GMS's new Lethe login carries them (v272, SET_FIELD). */
 public class CharacterDataDefaultsTest {
     private static final String NO_DATE = "0040E0FD3B374F01";
 
@@ -39,7 +39,7 @@ public class CharacterDataDefaultsTest {
         assertBytes(zeros(4), written(CharacterDataDefaults.NESTED_LIST));
         assertBytes(zeros(2), written(CharacterDataDefaults.GRADE_LIST));
         assertBytes(zeros(6), written(CharacterDataDefaults.SLOT_SETS));
-        assertBytes(zeros(4), written(CharacterDataDefaults.QUAD_LIST));
+        assertBytes(zeros(4), written(CharacterDataDefaults.SOL_HECATE_SKINS));
         assertBytes(zeros(9), written(CharacterDataDefaults.EQUIP_SLOTS_9));
         assertBytes(zeros(2), written(CharacterDataDefaults.SLOT_LIST_90));
     }

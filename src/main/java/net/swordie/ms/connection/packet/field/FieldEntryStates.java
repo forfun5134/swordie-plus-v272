@@ -4,12 +4,16 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.jobs.ExtraSystemGauge;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.connection.packet.MapLoadable;
+import net.swordie.ms.connection.packet.NpcPool;
 import net.swordie.ms.connection.packet.UserPool;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.world.HolidayEvents;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -24,13 +28,39 @@ public final class FieldEntryStates {
 
     private static final Supplier<Set<Integer>> RELAY_BLOCKED_FIELDS = DataTable.cached("maple-relay-blocked-272",
             t -> t.rows().stream().map(r -> r.i("field")).collect(Collectors.toUnmodifiableSet()));
-    /** GMS sends MAPLE_RELAY_BLOCK_FIELD twice after the SET_FIELD of every field change (867 of 867 in the v272 logs). */
+    /** GMS sends MAPLE_RELAY_BLOCK_FIELD twice after the SET_FIELD of every field change. */
     private static final int RELAY_BLOCK_REPEATS = 2;
 
     private static final Supplier<int[]> KEPT_BUFF_SKILLS = DataTable.cached("kept-buff-skills",
             t -> t.rows().stream().mapToInt(r -> r.i("skill")).toArray());
 
+    private static final Supplier<Map<Integer, int[]>> NPC_TEMPLATE_LISTS = DataTable.cached("npc-template-list-272",
+            t -> t.rows().stream().collect(Collectors.toUnmodifiableMap(r -> r.i("field"), r -> r.ints("npcs"))));
+
+    private static final Supplier<Set<Integer>> EVENT_TAG_FIELDS = DataTable.cached("field-event-tags-272",
+            t -> t.rows().stream().map(r -> r.i("field")).collect(Collectors.toUnmodifiableSet()));
+
     private FieldEntryStates() {
+    }
+
+    /** Sent between FORCED_STAT_RESET and SET_QUICK_MOVE_INFO (resources/data/npc-template-list-272.tsv). */
+    public static List<OutPacket> npcTemplateList(int fieldId) {
+        int[] npcs = NPC_TEMPLATE_LISTS.get().get(fieldId);
+        return npcs == null ? List.of() : List.of(NpcPool.npcTemplateList(npcs));
+    }
+
+    /** Sent right after SET_QUICK_MOVE_INFO (resources/data/field-event-tags-272.tsv). */
+    public static List<OutPacket> eventTags(int fieldId) {
+        if (!EVENT_TAG_FIELDS.get().contains(fieldId)) {
+            return List.of();
+        }
+        List<OutPacket> packets = new ArrayList<>();
+        for (String tag : MapLoadable.HIDDEN_EVENT_TAGS) {
+            packets.add(MapLoadable.tagFade(tag, false, 0));
+        }
+        packets.add(MapLoadable.eventTagStateInit());
+        packets.add(MapLoadable.tagGroups(MapLoadable.HIDDEN_EVENT_TAGS, MapLoadable.HIDDEN_EVENT_TAGS));
+        return packets;
     }
 
     /** Quest.wz 7707 (normalAutoStart, dayByDay): GMS announces it on every field entry until it is done for the day. */
@@ -69,7 +99,7 @@ public final class FieldEntryStates {
         }
     }
 
-    /** GMS resets these two on every field change, held or not, right before UNK_LOCAL_INT_1486 and SET_FIELD (370 of 370 in the v272 logs). */
+    /** GMS resets these two on every field change, held or not, right before UNK_LOCAL_INT_1486 and SET_FIELD. */
     private static final CharacterTemporaryStat[] FIELD_CHANGE_RESETS = {
             CharacterTemporaryStat.IncMobRateDummy, CharacterTemporaryStat.MobZoneState};
 

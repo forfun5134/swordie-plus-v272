@@ -43,7 +43,7 @@ public class ErdaSpectrumHandler {
     }
 
     /**
-     * 0x14310d4a0: int (450001401 in the GMS log), then the gimmick key (int 1, int type, int id, int char id), sent when
+     * 0x14310d4a0: int (450001401 in GMS), then the gimmick key (int 1, int type, int id, int char id), sent when
      * its user stood in an erdaLoss as it ended. GMS answers nothing and the gauge stays the same.
      */
     @Handler(op = InHeader.FIELD_GIMMICK_HIT)

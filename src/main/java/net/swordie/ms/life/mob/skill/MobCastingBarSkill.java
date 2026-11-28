@@ -14,7 +14,6 @@ public class MobCastingBarSkill implements Encodable {
     private int action;
     private int skillId;
     private int forcedAttackIdx;
-    private int skillCommand;
     private int slv;
     private int reduceAmount;
 
@@ -35,26 +34,38 @@ public class MobCastingBarSkill implements Encodable {
                 break;
             case End:
                 outPacket.encodeByte(success);
-                outPacket.encodeInt(action); // can overflow into attackIdx (action - 30 > 16)
-                if (action - 30 <= 16) {
-                    outPacket.encodeInt(skillCommand);
+                outPacket.encodeInt(action);
+                if (isSkillAction(action)) {
+                    outPacket.encodeInt(skillId);
                     outPacket.encodeInt(slv);
-                } else {
+                } else if (isAttackAction(action)) {
                     outPacket.encodeInt(forcedAttackIdx);
                 }
                 break;
             case During:
                 outPacket.encodeByte(success);
-                outPacket.encodeInt(action);
-                if (action - 30 <= 16) {
-                    outPacket.encodeInt(skillId);
-                    outPacket.encodeInt(slv);
+                if (!success) {
+                    outPacket.encodeInt(action);
+                    if (isSkillAction(action)) {
+                        outPacket.encodeInt(skillId);
+                        outPacket.encodeInt(slv);
+                    }
                 }
                 break;
             case Reduce:
                 outPacket.encodeInt(reduceAmount);
                 break;
         }
+    }
+
+    /** The client reads a skill id and level after mob actions 30-46 (skill1 to skill17). */
+    static boolean isSkillAction(int action) {
+        return Integer.compareUnsigned(action - 30, 17) < 0;
+    }
+
+    /** The client reads an attack index after mob actions 13-29 (attack1 to attack17). */
+    static boolean isAttackAction(int action) {
+        return Integer.compareUnsigned(action - 13, 17) < 0;
     }
 
     public static MobCastingBarSkill start(int gaugeType, int castingTime, boolean reverseGauge, boolean showUi) {
@@ -68,14 +79,12 @@ public class MobCastingBarSkill implements Encodable {
         return mcbs;
     }
 
-    public static MobCastingBarSkill during(boolean success, int skillId, int action, int forcedAttackIdx, int skillCommand, int slv) {
+    public static MobCastingBarSkill during(boolean success, int action, int skillId, int slv) {
         var mcbs = new MobCastingBarSkill(MobCastingBarSkillType.During);
 
         mcbs.success = success;
-        mcbs.skillId = skillId;
         mcbs.action = action;
-        mcbs.forcedAttackIdx = forcedAttackIdx;
-        mcbs.skillCommand = skillCommand;
+        mcbs.skillId = skillId;
         mcbs.slv = slv;
 
         return mcbs;
@@ -94,7 +103,7 @@ public class MobCastingBarSkill implements Encodable {
     }
 
     public static MobCastingBarSkill reduce(int reduceAmount) {
-        var mcbs = new MobCastingBarSkill(MobCastingBarSkillType.End);
+        var mcbs = new MobCastingBarSkill(MobCastingBarSkillType.Reduce);
 
         mcbs.reduceAmount = reduceAmount;
 

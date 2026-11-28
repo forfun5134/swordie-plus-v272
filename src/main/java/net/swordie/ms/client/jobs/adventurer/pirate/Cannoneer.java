@@ -159,7 +159,6 @@ public class Cannoneer extends Pirate {
         tsm.putCharacterStatValue(CannonShooter_MiniCannonBall,
                 new Option(count, chr.hasSkill(HEXA_MONKEY_MORTAR) ? HEXA_MONKEY_MORTAR : MONKEY_MORTAR, 0));
         tsm.sendSetStatPacket();
-        chr.write(net.swordie.ms.connection.packet.WvsContext.stackSkillRequestResult(-1, 1));
     }
 
     public static final int HEXA_ROLLING_RAINBOW_SUMMON = 5341007;
@@ -182,7 +181,6 @@ public class Cannoneer extends Pirate {
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
         tsm.putCharacterStatValue(CannonShooter_RollingCannon, new Option(count, HEXA_ROLLING_RAINBOW_2, 0));
         tsm.sendSetStatPacket();
-        chr.write(net.swordie.ms.connection.packet.WvsContext.stackSkillRequestResult(HEXA_ROLLING_RAINBOW_2, 1));
     }
 
     private int monkeyMortarMax() {

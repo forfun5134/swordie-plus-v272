@@ -2,6 +2,7 @@ package net.swordie.ms.client.guild;
 
 import net.swordie.ms.client.jobs.common.GuildSkillHandler;
 import net.swordie.ms.enums.BaseStat;
+import net.swordie.ms.handlers.social.module.GuildModule;
 import net.swordie.ms.world.WorldType;
 import java.util.*;
 
@@ -60,9 +61,11 @@ public final class HeroicGuildRules {
         }
         return true;
     }
+    /** The Noblesse reset's two timers (GuildModule), sent in Heroic guild data as GMS does. */
+    public static boolean isResetTimer(int id) { return id==GuildModule.NOBLESSE_USE_COOLDOWN_SKILL || id==GuildModule.NOBLESSE_RESET_COOLDOWN_SKILL; }
     public static Map<Integer,GuildSkill> visibleSkills(WorldType type,Map<Integer,GuildSkill> skills) {
         if(type!=WorldType.Reboot)return skills;
         var visible=new LinkedHashMap<Integer,GuildSkill>();
-        skills.forEach((id,s)->{if(allows(type,id,s.getLevel()))visible.put(id,s);});return visible;
+        skills.forEach((id,s)->{if(allows(type,id,s.getLevel())||isResetTimer(id))visible.put(id,s);});return visible;
     }
 }

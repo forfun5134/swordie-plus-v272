@@ -1,7 +1,9 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.enums.FirstEnterRewardType;
+import net.swordie.ms.handlers.user.UserHandler;
 import net.swordie.ms.mockutil.MockUtil;
 import net.swordie.ms.mockutil.StandInDatabase;
 import net.swordie.ms.util.FileTime;
@@ -71,6 +73,48 @@ public class GiftWindowClaimTest {
         Char chr = withMesoGift();
         assertNull(FirstEnterReward.claim(chr, GIFT_ID));
         verify(chr).addMoney((long) MESOS);
+        assertTrue(gifts.isEmpty());
+    }
+
+    /** The claim as the 272 client sends it (0x144f5b930: the gift through 0x1407fe480 with mask 0, then 1). */
+    private static InPacket claimRequest(byte answer) {
+        OutPacket out = new OutPacket();
+        out.encodeInt(GIFT_ID);
+        out.encodeInt(FirstEnterRewardType.Meso.getVal());
+        out.encodeInt(0);
+        out.encodeInt(0);
+        out.encodeInt(0);
+        out.encodeFT(FileTime.fromType(FileTime.Type.MAX_TIME));
+        out.encodeInt(0);
+        out.encodeInt(0);
+        out.encodeLong(MESOS);
+        out.encodeLong(0);
+        out.encodeInt(0);
+        out.encodeInt(0);
+        for (int i = 0; i < 3; i++) {
+            out.encodeString("");
+        }
+        out.encodeInt(0);
+        out.encodeInt(GIFT_ID);
+        out.encodeByte(answer);
+        return new InPacket(out.getData());
+    }
+
+    @Test
+    public void theClientsClaimRequestReadsToTheAnswer() {
+        Char chr = withMesoGift();
+        InPacket in = claimRequest((byte) 1);
+        UserHandler.handleFirstEnterRewardClaimRequest(chr, in);
+        assertEquals(0, in.getUnreadAmount());
+        verify(chr).addMoney((long) MESOS);
+        assertTrue(gifts.isEmpty());
+    }
+
+    @Test
+    public void theClientsRefusalTakesTheGiftAway() {
+        Char chr = withMesoGift();
+        UserHandler.handleFirstEnterRewardClaimRequest(chr, claimRequest((byte) 2));
+        verify(chr, never()).addMoney(anyLong());
         assertTrue(gifts.isEmpty());
     }
 }

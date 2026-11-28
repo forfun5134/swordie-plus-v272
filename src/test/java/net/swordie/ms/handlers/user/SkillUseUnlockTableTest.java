@@ -1,0 +1,168 @@
+package net.swordie.ms.handlers.user;
+
+import org.junit.Test;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+/** The skills GMS v272 answers with no unlock after a cast, each with GMS cast that got none (skill-use-unlock.tsv). */
+public class SkillUseUnlockTableTest {
+    private static final Object[][] NO_UNLOCK = {
+            {1002, "GMS"},
+            {3011004, "GMS"},
+            {3011006, "GMS"},
+            {3011007, "GMS"},
+            {3101009, "GMS"},
+            {3111020, "GMS"},
+            {3121009, "GMS"},
+            {3311010, "GMS"},
+            {3321003, "GMS"},
+            {3321006, "GMS"},
+            {3321012, "GMS"},
+            {3321016, "GMS"},
+            {3321023, "GMS"},
+            {4121054, "GMS"},
+            {11001022, "GMS"},
+            {11001024, "GMS"},
+            {11001025, "GMS"},
+            {11001028, "GMS"},
+            {11001029, "GMS"},
+            {11121000, "GMS"},
+            {11121018, "GMS"},
+            {11121054, "GMS"},
+            {20001295, "GMS"},
+            {20031205, "GMS"},
+            {21101005, "GMS"},
+            {21101006, "GMS"},
+            {21111030, "GMS"},
+            {21121030, "GMS"},
+            {21121057, "GMS"},
+            {23001002, "GMS"},
+            {23121004, "GMS"},
+            {23121054, "GMS"},
+            {23141500, "GMS"},
+            {24001002, "GMS"},
+            {24001005, "GMS"},
+            {33001001, "GMS"},
+            {33001002, "GMS"},
+            {33001004, "GMS"},
+            {33001007, "GMS"},
+            {33121004, "GMS"},
+            {33121043, "GMS"},
+            {33141500, "GMS"},
+            {41001003, "GMS"},
+            {41121054, "GMS"},
+            {41141500, "GMS"},
+            {41141501, "GMS"},
+            {41141505, "GMS"},
+            {42001003, "GMS"},
+            {42101002, "GMS"},
+            {42111001, "GMS"},
+            {42111003, "GMS"},
+            {42111004, "GMS"},
+            {42121003, "GMS"},
+            {42121009, "GMS"},
+            {65001001, "GMS"},
+            {65001004, "GMS"},
+            {80003894, "GMS"},
+            {80004039, "GMS"},
+            {80004040, "GMS"},
+            {80004046, "GMS"},
+            {80013197, "GMS"},
+            {142001002, "GMS"},
+            {142001004, "GMS"},
+            {142121001, "GMS"},
+            {142121004, "GMS"},
+            {142121005, "GMS"},
+            {142121041, "GMS"},
+            {142121042, "GMS"},
+            {152001011, "GMS"},
+            {152101003, "GMS"},
+            {152101007, "GMS"},
+            {152110004, "GMS"},
+            {152111003, "GMS"},
+            {154001001, "GMS"},
+            {154101005, "GMS"},
+            {154111000, "GMS"},
+            {154111006, "GMS"},
+            {154121001, "GMS"},
+            {154121002, "GMS"},
+            {154121003, "GMS"},
+            {154121004, "GMS"},
+            {154121005, "GMS"},
+            {154121043, "GMS"},
+            {161001002, "GMS"},
+            {161101005, "GMS"},
+            {161121015, "GMS"},
+            {172001001, "GMS"},
+            {172001002, "GMS"},
+            {181111000, "GMS"},
+            {181121012, "GMS"},
+            {181121042, "GMS"},
+            {181141500, "GMS"},
+            {182001003, "GMS"},
+            {182101005, "GMS"},
+            {182111003, "GMS"},
+            {182111005, "GMS"},
+            {182121007, "GMS"},
+            {182121011, "GMS"},
+            {192001003, "GMS"},
+            {192101004, "GMS"},
+            {192101010, "GMS"},
+            {192110005, "GMS"},
+            {192111009, "GMS"},
+            {192121006, "GMS"},
+            {192121009, "GMS"},
+            {192121010, "GMS"},
+            {192121043, "GMS"},
+            {400001002, "GMS"},
+            {400001003, "GMS"},
+            {400001004, "GMS"},
+            {400001009, "GMS"},
+            {400001020, "GMS"},
+            {400001042, "GMS"},
+            {400011000, "GMS"},
+            {400011026, "GMS"},
+            {400011029, "GMS"},
+            {400011055, "GMS"},
+            {400011142, "GMS"},
+            {400021000, "GMS"},
+            {400021060, "GMS"},
+            {400021168, "GMS"},
+            {400021169, "GMS"},
+            {400021170, "GMS"},
+            {400021171, "GMS"},
+            {400031000, "GMS"},
+            {400031017, "GMS"},
+            {400031053, "GMS"},
+            {400031071, "GMS"},
+            {400031073, "GMS"},
+            {400031074, "GMS"},
+            {400041082, "GMS"},
+            {400041084, "GMS"},
+            {400041086, "GMS"},
+            {400051011, "GMS"},
+            {400051018, "GMS"},
+            {400051098, "GMS"},
+    };
+
+    @Test
+    public void everySkillGmsAnswersWithoutTheUnlockIsListedWithout() {
+        for (Object[] row : NO_UNLOCK) {
+            assertFalse(row[0] + " gets no unlock on GMS (" + row[1] + ")", SkillUseUnlock.unlocksAfterCast((Integer) row[0]));
+        }
+    }
+
+    @Test
+    public void lockingSkillsAndSkillsInNoLogStillUnlock() {
+        assertTrue(SkillUseUnlock.unlocksAfterCast(192001004));
+        assertTrue(SkillUseUnlock.unlocksAfterCast(192111000));
+        assertTrue(SkillUseUnlock.unlocksAfterCast(152120001));
+        assertTrue(SkillUseUnlock.unlocksAfterCast(1001008));
+    }
+
+    @Test
+    public void majeureKeepsItsRow() {
+        assertFalse(SkillUseUnlock.unlocksAfterCast(192121003));
+    }
+}

@@ -24,6 +24,7 @@ import net.swordie.ms.world.settings.WorldFeatureService;
 import net.swordie.ms.world.settings.WorldFeatureService.ApplyStatus;
 import net.swordie.ms.world.settings.WorldFeatureService.State;
 import net.swordie.ms.world.settings.WorldFeatureStore.Profile;
+import net.swordie.ms.world.settings.WorldFeatureStore.SettingRefusedException;
 import net.swordie.ms.world.settings.WorldFeatureStore.StaleRevisionException;
 import net.swordie.webapi.ApiConstants;
 import net.swordie.webapi.routes.SettingsWrites.Outcome;
@@ -167,6 +168,8 @@ public class FeaturesRoute extends BaseResource {
         } catch (StaleRevisionException e) {
             SettingsWrites.catchUp(service, worldId, e.getActual());
             throw stale(world, expected, e.getActual());
+        } catch (SettingRefusedException e) {
+            throw SettingsWrites.badSetting(e.getFeature(), e.getMessage());
         } catch (IllegalArgumentException e) {
             throw new BadRequestException(e.getMessage());
         } catch (SQLException | RuntimeException e) {

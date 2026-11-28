@@ -112,7 +112,7 @@ public class ZeroInfoDao implements SworDao<ZeroInfo> {
             zeroInfo.setSubSkin(resultSet.getInt(alias + ".subskin"));
             zeroInfo.setSubHair(resultSet.getInt(alias + ".subhair"));
             zeroInfo.setSubFace(resultSet.getInt(alias + ".subface"));
-            zeroInfo.setDbcharZeroLinkCashPart(resultSet.getInt(alias + ".dbcharzerolinkcashpart"));
+            zeroInfo.setDbcharZeroLinkCashPart(resultSet.getLong(alias + ".dbcharzerolinkcashpart"));
             zeroInfo.setMixBaseHairColor(resultSet.getInt(alias + ".mixbasehaircolor"));
             zeroInfo.setMixAddHairColor(resultSet.getInt(alias + ".mixaddhaircolor"));
             zeroInfo.setMixHairBaseProb(resultSet.getInt(alias + ".mixhairbaseprob"));

@@ -3,12 +3,13 @@ package net.swordie.ms.client.jobs.flora;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
-import net.swordie.ms.client.character.avatar.EarStyle;
 import net.swordie.ms.client.character.info.HitInfo;
 import net.swordie.ms.client.character.items.BodyPart;
 import net.swordie.ms.client.character.items.Equip;
+import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.Skill;
+import net.swordie.ms.client.character.skills.SkillStat;
 import net.swordie.ms.client.character.skills.atom.forceatom.ForceAtom;
 import net.swordie.ms.client.character.skills.atom.forceatom.ForceAtomCollisionInfo;
 import net.swordie.ms.client.character.skills.info.*;
@@ -19,16 +20,16 @@ import net.swordie.ms.client.jobs.Job;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.*;
 import net.swordie.ms.connection.packet.field.FieldPacket;
+import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.MobConstants;
-import net.swordie.ms.constants.ServerFeatures;
+import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.constants.SkillChangeConstants;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.AssistType;
 import net.swordie.ms.enums.ForceAtomEnum;
 import net.swordie.ms.enums.MoveAbility;
 import net.swordie.ms.enums.RemoveForceAtomType;
-import net.swordie.ms.enums.Stat;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.AffectedArea;
 import net.swordie.ms.life.ImmovableObj;
@@ -87,6 +88,7 @@ public class Illium extends Job {
     public static final int CRYSTAL_BATTERY = 152100010;
     public static final int VORTEX_OF_LIGHT = 152101006;
     public static final int UMBRAL_BRAND = 152100012;
+    private static final int UMBRAL_BRAND_STAT_REASON = 152000010;
     public static final int GAUNTLET_FRENZY = 152101007;
     public static final int MACHINA = 152101008;
     public static final int AEGIS_OF_LIGHT = 152100011;
@@ -138,6 +140,14 @@ public class Illium extends Job {
     public static final int TEMPLAR_KNIGHT_SHOOT_OBJECT = 400021064;
     public static final int TEMPLAR_KNIGHT_SHOOT_OBJECT_2 = 400021065;
     public static final int CRYSTALLINE_SPIRIT = 400021068;
+    public static final int CRYSTAL_ATTUNEMENT = 400021150;
+    public static final int CRYSTALLINE_ESSENCE = 400021151;
+    private static final String ATTUNEMENT_KEY = String.valueOf(CRYSTAL_ATTUNEMENT);
+    private static final int MAX_CRYSTALLINE_SPIRITS = 2;
+    /** The Reaction whose Crystalline Essence copy the client still has to report (0: none) */
+    private int pendingImitation;
+    private static final int STAGE_RESET_REACTION = 3;
+    private static final int EFFECT_REACTION = 4;
 
     public static final int CRYSTAL_GATE = 400021099;
     public static final int CRYSTAL_GATE_PORTAL = 400021100;
@@ -156,9 +166,9 @@ public class Illium extends Job {
     public static final int HEXA_MACHINA = 152141011; // HEXA Machina
     public static final int HEXA_CRYSTAL_SKILL_DEUS = 152141012; // HEXA Crystal Skill - Deus
 
-    private static final int CRYSTAL_BATTERY_ICON_SEC = 10; // hardcode-ok: data time=300 is not in the tooltip
     public static final int ILLIUM_TIDE_OF_BATTLE = 150000017;
     public static final int INFILTRATE = 150001001;
+    private static final long ACADEMY_RETURN_DELAY_MS = 1500;
     public static final int BASIC_LUCENT_WINGS = 1353500;
     public static final int GARBAGE_DUMP_DEPTHS_FIELD = 940202013;
 
@@ -206,14 +216,12 @@ public class Illium extends Job {
     /**
      * The tutorial skip leaves out the Crystal Academy story (34800-34816) that leads to the 2nd job quest. From Lv. 30
      * an Illium still on his 1st job who isn't at the academy is offered the way back to the Practice Lab
-     * (scripts/quest/illium_academy_return.py), which also marks the skipped academy quests done. Only where job
-     * advancements come from quests (not with @job or automatic advancement).
+     * (scripts/quest/illium_academy_return.py), which also marks the skipped academy quests done. Not for an Illium
+     * on a job path (@job advances it).
      */
     private void offerAcademyReturn(long delayMs) {
         if (chr.getJob() != JobConstants.JobEnum.ILLIUM_1.getJobId() || chr.getLevel() < 30
                 || chr.getQuestManager().hasQuestCompleted(STATUE_REMODELING)
-                || !ServerFeatures.forCharacter(chr).on(
-                        net.swordie.ms.constants.ServerFeatures.Feature.JOB_ADVANCEMENT_BY_QUEST_ONLY)
                 || net.swordie.ms.client.character.JobPathModule.isManaged(chr)) {
             return;
         }
@@ -247,11 +255,73 @@ public class Illium extends Job {
         return chr.getField().getSummons().stream().filter(s -> s.getSkillID() == DEPLOY_CRYSTAL && s.getChr() == chr).findAny().orElse(null);
     }
 
+    /** GMS: Machina appears on the Elder Crystal, wherever the caster stands, and with the attack byte clear. */
+    void placeMachina(Summon summon) {
+        summon.setAttackActive(false);
+        Summon crystal = getCrystal();
+        if (crystal == null || crystal.getPosition() == null) {
+            return;
+        }
+        summon.setPosition(crystal.getPosition().deepCopy());
+        summon.setCurFoothold(crystal.getCurFoothold());
+    }
+
     // Crystal Skills can come in with no crystal on the field (map change, probe); there is then nothing to update
     private void broadcastCrystalState(Summon crystal, int type) {
         if (crystal != null) {
-            chr.getField().broadcastPacket(Summoned.stateChanged(crystal, type, crystalSkillMap));
+            chr.getField().broadcastPacket(Summoned.stateChanged(crystal, type, getReachedCrystalSkills(crystal.getCount())));
         }
+    }
+
+    /** As GMS lists them: the crystal skills of the forms the charge has reached, in order, each with whether it is still unused */
+    private Map<Integer, Boolean> getReachedCrystalSkills(int charge) {
+        int[] charges = getCrystalFormCharges();
+        int[] skills = getCrystalFormSkills(charges.length);
+        Map<Integer, Boolean> reached = new LinkedHashMap<>();
+        for (int i = 0; i < charges.length && charge >= charges[i]; i++) {
+            reached.put(skills[i], crystalSkillMap.getOrDefault(skills[i], false));
+        }
+        return reached;
+    }
+
+    /** The highest Crystal Battery learned (the crystal charges by it), 0 without one */
+    private int getCrystalBatterySkillId() {
+        for (int battery : new int[]{CRYSTAL_BATTERY_III, CRYSTAL_BATTERY_II, CRYSTAL_BATTERY}) {
+            if (chr.hasSkill(battery)) {
+                return battery;
+            }
+        }
+        return 0;
+    }
+
+    /** The charges at which the crystal changes form: x, y, z and u of the battery (I 30; II 30/60/150; III 30/60/90/150) */
+    private int[] getCrystalFormCharges() {
+        int battery = getCrystalBatterySkillId();
+        SkillInfo si = battery == 0 ? null : SkillData.getSkillInfoById(battery);
+        if (si == null) {
+            return new int[0];
+        }
+        int slv = Math.max(1, chr.getSkillLevel(battery));
+        return Arrays.stream(new SkillStat[]{x, y, z, u}).mapToInt(stat -> si.getValue(stat, slv)).filter(c -> c > 0).toArray();
+    }
+
+    /** The crystal skill each form unlocks; Crystal Battery II has no Deus form (GMS: state 2 from 60 to 149, 4 at 150) */
+    static int[] getCrystalFormSkills(int forms) {
+        if (forms == 3) {
+            return new int[]{CRYSTAL_SKILL_ID_VORTEX_OF_LIGHT, CRYSTAL_SKILL_ID_RESONANCE, CRYSTAL_SKILL_ID_WINGS_OF_GLORY};
+        }
+        return Arrays.copyOf(new int[]{CRYSTAL_SKILL_ID_VORTEX_OF_LIGHT, CRYSTAL_SKILL_ID_RESONANCE, CRYSTAL_SKILL_ID_DEUS,
+                CRYSTAL_SKILL_ID_WINGS_OF_GLORY}, forms);
+    }
+
+    /** The crystal's form at this charge: the crystal skill of the last form reached, 0 before the first */
+    static int getCrystalState(int charge, int[] formCharges) {
+        int[] skills = getCrystalFormSkills(formCharges.length);
+        int state = 0;
+        for (int i = 0; i < formCharges.length && charge >= formCharges[i]; i++) {
+            state = skills[i];
+        }
+        return state;
     }
 
     private void broadcastCrystalStage(Summon crystal, int stage) {
@@ -364,18 +434,19 @@ public class Illium extends Job {
             case HEXA_RADIANT_JAVELIN:
             case HEXA_RADIANT_ENCHANTED_JAVELIN:
                 if (!chr.hasSkillOnCooldown(destructionSkill) && isAdvancedDestruction(destructionSkill)) {
-                    useCrystalSkill(destructionSkill);
+                    useCrystalSkill(destructionSkill, skillId, true);
                 }
                 increment = 1;
                 break;
             case RADIANT_ORB:
             case RADIANT_ORB_II:
+                // no cast here: the client fires Reaction - Domination itself on the orb's contact (onCrystalAttack)
                 increment = 2;
                 break;
             case LONGINUS_SPEAR:
             case HEXA_LONGINUS_SPEAR:
                 if (!chr.hasSkillOnCooldown(destructionSkill) && isAdvancedDestruction(destructionSkill)) {
-                    useCrystalSkill(destructionSkill);
+                    useCrystalSkill(destructionSkill, skillId, true);
                 }
                 increment = 3;
                 break;
@@ -385,7 +456,7 @@ public class Illium extends Job {
             case HEXA_LONGINUS_ZONE:
                 if (SkillChangeConstants.REACT_ON_LONGINUS_ZONE) {
                     if (isAdvancedDestruction(destructionSkill)) {
-                        useCrystalSkill(destructionSkill, false);
+                        useCrystalSkill(destructionSkill, skillId, false);
                     }
                     increment = SkillChangeConstants.REACT_ON_LONGINUS_ZONE_INCREASE; // [Illium] Custom Skill Change
                 }
@@ -395,7 +466,7 @@ public class Illium extends Job {
             case TEMPLAR_KNIGHT:
                 if (SkillChangeConstants.REACT_ON_TEMPLAR_KNIGHT) {
                     if (isAdvancedDestruction(destructionSkill)) {
-                        useCrystalSkill(destructionSkill, false);
+                        useCrystalSkill(destructionSkill, skillId, false);
                     }
                     increment = SkillChangeConstants.REACT_ON_TEMPLAR_KNIGHT_INCREASE; // [Illium] Custom Skill Change
                 }
@@ -413,17 +484,150 @@ public class Illium extends Job {
         }
     }
 
-    public void useCrystalSkill(int skillid) {
-        useCrystalSkill(skillid, true);
-    }
-
-    public void useCrystalSkill(int skillid, boolean applyCooltime) {
+    public void useCrystalSkill(int skillid, int triggerSkillId, boolean applyCooltime) {
         var crystal = getCrystal();
+        if (crystal == null) {
+            return;
+        }
         if (applyCooltime) {
             chr.addSkillCoolTime(skillid, chr.getSkillStatValue(cooltime, skillid) * 1000);
         }
-        chr.write(Summoned.summonUseSpecifiedSkill(crystal, skillid));
-        broadcastCrystalStage(crystal, 3); // resets crystal attacks
+        byte imitate = imitateFlag((byte) 0);
+        pendingImitation = imitate != 0 ? skillid : 0;
+        chr.write(Summoned.summonUseSpecifiedSkill(crystal, skillid, triggerSkillId, imitate));
+        broadcastCrystalStage(crystal, STAGE_RESET_REACTION);
+    }
+
+    private static boolean isReactionSkill(int skillId) {
+        return switch (skillId) {
+            case REACTION_DESTRUCTION, REACTION_DESTRUCTION_II, HEXA_REACTION_DESTRUCTION,
+                 REACTION_DOMINATION, REACTION_DOMINATION_II, HEXA_REACTION_DOMINATION -> true;
+            default -> false;
+        };
+    }
+
+    /**
+     * A Reaction the crystal or a Crystalline Spirit fired by itself (In SUMMONED_SKILL_ATTACK, with the skill that set
+     * it off). The client keeps that summon from reacting again until the stage 3 reset. For the crystal GMS gives the
+     * owner the cooldown, the summon's cast and the reset and everyone else the
+     * Reaction effect and the reset. A spirit keeps its own cooldown (stage 6).
+     * <p>
+     * With Crystalline Essence picked, the cast's imitation byte has the client fire a copy of the Reaction about 0.6 s
+     * later (Skill.wz 400021151 x = 600) and report it with the last byte set; the client skips the cooldown check for
+     * that report. The copy gets its cast and reset like the Reaction, but does not start the Reaction's cooldown again:
+     * as its tooltip says, cooldown effects do not touch it.
+     *
+     * @return false when this is not a Reaction of this character's crystal or spirit
+     */
+    public boolean onSummonReaction(Summon summon, int skillId, int slv, int triggerSkillId, byte flag) {
+        if (summon.getChr() != chr || !isReactionSkill(skillId)) {
+            return false;
+        }
+        if (summon.getSkillID() == DEPLOY_CRYSTAL) {
+            byte imitate = imitateFlag(flag);
+            // only the one copy each imitating cast asked for
+            boolean imitation = flag != 0 && pendingImitation == skillId;
+            if (isAdvancedDestruction(skillId)) {
+                if (imitation) {
+                    pendingImitation = 0;
+                } else {
+                    chr.setSkillCooldown(skillId, slv);
+                    pendingImitation = imitate != 0 ? skillId : 0;
+                }
+                chr.write(Summoned.summonUseSpecifiedSkill(summon, skillId, triggerSkillId, imitate));
+            } else if (!imitation && !chr.hasSkillOnCooldown(skillId)) {
+                chr.setSkillCooldown(skillId, slv);
+            }
+            chr.getField().broadcastPacket(Summoned.effect(summon, EFFECT_REACTION, skillId, imitate), chr);
+            broadcastCrystalStage(summon, STAGE_RESET_REACTION);
+            return true;
+        }
+        if (summon.getSkillID() == CRYSTALLINE_SPIRIT) {
+            chr.write(Summoned.summonUpgradeStage(summon, Summoned.SUMMON_SKILL_COOLTIME_STAGE, skillId,
+                    chr.getSkillStatValue(cooltime, skillId) * 1000));
+            if (isAdvancedDestruction(skillId)) {
+                chr.write(Summoned.summonUseSpecifiedSkill(summon, skillId, triggerSkillId, (byte) 0));
+            }
+            broadcastCrystalStage(summon, STAGE_RESET_REACTION);
+            return true;
+        }
+        return false;
+    }
+
+    /** The crystal's cast byte: set while Crystal Attunement is on Crystalline Essence, so the client adds the imitation */
+    private byte imitateFlag(byte flag) {
+        return isEssenceAttunement() ? 1 : flag;
+    }
+
+    /** The client reads the pick from quest-ex 1544, key 400021150; no value is Crystalline Spirit */
+    public boolean isEssenceAttunement() {
+        Quest quest = chr.getQuestManager().getQuestById(QuestConstants.SKILL_COMMAND_LOCK_QUEST_ID_2);
+        return quest != null && String.valueOf(CRYSTALLINE_ESSENCE).equals(quest.getProperty(ATTUNEMENT_KEY));
+    }
+
+    /**
+     * The arrow-key pick after Crystal Attunement (In 1164), kept in quest-ex 1544 where the client reads it back.
+     * The pick forms no spirit (Crystalline Spirit is its own cast, Skill.wz 400021068 mpCon 500, time 65);
+     * Crystalline Essence lets the spirits go.
+     */
+    public void selectAttunement(int skillId) {
+        if (skillId != CRYSTALLINE_SPIRIT && skillId != CRYSTALLINE_ESSENCE
+                || !chr.hasSkill(CRYSTAL_ATTUNEMENT) && !chr.hasSkill(CRYSTALLINE_SPIRIT)) {
+            return;
+        }
+        Quest quest = chr.getQuestManager().putExKeys(QuestConstants.SKILL_COMMAND_LOCK_QUEST_ID_2,
+                Map.of(ATTUNEMENT_KEY, skillId));
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
+        if (skillId == CRYSTALLINE_ESSENCE) {
+            removeCrystallineSpirits();
+        }
+    }
+
+    private void removeCrystallineSpirits() {
+        Field field = chr.getField();
+        if (field == null) {
+            return;
+        }
+        for (Summon spirit : new ArrayList<>(field.getSummons())) {
+            if (spirit.getChr() == chr && spirit.getSkillID() == CRYSTALLINE_SPIRIT) {
+                removeCrystallineSpirit(spirit);
+            }
+        }
+    }
+
+    /**
+     * A spirit leaves with the summon stat that holds it: the field alone would let it go on the client, while the
+     * character kept the summon and its stat until the spirit's time ran out.
+     */
+    private void removeCrystallineSpirit(Summon spirit) {
+        Field field = chr.getField();
+        if (spirit == null || field == null) {
+            return;
+        }
+        field.removeSummon(spirit);
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        for (Option held : new ArrayList<>(tsm.getOptions(IndieSummon))) {
+            if (held.summon == spirit) {
+                tsm.removeIndieStat(IndieSummon, held, false);
+            }
+        }
+    }
+
+    /** A Crystalline Spirit at the crystal, at most 2 (the oldest goes); none while Wings of Glory is on */
+    void spawnCrystallineSpirit(int slv) {
+        Summon crystal = getCrystal();
+        if (crystal == null || chr.getTemporaryStatManager().hasStat(WingsOfGlory)) {
+            return;
+        }
+        if (getCrystallineSpiritsCount() >= MAX_CRYSTALLINE_SPIRITS) {
+            removeFirstCrystallineSpirit();
+        }
+        Summon summon = Summon.getSummonBy(chr, CRYSTALLINE_SPIRIT, slv);
+        summon.setMoveAbility(MoveAbility.Crystal);
+        summon.setAssistType(AssistType.AttackCounter);
+        summon.setCurFoothold((short) 0);
+        summon.setPosition(crystal.getPosition());
+        chr.getField().spawnSummon(summon);
     }
 
     public void useCrystallineSpiritSkill(Summon crystallineSpirit, int skillID) {
@@ -439,9 +643,9 @@ public class Illium extends Job {
             cd = chr.getSkillStatValue(cooltime, skillID) * 1000;
         }
 
-        chr.write(Summoned.summonUpgradeStage(crystallineSpirit, 5, skillID, cd));
+        chr.write(Summoned.summonUpgradeStage(crystallineSpirit, Summoned.SUMMON_SKILL_COOLTIME_STAGE, skillID, cd));
         if (isAdvancedDestruction(skillID)) {
-            chr.write(Summoned.summonUseSpecifiedSkill(crystallineSpirit, skillID));
+            chr.write(Summoned.summonUseSpecifiedSkill(crystallineSpirit, skillID, 0, (byte) 0));
         }
     }
 
@@ -478,19 +682,20 @@ public class Illium extends Job {
             return;
         }
         int curState = crystal.getState();
+        int[] formCharges = getCrystalFormCharges();
+        int maxCharge = getMaxCrystalCharge();
 
-        charge = charge < 0 ? 0 : charge > getMaxCrystalCharge() ? getMaxCrystalCharge() : charge;
+        charge = Math.max(0, Math.min(charge, maxCharge));
         setCrystalCharge(charge);
-        crystal.setState(getCrystalStateByCharge(charge));
-        broadcastCrystalStage(crystal, 2); // change Crystal Summon State
-
-        if (curState != crystal.getState()) {
-            chr.getField().broadcastPacket(Summoned.effect(crystal, 3, 0)); // new form effect
-        } else {
-            chr.getField().broadcastPacket(Summoned.effect(crystal, 2, 0)); // increment effect
+        crystal.setState(getCrystalState(charge, formCharges));
+        boolean newForm = curState != crystal.getState();
+        if (newForm) {
+            broadcastCrystalState(crystal, 2); // the crystal skills of the forms reached
         }
+        broadcastCrystalStage(crystal, 2); // change Crystal Summon State
+        chr.getField().broadcastPacket(Summoned.effect(crystal, newForm ? 3 : 2, 0)); // new form or increment effect
 
-        if (getCrystalCharge() >= getMaxCrystalCharge() && !chr.getTemporaryStatManager().hasStat(CrystalChargeBuffIcon)) {
+        if (maxCharge > 0 && charge >= maxCharge && !chr.getTemporaryStatManager().hasStat(CrystalChargeBuffIcon)) {
             giveCrystalBatteryBuff();
         }
         // [Illium] Custom Skill Change
@@ -505,61 +710,48 @@ public class Illium extends Job {
     }
 
     private int getMaxCrystalCharge() {
-        int maxCrystalCharge = 0;
-        if (chr.hasSkill(CRYSTAL_BATTERY)) {
-            maxCrystalCharge = 30;
-        }
-        if (chr.hasSkill(CRYSTAL_BATTERY_II)) {
-            maxCrystalCharge = 150;
-        }
-        return maxCrystalCharge;
+        int[] formCharges = getCrystalFormCharges();
+        return formCharges.length == 0 ? 0 : formCharges[formCharges.length - 1];
     }
 
-    private Skill getCrystalBatterySkill() {
-        Skill skill = null;
-        if (chr.hasSkill(CRYSTAL_BATTERY)) {
-            skill = chr.getSkill(CRYSTAL_BATTERY);
+    /**
+     * Crystal Battery: while the crystal isn't full the client asks every s2 ms (In 1014) and the crystal gains s3 of
+     * the highest battery (GMS 272: +3 a second with III, +1 with II). GMS answers a tick that leaves the crystal below
+     * full with Out 595 and the one that fills it with the stack result, after which the client stops asking.
+     */
+    public void chargeCrystalByBattery(int requestSkillId) {
+        var crystal = getCrystal();
+        int battery = getCrystalBatterySkillId();
+        if (crystal == null || battery == 0) {
+            return;
         }
-        if (chr.hasSkill(CRYSTAL_BATTERY_II)) {
-            skill = chr.getSkill(CRYSTAL_BATTERY_II);
+        int maxCharge = getMaxCrystalCharge();
+        if (crystal.getCount() < maxCharge) {
+            int slv = Math.max(1, chr.getSkillLevel(battery));
+            changeCrystalCharge(crystal.getCount() + SkillData.getSkillInfoById(battery).getValue(s3, slv));
         }
-        if (chr.hasSkill(CRYSTAL_BATTERY_III)) {
-            skill = chr.getSkill(CRYSTAL_BATTERY_III);
-        }
-        return skill;
+        chr.write(crystal.getCount() >= maxCharge
+                ? UserLocal.stackOverTimeSkillResult(requestSkillId)
+                : UserLocal.stackOverTimeSkillTickResult(requestSkillId));
     }
 
     private boolean hasFlashCrystalBattery() {
         return chr.getTemporaryStatManager().hasStat(LefFastCharge);
     }
 
+    /** The full-charge icon: GMS gives it for the battery's time (300 s, the TSS at 150 charges) */
     private void giveCrystalBatteryBuff() {
-        if (getCrystalBatterySkill() != null) {
+        int battery = getCrystalBatterySkillId();
+        SkillInfo si = battery == 0 ? null : SkillData.getSkillInfoById(battery);
+        if (si != null) {
             TemporaryStatManager tsm = chr.getTemporaryStatManager();
             Option o = new Option();
             o.nOption = 1;
-            o.rOption = getCrystalBatterySkill().getSkillId();
-            o.tOption = CRYSTAL_BATTERY_ICON_SEC;
+            o.rOption = battery;
+            o.tOption = si.getValue(time, Math.max(1, chr.getSkillLevel(battery)));
             tsm.putCharacterStatValue(CrystalChargeBuffIcon, o);
             tsm.sendSetStatPacket();
         }
-    }
-
-    static int getCrystalStateByCharge(int count) {
-        int state = 0;
-        if (count >= 0) {
-            state = 0;
-        }
-        if (count >= 30) {
-            state = 1;
-        }
-        if (count >= 60) {
-            state = 2;
-        }
-        if (count >= 150) {
-            state = 4;
-        }
-        return state;
     }
 
     // [Illium] Custom Skill Change
@@ -601,35 +793,10 @@ public class Illium extends Job {
 
         switch (attackInfo.skillId) {
             case DEPLOY_CRYSTAL:
-                var crystal = getCrystal();
-                int attackingSkillId = attackInfo.summonSpecialSkillId;
-                switch (attackingSkillId) {
-                    case REACTION_DOMINATION_II:
-                    case HEXA_REACTION_DOMINATION:
-                    case REACTION_DOMINATION:
-                        applyUmbralBrandFromAttack(attackInfo);
-                        // fall through
-                    case REACTION_DESTRUCTION:
-                        chr.addSkillCoolTime(attackingSkillId, chr.getSkillStatValue(cooltime, attackingSkillId) * 1000);
-                        break;
-                    case VORTEX_OF_LIGHT:
-                        // [Illium] Custom Skill Change
-                        if (SkillChangeConstants.CUSTOM_GAUGE_SYSTEM) {
-                            reduceCrystalCharge(getCrystalChargeBySkill(CRYSTAL_SKILL_ID_VORTEX_OF_LIGHT));
-                            changeCrystalCharge(getCrystalCharge());
-                        } else {
-                            crystalSkillMap.put(CRYSTAL_SKILL_ID_VORTEX_OF_LIGHT, false);
-                            broadcastCrystalState(crystal, 2);
-                        }
-                        break;
-                    case REFLECTION_SPECTRAL_BLAST:
-                        chr.setSkillCooldown(attackingSkillId, chr.getSkillLevel(CRYSTAL_IGNITION)); // hardcode-ok
-                        break;
-                }
-                broadcastCrystalStage(crystal, 3); // resets crystal attacks
+                onCrystalAttack(attackInfo);
                 break;
             case CRYSTALLINE_SPIRIT:
-                attackingSkillId = attackInfo.summonSpecialSkillId;
+                int attackingSkillId = attackInfo.summonSpecialSkillId;
                 if (attackInfo.summon == null || attackInfo.summon.getChr() != chr) {
                     return;
                 }
@@ -638,7 +805,7 @@ public class Illium extends Job {
                     case REACTION_DESTRUCTION:
                     case REACTION_DOMINATION_II:
                     case HEXA_REACTION_DOMINATION:
-                        chr.write(Summoned.summonUpgradeStage(attackInfo.summon, 5, attackingSkillId, chr.getSkillStatValue(cooltime, attackingSkillId) * 1000));
+                        chr.write(Summoned.summonUpgradeStage(attackInfo.summon, Summoned.SUMMON_SKILL_COOLTIME_STAGE, attackingSkillId, chr.getSkillStatValue(cooltime, attackingSkillId) * 1000));
                         break;
                 }
                 break;
@@ -811,6 +978,48 @@ public class Illium extends Job {
         chr.createForceAtom(fa);
     }
 
+    /**
+     * A hit of the crystal the client reports (In SUMMONED_ATTACK, the crystal's skill then the skill it used).
+     * Reaction - Domination is the client's own at every level: it fires it when a Radiant Orb reaches the crystal and
+     * reports only this hit (GMS: no cast from the server, unlike Destruction II). GMS answers a Domination hit with the
+     * cooldown, an Umbral Brand stack on each monster hit, then the stage 3 reset.
+     */
+    void onCrystalAttack(AttackInfo attackInfo) {
+        var crystal = getCrystal();
+        int attackingSkillId = attackInfo.summonSpecialSkillId;
+        switch (attackingSkillId) {
+            case REACTION_DOMINATION_II:
+            case HEXA_REACTION_DOMINATION:
+            case REACTION_DOMINATION:
+                chr.addSkillCoolTime(attackingSkillId, chr.getSkillStatValue(cooltime, attackingSkillId) * 1000);
+                applyUmbralBrandFromAttack(attackInfo);
+                break;
+            case REACTION_DESTRUCTION:
+                chr.addSkillCoolTime(attackingSkillId, chr.getSkillStatValue(cooltime, attackingSkillId) * 1000);
+                break;
+            case HEXA_REACTION_DESTRUCTION:
+                applyUmbralBrandFromAttack(attackInfo);
+                break;
+            case VORTEX_OF_LIGHT:
+                // [Illium] Custom Skill Change
+                if (SkillChangeConstants.CUSTOM_GAUGE_SYSTEM) {
+                    reduceCrystalCharge(getCrystalChargeBySkill(CRYSTAL_SKILL_ID_VORTEX_OF_LIGHT));
+                    changeCrystalCharge(getCrystalCharge());
+                } else {
+                    crystalSkillMap.put(CRYSTAL_SKILL_ID_VORTEX_OF_LIGHT, false);
+                    broadcastCrystalState(crystal, 2);
+                }
+                break;
+            case REFLECTION_SPECTRAL_BLAST:
+                chr.setSkillCooldown(attackingSkillId, chr.getSkillLevel(CRYSTAL_IGNITION)); // hardcode-ok
+                break;
+        }
+        // Reaction - Destruction II's reset went out with its cast (onSummonReaction); GMS sends none after the hit
+        if (!isAdvancedDestruction(attackingSkillId)) {
+            broadcastCrystalStage(crystal, 3); // resets crystal attacks
+        }
+    }
+
     private void applyUmbralBrandFromAttack(AttackInfo attackInfo) {
         if (getUmbralBrandSkillID() == 0) {
             return;
@@ -827,43 +1036,42 @@ public class Illium extends Job {
         }
     }
 
-    private void applyUmbralBrand(Mob mob) {
-        if (getUmbralBrandSkillID() == 0) {
+    /**
+     * One more Umbral Brand stack on the mob, up to the brand skill's x. GMS: n and y = the stacks, x = the DEF cut
+     * (the stack tier's value per stack), z = the brand skill, r 152000010, then the status effect of the brand skill.
+     */
+    void applyUmbralBrand(Mob mob) {
+        int brandId = getUmbralBrandSkillID();
+        SkillInfo si = SkillData.getSkillInfoById(brandId);
+        int slv = chr.getSkillLevel(brandId);
+        if (brandId == 0 || si == null || slv <= 0) {
             return;
         }
         MobTemporaryStat mts = mob.getTemporaryStat();
-        Option o = new Option();
-        SkillInfo si = SkillData.getSkillInfoById(getUmbralBrandSkillID());
-        int slv = chr.getSkillLevel(getUmbralBrandSkillID());
         int stack = 1;
         if (mts.hasCurrentMobStat(MobStat.UmbralBrand)) {
-            stack = mts.getCurrentOptionsByMobStat(MobStat.UmbralBrand).nOption;
-            if (stack < getMaxUmbralBrand()) {
-                stack++;
-            }
+            stack = Math.min(mts.getCurrentOptionsByMobStat(MobStat.UmbralBrand).nOption + 1,
+                    Math.max(1, si.getValue(x, slv)));
         }
+        Option o = new Option();
         o.nOption = stack;
-        o.rOption = 152000010; // hardcode-ok
+        o.rOption = UMBRAL_BRAND_STAT_REASON;
         o.tOption = si.getValue(time, slv);
-        o.xOption = getDEFDecreaseByUmbralStack(stack);
-        o.yOption = 0;
-        o.zOption = getUmbralBrandSkillID();
+        o.xOption = umbralBrandDefCut(si, slv, stack);
+        o.yOption = stack;
+        o.zOption = brandId;
         mts.addStatOptionsAndBroadcast(chr, MobStat.UmbralBrand, o);
-        chr.getField().broadcastPacket(MobPool.statusEffectBySkill(mob, UMBRAL_BRAND, chr.getId()));
+        chr.getField().broadcastPacket(MobPool.statusEffectBySkill(mob, brandId, chr.getId()));
     }
 
-    private int getDEFDecreaseByUmbralStack(int stack) {
-        int def = 0;
-        if (stack >= 1) {
-            def += chr.getSkillStatValue(w, getUmbralBrandSkillID());
+    // tooltip: 1 stack DEF -w%, 2-3 stacks -z%, 4-5 stacks -y%, per stack (GMS x = 4, 8, 12 at Umbral Brand III lv 10)
+    private static int umbralBrandDefCut(SkillInfo si, int slv, int stack) {
+        SkillStat tier = stack >= 4 ? y : stack >= 2 ? z : w;
+        int perStack = si.getValue(tier, slv);
+        if (perStack == 0) {
+            perStack = si.getValue(w, slv);
         }
-        if (stack >= 2) {
-            def += chr.getSkillStatValue(z, getUmbralBrandSkillID());
-        }
-        if (stack >= 4) {
-            def += chr.getSkillStatValue(y, getUmbralBrandSkillID());
-        }
-        return def;
+        return perStack * stack;
     }
 
 
@@ -936,6 +1144,7 @@ public class Illium extends Job {
                 o1.rOption = skillId;
                 o1.tOption = si.getValue(time, slv);
                 tsm.putCharacterStatValue(LefFastCharge, o1);
+                changeCrystalCharge(getMaxCrystalCharge()); // "immediately fully charges Crystal"
                 break;
             }
             case WINGS_OF_GLORY: {
@@ -944,9 +1153,7 @@ public class Illium extends Job {
                     return;
                 }
                 int dispersedSpirits = getCrystallineSpiritsCount();
-                while (field.getSummonByChrAndSkillId(chr, CRYSTALLINE_SPIRIT) != null) {
-                    field.removeSummon(field.getSummonByChrAndSkillId(chr, CRYSTALLINE_SPIRIT));
-                }
+                removeCrystallineSpirits();
                 o1.nOption = 1;
                 o1.rOption = skillId;
                 o1.tOption = si.getValue(time, slv);
@@ -996,9 +1203,10 @@ public class Illium extends Job {
                 field.spawnSummonAndRemoveOld(summon);
                 break;
             }
-            case MACHINA: // spawn at Crystal Position
+            case MACHINA:
             case HEXA_MACHINA: {
                 summon = Summon.getSummonBy(chr, skillId, slv);
+                placeMachina(summon);
                 summon.setMoveAbility(MoveAbility.Fly);
                 summon.setAssistType(AssistType.Attack);
                 field.spawnSummonAndRemoveOld(summon);
@@ -1042,24 +1250,9 @@ public class Illium extends Job {
             case HEXA_LONGINUS_ZONE:
                 castLonginusZone(chr, tsm, skillId, slv, si, field, inPacket);
                 break;
-            case CRYSTALLINE_SPIRIT: {
-                Summon crystal;
-                crystal = getCrystal();
-                if (crystal == null) {
-                    return;
-                }
-                if (getCrystallineSpiritsCount() >= 2) {
-                    removeFirstCrystallineSpirit();
-                }
-                summon = Summon.getSummonBy(chr, skillId, slv);
-                summon.setMoveAbility(MoveAbility.Crystal);
-                summon.setAssistType(AssistType.AttackCounter);
-                summon.setCurFoothold((short) 0);
-                summon.setPosition(crystal.getPosition());
-
-                field.spawnSummon(summon);
+            case CRYSTALLINE_SPIRIT:
+                spawnCrystallineSpirit(slv);
                 break;
-            }
             case CRYSTAL_GATE: { // UserSkillType 7
                 castCrystalGate(chr, tsm, skillId, slv, si, skillUseInfo);
                 break;
@@ -1102,6 +1295,10 @@ public class Illium extends Job {
         summon = Summon.getSummonBy(chr, skillId, slv);
         summon.setMoveAbility(MoveAbility.Walk);
         field.spawnSummonAndRemoveOld(summon);
+        // GMS sets Deus (n 1, the summon's time) in the same packet as the summon's buff icon, and resets both together
+        Option deus = new Option(1, skillId, summon.getSummonTerm());
+        deus.setInMillis(true);
+        tsm.putCharacterStatValue(Deus, deus, true); // the summon time already has the duration bonus
 
         int deusSub = skillId == HEXA_CRYSTAL_SKILL_DEUS ? HEXA_DEUS_SUB : DEUS_SUB;
         for (int i = 0; i < 5; i++) {
@@ -1392,7 +1589,7 @@ public class Illium extends Job {
                 .filter(s -> s.getSkillID() == CRYSTALLINE_SPIRIT && s.getChr() == chr)
                 .min(Comparator.comparingInt(Life::getObjectId))
                 .orElse(null);
-        field.removeSummon(firstCrystallineSpirit);
+        removeCrystallineSpirit(firstCrystallineSpirit);
     }
 
     private void deployCrystal() {
@@ -1514,16 +1711,6 @@ public class Illium extends Job {
         return skill;
     }
 
-    private int getMaxUmbralBrand() {
-        int maxStack = 0;
-        for (int umbralSkillId : umbralSkills) {
-            if (chr.hasSkill(umbralSkillId)) {
-                maxStack = chr.getSkillStatValue(x, umbralSkillId);
-            }
-        }
-        return maxStack;
-    }
-
     private int getUmbralBrandSkillID() {
         int skillID = 0;
         for (int umbralSkillId : umbralSkills) {
@@ -1545,6 +1732,7 @@ public class Illium extends Job {
         } else if (cts == CrystalGate) {
             chr.getField().getImmovableObjs().stream().filter(vp -> vp.getOwner().equals(chr) && vp.getSkillId() == CRYSTAL_GATE_PORTAL).forEach(vp -> vp.getField().removeImmovableObj(vp));
         } else if (cts == IndieSummon && (o.rOption == CRYSTAL_SKILL_DEUS || o.rOption == HEXA_CRYSTAL_SKILL_DEUS)) {
+            chr.getTemporaryStatManager().removeStat(Deus);
             // Ex and Machina come back after Deus (their HEXA versions once learned)
             int ex = chr.getSkillLevel(HEXA_EX) > 0 ? HEXA_EX : EX;
             int machina = chr.getSkillLevel(HEXA_MACHINA) > 0 ? HEXA_MACHINA : MACHINA;
@@ -1587,8 +1775,6 @@ public class Illium extends Job {
         secondary.setBagIndex(BodyPart.Shield.getVal());
         chr.getAvatarData().getAvatarLook().getHairEquips().add(secondary.getItemId());
         chr.getEquippedInventory().addItem(secondary);
-
-        chr.getAvatarData().getAvatarLook().setEarStyle(EarStyle.Flora);
     }
 
     @Override
@@ -1602,30 +1788,6 @@ public class Illium extends Job {
     @Override
     public void handleLevelUp() {
         super.handleLevelUp();
-        if (!net.swordie.ms.client.character.JobPathModule.classHandlesAdvancement(chr)) {
-            offerAcademyReturn(1500);
-            return; // job path chosen with @job, or a reborn character: JobPathModule advances it
-        }
-        int level = chr.getLevel();
-        if (level == 10) {
-            chr.advanceJob(JobConstants.JobEnum.ILLIUM_1.getJobId()); // + its advancement SP
-            chr.setStatAndSendPacket(Stat.inte, 65);
-            chr.setStatAndSendPacket(Stat.ap, 5);
-            chr.setStatAndSendPacket(Stat.str, 4);
-            chr.addStatAndSendPacket(Stat.mhp, 350);
-            chr.addStatAndSendPacket(Stat.mmp, 250);
-        } else if (level == 30) {
-            chr.advanceJob(JobConstants.JobEnum.ILLIUM_2.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.mhp, 350);
-            chr.addStatAndSendPacket(Stat.mmp, 250);
-        } else if (level == 60) {
-            chr.advanceJob(JobConstants.JobEnum.ILLIUM_3.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.mhp, 350);
-            chr.addStatAndSendPacket(Stat.mmp, 250);
-        } else if (level == 100) {
-            chr.advanceJob(JobConstants.JobEnum.ILLIUM_4.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.mhp, 350);
-            chr.addStatAndSendPacket(Stat.mmp, 250);
-        }
+        offerAcademyReturn(ACADEMY_RETURN_DELAY_MS);
     }
 }

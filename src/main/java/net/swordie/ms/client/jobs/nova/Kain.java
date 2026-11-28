@@ -19,7 +19,6 @@ import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.SecondAtomPool;
 import net.swordie.ms.connection.packet.UserLocal;
 import net.swordie.ms.constants.JobConstants;
-import net.swordie.ms.enums.Stat;
 import net.swordie.ms.life.Wreckage;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.life.mob.MobStat;
@@ -1526,27 +1525,5 @@ public class Kain extends Job {
         chr.getAvatarData().getCharacterStat().setPosMap(TUTORIAL_MAP);
         chr.addItemToInventory(ItemData.getItemDeepCopy(D_BASIC_WEAPON_BELT));
         return true;
-    }
-
-    @Override
-    public void handleLevelUp() {
-        super.handleLevelUp();
-        if (!net.swordie.ms.client.character.JobPathModule.classHandlesAdvancement(chr)) {
-            return; // job path chosen with @job, or a reborn character: JobPathModule advances it
-        }
-        var level = chr.getLevel();
-        if (level == 10) {
-            chr.advanceJob(JobConstants.JobEnum.KAIN_1.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.ap, 5);
-        } else if (level == 30) {
-            chr.advanceJob(JobConstants.JobEnum.KAIN_2.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.ap, 4);
-        } else if (level == 60) {
-            chr.advanceJob(JobConstants.JobEnum.KAIN_3.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.ap, 5);
-        } else if (level == 100) {
-            chr.advanceJob(JobConstants.JobEnum.KAIN_4.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.ap, 5);
-        }
     }
 }

@@ -13,4 +13,5 @@ if sel == 0:
     else:
         sm.sendSayOkay("Hey friend, I don't think you have 300 #i{}##t{}#! Come back after defeating some more Mr. Anchors.".format(RED_ESSENCE, RED_ESSENCE))
 elif sel == 1:
-    sm.warpInstanceOut(541010060)
+    # the ship (541010060) is not in the v272 data, so there is no map to leave to
+    sm.dispose()

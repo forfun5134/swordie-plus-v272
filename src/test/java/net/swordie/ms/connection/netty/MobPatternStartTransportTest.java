@@ -16,7 +16,7 @@ import static org.junit.Assert.assertSame;
 
 /**
  * A pattern boss attacks only after the run start reply (Out 1860, 272 0x744) reaches its controller: GMS sends it for
- * every Lotus pattern (Quanah World Bosses 22:31:49.777, 225 bytes for 100000005), and with the field gate holding it
+ * every Lotus pattern (225 bytes for 100000005), and with the field gate holding it
  * Lotus asked for its patterns and never attacked.
  */
 public class MobPatternStartTransportTest {

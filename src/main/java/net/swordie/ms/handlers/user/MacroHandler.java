@@ -35,10 +35,22 @@ public class MacroHandler {
         chr.setMacros(macros);
     }
 
-    @Handler(ops = {InHeader.USER_ANTI_MACRO_QUESTION_RESULT, InHeader.ANTI_MACRO_RESPONSE})
+    @Handler(op = InHeader.ANTI_MACRO_RESPONSE)
+    public static void handleAntiMacroResponse(Char chr, InPacket inPacket) {
+        inPacket.decodeInt(); // the test type the window was opened with
+        checkLieDetectorAnswer(chr, inPacket.decodeString());
+    }
+
+    @Handler(op = InHeader.USER_ANTI_MACRO_QUESTION_RESULT)
     public static void handleUserAntiMacroQuestionResult(Char chr, InPacket inPacket) {
-        String answer = inPacket.decodeString();
+        checkLieDetectorAnswer(chr, inPacket.decodeString());
+    }
+
+    static void checkLieDetectorAnswer(Char chr, String answer) {
         var om = chr.getOffenseManager();
+        if (!om.isDoingLieDetector()) {
+            return; // no test running: nothing to pass or fail
+        }
 
         if (!answer.equalsIgnoreCase(om.getLieDetectorAnswer())) {
             om.failedLieDetector(1, true, false);

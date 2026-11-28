@@ -55,13 +55,13 @@ public class QuestEndCompletionScriptTest {
         }
     }
 
-    /** Night Walker 2.txt 15:36:17: the fade (0, 1000, 3000 on the wire), the scene unlock, then the completion. */
+    /** The fade (0, 1000, 3000 on the wire), the scene unlock, then the completion. */
     @Test public void toneDeafNoMoreFadesUnlocksThenCompletes() {
         assertEquals(List.of("lock", "fade 1000,0,3000", "unlock", "complete 37175"),
                 run("scripts/quest/q37175e.py", TONE_DEAF_NO_MORE));
     }
 
-    /** Azwan and Verne Mine Quests.txt 11:29:41: record clear, complete, then the 31,215 EXP; no warp. */
+    /** Azwan and: record clear, complete, then the 31,215 EXP; no warp. */
     @Test public void shesOnABoatMarksTheRecordCompletesAndGivesTheExp() {
         assertEquals(List.of("record 30063 clear", "complete 30063", "exp 31215"),
                 run("scripts/quest/q30063e.py", SHES_ON_A_BOAT_1));
@@ -73,7 +73,7 @@ public class QuestEndCompletionScriptTest {
                 run("scripts/quest/q30063e.py", false, SHES_ON_A_BOAT_1));
     }
 
-    /** Azwan and Verne Mine Quests.txt 11:29:34: the Jump Pad sets the record the quest's end check asks for. */
+    /** Azwan and: the Jump Pad sets the record the quest's end check asks for. */
     @Test public void jumpPadSetsTheBoatRecordBeforeTheWarp() {
         assertEquals(List.of("lock", "record 30063 clear", "unlock", "warp 106030102"),
                 run("scripts/npc/jump_tree.py", 0, SHES_ON_A_BOAT_1));

@@ -99,7 +99,6 @@ public class SerenInstanceHelper extends BossMechanicsHelper {
     private long rayEndsAt;
     private final Map<Integer, Long> rayHitAt = new ConcurrentHashMap<>();
 
-    private static final int P2_BAR = 2;
     private volatile Mob barFace;
 
     private int mode() {
@@ -117,8 +116,8 @@ public class SerenInstanceHelper extends BossMechanicsHelper {
     /** The phase 2 forms' Mob.wz HpLinkMob (+2): never spawned, but the boss bar carries its id and colors. */
     private Mob barFace() {
         Mob face = barFace;
-        if (face == null || face.getTemplateId() != mob(P2_BAR)) {
-            face = new Mob(mob(P2_BAR));
+        if (face == null || face.getTemplateId() != mob(SEREN_RAY_REF)) {
+            face = new Mob(mob(SEREN_RAY_REF));
             barFace = face;
         }
         return face;

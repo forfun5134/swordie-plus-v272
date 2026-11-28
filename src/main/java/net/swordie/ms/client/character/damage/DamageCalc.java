@@ -243,7 +243,7 @@ public class DamageCalc {
         int total = 0;
         for (Item item : worn.getItems()) {
             SymbolTargetData.Target target = item instanceof Equip && ItemConstants.isSymbol(item.getItemId())
-                    ? SymbolTargetData.get(item.getItemId()) : null;
+                    ? SymbolTargetData.peek(item.getItemId()) : null;
             if (target != null && target.applies(((Equip) item).getSymbolLevel(), mob.getTemplateId())) {
                 total += target.bossDamage();
             }

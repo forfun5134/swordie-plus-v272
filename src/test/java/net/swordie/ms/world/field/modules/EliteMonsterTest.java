@@ -5,7 +5,7 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 
 /**
- * Elites against GMS v272 and 271.5: 72 elites in the logs, every grade of a level band with the same HP, EXP and
+ * Elites against GMS v272 and 271.5: 72 elites on GMS, every grade of a level band with the same HP, EXP and
  * attack multipliers.
  */
 public class EliteMonsterTest {

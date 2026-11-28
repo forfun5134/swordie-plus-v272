@@ -57,7 +57,7 @@ public enum CharacterDataDefaults {
             emptyList2(out);
         }
     }),
-    QUAD_LIST(80, CharacterDataDefaults::emptyList4),
+    SOL_HECATE_SKINS(80, CharacterDataDefaults::emptyList4),
     EQUIP_SLOTS_9(83, out -> {
         for (int i = 0; i < 9; i++) {
             out.encodeByte(false);

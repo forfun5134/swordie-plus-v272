@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.mockutil.SkillOffsets;
 import net.swordie.ms.client.character.avatar.AvatarLook;
 import net.swordie.ms.client.character.avatar.EarStyle;
 import net.swordie.ms.client.character.items.BodyPart;
@@ -100,7 +101,7 @@ public class RebirthClassStartTest {
         SkillData.getSkillInfos().put(Ark.MASTER_CORRUPTION, si);
         offsets = SkillData.class.getDeclaredField("skillOffsets");
         offsets.setAccessible(true);
-        savedOffsets = offsets.get(null);
+        savedOffsets = SkillOffsets.real();
         Map<Integer, Integer> testOffsets = new HashMap<>();
         if (savedOffsets != null) {
             testOffsets.putAll((Map<Integer, Integer>) savedOffsets);
@@ -504,7 +505,7 @@ public class RebirthClassStartTest {
         assertEquals(0, owned(chr, SECONDARY_PASS));
     }
 
-    /** Ark 2 19:01:57.594: the 2nd job puts the Secondary Pass on at -10; Initial Path stays in the Equip tab. */
+    /** The 2nd job puts the Secondary Pass on at -10; Initial Path stays in the Equip tab. */
     @Test public void aRebornArkAtTheSecondJobWearsTheSecondaryPass() {
         Char chr = reborn(ARK_2ND_JOB_LEVEL);
         advance(chr, ARK_FINAL_JOB, 2);

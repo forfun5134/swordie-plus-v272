@@ -72,3 +72,8 @@ web.trustForwardedFor=false
 #web.renameCooldownDays=30
 #web.renameCostMaplePoints=0
 #web.giveMaxQuantity=9999
+
+# Friendship and Couple Rings bought in the Cash Shop for a friend: one ring each, linked so both show the effect.
+# The friend must be online in the same world. @friendship lists and unlinks them. Off by default.
+#cashShop.friendshipRings=false
+#cashShop.coupleRings=false

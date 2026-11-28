@@ -7,8 +7,8 @@ import java.util.Map;
 
 /**
  * The key order GMS sends a key=value quest record in: its hash table's buckets in order (djb2 string hash, 31 buckets up
- * to 25 keys, 67 above), a bucket's newest key first, older keys as the record already had them. Checked against every
- * successive record of the v272 logs (4,027 of 4,030 changes; the rest are the table's growth past 25 keys).
+ * to 25 keys, 67 above), a bucket's newest key first, older keys as the record already had them. Matches
+ * GMS v272 (but for the table's growth past 25 keys).
  */
 public final class QuestRecordOrder {
 

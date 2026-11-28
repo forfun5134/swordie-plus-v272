@@ -1,0 +1,16 @@
+# The Event List rows a burning-event run drives (read by RunEntries). A row is named by the entry it overlays in
+# event-list-272.tsv (category, id); while a run of the track is open in the character's world, the row takes the run's
+# dates, its period text becomes "Until <end>", and the character's own world is added to the entry's world list when
+# that has one. track: the Track the run must hold. stage_profile: for Item Burning Plus, which of the run's stage
+# profiles the row is for (ELEVEN is v272's own 11 stages, EIGHT the 8-stage event); blank for any. title, description
+# and eligibility: text only where it differs from event-list-272.tsv, ui: the window the row stands for
+# (blank keeps v272's). A row with no run of its
+# track open in the world stays exactly as v272 lists it.
+category	id	track	stage_profile	title	description	eligibility	ui
+2	0	BEYOND					
+2	1	HYPER_MAX					
+2	8	HYPER_MAX					
+2	2	TERA_BLINK					
+2	4	TERA_BURNING					
+1	2	ITEM_BURNING_PLUS	ELEVEN				
+1	2	ITEM_BURNING_PLUS	EIGHT				1740

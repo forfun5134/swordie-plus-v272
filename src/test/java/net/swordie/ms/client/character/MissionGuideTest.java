@@ -28,8 +28,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * World Inside the Hat's mission guides (lethe-friend 1928 Channel 1): the client's MISSION_GUIDE_REQUEST once a
- * watched record is met (19:33:25.078, Potions Are Essential!) and the guide step it moves on.
+ * World Inside the Hat's mission guides: the client's MISSION_GUIDE_REQUEST once a
+ * watched record is met (Potions Are Essential!) and the guide step it moves on.
  */
 public class MissionGuideTest {
 

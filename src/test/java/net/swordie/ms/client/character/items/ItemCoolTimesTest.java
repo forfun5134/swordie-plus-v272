@@ -20,7 +20,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/** Quanah World's consumable cooldowns (friend v272 logs c, Quanah World Bosses.txt). */
+/** Quanah World's consumable cooldowns (GMS v272 c). */
 public class ItemCoolTimesTest {
 
     private static final int ELIXIR = 2000004;
@@ -53,7 +53,7 @@ public class ItemCoolTimesTest {
         return sent;
     }
 
-    /** 22:08:02.210 2023127 and 22:08:03.545 2024249 start, both end together on the 22:08:15.329 tick, first used first. */
+    /** 2023127 and 2024249 start, both end together on the tick, first used first. */
     @Test
     public void eachItemCoolsOnItsOwnAndEndsInUseOrder() {
         ItemCoolTimes times = new ItemCoolTimes();
@@ -67,7 +67,7 @@ public class ItemCoolTimesTest {
         assertFalse(times.isCooling(EXTREME_BLUE));
     }
 
-    /** 22:36:22.317: the alchemy EXP potion is used without a cooldown. */
+    /** The alchemy EXP potion is used without a cooldown. */
     @Test
     public void theAlchemyExpPotionHasNoCooldown() {
         ItemCoolTimes times = new ItemCoolTimes();
@@ -82,7 +82,7 @@ public class ItemCoolTimesTest {
         assertFalse(times.isCooling(ELIXIR));
     }
 
-    /** 22:28:07.204: a pet's Elixir inside the cooldown gets an empty stat change and the unlock, nothing else. */
+    /** A pet's Elixir inside the cooldown gets an empty stat change and the unlock, nothing else. */
     @Test
     public void aUseInsideTheCooldownIsAnsweredAndRefused() {
         Char chr = character();
@@ -97,7 +97,7 @@ public class ItemCoolTimesTest {
         assertBytes("2706", sent.get(1));
     }
 
-    /** 22:08:27.791: the tick that finds the Elixir's cooldown over sends its end once. */
+    /** The tick that finds the Elixir's cooldown over sends its end once. */
     @Test
     public void theTickSendsTheEndOnce() {
         Char chr = character();

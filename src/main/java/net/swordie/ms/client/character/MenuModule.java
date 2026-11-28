@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character;
 
-import net.swordie.ms.ServerSettings;
+import java.util.regex.Pattern;
+import net.swordie.ms.client.character.commands.PlayerCommands;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.trunk.TrunkDlg;
 import net.swordie.ms.connection.packet.WvsContext;
@@ -24,8 +25,6 @@ import net.swordie.ms.loaders.StringData;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.FileTime;
-import net.swordie.ms.world.HeroicRules;
-import net.swordie.ms.world.WorldType;
 import net.swordie.ms.world.mesomarket.MesoMarket;
 
 import java.util.*;
@@ -170,7 +169,7 @@ public final class MenuModule {
                 if (isHeroicCubeShopOn(chr)) {
                     sm.startScript(HEROIC_CUBE_SHOP, "heroicCubeShop", ScriptType.Npc);
                 } else {
-                    chr.chatMessage("The Heroic Cube Shop is closed on this server.");
+                    chr.chatMessage(PlayerCommands.CUBE_SHOP_OFF_TEXT);
                 }
             }
             case "coins" -> sm.startScript(SwordieCoinShop.SPEAKER, "swordieCoinShop", ScriptType.Npc);
@@ -227,19 +226,14 @@ public final class MenuModule {
     /** Heroic Cube Shop (Npc.wz scriptNpcShop, not placed on a map): cubes for mesos, opened from @menu > Shops. */
     public static final int HEROIC_CUBE_SHOP = 9090200;
 
-    /** A Heroic-world convenience on this Interactive server (setting shop.heroicCubes, default on). */
+    /** @return whether the Heroic Cube Shop is open in the character's world (setting heroic_cube_shop) */
     public static boolean isHeroicCubeShopOn(Char chr) {
         return isHeroicCubeShopOn(chr, ServerFeatures.forCharacter(chr));
     }
 
     /** @param settings the character's world's settings, as the caller read them */
     public static boolean isHeroicCubeShopOn(Char chr, FeatureValues settings) {
-        return isHeroicCubeShopOn() && (HeroicRules.type(chr) != WorldType.Reboot
-                || settings.on(ServerFeatures.Feature.HEROIC_CUBE_SHOP));
-    }
-
-    public static boolean isHeroicCubeShopOn() {
-        return ServerSettings.getBoolean("shop.heroicCubes", true);
+        return settings.on(ServerFeatures.Feature.HEROIC_CUBE_SHOP);
     }
 
     /** @return whether a menu feature can be used now in the character's world (menu.py hides the ones that can't) */
@@ -490,14 +484,14 @@ public final class MenuModule {
 
     /**
      * The client's chat filter (Etc.wz Curse.img) stars out the letters of a listed word inside a name before the
-     * message is sent ("@go morass" arrives as "@go mor***", KB1958): a star stands for any one letter.
+     * message is sent ("@go morass" arrives as "@go mor***"): a star stands for any one letter.
      */
     static int starredMatchScore(String name, String full, String area, String query) {
         StringBuilder regex = new StringBuilder();
         for (char c : query.toCharArray()) {
-            regex.append(c == '*' ? "." : java.util.regex.Pattern.quote(String.valueOf(c)));
+            regex.append(c == '*' ? "." : Pattern.quote(String.valueOf(c)));
         }
-        java.util.regex.Pattern p = java.util.regex.Pattern.compile(regex.toString());
+        Pattern p = Pattern.compile(regex.toString());
         if (p.matcher(name).matches() || p.matcher(full).matches() || area != null && p.matcher(area).matches()) {
             return 6;
         }
@@ -657,7 +651,7 @@ public final class MenuModule {
             return blocker;
         }
         return String.format("%s is now a Burning character. %s",
-                chr.getName(), BurningModule.describe(chr.getAvatarData().getCharacterStat()));
+                chr.getName(), BurningModule.describe(chr));
     }
 
     /** The stats summary (was @check). */
@@ -741,7 +735,7 @@ public final class MenuModule {
     /** @return how many ability points can go into a stat */
     public static int getAddableAbility(Char chr, int index) {
         if (isHpMp(index)) {
-            int room = Math.max(0, GameConstants.MAX_HP_MP - getAbility(chr, index)) / UserStatHandler.HP_MP_PER_AP;
+            int room = Math.max(0, GameConstants.MAX_HP_MP - getAbility(chr, index)) / GameConstants.HP_MP_PER_AP;
             return Math.max(0, Math.min(chr.getStat(Stat.ap), room));
         }
         return Math.max(0, Math.min(chr.getStat(Stat.ap), MAX_ABILITY_STAT - getAbility(chr, index)));
@@ -894,7 +888,7 @@ public final class MenuModule {
         int chance = settings.getInt(ServerFeatures.Feature.EQUIP_DROP_CHANCE);
         int mobLevel = mob.getForcedMobStat().getLevel();
         var band = EquipCatalogDrops.band(mobLevel);
-        if (mob.isBoss() || !settings.on(ServerFeatures.Feature.EQUIP_DROP_CATALOG) || chance <= 0 || band.isEmpty()) {
+        if (mob.isBoss() || chance <= 0 || band.isEmpty()) {
             return "";
         }
         return String.format("equipment of levels %d-%d (%.2f%%)", band.get().lowest(), band.get().highest(),

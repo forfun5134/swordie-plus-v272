@@ -1,5 +1,5 @@
 # The stat set packet's tail flag per source skill: 1 = the client skips the one-time effect and stance change of
-# the set. Counted over every GMS stat set that names the skill (flagged / plain); flag is the majority. A set gets the
+# the set. flagged / plain: the weight of each on GMS for sets that name the skill; flag is the larger. A set gets the
 # flag when any skill it names has flag 1. Skills not listed keep the encoder's own rule.
 skill	name	flagged	plain	flag
 42110007	Berserk	0	29289	0
@@ -624,3 +624,10 @@ skill	name	flagged	plain	flag
 192121043	Dominus: Fel Tempest	46	0	1
 80003566	Tera Blink: Mystical Power of the Hat	6	0	1
 80003565	Tera Blink: Spiegelmann's Blessing	1	0	1
+182121011	Appear	1	0	1
+182111003	Stellar IV - Bellatrix	1	0	1
+182111005	Stellar V - Fomalhaut	1	0	1
+182111002	Stellar III - Alchiba	1	0	1
+182121004	Stellar VII - Vega	0	1	0
+182121007	Stellar VIII - Sadalmelik	1	0	1
+80002632	Tanadian Ruin	1	0	1

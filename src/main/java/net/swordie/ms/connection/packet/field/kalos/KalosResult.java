@@ -85,16 +85,24 @@ public class KalosResult {
 
     // --- structures
 
-    /** Lasers every interval ms; needed = arrow hits to put it down. */
-    public static KalosResult penitenceOn(int mobId, int interval, int needed) {
-        return new KalosResult(KalosResultType.PenitenceOn, mobId, PENITENCE_LASERS, PENITENCE_RANGE,
-                PENITENCE_ANGLE, interval, 0, 0, 0, 0, 0, needed);
+    /**
+     * Lasers every interval ms, every poweredInterval ms while powered up; needed = arrow hits to put it down. 272
+     * 0x1431bcc60 keeps the interval at +0x138, the powered one at +0x1b0 and the powered flag (the last bool) at
+     * +0x90; the fire request 0x1431bf1b0 waits the powered one while the flag is on, so a 0 there makes it ask
+     * again on every answer.
+     */
+    public static KalosResult penitenceOn(int mobId, int interval, int poweredInterval, int needed, boolean powered) {
+        KalosResult r = new KalosResult(KalosResultType.PenitenceOn, mobId, PENITENCE_LASERS, PENITENCE_RANGE,
+                PENITENCE_ANGLE, interval, 0, 0, 0, 0, poweredInterval, needed);
+        r.flag = powered;
+        return r;
     }
 
     public static KalosResult penitenceOff() {
         return new KalosResult(KalosResultType.PenitenceOff);
     }
 
+    /** The lasers' target spots; seq is what the client sends back with its next fire request (type 3 sub 5). */
     public static KalosResult penitenceLasers(int seq, List<int[]> spots) {
         KalosResult r = new KalosResult(KalosResultType.PenitenceLasers, seq);
         r.list = spots;
@@ -106,10 +114,16 @@ public class KalosResult {
         return new KalosResult(abyss ? KalosResultType.AbyssHits : KalosResultType.PenitenceHits, chrId, hits);
     }
 
-    /** Three arrows every interval ms. */
-    public static KalosResult abyssOn(int mobId, int interval, int needed) {
-        return new KalosResult(KalosResultType.AbyssOn, mobId, ABYSS_ARROWS, interval, ABYSS_RANGE, 0, 0, 0, 0,
-                needed);
+    /**
+     * Three arrows every interval ms, every poweredInterval ms while powered up. 272 0x1431a29e0: interval +0x110,
+     * powered interval +0x170, powered flag +0x68; the fire request 0x1431a4c00 waits the powered one while the flag
+     * is on.
+     */
+    public static KalosResult abyssOn(int mobId, int interval, int poweredInterval, int needed, boolean powered) {
+        KalosResult r = new KalosResult(KalosResultType.AbyssOn, mobId, ABYSS_ARROWS, interval, ABYSS_RANGE, 0, 0,
+                poweredInterval, 0, needed);
+        r.flag = powered;
+        return r;
     }
 
     public static KalosResult abyssOff() {
@@ -216,13 +230,18 @@ public class KalosResult {
             case PenitenceOn:
             case AbyssOn:
                 encodeInts(outPacket, args);
-                outPacket.encodeByte(0);
+                outPacket.encodeByte(flag);
                 break;
             case PenitenceLasers:
+                // 272 0x1431022fd: bool, int seq, n x spot. A true bool (0x1431bd040) only takes the seq and fires
+                // nothing. Without it the client reads the seq one byte off and the count from a spot's x (crash).
+                outPacket.encodeByte(false);
                 encodeInts(outPacket, args);
                 encodePoints(outPacket, list.toArray(new int[0][]));
                 break;
             case AbyssVolley:
+                // 272 0x143102459: bool (true = take the seq only, 0x1431a2da0), int seq, the arrows (0x143104cf0)
+                outPacket.encodeByte(false);
                 encodeInts(outPacket, args);
                 int[] kinds = spots[0], targets = spots[1];
                 outPacket.encodeInt(kinds.length);

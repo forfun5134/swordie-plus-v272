@@ -20,7 +20,7 @@ import static org.mockito.Mockito.when;
  */
 public class CombatPowerReportTest {
 
-    /** GMS 272 1117-evening Hayato Leveling.txt 18:06:54.801, OUT 0x07F0: 08 47 80 00 00 00 00 00 */
+    /** GMS, OUT 0x07F0: 08 47 80 00 00 00 00 00 */
     private static final byte[] GMS_REPORT = {0x08, 0x47, (byte) 0x80, 0, 0, 0, 0, 0};
     private static final long GMS_REPORTED = 0x804708L;
     private static final long ESTIMATE = 1_234_567;

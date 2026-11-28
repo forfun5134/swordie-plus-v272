@@ -157,11 +157,16 @@ public final class ScenePacket {
 
     /** the guide arrow to an NPC in a map */
     public static OutPacket navigationToNpc(int fieldId, int npcId) {
+        return navigationToNpc(fieldId, npcId, 0);
+    }
+
+    /** the guide arrow to an NPC in a map for a quest (GMS sends the quest id last when a quest script starts it) */
+    public static OutPacket navigationToNpc(int fieldId, int npcId, int questId) {
         OutPacket out = new OutPacket(OutHeader.START_NAVIGATION);
         out.encodeInt(fieldId);
         out.encodeInt(NAVIGATION_TO_NPC);
         out.encodeString(String.valueOf(npcId));
-        out.encodeInt(0); // the int after the target (meaning not mapped)
+        out.encodeInt(questId);
         return out;
     }
 

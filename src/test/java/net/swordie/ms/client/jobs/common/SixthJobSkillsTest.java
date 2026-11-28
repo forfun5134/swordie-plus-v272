@@ -39,6 +39,30 @@ public class SixthJobSkillsTest {
     }
 
     @Test
+    public void aCastAskedTwiceTakesOneUse() {
+        var state = new SixthJobSkills.State();
+        Object run = new Object();
+        state.startRun(run, Map.of(7, 3));
+        for (int cast = 0; cast < 3; cast++) {
+            Assert.assertTrue(state.takeUse(run, 7)); // the cooldown check
+            Assert.assertTrue(state.tookUse(7)); // the cooldown start of the same cast
+            Assert.assertFalse(state.tookUse(7));
+        }
+        Assert.assertFalse(state.takeUse(run, 7)); // the 4th cast pays the cooldown
+        Assert.assertFalse(state.tookUse(7));
+    }
+
+    @Test
+    public void aFailedTakeLeavesNoUseToCount() {
+        var state = new SixthJobSkills.State();
+        Object run = new Object();
+        state.startRun(run, Map.of(7, 1));
+        Assert.assertTrue(state.takeUse(run, 7));
+        Assert.assertFalse(state.takeUse(run, 7));
+        Assert.assertFalse(state.tookUse(7));
+    }
+
+    @Test
     public void leavingTheRunEndsIt() {
         var state = new SixthJobSkills.State();
         Object run = new Object();

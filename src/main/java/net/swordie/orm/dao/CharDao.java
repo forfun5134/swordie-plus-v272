@@ -1,5 +1,6 @@
 package net.swordie.orm.dao;
 
+import net.swordie.ms.client.character.events.TeraBlinkRun;
 import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.util.Util;
 
@@ -7,6 +8,7 @@ import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.FirstEnterReward;
 import net.swordie.ms.client.character.Macro;
+import net.swordie.ms.client.character.damage.DamageSkinSaveData;
 import net.swordie.ms.client.character.avatar.AvatarData;
 import net.swordie.ms.client.character.cards.MonsterBookInfo;
 import net.swordie.ms.client.character.commerce.vessel.Vessel;
@@ -42,6 +44,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -65,6 +68,7 @@ public class CharDao implements SworDao<Char> {
     private static final FriendDao friendDao = (FriendDao) SworDaoFactory.getByClass(Friend.class);
     private static final CharacterPotentialDao cpDao = (CharacterPotentialDao) SworDaoFactory.getByClass(CharacterPotential.class);
     private static final FamiliarDao familiarDao = (FamiliarDao) SworDaoFactory.getByClass(Familiar.class);
+    private static final DamageSkinSaveDataDao dssdDao = (DamageSkinSaveDataDao) SworDaoFactory.getByClass(DamageSkinSaveData.class);
     private static final MacroDao macroDao = (MacroDao) SworDaoFactory.getByClass(Macro.class);
     private static final StolenSkillDao stolenSkillDao = (StolenSkillDao) SworDaoFactory.getByClass(StolenSkill.class);
     private static final ChosenSkillDao chosenSkillDao = (ChosenSkillDao) SworDaoFactory.getByClass(ChosenSkill.class);
@@ -160,6 +164,9 @@ public class CharDao implements SworDao<Char> {
     }
 
     public void saveOrUpdate(Account account, Char chr) {
+        if (refusesSave(chr)) {
+            return;
+        }
         if (!CharacterMutation.guards(chr)) {
             saveOrUpdateLocked(account, chr);
             return;
@@ -169,6 +176,19 @@ public class CharDao implements SworDao<Char> {
             if (chr != null && !CharacterMutation.canSave(chr)) return;
             saveOrUpdateLocked(account, chr);
         } finally { CharacterMutation.LOCK.unlock(); }
+    }
+
+    /**
+     * A quarantined character is never saved, in any world: something committed for it never reached this object,
+     * and its next login reads what committed.
+     */
+    private static boolean refusesSave(Char chr) {
+        if (chr == null || !CharacterMutation.isQuarantined(chr)) {
+            return false;
+        }
+        log.error("Character " + chr.getId() + " is not saved: it is quarantined after a commit that did not reach "
+                + "it, and its next login reads what committed");
+        return true;
     }
 
     private void saveOrUpdateLocked(Account account, Char chr) {
@@ -187,7 +207,8 @@ public class CharDao implements SworDao<Char> {
         var steps = new SaveSteps("character " + chr.getId());
 
         // 1 to 1
-        steps.run("avatarData", () -> avatarDataDao.saveOrUpdate(chr.getAvatarData()));
+        steps.run("avatarData", () -> TeraBlinkRun.savingStats(chr,
+                () -> avatarDataDao.saveOrUpdate(chr.getAvatarData())));
         for (var inv : chr.getInventories()) {
             steps.run("inventory", () -> inventoryDao.saveOrUpdate(inv));
         }
@@ -215,6 +236,7 @@ public class CharDao implements SworDao<Char> {
         steps.run("potentials", () -> cpDao.saveOrUpdate(chr, chr.getPotentials()));
         steps.run("familiar", () -> familiarDao.saveOrUpdate(chr, chr.getFamiliarCodexManager()));
         steps.run("macro", () -> macroDao.saveOrUpdate(chr, chr.getMacros()));
+        steps.run("damage skins", () -> dssdDao.saveOrUpdate(chr, chr.getSavedDamageSkins()));
         steps.run("stolenSkill", () -> stolenSkillDao.saveOrUpdate(chr, chr.getStolenSkills()));
         steps.run("chosenSkill", () -> chosenSkillDao.saveOrUpdate(chr, chr.getChosenSkills()));
         steps.run("matrixRecord", () -> matrixRecordDao.saveOrUpdate(chr, chr.getMatrixRecords()));
@@ -322,10 +344,22 @@ public class CharDao implements SworDao<Char> {
         if (needsId) {
             chr.setId((int) id);
             UnitOfWork.onRollback(() -> chr.setId(0));
+            recordCreation(chr);
+        }
+    }
+
+    /** The server's creation instant, written once for a new row; characters made before it was kept have none. */
+    public static void recordCreation(Char chr) {
+        if (chr.getCreatedAt() != null) {
+            DatabaseManager.executeQuery("UPDATE characters SET created_at_ms = ? WHERE id = ? AND created_at_ms IS NULL",
+                    chr.getCreatedAt().toEpochMilli(), chr.getId());
         }
     }
 
     public void saveBurningDesignation(Char chr) {
+        if (refusesSave(chr)) {
+            return;
+        }
         var stats = chr.getAvatarData().getCharacterStat();
         UnitOfWork.run(() -> {
             if (DatabaseManager.executeUpdate("UPDATE characterstats SET burningType = ?, burningStartLevel = ?, burningEnded = ? WHERE id = ?",
@@ -337,6 +371,9 @@ public class CharDao implements SworDao<Char> {
     }
 
     public void saveOrUpdate(Char chr) {
+        if (refusesSave(chr)) {
+            return;
+        }
         if (!CharacterMutation.guards(chr)) {
             saveOrUpdateLocked(chr);
             return;
@@ -364,7 +401,8 @@ public class CharDao implements SworDao<Char> {
         var steps = new SaveSteps("character " + chr.getId());
 
         // 1 to 1
-        steps.run("avatarData", () -> avatarDataDao.saveOrUpdate(chr.getAvatarData()));
+        steps.run("avatarData", () -> TeraBlinkRun.savingStats(chr,
+                () -> avatarDataDao.saveOrUpdate(chr.getAvatarData())));
         for (var inv : chr.getInventories()) {
             steps.run("inventory", () -> inventoryDao.saveOrUpdate(inv));
         }
@@ -391,6 +429,7 @@ public class CharDao implements SworDao<Char> {
         steps.run("potentials", () -> cpDao.saveOrUpdate(chr, chr.getPotentials()));
         steps.run("familiar", () -> familiarDao.saveOrUpdate(chr, chr.getFamiliars()));
         steps.run("macro", () -> macroDao.saveOrUpdate(chr, chr.getMacros()));
+        steps.run("damage skins", () -> dssdDao.saveOrUpdate(chr, chr.getSavedDamageSkins()));
         steps.run("stolenSkill", () -> stolenSkillDao.saveOrUpdate(chr, chr.getStolenSkills()));
         steps.run("chosenSkill", () -> chosenSkillDao.saveOrUpdate(chr, chr.getChosenSkills()));
         steps.run("matrixRecord", () -> matrixRecordDao.saveOrUpdate(chr, chr.getMatrixRecords()));
@@ -495,6 +534,7 @@ public class CharDao implements SworDao<Char> {
         if (needsId) {
             chr.setId((int) id);
             UnitOfWork.onRollback(() -> chr.setId(0));
+            recordCreation(chr);
         }
     }
 
@@ -526,6 +566,8 @@ public class CharDao implements SworDao<Char> {
             chr.setHyperRockFields(InlinedIntArrayConverter.fromDbColumn(resultSet.getString(alias + ".hyperrockfields")));
             chr.setPetFuncKeyMap(InlinedIntArrayConverter.fromDbColumn(resultSet.getString(alias + ".petfunckeymap")));
             chr.setLocation(resultSet.getInt(alias + ".location"));
+            long createdAtMs = resultSet.getLong(alias + ".created_at_ms");
+            chr.setCreatedAt(resultSet.wasNull() ? null : Instant.ofEpochMilli(createdAtMs));
 
             chr.setAvatarData(avatarDataDao.fromResultSet(resultSet, "ad"));
             chr.setEquippedInventory(inventoryDao.fromResultSet(resultSet, "i1"));

@@ -129,9 +129,10 @@ public class MessagePacket implements Encodable {
                 outPacket.encodeInt(MONEY_REASON_PLAIN);
                 break;
             case INC_COMMITMENT_MESSAGE:
+                // GMS sends the amount three times; a different second number shows the weekly limit line instead
                 outPacket.encodeInt(intValue);
-                outPacket.encodeInt(5); // nOverflowCommitment
-                outPacket.encodeInt(0); // makes the overflow message not appear
+                outPacket.encodeInt(intValue);
+                outPacket.encodeInt(intValue);
                 break;
             case SYSTEM_MESSAGE:
                 outPacket.encodeString(strValue);
@@ -194,7 +195,7 @@ public class MessagePacket implements Encodable {
                 break;
             case ACHIEVEMENT_INIT:
                 // No clue about the packet structure or the values,
-                // so these are GMS's bytes as they are.
+                // so these are what GMS sends as they are.
                 int size = 1;
                 outPacket.encodeInt(size);
                 for (int i = 0; i < size; i++) {
@@ -212,7 +213,8 @@ public class MessagePacket implements Encodable {
                 break;
 
             case SET_CURRENT_TIME:
-                // v265 reads a string here and prints it to chat when non-empty
+                // 272 0x145fdc6a0 case 0x32: a kind byte first (0 and 2: one string, 1: two), then the string
+                outPacket.encodeByte(0);
                 outPacket.encodeString("");
                 break;
         }

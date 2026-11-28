@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * The client-context records GMS sends with every login, read by the client's CWvsContext handlers. {@link #write}
+ * The client-context records GMS sends at login, read by the client's CWvsContext handlers. {@link #write}
  * sends the ones of one place in GMS's login order ({@link Slot}), with the GMS tables of that place ({@link GmsLoginTables}).
  */
 public final class LoginContextPackets {
@@ -110,7 +110,11 @@ public final class LoginContextPackets {
             }
             case BEFORE_TRUNK_DLG -> chr.write(flagList682());
             case BEFORE_EXTRA_SYSTEM_RESULT -> chr.write(mode539());
-            case AFTER_FIRST_PING_CHECK -> chr.write(localInt1664());
+            case AFTER_FIRST_PING_CHECK -> {
+                // GMS: the vessel (voyage info type 12) right before this packet, after the first ping check
+                chr.getVessel().updateToChar(chr);
+                chr.write(localInt1664());
+            }
         }
         GmsLoginTables.packets(slot).forEach(chr::write);
     }

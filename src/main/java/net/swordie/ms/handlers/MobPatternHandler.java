@@ -68,7 +68,7 @@ public class MobPatternHandler {
     // 272 0x1404069f0: the zone these runs leave lasts to their deadline 0; 0x141ebabb0 checks it has passed
     private static final Set<Integer> ZONE_TIMER_PATTERNS = Set.of(104100003, 104101003);
     private static final int PATTERNS_PER_CATEGORY = 100000;
-    // Specter A: the only charges seen in a GMS log (End Bosses 18:44:02-18:47:50)
+    // Specter A: the only charges confirmed for GMS
     private static final int SPECTER_A_CATEGORY = 1010;
     private static final Set<Integer> GMS_RUSH_CATEGORIES = Set.of(SPECTER_A_CATEGORY);
     private static final int DEBRIS_CATEGORY = 1002, DEBRIS_PATTERN = 4;
@@ -93,6 +93,15 @@ public class MobPatternHandler {
     private static final boolean SUMMONS =
             net.swordie.ms.ServerSettings.getBoolean("test.patternSummons", true);
 
+    /** 4 mob object id; GMS answers the sender with the mob's HP tag and HP indicator (GMS v272). */
+    @Handler(op = InHeader.MOB_HP_DISPLAY_REQUEST)
+    public static void handleMobHpDisplayRequest(Char chr, InPacket inPacket) {
+        Field field = chr.getField();
+        if (field != null && field.getLifeByObjectID(inPacket.decodeInt()) instanceof Mob mob && mob.getHp() > 0) {
+            mob.sendHpDisplayTo(chr);
+        }
+    }
+
     @Handler(op = InHeader.MOB_REQUEST)
     public static void handleMobRequest(Char chr, InPacket inPacket) {
         Field field = chr.getField();
@@ -101,7 +110,7 @@ public class MobPatternHandler {
             return;
         }
         ByteBuffer b = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
-        // the client puts a prefix of varying length (6-12 bytes seen) in front of the body. A use request has a
+        // the client puts a prefix of varying length (6-12 bytes) in front of the body. A use request has a
         // fixed 38-byte body, so try the tail first; otherwise look for a mob of this field followed by a small subtype
         Mob mob = null;
         int tail = data.length - USE_BODY;
@@ -179,10 +188,13 @@ public class MobPatternHandler {
             mob.setPosition(new Position(target.x(), target.y()));
         }
         runs.put(runKey(mob, seq), new long[]{patternId, System.currentTimeMillis()});
+        InstanceHelper helper = InstanceHelperFactory.getHelperByInstance(field.getInstance());
+        if (helper != null && info != null) {
+            helper.onPatternStarting(mob, info);
+        }
         long expected = MobPatternDriver.runStarted(chr, mob, info, seq);
         boolean tool = info != null && info.tool();
         List<MobPatternDriver.SelectorState> states = MobPatternDriver.selectorStates(mob, info);
-        InstanceHelper helper = InstanceHelperFactory.getHelperByInstance(field.getInstance());
         RunObjects objects = helper == null || info == null ? RunObjects.NONE : helper.patternObjects(mob, info);
         field.broadcastPacket(startPattern(mob, key, seq, patternId, flag, where, groups, commands, slots, points,
                 deadlines, objects, target, tool, states));
@@ -290,7 +302,7 @@ public class MobPatternHandler {
     }
 
     /**
-     * GMS's debris drops (Quanah World Bosses 22:33:16.336 / 22:33:32.325, Erel Light.txt Hard): pairs
+     * GMS's debris drops (Hard): pairs
      * outward from center, a range 0 box apart and then SkillData/z further each, left first, all at range 1's top;
      * a drop whose box misses range 1 takes the other side's spot, and the list ends when both miss.
      */
@@ -330,8 +342,8 @@ public class MobPatternHandler {
      * server. count mobs per entry at distinct positions from its list; not while that many of it are alive. With
      * summon/randomCount, only that many entries (picked at random) come out. onlyViewMob props without a Mob.wz
      * removeAfter leave when the pattern ends (Info/lifeTime). Lotus's mines blow up after their Mob.wz removeAfter
-     * (GMS: leave type 2 about 5.3 s after they came, Quanah World Bosses 22:32:08.007 -> 22:32:13.327); other
-     * bosses' summons have no log of it yet.
+     * (GMS: leave type 2 about 5.3 s after they came); other
+     * bosses' summons have it is not known on GMS yet.
      */
     public static boolean isLotusMine(int templateId) {
         for (int base : BossConstants.LOTUS_V265_MOB_BASE) {
@@ -481,10 +493,10 @@ public class MobPatternHandler {
     }
 
     /**
-     * Where a charge (SkillData/rush) of this request takes the mob, or NONE. Only for categories GMS was seen
-     * running ({@link #GMS_RUSH_CATEGORIES}) and only when the requester controls the mob. The charge starts from
-     * where the server has the mob, not from the requested position (GMS's requested x was 0-17 px from its own on
-     * the 13 Specter A starts without a charge, End Bosses 18:44:06-18:47:47).
+     * Where a charge (SkillData/rush) of this request takes the mob, or NONE. Only for categories GMS
+     * runs ({@link #GMS_RUSH_CATEGORIES}) and only when the requester controls the mob. The charge starts from
+     * where the server has the mob, not from the requested position (GMS's requested x is 0-17 px from its own on
+     * a Specter A start without a charge).
      */
     static RunTarget chargeTarget(Field field, Char requester, Mob mob, int patternId, Rush rush,
                                   boolean facingLeft) {
@@ -496,8 +508,8 @@ public class MobPatternHandler {
     }
 
     /**
-     * Run +68 and +70: where a rush pattern takes the mob and the foothold it starts from. GMS v272 (End Bosses
-     * 18:44:02-18:47:50, Specter A 101000001/101000002, 12 of 12 starts): distance px from the mob's x, the way it
+     * Run +68 and +70: where a rush pattern takes the mob and the foothold it starts from. GMS v272 (Specter A
+     * 101000001/101000002): distance px from the mob's x, the way it
      * faces for direction 1 and the other way for 2, along its floor; the run's own position is that spot too, and
      * the server has the mob there from then on. Without it the client charged the mob to 0,0. NONE off the floor.
      */

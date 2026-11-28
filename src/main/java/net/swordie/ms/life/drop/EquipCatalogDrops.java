@@ -40,7 +40,7 @@ public final class EquipCatalogDrops {
     static void add(Set<DropInfo> drops, int mobLevel, IntPredicate usable, FeatureValues settings,
                     List<EquipDropCatalog.Entry> entries, RandomGenerator random) {
         int chance = settings.getInt(Feature.EQUIP_DROP_CHANCE);
-        if (!settings.on(Feature.EQUIP_DROP_CATALOG) || chance <= 0) {
+        if (chance <= 0) {
             return;
         }
         boolean classOnly = settings.on(Feature.EQUIP_DROPS_FOR_KILLER_ONLY);

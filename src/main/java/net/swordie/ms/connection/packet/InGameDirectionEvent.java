@@ -14,6 +14,8 @@ import net.swordie.ms.util.Position;
 public class InGameDirectionEvent implements Encodable {
     private static final int FORCED_ACTION_NONE = -1;
     private static final int SCENE_END_VALUE = 700;
+    /** An EffectPlay z or extend NPC of this value is left out (its flag byte 0); GMS v272 sends negative z with the flag. */
+    public static final int EFFECT_PLAY_ABSENT = -2;
     private InGameDirectionEventType type;
     private int arg1, arg2, arg3, arg4, arg5, arg6;
     private String str, str2;
@@ -44,12 +46,12 @@ public class InGameDirectionEvent implements Encodable {
                 outPacket.encodeString(str); // sEffectUOL
                 outPacket.encodeInt(arg1); // tDuration (0 => take effect's duration)
                 outPacket.encodePositionInt(pos);
-                outPacket.encodeByte(arg2 >= -1);
-                if (arg2 >= -1) {
+                outPacket.encodeByte(arg2 != EFFECT_PLAY_ABSENT);
+                if (arg2 != EFFECT_PLAY_ABSENT) {
                     outPacket.encodeInt(arg2); // z
                 }
-                outPacket.encodeByte(arg3 >= -1);
-                if (arg3 >= -1) {
+                outPacket.encodeByte(arg3 != EFFECT_PLAY_ABSENT);
+                if (arg3 != EFFECT_PLAY_ABSENT) {
                     outPacket.encodeInt(arg3); // dwNpcID (for CNpcPool::GetNpcForExtend)
                     outPacket.encodeByte(arg4);
                     outPacket.encodeByte(arg5);
@@ -87,7 +89,7 @@ public class InGameDirectionEvent implements Encodable {
                     outPacket.encodeInt(arg2); // nScale
                     outPacket.encodeInt(arg3); // nTimePos
                     outPacket.encodePositionInt(pos);
-                    outPacket.encodeInt(arg5); // 272: the zoom's curve (the v272 logs: 0, 1, 3 or 5)
+                    outPacket.encodeInt(arg5); // 272: the zoom's curve (GMS v272: 0, 1, 3 or 5)
                     // a string and two bytes (meaning not mapped)
                     outPacket.encodeString("");
                     outPacket.encodeByte(false);
@@ -95,7 +97,7 @@ public class InGameDirectionEvent implements Encodable {
                 }
                 break;
             case CameraReleaseFromUserPoint:
-                outPacket.encodeInt(arg1); // 272: the time back, ms (0 or 500 in the v272 logs)
+                outPacket.encodeInt(arg1); // 272: the time back, ms (0 or on GMS v272)
                 break;
             case VansheeMode:
                 outPacket.encodeByte(arg1); // bVanshee
@@ -346,7 +348,7 @@ public class InGameDirectionEvent implements Encodable {
     }
 
     /**
-     * Sent right before every scene unlock in the v272 logs, always with 700; 271.5 0x14385dd30 case 0x1c keeps it on
+     * Sent right before every scene unlock on GMS v272, always with 700; 271.5 0x14385dd30 case 0x1c keeps it on
      * the local user.
      */
     public static InGameDirectionEvent sceneEnd() {

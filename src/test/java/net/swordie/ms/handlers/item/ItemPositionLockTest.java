@@ -38,9 +38,9 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * The Inventory window's lock button. The request bytes are the v272 client's (driver, console-20261119-000534 L281753:
- * the pin on Equip slot 1). No GMS log has the request or its answer, so the answer and the pin bits are checked against
+ * the pin on Equip slot 1). The request or its answer is not known on GMS, so the answer and the pin bits are checked against
  * the client's read order (272 0x14602b580; the item decodes 0x14082fcb0, 0x1408307a0, 0x1408308b0, 0x14082ffa0), not
- * GMS bytes. The client sends lock = not the item's pin bit (0x144880920), read by the item's vtable +0x348:
+ * what GMS sends. The client sends lock = not the item's pin bit (0x144880920), read by the item's vtable +0x348:
  * bundle attribute 0x1000 (0x140817070), equip item state 0x80000 (0x140817090), pet attribute 0x20 (0x1408170b0).
  */
 public class ItemPositionLockTest {

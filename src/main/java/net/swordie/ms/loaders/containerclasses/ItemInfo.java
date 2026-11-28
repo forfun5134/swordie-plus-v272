@@ -8,6 +8,7 @@ import net.swordie.ms.enums.InvType;
 import net.swordie.ms.enums.ScrollStat;
 import net.swordie.ms.enums.SpecStat;
 import net.swordie.ms.loaders.ItemData;
+import java.util.stream.Collectors;
 import net.swordie.ms.util.container.Tuple;
 
 import java.util.*;
@@ -102,6 +103,11 @@ public class ItemInfo {
     public int getSlotMax() {
         if (ItemConstants.isGolluxTeleportRock(itemId)) {
             return ItemConstants.GOLLUX_TELEPORT_ROCK_SLOT_MAX;
+        }
+        // the client keeps Buff Freezers one per slot and draws no count on them (272 0x140a08c20 leaves out
+        // exactly these two of the 513 items), so a stack of them would look like one
+        if (itemId == ItemConstants.BUFF_FREEZER || itemId == ItemConstants.BUFF_FREEZER_2) {
+            return 1;
         }
         if (itemId == ItemConstants.SPELL_TRACE_ID && GameConstants.SPELL_TRACE_SLOT_MAX > 0) {
             return GameConstants.SPELL_TRACE_SLOT_MAX;
@@ -372,10 +378,14 @@ public class ItemInfo {
     /**
      * Rolls a reward of this box (the chances are weights).
      *
+     * Entries whose item the loaded item data does not have are left out of the roll.
+     *
      * @return the reward entry: an item, or mesos when its item id is 0 (the amount is its count); null if none
      */
     public ItemRewardInfo getRandomRewardInfo() {
-        List<ItemRewardInfo> iris = new ArrayList<>(getItemRewardInfos());
+        List<ItemRewardInfo> iris = getItemRewardInfos().stream()
+                .filter(iri -> iri.getItemID() == 0 || ItemData.itemExists(iri.getItemID()))
+                .collect(Collectors.toCollection(ArrayList::new));
         iris.sort(Comparator.comparingDouble(ItemRewardInfo::getProb));
         Collections.reverse(iris);
         double total = iris.stream().mapToDouble(ItemRewardInfo::getProb).sum();

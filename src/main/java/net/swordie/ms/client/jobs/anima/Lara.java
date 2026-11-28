@@ -21,7 +21,6 @@ import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.AssistType;
 import net.swordie.ms.enums.MoveAbility;
-import net.swordie.ms.enums.Stat;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.AffectedArea;
 import net.swordie.ms.life.Life;
@@ -1347,29 +1346,6 @@ public class Lara extends Job {
         secondary.setBagIndex(BodyPart.Shield.getVal());
         chr.getAvatarData().getAvatarLook().getHairEquips().add(secondary.getItemId());
         chr.getEquippedInventory().addItem(secondary);
-    }
-
-    @Override
-    public void handleLevelUp() {
-        super.handleLevelUp();
-        if (!net.swordie.ms.client.character.JobPathModule.classHandlesAdvancement(chr)) {
-            return; // job path chosen with @job, or a reborn character: JobPathModule advances it
-        }
-        var level = chr.getLevel();
-        if (level == 10) {
-            chr.advanceJob(JobConstants.JobEnum.LARA_1.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.ap, 5);
-        } else if (level == 30) {
-            chr.advanceJob(JobConstants.JobEnum.LARA_2.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.ap, 4);
-        } else if (level == 60) {
-            chr.advanceJob(JobConstants.JobEnum.LARA_3.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.ap, 5);
-        } else if (level == 100) {
-            chr.advanceJob(JobConstants.JobEnum.LARA_4.getJobId()); // + its advancement SP
-            chr.addStatAndSendPacket(Stat.ap, 5);
-        }
-
     }
 
     @Override

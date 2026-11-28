@@ -1,6 +1,6 @@
 -- Boss gear as GMS drops it: Lotus, Damien, Lucid and Will drop no AbsoLab or Arcane Umbra piece (the boss /Monster pages
 -- and the client's Maple Guide list only the weapon and armor boxes, from Hard on), so every piece row on their Normal,
--- Hard and Extreme reward monsters goes, the v265 Lotus ids too. The boxes get the chances a player log of Reboot clears
+-- Hard and Extreme reward monsters goes, the v265 Lotus ids too. The boxes get the chances player records of Reboot clears
 -- shows (boxes / clears, before v269, so less that version's low-chance inflation); Normal Verus Hilla takes Hard's.
 -- The drop-rate stat doesn't raise the boxes (drop-tuning-groups.tsv fixedBossRewards). Each statement matches the old row,
 -- so running it again changes nothing.

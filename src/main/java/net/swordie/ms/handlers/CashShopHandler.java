@@ -7,6 +7,7 @@ import net.swordie.ms.world.field.GenesisPass;
 import net.swordie.ms.client.character.items.WonderPets;
 import net.swordie.ms.Server;
 import net.swordie.ms.ServerConstants;
+import net.swordie.ms.ServerSettings;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.User;
@@ -18,6 +19,7 @@ import net.swordie.ms.client.character.HeroicNxShop;
 import net.swordie.ms.client.character.RewardPointShop;
 import net.swordie.ms.client.character.cashshop.IterativeBuyInfo;
 import net.swordie.ms.client.character.items.Inventory;
+import net.swordie.ms.client.friend.FriendshipRingService;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
@@ -44,6 +46,7 @@ import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.world.shop.cashshop.CashItemInfo;
 import net.swordie.ms.world.shop.cashshop.CashShop;
 import net.swordie.ms.world.shop.cashshop.HeroicCatalog;
+import net.swordie.ms.world.shop.cashshop.StyleBoxRates;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -164,6 +167,7 @@ public class CashShopHandler {
                 }
             }
             case Req_Gift -> handleGift(c, inPacket, chr, user, account);
+            case Req_FriendShip, Req_Couple -> handleRingPair(c, inPacket, chr, user, account, trunk, cit);
             case Req_MoveLtoS -> handleMoveLtoS(c, inPacket, chr, trunk);
             case Req_MoveStoL -> handleMoveStoL(c, inPacket, chr, trunk);
             case Req_SetWish -> handleSetWish(chr, inPacket);
@@ -382,6 +386,78 @@ public class CashShopHandler {
     }
 
     /**
+     * A Friendship or Couple Ring bought for a friend (S second password, 1 flag, 4 payment, 4 sn, S partner,
+     * S message): one ring in each locker, linked so both show the ring's effect. The partner must be online in the
+     * same world, as for a gift. Off unless cashShop.friendshipRings / cashShop.coupleRings is on.
+     * Contributed by sn00py (from the Discord).
+     */
+    private static void handleRingPair(Client c, InPacket inPacket, Char chr, User user, Account account, Trunk trunk,
+                                       CashItemType request) {
+        boolean couple = request == CashItemType.Req_Couple;
+        if (!ServerSettings.getBoolean(couple ? "cashShop.coupleRings" : "cashShop.friendshipRings", false)) {
+            c.write(CCashShop.error());
+            log.warn("Unhandled cash shop cash item request {}", request);
+            chr.dispose();
+            return;
+        }
+        inPacket.decodeString();
+        inPacket.decodeByte();
+        int paymentMethod = inPacket.decodeInt();
+        int commoditySn = inPacket.decodeInt();
+        String name = inPacket.decodeString();
+        inPacket.decodeString();
+
+        CommodityItem comItem = EtcData.getCommodityItem(commoditySn);
+        if (comItem == null) {
+            c.write(CCashShop.error());
+            return;
+        }
+        if (!validCommodity(c, comItem, id -> couple ? ItemConstants.isCoupleRing(id)
+                : ItemConstants.isFriendshipRing(id))) {
+            return;
+        }
+        Char partner = chr.getWorld() == null ? null : chr.getWorld().getCharByName(name);
+        if (partner == null || partner.getAccount() == null) {
+            c.write(CCashShop.giftFailed(CashItemType.FailReason_GiftUnknownRecipient));
+            return;
+        }
+        if (partner.getAccount().getId() == account.getId()) {
+            c.write(CCashShop.giftFailed(CashItemType.FailReason_GiftSameAccount));
+            return;
+        }
+        Trunk partnerTrunk = partner.getAccount().getTrunk();
+        if (partnerTrunk.isFullLocker()) {
+            c.write(CCashShop.giftFailed(CashItemType.FailReason_GiftRecipientLockerFull));
+            return;
+        }
+        if (trunk.isFullLocker()) {
+            c.write(CCashShop.fullInventoryMsg());
+            return;
+        }
+        if (!applyCost(c, user, account, paymentMethod, comItem, 1)) {
+            return;
+        }
+
+        CashItemInfo own = comItem.toCashItemInfo(account, 1);
+        CashItemInfo partners = comItem.toCashItemInfo(partner.getAccount(), 1);
+        partners.setBuyCharacterID(chr.getName());
+        trunk.addCashItem(own);
+        partnerTrunk.addCashItem(partners);
+        if (!FriendshipRingService.link(chr, own, partner, partners)) {
+            chr.chatMessage("The rings were bought but couldn't be linked. Please tell a GM.");
+        }
+        log.info(String.format("Cash shop: %s bought ring pair %d (item %d) with %s.", chr.getName(), commoditySn,
+                comItem.getItemId(), partner.getName()));
+        c.write(CCashShop.cashItemResBuyDone(own, null, null));
+        c.write(CCashShop.queryCashResult(chr));
+        partner.chatMessage(String.format("%s sent you a %s Ring. It's in your Cash Shop inventory.", chr.getName(),
+                couple ? "Couple" : "Friendship"));
+        if (partner.isInCashShop()) {
+            partner.write(CCashShop.loadLockerDone(partner.getAccount()));
+        }
+    }
+
+    /**
      * @return how many bytes of a delete (rebate) request come before the item sn (its last 8), or -1 if too short.
      * Contributed by Dapsy (from the Discord).
      */
@@ -408,7 +484,7 @@ public class CashShopHandler {
             return;
         }
 
-        trunk.removeCashItem(cii);
+        trunk.deleteCashItem(cii);
         chr.write(CCashShop.rebateDone(cii));
         chr.write(CCashShop.queryCashResult(chr));
     }
@@ -642,15 +718,19 @@ public class CashShopHandler {
     }
 
     private static void writeHeroicNxFailure(Client c, HeroicNxShop.Result result) {
-        switch (result) {
-            case PURCHASED -> {
-            }
-            case INSUFFICIENT_NX -> c.write(CCashShop.message(CashItemType.FailReason_NoRemainCash));
-            case INSUFFICIENT_POINTS -> c.write(CCashShop.message(CashItemType.FailReason_NoRemainCashMileage));
-            case LIMIT_REACHED -> c.write(CCashShop.message(CashItemType.FailReason_PurchaseLimitOver));
-            case NO_SPACE -> c.write(CCashShop.message(CashItemType.FailReason_NoEmptyPos));
-            default -> c.write(CCashShop.error());
+        if (result != HeroicNxShop.Result.PURCHASED) {
+            c.write(CCashShop.message(heroicNxFailReason(result)));
         }
+    }
+
+    static CashItemType heroicNxFailReason(HeroicNxShop.Result result) {
+        return switch (result) {
+            case INSUFFICIENT_NX -> CashItemType.FailReason_NoRemainCash;
+            case INSUFFICIENT_POINTS -> CashItemType.BuyFailed_NotEnoughRewardPoints;
+            case LIMIT_REACHED -> CashItemType.BuyFailed_PurchaseLimitExceeded;
+            case NO_SPACE -> CashItemType.BuyFailed_TooManyCashItems;
+            default -> CashItemType.FailReason_DBQueryFailed;
+        };
     }
 
     private static void handleBuy(Client c, InPacket inPacket, Char chr, User user, Account account, Trunk trunk) {
@@ -729,12 +809,16 @@ public class CashShopHandler {
             return;
         }
 
+        CashItemInfo cii = comItem.toCashItemInfo(account, 1);
+        var similarItem = trunk.getSimilarEndDateItem(cii);
+        if (similarItem == null && trunk.isFullLocker()) {
+            c.write(CCashShop.fullInventoryMsg());
+            return;
+        }
+
         if (!applyCostWithRewardPoints(c, chr, user, account, paymentMethod, comItem, useRewardPoints)) return;
         ChallengerPass.markPurchased(chr, commoditySn);
 
-        CashItemInfo cii = comItem.toCashItemInfo(account, 1);
-
-        var similarItem = trunk.getSimilarEndDateItem(cii);
         if (similarItem != null) {
             similarItem.addQuantity(cii.getQuantity());
             cii = similarItem;
@@ -975,20 +1059,22 @@ public class CashShopHandler {
         var trunk = chr.getAccount().getTrunk();
         var item = trunk.getLockerItemBySn(id);
 
-        if (item == null) {
-            chr.boxMessage("Could not find that item.");
-            chr.write(CCashShop.queryCashResult(chr));
-            return;
-        }
-        CashItemInfo got = rollSurpriseItem(chr, item);
+        CashItemInfo got = opensInLocker(item) && (item.getQuantity() == 1 || !trunk.isFullLocker())
+                ? rollSurpriseItem(chr, item) : null;
         if (got == null) {
             chr.write(CCashShop.surpriseItemFailed());
+            chr.write(CCashShop.releaseRequestLock());
             return;
         }
-        trunk.addCashItem(got);
         int left = item.getQuantity() - 1;
         trunk.removeQuantity(item, 1);
+        trunk.addCashItem(got);
         chr.write(CCashShop.surpriseItemOpened(item, got, left));
+    }
+
+    private static boolean opensInLocker(CashItemInfo box) {
+        return box != null && box.getQuantity() > 0
+                && (box.getItem().getDateExpire() == null || !box.getItem().getDateExpire().isExpired());
     }
 
     /** A new item from the box's pool (Surprise Style Box, Wonderberry), or null for other items or an empty pool. */
@@ -996,6 +1082,14 @@ public class CashShopHandler {
         if (WonderPets.isWonderberry(box.getItemId())) {
             int petId = WonderPets.rollWonderberryPet();
             return petId == 0 ? null : CashItemInfo.fromNewItem(chr, petId, 1);
+        }
+        if (StyleBoxRates.has(box.getItemId())) {
+            int rewardId = StyleBoxRates.roll(box.getItemId());
+            if (rewardId == 0 || ItemData.getItemDeepCopy(rewardId) == null) {
+                log.warn("Style box {} rolled an item the data doesn't have: {}", box.getItemId(), rewardId);
+                return null;
+            }
+            return CashItemInfo.fromNewItem(chr, rewardId, 1);
         }
         if (box.getItemId() != ItemConstants.SURPRISE_STYLE_BOX) {
             return null;
@@ -1008,36 +1102,48 @@ public class CashShopHandler {
     /** Use 1 / Use All on a Cash Inventory box: opens up to the asked count from each locker stack. */
     private static void handleUseLockerItems(Client c, InPacket inPacket, Char chr, Trunk trunk) {
         boolean fromCashInventory = inPacket.decodeByte() != 0;
-        inPacket.decodeInt(); // item id
+        int boxId = inPacket.decodeInt();
         int n = inPacket.decodeInt();
         var mode = fromCashInventory ? WvsContext.GachaponWindowMode.CASH_INVENTORY
                 : WvsContext.GachaponWindowMode.CASH_SHOP;
+        List<CashItemInfo> got = new ArrayList<>();
         for (int i = 0; i < n && inPacket.getUnreadAmount() >= 16; i++) {
             long sn = inPacket.decodeLong();
             inPacket.decodeInt();
             int count = inPacket.decodeInt();
             CashItemInfo box = trunk.getLockerItemBySn(sn);
-            if (box == null) {
+            if (!opensInLocker(box) || count <= 0 || box.getItemId() != boxId) {
                 continue;
             }
-            List<CashItemInfo> got = new ArrayList<>();
-            int open = Math.min(Math.max(1, count), box.getQuantity());
+            int open = Math.min(count, box.getQuantity());
+            int free = Math.max(0, GameConstants.MAX_LOCKER_SIZE - trunk.getLocker().size());
+            if (open != box.getQuantity() || open > free + 1) {
+                open = Math.min(open, free);
+            }
+            List<CashItemInfo> rolled = new ArrayList<>();
             for (int j = 0; j < open; j++) {
                 CashItemInfo item = rollSurpriseItem(chr, box);
                 if (item == null) {
                     break;
                 }
-                trunk.addCashItem(item);
-                got.add(item);
+                rolled.add(item);
             }
-            if (got.isEmpty()) {
-                break;
+            if (!rolled.isEmpty()) {
+                if (rolled.size() > free && rolled.size() != box.getQuantity()) {
+                    rolled.removeLast(); // a failed roll kept the stack's locker slot occupied
+                }
+                if (!rolled.isEmpty()) {
+                    trunk.removeQuantity(box, rolled.size());
+                    rolled.forEach(trunk::addCashItem);
+                    got.addAll(rolled);
+                }
             }
-            trunk.removeQuantity(box, got.size());
+        }
+        if (!got.isEmpty()) {
             // locker and request lock before the result, which opens the reveal window (modal) with its own Use buttons
             c.write(CCashShop.loadLockerDone(chr.getAccount()));
             c.write(CCashShop.releaseRequestLock());
-            c.write(WvsContext.cashGachaponResult(mode, box.getItemId(),
+            c.write(WvsContext.cashGachaponResult(mode, boxId,
                     got.stream().map(CashItemInfo::getItem).toList()));
             return;
         }

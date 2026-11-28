@@ -1,6 +1,6 @@
 # Extreme Growth Potion (2633349) below Lv. 200: the chance of each level gain, as the potion's dialog lists it for the
 # character's level. A row applies from its level until the next row's. Only GMS's Lv. 151 table has been seen
-# (gms-1109-ren-hilla 2026-11-09 2216 Channel 1 22:18:25.953), so it stands for every level from 130 until other
+# So it stands for every level from 130 until other
 # levels' tables are known.
 level	gain	percent
 130	1	5

@@ -15,6 +15,7 @@ import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.jobs.Job;
+import net.swordie.ms.client.jobs.common.StackTickClock;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.Effect;
 import net.swordie.ms.connection.packet.UserPacket;
@@ -52,6 +53,8 @@ public class Aran extends Job {
 
     public static final int COMBO_ABILITY = 21100019; // v265: 2nd job, the combo builds over time too
     public static final int ADVANCED_COMBO_ABILITY = 21110000;
+    /** The client asks for Combo Ability's stack every 500 ms (272 0x140732230). */
+    static final int COMBO_ABILITY_TICK_MS = 500;
     public static final int COMBAT_STEP = 20001295;
     public static final int REGAINED_MEMORY = 20000194;
     public static final int RETURN_TO_RIEN = 20001296;
@@ -121,6 +124,8 @@ public class Aran extends Job {
     public static final int FINAL_CHARGE_2 = 21001012;
     public static final int FINAL_TOSS_2 = 21001013;
     public static final int COLD_FOREST_1_FIELD = 140090010;
+    /** Map.wz 993218100 Heroes' Barracks: onUserEnter enter_993218100, the story's SKIP / PLAY question. */
+    public static final int HEROES_BARRACKS_FIELD = 993218100;
     private static final int[] LAST_STAND_IDS = {LAST_STAND, LAST_STAND_2, LAST_STAND_3,
             HEXA_LAST_STAND, HEXA_LAST_STAND_2, HEXA_LAST_STAND_3};
 
@@ -130,6 +135,7 @@ public class Aran extends Job {
     private int combo;
     private int rushHits; // direct skill attacks landed during Adrenaline Rush
     private long lastDireWolfCurse = Long.MIN_VALUE;
+    private final StackTickClock comboAbilityTicks = new StackTickClock(COMBO_ABILITY_TICK_MS);
     private static final int direWolfCurseInterval = 2000;
 
 
@@ -137,7 +143,7 @@ public class Aran extends Job {
             REGAINED_MEMORY,
             RETURN_TO_RIEN,
     };
-    /** Combat Step, Aran's double jump, comes from the tutorial (Aran 2.txt 21:04:10.224); a 1st job Aran always has it. */
+    /** Combat Step, Aran's double jump, comes from the tutorial; a 1st job Aran always has it. */
     private static final int[] advancedAddedSkills = new int[]{
             REGAINED_MEMORY,
             RETURN_TO_RIEN,
@@ -206,6 +212,11 @@ public class Aran extends Job {
                 setComboAndBroadcast(combo + si.getValue(v, chr.getSkillLevel(COMBO_ABILITY)));
             }
         }, interval, interval, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    /** The ms Combo Ability's tick result (Out 595) moves the client's next request by. */
+    public int nextComboAbilityTick(long now) {
+        return comboAbilityTicks.next(now);
     }
 
     @Override
@@ -556,18 +567,16 @@ public class Aran extends Job {
         sendAwakeningGauge();
     }
 
-    // Hunter's Prey: invincible while held, then u seconds after release
+    // Hunter's Prey: the hold state while held, then u seconds of invincibility after release
     @Override
     public void handleKeyDownSkill(Char chr, int skillID, InPacket inPacket) {
         switch (skillID) {
             case FINISHER_HUNTER_PREY:
             case HEXA_FINISHER_HUNTER_PREY:
                 var tsm = chr.getTemporaryStatManager();
-                SkillInfo si = SkillData.getSkillInfoById(skillID);
-                int hold = si != null ? si.getValue(subTime, chr.getSkillLevel(skillID)) : 6;
-                tsm.putCharacterStatValue(IndieNotDamaged, new Option(1, skillID, Math.max(1, hold)), true);
-                tsm.sendSetStatPacket();
                 consumeUse(skillID);
+                tsm.putCharacterStatValue(AranBoostEndHunt, new Option(1, skillID, 0));
+                tsm.sendSetStatPacket();
                 break;
         }
         super.handleKeyDownSkill(chr, skillID, inPacket);
@@ -575,6 +584,7 @@ public class Aran extends Job {
 
     @Override
     public void handleCancelKeyDownSkill(Char chr, int skillID) {
+        super.handleCancelKeyDownSkill(chr, skillID);
         switch (skillID) {
             case FINISHER_HUNTER_PREY:
             case HEXA_FINISHER_HUNTER_PREY:
@@ -588,7 +598,12 @@ public class Aran extends Job {
                 }
                 break;
         }
-        super.handleCancelKeyDownSkill(chr, skillID);
+    }
+
+    @Override
+    public CharacterTemporaryStat[] statsSetOnRelease(int skillId) {
+        return skillId == FINISHER_HUNTER_PREY || skillId == HEXA_FINISHER_HUNTER_PREY
+                ? new CharacterTemporaryStat[]{IndieNotDamaged} : super.statsSetOnRelease(skillId);
     }
 
     private boolean isNoIncComboAbilitySkill(int skillId) {
@@ -846,6 +861,14 @@ public class Aran extends Job {
 
     // Hit related methods ---------------------------------------------------------------------------------------------
 
+
+    /** GMS makes a new Aran at Lv. 1 as a beginner in Heroes' Barracks, where the story's SKIP / PLAY question comes. */
+    @Override
+    public boolean setTutorialCreationStats(Char chr) {
+        super.setCharCreationStats(chr);
+        chr.getAvatarData().getCharacterStat().setPosMap(HEROES_BARRACKS_FIELD);
+        return true;
+    }
 
     @Override
     public void setCharCreationStats(Char chr) {

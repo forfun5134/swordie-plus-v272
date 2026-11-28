@@ -1,27 +1,114 @@
-# Skills whose cast GMS v272 answers with an unlock (unlock 1) or with nothing (unlock 0) once it went through. The unlock is the empty STAT_CHANGED with excl 1 (Lethe level 260.txt 20:34:42.960 after Teleport); GMS never sends EXCL_REQUEST after a skill use (0 of 21,098 casts).
-# From every build 272 log: casts = USER_SKILL_USE_REQUEST seen, unlocked = casts followed by that packet. A skill is listed with 5 or more casts and unlocked on at least 90% (1) or at most 10% (0) of them; the rest stays off the list.
+# Skills whose cast GMS v272 answers with an unlock (unlock 1) or with nothing (unlock 0) once it went through. The unlock is the empty STAT_CHANGED with excl 1 (Lethe level after Teleport); GMS never sends EXCL_REQUEST after a skill use.
+# casts and unlocked: the weight of the skill's casts and of those GMS answers with that packet. A skill is listed with 5 or more casts and unlocked on at least 90% (1) or at most 10% (0) of them; the rest stays off the list.
 # A skill not listed gets the unlock: a missing one leaves the client locked, a needless one only restarts its short request gate.
+# A cast counts only when no other request that GMS answers with the unlock was sent in the 500 ms before it and no client request but movement came between it and the unlock; every listed skill is at 0% or 100% of such casts. Rows with unlock 0 were added for each unlisted skill at 0% (casts and unlocked are those casts; one is enough, since no skill at 100% missed a single one).
 skill	unlock	casts	unlocked	name
+1002	0	1	0	Nimble Feet
 3000008	0	13	0	Double Jump
 3000009	0	138	0	Double Jump
 3000010	0	8	0	Double Jump
+3011004	0	7	0	Cardinal Deluge
+3011006	0	4	0	Double Jump
+3011007	0	1	0	Double Jump
+3101009	0	3	0	Quiver Cartridge
 3111005	1	27	27	Phoenix
 3111015	0	5	0	Speed Mirage
+3111020	0	2	0	Zephyr Shield
 3121002	1	13	12	Sharp Eyes
+3121009	0	1	0	Hero's Will
 3121053	1	14	14	Epic Adventure
 3121054	0	7	0	Concentration
+3311010	0	1	0	Triple Impact
+3321003	0	41	0	Cardinal Deluge
+3321006	0	4	0	Cardinal Torrent
+3321012	0	2	0	Glyph of Impalement
+3321016	0	2	0	Combo Assault (Deluge)
+3321023	0	2	0	Maple Warrior
+4121054	0	1	0	Bleed Dart
+11001022	0	1	0	Soul Element
+11001024	0	5	0	Falling Moon
+11001025	0	2	0	Rising Sun
+11001028	0	14	0	Soul Leap
+11001029	0	18	0	Soul Leap
+11121000	0	1	0	Call of Cygnus
+11121018	0	4	0	Cosmic Burst
+11121054	0	1	0	Cosmic Forge
+20001295	0	8	0	Combat Step
+20031205	0	1	0	Shroud Walk
+21101005	0	1	0	Drain
+21101006	0	2	0	Snow Charge
+21111030	0	1	0	Adrenaline Rush Activate
+21121030	0	1	0	Finisher - Hunter's Prey
+21121057	0	1	0	Maha's Blessing
+23001002	0	73	0	Spirit Jump
+23121004	0	5	0	Ancient Warding
+23121054	0	3	0	Elvish Blessing
+23141500	0	5	0	Unfading Glory
+24001002	0	27	0	Phantom Swiftness
+24001005	0	7	0	Phantom Swiftness
+33001001	0	2	0	Jaguar Rider
+33001002	0	14	0	Savage Bound
+33001004	0	6	0	Savage Bound
+33001007	0	1	0	Predator's Pounce: Footstool
+33121004	0	2	0	Command: Alpha Surge
+33121043	0	1	0	Command: Titan Pounce
+33141500	0	1	0	Synchronous Hunt
 41001002	0	86	0	Battoujutsu Dash
+41001003	0	62	0	Battoujutsu Dash
 41101003	0	9	0	Mushin
 41111001	0	5	0	Reactive Focus
 41121001	0	5	0	Noto
 41121052	0	6	0	[Shinsoku] Silent Arc
 41121053	1	12	11	Akatsuki Blessing
+41121054	0	2	0	Bushido
+41141500	0	2	0	Shin Quick Draw
+41141501	0	2	0	Jin Quick Draw
+41141505	0	2	0	Fleeting Breath
+42001003	0	1	0	Summon Oni
+42101002	0	1	0	[Order] Spinning Strike
+42111001	0	1	0	Summon Tengu
+42111003	0	2	0	Shikigami Charm
+42111004	0	1	0	Barrier: Curse Ward
+42121003	0	1	0	Summon Orochi
+42121009	0	1	0	[Order] Execute
+65001001	0	11	0	Feather Hop
+65001004	0	6	0	Feather Hop
 80001155	0	10	0	Terms and Conditions
 80001455	1	7	7	Ring of Restraint
 80002889	0	13	1	Liberate the Rune of Contact
 80003566	1	17	17	Hyper Blink: Mystical Power of the Hat
+80003894	0	1	0	Enduring Will
+80004039	0	11	0	Chrono Step
+80004040	0	3	0	Chrono Rend
+80004046	0	1	0	Hard Realities
+80013197	0	17	0	[Hologram] Bolt Barrage
 80013271	1	8	8	Emergency Patch
+142001002	0	2	0	ESP Booster
+142001004	0	2	0	Kinetic Step
+142121001	0	1	0	Ultimate: Gambit
+142121004	0	2	0	President's Orders
+142121005	0	1	0	Clear Mind
+142121041	0	1	0	Mental Tempest
+142121042	0	1	0	Mental Overdrive
+152001011	0	1	0	Crystalline Wings
+152101003	0	1	0	Deploy Crystal
+152101007	0	1	0	Gauntlet Frenzy
+152110004	0	14	0	Winged Javelin
+152111003	0	2	0	Crystal Skill - Wings of Glory
+154001001	0	62	0	Spark
+154101005	0	1	0	Chakram Booster
+154111000	0	1	0	Summon Chakri
+154111006	0	19	0	Hex: Chakram Sweep
+154121001	0	12	0	Hex: Chakram Split
+154121002	0	15	0	Hex: Chakram Fury
+154121003	0	1	0	Void Blitz
+154121004	0	3	0	Desert Veil
+154121005	0	3	0	Hero of the Flora
+154121043	0	1	0	Oblivion
 161001001	0	88	0	Serene Breeze
+161001002	0	52	0	Serene Breeze
+161101005	0	7	0	Blossoming Blade
+161121015	0	1	0	Unity
 161121041	0	7	0	Sublimation
 161141004	0	46	0	HEXA Final Imugi Spirit Sword: Years Uncounted
 161141008	0	1382	0	HEXA Second Plum Blossom Sword: Raining Blossoms
@@ -30,39 +117,90 @@ skill	unlock	casts	unlocked	name
 161141503	0	11	0	Rising Azure Dragon: Heartbound Verse - Climbing Serpent
 161141504	0	11	0	Rising Azure Dragon: Heartbound Verse - Soaring Dragon
 161141506	0	11	0	Rising Azure Dragon: Heartbound Verse
+172001001	0	1	0	[Focus] Heal
+172001002	0	2	0	Light Steps
 181001001	0	73	1	Radiant Leap
 181001002	0	8	0	Radiant Leap
 181101002	1	14	14	Shining Sentinel (Fury of Roan)
+181111000	0	3	0	Light Enchant
 181121003	1	14	13	Shining Sentinel (Sting of Roan)
 181121010	1	6	6	Path of Fionn
+181121012	0	2	0	Shield of Chulainn
 181121041	0	7	0	Impulse of Chulainn
+181121042	0	10	0	Piercing of Chulainn
 181141001	0	33	0	Stellar Strike
+181141500	0	4	0	Fall of Melin
 181141502	0	5	0	Radiant Spear
+182001003	0	2	0	Starlight
+182101005	0	4	0	Celestial Alignment
+182111003	0	1	0	Stellar IV - Bellatrix
+182111005	0	1	0	Stellar V - Fomalhaut
+182121007	0	1	0	Stellar VIII - Sadalmelik
+182121011	0	1	0	Appear
 192001000	1	28	26	Beckon: Fel
+192001003	0	795	6	Surfeit
 192001004	1	8957	8824	Teleport
 192001005	0	151	13	Ascend
 192101000	1	121	111	Beckon: Vargr
 192101003	0	5	0	Halt
+192101004	0	15	0	Spur
 192101005	0	200	19	Arcane Dominion
+192101010	0	5	0	Forward
+192110005	0	149	1	Edict: Fel Storm
 192110007	1	36	34	Sovereign Step
 192111000	1	106	100	Beckon: Dread Knight
 192111006	0	88	8	Proscribe
+192111009	0	1	0	Fortify
 192111012	0	8	0	Sally
+192121003	0	8560	248	Majeure
 192121004	0	185	1	Edict: Dread Advance
 192121005	0	312	11	Edict: Dread Advance
+192121006	0	72	5	Edict: Rampage
 192121007	0	322	14	Edict: Rampage
+192121009	0	4	0	Warlord of Tynerum
+192121010	0	2	0	Demon's Will
 192121041	1	37	35	Tyneran Grit
+192121043	0	22	2	Dominus: Fel Tempest
 192141500	0	11	0	Dominus: Eye of Eternity
+400001002	0	8	0	Decent Sharp Eyes
+400001003	0	15	0	Decent Hyper Body
+400001004	0	1	0	Decent Combat Orders
+400001009	0	1	0	Will of Erda
+400001020	0	9	0	Decent Holy Symbol
+400001042	0	2	0	Maple World Goddess's Blessing
 400001049	0	7	0	Grandis Goddess's Blessing
+400011000	0	21	0	Weapon Aura
+400011026	0	4	0	Shogetsu Form
+400011029	0	13	0	[Shinsoku] Crashing Tide
+400011055	0	1	0	Rift of Damnation
 400011066	0	8	0	Impenetrable Skin
 400011104	0	10	0	[Shinsoku] Light Cutter
+400011142	0	2	0	Cosmos
 400011147	1	7	7	Final Plum Blossom Sword: Thousand Blossom Flurry
 400011149	0	17	0	Final Plum Blossom Sword: Thousand Blossom Flurry
 400011150	0	7	0	Soul Immeasurable
 400011152	0	5	0	Soul Immeasurable
 400011154	0	44	0	Final Imugi Spirit Sword: Blade of the Unbound Heart
 400011166	1	36	36	Radiant Sentinel (Eternal Light)
+400021000	0	1	0	Mana Overload
+400021060	0	1	0	Ethereal Form
+400021168	0	34	1	Dominus: Dread Onslaught
+400021169	0	49	2	Dominus: Pack United
+400021170	0	49	1	Dominus: Azrath
+400021171	0	27	0	Chains of Command
+400031000	0	2	0	Guided Arrow
 400031002	0	6	0	Storm of Arrows
+400031017	0	5	0	Sylvidia's Flight
 400031020	0	6	0	Inhuman Speed
 400031028	0	6	0	Quiver Barrage
 400031029	0	390	1	Quiver Barrage
+400031053	0	1	0	Silhouette Mirage
+400031071	0	2	0	Command: Predator's Eye
+400031073	0	1	0	Wild Arrow Blast: Overdrive
+400031074	0	1	0	Primal Bloom
+400041082	0	6	0	Hex: Pandemonium
+400041084	0	1	0	Void Burst
+400041086	0	2	0	Void Burst
+400051011	0	1	0	Sparkle Burst
+400051018	0	1	0	Superstar Spotlight
+400051098	0	1	0	Sparkle Burst

@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntUnaryOperator;
 
@@ -493,6 +494,44 @@ public class AvatarLook {
         };
     }
 
+    private static final Set<Integer> PARTS_OVER_DRESS_UP = Set.of(BodyPart.Shield.getVal(), BodyPart.Weapon.getVal(),
+            BodyPart.Medal.getVal());
+
+    /**
+     * Angelic Buster's dress-up form as GMS lists her at character select: the dress-up face, hair and skin (0 keeps
+     * her own), the suit over everything but the secondary, weapon and medal, and what it covers in the hidden list.
+     */
+    public AvatarLook dressedUp(int encodedFace, int encodedHair, int skin, int suit) {
+        AvatarLook res = deepCopy();
+        if (encodedFace > 0) {
+            res.setEncodedFace(encodedFace);
+        }
+        if (encodedHair > 0) {
+            res.setEncodedHair(encodedHair);
+        }
+        if (skin > 0) {
+            res.setSkin(skin);
+        }
+        IntUnaryOperator shownParts = listBodyParts();
+        List<Integer> shown = new ArrayList<>();
+        List<Integer> covered = new ArrayList<>();
+        for (int itemId : new ArrayList<>(getHairEquips())) {
+            (PARTS_OVER_DRESS_UP.contains(shownParts.applyAsInt(itemId)) ? shown : covered).add(itemId);
+        }
+        IntUnaryOperator hiddenParts = listBodyParts();
+        List<Integer> hidden = new ArrayList<>();
+        for (int itemId : new ArrayList<>(getUnseenEquips())) {
+            if (PARTS_OVER_DRESS_UP.contains(hiddenParts.applyAsInt(itemId))) {
+                hidden.add(itemId);
+            }
+        }
+        hidden.addAll(covered);
+        shown.add(0, suit);
+        res.setHairEquips(shown);
+        res.setUnseenEquips(hidden);
+        return res;
+    }
+
     public void encode(OutPacket outPacket) {
         outPacket.encodeByte(getGender());
         outPacket.encodeByte(getSkin());
@@ -548,7 +587,8 @@ public class AvatarLook {
         outPacket.encodeInt(getEarStyle().ordinal());
         outPacket.encodeInt(0);
         outPacket.encodeByte(0);
-        outPacket.encodeByte(isDrawElfEar());
+        // GMS v272 sends 0 here for Mercedes too (earStyle 1), in the character list and in the field
+        outPacket.encodeByte(false);
         outPacket.encodeInt(getWeaponMotion());
         // Flag 3 shows the cape layer, flag 5 the cap layer (271 0x143875a50); 0 hides that part.
         ItemEffectSetting.encode(outPacket, getEffectSetting());
@@ -1111,7 +1151,7 @@ public class AvatarLook {
         w.put(hairFlag ? 1 : 0, 1);
         w.put(faceFlag ? 1 : 0, 1);
         w.put(jobForm & 0xFF, 8);
-        w.put(isDrawElfEar() ? 1 : 0, 8);
+        w.put(0, 8); // draw-elf-ear: GMS sends 0 (see encode)
         w.put(v271JobGroup(job) & 0x3F, 6);
         w.put(0, 2);
         w.put(0, 18); // +0x49a

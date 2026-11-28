@@ -1,0 +1,23 @@
+# Run presets: the values a run is filled with when it is created from one, or filled from one later. A run holds only
+# the values that differ from the shipped profile (the v272 preset), and after that they are its own values. The
+# 271.5 preset is 271.5's profile except the Beyond rules, which are the same in both. Its Tera Blink wave and summons
+# are 271.5's estimates from the GMS video -Olv0b9plkA (each summoned monster falls in one or two hits).
+# The 271.5 preset keeps v272's step gifts on (hyper.level_rewards and beyond.level_rewards), as the shipped profile has them.
+preset	track	scope	key	value
+271.5	HYPER	RULE	hyper.burning_skills	off
+271.5	HYPER	RULE	hyper.hyper_blink	off
+271.5	HYPER	RULE	hyper.existing_window	off
+271.5	HYPER	RULE	hyper.start_greeting	off
+271.5	HYPER	RULE	hyper.step_records	off
+271.5	HYPER	RULE	burn.limit_scope	LOGIN
+271.5	HYPER	RULE	burn.max_characters	1
+271.5	BEYOND	RULE	beyond.burning_skills	off
+271.5	TERA	RULE	tera.mission_rule	EXP
+271.5	TERA	RULE	tera.wave.size	10
+271.5	TERA	RULE	tera.wave.respawn_ms	800
+271.5	TERA	RULE	tera.wave.elite_after	20
+271.5	TERA	RULE	tera.wave.elite_hp	15
+271.5	TERA	RULE	tera.wave.boss_hp	40
+271.5	TERA	RULE	tera.wave.door_hp	40
+271.5	TERA	SUMMONS	table	[{"level":90,"hp":2,"exp":33282},{"level":95,"hp":2,"exp":38855},{"level":125,"hp":2,"exp":173392},{"level":175,"hp":2,"exp":1120362}]
+271.5	ITEM	RULE	item.stage_profile	EIGHT

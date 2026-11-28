@@ -1,0 +1,7 @@
+# Skills whose Skill.wz elemAttr2 is "i" (ice). The client counts a skill as ice for Freezing Crush when elemAttr or elemAttr2 has i;
+# the skill loader's dat cache keeps only elemAttr, so this list stands in for elemAttr2.
+# skill	name
+2241500	Frozen Lightning
+2241503	Frozen Lightning
+2241506	Parabolic Bolt
+2241507	Subzero Flash

@@ -11,8 +11,7 @@ import static org.junit.Assert.assertEquals;
 /**
  * The Event List's "[Hyper Blink] World Inside the Hat" (EVENT_LIST_ENTRY_REQUEST category 2, entry 2) opens
  * Spiegelmann's own dialog as a click on him does: GMS answers with his "What can I do for you?" menu, then "Welcome!
- * Take a good look inside the hat!" and the warp after Yes (gms-1115-v272-bowmaster 1355 Channel 1 14:26:01.007,
- * 14:41:39.650, 14:50:01.949, 14:57:59.530). Before, the click looked for 9063173.py and showed his idle line.
+ * Take a good look inside the hat!" and the warp after Yes. Before, the click looked for 9063173.py and showed his idle line.
  */
 public class EventListNpcClickTest {
 

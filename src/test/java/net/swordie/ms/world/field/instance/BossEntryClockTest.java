@@ -17,8 +17,8 @@ import static org.junit.Assert.assertEquals;
 
 /**
  * A boss entry sends one fight clock, after the warp, at the fight's length. GMS v272: a weekly fight map gets one
- * CLOCK 1200 (4.txt 17:33:17.818 Castle Crimson Chaos 105200710, 272 End Bosses 18:36:10.455 410020000), a daily boss
- * keeps its own (2026-11-11 2356 Channel 1 00:28:46.186 Hilla's Tower 262031300, CLOCK 1800).
+ * CLOCK 1200 (Castle Crimson Chaos 105200710, 410020000), a daily boss
+ * keeps its own (Hilla's Tower 262031300, CLOCK 1800).
  */
 public class BossEntryClockTest {
 

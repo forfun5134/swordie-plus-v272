@@ -175,6 +175,11 @@ public class ClientRecordHandler {
         chr.getScriptManager().skipScene();
     }
 
+    @Handler(op = InHeader.BOSS_INTRO_SKIP_REQUEST)
+    public static void handleBossIntroSkip(Char chr, InPacket inPacket) {
+        chr.getScriptManager().skipBossIntro();
+    }
+
     /** The page GMS opens for the Maple Guides button. */
     static final String MAPLE_GUIDES_URL = "https://maplestory.nexon.net/news/59803/maple-guides";
 
@@ -243,7 +248,7 @@ public class ClientRecordHandler {
         setQuestEx(chr, 68317, "cursor=" + row);
     }
 
-    // GMS's reply has no sample: the empty stat change releases the request lock the sender sets
+    // GMS's reply is unconfirmed: the empty stat change releases the request lock the sender sets
     @Handler(op = InHeader.USER_WEAPON_MOTION_CHANGE_REQUEST)
     public static void handleWeaponMotionChange(Char chr, InPacket inPacket) {
         int motion = inPacket.decodeInt();

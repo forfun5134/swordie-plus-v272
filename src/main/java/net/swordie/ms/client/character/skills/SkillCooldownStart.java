@@ -97,6 +97,25 @@ public final class SkillCooldownStart {
         return out;
     }
 
+    /**
+     * The other skill ids GMS sends a skill's cooldown for, with the skill's own time: the weakened Dark Omen
+     * (14121012, what the client casts while Shadow Bat is on) gets Dark Omen's cooldown, and the client checks that
+     * id before it sends the cast.
+     */
+    public static List<Integer> sharedKeys(int skillId) {
+        Entry e = TABLE.get().get(skillId);
+        if (e == null) {
+            return List.of();
+        }
+        List<Integer> out = new ArrayList<>();
+        for (Rule r : e.rules()) {
+            if (r.key() != skillId && r.timeSkill() == skillId && r.fixedMs() == 0 && !out.contains(r.key())) {
+                out.add(r.key());
+            }
+        }
+        return out;
+    }
+
     public static boolean skips(int skillId, Trigger kind) {
         Entry e = entryOf(skillId);
         if (e == null || !e.seen().contains(kind)) {

@@ -74,7 +74,8 @@ public class ItemDao implements SworDao<Item> {
                     "playercount, " +
                     "price, " +
                     "obtaineddate, " +
-                    "positionlocked, ");
+                    "positionlocked, " +
+                    "expcouponboxstate, ");
 
         } else {
             query = new StringBuilder("UPDATE items SET " +
@@ -94,7 +95,8 @@ public class ItemDao implements SworDao<Item> {
                     "playercount = ?," +
                     "price = ?," +
                     "obtaineddate = ?," +
-                    "positionlocked = ?");
+                    "positionlocked = ?," +
+                    "expcouponboxstate = ?");
 
         }
 
@@ -127,6 +129,7 @@ public class ItemDao implements SworDao<Item> {
                     item.getPowerCrystalInfo() == null ? null : item.getPowerCrystalInfo().getPrice(),
                     item.getPowerCrystalInfo() == null ? null : FileTimeConverter.toDbColumn(item.getPowerCrystalInfo().getObtainedDate()),
                     item.isPositionLocked(),
+                    item.getExpCouponBoxState(),
                     item.getId()
             };
         }
@@ -222,6 +225,7 @@ public class ItemDao implements SworDao<Item> {
             item.setQuantity(resultSet.getInt(alias + ".quantity"));
             item.setOwner(resultSet.getString(alias + ".owner"));
             item.setPositionLocked(resultSet.getBoolean(alias + ".positionlocked"));
+            item.setExpCouponBoxState(resultSet.getLong(alias + ".expcouponboxstate"));
             item.setLastSavedHash();
 
             //Load in Power Crystal data

@@ -32,7 +32,7 @@ public class LureBeaconRequestTest {
     }
 
     @Test public void readsTheTailGmsSends() {
-        // Wild Hunter Skills.txt 12:37:54.667, option 0: the beacon came up at (102, -336) facing right
+        // Option 0: the beacon came up at (102, -336) facing right
         var packet = new InPacket(new byte[]{0x66, 0x00, (byte) 0xB0, (byte) 0xFE, 0x00, 0x00, 0x00,
                 (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF});
         var info = new SkillUseInfo();

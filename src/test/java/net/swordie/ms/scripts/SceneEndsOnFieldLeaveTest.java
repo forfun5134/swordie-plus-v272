@@ -28,8 +28,8 @@ import static org.mockito.Mockito.spy;
 
 /**
  * A map change in the middle of a scene ends its direction mode before the SET_FIELD: the 272 client keeps the mode
- * (no HUD, SKIP / AUTO, no walking) through a SET_FIELD. GMS v272 ends it in the warp's tick in every map change of
- * the v272 logs (53 of 53), e.g. 1111-night 2234 Channel 1 22:46:47.062: SET_IN_GAME_DIRECTION_MODE 00 01,
+ * (no HUD, SKIP / AUTO, no walking) through a SET_FIELD. GMS v272 ends it in the warp's tick in every map change,
+ * e.g.: SET_IN_GAME_DIRECTION_MODE 00 01,
  * SET_STAND_ALONE_MODE 00, then EXTRA_SYSTEM_RESULT and SET_FIELD.
  */
 public class SceneEndsOnFieldLeaveTest {

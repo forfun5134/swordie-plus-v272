@@ -1,6 +1,7 @@
-from net.swordie.ms.enums import WeatherEffNoticeType
 PIERRE = 8900000
+WELCOME_LINE_ITEM = 5120098
+WELCOME_LINE_SECONDS = 3
 
-sm.spawnMobAppearing(PIERRE, 1000, 551, 80000000000, 1)
+field.broadcastBlowWeather(WELCOME_LINE_ITEM, "From the bottom of my heart, welcome to the tea party!", WELCOME_LINE_SECONDS, True)
 sm.showFieldEffect("Map/Effect.img/rootabyss/firework") # "Welcome" effect
-sm.showWeatherNotice("From the bottom of my heart, welcome to the tea party!", WeatherEffNoticeType.BossPierre, 10000)
+sm.spawnMobAppearing(PIERRE, 1000, 551, 80000000000, 1)

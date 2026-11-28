@@ -177,8 +177,13 @@ public class JobSkillCastPinTest {
     }
 
     static String useAll(Class<? extends Job> cls, boolean inOrder, Use use) throws Exception {
+        return useAll(cls, cls, inOrder, use);
+    }
+
+    /** As {@link #useAll(Class, boolean, Use)}, with the skill ids named by {@code idsFrom} (Job's shared skills). */
+    static String useAll(Class<? extends Job> cls, Class<?> idsFrom, boolean inOrder, Use use) throws Exception {
         TreeSet<Integer> ids = new TreeSet<>();
-        for (var f : cls.getDeclaredFields()) {
+        for (var f : idsFrom.getDeclaredFields()) {
             if (Modifier.isStatic(f.getModifiers()) && Modifier.isFinal(f.getModifiers()) && f.getType() == int.class) {
                 f.setAccessible(true);
                 int v = f.getInt(null);
@@ -303,7 +308,8 @@ public class JobSkillCastPinTest {
         assertEquals(XENON, castAll(Xenon.class, true));
     }
 
-    private static final String ILLIUM = "76 014d3d30c077dded1520ba839b21450b47224795c7208fed23f45ae6375a12f5";
+    // Wings of Glory lets the spirits it counted go from one list, so the stand-in field no longer keeps it casting
+    private static final String ILLIUM = "79 fcaa118e042f8406abde0956e18757e0b40f00c0f982d259bc7fac4c0693b216";
     private static final String BEAST_TAMER = "88 6d7a6b1605ae5fef4711bcca171412724cf9092c2034b9b917b25c95932c6dd6";
     private static final String MECHANIC = "50 4e6718d670df78cc6ac2c4da6abb4afecba2a269a89871f62430b4adcfa4a039";
     private static final String BATTLE_MAGE = "39 08b3d2377404ceb1e142555dd6ea06e6cd75c53f9e590678f6606d0940f1063c";

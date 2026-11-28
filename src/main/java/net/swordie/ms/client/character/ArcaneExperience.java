@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.character.events.TeraBlinkRun;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.enums.BaseStat;
@@ -37,7 +38,7 @@ public final class ArcaneExperience {
             if(required<=0)throw new IllegalStateException("Missing EXP curve at "+level);
             if(exp<required)break;
             exp-=required;int next=level+1;
-            int target=next+BurningModule.getExtraLevels(burn,next);
+            int target=next+BurningModule.getExtraLevels(chr,burn,next);
             while(level<target) {
                 level++;ap=Math.addExact(ap,5);
                 if(JobConstants.isZero(cs.getJob())) {
@@ -78,6 +79,7 @@ public final class ArcaneExperience {
                 p.level(),p.exp(),p.ap(),p.sp(),p.str(),p.dex(),p.inte(),p.luk(),p.maxHp(),p.maxMp(),p.burningEnded(),cs.getBurningType(),cs.getBurningStartLevel(),cs.getId())!=1)throw new SQLException("Missing Arcane character stats");
         if(p.level()>p.oldLevel())EconomicTransaction.update(c,"UPDATE characterstats SET hp=?,mp=?,lastLevelObtainedTime=? WHERE id=?",p.maxHp(),p.maxMp(),FileTimeConverter.toDbColumn(FileTime.fromEpochMillis(ResetClock.millis())),cs.getId());
         for(var entry:p.extendedSp().entrySet())if(EconomicTransaction.update(c,"UPDATE spset SET sp=? WHERE extendSP_id=? AND jobLevel=?",entry.getValue(),cs.getExtendSP().getId(),entry.getKey())!=1)throw new SQLException("Missing Arcane SP pool");
+        TeraBlinkRun.storedWith(c,chr); // its stats hold the given mission EXP
     }
     static void publish(Char chr,Plan p,long amount){
         var cs=chr.getAvatarData().getCharacterStat();

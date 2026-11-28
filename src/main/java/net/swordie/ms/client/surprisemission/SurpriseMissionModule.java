@@ -35,7 +35,7 @@ public class SurpriseMissionModule {
     }
 
     private static boolean canStartSurpriseMission(Char chr) {
-        return !isOnSurpriseMissionCooltime(chr) && !hasSurpriseMissionCurrently(chr) && chr.getLevel() >= GameConstants.SURPRISE_MISSION_MIN_LEVEL;
+        return GameConstants.SURPRISE_MISSIONS_AVAILABLE && !isOnSurpriseMissionCooltime(chr) && !hasSurpriseMissionCurrently(chr) && chr.getLevel() >= GameConstants.SURPRISE_MISSION_MIN_LEVEL;
     }
 
 
@@ -50,6 +50,9 @@ public class SurpriseMissionModule {
     }
 
     public static void startSurpriseMission(Char chr) {
+        if (!GameConstants.SURPRISE_MISSIONS_AVAILABLE) {
+            return;
+        }
         var randomSurpriseMission = Util.getRandomFromCollection(QuestConstants.getSurpriseMissionQuestIds());
 
         var qi = QuestData.getQuestInfoById(randomSurpriseMission);
@@ -78,11 +81,29 @@ public class SurpriseMissionModule {
         showSurpriseMissionToClient(chr, mission);
     }
 
+    /** Where Surprise Missions no longer exist, a mission a character still holds is dropped before the client sees it. */
+    public static void forfeitLeftoverMissions(Char chr) {
+        if (GameConstants.SURPRISE_MISSIONS_AVAILABLE) {
+            return;
+        }
+        var qm = chr.getQuestManager();
+        for (var questId : QuestConstants.getSurpriseMissionQuestIds()) {
+            qm.removeQuestQuietly(questId);
+        }
+        var info = qm.getQuestById(QuestConstants.SURPRISE_MISSION_QUEST_ID);
+        if (info != null) {
+            info.setPropertyEx("Quest", 0);
+            info.setPropertyEx("state", 1);
+        }
+        chr.setSurpriseMission(null);
+    }
+
     public static void showSurpriseMissionToClient(Char chr, SurpriseMission mission) {
         var quest = mission.getCurrentSurpriseMission();
         var info = mission.getSurpriseMissionInfo();
 
-        chr.write(WvsContext.message(MessagePacket.setCurrentTime(FileTime.currentTime())));
+        // No SET_CURRENT_TIME (MESSAGE type 50) first: the v272 client crashes on it (Error 38, "Data: 32 00 00"), and it
+        // only ever carried an empty string. The mission's start time is already in the info record's QET.
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(info)));
         chr.getQuestManager().addQuest(quest);

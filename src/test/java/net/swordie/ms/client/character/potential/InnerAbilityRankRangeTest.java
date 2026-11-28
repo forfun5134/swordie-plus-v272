@@ -1,12 +1,13 @@
 package net.swordie.ms.client.character.potential;
 
+import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.enums.CharPotGrade;
 import org.junit.Assert;
 import org.junit.Test;
 
 /**
  * Which ranks an ability comes in and the levels it rolls there, from its Skill.wz 7000.img maxLevel. The ranges are
- * the ones seen in 198 GMS Honor EXP resets (Evan Inner Ability Reset 20:33:42-20:37): maxLevel 40 lines roll 5-10,
+ * GMS's for Honor EXP resets: maxLevel 40 lines roll 5-10,
  * 15-20, 25-30, 35-40 from Rare up; Attack Increase (maxLevel 30) 5-10 at Epic, 15-20 at Unique; Boss Damage
  * (maxLevel 20) 9 at Unique, 18 at Legendary; Attack Speed (maxLevel 10) only Legendary, level 7.
  */
@@ -83,5 +84,20 @@ public class InnerAbilityRankRangeTest {
     @Test
     public void aLineSavedBelowItsFirstRankRerollsInItsFirstRank() {
         assertRolls(BOSS_DAMAGE_MAX_LEVEL, RARE, 5, 10);
+    }
+
+    /**
+     * Miracle Circulator: every line of 10 GMS 272 results had the top level of its rank: LUK Epic 20, STR/DEX Rare 10,
+     * Attack Epic 10, STR/LUK Unique 30, Drop Rate Legendary 40.
+     */
+    @Test
+    public void miracleCirculatorGivesTheTopOfEachRank() {
+        Assert.assertTrue(ItemConstants.isTopValueCirculator(5062800));
+        Assert.assertFalse(ItemConstants.isTopValueCirculator(2702000));
+        Assert.assertEquals(10, CharacterPotentialMan.topLevel(STAT_MAX_LEVEL, RARE));
+        Assert.assertEquals(20, CharacterPotentialMan.topLevel(STAT_MAX_LEVEL, EPIC));
+        Assert.assertEquals(30, CharacterPotentialMan.topLevel(STAT_MAX_LEVEL, UNIQUE));
+        Assert.assertEquals(40, CharacterPotentialMan.topLevel(STAT_MAX_LEVEL, LEGENDARY));
+        Assert.assertEquals(10, CharacterPotentialMan.topLevel(ATTACK_MAX_LEVEL, EPIC));
     }
 }

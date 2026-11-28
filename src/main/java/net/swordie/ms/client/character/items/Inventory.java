@@ -3,6 +3,8 @@ package net.swordie.ms.client.character.items;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.client.character.EquipPresetModule;
+import net.swordie.ms.client.character.events.IgnitiaEffects;
+import net.swordie.ms.client.character.events.ItemBurningEquipment;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.enums.InvType;
@@ -10,6 +12,7 @@ import net.swordie.ms.loaders.EtcData;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.containerclasses.ItemInfo;
 import net.swordie.ms.loaders.containerclasses.SetItemInfo;
+import net.swordie.ms.util.FileTime;
 import net.swordie.ms.util.Util;
 import net.swordie.orm.dao.ItemDao;
 import net.swordie.orm.dao.SworDaoFactory;
@@ -26,7 +29,7 @@ public class Inventory {
     private static final ItemDao itemDao = (ItemDao) SworDaoFactory.getByClass(Item.class);
 
     public static final int MAX_SLOTS = 128;
-    /** A new character's tab size with max_slots off: 48, as every new character in the 271.5 and 272 logs */
+    /** A new character's tab size with no extra inventory slots: 48, as on GMS 271.5 and 272 */
     public static final int START_SLOTS = 48;
 
     private Char chr;
@@ -51,9 +54,15 @@ public class Inventory {
         this.slots = slots;
     }
 
+    /** A copy with its own copies of the items, at the same slots and with the same ids. */
     public Inventory deepCopy() {
         Inventory inventory = new Inventory(getType(), getSlots());
-        inventory.setItems(new CopyOnWriteArrayList<>(getItems()));
+        for (Item item : getItems()) {
+            Item itemCopy = item.deepCopy();
+            itemCopy.setBagItemIndex(item.getBagItemIndex());
+            itemCopy.setId(item.getId());
+            inventory.getItems().add(itemCopy);
+        }
         return inventory;
     }
 
@@ -81,14 +90,29 @@ public class Inventory {
         this.slots = slots;
     }
 
+    /** Adds the item at its bag index, or at the first open slot when it has none (0). */
+    public void addItem(Item item) {
+        add(item, false);
+    }
+
+    /** Adds the item at the first open slot of the tab, picked under the same lock as the add. */
+    public void addItemToFirstOpenSlot(Item item) {
+        add(item, true);
+    }
+
     // addItem/removeItem/sortItemsByIndex are synchronized: boss auto-loot adds items to other players' inventories
     // from the killer's thread while their own packets change them (two items could get the same free slot)
-    public void addItem(Item item) {
+    private void add(Item item, boolean firstOpenSlot) {
         boolean mutationLocked = CharacterMutation.lock(CharacterMutation.guards(chr));
         try {
 
-            if (getItemsNotInBag().size() < getSlots()) {
-                if (item.getBagIndex() == 0 && getType() != InvType.EQUIPPED) {
+            synchronized (this) {
+                // an item headed into an opened bag takes no tab slot
+                if ((firstOpenSlot || item.isNotInBag()) && getItemsNotInBag().size() >= getSlots()) {
+                    throw new IllegalStateException("Cannot add item " + item.getItemId() + " to a full "
+                            + getType() + " inventory.");
+                }
+                if (firstOpenSlot || (item.getBagIndex() == 0 && getType() != InvType.EQUIPPED)) {
                     item.setBagIndex(getFirstOpenSlot());
                 }
                 if (item.getId() == 0) {
@@ -270,6 +294,22 @@ public class Inventory {
         return Util.findWithPred(getItems(), i -> i.getItemId() == itemId);
     }
 
+    /**
+     * The first stack of the item with room left that the item merges into: one with the same expiry (a stack of
+     * another expiry stays apart), or any expiry when dateExpire is null.
+     */
+    public Item getStackFor(int itemId, FileTime dateExpire) {
+        ItemInfo ii = ItemData.getItemInfoByID(itemId);
+        if (ii == null) {
+            return getItemByItemID(itemId);
+        }
+        return getItems().stream()
+                .filter(item -> item.getItemId() == itemId && item.getQuantity() < ii.getSlotMax()
+                        && (dateExpire == null || dateExpire.equals(item.getDateExpire())))
+                .findFirst()
+                .orElse(null);
+    }
+
     public Item getItemByItemIDAndStackable(int itemId) {
         ItemInfo ii = ItemData.getItemInfoByID(itemId);
         if (ii == null) {
@@ -393,7 +433,8 @@ public class Inventory {
                 }
             }
 
-            var setId = info.getSetItemID();
+            var setId = chr != null && this == chr.getEquippedInventory()
+                    ? IgnitiaEffects.setFor(chr, equip, info.getSetItemID()) : info.getSetItemID();
             if (setId != 0 && !ItemConstants.isNotSetItemApplyBodyPart(equip.getBagIndex())) {
                 setCount.put(setId, 1 + setCount.getOrDefault(setId, 0));
             }
@@ -404,6 +445,7 @@ public class Inventory {
         }
 
         if (chr != null && this == chr.getEquippedInventory()) {
+            ItemBurningEquipment.addSetPieces(chr, setCount);
             net.swordie.ms.client.character.GoldenLeafModule.onSetsWorn(chr, setCount); // before the joker counts
         }
         applySets(setCount, jokerItems);

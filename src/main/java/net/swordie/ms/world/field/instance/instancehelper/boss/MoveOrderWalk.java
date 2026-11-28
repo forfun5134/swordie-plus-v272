@@ -13,8 +13,7 @@ import net.swordie.ms.world.field.Field;
 
 /**
  * A boss the client never moves itself: the server walks it along its foothold and sends move orders
- * (MOB_REQUEST_RESULT type 0). GMS v272 Lotus (Quanah World Bosses 22:33:01-22:35:41) and Baldrix phase 1 (End Bosses
- * 18:48:15-18:52:00) walk about 80 px/s for Mob.wz speed -20, 1-3 s between orders. The walk holds while a pattern runs
+ * (MOB_REQUEST_RESULT type 0). GMS v272 Lotus and Baldrix phase 1 walk about 80 px/s for Mob.wz speed -20, 1-3 s between orders. The walk holds while a pattern runs
  * and goes on the same way after it; GMS sends no stop first, the run start carries the position.
  */
 final class MoveOrderWalk {

@@ -50,6 +50,8 @@ import net.swordie.ms.client.jobs.nova.Kain;
 import net.swordie.ms.client.jobs.nova.Kaiser;
 import net.swordie.ms.client.jobs.resistance.*;
 import net.swordie.ms.client.jobs.resistance.demon.Demon;
+import net.swordie.ms.client.jobs.legend.Luminous;
+import net.swordie.ms.client.jobs.resistance.Xenon;
 import net.swordie.ms.client.jobs.resistance.demon.DemonAvenger;
 import net.swordie.ms.client.jobs.resistance.demon.DemonSlayer;
 import net.swordie.ms.client.jobs.resistance.demon.Lethe;
@@ -212,6 +214,9 @@ public class SkillConstants {
     public static final int MAKING_SKILL_EXPERT_LEVEL = 10;
     public static final int MAKING_SKILL_MASTER_LEVEL = 11;
     public static final int MAKING_SKILL_MEISTER_LEVEL = 12;
+    // 272 0x140d92740: the craft window refuses at 500 fatigue a day, 600 on Heroic worlds
+    public static final int MAKING_FATIGUE_DAILY_CAP = 500;
+    public static final int MAKING_FATIGUE_DAILY_CAP_HEROIC = 600;
 
     // used for char specific Xenon pod cooldown.
     public static final int XENON_POD_FOR_COOLDOWN = 899999999;
@@ -2301,6 +2306,8 @@ public class SkillConstants {
         switch (skillID) {
             case 101120206: //Zero - Severe Storm Break (Tile)
                 return 101120204; //Zero - Adv Storm Break
+            case Zero.HEXA_STORM_BREAK_FIELD:
+                return Zero.HEXA_STORM_BREAK;
 
             case 4221016: //Shadower - Assassinate 2
                 return 4221014; //Shadower - Assassinate 1
@@ -2923,6 +2930,21 @@ public class SkillConstants {
     }
 
     // Used for Skills that are leveled through a different skill
+    /**
+     * Skills that take no SP: their level is another skill's (String.wz "Unaffected by SP. Instead this skill is based
+     * on the skill level of ..."): Sia's Empowered Ray and Enhanced Boom follow Stellar Enhancement II. Night Walker's
+     * Shadow Bat attacks (Skill.wz info/invisible, listed in Shadow Bat's psdSkill) follow Shadow Bat; the skill window
+     * doesn't show them.
+     * @return the skill whose level it has, or 0
+     */
+    public static int getLevelSourceSkill(int skillID) {
+        return switch (skillID) {
+            case SiaAstelle.EMPOWERED_RAY, SiaAstelle.ENHANCED_BOOM -> SiaAstelle.STELLAR_ENHANCEMENT_II;
+            case NightWalker.SHADOW_BAT_ATOM, NightWalker.SHADOW_BAT_FROM_MOB_ATOM -> NightWalker.SHADOW_BAT;
+            default -> 0;
+        };
+    }
+
     public static int[] getAutoLevelSkillsBySkillID(int skillID) {
         switch (skillID) {
             case Illium.RADIANT_JAVELIN:
@@ -2949,6 +2971,11 @@ public class SkillConstants {
 
             case Aran.ADRENALINE_RUSH:
                 return new int[]{Aran.ADRENALINE_RUSH_ACTIVATE};
+
+            case SiaAstelle.STELLAR_ENHANCEMENT_II:
+                return new int[]{SiaAstelle.EMPOWERED_RAY, SiaAstelle.ENHANCED_BOOM};
+            case NightWalker.SHADOW_BAT:
+                return new int[]{NightWalker.SHADOW_BAT_ATOM, NightWalker.SHADOW_BAT_FROM_MOB_ATOM};
 
             default:
                 return new int[]{};
@@ -3491,9 +3518,17 @@ public class SkillConstants {
             case 182121044: // Capella
             case 400021148: // Sadalsuud
             case 182141002: // Shine Antares
-            case 182141005: // HEXA Algol
-            case 182141009: // HEXA Fomalhaut
+            case 182111004: // Bellatrix
+            case 182111006: // Fomalhaut
                 return skillID - 1;
+            // the SHINE versions replace the base skill on the quickslot (changeSkill), so the client keeps them on
+            // the base skill's cooldown, fused or not (Stellar II - Algol 45 s, Stellar V - Fomalhaut 30 s)
+            case 182141004: // SHINE Algol
+            case 182141005: // SHINE Algol, fusion
+                return SiaAstelle.STELLAR_ALGOL;
+            case 182141008: // SHINE Fomalhaut
+            case 182141009: // SHINE Fomalhaut, fusion
+                return SiaAstelle.STELLAR_FOMALHAUT;
             case SiaAstelle.HEXA_SHINE: // the boosted Shine pays Shine's cooldown, as the client keys it
                 return SiaAstelle.SHINE;
             case 182121005: // Vega
@@ -4630,6 +4665,7 @@ public class SkillConstants {
         switch (skillId) {
             case SkillConstants.XENON_POD_FOR_COOLDOWN:
             case RuneStone.SEALED_RUNE_POWER:
+            case RuneStone.FAILED_RUNE_POWER:
             case Adele.ORDER:
                 return true;
         }
@@ -5155,9 +5191,28 @@ public class SkillConstants {
         return skillId;
     }
 
+    /** v272 String.wz: "Enemies hit by this will resist stuns for 90 seconds" (nine skills; Binding Darkness: bosses and regular monsters). */
+    public static boolean givesStunResist(int skillId) {
+        switch (skillId) {
+            case 12111022:
+            case Paladin.SMITE_SHIELD:
+            case 2221002:
+            case IceLightning.FREEZING_BREATH:
+            case Luminous.ARMAGEDDON:
+            case DemonSlayer.BINDING_DARKNESS:
+            case DemonAvenger.BLOOD_PRISON:
+            case Xenon.ENTANGLISH_LASH:
+            case 142121031:
+                return true;
+            default:
+                return false;
+        }
+    }
+
     public static boolean isSeparateIncapacitateSkillId(int skillId) { // Skills that have their own specific stun cooldown.
         return skillId == Zero.CRITICAL_BIND
                 || skillId == ItemSkillHandler.LUCIDS_NIGHTMARE
+                || skillId == HexaSkillHandler.SOL_HECATE_STYX_BIND
                 || SkillData.getSuperBind(skillId) != null;
     }
 
@@ -5340,6 +5395,7 @@ public class SkillConstants {
             case Buccaneer.TIME_LEAP:
 
             case RuneStone.SEALED_RUNE_POWER:
+            case RuneStone.FAILED_RUNE_POWER:
 
             case Bishop.HOLY_MAGIC_SHELL_COOLTIME:
             case Bishop.HEAVENS_DOOR_SKILL_USE:
@@ -5544,6 +5600,52 @@ public class SkillConstants {
             case net.swordie.ms.client.jobs.shine.SiaAstelle.SADALSUUD_BURST:
             case net.swordie.ms.client.jobs.shine.SiaAstelle.TIME_BINDER:
                 return net.swordie.ms.client.jobs.shine.SiaAstelle.STELLAR_XII_SADALSUUD;
+            // Stellagram Fusion casts: the fusion id is never learned (no SP of its own), its level is the plain skill's
+            // (the client sends 0 for it, and Algol's summon then came out at level 0: no icon, no hits)
+            case SiaAstelle.STELLAR_ANTARES_FUSION:
+                return SiaAstelle.STELLAR_ANTARES;
+            case SiaAstelle.SHINE_STELLAR_ANTARES_FUSION:
+                return SiaAstelle.SHINE_STELLAR_ANTARES;
+            case SiaAstelle.STELLAR_ALGOL_FUSION:
+                return SiaAstelle.STELLAR_ALGOL;
+            case SiaAstelle.HEXA_ALGOL_FUSION:
+                return SiaAstelle.HEXA_ALGOL;
+            case SiaAstelle.STELLAR_ALCHIBA_FUSION:
+                return SiaAstelle.STELLAR_ALCHIBA;
+            case SiaAstelle.STELLAR_BELLATRIX_2:
+                return SiaAstelle.STELLAR_BELLATRIX;
+            case SiaAstelle.STELLAR_FOMALHAUT_FUSION:
+                return SiaAstelle.STELLAR_FOMALHAUT;
+            case SiaAstelle.HEXA_FOMALHAUT_FUSION:
+                return SiaAstelle.HEXA_FOMALHAUT;
+            case SiaAstelle.STELLAR_IZAR_FUSION:
+                return SiaAstelle.STELLAR_IZAR;
+            case SiaAstelle.STELLAR_VEGA_FUSION:
+                return SiaAstelle.STELLAR_VEGA;
+            case SiaAstelle.SADALMELIK_FUSION:
+                return SiaAstelle.SADALMELIK;
+            case SiaAstelle.STELLAR_CANOPUS_FUSION:
+                return SiaAstelle.STELLAR_CANOPUS;
+            case SiaAstelle.STELLAR_CAPELLA_2:
+                return SiaAstelle.STELLAR_CAPELLA;
+            case SiaAstelle.STELLAR_XI_SIRIUS_FUSION:
+                return SiaAstelle.STELLAR_XI_SIRIUS;
+            // Vega's wings and Fomalhaut's conches are what the client attacks with after the cast
+            case SiaAstelle.VEGA_WINGS:
+            case SiaAstelle.VEGA_FUSION_WINGS:
+                return SiaAstelle.STELLAR_VEGA;
+            case SiaAstelle.FOMALHAUT_CONCH:
+                return SiaAstelle.STELLAR_FOMALHAUT;
+            case SiaAstelle.HEXA_FOMALHAUT_CONCH:
+                return SiaAstelle.HEXA_FOMALHAUT;
+            // no SP of their own: the client (0x140bd8860) reads them at Stellar Enhancement II's level
+            case SiaAstelle.EMPOWERED_RAY:
+            case SiaAstelle.ENHANCED_BOOM:
+                return SiaAstelle.STELLAR_ENHANCEMENT_II;
+            // Shadow Bat's psdSkill: the bats' attacks have Shadow Bat's level
+            case NightWalker.SHADOW_BAT_ATOM:
+            case NightWalker.SHADOW_BAT_FROM_MOB_ATOM:
+                return NightWalker.SHADOW_BAT;
         }
 
         return skillId;

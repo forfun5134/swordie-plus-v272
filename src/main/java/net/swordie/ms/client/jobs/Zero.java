@@ -24,6 +24,7 @@ import net.swordie.ms.connection.packet.*;
 import net.swordie.ms.constants.*;
 import net.swordie.ms.enums.MoveAbility;
 import net.swordie.ms.enums.Stat;
+import net.swordie.ms.handlers.user.ZeroHandler;
 import net.swordie.ms.life.AffectedArea;
 import net.swordie.ms.life.Life;
 import net.swordie.ms.life.Summon;
@@ -177,6 +178,10 @@ public class Zero extends Job {
 
     public static final int GIGA_CRASH = 101121100;
     public static final int HEXA_GIGA_CRASH = 101141000;
+    public static final int HEXA_GROUNDBREAKER = 101141003;
+    public static final int HEXA_GROUNDBREAKER_SHOCK_WAVE = 101141004; // its hit lays the Shock Field
+    public static final int HEXA_STORM_BREAK = 101141009;
+    public static final int HEXA_STORM_BREAK_FIELD = 101141011; // the client asks for it along the vortex's path
     public static final int WIND_CUTTER = 101121200;
     public static final int HEXA_WIND_CUTTER = 101141006;
     public static final int SPIN_DRIVER_STAGE = 101111100;
@@ -211,7 +216,6 @@ public class Zero extends Job {
     private final List<Object[]> timeTraces = new ArrayList<>();
 
     private static final int[] addedSkills = new int[]{
-            DUAL_COMBAT,
             DUAL_COMBAT_2,
             TEMPLE_RECALL,
             DIVINE_AURA,
@@ -231,6 +235,17 @@ public class Zero extends Job {
             ADV_WHEEL_WIND,
             ADV_EARTH_BREAK,
     };
+
+    /**
+     * Login repair: the hidden Dual Combat (invisible in Skill.wz, the one Forward Tag's cooltime reads) was handed
+     * out beside the visible one with the right-click lock, so the window listed two. Takes it back through the
+     * skill-record packet; call once the character is in the field.
+     */
+    public static void repairDualCombat(Char chr) {
+        if (chr.hasSkill(DUAL_COMBAT)) {
+            chr.removeSkillAndSendPacket(DUAL_COMBAT);
+        }
+    }
 
     private static final int NO_COMMAND_LOCK = -1;
     private static final int BURST_COMMAND_LOCK = 0;
@@ -256,7 +271,7 @@ public class Zero extends Job {
     private static final int BLESSING_NEXT_ATTACK_SEC = 2; // hardcode-ok
     private static final int TWIN_BLADES_KEYDOWN_SEC = 15; // hardcode-ok
     public static final int SHADOW_STRIKE = 101000202;
-    // the ranges of the 77 WP orbs in Zero Create 2 (the rect there is the monster's body, 200-340 each way)
+    // the ranges of the 77 WP orbs (the rect there is the monster's body, 200-340 each way)
     private static final int WP_ORB_IMPACT_MIN = 35;
     private static final int WP_ORB_IMPACT_MAX = 49;
     private static final int WP_ORB_SECOND_IMPACT_MIN = 5;
@@ -363,6 +378,7 @@ public class Zero extends Job {
     public void handleLevelUp() {
         short level = chr.getLevel();
         chr.write(UserLocal.zeroLevelUpAlarm(level));
+        ZeroHandler.openGrowthWindowOnLevelUp(chr);
 
         // Link Skill
         chr.giveLinkSkillToAccount();
@@ -627,7 +643,10 @@ public class Zero extends Job {
                 castAirRiot(attackInfo, chr, skillID, si, slv);
                 break;
             case ADV_EARTH_BREAK_SHOCK_INIT:
-                castAdvEarthBreakShockInit(attackInfo, chr, slv);
+                castGroundbreakerShockField(chr, ADV_EARTH_BREAK);
+                break;
+            case HEXA_GROUNDBREAKER_SHOCK_WAVE:
+                castGroundbreakerShockField(chr, HEXA_GROUNDBREAKER);
                 break;
             case CHRONO_BREAK:
             case HEXA_CHRONO_BREAK:
@@ -694,13 +713,24 @@ public class Zero extends Job {
         }
     }
 
-    private void castAdvEarthBreakShockInit(AttackInfo attackInfo, Char chr, int slv) {
-        slv = (byte) chr.getSkill(ADV_EARTH_BREAK).getCurrentLevel();
-        SkillInfo fci = SkillData.getSkillInfoById(ADV_EARTH_BREAK);
-        AffectedArea aa = AffectedArea.getPassiveAA(chr, ADV_EARTH_BREAK, slv);
+    /**
+     * Mega Groundbreaker's and HEXA Groundbreaker's Shock Field: an affected area of the skill itself (its data has the
+     * tile), laid where the shock wave hits, v seconds long, with the skill's second rect (lt2/rb2). HEXA's comes after
+     * its shock wave 101141004: the client sends that attack and nothing else for the field.
+     */
+    private void castGroundbreakerShockField(Char chr, int skillId) {
+        if (chr.getSkill(skillId) == null) {
+            return;
+        }
+        int slv = chr.getSkill(skillId).getCurrentLevel();
+        SkillInfo fci = SkillData.getSkillInfoById(skillId);
+        if (fci == null) {
+            return;
+        }
+        AffectedArea aa = AffectedArea.getPassiveAA(chr, skillId, slv);
         aa.setPosition(chr.getPosition());
-        aa.setSkillID(ADV_EARTH_BREAK);
-        aa.setRect(aa.getPosition().getRectAround(fci.getRects().get(0)));
+        aa.setSkillID(skillId);
+        aa.setRect(aa.getPosition().getRectAround(fci.getLastRect())); // lt2/rb2: the field, not the attack
         aa.setDuration((fci.getValue(v, slv) * 1000) * (SkillChangeConstants.PRE_PORT_CUSTOMS ? SkillChangeConstants.ADVANCED_TILES_DURATION_MULTIPLIER : 1)); // v265: the data's v sec
         chr.getField().spawnAffectedArea(aa);
     }
@@ -1259,7 +1289,7 @@ public class Zero extends Job {
         createWpOrb(mob);
     }
 
-    /** The orb that flies from the defeated monster to Zero with each WP (Zero Create 2 21:15:47.844). */
+    /** The orb that flies from the defeated monster to Zero with each WP. */
     private void createWpOrb(Mob mob) {
         ForceAtomEnum fae = ForceAtomEnum.MOB_ORB_1;
         ForceAtomInfo fai = new ForceAtomInfo(chr.getNewForceAtomKey(), fae.getInc(), Util.getRandomInclUpperBound(WP_ORB_IMPACT_MIN, WP_ORB_IMPACT_MAX),

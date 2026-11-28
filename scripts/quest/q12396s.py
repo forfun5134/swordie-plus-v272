@@ -1,8 +1,5 @@
-# 12396 The Eye Opener - start: the client asks for it at level 50; all three Inner Ability lines, no talk
+# 12396 The Eye Opener - start: the client asks for it at level 50; GMS's first Inner Ability (all three lines), no talk
 
-pm = chr.getPotentialMan()
-for line in (1, 2, 3):
-    if pm.getPotentialByKey(line) is None:
-        pm.addPotential(pm.generateRandomPotential(line))
+chr.getPotentialMan().addStartingLines() # GMS: All Stats +15 Epic, +5 Rare, +5 Rare
 sm.completeQuestNoCheck(parentID)
 sm.dispose()

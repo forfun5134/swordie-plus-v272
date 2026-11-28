@@ -138,5 +138,6 @@ public class OzRingSkillsPinTest {
         assertEquals(PINNED, runs + " " + HexFormat.of().formatHex(digest.digest()));
     }
 
-    private static final String PINNED = "620 bc62130f95c23abc382a973236c89d5dde2b6e1984d207bf314e10aafc77ae65";
+    // re-pinned: a Ring of Restraint cast now also puts the zone icon (IndieBuffIcon, IndieFloating, 80003878) and its bonus carries the zone time
+    private static final String PINNED = "620 55c195fc82f43f82cbe2d4005aec822b8d1c7cf316bc36a342d156242321149c";
 }

@@ -158,7 +158,7 @@ public class SymbolEquipTest {
     }
 
     /**
-     * 1117-evening Challenger World 4 Events 18:26:54.052, a symbol put on at -1600: INVENTORY_OPERATION, STAT_CHANGED,
+     * A symbol put on at -1600: INVENTORY_OPERATION, STAT_CHANGED,
      * then USER_COMMON_ID_PAIR, as after every v272 equip and unequip.
      */
     @Test

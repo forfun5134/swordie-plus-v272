@@ -57,7 +57,7 @@ public class ChallengerWorldDefaultsTest {
                 .get(Feature.STORY_SKIP));
     }
 
-    /** GMS v272 lists Challenger (52) and its World Leap world Quanah (40), both Heroic (2226 Login 22:26:51.691). */
+    /** GMS v272 lists Challenger (52) and its World Leap world Quanah (40), both Heroic. */
     @Test
     public void theShippedWorldsAreChallengerHeroicAndQuanah() {
         File[] files = new File("resources/world").listFiles((dir, name) -> name.endsWith(".properties"));

@@ -1,0 +1,2 @@
+ALTER TABLE items
+  ADD COLUMN expcouponboxstate BIGINT NOT NULL DEFAULT 0;

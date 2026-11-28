@@ -162,6 +162,8 @@ public class ItemConstants {
 
 
     public static final int CUSTOM_TITLE_ITEM_ID = 3700623;
+    public static final int CUSTOM_BOOST_TITLE_ITEM_ID = 3700870;
+    private static final int TITLE_PREFIX = 370;
     public static final int EMPTY_SOCKET_ID = 3;
     public static final short INACTIVE_SOCKET = 0;
     public static final short MIN_LEVEL_FOR_SOUL_SOCKET = 75;
@@ -258,12 +260,17 @@ public class ItemConstants {
             32601, // BD
     };
 
-    /** Rings without upgrade slots that still take potential: the 272 client's is_tuc_ignore_item (0x140a05ab0). */
+    private static final int CHAOS_RING = 1114305;
+    private static final int CHAOS_RING_ALT = 1114306;
+
+    /** Rings without upgrade slots that still take potential. */
     private static final Set<Integer> TUC_IGNORE_ITEMS = Set.of(
             1113231, // Master Ring SS
             1114301, // Heroic Vengeful Ring
             1114302, // Synergy Ring
             1114304, // Heroic Cosmos Ring
+            CHAOS_RING, // accepted by event potential scrolls and cubes
+            CHAOS_RING_ALT,
             1114308, // Heroic Tenebris Expedition Ring (Stage 1)
             1114309, // Heroic Tenebris Expedition Ring (Stage 2)
             1114310, // Heroic Tenebris Expedition Ring (Stage 3)
@@ -684,14 +691,6 @@ public class ItemConstants {
         return itemId / 100 == 20499;
     }
 
-    public static boolean isPotentialStamp(int itemId) {
-        return itemId / 100 == 20495;
-    }
-
-    public static boolean isBonusPotentialStamp(int itemId) {
-        return itemId >= 2048200 && itemId <= 2048304;
-    }
-
     public static boolean isHat(int itemID) {
         return getItemPrefix(itemID) == EquipPrefix.Hat.getVal();
     }
@@ -834,6 +833,22 @@ public class ItemConstants {
         return getItemPrefix(itemID) == EquipPrefix.Ring.getVal();
     }
 
+    /**
+     * Friendship Rings are the client's 11128xx rings and Couple Rings its 11120xx ones (the wedding, engagement and
+     * bounty rings in those ranges aren't cash items, so the Cash Shop never sells them as either).
+     */
+    private static final int FRIENDSHIP_RING_GROUP = 11128;
+    private static final int COUPLE_RING_GROUP = 11120;
+    private static final int RING_GROUP_SIZE = 100;
+
+    public static boolean isFriendshipRing(int itemID) {
+        return itemID / RING_GROUP_SIZE == FRIENDSHIP_RING_GROUP;
+    }
+
+    public static boolean isCoupleRing(int itemID) {
+        return itemID / RING_GROUP_SIZE == COUPLE_RING_GROUP;
+    }
+
     public static boolean isPendant(int itemID) {
         return getItemPrefix(itemID) == EquipPrefix.Pendant.getVal();
     }
@@ -862,6 +877,14 @@ public class ItemConstants {
         return getItemPrefix(itemID) == EquipPrefix.Badge.getVal();
     }
 
+    /** Quanah's badge from Black Mage (Hard/Extreme): up to 22 stars, and unlike other badges its stars add ATT. */
+    public static final int INSPECTORS_MAPAE = 1182311;
+
+    /** GMS: Star Force on a badge adds stats but no ATT or Magic ATT, except on Inspector's Mapae. */
+    public static boolean isNoStarForceAttBadge(int itemID) {
+        return isBadge(itemID) && itemID != INSPECTORS_MAPAE;
+    }
+
     public static boolean isEmblem(int itemID) {
         return getItemPrefix(itemID) == EquipPrefix.Emblem.getVal();
     }
@@ -878,8 +901,20 @@ public class ItemConstants {
         return getItemPrefix(itemID) == EquipPrefix.MechanicalHeart.getVal();
     }
 
+    private static final int BURNING_REBIRTH_FLAME_FIRST = 2536001, BURNING_REBIRTH_FLAME_LAST = 2536006;
+
     public static boolean isRebirthFlame(int itemId) {
+        return isClassicRebirthFlame(itemId) || isBurningRebirthFlame(itemId);
+    }
+
+    /** The 20487xx flames (their stack size is capped at 100 on load). */
+    public static boolean isClassicRebirthFlame(int itemId) {
         return itemId >= 2048700 && itemId < 2048800;
+    }
+
+    /** v271 Karma Black, Burning, Karma Burning and Black Rebirth Flames (2536001-2536006); all keep/replace. */
+    public static boolean isBurningRebirthFlame(int itemId) {
+        return itemId >= BURNING_REBIRTH_FLAME_FIRST && itemId <= BURNING_REBIRTH_FLAME_LAST;
     }
 
     public static boolean isNebulite(int itemId) {
@@ -1250,6 +1285,14 @@ public class ItemConstants {
                 || id / 1000 == 2730; // Use-tab bonus potential cubes
     }
 
+    public static boolean isTitle(int id) {
+        return getItemPrefix(id) == TITLE_PREFIX;
+    }
+
+    public static boolean isCustomTitle(int id) {
+        return id == CUSTOM_TITLE_ITEM_ID || id == CUSTOM_BOOST_TITLE_ITEM_ID;
+    }
+
     public static boolean isAPResetItem(int id) {
         return id / 1000 == 2501 || id == 5050100;
     }
@@ -1275,6 +1318,12 @@ public class ItemConstants {
     public static boolean isValueCirculator(int id) {
         var row = CIRCULATORS.get().get(id);
         return row != null && "values".equals(row.str("kind"));
+    }
+
+    /** Miracle Circulator: a normal reset whose lines all get the top value of their rank. */
+    public static boolean isTopValueCirculator(int id) {
+        var row = CIRCULATORS.get().get(id);
+        return row != null && "top".equals(row.str("kind"));
     }
 
     // rank-up chances per million from Rare, Epic, Unique (GMS published rates); fewer entries = lower rank cap
@@ -2492,6 +2541,7 @@ public class ItemConstants {
                 return 15;
             case 1182060: // Ghost Ship Exorcist
             case 1182273: // Sengoku Hakase Badge
+            case INSPECTORS_MAPAE:
                 return 22;
         }
         return -1;
@@ -2910,7 +2960,7 @@ public class ItemConstants {
     public static final int MEDAL_OF_HONOR_OLD = 2434021;
     /** Chance (out of 10000, before the drop rate) that a monster of level 30 or higher drops a Medal of Honor. */
     public static final int MEDAL_OF_HONOR_DROP_CHANCE = 150;
-    /** Honor EXP per Medal of Honor (an Inner Ability reroll costs 100; locking lines costs more). */
+    /** Honor EXP per Medal of Honor (an Inner Ability reroll costs 100 at Rare up to 8,000 at Legendary). */
     public static final int MEDAL_OF_HONOR_EXP = 100;
     public static final int BOSS_MEDAL_OF_HONOR_EXP = 1000;
     /** The Large Boss Medal of Honor dropped by bosses; 5,000 Honor EXP (per its description). */
@@ -3025,7 +3075,7 @@ public class ItemConstants {
 
     /** The skins of Character.wz (000020xx.img: skin xx). */
     private static final Set<Integer> SKINS = Set.of(0, 1, 2, 3, 4, 5, 9, 10, 11, 12, 13, 15, 16, 18, 19, 20, 21, 22,
-            23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48);
+            23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52);
 
     /** @return the skins of Character.wz, lowest first */
     public static List<Integer> getSkins() {
@@ -3051,6 +3101,7 @@ public class ItemConstants {
             || weaponType == WeaponType.OneHandedMace
             || weaponType == WeaponType.OneHandedSword
             || weaponType == WeaponType.Dagger
+            || weaponType == WeaponType.Claw // a Night Lord's Dragon Khanjar; the client allows it. From knightranger (MR !19)
             || weaponType == WeaponType.Wand
             || weaponType == WeaponType.Staff
             || weaponType == WeaponType.None

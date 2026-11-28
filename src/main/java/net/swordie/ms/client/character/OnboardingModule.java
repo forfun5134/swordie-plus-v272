@@ -99,7 +99,7 @@ public final class OnboardingModule {
     // Hooks
     // ---------------------------------------------------------------------------------------------------------------
 
-    /** Called on every login (Char#login): the welcome, the first time. */
+    /** Called at each login (Char#login): the welcome, the first time. */
     public static void onLogin(Char chr) {
         if (chr == null || chr.getQuestManager() == null
                 || !ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.ONBOARDING_TIPS)

@@ -35,6 +35,7 @@ public class UnionMember {
 
     private Char chr;
 
+    public static final int NORMAL_TYPE = 1;
     public static final int MOBILE_TYPE = 2;
 
     private int type; // 1 = normal, 2 = mobile, 3 = lab

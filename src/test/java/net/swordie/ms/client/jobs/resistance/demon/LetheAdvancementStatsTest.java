@@ -23,7 +23,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 
-/** Lethe's job advancement stats against GMS v272 (gms-1111-v272-1111-night 2234 Channel 1). */
+/** Lethe's job advancement stats against GMS v272. */
 public class LetheAdvancementStatsTest {
     @Rule
     public StandInDatabase db = new StandInDatabase();
@@ -74,7 +74,7 @@ public class LetheAdvancementStatsTest {
 
     @Test
     public void secondAndThirdJobAddThreeHundredMaxMpThenHeal() {
-        // 22:47:16.340: max MP 1175 -> 1475, then HP and MP filled; 22:58:23.477: 2255 -> 2555
+        // Max MP 1175 -> 1475, then HP and MP filled;: 2255 -> 2555
         Char chr = lethe(770, 1175);
         Lethe.giveAdvancementStats(chr, 19210);
         assertEquals(1475, chr.getAvatarData().getCharacterStat().getMaxMp());
@@ -86,7 +86,7 @@ public class LetheAdvancementStatsTest {
 
     @Test
     public void firstJobAddsOneHundredFiftyMaxMpAndMpWithoutHealing() {
-        // lethe-friend 1928 Channel 1 19:28:34.002: max MP 113 -> 263, MP 2713 -> 2863; 2234 22:39:32.332: 245 -> 395
+        // Max MP 113 -> 263, MP 2713 -> 2863;: 245 -> 395
         Char chr = lethe(194, 113);
         chr.getAvatarData().getCharacterStat().setMp(100);
         Lethe.giveAdvancementStats(chr, 19200);
@@ -97,7 +97,7 @@ public class LetheAdvancementStatsTest {
 
     @Test
     public void fourthJobOnlyHeals() {
-        // 23:15:46.812: no max MP change, HP and MP filled
+        // No max MP change, HP and MP filled
         Char chr = lethe(1970, 4115);
         Lethe.giveAdvancementStats(chr, 19212);
         assertEquals(4115, chr.getAvatarData().getCharacterStat().getMaxMp());

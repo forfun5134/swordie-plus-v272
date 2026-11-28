@@ -1,15 +1,15 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.jobs.shine.ErelLight;
 import net.swordie.ms.client.character.achievement.MapleAchievements;
-import net.swordie.ms.client.character.potential.CharacterPotentialMan;
 import net.swordie.ms.client.character.union.ChampionModule;
+import net.swordie.ms.client.character.union.Union;
 import net.swordie.ms.client.character.union.UnionArtifactModule;
 import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.QuestConstants;
-import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.enums.ChatType;
@@ -32,8 +32,7 @@ import java.util.function.Supplier;
  * <ul>
  *     <li>Inner Ability (Hidden Abilities): all three lines at level 50 (quests 12394-12396).</li>
  *     <li>5th Job (V Matrix, its skills and Arcane Symbols): at level 200, for characters that chose a job path with
- *     &#64;job (quests 1460-1466). Everyone else does the official 5th job questline
- *     (setting job_advancement_by_quest_only; off: everyone gets it here).</li>
+ *     &#64;job (quests 1460-1466). Everyone else does the official 5th job questline.</li>
  *     <li>6th Job (HEXA Matrix, the class's Origin node): at level 260 once the 5th job is done (quest 1488; there
  *     is no scripted questline for it).</li>
  *     <li>Legion: as soon as the account qualifies (Legion level 500 with 3 eligible characters, quest 16013). The
@@ -160,6 +159,11 @@ public final class LevelUnlockModule {
             JobStarterKit.giveMissingSecondary(chr); // Magic Arrows and the like, if the class has none
         } catch (Exception e) {
             log.error("Could not check the secondary weapon of " + chr.getName(), e);
+        }
+        try {
+            ErelLight.giveOwedExtras(chr); // a Keir or medal a full tab held back
+        } catch (Exception e) {
+            log.error("Could not give the owed Erel Light items of " + chr.getName(), e);
         }
         try {
             if (chr.getJob() == JobConstants.JobEnum.PINK_BEAN_0.getJobId()) {
@@ -289,14 +293,7 @@ public final class LevelUnlockModule {
         if (chr.getLevel() < INNER_ABILITY_LEVEL || playsUnlockQuests(chr)) {
             return;
         }
-        CharacterPotentialMan cpm = chr.getPotentialMan();
-        boolean added = false;
-        for (byte key = 1; key <= 3; key++) {
-            if (cpm.getPotentialByKey(key) == null) {
-                cpm.addPotential(cpm.generateRandomPotential(key));
-                added = true;
-            }
-        }
+        boolean added = chr.getPotentialMan().addStartingLines();
         for (int q : INNER_ABILITY_QUESTS) {
             completeQuietly(chr, q);
         }
@@ -333,8 +330,7 @@ public final class LevelUnlockModule {
                 || chr.getQuestManager().hasQuestCompleted(QuestConstants.FIFTH_JOB_QUEST)) {
             return;
         }
-        if (ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.JOB_ADVANCEMENT_BY_QUEST_ONLY)
-                && !JobPathModule.isManaged(chr)) {
+        if (!JobPathModule.isManaged(chr)) {
             return; // the official 5th job questline (quests 1460-1466); only @job paths get it automatically
         }
         for (int q : FIFTH_JOB_QUESTS) {
@@ -347,13 +343,29 @@ public final class LevelUnlockModule {
                 + "unlocked, and your first 5th job skills are in the V Matrix.");
     }
 
+    /** Whether the account's characters add up to a Legion (Legion level 500 with 3 eligible characters). */
+    public static boolean legionQualifies(Union union) {
+        return union != null && union.getUnionLevel() >= LEGION_LEVEL
+                && union.getEligibleUnionChars().size() >= LEGION_CHARACTERS;
+    }
+
+    /**
+     * Whether the character belongs to a Legion: its own start quest (16013) is done, or the account's characters add
+     * up to one. As on GMS v272, every character of a Legion can go into the Legion Raid, also one that never did the
+     * introduction or isn't placed in the raid.
+     */
+    public static boolean hasLegion(Char chr) {
+        return chr.getQuestManager().hasQuestCompleted(QuestConstants.UNION_START_QUEST)
+                || legionQualifies(chr.getUnion());
+    }
+
     private static void unlockLegion(Char chr) {
         var qm = chr.getQuestManager();
         var union = chr.getUnion();
         if (union == null || qm.hasQuestCompleted(QuestConstants.UNION_START_QUEST) || playsUnlockQuests(chr)) {
             return;
         }
-        if (union.getUnionLevel() < LEGION_LEVEL || union.getEligibleUnionChars().size() < LEGION_CHARACTERS) {
+        if (!legionQualifies(union)) {
             return;
         }
         foundLegion(chr);

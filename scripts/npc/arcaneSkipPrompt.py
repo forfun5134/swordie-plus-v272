@@ -1,5 +1,5 @@
 # Spiegelmann's level-up offer (ArcaneRiverSkipModule.onLevelUp): the player reached the next Arcane River or Grandis
-# area's level while still on an earlier area's story. Opened by the server, not by clicking an NPC. The player takes
+# area's level (the level that enters it) after starting the region's story. Opened by the server, not by clicking an NPC. The player takes
 # and deals no damage while this is open; every way out of the script ends that (endArcaneSkipPrompt in finally), and
 # the server ends it anyway after ARCANE_SKIP_PROMPT_SECONDS or on a map change.
 sm.setSpeakerID(3003146)  # Spiegelmann
@@ -15,8 +15,8 @@ try:
     if nextArea is not None:
         while True:
             text = ("Congratulations on reaching level #b{}#k! That's enough for #b{}#k.\r\n\r\n"
-                    "You're still in the middle of the {} story, though. If you like, I can see to it that "
-                    "the story is finished for you up to and including #b{}#k, and send you straight to #b{}#k.\r\n\r\n"
+                    "If you like, I can see to it that the {} story is finished for you up to and including "
+                    "#b{}#k, and send you straight to #b{}#k.\r\n\r\n"
                     "You won't get the skipped quests' EXP, mesos or items, but you'll receive the {} of "
                     "the skipped areas you don't have yet, and your symbol slots will open as if you had done them."
                     "\r\n\r\n#e(You're protected from all damage while we talk.)#n\r\n\r\n#b"

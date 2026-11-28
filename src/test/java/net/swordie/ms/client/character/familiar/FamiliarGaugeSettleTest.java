@@ -53,7 +53,7 @@ public class FamiliarGaugeSettleTest {
         return fcm;
     }
 
-    /** 272 End Bosses: three familiars of PDD 4, 8, 8 (combined 23 with the base 1 each). */
+    /** GMS 272: three familiars of PDD 4, 8, 8 (combined 23 with the base 1 each). */
     private static final int END_BOSSES_RATE = FamiliarGauge.rate(23);
     /** Erel Light: three familiars of PDD 6, 8, 7. */
     private static final int EREL_LIGHT_RATE = FamiliarGauge.rate(24);
@@ -63,7 +63,7 @@ public class FamiliarGaugeSettleTest {
         assertEquals(14, EREL_LIGHT_RATE);
     }
 
-    /** Summon 18:37:56.43, leave 18:38:54.378 (1987), periodic 18:39:59.221 (1973), leave 18:40:11.434 (1971), recall 18:40:22.425 (1970). */
+    /** Leave (1987), periodic (1973), leave (1971), recall (1970). */
     @Test public void eachSettlementDropsTheUnusedFractionAsGms() {
         int gauge = 2000;
         gauge = FamiliarGauge.remaining(gauge, 0, 57_952, END_BOSSES_RATE);
@@ -78,7 +78,7 @@ public class FamiliarGaugeSettleTest {
                 FamiliarGauge.remaining(2000, 0, 57_952 + 60_957 + 12_213 + 7_442, END_BOSSES_RATE));
     }
 
-    /** Erel Light 18:58:16.982 enter, 18:59:20.221 (1938), 19:00:20.821 (1924), 19:00:42.089 leave (1920). */
+    /** enter, (1938), (1924), leave (1920). */
     @Test public void minuteSettlementsMatchErelLight() {
         int gauge = FamiliarGauge.remaining(1952, 0, 63_239, EREL_LIGHT_RATE);
         assertEquals(1938, gauge);

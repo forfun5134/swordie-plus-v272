@@ -26,8 +26,7 @@ those pools with a catalog of modern GMS equipment.
 
 | Key | Default | What |
 |---|---|---|
-| `equip_drop_catalog` | on | catalog equipment from ordinary monsters |
-| `equip_drop_chance` | 119 | chance per 10,000 a kill drops one piece |
+| `equip_drop_chance` | 119 | chance per 10,000 a kill drops one piece of catalog equipment; 0 = off |
 | `generic_level_drops` | on | now only the level-banded potions and food |
 
 The drop viewer (`@menu`, What drops here / Who drops) shows each monster's band and odds, and which bands drop an item.

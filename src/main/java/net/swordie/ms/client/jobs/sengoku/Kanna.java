@@ -22,7 +22,6 @@ import net.swordie.ms.connection.packet.ActorPacket;
 import net.swordie.ms.connection.packet.Effect;
 import net.swordie.ms.connection.packet.UserPacket;
 import net.swordie.ms.constants.JobConstants;
-import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.handlers.user.ClientRecordHandler;
 import net.swordie.ms.client.character.skills.debuff.DebuffUtil;
@@ -33,6 +32,7 @@ import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.world.field.Field;
+import net.swordie.ms.world.field.SkillAreaActor;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -131,6 +131,7 @@ public class Kanna extends Job implements ActorOwner {
     public static final int TRUE_NAME_REVELATION = 42121054;
 
     // HEXA / 6th
+    public static final int HEXA_HEART_WRECK_TALISMAN = 42141001;
     public static final int HEXA_HEART_WRECK_TALISMAN_ATTACK = 42141002;
     public static final int HEXA_SUMMON_ONI = 42141003;
     public static final int HEXA_CELESTIAL_STRIKE = 42141004;
@@ -195,6 +196,26 @@ public class Kanna extends Job implements ActorOwner {
 
     public static final int CONTROLLER_HASH = 0xa5c63793;
     private static final int ACTOR_ID_BASE = 0x30000000;
+    /** The skill-area asset key (slot 31) GMS sends for Heart-Wreck Talisman's talisman. */
+    private static final long HEART_WRECK_ASSET = 0x76de05d93f67d07dL;
+    /** The skill-area asset key GMS sends for Spirit Chains' barrier (the client's RPC carries the same one). */
+    private static final long SPIRIT_CHAINS_ASSET = 0x28ce4b25b4cd6a2bL;
+    /** The client's bind-barrier RPC: long asset key, float x, float y. */
+    private static final int BIND_BARRIER_ARGS = Long.BYTES + 2 * Float.BYTES;
+    /** The chain's points and bound mob id the client sends with the attack (8 floats, int). */
+    private static final int SPIRIT_CHAINS_CHAIN_BYTES = 8 * Float.BYTES + Integer.BYTES;
+    /** The chain's end point in those bytes: after the start point (2 floats) and the rect (4 floats). */
+    private static final int SPIRIT_CHAINS_END_AT = 6 * Float.BYTES;
+    /**
+     * The chain's flight before the barrier: GMS creates it about 0.5 s after the attack. The server places it itself,
+     * as the client only asks for it after the chain effect, which is held back.
+     */
+    private static final long SPIRIT_CHAINS_FLIGHT_MS = 500;
+    /** The int after the chain in GMS's Spirit Chains effect. */
+    private static final int SPIRIT_CHAINS_EFFECT_LAST = 40;
+    /** GMS's client sends the RPC about 0.5 s after the attack; a later one has no attack behind it. */
+    private static final long BIND_BARRIER_WINDOW_MS = 3000;
+    private static final float MS_PER_SECOND = 1000f;
     private static final int USER_CONTROLLER = 5;
     private static final String FIELD_ACTORS = "test.kannaFieldActors";
     private static final AtomicInteger NEXT_ACTOR_BLOCK = new AtomicInteger();
@@ -246,6 +267,8 @@ public class Kanna extends Job implements ActorOwner {
     private final KannaShikigamiAi ai = new KannaShikigamiAi(this, chr, () -> replicationClock.getAsDouble());
     private boolean hakumanFinalAttack;
     private boolean loggedRpc;
+    private long spiritChainsAt;
+    private int spiritChainsSlv;
     private ScheduledFuture clockSync;
     private int actorBlock;
     private Field actorBlockField;
@@ -315,6 +338,11 @@ public class Kanna extends Job implements ActorOwner {
 
     public int getControllerId() {
         return actorId(7);
+    }
+
+    /** The AUserController this Kanna's current actor set carries. */
+    public int userControllerId() {
+        return actorId(USER_CONTROLLER);
     }
 
     public boolean isActorId(int objectId) {
@@ -637,8 +665,11 @@ public class Kanna extends Job implements ActorOwner {
                 return;
             }
             if (rpc == RPC_SERVER_BIND_BARRIER_DESTROYED) {
-                // the client's own projectile reached its target; the bind and the barrier hits come as attacks
-                log.debug("[Kanna] {} bind barrier projectile done, {} arg bytes", chr.getName(), args.length);
+                if (in.remaining() >= BIND_BARRIER_ARGS) {
+                    in.getLong();
+                    spiritChainsBarrier(new Position(Math.round(in.getFloat()), Math.round(in.getFloat())),
+                            SkillData.getSkillInfoById(SPIRIT_CHAINS));
+                }
                 return;
             }
         } else if (type < SHIKIGAMI_HASH.length) {
@@ -834,7 +865,11 @@ public class Kanna extends Job implements ActorOwner {
         releaseShikigami();
     }
 
-    /** Barrier: Spirit Chains: its one target (dummyStr4; the client picks the highest Max HP) is bound for time sec. */
+    /**
+     * Barrier: Spirit Chains: its one target (dummyStr4; the client picks the highest Max HP) is bound for time sec.
+     * Runs after the attack's damage: GMS sends the cooldown, then the HP indicator, then the bind (bind register,
+     * freeze effect, mob stat set).
+     */
     private void spiritChains(AttackInfo attackInfo) {
         SkillInfo si = SkillData.getSkillInfoById(SPIRIT_CHAINS);
         Field field = chr.getField();
@@ -843,7 +878,7 @@ public class Kanna extends Job implements ActorOwner {
         }
         Mob target = null;
         for (int id : attackInfo.getMobIds()) {
-            if (field.getLifeByObjectID(id) instanceof Mob m && (target == null || m.getMaxHp() > target.getMaxHp())) {
+            if (field.getLifeByObjectID(id) instanceof Mob m && m.getHp() > 0 && (target == null || m.getMaxHp() > target.getMaxHp())) {
                 target = m;
             }
         }
@@ -855,6 +890,38 @@ public class Kanna extends Job implements ActorOwner {
         o.rOption = SPIRIT_CHAINS;
         o.tOption = si.getValue(time, Math.max(1, attackInfo.slv));
         DebuffUtil.applyDebuffOnMobs(chr, MobStat.Freeze, o, List.of(target.getObjectId()));
+        Position landing = spiritChainsLanding(attackInfo, target.getPosition());
+        EventManager.addEvent(() -> {
+            if (chr.getField() == field) {
+                spiritChainsBarrier(landing, si);
+            }
+        }, SPIRIT_CHAINS_FLIGHT_MS);
+    }
+
+    /**
+     * Where the chain lands: the end point the client's attack carries (after its start point and rect), which is the
+     * spot GMS's client asks the barrier for; the bound mob's position when the attack has no chain.
+     */
+    static Position spiritChainsLanding(AttackInfo attackInfo, Position target) {
+        byte[] points = attackInfo.sui == null ? null : attackInfo.sui.trailer;
+        if (points == null || points.length != SPIRIT_CHAINS_CHAIN_BYTES) {
+            return target.deepCopy();
+        }
+        ByteBuffer in = ByteBuffer.wrap(points, SPIRIT_CHAINS_END_AT, 2 * Float.BYTES).order(ByteOrder.LITTLE_ENDIAN);
+        return new Position(Math.round(in.getFloat()), Math.round(in.getFloat()));
+    }
+
+    /**
+     * The chain GMS draws after the bind: the client flies it along the attack's points and, where it lands, asks for
+     * the barrier (the bind-barrier RPC). Without it the client never asks.
+     */
+    static Effect spiritChainsEffect(AttackInfo attackInfo, SkillInfo si) {
+        byte[] points = attackInfo.sui == null ? null : attackInfo.sui.trailer;
+        if (points == null || points.length != SPIRIT_CHAINS_CHAIN_BYTES) {
+            return null;
+        }
+        return Effect.skillObjectEffect(SPIRIT_CHAINS, points, si.getValue(x, Math.max(1, attackInfo.slv)),
+                SPIRIT_CHAINS_EFFECT_LAST);
     }
 
 
@@ -868,6 +935,45 @@ public class Kanna extends Job implements ActorOwner {
             return;
         }
         DebuffUtil.applyDebuffOnMobs(chr, MobStat.KannaAddAttack, o, attackInfo.getMobIds());
+    }
+
+    /**
+     * The talisman Heart-Wreck Talisman leaves where it is cast: a skill area the client attacks from (42121023, HEXA
+     * 42141002) every subTime for its time, the first hit attackDelay after the cast.
+     */
+    static SkillAreaActor.Kind heartWreckArea(int skillId, SkillInfo si, int slv) {
+        return talismanArea(skillId, si, slv, HEART_WRECK_ASSET);
+    }
+
+    /**
+     * The barrier Spirit Chains leaves where its chain lands: a skill area the client attacks from (42121026) every
+     * subTime for its time. The client asks for it once its chain reaches the target (the bind-barrier RPC, with the
+     * spot), about 0.5 s after the attack.
+     */
+    static SkillAreaActor.Kind spiritChainsArea(SkillInfo si, int slv) {
+        return talismanArea(SPIRIT_CHAINS, si, slv, SPIRIT_CHAINS_ASSET);
+    }
+
+    private static SkillAreaActor.Kind talismanArea(int skillId, SkillInfo si, int slv, long assetKey) {
+        float interval = si.getValue(subTime, slv) / MS_PER_SECOND;
+        int life = si.getValue(time, slv);
+        int hits = interval > 0 ? Math.round(life / interval) : life;
+        return new SkillAreaActor.Kind(skillId, 0, interval, life, hits, assetKey,
+                si.getValue(attackDelay, slv) / (double) MS_PER_SECOND);
+    }
+
+    void onSpiritChainsAttack(int slv) {
+        spiritChainsAt = System.currentTimeMillis();
+        spiritChainsSlv = Math.max(1, slv);
+    }
+
+    /** One barrier per Spirit Chains attack, where the client's chain landed; direction 0 on GMS. */
+    SkillAreaActor spiritChainsBarrier(Position at, SkillInfo si) {
+        if (si == null || System.currentTimeMillis() - spiritChainsAt > BIND_BARRIER_WINDOW_MS) {
+            return null;
+        }
+        spiritChainsAt = 0;
+        return SkillAreaActor.spawn(chr, spiritChainsArea(si, spiritChainsSlv), spiritChainsSlv, at, 0);
     }
 
     static Option heartWreckMark(int skillId, int slv) {
@@ -885,10 +991,8 @@ public class Kanna extends Job implements ActorOwner {
 
     @Override
     public void handleLevelUp() {
-        // the character's world decides, read once before the level-up changes anything
-        boolean questOnly = ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.JOB_ADVANCEMENT_BY_QUEST_ONLY);
         super.handleLevelUp();
-        boolean byQuest = questOnly && !JobPathModule.isManaged(chr);
+        boolean byQuest = !JobPathModule.isManaged(chr);
         if (byQuest && chr.getJob() < JobConstants.JobEnum.KANNA_3.getJobId()) {
             advanceByLevel(JobConstants.JobEnum.KANNA_1.getJobId(), JobConstants.JobEnum.KANNA_2.getJobId());
             return;
@@ -904,6 +1008,13 @@ public class Kanna extends Job implements ActorOwner {
     // Attack related methods ------------------------------------------------------------------------------------------
 
     @Override
+    public void afterAttackDamage(Client c, AttackInfo attackInfo) {
+        if (attackInfo.skillId == SPIRIT_CHAINS) {
+            spiritChains(attackInfo);
+        }
+    }
+
+    @Override
     public void handleAttack(Client c, AttackInfo attackInfo) {
         ai.onOwnerAttack();
         if (KannaBerserk.isOniAttack(attackInfo.skillId)) {
@@ -917,7 +1028,7 @@ public class Kanna extends Job implements ActorOwner {
                 finalBlow();
                 break;
             case SPIRIT_CHAINS:
-                spiritChains(attackInfo);
+                onSpiritChainsAttack(attackInfo.slv); // the bind goes out in afterAttackDamage
                 break;
             case HEART_WRECK_TALISMAN_ATTACK:
             case HEXA_HEART_WRECK_TALISMAN_ATTACK:
@@ -1051,6 +1162,12 @@ public class Kanna extends Job implements ActorOwner {
             case HEXA_UNLEASH_RADIANT_FLAME:
                 radiantFlame(tsm, skillId, si, slv);
                 break;
+            case HEART_WRECK_TALISMAN:
+            case HEXA_HEART_WRECK_TALISMAN: {
+                Position at = skillUseInfo.targetPosition != null ? skillUseInfo.targetPosition : chr.getPosition();
+                SkillAreaActor.spawn(chr, heartWreckArea(skillId, si, slv), slv, at, skillUseInfo.isLeft ? 1 : 0);
+                break;
+            }
             case ORDER_STANDBY:
                 toggleStandby(tsm, skillId);
                 break;

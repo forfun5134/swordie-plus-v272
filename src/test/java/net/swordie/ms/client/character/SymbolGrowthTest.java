@@ -127,7 +127,7 @@ public class SymbolGrowthTest {
         return sent.get(sent.size() - 1);
     }
 
-    /** 2016 Channel 1 20:21:24.283-.391: a Lv 10 Chu Chu from the bag into the worn Lv 1 one gives Lv 10, EXP 1. */
+    /** A Lv 10 Chu Chu from the bag into the worn Lv 1 one gives Lv 10, EXP 1. */
     @Test
     public void mergingAHigherLevelCopyTakesItsLevel() {
         Equip worn = symbol(CHU_CHU, 1, 1, 1601, true);
@@ -145,7 +145,7 @@ public class SymbolGrowthTest {
         assertBytes("FC0A 00000000 00000000", last());
     }
 
-    /** 2026-11-11 2356 Channel 1 24:28:11.206-.331: a worn Lv 2 (EXP 1) takes a Lv 10 copy: Lv 10, EXP 13. */
+    /** A worn Lv 2 (EXP 1) takes a Lv 10 copy: Lv 10, EXP 13. */
     @Test
     public void theLowerSymbolsWholeGrowthIsKept() {
         Equip worn = symbol(VANISHING_JOURNEY, 2, 1, 1600, true);
@@ -157,7 +157,7 @@ public class SymbolGrowthTest {
         assertEquals(13, worn.getSymbolExp());
     }
 
-    /** friend1112 5.txt 18:12:15.897: EXP 453 at Lv 10, past the 111 the next level needs. */
+    /** EXP 453 at Lv 10, past the 111 the next level needs. */
     @Test
     public void growthIsNotCutAtTheNextLevel() {
         Equip worn = symbol(VANISHING_JOURNEY, 10, 53, 1600, true);
@@ -169,7 +169,7 @@ public class SymbolGrowthTest {
         assertEquals(453, worn.getSymbolExp());
     }
 
-    /** friend1112 5.txt 18:12:19.447: each request raises one level, the leftover EXP stays, Arcane Force counts. */
+    /** Each request raises one level, the leftover EXP stays, Arcane Force counts. */
     @Test
     public void levelUpSpendsExpAndMesosAndRaisesArcaneForce() {
         Equip worn = symbol(VANISHING_JOURNEY, 10, 453, 1600, true);
@@ -201,7 +201,7 @@ public class SymbolGrowthTest {
         assertEquals(1320, chr.getTotalStat(BaseStat.arc));
     }
 
-    /** friend1112b lethe 6.txt 21:35:53.727-.769: Sacred Symbols merge the same way and answer on their own packet. */
+    /** Sacred Symbols merge the same way and answer on their own packet. */
     @Test
     public void sacredSymbolsMergeAndCountAsSacredPower() {
         Equip worn = symbol(CERNIUM, 1, 1, 1700, true);

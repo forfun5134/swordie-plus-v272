@@ -18,8 +18,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Quanah World boss missions, Quanah World Bosses.txt: the Damien (Normal) entry 22:24:53.335 (mission line, chat
- * line, silverCnt 3 -> 2, re-entry record "rediff=1;reTime=202611130624;reboss=15") and clear 22:30:48.772.
+ * Quanah World boss missions: the Damien (Normal) entry (mission line, chat
+ * line, silverCnt 3 -> 2, re-entry record "rediff=1;reTime=202611130624;reboss=15") and clear.
  */
 public class QuanahBossMissionsTest {
 

@@ -6,6 +6,7 @@ import net.swordie.ms.enums.InvType;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.db.converters.InlinedIntArrayConverter;
 import net.swordie.ms.constants.FeatureValues;
+import net.swordie.ms.connection.packet.GmsLoginTables;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.constants.ServerFeatures;
@@ -14,6 +15,7 @@ import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.*;
 import net.swordie.ms.life.android.Android;
+import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.containerclasses.EquipItemInfo;
 import net.swordie.ms.loaders.containerclasses.ItemInfo;
@@ -24,6 +26,7 @@ import net.swordie.ms.world.HeroicRules;
 import javax.persistence.Convert;
 import javax.persistence.Transient;
 import java.util.*;
+import java.util.function.Supplier;
 
 /**
  * Created on 11/23/2017.
@@ -74,6 +77,8 @@ public class Equip extends Item {
     private long exGradeOption;
     /** Coloring Prism colours (ColoringPrism; 0 and 0 = none) */
     private int prismColour1, prismColour2;
+    /** Freestyle Coupon: worn by either gender, "[Unisex]" after the name (item state bit 26). */
+    private boolean unisex;
     private short hyperUpgrade;
     private transient int presetFlags;
     private short itemState;
@@ -211,6 +216,7 @@ public class Equip extends Item {
         ret.exGradeOption = exGradeOption;
         ret.prismColour1 = prismColour1;
         ret.prismColour2 = prismColour2;
+        ret.unisex = unisex;
         ret.hyperUpgrade = hyperUpgrade;
         ret.itemState = itemState;
         ret.chuc = chuc;
@@ -505,6 +511,14 @@ public class Equip extends Item {
     public void setPrismColours(ColoringPrism.Colours colours) {
         this.prismColour1 = colours.first();
         this.prismColour2 = colours.second();
+    }
+
+    public boolean isUnisex() {
+        return unisex;
+    }
+
+    public void setUnisex(boolean unisex) {
+        this.unisex = unisex;
     }
 
     public int getPrismColour1() {
@@ -877,7 +891,7 @@ public class Equip extends Item {
     }
 
     // GW_ItemSlotEquipBase masks: stats, then everything else in one mask. GMS 271/272 have no MDD bit: Speed is bit
-    // 10 and Jump bit 11 (shoes 1073032 with both: 271 Akechi Normal 17:55:17.732; 1072967, Speed only: bit 10)
+    // 10 and Jump bit 11 (shoes 1073032 with both; 1072967, Speed only: bit 10)
     private static final EquipBaseStat[] V265_STATS = {
             EquipBaseStat.iStr, EquipBaseStat.iDex, EquipBaseStat.iInt, EquipBaseStat.iLuk, EquipBaseStat.iMaxHP,
             EquipBaseStat.iMaxMP, EquipBaseStat.iPAD, EquipBaseStat.iMAD, EquipBaseStat.iDEF, EquipBaseStat.iCraft,
@@ -894,13 +908,15 @@ public class Equip extends Item {
 
     /** The item state bit the Inventory window reads as pinned (272 0x140817090). */
     private static final int STATE_POSITION_LOCKED = 0x80000;
+    /** The item state bit the tooltip reads as "[Unisex]" and the client's gender check skips (272.3 0x1408181e0). */
+    public static final int STATE_UNISEX = 0x4000000;
     private static final int UNSET_PAIRS = 2;
     private static final int UNSET_PAIR_VALUE = 0x7FFF;
     private static final int CASH_OPTION_INTS = 4;
     private static final short NO_SOCKET = -1;
 
     private int extraStateFlags() {
-        return presetFlags | (isPositionLocked() ? STATE_POSITION_LOCKED : 0);
+        return presetFlags | (isPositionLocked() ? STATE_POSITION_LOCKED : 0) | (unisex ? STATE_UNISEX : 0);
     }
 
     /** 272 0x1407daf60: two 8-byte buffers, GMS sends 32767 in each half; the android equip records carry them too. */
@@ -1029,7 +1045,7 @@ public class Equip extends Item {
         outPacket.encodeInt(ItemConstants.getGrandSymbolDropRate(getItemId(), getSymbolLevel()));
 
         if (ItemConstants.isAndroid(getItemId())) {
-            Android.encodeDefaultAndroidInfo(outPacket);
+            Android.encodeItemAndroidInfo(outPacket, getInventory() == null ? null : getInventory().getChr(), getItemId());
         }
 
         // exceptional enhancement: stages applied, a second count (client caps it like the first; unused), then
@@ -1628,6 +1644,7 @@ public class Equip extends Item {
                         GameConstants.getEnchantmentValByChuc(this, es, (short) i, (int) getBaseStat(es.getEquipBaseStat())));
             }
         }
+        ChallengerStarForce.apply(this, getEnchantStats()); // the event's own Star Force stats on Item Burning pieces
     }
 
     /**
@@ -1821,7 +1838,7 @@ public class Equip extends Item {
                 iStr, iDex, iInt, iLuk, iMaxHp, iMaxMp, iPad, iMad, iPDD, iMDD, iAcc, iEva, iCraft, iSpeed, iJump,
                 attribute, levelUpType, level, exp, durability, iuc, iPvpDamage, iReduceReq, specialAttribute,
                 durabilityMax, iIncReq, growthEnchant, psEnchant, bdr, imdr, damR, statR, cuttable, exGradeOption,
-                prismColour1, prismColour2, hyperUpgrade, itemState, chuc, soulOptionId, soulSocketId, soulOption, options, specialGrade,
+                prismColour1, prismColour2, unisex, hyperUpgrade, itemState, chuc, soulOptionId, soulSocketId, soulOption, options, specialGrade,
                 tradeBlock, equipTradeBlock, sockets, arc, symbolExp, symbolLevel, fSTR, fDEX, fINT, fLUK, fATT, fMATT,
                 fDEF, fHP, fMP, fSpeed, fJump, fAllStat, fBoss, fDamage, fLevel, exceptionalCount);
     }
@@ -1973,6 +1990,11 @@ public class Equip extends Item {
     // Boss rewards are guaranteed to give 4 bonus stats.
     // 'settings' are the game settings of the world the equip is flamed in (its luck_boost raises the tiers).
     public void randomizeFlameStats(boolean obtained, FeatureValues settings) {
+        randomizeFlameStats(obtained ? FLAME_TYPE_ETERNAL : FLAME_TYPE_POWERFUL, settings);
+    }
+
+    /** As above for a flame of this info/createType: its tiers come from GMS's own row (GmsLoginTables.flameTierOdds). */
+    public void randomizeFlameStats(int createType, FeatureValues settings) {
         resetFlameStats();
 
         if (!ItemConstants.canEquipHaveFlame(this)) {
@@ -1985,7 +2007,7 @@ public class Equip extends Item {
         long exGradeOption = 0;
         // boss items roll tiers 3..7, others 1..5
         int tierBase = info.isBossReward() ? 0 : -2;
-        int bonusStats = info.isBossReward() ? 4 : Util.getRandom(1, 4);
+        int bonusStats = info.isBossReward() ? BOSS_REWARD_FLAME_LINES : rollFlameLineCount();
         int statsApplied = 0;
         boolean[] flameApplied = new boolean[FlameStat.values().length];
         while (statsApplied < bonusStats) {
@@ -1999,7 +2021,7 @@ public class Equip extends Item {
                 continue;
             }
 
-            short flameTier = (short) (rollFlameTier(obtained, settings) + tierBase);
+            short flameTier = (short) (rollFlameTier(createType, settings) + tierBase);
             addFlame(flameStat, flameTier);
             exGradeOption += Math.pow(FLAME_LINE_BASE, statsApplied) * flameCode(flameStat, flameTier);
             flameApplied[stat] = true;
@@ -2123,13 +2145,51 @@ public class Equip extends Item {
     }
 
     // boss-item tier odds (%): Powerful 3..6, Eternal / Black 4..7
-    private static final int[] FLAME_TIERS_POWERFUL = {20, 30, 36, 14};
-    private static final int[] FLAME_TIERS_ETERNAL = {29, 45, 25, 1};
+    private static final int BOSS_REWARD_FLAME_LINES = 4;
+    private static final int PERCENT = 100;
 
-    private static int rollFlameTier(boolean eternal, FeatureValues settings) {
-        int[] odds = GameConstants.boostedOdds(eternal ? FLAME_TIERS_ETERNAL : FLAME_TIERS_POWERFUL, settings);
+    /**
+     * Chance (%) of 1, 2, 3 ... bonus stat lines on an equip that isn't a boss reward:
+     * resources/data/flame-line-count.tsv.
+     */
+    private static final Supplier<int[]> FLAME_LINE_COUNT = DataTable.cached("flame-line-count", t -> {
+        TreeMap<Integer, Integer> byLines = new TreeMap<>();
+        for (var r : t.rows()) {
+            byLines.put(r.i("lines"), r.i("chance"));
+        }
+        int[] odds = new int[byLines.isEmpty() ? 0 : byLines.lastKey()];
+        byLines.forEach((lines, chance) -> odds[lines - 1] = chance);
+        return odds;
+    });
+
+    static int[] flameLineCountOdds() {
+        return FLAME_LINE_COUNT.get().clone();
+    }
+
+    /** @return how many bonus stat lines a roll of 0-99 gives: the first count whose share of the odds holds it */
+    static int flameLineCountOf(int roll, int[] odds) {
+        for (int i = 0; i < odds.length; i++) {
+            if (roll < odds[i]) {
+                return i + 1;
+            }
+            roll -= odds[i];
+        }
+        return Math.max(1, odds.length);
+    }
+
+    static int rollFlameLineCount() {
+        return flameLineCountOf(Util.getRandom(PERCENT - 1), FLAME_LINE_COUNT.get());
+    }
+
+    /** info/createType of the Powerful flame (and the type of drops without a flame) and of the Eternal and Black ones */
+    public static final int FLAME_TYPE_POWERFUL = 6;
+    public static final int FLAME_TYPE_ETERNAL = 7;
+    private static final int FLAME_FIRST_TIER = 3;
+
+    static int rollFlameTier(int createType, FeatureValues settings) {
+        int[] odds = GameConstants.boostedOdds(GmsLoginTables.flameTierOdds(createType), settings);
         int roll = Util.getRandom(99);
-        int tier = eternal ? 4 : 3;
+        int tier = FLAME_FIRST_TIER;
         for (int odd : odds) {
             if (roll < odd) {
                 return tier;
@@ -2580,6 +2640,7 @@ public class Equip extends Item {
                 || chr.getEquipInventory().getEmptySlots() == 0
                 || getChuc() >= GameConstants.getMaxStars(this)
                 || hasSpecialAttribute(EquipSpecialAttribute.Vestige)
-                || ZeroWeaponModule.partnerBlocks(chr, this);
+                || ZeroWeaponModule.partnerBlocks(chr, this)
+                || ItemRestrictions.refuses(this, ItemRestrictions.Operation.ENHANCE);
     }
 }

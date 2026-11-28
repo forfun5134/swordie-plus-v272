@@ -89,6 +89,7 @@ public enum UserEffectType {
     Unk87(87),
     SpeedMirageEff(89), // Bow Master Speed Mirage afterimages (client: 4 skill, 4 char, 4 n, n x (4 x, 4 y, 1 left, 4 i, 4 angle))
     ReactiveFocusEff(90), // v271 type 89: int char id; Hayato's Reactive Focus when the guard triggers
+    EffectPath(92), // v271 type 91: only the effect's path (GMS: the Monster Collection registration)
     UpgradePotionMsg(101),
     WaterSmashResult(102),
     ElunaJewel(103),

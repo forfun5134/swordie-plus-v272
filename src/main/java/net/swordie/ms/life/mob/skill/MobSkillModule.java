@@ -23,6 +23,8 @@ import net.swordie.ms.jwzlib.WzFile;
 import net.swordie.ms.jwzlib.WzObject;
 import net.swordie.ms.jwzlib.WzProperty;
 import net.swordie.ms.constants.BossConstants;
+import net.swordie.ms.constants.FieldConstants;
+import net.swordie.ms.life.mob.boss.papulatus.PapulatusSealTime;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.MobConstants;
 import net.swordie.ms.enums.BaseStat;
@@ -36,6 +38,7 @@ import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.life.mob.MobStat;
 import net.swordie.ms.life.mob.MobTemporaryStat;
 import net.swordie.ms.life.mob.boss.lucid.FairyDust;
+import net.swordie.ms.life.mob.boss.lucid.LucidDreamBubble;
 import net.swordie.ms.life.mob.boss.lucid.LucidSkillType;
 import net.swordie.ms.life.mob.boss.will.WillModule;
 import net.swordie.ms.life.mob.boss.will.WillSkillPacket;
@@ -84,6 +87,7 @@ public class MobSkillModule {
     private static final int FIRE_BOMB_TIME = 900;
     private static final int DAZZLE_TIME = 5;
     private static final int LUCID_BOMB_MS = 5355;
+    private static final int LUCID_BOMB_KNOCKBACK = 100;
 
     private static final Logger log = LogManager.getLogger();
 
@@ -96,6 +100,9 @@ public class MobSkillModule {
                 break;
             case PAPULATUS_ALARM_MODE:
                 papulatusAlarm(mts.getMob(), msi, field);
+                break;
+            case PapulatusSealTime.MISSION_LEVEL:
+                PapulatusSealTime.start(mts.getMob(), msi, field);
                 break;
         }
     }
@@ -264,11 +271,32 @@ public class MobSkillModule {
     }
 
     /**
+     * What one bomb deals to its carrier: 180% of the carrier's max HP divided by the players sharing the blast, the
+     * carrier counted (LucidDreamBubble.blastMaxHpRate: alone in a Dream Bubble it is 90%). Players next to the carrier
+     * only lower the share; each carrier's own bomb hurts nobody else, so two grouped carriers take 90% once each.
+     */
+    static int lucidBombDamage(Char carrier, Collection<Char> chars, List<LucidDreamBubble.Bubble> bubbles) {
+        int sharing = 1;
+        for (Char c : chars) {
+            if (c != carrier && !c.isDead() && c.getHP() > 0
+                    && LucidDreamBubble.sharesBlast(carrier.getPosition(), c.getPosition())) {
+                sharing++;
+            }
+        }
+        double rate = LucidDreamBubble.blastMaxHpRate(LucidDreamBubble.inAny(bubbles, carrier.getPosition()), sharing);
+        return (int) Math.min(Integer.MAX_VALUE, (long) (carrier.getMaxHP() * rate) / sharing);
+    }
+
+    /**
      * Lucid's bomb (mob skill 238 level 12, maplestorywiki.net): up to "count" players carry a bomb with a countdown
-     * (GMS sends it as Contagion with LUCID_BOMB_MS left); it then deals 180% of the carrier's max HP, split between
-     * everyone in its range (lt/rb around the carrier, the carrier included).
+     * (GMS sends it as Contagion with LUCID_BOMB_MS left); it then deals 180% of the carrier's max HP to the carrier
+     * alone, divided by the players whose bomb box meets the carrier's (lucidBombDamage; the level's lt/rb is the whole
+     * map). Her Dream Bubbles come with it (LucidDreamBubble); a carrier alone in one takes 90%.
      */
     private static void lucidBomb(MobSkillInfo msi, Field field) {
+        List<LucidDreamBubble.Bubble> bubbles = LucidDreamBubble.pick(BossConstants.isLucidPhase1Field(field.getId()),
+                new Random());
+        field.broadcastPacket(LucidFieldPacket.doLucidSkillDreamBubble(bubbles));
         List<Char> targets = new ArrayList<>(field.getChars());
         targets.removeIf(c -> c.isDead() || c.getHP() <= 0);
         Collections.shuffle(targets);
@@ -286,24 +314,11 @@ public class MobSkillModule {
                 if (chr.getField() != field || chr.isDead() || chr.getHP() <= 0) {
                     return;
                 }
-                Rect range = chr.getPosition().getRectAround(new Rect(msi.getLt(), msi.getRb()));
-                List<Char> hit = new ArrayList<>();
-                for (Char c : field.getChars()) {
-                    if (!c.isDead() && c.getHP() > 0 && range.hasPositionInside(c.getPosition())) {
-                        hit.add(c);
-                    }
-                }
-                if (!hit.contains(chr)) {
-                    hit.add(chr);
-                }
-                long total = (long) (chr.getMaxHP() * 1.8);
-                int each = (int) Math.min(Integer.MAX_VALUE, total / hit.size());
+                int each = lucidBombDamage(chr, field.getChars(), bubbles);
                 int bx = chr.getPosition().getX(), by = chr.getPosition().getY();
-                for (Char c : hit) {
-                    c.damage(each);
-                    // the blast: the damage number and a knock-back away from the carrier
-                    c.write(net.swordie.ms.connection.packet.UserLocal.timeBombAttack(0, bx, by, 100, each));
-                }
+                // the blast hurts its carrier only (KMS 1.2.348 / GMS v227), with the knock-back away from the carrier
+                chr.damage(each);
+                chr.write(UserLocal.timeBombAttack(0, bx, by, LUCID_BOMB_KNOCKBACK, each));
             }, LUCID_BOMB_MS);
         }
     }
@@ -401,15 +416,31 @@ public class MobSkillModule {
     }
 
     private static volatile Set<Integer> summonOnce;
+    private static volatile Map<Integer, List<Position>> fixedPositions;
 
     // Contributed by Arixal (from GitLab).
     /** MobSkill 200/201 levels with summonOnce, as skill * 1000 + level (read once; the dat cache doesn't keep it). */
     static Set<Integer> summonOnceLevels() {
-        Set<Integer> set = summonOnce;
-        if (set != null) {
-            return set;
+        if (summonOnce == null) {
+            loadSummonLevels();
         }
-        set = new HashSet<>();
+        return summonOnce;
+    }
+
+    /** MobSkill 200/201 levels with fixedPos, as skill * 1000 + level: the field spots the summons enter at, in order. */
+    static Map<Integer, List<Position>> fixedPositions() {
+        if (summonOnce == null) {
+            loadSummonLevels();
+        }
+        return fixedPositions;
+    }
+
+    private static synchronized void loadSummonLevels() {
+        if (summonOnce != null) {
+            return;
+        }
+        Set<Integer> once = new HashSet<>();
+        Map<Integer, List<Position>> fixed = new HashMap<>();
         try {
             // MobSkill is opened like SkillData.loadMobSkillsFromWz does; works for each wz folder layout
             var file = new WzFile(ServerConstants.WZ_DIR + "/Skill001.wz");
@@ -420,14 +451,15 @@ public class MobSkillModule {
                     log.warn("summonOnce: no MobSkill " + skill + " in " + file.getSource());
                     continue;
                 }
-                set.addAll(summonOnceLevelsOf(skill, node));
+                once.addAll(summonOnceLevelsOf(skill, node));
+                fixed.putAll(fixedPositionsOf(skill, node));
             }
             file.clear();
         } catch (RuntimeException e) {
             log.warn("summonOnce: can't read Skill.wz MobSkill: " + e);
         }
-        summonOnce = set;
-        return set;
+        fixedPositions = fixed;
+        summonOnce = once;
     }
 
     /** Summoned mobs that land at random spots on the ground instead of at the summoner (Papulatus's Cracks in Time). */
@@ -449,6 +481,36 @@ public class MobSkillModule {
             }
         }
         return levels;
+    }
+
+    /** The fixedPos spots of one MobSkill image's levels, as skill * 1000 + level. */
+    static Map<Integer, List<Position>> fixedPositionsOf(int skill, WzObject<?, ?> skillNode) {
+        Map<Integer, List<Position>> positions = new HashMap<>();
+        WzObject<?, ?> levelTop = skillNode.getChild("level");
+        if (levelTop == null) {
+            return positions;
+        }
+        for (WzObject<?, ?> level : levelTop) {
+            WzObject<?, ?> fixedPos = level.getChild("fixedPos");
+            if (!Util.isNumber(level.getName()) || fixedPos == null) {
+                continue;
+            }
+            List<Position> spots = new ArrayList<>();
+            for (WzObject<?, ?> spot : fixedPos) {
+                if (spot instanceof WzProperty<?> vector && vector.getValue() instanceof java.awt.Point point) {
+                    spots.add(new Position(point));
+                }
+            }
+            if (!spots.isEmpty()) {
+                positions.put(skill * 1000 + Integer.parseInt(level.getName()), spots);
+            }
+        }
+        return positions;
+    }
+
+    /** Where the index-th mob of a summon enters: its own fixedPos spot, a random one when the level lists fewer or more spots than mobs. */
+    static Position fixedSpot(List<Position> spots, int index, int mobCount) {
+        return spots.size() == mobCount ? spots.get(index) : Util.getRandomFromCollection(spots);
     }
 
     public static void summonMobs(Mob mob, MobSkillInfo msi, Field field, boolean afterDead) {
@@ -486,7 +548,10 @@ public class MobSkillModule {
             Collections.shuffle(new ArrayList<>(toSpawnIds));
         }
         int xOffset = 0;
+        List<Position> fixedSpots = fixedPositions().get(skillId * 1000 + msi.getLevel());
+        int index = -1;
         for (int mobId : msi.getInts()) {
+            index++;
             long spawnedSize = spawnedMobs.stream().filter(m -> m.getTemplateId() == mobId).count();
             int maxSpawned = msi.getSkillStatIntValue(limit);
             boolean spawnOnce = maxSpawned == -1;
@@ -494,7 +559,10 @@ public class MobSkillModule {
                 maxSpawned = 100;
             }
             int targetType = msi.getSkillStatIntValue(MobSkillStat.targetType);
-            if (targetType == 1) { //target type 1 is on a position
+            if (fixedSpots != null) {
+                spawnPos = fixedSpot(fixedSpots, index, msi.getInts().size());
+                xOffset = 0;
+            } else if (targetType == 1) { //target type 1 is on a position
                 Char target = Util.getRandomFromCollection(field.getChars());
                 if (target == null) {
                     return; // everyone left the map
@@ -550,12 +618,6 @@ public class MobSkillModule {
                 m.setMobSpawnerId(mob.getObjectId());
                 m.setSelfDestructionTimer();
                 mob.increaseMobGroupSpawnProgress();
-            } else{
-                switch(mob.getTemplateId()){
-                    case BossConstants.CYGNUS_EASY: //Only FSM skill when all have knights have already spawned
-                        mob.setForcedSkill(200, 222);
-                        break;
-                }
             }
         }
     }
@@ -713,6 +775,43 @@ public class MobSkillModule {
         }
     }
 
+    /**
+     * Verus Hilla's poison mist: one round area per cast at a random spot, growing and shrinking by one of the level's
+     * scale patterns. The client draws it and reports the hits; the Mold's previous mist goes as the new one comes.
+     */
+    public static void createMultiScaleInstallArea(Mob mob, short skill, short slv, MobSkillInfo msi, Field field) {
+        MultiScaleInstallArea data = MultiScaleInstallArea.get(skill, slv);
+        if (data == null) {
+            log.warn(String.format("No multiScaleInstallArea for mob skill %d level %d (mob %d)", skill, slv, mob.getTemplateId()));
+            return;
+        }
+        placeMultiScaleArea(mob, skill, slv, msi, field, data);
+    }
+
+    static void placeMultiScaleArea(Mob mob, short skill, short slv, MobSkillInfo msi, Field field, MultiScaleInstallArea data) {
+        List<AffectedArea> previous = field.getAffectedAreas().stream()
+                .filter(a -> a.isMobOwnedAA() && a.getMobOwnerOID() == mob.getObjectId() && a.getSkillID() == skill)
+                .toList();
+        AffectedArea aa = multiScaleArea(mob, skill, slv, msi, data);
+        field.spawnAffectedArea(aa, 0);
+        for (AffectedArea old : previous) {
+            field.removeLife(old.getObjectId(), false);
+        }
+    }
+
+    static AffectedArea multiScaleArea(Mob mob, short skill, short slv, MobSkillInfo msi, MultiScaleInstallArea data) {
+        AffectedArea aa = AffectedArea.getMobAAWithoutRect(mob, skill, slv, msi);
+        MultiScaleInstallArea.Shape shape = data.pickShape();
+        Position center = data.pickCenter(mob.getPosition());
+        int r = data.getRadius();
+        aa.setRect(new Rect(center.getX() - r, center.getY() - r, center.getX() + r, center.getY() + r));
+        aa.setPosition(center);
+        aa.setDelay(data.pickDelay());
+        aa.setDuration(shape.duration());
+        aa.setMultiScale(shape);
+        return aa;
+    }
+
     public static void createAffectedArea(Mob mob, short skill, short slv, MobSkillInfo msi, MobSkillID msID, Field field) {
         if (mob.getSkillDelayRects(msID, slv) != null && mob.getSkillDelayRects(msID, slv).size() > 0) {
             for (var skillDelayRect : mob.getSkillDelayRects(msID, slv)) {
@@ -736,12 +835,18 @@ public class MobSkillModule {
                 aa.setPosition(pos);
                 field.broadcastPacket(UserPacket.scriptProgressMessage("A crack has appeared in the Temporal Crevasse."));
             }
-            if (msID == MobSkillID.AreaForce && net.swordie.ms.constants.FieldConstants.isVellumField(field.getId())) {
+            if (msID == MobSkillID.AreaForce && slv == DEEP_BREATH_FIRST_LEVEL
+                    && FieldConstants.isVellumField(field.getId())) {
                 field.broadcastPacket(UserPacket.scriptProgressMessage("Vellum is taking a deep breath."));
             }
 
-            // Lotus  Gravity Pull && Queen pulls
-            if (msID.equals(MobSkillID.AreaForceFromUser) || msID.equals(MobSkillID.AreaForce)) {
+            if (msID == MobSkillID.AreaForce) {
+                Char target = msi.getSkillStatIntValue(targetType) == 1 ? Util.getRandomFromCollection(field.getChars()) : null;
+                placeAreaForce(aa, mob.isLeft(), msi, target == null ? mob.getPosition() : target.getPosition(),
+                        footholdSpan(field.getInfo().getFootholds().values()));
+            }
+            // Lotus Gravity Pull
+            if (msID.equals(MobSkillID.AreaForceFromUser)) {
                 Rect rect;
                 if (msi.getLt() != null) {
                     aa.setIdk2((byte) 1);
@@ -782,6 +887,53 @@ public class MobSkillModule {
             }
             field.spawnAffectedArea(aa);
         }
+    }
+
+    /** Chaos Vellum's Deep Breath opens with MobSkill 186 level 3 (Mob.wz 8930000 attack/8); GMS shows its notice with that area only. */
+    private static final int DEEP_BREATH_FIRST_LEVEL = 3;
+    /** Wind areas are elemAttr G. */
+    private static final int AREA_FORCE_ELEM_ATTR = 8;
+    private static final int AREA_FORCE_TO_X_MASK = 0xFFFF;
+    /** A wind level without lt/rb covers the map's footholds: 20 in from each side, 310 above the top, 20 below the bottom. */
+    private static final int FOOTHOLD_SPAN_INSET_X = 20;
+    private static final int FOOTHOLD_SPAN_ABOVE = 310;
+    private static final int FOOTHOLD_SPAN_BELOW = 20;
+
+    /**
+     * MobSkill 186 as GMS sends it (Chaos Vellum on both sides of the cave, Gloom, Chaos Crimson Queen): the level's lt/rb turned the way the monster faces around the spot, or the foothold span when the level has
+     * none; the force always positive in the high half, and in the low half the x the wind blows to, forcex in front of
+     * the spot; option and the flag byte 0.
+     */
+    public static void placeAreaForce(AffectedArea aa, boolean facingLeft, MobSkillInfo msi, Position at, Rect footholdSpan) {
+        Rect rect = footholdSpan;
+        if (msi.getLt() != null && msi.getRb() != null) {
+            rect = new Rect(msi.getLt(), msi.getRb());
+            if (!facingLeft) {
+                rect = rect.horizontalFlipAround(0);
+            }
+            rect = at.getRectAround(rect);
+        }
+        int forcex = msi.getSkillStatIntValue(MobSkillStat.forcex);
+        int toX = at.getX() + (facingLeft ? -forcex : forcex);
+        aa.setRect(rect);
+        aa.setPosition(at);
+        aa.setElemAttr(AREA_FORCE_ELEM_ATTR);
+        aa.setForce((msi.getSkillStatIntValue(MobSkillStat.force) << 16) | (toX & AREA_FORCE_TO_X_MASK));
+    }
+
+    public static Rect footholdSpan(Collection<Foothold> footholds) {
+        if (footholds.isEmpty()) {
+            return new Rect(0, 0, 0, 0);
+        }
+        int left = Integer.MAX_VALUE, top = Integer.MAX_VALUE, right = Integer.MIN_VALUE, bottom = Integer.MIN_VALUE;
+        for (Foothold fh : footholds) {
+            left = Math.min(left, Math.min(fh.getX1(), fh.getX2()));
+            right = Math.max(right, Math.max(fh.getX1(), fh.getX2()));
+            top = Math.min(top, Math.min(fh.getY1(), fh.getY2()));
+            bottom = Math.max(bottom, Math.max(fh.getY1(), fh.getY2()));
+        }
+        return new Rect(left + FOOTHOLD_SPAN_INSET_X, top - FOOTHOLD_SPAN_ABOVE, right - FOOTHOLD_SPAN_INSET_X,
+                bottom + FOOTHOLD_SPAN_BELOW);
     }
 
     /**
@@ -1050,6 +1202,7 @@ public class MobSkillModule {
             case AreaForceFromUser:
             case TrueHillaScreenSwipe:
             case TrueHillaRedStringHand:
+            case TrueHillaMultiScaleInstallArea:
             case SerenAttack:
             case ArkariumShield:
             case AngelSlimeAction:
@@ -1318,17 +1471,6 @@ public class MobSkillModule {
         if (msi.getLevel() == 14) {
             // Will spawn eye
             WillModule.spawnEye(mob);
-        }
-        else if(msi.getLevel() == 1){ //Shinsoo
-            if(mob.getTemplateId() == BossConstants.SHINSOO_CYGNUS_EASY) {
-                Mob cygnus = mob.getField().getMobs().stream().filter(fieldMob -> fieldMob.getTemplateId() == BossConstants.CYGNUS_EASY).findFirst().orElse(null);
-                if (cygnus != null) {
-                    ms.applyEffect(cygnus, true);
-                }
-            }
-            if(mob.getTemplateId() != BossConstants.CYGNUS_EASY) {
-                giveTotalImmunity(mob, mts, msi, o, o2);
-            }
         }
         else{
             giveTotalImmunity(mob, mts, msi, o, o2);

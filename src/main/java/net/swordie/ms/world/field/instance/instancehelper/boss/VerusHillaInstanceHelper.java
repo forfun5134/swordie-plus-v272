@@ -212,9 +212,32 @@ public class VerusHillaInstanceHelper extends BossMechanicsHelper {
     private static final Set<Integer> NECROS = Set.of(8880403, 8880404, 8880408, 8880409, 8880413, 8880414, 8880453,
             NECRO_DAMIEN_MOB, NECRO_LOTUS_MOB, NECRO_LOTUS_MOB_2);
 
+    /**
+     * Her attacks (Mob.wz info/attack index) her controller may not pick, resent after every hit: the Bone Waves
+     * (attack1/2, attack7/8 with their tileEffect columns) only once her HP is below 75%.
+     */
+    static final List<Integer> FULL_HP_BLOCKED_ATTACKS = List.of(0, 1, 4, 5, 6, 7);
+    static final List<Integer> LOW_HP_BLOCKED_ATTACKS = List.of(3, 8);
+    private static final int BONE_WAVE_HP_PERCENT = 75;
+
+    static List<Integer> blockedAttacks(long hp, long maxHp) {
+        return hp * 100 < BONE_WAVE_HP_PERCENT * maxHp ? LOW_HP_BLOCKED_ATTACKS : FULL_HP_BLOCKED_ATTACKS;
+    }
+
+    @Override
+    public void onMobDamaged(Mob mob, Char dealer, long damage) {
+        super.onMobDamaged(mob, dealer, damage);
+        if (getBossIds().contains(mob.getTemplateId()) && mob.getHp() > 0) {
+            mob.setBlockedAttacks(blockedAttacks(mob.getHp(), mob.getMaxHp()));
+        }
+    }
+
     @Override
     public void onMobSpawn(Field field, Mob mob) {
         super.onMobSpawn(field, mob);
+        if (getBossIds().contains(mob.getTemplateId())) {
+            mob.setBlockedAttacks(blockedAttacks(mob.getHp(), mob.getMaxHp()));
+        }
         if (NECROS.contains(mob.getTemplateId())) {
             boolean hard = getBoss() != null && getBoss().getTemplateId() == BossConstants.VERUS_HILLA_HARD;
             long hp = hard ? 3_000_000_000_000L : 1_000_000_000_000L;

@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.client.party.PartyRecruitment;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.model.MessagePacket;
@@ -99,7 +100,8 @@ public final class BossClearRecords {
     public static void onMobKilled(Mob mob) {
         int mobId = mob.getTemplateId();
         Integer recordId = BossUiAccess.getClearMobs().contains(mobId) ? recordId(mobId) : null;
-        Integer guideId = EtcData.getContentsGuideBossRecords().get(mobId);
+        int[] guide = guideEntry(mobId, mob.getField() == null ? 0 : mob.getField().getId());
+        Integer guideId = guide == null ? null : guide[1];
         if (recordId == null && guideId == null) {
             return;
         }
@@ -115,10 +117,46 @@ public final class BossClearRecords {
             if (guideId != null) {
                 Quest quest = qm.getOrCreateQuestById(guideId);
                 quest.convertQRValueToProperties();
-                quest.setProperty(String.valueOf(mobId), GUIDE_CLEARED);
+                quest.setProperty(String.valueOf(guide[0]), GUIDE_CLEARED);
                 send(chr, quest);
             }
         }
+    }
+
+    private static final String[] GUIDE_DIFFICULTIES = {"Easy", "Normal", "Hard", "Chaos", "Extreme"};
+
+    /**
+     * The Contents Guide entry a kill clears, as {entry mobId, qrexId}: the entry for this mob, else the entry of the
+     * boss and difficulty its death ends (BossFirstClearModule), for fights that end on another mob than the guide's
+     * (Lotus, Gollux). Null when it clears none.
+     */
+    static int[] guideEntry(int mobId, int fieldId) {
+        Integer qrexId = EtcData.getContentsGuideBossRecords().get(mobId);
+        if (qrexId != null) {
+            return new int[]{mobId, qrexId};
+        }
+        BossFirstClearModule.Boss boss = BossFirstClearModule.clearOf(mobId, fieldId);
+        if (boss == null) {
+            return null;
+        }
+        for (Map.Entry<Integer, List<int[]>> e : EtcData.getContentsGuideBossEntries().entrySet()) {
+            String name = PartyRecruitment.bossName(e.getKey());
+            if (!name.equals(boss.name()) && !name.endsWith(" " + boss.name())) {
+                continue;
+            }
+            List<int[]> entries = e.getValue();
+            if (boss.difficulty().isEmpty()) {
+                return entries.size() == 1 ? new int[]{entries.get(0)[1], entries.get(0)[2]} : null;
+            }
+            for (int[] entry : entries) {
+                if (entry[0] >= 0 && entry[0] < GUIDE_DIFFICULTIES.length
+                        && GUIDE_DIFFICULTIES[entry[0]].equals(boss.difficulty())) {
+                    return new int[]{entry[1], entry[2]};
+                }
+            }
+            return null;
+        }
+        return null;
     }
 
     /** The record after a clear: GMS also keeps the party size and the number of clears that counted. */

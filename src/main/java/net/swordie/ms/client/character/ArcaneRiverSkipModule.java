@@ -13,12 +13,14 @@ import net.swordie.ms.client.character.quest.QuietQuests;
 import net.swordie.ms.client.character.quest.QuestNpcVisibility;
 import net.swordie.ms.client.character.quest.requirement.QuestStartMinStatRequirement;
 import net.swordie.ms.client.character.quest.requirement.QuestStartRequirement;
+import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.constants.FeatureValues;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.ext.ServerHooks;
 import net.swordie.ms.loaders.DataTable;
+import net.swordie.ms.loaders.StringData;
 import net.swordie.ms.loaders.QuestData;
 import net.swordie.ms.loaders.containerclasses.QuestInfo;
 import org.apache.logging.log4j.LogManager;
@@ -73,19 +75,48 @@ public final class ArcaneRiverSkipModule {
         private final int symbolId;
         private final int townMap;
         private final int[] quests;
+        /** an item the GMS skip gives besides the symbol (Esfera: the Mirror World Nodestone), 0 for none */
+        private final int reward;
         /** job / 100 of the class the story belongs to (its beginner job included), or empty for every class */
         private final int[] jobBranches;
+        /** a custom extra that GMS's skip leaves out (Tallahart): only while the world's boss_ui_ignore_quests is on */
+        private final boolean extra;
+        /** the Quanah World quest whose completion skips this area ({@link QuanahStorySkip}), 0 for none */
+        private final int quanahQuest;
+        /** the Lv. 5 Sacred Symbol coupon that Quanah World quest gives, 0 for none */
+        private final int quanahCoupon;
 
-        Area(String name, int level, int symbolId, int townMap, int[] quests, int... jobBranches) {
+        Area(String name, int level, int symbolId, int townMap, int[] quests, int reward, boolean extra,
+             int quanahQuest, int quanahCoupon, int... jobBranches) {
             this.name = name;
             this.level = level;
             this.symbolId = symbolId;
             this.townMap = townMap;
             this.quests = quests;
+            this.reward = reward;
+            this.extra = extra;
+            this.quanahQuest = quanahQuest;
+            this.quanahCoupon = quanahCoupon;
             this.jobBranches = jobBranches;
         }
 
+        int getQuanahQuest() {
+            return quanahQuest;
+        }
+
+        int getQuanahCoupon() {
+            return quanahCoupon;
+        }
+
+        /** false for a custom extra whose world setting is off */
+        boolean allowsExtra(Char chr) {
+            return !extra || ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.BOSS_UI_IGNORE_QUESTS);
+        }
+
         boolean allows(Char chr) {
+            if (!allowsExtra(chr)) {
+                return false;
+            }
             if (jobBranches.length == 0) {
                 return true;
             }
@@ -130,6 +161,7 @@ public final class ArcaneRiverSkipModule {
         for (DataTable.Row r : AREA_TABLE.rows()) {
             if (r.str("region").trim().equals(region)) {
                 list.add(new Area(r.str("name").trim(), r.i("level"), r.i("symbol"), r.i("town"), r.ints("quests"),
+                        r.i("reward", 0), r.b("extra"), r.i("quanah_quest", 0), r.i("quanah_coupon", 0),
                         r.ints("jobs")));
             }
         }
@@ -179,7 +211,7 @@ public final class ArcaneRiverSkipModule {
     }
 
     /** @return the story quests of the area that the character could have completed by now and hasn't */
-    private static List<Integer> getSkippable(Char chr, Area area) {
+    static List<Integer> getSkippable(Char chr, Area area) {
         List<Integer> list = new ArrayList<>();
         if (chr.getLevel() < area.level || !area.allows(chr)) {
             return list;
@@ -204,13 +236,9 @@ public final class ArcaneRiverSkipModule {
         return areaIndex + 1 < AREAS.size() ? AREAS.get(areaIndex + 1).level : AFTER_LAST_AREA_LEVEL;
     }
 
-    /**
-     * @return the level from which this character can skip the area: the next area's for players (they skip what
-     * they've outleveled), the area's own level for bots
-     */
+    /** @return the level from which this character can skip the area: the level that lets them enter it */
     public static int getSkipLevel(Char chr, Area area) {
-        int i = AREAS.indexOf(area);
-        return i >= 0 && !ServerHooks.isAutomated(chr) ? getOutleveledLevel(i) : area.level;
+        return area.level;
     }
 
     /**
@@ -218,6 +246,9 @@ public final class ArcaneRiverSkipModule {
      * list: "story done" vs "needs level")
      */
     public static boolean hasStoryLeft(Char chr, Area area) {
+        if (!area.allowsExtra(chr)) {
+            return false;
+        }
         QuestManager qm = chr.getQuestManager();
         for (int q : area.quests) {
             if (!qm.hasQuestCompleted(q)) {
@@ -303,12 +334,12 @@ public final class ArcaneRiverSkipModule {
         int skipLevel = reachedOnly ? areas.get(lastAreaIndex).level : getSkipLevel(chr, areas.get(lastAreaIndex));
         if (chr.getLevel() < skipLevel) {
             // areas are in level order, so every area before this one is allowed too
-            return "You can skip the story of " + areas.get(lastAreaIndex).name + " from level " + skipLevel
-                    + ", once you've outleveled it.";
+            return "You can skip the story of " + areas.get(lastAreaIndex).name + " from level " + skipLevel + ".";
         }
         QuestManager qm = chr.getQuestManager();
         List<String> done = new ArrayList<>();
         List<String> symbols = new ArrayList<>();
+        List<String> rewards = new ArrayList<>();
         boolean giveSymbols = settings.on(ServerFeatures.Feature.ARCANE_SKIP_SYMBOLS);
         int count = 0;
         String symbolKind = areas == GRANDIS_AREAS ? "Sacred Symbol" : "Arcane Symbol";
@@ -332,6 +363,17 @@ public final class ArcaneRiverSkipModule {
             }
             if (cernium) {
                 qm.setHiddenRecord(CerniumStoryModule.SYMBOL_GIVEN_QR, "1"); // the skip took the story's place
+            }
+            String rewardKey = "reward" + area.reward;
+            if (area.reward != 0 && !isMarked(chr, rewardKey)) {
+                String rewardName = StringData.getItemStringById(area.reward);
+                if (!chr.canHold(area.reward, 1)) {
+                    return "Please make a free slot in your inventory for the " + rewardName + ", then try again."
+                            + (done.isEmpty() ? "" : " (Skipped so far: " + String.join(", ", done) + ".)");
+                }
+                chr.addItemToInventory(area.reward, 1);
+                markOnce(chr, rewardKey); // once per character, like the GMS skip
+                rewards.add(rewardName);
             }
             for (int q : quests) {
                 if (qm.hasQuestInProgress(q)) {
@@ -360,6 +402,9 @@ public final class ArcaneRiverSkipModule {
         if (!symbols.isEmpty()) {
             msg += " You received the " + symbolKind + " of " + String.join(", ", symbols) + ".";
         }
+        if (!rewards.isEmpty()) {
+            msg += " You received " + String.join(", ", rewards) + ".";
+        }
         msg += " Change channel or maps if a symbol slot or an NPC doesn't show up right away.";
         return msg;
     }
@@ -371,6 +416,11 @@ public final class ArcaneRiverSkipModule {
     public static final int BASIC_SYMBOL = 1712000;
     /** A Greater Power: gives the basic Arcane Symbol */
     public static final int BASIC_SYMBOL_QUEST = 1466;
+
+    private static boolean isMarked(Char chr, String key) {
+        String done = chr.getQuestManager().getHiddenRecord(GameConstants.ARCANE_SKIP_PROMPT_QR);
+        return done != null && ("," + done + ",").contains("," + key + ",");
+    }
 
     /** @return whether the key was newly marked in the character's skip record (false: it already was) */
     private static boolean markOnce(Char chr, String key) {
@@ -589,13 +639,14 @@ public final class ArcaneRiverSkipModule {
     /**
      * Called on every level up: when the new level reaches the next area's level while the character is still on the
      * story of an earlier area, Spiegelmann offers (once per area) to skip the rest and go to the new area. Grandis is
-     * for players only (bots play its stories); other bots play every story.
+     * for players only (bots play its stories); other bots play every story. Not in Quanah World, whose characters
+     * can't leave its maps and skip Grandis with its own quests ({@link QuanahStorySkip}).
      */
     public static void onLevelUp(Char chr, int oldLevel, int newLevel) {
         try {
             boolean bot = ServerHooks.isAutomated(chr);
             if (!ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.ARCANE_SKIP) || !hasFifthJob(chr)
-                    || bot && !ContentAccess.unlocksAll(chr)) {
+                    || bot && !ContentAccess.unlocksAll(chr) || QuanahStorySkip.isQuanahWorld(chr)) {
                 return;
             }
             for (List<Area> areas : bot ? List.of(AREAS) : List.of(AREAS, GRANDIS_AREAS)) {
@@ -607,14 +658,20 @@ public final class ArcaneRiverSkipModule {
     }
 
     private static void onLevelUp(Char chr, List<Area> areas, int oldLevel, int newLevel) {
+        boolean bot = ServerHooks.isAutomated(chr);
         int next = -1;
         for (int i = 1; i < areas.size(); i++) {
             int lv = areas.get(i).level;
-            if (oldLevel < lv && lv <= newLevel) {
+            if (!areas.get(i).allowsExtra(chr)) {
+                continue; // a custom extra area (Tallahart) with its setting off isn't offered
+            }
+            // players: the highest area their level enters, so an offer they couldn't get (busy) comes at the next
+            // level up; markOnce keeps it to one offer per area. Bots: only the area this level up reaches.
+            if (lv <= newLevel && (!bot || oldLevel < lv)) {
                 next = i;
             }
         }
-        if (next < 0) {
+        if (next < 0 || oldLevel >= newLevel) {
             return;
         }
         boolean started = false;
@@ -623,7 +680,9 @@ public final class ArcaneRiverSkipModule {
             started |= hasStarted(chr, areas.get(i));
             unfinished |= !getSkippable(chr, areas.get(i)).isEmpty();
         }
-        if (!started || !unfinished || hasStarted(chr, areas.get(next))) {
+        // players get the new area's skip as soon as they can enter it, also when they finished or skipped the areas
+        // before it; bots only while still on an earlier area's story
+        if (!started || bot && !unfinished || hasStarted(chr, areas.get(next))) {
             return; // not on the region's story, done with it, or already on the new area's story
         }
         // once per area (a rebirth or a second level up to the same level doesn't ask again)
@@ -650,7 +709,7 @@ public final class ArcaneRiverSkipModule {
     public static void offerCernium(Char chr) {
         try {
             Area cernium = GRANDIS_AREAS.get(0);
-            if (ServerHooks.isAutomated(chr) || chr.getLevel() < cernium.level
+            if (ServerHooks.isAutomated(chr) || chr.getLevel() < cernium.level || QuanahStorySkip.isQuanahWorld(chr)
                     || !ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.ARCANE_SKIP) || !hasFifthJob(chr)
                     || chr.getQuestManager().hasQuestCompleted(SixthJobQuest.TRUE_FORM) || hasStarted(chr, cernium)
                     || getSkippable(chr, cernium).isEmpty() || !markOnce(chr, CERNIUM_KEY)) {
@@ -678,11 +737,31 @@ public final class ArcaneRiverSkipModule {
     }
 
     private static void tryOpenPrompt(Char chr, List<Area> areas, int next) {
+        tryOpenPrompt(chr, areas, next, 0);
+    }
+
+    /** Retry for an offer that came due on a boss, waiting or reward map: every 15 s, for 10 minutes */
+    private static final int OFFER_RETRY_MS = 15_000;
+    private static final int OFFER_RETRIES = 40;
+
+    /** @return whether the character stands where the offer may open (see FieldConstants#allowsSkipOffer) */
+    static boolean isOfferField(Char chr) {
+        var field = chr.getField();
+        return field != null && chr.getInstance() == null
+                && FieldConstants.allowsSkipOffer(field.getInfo(), field.getId());
+    }
+
+    private static void tryOpenPrompt(Char chr, List<Area> areas, int next, int retries) {
         if (chr.getClient() == null || chr.getField() == null) {
             return; // logged out
         }
         Area area = areas.get(next);
-        boolean busy = chr.getInstance() != null || chr.getHP() <= 0 || chr.isTalkingToNpc() || chr.getShop() != null
+        if (!isOfferField(chr) && retries < OFFER_RETRIES) {
+            // a boss, waiting or reward map (or an instance): the offer waits until the player is somewhere calm
+            EventManager.addEvent(() -> tryOpenPrompt(chr, areas, next, retries + 1), OFFER_RETRY_MS);
+            return;
+        }
+        boolean busy = !isOfferField(chr) || chr.getInstance() != null || chr.getHP() <= 0 || chr.isTalkingToNpc() || chr.getShop() != null
                 || chr.getMiniRoom() != null || chr.isInTrunk() || chr.getSession().has(PROMPT);
         if (busy) {
             if (areas == GRANDIS_AREAS) {

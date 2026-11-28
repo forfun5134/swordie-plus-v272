@@ -5,7 +5,9 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.JobPathModule;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.skills.ExtraSkillInfo;
+import net.swordie.ms.client.character.skills.BypassCooldownCheckType;
 import net.swordie.ms.client.character.skills.Option;
+import net.swordie.ms.client.character.skills.SkillUseSource;
 import net.swordie.ms.client.character.skills.atom.secondatom.SecondAtom;
 import net.swordie.ms.client.character.skills.debuff.DebuffUtil;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
@@ -26,7 +28,7 @@ import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.JobConstants.JobEnum;
 import net.swordie.ms.constants.QuestConstants;
-import net.swordie.ms.constants.ServerFeatures;
+import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.handlers.user.AttackHandler;
 import net.swordie.ms.enums.AssistType;
@@ -44,6 +46,7 @@ import net.swordie.ms.world.field.Field;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 
@@ -101,6 +104,7 @@ public class Ren extends Job {
     public static final int ANIMA_WARRIOR = 161121009;
     public static final int ANIMA_HERO_WILL = 161121010;
     public static final int HEARTS_UNITED = 161121014;
+    public static final int UNITY = 161121015;
     public static final int SUBLIMATION = 161121041;
     public static final int PLUM_BRANCH_SNARE = 161121042;
     public static final int YEARS_UNCOUNTED = 161121043;
@@ -146,6 +150,9 @@ public class Ren extends Job {
     /** Skill.wz 400011150 skillList2: the attacks that make one strike every u hits. */
     private static final Set<Integer> HELD_STRIKE_SKILLS = Set.of(PLUM_BLOSSOM_SWORD_STORM, DANCING_ANNIHILATION,
             HEXA_PLUM_BLOSSOM_SWORD_STORM, RIOTOUS_HEART, HEARTS_UNITED, HEXA_RIOTOUS_HEART, HEXA_HEARTS_UNITED);
+    /** Skill.wz 161121015 selectSkill and the HEXA changeSkill of each: the forms Unity picks between. */
+    private static final Set<Integer> UNITY_FORMS = Set.of(RIOTOUS_HEART, HEARTS_UNITED, HEXA_RIOTOUS_HEART,
+            HEXA_HEARTS_UNITED);
     /** Spirit Strike follows only the founding Plum Blossom Sword techniques and Dancing Annihilation. */
     private static final Set<Integer> SPIRIT_STRIKE_TRIGGERS = Set.of(PLUM_BLOSSOM_SWORD_SLICE, PLUM_BLOSSOM_SWORD_STRIKE,
             PLUM_BLOSSOM_SWORD_SLASH, PLUM_BLOSSOM_SWORD_STORM, HEXA_PLUM_BLOSSOM_SWORD_STORM, DANCING_ANNIHILATION);
@@ -188,6 +195,7 @@ public class Ren extends Job {
 
     private int flurryBullets;
     private int heldStrikeHits;
+    private boolean sublimationUse;
     private ScheduledFuture riotousRecharge;
 
     public Ren(Char chr) {
@@ -237,6 +245,10 @@ public class Ren extends Job {
 
         startRiotousRecharge();
         confirmChainStep(skillId);
+        if (sublimationUse && SkillConstants.getCorrectCooltimeSkillID(skillId) == BURROWING_EARTH_EFF) {
+            sublimationUse = false;
+            spendSublimationUse();
+        }
         debuffHitMobs(attackInfo, si, slv);
         if (hasHitMobs && SPIRIT_STRIKE_TRIGGERS.contains(skillId)) {
             spiritStrike(attackInfo);
@@ -302,19 +314,56 @@ public class Ren extends Job {
      * Contributed by Arixal (from GitLab).
      *
      * Wish Unending: after each step the client refuses the next one until the server confirms this one. Blade of the
-     * Unbound Heart is the last step and has nothing after it to hold, so it isn't confirmed.
+     * Unbound Heart is the last step and has nothing after it to hold, so it isn't confirmed. Years Uncounted is cast
+     * before it attacks and GMS confirms it once, on the cast.
      */
     void confirmChainStep(int skillId) {
         switch (skillId) {
             case BURROWING_EARTH_EFF:
             case RAVENOUS_SPIRIT_EFF:
-            case YEARS_UNCOUNTED:
             case HEXA_BURROWING_EARTH:
             case HEXA_RAVENOUS_SPIRIT:
-            case HEXA_YEARS_UNCOUNTED:
                 chr.write(WvsContext.skillChainResult(skillId, true));
                 break;
         }
+    }
+
+    void confirmCastChainStep(int skillId) {
+        if (skillId == YEARS_UNCOUNTED || skillId == HEXA_YEARS_UNCOUNTED) {
+            chr.write(WvsContext.skillChainResult(skillId, true));
+        }
+    }
+
+    /** Sublimation: while it lasts, Wish Unending can be used w times during its cooldown, and those uses set none. */
+    @Override
+    public BypassCooldownCheckType canBypassCooldownCheck(int skillId, AttackInfo attackInfo, SkillUseInfo sui, SkillUseSource source) {
+        BypassCooldownCheckType type = super.canBypassCooldownCheck(skillId, attackInfo, sui, source);
+        if (skillId != BURROWING_EARTH_EFF || !source.isAttackRequest()) {
+            return type;
+        }
+        Option sublimation = chr.getTemporaryStatManager().getOptByCTSAndSkill(Sublimation, SUBLIMATION);
+        sublimationUse = type == BypassCooldownCheckType.Check && sublimation != null && sublimation.nOption > 0
+                && chr.hasSkillOnCooldown(BURROWING_EARTH_EFF);
+        return sublimationUse ? BypassCooldownCheckType.BypassCheckAndCooldown : type;
+    }
+
+    /** GMS sends the uses left with the attack's stats and takes the buff off with the last one. */
+    void spendSublimationUse() {
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        Option sublimation = tsm.getOptByCTSAndSkill(Sublimation, SUBLIMATION);
+        if (sublimation == null) {
+            return;
+        }
+        if (sublimation.nOption <= 1) {
+            tsm.removeStatsBySkill(SUBLIMATION);
+            return;
+        }
+        Option left = sublimation.deepCopy();
+        left.nOption--;
+        left.tOption = (int) Math.max(1, sublimation.getRemainingTime());
+        left.setInMillis(true);
+        left.restart();
+        tsm.putCharacterStatValue(Sublimation, left, true);
     }
 
     public static boolean isSpiritStrike(int skillId) {
@@ -626,6 +675,7 @@ public class Ren extends Job {
             spawnFallingFlower(skillId, slv);
         }
         super.handleSkill(chr, tsm, skillId, slv, inPacket, skillUseInfo);
+        confirmCastChainStep(skillId);
         SkillInfo si = SkillData.getSkillInfoById(skillId);
         if (si == null) {
             return;
@@ -732,9 +782,9 @@ public class Ren extends Job {
         tsm.sendSetStatPacket();
     }
 
-    private static final int DANCE_ICON_SEC = 5; // hardcode-ok: Bosses 20261023 17:16:37
-    private static final int DANCE_SHIELD_SEC = 6; // hardcode-ok: Bosses 20261023 17:16:37
-    private static final int DANCE_DAMAGE_REDUCE_R = 50; // hardcode-ok: Bosses 20261023 17:16:37
+    private static final int DANCE_ICON_SEC = 5; // hardcode-ok
+    private static final int DANCE_SHIELD_SEC = 6; // hardcode-ok
+    private static final int DANCE_DAMAGE_REDUCE_R = 50; // hardcode-ok
 
     /** Dancing Annihilation: the cast puts the skill on cooldown and gives the guard buffs while the key is held. */
     private void danceShield(Char chr, int skillId) {
@@ -764,6 +814,16 @@ public class Ren extends Job {
         q.setProperty("sw", sw ? 1 : 0);
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(q)));
         chr.getField().broadcastPacket(UserPacket.hoYoungShapeshiftResult(chr.getId(), sw));
+    }
+
+    /** The Riotous Heart form picked with the arrow keys after Unity, kept in quest-ex 1544 where the client reads it. */
+    public void selectUnity(int skillId) {
+        if (!UNITY_FORMS.contains(skillId) || !chr.hasSkill(UNITY)) {
+            return;
+        }
+        Quest quest = chr.getQuestManager().putExKeys(QuestConstants.SKILL_COMMAND_LOCK_QUEST_ID_2,
+                Map.of(String.valueOf(UNITY), skillId));
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
     }
 
     @Override
@@ -926,7 +986,6 @@ public class Ren extends Job {
         o.rOption = skillId;
         tsm.putCharacterStatValue(RenPlumSwordForm3Stack, o);
         tsm.sendSetStatPacket();
-        chr.write(WvsContext.stackSkillRequestResult(skillId, 1));
     }
 
     // endregion
@@ -957,10 +1016,8 @@ public class Ren extends Job {
 
     @Override
     public void handleLevelUp() {
-        // the character's world decides, read once before the level-up changes anything
-        boolean questOnly = ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.JOB_ADVANCEMENT_BY_QUEST_ONLY);
         super.handleLevelUp();
-        boolean byQuest = questOnly && !JobPathModule.isManaged(chr);
+        boolean byQuest = !JobPathModule.isManaged(chr);
         if (storyHoldsSecondJob()) {
             advanceByLevel(JobEnum.REN_1.getJobId());
         } else if (byQuest) {

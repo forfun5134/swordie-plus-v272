@@ -146,6 +146,12 @@ public class InPacket extends Packet {
         byteBuf.skipBytes(Math.max(0, Math.min(n, byteBuf.readableBytes())));
     }
 
+    /** The int at {@code offset} bytes from the read position without moving it; 0 when fewer bytes are left. */
+    public int peekInt(int offset) {
+        int at = byteBuf.readerIndex() + offset;
+        return offset >= 0 && byteBuf.writerIndex() - at >= Integer.BYTES ? byteBuf.getIntLE(at) : 0;
+    }
+
     /** The packet's last int without moving the read position; 0 when fewer than 4 bytes are left. */
     public int peekLastInt() {
         int end = byteBuf.writerIndex();

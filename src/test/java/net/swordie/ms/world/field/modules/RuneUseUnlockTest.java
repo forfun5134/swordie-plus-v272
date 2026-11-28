@@ -6,6 +6,7 @@ import net.swordie.ms.client.character.avatar.AvatarData;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.runestones.RuneStone;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.enums.RuneType;
 import net.swordie.ms.handlers.header.OutHeader;
@@ -95,9 +96,16 @@ public class RuneUseUnlockTest {
             }
         }
         assertTrue("no RUNE_STONE_SKILL_ACK", ack >= 0 && ack + 1 < sent.size());
-        // gms-1111-v272-1111-night 2234 Channel 1 23:01:53.086: SKILL_ACK 05 00000000, then STAT_CHANGED 01 00 01 ...
+        // SKILL_ACK 05 00000000, then STAT_CHANGED 01 00 01 ...
         assertBytes("6B050500000000", sent.get(ack));
         assertBytes("A40001000100000000000000000000", sent.get(ack + 1));
         assertEquals(OutHeader.STAT_CHANGED.getValue(), sent.get(ack + 1).getHeader());
+    }
+
+    @Test
+    public void theUseEndReleasesTheLockOnlyForThePotion() {
+        // after a rune: 01 00; a Rune of Might's potion: 01 01
+        assertBytes("26060100", FieldPacket.runeStoneUseEnd(false));
+        assertBytes("26060101", FieldPacket.runeStoneUseEnd(true));
     }
 }

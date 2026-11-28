@@ -70,6 +70,7 @@ public class UserStatHandler {
         int skillID = inPacket.decodeInt();
         int amount = inPacket.decodeInt();
 
+        amount = skillUpAmount(amount);
         if (amount < 1) {
             chr.dispose();
             return;
@@ -91,6 +92,10 @@ public class UserStatHandler {
                 || skillID == Lethe.MAJEURE_2) { // follows the Majeure passive, takes no SP
             chr.getOffenseManager().addOffense(String.format("Character %d tried adding an invalid skill (job %d, skill id %d)",
                     chr.getId(), rootId, skillID));
+            return;
+        }
+        if (SkillConstants.getLevelSourceSkill(skillID) != 0) { // its level is another skill's: takes no SP
+            chr.dispose();
             return;
         }
         if (JobConstants.isBeginnerJob((short) rootId)) {
@@ -196,6 +201,15 @@ public class UserStatHandler {
     }
 
 
+    /**
+     * The client sends amount 0 when levelling a skill that is one level from its max (Khali's Impulse
+     * 8 to 9: 28 61 2f 09 00 00 00 00), and 1 for the levels before it. Zero means one level; the SP and max level
+     * checks below still bound it. Negative amounts stay invalid.
+     */
+    static int skillUpAmount(int amount) {
+        return amount == 0 ? 1 : amount;
+    }
+
     /** The game data's max level: a learned skill keeps the max it had when learned, which a newer client may raise. */
     public static int spMaxLevel(Skill data, Skill learned) {
         if (data.getMaxLevel() > 0 || learned == null) {
@@ -204,8 +218,6 @@ public class UserStatHandler {
         return learned.getMaxLevel();
     }
 
-    /** Max HP or Max MP one ability point adds. */
-    public static final int HP_MP_PER_AP = 20;
 
     private static boolean isAbilityStat(Stat stat) {
         return stat == Stat.str || stat == Stat.dex || stat == Stat.inte || stat == Stat.luk || stat == Stat.mhp
@@ -255,7 +267,7 @@ public class UserStatHandler {
                 return false;
             }
 
-            int pointsPerAp = stat == Stat.mhp || stat == Stat.mmp ? HP_MP_PER_AP : 1;
+            int pointsPerAp = stat == Stat.mhp || stat == Stat.mmp ? GameConstants.HP_MP_PER_AP : 1;
             int maximum = stat == Stat.mhp || stat == Stat.mmp ? GameConstants.MAX_HP_MP : Short.MAX_VALUE;
             int roomInAp = Math.max(0, (maximum - chr.getStat(stat)) / pointsPerAp);
             if (!clampAtStatCap && points > roomInAp) {
@@ -284,7 +296,7 @@ public class UserStatHandler {
             if (points == 0) {
                 continue;
             }
-            int addedStat = (stat == Stat.mhp || stat == Stat.mmp) ? points * HP_MP_PER_AP : points;
+            int addedStat = (stat == Stat.mhp || stat == Stat.mmp) ? points * GameConstants.HP_MP_PER_AP : points;
             chr.addStat(stat, addedStat);
             // Keep the branches separate: a numeric ternary promotes the short branch to int, which makes STR/DEX/
             // INT/LUK an Integer and causes WvsContext.statChanged to reject the packet before AP is deducted.

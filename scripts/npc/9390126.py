@@ -38,7 +38,7 @@ if sm.getFieldID() == 863010700:
 
     field.drop(sm.genDropInfoFromPyTuples(drops[difficulty]), sm.newPosition(42, 74), chr.getId())
     coinQuant = coins[difficulty][0] + sm.getRandomIntBelow(coins[difficulty][1] - coins[difficulty][0]) + 1
-    sm.dropItem(4310097, coinQuant, 100, 74)
+    sm.dropItem(4310288, coinQuant, 100, 74)
 
     sm.removeNpc(9390126)
 

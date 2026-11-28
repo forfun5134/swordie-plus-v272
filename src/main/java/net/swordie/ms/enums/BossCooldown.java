@@ -16,7 +16,8 @@ public enum BossCooldown {
     HorntailEasy(Limit.DAILY, "Horntail", BossConstants.HORNTAIL_EASY),
     ScarlionTarga(Limit.DAILY, null, 9420544, 9420549), // the Furious forms are the clear (Dapsy, from the Discord)
     MagnusEasy(Limit.DAILY, "Magnus", BossConstants.EASY_MAGNUS_TEMPLATE), // for 5th job quest
-    CygnusEasy(Limit.DAILY, "Cygnus", BossConstants.CYGNUS_EASY),
+    /** No longer in the game (GMS v272 has no Easy Cygnus); kept so saved cooldowns still load. */
+    CygnusEasy(Limit.DAILY, "Cygnus"),
     VonLeonEasy(Limit.DAILY, "VonLeon", BossConstants.VON_LEON_EASY),
     ArkariumEasy(Limit.DAILY, "Arkarium", BossConstants.ARKARIUM_EASY),
     PapulatusEasy(Limit.DAILY, "Papulatus", BossConstants.PAPULATUS_EASY_P2),

@@ -6,8 +6,7 @@ import org.python.util.PythonInterpreter;
 import static org.junit.Assert.assertEquals;
 
 /**
- * Mu Lung Dojo's back door (925020000 back00, enterBackStreet) on Ren's With Open Eyes (36844): GMS 271.5
- * 2026-11-08 0800 Channel 1 08:36:54.993 USER_PORTAL_SCRIPT_REQUEST back00, 08:36:55.078 SET_FIELD 925040000.
+ * Mu Lung Dojo's back door (925020000 back00, enterBackStreet) on Ren's With Open Eyes (36844): GMS USER_PORTAL_SCRIPT_REQUEST back00, SET_FIELD 925040000.
  */
 public class DojoBackStreetScriptTest {
 

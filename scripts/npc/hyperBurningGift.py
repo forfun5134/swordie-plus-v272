@@ -24,9 +24,14 @@ elif action == "support":
         else:
             sm.sendSayOkay("Your inventory is full. Please make room in the item tabs before claiming the gift.")
 elif action == "level":
-    slot = sm.sendNext(BurningGifts.menu(chr, gift))
-    state = BurningGifts.state(chr, gift, slot)
-    if state == "needs":
+    menu = BurningGifts.menu(chr, gift)
+    state = "unreadable"
+    if menu != BurningGifts.UNREADABLE:
+        slot = sm.sendNext(menu)
+        state = BurningGifts.state(chr, gift, slot)
+    if state == "unreadable":
+        sm.sendSayOkay(BurningGifts.UNREADABLE)
+    elif state == "needs":
         sm.sendSayOkay("To claim this reward, you must complete\r\nyour #b#e5th Job Advancement#n#k quest and the #b#eA Greater Power#n#k quest.")
     elif state == "obtained":
         sm.sendSayOkay("You have already received this reward.")
@@ -35,7 +40,9 @@ elif action == "level":
             sm.sendSayOkay("Your inventory is full. Please make room in the item tabs before claiming the gift.")
 elif action == "all":
     text = BurningGifts.claimAllText(chr)
-    if text is not None and sm.sendAskYesNo(text):
+    if text == BurningGifts.UNREADABLE:
+        sm.sendSayOkay(text)
+    elif text is not None and sm.sendAskYesNo(text):
         if BurningGifts.claimAll(chr):
             sm.sendSayOkay("You have received all rewards currently available.\r\nPlease check your inventory.")
         else:

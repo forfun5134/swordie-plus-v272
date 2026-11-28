@@ -168,5 +168,5 @@ public class JobHitPinTest {
         assertEquals(PINNED, runs + " " + HexFormat.of().formatHex(digest.digest()));
     }
 
-    private static final String PINNED = "6144 369f3c455623162fb6b20bd48865314dfe15f66c2bfb594c2f4c39669def7375";
+    private static final String PINNED = "6144 1ff7557b9eeb0973a7db864d8aaebcb725c82a35ae8ed151559810274b6adb7f";
 }

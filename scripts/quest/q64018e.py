@@ -9,4 +9,4 @@ sm.setInnerOverrideSpeakerTemplateID(9400591) # Shulla
 sm.sendNext("Daughter... My daughter...")
 sm.sendSay("Thank you... Sniff...")
 sm.completeQuestNoCheck(parentID)
-sm.warp(867200403)
+# the Abrup Basin map 867200403 is not in the v272 data, so there is no map to go on to

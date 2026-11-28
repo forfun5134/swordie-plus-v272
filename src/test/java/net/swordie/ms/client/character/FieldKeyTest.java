@@ -8,7 +8,7 @@ import static org.mockito.Mockito.mock;
 
 /**
  * The SET_FIELD key the client echoes in its field requests: 1 on the login SET_FIELD, then one more on every field
- * change, as on GMS (271 Akechi Normal.txt: 2, 3, 4, 5 on the warps after login), and never 1 again until the next login.
+ * change, as on GMS (2, 3, 4, 5 on the warps after login), and never 1 again until the next login.
  */
 public class FieldKeyTest {
 

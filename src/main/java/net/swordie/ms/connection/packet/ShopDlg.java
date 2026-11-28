@@ -7,25 +7,24 @@ import net.swordie.ms.constants.CustomConstants;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.util.FileTime;
-import net.swordie.ms.util.container.Tuple;
 import net.swordie.ms.world.WorldType;
 import net.swordie.ms.world.shop.NpcShopDlg;
+import net.swordie.ms.world.shop.ShopPurchases;
 import net.swordie.ms.world.shop.result.ShopResult;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * Created on 3/28/2018.
  */
 public class ShopDlg {
 
-    /** Collector price periods as client FILETIMEs, split at the same date. */
-    private record PricePeriod(long start, long end) {}
-
-    private static final List<PricePeriod> PRICE_PERIODS = List.of(
-            new PricePeriod(94354848000000000L, 133778304000000000L),
-            new PricePeriod(133778304000000000L, 150842304000000000L));
+    /**
+     * Soul Crystal window settings GMS v272 sends in every window, stored by the 272 handler 0x140cea520 at these client
+     * addresses (no exported reader says what they mean).
+     */
+    private static final int GMS_SETTING_1494B3B74 = 14;
+    private static final boolean GMS_FLAG_1490D43BC = true;
 
     public static OutPacket openShop(Char chr, int petTemplateID, NpcShopDlg nsd) {
         OutPacket outPacket = new OutPacket(OutHeader.SHOP_OPEN);
@@ -35,7 +34,7 @@ public class ShopDlg {
         if (petTemplateID != 0) {
             outPacket.encodeInt(petTemplateID);
         }
-        nsd.visibleTo(chr).encode(outPacket, chr.getBuyBack());
+        nsd.visibleTo(chr).encode(outPacket, chr.getBuyBack(), ShopPurchases.bought(chr.getId(), nsd));
 
         return outPacket;
     }
@@ -62,35 +61,38 @@ public class ShopDlg {
             outPacket.encodeLong(0); // ??
             outPacket.encodeInt(2); // 0 = no show (buffer of 4)
             outPacket.encodeInt(0); // % increase price, 10 being 10% more $$$ (additionally increases meso price after the increase below)
-            outPacket.encodeInt(0); // % increase price; the list below already carries the sell prices
-            outPacket.encodeByte(0); // v271: new flag
-            outPacket.encodeInt(0); // v271: new int
+            outPacket.encodeInt(GMS_SETTING_1494B3B74);
+            outPacket.encodeByte(GMS_FLAG_1490D43BC);
+            outPacket.encodeInt(BossLootConstants.getPowerCrystalPricePercent(worldType(chr),
+                    ServerFeatures.forCharacter(chr)));
 
-            // v271 prices a crystal only from the listed periods, so the current one is listed and then sent again
-            // on its own
-            outPacket.encodeInt(PRICE_PERIODS.size());
-            for (PricePeriod period : PRICE_PERIODS) {
+            // the client prices a crystal only from the listed periods, so the current one is listed and then sent
+            // again on its own
+            List<BossLootConstants.ShopPeriod> periods = BossLootConstants.getPowerCrystalShopPeriods();
+            outPacket.encodeInt(periods.size());
+            for (BossLootConstants.ShopPeriod period : periods) {
                 encodePricePeriod(outPacket, chr, period);
             }
-            encodePricePeriod(outPacket, chr, PRICE_PERIODS.getLast());
+            encodePricePeriod(outPacket, chr, periods.getLast());
         }
 
         return outPacket;
     }
 
-    private static void encodePricePeriod(OutPacket outPacket, Char chr, PricePeriod period) {
+    private static void encodePricePeriod(OutPacket outPacket, Char chr, BossLootConstants.ShopPeriod period) {
         outPacket.encodeLong(period.start()); // start date to display
         outPacket.encodeLong(period.end()); // end date to display
-        List<Map.Entry<Integer, Long>> bossPowerCrystalEntries = BossLootConstants.getPowerCrystalMesos();
-        outPacket.encodeInt(bossPowerCrystalEntries.size());
-        for (Map.Entry<Integer, Long> bpcEntry : bossPowerCrystalEntries) {
-            Tuple<Integer, Integer> templateID = BossLootConstants.getPowerCrystalTemplateIdOverrideForUI(bpcEntry.getKey());
-            outPacket.encodeInt(templateID == null ? bpcEntry.getKey() : templateID.getLeft()); // mobName
-            outPacket.encodeLong(BossLootConstants.getPowerCrystalSellPrice(
-                    chr.getWorld() == null ? WorldType.Normal : chr.getWorld().getWorldType(), bpcEntry.getValue(),
-                    ServerFeatures.forCharacter(chr)));
-            outPacket.encodeInt(templateID == null ? bpcEntry.getKey() : templateID.getRight()); // mobIcon
+        List<BossLootConstants.ShopCrystal> rows = period.rows();
+        outPacket.encodeInt(rows.size());
+        for (BossLootConstants.ShopCrystal row : rows) {
+            outPacket.encodeInt(row.crystal()); // mobName
+            outPacket.encodeLong(BossLootConstants.getPowerCrystalSellPrice(row.price(), ServerFeatures.forCharacter(chr)));
+            outPacket.encodeInt(row.icon()); // mobIcon
         }
+    }
+
+    private static WorldType worldType(Char chr) {
+        return chr.getWorld() == null ? WorldType.Normal : chr.getWorld().getWorldType();
     }
 
 }

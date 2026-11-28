@@ -7,6 +7,7 @@ import net.swordie.ms.client.character.skills.SkillUseSource;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.client.jobs.adventurer.warrior.Hero;
+import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.enums.Stat;
 import net.swordie.ms.loaders.SkillData;
@@ -48,6 +49,7 @@ public class PayForSkillTest {
         chr.setSkillCoolTimes(new HashMap<>());
         chr.setQuestManager(new QuestManager(chr));
         chr.setJobHandler(new Hero(chr));
+        chr.getAvatarData().getCharacterStat().setJob(JobConstants.JobEnum.HERO.getJobId());
         Skill skill = SkillData.getSkillDeepCopyById(Hero.CRY_VALHALLA);
         skill.setCurrentLevel(1);
         chr.getSkills().add(skill);

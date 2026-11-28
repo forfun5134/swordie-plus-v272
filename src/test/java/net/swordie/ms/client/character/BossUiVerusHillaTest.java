@@ -24,8 +24,7 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * Verus Hilla from the boss window as GMS runs it: Enter on the Altar of Desire Entrance (450011990) goes to the
- * mode's waiting room, whose ptBossIn sends the party through the intro into the fight (271 Akechi Normal
- * 17:55:28-17:55:46 Normal; First Adversary Easy 21:49:09-21:49:28 Hard, on numbered copies of these maps).
+ * mode's waiting room, whose ptBossIn sends the party through the intro into the fight (Normal; Hard, on numbered copies of these maps).
  */
 public class BossUiVerusHillaTest {
 
@@ -121,7 +120,7 @@ public class BossUiVerusHillaTest {
 
     @Test
     public void theEntrancePortalOpensTheBossWindow() {
-        // 271 Akechi Normal 17:55:19.963 portal inMaze -> 17:55:19.997 BOSS_UI_OPEN boss 24
+        // portal inMaze -> BOSS_UI_OPEN boss 24
         assertEquals("[('openBossUi', " + BOSS + "), ('dispose',)]", calls("portal/" + ENTRANCE_SCRIPT, ENTRANCE, false));
     }
 

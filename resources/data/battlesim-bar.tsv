@@ -1,5 +1,5 @@
 # The Battlesim's temporary skill bar (bar 139, BattlesimSkillBar), as GMS v272 sends it entering the lobby
-# (UPDATE_TEMPORARY_SKILL_BAR, Quanah World Bosses 22:00:23.025, 3,881 bytes): its 70 skills in GMS's order. state: 0
+# (UPDATE_TEMPORARY_SKILL_BAR): its 70 skills in GMS's order. state: 0
 # hidden, 1 on the bar (the potions and four others from the start; a Program once taken). count and cooltime (ms)
 # are the record's ints at client offsets 0x4c and 0x50 (80013248's 120000 is its Skill.wz cooltimeMS), last its
 # closing flag. What count and last mean is not known; they are sent as GMS sends them.

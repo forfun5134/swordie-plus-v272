@@ -1,5 +1,5 @@
-# The Battlesim's maps (BattlesimInstanceHelper), from Map.wz (info/fieldType, the monsters each map places) and the one
-# GMS v272 run in the logs (Quanah World Bosses 22:00:23-22:04:58). kind: battle (fieldType 516: the 9602890 markers
+# The Battlesim's maps (BattlesimInstanceHelper), from Map.wz (info/fieldType, the monsters each map places) and
+# GMS v272. kind: battle (fieldType 516: the 9602890 markers
 # are spawn points, a floor's monsters come from its pool), boss (517: the map's own monster), console (the
 # Simulation Console room). pool: the monsters the run spawned in that map; maps the run did not visit take the first
 # pool (unconfirmed), as do the special maps of fieldType 525/533 (their own monsters are not used yet).

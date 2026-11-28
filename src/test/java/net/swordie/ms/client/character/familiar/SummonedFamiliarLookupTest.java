@@ -58,7 +58,7 @@ public class SummonedFamiliarLookupTest {
 
         assertNull(fcm.getSummonedFamiliarByTemplateId(SNAIL));
     }
-    /** GMS v272, Erel Light 18:54:30.278-.279: slots 1 and 2 hold familiars of one template, and each attacks as itself. */
+    /** GMS v272: slots 1 and 2 hold familiars of one template, and each attacks as itself. */
     @Test
     public void theSlotTellsTwoSummonedFamiliarsOfOneTemplateApart() {
         Char chr = WorldTestUtil.player(WorldType.Normal);

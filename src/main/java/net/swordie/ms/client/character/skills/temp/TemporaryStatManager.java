@@ -28,6 +28,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
@@ -147,6 +148,15 @@ public class TemporaryStatManager {
         return putCount;
     }
 
+    /** A skill's time in ms after this character's buff duration, as a buff put without noBuffDurationInc gets it. */
+    public int stretchedMillis(int skillId, int seconds) {
+        long ms = seconds * 1000L;
+        if (skillId < 0 || SkillConstants.isNoBuffDurationAppliedSkill(skillId)) {
+            return (int) ms;
+        }
+        return (int) (getChr().getTotalStat(BaseStat.buffTimeR) * ms / 100);
+    }
+
     public void putCharacterStatValue(CharacterTemporaryStat cts, Option option, boolean noBuffDurationInc) { // reapply is used when the buff's Options have to be changed whilst the duration stays the same (e.g. Infinity)
         putCount++;
         cts = boosterStatFor(cts, option);
@@ -194,7 +204,8 @@ public class TemporaryStatManager {
                 if (hasStat(cts)) {
                     optList = getCurrentStats().get(cts);
                 } else {
-                    optList = new ArrayList<>();
+                    // readers walk an Indie stat's options without the lock: changes copy the list
+                    optList = new CopyOnWriteArrayList<>();
                 }
                 if (optList.contains(option)) {
                     // remove old option of the same skill (an equal option without a skill isn't found by skill)
@@ -1578,6 +1589,20 @@ public class TemporaryStatManager {
         return silentSet;
     }
 
+    /** The delay (ms) the next TEMPORARY_STAT_SET carries: the client holds the buff back while the cast plays. */
+    private short nextSetDelay;
+
+    public void setNextSetDelay(int millis) {
+        nextSetDelay = (short) millis;
+    }
+
+    /** The delay for the set being written; it applies to that one packet only. */
+    public short takeSetDelay() {
+        short delay = nextSetDelay;
+        nextSetDelay = 0;
+        return delay;
+    }
+
     public void sendSetStatPacket() {
         synchronized (statLock) {
             if (newStats.size() != 0) {
@@ -1595,6 +1620,7 @@ public class TemporaryStatManager {
                         getChr().write(WvsContext.statChangePoint(getChr(), getChr().nextStatChangePoint()));
                     }
                 } else {
+                    nextSetDelay = 0;
                     clearNewStats();
                 }
             }
@@ -2058,7 +2084,7 @@ public class TemporaryStatManager {
                 } else {
                     var opt = entry.getValue().get(0);
                     var endTime = opt.tStartLong + opt.tOption;
-                    if (opt.tOption > 0 && FileTime.isExpired(endTime)) {
+                    if (opt.tOption > 0 && FileTime.isExpired(endTime) && !isOwnClock(cts)) {
                         toRemove.add(cts);
                     }
                 }
@@ -2077,6 +2103,11 @@ public class TemporaryStatManager {
     private static final long MISMATCH_LOG_INTERVAL = 60_000;
     private final Map<Integer, Long> orphanSince = new ConcurrentHashMap<>();
     private final Map<Integer, Long> mismatchLogged = new ConcurrentHashMap<>();
+
+    /** A stat whose time its own code keeps (the Continuous Ring's preparation pauses in boss fights): never run out here. */
+    private static boolean isOwnClock(CharacterTemporaryStat cts) {
+        return cts == CommonItemSkillContinuous;
+    }
 
     /**
      * The client reports local stats whose time ran out (v271 In 413, client stat indices). Our own expiry goes first;
@@ -2106,7 +2137,7 @@ public class TemporaryStatManager {
             orphanSince.remove(i);
             for (CharacterTemporaryStat cts : held) {
                 for (Option o : new ArrayList<>(getOptions(cts))) {
-                    if (o.tOption < 0 || cts.isIndie() && heldSkills().contains(o.rOption)) {
+                    if (o.tOption < 0 || isOwnClock(cts) || cts.isIndie() && heldSkills().contains(o.rOption)) {
                         continue;
                     }
                     long left = o.getRemainingTime();

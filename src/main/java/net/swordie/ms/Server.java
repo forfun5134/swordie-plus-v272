@@ -1,8 +1,10 @@
 package net.swordie.ms;
 
+import net.swordie.ms.client.character.SolHecateSkins;
 import net.swordie.ms.client.character.items.SetBoxes;
 import net.swordie.ms.client.character.achievement.MapleAchievements;
 import net.swordie.ms.client.AuthInfo;
+import net.swordie.ms.client.friend.FriendshipRingService;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.MaxSlotsModule;
@@ -26,9 +28,11 @@ import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.constants.ServerRates;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.enums.WorldId;
+import net.swordie.ms.handlers.PatternHotfixHandler;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.Familiar;
 import net.swordie.ms.loaders.*;
+import net.swordie.ms.loaders.SymbolTargetData;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.util.ErrorLogger;
 import net.swordie.ms.util.FileTime;
@@ -60,6 +64,8 @@ import java.lang.reflect.Method;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import net.swordie.ms.connection.netty.SendTrail;
+import net.swordie.ms.connection.netty.SendTrails;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
@@ -80,7 +86,11 @@ public class Server extends Properties {
 	private static final String NO_EVENT_MESSAGE = null;
 
 	public static final boolean SHOW_EXCEPTIONS = true;
-	public static boolean DEBUG = true;
+	/**
+	 * Logs every packet in and out in hex (log.packets in server.properties, off by default: formatting a dump of each
+	 * packet slows logins and busy maps). A GM turns it on or off without a restart with !packetlog.
+	 */
+	public static volatile boolean DEBUG = ServerSettings.getBoolean("log.packets", false);
 	public static boolean DEBUG_MOVEMENT = false;
 	public static boolean DEBUG_PACKET_TIMES = true;
 	public static boolean OPCODE_ENCRYPTION = false; // v265: the reference server never sends the key; turn on only after testing with the client
@@ -92,6 +102,7 @@ public class Server extends Properties {
 
 	private List<World> worldList = new ArrayList<>();
 	private static Map<String, AuthInfo> authTokens = new ConcurrentHashMap<>();
+	private final SendTrails sendTrails = new SendTrails();
 	private Map<Integer, User> users = new ConcurrentHashMap<>(); // also read by the web API's threads
 	private CashShop cashShop;
 	private Set<ScheduledFuture> shutdownFutures = new HashSet<>();
@@ -111,6 +122,10 @@ public class Server extends Properties {
 	private DailiesManager dailiesManager = new DailiesManager();
 	private volatile WorldRegistryService worldRegistry;
 
+
+	public SendTrail getSendTrail(int userId) {
+		return sendTrails.get(userId, System.currentTimeMillis());
+	}
 
 	public static Server getInstance() {
 		return server;
@@ -351,6 +366,7 @@ public class Server extends Properties {
         EventListData.load();
 		FieldData.loadWorldMap();
 		ChannelHandler.initHandlers(false);
+		FriendshipRingService.initialize();
 
 
 		MapleCrypto.initialize(ServerConstants.VERSION);
@@ -368,6 +384,15 @@ public class Server extends Properties {
         long start = System.currentTimeMillis();
         VCoreData.loadVCoreData();
         log.info("Loaded VCore data in " + (System.currentTimeMillis() - start) + "ms");
+
+        // read on first use otherwise, inside the first login (about 1.8 s) or the first fight (about 2 s)
+        long startLazy = System.currentTimeMillis();
+        HexaCoreData.preload();
+        ArtifactData.preload();
+        ErdaLinkData.preload();
+        RidingSkillData.preload();
+        PatternHotfixHandler.preload();
+        log.info("Preloaded HEXA, artifact, Erda Link, riding and boss pattern data in " + (System.currentTimeMillis() - startLazy) + "ms");
 
         long startCashShop = System.currentTimeMillis();
 		initCashShop();
@@ -417,8 +442,8 @@ public class Server extends Properties {
 			ScriptManagerImpl.warmUp();
 			net.swordie.ms.client.character.skills.info.SkillInfo.warmUp();
 			SetBoxes.warmUp();
-			net.swordie.ms.loaders.SymbolTargetData.warmUp();
-			net.swordie.ms.client.character.SolHecateSkins.warmUp();
+			SymbolTargetData.warmUp();
+			SolHecateSkins.warmUp();
 		}, "script-warm-up").start();
 
 		if (!TEST_READ_MOSTLY) {
@@ -727,7 +752,7 @@ public class Server extends Properties {
 	 *     <li>setItemInfos 2: all stat and boss damage set effects added up correctly; 3: every id of a multi-id part (ItemID/n/1..k)</li>
 	 *     <li>ItemData 4: equip IUCMax (golden hammer limit) and accountSharable</li>
 	 *     <li>ItemData 5: one-of-a-kind (only) and expireOnLogout of non-equip items; 6: equip reqSpecJob/reqJob2</li>
-	 *     <li>MobData 2: the map each ban (banish) destination is for; 3: info/ex; 4: HitParts; 5: info/ignoreMovable; 6: info/damagedByMob; 7: info/quanahExp</li>
+	 *     <li>MobData 2: the map each ban (banish) destination is for; 3: info/ex; 4: HitParts; 5: info/ignoreMovable; 6: info/damagedByMob; 7: info/quanahExp; 8: frame box (stand/0 lt/rb)</li>
 	 *     <li>FieldData 2: linked maps (info/link), reactor names/respawn times, needSkillForFly, limitedName;
 	 *     3: Gollux heart exit portal script; 4: barrierAut (Authentic Force)</li>
 	 *     <li>ReactorData 2: reactor info read for every reactor</li>
@@ -737,13 +762,13 @@ public class Server extends Properties {
 	 */
 	private static final Map<String, Integer> DAT_PART_VERSIONS = Map.ofEntries(
 			Map.entry("SkillData", 14), // 3: every affectedOtherSkill of a mob skill; 4: SkillStat basicStatUp, w3, w4; 5: info/mes; 6: keyFlags; 7: summon buff icon flag; 8: every delay of an extraSkillInfo node; 9: canNotStealableSkill; 10: mob skill consumeItemCoolTime; 11: SkillStat s3, dummyStr-dummyStr6; 12: skillList, skillList2, ... of each skill; 14: unleashCooltime
-			Map.entry("ItemData", 24), // 8: v265 chair types; 9: ridingSkillID, damageSkinID, slotExpand, incHonorExp, meso, maplepoint; 10: rate coupons, cash pet food pets; 11: equip exceptUpgrade; 12: addTime, maxDays, protectTime, stateChangeItem, limitMin, spec cures; 13: info/exp, consumeItem (raise items); 14: equip Etuc; 15: Bypass Key minusLevel, selectedSlot; 16: pet lifeWaterType; 17: equip incMHPr, incMMPr (an item's own Max HP/MP %); 18: info/condition minGrade, maxGrade (Circulators); 19: info/nickSkill (the skill a title carries); 20: pet consumeHP; 21: equip tucIgnoreForPotential, timeLimited, tutorial; 22: info/successRates (scrolls); 23: equip undecomposable; 24: the game data's slotMax (23 kept the 32,767 Spell Trace cap)
+			Map.entry("ItemData", 26), // 8: v265 chair types; 9: ridingSkillID, damageSkinID, slotExpand, incHonorExp, meso, maplepoint; 10: rate coupons, cash pet food pets; 11: equip exceptUpgrade; 12: addTime, maxDays, protectTime, stateChangeItem, limitMin, spec cures; 13: info/exp, consumeItem (raise items); 14: equip Etuc; 15: Bypass Key minusLevel, selectedSlot; 16: pet lifeWaterType; 17: equip incMHPr, incMMPr (an item's own Max HP/MP %); 18: info/condition minGrade, maxGrade (Circulators); 19: info/nickSkill (the skill a title carries); 20: pet consumeHP; 21: equip tucIgnoreForPotential, timeLimited, tutorial; 22: info/successRates (scrolls); 23: equip undecomposable; 24: the game data's slotMax (23 kept the 32,767 Spell Trace cap); 25: a bag's spec/type as its bag type; 26: equip unchangeable
 			Map.entry("VCoreData", 2),
 			Map.entry("setItemInfos", 3),
 			Map.entry("FieldData", 4),
 			Map.entry("ReactorData", 2),
 			Map.entry("StringData", 2),
-			Map.entry("MobData", 7), // 3: info/ex; 4: HitParts; 5: info/ignoreMovable; 6: info/damagedByMob; 7: info/quanahExp
+			Map.entry("MobData", 8), // 3: info/ex; 4: HitParts; 5: info/ignoreMovable; 6: info/damagedByMob; 7: info/quanahExp; 8: frame box
 			Map.entry("NpcData", 3), // 2: trunkGet/trunkPut -1 when absent (v265 keepers have 0); 3: info/forceMove
 			Map.entry("mobCollectionRegions", 2), // 2: sessions, groups and mobs from Etc.wz/mobCollection.img (v1 had regions only)
 			Map.entry("commodityItems", 3),

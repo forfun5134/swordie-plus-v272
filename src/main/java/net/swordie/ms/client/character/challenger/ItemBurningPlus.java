@@ -1,8 +1,12 @@
 package net.swordie.ms.client.character.challenger;
 
+import java.util.LinkedHashMap;
 import net.swordie.ms.client.character.AccountLedger;
 import net.swordie.ms.client.character.BossFirstClearModule;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.CharacterMutation;
+import net.swordie.ms.client.character.EconomicTransaction;
+import net.swordie.ms.client.character.HeroicItemReward;
 import net.swordie.ms.client.character.SwordieCoinRewards;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.GiftBoxes;
@@ -16,6 +20,7 @@ import net.swordie.ms.connection.packet.UserPacket;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.field.FieldPacket;
+import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.enums.BossCooldown;
@@ -23,17 +28,31 @@ import net.swordie.ms.enums.FlameStat;
 import net.swordie.ms.enums.InvType;
 import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.loaders.DataTable;
+import net.swordie.ms.loaders.EtcData;
 import net.swordie.ms.loaders.ItemData;
+import net.swordie.ms.loaders.containerclasses.SetItemInfo;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.FileTime;
 import net.swordie.ms.util.ResetClock;
 import net.swordie.ms.util.container.Tuple;
 import net.swordie.ms.world.eventlist.EventList;
+import net.swordie.ms.world.events.BurningEventRun;
+import net.swordie.ms.world.events.BurningEventService;
+import net.swordie.ms.world.events.BurningEventStore;
+import net.swordie.ms.world.events.EventSettings;
+import net.swordie.ms.world.events.RunOverrideStore;
+import net.swordie.ms.world.events.Track;
+import net.swordie.orm.connection.HikariCPDataSource;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -43,17 +62,24 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Supplier;
 
 /**
  * Item Burning Plus (Event List, Challenger World group; window UIMake 1798), as GMS v272 runs it: the Challenger
  * gear issued once per account (resources/data/item-burning-plus-gear-272.tsv), the gear each stage would give shown
- * in the window, and a stage's clear levelling the gear up (resources/data/item-burning-plus-steps-272.tsv).
+ * in the window, and a stage's clear levelling the gear up (resources/data/item-burning-plus-steps-272.tsv). Where a
+ * burning-event run holds Item Burning Plus in the world, its 11 stages are this event on the run's dates and world
+ * scope, and its 8 stages the run's own event instead ({@link Governing}).
  */
 public final class ItemBurningPlus {
 
     private static final Logger log = LogManager.getLogger();
     public static final int WINDOW = 1798;
+    /** the key window 1798's manager registers with the client's UI-event router; window 1740's is 0 */
+    public static final int LISTENER = 1;
     public static final short RUN_SCRIPT_MISSION_GEAR = 120;
     static final int MAIN_RECORD = 102992;
     static final int COIN_RECORD = 102993;
@@ -87,7 +113,7 @@ public final class ItemBurningPlus {
     static final int ISSUED = -1;
     private static final int HAT = 1;
     private static final int WEAPON = 8;
-    /** The order GMS adds the pieces in (gms-1115-v272-bowmaster 15:08:27.016: bow, hat, shoes, cape, gloves, top, pants, shoulder). */
+    /** The order GMS adds the pieces in (bow, hat, shoes, cape, gloves, top, pants, shoulder). */
     private static final int[] ISSUE_ORDER = {WEAPON, HAT, 4, 5, 6, 2, 3, 7};
     /** Etc.wz GL_ItemBurningChallenge.img itemBurningChallenge: one p<n> / s<n> key pair per piece, and its season. */
     private static final int CHALLENGE_PIECES = 8;
@@ -104,6 +130,7 @@ public final class ItemBurningPlus {
     private static final String KEY_STAGE_KEY = "key";
     private static final String DONE = "1";
     private static final String MISSION_KEY = "mission";
+    private static final String SETS_PREFIX = "sets:";
     private static final String COOLDOWN_KEY = "_cooldownCap";
     private static final int TIER_OPTIONS = 10000;
     private static final int ATTACK_PERCENT = 51;
@@ -115,6 +142,9 @@ public final class ItemBurningPlus {
     private static final DateTimeFormatter RESET_DATE = DateTimeFormatter.ofPattern("yy/MM/dd");
     private static final DateTimeFormatter EVENT_DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
     private static AccountLedger ledger = AccountLedger.DATABASE;
+    /** a run start's transaction scope: one per account, so its characters start one at a time */
+    private static final String RUN_SCOPE = "burning-event:item-burning-plus:";
+    private static final EconomicTransaction transactions = new EconomicTransaction(HikariCPDataSource::getConnection);
 
     record Step(int step, int level, int levelQuest, int bossQuest, int crest, int crestQuest, String boss,
                 String clear) {
@@ -194,15 +224,35 @@ public final class ItemBurningPlus {
     }
 
     /**
+     * A burning-event run that holds Item Burning Plus in a world, with its settings: it decides the event there
+     * while its claims are open. Its 11 stages are this event, on the run's dates and in the run's world scope; under
+     * its 8 stages the world plays the run's own 8-stage event instead.
+     */
+    record Governing(BurningEventRun run, BurningEventData view) {
+        boolean elevenStages() {
+            return EventSettings.stageProfile(view) == EventSettings.StageProfile.ELEVEN;
+        }
+    }
+
+    /** @return the run that holds the character's world's Item Burning Plus now, or none (the Event List's dates) */
+    static Optional<Governing> governing(Char chr, Instant at) {
+        if (chr == null || chr.getAccount() == null) {
+            return Optional.empty();
+        }
+        BurningEventService service = BurningEventService.get();
+        return service.itemRunIn(chr.getAccount().getWorldId(), at).map(r -> new Governing(r, service.profile(r)));
+    }
+
+    /**
      * GMS v272's requirements: the event period, a Challenger World character not designated for the Quanah World
-     * Leap, the account's first go, Lv. 200+ and A Greater Power done; null when the character can start.
+     * Leap, the account's first go, Lv. 200+ and A Greater Power done; null when the character can start. Where a run
+     * holds the event, the period is the run's and the worlds are its world scope.
      */
     public static Refusal refusal(Char chr) {
-        if (!inPeriod(clientNow())) {
-            return Refusal.PERIOD;
-        }
-        if (!ChallengerWorld.isChallenger(chr)) {
-            return Refusal.WORLD;
+        Optional<Governing> run = governing(chr, serverNow());
+        Refusal where = run.isPresent() ? runRefusal(chr, run.get(), serverNow()) : eventListRefusal(chr);
+        if (where != null) {
+            return where;
         }
         if (ChallengerGear.isLeapCharacter(chr)) {
             return Refusal.LEAP;
@@ -218,6 +268,32 @@ public final class ItemBurningPlus {
             return Refusal.QUEST;
         }
         return null;
+    }
+
+    /** @return whether the character's world holds the 11 stages: the run's world scope, else Challenger World */
+    private static boolean heldIn(Char chr) {
+        Optional<Governing> run = governing(chr, serverNow());
+        if (run.isPresent() && run.get().elevenStages()) {
+            return EventSettings.worldScope(run.get().view()) == EventSettings.WorldScope.ANY
+                    || ChallengerWorld.isChallenger(chr);
+        }
+        return ChallengerWorld.isChallenger(chr);
+    }
+
+    private static Refusal eventListRefusal(Char chr) {
+        if (!inPeriod(clientNow())) {
+            return Refusal.PERIOD;
+        }
+        return ChallengerWorld.isChallenger(chr) ? null : Refusal.WORLD;
+    }
+
+    /** PERIOD: the run plays its 8 stages there, or its progression is closed; WORLD: outside its world scope. */
+    private static Refusal runRefusal(Char chr, Governing run, Instant at) {
+        if (!run.elevenStages() || !run.run().phase(at).progressionOpen()) {
+            return Refusal.PERIOD;
+        }
+        boolean challengerOnly = EventSettings.worldScope(run.view()) == EventSettings.WorldScope.CHALLENGER;
+        return challengerOnly && !ChallengerWorld.isChallenger(chr) ? Refusal.WORLD : null;
     }
 
     public static boolean canStart(Char chr) {
@@ -354,9 +430,17 @@ public final class ItemBurningPlus {
         return FileTime.fromClientDate(LocalDateTime.parse(entry.end(), EVENT_DATE));
     }
 
+    /** The gear's end: the run's equipment expiry where a run holds the event, else the Event List entry's end. */
+    static FileTime expiry(Char chr) {
+        Optional<Governing> run = governing(chr, serverNow());
+        return run.map(r -> FileTime.fromEpochMillis(r.run().config().equipmentExpiry().toEpochMilli()))
+                .orElseGet(ItemBurningPlus::expiry);
+    }
+
     /**
      * Issues the gear as GMS does: record 102992 weapon, the window's gear of every stage, record 68980, 102992 start
-     * and step, the pieces, the mission records and the weekly hunting mission, then the gain effect.
+     * and step, the pieces, the mission records and the weekly hunting mission, then the gain effect. Where a run
+     * holds the event the account's start and the pieces are committed together first ({@link #startInRun}).
      *
      * @return null when it started, else why not (nothing given then)
      */
@@ -368,6 +452,10 @@ public final class ItemBurningPlus {
         List<Equip> pieces = issuedPieces(chr);
         if (pieces == null) {
             return Refusal.NOT_ISSUED;
+        }
+        Optional<Governing> run = governing(chr, serverNow());
+        if (run.isPresent()) {
+            return startInRun(chr, run.get().run(), pieces);
         }
         List<Item> issued = new ArrayList<>();
         for (int piece : ISSUE_ORDER) {
@@ -381,14 +469,20 @@ public final class ItemBurningPlus {
         if (refusal != null) {
             return refusal;
         }
-        sendMissionGear(chr, pieces, false);
-        chr.write(WvsContext.inventoryOperation(false, false, new ArrayList<>()));
+        beforeGear(chr, pieces);
         if (!InventoryModule.addItems(chr, issued, true)) {
             log.error("Item Burning Plus gear of character {} did not fit after the check", chr.getId());
             releaseStart(chr);
             return Refusal.NOT_ISSUED;
         }
+        afterGear(chr, issued);
+        return null;
+    }
+
+    /** What a start shows before the pieces: the weapon and stage records, the window's gear of every stage. */
+    private static void beforeGear(Char chr, List<Equip> pieces) {
         setKey(chr, MAIN_RECORD, KEY_WEAPON, String.valueOf(pieces.get(WEAPON - 1).getItemId()));
+        sendMissionGear(chr, pieces, false);
         ScriptManagerImpl sm = chr.getScriptManager();
         for (String prefix : List.of("p", "s")) {
             for (int i = 0; i < CHALLENGE_PIECES; i++) {
@@ -400,6 +494,15 @@ public final class ItemBurningPlus {
         sm.setQRValue(CHALLENGE_RECORD, "z", "0");
         setKey(chr, MAIN_RECORD, KEY_START, DONE);
         setKey(chr, MAIN_RECORD, KEY_STEP, "0");
+        chr.write(WvsContext.inventoryOperation(false, false, new ArrayList<>()));
+    }
+
+    /**
+     * What a start shows after the pieces: the mission records, the weekly crest hunt (its kills, passes and boss
+     * crests from this week) and the gain effect.
+     */
+    private static void afterGear(Char chr, List<Item> issued) {
+        ScriptManagerImpl sm = chr.getScriptManager();
         QuestManager qm = chr.getQuestManager();
         qm.startRecordQuest(MAIN_RECORD, "", true);
         qm.startRecordQuest(COIN_RECORD, "", true);
@@ -414,9 +517,255 @@ public final class ItemBurningPlus {
         setKey(chr, COIN_RECORD, KEY_HUNT_PAID, "0");
         setKey(chr, COIN_RECORD, KEY_BOSS, "0");
         setKey(chr, COIN_RECORD, KEY_BOSS_DATE, weekKey());
-        List<Tuple<Integer, Integer>> shown = issued.stream().map(i -> new Tuple<>(i.getItemId(), 1)).toList();
-        ScriptManagerImpl.writeStepEffect(chr, UserPacket.effect(Effect.gainQuestItem(new ArrayList<>(shown))));
-        return null;
+        if (!issued.isEmpty()) {
+            List<Tuple<Integer, Integer>> shown = issued.stream().map(i -> new Tuple<>(i.getItemId(), 1)).toList();
+            ScriptManagerImpl.writeStepEffect(chr, UserPacket.effect(Effect.gainQuestItem(new ArrayList<>(shown))));
+        }
+    }
+
+    /**
+     * @return every item an 11-stage start can issue: each piece row's ids and the Challenger weapon sets' weapons,
+     * for a run's longer equipment expiry to find
+     */
+    public static Set<Integer> gearTemplates() {
+        Set<Integer> res = new TreeSet<>();
+        for (ChallengerGear.Row row : ChallengerGear.rows()) {
+            if (row.row() > WEAPON) {
+                continue;
+            }
+            String items = row.items();
+            if (items.startsWith(SETS_PREFIX)) {
+                for (String set : items.substring(SETS_PREFIX.length()).split(",")) {
+                    SetItemInfo info = EtcData.getSetItemInfoById(Integer.parseInt(set.trim()));
+                    if (info != null) {
+                        info.getItemIds().stream().filter(ItemConstants::isWeapon).forEach(res::add);
+                    }
+                }
+            } else if (!items.contains(":")) {
+                for (String id : items.split(",")) {
+                    res.add(Integer.parseInt(id.trim()));
+                }
+            }
+        }
+        return res;
+    }
+
+    /** Test hooks of a start under a run. */
+    interface Faults {
+        void at(String point);
+    }
+
+    /** after the commit, before anything reaches the character */
+    static final String FAULT_GIVE = "give";
+    private static volatile Faults faults = point -> {
+    };
+
+    static Faults useFaults(Faults next) {
+        Faults old = faults;
+        faults = next;
+        return old;
+    }
+
+    /**
+     * At login, before the character counts as online: a run start whose gear and ledger row are committed but whose
+     * records no save stored (a give that failed after the commit, a stop before the save) gets its records again,
+     * without the pieces, which the database already holds. The next save stores them.
+     *
+     * @return how many run starts had their records given again
+     */
+    public static int restoreAtLogin(Char chr) {
+        if (chr == null || chr.getQuestManager() == null || DONE.equals(key(chr, MAIN_RECORD, KEY_START))) {
+            return 0;
+        }
+        List<Long> runs;
+        try (Connection con = HikariCPDataSource.getConnection()) {
+            runs = BurningEventStore.elevenStageStarts(con, chr.getId());
+            con.rollback();
+        } catch (SQLException e) {
+            log.error("Item Burning Plus run starts of character {} could not be read", chr.getId(), e);
+            return 0;
+        }
+        if (runs.isEmpty()) {
+            return 0;
+        }
+        List<Equip> pieces = issuedPieces(chr);
+        if (pieces == null) {
+            return 0;
+        }
+        CharacterMutation.LOCK.lock();
+        try {
+            if (DONE.equals(key(chr, MAIN_RECORD, KEY_START))) {
+                return 0;
+            }
+            beforeGear(chr, pieces);
+            afterGear(chr, List.of());
+            log.info("Item Burning Plus records of character {} given again for its start in run {}", chr.getId(),
+                    runs.get(0));
+            return 1;
+        } catch (RuntimeException e) {
+            log.error("Item Burning Plus records of character {} could not be given again; it tries at its next "
+                    + "login", chr.getId(), e);
+            quarantine(chr);
+            return 0;
+        } finally {
+            CharacterMutation.LOCK.unlock();
+        }
+    }
+
+    /** A refusal inside the start's transaction: nothing is written. */
+    private static final class Refused extends RuntimeException {
+        private final Refusal refusal;
+
+        Refused(Refusal refusal, String reason) {
+            super(reason, null, false, false);
+            this.refusal = refusal;
+        }
+    }
+
+    /**
+     * A start under a run, as every run claim: the character's mutation lock, the run's rules decided again on its
+     * locked row, room for every piece, the account's start (its {@code coin_rewards} row, the one v272 keeps) and the
+     * pieces written and committed together, then the pieces and records given. A start the account already has (by
+     * v272's own Item Burning Plus or another run) counts as taken. When the commit's outcome is unknown or the gear
+     * can't reach the character after it, the character is quarantined and disconnected: the stored gear is the truth.
+     */
+    static Refusal startInRun(Char chr, BurningEventRun run, List<Equip> pieces) {
+        CharacterMutation.LOCK.lock();
+        try {
+            if (CharacterMutation.isQuarantined(chr)) {
+                return Refusal.NOT_ISSUED;
+            }
+            List<HeroicItemReward.Grant> grants = new ArrayList<>();
+            long expires = run.config().equipmentExpiry().toEpochMilli();
+            for (int piece : ISSUE_ORDER) {
+                grants.add(new HeroicItemReward.Grant(pieces.get(piece - 1).getItemId(), 1, 0, expires,
+                        item -> apply((Equip) item, chr.getJob(), ISSUED, piece, false)));
+            }
+            List<HeroicItemReward> plans;
+            try {
+                plans = HeroicItemReward.prepareGrants(chr, grants, CharacterMutation.guards(chr));
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                log.error("Item Burning Plus gear of character {} can't be made", chr.getId(), e);
+                return Refusal.NOT_ISSUED;
+            }
+            if (plans == null) {
+                return Refusal.NO_ROOM;
+            }
+            return commitAndGive(chr, run, pieces, plans);
+        } finally {
+            CharacterMutation.LOCK.unlock();
+        }
+    }
+
+    private static Refusal commitAndGive(Char chr, BurningEventRun run, List<Equip> pieces,
+                                         List<HeroicItemReward> plans) {
+        int accId = accountId(chr);
+        int worldId = chr.getAccount().getWorldId();
+        Instant at = serverNow();
+        EconomicTransaction.Outcome outcome;
+        try {
+            outcome = transactions.execute(RUN_SCOPE + accId, LEDGER_KIND + ":" + run.id() + ":" + chr.getId(),
+                    con -> {
+                        BurningEventRun locked = BurningEventStore.lock(con, run.id());
+                        if (locked == null || !locked.offers(Track.ITEM_BURNING_PLUS) || !locked.includes(worldId)
+                                || !locked.phase(at).progressionOpen()) {
+                            throw new Refused(Refusal.PERIOD, "the run no longer holds it in world " + worldId);
+                        }
+                        checkStages(con, locked, worldId);
+                        account(con, accId, worldId);
+                        if (SwordieCoinRewards.held(con, accId, LEDGER_KIND, LEDGER_KEY, SwordieCoinRewards.EVER)) {
+                            throw new Refused(Refusal.ACCOUNT, "the account has started already");
+                        }
+                        SwordieCoinRewards.insert(con, accId, LEDGER_KIND, LEDGER_KEY, SwordieCoinRewards.EVER, 1);
+                        BurningEventStore.insertElevenStageStart(con, run.id(), chr.getUserId(), accId, chr.getId(),
+                                worldId, at, LEDGER_KIND + ":" + run.id() + ":" + chr.getId());
+                        for (HeroicItemReward plan : plans) {
+                            plan.write(con);
+                        }
+                    });
+        } catch (Refused r) {
+            log.info("Item Burning Plus gear of character {} not given in run {}: {}", chr.getId(), run.id(),
+                    r.getMessage());
+            if (r.refusal == Refusal.ACCOUNT) {
+                chr.setItemBurningPlusStarted(true);
+            }
+            return r.refusal;
+        } catch (RuntimeException e) {
+            log.error("Item Burning Plus start of character {} in run {} failed", chr.getId(), run.id(), e);
+            return Refusal.NOT_ISSUED;
+        }
+        return switch (outcome) {
+            case COMMITTED -> {
+                chr.setItemBurningPlusStarted(true);
+                yield give(chr, run, pieces, plans);
+            }
+            case ALREADY_COMMITTED -> {
+                chr.setItemBurningPlusStarted(true);
+                yield Refusal.ACCOUNT;
+            }
+            case ROLLED_BACK -> Refusal.NOT_ISSUED;
+            case UNKNOWN -> {
+                log.error("Item Burning Plus start of character {} in run {} has an unknown outcome; it reloads at "
+                        + "its next login", chr.getId(), run.id());
+                quarantine(chr);
+                yield Refusal.NOT_ISSUED;
+            }
+        };
+    }
+
+    /** The locked run's own settings, read on the start's transaction: its 11 stages, and the world in its scope. */
+    private static void checkStages(Connection con, BurningEventRun locked, int worldId) throws SQLException {
+        BurningEventService service = BurningEventService.get();
+        List<RunOverrideStore.Stored> rows = RunOverrideStore.read(con, locked.id());
+        if (!locked.config().profileId().equals(service.profile().id()) || BurningEventService.itemStages(
+                service.profile(), rows).orElse(null) != EventSettings.StageProfile.ELEVEN) {
+            throw new Refused(Refusal.PERIOD, "the run no longer plays the 11 stages");
+        }
+        if (BurningEventService.itemScope(service.profile(), rows) == EventSettings.WorldScope.CHALLENGER
+                && !ChallengerWorld.isChallengerWorld(worldId)) {
+            throw new Refused(Refusal.WORLD, "world " + worldId + " is outside the run's world scope");
+        }
+    }
+
+    private static Refusal give(Char chr, BurningEventRun run, List<Equip> pieces, List<HeroicItemReward> plans) {
+        try {
+            faults.at(FAULT_GIVE);
+            beforeGear(chr, pieces);
+            List<Item> issued = new ArrayList<>();
+            for (HeroicItemReward plan : plans) {
+                plan.publish();
+                issued.addAll(plan.added());
+            }
+            afterGear(chr, issued);
+            log.info("Item Burning Plus gear given to character {} of account {} in run {}", chr.getId(),
+                    accountId(chr), run.id());
+            return null;
+        } catch (RuntimeException e) {
+            log.error("Item Burning Plus gear of character {} is committed in run {} but could not reach it; it "
+                    + "reloads at its next login", chr.getId(), run.id(), e);
+            quarantine(chr);
+            return Refusal.NOT_ISSUED;
+        }
+    }
+
+    private static void account(Connection con, int accId, int worldId) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("SELECT id FROM accounts WHERE id = ? AND worldid = ? "
+                + "FOR UPDATE")) {
+            ps.setInt(1, accId);
+            ps.setInt(2, worldId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    throw new Refused(Refusal.NOT_ISSUED, "account " + accId + " isn't stored in world " + worldId);
+                }
+            }
+        }
+    }
+
+    private static void quarantine(Char chr) {
+        CharacterMutation.quarantine(chr);
+        if (chr.getClient() != null) {
+            chr.getClient().close();
+        }
     }
 
     /** The account's start is saved before anything is given: null when saved, else why nothing was saved. */
@@ -449,7 +798,7 @@ public final class ItemBurningPlus {
     /** The eight pieces as issued, in challenger-gear.tsv row order; null when one is missing from the item data. */
     static List<Equip> issuedPieces(Char chr) {
         List<Equip> pieces = new ArrayList<>();
-        FileTime until = expiry();
+        FileTime until = expiry(chr);
         for (int piece = HAT; piece <= WEAPON; piece++) {
             int itemId = itemOf(chr, piece);
             Item item = itemId == 0 ? null : ItemData.getItemDeepCopy(itemId);
@@ -555,6 +904,11 @@ public final class ItemBurningPlus {
         }
     }
 
+    /** the server's instant on the clock the event's dates are read with */
+    private static Instant serverNow() {
+        return Instant.ofEpochMilli(ResetClock.millis());
+    }
+
     private static LocalDateTime clientNow() {
         return LocalDateTime.ofInstant(Instant.ofEpochMilli(ResetClock.millis()), FileTime.clientZone());
     }
@@ -574,8 +928,8 @@ public final class ItemBurningPlus {
                     apply(hat, job, step.step(), piece, true);
                 }
             }
-            chr.write(ItemBurningPlusPacket.missionGear(MISSION_KEY + step.step(), shown));
-            chr.write(ItemBurningPlusPacket.missionGear(MISSION_KEY + step.step() + COOLDOWN_KEY, List.of(hat)));
+            chr.write(ItemBurningPlusPacket.stage(LISTENER, MISSION_KEY + step.step(), shown));
+            chr.write(ItemBurningPlusPacket.stage(LISTENER, MISSION_KEY + step.step() + COOLDOWN_KEY, List.of(hat)));
         }
     }
 
@@ -617,8 +971,7 @@ public final class ItemBurningPlus {
             return;
         }
         Char chr = credited.get(0);
-        if (chr.isBossPractice() || !ChallengerWorld.isChallenger(chr) || !ChallengerMissions.isAlone(chr)
-                || !started(chr)) {
+        if (chr.isBossPractice() || !heldIn(chr) || !ChallengerMissions.isAlone(chr) || !started(chr)) {
             return;
         }
 
@@ -627,7 +980,6 @@ public final class ItemBurningPlus {
         if (boss == null) {
             countCrestKill(chr, mob);
         } else {
-            QuestManager qm = chr.getQuestManager();
             for (BossMission mission : BOSS_MISSIONS.get()) {
                 if (mission.bossId().equals(boss.name())) {
                     completeRecordQuest(chr, mission.quest());
@@ -897,7 +1249,7 @@ public final class ItemBurningPlus {
         }
         quest.convertQRValueToProperties();
         quest.convertQRExValueToPropertiesEx();
-        Map<String, String> all = new java.util.LinkedHashMap<>();
+        Map<String, String> all = new LinkedHashMap<>();
         all.putAll(quest.getProperties());
         all.putAll(quest.getPropertiesEx());
         all.put(key, value);

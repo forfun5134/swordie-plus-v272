@@ -1,0 +1,62 @@
+# Maps whose Map.wz info has rewardMap = 1 (v272 game data): GMS's Boss Reward Rooms, where summons don't attack
+# (v267 and v272 patch notes: "the summon will no longer attack while in the Boss Reward Room").
+field	name
+160050000	Ramuramu Valley : Silent Altar <Chaos>
+160060000	Ramuramu Valley : Silent Altar <Normal>
+350066600	Black Heaven : Silent Ship <Normal>
+350067600	Black Heaven : Silent Ship <Hard>
+350068600	Black Heaven : Silent Ship <Extreme>
+350160180	Dark World Tree : World Tree Summit <Hard>
+350160280	Dark World Tree : World Tree Summit <Normal>
+410002080	Cernium : Palace Main Hall <Hard>
+410002180	Cernium : Palace Main Hall <Normal>
+410002280	Cernium : Palace Main Hall <Extreme>
+410006080	Karote : Karote Summit <Normal>
+410006280	Karote : Karote Summit <Easy>
+410006380	Karote : Karote Summit <Chaos>
+410006480	Karote : Karote Summit <Extreme>
+410007320	Shangri-La : Four Seasons of Light Recovered <Normal>
+410008220	Shangri-La : Four Seasons of Light Recovered <Easy>
+410008520	Shangri-La : Four Seasons of Light Recovered <Hard>
+410008820	Shangri-La : Four Seasons of Light Recovered <Extreme>
+410009800	Carcion : Liberated Tree Summit <Normal>
+410011800	Carcion : Liberated Tree Summit <Hard>
+410015000	Tallahart : Dawn After the Fading Storm <Normal>
+410016100	Tallahart : Dawn After the Fading Storm <Hard>
+410020600	Proving Ground : Where Will is Forged <Easy>
+410021600	Proving Ground : Where Will is Forged <Normal>
+410022600	Proving Ground : Where Will is Forged <Hard>
+410023600	Proving Ground : Where Will is Forged <Extreme>
+410025300	Dark Sea : Illusion's Rest <Normal>
+410026300	Dark Sea : Illusion's Rest <Hard>
+410027200	Geardock : Silent Forge <Normal>
+410028200	Geardock : Silent Forge <Hard>
+410042400	Solatum Valley : Solatum's Legacy <Easy>
+410043400	Solatum Valley : Solatum's Legacy <Normal>
+410044400	Solatum Valley : Solatum's Legacy <Hard>
+450003960	Lachelein : Nightmare Clocktower <Easy>
+450004300	Lachelein : Nightmare Clocktower <Normal>
+450004600	Lachelein : Nightmare Clocktower <Hard>
+450008080	Esfera : Fading Light <Easy>
+450008380	Esfera : Fading Light <Hard>
+450008980	Esfera : Fading Light <Normal>
+450009430	Moonbridge : Eye of the Void <Normal>
+450009480	Moonbridge : Eye of the Void <Chaos>
+450010550	Labyrinth of Suffering : Altar of Desire <Hard>
+450010950	Labyrinth of Suffering : Altar of Desire <Normal>
+450012250	Limina : Final Horizon <Normal>
+450012650	Limina : Final Horizon <Hard>
+450013750	Limina : Beyond Existence <Hard>
+450013980	Limina : Beyond Existence <Extreme>
+693100015	Quanah : Boss Reward Room
+863010700	Phantom Forest : Gollux: Heart
+876005000	Fort Asura : Ritual Altar
+993277800	Nexus Tower Delta 3 : Top Floor <Terrace> <Normal>
+993278400	Nexus Tower Delta 3 : Top Floor <Terrace> <Hard>
+993290400	Reverie Trials : Nightmare Clocktower
+993292000	Reverie Trials : Somewhere in the Fairy Forest
+993295100	Reverie Trials : Somewhere in the Fairy Forest <Nightmare>
+993295300	Reverie Trials : Fairy Forest Outskirts Clearing
+993295400	Reverie Trials : Fairy Forest Outskirts Clearing <Nightmare>
+993297600	Past Fate's Taboo : Forbidden Chapel <Normal>
+993298600	Past Fate's Taboo : Forbidden Chapel <Hard>

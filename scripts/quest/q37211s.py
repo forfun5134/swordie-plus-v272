@@ -5,7 +5,7 @@ QUEST_37211 = 37211
 sm.setSpeakerType(3)
 sm.setParam(BOX_CLOSEABLE)
 sm.setColor(1)
-sm.setInnerOverrideSpeakerTemplateID(LETHE)
+sm.setInnerOverrideSpeakerTemplateID(lethe())
 if not sm.sendAskYesNo("#face0##fc0xFFbfbfbf#(This safe shall protect my dominium\r\nonce I have sealed it with the proper spell.)"):
     sm.dispose()
 sm.startQuest(QUEST_37211)

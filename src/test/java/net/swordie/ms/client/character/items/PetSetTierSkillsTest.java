@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character.items;
 
+import net.swordie.ms.mockutil.SkillOffsets;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.enums.InvType;
@@ -51,7 +52,7 @@ public class PetSetTierSkillsTest {
         pets = (Map<Integer, PetInfo>) petMethod.invoke(null);
         offsets = SkillData.class.getDeclaredField("skillOffsets");
         offsets.setAccessible(true);
-        savedOffsets = offsets.get(null);
+        savedOffsets = SkillOffsets.real();
         Map<Integer, Integer> testOffsets = new HashMap<>();
         if (savedOffsets != null) {
             testOffsets.putAll((Map<Integer, Integer>) savedOffsets);

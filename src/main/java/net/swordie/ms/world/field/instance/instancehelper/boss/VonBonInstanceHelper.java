@@ -10,29 +10,43 @@ import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.enums.ObstacleAtomEnum;
-import net.swordie.ms.enums.ProgressMessageColourType;
-import net.swordie.ms.enums.ProgressMessageFontType;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.life.mob.MobStat;
 import net.swordie.ms.life.mob.skill.MobSkillID;
+import net.swordie.ms.life.mob.skill.MobSkillStat;
+import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.loaders.containerclasses.MobSkillInfo;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.ClockPacket;
 import net.swordie.ms.world.field.Field;
+import net.swordie.ms.world.field.Portal;
 import net.swordie.ms.world.field.fieldeffect.FieldEffect;
 import net.swordie.ms.world.field.instance.Instance;
 import net.swordie.ms.world.field.instance.instancehelper.InstanceHelper;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 
 public class VonBonInstanceHelper extends InstanceHelper {
 
     private static final int DIMENSION_DURATION = 20000; //ms
+    static final String COLLAPSE_FAILED_MESSAGE = "Space-Time Collapse failed! You will return to the real world soon.";
+    static final int TIMER_GAUGE_OFF = -1;
+    // 272 GMS returns the party 6 s after the spirit falls
+    static final int REALM_RETURN_DELAY_MS = 6000;
+    static final String REALM_PORTAL_SCRIPT = "banbanGoInside";
+    static final String GATE_OBJECT_SUFFIX = "gate";
+    private static final Logger log = LogManager.getLogger(VonBonInstanceHelper.class);
+
+    private String openGate;
 
     private boolean dimensionCleared = false;
     private ScheduledFuture dimensionTickDamage = null;
@@ -63,11 +77,12 @@ public class VonBonInstanceHelper extends InstanceHelper {
     public void onMobSkill(Mob mob, MobSkillInfo msi, MobSkillID msId) {
         super.onMobSkill(mob, msi, msId);
         if (msi.getSkillId() == MobSkillID.BreakdownTimezone.getVal()) {
-            //Start the countdown
             remainingTime = LocalDateTime.now();
+            openGate = pickGate(mob.getField());
+            if (openGate != null) {
+                mob.getField().broadcastPacket(FieldPacket.fieldEffect(FieldEffect.getFieldEffectFromObject(openGate)));
+            }
             mob.getField().broadcastPacket(FieldPacket.clock(ClockPacket.timerGauge(DIMENSION_DURATION, DIMENSION_DURATION)));
-            //Create the portal
-            mob.getField().broadcastPacket(FieldPacket.fieldEffect(FieldEffect.getFieldEffectFromObject("Pt03gate")));
             dimensionCleared = false;
             dimensionActive = true;
 
@@ -92,10 +107,12 @@ public class VonBonInstanceHelper extends InstanceHelper {
             Mob vonBon = getVonBon();
             if (vonBon != null) {
                 vonBon.getField().broadcastPacket(FieldPacket.fieldEffect(FieldEffect.getFieldEffectFromObjectDisable("Pt", true)));
+                stunAfterCollapse(vonBon);
             }
 
-            field.broadcastPacket(UserPacket.progressMessageFont(ProgressMessageFontType.Normal, 16, ProgressMessageColourType.Yellow, 2000, "Von Bon's spirit is defeated! You will return to the real world soon."));
-            addTimer(EventManager.addEvent(() -> returnPlayersToMainMap(), 2000));
+            field.broadcastPacket(UserPacket.scriptProgressMessage(COLLAPSE_FAILED_MESSAGE));
+            field.broadcastPacket(FieldPacket.clock(ClockPacket.timerGauge(TIMER_GAUGE_OFF, TIMER_GAUGE_OFF)));
+            addTimer(EventManager.addEvent(() -> returnPlayersToMainMap(), REALM_RETURN_DELAY_MS));
             dimensionCleared = true;
             dimensionActive = false;
         }
@@ -116,12 +133,26 @@ public class VonBonInstanceHelper extends InstanceHelper {
             int timeBetween = (int) ChronoUnit.SECONDS.between(remainingTime, LocalDateTime.now());
             if (timeBetween < DIMENSION_DURATION) {
                 chr.write(FieldPacket.clock(ClockPacket.timerGauge(DIMENSION_DURATION - timeBetween * 1000, DIMENSION_DURATION)));
-                if (newField.getId() == BossConstants.VON_BON_NORMAL_FIELDID || newField.getId() == BossConstants.VON_BON_CHAOS_FIELDID) {
-                    //Create the portal
-                    chr.write(FieldPacket.fieldEffect(FieldEffect.getFieldEffectFromObject("Pt03gate")));
+                if (openGate != null && (newField.getId() == BossConstants.VON_BON_NORMAL_FIELDID || newField.getId() == BossConstants.VON_BON_CHAOS_FIELDID)) {
+                    chr.write(FieldPacket.fieldEffect(FieldEffect.getFieldEffectFromObject(openGate)));
                 }
             }
         }
+    }
+
+    /**
+     * One of the fight map's realm portals (Map.wz 105200510/105200110 portal PtNN, script banbanGoInside) opens at
+     * random; its map object is the portal's name + "gate".
+     */
+    static String pickGate(Field field) {
+        List<Portal> gates = field.getInfo().getPortals().stream()
+                .filter(p -> REALM_PORTAL_SCRIPT.equals(p.getScript()))
+                .toList();
+        if (gates.isEmpty()) {
+            log.warn(String.format("No %s portal in field %d: Space-Time Collapse opens no gate", REALM_PORTAL_SCRIPT, field.getId()));
+            return null;
+        }
+        return Util.getRandomFromCollection(gates).getName() + GATE_OBJECT_SUFFIX;
     }
 
     public boolean canPlayerWarpToDimension(){
@@ -158,12 +189,25 @@ public class VonBonInstanceHelper extends InstanceHelper {
         for (Char chr : field.getChars()) {
             chr.warp(isChaosMode ? BossConstants.VON_BON_CHAOS_FIELDID : BossConstants.VON_BON_NORMAL_FIELDID);
         }
+    }
 
-        //Stun Von Bon after the fact
-        Option o1 = new Option();
-        o1.tOption = 5;
-        o1.nOption = 1;
-        getVonBon().getTemporaryStat().addStatOptionsAndBroadcast(null, MobStat.Stun, o1);
+    /**
+     * Von Bon stands stunned for Space-Time Collapse's time (Skill.wz MobSkill/203 level 1 time) once the realm's
+     * spirit falls.
+     */
+    static Option collapseStun() {
+        MobSkillInfo msi = SkillData.getMobSkillInfoByIdAndLevel((short) MobSkillID.BreakdownTimezone.getVal(), (short) 1);
+        Option o = new Option();
+        o.nOption = 1;
+        o.tOption = msi == null ? 0 : msi.getSkillStatIntValue(MobSkillStat.time) * 1000;
+        return o;
+    }
+
+    private void stunAfterCollapse(Mob vonBon) {
+        Option o = collapseStun();
+        if (o.tOption > 0) {
+            vonBon.getTemporaryStat().addStatOptionsAndBroadcast(null, MobStat.Stun, o);
+        }
     }
 
     private void doDimensionTickDamage() {

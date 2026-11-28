@@ -11,4 +11,4 @@ sm.sendSay("#b(Well, she did ask for them.) ")
 sm.createQuestWithQRValue(64114, "chk1=1")
 sm.setParam(56)
 res = sm.sendNext("#bIf I'm going to hunt Eyefuls, I should keep a close eye on my valuables.\r\n \r\n#L11# 'I'd better get going.' (You will be moved automatically once you accept.)#l\r\n#L12# Let's head out a little later.#l")
-sm.warp(867202820)
+# the Abrup Basin map 867202820 is not in the v272 data, so there is no map to go on to

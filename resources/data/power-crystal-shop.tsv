@@ -1,0 +1,84 @@
+# The rows of the GMS v272 Soul Crystal price window (SHOP_COLLECTOR_INIT, current period) in GMS order: the
+# crystal's name id (String.wz Mob.img) and the monster whose UINpcShop.img/soulCrystal_MesoWorth icon the row shows.
+# GMS sends the same 79 rows in every v272 window (11-11 to 11-17).
+# The price comes from the crystal tables, as a sale pays it.
+crystal	icon	name
+9210000	8800022	Easy Zakum
+9210001	8800002	Normal Zakum
+9210002	8800102	Chaos Zakum
+9210003	8880010	Easy Magnus
+9210004	8880002	Normal Magnus
+9210005	8880000	Hard Magnus
+9210006	8870000	Normal Hilla
+9210007	8870100	Hard Hilla
+9210008	8880200	OMNI-CLN
+9210009	8900100	Normal Pierre
+9210010	8900000	Chaos Pierre
+9210011	8910100	Normal Von Bon
+9210012	8910000	Chaos Von Bon
+9210013	8920100	Normal Crimson Queen
+9210014	8920000	Chaos Crimson Queen
+9210015	8930100	Normal Vellum
+9210016	8930000	Chaos Vellum
+9210017	8840007	Easy Von Leon
+9210018	8840000	Normal Von Leon
+9210019	8840014	Hard Von Leon
+9210020	8810214	Easy Horntail
+9210021	8810018	Normal Horntail
+9210022	8810122	Chaos Horntail
+9210023	8860005	Easy Arkarium
+9210024	8860000	Normal Arkarium
+9210025	8820001	Normal Pink Bean
+9210026	8820212	Chaos Pink Bean
+9210028	8850011	Normal Cygnus
+9210029	8881100	Normal Lotus
+9210030	8881150	Hard Lotus
+9210031	8880110	Normal Damien
+9210032	8880100	Hard Damien
+9210033	8880140	Normal Lucid
+9210034	8880141	Hard Lucid
+9210035	8500002	Easy Papulatus
+9210036	8500012	Normal Papulatus
+9210037	8500022	Chaos Papulatus
+9210038	8880340	Normal Will
+9210039	8880300	Hard Will
+9210040	8880410	Hard Verus Hilla
+9210041	8880502	Hard Black Mage
+9210042	8644650	Normal Gloom
+9210043	8645009	Normal Darknell
+9210046	8644655	Chaos Gloom
+9210047	8645066	Hard Darknell
+9210048	8880142	Easy Lucid
+9210050	8880600	Hard Chosen Seren
+9210051	8880711	Chaos Guardian Angel Slime
+9210052	8880700	Normal Guardian Angel Slime
+9210053	8880360	Easy Will
+9210054	8880630	Normal Chosen Seren
+9210055	8880450	Normal Verus Hilla
+9210056	8880802	Normal Kalos the Guardian
+9210057	8880532	Extreme Black Mage
+9210058	8880650	Extreme Chosen Seren
+9210059	8880845	Normal Kaling
+9210060	8880802	Easy Kalos the Guardian
+9210061	8880802	Chaos Kalos the Guardian
+9210062	8880802	Extreme Kalos the Guardian
+9210063	8880845	Easy Kaling
+9210064	8880845	Hard Kaling
+9210065	8880845	Extreme Kaling
+9210066	8881200	Extreme Lotus
+9210067	8881320	Normal Limbo
+9210068	8881320	Hard Limbo
+9210069	8881601	Normal Baldrix
+9210070	8881601	Hard Baldrix
+9210071	8881710	Easy First Adversary
+9210072	8881710	Normal First Adversary
+9210073	8881710	Hard First Adversary
+9210074	8881710	Extreme First Adversary
+9210075	8881900	Normal Malefic Star
+9210076	8881900	Hard Malefic Star
+9210077	8882000	Normal Jupiter
+9210078	8882000	Hard Jupiter
+9601188	9421589	Normal Mori Ranmaru
+9601189	9421589	Hard Mori Ranmaru
+9601190	9450022	Princess No
+9601635	9601623	Akechi Mitsuhide

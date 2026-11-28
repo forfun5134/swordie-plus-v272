@@ -1,5 +1,10 @@
 package net.swordie.ms.client.character.challenger;
 
+import java.time.DayOfWeek;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import net.swordie.ms.client.character.BroadcastMsg;
+import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.enums.WorldId;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.client.character.BurningModule;
@@ -23,6 +28,7 @@ import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.ItemData;
+import net.swordie.ms.util.ResetClock;
 import net.swordie.ms.world.World;
 import net.swordie.ms.world.WorldType;
 import org.apache.logging.log4j.LogManager;
@@ -48,6 +54,11 @@ public final class ChallengerWorld {
             BEGINNER_CHALLENGER, 80000887, 80000888, 80000889, 80000890, 80000891, 80000892};
     /** The Challenger Shop opened by the window's shop button and Event List 100/7. */
     static final int CHALLENGER_SHOP = 9063968;
+    public static final int WINDOW = 1799;
+    private static final int BUTTON_CREATION_GIFT = 1801;
+    private static final int BUTTON_SHOP = 2030;
+    private static final int BUTTON_WEEKLY_PASS = 9000;
+    private static final int BUTTON_WEEKLY_CLAIM = 9001;
     /** The Challenger World window's weekly missions (UI.wz 2606Challengers weeklyMission). */
     static final int WORLD_RECORD = 600535;
     static final int WEEKLY_HUNT_RECORD = 506011;
@@ -57,8 +68,8 @@ public final class ChallengerWorld {
     static final int HUNT_GOAL = 5000;
     static final int PARK_GOAL = 6;
     static final int DAILY_GOAL = 12;
-    private static final java.time.format.DateTimeFormatter WEEK =
-            java.time.format.DateTimeFormatter.ofPattern("yy/MM/dd");
+    private static final DateTimeFormatter WEEK =
+            DateTimeFormatter.ofPattern("yy/MM/dd");
 
     private static final Logger log = LogManager.getLogger(ChallengerWorld.class);
 
@@ -602,36 +613,30 @@ public final class ChallengerWorld {
         return inventory == null ? 0 : inventory.getSlots();
     }
 
-    /** Window 1799 has its creation-reward claim on button 1801 (client UI_BUTTON_REQUEST 1799/1801). */
     public static void onButton(Char chr, int ui, int button) {
-        if (ui == 1799 && button == 1801 && isChallenger(chr)) {
-            chr.getScriptManager().startScript(0, "2606Challengers_getReward", ScriptType.Npc);
+        if (ui != WINDOW || !isChallenger(chr)) {
+            return;
         }
-        // UI.wz UIWindowEvent2.img/2606Challengers: button:buy 9000, button:clear 9001
-        if (ui == 1799 && button == 9000 && isChallenger(chr)) {
-            if (!ChallengerMissions.weeklyPassAvailable(chr)) {
-                popup(chr, "You already bought this week's Weekly Progression Pass.");
-                return;
+        // the reward page's claim rows are a button range, not a named button (UIWindowEvent2 button:reward:*)
+        if (claimTier(chr, button)) {
+            return;
+        }
+        switch (button) {
+            case BUTTON_CREATION_GIFT -> chr.getScriptManager().startScript(0, "2606Challengers_getReward", ScriptType.Npc);
+            case BUTTON_SHOP -> {
+                ChallengerMissions.syncShopPoints(chr);
+                chr.getScriptManager().openShop(CHALLENGER_SHOP);
             }
-            chr.getScriptManager().startScript(0, "challengerWeeklyPass2606_buy", ScriptType.Npc);
-            return;
-        }
-        if (ui == 1799 && button == 9001 && isChallenger(chr)) {
-            completeWeekly(chr);
-            return;
-        }
-        if (ui == 1799 && claimTier(chr, button)) {
-            return;
-        }
-        if (ui == 1799 && button == 2030 && isChallenger(chr)) {
-            ChallengerMissions.syncShopPoints(chr);
-            chr.getScriptManager().openShop(CHALLENGER_SHOP);
-        }
-        if (ui == 1799 && button == 9001 && isChallenger(chr)) {
-            completeWeekly(chr);
-        }
-        if (ui == 1799 && button == 9000 && isChallenger(chr)) {
-            chr.chatMessage("The Weekly Progression Pass is not sold here yet.");
+            case BUTTON_WEEKLY_CLAIM -> completeWeekly(chr);
+            case BUTTON_WEEKLY_PASS -> {
+                if (!ChallengerMissions.weeklyPassAvailable(chr)) {
+                    popup(chr, "You already bought this week's Weekly Progression Pass.");
+                    return;
+                }
+                chr.getScriptManager().startScript(0, "challengerWeeklyPass2606_buy", ScriptType.Npc);
+            }
+            default -> {
+            }
         }
     }
 
@@ -723,7 +728,7 @@ public final class ChallengerWorld {
     }
 
     private static void resetWeekly(Char chr) {
-        String week = net.swordie.ms.util.ResetClock.weekStart(java.time.DayOfWeek.WEDNESDAY).format(WEEK);
+        String week = ResetClock.weekStart(DayOfWeek.WEDNESDAY).format(WEEK);
         if (week.equals(chr.getScriptManager().getQRValue(WORLD_RECORD, "wDate"))) {
             return;
         }
@@ -738,26 +743,26 @@ public final class ChallengerWorld {
     }
 
     private static void setQR(Char chr, int record, String key, String value) {
-        net.swordie.ms.client.character.quest.QuestManager qm = chr.getQuestManager();
+        QuestManager qm = chr.getQuestManager();
         if (qm == null) {
             return;
         }
-        net.swordie.ms.client.character.quest.Quest quest = qm.getQuestById(record);
+        Quest quest = qm.getQuestById(record);
         if (quest == null) {
             quest = qm.newExRecord(record);
         }
         quest.convertQRValueToProperties();
         quest.convertQRExValueToPropertiesEx();
-        java.util.Map<String, String> all = new java.util.LinkedHashMap<>();
+        Map<String, String> all = new LinkedHashMap<>();
         all.putAll(quest.getProperties());
         all.putAll(quest.getPropertiesEx());
         all.put(key, value);
         quest.replaceProperties(all);
         quest.putPropertiesEx(all);
-        chr.write(net.swordie.ms.connection.packet.WvsContext.message(
-                net.swordie.ms.connection.packet.model.MessagePacket.questRecordMessage(quest)));
-        chr.write(net.swordie.ms.connection.packet.WvsContext.message(
-                net.swordie.ms.connection.packet.model.MessagePacket.questRecordExMessage(quest)));
+        chr.write(WvsContext.message(
+                MessagePacket.questRecordMessage(quest)));
+        chr.write(WvsContext.message(
+                MessagePacket.questRecordExMessage(quest)));
     }
 
     private static int intValue(Char chr, int record, String key) {
@@ -770,8 +775,8 @@ public final class ChallengerWorld {
     }
 
     private static void popup(Char chr, String text) {
-        chr.write(net.swordie.ms.connection.packet.WvsContext.broadcastMsg(
-                net.swordie.ms.client.character.BroadcastMsg.popUpMessage(text)));
+        chr.write(WvsContext.broadcastMsg(
+                BroadcastMsg.popUpMessage(text)));
     }
 
     /** @return how many of the account's creation gifts are still unclaimed (0 outside a Challenger World) */

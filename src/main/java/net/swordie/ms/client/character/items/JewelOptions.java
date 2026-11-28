@@ -39,7 +39,7 @@ public class JewelOptions {
         return ROLLED.get().contains(itemId);
     }
 
-    /** A new drop's skill options: 1-3 different options, as the logged drops have them (unconfirmed odds). */
+    /** A new drop's skill options: 1-3 different options, as on GMS (unconfirmed odds). */
     public void rollSkillOptions() {
         int total = Arrays.stream(OPTION_COUNT_WEIGHTS).sum();
         int pick = Util.getRandom(total - 1);

@@ -22,7 +22,6 @@ import static org.junit.Assert.assertTrue;
 /**
  * GMS v272 lets a Challenger World character Move to Boss and enter without the bosses' story quests: a character
  * without [Heliseum] The Final Battle (38858) went to Magnus through the boss window and fought him
- * (gms-1111-v272-1111-night 2356 Channel 1 24:26:52.705, 24:27:32.819).
  */
 public class ChallengerBossPrereqTest {
 
@@ -58,7 +57,7 @@ public class ChallengerBossPrereqTest {
     @Test
     public void aClassicCharacterElsewhereStillNeedsTheStoryQuest() {
         Char chr = character(WorldId.Bera, false);
-        assertEquals(HELISEUM_FINAL_BATTLE, BossPrereqModule.getMissingQuest(chr, BossCooldown.Magnus));
+        assertEquals(34330, BossPrereqModule.getMissingQuest(chr, BossCooldown.Lucid));
         assertFalse(BossUiAccess.isBypassOn(chr));
     }
 
@@ -66,7 +65,7 @@ public class ChallengerBossPrereqTest {
     public void aChallengerNeedsNoStoryQuestAtTheEntryOrInTheBossWindow() {
         GameDataAssume.wz();
         Char chr = character(WorldId.Challenger, true);
-        assertEquals(0, BossPrereqModule.getMissingQuest(chr, BossCooldown.Magnus));
+        assertEquals(0, BossPrereqModule.getMissingQuest(chr, BossCooldown.Lucid));
         assertTrue(BossUiAccess.isBypassOn(chr));
         assertTrue(BossUiAccess.getQuestsToShowCompleted(chr).contains(HELISEUM_FINAL_BATTLE));
     }

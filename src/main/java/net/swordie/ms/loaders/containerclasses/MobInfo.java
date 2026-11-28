@@ -75,6 +75,7 @@ public class MobInfo {
     private int explosiveReward;
     private int charismaEXP;
     private int quanahExp;
+    private Rect frameBox;
     private int flySpeed;
     private int wp;
     private int summonEffect;
@@ -630,6 +631,18 @@ public class MobInfo {
         this.quanahExp = quanahExp;
     }
 
+    /**
+     * The mob's frame box: lt/rb of stand/0 (move/0, then fly/0, when there is no stand frame box), relative to its
+     * position, as it faces left. Null when none has one (skeleton mobs).
+     */
+    public Rect getFrameBox() {
+        return frameBox;
+    }
+
+    public void setFrameBox(Rect frameBox) {
+        this.frameBox = frameBox;
+    }
+
     public int getFlySpeed() {
         return flySpeed;
     }
@@ -1141,6 +1154,11 @@ public class MobInfo {
 
     public void addMobZone(int zoneId, Rect mobZone) {
         getMobZones().put(zoneId, mobZone);
+    }
+
+    /** The zone id when Mob.wz mobZone has exactly one zone, else 0 */
+    public int getOnlyMobZone() {
+        return getMobZones().size() == 1 ? getMobZones().keySet().iterator().next() : 0;
     }
 
     /** Mob.wz HitParts: part name to its first stage durability (-1 when it has none), sorted by name */

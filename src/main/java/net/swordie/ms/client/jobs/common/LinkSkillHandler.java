@@ -123,7 +123,7 @@ public class LinkSkillHandler implements ICommonSkillHandler {
         return Math.min(held + 1, maxStacks);
     }
 
-    // GMS's Solus requests reach the server 4.9 to 5 s apart for a 5 s w (Bosses 20261023.txt 17:13:03-17:13:23)
+    // GMS's Solus requests reach the server 4.9 to 5 s apart for a 5 s w
     private static final int SOLUS_STACK_LEEWAY_MS = 500;
 
     /**

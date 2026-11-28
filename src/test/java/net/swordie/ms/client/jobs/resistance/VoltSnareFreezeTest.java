@@ -30,7 +30,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 
 /**
- * Volt Snare freezes the mobs that live through its hit (Wild Hunter.txt 19:30:00.485: three mobs hit, the one that
+ * Volt Snare freezes the mobs that live through its hit (three mobs hit, the one that
  * died gets nothing, the other two get MOB_BIND_REGISTER, MOB_FREEZE_EFFECT and a Freeze set n 1 r 33121042 with their
  * own hit delay, 678 and 748, as the set's delay).
  */

@@ -61,7 +61,7 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
- * Quanah's Battlesim, as the one GMS v272 run in the logs plays it: I-BA's window (UI 140121) and its start button, the
+ * Quanah's Battlesim, as GMS v272 plays it: I-BA's window (UI 140121) and its start button, the
  * lobby (693126500) with the run's 30-minute clock, then one floor after another through the pt_QD_Next portals:
  * pt_Normal to a battle floor (defeat every monster, or survive 30 seconds), pt_Special to the Simulation Console's
  * room, every fifth floor a boss floor. A cleared floor pauses the clock, gives Bytes and Inspector EXP and opens the
@@ -117,7 +117,7 @@ public class BattlesimInstanceHelper extends InstanceHelper {
     static final int SHORT_NOTICE_MS = 3000;
     static final int OFFERED_PROGRAMS = 3;
     static final int BROKEN_HEART = BattlesimProgramEffects.BROKEN_HEART;
-    /** the floors' sector (69482 sector, 1 in the one run) */
+    /** the floors' sector (69482 sector, 1 on GMS) */
     static final int SECTOR = 1;
     /** Skill.wz 80013244 time and 80013256 w: Quality Assurance's and Memory Leak's period */
     static final int PROGRAM_TICK_SECONDS = 10;

@@ -5,7 +5,7 @@ sm.setSpeakerID(2183001)
 if sm.getFieldID() >= 262030100:
     if sm.getFieldID() <= 262031300:
         if sm.sendAskYesNo("Would you like to leave the boss fight?"):
-            sm.warpInstanceOut(262000000, 0)
+            sm.warpInstanceOut(262030000, 0)
 
 else:
     sm.sendNext("#e<Boss:Hilla>#n \r\n \r\n Are you ready to defeat Hilla and liberate Azwan? Make sure everyone in "

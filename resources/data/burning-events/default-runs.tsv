@@ -1,0 +1,10 @@
+# Runs every server schedules for itself, each once (burning_event_default_runs keeps that it was, so a run an admin
+# cancels or deletes stays gone), from the start (or the next minute, when the start has passed) to the end, UTC.
+# worlds: ids, comma separated, or * for every registry world; a listed world that isn't in the registry and open is
+# left out. tracks: Track names, comma separated. preset: the preset its settings are filled from. requires: the world
+# setting its worlds must have on (- for none); while no open registry world has, the run waits, unrecorded. replaces:
+# the key of a default run this one cancels in its place (- for none), only when that run has no participants; while one
+# that has participants is still to come or active, the run waits, unrecorded.
+key	name	worlds	tracks	start	end	preset	requires	replaces	source
+v272-2026-11	Hyper Burning MAX, Burning Beyond and Hyper Blink	1,45	HYPER_MAX,BEYOND,TERA_BLINK	2026-11-11T14:00:00Z	2027-02-09T23:59:00Z	v272	-	hyper-beyond-2026-11	GMS v272 Event List, Burning Event group, Hyper Burning MAX: 202611111400 to 202702092359, "Until 02/09/2027 (Tue) 11:59 PM UTC" (v272 resources/data/event-list-272.tsv)
+v272-challenger-2026-11	Tera Burning and Item Burning Plus	*	TERA_BURNING,ITEM_BURNING_PLUS	2026-11-11T00:00:00Z	2027-02-09T23:59:00Z	v272	challenger_world	-	GMS v272 Event List, Item Burning Plus (1/2) and Claim Your Tera Burning Gift! (2/4): 202611110000 to 202702092359, worlds 48,49,52,54 (v272 resources/data/event-list-272.tsv)

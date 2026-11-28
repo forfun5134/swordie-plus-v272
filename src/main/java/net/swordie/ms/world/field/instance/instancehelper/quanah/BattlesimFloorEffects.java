@@ -16,7 +16,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 
 /**
- * A battle floor's environment, as the one GMS v272 run shows it: the floor record's mainEffect, effectCount and
+ * A battle floor's environment, as GMS v272 shows it: the floor record's mainEffect, effectCount and
  * subEffect (69482: 1/1/0 on floor 1, 3/2/6 on floor 3, 6/2/4 on floor 4, none on the console's and the boss floor),
  * the effects' skills shown on the bar while the floor lasts, Hardship Adjustment (80013313) at a level more on each
  * floor against the player (1 on floor 3, 2 on floor 4), Blood for Blood's damage taken and Protective Shield's x% of

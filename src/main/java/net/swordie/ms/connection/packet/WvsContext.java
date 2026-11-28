@@ -47,7 +47,9 @@ import net.swordie.ms.handlers.header.InHeader;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.life.RandomPortal;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.AntiMacro;
+import net.swordie.ms.util.Util;
 import net.swordie.ms.util.FileTime;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.container.Tuple;
@@ -55,6 +57,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -65,7 +68,6 @@ import static net.swordie.ms.enums.InvType.EQUIPPED;
  */
 public class WvsContext {
     private static final long ITEM_COOL_TIME_NO_SERIAL = 0;
-    private static final int FLAME_CROWN = 1005458;
     /** 272 0x141944330 applies a title change only with mode 0. */
     private static final int NICK_ITEM_CHANGE_APPLIED = 0;
     /** The byte the client keeps with each party in the search list (0x14230D080), before the member count. */
@@ -73,7 +75,7 @@ public class WvsContext {
 
     private static final Logger log = LogManager.getRootLogger();
 
-    /** The int GMS v272 sends with EXCL_REQUEST: -1 in every sample. */
+    /** The int GMS v272 sends with EXCL_REQUEST: -1. */
     private static final int EXCL_REQUEST_VALUE = -1;
 
     public static OutPacket exclRequest() {
@@ -444,12 +446,13 @@ public class WvsContext {
     private static OutPacket changeSkillRecordResult(Collection<Skill> skills, boolean exclRequestSent,
                                                      boolean showResult, byte statChangePoint) {
         OutPacket outPacket = new OutPacket(OutHeader.CHANGE_SKILL_RECORD_RESULT);
+        List<Skill> listed = skills.stream().filter(s -> !SkillData.isLeftOutOfSkillRecords(s.getSkillId())).toList();
 
         outPacket.encodeByte(exclRequestSent);
         outPacket.encodeByte(showResult);
         // v265 has no remove-link-skill byte here (reference server: byte, byte, short count, ...)
-        outPacket.encodeShort(skills.size());
-        for (Skill skill : skills) {
+        outPacket.encodeShort(listed.size());
+        for (Skill skill : listed) {
             outPacket.encodeInt(skill.getSkillId());
             outPacket.encodeInt(skill.getCurrentLevel());
             outPacket.encodeInt(skill.getMasterLevel());
@@ -469,7 +472,7 @@ public class WvsContext {
         tsm.clearNewStats();
         boolean hasMovingAffectingStat = V271LocalStats.hasMoving(sent);
 
-        outPacket.encodeShort(0); // delay
+        outPacket.encodeShort(tsm.takeSetDelay()); // delay
         outPacket.encodeByte(false); // unknown, GMS sends 0
         outPacket.encodeByte(false); // hide buff
         outPacket.encodeByte(withoutEffect);
@@ -773,11 +776,7 @@ public class WvsContext {
                 outPacket.encodeString(g.getGuildLeader() == null ? "" : g.getGuildLeader().getName());
                 outPacket.encodeShort(g.getMembers().size());
                 outPacket.encodeShort(g.getMembers().isEmpty() ? 0 : g.getAverageMemberLevel());
-                outPacket.encodeByte(g.isAppliable());
-                outPacket.encodeByte(0);
-                outPacket.encodeString(g.getNotice() == null ? "" : g.getNotice());
-                outPacket.encodeInt(0);
-                outPacket.encodeByte(false);
+                g.encodeSearchSettings(outPacket);
             }
         }
         return outPacket;
@@ -892,9 +891,14 @@ public class WvsContext {
 
     /** v265: byte exclRequest, byte preset (0-2, the list it replaces), short count, lines */
     public static OutPacket characterPotentialSet(Char chr, int preset) {
+        return characterPotentialSet(chr, preset, true);
+    }
+
+    /** exclRequest false answers a Circulator window pick (GMS sends 0 there) */
+    public static OutPacket characterPotentialSet(Char chr, int preset, boolean exclRequest) {
         OutPacket outPacket = new OutPacket(OutHeader.CHARACTER_POTENTIAL_SET);
 
-        outPacket.encodeByte(true); // exclRequest
+        outPacket.encodeByte(exclRequest);
         outPacket.encodeByte(preset);
         encodePotentialList(outPacket, chr.getPotentialMan().getPotentials(preset));
 
@@ -925,9 +929,14 @@ public class WvsContext {
     }
 
     public static OutPacket characterPotentialChangePreset(int preset) {
+        return characterPotentialChangePreset(preset, true);
+    }
+
+    /** The active Inner Ability preset; at login (exclRequest false) the client shows preset 1 until it gets this. */
+    public static OutPacket characterPotentialChangePreset(int preset, boolean exclRequest) {
         OutPacket outPacket = new OutPacket(OutHeader.CHARACTER_POTENTIAL_CHANGE_PRESET);
 
-        outPacket.encodeByte(true); // exclRequest
+        outPacket.encodeByte(exclRequest);
         outPacket.encodeByte(preset);
 
         return outPacket;
@@ -945,18 +954,27 @@ public class WvsContext {
     private static final int SKIN_MESSAGE_LEAD = 1;
 
     /**
-     * A Sol Hecate skin worn or unlocked (272 0x1417063f0): 4 1, 4 mode, 4 skin id.
+     * A Sol Hecate skin worn or unlocked (272 0x1417063f0): 4 1, 4 mode, 4 family id. The client names the skin by
+     * looking the id up in the family list (Etc/SolHekateSkin.img skin/n/name), so it takes the family, not a skin id.
      *
-     * @param mode {@link net.swordie.ms.client.character.SolHecateSkins#SHOW_EQUIPPED} or
-     *             {@link net.swordie.ms.client.character.SolHecateSkins#SHOW_ACTIVATED}
+     * @param mode {@link net.swordie.ms.client.character.SolHecateSkins#SHOW_EQUIPPED},
+     *             {@link net.swordie.ms.client.character.SolHecateSkins#SHOW_ENABLED} or
+     *             {@link net.swordie.ms.client.character.SolHecateSkins#SHOW_OBTAINED}
      */
-    public static OutPacket skinEquipMessage(int mode, int skinId) {
+    public static OutPacket skinEquipMessage(int mode, int familyId) {
         OutPacket outPacket = new OutPacket(OutHeader.SKIN_EQUIP_MESSAGE);
 
         outPacket.encodeInt(SKIN_MESSAGE_LEAD);
         outPacket.encodeInt(mode);
-        outPacket.encodeInt(skinId);
+        outPacket.encodeInt(familyId);
 
+        return outPacket;
+    }
+
+    /** The Sol Hecate skin rows as a CharacterData of F80 alone: the skin window's lists change without a warp. */
+    public static OutPacket solHecateSkinsUpdate(Char chr, List<SolHecateSkins.Entry> rows) {
+        OutPacket outPacket = new OutPacket(OutHeader.CHARACTER_DATA_UPDATE);
+        CharEncoder.encodeV271SolHecateSkins(chr, outPacket, rows);
         return outPacket;
     }
 
@@ -1538,32 +1556,43 @@ public class WvsContext {
         return outPacket;
     }
 
+    private static final AtomicInteger ANTI_MACRO_TEST_ID = new AtomicInteger();
+
     public static OutPacket antiMacroResult(final byte[] image,
                                             AntiMacro.AntiMacroResultType notificationType,
                                             AntiMacro.AntiMacroType antiMacroType,
                                             int subType) {
+        return antiMacroResult(image, notificationType, antiMacroType.getVal(), subType, "",
+                ANTI_MACRO_TEST_ID.incrementAndGet(), Util.getRandom(Integer.MAX_VALUE - 1),
+                Util.getRandom(Integer.MAX_VALUE - 1));
+    }
+
+    /**
+     * The Lie Detector window (result 8, with the image) or a result line (pass, fail, ...), as on GMS: no signature
+     * blocks, then the secure buffer with the result, the test type, the sub type and a character name; the window adds
+     * the image and a second secure buffer with the test id. A result packet ends after the first secure buffer.
+     */
+    public static OutPacket antiMacroResult(byte[] image, AntiMacro.AntiMacroResultType notificationType,
+                                            int antiMacroType, int subType, String name,
+                                            int testId, int key, int testIdKey) {
         OutPacket outPacket = new OutPacket(OutHeader.ANTI_MACRO_RESULT);
+        outPacket.encodeByte(false); // non-zero: two 128-byte blocks the client checks before the rest
 
         var secureOutPacket = new OutPacket();
         secureOutPacket.encodeInt(notificationType.getVal());
-        secureOutPacket.encodeInt(antiMacroType.getVal());
-        secureOutPacket.encodeInt(subType); // nSubType
-        secureOutPacket.encodeString(""); // targetChr
-        outPacket.encodeEncryptedBuffer(secureOutPacket.getData());
+        secureOutPacket.encodeInt(antiMacroType);
+        secureOutPacket.encodeInt(subType);
+        secureOutPacket.encodeString(name);
+        outPacket.encodeSecureBuffer(key, secureOutPacket.getData());
 
         if (notificationType == AntiMacro.AntiMacroResultType.AntiMacroRes) {
-            outPacket.encodeByte(true); // false = transparent no timer, true = solid yes timer
+            outPacket.encodeByte(false); // 0 as on GMS
             outPacket.encodeInt(image.length);
             outPacket.encodeArr(image);
-        } else {
-            outPacket.encodeString("");
+            var idOutPacket = new OutPacket();
+            idOutPacket.encodeInt(testId);
+            outPacket.encodeSecureBuffer(testIdKey, idOutPacket.getData());
         }
-
-        // the client reads three more ints (a short packet crashed it)
-        outPacket.encodeInt(0); // unknown, GMS sends 0
-        outPacket.encodeInt(0); // unknown, GMS sends 0
-        outPacket.encodeInt(0); // unknown, GMS sends 0
-
         return outPacket;
     }
 
@@ -1791,112 +1820,92 @@ public class WvsContext {
         return outPacket;
     }
 
-    /** The only index a claim answer carries (one reward is claimed at a time) */
-    private static final int CLAIMED_REWARD_IDX = 1;
-
     /** The error code both error answers send */
     private static final int FIRST_ENTER_ERROR_TYPE = 101;
 
-    public static OutPacket firstEnterReward(Set<FirstEnterReward> firstEnterRewards, FirstEnterRewardPacketType type, int receiveQuantity) {
+    /** The gift list sends each gift with its four dates (bit 1) and its description (bit 8) */
+    private static final int GIFT_LIST_MASK = 9;
+
+    /**
+     * The gift box: the list (Load_Items), the answer to a claim (claimed: the gift, which the client takes off its
+     * list; the point answer finds it by its index, the others by the key the list sent last in each gift, the gift's
+     * id here) or an error. The client clears its list on each Load_Items and then reads every gift.
+     */
+    public static OutPacket firstEnterReward(Set<FirstEnterReward> firstEnterRewards, FirstEnterRewardPacketType type,
+                                             FirstEnterReward claimed) {
         OutPacket outPacket = new OutPacket(OutHeader.FIRST_ENTER_REWARD);
         outPacket.encodeByte((byte)type.getVal());
-
+        int id = claimed == null ? 0 : (int) claimed.getId();
+        int amount = claimed == null ? 0 : claimed.getQuantity();
         switch (type) {
-            case Load_Items: // Item
-                int size = firstEnterRewards.size();
-                outPacket.encodeLong(0); // unknown, GMS sends 0
-                outPacket.encodeInt(size);
-
+            case Load_Items:
+                outPacket.encodeLong(0); // unknown, the client keeps it with the list
+                outPacket.encodeInt(firstEnterRewards.size());
                 for (FirstEnterReward firstEnterReward : firstEnterRewards) {
-                    int mask = 9; // hardcoded
-                    outPacket.encodeInt((int)firstEnterReward.getId()); // nIdx
-                    if ((mask & 1) != 0) {
-                        outPacket.encodeFT(firstEnterReward.getExpireTime());
-                        outPacket.encodeFT(firstEnterReward.getExpireTime()); // ftRewardExpireDate
-                        outPacket.encodeFT(firstEnterReward.getExpireTime());
-                        outPacket.encodeFT(firstEnterReward.getExpireTime());
-                    }
-                    outPacket.encodeInt(firstEnterReward.getRewardType().getVal()); // nRewardType: 1 = Item, 2 = Item, 3 = Maple Points, 4 = Meso, 5 = EXP
-                    int itemId = 0;
-                    int quantity = 0;
-                    if(firstEnterReward.getRewardType() == FirstEnterRewardType.CashItem || firstEnterReward.getRewardType() == FirstEnterRewardType.GameItem){
-                        itemId = firstEnterReward.getItemId();
-                        quantity = firstEnterReward.getQuantity();
-                    }
-                    outPacket.encodeInt(itemId); // nItemId
-                    outPacket.encodeInt(quantity); // nQuantity
-                    outPacket.encodeInt(12);
-                    outPacket.encodeFT(firstEnterReward.getExpireTime());
-                    outPacket.encodeInt(13);
-                    int maplePoints = 0;
-                    if(firstEnterReward.getRewardType() == FirstEnterRewardType.MaplePoints){
-                        maplePoints = firstEnterReward.getQuantity();
-                    }
-                    outPacket.encodeInt(maplePoints); // nMaplePoints
-
-                    long meso = 0L;
-                    if(firstEnterReward.getRewardType() == FirstEnterRewardType.Meso){
-                        meso = firstEnterReward.getQuantity();
-                    }
-                    outPacket.encodeLong(meso); // nMeso
-
-                    int exp = 0;
-                    if(firstEnterReward.getRewardType() == FirstEnterRewardType.Exp){
-                        exp = firstEnterReward.getQuantity();
-                    }
-                    outPacket.encodeInt(exp); // nExp
-                    outPacket.encodeInt(17);
-                    outPacket.encodeInt(18);
-                    outPacket.encodeString("2000000"); // hardcode-ok
-                    outPacket.encodeString("2000000"); // hardcode-ok
-                    outPacket.encodeString("2000000"); // hardcode-ok
-                    if ((mask & 8) != 0) {
-                        outPacket.encodeString(firstEnterReward.getDescription());
-                    }
-                    boolean canClaim = true;
-                    outPacket.encodeInt(canClaim ? 0 : 1);
-                    outPacket.encodeInt(21);
+                    encodeGift(outPacket, firstEnterReward, GIFT_LIST_MASK);
                 }
                 break;
-            case Nx_Claimed: // Maple Points
-                outPacket.encodeInt(CLAIMED_REWARD_IDX); // nIdx
-                outPacket.encodeInt(receiveQuantity); // nAmount
-                outPacket.encodeInt(0); // unknown, GMS sends 0
+            case Nx_Claimed:
+                outPacket.encodeInt(id);
+                outPacket.encodeInt(amount); // the points, in the notice
                 break;
-            case Item_Claimed: // Game Item
-                outPacket.encodeInt(CLAIMED_REWARD_IDX); // nIdx
-                outPacket.encodeInt(ItemConstants.SWORD); // nItemId?
-                outPacket.encodeInt(0); // unknown, GMS sends 0
+            case Item_Claimed:
+            case Cash_Item_Claimed:
+                outPacket.encodeInt(id);
+                outPacket.encodeInt(id); // key
                 break;
-            case Cash_Item_Claimed: // Cash Item
-                outPacket.encodeInt(CLAIMED_REWARD_IDX); // nIdx
-                outPacket.encodeInt(FLAME_CROWN); // nItemId?
-                outPacket.encodeInt(0); // unknown, GMS sends 0
+            case Meso_Claimed:
+            case Exp_Claimed:
+                outPacket.encodeInt(id);
+                outPacket.encodeLong(amount); // the mesos or EXP, in the notice
+                outPacket.encodeInt(id); // key
                 break;
-            case Meso_Claimed: // Mesos
-                outPacket.encodeInt(CLAIMED_REWARD_IDX); // nIdx
-                outPacket.encodeInt(receiveQuantity); // nAmount
-                outPacket.encodeInt(0); // unknown, GMS sends 0
-                outPacket.encodeInt(0); // unknown, GMS sends 0
+            case Error:
+                outPacket.encodeByte(FIRST_ENTER_ERROR_TYPE); // 102, 103 and 104 have their own notice, others the general one
                 break;
-            case Exp_Claimed: // Exp
-                outPacket.encodeInt(CLAIMED_REWARD_IDX); // nIdx
-                outPacket.encodeInt(receiveQuantity); // nAmount
-                outPacket.encodeInt(0); // unknown, GMS sends 0
+            case Error2:
+                outPacket.encodeByte(FIRST_ENTER_ERROR_TYPE); // 0, 33 and 164 have their own notice, others the general one
                 break;
-            case Error: // Error
-                outPacket.encodeByte(FIRST_ENTER_ERROR_TYPE); // 101~103, errorType
-                break;
-            case Error2: // Error 2
-                outPacket.encodeByte(FIRST_ENTER_ERROR_TYPE); // 0/33/147, errorType
-                break;
-            case Meso_Error: // Meso Error
-            case Exp_Error: // Exp Error
-            case Time_Expired: // Error: Time has passed
+            case Meso_Error:
+            case Exp_Error:
+            case Time_Expired:
                 break;
         }
-
         return outPacket;
+    }
+
+    /**
+     * One gift, as the client reads it in the list (mask 9) and sends it back with a claim (mask 0). Bit 2 (six ints
+     * and three strings) and bit 4 (a long text) are not used by the list.
+     */
+    static void encodeGift(OutPacket outPacket, FirstEnterReward gift, int mask) {
+        FirstEnterRewardType type = gift.getRewardType();
+        outPacket.encodeInt((int) gift.getId());
+        if ((mask & 1) != 0) {
+            for (int i = 0; i < 4; i++) {
+                outPacket.encodeFT(gift.getExpireTime());
+            }
+        }
+        boolean item = type == FirstEnterRewardType.CashItem || type == FirstEnterRewardType.GameItem;
+        outPacket.encodeInt(type.getVal());
+        outPacket.encodeInt(item ? gift.getItemId() : 0);
+        outPacket.encodeInt(item ? gift.getQuantity() : 0);
+        outPacket.encodeInt(0); // unknown
+        outPacket.encodeFT(gift.getExpireTime());
+        outPacket.encodeInt(0); // Cash Shop item number: for a cash gift the client takes its count from that item
+        outPacket.encodeInt(type == FirstEnterRewardType.MaplePoints ? gift.getQuantity() : 0);
+        outPacket.encodeLong(type == FirstEnterRewardType.Meso ? gift.getQuantity() : 0);
+        outPacket.encodeLong(type == FirstEnterRewardType.Exp ? gift.getQuantity() : 0);
+        outPacket.encodeInt(0); // unknown
+        outPacket.encodeInt(0); // unknown
+        outPacket.encodeString(""); // up to 100 characters
+        outPacket.encodeString(""); // up to 50 characters
+        outPacket.encodeString(""); // up to 50 characters
+        if ((mask & 8) != 0) {
+            outPacket.encodeString(gift.getDescription());
+        }
+        outPacket.encodeInt(0); // 0 = can be claimed (as in older clients)
+        outPacket.encodeInt((int) gift.getId()); // key the claim answers name
     }
 
     public static OutPacket emoticonResult(EmoticonResult result) {
@@ -2001,6 +2010,8 @@ public class WvsContext {
         return outPacket;
     }
 
+    private static final int EMPTY_ITEM_LIST = 0;
+
     public static OutPacket updateVoyageInfo(VoyageInfoType type, Vessel vessel) {
         return updateVoyageInfo(type, vessel, false, 0);
     }
@@ -2010,26 +2021,33 @@ public class WvsContext {
     }
 
     public static OutPacket updateVoyageInfo(VoyageInfoType type, Vessel vessel, boolean isInParty, int routeId) {
+        return updateVoyageInfo(type, vessel, isInParty, routeId, FileTime.currentTime());
+    }
+
+    public static OutPacket updateVoyageInfo(VoyageInfoType type, Vessel vessel, boolean isInParty, int routeId,
+                                             FileTime vesselTime) {
         OutPacket outPacket = new OutPacket(OutHeader.UPDATE_VOYAGE_INFO);
 
         outPacket.encodeByte(type.getVal());
         switch (type) {
             // More unknown/unhandled VoyageInfoTypes
             case UpdateInventoryInfo:
+                // the client reader (272.3 0x145f90760) reads the party byte, one more byte and then an item list;
+                // nothing sends this yet, so the list goes out empty (a 0 count)
                 outPacket.encodeByte(isInParty);
+                outPacket.encodeByte(true);
+                outPacket.encodeInt(EMPTY_ITEM_LIST);
                 break;
             case UpdateVesselInfo:
             case UpdateVesselInfo_2:
                 var encodeVesselInfo = true;
                 outPacket.encodeByte(encodeVesselInfo);
                 if (encodeVesselInfo) {
-                    outPacket.encode(vessel);
+                    vessel.encode(outPacket, vesselTime);
                 }
                 break;
             case UnlockVoyageRoute:
-                // the v265 handler on this opcode reads 10 more bytes when this byte is nonzero and
-                // does not look like a voyage handler; false makes it stop here
-                outPacket.encodeByte(false);
+                outPacket.encodeByte(true);
                 outPacket.encodeByte(routeId);
                 break;
         }
@@ -2078,7 +2096,12 @@ public class WvsContext {
                         outPacket.encodeString(""); // unknown
                     }
                 } else if (tab.equals(BlackListTabType.Guild)) {
-                    // TODO  Packet Structure
+                    // 272 0x141399770: id before name, unlike the add and remove replies
+                    outPacket.encodeShort(entries.size());
+                    for (var e : entries) {
+                        outPacket.encodeInt(e.getGuildId());
+                        outPacket.encodeString(e.getTargetName());
+                    }
                 }
                 break;
             case FailedRequest: // Failed to make the request. Please try again later.
@@ -2244,30 +2267,27 @@ public class WvsContext {
             outPacket.encodeInt(statTitle);
             outPacket.encodeString(name);
             outPacket.encodeFT(expire);
-        }, 0);
+        }, null);
     }
 
-    /** The title record, then the result; a refusal carries its reason (and one more int for reason 6). */
-    private static OutPacket customTitleResult(CustomTitleResult result, Consumer<OutPacket> record, int reason) {
+    /** The title record, then the result; a refusal carries its reason (and the minutes left for TooSoon). */
+    private static OutPacket customTitleResult(CustomTitleResult result, Consumer<OutPacket> record, CustomTitleFailReason reason) {
         var outPacket = new OutPacket(OutHeader.SET_USER_CUSTOM_TITLE);
 
         record.accept(outPacket);
         outPacket.encodeInt(result.getVal());
         if (result == CustomTitleResult.Refused) {
-            outPacket.encodeInt(reason);
-            if (reason == 6) {
-                outPacket.encodeInt(0); // v271: the message formats this int in
+            outPacket.encodeInt(reason.getVal());
+            if (reason == CustomTitleFailReason.TooSoon) {
+                outPacket.encodeInt(0);
             }
         }
 
         return outPacket;
     }
 
-    /**
-     * Custom title refused: the current record, then 1 and a reason (1 can't be used, 2 frame only, 3 over 20
-     * characters, 4 bad text, 5 not set up, 6 a source title, 7 expired).
-     */
-    public static OutPacket setUserCustomTitleFail(Char chr, int reason) {
+    /** Custom title refused: the current record, then 1 and the reason. */
+    public static OutPacket setUserCustomTitleFail(Char chr, CustomTitleFailReason reason) {
         return customTitleResult(CustomTitleResult.Refused, outPacket -> CustomTitleModule.encodeCustomTitle(chr, outPacket), reason);
     }
 
@@ -2319,7 +2339,8 @@ public class WvsContext {
         return outPacket;
     }
 
-    /** A skill's stack count (T STACK_SKILL_REQUEST_RESULT); -2 is the V-skill stack shown by StackOverTimeSkill. */
+    /** A skill's stack count (T STACK_SKILL_REQUEST_RESULT); -2 is the V-skill stack shown by StackOverTimeSkill.
+     * Unused on 272: the opcode does not exist there, the client's answer is UserLocal.stackOverTimeSkillResult. */
     public static OutPacket stackSkillRequestResult(int skillId, int stack) {
         var outPacket = new OutPacket(OutHeader.STACK_SKILL_REQUEST_RESULT);
 

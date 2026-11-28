@@ -26,8 +26,10 @@ import java.util.function.Supplier;
  * day's hunting goal is met (enemies within 10 levels). The window's data is sent at login; the client asks for the
  * gift with DAILY_GIFT_REQUEST (the item id). Ported from the reference server's DailyGift.
  * <p>
- * Progress is per character: the client's hunting record (quest 501385, date and count) and a server-only record
- * ({@link #STATE_QR}: month, gifts claimed this month, last day claimed).
+ * The hunting record is per character (quest 501385, date and count). The calendar is the account's, as in GMS (its
+ * client record is the account's NX record 15): a server-only record per character ({@link #STATE_QR}: month, gifts
+ * claimed this month, last day claimed) and the account's row ({@link AccountDailyGift}), which a claim on any of
+ * its characters moves on.
  */
 public final class DailyGiftModule {
 
@@ -155,15 +157,20 @@ public final class DailyGiftModule {
 
     private static int claimedDays(Char chr) {
         Object day = state(chr).getProperty("day");
+        int own;
         try {
-            return day == null ? 0 : Integer.parseInt(day.toString());
+            own = day == null ? 0 : Integer.parseInt(day.toString());
         } catch (NumberFormatException e) {
-            return 0;
+            own = 0;
         }
+        AccountDailyGift.State account = AccountDailyGift.get(chr);
+        return account != null && month().equals(account.month()) ? Math.max(own, account.day()) : own;
     }
 
     public static boolean claimedToday(Char chr) {
-        return today().equals(String.valueOf(state(chr).getProperty("last")));
+        AccountDailyGift.State account = AccountDailyGift.get(chr);
+        return today().equals(String.valueOf(state(chr).getProperty("last")))
+                || account != null && today().equals(account.last());
     }
 
     /** @return the item of the gift the character would get today (0 once all 28 of the month are claimed) */
@@ -230,6 +237,11 @@ public final class DailyGiftModule {
     }
 
     private static void claimLocked(Char chr,int itemId){
+        if (!AccountDailyGift.isReadable(chr)) {
+            chr.chatMessage("The Daily Gift could not be confirmed. Reconnect before trying again.");
+            chr.dispose();
+            return;
+        }
         boolean coinsOn = SwordieCoinRewards.on(chr);
         HeroicAttendanceCoupons.reconcile(chr);
         int[][] gifts = gifts();
@@ -262,6 +274,7 @@ public final class DailyGiftModule {
         if(RewardPointCoupons.handles(chr,giveId)){
             var result=HeroicAttendanceCoupons.claim(chr,day,giveId,giveQuantity);
             if(result==HeroicAttendanceCoupons.Result.GRANTED){
+                AccountDailyGift.record(chr, month(), day + 1, today());
                 MapleAchievements.onDailyGift(chr);
                 sendRecord(chr);chr.write(init(chr,2,gift[0]));chr.write(init(chr,0,0));
             }else chr.chatMessage(switch(result){
@@ -308,6 +321,7 @@ public final class DailyGiftModule {
         Quest state = state(chr);
         state.setProperty("day", day + 1);
         state.setProperty("last", today());
+        AccountDailyGift.record(chr, month(), day + 1, today());
         sendRecord(chr);
         chr.write(init(chr,2, gift[0]));
         chr.write(init(chr,0, 0));
@@ -318,6 +332,7 @@ public final class DailyGiftModule {
     public static void setDayForProbe(Char chr, int claimed) {
         resetForProbe(chr);
         state(chr).setProperty("day", claimed);
+        AccountDailyGift.setForProbe(chr, month(), claimed, "0");
     }
 
     public static String monthForProbe() {
@@ -328,8 +343,13 @@ public final class DailyGiftModule {
     public static void resetForProbe(Char chr) {
         Quest state = state(chr);
         state.setProperty("last", "0");
+        AccountDailyGift.State account = AccountDailyGift.get(chr);
+        if (account != null) {
+            AccountDailyGift.setForProbe(chr, account.month(), account.day(), "0");
+        }
         if (claimedDays(chr) >= gifts().length) {
             state.setProperty("day", 0);
+            AccountDailyGift.setForProbe(chr, month(), 0, "0");
         }
         monsterCount(chr).setProperty("count", reqMonster());
     }

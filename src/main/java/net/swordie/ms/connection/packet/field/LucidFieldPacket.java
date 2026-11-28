@@ -106,6 +106,11 @@ public class LucidFieldPacket {
         return doLucidSkill(LucidSkillType.TeleportEasy, new Position(), new ArrayList<>(), portalId, false);
     }
 
+    /** Lucid's Dream Bubbles, sent with her bomb: each one's strip (left, top, right, bottom) and x. */
+    public static OutPacket doLucidSkillDreamBubble(List<LucidDreamBubble.Bubble> bubbles) {
+        return doLucidSkill(LucidSkillType.DreamBubble, new Position(), new ArrayList<>(bubbles), 0, false);
+    }
+
     public static OutPacket doLucidSkillRush() {
         return doLucidSkill(LucidSkillType.Rush, new Position(), new ArrayList<>(), 0, false);
     }
@@ -149,6 +154,17 @@ public class LucidFieldPacket {
                 break;
             case Rush:
                 outPacket.encodeInt(0);
+                break;
+            case DreamBubble:
+                outPacket.encodeInt(list.size());
+                for (Object o : list) {
+                    LucidDreamBubble.Bubble bubble = (LucidDreamBubble.Bubble) o;
+                    outPacket.encodeInt(bubble.strip().left());
+                    outPacket.encodeInt(bubble.strip().top());
+                    outPacket.encodeInt(bubble.strip().right());
+                    outPacket.encodeInt(bubble.strip().bottom());
+                    outPacket.encodeInt(bubble.x());
+                }
                 break;
         }
 

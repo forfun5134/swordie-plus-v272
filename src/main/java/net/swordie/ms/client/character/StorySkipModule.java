@@ -23,6 +23,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntPredicate;
+import java.util.function.IntSupplier;
+import java.util.function.ToIntFunction;
 
 /**
  * The job story choice a new character gets first (UI.wz StoryUI.img/tutoskipUI, AskStoryUI):
@@ -57,6 +60,9 @@ public final class StorySkipModule {
 
     static final int TARGET_LEVEL = 30;
     static final int ZERO_TARGET_LEVEL = 120;
+    private static final int PARTEM_FIRST_FIELD = 910090301; // Partem Ruins Interior 1, the Pathfinder tutorial's start
+    private static final int PARTEM_LAST_FIELD = 910090314; // Karuppa Town
+    private static final int PARTEM_ABYSS_FIELD = 910090350; // Deathly Abyss
     private static final int DUAL_BLADE_SUB_JOB = 1;
     private static final int CANNONEER_SUB_JOB = 2;
     /** one a second: a welcome or Burning window can stay open a few minutes */
@@ -412,20 +418,37 @@ public final class StorySkipModule {
         }
         int job = chr.getJob();
         int subJob = chr.getSubJob();
+        Integer tutorialClass = classOfTutorialField(chr.getFieldID());
+        if (job == JobEnum.BEGINNER.getJobId() && tutorialClass != null) {
+            return tutorialClass; // a Pathfinder is still a beginner when its tutorial asks the skip
+        }
+        IntPredicate confirm = finalJob -> confirmJob(sm, finalJob);
         if (isExplorerBeginner(job, subJob)) {
-            while (true) { // the class card, then its job card
-                int a = sm.sendAskStoryUI(UI + 2, STORY_UI_KEY, STORY_UI_TYPE);
-                if (a >= FIRST_CARD && a < FIRST_CARD + EXPLORER_JOBS.length) {
-                    return askCards(sm, EXPLORER_JOBS[a - FIRST_CARD]);
-                }
-            }
+            return pickExplorerJob(() -> sm.sendAskStoryUI(UI + 2, STORY_UI_KEY, STORY_UI_TYPE),
+                    screen -> askCards(sm, screen), confirm);
         }
         int[] cards = cardsFor(job, subJob);
         if (cards != null) {
-            return askCards(sm, cards);
+            while (true) {
+                int finalJob = askCards(sm, cards);
+                if (confirm.test(finalJob)) {
+                    return finalJob;
+                }
+            }
         }
         List<Integer> finals = finalJobsFor(job, subJob);
         return finals.size() == 1 ? finals.get(0) : null;
+    }
+
+    /**
+     * The Pathfinder's tutorial (Partem, 910090301-910090314 and 910090350) runs as a beginner with no sub job, like an
+     * Explorer's, and makes it a Pathfinder (301) only after the skip is chosen.
+     *
+     * @return the last job of the class whose tutorial this field is in, or null when the field doesn't tell
+     */
+    static Integer classOfTutorialField(int fieldId) {
+        boolean partem = fieldId >= PARTEM_FIRST_FIELD && fieldId <= PARTEM_LAST_FIELD || fieldId == PARTEM_ABYSS_FIELD;
+        return partem ? JobEnum.PATHFINDER_4.getJobId() : null;
     }
 
     private static boolean isExplorerBeginner(int job, int subJob) {
@@ -487,6 +510,35 @@ public final class StorySkipModule {
             }
         }
         return res;
+    }
+
+    /**
+     * The Explorer class card, then that class's job card, then a confirmation. The job cards (UI.wz
+     * tutoskipUI/3-7) have no back button, so a wrong class could only be undone by quitting the game: No on the
+     * confirmation goes back to the class card.
+     *
+     * @return the chosen final job
+     */
+    static int pickExplorerJob(IntSupplier askClass,
+                               ToIntFunction<int[]> askJob,
+                               IntPredicate confirm) {
+        while (true) {
+            int a = askClass.getAsInt();
+            if (a < FIRST_CARD || a >= FIRST_CARD + EXPLORER_JOBS.length) {
+                continue;
+            }
+            int finalJob = askJob.applyAsInt(EXPLORER_JOBS[a - FIRST_CARD]);
+            if (confirm.test(finalJob)) {
+                return finalJob;
+            }
+        }
+    }
+
+    /** @return whether the player keeps the job just picked (No shows the class choice again) */
+    private static boolean confirmJob(ScriptManagerImpl sm, int finalJob) {
+        JobPathModule.ClassChoice choice = JobPathModule.getChoice(finalJob);
+        String name = choice == null ? "this class" : choice.getName();
+        return sm.sendAskYesNo(String.format("Become a #b%s#k?\r\n\r\nChoose #bNo#k to pick your class again.", name));
     }
 
     /** @param screen the screen number, then the finals in button order (1000, 1001, ...) */

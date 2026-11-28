@@ -23,7 +23,7 @@ public class FamiliarSkillRequestTest {
         assertEquals(SNAIL_SKILL_ITEM, request.skillItemId());
     }
 
-    /** GMS v272, 272 End Bosses 18:38:06.452: the template is a Character.wz/Familiar id, not the codex serial. */
+    /** GMS v272: the template is a Character.wz/Familiar id, not the codex serial. */
     @Test
     public void gmsV272RequestNamesTheSlotAndTheTemplate() {
         byte[] gms = {0x00, (byte) 0xF1, (byte) 0xFF, (byte) 0x97, 0x00, 0x09, (byte) 0xA5, (byte) 0xA5, 0x2B, 0x00,

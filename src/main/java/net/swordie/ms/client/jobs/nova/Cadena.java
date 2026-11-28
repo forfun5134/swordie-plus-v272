@@ -723,25 +723,6 @@ public class Cadena extends Job {
     }
 
     @Override
-    public void handleLevelUp() {
-        super.handleLevelUp();
-        if (!net.swordie.ms.client.character.JobPathModule.classHandlesAdvancement(chr)) {
-            return; // job path chosen with @job, or a reborn character: JobPathModule advances it
-        }
-        int job = -1;
-        switch (chr.getLevel()) {
-            case 60:
-                job = JobConstants.JobEnum.CADENA_3.getJobId();
-                break;
-
-        }
-        if (job != -1) {
-            chr.advanceJob(job); // + its advancement SP
-        }
-
-    }
-
-    @Override
     public void stopTimers() {
         EventManager.stopTimer(mmFinaleTimer);
         super.stopTimers();

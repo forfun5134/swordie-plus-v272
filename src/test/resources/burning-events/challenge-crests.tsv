@@ -1,0 +1,34 @@
+# Challenge Crests a week (Nexon news 41132, June 17 2026). source: official = a row of the article's table;
+# higher = covered by "First Adversary (Normal) and all bosses of higher difficulty" (1,500), with the boss list taken
+# from the v271.5 quests that name each one. The official "Kaling" row is the client's Kaling (Easy) quest.
+boss	difficulty	crest	kill_quest	display_quest	source	manifest
+Lucid	Hard	100	102723	102753	official	I-40
+Will	Hard	100	102724	102754	official	I-40
+Gloom	Chaos	100	102725	102755	official	I-40
+Guardian Angel Slime	Chaos	100	102726	102756	official	I-40
+Darknell	Hard	200	102727	102757	official	I-40
+Verus Hilla	Hard	200	102728	102758	official	I-40
+Chosen Seren	Normal	300	102729	102759	official	I-40
+Kalos the Guardian	Easy	400	102730	102760	official	I-40
+First Adversary	Easy	500	102731	102761	official	I-40
+Chosen Seren	Hard	1000	102732	102762	official	I-40
+Kaling	Easy	1300	102733	102763	official	I-41
+Kalos the Guardian	Normal	1400	102734	102764	official	I-40
+First Adversary	Normal	1500	102735	102765	official	I-40
+Lotus	Extreme	1500	102736	102766	higher	I-42
+Kaling	Normal	1500	102737	102767	higher	I-42
+Kalos the Guardian	Chaos	1500	102738	102768	higher	I-42
+Kalos the Guardian	Extreme	1500	102739	102769	higher	I-42
+Limbo	Normal	1500	102740	102770	higher	I-42
+Limbo	Hard	1500	102741	102771	higher	I-42
+Baldrix	Normal	1500	102742	102772	higher	I-42
+Baldrix	Hard	1500	102743	102773	higher	I-42
+Chosen Seren	Extreme	1500	102744	102774	higher	I-42
+First Adversary	Hard	1500	102745	102775	higher	I-42
+First Adversary	Extreme	1500	102746	102776	higher	I-42
+Kaling	Hard	1500	102747	102777	higher	I-42
+Kaling	Extreme	1500	102748	102778	higher	I-42
+Malefic Star	Normal	1500	102749	102779	higher	I-42
+Malefic Star	Hard	1500	102750	102780	higher	I-42
+Jupiter	Normal	1500	102751	102781	higher	I-42
+Jupiter	Hard	1500	102752	102782	higher	I-42

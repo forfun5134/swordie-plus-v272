@@ -18,7 +18,7 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-/** Spiegelmann's record on entering Henesys and Nameless Town (1111-night log 11-11 22:37:33.356 and 11-12 00:19:57.524). */
+/** Spiegelmann's record on entering Henesys and Nameless Town. */
 public class HyperBlinkNpcTest {
 
     private static final int HENESYS = 100000000;

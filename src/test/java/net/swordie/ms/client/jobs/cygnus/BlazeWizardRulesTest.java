@@ -3,6 +3,7 @@ package net.swordie.ms.client.jobs.cygnus;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.Skill;
+import net.swordie.ms.client.character.skills.SkillCooldownStart;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.MobAttackInfo;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
@@ -26,6 +27,7 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.OrbitalExplosion;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.inOrder;
@@ -36,10 +38,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Orbital Explosion on GMS (Cygnus Knight Skills.txt 13:53:38.242 to 13:53:39.672): every landing Orbital Flame attack
+ * Orbital Explosion on GMS: every landing Orbital Flame attack
  * sends, after its damage, TSS ElementFlameBuff and then TSS OrbitalExplosion with n one higher (n=2 .. n=11); the next
- * landing one sends USER_BONUS_ATTACK_REQUEST 12101030 and n=1 (5 of 5 explosions in the log). The explosion's own hit
- * (12101030) neither counts nor refreshes the Flame Elemental buff (0 of 3).
+ * landing one sends USER_BONUS_ATTACK_REQUEST 12101030 and n=1. The explosion's own hit
+ * (12101030) neither counts nor refreshes the Flame Elemental buff.
  */
 public class BlazeWizardRulesTest {
 
@@ -131,7 +133,7 @@ public class BlazeWizardRulesTest {
         Assert.assertEquals(0, count());
     }
 
-    /** Cygnus Knight Skills.txt 13:55:48.259: kills, TSS ElementFlameBuff, then TSS IndieNotDamaged 12121052 t=5000. */
+    /** Kills, TSS ElementFlameBuff, then TSS IndieNotDamaged 12121052 t=5000. */
     @Test
     public void cataclysmIsInvincibleAfterTheElementalRefresh() {
         blazeWizard.afterAttackDamage(null, hitting(BlazeWizard.CATACLYSM));
@@ -142,12 +144,17 @@ public class BlazeWizardRulesTest {
                 tsm.getOptByCTSAndSkill(IndieNotDamaged, BlazeWizard.CATACLYSM).tOption);
     }
 
-    /** Blazing Extinction's throw starts the Flame Fox sphere's cooldown too (COOLTIME 12121025 30000 after 12121001; 2 of 2). */
+    /**
+     * Blazing Extinction's throw starts the Flame Fox sphere's cooldown too (COOLTIME 12121025 30000 after 12121001; 2 of
+     * 2): the cooldown table starts it with the throw, and the skill handler doesn't start it a second time.
+     */
     @Test
     public void blazingExtinctionStartsTheFoxSphereCooldown() {
+        Assert.assertTrue(SkillCooldownStart.started(BlazeWizard.BLAZING_EXTINCTION, SkillCooldownStart.Trigger.grenade)
+                .stream().anyMatch(rule -> rule.key() == BlazeWizard.BLAZING_EXTINCTION_FOX));
         when(chr.getSpecialNode()).thenReturn(mock(SpecialNode.class));
         blazeWizard.handleSkill(chr, tsm, BlazeWizard.BLAZING_EXTINCTION, LEVEL, null, new SkillUseInfo());
-        verify(chr).setSkillCooldown(BlazeWizard.BLAZING_EXTINCTION_FOX, LEVEL);
+        verify(chr, never()).setSkillCooldown(eq(BlazeWizard.BLAZING_EXTINCTION_FOX), anyInt());
     }
 
     @Test
@@ -158,7 +165,7 @@ public class BlazeWizardRulesTest {
         verify(tsm, never()).putCharacterStatValue(any(), any(Option.class), anyBoolean());
     }
 
-    /** Blaze Wizard.txt 18:55:01.668: Towering Inferno in a field without monsters, TSS ElementFlameBuff all the same. */
+    /** Towering Inferno in a field without monsters, TSS ElementFlameBuff all the same. */
     @Test
     public void aDirectAttackThatHitsNothingStillRefreshesTheElemental() {
         AttackInfo miss = hitting(BlazeWizard.TOWERING_INFERNO);

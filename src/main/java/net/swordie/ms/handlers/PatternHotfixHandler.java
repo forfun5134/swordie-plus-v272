@@ -2,6 +2,7 @@ package net.swordie.ms.handlers;
 
 import net.swordie.ms.client.Client;
 import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.ServerSettings;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.handlers.header.InHeader;
 import net.swordie.ms.handlers.header.OutHeader;
@@ -36,6 +37,8 @@ public class PatternHotfixHandler {
     private static final int CHUNK = 0x10000;
     private static final int KEY_PER_CATEGORY = 100000;
     private static final int KEY_PER_DIFFICULTY = 1000;
+    /** A weather notice's duration when the data names none. */
+    private static final int NOTICE_DEFAULT_MS = 2500;
 
     private static File loadedFile;
     private static long loadedStamp;
@@ -59,16 +62,23 @@ public class PatternHotfixHandler {
      * what its start event's handlers do to other patterns (see {@link #startHandlers}), mobZone = SkillData/mobZone
      * (null without one), serverOrdered = Condition controlType 1 with enterSyncPattern 1 (GMS orders these, the
      * client never asks for them), ranges = SkillData/range/n as {lt x, lt y, rb x, rb y}, rush = SkillData/rush
-     * (null without one).
+     * (null without one), subSkills = SkillData/subSkillData/n's int values, message = SkillData/message (the chat
+     * line and weather notice GMS shows when the pattern starts; null without one).
      */
     public record PatternInfo(int id, int cooltimeMs, int startCooltimeMs, int priority, int actionCount,
                               int commandCount, List<String> actions, boolean tool, int skillX, int lifeTimeMs,
                               List<Summon> summons, Map<String, Integer> skill, int pointCount,
                               int summonRandomCount, List<CooldownChange> cooldownChanges,
                               int allMobsGlobalCooltimeMs, MobZone mobZone, boolean serverOrdered,
-                              List<int[]> ranges, Rush rush) {
+                              List<int[]> ranges, Rush rush, List<Map<String, Integer>> subSkills,
+                              GaugeMessage message) {
         public int skill(String key) {
             return skill.getOrDefault(key, 0);
+        }
+
+        /** An int value of SkillData/subSkillData/index, or 0. */
+        public int subSkill(int index, String key) {
+            return index >= 0 && index < subSkills.size() ? subSkills.get(index).getOrDefault(key, 0) : 0;
         }
 
         /** SkillData/range/index as {lt x, lt y, rb x, rb y}, or null. */
@@ -143,7 +153,7 @@ public class PatternHotfixHandler {
         long now = System.currentTimeMillis();
         if (patternIndex.isEmpty() && now >= nextLoadTry) {
             nextLoadTry = now + 10_000;
-            String path = net.swordie.ms.ServerSettings.getString("test.patternFile", "").trim();
+            String path = ServerSettings.getString("test.patternFile", "").trim();
             if (path.isEmpty()) {
                 return false;
             }
@@ -156,9 +166,19 @@ public class PatternHotfixHandler {
 
     private static volatile long nextLoadTry;
 
+    /** At server start: read on the first field entry otherwise, which then took 0.6 to 1.8 s. */
+    public static void preload() {
+        String path = ServerSettings.getString("test.patternFile", "").trim();
+        if (!path.isEmpty()) {
+            synchronized (PatternHotfixHandler.class) {
+                load(path);
+            }
+        }
+    }
+
     /** The patterns the blob in test.patternFile has for this category and difficulty (empty: none, or no blob). */
     public static List<PatternInfo> patterns(int category, int difficulty) {
-        String path = net.swordie.ms.ServerSettings.getString("test.patternFile", "").trim();
+        String path = ServerSettings.getString("test.patternFile", "").trim();
         if (path.isEmpty()) {
             return Collections.emptyList();
         }
@@ -173,7 +193,7 @@ public class PatternHotfixHandler {
     @Handler(op = InHeader.FIELD_ENTER_INT_NOTICE)
     public static void handlePatternVersion(Client c, InPacket inPacket) {
         int clientVersion = inPacket.getUnreadAmount() >= 4 ? inPacket.decodeInt() : 0;
-        String path = net.swordie.ms.ServerSettings.getString("test.patternFile", "").trim();
+        String path = ServerSettings.getString("test.patternFile", "").trim();
         if (path.isEmpty()) {
             return;
         }
@@ -265,7 +285,7 @@ public class PatternHotfixHandler {
     }
 
     /**
-     * Out 679 packets. The client's receiver: D4 offset; offset 0 starts a blob (packed size, buffer resized) and sets
+     * Out on GMS. The client's receiver: D4 offset; offset 0 starts a blob (packed size, buffer resized) and sets
      * a remaining count; a packet is skipped if offset >= remaining; while remaining > 0x10000 it reads 0x10000 bytes
      * at buffer+offset and lowers remaining by 0x10000, otherwise it reads `remaining` bytes and parses the buffer.
      * One packet up to 0x10000 bytes. Larger blobs: declared size 2*(tiles-1)*0x10000 + 2 (zero tail), tiles at
@@ -407,7 +427,7 @@ public class PatternHotfixHandler {
                                 mobZone(skill),
                                 cond != null && cond.intOf("controlType", 0) == 1
                                         && cond.intOf("enterSyncPattern", 0) != 0,
-                                ranges(skill), rush(skill)));
+                                ranges(skill), rush(skill), subSkills(skill), message(skill)));
                     }
                     if (!list.isEmpty()) {
                         index.put(category * 100 + difficulty, Collections.unmodifiableList(list));
@@ -422,6 +442,16 @@ public class PatternHotfixHandler {
     private static Rush rush(Node skill) {
         Node rush = skill == null ? null : skill.child("rush");
         return rush == null ? null : new Rush(rush.intOf("direction", 0), rush.intOf("distance", 0));
+    }
+
+    private static GaugeMessage message(Node skill) {
+        Node m = skill == null ? null : skill.child("message");
+        if (m == null) {
+            return null;
+        }
+        Node sys = m.child("systemMessage"), text = m.child("weatherEffectMessage");
+        return new GaugeMessage(sys == null ? null : sys.str, text == null ? null : text.str,
+                m.intOf("weatherEffectType", 0), m.intOf("weatherEffectDuration", NOTICE_DEFAULT_MS));
     }
 
     private static MobZone mobZone(Node skill) {
@@ -529,6 +559,18 @@ public class PatternHotfixHandler {
             }
         }
         return Collections.unmodifiableMap(out);
+    }
+
+    private static List<Map<String, Integer>> subSkills(Node skill) {
+        Node list = skill == null ? null : skill.child("subSkillData");
+        if (list == null) {
+            return Collections.emptyList();
+        }
+        List<Map<String, Integer>> out = new ArrayList<>();
+        for (Node s : list.children) {
+            out.add(ints(s));
+        }
+        return Collections.unmodifiableList(out);
     }
 
     private static List<int[]> ranges(Node skill) {

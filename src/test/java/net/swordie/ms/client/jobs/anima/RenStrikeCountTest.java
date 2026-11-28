@@ -15,8 +15,7 @@ import java.util.HashSet;
 
 /**
  * Soul Immeasurable's divine strikes: one per direct attack that lands, one per u (3) Storm-type hits. Each of the
- * twelve blade hits of a Blade of the Unbound Heart cast and its final attack is one strike (272 End Bosses.txt
- * 18:39:35.279: twelve blade attacks, twelve blossom strikes).
+ * twelve blade hits of a Blade of the Unbound Heart cast and its final attack is one strike (twelve blade attacks, twelve blossom strikes).
  */
 public class RenStrikeCountTest {
 

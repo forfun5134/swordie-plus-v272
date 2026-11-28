@@ -1,0 +1,81 @@
+# Client ids the profile resolves, with their v271.5 String.wz names as StringData's dat cache holds them.
+# kind: item (any item name), equip (also needs ItemData equip info), quest, map (named "street : map"), npc.
+# Only RESOLVED manifest rows are listed; ambiguous candidates stay out until they are resolved.
+kind	id	name	manifest
+item	2439178	Mysterious Cryptic Chest	H-20
+item	5002179	Snail	H-20
+item	2433444	Legendary Cryptic Chest	H-20
+item	2637177	15-star Root Abyss Set Box (Time-Restricted)	H-23
+equip	1004404	Frozen Hat	H-21
+equip	1102799	Frozen Cape	H-21
+equip	1052893	Frozen Suit	H-21
+item	2433509	Frozen Weapon Box	H-21
+item	2433510	Frozen Secondary Weapon Box	H-21
+item	2632789	Eternal Flame Ring Coupon	H-22
+equip	1114324	Eternal Flame Ring	H-22
+item	2634980	15-star Root Abyss Set Box (Time-Restricted)	H-23
+item	2634981	15-star Fafnir Weapon Set Box (Time-Restricted)	H-23
+item	2634979	Eternal Flame Title Coupon	H-24
+item	2631527	Experience Nodestone	H-31
+equip	1712001	Arcane Symbol: Vanishing Journey	H-30
+item	2439429	Trait Boost Potion	H-30
+equip	1712002	Arcane Symbol: Chu Chu Island	H-31
+equip	1712003	Arcane Symbol: Lachelein	H-33
+equip	1712004	Arcane Symbol: Arcana	H-34
+equip	1712005	Arcane Symbol: Morass	H-35
+equip	1712006	Arcane Symbol: Esfera	H-36
+item	2630437	Arcane Symbol Selector Coupon	H-36
+item	2637922	AbsoLab Weapon/Dominator Pendant Selection Box	H-33
+item	2634983	Hyper Burning Outfit Set Coupon	H-35
+equip	1006056	Hyper Burning Crown	H-35
+equip	1053879	Hyper Burning Robe	H-35
+equip	1703240	Hyper Burning Sword	H-35
+item	2634982	Infinite Flame Title Coupon	H-38
+item	3700752	Infinite Flame	H-38
+equip	1143407	HYPER BURNING MAX	H-42
+equip	1713000	Sacred Symbol: Cernium	H-42
+item	2636375	Sacred Symbol Selector Coupon	H-42
+item	4009548	Sol Erda Fragment	B-10
+item	2637338	Sol Erda	B-10
+item	2639960	Sacred Symbol: Arcus Lv. 5 Coupon	B-11
+item	2639895	Burning Flame Wings Coupon	B-12
+equip	1103893	Burning Flame Wings	B-12
+item	2639961	Sacred Symbol: Odium Lv. 5 Coupon	B-13
+item	2639894	Beyond Burning Title Coupon	B-13
+item	3700807	Burning Beyond	B-13
+item	2000068	Spiegelmann's Power Elixir	T-30
+item	5002680	Dazzling Hat	T-31
+equip	1803048	Dazzling Hat's Aura	T-31
+item	3019187	Spiegelmann's Hat Chair	T-32
+item	5010321	Spiegelmann's Dazzling Hat Effect	T-32
+item	2340001	Challenger Key	I-50
+item	2831400	Challenge Crest x1 Coupon	I-43
+item	2638966	Item Burning Box	I-10
+item	2638967	Item Burning Box	I-10
+item	2636880	Special Medal of Honor	T-33
+quest	101242	[Hyper Burning MAX] Unlimited Growth! Hyper Burning MAX!	H-10
+quest	101243	[Hyper Burning MAX] Level-Up Support Gift	H-11
+quest	101244	[Hyper Burning MAX] Lv. 200 Gift	H-11
+quest	101245	[Hyper Burning MAX] Lv. 210 Gift	H-11
+quest	101251	[Hyper Burning MAX] Lv. 215 Gift	H-11
+quest	101246	[Hyper Burning MAX] Lv. 220 Gift	H-11
+quest	101247	[Hyper Burning MAX] Lv. 225 Gift	H-11
+quest	101248	[Hyper Burning MAX] Lv. 230 Gift	H-11
+quest	101249	[Hyper Burning MAX] Lv. 235 Gift	H-11
+quest	101262	[Hyper Burning MAX] Lv. 245 Gift	H-11
+quest	101250	[Hyper Burning MAX] Lv. 250 Gift	H-11
+quest	101526	[Hyper Burning MAX] Lv. 255 Gift	H-11
+quest	101527	[Hyper Burning MAX] Lv. 260 Gift	H-11
+quest	102450	Beyond Burning Designation Guide	B-01
+quest	102703	[Beyond Burning] Beyond Burning	B-01
+quest	102425	[Hyper Blink] World Inside the Hat	T-01
+quest	102426	[Hyper Blink] Learn	T-01
+quest	102427	[Hyper Blink] Enter the World Inside the Hat	T-01
+map	993236800	Hyper Blink : World Inside the Hat	T-20
+map	993237300	Hyper Blink : Horizon Inside the Hat	T-20
+npc	9010000	Maple Administrator	I-34
+npc	9063173	Spiegelmann	T-21
+npc	9063175	Spiegelmann	T-21
+item	2001540	Pet Food	T-35
+equip	1122444	Spiegelmann's Ordinary Necklace	T-34
+equip	1122445	Spiegelmann's Sparkling Necklace	T-34

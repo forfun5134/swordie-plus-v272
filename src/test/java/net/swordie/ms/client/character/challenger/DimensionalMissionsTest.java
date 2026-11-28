@@ -27,9 +27,8 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
 
 /**
- * Dimensional Missions against GMS v272 (gms-1112-v272-friend1112c): the eight missions of Quanah World Start
- * 21:56:12.741-.773, the emergency escape of Quanah World Bosses 22:05:59.127 and the Damien (Normal) boss mission
- * 22:30:50.769-.800. Record values are compared as key sets: GMS writes the keys in its own hash order.
+ * Dimensional Missions against GMS v272: the eight missions, the emergency escape and the Damien (Normal) boss mission.
+ * Record values are compared as key sets: GMS writes the keys in its own hash order.
  */
 public class DimensionalMissionsTest {
 
@@ -183,7 +182,7 @@ public class DimensionalMissionsTest {
         assertEquals("1", qm.getQuestById(DimensionalMissions.DIMENSIONAL_SKILLS).getProperty("maxmpp"));
     }
 
-    /** Quanah World Bosses 21:50:32.057: the first Proving Fields kills (9602786, quanahExp 72) add level 1. */
+    /** The first Proving Fields kills (9602786, quanahExp 72) add level 1. */
     @Test
     public void huntingKillsAddInspectorExp() {
         record(DimensionalMissions.INSPECTOR, "life=2");
@@ -192,7 +191,7 @@ public class DimensionalMissionsTest {
         assertEquals(Arrays.asList("506503 ex exp=72;level=1;life=2", "506503 ex exp=144;level=1;life=2"), read());
     }
 
-    /** 22:22:07.902: the kill past the level's EXP raises the Inspector in that kill's own message, the rest kept. */
+    /** The kill past the level's EXP raises the Inspector in that kill's own message, the rest kept. */
     @Test
     public void theKillPastTheLevelsExpLevelsUp() {
         record(DimensionalMissions.INSPECTOR, "exp=92664;level=1;rscoremaxr=0;life=2;run=1;pscore=750;rscore=0;rscoremax=50");
@@ -201,7 +200,7 @@ public class DimensionalMissionsTest {
                 "506503 ex exp=41;level=2;life=2;pscore=750;rscore=0;rscoremax=50;rscoremaxr=0;run=1"), read());
     }
 
-    /** gms-1117-v272-quanah-lethe 17:46:00.063 (a kill) and 18:03:19.233 (a Battlesim clear of 27600): levels 2 and 3. */
+    /** (a kill) and (a Battlesim clear of 27600): levels 2 and 3. */
     @Test
     public void levelsTwoAndThreeTakeTheirLoggedExp() {
         record(DimensionalMissions.INSPECTOR, "exp=95441;level=2;rscoremaxr=0;life=2;run=1;pscore=850;rscore=0;rscoremax=50");

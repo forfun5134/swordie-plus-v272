@@ -35,7 +35,12 @@ public class HexaDao implements SworDao<Object> {
             for (int i = 0; i < 3; i++) {
                 stat.setType(i, rs.getInt(alias + ".stat" + i));
                 stat.setLevel(i, rs.getInt(alias + ".level" + i));
+                stat.setSubType(i, rs.getInt(alias + ".sub_stat" + i));
+                stat.setSubLevel(i, rs.getInt(alias + ".sub_level" + i));
             }
+            stat.setSubSaved(rs.getBoolean(alias + ".sub_saved"));
+            stat.setUsingSlot(stat.canUse(rs.getInt(alias + ".using_slot")) ? rs.getInt(alias + ".using_slot")
+                    : HexaStat.MAIN_SLOT);
             stat.setLastSavedHash();
             return stat;
         } catch (SQLException e) {
@@ -94,11 +99,17 @@ public class HexaDao implements SworDao<Object> {
                 continue;
             }
             long id = DatabaseManager.executeInsert("INSERT INTO hexa_stats (charid, coreid, stat0, level0, stat1, "
-                            + "level1, stat2, level2) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE "
-                            + "stat0 = VALUES(stat0), level0 = VALUES(level0), stat1 = VALUES(stat1), "
-                            + "level1 = VALUES(level1), stat2 = VALUES(stat2), level2 = VALUES(level2)",
+                            + "level1, stat2, level2, sub_stat0, sub_level0, sub_stat1, sub_level1, sub_stat2, "
+                            + "sub_level2, sub_saved, using_slot) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                            + "ON DUPLICATE KEY UPDATE stat0 = VALUES(stat0), level0 = VALUES(level0), "
+                            + "stat1 = VALUES(stat1), level1 = VALUES(level1), stat2 = VALUES(stat2), "
+                            + "level2 = VALUES(level2), sub_stat0 = VALUES(sub_stat0), sub_level0 = VALUES(sub_level0), "
+                            + "sub_stat1 = VALUES(sub_stat1), sub_level1 = VALUES(sub_level1), "
+                            + "sub_stat2 = VALUES(sub_stat2), sub_level2 = VALUES(sub_level2), "
+                            + "sub_saved = VALUES(sub_saved), using_slot = VALUES(using_slot)",
                     chr.getId(), hs.getCoreId(), hs.getType(0), hs.getLevel(0), hs.getType(1), hs.getLevel(1),
-                    hs.getType(2), hs.getLevel(2));
+                    hs.getType(2), hs.getLevel(2), hs.getSubType(0), hs.getSubLevel(0), hs.getSubType(1),
+                    hs.getSubLevel(1), hs.getSubType(2), hs.getSubLevel(2), hs.isSubSaved(), hs.getUsingSlot());
             if (hs.getId() == 0 && id > 0) {
                 hs.setId(id);
             }

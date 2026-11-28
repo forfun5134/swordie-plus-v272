@@ -1,4 +1,4 @@
-# Champion raid mobs per stage (ChampionRaid), in stage order: scout, brute, and the five boss variants (missions 2, 4, 6, 8, 10)
+# Champion raid mobs per stage (ChampionRaid), in stage order: scout, brute, and the boss variants in the order the stage's boss missions come
 stage	scout	brute	bosses	note
 0	9834538	9834539	9834573,9834574,9834575,9834576,9834577	Jade Scout / Jade Brute / Jade War Master
 1	9834541	9834542	9834578,9834579,9834580,9834581,9834582	Azure Scout / Azure Brute / Azure War Master

@@ -13,7 +13,7 @@ import java.util.Map;
 /**
  * Arcane Seal (Event List, Challenger World group; window UIMake 1558, UI.wz UIWindowEvent3.img 2506MysticSeal):
  * Participate completes [Challenger] Arcane Seal and sets up the seal record its window reads, as GMS v272 does
- * (gms-1115-v272-bowmaster 1355 Channel 1 15:09:02.725-15:09:02.852); the window's own actions are not built.
+ * The window's own actions are not built.
  */
 public final class ArcaneSeal {
 

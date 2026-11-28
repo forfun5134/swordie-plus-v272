@@ -1,8 +1,7 @@
 # Quanah's equipment skills, Item.wz GL_JewelOption.img 020000-020012: an equip's skill option byte holds the 1-based
 # index (020000 = 1); each option on a worn equip raises its skill a level ("Can be stacked up to Lv. 3 as an equipment
 # skill", String.wz Skill). The order follows GMS v272: a top with options 7, 3 gave Snipe (3) and the next top's 4,
-# 7, 9 took it away and raised Chain Lightning (4) to level 2 (gms-1112-v272-friend1112c Quanah World Bosses
-# 22:15:31.252, 22:22:59.973, the attacks' levels from 22:25:08.491). attack: the skill the client attacks with
+# 7, 9 took it away and raised Chain Lightning (4) to level 2 (the attacks' levels). attack: the skill the client attacks with
 # (Skill.wz multiAttackInfo; Bolt Barrage hits as 80013198). The enhanced skills have no option: they take their base
 # skill's level (Skill.wz 80013218 extraSkillInfo lists the five base skills, then their enhanced ones, then the
 # projections). program: the Battlesim Simulation Program whose projection the skill is (GL_QuanahDungeon codes 16-20).

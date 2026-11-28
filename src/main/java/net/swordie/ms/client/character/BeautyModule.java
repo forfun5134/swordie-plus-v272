@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.character.events.TeraBlinkRun;
 import net.swordie.ms.client.character.avatar.AvatarLook;
 import net.swordie.ms.client.character.info.ZeroInfo;
 import net.swordie.ms.client.character.items.DressUpInfo;
@@ -180,6 +181,16 @@ public final class BeautyModule {
         return isAngelicBuster(chr) && chr.getBeautyAlbum().isDressOn();
     }
 
+    /** The look the character list shows: Angelic Buster in the form she logged out in, anyone else as they are. */
+    public static AvatarLook selectLook(Char chr) {
+        AvatarLook al = chr.getAvatarData().getAvatarLook();
+        if (!isDressedUp(chr)) {
+            return al;
+        }
+        BeautyAlbum album = chr.getBeautyAlbum();
+        return al.dressedUp(album.getDressFace(), album.getDressHair(), album.getDressSkin(), DRESS_UP_SUIT);
+    }
+
     public static DressUpInfo dressUpInfo(Char chr) {
         DressUpInfo info = new DressUpInfo();
         if (isAngelicBuster(chr)) {
@@ -357,6 +368,9 @@ public final class BeautyModule {
             return;
         }
         ALBUM_DAO.save(album);
+        if (TeraBlinkRun.governing(chr).isPresent()) {
+            HyperBlink.meet(chr, HyperBlink.LOOK_QUEST, HyperBlink.LOOK_KEY);
+        }
         chr.write(BeautyAlbumPacket.saved(type, slot, look));
     }
 

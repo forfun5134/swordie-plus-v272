@@ -629,6 +629,19 @@ public class FieldEffect {
         return fieldEffect;
     }
 
+    private static final long HP_TAG_END = -1;
+
+    /** The one HP tag GMS sends for an HPgaugeHide mob: at its death, right before it leaves, with HP -1. */
+    public static FieldEffect mobHPTagEndFieldEffect(Mob mob) {
+        FieldEffect fieldEffect = new FieldEffect(FieldEffectType.MobHPTag);
+        fieldEffect.setArg1(mob.getTemplateId());
+        fieldEffect.setArg7(HP_TAG_END);
+        fieldEffect.setArg8(Math.min(mob.getMaxHp(), HP_TAG_SCALE));
+        fieldEffect.setArg4(mob.getMobInfo().getHpTagColor());
+        fieldEffect.setArg5(mob.getMobInfo().getHpTagBgcolor());
+        return fieldEffect;
+    }
+
     public static FieldEffect changeBGM(String dir, int startTime, int idk) {
         FieldEffect fieldEffect = new FieldEffect(FieldEffectType.ChangeBGM);
 

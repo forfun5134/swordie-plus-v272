@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character;
 
 import java.util.function.Supplier;
+import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.connection.packet.ContentPacket;
@@ -163,7 +164,7 @@ public class MonsterPark {
         int count = getClearsToday(chr) + 1;
         sm.setQRValue(ENTRY_QUEST, "date", today());
         sm.setQRValue(ENTRY_QUEST, "count", String.valueOf(count));
-        net.swordie.ms.client.character.challenger.ChallengerWorld.onMonsterParkClear(chr);
+        ChallengerWorld.onMonsterParkClear(chr);
     }
 
     /** the character's world's setting monster_park_unlimited: no daily limits or tickets */

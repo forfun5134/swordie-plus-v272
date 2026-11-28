@@ -94,7 +94,7 @@ public enum GuildType {
     Res_SetSkill_ResetBattleSkill_NotEnoughGP(111), // "Not enough GP." with the load's reset cost; no body
     Res_SetSkill_ResetBattleSkill_Unknown1(112), // "All of the Guild Skills have already been reset."
     Res_UseSkill_Success(115),
-    Res_ContentToken(104), // string: a token for the guild content, empty without a guild (GMS v272 sends v272 131 at every login)
+    Res_ContentToken(104), // string: a token for the guild content, empty without a guild (GMS v272 sends v272 131 at login)
     Res_UseSkill_Err(116), // int reason (not 0)
     Res_ChangeMaster_Done(118), // int guildId, int charId, int newCharId, byte, byte 0
     Res_ChangeMaster_Unknown(133), // int reason (0: "could not be changed due to an unknown error"); 119 has no case
@@ -125,6 +125,12 @@ public enum GuildType {
     /** v271 53 in v272: no client case, the generic guild error. */
     private static final int V272_NO_CASE = 76;
     private static final int V272_JOINED = 36;
+    /**
+     * v272 123 (v271 100, v265 SetAdmission_Done): the join settings changed (see GuildResult.joinSettingsDone). The
+     * client's switch goes through a byte table (0x1460aeaec): 123 reaches case label 0x48, while 72 reaches label
+     * 0x28, "'%s' is taking care of another invitation."
+     */
+    public static final int V272_JOIN_SETTINGS_DONE = 123;
 
     private final int val;
 

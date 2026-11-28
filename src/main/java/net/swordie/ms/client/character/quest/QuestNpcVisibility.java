@@ -49,7 +49,8 @@ public class QuestNpcVisibility {
      * quest whose record key "hide" = "off" shows it (Purrfect Rangers).
      */
     private record Tables(Map<Integer, int[]> startQuests, Map<Integer, KeyShow> keyShow,
-                          Map<Integer, ValueShow> valueShow, Map<Integer, Integer> ownQuestShow) {
+                          Map<Integer, ValueShow> valueShow, Map<Integer, Integer> ownQuestShow,
+                          Set<Integer> showRecords) {
     }
 
     /** resources/data/quest-npc-visibility.tsv: kind (start/key/value/own), npc, record, key, show, hide, quests */
@@ -69,8 +70,16 @@ public class QuestNpcVisibility {
                         + ": unknown kind " + r.str("kind"));
             }
         }
-        return new Tables(Map.copyOf(start), Map.copyOf(key), Map.copyOf(value), Map.copyOf(own));
+        Set<Integer> records = new HashSet<>();
+        key.values().forEach(k -> records.add(k.record()));
+        value.values().forEach(v -> records.add(v.record()));
+        return new Tables(Map.copyOf(start), Map.copyOf(key), Map.copyOf(value), Map.copyOf(own), Set.copyOf(records));
     });
+
+    /** Whether a hidden NPC shows by this record (a key or the whole value), so the client needs it at login too. */
+    public static boolean isShowRecord(int recordId) {
+        return TABLES.get().showRecords().contains(recordId);
+    }
 
     /**
      * Shows the hidden NPCs in the player's map that their quests need right now.

@@ -13,6 +13,7 @@ import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.enums.AccountType;
 import net.swordie.ms.life.Life;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.handlers.social.module.GuildModule;
 import net.swordie.ms.util.Rect;
 
@@ -114,6 +115,7 @@ public class PlayerCommands {
                 new String[]{"@checklist", "Onboarding checklist", "Social & rewards"},
                 new String[]{"@rankings", "Class, boss and fame rankings", "Social & rewards"},
                 new String[]{"@social", "Friends, guild and party", "Social & rewards"},
+                new String[]{"@friendship", "Your linked Friendship and Couple Rings", "Social & rewards"},
                 new String[]{"@next", "What should I do next?", "Info & help"},
                 new String[]{"@stronger", "How do I get stronger? (also @guide)", "Info & help"},
                 new String[]{"@drops", "Drops in this map", "Info & help"},
@@ -129,25 +131,19 @@ public class PlayerCommands {
 
     /** What a player is told when a command is switched off (settings cmd_*, ServerFeatures). */
     public static final String OFF_TEXT = "That command is turned off on this server.";
+    /** What @cubeshop says while the Heroic cube shop setting is off. */
+    public static final String CUBE_SHOP_OFF_TEXT = "The Heroic Cube Shop is closed on this server.";
 
     /**
      * @return the setting that switches a player command on and off (by any of its names, without the @), or null
-     * for the commands that are always there: @menu, @help, @stuck and the shortcuts to menu pages
+     * for the commands that are always there (@menu, @help, @stuck, @shop, @burning, @str/@dex/@int/@luk) or that
+     * follow their service's setting
+     * ({@link #getService})
      */
     public static ServerFeatures.Feature getSetting(String name) {
         return switch (name == null ? "" : name.toLowerCase(Locale.ROOT)) {
             case "go" -> ServerFeatures.Feature.CMD_GO;
-            case "job" -> ServerFeatures.Feature.CMD_JOB;
-            case "rebirth" -> ServerFeatures.Feature.CMD_REBIRTH;
-            case "enhance" -> ServerFeatures.Feature.CMD_ENHANCE;
-            case "sell" -> ServerFeatures.Feature.CMD_SELL;
-            case "shop", "shops" -> ServerFeatures.Feature.CMD_SHOP;
-            case "storage" -> ServerFeatures.Feature.CMD_STORAGE;
-            case "optimize", "optimise" -> ServerFeatures.Feature.CMD_OPTIMIZE;
-            case "vmatrix" -> ServerFeatures.Feature.CMD_VMATRIX;
-            case "burning" -> ServerFeatures.Feature.CMD_BURNING;
             case "gear", "gearguide", "upgrades", "upgrade" -> ServerFeatures.Feature.CMD_GEAR;
-            case "str", "dex", "int", "luk" -> ServerFeatures.Feature.CMD_STATS;
             case "joinguild" -> ServerFeatures.Feature.CMD_JOINGUILD;
             case "transmog" -> ServerFeatures.Feature.CMD_TRANSMOG;
             case "next" -> ServerFeatures.Feature.NEXT_HELPER;
@@ -157,37 +153,71 @@ public class PlayerCommands {
 
     /**
      * @param command a command as the lists write it ("@go [town]", "@str/@dex/@int/@luk <amount>") or a bare name
-     * @return whether the character can use it now (its world's settings)
+     * @return whether the command lists show it to the character (its world's settings)
      */
     public static boolean isOn(Char chr, String command) {
         return isOn(command, ServerFeatures.forCharacter(chr));
     }
 
-    /** @param settings the world's settings */
+    /**
+     * @param settings the world's settings
+     * @return whether the command lists show the command: it runs, @job only while job paths can be chosen and
+     * @burning only while characters can start burning (a character that already has a path or a burn can still type
+     * them)
+     */
     public static boolean isOn(String command, FeatureValues settings) {
+        String name = commandName(command);
+        return getOffText(name, settings) == null
+                && (!name.equals("job") || settings.on(ServerFeatures.Feature.JOB_PATHS))
+                && (!name.equals("burning") || canStartBurning(settings));
+    }
+
+    private static boolean canStartBurning(FeatureValues settings) {
+        return settings.on(ServerFeatures.Feature.BURNING) || settings.on(ServerFeatures.Feature.TERA_BURNING)
+                && settings.on(ServerFeatures.Feature.CHALLENGER_WORLD);
+    }
+
+    /**
+     * @param command a command or a bare name, as {@link #isOn(String, FeatureValues)} takes it
+     * @return what the player is told when the command is switched off in the world, or null when it runs
+     */
+    public static String getOffText(String command, FeatureValues settings) {
+        String name = commandName(command);
+        ServerFeatures.Feature setting = getSetting(name);
+        if (setting != null && !settings.on(setting)) {
+            return OFF_TEXT;
+        }
+        String service = getService(name);
+        if (service != null && !MenuModule.isServiceOn(service, settings)) {
+            return MenuModule.getServiceOffText(service, settings);
+        }
+        if (name.equals("cubeshop") && !settings.on(ServerFeatures.Feature.HEROIC_CUBE_SHOP)) {
+            return CUBE_SHOP_OFF_TEXT;
+        }
+        return null;
+    }
+
+    private static String commandName(String command) {
         if (command == null) {
-            return true;
+            return "";
         }
         String s = command.startsWith("@") ? command.substring(1) : command;
         int end = 0;
         while (end < s.length() && Character.isLetter(s.charAt(end))) {
             end++;
         }
-        String name = s.substring(0, end).toLowerCase(Locale.ROOT);
-        ServerFeatures.Feature setting = getSetting(name);
-        if (setting != null && !settings.on(setting)) {
-            return false;
-        }
-        String service = getService(name);
-        if (service != null && !MenuModule.isServiceOn(service, settings)) {
-            return false;
-        }
-        return !name.equals("cubeshop") || MenuModule.isHeroicCubeShopOn();
+        return s.substring(0, end).toLowerCase(Locale.ROOT);
     }
 
-    /** @return the @menu service a shortcut opens (its on/off switch), or null */
+    /** @return the @menu service a command or shortcut opens (its on/off switch), or null */
     private static String getService(String name) {
         return switch (name) {
+            case "sell" -> "sell";
+            case "storage" -> "storage";
+            case "enhance" -> "enhance";
+            case "optimize", "optimise" -> "optimize";
+            case "vmatrix" -> "vmatrix";
+            case "rebirth" -> "rebirth";
             case "petshop", "pets" -> "pet";
             case "coinshop", "coins" -> "coins";
             case "ari", "nxshop" -> "ari";
@@ -393,7 +423,7 @@ public class PlayerCommands {
                 } else {
                     String r = BurningModule.startBurning(chr, BurningModule.TYPE_TERA);
                     chr.chatMessage(r != null ? r : chr.getName() + " is now a Tera Burning character. "
-                            + BurningModule.describe(chr.getAvatarData().getCharacterStat()));
+                            + BurningModule.describe(chr));
                 }
                 return;
             }
@@ -641,9 +671,12 @@ public class PlayerCommands {
 
     @Command(names = {"optimize", "optimise"}, requiredType = Player)
     public static class Optimize extends PlayerCommand {
+        /** The NPC whose face the optimizer window shows. */
+        private static final int OPTIMIZER_NPC = 2007;
+
         public static void execute(Char chr, String[] args) {
             if (!busy(chr) && !serviceOff(chr, "optimize")) {
-                chr.getScriptManager().startScript(2007, "optimize", net.swordie.ms.scripts.ScriptType.Npc);
+                chr.getScriptManager().startScript(OPTIMIZER_NPC, "optimize", ScriptType.Npc);
             }
         }
     }
@@ -652,7 +685,7 @@ public class PlayerCommands {
     public static class VMatrix extends PlayerCommand {
         public static void execute(Char chr, String[] args) {
             if (!busy(chr) && !serviceOff(chr, "vmatrix")) {
-                chr.getScriptManager().startScript(GameConstants.ARCHELLE_NPC, "VcoreUI", net.swordie.ms.scripts.ScriptType.Npc); // Archelle
+                chr.getScriptManager().startScript(GameConstants.ARCHELLE_NPC, "VcoreUI", ScriptType.Npc); // Archelle
             }
         }
     }
@@ -662,7 +695,7 @@ public class PlayerCommands {
         public static void execute(Char chr, String[] args) {
             if (!busy(chr)) {
                 chr.getScriptManager().startScript(net.swordie.ms.world.SecretAgentEvent.AGENT_E, "A_office",
-                        net.swordie.ms.scripts.ScriptType.Npc);
+                        ScriptType.Npc);
             }
         }
     }
@@ -871,6 +904,16 @@ public class PlayerCommands {
     public static class Social extends PlayerCommand {
         public static void execute(Char chr, String[] args) {
             MenuModule.openPage(chr, "social", "");
+        }
+    }
+
+    /** The character's linked Friendship and Couple Rings (scripts/npc/friendship.py). Contributed by sn00py. */
+    @Command(names = {"friendship"}, requiredType = Player)
+    public static class Friendship extends PlayerCommand {
+        public static void execute(Char chr, String[] args) {
+            if (!MenuModule.isBusy(chr)) {
+                chr.getScriptManager().startScript(MenuModule.SPEAKER, "friendship", ScriptType.Npc);
+            }
         }
     }
 }

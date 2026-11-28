@@ -1,0 +1,6 @@
+# Fields where GMS v272 hides the event tags (MapLoadable.HIDDEN_EVENT_TAGS) on every entry, right after SET_QUICK_MOVE_INFO:
+# FIELD_TAG_FADE hidden for each tag, FIELD_TAG_STATE_INIT with all four, then FIELD_TAG_GROUPS listing them twice.
+field	note
+100000000	
+450001000	
+410000500	

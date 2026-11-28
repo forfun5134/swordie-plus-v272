@@ -186,11 +186,13 @@ public class SummonedHandler {
         int unk1 = inPacket.decodeInt();
         int summonSkillId = inPacket.decodeInt(); // Skill ID the Summon originates from
         int summonAttackId = inPacket.decodeInt(); // Attack Skill Id
-        //int attackTime = inPacket.decodeInt(); // attack time ms
+        // 272: the skill that set the attack off and a byte (GMS: Radiant Javelin II, 0)
+        int triggerSkillId = inPacket.getUnreadAmount() >= 4 ? inPacket.decodeInt() : 0;
+        byte flag = inPacket.getUnreadAmount() >= 1 ? inPacket.decodeByte() : 0;
 
         Summon summon = (Summon) chr.getField().getLifeByObjectID(summonObjId);
         if (summon != null && summon.getChr() == chr && summon.getSkillID() == summonSkillId) {
-            summon.onAttack(summonAttackId);
+            summon.onAttack(summonAttackId, triggerSkillId, flag);
         }
 
     }
@@ -255,7 +257,7 @@ public class SummonedHandler {
         Field field = chr.getField();
 
         int objId = inPacket.decodeInt();
-        inPacket.decodeInt(); // time or crc
+        inPacket.decodeInt(); // 1 or 2: the client's answer to SUMMONED_SEQUENCE_ATTACK's start or end
         int skillID = inPacket.decodeInt(); // summon Obj SkillID
         int interactionSkillID = inPacket.decodeInt();
 

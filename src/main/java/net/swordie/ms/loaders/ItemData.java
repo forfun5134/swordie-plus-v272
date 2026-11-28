@@ -272,6 +272,7 @@ public class ItemData {
             equip.setTimeLimited(raf.readBoolean());
             equip.setTutorial(raf.readBoolean());
             equip.setUndecomposable(raf.readBoolean()); // dat part version 23
+            equip.setUnchangeable(raf.readBoolean()); // dat part version 26
             equips.put(equip.getItemId(), equip);
         } catch (IOException e) {
             log.error("ItemData.getEquipFromFile", e);
@@ -368,6 +369,7 @@ public class ItemData {
                 raf.writeBoolean(equip.isTimeLimited());
                 raf.writeBoolean(equip.isTutorial());
                 raf.writeBoolean(equip.isUndecomposable()); // dat part version 23
+                raf.writeBoolean(equip.isUnchangeable()); // dat part version 26
             }
             IOHelper.writeOffsetTable(equipOffsets, raf);
         } catch (IOException e) {
@@ -425,6 +427,7 @@ public class ItemData {
                 equip.setTimeLimited(((WzProperty) infoNode.getChild("timeLimited", 0)).getIntValue() != 0);
                 equip.setTutorial(((WzProperty) infoNode.getChild("tutorial", 0)).getIntValue() != 0);
                 equip.setUndecomposable(((WzProperty) infoNode.getChild("undecomposable", 0)).getIntValue() != 0);
+                equip.setUnchangeable(((WzProperty) infoNode.getChild("unchangeable", 0)).getIntValue() != 0);
                 equip.setImdr((short) ((WzProperty) infoNode.getChild("imdR", 0)).getIntValue());
                 equip.setBdr((short) ((WzProperty) infoNode.getChild("bdR", 0)).getIntValue());
                 equip.setTuc((short) ((WzProperty) infoNode.getChild("tuc", 0)).getIntValue());
@@ -951,7 +954,7 @@ public class ItemData {
                         item.setCash(((WzProperty) infoNode.getChild("cash", 0)).getIntValue() != 0);
                         item.setPrice(((WzProperty) infoNode.getChild("price", 1)).getIntValue());
                         item.setSlotMax((((WzProperty) infoNode.getChild("slotMax", 200)).getIntValue()));
-                        if (ItemConstants.isRebirthFlame(item.getItemId())) {
+                        if (ItemConstants.isClassicRebirthFlame(item.getItemId())) {
                             item.setSlotMax(100);
                         }
 
@@ -1483,6 +1486,13 @@ public class ItemData {
                                 case "moveTo":
                                     item.setMoveTo(intVal);
                                     break;
+                                case "type":
+                                    if (ItemConstants.isBagItem(id)) {
+                                        // a bag's spec/type is the info/bagType of the items it holds
+                                        item.setBagType(intVal);
+                                        break;
+                                    }
+                                    // other items' spec/type is a spec stat like any other
                                 default:
                                     SpecStat ss = SpecStat.getSpecStatByName(name);
                                     if (ss != null) {
@@ -1624,10 +1634,7 @@ public class ItemData {
         return info != null && info.isExpireOnLogout();
     }
 
-    public static ItemInfo getItemInfoByID(int itemId) {
-        if (getItems().containsKey(itemId)) {
-            return getItems().get(itemId);
-        }
+    private static void loadItemOffsets() {
         if (itemOffsets == null) {
             synchronized (ItemData.class) { // loaded once; the map is shown only when it's complete
                 if (itemOffsets == null) {
@@ -1637,6 +1644,25 @@ public class ItemData {
                 }
             }
         }
+    }
+
+    /** @return whether the item is in the loaded item data (no error is logged when it is not) */
+    public static boolean itemExists(int itemId) {
+        if (ItemConstants.isEquip(itemId)) {
+            return getEquipInfoById(itemId) != null;
+        }
+        if (getItems().containsKey(itemId)) {
+            return true;
+        }
+        loadItemOffsets();
+        return itemOffsets.containsKey(itemId);
+    }
+
+    public static ItemInfo getItemInfoByID(int itemId) {
+        if (getItems().containsKey(itemId)) {
+            return getItems().get(itemId);
+        }
+        loadItemOffsets();
         if (!itemOffsets.containsKey(itemId)) {
             if (!ItemConstants.isEquip(itemId)) {
                 log.error("[ItemData] Could not find item " + itemId);

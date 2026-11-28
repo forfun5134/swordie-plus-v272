@@ -1,6 +1,7 @@
 package net.swordie.ms.world.field.instance.instancehelper.boss;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.connection.packet.field.LucidFieldPacket;
 import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.handlers.executors.EventManager;
@@ -10,6 +11,7 @@ import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.bosses.gollux.FallingCatcher;
+import net.swordie.ms.world.field.fieldeffect.FieldEffect;
 import net.swordie.ms.world.field.instance.instancehelper.InstanceHelper;
 
 import java.util.ArrayList;
@@ -33,6 +35,8 @@ public class VellumInstanceHelper extends InstanceHelper {
     private static final int CHAOS_DELAY_MIN = 4400;
     private static final int CHAOS_DELAY_MAX = 8900;
     private static final int DEEP_BREATH_HP = 41;
+    // every Chaos stalactite drop comes with a screen shake at once
+    private static final int ROCK_TREMBLE_DELAY = 0;
 
     private ScheduledFuture rockDropTimer = null;
     private boolean teleportBlocked = true;
@@ -92,7 +96,7 @@ public class VellumInstanceHelper extends InstanceHelper {
         }, delay));
     }
 
-    private void spawnChaosRocks(Field field) {
+    void spawnChaosRocks(Field field) {
         List<Char> chars = new ArrayList<>(field.getChars());
         if (chars.isEmpty()) {
             return;
@@ -110,6 +114,7 @@ public class VellumInstanceHelper extends InstanceHelper {
             positions.add(new Position(left + slot * CHAOS_ROCK_GAP, CHAOS_ROCK_Y));
         }
         field.broadcastPacket(LucidFieldPacket.createFallingCatcher(new FallingCatcher(ROCK_CATCHER_ID, ROCK_HP_R, positions)));
+        field.broadcastPacket(FieldPacket.fieldEffect(FieldEffect.tremble(ROCK_TREMBLE_DELAY)));
     }
 
     private void spawnRocks(Field field) {

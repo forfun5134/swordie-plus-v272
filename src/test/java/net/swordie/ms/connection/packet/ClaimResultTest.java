@@ -4,7 +4,7 @@ import org.junit.Test;
 
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 
-/** CLAIM_RESULT in the read order of the client's handler (272 0x146029260); no GMS log holds a report. */
+/** CLAIM_RESULT in the read order of the client's handler (272 0x146029260); a report is not known on GMS. */
 public class ClaimResultTest {
 
     @Test

@@ -21,7 +21,7 @@ public class MonsterCollectionTransportTest {
         assertEquals(0,in.decodeInt());assertEquals(14,packet.getData().length);
     }
     @Test public void collectionPagesClaimsAndExplorationsReachTheV271ClientThroughTheFieldFilter(){
-        var channel=new EmbeddedChannel();var client=new Client(channel,new byte[4],new byte[4]);client.setFieldTestGate(true);
+        var channel=new EmbeddedChannel();var client=new Client(channel,new byte[4],new byte[4]);client.setFieldTestGate(true);boolean wasHold=FieldGateMode.isHold();FieldGateMode.setHold(true);
         try{
             int[] keys={100900,191,20};String[] values={"0=ffffffffffffffffffe00000000000000000000000000000","S:9:0:0:0=1","mobKey=9:0:0:0;end=202611052000;state=1"};
             for(int i=0;i<keys.length;i++){
@@ -34,6 +34,6 @@ public class MonsterCollectionTransportTest {
             assertTrue(NettyClient.FIELD_TEST_OUT_ALLOW.contains("MONSTER_COLLECTION_RESULT"));
             var unverified=new OutPacket(OutHeader.MESSAGE);unverified.encodeByte(127);client.write(unverified);
             assertNull("Do not bypass the filter for unrelated message types",channel.readOutbound());
-        }finally{channel.finishAndReleaseAll();}
+        }finally{FieldGateMode.setHold(wasHold);channel.finishAndReleaseAll();}
     }
 }

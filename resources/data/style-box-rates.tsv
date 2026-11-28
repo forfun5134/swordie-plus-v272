@@ -1,0 +1,31 @@
+# Cash Shop boxes opened in the locker that give one item by weight (StyleBoxRates): the box, the item and its weight
+# (hundredths of a percent, a box's weights add up to 10000). The Black Friday Surprise Style Box (5222145) is sold
+# 2026-11-23 to 12-07 by its Etc.wz Commodity rows; rates from Nexon's announcement, gathered by Kenny (FunStuff cf29552b).
+box	item	weight	name
+5222145	1007238	200	Dancing Goldfish Hairclip
+5222145	1054771	300	Dancing Goldfish Dress
+5222145	1054772	300	Dancing Goldfish Tunic
+5222145	1074401	300	Dancing Goldfish Shoes
+5222145	1104077	200	Rippling Shadow
+5222145	1703938	200	Yu Young's Shadow
+5222145	1007091	400	Bellflower Beanie
+5222145	1007092	400	Floppy Bellflower Hat
+5222145	1054687	450	Bellflower Robe
+5222145	1054688	450	Bellflower Dress
+5222145	1104011	400	Hanging Bellflower
+5222145	1703851	400	Buddy Bellflower
+5222145	1006076	400	Threatening Melody
+5222145	1053897	400	Cyber Pop Star Oversized Outfit
+5222145	1053898	400	Cyber Pop Star Dress
+5222145	1073681	400	Cyber Pop Star Sneakers
+5222145	1073682	400	Cyber Pop Star Shoes
+5222145	1103497	400	Extremely Fatal Stinger
+5222145	1703249	400	Fatal Scorpio
+5222145	1005854	500	Kensei's Will
+5222145	1005855	500	Kensei's Mission
+5222145	1053759	300	Noble Savior
+5222145	1053760	300	Royal Savior
+5222145	1073573	400	Holy Steps
+5222145	1073574	400	Noble Steps
+5222145	1103368	400	Light of Salvation
+5222145	1703123	400	Omnipotent Power

@@ -6,6 +6,7 @@ import net.swordie.ms.client.character.ProgressionLog;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.items.ItemOption;
+import net.swordie.ms.client.character.items.ItemRestrictions;
 import net.swordie.ms.client.character.items.UnicubeRoll;
 import net.swordie.ms.client.character.items.VioletCubeChoice;
 import net.swordie.ms.connection.packet.PotentialRpc;
@@ -146,7 +147,8 @@ public final class PotentialCubes {
         int grade = bonus ? equip.getBonusGrade() : equip.getBaseGrade();
         var info = equip.getInfo();
         return grade >= ItemGrade.Rare.getVal() && grade <= ItemGrade.Legendary.getVal()
-                && (info == null || !info.isFixedPotential());
+                && (info == null || !info.isFixedPotential())
+                && !ItemRestrictions.refuses(equip, ItemRestrictions.Operation.ENHANCE);
     }
 
     // ------------------------------------------------------------------------------------------------ Unicube

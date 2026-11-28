@@ -291,7 +291,7 @@ public class UserSkillUseInfo {
         // v271 (0x141099180) also writes byte [int], byte [float, 8 bytes] after the list, but into the packet's
         // second buffer (+0x460), which goes after the whole body (logged: `00 00 02 00 00 00` = the two flags and
         // its length), not here.
-        // A zigzag varint length (0 so far) after the list, then that many bytes
+        // A zigzag varint length after the list, then that many bytes (Spirit Chains: 36, the chain it draws)
         byte b;
         int raw = 0;
         int shift = 0;
@@ -304,7 +304,7 @@ public class UserSkillUseInfo {
         } while ((b & 0x80) != 0);
         int n = (raw >>> 1) ^ -(raw & 1);
         if (n > 0 && n <= inPacket.getUnreadAmount()) {
-            inPacket.decodeArr(n);
+            skillUseInfo.trailer = inPacket.decodeArr(n);
         }
     }
 

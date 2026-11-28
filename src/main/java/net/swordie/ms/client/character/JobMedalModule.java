@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 
 /**
  * Class medals: a job medal quest completes with its medal once the job and level meet its start check, as GMS does
- * at the job advancements and the story skip (Hero 2 19:52:02.379: 29900 and 29901 with 1142107 and 1142108).
+ * at the job advancements and the story skip (29900 and 29901 with 1142107 and 1142108).
  */
 public final class JobMedalModule {
 

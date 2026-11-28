@@ -4,7 +4,6 @@ import net.swordie.ms.client.jobs.adventurer.archer.Marksman;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
-import net.swordie.ms.client.character.avatar.EarStyle;
 import net.swordie.ms.client.character.items.BodyPart;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.skills.ExtraSkillInfo;
@@ -162,8 +161,6 @@ public class Mercedes extends Job {
     @Override
     public boolean setTutorialCreationStats(Char chr) {
         super.setCharCreationStats(chr);
-        chr.getAvatarData().getAvatarLook().setDrawElfEar(true);
-        chr.getAvatarData().getAvatarLook().setEarStyle(EarStyle.Elf);
         Item item = ItemData.getItemDeepCopy(MAGIC_ARROWS);
         item.setBagIndex(BodyPart.Shield.getVal());
         chr.getEquippedInventory().addItem(item);
@@ -180,7 +177,6 @@ public class Mercedes extends Job {
     @Override
     public void setCharCreationStats(Char chr) {
         super.setCharCreationStats(chr);
-        chr.getAvatarData().getAvatarLook().setDrawElfEar(true);
         Item item = ItemData.getItemDeepCopy(MAGIC_ARROWS); // Secondary
         item.setBagIndex(BodyPart.Shield.getVal());
         chr.getEquippedInventory().addItem(item);
@@ -195,8 +191,6 @@ public class Mercedes extends Job {
         stats.put(Stat.mhp, chr.getStat(Stat.mhp));
         stats.put(Stat.mmp, chr.getStat(Stat.mmp));
         chr.write(WvsContext.statChanged(chr, stats));
-
-        chr.getAvatarData().getAvatarLook().setEarStyle(EarStyle.Elf);
     }
 
 

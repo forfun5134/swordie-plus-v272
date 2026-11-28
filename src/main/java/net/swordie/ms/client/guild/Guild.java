@@ -43,6 +43,8 @@ public class Guild implements Encodable {
     public static final int GRADE_SIZE = 10;
     public static final int MIN_GRADE_SIZE = 5;
     public static final int MASTER = 1, JR_MASTER = 2, VETERAN = 3, MEMBER = 4, NEW = 5;
+    /** The longest guild notice the server keeps. */
+    public static final int MAX_NOTICE_LENGTH = 150;
 
     private int id;
     private String name;
@@ -165,8 +167,8 @@ public class Guild implements Encodable {
         outPacket.encodeInt(0);
         outPacket.encodeInt(NO_CULVERT_RANKING);
         outPacket.encodeByte(isAppliable());
-        outPacket.encodeByte(0);
-        outPacket.encodeInt(0);
+        outPacket.encodeByte(getJoinType());
+        outPacket.encodeInt(getReqLevel());
         outPacket.encodeFT(getLeaderClaimTime()); // members may take over the guild from then on (request 21)
         outPacket.encodeFT(FileTime.fromDate(FileTime.currentTime().toLocalDateTime().minusDays(1)));
 
@@ -199,6 +201,50 @@ public class Guild implements Encodable {
             outPacket.encodeArr(customMark);
         }
         outPacket.encodeInt(getCustomMarkVersion());
+    }
+
+    /**
+     * v272's join settings as the client reads them (0x1408d5e90): join type, required level, the notice, open to
+     * join requests. The join type is kept in the activeTimes column (v271's active-times setting has no v272 window).
+     */
+    public void encodeJoinSettings(OutPacket outPacket) {
+        outPacket.encodeByte(getJoinType());
+        outPacket.encodeInt(getReqLevel());
+        outPacket.encodeString(getNotice() == null ? "" : getNotice());
+        outPacket.encodeByte(isAppliable());
+    }
+
+    /** A guild in the recruitment list (272 0x1408d5cc0 after the member counts): GMS v272 bytes in GuildSearchSettingsTest. */
+    public void encodeSearchSettings(OutPacket outPacket) {
+        outPacket.encodeByte(isAppliable());
+        outPacket.encodeByte(getJoinType());
+        outPacket.encodeString(getNotice() == null ? "" : getNotice());
+        outPacket.encodeInt(getReqLevel());
+        outPacket.encodeByte(false);
+    }
+
+    public int getJoinType() {
+        return getActiveTimes();
+    }
+
+    /**
+     * The join types on the wire: the recruitment list's filter (UI GuildUI2.img, search combo:joinType) has 1 Allow
+     * Requests and 2 Auto-Join, the list shows 0 as "Refuse to Join", and GMS's list only has 1 and 2. The settings
+     * window's combo (Allow Requests, Auto-Join, Disallow Requests) sends 1, 2 and 0.
+     */
+    public static final int JOIN_DISALLOWED = 0, JOIN_REQUESTS = 1, JOIN_AUTO = 2;
+
+    public boolean acceptsJoinRequests() {
+        int type = getJoinType();
+        return type == JOIN_REQUESTS || type == JOIN_AUTO;
+    }
+
+    public boolean isAutoJoin() {
+        return getJoinType() == JOIN_AUTO;
+    }
+
+    public void setJoinType(int joinType) {
+        setActiveTimes(joinType);
     }
 
     /** Days the master has to be away before a member can take the guild over (request 21). */
@@ -297,6 +343,9 @@ public class Guild implements Encodable {
     }
 
     public void removeMember(GuildMember guildMember) {
+        if (guildMember == null) {
+            return;
+        }
         if (guildMember.getChr() != null) {
             guildMember.getChr().setGuild(null);
         }
@@ -305,14 +354,18 @@ public class Guild implements Encodable {
     }
 
     public void removeMember(Char chr) {
-        removeMember(getMemberByChar(chr));
+        GuildMember guildMember = getMemberByChar(chr);
+        if (guildMember == null) {
+            org.apache.logging.log4j.LogManager.getLogger(Guild.class).warn("Guild " + getId()
+                    + " has no member entry for leaving character " + (chr == null ? "null" : chr.getId()));
+            return;
+        }
+        removeMember(guildMember);
     }
 
+    /** By character id: the member set keys on it, so an entry left from an earlier join can hold no Char. */
     public GuildMember getMemberByChar(Char chr) {
-        return getMembers().stream()
-                .filter(gm -> gm.getChr() != null && gm.getChr().equals(chr))
-                .findAny()
-                .orElse(null);
+        return chr == null ? null : getMemberByCharID(chr.getId());
     }
 
     public int getLeaderID() {

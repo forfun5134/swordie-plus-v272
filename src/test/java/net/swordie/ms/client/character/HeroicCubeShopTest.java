@@ -34,7 +34,6 @@ public class HeroicCubeShopTest extends ItemHandlerModule {
                 ServerFeatures.Feature.HEROIC_CUSTOM_CUBE_PRICES,false,ServerFeatures.Feature.HEROIC_MESO_POTENTIAL_RESET,false));
         Field f=net.swordie.ms.ServerSettings.class.getDeclaredField("PROPS");f.setAccessible(true);
         props=(Properties)f.get(null);
-        for(String key:List.of("shop.heroicCubes","enhance.heroic.mesoPotentialReset")) savedProps.put(key,props.put(key,"true"));
         replace(Item.class,"idAssigner",new net.swordie.ms.connection.db.IdAssigner<Item>(Item.class));
         replace(ItemData.class,"itemOffsets",new HashMap<Integer,Integer>());
         for(int id:new int[]{5062028,5062029,2710033,2710029,2710030,5062505,5062506}) {
@@ -121,17 +120,20 @@ public class HeroicCubeShopTest extends ItemHandlerModule {
         chr.getAvatarData().getCharacterStat().setMoney(1);
         assertFalse(HeroicCubeShop.buy(chr,5062028,1));assertEquals(1,chr.getMoney());
     }
-    @Test public void bothShopSwitchesAreRecheckedAtPurchaseTime() {
+    @Test public void theShopSwitchIsRecheckedAtPurchaseTime() {
         Char chr=player(WorldType.Reboot);
         assertTrue(MenuModule.isHeroicCubeShopOn(chr));
-        FeatureOverrides.setWorld(WorldId.Bera.getVal(),Map.of(ServerFeatures.Feature.HEROIC_CUBE_SHOP,false,ServerFeatures.Feature.HEROIC_CUSTOM_CUBE_PRICES,false,ServerFeatures.Feature.HEROIC_MESO_POTENTIAL_RESET,false));
-        assertFalse(HeroicCubeShop.buy(chr,5062028,1));
         assertTrue(MenuModule.isHeroicCubeShopOn(player(WorldType.Normal)));
-        FeatureOverrides.setWorld(WorldId.Bera.getVal(),Map.of(ServerFeatures.Feature.HEROIC_CUBE_SHOP,true,ServerFeatures.Feature.HEROIC_CUSTOM_CUBE_PRICES,false,ServerFeatures.Feature.HEROIC_MESO_POTENTIAL_RESET,false));
-        props.put("shop.heroicCubes","false");
+        FeatureOverrides.setWorld(WorldId.Bera.getVal(),Map.of(ServerFeatures.Feature.HEROIC_CUBE_SHOP,false,ServerFeatures.Feature.HEROIC_CUSTOM_CUBE_PRICES,false,ServerFeatures.Feature.HEROIC_MESO_POTENTIAL_RESET,false));
         assertFalse(HeroicCubeShop.buy(chr,5062028,1));
         assertFalse(MenuModule.isHeroicCubeShopOn(player(WorldType.Normal)));
         assertEquals(20_000_000_000L,chr.getMoney());
+    }
+
+    @Test public void theShopIsOpenByDefaultOnEveryWorldType() {
+        assertTrue((Boolean) ServerFeatures.Feature.HEROIC_CUBE_SHOP.getDefaultValue());
+        assertTrue(ServerFeatures.Feature.HEROIC_CUBE_SHOP.isApplicableTo(WorldType.Normal));
+        assertTrue(ServerFeatures.Feature.HEROIC_CUBE_SHOP.isApplicableTo(WorldType.Reboot));
     }
     @Test public void nxPolicyMatchesVerifiedItemsAndKeepsCosmeticsAndPets() throws Exception {
         var lines=fixture("nx-enhancement-items.tsv"); assertTrue(lines.size()>=70);
@@ -223,6 +225,14 @@ public class HeroicCubeShopTest extends ItemHandlerModule {
         assertEquals(0,chr.getNX());assertFalse(chr.hasItem(5062028));
         assertTrue(chr.getMoney()<before-24_000_000L);
         assertEquals(24_000_000L,AutoGearModule.cubeRevertTaxMesos(chr,eq,false));
+    }
+    @Test public void theMesoResetSettingAloneOpensTheMesoReset() {
+        Char chr=player(WorldType.Reboot);Equip eq=optimizeTarget(chr);
+        savedProps.put("enhance.heroic.mesoPotentialReset",props.put("enhance.heroic.mesoPotentialReset","false"));
+        FeatureValues on=FeatureOverrides.worldValues(Map.of(ServerFeatures.Feature.HEROIC_MESO_POTENTIAL_RESET,true));
+        FeatureValues off=FeatureOverrides.worldValues(Map.of(ServerFeatures.Feature.HEROIC_MESO_POTENTIAL_RESET,false));
+        assertEquals(40_000_000L,potentialMesoResetCost(eq,false,on));
+        assertEquals(-1L,potentialMesoResetCost(eq,false,off));
     }
     @Test public void optimizeCannotChargeWhenNoRollFitsAfterTheTax() {
         Char chr=player(WorldType.Reboot); Equip eq=optimizeTarget(chr);

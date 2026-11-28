@@ -3,7 +3,6 @@ package net.swordie.ms.client.social.miniroom.tradingroom;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.ProgressionLog;
 import net.swordie.ms.client.character.items.Equip;
-import net.swordie.ms.client.character.items.EquipAttribute;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.social.miniroom.MiniRoom;
 import net.swordie.ms.client.social.miniroom.MiniRoomType;
@@ -199,43 +198,40 @@ public class TradingRoom extends MiniRoom {
         }
 
 
-        UUID tradeUuid = UUID.randomUUID();
-
-
-        // Initiator -> Recipient
-        for (var item : initiatorOffering.getOfferedItems().values()) {
-            if (item instanceof Equip) {
-                var equip = (Equip) item;
-                equip.removeScissor();
-                equip.removeAttribute(EquipAttribute.UntradableAfterTransaction);
-            }
-
-            recipient.addItemToInventory(item);
-
-            TransactionLogger.addTradeTransaction(tradeUuid, item, initiator, recipient);
-        }
-        var money = initiatorOffering.getMoney();
-        TransactionLogger.addTradeTransaction(tradeUuid, money, initiator, recipient);
-        recipient.addMoney(money);
-
-        // Recipient -> Initiator
-        for (var item : recipientOffering.getOfferedItems().values()) {
-            if (item instanceof Equip) {
-                var equip = (Equip) item;
-                equip.removeScissor();
-                equip.removeAttribute(EquipAttribute.UntradableAfterTransaction);
-            }
-
-            initiator.addItemToInventory(item);
-
-            TransactionLogger.addTradeTransaction(tradeUuid, item, recipient, initiator);
-        }
-        money = recipientOffering.getMoney();
-        TransactionLogger.addTradeTransaction(tradeUuid, money, recipient, initiator);
-        initiator.addMoney(money);
-
+        // from here the offers belong to the other side: a cancel never gives them back and a confirm never repeats this
         finished = true;
+        UUID tradeUuid = UUID.randomUUID();
+        transfer(initiator, recipient, initiatorOffering, tradeUuid);
+        transfer(recipient, initiator, recipientOffering, tradeUuid);
         return true;
+    }
+
+    private static void transfer(Char from, Char to, TradeOffer offer, UUID tradeUuid) {
+        for (var item : offer.getOfferedItems().values()) {
+            if (item instanceof Equip equip) {
+                equip.removeScissor();
+            }
+            deliver(to, item);
+            TransactionLogger.addTradeTransaction(tradeUuid, item, from, to);
+        }
+        TransactionLogger.addTradeTransaction(tradeUuid, offer.getMoney(), from, to);
+        to.addMoney(offer.getMoney());
+    }
+
+    /** A traded item that doesn't go in after all (the inventory changed since the check) goes to the storage. */
+    private static void deliver(Char chr, Item item) {
+        try {
+            chr.addItemToInventory(item);
+        } catch (Exception e) {
+            log.warn(String.format("Trade: item %d x%d did not fit for %s (%s), putting it in storage.",
+                    item.getItemId(), item.getQuantity(), chr.getName(), e.getMessage()));
+            if (item.getInventory() == null) {
+                toStorage(chr, item);
+            } else {
+                log.error(String.format("Trade: part of item %d for %s (id %d) was lost.", item.getItemId(),
+                        chr.getName(), chr.getId()));
+            }
+        }
     }
 
     private void restoreItems() {
@@ -262,19 +258,23 @@ public class TradingRoom extends MiniRoom {
             log.warn(String.format("Trade: could not give item %d x%d back to %s (%s), putting it in storage.",
                     item.getItemId(), item.getQuantity(), chr.getName(), e.getMessage()));
         }
+        toStorage(chr, item);
+    }
+
+    private static void toStorage(Char chr, Item item) {
         try {
             var acc = chr.getAccount();
             if (acc != null && acc.getTrunk() != null) {
                 if (!acc.getTrunk().addItem(item, item.getQuantity())) {
-                    throw new IllegalStateException("Storage rejected trade refund");
+                    throw new IllegalStateException("Storage rejected trade item");
                 }
-                chr.chatMessage("Your inventory was full, so an item from the cancelled trade was put in your storage.");
+                chr.chatMessage("Your inventory was full, so an item from the trade was put in your storage.");
                 return;
             }
         } catch (Exception e) {
             log.error("Trade: could not put the item in storage either", e);
         }
-        log.error(String.format("Trade: item %d x%d of %s (id %d) could not be given back.",
+        log.error(String.format("Trade: item %d x%d of %s (id %d) could not be placed.",
                 item.getItemId(), item.getQuantity(), chr.getName(), chr.getId()));
     }
 
@@ -291,24 +291,17 @@ public class TradingRoom extends MiniRoom {
         return false;
     }
 
-    private boolean canHold(Char chr, Collection<Item> checkItems) {
-        Map<InvType, Integer> totalSlots = new HashMap<>();
-        for (var item : checkItems) {
-            var invType = item.getInvType();
-            totalSlots.put(invType, totalSlots.getOrDefault(invType,0) + 1);
-        }
-
-        for (var entry : totalSlots.entrySet()) {
-            var invType = entry.getKey();
-            var openSlotsNeeded = entry.getValue();
-
-            var inv = chr.getInventoryByType(invType);
-            if (openSlotsNeeded > inv.getEmptySlots()) {
-                return false;
+    /** Room is checked with the add the trade makes, on copies of the items and the inventories. */
+    static boolean canHold(Char chr, Collection<Item> checkItems) {
+        Char copy = chr.deepCopyForInvCheck(checkItems);
+        try {
+            for (var item : checkItems) {
+                copy.restoreItemToInventory(item.deepCopy());
             }
+            return true;
+        } catch (IllegalStateException e) {
+            return false;
         }
-
-        return true;
     }
 
     public Char getOther(Char chr) {

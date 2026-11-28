@@ -1,0 +1,36 @@
+# Challenge Crests a week per boss and difficulty (GMS v269: Nexon news 41132/41138, Challenge Crest; KMS Dec 2025
+# owner translation, the same table). A week credits its highest single value; a stronger boss later in the week pays
+# only the difference. I-40 = a row of the table, I-41 = its "Kaling" (the client quest names Easy), I-42 = "First
+# Adversary (Normal) and all bosses of higher difficulty" (1,500), bosses named by the v271.5 quests 102736-102752. The
+# season boss gives none.
+boss	difficulty	crest	status	manifest
+Lucid	Hard	100	RESOLVED	I-40
+Will	Hard	100	RESOLVED	I-40
+Gloom	Chaos	100	RESOLVED	I-40
+Guardian Angel Slime	Chaos	100	RESOLVED	I-40
+Darknell	Hard	200	RESOLVED	I-40
+Verus Hilla	Hard	200	RESOLVED	I-40
+Chosen Seren	Normal	300	RESOLVED	I-40
+Kalos the Guardian	Easy	400	RESOLVED	I-40
+First Adversary	Easy	500	RESOLVED	I-40
+Chosen Seren	Hard	1000	RESOLVED	I-40
+Kaling	Easy	1300	CONFLICT_RESOLVED	I-41
+Kalos the Guardian	Normal	1400	RESOLVED	I-40
+First Adversary	Normal	1500	RESOLVED	I-40
+Lotus	Extreme	1500	CONFLICT_RESOLVED	I-42
+Kaling	Normal	1500	CONFLICT_RESOLVED	I-42
+Kalos the Guardian	Chaos	1500	CONFLICT_RESOLVED	I-42
+Kalos the Guardian	Extreme	1500	CONFLICT_RESOLVED	I-42
+Limbo	Normal	1500	CONFLICT_RESOLVED	I-42
+Limbo	Hard	1500	CONFLICT_RESOLVED	I-42
+Baldrix	Normal	1500	CONFLICT_RESOLVED	I-42
+Baldrix	Hard	1500	CONFLICT_RESOLVED	I-42
+Chosen Seren	Extreme	1500	CONFLICT_RESOLVED	I-42
+First Adversary	Hard	1500	CONFLICT_RESOLVED	I-42
+First Adversary	Extreme	1500	CONFLICT_RESOLVED	I-42
+Kaling	Hard	1500	CONFLICT_RESOLVED	I-42
+Kaling	Extreme	1500	CONFLICT_RESOLVED	I-42
+Malefic Star	Normal	1500	CONFLICT_RESOLVED	I-42
+Malefic Star	Hard	1500	CONFLICT_RESOLVED	I-42
+Jupiter	Normal	1500	CONFLICT_RESOLVED	I-42
+Jupiter	Hard	1500	CONFLICT_RESOLVED	I-42

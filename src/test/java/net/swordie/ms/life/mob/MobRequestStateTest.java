@@ -137,7 +137,7 @@ public class MobRequestStateTest {
     public void qiongqisAttackLengthsComeFromTheServersWz() {
         Assume.assumeTrue("no wz folder", Files.isDirectory(Path.of(ServerConstants.WZ_DIR, "Mob"))
                 || Files.isDirectory(Path.of(ServerConstants.WZ_DIR, "Mob.wz")));
-        // the lengths GMS's client reports in its requests (Bosses 20261023.txt)
+        // the lengths GMS's client reports in its requests
         assertEquals(1530, MobSkillMove.attackLength(QIONGQI, 0));
         assertEquals(1530, MobSkillMove.attackLength(QIONGQI, 1));
         assertEquals(2190, MobSkillMove.attackLength(QIONGQI, 2));

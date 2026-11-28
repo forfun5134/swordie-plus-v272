@@ -15,7 +15,7 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * A Greater Power (1466) counts one Happy Erda while GMS v272 keeps "dir=end" as the quest's quest-ex
- * (gms-1113-v272-lethe-skip-arcane 2026-11-13 2022 Channel 1: QuestEx 20:40:18.716, kill record "001" 20:42:08.265).
+ * (kill record "001").
  */
 public class QuestExBesideRecordTest {
 

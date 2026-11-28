@@ -1,6 +1,7 @@
 package net.swordie.ms.handlers.user;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.guild.GuildCastleButton;
 import net.swordie.ms.client.jobs.jianghu.Lynn;
 import net.swordie.ms.client.jobs.sengoku.Kanna;
 import net.swordie.ms.connection.InPacket;
@@ -33,6 +34,9 @@ public class ActorRpcHandler {
             int objectId = inPacket.decodeInt();
             int rpc = inPacket.decodeShort() & 0xFFFF;
             byte[] args = inPacket.decodeArr(length - 6);
+            if (GuildCastleButton.onCall(chr, objectId, rpc)) {
+                continue;
+            }
             if (chr.getJobHandler() instanceof Lynn lynn && lynn.isControllerId(objectId)) {
                 lynn.handleRpc(rpc, args);
             } else if (chr.getJobHandler() instanceof Kanna kanna && kanna.isActorId(objectId)) {

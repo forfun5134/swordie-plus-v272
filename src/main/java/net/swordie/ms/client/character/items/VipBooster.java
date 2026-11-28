@@ -25,10 +25,6 @@ public final class VipBooster {
     private VipBooster() {
     }
 
-    public static boolean handles(int itemId) {
-        return itemId == 2637168 || itemId == 2639826;
-    }
-
     /** @return null if the monsters were summoned, else why not */
     public static String use(Char chr) {
         if (chr.getLevel() < MIN_LEVEL) {

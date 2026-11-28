@@ -1,6 +1,9 @@
 package net.swordie.ms.life.mob;
 
+import net.swordie.ms.client.character.union.ChampionTrials;
+import net.swordie.ms.client.character.BlueberryFarm;
 import net.swordie.ms.client.character.NewPlayerModule;
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.hexa.SixthJobQuest;
 import net.swordie.ms.client.guild.GuildMission;
 import net.swordie.ms.client.guild.GuildPointsModule;
@@ -17,6 +20,7 @@ import net.swordie.ms.client.character.BossClearRecords;
 import net.swordie.ms.client.character.HuntExpRecords;
 import net.swordie.ms.client.character.StoryBossRecords;
 import net.swordie.ms.client.character.challenger.QuanahBossMissions;
+import net.swordie.ms.eventlist.WinterCountdown;
 import net.swordie.ms.client.character.BossMileage;
 import net.swordie.ms.client.character.SwordieCoinRewards;
 
@@ -96,7 +100,7 @@ public class Mob extends Life {
     private volatile Mob hpLinkMob;
     /**
      * The mob whose id and colors the boss bar shows for this one's HP. A holder shows the form last hit through
-     * HpLinkMob: GMS v272 End Bosses tags each Baldrix form that is hit (8881601, 03, 05-09) with the one HP they
+     * HpLinkMob: GMS v272 tags each Baldrix form that is hit (8881601, 03, 05-09) with the one HP they
      * share, and the client has bar icons for the forms, not for the holders (UI.wz MobGage: 8881615 yes, its holder
      * 8881614 no, so Mano's). A form fought without its holder shows the holder (Seren's phase 2 forms have no
      * hpTagColor; their Mob.wz HpLinkMob +2 has it and the icon).
@@ -183,6 +187,18 @@ public class Mob extends Life {
     private MobSkill preparedSkill;
     private MobSkill preparedSkillFromAttack;
     private int mobGroupSpawnProgress = 0;
+
+    /**
+     * A mob taken away by Field.removeLife(id, true) (a script's or an instance's, not a kill: die() sends its own):
+     * it leaves with its death animation. Life's leave is empty, so such a mob stayed on everyone's screen.
+     */
+    @Override
+    public void broadcastLeavePacket() {
+        Field field = getField();
+        if (field != null) {
+            field.broadcastPacket(MobPool.leaveField(getObjectId(), DeathType.ANIMATION_DEATH));
+        }
+    }
 
     public Mob(int templateId) {
         super(templateId);
@@ -475,6 +491,7 @@ public class Mob extends Life {
         if (damageDealer != null && damageDealer.isSkipPromptProtected()) {
             return; // no damage (summons, familiars, ...) while the Arcane River skip prompt protects the player
         }
+        totalDamage = ChampionTrials.onMobDamage(this, damageDealer, totalDamage); // Champion Mode Final Damage cut
         if (getField() != null && getField().getInstance() != null && getField().getInstance().getInstanceHelper() != null) {
             totalDamage = getField().getInstance().getInstanceHelper().onMobHit(this, damageDealer, totalDamage);
             if (totalDamage <= 0) {
@@ -572,6 +589,15 @@ public class Mob extends Life {
         }
         lastHpIndicator = left;
         getField().broadcastPacket(MobPool.hpIndicator(getObjectId(), left));
+    }
+
+    /** The answer to MOB_HP_DISPLAY_REQUEST: the HP tag (when it has one) and the HP left, to this character only. */
+    public void sendHpDisplayTo(Char chr) {
+        if (getHpTagFace().hasHpTag()) {
+            chr.write(FieldPacket.fieldEffect(FieldEffect.mobHPTagFieldEffect(this)));
+        }
+        int steps = hpIndicatorSteps(getTemplateId());
+        chr.write(MobPool.hpIndicator(getObjectId(), (int) (getHp() * steps / Math.max(1, getMaxHp()))));
     }
 
     /** The boss HP tag (bosses with an hpTagColor) and the HP bar percent, as GMS sends them after every HP change. */
@@ -808,6 +834,7 @@ public class Mob extends Life {
         Char controller = field.getLifeToControllers().get(this);
         getField().removeLife(getObjectId());
         if (!isSplit()) {
+            reviveMob();
             if (getHpTagFace().hasHpTag()) {
                 field.broadcastPacket(FieldPacket.fieldEffect(FieldEffect.mobHPTagFieldEffect(this)));
             }
@@ -815,6 +842,9 @@ public class Mob extends Life {
         }
         if (controller != null && !walkedByServer) {
             controller.write(MobPool.changeController(this, false, false));
+        }
+        if (!isSplit() && hidesHpTag()) {
+            field.broadcastPacket(FieldPacket.fieldEffect(FieldEffect.mobHPTagEndFieldEffect(this)));
         }
         field.broadcastPacket(MobPool.leaveField(getObjectId(), DeathType.ANIMATION_DEATH));
         for (Char c : new ArrayList<>(field.getChars())) {
@@ -864,8 +894,6 @@ public class Mob extends Life {
             EliteFieldModule.checkSpawnElite(field, this);
         }
 
-        // TEST
-        reviveMob();
         HyperBlinkMissions.onMobHp(this);
 
         // Mobs that are part of a boss but have their own templateId (Such as GrossoPolpo and his Arms)
@@ -1017,7 +1045,12 @@ public class Mob extends Life {
     private void autoLootNewDrops(Char mostDamageChar, Set<Drop> dropsBefore, boolean silent) {
         Set<Drop> newDrops = new HashSet<>(getField().getDrops());
         newDrops.removeAll(dropsBefore);
-        autoLootBossDrops(mostDamageChar, newDrops);
+        try {
+            autoLootBossDrops(mostDamageChar, newDrops);
+        } catch (RuntimeException e) {
+            // what wasn't looted stays on the ground; the death events and boss clear after this still run
+            log.error(String.format("Auto-loot of mob %d's drops failed", getTemplateId()), e);
+        }
         if (silent) {
             for (Drop drop : newDrops) {
                 getField().showDrop(drop, getPosition());
@@ -1177,7 +1210,7 @@ public class Mob extends Life {
         boolean heroicWorld = getField().heroicBossWorld(this) != null;
         List<Char> fighters = rewardFighters(settings, heroicWorld);
         List<DropInfo> personalRewards = fighters.isEmpty() ? Collections.emptyList()
-                : takePersonalRewards(dropInfoSet, heroicWorld);
+                : takePersonalRewards(getTemplateId(), dropInfoSet, heroicWorld);
         getField().drop(dropInfoSet, getField().getInfo().getFootholdById(fhID), getPosition(), ownerID, totalMesoRate,
                 totalDropRate, getMobInfo().getExplosiveReward() != 0, this, silent, settings);
         if (!personalRewards.isEmpty()) {
@@ -1240,11 +1273,11 @@ public class Mob extends Life {
     }
 
     /** Takes the rows each fighter gets as their own out of a kill's shared drops, at the amount each one gets. */
-    private List<DropInfo> takePersonalRewards(Set<DropInfo> dropInfoSet, boolean heroicWorld) {
+    static List<DropInfo> takePersonalRewards(int templateId, Set<DropInfo> dropInfoSet, boolean heroicWorld) {
         List<DropInfo> personal = new ArrayList<>();
         for (Iterator<DropInfo> it = dropInfoSet.iterator(); it.hasNext(); ) {
             DropInfo di = it.next();
-            int amount = di.isMoney() ? 0 : PersonalBossRewards.amountFor(getTemplateId(), di.getItemID(), heroicWorld);
+            int amount = di.isMoney() ? 0 : PersonalBossRewards.amountFor(templateId, di.getItemID(), heroicWorld);
             if (amount <= 0) {
                 continue;
             }
@@ -1477,7 +1510,7 @@ public class Mob extends Life {
 
     public void distributeExp() {
         boolean bossFightAdd = isBossFightAdd(); // no NX from a boss fight's adds
-        long exp = getForcedMobStat().getExp();
+        long exp = BlueberryFarm.killExp(this, getForcedMobStat().getExp());
         long totalDamage = getDamageDone().values().stream().mapToLong(l -> l).sum();
         Map<Party, PartyDamageInfo> damagePercPerParty = new HashMap<>();
         for (Char chr : getDamageDone().keySet()) {
@@ -1533,8 +1566,8 @@ public class Mob extends Life {
         }
 
         // 2x/3x EXP coupon (Cash tab, in its time window)
-        int couponRate = RateCoupons.getRate(chr,
-                RateCoupons.EXP);
+        int couponRate = BlueberryFarm.isFarm(getField()) ? 1 // no EXP buff effects there
+                : RateCoupons.getRate(chr, RateCoupons.EXP);
         if (couponRate > 1) {
             long couponExp = appliedExpPre * (couponRate - 1);
             eei.setItemBonusExp(Util.maxInt(couponExp));
@@ -1599,6 +1632,11 @@ public class Mob extends Life {
         // 5 Swordie Coins for each boss's first clear of the day
         SwordieCoinRewards.onMobKilled(this);
         try {
+            BlueberryFarm.onMobKilled(this); // the harvest's waves and progress
+        } catch (Exception e) {
+            log.error("Blueberry Farm: kill of monster " + getTemplateId(), e);
+        }
+        try {
             ChallengerMissions.onMobKilled(this);
         } catch (Exception e) {
             log.error("Challenger World: missions for monster " + getTemplateId(), e);
@@ -1609,7 +1647,7 @@ public class Mob extends Life {
             log.error("Item Burning Plus: boss mission for monster " + getTemplateId(), e);
         }
         try {
-            net.swordie.ms.client.character.challenger.ChallengerPass.onMobKilled(this); // pass points
+            ChallengerPass.onMobKilled(this); // pass points
         } catch (Exception e) {
             log.error("Challenger Pass: kill for monster " + getTemplateId(), e);
         }
@@ -1650,6 +1688,14 @@ public class Mob extends Life {
         }
         // event finds (Halloween ticket pieces, Secret Agent items) and kill counters
         net.swordie.ms.world.SeasonalEvents.onMobKilled(this);
+        try {
+            Char killer = getMostDamageChar();
+            if (killer != null) {
+                WinterCountdown.onMobKilled(killer, this);
+            }
+        } catch (Exception e) {
+            log.error("Winter Countdown kill count failed for mob " + getTemplateId(), e);
+        }
     }
 
     public Char getMostDamageChar() {
@@ -1668,6 +1714,11 @@ public class Mob extends Life {
 
     public MobSkill getAttackById(int attackID) {
         return Util.findWithPred(getMobInfo().getAttacks(), att -> att.getSkillIdx() == attackID);
+    }
+
+    /** The attack that leaves this mob skill as its disease (Mob.wz attack/N/disease and level), or null. */
+    public MobSkill getAttackByDisease(int skillId, int slv) {
+        return Util.findWithPred(getMobInfo().getAttacks(), att -> att.getDisease() == skillId && att.getLevel() == slv);
     }
 
     @Override
@@ -2419,6 +2470,15 @@ public class Mob extends Life {
         getField().broadcastPacket(MobPool.mobAttackBlock(this, getBlockedAttacks()));
     }
 
+    /** Replaces the attacks (Mob.wz info/attack index) the mob's controller may not pick and sends the list once. */
+    public void setBlockedAttacks(Collection<Integer> attackIds) {
+        getBlockedAttacks().clear();
+        getBlockedAttacks().addAll(attackIds);
+        if (getField() != null) {
+            getField().broadcastPacket(MobPool.mobAttackBlock(this, getBlockedAttacks()));
+        }
+    }
+
     public void removeBlockedAttack(int attackID){
         getBlockedAttacks().remove(attackID);
         getField().broadcastPacket(MobPool.mobAttackBlock(this, getBlockedAttacks()));
@@ -2492,10 +2552,15 @@ public class Mob extends Life {
         return split;
     }
 
-    /** The mob whose HP this one uses (Mob.wz HpLinkMob): hits on this mob go to it. */
+    /** GMS sends no HP tag with HP for a Mob.wz info/HPgaugeHide mob, only its end tag at the death (hidesHpTag). */
     public boolean hasHpTag() {
         MobInfo mobInfo = getMobInfo();
-        return mobInfo != null && mobInfo.isBoss() && mobInfo.getHpTagColor() != 0;
+        return mobInfo != null && mobInfo.isBoss() && mobInfo.getHpTagColor() != 0 && !mobInfo.isHPgaugeHide();
+    }
+
+    public boolean hidesHpTag() {
+        MobInfo mobInfo = getMobInfo();
+        return mobInfo != null && mobInfo.isHPgaugeHide() && mobInfo.getHpTagColor() != 0;
     }
 
     public Mob getHpTagFace() {
@@ -2507,6 +2572,7 @@ public class Mob extends Life {
         hpTagFace = face;
     }
 
+    /** The mob whose HP this one uses (Mob.wz HpLinkMob): hits on this mob go to it. */
     public Mob getHpLinkMob() {
         return hpLinkMob;
     }

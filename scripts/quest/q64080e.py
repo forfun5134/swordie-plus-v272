@@ -16,7 +16,6 @@ sm.sendSay("#face1#Well, I never said I was good at it. Don't worry, #h0#. Let's
 sm.setParam(57)
 sm.sendSay("#bThanks, Alika. ")
 sm.lockInGameUI(True, False)
-sm.showEffect("Effect/OnUserEff.img/emotion/oh", 0, 0, 0, 0, 25, 0, 0)
 sm.sendDelay(1000)
 sm.setParam(37)
 sm.sendNext("#face3#Uh... is that...? ")
@@ -26,4 +25,4 @@ sm.startQuest(64081)
 sm.blind(True, 255, 0, 0, 0, 500)
 sm.sendDelay(500)
 sm.lockInGameUI(False, True)
-sm.warp(867201601)
+# the Abrup Basin map 867201601 is not in the v272 data, so there is no map to go on to

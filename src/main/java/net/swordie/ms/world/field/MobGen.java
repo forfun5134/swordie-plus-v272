@@ -26,6 +26,8 @@ public class MobGen extends Life {
     private MobInfo mob;
     private long nextPossibleSpawnTime = Long.MIN_VALUE;
     private boolean hasSpawned;
+    /** Queued in a spread respawn wave (Field.spawnSpread) and not spawned yet: the next respawn tick skips it. */
+    private volatile boolean spawnPending;
     /** Where this spawn point's last monster landed, which can be below the spawn point (see spawnMob). */
     private Position landingPosition;
 
@@ -132,7 +134,18 @@ public class MobGen extends Life {
         return mobGen;
     }
 
+    public boolean isSpawnPending() {
+        return spawnPending;
+    }
+
+    public void setSpawnPending(boolean spawnPending) {
+        this.spawnPending = spawnPending;
+    }
+
     public boolean canSpawnOnField(Field field) {
+        if (spawnPending) {
+            return false; // already waiting in a spread wave
+        }
         if (getMobTime() > 0 && lastMob != null) {
             if (field.getMobs().contains(lastMob)) {
                 return false; // its mob (e.g. an area boss) is still alive: no second one

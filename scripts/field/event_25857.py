@@ -21,7 +21,7 @@ sm.setSpeakerType(3)
 sm.setParam(17)
 sm.sendNext("Wh-what was that? What just happened?")
 sm.startQuest(25914)
-# West Sanctum Security (25857) waits for this record to say "1" (the recording only starts it, empty).
+# West Sanctum Security (25857) waits for this record to say "1" (GMS only starts it, empty).
 if sm.hasQuest(25857):
     sm.setQRValue(25914, "1")
 sm.lockInGameUI(False, True)

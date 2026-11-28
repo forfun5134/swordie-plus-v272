@@ -24,4 +24,4 @@ sm.setInnerOverrideSpeakerTemplateID(9400580) # Alika
 sm.sendSay("#face1#Cayne, rest up for now. I'll let you know if I need anything. ")
 sm.sendSay("#face1##h0#, you should rest too. Maybe by the fire.")
 sm.completeQuestNoCheck(parentID)
-sm.warp(867201101)
+# the Abrup Basin map 867201101 is not in the v272 data, so there is no map to go on to

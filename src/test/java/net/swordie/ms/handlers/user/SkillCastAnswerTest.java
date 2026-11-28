@@ -21,7 +21,7 @@ public class SkillCastAnswerTest {
     private static final int QUIVER_BARRAGE = 400031029;
     private static final int RAINING_BLOSSOMS = 161141008;
     private static final int WAR_LEAP = 1001008;
-    /** Lethe level 260.txt 20:34:42.960, after a Teleport cast. */
+    /** Lethe level, after a Teleport cast. */
     private static final String GMS_UNLOCK = "A4 00 01 00 01 00 00 00 00 00 00 00 00 00 00";
 
     private static List<OutPacket> written(Char chr) {

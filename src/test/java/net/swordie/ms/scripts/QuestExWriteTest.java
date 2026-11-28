@@ -26,7 +26,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
 
 /**
- * Quest-ex key writes from scripts against GMS v272 (gms-1112-v272-friend1112c, Quanah World Start): a new record is
+ * Quest-ex key writes from scripts against GMS v272: a new record is
  * sent only as quest-ex, with no quest record first, and keys changed together go in one message.
  */
 public class QuestExWriteTest {
@@ -56,7 +56,7 @@ public class QuestExWriteTest {
         questData.close();
     }
 
-    /** 21:51:31.406 -> 21:56:07.417 and .450: the Inspector's exp and level in one message, then the skill point. */
+    /** The Inspector's exp and level in one message, then the skill point. */
     @Test
     public void keysChangedTogetherGoInOneMessage() {
         qm.getOrCreateExRecord(INSPECTOR).setQrValue("exp=4064;level=1;life=2");
@@ -70,7 +70,7 @@ public class QuestExWriteTest {
         assertBytes("B500 0D FAB90700 0400 73703D31", sent.get(1));
     }
 
-    /** 21:56:07.450: a record with no Quest.wz quest is sent only as quest-ex, never as a started quest. */
+    /** A record with no Quest.wz quest is sent only as quest-ex, never as a started quest. */
     @Test
     public void aRecordThatIsNoQuestGetsNoQuestRecord() {
         sm.setQuestEx(DIMENSIONAL_SKILLS, "sp", "1");
@@ -78,7 +78,7 @@ public class QuestExWriteTest {
         assertBytes("B500 0D FAB90700 0400 73703D31", sent.get(0));
     }
 
-    /** 21:50:32.057 (exp=72, then exp=144): a key write keeps the record's other keys, also as read from the database. */
+    /** (exp=72, then exp=144): a key write keeps the record's other keys, also as read from the database. */
     @Test
     public void aKeyWriteKeepsTheOtherKeys() {
         qm.getOrCreateExRecord(INSPECTOR).setQrValue("exp=72;level=1;life=2");
@@ -87,7 +87,7 @@ public class QuestExWriteTest {
         assertEquals("exp=144;level=1;life=2", sorted(qm.getQuestById(INSPECTOR).getQRValue()));
     }
 
-    /** 21:56:10.121 and 21:56:11.676: a Quest.wz quest not started yet gets only its keys, no quest record either. */
+    /** A Quest.wz quest not started yet gets only its keys, no quest record either. */
     @Test
     public void aQuestNotStartedGetsOnlyItsKeys() {
         sm.setQuestEx(MISSION_INTRO, "reward", "1");

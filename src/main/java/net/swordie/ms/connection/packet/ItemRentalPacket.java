@@ -6,7 +6,7 @@ import net.swordie.ms.handlers.header.OutHeader;
 /** Arthur's Equipment Rental window packets (GMS v272). */
 public final class ItemRentalPacket {
 
-    /** The short GMS answers every rental request with (Event Rental Gear.txt 20:23:25.321, 20:24:19.630, 20:24:40.856). */
+    /** The short GMS answers every rental request with. */
     private static final short RESULT_DONE = 0;
 
     private ItemRentalPacket() {

@@ -45,6 +45,13 @@ public class BlackMageFieldPacket {
         return out;
     }
 
+    /** Takes the obstacles of one create type off the field: those still waiting go, those falling end. */
+    public static OutPacket clearObstacles(int createType) {
+        OutPacket out = new OutPacket(OutHeader.OBSTACLE_CLEAR_BY_TYPE);
+        out.encodeInt(createType);
+        return out;
+    }
+
     public static OutPacket obstacle(Atom a) {
         OutPacket out = new OutPacket(OutHeader.BLACK_MAGE_OBSTACLE);
         out.encodeByte(a.createType());

@@ -37,7 +37,7 @@ sm.setParam(17)
 sm.sendSay("It's okay... but I'll never, ever forgive you for being a jerk to the South Sanctum!")
 sm.lockInGameUI(False, True)
 
-# The recording ends as the fight starts ("I'll never, ever forgive you for being a jerk to the South Sanctum!"): the 7
+# The scene ends as the fight starts ("I'll never, ever forgive you for being a jerk to the South Sanctum!"): the 7
 # priests attack. The exit (portal/check_25856.py) opens once they're beaten.
 if sm.hasQuest(25856):
     for npc, mob, x in ((3000110, 9300553, -2500), (3000111, 9300553, -2400), (3000114, 9300554, -2300),

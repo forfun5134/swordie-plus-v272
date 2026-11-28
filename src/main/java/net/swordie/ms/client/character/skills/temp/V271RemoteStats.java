@@ -40,7 +40,7 @@ public final class V271RemoteStats {
     /** The byte GMS ends every reset mask with. */
     private static final int RESET_TRAILER = 1;
 
-    /** The Indie stats the client shows on another player: every GMS enter packet lists them, the sets send no others. */
+    /** The Indie stats the client shows on another player: GMS's enter packet lists them, the sets send no others. */
     private static final int[] SHOWN_INDIE = {46, 48, 50, 51, 53, 57, 58, 69, 70, 71, 72, 74, 83, 84};
     private static final BitSet SHOWN_INDIE_BITS = new BitSet();
 
@@ -49,11 +49,11 @@ public final class V271RemoteStats {
             SHOWN_INDIE_BITS.set(index);
         }
     }
-    /** Stats every GMS enter packet has before the fixed bytes, with their value when the player has none. */
+    /** Stats GMS's enter packet has before the fixed bytes, with their value when the player has none. */
     private static final Map<Integer, Integer> ENTER_EARLY = Map.of(402, 0, 470, -1, 666, 0, 692, 0, 698, 0, 705, 0);
-    /** Stats every GMS enter packet has between the fixed bytes and the stop-force-atom record: index, zero ints. */
+    /** Stats GMS's enter packet has between the fixed bytes and the stop-force-atom record: index, zero ints. */
     private static final int[][] ENTER_LATE = {{658, 3}, {659, 3}, {661, 2}, {758, 3}, {808, 3}, {812, 3}};
-    /** The stat every GMS enter packet has after the speed byte (one zero int). */
+    /** The stat GMS's enter packet has after the speed byte (one zero int). */
     private static final int ENTER_AFTER_SPEED = 834;
     /** Stats whose x and y the client reads after the speed byte, in its order (before the enter packet's 834). */
     private static final List<CharacterTemporaryStat> AFTER_SPEED_XY = List.of(CharacterTemporaryStat.DivineForce);

@@ -1,0 +1,291 @@
+# Mu Lung Dojo floors and Sharenian Culvert fights (v272 Map.wz: the Dojo maps of fieldType 14 or named as a floor;
+# the Culvert maps whose fieldType is not 0, which leaves out its entrance and the path back). GMS v272 patch notes:
+# Erda Shower can't be used in boss battle maps, Mu Lung Dojo or Sharenian Culvert (Erda Fountain since v271).
+field	kind	name
+925020010	dojo	Mu Lung Dojo : So Gong's Room
+925020011	dojo	Mu Lung Dojo : So Gong's Room
+925020012	dojo	Mu Lung Dojo : So Gong's Room
+925020013	dojo	Mu Lung Dojo : So Gong's Room
+925020014	dojo	Mu Lung Dojo : So Gong's Room
+925024200	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 42
+925024201	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 42
+925024202	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 42
+925024203	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 42
+925024204	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 42
+925024205	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 42
+925024206	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 42
+925024207	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 42
+925024208	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 42
+925024209	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 42
+925070000	dojo	Mu Lung Dojo : Mu Lung Dojo Atrium
+925070100	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 1
+925070200	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 2
+925070300	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 3
+925070400	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 4
+925070500	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 5
+925070600	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 6
+925070700	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 7
+925070800	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 8
+925070900	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 9
+925071000	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 10
+925071100	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 11
+925071200	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 12
+925071300	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 13
+925071400	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 14
+925071500	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 15
+925071600	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 16
+925071700	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 17
+925071800	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 18
+925071900	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 19
+925072000	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 20
+925072100	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 21
+925072200	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 22
+925072300	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 23
+925072400	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 24
+925072500	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 25
+925072600	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 26
+925072700	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 27
+925072800	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 28
+925072900	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 29
+925073000	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 30
+925073100	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 31
+925073200	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 32
+925073300	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 33
+925073400	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 34
+925073500	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 35
+925073600	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 36
+925073700	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 37
+925073800	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 38
+925073900	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 39
+925074000	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 40
+925074100	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 41
+925074200	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 42
+925074300	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 43
+925074400	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 44
+925074500	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 45
+925074600	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 46
+925074700	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 47
+925074800	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 48
+925074900	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 49
+925075000	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 50
+925075100	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 51
+925075200	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 52
+925075300	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 53
+925075400	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 54
+925075500	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 55
+925075600	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 56
+925075700	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 57
+925075800	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 58
+925075900	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 59
+925076000	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 60
+925076100	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 61
+925076200	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 62
+925076300	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 63
+925076400	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 64
+925076500	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 65
+925076600	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 66
+925076700	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 67
+925076800	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 68
+925076900	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 69
+925077000	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 70
+925077100	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 71
+925077200	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 72
+925077300	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 73
+925077400	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 74
+925077500	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 75
+925077600	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 76
+925077700	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 77
+925077800	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 78
+925077900	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 79
+925078000	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 80
+925078100	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 81
+925078200	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 82
+925078300	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 83
+925078400	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 84
+925078500	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 85
+925078600	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 86
+925078700	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 87
+925078800	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 88
+925078900	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 89
+925079000	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 90
+925079100	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 91
+925079200	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 92
+925079300	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 93
+925079400	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 94
+925079500	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 95
+925079600	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 96
+925079700	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 97
+925079800	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 98
+925079900	dojo	Mu Lung Dojo : Mu Lung Dojo - Floor 99
+925081000	dojo	Mu Lung Dojo : Mu Lung Dojo - Top Floor
+940600000	culvert	Sharenian Culvert : Waterway Entrance
+940600100	culvert	Sharenian Culvert : Barren Waterway 1
+940600200	culvert	Sharenian Culvert : Barren Waterway 2
+940600300	culvert	Sharenian Culvert : Barren Waterway 3
+940600400	culvert	Sharenian Culvert : Barren Waterway 4
+940600500	culvert	Sharenian Culvert : Damp Waterway 1
+940600600	culvert	Sharenian Culvert : Damp Waterway 2
+940600700	culvert	Sharenian Culvert : Damp Waterway 3
+940600800	culvert	Sharenian Culvert : Damp Waterway 4
+940600900	culvert	Sharenian Culvert : Submerged Waterway 1
+940601000	culvert	Sharenian Culvert : Submerged Waterway 2
+940601100	culvert	Sharenian Culvert : Submerged Waterway 3
+940601200	culvert	Sharenian Culvert : Submerged Waterway 4
+940601300	culvert	Sharenian Culvert : Deep Waterway
+940601400	culvert	Sharenian Culvert : Path to the Waterway
+940610100	culvert	Sharenian Culvert : Barren Waterway 1
+940610200	culvert	Sharenian Culvert : Barren Waterway 2
+940610300	culvert	Sharenian Culvert : Barren Waterway 3
+940610400	culvert	Sharenian Culvert : Barren Waterway 4
+940610500	culvert	Sharenian Culvert : Damp Waterway 1
+940610600	culvert	Sharenian Culvert : Damp Waterway 2
+940610700	culvert	Sharenian Culvert : Damp Waterway 3
+940610800	culvert	Sharenian Culvert : Damp Waterway 4
+940610900	culvert	Sharenian Culvert : Submerged Waterway 1
+940611000	culvert	Sharenian Culvert : Submerged Waterway 2
+940611100	culvert	Sharenian Culvert : Submerged Waterway 3
+940611200	culvert	Sharenian Culvert : Submerged Waterway 4
+940611300	culvert	Sharenian Culvert : Deep Waterway
+940611400	culvert	Sharenian Culvert : Path to the Waterway
+940620100	culvert	Sharenian Culvert : Barren Waterway 1
+940620200	culvert	Sharenian Culvert : Barren Waterway 2
+940620300	culvert	Sharenian Culvert : Barren Waterway 3
+940620400	culvert	Sharenian Culvert : Barren Waterway 4
+940620500	culvert	Sharenian Culvert : Damp Waterway 1
+940620600	culvert	Sharenian Culvert : Damp Waterway 2
+940620700	culvert	Sharenian Culvert : Damp Waterway 3
+940620800	culvert	Sharenian Culvert : Damp Waterway 4
+940620900	culvert	Sharenian Culvert : Submerged Waterway 1
+940621000	culvert	Sharenian Culvert : Submerged Waterway 2
+940621100	culvert	Sharenian Culvert : Submerged Waterway 3
+940621200	culvert	Sharenian Culvert : Submerged Waterway 4
+940621300	culvert	Sharenian Culvert : Deep Waterway
+940621400	culvert	Sharenian Culvert : Path to the Waterway
+940630100	culvert	Sharenian Culvert : Barren Waterway 1
+940630200	culvert	Sharenian Culvert : Barren Waterway 2
+940630300	culvert	Sharenian Culvert : Barren Waterway 3
+940630400	culvert	Sharenian Culvert : Barren Waterway 4
+940630500	culvert	Sharenian Culvert : Damp Waterway 1
+940630600	culvert	Sharenian Culvert : Damp Waterway 2
+940630700	culvert	Sharenian Culvert : Damp Waterway 3
+940630800	culvert	Sharenian Culvert : Damp Waterway 4
+940630900	culvert	Sharenian Culvert : Submerged Waterway 1
+940631000	culvert	Sharenian Culvert : Submerged Waterway 2
+940631100	culvert	Sharenian Culvert : Submerged Waterway 3
+940631200	culvert	Sharenian Culvert : Submerged Waterway 4
+940631300	culvert	Sharenian Culvert : Deep Waterway
+940631400	culvert	Sharenian Culvert : Path to the Waterway
+940640100	culvert	Sharenian Culvert : Barren Waterway 1
+940640200	culvert	Sharenian Culvert : Barren Waterway 2
+940640300	culvert	Sharenian Culvert : Barren Waterway 3
+940640400	culvert	Sharenian Culvert : Barren Waterway 4
+940640500	culvert	Sharenian Culvert : Damp Waterway 1
+940640600	culvert	Sharenian Culvert : Damp Waterway 2
+940640700	culvert	Sharenian Culvert : Damp Waterway 3
+940640800	culvert	Sharenian Culvert : Damp Waterway 4
+940640900	culvert	Sharenian Culvert : Submerged Waterway
+940641000	culvert	Sharenian Culvert : Submerged Waterway 1
+940641100	culvert	Sharenian Culvert : Submerged Waterway 2
+940641200	culvert	Sharenian Culvert : Submerged Waterway 3
+940641300	culvert	Sharenian Culvert : Submerged Waterway 4
+940641400	culvert	Sharenian Culvert : Path to the Waterway
+940650100	culvert	Sharenian Culvert : Barren Waterway 1
+940650200	culvert	Sharenian Culvert : Barren Waterway 2
+940650300	culvert	Sharenian Culvert : Barren Waterway 3
+940650400	culvert	Sharenian Culvert : Barren Waterway 4
+940650500	culvert	Sharenian Culvert : Damp Waterway 1
+940650600	culvert	Sharenian Culvert : Damp Waterway 2
+940650700	culvert	Sharenian Culvert : Damp Waterway 3
+940650800	culvert	Sharenian Culvert : Damp Waterway 4
+940650900	culvert	Sharenian Culvert : Submerged Waterway 1
+940651000	culvert	Sharenian Culvert : Submerged Waterway 2
+940651100	culvert	Sharenian Culvert : Submerged Waterway 3
+940651200	culvert	Sharenian Culvert : Submerged Waterway 4
+940651300	culvert	Sharenian Culvert : Deep Waterway
+940651400	culvert	Sharenian Culvert : Path to the Waterway
+940660100	culvert	Sharenian Culvert : Barren Waterway 1
+940660200	culvert	Sharenian Culvert : Barren Waterway 2
+940660300	culvert	Sharenian Culvert : Barren Waterway 3
+940660400	culvert	Sharenian Culvert : Barren Waterway 4
+940660500	culvert	Sharenian Culvert : Damp Waterway 1
+940660600	culvert	Sharenian Culvert : Damp Waterway 2
+940660700	culvert	Sharenian Culvert : Damp Waterway 3
+940660800	culvert	Sharenian Culvert : Damp Waterway 4
+940660900	culvert	Sharenian Culvert : Submerged Waterway 1
+940661000	culvert	Sharenian Culvert : Submerged Waterway 2
+940661100	culvert	Sharenian Culvert : Submerged Waterway 3
+940661200	culvert	Sharenian Culvert : Submerged Waterway 4
+940661300	culvert	Sharenian Culvert : Deep Waterway
+940661400	culvert	Sharenian Culvert : Path to the Waterway
+940670100	culvert	Sharenian Culvert : Barren Waterway 1
+940670200	culvert	Sharenian Culvert : Barren Waterway 2
+940670300	culvert	Sharenian Culvert : Barren Waterway 3
+940670400	culvert	Sharenian Culvert : Barren Waterway 4
+940670500	culvert	Sharenian Culvert : Damp Waterway 1
+940670600	culvert	Sharenian Culvert : Damp Waterway 2
+940670700	culvert	Sharenian Culvert : Damp Waterway 3
+940670800	culvert	Sharenian Culvert : Damp Waterway 4
+940670900	culvert	Sharenian Culvert : Submerged Waterway 1
+940671000	culvert	Sharenian Culvert : Submerged Waterway 2
+940671100	culvert	Sharenian Culvert : Submerged Waterway 3
+940671200	culvert	Sharenian Culvert : Submerged Waterway 4
+940671300	culvert	Sharenian Culvert : Deep Waterway
+940671400	culvert	Sharenian Culvert : Path to the Waterway
+940680100	culvert	Sharenian Culvert : Barren Waterway 1
+940680200	culvert	Sharenian Culvert : Barren Waterway 2
+940680300	culvert	Sharenian Culvert : Barren Waterway 3
+940680400	culvert	Sharenian Culvert : Barren Waterway 4
+940680500	culvert	Sharenian Culvert : Damp Waterway 1
+940680600	culvert	Sharenian Culvert : Damp Waterway 2
+940680700	culvert	Sharenian Culvert : Damp Waterway 3
+940680800	culvert	Sharenian Culvert : Damp Waterway 4
+940680900	culvert	Sharenian Culvert : Submerged Waterway 1
+940681000	culvert	Sharenian Culvert : Submerged Waterway 2
+940681100	culvert	Sharenian Culvert : Submerged Waterway 3
+940681200	culvert	Sharenian Culvert : Submerged Waterway 4
+940681300	culvert	Sharenian Culvert : Deep Waterway
+940681400	culvert	Sharenian Culvert : Path to the Waterway
+940690100	culvert	Sharenian Culvert : Barren Waterway 1
+940690200	culvert	Sharenian Culvert : Barren Waterway 2
+940690300	culvert	Sharenian Culvert : Barren Waterway 3
+940690400	culvert	Sharenian Culvert : Barren Waterway 4
+940690500	culvert	Sharenian Culvert : Damp Waterway 1
+940690600	culvert	Sharenian Culvert : Damp Waterway 2
+940690700	culvert	Sharenian Culvert : Damp Waterway 3
+940690800	culvert	Sharenian Culvert : Damp Waterway 4
+940690900	culvert	Sharenian Culvert : Submerged Waterway 1
+940691000	culvert	Sharenian Culvert : Submerged Waterway 2
+940691100	culvert	Sharenian Culvert : Submerged Waterway 3
+940691200	culvert	Sharenian Culvert : Submerged Waterway 4
+940691300	culvert	Sharenian Culvert : Deep Waterway
+940691400	culvert	Sharenian Culvert : Path to the Waterway
+940700100	culvert	Sharenian Culvert : Barren Waterway 1
+940700200	culvert	Sharenian Culvert : Barren Waterway 2
+940700300	culvert	Sharenian Culvert : Barren Waterway 3
+940700400	culvert	Sharenian Culvert : Barren Waterway 4
+940700500	culvert	Sharenian Culvert : Damp Waterway 1
+940700600	culvert	Sharenian Culvert : Damp Waterway 2
+940700700	culvert	Sharenian Culvert : Damp Waterway 3
+940700800	culvert	Sharenian Culvert : Damp Waterway 4
+940700900	culvert	Sharenian Culvert : Submerged Waterway 1
+940701000	culvert	Sharenian Culvert : Submerged Waterway 2
+940701100	culvert	Sharenian Culvert : Submerged Waterway 3
+940701200	culvert	Sharenian Culvert : Submerged Waterway 4
+940701300	culvert	Sharenian Culvert : Deep Waterway
+940701400	culvert	Sharenian Culvert : Path to the Waterway
+940710100	culvert	Sharenian Culvert : Barren Waterway 1
+940710200	culvert	Sharenian Culvert : Barren Waterway 2
+940710300	culvert	Sharenian Culvert : Barren Waterway 3
+940710400	culvert	Sharenian Culvert : Barren Waterway 4
+940710500	culvert	Sharenian Culvert : Damp Waterway 1
+940710600	culvert	Sharenian Culvert : Damp Waterway 2
+940710700	culvert	Sharenian Culvert : Damp Waterway 3
+940710800	culvert	Sharenian Culvert : Damp Waterway 4
+940710900	culvert	Sharenian Culvert : Submerged Waterway 1
+940711000	culvert	Sharenian Culvert : Submerged Waterway 2
+940711100	culvert	Sharenian Culvert : Submerged Waterway 3
+940711200	culvert	Sharenian Culvert : Submerged Waterway 4
+940711300	culvert	Sharenian Culvert : Deep Waterway
+940711400	culvert	Sharenian Culvert : Path to the Waterway
+941000100	culvert	Sharenian Culvert : Path to the Altar
+941000200	culvert	Sharenian Culvert : Arcanus's Altar

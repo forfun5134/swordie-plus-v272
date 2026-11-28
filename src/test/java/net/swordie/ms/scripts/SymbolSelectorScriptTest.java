@@ -85,7 +85,7 @@ public class SymbolSelectorScriptTest {
         return sent;
     }
 
-    /** 2026-11-11 1928 Channel 1.txt 20:07:33.929-20:07:37.409: 20 coupons into a worn Lv 2 (EXP 1) Vanishing Journey. */
+    /** 20 coupons into a worn Lv 2 (EXP 1) Vanishing Journey. */
     @Test
     public void arcaneCombineWithTheWornSymbol() {
         int need = ItemConstants.getSymbolExpToMaxLevel(1712001) - 13;
@@ -110,7 +110,7 @@ public class SymbolSelectorScriptTest {
                 "say\t4\t0\t0\t0\t00\tCombined #e#b20#k#n with the currently equipped #e#t1712001##n#k."), sent);
     }
 
-    /** friend1112 5.txt 18:10:48.049: every area the level has reached, Esfera first. */
+    /** Every area the level has reached, Esfera first. */
     @Test
     public void arcaneMenuListsEveryReachedArea() {
         List<String> sent = use(ARCANE_SELECTOR, 250, 400, 2242, List.of(5, 1), RECORD_OF_POWER);
@@ -122,7 +122,7 @@ public class SymbolSelectorScriptTest {
         assertEquals("combine\t1712001\t400", sent.get(sent.size() - 3));
     }
 
-    /** 1928 Channel 1.txt 20:07:24.666: no worn symbol to grow. */
+    /** No worn symbol to grow. */
     @Test
     public void arcaneCombineWithoutAWornSymbol() {
         List<String> sent = use(ARCANE_SELECTOR, 205, 20, 0, List.of(5, 1), RECORD_OF_POWER);
@@ -132,7 +132,7 @@ public class SymbolSelectorScriptTest {
         assertEquals(5, sent.size());
     }
 
-    /** friend1112b lethe 6.txt 21:36:4x-21:36:59.068: 100 coupons into a worn Lv 5 (EXP 1) Cernium. */
+    /** 100 coupons into a worn Lv 5 (EXP 1) Cernium. */
     @Test
     public void sacredCombineWithTheWornSymbol() {
         int need = ItemConstants.getSymbolExpToMaxLevel(1713000) - 471;

@@ -1,13 +1,19 @@
 package net.swordie.ms.constants;
 
+import net.swordie.ms.ServerConstants;
+import net.swordie.ms.Server;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.BeautyAlbum;
 import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.MaxSlotsModule;
+import net.swordie.ms.client.character.items.Inventory;
 import net.swordie.ms.life.drop.EquipCatalogDrops;
 import net.swordie.ms.world.Channel;
 import net.swordie.ms.world.WorldType;
+import net.swordie.ms.eventlist.RewardDisplaySender;
+import net.swordie.ms.world.eventlist.RunEntries;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.instance.Instance;
 import net.swordie.ms.world.settings.WorldFeatureService;
@@ -76,6 +82,7 @@ public final class ServerFeatures {
         SERVICES("Menu services"),
         COMMANDS("Player commands"),
         ACCOUNTS("Accounts and characters"),
+        EVENTS("Events"),
         BOTS("Bots"),
         SERVER("Server"),
         ;
@@ -91,6 +98,30 @@ public final class ServerFeatures {
         }
     }
 
+    /** Winter Countdown's defaults for a world that hasn't set its own */
+    static final class WinterDefaults {
+        /** Maple Points a Winter Pass use costs (no GMS source: the Event List package's price) */
+        static final int PASS_PRICE = 3000;
+        /** the kills the window's "2,000 enemies" names */
+        static final int KILLS_PER_FILL = 2000;
+
+        private WinterDefaults() {
+        }
+    }
+
+    /** The choices of {@link Feature#EPIC_DUNGEON_RUNS} */
+    public static final class EpicDungeonRuns {
+        /** two clears a week per account, one dungeon per character (Thursday reset) */
+        public static final String OFFICIAL = "official";
+        /** every character clears each Epic Dungeon once a week */
+        public static final String PER_CHARACTER = "per_character";
+        /** a run starts over as soon as its clear reward is claimed */
+        public static final String UNLIMITED = "unlimited";
+
+        private EpicDungeonRuns() {
+        }
+    }
+
     public enum Feature {
         HEROIC_FAMILIAR_OFFICIAL_LIKE("heroic_familiar_official_like", Category.ACCOUNTS, Scope.WORLD,
                 "Official-like Familiar progression (Heroic)",
@@ -101,7 +132,7 @@ public final class ServerFeatures {
                 "Points when a Heroic world account first unlocks Legion Artifact. Official default: 0; the first-login mission separately awards 100. Changes apply to newly unlocked accounts only; existing balances are kept. Maximum 10,100 is the level 1 point cap.",
                 0, 0, 10100, false),
         FAMILIAR_SUMMON_GAUGE("familiar_summon_gauge", Category.ACCOUNTS, Scope.WORLD, "Familiar Summon Gauge drains",
-                "As on GMS, summoned Familiars use up the Summon Gauge (about 14 a minute for three familiars, less with more DEF) and go back when it is empty; it refills at the daily reset or with Familiar Essence. Off: the gauge stays full. A Heroic world with Official-like Familiar progression always drains it.",
+                "As on GMS, summoned Familiars use up the Summon Gauge (about 14 a minute for three familiars, less with more DEF) and go back when it is empty; it refills at the daily reset or with Familiar Essence. Off: the gauge stays full. Only matters while Official-like Familiar progression (Heroic) is off: with that on, the gauge always drains.",
                 true, false),
         AUTO_LOOT("auto_loot", Category.LOOT, Scope.WORLD, "Auto-loot (normal monsters)",
                 "Items and mesos from normal monsters go straight into the inventories of the players who fought them, instead of dropping on the ground.",
@@ -110,10 +141,10 @@ public final class ServerFeatures {
                 "Boss loot is shared out straight into the inventories of the players who fought the boss; whatever doesn't fit stays on the ground.",
                 GameConstants.AUTO_LOOT_BOSS_DROPS, false),
         SILENT_LOOT("silent_loot", Category.LOOT, Scope.WORLD, "Silent auto-loot",
-                "Auto-looted items skip the falling and flying animations, so busy maps lag less. Only matters while auto-loot is on.",
+                "Auto-looted items skip the falling and flying animations, so busy maps lag less. Only matters while Auto-loot (normal monsters) or Auto-loot (bosses) is on.",
                 GameConstants.SILENT_AUTO_LOOT, false),
         ITEM_VAC("item_vac", Category.LOOT, Scope.WORLD, "Item vac",
-                "Players holding the item vac item (4030003) pull up the drops on their map every few seconds while they hunt.",
+                "Players holding the item vac item (4030003) pull up the drops on their map every few seconds while they hunt. Loot that Auto-loot (normal monsters) or Auto-loot (bosses) hands out never reaches the ground, so while those are on the vac only picks up what didn't fit.",
                 true, false),
         EQUIP_DROPS_FOR_KILLER_ONLY("equip_drops_for_killer_only", Category.LOOT, Scope.WORLD, "Equips for your class only",
                 "Monsters only drop equips that the killer or a party member on the map can use (class, weapon type and gender).",
@@ -124,20 +155,17 @@ public final class ServerFeatures {
         NO_RECIPE_DROPS("no_recipe_drops", Category.LOOT, Scope.WORLD, "No recipe drops",
                 "Monsters never drop crafting recipes or the boxes that give random ones.",
                 GameConstants.NO_RECIPE_DROPS, false),
-        CUBE_FLAME_DROPS("cube_flame_drops", Category.POWER, Scope.WORLD, "Cubes and flames from monsters",
-                "Monsters of level 30 and up can drop a cube (Mystical below 120, Hard to 199, Solid from 200) and from level 60 a Rebirth Flame (Powerful below 160, Eternal from 160), each 1 in 5,000 kills before the drop rate. Boss clears drop 1-2 cubes of the boss's tier 30% of the time, 2-3 at 50% on Chaos, Hard, Extreme and Hell, before the drop rate. Off: no such drops.",
-                true, false),
         QUEST_DROPS_ONLY_WHILE_NEEDED("quest_drops_only_while_needed", Category.LOOT, Scope.WORLD, "Quest items only while needed",
                 "Quest items only drop for players who still need more of them for a quest they're doing.",
                 GameConstants.QUEST_DROPS_ONLY_WHILE_NEEDED, false),
         BOSS_UI_IGNORE_QUESTS("boss_ui_ignore_quests", Category.QUESTS, Scope.WORLD, "Boss window skips prerequisite quests",
-                "Every teleport button in the boss window and every boss entry work without the boss's story quests. The window's buttons change for a player after they log in again or change channel.",
+                "Every teleport button in the boss window and every boss entry work without the boss's story quests (GMS v272 already drops them for the bosses before Arcane River except Root Abyss and Gollux, so this adds the Arcane River bosses and later, Root Abyss and Gollux), and the Tallahart story can be skipped (GMS leaves it out). The window's buttons change for a player after they log in again or change channel.",
                 GameConstants.BOSS_UI_IGNORE_QUEST_REQUIREMENTS, false),
         BOSS_COOLDOWNS("boss_cooldowns", Category.RESETS, Scope.WORLD, "Boss cooldowns",
                 "Bosses can only be entered again after their usual waiting time. Off: any boss can be entered again right away. Counts from the next entry or clear.",
                 GameConstants.BOSS_COOLDOWNS, false),
         FREE_ENHANCE("free_enhance", Category.POWER, Scope.WORLD, "Free @enhance",
-                "Scrolling, Star Force and adding potentials with @enhance cost nothing (no Spell Traces or mesos).",
+                "Scrolling, Star Force and adding potentials with @enhance cost nothing (no Spell Traces or mesos). Only matters while @enhance helper is on.",
                 GameConstants.AUTO_ENHANCE_FREE, false),
         SCROLLS_ALWAYS_SUCCEED("scrolls_always_succeed", Category.POWER, Scope.WORLD, "Scrolls always succeed",
                 "Every scroll, Spell Trace, potential scroll and mastery book works, and cursed scrolls never destroy items. Off: each uses its own success chance, as on the official servers, and so do @enhance's scrolls (bots excepted).",
@@ -152,7 +180,7 @@ public final class ServerFeatures {
                 "Chance for each potential line after the first to be of the item's own rank. 0 = each cube's official chance (Red Cube 10% for the 2nd line and 1% for the 3rd, Black Cube 20% and 5%).",
                 0, 0, 100, false),
         LUCK_BOOST("luck_boost", Category.POWER, Scope.WORLD, "Luck boost (%)",
-                "Multiplies the odds of every random power gain, in percent of the official odds: potential ranks on drops, cube and meso reset rank-ups, higher flame tiers, Star Force, scroll, Spell Trace, potential scroll and mastery book success, Inner Ability and familiar rank-ups. 200 = double the official odds (capped at 100%); 100 = official. Star Force's destroy share of a failure stays the same, so destroys get rarer.",
+                "Multiplies the odds of every random power gain, in percent of the official odds: potential ranks on drops, cube and meso reset rank-ups, higher flame tiers, Star Force, scroll, Spell Trace, potential scroll and mastery book success, Inner Ability and familiar rank-ups. 200 = double the official odds (capped at 100%); 100 = official. Star Force's destroy share of a failure stays the same, so destroys get rarer. Scrolls always succeed and Star Force always succeeds override it for the parts they cover.",
                 100, 100, 1000, false),
 
         SWORDIE_COINS("swordie_coins", Category.SHOPS, Scope.WORLD, "Swordie Coins and the coin shop",
@@ -190,30 +218,14 @@ public final class ServerFeatures {
                 true, false),
 
         CMD_GO("cmd_go", Category.COMMANDS, Scope.WORLD, "@go", "Players can type @go <town> to travel to a town.", true, false),
-        CMD_JOB("cmd_job", Category.COMMANDS, Scope.WORLD, "@job",
-                "Players can type @job (choose or check their job path). The Job path entry in @menu follows the \"Job paths\" setting instead.",
-                true, false),
-        CMD_REBIRTH("cmd_rebirth", Category.COMMANDS, Scope.WORLD, "@rebirth", "Players can type @rebirth to open the rebirth choices. Only matters while Rebirth is on.", true, false),
-        CMD_ENHANCE("cmd_enhance", Category.COMMANDS, Scope.WORLD, "@enhance", "Players can type @enhance to open the enhancing helper.", true, false),
-        CMD_SELL("cmd_sell", Category.COMMANDS, Scope.WORLD, "@sell", "Players can type @sell to sell items.", true, false),
-        CMD_SHOP("cmd_shop", Category.COMMANDS, Scope.WORLD, "@shop", "Players can type @shop to open the shop list.", true, false),
-        CMD_STORAGE("cmd_storage", Category.COMMANDS, Scope.WORLD, "@storage", "Players can type @storage to open their storage.", true, false),
-        CMD_OPTIMIZE("cmd_optimize", Category.COMMANDS, Scope.WORLD, "@optimize", "Players can type @optimize to open the gear optimizer.", true, false),
-        CMD_VMATRIX("cmd_vmatrix", Category.COMMANDS, Scope.WORLD, "@vmatrix", "Players can type @vmatrix to open the V Matrix helper.", true, false),
-        CMD_BURNING("cmd_burning", Category.COMMANDS, Scope.WORLD, "@burning",
-                "Players can type @burning to make a character a Burning character (@burning end ends it). Off: the command is closed; the Burning setting decides whether characters can burn at all.",
-                true, false),
         CMD_GEAR("cmd_gear", Category.COMMANDS, Scope.WORLD, "@gear and @upgrades",
                 "Players can type @gear (empty slots and where to farm them) and @upgrades (equip better gear they carry).",
-                true, false),
-        CMD_STATS("cmd_stats", Category.COMMANDS, Scope.WORLD, "@str, @dex, @int, @luk",
-                "Players can type @str/@dex/@int/@luk to spend ability points or take them back out. The Ability points page in @menu stays.",
                 true, false),
         CMD_JOINGUILD("cmd_joinguild", Category.COMMANDS, Scope.WORLD, "@joinguild", "Players can type @joinguild <name> to join a guild without an invitation.", true, false),
         CMD_TRANSMOG("cmd_transmog", Category.COMMANDS, Scope.WORLD, "@transmog", "Players can type @transmog to open transmog.", true, false),
 
         JOB_PATHS("job_paths", Category.CLASSES, Scope.WORLD, "Job paths (@job)",
-                "From level 10 a beginner can pick any class with @job and then advances automatically. Off: no new job paths (characters that already have one, reborn characters and bots keep theirs).",
+                "@job is the way to advance automatically: from level 10 a beginner picks any class with @job, and each job advancement (5th job included) then comes by itself at its level. Characters without a job path advance through their class's job quests and the 5th job questline, as on the official servers. Off: no new job paths, and @job says so (characters that already have one, reborn characters and bots keep theirs).",
                 true, false),
         REBIRTH("rebirth", Category.CLASSES, Scope.WORLD, "Rebirth",
                 "Characters of level " + GameConstants.REBIRTH_MIN_LEVEL + " and up can be reborn: back to level " + GameConstants.JOB_PATH_MIN_LEVEL + " as a Beginner with their skills, to choose any class again (Lawry in Reverse City, @rebirth or @menu). Off: no one can be reborn, and Lawry, @rebirth and @menu say so; characters already reborn keep their rebirths and everything they carried over.",
@@ -221,9 +233,6 @@ public final class ServerFeatures {
         HYPER_SP_EVERY_PASSIVE("hyper_sp_every_passive", Category.CLASSES, Scope.WORLD, "Hyper Skill points after 200",
                 "Passive Hyper Skill points at levels 140, 155, 170, 185, 200, 215, 230, 245 and 255: one for each of a class's 9 passive Hyper Skills, so a character can learn them all (made for rebirths). Off: GMS's 5 points, at 140, 150, 165, 180 and 190.",
                 false, false),
-        JOB_ADVANCEMENT_BY_QUEST_ONLY("job_advancement_by_quest_only", Category.CLASSES, Scope.WORLD, "Job advancements by quest only",
-                "Characters without a job path advance through their class's official job quests (5th job included). Off: classes that can advance on their own (Evan, Kain, Shade, ...) do it at the level up, and 5th job opens by itself at level 200.",
-                GameConstants.JOB_ADVANCEMENT_BY_QUEST_ONLY, false),
         TOGGLE_SKILLS_KEPT("toggle_skills_kept", Category.CLASSES, Scope.WORLD, "Toggle skills kept between logins",
                 "Toggle skills that were on at logout (auras, mechs, modes such as Quiver Cartridge's arrowheads) are on again at the next login, cast the same way the skill key casts them, as on GMS. Off: they start off after a login.",
                 true, false),
@@ -234,7 +243,7 @@ public final class ServerFeatures {
                 "Erda Spectrum (Vanishing Journey), Hungry Muto (Chu Chu Island), Midnight Chaser (Lachelein), Spirit Savior (Arcana), Ranheim Defense (Morass) and Esfera Guardian (Esfera) are open at their NPCs, with their instant clears. Off: the NPCs say the minigame isn't open.",
                 true, false),
         ARCANE_SKIP_SYMBOLS("arcane_skip_symbols", Category.QUESTS, Scope.WORLD, "Arcane Symbols from the skip",
-                "Skipping an Arcane River story also gives that area's Arcane Symbol. Off: the skip completes the quests only. Only matters while the skip is on.",
+                "Skipping an Arcane River story also gives that area's Arcane Symbol. Off: the skip completes the quests only. Only matters while Arcane River story skip is on.",
                 true, false),
         SIXTH_JOB_QUESTLINE("sixth_job_questline", Category.QUESTS, Scope.WORLD, "6th job questline",
                 "At level 260, with the 5th job and [Convergence] True Form done, the 6th job is earned through the [6th Job] quests in the Erda Torrent (the Maple Administrator takes you there). Characters on a job path get it at level 260 after the 5th. Off: everyone gets it at level 260 after the 5th.",
@@ -256,31 +265,31 @@ public final class ServerFeatures {
                 "A welcome on a character's first login, a welcome box in its first town and a tip at a few levels. The new player guide in @menu stays either way.",
                 GameConstants.ONBOARDING_TIPS, false),
         BURNING("burning", Category.ACCOUNTS, Scope.WORLD, "Burning characters",
-                "Hyper Burning MAX (each level up from 10 gives 4 more levels until 260) and Burning Beyond (+1 per level up from 260 to 280), up to " + BurningModule.MAX_BURNING_PER_ACCOUNT + " characters at once per account. Each account starts with the free amounts below, and events can give more. The character select Burning button and @menu > My character offer it, and a Burning character can end its Burning early. Off: no new Burning characters; existing ones keep burning.",
+                "Hyper Burning MAX (each level up from 10 gives 4 more levels until 260) and Burning Beyond (+1 per level up from 260 to 280), up to " + BurningModule.MAX_BURNING_PER_ACCOUNT + " characters at once per account. Each account starts with the free amounts below, and events can give more. The character select Burning button, @menu > My character and @burning offer it, and a Burning character can end its Burning early (@burning end). Off: no new Burning characters, and @burning says so; existing ones keep burning and can still end it.",
                 true, false),
         BURNING_FREE_HYPER("burning_free_hyper", Category.ACCOUNTS, Scope.WORLD, "Free Hyper Burns",
-                "How many Hyper Burns each account can start for free, for its lifetime. Events can give more. Default 2.",
+                "How many Hyper Burns each account can start for free, for its lifetime. Events can give more. Default 2. Only matters while Burning characters is on.",
                 2, 0, 100, false),
         BURNING_FREE_BEYOND("burning_free_beyond", Category.ACCOUNTS, Scope.WORLD, "Free Burning Beyonds",
-                "How many Burning Beyonds each account can start for free, for its lifetime. Events can give more. Default 1.",
+                "How many Burning Beyonds each account can start for free, for its lifetime. Events can give more. Default 1. Only matters while Burning characters is on.",
                 1, 0, 100, false),
         BURNING_SKILLS("burning_skills", Category.ACCOUNTS, Scope.WORLD, "Burning flame stats",
-                "As on GMS v272: a character holds the Hyper Burning MAX passive while it burns to 260 and the Burning Beyond passive after that (All Stats +30, Attack and Magic ATT +30, Boss Damage +20%, Ignore Defense +20%, Max HP/MP +1,500, Bonus EXP +20%, Arcane Power +100; Beyond also Sacred Power +100). The passive goes when the Burning ends. Off: Burning gives levels only.",
+                "As on GMS v272: a character holds the Hyper Burning MAX passive while it burns to 260 and the Burning Beyond passive after that (All Stats +30, Attack and Magic ATT +30, Boss Damage +20%, Ignore Defense +20%, Max HP/MP +1,500, Bonus EXP +20%, Arcane Power +100; Beyond also Sacred Power +100). The passive goes when the Burning ends. Off: Burning gives levels only. Only matters for Burning characters (characters that already burn keep burning while Burning characters is off).",
                 false, false),
         HYPER_BLINK("hyper_blink", Category.ACCOUNTS, Scope.WORLD, "Hyper Blink EXP",
-                "As on GMS v272: a Hyper Burning MAX character holds Hyper Blink: Spiegelette's Spirit (EXP obtained +5,000%) from level 200 until level 260. GMS ran it until 2027-02-09. Off: no Hyper Blink.",
+                "As on GMS v272: a Hyper Burning MAX character holds Hyper Blink: Spiegelette's Spirit (EXP obtained +5,000%) from level 200 until level 260. GMS ran it until 2027-02-09. Off: no Hyper Blink. Only matters for Burning characters.",
                 false, false),
         BURNING_LEVEL_REWARDS("burning_level_rewards", Category.ACCOUNTS, Scope.WORLD, "Burning level rewards",
-                "As on GMS v272: a Burning character gets the event's level rewards (resources/data/burning-level-rewards.tsv) the first time it reaches each level while burning, once per account. Off: no level rewards.",
+                "As on GMS v272: a Burning character gets the event's level rewards (resources/data/burning-level-rewards.tsv) the first time it reaches each level while burning, once per account. Off: no level rewards. Only matters for Burning characters.",
                 false, false),
         TERA_BURNING("tera_burning", Category.ACCOUNTS, Scope.WORLD, "Tera Burning (Challenger World)",
-                "As on GMS v272: a new Challenger World character can take Tera Burning (2 more levels per level up from 10 to 200, up to 3 characters per account, no burn used) from the character select Burning button or @burning tera. Only in a world with Challenger World on.",
+                "As on GMS v272: a new Challenger World character can take Tera Burning (2 more levels per level up from 10 to 200, up to 3 characters per account, no burn used) from the character select Burning button or @burning tera. Only matters while Challenger World is on.",
                 false, false),
         CHALLENGER_WORLD("challenger_world", Category.ACCOUNTS, Scope.WORLD, "Challenger World",
                 "Makes this world a Challenger World (GMS v272 season 4), keeping the Heroic or Interactive rules of its type: at most 5 characters per account, an account that makes a character here can't make one in a Challenger World of the other type, no Legion, link skill transfer, Monster Collection, character slot or storage expansions, House Wedding Ticket. Characters earn Challenger points and coins from level and boss missions and climb the tiers (resources/data/challenger-missions.tsv, challenger-tiers.tsv). The season's dates are the event.challenger.* settings in server.properties. Off: a normal world.",
                 false, false),
         CHALLENGER_LEAP_WORLD("challenger_leap_world", Category.ACCOUNTS, Scope.WORLD, "Challenger World Leap target",
-                "The world a Challenger World character moves to in the season's World Leap (event.challenger.leapStart to leapEnd): a world of the same type that isn't a Challenger World. -1: no World Leap.",
+                "The world a Challenger World character moves to in the season's World Leap (event.challenger.leapStart to leapEnd): a world of the same type that isn't a Challenger World. -1: no World Leap. Only matters while Challenger World is on.",
                 -1, -1, 255, false),
         STORY_SKIP("story_skip", Category.QUESTS, Scope.WORLD, "Heroic: job story skip (level 30)",
                 "Heroic worlds (Interactive worlds always have it): the SKIP / PLAY screen at the start of a class tutorial: SKIP takes the character to level 30 with its 2nd job and its job story quests done. Off: the screen isn't shown and the tutorial plays.",
@@ -288,15 +297,18 @@ public final class ServerFeatures {
         PLUS_GIFT_BOXES("plus_gift_boxes", Category.ACCOUNTS, Scope.WORLD, "Plus Gift Boxes",
                 "Each account gets the eight Plus Gift Boxes once, the first time one of its characters reaches level 30, 50, 60, 80, 90, 110, 120 and 150 (characters already past a level get theirs on their next login). Contents in resources/item-box-rewards.tsv. Off: no new boxes are given; boxes already given still open.",
                 true, false),
-        MAX_SLOTS("max_slots", Category.ACCOUNTS, Scope.WORLD, "Every slot open",
-                "Accounts and characters have every slot the Cash Shop sells: " + net.swordie.ms.ServerConstants.MAX_CHARACTERS + " character slots, " + net.swordie.ms.client.character.items.Inventory.MAX_SLOTS + " slots in each inventory tab, " + GameConstants.MAX_TRUNK_SIZE + " storage slots, a full Beauty Album, " + GameConstants.MAX_FAMILIAR_SLOTS + " familiar slots and the second pendant slot. Older accounts and characters get them at their next login. Off: new accounts and characters start with the usual counts and expand them in the Cash Shop; slots already open stay open.",
-                true, false),
-        CHARACTER_SLOT_LIMIT("character_slot_limit", Category.ACCOUNTS, Scope.WORLD, "Character slots from the Cash Shop",
-                "As on the official servers: character select opens only the login's own character slots (" + net.swordie.ms.client.character.MaxSlotsModule.START_CHARACTERS + " to start, one more per Character Slot Coupon) and a character can only be made in an open slot. On in the GMS-like preset. Off: all " + net.swordie.ms.ServerConstants.MAX_CHARACTERS + " slots are open. Challenger Worlds and Quanah keep their own slot counts; with \"Every slot open\" on, the login already has every slot.",
-                false, false),
+        CHARACTER_SLOTS("character_slots", Category.ACCOUNTS, Scope.WORLD, "Character slots per world",
+                "0 = official: character select opens only the login's own character slots (" + MaxSlotsModule.START_CHARACTERS + " to start, one more per Character Slot Coupon). Any other number: every login has at least that many character slots in this world, up to " + ServerConstants.MAX_CHARACTERS + "; coupons still add to the login's own count. A login that already has more characters in the world sees them all. Challenger Worlds and Quanah keep their own character slot counts either way.",
+                0, 0, ServerConstants.MAX_CHARACTERS, false),
+        EXTRA_INVENTORY_SLOTS("extra_inventory_slots", Category.ACCOUNTS, Scope.WORLD, "Extra inventory slots",
+                "0 = official: the Equip, Use, Set-up and Etc tabs start with " + Inventory.START_SLOTS + " slots each and grow with Cash Shop slot coupons. Any other number: each of those tabs opens at least " + Inventory.START_SLOTS + " plus this many slots (up to " + Inventory.MAX_SLOTS + ") when a character is made or logs in. Bigger tabs stay as they are, and slots are never taken away.",
+                0, 0, Inventory.MAX_SLOTS - Inventory.START_SLOTS, false),
+        EXTRA_STORAGE_SLOTS("extra_storage_slots", Category.ACCOUNTS, Scope.WORLD, "Extra storage slots",
+                "0 = official: storage starts with " + GameConstants.DEFAULT_TRUNK_SIZE + " slots and grows as on the official servers. Any other number: each account's storage opens at least " + GameConstants.DEFAULT_TRUNK_SIZE + " plus this many slots (up to " + GameConstants.MAX_TRUNK_SIZE + ") when the account is made or one of its characters logs in. A bigger storage stays as it is, and slots are never taken away.",
+                0, 0, GameConstants.MAX_TRUNK_SIZE - GameConstants.DEFAULT_TRUNK_SIZE, false),
 
         BEAUTY_ALBUM_COUPONS("beauty_album_coupons", Category.ACCOUNTS, Scope.WORLD, "Beauty Album grows with slot coupons",
-                "As on the official servers: the Beauty Album's hair, face and skin rooms grow only with Beauty Salon slot coupons (Cash Shop and Maple Rewards), one slot per coupon, up to " + BeautyAlbum.MAX_SLOTS + " hair and face and " + BeautyAlbum.MAX_SKIN_SLOTS + " skin slots. On in the Heroic preset. Off: a full room grows by " + BeautyAlbum.EXTEND_STEP + " slots by itself and the coupons aren't needed. Slots already open stay open either way; with \"Every slot open\" on, the album is already full.",
+                "As on the official servers: the Beauty Album's hair, face and skin rooms grow only with Beauty Salon slot coupons (Cash Shop and Maple Rewards), one slot per coupon, up to " + BeautyAlbum.MAX_SLOTS + " hair and face and " + BeautyAlbum.MAX_SKIN_SLOTS + " skin slots. On in the Heroic preset. Off: a full room grows by " + BeautyAlbum.EXTEND_STEP + " slots by itself and the coupons aren't needed. Slots already open stay open either way.",
                 false, false),
 
         BOTS_JOIN_LFG("bots_join_lfg", Category.BOTS, Scope.WORLD, "Bots join looking-for-group posts",
@@ -306,12 +318,11 @@ public final class ServerFeatures {
         ERDA_REQUEST_DAILY("erda_request_daily", Category.RESETS, Scope.WORLD, "Erda's Request every day",
                 "Erda's Request (Lv. 260+ after the 6th job, 5,000 Sacred Power enemies) can be done by every character every day for 3 Sol Erda. Off: as on the official servers: once a week per login, shared by every world (Thursday reset), for 9 Sol Erda and 90 Sol Erda Fragments.",
                 true, false),
-        EPIC_DUNGEON_PER_CHARACTER("epic_dungeon_per_character", Category.RESETS, Scope.WORLD, "Epic Dungeons for every character",
-                "Every character can clear each Epic Dungeon (High Mountain, Angler Company) once a week. Off: as on the official servers: two Epic Dungeon clears a week per account, one dungeon per character (Thursday reset).",
-                true, false),
-        EPIC_DUNGEON_UNLIMITED("epic_dungeon_unlimited", Category.RESETS, Scope.WORLD, "Unlimited Epic Dungeon runs",
-                "Epic Dungeons (High Mountain, Angler Company) can be run again as soon as the last clear reward is claimed, with the full clear reward every time. Off: the weekly limits above apply.",
-                true, false),
+        EPIC_DUNGEON_RUNS("epic_dungeon_runs", Category.RESETS, Scope.WORLD, "Epic Dungeon runs",
+                "How often Epic Dungeons (High Mountain, Angler Company) can be run. Official: two clears a week per account, one dungeon per character (Thursday reset). Every character weekly: every character can clear each Epic Dungeon once a week. Unlimited: a dungeon can be run again as soon as the last clear reward is claimed, with the full clear reward every time.",
+                EpicDungeonRuns.UNLIMITED, new String[]{EpicDungeonRuns.OFFICIAL, EpicDungeonRuns.PER_CHARACTER,
+                        EpicDungeonRuns.UNLIMITED},
+                new String[]{"Official", "Every character weekly", "Unlimited"}, false),
         MONSTER_PARK_UNLIMITED("monster_park_unlimited", Category.RESETS, Scope.WORLD, "Unlimited Monster Park",
                 "Monster Park can be cleared any number of times a day, with no entry tickets; the first clear of the day still gives the bonus coins. Off: as on the official servers: 7 clears a day per character, 14 per world, the first 2 free and the rest a ticket each.",
                 true, false),
@@ -319,7 +330,7 @@ public final class ServerFeatures {
                 "Monster Park Extreme can be cleared any number of times. Off: as on the official servers: one clear a week per character, two per world (Thursday reset).",
                 true, false),
         ARCANE_WEEKLY_UNLIMITED("arcane_weekly_unlimited", Category.RESETS, Scope.WORLD, "Unlimited Arcane River weekly content",
-                "Arcane River weekly content (Spirit Savior, Midnight Chaser, ...) and its instant clears can be done any number of times. Off: as on the official servers: 3 clears a week per character (Thursday reset).",
+                "Arcane River weekly content (Spirit Savior, Midnight Chaser, ...) and its instant clears can be done any number of times. Off: as on the official servers: 3 clears a week per character (Thursday reset). Only matters while Arcane River weekly minigames is on.",
                 true, false),
 
         RESET_TIME_ZONE("reset_time_zone", Category.SERVER, Scope.SERVER, "Reset time zone",
@@ -346,10 +357,10 @@ public final class ServerFeatures {
                 "On Heroic worlds a fighter needs this share of the damage dealt to a boss to get its rewards and crystal. 5 = GMS Heroic, 0 = every fighter.",
                 5, 0, 100, false),
         HEROIC_CUBE_SHOP("heroic_cube_shop", Category.POWER, Scope.WORLD, "Heroic cube shop",
-                "Offers regular Potential cubes for mesos on Heroic worlds. Also requires shop.heroicCubes.",
+                "The Heroic Cube Shop (@cubeshop, @menu > Shops) sells Potential cubes for mesos. Off: the shop is closed.",
                 true, false),
         HEROIC_CUSTOM_CUBE_PRICES("heroic_custom_cube_prices", Category.POWER, Scope.WORLD, "Custom Heroic cube prices",
-                "Uses this server's legacy cube prices and bulk discounts instead of the official Heroic catalog.",
+                "Uses this server's legacy cube prices and bulk discounts instead of the official Heroic catalog. Only matters while Heroic cube shop is on.",
                 false, false),
 
         // drops and rates
@@ -373,11 +384,8 @@ public final class ServerFeatures {
         GENERIC_LEVEL_DROPS("generic_level_drops", Category.DROPS, Scope.WORLD, "Extra potions on every monster",
                 "Every ordinary monster also rolls a level-banded set of potions and food (5% each) on top of its own drop table. Official monsters have no such extra drops. Off: only the monster's own table drops.",
                 true, false),
-        EQUIP_DROP_CATALOG("equip_drop_catalog", Category.DROPS, Scope.WORLD, "Equipment drops from monsters",
-                "Ordinary monsters drop the armor and weapons of their level band (its level ±10, from resources/data/equip-drop-catalog.tsv), whatever the killer's level. Class-only or every class follows Equips for your class only. Off: monsters drop only the equipment on their own drop table.",
-                true, false),
         EQUIP_DROP_CHANCE("equip_drop_chance", Category.DROPS, Scope.WORLD, "Equipment drop chance (per 10,000)",
-                "Chance a kill drops one item of the monster's equipment band, out of 10,000, before the drop rate and drop-rate gear. GMS is about 119 (1.19%). 0 = none.",
+                "Ordinary monsters drop the armor and weapons of their level band (its level ±10, from resources/data/equip-drop-catalog.tsv), whatever the killer's level: this is the chance a kill drops one of them, out of 10,000, before the drop rate and drop-rate gear. GMS is about 119 (1.19%). Class-only or every class follows Equips for your class only. 0 = off: monsters drop only the equipment on their own drop table.",
                 EquipCatalogDrops.DEFAULT_CHANCE, 0, GameConstants.MAX_DROP_CHANCE, false),
         CHARM_EXP_MULTIPLIER("charm_exp_multiplier", Category.DROPS, Scope.WORLD, "Charm EXP from items (x)",
                 "Charm EXP from equipping or using items and from titles is multiplied by this. 1 = official.",
@@ -402,8 +410,8 @@ public final class ServerFeatures {
         MEDAL_OF_HONOR_CHANCE("medal_of_honor_chance", Category.POWER, Scope.WORLD, "Medal of Honor chance (per 10,000)",
                 "Chance a Lv. 30+ monster drops a Medal of Honor (Honor EXP for Inner Ability), out of 10,000, before the drop rate. Boss clears always drop a Boss Medal of Honor. 0 = none.",
                 ItemConstants.MEDAL_OF_HONOR_DROP_CHANCE, 0, 10000, false),
-        MOB_CUBE_FLAME_CHANCE("mob_cube_flame_chance", Category.POWER, Scope.WORLD, "Cube and flame chance (per 10,000)",
-                "Chance a monster drops a cube, and separately a flame, out of 10,000, before the drop rate. Only while \"Cubes and flames from monsters\" is on.",
+        MOB_CUBE_FLAME_CHANCE("mob_cube_flame_chance", Category.POWER, Scope.WORLD, "Cubes and flames from monsters (per 10,000)",
+                "Chance a monster of level 30 and up drops a cube (Mystical below 120, Hard to 199, Solid from 200), and separately one of level 60 and up a Rebirth Flame (Powerful below 160, Eternal from 160), out of 10,000, before the drop rate. 2 = 1 in 5,000 kills. 0 = none. Bosses drop the cubes on their own drop tables whatever this is set to.",
                 net.swordie.ms.life.drop.CubeDrops.MOB_CHANCE, 0, 10000, false),
         HEROIC_MESO_FLAME("heroic_meso_flame", Category.POWER, Scope.WORLD, "Flame resets for mesos",
                 "The flame window can reroll bonus stats for mesos, like on Heroic worlds. Off: flames only.",
@@ -429,13 +437,13 @@ public final class ServerFeatures {
                 "How often bosses drop Soul Shards, in % of this server's tables (30% a clear). Official is about 3 (1% a clear).",
                 100, 0, 1000, false),
         CRA_RUNES("cra_runes", Category.BOSS_REWARDS, Scope.WORLD, "Chaos Root Abyss runes per clear",
-                "How many of each Yggdrasil Rune the Chaos Root Abyss bosses drop. Official is 1.",
+                "How many of each Yggdrasil Rune the Chaos Root Abyss bosses drop.",
                 4, 0, 100, false),
         PIECE_BOXES("piece_boxes", Category.BOSS_REWARDS, Scope.WORLD, "Piece boxes per clear",
-                "How many \"Piece of\" boxes the Chaos Root Abyss bosses and Cygnus drop. Official is 1.",
-                5, 0, 100, false),
+                "How many \"Piece of\" boxes the Chaos Root Abyss bosses and Cygnus drop when they drop them. To turn them off, set Piece box chance to 0.",
+                5, 1, 100, false),
         PIECE_BOX_CHANCE("piece_box_chance", Category.BOSS_REWARDS, Scope.WORLD, "Piece box chance (%)",
-                "Chance those bosses drop their Piece boxes, before the drop rate. Official is 35.",
+                "Chance those bosses drop their Piece boxes, before the drop rate. Official is 35. 0 = none.",
                 100, 0, 100, false),
         GOLLUX_PENNIES("gollux_pennies", Category.BOSS_REWARDS, Scope.WORLD, "Gollux Pennies (%)",
                 "How many Gollux Pennies the Gollux fight drops, in % of this server's tables (3x official). Official is 33.",
@@ -491,7 +499,7 @@ public final class ServerFeatures {
                 "Mesos past the limit below turn into Golden Maple Leaves (1 per billion), spent or traded back with @leaves. Off: mesos stop at the game's cap.",
                 true, false),
         GOLDEN_LEAF_KEEP("golden_leaf_keep", Category.SHOPS, Scope.WORLD, "Mesos kept before Leaves (billions)",
-                "Mesos up to this many billions stay mesos.",
+                "Mesos up to this many billions stay mesos. Only matters while Golden Maple Leaves is on.",
                 (int) (net.swordie.ms.client.character.GoldenLeafModule.KEEP_MESOS / 1_000_000_000L), 1, 99, false),
         CASH_SHOP_PREFER_PREPAID("cash_shop_prefer_prepaid", Category.SHOPS, Scope.WORLD, "Cash Shop spends NX Prepaid first",
                 "Cash Shop buys use NX Prepaid first, whichever NX type is picked.",
@@ -499,16 +507,16 @@ public final class ServerFeatures {
 
         // menu services
         ENHANCE_TRACE_MARKUP("enhance_trace_markup", Category.SERVICES, Scope.WORLD, "@enhance Spell Trace markup (%)",
-                "Extra Spell Traces @enhance charges over scrolling by hand.",
+                "Extra Spell Traces @enhance charges over scrolling by hand. Only matters while @enhance helper is on and Free @enhance is off.",
                 GameConstants.AUTO_ENHANCE_TRACE_MARKUP_PERCENT, 0, 1000, false),
         ENHANCE_MESO_MARKUP("enhance_meso_markup", Category.SERVICES, Scope.WORLD, "@enhance meso markup (%)",
-                "Extra mesos @enhance charges over doing it by hand.",
+                "Extra mesos @enhance charges over doing it by hand. Only matters while @enhance helper is on and Free @enhance is off.",
                 GameConstants.AUTO_ENHANCE_MESO_MARKUP_PERCENT, 0, 1000, false),
         OPTIMIZE_MESO_MARKUP("optimize_meso_markup", Category.SERVICES, Scope.WORLD, "@optimize meso markup (%)",
-                "Extra mesos @optimize charges for Star Force, flames and cubes over doing it by hand.",
+                "Extra mesos @optimize charges for Star Force, flames and cubes over doing it by hand. Only matters while @optimize helper is on.",
                 GameConstants.OPTIMIZE_MESO_MARKUP_PERCENT, 0, 1000, false),
         OPTIMIZE_FEE("optimize_fee", Category.SERVICES, Scope.WORLD, "@optimize fee (% of mesos)",
-                "What each @optimize run costs, in % of the mesos you carry.",
+                "What each @optimize run costs, in % of the mesos you carry. Only matters while @optimize helper is on.",
                 GameConstants.OPTIMIZE_CONVENIENCE_FEE_PERCENT, 0, 100, false),
         TRANSMOG_FROM_STORAGE("transmog_from_storage", Category.SERVICES, Scope.WORLD, "Transmog from storage",
                 "@transmog can copy looks from items in storage too.",
@@ -516,21 +524,44 @@ public final class ServerFeatures {
 
         // accounts and characters
         REBIRTH_MAX("rebirth_max", Category.ACCOUNTS, Scope.WORLD, "Rebirths per character",
-                "How many times a character can be reborn. 0 = no limit.",
+                "How many times a character can be reborn. 0 = no limit. Only matters while Rebirth is on.",
                 GameConstants.REBIRTH_MAX_COUNT, 0, 1000, false),
         REBIRTH_BONUS_AP("rebirth_bonus_ap", Category.ACCOUNTS, Scope.WORLD, "Bonus AP per rebirth",
-                "Extra AP for each rebirth done, given at every rebirth (5 = 5, 10, 15, ...).",
+                "Extra AP for each rebirth done, given at every rebirth (5 = 5, 10, 15, ...). Only matters while Rebirth is on.",
                 GameConstants.REBIRTH_BONUS_AP, 0, 100, false),
         REBIRTH_RESET_STATS("rebirth_reset_stats", Category.ACCOUNTS, Scope.WORLD, "Rebirth resets stats",
-                "A rebirth puts STR/DEX/INT/LUK, max HP/MP and AP back to a new character's. Off: stats are kept.",
+                "A rebirth puts STR/DEX/INT/LUK, max HP/MP and AP back to a new character's. Off: stats are kept. Only matters while Rebirth is on.",
                 GameConstants.REBIRTH_RESET_STATS, false),
         REBIRTH_PASSIVES_STACK("rebirth_passives_stack", Category.ACCOUNTS, Scope.WORLD, "Passives from earlier lives",
-                "Passive skills of a reborn character's earlier classes keep counting. Takes effect at the next server start.",
+                "Passive skills of a reborn character's earlier classes keep counting. Takes effect at the next server start. Only matters for reborn characters (they keep their rebirths while Rebirth is off).",
                 GameConstants.REBIRTH_PASSIVES_STACK, true),
         COMBAT_POWER_FROM_CLIENT("combat_power_from_client", Category.ACCOUNTS, Scope.WORLD,
                 "Combat Power from the game",
                 "A few seconds after a player enters a map, the server asks their game for the Combat Power its stat window shows, so the login screen and the info window others open show that same number. GMS asks only in boss maps. Off: they show the server's own estimate until the game is asked.",
                 true, false),
+
+        // events
+        WINTER_COUNTDOWN("winter_countdown", Category.EVENTS, Scope.WORLD, "Winter Countdown",
+                "The Winter Countdown event (Cassandra, Lv. 101+): a daily check-in for gifts, the Winter Pass for missed days and the Special Mission, between the dates below. Progress belongs to the account. Off: the event isn't listed and nothing in it can be used.",
+                true, false),
+        WINTER_START("winter_start", Category.EVENTS, Scope.WORLD, "Winter Countdown start (yyyyMMdd)",
+                "The first day of Winter Countdown, in the server's time zone. The Special Mission runs from here until 5 days before the D-day. The game's window always shows 10/07/2026 in its picture. Only matters while Winter Countdown is on.",
+                FeatureDates.WINTER_CLIENT_START, FeatureDates.FIRST, FeatureDates.LAST, false),
+        WINTER_DDAY("winter_dday", Category.EVENTS, Scope.WORLD, "Winter Countdown D-day (yyyyMMdd)",
+                "The first Winter Gift day: the countdown's last day is the day before, and Winter Gifts 1 to 14 are one a day from here. Must be at least 6 days after the start. Only matters while Winter Countdown is on.",
+                FeatureDates.WINTER_CLIENT_DDAY, FeatureDates.FIRST, FeatureDates.LAST, false),
+        WINTER_END("winter_end", Category.EVENTS, Scope.WORLD, "Winter Countdown end (yyyyMMdd)",
+                "The last day of Winter Countdown. Must be at least 13 days after the D-day, so the 14 Winter Gift days fit. Only matters while Winter Countdown is on.",
+                FeatureDates.WINTER_CLIENT_END, FeatureDates.FIRST, FeatureDates.LAST, false),
+        WINTER_PASS_PRICE("winter_pass_price", Category.EVENTS, Scope.WORLD, "Winter Pass price (Maple Points)",
+                "Maple Points one use of the Winter Pass costs: it completes one missed countdown day. Only matters while Winter Countdown is on.",
+                WinterDefaults.PASS_PRICE, 0, 1_000_000, false),
+        WINTER_KILLS_PER_FILL("winter_kills_per_fill", Category.EVENTS, Scope.WORLD, "Special Mission kills per fill",
+                "Monsters near your level an account defeats for one Special Power fill. The game's window always reads \"2,000 enemies\". Only matters while Winter Countdown is on.",
+                WinterDefaults.KILLS_PER_FILL, 1, 1_000_000, false),
+        WINTER_FILLS_PER_WEEK("winter_fills_per_week", Category.EVENTS, Scope.WORLD, "Special Mission fills per week",
+                "Special Power fills an account can make each week (from Thursday). The game's window stops offering Fill at 5. Only matters while Winter Countdown is on.",
+                5, 1, 5, false),
 
         // server
         AUTOSAVE_MINUTES("autosave_minutes", Category.SERVER, Scope.SERVER, "Autosave (minutes)",
@@ -628,7 +659,7 @@ public final class ServerFeatures {
             return switch (this) {
                 case HEROIC_FAMILIAR_OFFICIAL_LIKE, HEROIC_ARTIFACT_STARTING_POINTS,
                      HEROIC_MESO_MULTIPLIER, HEROIC_CRYSTAL_MULTIPLIER, HEROIC_BOSS_MIN_DAMAGE,
-                     HEROIC_CUBE_SHOP, HEROIC_CUSTOM_CUBE_PRICES, STORY_SKIP -> worldType == WorldType.Reboot;
+                     HEROIC_CUSTOM_CUBE_PRICES, STORY_SKIP -> worldType == WorldType.Reboot;
                 default -> worldType != null;
             };
         }
@@ -683,15 +714,14 @@ public final class ServerFeatures {
             return switch (this) {
                 case AUTO_LOOT, AUTO_LOOT_BOSS, ITEM_VAC, EQUIP_DROPS_FOR_KILLER_ONLY, NO_GENERIC_SCROLL_DROPS,
                      NO_RECIPE_DROPS, BOSS_UI_IGNORE_QUESTS, SCROLLS_ALWAYS_SUCCEED, STAR_FORCE_ALWAYS_SUCCEEDS,
-                     ARCANE_SKIP, CUSTOM_EXP_CURVE, ERDA_REQUEST_DAILY, EPIC_DUNGEON_PER_CHARACTER,
-                     EPIC_DUNGEON_UNLIMITED, MONSTER_PARK_UNLIMITED, MONSTER_PARK_EXTREME_UNLIMITED,
+                     ARCANE_SKIP, CUSTOM_EXP_CURVE, ERDA_REQUEST_DAILY, MONSTER_PARK_UNLIMITED,
+                     MONSTER_PARK_EXTREME_UNLIMITED,
                      ARCANE_WEEKLY_UNLIMITED, HEROIC_MESO_FLAME, HEROIC_MESO_POTENTIAL_RESET,
                      BOSS_FIRST_CLEAR_ANNOUNCE, NO_MAXED_SYMBOL_DROPS, AUTO_MERGE_SYMBOLS, SUMMARIZE_EQUIP_LOOT,
                      RESET_COOLDOWNS_AFTER_BOSS, QUEST_READY_NOTICE, GOLDEN_LEAVES, CASH_SHOP_PREFER_PREPAID,
                      GENERIC_LEVEL_DROPS, STAR_FORCE_BLUE_MAX_STARS -> "0";
-                case QUEST_DROPS_ONLY_WHILE_NEEDED, BOSS_COOLDOWNS, JOB_ADVANCEMENT_BY_QUEST_ONLY, BURNING,
-                     BURNING_SKILLS, HYPER_BLINK, BURNING_LEVEL_REWARDS, TERA_BURNING,
-                     TOGGLE_SKILLS_KEPT, CHARACTER_SLOT_LIMIT -> "1";
+                case QUEST_DROPS_ONLY_WHILE_NEEDED, BOSS_COOLDOWNS, BURNING, BURNING_SKILLS, HYPER_BLINK,
+                     BURNING_LEVEL_REWARDS, TERA_BURNING, TOGGLE_SKILLS_KEPT -> "1";
                 case LUCK_BOOST, MOB_SPAWN_RATE -> "100";
                 case CHARM_EXP_MULTIPLIER, CRA_RUNES, PIECE_BOXES, SACRED_SYMBOL_DROPS -> "1";
                 case SOUL_SHARD_DROPS, NODESTONE_DROPS -> "3";
@@ -703,6 +733,7 @@ public final class ServerFeatures {
                 case ETERNAL_BOX_DROPS -> "10";
                 case BOSS_EQUIP_BOOST, CRYSTAL_TOP_PRICE, PRIME_LINE_CHANCE, HEROIC_ARTIFACT_STARTING_POINTS -> "0";
                 case RESET_TIME_ZONE -> "UTC";
+                case EPIC_DUNGEON_RUNS -> EpicDungeonRuns.OFFICIAL;
                 default -> null;
             };
         }
@@ -761,10 +792,15 @@ public final class ServerFeatures {
         private Integer parseInt(String t) {
             try {
                 int v = Integer.parseInt(t);
-                return v < min || v > max ? null : v;
+                return v < min || v > max || isDate() && FeatureDates.date(v) == null ? null : v;
             } catch (NumberFormatException e) {
                 return null;
             }
+        }
+
+        /** @return whether the whole number is a calendar date written yyyyMMdd */
+        public boolean isDate() {
+            return this == WINTER_START || this == WINTER_DDAY || this == WINTER_END;
         }
 
         private String parseChoice(String t) {
@@ -808,7 +844,7 @@ public final class ServerFeatures {
                 + "chances and boss reward amounts where we know them. Burning stays on, as on the official servers."),
         HEROIC("Heroic", "GMS v271 Heroic rules with existing custom drops and saved choices preserved. "
                 + "Meso pets and auto-loot remain available until pet collection is verified."),
-        CASUAL("Casual", "The conveniences without the automation: job paths, automatic job advancement, the "
+        CASUAL("Casual", "The conveniences without the automation: job paths with automatic job advancement, the "
                 + "gentler EXP curve, scrolls and Star Force that never fail, no boss cooldowns, every command, "
                 + "service and new player helper; but loot drops on the ground, no item vac or loot filters, the "
                 + "boss window needs its quests, and @enhance costs as usual."),
@@ -855,14 +891,12 @@ public final class ServerFeatures {
                     setCategory(m, false, Category.COMMANDS);
                     m.put(Feature.QUEST_DROPS_ONLY_WHILE_NEEDED, true);
                     m.put(Feature.BOSS_COOLDOWNS, true);
-                    m.put(Feature.JOB_ADVANCEMENT_BY_QUEST_ONLY, true); // automatic job advancement off
                     setAll(m, false, Feature.ARCANE_SKIP,
                             Feature.ARCANE_SKIP_SYMBOLS, Feature.ARCANE_WEEKLY_MINIGAMES);
-                    setAll(m, false, Feature.ERDA_REQUEST_DAILY, Feature.EPIC_DUNGEON_PER_CHARACTER,
-                            Feature.EPIC_DUNGEON_UNLIMITED, Feature.MONSTER_PARK_UNLIMITED,
+                    setAll(m, false, Feature.ERDA_REQUEST_DAILY, Feature.MONSTER_PARK_UNLIMITED,
                             Feature.MONSTER_PARK_EXTREME_UNLIMITED, Feature.ARCANE_WEEKLY_UNLIMITED);
+                    m.put(Feature.EPIC_DUNGEON_RUNS, EpicDungeonRuns.OFFICIAL);
                     m.put(Feature.BURNING, true); // the official servers have Hyper Burning
-                    m.put(Feature.MAX_SLOTS, false); // slots come from the Cash Shop
                     m.put(Feature.PLUS_GIFT_BOXES, false);
                     m.put(Feature.LUCK_BOOST, 100); // official odds
                     m.put(Feature.MOB_SPAWN_RATE, 100); // official monster density
@@ -874,7 +908,6 @@ public final class ServerFeatures {
                     m.put(Feature.MOB_CAPACITY_MAX_BUSY, 80);
                     m.put(Feature.MOB_SPAWN_SPACING, true);
                     m.put(Feature.PLUS_GIFT_BOXES, Feature.PLUS_GIFT_BOXES.getDefaultValue());
-                    m.put(Feature.CHARACTER_SLOT_LIMIT, Feature.CHARACTER_SLOT_LIMIT.getDefaultValue());
                     m.put(Feature.STORY_SKIP, false); // Heroic worlds play the job story (upstream made it always on)
                     m.put(Feature.ARCANE_WEEKLY_MINIGAMES, true);
                     m.put(Feature.BEAUTY_ALBUM_COUPONS, true); // the official Beauty Album growth
@@ -896,7 +929,6 @@ public final class ServerFeatures {
                     setAll(m, true, NEW_PLAYER_HELPERS);
                     setAll(m, true, SERVICE_SWITCHES);
                     setCategory(m, true, Category.COMMANDS);
-                    m.put(Feature.JOB_ADVANCEMENT_BY_QUEST_ONLY, false); // automatic job advancement on
                 }
                 default -> {
                 }
@@ -943,7 +975,7 @@ public final class ServerFeatures {
     /** Drop tuning restored after inheriting non-drop progression from GMS-like. */
     public static Set<Feature> preservedHeroicDropFeatures() {
         EnumSet<Feature> features = EnumSet.of(Feature.SPELL_TRACE_DROP_CHANCE,
-                Feature.CUBE_FLAME_DROPS, Feature.SOL_ERDA_ENERGY_CHANCE, Feature.SOL_ERDA_FRAGMENT_CHANCE,
+                Feature.SOL_ERDA_ENERGY_CHANCE, Feature.SOL_ERDA_FRAGMENT_CHANCE,
                 Feature.ARCANE_SYMBOL_CHANCE, Feature.SACRED_SYMBOL_DROPS, Feature.NODESTONE_DROPS,
                 Feature.MEDAL_OF_HONOR_CHANCE, Feature.MOB_CUBE_FLAME_CHANCE,
                 Feature.EQUIP_DROPS_FOR_KILLER_ONLY, Feature.NO_GENERIC_SCROLL_DROPS,
@@ -1080,6 +1112,8 @@ public final class ServerFeatures {
             throw new IllegalStateException("The world settings are already installed");
         }
         worldFeatures = service;
+        RunEntries.watchWinter(service, () -> Server.getInstance().getAllOnlineCharacters());
+        RewardDisplaySender.watchWinter(service, () -> Server.getInstance().getAllOnlineCharacters());
     }
 
     /** @return the world settings the server installed */
@@ -1232,6 +1266,22 @@ public final class ServerFeatures {
             serverScopeValues = values;
         }
         return values;
+    }
+
+    /**
+     * @return the settings of the character's account's world as that world has them, or null when they can't be read
+     * (no account, no installed settings, a world without a state): never the server-wide stand-in
+     */
+    public static FeatureValues ownWorldValues(Char chr) {
+        WorldFeatureService installed = worldFeatures;
+        if (chr == null || chr.getAccount() == null || installed == null) {
+            return null;
+        }
+        try {
+            return installed.state(chr.getAccount().getWorldId()).runtime();
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return null;
+        }
     }
 
     private static FeatureValues worldValues(int worldId) {

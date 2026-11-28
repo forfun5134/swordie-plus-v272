@@ -1,6 +1,6 @@
 # Game settings window keys (In USER_QUICK_SLOT_MODIFIED): the v271 client's key order is the key number. type 0 = the
 # Settings window, others = quick settings; record = the quest-ex record the client reads the name back from at login
-# (as GMS sends them). Names with no known record are left out: the client never sent them in the GMS logs.
+# (as GMS sends them). Names with no known record are left out: the client never sends them on GMS.
 # max = the highest value the client can save (a box 1; flHP/flMP 20, in 5% steps): a 101563 value outside 0..max
 # goes back to its default at login (GameSettingHandler.ensureOverallSettings).
 table	key	record	name	max

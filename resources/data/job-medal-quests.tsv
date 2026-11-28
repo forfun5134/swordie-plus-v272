@@ -1,12 +1,12 @@
 # Job medal quests (Quest.wz QuestInfo medalCategory 1, normalAutoStart, a job list in Check 0), from Quest.wz Check 0:
 # lvmin (level), the medal listed with a count (story 1: the class's quests give it, the quest only records it; 0:
 # JobMedalModule gives it) and the job list. The rest of Check 0 is read from the quest data.
+# Left out: Kinesis 22770 and 22800. They carry a medal but are the 2nd / 3rd job advancement (q22770s, q22800s);
+# completing them here at level 30 / 60 skipped the advancement. A quest whose script changes the job is never a row.
 quest	medal	level	story	jobs	name
 20767	1142068	60	0	1111,1112,1113,1114,1211,1212,1213,1214,1311,1312,1313,1314,1411,1412,1413,1414,1511,1512,1513,1514	Advanced Knight
 20768	1142069	100	0	1112,1113,1114,1212,1213,1214,1312,1313,1314,1412,1413,1414,1512,1513,1514	Chief Knight
 20899	1142597	200	0	1112,1113,1114,1212,1213,1214,1312,1313,1314,1412,1413,1414,1512,1513,1514	Cygnus Constellation
-22770	1142864	30	0	14200	Rook: Challenge Without Retreat
-22800	1142865	60	0	14210	Knight: Move of Agony
 22861	1142866	100	0	14212,14213,14214	Queen: The Dominator
 22870	1142867	200	0	14212,14213,14214	King: Master of Space and Time
 25517	1142478	10	0	2700,2710,2711,2712,2713,2714	Bastion of Light

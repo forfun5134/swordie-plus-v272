@@ -22,21 +22,43 @@ public class MoXuanGaugeTest {
     }
 
     @Test
+    public void diShowsEitherStageInAnyOrder() {
+        var gauge = new MoXuanGauge();
+        assertEquals(new Message(ART_SLOT, DI_STAGE, DURATION_MS, true), gauge.di(false));
+        assertEquals(DI_STAGE, gauge.di(false).value());
+        assertEquals(DI_STAGE, gauge.di(false).value());
+        assertEquals(DI_STAGE_CHARGED, gauge.di(true).value());
+        assertEquals(DI_STAGE_CHARGED, gauge.di(true).value());
+        assertEquals(DI_STAGE, gauge.di(false).value());
+    }
+
+    @Test
     public void diAlternatesBetweenItsStages() {
         var gauge = new MoXuanGauge();
-        assertEquals(DI_STAGE, gauge.di().value());
-        assertEquals(DI_STAGE_CHARGED, gauge.di().value());
-        assertEquals(DI_STAGE, gauge.di().value());
+        assertEquals(DI_STAGE, gauge.di(false).value());
+        assertEquals(DI_STAGE_CHARGED, gauge.di(true).value());
+        assertEquals(DI_STAGE, gauge.di(false).value());
     }
 
     @Test
     public void switchingArtStartsAtItsFirstStage() {
         var gauge = new MoXuanGauge();
+        assertEquals(DI_STAGE_CHARGED, gauge.di(true).value());
         assertEquals(TIAN_STAGE, gauge.tian(false).value());
-        assertEquals(DI_STAGE, gauge.di().value());
+        gauge.end(0);
+        assertEquals(DI_STAGE, gauge.di(false).value());
+    }
+
+    @Test
+    public void diRightAfterTianIsCharged() {
+        var gauge = new MoXuanGauge();
         assertEquals(TIAN_STAGE, gauge.tian(false).value());
-        assertEquals(DI_STAGE, gauge.di().value());
-        assertEquals(DI_STAGE_CHARGED, gauge.di().value());
+        assertEquals(DI_STAGE_CHARGED, gauge.di(false).value());
+        assertEquals(DI_STAGE, gauge.di(false).value());
+        assertEquals(TIAN_STAGE_CHARGED, gauge.tian(true).value());
+        assertEquals(DI_STAGE_CHARGED, gauge.di(false).value());
+        gauge.end(0);
+        assertEquals(DI_STAGE, gauge.di(false).value());
     }
 
     @Test
@@ -49,8 +71,8 @@ public class MoXuanGaugeTest {
     @Test
     public void endAfterChargedStageKeepsTheFullDuration() {
         var gauge = new MoXuanGauge();
-        gauge.di();
-        gauge.di();
+        gauge.di(false);
+        gauge.di(true);
         assertEquals(java.util.List.of(new Message(ART_SLOT, 1, DURATION_MS, false)), gauge.end(90));
     }
 

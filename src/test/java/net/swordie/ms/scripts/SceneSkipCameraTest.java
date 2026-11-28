@@ -4,6 +4,7 @@ import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
 import net.swordie.ms.client.character.avatar.AvatarData;
+import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.enums.InGameDirectionEventType;
 import net.swordie.ms.enums.WorldId;
@@ -48,7 +49,7 @@ public class SceneSkipCameraTest {
         };
         chr.setAvatarData(new AvatarData());
         chr.getAvatarData().setCharacterStat(new CharacterStat(true));
-        chr.setQuestManager(new net.swordie.ms.client.character.quest.QuestManager(chr));
+        chr.setQuestManager(new QuestManager(chr));
         chr.getInventories().forEach(inv -> inv.setChr(chr));
         chr.setId(101);
         chr.getAvatarData().getCharacterStat().setName("CameraTest");

@@ -1,0 +1,11 @@
+# Chance (%) that an Inner Ability reset raises the Ability rank, by the current rank, before the world's luck_boost.
+# honor: the Ability window's Honor EXP reset. Locked lines change the cost, not the chance. The rank never goes down.
+# miracle: the Miracle Circulator (Cash item); the other Circulators set the rank or keep it (circulators.tsv).
+# GMS on GMS Evan Inner Ability Reset (198 Honor resets): 1 rank-up in 63 resets at Epic, 1 in 123 at Unique, none down.
+# The numbers are Nexon's published table for the same system (KMS probability guide, ability/reputevalue and
+# ability/miraclecirculator); it lists no Miracle rate at Rare, where the Honor rate is used.
+rank	honor	miracle	note
+Rare	100	100	a Rare Ability becomes Epic on its first reset (unconfirmed for GMS)
+Epic	2	30	GMS: 1 in 63 Honor resets
+Unique	1	10	GMS: 1 in 123 Honor resets
+Legendary	0	0	the highest rank

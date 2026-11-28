@@ -9,6 +9,7 @@ import net.swordie.ms.client.character.skills.SkillStat;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.client.guild.Guild;
+import net.swordie.ms.client.guild.GuildEmblemImage;
 import net.swordie.ms.client.guild.HeroicGuildRules;
 import net.swordie.ms.connection.ClientText;
 import net.swordie.ms.world.HeroicRules;
@@ -41,10 +42,6 @@ import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.FileTime;
 import net.swordie.orm.dao.AllianceDao;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.BufferedInputStream;
-import java.io.ByteArrayInputStream;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -59,18 +56,26 @@ public class GuildModule {
     private static final GuildDao guildDao = (GuildDao) SworDaoFactory.getByClass(Guild.class);
     private static final CharDao charDao = (CharDao) SworDaoFactory.getByClass(Char.class);
     private static final AllianceDao allianceDao = (AllianceDao) SworDaoFactory.getByClass(Alliance.class);
-    private static final int CUSTOM_MARK_DIMENSIONS = 17; // 17x17 pixels
+    private static final int CUSTOM_MARK_MIN_LEVEL = 10;
     private static final int CUSTOMMARK_MAX_LENGTH = 20000;
 
     // ----------------------------------------------------------------------------------------------------------------
     public static final long CREATE_COST = 5_000_000L, ALLIANCE_COST = 5_000_000L;
     public static final int FOUNDING_CONTRIBUTION = 500, FOUNDER_ALLIANCE_GRADE = 3;
-    public static final int CHECK_IN_CONTRIBUTION = 30;
+    public static final int CHECK_IN_CONTRIBUTION = 60;
     /** Official: 20 members to start, +10 per expansion for 10,000 x (1 + expansions so far) GP, up to 200. */
     public static final int BASE_MEMBERS = 20, MEMBERS_PER_EXPANSION = 10, EXPANSION_GP = 10_000;
     public static final int ALLIANCE_MAX_GUILDS = 5;
-    /** GP for resetting the Noblesse skills, as every guild load sends it; 0 keeps the reset off (its GMS path is open). */
-    public static final int NOBLESSE_RESET_GP = 0;
+    /** GP for resetting the Noblesse skills: GMS v272's contents table entry 3 (GuildContents WEEKLY_CAPS). */
+    public static final int NOBLESSE_RESET_GP = 10_000;
+    /**
+     * Two timers a Noblesse reset leaves in the guild's skill list, read by the client by their expiry (272
+     * 0x1408d2490): until 91000046's the reset button refuses (0x1460a5db0, "After a skill reset, 24 hours must pass
+     * before resetting again."); until 91000045's the four Noblesse skills say "You cannot use that skill yet."
+     * (0x1460a53a0). GMS guild data holds 91000045 23 hours before 91000046.
+     */
+    public static final int NOBLESSE_RESET_COOLDOWN_SKILL = 91000046, NOBLESSE_USE_COOLDOWN_SKILL = 91000045;
+    public static final long NOBLESSE_RESET_COOLDOWN_MS = 24L * 60 * 60 * 1000, NOBLESSE_USE_COOLDOWN_MS = 60L * 60 * 1000;
     /** Hidden per-character record: "ci" = last check-in day, "bp" = the week Banner of Plenty was handed out. */
     public static final int GUILD_QR = 89999991;
 
@@ -209,10 +214,14 @@ public class GuildModule {
         }
     }
 
-    /** Official guild names: 2-12 letters and numbers. */
+    /**
+     * The v272 client's own guild name check (0x14138ac50, run by the name box 0x14386c0f0 before it sends): 4-12
+     * letters and numbers, no forbidden word, and fewer than four 'I' and 'l' in all.
+     */
     public static boolean isValidGuildName(String name) {
-        return name != null && ClientText.byteLength(name) >= 2 && ClientText.byteLength(name) <= 12
+        return name != null && ClientText.byteLength(name) >= 4 && ClientText.byteLength(name) <= 12
                 && ClientText.isNameText(name)
+                && name.chars().filter(ch -> ch == 'I' || ch == 'l').count() < 4
                 && !ForbiddenWordsData.isForbiddenIGN(name);
     }
 
@@ -226,8 +235,7 @@ public class GuildModule {
             return "already in a guild";
         }
         if (!isValidGuildName(name)) {
-            chr.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage("A guild name is 2 to 12 letters and "
-                    + "numbers.")));
+            chr.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage("It cannot be used. Please check it again.")));
             return "invalid name";
         }
         if (chr.getMoney() < CREATE_COST) {
@@ -278,6 +286,7 @@ public class GuildModule {
         Guild guild = new Guild(true);
         guild.setLevel(1);
         guild.setName(name);
+        guild.setJoinType(Guild.JOIN_REQUESTS);
         guild.setWorldID(world.getWorldId().getVal());
         guildDao.saveOrUpdate(guild);
         world.addGuild(guild);
@@ -438,7 +447,7 @@ public class GuildModule {
         return EXPANSION_GP * (1 + expansions);
     }
 
-    /** the daily guild check-in (Req_CheckIn): 30 Contribution once a day. */
+    /** the daily guild check-in (Req_CheckIn): 60 Contribution once a day (GMS: member 60/60, guild points +60, GGP +18). */
     public static void handleCheckIn(Char chr, Guild guild, GuildMember gm) {
         if (guild == null || gm == null) {
             chr.write(WvsContext.guildResult(GuildResult.checkInFailed(2)));
@@ -647,38 +656,48 @@ public class GuildModule {
     }
 
     public static void handleSetMark(InPacket inPacket, Char chr, Guild guild, Field field, GuildMember gm) {
-        if (guild == null || gm == null || !gm.hasPermission(GuildPermission.EditMark)) {
+        if (guild == null || gm == null || !gm.hasPermission(GuildPermission.EditMark) || inPacket.getUnreadAmount() < 1) {
             chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetMark_Unknown)));
             return;
         }
         var isCustomMark = inPacket.decodeByte() != 0;
 
         if (!isCustomMark) {
+            if (inPacket.getUnreadAmount() < 6) {
+                chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetMark_Unknown)));
+                return;
+            }
             guild.setMarkBg(inPacket.decodeShort());
             guild.setMarkBgColor(inPacket.decodeByte());
             guild.setMark(inPacket.decodeShort());
             guild.setMarkColor(inPacket.decodeByte());
             guild.setCustomMark(null);
         } else {
-            guild.setCustomMarkType(inPacket.decodeByte());
-            var customLength = inPacket.decodeInt();
-
-            if (customLength <= 0 || customLength > CUSTOMMARK_MAX_LENGTH) {
-                chr.chatMessage("That emblem file is invalid.");
-                chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetCustomMark_Unknown)));
+            if (guild.getLevel() < CUSTOM_MARK_MIN_LEVEL) {
+                rejectCustomMark(chr, "Your guild needs to be level 10 to upload an emblem.");
                 return;
             }
-            var customMark = inPacket.decodeArr(customLength);
-            if (checkCustomMark(customMark)) {
-                guild.setCustomMark(customMark);
-                guild.setMarkBg(0);
-                guild.setMarkBgColor(0);
-                guild.setMark(0);
-                guild.setMarkColor(0);
-            } else {
-                chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetCustomMark_Unknown)));
+            if (inPacket.getUnreadAmount() < 1 + Integer.BYTES) {
+                rejectCustomMark(chr, "The emblem upload was incomplete. Select the image and try again.");
                 return;
             }
+            byte customType = inPacket.decodeByte();
+            int customLength = inPacket.decodeInt();
+            if (customLength <= 0 || customLength > CUSTOMMARK_MAX_LENGTH || customLength > inPacket.getUnreadAmount()) {
+                rejectCustomMark(chr, "The emblem upload was incomplete or too large.");
+                return;
+            }
+            byte[] customMark = inPacket.decodeArr(customLength);
+            if (!GuildEmblemImage.isValid(customMark)) {
+                rejectCustomMark(chr, "Choose a valid 17 x 17 PNG or JPG for the emblem.");
+                return;
+            }
+            guild.setCustomMarkType(customType);
+            guild.setCustomMark(customMark);
+            guild.setMarkBg(0);
+            guild.setMarkBgColor(0);
+            guild.setMark(0);
+            guild.setMarkColor(0);
         }
 
         guild.broadcast(WvsContext.guildResult(GuildResult.setMark(guild, gm)));
@@ -1368,7 +1387,7 @@ public class GuildModule {
                 continue;
             }
             if (q.isEmpty()) {
-                if (g.isAppliable()) {
+                if (g.acceptsJoinRequests()) {
                     found.add(g);
                 }
                 continue;
@@ -1399,14 +1418,9 @@ public class GuildModule {
         return exact ? s.equalsIgnoreCase(lowerQuery) : s.toLowerCase().contains(lowerQuery);
     }
 
-    private static boolean checkCustomMark(byte[] customMark) {
-        try {
-            BufferedInputStream inputStream = new BufferedInputStream(new ByteArrayInputStream(customMark));
-            BufferedImage img = ImageIO.read(inputStream);
-            return img.getHeight() == CUSTOM_MARK_DIMENSIONS && img.getWidth() == CUSTOM_MARK_DIMENSIONS;
-        } catch (Exception e) {
-            return false;
-        }
+    private static void rejectCustomMark(Char chr, String reason) {
+        chr.chatMessage(reason);
+        chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetCustomMark_Unknown)));
     }
 
     public static void handleSetNotice(InPacket inPacket, Char chr, Guild guild, GuildMember gm) {
@@ -1416,7 +1430,7 @@ public class GuildModule {
         }
 
         var notice = inPacket.decodeString();
-        if (notice.length() > 150) {
+        if (notice.length() > Guild.MAX_NOTICE_LENGTH) {
             chr.boxMessage("That notice is too long.");
             chr.dispose();
             return;
@@ -1427,6 +1441,35 @@ public class GuildModule {
             member.setNoticeUnread(member != gm);
         }
         guild.broadcast(WvsContext.guildResult(GuildResult.setNoticeDone(guild, gm)));
+    }
+
+    /** v272 join settings (request 24): join type, required level, notice, open to join requests. */
+    public static void handleJoinSettings(InPacket inPacket, Char chr, Guild guild) {
+        GuildMember gm = guild == null ? null : guild.getMemberByCharID(chr.getId());
+        if (gm == null || !gm.hasPermission(GuildPermission.ManageAdmission)) {
+            chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetAdmission_Unknown)));
+            return;
+        }
+        int joinType = inPacket.decodeByte();
+        int reqLevel = inPacket.decodeInt();
+        String notice = inPacket.decodeString();
+        boolean appliable = inPacket.decodeByte() != 0;
+        if (notice.length() > Guild.MAX_NOTICE_LENGTH || reqLevel < 0 || reqLevel > GameConstants.charExp.length
+                || joinType < Guild.JOIN_DISALLOWED || joinType > Guild.JOIN_AUTO) {
+            chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetAdmission_Unknown)));
+            return;
+        }
+        boolean noticeChanged = !notice.equals(guild.getNotice() == null ? "" : guild.getNotice());
+        guild.setJoinType(joinType);
+        guild.setReqLevel(reqLevel);
+        guild.setNotice(notice);
+        guild.setAppliable(appliable);
+        if (noticeChanged) {
+            for (GuildMember member : guild.getMembers()) {
+                member.setNoticeUnread(member != gm);
+            }
+        }
+        guild.broadcast(WvsContext.guildResult(GuildResult.joinSettingsDone(guild, gm)));
     }
 
     public static void handleAdmission(InPacket inPacket, Char chr, Guild guild, GuildMember gm) {
@@ -1504,28 +1547,66 @@ public class GuildModule {
         chr.chatMessage("You have the denied the guild invitation.");
     }
 
-    public static void handleResetGuildBattleSkill(Char chr, Guild guild, GuildMember gm) {
+    /**
+     * 272 0x1460a5db0 (GUILD_REQUEST 30), the guild window's Reset SP: sets the four Noblesse skills back to 0 for
+     * NOBLESSE_RESET_GP, so their SP can be spent again. The client sends it only after checking the GP against the
+     * contents table's entry 3 and the skill permission. GUILD_RESULT client case 0x53 (int guildId, int) drops the
+     * four skills on the client and says "The Noblesse skill points have been reset."
+     */
+    public static void handleResetNoblesseSkills(Char chr, Guild guild, GuildMember gm) {
         if (guild == null || gm == null || !gm.hasPermission(GuildPermission.ManageSkills)) {
             chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetSkill_ResetBattleSkill_Unknown)));
             return;
         }
-
-        var reqGgpForReset = 4;
-        if (guild.getGgp() < reqGgpForReset) {
-            chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetSkill_ResetBattleSkill_NotEnoughGP)));
-            return; // not enough GP
-        }
-
-        for (var skill : guild.getSkills().values()) {
-            if (!SkillConstants.isGuildNoblesseSkill(skill.getSkillID())) {
-                changeSkillLevel(guild, skill, 0); // with the online members' stats
+        GuildSkill cooldown;
+        GuildSkill useCooldown;
+        synchronized (guild) {
+            cooldown = guild.getSkillById(NOBLESSE_RESET_COOLDOWN_SKILL);
+            if (cooldown != null && cooldown.getExpireDate() != null
+                    && cooldown.getExpireDate().toMillis() > System.currentTimeMillis()) {
+                chr.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage("The Noblesse skills can be reset again "
+                        + "24 hours after the last reset.")));
+                return;
             }
+            if (guild.getSpentBattleSp() == 0) {
+                // "All of the Guild Skills have already been reset."
+                chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetSkill_ResetBattleSkill_Unknown1)));
+                return;
+            }
+            if (guild.getGgp() < NOBLESSE_RESET_GP) {
+                chr.write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_SetSkill_ResetBattleSkill_NotEnoughGP)));
+                return;
+            }
+            for (int id = SkillConstants.GUILD_NOBLESSE_BASE; id <= SkillConstants.GUILD_NOBLESSE_END; id++) {
+                GuildSkill skill = guild.getSkillById(id);
+                if (skill != null && skill.getLevel() > 0) {
+                    changeSkillLevel(guild, skill, 0); // with the online members' stats
+                }
+            }
+            guild.addGgpNow(-NOBLESSE_RESET_GP);
+            long now = System.currentTimeMillis();
+            cooldown = startResetTimer(guild, NOBLESSE_RESET_COOLDOWN_SKILL, now + NOBLESSE_RESET_COOLDOWN_MS);
+            useCooldown = startResetTimer(guild, NOBLESSE_USE_COOLDOWN_SKILL, now + NOBLESSE_USE_COOLDOWN_MS);
         }
-        guild.addGgpNow(-reqGgpForReset);
-
         guild.broadcast(WvsContext.guildResult(GuildResult.resetBattleSkillDone(guild)));
-        guild.updateToMembers();
-        chr.dispose();
+        guild.broadcast(WvsContext.guildResult(GuildResult.setSkill(guild, cooldown, chr.getId())));
+        guild.broadcast(WvsContext.guildResult(GuildResult.setSkill(guild, useCooldown, chr.getId())));
+        guild.broadcast(WvsContext.guildResult(GuildResult.setGgp(guild)));
+        guildDao.saveOrUpdate(guild);
+    }
+
+    static GuildSkill startResetTimer(Guild guild, int skillId, long untilMillis) {
+        GuildSkill timer = guild.getSkillById(skillId);
+        if (timer == null) {
+            timer = new GuildSkill();
+            timer.setSkillID(skillId);
+            guild.addGuildSkill(timer);
+        }
+        timer.setLevel(1);
+        timer.setExpireDate(FileTime.fromEpochMillis(untilMillis));
+        timer.setBuyCharacterName("");
+        timer.setExtendCharacterName("");
+        return timer;
     }
 
     // ------------------------------------------------------------------------------- part 2 request types

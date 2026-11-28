@@ -5,10 +5,10 @@
 #   requests). Kept for reading and not applied: atom, server (no request before it), mixed, other (another
 #   request carries it).
 # key: the skill id the cooldown is sent for. from: the skill whose Skill.wz cooltime gives the time (blank = key).
-# sent_ms: the time GMS sent most often; wz_ms: the Skill.wz time at max level; ms_rule: wz, reduced:<percent>
+# sent_ms: the time GMS sends; wz_ms: the Skill.wz time at max level; ms_rule: wz, reduced:<percent>
 #   (cooldown reduction of the character), fixed (one time that is not the Skill.wz one: sent as is), mixed.
-# n, requests: cooldowns counted and requests of that kind. seen: the request kinds GMS showed for the skill with
-#   their counts; a kind seen at least 3 times that no row of the skill names does not start a cooldown.
+# n, requests: cooldowns counted and requests of that kind. seen: the request kinds of the skill with
+#   their weights; a kind of weight 3 or more that no row of the skill names does not start a cooldown.
 skill	trigger	key	from	sent_ms	wz_ms	ms_rule	n	requests	seen	note
 1321014	cast	1321014		60000	60000	wz	1	1	cast=1	Magic Crash
 1321020	server	1321020		1000	1000	wz	1	0	release=1	Accept Final Pact

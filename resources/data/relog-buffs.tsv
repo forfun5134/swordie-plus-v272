@@ -1,0 +1,76 @@
+# Buffs GMS keeps through a logout and relog with the time they have left (v271 patch notes, plans/class-history/sources/
+# 44597.txt: items 1997-2030, skills 1292-1296). Read by RelogBuffMemory; ids checked in v272 Item.wz Consume 0200/0202,
+# Cash 0512/0588, Skill.wz 800023/800036 and String.wz. "practice" rows are the Training Grounds / Fog Forest copies.
+# kind: item = a buff whose reason is -id; skill = a buff whose reason is the skill id
+# from: the Cash item whose info/stateChangeItem gives this buff; the buff is kept under this id
+id	kind	name	from	source
+2023658	item	Legion's Might Lv. 1		44597.txt:1998
+2023659	item	Legion's Might Lv. 2		44597.txt:1999
+2023660	item	Legion's Might Lv. 3		44597.txt:2000
+2024188	item	Legion's Might (practice)		44597.txt:1998
+2023125	item	Extreme Red Potion		44597.txt:2001
+2023553	item	Extreme Red Potion		44597.txt:2001
+2024183	item	Extreme Red Potion (practice)		44597.txt:2001
+2023126	item	Extreme Green Potion		44597.txt:2002
+2023554	item	Extreme Green Potion		44597.txt:2002
+2024184	item	Extreme Green Potion (practice)		44597.txt:2002
+2023127	item	Extreme Blue Potion		44597.txt:2003
+2023555	item	Extreme Blue Potion		44597.txt:2003
+2024185	item	Extreme Blue Potion (practice)		44597.txt:2003
+2023544	item	MVP Superpower Buff	5880000	44597.txt:2004
+2024332	item	MVP Superpower Buff (practice)		44597.txt:2004
+2024163	item	VIP Buff (Stats)		44597.txt:2005
+2024289	item	VIP Buff (Stats)		44597.txt:2005
+2024330	item	VIP Buff (Stats) (practice)		44597.txt:2005
+2024234	item	Sayram's Elixir		44597.txt:2006
+2024237	item	Sayram's Elixir (practice)		44597.txt:2006
+2024333	item	Sayram's Elixir (practice)		44597.txt:2006
+2024235	item	Aurelia's Elixir		44597.txt:2007
+2024290	item	Collector's Elixir		44597.txt:2008
+2024291	item	Collector's Elixir (practice)		44597.txt:2008
+2024334	item	Collector's Elixir (practice)		44597.txt:2008
+2024304	item	Honorable Elixir		44597.txt:2009
+2024305	item	Honorable Elixir (practice)		44597.txt:2009
+2024335	item	Honorable Elixir (practice)		44597.txt:2009
+2023355	item	Blessing of the 250		44597.txt:2010
+2024195	item	Blessing of the 250 (practice)		44597.txt:2010
+2023819	item	Blessing of the 275		44597.txt:2011
+2024194	item	Blessing of the 275 (practice)		44597.txt:2011
+2024202	item	Blessing of the 300		44597.txt:2012
+2003583	item	Sparkling Gold Star Potion		44597.txt:2013
+2024172	item	Sparkling Gold Star Potion (practice)		44597.txt:2013
+2003586	item	Sparkling Blue Star Potion		44597.txt:2014
+2024173	item	Sparkling Blue Star Potion (practice)		44597.txt:2014
+2003587	item	Sparkling Red Star Potion		44597.txt:2015
+2024174	item	Sparkling Red Star Potion (practice)		44597.txt:2015
+2003526	item	Legendary Hero Potion		44597.txt:2016
+2024179	item	Legendary Hero Potion (practice)		44597.txt:2016
+2003529	item	Legendary Blessing Potion		44597.txt:2017
+2024180	item	Legendary Blessing Potion (practice)		44597.txt:2017
+2003535	item	Legendary Fortitude Potion		44597.txt:2018
+2024181	item	Legendary Fortitude Potion (practice)		44597.txt:2018
+2003538	item	Legendary Insight Potion		44597.txt:2019
+2024182	item	Legendary Insight Potion (practice)		44597.txt:2019
+2004019	item	Advanced Strength Potion X		44597.txt:2020
+2024189	item	Advanced Strength Potion X (practice)		44597.txt:2020
+2004039	item	Advanced Dexterity Potion X		44597.txt:2021
+2024190	item	Advanced Dexterity Potion X (practice)		44597.txt:2021
+2004059	item	Advanced Intelligence Potion X		44597.txt:2022
+2024191	item	Advanced Intelligence Potion X (practice)		44597.txt:2022
+2004079	item	Advanced Luck Potion X		44597.txt:2023
+2024192	item	Advanced Luck Potion X (practice)		44597.txt:2023
+2004139	item	Advanced Strength Pill X		44597.txt:2024
+2004159	item	Advanced Dexterity Pill X		44597.txt:2025
+2004179	item	Advanced Intelligence Pill X		44597.txt:2026
+2004199	item	Advanced Luck Pill X		44597.txt:2027
+2023136	item	Bright Moonlight Potion		44597.txt:2028
+2023520	item	Masarayu's Gift Atmospheric Effect (buff of cash 5121057)	5121057	44597.txt:2029
+2024193	item	Masarayu's Gift Atmospheric Effect (practice)		44597.txt:2029
+2022302	item	Party Bear (buff of cash 5122000)	5122000	44597.txt:2030
+2024307	item	Party Bear (buff of cash 5121171)	5121171	44597.txt:2030
+80002362	skill	Weapon Tempering		44597.txt:1293
+80003606	skill	Weapon Tempering (practice)		44597.txt:1293
+80002363	skill	Advanced Weapon Tempering		44597.txt:1294
+80003607	skill	Advanced Weapon Tempering (practice)		44597.txt:1294
+80002364	skill	Accessory Enhancement		44597.txt:1295
+80002365	skill	Advanced Accessory Enhancement		44597.txt:1296

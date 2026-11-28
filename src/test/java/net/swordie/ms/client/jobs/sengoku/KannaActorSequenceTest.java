@@ -29,10 +29,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * The actor traffic of one Kanna session against the bytes GMS sent for the same steps (Kanna Login, Summons 1 at a
- * time.txt and Kanna Create.txt): map entry, Haku shown, a Shikigami summoned, a move batch, the follow teleport, the
+ * The actor packets GMS sends a Kanna for these steps: map entry, Haku shown, a Shikigami summoned, a move batch, the follow teleport, the
  * hide, a map change. Object ids and the character id are tokens (@0 .. @4 = Haku, Haku human, Oni, Tengu, Orochi;
- * @CHR), the rest are GMS's bytes.
+ * @CHR), the rest are what GMS sends.
  */
 public class KannaActorSequenceTest {
 
@@ -382,8 +381,8 @@ public class KannaActorSequenceTest {
     }
 
     /**
-     * 271 Easy Lucid.txt 16:52:03.711: Unleash Soul-Searing Venom (400021155) plays the order action on Orochi and
-     * begins its attack 400021156; GMS sends no last-attack stamp after it (5 of 55 casts had one, from other skills).
+     * Unleash Soul-Searing Venom (400021155) plays the order action on Orochi and
+     * begins its attack 400021156; GMS sends no last-attack stamp after it (one from another skill can come).
      */
     @Test
     public void soulSearingVenomSendsOrochiIntoItsAttackWithoutAStamp() {

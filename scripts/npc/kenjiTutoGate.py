@@ -2,6 +2,7 @@
 # Author: Tiger
 
 if not sm.hasMobsInField():
-    sm.warpInstanceOut(807100002) # Honnou-ji Eastern Grounds
+    # Honnou-ji Eastern Grounds (807100002) is not in the v272 data, so the cleared gate leads nowhere
+    sm.dispose()
 else:
-    sm.chat("You must clear the gate!") # TODO: gms-like convo (Don't even think there is a msg here...)
+    sm.chat("You must clear the gate!") # GMS has no talk here

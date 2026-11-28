@@ -119,7 +119,7 @@ public class Luminous extends Job {
     private static final String LIGHT_ROUTE = "0";
     private static final String DARK_ROUTE = "1";
     private static final int ROUTE_SKILL_LEVEL = 1;
-    // what GMS sends at the 1st job after the choice, in its order (Luminous Light 2 21:12:53.735, Dark 2 21:14:12.211)
+    // what GMS sends at the 1st job after the choice, in its order
     private static final int[] LIGHT_ROUTE_SKILLS = {SUNFIRE, ECLIPSE, INNER_LIGHT, FLASH_BLINK, FLASH_SHOWER,
             LIGHT_AFFINITY, SYLVAN_LANCE, PRESSURE_VOID};
     private static final int[] DARK_ROUTE_SKILLS = {SUNFIRE, ECLIPSE, INNER_LIGHT, FLASH_BLINK, ABYSSAL_DROP,

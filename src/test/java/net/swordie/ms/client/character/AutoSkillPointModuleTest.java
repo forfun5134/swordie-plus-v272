@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.character.skills.Skill;
+import net.swordie.ms.client.jobs.shine.SiaAstelle;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.constants.JobConstants;
@@ -36,7 +37,7 @@ import java.util.TreeMap;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-/** SP Auto-Assign against GMS v272 (Lethe: gms-1111-v272-lethe-friend 1928 Channel 1, gms-1111-v272-1111-night). */
+/** SP Auto-Assign against GMS v272 (Lethe). */
 public class AutoSkillPointModuleTest {
     private static final int SKR = OutHeader.CHANGE_SKILL_RECORD_RESULT.getValue();
     private static final String FOREVER = "0080 05BB 46E6 1702";
@@ -148,7 +149,6 @@ public class AutoSkillPointModuleTest {
         changePoint = 0x28;
         addSp(chr, 1, 5);
         AutoSkillPointModule.onJobAdvance(chr);
-        // 1928 Channel 1, 19:28:34.002
         PacketBytes.assertBytes("A900 0000 0400" + record(192001004, 2, 0) + record(192001005, 1, 0)
                 + record(192001003, 1, 0) + record(192001000, 1, 0) + "28", records().get(0));
         assertEquals(chat("Beckon: Fel Level 1, Surfeit Level 1, Ascend Level 1, Teleport Level 2"), chatLines().get(0));
@@ -160,7 +160,7 @@ public class AutoSkillPointModuleTest {
         Char chr = lethe(19200, 10);
         addSp(chr, 1, 5);
         AutoSkillPointModule.onJobAdvance(chr);
-        // 1928 Channel 1, 19:28:34.002: levels 11 to 30, 3 SP each
+        // Levels 11 to 30, 3 SP each
         String[] firstJob = {
                 "192000006:1 192001004:4", "192000006:4", "192000006:7", "192000006:10",
                 "192001003:3 192000007:1", "192001003:6", "192001003:9", "192000007:3 192001003:10",
@@ -176,7 +176,7 @@ public class AutoSkillPointModuleTest {
             chr.getSkills().add(s);
         }
         assertEquals("192101003:1 192101005:1 192101004:1 192101000:1", level(chr, 2, 4));
-        // 19:36:07.176, 19:37:14.261, 19:38:31.982: levels 31 to 60
+        // Levels 31 to 60
         String[] secondJob = {
                 "192100009:1 192100008:1 192100006:1", "192101005:4", "192101005:7", "192100006:2 192101005:9",
                 "192100006:5", "192100006:8", "192100009:2 192100006:10", "192100009:5", "192100009:8",
@@ -195,7 +195,6 @@ public class AutoSkillPointModuleTest {
         changePoint = 0x1f;
         addSp(chr, 1, 38);
         AutoSkillPointModule.onJobAdvance(chr);
-        // 2234 Channel 1, 22:39:32.332
         PacketBytes.assertBytes("A900 0000 0600" + record(192000007, 12, 0) + record(192001003, 10, 0)
                 + record(192000006, 10, 0) + record(192001004, 4, 0) + record(192001005, 1, 0)
                 + record(192001000, 1, 0) + "1F", records().get(0));
@@ -213,7 +212,6 @@ public class AutoSkillPointModuleTest {
         changePoint = 0x09;
         addSp(chr, 2, 37);
         AutoSkillPointModule.onJobAdvance(chr);
-        // 2234 Channel 1, 22:47:16.340
         PacketBytes.assertBytes("A900 0000 0700" + record(192100009, 14, 0) + record(192100006, 10, 0)
                 + record(192101005, 9, 0) + record(192100008, 1, 0) + record(192101003, 1, 0)
                 + record(192101004, 1, 0) + record(192101000, 1, 0) + "09", records().get(0));
@@ -228,7 +226,6 @@ public class AutoSkillPointModuleTest {
         learn(chr, 192001004, 4);
         addSp(chr, 3, 7);
         AutoSkillPointModule.onJobAdvance(chr);
-        // 2234 Channel 1, 22:58:23.477 and 23:02:00.131
         assertEquals("192110010:1 192111012:1 192111006:1 192111008:1 192110007:1 192110001:1 192111000:1",
                 decode(records().get(0)));
         assertEquals("192110010:3 192111009:1", level(chr, 3, 3));
@@ -247,7 +244,6 @@ public class AutoSkillPointModuleTest {
         changePoint = 0x0a;
         addSp(chr, 4, 3);
         AutoSkillPointModule.onLevelUp(chr);
-        // 2234 Channel 1, 23:36:37.375
         PacketBytes.assertBytes("A900 0000 0300" + record(192120008, 2, 20) + record(192121004, 1, 30)
                 + record(192120000, 20, 20) + "0A", records().get(0));
     }
@@ -256,7 +252,7 @@ public class AutoSkillPointModuleTest {
     public void turnedOffNothingIsSpent() {
         Char chr = lethe(19200, 10);
         AutoAbilityModule.set(chr, AutoSkillPointModule.QUEST_ID, AutoSkillPointModule.KEY, false);
-        // GMS 2234 Channel 1, 22:42:42.178: the record is "instantsp=0", no closing ';'
+        // GMS: the record is "instantsp=0", no closing ';'
         PacketBytes.assertBytes("B500 0DAF650000 0B00 696E7374616E747370 3D30", sent.get(0));
         sent.clear();
         addSp(chr, 1, 5);
@@ -270,17 +266,16 @@ public class AutoSkillPointModuleTest {
         Char chr = lethe(19000, 5);
         changePoint = 0x12;
         AutoSkillPointModule.onLevelUp(chr);
-        // 1927 Channel 1, 19:27:50.221
         PacketBytes.assertBytes("A900 0000 0000 12", records().get(0));
         PacketBytes.assertBytes("A900 0000 0000 13", records().get(1));
     }
 
     @Test
     public void lv140GetsTheFirstHyperActiveAndPassive() {
+        GameDataAssume.wz(); // the Hyper Skills open at their Skill.wz reqLev
         Char chr = lethe(19212, 141);
         changePoint = 0x14;
         AutoSkillPointModule.onLevelUp(chr);
-        // 2356 Channel 1, 00:02:42.619
         PacketBytes.assertBytes("A900 0000 0200" + record(192120031, 1, 1) + record(192121042, 1, 1) + "15",
                 records().get(1));
         PacketBytes.assertBytes("B500 3602 D288730B DF84730B", newSkillMessage());
@@ -288,13 +283,13 @@ public class AutoSkillPointModuleTest {
 
     @Test
     public void lv190GetsTheLastHyperActiveAndPassive() {
+        GameDataAssume.wz(); // the Hyper Skills open at their Skill.wz reqLev
         Char chr = lethe(19212, 191);
         for (int id : new int[]{192120031, 192120034, 192120037, 192120038, 192121042, 192121043}) {
             learn(chr, id, 1);
         }
         changePoint = 0x0e;
         AutoSkillPointModule.onLevelUp(chr);
-        // 2356 Channel 1, 00:14:33.162
         PacketBytes.assertBytes("A900 0000 0200" + record(192120039, 1, 1) + record(192121041, 1, 1) + "0F",
                 records().get(1));
     }
@@ -306,7 +301,7 @@ public class AutoSkillPointModuleTest {
             learn(chr, id, 1);
         }
         AutoSkillPointModule.onLevelUp(chr);
-        // 2356 Channel 1, 00:14:17.262: Lv. 165 and 180 give 192120037 and 192120038
+        // Lv. 165 and 180 give 192120037 and 192120038
         assertEquals("192120038:1 192120037:1", decode(records().get(1)));
     }
 
@@ -456,7 +451,7 @@ public class AutoSkillPointModuleTest {
             "14:58:17 312 12 3121009:5 3120021:20"
     };
 
-    /** gms-1115-v272-bowmaster 1355 Channel 1, the SP Auto-Assign events 14:12:55 to 14:58:17: "time job sp records". */
+    /** The SP Auto-Assign events: "time job sp records". */
     @Test
     public void bowmasterSpendsAsGms() {
         Char chr = character(312, 10, 300, 310, 311, 312);
@@ -472,7 +467,6 @@ public class AutoSkillPointModuleTest {
     public void bowmasterSecondJobAtLv45LearnsTheSkillsInTheGmsOrder() {
         Char chr = character(310, 45, 300, 310);
         level(chr, 2, 49);
-        // 1355 Channel 1, 14:41:17.007
         PacketBytes.assertBytes("B500 3608 4D512F00 56512F00 6B4D2F00 50512F00 604D2F00 624D2F00 614D2F00 664D2F00",
                 newSkillMessage());
     }
@@ -556,7 +550,7 @@ public class AutoSkillPointModuleTest {
         return level;
     }
 
-    /** 1117-evening Challenger World 4 Events 18:14:45.083: Hayato's 1st job SP, "sp records" per Auto-Assign event. */
+    /** Hayato's 1st job SP, "sp records" per Auto-Assign event. */
     private static final String[] HAYATO = {
             "8 41001000:5 41000004:1 41001002:1 41001001:1",
             "3 41001000:8", "3 41001000:11", "3 41001000:14", "3 41001000:17", "3 41001000:20",
@@ -599,5 +593,42 @@ public class AutoSkillPointModuleTest {
             }
         }
         return lines;
+    }
+
+    /** Empowered Ray and Enhanced Boom take no SP; auto-assign never spends on them, whatever the SP. */
+    @Test
+    public void siaAutoAssignLeavesEmpoweredRayAndEnhancedBoomAlone() {
+        Char chr = character(18212, 150, 18200, 18210, 18211, 18212);
+        learn(chr, 182110000, 10); // Skill.wz req of Stellar Enhancement II: a skill below its req takes no auto-assign SP
+        learn(chr, SiaAstelle.STELLAR_ENHANCEMENT_II, 20);
+        addSp(chr, 4, 200);
+        int before = chr.getAvatarData().getCharacterStat().getExtendSP().getSpByJobLevel((byte) 4);
+        int levelsBefore = chr.getSpSkillsForJobLevel(4).stream().mapToInt(Skill::getCurrentLevel).sum();
+        AutoSkillPointModule.onLevelUp(chr);
+        int spent = before - chr.getAvatarData().getCharacterStat().getExtendSP().getSpByJobLevel((byte) 4);
+        int levelsAfter = chr.getSpSkillsForJobLevel(4).stream().mapToInt(Skill::getCurrentLevel).sum();
+        assertEquals("every SP spent went into a skill that takes SP", levelsAfter - levelsBefore, spent);
+        int stellar = chr.getSkill(SiaAstelle.STELLAR_ENHANCEMENT_II).getCurrentLevel();
+        assertTrue("auto-assign raised Stellar Enhancement II, so the two follow it", stellar > 20);
+        assertEquals(stellar, chr.getSkill(SiaAstelle.EMPOWERED_RAY).getCurrentLevel());
+        assertEquals(stellar, chr.getSkill(SiaAstelle.ENHANCED_BOOM).getCurrentLevel());
+    }
+
+    /** Sia's fusion, wings and conch skills take the plain skill's level: SP put into them was wasted. */
+    @Test
+    public void siaSpendsNothingOnFusionAndWingsSkills() {
+        Char chr = character(18212, 260, 18200, 18210, 18211, 18212);
+        int[] noSp = {182121002, 182121004, 182121005, 182121006};
+        for (int id : noSp) {
+            assertTrue(id + " is in Sia's skills", chr.getSkill(id) != null);
+        }
+        for (int jobLevel = 1; jobLevel <= 4; jobLevel++) {
+            addSp(chr, jobLevel, 10);
+        }
+        AutoSkillPointModule.onLevelUp(chr);
+        for (int id : noSp) {
+            assertEquals(id + " got SP", 0, chr.getSkill(id).getCurrentLevel());
+        }
+        assertTrue("the plain Vega got its SP", chr.getSkill(182121003).getCurrentLevel() > 0);
     }
 }

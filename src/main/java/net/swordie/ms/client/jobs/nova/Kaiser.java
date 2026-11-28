@@ -55,7 +55,7 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
  */
 public class Kaiser extends Job {
     private static final int GUARDIAN_SPREAD = 250;
-    private static final int DRAGON_BLAZE_TICK_MS = 250;
+    private static final int DRAGON_BLAZE_DEFAULT_TICK_MS = 250;
 
     /**
      * Ideas:
@@ -939,9 +939,14 @@ public class Kaiser extends Job {
         o1.tOption = tOpt;
         tsm.putCharacterStatValue(DevilishPower, o1);
         EventManager.stopTimer(dragonBlazeFireEnergyTimer);
-        var interval = DRAGON_BLAZE_TICK_MS;
+        var interval = dragonBlazeTickMs(si.getValue(subTime, slv));
         var executes = (tOpt * 1000) / interval;
         dragonBlazeFireEnergyTimer = EventManager.addFixedRateEvent(this::doDragonBlazeFireEnergy, interval, interval, executes);
+    }
+
+    /** Dragonflare's Fire Energy comes every subTime ms of its skill data (240). */
+    static int dragonBlazeTickMs(int skillDataSubTime) {
+        return skillDataSubTime > 0 ? skillDataSubTime : DRAGON_BLAZE_DEFAULT_TICK_MS;
     }
 
     private void castTempestBladesThree(Char chr, TemporaryStatManager tsm, int skillID, int slv) {

@@ -323,6 +323,19 @@ public class JobPathModule {
     }
 
     /**
+     * @return the name with "a" or "an" in front, by its first sound: "an Ark", "an Evan", "a Hero", "a Unicorn"
+     */
+    public static String withArticle(String name) {
+        String lower = name.toLowerCase();
+        boolean vowel = "aeiou".indexOf(lower.charAt(0)) >= 0;
+        // a leading U or Eu that sounds like "you" takes "a"
+        if (lower.startsWith("eu") || lower.startsWith("uni") || lower.startsWith("use") || lower.startsWith("ut")) {
+            vowel = false;
+        }
+        return (vowel ? "an " : "a ") + name;
+    }
+
+    /**
      * @return e.g. "Hero (2nd job)"
      */
     public static String getJobName(List<Integer> path, int index) {
@@ -423,16 +436,6 @@ public class JobPathModule {
                 || (JobConstants.isBeginnerJob(chr.getJob()) && RebirthModule.isReborn(chr));
     }
 
-    /**
-     * For the class job handlers that advance their characters themselves on level up (Kain, Shade, Evan, ...): they
-     * should only do so if this module doesn't.
-     */
-    public static boolean classHandlesAdvancement(Char chr) {
-        // with job_advancement_by_quest_only, characters without a path advance through their class's quests instead
-        return !isManaged(chr)
-                && !ServerFeatures.forCharacter(chr).on(ServerFeatures.Feature.JOB_ADVANCEMENT_BY_QUEST_ONLY);
-    }
-
     // ------------------------------------------------------------------------------------------------- choosing
 
     /**
@@ -504,6 +507,7 @@ public class JobPathModule {
         List<Integer> path = getActivePath(chr);
         if (!path.isEmpty()) {
             checkAdvancement(chr);
+            LevelUnlockModule.check(chr);
             return getStatus(chr);
         }
         List<ClassChoice> choices = getChoices(chr);
@@ -591,9 +595,10 @@ public class JobPathModule {
             AutoSkillPointModule.onJobAdvance(chr);
             // the first job choice (as a beginner) comes with a starter kit: a weapon and the class's secondary
             List<String> kit = JobStarterKit.give(chr, finalJob);
+            LevelUnlockModule.check(chr);
             log.info(String.format("Char %d (%s) chose the job path %s (%s) at level %d.", chr.getId(), chr.getName(),
                     choice.getName(), pathToString(path), chr.getLevel()));
-            return "You are now a " + getJobName(path, advancements - 1) + "! You will advance automatically at "
+            return "You are now " + withArticle(getJobName(path, advancements - 1)) + "! You will advance automatically at "
                     + "the job advancement levels. Your SP has been set for your level."
                     + (refunded > 0 ? " Your STR, DEX, INT and LUK were reset to " + MIN_ABILITY_STAT + " and the "
                     + refunded + " points in them were returned as ability points (AP) to spend on your new class."
@@ -605,6 +610,7 @@ public class JobPathModule {
         }
         log.info(String.format("Char %d (%s) now follows the job path %s.", chr.getId(), chr.getName(), choice.getName()));
         checkAdvancement(chr);
+        LevelUnlockModule.check(chr);
         return "You will now advance automatically as a " + choice.getName() + ". " + getStatus(chr);
     }
 
@@ -768,7 +774,8 @@ public class JobPathModule {
         var esp = chr.getAvatarData().getCharacterStat().getExtendSP();
         int unspent = Math.max(0, esp.getSpByJobLevel((byte) slot));
         int spent = chr.getSkillsByJobLevel((byte) slot).stream()
-                .filter(s -> !SkillData.isSpLocked(s.getSkillId()) && s.getSkillId() != Lethe.MAJEURE_2)
+                .filter(s -> !SkillData.isSpLocked(s.getSkillId()) && s.getSkillId() != Lethe.MAJEURE_2
+                        && SkillConstants.getLevelSourceSkill(s.getSkillId()) == 0)
                 .mapToInt(s -> Math.max(0, s.getCurrentLevel())).sum();
         int missing = Math.min(getExpectedSp(path, chr.getLevel(), index + 1).getOrDefault(slot, 0) - spent - unspent,
                 chr.getUsableSpForJobLevel(slot) - unspent);
@@ -875,7 +882,9 @@ public class JobPathModule {
             ErelLight.giveSkippedStart(chr);
         } else if (JobConstants.isErelLight(job)) { // Erel Light: the job's Keir and medal
             ErelLight.giveAdvancementExtras(chr, job);
-        } else if (JobConstants.isDemon(job) && JobConstants.getAdvancementTier(job) > 1) { // Demon Slayer and Demon Avenger: the tier's Force Shield
+        } else if (JobConstants.isAngelicBuster(job) && JobConstants.getAdvancementTier(job) > 1) { // the tier's Soul Ring
+            AngelicBuster.giveTierSoulRing(chr, JobConstants.getAdvancementTier(job));
+        } else if ((JobConstants.isDemon(job) || JobConstants.isXenon(job)) && JobConstants.getAdvancementTier(job) > 1) { // the tier's Force Shield or Controller
             int shield = JobAdvanceGearModule.getPieceForTier(chr, JobConstants.getAdvancementTier(job));
             if (shield != 0) {
                 chr.giveNewSecondary(shield);

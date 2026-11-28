@@ -2,6 +2,11 @@ package net.swordie.ms.scripts;
 
 import net.swordie.ms.ext.ServerHooks;
 import net.swordie.ms.loaders.DataTable;
+import net.swordie.ms.loaders.QuestSayData;
+import net.swordie.ms.world.events.ActionResult;
+import net.swordie.ms.world.events.EventContext;
+import net.swordie.ms.world.events.RewardChoice;
+import net.swordie.ms.world.events.Track;
 import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstanceHelper;
 import net.swordie.ms.world.field.instance.instancehelper.InstanceHelperFactory;
 import net.swordie.ms.client.character.BeginnerRewards;
@@ -10,7 +15,15 @@ import net.swordie.ms.client.character.ContentsGuideRewards;
 import net.swordie.ms.client.character.TutorialModule;
 import net.swordie.ms.client.character.HeroicGiftClaims;
 import net.swordie.ms.client.character.HyperBlink;
+import net.swordie.ms.client.character.events.BurningEventEnrollment;
+import net.swordie.ms.client.character.events.IgnitiaEffects;
+import net.swordie.ms.client.character.events.ItemBurningEquipment;
+import net.swordie.ms.client.character.events.ItemBurningProgress;
+import net.swordie.ms.client.character.events.ItemBurningWindow;
+import net.swordie.ms.client.character.events.TeraBlinkRun;
 import net.swordie.ms.client.character.JobPathModule;
+import net.swordie.ms.client.character.AutoAbilityModule;
+import net.swordie.ms.client.character.JobMedalModule;
 import net.swordie.ms.client.character.StorySkipModule;
 import net.swordie.ms.client.character.PowerCrystalSales;
 import net.swordie.ms.constants.GameConstants;
@@ -25,6 +38,7 @@ import net.swordie.ms.client.alliance.Alliance;
 import net.swordie.ms.client.character.BossUiEntry;
 import net.swordie.ms.client.character.BeautyModule;
 import net.swordie.ms.client.character.ArcaneRiverSkipModule;
+import net.swordie.ms.client.character.QuanahStorySkip;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.HeroicPetLife;
 import net.swordie.ms.client.character.RewardPointWallet;
@@ -76,6 +90,7 @@ import net.swordie.ms.life.drop.DropInfo;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.life.mob.boss.papulatus.PapulatusFieldObject;
 import net.swordie.ms.life.mob.boss.papulatus.PapulatusLaserInfo;
+import net.swordie.ms.life.mob.boss.papulatus.PapulatusSealTime;
 import net.swordie.ms.life.mob.boss.papulatus.PapulatusTweezerInfo;
 import net.swordie.ms.life.mob.boss.will.WillModule;
 import net.swordie.ms.life.mob.skill.MobSkillID;
@@ -131,6 +146,8 @@ import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import net.swordie.ms.ServerSettings;
+import net.swordie.ms.client.character.skills.vmatrix.V271Matrix;
 
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.PapulatusTimeLock;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.RideVehicle;
@@ -176,6 +193,9 @@ public class ScriptManagerImpl implements ScriptManager {
     private static final int BLACK_HEAVEN_CORE_MOB_2 = 8950100;
     private static final int GOLDEN_WYVERN_MOB = 9833111;
     private static final int MU_LUNG_DOJO_ATRIUM_FIELD = 925070000;
+    /** Picks the Demon's 3rd and 4th job quests: Demon Slayer's 23214, 23215 or Demon Avenger's 23218, 23219. */
+    private static final int DEMON_PATH_RECORD = 23206;
+    private static final String DEMON_SLAYER_PATH = "1", DEMON_AVENGER_PATH = "2";
 
     private static final AllianceDao allianceDao = (AllianceDao) SworDaoFactory.getByClass(Alliance.class);
     private static final CharDao charDao = (CharDao) SworDaoFactory.getByClass(Char.class);
@@ -192,6 +212,7 @@ public class ScriptManagerImpl implements ScriptManager {
     private static final String DEFAULT_SCRIPT = "undefined";
     public static final String INTENDED_NPE_MSG = "Intended NPE by forceful script stop.";
     private static final String SCRIPT_INFO_GONE = "its script info was stopped while it waited";
+    private static final String CHARACTER_GONE = "its character left the map";
     private static final int MAPLE_ADMINISTRATOR = 2007;
     // shared by every script thread; a null value marks a script file that doesn't exist
     private static final Map<String, CompiledScript> scriptCache = Collections.synchronizedMap(new HashMap<>());
@@ -424,6 +445,12 @@ public class ScriptManagerImpl implements ScriptManager {
         // answer): its stop() would reset the shared dialog state and the open chat would never get the player's answer.
         // The official client can't use portals while talking either.
         Char runner = scriptType == ScriptType.Portal || scriptType == ScriptType.Reactor ? getChr() : null;
+        if (runner != null && runner.isSkipPromptProtected() && isActive(ScriptType.Npc)
+                && !isActive(ScriptType.Quest)) {
+            // Spiegelmann's skip offer opens by itself and must never hold the player: a portal or reactor closes it
+            ArcaneRiverSkipModule.endPrompt(runner);
+            dispose();
+        }
         if (runner != null && (isWaitingForAnswer() || isActive(ScriptType.Npc) || isActive(ScriptType.Quest))) {
             log.debug(String.format("Did not start %s script %s: a dialog is open (%s)", scriptType, scriptName,
                     getLastActiveScriptType()));
@@ -534,70 +561,70 @@ public class ScriptManagerImpl implements ScriptManager {
         }
     }
 
-    private String getScriptDir(String name, ScriptType scriptType) {
-        var isTespia = ServerConstants.IS_TESPIA;
+    /** Whether this character runs a script of that name (tespia, heroic or normal folder), without logging a missing one. */
+    public boolean hasScript(String name, ScriptType scriptType) {
+        return existingScriptDir(name, scriptType) != null;
+    }
 
-        // First check if script is in scripts_tespia directory
-        if (isTespia) {
-            String dir = String.format("%s/%s/%s%s", ServerConstants.SCRIPT_DIR_TESPIA,
-                    scriptType.getDir().toLowerCase(), name, SCRIPT_ENGINE_EXTENSION);
-            boolean exists = scriptCache.containsKey(dir) || new File(dir).exists();
-            if (exists && scriptCache.containsKey(dir)) {
-                exists = scriptCache.get(dir) != null;
-            }
-            if (exists) {
+    private static String scriptPath(String root, String name, ScriptType scriptType) {
+        return String.format("%s/%s/%s%s", root, scriptType.getDir().toLowerCase(), name, SCRIPT_ENGINE_EXTENSION);
+    }
+
+    private static boolean scriptFileExists(String dir) {
+        return scriptCache.containsKey(dir) ? scriptCache.get(dir) != null : new File(dir).exists();
+    }
+
+    /** The script's file in the first folder that has it: tespia (on a tespia server), heroic (heroic worlds), normal. */
+    private String existingScriptDir(String name, ScriptType scriptType) {
+        if (ServerConstants.IS_TESPIA) {
+            String dir = scriptPath(ServerConstants.SCRIPT_DIR_TESPIA, name, scriptType);
+            if (scriptFileExists(dir)) {
                 return dir;
             }
         }
-
         if (RewardPointWallet.heroic(getChr())) {
-            String heroicDir = String.format("%s/%s/%s%s", ServerConstants.SCRIPT_DIR_HEROIC,
-                    scriptType.getDir().toLowerCase(), name, SCRIPT_ENGINE_EXTENSION);
-            if (scriptCache.containsKey(heroicDir) ? scriptCache.get(heroicDir) != null : new File(heroicDir).exists()) {
+            String heroicDir = scriptPath(ServerConstants.SCRIPT_DIR_HEROIC, name, scriptType);
+            if (scriptFileExists(heroicDir)) {
                 return heroicDir;
             }
         }
+        String dir = scriptPath(ServerConstants.SCRIPT_DIR, name, scriptType);
+        return scriptFileExists(dir) ? dir : null;
+    }
 
-        // If script doesn't exist in scripts_tespia directory. Look into normal scripts directory
-        String dir = String.format("%s/%s/%s%s", ServerConstants.SCRIPT_DIR,
-                scriptType.getDir().toLowerCase(), name, SCRIPT_ENGINE_EXTENSION);
-        boolean exists = scriptCache.containsKey(dir) || new File(dir).exists();
-        if (exists && scriptCache.containsKey(dir)) {
-            exists = scriptCache.get(dir) != null;
+    private String getScriptDir(String name, ScriptType scriptType) {
+        String found = existingScriptDir(name, scriptType);
+        if (found != null) {
+            return found;
         }
-
         // v265 data renamed boss first-enter scripts to <name>pre; without a <name>pre script, run <name>
-        if (!exists && (scriptType == ScriptType.Field || scriptType == ScriptType.FirstEnterField)
+        if ((scriptType == ScriptType.Field || scriptType == ScriptType.FirstEnterField)
                 && name.length() > 3 && name.endsWith("pre")) {
             return getScriptDir(name.substring(0, name.length() - 3), scriptType);
         }
 
         // If script doesn't exist in normal scripts directory either. return the default script
-        if (!exists) {
-            if (scriptType == ScriptType.Item && name.matches("cash_[0-9]+") && RewardPointWallet.heroic(getChr())
-                    && HeroicPetLife.isWater(Integer.parseInt(name.substring(5)))) {
-                return ServerConstants.SCRIPT_DIR+"/item/heroic_water_of_life.py";
-            }
-            // Heroic RP end scripts share one claim adapter. Interactive retains its original undefined fallback.
-            if (scriptType == ScriptType.Quest && name.matches("q[0-9]+e")) {
-                try {
-                    int quest = Integer.parseInt(name.substring(1, name.length() - 1));
-                    if (RewardPointWallet.handles(getChr(), quest)) {
-                        return ServerConstants.SCRIPT_DIR + "/quest/heroic_reward_points.py";
-                    }
-                } catch (NumberFormatException ignored) { }
-            }
-            log.debug(String.format("[Error] Could not find script %s/%s", scriptType.getDir().toLowerCase(), name));
-            Char runner = getChr();
-            ServerHooks.onScriptMissing(runner, scriptType, name);
-            if (runner != null) {
-                runner.debugMessage(String.format("[Script] Could not find script %s/%s", scriptType.getDir().toLowerCase(), name));
-            }
-            scriptCache.put(dir, null);
-            dir = String.format("%s/%s/%s%s", ServerConstants.SCRIPT_DIR,
-                    scriptType.getDir().toLowerCase(), DEFAULT_SCRIPT, SCRIPT_ENGINE_EXTENSION);
+        if (scriptType == ScriptType.Item && name.matches("cash_[0-9]+") && RewardPointWallet.heroic(getChr())
+                && HeroicPetLife.isWater(Integer.parseInt(name.substring(5)))) {
+            return ServerConstants.SCRIPT_DIR+"/item/heroic_water_of_life.py";
         }
-        return dir;
+        // Heroic RP end scripts share one claim adapter. Interactive retains its original undefined fallback.
+        if (scriptType == ScriptType.Quest && name.matches("q[0-9]+e")) {
+            try {
+                int quest = Integer.parseInt(name.substring(1, name.length() - 1));
+                if (RewardPointWallet.handles(getChr(), quest)) {
+                    return ServerConstants.SCRIPT_DIR + "/quest/heroic_reward_points.py";
+                }
+            } catch (NumberFormatException ignored) { }
+        }
+        log.debug(String.format("[Error] Could not find script %s/%s", scriptType.getDir().toLowerCase(), name));
+        Char runner = getChr();
+        ServerHooks.onScriptMissing(runner, scriptType, name);
+        if (runner != null) {
+            runner.debugMessage(String.format("[Script] Could not find script %s/%s", scriptType.getDir().toLowerCase(), name));
+        }
+        scriptCache.put(scriptPath(ServerConstants.SCRIPT_DIR, name, scriptType), null);
+        return scriptPath(ServerConstants.SCRIPT_DIR, DEFAULT_SCRIPT, scriptType);
     }
 
     // the script type whose code runs on this thread (scripts run on pooled threads, one script at a time per thread)
@@ -606,6 +633,16 @@ public class ScriptManagerImpl implements ScriptManager {
     private static final ThreadLocal<ScriptInfo> RUNNING_SCRIPT_INFO = new ThreadLocal<>();
     // how the script running on this thread was started; a stop or dispose resets its ScriptInfo
     private static final ThreadLocal<ScriptStart> RUNNING_SCRIPT_START = new ThreadLocal<>();
+
+    /** The file of the script whose code runs on this thread (e.g. "q59020s.py"), or null outside a script. */
+    public static String runningScriptFile() {
+        ScriptInfo si = RUNNING_SCRIPT_INFO.get();
+        if (si == null) {
+            return null;
+        }
+        String dir = si.getFileDir();
+        return dir == null ? si.getScriptName() : new File(dir).getName();
+    }
 
     /** A script's parent id, and whether it is a runOnPickup item's script (no item in the inventory). */
     private record ScriptStart(int parentID, boolean pickedUp) {
@@ -735,7 +772,8 @@ public class ScriptManagerImpl implements ScriptManager {
     /** A script that threw: a dispose or a timed-out wait stops it on purpose, anything else is an error. */
     private String scriptFailed(ScriptException e, String name, ScriptType scriptType, boolean compiling) {
         boolean stopped = e.getMessage() != null && e.getMessage().contains(INTENDED_NPE_MSG);
-        if (e.getMessage() != null && !e.getMessage().contains(INTENDED_NPE_MSG)) {
+        boolean failed = e.getMessage() != null && !stopped;
+        if (failed) {
             ServerHooks.onScriptError(getChr(), name, scriptType, e.getMessage());
         }
         if (uiLocked) {
@@ -743,10 +781,12 @@ public class ScriptManagerImpl implements ScriptManager {
             // of the scene won't run
             lockInGameUI(false);
         }
-        if (e.getMessage() != null && !e.getMessage().contains(INTENDED_NPE_MSG) && Server.DEBUG) {
-            String failure = failureLine(e, name, compiling);
+        String failure = failed ? failureLine(e, name, compiling) : null;
+        if (failed) {
             log.error(failure);
             log.error("ScriptManagerImpl.runScript", e);
+        }
+        if (failed && Server.DEBUG) {
             Char runner = getChr();
             if (runner != null) {
                 runner.debugMessage(failure);
@@ -756,6 +796,9 @@ public class ScriptManagerImpl implements ScriptManager {
         }
         if (stopped && e.getMessage().contains(SCRIPT_INFO_GONE)) {
             return "stopped (" + SCRIPT_INFO_GONE + ")";
+        }
+        if (stopped && e.getMessage().contains(CHARACTER_GONE)) {
+            return "stopped (" + CHARACTER_GONE + ")";
         }
         return stopped ? "stopped (dispose, end of chat or a wait timed out)" : "error";
     }
@@ -880,11 +923,11 @@ public class ScriptManagerImpl implements ScriptManager {
                 if (lastType.isPrevPossible() && response == 0) {
                     // back button pressed
                     NpcScriptInfo prev = sm.getPreviousScriptInfo();
-                    getChr().write(ScriptMan.scriptMessage(prev, prev.getMessageType()));
+                    chrOrStop().write(ScriptMan.scriptMessage(prev, prev.getMessageType()));
                 } else {
                     if (getMemory().isInMemory()) {
                         NpcScriptInfo next = sm.getNextScriptInfo();
-                        getChr().write(ScriptMan.scriptMessage(next, next.getMessageType()));
+                        chrOrStop().write(ScriptMan.scriptMessage(next, next.getMessageType()));
                     } else {
                         ScriptInfo si = getScriptInfoByType(scriptType);
                         if (si != null && si.isActive()) {
@@ -972,6 +1015,14 @@ public class ScriptManagerImpl implements ScriptManager {
         return si.awaitResponse();
     }
 
+    /** An answer of the wrong type (a bot sent a number to a text box) ends the script like a cancel. */
+    static <T> T typedAnswer(Object response, Class<T> type) {
+        if (!type.isInstance(response)) {
+            throw new NullPointerException(INTENDED_NPE_MSG);
+        }
+        return type.cast(response);
+    }
+
     @Override
     public int sendSay(String text) {
         if (getLastActiveScriptType() == ScriptType.None) {
@@ -1002,7 +1053,7 @@ public class ScriptManagerImpl implements ScriptManager {
         npcScriptInfo.setMessageType(nmt);
         npcScriptInfo.setInDirectionMode(isInDirectionMode());
         npcScriptInfo.setSayIndex(nmt == Say || nmt == SayOk || nmt == SayNext || nmt == SayPrev ? ++sayLines : 0);
-        getChr().write(ScriptMan.scriptMessage(npcScriptInfo, nmt));
+        chrOrStop().write(ScriptMan.scriptMessage(npcScriptInfo, nmt));
         getMemory().addMemoryInfo(npcScriptInfo);
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
@@ -1012,7 +1063,7 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (int) response;
+        return typedAnswer(response, Integer.class);
     }
 
     @Override
@@ -1065,7 +1116,7 @@ public class ScriptManagerImpl implements ScriptManager {
         npcScriptInfo.setText(text);
         npcScriptInfo.setMessageType(AskText);
         npcScriptInfo.setInDirectionMode(isInDirectionMode());
-        getChr().write(ScriptMan.scriptMessage(npcScriptInfo, AskText));
+        chrOrStop().write(ScriptMan.scriptMessage(npcScriptInfo, AskText));
         getMemory().addMemoryInfo(npcScriptInfo);
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
@@ -1075,7 +1126,7 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (String) response;
+        return typedAnswer(response, String.class);
     }
 
     @Override
@@ -1292,7 +1343,7 @@ public class ScriptManagerImpl implements ScriptManager {
         NpcScriptInfo nsi = getNpcScriptInfo();
         nsi.setHintText(key);
         nsi.setMessageType(NpcMessageType.CloseStoryUI);
-        getChr().write(ScriptMan.scriptMessage(nsi, NpcMessageType.CloseStoryUI));
+        chrOrStop().write(ScriptMan.scriptMessage(nsi, NpcMessageType.CloseStoryUI));
         return awaitDirectionAnswer();
     }
 
@@ -1367,6 +1418,44 @@ public class ScriptManagerImpl implements ScriptManager {
         flipBoxChatPlayerAsSpeaker();
     }
 
+    /** The player's own story box in the Explorer story (resources/data/explorer-story.tsv), by job and gender. */
+    public int getExplorerStorySpeaker() {
+        DataTable.Row row = explorerStoryRow(DataTable.read("explorer-story").rows(), chr.getJob());
+        return row == null ? 0 : row.i(chr.getAvatarData().getAvatarLook().getGender() == 1 ? "female" : "male");
+    }
+
+    /** The map of the Job Instructor who gives this Explorer the 3rd job quest (resources/data/explorer-story.tsv). */
+    public int getExplorerInstructorMap() {
+        DataTable.Row row = explorerStoryRow(DataTable.read("explorer-story").rows(), chr.getJob());
+        return row == null ? 0 : row.i("instructor");
+    }
+
+    /**
+     * Whether the job is an Explorer branch of the Explorer story (its own row in resources/data/explorer-story.tsv, not
+     * the Beginner fallback): those Explorers knew the Goddess of Maple World as Sugar.
+     */
+    public static boolean hasExplorerStory(int job) {
+        DataTable.Row row = explorerStoryRow(DataTable.read("explorer-story").rows(), job);
+        return job >= 10 && row != null && row.i("branch") == job / 10;
+    }
+
+    /** The job branch's row, else the Beginner row (branch 0). */
+    static DataTable.Row explorerStoryRow(List<DataTable.Row> rows, int job) {
+        DataTable.Row beginner = null;
+        for (DataTable.Row r : rows) {
+            if (r.i("branch") == job / 10) {
+                return r;
+            }
+            if (r.i("branch") == 0) {
+                beginner = r;
+            }
+        }
+        if (beginner == null) {
+            log.error("explorer-story.tsv has no row for job {} and no branch 0 row", job);
+        }
+        return beginner;
+    }
+
     public boolean hasMobById(int templateID) {
         return getField().getLifeByTemplateId(templateID) != null;
     }
@@ -1377,7 +1466,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public boolean hasDamageSkin(int itemID) {
-        return getChr().getAccount().getDamageSkinByItemID(itemID) != null;
+        return getChr().getSavedDamageSkinByItemID(itemID) != null;
     }
 
     public net.swordie.ms.world.field.instance.Instance getInstance() {
@@ -1557,7 +1646,7 @@ public class ScriptManagerImpl implements ScriptManager {
         int currentSP = getChr().getAvatarData().getCharacterStat().getExtendSP().getSpByJobLevel(jobLevel);
         setSP(currentSP + amount);
         if (jobAdv) {
-            getChr().write(WvsContext.message(MessagePacket.incSpMessage(JobConstants.getIncSpMessageJob(getChr().getJob()), (byte) amount)));
+            chrOrStop().write(WvsContext.message(MessagePacket.incSpMessage(JobConstants.getIncSpMessageJob(getChr().getJob()), (byte) amount)));
         }
     }
 
@@ -1566,7 +1655,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setSpToCurrentJob(amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.sp, getChr().getAvatarData().getCharacterStat().getExtendSP());
-        getChr().write(WvsContext.statChanged(getChr(), stats));
+        chrOrStop().write(WvsContext.statChanged(getChr(), stats));
     }
 
     @Override
@@ -1580,7 +1669,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setStat(Stat.ap, (short) amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.ap, (short) amount);
-        getChr().write(WvsContext.statChanged(getChr(), stats));
+        chrOrStop().write(WvsContext.statChanged(getChr(), stats));
     }
 
     @Override
@@ -1588,7 +1677,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setStat(Stat.str, amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.str, amount);
-        getChr().write(WvsContext.statChanged(getChr(), stats));
+        chrOrStop().write(WvsContext.statChanged(getChr(), stats));
     }
 
     @Override
@@ -1596,7 +1685,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setStat(Stat.inte, amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.inte, amount);
-        getChr().write(WvsContext.statChanged(getChr(), stats));
+        chrOrStop().write(WvsContext.statChanged(getChr(), stats));
     }
 
     @Override
@@ -1604,7 +1693,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setStat(Stat.dex, amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.dex, amount);
-        getChr().write(WvsContext.statChanged(getChr(), stats));
+        chrOrStop().write(WvsContext.statChanged(getChr(), stats));
     }
 
     @Override
@@ -1612,7 +1701,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getChr().setStat(Stat.luk, amount);
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.luk, amount);
-        getChr().write(WvsContext.statChanged(getChr(), stats));
+        chrOrStop().write(WvsContext.statChanged(getChr(), stats));
     }
 
     public void addMaxHP(int amount) {
@@ -1626,7 +1715,7 @@ public class ScriptManagerImpl implements ScriptManager {
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.mhp, amount);
         stats.put(Stat.hp, amount);
-        getChr().write(WvsContext.statChanged(getChr(), stats));
+        chrOrStop().write(WvsContext.statChanged(getChr(), stats));
     }
 
     public void addMaxMP(int amount) {
@@ -1640,7 +1729,7 @@ public class ScriptManagerImpl implements ScriptManager {
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.mmp, amount);
         stats.put(Stat.mp, amount);
-        getChr().write(WvsContext.statChanged(getChr(), stats));
+        chrOrStop().write(WvsContext.statChanged(getChr(), stats));
     }
 
     /**
@@ -1692,9 +1781,15 @@ public class ScriptManagerImpl implements ScriptManager {
     @Override
     public void jobAdvance(short jobID) {
         // gives the advancement's SP. GMS: no AP at the 1st or 2nd job; 3rd/4th keep the +5 (unverified)
-        if (advanceJob(jobID) && net.swordie.ms.constants.JobConstants.getAdvancementTier(jobID) >= 3) {
+        boolean advanced = advanceJob(jobID);
+        if (advanced && JobConstants.getAdvancementTier(jobID) >= 3) {
             addAP(5);
-            net.swordie.ms.client.character.AutoAbilityModule.onLevelUp(getChr()); // with the toggle on, spent at once
+            AutoAbilityModule.onLevelUp(getChr()); // with the toggle on, spent at once
+        }
+        if (advanced) {
+            // a medal whose level came before this job (Cygnus Advanced Knight at 60 before 3rd job) is only checked
+            // at level up otherwise
+            JobMedalModule.check(getChr());
         }
     }
 
@@ -1856,7 +1951,7 @@ public class ScriptManagerImpl implements ScriptManager {
     public void setLevel(int level) {
         getChr().setStatAndSendPacket(Stat.level, level);
         getChr().setStatAndSendPacket(Stat.exp, 0);
-        getChr().getJobHandler().handleLevelUp();
+        getChr().getOrCreateJobHandler().handleLevelUp();
         getField().broadcastPacket(UserRemote.effect(getChr().getId(), Effect.levelUpEffect()), getChr());
     }
 
@@ -1868,7 +1963,7 @@ public class ScriptManagerImpl implements ScriptManager {
             stats.put(Stat.level, i);
             stats.put(Stat.exp, (long) 0);
             ContentsGuideRewards.send(getChr());
-            getChr().write(WvsContext.statChanged(getChr(), stats));
+            chrOrStop().write(WvsContext.statChanged(getChr(), stats));
             getChr().getOrCreateJobHandler().handleLevelUp();
             getField().broadcastPacket(UserRemote.effect(getChr().getId(), Effect.levelUpEffect()), getChr());
         }
@@ -1949,6 +2044,8 @@ public class ScriptManagerImpl implements ScriptManager {
         boolean standAlone = uiLocked && !sceneSkipping;
         uiLocked = false;
         sceneSkipping = false;
+        passBossIntroSkipOn();
+        endBossIntroSkip();
         markDirectionMode(false);
         chr.write(UserLocal.setInGameDirectionMode(false, true, false));
         if (standAlone) {
@@ -1988,6 +2085,7 @@ public class ScriptManagerImpl implements ScriptManager {
         markDirectionMode(lock);
         if (!lock) {
             sceneSkipping = false;
+            endBossIntroSkip();
         }
         Char runner = getChr();
         if (runner != null) {
@@ -2073,6 +2171,248 @@ public class ScriptManagerImpl implements ScriptManager {
         }
     }
 
+    /** GMS's transition over a skipped boss intro, and the direction delay it plays for. */
+    private static final String BOSS_INTRO_SKIP_TRANSITION = "UI/UIWindow8.img/DirectionSkip/effect/transition";
+    private static final int BOSS_INTRO_SKIP_TRANSITION_FADE_MS = 100;
+    private static final int BOSS_INTRO_SKIP_TRANSITION_ALPHA = 255;
+    private static final int BOSS_INTRO_SKIP_END_MS = 1500;
+    /** How long past the transition the server waits for the client to answer its delay. */
+    private static final int BOSS_INTRO_SKIP_ANSWER_GRACE_MS = 3000;
+    /** The blind's final mode after a skipped boss intro (a plain scene fade sends 2). */
+    private static final int BOSS_INTRO_SKIP_BLIND_MODE = 3;
+    private static final int BLIND_ALPHA_FULL = 255;
+
+    private final Object bossIntroLock = new Object();
+    /** The boss intro's Skip window as the client shows it; null outside a boss intro or once it has ended. */
+    private BossIntroSkipStage bossIntroStage;
+    /** Whether this player has the Skip window open: in a party only the appointed skipper does. */
+    private boolean bossIntroButtonShown;
+    /** The script's timers from before the intro began; a skip stops only the intro's own. */
+    private Set<ScheduledFuture> eventsBeforeBossIntro = Set.of();
+
+    /**
+     * Shows a locked boss intro's Skip window (Out BOSS_INTRO_SKIP_BUTTON 1), as GMS v272 does after the intro's
+     * opening effects. The intro's lock passes no skip key (lockInGameUI(true, blackFrame, false)): this window is
+     * its only skip. In a party only the appointed skipper (see {@link #bossIntroSkipper}) gets the window; the
+     * others' intros wait for the skipper's press.
+     */
+    public void showBossIntroSkip() {
+        Char runner = getChr();
+        if (runner == null || !uiLocked) {
+            return;
+        }
+        synchronized (bossIntroLock) {
+            eventsBeforeBossIntro = Set.copyOf(getEvents().keySet());
+            bossIntroStage = BossIntroSkipStage.SHOW;
+            bossIntroButtonShown = false;
+        }
+        if (bossIntroSkipper(null) == runner) {
+            for (Char other : bossIntroParty(null)) {
+                if (other != runner) {
+                    other.getScriptManager().closeBossIntroButton();
+                }
+            }
+            openBossIntroButton();
+        }
+    }
+
+    private void openBossIntroButton() {
+        Char runner = getChr();
+        synchronized (bossIntroLock) {
+            if (runner == null || !inBossIntro()) {
+                return;
+            }
+            bossIntroButtonShown = true;
+        }
+        runner.write(UserLocal.bossIntroSkipButton(BossIntroSkipStage.SHOW));
+    }
+
+    /** The skipper is someone else now: this player's window goes away and the intro keeps playing. */
+    private void closeBossIntroButton() {
+        Char runner = getChr();
+        synchronized (bossIntroLock) {
+            if (runner == null || !bossIntroButtonShown) {
+                return;
+            }
+            bossIntroButtonShown = false;
+            bossIntroStage = BossIntroSkipStage.SHOW;
+        }
+        runner.write(UserLocal.bossIntroSkipButton(BossIntroSkipStage.CLOSE));
+    }
+
+    private boolean inBossIntro() {
+        synchronized (bossIntroLock) {
+            return bossIntroStage == BossIntroSkipStage.SHOW || bossIntroStage == BossIntroSkipStage.ARMED;
+        }
+    }
+
+    /** The party members (this player included) in this player's map whose boss intro can still be skipped. */
+    private List<Char> bossIntroParty(Char excluding) {
+        Char runner = getChr();
+        List<Char> inIntro = new ArrayList<>();
+        Party party = runner == null ? null : runner.getParty();
+        if (party != null) {
+            for (PartyMember pm : party.getPartyMembers()) {
+                Char c = pm == null ? null : pm.getChr();
+                if (c != null && c != excluding && c.getFieldID() == runner.getFieldID()
+                        && c.getScriptManager().inBossIntro()) {
+                    inIntro.add(c);
+                }
+            }
+        }
+        if (inIntro.isEmpty() && runner != null && runner != excluding && inBossIntro()) {
+            inIntro.add(runner);
+        }
+        return inIntro;
+    }
+
+    /**
+     * Who presses Skip for the party (GMS v255 notes: the party leader's ESC skips the cutscene, and if the leader
+     * is gone another member is appointed): the leader when in the intro, otherwise the first party member in it.
+     * A player outside a party is their own skipper.
+     *
+     * @return null when nobody in the intro is left to skip it
+     */
+    private Char bossIntroSkipper(Char excluding) {
+        List<Char> inIntro = bossIntroParty(excluding);
+        Char runner = getChr();
+        Party party = runner == null ? null : runner.getParty();
+        if (party == null || inIntro.size() <= 1) {
+            return inIntro.isEmpty() ? null : inIntro.get(0);
+        }
+        return inIntro.stream().filter(party::hasCharAsLeader).findFirst().orElse(inIntro.get(0));
+    }
+
+    /**
+     * This player leaves the intro's map or the game: if they held the Skip window, the next party member in the
+     * intro gets it.
+     */
+    private void passBossIntroSkipOn() {
+        Char leaver = getChr();
+        boolean held;
+        synchronized (bossIntroLock) {
+            held = bossIntroButtonShown;
+            bossIntroButtonShown = false;
+        }
+        if (!held || leaver == null) {
+            return;
+        }
+        Char next = bossIntroSkipper(leaver);
+        if (next != null) {
+            next.getScriptManager().openBossIntroButton();
+        }
+    }
+
+    /** The player leaves the game: their party's boss intro Skip window goes to the next member. */
+    public void leaveBossIntro() {
+        passBossIntroSkipOn();
+        endBossIntroSkip();
+    }
+
+    /**
+     * The Skip window's button (In BOSS_INTRO_SKIP_REQUEST). As GMS v272 in every boss intro: the first
+     * press only darkens the screen and arms the button, and the intro plays on; the second skips it (direction
+     * event 37, the transition, a 1500 ms delay, the window closed) and the script fast-forwards to
+     * {@link #finishBossIntroSkip}. In a party only the skipper's press counts, and the skip applies to every
+     * party member in the intro's map.
+     */
+    public void skipBossIntro() {
+        Char runner = getChr();
+        if (runner == null || bossIntroSkipper(null) != runner) {
+            return;
+        }
+        synchronized (bossIntroLock) {
+            if (bossIntroStage == BossIntroSkipStage.SHOW) {
+                bossIntroStage = BossIntroSkipStage.ARMED;
+                runner.write(FieldPacket.fieldEffect(FieldEffect.screenOverlay(true)));
+                runner.write(UserLocal.bossIntroSkipButton(BossIntroSkipStage.ARMED));
+                return;
+            }
+            if (bossIntroStage != BossIntroSkipStage.ARMED || !uiLocked) {
+                return;
+            }
+        }
+        List<Char> party = bossIntroParty(null);
+        applyBossIntroSkip();
+        for (Char member : party) {
+            if (member != runner) {
+                member.getScriptManager().applyBossIntroSkip();
+            }
+        }
+    }
+
+    /** The skip for this player: the skipper's second press, or for a party member the skipper's. */
+    private void applyBossIntroSkip() {
+        Char runner = getChr();
+        synchronized (bossIntroLock) {
+            if (runner == null || !uiLocked || !inBossIntro()) {
+                return;
+            }
+            bossIntroStage = BossIntroSkipStage.CLOSE;
+            sceneSkipping = true;
+            stopBossIntroEvents();
+            getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
+            runner.write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.skipped()));
+            runner.write(ScenePacket.illustrationShow("skip", BOSS_INTRO_SKIP_TRANSITION, false, 0, 0, 0,
+                    BOSS_INTRO_SKIP_TRANSITION_FADE_MS, true, 1, BOSS_INTRO_SKIP_TRANSITION_ALPHA));
+            runner.write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.delay(BOSS_INTRO_SKIP_END_MS)));
+            if (bossIntroButtonShown) {
+                runner.write(UserLocal.bossIntroSkipButton(BossIntroSkipStage.CLOSE));
+            }
+            bossIntroButtonShown = false;
+        }
+        for (var si : getScripts().values()) {
+            if (si != null && si.isWaiting()) {
+                si.addResponse(1);
+            }
+        }
+    }
+
+    private void stopBossIntroEvents() {
+        for (ScheduledFuture event : getEvents().keySet()) {
+            if (!eventsBeforeBossIntro.contains(event)) {
+                EventManager.stopTimer(event);
+                getEvents().remove(event);
+            }
+        }
+    }
+
+    /**
+     * Where a boss intro's own scene ends, before its boss guides and its unlock: after a skip, waits for the
+     * client to answer the transition's delay and fades out as GMS does (blind mode 3); the guides then show as
+     * after a full intro. A press from here on does nothing.
+     *
+     * @return whether the intro was skipped
+     */
+    public boolean finishBossIntroSkip() {
+        boolean skipped;
+        synchronized (bossIntroLock) {
+            skipped = bossIntroStage == BossIntroSkipStage.CLOSE;
+            bossIntroStage = null;
+            bossIntroButtonShown = false;
+            eventsBeforeBossIntro = Set.of();
+        }
+        if (!skipped) {
+            return false;
+        }
+        sceneSkipping = false;
+        ScriptType type = getLastActiveScriptType();
+        ScriptInfo si = type == null ? null : getScriptInfoByType(type);
+        if (si != null && si.isActive()) {
+            si.awaitResponse(BOSS_INTRO_SKIP_END_MS + BOSS_INTRO_SKIP_ANSWER_GRACE_MS);
+        }
+        blind(1, BLIND_ALPHA_FULL, 0, 0, 0, 0, BOSS_INTRO_SKIP_BLIND_MODE);
+        return true;
+    }
+
+    private void endBossIntroSkip() {
+        synchronized (bossIntroLock) {
+            bossIntroStage = null;
+            bossIntroButtonShown = false;
+            eventsBeforeBossIntro = Set.of();
+        }
+    }
+
     private Instance partySceneInstance() {
         Char chr = getChr();
         Instance instance = chr == null ? null : chr.getInstance();
@@ -2133,7 +2473,7 @@ public class ScriptManagerImpl implements ScriptManager {
 
     public void curNodeEventEnd(boolean enable) {
         setCurNodeEventEnd(enable);
-        getChr().write(FieldPacket.curNodeEventEnd(enable));
+        chrOrStop().write(FieldPacket.curNodeEventEnd(enable));
     }
 
     public void setCurNodeEventEnd(boolean curNodeEventEnd) {
@@ -2168,11 +2508,11 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void setDirectionMode(boolean show, int unk) {
-        getChr().write(UserLocal.setDirectionMode(show, unk));
+        chrOrStop().write(UserLocal.setDirectionMode(show, unk));
     }
 
     public void openUIWithOption(int uiID, int option) {
-        getChr().write(FieldPacket.openUIWithOption(uiID, option, new int[0]));
+        chrOrStop().write(FieldPacket.openUIWithOption(uiID, option, new int[0]));
     }
 
     public void openUIWithOption(UIType uiType, int option) {
@@ -2180,25 +2520,25 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void openUIWithOption(int uiID, int option, int extra) {
-        getChr().write(FieldPacket.openUIWithOption(uiID, option, new int[]{extra}));
+        chrOrStop().write(FieldPacket.openUIWithOption(uiID, option, new int[]{extra}));
     }
 
     /** Highlights a rectangle (left, top, right, bottom) of a window for a guide; all zero marks the whole window. */
     public void highlightUI(int uiId, int left, int top, int right, int bottom) {
-        getChr().write(UIGuidePacket.highlight(getChr().getFieldID(), uiId, left, top, right, bottom));
+        chrOrStop().write(UIGuidePacket.highlight(getChr().getFieldID(), uiId, left, top, right, bottom));
     }
 
     public void clearUIHighlights() {
-        getChr().write(UIGuidePacket.clear(getChr().getFieldID()));
+        chrOrStop().write(UIGuidePacket.clear(getChr().getFieldID()));
     }
 
     /** A quest record watch of a guide, sent on its own (the script's last call is hyperBlinkGuideWatch). */
     public void uiGuideWatch(int questId, String key, String value) {
-        getChr().write(UIGuidePacket.watch(getChr().getFieldID(), questId, key, value));
+        chrOrStop().write(UIGuidePacket.watch(getChr().getFieldID(), questId, key, value));
     }
 
     public void moveUI(int uiId, int x, int y) {
-        getChr().write(FieldPacket.uiWindowPosition(uiId, x, y));
+        chrOrStop().write(FieldPacket.uiWindowPosition(uiId, x, y));
     }
 
     /** Spawns the NPC at the position for this character's direction scene; returns its object id (0 if the NPC is unknown). */
@@ -2221,18 +2561,22 @@ public class ScriptManagerImpl implements ScriptManager {
             return;
         }
         if (controller) {
-            getChr().write(NpcPool.npcChangeController((Npc) life, true));
+            chrOrStop().write(NpcPool.npcChangeController((Npc) life, true));
         } else {
             getField().removeLife(life);
         }
     }
 
     public void localEmotion(int emotion, int duration, boolean byItemOption) {
-        getChr().write(UserLocal.emotion(emotion, duration, byItemOption));
+        chrOrStop().write(UserLocal.emotion(emotion, duration, byItemOption));
     }
 
 
     // Field-related methods -------------------------------------------------------------------------------------------
+
+    public boolean fieldExists(int fieldId) {
+        return FieldData.getFieldInfoById(fieldId) != null;
+    }
 
     public void warpField(int fieldId, int portalId) {
         for (Char chrz : new HashSet<>(getField().getChars())) {
@@ -2432,7 +2776,7 @@ public class ScriptManagerImpl implements ScriptManager {
         }
     }
 
-    /** GMS breaks the line with a lone \r (272 End Bosses 18:40:11.213). */
+    /** GMS breaks the line with a lone \r. */
     static final Map<String, String> ENTRY_LINES = Map.of("Awakener",
             "\r#r* If no Awakener has been designated upon entry, the party leader will be selected as the Awakener.");
 
@@ -2482,9 +2826,9 @@ public class ScriptManagerImpl implements ScriptManager {
         return false;
     }
 
-    /** GMS v272 asks every waiting room's entry question with parameter 0x10 (272 End Bosses 18:36:10.051, 4.txt 17:42:41.273). */
+    /** GMS v272 asks every waiting room's entry question with parameter 0x10. */
     static final short BOSS_ENTRY_PARAM = 0x10;
-    /** An NPC asking (Adobis, 2016 Channel 1 20:25:50.369) speaks with type 4, the ptBossIn portal (no NPC) with 8. */
+    /** An NPC asking (Adobis) speaks with type 4, the ptBossIn portal (no NPC) with 8. */
     static final byte BOSS_ENTRY_NPC_SPEAKER_TYPE = 4;
     static final byte BOSS_ENTRY_PORTAL_SPEAKER_TYPE = 8;
     static final byte BOSS_ENTRY_COLOR = 0;
@@ -2601,9 +2945,11 @@ public class ScriptManagerImpl implements ScriptManager {
         }
     }
 
-    /** Balrog: body, both arms and the damage sink (the one with the HP bar) at the altar. */
+    /** Balrog: body, the sealed left arm, the right arm and the HP-tag mob at the altar, as on GMS v272. */
     public void spawnBalrog(boolean easy) {
-        int[] spawns = easy ? new int[]{8830007, 8830008, 8830009, 8830010} : new int[]{8830000, 8830001, 8830002, 8830003}; // hardcode-ok
+        int[] parts = easy ? BossConstants.EASY_BALROG_PARTS : BossConstants.NORMAL_BALROG_PARTS;
+        int[] spawns = {parts[0], easy ? BossConstants.EASY_BALROG_SEAL : BossConstants.NORMAL_BALROG_SEAL, parts[2],
+                easy ? BossConstants.EASY_BALROG_HP_TAG : BossConstants.NORMAL_BALROG_HP_TAG};
         for (int id : spawns) {
             spawnMob(id, 412, 258, false);
         }
@@ -2686,7 +3032,16 @@ public class ScriptManagerImpl implements ScriptManager {
             instance = chr.getInstance();
             stopEvents();
             if (instance == null) {
-                // no info, just warp them
+                // no info, just warp them; with no map named (warpInstanceOut()) the map's own way back
+                if (fieldId < 0) {
+                    fieldId = chr.getField() == null ? 0 : chr.getField().getInfo().getForcedReturn();
+                    if (fieldId <= 0 || fieldId >= GameConstants.NO_MAP_ID) {
+                        fieldId = chr.getField() == null ? 0 : chr.getField().getInfo().getReturnMap();
+                    }
+                    if (fieldId <= 0 || fieldId >= GameConstants.NO_MAP_ID || fieldId == chr.getFieldID()) {
+                        return;
+                    }
+                }
                 chr.setDeathCount(-1);
                 chr.warp(fieldId, portalId);
             } else {
@@ -2878,19 +3233,19 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void showOffFieldEffect(String dir) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.getOffFieldEffectFromWz(dir, 0)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.getOffFieldEffectFromWz(dir, 0)));
     }
 
     public void changeBGM(String dir, int startTime, int idk) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.changeBGM(dir, startTime, idk)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.changeBGM(dir, startTime, idk)));
     }
 
     public void bgmVolumeOnly(boolean volumeOnly) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.bgmVolumeOnly(volumeOnly)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.bgmVolumeOnly(volumeOnly)));
     }
 
     public void bgmVolume(int volume, int fadingDuration) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.bgmVolume(volume, fadingDuration)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.bgmVolume(volume, fadingDuration)));
     }
 
     public void showFieldBackgroundEffect(String dir) {
@@ -2898,27 +3253,27 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void showFieldBackgroundEffect(String dir, int delay) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.getFieldBackgroundEffectFromWz(dir, delay)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.getFieldBackgroundEffectFromWz(dir, delay)));
     }
 
     public void showFadeTransition(int duration, int fadeInTime, int fadeOutTime) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.takeSnapShotOfClient2(fadeInTime, duration, fadeOutTime, true)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.takeSnapShotOfClient2(fadeInTime, duration, fadeOutTime, true)));
     }
 
     public void showFade(int duration) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.takeSnapShotOfClient(duration)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.takeSnapShotOfClient(duration)));
     }
 
     public void setFieldColour(GreyFieldType colorFieldType, short red, short green, short blue, int time) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.setFieldColor(colorFieldType, red, green, blue, time)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.setFieldColor(colorFieldType, red, green, blue, time)));
     }
 
     public void setFieldGrey(GreyFieldType colorFieldType, boolean show) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.setFieldGrey(colorFieldType, show)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.setFieldGrey(colorFieldType, show)));
     }
 
     public void removeOverlapScreen(int duration) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.removeOverlapScreen(duration)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.removeOverlapScreen(duration)));
     }
 
     public void onLayer(int duration, String key, int x, int y, int z, String origin, int org, boolean postRender, int idk, boolean repeat) {
@@ -2926,7 +3281,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void moveLayer(int duration, String key, int x, int y) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.onOffLayer(1, duration, key, x, y, 0, null, 0, false, 0, false)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.onOffLayer(1, duration, key, x, y, 0, null, 0, false, 0, false)));
     }
 
     public void offLayer(int duration, String key, boolean repeat) {
@@ -2935,7 +3290,7 @@ public class ScriptManagerImpl implements ScriptManager {
 
     public void spineScreen(boolean binary, boolean loop, boolean postRender, int endDelay, String path,
                             String animationName, String keyName) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.spineScreen(binary, loop, postRender, endDelay, path, animationName, keyName)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.spineScreen(binary, loop, postRender, endDelay, path, animationName, keyName)));
     }
 
     /** Kaling's Four Seasons hub: opens the season picker (KalingSeasonPick). */
@@ -2945,12 +3300,12 @@ public class ScriptManagerImpl implements ScriptManager {
 
     /** A boss intro spine scene, as GMS v271. */
     public void spineIntro(String key, String path, String animation) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.spineScene(key, path, animation)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.spineScene(key, path, animation)));
     }
 
     /** A boss entrance animation, as GMS v271. */
     public void bossEnterAnimation(String path) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.bossEnterAnimation(path)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.bossEnterAnimation(path)));
     }
 
     /** where GMS puts Limbo's entrance skeleton; Lotus's sits at 0, 0 */
@@ -2958,12 +3313,12 @@ public class ScriptManagerImpl implements ScriptManager {
 
     /** A boss entrance skeleton at Limbo's offset, as GMS v271. */
     public void bossEnterSkeleton(String path, String animation) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.bossEnterSkeleton(path, animation, LIMBO_SKELETON_X,
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.bossEnterSkeleton(path, animation, LIMBO_SKELETON_X,
                 LIMBO_SKELETON_Y)));
     }
 
     public void offSpineScreen(String keyName, int type, String aniName, int alphaTime) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.offSpineScreen(keyName, type, aniName, alphaTime)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.offSpineScreen(keyName, type, aniName, alphaTime)));
     }
 
     @Override
@@ -3042,7 +3397,7 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public void teleportInField(Position position) {
-        getChr().write(FieldPacket.teleport(position, getChr()));
+        chrOrStop().write(FieldPacket.teleport(position, getChr()));
     }
 
     @Override
@@ -3063,7 +3418,7 @@ public class ScriptManagerImpl implements ScriptManager {
         if (portal != null) {
             Position position = new Position(portal.getX(), portal.getY());
             getChr().setPosition(position.deepCopy()); // the server knows where it is right away (the client reports later)
-            getChr().write(FieldPacket.teleport(position, getChr()));
+            chrOrStop().write(FieldPacket.teleport(position, getChr()));
         }
     }
 
@@ -3213,10 +3568,10 @@ public class ScriptManagerImpl implements ScriptManager {
                     if (ShopModule.gmsCrystalRules(getChr())) {
                         PowerCrystalSales.sync(getChr());
                     }
-                    getChr().write(ShopDlg.shopCollectorInit(getChr()));
+                    chrOrStop().write(ShopDlg.shopCollectorInit(getChr()));
                 }
 
-                getChr().write(ShopDlg.openShop(getChr(), 0, nsd));
+                chrOrStop().write(ShopDlg.openShop(getChr(), 0, nsd));
             }
         } else {
             chat(String.format("Could not find shop with id %d.", shopID));
@@ -3231,7 +3586,7 @@ public class ScriptManagerImpl implements ScriptManager {
             return;
         }
         getChr().setInTrunk(true); // storage requests are only accepted while the storage is open
-        getChr().write(FieldPacket.trunkDlg(TrunkDlg.open(npcTemplateID, getChr().getAccount().getTrunk())));
+        chrOrStop().write(FieldPacket.trunkDlg(TrunkDlg.open(npcTemplateID, getChr().getAccount().getTrunk())));
     }
 
     @Override
@@ -3272,7 +3627,7 @@ public class ScriptManagerImpl implements ScriptManager {
             log.debug(String.format("[hideNpcByTemplateId] npc %d is null or not an instance of Npc", npcTemplateId));
             return;
         }
-        getChr().write(NpcPool.npcViewOrHide(life.getObjectId(), !hideTemplate, !hideNameTag));
+        chrOrStop().write(NpcPool.npcViewOrHide(life.getObjectId(), !hideTemplate, !hideNameTag));
     }
 
     public void hideNpcByObjectId(int npcObjId, boolean hide) {
@@ -3295,7 +3650,7 @@ public class ScriptManagerImpl implements ScriptManager {
             log.debug(String.format("[hideNpcByObjectId] npc %d is null or not an instance of Npc", npcObjId));
             return;
         }
-        getChr().write(NpcPool.npcViewOrHide(life.getObjectId(), !hideTemplate, !hideNameTag));
+        chrOrStop().write(NpcPool.npcViewOrHide(life.getObjectId(), !hideTemplate, !hideNameTag));
     }
 
     @Override
@@ -3306,7 +3661,7 @@ public class ScriptManagerImpl implements ScriptManager {
             log.debug(String.format("[moveNpcByTemplateId] npc %d is null or not an instance of Npc", npcTemplateId));
             return;
         }
-        getChr().write(NpcPool.npcSetForceMove(life.getObjectId(), left, distance, speed));
+        chrOrStop().write(NpcPool.npcSetForceMove(life.getObjectId(), left, distance, speed));
     }
 
     @Override
@@ -3317,7 +3672,7 @@ public class ScriptManagerImpl implements ScriptManager {
             log.debug(String.format("[moveNpcByObjectId] npc %d is null or not an instance of Npc", npcObjId));
             return;
         }
-        getChr().write(NpcPool.npcSetForceMove(life.getObjectId(), left, distance, speed));
+        chrOrStop().write(NpcPool.npcSetForceMove(life.getObjectId(), left, distance, speed));
     }
 
     @Override
@@ -3328,7 +3683,7 @@ public class ScriptManagerImpl implements ScriptManager {
             log.debug(String.format("[flipNpcByTemplateId] npc %d is null or not an instance of Npc", npcTemplateId));
             return;
         }
-        getChr().write(NpcPool.npcSetForceFlip(life.getObjectId(), left));
+        chrOrStop().write(NpcPool.npcSetForceFlip(life.getObjectId(), left));
     }
 
     @Override
@@ -3339,7 +3694,7 @@ public class ScriptManagerImpl implements ScriptManager {
             log.debug(String.format("[flipNpcByObjectId] npc %d is null or not an instance of Npc", npcObjId));
             return;
         }
-        getChr().write(NpcPool.npcSetForceFlip(life.getObjectId(), left));
+        chrOrStop().write(NpcPool.npcSetForceFlip(life.getObjectId(), left));
     }
 
     public void showNpcSpecialActionByTemplateId(int npcTemplateId, String effectName) {
@@ -3354,7 +3709,7 @@ public class ScriptManagerImpl implements ScriptManager {
             log.debug(String.format("[showNpcSpecialActionByTemplateId] npc %d is null or not an instance of Npc", npcTemplateId));
             return;
         }
-        getChr().write(NpcPool.npcSetSpecialAction(life.getObjectId(), effectName, duration));
+        chrOrStop().write(NpcPool.npcSetSpecialAction(life.getObjectId(), effectName, duration));
     }
 
     /** The NPC plays one of its actions once. */
@@ -3388,13 +3743,13 @@ public class ScriptManagerImpl implements ScriptManager {
             return;
         }
         if (getField().getLifeByObjectID(npcObjId) instanceof Npc) {
-            getChr().write(NpcPool.npcSetSpecialActions(npcObjId, true, actions, durationsMs));
+            chrOrStop().write(NpcPool.npcSetSpecialActions(npcObjId, true, actions, durationsMs));
         }
     }
 
     public void setNpcAlphaByObjectId(int npcObjId, int alpha, int fadeMs) {
         if (getField().getLifeByObjectID(npcObjId) instanceof Npc) {
-            getChr().write(NpcPool.npcSetAlpha(npcObjId, alpha, fadeMs));
+            chrOrStop().write(NpcPool.npcSetAlpha(npcObjId, alpha, fadeMs));
         }
     }
 
@@ -3409,7 +3764,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void resetNpcSpecialActionByObjectId(int objectId) {
-        getChr().write(NpcPool.npcResetSpecialAction(objectId));
+        chrOrStop().write(NpcPool.npcResetSpecialAction(objectId));
     }
 
     public int getNpcObjectIdByTemplateId(int npcTemplateId) {
@@ -3723,7 +4078,7 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public void showGuildCreateWindow() {
-        getChr().write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_InputGuildName)));
+        chrOrStop().write(WvsContext.guildResult(GuildResult.msg(GuildType.Res_InputGuildName)));
     }
 
     @Override
@@ -3789,7 +4144,16 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void systemMessage(String message) {
-        getChr().write(WvsContext.message(MessagePacket.systemMessage(message)));
+        chrOrStop().write(WvsContext.message(MessagePacket.systemMessage(message)));
+    }
+
+    /** The character a packet goes to; a map's own scene whose player left the map stops quietly. */
+    private Char chrOrStop() {
+        Char chr = getChr();
+        if (chr == null) {
+            throw new NullPointerException(INTENDED_NPE_MSG + " " + CHARACTER_GONE);
+        }
+        return chr;
     }
 
     /** Sends the packet to the script's character; a map's own script may have none left in the map. */
@@ -3823,13 +4187,13 @@ public class ScriptManagerImpl implements ScriptManager {
     @Override
     public void giveMesos(long mesos) {
         getChr().addMoney(mesos);
-        getChr().write(WvsContext.message(MessagePacket.incMoneyMessage(mesos)));
+        chrOrStop().write(WvsContext.message(MessagePacket.incMoneyMessage(mesos)));
     }
 
     @Override
     public void deductMesos(long mesos) {
         getChr().deductMoney(mesos, ProgressionLog.Sink.FEES);
-        getChr().write(WvsContext.message(MessagePacket.incMoneyMessage(-mesos)));
+        chrOrStop().write(WvsContext.message(MessagePacket.incMoneyMessage(-mesos)));
     }
 
     @Override
@@ -3957,12 +4321,23 @@ public class ScriptManagerImpl implements ScriptManager {
         writeStepEffect(getChr(), UserPacket.effect(Effect.gainQuestItem(shown)));
     }
 
-    public void giveItemWithExpiry(int id, int hours) {
+    public boolean giveItemWithExpiry(int id, int hours) {
         var item = ItemData.getItemDeepCopy(id);
+        if (item == null || !canHoldSeparate(id, 1)) {
+            chatRed("Please make room in your inventory first.");
+            return false;
+        }
         item.setDateExpire(FileTime.fromDate(LocalDateTime.now().plusHours(hours)));
         item.setQuantity(1);
         getChr().addItemToInventory(item.getInvType(), item, false, true);
         showQuestItemEffect(id, 1);
+        return true;
+    }
+
+    /** Room for count separate copies of the item, one free slot each (timed items never stack). */
+    public boolean canHoldSeparate(int id, int count) {
+        var info = ItemData.getItemInfoByID(id);
+        return info != null && getChr().getInventoryByType(info.getInvType()).getEmptySlots() >= count;
     }
 
     public void giveAndEquip(int id) {
@@ -4114,9 +4489,9 @@ public class ScriptManagerImpl implements ScriptManager {
             getChr().unequip(equip);
             equip.setBagIndex(getChr().getEquipInventory().getFirstOpenSlot());
             equip.updateToChar(getChr());
-            getChr().write(WvsContext.inventoryOperation(true, false, InventoryOperation.Move,
+            chrOrStop().write(WvsContext.inventoryOperation(true, false, InventoryOperation.Move,
                     (short) -oldBagIndex, (short) equip.getBagIndex(), 0, equip));
-            getChr().write(WvsContext.inventoryOperation(true, false, InventoryOperation.Remove,
+            chrOrStop().write(WvsContext.inventoryOperation(true, false, InventoryOperation.Remove,
                     (short) -oldBagIndex, (short) 0, 0, equip));
         }
     }
@@ -4330,11 +4705,11 @@ public class ScriptManagerImpl implements ScriptManager {
      * @param part   0 = start, 1 = end
      * @param branch "say", "yes" or "no"
      */
-    public java.util.List<net.swordie.ms.loaders.QuestSayData.Line> getQuestSay(int questId, int part, String branch) {
-        return net.swordie.ms.loaders.QuestSayData.getLines(questId, part, branch);
+    public List<QuestSayData.Line> getQuestSay(int questId, int part, String branch) {
+        return QuestSayData.getLines(questId, part, branch);
     }
 
-    private void questSaySpeaker(net.swordie.ms.loaders.QuestSayData.Line line, int npc) {
+    private void questSaySpeaker(QuestSayData.Line line, int npc) {
         final int defaultSpeaker = MenuModule.SPEAKER; // Maple Administrator: lines the player says in quests without an NPC
         if (line.isUserSay()) {
             setSpeakerID(line.getNpcId() > 0 ? line.getNpcId() : npc > 0 ? npc : defaultSpeaker);
@@ -4358,7 +4733,7 @@ public class ScriptManagerImpl implements ScriptManager {
         return qi == null ? 0 : part == 0 ? qi.getStartNpc() : qi.getEndNpc();
     }
 
-    private void questSayLines(java.util.List<net.swordie.ms.loaders.QuestSayData.Line> lines, int npc, boolean okayLast) {
+    private void questSayLines(List<QuestSayData.Line> lines, int npc, boolean okayLast) {
         for (int i = 0; i < lines.size(); i++) {
             questSaySpeaker(lines.get(i), npc);
             if (okayLast && i == lines.size() - 1) {
@@ -4384,9 +4759,9 @@ public class ScriptManagerImpl implements ScriptManager {
             return false;
         }
         npc = questSayNpc(questId, 0, npc);
-        var say = net.swordie.ms.loaders.QuestSayData.getLines(questId, 0, "say");
-        var yes = net.swordie.ms.loaders.QuestSayData.getLines(questId, 0, "yes");
-        var no = net.swordie.ms.loaders.QuestSayData.getLines(questId, 0, "no");
+        var say = QuestSayData.getLines(questId, 0, "say");
+        var yes = QuestSayData.getLines(questId, 0, "yes");
+        var no = QuestSayData.getLines(questId, 0, "no");
         if (!say.isEmpty()) {
             questSayLines(say.subList(0, say.size() - 1), npc, false);
             var last = say.get(say.size() - 1);
@@ -4425,11 +4800,11 @@ public class ScriptManagerImpl implements ScriptManager {
             return false;
         }
         npc = questSayNpc(questId, 1, npc);
-        questSayLines(net.swordie.ms.loaders.QuestSayData.getLines(questId, 1, "say"), npc, false);
+        questSayLines(QuestSayData.getLines(questId, 1, "say"), npc, false);
         if (!completeQuest(questId)) {
             return false;
         }
-        questSayLines(net.swordie.ms.loaders.QuestSayData.getLines(questId, 1, "yes"), npc, true);
+        questSayLines(QuestSayData.getLines(questId, 1, "yes"), npc, true);
         return true;
     }
 
@@ -4441,19 +4816,19 @@ public class ScriptManagerImpl implements ScriptManager {
      * @param reason npc, item, mob, quest, info or default (QuestManager#stopReason); null to look it up
      * @return the lines (empty if the quest has none)
      */
-    public java.util.List<net.swordie.ms.loaders.QuestSayData.Line> questStopLines(int questId, int part, int npc,
+    public List<QuestSayData.Line> questStopLines(int questId, int part, int npc,
                                                                                  String reason) {
         if (reason == null) {
             reason = getChr().getQuestManager().stopReason(questId, part, npc);
         }
-        java.util.List<String> order = new java.util.ArrayList<>();
+        List<String> order = new ArrayList<>();
         if (reason != null) {
             order.add("stop/" + reason);
         }
         java.util.Collections.addAll(order, "stop/default", "stop", "stop/npc", "stop/item", "stop/mob",
                 "stop/quest", "stop/info");
         for (String branch : order) {
-            var lines = net.swordie.ms.loaders.QuestSayData.getLines(questId, part, branch);
+            var lines = QuestSayData.getLines(questId, part, branch);
             if (!lines.isEmpty()) {
                 return lines;
             }
@@ -4508,6 +4883,17 @@ public class ScriptManagerImpl implements ScriptManager {
 
     public void createQuestWithQRValue(Char chr, int questId, String qrValue) {
         createQuestWithQRValue(chr, questId, qrValue, true);
+    }
+
+    /**
+     * Sets the Demon's job path record for the character's class. Quest.wz Check.img infoex compares the whole value,
+     * so it is set, never appended ("1;1" matches neither). It goes out as both the quest record and the ex record, as
+     * Mastema's quest list reads the quest record.
+     */
+    public void setDemonJobPath() {
+        String path = JobConstants.isDemonAvenger(getChr().getJob()) ? DEMON_AVENGER_PATH : DEMON_SLAYER_PATH;
+        createQuestWithQRValue(DEMON_PATH_RECORD, path, false);
+        updateQRValue(DEMON_PATH_RECORD, true);
     }
 
     public void createQuestWithQRValue(Char character, int questId, String qrValue, boolean ex) {
@@ -4644,8 +5030,8 @@ public class ScriptManagerImpl implements ScriptManager {
     /**
      * @return the names of the equipped items that must come off before a rebirth
      */
-    public java.util.List<String> getRebirthBlockingEquipNames() {
-        java.util.List<String> res = new java.util.ArrayList<>();
+    public List<String> getRebirthBlockingEquipNames() {
+        List<String> res = new ArrayList<>();
         for (var equip : net.swordie.ms.client.character.RebirthModule.getEquipsBlockingRebirth(getChr())) {
             String name = StringData.getItemStringById(equip.getItemId());
             res.add(name == null ? String.valueOf(equip.getItemId()) : name);
@@ -4666,16 +5052,16 @@ public class ScriptManagerImpl implements ScriptManager {
 
     // Job paths (@job, see JobPathModule) --------------------------------------------------------------------------
 
-    public java.util.List<net.swordie.ms.client.character.JobPathModule.ClassChoice> getJobPathChoices() {
-        return net.swordie.ms.client.character.JobPathModule.getChoices(getChr());
+    public List<JobPathModule.ClassChoice> getJobPathChoices() {
+        return JobPathModule.getChoices(getChr());
     }
 
     public String[] getJobPathGroups() {
-        return net.swordie.ms.client.character.JobPathModule.GROUPS;
+        return JobPathModule.GROUPS;
     }
 
-    public net.swordie.ms.client.character.JobPathModule.ClassChoice getPreviousClass() {
-        return net.swordie.ms.client.character.JobPathModule.getPreviousClass(getChr());
+    public JobPathModule.ClassChoice getPreviousClass() {
+        return JobPathModule.getPreviousClass(getChr());
     }
 
     public boolean isBeginnerJob() {
@@ -4683,14 +5069,14 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public String getJobPathStatus() {
-        return net.swordie.ms.client.character.JobPathModule.getStatus(getChr());
+        return JobPathModule.getStatus(getChr());
     }
 
     /**
      * @return a message for the player: what happened, or why it didn't
      */
     public String chooseJobPath(int finalJob) {
-        return net.swordie.ms.client.character.JobPathModule.choosePath(getChr(), finalJob);
+        return JobPathModule.choosePath(getChr(), finalJob);
     }
 
     public boolean isComplete(int questID) {
@@ -4700,59 +5086,64 @@ public class ScriptManagerImpl implements ScriptManager {
 
     // Arcane River story skip (Chief Legato, see ArcaneRiverSkipModule) ---------------------------------------------
 
-    public java.util.List<net.swordie.ms.client.character.ArcaneRiverSkipModule.Area> getArcaneRiverSkipAreas() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.getSkippableAreas(getChr());
+    public List<ArcaneRiverSkipModule.Area> getArcaneRiverSkipAreas() {
+        return ArcaneRiverSkipModule.getSkippableAreas(getChr());
     }
 
-    public java.util.List<net.swordie.ms.client.character.ArcaneRiverSkipModule.Area> getArcaneRiverAreas() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.AREAS;
+    public List<ArcaneRiverSkipModule.Area> getArcaneRiverAreas() {
+        return ArcaneRiverSkipModule.AREAS;
     }
 
     public boolean hasFifthJob() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.hasFifthJob(getChr());
+        return ArcaneRiverSkipModule.hasFifthJob(getChr());
     }
 
     /**
      * @return a message for the player: what was skipped, or why nothing was
      */
     public String skipArcaneRiver(int lastAreaIndex) {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.skip(getChr(), lastAreaIndex);
+        return ArcaneRiverSkipModule.skip(getChr(), lastAreaIndex);
     }
 
     public boolean isSpiegelmannShown() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.isSpiegelmannShown(getChr());
+        return ArcaneRiverSkipModule.isSpiegelmannShown(getChr());
     }
 
     /** Nameless Town's enter script: Chief Legato's one-time offer to skip the Vanishing Journey story */
     public void offerArcaneSkipOnArrival() {
-        net.swordie.ms.client.character.ArcaneRiverSkipModule.offerOnArrival(getChr());
+        ArcaneRiverSkipModule.offerOnArrival(getChr());
     }
 
     /** @return the area the open level-up prompt offers to go to, or null if it's no longer open */
-    public net.swordie.ms.client.character.ArcaneRiverSkipModule.Area getArcaneSkipPromptArea() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.getPromptArea(getChr());
+    public ArcaneRiverSkipModule.Area getArcaneSkipPromptArea() {
+        return ArcaneRiverSkipModule.getPromptArea(getChr());
     }
 
-    public net.swordie.ms.client.character.ArcaneRiverSkipModule.Area getArcaneSkipPromptSkippedArea() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.getPromptSkippedArea(getChr());
+    public ArcaneRiverSkipModule.Area getArcaneSkipPromptSkippedArea() {
+        return ArcaneRiverSkipModule.getPromptSkippedArea(getChr());
     }
 
     /** @return "Arcane River" or "Grandis" for the open level-up prompt, or null */
     public String getArcaneSkipPromptRegion() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.getPromptRegion(getChr());
+        return ArcaneRiverSkipModule.getPromptRegion(getChr());
     }
 
     /** @return whether the open prompt is the level 260 Cernium offer (the Black Mage story isn't done) */
     public boolean isCerniumSkipPrompt() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.isCerniumPrompt(getChr());
+        return ArcaneRiverSkipModule.isCerniumPrompt(getChr());
     }
 
     public String acceptArcaneSkipPrompt() {
-        return net.swordie.ms.client.character.ArcaneRiverSkipModule.acceptPrompt(getChr());
+        return ArcaneRiverSkipModule.acceptPrompt(getChr());
     }
 
     public void endArcaneSkipPrompt() {
-        net.swordie.ms.client.character.ArcaneRiverSkipModule.endPrompt(getChr());
+        ArcaneRiverSkipModule.endPrompt(getChr());
+    }
+
+    /** A Quanah World [Quanah] Cutting Edge Tech quest's end: skips its Grandis area (see QuanahStorySkip) */
+    public boolean completeQuanahStorySkip(int questId) {
+        return QuanahStorySkip.complete(getChr(), questId);
     }
 
     private static volatile Map<Integer, List<String>> npcDefaultLines;
@@ -4961,7 +5352,7 @@ public class ScriptManagerImpl implements ScriptManager {
         Set<ObstacleAtomInfo> atomInfos = ObstacleAtomFactory.createObstacleAtoms(oae, allowedFhs,
                 field.getInfo().getVrTop(), damage, velocity, angle, chance, amount);
 
-        getChr().write(FieldPacket.createObstacle(oact, oiri, ori, atomInfos));
+        chrOrStop().write(FieldPacket.createObstacle(oact, oiri, ori, atomInfos));
     }
 
     @Override
@@ -5220,14 +5611,14 @@ public class ScriptManagerImpl implements ScriptManager {
             if (back) {
                 // a skipped scene still brings the camera back (see sendCameraDirection)
                 cameraMoved = false;
-                getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraMove(true, speed, new Position(x, y))));
+                chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraMove(true, speed, new Position(x, y))));
             }
             return 1;
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
         cameraMoved = !back;
         cameraPinned |= !back;
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraMove(back, speed, new Position(x, y))));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraMove(back, speed, new Position(x, y))));
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
         if (isActive(lastActiveScriptType)) {
@@ -5236,7 +5627,7 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (int) response;
+        return typedAnswer(response, Integer.class);
     }
 
     public void moveCamera(int speed, int x, int y) {
@@ -5248,7 +5639,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void zoomCameraNoResponse(int time, int scale, int timePos, int x, int y) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(time, scale, timePos, new Position(x, y))));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(time, scale, timePos, new Position(x, y))));
     }
 
     public int zoomCamera(int time, int scale, int timePos, int x, int y) {
@@ -5262,7 +5653,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
         cameraZoomed = true;
         cameraPinned = true;
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(time, scale, timePos,
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(time, scale, timePos,
                 new Position(x, y), curve)));
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
@@ -5272,7 +5663,7 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (int) response;
+        return typedAnswer(response, Integer.class);
     }
 
     @Override
@@ -5283,7 +5674,7 @@ public class ScriptManagerImpl implements ScriptManager {
         getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
         cameraZoomed = true;
         cameraPinned = true;
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(inZoomDuration, scale, 1000, new Position(x, y))));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(inZoomDuration, scale, 1000, new Position(x, y))));
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
         if (isActive(lastActiveScriptType)) {
@@ -5292,11 +5683,11 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (int) response;
+        return typedAnswer(response, Integer.class);
     }
 
     public void zoomCameraNoResponse(int zoomInDuration, int scale, int x, int y) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(zoomInDuration, scale, 1000, new Position(x, y))));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(zoomInDuration, scale, 1000, new Position(x, y))));
     }
 
     @Override
@@ -5304,7 +5695,7 @@ public class ScriptManagerImpl implements ScriptManager {
         cameraPinned = false;
         cameraMoved = false;
         cameraZoomed = false;
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraOnCharacter(0))); // 0 resets the Camera
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraOnCharacter(0))); // 0 resets the Camera
     }
 
     /** Takes the scene's camera zoom back to normal; the script goes on once the client answers. */
@@ -5323,16 +5714,16 @@ public class ScriptManagerImpl implements ScriptManager {
         if (sceneSkipping) {
             // a skipped scene still gives the camera back: without this the camera stays where the scene left it and
             // the map no longer scrolls with the player (Dark Knight's Rondo's Hat scene, 993166026)
-            getChr().write(UserLocal.inGameDirectionEvent(event));
+            chrOrStop().write(UserLocal.inGameDirectionEvent(event));
             return 1;
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
-        getChr().write(UserLocal.inGameDirectionEvent(event));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(event));
         return awaitDirectionAnswer();
     }
 
     public void setCameraOnNpc(int npcTemplateId) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraOnCharacter(npcTemplateId)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraOnCharacter(npcTemplateId)));
     }
 
     /**
@@ -5344,7 +5735,7 @@ public class ScriptManagerImpl implements ScriptManager {
             return 1;
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.bossGuide(key)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.bossGuide(key)));
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
         if (isActive(lastActiveScriptType)) {
@@ -5353,7 +5744,7 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (int) response;
+        return typedAnswer(response, Integer.class);
     }
 
     /**
@@ -5377,7 +5768,7 @@ public class ScriptManagerImpl implements ScriptManager {
             return 1;
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.delay(delay)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.delay(delay)));
         return awaitDirectionAnswer();
     }
 
@@ -5388,7 +5779,7 @@ public class ScriptManagerImpl implements ScriptManager {
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.Monologue);
         getNpcScriptInfo().setText(text);
-        getChr().write(ScenePacket.narration(text, clear, offsetY, fadeMs, align, backColor));
+        chrOrStop().write(ScenePacket.narration(text, clear, offsetY, fadeMs, align, backColor));
         return awaitDirectionAnswer();
     }
 
@@ -5401,7 +5792,7 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (int) response;
+        return typedAnswer(response, Integer.class);
     }
 
     @Override
@@ -5412,7 +5803,7 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public void forcedMove(boolean left, int distance) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedMove(left, distance)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedMove(left, distance)));
     }
 
     /** A forced move the script waits out: the client answers when the character has walked the distance. */
@@ -5425,18 +5816,18 @@ public class ScriptManagerImpl implements ScriptManager {
             return 1;
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.ForcedMoveDone);
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedMove(left, distance, true)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedMove(left, distance, true)));
         return awaitDirectionAnswer();
     }
 
     @Override
     public void forcedFlip(boolean left) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedFlip(left)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedFlip(left)));
     }
 
     @Override
     public void forcedAction(int type, int duration) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedAction(type, duration)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedAction(type, duration)));
     }
 
     @Override
@@ -5446,11 +5837,11 @@ public class ScriptManagerImpl implements ScriptManager {
             log.error(String.format("Unknown Forced Input Type %d", type));
             return;
         }
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedInput(type)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.forcedInput(type)));
     }
 
     public void patternInputRequest(String pattern, int act, int requestCount, int time) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.patternInputRequest(pattern, act, requestCount, time)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.patternInputRequest(pattern, act, requestCount, time)));
     }
 
     @Override
@@ -5475,7 +5866,7 @@ public class ScriptManagerImpl implements ScriptManager {
     public void showBalloonMsgOnNpc(String path, int duration, int x, int y, int templateID) {
         int objectID = getNpcObjectIdByTemplateId(templateID);
         if (objectID == 0) return;
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.effectPlay(path, duration,
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.effectPlay(path, duration,
                 new Position(x, y), 0, objectID, false, 0)));
     }
 
@@ -5486,12 +5877,12 @@ public class ScriptManagerImpl implements ScriptManager {
     public void showNpcEffectOnPosition(String path, int x, int y, int templateID) {
         int objectID = getNpcObjectIdByTemplateId(templateID);
         if (objectID == 0) return;
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.effectPlay(path, 0,
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.effectPlay(path, 0,
                 new Position(x, y), 0, objectID, false, 0)));
     }
 
     public void showBalloonMsg(String path, int duration) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.effectPlay(path, duration,
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.effectPlay(path, duration,
                 new Position(0, -100), 0, 0, true, 0)));
     }
 
@@ -5501,7 +5892,7 @@ public class ScriptManagerImpl implements ScriptManager {
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.Monologue);
         getNpcScriptInfo().setText(text);
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.monologue(text, isEnd)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.monologue(text, isEnd)));
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
         if (isActive(lastActiveScriptType)) {
@@ -5510,23 +5901,23 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (int) response;
+        return typedAnswer(response, Integer.class);
     }
 
     public void avatarLookSet(int[] equipIDs) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.avatarLookSet(equipIDs)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.avatarLookSet(equipIDs)));
     }
 
     public void removeAdditionalEffect() {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.removeAdditionalEffect()));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.removeAdditionalEffect()));
     }
 
     public void faceOff(int faceItemID) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.faceOff(faceItemID)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.faceOff(faceItemID)));
     }
 
     public void monologueScroll(String msg, boolean stayModal, short align, int updateSpeedTime, int decTic) {
-        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.monologueScroll(msg, stayModal, align,
+        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.monologueScroll(msg, stayModal, align,
                 updateSpeedTime, decTic)));
     }
 
@@ -5569,8 +5960,26 @@ public class ScriptManagerImpl implements ScriptManager {
         }
     }
 
+    /**
+     * A cleared Dojo floor stops the run's clock; the next floor's entry sends the clock again (Char.sendInstanceClock)
+     * and resumes it. The client has no packet we know that freezes its own count, so it keeps showing on the cleared floor.
+     */
     public void setDojoClockPaused(boolean isPaused) {
-        getChr().write(FieldPacket.clock(ClockPacket.pauseTimer(false, 0)));
+        Instance instance = getChr().getInstance();
+        if (instance == null || instance.getClockPacket() == null) {
+            return;
+        }
+        if (isPaused) {
+            instance.pauseTimer();
+        } else {
+            instance.resumeTimer();
+        }
+    }
+
+    /** Seconds of the Dojo run so far, the paused part not counted; -1 outside a run. */
+    public int getDojoElapsedSec() {
+        Instance instance = getChr().getInstance();
+        return instance == null ? -1 : instance.getDojoElapsedSec();
     }
 
     public String getCurClockTime() {
@@ -5589,7 +5998,7 @@ public class ScriptManagerImpl implements ScriptManager {
         Instance instance = runner == null ? null : runner.getInstance();
         if (instance != null && instance.getClockPacket() != null) {
             long time = instance.getClockPacket().getCurDuration();
-            seconds = (time / 1000);
+            seconds = instance.getDojoElapsedSec() >= 0 ? instance.getDojoElapsedSec() : (time / 1000);
         }
         return seconds;
     }
@@ -5608,12 +6017,12 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void openUI(int id) {
-        getChr().write(FieldPacket.openUI(id));
+        chrOrStop().write(FieldPacket.openUI(id));
     }
 
     @Override
     public void openDimensionalMirror() {
-        getChr().write(FieldPacket.openDimensionalMirror());
+        chrOrStop().write(FieldPacket.openDimensionalMirror());
     }
 
     @Override
@@ -5623,12 +6032,12 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void closeUI(int id) {
-        getChr().write(FieldPacket.closeUI(id));
+        chrOrStop().write(FieldPacket.closeUI(id));
     }
 
     @Override
     public void showClearStageExpWindow(long expGiven) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.showClearStageExpWindow((int) expGiven)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.showClearStageExpWindow((int) expGiven)));
         giveExpNoMsg(expGiven);
     }
 
@@ -5638,7 +6047,7 @@ public class ScriptManagerImpl implements ScriptManager {
 
     public void blowWeather(int itemID, String message) {
         removeBlowWeather();// removing old one if exists.
-        getChr().write(FieldPacket.blowWeather(itemID, message));
+        chrOrStop().write(FieldPacket.blowWeather(itemID, message));
     }
 
     public void playSound(String sound) {
@@ -5654,14 +6063,14 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void blind(int enable, int x, int color, int unk1, int unk2, int time) {
-        getChr().write(FieldPacket.fieldEffect(FieldEffect.blind(enable, x, color, unk1, unk2, time)));
+        chrOrStop().write(FieldPacket.fieldEffect(FieldEffect.blind(enable, x, color, unk1, unk2, time)));
     }
 
     /** A fade to or from a colour; GMS's scene fades send a final mode of 2. */
     public void blind(int enable, int x, int color, int unk1, int unk2, int time, int mode) {
         FieldEffect effect = FieldEffect.blind(enable, x, color, unk1, unk2, time);
         effect.setArg7(mode);
-        getChr().write(FieldPacket.fieldEffect(effect));
+        chrOrStop().write(FieldPacket.fieldEffect(effect));
     }
 
     @Override
@@ -5701,7 +6110,7 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void reservedEffect(String effectPath) {
-        getChr().write(UserPacket.effect(Effect.reservedEffect(effectPath)));
+        chrOrStop().write(UserPacket.effect(Effect.reservedEffect(effectPath)));
 
         String[] splitted = effectPath.split("/");
         String sceneName = splitted[splitted.length - 2];
@@ -5713,15 +6122,15 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void reservedEffect(boolean screenCoord, int x, int y, String effectName) {
-        getChr().write(UserPacket.effect(Effect.reservedEffect(screenCoord, x, y, effectName)));
+        chrOrStop().write(UserPacket.effect(Effect.reservedEffect(screenCoord, x, y, effectName)));
     }
 
     public void reservedEffectRepeat(String effectPath, boolean start) {
-        getChr().write(UserPacket.effect(Effect.reservedEffectRepeat(effectPath, start)));
+        chrOrStop().write(UserPacket.effect(Effect.reservedEffectRepeat(effectPath, start)));
     }
 
     public void reservedEffectRepeat(String effectName, boolean idk, boolean show, int x, int y, int duration) {
-        getChr().write(UserPacket.effect(Effect.reservedEffectRepeat(effectName, idk, show, x, y, duration)));
+        chrOrStop().write(UserPacket.effect(Effect.reservedEffectRepeat(effectName, idk, show, x, y, duration)));
     }
 
     public void reservedEffectRepeat(String effectPath) {
@@ -5733,30 +6142,30 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void blindEffect(boolean blind) {
-        getChr().write(UserPacket.effect(Effect.blindEffect(blind)));
+        chrOrStop().write(UserPacket.effect(Effect.blindEffect(blind)));
     }
 
     public void fadeInOut(int fadeIn, int delay, int fadeOut, int alpha) {
-        getChr().write(UserPacket.effect(Effect.fadeInOut(fadeIn, delay, fadeOut, alpha)));
+        chrOrStop().write(UserPacket.effect(Effect.fadeInOut(fadeIn, delay, fadeOut, alpha)));
     }
 
     public void createFieldTextEffect(String msg, int letterDelay, int showTime, int clientPosition,
                                       int x, int y, int align, int lineSpace, int type,
                                       int enterType, int leaveType) {
         TextEffectType tet = TextEffectType.values()[type];
-        getChr().write(UserPacket.effect(Effect.createFieldTextEffect(msg, letterDelay, showTime, clientPosition, new Position(x, y),
+        chrOrStop().write(UserPacket.effect(Effect.createFieldTextEffect(msg, letterDelay, showTime, clientPosition, new Position(x, y),
                 align, lineSpace, tet, enterType, leaveType)));
     }
 
     public void speechBalloon(boolean normal, int idx, int linkType, String speech, int time, int align, int x,
                               int y, int z, int lineSpace, int npcTemplateId, int idk) {
-        getChr().write(UserPacket.effect(Effect.speechBalloon(normal, idx, linkType, speech, time, align, x, y, z, lineSpace, npcTemplateId, idk)));
+        chrOrStop().write(UserPacket.effect(Effect.speechBalloon(normal, idx, linkType, speech, time, align, x, y, z, lineSpace, npcTemplateId, idk)));
     }
 
     /** A balloon over an NPC for this character only. */
     public void speechBalloonForUser(boolean normal, int idx, int linkType, String speech, int time, int align, int x,
                                      int y, int z, int lineSpace, int npcTemplateId) {
-        getChr().write(UserPacket.effect(Effect.speechBalloonForUser(normal, idx, linkType, speech, time, align, x, y, z,
+        chrOrStop().write(UserPacket.effect(Effect.speechBalloonForUser(normal, idx, linkType, speech, time, align, x, y, z,
                 lineSpace, npcTemplateId, getChr().getId())));
     }
 
@@ -5948,7 +6357,7 @@ public class ScriptManagerImpl implements ScriptManager {
     @Override
     public int playVideoByScript(String videoPath) {
         getNpcScriptInfo().setMessageType(NpcMessageType.PlayMovieClip);
-        getChr().write(UserLocal.videoByScript(videoPath, false));
+        chrOrStop().write(UserLocal.videoByScript(videoPath, false));
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
         if (isActive(lastActiveScriptType)) {
@@ -5957,12 +6366,12 @@ public class ScriptManagerImpl implements ScriptManager {
         if (response == null) {
             throw new NullPointerException(INTENDED_NPE_MSG);
         }
-        return (int) response;
+        return typedAnswer(response, Integer.class);
     }
 
     @Override
     public void playWebVideoByScript(String pageUrl) {
-        getChr().write(UserLocal.videoWebByScript(pageUrl, false));
+        chrOrStop().write(UserLocal.videoWebByScript(pageUrl, false));
     }
 
     /** A web video the script waits out: the client answers when it ends or is closed. */
@@ -5971,33 +6380,33 @@ public class ScriptManagerImpl implements ScriptManager {
             return 1;
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.PlayWebVideo);
-        getChr().write(UserLocal.videoWebByScript(pageUrl, false));
+        chrOrStop().write(UserLocal.videoWebByScript(pageUrl, false));
         return awaitDirectionAnswer();
     }
 
     public void setFuncKeyByScript(boolean add, int action, int key) {
-        getChr().write(UserLocal.setFuncKeyByScript(add, action, key));
+        chrOrStop().write(UserLocal.setFuncKeyByScript(add, action, key));
         getChr().getFuncKeyMap().get(0).putKeyBinding(key, add ? (byte) 1 : (byte) 0, action);
     }
 
     public void setActionBar(boolean show, ActionBarType type){
-        getChr().write(UserLocal.setActionBar(show, type));
+        chrOrStop().write(UserLocal.setActionBar(show, type));
     }
 
     public void setMapTaggedObjectSmoothVisible(String key, boolean visible, int manual, int delay) {
-        getChr().write(MapLoadable.setMapTaggedObjectSmoothVisible(new MapTaggedObject(key, visible, manual, delay)));
+        chrOrStop().write(MapLoadable.setMapTaggedObjectSmoothVisible(new MapTaggedObject(key, visible, manual, delay)));
     }
 
     public void setMapTaggedObjectVisible(String key, boolean visible, int manual, int delay) {
-        getChr().write(MapLoadable.setMapTaggedObjectVisible(new MapTaggedObject(key, visible, manual, delay)));
+        chrOrStop().write(MapLoadable.setMapTaggedObjectVisible(new MapTaggedObject(key, visible, manual, delay)));
     }
 
     public void addPopUpSay(int npcID, int duration, String message, String effect) {
-        getChr().write(UserLocal.addPopupSay(npcID, duration, message, effect));
+        chrOrStop().write(UserLocal.addPopupSay(npcID, duration, message, effect));
     }
 
     public void moveParticleEff(String type, int startX, int startY, int endX, int endY, int moveTime, int totalCount, int oneSprayMin, int oneSprayMax) {
-        getChr().write(UserLocal.moveParticleEff(type, new Position(startX, startY), new Position(endX, endY), moveTime, totalCount, oneSprayMin, oneSprayMax));
+        chrOrStop().write(UserLocal.moveParticleEff(type, new Position(startX, startY), new Position(endX, endY), moveTime, totalCount, oneSprayMin, oneSprayMax));
     }
 
     public void levelUntil(int toLevel) {
@@ -6011,9 +6420,115 @@ public class ScriptManagerImpl implements ScriptManager {
         }
     }
 
-    /** Hyper Blink: into World Inside the Hat, with its warp and clock. */
-    public void hyperBlinkEnter() {
-        HyperBlink.enter(getChr());
+    /** Hyper Blink: into World Inside the Hat, with its warp and clock; false when a run governs and refuses it. */
+    public boolean hyperBlinkEnter() {
+        return HyperBlink.enter(getChr());
+    }
+
+    /** Tera Blink as a run governs it for the character (visit length, who may enter, the run's lines); else v272's. */
+    public TeraBlinkRun.Rule teraBlinkRule() {
+        return TeraBlinkRun.rule(getChr());
+    }
+
+    /**
+     * @return whether the character may be offered to join its world's Item Burning Plus run now: the run is open for
+     * progression under the 8-stage rules, the character isn't in it yet and nothing bars it (level, quest, made during
+     * the event, its login's one character); joining checks everything again
+     */
+    public boolean canJoinItemBurning() {
+        return ItemBurningEquipment.context(getChr()).filter(EventContext::progressionOpen)
+                .filter(c -> c.profile().available(Track.ITEM_BURNING_PLUS))
+                .filter(c -> ItemBurningWindow.eightStages(c.profile()))
+                .filter(c -> getChr().getItemBurning().participation(c.run().id()).isEmpty())
+                .filter(c -> BurningEventEnrollment.blocker(getChr(), c) == null).isPresent();
+    }
+
+    /**
+     * Joins the world's Item Burning Plus run and hands out its box.
+     *
+     * @return "" when done, else what to tell the player
+     */
+    public String joinItemBurning() {
+        Optional<EventContext> ctx = ItemBurningEquipment.context(getChr());
+        if (ctx.isEmpty()) {
+            return ItemBurningEquipment.message(ActionResult.INELIGIBLE);
+        }
+        ActionResult result = ItemBurningEquipment.participate(getChr(), ctx.get());
+        if (result == ActionResult.APPLIED) {
+            return "";
+        }
+        String why = result == ActionResult.INELIGIBLE ? BurningEventEnrollment.blocker(getChr(), ctx.get()) : null;
+        return why != null ? why : ItemBurningEquipment.message(result);
+    }
+
+    /** @return whether the character has the Item Burning Plus window of a run it took part in */
+    public boolean hasItemBurningWindow() {
+        return ItemBurningWindow.canOpen(getChr());
+    }
+
+    /** Opens the Item Burning Plus window of the run the character took part in. */
+    public void openItemBurningWindow() {
+        ItemBurningWindow.open(getChr());
+    }
+
+    /** @return the Challenger weapons the Item Burning Box lets this character choose from (empty: no choice) */
+    public List<Integer> getItemBurningWeapons() {
+        return ItemBurningEquipment.context(getChr()).map(c -> ItemBurningEquipment.choices(getChr(), c))
+                .orElse(List.of());
+    }
+
+    /**
+     * Opens the Item Burning Box this item script runs for: the character's own box row, never one the client names.
+     *
+     * @param weapon the chosen Challenger weapon, 0 for none
+     * @return "" when opened, else what to tell the player
+     */
+    public String openItemBurningBox(int weapon) {
+        Optional<EventContext> ctx = ItemBurningEquipment.context(getChr());
+        if (ctx.isEmpty()) {
+            return ItemBurningEquipment.message(ActionResult.INELIGIBLE);
+        }
+        int boxId = getParentIDByScriptType(ScriptType.Item);
+        long sn = getChr().getItemBurning().participation(ctx.get().run().id())
+                .map(ItemBurningProgress.Participation::boxItemSn).orElse(0L);
+        Item box = getChr().getConsumeInventory().getItems().stream()
+                .filter(i -> i.getItemId() == boxId && i.getId() == sn).findFirst().orElse(null);
+        if (box == null) {
+            return ItemBurningEquipment.message(ActionResult.INELIGIBLE);
+        }
+        var result = ItemBurningEquipment.openBox(getChr(), ctx.get(), box.getId(), weapon == 0
+                ? RewardChoice.NONE : RewardChoice.of(weapon));
+        return result == ActionResult.APPLIED ? "" : ItemBurningEquipment.message(result);
+    }
+
+    /**
+     * Zero's Ignitia NPC: uses one of the character's Challenger Keys on its weapon slot. Only the NPC the profile
+     * names may do it (the NPC this script runs for).
+     *
+     * @return "" when done, else what to tell the player
+     */
+    public String applyZeroIgnitia() {
+        Optional<EventContext> ctx = ItemBurningEquipment.context(getChr());
+        if (ctx.isEmpty()) {
+            return ItemBurningEquipment.message(ActionResult.INELIGIBLE);
+        }
+        var result = IgnitiaEffects.applyZero(getChr(), ctx.get(), getParentIDByScriptType(ScriptType.Npc));
+        return result == ActionResult.APPLIED ? "" : ItemBurningEquipment.message(result);
+    }
+
+    /** @return what this NPC offers the character for Zero's Ignitia (NONE to everyone but an eligible Zero) */
+    public IgnitiaEffects.ZeroOffer zeroIgnitiaOffer() {
+        if (!JobConstants.isZero(getChr().getJob())) {
+            return IgnitiaEffects.ZeroOffer.NONE;
+        }
+        return ItemBurningEquipment.context(getChr())
+                .map(c -> IgnitiaEffects.zeroOffer(getChr(), c, getParentIDByScriptType(ScriptType.Npc)))
+                .orElse(IgnitiaEffects.ZeroOffer.NONE);
+    }
+
+    /** Writes the character's Ignitia record again from the server's key ledger (Zero's NPC restores it). */
+    public void restoreIgnitia() {
+        IgnitiaEffects.restore(getChr());
     }
 
     /** Hyper Blink: out of the hat to the map it was entered from. */
@@ -6109,14 +6624,15 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void balloonMsg(String message) {
-        getChr().write(UserLocal.balloonMsg(message, 100, 3, null));
+        chrOrStop().write(UserLocal.balloonMsg(message, 100, 3, null));
     }
 
+    /** Returns true when the item script still needs to consume the legacy Nodestone. */
     public boolean openNodestone(int id) {
-        if (net.swordie.ms.ServerSettings.getBoolean("test.v271Matrix", true) && net.swordie.ms.client.character.skills.vmatrix.V271Matrix.isGemstone(id)) {
-            net.swordie.ms.client.character.skills.vmatrix.V271Matrix.useGemstonesFromItem(getChr(), id, 1); // v271: Nodestones give V points
+        if (ServerSettings.getBoolean("test.v271Matrix", true) && V271Matrix.isGemstone(id)) {
+            V271Matrix.useGemstonesFromItem(getChr(), id, 1); // v271 consumes the item itself
             getChr().dispose();
-            return true;
+            return false;
         }
         if (!getChr().getQuestManager().hasQuestCompleted(QuestConstants.FIFTH_JOB_QUEST)) {
             getChr().chatMessage("You need to be 5th job to open this item.");
@@ -6133,8 +6649,8 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void openMultiNodestones(int id, int amount) {
-        if (net.swordie.ms.ServerSettings.getBoolean("test.v271Matrix", true) && net.swordie.ms.client.character.skills.vmatrix.V271Matrix.isGemstone(id)) {
-            net.swordie.ms.client.character.skills.vmatrix.V271Matrix.useGemstonesFromItem(getChr(), id, amount); // v271: Nodestones give V points
+        if (ServerSettings.getBoolean("test.v271Matrix", true) && V271Matrix.isGemstone(id)) {
+            V271Matrix.useGemstonesFromItem(getChr(), id, amount); // v271: Nodestones give V points
             getChr().dispose();
             return;
         }
@@ -6165,7 +6681,7 @@ public class ScriptManagerImpl implements ScriptManager {
             getChr().chatMessage("You have the maximum amount of Nodestones in your VMatrix.");
         }
 
-        getChr().write(WvsContext.matrixUpdate(getChr(), false, 0, 0));
+        chrOrStop().write(WvsContext.matrixUpdate(getChr(), false, 0, 0));
         consumeItem(id, consumeAmount);
     }
 
@@ -6284,6 +6800,40 @@ public class ScriptManagerImpl implements ScriptManager {
         getField().broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.tweezers(papulatusTweezers(1))));
     }
 
+    /**
+     * The Piece of Cracked Dimension filled the crack: the Otherworld Papulatus appears, and once the portal's hit
+     * animation has played the time attack music starts, the Time Sphere comes and the crack's notice shows (GMS v272).
+     */
+    public void startPapulatusTimeSphere(int sphereId, int x, int y) {
+        Field field = getField();
+        field.spawnMob(BossConstants.PAPULATUS_OTHERWORLD, BossConstants.PAPULATUS_OTHERWORLD_X,
+                BossConstants.PAPULATUS_OTHERWORLD_Y, false, 0);
+        addEvent(EventManager.addEvent(() -> {
+            if (field.getChars().isEmpty()) {
+                return;
+            }
+            field.broadcastPacket(FieldPacket.fieldEffect(FieldEffect.changeBGM("Bgm09/TimeAttack", 0, 0)));
+            field.spawnMob(sphereId, x, y, false, 0);
+            field.broadcastPacket(WvsContext.message(MessagePacket.systemMessage(
+                    "The Dimensional Crack was closed by the Dimensional Crack Fragment.")));
+        }, BossConstants.PAPULATUS_TIME_SPHERE_DELAY_MILLIS));
+    }
+
+    /** After Papulatus falls the monsters left in the map go, and the Otherworld Papulatus comes back (GMS v272). */
+    public void clearPapulatusMobs() {
+        Field field = getField();
+        for (Mob mob : new ArrayList<>(field.getMobs())) {
+            field.removeLife(mob.getObjectId());
+            field.broadcastPacket(MobPool.leaveFieldCleared(mob.getObjectId()));
+        }
+        addEvent(EventManager.addEvent(() -> {
+            if (!field.getChars().isEmpty()) {
+                field.spawnMob(BossConstants.PAPULATUS_OTHERWORLD, BossConstants.PAPULATUS_OTHERWORLD_X,
+                        BossConstants.PAPULATUS_OTHERWORLD_Y, false, 0);
+            }
+        }, BossConstants.PAPULATUS_OTHERWORLD_RETURN_MILLIS));
+    }
+
     /** GMS has 6 tweezers: state 1 while the fight runs, 0 once it is over. */
     private static List<PapulatusTweezerInfo> papulatusTweezers(int state) {
         var tweezers = new ArrayList<PapulatusTweezerInfo>();
@@ -6310,7 +6860,57 @@ public class ScriptManagerImpl implements ScriptManager {
         getField().broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(
                 PapulatusFieldObject.alarmClockTimer(true, false, BossConstants.PAPULATUS_ALARM_CLOCK_COOLTIME_MILLIS))
         );
-        addEvent(EventManager.addEvent(this::papulatusAlarmClockActivate, BossConstants.PAPULATUS_ALARM_CLOCK_COOLTIME_MILLIS));
+        addEvent(EventManager.addEvent(inPapulatusCycle(this::papulatusAlarmClockActivate),
+                BossConstants.PAPULATUS_ALARM_CLOCK_COOLTIME_MILLIS));
+    }
+
+    private int papulatusCycle() {
+        Object cycle = getField().getProperty(PapulatusSealTime.CYCLE_PROPERTY);
+        return cycle instanceof Integer i ? i : 0;
+    }
+
+    /** A Papulatus alarm or laser timer: it does nothing once the schedule it was set in has been paused. */
+    private Runnable inPapulatusCycle(Runnable timer) {
+        int cycle = papulatusCycle();
+        return () -> {
+            if (cycle == papulatusCycle()) {
+                timer.run();
+            }
+        };
+    }
+
+    /**
+     * The seal time starts: as GMS, the alarm and the lasers stop (FIELD_CONSUME_ITEM_COOLTIME 0, the alarm timer
+     * off, the alarm not ringing, no lasers) and their timers set so far do nothing.
+     */
+    public void pausePapulatusCycles(int clockTemplateId) {
+        var field = getField();
+        field.setProperty(PapulatusSealTime.CYCLE_PROPERTY, papulatusCycle() + 1);
+        var papulatus = getPapulatus();
+        if (papulatus != null) {
+            papulatus.addBlockedSkill(papulatus.getSkillByMobSkillInfo(MobSkillID.PapulatusSkill.getVal(), 6));
+        }
+        field.setConsumeItemCoolTime(0);
+        field.broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(
+                PapulatusFieldObject.alarmClockTimer(false, false, BossConstants.PAPULATUS_ALARM_CLOCK_COOLTIME_MILLIS)));
+        field.broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.alarmState(clockTemplateId, false)));
+        field.broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.lasers(new ArrayList<>())));
+    }
+
+    /** The seal time is over: the alarm timer starts again and the lasers come back at once (GMS v272). */
+    public void resumePapulatusCycles() {
+        startPapulatusAlarmClockTimer();
+        startPapulatusLaserTimer();
+    }
+
+    /** papulatusBlock, the Dimensional Portal: seals the piece of the clock the hands point at, during the seal time. */
+    public boolean sealPapulatusTime() {
+        return PapulatusSealTime.seal(getChr());
+    }
+
+    /** A Time Travel Item (2437659-64) picked up: Papulatus's clock moves on by these hours and minutes. */
+    public void movePapulatusClock(int hours, int minutes) {
+        PapulatusSealTime.moveHands(getChr(), hours, minutes);
     }
 
     public void papulatusAlarmClockActivate() {
@@ -6331,19 +6931,19 @@ public class ScriptManagerImpl implements ScriptManager {
         getField().broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.lasers(new ArrayList<>())));
 
         // clock keys
-        addEvent(EventManager.addFixedRateEvent(() -> createObstacleAtom(ObstacleAtomEnum.PapulatusPurpleKey, 1, 50, 9, 10, 25)
+        addEvent(EventManager.addFixedRateEvent(inPapulatusCycle(() -> createObstacleAtom(ObstacleAtomEnum.PapulatusPurpleKey, 1, 50, 9, 10, 25))
                 , 0, 5000, (BossConstants.PAPULATUS_ALARM_CLOCK_MILLIS / 5000) - 1));
-        addEvent(EventManager.addFixedRateEvent(() -> createObstacleAtom(ObstacleAtomEnum.PapulatusYellowKey, 1, 50, 12, 10, 50)
+        addEvent(EventManager.addFixedRateEvent(inPapulatusCycle(() -> createObstacleAtom(ObstacleAtomEnum.PapulatusYellowKey, 1, 50, 12, 10, 50))
                 , 0, 5000, (BossConstants.PAPULATUS_ALARM_CLOCK_MILLIS / 5000) - 1));
 
-        addEvent(EventManager.addEvent(() -> {
+        addEvent(EventManager.addEvent(inPapulatusCycle(() -> {
             var p = getPapulatus();
             if (p != null) {
                 getField().broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(
                         PapulatusFieldObject.alarmState(p.getTemplateId(), false)));
             }
             startPapulatusAlarmClockTimer();
-        }, BossConstants.PAPULATUS_ALARM_CLOCK_MILLIS));
+        }), BossConstants.PAPULATUS_ALARM_CLOCK_MILLIS));
     }
 
     /** The laser pairs GMS uses (index 2k and 2k+1): start angle and turn, as GMS Chaos. */
@@ -6355,14 +6955,14 @@ public class ScriptManagerImpl implements ScriptManager {
     };
 
     public void startPapulatusLaserCooltimeTimerInit() {
-        addEvent(EventManager.addEvent(this::startPapulatusLaserTimer, BossConstants.PAPULATUS_LASER_INIT_COOLTIME_MILLIS));
+        addEvent(EventManager.addEvent(inPapulatusCycle(this::startPapulatusLaserTimer), BossConstants.PAPULATUS_LASER_INIT_COOLTIME_MILLIS));
     }
 
     /** Lasers off as GMS: a 2 s fade, then an empty list; back on after a short break. */
     public void startPapulatusLaserCooltimeTimer() {
         getField().broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.laserEnd(2000)));
         getField().broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.lasers(new ArrayList<>())));
-        addEvent(EventManager.addEvent(this::startPapulatusLaserTimer, Util.getRandom(
+        addEvent(EventManager.addEvent(inPapulatusCycle(this::startPapulatusLaserTimer), Util.getRandom(
                 BossConstants.PAPULATUS_LASER_OFF_MIN_MILLIS, BossConstants.PAPULATUS_LASER_OFF_MAX_MILLIS)));
     }
 
@@ -6374,7 +6974,7 @@ public class ScriptManagerImpl implements ScriptManager {
         list.add(new PapulatusLaserInfo(pattern * 2 + 1, true, pair[1][0], pair[1][1]));
         getField().broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(PapulatusFieldObject.lasers(list)));
 
-        addEvent(EventManager.addEvent(this::startPapulatusLaserCooltimeTimer, Util.getRandom(
+        addEvent(EventManager.addEvent(inPapulatusCycle(this::startPapulatusLaserCooltimeTimer), Util.getRandom(
                 BossConstants.PAPULATUS_LASER_ON_MIN_MILLIS, BossConstants.PAPULATUS_LASER_ON_MAX_MILLIS)));
     }
 
@@ -6382,6 +6982,7 @@ public class ScriptManagerImpl implements ScriptManager {
     public void endPapulatusFight(int templateId) {
         stopEvents();
         var field = getField();
+        field.setProperty(PapulatusSealTime.CYCLE_PROPERTY, papulatusCycle() + 1); // timers set by the map's own manager too
         field.setConsumeItemCoolTime(0);
         field.broadcastPacket(PapulatusFieldPacket.papulatusFieldObjectChanged(
                 PapulatusFieldObject.alarmClockTimer(false, false, BossConstants.PAPULATUS_ALARM_CLOCK_COOLTIME_MILLIS)));
@@ -6427,7 +7028,7 @@ public class ScriptManagerImpl implements ScriptManager {
 
         var trait = SkillConstants.getIncStatByMakingSkill(skillId);
         getChr().addTraitExp(trait, GameConstants.getTraitExpByMakingSkillLevel(reqLevel));
-        getChr().write(FieldPacket.gatherResult(getChr(), success));
+        chrOrStop().write(FieldPacket.gatherResult(getChr(), success));
     }
 
 

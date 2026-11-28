@@ -6,9 +6,10 @@ public enum HexaOperation {
     EnhanceNode(1),
     ActivateStat(2),
     EnhanceStat(3),
-    /** Stat preset calls (which one is which not mapped); nothing is kept server side. */
-    StatPresetA(4),
-    StatPresetB(5),
+    /** coreId: the main slot (at the node's max level) is copied to the sub slot (272 0x1430aa160, "[Stat] SaveToSubSlot") */
+    SaveToSubSlot(4),
+    /** coreId, slot: the slot whose lines count (272 0x1430b9e60, "[Stat] SetUsingSlot") */
+    SetUsingSlot(5),
     ResetStat(6),
     ChangeStat(7),
     /** Nothing kept server side. */

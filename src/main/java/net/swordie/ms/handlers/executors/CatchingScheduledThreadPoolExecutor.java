@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit;
  * @author Sjonnie
  * Created on 7/27/2018.
  *
- * Class that wraps every callable/runnable inside a try/catch block to ensure that Exceptions are caught.
+ * Class that wraps every callable/runnable inside a try/catch block to ensure that Throwables are caught and logged.
  * http://code.nomad-labs.com/2011/12/09/mother-fk-the-scheduledexecutorservice/
  */
 public class CatchingScheduledThreadPoolExecutor extends ScheduledThreadPoolExecutor {
@@ -70,7 +70,7 @@ public class CatchingScheduledThreadPoolExecutor extends ScheduledThreadPoolExec
             try {
                 runnable.run();
                 failuresInARow = 0;
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 failuresInARow++;
                 if (failuresInARow == 1) {
                     log.warn(String.format("error in repeating task %s; it keeps running", runnable), e);
@@ -110,7 +110,7 @@ public class CatchingScheduledThreadPoolExecutor extends ScheduledThreadPoolExec
         public void run() {
             try {
                 runnable.run();
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 log.warn(String.format("error in executing: %s. It will no longer be run!", runnable));
                 log.error("CatchingScheduledThreadPoolExecutor.run", e);
 
@@ -133,7 +133,7 @@ public class CatchingScheduledThreadPoolExecutor extends ScheduledThreadPoolExec
         public V call() throws Exception {
             try {
                 return callable.call();
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 log.warn(String.format("error in executing: %s. It will no longer be run!", callable));
                 log.error("CatchingScheduledThreadPoolExecutor.call", e);
 

@@ -32,7 +32,7 @@ public class RemoteHitShootObjectV272Test {
                 UserRemote.hit(owner(), hit));
     }
 
-    /** GMS v272 2026-11-13 2046 Channel 1 (2).txt 20:50:26.548: a monster's touch for 0 goes out in full, not as a miss. */
+    /** GMS v272: a monster's touch for 0 goes out in full, not as a miss. */
     @Test
     public void zeroDamageHitMatchesGms() {
         HitInfo hit = new HitInfo();

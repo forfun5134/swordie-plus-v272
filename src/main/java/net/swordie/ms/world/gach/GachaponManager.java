@@ -1,5 +1,6 @@
 package net.swordie.ms.world.gach;
 
+import net.swordie.ms.client.character.BroadcastMsg;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.quest.Quest;
@@ -11,7 +12,10 @@ import net.swordie.ms.connection.packet.GachaponDlg;
 import net.swordie.ms.connection.packet.UserPacket;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.enums.QuestStatus;
+import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.loaders.ItemData;
+import net.swordie.ms.loaders.StringData;
+import net.swordie.ms.world.World;
 import net.swordie.ms.util.container.Tuple;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.world.gach.result.GachaponDlgType;
@@ -22,6 +26,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public class GachaponManager {
     /** The item gain effect after a spin names one item: GMS shows 1 even for a stack of 5 (2213045). */
@@ -105,7 +110,21 @@ public class GachaponManager {
         chr.write(GachaponDlg.gachResult(GachaponResult.SUCCESS, reward, count));
         chr.write(UserPacket.effect(Effect.gainQuestItem(rewardId, SPIN_EFFECT_QUANTITY)));
         chr.consumeItem(ticket, 1, false);
+        if (pick.isHotTime()) {
+            announce(chr, ticket, reward);
+        }
         addItem(dialog, reward, count);
+    }
+
+    /** The world message "<name> : got a(n) <item>" GMS shows for a prize of the featured row. */
+    private static void announce(Char chr, Item ticket, Item reward) {
+        World world = chr.getWorld();
+        if (world == null) {
+            return;
+        }
+        String source = Objects.toString(StringData.getItemStringById(ticket.getItemId()), "");
+        world.broadcastPacket(WvsContext.broadcastMsg(BroadcastMsg.gachaponWinner(chr.getName() + " : got a(n)",
+                chr.getChannel() - 1, 0, source, reward)));
     }
 
     /** GMS takes the last reward record off and sets it again, then counts the spin. */

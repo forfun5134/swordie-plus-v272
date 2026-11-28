@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.ProgressionLog;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.EquipAttribute;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.items.ItemRestrictions;
 import net.swordie.ms.client.trunk.Trunk;
 import net.swordie.ms.client.trunk.TrunkDlg;
 import net.swordie.ms.client.trunk.TrunkType;
@@ -51,6 +52,9 @@ public class NpcHandlerModule {
 
     private static TrunkType storeItem(Char chr, Trunk trunk, Item item, int quantity) {
         int itemId = item.getItemId();
+        if (ItemRestrictions.refuses(item, ItemRestrictions.Operation.STORE)) {
+            return TrunkType.TrunkRes_PutUnknown;
+        }
         if (ItemConstants.isEquip(itemId) && item.getQuantity() != 1) {
             // an equip is never a stack: storing part of one would copy it (stats, stars, potentials)
             return TrunkType.TrunkRes_PutUnknown;

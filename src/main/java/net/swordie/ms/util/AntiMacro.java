@@ -18,10 +18,12 @@ public class AntiMacro {
         AntiMacroReq_Pended(7),
         AntiMacroReq_Success(8),
 
+        // results as the v272 client reads them (0x142ed55a0): 9 "confirms that you have been botting",
+        // 10 "successfully passed", 11 "%s has failed" (to the user of the item), 12 "%s passed" (same)
         AntiMacroRes(8),
         AntiMacroRes_Fail(9),
-        AntiMacroRes_TargetFail(10),
-        AntiMacroRes_Success(11),
+        AntiMacroRes_Success(10),
+        AntiMacroRes_TargetFail(11),
         AntiMacroRes_TargetSuccess(12),
         AntiMacroRes_Reward(13),
         AntiMacroRes_TargetSuccess2(14),

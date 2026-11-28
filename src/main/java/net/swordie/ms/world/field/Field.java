@@ -1,14 +1,18 @@
 package net.swordie.ms.world.field;
 
+import net.swordie.ms.client.character.challenger.NewRecruitMissions;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.Server;
+import net.swordie.ms.ServerSettings;
 import net.swordie.ms.client.character.CharacterBossClears;
 import net.swordie.ms.client.character.RewardPointWallet;
+import net.swordie.ms.client.character.SolHecateSkins;
 import net.swordie.ms.client.character.union.AccountArtifactService;
 import net.swordie.ms.constants.GameConstants;
 import io.netty.util.internal.ConcurrentSet;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.events.ItemBurningMissions;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.items.PowerCrystal;
 import net.swordie.ms.client.character.runestones.RuneStone;
@@ -72,6 +76,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -109,6 +115,7 @@ public class Field {
     private Map<String, Object> properties;
     private long lastFieldBossSpawnTime;
     private FieldEvent fieldEvent;
+    private ScheduledFuture<?> blowWeatherClear;
     private Instance instance;
     private FieldOwnershipManager fieldOwnershipManager;
     private volatile boolean bossSpawned; // a boss monster has appeared here (boss encounters reset cooldowns on leaving)
@@ -216,10 +223,35 @@ public class Field {
         removeLifeType(life);
         getLifes().remove(life.getObjectId());
         getLifeToControllers().remove(life);
+        if (life instanceof Mob) {
+            noteMobLeft(id, System.currentTimeMillis());
+        }
 
         var future = getLifeSchedules().remove(life);
         EventManager.stopTimer(future);
         getLifeSchedules().remove(life);
+    }
+
+    /** How long a monster that left is remembered: its death animation, while the client may still move it. */
+    static final long MOB_LEFT_MEMORY_MS = 5000;
+    /** The remembered monsters are pruned of expired ones past this many. */
+    private static final int MOBS_LEFT_PRUNE_SIZE = 256;
+    private final Map<Integer, Long> mobsLeft = new ConcurrentHashMap<>();
+
+    private void noteMobLeft(int objectId, long nowMs) {
+        if (mobsLeft.size() > MOBS_LEFT_PRUNE_SIZE) {
+            mobsLeft.values().removeIf(at -> nowMs - at > MOB_LEFT_MEMORY_MS);
+        }
+        mobsLeft.put(objectId, nowMs);
+    }
+
+    /**
+     * True for a monster that left this field a moment ago. The client keeps moving a monster while its death plays;
+     * answering those moves with another leave sent three MOB_LEAVE_FIELD per kill.
+     */
+    public boolean mobLeftRecently(int objectId, long nowMs) {
+        Long at = mobsLeft.get(objectId);
+        return at != null && nowMs - at <= MOB_LEFT_MEMORY_MS;
     }
 
     private void removeLifeType(Life life) {
@@ -343,9 +375,11 @@ public class Field {
         if (life instanceof Mob mob && mob.getEnterTag().isEmpty()) {
             mob.setEnterTag(MobEnterTags.forField(getId()));
         }
+        boolean shownToChar = false;
         synchronized (this) {
             addLife(life);
             if (getChars().size() > 0) {
+                shownToChar = onlyChar != null;
                 Mob entering = life instanceof Mob && onlyChar == null ? (Mob) life : null;
                 if (entering != null && spawnedTemplates.add(entering.getTemplateId()) && entering.getAppearType() == -2) {
                     BossAppear.Appear appear = BossAppear.get(entering.getTemplateId());
@@ -354,7 +388,9 @@ public class Field {
                         entering.setOption(appear.option());
                     }
                 }
-                determineNewLifeControllerIfAbsent(life);
+                // a monster's spawn packet to everyone carries the grant: told first as well, the controller got the
+                // grant twice, the first time for a monster its client didn't have yet
+                determineNewLifeControllerIfAbsent(life, entering == null);
                 life.broadcastSpawnPacket(onlyChar, enterType);
                 if (entering != null && entering.getAppearType() != -2) {
                     entering.setAppearType((byte) -2); // the entrance plays once; later views see a plain mob
@@ -365,6 +401,9 @@ public class Field {
                     }
                 });
             }
+        }
+        if (shownToChar && life instanceof AffectedArea) {
+            checkCharInAffectedAreas(onlyChar);
         }
 
         if (life instanceof Mob) {
@@ -385,13 +424,18 @@ public class Field {
     }
 
     private void determineNewLifeControllerIfAbsent(Life life) {
+        determineNewLifeControllerIfAbsent(life, true);
+    }
+
+    /** @param notify false when the spawn packet that follows goes to every character and carries the controller */
+    private void determineNewLifeControllerIfAbsent(Life life, boolean notify) {
         Char controller = null;
         if (getLifeToControllers().containsKey(life)) {
             controller = getLifeToControllers().get(life);
         }
         if (controller == null) {
             // an NPC's spawn packet that follows carries the controller
-            setRandomController(life, !(life instanceof Npc));
+            setRandomController(life, notify && !(life instanceof Npc));
         }
     }
 
@@ -476,6 +520,10 @@ public class Field {
             execUserEnterScript(chr);
         }
         broadcastPacket(UserPool.userEnterField(chr), chr);
+        OutPacket hecateSkin = SolHecateSkins.remoteSkinPacket(chr);
+        if (hecateSkin != null) {
+            broadcastPacket(hecateSkin, chr); // before the summons that come along, so their spirit is drawn in it
+        }
     }
 
     private void initTimers() {
@@ -576,6 +624,7 @@ public class Field {
 
         // Life
         ChangeableMobStats.onEnter(this, chr);
+        boolean areaShown = false;
         synchronized (this) {
             Set<Life> alreadySent = lifesSentBeforeLoad.remove(chr);
             for (Life life : new HashSet<>(getLifes().values())) {
@@ -587,7 +636,11 @@ public class Field {
                 }
                 determineNewLifeControllerIfAbsent(life);
                 life.broadcastSpawnPacket(chr, EnterType.NoAnimation);
+                areaShown |= life instanceof AffectedArea;
             }
+        }
+        if (areaShown) {
+            checkCharInAffectedAreas(chr);
         }
 
         for (SkillAreaActor area : skillAreaActors) {
@@ -695,6 +748,16 @@ public class Field {
         getCharsReadOnly().forEach(c -> c.write(outPacket));
     }
 
+    /** A boss line as GMS sends it to the map: a clear, the BLOW_WEATHER line, and a clear when its seconds are up. */
+    public synchronized void broadcastBlowWeather(int itemID, String message, int durationSec, boolean flag) {
+        if (blowWeatherClear != null) {
+            blowWeatherClear.cancel(false);
+        }
+        broadcastPacket(FieldPacket.removeBlowWeather());
+        broadcastPacket(FieldPacket.blowWeather(itemID, message, durationSec, flag));
+        blowWeatherClear = EventManager.addEvent(() -> broadcastPacket(FieldPacket.removeBlowWeather()), durationSec * 1000L);
+    }
+
     public void broadcastPacket(OutPacket outPacket, Char exceptChr) {
         var outheader = OutHeader.getOutHeaderByOp(outPacket.getHeader());
         if (CustomConstants.isHiddenBlockedOutPacket(outheader)
@@ -738,6 +801,7 @@ public class Field {
     public void spawnAffectedArea(AffectedArea aa, int lifeMs) {
         addLife(aa);
         if (lifeMs > 0) {
+            aa.setExpireAtMs(System.currentTimeMillis() + lifeMs);
             ScheduledFuture sf = EventManager.addEvent(() -> removeLife(aa.getObjectId(), true), lifeMs);
             addLifeSchedule(aa, sf);
         }
@@ -1008,29 +1072,47 @@ public class Field {
      *
      * @return whether a mist was removed
      */
-    public synchronized boolean removeAffectedAreaByMistEruption(Char owner, int id, java.util.Set<Integer> mistSkills,
-                                                                 boolean fromSchedule) {
-        Life life = getLifeByObjectID(id);
-        if (!(life instanceof AffectedArea aa) || owner == null || aa.getCharID() != owner.getId()
-                || !mistSkills.contains(aa.getSkillID())) {
-            return false;
+    public boolean removeAffectedAreaByMistEruption(Char owner, int id, Set<Integer> mistSkills, boolean fromSchedule) {
+        Life life;
+        synchronized (this) {
+            life = getLifeByObjectID(id);
+            if (!(life instanceof AffectedArea aa) || owner == null || aa.getCharID() != owner.getId()
+                    || !mistSkills.contains(aa.getSkillID())) {
+                return false;
+            }
+            aa.byMistEruption = true;
+            removeLife(id);
+            removeSchedule(life, fromSchedule);
         }
-        aa.byMistEruption = true;
-
-        removeLife(id);
-        removeSchedule(life, fromSchedule);
         life.broadcastLeavePacket();
         return true;
     }
 
-    public synchronized void removeLife(int id, boolean fromSchedule) {
-        Life life = getLifeByObjectID(id);
-        if (life == null || life instanceof MobGen) {
+    /** The leave runs after the field's lock is let go: it reaches into characters' buffs, whose lock is taken first. */
+    public void removeLife(int id, boolean fromSchedule) {
+        Life life;
+        synchronized (this) {
+            life = getLifeByObjectID(id);
+            if (life == null || life instanceof MobGen) {
+                return;
+            }
+            removeLife(id);
+            removeSchedule(life, fromSchedule);
+        }
+        life.broadcastLeavePacket();
+    }
+
+    /**
+     * Takes a mob out of the map at once: leave type 3, which the client fades out in 30 ms (272.3 0x143fabfc8)
+     * instead of over the mob's death animation. No death events.
+     */
+    public synchronized void removeMobAtOnce(Mob mob) {
+        if (mob == null || getLifeByObjectID(mob.getObjectId()) != mob) {
             return;
         }
-        removeLife(id);
-        removeSchedule(life, fromSchedule);
-        life.broadcastLeavePacket();
+        removeLife(mob.getObjectId());
+        removeSchedule(mob, true);
+        broadcastPacket(MobPool.leaveField(mob.getObjectId(), DeathType.INSTA_DEATH));
     }
 
     public synchronized void removeDrop(int dropID, int pickupUserID, boolean fromSchedule, int petID) {
@@ -1049,7 +1131,11 @@ public class Field {
                 broadcastPacket(DropPool.dropLeaveField(DropLeaveType.Fade, pickupUserID, life.getObjectId(),
                         (short) 0, 0, 0));
             }
-            removeLife(dropID, fromSchedule);
+            // not removeLife(id, fromSchedule): that broadcasts the drop's Fade leave as well, so every pickup and
+            // every expired drop reached the clients twice
+            removeLife(dropID);
+            removeSchedule(life, fromSchedule);
+            ((Drop) life).cancelOwnerResetTimer();
         }
     }
 
@@ -1617,7 +1703,7 @@ public class Field {
 
     /**
      * As spawnMob; walkedByServer: the server walks it with move orders and no client gets its control. GMS enters
-     * such a mob in its walking action, facing right (End Bosses 18:48:10.617, Quanah World Bosses 22:33:00.074).
+     * such a mob in its walking action, facing right.
      */
     public Mob spawnMob(int id, int x, int y, boolean respawnable, long hp, int appearType, int option,
                         boolean walkedByServer) {
@@ -1893,7 +1979,8 @@ public class Field {
         return pos;
     }
 
-    private ScriptManagerImpl getScriptManager() {
+    /** The map's own script manager (its field scripts and their timers). */
+    public ScriptManagerImpl getScriptManager() {
         if (scriptManager == null) {
             setScriptManager(new ScriptManagerImpl(this));
         }
@@ -1914,6 +2001,8 @@ public class Field {
         if (init || getChars().size() > 0) {
             // Buffed channels are a setting with a schedule (weekends), see BuffedChannels
             boolean buffed = isChannelField() && BuffedChannels.isBuffed(getChannelWorld(), getChannel());
+            boolean spread = !init && isChannelField() && SPAWN_BATCH > 0;
+            List<MobGen> wave = new ArrayList<>();
             int currentMobs = getMobs().size();
             List<MobGen> shuffledMobs = new ArrayList<>(getMobGens());
             // shuffle so the mobs spawn on random positions, instead of a fixed order
@@ -1923,14 +2012,19 @@ public class Field {
                     continue;
                 }
                 if (mg.canSpawnOnField(this)) {
-                    mg.spawnMob(buffed);
+                    if (spread) {
+                        mg.setSpawnPending(true);
+                        wave.add(mg);
+                    } else {
+                        mg.spawnMob(buffed);
+                    }
                     currentMobs++;
-                    if ((getInfo().getFieldLimit() & FieldOption.NoMobCapacityLimit.getVal()) == 0
-                            && currentMobs >= getMobCapacity()) {
+                    if (atMobCapacity(getInfo().getFieldLimit(), currentMobs, getMobCapacity())) {
                         break;
                     }
                 }
             }
+            spawnSpread(wave, buffed);
         }
 
         if (hasFieldBoss() &&
@@ -1945,6 +2039,71 @@ public class Field {
                 spawnMob(bossId, xPos, yPos, false, hp);
                 setLastFieldBossSpawnTime(Util.getCurrentTimeLong());
             }
+        }
+    }
+
+    /**
+     * Respawns on channel maps go out SPAWN_BATCH at a time, SPAWN_GAP_MS apart (server.properties mob.spawnBatch,
+     * mob.spawnGapMs; batch 0 = all at once). A whole wave in one tick made the client stall: each new monster is
+     * an enter, a controller grant with its full data and a target packet, and the client handles them on its
+     * drawing thread. The monster count and the 5 s refill are unchanged; a wave of 35 now takes about a second.
+     */
+    static final int SPAWN_BATCH = ServerSettings.getInt("mob.spawnBatch", 0);
+    static final int SPAWN_GAP_MS = ServerSettings.getInt("mob.spawnGapMs", 150);
+
+    /** @return the wave in groups of batch (one group when batch is below 1) */
+    static <T> List<List<T>> spawnGroups(List<T> wave, int batch) {
+        List<List<T>> groups = new ArrayList<>();
+        int size = batch < 1 ? Math.max(1, wave.size()) : batch;
+        for (int i = 0; i < wave.size(); i += size) {
+            groups.add(new ArrayList<>(wave.subList(i, Math.min(wave.size(), i + size))));
+        }
+        return groups;
+    }
+
+    /** @return whether a map with this field limit and mob count is full (never, with NoMobCapacityLimit) */
+    static boolean atMobCapacity(long fieldLimit, int mobs, int capacity) {
+        return (fieldLimit & FieldOption.NoMobCapacityLimit.getVal()) == 0 && mobs >= capacity;
+    }
+
+    /** The first group now, the rest later while players are still here and the map has room. */
+    private void spawnSpread(List<MobGen> wave, boolean buffed) {
+        List<List<MobGen>> groups = spawnGroups(wave, SPAWN_BATCH);
+        for (int i = 0; i < groups.size(); i++) {
+            List<MobGen> group = groups.get(i);
+            // a later group runs on a timer: it stops when the spawn points were turned off in between too
+            Runnable spawn = () -> spawnGroup(group,
+                    () -> stopsWave(respawnOff, getChars().isEmpty(),
+                            atMobCapacity(getInfo().getFieldLimit(), getMobs().size(), getMobCapacity())),
+                    mg -> mg.spawnMob(buffed));
+            if (i == 0) {
+                spawn.run();
+            } else {
+                EventManager.addEvent(spawn, (long) i * SPAWN_GAP_MS);
+            }
+        }
+    }
+
+    /**
+     * Spawns one queued group until stop says so. Every spawn point of the group stops being pending, spawned or
+     * not, so the next respawn tick can pick the ones left over.
+     */
+    /** Whether a queued wave group stops: the map's spawn points are off, nobody is in it, or it is full. */
+    static boolean stopsWave(boolean respawnOff, boolean noChars, boolean full) {
+        return respawnOff || noChars || full;
+    }
+
+    static void spawnGroup(List<MobGen> group, BooleanSupplier stop, Consumer<MobGen> spawn) {
+        try {
+            for (MobGen mg : group) {
+                if (stop.getAsBoolean()) {
+                    return;
+                }
+                mg.setSpawnPending(false);
+                spawn.accept(mg);
+            }
+        } finally {
+            group.forEach(mg -> mg.setSpawnPending(false));
         }
     }
 
@@ -2065,6 +2224,11 @@ public class Field {
 
     public void setNoRespawn(int templateId) {
         noRespawnMobs.add(templateId);
+    }
+
+    /** Lets this monster template respawn again. */
+    public void allowRespawn(int templateId) {
+        noRespawnMobs.remove(templateId);
     }
 
     /** Lets every monster template respawn again (undoes {@link #setNoRespawn}). */
@@ -2214,12 +2378,15 @@ public class Field {
         }
 
         Events.onMobDeath(this, mob);
-        net.swordie.ms.client.character.challenger.NewRecruitMissions.onBossDeath(this, mob);
+        NewRecruitMissions.onBossDeath(this, mob);
 
         if (!heroicBoss) applyBossCooldown(mob);
     }
 
-    /** Only Mob.die(true) calls this, before rewards, removal or completion callbacks. Expiry is not a clear. */
+    /**
+     * Only Mob.die(true) calls this, before rewards, removal or completion callbacks. Expiry is not a clear. Item
+     * Burning Plus's boss evidence is taken here in every world, after a Heroic clear was recorded.
+     */
     public void recordHeroicBossClear(Mob mob) {
         var world = heroicBossWorld(mob);
         if (world != null) {
@@ -2230,6 +2397,12 @@ public class Field {
                     net.swordie.ms.world.field.instance.instancehelper.events.UrsusInstanceHelper ursus) {
                 ursus.recordHeroicClearBeforeDeath(mob);
             }
+        }
+        try {
+            ItemBurningMissions.onMobKilled(this, mob);
+        } catch (RuntimeException e) {
+            // event evidence never holds up the kill: its own record retries and logs it
+            log.error("Could not record the Item Burning Plus clear of " + mob.getTemplateId(), e);
         }
     }
 

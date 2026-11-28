@@ -56,6 +56,13 @@ public final class ReactorItemEvents {
 
     /** Reactors another handler already takes items for (SeasonalEvents: the Haunted Mansion's Candle Chests). */
     private static final Set<Integer> HANDLED_ELSEWHERE = Set.of(2292008);
+    /** How long an item lies on the reactor before it is taken. */
+    private static final int TAKE_DELAY_MS = 1200;
+    /**
+     * Reactors GMS takes the item from later: the Papulatus portal (2201004) after 3.0-3.9 s (GMS v272, two Normal
+     * runs and a Chaos run, from the drop appearing to it leaving).
+     */
+    private static final Map<Integer, Integer> SLOW_TAKE_DELAY_MS = Map.of(2201004, 3500);
     /** Reactor.wz state event types: an item dropped on the reactor, and the state's timeout return. */
     private static final int ITEM_EVENT = 100;
     private static final int TIMEOUT_EVENT = 101;
@@ -245,8 +252,12 @@ public final class ReactorItemEvents {
             } catch (Exception ex) {
                 log.error("[ReactorItemEvents] item " + e.item() + " on reactor " + r.getTemplateId(), ex);
             }
-        }, 1200);
+        }, takeDelayMs(r.getTemplateId()));
         return true;
+    }
+
+    static int takeDelayMs(int templateId) {
+        return SLOW_TAKE_DELAY_MS.getOrDefault(templateId, TAKE_DELAY_MS);
     }
 
     private record Match(Reactor reactor, Ev event) {}

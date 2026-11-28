@@ -37,6 +37,7 @@ public class CharacterPotentialMan {
     public static final int PRESET_QR = 89999994; // server-only record: active Inner Ability preset
 
     private static final byte FIRST_LINE_KEY = 1;
+    private static final int STARTING_ABILITY = 70000015; // All Stats Increase
     // Each rank a line comes in covers this many of its levels, the Legendary ones ending at its Skill.wz maxLevel:
     // a maxLevel 40 line comes in every rank, a maxLevel 10 line (Attack Speed) only in Legendary.
     private static final int LEVELS_PER_RANK = 10;
@@ -172,6 +173,29 @@ public class CharacterPotentialMan {
         net.swordie.ms.client.character.challenger.ChallengerMissions.checkSeasonal(chr);
     }
 
+    /**
+     * The first Inner Ability GMS gives (quest 12396, the same lines for every character on GMS v272):
+     * All Stats +15 at Epic on line 1 and All Stats +5 at Rare on lines 2 and 3. Adds the missing lines one by one,
+     * so the client gets one preset reset per line as in GMS.
+     * @return true when a line was added
+     */
+    public boolean addStartingLines() {
+        boolean added = false;
+        for (byte key = 1; key <= 3; key++) {
+            if (getPotentialByKey(key) == null) {
+                addPotential(startingLine(getActivePreset(), key));
+                added = true;
+            }
+        }
+        return added;
+    }
+
+    public static CharacterPotential startingLine(int preset, byte key) {
+        return key == FIRST_LINE_KEY
+                ? new CharacterPotential(preset, key, STARTING_ABILITY, 15, (byte) CharPotGrade.Epic.ordinal())
+                : new CharacterPotential(preset, key, STARTING_ABILITY, 5, (byte) CharPotGrade.Rare.ordinal());
+    }
+
     public void removePotential(byte key) {
         removePotential(getActivePreset(), key);
     }
@@ -253,24 +277,34 @@ public class CharacterPotentialMan {
 
     /** A level in the rank's range; a line saved under its first rank rolls in its first rank. */
     static int rollLevel(int maxLevel, int grade) {
-        int top = Math.max(LEVELS_PER_RANK, rankTopLevel(maxLevel, grade));
-        return top - Util.getRandom(ROLL_SPAN);
+        return topLevel(maxLevel, grade) - Util.getRandom(ROLL_SPAN);
     }
 
-    /** The grade a reroll lands on: one up at the rank-up chance, never past Legendary. */
-    private byte rollGrade(byte grade, FeatureValues settings) {
+    /** The highest level a line rolls in this rank; a line saved under its first rank counts as its first rank. */
+    static int topLevel(int maxLevel, int grade) {
+        return Math.max(LEVELS_PER_RANK, rankTopLevel(maxLevel, grade));
+    }
+
+    /** @return the chance (%) a reset raises this rank: the Honor EXP one, or the Miracle Circulator's */
+    static int rankUpChance(byte grade, boolean miracle) {
         var grades = CharPotGrade.values();
         var gradeVal = grades[Math.max(0, Math.min(grade, grades.length - 1))];
-        if (grade < CharPotGrade.Legendary.ordinal() && Util.succeedProp(GameConstants.boosted(
-                GameConstants.getCharPotRankUpChance(gradeVal), settings))) {
+        return miracle ? GameConstants.getCharPotMiracleRankUpChance(gradeVal)
+                : GameConstants.getCharPotRankUpChance(gradeVal);
+    }
+
+    /** The grade a reroll lands on: one up at the rank-up chance, never past Legendary and never down. */
+    private byte rollGrade(byte grade, boolean miracle, FeatureValues settings) {
+        if (grade < CharPotGrade.Legendary.ordinal()
+                && Util.succeedProp(GameConstants.boosted(rankUpChance(grade, miracle), settings))) {
             grade++;
         }
         return grade;
     }
 
-    /** New lines for every unlocked line of a preset at a rolled grade; nothing is applied. */
+    /** New lines for every unlocked line of a preset at a rolled grade (Honor EXP odds); nothing is applied. */
     private List<CharacterPotential> rollLines(int preset, Set<Integer> lockedLines, FeatureValues settings) {
-        return rollLines(preset, lockedLines, rollGrade(getGrade(preset), settings));
+        return rollLines(preset, lockedLines, rollGrade(getGrade(preset), false, settings));
     }
 
     /** Line 1 gets the Ability rank, the other new lines a lower one; locked lines stay as they are. */
@@ -316,6 +350,10 @@ public class CharacterPotentialMan {
 
     /** Writes rolled lines into their preset and sends it. */
     private void applyLines(int preset, List<CharacterPotential> lines) {
+        applyLines(preset, lines, true);
+    }
+
+    private void applyLines(int preset, List<CharacterPotential> lines, boolean exclRequest) {
         for (CharacterPotential line : lines) {
             CharacterPotential cp = getPotentialByKey(preset, line.getKey());
             if (cp == null) {
@@ -326,7 +364,7 @@ public class CharacterPotentialMan {
                 cp.setGrade(line.getGrade());
             }
         }
-        chr.write(WvsContext.characterPotentialSet(chr, preset));
+        chr.write(WvsContext.characterPotentialSet(chr, preset, exclRequest));
         net.swordie.ms.client.character.challenger.ChallengerMissions.checkSeasonal(chr);
     }
 
@@ -342,12 +380,24 @@ public class CharacterPotentialMan {
             pendingLines = rollLines(preset, Set.of(), (byte) target.ordinal());
         } else if (ItemConstants.isValueCirculator(itemId)) {
             pendingLines = rerollValues(preset);
+        } else if (ItemConstants.isTopValueCirculator(itemId)) {
+            pendingLines = atTopLevels(rollLines(preset, Set.of(), rollGrade(getGrade(preset), true, settings)));
         } else {
             pendingLines = rollLines(preset, Set.of(), settings);
         }
         pendingPreset = preset;
         pendingItemId = itemId;
         return pendingLines;
+    }
+
+    /** The lines with the top value of their rank (Miracle Circulator). */
+    static List<CharacterPotential> atTopLevels(List<CharacterPotential> lines) {
+        List<CharacterPotential> res = new ArrayList<>();
+        for (CharacterPotential cp : lines) {
+            res.add(new CharacterPotential(cp.getPreset(), cp.getKey(), cp.getSkillID(),
+                    (byte) topLevel(maxLevelOf(cp.getSkillID()), cp.getGrade()), cp.getGrade()));
+        }
+        return res;
     }
 
     /** The same abilities at the same ranks with new values (Chaos and Black Circulators). */
@@ -374,11 +424,14 @@ public class CharacterPotentialMan {
         pendingLines = null;
         pendingPreset = -1;
         pendingItemId = 0;
+        // GMS answers the keep/discard pick with the lines (exclRequest 0), then the "Ability reconfigured." notice.
+        // (The client itself ignores Reset while the character is being hit, so test it away from mobs.)
         if (keepNew) {
-            applyLines(p, lines);
+            applyLines(p, lines, false);
         } else {
-            chr.write(WvsContext.characterPotentialSet(chr, p));
+            chr.write(WvsContext.characterPotentialSet(chr, p, false));
         }
+        chr.write(UserLocal.noticeMsg(RESET_NOTICE, true, true));
         return true;
     }
 

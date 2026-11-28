@@ -12,7 +12,7 @@ public class ZeroInfo {
     private int subSkin;
     private int subHair;
     private int subFace;
-    private int dbcharZeroLinkCashPart;
+    private long dbcharZeroLinkCashPart;
     private int mixBaseHairColor;
     private int mixAddHairColor;
     private int mixHairBaseProb;
@@ -108,11 +108,11 @@ public class ZeroInfo {
         this.subFace = subFace;
     }
 
-    public int getDbcharZeroLinkCashPart() {
+    public long getDbcharZeroLinkCashPart() {
         return dbcharZeroLinkCashPart;
     }
 
-    public void setDbcharZeroLinkCashPart(int dbcharZeroLinkCashPart) {
+    public void setDbcharZeroLinkCashPart(long dbcharZeroLinkCashPart) {
         this.dbcharZeroLinkCashPart = dbcharZeroLinkCashPart;
     }
 
@@ -185,7 +185,7 @@ public class ZeroInfo {
             outPacket.encodeInt(getSubMMP());
         }
         if ((mask & ZeroInfoFlag.ZeroLinkCashPart.getVal()) != 0) {
-            outPacket.encodeLong(getDbcharZeroLinkCashPart()); // v265: 8 bytes
+            outPacket.encodeLong(getDbcharZeroLinkCashPart());
         }
         // v265 has no mix-hair bit (0x200): a blend is part of the sub hair id
 

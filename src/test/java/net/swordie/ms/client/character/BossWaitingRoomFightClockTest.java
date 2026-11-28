@@ -26,9 +26,8 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * A party going from a boss waiting room into the fight gets one fight CLOCK, after SET_FIELD, and nothing on the
- * waiting room before it. GMS v272, 19 moves in 13 rooms: 272 End Bosses 18:36:10.455 (410031500 -> 410020000,
- * 02 B0040000), 4.txt 17:35:44.805 (Von Bon Chaos 105201000 -> 105200510, 02 58020000), Quanah World Bosses
- * 22:24:57.731 (Damien 350160500 -> 350160260, type 17 over 1200 s).
+ * waiting room before it. GMS v272, 19 moves in 13 rooms: (410031500 -> 410020000,
+ * 02 B0040000), (Von Bon Chaos 105201000 -> 105200510, 02 58020000), (Damien 350160500 -> 350160260, type 17 over 1200 s).
  */
 public class BossWaitingRoomFightClockTest {
 

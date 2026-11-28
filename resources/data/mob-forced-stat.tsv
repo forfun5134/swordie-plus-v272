@@ -1,4 +1,4 @@
-# Whether GMS v271 sends the forced stat block (maxHP, damage, level...) in the entry packet of a monster template, by the majority of the logged entries.
+# Whether GMS v271 sends the forced stat block (maxHP, damage, level...) in the entry packet of a monster template, as GMS sends it for most entries.
 template	forced
 100000	1
 100001	1

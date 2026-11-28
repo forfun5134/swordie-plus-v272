@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Shapeshift steps through three looks in QuestEx 7786, as GMS did for three casts in a row: fl=1;sw=1, fl=2;sw=0,
+ * Shapeshift steps through three looks in QuestEx 7786, as GMS does for three casts in a row: fl=1;sw=1, fl=2;sw=0,
  * fl=0;sw=1, each with the fl record, the sw record and HO_YOUNG_SHAPESHIFT_RESULT carrying sw.
  */
 public class RenShapeshiftTest {

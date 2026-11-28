@@ -1,0 +1,22 @@
+# Traces of Darkness per boss clear (GenesisLiberation): the 35650 record's point gauge for the Genesis Weapon quests.
+# traces = what a clear gives before the split among everyone who entered; mobs = the monster whose death gives them (one per
+# clear, so a fight never gives twice); source gms = the amount GMS v271/v272 gave, inferred = from maplestorywiki.net only. gmsMob = the clear room monster GMS gives them on, whose name the line shows (empty = mobs).
+boss	difficulty	traces	mobs	gmsMob	source	note
+Lotus	Normal	10	8881103		gms	Lose Control Heaven Core, the clear room's core
+Lotus	Hard	50	8881153		inferred	maplestorywiki.net
+Lotus	Extreme	50	8881203		inferred	maplestorywiki.net
+Damien	Normal	10	8950111		gms	Restrained Sword of Destruction
+Damien	Hard	50	8950112		inferred	maplestorywiki.net
+Lucid	Easy	15	8880156		gms	Final Music Box
+Lucid	Normal	20	8880167		inferred	maplestorywiki.net
+Lucid	Hard	65	8880177		inferred	maplestorywiki.net
+Will	Easy	15	8950113		gms	Lost Light Mirror
+Will	Normal	25	8950114		inferred	maplestorywiki.net
+Will	Hard	75	8950115		inferred	maplestorywiki.net
+Gloom	Normal	20	8644650	8950116	gms	our fight ends on Gloom
+Gloom	Chaos	65	8644655	8950117	inferred	maplestorywiki.net; which clear room monster goes with which difficulty is inferred from the id order
+Darknell	Normal	25	8645009	8950118	inferred	maplestorywiki.net; which clear room monster goes with which difficulty is inferred from the id order
+Darknell	Hard	75	8645066	8950119	inferred	maplestorywiki.net; which clear room monster goes with which difficulty is inferred from the id order
+Verus Hilla	Normal	45	8880450	8950120	inferred	maplestorywiki.net; which clear room monster goes with which difficulty is inferred from the id order
+Verus Hilla	Hard	90	8880410	8950121	inferred	maplestorywiki.net; which clear room monster goes with which difficulty is inferred from the id order
+Black Mage	Hard / Extreme	600	8880518		inferred	maplestorywiki.net: every difficulty; Genesis Crux

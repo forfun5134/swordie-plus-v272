@@ -15,6 +15,7 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.library.freeze.FreezingArchRule;
 import net.swordie.ms.handlers.Handler;
+import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -39,6 +40,11 @@ public class ArchitectureRulesTest {
     @BeforeClass
     public static void importMain() {
         classes = new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS).importPackages(ROOT);
+    }
+
+    @AfterClass
+    public static void releaseMain() {
+        classes = null;
     }
 
     private static DescribedPredicate<JavaField> perPlayerStatic() {

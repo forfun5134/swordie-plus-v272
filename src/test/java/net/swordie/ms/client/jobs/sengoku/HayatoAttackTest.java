@@ -1,5 +1,6 @@
 package net.swordie.ms.client.jobs.sengoku;
 
+import net.swordie.ms.mockutil.SkillOffsets;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.QuestManager;
@@ -42,10 +43,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Hayato's Battou draw and Afterimage Slash as Hayato 4th job skills.txt shows them: a draw's slash sets Akatsuki
- * before it resets the draw stance (13:12:34.415, every draw of the 271.5 logs); Afterimage Slash keeps the position
- * its attack reports (13:26:41.220: 63 FC 88 00 = (-925, 136) -> 8977507) and the return slash registers its strike
- * there once (13:26:41.739).
+ * Hayato's Battou draw and Afterimage Slash as GMS shows them: a draw's slash sets Akatsuki
+ * before it resets the draw stance (every draw of GMS 271.5); Afterimage Slash keeps the position
+ * its attack reports (63 FC 88 00 = (-925, 136) -> 8977507) and the return slash registers its strike
+ * there once.
  */
 public class HayatoAttackTest {
 
@@ -58,7 +59,7 @@ public class HayatoAttackTest {
     private static final int SHOGETSU_FORM_SECONDS = 30;
     /** Skill.wz 41111002 common/updatableTime. */
     private static final int DARK_MOON_CUT_DRAW_MS = 2260;
-    /** A draw whose slashes reached the server 7.7 s after its prepare was seen; a little later than that. */
+    /** A draw whose slashes reach the server 7.7 s after its prepare; a little later than that. */
     private static final long LATE_DRAW_MS = 8000;
     private static final long STALE_DRAW_MS = 60_000;
     /** Shogetsu Form's draw ids and the cooldown each checks (Skill.wz info/CooltimeCheckSkillID_WZ2). */
@@ -84,7 +85,7 @@ public class HayatoAttackTest {
     public void aHayato() throws Exception {
         offsets = SkillData.class.getDeclaredField("skillOffsets");
         offsets.setAccessible(true);
-        savedOffsets = offsets.get(null);
+        savedOffsets = SkillOffsets.real();
         Map<Integer, Integer> testOffsets = new HashMap<>();
         if (savedOffsets != null) {
             testOffsets.putAll((Map<Integer, Integer>) savedOffsets);
@@ -164,8 +165,8 @@ public class HayatoAttackTest {
     }
 
     /**
-     * Every GMS draw (36 in the 271.5 and v272 logs) sends dummyStr attack packets with the drawn id, the client's own
-     * tick fixed after the prepare (Dark Moon Cut 1110 ms: Challenger World 4 Events.txt 18:19:21.664, 5 packets), so
+     * A draw (on GMS 271.5 and v272) sends dummyStr attack packets with the drawn id, the client's own
+     * tick fixed after the prepare (Dark Moon Cut 1110 ms), so
      * a draw lands all of its slashes however late they arrive, and the draw pays for no more.
      */
     @Test

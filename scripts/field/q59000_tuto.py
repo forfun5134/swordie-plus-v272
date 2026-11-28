@@ -4,12 +4,12 @@
 if (chr.getJob() == 11000 or chr.getJob() // 100 == 112) and not sm.hasQuest(59000): # The Town Prankster
     if not sm.hasQuestCompleted(59000): # The Town Prankster
         sm.removeEscapeButton()
-        if sm.askTutorialSkip(866000000):
+        if sm.askTutorialSkip(sm.getFieldID()):
             # the tutorial's quests count as done, so the Stump Town story (59036 on) can start
             for quest in (59000, 59001, 59002, 59003, 59004, 59005, 59006, 59007, 59008, 59009, 59011, 59013, 59015, 59016, 59017, 59018, 59019, 59020):
                 if not sm.hasQuestCompleted(quest):
                     sm.completeQuestNoRewards(quest)
-            sm.warp(866000000)
+            # Stump Town (866000000) is not in the v272 data, so the skip stays where it is
             if sm.getChr().getLevel() < 10:
                 sm.addLevel(10 - sm.getChr().getLevel())
             sm.giveSkill(110001510, 1, 1)  # Critter Select

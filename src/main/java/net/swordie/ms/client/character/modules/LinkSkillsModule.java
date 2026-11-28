@@ -198,6 +198,32 @@ public class LinkSkillsModule {
         return res;
     }
 
+    private static void addLevel(Map<Integer, Integer> res, int d, Map<Integer, Integer> best, int own, int ownLv) {
+        if (res.containsKey(d)) {
+            return;
+        }
+        int[] parts = SkillConstants.getIndividualsByStackLink(d);
+        int lv = 0;
+        if (parts.length > 0) {
+            for (int p : parts) {
+                int l = best.getOrDefault(p, 0);
+                if (p == own) {
+                    l = Math.max(l, ownLv);
+                }
+                lv += l;
+            }
+            lv = Math.min(lv, maxLevel(d, parts.length * 3));
+        } else {
+            lv = best.getOrDefault(d, 0);
+            if (d == own) {
+                lv = Math.max(lv, ownLv);
+            }
+        }
+        if (lv > 0) {
+            res.put(d, lv);
+        }
+    }
+
     /** Level of each link id the account lends, own levels added the way the client adds them. */
     public static Map<Integer, Integer> levels(Char chr, List<Source> sources) {
         Map<Integer, Integer> best = new HashMap<>(); // linked skill -> highest level
@@ -208,30 +234,11 @@ public class LinkSkillsModule {
         int ownLv = ownRawLevel(chr);
         Map<Integer, Integer> res = new TreeMap<>();
         for (Source s : sources) {
-            int d = displayOf(s.linkId());
-            if (res.containsKey(d)) {
-                continue;
-            }
-            int[] parts = SkillConstants.getIndividualsByStackLink(d);
-            int lv = 0;
-            if (parts.length > 0) {
-                for (int p : parts) {
-                    int l = best.getOrDefault(p, 0);
-                    if (p == own) {
-                        l = Math.max(l, ownLv);
-                    }
-                    lv += l;
-                }
-                lv = Math.min(lv, maxLevel(d, parts.length * 3));
-            } else {
-                lv = best.getOrDefault(d, 0);
-                if (d == own) {
-                    lv = Math.max(lv, ownLv);
-                }
-            }
-            if (lv > 0) {
-                res.put(d, lv);
-            }
+            addLevel(res, displayOf(s.linkId()), best, own, ownLv);
+        }
+        // the character's own link counts even when no other character lends it
+        if (own != 0 && ownLv > 0) {
+            addLevel(res, displayOf(own), best, own, ownLv);
         }
         return res;
     }
@@ -326,6 +333,46 @@ public class LinkSkillsModule {
         return new ArrayList<>(s.presets.get(s.applied));
     }
 
+    public static List<Integer> presetLinks(Char chr, int preset) {
+        return preset < 0 || preset >= PRESETS ? List.of() : new ArrayList<>(state(chr).presets.get(preset));
+    }
+
+    /** The account's best links for chr: each at its highest level, highest first, chr's own class left out, at most 12. */
+    public static List<Integer> bestLinks(Char chr) {
+        int own = ownDisplay(chr);
+        return levels(chr, sources(chr)).entrySet().stream()
+                .filter(e -> e.getKey() != own)
+                .sorted(Map.Entry.<Integer, Integer>comparingByValue().reversed()
+                        .thenComparing(Map.Entry.comparingByKey()))
+                .limit(MAX_SLOTS)
+                .map(Map.Entry::getKey)
+                .toList();
+    }
+
+    /** Fills the preset with bestLinks and applies it, as the link window's save and apply do; why not, else null. */
+    public static String fillBest(Char chr, int preset) {
+        String refused = refusal(chr, preset);
+        if (refused == null) {
+            handleRequest(chr, 0, preset, bestLinks(chr));
+            handleRequest(chr, 1, preset, List.of());
+        }
+        return refused;
+    }
+
+    /** Applies the preset, as the link window's apply does; why not, else null. */
+    public static String applyPreset(Char chr, int preset) {
+        String refused = refusal(chr, preset);
+        if (refused == null) {
+            handleRequest(chr, 1, preset, List.of());
+        }
+        return refused;
+    }
+
+    private static String refusal(Char chr, int preset) {
+        String closed = ChallengerWorld.blocked(chr, ChallengerWorld.Content.LINK_TRANSFER);
+        return closed != null ? closed : preset < 0 || preset >= PRESETS ? "There is no such preset." : null;
+    }
+
     /** Links the account lends that chr's applied preset doesn't use (for tips). */
     public static int unappliedCount(Char chr) {
         var applied = appliedLinks(chr);
@@ -405,6 +452,26 @@ public class LinkSkillsModule {
         }
     }
 
+    /** After a job change: gives the own origin skill when the character has none; levels it already holds stay. */
+    public static void grantMissingOwn(Char chr) {
+        if (chr == null || chr.getId() == 0) {
+            return;
+        }
+        int origin = ownOrigin(chr);
+        int lv = origin > 0 ? wanted(chr).getOrDefault(origin, 0) : 0;
+        if (lv <= 0 || chr.getSkill(origin) != null) {
+            return;
+        }
+        Skill skill = SkillData.getSkillDeepCopyById(origin);
+        if (skill == null) {
+            return;
+        }
+        skill.setCurrentLevel(lv);
+        skill.setMasterLevel(maxLevel(origin, lv));
+        chr.addSkill(skill);
+        chr.write(WvsContext.changeSkillRecordResult(chr.getSkill(origin)));
+    }
+
     /** At login, once the character is in the field. */
     public static void initLinkSkills(Account account, Char chr) {
         State s = state(chr);
@@ -475,9 +542,10 @@ public class LinkSkillsModule {
         s.ownLevel = ownRawLevel(chr);
         syncAccountRow(chr);
         sendOwn(chr, origin, s.ownLevel);
+        grantMissingOwn(chr);
     }
 
-    /** The stat change point, then the own link with its display id (all 9 own-link packets of the 272 logs). */
+    /** The stat change point, then the own link with its display id (all 9 own-link packets on GMS). */
     private static void sendOwn(Char chr, int origin, int raw) {
         chr.write(WvsContext.statChangePoint(chr, chr.nextStatChangePoint()));
         chr.write(WvsContext.linkedSkillOwnInfo(chr.getId(), origin, raw, ownDisplay(chr)));

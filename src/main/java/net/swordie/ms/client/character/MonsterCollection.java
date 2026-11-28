@@ -366,7 +366,7 @@ public class MonsterCollection {
         if (first == null) {
             return;
         }
-        chr.write(UserPacket.effect(Effect.effectFromWZ(COLLECTION_GET_EFFECT, false, 0, 4, 0)));
+        chr.write(UserPacket.effect(Effect.effectPath(COLLECTION_GET_EFFECT)));
         chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.NewMonsterAdded, null, first.getMobID()));
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(LAST_COLLECTED_RECORD, lastCollectedValue(first))));
     }
@@ -394,7 +394,7 @@ public class MonsterCollection {
             return false;
         }
         if (HeroicMonsterCollection.register(chr, key)) {
-            chr.write(UserPacket.effect(Effect.effectFromWZ(COLLECTION_GET_EFFECT, false, 0, 4, 0)));
+            chr.write(UserPacket.effect(Effect.effectPath(COLLECTION_GET_EFFECT)));
         }
         return true;
     }

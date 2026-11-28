@@ -14,7 +14,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** KB1960: the boss bar of a stage whose HP lives in an HpLinkMob holder names the form that was hit. */
+/** The boss bar of a stage whose HP lives in an HpLinkMob holder names the form that was hit. */
 public class MobHpTagFaceTest {
     private static final int HOLDER = 8881614;
     private static final int FORM = 8881615;
@@ -63,7 +63,7 @@ public class MobHpTagFaceTest {
         assertEquals(5, tag.getArg5());
     }
 
-    /** KB1052: Seren's phase 2 forms have no hpTagColor; the bar names their Mob.wz HpLinkMob (+2), never spawned. */
+    /** Seren's phase 2 forms have no hpTagColor; the bar names their Mob.wz HpLinkMob (+2), never spawned. */
     @Test
     public void aFormWithoutATagShowsItsHoldersBar() {
         Mob midday = spy(new Mob(8880637));

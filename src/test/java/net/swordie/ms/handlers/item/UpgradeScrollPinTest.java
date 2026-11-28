@@ -183,5 +183,7 @@ public class UpgradeScrollPinTest {
         }
     }
 
-    private static final String PIN = "2360 b4c51a35f17b64d5d4b40c89f9eba5ad0106c0051b532087504a045424c03a60";
+    // the Item Burning Plus piece lookup on the paths that reach its refusal and the Winter Countdown settings in the
+    // traced feature values
+    private static final String PIN = "2360 1a73db8f66396374f0e4476f81c010a1e68daf640bbd8e129bd24d87bb79e0ea";
 }

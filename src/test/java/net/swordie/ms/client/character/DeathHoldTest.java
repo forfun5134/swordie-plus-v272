@@ -34,14 +34,14 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * A death and its revive on GMS v272 (Quanah Lethe.txt 18:05:51.150 death, 18:05:52.671 revive; Bowmaster 1355
- * Channel 1.txt 15:15:48.734 and 15:15:50.266 in place): the summons leave with leave type 9 and the icon each shows,
+ * A death and its revive on GMS v272 (death, revive; in place): the summons leave with leave type 9 and the icon each shows,
  * every other buff stays, and the revive sends SET_BUFF_PROTECTOR 0 and brings the summons and icons back.
  */
 public class DeathHoldTest {
@@ -212,7 +212,7 @@ public class DeathHoldTest {
         verify(job).handleDeath();
     }
 
-    /** GMS Quanah Lethe.txt 18:05:52.671: the revive into 693100010 brings the summons along. */
+    /** GMS: the revive into 693100010 brings the summons along. */
     @Test
     public void aReviveInAnotherMapBringsTheSummonThere() {
         chr.getDeathHold().onDeath(chr);
@@ -288,6 +288,39 @@ public class DeathHoldTest {
         assertSame(vargr, next.getSummons().iterator().next());
         assertEquals(1, chr.getTemporaryStatManager().getOptions(IndieBuffIcon).size());
         assertTrue(field.getSummons().isEmpty());
+    }
+
+    @Test
+    public void aFailingDeathCountPacketStillLeavesTheCharacterDown() {
+        Char failing = new Char() {
+            @Override
+            public void write(OutPacket outPacket) {
+                if (outPacket.getHeader() == OutHeader.DEATH_COUNT_INFO_2.getValue()) {
+                    throw new IllegalStateException("send failed");
+                }
+            }
+
+            @Override
+            public int getMaxHP() {
+                return 50_000;
+            }
+
+            @Override
+            public SpecialNode getSpecialNode() {
+                return specialNode;
+            }
+        };
+        failing.setId(GMS_CHAR_ID);
+        failing.setAvatarData(new AvatarData());
+        failing.getAvatarData().setCharacterStat(new CharacterStat(true));
+        failing.setStat(Stat.mhp, 50_000);
+        failing.setStat(Stat.hp, 1);
+        failing.setDeathCount(3);
+        failing.setField(field);
+
+        assertThrows(IllegalStateException.class, failing::die);
+
+        assertEquals(0, failing.getHP());
     }
 
     @Test

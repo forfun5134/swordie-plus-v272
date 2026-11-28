@@ -1,4 +1,5 @@
 package net.swordie.ms.world.field.instance.instancehelper;
+import net.swordie.ms.connection.netty.FieldGateMode;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.life.mob.Mob;
@@ -19,6 +20,10 @@ import java.util.UUID;
 import java.util.concurrent.*;
 import static org.junit.Assert.*;
 public class MapleTourInstanceHelperTest {
+    private boolean gateWasHold;
+    @org.junit.Before public void gateOnHold(){gateWasHold=FieldGateMode.isHold();FieldGateMode.setHold(true);}
+    @org.junit.After public void gateRestore(){FieldGateMode.setHold(gateWasHold);}
+
     private Mob mob(int objectId) {var mob=new Mob(9601420);mob.setObjectId(objectId);return mob;}
     private EmbeddedChannel connect(Field field) {
         var chr=new Char();chr.setId(9);chr.setAvatarData(new AvatarData());

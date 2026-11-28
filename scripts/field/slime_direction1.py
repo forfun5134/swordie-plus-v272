@@ -1,11 +1,12 @@
 # Ramuramu Temple (160010000): Guardian Angel Slime (Chaos) intro, then the fight map. As GMS: input locked, the screen
-# blinded, the slime's spine with its sound, then a 5 s direction delay (so Esc and Skip end it), then the fight.
+# blinded, the slime's spine with its sound, then a 5 s direction delay (so Esc and the Skip window end it), then the fight.
 from net.swordie.ms.ext import ServerHooks
 
 fieldId = sm.getFieldID()
 sm.warpLaterIfStillIn(11000, fieldId, 160020000)  # backup if the scene never ends
-sm.lockInGameUI(True, False)
+sm.lockInGameUI(True, False, False)
 sm.blind(1, 255, 0, 0)
+sm.showBossIntroSkip()
 sm.sceneWait(1200)
 if not sm.isSceneSkipping():
     sm.spineIntro("intro", "Effect/Direction20.img/bossSlime/1pahse_spine/skeleton", "animation")
@@ -14,6 +15,7 @@ if ServerHooks.isAutomated(sm.getChr()):
     sm.sceneWait(5000)  # nothing answers a direction delay
 else:
     sm.sendDelay(5000)
-sm.offSpineScreen("intro", 100, "", 0)
+if not sm.finishBossIntroSkip():
+    sm.offSpineScreen("intro", 100, "", 0)
 sm.lockInGameUI(False)
 sm.warp(160020000, 0)

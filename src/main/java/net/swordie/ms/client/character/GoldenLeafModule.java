@@ -254,7 +254,7 @@ public final class GoldenLeafModule {
         Account acc = chr.getAccount();
         for (int id : UNIT_DAMAGE_SKINS.get()) {
             if (ItemData.getItemInfoByID(id) != null && DamageSkinConstants.isHandledDamageSkinItemId(id)
-                    && (acc == null || acc.getDamageSkinByItemID(id) == null)) {
+                    && (chr == null || chr.getSavedDamageSkinByItemID(id) == null)) {
                 res.add(id);
             }
         }

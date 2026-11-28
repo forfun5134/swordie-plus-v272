@@ -22,7 +22,7 @@ import java.util.List;
  * Created on 4/23/2018.
  */
 public class CCashShop {
-    /** The period GMS v272 sends on every Cash Shop entry (2013-08-15 00:00 to 2015-05-20 09:00, all five v272 logs). */
+    /** The period GMS v272 sends on every Cash Shop entry. */
     private static final long ENTRY_PERIOD_START = 0x01CE994A62878000L;
     private static final long ENTRY_PERIOD_END = 0x01D092DB5A0C6800L;
 

@@ -51,7 +51,7 @@ public class PortalAreaUnlockTest {
     /** 410009100's pt04: portal 16, type 16, an empty script. */
     private static final int PT04_ID = 16;
     private static final String PT04 = "pt04";
-    /** GMS 272 End Bosses 18:46:04.809, In 422 after its opcode: field key 0x19, pt04, x 463, y 64. */
+    /** GMS, In 422 after its opcode: field key 0x19, pt04, x 463, y 64. */
     private static final String GMS_PT04_REQUEST = "19 04 00 70 74 30 34 CF 01 40 00";
     private static final int GMS_FIELD_KEY = 0x19;
     private static final int UNSCRIPTED_ID = 3;

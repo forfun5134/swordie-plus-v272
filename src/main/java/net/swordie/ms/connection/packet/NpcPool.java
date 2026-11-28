@@ -12,6 +12,15 @@ import java.util.List;
  */
 public class NpcPool {
 
+	public static OutPacket npcTemplateList(int[] templateIds) {
+		OutPacket outPacket = new OutPacket(OutHeader.NPC_TEMPLATE_LIST);
+		outPacket.encodeByte(templateIds.length);
+		for (int templateId : templateIds) {
+			outPacket.encodeInt(templateId);
+		}
+		return outPacket;
+	}
+
 	public static OutPacket npcEnterField(Npc npc) {
 		OutPacket outPacket = new OutPacket(OutHeader.NPC_ENTER_FIELD);
 

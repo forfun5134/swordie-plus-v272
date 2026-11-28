@@ -1,6 +1,5 @@
 # The encounters of the Battlesim's Simulation Console room (BattlesimPrograms): steal = the Bytes taken on entry,
 # first / second = the two choices (selectors) the console offers. Etc.wz GL_QuanahDungeon.img has 11 encounters and
-# 22 selectors, but only their texts; the one GMS v272 run in the logs met encounter 5 (Quanah World Bosses
-# 22:01:13.747: 15 Bytes stolen, choices 9 and 10), so it is the only row.
+# 22 selectors, but only their texts; only encounter 5 is confirmed for GMS v272 (15 Bytes stolen, choices 9 and 10), so it is the only row.
 encounter	steal	first	second
 5	15	9	10

@@ -34,6 +34,8 @@ public class OzSkillHandler implements ICommonSkillHandler {
 
     // Active Rings
     public static final int RING_OF_RESTRAINT = 80001455;
+    /** The zone's buff icon skill: invisible, borrows Ring of Restraint's icon. */
+    public static final int RESTRAINT_ZONE_ICON = 80003878;
     public static final int ULTIMATUM_RING = 80001456;
     public static final int LIMIT_RING = 80001457;
     public static final int HEALTH_CUT_RING = 80001458;
@@ -89,8 +91,14 @@ public class OzSkillHandler implements ICommonSkillHandler {
 
         switch (skillId) {
             case RING_OF_RESTRAINT:
+                // as on GMS: a recast moves the zone to the caster; the zone stays for its time wherever they go
                 AffectedArea aa = AffectedArea.getPassiveAA(chr, skillId, slv);
-                field.spawnAffectedArea(aa);
+                field.spawnAffectedAreaAndRemoveOld(aa);
+                // as on GMS: the caster's buff icon counts down the zone's time (Skill.wz 800038.img 80003878 shows this skill's icon)
+                for (CharacterTemporaryStat iconStat : new CharacterTemporaryStat[]{IndieBuffIcon, IndieFloating}) {
+                    Option zoneIcon = new Option(1, RESTRAINT_ZONE_ICON, si.getValue(time, slv));
+                    tsm.putCharacterStatValue(iconStat, zoneIcon, true);
+                }
                 break;
 
             case ULTIMATUM_RING:
@@ -385,10 +393,6 @@ public class OzSkillHandler implements ICommonSkillHandler {
 
     @Override
     public void handleRemoveCTS(CharacterTemporaryStat cts, Option o) {
-        if (o.rOption == RING_OF_RESTRAINT) {
-            chr.getField().getAffectedAreas().stream().filter(aa -> aa.getSkillID() == o.rOption && aa.getOwner() == chr).findFirst().ifPresent(aa -> chr.getField().removeLife(aa));
-        }
-
         if (o.byMob) {
             // Mob Debuff has ended
             if (chr.hasSkill(CLEAN_STANCE_RING) && !chr.hasSkillOnCooldown(CLEAN_STANCE_RING)) { // Clean Stance Ring

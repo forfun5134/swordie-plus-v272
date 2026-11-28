@@ -12,6 +12,7 @@ import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
+import net.swordie.ms.client.character.skills.temp.V271LocalStats;
 import net.swordie.ms.client.jobs.Job;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.OutPacket;
@@ -31,6 +32,7 @@ import java.util.List;
 
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.IndieMADR;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.IndiePMdR;
+import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.Infinity;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -201,6 +203,33 @@ public class ArcaneOverdriveTest {
         assertEquals(hexa.getValue(SkillStat.u2, SLV), option(IndieMADR, Magician.HEXA_ARCANE_OVERDRIVE_2).nOption);
         assertEquals(timeMs, laterFd.tOption);
         assertEquals(startLong, laterFd.tStartLong);
+    }
+
+    /** The client draws Infinity's n on the Arcane Overdrive icons (272 0x144696db0); inferred, no GMS. */
+    @Test
+    public void arcaneOverdriveIconCountsItsStagesDown() {
+        cast(Magician.UNRELIABLE_MEMORY);
+        Option stacks = option(Infinity, Magician.UNRELIABLE_MEMORY);
+        assertEquals(BASE_STAGES, stacks.nOption);
+        assertEquals(BASE_TIME_SEC * 1000, stacks.tOption);
+        scheduled.get(0).run();
+        assertEquals(BASE_STAGES - 1, option(Infinity, Magician.UNRELIABLE_MEMORY).nOption);
+        scheduled.get(1).run();
+        assertEquals(1, option(Infinity, Magician.UNRELIABLE_MEMORY).nOption);
+    }
+
+    @Test
+    public void hexaArcaneOverdriveIconGoesFromTwoToOne() {
+        cast(Magician.HEXA_ARCANE_OVERDRIVE_2);
+        assertEquals(2, option(Infinity, Magician.HEXA_ARCANE_OVERDRIVE_2).nOption);
+        scheduled.get(0).run();
+        assertEquals(1, option(Infinity, Magician.HEXA_ARCANE_OVERDRIVE_2).nOption);
+    }
+
+    @Test
+    public void infinityIsSentAtItsClientPlace() {
+        assertTrue(V271LocalStats.isSent(Infinity));
+        assertEquals(340, V271LocalStats.getIndex(Infinity));
     }
 
     @Test

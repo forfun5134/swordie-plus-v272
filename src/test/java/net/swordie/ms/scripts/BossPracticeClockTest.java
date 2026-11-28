@@ -10,8 +10,8 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * The fight clock a party takes out of a waiting room: GMS v272 Practice Mode runs got 1200 s at the fight
- * (272 End Bosses 18:36:10 First Adversary Easy, 18:38:50 Kaling Easy, 18:40:11 Malefic Star Normal,
- * 18:43:52 Limbo Normal, 18:48:05 Baldrix Normal); a normal run of these weekly bosses runs the same 20 minutes.
+ * (First Adversary Easy, Kaling Easy, Malefic Star Normal,
+ * Limbo Normal, Baldrix Normal); a normal run of these weekly bosses runs the same 20 minutes.
  */
 public class BossPracticeClockTest {
 

@@ -165,7 +165,7 @@ public class MoXuan extends Job {
             }
             case XUANSHAN_ARTS_DI, XUANSHAN_STRIKE_DI, XUANSHAN_CROSS_DI,
                  HEXA_XUANSHAN_ARTS_DI, HEXA_XUANSHAN_ARTS_DI_2, HEXA_XUANSHAN_ARTS_DI_3, HEXA_XUANSHAN_ARTS_DI_4 -> { // + HEXA Xuanshan Arts [Di]
-                sendGauge(gauge.di());
+                sendGauge(gauge.di(Util.getRandom(0, 1) == 1));
             }
             case DIVINE_ART_RIGHTEOUS_THUNDER, DIVINE_ART_ERUPTING_FLAME, HEXA_DIVINE_ART_RIGHTEOUS_THUNDER,
                  HEXA_DIVINE_ART_ERUPTING_FLAME -> {
@@ -466,7 +466,6 @@ public class MoXuan extends Job {
         o.rOption = SECRET_ART_ARROW_FLIGHT;
         tsm.putCharacterStatValue(StackOverTimeSkill, o);
         tsm.sendSetStatPacket();
-        chr.write(WvsContext.stackSkillRequestResult(-2, 1));
     }
 
     // endregion

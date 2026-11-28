@@ -41,7 +41,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
- * A group claim as GMS answers it (271 Monster Collection UI.txt 20:41:04.096, region 10 page 1 row 0): the claim
+ * A group claim as GMS answers it (region 10 page 1 row 0): the claim
  * record message, then the result with the box, then the gain effect.
  */
 public class MonsterCollectionClaimOrderTest {

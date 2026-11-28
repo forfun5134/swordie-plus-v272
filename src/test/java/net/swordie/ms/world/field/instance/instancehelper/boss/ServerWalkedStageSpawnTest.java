@@ -34,7 +34,7 @@ import static org.mockito.Mockito.spy;
 
 /**
  * A stage body spawned by StagedBossHelper carries the helper's walkedByServer flag, and the walked ones reach the
- * player without MOB_CHANGE_CONTROLLER (GMS v272 End Bosses 18:48:10.617 Baldrix 8881601, Quanah World Bosses Lotus
+ * player without MOB_CHANGE_CONTROLLER (GMS v272 Baldrix 8881601, Quanah World Bosses Lotus
  * 8881101/8881102: MOB_ENTER_FIELD only).
  */
 public class ServerWalkedStageSpawnTest {

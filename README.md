@@ -4,7 +4,7 @@
 
 *The source and every future update stay free. Nothing will ever be behind a paywall. Tips are just a thank-you with money attached.*
 
-A MapleStory server for GMS v272.3 (Steam build 26758903), based on Swordie Plus (v232, v265.3, then v271.5). It keeps
+A MapleStory server for GMS v272.3 (Steam build 26880381), based on Swordie Plus (v232, v265.3, then v271.5). It keeps
 everything the earlier versions fixed and moves it all to the v272 client: its packets, Lethe, and the Challenger
 World season with Quanah. This is the first v272 release, so not everything works yet; what's missing is on the
 project site.
@@ -66,13 +66,16 @@ People who sent fixes or improvements that made it into this source. Thank you!
 
 - Twoal (from the Discord): the Maple Planner buttons, the boss clear check marks in Move to Boss and the Contents Guide,
   and the Quick Menu layout kept per character.
+- sn00py (from the Discord): Friendship and Couple Rings bought for a friend in the Cash Shop, with the ring effect
+  and \@friendship to unlink them.
 - Dapsy (from the Discord): tutorial skips that left new characters stuck, the Cash Inventory trash button, Sol Erda
   Energy's "how many?" box, Scarlion and Targa, pet auto-potion slots, Battle Analysis, the Crystal Collector sale status, Phantom's Judgment Draw Manual mode, and test and GM command fixes.
 - Arixal (from GitLab): login packets from a connection with no login, throwing-star and bullet sets in storage, trades and Duey,
   buy-back prices, saved weekly clears, Monster Park Extreme and Dojo records, flame rules, hidden-skill cooldowns, the Maple Guide's Monster Park button,
   Wish Unending, Polo's and Fritto's bounty coins, the Burning text, launch token and X-Forwarded-For checks, the launcher's Logs page and a restart
   loop in Start Server.bat, per-world settings, world types and the world registry, Heroic worlds, the drop table
-  alignment and boss reward lists, and the launcher's Worlds, World settings, Shared settings and Events tabs.
+  alignment and boss reward lists, the launcher's Worlds, World settings, Shared settings and Events tabs, scheduled
+  burning event runs with their settings and rewards, Winter Countdown, and the event windows' reward display.
 - Eldam (from the Discord): Grand Sacred Symbol EXP, Meso and Drop in the tooltip and the Sacred Equipment window, and
   finding that Exceptional Hammer stages and cube ceiling counters were not being saved, and tracking the Daily Gift
   window down to the character data flag that kept it closed, the Crystal Collector's GMS accounting in every world,

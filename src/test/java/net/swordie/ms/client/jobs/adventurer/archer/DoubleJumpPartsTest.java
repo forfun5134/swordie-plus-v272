@@ -10,6 +10,7 @@ import net.swordie.ms.client.character.skills.SkillUseSource;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.connection.packet.UserPool;
+import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.enums.Stat;
@@ -29,8 +30,8 @@ import static org.junit.Assert.assertTrue;
  * Bowman and Pathfinder Double Jump: the visible skill (3001007, 3011005) is the only one the character holds; its
  * hidden parts (Skill.wz addAttack: forward, upward 38#38, downward 40#40) take its level in the client (0x14111fb80,
  * read by the skill level getter 0x141182060), and the client casts them at that level. GMS sends no record of them:
- * BowMaster.txt raises 3001007 to 10 at 14:36:18.830 and casts 3000009 at level 10 from 14:41:58.587 with no 3000009
- * record in the log, paying 10 MP a jump (mp 3517, then 3507 at 14:41:59.802).
+ * raises 3001007 to 10 and casts 3000009 at level 10 with no 3000009
+ * record, paying 10 MP a jump (mp 3517, then 3507).
  */
 public class DoubleJumpPartsTest {
 
@@ -45,9 +46,9 @@ public class DoubleJumpPartsTest {
     private static final int LEVEL_10_DOUBLE_JUMP = 4;
     private static final int MAX_DOUBLE_JUMP = 10;
     private static final int MP = 1000;
-    /** BowMaster.txt 14:41:58.631 mp 3517, 14:41:59.802 mp 3507 */
+    /** mp 3517, mp 3507 */
     private static final int GMS_FORWARD_JUMP_MP = 10;
-    /** v272 SKILL_ON_OFF_EFFECT after SKILL_ACTION_TOGGLE: gms-1113-v272-lethe-skip-arcane 2046 Channel 1 (2).txt 20:50:47.894 */
+    /** v272 SKILL_ON_OFF_EFFECT after SKILL_ACTION_TOGGLE. */
     private static final String GMS_TOGGLE_ON = "89bbc700" + "01" + "08d6d717";
     private static final int GMS_TOGGLE_CHR = 0x00C7BB89;
     private static final int GMS_TOGGLE_SKILL = 400021000;
@@ -79,7 +80,10 @@ public class DoubleJumpPartsTest {
     }
 
     private void learn(int skillId, int level) {
-        chr.setJobHandler(skillId == PATHFINDER_DOUBLE_JUMP ? new Pathfinder(chr) : new BowMaster(chr));
+        boolean pathfinder = skillId == PATHFINDER_DOUBLE_JUMP;
+        chr.setJobHandler(pathfinder ? new Pathfinder(chr) : new BowMaster(chr));
+        chr.getAvatarData().getCharacterStat().setJob((pathfinder ? JobConstants.JobEnum.PATHFINDER_4
+                : JobConstants.JobEnum.BOWMASTER).getJobId());
         Skill skill = SkillData.getSkillDeepCopyById(skillId);
         skill.setCurrentLevel(level);
         chr.getSkills().add(skill);

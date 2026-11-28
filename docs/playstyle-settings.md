@@ -29,22 +29,20 @@ Heroic world starts from the Heroic preset).
 
 | Key | Default | GMS-like | What it does |
 |---|---|---|---|
-| `job_paths` | on | off | @job job paths (automatic job advancements). |
-| `cmd_job` | on | off | the @job command (the menu entry follows `job_paths`). |
-| `job_advancement_by_quest_only` | (GameConstants) | on | advancements only through the job quests for characters without a job path. |
+| `job_paths` | on | off | @job job paths (automatic job advancements); off, @job says job paths are off. Characters without a job path advance through their class's job quests and the 5th job questline, as on the official servers. |
 | `story_skip` | on | on | Heroic worlds only (Interactive worlds always show it, as GMS does): the SKIP / PLAY screen at a tutorial's start (SKIP = level 30, 2nd job, job story quests done). The Heroic preset turns it off. |
-| `burning` | on | **on** | **new** - Hyper Burning MAX / Burning Beyond: character select button, @menu; end early. Off: no new Burning characters. |
-| `max_slots` | on | off | **new** - every slot the Cash Shop sells is open: character slots, inventory tabs, storage, Beauty Album, familiar storage, the second pendant slot. Per world: a login's character slots are raised when it selects a world that has it on (a new login shows the usual 4 until then, and keeps the raised count in every world); a character's inventory and storage follow its own world when it is made or enters the game. Off: new ones start with the usual counts; nothing is lowered. |
-| `character_slot_limit` | off | **on** (GMS-like); off (Heroic) | **new** - as on the official servers: character select opens only the login's own character slots (4 to start, one more per Character Slot Coupon) and creation stops at that count. A login's characters in a world are never hidden: a world with more shows that many. Challenger Worlds and Quanah keep their own counts. Off: all 54 slots are open. |
+| `burning` | on | **on** | **new** - Hyper Burning MAX / Burning Beyond: character select button, @menu; end early. Off: no new Burning characters. While a burning event run (Tools > Events) holding Hyper Burning MAX or Burning Beyond is active in this world, the run decides that burn instead, whatever this is set to. |
+| `character_slots` | 0 | 0 | **new** - character slots per world. 0 = official: character select opens only the login's own slots (4 to start, one more per Character Slot Coupon), as on the official servers. Any other number (up to 54): every login has at least that many slots in this world; it doesn't change the login's own count, so other worlds are not affected, and coupons still add to the login's own count. A login never loses slots it already has, and a world where it has more characters shows them all. Challenger Worlds and Quanah keep their own counts. Replaces `max_slots` (Every slot open), which every world now has off. |
+| `extra_inventory_slots` | 0 | 0 | **new** - extra inventory slots. 0 = official: the Equip, Use, Set-up and Etc tabs start with 48 slots each and grow with Cash Shop slot coupons. Any other number: each of those tabs opens at least 48 plus that many (up to 128) when a character is made or logs in. Tabs that are already bigger stay as they are; turning it down never closes a slot or hides an item. |
+| `extra_storage_slots` | 0 | 0 | **new** - extra storage slots. 0 = official: storage starts with 20 slots. Any other number: each account's storage opens at least 20 plus that many (up to 128) when the account is made or one of its characters logs in. A bigger storage stays as it is; turning it down never closes a slot or hides an item. Beauty Album, familiar storage and the second pendant slot are official on every world (what a character already has stays open). |
 | `plus_gift_boxes` | on | off (GMS-like); on (Heroic) | the eight Plus Gift Boxes, once per account, at levels 30, 50, 60, 80, 90, 110, 120 and 150. An opt-in extra in the GMS-like preset; worlds that already exist keep their saved value. |
 | `reset_time_zone` | America/Los_Angeles | UTC on a new server | shared by every world: the zone daily, weekly and monthly resets turn in (GMS resets at 00:00 UTC). A new database (sql/init, FRESH) is given UTC; an existing server keeps its saved zone, or Los Angeles if it never saved one. Takes effect at the next start. |
-| `cmd_burning` | on | off | the @burning command only (was the Burning master switch). |
 | `burning_free_hyper` | 2 | 2 | **new** - Hyper Burns each account can start for free, for its lifetime. |
 | `burning_free_beyond` | 1 | 1 | **new** - Burning Beyonds each account can start for free, for its lifetime. |
 | `burning_skills` | off | on | **new** (v272) - a Burning character holds the Hyper Burning MAX passive to 260 and the Burning Beyond passive after (Skill.wz 80000936 / 80000940: All Stats +30, ATT/MATT +30, Boss Damage and Ignore Defense +20%, Max HP/MP +1,500, Bonus EXP +20%, Arcane Power +100, Beyond also Sacred Power +100). |
-| `hyper_blink` | off | on | **new** (v272) - Hyper Blink: Spiegelette's Spirit (80000937, EXP obtained +5,000%) for a Hyper Burning MAX character from 200 until 260. |
-| `burning_level_rewards` | off | on | **new** (v272) - the event's level rewards (`resources/data/burning-level-rewards.tsv`), once per account, the first time a level is reached while burning. |
-| `tera_burning` | off | on | **new** (v272) - Tera Burning for new Challenger World characters: +2 levels per level up from 10 to 200, up to 3 characters per account, no burn used (character select Burning button, `@burning tera`). Only with `challenger_world` on. |
+| `hyper_blink` | off | on | **new** (v272) - Hyper Blink: Spiegelette's Spirit (80000937, EXP obtained +5,000%) for a Hyper Burning MAX character from 200 until 260. While a burning event run holding Hyper Burning MAX is active in this world, the run's own Hyper Blink setting decides instead. |
+| `burning_level_rewards` | off | on | **new** (v272) - the event's level rewards (`resources/data/burning-level-rewards.tsv`), once per account, the first time a level is reached while burning. While a burning event run is active in this world, the run's own level rewards setting decides for the characters burning in it. |
+| `tera_burning` | off | on | **new** (v272) - Tera Burning for new Challenger World characters: +2 levels per level up from 10 to 200, up to 3 characters per account, no burn used (character select Burning button, `@burning tera`). Only with `challenger_world` on. While a burning event run holding Tera Burning is active in this world, the run decides it instead, whatever this is set to. |
 | `challenger_world` | off | off; on in a Challenger world | **new** (v272) - this world is a Challenger World, see [Challenger World](#challenger-world-v272). A new world numbered as one of the client's Challenger worlds (48, 49 Challenger-Interactive, 52 Challenger-Heroic, 54; Etc.wz BurningTypeInfo/100) starts with it on. |
 | `challenger_leap_world` | -1 | -1 | **new** (v272) - the world a Challenger World character moves to in the season's World Leap; -1: no World Leap. |
 | `boss_ui_ignore_quests` | (GameConstants) | off | the boss window's teleport buttons and the boss entries (window Enter, entry NPCs) work without story quests, for every character. |
@@ -52,23 +50,26 @@ Heroic world starts from the Heroic preset).
 | `arcane_skip_symbols` | on | off | the skip also gives the area's symbol. |
 | `arcane_weekly_minigames` | off | off | Spirit Savior / Midnight Chaser instant clears. |
 | `erda_request_daily` | on | off | **new** - Erda's Request (504608) every day per character, 3 Sol Erda. Off (official): weekly (Monday), the reward once per account: 9 Sol Erda + 90 fragments (`AccountWeekly`). |
-| `epic_dungeon_per_character` | on | off | **new** - every character clears each Epic Dungeon once a week. Off (official): 2 runs per account a week, one dungeon per character (Thursday; a run counts on its first entry or Express Pass). |
-| `epic_dungeon_unlimited` | on | off | **new** - Epic Dungeons can be run again as soon as the clear reward is claimed (full reward each clear); no weekly or account limit. Off: the weekly limits apply. |
+| `epic_dungeon_runs` | unlimited | official | **new** - Epic Dungeon runs. Official: 2 runs per account a week, one dungeon per character (Thursday; a run counts on its first entry or Express Pass). Every character weekly: every character clears each Epic Dungeon once a week. Unlimited: a run can start again as soon as the clear reward is claimed (full reward each clear); no weekly or account limit. |
 | `monster_park_unlimited` | on | off | **new** - Monster Park clears without daily limits or tickets (first-clear coins once a day). Off: 7 a day per character, 14 per world, 2 free. |
 | `monster_park_extreme_unlimited` | on | off | **new** - Monster Park Extreme without the weekly limits. Off: 1 a week per character, 2 per world (Thursday). |
 | `arcane_weekly_unlimited` | on | off | **new** - Arcane River weekly content and its instant clears without the weekly limit. Off: 3 a week per character (Thursday). |
 | `onboarding_tips`, `next_helper`, `sprout_bonus`, `rested_exp` | on | off | new player helpers. |
-| services, other `cmd_*` | on | off | @go, @sell, @storage, @enhance, ... |
+| services, `cmd_*` | on | off | @go, @gear, @joinguild, @transmog have their own `cmd_*` switch; @burning follows `burning` (and `tera_burning`), and @str/@dex/@int/@luk always work like @menu's Ability points page; @sell, @storage, @enhance, @optimize, @vmatrix and @rebirth follow their service (`remote_*`, `rebirth`) and say so when it is off; @shop lists the shops `remote_shops` allows. |
 | `rebirth` | on | off | **new** - characters can be reborn (Lawry, `@rebirth`, `@menu`). Off: nobody can start a rebirth; characters already reborn keep theirs. |
 | `mob_spawn_rate` | 175 | 100 | percent of a map's own monster amount (Map.wz mobRate). |
 | `mob_capacity_max` | 60 | 60 | the most monsters a map holds with one player in it. |
 | `mob_capacity_max_busy` | 90 | 90 | the most monsters a map holds with 5 or more players in it, at most twice its one-player amount. |
 | `mob_spawn_spacing` | off | off | **new** - a respawning spawn point waits while a monster is within 100 pixels of where it lands them. A first monster and timed spawn points (area bosses) don't wait. |
+| `winter_countdown` | on | on | **new** - the Winter Countdown event (Cassandra, Lv. 101+) between the three dates below; off: not listed, nothing in it can be used. |
+| `winter_start`, `winter_dday`, `winter_end` | 20261007, 20261111, 20261124 | the same | **new** - the event's dates (yyyyMMdd, the server's time zone): start, D-day (the first Winter Gift day; the countdown ends the day before) and end. The D-day must be at least 6 days after the start and the end at least 13 days after the D-day; a save that breaks this is refused. The Special Mission runs until 5 days before the D-day. The game's window keeps the 2026 dates in its picture and shows its Special Mission buttons only on them: on other dates Cassandra offers Fill, the EXP coupons and the Special Gift. |
+| `winter_pass_price` | 3000 | 3000 | **new** - Maple Points per Winter Pass use (0-1,000,000). |
+| `winter_kills_per_fill` | 2000 | 2000 | **new** - Special Mission kills per fill (1-1,000,000); the window always reads "2,000 enemies". |
+| `winter_fills_per_week` | 5 | 5 | **new** - Special Mission fills per week (1-5; the window stops offering Fill at 5). |
 | `heroic_boss_min_damage` | 5 | 5 | **new** - Heroic worlds only: the share of the damage dealt to a boss a fighter needs to get its rewards and crystal. 5 is GMS Heroic; 0 gives every fighter the rewards. |
-| `equip_drop_catalog` | on | on | **new** - ordinary monsters drop one armor or weapon of their level band (level ±10, `resources/data/equip-drop-catalog.tsv`) when the killer is within 10 levels; class-only or every class follows `equip_drops_for_killer_only`. Replaces the old per-class `equip_drops` pools. |
-| `equip_drop_chance` | 119 | 119 | **new** - chance per 10,000 that a kill drops that equipment, before the drop rate and drop-rate gear (GMS about 1.19%). 0 = none. |
-| `generic_level_drops` | on | off | now only the level-banded potions and food; equipment comes from `equip_drop_catalog`. |
-| `luck_boost` | 200 | 100 | **new** - percent of the official odds for every random power gain (`GameConstants.boosted` / `boostedOdds`): drop potential ranks, cube and meso reset rank-ups, flame tiers above the most common one, Star Force success (destroyed share of a failure unchanged), scroll / Spell Trace / potential scroll / mastery book success, Inner Ability and familiar rank-ups, Exceptional Enchant. Capped at 100%. 100-1000. |
+| `equip_drop_chance` | 119 | 119 | **new** - ordinary monsters drop one armor or weapon of their level band (level ±10, `resources/data/equip-drop-catalog.tsv`) when the killer is within 10 levels; class-only or every class follows `equip_drops_for_killer_only`. The chance per 10,000 that a kill drops that equipment, before the drop rate and drop-rate gear (GMS about 1.19%). 0 = off: monsters drop only the equipment on their own drop table. |
+| `generic_level_drops` | on | off | now only the level-banded potions and food; equipment comes from `equip_drop_chance`. |
+| `luck_boost` | 200 | 100 | **new** - percent of the official odds for every random power gain (`GameConstants.boosted` / `boostedOdds`): drop potential ranks, cube and meso reset rank-ups, flame tiers above the most common one, Star Force success (destroyed share of a failure unchanged), scroll / Spell Trace / potential scroll / mastery book success, Inner Ability and familiar rank-ups, Exceptional Enchant. Capped at 100%. 100-1000. `scrolls_always_succeed` and `star_force_always_succeeds` override it for what they cover. |
 | `star_force_blue_max_stars` | off | off | **new** - on: an item at its max stars shows them blue (Amazing Enhancement stars). Off: they stay yellow, as on the official servers; a character's items change at their next login or when an item's stars change. Off in every preset. |
 
 The GMS-like preset also turns off auto-loot, item vac, the loot filters (quest items still only drop while a quest
@@ -229,6 +230,19 @@ Season 4 (`ChallengerWorld`, `ChallengerMissions`, `ChallengerLeap`):
 
 The season settings are in `resources/server.defaults.properties` (`event.challenger.*`); server.properties can change
 them for a later season.
+
+## Winter Countdown
+Progress is per account in a world (table `winter_countdown_accounts`, V329): check-ins, gifts, Winter Pass uses and the
+Special Mission are the account's, every character of it sees them, and a gift is claimed once; kills by any of its
+characters count. Each claim is recorded on the account's row in one transaction before its items are given, and only
+when they all fit. The character's quest records 102601 and 600180-600183 are written from the row for the window.
+Progress made per character before this (the event's first build) isn't carried over. The launcher reads every world's
+values and the rewards at `GET /api/admin/events/winter-countdown` and saves them as world settings.
+The rewards (the window's 30 item slots and the three tooltip items: the two EXP coupons and the Special Gift) are per
+world too: a world gives the client's own unless its admin changed a slot in the launcher (tables
+`winter_countdown_rewards` and `winter_countdown_reward_revisions`, V332; `GET ...?contract=2` lists them,
+`PUT .../{worldId}/rewards` saves them). A slot whose count the window doesn't draw gives one. The old
+`loadins/EventRewards.json` is gone.
 
 ## The shared rule (`ContentAccess`)
 `unlocksAll(chr)`: only bots that skip the stories (`ServerHooks.skipsStories`: journey and rebirth bots). Players go

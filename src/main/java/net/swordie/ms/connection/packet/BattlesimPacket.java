@@ -5,7 +5,7 @@ import net.swordie.ms.handlers.header.OutHeader;
 
 import java.util.List;
 
-/** Quanah's Battlesim packets that have no exported handler, as GMS v272 sends them (Quanah World Bosses 22:00-22:04). */
+/** Quanah's Battlesim packets that have no exported handler, as GMS v272 sends them. */
 public final class BattlesimPacket {
 
     private static final int OBJECTIVE_TYPE = 3;
@@ -53,7 +53,7 @@ public final class BattlesimPacket {
     private static final int NO_TIMER_KEY = 0;
     private static final String NO_TIMER_TEXT = "";
     private static final int NO_TIMER_SECONDS = 0;
-    /** a record's byte at +0x20, ints at +0x3c-+0x48 and byte at +0x58: 0 in all 70 lobby records and every update */
+    /** a record's byte at +0x20, ints at +0x3c-+0x48 and byte at +0x58: 0 in every lobby record and update */
     private static final byte RECORD_HEAD = 0;
     private static final int RECORD_INTS_BEFORE_COUNT = 4;
     private static final int RECORD_INT = 0;

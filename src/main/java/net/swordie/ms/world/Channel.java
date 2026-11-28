@@ -13,6 +13,7 @@ import net.swordie.ms.loaders.FieldData;
 import net.swordie.ms.util.ErrorLogger;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.util.container.Tuple;
+import net.swordie.ms.eventlist.WinterCountdown;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.instance.Instance;
 import net.swordie.orm.dao.CharDao;
@@ -216,6 +217,11 @@ public class Channel {
 
     public void shutdown() {
         for (Char chr : getChars().values()) {
+            try {
+                WinterCountdown.flushKills(chr); // before the pool and the clients close
+            } catch (Exception e) {
+                ErrorLogger.logAsClientError(e);
+            }
             try {
                 chr.leaveForcedReturnMap(chr.getField());
                 if (chr.getUser() != null) {

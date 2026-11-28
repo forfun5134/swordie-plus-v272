@@ -1,6 +1,5 @@
-# Plays quest, field and portal scripts in the order a logged client asked for them, with no server: the scripts run
-# against a stand-in sm that keeps quest state, follows their warps into the next map's script and writes down what
-# the client would get, one line per packet, in the form of src/test/resources/flows/*.tsv.
+# Runs quest, field and portal scripts with no server: the scripts run against a stand-in sm that keeps quest
+# state, follows their warps into the next map's script and writes down what each step would send, one line each.
 import os
 import re
 
@@ -48,6 +47,7 @@ class StandIn(object):
         self.killed = set()
         self.records = set()
         self.answers = []
+        self.owned = set()
         self.field = 0
         self.begin()
 
@@ -176,8 +176,35 @@ class StandIn(object):
     def sendAskYesNo(self, text):
         return self.talk('yesno', text)
 
+    def askTutorialSkip(self, *args):
+        self.last = None
+        self.line('storyui')
+        return self.answer('yesno')
+
     def giveItem(self, item, quantity=1):
+        self.owned.add(item)
         self.line('item', item, quantity)
+
+    def giveAndEquip(self, item):
+        self.owned.add(item)
+
+    def hasItem(self, item, *args):
+        return item in self.owned
+
+    def isEquipped(self, item):
+        return item in self.owned
+
+    def getNpcObjectIdByTemplateId(self, npc):
+        return 0
+
+    def questJobAdvanceUnstarted(self, quest, *args):
+        self.completeQuestNoCheck(quest)
+
+    def setMapTaggedObjectSmoothVisible(self, tag, visible, *args):
+        self.line('tag', tag, 1 if visible else 0)
+
+    def addPopUpSay(self, npc, duration, text, *args):
+        self.line('popup', npc, duration, shown(text))
 
     def playSound(self, path, *args):
         self.line('sound', path)

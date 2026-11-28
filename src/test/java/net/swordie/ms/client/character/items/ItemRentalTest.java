@@ -44,8 +44,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Arthur's Equipment Rental against GMS (Event Rental Gear.txt, build 271: rentals at 20:24:19, 20:24:40, 20:24:46,
- * 20:24:54; gms-1115-v272-bowmaster 1355 Channel 1 15:09:22-15:10:14 for v272's window).
+ * Arthur's Equipment Rental against GMS (build 271: rentals,
+ * for v272's window).
  */
 public class ItemRentalTest {
 
@@ -102,7 +102,7 @@ public class ItemRentalTest {
         return chr;
     }
 
-    /** 20:24:19.630: the short GMS answers each request with. */
+    /** The short GMS answers each request with. */
     @Test
     public void theResult() {
         assertBytes("E401" + "0000", ItemRentalPacket.result());
@@ -121,7 +121,7 @@ public class ItemRentalTest {
         assertEquals(10, ItemRental.rentals().size());
     }
 
-    /** GMS's first week of the event is week 0 (15:09:25.245, Sunday 11-15); the count goes back up every Thursday. */
+    /** GMS's first week of the event is week 0; the count goes back up every Thursday. */
     @Test
     public void theWeek() {
         assertEquals(0, ItemRental.week(LocalDateTime.of(2026, 11, 15, 23, 9)));
@@ -129,7 +129,7 @@ public class ItemRentalTest {
         assertEquals(1, ItemRental.week(LocalDateTime.of(2026, 11, 19, 0, 0)));
     }
 
-    /** A rent gives the item for two days, takes the price, counts one rental and records the dates (20:24:19.662). */
+    /** A rent gives the item for two days, takes the price, counts one rental and records the dates. */
     @Test
     public void aRentGivesTheItemForTwoDays() {
         Char chr = character(1_576_188_000L, 0);

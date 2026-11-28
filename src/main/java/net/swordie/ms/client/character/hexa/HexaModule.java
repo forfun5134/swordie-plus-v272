@@ -131,7 +131,7 @@ public final class HexaModule {
     }
 
     /** Gives back the skills of the job's learned nodes that the character's skill record lacks or holds lower */
-    static void restoreNodeSkills(Char chr) {
+    public static void restoreNodeSkills(Char chr) {
         int job = chr.getJob();
         Map<HexaCoreData.SkillCore, Integer> learned = new LinkedHashMap<>();
         for (HexaSkill hs : new ArrayList<>(chr.getHexaSkills())) {
@@ -321,6 +321,9 @@ public final class HexaModule {
                 set++;
             }
         }
+        // a node already at its max keeps its level but not always its skills (a test character back on this class
+        // had them dropped as another class's): give those back now, not at the next login
+        restoreNodeSkills(chr);
         chr.write(HexaPacket.skillUpdate(chr));
         return set;
     }
@@ -535,6 +538,11 @@ public final class HexaModule {
                 activateStat(chr, coreId, types);
             }
             case EnhanceStat -> enhanceStat(chr, inPacket.decodeInt());
+            case SaveToSubSlot -> saveToSubSlot(chr, inPacket.decodeInt());
+            case SetUsingSlot -> {
+                int coreId = inPacket.decodeInt();
+                setUsingSlot(chr, coreId, inPacket.decodeInt());
+            }
             case ResetStat -> resetStat(chr, inPacket.decodeInt());
             case ChangeStat -> {
                 long meso = inPacket.decodeLong();
@@ -647,6 +655,29 @@ public final class HexaModule {
         stat.setLevel(target, Math.min(HexaConstants.STAT_MAX_LEVEL, stat.getLevel(target) + 1));
         chr.write(HexaPacket.statUpdate(chr));
         chr.write(HexaPacket.message(HexaMessage.enhanced(HexaOperation.EnhanceStat, coreId, stat.getLevel(target))));
+    }
+
+    /** The client sends it only for a node at its max level (272 0x142d6b6e0, code 0xb below it) */
+    private static void saveToSubSlot(Char chr, int coreId) {
+        HexaCoreData.StatCore core = HexaCoreData.getStatCore(coreId);
+        HexaStat stat = getStat(chr, coreId);
+        if (core == null || stat == null || stat.getTotalLevel() < core.maxLevel) {
+            return;
+        }
+        stat.saveToSubSlot();
+        chr.write(HexaPacket.statUpdate(chr));
+        chr.write(HexaPacket.message(HexaMessage.done(HexaOperation.SaveToSubSlot.getVal())));
+    }
+
+    /** The sub slot only once saved (272 0x142d6b7b0, code 0xc for an empty slot) */
+    private static void setUsingSlot(Char chr, int coreId, int slot) {
+        HexaStat stat = getStat(chr, coreId);
+        if (stat == null || !stat.canUse(slot)) {
+            return;
+        }
+        stat.setUsingSlot(slot);
+        chr.write(HexaPacket.statUpdate(chr));
+        chr.write(HexaPacket.message(HexaMessage.done(HexaOperation.SetUsingSlot.getVal())));
     }
 
     private static void resetStat(Char chr, int coreId) {
@@ -764,32 +795,35 @@ public final class HexaModule {
         outPacket.encodeInt(0);
     }
 
-    /** HEXA Stat nodes: the active set and a saved (empty) set per node, then the node list */
+    /**
+     * HEXA Stat nodes: per node its main and sub slot (core, slot, holds lines, 3 x (type, level)), then per node the
+     * slot in use (272 0x1407ec950; the slot lookup 0x1405f96d0 reads the in-use list's second int)
+     */
     public static void encodeStats(Char chr, OutPacket outPacket) {
         List<HexaStat> stats = chr.getId() != 0 ? chr.getHexaStats() : List.of();
         outPacket.encodeInt(stats.size());
         for (HexaStat stat : stats) {
             outPacket.encodeInt(stat.getCoreId());
             outPacket.encodeInt(stat.getCoreId());
-            outPacket.encodeInt(0);
-            outPacket.encodeInt(1); // in use
+            outPacket.encodeInt(HexaStat.MAIN_SLOT);
+            outPacket.encodeInt(stat.canUse(HexaStat.MAIN_SLOT) ? 1 : 0);
             for (int i = 0; i < 3; i++) {
                 outPacket.encodeInt(stat.getType(i));
                 outPacket.encodeInt(stat.getLevel(i));
             }
             outPacket.encodeInt(stat.getCoreId());
-            outPacket.encodeInt(1);
-            outPacket.encodeInt(0);
+            outPacket.encodeInt(HexaStat.SUB_SLOT);
+            outPacket.encodeInt(stat.isSubSaved() ? 1 : 0);
             for (int i = 0; i < 3; i++) {
-                outPacket.encodeInt(-1);
-                outPacket.encodeInt(0);
+                outPacket.encodeInt(stat.getSubType(i));
+                outPacket.encodeInt(stat.getSubLevel(i));
             }
         }
         outPacket.encodeInt(stats.size());
         for (HexaStat stat : stats) {
             outPacket.encodeInt(stat.getCoreId());
             outPacket.encodeInt(stat.getCoreId());
-            outPacket.encodeInt(0);
+            outPacket.encodeInt(stat.getUsingSlot());
         }
         outPacket.encodeInt(0);
         outPacket.encodeInt(0);

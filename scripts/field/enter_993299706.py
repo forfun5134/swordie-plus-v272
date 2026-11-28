@@ -34,7 +34,7 @@ sm.sendSay("#face0#We were in their defenses before they realized anything was h
 voice("197")
 sm.sendSay("#face0#Oh, you would have been so proud of us, Packmaster! You would have called us good boys, and pet our bellies! And I need not remind you that mine is the softest, if you want to try it now!")
 sm.setParam(BOX)
-sm.setInnerOverrideSpeakerTemplateID(LETHE)
+sm.setInnerOverrideSpeakerTemplateID(lethe())
 voice("198")
 sm.sendSay("#face0#Later perhaps.\r\nNow speak of your battle with the Mushmom.")
 sm.setParam(BOX)

@@ -1,7 +1,6 @@
 package net.swordie.ms.world.field.instance.instancehelper.pq;
 
 import net.swordie.ms.client.character.Char;
-import net.swordie.ms.client.character.ContentAccess;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.life.mob.Mob;
@@ -13,7 +12,7 @@ import java.time.LocalDate;
 import java.time.temporal.IsoFields;
 
 /**
- * Princess No (Dimensional Mirror, Hieizan Temple Plaza): a weekly boss. Level 180+ with the prequest done (bots on a job path skip it)
+ * Princess No (Dimensional Mirror, Hieizan Temple Plaza): a weekly boss. Level 180+ only (v264 removed the prerequisite quests)
  * ([Princess No], quest 58913), a party of 1-6, one clear a week. Ayame sends the party to the waiting room
  * (811002000, field type 421, 10 min); Ayame there (ptBossIn) starts the fight on the Temple's 5th floor
  * (811000500, 30 min), whose first-enter script summons Princess No. The Door (9401486) or pt_nohimeOut leaves.
@@ -21,7 +20,6 @@ import java.time.temporal.IsoFields;
 public class PrincessNoInstanceHelper extends InstanceHelper {
 
     public static final int MIN_LEVEL = 180; // Normal (maplestorywiki.net, GMS); was 140
-    public static final int PREQUEST = 58913;
     public static final int MAX_PARTY = 6;
     public static final int TIME_LIMIT_SECONDS = 30 * 60;
     public static final int WAIT_SECONDS = 10 * 60;
@@ -60,9 +58,6 @@ public class PrincessNoInstanceHelper extends InstanceHelper {
         for (Char c : members) {
             if (c.getLevel() < MIN_LEVEL) {
                 return c.getName() + " must be at least level " + MIN_LEVEL + ".";
-            }
-            if (!ContentAccess.unlocksAll(c) && !c.getQuestManager().hasQuestCompleted(PREQUEST)) {
-                return c.getName() + " hasn't finished the story leading up to Princess No yet.";
             }
             if (ServerFeatures.forCharacter(c).on(ServerFeatures.Feature.BOSS_COOLDOWNS) && hasClearedThisWeek(c)) {
                 return c.getName() + " has already defeated Princess No this week.";

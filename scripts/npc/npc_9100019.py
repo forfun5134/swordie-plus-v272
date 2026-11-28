@@ -5,6 +5,7 @@
 # Bulk discount on every stack: see BULK.
 from net.swordie.ms.constants import ItemConstants
 from net.swordie.ms.enums import InvType
+from net.swordie.ms.loaders import ItemData
 from net.swordie.ms.world import HeroicRules, WorldType
 
 # Enhancing items @enhance also offers cost what @enhance charges in mesos at 100 mesos per NX (Epic potential,
@@ -193,6 +194,14 @@ def buy(itemId, cost):
         return
     nx = chr.getNX()
     most = most_affordable(cost, nx)
+    info = ItemData.getItemInfoByID(itemId)
+    if info is not None and info.getSlotMax() == 1:
+        # one per slot (Buff Freezers): no more than the free slots
+        free = chr.getInventoryByType(info.getInvType()).getEmptySlots()
+        if free < 1:
+            sm.sendSayOkay("Please make some space in your inventory first.")
+            return
+        most = min(most, free)
     if most < 1:
         sm.sendSayOkay("You need #b{}#k NX for one #v{}# #t{}#.".format(fmt(cost), itemId, itemId))
         return
@@ -207,6 +216,8 @@ def buy(itemId, cost):
         return
     if not HeroicRules.allowsNxPurchase(HeroicRules.type(chr), itemId):
         sm.sendSayOkay("That item is no longer available for NX.")
+    elif itemId in EXPIRY_HOURS and not sm.canHoldSeparate(itemId, n):
+        sm.sendSayOkay("Please make some space in your inventory first.")
     elif not sm.canHold(itemId, n):
         sm.sendSayOkay("Please make some space in your inventory first.")
     elif chr.getNX() < price:

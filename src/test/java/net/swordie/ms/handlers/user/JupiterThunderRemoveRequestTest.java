@@ -5,7 +5,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 
-/** Bytes from console-20261117-130646.log line 38051 (v272 client, 24 bytes with the trailing -1). */
+/** A v272 client request ( 24 bytes with the trailing -1). */
 public class JupiterThunderRemoveRequestTest {
 
     private static final int JUPITER_THUNDER_OBJECT_ID = 1000;

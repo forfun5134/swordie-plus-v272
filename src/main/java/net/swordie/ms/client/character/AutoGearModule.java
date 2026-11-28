@@ -6,6 +6,7 @@ import net.swordie.ms.world.HeroicRules.Enhancement;
 import net.swordie.ms.client.character.hyperstats.HyperStatsModule;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.items.ItemRestrictions;
 import net.swordie.ms.enums.ScrollStat;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.jobs.Job;
@@ -643,7 +644,7 @@ public final class AutoGearModule {
     private static List<Equip> wornEquips(Char chr) {
         List<Equip> res = new ArrayList<>();
         for (Item it : new ArrayList<>(chr.getEquippedInventory().getItems())) {
-            if (it instanceof Equip e && !e.isCash()) {
+            if (it instanceof Equip e && !e.isCash() && !ItemRestrictions.refuses(e, ItemRestrictions.Operation.ENHANCE)) {
                 res.add(e);
             }
         }

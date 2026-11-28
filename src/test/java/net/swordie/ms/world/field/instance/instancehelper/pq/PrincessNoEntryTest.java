@@ -50,7 +50,6 @@ public class PrincessNoEntryTest {
         String week = "princess_no_" + today.get(IsoFields.WEEK_BASED_YEAR) + "w"
                 + today.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
         QuestManager qm = mock(QuestManager.class);
-        when(qm.hasQuestCompleted(PrincessNoInstanceHelper.PREQUEST)).thenReturn(true);
         when(qm.getHiddenRecord(GameConstants.PARTY_QUEST_QR)).thenReturn(week + "=" + today + ",0,1,0");
         Account account = mock(Account.class);
         when(account.getWorldId()).thenReturn(WORLD);

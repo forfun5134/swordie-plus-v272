@@ -19,10 +19,10 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
 
 /**
  * What a death takes off the character until the revive. GMS v272 keeps the buffs through a death and its revive
- * (Quanah Lethe.txt 18:05:51.150, 272 End Bosses.txt 18:36:30.546, Bowmaster 1355 Channel 1.txt 15:15:48.734): the
+ * The
  * death takes only the summons off the field, with the IndieBuffIcon each one shows, and the revive brings them back
  * at the character with the time they had left. A revive into another map takes them as a map change does: the ones
- * that follow their owner come along (Quanah Lethe.txt 18:05:52.671, all 7 vassals back in 693100010), the rest end.
+ * that follow their owner come along (all 7 vassals back in 693100010), the rest end.
  */
 public class DeathHold {
 
@@ -69,7 +69,7 @@ public class DeathHold {
 
     /**
      * The revive without a Buff Freezer: every buff stays (GMS sends SET_BUFF_PROTECTOR 0 on all 50 revives in the
-     * v272 logs and resets none of them); a Soul Weapon's gauge starts over.
+     * GMS v272 and resets none of them); a Soul Weapon's gauge starts over.
      */
     public void reviveKeepingBuffs(Char chr) {
         chr.write(UserLocal.setBuffProtector(0, false));

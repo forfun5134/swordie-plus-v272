@@ -28,9 +28,8 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * A level jump (!leveluntil, !testclass) sends the player one level-raising STAT_CHANGED and no level-up effect of its
- * own, and the others one level-up: GMS v272 sends a level-up's REMOTE_EFFECT to the others only (friend-lethe 1928
- * Channel 1, 19:36:07.176: 20 levels, 4 level STAT_CHANGEDs, no REMOTE_EFFECT for the player); the others' level-up
- * body is GMS's (1111-night 2234 Channel 1, 22:34:48.719: int id, 00, FF FF FF FF).
+ * own, and the others one level-up: GMS v272 sends a level-up's REMOTE_EFFECT to the others only (20 levels, 4 level STAT_CHANGEDs, no REMOTE_EFFECT for the player); the others' level-up
+ * body is GMS's (int id, 00, FF FF FF FF).
  */
 public class LevelJumpTest {
     @Rule

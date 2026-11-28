@@ -1,0 +1,120 @@
+# Burning-event rules client data doesn't hold (rule profile v271_burning_events_2026). key = <track>.<name> (track: hyper, beyond,
+# tera, item, or all); status is RESOLVED for a confirmed value and CONFLICT_RESOLVED for a reconstruction; manifest names the source rows.
+key	value	status	manifest
+hyper.bonus_levels	4	RESOLVED	H-03
+hyper.min_level	10	RESOLVED	H-03
+hyper.zero_min_level	100	RESOLVED	H-03
+# Zero's "Story Quest Act 2": the client's own event check (v271 0x144d2ac50) wants quest 40914 completed
+all.zero_prerequisite_quest	40914	RESOLVED	H-02
+hyper.max_level	260	RESOLVED	H-03
+hyper.existing_min_level	200	RESOLVED	H-01
+hyper.existing_max_level	258	RESOLVED	H-01
+# new characters join from creation (H-01: no level floor; H-03: +1 per level 1-10). P-06's client burningDemand
+# type 9 (10-258) is the client's demand range, not the enrollment floor.
+hyper.new_min_level	1	RESOLVED	H-01;H-03
+hyper.new_max_level	258	RESOLVED	H-01;P-06
+beyond.bonus_levels	1	RESOLVED	B-02
+beyond.min_level	260	RESOLVED	B-02
+beyond.max_level	270	RESOLVED	B-02
+beyond.enroll_min_level	260	RESOLVED	B-02
+beyond.enroll_max_level	268	RESOLVED	B-02
+tera.entry_minutes	40	RESOLVED	T-03
+tera.mission_exp_rate	1	RESOLVED	T-10;T-11
+tera.heroic_auto_mission	13	RESOLVED	T-12
+# Tera Blink's mission quests, the welcome quest included (Quest.wz Check.img); Learn and Enter (102426, 102427) aren't
+tera.mission_quests	102428-102448	RESOLVED	T-10;T-11
+# mission 1 "Use Spiegelmann's Power Elixir" (String.wz Consume.img)
+tera.potion_item	2000068	RESOLVED	T-30
+# mission 7 "Use a Medal of Honor": the Special Medal of Honor GMS counts
+tera.honor_item	2636880	RESOLVED	T-33
+# the completion pays the chair and the effect (owner: most likely after Worlds Beyond)
+tera.milestones	complete	RESOLVED	T-32
+tera.withheld_milestones	-	RESOLVED	T-32
+# mission 15 "Use Equipment Transfer": the Ordinary Necklace (mission 14, starred; source, destroyed) onto the Sparkling
+# Necklace (mission 15; target, kept). The source transfers onto nothing else and the target can't be transferred from.
+tera.transfer	1122444>1122445	RESOLVED	T-36
+# where the hat lets out (GMS video -Olv0b9plkA): an exit lands in Henesys beside Spiegelmann (04:13, 06:38), the
+# door after the last mission in Time Lane: Memory Keeper's Room (11:24)
+tera.exit_field	100000000	RESOLVED	T-03
+tera.final_field	270010111	RESOLVED	T-11
+item.min_level	200	CONFLICT_RESOLVED	I-01
+item.prerequisite_quest	1466	CONFLICT_RESOLVED	I-01
+# told to a character who opens Item Burning Plus before that quest is done
+item.prerequisite_hint	It is the last quest of the 5th Job Advancement: at Lv. 200, open your quest list or the Maple Guide and follow the 5th Job quests from the Memory Keeper in the Temple of Time.	RESOLVED	I-01
+item.keys_per_stage	2	RESOLVED	I-51
+item.key_stages	4	RESOLVED	I-51
+item.crest_week_start	THURSDAY 00:00 UTC	RESOLVED	P-02
+# the Item Burning Box the Participate button gives: 2638966, untradable; the
+# account-sharable 2638967 is never given or opened
+item.box	2638966	RESOLVED	I-10
+# the Challenger sets whose pieces the box issues (one set per class, chosen by what the character can wear)
+item.equipment_sets	1015;1016;1017;1018;1019	RESOLVED	I-31;I-32
+# the body parts the box fills (Etc.wz GL_ItemBurningChallenge.img/itemBurningChallenge index)
+item.slots	9;1;5;8;7;6;51;11	RESOLVED	I-30
+# Zero gets the other slots' pieces (7); its worn Lazuli (11) counts toward the Challenger set and gets
+# nothing else
+item.zero_overlay	11	CONFLICT_RESOLVED	I-39
+# Reward milestones (rewards.tsv holds their items). A withheld milestone is never claimable: one of its rewards has no
+# resolved item id, an item the server can't use yet, or a box whose server contents differ from the source. None is
+# withheld now; the manifest rows say how each was resolved.
+hyper.milestones	create;200;210;215;220;225;230;235;240;245;250;255;260	RESOLVED	H-11;H-20
+hyper.withheld_milestones	-	RESOLVED	H-20;H-30
+beyond.milestones	261;262;263;264;265;266;267;268;269;270	RESOLVED	B-10;B-11;B-12;B-13
+beyond.withheld_milestones	-	RESOLVED	B-10
+# the Challenger Key the first stages give (Item.wz Consume 2340001, untradable); its own setEffect holds the Eternal
+# set's values, so Ignitia uses SetItemInfo 1112 (the article and the GL table agree on that)
+item.key_item	2340001	CONFLICT_RESOLVED	I-50
+# Challenge Crests: the owned count in quest-ex 102706 key crest (Quest.wz Check.img 102790-102793 read it); the week's
+# own record keys are unknown (I-44), so the weekly ledger stays on the server
+item.crest_record	102706	CONFLICT_RESOLVED	I-43
+item.crest_key	crest	CONFLICT_RESOLVED	I-43
+# the native window (UI.wz UIMake 1740, UIWindowEvent4.img/itemBurningPlus): its state record (quest-ex start, step,
+# r<stage>) and each stage's levelQuestID, bossQuestID and crestQuestID; the crest quests are the last four stages'
+item.window_record	102705	CONFLICT_RESOLVED	I-02
+item.level_quests	102707-102714	CONFLICT_RESOLVED	I-02
+item.boss_quests	102715-102722	CONFLICT_RESOLVED	I-02
+item.crest_quests	102790-102793	CONFLICT_RESOLVED	I-43
+# Ignitia (static client decode N-09; its native check is pending): quest-ex 68980 start=1, season=2512 and a flag per
+# body part, named flag + the slot's row in item.slots (p0 cape .. p7 weapon); p is the likely applied flag, s the other
+item.ignitia_record	68980	CONFLICT_RESOLVED	I-61
+item.ignitia_season	2512	CONFLICT_RESOLVED	I-61
+item.ignitia_flag	p	CONFLICT_RESOLVED	I-63
+item.ignitia_set	1112	RESOLVED	I-60
+# Etc.wz GL_ItemBurningChallenge.img/data/itemBurning/setInfo: Challenger and Eternal sets take no Ignitia
+item.ignitia_excluded_sets	1015;1016;1017;1018;1019;886;887;888;889;890	RESOLVED	I-62
+# Zero lights its weapon slot (and restores it after a scroll) through the Maple Administrator (manifest I-34;
+# String.wz Npc.img 9010000, script mapleAdmin)
+item.ignitia_zero_npc	9010000	RESOLVED	I-34
+# Event List (star menu) entries: each track's entry starts this native quest, as the Heroic gift's starts 501044, and
+# the server answers that request with the track's dialog. Client data: Quest.wz Check.img. Interim mapping; native
+# check N-04 pending (and N-05 for 102703 and 102707, whose client end dates have passed).
+hyper.entry_quest	101242	CONFLICT_RESOLVED	H-10
+beyond.entry_quest	102703	CONFLICT_RESOLVED	B-01;B-20
+tera.entry_quest	102425	CONFLICT_RESOLVED	T-01
+item.entry_quest	102707	CONFLICT_RESOLVED	I-02;I-20
+# each track's Event List icon and banner (UI.wz UIEventList.img icon/<n>, backgrnd/<n>): Hyper and Beyond as the
+# Event List package's GMS entries have them. The tera. and item. rows are UNVERIFIED placeholders (Hyper's pictures):
+# their own weren't found in the client data. Usable statuses don't mark a guess, so these rows carry the manifest
+# id L-01 (Event List picture, unverified) instead of their track's row
+hyper.list_icon	54	CONFLICT_RESOLVED	H-10
+hyper.list_background	5	CONFLICT_RESOLVED	H-10
+beyond.list_icon	102	CONFLICT_RESOLVED	B-01;B-20
+beyond.list_background	96	CONFLICT_RESOLVED	B-01;B-20
+tera.list_icon	54	CONFLICT_RESOLVED	L-01
+tera.list_background	5	CONFLICT_RESOLVED	L-01
+item.list_icon	54	CONFLICT_RESOLVED	L-01
+item.list_background	5	CONFLICT_RESOLVED	L-01
+# the Beyond window's receive quests, steps 1-10 (UI.wz UIWindowEvent.img/burningBeyond/step/<n>/questID, level
+# 260+n); they have no Quest.wz entries, so a request for one is the window's claim of that level. Interim mapping;
+# native check N-06 pending.
+beyond.window_quests	102688-102697	CONFLICT_RESOLVED	B-20
+# the step windows (UI.wz UIMake 1346 HyperStepup and 1663 burningBeyond): the first step shows done once its quest
+# (window_start_quest) is started; a level step is shown while its quest's record has start=1 and done once the
+# window's record (step/<n>/qrex) holds every qrexKey of the step (window_keys, one group per level step)
+hyper.window_record	600194	CONFLICT_RESOLVED	H-10
+hyper.window_start_quest	101243	CONFLICT_RESOLVED	H-10
+hyper.window_quests	101244;101245;101251;101246;101247;101248;101249;101261;101262;101250;101526;101527	CONFLICT_RESOLVED	H-10
+hyper.window_keys	001,002,003,004;101,102,103,104;151,152;201,202;251,252,253;301,302,303,304;351,352,353;401,402;451,452;501,502;551,552;601,602,603	CONFLICT_RESOLVED	H-10
+beyond.window_record	600195	CONFLICT_RESOLVED	B-20
+beyond.window_start_quest	102703	CONFLICT_RESOLVED	B-20
+beyond.window_keys	611;621;631;641;651;661;671;681;691,692;701,702	CONFLICT_RESOLVED	B-20

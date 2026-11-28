@@ -24,7 +24,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * Challenger Pass (Event List 1/1, window 1800; UI.wz/UIWindowEvent4.img/2606ChallengersPass).
+ * Challenger Pass (Event List category 1, event 1, window 1800; UI.wz/UIWindowEvent4.img/2606ChallengersPass).
  *
  * <p>Records: 506175 (start, lv, exp, thisWeekExp, canBuyExp, scrollPos), 506195 (mission progress: da, ed, mp, wb, m0,
  * c1..c11, resetDate) and the three reward tracks 506176 normal, 506177 exp support, 506178 premium (r1..r30).
@@ -61,10 +61,15 @@ public final class ChallengerPass {
     private static final int BUTTON_CLAIM_ALL = 9999;
     private static final int BUTTON_BUY_EXP_SUPPORT = 3000;
     private static final int BUTTON_BUY_PREMIUM = 4000;
+    private static final int BUTTON_NORMAL_TRACK = 2200;
+    private static final int BUTTON_EXP_TRACK = 3200;
+    private static final int BUTTON_PREMIUM_TRACK = 4200;
+    private static final int NEAR_LEVEL_KILL_CAP = 5000;
+    private static final int ADMIN_NPC = 9010000;
 
     private static final DateTimeFormatter WEEK = DateTimeFormatter.ofPattern("yy/MM/dd");
     private static final DateTimeFormatter EVENT_DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
-    /** Event List 1/1: Challenger Pass, Lv. 260+ characters, 202611111400 to 202702092359 (server time). */
+    /** Challenger Pass, Lv. 260+ characters, 202611111400 to 202702092359 (server time). */
     private static final int EVENT_CATEGORY = 1;
     private static final int EVENT_ID = 1;
     private static final int MIN_LEVEL = 260;
@@ -180,17 +185,20 @@ public final class ChallengerPass {
             chr.chatMessage("Pass points are earned from the weekly missions.");
             return;
         }
-        if (button >= 2201 && button <= 2230) {
-            claim(chr, "normal", button - 2200);
-            return;
+        if (!claimTrack(chr, button, BUTTON_NORMAL_TRACK, "normal")
+                && !claimTrack(chr, button, BUTTON_EXP_TRACK, "exp")) {
+            claimTrack(chr, button, BUTTON_PREMIUM_TRACK, "premium");
         }
-        if (button >= 3201 && button <= 3230) {
-            claim(chr, "exp", button - 3200);
-            return;
+    }
+
+    /** A reward track's buttons are its base plus the pass level 1..MAX_LEVEL. */
+    private static boolean claimTrack(Char chr, int button, int base, String track) {
+        int level = button - base;
+        if (level < 1 || level > MAX_LEVEL) {
+            return false;
         }
-        if (button >= 4201 && button <= 4230) {
-            claim(chr, "premium", button - 4200);
-        }
+        claim(chr, track, level);
+        return true;
     }
 
     /** Near-level kills fill the weekly pass points (500 a week); every 100 points is one level. */
@@ -208,7 +216,7 @@ public final class ChallengerPass {
             return;
         }
         // the window's "Enemies Near Your Level" reads 506195 m0; it is separate from the pass's own points
-        int kills = Math.min(5000, intValue(chr, PROGRESS_RECORD, "m0") + 1);
+        int kills = Math.min(NEAR_LEVEL_KILL_CAP, intValue(chr, PROGRESS_RECORD, "m0") + 1);
         set(chr, PROGRESS_RECORD, "m0", String.valueOf(kills));
         addExp(chr, 1);
     }
@@ -266,7 +274,7 @@ public final class ChallengerPass {
 
     /** The window's Purchase buttons: a confirmation dialog, then the direct Cash charge. */
     private static void purchase(Char chr, boolean premium) {
-        chr.getScriptManager().startScript(9010000, "challengerPass2606_buy", ScriptType.Npc,
+        chr.getScriptManager().startScript(ADMIN_NPC, "challengerPass2606_buy", ScriptType.Npc,
                 Map.of("premium", premium ? 1 : 0));
     }
 
@@ -445,7 +453,7 @@ public final class ChallengerPass {
     }
 
     /**
-     * Whether the pass runs for this character: a Challenger World character at Lv. 260+ (Event List 1/1), inside the
+     * Whether the pass runs for this character: a Challenger World character at Lv. 260+, inside the
      * entry's period. A missing entry closes the pass, as it does for every event window.
      */
     static boolean eligible(Char chr) {

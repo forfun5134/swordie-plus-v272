@@ -1093,32 +1093,6 @@ public class HoYoung extends Job {
     }
 
     @Override
-    public void handleLevelUp() {
-        super.handleLevelUp();
-        if (!net.swordie.ms.client.character.JobPathModule.classHandlesAdvancement(chr)) {
-            return; // job path chosen with @job, or a reborn character: JobPathModule advances it
-        }
-        int job = -1;
-        switch (chr.getLevel()) {
-            case 10:
-                job = JobConstants.JobEnum.HO_YOUNG_1.getJobId();
-                break;
-            case 30:
-                job = JobConstants.JobEnum.HO_YOUNG_2.getJobId();
-                break;
-            case 60:
-                job = JobConstants.JobEnum.HO_YOUNG_3.getJobId();
-                break;
-            case 100:
-                job = JobConstants.JobEnum.HO_YOUNG_4.getJobId();
-                break;
-        }
-        if (job != -1) {
-            chr.advanceJob(job); // + its advancement SP
-        }
-    }
-
-    @Override
     public void stopTimers() {
         EventManager.stopTimer(bottleSuctionTimer);
         super.stopTimers();

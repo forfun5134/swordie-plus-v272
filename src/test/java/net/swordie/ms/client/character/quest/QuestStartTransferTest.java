@@ -308,7 +308,7 @@ public class QuestStartTransferTest {
         verify(chr, times(1)).warp(field, outPT);
     }
 
-    /** gms-1111-v272-1111-night 2356 Channel 1 00:15:29.058: 06 for 102448 at Spiegelmann, his fail dialog 0.1 s later. */
+    /** 06 for 102448 at Spiegelmann, his fail dialog 0.1 s later. */
     @Test
     public void theGmsLaterStepRunsTheFailScriptEachTime() {
         Char chr = standingIn(LEAFRE, elNath(mock(Portal.class)));

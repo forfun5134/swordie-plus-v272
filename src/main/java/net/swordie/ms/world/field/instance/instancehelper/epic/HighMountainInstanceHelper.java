@@ -91,11 +91,11 @@ public class HighMountainInstanceHelper extends InstanceHelper {
     private static final Set<Integer> MITRA_ATTACKS = Set.of(SUN_SURGE, PROMINENCE, SOLAR_FLARE);
     // Skill.wz mobCountEX of the three (the skill loader keeps no mobCountEX)
     private static final int MITRA_MOB_COUNT = 100;
-    // GMS's hits land past the Skill.wz range; twice it (about its centre) holds all 715 of the Kanna log (271.4)
+    // GMS's hits land past the Skill.wz range; twice it (about its centre) holds all 715 of GMS's Kanna hits (271.4)
     private static final double MITRA_RANGE_SCALE = 2;
     // Prominence has no range in Skill.wz, its shot crosses the screen: GMS's farthest hit was 1956 x 1080 px away
     private static final Rect PROMINENCE_REACH = new Rect(-2000, -1100, 2000, 1100);
-    // and its hits came in at most 5 packets per shot, the last 623 ms after it
+    // and its hits came in at most on GMS per shot, the last 623 ms after it
     private static final int PROMINENCE_HIT_PACKETS = 5;
     private static final int PROMINENCE_HIT_MS = 1000;
 
@@ -585,7 +585,7 @@ public class HighMountainInstanceHelper extends InstanceHelper {
 
     /**
      * GMS takes Sun Surge's and Solar Flare's Authority and sends their cooltime with the cast, also for one that hits
-     * nothing (Kanna Dailies Weeklies 3 22:45:10.353: an empty Solar Flare, 350 -> 200 and its 1000 ms cooltime).
+     * nothing (an empty Solar Flare still goes 350 -> 200 with its 1000 ms cooltime).
      * An attack that can no longer be paid for loses its hits.
      */
     @Override
@@ -876,7 +876,9 @@ public class HighMountainInstanceHelper extends InstanceHelper {
             tsm.removeStat(CharacterTemporaryStat.Morph, false);
         }
         endUnleash(chr);
-        prominenceShots.remove(chr.getId());
+        synchronized (this) {
+            prominenceShots.remove(chr.getId());
+        }
         if (tsm.hasStat(CharacterTemporaryStat.EpicDungeonGauge)) {
             tsm.removeStat(CharacterTemporaryStat.EpicDungeonGauge, false);
         }

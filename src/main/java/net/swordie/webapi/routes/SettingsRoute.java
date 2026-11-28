@@ -23,10 +23,17 @@ import java.util.Map;
  * The launcher's per-world settings: what this server offers and the shared tab's save. Needs the login token of an
  * Admin account, like the other admin calls. The worlds are listed and changed by {@link WorldsRoute}.
  * <p>
- * GET /api/admin/settings/capabilities  {worldSettings, sharedSettingsSave, settingsVersion, worldManagement}; all
- *                                       false on a test server that shares the live database (test.readMostly),
- *                                       which never saves; a server without the Worlds tab's routes has no
- *                                       worldManagement
+ * GET /api/admin/settings/capabilities  {worldSettings, sharedSettingsSave, settingsVersion, worldManagement,
+ *                                       eventRuns, eventSettings, winterCountdown, eventRunPresets,
+ *                                       eventRunRewards, winterCountdownRewards}; the flags are false on a test server that
+ *                                       shares the live database (test.readMostly), which never saves; a server without
+ *                                       the Worlds tab's routes has no worldManagement; eventRuns, eventSettings and
+ *                                       winterCountdown are the versions of {@link EventRunsRoute}'s,
+ *                                       {@link EventRunSettingsRoute}'s and {@link WinterCountdownRoute}'s contracts,
+ *                                       also on a test server, which lists runs and their settings;
+ *                                       eventRunPresets 1 says the run routes answer {@code ?contract=2}, and
+ *                                       eventRunRewards 1 {@code ?contract=3}; winterCountdownRewards 1 says the
+ *                                       Winter route answers {@code ?contract=2} and saves a world's rewards
  * PUT /api/admin/settings/shared        {"features": {"autosave_minutes": 5}, "rates": {"exp": 2}}: the shared settings
  *                                       and the rates sent, saved in one transaction (either group may be left out,
  *                                       not both); answers both groups and how each applies
@@ -36,6 +43,12 @@ public class SettingsRoute extends BaseResource {
 
     /** The per-world settings API; version 1 had one set of game settings for the whole server. */
     private static final int SETTINGS_VERSION = 2;
+    /** Run presets: the run routes answer {@code ?contract=2} (switches, choices and the tracks added with them). */
+    static final int EVENT_RUN_PRESETS = 1;
+    /** Step rewards: the run routes answer {@code ?contract=3} (Hyper and Beyond rewards, one slot at a time). */
+    static final int EVENT_RUN_REWARDS = 1;
+    /** Winter Countdown rewards per world: the Winter route answers {@code ?contract=2} and takes the rewards save. */
+    static final int WINTER_COUNTDOWN_REWARDS = 1;
     static final String FEATURES = "features";
     static final String RATES = "rates";
 
@@ -50,6 +63,12 @@ public class SettingsRoute extends BaseResource {
         res.put("sharedSettingsSave", saves);
         res.put("settingsVersion", SETTINGS_VERSION);
         res.put("worldManagement", saves);
+        res.put("eventRuns", EventRunsRoute.VERSION);
+        res.put("eventSettings", EventRunSettingsRoute.VERSION);
+        res.put("winterCountdown", WinterCountdownRoute.VERSION);
+        res.put("winterCountdownRewards", WINTER_COUNTDOWN_REWARDS);
+        res.put("eventRunPresets", EVENT_RUN_PRESETS);
+        res.put("eventRunRewards", EVENT_RUN_REWARDS);
         return res;
     }
 

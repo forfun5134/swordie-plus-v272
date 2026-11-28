@@ -279,12 +279,10 @@ public class MobConstants {
 
     public static Mob alterMobRevive(Mob mob) {
         switch (mob.getTemplateId()) {
-            case BossConstants.RANMARU_HARD_BODY_2:
-            case BossConstants.RANMARU_HARD_BODY_3:
-            case BossConstants.RANMARU_HARD_BODY_4:
             case BossConstants.RANMARU_HARD_BODY_5:
-                mob.setMaxHp(BossConstants.RANMARU_HARD_HP);
-                mob.setHp(BossConstants.RANMARU_HARD_HP);
+                // the only body 9421583 revives into: the data's finalmaxHP
+                mob.setMaxHp(BossConstants.RANMARU_HARD_FINAL_HP);
+                mob.setHp(BossConstants.RANMARU_HARD_FINAL_HP);
                 break;
             case BossConstants.HORNTAIL_HARD:
                 // the body takes its parts' damage, so it gets their total HP (the parts use finalmaxHP, the body has none)

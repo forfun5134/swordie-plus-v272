@@ -121,7 +121,7 @@ public class BulkDecodeHarness {
 
     private static final byte[] SKILL_SYSTEM = "Skill System".getBytes(StandardCharsets.US_ASCII);
 
-    /** A "Skill System" attack longer than the first crypto block that failed after it: the logs hold garbage there. */
+    /** A "Skill System" attack longer than the first crypto block that failed after it: there is garbage there. */
     private static boolean pastShortBlock(byte[] body, int unread) {
         if (body.length <= InPacket.SHORT_FIRST_BLOCK || body.length - unread < InPacket.SHORT_FIRST_BLOCK - 8) {
             return false;
@@ -162,7 +162,7 @@ public class BulkDecodeHarness {
         }
         int unread = in.getUnreadAmount();
         if (t != null && pastShortBlock(body, unread)) {
-            return "OK	0	read past byte " + InPacket.SHORT_FIRST_BLOCK + " of a packet the log decrypted with the wrong block size";
+            return "OK	0	read past byte " + InPacket.SHORT_FIRST_BLOCK + " of a packet decrypted with the wrong block size";
         }
         if (t == null) {
             return (unread > 0 ? "LEFTOVER" : "OK") + "\t" + unread + "\t";

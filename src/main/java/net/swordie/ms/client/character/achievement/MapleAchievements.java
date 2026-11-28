@@ -8,6 +8,9 @@ import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.enums.Stat;
 import net.swordie.ms.connection.db.BackgroundWrites;
+import java.util.function.BooleanSupplier;
+import net.swordie.ms.client.User;
+import net.swordie.ms.Server;
 import net.swordie.ms.connection.db.DatabaseException;
 import net.swordie.ms.connection.db.DatabaseManager;
 import net.swordie.ms.handlers.executors.EventManager;
@@ -798,6 +801,20 @@ public class MapleAchievements {
         long time = r.time;
         BackgroundWrites.submit("achievement " + id + "/" + mission + " of account " + accId,
                 () -> DatabaseManager.executeQuery(SAVE_ROW, accId, id, mission, status, value, time));
+    }
+
+    /** The account's last character logged out: its progress leaves memory once the writes queued before are done. */
+    public static void onLogout(Char chr) {
+        if (chr == null || chr.getAccount() == null || chr.getUser() == null) {
+            return;
+        }
+        User user = chr.getUser();
+        evictWhenOffline(chr.getAccount().getId(), () -> Server.getInstance().isUserLoggedIn(user));
+    }
+
+    static void evictWhenOffline(int accId, BooleanSupplier online) {
+        BackgroundWrites.submit("achievements of account " + accId + " leave memory",
+                () -> accounts.computeIfPresent(accId, (id, progress) -> online.getAsBoolean() ? progress : null));
     }
 
     public static boolean isComplete(Char chr, int id) {
@@ -1592,11 +1609,11 @@ public class MapleAchievements {
             return;
         }
         ensureLoaded();
-        refresh(chr);
-        sendRecords(chr, new ArrayList<>(state(chr).keySet()));
+        // the character data block already carried every record, the insignias and the rank (GMS sends nothing
+        // more at login): a second full copy lets the client's grade
+        // check run on records it had, so only what refresh() just completed goes out
+        sendRecords(chr, refresh(chr));
         syncInsignias(chr);
-        sendInsignias(chr, null);
-        sendRank(chr);
         sendCompletions(chr);
     }
 
@@ -1799,7 +1816,7 @@ public class MapleAchievements {
         return best;
     }
 
-    /** Maple Crest only, as every GMS login's skill list has it; the rank crests are no skills there. */
+    /** Maple Crest only, as GMS's skill list has it; the rank crests are no skills there. */
     private static void giveCrestSkills(Char chr) {
         if (chr.getClient() == null) {
             return;
@@ -1846,17 +1863,21 @@ public class MapleAchievements {
         sendInsignias(chr, changed);
     }
 
-    /** The owned insignias (null = all of them), as (id, state, FT obtained). */
+    /**
+     * The owned insignias (null = all of them), as (id, state, FT obtained): state 2 only on the one Maple Crest shows,
+     * so a block read before the rows are synced (login, another account's info) has no stale or second state 2.
+     */
     private static List<Object[]> insigniaList(Char chr, Collection<Integer> ids) {
         return insigniaList(state(chr), ids);
     }
 
     static List<Object[]> insigniaList(Map<Integer, Rec> st, Collection<Integer> ids) {
         List<Object[]> out = new ArrayList<>();
+        int show = insigniaToShow(st);
         for (int id : insignias.keySet()) {
             Rec r = st.get(key(INSIGNIA_ROW, id));
             if (r != null && (ids == null || ids.contains(id))) {
-                out.add(new Object[]{id, r.status, r.time});
+                out.add(new Object[]{id, id == show ? SHOWN : OWNED, r.time});
             }
         }
         return out;

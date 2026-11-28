@@ -6,6 +6,7 @@ import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.SkillStat;
 import net.swordie.ms.client.character.skills.info.SecondAtomInfo;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
+import net.swordie.ms.client.jobs.flora.Illium;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.WeaponType;
@@ -780,11 +781,8 @@ public class SkillData {
      * changeSkill, HEXA boost values); a skill Skill.wz doesn't have is passed null. Nothing parsed is kept after.
      */
     public static void forWzSkillNodes(Collection<Integer> skillIds, BiConsumer<Integer, WzObject<?, ?>> use) {
-        WzFile skillWz;
-        try {
-            skillWz = new WzFile(ServerConstants.WZ_DIR + "/Skill.wz");
-        } catch (Exception e) {
-            log.warn("Could not open Skill.wz for the fields skills.dat doesn't keep", e);
+        WzFile skillWz = openSkillWz();
+        if (skillWz == null) {
             skillIds.forEach(id -> use.accept(id, null));
             return;
         }
@@ -793,6 +791,60 @@ public class SkillData {
             WzObject<?, ?> img = images.computeIfAbsent(skillId / 10000, k -> skillWz.getChild(k + ".img"));
             use.accept(skillId, img == null ? null : img.getChildByPath("skill/" + skillId));
         }
+    }
+
+    private static WzFile openSkillWz() {
+        try {
+            return new WzFile(ServerConstants.WZ_DIR + "/Skill.wz");
+        } catch (Exception e) {
+            log.warn("Could not open Skill.wz for the fields skills.dat doesn't keep", e);
+            return null;
+        }
+    }
+
+    private static final Map<Integer, Map<Integer, Integer>> anotherModeParents = new ConcurrentHashMap<>();
+
+    /**
+     * Skill.wz anotherModeInfo of one skill book: each mode skill to the skill that lists it, the skill whose Modal
+     * Shift popup offers that mode. Empty for a book without modes.
+     */
+    public static Map<Integer, Integer> getAnotherModeParents(int book) {
+        return anotherModeParents.computeIfAbsent(book, b -> {
+            Map<Integer, Integer> parents = new HashMap<>();
+            WzFile skillWz = openSkillWz();
+            WzObject<?, ?> img = skillWz == null ? null : skillWz.getChild(b + ".img");
+            WzObject<?, ?> skills = img == null ? null : img.getChild("skill");
+            if (skills == null) {
+                return parents;
+            }
+            for (WzObject<?, ?> skill : skills) {
+                WzObject<?, ?> modes = skill.getChild("anotherModeInfo");
+                if (modes != null && Util.isNumber(skill.getName())) {
+                    int parent = Integer.parseInt(skill.getName());
+                    wzInts(modes, "skill").forEach(mode -> parents.put(mode, parent));
+                }
+            }
+            return Collections.unmodifiableMap(parents);
+        });
+    }
+
+    /** The skill whose Modal Shift popup offers this mode skill (Skill.wz anotherModeInfo), 0 when none does. */
+    public static int getAnotherModeParent(int modeSkillId) {
+        return getAnotherModeParents(SkillConstants.getSkillRootFromSkill(modeSkillId)).getOrDefault(modeSkillId, 0);
+    }
+
+    private static final Map<Integer, List<Integer>> skillSelectOptions = new ConcurrentHashMap<>();
+
+    /** Skill.wz skillSelect/list: the skills the arrow-key popup of this skill offers, empty when it has none. */
+    public static List<Integer> getSkillSelectOptions(int skillId) {
+        return skillSelectOptions.computeIfAbsent(skillId, id -> {
+            List<Integer> options = new ArrayList<>();
+            forWzSkillNodes(List.of(id), (sid, node) -> {
+                WzObject<?, ?> select = node == null ? null : node.getChildByPath("skillSelect/list");
+                options.addAll(wzInts(select, "skillID"));
+            });
+            return Collections.unmodifiableList(options);
+        });
     }
 
     private static final Map<Integer, Integer> secondAtomIndexDelays = new ConcurrentHashMap<>();
@@ -969,139 +1021,150 @@ public class SkillData {
         return getSkillsByJob(id, false);
     }
 
-    private static WzFile skillWz;
+    private static final String SIXTH_COUNT_NODE = "common/6thCount";
 
-    /** A node under one job's Skill.wz skill list (root 0 is 000.img); Skill.wz is opened on first use. */
-    private static synchronized WzObject<?, ?> skillWzNode(int root, String below) {
-        if (skillWz == null) {
-            skillWz = new WzFile(ServerConstants.WZ_DIR + "/Skill.wz");
-        }
-        return skillWz.getChildByPath(String.format("%03d", root) + ".img/skill" + below);
+    /**
+     * The Skill.wz values of one job's skill list (root 0 is 000.img) that skills.dat doesn't keep, by skill node name.
+     * Only the non-default ones are kept.
+     */
+    private record SkillWzFacts(Set<Integer> disabled, Map<String, Integer> sixthCounts, Map<String, Integer> reqLevels,
+                                Map<String, int[]> superBinds, Map<String, Set<Integer>> triggerSkills,
+                                Map<String, Set<String>> summonActions) {
     }
-    private static final Map<Integer, Set<Integer>> spLockedByRoot = new HashMap<>();
+
+    private static final Map<Integer, SkillWzFacts> skillWzFacts = new HashMap<>();
+
+    /** The Skill.wz values of one job's skills, read on first use; the parsed image is dropped after. */
+    private static synchronized SkillWzFacts skillWzFacts(int root) {
+        SkillWzFacts facts = skillWzFacts.get(root);
+        if (facts == null) {
+            facts = readSkillWzFacts(root);
+            skillWzFacts.put(root, facts);
+        }
+        return facts;
+    }
+
+    private static SkillWzFacts readSkillWzFacts(int root) {
+        Set<Integer> disabled = new HashSet<>();
+        Map<String, Integer> sixthCounts = new HashMap<>();
+        Map<String, Integer> reqLevels = new HashMap<>();
+        Map<String, int[]> superBinds = new HashMap<>();
+        Map<String, Set<Integer>> triggerSkills = new HashMap<>();
+        Map<String, Set<String>> summonActions = new HashMap<>();
+        WzObject<?, ?> top = null;
+        try {
+            top = new WzFile(ServerConstants.WZ_DIR + "/Skill.wz").getChildByPath(String.format("%03d", root) + ".img/skill");
+        } catch (Exception e) {
+            log.error("Could not read Skill.wz " + root + ".img", e);
+        }
+        if (top != null) {
+            for (WzObject<?, ?> node : top) {
+                String name = node.getName();
+                try {
+                    WzObject<?, ?> flag = node.getChild("disable");
+                    // Illium's Radiant Orbs keep the flag as a string
+                    if (flag instanceof WzProperty<?> p && p.getValue() != null
+                            && Util.isNumber(p.getValue().toString().trim())
+                            && Double.parseDouble(p.getValue().toString().trim()) != 0) {
+                        disabled.add(Integer.parseInt(name));
+                    }
+                    int sixthCount = wzInt(node.getChildByPath(SIXTH_COUNT_NODE));
+                    if (sixthCount != 0) {
+                        sixthCounts.put(name, sixthCount);
+                    }
+                    if (node.getChild("reqLev") instanceof WzProperty<?> p && p.getValue() instanceof Number n
+                            && n.intValue() != 0) {
+                        reqLevels.put(name, n.intValue());
+                    }
+                    int bind = wzInt(node.getChildByPath("common/superBind"));
+                    if (bind > 0) {
+                        superBinds.put(name, new int[]{bind, wzInt(node.getChildByPath("common/resistSuperBind"))});
+                    }
+                    WzObject<?, ?> list = node.getChild("skillList");
+                    if (list != null) {
+                        Set<Integer> skills = new HashSet<>();
+                        for (WzObject<?, ?> entry : list) {
+                            int id = wzInt(entry);
+                            if (id > 0) {
+                                skills.add(id);
+                            }
+                        }
+                        if (!skills.isEmpty()) {
+                            triggerSkills.put(name, Set.copyOf(skills));
+                        }
+                    }
+                    WzObject<?, ?> summon = node.getChild("summon");
+                    if (summon != null) {
+                        Set<String> actions = new HashSet<>();
+                        for (WzObject<?, ?> child : summon) {
+                            actions.add(child.getName());
+                        }
+                        if (!actions.isEmpty()) {
+                            summonActions.put(name, Set.copyOf(actions));
+                        }
+                    }
+                } catch (Exception e) {
+                    log.error("Could not read skill " + name + " of Skill.wz " + root + ".img", e);
+                }
+            }
+        }
+        return new SkillWzFacts(Set.copyOf(disabled), Map.copyOf(sixthCounts), Map.copyOf(reqLevels),
+                Map.copyOf(superBinds), Map.copyOf(triggerSkills), Map.copyOf(summonActions));
+    }
+
+    private static SkillWzFacts skillWzFactsOf(int skillId) {
+        return skillWzFacts(SkillConstants.getSkillRootFromSkill(skillId));
+    }
 
     /**
      * Skills marked disable=1 in Skill.wz take no SP: the skill window has no + for them and their level follows
      * another skill (Adrenaline Rush Activate, Serpent Assault, Evan's Return skills, Kain's Possess skills).
      */
-    public static synchronized boolean isSpLocked(int skillId) {
-        int root = SkillConstants.getSkillRootFromSkill(skillId);
-        Set<Integer> locked = spLockedByRoot.get(root);
-        if (locked == null) {
-            locked = new HashSet<>();
-            try {
-                WzObject<?, ?> top = skillWzNode(root, "");
-                if (top != null) {
-                    for (WzObject<?, ?> node : top) {
-                        WzObject<?, ?> flag = node.getChild("disable");
-                        if (flag instanceof WzProperty<?> p && p.getValue() instanceof Number n && n.intValue() != 0) {
-                            locked.add(Integer.parseInt(node.getName()));
-                        }
-                    }
-                }
-            } catch (Exception e) {
-                log.error("Could not read the disable flags of Skill.wz " + root + ".img", e);
-            }
-            spLockedByRoot.put(root, locked);
-        }
-        return locked.contains(skillId);
+    public static boolean isSpLocked(int skillId) {
+        // Illium's Radiant Orbs still take SP here: their attacks read their own level
+        return isDisabled(skillId) && skillId != Illium.RADIANT_ORB && skillId != Illium.RADIANT_ORB_II;
     }
 
-    private static final Map<Integer, Integer> sixthCounts = new HashMap<>();
-    private static final String SIXTH_COUNT_NODE = "common/6thCount";
+    /** Skill.wz disable=1: the server keeps the skill's level, but GMS never lists it in a skill record. */
+    public static boolean isDisabled(int skillId) {
+        return skillWzFactsOf(skillId).disabled().contains(skillId);
+    }
+
+    /**
+     * Skills GMS never lists in a skill record (login and CHANGE_SKILL_RECORD_RESULT): the disable=1 ones of a job's
+     * own skill file and those whose level is another skill's, which the client takes from that skill (Sia's Empowered
+     * Ray and Enhanced Boom). The disable=1 skills of a beginner file (Blessing of the Fairy, Empress's Blessing, Noble
+     * Mind, Zero's Temple Recall and Burst Jump) are still listed: the window shows them at level 0 without a record.
+     */
+    public static boolean isLeftOutOfSkillRecords(int skillId) {
+        return (isDisabled(skillId) && !JobConstants.isBeginnerJob(SkillConstants.getSkillRootFromSkill(skillId)))
+                || SkillConstants.getLevelSourceSkill(skillId) != 0;
+    }
 
     /**
      * Skill.wz common/6thCount: how many times a 6th job Ascent skill can be used in one boss run (0 for any other
-     * skill). The loader keeps no stat for it (the name starts with a digit), so it is read here once per skill.
+     * skill). The loader keeps no stat for it (the name starts with a digit), so it is read from Skill.wz.
      */
-    public static synchronized int getSixthCount(int skillId) {
-        Integer count = sixthCounts.get(skillId);
-        if (count == null) {
-            count = 0;
-            try {
-                WzObject<?, ?> node = skillWzNode(SkillConstants.getSkillRootFromSkill(skillId),
-                        "/" + skillId + "/" + SIXTH_COUNT_NODE);
-                if (node instanceof WzProperty<?> p && p.getValue() != null) {
-                    String value = p.getValue().toString().trim();
-                    count = Util.isNumber(value) ? (int) Double.parseDouble(value) : 0;
-                }
-            } catch (Exception e) {
-                log.error("Could not read the 6thCount of skill " + skillId, e);
-            }
-            sixthCounts.put(skillId, count);
-        }
-        return count;
+    public static int getSixthCount(int skillId) {
+        return skillWzFactsOf(skillId).sixthCounts().getOrDefault(String.valueOf(skillId), 0);
     }
-
-    private static final Map<Integer, Integer> reqLevels = new HashMap<>();
 
     /** Skill.wz reqLev: the character level a Hyper Skill opens at (0 when the skill has none). */
-    public static synchronized int getReqLevel(int skillId) {
-        Integer level = reqLevels.get(skillId);
-        if (level == null) {
-            level = 0;
-            try {
-                WzObject<?, ?> node = skillWzNode(SkillConstants.getSkillRootFromSkill(skillId), "/" + skillId + "/reqLev");
-                if (node instanceof WzProperty<?> p && p.getValue() instanceof Number n) {
-                    level = n.intValue();
-                }
-            } catch (Exception e) {
-                log.error("Could not read the reqLev of skill " + skillId, e);
-            }
-            reqLevels.put(skillId, level);
-        }
-        return level;
+    public static int getReqLevel(int skillId) {
+        return skillWzFactsOf(skillId).reqLevels().getOrDefault(String.valueOf(skillId), 0);
     }
-
-    private static final Map<Integer, int[]> superBinds = new HashMap<>();
-    private static final int[] NO_SUPER_BIND = new int[0];
 
     /**
      * Skill.wz common/superBind and common/resistSuperBind (ms): how long the skill binds a monster, bosses included,
      * and how long that monster then resists it. Null for a skill without a super bind.
      */
-    public static synchronized int[] getSuperBind(int skillId) {
-        int[] times = superBinds.get(skillId);
-        if (times == null) {
-            times = NO_SUPER_BIND;
-            try {
-                int root = SkillConstants.getSkillRootFromSkill(skillId);
-                int bind = wzInt(skillWzNode(root, "/" + skillId + "/common/superBind"));
-                if (bind > 0) {
-                    times = new int[]{bind, wzInt(skillWzNode(root, "/" + skillId + "/common/resistSuperBind"))};
-                }
-            } catch (Exception e) {
-                log.error("Could not read the super bind of skill " + skillId, e);
-            }
-            superBinds.put(skillId, times);
-        }
-        return times == NO_SUPER_BIND ? null : times;
+    public static int[] getSuperBind(int skillId) {
+        return skillWzFactsOf(skillId).superBinds().get(String.valueOf(skillId));
     }
 
-    private static final Map<Integer, Set<Integer>> triggerSkills = new HashMap<>();
-
     /** Skill.wz skillList: the attacks whose hits set this skill off (Blitz Burst's direct attacks); empty for none. */
-    public static synchronized Set<Integer> getTriggerSkills(int skillId) {
-        Set<Integer> skills = triggerSkills.get(skillId);
-        if (skills == null) {
-            skills = new HashSet<>();
-            try {
-                WzObject<?, ?> list = skillWzNode(SkillConstants.getSkillRootFromSkill(skillId), "/" + skillId + "/skillList");
-                if (list != null) {
-                    for (WzObject<?, ?> entry : list) {
-                        int id = wzInt(entry);
-                        if (id > 0) {
-                            skills.add(id);
-                        }
-                    }
-                }
-            } catch (Exception e) {
-                log.error("Could not read the skill list of skill " + skillId, e);
-            }
-            skills = Set.copyOf(skills);
-            triggerSkills.put(skillId, skills);
-        }
-        return skills;
+    public static Set<Integer> getTriggerSkills(int skillId) {
+        return skillWzFactsOf(skillId).triggerSkills().getOrDefault(String.valueOf(skillId), Set.of());
     }
 
     private static int wzInt(WzObject<?, ?> node) {
@@ -1112,30 +1175,13 @@ public class SkillData {
         return 0;
     }
 
-    private static final Map<Integer, Set<String>> summonActions = new HashMap<>();
-
     /**
      * True when the skill's summon node exists but has no such action (the client terminates on a summon action it
      * can't load). False when the skill has no summon node or the data can't be read.
      */
-    public static synchronized boolean summonLacksAction(int skillId, String action) {
-        Set<String> actions = summonActions.get(skillId);
-        if (actions == null) {
-            actions = Collections.emptySet();
-            try {
-                WzObject<?, ?> node = skillWzNode(SkillConstants.getSkillRootFromSkill(skillId), "/" + skillId + "/summon");
-                if (node != null) {
-                    actions = new HashSet<>();
-                    for (WzObject<?, ?> child : node) {
-                        actions.add(child.getName());
-                    }
-                }
-            } catch (Exception e) {
-                log.error("Could not read the summon node of skill " + skillId, e);
-            }
-            summonActions.put(skillId, actions);
-        }
-        return !actions.isEmpty() && !actions.contains(action);
+    public static boolean summonLacksAction(int skillId, String action) {
+        Set<String> actions = skillWzFactsOf(skillId).summonActions().get(String.valueOf(skillId));
+        return actions != null && !actions.contains(action);
     }
 
     /** The loaded skills of a job (its own skills read in first), as copies; ids cached until another skill loads. */

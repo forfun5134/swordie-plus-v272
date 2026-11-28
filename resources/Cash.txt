@@ -1470,7 +1470,7 @@
 5002828 - Lil Frieren
 5002829 - Lil Fern
 5002830 - Lil Stark
-5002831 - Lil ?bel
+5002831 - Lil Übel
 5002832 - Swole 'Cado
 5002833 - Quick 'Cado
 5002834 - Zen 'Cado
@@ -1575,7 +1575,7 @@
 5004047 - Lil Frieren
 5004048 - Lil Fern
 5004049 - Lil Stark
-5004050 - Lil ?bel
+5004050 - Lil Übel
 5004064 - Holo Lil Kroma Pet
 5010000 - Smiley Sun
 5010001 - Moon & the Stars
@@ -3941,7 +3941,7 @@
 5240016 - Caramel Beetle
 5240017 - Snowflake
 5240018 - Sprout
-5240019 - Hedgehog Food           Is this supposed to be for the Porcupine?
+5240019 - Hedgehog Food											Is this supposed to be for the Porcupine?
 5240020 - Caviar
 5240021 - Robo Oil
 5240022 - Little Fruits
@@ -6516,11 +6516,11 @@
 5681545 - Frieren Outfit Set (Sleep) Coupon
 5681546 - Himmel Outfit Set Coupon
 5681547 - Fern Outfit Set Coupon
-5681548 - ?bel Outfit Set Coupon
+5681548 - Übel Outfit Set Coupon
 5681549 - Stark Outfit Set Coupon
 5681550 - Aura Outfit Set Coupon
 5681551 - Linie Outfit Set Coupon
-5681552 - L?gner Outfit Set Coupon
+5681552 - Lügner Outfit Set Coupon
 5681592 - Guardian Face Coupon Voucher
 5681593 - SHINE & Sengoku & Jianghu & Anima Package Selector Coupon
 5689000 - Premium Water of Life

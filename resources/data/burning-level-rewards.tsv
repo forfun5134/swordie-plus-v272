@@ -1,70 +1,78 @@
 # Burning level rewards (BurningRewards, setting burning_level_rewards): what a Burning character gets when it reaches a
 # level, once per account. reward: an item id, or sol_erda (Sol Erda, HexaModule.addSolErda). The Hyper Burning MAX rows
-# are the gift window's steps (UI.wz UIWindowEvent.img HyperStepup/QuanahBurning, the same in both): every level's items
-# and counts, with slot = its qrexKey's last digit.
-# Left out: the region symbols at Lv. 10 (given only after their symbol quest), the event page's rewards without a
-# clear item or amount (plans/v272/events-272.md), and the window's symbols past Lv. 200 (Chu Chu .. Esfera at 210-235,
-# the Lv. 5 Sacred Symbol at 260): GMS holds them back behind a quest no data names (its Lv. 211 Take All, 11-12
-# 00:44:28.947, gave 102-104 but not the Chu Chu symbol 101 with A Greater Power done).
+# are the gift window's steps (UI.wz UIWindowEvent.img HyperStepup/QuanahBurning, the same in both) and the Beyond rows
+# burningBeyond's: every step's items and counts, with slot = its qrexKey's last digit. Every step key has a row, as
+# the window ticks a level only once all of its keys are set. The region symbols at Lv. 10 are given only after their
+# symbol quest.
 # slot: the hyper gift window's place (Event List -> Hyper Burning MAX): 0 the creation support gift (button 0, quest
 # 101243), else the item's place in its level's menu, its qrexKey's last digit in UI.wz UIWindowEvent.img
 # QuanahBurning/step (record 600941) and HyperStepup/step (record 600194): Lv. 200 001-004, Lv. 210 101-104,
-# Lv. 215 151-152, ... Lv. 260 601-603. needs: a quest that must be complete to claim it (1466 A Greater Power for the
-# Lv. 200 symbol, GMS 11-12 00:21:45).
-kind	level	reward	count	slot	needs	note
-beyond	261	2637338	1	0		Sol Erda
-beyond	262	4009548	20	0		Sol Erda Fragment
-beyond	263	2637338	1	0		Sol Erda
-beyond	264	4009548	20	0		Sol Erda Fragment
-beyond	265	2639960	1	0		Sacred Symbol: Arcus Lv. 5 Coupon
-beyond	266	2637338	2	0		Sol Erda
-beyond	267	4009548	30	0		Sol Erda Fragment
-beyond	268	2637338	2	0		Sol Erda
-beyond	269	4009548	30	0		Sol Erda Fragment
-beyond	270	2639961	1	0		Sacred Symbol: Odium Lv. 5 Coupon
-beyond	270	2639895	1	1		Burning Flame Wings Coupon
-beyond	271	2637338	2	0		Sol Erda
-beyond	272	4009548	40	0		Sol Erda Fragment
-beyond	273	2637338	2	0		Sol Erda
-beyond	274	4009548	40	0		Sol Erda Fragment
-beyond	275	2832284	1	0		Sacred Symbol: Shangri-La Lv. 5 Coupon
-beyond	275	2832286	1	1		Burning Flame Sunglasses Coupon
-beyond	276	2637338	2	0		Sol Erda
-beyond	277	4009548	60	0		Sol Erda Fragment
-beyond	278	2637338	2	0		Sol Erda
-beyond	279	4009548	60	0		Sol Erda Fragment
-beyond	280	2832285	1	0		Sacred Symbol: Arteria Lv. 5 Coupon
-beyond	280	2637338	2	1		Sol Erda
-beyond	280	2832287	1	2		Beyond Burning Title Coupon
-hyper	30	2439178	1	0		Mysterious Cryptic Chest
-hyper	30	2433444	1	0		Legendary Cryptic Chest
-hyper	30	2637177	1	0		15-star Root Abyss Set Box (Time-Restricted)
-hyper	30	2634979	1	0		Eternal Flame Title Coupon
-hyper	30	2632789	1	0		Eternal Flame Ring Coupon
-hyper	200	1712001	1	1	1466	Arcane Symbol: Vanishing Journey
-hyper	200	2631527	40	2		Experience Nodestone
-hyper	200	2439429	1	3		Trait Boost Potion
-hyper	200	2637998	1	4		Burning Boss Accessory Box
-hyper	210	2631527	40	2		Experience Nodestone
-hyper	210	2632823	1	3		1-of-3 Event Ring Selector Coupon
-hyper	210	2710041	40	4		Event Ring Exclusive Solid Cube
-hyper	215	2631527	40	1		Experience Nodestone
-hyper	215	2048768	100	2		Karma Black Rebirth Flame
-hyper	220	2832263	1	2		Dominator Pendant Box
-hyper	225	2631527	40	2		Experience Nodestone
-hyper	225	2637170	1	3		Miracle Circulator x10 Coupon
-hyper	230	2631527	40	2		Experience Nodestone
-hyper	230	2634983	1	3		Hyper Burning Outfit Set Coupon
-hyper	230	2637167	1	4		Abyss Hunter Ring Coupon
-hyper	235	2631527	40	2		Experience Nodestone
-hyper	235	2630437	400	3		Arcane Symbol Selector Coupon
-hyper	240	2631527	40	1		Experience Nodestone
-hyper	240	2634982	1	2		Infinite Flame Title Coupon
-hyper	245	2630437	400	1		Arcane Symbol Selector Coupon
-hyper	245	2631527	40	2		Experience Nodestone
-hyper	250	2630437	400	1		Arcane Symbol Selector Coupon
-hyper	250	2631527	40	2		Experience Nodestone
-hyper	255	2630437	400	1		Arcane Symbol Selector Coupon
-hyper	255	2631527	40	2		Experience Nodestone
-hyper	260	2636375	100	1		Sacred Symbol Selector Coupon
-hyper	260	1143407	1	2		HYPER BURNING MAX
+# Lv. 215 151-152, ... Lv. 260 601-603; a Beyond step's place in burningBeyond/step (record 600195), 611, 621, ... 803.
+# needs: a quest that must be complete to claim it (1466 A Greater Power for the Lv. 200 symbol, GMS).
+# The window's symbols past Lv. 200 (Chu Chu .. Esfera at 210-235, the Lv. 5 Sacred Symbol at 260) are held back on
+# GMS behind a quest no data names (its Lv. 211 Take All, gave 102-104 but not the Chu Chu symbol
+# 101 with A Greater Power done); here each needs its area's symbol slot quest (symbol-areas.tsv slotQuest).
+# symbol_level: the level a symbol is given at, or the Lv. the client shows on a symbol coupon; empty for any other item.
+kind	level	reward	count	slot	needs	symbol_level	note
+beyond	261	sol_erda	1	1			Sol Erda
+beyond	262	4009548	20	1			Sol Erda Fragment
+beyond	263	sol_erda	1	1			Sol Erda
+beyond	264	4009548	20	1			Sol Erda Fragment
+beyond	265	2639960	1	1		5	Sacred Symbol: Arcus Lv. 5 Coupon
+beyond	266	sol_erda	2	1			Sol Erda
+beyond	267	4009548	30	1			Sol Erda Fragment
+beyond	268	sol_erda	2	1			Sol Erda
+beyond	269	4009548	30	1			Sol Erda Fragment
+beyond	270	2639961	1	1		5	Sacred Symbol: Odium Lv. 5 Coupon
+beyond	270	2639895	1	2			Burning Flame Wings Coupon
+beyond	271	sol_erda	2	1			Sol Erda
+beyond	272	4009548	40	1			Sol Erda Fragment
+beyond	273	sol_erda	2	1			Sol Erda
+beyond	274	4009548	40	1			Sol Erda Fragment
+beyond	275	2832284	1	1		5	Sacred Symbol: Shangri-La Lv. 5 Coupon
+beyond	275	2832286	1	2			Burning Flame Sunglasses Coupon
+beyond	276	sol_erda	2	1			Sol Erda
+beyond	277	4009548	60	1			Sol Erda Fragment
+beyond	278	sol_erda	2	1			Sol Erda
+beyond	279	4009548	60	1			Sol Erda Fragment
+beyond	280	2832285	1	1		5	Sacred Symbol: Arteria Lv. 5 Coupon
+beyond	280	sol_erda	2	2			Sol Erda
+beyond	280	2832287	1	3			Beyond Burning Title Coupon
+hyper	30	2439178	1	0			Mysterious Cryptic Chest
+hyper	30	2433444	1	0			Legendary Cryptic Chest
+hyper	30	2637177	1	0			15-star Root Abyss Set Box (Time-Restricted)
+hyper	30	2634979	1	0			Eternal Flame Title Coupon
+hyper	30	2632789	1	0			Eternal Flame Ring Coupon
+hyper	200	1712001	1	1	1466	10	Arcane Symbol: Vanishing Journey
+hyper	200	2631527	40	2			Experience Nodestone
+hyper	200	2439429	1	3			Trait Boost Potion
+hyper	200	2637998	1	4			Burning Boss Accessory Box
+hyper	210	1712002	1	1	34218	10	Arcane Symbol: Chu Chu Island
+hyper	210	2631527	40	2			Experience Nodestone
+hyper	210	2632823	1	3			1-of-3 Event Ring Selector Coupon
+hyper	210	2710041	40	4			Event Ring Exclusive Solid Cube
+hyper	215	2631527	40	1			Experience Nodestone
+hyper	215	2048768	100	2			Karma Black Rebirth Flame
+hyper	220	1712003	1	1	34330	10	Arcane Symbol: Lachelein
+hyper	220	2832263	1	2			Dominator Pendant Box
+hyper	225	1712004	1	1	34478	10	Arcane Symbol: Arcana
+hyper	225	2631527	40	2			Experience Nodestone
+hyper	225	2637170	1	3			Miracle Circulator x10 Coupon
+hyper	230	1712005	1	1	34269	10	Arcane Symbol: Morass
+hyper	230	2631527	40	2			Experience Nodestone
+hyper	230	2634983	1	3			Hyper Burning Outfit Set Coupon
+hyper	230	2637167	1	4			Abyss Hunter Ring Coupon
+hyper	235	1712006	1	1	37871	10	Arcane Symbol: Esfera
+hyper	235	2631527	40	2			Experience Nodestone
+hyper	235	2630437	400	3			Arcane Symbol Selector Coupon
+hyper	240	2631527	40	1			Experience Nodestone
+hyper	240	2634982	1	2			Infinite Flame Title Coupon
+hyper	245	2630437	400	1			Arcane Symbol Selector Coupon
+hyper	245	2631527	40	2			Experience Nodestone
+hyper	250	2630437	400	1			Arcane Symbol Selector Coupon
+hyper	250	2631527	40	2			Experience Nodestone
+hyper	255	2630437	400	1			Arcane Symbol Selector Coupon
+hyper	255	2631527	40	2			Experience Nodestone
+hyper	260	2636375	100	1			Sacred Symbol Selector Coupon
+hyper	260	1143407	1	2			HYPER BURNING MAX
+hyper	260	1713000	1	3	1484	5	Sacred Symbol: Cernium

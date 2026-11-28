@@ -24,7 +24,7 @@ import java.util.*;
  * Cubes) of worn items only. Each roll uses one owned cube plus the Enhance window's meso fee for the item (a
  * fee-waiving glass covers it as in the window). With no cube left, players reset with mesos as the v271 window does
  * (the cash shop sells no cubes): the potential cost table's price for the item's rank, no fee. Without the meso
- * reset (setting enhance.heroic.mesoPotentialReset off) and for bots, the cube's old NX price is paid instead.
+ * reset (setting heroic_meso_potential_reset off) and for bots, the cube's old NX price is paid instead.
  * Every roll counts toward the cube ceiling as by hand. Cubing runs on the server in one go: once, or until a goal
  * (a preset or a custom combination) is met or the cube limit is reached.
  */

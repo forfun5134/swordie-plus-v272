@@ -1,5 +1,6 @@
 # Circulators the client treats by item id (0x145b13250): a set rank (its confirmation says "reset ... at the Unique/Legendary rank"),
-# or values only (Chaos and Black: rank and abilities stay, String Consume 2702003/2702007).
+# or values only (Chaos and Black: rank and abilities stay, String Consume 2702003/2702007),
+# or a normal reset whose lines all get the top value of their rank (Miracle Circulator: every line of 10 GMS 272 results).
 itemId	kind	grade	name
 2702002	rank	Unique	Unique Circulator
 2702006	rank	Legendary	Legendary Circulator
@@ -11,3 +12,5 @@ itemId	kind	grade	name
 2702007	values		Black Circulator
 2702008	values		Black Circulator
 2702011	values		Black Circulator
+5062800	top		Miracle Circulator
+5062801	top		Miracle Circulator

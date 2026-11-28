@@ -1,10 +1,15 @@
 package net.swordie.ms.handlers.user;
 
+import net.swordie.ms.client.character.FastTravelFavorites;
 import net.swordie.ms.client.character.MapleGuideRewards;
 import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstanceHelper;
 import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.client.character.HyperBlinkTutorial;
+import net.swordie.ms.client.character.events.ItemBurningWindow;
+import net.swordie.ms.client.character.union.ChampionTrials;
+import net.swordie.ms.client.character.events.LuxeSauna;
+import net.swordie.ms.eventlist.WinterCountdown;
 import net.swordie.ms.client.character.challenger.ChallengerSeason;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
 import net.swordie.ms.client.character.challenger.NewRecruitMissions;
@@ -90,6 +95,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import net.swordie.ms.client.guild.GuildBaseReturn;
 
 import static net.swordie.ms.enums.ChatType.SystemNotice;
 
@@ -106,7 +112,10 @@ public class UserHandler {
         inPacket.skipClientSalt(8, Integer.MAX_VALUE);
         int ui = inPacket.decodeInt();
         int button = inPacket.decodeInt();
-        if (BattlesimInstanceHelper.onButton(chr, ui, button) || HyperBlinkTutorial.onButton(chr, ui, button)) {
+        if (BattlesimInstanceHelper.onButton(chr, ui, button) || HyperBlinkTutorial.onButton(chr, ui, button)
+                || ItemBurningWindow.onButton(chr, ui, button) || WinterCountdown.onButton(chr, ui, button)
+                || GuildBaseReturn.onButton(chr, ui, button)
+                || LuxeSauna.onButton(chr, ui, button)) {
             return;
         }
         net.swordie.ms.client.character.BurningGifts.onButton(chr, ui, button);
@@ -249,7 +258,7 @@ public class UserHandler {
 
     @Handler(op = InHeader.USER_OPEN_QUICK_MOVE_REQUEST)
     public static void handleUserOpenQuickMoveRequest(Char chr, InPacket inPacket) {
-        // the short echoes the flag of the last SET_QUICK_MOVE_INFO. GMS v272 answers a single 00 every time (11 of 11); client 0x144f1f4e0 then opens the panel with the list the
+        // the short echoes the flag of the last SET_QUICK_MOVE_INFO. GMS v272 answers a single 00 every time; client 0x144f1f4e0 then opens the panel with the list the
         // last SET_QUICK_MOVE_INFO gave it (non-empty)
         inPacket.decodeShort();
         chr.write(FieldPacket.userOpenQuickMove());
@@ -265,6 +274,13 @@ public class UserHandler {
             MapleGuideRewards.onTabSeen(chr, inPacket.decodeByte());
         } else if (status == MapleGuideRewards.REQUEST_LEVEL_REWARD) {
             MapleGuideRewards.claim(chr, inPacket.decodeInt());
+        } else if (status == FastTravelFavorites.SAVE_REQUEST) {
+            int count = inPacket.decodeInt();
+            List<Integer> rows = new ArrayList<>();
+            for (int i = 0; i < count && i < FastTravelFavorites.MAX_SLOTS && inPacket.getUnreadAmount() >= 4; i++) {
+                rows.add(inPacket.decodeInt());
+            }
+            FastTravelFavorites.save(chr, rows);
         } else if (status == 0) {
             if (FieldConstants.teleportWouldBreak(chr, field)) {
                 chr.dispose();
@@ -272,9 +288,10 @@ public class UserHandler {
             }
             int mapleGuideMapId = inPacket.decodeInt();
 
-            if (!EtcData.getGrowthHelp().containsKey(mapleGuideMapId) || EtcData.getGrowthHelp().get(mapleGuideMapId) > chr.getLevel()) {
-                chr.getOffenseManager().addOffense(String.format("Tried going to %d, requires lv %d. Current lv: %d",
-                        mapleGuideMapId, EtcData.getGrowthHelp().get(mapleGuideMapId), chr.getLevel()));
+            Integer requiredLv = EtcData.contentsGuideMoveLevel(mapleGuideMapId);
+            if (requiredLv == null || requiredLv > chr.getLevel()) {
+                chr.getOffenseManager().addOffense(String.format("Tried going to %d, requires lv %s. Current lv: %d",
+                        mapleGuideMapId, requiredLv, chr.getLevel()));
                 return;
             }
 
@@ -282,6 +299,10 @@ public class UserHandler {
             if (toField == null || FieldConstants.teleportWouldBreak(null, toField)) {
                 chr.dispose();
                 return;
+            }
+            if (EtcData.isContentsGuideStoryCard(mapleGuideMapId) && chr.getScriptManager() != null) {
+                // a story card's map leads back out to where the guide was used
+                chr.getScriptManager().setReturnField(chr.getFieldID());
             }
             chr.warp(toField);
         }
@@ -594,9 +615,14 @@ public class UserHandler {
         }
 
         // Chr on Rune Cooltime
+        if (chr.hasSkillOnCooldown(RuneStone.FAILED_RUNE_POWER) && !chr.hasSkillOnCooldown(runestoneSkillId)) {
+            // the 3 s after a wrong arrow: GMS answers a new try with the time left, like the 15 min one
+            runestoneSkillId = RuneStone.FAILED_RUNE_POWER;
+        }
         if (chr.hasSkillOnCooldown(runestoneSkillId)) {
             var cdTime = chr.getRemainingCoolTime(runestoneSkillId);
             chr.write(FieldPacket.runeStoneUseAck(chr.getFieldID(), RuneStoneAckType.CantUseAnotherRuneYet, runestoneId, null, (int) cdTime));
+            chr.dispose();
             return;
         }
 
@@ -604,6 +630,7 @@ public class UserHandler {
         int minLevel = chr.getField().getMobs().stream().mapToInt(m -> m.getForcedMobStat().getLevel()).min().orElse(0);
         if (minLevel - GameConstants.RUNE_LEVEL_RANGE > chr.getLevel()) {
             chr.write(FieldPacket.runeStoneUseAck(chr.getFieldID(), RuneStoneAckType.TooStrongForYouToHandle_Rune));
+            chr.dispose();
             return;
         }
 
@@ -611,6 +638,7 @@ public class UserHandler {
         Rect rect = runeStone.getPosition().getRectAround(GameConstants.RUNE_USE_RECT);
         if (!rect.hasPositionInside(chr.getPosition())) {
             chr.write(FieldPacket.runeStoneUseAck(chr.getFieldID(), RuneStoneAckType.TooFarAway));
+            chr.dispose();
             return;
         }
 
@@ -632,10 +660,13 @@ public class UserHandler {
         boolean started = om.getRandArrows() != null;
         om.resetRunestoneInfo();
         if (!success || !started || runeStone == null || chr.hasSkillOnCooldown(RuneStone.SEALED_RUNE_POWER)) {
+            chr.dispose();
             return;
         }
         RuneStoneFieldModule.useRuneStone(chr, field, runeStone);
         runeStone.activateRuneStoneEffect(chr);
+        // the end notice locked the client's requests; only the Giants' Potion needs them back before it is drunk
+        chr.write(FieldPacket.runeStoneUseEnd(runeStone.getRuneType() == RuneType.Might));
         chr.addSkillCoolTime(RuneStone.SEALED_RUNE_POWER, GameConstants.RUNE_COOLDOWN_TIME * 60 * 1000);
     }
 
@@ -654,8 +685,14 @@ public class UserHandler {
 
         // the client judges the arrows and reports in RUNE_STONE_END_NOTICE; key numbering not confirmed yet, so only log
         var expected = om.getRandArrows();
-        if (expected != null && idx >= 0 && idx < expected.length && arrowSide != expected[idx]) {
+        if (RuneStone.isWrongArrow(expected, idx, arrowSide)) {
             log.debug("Rune arrow {} of {}: input {} but the set has {}", idx, chr.getName(), arrowSide, expected[idx]);
+            // GMS ends a wrong arrow here: no RUNE_STONE_END_NOTICE follows it, the server starts the 3 s cooldown
+            // and the client's rune lock is released
+            om.resetRunestoneInfo();
+            chr.addSkillCoolTime(RuneStone.FAILED_RUNE_POWER, RuneStone.FAILED_RUNE_COOLDOWN_MS);
+            chr.dispose();
+            return;
         }
         om.setCorrectArrows(om.getCorrectArrows() + 1);
 
@@ -733,8 +770,9 @@ public class UserHandler {
     @Handler(op = InHeader.BOSS_UI_REQUEST)
     public static void handleBossUiRequest(Char chr, InPacket inPacket) {
         BossUiPacket.Request request = BossUiPacket.Request.decode(inPacket);
-        BossUiEntry.press(chr, request.boss(), request.difficulty(), request.practice(),
-                BossUiAccess.getEntry(request.boss(), request.difficulty()));
+        int difficulty = ChampionTrials.entryDifficulty(chr, request.boss(), request.difficulty());
+        BossUiEntry.press(chr, request.boss(), difficulty, request.practice(),
+                BossUiAccess.getEntry(request.boss(), difficulty));
     }
 
     /** The answer to the boss window's message box: the event name and whether it was confirmed. */
@@ -781,14 +819,14 @@ public class UserHandler {
                     giveCollectionReward(chr, mc, region, session, group, rewardInfo.getLeft(),
                             rewardInfo.getRight(), 0, () -> mc.sendClaimedRecord(chr, region, session));
                 } else if (mcs != null && mcs.isRewardClaimed()) {
-                    chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.AlreadyClaimedReward, null));
+                    answerAlreadyClaimed(chr, () -> mc.sendClaimedRecord(chr, region, session));
                 } else {
                     chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.CompleteCollectionBeforeClaim, null));
                 }
                 break;
             case Page:
                 if (mc.isPageClaimed(region, session)) {
-                    chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.AlreadyClaimedReward, null));
+                    answerAlreadyClaimed(chr, () -> mc.sendClaimedRecord(chr, region, session));
                 } else if (!mc.isPageComplete(region, session)) {
                     chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.CompleteCollectionBeforeClaim, null));
                 } else {
@@ -832,10 +870,20 @@ public class UserHandler {
     }
 
     /**
+     * The client asking for a reward the server has claimed means its record doesn't show the claim (one sent before
+     * a relog, or lost): the record goes first, then the answer (the checks that answer before the claim
+     * didn't resend it, so the Claim button stayed).
+     */
+    static void answerAlreadyClaimed(Char chr, Runnable sendRecord) {
+        sendRecord.run();
+        chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.AlreadyClaimedReward, null));
+    }
+
+    /**
      * Gives a Monster Collection reward once (room checked, claim written, then the item); false when not given. The
      * claim record goes before the result, as GMS sends them.
      */
-    private static boolean giveCollectionReward(Char chr, MonsterCollection mc, int region, int session, int group,
+    static boolean giveCollectionReward(Char chr, MonsterCollection mc, int region, int session, int group,
                                                 int itemId, int quantity, int periodMinutes, Runnable sendRecord) {
         Item item = itemId <= 0 ? null : ItemData.getItemDeepCopy(itemId);
         if (item == null) {
@@ -854,7 +902,7 @@ public class UserHandler {
             return false;
         }
         if (!mc.claimReward(region, session, group)) {
-            chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.AlreadyClaimedReward, null));
+            answerAlreadyClaimed(chr, sendRecord);
             return false;
         }
         chr.addItemToInventory(item);
@@ -915,7 +963,7 @@ public class UserHandler {
         } else if (SkillConstants.isHomeTeleportSkill(skillId)) {
             effect = Effect.skillUse(skillId, chr.getLevel(), slv, 0);
 
-        } else if (skillId == BattleMage.DARK_SHOCK) {
+        } else if (BattleMage.isDarkShock(skillId)) {
             Position origin = inPacket.decodePositionInt();
             Position dest = inPacket.decodePositionInt();
             effect = Effect.showDarkShockSkill(skillId, slv, origin, dest);
@@ -945,7 +993,7 @@ public class UserHandler {
         if (chr == null) {
             return;
         }
-        c.write(EventListPacket.list(ChallengerSeason.current(), EventListData.getActiveEvents()));
+        c.write(EventListPacket.list(chr, ChallengerSeason.current(),EventListData.getActiveEvents()));
     }
 
     @Handler(op = InHeader.ACHIEVEMENT_REQUEST)
@@ -1072,14 +1120,18 @@ public class UserHandler {
     @Handler(op = InHeader.REQUEST_FIRST_ENTER_REWARD)
     public static void handleFirstEnterRewardClaimRequest(Char chr, InPacket inPacket) {
         int id = inPacket.decodeInt();
-        // the gift's type, item, quantity, response type, time, 7 ints, 3 strings and 2 ints, then the answer
+        // the gift as the list sent it: type, item, quantity, 4, date, 4, points, 8 mesos, 8 EXP, 4, 4, 3 strings,
+        // 4 and the key, then the answer
         for (int i = 0; i < 4; i++) {
             inPacket.decodeInt();
         }
         inPacket.decodeFT();
-        for (int i = 0; i < 7; i++) {
-            inPacket.decodeInt();
-        }
+        inPacket.decodeInt();
+        inPacket.decodeInt();
+        inPacket.decodeLong();
+        inPacket.decodeLong();
+        inPacket.decodeInt();
+        inPacket.decodeInt();
         for (int i = 0; i < 3; i++) {
             inPacket.decodeString();
         }

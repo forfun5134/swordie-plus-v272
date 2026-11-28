@@ -2,14 +2,15 @@ package net.swordie.ms.handlers.life.modules;
 
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.life.mob.skill.MobSkill;
+import net.swordie.ms.loaders.SkillData;
 import org.junit.Before;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 
 /**
- * Qiongqi 8880900 asking for 274 level 2 (Mob.wz skill 1, skillForbid 20000) through MOB_REQUEST subtype 2. Unit
- * tests run without the skill data, so a request that passes every other gate stops at the data check.
+ * Qiongqi 8880900 asking for 274 level 2 (Mob.wz skill 1, skillForbid 20000) through MOB_REQUEST subtype 2. Without the
+ * mob skill data a request that passes every other gate stops at the data check; with it, it is answered.
  */
 public class MobSkillRequestGateTest {
 
@@ -33,7 +34,8 @@ public class MobSkillRequestGateTest {
 
     @Test
     public void aFirstRequestPassesTheDelayBlockAndCooldownGates() {
-        assertEquals(NO_DATA, MobModule.skillRequestRefusal(mob, skill));
+        String expected = SkillData.getMobSkillInfoByIdAndLevel(skill.getSkillID(), skill.getLevel()) == null ? NO_DATA : null;
+        assertEquals(expected, MobModule.skillRequestRefusal(mob, skill));
     }
 
     @Test

@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.modules.InventoryModule;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.ext.ServerHooks;
 import net.swordie.ms.loaders.ItemData;
@@ -94,7 +95,7 @@ public final class PlusGiftBoxes {
                 // the box goes in first: a marker written first would block the retry when the add fails
                 chr.addItemToInventory(item);
                 if (!SwordieCoinRewards.store(accId, KIND, key, SwordieCoinRewards.EVER, 1)) {
-                    net.swordie.ms.client.character.modules.InventoryModule.removeItem(chr, box, 1);
+                    InventoryModule.removeItem(chr, box, 1);
                     return;
                 }
                 done.add(box);

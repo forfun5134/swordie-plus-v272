@@ -138,10 +138,14 @@ public class Vessel implements Encodable {
 
     @Override
     public void encode(OutPacket outPacket) {
+        encode(outPacket, FileTime.currentTime());
+    }
+
+    public void encode(OutPacket outPacket, FileTime time) {
         outPacket.encodeByte(getVesselType().getVal());
         outPacket.encodeInt(getLevel());
         outPacket.encodeInt(getExp());
         outPacket.encodeInt(getEnergy());
-        outPacket.encodeFT(FileTime.currentTime());
+        outPacket.encodeFT(time);
     }
 }

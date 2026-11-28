@@ -1,7 +1,6 @@
 # What a Battlesim monster drops besides the equips the server's tables give it (BattlesimInstanceHelper): no mesos.
-# chance out of 10,000 = the drops of each item over the 43 kills of the one GMS v272 run in the logs (Quanah World
-# Bosses 22:00:28-22:03:31; 46 item drops, no mesos), so unconfirmed until more runs are logged. sixth: only for a
-# killer with the 6th job (the run's character had it).
+# chance out of 10,000 = the GMS v272 drop rate of each item (no mesos), unconfirmed. sixth: only for a
+# killer with the 6th job (as on GMS).
 item	chance	sixth	note
 2833562	2558	n	Quanah Crystal, 11 drops
 2833579	2791	n	Byte, 12 drops

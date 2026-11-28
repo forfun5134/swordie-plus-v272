@@ -22,9 +22,9 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * The Hyper Blink Tutorial window (UI 1802) as GMS v272 answers it: its icon (button 1002) opens it, Spiegelette's
- * greeting only the first time (gms-1115-v272-bowmaster 1355 Channel 1 15:06:19.955 OPEN_UI 1802, 102620 guide=1 and
- * her Say; 15:06:58.896 OPEN_UI alone); the end of Hyper Blink: Spiegelette's Spirit in her greeting is Etc.wz's
- * (2/9/2027 (Tue) 11:59 PM at 15:06:20.094).
+ * greeting only the first time (OPEN_UI 1802, 102620 guide=1 and
+ * her Say; OPEN_UI alone); the end of Hyper Blink: Spiegelette's Spirit in her greeting is Etc.wz's
+ * (2/9/2027 (Tue) 11:59 PM).
  */
 public class HyperBlinkTutorialTest {
 

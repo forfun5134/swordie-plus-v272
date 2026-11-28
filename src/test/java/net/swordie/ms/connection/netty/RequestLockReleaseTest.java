@@ -32,7 +32,7 @@ import static org.junit.Assert.assertTrue;
 /** A 272 request that sets the client's request lock is answered with EXCL_REQUEST when it is dropped or fails. */
 public class RequestLockReleaseTest {
     @Rule public StandInDatabase database = new StandInDatabase();
-    /** EXCL_REQUEST as GMS v272 sends it (lethe-friend 2016 Channel 1 20:31:44.578). */
+    /** EXCL_REQUEST as GMS v272 sends it. */
     private static final String GMS_UNLOCK = "b100ffffffff";
     /** EXCL_REQUEST_2 (Out 178): clears the area portal lock (0x145f1fa00, ctx+0x2568). */
     private static final String AREA_UNLOCK = "b200";

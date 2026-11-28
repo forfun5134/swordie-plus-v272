@@ -16,6 +16,7 @@ import net.swordie.ms.client.character.challenger.ChallengerMissions;
 import net.swordie.ms.client.character.challenger.DimensionalMissions;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.client.character.quest.StellarHold;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.UserLocal;
 import net.swordie.ms.constants.ItemConstants;
@@ -153,6 +154,11 @@ public class QuestHandler {
         }
 
         if (qi == null) {
+            return;
+        }
+        if (qt == QuestType.QuestReq_CompleteQuest && StellarHold.refusesClientComplete(questID)) {
+            // a Stellar chapter its map script completes (a fight, or a scene that starts after the accept). No
+            // dispose here, which would end that script mid-scene.
             return;
         }
         if ((qt == QuestType.QuestReq_AcceptQuest || qt == QuestType.QuestReq_OpeningScript)

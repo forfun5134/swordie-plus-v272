@@ -32,6 +32,7 @@ import net.swordie.ms.life.mob.boss.will.WillModule;
 import net.swordie.ms.life.movement.MovementInfo;
 import net.swordie.ms.life.pet.Pet;
 import net.swordie.ms.life.pet.PetSkill;
+import net.swordie.ms.life.pet.PetSkillSettings;
 import net.swordie.ms.loaders.NpcData;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.Util;
@@ -54,11 +55,13 @@ public class PetHandler {
     private static final int[] CLOSENESS = {1, 3, 6, 14, 31, 60, 108, 181, 287, 434, 632, 891, 1224, 1642, 2161,
             2793, 3557, 4467, 5542, 6801, 8263, 9950, 11882, 14084, 16578, 19391, 22547, 26074, 30000};
     private static final int PET_SHOP_ID = 1012004;
+    /** USER_CASH_PET_SKILL_SETTING_REQUEST's body: int tick, int flag, byte on/off. */
+    private static final int SKILL_SETTING_SIZE = Integer.BYTES + Integer.BYTES + Byte.BYTES;
     private static final int MAX_FULLNESS = 100;
     // Item.wz Consume/0212.img spec incRepleteness and incTameness of both pet foods
     private static final int FOOD_FULLNESS = 30;
     private static final int FOOD_CLOSENESS = 1;
-    // GMS raised closeness on 21 of 35 feedings of a hungry pet
+    // GMS raises closeness on only some feedings of a hungry pet
     private static final int FOOD_CLOSENESS_CHANCE = 50;
 
     /** Raises the pet's closeness; true when that took it to a new level. */
@@ -302,7 +305,7 @@ public class PetHandler {
 //                om.increaseTrust();
             }
 
-            if (!drop.tryClaim()) {
+            if (chr.isInIgnoredItemList(drop) || !drop.tryClaim()) {
                 return;
             }
             boolean success;
@@ -425,11 +428,17 @@ public class PetHandler {
         inPacket.decodeInt(); // pet idx, we ignore that anyway
         inPacket.decodeInt();
         inPacket.decodeInt();
-        var size = inPacket.decodeByte();
+        int size = Byte.toUnsignedInt(inPacket.decodeByte());
+        if (inPacket.getUnreadAmount() < size * Integer.BYTES) {
+            return;
+        }
 
         Set<Integer> ignoredItems = new HashSet<>();
         for (int i = 0; i < size; i++) {
-            ignoredItems.add(inPacket.decodeInt());
+            int itemId = inPacket.decodeInt();
+            if (itemId > 0) {
+                ignoredItems.add(itemId);
+            }
         }
 
         chr.setIgnoredItems(ignoredItems);
@@ -519,9 +528,15 @@ public class PetHandler {
         chr.write(ShopDlg.openShop(chr, pet.getItem().getItemId(), nsd));
     }
 
-    // 334: 4 tick, 4 slot, 1 on/off; the client waits for CASH_PET_SKILL_SETTING_RESULT (no body)
+    // 4 tick, 4 flag (0x100 Auto-Feed Pet, 0x80 Disable Auto Buff Skill in Town), 1 on/off; the client waits for
+    // CASH_PET_SKILL_SETTING_RESULT (no body)
     @Handler(op = InHeader.USER_CASH_PET_SKILL_SETTING_REQUEST)
     public static void handleUserCashPetSkillSettingRequest(Char chr, InPacket inPacket) {
+        if (inPacket.getUnreadAmount() >= SKILL_SETTING_SIZE) {
+            inPacket.decodeInt(); // tick
+            int flag = inPacket.decodeInt();
+            PetSkillSettings.set(chr, flag, inPacket.decodeByte() != 0);
+        }
         chr.write(new OutPacket(OutHeader.CASH_PET_SKILL_SETTING_RESULT));
         chr.dispose();
     }

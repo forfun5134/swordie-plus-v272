@@ -16,8 +16,8 @@ import java.util.random.RandomGenerator;
 
 /**
  * Skills of a mob the client moves itself (Mob.wz info/moveAbility 1: Qiongqi, Kaling) that carry a positionList: the
- * mob flies to one of the points. GMS's Qiongqi 274 level 2 always went to a point at the far end from where it stood
- * (Bosses 20261023.txt 17:19:19-17:21:31, 7 of 7), landing on the floor under it: (-430,-258) and (1654,-258) to y
+ * mob flies to one of the points. GMS's Qiongqi 274 level 2 always goes to a point at the far end from where it stands,
+ * landing on the floor under it: (-430,-258) and (1654,-258) to y
  * -212, (1654,91) to y 106 on 410008040's footholds.
  */
 public final class MobSkillMove {
@@ -29,7 +29,7 @@ public final class MobSkillMove {
     private MobSkillMove() {
     }
 
-    // mobs whose client sends MOB_REQUEST attacks (sub 1) in GMS logs: Qiongqi (Bosses 20261023.txt) and 9834626
+    // mobs whose client sends MOB_REQUEST attacks (sub 1) in GMS: Qiongqi and 9834626
     // (Nightmare Paradise), counted as client-moved even where Mob.wz can't be read
     private static final Set<Integer> SELF_MOVED_TEMPLATES = Set.of(8880900, 9834626);
     private static final Map<Integer, Integer> moveAbilities = new ConcurrentHashMap<>();
@@ -47,13 +47,13 @@ public final class MobSkillMove {
         return SELF_MOVED_TEMPLATES.contains(templateId) || moveAbility(templateId) == 1;
     }
 
-    // an attack whose Mob.wz animation can't be read (inferred: below every GMS length, so GMS's pace stays answered)
+    // an attack whose Mob.wz animation can't be read (inferred: below GMS's lengths, so GMS's pace stays answered)
     private static final int DEFAULT_ATTACK_MS = 1000;
 
     /**
      * How long the mob's attack at this index runs: its Mob.wz attack(N+1) animation. Qiongqi's are 1530, 1530 and
-     * 2190 ms, the lengths its client reports in the requests; GMS's client never asked again sooner (Bosses
-     * 20261023.txt, 22 requests: 1.585 s at the least after a 1530 attack, 2.241 s after a 2190 one).
+     * 2190 ms, the lengths its client reports in the requests; GMS's client never asks again sooner (on GMS
+     * 1.585 s at the least after a 1530 attack, 2.241 s after a 2190 one).
      */
     public static int attackLength(int templateId, int attackIdx) {
         int len = MobPatternDriver.animLength(templateId, "attack" + (attackIdx + 1));

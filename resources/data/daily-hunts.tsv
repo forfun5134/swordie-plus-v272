@@ -1,0 +1,22 @@
+# Daily hunt quests (DailyHuntQuest) that the Maple Planner's Start All and the quest NPCs accept. to100 / to300: the
+# story quests whose completion lowers the hunt to 100 / 300 monsters (any one of them; empty = never). direct 1: the quest
+# is the hunt itself (always 100); otherwise it is completed and starts its 100 / 300 / 500 mission (quest + 1 / 2 / 3).
+# startFirst 1: the quest is started before it is completed (the Arcane River ones).
+quest	to100	to300	direct	startFirst	name
+38450	34331	34218	0	1	Vanishing Journey Research
+38454	34478	34331	0	1	Chu Chu's Finest Cuisine
+38458	34272	34478	0	1	A Night's Peace in Lachelein
+38462	37871	34272	0	1	Peace in Arcana
+38466	35632	37871	0	1	Save the Morass
+38470	35731,36772	35632	0	1	Esfera Research Orders
+38474			1	1	Moonbridge Research
+38475			1	1	Labyrinth of Suffering Research
+38476			1	1	Limina Research
+19020	38319	38120	0	0	Cernium Research
+19024	38404	38319	0	0	Clean Up Around Hotel Arcus
+19028	38653	38404	0	0	Odium Area Expedition
+19032	38702	38653	0	0	Shangri-La Contamination Purification
+19036	36996	38702	0	0	Defeat the Arteria Remnants
+19040		36996	0	0	Carcion Recovery Support
+19044		36873	0	0	Investigate the Tallahart Ancient God's Power
+19048			0	0	Cleaning Up Kronos

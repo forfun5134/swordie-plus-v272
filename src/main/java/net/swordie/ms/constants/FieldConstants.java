@@ -2,6 +2,8 @@ package net.swordie.ms.constants;
 
 import net.swordie.ms.client.character.union.UnionRaid;
 import net.swordie.ms.constants.questlineconstants.LionHeartQuestlineConstants;
+import net.swordie.ms.enums.FieldType;
+import net.swordie.ms.loaders.containerclasses.FieldInfo;
 
 import java.util.Map;
 
@@ -19,6 +21,27 @@ public class FieldConstants {
 
     public static boolean isBossWaitingRoom(net.swordie.ms.loaders.containerclasses.FieldInfo info) {
         return info != null && WAITING_ROOM_ENTER_SCRIPT.equals(info.getOnUserEnter());
+    }
+
+    /**
+     * Whether Spiegelmann's Arcane River skip offer may open on this map. Never on a boss map or its waiting, door or
+     * reward rooms (a boss door map sends you back to itself and has a bossIn portal, a waiting room runs g_reset, a
+     * reward or timed map has a time limit), nor in event maps or any map with a special field type: GMS only shows
+     * the offer in ordinary hunting maps and towns.
+     */
+    public static boolean allowsSkipOffer(FieldInfo info, int fieldId) {
+        if (info == null || fieldId >= EVENT_FIELD_START || isBossWaitingRoom(info) || info.getTimeLimit() > 0
+                || (info.getFieldType() != null && info.getFieldType() != FieldType.DEFAULT) || isEventBlockField(fieldId)) {
+            return false;
+        }
+        for (var portal : info.getPortals()) {
+            String name = portal.getName();
+            if (name != null && (name.startsWith("bossIn") || name.startsWith("bossOut"))) {
+                return false;
+            }
+        }
+        // a boss door map sends the player back to itself
+        return info.isTown() || info.getForcedReturn() != fieldId;
     }
 
     /**
@@ -51,7 +74,7 @@ public class FieldConstants {
     }
 
     /** The map-data part of {@link #teleportWouldBreak(net.swordie.ms.client.character.Char, net.swordie.ms.world.field.Field)}. */
-    public static boolean teleportWouldBreak(net.swordie.ms.loaders.containerclasses.FieldInfo info, int fieldId) {
+    public static boolean teleportWouldBreak(FieldInfo info, int fieldId) {
         // forcedReturn is set on most ordinary maps (the town a player wakes up in), so it can't mean "boss map"
         return info == null || info.getTimeLimit() > 0 || isEventBlockField(fieldId);
     }
@@ -205,7 +228,7 @@ public class FieldConstants {
     }
 
     public static boolean isCygnusField(int id){
-        return id == BossConstants.CYGNUS_EASY_MAP || id == BossConstants.CYGNUS_NORMAL_MAP;
+        return id == BossConstants.CYGNUS_NORMAL_MAP;
     }
 
     public static boolean isVoyageField(int id) {

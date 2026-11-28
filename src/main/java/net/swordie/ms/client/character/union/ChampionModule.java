@@ -6,9 +6,14 @@ import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.db.DatabaseException;
 import net.swordie.ms.connection.db.DatabaseManager;
 import net.swordie.ms.connection.packet.ContentPacket;
+import net.swordie.ms.connection.packet.UserPacket;
+import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.QuestConstants;
+import net.swordie.ms.enums.ProgressMessageColourType;
+import net.swordie.ms.enums.ProgressMessageFontType;
 import net.swordie.ms.loaders.EtcData;
 import net.swordie.ms.scripts.ScriptManagerImpl;
+import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.FileTime;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -55,6 +60,16 @@ public class ChampionModule {
     private static final int NOT_THIS_CHAR = 7;
     private static final int RANK_MAX = 9;
     private static final int RES_COMMON = 99;
+    /** GMS refuses a champion below Lv. 260 or before the 4th job advancement (Sir Hamselot's Say, {@link #TOO_LOW}). */
+    public static final int MIN_LEVEL = 260;
+    private static final int FOURTH_JOB_LEVEL = 4;
+    public static final String REGISTER_SCRIPT = "union_champion_add";
+    public static final String TOO_LOW_SCRIPT = "union_champion_too_low";
+    public static final String TOO_LOW = "Only #bLv. 260+ characters that have completed the 4th Job Advancement#k can be"
+            + " added as Champions.\r\nTry again after you level up more.";
+    private static final int ADDED_FONT_SIZE = 20;
+    private static final String ADDED_SYSTEM_MESSAGE = " has been added as Champion. Log in with this Champion to accept"
+            + " the Champion Warm-up Match from Imperial Knight Sir Hamselot or challenge the Champion Raid: Draco Isle.";
 
     private static void result(Char chr, int type, int code) {
         chr.write(ContentPacket.championResult(type, code, 0, 0));
@@ -235,7 +250,12 @@ public class ChampionModule {
                     }
                 }
                 int charId = in.getUnreadAmount() >= 4 ? in.decodeInt() : 0;
-                register(chr, slots, slot, charId);
+                if (in.getUnreadAmount() >= 4) {
+                    in.decodeInt(); // the champion's job
+                }
+                if (askRegister(chr, slots, slot, charId)) {
+                    return;
+                }
             }
             case 1 -> unregister(chr, slots, slot);
             case 2 -> rankUp(chr, slots, slot);
@@ -245,22 +265,52 @@ public class ChampionModule {
         chr.dispose();
     }
 
-    private static void register(Char chr, Slot[] slots, int slot, int charId) {
-        Account acc = chr.getAccount();
-        Char target = acc.getCharById(charId);
-        if (target == null) {
-            result(chr, 0, RES_COMMON);
-            return;
+    /** Why the character can't take the slot (a UNION_CHAMPION_RESULT code), or 0. */
+    private static int registerRefusal(Account acc, Slot[] slots, int slot, int charId) {
+        if (acc.getCharById(charId) == null) {
+            return RES_COMMON;
         }
         for (Slot s : slots) {
             if (s != null && s.charId == charId) {
-                result(chr, 0, REG_DUPLICATE);
-                return;
+                return REG_DUPLICATE;
             }
         }
-        if (slots[slot] != null) {
-            result(chr, 0, RES_COMMON);
-            return;
+        return slots[slot] != null ? RES_COMMON : 0;
+    }
+
+    public static boolean canBeChampion(Char c) {
+        return c != null && c.getLevel() >= MIN_LEVEL && JobConstants.getJobLevel(c.getJob()) >= FOURTH_JOB_LEVEL;
+    }
+
+    /** The register button: Sir Hamselot refuses, or asks twice before the character is added; false = nothing started. */
+    private static boolean askRegister(Char chr, Slot[] slots, int slot, int charId) {
+        Account acc = chr.getAccount();
+        int refusal = registerRefusal(acc, slots, slot, charId);
+        if (refusal != 0) {
+            result(chr, 0, refusal);
+            return false;
+        }
+        Char target = acc.getCharById(charId);
+        String script = canBeChampion(target) ? REGISTER_SCRIPT : TOO_LOW_SCRIPT;
+        return chr.getScriptManager().startScript(ChampionRaid.HAMSELOT, 0, script, ScriptType.Npc,
+                Map.of("slot", slot, "champion", target));
+    }
+
+    /** Sir Hamselot's last yes: the character becomes the slot's champion. */
+    public static boolean confirmRegister(Char chr, int slot, int charId) {
+        Account acc = chr.getAccount();
+        if (acc == null || slot < 0 || slot >= getOpenSlots(acc)) {
+            return false;
+        }
+        Slot[] slots = getSlots(acc);
+        int refusal = registerRefusal(acc, slots, slot, charId);
+        Char target = acc.getCharById(charId);
+        if (refusal == 0 && !canBeChampion(target)) {
+            refusal = RES_COMMON;
+        }
+        if (refusal != 0) {
+            result(chr, 0, refusal);
+            return false;
         }
         Slot s = new Slot();
         s.charId = charId;
@@ -268,11 +318,17 @@ public class ChampionModule {
         s.regTime = System.currentTimeMillis();
         if (!saveSlot(acc, slot, s)) {
             result(chr, 0, RES_COMMON);
-            return;
+            return false;
         }
         slots[slot] = s;
+        sendRecords(chr);
         result(chr, 0, 0);
+        String name = target.getName();
+        chr.write(UserPacket.progressMessageFont(ProgressMessageFontType.Normal2, ADDED_FONT_SIZE,
+                ProgressMessageColourType.Yellow, 0, name + " has been added as Champion."));
+        chr.getScriptManager().systemMessage(name + ADDED_SYSTEM_MESSAGE);
         onChampionsChanged(chr);
+        return true;
     }
 
     private static void unregister(Char chr, Slot[] slots, int slot) {

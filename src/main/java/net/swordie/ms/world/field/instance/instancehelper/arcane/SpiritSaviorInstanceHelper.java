@@ -61,6 +61,11 @@ public class SpiritSaviorInstanceHelper extends ArcaneInstanceHelper {
     private Mob chaser;
     private boolean cleared;
 
+    @Override
+    protected int exitField() {
+        return EXIT;
+    }
+
     public static boolean isField(int fieldId) {
         return fieldId == FIELD;
     }
@@ -142,21 +147,31 @@ public class SpiritSaviorInstanceHelper extends ArcaneInstanceHelper {
                 spawnBound(field, freePrison(field));
             }
         }, 3000));
-        growChaser(field, mob.getPosition());
+        growChaser(field);
+    }
+
+    /**
+     * Where a new Toxic Spirit appears: the middle of 921172300 (view range x -3312..2962, y -2879..-369), on the
+     * platform there (x -529..177, y -1391), so it has to come after the player instead of starting on them.
+     */
+    static final int CHASER_X = -175, CHASER_Y = -1400;
+
+    static Position chaserSpawn() {
+        return new Position(CHASER_X, CHASER_Y);
     }
 
     /** Each freed spirit makes the Toxic Spirit stronger (the first one calls it) */
-    private synchronized void growChaser(Field field, Position near) {
+    private synchronized void growChaser(Field field) {
         freed++;
         int stage = Math.min(freed, CHASER_STAGES) - 1;
         Position at = chaser != null && field.getLifeByObjectID(chaser.getObjectId()) != null
-                ? chaser.getPosition().deepCopy() : new Position(near.getX(), near.getY() - 200);
+                ? chaser.getPosition().deepCopy() : chaserSpawn();
         if (chaser != null && chaser.getTemplateId() == CHASER_BASE + stage
                 && field.getLifeByObjectID(chaser.getObjectId()) != null) {
             return;
         }
         if (chaser != null && field.getLifeByObjectID(chaser.getObjectId()) != null) {
-            field.removeLife(chaser.getObjectId(), true);
+            field.removeMobAtOnce(chaser); // the next stage takes its place: no second spirit dying beside it
         }
         chaser = field.spawnMob(CHASER_BASE + stage, at.getX(), at.getY(), false, 0);
         Char chr = player();
@@ -221,6 +236,17 @@ public class SpiritSaviorInstanceHelper extends ArcaneInstanceHelper {
         chr.getScriptManager().progressMessageFont("Your friends have all been defeated by the Toxic Spirit!");
     }
 
+    /** Spirits brought to the goal area: the Toxic Spirit leaves and the next freed spirit calls a new, weak one. */
+    synchronized void sendChaserAway(Char chr) {
+        Field field = chr.getField();
+        if (field != null && chaser != null && field.getLifeByObjectID(chaser.getObjectId()) != null) {
+            field.removeMobAtOnce(chaser);
+        }
+        chaser = null;
+        freed = 0;
+        chr.getScriptManager().setQRValue(SCORE_QR, "chase", "0");
+    }
+
     private synchronized void tick() {
         Char chr = player();
         if (chr == null || cleared || chr.getFieldID() != FIELD || carried.isEmpty()) {
@@ -232,6 +258,7 @@ public class SpiritSaviorInstanceHelper extends ArcaneInstanceHelper {
         }
         int n = carried.size();
         dropCarried(chr.getField());
+        sendChaserAway(chr);
         points += POINTS[n];
         var sm = chr.getScriptManager();
         sm.setQRValue(SCORE_QR, "point", String.valueOf(points));

@@ -60,7 +60,7 @@ public enum BodyPart {
     Badge(56),
     Emblem(61),
     ZeroSecondary(62),
-    SpecialRing(63), // GMS 271: Continuous Ring 1113329 worn here next to four rings (290 Ren Login 19:35:26.594)
+    SpecialRing(63), // GMS 271: Continuous Ring 1113329 worn here next to four rings
     ExtendedPendant(65),
     Sticker(100),
     BPEnd(100, false),
@@ -235,6 +235,35 @@ public enum BodyPart {
         return val;
     }
 
+    public static boolean isZeroBetaCashSlot(int slot) {
+        int pos = Math.abs(slot);
+        return pos >= ZeroBase.getVal() && pos < ZeroEnd.getVal();
+    }
+
+    /**
+     * Beta's cash slot over a body part, as the client pairs them (272.1 0x1406a7db0): 0 for a part Beta has no cash
+     * slot for (her look shows Alpha's cash item there).
+     */
+    public static int zeroBetaCashSlot(int part) {
+        return switch (part) {
+            case 3 -> 1500;
+            case 1 -> 1501;
+            case 2 -> 1502;
+            case 4 -> 1503;
+            case 9 -> 1504;
+            case 5 -> 1505;
+            case 8 -> 1506;
+            case 11 -> 1507;
+            case 6 -> 1508;
+            case 7 -> 1509;
+            case 12 -> 1510;
+            case 13 -> 1511;
+            case 17 -> 1512;
+            case 65 -> 1513;
+            default -> 0;
+        };
+    }
+
     public BodyPart getBetaCashBodyPart() {
         switch (this) {
             case EyeAccessory:
@@ -266,6 +295,8 @@ public enum BodyPart {
                 return ZeroRing1;
             case Pendant:
                 return ZeroPendant;
+            case ExtendedPendant:
+                return ZeroExtendedPendant;
 
             default:
                 return null;
@@ -302,6 +333,8 @@ public enum BodyPart {
                 return Ring1;
             case ZeroPendant:
                 return Pendant;
+            case ZeroExtendedPendant:
+                return ExtendedPendant;
 
             default:
                 return null;

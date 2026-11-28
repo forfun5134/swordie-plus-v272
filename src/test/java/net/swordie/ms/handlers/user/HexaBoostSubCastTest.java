@@ -7,6 +7,7 @@ import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.jobs.Job;
 import net.swordie.ms.client.jobs.adventurer.archer.Pathfinder;
+import net.swordie.ms.client.jobs.common.SixthJobSkills;
 import net.swordie.ms.world.field.Field;
 import org.junit.Test;
 
@@ -27,6 +28,7 @@ public class HexaBoostSubCastTest {
         when(chr.getField()).thenReturn(mock(Field.class));
         when(chr.getTemporaryStatManager()).thenReturn(tsm);
         when(chr.getJobHandler()).thenReturn(job);
+        when(chr.getSixthJobState()).thenReturn(new SixthJobSkills.State()); // a cooldown skill's cast is noted there
         when(chr.hasSkill(Pathfinder.OBSIDIAN_BARRIER_NONE)).thenReturn(true);
         when(chr.getSkillLevel(Pathfinder.OBSIDIAN_BARRIER_NONE)).thenReturn(7);
         when(chr.payForSkill(eq(hexaId), anyInt(), any(), any(), eq(SkillUseSource.SkillUseRequest))).thenReturn(true);

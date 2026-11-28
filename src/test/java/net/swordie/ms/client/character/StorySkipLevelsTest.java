@@ -21,7 +21,7 @@ import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-/** The job story skip's levels against GMS v272 (gms-1111-v272-lethe-friend 1928 Channel 1, 19:28:34.002). */
+/** The job story skip's levels against GMS v272. */
 public class StorySkipLevelsTest {
     @Rule
     public StandInDatabase db = new StandInDatabase();

@@ -120,6 +120,7 @@ public final class DojoRanking {
         } catch (Exception e) {
             log.error("Could not save a Mu Lung Dojo record", e);
         }
+        sendBest(chr); // character info shows it without opening the ranking window first
     }
 
     private record Row(int charId, String name, int job, int grp, int floor, int timeSec) {
@@ -315,16 +316,21 @@ public final class DojoRanking {
         return new ContentPacket.DojoRankTab(type, record, list);
     }
 
+    /** This week's best into the record the ranking window's header and the character info window read. */
+    private static void sendBest(Char chr) {
+        int[] best = thisWeekBest(chr);
+        if (best != null) {
+            chr.getScriptManager().createQuestWithQRValue(WINDOW_BEST_QUEST, "Floor=" + best[0] + ";Time=" + best[1]);
+        }
+    }
+
     /** Opens the client's Mu Lung Dojo ranking window: this week's Novice, Master and Master-by-job tabs. */
     public static void openWindow(Char chr) {
         String lw = lastWeek();
         settle(lw);
         List<LevelRow> now = levelRows(currentWeek());
         List<LevelRow> last = levelRows(lw);
-        int[] best = thisWeekBest(chr);
-        if (best != null) {
-            chr.getScriptManager().createQuestWithQRValue(WINDOW_BEST_QUEST, "Floor=" + best[0] + ";Time=" + best[1]);
-        }
+        sendBest(chr);
         List<ContentPacket.DojoRankTab> tabs = List.of(
                 tab(chr, TYPE_NOVICE, NOVICE, -1, now, last),
                 tab(chr, TYPE_MASTER, MASTER, -1, now, last),

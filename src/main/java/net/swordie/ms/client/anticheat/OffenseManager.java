@@ -373,8 +373,8 @@ public class OffenseManager {
 
         if (!fromRune) {
             chr.chatMessage("You have failed the Lie Detector test.");
-            chr.write(WvsContext.antiMacroResult(null, AntiMacro.AntiMacroResultType.AntiMacroRes_Success,
-                    AntiMacro.AntiMacroType.AntiMacroFieldRequest, 0));
+            chr.write(WvsContext.antiMacroResult(null, AntiMacro.AntiMacroResultType.AntiMacroRes_Fail,
+                    AntiMacro.AntiMacroType.AntiMacroFieldRequest, 1));
 
             if (getLieDetectorFails() != 0 && askForNew) {
                 // == 0 => user has been banned
@@ -395,7 +395,7 @@ public class OffenseManager {
         setLieDetectorFailsAndApplyBan(0, false);
 
         chr.write(WvsContext.antiMacroResult(null, AntiMacro.AntiMacroResultType.AntiMacroRes_Success,
-                AntiMacro.AntiMacroType.AntiMacroRequestNone, 0));
+                AntiMacro.AntiMacroType.AntiMacroFieldRequest, 1));
 
         if (!net.swordie.ms.client.character.SwordieCoinRewards.COINS_ON) {
             return;

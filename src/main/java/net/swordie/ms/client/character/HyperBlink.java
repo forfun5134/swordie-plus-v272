@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.character.events.TeraBlinkRun;
 import net.swordie.ms.client.character.keys.FuncKeyRules;
 import net.swordie.ms.client.character.quest.requirement.QuestRecordRequirement;
 import net.swordie.ms.constants.SkillConstants;
@@ -22,6 +23,8 @@ import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.handlers.script.QuestHandler;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.scripts.ScriptType;
+import net.swordie.ms.world.events.ActionResult;
+import net.swordie.ms.world.events.EventContext;
 import net.swordie.ms.world.field.fieldeffect.FieldEffect;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -30,6 +33,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
@@ -212,7 +216,11 @@ public final class HyperBlink {
         return true;
     }
 
-    static boolean canMeetSpiegelmann(Char chr) {
+    /** A run's Hyper Burning MAX character meets him under the run; anyone else as v272 has it. */
+    public static boolean canMeetSpiegelmann(Char chr) {
+        if (TeraBlinkRun.governing(chr).isPresent()) {
+            return chr.getLevel() >= ENTRY_LEVEL;
+        }
         if (chr.getQuestManager().hasQuestInProgress(ENTRY_QUEST) || chr.getQuestManager().hasQuestCompleted(ENTRY_QUEST)) {
             return true;
         }
@@ -221,10 +229,17 @@ public final class HyperBlink {
     }
 
     /**
-     * Into the hat for its 40 minutes; the map the character came from is kept to return to. Once the missions have
-     * begun the guide window opens with it.
+     * Into the hat for its 40 minutes (a run's visit length while a run governs); the map the character came from is
+     * kept to return to. Once the missions have begun the guide window opens with it.
+     *
+     * @return false when a run holds Tera Blink in the world and neither it nor v272's hat lets the character in:
+     * nothing happens
      */
-    public static void enter(Char chr) {
+    public static boolean enter(Char chr) {
+        if (TeraBlinkRun.context(chr).isPresent() && !canMeetSpiegelmann(chr)) {
+            return false;
+        }
+        Optional<EventContext> run = TeraBlinkRun.governing(chr);
         ScriptManagerImpl sm = chr.getScriptManager();
         warpEffects().forEach(chr::write);
         if (!inHat(chr) && !onHorizon(chr)) {
@@ -234,10 +249,12 @@ public final class HyperBlink {
             sm.setQRValue(WORLDS_BEYOND_QUEST, FINAL_KEY, "0");
         }
         sm.warpInstanceIn(FIELD);
-        sm.setInstanceTime(TIME_LIMIT_SEC, returnField(chr));
+        sm.setInstanceTime(run.map(r -> TeraBlinkRun.entrySeconds(r.profile())).orElse(TIME_LIMIT_SEC),
+                returnField(chr));
         if (chr.getQuestManager().hasQuestCompleted(WELCOME_QUEST)) {
             chr.write(FieldPacket.openUI(HyperBlinkMissions.GUIDE_UI));
         }
+        return true;
     }
 
     /** Out of the hat to the map the character entered it from (the Exit button, the last mission). */
@@ -283,8 +300,13 @@ public final class HyperBlink {
         return packets;
     }
 
+    /** The map entered from; for a run's character, the run's exit, and its final map once Worlds Beyond is done. */
     public static int returnField(Char chr) {
-        return intOr(chr.getScriptManager().getQRValue(ENTRY_QUEST, RETURN_FIELD_KEY), FieldConstants.HENESYS_FIELD_ID);
+        int entered = intOr(chr.getScriptManager().getQRValue(ENTRY_QUEST, RETURN_FIELD_KEY),
+                FieldConstants.HENESYS_FIELD_ID);
+        return TeraBlinkRun.governing(chr).map(run -> TeraBlinkRun.field(run.profile(),
+                chr.getQuestManager().hasQuestCompleted(HyperBlinkMissions.DOOR_QUEST) ? TeraBlinkRun.FINAL_FIELD_RULE
+                        : TeraBlinkRun.EXIT_FIELD_RULE, entered)).orElse(entered);
     }
 
     private static int intOr(String value, int fallback) {
@@ -311,13 +333,96 @@ public final class HyperBlink {
         }
     }
 
-    /** A completed mission's reward: its level, then the record GMS keeps of it (exp=1). */
+    /**
+     * A completed mission's reward: its level, then the record GMS keeps of it (exp=1). Under a run's LEVEL rule the
+     * run gives the level once per run ({@link TeraBlinkRun#completeLevelMission}); the record is kept only once the
+     * run paid it or had already, so a hand-in that couldn't commit pays at the next try, and one the run stopped
+     * governing meanwhile gets v272's level. Under its EXP rule the mission's EXP was paid as its quest completed
+     * ({@link #onQuestCompleted}), so no level is set.
+     */
     public static void reward(Char chr, int questId) {
         Mission m = mission(questId);
         if (m != null && m.level() > 0) {
-            levelTo(chr, m.level());
+            Optional<EventContext> run = TeraBlinkRun.governing(chr);
+            if (run.isEmpty()) {
+                levelTo(chr, m.level());
+            } else if (TeraBlinkRun.missionReward(run) == TeraBlinkRun.MissionReward.TARGET_LEVEL
+                    && !runLevel(chr, run.get(), questId, m.level())) {
+                return;
+            }
         }
         chr.getScriptManager().setQRValue(questId, REWARDED_KEY, MET);
+    }
+
+    /**
+     * At login, the completed missions that didn't settle. Under a run's EXP rule a mission with no row of the run (its
+     * hand-in rolled back) is paid its EXP now, once ({@link TeraBlinkRun#settleMissions}). A mission without its
+     * record (exp=1) that would still raise the character is rewarded again by {@link #reward}: the run's level under
+     * its LEVEL rule, v272's level when no run governs (its run's commit failed and the run ended since). A mission the
+     * character has passed only gets its record, with no level. An EXP-rule mission whose run ended before it settled
+     * pays nothing: its record was kept at the hand-in and the EXP rule is the run's alone.
+     *
+     * @return how many missions were settled
+     */
+    public static int rewardUnsettled(Char chr) {
+        if (chr.getQuestManager() == null) {
+            return 0;
+        }
+        Optional<EventContext> run = TeraBlinkRun.governing(chr);
+        int res = 0;
+        if (TeraBlinkRun.missionReward(run) == TeraBlinkRun.MissionReward.EXP) {
+            res += TeraBlinkRun.settleMissions(chr, run.get());
+        }
+        ScriptManagerImpl sm = chr.getScriptManager();
+        for (Mission m : MISSIONS.get().values()) {
+            if (!chr.getQuestManager().hasQuestCompleted(m.quest()) || MET.equals(sm.getQRValue(m.quest(), REWARDED_KEY))) {
+                continue;
+            }
+            if (m.level() > chr.getLevel()) {
+                reward(chr, m.quest());
+            } else {
+                sm.setQRValue(m.quest(), REWARDED_KEY, MET);
+            }
+            if (MET.equals(sm.getQRValue(m.quest(), REWARDED_KEY))) {
+                res++;
+            }
+        }
+        return res;
+    }
+
+    /** @return whether the mission's level is settled: the run paid it now or before, or v272's was given instead */
+    private static boolean runLevel(Char chr, EventContext run, int questId, int level) {
+        ActionResult result = TeraBlinkRun.completeLevelMission(chr, run, questId, level);
+        if (result == ActionResult.APPLIED || result == ActionResult.ALREADY_APPLIED) {
+            return true;
+        }
+        if (result == ActionResult.INELIGIBLE && (TeraBlinkRun.governing(chr).isEmpty()
+                || TeraBlinkRun.missionOf(run.profile(), questId) == TeraBlinkRun.NO_MISSION)) {
+            levelTo(chr, level);
+            return true;
+        }
+        log.info(String.format("[Tera Blink] Quest %d of %d raised no level yet: %s", questId, chr.getId(), result));
+        return false;
+    }
+
+    /** A quest completed for the first time: under a run's EXP rule a hat mission's quest pays the run's mission EXP. */
+    public static void onQuestCompleted(Char chr, int questId) {
+        if (mission(questId) == null) {
+            return;
+        }
+        Optional<EventContext> run = TeraBlinkRun.governing(chr);
+        if (TeraBlinkRun.missionReward(run) != TeraBlinkRun.MissionReward.EXP) {
+            return;
+        }
+        int mission = TeraBlinkRun.missionOf(run.get().profile(), questId);
+        if (mission == TeraBlinkRun.NO_MISSION) {
+            return;
+        }
+        ActionResult result = TeraBlinkRun.completeMission(chr, run.get(), mission);
+        if (result != ActionResult.APPLIED) {
+            log.info(String.format("[Tera Blink] Quest %d of %d paid no mission EXP: %s", questId, chr.getId(),
+                    result));
+        }
     }
 
     /** Spiegelmann's notice that a mission is met ("... Talk to Spiegelmann ..."). */

@@ -6,7 +6,7 @@ OUT = {993299730: HENESYS, 993299740: BOWMAN_SCHOOL, 993299750: ORBIS, 993299760
 sm.setSpeakerType(SPEAKER_THOUGHT)
 sm.setParam(BOX_CLOSEABLE)
 sm.setColor(1)
-sm.setInnerOverrideSpeakerTemplateID(LETHE)
+sm.setInnerOverrideSpeakerTemplateID(lethe())
 if sm.sendAskYesNo("#face0#Should I forfeit this fight?"):
     out = OUT.get(chr.getFieldID())
     if out is not None:

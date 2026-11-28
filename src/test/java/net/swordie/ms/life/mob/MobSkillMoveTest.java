@@ -17,8 +17,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Where Qiongqi 8880900's 274 level 2 (Mob.wz skill 1) flies: GMS picked a point at the far end each time (Bosses
- * 20261023.txt 17:19:19-17:21:31).
+ * Where Qiongqi 8880900's 274 level 2 (Mob.wz skill 1) flies: GMS picked a point at the far end each time.
  */
 public class MobSkillMoveTest {
 
@@ -54,13 +53,13 @@ public class MobSkillMoveTest {
 
     @Test
     public void fromTheRightItGoesToTheLeftEnd() {
-        // 17:19:19.624 at 1193,106 -> -430
+        // at 1193,106 -> -430
         assertEquals(-430, MobSkillMove.farthest(QIONGQI_POINTS, new Position(1193, 106), pick(0)).getX());
     }
 
     @Test
     public void fromTheLeftItGoesToEitherRightEndPoint() {
-        // 17:19:39.889 at -244,-212 -> 1654,-212; 17:20:44.447 at -290,-212 -> 1654,106
+        // at -244,-212 -> 1654,-212; at -290,-212 -> 1654,106
         assertEquals(new Position(1654, 91), MobSkillMove.farthest(QIONGQI_POINTS, new Position(-244, -212), pick(0)));
         assertEquals(new Position(1654, -258),
                 MobSkillMove.farthest(QIONGQI_POINTS, new Position(-290, -212), pick(1)));

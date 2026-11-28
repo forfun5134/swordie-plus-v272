@@ -31,7 +31,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 /**
- * A fall below Specter A and B's platforms on Normal, as GMS answers it (272 End Bosses 18:46:04.841): the platform
+ * A fall below Specter A and B's platforms on Normal, as GMS answers it: the platform
  * hit teleport, the notice, the area unlock, then the Erosion.
  */
 public class LimboAreaPitTest {

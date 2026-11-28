@@ -1,5 +1,5 @@
 # Operation Ultima (Event List 4/0, Participate): its story quest and the Ultima windows
-# (GMS 2026-11-19 14:52:19-35: the three lines, 103101 s=1;rMap=450001005, OPEN_UI 1794 and 1795).
+# (GMS sends three lines: 103101 s=1;rMap=450001005, OPEN_UI 1794 and 1795).
 if not sm.hasQuestCompleted(103101) and not sm.hasQuest(103101):
     sm.startQuestNoCheck(103101)
 sm.setQRValue(103101, "s", "1")
@@ -16,7 +16,7 @@ sm.sendSay("All of the #r#eOperation Ultima#n#k events will be started at once.\
            "#fUI/UIEventList.img/icon/210# [Mini-Game] Specter Blast")
 
 # GMS shows "Quest complete! [Operation Ultima] Start." here; the completed quest is what hides the 4/0 entry
-# and makes the sub-events (4/1, 4/2, ...) appear.
+# and makes the category 4 sub-events appear.
 sm.completeQuest(103101)
 
 sm.openUI(1794)

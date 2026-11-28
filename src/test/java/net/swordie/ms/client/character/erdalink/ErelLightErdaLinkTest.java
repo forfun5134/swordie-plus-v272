@@ -4,6 +4,7 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
 import io.netty.channel.ChannelPromise;
 import io.netty.channel.embedded.EmbeddedChannel;
+import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
@@ -23,12 +24,15 @@ import net.swordie.ms.enums.InvType;
 import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.enums.WorldId;
 import net.swordie.ms.handlers.header.OutHeader;
+import net.swordie.ms.jwzlib.WzFile;
+import net.swordie.ms.jwzlib.WzObject;
 import net.swordie.ms.jwzlib.WzProperty;
 import net.swordie.ms.loaders.ErdaLinkData;
 import net.swordie.ms.mockutil.StandInDatabase;
 import net.swordie.ms.util.FileTime;
 import net.swordie.ms.world.World;
 import net.swordie.ms.world.WorldType;
+import net.swordie.ms.mockutil.GameDataAssume;
 import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.Rule;
@@ -94,9 +98,22 @@ public class ErelLightErdaLinkTest {
         ErdaLinkData.load(board, null, costs);
     }
 
+    /** The game's own boards when there is game data, for the tests that run after this one in the same JVM. */
     @AfterClass
     public static void dropBoard() {
-        ErdaLinkData.load(dir("ErdaLink.img"), null, null);
+        WzObject<?, ?> board = null;
+        WzFile etc = null;
+        try {
+            etc = new WzFile(ServerConstants.WZ_DIR + "/Etc.wz");
+            board = etc.getChild("ErdaLink.img");
+        } catch (RuntimeException e) {
+            // no game data
+        }
+        if (board != null) {
+            ErdaLinkData.load(board, etc.getChild("ErdaLinkShineStone.img"), etc.getChild("ErdaLinkSolerda.img"));
+        } else {
+            ErdaLinkData.load(dir("ErdaLink.img"), null, null);
+        }
     }
 
     @Before
@@ -165,6 +182,20 @@ public class ErelLightErdaLinkTest {
     public void erelLightsSixthJobOpensItsOriginStone() {
         HexaModule.unlockSixthJob(chr);
 
+        assertTrue(ErdaLinkModule.hasErdaLink(chr));
+        assertEquals(1, ErdaLinkModule.getLevel(chr, ORIGIN_STONE));
+    }
+
+    /** A fresh Erel Light at 260 with the 5th job done and no 1488 yet gets the 6th job and the Origin stone */
+    @Test
+    public void freshErelLightAtLevel260GetsTheSixthJob() {
+        GameDataAssume.skills(); // completing 1488 reads the quest data
+        chr.getQuestManager().getQuests().remove(HexaConstants.SIXTH_JOB_QUEST);
+        assertFalse(HexaModule.hasSixthJob(chr));
+
+        HexaModule.unlockSixthJob(chr);
+
+        assertTrue(HexaModule.hasSixthJob(chr));
         assertTrue(ErdaLinkModule.hasErdaLink(chr));
         assertEquals(1, ErdaLinkModule.getLevel(chr, ORIGIN_STONE));
     }

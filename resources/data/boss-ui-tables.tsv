@@ -1,4 +1,4 @@
-# The boss window's fixed tables, sent after the per-boss entries (Out 220). Same in every GMS packet.
+# The boss window's fixed tables, sent after the per-boss entries (Out 220). Always the same on GMS.
 # kind: mapA/mapB = groups of index,value pairs; listA/listB = id lists; record = two ints and name,value,op.
 kind	key	ints	text
 mapA	0	0,80003600,1,80003601,2,80003602,3,80003603,4,80003604,5,80003605,6,80003606,7,80003607,8,80004034,9,80004035,10,80004036,11,80004037,12,80004038	

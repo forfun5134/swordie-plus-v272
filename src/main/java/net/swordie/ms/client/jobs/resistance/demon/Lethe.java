@@ -267,7 +267,7 @@ public class Lethe extends Job {
         super.stopTimers();
     }
 
-    /** GMS resets Covenant at the death, before the summons leave (Quanah Lethe.txt 18:05:51.150). */
+    /** GMS resets Covenant at the death, before the summons leave. */
     @Override
     public void handleDeath() {
         if (covenantCheck != null) {
@@ -888,7 +888,7 @@ public class Lethe extends Job {
             return;
         }
         Option old = tsm.getOptByCTSAndSkill(IndieBuffIcon, skillId);
-        // a refresh replaces the icon in its set packet: GMS sends no reset before it (Lethe level 260.txt 20:34:43.699)
+        // a refresh replaces the icon in its set packet: GMS sends no reset before it (Lethe level)
         if (old != null && !refresh) {
             tsm.removeIndieStat(IndieBuffIcon, old);
         }

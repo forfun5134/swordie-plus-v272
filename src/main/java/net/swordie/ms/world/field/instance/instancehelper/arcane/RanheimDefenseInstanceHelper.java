@@ -3,6 +3,7 @@ package net.swordie.ms.world.field.instance.instancehelper.arcane;
 import net.swordie.ms.connection.packet.field.RanheimDefenseFieldPacket;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.connection.packet.MobPool;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.handlers.header.OutHeader;
@@ -63,6 +64,11 @@ public class RanheimDefenseInstanceHelper extends ArcaneInstanceHelper {
     private boolean over;
     private long startedAt;
 
+    @Override
+    protected int exitField() {
+        return EXIT;
+    }
+
     public static boolean isField(int fieldId) {
         return fieldId == FIELD;
     }
@@ -110,6 +116,20 @@ public class RanheimDefenseInstanceHelper extends ArcaneInstanceHelper {
             s = Util.getRandom(SPOTS.length - 1);
         } while (s == not && SPOTS.length > 1);
         return s;
+    }
+
+    /**
+     * The UI's red bar (enheimUI/gauge/gauge_HP) is the Ranheim Rod's HP as the client knows it: 272.3 0x143142750
+     * finds mob 9833980 and draws its HP x 100 / steps (0x144030d50; 100 steps, the rod has none of its own), and
+     * only MOB_HP_INDICATOR sets that HP (0x143fd8ca0). The rod's percent goes out as its indicator, and its server HP
+     * follows it.
+     */
+    static void showRodHp(Field field, int rodHp) {
+        if (field != null && field.getLifeByTemplateId(RANHEIM_ROD) instanceof Mob rod) {
+            int percent = Math.max(0, Math.min(100, rodHp));
+            rod.setHp(rod.getMaxHp() * percent / 100);
+            field.broadcastPacket(MobPool.hpIndicator(rod.getObjectId(), percent));
+        }
     }
 
     private synchronized void spawnNext() {
@@ -196,6 +216,7 @@ public class RanheimDefenseInstanceHelper extends ArcaneInstanceHelper {
             return;
         }
         rodHp--;
+        showRodHp(field, rodHp);
         Char chr = player();
         if (chr != null && (rodHp == 50 || rodHp == 25 || rodHp == 10)) {
             chr.getScriptManager().progressMessageFont("The Ranheim Rod is weakening! (" + rodHp + "%)");

@@ -71,6 +71,7 @@ public enum ForceAtomEnum {
     NIGHT_WALKER_BAT_ENHANCED(15, 3),
     NIGHT_WALKER_RAVENOUS(15, 4),
     NIGHT_WALKER_RAVENOUS_ENHANCED(15, 5),
+    NIGHT_WALKER_HEXA_BAT(15, 6),
     NIGHT_WALKER_HEXA_BAT_ENHANCED(15, 7),
     NIGHT_WALKER_HEXA_RAVENOUS(15, 8),
     NIGHT_WALKER_HEXA_RAVENOUS_ENHANCED(15, 9),
@@ -78,6 +79,8 @@ public enum ForceAtomEnum {
     NIGHT_WALKER_FROM_MOB(16, 1), //Night Walker Bat                isMobStartForceAtom
     NIGHT_WALKER_FROM_MOB_4(16, 2), //Night Walker Bats (4th Job)   isMobStartForceAtom
     NIGHT_WALKER_FROM_MOB_ENHANCED(16, 3),
+    // CharacterEff forceAtom/16/atom/4 and 5 draw 15/atom/6 and 7
+    NIGHT_WALKER_FROM_MOB_HEXA(16, 4),
     NIGHT_WALKER_FROM_MOB_HEXA_ENHANCED(16, 5),
 
     ORBITAL_FLAME_1(17, 1), //Blaze Wizard(1)
@@ -158,7 +161,7 @@ public enum ForceAtomEnum {
 
     GLORY_WING_WING_BEAT_2(41, 1),
 
-    UNK_2(42, 1), // Blue orb
+    ERDA_SHOWER(42, 0), // Erda Shower: an erda orb from each monster hit to the caster
     SHADOW_BITE(42, 2), // NW 3rd V Skill
 
     BASIC_CHARGE(43, 1),
@@ -279,6 +282,8 @@ public enum ForceAtomEnum {
                 return NIGHT_WALKER_FROM_MOB;
             case NIGHT_WALKER_BAT_4:
                 return NIGHT_WALKER_FROM_MOB_4;
+            case NIGHT_WALKER_HEXA_BAT:
+                return NIGHT_WALKER_FROM_MOB_HEXA;
             case NIGHT_WALKER_BAT_ENHANCED:
                 return NIGHT_WALKER_FROM_MOB_ENHANCED;
             case NIGHT_WALKER_HEXA_BAT_ENHANCED:

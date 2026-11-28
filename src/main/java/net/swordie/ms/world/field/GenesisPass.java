@@ -25,8 +25,8 @@ import java.util.Locale;
 
 /**
  * The Genesis Pass (Cash 5681478, script cash_5681478): a character on the Genesis Weapon liberation applies it to
- * itself once. Applying it writes the pass records GMS v272 writes and takes the item (GMS log "Possibly Use Genesis
- * Pass 3" 20:23:40.363-.395). The pass perks (Traces of Darkness x3, Genesis parties of 6, the boss stat buff, the soul
+ * itself once. Applying it writes the pass records GMS v272 writes and takes the item (GMS "Possibly Use Genesis
+ * Pass 3"). The pass perks (Traces of Darkness x3, Genesis parties of 6, the boss stat buff, the soul
  * box at the final awakening) read those records; none of them is run here yet.
  */
 public final class GenesisPass {

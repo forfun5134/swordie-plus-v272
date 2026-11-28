@@ -260,17 +260,31 @@ public class Magician extends Beginner {
         Option finalDamage = new Option(stages * perStage, skillId, si.getValue(time, slv));
         tsm.putCharacterStatValue(IndiePMdR, finalDamage);
         long castAt = finalDamage.tStartLong;
+        long stacksAt = putOverdriveStacks(tsm, skillId, stages, si.getValue(time, slv));
         for (int lost = 1; lost < stages && stageMs > 0; lost++) {
             int left = (stages - lost) * perStage;
+            int stagesLeft = stages - lost;
             EventManager.addEvent(() -> {
-                if (weaken(tsm, IndiePMdR, skillId, castAt, left)) {
+                boolean weakened = weaken(tsm, IndiePMdR, skillId, castAt, left);
+                weakened |= weaken(tsm, Infinity, skillId, stacksAt, stagesLeft);
+                if (weakened) {
                     tsm.sendSetStatPacket();
                 }
             }, lost * stageMs);
         }
     }
 
-    /** HEXA Arcane Overdrive: z% Final Damage and indieMadR% Magic ATT for y sec, then u% and u2% for the rest of its time. */
+    /**
+     * The stack number on the buff icon: the client draws Infinity's n on Arcane Overdrive's icons (272 0x144696db0,
+     * set from the Infinity stat by 0x141350710). The cast is not known on GMS, so the stat is inferred from the client.
+     */
+    private static long putOverdriveStacks(TemporaryStatManager tsm, int skillId, int stacks, int time) {
+        Option o = new Option(stacks, skillId, time);
+        tsm.putCharacterStatValue(Infinity, o);
+        return o.tStartLong;
+    }
+
+    /** HEXA Arcane Overdrive: z% Final Damage and indieMadR% Magic ATT for y sec, then u% and u2% for the rest of its time; x stacks on its icon, one fewer after y sec. */
     private static void putHexaArcaneOverdrive(TemporaryStatManager tsm, SkillInfo si, int skillId, int slv) {
         int duration = si.getValue(time, slv);
         Option finalDamage = new Option(si.getValue(z, slv), skillId, duration);
@@ -279,11 +293,14 @@ public class Magician extends Beginner {
         tsm.putCharacterStatValue(IndieMADR, magicAtt);
         long finalDamageAt = finalDamage.tStartLong;
         long magicAttAt = magicAtt.tStartLong;
+        int stacks = Math.max(1, si.getValue(x, slv));
+        long stacksAt = putOverdriveStacks(tsm, skillId, stacks, duration);
         int laterFinalDamage = si.getValue(u, slv);
         int laterMagicAtt = si.getValue(u2, slv);
         EventManager.addEvent(() -> {
             boolean weakened = weaken(tsm, IndiePMdR, skillId, finalDamageAt, laterFinalDamage);
             weakened |= weaken(tsm, IndieMADR, skillId, magicAttAt, laterMagicAtt);
+            weakened |= stacks > 1 && weaken(tsm, Infinity, skillId, stacksAt, stacks - 1);
             if (weakened) {
                 tsm.sendSetStatPacket();
             }

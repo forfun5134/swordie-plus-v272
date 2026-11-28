@@ -241,6 +241,16 @@ public class UnionRaid {
         }
     }
 
+    /**
+     * The account's first Legion: picks the dragon and starts the raid clock. A raid that already has its dragon is
+     * left alone, so another character doing the Legion introduction doesn't re-roll it (HP, shield, timer).
+     */
+    public synchronized void initializeIfNew() {
+        if (getCurrentBoss() == 0) {
+            initialize();
+        }
+    }
+
     //Called when player first unlocks their Union
     public void initialize() {
         setLastTime(Util.getCurrentTimeLong());

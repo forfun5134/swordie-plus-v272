@@ -15,7 +15,7 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * Lotus's mines (Mob.wz 8881107 / 8881157 / 8881207: selfDestruction removeAfter 5) blow up on their own: GMS
- * removes each about 5.3 s after it came with leave type 2 (Quanah World Bosses 22:32:08.007 -> 22:32:13.327).
+ * removes each about 5.3 s after it came with leave type 2.
  */
 public class LotusMineTest {
 

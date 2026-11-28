@@ -274,7 +274,7 @@ public class HeroicOwnershipTest {
     private static int chatHeader() {
         return UserLocal.chatMsg(ChatType.SystemNotice, "-").getHeader();
     }
-    // GMS v272 world 52 drops ordinary items: gms-1111-v272-1111-night 2234 Channel 1 23:13:25.755, 2356 Channel 1 24:36:34.935
+    // GMS v272 world 52 drops ordinary items:
     @Test public void heroicDropsGoOnTheGroundForTheDropperAndStillReachTheField() {
         Char chr = player(WorldType.Reboot); List<Integer> sent = recordingConnection(chr);
         var field = new FloorField(BossConstants.NORMAL_ZAKUM_FIELD); chr.setField(field); chr.setPosition(new Position(0, -10));

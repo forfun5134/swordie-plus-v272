@@ -29,6 +29,8 @@ Same idea: `MobStat` is the old list, `life/mob/V271MobStat.java` holds the v271
   (`test.fieldAllow*` for server to client, `test.fieldInAllow*` for client to server). Only listed packets get
   through, so a packet whose v271 layout isn't checked can't crash anyone. If you add or rename a packet, add it to
   the right list there too, or it'll be silently dropped. `server.properties` can override any of it.
+- `test.fieldGateMode` (`log` by default, or `hold`) sets what the filter does with a packet that is not on the lists: `log` sends it and
+  warns "not on the allow list" once per packet and connection, `hold` drops it. `-Dswordie.fieldGateMode=hold` or `SWORDIE_FIELD_GATE_MODE=hold` wins over the file.
 - Some CharacterData sections have a switch of their own next to the lists: `test.fieldFamiliars` and
   `test.fieldBeautyAlbum` (flag 88, the Beauty Album, with `BEAUTY_ALBUM_RESULT` and `BEAUTY_ALBUM_REQUEST` on the
   lists). Set one to `true` in `server.properties` too when that file overrides it.

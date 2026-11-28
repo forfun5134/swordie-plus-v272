@@ -30,4 +30,4 @@ sm.moveNpcByTemplateId(9400580, False, 200, 100)
 sm.sendDelay(3000)
 sm.lockInGameUI(False, True)
 sm.completeQuestNoCheck(parentID)
-sm.warp(867201800)
+# the Abrup Basin map 867201800 is not in the v272 data, so there is no map to go on to

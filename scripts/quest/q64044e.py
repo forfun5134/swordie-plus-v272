@@ -41,4 +41,4 @@ sm.playSound("Sound/PL_MONAD.img/EP1/ACT2/close", 128)
 sm.sendDelay(500)
 sm.sendDelay(1000)
 sm.lockInGameUI(False, True)
-sm.warp(867201130)
+# the Abrup Basin map 867201130 is not in the v272 data, so there is no map to go on to

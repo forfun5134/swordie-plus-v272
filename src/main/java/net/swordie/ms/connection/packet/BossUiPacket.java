@@ -15,7 +15,9 @@ public final class BossUiPacket {
     /** What the window shows for a difficulty button. */
     public enum EntryState {
         ENTERABLE(7),
-        LEVEL_TOO_LOW(8);
+        LEVEL_TOO_LOW(8),
+        /** v272: the Champion and Genesis Mission buttons of a character that can't take them (shown greyed). */
+        CONDITIONS_NOT_MET(59);
 
         private final int val;
 
@@ -73,6 +75,15 @@ public final class BossUiPacket {
             inPacket.decodeInt();
             inPacket.decodeInt();
             return new NoticeAnswer(event, request, noticeId, inPacket.decodeInt() != 0);
+        }
+
+        public void encode(OutPacket outPacket) {
+            outPacket.encodeString(event);
+            request.encode(outPacket);
+            outPacket.encodeInt(noticeId);
+            outPacket.encodeInt(request.boss());
+            outPacket.encodeInt(request.difficulty());
+            outPacket.encodeInt(ok ? 1 : 0);
         }
     }
 

@@ -66,7 +66,7 @@ final class GuardianAngelSlimeData {
             "bottom1", "bottom2", "bottom4", "bottom15", "bottom14", "bottom12", "bottom13", "bottom11",
             "bottom9", "bottom10", "bottom8", "bottom6", "bottom7", "bottom5", "bottom3"
     };
-    /** Wave layouts a-d: the objects shown and the footholds taken away while the layout is up. */
+    /** Wave layouts a-e: the objects shown and the footholds taken away while the layout is up. */
     static final String[][] OBJ_SET = {
             {"aset2", "aset3", "aset5", "aset4", "aset18", "aset16", "aset17", "aset15", "aset14", "aset6",
                     "aset1", "aset29", "aset28", "aset25", "aset26", "aset27", "aset7", "aset12", "aset8", "aset9",
@@ -92,6 +92,11 @@ final class GuardianAngelSlimeData {
                     "dset12", "dset14", "dset8", "dset13", "dset15", "dset17", "dset16", "dset18", "dset19", "dset21",
                     "dset20", "dset22", "dset23", "dset25", "dset24", "dset26", "dset27", "dset29", "dset28", "dset30",
                     "dset41", "dset43", "dset42", "dset47", "dset45", "dset46", "dset44", "dset88"},
+            {"eset4", "eset2", "eset1", "eset5", "eset3", "eset9", "eset10", "eset8", "eset7", "eset11",
+                    "eset6", "eset15", "eset16", "eset14", "eset12", "eset17", "eset13", "eset20", "eset21", "eset19",
+                    "eset18", "eset24", "eset25", "eset22", "eset23", "eset33", "eset32", "eset31", "eset26", "eset34",
+                    "eset29", "eset28", "eset27", "eset30", "eset38", "eset39", "eset37", "eset36", "eset42", "eset35",
+                    "eset40", "eset41", "eset90", "eset91"},
     };
     static final int[][] FH_SET = {
             {51, 54, 56, 62, 65, 69, 70, 71, 72, 73, 74, 75, 80, 89, 93, 94, 95, 96, 97, 99, 100, 135, 136, 137,
@@ -107,6 +112,8 @@ final class GuardianAngelSlimeData {
             {293, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336,
                     337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356,
                     357, 358, 359, 360, 361, 362, 363, 364},
+            {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+                    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44},
     };
     static final int[] FH_ALL = {
             78, 98, 102, 53, 66, 103, 104, 105, 106, 172, 179, 180, 181, 182, 183, 184, 185, 186, 45, 46, 47, 48,

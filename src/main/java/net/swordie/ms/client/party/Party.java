@@ -1,7 +1,6 @@
 package net.swordie.ms.client.party;
 
 import net.swordie.ms.constants.GameConstants;
-import net.swordie.ms.client.character.ActivityPoints;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.avatar.AvatarLook;
 import net.swordie.ms.connection.OutPacket;
@@ -202,8 +201,10 @@ public class Party {
         outPacket.encodeInt(c == null ? 0 : c.getArcaneForce());
         outPacket.encodeInt(c == null ? 0 : c.getSacredForce());
         outPacket.encodeInt(c == null || c.getUnion() == null ? 0 : c.getUnion().getUnionLevel());
-        outPacket.encodeLong(c == null ? 0 : ActivityPoints.read(c, ActivityPoints.MAX_KEY));
-        outPacket.encodeLong(0); // v271: new long (0x140e42ba0)
+        // the Party window's Combat Power: GMS v272 sends the member's latest Combat Power here (the RecentAP of
+        // quest-ex 101635, which is the client's own report), never the highest one
+        outPacket.encodeLong(c == null ? 0 : c.getShownCombatPower());
+        outPacket.encodeLong(0); // v271: new long (0x140e42ba0); 0 on GMS
         outPacket.encodeArr(packedLook480(c));
     }
 

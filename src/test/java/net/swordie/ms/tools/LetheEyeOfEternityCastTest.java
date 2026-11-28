@@ -23,10 +23,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Dominus: Eye of Eternity's cast (192141500) as GMS v272 answers it in all 11 logged casts: the MP change, the cooldown,
+ * Dominus: Eye of Eternity's cast (192141500) as GMS v272 answers it: the MP change, the cooldown,
  * each vassal's empower, one icon set per Vargr and Dread Knight, then IndieNotDamaged, Holding and the Origin cooldown
- * buff each with its change point, and no unlock after them (lethe 6.txt 21:34:01.264, gms-1112-v272-friend1112b;
- * Quanah Lethe.txt 17:40:37.360, gms-1117-v272-quanah-lethe).
+ * buff each with its change point, and no unlock after them.
  */
 public class LetheEyeOfEternityCastTest {
     private static final int FIELD_ID = 100000000;
@@ -36,7 +35,7 @@ public class LetheEyeOfEternityCastTest {
     private static final int OWNER_HEX = 8;
     private static final int TAIL_HEX_FROM = 16;
     private static final String EYE_REQUEST = "ee9be800ffffffffbcd8730b01000000614435c4bd5f4ce953e635e70100000000ffffffff000100000000000000000050070000004df3c60018005573657220437573746f6d20536b696c6c2053797374656d00000000ffffffff000002000000";
-    /** lethe 6.txt 21:34:01.264: the empower GMS sent each vassal after the cast, from the applied flag on */
+    /** The empower GMS sends each vassal after the cast, from the applied flag on */
     private static final String GMS_EMPOWER = "4df3c6003e8e100001102700000000000000";
 
     private final List<String> sink = new ArrayList<>();
@@ -46,6 +45,7 @@ public class LetheEyeOfEternityCastTest {
     @Before
     public void aLetheWithVassalsOut() {
         GameDataAssume.skills();
+        GameDataAssume.fields();
         field = new Field(FIELD_ID);
         field.setFieldOwnershipManager(new FieldOwnershipManager(field));
         chr = CastHarness.newChar(0xc6f34d, LEVEL, sink, "SELF");

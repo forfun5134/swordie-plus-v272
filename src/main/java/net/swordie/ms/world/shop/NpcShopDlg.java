@@ -8,6 +8,7 @@ import net.swordie.ms.loaders.containerclasses.ItemInfo;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Created on 3/27/2018.
@@ -36,6 +37,11 @@ public class NpcShopDlg {
 	}
 
 	public void encode(OutPacket outPacket, List<NpcShopItem> buyBack) {
+		encode(outPacket, buyBack, Map.of());
+	}
+
+	/** @param bought what the character bought of each stocked row, by item id */
+	public void encode(OutPacket outPacket, List<NpcShopItem> buyBack, Map<Integer, Long> bought) {
 		// v265: int, int, string, int, all empty on GMS
 		outPacket.encodeInt(0);
 		outPacket.encodeInt(0);
@@ -45,7 +51,7 @@ public class NpcShopDlg {
 		outPacket.encodeShort(getItems().size() + buyBack.size());
 		int index = 0;
 		for (NpcShopItem item : getItems()) {
-			item.encode(outPacket, index++);
+			item.encode(outPacket, index++, bought.getOrDefault(item.getItemID(), 0L));
 		}
 		index = 0;
 		for (NpcShopItem item : buyBack) {

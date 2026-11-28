@@ -17,6 +17,7 @@ if not BM_HELPER:
         # the last phase down: on to the reward map, the fight's only way out
         if field.getLifeByTemplateId(BLACK_MAGE_FINAL) is None:
             sm.warp(REWARD_MAP)
-    elif field.getLifeByTemplateId(AEONIAN_RISE) is None and field.getLifeByTemplateId(TANADIAN_RUIN) is None:
+    elif 450013000 <= sm.getFieldID() < FINAL_PHASE_MAP and field.getLifeByTemplateId(AEONIAN_RISE) is None and field.getLifeByTemplateId(TANADIAN_RUIN) is None:
+        # only the fight's own maps step on; a Black Mage mob killed anywhere else (a test map) has no next map
         sm.warp(sm.getFieldID() + MAP_DIFF)
 

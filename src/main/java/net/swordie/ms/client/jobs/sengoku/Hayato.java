@@ -129,7 +129,8 @@ public class Hayato extends Job {
     public static final int WAILING_HEAVENS_3 = 400011160;
     public static final int WAILING_HEAVENS_4 = 400011161;
 
-    public static final int HONNOU_JI_EASTERN_WALL_FIELD = 807100000;
+    /** Map.wz 807100010: onUserEnter newHayatoTuto, the story's SKIP / PLAY question. */
+    public static final int TUTORIAL_FIELD = 807100010;
 
     /** Akatsuki: seconds a Battou skill adds (common/incMoonBuffSecondsOnUse; not a loaded skill stat). */
     private static final Map<Integer, Integer> AKATSUKI_SECONDS = Map.ofEntries(
@@ -171,6 +172,8 @@ public class Hayato extends Job {
     /** Reactive Focus: how long the guard stat lasts after the cast (GMS sends 1100 in every cast, next to the x ms icon). */
     private static final int REACTIVE_FOCUS_GUARD_MS = 1100;
     public static final int WHITE_TIGER_BLADE = 1352804;
+    /** The White Tiger Blade GMS's 1st job puts on at -10. */
+    public static final int FIRST_JOB_BLADE = 1352800;
 
     private static final int[] addedSkills = new int[]{
             NATURAL_TALENT,
@@ -674,30 +677,35 @@ public class Hayato extends Job {
         chr.write(UserPacket.effect(Effect.reactiveFocus(chr.getId())));
     }
 
+    /** GMS makes a new Hayato at Lv. 1 with the beginner job and no secondary in the map that asks SKIP or PLAY. */
+    @Override
+    public boolean setTutorialCreationStats(Char chr) {
+        super.setCharCreationStats(chr);
+        chr.getAvatarData().getCharacterStat().setPosMap(TUTORIAL_FIELD);
+        return true;
+    }
+
+    @Override
+    public void raiseToClassStart(Char chr) {
+        levelTo(chr, CLASS_START_LEVEL);
+        firstJob(chr, JobConstants.JobEnum.HAYATO_1.getJobId());
+        var sm = chr.getScriptManager();
+        if (!sm.isEquipped(FIRST_JOB_BLADE) && !sm.hasItem(FIRST_JOB_BLADE)) {
+            sm.giveAndEquip(FIRST_JOB_BLADE);
+        }
+    }
+
     @Override
     public void setCharCreationStats(Char chr) {
         super.setCharCreationStats(chr);
-        CharacterStat cs = chr.getAvatarData().getCharacterStat();
-        cs.setPosMap(HONNOU_JI_EASTERN_WALL_FIELD);
-        startInTownIfNoTutorial(chr, HONNOU_JI_EASTERN_WALL_FIELD, JobConstants.JobEnum.HAYATO_1.getJobId());
+        startInTown(chr, JobConstants.JobEnum.HAYATO_1.getJobId());
         Item item = ItemData.getItemDeepCopy(WHITE_TIGER_BLADE); // Secondary
         item.setBagIndex(BodyPart.Shield.getVal());
         chr.getEquippedInventory().addItem(item);
     }
 
-    /** Momijigaoka, where Hayato and Kanna start when the data has no tutorial for them. */
+    /** Momijigaoka, where Hayato and Kanna start when made outside their tutorial. */
     public static final int SENGOKU_TOWN = 807000000;
-
-    /**
-     * v271 replaced the v265 Hayato/Kanna tutorial maps (807100000 / 807100100) with new ones that have no scripts here:
-     * without the old map, the character starts in town at level 10 with its 1st job (as classes without a tutorial).
-     */
-    public static void startInTownIfNoTutorial(Char chr, int tutorialMap, int firstJob) {
-        if (net.swordie.ms.loaders.FieldData.getFieldInfoById(tutorialMap) != null) {
-            return;
-        }
-        startInTown(chr, firstJob);
-    }
 
     /** The character starts in Momijigaoka at level 10 with its 1st job. */
     public static void startInTown(Char chr, int firstJob) {
@@ -716,8 +724,7 @@ public class Hayato extends Job {
     @Override
     public void handleLevelUp() {
         super.handleLevelUp();
-        // v271 Hayato has no advancement quests (the 685xx story is done at creation): the job comes with the level,
-        // also with job_advancement_by_quest_only
+        // v271 Hayato has no advancement quests (the 685xx story is done at creation): the job comes with the level
         advanceByLevel(JobConstants.JobEnum.HAYATO_1.getJobId(), JobConstants.JobEnum.HAYATO_2.getJobId(),
                 JobConstants.JobEnum.HAYATO_3.getJobId(), JobConstants.JobEnum.HAYATO_4.getJobId());
     }
