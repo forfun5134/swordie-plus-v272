@@ -251,6 +251,7 @@ public class MigrationHandler {
         BurningModule.prepareBeyondWindow(chr);
         ChallengerPass.prepare(chr);
         BurningGifts.prepareBeyond(chr);
+        BurningGifts.reopenUnclaimedSupport(chr);
         HeroicGiftClaims.prepareOffer(chr);
         chr.warp(field, true);
         sendAfterSetField(chr);

@@ -190,7 +190,9 @@ public class BurningGiftsRunIntegrationTest {
             inv.setId(first + i);
             inv.setSlots(SLOTS);
         }
-        chr.getQuestManager().getQuests().put(101243, new Quest(101243, QuestStatus.Completed));
+        Quest support = new Quest(BurningGifts.SUPPORT_QUEST, QuestStatus.Completed);
+        support.setProperty("receive", "1");
+        chr.getQuestManager().getQuests().put(BurningGifts.SUPPORT_QUEST, support);
         return chr;
     }
 
