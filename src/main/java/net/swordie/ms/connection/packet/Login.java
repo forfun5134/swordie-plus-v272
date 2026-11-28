@@ -433,7 +433,7 @@ public class Login {
         return sendWorldInformationEnd(worldId, qs, Map.of(worldId, worldGroup(type)));
     }
 
-    /** The list end for every world the server runs, each under its own group (Interactive before Heroic). */
+    /** The list end for every world the server runs, each under its own group (Heroic, Interactive, Seasonal). */
     public static OutPacket sendWorldInformationEnd(int worldId, QuickStart.Records qs, Collection<World> worlds) {
         return sendWorldInformationEnd(worldId, qs, worlds, ChallengerWorld::isLeapTarget);
     }
@@ -443,8 +443,18 @@ public class Login {
         Map<Integer, Integer> groups = new LinkedHashMap<>();
         worlds.stream().map(world -> Map.entry(world.getWorldId().getVal(), leapTarget.test(world.getWorldId().getVal())
                         ? WORLD_GROUP_EVENT : worldGroup(world.getWorldType())))
-                .sorted(Map.Entry.comparingByValue()).forEach(e -> groups.put(e.getKey(), e.getValue()));
+                .sorted(Comparator.comparingInt((Map.Entry<Integer, Integer> e) -> groupOrder(e.getValue())))
+                .forEach(e -> groups.put(e.getKey(), e.getValue()));
         return sendWorldInformationEnd(worldId, qs, groups);
+    }
+
+    /** GMS world select lists Heroic, then Interactive, then Seasonal; the client heads each run in list order. */
+    private static int groupOrder(int group) {
+        return switch (group) {
+            case WORLD_GROUP_HEROIC -> 0;
+            case WORLD_GROUP_NORMAL -> 1;
+            default -> 2;
+        };
     }
 
     private static int worldGroup(WorldType type) {
