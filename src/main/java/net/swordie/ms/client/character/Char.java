@@ -396,6 +396,8 @@ public class Char {
     private TownPortal townPortal;
     private boolean battleRecordOn;
     private long nextRandomPortalTime;
+    /** the last channel map this login left, for !back (0 for none) */
+    private int lastMapId;
     private Map<Integer, Integer> currentDirectionNode = new HashMap<>();
     private boolean tutor = false;
     private int transferField = 0;
@@ -3143,6 +3145,9 @@ public class Char {
         TemporaryStatManager tsm = getTemporaryStatManager();
         if (toField == null) {
             return;
+        }
+        if (currentField != null) {
+            lastMapId = LastMap.after(lastMapId, currentField.getId(), currentField.isChannelField(), toField.getId());
         }
         if (currentField != null && getScriptManager() != null) {
             getScriptManager().endSceneOnFieldLeave(currentField.getId());
@@ -8227,6 +8232,11 @@ public class Char {
 
     public int getPreviousFieldID() {
         return previousFieldID == 0 || previousFieldID == GameConstants.NO_MAP_ID ? FieldConstants.HENESYS_FIELD_ID : previousFieldID;
+    }
+
+    /** @return the last channel map this login left (LastMap), or 0 */
+    public int getLastMapId() {
+        return lastMapId;
     }
 
     public void setPreviousFieldID(int previousFieldID) {

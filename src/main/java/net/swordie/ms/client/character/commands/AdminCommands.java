@@ -1223,6 +1223,24 @@ public class AdminCommands {
         }
     }
 
+    /** Warps back to the last map the character left this login (LastMap). */
+    @Command(names = {"back"}, requiredType = Tester)
+    public static class Back extends AdminCommand {
+        public static void execute(Char chr, String[] args) {
+            int last = chr.getLastMapId();
+            if (last <= 0) {
+                chr.chatMessage("No map to go back to yet this login.");
+                return;
+            }
+            Field toField = chr.getOrCreateFieldForGmWarp(last);
+            if (toField != null) {
+                chr.warp(toField);
+            } else {
+                chr.chatMessage(Notice2, "Could not find a field with id " + last);
+            }
+        }
+    }
+
     @Command(names = {"setmap", "warp"}, requiredType = Tester)
     public static class SetMap extends AdminCommand {
         public static void execute(Char chr, String[] args) {
