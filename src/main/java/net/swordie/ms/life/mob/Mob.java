@@ -1875,6 +1875,7 @@ public class Mob extends Life {
 
         // Random portal spawn: is channel field, is not on cd, has min mob level, and field has no portal already
         chr.trySpawnRandomPortal();
+        net.swordie.ms.client.character.quest.AsuraManaShrines.onMobKill(chr); // house: 65514's shrine portals
 
         if (CustomConstants.LIE_DETECTOR_ENABLED) {
             chr.tryDoLieDetection();
