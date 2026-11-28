@@ -3699,6 +3699,7 @@ public class Char {
         }
         FieldEntryStates.send(this);
         FieldEntryStates.sendQuestsArrived(this);
+        net.swordie.ms.client.character.quest.RevivedStoryQuests.check(this); // house: Asura Crisis lightbulbs
         SixthJobSkills.onFieldEnter(this, toField);
         DeathPenaltyModule.onFieldEnter(this);
         ColoringPrism.refreshLook(this); // before others get this look

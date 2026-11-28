@@ -1155,6 +1155,9 @@ public class QuestManager {
         }
         QuestNpcVisibility.refresh(chr); // the NPC that starts the next quest may be hidden in this map
         QuestMapTags.onQuestChanged(chr, questId);
+        if (RevivedStoryQuests.covers(questId)) {
+            RevivedStoryQuests.check(chr); // house: the next Asura Crisis lightbulb
+        }
 
         if (QuestConstants.isSurpriseMissionQuest(questId)) {
             SurpriseMissionModule.completeSurpriseMission(chr);
