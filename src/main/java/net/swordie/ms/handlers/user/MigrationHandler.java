@@ -1,6 +1,7 @@
 package net.swordie.ms.handlers.user;
 
 import net.swordie.ms.client.character.BurningGifts;
+import net.swordie.ms.client.character.HeroicGiftClaims;
 import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
@@ -250,6 +251,7 @@ public class MigrationHandler {
         BurningModule.prepareBeyondWindow(chr);
         ChallengerPass.prepare(chr);
         BurningGifts.prepareBeyond(chr);
+        HeroicGiftClaims.prepareOffer(chr);
         chr.warp(field, true);
         sendAfterSetField(chr);
         sendLoginState(c, chr, acc);

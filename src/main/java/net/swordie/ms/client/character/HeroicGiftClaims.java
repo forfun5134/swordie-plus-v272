@@ -29,8 +29,17 @@ public final class HeroicGiftClaims {
 
     public static void onLevelUp(Char chr, int previous, int current) {
         if (eligibleWorld(chr) && HeroicGiftRewards.stages().stream()
-                .anyMatch(s -> previous < s.minimumLevel() && current >= s.minimumLevel()))
+                .anyMatch(s -> previous < s.minimumLevel() && current >= s.minimumLevel())) {
+            HeroicGiftOffer.sync(chr);
             chr.write(EventListPacket.invalidate());
+        }
+    }
+
+    /** At login, before SET_FIELD: the event is offered only to a character that can collect the account's next box. */
+    public static void prepareOffer(Char chr) {
+        if (eligibleWorld(chr)) {
+            HeroicGiftOffer.sync(chr);
+        }
     }
 
     public static ClaimResult acquire(Char chr) {
@@ -40,9 +49,9 @@ public final class HeroicGiftClaims {
             CharacterMutation.requireMutable(chr);
             for(var stage:HeroicGiftRewards.stages()) {
                 var result=run(chr,stage,true);
-                if(result!=ClaimResult.ALREADY_CLAIMED)return result;
+                if(result!=ClaimResult.ALREADY_CLAIMED)return offered(chr,result);
             }
-            return ClaimResult.ALREADY_CLAIMED;
+            return offered(chr,ClaimResult.ALREADY_CLAIMED);
         } finally { CharacterMutation.LOCK.unlock(); }
     }
     public static ClaimResult claim(Char chr,int boxId) {
@@ -51,8 +60,12 @@ public final class HeroicGiftClaims {
             var stage=HeroicGiftRewards.forBox(boxId);
             if(stage==null || !eligibleWorld(chr))return ClaimResult.INELIGIBLE;
             CharacterMutation.requireMutable(chr);
-            return run(chr,stage,false);
+            return offered(chr,run(chr,stage,false));
         } finally { CharacterMutation.LOCK.unlock(); }
+    }
+    private static ClaimResult offered(Char chr,ClaimResult result) {
+        if(result==ClaimResult.GRANTED)HeroicGiftOffer.sync(chr);
+        return result;
     }
     private static boolean eligibleWorld(Char chr) {
         return chr!=null && chr.getWorld()!=null && chr.getWorld().isReboot()
@@ -230,6 +243,14 @@ public final class HeroicGiftClaims {
             case MESO_CAP -> "Make room for the box's mesos, then try again.";
             case RETRY -> "The gift could not be confirmed. Reconnect and try again.";
         };
+    }
+    /** @return what the box's quest tells the character: the account's progress says why a box isn't collected */
+    public static String acquireMessage(Char chr,ClaimResult result) {
+        if((result==ClaimResult.INELIGIBLE || result==ClaimResult.ALREADY_CLAIMED) && eligibleWorld(chr)) {
+            String reason=HeroicGiftOffer.reason(chr);
+            if(reason!=null)return reason;
+        }
+        return message(result);
     }
     public static void tell(Char chr,ClaimResult result) {
         if(result!=ClaimResult.GRANTED)chr.chatMessage(message(result));
