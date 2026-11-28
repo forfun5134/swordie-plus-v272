@@ -1,0 +1,15 @@
+# 65519 [The Asura Crisis] An Elemental Problem - end (Tsuchimikado Haruaki, Sakuno's camp): Sakuno orders the march
+execfile("scripts/quest/_asura.py")
+
+say(KINO_KONOKO, "And that's what brought me to request the aid of #h0# and the Sengoku Warriors.", True)
+say(KINO_KONOKO, "The Yokai have banded together to slow the Oda Forces' retreat from the Mushroom Shrine...")
+say(KINO_KONOKO, "But we can't do it alone. That's why I've come to ask for your help. I'm so sorry it's come to this...")
+say(SAKUNO, "It's not your fault. You were wise to seek aid rather than risking greater casualties.")
+say(HARUAKI, "It seems we have yet another reason to hasten our advance toward #rFort Asura#k.")
+say(HARUAKI, "If we don't retrieve the Elements quickly, their power will be used to further enhance #rFort Asura#k's defenses...")
+say(HARUAKI, "Princess Sakuno.")
+say(SAKUNO, "...I understand. If we are to avoid further losses, we can delay no further.")
+say(SAKUNO, "The #bSengoku Warriors#k will depart at once to #rdestroy Fort Asura#k.")
+say(KENSHIN, "Yes, Your Highness! Soldiers! Prepare for battle!")
+sm.completeQuest(parentID)
+sm.dispose()
