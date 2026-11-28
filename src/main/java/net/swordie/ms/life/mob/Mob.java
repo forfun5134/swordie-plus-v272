@@ -1652,6 +1652,31 @@ public class Mob extends Life {
             log.error("Challenger Pass: kill for monster " + getTemplateId(), e);
         }
         try {
+            net.swordie.ms.world.field.GenesisPassPlus.onMobKilled(this); // Genesis Pass Plus boss missions
+        } catch (Exception e) {
+            log.error("Genesis Pass Plus: boss mission for monster " + getTemplateId(), e);
+        }
+        try {
+            net.swordie.ms.client.character.ultima.UltimaTraining.onMobKilled(this); // defence mission kills
+        } catch (Exception e) {
+            log.error("Operation Ultima: defence kill for monster " + getTemplateId(), e);
+        }
+        try {
+            net.swordie.ms.client.character.ultima.ShadowBounties.onMobKilled(this); // bounty coins of a solo boss clear
+        } catch (Exception e) {
+            log.error("Operation Ultima: bounty coins for monster " + getTemplateId(), e);
+        }
+        try {
+            net.swordie.ms.client.character.ultima.EtherionRelics.onMobKilled(this); // energy collection kills
+        } catch (Exception e) {
+            log.error("Operation Ultima: energy collection for monster " + getTemplateId(), e);
+        }
+        try {
+            net.swordie.ms.client.character.ultima.ShadowSupplies.onMobKilled(this); // supply drop gauge
+        } catch (Exception e) {
+            log.error("Operation Ultima: Shadow Supplies gauge for monster " + getTemplateId(), e);
+        }
+        try {
             net.swordie.ms.client.character.union.UnionArtifactModule.onMobKilled(this); // artifact hunting missions
         } catch (Exception e) {
             log.error("Union Artifact mob count failed", e);
