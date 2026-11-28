@@ -1,6 +1,7 @@
 # Shadow Bounties (window 1726, UI.wz UIWindowEvent4.img/2512BossEvent): the Bounty Coins one boss clear made in a
-# 1-person party pays, per boss and difficulty. The amounts are docs/v272-event-rewards.md, section "Shadow Bounties",
-# the only page source with a per-boss table (33 rows; the page itself prints 32 and one "Chaos or higher" row).
+# 1-person party pays, per boss and difficulty. The first 33 rows are docs/v272-event-rewards.md, section "Shadow
+# Bounties", the only page source with a per-boss table (the page prints 32 and one "Chaos or higher" row); the rows
+# at the end come from the reward window's own slots, which agree with the page wherever both name a boss.
 # Where the page prints a range - Guardian Angel Slime Normal, Lucid Easy, Will Easy and Mitsuhide Normal, all
 # "1,500 ~ 2,000" - this takes the upper bound, 2,000: the page never gives the roll rule, and a fixed amount is
 # what the server can pay without inventing one.
@@ -46,3 +47,20 @@ First Adversary	Normal	8881745	3000	2000	15
 Kaling	Easy	8880915	3000	2000	5
 Kaling	Normal	8880845	3000	2000	50
 Malefic Star	Normal	8881904	3000	2000	50
+
+# Added from the reward window itself (UIWindowEvent4.img/2512BossEventReward slots), whose groups match this
+# table wherever a row already existed: every entry below sits in a slot worth 3,000 / 2,000 / 100.
+# The window names Jupiter luppiter, Malefic Star ymir (its boss field-set) and Gloom dusk.
+# Clear mob = the boss constant the first-clear table uses (base + chest/phase offset).
+Jupiter	Normal	8882013	3000	2000	100
+Jupiter	Hard	8882063	3000	2000	100
+Baldrix	Normal	8881624	3000	2000	100
+Baldrix	Hard	8881674	3000	2000	100
+Limbo	Normal	8881334	3000	2000	100
+Limbo	Hard	8881384	3000	2000	100
+Malefic Star	Hard	8881954	3000	2000	100
+Kaling	Hard	8880945	3000	2000	100
+Kaling	Extreme	8880975	3000	2000	100
+First Adversary	Hard	8881775	3000	2000	100
+First Adversary	Extreme	8881805	3000	2000	100
+Chosen Seren	Extreme	8880664	3000	2000	100

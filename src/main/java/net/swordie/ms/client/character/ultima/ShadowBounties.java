@@ -8,6 +8,8 @@ import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.ResetClock;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.time.DayOfWeek;
 import java.time.format.DateTimeFormatter;
@@ -50,6 +52,8 @@ import java.util.function.Supplier;
 public final class ShadowBounties {
 
     public static final int WINDOW = UltimaEvent.BOUNTIES;
+
+    private static final Logger log = LogManager.getLogger();
 
     /** 1726's buttons (UI.wz 2512BossEvent's own int id): the payout table and the Bounty Coin Shop. */
     static final int BUTTON_REWARD = 2000; // button:reward
@@ -192,7 +196,12 @@ public final class ShadowBounties {
         }
         Row row = row(boss.name(), boss.difficulty());
         if (row == null) {
-            return none; // a boss the page pays for at no difficulty: nothing rather than a guessed amount
+            // a boss the table has no amount for: say so, so an added boss reads as a data gap and not as a
+            // clear that paid nothing for some other reason
+            log.warn("Shadow Bounties: no payout row for " + boss.key());
+            chr.chatMessage(String.format("%s pays no Bounty Coins: this boss has no payout amount yet.",
+                    boss.display()));
+            return none;
         }
         ensure(chr);
         resetWeek(chr);

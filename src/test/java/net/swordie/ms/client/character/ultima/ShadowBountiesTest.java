@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.BossFirstClearModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.enums.WorldId;
 import net.swordie.ms.life.mob.Mob;
@@ -259,11 +260,11 @@ public class ShadowBountiesTest {
     }
 
     @Test
-    public void aBossThePageDoesNotPayForPaysNothing() {
+    public void aBossWithoutAPayoutRowPaysNothing() {
         Char chr = player(1);
 
-        // Chosen Seren Extreme: the boss window lists it (bossPic 40) but the payout page has no row for it
-        kill(chr, 8880664);
+        // Kai has no payout row: the clear must pay nothing, and say so rather than stay silent
+        kill(chr, BossConstants.KAI_BASE[0] + BossConstants.KAI_CHEST);
 
         assertEquals(0, balance(chr, ShadowBounties.BASIC));
         assertEquals(0, balance(chr, ShadowBounties.INTERMEDIATE));
@@ -272,8 +273,8 @@ public class ShadowBountiesTest {
 
     @Test
     public void everyRowNamesClearMobsThatReportIt() {
-        // 32 rows from the page plus Kalos' "Chaos or higher" applied to its Extreme entry
-        assertEquals(33, ShadowBounties.rows().size());
+        // 33 rows from the payout page plus the 12 the reward window draws with a 3,000 / 2,000 / 100 slot
+        assertEquals(45, ShadowBounties.rows().size());
         assertNotEquals(0, ShadowBounties.rows().stream().filter(r -> r.amount(ShadowBounties.ADVANCED) > 0).count());
         for (ShadowBounties.Row row : ShadowBounties.rows()) {
             assertTrue(row.display(), BossFirstClearModule.clearKeys().contains(row.key()));
