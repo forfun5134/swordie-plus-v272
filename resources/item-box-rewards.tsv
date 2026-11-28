@@ -2267,6 +2267,7 @@
 2633231	all	5222204*10*0	Timely Threads Surprise Style Box x10 Coupon
 2633352	all	4310310*1*0	Blooming Coin x1 Coupon
 2633353	all	2633304*1*0	Wish Coin x1 Coupon
+2633377	all	1113231*1*0	Master Ring SS Coupon
 2633472	all	4310363*1*0	Dimension Token Coupon
 2633535	all	5240215*1*0	Chick Pet Coupon
 2633587	all	2070016*1*0	Crystal Ilbi Throwing-Stars Coupon
@@ -2624,6 +2625,7 @@
 2832260	all	2676016*1*0	Lucid's Dreamcatcher Coupon
 2832275	all	5010491*1*0	Mark of Light's Chosen Effect Coupon
 2832300	all	3700876*1*0	Chosen by Light Title Coupon
+2832304	all	2677080*1*0	Operation Ultima Hologram Furnishing Coupon
 2832309	all	1143548*1*0	CW Season 4 - Bronze Medal Coupon
 2832312	all	1143549*1*0	CW Season 4 - Silver Medal Coupon
 2832313	all	1143550*1*0	CW Season 4 - Gold Medal Coupon
@@ -2844,8 +2846,6 @@
 2831922	all	2672326*1*0	One Card Deck Coupon
 2832151	choose	1007160*1*0;1007161*1*0;1007162*1*0	Maple Invasion Hairband Selector Coupon
 2830867	all	2350001*5*0	Character Slot Expansion x5 Coupon
-2832304	all	2677080*1*0	Operation Ultima Hologram Furnishing Coupon
-2633377	all	1113231*1*0	Master Ring SS Coupon
 # StoreMS: Libae's Prototype Ring Boxes, one ring of your choice at the box's level, lasting 30 days (GMS)
 2832816	choose	1113361*1*30*1*5;1113362*1*30*1*5;1113363*1*30*1*5;1113364*1*30*1*5;1113365*1*30*1*5;1113366*1*30*1*5	Lv. 5 Prototype Ring Box
 2832817	choose	1113361*1*30*1*6;1113362*1*30*1*6;1113363*1*30*1*6;1113364*1*30*1*6;1113365*1*30*1*6;1113366*1*30*1*6	Lv. 6 Prototype Ring Box

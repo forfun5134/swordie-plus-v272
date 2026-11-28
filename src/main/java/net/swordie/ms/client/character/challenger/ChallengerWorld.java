@@ -790,6 +790,7 @@ public final class ChallengerWorld {
         }
         int given = Math.max(0, ledger.read(chr.getAccount().getId(), LEDGER_KIND, GIFT_KEY,
                 SwordieCoinRewards.EVER));
-        return Math.max(0, season.maxCharacters() - given);
+        // the same cap claimCreationGift enforces, so the count the NPC prints cannot disagree with the gate
+        return Math.max(0, MAX_CREATION_GIFTS - given);
     }
 }

@@ -19,7 +19,8 @@ else:
         if owned > 1:
             count = sm.sendAskNumber("How many #t%d# would you like to open?\r\n(You have #r%d#k.)"
                                      % (parentID, owned), 1, 1, owned)
-        for opened in range(count):
+        # sendAskNumber answers -1 when the dialog is cancelled, which opens nothing
+        for opened in range(max(0, count)):
             why = ItemBoxRewards.openChoice(chr, parentID, selection)
             if why is not None:
                 sm.sendSayOkay(why)

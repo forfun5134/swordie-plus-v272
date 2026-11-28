@@ -211,10 +211,6 @@ public final class ChallengerMissions {
         checkSeasonal(chr);
     }
 
-    /**
-     * The shop and the Challenger World window read the point records, and the client can drop the login copy: send
-     * them again right before the NPC shop or the window opens.
-     */
     /** The window's seasonal rows show a mission done from its quest record: send each completed one again. */
     public static void syncSeasonalDone(Char chr) {
         QuestManager qm = chr.getQuestManager();
@@ -242,6 +238,10 @@ public final class ChallengerMissions {
         }
     }
 
+    /**
+     * The shop and the Challenger World window read the point records, and the client can drop the login copy: send
+     * them again right before the NPC shop or the window opens.
+     */
     public static void syncShopPoints(Char chr) {
         syncPointRecord(chr, CHALLENGER_POINT_RECORD);
         syncPointRecord(chr, ADVANCED_POINT_RECORD);
@@ -980,11 +980,6 @@ public final class ChallengerMissions {
         } catch (NumberFormatException e) {
             return 0;
         }
-    }
-
-    /** The tier's slot count, for the button range the window sends. */
-    static int tierSlots(String tierId) {
-        return (int) TIER_REWARDS.get().stream().filter(r -> r.tier().equals(tierId)).count();
     }
 
     /** The window's "Weekly Progression Pass": 10,000 Cash each, one a week (CSS 2026-11-22, Cassandra). */

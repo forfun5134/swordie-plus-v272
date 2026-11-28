@@ -19,7 +19,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
- * The three Operation Ultima shops V319 stocks (Bounty Coin 9063985, Meso 9063978, Alliance Credit 9063980), read back
+ * The three Operation Ultima shops V349 stocks (Bounty Coin 9063985, Meso 9063978, Alliance Credit 9063980), read back
  * from the migration: every row names an item the client has, and every row is priced exactly once. A row that loses its
  * price or names an item the client data does not have fails this test, which is what happens when the capture is re-cut.
  *
@@ -28,7 +28,7 @@ import static org.junit.Assert.assertTrue;
  */
 public class UltimaShopsTest {
 
-    private static final Path MIGRATION = Path.of("sql", "migration", "V319_Ultima_Shops.sql");
+    private static final Path MIGRATION = Path.of("sql", "migration", "V349_Ultima_Shops.sql");
 
     /** shopid -> the rows the migration must carry: the capture's rows minus the greyed-out ones (no sell window). */
     private static final Map<Integer, Integer> EXPECTED_ROWS = Map.of(

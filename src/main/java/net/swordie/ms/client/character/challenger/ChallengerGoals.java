@@ -116,7 +116,8 @@ final class ChallengerGoals {
         return false;
     }
 
-    private static int symbolLevels(Char chr, IntPredicate kind) {        int total = 0;
+    private static int symbolLevels(Char chr, IntPredicate kind) {
+        int total = 0;
         for (Item item : chr.getEquippedInventory().getItems()) {
             if (item instanceof Equip e && kind.test(e.getItemId())) {
                 total += e.getSymbolLevel();

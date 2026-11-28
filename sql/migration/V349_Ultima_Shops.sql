@@ -4,9 +4,13 @@
 -- no price are the client's greyed-out placeholders and are left out: our SHOP_OPEN writer sends the disabled flag as
 -- false, so an imported placeholder would be buyable with an unlimited buy limit. The rows that are kept carry the
 -- capture's sell window 1900-01-01..2079-01-01 (the client's zero/max sentinels), so sellstart/sellend stay NULL.
--- Item ids, tab index, quantity, itemperiod, buy limit and max-per-slot are as captured; see V318 for the bigint price.
+-- Item ids, tab index, quantity, itemperiod, buy limit and max-per-slot are as captured; see
+-- V348_Shop_Price_Bigint for the bigint price.
 --
 -- Bounty Coin Shop: 20 rows.
+-- The shops already exist on a database that ran this file as V319 before upstream took V319: clearing them first
+-- leaves the same rows instead of a second copy, so the file can run again with a new version number.
+DELETE FROM shopitems WHERE shopid IN (9063985, 9063978, 9063980);
 INSERT INTO shopitems (shopid, itemid, buylimit, tabindex, itemperiod, price, tokenitemid, tokenprice,
                        pointquestid, pointprice, quantity, maxperslot)
 VALUES

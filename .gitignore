@@ -77,3 +77,6 @@ resources/news-images/
 /wzexport/bin/
 /wzexport/obj/
 
+
+# wzexport's MapleLib dependency, fetched with the kit rather than committed
+/wzexport/maplelib/

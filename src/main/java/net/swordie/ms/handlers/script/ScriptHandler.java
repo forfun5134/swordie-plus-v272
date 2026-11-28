@@ -302,7 +302,6 @@ public class ScriptHandler {
         // every sender writes the type and an int field (6 bytes); at 2, an unsalted 10-byte request read as salt
         inPacket.skipClientSalt(6, 0xFF);
         short type = inPacket.decodeShort();
-        log.debug("USER_RUN_SCRIPT type {} from {}", type, chr.getName());
         if (type == AutoAbilityModule.RUN_SCRIPT_TOGGLE) {
             AutoAbilityModule.toggle(chr);
             return;
