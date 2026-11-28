@@ -51,6 +51,13 @@ public class AsuraManaShrinesTest {
     }
 
     @Test
+    public void theShrineRemembersTheMapItWasEnteredFrom() {
+        assertEquals(240010100, AsuraManaShrines.entryMap("CaveToday=1;date=26/11/28;from=240010100"));
+        assertEquals(0, AsuraManaShrines.entryMap("CaveToday=1"));
+        assertEquals(0, AsuraManaShrines.entryMap((String) null));
+    }
+
+    @Test
     public void theCountStartsAgainOnANewDay() {
         assertEquals(2, AsuraManaShrines.countToday("CaveToday=2;date=26/11/28", "26/11/28"));
         assertEquals(0, AsuraManaShrines.countToday("CaveToday=2;date=26/11/27", "26/11/28"));

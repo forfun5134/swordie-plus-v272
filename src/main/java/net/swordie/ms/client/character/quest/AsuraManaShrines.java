@@ -130,16 +130,25 @@ public final class AsuraManaShrines {
         chr.getScriptManager().setQuestEx(RECORD, FROM_KEY, String.valueOf(chr.getFieldID()));
     }
 
+    /** The map the shrine portal was entered from (rememberEntry), or 0. */
+    public static int entryMap(Char chr) {
+        return entryMap(record(chr));
+    }
+
+    static int entryMap(String record) {
+        try {
+            String f = record == null || record.isEmpty() ? null : key(record, FROM_KEY);
+            return f == null ? 0 : Integer.parseInt(f);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     /** The shrine is cleared: one more for today. Returns the map to go back to. */
     public static int recordClear(Char chr) {
         var sm = chr.getScriptManager();
         String rec = record(chr);
-        int from = 0;
-        try {
-            String f = rec == null ? null : key(rec, FROM_KEY);
-            from = f == null ? 0 : Integer.parseInt(f);
-        } catch (NumberFormatException ignored) {
-        }
+        int from = entryMap(rec);
         sm.setQuestEx(RECORD, DATE_KEY, ResetClock.todayYYMMDD());
         sm.setQuestEx(RECORD, COUNT_KEY, String.valueOf(Math.min(DAILY_SHRINES, countToday(rec,
                 ResetClock.todayYYMMDD()) + 1)));

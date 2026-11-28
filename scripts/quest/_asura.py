@@ -90,7 +90,6 @@ ASURA_RECORD = 501104
 ODA_SPEARMAN = 9601547  # Fort Asura 1F
 ODA_MECHA_INFANTRY = 9601543  # Fort Asura 2F
 MITSUHIDE_MOB = 9601505  # the story Mitsuhide (Lv 119); the boss versions are 9601622/9601623
-MITSUHIDE_DUEL_HP = 30000000  # its data HP is 150m, far past a Lv 101 quest; the duel spawns it with this instead
 
 
 def scene_npcs(*placements):

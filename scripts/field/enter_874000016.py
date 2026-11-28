@@ -49,7 +49,7 @@ DUEL_SECONDS = 10 * 60
 sm.createClock(0, 0, DUEL_SECONDS)
 sm.warpFieldLaterIfStillIn(DUEL_SECONDS * 1000, SAKUNOS_CAMP)
 sm.progressMessageFont(3, 20, 15, 0, "Defeat Akechi Mitsuhide.")
-sm.spawnMob(MITSUHIDE_MOB, 300, GROUND, False, MITSUHIDE_DUEL_HP)
+sm.spawnMob(MITSUHIDE_MOB, 300, GROUND, False)  # its own data HP, 150m
 sm.waitForMobDeath(MITSUHIDE_MOB)
 sm.setQuestEx(WARS_END, "boss", "1")
 sm.completeQuest(WARS_END)

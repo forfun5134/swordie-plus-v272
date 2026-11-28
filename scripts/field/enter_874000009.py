@@ -6,15 +6,16 @@ if not sm.hasQuest(FIND_THE_PRINCESS):
     sm.warp(SAKUNOS_CAMP)
     sm.dispose()
 
-GROUND = 229  # the spawn point's height (x 432); the gate is to the east
+# each NPC stands on the gate's foothold, which slopes from y 253 at its west end (x 200) to 245 at x 880; the
+# spawn point (229) is above it, so NPCs there floated, and the ground starts east of x 160
 sm.lockInGameUI(True, False)  # direction mode first, or the client never answers the delays (black screen)
 sm.blind(True, 255, 0, 0, 0, 0)
-shingen = sm.sendNpcController(SHINGEN, 160, GROUND, False)
-kenshin = sm.sendNpcController(KENSHIN, 330, GROUND, False)
-kengo = sm.sendNpcController(KENGO, 520, GROUND, False)
-taro = sm.sendNpcController(TARO, 700, GROUND, True)
-ringo = sm.sendNpcController(RINGO, 800, GROUND, True)
-saburo = sm.sendNpcController(SABURO, 880, GROUND, True)
+shingen = sm.sendNpcController(SHINGEN, 210, 253, False)
+kenshin = sm.sendNpcController(KENSHIN, 330, 252, False)
+kengo = sm.sendNpcController(KENGO, 520, 249, False)
+taro = sm.sendNpcController(TARO, 700, 247, True)
+ringo = sm.sendNpcController(RINGO, 800, 246, True)
+saburo = sm.sendNpcController(SABURO, 880, 245, True)
 generals = (shingen, kenshin)
 for obj in generals + (kengo, taro, ringo, saburo):
     sm.showNpcSpecialActionByObjectId(obj, "summon", 0)
