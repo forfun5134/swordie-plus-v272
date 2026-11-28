@@ -8,6 +8,7 @@ import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.modules.InventoryModule;
 import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.BroadcastMsg;
 import net.swordie.ms.connection.packet.Effect;
 import net.swordie.ms.connection.packet.UserPacket;
@@ -28,6 +29,9 @@ import net.swordie.ms.world.events.EventContext;
 import net.swordie.ms.world.events.RunBurns;
 import net.swordie.ms.world.events.RunRewards;
 import net.swordie.ms.world.events.Track;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -97,7 +101,8 @@ public final class BurningGifts {
     static final int PROGRESS_RECORD = 101423;
     private static final String CLAIMED = "1";
     private static final String UNCLAIMED = "0";
-    private static final int SUPPORT_LEVEL = 30;
+    static final int SUPPORT_LEVEL = 30;
+    private static final String SUPPORT_RECEIVED = "receive";
     private static final int SYMBOL_START_EXP = 1;
     static final int[] GIFT_LEVELS = {200, 210, 215, 220, 225, 230, 235, 240, 245, 250, 255, 260};
     /** UI.wz UIWindowEvent.img QuanahBurning/step/1..12: each gift level's qrexKey is this plus the reward's slot */
@@ -110,6 +115,8 @@ public final class BurningGifts {
     private static final String SCRIPT = "hyperBurningGift";
     private static final int ADMIN = 9010000;
     private static final DateTimeFormatter END = DateTimeFormatter.ofPattern("M/d/yyyy (EEE) h:mm a", Locale.US);
+
+    private static final Logger log = LogManager.getLogger(BurningGifts.class);
 
     private BurningGifts() {
     }
@@ -189,7 +196,7 @@ public final class BurningGifts {
         if (button == BUTTON_OPENED) {
             chr.getScriptManager().setQRValue(PROGRESS_RECORD, "before", String.valueOf(chr.getLevel()));
         } else if (button == BUTTON_SUPPORT) {
-            if (!chr.getQuestManager().hasQuestCompleted(SUPPORT_QUEST)) {
+            if (!supportReceived(chr)) {
                 run(chr, "support", 0);
             }
         } else if (button == BUTTON_ALL) {
@@ -725,7 +732,7 @@ public final class BurningGifts {
         if (!runClaims.readable()) {
             return list;
         }
-        if (!chr.getQuestManager().hasQuestCompleted(SUPPORT_QUEST)) {
+        if (!supportReceived(chr)) {
             for (Reward r : rewardsOf(chr, SUPPORT_LEVEL)) {
                 if (!claimed(chr, r, runClaims)) {
                     list.add(r);
@@ -826,12 +833,41 @@ public final class BurningGifts {
 
     private static void completeSupport(Char chr) {
         chr.getQuestManager().completeQuestSilently(SUPPORT_QUEST);
-        chr.getScriptManager().setQRValue(SUPPORT_QUEST, "receive", "1");
+        chr.getScriptManager().setQRValue(SUPPORT_QUEST, SUPPORT_RECEIVED, CLAIMED);
+    }
+
+    /**
+     * @return whether the character received the support gift: 101243 records it (receive=1); a 101243 completed
+     * without it is no claim, the claims and the ledger decide its rewards
+     */
+    static boolean supportReceived(Char chr) {
+        Quest quest = chr.getQuestManager().getQuestById(SUPPORT_QUEST);
+        return quest != null && quest.getStatus() == QuestStatus.Completed
+                && CLAIMED.equals(quest.getProperty(SUPPORT_RECEIVED));
+    }
+
+    /**
+     * At login, before SET_FIELD: a 101243 completed without its receipt and without a claim of its rewards (the old
+     * Hyper start completed it for display only) is taken out, so the window offers the support gift again.
+     */
+    public static void reopenUnclaimedSupport(Char chr) {
+        QuestManager qm = chr.getQuestManager();
+        Quest quest = qm == null ? null : qm.getQuestById(SUPPORT_QUEST);
+        if (quest == null || quest.getStatus() != QuestStatus.Completed || supportReceived(chr)) {
+            return;
+        }
+        Taken taken = runClaims(chr);
+        if (!taken.readable() || rewardsOf(chr, SUPPORT_LEVEL).stream().anyMatch(r -> claimed(chr, r, taken))) {
+            return;
+        }
+        qm.removeQuest(SUPPORT_QUEST);
+        log.info(String.format("Burning gifts: reopened the support gift of %s (%d): 101243 was completed without a "
+                + "claim", chr.getName(), chr.getId()));
     }
 
     /** The creation support gift: quest 101243 complete with receive=1, its items in one update. */
     public static boolean claimSupport(Char chr) {
-        if (!usesGiftWindow(chr) || chr.getQuestManager().hasQuestCompleted(SUPPORT_QUEST)) {
+        if (!usesGiftWindow(chr) || supportReceived(chr)) {
             return false;
         }
         Optional<EventContext> run = run(chr);
@@ -863,8 +899,7 @@ public final class BurningGifts {
                 rewards.add(r);
             }
         }
-        chr.getQuestManager().completeQuestSilently(SUPPORT_QUEST);
-        chr.getScriptManager().setQRValue(SUPPORT_QUEST, "receive", "1");
+        completeSupport(chr);
         if (!rewards.isEmpty()) {
             giveItems(chr, rewards);
         }

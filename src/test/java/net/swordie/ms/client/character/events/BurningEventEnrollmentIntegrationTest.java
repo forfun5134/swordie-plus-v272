@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character.events;
 
 import net.swordie.ms.client.Account;
+import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
@@ -858,6 +859,44 @@ public class BurningEventEnrollmentIntegrationTest {
                 + " WHERE release_reason = 'DELETED' AND character_id = " + gone.getId()));
         // the login's fifth recipient of the event: three here, one in the other world, then this one
         assertEquals(5, sixth.getBurningEvents().enrollment(run.id(), Track.HYPER_MAX).orElseThrow().recipient());
+    }
+
+    /** The account the login screen holds for that login in that world. */
+    private Account loginAccount(int user, WorldId world) throws Exception {
+        Account account = account(user, world);
+        User login = new User();
+        login.setId(user);
+        account.setUser(login);
+        return account;
+    }
+
+    @Test
+    public void aLoginWhosePlaceIsTakenIsNotOfferedTheBurnForANewCharacter() throws Exception {
+        Account account = loginAccount(USER, HEROIC);
+        Account other = loginAccount(OTHER_USER, HEROIC);
+        assertNull(BurningEventEnrollment.newCharacterBlocker(service, account, Track.HYPER_MAX, AT));
+
+        Char holder = character(USER, INTERACTIVE, HYPER_LEVEL, BEFORE_THE_RUN);
+        assertEquals(ActionResult.APPLIED, enroll(holder, Track.HYPER_MAX));
+
+        String reason = BurningEventEnrollment.newCharacterBlocker(service, account, Track.HYPER_MAX, AT);
+        assertNotNull(reason);
+        assertTrue(reason, reason.startsWith("This login's Hyper Burning MAX character of this run is #b"
+                + holder.getName() + "#k"));
+        assertNull(BurningEventEnrollment.newCharacterBlocker(service, other, Track.HYPER_MAX, AT));
+        assertNull(BurningEventEnrollment.newCharacterBlocker(service, account, Track.HYPER_MAX, END.plusSeconds(1)));
+    }
+
+    @Test
+    public void anAccountWorldAtItsMostIsNotOfferedTheBurnForANewCharacter() throws Exception {
+        Account account = loginAccount(USER, INTERACTIVE);
+        fivePlacesTaken(account);
+
+        String reason = BurningEventEnrollment.newCharacterBlocker(service, account, Track.HYPER_MAX, AT);
+        assertNotNull(reason);
+        assertTrue(reason, reason.startsWith("Your account already has " + ACCOUNT_LIMIT + " Burning characters"));
+        assertNull(BurningEventEnrollment.newCharacterBlocker(service, loginAccount(USER, HEROIC), Track.HYPER_MAX,
+                AT));
     }
 
     /** Five of the account's places taken: a world-switch burner, three Hyper and one Beyond run burner. */

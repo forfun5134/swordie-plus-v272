@@ -339,6 +339,15 @@ public class RunExtrasTest {
     }
 
     @Test
+    public void aNewCharacterKeepsTheSeasonWithTheExistingWindowOff() throws Exception {
+        save(Track.HYPER_MAX, "hyper.existing_window", "off");
+        Char made = character(RUN_WORLD, 1, true);
+        enroll(made, Track.HYPER_MAX);
+        assertEquals("the Event List's Hyper Burning MAX entry reads it", "season=202606;startlevel=1",
+                record(made, START_RECORD));
+    }
+
+    @Test
     public void theStartGreetingFollowsTheRunsSwitch() throws Exception {
         Char with = character(RUN_WORLD, 210, false);
         enroll(with, Track.HYPER_MAX);

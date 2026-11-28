@@ -756,7 +756,7 @@ public class Server extends Properties {
 	 *     <li>FieldData 2: linked maps (info/link), reactor names/respawn times, needSkillForFly, limitedName;
 	 *     3: Gollux heart exit portal script; 4: barrierAut (Authentic Force)</li>
 	 *     <li>ReactorData 2: reactor info read for every reactor</li>
-	 *     <li>StringData 2: names trimmed</li>
+	 *     <li>StringData 2: names trimmed; 3: item descriptions (strings/itemDescs.dat)</li>
 	 *     <li>commodityItems 2: gameWorld, termStart and termEnd; 3: LimitMax and Limit</li>
 	 * </ul>
 	 */
@@ -767,7 +767,7 @@ public class Server extends Properties {
 			Map.entry("setItemInfos", 3),
 			Map.entry("FieldData", 4),
 			Map.entry("ReactorData", 2),
-			Map.entry("StringData", 2),
+			Map.entry("StringData", 3),
 			Map.entry("MobData", 8), // 3: info/ex; 4: HitParts; 5: info/ignoreMovable; 6: info/damagedByMob; 7: info/quanahExp; 8: frame box
 			Map.entry("NpcData", 3), // 2: trunkGet/trunkPut -1 when absent (v265 keepers have 0); 3: info/forceMove
 			Map.entry("mobCollectionRegions", 2), // 2: sessions, groups and mobs from Etc.wz/mobCollection.img (v1 had regions only)

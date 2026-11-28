@@ -2484,6 +2484,11 @@ public class Char {
         }
     }
 
+    /** Held until the next SET_FIELD: what a character is told before it is in a field (on the login screen). */
+    public void chatMessageAtNextField(ChatType type, String text) {
+        pendingFieldChatMessages.add(new FieldChatMessage(type, text));
+    }
+
     /**
      * Sends a formatted message to this Char with a given {@link ChatType colour}.
      *

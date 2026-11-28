@@ -9,6 +9,7 @@ import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.enums.InvType;
+import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.handlers.script.QuestHandler;
 import net.swordie.ms.handlers.script.ScriptHandler;
@@ -219,6 +220,45 @@ public class HeroicGiftClaimsIntegrationTest {
             chr.getAvatarData().getCharacterStat().setLevel(HeroicGiftRewards.stages().getFirst().minimumLevel()-1);
             assertEquals(HeroicGiftClaims.ClaimResult.INELIGIBLE,HeroicGiftClaims.acquire(chr));
             assertEquals(0,scalar("SELECT COUNT(*) FROM heroic_gift_claims"));
+        });
+    }
+    /** Another character of the login, in the same world's account, that collected and used the first stages. */
+    private static final int EARLIER_CLAIMER=90103;
+    private void claimedByAnother(int stages) throws Exception {
+        try(var c=connect();var s=c.createStatement()) {
+            s.execute("SET FOREIGN_KEY_CHECKS=0");
+            s.executeUpdate("REPLACE INTO characterstats(id,level,name) VALUES("+EARLIER_CLAIMER+",155,'Arixal')");
+            s.executeUpdate("REPLACE INTO avatardata(id,characterstat) VALUES("+EARLIER_CLAIMER+","+EARLIER_CLAIMER+")");
+            s.executeUpdate("REPLACE INTO characters(id,userid,accid,avatardata) VALUES("+EARLIER_CLAIMER+",90001,90101,"+EARLIER_CLAIMER+")");
+            s.execute("SET FOREIGN_KEY_CHECKS=1");
+            update(c,"INSERT INTO heroic_gift_progress VALUES(90001,1,?)",stages*2);
+            for(var stage:HeroicGiftRewards.stages().subList(0,stages))for(boolean acquisition:List.of(true,false))
+                update(c,"INSERT INTO heroic_gift_claims(user_id,world_id,stage,acquisition,recipient_character_id,box_id,attempt_id) VALUES(90001,1,?,?,?,?,?)",
+                        stage.number(),acquisition,EARLIER_CLAIMER,stage.boxId(),UUID.randomUUID().toString());
+        }
+    }
+    @Test public void aLaterCharacterIsToldWhoClaimedTheEarlierBoxesAndWhichLevelOpensTheNext() throws Exception {
+        withRealPool(()->{
+            var chr=player();
+            claimedByAnother(3);
+            int next=HeroicGiftRewards.stages().get(3).minimumLevel();
+            var result=HeroicGiftClaims.acquire(chr);
+            assertEquals(HeroicGiftClaims.ClaimResult.INELIGIBLE,result);
+            assertEquals("This world's earlier Heroic boxes were claimed by Arixal. The next box opens at Lv. "+next+".",
+                    HeroicGiftClaims.acquireMessage(chr,result));
+            assertEquals(6,scalar("SELECT COUNT(*) FROM heroic_gift_claims"));
+        });
+    }
+    @Test public void aCharacterThatCantTakeTheAccountsNextBoxIsNotOfferedTheEventAtLogin() throws Exception {
+        withRealPool(()->{
+            var chr=player();
+            claimedByAnother(3);
+            HeroicGiftClaims.prepareOffer(chr);
+            assertEquals(QuestStatus.Completed,
+                    chr.getQuestManager().getQuestById(HeroicGiftRewards.acquisitionQuestId()).getStatus());
+            chr.getAvatarData().getCharacterStat().setLevel(HeroicGiftRewards.stages().get(3).minimumLevel());
+            HeroicGiftClaims.onLevelUp(chr,HeroicGiftRewards.stages().get(3).minimumLevel()-1,chr.getLevel());
+            assertNull(chr.getQuestManager().getQuestById(HeroicGiftRewards.acquisitionQuestId()));
         });
     }
     @Test public void anotherAccountsOrWorldsGiftsLeaveThisAccountsFirstStageOpen() throws Exception {

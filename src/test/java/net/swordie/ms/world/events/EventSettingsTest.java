@@ -131,10 +131,15 @@ public class EventSettingsTest {
 
     @Test
     public void theCrestWeekAndWhatShapesTheRunAreLockedOnceTheRunHasStarted() {
-        Set<String> locked = Set.of("item.crest_week_start", EventSettings.STAGE_PROFILE, EventSettings.MISSION_RULE,
-                EventSettings.LIMIT_SCOPE);
+        Set<String> locked = Set.of("item.crest_week_start", EventSettings.STAGE_PROFILE, EventSettings.LIMIT_SCOPE);
         for (EventSetting s : EventSettings.all()) {
             assertEquals(s.key(), !locked.contains(s.key()), s.editableIn().contains(RunPhase.ACTIVE));
         }
+    }
+
+    @Test
+    public void theMissionRuleChangesUntilTheRunStopsPayingMissions() {
+        assertEquals(Set.of(RunPhase.SCHEDULED, RunPhase.ACTIVE),
+                EventSettings.of(EventSettings.MISSION_RULE).orElseThrow().editableIn());
     }
 }

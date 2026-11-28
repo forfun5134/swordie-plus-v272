@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.character.events.TeraBlinkSummons;
+import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.world.events.RunOverrides;
 import org.junit.Test;
@@ -10,11 +11,15 @@ import java.util.NavigableMap;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 /** The hat's waves under a run: how many stand at once and when the elite comes are the run's settings. */
 public class HyperBlinkRunWaveTest {
 
     private static final int RUN_ELITE_AFTER = 3;
+    private static final int RUN_DOOR_HITS = 40;
+    /** Mob.wz 9834332 maxHP */
+    private static final int V272_DOOR_HP = 70000000;
 
     private static BurningEventData view(Map<String, String> rules) {
         return BurningEventData.load().with(RunOverrides.of(rules, Map.of(), null));
@@ -47,6 +52,19 @@ public class HyperBlinkRunWaveTest {
             assertEquals("level " + level, level.intValue(), v272.level());
             assertEquals("level " + level, new TeraBlinkSummons.Stats(v272.exp(), v272.hp()), stats);
         });
+    }
+
+    @Test
+    public void theRunsDoorTakesTheRunsHits() {
+        Mob door = new Mob(HyperBlinkMissions.DOOR);
+        assertTrue(TeraBlinkSummons.of(view(Map.of("tera.wave.door_hp", Integer.toString(RUN_DOOR_HITS)))).door(door));
+        assertEquals(RUN_DOOR_HITS, door.getMaxHp());
+        assertEquals(RUN_DOOR_HITS, door.getHp());
+    }
+
+    @Test
+    public void theShippedDoorIsTheGameDatas() {
+        assertEquals(V272_DOOR_HP, TeraBlinkSummons.of(BurningEventData.load()).doorHp());
     }
 
     @Test
