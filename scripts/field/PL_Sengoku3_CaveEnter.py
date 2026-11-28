@@ -7,7 +7,7 @@ execfile("scripts/quest/_asura.py")
 if chr.getFieldID() != HIDDEN_MANA_SHRINE:
     sm.dispose()
 # ground: y 357 from x -845 to 952
-oda_waves(357, -800, 900, MOMIJIGAOKA, "Defeat the Oda forces guarding the shrine.")
+oda_waves(357, -650, 750, MOMIJIGAOKA, "Defeat the Oda forces guarding the shrine.")  # in from the edges, on screen
 
 story = sm.hasQuest(AMBUSH_THE_ODA) or sm.hasQuest(AYAMES_INVESTIGATION)
 if sm.hasQuest(AMBUSH_THE_ODA):
