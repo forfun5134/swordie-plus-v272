@@ -365,46 +365,22 @@ public class DamageSkinItemsWzTest {
         assertEquals(Set.of(2438761, 2438806, 2438866, 2438867, 2438868, 2633985), notInClientData);
     }
 
+    /**
+     * The Consume skin items with no spec ("(Unit)", "(Symbol)" and plain ones, 0274.img) replace the regular skin: none
+     * of them is a separate-slot item, which the v272 client keeps for the Install MVP skins 3130000..3139999.
+     */
     @Test
-    public void everyItemWithoutASpecIsAUnitSkinItemAndNoScriptItemIs() throws Exception {
+    public void noConsumeSkinItemIsASeparateSlotItem() throws Exception {
         GameDataAssume.dats();
-        int unit = 0;
-        List<String> wrong = new ArrayList<>();
+        int noSpec = 0;
+        List<Integer> wrong = new ArrayList<>();
         for (var e : itemSkins().entrySet()) {
-            boolean noSpec = e.getValue()[1] == 0;
-            unit += noSpec ? 1 : 0;
-            if (DamageSkinConstants.isUnitSkinItem(e.getKey()) != noSpec) {
-                wrong.add(e.getKey() + (noSpec ? " should be a unit skin item" : " should not be"));
+            noSpec += e.getValue()[1] == 0 ? 1 : 0;
+            if (DamageSkinConstants.isSeparateSlotSkinItem(e.getKey())) {
+                wrong.add(e.getKey());
             }
         }
-        assertTrue("Item.wz has " + unit + " unit skin items", unit > 190);
+        assertTrue("Item.wz has " + noSpec + " skin items with no spec", noSpec > 190);
         assertEquals(List.of(), wrong);
-    }
-
-    @Test
-    public void yesOnTheReplacePromptAppliesASymbolSkinItemAsTheUnitSkinAndKeepsTheItem() {
-        GameDataAssume.dats();
-        GameDataAssume.wz();
-        int symbolItem = 2740041; // Victoria Monster Collection Damage Skin (Symbol), skin 1578
-        Char chr = spy(MockUtil.createChar());
-        doNothing().when(chr).write(any(OutPacket.class));
-        chr.getInventories().forEach(inv -> inv.setChr(chr));
-        chr.setQuestManager(new QuestManager(chr));
-        chr.setAccount(new Account(8404, 0));
-        Item.setIdAssigner(new IdAssigner<>(Item.class));
-        Item item = ItemData.getItemDeepCopy(symbolItem);
-        chr.getConsumeInventory().addItem(item);
-        OutPacket out = new OutPacket();
-        out.encodeInt(0);
-        out.encodeInt(item.getBagIndex());
-        out.encodeInt(symbolItem);
-        out.encodeInt(1578);
-
-        ItemHandler.handleUserDamageSkinItemReplaceRequest(chr,
-                new InPacket(out.getData()));
-
-        assertEquals(1578, chr.getUnitDamageSkin().getDamageSkinID());
-        assertTrue(chr.hasItem(symbolItem));
-        assertTrue(CharEncoder.savedDamageSkins(chr).isEmpty());
     }
 }

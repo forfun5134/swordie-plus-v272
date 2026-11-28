@@ -18,8 +18,11 @@ import java.util.concurrent.TimeUnit;
 @Table(name = "damageskinsavedatas")
 public class DamageSkinSaveData extends TrackedObject {
 
+    /** The description of the Basic skin every collection holds hidden (Char#getSavedDamageSkins adds it). */
+    public static final String DEFAULT_DESCRIPTION = "The default damage skin.";
+
     public static final DamageSkinSaveData DEFAULT_SKIN =
-            new DamageSkinSaveData(0, 0, false, "The default damage skin.");
+            new DamageSkinSaveData(0, 0, false, DEFAULT_DESCRIPTION);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -111,6 +114,14 @@ public class DamageSkinSaveData extends TrackedObject {
 
     public void setDateExpire(FileTime dateExpire) {
         this.dateExpire = dateExpire;
+    }
+
+    /**
+     * The Basic skin kept in every collection so it can always be put back on, but not shown in storage. A Basic skin
+     * a player stores carries its item's name instead and is listed.
+     */
+    public boolean isHiddenDefault() {
+        return damageSkinID == 0 && DEFAULT_DESCRIPTION.equals(description);
     }
 
     public boolean isExpiredAt(long nowMillis) {

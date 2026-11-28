@@ -4356,9 +4356,15 @@ public class Char {
         return DamageSkinSaveData.DEFAULT_SKIN;
     }
 
-    /** The unit damage skin applied from the damage skin window, or null. */
+    /**
+     * The skin in the separate slot (an MVP skin), or null. A Consume skin item an older build put there is ignored:
+     * the client never puts those in that slot and won't store a skin while the slot is in use.
+     */
     public DamageSkinSaveData getUnitDamageSkin() {
         int itemId = getAvatarData().getCharacterStat().getUnitDamageSkinItem();
+        if (!DamageSkinConstants.isSeparateSlotSkinItem(itemId)) {
+            return null;
+        }
         int skinId = unitDamageSkinIdOf(itemId);
         return skinId < 0 ? null : new DamageSkinSaveData(skinId, itemId, false, StringData.getItemStringById(itemId));
     }
@@ -4373,6 +4379,11 @@ public class Char {
         CharacterStat cs = getAvatarData().getCharacterStat();
         cs.setUnitDamageSkinItem(itemId);
         cs.setUnitDamageSkinTime(appliedAt);
+    }
+
+    /** Takes the unit skin off: it shows ahead of the regular skin, so a regular skin put on must clear it. */
+    public void clearUnitDamageSkin() {
+        setUnitDamageSkin(0, null);
     }
 
     public void setPremiumDamageSkin(DamageSkinSaveData premiumDamageSkin) {
@@ -6363,16 +6374,43 @@ public class Char {
         if (savedDamageSkins == null) {
             savedDamageSkins = new HashSet<>(dssdDao.byChar(this));
             if (savedDamageSkins.stream().noneMatch(d -> d.getDamageSkinID() == 0)) {
-                savedDamageSkins.add(new DamageSkinSaveData(0, ItemConstants.BASIC_DAMAGE_SKIN, false, "The default damage skin."));
+                savedDamageSkins.add(new DamageSkinSaveData(0, ItemConstants.BASIC_DAMAGE_SKIN, false,
+                        DamageSkinSaveData.DEFAULT_DESCRIPTION));
             }
         }
         return savedDamageSkins;
     }
 
     public void saveDamageSkin(DamageSkinSaveData dssd) {
+        if (dssd.getDamageSkinID() == 0) {
+            if (getStoredDamageSkinBySkinID(0) != null) {
+                return; // one Basic in storage, whichever of its items gave it
+            }
+            // the Basic skin: the hidden copy becomes the stored one, so the collection keeps a single Basic
+            DamageSkinSaveData hidden = getSavedDamageSkins().stream().filter(DamageSkinSaveData::isHiddenDefault)
+                    .findAny().orElse(null);
+            if (hidden != null) {
+                hidden.setItemID(dssd.getItemID());
+                hidden.setDescription(dssd.getDescription());
+                hidden.setDateExpire(dssd.getDateExpire());
+                return;
+            }
+        }
         if (getSavedDamageSkinByItemID(dssd.getItemID()) == null) {
             getSavedDamageSkins().add(dssd);
         }
+    }
+
+    /** A skin of this id the player stored (shown in storage); the hidden Basic skin doesn't count. */
+    public DamageSkinSaveData getStoredDamageSkinBySkinID(int skinID) {
+        return getSavedDamageSkins().stream().filter(d -> d.getDamageSkinID() == skinID && !d.isHiddenDefault())
+                .findAny().orElse(null);
+    }
+
+    /** A stored skin from this item (shown in storage); the hidden Basic skin doesn't count. */
+    public DamageSkinSaveData getStoredDamageSkinByItemID(int itemID) {
+        return getSavedDamageSkins().stream().filter(d -> d.getItemID() == itemID && !d.isHiddenDefault())
+                .findAny().orElse(null);
     }
 
     public void removeSavedDamageSkin(DamageSkinSaveData dssd) {
@@ -10907,16 +10945,53 @@ public class Char {
         write(WvsContext.clientStateCheck());
     }
 
+    /**
+     * A damage skin item the client sends as USER_DAMAGE_SKIN_ITEM_REPLACE_REQUEST (no script: "(Unit)", "(Symbol)"
+     * and plain ones): its skin replaces the regular one and the item is used up. It is not stored: the player stores
+     * it with the window's Save button. A "(30 Days)" item's skin runs out that long after now; the item's own expiry
+     * is not carried over.
+     *
+     * @return null when applied, else why not (nothing is used up then)
+     */
+    public DamageSkinType applyDamageSkinItem(int itemID) {
+        DamageSkinSaveData skin = DamageSkinSaveData.usedFromItem(itemID, ResetClock.millis());
+        if (skin == null || skin.getDamageSkinID() < 0 || DamageSkinConstants.isSeparateSlotSkinItem(itemID)) {
+            return DamageSkinType.Res_Fail_Unknown;
+        }
+        if (!hasItem(itemID)) {
+            return DamageSkinType.Res_Fail_ServerValueBlock;
+        }
+        consumeItem(itemID, 1);
+        setDamageSkin(skin);
+        clearUnitDamageSkin();
+        QuestManager qm = getQuestManager();
+        Quest q = qm.getQuestById(QuestConstants.DAMAGE_SKIN);
+        if (q == null) {
+            q = QuestData.createQuestFromId(QuestConstants.DAMAGE_SKIN);
+            qm.addQuest(q);
+        }
+        q.setQrValue(String.valueOf(skin.getDamageSkinID()));
+        UserLocal.sendDamageSkinResult(this, DamageSkinType.Req_Active, DamageSkinType.Res_Success);
+        if (getField() != null) {
+            getField().broadcastPacket(UserPacket.setDamageSkin(this));
+        } else {
+            write(UserPacket.setDamageSkin(this));
+        }
+        write(WvsContext.message(MessagePacket.questRecordMessage(q)));
+        return null;
+    }
+
     public boolean addDamageSkin(int itemID) {
         Account acc = getAccount();
         DamageSkinType error = null;
         DamageSkinSaveData skin = DamageSkinSaveData.usedFromItem(itemID, ResetClock.millis());
-        boolean basic = skin != null && skin.getDamageSkinID() == 0;
+        // the Basic skin item always puts it back on; it's stored the first time, if there's room
+        boolean basicStored = skin != null && skin.getDamageSkinID() == 0 && getStoredDamageSkinBySkinID(0) != null;
         if (skin == null) {
             error = DamageSkinType.Res_Fail_Unknown;
-        } else if (basic) {
-            // the Basic skin is never in the list (GMS keeps it out too): its item only puts it back on
-        } else if (getSavedDamageSkinByItemID(itemID) != null) {
+        } else if (basicStored) {
+            // already in storage: just put it on
+        } else if (getStoredDamageSkinByItemID(itemID) != null) {
             error = DamageSkinType.Res_Fail_AlreadyExist;
         } else if (CharEncoder.savedDamageSkins(this).size() >= CharEncoder.damageSkinSlots(this)) {
             error = DamageSkinType.Res_Fail_SlotCount;
@@ -10933,10 +11008,9 @@ public class Char {
             consumeItem(itemID, 1);
             DamageSkinSaveData dssd = skin;
             q.setQrValue(String.valueOf(dssd.getDamageSkinID()));
-            if (!basic) {
-                saveDamageSkin(dssd);
-            }
+            saveDamageSkin(dssd); // the Basic skin (id 0) too
             setDamageSkin(dssd);
+            clearUnitDamageSkin(); // or the unit skin keeps showing over the new one
             UserLocal.sendDamageSkinResult(this, DamageSkinType.Req_Reg, DamageSkinType.Res_Success);
             if (getField() != null) {
                 getField().broadcastPacket(UserPacket.setDamageSkin(this));
