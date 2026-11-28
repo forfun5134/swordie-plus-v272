@@ -4,7 +4,10 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
 import net.swordie.ms.client.character.avatar.AvatarData;
 import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.Skill;
+import net.swordie.ms.client.character.skills.SkillStat;
+import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.MobAttackInfo;
 import net.swordie.ms.connection.OutPacket;
@@ -45,11 +48,12 @@ public class FreezingCrushStatSetTest {
     private final List<OutPacket> broadcast = new ArrayList<>();
     private IceLightning iceLightning;
     private Mob mob;
+    private Char chr;
 
     @Before
     public void anIceLightningWithFreezingCrush() {
         GameDataAssume.skills();
-        Char chr = new Char() {
+        chr = new Char() {
             @Override
             public void write(OutPacket outPacket) {
             }
@@ -58,7 +62,7 @@ public class FreezingCrushStatSetTest {
         chr.getAvatarData().setCharacterStat(new CharacterStat(true));
         chr.setQuestManager(new QuestManager(chr));
         chr.setSkills(new HashSet<>());
-        for (int id : new int[]{IceLightning.FREEZING_CRUSH, IceLightning.COLD_BEAM}) {
+        for (int id : new int[]{IceLightning.FREEZING_CRUSH, IceLightning.COLD_BEAM, IceLightning.GLACIAL_FURY}) {
             Skill skill = SkillData.getSkillDeepCopyById(id);
             skill.setCurrentLevel(skill.getMaxLevel());
             chr.getSkills().add(skill);
@@ -137,6 +141,18 @@ public class FreezingCrushStatSetTest {
             coldBeam();
         }
         assertStacks(lastStatSet(), 5);
+    }
+
+    @Test
+    public void glacialFuryCastLetsTheStacksReachEight() {
+        // what the Glacial Fury cast puts (IceLightning#handleSkill): n = Skill.wz x
+        int x = SkillData.getSkillInfoById(IceLightning.GLACIAL_FURY).getValue(SkillStat.x, 1);
+        chr.getTemporaryStatManager().putCharacterStatValue(CharacterTemporaryStat.GlacialFury,
+                new Option(x, IceLightning.GLACIAL_FURY, 20), true);
+        for (int i = 0; i < 10; i++) {
+            coldBeam();
+        }
+        assertStacks(lastStatSet(), 8);
     }
 
     @Test
