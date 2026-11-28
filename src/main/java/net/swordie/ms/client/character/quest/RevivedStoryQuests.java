@@ -93,11 +93,19 @@ public final class RevivedStoryQuests {
                 if (qi.isAutoComplete() && done(chr, qm, q)) {
                     return new Step(q, false);
                 }
-            } else if (qi.isAutoStart() && !alreadyOffered.contains(q) && qm.canStartQuestQuietly(q)) {
+            } else if (isLightbulb(qi) && !alreadyOffered.contains(q) && qm.canStartQuestQuietly(q)) {
                 return new Step(q, true);
             }
         }
         return null;
+    }
+
+    /**
+     * A quest the game offers by itself. These quests mark it with Check normalAutoStart; their autoStart sits in
+     * QuestInfo, which the loader doesn't read, so isAutoStart() alone is false for every one of them.
+     */
+    static boolean isLightbulb(QuestInfo qi) {
+        return qi.isAutoStart() || qi.isNormalAutoStart();
     }
 
     /** NpcHandler: true when this talk started or handed in a covered quest. */

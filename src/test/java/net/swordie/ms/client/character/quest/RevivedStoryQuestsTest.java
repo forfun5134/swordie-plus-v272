@@ -36,7 +36,9 @@ public class RevivedStoryQuestsTest {
         qi.setQuestID(id);
         qi.setStartNpc(startNpc);
         qi.setEndNpc(endNpc);
-        qi.setAutoStart(autoStart);
+        // as in Quest.wz: these quests carry Check normalAutoStart, never Check autoStart (QuestInfo's autoStart
+        // isn't loaded), so isAutoStart() stays false
+        qi.setNormalAutoStart(autoStart);
         qi.setAutoComplete(autoComplete);
         infos.put(id, qi);
         return qi;
