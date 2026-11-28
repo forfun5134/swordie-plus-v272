@@ -127,6 +127,7 @@ public class AngelicBuster extends Job {
     private static final int SOUL_RESONANCE_GUARD = 65121012;
     private static final int SOUL_RESONANCE_GUARD_MS = 2000;
     public static final int INFILTRATE = 60011001;
+    private static final int TUTORIAL_PINK_SOUL_RING = 1352600;
     public static final int PINK_SOUL_RING = 1352601;
     /** The Soul Ring of the 2nd, 3rd and 4th job (quests 25825, 25826 and 25827 hand them out). */
     private static final int[] TIER_SOUL_RINGS = {1352602, 1352603, 1352604};
@@ -172,8 +173,11 @@ public class AngelicBuster extends Job {
         chr.getAvatarData().getCharacterStat().setPosMap(PANTHEON_FIELD);
     }
 
-    /** The advancement tier a Soul Ring belongs to (1 = Pink Soul Ring, 2-4 = the tier rings), 0 for any other item. */
+    /** The advancement tier a Soul Ring belongs to (0 = tutorial Pink Soul Ring, 1 = Pink Soul Ring, 2-4 = tier rings), -1 for any other item. */
     public static int soulRingTier(int itemId) {
+        if (itemId == TUTORIAL_PINK_SOUL_RING) {
+            return 0;
+        }
         if (itemId == PINK_SOUL_RING) {
             return 1;
         }
@@ -182,7 +186,7 @@ public class AngelicBuster extends Job {
                 return i + 2;
             }
         }
-        return 0;
+        return -1;
     }
 
     /**
@@ -192,10 +196,10 @@ public class AngelicBuster extends Job {
     public static int soulRingToWear(int jobId, int wornItemId) {
         int wornTier = soulRingTier(wornItemId);
         int jobTier = Math.min(JobConstants.getAdvancementTier(jobId), TIER_SOUL_RINGS.length + 1);
-        if (!JobConstants.isAngelicBuster(jobId) || wornTier == 0 || jobTier <= wornTier) {
+        if (!JobConstants.isAngelicBuster(jobId) || wornTier < 0 || jobTier <= wornTier) {
             return 0;
         }
-        return TIER_SOUL_RINGS[jobTier - 2];
+        return jobTier == 1 ? PINK_SOUL_RING : TIER_SOUL_RINGS[jobTier - 2];
     }
 
     /**

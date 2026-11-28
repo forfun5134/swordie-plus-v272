@@ -1,6 +1,9 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.character.items.BodyPart;
+import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.EquipDropFilter;
+import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.ItemData;
@@ -19,6 +22,20 @@ public class JobAdvanceGearModule {
 
     /** Server-only record: the item ids already bought, comma separated. */
     public static final int BOUGHT_QR = 89999966;
+
+    private static final int MAX_UPGRADE_TIER = 4;
+
+    /**
+     * Starter and tutorial secondary variants not sold in @jobgear: item id -> advancement tier (0 = pre-1st-job
+     * tutorial piece, 1-2 = alternate 1st/2nd job pieces) so upgrades replace them in place instead of stranding them.
+     */
+    private static final Map<String, Map<Integer, Integer>> EXTRA_SECONDARY_TIERS = Map.of(
+            "KAISER", Map.of(1352504, 0),
+            "ANGELIC_BUSTER", Map.of(1352600, 0),
+            "XENON", Map.of(1353000, 0),
+            "DEMON_SLAYER", Map.of(1099001, 0, 1099019, 1, 1099020, 2),
+            "DEMON_AVENGER", Map.of(1099001, 0, 1099021, 1, 1099022, 2),
+            "MIHILE", Map.of(1098010, 1, 1098011, 2));
 
     /** Class name (as {@link EquipDropFilter#getClassNames}) -> the pieces its job advancements give, lowest first. */
     private static final Supplier<Map<String, int[]>> GEAR = DataTable.cached("job-advance-gear", t -> {
@@ -71,6 +88,141 @@ public class JobAdvanceGearModule {
             }
         }
         return 0;
+    }
+
+    /** Classes whose job advancements upgrade their worn secondary in place (tiers 1-3 are unchangeable for Nova/Xenon). */
+    public static boolean hasUpgradedSecondary(int jobId) {
+        return JobConstants.isKaiser(jobId) || JobConstants.isAngelicBuster(jobId)
+                || JobConstants.isXenon(jobId) || JobConstants.isDemon(jobId)
+                || JobConstants.isMihile(jobId);
+    }
+
+    /** @return the tier (0-4) of itemId in this character's upgraded secondary chain, or -1 if it isn't part of it */
+    public static int secondaryTier(Char chr, int itemId) {
+        if (chr == null || itemId <= 0 || !hasUpgradedSecondary(chr.getJob())) {
+            return -1;
+        }
+        for (String cls : EquipDropFilter.getClassNames(chr)) {
+            int[] ids = GEAR.get().get(cls);
+            if (ids != null) {
+                for (int i = 0; i < ids.length; i++) {
+                    if (ids[i] == itemId) {
+                        var info = ItemData.getEquipInfoById(itemId);
+                        return info != null ? getTier(info.getrLevel()) : i + 1;
+                    }
+                }
+            }
+            Map<Integer, Integer> extras = EXTRA_SECONDARY_TIERS.get(cls);
+            if (extras != null && extras.containsKey(itemId)) {
+                return extras.get(itemId);
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * The upgraded secondary the character should wear for its current job instead of wornItemId, or 0 to leave the
+     * slot alone. Only replaces a lower-tier secondary of the same class chain (never Princess No, Frozen, Astra or a
+     * higher tier); when equipIfEmpty is true, also fills an empty secondary slot from 2nd job on.
+     */
+    public static int secondaryToWear(Char chr, int wornItemId, boolean equipIfEmpty) {
+        if (chr == null || !hasUpgradedSecondary(chr.getJob())) {
+            return 0;
+        }
+        int jobTier = Math.min(JobConstants.getAdvancementTier(chr.getJob()), MAX_UPGRADE_TIER);
+        if (jobTier < 1) {
+            return 0;
+        }
+        int wanted = getPieceForTier(chr, jobTier);
+        if (wanted == 0 || wornItemId == wanted) {
+            return 0;
+        }
+        if (wornItemId == 0) {
+            return equipIfEmpty && jobTier > 1 ? wanted : 0;
+        }
+        int wornTier = secondaryTier(chr, wornItemId);
+        return wornTier >= 0 && jobTier > wornTier ? wanted : 0;
+    }
+
+    /** Upgrades a worn lower-tier secondary (or fills an empty secondary slot from 2nd job on) after a job advancement. */
+    public static void upgradeSecondaryOnAdvance(Char chr) {
+        upgradeSecondary(chr, true);
+    }
+
+    /** Login repair: catches up a character still wearing a lower-tier upgraded secondary (keeping its potentials). */
+    public static void repairSecondary(Char chr) {
+        upgradeSecondary(chr, false);
+    }
+
+    private static void upgradeSecondary(Char chr, boolean equipIfEmpty) {
+        if (chr == null || chr.getEquippedInventory() == null || !hasUpgradedSecondary(chr.getJob())) {
+            return;
+        }
+        Item worn = chr.getEquippedItemByBodyPart(BodyPart.Shield);
+        int wanted = secondaryToWear(chr, worn == null ? 0 : worn.getItemId(), equipIfEmpty);
+        if (wanted != 0) {
+            chr.giveNewSecondary(wanted);
+        }
+    }
+
+    /**
+     * Whether a starter kit secondary is already superseded by a higher-tier secondary the character wears or carries
+     * (e.g. @job advancing a beginner straight to 2nd-4th job before giving the starter kit).
+     */
+    static boolean isSupersededStarterSecondary(Char chr, int itemId) {
+        int tier = secondaryTier(chr, itemId);
+        if (tier >= 0) {
+            for (var inv : List.of(chr.getEquippedInventory(), chr.getEquipInventory())) {
+                for (Item owned : inv.getItems()) {
+                    if (secondaryTier(chr, owned.getItemId()) > tier) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+        // Erel Light's Keir and Lethe's Quill are upgraded by their own advancement handlers before the kit runs
+        int kitTier = getTier(getReqLevel(itemId));
+        if (kitTier != 1 || !getClassGear(chr).contains(itemId)) {
+            return false;
+        }
+        for (int id : getClassGear(chr)) {
+            if (getTier(getReqLevel(id)) > 1 && chr.hasItem(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * For classes with upgraded secondaries, resolves a tier-1 starter kit secondary to the character's current job
+     * tier so a Lv. 30-100+ character never receives a locked tier-1 secondary when the kit runs.
+     */
+    static int resolveKitSecondary(Char chr, int itemId) {
+        if (!hasUpgradedSecondary(chr.getJob()) || secondaryTier(chr, itemId) != 1) {
+            return itemId;
+        }
+        int jobTier = Math.min(JobConstants.getAdvancementTier(chr.getJob()), MAX_UPGRADE_TIER);
+        if (jobTier <= 1) {
+            return itemId;
+        }
+        int wanted = getPieceForTier(chr, jobTier);
+        return wanted != 0 ? wanted : itemId;
+    }
+
+    /** Whether the character carries an unchangeable secondary of its class in its Equip tab while slot -10 is empty. */
+    static Equip carriedUnchangeableSecondary(Char chr) {
+        if (chr == null || chr.getEquippedInventory() == null || chr.getEquipInventory() == null
+                || chr.getEquippedItemByBodyPart(BodyPart.Shield) != null) {
+            return null;
+        }
+        for (Item item : chr.getEquipInventory().getItems()) {
+            if (item instanceof Equip eq && eq.getInfo() != null && eq.getInfo().isUnchangeable()
+                    && secondaryTier(chr, eq.getItemId()) >= 0) {
+                return eq;
+            }
+        }
+        return null;
     }
 
     /** @return whether the character reached the job tier (and level) of the piece */
