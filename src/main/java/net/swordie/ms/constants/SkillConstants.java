@@ -590,9 +590,12 @@ public class SkillConstants {
                 || skillID == 65141005; // HEXA Supreme Supernova
     }
 
-    /** 272: melee requests that send an orb id after the key-down int, in the grenade id's place (an orb count, 0 then 1) */
+    /**
+     * 272: melee requests that send an orb id after the key-down int, in the grenade id's place (an orb count, 0 then 1).
+     * Lightning Orb too: a GMS-client request of it lines up only with that int (the client pairs the two everywhere).
+     */
     public static boolean isKeyDownOrbSkill(int skillID) {
-        return skillID == IceLightning.HEXA_LIGHTNING_ORB;
+        return skillID == IceLightning.LIGHTNING_ORB || skillID == IceLightning.HEXA_LIGHTNING_ORB;
     }
 
     public static boolean isRushBombSkill(int skillID) {
