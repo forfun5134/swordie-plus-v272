@@ -997,6 +997,7 @@ public enum OutHeader {
     JUPITER_THUNDER_CREATED(1090), // v271 (v265 1008): user common table, reads 4 1 4 as v265
     JUPITER_THUNDER_REMOVED(1091), // v271 (v265 1009): user common table, reads as v265
     JUPITER_THUNDER_UPDATE_RESULT(1092), // v271 (v265 1010): user common table, reads as v265
+    INHUMAN_SPEED_AFTERIMAGE(1096), // 272.3 0x14576fe10 (user common table 0x145be12e0 case 0x40, between Jupiter Thunder 0x3a-0x3c = 1090-1092 and item effect setting 0x45 = 1101): 4 char id, 1 on, 4 ms; on sets user+0x999c = now + ms, off clears it. Cast Inhuman Speed (400031020) only fires its afterimage arrows while now < that time (0x14576f770); the passive 400031021 doesn't look at it
     USER_ITEM_EFFECT_SETTING(1101), // 272 0x14576e5a0 (user table 0x145bdf5c0 case 0x44c): 4 char id, 10 look effect flags (0x1407f24c0); the local user's request lock is released
     USER_PETS_REFRESH(1102), // 271.5 0x145311460: user common table, 1 byte to the user's vfunc +0x1f8, then re-inits its 3 pets (0x1453114b0)
     UNK228_782(UNVERIFIED_OP), // v232 774

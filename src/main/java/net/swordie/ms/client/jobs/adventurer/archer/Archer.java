@@ -79,7 +79,18 @@ public class Archer extends Beginner {
     /** Fury of the Wild infuses the Phoenix, Frostprey or Shadow Raven that is out: without one it isn't cast. */
     @Override
     public boolean refusesSkillUse(int skillId) {
-        return isFuryOfTheWild(skillId) && !hasFuryBirdOut();
+        if (isFuryOfTheWild(skillId) && !hasFuryBirdOut()) {
+            chr.chatMessage("You need to summon " + furyBirdName() + " first to use Fury of the Wild.");
+            return true;
+        }
+        return false;
+    }
+
+    private String furyBirdName() {
+        short job = chr.getJob();
+        return JobConstants.isMarksman(job) ? "Frostprey"
+                : JobConstants.isPathFinder(job) ? "Shadow Raven"
+                : "Phoenix";
     }
 
     private boolean hasFuryBirdOut() {

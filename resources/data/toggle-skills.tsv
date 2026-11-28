@@ -19,8 +19,8 @@ skill	name	kind	store	stat	note
 2311007	Teleport Mastery (Bishop)	onoff	tsm
 2321054	Righteously Indignant	onoff	tsm
 2311001	Dispel	onoff	none		our cast puts no stat (nothing is on to keep)
-3101009	Quiver Cartridge	mode	tsm	QuiverCatridge	1 Magic Arrows, 2 Blood Arrows (Enchanted Quiver)
-3141005	HEXA Quiver Cartridge	mode	tsm	QuiverCatridge	1 Magic Arrows, 2 Blood Arrows
+3101009	Quiver Cartridge	mode	none	QuiverCatridge	not cast at login: the first attack loads it (BowMaster#loadQuiverCartridge)
+3141005	HEXA Quiver Cartridge	mode	none	QuiverCatridge	not cast at login: the first attack loads it (BowMaster#loadQuiverCartridge)
 3111015	Speed Mirage	onoff	tsm
 3141013	HEXA Speed Mirage	onoff	tsm
 3321042	Curse Enchant Force	onoff	tsm

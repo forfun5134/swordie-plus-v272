@@ -80,7 +80,7 @@ public class ToggleSkillMemoryTest {
     }
 
     @Test
-    public void onlyListedTogglesWithNoDurationAreKeptWithTheirMode() {
+    public void onlyListedTogglesWithNoDurationAreKept() {
         tsm.putCharacterStatValue(CharacterTemporaryStat.IndieSpeed, new Option(1, HASTY_AURA, 0), true);
         tsm.putCharacterStatValue(CharacterTemporaryStat.QuiverCatridge, new Option(BLOOD_ARROWS, QUIVER_CARTRIDGE, 0));
         tsm.putCharacterStatValue(CharacterTemporaryStat.IndieDamR, new Option(1, DARK_AURA, TIMED_MS), true);
@@ -88,7 +88,8 @@ public class ToggleSkillMemoryTest {
 
         Map<Integer, Integer> on = ToggleSkillMemory.activeToggles(tsm);
 
-        assertEquals(Map.of(HASTY_AURA, 1, QUIVER_CARTRIDGE, BLOOD_ARROWS), on);
+        // Quiver Cartridge isn't kept: the first attack after login loads it
+        assertEquals(Map.of(HASTY_AURA, 1), on);
     }
 
     @Test
@@ -118,10 +119,9 @@ public class ToggleSkillMemoryTest {
 
         List<Integer> restored = ToggleSkillMemory.restore(chr, kept, caster);
 
-        assertEquals(List.of(HASTY_AURA, QUIVER_CARTRIDGE), restored);
-        assertEquals(List.of(HASTY_AURA, QUIVER_CARTRIDGE, QUIVER_CARTRIDGE), casts);
-        assertEquals(BLOOD_ARROWS,
-                tsm.getOptByCTSAndSkill(CharacterTemporaryStat.QuiverCatridge, QUIVER_CARTRIDGE).nOption);
+        assertEquals(List.of(HASTY_AURA), restored);
+        assertEquals(List.of(HASTY_AURA), casts);
+        assertEquals(null, tsm.getOptByCTSAndSkill(CharacterTemporaryStat.QuiverCatridge, QUIVER_CARTRIDGE));
     }
 
     @Test
@@ -170,14 +170,14 @@ public class ToggleSkillMemoryTest {
 
     @Test
     public void aFieldWithoutSkillsLeavesTheTogglesOff() {
-        when(chr.getSkillLevel(QUIVER_CARTRIDGE)).thenReturn(1);
+        when(chr.getSkillLevel(HASTY_AURA)).thenReturn(1);
         ToggleSkillMemory.Caster noSkills = (c, skillId, slv) -> {
             casts.add(skillId);
             return false;
         };
 
-        assertEquals(List.of(), ToggleSkillMemory.restore(chr, Map.of(QUIVER_CARTRIDGE, BLOOD_ARROWS), noSkills));
-        assertEquals(List.of(QUIVER_CARTRIDGE), casts);
+        assertEquals(List.of(), ToggleSkillMemory.restore(chr, Map.of(HASTY_AURA, 1), noSkills));
+        assertEquals(List.of(HASTY_AURA), casts);
     }
 
     @Test
