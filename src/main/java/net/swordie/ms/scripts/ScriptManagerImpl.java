@@ -21,6 +21,7 @@ import net.swordie.ms.client.character.events.ItemBurningEquipment;
 import net.swordie.ms.client.character.events.ItemBurningProgress;
 import net.swordie.ms.client.character.events.ItemBurningWindow;
 import net.swordie.ms.client.character.events.TeraBlinkRun;
+import net.swordie.ms.client.character.JobAdvanceGearModule;
 import net.swordie.ms.client.character.JobPathModule;
 import net.swordie.ms.client.character.AutoAbilityModule;
 import net.swordie.ms.client.character.JobMedalModule;
@@ -1600,6 +1601,7 @@ public class ScriptManagerImpl implements ScriptManager {
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.job, chr.getJob());
         chr.write(WvsContext.statChanged(chr, stats, chr.getSubJob()));
+        JobAdvanceGearModule.upgradeSecondaryOnAdvance(chr);
         if (sp > 0) {
             lastAdvancement = new ScriptAdvancement(chr.getJob(), Thread.currentThread(), System.currentTimeMillis());
         }

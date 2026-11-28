@@ -2595,6 +2595,9 @@ public class Char {
         int bodyPart = ItemConstants.getBodyPartFromItem(itemId, getAvatarData().getAvatarLook().getGender());
         Item oldEquip = equipInv.getItemBySlot(bodyPart);
         if (oldEquip != null) {
+            if (oldEquip.getItemId() == itemId) {
+                return;
+            }
             newEquip.setOptions(new ArrayList<>(((Equip) oldEquip).getOptions()));
             consumeItemFull(oldEquip);
         }

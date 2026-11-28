@@ -242,7 +242,7 @@ def DemonSlayer_2ndJob():
         if sm.getEmptyInventorySlots(1)>= 2:
             sm.jobAdvance(3110)
             sm.giveItem(1142342)
-            sm.giveAndEquip(1099002) 
+            sm.giveNewSecondary(1099002)
             sm.completeQuestNoRewards(23210)
             sm.completeQuestNoRewards(23211)
             sm.completeQuestNoRewards(23212)
@@ -257,7 +257,7 @@ def DemonSlayer_3rdJob():
         if sm.getEmptyInventorySlots(1)>= 2:
             sm.jobAdvance(3111)
             sm.giveItem(1142343)
-            sm.giveAndEquip(1099003) 
+            sm.giveNewSecondary(1099003)
             sm.completeQuestNoRewards(23213)
             sm.completeQuestNoRewards(23214)
             sm.setDemonJobPath() # the Demon Slayer path (23215 next) (MR !22)
@@ -272,7 +272,7 @@ def DemonSlayer_4thJob():
         if sm.getEmptyInventorySlots(1)>= 2:
             sm.jobAdvance(3112)
             sm.giveItem(1142344)
-            sm.giveAndEquip(1099004) 
+            sm.giveNewSecondary(1099004)
             sm.completeQuestNoRewards(23215)
             #sm.dispose()
         else:
@@ -285,7 +285,7 @@ def DemonAvenger_2ndJob():
         if sm.getEmptyInventorySlots(1)>= 2:
             sm.jobAdvance(3120)
             sm.giveItem(1142554)
-            sm.giveAndEquip(1099007) 
+            sm.giveNewSecondary(1099007)
             sm.completeQuestNoRewards(23210)
             sm.completeQuestNoRewards(23211)
             sm.completeQuestNoRewards(23212)
@@ -300,7 +300,7 @@ def DemonAvenger_3rdJob():
         if sm.getEmptyInventorySlots(1)>= 2:
             sm.jobAdvance(3121)
             sm.giveItem(1142555)
-            sm.giveAndEquip(1099008) 
+            sm.giveNewSecondary(1099008)
             sm.completeQuestNoRewards(23213)
             sm.completeQuestNoRewards(23218)
             sm.setDemonJobPath() # the Demon Avenger path (23219 next) (MR !22)
@@ -315,7 +315,7 @@ def DemonAvenger_4thJob():
         if sm.getEmptyInventorySlots(1)>= 2:
             sm.jobAdvance(3122)
             sm.giveItem(1142556)
-            sm.giveAndEquip(1099009) 
+            sm.giveNewSecondary(1099009)
             sm.completeQuestNoRewards(23221)
             #sm.dispose()
         else:
