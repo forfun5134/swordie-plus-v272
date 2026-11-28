@@ -200,8 +200,9 @@ public final class WinterRewardStore {
             return null;
         }
         int item = value.item();
-        if (item <= NO_ITEM || !RunRewards.isRewardItem(item)) {
-            return new Refusal(Problem.ITEM_UNKNOWN, "No item has the id " + item + ".");
+        Refusal itemRefusal = RunRewards.itemRefusal(item, RunRewards.SlotKind.WINTER);
+        if (itemRefusal != null) {
+            return itemRefusal;
         }
         if (value.count() < SINGLE) {
             return new Refusal(Problem.COUNT_RANGE, "A reward needs at least 1 of the item.");

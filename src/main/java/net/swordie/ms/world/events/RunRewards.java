@@ -39,6 +39,15 @@ public final class RunRewards {
     public record Refusal(Problem code, String text) {
     }
 
+    /** The kinds of slot that differ in which items they take. */
+    public enum SlotKind {
+        RUN, BEYOND, WINTER;
+
+        public static SlotKind of(Kind burningKind) {
+            return burningKind == Kind.BEYOND ? BEYOND : RUN;
+        }
+    }
+
     private static final int SOL_ERDA_ITEM = 0;
     private static final String LEVEL_TEXT = "Lv.";
     private static final Pattern NUMBER = Pattern.compile("[0-9]+");
@@ -178,16 +187,11 @@ public final class RunRewards {
         if (v.symbolLevel() < 0) {
             return new Refusal(Problem.SYMBOL_LEVEL_RANGE, "A symbol level can't be negative.");
         }
-        if (item == SOL_ERDA_ITEM && slot.get().kind() != Kind.BEYOND) {
-            return new Refusal(Problem.ITEM_UNKNOWN, "Only a Beyond step can give Sol Erda.");
-        }
-        if (!isRewardItem(item)) {
-            return new Refusal(Problem.ITEM_UNKNOWN, "No item has the id " + item + ".");
+        Refusal itemRefusal = itemRefusal(item, SlotKind.of(slot.get().kind()));
+        if (itemRefusal != null) {
+            return itemRefusal;
         }
         boolean symbol = ItemConstants.isSymbol(item);
-        if (symbol && slot.get().kind() == Kind.BEYOND) {
-            return new Refusal(Problem.SYMBOL_NOT_GIVEN, "A Burning Beyond step can't give a symbol. Use its coupon.");
-        }
         if (symbol && v.symbolLevel() < SINGLE) {
             return new Refusal(Problem.SYMBOL_LEVEL_RANGE, "A symbol needs the level it is given at.");
         }
@@ -241,6 +245,20 @@ public final class RunRewards {
         boolean given = !ItemConstants.isPet(item) && !ItemConstants.isFace(item) && !ItemConstants.isHair(item);
         return given && ItemData.getItemDeepCopy(item) != null
                 && (ItemConstants.isEquip(item) || ItemData.getItemInfoByID(item) != null);
+    }
+
+    /** @return why a kind of slot can't give the item at all, or null: what the item is, not how much of it */
+    public static Refusal itemRefusal(int item, SlotKind kind) {
+        if (item == SOL_ERDA_ITEM && kind == SlotKind.RUN) {
+            return new Refusal(Problem.ITEM_UNKNOWN, "Only a Beyond step can give Sol Erda.");
+        }
+        if (item < SOL_ERDA_ITEM || (item == SOL_ERDA_ITEM && kind == SlotKind.WINTER) || !isRewardItem(item)) {
+            return new Refusal(Problem.ITEM_UNKNOWN, "No item has the id " + item + ".");
+        }
+        if (kind == SlotKind.BEYOND && ItemConstants.isSymbol(item)) {
+            return new Refusal(Problem.SYMBOL_NOT_GIVEN, "A Burning Beyond step can't give a symbol. Use its coupon.");
+        }
+        return null;
     }
 
     /** @return the most of the item a slot can give: one for an equip or a symbol, else what a stack holds */
