@@ -577,6 +577,38 @@ public class ItemUpgradeHandler {
         return null;
     }
 
+    /**
+     * Applies one Complete Sylph Ring stone/crystal (a 100% stat scroll) to the ring, as the client's scroll drop
+     * would. The Enhance window refuses onlyUpgrade equipment, so the GM command uses this path.
+     *
+     * @return why it can't be used, or null when it was applied
+     */
+    public static String applySylphStone(Char chr, Equip ring, Item stone) {
+        if (ring == null || stone == null) {
+            return "Equip the Complete Sylph Ring and have a stone first.";
+        }
+        if (ring.getTuc() <= 0) {
+            return "The Complete Sylph Ring has no upgrade slots left.";
+        }
+        ItemInfo info = ItemData.getItemInfoByID(stone.getItemId());
+        if (info == null || info.getScrollStats().isEmpty()) {
+            return "This stone has no enhancement data.";
+        }
+        for (var stat : info.getScrollStats().entrySet()) {
+            if (stat.getKey().getEquipStat() != null) {
+                ring.addStat(stat.getKey().getEquipStat(), stat.getValue());
+            }
+        }
+        ring.addStat(EquipBaseStat.tuc, -1);
+        ring.addStat(EquipBaseStat.cuc, 1);
+        ring.recalcEnchantmentStats();
+        ring.updateToChar(chr);
+        chr.consumeItem(stone, 1);
+        chr.write(FieldPacket.showItemUpgradeEffect(chr.getId(), true, false, stone.getItemId(), ring.getItemId(),
+                false));
+        return null;
+    }
+
     @Handler(op = InHeader.USER_UPGRADE_ITEM_USE_REQUEST)
     public static void handleUserUpgradeItemUseRequest(Client c, InPacket inPacket) {
         try {

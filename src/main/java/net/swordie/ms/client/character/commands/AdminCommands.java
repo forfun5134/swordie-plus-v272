@@ -714,6 +714,45 @@ public class AdminCommands {
         }
     }
 
+    /**
+     * Applies one Sylph Stone to the equipped Complete Sylph Ring. The client's Enhance window refuses onlyUpgrade
+     * equipment, so this is the server-side way to use the stones until the client path is understood.
+     */
+    @Command(names = {"sylphstone", "sylph"}, requiredType = Admin)
+    public static class SylphStone extends AdminCommand {
+        public static void execute(Char chr, String[] args) {
+            Equip ring = null;
+            for (Item item : chr.getEquippedInventory().getItems()) {
+                if (item instanceof Equip e && ItemConstants.isSylphRing(e.getItemId())) {
+                    ring = e;
+                    break;
+                }
+            }
+            if (ring == null) {
+                chr.chatMessage("Equip the Complete Sylph Ring first.");
+                return;
+            }
+            Item stone = null;
+            for (Item item : chr.getConsumeInventory().getItems()) {
+                if (item.getItemId() >= 2643116 && item.getItemId() <= 2643127) {
+                    stone = item;
+                    break;
+                }
+            }
+            if (stone == null) {
+                chr.chatMessage("There is no Sylph Stone in the Use tab.");
+                return;
+            }
+            String why = net.swordie.ms.handlers.item.ItemUpgradeHandler.applySylphStone(chr, ring, stone);
+            if (why != null) {
+                chr.chatMessage(why);
+            } else {
+                chr.chatMessage(String.format("Applied %s. Slots left: %d.",
+                        StringData.getItemStringById(stone.getItemId()), ring.getTuc()));
+            }
+        }
+    }
+
     @Command(names = {"getitem", "item"}, requiredType = Tester)
     public static class GetItem extends AdminCommand {
         public static void execute(Char chr, String[] args) {
