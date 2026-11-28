@@ -243,7 +243,8 @@ public final class RunRewards {
             return true;
         }
         boolean given = !ItemConstants.isPet(item) && !ItemConstants.isFace(item) && !ItemConstants.isHair(item);
-        return given && ItemData.getItemDeepCopy(item) != null
+        return given && (ItemConstants.isEquip(item) || ItemData.hasItemInfo(item))
+                && ItemData.getItemDeepCopy(item) != null
                 && (ItemConstants.isEquip(item) || ItemData.getItemInfoByID(item) != null);
     }
 

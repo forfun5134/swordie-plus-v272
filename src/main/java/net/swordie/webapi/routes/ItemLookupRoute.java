@@ -36,7 +36,8 @@ import java.util.Map;
  *                         with it, then names containing it); q of digits only also finds that id; fewer than 2
  *                         characters (and not digits) answers no matches. slot is run, beyond or winter and keeps only
  *                         the items that kind of slot gives; without it every named item comes back and reward says
- *                         whether a slot could give it (maxCount only when it does). limit is 50 by default, at most
+ *                         whether a slot could give it (maxCount only when it does); rewards=true keeps only those a
+ *                         slot could give, before the limit is counted. limit is 50 by default, at most
  *                         200; more says the answer stopped at limit with matches left. An unknown slot answers 400
  *                         SLOT_UNKNOWN.
  */
@@ -75,7 +76,8 @@ public class ItemLookupRoute extends BaseResource {
     @GET
     @Produces({MediaType.APPLICATION_JSON})
     public Map<String, Object> search(@QueryParam("q") String q, @QueryParam("slot") String slot,
-                                      @QueryParam("limit") Integer limit, @HeaderParam(ApiConstants.TOKEN_HEADER) String token) {
+                                      @QueryParam("limit") Integer limit, @QueryParam("rewards") Boolean rewards,
+                                      @HeaderParam(ApiConstants.TOKEN_HEADER) String token) {
         requireAdmin(token);
         SlotKind kind = slotKindOf(slot);
         int most = limit == null ? DEFAULT_LIMIT : Math.max(1, Math.min(limit, MAX_LIMIT));
@@ -89,6 +91,9 @@ public class ItemLookupRoute extends BaseResource {
                 continue;
             }
             boolean reward = kind != null || RunRewards.isRewardItem(id);
+            if (!reward && Boolean.TRUE.equals(rewards)) {
+                continue;
+            }
             if (matches.size() == most) {
                 return answer(matches, true);
             }
