@@ -20,4 +20,5 @@ say(AYAME, "When he first showed up babbling about Fort Asura, I was super skept
 me("If that's what the princess has decided, I suppose I'll have to trust him too.", AYAME)
 say(AYAME, "Cool. Well, time's a-wasting. Let's get to work! And if you need a refresher course on everything we've discussed, just come see me.")
 sm.startQuest(parentID)
+sm.setQuestEx(ASURA_RECORD, "field", "1")  # opens Ayame's shrine mission, 65511 Ambush the Oda
 sm.dispose()
