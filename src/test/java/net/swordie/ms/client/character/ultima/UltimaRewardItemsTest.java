@@ -67,7 +67,7 @@ public class UltimaRewardItemsTest {
         }
     }
 
-    /** 2831743 is the v272 Symbol Selector Coupon id, with the same choices as 2637464. */
+    /** 2831743 is the v272 Symbol Selector Coupon id; with no item script it uses the row and box_selector's quantity. */
     @Test
     public void theV272SymbolSelectorRowIsThere() {
         ItemBoxRewards.Box box = ItemBoxRewards.get(2831743);
@@ -76,6 +76,8 @@ public class UltimaRewardItemsTest {
         assertEquals(List.of(2630437, 2633336),
                 box.rewards().stream().map(ItemBoxRewards.Reward::itemId).toList());
         assertEquals(List.of(5, 2), box.rewards().stream().map(ItemBoxRewards.Reward::count).toList());
+        // a script would take precedence over the row and open one coupon per dialog
+        assertFalse(Files.exists(Path.of("scripts", "item", "consume_2831743.py")));
     }
 
     /** The Challenger rings come at level 4 (defaultSlotLevel), so their skills are added at level 4. */
