@@ -173,10 +173,6 @@ public class ItemHandlerModule {
     /** Damage Skin Extraction Coupon: the applied damage skin goes back to an item. */
     private static final int DAMAGE_SKIN_EXTRACTION = 2639043;
 
-    /** The Complete Sylph Ring stones/crystals (Character.wz Ring 01114226/01114231 onlyUpgrade). */
-    private static final int SYLPH_RING_STONE_FIRST = 2643116;
-    private static final int SYLPH_RING_STONE_LAST = 2643127;
-
     /** Energy drinks and revitalizers: profession fatigue is gone in v265, so they do nothing (as in GMS) */
     private static final Set<Integer> FATIGUE_ITEMS = Set.of(2430212, 2430213, 2430214, 2430220, 2430227, 2430231,
             2431940); // hardcode-ok
@@ -245,46 +241,6 @@ public class ItemHandlerModule {
     }
 
     /**
-     * A Complete Sylph Ring stone/crystal used by double-click: the same 100% stat scroll the client drags onto the
-     * equipped ring, so it works even though the Enhance window refuses the ring (its data has onlyUpgrade).
-     *
-     * @return why it can't be used, or null when it was applied
-     */
-    private static String useSylphRingStone(Char chr, Item stone) {
-        Equip ring = null;
-        for (Item item : chr.getEquippedInventory().getItems()) {
-            if (item instanceof Equip e && e.getItemId() >= 1114226 && e.getItemId() <= 1114231) {
-                ring = e;
-                break;
-            }
-        }
-        if (ring == null) {
-            return "Equip the Complete Sylph Ring first, then use the stone.";
-        }
-        if (ring.getTuc() <= 0) {
-            return "The Complete Sylph Ring has no upgrade slots left.";
-        }
-        ItemInfo info = ItemData.getItemInfoByID(stone.getItemId());
-        if (info == null || info.getScrollStats().isEmpty()) {
-            return "This stone has no enhancement data.";
-        }
-        for (var stat : info.getScrollStats().entrySet()) {
-            if (stat.getKey().getEquipStat() != null) {
-                ring.addStat(stat.getKey().getEquipStat(), stat.getValue());
-            }
-        }
-        ring.addStat(EquipBaseStat.tuc, -1);
-        ring.addStat(EquipBaseStat.cuc, 1);
-        ring.recalcEnchantmentStats();
-        ring.updateToChar(chr);
-        chr.consumeItem(stone, 1);
-        chr.write(FieldPacket.showItemUpgradeEffect(chr.getId(), true, false, stone.getItemId(), ring.getItemId(),
-                false));
-        return String.format("The %s was used on the Complete Sylph Ring.",
-                StringData.getItemStringById(stone.getItemId()));
-    }
-
-    /**
      * Script items the server has no script for, whose effect is in Item.wz info: mount coupons (ridingSkillID),
      * damage skins (damageSkinID), Honor EXP items, inventory slot coupons, Maple Point coupons.
      *
@@ -324,15 +280,6 @@ public class ItemHandlerModule {
         }
         if (itemId == DAMAGE_SKIN_EXTRACTION) {
             extractDamageSkin(chr, item);
-            chr.dispose();
-            return true;
-        }
-        if (itemId >= SYLPH_RING_STONE_FIRST && itemId <= SYLPH_RING_STONE_LAST) {
-            // the Complete Sylph Ring's stones: double-clicking one also works when the Enhance window refuses it
-            String why = useSylphRingStone(chr, item);
-            if (why != null) {
-                chr.chatMessage(why);
-            }
             chr.dispose();
             return true;
         }

@@ -97,15 +97,6 @@ public class UltimaRewardItemsTest {
         assertTrue(source.contains("putCharacterStatValue(IndieBDR, bdr)"));
     }
 
-    /** The Sylph stones can be double-clicked, since the Enhance window refuses the ring. */
-    @Test
-    public void theSylphStonesCanBeDoubleClicked() throws IOException {
-        String source = Files.readString(Path.of("src", "main", "java", "net", "swordie", "ms", "handlers", "item",
-                "ItemHandlerModule.java"), StandardCharsets.UTF_8);
-        assertTrue(source.contains("useSylphRingStone(chr, item)"));
-        assertTrue(source.contains("SYLPH_RING_STONE_FIRST = 2643116"));
-    }
-
     /** The Challenger ring selectors: Lv. 3/4 at their tier and gated by the Challenger World, Lv. 5 lists the rings. */
     @Test
     public void theChallengerRingSelectorsHaveTheirLists() throws IOException {
