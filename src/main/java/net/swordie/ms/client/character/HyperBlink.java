@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.Server;
 import net.swordie.ms.client.character.events.TeraBlinkRun;
 import net.swordie.ms.client.character.keys.FuncKeyRules;
 import net.swordie.ms.client.character.quest.requirement.QuestRecordRequirement;
@@ -30,6 +31,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -360,7 +362,8 @@ public final class HyperBlink {
      * record (exp=1) that would still raise the character is rewarded again by {@link #reward}: the run's level under
      * its LEVEL rule, v272's level when no run governs (its run's commit failed and the run ended since). A mission the
      * character has passed only gets its record, with no level. An EXP-rule mission whose run ended before it settled
-     * pays nothing: its record was kept at the hand-in and the EXP rule is the run's alone.
+     * pays nothing: its record was kept at the hand-in and the EXP rule is the run's alone. Under the LEVEL rule, the
+     * missions an EXP rule paid before a switch give their level once ({@link TeraBlinkRun#catchUpLevel}).
      *
      * @return how many missions were settled
      */
@@ -387,12 +390,56 @@ public final class HyperBlink {
                 res++;
             }
         }
+        if (run.isPresent() && TeraBlinkRun.missionReward(run) == TeraBlinkRun.MissionReward.TARGET_LEVEL
+                && catchUp(chr, run.get()) == ActionResult.APPLIED) {
+            res++;
+        }
         return res;
+    }
+
+    /** Under the run's LEVEL rule, the level of the missions its EXP rule paid ({@link TeraBlinkRun#catchUpLevel}). */
+    private static ActionResult catchUp(Char chr, EventContext run) {
+        ActionResult result = TeraBlinkRun.catchUpLevel(chr, run, HyperBlink::level);
+        if (result == ActionResult.RETRY) {
+            log.info(String.format("[Tera Blink] The mission levels of %d are given at a later login", chr.getId()));
+        }
+        return result;
+    }
+
+    private static int level(int questId) {
+        Mission m = mission(questId);
+        return m == null ? 0 : m.level();
+    }
+
+    /** A run's mission rule was switched: its online characters now on the LEVEL rule get their missions' level. */
+    public static void missionRuleChanged(Collection<Integer> worldIds) {
+        missionRuleChanged(worldIds, Server.getInstance().getAllOnlineCharacters());
+    }
+
+    /** @param online the characters online now */
+    public static void missionRuleChanged(Collection<Integer> worldIds, Collection<Char> online) {
+        for (Char chr : online) {
+            if (chr.getAccount() == null || !worldIds.contains(chr.getAccount().getWorldId())) {
+                continue;
+            }
+            try {
+                Optional<EventContext> run = TeraBlinkRun.governing(chr);
+                if (run.isPresent() && TeraBlinkRun.missionReward(run) == TeraBlinkRun.MissionReward.TARGET_LEVEL) {
+                    catchUp(chr, run.get());
+                }
+            } catch (RuntimeException e) {
+                log.error("[Tera Blink] " + chr.getName() + " gets the mission levels at the next login", e);
+            }
+        }
     }
 
     /** @return whether the mission's level is settled: the run paid it now or before, or v272's was given instead */
     private static boolean runLevel(Char chr, EventContext run, int questId, int level) {
         ActionResult result = TeraBlinkRun.completeLevelMission(chr, run, questId, level);
+        if (result == ActionResult.ALREADY_APPLIED) {
+            // the EXP rule may have paid it before a switch to LEVEL
+            catchUp(chr, run);
+        }
         if (result == ActionResult.APPLIED || result == ActionResult.ALREADY_APPLIED) {
             return true;
         }

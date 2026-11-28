@@ -35,6 +35,7 @@ import net.swordie.ms.world.events.EventSettings;
 import net.swordie.ms.world.events.RunDraft;
 import net.swordie.ms.world.events.RunOverrideStore;
 import net.swordie.ms.world.events.RunWorlds;
+import net.swordie.ms.world.events.SettingChange;
 import net.swordie.ms.world.events.Track;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.registry.WorldRegistryStore;
@@ -91,6 +92,13 @@ public class TeraBlinkIntegrationTest {
     private static final int ELITE_BOSS_QUEST = 102447;
     private static final int ELITE_BOSS_MISSION = 19;
     private static final int ELITE_BOSS_TARGET_LEVEL = 200;
+    private static final int FOURTH_JOB_QUEST = 102439;
+    private static final int FOURTH_JOB_TARGET_LEVEL = 120;
+    private static final int LOOK_QUEST = 102440;
+    private static final int NECKLACE_QUEST = 102441;
+    private static final int NECKLACE_TARGET_LEVEL = 160;
+    /** where a character starts the fourth job mission */
+    private static final int LEVEL_MISSIONS_START = 100;
     private static final int THREADS = 4;
     private static final int HAIR = 30000;
     private static final String MISSIONS_AWAY = TeraBlinkRun.MISSIONS_TABLE + "_away";
@@ -698,6 +706,127 @@ public class TeraBlinkIntegrationTest {
                 chr.getLevel() >= ELITE_BOSS_TARGET_LEVEL);
         assertEquals(REWARDED, rewarded(chr, ELITE_BOSS_QUEST));
         assertEquals("no run row", 0, rows(chr));
+    }
+
+    /** The run's mission rule switched through the launcher's save while the run is on. */
+    private void switchRule(EventSettings.MissionRule rule) throws Exception {
+        BurningEventService events = BurningEventService.get();
+        long revision = events.run(run.id()).orElseThrow().revision();
+        events.saveSettings(run.id(), revision, Track.TERA_BLINK, List.of(new SettingChange(RunOverrideStore.Scope.RULE,
+                EventSettings.MISSION_RULE, rule.name(), false)), Instant.now(), "admin");
+        assertEquals("the save raised the run's revision", revision + 1,
+                events.run(run.id()).orElseThrow().revision());
+    }
+
+    /** Each mission's quest completed and handed in, as Spiegelmann does it. */
+    private static void handedIn(Char chr, int... quests) {
+        for (int quest : quests) {
+            started(chr, quest);
+            assertTrue(chr.getQuestManager().completeQuest(quest));
+            HyperBlink.reward(chr, quest);
+        }
+    }
+
+    private long paidExp(Char chr) throws Exception {
+        return db.scalar("SELECT COALESCE(SUM(exp), 0) FROM " + TeraBlinkRun.MISSIONS_TABLE + " WHERE character_id = "
+                + chr.getId());
+    }
+
+    private long catchUpLevel(Char chr) throws Exception {
+        return db.scalar("SELECT level_to FROM " + TeraBlinkRun.MISSIONS_TABLE + " WHERE character_id = "
+                + chr.getId() + " AND mission < 0");
+    }
+
+    @Test
+    public void aSwitchToLevelRaisesTheCharacterOnceToTheHighestLevelOfItsPaidMissions() throws Exception {
+        Char chr = enrolled(character(RUN_WORLD, LEVEL_MISSIONS_START));
+        handedIn(chr, FOURTH_JOB_QUEST, LOOK_QUEST, NECKLACE_QUEST);
+        assertEquals("three EXP rows", 3, rows(chr));
+        long exp = paidExp(chr);
+        assertTrue("the EXP rule set no level: " + chr.getLevel(), chr.getLevel() < FOURTH_JOB_TARGET_LEVEL);
+
+        switchRule(EventSettings.MissionRule.LEVEL);
+        assertEquals(TeraBlinkRun.MissionReward.TARGET_LEVEL, TeraBlinkRun.missionReward(chr));
+        assertEquals("the next login raises it", 1, HyperBlink.rewardUnsettled(chr));
+
+        assertEquals("the highest mission's level", NECKLACE_TARGET_LEVEL, chr.getLevel());
+        assertEquals("one row of its own", 4, rows(chr));
+        assertEquals(NECKLACE_TARGET_LEVEL, catchUpLevel(chr));
+        assertEquals("the EXP paid stays", exp, paidExp(chr));
+        assertEquals("once", 0, HyperBlink.rewardUnsettled(chr));
+        assertEquals(4, rows(chr));
+
+        switchRule(EventSettings.MissionRule.EXP);
+        long[] reached = levelAndExp(chr);
+        HyperBlink.rewardUnsettled(chr);
+        assertArrayEquals("back on EXP: no level taken, no EXP again", reached, levelAndExp(chr));
+        assertEquals(4, rows(chr));
+        assertEquals(exp, paidExp(chr));
+    }
+
+    @Test
+    public void aCatchUpLostBeforeTheSaveIsGivenOnceAtTheNextLogin() throws Exception {
+        Char chr = enrolled(character(RUN_WORLD, LEVEL_MISSIONS_START));
+        handedIn(chr, NECKLACE_QUEST);
+        save(chr);
+        switchRule(EventSettings.MissionRule.LEVEL);
+        assertEquals(1, HyperBlink.rewardUnsettled(chr));
+        assertEquals("given, not yet saved", 1, state(chr, "UNPUBLISHED"));
+
+        Char login = loaded(chr.getId(), RUN_WORLD, LEVEL_MISSIONS_START);
+        completed(login, NECKLACE_QUEST);
+        assertEquals("the row gives it again", 1, TeraBlinkRun.replayUnpublished(login));
+        assertTrue("the level again: " + login.getLevel(), login.getLevel() >= NECKLACE_TARGET_LEVEL);
+        long[] reached = levelAndExp(login);
+        HyperBlink.rewardUnsettled(login);
+        assertEquals("never a second row", 2, rows(chr));
+        assertArrayEquals(reached, levelAndExp(login));
+    }
+
+    @Test
+    public void anOnlineCharacterIsRaisedWhenTheRuleSwitches() throws Exception {
+        Char chr = enrolled(character(RUN_WORLD, LEVEL_MISSIONS_START));
+        Char outsider = character(OTHER_WORLD, LEVEL_MISSIONS_START);
+        handedIn(chr, NECKLACE_QUEST);
+        switchRule(EventSettings.MissionRule.LEVEL);
+
+        HyperBlink.missionRuleChanged(Set.of(RUN_WORLD.getVal()), List.of(chr, outsider));
+
+        assertEquals(NECKLACE_TARGET_LEVEL, chr.getLevel());
+        assertEquals("another world's character is left alone", LEVEL_MISSIONS_START, outsider.getLevel());
+        HyperBlink.missionRuleChanged(Set.of(RUN_WORLD.getVal()), List.of(chr));
+        assertEquals("once", 2, rows(chr));
+    }
+
+    @Test
+    public void aMissionPaidItsExpJustBeforeTheSwitchGivesItsLevelAtTheHandIn() throws Exception {
+        Char chr = enrolled(character(RUN_WORLD, LEVEL_MISSIONS_START));
+        started(chr, NECKLACE_QUEST);
+        assertTrue("the EXP rule pays as the quest completes", chr.getQuestManager().completeQuest(NECKLACE_QUEST));
+        switchRule(EventSettings.MissionRule.LEVEL);
+
+        HyperBlink.reward(chr, NECKLACE_QUEST);
+
+        assertEquals(NECKLACE_TARGET_LEVEL, chr.getLevel());
+        assertEquals(REWARDED, rewarded(chr, NECKLACE_QUEST));
+        assertEquals("the EXP row and the level row", 2, rows(chr));
+    }
+
+    @Test
+    public void aSwitchToExpKeepsTheLevelsAndPaysNoExpForMissionsTheLevelPaid() throws Exception {
+        levelRule();
+        Char chr = enrolled(character(RUN_WORLD, 160));
+        handedIn(chr, ELITE_BOSS_QUEST);
+        long[] reached = levelAndExp(chr);
+        assertTrue(chr.getLevel() >= ELITE_BOSS_TARGET_LEVEL);
+
+        switchRule(EventSettings.MissionRule.EXP);
+        assertEquals(TeraBlinkRun.MissionReward.EXP, TeraBlinkRun.missionReward(chr));
+        HyperBlink.rewardUnsettled(chr);
+
+        assertArrayEquals("the level stays, no EXP", reached, levelAndExp(chr));
+        assertEquals(1, rows(chr));
+        assertEquals(0, paidExp(chr));
     }
 
     @Test

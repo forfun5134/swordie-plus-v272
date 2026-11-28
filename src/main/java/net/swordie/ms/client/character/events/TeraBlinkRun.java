@@ -40,6 +40,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
 
 /**
@@ -50,6 +51,10 @@ import java.util.function.Supplier;
  * a second packet or a crash never pays twice. Under its LEVEL rule a mission raises the character to the mission's
  * level (v272's {@code hyper-blink.tsv}) once per run, its row committed first in the same way. Where no run governs
  * the character's hat, v272's target levels apply.
+ * <p>
+ * The rule can be switched while the run is on. A mission with a row stays paid under either rule; a switch to LEVEL
+ * raises a character the EXP rule paid to its missions' highest level once ({@link #catchUpLevel}), and a switch to
+ * EXP takes no level away.
  * <p>
  * Cadena, Ark and Illium get no mission EXP while they are still in their job's tutorial.
  */
@@ -348,15 +353,89 @@ public final class TeraBlinkRun {
                 || !chr.getQuestManager().hasQuestCompleted(missions.get(mission).quest())) {
             return ActionResult.INELIGIBLE;
         }
+        return locked(chr, ctx, missions.get(mission), target);
+    }
+
+    private ActionResult locked(Char chr, EventContext ctx, Mission m, int target) {
         CharacterMutation.LOCK.lock();
         try {
             if (CharacterMutation.isQuarantined(chr)) {
                 return ActionResult.RETRY;
             }
-            return run(chr, ctx, missions.get(mission), target);
+            return run(chr, ctx, m, target);
         } finally {
             CharacterMutation.LOCK.unlock();
         }
+    }
+
+    /** @return the row number of the catch-up that gives a mission's level: below every mission's, one per mission */
+    static int catchUpMission(int mission) {
+        return -1 - mission;
+    }
+
+    /**
+     * The run's LEVEL rule over missions its EXP rule paid (the rule was switched while the run was on): the character
+     * goes up to the highest level ({@code hyper-blink.tsv}) of the completed missions the run has a row of, never
+     * down, through a committed row of its own as a LEVEL mission does, so it is given once and a give lost before the
+     * save replays at the next login. The EXP paid stays, and those missions stay paid under either rule.
+     *
+     * @param levels a mission quest's level, 0 for none
+     * @return APPLIED; ALREADY_APPLIED (given before); INELIGIBLE (no level above the character's, or not the run's
+     * character); RETRY (as {@link #completeMission})
+     */
+    public static ActionResult catchUpLevel(Char chr, EventContext ctx, IntUnaryOperator levels) {
+        return SERVER.catchUp(chr, ctx, levels);
+    }
+
+    ActionResult catchUp(Char chr, EventContext ctx, IntUnaryOperator levels) {
+        if (!ownContext(chr, ctx)) {
+            return ActionResult.INELIGIBLE;
+        }
+        List<Mission> missions;
+        try {
+            missions = TeraBlinkMissions.missions(ctx.profile());
+        } catch (IllegalStateException e) {
+            return ActionResult.INELIGIBLE;
+        }
+        Set<Integer> paid = paid(chr, ctx);
+        if (paid == null) {
+            return ActionResult.RETRY;
+        }
+        Mission highest = null;
+        int target = NO_TARGET;
+        for (Mission m : missions) {
+            int level = levels.applyAsInt(m.quest());
+            if (level > NO_TARGET && level >= target && paid.contains(m.number())
+                    && chr.getQuestManager().hasQuestCompleted(m.quest())) {
+                highest = m;
+                target = level;
+            }
+        }
+        if (highest == null || target <= chr.getLevel()) {
+            return ActionResult.INELIGIBLE;
+        }
+        return locked(chr, ctx, new Mission(catchUpMission(highest.number()), highest.quest(), 0, List.of()), target);
+    }
+
+    /** @return the numbers of the character's rows in the run, catch-ups included; null when they can't be read */
+    private Set<Integer> paid(Char chr, EventContext ctx) {
+        Set<Integer> res = new HashSet<>();
+        try (Connection con = connections.open(); PreparedStatement ps = con.prepareStatement("SELECT mission FROM "
+                + MISSIONS_TABLE + " WHERE run_id = ? AND character_id = ?")) {
+            ps.setLong(1, ctx.run().id());
+            ps.setInt(2, chr.getId());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    res.add(rs.getInt(1));
+                }
+            }
+            con.rollback();
+        } catch (SQLException e) {
+            log.error("[Tera Blink] Could not read the missions of " + chr.getId() + "; they settle at a later login",
+                    e);
+            return null;
+        }
+        return res;
     }
 
     private ActionResult run(Char chr, EventContext ctx, Mission m, int target) {
@@ -473,20 +552,8 @@ public final class TeraBlinkRun {
         } catch (IllegalStateException e) {
             return 0;
         }
-        Set<Integer> paid = new HashSet<>();
-        try (Connection con = connections.open(); PreparedStatement ps = con.prepareStatement("SELECT mission FROM "
-                + MISSIONS_TABLE + " WHERE run_id = ? AND character_id = ?")) {
-            ps.setLong(1, ctx.run().id());
-            ps.setInt(2, chr.getId());
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    paid.add(rs.getInt(1));
-                }
-            }
-            con.rollback();
-        } catch (SQLException e) {
-            log.error("[Tera Blink] Could not read the missions of " + chr.getId() + "; they settle at a later login",
-                    e);
+        Set<Integer> paid = paid(chr, ctx);
+        if (paid == null) {
             return 0;
         }
         Instant start = ctx.run().config().start();

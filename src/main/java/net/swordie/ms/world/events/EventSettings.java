@@ -77,6 +77,8 @@ public final class EventSettings {
             "remind:petPotion", "when it is handed in before a pet potion is set");
     private static final Set<RunPhase> SCHEDULED_ONLY = Set.of(RunPhase.SCHEDULED);
     private static final Set<RunPhase> ANY_LIVE = Set.of(RunPhase.SCHEDULED, RunPhase.ACTIVE, RunPhase.CLAIM_ONLY);
+    /** while the run still pays missions: after it, a change would pay nothing and could catch nobody up */
+    private static final Set<RunPhase> WHILE_PROGRESSION = Set.of(RunPhase.SCHEDULED, RunPhase.ACTIVE);
 
     private static final int LEVEL_CAP = GameConstants.MAX_CHAR_LEVEL;
     /** the burn limit is one rule for both leveling burns, shown with whichever of them the run holds */
@@ -131,7 +133,9 @@ public final class EventSettings {
             new EventSetting("tera_burning.bonus_levels", Track.TERA_BURNING, "Levelling", Kind.WHOLE, "Extra levels per level up", "", "levels", 0, 10, null, ANY_LIVE, ""),
             new EventSetting("tera_burning.min_level", Track.TERA_BURNING, "Levelling", Kind.WHOLE, "Burns from level", "", "", 1, LEVEL_CAP, "tera_burning.max_level", ANY_LIVE, ""),
             new EventSetting("tera_burning.max_level", Track.TERA_BURNING, "Levelling", Kind.WHOLE, "Burns through level", "", "", 1, LEVEL_CAP, null, ANY_LIVE, ""),
-            new EventSetting(MISSION_RULE, Track.TERA_BLINK, "General", Kind.CHOICE, "A mission pays", "LEVEL: the character goes up to the mission's level; EXP: the mission's EXP times Mission EXP", "", 0, 0, null, SCHEDULED_ONLY, "", names(MissionRule.values())),
+            new EventSetting(MISSION_RULE, Track.TERA_BLINK, "General", Kind.CHOICE, "A mission pays", "LEVEL: the character goes up to the mission's level; EXP: the mission's EXP times Mission EXP. "
+                    + "It can change while the run is on: a mission already paid stays paid, a switch to LEVEL takes a character "
+                    + "the EXP rule paid up to its missions' highest level once, and a switch to EXP takes no level away", "", 0, 0, null, WHILE_PROGRESSION, "", names(MissionRule.values())),
             new EventSetting("tera.entry_minutes", Track.TERA_BLINK, "General", Kind.WHOLE, "Time in the hat per visit", "", "minutes", 1, MAX_ENTRY_MINUTES, null, ANY_LIVE, ""),
             new EventSetting("tera.exit_field", Track.TERA_BLINK, "General", Kind.FIELD, "Leaving goes to", "This map; when it can't be used, the map the character came from", "", 0, 0, null, ANY_LIVE, ""),
             new EventSetting("tera.final_field", Track.TERA_BLINK, "General", Kind.FIELD, "The door after the last mission leads to", "", "", 0, 0, null, ANY_LIVE, ""),

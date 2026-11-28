@@ -3,6 +3,7 @@ package net.swordie.ms.world.events;
 import net.swordie.ms.Server;
 import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.events.BurningEventExpiry;
 import net.swordie.ms.eventlist.RewardDisplaySender;
@@ -639,6 +640,7 @@ public final class BurningEventService {
             worlds = saved == null ? Set.of() : saved.config().worlds();
         }
         sendRewardDisplays(worlds, runId);
+        missionRuleChanged(changed, worlds, runId);
         return settings(runId, now);
     }
 
@@ -649,6 +651,20 @@ public final class BurningEventService {
         } catch (RuntimeException e) {
             log.error("[Burning events] Run " + runId + "'s online characters see its new rewards at their next "
                     + "channel entry", e);
+        }
+    }
+
+    /** After a commit that switched the run's Tera Blink mission rule: its online characters follow the new rule. */
+    private static void missionRuleChanged(List<Written> changed, Collection<Integer> worlds, long runId) {
+        if (changed.stream().noneMatch(w -> w.scope() == RunOverrideStore.Scope.RULE
+                && w.key().equals(EventSettings.MISSION_RULE))) {
+            return;
+        }
+        try {
+            HyperBlink.missionRuleChanged(worlds);
+        } catch (RuntimeException e) {
+            log.error("[Burning events] Run " + runId + "'s online characters follow its new mission rule at their "
+                    + "next login", e);
         }
     }
 
@@ -700,6 +716,7 @@ public final class BurningEventService {
             worlds = filledRun == null ? Set.of() : filledRun.config().worlds();
         }
         sendRewardDisplays(worlds, runId);
+        missionRuleChanged(changed, worlds, runId);
         return new Filled(settings(runId, now), List.copyOf(changed));
     }
 
