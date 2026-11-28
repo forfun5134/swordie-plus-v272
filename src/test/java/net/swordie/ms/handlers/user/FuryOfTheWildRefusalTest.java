@@ -14,6 +14,7 @@ import net.swordie.ms.enums.Stat;
 import static org.junit.Assert.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -30,5 +31,6 @@ public class FuryOfTheWildRefusalTest {
         assertFalse(SkillHandler.useSkill(mock(Client.class), chr, null, Archer.HEXA_FURY_OF_THE_WILD_BOW, 30, new SkillUseInfo()));
         verify(chr, never()).payForSkill(anyInt(), anyInt(), any(), any(), any());
         verify(chr).setStatAndSendPacket(eq(Stat.mp), anyInt()); // the client's MP bar is put back
+        verify(chr).chatMessage(contains("summon Phoenix")); // and the player is told why
     }
 }
