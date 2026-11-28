@@ -1243,12 +1243,15 @@ public class CharEncoder {
         return chr.getAccount() == null ? DamageSkinConstants.START_SLOTS : chr.getAccount().getDamageSkinSlots();
     }
 
-    /** The collection as the client lists it (its requests name a skin by index in this list): no default skin, by id. */
+    /**
+     * The collection as the client lists it (its requests name a skin by index in this list), by id. The Basic skin
+     * (id 0) is listed once a player stores it; the hidden one every collection holds and unset skins (-1) are not.
+     */
     public static List<DamageSkinSaveData> savedDamageSkins(Char chr) {
         if (chr.getAccount() == null) {
             return List.of();
         }
-        return chr.getSavedDamageSkins().stream().filter(skin -> skin.getDamageSkinID() != 0)
+        return chr.getSavedDamageSkins().stream().filter(skin -> skin.getDamageSkinID() >= 0 && !skin.isHiddenDefault())
                 .sorted(java.util.Comparator.comparingInt(DamageSkinSaveData::getDamageSkinID)
                         .thenComparingInt(DamageSkinSaveData::getItemID)).toList();
     }

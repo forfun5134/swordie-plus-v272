@@ -12,6 +12,7 @@ import net.swordie.ms.client.character.BeautyMix;
 import net.swordie.ms.client.character.BeautyModule;
 import net.swordie.ms.client.character.BossMileage;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.damage.DamageSkinType;
 import net.swordie.ms.client.character.HeroicGiftClaims;
 import net.swordie.ms.client.character.HeroicGiftRewards;
 import net.swordie.ms.client.character.HeroicMonsterCollection;
@@ -947,12 +948,12 @@ public class ItemHandler {
             chr.dispose();
             return;
         }
-        if (DamageSkinConstants.isUnitSkinItem(itemID)) {
-            // Unit and Symbol skins stay in the inventory and replace the unit skin, they never join the collection
-            SkillHandler.activateUnitDamageSkin(chr, itemID);
-        } else if (chr.addDamageSkin(itemID)) {
-            var itemName = StringData.getItemStringById(itemID);
-            chr.chatMessage(String.format("the %s has been added to your account's damage skin collection.", itemName != null ? itemName : "Unknown Damage Skin"));
+        // the client sends this for the damage skin items with no script ("(Unit)", "(Symbol)" and plain ones, sender
+        // 0x145F25160) once the player confirms the change: the skin replaces the regular one and the item is used
+        // up; the window's Save button stores it
+        DamageSkinType error = chr.applyDamageSkinItem(itemID);
+        if (error != null) {
+            UserLocal.sendDamageSkinResult(chr, DamageSkinType.Req_Active, error);
         }
         chr.write(UserLocal.itemUseUnlock());
     }
@@ -1074,7 +1075,7 @@ public class ItemHandler {
         // Damage Skin Check
         if (DamageSkinConstants.isHandledDamageSkinItemId(itemID)) {
             var success = chr.addDamageSkin(itemID);
-            if (success && DamageSkinConstants.getDamageSkinIdByItemId(itemID) != 0) {
+            if (success) {
                 var itemName = StringData.getItemStringById(itemID);
                 chr.chatMessage(String.format("the %s has been added to your account's damage skin collection.", itemName != null ? itemName : "Unknown Damage Skin"));
             }
