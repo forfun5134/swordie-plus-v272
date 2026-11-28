@@ -263,6 +263,17 @@ public class CCashShop {
         return outPacket;
     }
 
+    /** Res_Buy_Failed reason: too many Cash items (no room in the locker). */
+    public static final int LOCKER_FULL_REASON = 63;
+
+    /** The failure notice for a full locker (too many Cash items), as for a reward point purchase. */
+    public static OutPacket lockerFull() {
+        OutPacket outPacket = new OutPacket(OutHeader.CASH_SHOP_CASH_ITEM_RESULT);
+        outPacket.encodeByte(CashItemType.Res_Buy_Failed.getVal());
+        outPacket.encodeByte(LOCKER_FULL_REASON);
+        return outPacket;
+    }
+
     /** v271 142061520: current client failure table, independent of legacy enum numbering. */
     public static OutPacket rewardPointPurchaseFailed(RewardPointShop.Result result) {
         var packet=new OutPacket(OutHeader.CASH_SHOP_CASH_ITEM_RESULT);packet.encodeByte(CashItemType.Res_Buy_Failed.getVal());
@@ -457,10 +468,11 @@ public class CCashShop {
         return outPacket;
     }
 
-    public static OutPacket surpriseItemFailed() {
+    /** @param reason 63 (LOCKER_FULL_REASON) = too many cash items, else unknown error */
+    public static OutPacket surpriseItemFailed(int reason) {
         OutPacket outPacket = new OutPacket(OutHeader.CASH_SHOP_SURPRISE_ITEM_RESULT);
         outPacket.encodeByte(SURPRISE_FAILED);
-        outPacket.encodeByte(0); // 63 = too many cash items, else unknown error
+        outPacket.encodeByte(reason);
         return outPacket;
     }
 }
