@@ -194,7 +194,6 @@ public class Kaiser extends Job {
             REALIGN_DEFENDER_MODE,
             VERTICAL_GRAPPLE,
             TRANSFIGURATION,
-            DRAGON_LINK,
             GUARDIANS_RETURN,
     };
 
@@ -202,8 +201,27 @@ public class Kaiser extends Job {
         super(chr);
         if (isHandlerOfJob(chr.getJob())) {
             giveAddedSkills(addedSkills, false);
+            removeDragonLink(chr);
             startSelfRecovery();
         }
+    }
+
+    /**
+     * Dragon Link is gone from v272: Skill.wz 6000.img keeps 60001225 as invisible and String.wz has no text for it,
+     * so the skill window showed a blank tooltip (#bug-reports). Characters given it before lose it.
+     */
+    static boolean removeDragonLink(Char chr) {
+        net.swordie.ms.client.character.skills.Skill dragonLink = chr.getSkill(DRAGON_LINK);
+        if (dragonLink == null) {
+            return false;
+        }
+        chr.removeSkill(DRAGON_LINK);
+        if (chr.getField() != null) { // in game already (a job change): the client drops it too
+            dragonLink.setCurrentLevel(-1);
+            dragonLink.setMasterLevel(-1);
+            chr.write(net.swordie.ms.connection.packet.WvsContext.changeSkillRecordResult(java.util.List.of(dragonLink)));
+        }
+        return true;
     }
 
     @Override
