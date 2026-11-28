@@ -1121,6 +1121,26 @@ public class DamageSkinConstants {
         return damageSkin.entrySet().stream().filter(ds -> ds.getValue() == dmgSkinId).map(Map.Entry::getKey).findFirst().orElse(0);
     }
 
+    /** Tradable damage skin item per skin (resources/data/damage-skin-items.tsv, made from the v272 data). */
+    private static final Supplier<Map<Integer, Integer>> TRADEABLE_ITEMS = DataTable.cached("damage-skin-items",
+            table -> {
+                Map<Integer, Integer> bySkin = new HashMap<>();
+                for (DataTable.Row row : table.rows()) {
+                    bySkin.put(row.i("skin"), row.i("item"));
+                }
+                return bySkin;
+            });
+
+    /**
+     * A damage skin item that can be traded (Item.wz info/tradeBlock unset), for the extraction coupon: it turns the
+     * skin in use back into an item. The table prefers the 24381xx-2439093 "Damage Skin" set and permanent items.
+     *
+     * @return the item id, or 0 when this skin only exists on untradable items
+     */
+    public static int getTradeableItemIdByDmgSkinId(int dmgSkinId) {
+        return TRADEABLE_ITEMS.get().getOrDefault(dmgSkinId, 0);
+    }
+
     /**
      * The damage skin of an item: Item.wz info/damageSkinID first, then the script-only skin items of
      * resources/data/damage-skin-items-272.tsv, else the table above.

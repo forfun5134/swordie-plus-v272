@@ -47,10 +47,15 @@ public final class EventListClicks {
             }
             return;
         }
-        if (click.kind() == EventList.ClickKind.NONE && entry.action().kind() != EventList.ActionKind.NONE) {
-            // entries with no click action (shops, passes, event lists) run their action on the row itself
-            runAction(chr, entry.action());
-            return;
+        if (click.kind() == EventList.ClickKind.NONE) {
+            // the row itself runs the entry's open action; its action is only the Participate button's. Rows 4/1
+            // and 4/2 share the action q102982s but open different windows (1794 and 1796).
+            EventList.Action action = entry.openAction().kind() != EventList.ActionKind.NONE
+                    ? entry.openAction() : entry.action();
+            if (action.kind() != EventList.ActionKind.NONE) {
+                runAction(chr, action);
+                return;
+            }
         }
         switch (click.kind()) {
             case BURNING -> BurningGifts.onEventListEntry(chr);
@@ -73,7 +78,8 @@ public final class EventListClicks {
     }
 
     /** The entry's Participate action: its quest, or its NPC-style script. */
-    private static void runAction(Char chr, EventList.Action action) {        switch (action.kind()) {
+    private static void runAction(Char chr, EventList.Action action) {
+        switch (action.kind()) {
             case QUEST -> {
                 try {
                     int quest = Integer.parseInt(action.value());

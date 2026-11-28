@@ -463,6 +463,7 @@ public class MigrationHandler {
         LuxeSauna.sync(chr); // 600190/600191/102109/102967 for the Luxe Sauna windows
         ChallengerPass.sync(chr);
         ItemBurningPlus.sync(chr);
+        net.swordie.ms.client.character.ultima.UltimaEvent.sync(chr); // Operation Ultima windows and records
         BurningGifts.syncBeyond(chr);
         FriendshipRingService.onEnter(chr);
     }

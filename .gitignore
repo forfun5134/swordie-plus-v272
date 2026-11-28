@@ -71,3 +71,9 @@ test-credentials.properties
 
 # launcher news slide images (game screenshots; served by the server, not published)
 resources/news-images/
+/wz-export/
+
+# wzexport build output
+/wzexport/bin/
+/wzexport/obj/
+

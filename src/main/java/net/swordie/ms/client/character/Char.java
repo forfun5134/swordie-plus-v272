@@ -9,7 +9,6 @@ import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstan
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.challenger.ChallengerMissions;
 import net.swordie.ms.client.character.challenger.NewRecruitMissions;
-import net.swordie.ms.client.character.familiar.FamiliarGauge;
 import net.swordie.ms.client.character.skills.vmatrix.V271MatrixTransactions;
 import net.swordie.ms.client.character.skills.vmatrix.V271SpecialNodes;
 import net.swordie.ms.client.character.union.AccountArtifactService;
@@ -2611,6 +2610,14 @@ public class Char {
      */
     /** The skills an equip gives at its item level (Equip info/level), sent in one skill update. */
     public void addItemSkills(Equip equip) {
+        // a special skill ring made before its default level was set (level 0) is brought to that level on equip
+        if (equip.getItemLevel() == 0) {
+            int defaultLevel = ItemConstants.getDefaultSlotLevel(equip.getItemId());
+            if (defaultLevel > 0) {
+                equip.setLevel((short) defaultLevel);
+                equip.updateToChar(this);
+            }
+        }
         List<Skill> skills = new ArrayList<>();
         var ei = ItemData.getEquipInfoById(equip.getItemId());
         for (ItemSkill itemSkill : ei.getItemSkillsByEquipLv(equip.getItemLevel())) {
@@ -3483,7 +3490,8 @@ public class Char {
         ChallengerWorld.onLogin(this);
         ChallengerMissions.onLogin(this);
         NewRecruitMissions.onLogin(this); // 600560/600561 for the client-side New Recruit window
-        ItemBurningPlus.sync(this); // 102992 start=0 lets 1798 open
+        net.swordie.ms.client.character.challenger.ItemBurningPlus.sync(this); // 102992 start=0 lets 1798 open
+        net.swordie.ms.client.character.ultima.UltimaEvent.sync(this); // the Ultima windows' records
         NewPlayerModule.onLogin(this); // rested EXP
         ProgressionLog.onLogin(this);
         net.swordie.ms.client.jobs.Zero.onLogin(this); // both forms' max HP for the level
@@ -3689,6 +3697,11 @@ public class Char {
         if (characterData) {
             ChallengerWorld.syncWorldPassive(this);
             rebuildAvatarLook();
+            // GMS's character data carries the event's base skill (80004164) and none of the 17 row skills. The rows
+            // come from the event table, and owning them makes the client apply every bonus twice, so they are taken
+            // off before SET_FIELD and the base skill is put on.
+            net.swordie.ms.client.character.ultima.UltimaTraining.ensureBaseSkill(this);
+            net.swordie.ms.client.character.ultima.UltimaTraining.stripEventSkills(this);
         }
         write(Stage.setField(this, toField, getChannel(), false, 0, characterData, hasBuffProtector(),
                 (byte) (portal != null ? portal.getId() : 0), false, 100, null, false, -1));

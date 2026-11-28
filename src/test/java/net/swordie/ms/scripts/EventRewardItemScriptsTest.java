@@ -27,13 +27,6 @@ public class EventRewardItemScriptsTest {
             2832463  // Permanent Vargr Mount Coupon: ItemInfo.ridingSkillID
     );
 
-    /** Handled by a row in resources/item-box-rewards.tsv, not a script. */
-    private static final Set<Integer> DATA_ROW = Set.of(
-            2638218, // 1-of-3 Event Ring Selector Coupon
-            2832486, // Magic Fireplace Coupon
-            2832487  // Antique Bed Coupon
-    );
-
     private static final int[] REWARD_ITEMS = {
             2631527, 2634982, 2637170, 2832263, 2832284, 2832285,
             2638180, 2638218, 2638457, 2639250, 2639826, 2639829,
@@ -45,8 +38,8 @@ public class EventRewardItemScriptsTest {
     @Test
     public void everyRewardItemHasAScriptOrANativeHandler() {
         for (int itemId : REWARD_ITEMS) {
-            if (DATA_ROW.contains(itemId)) {
-                assertNotNull(itemId + " has no item-box-rewards row", ItemBoxRewards.get(itemId));
+            // a row in resources/item-box-rewards.tsv is a handler too: it opens the box's window
+            if (ItemBoxRewards.get(itemId) != null) {
                 continue;
             }
             Path script = Path.of("scripts", "item", "consume_" + itemId + ".py");
