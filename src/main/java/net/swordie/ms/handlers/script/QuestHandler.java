@@ -253,8 +253,9 @@ public class QuestHandler {
         }
         if (!qm.canStartQuest(questID)) {
             // the client asks this on its own (auto-start quests): no message, as in GMS
-            if (npcTemplateID != 0 && !qi.isAutoStart() && !qi.isNormalAutoStart()) {
-                playStopLines(chr, questID, 0, npcTemplateID);
+            if (npcTemplateID != 0 && !qi.isAutoStart() && !qi.isNormalAutoStart()
+                    && !playStopLines(chr, questID, 0, npcTemplateID)) {
+                tellWhy(chr, qm.playerReasonCantStart(questID));
             }
             return;
         }
