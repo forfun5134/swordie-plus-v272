@@ -2,6 +2,8 @@ package net.swordie.ms.handlers;
 
 import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
+import net.swordie.ms.connection.packet.model.MessagePacket;
+import net.swordie.ms.world.field.GenesisPass;
 import net.swordie.ms.client.character.items.WonderPets;
 import net.swordie.ms.Server;
 import net.swordie.ms.ServerConstants;
@@ -702,6 +704,12 @@ public class CashShopHandler {
             c.write(CCashShop.error());
             return;
         }
+        String genesisRefusal = GenesisPass.cashShopRefusal(chr, sn);
+        if (genesisRefusal != null) {
+            c.write(WvsContext.message(MessagePacket.systemMessage(genesisRefusal)));
+            c.write(CCashShop.error());
+            return;
+        }
         var result = HeroicNxShop.buy(chr, ci, useRewardPoints);
         if (result == HeroicNxShop.Result.PURCHASED) {
             ChallengerPass.markPurchased(chr, sn);
@@ -791,6 +799,12 @@ public class CashShopHandler {
         String passRefusal = ChallengerPass.cashShopRefusal(chr, commoditySn);
         if (passRefusal != null) {
             c.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage(passRefusal)));
+            c.write(CCashShop.error());
+            return;
+        }
+        String genesisRefusal = GenesisPass.cashShopRefusal(chr, commoditySn);
+        if (genesisRefusal != null) {
+            c.write(WvsContext.message(MessagePacket.systemMessage(genesisRefusal)));
             c.write(CCashShop.error());
             return;
         }

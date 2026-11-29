@@ -271,18 +271,23 @@ account they're logged in with, so there's always at least one admin.
 
 ### Test characters for every class
 
-For testing classes, an admin login can get one character of every class, each at level 300 with every skill, the
+For testing classes, a GM or admin login can get one character of every class, each at level 300 with every skill, the
 5th and 6th job, the V Matrix and HEXA at their top levels, Hyper Stats spent and endgame gear (a Genesis weapon,
 Eternal armor, the Pitched and Dawn Boss accessories, 22 stars and three Legendary lines, every Arcane and Sacred
 Symbol at its maximum). It only works on the logins you list, so a live server's accounts can't be filled by mistake:
 
 1. In `server.properties`, set `test.allClassesAccounts` to the login id(s), comma separated (People > Logins in the
    launcher shows the id), and restart the server.
-2. In the game, on that login, type `!allclasses [world] [name prefix]`. It makes the classes the account doesn't
-   have yet on that world (default: the one you're on), named `<prefix><class>` (default prefix `Test`, e.g. `TestDK`;
-   a digit is added when a name is taken), and raises the login's character slots to fit them.
+2. In the game, on that login, type `!allclasses`. It makes the classes the account doesn't have yet on the world
+   you're on, named `<prefix><class>` (default prefix `Test`, e.g. `TestDK`; a digit is added when a name is taken),
+   and raises the login's character slots to fit them. `!allclasses kit [world] [name prefix]` picks the world and
+   prefix.
 3. Log in to each one: it becomes ready on its first login. `!testready [job id]` does the same for the character
    you're on (a beginner needs the job id, e.g. `!testready 112`).
+
+For characters at a lower level instead, type `!allclasses <level>` or a Legion rank (`B`, `A`, `S`, `SS`, `SSS`), e.g.
+`!allclasses S 0 Lgn`. Each one reaches that level along its job path on its first login, with its SP and AP left to
+spend and no gear. `!allclasses x` lists the job advancement and Legion rank levels.
 
 ## 10. Players connecting
 

@@ -1,4 +1,4 @@
-# Operation Ultima (Event List 4/0, Participate): its story quest and the Ultima windows
+# Operation Ultima (Event List tab 4, row 0, Participate): its story quest and the Ultima windows
 # (GMS sends three lines: 103101 s=1;rMap=450001005, OPEN_UI 1794 and 1795).
 if not sm.hasQuestCompleted(103101) and not sm.hasQuest(103101):
     sm.startQuestNoCheck(103101)
@@ -15,9 +15,9 @@ sm.sendSay("All of the #r#eOperation Ultima#n#k events will be started at once.\
            "#fUI/UIEventList.img/icon/204# [Boss Event] Shadow Bounties\r\n"
            "#fUI/UIEventList.img/icon/210# [Mini-Game] Specter Blast")
 
-# GMS shows "Quest complete! [Operation Ultima] Start." here; the completed quest is what hides the 4/0 entry
-# and makes the category 4 sub-events appear.
-sm.completeQuest(103101)
+# GMS shows "Quest complete! [Operation Ultima] Start." here; the completed quest is what hides the row 0 entry
+# and makes the sub-events (rows 1, 2, ...) appear.
+sm.completeQuestNoCheck(103101)
 
 sm.openUI(1794)
 sm.openUI(1795)

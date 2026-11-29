@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character.commands;
 
 import net.swordie.ms.client.character.TestCharacterKit;
+import net.swordie.ms.client.character.CreatableClasses;
 import net.swordie.ms.client.character.JobStarterKit;
 import net.swordie.ms.connection.ClientText;
 import net.swordie.ms.client.character.CharacterBossClears;
@@ -91,9 +92,6 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
-import net.swordie.ms.client.jobs.adventurer.Kinesis;
-import net.swordie.ms.client.jobs.shine.SiaAstelle;
-import net.swordie.ms.client.jobs.anima.Ren;
 import net.swordie.ms.client.guild.result.GuildResult;
 
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
@@ -1314,50 +1312,14 @@ public class AdminCommands {
                 return;
             }
             try {
-                byte gender = 0;
-                int face = 20000, hair = 30000;
-                int job = zero ? JobConstants.LoginJob.ZERO.getBeginJob().getJobId()
-                        : loginJob != null ? loginJob.getBeginJob().getJobId() : JobEnum.BEGINNER.getJobId();
-                // a Zero's creation look carries Alpha's Lazuli; its Lapis goes on below, as LoginHandler does
-                int[] items = zero ? new int[]{face, hair, ItemConstants.SHARP_SHADOW} : new int[]{face, hair};
-                Char nc = new Char(acc, name, 0, 0, job, (short) 0, gender, (byte) 0, face, hair, items);
-                nc.setUserId(chr.getUser().getId());
-                List<net.swordie.ms.client.character.keys.FuncKeyMap> keyMaps = new ArrayList<>();
-                keyMaps.add(net.swordie.ms.client.character.keys.FuncKeyMap.getDefaultMapping(0));
-                nc.setFuncKeyMap(keyMaps);
-                nc.setQuickslotKeys(Arrays.asList(42, 82, 71, 73, 29, 83, 79, 81, 2, 3, 4, 5, 16, 17, 18, 19, 6, 7, 8,
-                        9, 20, 30, 31, 32, 10, 11, 33, 34, 37, 38, 49, 50));
-                charDao.saveOrUpdate(acc, nc);
-                var cs = nc.getAvatarData().getCharacterStat();
-                cs.setCharacterId(nc.getId());
-                cs.setCharacterIdForLog(nc.getId());
-                cs.setWorldIdForLog(acc.getWorldId());
-                net.swordie.ms.client.jobs.JobManager.getJobById(job, nc).setCharCreationStats(nc);
-                if (job == JobEnum.KINESIS_0.getJobId()) {
-                    Kinesis.startAtFirstJob(nc);
-                }
-                if (job == JobEnum.SIA_ASTELLE.getJobId()) {
-                    SiaAstelle.startAtFirstJob(nc);
-                }
-                if (job == JobEnum.REN.getJobId()) {
-                    Ren.startAtFirstJob(nc);
-                }
-                if (zero) {
-                    for (int weapon : new int[]{ItemConstants.SHARP_SHADOW, ItemConstants.MASSIVE_SHADOW}) {
-                        Equip equip = ItemData.getEquipDeepCopy(weapon, false);
-                        if (equip == null) {
-                            log.error("[TestClass] no equip data for Zero weapon " + weapon);
-                            continue;
-                        }
-                        equip.setBagIndex(ItemConstants.getBodyPartFromItem(weapon, gender));
-                        nc.addItemToInventory(net.swordie.ms.enums.InvType.EQUIPPED, equip, true);
-                    }
-                }
-                nc.setLocation(net.swordie.ms.ServerConstants.MAX_CHARACTERS);
-                acc.addCharacter(nc);
-                acc.applyCompletedAccountQuests(nc);
+                JobConstants.LoginJob job = zero ? JobConstants.LoginJob.ZERO
+                        : loginJob != null ? loginJob : JobConstants.LoginJob.EXPLORER;
+                Char nc = TestCharacterKit.createCharacter(acc, chr.getWorld(), name, job,
+                        CreatableClasses.genderOf(job.name()));
                 charDao.saveOrUpdate(nc);
-                log.info("[TestClass] made " + name + " (character " + nc.getId() + ") on " + chr.getUser().getName());
+                log.info(String.format("[TestClass] made %s (character %d, job %d, sub job %d, gender %d) on %s", name,
+                        nc.getId(), nc.getJob(), nc.getSubJob(), nc.getAvatarData().getAvatarLook().getGender(),
+                        chr.getUser().getName()));
                 chr.chatMessage(name + " made. Pick it on the character select screen.");
             } catch (Exception ex) {
                 log.error("[TestClass] couldn't make " + name, ex);
@@ -1553,34 +1515,30 @@ public class AdminCommands {
         }
     }
 
-    @Command(names = {"allclasses"}, requiredType = Admin)
+    @Command(names = {"allclasses"}, requiredType = GameMaster)
     public static class AllClasses extends AdminCommand {
-        private static final String DEFAULT_PREFIX = "Test";
-        private static final int MAX_PREFIX = 5;
-
-        // !allclasses [world] [name prefix]: one character of every class the account lacks (<prefix><class>, e.g.
-        // TestDK), each test-ready at its first login; test logins only (test.allClassesAccounts)
+        // !allclasses [kit | level | B | A | S | SS | SSS] [world] [name prefix]: one character of every class the
+        // account lacks (<prefix><class>, e.g. TestDK), test-ready at its first login, or at that level along its job
+        // path; test logins only (test.allClassesAccounts)
         public static void execute(Char chr, String[] args) {
             if (!TestCharacterKit.isTestLogin(chr.getUser())) {
                 chr.chatMessage(TestCharacterKit.notTestLogin(chr.getUser()));
                 return;
             }
-            int i = 1;
-            int worldId = chr.getAccount().getWorldId();
-            if (args.length > i && Util.isNumber(args[i])) {
-                worldId = Integer.parseInt(args[i++]);
-            }
-            String prefix = args.length > i ? args[i] : DEFAULT_PREFIX;
-            if (prefix.length() > MAX_PREFIX || !ClientText.isNameText(prefix)) {
-                chr.chatMessage("Usage: !allclasses [world] [name prefix, letters and digits, at most 5]");
+            var request = TestCharacterKit.parseAllClasses(args, chr.getAccount().getWorldId());
+            if (request == null) {
+                TestCharacterKit.allClassesHelp().forEach(chr::chatMessage);
                 return;
             }
-            chr.chatMessage(TestCharacterKit.createAllClasses(chr.getUser(), worldId,
-                    prefix, chr));
+            chr.chatMessage(TestCharacterKit.createAllClasses(chr.getUser(), request.worldId(), request.prefix(), chr,
+                    request.target()));
+            if (args.length < 2) {
+                TestCharacterKit.allClassesHelp().stream().skip(1).forEach(chr::chatMessage);
+            }
         }
     }
 
-    @Command(names = {"testready"}, requiredType = Admin)
+    @Command(names = {"testready"}, requiredType = GameMaster)
     public static class TestReady extends AdminCommand {
         // !testready [job id]: this character as its class (or the job's) at level 300, every skill, V Matrix, HEXA,
         // Hyper Stats and endgame gear; test logins only (test.allClassesAccounts)

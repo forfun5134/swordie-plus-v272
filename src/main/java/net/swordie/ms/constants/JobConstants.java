@@ -1375,6 +1375,9 @@ public class JobConstants {
 
         /** The old name of the race-26 slot: the bot class lists leave it out, so bots don't play Yeti */
         public static final LoginJob LARA_PREEVENT = YETI;
+        /** Dual Blade and Cannoneer are both made as job 0; the sub job tells them apart. */
+        public static final short DUAL_BLADE_SUB_JOB = 1;
+        public static final short CANNONEER_SUB_JOB = 2;
 
         private final int jobType, flag;
         private JobEnum beginJob;
@@ -1395,6 +1398,11 @@ public class JobConstants {
 
         public JobEnum getBeginJob() {
             return beginJob;
+        }
+
+        /** @return the sub job the creation screen makes this class with */
+        public short getCreationSubJob() {
+            return this == DUAL_BLADE ? DUAL_BLADE_SUB_JOB : this == CANNONER ? CANNONEER_SUB_JOB : 0;
         }
 
         public enum JobFlag {

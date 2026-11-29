@@ -9,7 +9,7 @@ import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstan
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.challenger.ChallengerMissions;
 import net.swordie.ms.client.character.challenger.NewRecruitMissions;
-import net.swordie.ms.client.character.familiar.FamiliarGauge;
+import net.swordie.ms.client.character.challenger.IgnitiaSet;
 import net.swordie.ms.client.character.skills.vmatrix.V271MatrixTransactions;
 import net.swordie.ms.client.character.skills.vmatrix.V271SpecialNodes;
 import net.swordie.ms.client.character.union.AccountArtifactService;
@@ -200,6 +200,8 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.swordie.ms.client.guild.GuildContents;
 import net.swordie.ms.handlers.social.module.GuildModule;
+import net.swordie.ms.client.character.ultima.UltimaTraining;
+import net.swordie.ms.client.character.ultima.UltimaEvent;
 
 import static net.swordie.ms.client.character.skills.BypassCooldownCheckType.BypassCheck;
 import static net.swordie.ms.client.character.skills.BypassCooldownCheckType.BypassCheckAndCooldown;
@@ -1774,6 +1776,7 @@ public class Char {
 
         addTitleSkillToBaseStatCache();
         getEquippedInventory().recalcBaseStats(this);
+        IgnitiaSet.apply(this);
         markForcesStale();
     }
 
@@ -2662,6 +2665,14 @@ public class Char {
      */
     /** The skills an equip gives at its item level (Equip info/level), sent in one skill update. */
     public void addItemSkills(Equip equip) {
+        // a special skill ring made before its default level was set (level 0) is brought to that level on equip
+        if (equip.getItemLevel() == 0) {
+            int defaultLevel = ItemConstants.getDefaultSlotLevel(equip.getItemId());
+            if (defaultLevel > 0) {
+                equip.setLevel((short) defaultLevel);
+                equip.updateToChar(this);
+            }
+        }
         List<Skill> skills = new ArrayList<>();
         var ei = ItemData.getEquipInfoById(equip.getItemId());
         for (ItemSkill itemSkill : ei.getItemSkillsByEquipLv(equip.getItemLevel())) {
@@ -3535,6 +3546,7 @@ public class Char {
         ChallengerMissions.onLogin(this);
         NewRecruitMissions.onLogin(this); // 600560/600561 for the client-side New Recruit window
         ItemBurningPlus.sync(this); // 102992 start=0 lets 1798 open
+        UltimaEvent.sync(this); // the Ultima windows' records
         NewPlayerModule.onLogin(this); // rested EXP
         ProgressionLog.onLogin(this);
         Zero.onLogin(this); // both forms' max HP for the level, AP put into Max MP comes back
@@ -3741,6 +3753,11 @@ public class Char {
         if (characterData) {
             ChallengerWorld.syncWorldPassive(this);
             rebuildAvatarLook();
+            // GMS's character data carries the event's base skill (80004164) and none of the 17 row skills. The rows
+            // come from the event table, and owning them makes the client apply every bonus twice, so they are taken
+            // off before SET_FIELD and the base skill is put on.
+            UltimaTraining.ensureBaseSkill(this);
+            UltimaTraining.stripEventSkills(this);
         }
         write(Stage.setField(this, toField, getChannel(), false, 0, characterData, hasBuffProtector(),
                 (byte) (portal != null ? portal.getId() : 0), false, 100, null, false, -1));
@@ -3805,7 +3822,9 @@ public class Char {
         if (helper != null && !helper.usesField(fieldId)) {
             return true;
         }
-        return !instance.getFields().containsKey(fieldId)
+        // the entry map is never outside the instance: story maps (993060011, Moonbridge) are their own forcedReturn,
+        // and the first warp in comes before the instance has loaded that map
+        return !instance.getFields().containsKey(fieldId) && fieldId != instance.getEnterFieldId()
                 && (fieldId == instance.getForcedReturn() || gmWarp);
     }
 
@@ -4501,7 +4520,7 @@ public class Char {
             setStat(Stat.hp, getMaxHP());
             updatedStats.put(Stat.hp, getHP());
         }
-        if (leftFormTimeForce >= 0 && leftFormTimeForce <= getZeroInfo().getSubMMP()) {
+        if (leftFormTimeForce >= 0 && leftFormTimeForce <= getMaxTimeForce()) {
             getZeroInfo().setSubMP(leftFormTimeForce);
         }
         write(WvsContext.zeroInfo(getZeroInfo()));
@@ -7043,13 +7062,19 @@ public class Char {
         if (shield != null && ItemConstants.isDemonAegis(shield.getItemId())) {
             demonForce += ((Equip) shield).getTotalStat(net.swordie.ms.enums.EquipBaseStat.iMaxMP);
         }
+        return demonForce + getHyperStatDfTf();
+    }
+
+    /** The Hyper Stat DF/TF: Max Demon Fury for a Demon, Max Time Force for a Zero. */
+    private int getHyperStatDfTf() {
         var maxDfSkill = getSkill(SkillConstants.HYPER_STAT_DF);
         var skillInfo = maxDfSkill == null ? null : SkillData.getSkillInfoOrLog(maxDfSkill.getSkillId(), "hyper stat");
-        if (skillInfo != null) {
-            demonForce += skillInfo.getValue(SkillStat.MDF, maxDfSkill.getCurrentLevel());
-        }
+        return skillInfo == null ? 0 : skillInfo.getValue(SkillStat.MDF, maxDfSkill.getCurrentLevel());
+    }
 
-        return demonForce;
+    /** Zero's Max Time Force: the base Max MP and the Hyper Stat DF/TF. */
+    public int getMaxTimeForce() {
+        return getMaxMP() + getHyperStatDfTf();
     }
 
     private double getHyperStatValue(BaseStat baseStat) {

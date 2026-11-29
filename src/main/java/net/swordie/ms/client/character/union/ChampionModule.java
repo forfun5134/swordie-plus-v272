@@ -224,7 +224,24 @@ public class ChampionModule {
                 sm.setQRValue(q, "power", String.valueOf(c == null ? 0 : c.getCombatPower()));
             }
         }
-        sm.setQRValue(TRIAL_RECORD, "isChampion", getSlotOf(chr) >= 0 ? "1" : "0");
+        int rank = championRank(slots, chr.getId());
+        sm.setQRValue(TRIAL_RECORD, "isChampion", rank >= 0 ? "1" : "0");
+        if (rank >= 0) {
+            sm.setQRValue(TRIAL_RECORD, "rank", String.valueOf(rank));
+        }
+    }
+
+    /**
+     * The champion rank of this character (0 = C), or -1 when it holds no slot. 102198 rank carries it: the trials
+     * past B check it (Quest.wz 102187 rank=1 ... 102190 rank=4), GMS sends rank=0 next to isChampion for a C.
+     */
+    static int championRank(Slot[] slots, int charId) {
+        for (Slot s : slots) {
+            if (s != null && s.charId == charId) {
+                return s.rank;
+            }
+        }
+        return -1;
     }
 
     // --------------------------------------------------------------------------------------------------- requests

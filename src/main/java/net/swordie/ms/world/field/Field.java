@@ -68,6 +68,7 @@ import net.swordie.ms.world.field.obstacleatom.ObstacleInRowInfo;
 import net.swordie.ms.world.field.obstacleatom.ObstacleRadianInfo;
 import net.swordie.orm.dao.AccountDao;
 import net.swordie.orm.dao.SworDaoFactory;
+import net.swordie.ms.client.character.ultima.ShadowSupplies;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -534,6 +535,7 @@ public class Field {
                 }
             }
             execUserEnterScript(chr);
+            ShadowSupplies.onFieldEnter(chr);
         }
         broadcastPacket(UserPool.userEnterField(chr), chr);
         OutPacket hecateSkin = SolHecateSkins.remoteSkinPacket(chr);

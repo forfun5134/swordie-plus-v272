@@ -31,6 +31,11 @@ public class UnionMember {
         "Supreme Legion I", "Supreme Legion II", "Supreme Legion III", "Supreme Legion IV", "Supreme Legion V"
     };
 
+    /** Etc.wz mapleUnion.img/memberRank/basic and /zero: the level each member rank starts at */
+    private static final int[] MEMBER_RANK_LEVELS = {60, 100, 140, 200, 250};
+    private static final int[] ZERO_MEMBER_RANK_LEVELS = {130, 160, 180, 200, 250};
+    public static final String[] MEMBER_RANK_NAMES = {"B", "A", "S", "SS", "SSS"};
+
     private long id;
 
     private Char chr;
@@ -220,23 +225,22 @@ public class UnionMember {
 
     /** Etc.wz mapleUnion/memberRank basic and zero: -1 below Lv. 60 (Zero 130), 0 (B) to 4 (SSS). */
     public static int memberRankOf(Char chr) {
-        int lv = chr.getLevel();
-        if (JobConstants.isZero(chr.getJob())) {
-            return lv < 130 ? -1 :
-                    lv < 160 ? 0 :
-                    lv < 180 ? 1 :
-                    lv < 200 ? 2 :
-                    lv < 250 ? 3 :
-                            4;
+        return memberRankOfLevel(chr.getLevel(), JobConstants.isZero(chr.getJob()));
+    }
 
-        } else {
-            return lv < 60 ? -1 :
-                    lv < 100 ? 0 :
-                    lv < 140 ? 1 :
-                    lv < 200 ? 2 :
-                    lv < 250 ? 3 :
-                            4;
+    /** @return the member rank of a level, -1 below rank B */
+    public static int memberRankOfLevel(int level, boolean zero) {
+        int[] levels = zero ? ZERO_MEMBER_RANK_LEVELS : MEMBER_RANK_LEVELS;
+        int rank = -1;
+        while (rank + 1 < levels.length && level >= levels[rank + 1]) {
+            rank++;
         }
+        return rank;
+    }
+
+    /** @return the level a member rank (0 B to 4 SSS) starts at */
+    public static int levelOfMemberRank(int rank, boolean zero) {
+        return (zero ? ZERO_MEMBER_RANK_LEVELS : MEMBER_RANK_LEVELS)[rank];
     }
 
     public int getBonusSkillLv() {

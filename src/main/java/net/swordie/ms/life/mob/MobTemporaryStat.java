@@ -608,8 +608,12 @@ public class MobTemporaryStat {
 		return getBurnBySkillAndOwner(skillID, ownerCID) != null;
 	}
 
-	private synchronized List<BurnedInfo> getBurnsBySkillAndOwner(int skillID, int ownerCID) {
-		return getBurnedInfos().getOrDefault(ownerCID, new HashMap<>()).getOrDefault(skillID, new ArrayList<>());
+	private List<BurnedInfo> getBurnsBySkillAndOwner(int skillID, int ownerCID) {
+		// a copy under the writers' lock: a burn ending on its own timer removes from these lists
+		synchronized (burnedInfos) {
+			return new ArrayList<>(burnedInfos.getOrDefault(ownerCID, Collections.emptyMap())
+					.getOrDefault(skillID, Collections.emptyList()));
+		}
 	}
 
 	private int getAmountOfBurnsBySkillAndOwner(int skillID, int ownerCID) {
@@ -629,12 +633,14 @@ public class MobTemporaryStat {
 		return bis.size() == 0 ? null : bis.get(0);
 	}
 
-	public synchronized Set<BurnedInfo> getBurnsFromOwner(int chrId) {
+	public Set<BurnedInfo> getBurnsFromOwner(int chrId) {
 		Set<BurnedInfo> bis = new HashSet<>();
-		Map<Integer, List<BurnedInfo>> chrBis = getBurnedInfos().get(chrId);
-		if (chrBis != null) {
-			for (List<BurnedInfo> biList : chrBis.values()) {
-				bis.addAll(biList);
+		synchronized (burnedInfos) {
+			Map<Integer, List<BurnedInfo>> chrBis = burnedInfos.get(chrId);
+			if (chrBis != null) {
+				for (List<BurnedInfo> biList : chrBis.values()) {
+					bis.addAll(biList);
+				}
 			}
 		}
 		return bis;

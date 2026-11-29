@@ -229,6 +229,17 @@ public class JobPathModule {
         return isDualBladePath(path) ? DUAL_BLADE_ADVANCE_LEVELS : ADVANCE_LEVELS;
     }
 
+    /** @return the job advancement levels of a job path, "10 (1st), 30 (2nd), ..." */
+    public static String advanceLevelsText(boolean dualBlade) {
+        int[] levels = dualBlade ? DUAL_BLADE_ADVANCE_LEVELS : ADVANCE_LEVELS;
+        String[] names = dualBlade ? DUAL_BLADE_TIER_NAMES : TIER_NAMES;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < levels.length; i++) {
+            sb.append(i == 0 ? "" : ", ").append(levels[i]).append(" (").append(names[i]).append(')');
+        }
+        return sb.toString();
+    }
+
     /**
      * @return the index in the path of the job a Char of the given level should have (-1: still a beginner)
      */
@@ -475,8 +486,8 @@ public class JobPathModule {
                 || ServerHooks.isAutomated(chr);
     }
 
-    private static String getBlocker(Char chr, FeatureValues settings) {
-        if (getActivePath(chr).isEmpty() && !canChooseNewPath(chr, settings)) {
+    private static String getBlocker(Char chr, FeatureValues settings, boolean testCharacter) {
+        if (!testCharacter && getActivePath(chr).isEmpty() && !canChooseNewPath(chr, settings)) {
             return "Job paths are turned off on this server: your job advances through your class's job "
                     + "advancement quests.";
         }
@@ -500,7 +511,7 @@ public class JobPathModule {
      */
     public static String handleCommand(Char chr) {
         FeatureValues settings = ServerFeatures.forCharacter(chr);
-        String blocker = getBlocker(chr, settings);
+        String blocker = getBlocker(chr, settings, false);
         if (blocker != null) {
             return blocker;
         }
@@ -539,9 +550,17 @@ public class JobPathModule {
      *
      * @return a message for the player (what happened, or why it didn't)
      */
-    public static synchronized String choosePath(Char chr, int finalJob) {
+    public static String choosePath(Char chr, int finalJob) {
+        return choosePath(chr, finalJob, false);
+    }
+
+    /**
+     * @param testCharacter a character !allclasses made at a level: its class is chosen whatever the job_paths setting,
+     *                      and it gets no starter kit
+     */
+    static synchronized String choosePath(Char chr, int finalJob, boolean testCharacter) {
         FeatureValues settings = ServerFeatures.forCharacter(chr);
-        String blocker = getBlocker(chr, settings);
+        String blocker = getBlocker(chr, settings, testCharacter);
         if (blocker != null) {
             return blocker;
         }
@@ -567,7 +586,7 @@ public class JobPathModule {
                         + "safely.", needed);
             }
         }
-        if (beginner && !JobStarterKit.canHold(chr, finalJob)) {
+        if (beginner && !testCharacter && !JobStarterKit.canHold(chr, finalJob)) {
             return "You need " + JobStarterKit.getSpaceNeeded(chr, finalJob) + " for your starter kit. Make room in your "
                     + "inventory and use @job again.";
         }
@@ -594,7 +613,7 @@ public class JobPathModule {
             }
             AutoSkillPointModule.onJobAdvance(chr);
             // the first job choice (as a beginner) comes with a starter kit: a weapon and the class's secondary
-            List<String> kit = JobStarterKit.give(chr, finalJob);
+            List<String> kit = testCharacter ? List.of() : JobStarterKit.give(chr, finalJob);
             LevelUnlockModule.check(chr);
             log.info(String.format("Char %d (%s) chose the job path %s (%s) at level %d.", chr.getId(), chr.getName(),
                     choice.getName(), pathToString(path), chr.getLevel()));

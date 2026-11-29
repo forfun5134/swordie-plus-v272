@@ -1,0 +1,19 @@
+# Operation Ultima Ultima Archive, window 1797 (UIWindowEvent3.img/2606UltimaArchive).
+# The twelve rows (buttons 2000..2011) are view milestones, not rewards: each opens on the Supply Report's 5n-th
+# claim (the locked row's own helpBox: "Claim from the Supply Report #c5n# #ctimes to view#") and viewing it only
+# advances 600530 viewCnt. They give no item.
+# The six rows below are the six reward tiers (buttons 6001..6006): the tier's claim button is 6000+tier. The window's
+# six itemslots sit under those six buttons, and its twelve status dots stand in six pairs, dots 2k-1 and 2k over
+# reward k, lighting at viewCnt >= 1..12, so tier k opens at 2k views.
+# item/count/inven/expire are the row GMS's server table carries at DailyAttend_2026_06/item2/<tier>/{id,count,...}:
+# the client resolves each itemslot through itemIDRtPath "DailyAttend_2026_06/item2/<k>/id", so the server table, not
+# the client's own itemslot itemID, is what the window draws.
+# inven is the item's tab (2 USE, 3 SETUP); expire is the row's expireDate, blank when the row carries none.
+# Tier 2's row is the one that differs from the rest: 3019832 sits in SETUP and has no expireDate.
+tier	item	count	inven	expire
+1	2832303	1	2	20270210020000
+2	3019832	1	3	
+3	2832304	1	2	20270210020000
+4	2832305	1	2	20270210020000
+5	2832307	1	2	20270210020000
+6	2832308	1	2	20270210020000

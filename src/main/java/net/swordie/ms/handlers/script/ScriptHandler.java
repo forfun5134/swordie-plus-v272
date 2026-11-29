@@ -27,6 +27,11 @@ import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.world.field.Field;
+import net.swordie.ms.client.character.ultima.UltimaTraining;
+import net.swordie.ms.client.character.ultima.UltimaReport;
+import net.swordie.ms.client.character.ultima.UltimaEvent;
+import net.swordie.ms.client.character.ultima.ShadowSupplies;
+import java.util.Map;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -291,6 +296,8 @@ public class ScriptHandler {
     public static final short RUN_SCRIPT_MENU_STORAGE_ROOM = 113; // 271.5 sent 112
     public static final short RUN_SCRIPT_UNION_CHAMPION_BATTLEGROUND = 17;
     public static final short RUN_SCRIPT_UNION_HELP = 18;
+    /** An Operation Ultima window asking for its live-event skills. */
+    public static final short RUN_SCRIPT_EVENT_SKILL_WINDOW = 68;
     private static final short RUN_SCRIPT_UNION_COIN = 19;
 
     @Handler(op = InHeader.USER_RUN_SCRIPT)
@@ -339,6 +346,28 @@ public class ScriptHandler {
         }
         if (type == ItemBurningPlus.RUN_SCRIPT_MISSION_GEAR) {
             ItemBurningPlus.sendGear(chr);
+            return;
+        }
+        if (type == RUN_SCRIPT_EVENT_SKILL_WINDOW) {
+            // an Operation Ultima window sends this when a row is pressed: type 68, a constant,
+            // the window id, then the skill's 0-based index (0 = Attack Power & Magic ATT, 1 = Boss Damage, ...).
+            // GMS sends the window's records itself; the Training Report's rows are qrex-gated, so they are re-sent
+            // before the dialog, as GMS does after the window opens.
+            if (inPacket.getUnreadAmount() >= 8) {
+                inPacket.decodeInt();
+                int ui = inPacket.decodeInt();
+                int row = inPacket.getUnreadAmount() >= 4 ? inPacket.decodeInt() : 0;
+                if (ui == UltimaEvent.TRAINING) {
+                    UltimaTraining.refresh(chr);
+                    if (row >= 0 && row <= 16) {
+                        chr.getScriptManager().startScript(
+                                UltimaReport.COUPON_NPC, "ultima_train",
+                                ScriptType.Npc, Map.of("slot", row));
+                    }
+                } else if (ui == ShadowSupplies.WINDOW) {
+                    ShadowSupplies.refresh(chr);
+                }
+            }
             return;
         }
         if (type == RUN_SCRIPT_UNION_COIN) {

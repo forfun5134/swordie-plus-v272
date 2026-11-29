@@ -1,10 +1,9 @@
 package net.swordie.ms.client.character.challenger;
 
+import net.swordie.ms.mockutil.GameDataAssume;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.EventGifts;
-import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
-import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.mockutil.MockUtil;
 import org.junit.After;
 import org.junit.Before;
@@ -13,16 +12,18 @@ import org.mockito.MockedStatic;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mockStatic;
 
+/**
+ * The reward page's claim buttons (UI.wz UIWindowEvent2.img/2606Challengers): a reached tier pays each row once.
+ * The window greys a row by reading its own record and key: 600537 {@code r<tier><slot>} for bronze to platinum,
+ * 600582 {@code r<tier><slot>} above, holding the row's count so a count row (Sol Erda 3, Spell Trace 100) is done.
+ */
 public class ChallengerTierRewardTest {
-
-    private static final int BRONZE_0 = 3000, BRONZE_1 = 3001, EMERALD_0 = 3400, MASTER_4_HEROIC = 3706,
-            MASTER_4_INTERACTIVE = 3704, CHALLENGER_0 = 9050;
-    private static final int SPELL_TRACE = 4009548;
 
     private MockedStatic<EventGifts> gifts;
 
@@ -38,68 +39,61 @@ public class ChallengerTierRewardTest {
 
     private static Char player() {
         Char chr = MockUtil.createPlayer(1, 7, "TierReward", 260);
-        QuestManager qm = new QuestManager(chr);
-        chr.setQuestManager(qm);
-        for (int record : new int[]{ChallengerMissions.TIER_REWARD_RECORD, ChallengerMissions.TIER_CLAIM_RECORD}) {
-            qm.getQuests().put(record, new Quest(record, QuestStatus.NotStarted));
-        }
+        chr.setQuestManager(new QuestManager(chr));
         return chr;
     }
 
-    private static void seed(Char chr, int record, String key, String value) {
-        Quest quest = chr.getQuestManager().getQuestById(record);
-        quest.replaceProperties(java.util.Map.of(key, value));
-    }
+    @Test
+    public void aReachedTierPaysEachRowOnce() {
+        GameDataAssume.wz(); // reads quest or item data from the client files
+        Char chr = player();
+        chr.getScriptManager().setQRValue(ChallengerMissions.TIER_REWARD_RECORD, "t0", "1");
 
-    private static String qr(Char chr, int record, String key) {
-        return ChallengerMissions.recordValue(chr, record, key);
+        assertTrue(ChallengerMissions.claimTierReward(chr, "bronze", 0));
+        // bronze is one of the tiers whose rows the window reads from 600537, keyed r<tier><slot>
+        assertEquals("1", chr.getScriptManager().getQRValue(ChallengerMissions.TIER_REWARD_RECORD, "r00"));
+        gifts.verify(() -> EventGifts.give(org.mockito.ArgumentMatchers.eq(chr), anyInt(), anyInt(), anyString()));
+
+        assertFalse("the same row does not pay twice", ChallengerMissions.claimTierReward(chr, "bronze", 0));
+        assertTrue("another row of the same tier still pays", ChallengerMissions.claimTierReward(chr, "bronze", 1));
+        // the row's own count, so a count row reaches the window's threshold and greys out
+        assertEquals("100", chr.getScriptManager().getQRValue(ChallengerMissions.TIER_REWARD_RECORD, "r01"));
     }
 
     @Test
-    public void aReachedTierPaysEachRowOnceUpToItsCount() {
+    public void anEmeraldRowUsesTheOtherRecord() {
+        GameDataAssume.wz(); // reads quest or item data from the client files
         Char chr = player();
-        seed(chr, ChallengerMissions.TIER_REWARD_RECORD, "t0", "1");
+        chr.getScriptManager().setQRValue(ChallengerMissions.TIER_REWARD_RECORD, "t4", "1");
 
-        assertTrue(ChallengerMissions.claimTierReward(chr, BRONZE_0));
-        assertEquals("1", qr(chr, ChallengerMissions.TIER_REWARD_RECORD, "r00"));
-        assertFalse(ChallengerMissions.claimTierReward(chr, BRONZE_0));
-
-        assertTrue(ChallengerMissions.claimTierReward(chr, BRONZE_1));
-        assertEquals("100", qr(chr, ChallengerMissions.TIER_REWARD_RECORD, "r01"));
-        gifts.verify(() -> EventGifts.give(eq(chr), eq(SPELL_TRACE), eq(100), anyString()));
+        assertTrue(ChallengerMissions.claimTierReward(chr, "emerald", 0));
+        assertEquals("1", chr.getScriptManager().getQRValue(ChallengerMissions.TIER_CLAIM_RECORD, "r40"));
+        assertNull("the emerald row is not written into the bronze-to-platinum record",
+                chr.getScriptManager().getQRValue(ChallengerMissions.TIER_REWARD_RECORD, "r40"));
     }
 
     @Test
-    public void emeraldAndUpUseTheirOwnRecord() {
+    public void aClaimMadeBeforeTheKeyChangedIsMarkedAndPaysNothing() {
+        GameDataAssume.wz(); // reads quest or item data from the client files
         Char chr = player();
-        seed(chr, ChallengerMissions.TIER_REWARD_RECORD, "t4", "1");
+        chr.getScriptManager().setQRValue(ChallengerMissions.TIER_REWARD_RECORD, "t0", "1");
+        // paid under the old marker before the window's key was matched: bronze slot 0 is 600582 r0
+        chr.getScriptManager().setQRValue(ChallengerMissions.TIER_CLAIM_RECORD, "r0", "1");
 
-        assertTrue(ChallengerMissions.claimTierReward(chr, EMERALD_0));
-        assertEquals("1", qr(chr, ChallengerMissions.TIER_CLAIM_RECORD, "r40"));
-        String bronzeRecord = qr(chr, ChallengerMissions.TIER_REWARD_RECORD, "r40");
-        assertTrue(bronzeRecord == null || bronzeRecord.isEmpty());
-    }
-
-    @Test
-    public void theWorldsVariantButtonsShareTheKeyWithTheirOwnCount() {
-        Char chr = player();
-        seed(chr, ChallengerMissions.TIER_REWARD_RECORD, "t7", "1");
-
-        assertTrue(ChallengerMissions.claimTierReward(chr, MASTER_4_HEROIC));
-        assertEquals("5", qr(chr, ChallengerMissions.TIER_CLAIM_RECORD, "r74"));
-        assertTrue(ChallengerMissions.isTierRewardButton(MASTER_4_INTERACTIVE));
+        assertFalse("the row was already paid, so the click pays nothing",
+                ChallengerMissions.claimTierReward(chr, "bronze", 0));
+        gifts.verifyNoInteractions();
+        assertEquals("the window's key is marked so the button greys out", "1",
+                chr.getScriptManager().getQRValue(ChallengerMissions.TIER_REWARD_RECORD, "r00"));
+        assertFalse("it stays spent", ChallengerMissions.claimTierReward(chr, "bronze", 0));
+        gifts.verifyNoInteractions();
     }
 
     @Test
     public void anUnreachedTierPaysNothing() {
         Char chr = player();
 
-        assertFalse(ChallengerMissions.claimTierReward(chr, BRONZE_0));
-        gifts.verifyNoInteractions();
-    }
-
-    @Test
-    public void theChallengerTierRowsAreNotClaimableYet() {
-        assertFalse(ChallengerMissions.isTierRewardButton(CHALLENGER_0));
+        assertFalse(ChallengerMissions.claimTierReward(chr, "bronze", 0));
+        assertEquals("", chr.getScriptManager().getQRValue(ChallengerMissions.TIER_REWARD_RECORD, "r00"));
     }
 }

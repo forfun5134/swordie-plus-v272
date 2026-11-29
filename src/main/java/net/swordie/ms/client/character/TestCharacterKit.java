@@ -17,6 +17,8 @@ import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.vmatrix.BoostNodeModule;
 import net.swordie.ms.client.character.skills.vmatrix.MatrixRecord;
 import net.swordie.ms.client.character.skills.vmatrix.MatrixSlot;
+import net.swordie.ms.client.character.union.UnionMember;
+import net.swordie.ms.connection.ClientText;
 import net.swordie.ms.connection.packet.HexaPacket;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.constants.FieldConstants;
@@ -78,6 +80,13 @@ public final class TestCharacterKit {
     private static final int[][] FACE_HAIR = {{20100, 30000}, {21700, 31002}};
     private static final int MAX_NAME_SUFFIX = 9;
     private static final int MAX_JOB_DIGITS = 6;
+    private static final int MAX_NUMBER_DIGITS = 4;
+    private static final String PENDING_SEPARATOR = ";";
+    private static final String KIT_ARGUMENT = "kit";
+    /** "lv140" reads as 140 */
+    private static final String LEVEL_ARGUMENT = "lv";
+    public static final String DEFAULT_PREFIX = "Test";
+    public static final int MAX_PREFIX = 5;
     private static final CharDao charDao = (CharDao) SworDaoFactory.getByClass(Char.class);
     private static final UserDao userDao = (UserDao) SworDaoFactory.getByClass(User.class);
 
@@ -125,21 +134,40 @@ public final class TestCharacterKit {
 
     /** The class's last job the kit gives the character at its next login (0: none). */
     public static void markPending(Char chr, int finalJob) {
-        chr.getQuestManager().setHiddenRecord(GameConstants.TEST_KIT_QR, String.valueOf(finalJob));
+        markPending(chr, finalJob, 0);
+    }
+
+    /** The class's last job and the level (0: the kit instead) the character gets at its next login. */
+    public static void markPending(Char chr, int finalJob, int level) {
+        chr.getQuestManager().setHiddenRecord(GameConstants.TEST_KIT_QR,
+                level > 0 ? finalJob + PENDING_SEPARATOR + level : String.valueOf(finalJob));
     }
 
     /** @return the job waiting for this character's next login, 0 if none */
     public static int pendingJob(Char chr) {
-        String v = chr.getQuestManager().getHiddenRecord(GameConstants.TEST_KIT_QR);
-        if (v == null) {
+        return pendingPart(chr, 0);
+    }
+
+    /** @return the level waiting for this character's next login, 0 if it waits for the kit (or nothing) */
+    public static int pendingLevel(Char chr) {
+        return pendingPart(chr, 1);
+    }
+
+    private static int pendingPart(Char chr, int index) {
+        String rec = chr.getQuestManager().getHiddenRecord(GameConstants.TEST_KIT_QR);
+        if (rec == null) {
             return 0;
         }
-        v = v.trim();
+        String[] parts = rec.split(PENDING_SEPARATOR, -1);
+        if (parts.length > 2 || index >= parts.length) {
+            return 0;
+        }
+        String v = parts[index].trim();
         return v.isEmpty() || v.length() > MAX_JOB_DIGITS || !v.chars().allMatch(Character::isDigit) ? 0
                 : Integer.parseInt(v);
     }
 
-    /** A character made by !allclasses gets the kit at its first login (a test login only). */
+    /** A character made by !allclasses gets the kit, or its level, at its first login (a test login only). */
     public static void onLogin(Char chr) {
         int job = pendingJob(chr);
         if (job <= 0) {
@@ -150,13 +178,134 @@ public final class TestCharacterKit {
                     chr.getId(), job, chr.getUser() == null ? 0 : chr.getUser().getId(), ACCOUNTS_SETTING));
             return;
         }
+        int level = pendingLevel(chr);
         markPending(chr, 0);
         try {
-            chr.chatMessage(makeReady(chr, job));
+            chr.chatMessage(level > 0 ? toLevel(chr, job, level) : makeReady(chr, job));
         } catch (RuntimeException e) {
-            log.error(String.format("Test kit for character %d (job %d) stopped", chr.getId(), job), e);
-            chr.chatMessage("The test kit stopped early: " + e.getMessage() + ". Run !testready to finish it.");
+            log.error(String.format("Test %s for character %d (job %d) stopped", level > 0 ? "level " + level : "kit",
+                    chr.getId(), job), e);
+            chr.chatMessage((level > 0 ? "Levelling this character stopped early: " : "The test kit stopped early: ")
+                    + e.getMessage() + (level > 0 ? "." : ". Run !testready to finish it."));
         }
+    }
+
+    /**
+     * A character !allclasses made at a level, at its first login: the levels as level-ups give them, along its class's
+     * job path (its job advancements at their levels), with its SP and AP left to spend; no gear, no starter kit.
+     *
+     * @return what was done
+     */
+    static String toLevel(Char chr, int finalJob, int level) {
+        if (!JobPathModule.isUnsupportedClass(chr.getJob())) {
+            chr.jumpToLevel(GameConstants.JOB_PATH_MIN_LEVEL);
+            String result = JobPathModule.choosePath(chr, finalJob, true);
+            if (JobPathModule.getActivePath(chr).isEmpty()) {
+                log.error(String.format("Test level: character %d (job %d) couldn't take the job path of %d: %s",
+                        chr.getId(), chr.getJob(), finalJob, result));
+                return "Couldn't put this character on its job path: " + result;
+            }
+        }
+        chr.jumpToLevel(level);
+        JobPathModule.checkAdvancement(chr);
+        LevelUnlockModule.check(chr);
+        chr.heal(chr.getMaxHP());
+        chr.healMP(chr.getMaxMP());
+        log.info(String.format("Test level: character %d, job %d, level %d, sub job %d", chr.getId(), chr.getJob(),
+                chr.getLevel(), chr.getSubJob()));
+        return String.format("Levelled: job %d, level %d. Your SP and AP are yours to spend.", chr.getJob(),
+                chr.getLevel());
+    }
+
+    /** New characters have instant AP and SP on (as on GMS); a level-mode character keeps its points to spend. */
+    static void keepPointsToSpend(Char chr) {
+        chr.getQuestManager().setHiddenRecord(AutoAbilityModule.QUEST_ID, AutoAbilityModule.KEY + "=0");
+        chr.getQuestManager().setHiddenRecord(AutoSkillPointModule.QUEST_ID, AutoSkillPointModule.KEY + "=0");
+    }
+
+    /** A !allclasses level: a level, or a Legion member rank (rank 0 B to 4 SSS) at the level it starts at. */
+    public record LevelTarget(int level, int rank) {
+        /** @return the level for the class ending in this job (a Legion rank's own level for Zero) */
+        public int levelFor(int finalJob) {
+            return rank < 0 ? level : UnionMember.levelOfMemberRank(rank, JobConstants.isZero(finalJob));
+        }
+
+        public String label() {
+            return rank < 0 ? "level " + level : "Legion rank " + UnionMember.MEMBER_RANK_NAMES[rank];
+        }
+    }
+
+    /** What !allclasses asks for: the kit (target null) or a level, the world and the name prefix. */
+    public record AllClassesRequest(LevelTarget target, int worldId, String prefix) {
+    }
+
+    /** @return the level a !allclasses argument means (140, lv140, or a Legion rank B to SSS), null if neither */
+    public static LevelTarget parseLevel(String arg) {
+        for (int rank = 0; rank < UnionMember.MEMBER_RANK_NAMES.length; rank++) {
+            if (UnionMember.MEMBER_RANK_NAMES[rank].equalsIgnoreCase(arg)) {
+                return new LevelTarget(0, rank);
+            }
+        }
+        String digits = arg.regionMatches(true, 0, LEVEL_ARGUMENT, 0, LEVEL_ARGUMENT.length())
+                ? arg.substring(LEVEL_ARGUMENT.length()) : arg;
+        if (!isDigits(digits)) {
+            return null;
+        }
+        int level = Integer.parseInt(digits);
+        return level >= GameConstants.JOB_PATH_MIN_LEVEL && level <= GameConstants.MAX_CHAR_LEVEL
+                ? new LevelTarget(level, -1) : null;
+    }
+
+    private static boolean isDigits(String s) {
+        return !s.isEmpty() && s.length() <= MAX_NUMBER_DIGITS && s.chars().allMatch(Character::isDigit);
+    }
+
+    /**
+     * !allclasses [kit | level | B | A | S | SS | SSS] [world] [prefix]
+     *
+     * @return what is asked for, null when the arguments don't read as that
+     */
+    public static AllClassesRequest parseAllClasses(String[] args, int worldId) {
+        int i = 1;
+        LevelTarget target = null;
+        if (args.length > i) {
+            target = parseLevel(args[i]);
+            if (target == null && !KIT_ARGUMENT.equalsIgnoreCase(args[i])) {
+                return null;
+            }
+            i++;
+        }
+        int world = worldId;
+        if (args.length > i && isDigits(args[i])) {
+            world = Integer.parseInt(args[i++]);
+        }
+        String prefix = args.length > i ? args[i++] : DEFAULT_PREFIX;
+        if (args.length > i || prefix.length() > MAX_PREFIX || !ClientText.isNameText(prefix)) {
+            return null;
+        }
+        return new AllClassesRequest(target, world, prefix);
+    }
+
+    /** @return the !allclasses help: its usage, the job advancement levels and the Legion rank levels */
+    public static List<String> allClassesHelp() {
+        return List.of("Usage: !allclasses [kit | <level " + GameConstants.JOB_PATH_MIN_LEVEL + "-"
+                        + GameConstants.MAX_CHAR_LEVEL + "> | B | A | S | SS | SSS] [world] [name prefix, letters and "
+                        + "digits, at most " + MAX_PREFIX + "]. Alone or kit: the missing classes test-ready at "
+                        + LEVEL + " with gear. A level or Legion rank: the missing classes at it along their job path, "
+                        + "SP and AP to spend, no gear.",
+                "Job advancements: " + JobPathModule.advanceLevelsText(false) + ", "
+                        + LevelUnlockModule.FIFTH_JOB_LEVEL + " (5th), " + HexaConstants.SIXTH_JOB_LEVEL
+                        + " (6th). Dual Blade: " + JobPathModule.advanceLevelsText(true) + ".",
+                "Legion ranks: " + memberRanksText(false) + ". Zero: " + memberRanksText(true) + ".");
+    }
+
+    static String memberRanksText(boolean zero) {
+        StringBuilder sb = new StringBuilder();
+        for (int rank = 0; rank < UnionMember.MEMBER_RANK_NAMES.length; rank++) {
+            sb.append(rank == 0 ? "" : ", ").append(UnionMember.MEMBER_RANK_NAMES[rank]).append(' ')
+                    .append(UnionMember.levelOfMemberRank(rank, zero));
+        }
+        return sb.toString();
     }
 
     /** Makes an online character test-ready as the class that ends in this job. @return what was done */
@@ -497,17 +646,40 @@ public final class TestCharacterKit {
     }
 
     /**
+     * A new character as the creation screen makes it ({@link LoginHandler#createCharacter}: the class's beginner
+     * job, sub job, keys and starting equips), with the first face and hair of its gender, in Henesys. Not saved again
+     * after the Henesys change: the caller saves it.
+     *
+     * @param gender 0 male, 1 female
+     */
+    public static Char createCharacter(Account acc, World world, String name, JobConstants.LoginJob loginJob,
+                                       int gender) {
+        int face = FACE_HAIR[gender][0], hair = FACE_HAIR[gender][1];
+        int[] items = loginJob == JobConstants.LoginJob.ZERO
+                ? new int[]{face, hair, ItemConstants.SHARP_SHADOW} : new int[]{face, hair};
+        Char nc = LoginHandler.createCharacter(acc, world, name, 0, 0, loginJob, loginJob.getCreationSubJob(),
+                (byte) gender, (byte) 0, face, hair, items);
+        nc.getAvatarData().getCharacterStat().setPosMap(FieldConstants.HENESYS_FIELD_ID);
+        return nc;
+    }
+
+    /**
      * One character of every class the account doesn't have yet (made as the creation screen makes it, in Henesys),
-     * each getting the kit at its first login; the login's character slots are raised to fit them.
+     * each getting the kit, or its level along its job path, at its first login; the login's character slots are
+     * raised to fit them.
      *
      * @param online the login's character in the game (its save carries the new slot count), or null
+     * @param target the level each gets, or null for the kit
      * @return what was done
      */
-    public static String createAllClasses(User user, int worldId, String prefix, Char online) {
+    public static String createAllClasses(User user, int worldId, String prefix, Char online, LevelTarget target) {
         Account acc = user.getAccountByWorldId(worldId);
         World world = Server.getInstance().getWorldById(worldId);
         if (acc == null || world == null) {
             return "No account in world " + worldId + ": log in to that world once first.";
+        }
+        if (acc.getUser() == null) {
+            acc.setUser(user);
         }
         List<CreatableClasses.Entry> missing = missingClasses(acc.getCharacters());
         if (missing.isEmpty()) {
@@ -527,15 +699,14 @@ public final class TestCharacterKit {
                 continue;
             }
             try {
-                int gender = Math.max(0, e.gender());
-                int face = FACE_HAIR[gender][0], hair = FACE_HAIR[gender][1];
-                JobConstants.LoginJob loginJob = JobConstants.LoginJob.valueOf(e.loginJob());
-                int[] items = loginJob == JobConstants.LoginJob.ZERO
-                        ? new int[]{face, hair, ItemConstants.SHARP_SHADOW} : new int[]{face, hair};
-                Char nc = LoginHandler.createCharacter(acc, world, name, 0, 0, loginJob, (short) 0, (byte) gender,
-                        (byte) 0, face, hair, items);
-                nc.getAvatarData().getCharacterStat().setPosMap(FieldConstants.HENESYS_FIELD_ID);
-                markPending(nc, e.finalJob());
+                Char nc = createCharacter(acc, world, name, JobConstants.LoginJob.valueOf(e.loginJob()),
+                        Math.max(0, e.gender()));
+                if (target == null) {
+                    markPending(nc, e.finalJob());
+                } else {
+                    markPending(nc, e.finalJob(), Math.max(target.levelFor(e.finalJob()), nc.getLevel()));
+                    keepPointsToSpend(nc);
+                }
                 charDao.saveOrUpdate(nc);
                 LoginHandler.recordCharacterMade("test kit", worldId);
                 made.add(name);
@@ -545,10 +716,13 @@ public final class TestCharacterKit {
                 failed.add(e.className() + " (" + ex.getMessage() + ")");
             }
         }
-        log.info(String.format("!allclasses: login %d world %d made %d (%s), %d failed, %d past the slot limit",
-                user.getId(), worldId, made.size(), String.join(", ", made), failed.size(), missing.size() - toMake));
-        StringBuilder sb = new StringBuilder(String.format("Made %d characters (%s). Each becomes test-ready at its "
-                + "first login.", made.size(), String.join(", ", made)));
+        String mode = target == null ? "test-ready" : target.label();
+        log.info(String.format("!allclasses: login %d world %d made %d %s (%s), %d failed, %d past the slot limit",
+                user.getId(), worldId, made.size(), mode, String.join(", ", made), failed.size(),
+                missing.size() - toMake));
+        StringBuilder sb = new StringBuilder(String.format("Made %d characters (%s). Each becomes %s at its first "
+                + "login.", made.size(), String.join(", ", made),
+                target == null ? mode : mode + " along its job path, SP and AP to spend"));
         if (!failed.isEmpty()) {
             sb.append(" Not made: ").append(String.join(", ", failed)).append('.');
         }

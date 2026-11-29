@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character.challenger;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.EventGifts;
 import net.swordie.ms.client.character.SwordieCoinRewards;
 import net.swordie.ms.client.character.items.Item;
@@ -39,12 +40,32 @@ public final class ChallengerPass {
 
     static final int MAIN_RECORD = 506175;
     static final int PROGRESS_RECORD = 506195;
+
+    /**
+     * The pass's weekly missions (Quest.wz 506179-506189): the counter they read from {@link #PROGRESS_RECORD},
+     * the value it needs, and the flag that marks it paid. Each one pays {@link #MISSION_POINTS} once a week.
+     */
+    private record Mission(String counter, int need, String flag) {
+    }
+
+    private static final List<Mission> MISSIONS = List.of(
+            new Mission("da", 1, "c1"), new Mission("da", 3, "c2"), new Mission("da", 5, "c3"),
+            new Mission("ed", 1, "c4"), new Mission("mp", 7, "c5"),
+            new Mission("wb", 6, "c6"), new Mission("wb", 12, "c7"),
+            new Mission("m0", 10_000, "c8"), new Mission("m0", 20_000, "c9"),
+            new Mission("m0", 30_000, "c10"), new Mission("m0", 40_000, "c11"));
+    static final int MISSION_POINTS = 100;
     static final int NORMAL_RECORD = 506176;
     static final int EXP_RECORD = 506177;
     static final int PREMIUM_RECORD = 506178;
 
     private static final int EXP_PER_LEVEL = 100;
     private static final int WEEKLY_EXP_CAP = 500;
+    /** Bought points are capped separately from earned ones: 1,000 a week, 100 points per 1,000 (GMS's dialog). */
+    private static final int POINTS_PURCHASE_CAP = 1_000;
+    private static final int CASH_PER_100_POINTS = 1_000;
+    /** The pass's weekly mission list (UI.wz UIWindowEvent4.img/2606ChallengersPassMissionList). */
+    public static final int MISSION_WINDOW = 1801;
     private static final int MAX_LEVEL = 30;
     private static final int NEAR_LEVEL = 20;
     /** Etc.wz Commodity 130000122/123: the two passes cost 19,800 Cash each. */
@@ -64,7 +85,7 @@ public final class ChallengerPass {
     private static final int BUTTON_NORMAL_TRACK = 2200;
     private static final int BUTTON_EXP_TRACK = 3200;
     private static final int BUTTON_PREMIUM_TRACK = 4200;
-    private static final int NEAR_LEVEL_KILL_CAP = 5000;
+    private static final int NEAR_LEVEL_KILL_CAP = 40000;
     private static final int ADMIN_NPC = 9010000;
 
     private static final DateTimeFormatter WEEK = DateTimeFormatter.ofPattern("yy/MM/dd");
@@ -78,7 +99,7 @@ public final class ChallengerPass {
     private static volatile LocalDateTime cachedStart;
     private static volatile LocalDateTime cachedEnd;
 
-    private static final String[] PROGRESS_KEYS = {"da", "ed", "mp", "wb", "m0",
+    private static final String[] PROGRESS_KEYS = {"da", "ed", "mp", "wb", "m0", "bp",
             "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "c10", "c11"};
 
     record Reward(String track, int level, int item, int count) {
@@ -120,6 +141,7 @@ public final class ChallengerPass {
         }
         startMainRecord(chr);
         resetWeek(chr);
+        onLoginDay(chr);
         resend(chr, MAIN_RECORD);
         resend(chr, PROGRESS_RECORD);
         resend(chr, NORMAL_RECORD);
@@ -177,12 +199,14 @@ public final class ChallengerPass {
             return;
         }
         if (button == BUTTON_MISSIONS) {
-            chr.chatMessage("Challenger Pass missions: log in, Epic Dungeon, Monster Park, weekly bosses and "
-                    + "near-level hunting all fill the pass points.");
+            // 1801's rows read 506175 (lv, thisWeekExp, scrollPos) and 506195 (the mission counters), so they are
+            // current before the window opens, as GMS sends them
+            sync(chr);
+            chr.write(FieldPacket.openUI(MISSION_WINDOW));
             return;
         }
         if (button == BUTTON_BUY_POINTS) {
-            chr.chatMessage("Pass points are earned from the weekly missions.");
+            chr.getScriptManager().startScript(0, "challengerPass2606_buyPoints", ScriptType.Npc);
             return;
         }
         if (!claimTrack(chr, button, BUTTON_NORMAL_TRACK, "normal")
@@ -218,7 +242,7 @@ public final class ChallengerPass {
         // the window's "Enemies Near Your Level" reads 506195 m0; it is separate from the pass's own points
         int kills = Math.min(NEAR_LEVEL_KILL_CAP, intValue(chr, PROGRESS_RECORD, "m0") + 1);
         set(chr, PROGRESS_RECORD, "m0", String.valueOf(kills));
-        addExp(chr, 1);
+        checkMissions(chr);
     }
 
     private static int claimAll(Char chr) {
@@ -410,6 +434,105 @@ public final class ChallengerPass {
 
     private static boolean isActive(Char chr, int record) {
         return "1".equals(chr.getScriptManager().getQRValue(record, "active"));
+    }
+
+    /**
+     * Counts the character's login for the day (the pass's "Log In" missions read {@code da}), then pays every
+     * mission whose counter has reached its need.
+     */
+    public static void onLoginDay(Char chr) {
+        if (!started(chr)) {
+            return;
+        }
+        resetWeek(chr);
+        String today = ResetClock.today().toString();
+        if (!today.equals(chr.getScriptManager().getQRValue(PROGRESS_RECORD, "resetDate_da"))) {
+            set(chr, PROGRESS_RECORD, "resetDate_da", today);
+            set(chr, PROGRESS_RECORD, "da", String.valueOf(intValue(chr, PROGRESS_RECORD, "da") + 1));
+        }
+        checkMissions(chr);
+    }
+
+    /** a weekly boss clear counts for the two "Defeat a Weekly Boss" missions */
+    public static void onWeeklyBoss(Char chr) {
+        if (!started(chr)) {
+            return;
+        }
+        resetWeek(chr);
+        set(chr, PROGRESS_RECORD, "wb", String.valueOf(intValue(chr, PROGRESS_RECORD, "wb") + 1));
+        checkMissions(chr);
+    }
+
+    /** Pays 100 points for every mission whose counter reached its need and whose flag is clear. */
+    static void checkMissions(Char chr) {
+        if (!started(chr)) {
+            return;
+        }
+        for (Mission m : MISSIONS) {
+            if ("1".equals(chr.getScriptManager().getQRValue(PROGRESS_RECORD, m.flag()))) {
+                continue;
+            }
+            if (intValue(chr, PROGRESS_RECORD, m.counter()) < m.need()) {
+                continue;
+            }
+            set(chr, PROGRESS_RECORD, m.flag(), "1");
+            grantPoints(chr, MISSION_POINTS);
+        }
+    }
+
+    /**
+     * Buys Challenger Pass points. GMS charges Maple Points (1,000 for 100 points); this server has no Maple Points,
+     * so it charges Cash, the same substitution the Weekly Progression Pass uses. Bought points are capped at 1,000 a
+     * week, separately from the points the missions pay.
+     *
+     * @return the line to show the player, whether it worked or not
+     */
+    public static String buyPoints(Char chr, int points) {
+        if (!started(chr)) {
+            return "The Challenger Pass has not been started.";
+        }
+        if (points <= 0 || points % 100 != 0) {
+            return "Choose a multiple of 100 Challenger Pass Points.";
+        }
+        resetWeek(chr);
+        int bought = intValue(chr, PROGRESS_RECORD, "bp");
+        int room = POINTS_PURCHASE_CAP - bought;
+        if (points > room) {
+            return String.format("You can buy %,d Challenger Pass Points a week: %,d left this week.",
+                    POINTS_PURCHASE_CAP, Math.max(0, room));
+        }
+        int cost = points / 100 * CASH_PER_100_POINTS;
+        Account account = chr.getAccount();
+        if (account == null) {
+            return "Try again.";
+        }
+        long have = (long) Math.max(0, account.getNxPrepaid()) + Math.max(0, account.getNxCredit());
+        if (have < cost) {
+            return String.format("That costs %,d Cash. You have %,d.", cost, have);
+        }
+        int fromPrepaid = (int) Math.min(cost, Math.max(0, account.getNxPrepaid()));
+        account.setNxPrepaid(account.getNxPrepaid() - fromPrepaid);
+        account.setNxCredit(account.getNxCredit() - (cost - fromPrepaid));
+        set(chr, PROGRESS_RECORD, "bp", String.valueOf(bought + points));
+        grantPoints(chr, points);
+        return String.format("Bought %,d Challenger Pass Points for %,d Cash.", points, cost);
+    }
+
+    /** Adds pass points without the weekly cap the kills use (missions and purchases are capped on their own). */
+    private static void grantPoints(Char chr, int amount) {
+        if (!started(chr) || amount <= 0) {
+            return;
+        }
+        resetWeek(chr);
+        int lv = intValue(chr, MAIN_RECORD, "lv");
+        int exp = intValue(chr, MAIN_RECORD, "exp") + amount;
+        while (exp >= EXP_PER_LEVEL && lv < MAX_LEVEL) {
+            exp -= EXP_PER_LEVEL;
+            lv++;
+        }
+        set(chr, MAIN_RECORD, "lv", String.valueOf(lv));
+        set(chr, MAIN_RECORD, "exp", String.valueOf(exp));
+        set(chr, MAIN_RECORD, "thisWeekExp", String.valueOf(intValue(chr, MAIN_RECORD, "thisWeekExp") + amount));
     }
 
     private static void addExp(Char chr, int amount) {

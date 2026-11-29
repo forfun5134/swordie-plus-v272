@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character.potential;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.challenger.ChallengerMissions;
 import net.swordie.ms.connection.packet.UserLocal;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.constants.FeatureValues;
@@ -170,6 +171,7 @@ public class CharacterPotentialMan {
         } else {
             chr.write(WvsContext.characterPotentialSet(chr, potential.getPreset()));
         }
+        ChallengerMissions.checkSeasonal(chr);
     }
 
     /**
@@ -364,6 +366,7 @@ public class CharacterPotentialMan {
             }
         }
         chr.write(WvsContext.characterPotentialSet(chr, preset, exclRequest));
+        ChallengerMissions.checkSeasonal(chr);
     }
 
     // ------------------------------------------------------------------- Miracle Circulator (keep or discard)

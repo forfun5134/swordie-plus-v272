@@ -2,6 +2,7 @@ package net.swordie.ms.handlers.item;
 
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.challenger.ChallengerPass;
+import net.swordie.ms.client.character.challenger.IgnitiaSet;
 import net.swordie.ms.client.character.ZeroWeaponModule;
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.Client;
@@ -53,6 +54,7 @@ import net.swordie.ms.loaders.containerclasses.MakingSkillRecipe;
 import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
+import net.swordie.ms.world.field.GenesisPassPlus;
 import net.swordie.ms.world.field.Portal;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -149,6 +151,10 @@ public class ItemHandler {
         if (itemId == ChallengerPass.EXP_PASS_ITEM
                 || itemId == ChallengerPass.PREMIUM_PASS_ITEM) {
             ChallengerPass.useCashPass(chr, item);
+            return;
+        }
+        if (itemId == GenesisPassPlus.PREMIUM_ITEM) {
+            GenesisPassPlus.usePremiumTicket(chr, item);
             return;
         }
         if (BypassKeys.isBypassKey(itemInfo)) {
@@ -1022,6 +1028,10 @@ public class ItemHandler {
                 && RewardPointPouches.distribution(itemID) != null) {
             BossMileage.openPouch(chr, item);
             chr.dispose();
+            return;
+        }
+        if (itemID == IgnitiaSet.KEY_ITEM) {
+            IgnitiaSet.use(chr, item);
             return;
         }
         if (RewardPointCoupons.handles(chr, itemID)) {

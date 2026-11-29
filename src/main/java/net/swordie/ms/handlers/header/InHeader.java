@@ -934,6 +934,7 @@ public enum InHeader {
     UNION_CHAMPION_REQUEST(1154), // 272 0x141a44110: OutPacketInit 0x482; int type (0 register 0x141a41150, 1 release, 2 rank up 0x141a43fc0), byte slot, [type 0: long], byte n + n x (byte has, [long]) (0x142b33140), [type 0: int charId, int]
     UNION_CHAMPION_RAID_REQUEST(1190), // v271 (v265 1154): send-site/ctx alignment; v265 RE: champion raid; type 0 from field script "clearchampioninfo" (0x14183f650), type 1 + int + byte = tag/replace member (0x1421e8410)
     ERDA_LINK_REQUEST(1331), // v265 1267 // v265 RE 0x14211dbb0 (type 0 activate) / 0x1421203b0 (type 1 enhance): B4 type, 4, 4 stone, B4 category, [type 0 cat 3/4: 4 ints] [type 1: 4 from, 4 to]
+    IGNITIA_KEY_APPLY_REQUEST(1333), // 272 0x145f93de0: 2 Use slot, 4 Challenger Key id, 4 worn slot negated (11 = weapon)
     // v265 client reports / periodic packets with no server answer (log noise; discard-only)
     MOB_STATE_RESET_NOTICE(1365), // v271 (v265 1296): send-site alignment, 4
     UNKNOWN_OPCODE_760_SINK(789), // v271 (v265 760) // 0x144ebc6a0: 4 4 1 1, skill helper; v271 0x145474ee0 (about 60 callers): id, client tick, 2 bytes; not Quick Move
@@ -1009,6 +1010,7 @@ public enum InHeader {
     UNKNOWN_OPCODE_1063_SINK(1083), // v271 0x141ad39d0 and others: 4 type + ints, UI step/skip/done report
     SHOP_COLLECTOR_CHECK_REQUEST(1096), // v271 0x140c57120/0x140c56ab0: 4 + 8 + 8, the collector period it holds; sent again only after SHOP_COLLECTOR_INIT
     UNKNOWN_OPCODE_1098_SINK(1118), // v271 0x1454d2030: empty, at most once a second
+    UNKNOWN_OPCODE_1241_SINK(1241), // 272 0x1419068d0: 2 type 9, 8 meso, sent after a meso change while above 9,999,999 (other types 0x140fe2230/0x141c62c20); GMS answers none
     MOB_PATTERN_RUN_END_REQUEST(1761), // 4 mob, 4 run, 4 state (0 = the run ended), 1 trailing byte; answered by Out 953 with the same 13 bytes
     MOB_PATTERN_AREA_HIT_NOTICE(1763), // 272 0x142c97650 (271.5 In 1728): 4 mob, 4 template, 4 run key, 4 1, 1, 4 x, 4 y when the user's box meets a pattern area; GMS answers nothing (Limbo, 33)
     UNKNOWN_OPCODE_1772_SINK(1809), // v271 0x14198a0b0: 4 type (7 = field timer expired), 4

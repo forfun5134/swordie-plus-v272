@@ -80,10 +80,15 @@ import net.swordie.ms.util.container.Tuple;
 import net.swordie.ms.world.HeroicEconomy;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.Foothold;
+import net.swordie.ms.world.field.GenesisPassPlus;
 import net.swordie.ms.world.field.fieldeffect.FieldEffect;
 import net.swordie.ms.world.field.instance.Instance;
 import net.swordie.ms.world.field.modules.EliteFieldModule;
 import net.swordie.ms.world.field.modules.RuneStoneFieldModule;
+import net.swordie.ms.client.character.ultima.UltimaTraining;
+import net.swordie.ms.client.character.ultima.ShadowSupplies;
+import net.swordie.ms.client.character.ultima.ShadowBounties;
+import net.swordie.ms.client.character.ultima.EtherionRelics;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -1688,6 +1693,31 @@ public class Mob extends Life {
             ChallengerPass.onMobKilled(this); // pass points
         } catch (Exception e) {
             log.error("Challenger Pass: kill for monster " + getTemplateId(), e);
+        }
+        try {
+            GenesisPassPlus.onMobKilled(this);
+        } catch (Exception e) {
+            log.error("Genesis Pass Plus: boss mission for monster " + getTemplateId(), e);
+        }
+        try {
+            UltimaTraining.onMobKilled(this); // defence mission kills
+        } catch (Exception e) {
+            log.error("Operation Ultima: defence kill for monster " + getTemplateId(), e);
+        }
+        try {
+            ShadowBounties.onMobKilled(this); // bounty coins of a solo boss clear
+        } catch (Exception e) {
+            log.error("Operation Ultima: bounty coins for monster " + getTemplateId(), e);
+        }
+        try {
+            EtherionRelics.onMobKilled(this); // energy collection kills
+        } catch (Exception e) {
+            log.error("Operation Ultima: energy collection for monster " + getTemplateId(), e);
+        }
+        try {
+            ShadowSupplies.onMobKilled(this); // supply drop gauge
+        } catch (Exception e) {
+            log.error("Operation Ultima: Shadow Supplies gauge for monster " + getTemplateId(), e);
         }
         try {
             net.swordie.ms.client.character.union.UnionArtifactModule.onMobKilled(this); // artifact hunting missions

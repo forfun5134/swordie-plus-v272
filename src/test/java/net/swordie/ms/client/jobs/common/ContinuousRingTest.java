@@ -1,9 +1,11 @@
 package net.swordie.ms.client.jobs.common;
 
+import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.ItemSkill;
 import net.swordie.ms.client.character.skills.SkillStat;
+import net.swordie.ms.client.character.skills.info.AttackInfo;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
@@ -281,6 +283,55 @@ public class ContinuousRingTest {
         ContinuousRing.start(chr, PREPARATION, System.currentTimeMillis(), false);
         ContinuousRing.onRequest(chr, ContinuousRing.RING);
         Assert.assertTrue(sent(chr).isEmpty());
+    }
+
+    private static SkillInfo buffAtLevel3() {
+        SkillInfo buff = mock(SkillInfo.class);
+        when(buff.getValue(SkillStat.indieBDR, RING_LEVEL)).thenReturn(LEVEL_3_BOSS_DAMAGE);
+        when(buff.getValue(SkillStat.indiePadR, RING_LEVEL)).thenReturn(LEVEL_3_ATTACK_R);
+        when(buff.getValue(SkillStat.indieMadR, RING_LEVEL)).thenReturn(LEVEL_3_ATTACK_R);
+        when(buff.getValue(SkillStat.time, RING_LEVEL)).thenReturn(BUFF_SECONDS);
+        return buff;
+    }
+
+    /** Once ready, every request gives the buff again, also after the last one ran out; the ring stays ready. */
+    @Test
+    public void readyRingGivesTheBuffAgainAfterItRanOut() {
+        Char chr = newChar();
+        when(chr.getSkillLevel(ContinuousRing.RING)).thenReturn(RING_LEVEL);
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        ContinuousRing.State s = ContinuousRing.start(chr, PREPARATION, 0, false);
+        ContinuousRing.ready(s, ContinuousRing.generation(s), PREPARATION);
+        SkillInfo buff = buffAtLevel3();
+        try (var skills = mockStatic(SkillData.class)) {
+            skills.when(() -> SkillData.getSkillInfoById(ContinuousRing.BUFF)).thenReturn(buff);
+            for (int use = 0; use < 3; use++) {
+                int before = sent(chr).size();
+                ContinuousRing.onRequest(chr, ContinuousRing.RING);
+                Assert.assertEquals("one buff packet per request", before + 1, sent(chr).size());
+                Assert.assertTrue(tsm.hasStatBySkillId(ContinuousRing.BUFF));
+                tsm.removeStatsBySkill(ContinuousRing.BUFF);
+            }
+        }
+        Assert.assertEquals(ContinuousRing.READY, tsm.getOption(CommonItemSkillContinuous).xOption);
+    }
+
+    /** An attack alone gives no buff, whatever the ring's state: GMS sends it only as the answer to the request. */
+    @Test
+    public void attackAloneGivesNoBuff() {
+        Char chr = newChar();
+        when(chr.getSkillLevel(ContinuousRing.RING)).thenReturn(RING_LEVEL);
+        when(chr.getSkillLevel(ContinuousRing.BUFF)).thenReturn(RING_LEVEL);
+        Client c = mock(Client.class);
+        when(c.getChr()).thenReturn(chr);
+        ContinuousRing.start(chr, PREPARATION, System.currentTimeMillis(), false);
+        SkillInfo buff = buffAtLevel3();
+        try (var skills = mockStatic(SkillData.class)) {
+            skills.when(() -> SkillData.getSkillInfoById(ContinuousRing.BUFF)).thenReturn(buff);
+            new OzSkillHandler(chr).handleAttack(c, new AttackInfo());
+        }
+        Assert.assertTrue(sent(chr).isEmpty());
+        Assert.assertFalse(chr.getTemporaryStatManager().hasStatBySkillId(ContinuousRing.BUFF));
     }
 
     private static EquipItemInfo gives(int skill) {

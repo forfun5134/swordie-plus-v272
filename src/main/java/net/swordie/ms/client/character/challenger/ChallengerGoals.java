@@ -4,6 +4,7 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.hexa.HexaModule;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.potential.CharacterPotential;
 import net.swordie.ms.client.character.skills.vmatrix.BoostNodeModule;
 import net.swordie.ms.client.character.skills.vmatrix.MatrixRecord;
 import net.swordie.ms.constants.HexaConstants;
@@ -12,6 +13,7 @@ import net.swordie.ms.enums.CharPotGrade;
 import net.swordie.ms.enums.ItemGrade;
 import net.swordie.ms.world.HeroicRules;
 
+import java.util.List;
 import java.util.Set;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
@@ -24,12 +26,33 @@ final class ChallengerGoals {
 
     /** The conditions read here; the others (a specific Legendary ability line, Genesis Awakening) wait for their systems. */
     static final Set<String> TRACKED = Set.of("combat_power", "arcane_total", "sacred_total", "job_nodes_30",
-            "boost_nodes_60", "hexa_stat", "hexa_fragments", "ability_unique", "ability_legendary", "emblem_legendary",
-            "secondary_legendary", "emblem_bonus_unique", "secondary_bonus_unique");
+            "boost_nodes_60", "hexa_stat", "hexa_fragments", "ability_unique", "ability_legendary", "ability_line",
+            "emblem_legendary", "secondary_legendary", "emblem_bonus_unique", "secondary_bonus_unique");
     static final int SKILL_NODE_LEVEL = 30;
     static final int BOOST_NODE_LEVEL = 60;
     private static final int SKILL_NODE_ICONS = 10000000;
     private static final int BOOST_NODE_ICONS = 20000000;
+
+    /**
+     * The inner-ability lines the window lists for "Obtain one of the following Legendary Abilities": Boss Damage,
+     * a chance to skip cooldowns, Passive Skill Level +1, Buff Duration, Attack Power, Magic ATT. The ids are the
+     * ability skills in Skill.wz (String.wz Skill.img 70000000-70000062); the stat ones come in a flat and a
+     * per-level form, and either counts.
+     */
+    private static final int BOSS_DAMAGE_LINE = 70000035;
+    private static final int NO_COOLDOWN_LINE = 70000045;
+    private static final int PASSIVE_LEVEL_LINE = 70000046;
+    private static final int BUFF_DURATION_LINE = 70000048;
+    private static final int ATTACK_LINE = 70000012;
+    private static final int ATTACK_LINE_PER_LEVEL = 70000025;
+    private static final int ATTACK_LINE_PER_LEVEL_ALT = 70000040;
+    private static final int MAGIC_LINE = 70000013;
+    private static final int MAGIC_LINE_PER_LEVEL = 70000026;
+    private static final int MAGIC_LINE_PER_LEVEL_ALT = 70000042;
+    private static final Set<Integer> LEGENDARY_LINES = Set.of(
+            BOSS_DAMAGE_LINE, NO_COOLDOWN_LINE, PASSIVE_LEVEL_LINE, BUFF_DURATION_LINE,
+            ATTACK_LINE, ATTACK_LINE_PER_LEVEL, ATTACK_LINE_PER_LEVEL_ALT,
+            MAGIC_LINE, MAGIC_LINE_PER_LEVEL, MAGIC_LINE_PER_LEVEL_ALT);
 
     private ChallengerGoals() {
     }
@@ -47,6 +70,7 @@ final class ChallengerGoals {
             case "hexa_fragments" -> HexaModule.fragmentsSpent(chr) >= Integer.parseInt(amount);
             case "ability_unique" -> chr.getPotentialMan().getGrade() >= CharPotGrade.Unique.ordinal();
             case "ability_legendary" -> chr.getPotentialMan().getGrade() >= CharPotGrade.Legendary.ordinal();
+            case "ability_line" -> hasLegendaryLine(chr);
             case "emblem_legendary" -> worn(chr, ItemConstants::isEmblem, e -> e.getBaseGrade() >= ItemGrade.Legendary.getVal());
             case "secondary_legendary" -> worn(chr, ItemConstants::isSecondary,
                     e -> e.getBaseGrade() >= ItemGrade.Legendary.getVal());
@@ -62,7 +86,7 @@ final class ChallengerGoals {
     static int value(Char chr, String key) {
         return switch (key) {
             case "abilG" -> chr.getPotentialMan().getGrade();
-            case "abil" -> 0; // a specific Legendary line is not tracked here
+            case "abil" -> hasLegendaryLine(chr) ? 1 : 0;
             case "arc" -> symbolLevels(chr, ItemConstants::isArcaneSymbol);
             case "ath" -> symbolLevels(chr, ItemConstants::isAuthenticForceSymbol);
             case "legEmb" -> worn(chr, ItemConstants::isEmblem, e -> e.getBaseGrade() >= ItemGrade.Legendary.getVal()) ? 1 : 0;
@@ -81,6 +105,24 @@ final class ChallengerGoals {
             case "genesis1", "genesis2" -> 0;
             default -> 0;
         };
+    }
+
+    /**
+     * @return whether the active Inner Ability preset has one of the listed lines at Legendary grade, which is what
+     * the window's "Obtain one of the following Legendary Abilities" row and 600539's {@code abil} mean
+     */
+    private static boolean hasLegendaryLine(Char chr) {
+        return chr.getPotentialMan() != null && hasLegendaryLine(chr.getPotentialMan().getActivePotentials());
+    }
+
+    /** The predicate over a preset's lines, kept separate so it can be read and tested on its own. */
+    static boolean hasLegendaryLine(List<CharacterPotential> lines) {
+        for (var line : lines) {
+            if (line.getGrade() >= CharPotGrade.Legendary.ordinal() && LEGENDARY_LINES.contains(line.getSkillID())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static int symbolLevels(Char chr, IntPredicate kind) {

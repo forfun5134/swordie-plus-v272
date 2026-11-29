@@ -91,6 +91,7 @@ import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import net.swordie.ms.client.character.SkillSequences;
 import net.swordie.ms.client.friend.FriendshipRingService;
+import net.swordie.ms.client.character.ultima.UltimaEvent;
 
 import static net.swordie.ms.enums.ChatType.Notice2;
 
@@ -467,6 +468,7 @@ public class MigrationHandler {
         LuxeSauna.sync(chr); // 600190/600191/102109/102967 for the Luxe Sauna windows
         ChallengerPass.sync(chr);
         ItemBurningPlus.sync(chr);
+        UltimaEvent.sync(chr); // Operation Ultima windows and records
         BurningGifts.syncBeyond(chr);
         FriendshipRingService.onEnter(chr);
     }

@@ -311,6 +311,9 @@ public class UserStatHandler {
             }
             int addedStat = (stat == Stat.mhp || stat == Stat.mmp) ? points * GameConstants.HP_MP_PER_AP : points;
             chr.addStat(stat, addedStat);
+            if (stat == Stat.mhp && JobConstants.isZero(chr.getJob())) {
+                Zero.addHpAbility(chr.getZeroInfo(), addedStat);
+            }
             // Keep the branches separate: a numeric ternary promotes the short branch to int, which makes STR/DEX/
             // INT/LUK an Integer and causes WvsContext.statChanged to reject the packet before AP is deducted.
             if (stat == Stat.mhp || stat == Stat.mmp) {

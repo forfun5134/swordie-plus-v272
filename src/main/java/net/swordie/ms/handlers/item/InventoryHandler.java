@@ -5,6 +5,7 @@ import net.swordie.ms.connection.packet.UserRemote;
 import net.swordie.ms.enums.AvatarModifiedMask;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.challenger.IgnitiaSet;
 import net.swordie.ms.client.character.EquipPresetModule;
 import net.swordie.ms.client.character.SymbolAreas;
 import net.swordie.ms.client.character.ZeroWeaponModule;
@@ -82,6 +83,29 @@ public class InventoryHandler {
         int itemId = inPacket.decodeInt();
         int targetItemId = inPacket.decodeInt();
         moveSlot(chr, invType, oldPos, newPos, quantity, itemId, targetItemId);
+    }
+
+    @Handler(op = InHeader.IGNITIA_KEY_APPLY_REQUEST)
+    public static void handleIgnitiaKeyApplyRequest(Client c, InPacket inPacket) {
+        Char chr = c.getChr();
+        if (chr == null || !chr.isOnline()) {
+            return;
+        }
+        short slot = inPacket.decodeShort();
+        int itemId = inPacket.decodeInt();
+        int equipSlot = inPacket.decodeInt();
+        Item key = chr.getInventoryByType(InvType.CONSUME).getItemBySlot(slot);
+        if (itemId != IgnitiaSet.KEY_ITEM || key == null
+                || key.getItemId() != itemId) {
+            chr.dispose();
+            return;
+        }
+        if (equipSlot <= 0 || chr.getEquippedInventory().getItemBySlot((short) -equipSlot) == null) {
+            chr.chatMessage("Drop the key onto an item you are wearing.");
+            chr.dispose();
+            return;
+        }
+        IgnitiaSet.use(chr, key);
     }
 
     /**

@@ -60,6 +60,16 @@ public final class CreatableClasses {
         return DATA.get().entries();
     }
 
+    /** @return the gender the creation screen makes this LoginJob's classes with (0 male, 1 female), male if either */
+    public static int genderOf(String loginJob) {
+        for (Entry e : entries()) {
+            if (e.loginJob().equals(loginJob) && e.gender() >= 0) {
+                return e.gender();
+            }
+        }
+        return 0;
+    }
+
     /** @return the job advancements of the class that ends as this job, or 0 if it isn't listed */
     public static int tiers(int finalJob) {
         return DATA.get().tiers().getOrDefault(finalJob, 0);

@@ -43,7 +43,6 @@ import net.swordie.ms.client.jobs.common.SixthJobSkills;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 import static net.swordie.ms.client.character.skills.SkillStat.*;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
@@ -527,6 +526,31 @@ public class Zero extends Job {
         return given;
     }
 
+    /** Alpha and Beta share Max HP from AP (GMS: the idle form's max HP matches the active one on every tag). */
+    public static void addHpAbility(ZeroInfo zi, int added) {
+        if (zi != null) {
+            zi.setSubMHP(Math.min(GameConstants.MAX_HP_MP, zi.getSubMHP() + added));
+        }
+    }
+
+    /**
+     * Zeros that put AP into Max HP while it went into one form only: the lower form takes the higher one's max.
+     * AP split across both forms is not added up, since a copied max (rebirth) would count twice.
+     *
+     * @return whether a form changed
+     */
+    public static boolean evenFormMaxHp(CharacterStat cs, ZeroInfo zi) {
+        if (zi == null || cs.getMaxHp() == zi.getSubMHP()) {
+            return false;
+        }
+        if (cs.getMaxHp() < zi.getSubMHP()) {
+            cs.setMaxHp(zi.getSubMHP());
+        } else {
+            zi.setSubMHP(cs.getMaxHp());
+        }
+        return true;
+    }
+
     /**
      * After a rebirth: the form not in use gets the same max HP/MP when the stats were reset, and is healed either
      * way. The Beta state and Beta look stay as they are.
@@ -583,6 +607,7 @@ public class Zero extends Job {
         }
         CharacterStat cs = chr.getAvatarData().getCharacterStat();
         boolean raised = raiseToLevel(cs, chr.getZeroInfo(), chr.getLevel());
+        raised |= evenFormMaxHp(cs, chr.getZeroInfo());
         int refunded = refundMpAbility(cs, chr.getZeroInfo(), hpMp().mmpAt(chr.getLevel()));
         if (raised || refunded > 0) {
             Map<Stat, Object> stats = new HashMap<>();
@@ -660,8 +685,8 @@ public class Zero extends Job {
         }
 
         boolean assistHit = attackInfo.zeroTag != 0;
-        if (chr.hasSkill(DOUBLE_TIME) && !assistHit && attackInfo.grenadeId == 0 && attackInfo.summonID == 0) {
-            doubleTime(attackInfo.skillId);
+        if (!assistHit && attackInfo.grenadeId == 0 && attackInfo.summonID == 0) {
+            doubleTime(chr, attackInfo.skillId);
         }
 
         if (getAlphaOrBetaSkill(skillID) == SIDE_ALPHA) {
@@ -960,26 +985,34 @@ public class Zero extends Job {
         chr.getField().broadcastPacket(UserRemote.zeroTag(chr, chr.isZeroBeta()), chr);
     }
 
-    private void doubleTime(int skillID) {
+    /**
+     * Double Time: once a skill use, every Alpha and Beta combo skill on cooldown but the used one's stage loses x ms.
+     * The invisible ids are the follow-up hits of a use (Skill.wz addAttack, lingering tornadoes) and take nothing off.
+     */
+    static void doubleTime(Char chr, int skillID) {
+        int stage = getOriginalByStageSkill(skillID);
+        if (stage == 0 || !chr.hasSkill(DOUBLE_TIME)) {
+            return;
+        }
+        SkillInfo used = SkillData.getSkillInfoById(skillID);
+        SkillInfo si = SkillData.getSkillInfoOrLog(DOUBLE_TIME, "Double Time");
+        if (used == null || used.isInvisible() || si == null) {
+            return;
+        }
         List<Integer> cooltimeSkills = new ArrayList<>();
-        if (isBetaSkill(skillID)) {
-            cooltimeSkills = betaSkills().stream().filter(s -> chr.hasSkillOnCooldown(s) && getOriginalByStageSkill(s) != 0 && getOriginalByStageSkill(s) != getOriginalByStageSkill(skillID)).collect(Collectors.toList());
-        } else if (isAlphaSkill(skillID)) {
-            cooltimeSkills = alphaSkills().stream().filter(s -> chr.hasSkillOnCooldown(s) && getOriginalByStageSkill(s) != 0 && getOriginalByStageSkill(s) != getOriginalByStageSkill(skillID)).collect(Collectors.toList());
+        for (List<Integer> side : List.of(alphaSkills(), betaSkills())) {
+            side.stream().filter(s -> getOriginalByStageSkill(s) != stage && chr.hasSkillOnCooldown(s))
+                    .forEach(cooltimeSkills::add);
         }
+        chr.reduceSkillCoolTime(cooltimeSkills, si.getValue(x, 1));
+    }
 
-        SkillInfo si = SkillData.getSkillInfoById(DOUBLE_TIME);
-        int cooltimeR = si.getValue(SkillStat.x, 1); // 4000
-
-        SkillInfo ssi = SkillData.getSkillInfoById(skillID);
-        if (ssi != null) {
-            int linkSkill = getOriginalByStageSkill(ssi.getAssistSkillLink());
-            if (linkSkill != 0 && chr.hasSkillOnCooldown(linkSkill)) {
-                cooltimeSkills.add(linkSkill);
-            }
+    /** A cast counts for Double Time in its own form only: the other form's cast is the assist of an attack. */
+    static void doubleTimeOnCast(Char chr, int skillID) {
+        ZeroInfo zi = chr.getZeroInfo();
+        if (zi != null && (getAlphaOrBetaSkill(skillID) == SIDE_BETA) == zi.isZeroBetaState()) {
+            doubleTime(chr, skillID);
         }
-
-        chr.reduceSkillCoolTime(cooltimeSkills, cooltimeR);
     }
 
     private void applyDivineLeerOnMob(AttackInfo ai, int skillID) {
@@ -1150,6 +1183,7 @@ public class Zero extends Job {
                 summon.setTemplateId(0);
                 summon.setMoveAbility(MoveAbility.FixVMove);
                 chr.getField().spawnSummonAndRemoveOld(summon);
+                doubleTimeOnCast(chr, skillID);
                 break;
             case TIME_DISTORTION:
                 AffectedArea aa = AffectedArea.getPassiveAA(chr, skillID, slv);
