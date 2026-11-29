@@ -18,6 +18,7 @@ import net.swordie.ms.client.character.HeroicUtilityShop;
 import net.swordie.ms.client.character.HeroicNxShop;
 import net.swordie.ms.client.character.RewardPointShop;
 import net.swordie.ms.client.character.cashshop.IterativeBuyInfo;
+import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Inventory;
 import net.swordie.ms.client.friend.FriendshipRingService;
 import net.swordie.ms.client.character.items.Item;
@@ -1092,14 +1093,22 @@ public class CashShopHandler {
                 log.warn("Style box {} rolled an item the data doesn't have: {}", box.getItemId(), rewardId);
                 return null;
             }
-            return CashItemInfo.fromNewItem(chr, rewardId, 1);
+            return tradableUntilUsed(CashItemInfo.fromNewItem(chr, rewardId, 1));
         }
         if (box.getItemId() != ItemConstants.SURPRISE_STYLE_BOX) {
             return null;
         }
         Set<DropInfo> dropInfos = SSBConstants.getCurrentSSBInfo();
         var drop = dropInfos == null ? null : Util.getRandomDropInfoByChance(dropInfos);
-        return drop == null ? null : CashItemInfo.fromNewItem(chr, drop.getItemID(), 1);
+        return drop == null ? null : tradableUntilUsed(CashItemInfo.fromNewItem(chr, drop.getItemID(), 1));
+    }
+
+    /** Style box rewards come tradeable until used (worn), as on GMS. */
+    private static CashItemInfo tradableUntilUsed(CashItemInfo cii) {
+        if (cii.getItem() instanceof Equip equip) {
+            equip.makeTradableUntilUsed();
+        }
+        return cii;
     }
 
     /** Use 1 / Use All on a Cash Inventory box: opens up to the asked count from each locker stack. */

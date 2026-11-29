@@ -722,12 +722,18 @@ public class AdminCommands {
         }
     }
 
-    /** Gives target the item when there is room for it; otherwise tells gm the tab is full and gives nothing. */
+    /**
+     * Gives target the item when there is room for it; otherwise tells gm the tab is full and gives nothing. Cash
+     * equips come tradeable until used, as from a Surprise Style Box.
+     */
     static boolean giveIfRoom(Char gm, Char target, Item item) {
         if (!target.hasRoomFor(item)) {
             gm.chatMessage(WorldName, String.format("%s %s tab is full: %d was not given.",
                     gm == target ? "Your" : target.getName() + "'s", item.getInvType(), item.getItemId()));
             return false;
+        }
+        if (item instanceof Equip equip) {
+            equip.makeTradableUntilUsed();
         }
         target.addItemToInventory(item);
         return true;
