@@ -99,6 +99,7 @@ public final class EventListClicks {
         if (ui == ChallengerWorld.WINDOW) {
             ChallengerMissions.syncShopPoints(chr);
             ChallengerWorld.syncWeekly(chr);
+            ChallengerMissions.syncSeasonalDone(chr);
         }
         chr.write(FieldPacket.openUI(ui));
     }

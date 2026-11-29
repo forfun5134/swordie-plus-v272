@@ -1690,6 +1690,11 @@ public class Mob extends Life {
             log.error("Challenger Pass: kill for monster " + getTemplateId(), e);
         }
         try {
+            net.swordie.ms.world.field.GenesisPassPlus.onMobKilled(this); // Genesis Pass Plus boss missions
+        } catch (Exception e) {
+            log.error("Genesis Pass Plus: boss mission for monster " + getTemplateId(), e);
+        }
+        try {
             net.swordie.ms.client.character.union.UnionArtifactModule.onMobKilled(this); // artifact hunting missions
         } catch (Exception e) {
             log.error("Union Artifact mob count failed", e);
