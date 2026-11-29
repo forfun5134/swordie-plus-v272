@@ -3534,6 +3534,7 @@ public class Char {
         ChallengerWorld.onLogin(this);
         ChallengerMissions.onLogin(this);
         NewRecruitMissions.onLogin(this); // 600560/600561 for the client-side New Recruit window
+        net.swordie.ms.client.character.challenger.ItemBurningPlus.sync(this); // 102992 start=0 lets 1798 open
         net.swordie.ms.client.character.ultima.UltimaEvent.sync(this); // the Ultima windows' records
         NewPlayerModule.onLogin(this); // rested EXP
         ProgressionLog.onLogin(this);
