@@ -45,24 +45,14 @@ public final class ChallengerMissions {
     static final int ADVANCED_POINT_RECORD = 600536;
     /** The window's tier rewards: t0..t9 once that tier is reached. */
     static final int TIER_REWARD_RECORD = 600537;
-    /** The emerald-and-up tier reward rows' claimed counts (UI.wz 2606Challengers button:reward:*). */
+    /** 600582 r<tierIndex*10 + slot> = the tier reward row was claimed (UIWindowEvent2 2606Challengers). */
     static final int TIER_CLAIM_RECORD = 600582;
-    /** The record every seasonal quest's Check/0 infoNumber compares, keyed by its exVariable (Quest.wz 506014-506047). */
-    static final int SEASONAL_CONDITION_RECORD = 600539;
-    /** The seasonal tab's seasonMissionClearQR (UI.wz 2606Challengers): s<row> = 1 once that row's mission is done. */
-    static final int SEASONAL_CLEAR_RECORD = 600551;
-
-    record TierReward(int button, int tier, int record, String key, int count, int item) {
+    /** The items each reward row shows (UI.wz itemslot entries). */
+    record TierReward(String tier, int slot, int item, int count) {
     }
-
-    private static final Supplier<Map<Integer, TierReward>> TIER_REWARDS = DataTable.cached("challenger-tier-rewards", t -> {
-        Map<Integer, TierReward> map = new HashMap<>();
-        for (var r : t.rows()) {
-            map.put(r.i("button"), new TierReward(r.i("button"), r.i("tier"), r.i("record"), r.str("key").trim(),
-                    r.i("count"), r.i("item")));
-        }
-        return Map.copyOf(map);
-    });
+    private static final Supplier<java.util.List<TierReward>> TIER_REWARDS = DataTable.cached("challenger-tier-rewards",
+            t -> t.rows().stream().map(r -> new TierReward(r.str("tier").trim(), r.i("slot"), r.i("item"), r.i("count")))
+                    .toList());
     /**
      * The window's main (level) mission rows: UI.wz mainMission gives every level the record 600212 under its level
      * key, and the points label reads 600212 point. GMS sends it as a quest-ex record (resources/data ex list).
@@ -121,11 +111,7 @@ public final class ChallengerMissions {
         return MISSIONS.get();
     }
 
-    static List<Tier> tiers() {
-        return TIERS.get();
-    }
-
-    /** @return the mission's row among the seasonal missions (the s-key of 600551), or -1 */
+    /** @return the mission's row index among the seasonal missions (the number 600551's s-key uses), or -1 */
     static int seasonalIndex(Mission mission) {
         int index = 0;
         for (Mission m : missions()) {
@@ -140,6 +126,7 @@ public final class ChallengerMissions {
         return -1;
     }
 
+    /** Marks a completed seasonal mission CLEAR in 600551; the window's badge reads that record, not the quest. */
     private static void markSeasonalClear(Char chr, Mission m) {
         if (m.kind() != Kind.SEASONAL) {
             return;
@@ -150,68 +137,8 @@ public final class ChallengerMissions {
         }
     }
 
-    /** Sets the CLEAR key of every seasonal mission already done, so one done before the key was written shows CLEAR. */
-    public static void syncSeasonalDone(Char chr) {
-        QuestManager qm = chr.getQuestManager();
-        if (qm == null) {
-            return;
-        }
-        Map<String, String> clear = new LinkedHashMap<>();
-        for (Mission m : missions()) {
-            if (m.kind() == Kind.SEASONAL && qm.hasQuestCompleted(m.quest())) {
-                int index = seasonalIndex(m);
-                if (index >= 0) {
-                    clear.put("s" + index, "1");
-                }
-            }
-        }
-        if (!clear.isEmpty()) {
-            setRecords(chr, SEASONAL_CLEAR_RECORD, clear);
-        }
-    }
-
-    static boolean isTierRewardButton(int button) {
-        return TIER_REWARDS.get().containsKey(button);
-    }
-
-    /**
-     * Claims a tier reward row: the tier must be reached, and the row pays once, its key set to the row's count so
-     * the window greys it out.
-     *
-     * @return whether the row paid now
-     */
-    public static boolean claimTierReward(Char chr, int button) {
-        TierReward reward = TIER_REWARDS.get().get(button);
-        if (reward == null || chr.getQuestManager() == null) {
-            return false;
-        }
-        if (!"1".equals(recordValue(chr, TIER_REWARD_RECORD, "t" + reward.tier()))) {
-            return false;
-        }
-        if (claimedCount(recordValue(chr, reward.record(), reward.key())) >= reward.count()) {
-            return false;
-        }
-        // the marker first: a gift that fails to save must not leave the row claimable again
-        setRecord(chr, reward.record(), reward.key(), String.valueOf(reward.count()));
-        EventGifts.give(chr, reward.item(), reward.count(), "Challenger World tier " + reward.tier() + " reward");
-        return true;
-    }
-
-    static String recordValue(Char chr, int record, String key) {
-        Quest quest = chr.getQuestManager() == null ? null : chr.getQuestManager().getQuestById(record);
-        if (quest == null) {
-            return null;
-        }
-        String value = quest.getProperty(key);
-        return value != null ? value : quest.getPropertyEx(key);
-    }
-
-    private static int claimedCount(String value) {
-        try {
-            return value == null || value.isEmpty() ? 0 : Integer.parseInt(value);
-        } catch (NumberFormatException e) {
-            return 0;
-        }
+    static List<Tier> tiers() {
+        return TIERS.get();
     }
 
     static String seasonKey(ChallengerSeason season, String key) {
@@ -272,6 +199,7 @@ public final class ChallengerMissions {
             // the coin items happen to exceed it (a record written before the ex copy had point otherwise shows 0)
             syncPointRecord(chr, CHALLENGER_POINT_RECORD);
             syncPointRecord(chr, ADVANCED_POINT_RECORD);
+            syncPassCount(chr, season);
             checkTiers(chr, season);
             payCompletedLevels(chr, season);
             syncMainMissions(chr, season);
@@ -283,6 +211,33 @@ public final class ChallengerMissions {
         checkSeasonal(chr);
     }
 
+    /** The window's seasonal rows show a mission done from its quest record: send each completed one again. */
+    public static void syncSeasonalDone(Char chr) {
+        QuestManager qm = chr.getQuestManager();
+        if (qm == null) {
+            return;
+        }
+        Map<String, String> clear = new java.util.LinkedHashMap<>();
+        for (Mission m : missions()) {
+            if (m.kind() != Kind.SEASONAL || !qm.hasQuestCompleted(m.quest())) {
+                continue;
+            }
+            Quest quest = qm.getQuestById(m.quest());
+            if (quest != null) {
+                chr.write(WvsContext.message(MessagePacket.questRecordMessage(quest)));
+                chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
+            }
+            // a mission completed before 600551 was written still shows CLEAR: set its key here
+            int index = seasonalIndex(m);
+            if (index >= 0) {
+                clear.put("s" + index, "1");
+            }
+        }
+        if (!clear.isEmpty()) {
+            setRecords(chr, SEASONAL_CLEAR_RECORD, clear);
+        }
+    }
+
     /**
      * The shop and the Challenger World window read the point records, and the client can drop the login copy: send
      * them again right before the NPC shop or the window opens.
@@ -292,6 +247,7 @@ public final class ChallengerMissions {
         syncPointRecord(chr, ADVANCED_POINT_RECORD);
         ChallengerSeason season = runningSeason(chr);
         if (season != null) {
+            syncPassCount(chr, season); // the window's "Weekly Progression Pass <n>"
             checkTiers(chr, season); // the window's points and tier, not only the shop's coin balance
             payCompletedLevels(chr, season); // a level gained by a path that missed the level-up hook pays here
             syncMainMissions(chr, season); // the window's level rows and mission points
@@ -538,6 +494,16 @@ public final class ChallengerMissions {
         setRecord(chr, record, "point", String.valueOf(Math.max(0, value)));
     }
 
+    /** The record every seasonal Quest.wz quest compares (Check/0 infoNumber): exVariable key, raw value. */
+    static final int SEASONAL_CONDITION_RECORD = 600539;
+
+    /**
+     * The window's CLEAR badge: {@code s<row index> = 1} for each seasonal mission that is done (GMS sends e.g.
+     * {@code s0=1;s1=1;s2=1;s18=1} with the completion). The index is the row's place among the seasonal missions,
+     * the same order the window lists them in; it is not derived from the quest id.
+     */
+    static final int SEASONAL_CLEAR_RECORD = 600551;
+
     /** One of the window's 34 seasonal rows: condition key, the value its percentage caps at, the record and its rate key. */
     private record SeasonalRate(String key, int cap, int record, String rate) {
     }
@@ -575,8 +541,10 @@ public final class ChallengerMissions {
             }
             byRecord.computeIfAbsent(row.record(), k -> new LinkedHashMap<>())
                     .put(row.rate(), String.valueOf((int) Math.min(10_000L, rate)));
+            // 600539 is the record the seasonal quests' Check/0 (infoNumber) compares: raw value, not the rate
             conditions.put(key, String.valueOf(value));
         }
+        // every Quest.wz seasonal quest points its Check at 600539 with exVariable = the key above
         byRecord.put(SEASONAL_CONDITION_RECORD, conditions);
         byRecord.forEach((record, values) -> setRecords(chr, record, values));
     }
@@ -649,8 +617,14 @@ public final class ChallengerMissions {
                 }
                 if (ledger.has(chr.getAccount().getId(), ChallengerWorld.LEDGER_KIND, seasonKey(season, "m:" + m.quest()),
                         SwordieCoinRewards.EVER)) {
+                    // the account was paid for this mission already: this character only completes it, shows the
+                    // balances and the notice GMS sends with the completion (no coins are given again)
                     completeQuest(chr, m.quest());
                     markSeasonalClear(chr, m);
+                    syncPointRecord(chr, CHALLENGER_POINT_RECORD);
+                    syncPointRecord(chr, ADVANCED_POINT_RECORD);
+                    chr.chatMessage(ChatType.Notice2, String.format("You completed the [Challenger World Mission] %s mission.",
+                            m.note()));
                 } else {
                     complete(chr, season, m);
                 }
@@ -742,14 +716,7 @@ public final class ChallengerMissions {
             log.error("Challenger World: claim of mission " + questId + " by " + chr.getName(), e);
         }
         if (credited) {
-            // each on its own: a coin payout that fails must not stop the tier (or the other way round)
-            try {
-                if (!giveCoins(chr, m)) {
-                    log.error("Challenger World: coins of mission " + questId + " of " + chr.getName() + " not paid");
-                }
-            } catch (Exception e) {
-                log.error("Challenger World: coins of mission " + questId + " of " + chr.getName(), e);
-            }
+            // credit() already paid the coins with the mission; a payout that failed left it unpaid
             try {
                 checkTiers(chr, season);
             } catch (Exception e) {
@@ -798,9 +765,14 @@ public final class ChallengerMissions {
         if (!claimWeekly(chr, season)) {
             return;
         }
-        if (!pay(chr, m)) {
+        // the week's claim and its coins belong together: without the coins the week stays open
+        if (!giveCoins(chr, m)) {
             releaseWeekly(chr, season);
+            log.error("Challenger World: coins of the weekly mission of " + chr.getName()
+                    + " were not saved, so the week stays open");
+            return;
         }
+        pay(chr, m);
     }
 
     /** The week's world reward is paid once per account: true the first time, false after (or when it cannot be saved). */
@@ -844,41 +816,77 @@ public final class ChallengerMissions {
         }
     }
 
-    /** @return whether the mission was new for the account: then it is marked done and its points added */
+    /**
+     * Marks the mission done for the account and pays it: the ledger key, the season's points and the coins are
+     * written together. If the coins cannot be paid, every value this call changed is put back, so a later check pays
+     * the whole mission instead of finding it marked done with the coins missing.
+     *
+     * @return whether the mission was new for the account and was paid now
+     */
     private static boolean credit(Char chr, ChallengerSeason season, Mission m) {
         int accId = chr.getAccount().getId();
         String key = seasonKey(season, "m:" + m.quest());
+        String pointsKey = seasonKey(season, "points");
         synchronized (ChallengerMissions.class) {
             if (ledger.has(accId, ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER)) {
                 return false;
             }
+            int pointsBefore = m.points() > 0
+                    ? Math.max(0, ledger.read(accId, ChallengerWorld.LEDGER_KIND, pointsKey, SwordieCoinRewards.EVER))
+                    : 0;
+            Integer coinsBefore = storedBalance(chr, CHALLENGER_POINT_RECORD);
+            Integer advancedBefore = storedBalance(chr, ADVANCED_POINT_RECORD);
             if (!ledger.write(accId, ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER, 1)) {
                 log.error("Challenger World: mission " + m.quest() + " of account " + accId + " not saved");
                 return false;
             }
-            if (m.points() > 0) {
-                String pointsKey = seasonKey(season, "points");
-                int points = Math.max(0, ledger.read(accId, ChallengerWorld.LEDGER_KIND, pointsKey,
-                        SwordieCoinRewards.EVER));
-                if (!ledger.write(accId, ChallengerWorld.LEDGER_KIND, pointsKey, SwordieCoinRewards.EVER,
-                        points + m.points())) {
-                    // no points, no mission: give the key back so the claim can be paid later
-                    ledger.write(accId, ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER, AccountLedger.NONE);
-                    log.error("Challenger World: points of mission " + m.quest() + " of account " + accId
-                            + " not saved");
-                    return false;
+            if (m.points() > 0 && !ledger.write(accId, ChallengerWorld.LEDGER_KIND, pointsKey,
+                    SwordieCoinRewards.EVER, pointsBefore + m.points())) {
+                // no points, no mission: give the key back so the claim can be paid later
+                ledger.write(accId, ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER, AccountLedger.NONE);
+                log.error("Challenger World: points of mission " + m.quest() + " of account " + accId
+                        + " not saved");
+                return false;
+            }
+            if (!giveCoins(chr, m)) {
+                // the coins are part of the payment: without them the mission stays unpaid
+                restoreBalance(chr, CHALLENGER_POINT_RECORD, coinsBefore);
+                restoreBalance(chr, ADVANCED_POINT_RECORD, advancedBefore);
+                if (m.points() > 0) {
+                    ledger.write(accId, ChallengerWorld.LEDGER_KIND, pointsKey, SwordieCoinRewards.EVER, pointsBefore);
                 }
+                ledger.write(accId, ChallengerWorld.LEDGER_KIND, key, SwordieCoinRewards.EVER, AccountLedger.NONE);
+                log.error("Challenger World: coins of mission " + m.quest() + " of account " + accId
+                        + " were not saved, so the mission stays unpaid");
+                return false;
             }
         }
         return true;
     }
 
-    private static boolean pay(Char chr, Mission m) {
+    /** Puts a balance back after a failed payment (the coin write already reached the ledger and the record). */
+    private static void restoreBalance(Char chr, int record, Integer before) {
+        if (before == null) {
+            return;
+        }
+        try {
+            writeBalance(chr, record, before);
+            setPoint(chr, record, before);
+        } catch (Exception e) {
+            log.error("Challenger World: could not restore the " + record + " balance of " + chr.getName(), e);
+        }
+    }
+
+    /** The display half of a paid mission: the coins were already added by {@link #credit}. */
+    private static void pay(Char chr, Mission m) {
         completeQuest(chr, m.quest());
         markSeasonalClear(chr, m);
+        if (m.kind() == Kind.WEEKLY) {
+            // the weekly rows grey out on 506011/506012/506013 state=1 (UIWindowEvent2 2606Challengers)
+            setRecord(chr, m.quest(), "state", "1");
+        }
         chr.chatMessage(ChatType.Notice2, String.format("Challenger mission done: %s (%,d points, %,d coins%s).",
                 m.note(), m.points(), m.coins(), m.advanced() > 0 ? ", " + m.advanced() + " Advanced Challenger Coins" : ""));
-        return giveCoins(chr, m);
     }
 
     private static boolean giveCoins(Char chr, Mission m) {
@@ -887,9 +895,151 @@ public final class ChallengerMissions {
         return coins && advanced;
     }
 
+    /**
+     * @return whether the account may still buy this week's Weekly Progression Pass (the window shows 1 or 0)
+     */
+    public static boolean weeklyPassAvailable(Char chr) {
+        ChallengerSeason season = runningSeason(chr);
+        if (season == null || chr.getAccount() == null) {
+            return false;
+        }
+        int bought = Math.max(0, ledger.read(chr.getAccount().getId(), ChallengerWorld.LEDGER_KIND,
+                seasonKey(season, "weeklyPass:" + week()), SwordieCoinRewards.EVER));
+        return bought < 1;
+    }
+
+    /** The window's "Weekly Progression Pass <n>": 600535 passCnt, one a week per account (600535 is per character). */
+    static void syncPassCount(Char chr, ChallengerSeason season) {
+        if (season == null || chr.getQuestManager() == null || chr.getAccount() == null) {
+            return;
+        }
+        int bought = Math.max(0, ledger.read(chr.getAccount().getId(), ChallengerWorld.LEDGER_KIND,
+                seasonKey(season, "weeklyPass:" + week()), SwordieCoinRewards.EVER));
+        setRecord(chr, CHALLENGER_POINT_RECORD, "passWeek", week());
+        setRecord(chr, CHALLENGER_POINT_RECORD, "passCnt", bought >= 1 ? "0" : "1");
+    }
+
     /** Adds Challenger Coins to the account's shared balance (the weekly reward and other event gifts). */
     public static boolean grantCoins(Char chr, int amount) {
         return addPoints(chr, CHALLENGER_POINT_RECORD, amount);
+    }
+
+    /** @return the tier's index in the window's order (bronze 0 … challenger 8), or -1 */
+    static int tierIndex(String tierId) {
+        java.util.List<Tier> tiers = tiers();
+        for (int i = 0; i < tiers.size(); i++) {
+            if (tiers.get(i).id().equals(tierId)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Claims one row of a reached tier: marks 600582 r&lt;tier*10 + slot&gt; and sends the row's item once.
+     *
+     * @return whether the row paid now
+     */
+    public static boolean claimTierReward(Char chr, String tierId, int slot) {
+        int tier = tierIndex(tierId);
+        if (tier < 0 || chr.getScriptManager() == null) {
+            return false;
+        }
+        if (!"1".equals(chr.getScriptManager().getQRValue(TIER_REWARD_RECORD, "t" + tier))) {
+            return false;
+        }
+        int key = tier * 10 + slot;
+        // the window greys a claim button by its own record and key: 600537 r<tier><slot> for bronze to platinum,
+        // 600582 r<tier><slot> above (UIWindowEvent2 button:reward:*)
+        int claimRecord = tier <= 3 ? TIER_REWARD_RECORD : TIER_CLAIM_RECORD;
+        String claimKey = "r" + tier + slot;
+        TierReward reward = TIER_REWARDS.get().stream()
+                .filter(r -> r.tier().equals(tierId) && r.slot() == slot).findFirst().orElse(null);
+        if (reward == null) {
+            return false;
+        }
+        // the window's row stays claimable while its record is below its count (the row's threshold is the count)
+        String claimed = chr.getScriptManager().getQRValue(claimRecord, claimKey);
+        if (claimedCount(claimed) >= reward.count()) {
+            return false;
+        }
+        if (tier <= 3 && "1".equals(chr.getScriptManager().getQRValue(TIER_CLAIM_RECORD, "r" + key))) {
+            // paid before the window's key was matched: mark the window's key, pay nothing again
+            setRecord(chr, claimRecord, claimKey, String.valueOf(reward.count()));
+            return false;
+        }
+        // the marker first: a gift that fails to save must not leave the reward claimable again
+        setRecord(chr, claimRecord, claimKey, String.valueOf(reward.count()));
+        EventGifts.give(chr, reward.item(), reward.count(), "Challenger World " + tierId + " tier reward");
+        return true;
+    }
+
+    private static int claimedCount(String value) {
+        try {
+            return value == null ? 0 : Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** The window's "Weekly Progression Pass": 10,000 Cash each, one a week (CSS 2026-11-22, Cassandra). */
+    public static final int WEEKLY_PASS_COST = 10_000;
+    /** What the pass pays: the weekly mission's 1,500 Challenger Coins. */
+    public static final int WEEKLY_PASS_REWARD = 1_500;
+
+    /**
+     * Buys the week's Weekly Progression Pass with Cash and completes the weekly mission with it.
+     *
+     * @return the line to show the player, whether it worked or not
+     */
+    public static String buyWeeklyPass(Char chr) {
+        ChallengerSeason season = runningSeason(chr);
+        if (season == null) {
+            return "The Challenger World season is not running.";
+        }
+        var account = chr.getAccount();
+        if (account == null) {
+            return "Try again.";
+        }
+        int accId = account.getId();
+        String passKey = seasonKey(season, "weeklyPass:" + week());
+        int bought = Math.max(0, ledger.read(accId, ChallengerWorld.LEDGER_KIND, passKey, SwordieCoinRewards.EVER));
+        if (bought >= 1) {
+            return "You can buy one Weekly Progression Pass a week.";
+        }
+        long have = (long) Math.max(0, account.getNxPrepaid()) + Math.max(0, account.getNxCredit());
+        if (have < WEEKLY_PASS_COST) {
+            return String.format("The Weekly Progression Pass costs %,d Cash. You have %,d.", WEEKLY_PASS_COST,
+                    have);
+        }
+        boolean prepaidFirst = net.swordie.ms.constants.ServerFeatures.forAccount(account)
+                .on(net.swordie.ms.constants.ServerFeatures.Feature.CASH_SHOP_PREFER_PREPAID);
+        int prepaid = Math.max(0, account.getNxPrepaid());
+        int credit = Math.max(0, account.getNxCredit());
+        int fromPrepaid = prepaidFirst ? Math.min(WEEKLY_PASS_COST, prepaid)
+                : Math.max(0, WEEKLY_PASS_COST - credit);
+        int fromCredit = WEEKLY_PASS_COST - fromPrepaid;
+        if (fromPrepaid > prepaid || fromCredit > credit) {
+            return "Not enough Cash.";
+        }
+        account.setNxPrepaid(prepaid - fromPrepaid);
+        account.setNxCredit(credit - fromCredit);
+        if (!claimWeekly(chr, season)) {
+            account.setNxPrepaid(account.getNxPrepaid() + fromPrepaid);
+            account.setNxCredit(account.getNxCredit() + fromCredit);
+            return "This week's weekly mission is already complete.";
+        }
+        if (!ledger.write(accId, ChallengerWorld.LEDGER_KIND, passKey, SwordieCoinRewards.EVER, bought + 1)) {
+            log.error("Challenger World: the Weekly Progression Pass of " + chr.getName() + " was not saved");
+        }
+        setRecord(chr, CHALLENGER_POINT_RECORD, "passWeek", week());
+        setRecord(chr, CHALLENGER_POINT_RECORD, "passCnt", "0");
+        if (!grantCoins(chr, WEEKLY_PASS_REWARD)) {
+            releaseWeekly(chr, season);
+            return "The reward could not be paid. Please try again.";
+        }
+        return String.format("Weekly Progression Pass used: the weekly mission is complete. You received %,d "
+                + "Challenger Coins.", WEEKLY_PASS_REWARD);
     }
 
     /** @return whether the balance was saved: a failed write leaves the record untouched so a retry can pay it */
@@ -921,6 +1071,37 @@ public final class ChallengerMissions {
         }
     }
 
+    /**
+     * @return how many tiers the account reached this season (0 … 9), or -1 when its points can't be read; 0 for a
+     * character outside a running Challenger season
+     */
+    public static int reachedTier(Char chr) {
+        ChallengerSeason season = runningSeason(chr);
+        if (season == null) {
+            return 0;
+        }
+        if (chr.getAccount() == null) {
+            return -1;
+        }
+        int accId = chr.getAccount().getId();
+        int points = ledger.read(accId, ChallengerWorld.LEDGER_KIND, seasonKey(season, "points"),
+                SwordieCoinRewards.EVER);
+        if (points == Integer.MAX_VALUE) {
+            return -1;
+        }
+        return tiersReached(Math.max(0, points), doneMissions(season, accId));
+    }
+
+    /** @return whether a tier's boss mission is done for this account, as {@link #tiersReached} asks */
+    private static IntPredicate doneMissions(ChallengerSeason season, int accId) {
+        return defeat -> missions().stream().filter(m -> m.done() == defeat)
+                .anyMatch(m -> {
+                    int done = ledger.read(accId, ChallengerWorld.LEDGER_KIND, seasonKey(season, "m:" + m.quest()),
+                            SwordieCoinRewards.EVER);
+                    return done != AccountLedger.NONE && done != Integer.MAX_VALUE;
+                });
+    }
+
     private static void checkTiers(Char chr, ChallengerSeason season) {
         int accId = chr.getAccount().getId();
         int points = Math.max(0, ledger.read(accId, ChallengerWorld.LEDGER_KIND, seasonKey(season, "points"),
@@ -928,15 +1109,14 @@ public final class ChallengerMissions {
         if (points == Integer.MAX_VALUE) {
             return;
         }
-        int reached = tiersReached(points, defeat -> missions().stream().filter(m -> m.done() == defeat)
-                .anyMatch(m -> {
-                    int done = ledger.read(accId, ChallengerWorld.LEDGER_KIND, seasonKey(season, "m:" + m.quest()),
-                            SwordieCoinRewards.EVER);
-                    return done != AccountLedger.NONE && done != Integer.MAX_VALUE;
-                }));
+        int reached = tiersReached(points, doneMissions(season, accId));
         setRecord(chr, CHALLENGER_POINT_RECORD, "score", String.valueOf(points));
         if (reached > 0) {
             setRecord(chr, CHALLENGER_POINT_RECORD, "tier", String.valueOf(reached));
+        }
+        // every reached tier stays visible with a claim button: 600537 t0..t<reached-1>, not only the newly reached
+        for (int i = 0; i < reached; i++) {
+            setRecord(chr, TIER_REWARD_RECORD, "t" + i, "1");
         }
         String tierKey = seasonKey(season, "tier");
         int given;
@@ -957,13 +1137,33 @@ public final class ChallengerMissions {
                     + " medal");
             completeQuest(chr, tier.quest());
         }
+        // the tier's passive follows at once, not only at the next field entry
+        ChallengerWorld.syncWorldPassiveAndSend(chr);
     }
 
     /** The quest done on this character as Quest.wz completes it (its Act: the weekly ones' state=1 record). */
     private static void completeQuest(Char chr, int questId) {
         QuestManager qm = chr.getQuestManager();
-        if (qm != null && !qm.hasQuestCompleted(questId)) {
-            qm.completeQuest(questId);
+        if (qm == null || qm.hasQuestCompleted(questId)) {
+            return;
+        }
+        Quest started = qm.getQuestById(questId);
+        if (started == null || started.getStatus() != net.swordie.ms.enums.QuestStatus.Started) {
+            // the client's own flow starts a mission quest (autoStart) before it completes; the record goes out as Started
+            chr.getScriptManager().startQuestNoCheck(questId);
+        }
+        if (!qm.completeQuest(questId)) {
+            // the quest data may not carry this event quest: write the completed record the client reads directly
+            Quest quest = qm.getQuestById(questId);
+            if (quest == null) {
+                quest = new Quest(questId, net.swordie.ms.enums.QuestStatus.Started);
+                qm.addQuest(quest);
+            }
+            if (quest.getStatus() != net.swordie.ms.enums.QuestStatus.Completed) {
+                quest.setStatus(net.swordie.ms.enums.QuestStatus.Completed);
+                quest.setCompletedTime(net.swordie.ms.util.FileTime.currentTime());
+                qm.sendRecord(quest);
+            }
         }
     }
 
