@@ -154,6 +154,36 @@ public class ItemBurningPlusPassTest {
     }
 
     @Test
+    public void twoPassesCost2000MaplePointsAndPay200Crests() {
+        Char chr = player(2000);
+        assertNull(ItemBurningPlus.buyPasses(chr, 2));
+        assertEquals(0, chr.getNX());
+        assertEquals(3, ItemBurningPlus.passesLeft(chr));
+        assertEquals(200, crests(chr));
+    }
+
+    @Test
+    public void morePassesThanTheWeekHasLeftIsRefusedAndChangesNothing() {
+        Char chr = player(50000);
+        assertEquals(5, ItemBurningPlus.passesLeft(chr));
+        assertEquals(ItemBurningPlus.PassRefusal.NO_PASSES, ItemBurningPlus.buyPasses(chr, 6));
+        assertEquals(50000, chr.getNX());
+        assertEquals(5, ItemBurningPlus.passesLeft(chr));
+        assertEquals(0, crests(chr));
+    }
+
+    @Test
+    public void aCountTheMaplePointsCannotPayIsRefusedWithTheGmsLineAndChangesNothing() {
+        Char chr = player(1999);
+        assertEquals(ItemBurningPlus.PassRefusal.NO_POINTS, ItemBurningPlus.buyPasses(chr, 2));
+        assertEquals("Please make sure you have enough Maple Points and try again.",
+                ItemBurningPlus.PassRefusal.NO_POINTS.message());
+        assertEquals(1999, chr.getNX());
+        assertEquals(5, ItemBurningPlus.passesLeft(chr));
+        assertEquals(0, crests(chr));
+    }
+
+    @Test
     public void aBoughtPassReplacesOneOfTheWeeksMissions() {
         Char chr = player(5000);
         assertEquals(5, ItemBurningPlus.passesLeft(chr));

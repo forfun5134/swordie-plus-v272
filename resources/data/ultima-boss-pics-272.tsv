@@ -1,0 +1,60 @@
+# Shadow Bounties: the boss picture the window shows in "This Week's Boss Clear" for 506229:bossPic.
+pic	boss	difficulty
+# From UIWindowEvent4.img/2512BossEvent (changeText actions naming each bossPic value).
+# pic	boss	difficulty
+5	Pierre	Chaos
+6	Von Bon	Chaos
+7	Crimson Queen	Chaos
+8	Vellum	Chaos
+9	Magnus	Hard
+10	Papulatus	Chaos
+11	Lotus	Normal
+12	Damien	Normal
+13	Guardian Angel Slime	Normal
+14	Lucid	Easy
+15	Will	Easy
+16	Lucid	Normal
+17	Will	Normal
+18	Gloom	Normal
+19	Darknell	Normal
+20	Lotus	Hard
+21	Damien	Hard
+22	Lucid	Hard
+23	Will	Hard
+24	Verus Hilla	Normal
+25	Guardian Angel Slime	Chaos
+26	Gloom	Chaos
+27	Darknell	Hard
+28	Verus Hilla	Hard
+29	Chosen Seren	Normal
+30	Kalos the Guardian	Easy
+31	Kaling	Easy
+32	Chosen Seren	Hard
+33	Kalos the Guardian	Normal
+34	Lotus	Extreme
+35	Kaling	Normal
+36	Limbo	Normal
+37	Kalos the Guardian	Chaos
+38	Kaling	Hard
+39	Limbo	Hard
+40	Chosen Seren	Extreme
+41	Kalos the Guardian	Extreme
+42	Kaling	Extreme
+45	Baldrix	Normal
+46	Baldrix	Hard
+47	First Adversary	Easy
+48	First Adversary	Normal
+49	First Adversary	Hard
+50	First Adversary	Extreme
+51	Kai	Normal
+52	Kai	Hard
+53	Malefic Star	Normal
+54	Malefic Star	Hard
+55	Jupiter	Normal
+56	Jupiter	Hard
+57	Mayrin	Normal
+58	Mayrin	Hard
+59	Bellona	Easy
+60	Bellona	Normal
+61	Bellona	Hard
+62	Akechi Mitsuhide	Normal

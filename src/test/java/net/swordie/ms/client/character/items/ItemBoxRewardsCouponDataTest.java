@@ -262,6 +262,7 @@ public class ItemBoxRewardsCouponDataTest {
         }
         System.out.printf("v272 script-less coupon rows checked against the WZ: %d%n", ids.size());
         assertTrue("rows the WZ doesn't back:\n" + String.join("\n", wrong), wrong.isEmpty());
-        assertEquals(840, ids.size());
+        // 841: the v272 section plus the Operation Ultima selector row 2831743, which has no item script
+        assertEquals(841, ids.size());
     }
 }

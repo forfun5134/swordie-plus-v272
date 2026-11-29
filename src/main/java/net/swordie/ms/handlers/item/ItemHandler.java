@@ -151,6 +151,10 @@ public class ItemHandler {
             ChallengerPass.useCashPass(chr, item);
             return;
         }
+        if (itemId == net.swordie.ms.world.field.GenesisPassPlus.PREMIUM_ITEM) {
+            net.swordie.ms.world.field.GenesisPassPlus.usePremiumTicket(chr, item);
+            return;
+        }
         if (BypassKeys.isBypassKey(itemInfo)) {
             int equipSlot = inPacket.decodeInt(); // the equip slot the key was dragged onto
             BypassKeys.UseResult result = BypassKeys.use(chr, itemInfo, equipSlot);
@@ -1022,6 +1026,10 @@ public class ItemHandler {
                 && RewardPointPouches.distribution(itemID) != null) {
             BossMileage.openPouch(chr, item);
             chr.dispose();
+            return;
+        }
+        if (itemID == net.swordie.ms.client.character.challenger.IgnitiaSet.KEY_ITEM) {
+            net.swordie.ms.client.character.challenger.IgnitiaSet.use(chr, item);
             return;
         }
         if (RewardPointCoupons.handles(chr, itemID)) {

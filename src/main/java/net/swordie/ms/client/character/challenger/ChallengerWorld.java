@@ -20,6 +20,7 @@ import net.swordie.ms.client.character.items.Inventory;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.modules.InventoryModule;
 import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.constants.FeatureValues;
@@ -45,6 +46,12 @@ import java.util.stream.Collectors;
 public final class ChallengerWorld {
     private static final int BEGINNER_CHALLENGER = 80000545;
     private static final int QUANAH_WORLD = 80010573;
+    /**
+     * The tier passives by the window's tier value (Etc.wz UIEvent.img skillData 2506Challengers*): 0 beginner,
+     * 1 bronze … 5 emerald, and 6 for Sapphire, Diamond, Master and Challenger, which share 80000892 (String.wz).
+     */
+    private static final int[] CHALLENGER_SKILLS = {
+            BEGINNER_CHALLENGER, 80000887, 80000888, 80000889, 80000890, 80000891, 80000892};
     /** The Challenger Shop opened by the window's shop button and Event List 100/7. */
     static final int CHALLENGER_SHOP = 9063968;
     public static final int WINDOW = 1799;
@@ -69,12 +76,16 @@ public final class ChallengerWorld {
     static final String LEDGER_KIND = "challenger";
     static final String LOCK_KEY = "lock";
     static final String GIFT_KEY = "creation_gift";
+    /** GMS's creation perks: a total of 5 claims per account across Challenger Worlds. */
+    static final int MAX_CREATION_GIFTS = 5;
+    /** The creation perk expands each of the four tabs to this many slots (CSS 2026-11-22, Maple Administrator). */
+    static final int CREATION_SLOTS = 64;
     static final String TERA_GIFT_KEY = "tera_gift";
     static final int TERA_GIFT_RECORD = 102231;
     static final String TERA_GIFT_DONE_KEY = "reward";
     static final String TERA_GIFT_DONE = "1";
     /** "Claim Creation Reward": its start script gives the creation gift when the player clicks it. */
-    static final int CREATION_GIFT_QUEST = 103061;
+    static final int CREATION_GIFT_QUEST = 16938;
     static final int LOCK_INTERACTIVE = 1;
     static final int LOCK_HEROIC = 2;
 
@@ -132,25 +143,85 @@ public final class ChallengerWorld {
     }
 
     public static void syncWorldPassive(Char chr) {
+        syncWorldPassive(chr, false);
+    }
+
+    /** A tier was reached in the field: the same sync, with the client told which skills changed. */
+    public static void syncWorldPassiveAndSend(Char chr) {
+        syncWorldPassive(chr, true);
+    }
+
+    /**
+     * Gives the character the passive of its Challenger World tier and takes the other tiers' passives away. Before
+     * SET_FIELD this is silent: the initial character packet carries the skills.
+     */
+    private static void syncWorldPassive(Char chr, boolean send) {
         if (chr.getWorld() == null) {
             return;
         }
         boolean quanah = chr.getWorld().getWorldId() == WorldId.Quanah;
-        syncWorldPassive(chr, BEGINNER_CHALLENGER, !quanah && isChallenger(chr));
-        syncWorldPassive(chr, QUANAH_WORLD, quanah);
+        int wanted = 0;
+        if (!quanah && isChallenger(chr)) {
+            int reached = ChallengerMissions.reachedTier(chr);
+            // a points record that cannot be read keeps the passive the character already holds
+            wanted = reached < 0 ? heldTierSkill(chr) : tierSkill(reached);
+        }
+        List<Skill> changed = new ArrayList<>();
+        for (int skillId : CHALLENGER_SKILLS) {
+            if (skillId != wanted) {
+                removeSkill(chr, skillId, changed);
+            }
+        }
+        if (wanted != 0) {
+            addSkill(chr, wanted, changed);
+        }
+        if (quanah) {
+            addSkill(chr, QUANAH_WORLD, changed);
+        } else {
+            removeSkill(chr, QUANAH_WORLD, changed);
+        }
+        if (send && !changed.isEmpty() && chr.getField() != null) {
+            chr.write(WvsContext.changeSkillRecordResult(changed));
+        }
     }
 
-    private static void syncWorldPassive(Char chr, int skillId, boolean wanted) {
-        boolean hasSkill = chr.hasSkill(skillId);
-        if (wanted && !hasSkill) {
-            var skill = SkillData.getSkillDeepCopyById(skillId);
-            if (skill != null) {
-                skill.setCurrentLevel(1);
-                chr.addSkill(skill);
+    /** @return the passive of a reached tier (0 beginner … 9 challenger) */
+    static int tierSkill(int reached) {
+        return CHALLENGER_SKILLS[Math.min(Math.max(0, reached), CHALLENGER_SKILLS.length - 1)];
+    }
+
+    /** @return the tier passive the character already holds, or the beginner one */
+    private static int heldTierSkill(Char chr) {
+        for (int skillId : CHALLENGER_SKILLS) {
+            if (chr.hasSkill(skillId)) {
+                return skillId;
             }
-        } else if (!wanted && hasSkill) {
-            chr.removeSkill(skillId);
         }
+        return BEGINNER_CHALLENGER;
+    }
+
+    private static void addSkill(Char chr, int skillId, List<Skill> changed) {
+        if (chr.hasSkill(skillId)) {
+            return;
+        }
+        Skill skill = SkillData.getSkillDeepCopyById(skillId);
+        if (skill == null) {
+            return;
+        }
+        skill.setCurrentLevel(1);
+        chr.addSkill(skill);
+        changed.add(skill);
+    }
+
+    private static void removeSkill(Char chr, int skillId, List<Skill> changed) {
+        Skill skill = chr.getSkill(skillId);
+        if (skill == null) {
+            return;
+        }
+        chr.removeSkill(skillId);
+        skill.setCurrentLevel(-1);
+        skill.setMasterLevel(-1);
+        changed.add(skill);
     }
 
     public static boolean isChallengerWorld(int worldId) {
@@ -394,13 +465,89 @@ public final class ChallengerWorld {
                 GIFT_KEY + ":" + chr.getId(), SwordieCoinRewards.EVER);
     }
 
+    /** UI.wz UIWindowEvent2.img/2606Challengers reward rows: tierBase + slot, with the heroic/interactive variants. */
+    private static boolean claimTier(Char chr, int button) {
+        String tier;
+        int slot;
+        if (button >= 3000 && button <= 3005) {
+            tier = "bronze";
+            slot = button - 3000;
+        } else if (button >= 3100 && button <= 3104) {
+            tier = "silver";
+            slot = button - 3100;
+        } else if (button >= 3200 && button <= 3204) {
+            tier = "gold";
+            slot = button - 3200;
+        } else if (button >= 3300 && button <= 3303) {
+            tier = "platinum";
+            slot = button - 3300;
+        } else if (button >= 3400 && button <= 3404) {
+            tier = "emerald";
+            slot = button - 3400;
+        } else if (button == 3504) {
+            tier = "sapphire";
+            slot = 1;
+        } else if (button >= 3500 && button <= 3503) {
+            tier = "sapphire";
+            slot = button - 3500;
+        } else if (button >= 3600 && button <= 3603) {
+            tier = "diamond";
+            slot = button - 3600;
+        } else if (button == 3704 || button == 3706) {
+            tier = "master";
+            slot = 4;
+        } else if (button == 3705) {
+            tier = "master";
+            slot = 5;
+        } else if (button >= 3700 && button <= 3703) {
+            tier = "master";
+            slot = button - 3700;
+        } else if (button >= 9050 && button <= 9053) {
+            tier = "challenger";
+            slot = button - 9050;
+        } else {
+            return false;
+        }
+        if (!ChallengerMissions.claimTierReward(chr, tier, slot)) {
+            chr.chatMessage("This Challenger World reward cannot be claimed now.");
+        }
+        return true;
+    }
+
     /** Completes the claim quest so the client stops showing "Claim Creation Reward". */
     public static void completeCreationGiftQuest(Char chr) {
-        if (chr.getQuestManager() != null && !chr.getQuestManager().hasQuestCompleted(CREATION_GIFT_QUEST)) {
-            if (!chr.getQuestManager().hasQuestInProgress(CREATION_GIFT_QUEST)) {
-                chr.getScriptManager().startQuestNoCheck(CREATION_GIFT_QUEST);
-            }
-            chr.getQuestManager().completeQuest(CREATION_GIFT_QUEST, false);
+        if (chr.getQuestManager() == null) {
+            return;
+        }
+        var qm = chr.getQuestManager();
+        var quest = qm.getQuestById(CREATION_GIFT_QUEST);
+        if (quest == null) {
+            // the quest data may not carry 103061: write the record the helper reads directly
+            quest = new net.swordie.ms.client.character.quest.Quest(CREATION_GIFT_QUEST,
+                    net.swordie.ms.enums.QuestStatus.Started);
+            qm.addQuest(quest);
+        }
+        boolean changed = false;
+        if (quest.getStatus() != net.swordie.ms.enums.QuestStatus.Completed) {
+            quest.setStatus(net.swordie.ms.enums.QuestStatus.Completed);
+            quest.setCompletedTime(net.swordie.ms.util.FileTime.currentTime());
+            changed = true;
+        }
+        // the window's claim button is enabled while quest-ex 16938 has no reward=1 (ChallengersMain/button:newGift)
+        if (!"1".equals(quest.getPropertiesEx().get("reward"))) {
+            var ex = new java.util.HashMap<>(quest.getPropertiesEx());
+            ex.put("reward", "1");
+            quest.putPropertiesEx(ex);
+            quest.setProperty("reward", "1");
+            changed = true;
+        }
+        if (changed) {
+            // write both copies directly: qm.sendRecord is queued while the manager is quiet or held, which left the
+            // "Claim Creation Reward" helper on screen for the rest of the session
+            chr.write(net.swordie.ms.connection.packet.WvsContext.message(
+                    net.swordie.ms.connection.packet.model.MessagePacket.questRecordMessage(quest)));
+            chr.write(net.swordie.ms.connection.packet.WvsContext.message(
+                    net.swordie.ms.connection.packet.model.MessagePacket.questRecordExMessage(quest)));
         }
     }
 
@@ -424,7 +571,7 @@ public final class ChallengerWorld {
                 return false;
             }
             int given = Math.max(0, ledger.read(accId, LEDGER_KIND, GIFT_KEY, SwordieCoinRewards.EVER));
-            if (given == Integer.MAX_VALUE || given >= season.maxCharacters()
+            if (given == Integer.MAX_VALUE || given >= MAX_CREATION_GIFTS
                     || !ledger.write(accId, LEDGER_KIND, GIFT_KEY, SwordieCoinRewards.EVER, given + 1)) {
                 return false;
             }
@@ -434,6 +581,7 @@ public final class ChallengerWorld {
                 return false;
             }
         }
+        expandCreationSlots(chr);
         for (Gift g : gifts("creation", heroic)) {
             EventGifts.give(chr, g.item(), g.count(), "Challenger World creation gift: " + g.note());
         }
@@ -441,14 +589,36 @@ public final class ChallengerWorld {
         return true;
     }
 
+    /** The creation perk expands each of the four tabs that is below 64 slots. */
+    static void expandCreationSlots(Char chr) {
+        for (Inventory inventory : new Inventory[]{chr.getEquipInventory(), chr.getConsumeInventory(),
+                chr.getEtcInventory(), chr.getInstallInventory()}) {
+            if (inventory != null && inventory.getSlots() < CREATION_SLOTS) {
+                inventory.setSlots(Math.min(Inventory.MAX_SLOTS, CREATION_SLOTS));
+            }
+        }
+    }
+
+    /** The Maple Administrator's second page: the current slot counts, as GMS's claim dialog prints them. */
+    public static String creationSlotSummary(Char chr) {
+        return String.format("The #bEquip,#k #bUse,#k #bEtc,#k #bSet-up tab can be expanded to #b%d slots#k.\r\n"
+                        + "(Current Equip tab slots: #r%d#k)\r\n(Current Use slots: #r%d#k)\r\n"
+                        + "(Current Etc slots: #r%d#k)\r\n(Current Set-up slots: #r%d#k)\r\n\r\n"
+                        + "#r* Only the tabs with fewer than %d slots will be expanded to %d slots#k",
+                CREATION_SLOTS, slots(chr.getEquipInventory()), slots(chr.getConsumeInventory()),
+                slots(chr.getEtcInventory()), slots(chr.getInstallInventory()), CREATION_SLOTS, CREATION_SLOTS);
+    }
+
+    private static int slots(Inventory inventory) {
+        return inventory == null ? 0 : inventory.getSlots();
+    }
+
     public static void onButton(Char chr, int ui, int button) {
         if (ui != WINDOW || !isChallenger(chr)) {
             return;
         }
-        if (ChallengerMissions.isTierRewardButton(button)) {
-            if (!ChallengerMissions.claimTierReward(chr, button)) {
-                chr.chatMessage("This Challenger World reward cannot be claimed now.");
-            }
+        // the reward page's claim rows are a button range, not a named button (UIWindowEvent2 button:reward:*)
+        if (claimTier(chr, button)) {
             return;
         }
         switch (button) {
@@ -458,7 +628,13 @@ public final class ChallengerWorld {
                 chr.getScriptManager().openShop(CHALLENGER_SHOP);
             }
             case BUTTON_WEEKLY_CLAIM -> completeWeekly(chr);
-            case BUTTON_WEEKLY_PASS -> chr.chatMessage("The Weekly Progression Pass is not sold here yet.");
+            case BUTTON_WEEKLY_PASS -> {
+                if (!ChallengerMissions.weeklyPassAvailable(chr)) {
+                    popup(chr, "You already bought this week's Weekly Progression Pass.");
+                    return;
+                }
+                chr.getScriptManager().startScript(0, "challengerWeeklyPass2606_buy", ScriptType.Npc);
+            }
             default -> {
             }
         }
@@ -614,6 +790,7 @@ public final class ChallengerWorld {
         }
         int given = Math.max(0, ledger.read(chr.getAccount().getId(), LEDGER_KIND, GIFT_KEY,
                 SwordieCoinRewards.EVER));
-        return Math.max(0, season.maxCharacters() - given);
+        // the same cap claimCreationGift enforces, so the count the NPC prints cannot disagree with the gate
+        return Math.max(0, MAX_CREATION_GIFTS - given);
     }
 }

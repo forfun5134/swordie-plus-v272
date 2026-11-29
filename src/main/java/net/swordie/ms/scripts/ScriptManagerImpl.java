@@ -4227,6 +4227,28 @@ public class ScriptManagerImpl implements ScriptManager {
         showQuestItemEffect(id, quantity);
     }
 
+    /**
+     * Gives a special skill ring at the level a selector coupon names (Lv. 3/4/5), not above the levels its data has
+     * skills for. A ring created at level 0 would only add its skill at level 1.
+     */
+    public void giveEquipAtLevel(int id, int level) {
+        Char chr = getChr();
+        if (chr == null) {
+            return;
+        }
+        Item item = ItemData.getItemDeepCopy(id);
+        if (!(item instanceof Equip equip)) {
+            log.error("giveEquipAtLevel: {} is not an equip, char {}", id, chr.getId());
+            return;
+        }
+        int highest = ItemData.getEquipInfoById(id).getItemSkills().keySet().stream()
+                .mapToInt(Integer::intValue).max().orElse(0);
+        int ringLevel = highest > 0 ? Math.max(1, Math.min(level, highest)) : level;
+        equip.setLevel((short) ringLevel);
+        chr.addItemToInventory(equip.getInvType(), equip, false, true);
+        showQuestItemEffect(id, 1);
+    }
+
     /** A pet whose item never expires and whose life ends after its Item.wz life in days, as GMS gives a box's pet. */
     public void givePet(int id) {
         if (!(ItemData.getItemDeepCopy(id) instanceof PetItem pet)) {
