@@ -2697,12 +2697,7 @@ public class Char {
             return false;
         }
 
-        if (equip.isEquipTradeBlock()) {
-            equip.setTradeBlock(true);
-            equip.setEquipTradeBlock(false);
-            equip.setEquippedDate(FileTime.currentTime());
-            equip.addAttribute(EquipAttribute.Untradable);
-        }
+        equip.bindOnEquip();
 
         getInventoryByType(equip.isCash() ? DEC : EQUIP).removeItem(item, false);
         getInventoryByType(EQUIPPED).addItem(item);

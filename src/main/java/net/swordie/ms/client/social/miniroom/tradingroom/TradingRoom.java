@@ -208,8 +208,8 @@ public class TradingRoom extends MiniRoom {
 
     private static void transfer(Char from, Char to, TradeOffer offer, UUID tradeUuid) {
         for (var item : offer.getOfferedItems().values()) {
-            if (item instanceof Equip equip) {
-                equip.removeScissor();
+            if (item instanceof Equip equip && !equip.isTradableUntilUsed()) {
+                equip.removeScissor(); // a cash equip tradable until used stays tradable until worn
             }
             deliver(to, item);
             TransactionLogger.addTradeTransaction(tradeUuid, item, from, to);
