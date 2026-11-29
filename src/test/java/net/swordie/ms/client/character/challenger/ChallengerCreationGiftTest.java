@@ -103,4 +103,29 @@ public class ChallengerCreationGiftTest {
         assertEquals("the account's character slot was not used up",
                 Integer.valueOf(0), records.get(ACCOUNT + ":" + ChallengerWorld.GIFT_KEY));
     }
+
+    @Test
+    public void fiveClaimsPerAccount() {
+        seasonEnds("2027-02-09T23:59:00");
+        records.put(ACCOUNT + ":" + ChallengerWorld.GIFT_KEY, 5);
+
+        assertFalse("GMS allows a total of 5 creation claims", ChallengerWorld.claimCreationGift(player(1)));
+        assertEquals("nothing new was written", Integer.valueOf(5), records.get(ACCOUNT + ":" + ChallengerWorld.GIFT_KEY));
+    }
+
+    @Test
+    public void theCreationPerkExpandsEveryTabToSixtyFour() {
+        Char chr = player(1);
+        chr.getEquipInventory().setSlots(48);
+        chr.getConsumeInventory().setSlots(52);
+        chr.getEtcInventory().setSlots(60);
+        chr.getInstallInventory().setSlots(64);
+
+        ChallengerWorld.expandCreationSlots(chr);
+
+        assertEquals(64, chr.getEquipInventory().getSlots());
+        assertEquals(64, chr.getConsumeInventory().getSlots());
+        assertEquals(64, chr.getEtcInventory().getSlots());
+        assertEquals("a tab already at 64 is left alone", 64, chr.getInstallInventory().getSlots());
+    }
 }

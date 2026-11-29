@@ -1,7 +1,11 @@
 package net.swordie.ms.scripts;
 
+import net.swordie.ms.client.character.Char;
+import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.connection.packet.PacketBytes;
 import net.swordie.ms.world.field.Field;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import org.python.core.PyException;
 import org.python.util.PythonInterpreter;
 
@@ -12,6 +16,13 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * Scripts the script probe saw fail: Sengoku's stage exit (StageOutSengo) passed the character to warpInstanceOut,
@@ -96,10 +107,77 @@ public class ProbeCrashScriptsTest {
         try (var py = run("scripts/npc/q103101s.py", 0, 0)) {
             assertEquals("True", py.eval("str(any(c[0] == 'startQuestNoCheck' and c[1] == 103101 "
                     + "for c in sm.calls))").toString());
-            assertEquals("True", py.eval("str(any(c[0] == 'completeQuest' and c[1] == 103101 "
+            assertEquals("True", py.eval("str(any(c[0] == 'completeQuestNoCheck' and c[1] == 103101 "
                     + "for c in sm.calls))").toString());
             assertEquals("True", py.eval("str(any(c[0] == 'openUI' and c[1] == 1794 for c in sm.calls))").toString());
             assertEquals("True", py.eval("str(any(c[0] == 'openUI' and c[1] == 1795 for c in sm.calls))").toString());
+        }
+    }
+
+    /**
+     * Operation Ultima's entry scripts: the windows their OPEN_UI writes open, in order. Runs each script with a
+     * mocked character rather than the probe's Python stand-in, because the scripts hand that character to the Java
+     * {@code UltimaEvent}, which takes a real {@code Char}. Expected bytes: OutHeader.OPEN_UI (1278, FE04 little
+     * endian) then the window id.
+     */
+    @Test
+    public void operationUltimaEntryScriptsOpenTheirWindows() {
+        assertUltimaScript("scripts/npc/q102982s.py", List.of("FE0402070000", "FE0403070000"));
+        assertUltimaScript("scripts/npc/1794_openUI.py", List.of("FE0402070000", "FE0403070000"));
+        assertUltimaScript("scripts/npc/ultima_skill_checkUI.py", List.of("FE0402070000", "FE0404070000"));
+        // Etherion and Shadow Bounties are standalone windows: they open alone, without the report parent
+        assertUltimaScript("scripts/npc/open_Eterion.py", List.of("FE040E070000"));
+        assertUltimaScript("scripts/npc/q506229s.py", List.of("FE04BE060000"));
+        assertUltimaScript("scripts/npc/2606BossEvent_OpenUI.py", List.of("FE04BE060000"));
+    }
+
+    /** Rows 4/1 and 4/4 start their quest only when it is neither in progress nor completed. */
+    @Test
+    public void operationUltimaEntryScriptsStartTheirQuestsOnce() {
+        ScriptManagerImpl sm = mock(ScriptManagerImpl.class);
+        assertUltimaScript(sm, mock(Char.class), "scripts/npc/q102982s.py");
+        verify(sm).startQuestNoCheck(102982);
+        ScriptManagerImpl bounties = mock(ScriptManagerImpl.class);
+        assertUltimaScript(bounties, mock(Char.class), "scripts/npc/q506229s.py");
+        verify(bounties).startQuestNoCheck(506229);
+    }
+
+    @Test
+    public void operationUltimaFobScriptAsksThenWarps() {
+        Char chr = mock(Char.class);
+        ScriptManagerImpl yes = mock(ScriptManagerImpl.class);
+        when(yes.sendAskYesNo(anyString())).thenReturn(true);
+        assertUltimaScript(yes, chr, "scripts/npc/pt_in_993299900.py");
+        verify(yes).sendAskYesNo("Do you want to go to the forward operating base now?");
+        verify(chr).warp(993299900);
+
+        Char declined = mock(Char.class);
+        ScriptManagerImpl no = mock(ScriptManagerImpl.class);
+        when(no.sendAskYesNo(anyString())).thenReturn(false);
+        assertUltimaScript(no, declined, "scripts/npc/pt_in_993299900.py");
+        verify(declined, never()).warp(anyInt());
+
+        Char there = mock(Char.class);
+        when(there.getFieldID()).thenReturn(993299900);
+        assertUltimaScript(yes, there, "scripts/npc/pt_in_993299900.py");
+        verify(there).chatMessage("You're already at the forward operating base.");
+        verify(there, never()).warp(anyInt());
+    }
+
+    private static void assertUltimaScript(String script, List<String> expectedOpens) {
+        Char chr = mock(Char.class);
+        assertUltimaScript(mock(ScriptManagerImpl.class), chr, script);
+        var opens = ArgumentCaptor.forClass(OutPacket.class);
+        verify(chr, times(expectedOpens.size())).write(opens.capture());
+        assertEquals(script, expectedOpens,
+                opens.getAllValues().stream().map(p -> PacketBytes.hex(p).replace(" ", "")).toList());
+    }
+
+    private static void assertUltimaScript(ScriptManagerImpl sm, Char chr, String script) {
+        try (var py = new PythonInterpreter()) {
+            py.set("sm", sm);
+            py.set("chr", chr);
+            py.execfile(script);
         }
     }
 
@@ -108,6 +186,10 @@ public class ProbeCrashScriptsTest {
         try (var py = new PythonInterpreter()) {
             for (String script : List.of("scripts/npc/q103060s.py", "scripts/npc/q103101s.py",
                     "scripts/npc/2606Challengers_getReward.py", "scripts/npc/2606Challengers_openUI.py",
+                    "scripts/npc/genesisPass_openUI.py", "scripts/npc/genesisPassPlus2606_openUI.py",
+                    "scripts/npc/genesisPassPlus2606_openShop.py",
+                    "scripts/npc/genesisPassPlus2606_buyPremium.py",
+                    "scripts/npc/challengerWeeklyPass2606_buy.py",
                     "scripts/quest/q103061s.py", "scripts/quest/q103061e.py")) {
                 py.compile(Files.readString(Path.of(script)), script);
             }
