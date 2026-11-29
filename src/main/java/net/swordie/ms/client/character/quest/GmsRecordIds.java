@@ -2,6 +2,8 @@ package net.swordie.ms.client.character.quest;
 
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.enums.QuestStatus;
+import net.swordie.ms.loaders.QuestData;
+import net.swordie.ms.loaders.containerclasses.QuestInfo;
 import org.apache.logging.log4j.LogManager;
 
 import java.io.IOException;
@@ -65,6 +67,15 @@ public final class GmsRecordIds {
 
     /** @return whether this id is a hidden record GMS carries in the quest ex list only, not among the quests in progress */
     public static boolean isQuestExOnly(int id) {
-        return !EX.isEmpty() && EX.contains(id) && !QUEST.contains(id);
+        if (EX.isEmpty() || !EX.contains(id) || QUEST.contains(id)) {
+            return false;
+        }
+        QuestInfo qi = QuestData.getQuestInfoById(id);
+        return qi == null || qi.isHiddenInQuestLog();
+    }
+
+    /** @return whether this started record belongs in quest-ex only rather than the quests-in-progress list */
+    public static boolean isQuestExOnly(Quest quest) {
+        return !quest.keepsExBesideRecord() && isQuestExOnly(quest.getQRKey());
     }
 }
