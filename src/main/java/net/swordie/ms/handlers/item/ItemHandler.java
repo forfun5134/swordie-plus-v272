@@ -1028,6 +1028,10 @@ public class ItemHandler {
             chr.dispose();
             return;
         }
+        if (itemID == net.swordie.ms.client.character.challenger.IgnitiaSet.KEY_ITEM) {
+            net.swordie.ms.client.character.challenger.IgnitiaSet.use(chr, item);
+            return;
+        }
         if (RewardPointCoupons.handles(chr, itemID)) {
             RewardPointCoupons.tell(chr,
                     RewardPointCoupons.consume(chr, slot, tick));

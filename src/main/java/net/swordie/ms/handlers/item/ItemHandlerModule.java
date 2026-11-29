@@ -14,6 +14,8 @@ import net.swordie.ms.client.character.ProgressionLog;
 import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.client.character.ZeroWeaponModule;
 import net.swordie.ms.client.character.avatar.EarStyle;
+import net.swordie.ms.client.character.damage.DamageSkinSaveData;
+import net.swordie.ms.client.character.damage.DamageSkinType;
 import net.swordie.ms.client.character.events.ItemBurningEquipment;
 import net.swordie.ms.client.character.familiar.FamiliarCodexManager;
 import net.swordie.ms.client.character.familiar.FamiliarCodexUpdateMask;
@@ -169,6 +171,9 @@ public class ItemHandlerModule {
         return m.group(2) != null ? amount * 1_000_000 : amount;
     }
 
+    /** Damage Skin Extraction Coupon: the applied damage skin goes back to an item. */
+    private static final int DAMAGE_SKIN_EXTRACTION = 2639043;
+
     /** Energy drinks and revitalizers: profession fatigue is gone in v265, so they do nothing (as in GMS) */
     private static final Set<Integer> FATIGUE_ITEMS = Set.of(2430212, 2430213, 2430214, 2430220, 2430227, 2430231,
             2431940); // hardcode-ok
@@ -188,6 +193,55 @@ public class ItemHandlerModule {
     }
 
     /**
+     * Damage Skin Extraction Coupon (2639043): the damage skin in use becomes a tradable item again, with no expiry,
+     * and the character is back on the Basic Damage Skin. The Basic Damage Skin and skins that can't be saved can't be
+     * extracted, and so can't a skin that only exists on untradable items.
+     */
+    private static void extractDamageSkin(Char chr, Item coupon) {
+        DamageSkinSaveData active = chr.getActiveDamageSkin();
+        int skinId = active.getDamageSkinID();
+        if (skinId <= 0 || active.getItemID() <= 0 || active.isNotSave()) {
+            chr.chatMessage("The Basic Damage Skin and damage skins that can't be saved can't be extracted.");
+            return;
+        }
+        // the coupon's own text: an item that can be traded and has no expiration
+        int skinItemId = DamageSkinConstants.getTradeableItemIdByDmgSkinId(skinId);
+        if (skinItemId == 0) {
+            chr.chatMessage("This damage skin has no tradable item to extract.");
+            return;
+        }
+        if (!chr.canHold(skinItemId, 1)) {
+            chr.chatMessage("Please make room in your Use tab first.");
+            return;
+        }
+        // only the skin that was applied goes back to basic; the others the character has stay as they are.
+        // the unset state is the -1 "not save" one the fields start with, as the default skin is never stored
+        DamageSkinSaveData premium = chr.getPremiumDamageSkin();
+        DamageSkinSaveData unit = chr.getUnitDamageSkin();
+        if (premium.getDamageSkinID() == skinId && premium.getDamageSkinID() > 0) {
+            chr.setPremiumDamageSkin(new DamageSkinSaveData(true));
+        } else if (unit != null && unit.getDamageSkinID() == skinId) {
+            chr.setUnitDamageSkin(0, FileTime.MAX_TIME());
+        } else {
+            chr.setDamageSkin(new DamageSkinSaveData(true));
+        }
+        DamageSkinSaveData saved = chr.getSavedDamageSkinBySkinID(skinId);
+        if (saved != null) {
+            chr.removeSavedDamageSkin(saved);
+        }
+        chr.consumeItem(coupon, 1);
+        chr.addItemToInventory(skinItemId, 1);
+        // redraw the collection (the skin left the storage) and tell the others the basic skin is on
+        UserLocal.sendDamageSkinResult(chr, DamageSkinType.Req_Remove, DamageSkinType.Res_Success);
+        if (chr.getField() != null) {
+            chr.getField().broadcastPacket(UserPacket.setDamageSkin(chr));
+        } else {
+            chr.write(UserPacket.setDamageSkin(chr));
+        }
+        chr.chatMessage("The damage skin was extracted.");
+    }
+
+    /**
      * Script items the server has no script for, whose effect is in Item.wz info: mount coupons (ridingSkillID),
      * damage skins (damageSkinID), Honor EXP items, inventory slot coupons, Maple Point coupons.
      *
@@ -198,6 +252,15 @@ public class ItemHandlerModule {
             return false;
         }
         int itemId = item.getItemId();
+        if (itemId == 2832305 || itemId == 2832307) {
+            // Operation Ultima Base: the character select theme is Etc.wz/customLoginTheme.img id 8, whose name is
+            // "Operation Ultima Base". The client reads the saved theme at login.
+            net.swordie.ms.client.QuickStart.saveTheme(chr.getUser(), 8);
+            chr.consumeItem(item, 1);
+            chr.chatMessage("The Operation Ultima Base theme has been applied.");
+            chr.dispose();
+            return true;
+        }
         if (ItemConstants.isRetiredGoldenHammer(itemId)) {
             // GMS v271: "This item is no longer in use ... Use to obtain Spell Trace x..." (one hammer per use)
             int traces = ItemConstants.getRetiredGoldenHammerTraces(itemId);
@@ -213,6 +276,19 @@ public class ItemHandlerModule {
         }
         if (FATIGUE_ITEMS.contains(itemId)) {
             chr.chatMessage("Professions no longer cause fatigue, so this item has no effect.");
+            chr.dispose();
+            return true;
+        }
+        if (itemId == DAMAGE_SKIN_EXTRACTION) {
+            extractDamageSkin(chr, item);
+            chr.dispose();
+            return true;
+        }
+        if (itemId == 2632290) {
+            // Experience Nodestone: "Obtain 3 V Points" (its own description), the V Matrix's 1477 vPoint record
+            net.swordie.ms.client.character.skills.vmatrix.V271Matrix.addPoints(chr, 3);
+            chr.consumeItem(item, 1);
+            chr.chatMessage("You gained 3 V Points.");
             chr.dispose();
             return true;
         }

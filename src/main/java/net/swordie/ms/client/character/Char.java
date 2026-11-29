@@ -9,7 +9,6 @@ import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstan
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.challenger.ChallengerMissions;
 import net.swordie.ms.client.character.challenger.NewRecruitMissions;
-import net.swordie.ms.client.character.familiar.FamiliarGauge;
 import net.swordie.ms.client.character.skills.vmatrix.V271MatrixTransactions;
 import net.swordie.ms.client.character.skills.vmatrix.V271SpecialNodes;
 import net.swordie.ms.client.character.union.AccountArtifactService;
@@ -1774,6 +1773,7 @@ public class Char {
 
         addTitleSkillToBaseStatCache();
         getEquippedInventory().recalcBaseStats(this);
+        net.swordie.ms.client.character.challenger.IgnitiaSet.apply(this);
         markForcesStale();
     }
 
@@ -2662,6 +2662,14 @@ public class Char {
      */
     /** The skills an equip gives at its item level (Equip info/level), sent in one skill update. */
     public void addItemSkills(Equip equip) {
+        // a special skill ring made before its default level was set (level 0) is brought to that level on equip
+        if (equip.getItemLevel() == 0) {
+            int defaultLevel = ItemConstants.getDefaultSlotLevel(equip.getItemId());
+            if (defaultLevel > 0) {
+                equip.setLevel((short) defaultLevel);
+                equip.updateToChar(this);
+            }
+        }
         List<Skill> skills = new ArrayList<>();
         var ei = ItemData.getEquipInfoById(equip.getItemId());
         for (ItemSkill itemSkill : ei.getItemSkillsByEquipLv(equip.getItemLevel())) {

@@ -61,6 +61,10 @@ public class OzSkillHandler implements ICommonSkillHandler {
     public static final int CLEANSING_RING = 80001478;
     public static final int RISK_TAKER_RING = 80001479;
 
+    // Continuous Ring: 80003341 is the preparation skill, 80003342 the buff it puts on attacks
+    public static final int CONTINUOUS_RING = 80003341;
+    public static final int CONTINUOUS_RING_BUFF = 80003342;
+
     // Passive Rings
     public static final int CRISIS_H_RING = 80000299;
     public static final int CRISIS_M_RING = 80000300;
@@ -377,7 +381,29 @@ public class OzSkillHandler implements ICommonSkillHandler {
 
     @Override
     public void handleAttack(Client c, AttackInfo attackInfo) {
-
+        Char chr = c.getChr();
+        // Continuous Ring (80003342): an attack puts Attack Power, Magic ATT and Boss Damage up for 30 seconds.
+        // The client owns the ring's preparation time; the server keeps the buff up while the ring is equipped.
+        int slv = chr.getSkillLevel(CONTINUOUS_RING_BUFF);
+        if (slv <= 0) {
+            return;
+        }
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        if (tsm.hasStatBySkillId(CONTINUOUS_RING_BUFF)) {
+            return;
+        }
+        SkillInfo si = SkillData.getSkillInfoById(CONTINUOUS_RING_BUFF);
+        if (si == null) {
+            return;
+        }
+        int duration = si.getValue(time, slv);
+        Option pad = new Option(si.getValue(indiePadR, slv), CONTINUOUS_RING_BUFF, duration);
+        Option mad = new Option(si.getValue(indieMadR, slv), CONTINUOUS_RING_BUFF, duration);
+        Option bdr = new Option(si.getValue(indieBDR, slv), CONTINUOUS_RING_BUFF, duration);
+        tsm.putCharacterStatValue(IndiePADR, pad);
+        tsm.putCharacterStatValue(IndieMADR, mad);
+        tsm.putCharacterStatValue(IndieBDR, bdr);
+        tsm.sendSetStatPacket();
     }
 
     @Override
