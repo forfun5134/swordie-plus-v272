@@ -77,3 +77,7 @@ web.trustForwardedFor=false
 # The friend must be online in the same world. @friendship lists and unlinks them. Off by default.
 #cashShop.friendshipRings=false
 #cashShop.coupleRings=false
+
+# The launcher's Update can first download the newest code (git pull --ff-only, in a git clone whose branch has an
+# upstream; it stops on local changes). false turns that download off; Update then builds the code as it is.
+#update.pullSource=true

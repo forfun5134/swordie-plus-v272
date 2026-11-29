@@ -11,7 +11,9 @@ import org.python.modules.math;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.NumberFormat;
 import java.time.DayOfWeek;
@@ -134,6 +136,39 @@ public class Util {
     public static String readFile(String path, Charset encoding) throws IOException {
         byte[] encoded = Files.readAllBytes(Paths.get(path));
         return new String(encoded, encoding);
+    }
+
+    /**
+     * Writes text as UTF-8 only when the file's bytes would change, in the file's own line endings (CRLF for a new
+     * or empty file), so a generated file that git tracks stays untouched when its content is the same.
+     *
+     * @return true when the file was written
+     */
+    public static boolean writeTextIfChanged(Path file, String text) throws IOException {
+        byte[] old = Files.isRegularFile(file) ? Files.readAllBytes(file) : null;
+        String lines = text.replace("\r\n", "\n");
+        if (old == null || old.length == 0 || hasCrLf(old)) {
+            lines = lines.replace("\n", "\r\n");
+        }
+        byte[] data = lines.getBytes(StandardCharsets.UTF_8);
+        if (old != null && Arrays.equals(old, data)) {
+            return false;
+        }
+        Path dir = file.toAbsolutePath().getParent();
+        if (dir != null) {
+            Files.createDirectories(dir);
+        }
+        Files.write(file, data);
+        return true;
+    }
+
+    private static boolean hasCrLf(byte[] data) {
+        for (int i = 1; i < data.length; i++) {
+            if (data[i] == '\n') {
+                return data[i - 1] == '\r';
+            }
+        }
+        return false;
     }
 
     /**

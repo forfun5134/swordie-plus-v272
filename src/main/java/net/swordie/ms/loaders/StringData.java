@@ -11,6 +11,8 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.*;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.*;
 
 /**
@@ -623,13 +625,9 @@ public class StringData {
         String[] names = new String[]{"Mob", "Npc", "Map"};
         sortedSkillTree.putAll(getSkillString());
         for (Map.Entry<Integer, SkillStringInfo> entry : sortedSkillTree.entrySet()) {
-            sb.append(entry.getKey()).append(" - ").append(entry.getValue().getName()).append("\r\n");
+            sb.append(entry.getKey()).append(" - ").append(entry.getValue().getName()).append("\n");
         }
-        try (PrintWriter pw = new PrintWriter(new FileWriter(new File(ServerConstants.RESOURCES_DIR + "/Skill.txt")))) {
-            pw.println(sb.toString());
-        } catch (IOException e) {
-            log.error("StringData.generateTextFiles", e);
-        }
+        writeNameList("Skill.txt", sb);
         TreeMap<Integer, String> sortedTree = new TreeMap<>(Comparator.comparingInt(Integer::intValue));
         int i = 0;
         for (Map<Integer, String> map : mapList) {
@@ -638,13 +636,9 @@ public class StringData {
             sortedTree.putAll(map);
             String fileName = names[i++] + ".txt";
             for (Map.Entry<Integer, String> entry : sortedTree.entrySet()) {
-                sb.append(entry.getKey()).append(" - ").append(entry.getValue()).append("\r\n");
+                sb.append(entry.getKey()).append(" - ").append(entry.getValue()).append("\n");
             }
-            try (PrintWriter pw = new PrintWriter(new FileWriter(new File(ServerConstants.RESOURCES_DIR + "/" + fileName)))) {
-                pw.println(sb.toString());
-            } catch (IOException e) {
-                log.error("StringData.generateTextFiles", e);
-            }
+            writeNameList(fileName, sb);
         }
         names = new String[]{"Eqp", "Use", "Ins", "Etc", "Cash"};
         mapList.clear();
@@ -660,13 +654,21 @@ public class StringData {
             sb = new StringBuilder();
             String fileName = names[i++] + ".txt";
             for (Map.Entry<Integer, String> entry : map.entrySet()) {
-                sb.append(entry.getKey()).append(" - ").append(entry.getValue()).append("\r\n");
+                sb.append(entry.getKey()).append(" - ").append(entry.getValue()).append("\n");
             }
-            try (PrintWriter pw = new PrintWriter(new FileWriter(new File(ServerConstants.RESOURCES_DIR + "/" + fileName)))) {
-                pw.println(sb.toString());
-            } catch (IOException e) {
-                log.error("StringData.generateTextFiles", e);
+            writeNameList(fileName, sb);
+        }
+    }
+
+    /** The name lists are tracked in git: an unchanged list is not rewritten, so a dat build leaves the tree clean. */
+    private static void writeNameList(String fileName, StringBuilder lines) {
+        Path file = Paths.get(ServerConstants.RESOURCES_DIR, fileName);
+        try {
+            if (Util.writeTextIfChanged(file, lines.append('\n').toString())) {
+                log.info("Wrote " + file);
             }
+        } catch (IOException e) {
+            log.error("Could not write " + file, e);
         }
     }
 

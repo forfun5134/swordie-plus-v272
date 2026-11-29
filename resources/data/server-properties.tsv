@@ -1,0 +1,50 @@
+# Settings in server.properties a server owner may change from the launcher (ServerPropertiesRoute). type: bool, int,
+# long, text, url (http or https only), list (comma separated) or choice (one of choices); simple 1 = shown in Simple mode; restart 1 = only read
+# at start. Secrets (passwords, keys, tokens, the database login) are never listed here, nor any program the server runs or file it sends out (hand-edit only).
+key	type	choices	section	simple	restart	label	description
+net.loginPort	int		Network	0	1	Login port	The port game clients connect to first; channels use the ports after it.
+net.webApiPort	int		Network	0	1	Web port	The port the launcher and the website talk to.
+net.clientApiPort	int		Network	0	1	Client API port	The port the game client's add-on talks to.
+data.wzDir	text		Other	0	1	Game data folder	The folder with the game's .wz files or their XML export; empty uses the wz folder next to the server.
+text.codePage	text		Other	0	1	Text language	The client's text code page, such as windows-1252 for English or 949 for Korean.
+ui.mapleGuidesUrl	url		Other	0	0	Maple Guide link	The page the in-game Maple Guide button opens (an http or https address).
+web.registration	bool		Accounts and admin	1	1	Open sign-ups	Lets new players make an account from the launcher and the website.
+web.accountsPerHour	int		Accounts and admin	0	1	Accounts per address an hour	How many accounts one address may make in an hour; 0 means no limit.
+test.allClassesAccounts	list		Accounts and admin	1	0	Test logins	Login ids, comma separated, that may use !allclasses and !testready.
+character.reservedDeleteDays	int		Accounts and admin	0	0	Days before a deleted character goes	How long a deleted character stays in the character list before it is gone.
+web.giveMaxQuantity	int		Accounts and admin	0	1	Most items per admin give	The most of a stackable item one admin give hands out.
+db.backup.hours	int		Accounts and admin	1	1	Backup every (hours)	How often the database is backed up; 0 turns timed backups off.
+db.backup.keep	int		Accounts and admin	0	0	Backups kept	How many backups of each kind are kept before the oldest go.
+db.backup.beforeMigration	bool		Accounts and admin	0	1	Backup before database updates	Backs up the database before a start that updates its tables.
+web.requireHttps	bool		Web	1	1	Logins need HTTPS	Logins and password changes only work over https or from this PC; turn off if you host without HTTPS.
+web.allowHttpFromLan	bool		Web	0	1	Allow plain http at home	Players on your own network can log in over plain http either way.
+web.trustForwardedFor	bool		Web	0	1	Behind a proxy on this PC	Turn on only when nginx or Cloudflare Tunnel on this PC forwards the web port.
+web.trustedProxies	list		Web	0	1	Website servers	The addresses of a website on another machine that sends players' addresses, comma separated.
+web.httpsPort	int		Web	0	1	HTTPS port	The web port's own HTTPS port; 0 turns it off.
+web.renameCooldownDays	int		Web	0	1	Days between renames	Days a character waits between two renames from the website.
+web.renameCostMaplePoints	int		Web	0	1	Rename cost (Maple Points)	What a rename from the website costs; 0 makes it free.
+web.rewardMaxAmount	int		Web	0	1	Most points per vote reward	The most Maple Points or NX Credit one website reward may give.
+event.challenger.season	int		Events	0	0	Challenger season	The Challenger World season number.
+event.challenger.start	text		Events	0	0	Challenger start	When the Challenger World season starts, in UTC, like 2026-11-11T14:00.
+event.challenger.end	text		Events	0	0	Challenger end	When the Challenger World season ends, in UTC.
+event.challenger.leapStart	text		Events	0	0	World Leap opens	When the Challenger World Leap opens, in UTC.
+event.challenger.leapEnd	text		Events	0	0	World Leap closes	When the Challenger World Leap closes, in UTC.
+event.challenger.maxCharacters	int		Events	0	0	Challenger characters per account	How many characters an account may have in a Challenger World.
+event.challenger.inventorySlots	int		Events	0	0	Challenger starting slots	The slots a new Challenger character starts with in each item tab.
+game.deathPenalty	bool		Gameplay	1	0	Death penalty	After a death, less hunting EXP and drops for 10 minutes, as on GMS.
+boss.entryCooldownMinutes	int		Gameplay	0	0	Boss lock after a failed entry	Minutes an unfinished boss entry locks that boss for the party; 0 means none, as on GMS.
+mob.spawnBatch	int		Gameplay	0	1	Monsters per respawn step	How many monsters come back at a time; 0 brings the whole wave at once, as on GMS.
+mob.spawnGapMs	int		Gameplay	0	1	Time between respawn steps	Milliseconds between respawn steps when monsters come back a few at a time.
+cashShop.friendshipRings	bool		Gameplay	0	0	Friendship Rings	Friendship Rings bought for a friend in the Cash Shop work.
+cashShop.coupleRings	bool		Gameplay	0	0	Couple Rings	Couple Rings bought for a friend in the Cash Shop work.
+scene.skipButton	bool		Gameplay	0	0	Skip button in scenes	Shows the skip button during story scenes.
+extract.spellTraces	bool		Gameplay	0	0	Spell Traces from extracting	Extracting equipment also gives Spell Traces where the world allows it.
+enhance.heroic.mesoFlame	bool		Gameplay	0	0	Meso flame resets	Heroic worlds that allow it can reset flames with mesos.
+mesoMarket.minLevel	int		Gameplay	0	0	Meso Market level	The level a character needs to use the Meso Market.
+mesoMarket.sellFeePercent	int		Gameplay	0	0	Meso Market fee	The percent taken from a sale.
+mesoMarket.expireDays	int		Gameplay	0	0	Meso Market order days	Days an order stays up before it ends.
+mesoMarket.serverFill	bool		Gameplay	0	0	Server fills Meso Market orders	The server fills fair orders nobody else filled; not GMS.
+mesoMarket.serverPrice	int		Gameplay	0	0	Server fill price	The Maple Points per 100M mesos the server fills at.
+mesoMarket.serverFillMinutes	int		Gameplay	0	0	Server fill wait	Minutes an order waits before the server fills it.
+update.pullSource	bool		Updates	1	0	Allow downloading the newest code	Lets the launcher download the newest code from the server's git source before an update.
+log.packets	bool		Logs	0	1	Log every packet	Writes every packet in and out to the log; slows logins and busy maps.

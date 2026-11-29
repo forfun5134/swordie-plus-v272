@@ -2,24 +2,28 @@ package net.swordie.webapi.routes;
 
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import net.swordie.ms.client.User;
+import net.swordie.ms.connection.db.UnitOfWork;
 import net.swordie.ms.constants.DefinitionsExport;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.constants.ServerFeatures.Feature;
-import net.swordie.ms.constants.ServerFeatures.Preset;
 import net.swordie.ms.constants.ServerFeatures.Scope;
 import net.swordie.ms.world.WorldConfig;
 import net.swordie.ms.world.WorldType;
+import net.swordie.ms.world.settings.UserPresetStore;
+import net.swordie.ms.world.settings.UserPresetStore.UserPreset;
 import net.swordie.ms.world.settings.WorldFeatureService;
 import net.swordie.ms.world.settings.WorldFeatureService.ApplyStatus;
 import net.swordie.ms.world.settings.WorldFeatureService.State;
@@ -36,6 +40,7 @@ import org.json.JSONObject;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -53,6 +58,14 @@ import java.util.Map;
  *      world settings sent (null: back to the initial default) unless someone saved the world after revision 3 (409)
  * POST /api/admin/features/reload?scope=world&worldId=1  reads the world's saved settings again and puts them in
  *      effect, the retry after "saved, not applied yet"; writes nothing
+ * GET  /api/admin/features/presets?worldId=1  the presets world 1 can apply: the built-in ones, then the ones the admins
+ *      saved ({id, name, user: true, values, skipped}); applying one fills the form and the world's PUT saves it
+ * POST /api/admin/features/presets?worldId=1  {"name": "Mine", "values": {...}}: a new preset of world 1's settings,
+ *      with the values sent (the form's, saved or not) in place of the saved ones; 409 PRESET_NAME_TAKEN with the id of
+ *      the preset of that name, 409 PRESET_LIMIT at the most presets
+ * PUT  /api/admin/features/presets/7?worldId=1  {"values": {...}}: preset 7 holds world 1's settings from now on
+ * PUT  /api/admin/features/presets/7/name  {"name": "Other"}: renames preset 7; DELETE /api/admin/features/presets/7
+ *      deletes it. Both take an optional worldId, and answer with that world's presets
  * GET  /api/admin/features?scope=server  the settings every world shares (auto-save, reset time zone), and the saved
  *      keys none of them uses
  * PUT  /api/admin/features?scope=server  {"values": {"autosave_minutes": "5"}}: a value equal to the default removes
@@ -71,6 +84,16 @@ public class FeaturesRoute extends BaseResource {
     static final String EXPECTED_REVISION = "expectedRevision";
     static final String VALUES = "values";
     private static final String NOTHING_SENT = "No settings were sent.";
+    private static final String PRESET_ID = "id";
+
+    /** One preset change in its own transaction. */
+    private interface PresetWork<T> {
+        T run(Connection con) throws SQLException;
+    }
+
+    /** The presets a world lists, and why the saved ones are missing from it when they couldn't be read. */
+    private record PresetList(List<Map<String, Object>> rows, int saved, String problem) {
+    }
 
     /** What a request is for: one world's settings, the shared ones, or with no scope an old launcher's single set. */
     private record Target(Scope scope, Integer worldId) {
@@ -331,8 +354,8 @@ public class FeaturesRoute extends BaseResource {
 
     // --------------------------------------------------------------------------------------------- answers
 
-    private static Map<String, Object> worldView(WorldConfig.Descriptor world, WorldFeatureService service,
-                                                 State state, Outcome outcome, String message) {
+    private Map<String, Object> worldView(WorldConfig.Descriptor world, WorldFeatureService service,
+                                          State state, Outcome outcome, String message) {
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("scope", SettingsViews.scopeName(Scope.WORLD));
         res.put("worldId", world.worldId());
@@ -356,13 +379,13 @@ public class FeaturesRoute extends BaseResource {
             }
         }
         res.put("features", rows);
-        res.put("presets", presets(world.type()));
+        putPresets(res, presetList(world.type()));
         return res;
     }
 
     /** An old launcher's list: the one world's settings and the shared ones, in the format it has always read. */
-    private static Map<String, Object> legacyView(Map<String, String> raw, WorldConfig.Descriptor world, State state,
-                                                  String message) {
+    private Map<String, Object> legacyView(Map<String, String> raw, WorldConfig.Descriptor world, State state,
+                                           String message) {
         List<Map<String, Object>> rows = new ArrayList<>();
         for (Feature f : SettingsViews.ordered()) {
             rows.add(f.getScope() == Scope.SERVER ? SettingsViews.serverRow(f, raw.get(f.getKey()))
@@ -379,7 +402,7 @@ public class FeaturesRoute extends BaseResource {
         res.put("categories", SettingsViews.categories());
         res.put("features", rows);
         res.put("unused", SettingsViews.unused(raw));
-        res.put("presets", presets(world.type()));
+        res.put("presets", presetList(world.type()).rows());
         return res;
     }
 
@@ -392,29 +415,249 @@ public class FeaturesRoute extends BaseResource {
     }
 
     /**
-     * The presets a world of this type can apply: the Heroic one only on a Heroic world, each with only the world
-     * settings that apply to the type, so applying one never stages a shared setting or a change to a setting the
-     * world keeps as it is.
+     * The presets a world of this type can apply: the built-in ones (the Heroic one only on a Heroic world), then the
+     * saved ones, each with only the world settings that apply to the type, so applying one never stages a shared
+     * setting or a change to a setting the world keeps as it is. Saved presets that can't be read are left out and
+     * the answer says why.
      */
-    private static List<Map<String, Object>> presets(WorldType type) {
-        List<Map<String, Object>> presets = new ArrayList<>();
-        for (Preset p : Preset.values()) {
-            if (p == Preset.HEROIC && !type.isHeroic()) {
-                continue;
-            }
-            Map<String, String> values = new LinkedHashMap<>();
-            p.getValueTexts().forEach((key, text) -> {
-                Feature f = Feature.getByKey(key);
-                if (f.getScope() == Scope.WORLD && f.isApplicableTo(type)) {
-                    values.put(key, text);
-                }
-            });
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("name", p.getName());
-            m.put("description", p.getDescription());
-            m.put("values", values); // as the PUT takes them: "1"/"0", a number or a choice
-            presets.add(m);
+    private PresetList presetList(WorldType type) {
+        List<Map<String, Object>> rows = UserPresets.builtIn(type);
+        try (Connection con = connection()) {
+            List<UserPreset> saved = UserPresetStore.list(con);
+            con.rollback();
+            saved.forEach(p -> rows.add(UserPresets.row(p, type)));
+            return new PresetList(rows, saved.size(), null);
+        } catch (SQLException e) {
+            log.error("Admin page: could not read the saved presets", e);
+            return new PresetList(rows, 0, "Your presets couldn't be read (" + e.getMessage() + "): only the built-in "
+                    + "ones are listed.");
         }
-        return presets;
+    }
+
+    private static void putPresets(Map<String, Object> res, PresetList presets) {
+        res.put("presets", presets.rows());
+        res.put("savedPresets", presets.saved());
+        res.put("maxSavedPresets", UserPresetStore.MAX_PRESETS);
+        if (presets.problem() != null) {
+            res.put("presetsProblem", presets.problem());
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------- presets
+
+    @GET
+    @Path("/presets")
+    @Produces({MediaType.APPLICATION_JSON})
+    public Map<String, Object> presets(@QueryParam("worldId") String worldId,
+                                       @HeaderParam(ApiConstants.TOKEN_HEADER) String token) {
+        requireAdmin(token);
+        return presetView(presetWorld(worldId, true), null, null, null);
+    }
+
+    @POST
+    @Path("/presets")
+    @Consumes({MediaType.APPLICATION_JSON})
+    @Produces({MediaType.APPLICATION_JSON})
+    public Map<String, Object> createPreset(String json, @QueryParam("worldId") String worldId,
+                                            @HeaderParam(ApiConstants.TOKEN_HEADER) String token) {
+        User admin = requireAdmin(token);
+        SettingsWrites.refuseWrites(sharesLiveDatabase());
+        WorldConfig.Descriptor world = presetWorld(worldId, true);
+        JSONObject body = SettingsWrites.jsonBody(json);
+        SettingsWrites.onlyParts(body, "A new preset", List.of(UserPresets.NAME, VALUES));
+        String name = UserPresets.validName(UserPresets.namePart(body));
+        refuseBuiltInName(name);
+        Map<String, String> held = heldValues(world, body);
+        long id = inTransaction("save the preset " + name, con -> {
+            UserPreset taken = UserPresetStore.byName(con, name);
+            if (taken != null) {
+                throw nameTaken(taken);
+            }
+            if (UserPresetStore.lockedCount(con) >= UserPresetStore.MAX_PRESETS) {
+                throw Problem.PRESET_LIMIT.refuse("You have " + UserPresetStore.MAX_PRESETS + " presets, the most "
+                        + "there can be: delete one or replace one. Nothing was saved.",
+                        Map.of("maxSavedPresets", UserPresetStore.MAX_PRESETS));
+            }
+            try {
+                return UserPresetStore.insert(con, name, world.type(), held, admin.getId());
+            } catch (SQLIntegrityConstraintViolationException e) {
+                throw Problem.PRESET_NAME_TAKEN.refuse("Someone saved a preset named " + name + " at the same "
+                        + "moment. Nothing was saved.", Map.of(UserPresets.NAME, name));
+            }
+        });
+        return presetView(world, id, Outcome.SAVED, "Saved " + SettingsWrites.worldName(world) + "'s settings as the "
+                + "preset " + name + ".");
+    }
+
+    @PUT
+    @Path("/presets/{id}")
+    @Consumes({MediaType.APPLICATION_JSON})
+    @Produces({MediaType.APPLICATION_JSON})
+    public Map<String, Object> overwritePreset(String json, @PathParam("id") String id,
+                                               @QueryParam("worldId") String worldId,
+                                               @HeaderParam(ApiConstants.TOKEN_HEADER) String token) {
+        requireAdmin(token);
+        SettingsWrites.refuseWrites(sharesLiveDatabase());
+        long presetId = presetId(id);
+        WorldConfig.Descriptor world = presetWorld(worldId, true);
+        JSONObject body = SettingsWrites.jsonBody(json);
+        SettingsWrites.onlyParts(body, "Replacing a preset", List.of(VALUES));
+        Map<String, String> held = heldValues(world, body);
+        String name = inTransaction("replace preset " + presetId, con -> {
+            UserPreset preset = existing(con, presetId);
+            UserPresetStore.replaceValues(con, presetId, world.type(), held);
+            return preset.name();
+        });
+        return presetView(world, presetId, Outcome.SAVED, "The preset " + name + " now holds "
+                + SettingsWrites.worldName(world) + "'s settings.");
+    }
+
+    @PUT
+    @Path("/presets/{id}/name")
+    @Consumes({MediaType.APPLICATION_JSON})
+    @Produces({MediaType.APPLICATION_JSON})
+    public Map<String, Object> renamePreset(String json, @PathParam("id") String id,
+                                            @QueryParam("worldId") String worldId,
+                                            @HeaderParam(ApiConstants.TOKEN_HEADER) String token) {
+        requireAdmin(token);
+        SettingsWrites.refuseWrites(sharesLiveDatabase());
+        long presetId = presetId(id);
+        WorldConfig.Descriptor world = presetWorld(worldId, false);
+        JSONObject body = SettingsWrites.jsonBody(json);
+        SettingsWrites.onlyParts(body, "Renaming a preset", List.of(UserPresets.NAME));
+        String name = UserPresets.validName(UserPresets.namePart(body));
+        refuseBuiltInName(name);
+        String before = inTransaction("rename preset " + presetId, con -> {
+            UserPreset preset = existing(con, presetId);
+            UserPreset taken = UserPresetStore.byName(con, name);
+            if (taken != null && taken.id() != presetId) {
+                throw nameTaken(taken);
+            }
+            try {
+                UserPresetStore.rename(con, presetId, name);
+            } catch (SQLIntegrityConstraintViolationException e) {
+                throw Problem.PRESET_NAME_TAKEN.refuse("Someone saved a preset named " + name + " at the same "
+                        + "moment. Nothing was renamed.", Map.of(UserPresets.NAME, name));
+            }
+            return preset.name();
+        });
+        boolean same = before.equals(name);
+        return presetView(world, presetId, same ? Outcome.UNCHANGED : Outcome.SAVED,
+                same ? SettingsSave.NOTHING_CHANGED : "Renamed the preset " + before + " to " + name + ".");
+    }
+
+    @DELETE
+    @Path("/presets/{id}")
+    @Produces({MediaType.APPLICATION_JSON})
+    public Map<String, Object> deletePreset(@PathParam("id") String id, @QueryParam("worldId") String worldId,
+                                            @HeaderParam(ApiConstants.TOKEN_HEADER) String token) {
+        requireAdmin(token);
+        SettingsWrites.refuseWrites(sharesLiveDatabase());
+        long presetId = presetId(id);
+        WorldConfig.Descriptor world = presetWorld(worldId, false);
+        String name = inTransaction("delete preset " + presetId, con -> {
+            UserPreset preset = existing(con, presetId);
+            UserPresetStore.delete(con, presetId);
+            return preset.name();
+        });
+        Map<String, Object> res = presetView(world, null, Outcome.SAVED, "Deleted the preset " + name + ".");
+        res.put(PRESET_ID, presetId);
+        return res;
+    }
+
+    /** @return the world's presets, with the one just changed as "preset"; without a world only the outcome */
+    private Map<String, Object> presetView(WorldConfig.Descriptor world, Long changed, Outcome outcome,
+                                           String message) {
+        Map<String, Object> res = new LinkedHashMap<>();
+        if (outcome != null) {
+            res.put("outcome", outcome.name());
+        }
+        if (message != null) {
+            res.put("message", message);
+        }
+        if (changed != null) {
+            res.put(PRESET_ID, changed);
+        }
+        if (world == null) {
+            return res;
+        }
+        res.put("worldId", world.worldId());
+        PresetList presets = presetList(world.type());
+        putPresets(res, presets);
+        if (changed != null) {
+            presets.rows().stream().filter(p -> changed.equals(p.get(PRESET_ID))).findFirst()
+                    .ifPresent(p -> res.put("preset", p));
+        }
+        return res;
+    }
+
+    /** @return the world a preset call names; null when it may name none and doesn't */
+    private static WorldConfig.Descriptor presetWorld(String worldId, boolean required) {
+        if (worldId == null && !required) {
+            return null;
+        }
+        if (worldId == null) {
+            throw new BadRequestException("Send the worldId of the world whose settings the preset is for.");
+        }
+        return configuredWorld(ServerFeatures.getWorldFeatures(), target("world", worldId).worldId());
+    }
+
+    private static long presetId(String id) {
+        try {
+            return Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            throw new BadRequestException("A preset's id is a number, not \"" + id + "\".");
+        }
+    }
+
+    /** @return what a preset saved from this world holds: its world settings, the values sent in place of the saved */
+    private static Map<String, String> heldValues(WorldConfig.Descriptor world, JSONObject body) {
+        Profile current = stateOf(ServerFeatures.getWorldFeatures(), world).profile();
+        Map<Feature, Object> values = SettingsWrites.validateFeatures(SettingsWrites.part(body, VALUES), Scope.WORLD);
+        Map<Feature, Object> sent = SettingsWrites.withInitialDefaults(values, current);
+        SettingsWrites.requireApplicable(world, current.saved(), sent);
+        return UserPresets.held(current, sent);
+    }
+
+    private static void refuseBuiltInName(String name) {
+        if (UserPresets.builtInNamed(name) != null) {
+            throw Problem.PRESET_NAME_TAKEN.refuse(name + " is a built-in preset's name: pick another one. Nothing "
+                    + "was saved.", Map.of(UserPresets.NAME, name, "builtIn", true));
+        }
+    }
+
+    private static WebApplicationException nameTaken(UserPreset taken) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put(PRESET_ID, taken.id());
+        details.put(UserPresets.NAME, taken.name());
+        return Problem.PRESET_NAME_TAKEN.refuse("You already have a preset named " + taken.name() + ". Nothing was "
+                + "saved.", details);
+    }
+
+    private static UserPreset existing(Connection con, long id) throws SQLException {
+        UserPreset preset = UserPresetStore.lock(con, id);
+        if (preset == null) {
+            throw Problem.PRESET_NOT_FOUND.refuse("There is no preset " + id + " any more: someone deleted it. "
+                    + "Load the presets again.", Map.of(PRESET_ID, id));
+        }
+        return preset;
+    }
+
+    /** Runs one preset change and commits it; a refusal or a failure rolls it back and writes nothing. */
+    private <T> T inTransaction(String what, PresetWork<T> work) {
+        try (Connection con = connection()) {
+            try {
+                T res = work.run(con);
+                con.commit();
+                return res;
+            } catch (SQLException | RuntimeException e) {
+                UnitOfWork.rollback(con, e);
+                throw e;
+            }
+        } catch (SQLException e) {
+            log.error("Admin page: could not " + what, e);
+            throw Problem.NOT_SAVED.refuse("The presets couldn't be changed (" + e.getMessage() + "). Load them "
+                    + "again and try again.", Map.of());
+        }
     }
 }

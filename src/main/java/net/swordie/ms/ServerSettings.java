@@ -43,9 +43,14 @@ public final class ServerSettings {
         return defaults;
     }
 
+    /** The server.properties file this server reads. */
+    public static Path file() {
+        return Path.of(System.getProperty("user.dir"), "server.properties");
+    }
+
     private static Properties load(Properties defaults) {
         Properties props = new Properties(defaults);
-        Path file = Path.of(System.getProperty("user.dir"), "server.properties");
+        Path file = file();
         if (Files.isRegularFile(file)) {
             try (InputStream in = new FileInputStream(file.toFile())) {
                 props.load(in);
@@ -66,6 +71,35 @@ public final class ServerSettings {
             return fromEnv;
         }
         return PROPS.getProperty(key);
+    }
+
+    /** The value the server uses now: the environment, else server.properties as read at start, else the defaults. */
+    public static String current(String key) {
+        return value(key);
+    }
+
+    /** @return the defaults file's value, or null */
+    public static String defaultValue(String key) {
+        return DEFAULTS.getProperty(key);
+    }
+
+    /** @return server.properties' own value as read at start (or set live since), or null */
+    public static String fileValueInUse(String key) {
+        Object own = PROPS.get(key);
+        return own == null ? null : own.toString();
+    }
+
+    public static boolean isFromEnv(String key) {
+        return EnvOverrides.get(EnvOverrides.PREFIX, key) != null;
+    }
+
+    /** Uses a new server.properties value now, for a setting read each time it is used; null goes back to the default. */
+    public static void setLive(String key, String value) {
+        if (value == null) {
+            PROPS.remove(key);
+        } else {
+            PROPS.setProperty(key, value);
+        }
     }
 
     public static String getString(String key, String def) {

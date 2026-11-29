@@ -78,7 +78,13 @@ public final class SettingsWrites {
         /** the database didn't confirm the commit and reading back couldn't tell: see {@link Retry} */
         OUTCOME_UNKNOWN(Response.Status.INTERNAL_SERVER_ERROR),
         /** a world's saved settings couldn't be read again; the ones in effect were kept */
-        RELOAD_FAILED(Response.Status.SERVICE_UNAVAILABLE);
+        RELOAD_FAILED(Response.Status.SERVICE_UNAVAILABLE),
+        /** a saved preset or a built-in one has that name; the answer has the saved one's id; nothing was written */
+        PRESET_NAME_TAKEN(Response.Status.CONFLICT),
+        /** no saved preset has that id (any more); nothing was written */
+        PRESET_NOT_FOUND(Response.Status.NOT_FOUND),
+        /** the most saved presets there can be are saved; nothing was written */
+        PRESET_LIMIT(Response.Status.CONFLICT);
 
         private final Response.Status status;
 

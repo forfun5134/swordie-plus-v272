@@ -205,6 +205,11 @@ public final class RestartManager {
         return true;
     }
 
+    /** True while a build runs or a restart or shutdown is pending. */
+    public static synchronized boolean busy() {
+        return building || pending != null;
+    }
+
     public static synchronized Map<String, Object> status() {
         Map<String, Object> res = new LinkedHashMap<>();
         Pending p = pending;
@@ -353,6 +358,7 @@ public final class RestartManager {
         if (building) {
             throw new Refused("A build is running already.");
         }
+        building = true;
         Thread t = new Thread(() -> {
             String failed = compile();
             synchronized (RestartManager.class) {

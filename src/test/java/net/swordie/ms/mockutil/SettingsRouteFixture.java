@@ -88,7 +88,7 @@ public final class SettingsRouteFixture {
     /** The channels each running world of a {@link Session} has. */
     public static final int RUNNING_CHANNELS = 2;
     private static final int FIXTURE_ACCOUNT = 2_000_000_400;
-    private static final int ADMIN_USER = 2_000_000_300;
+    public static final int ADMIN_USER = 2_000_000_300;
     private static final int PLAYER_USER = 2_000_000_301;
     private static final int OTHER_ADMIN_USER = 2_000_000_302;
     private static final long POLL_MILLIS = 10;
