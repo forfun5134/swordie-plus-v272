@@ -2992,6 +2992,7 @@ public class SkillConstants {
             case 80011250: // Divine Shield
             case 80011251: // Divine Brilliance
             case 80011261: // Monolith
+            case 80012584: // Chains of Resentment
             case 80011295: // Scouter
             case 80011346: // Ribbit Ring
             case 80011347: // Krrr Ring

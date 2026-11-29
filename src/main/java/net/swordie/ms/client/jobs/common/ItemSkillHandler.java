@@ -41,7 +41,10 @@ public class ItemSkillHandler implements ICommonSkillHandler {
 
 
     // Item Skill
-    public static final int MONOLITH = 80011261;
+    // Spawn totems (pendants): a summon that doesn't move; while it stands the map respawns faster (y%) and holds more
+    // monsters (z%). The client gates the Monolith and Chains of Resentment on the field's ASkillMonolithManager.
+    public static final int MONOLITH = 80011261; // Frenzy Totem
+    public static final int CHAINS_OF_RESENTMENT = 80012584;
     public static final int RING_OF_TORMENT = 80011513;
     public static final int FIRESTARTER_RING = 80011492;
     public static final int LUCIDS_NIGHTMARE = 80011540;
@@ -103,11 +106,80 @@ public class ItemSkillHandler implements ICommonSkillHandler {
             SkillStat.indieStance, CharacterTemporaryStat.IndieStance);
 
     private static final Logger log = LogManager.getLogger();
+    /** A spawn totem's respawn cut (y, %) when the skill data has none; the Monolith's Skill.wz gives 75. */
+    static final int DEFAULT_TOTEM_RESPAWN_CUT = 75;
+    /**
+     * A spawn totem's extra monsters (z, %) when the skill data has none: the Monolith and Chains of Resentment have no
+     * z, GMS's Frenzy Totem gives about +50-70%; this takes the top.
+     */
+    static final int DEFAULT_TOTEM_CAPACITY_INCREASE = 70;
+
+    public static boolean isSpawnTotem(int skillId) {
+        return skillId == MONOLITH || skillId == CHAINS_OF_RESENTMENT;
+    }
+
+    /** The map's monster count while this totem stands, in % of the normal (100 + z). */
+    public static int totemCapacityPercent(int skillId, int slv) {
+        SkillInfo si = SkillData.getSkillInfoById(skillId);
+        return totemCapacityPercent(si == null ? 0 : si.getValue(SkillStat.z, Math.max(1, slv)));
+    }
+
+    static int totemCapacityPercent(int increase) {
+        return 100 + (increase > 0 ? increase : DEFAULT_TOTEM_CAPACITY_INCREASE);
+    }
 
     private Char chr;
 
     public ItemSkillHandler(Char chr) {
         this.chr = chr;
+    }
+
+    /**
+     * Places a spawn totem (Monolith, Chains of Resentment) at the character's feet, replacing their earlier one on the
+     * map. While it stands the map gets an extra spawn pass every {@link #totemRespawnIntervalMs}.
+     */
+    public static Summon placeTotem(Char chr, int skillId, int slv) {
+        Field field = chr.getField();
+        Summon totem = Summon.getSummonByNoCTS(chr, skillId, Math.max(1, slv));
+        totem.setMoveAbility(MoveAbility.Stop);
+        // one totem each: a new one takes the place of the owner's other totems on the map, whatever kind they are
+        for (Summon other : new ArrayList<>(field.getSummons())) {
+            if (other.getChr() == chr && other.getSkillID() != skillId && isSpawnTotem(other.getSkillID())) {
+                field.removeLife(other.getObjectId(), false);
+            }
+        }
+        field.spawnSummonAndRemoveOld(totem);
+        field.generateMobs(false);
+        long interval = totemRespawnIntervalMs(skillId, totem.getSlv());
+        java.util.concurrent.atomic.AtomicReference<java.util.concurrent.ScheduledFuture<?>> task =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        task.set(EventManager.addFixedRateEvent(() -> {
+            if (!field.getSummons().contains(totem)) {
+                var running = task.get();
+                if (running != null) {
+                    running.cancel(false);
+                }
+                return;
+            }
+            try {
+                field.generateMobs(false);
+            } catch (Exception e) {
+                log.error("Monolith spawn pass failed on field {}", field.getId(), e);
+            }
+        }, interval, interval));
+        return totem;
+    }
+
+    /** How often the map respawns while the totem stands: the normal respawn time cut by the skill's y%. */
+    public static long totemRespawnIntervalMs(int skillId, int slv) {
+        SkillInfo si = SkillData.getSkillInfoById(skillId);
+        int value = si == null ? 0 : si.getValue(SkillStat.y, Math.max(1, slv));
+        return totemRespawnIntervalMs(value);
+    }
+
+    static long totemRespawnIntervalMs(int respawnCut) {
+        int cut = Math.min(99, respawnCut > 0 ? respawnCut : DEFAULT_TOTEM_RESPAWN_CUT);
+        return (long) net.swordie.ms.constants.GameConstants.BASE_MOB_RESPAWN_RATE * (100 - cut) / 100;
     }
 
     @Override
@@ -122,10 +194,8 @@ public class ItemSkillHandler implements ICommonSkillHandler {
 
         switch (skillId) {
             case MONOLITH:
-                summon = Summon.getSummonByNoCTS(chr, skillId, slv);
-                field = chr.getField();
-                summon.setMoveAbility(MoveAbility.Stop);
-                field.spawnSummonAndRemoveOld(summon);
+            case CHAINS_OF_RESENTMENT:
+                placeTotem(chr, skillId, slv);
                 break;
             case RING_OF_TORMENT:
                 if (hasData(si, skillId)) {

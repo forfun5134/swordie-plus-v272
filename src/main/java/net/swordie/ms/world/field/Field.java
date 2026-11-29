@@ -661,6 +661,8 @@ public class Field {
             checkCharInAffectedAreas(chr);
         }
 
+        // the Monolith (Frenzy Totem) manager: without it the client won't cast the totem at all
+        chr.write(ActorPacket.monolithManager(isMonolithSummonable()));
         for (SkillAreaActor area : skillAreaActors) {
             area.showTo(chr);
         }
@@ -1834,6 +1836,11 @@ public class Field {
         setBurningFieldLevel(getBurningFieldLevel() - 1);
     }
 
+    /** Whether a Monolith (Frenzy Totem) can be placed here: hunting maps of a channel, not towns. */
+    public boolean isMonolithSummonable() {
+        return isChannelField() && !getMobGens().isEmpty() && !getInfo().isTown();
+    }
+
     public boolean canBeBurningField() {
         // As official, only hunting maps with monsters of level 100 and up, not towns
         return isChannelField() && getMobGens().size() > 0 && !getInfo().isTown()
@@ -2134,7 +2141,21 @@ public class Field {
 
     /** How many monsters this map holds right now (depends on how many players are in it, and its world). */
     public int getMobCapacity() {
-        return getInfo().getMobCapacity(getChars().size(), ServerFeatures.forField(this));
+        int capacity = getInfo().getMobCapacity(getChars().size(), ServerFeatures.forField(this));
+        int percent = getSpawnTotemCapacityPercent();
+        return percent > 100 ? capacity * percent / 100 : capacity;
+    }
+
+    /** The strongest spawn totem standing here, as the map's monster count in % of the normal; 100 for none. */
+    public int getSpawnTotemCapacityPercent() {
+        int best = 100;
+        for (Summon summon : getSummons()) {
+            if (net.swordie.ms.client.jobs.common.ItemSkillHandler.isSpawnTotem(summon.getSkillID())) {
+                best = Math.max(best, net.swordie.ms.client.jobs.common.ItemSkillHandler
+                        .totemCapacityPercent(summon.getSkillID(), summon.getSlv()));
+            }
+        }
+        return best;
     }
 
     public boolean isChannelField() {
