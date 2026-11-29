@@ -475,8 +475,8 @@ public class JobPathModule {
                 || ServerHooks.isAutomated(chr);
     }
 
-    private static String getBlocker(Char chr, FeatureValues settings) {
-        if (getActivePath(chr).isEmpty() && !canChooseNewPath(chr, settings)) {
+    private static String getBlocker(Char chr, FeatureValues settings, boolean made) {
+        if (!made && getActivePath(chr).isEmpty() && !canChooseNewPath(chr, settings)) {
             return "Job paths are turned off on this server: your job advances through your class's job "
                     + "advancement quests.";
         }
@@ -500,7 +500,7 @@ public class JobPathModule {
      */
     public static String handleCommand(Char chr) {
         FeatureValues settings = ServerFeatures.forCharacter(chr);
-        String blocker = getBlocker(chr, settings);
+        String blocker = getBlocker(chr, settings, false);
         if (blocker != null) {
             return blocker;
         }
@@ -539,9 +539,17 @@ public class JobPathModule {
      *
      * @return a message for the player (what happened, or why it didn't)
      */
-    public static synchronized String choosePath(Char chr, int finalJob) {
+    public static String choosePath(Char chr, int finalJob) {
+        return choosePath(chr, finalJob, false);
+    }
+
+    /**
+     * @param made a character made with !allclasses ({@link ClassBatchModule}): its class is chosen whatever the
+     *             job_paths setting, and it gets no starter kit
+     */
+    static synchronized String choosePath(Char chr, int finalJob, boolean made) {
         FeatureValues settings = ServerFeatures.forCharacter(chr);
-        String blocker = getBlocker(chr, settings);
+        String blocker = getBlocker(chr, settings, made);
         if (blocker != null) {
             return blocker;
         }
@@ -567,7 +575,7 @@ public class JobPathModule {
                         + "safely.", needed);
             }
         }
-        if (beginner && !JobStarterKit.canHold(chr, finalJob)) {
+        if (beginner && !made && !JobStarterKit.canHold(chr, finalJob)) {
             return "You need " + JobStarterKit.getSpaceNeeded(chr, finalJob) + " for your starter kit. Make room in your "
                     + "inventory and use @job again.";
         }
@@ -594,7 +602,7 @@ public class JobPathModule {
             }
             AutoSkillPointModule.onJobAdvance(chr);
             // the first job choice (as a beginner) comes with a starter kit: a weapon and the class's secondary
-            List<String> kit = JobStarterKit.give(chr, finalJob);
+            List<String> kit = made ? List.of() : JobStarterKit.give(chr, finalJob);
             LevelUnlockModule.check(chr);
             log.info(String.format("Char %d (%s) chose the job path %s (%s) at level %d.", chr.getId(), chr.getName(),
                     choice.getName(), pathToString(path), chr.getLevel()));

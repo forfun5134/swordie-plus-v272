@@ -3486,6 +3486,7 @@ public class Char {
         NewPlayerModule.onLogin(this); // rested EXP
         ProgressionLog.onLogin(this);
         net.swordie.ms.client.jobs.Zero.onLogin(this); // both forms' max HP for the level
+        ClassBatchModule.onLogin(this); // a !allclasses character's levels and jobs, on its first login
 
         initBlacklist();
     }

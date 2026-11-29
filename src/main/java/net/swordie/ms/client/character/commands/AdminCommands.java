@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character.commands;
 
+import net.swordie.ms.client.character.ClassBatchModule;
 import net.swordie.ms.client.character.CharacterBossClears;
 import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.constants.ItemConstants;
@@ -1294,55 +1295,30 @@ public class AdminCommands {
                 return;
             }
             try {
-                byte gender = 0;
-                int face = 20000, hair = 30000;
-                int job = zero ? JobConstants.LoginJob.ZERO.getBeginJob().getJobId()
-                        : loginJob != null ? loginJob.getBeginJob().getJobId() : JobEnum.BEGINNER.getJobId();
-                // a Zero's creation look carries Alpha's Lazuli; its Lapis goes on below, as LoginHandler does
-                int[] items = zero ? new int[]{face, hair, ItemConstants.SHARP_SHADOW} : new int[]{face, hair};
-                Char nc = new Char(acc, name, 0, 0, job, (short) 0, gender, (byte) 0, face, hair, items);
-                nc.setUserId(chr.getUser().getId());
-                List<net.swordie.ms.client.character.keys.FuncKeyMap> keyMaps = new ArrayList<>();
-                keyMaps.add(net.swordie.ms.client.character.keys.FuncKeyMap.getDefaultMapping(0));
-                nc.setFuncKeyMap(keyMaps);
-                nc.setQuickslotKeys(Arrays.asList(42, 82, 71, 73, 29, 83, 79, 81, 2, 3, 4, 5, 16, 17, 18, 19, 6, 7, 8,
-                        9, 20, 30, 31, 32, 10, 11, 33, 34, 37, 38, 49, 50));
-                charDao.saveOrUpdate(acc, nc);
-                var cs = nc.getAvatarData().getCharacterStat();
-                cs.setCharacterId(nc.getId());
-                cs.setCharacterIdForLog(nc.getId());
-                cs.setWorldIdForLog(acc.getWorldId());
-                net.swordie.ms.client.jobs.JobManager.getJobById(job, nc).setCharCreationStats(nc);
-                if (job == JobEnum.KINESIS_0.getJobId()) {
-                    Kinesis.startAtFirstJob(nc);
-                }
-                if (job == JobEnum.SIA_ASTELLE.getJobId()) {
-                    SiaAstelle.startAtFirstJob(nc);
-                }
-                if (job == JobEnum.REN.getJobId()) {
-                    Ren.startAtFirstJob(nc);
-                }
-                if (zero) {
-                    for (int weapon : new int[]{ItemConstants.SHARP_SHADOW, ItemConstants.MASSIVE_SHADOW}) {
-                        Equip equip = ItemData.getEquipDeepCopy(weapon, false);
-                        if (equip == null) {
-                            log.error("[TestClass] no equip data for Zero weapon " + weapon);
-                            continue;
-                        }
-                        equip.setBagIndex(ItemConstants.getBodyPartFromItem(weapon, gender));
-                        nc.addItemToInventory(net.swordie.ms.enums.InvType.EQUIPPED, equip, true);
-                    }
-                }
-                nc.setLocation(net.swordie.ms.ServerConstants.MAX_CHARACTERS);
-                acc.addCharacter(nc);
-                acc.applyCompletedAccountQuests(nc);
-                charDao.saveOrUpdate(nc);
-                log.info("[TestClass] made " + name + " (character " + nc.getId() + ") on " + chr.getUser().getName());
+                ClassBatchModule.makeCharacter(acc, chr.getUser().getId(), name,
+                        zero ? JobConstants.LoginJob.ZERO : loginJob, false);
                 chr.chatMessage(name + " made. Pick it on the character select screen.");
             } catch (Exception ex) {
                 log.error("[TestClass] couldn't make " + name, ex);
                 chr.chatMessage("Couldn't make " + name + ": " + ex.getMessage());
             }
+        }
+    }
+
+    @Command(names = {"allclasses", "makeallclasses"}, requiredType = Admin)
+    public static class AllClasses extends AdminCommand {
+        // !allclasses <level | B/A/S/SS/SSS>: one character of every class on your account (this world), named after
+        // its class (Shadower, IceLightning, Arkk), at that level or Legion rank; !allclasses alone lists the milestones
+        public static void execute(Char chr, String[] args) {
+            ClassBatchModule.Target target = args.length < 2 ? null : ClassBatchModule.parseTarget(args[1]);
+            if (target == null) {
+                chr.chatMessage("Usage: !allclasses <level " + GameConstants.JOB_PATH_MIN_LEVEL + "-"
+                        + GameConstants.MAX_CHAR_LEVEL + " | Legion rank B/A/S/SS/SSS>, e.g. !allclasses 140 or "
+                        + "!allclasses SS");
+                ClassBatchModule.milestones().forEach(chr::chatMessage);
+                return;
+            }
+            ClassBatchModule.makeAll(chr, target);
         }
     }
 

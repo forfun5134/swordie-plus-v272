@@ -172,6 +172,7 @@ public class MigrationHandler {
         if (chr == null || chr.getId() != charId) {
             chr = acc.getCharById(charId);
         }
+        net.swordie.ms.client.character.ClassBatchModule.beforeEnter(chr); // a !allclasses character's creation level
         chr.setChangingChannel(false);
         user.setCurrentChr(chr);
         user.setCurrentAcc(acc);

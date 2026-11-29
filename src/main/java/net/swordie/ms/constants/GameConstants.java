@@ -267,6 +267,7 @@ public class GameConstants {
     public static final int ONBOARDING_QR = 89999980; // server-only record: which welcome messages/tips were shown
     public static final int ONBOARDING_WELCOME_BOX_MAX_LEVEL = 30;
     public static final int FIRST_JOB_SP_QR = 89999990; // server-only record: the 1st job SP check of a job path character is done
+    public static final int CLASS_BATCH_QR = 89999931; // server-only record: "<final job>;<level>" of a !allclasses character still to set up
     // the server's day and weekend (buffed channels, rested EXP)
     public static final boolean CASH_SHOP_PREFER_PREPAID = true; // NX purchases spend NX Prepaid first, whichever NX type is selected
     // the EXP, drop, meso and NX rates are in ServerRates (the server_rates table)
