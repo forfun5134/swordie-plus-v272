@@ -1,10 +1,19 @@
 package net.swordie.ms.client.character.quest;
 
+import net.swordie.ms.client.character.quest.progress.QuestProgressMobRequirement;
 import net.swordie.ms.enums.QuestStatus;
+import net.swordie.ms.loaders.QuestData;
+import net.swordie.ms.loaders.containerclasses.QuestInfo;
 import org.junit.Test;
+import org.mockito.MockedStatic;
+
+import java.util.Map;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
 /**
  * A key a script set on a quest in progress (Feng's chk=1 for 65980) goes out at login too: the client checks the
@@ -15,6 +24,10 @@ public class GmsRecordIdsLoginTest {
     /** quest-npc-visibility.tsv: Rondo (1541007) shows by key 07 of 36300; 1510007 by the whole value of 32194. */
     private static final int RONDO_RECORD = 36300;
     private static final int VALUE_RECORD = 32194;
+    private static final int A_GREATER_POWER = 1466;
+    private static final int HAPPY_ERDA = 8641000;
+    private static final int MAPLE_GUIDE_ARCANE = 102619;
+    private static final int V_MATRIX_CHECK = 500631;
 
     private static Quest quest(int id, QuestStatus status, String value) {
         Quest q = new Quest();
@@ -53,5 +66,36 @@ public class GmsRecordIdsLoginTest {
     @Test
     public void anEmptyNpcRecordIsNotSent() {
         assertFalse(GmsRecordIds.sendsAtLogin(quest(RONDO_RECORD, QuestStatus.Started, "")));
+    }
+
+    @Test
+    public void visibleQuestsInTheExListStayInQuestsInProgress() {
+        QuestInfo visible = mock(QuestInfo.class);
+        when(visible.isHiddenInQuestLog()).thenReturn(false);
+        QuestInfo hidden = mock(QuestInfo.class);
+        when(hidden.isHiddenInQuestLog()).thenReturn(true);
+
+        try (MockedStatic<QuestData> data = mockStatic(QuestData.class)) {
+            data.when(() -> QuestData.getQuestInfoById(A_GREATER_POWER)).thenReturn(visible);
+            data.when(() -> QuestData.getQuestInfoById(MAPLE_GUIDE_ARCANE)).thenReturn(hidden);
+            data.when(() -> QuestData.getQuestInfoById(V_MATRIX_CHECK)).thenReturn(null);
+
+            assertFalse(GmsRecordIds.isQuestExOnly(A_GREATER_POWER));
+            assertTrue(GmsRecordIds.isQuestExOnly(MAPLE_GUIDE_ARCANE));
+            assertTrue(GmsRecordIds.isQuestExOnly(V_MATRIX_CHECK));
+        }
+    }
+
+    @Test
+    public void aGreaterPowerWithKillRequirementAndExKeyGoesInBothListsAtLogin() {
+        Quest started = new Quest(A_GREATER_POWER, QuestStatus.Started);
+        QuestProgressMobRequirement kill = new QuestProgressMobRequirement();
+        kill.setMobID(HAPPY_ERDA);
+        kill.setRequiredCount(1);
+        started.addQuestProgressRequirement(kill);
+        started.putPropertiesEx(Map.of("dir", "end"));
+
+        assertFalse(GmsRecordIds.isQuestExOnly(started));
+        assertTrue(GmsRecordIds.sendsAtLogin(started));
     }
 }

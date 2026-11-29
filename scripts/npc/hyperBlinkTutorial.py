@@ -16,6 +16,11 @@ TUTORIALS = {
     5: ("m6", "#face0#Let me tell you about how you can use the #bPlanner#k to keep track of content. Would you like to view the #btutorial#k?", "scheduler"),
     6: ("m7", "#face0#By reaching Lv. 200, you can now access the #bItem Burning Plus#k event.\r\nWould you like to view the #btutorial#k?", "item-burning"),
 }
+A_GREATER_POWER_ENTRY = 27
+A_GREATER_POWER = 1466
+MEMORY_KEEPER_ROOM = 270010111
+WEATHERED_LAND_OF_HAPPINESS = 450001010
+
 STORIES = {
     2: (34120, 450001000, "#face0#It doesn't look like you've started the #rVanishing Journey#k quest yet.\r\nDo you want to go to #bKao#k and start the story now?"),
 }
@@ -38,6 +43,20 @@ elif entry in TUTORIALS:
     if sm.sendAskYesNo(text + VIDEO_PROMPT):
         sm.playWebVideoAndWait(VIDEO_URL % video)
         sm.setQuestEx(TUTORIAL_RECORD, key, SEEN)
+elif entry == A_GREATER_POWER_ENTRY:
+    qm = chr.getQuestManager()
+    if not qm.hasQuestCompleted(A_GREATER_POWER):
+        sm.setColor(1)
+        sm.setParam(BOX_CLOSEABLE)
+        if not qm.hasQuestInProgress(A_GREATER_POWER):
+            if sm.sendAskYesNo("#face0#It doesn't look like you've started the #rA Greater Power#k quest yet.\r\nDo you want to go to the #bMemory Keeper#k and start the quest now?"):
+                sm.warp(MEMORY_KEEPER_ROOM, 0)
+        elif qm.isComplete(A_GREATER_POWER):
+            if sm.sendAskYesNo("#face0#You've met the requirements for #rA Greater Power#k!\r\nDo you want to go to the #bMemory Keeper#k and complete the quest now?"):
+                sm.warp(MEMORY_KEEPER_ROOM, 0)
+        else:
+            if sm.sendAskYesNo("#face0#You're currently working on the #rA Greater Power#k quest. Defeat 1 #bHappy Erda#k beyond the Gate of the Present, then return to the #bMemory Keeper#k.\r\nDo you want to go to #bWeathered Land of Happiness#k now?"):
+                sm.warp(WEATHERED_LAND_OF_HAPPINESS, 0)
 elif entry in STORIES:
     quest, field, text = STORIES[entry]
     qm = chr.getQuestManager()

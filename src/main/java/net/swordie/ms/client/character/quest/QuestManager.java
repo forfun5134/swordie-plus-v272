@@ -390,17 +390,19 @@ public class QuestManager {
      * "Your inventory is full: you need 2 free Equip slot(s) and 1 free Use slot(s) to complete this quest."
      */
     public String describeSpaceNeeded(List<QuestItemReward> rewards, String action) {
+        Map<Integer, Integer> counts = new LinkedHashMap<>();
         Map<InvType, Integer> needed = new EnumMap<>(InvType.class);
         for (QuestItemReward qir : rewards) {
             if (qir.getQuantity() < 0) {
                 continue;
             }
+            int quantity = Math.max(1, qir.getQuantity());
+            counts.merge(qir.getId(), quantity, Integer::sum);
             var item = ItemData.getItemDeepCopy(qir.getId());
             if (item == null) {
                 continue;
             }
             InvType type = item.getInvType();
-            int quantity = Math.max(1, qir.getQuantity());
             int slots = 1;
             if (type.isStackable(item.getItemId())) {
                 var ii = ItemData.getItemInfoByID(item.getItemId());
@@ -410,6 +412,16 @@ public class QuestManager {
                 slots = quantity <= room ? 0 : (int) Math.ceil((quantity - room) / (double) slotMax);
             }
             needed.merge(type, slots, Integer::sum);
+        }
+        List<String> blocked = new ArrayList<>();
+        for (Map.Entry<Integer, Integer> e : counts.entrySet()) {
+            if (chr.isOneOfAKindBlocked(e.getKey(), e.getValue())) {
+                String name = StringData.getItemStringById(e.getKey());
+                blocked.add(name == null ? "one of the reward items" : name);
+            }
+        }
+        if (!blocked.isEmpty()) {
+            return "You can't carry more than one " + String.join(", ", blocked) + " to " + action + ".";
         }
         List<String> parts = new ArrayList<>();
         for (Map.Entry<InvType, Integer> e : needed.entrySet()) {

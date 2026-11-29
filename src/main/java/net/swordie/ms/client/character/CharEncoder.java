@@ -526,7 +526,7 @@ public class CharEncoder {
         QuestManager qm = chr.getQuestManager();
         outPacket.encodeByte(true);
         var inProgress = qm.getQuestsInProgress().stream()
-                .filter(q -> !GmsRecordIds.isQuestExOnly(q.getQRKey())).toList(); // GMS carries those in F16 only
+                .filter(q -> !GmsRecordIds.isQuestExOnly(q)).toList(); // GMS carries hidden records in F16 only
         outPacket.encodeShort(inProgress.size());
         for (Quest quest : inProgress) {
             outPacket.encodeInt(quest.getQRKey());
