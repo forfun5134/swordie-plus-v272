@@ -363,6 +363,28 @@ public class RunExtrasTest {
         enroll(without, Track.HYPER_MAX);
         assertNull(record(without, PROGRESS_RECORD));
         assertNull(record(without, 101251));
+        assertEquals("season record is still written at start", "season=202606;startlevel=210",
+                record(without, START_RECORD));
+    }
+
+    @Test
+    public void giftWindowSyncsStepRecordsWhenLevelRewardsAreOnEvenIfStepRecordsWereOff() throws Exception {
+        save(Track.HYPER_MAX, "hyper.step_records", "off");
+        Char chr = character(RUN_WORLD, 1, true);
+        enroll(chr, Track.HYPER_MAX);
+        assertNull("enroll skipped step records while the switch was off", record(chr, FIRST_GIFT_RECORD));
+
+        BurningGifts.prepareHyper(chr);
+        assertEquals("level_rewards is on so the gift window enables Lv. 200", "start=1",
+                record(chr, FIRST_GIFT_RECORD));
+        assertEquals("later levels become clickable to preview", "start=1", record(chr, 101527));
+
+        save(Track.HYPER_MAX, "hyper.level_rewards", "off");
+        Char noRewards = character(RUN_WORLD, 1, true);
+        enroll(noRewards, Track.HYPER_MAX);
+        BurningGifts.prepareHyper(noRewards);
+        assertNull("both step_records and level_rewards off leaves steps hidden",
+                record(noRewards, FIRST_GIFT_RECORD));
     }
 
     @Test
