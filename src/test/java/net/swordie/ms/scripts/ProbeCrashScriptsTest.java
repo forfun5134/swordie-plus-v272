@@ -1,7 +1,11 @@
 package net.swordie.ms.scripts;
 
+import net.swordie.ms.client.character.Char;
+import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.connection.packet.PacketBytes;
 import net.swordie.ms.world.field.Field;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import org.python.core.PyException;
 import org.python.util.PythonInterpreter;
 
@@ -12,6 +16,13 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * Scripts the script probe saw fail: Sengoku's stage exit (StageOutSengo) passed the character to warpInstanceOut,

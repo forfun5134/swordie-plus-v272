@@ -3534,7 +3534,7 @@ public class Char {
         ChallengerWorld.onLogin(this);
         ChallengerMissions.onLogin(this);
         NewRecruitMissions.onLogin(this); // 600560/600561 for the client-side New Recruit window
-        ItemBurningPlus.sync(this); // 102992 start=0 lets 1798 open
+        net.swordie.ms.client.character.ultima.UltimaEvent.sync(this); // the Ultima windows' records
         NewPlayerModule.onLogin(this); // rested EXP
         ProgressionLog.onLogin(this);
         Zero.onLogin(this); // both forms' max HP for the level, AP put into Max MP comes back
@@ -3741,6 +3741,11 @@ public class Char {
         if (characterData) {
             ChallengerWorld.syncWorldPassive(this);
             rebuildAvatarLook();
+            // GMS's character data carries the event's base skill (80004164) and none of the 17 row skills. The rows
+            // come from the event table, and owning them makes the client apply every bonus twice, so they are taken
+            // off before SET_FIELD and the base skill is put on.
+            net.swordie.ms.client.character.ultima.UltimaTraining.ensureBaseSkill(this);
+            net.swordie.ms.client.character.ultima.UltimaTraining.stripEventSkills(this);
         }
         write(Stage.setField(this, toField, getChannel(), false, 0, characterData, hasBuffProtector(),
                 (byte) (portal != null ? portal.getId() : 0), false, 100, null, false, -1));

@@ -16,8 +16,8 @@ sm.sendSay("All of the #r#eOperation Ultima#n#k events will be started at once.\
            "#fUI/UIEventList.img/icon/210# [Mini-Game] Specter Blast")
 
 # GMS shows "Quest complete! [Operation Ultima] Start." here; the completed quest is what hides the 4/0 entry
-# and makes the category 4 sub-events appear.
-sm.completeQuest(103101)
+# and makes the sub-events (4/1, 4/2, ...) appear.
+sm.completeQuestNoCheck(103101)
 
 sm.openUI(1794)
 sm.openUI(1795)
