@@ -250,6 +250,7 @@ public class MigrationHandler {
         BurningModule.prepareBeyondWindow(chr);
         ChallengerPass.prepare(chr);
         BurningGifts.prepareBeyond(chr);
+        BurningGifts.prepareHyper(chr);
         chr.warp(field, true);
         sendAfterSetField(chr);
         sendLoginState(c, chr, acc);

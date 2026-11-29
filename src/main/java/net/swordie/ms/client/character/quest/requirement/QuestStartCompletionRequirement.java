@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character.quest.requirement;
 
+import net.swordie.ms.client.character.BossUiAccess;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.loaders.DatSerializable;
@@ -50,11 +51,12 @@ public class QuestStartCompletionRequirement implements QuestStartRequirement {
         QuestManager qm = chr.getQuestManager();
         switch (getQuestStatus()) {
             case 0: // Not started
-                return !qm.hasQuestInProgress(getQuestID()) && !qm.hasQuestCompleted(getQuestID());
+                return !qm.hasQuestInProgress(getQuestID()) && !qm.hasQuestCompleted(getQuestID())
+                        && !BossUiAccess.isShownCompleted(chr, getQuestID());
             case 1: // In progress
                 return qm.hasQuestInProgress(getQuestID());
             case 2: // Completed
-                return qm.hasQuestCompleted(getQuestID());
+                return qm.hasQuestCompleted(getQuestID()) || BossUiAccess.isShownCompleted(chr, getQuestID());
             default:
                 log.debug(String.format("Unknown quest state %d in requirement for quest %d.", getQuestStatus(), getQuestID()));
                 return true;

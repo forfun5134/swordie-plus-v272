@@ -3,14 +3,17 @@ package net.swordie.ms.client.character;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.client.character.quest.requirement.QuestStartCompletionRequirement;
 import net.swordie.ms.constants.FeatureOverrides;
 import net.swordie.ms.constants.ServerFeatures.Feature;
 import net.swordie.ms.enums.BossCooldown;
 import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.enums.WorldId;
+import net.swordie.ms.loaders.QuestData;
 import net.swordie.ms.mockutil.GameDataAssume;
 import net.swordie.ms.mockutil.MockUtil;
 import org.junit.After;
+import org.junit.Assume;
 import org.junit.Test;
 
 import java.util.HashSet;
@@ -29,6 +32,8 @@ import static org.junit.Assert.assertTrue;
 public class BossUiIgnoreQuestsTest {
 
     private static final int HELISEUM_FINAL_BATTLE = 38858;
+    private static final int GOLLUX_PREQ = 17523;
+    private static final int GOLLUX_FACE_OF_FEAR = 17534;
     private static final int LUCID_QUEST = 34330;
     private static final int WILL_QUEST = 37871;
     private static final int HERO = 112;
@@ -104,5 +109,38 @@ public class BossUiIgnoreQuestsTest {
         chr.getQuestManager().getQuests().put(LUCID_QUEST, new Quest(LUCID_QUEST, QuestStatus.Completed));
         assertEquals(0, BossPrereqModule.getMissingQuest(chr, BossCooldown.Lucid));
         assertEquals(WILL_QUEST, BossPrereqModule.getMissingQuest(chr, BossCooldown.Will));
+    }
+
+    @Test
+    public void bypassedBossPrereqSatisfiesFollowUpQuestRequirements() {
+        GameDataAssume.wz();
+        Char chr = character(true, HERO);
+        QuestStartCompletionRequirement needDone = new QuestStartCompletionRequirement(GOLLUX_PREQ, (byte) 2);
+        QuestStartCompletionRequirement needNotStarted = new QuestStartCompletionRequirement(GOLLUX_PREQ, (byte) 0);
+        assertTrue(needDone.hasRequirements(chr));
+        assertFalse(needNotStarted.hasRequirements(chr));
+        Assume.assumeTrue("quests.dat not present", QuestData.getQuestInfoById(GOLLUX_FACE_OF_FEAR) != null);
+        assertTrue(chr.getQuestManager().canStartQuest(GOLLUX_FACE_OF_FEAR));
+    }
+
+    @Test
+    public void bypassedBossPrereqDoesNotApplyWhenOffUnderLevelOrInProgress() {
+        GameDataAssume.wz();
+        QuestStartCompletionRequirement needDone = new QuestStartCompletionRequirement(GOLLUX_PREQ, (byte) 2);
+        QuestStartCompletionRequirement needNotStarted = new QuestStartCompletionRequirement(GOLLUX_PREQ, (byte) 0);
+
+        Char off = character(false, HERO);
+        assertFalse(needDone.hasRequirements(off));
+        assertTrue(needNotStarted.hasRequirements(off));
+
+        Char lowLevel = character(true, HERO);
+        lowLevel.getAvatarData().getCharacterStat().setLevel(179);
+        assertFalse(needDone.hasRequirements(lowLevel));
+        assertTrue(needNotStarted.hasRequirements(lowLevel));
+
+        Char inProgress = character(true, HERO);
+        inProgress.getQuestManager().getQuests().put(GOLLUX_PREQ, new Quest(GOLLUX_PREQ, QuestStatus.Started));
+        assertFalse(needDone.hasRequirements(inProgress));
+        assertFalse(needNotStarted.hasRequirements(inProgress));
     }
 }

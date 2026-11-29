@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.swordie.ms.Server;
@@ -109,7 +110,9 @@ public class BurningModule {
             {101244, 200}, {101245, 210}, {101251, 215}, {101246, 220}, {101247, 225}, {101248, 230},
             {101249, 235}, {101261, 240}, {101262, 245}, {101250, 250}, {101526, 255}, {101527, 260},
     };
-    private static final String GIFT_READY = "start=1";
+    private static final String GIFT_START_KEY = "start";
+    private static final String GIFT_START_VALUE = "1";
+    private static final String GIFT_READY = GIFT_START_KEY + "=" + GIFT_START_VALUE;
 
     /** @return a gift level's quest (UI.wz step questID), 0 when the table has none */
     static int giftQuest(int level) {
@@ -961,16 +964,40 @@ public class BurningModule {
             setRecord(chr, EXPIRY_RECORD, expiryValue(challenger, hyper, end));
             setRecord(chr, TERA_BLINK_RECORD, TERA_BLINK_NOT_DONE);
         }
+        syncHyperRecords(chr, type, level, run);
         if (run.isPresent() && !RunBurns.on(run.get(), RunBurns.STEP_RECORDS)) {
             return;
         }
+        ensureGiftStepRecords(chr, level);
+        setRecord(chr, PROGRESS_RECORD, "before=" + level);
+    }
+
+    /**
+     * Ensures every Hyper Burning MAX level step above the burn's start level carries start=1: HyperStepup and
+     * QuanahBurning hide and disable any level step without it.
+     */
+    static void ensureGiftStepRecords(Char chr, int startLevel) {
+        QuestManager qm = chr == null ? null : chr.getQuestManager();
+        if (qm == null) {
+            return;
+        }
         for (int[] q : GIFT_QUESTS) {
-            if (q[1] > level) {
-                setRecord(chr, q[0], GIFT_READY);
+            if (q[1] <= startLevel) {
+                continue;
+            }
+            Quest quest = qm.getQuestById(q[0]);
+            if (quest != null && GIFT_START_VALUE.equals(quest.getProperty(GIFT_START_KEY))) {
+                continue;
+            }
+            if (quest == null) {
+                quest = new Quest(q[0], QuestStatus.NotStarted);
+                qm.getQuests().put(q[0], quest);
+            }
+            quest.putRecordKeys(Map.of(GIFT_START_KEY, GIFT_START_VALUE));
+            if (isOnline(chr)) {
+                chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
             }
         }
-        setRecord(chr, PROGRESS_RECORD, "before=" + level);
-        syncHyperRecords(chr, type, level, run);
     }
 
     /**

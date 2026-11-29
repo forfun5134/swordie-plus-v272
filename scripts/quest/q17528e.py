@@ -1,7 +1,15 @@
 # id 17528 ([Gollux] The Head), field 863010000
-sm.setSpeakerID(9390120) # Heart Tree Guardian
+HEART_TREE_GUARDIAN = 9390120
+GOLLUX_COIN = 4310288
+COIN_REWARD = 4
+
+sm.setSpeakerID(HEART_TREE_GUARDIAN)
 sm.sendNext("Are you done already?")
 sm.sendSay("You've done it. Gollux has been subdued!")
 sm.sendSay("I have prepared a gift to celebrate your strength.")
+if not sm.canHold(GOLLUX_COIN, COIN_REWARD):
+    sm.sendSayOkay("Please make room in your Etc inventory first.")
+    sm.dispose()
+sm.giveItem(GOLLUX_COIN, COIN_REWARD)
 sm.completeQuestNoCheck(parentID)
 sm.sendPrev("Check your inventory for the item.")

@@ -167,6 +167,7 @@ public final class BurningGifts {
                 chr.write(FieldPacket.closeUI(other.ui()));
             }
         }
+        syncStepRecords(chr);
         syncRecord(chr);
         chr.write(FieldPacket.openUI(window.ui()));
         ScriptManagerImpl sm = chr.getScriptManager();
@@ -232,6 +233,27 @@ public final class BurningGifts {
                 : claimed == 0 ? "No Beyond Burning rewards are left to claim."
                 : String.format("Claimed %d Beyond Burning reward(s).", claimed);
         chr.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage(text)));
+    }
+
+    /**
+     * Ensures the Hyper Burning MAX window's level steps carry start=1 before SET_FIELD: the window hides and disables
+     * any level step without it, including characters enrolled while step records were off.
+     */
+    public static void prepareHyper(Char chr) {
+        if (chr == null || chr.getAvatarData() == null || chr.getQuestManager() == null || windowOf(chr) == null) {
+            return;
+        }
+        syncStepRecords(chr);
+    }
+
+    static void syncStepRecords(Char chr) {
+        Optional<EventContext> run = run(chr);
+        boolean needed = run.map(r -> RunBurns.on(r, RunBurns.STEP_RECORDS) || RunBurns.on(r, RunBurns.LEVEL_REWARDS))
+                .orElse(true);
+        if (!needed) {
+            return;
+        }
+        BurningModule.ensureGiftStepRecords(chr, chr.getAvatarData().getCharacterStat().getBurningStartLevel());
     }
 
     /**

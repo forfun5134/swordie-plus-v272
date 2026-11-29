@@ -36,6 +36,7 @@ public class EventPresetsTest {
     private static final String CLIENT_IGNITIA_SEASON = "item.ignitia_season";
     private static final String WAVE_MOBS = "mobs";
     private static final String LEVEL_REWARDS = ".level_rewards";
+    private static final String STEP_RECORDS = "hyper.step_records";
 
     private static BurningEventRun run(Set<Track> tracks) {
         return new BurningEventRun(RUN, RunDraft.of("Run", Set.of(1), tracks, START, END, BurningEventData.PROFILE_ID),
@@ -91,7 +92,7 @@ public class EventPresetsTest {
         assertEquals(EventSettings.LimitScope.LOGIN.name(), view.rule(EventSettings.LIMIT_SCOPE));
         assertEquals("1", view.rule(EventSettings.MAX_CHARACTERS));
         for (EventSetting s : EventSettings.all()) {
-            if (s.kind() == EventSetting.Kind.SWITCH && !s.key().endsWith(LEVEL_REWARDS)) {
+            if (s.kind() == EventSetting.Kind.SWITCH && !s.key().endsWith(LEVEL_REWARDS) && !s.key().equals(STEP_RECORDS)) {
                 assertEquals(s.key(), EventSetting.OFF, view.rule(s.key()));
             }
         }
@@ -103,12 +104,14 @@ public class EventPresetsTest {
 
         for (Stored row : rows) {
             assertFalse(row.key(), row.key().endsWith(LEVEL_REWARDS));
+            assertNotEquals(STEP_RECORDS, row.key());
         }
         BurningEventData view = view(rows);
         assertEquals(EventSetting.ON, view.rule("hyper" + LEVEL_REWARDS));
         assertEquals(EventSetting.ON, view.rule("beyond" + LEVEL_REWARDS));
+        assertEquals("the gift window hides level steps without start=1", EventSetting.ON, view.rule(STEP_RECORDS));
         assertEquals("a run's own off row is not in the preset, so a fill resets it", List.of(),
-                rows.stream().filter(r -> r.key().equals("hyper" + LEVEL_REWARDS)).toList());
+                rows.stream().filter(r -> r.key().equals("hyper" + LEVEL_REWARDS) || r.key().equals(STEP_RECORDS)).toList());
     }
 
     @Test
