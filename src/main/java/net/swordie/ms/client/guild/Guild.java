@@ -678,6 +678,11 @@ public class Guild implements Encodable {
         addGuildPoints(commitment);
     }
 
+    /** A stored guild's level: the one its points reach, never below the stored level (GMS takes no level away). */
+    public void levelToPoints() {
+        setLevel(Math.max(getLevel(), GuildLevel.forPoints(getPoints())));
+    }
+
     /**
      * Adds guild EXP ("points") and levels the guild up as far as it reaches.
      */
@@ -689,8 +694,8 @@ public class Guild implements Encodable {
         List<Integer> newLevels = new ArrayList<>();
         synchronized (this) {
             setPoints((int) Math.min(Integer.MAX_VALUE, (long) getPoints() + amount));
-            while (getLevel() < GameConstants.MAX_GUILD_LV
-                    && getPoints() >= GameConstants.getExpRequiredForNextGuildLevel(getLevel())) {
+            int reached = GuildLevel.forPoints(getPoints());
+            while (getLevel() < reached) {
                 setLevel(getLevel() + 1);
                 newLevels.add(getLevel());
             }

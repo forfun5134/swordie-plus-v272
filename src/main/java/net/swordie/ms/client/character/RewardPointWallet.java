@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.enums.ChatType;
@@ -63,7 +64,8 @@ public final class RewardPointWallet {
                 character,source.key(),UUID.randomUUID().toString(),ResetClock.millis());
     }
     public static void recordBossDefeat(net.swordie.ms.life.mob.Mob mob,net.swordie.ms.world.World world,net.swordie.ms.world.field.instance.Instance fieldInstance){
-        if(world==null || !world.isReboot() || sources().values().stream().noneMatch(s->s.mobId()==mob.getTemplateId()))return;
+        int credited=BossConstants.clearCreditMob(mob.getTemplateId(),mob.getField()==null?0:mob.getField().getId());
+        if(world==null || !world.isReboot() || sources().values().stream().noneMatch(s->s.mobId()==credited))return;
         var characters=new HashSet<>(mob.getDamageDone().keySet());
         var instances=new HashSet<net.swordie.ms.world.field.instance.Instance>();
         if(fieldInstance!=null)instances.add(fieldInstance);
@@ -75,10 +77,10 @@ public final class RewardPointWallet {
         }
         for(var chr:characters){
             all.remove(chr.getId());if(chr.isBossPractice() || practice.contains(chr.getId()))continue;
-            if(chr.getWorld()!=null)recordBossDefeat(chr,mob.getTemplateId());
-            else recordOfflineBossDefeat(chr.getId(),world.getWorldId().getVal(),mob.getTemplateId());
+            if(chr.getWorld()!=null)recordBossDefeat(chr,credited);
+            else recordOfflineBossDefeat(chr.getId(),world.getWorldId().getVal(),credited);
         }
-        for(int id:all)if(!practice.contains(id))recordOfflineBossDefeat(id,world.getWorldId().getVal(),mob.getTemplateId());
+        for(int id:all)if(!practice.contains(id))recordOfflineBossDefeat(id,world.getWorldId().getVal(),credited);
     }
     /** Trusted disconnected instance participant; the database supplies owner, world and level. */
     public static void recordOfflineBossDefeat(int character,int world,int mobId){

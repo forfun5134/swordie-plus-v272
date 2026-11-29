@@ -16794,7 +16794,7 @@
 2543140 - Fern Hair Coupon
 2543141 - Stark Hair Coupon
 2543142 - Himmel Hair Coupon
-2543143 - Übel Hair Coupon
+2543143 - ?bel Hair Coupon
 2543144 - Saitama Hair Coupon
 2543145 - Job Seeker Saitama Hair Coupon
 2543146 - Genos Hair Coupon
@@ -19377,7 +19377,7 @@
 2632710 - Yeti Mic Coupon
 2632711 - Yeti x Yeti Damage Skin
 2632712 - Yeti x Yeti Damage Skin
-2632713 - Permanent Superstar Yeti Mount Coupon
+2632713 - Permanent?Superstar Yeti Mount Coupon
 2632714 - Extravagameza Points (Small)
 2632720 - Love Bell Hat Coupon
 2632721 - Love Tree Outfit Coupon
@@ -20842,8 +20842,8 @@
 2635229 - Great Tactical Relay Chair 2023 Coupon
 2635230 - Perfect Tactical Relay Chair 2023 Coupon
 2635231 - Symbol Selector Coupon
-2635232 - Blue Flame Action Damage Skin (Unit)
-2635233 - Blue Flame Action Damage Skin (Unit)
+2635232 - Blue Flame Action Damage Skin?(Unit)
+2635233 - Blue Flame Action Damage Skin?(Unit)
 2635234 - I'm Haste Original Title Coupon
 2635235 - Autumn Sky Dragonfly Flying Chair Coupon
 2635237 - Hunminjeongeum Coupon
@@ -25584,7 +25584,7 @@
 2830091 - SHINE Booster
 2830098 - Every Precious Thing Gift Box
 2830099 - Chaotic Pitched Accessory Box
-2830100 - Custom Booster Title Coupon 
+2830100 - Custom Booster Title Coupon?
 2830101 - Maplayer One Gift Box
 2830102 - Maple Gift
 2830103 - Maple Gift
@@ -25885,7 +25885,7 @@
 2830635 - Frierenroid Coupon
 2830636 - Fernroid Coupon
 2830637 - Himmelroid Coupon
-2830638 - Übelroid Coupon
+2830638 - ?belroid Coupon
 2830639 - Mirrored Lotus Chat Ring Coupon
 2830640 - Mirrored Lotus Label Ring Coupon
 2830641 - Frieren: Beyond Journey's End Title Coupon
@@ -25902,10 +25902,10 @@
 2830652 - Stark's Gloves Selector Coupon
 2830653 - Himmel Outfit Set
 2830654 - Himmel's Blessing Coupon
-2830655 - Übel Outfit Set
+2830655 - ?bel Outfit Set
 2830656 - Aura Outfit Set
 2830657 - Linie Outfit Set
-2830658 - Lügner Outfit Set
+2830658 - L?gner Outfit Set
 2830659 - Adventure Pass
 2830660 - Random Mimic Box
 2830661 - Saitama's Place Theme Coupon
@@ -30467,10 +30467,10 @@
 2897008 - Fern Face Coupon
 2897009 - Stark Face Coupon
 2897010 - Himmel Face Coupon
-2897011 - Übel Face Coupon
+2897011 - ?bel Face Coupon
 2897012 - Aura Face Coupon
 2897013 - Linie Face Coupon
-2897014 - Lügner Face Coupon
+2897014 - L?gner Face Coupon
 2897017 - Saitama Face Coupon
 2897018 - Job Seeker Saitama Face Coupon
 2897019 - Genos Face Coupon

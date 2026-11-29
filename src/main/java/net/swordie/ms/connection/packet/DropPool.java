@@ -102,7 +102,7 @@ public class DropPool {
             outPacket.encodeInt(delay);
         }
         outPacket.encodeByte(drop.isExplosiveDrop());
-        outPacket.encodeByte(false); // special drop
+        outPacket.encodeByte(drop.hasRewardEffect());
         if (!drop.isMoney()) {
             if (expireTime == null) {
                 expireTime = FileTime.fromType(FileTime.Type.MAX_TIME);

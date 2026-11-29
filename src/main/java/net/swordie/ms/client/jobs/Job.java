@@ -556,7 +556,7 @@ public abstract class Job {
             guideGuidedArrowForceAtom(attackInfo);
         }
 
-        if (SkillConstants.getOriginAndLinkByStackingLink(EMPIRICAL_KNOWLEDGE).stream().mapToInt(chr::getSkillLevel).sum() > 0) {
+        if (stackingLinkLevel(chr, EMPIRICAL_KNOWLEDGE) > 0) {
             empiricalKnowledge(attackInfo);
         }
 
@@ -845,7 +845,7 @@ public abstract class Job {
         Option o = new Option();
 
         SkillInfo si = SkillData.getSkillInfoById(EMPIRICAL_KNOWLEDGE);
-        int slv = SkillConstants.getOriginAndLinkByStackingLink(EMPIRICAL_KNOWLEDGE).stream().mapToInt(s -> chr.getSkillLevel(s)).sum();
+        int slv = stackingLinkLevel(chr, EMPIRICAL_KNOWLEDGE);
 
         if (!Util.succeedProp(si.getValue(prop, slv)) || slv <= 0) {
             return;
@@ -868,7 +868,7 @@ public abstract class Job {
 
         tsm.putCharacterStatValue(EmpiricalKnowledge, o, true);
         tsm.sendSetStatPacket();
-        chr.write(empiricalKnowledgeMark(selectedMob.getObjectId(), stack, o.tOption));
+        chr.write(empiricalKnowledgeMark(selectedMob.getObjectId(), stack, si.getValue(time, slv)));
     }
 
     /** The client keeps the stacks it adds to its damage on this mark, not on the stat (SET_MOB_ADVENTURER_MARK). */
@@ -3332,27 +3332,33 @@ public abstract class Job {
      *      The MobStat's Option Info
      */
     public void handleApplyMobStat(Mob mob, MobStat mobStat, Option option) {
-        int skillId = option.rOption; // not using Indies atm
-        
-        // Thief's Cunning  Link Skill
-        if (!chr.hasSkillOnCooldown(THIEFS_CUNNING)) {
-            SkillInfo si = SkillData.getSkillInfoById(THIEFS_CUNNING);
-            int slv = SkillConstants.getOriginAndLinkByStackingLink(THIEFS_CUNNING).stream().mapToInt(s -> chr.getSkillLevel(s)).sum();
-            if (slv <= 0) {
-                return;
-            }
-            TemporaryStatManager tsm = chr.getTemporaryStatManager();
-            Option o = new Option();
+        procThiefsCunning();
+    }
 
-            o.nOption = si.getValue(indieDamR, slv);
-            o.rOption = si.getSkillId();
-            o.tOption = si.getValue(time, slv);
-
-            tsm.putCharacterStatValue(IndieDamR, o, true);
-            tsm.sendSetStatPacket();
-
-            chr.addSkillCoolTime(THIEFS_CUNNING, si.getValue(cooltime, slv) * 1000);
+    /** Thief's Cunning link: debuffing an enemy gives indieDamR for its time, then waits its cooltime. */
+    public void procThiefsCunning() {
+        if (chr.hasSkillOnCooldown(THIEFS_CUNNING)) {
+            return;
         }
+        SkillInfo si = SkillData.getSkillInfoById(THIEFS_CUNNING);
+        int slv = stackingLinkLevel(chr, THIEFS_CUNNING);
+        if (si == null || slv <= 0) {
+            return;
+        }
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        Option o = new Option();
+        o.nOption = si.getValue(indieDamR, slv);
+        o.rOption = si.getSkillId();
+        o.tOption = si.getValue(time, slv);
+        tsm.putCharacterStatValue(IndieDamR, o, true);
+        tsm.sendSetStatPacket();
+        chr.addSkillCoolTime(THIEFS_CUNNING, si.getValue(cooltime, slv) * 1000);
+    }
+
+    /** A stacking link's level: a borrower holds the stack skill at the total, the lending class its origin (LinkSkillsModule). */
+    public static int stackingLinkLevel(Char chr, int stack) {
+        return chr.getSkillLevel(stack)
+                + SkillConstants.getOriginAndLinkByStackingLink(stack).stream().mapToInt(chr::getSkillLevel).sum();
     }
 
 
@@ -4183,8 +4189,13 @@ public abstract class Job {
         // a job with no V skill list (or no V cores in the data) gets none
         var vSkills = JobConstants.GetVSkillsToGiveUponReachingV((int) chr.getJob());
         var jobCores = VCoreData.getJobSkills().get((int) chr.getJob());
+        if (vSkills == null && JobConstants.isBeforeFourthJob(chr.getJob())) {
+            // the 5th job reached before the 4th: LevelUnlockModule gives them once the 4th job comes
+            log.debug(String.format("No V skills for job %d (char %d) before its 4th job", chr.getJob(), chr.getId()));
+            return;
+        }
         if (vSkills == null || jobCores == null) {
-            org.apache.logging.log4j.LogManager.getLogger().warn(String.format(
+            log.warn(String.format(
                     "No V skills to give job %d on reaching V (char %d): %s", chr.getJob(), chr.getId(),
                     vSkills == null ? "no list for the job" : "no V cores for the job"));
             return;
@@ -4297,7 +4308,7 @@ public abstract class Job {
 
         // Invincible Belief  |  Warrior Explorer Link Skill
         if (!chr.hasSkillOnCooldown(INVINCIBLE_BELIEF)) {
-            int slv = SkillConstants.getOriginAndLinkByStackingLink(INVINCIBLE_BELIEF).stream().mapToInt(s -> chr.getSkillLevel(s)).sum();
+            int slv = stackingLinkLevel(chr, INVINCIBLE_BELIEF);
             if (slv > 0) {
                 SkillInfo si = SkillData.getSkillInfoById(INVINCIBLE_BELIEF);
                 int hpThreshold = chr.getHPPerc(si.getValue(x, slv));

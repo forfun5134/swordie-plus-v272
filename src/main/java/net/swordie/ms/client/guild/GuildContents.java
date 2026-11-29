@@ -1,6 +1,7 @@
 package net.swordie.ms.client.guild;
 
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.util.FileTime;
 import net.swordie.ms.util.ResetClock;
@@ -11,7 +12,10 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Guild ranking (GUILD_CONTENT_RANK_RESULT 352, asked for with GUILD_CONTENT_RANK_REQUEST 493).
@@ -21,7 +25,8 @@ import java.util.List;
  * byte details (int n, n x (int charId, int score, FILETIME)). The guild window shows the list 1/0/2 ranks, the
  * ranking popup lists the entries with a score, and the contents page reads the own guild's entry and its member
  * details. Weekly Honor EXP is the members' contribution this week, the weekly mission list the members' mission
- * points (GuildMission); Flag Race and Culvert stay empty. OUT 569 carries the contents page's gauge maximums.
+ * points (GuildMission); Flag Race and Culvert stay empty. GUILD_CONTENTS_TABLE carries the contents page's
+ * step tables and gauge maximums.
  */
 public class GuildContents {
 
@@ -29,10 +34,6 @@ public class GuildContents {
     private static final int FULL = 1, OWN_GUILD = 5;
     private static final int MISSION_REFRESH = 10, BOSS_POINTS = 11, MISSION_POINTS = 12, BOSS_LIMIT = 13, MISSION_LIMIT = 14;
     private static final int NO_RECORD_TRAILER = 0;
-    private static final int[][] WEEKLY_CAPS = {{0, 150000}, {1, 225000}, {2, 1500}, {3, 10000}};
-    private static final int[] CAP_PAIR = {30, 15};
-    private static final int[][] CAP_STEPS = {{15, 50}, {30, 100}, {60, 1000}, {100, 2000}};
-    private static final int TABLE_END_VALUE = 6;
 
     /** yyyymmdd as the client's date compare uses it. */
     public static int dateInt(LocalDate date) {
@@ -251,57 +252,81 @@ public class GuildContents {
         return out;
     }
 
+    /** One row of resources/data/guild-contents-table.tsv (GMS v272's table, in packet order). */
+    private record TableRow(String kind, int list, String from, int[] ranks, int[] tops, int[] scores, int[] value) {
+    }
+
+    private static final Supplier<List<TableRow>> TABLE = DataTable.cached("guild-contents-table", t -> {
+        List<TableRow> rows = new ArrayList<>();
+        for (var r : t.rows()) {
+            rows.add(new TableRow(r.str("kind").trim(), r.i("list", -1), r.str("from").trim(), r.ints("ranks"),
+                    r.ints("tops"), r.ints("scores"), r.ints("value")));
+        }
+        return List.copyOf(rows);
+    });
+
     /**
-     * OUT 582 (v265 569), the contents page's table: int per-member weekly cap, int n, n x (int list, int m, m x (FILETIME
-     * from, int a, a x (int rank, int SP), int b, b x (int top%, int SP), int c, c x (int score, int SP), int
-     * gauge max)), then the cap table (int n, n x (int, int), 2 ints, int n, n x (int, int)), 30 ints (use unknown, 0).
-     * Only the weekly mission row, as GMS sends it: no start date, its SP steps from the
-     * highest down, the gauge maximum.
+     * GUILD_CONTENTS_TABLE, the contents page's table, as GMS v272 sends it (resources/data/guild-contents-table.tsv):
+     * int per-member weekly cap, int n, n x (int list, int m, m x (FILETIME from, int a, a x (int rank, int SP), int b,
+     * b x (int top%, int SP), int c, c x (int score, int SP), int gauge max)) for lists 0 (Flag Race), 2 (Culvert) and
+     * 3 (weekly mission), then the weekly cap table (int n, n x (int, int), 2 ints, int n, n x (int, int)), 30 ints
+     * (guild level EXP), two FILETIMEs and six ints.
      */
     public static OutPacket contentsTable() {
         OutPacket out = new OutPacket(OutHeader.GUILD_CONTENTS_TABLE);
-        out.encodeInt(GuildMission.MEMBER_WEEK_CAP);
-        out.encodeInt(1);
-        out.encodeInt(WEEKLY_MISSION);
-        out.encodeInt(1);
-        out.encodeFT(FileTime.MIN_TIME());
-        out.encodeInt(0);
-        out.encodeInt(0);
-        List<int[]> steps = new ArrayList<>(GuildNoblesse.missionSteps());
-        steps.sort(Comparator.comparingInt((int[] step) -> step[0]).reversed());
-        out.encodeInt(steps.size());
-        for (int[] step : steps) {
-            out.encodeInt(step[0]);
-            out.encodeInt(step[1]);
+        List<TableRow> rows = TABLE.get();
+        Map<Integer, List<TableRow>> lists = new LinkedHashMap<>();
+        for (TableRow row : rows) {
+            if (row.kind().equals("content")) {
+                lists.computeIfAbsent(row.list(), list -> new ArrayList<>()).add(row);
+            }
         }
-        out.encodeInt(GuildMission.GUILD_WEEK_GOAL);
-        encodeCaps(out);
-        for (int i = 0; i < 30; i++) {
-            out.encodeInt(0);
+        boolean listsSent = false;
+        for (TableRow row : rows) {
+            switch (row.kind()) {
+                case "content" -> {
+                    if (!listsSent) {
+                        encodeLists(out, lists);
+                        listsSent = true;
+                    }
+                }
+                case "pairs" -> {
+                    out.encodeInt(row.value().length / 2);
+                    encodeInts(out, row.value());
+                }
+                case "date" -> encodeDate(out, row.from());
+                default -> encodeInts(out, row.value());
+            }
         }
-        // v271 (0x14086c550): two 8-byte values and five ints after the 30 (stored globally, meaning unknown)
-        out.encodeLong(0);
-        out.encodeLong(0);
-        for (int i = 0; i < 5; i++) {
-            out.encodeInt(0);
-        }
-        out.encodeInt(TABLE_END_VALUE);
         return out;
     }
 
-    private static void encodeCaps(OutPacket out) {
-        out.encodeInt(WEEKLY_CAPS.length);
-        for (int[] cap : WEEKLY_CAPS) {
-            out.encodeInt(cap[0]);
-            out.encodeInt(cap[1]);
+    private static void encodeLists(OutPacket out, Map<Integer, List<TableRow>> lists) {
+        out.encodeInt(lists.size());
+        for (Map.Entry<Integer, List<TableRow>> list : lists.entrySet()) {
+            out.encodeInt(list.getKey());
+            out.encodeInt(list.getValue().size());
+            for (TableRow row : list.getValue()) {
+                encodeDate(out, row.from());
+                for (int[] pairs : new int[][]{row.ranks(), row.tops(), row.scores()}) {
+                    out.encodeInt(pairs.length / 2);
+                    encodeInts(out, pairs);
+                }
+                encodeInts(out, row.value());
+            }
         }
-        out.encodeInt(CAP_PAIR[0]);
-        out.encodeInt(CAP_PAIR[1]);
-        out.encodeInt(CAP_STEPS.length);
-        for (int[] step : CAP_STEPS) {
-            out.encodeInt(step[0]);
-            out.encodeInt(step[1]);
+    }
+
+    private static void encodeInts(OutPacket out, int[] values) {
+        for (int value : values) {
+            out.encodeInt(value);
         }
+    }
+
+    /** A client date (yyyy-mm-dd) at 00:00; none is 1900-01-01. */
+    private static void encodeDate(OutPacket out, String date) {
+        out.encodeFT(date.isEmpty() ? FileTime.MIN_TIME()
+                : FileTime.fromClientDate(LocalDate.parse(date).atStartOfDay()));
     }
 
     private static OutPacket message(int type, int amount, boolean withAmount) {

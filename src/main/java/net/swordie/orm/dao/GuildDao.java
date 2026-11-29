@@ -279,6 +279,7 @@ public class GuildDao implements SworDao<Guild> {
             guild.setNoblesseSp(resultSet.getInt(alias + ".noblesseSp"));
             guild.setGradeNames(InlinedStringArrayConverter.fromDbColumn(resultSet.getString(alias + ".gradenames")));
             guild.setGradePermissions(InlinedIntArrayConverter.fromDbColumn(resultSet.getString(alias + ".gradepermissions")));
+            guild.levelToPoints();
         } catch (SQLException e) {
             log.error("GuildDao.fromResultSet", e);
         }

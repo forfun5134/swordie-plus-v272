@@ -12,6 +12,7 @@ import net.swordie.ms.life.drop.DropInfo;
 import net.swordie.ms.loaders.HexaCoreData;
 import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.world.WorldType;
+import net.swordie.ms.world.events.SunnySunday;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -190,8 +191,8 @@ public final class HexaEffects {
                 || killer.getLevel() < HexaConstants.SIXTH_JOB_LEVEL || !HexaModule.hasSixthJob(killer)) {
             return;
         }
-        int energyChance = (int) Math.round(settings.getInt(ServerFeatures.Feature.SOL_ERDA_ENERGY_CHANCE)
-                * getRate());
+        int energyChance = SunnySunday.solErdaHuntingChance(settings, (int) Math.round(
+                settings.getInt(ServerFeatures.Feature.SOL_ERDA_ENERGY_CHANCE) * getRate()));
         if (energyChance > 0) {
             drops.add(new DropInfo(FAINT_ENERGY_ITEM, energyChance));
         }

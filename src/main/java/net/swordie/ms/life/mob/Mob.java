@@ -1,5 +1,6 @@
 package net.swordie.ms.life.mob;
 
+import net.swordie.ms.client.character.union.ChampionRaid;
 import net.swordie.ms.client.character.union.ChampionTrials;
 import net.swordie.ms.client.character.BlueberryFarm;
 import net.swordie.ms.client.character.NewPlayerModule;
@@ -90,6 +91,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -106,11 +108,19 @@ public class Mob extends Life {
      * hpTagColor; their Mob.wz HpLinkMob +2 has it and the icon).
      */
     private volatile Mob hpTagFace;
+    /**
+     * A holder the client has as a mob (Mob.wz HpLinkMob of its forms) also gets its own tag right after its form's:
+     * GMS v272 Limbo tags 8881300 and then its spawned holder 8881306 with the same HP on
+     * every change. Jupiter's holder 8882000 lists its forms in Mob.wz info/syncHpMob, and the client drew no bar
+     * from the form's tag alone.
+     */
+    private volatile boolean hpTagSelfToo;
 
     private static final Logger log = LogManager.getLogger();
     private static final long DR_REACTION_TIME = 3000; // 3 seconds
     private static final int TIGER_CHIEF = 9300811, THE_TIGERS_PROPOSAL = 38022;
     private static final int FULL_HP_PERCENT = 100;
+    private static final long EXPIRE_TICK_MS = 1000;
     /** GMS v271-v272 closes this window for each character a kill gives EXP, before the EXP message (what it is isn't known). */
     static final int KILL_EXP_CLOSED_UI = 1435;
     private static final int BANBAN_CLIENT_ONLY = 9990033; // in the client's is_banban_boss, not in v271 Mob.wz
@@ -154,6 +164,7 @@ public class Mob extends Life {
     private long nextSummonPossible;
     private Map<String, Object> properties = new HashMap<>();
     private boolean broadcastLeaveField;
+    private final AtomicBoolean rewardEffectShown = new AtomicBoolean();
     private Set<MobSkill> blockedSkills;
     private Set<Integer> blockedAttacks;
     private Set<Integer> spawnedMobs;
@@ -566,12 +577,12 @@ public class Mob extends Life {
                 damageDealer.getScriptManager().setQRValue(THE_TIGERS_PROPOSAL, "clear", false);
             }
             if (getHpTagFace().hasHpTag()) {
-                getField().broadcastPacket(FieldPacket.fieldEffect(FieldEffect.mobHPTagFieldEffect(this)));
+                broadcastHpTags();
             }
         } else {
             MobSpeech.onHpDrop(this, oldHp, newHp);
             if (getHpTagFace().hasHpTag()) {
-                getField().broadcastPacket(FieldPacket.fieldEffect(FieldEffect.mobHPTagFieldEffect(this)));
+                broadcastHpTags();
                 displayAggroRank();
             }
             sendHpIndicatorOnChange();
@@ -594,7 +605,9 @@ public class Mob extends Life {
     /** The answer to MOB_HP_DISPLAY_REQUEST: the HP tag (when it has one) and the HP left, to this character only. */
     public void sendHpDisplayTo(Char chr) {
         if (getHpTagFace().hasHpTag()) {
-            chr.write(FieldPacket.fieldEffect(FieldEffect.mobHPTagFieldEffect(this)));
+            for (FieldEffect tag : hpTags()) {
+                chr.write(FieldPacket.fieldEffect(tag));
+            }
         }
         int steps = hpIndicatorSteps(getTemplateId());
         chr.write(MobPool.hpIndicator(getObjectId(), (int) (getHp() * steps / Math.max(1, getMaxHp()))));
@@ -603,7 +616,7 @@ public class Mob extends Life {
     /** The boss HP tag (bosses with an hpTagColor) and the HP bar percent, as GMS sends them after every HP change. */
     public void sendHpUpdate() {
         if (getField() != null && getHpTagFace().hasHpTag()) {
-            getField().broadcastPacket(FieldPacket.fieldEffect(FieldEffect.mobHPTagFieldEffect(this)));
+            broadcastHpTags();
         }
         sendHpIndicatorOnChange();
         net.swordie.ms.client.character.HyperBlinkMissions.onMobHp(this);
@@ -867,6 +880,16 @@ public class Mob extends Life {
             return;
         }
 
+        try {
+            rewardKill(drops);
+        } finally {
+            getField().onMobDeath(this);
+            clear();
+        }
+    }
+
+    /** The kill's EXP, drops, kill counts and the parts or attached mobs that die with it. */
+    private void rewardKill(boolean drops) {
         distributeExp();
         // Damien's phase 2 leaves its reward to the Restrained Sword of Destruction in the clear room
         // (DemianInstanceHelper spawns the sword with these drops); it drops nothing where it falls.
@@ -891,7 +914,7 @@ public class Mob extends Life {
         tsm.removeAllMobStats(false);
 
         if (!net.swordie.ms.client.character.HyperBlinkMissions.onMobDeath(this)) {
-            EliteFieldModule.checkSpawnElite(field, this);
+            EliteFieldModule.checkSpawnElite(getField(), this);
         }
 
         HyperBlinkMissions.onMobHp(this);
@@ -907,8 +930,6 @@ public class Mob extends Life {
         }
 
         killHorntailIfAllPartsDead();
-        getField().onMobDeath(this);
-        clear();
     }
 
     /** Each fighter's share of a kill: the familiar, the Soul Weapon orb, the Monster Collection, the Quanah hunt. */
@@ -1420,6 +1441,11 @@ public class Mob extends Life {
         return powerCrystalShare;
     }
 
+    /** @return true only the first time: a kill plays one reward burst however many rare items it left */
+    public boolean claimRewardEffect() {
+        return rewardEffectShown.compareAndSet(false, true);
+    }
+
     private boolean isLootable(Char chr) {
         return chr != null && chr.isOnline() && chr.getField() == getField()
                 && getField().getCharByID(chr.getId()) == chr;
@@ -1491,6 +1517,7 @@ public class Mob extends Life {
         if (chr == null) {
             return;
         }
+        chr = ChampionRaid.onScreen(chr);
         long cur = 0;
         if (getDamageDone().containsKey(chr)) {
             cur = getDamageDone().get(chr);
@@ -1505,6 +1532,17 @@ public class Mob extends Life {
         Instance run = getField() == null ? null : getField().getInstance();
         if (run != null && isBoss()) {
             run.addBossDamage(chr.getId(), Math.max(0, Math.min(damage, getHp())));
+        }
+    }
+
+    /** Damage done by one character counts as another's from now on (a Champion Raid tag). */
+    public synchronized void handOverDamage(Char from, Char to) {
+        Long dealt = from == null || to == null || from == to ? null : getDamageDone().remove(from);
+        if (dealt != null) {
+            getDamageDone().merge(to, dealt, Long::sum);
+        }
+        if (lastDamageDealer == from && to != null) {
+            lastDamageDealer = to;
         }
     }
 
@@ -1752,8 +1790,8 @@ public class Mob extends Life {
                 mob.setPosition(getPosition());
 
                 mob = MobConstants.alterMobRevive(mob); // Slightly alter the mob revival based on mob's info.
-                mob.setAppearType(MobAppearType.REVIVED); // GMS: with the dead mob's object id
-                mob.setOption(getObjectId());
+                mob.setAppearType(MobConstants.reviveAppearType(getTemplateId(), reviveTemplateID));
+                mob.setOption(getObjectId()); // with -3, GMS names the dead mob's object id
 
                 getField().spawnLife(mob, null);
                 mob.setAppearType(MobAppearType.REGEN);
@@ -1949,7 +1987,7 @@ public class Mob extends Life {
                 if (isAlive() && getField() == spawnField) {
                     expire();
                 }
-            }, removeAfter, TimeUnit.SECONDS);
+            }, expireDelayMs(removeAfter, System.currentTimeMillis()), TimeUnit.MILLISECONDS);
         }
     }
 
@@ -2033,8 +2071,8 @@ public class Mob extends Life {
         }
 
         outPacket.encodeInt(0);
+        outPacket.encodeInt(getCurZoneDataType()); // 272 GMS: the value of the last CHANGE_MOB_ZONE
         outPacket.encodeInt(getPhase());
-        outPacket.encodeInt(getCurZoneDataType());
         outPacket.encodeInt(getRefImgMobID());
         outPacket.encodeInt(getAfterAttack());
         outPacket.encodeInt(getCurrentAction());
@@ -2420,19 +2458,32 @@ public class Mob extends Life {
             return; // already gone (the field was reset or the instance closed)
         }
         dead = true;
+        Char controller = field.getLifeToControllers().get(this);
         field.removeLife(getObjectId());
         Mob copy = getCopyMob();
         if (copy != null) {
             copy.die(false);
         }
         getTemporaryStat().removeAllMobStats(false);
-        field.broadcastPacket(MobPool.hpIndicator(getObjectId(), 0));
+        // GMS v272: the controller loses the mob first and no HP bar goes out; then the revives, then the leave
+        if (controller != null && !walkedByServer) {
+            controller.write(MobPool.changeController(this, false, false));
+        }
         // the revived mob (appearType -3) names this mob's object id, so it spawns before this one leaves, as in die()
         // (Papulatus's core 8500000/10/20, Von Leon and Arkarium's entrance forms: removeAfter, then revive)
         reviveMob();
         field.broadcastPacket(MobPool.leaveField(getObjectId(), DeathType.ANIMATION_DEATH));
         field.onMobDeath(this);
         clear();
+    }
+
+    /**
+     * When a mob with Mob.wz removeAfter goes: GMS v272 checks it once a second, so it leaves at the first whole second
+     * after its time is up (1.1 to 2.0 s for removeAfter 1, 5.6 s for 5, 10.5 s for 10).
+     */
+    static long expireDelayMs(int removeAfterSec, long now) {
+        long due = now + removeAfterSec * 1000L;
+        return removeAfterSec * 1000L + (EXPIRE_TICK_MS - due % EXPIRE_TICK_MS);
     }
 
     /** False when this summonOnce skill was already cast by this mob. */
@@ -2565,6 +2616,37 @@ public class Mob extends Life {
 
     public void setHpTagFace(Mob face) {
         hpTagFace = face;
+    }
+
+    public void setHpTagSelfToo(boolean selfToo) {
+        hpTagSelfToo = selfToo;
+    }
+
+    private boolean tagsSelfToo() {
+        return hpTagSelfToo && getHpTagFace() != this && hasHpTag();
+    }
+
+    /** The boss bar under the face's id, then (for a holder the client has) under its own, as GMS orders them. */
+    public List<FieldEffect> hpTags() {
+        List<FieldEffect> tags = new ArrayList<>(2);
+        tags.add(FieldEffect.mobHPTagFieldEffect(this));
+        if (tagsSelfToo()) {
+            tags.add(FieldEffect.mobHPTagFieldEffect(this, this));
+        }
+        return tags;
+    }
+
+    public void broadcastHpTags() {
+        broadcastHpTags(getField());
+    }
+
+    public void broadcastHpTags(Field f) {
+        if (f == null) {
+            return;
+        }
+        for (FieldEffect tag : hpTags()) {
+            f.broadcastPacket(FieldPacket.fieldEffect(tag));
+        }
     }
 
     /** The mob whose HP this one uses (Mob.wz HpLinkMob): hits on this mob go to it. */

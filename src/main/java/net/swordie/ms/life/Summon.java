@@ -10,9 +10,7 @@ import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.client.jobs.adventurer.archer.Archer;
-import net.swordie.ms.client.jobs.adventurer.archer.BowMaster;
 import net.swordie.ms.client.jobs.adventurer.archer.Marksman;
-import net.swordie.ms.client.jobs.adventurer.archer.Pathfinder;
 import net.swordie.ms.client.jobs.adventurer.magician.Bishop;
 import net.swordie.ms.client.jobs.adventurer.magician.FirePoison;
 import net.swordie.ms.client.jobs.adventurer.pirate.Corsair;
@@ -40,7 +38,6 @@ import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.Summoned;
 import net.swordie.ms.connection.packet.UserPacket;
 import net.swordie.ms.connection.packet.UserRemote;
-import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.*;
 import net.swordie.ms.handlers.executors.EventManager;
@@ -642,15 +639,8 @@ public class Summon extends Life {
             case Archer.HEXA_FURY_OF_THE_WILD_BOW:
             case Archer.HEXA_FURY_OF_THE_WILD_XBOW:
             case Archer.HEXA_FURY_OF_THE_WILD_ANCIENT_BOW:
-                var summonSkillId = 0;
-                if (JobConstants.isBowMaster(chr.getJob())) {
-                    summonSkillId = BowMaster.PHOENIX;
-                } else if (JobConstants.isMarksman(chr.getJob())) {
-                    summonSkillId = Marksman.FREEZER;
-                } else if (JobConstants.isPathFinder(chr.getJob())) {
-                    summonSkillId = Pathfinder.RAVEN;
-                }
-                if (summonSkillId > 0 && chr.hasSkill(summonSkillId)) {
+                int summonSkillId = Archer.furyBirdOf(chr);
+                if (summonSkillId > 0) {
                     chr.getJobHandler().handleSkill(chr, chr.getTemporaryStatManager(), summonSkillId, chr.getSkillLevel(summonSkillId), null, null);
                 }
                 break;
@@ -734,6 +724,8 @@ public class Summon extends Life {
             leaveType = LeaveType.REPLACED;
         } else if (recast) {
             leaveType = LeaveType.RECAST;
+        } else if (Archer.isFuryOfTheWild(getSkillID())) {
+            leaveType = LeaveType.NO_ANIMATION; // the bird comes back in its place, as GMS sends it
         } else if (NightWalker.isShadowBatSummon(getSkillID())) {
             leaveType = LeaveType.BAT_LEAVE_TYPE;
         } else if (SkillConstants.isSelfDestructSummon(getSkillID())) {

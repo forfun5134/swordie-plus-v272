@@ -1027,7 +1027,7 @@ public class SkillData {
      * The Skill.wz values of one job's skill list (root 0 is 000.img) that skills.dat doesn't keep, by skill node name.
      * Only the non-default ones are kept.
      */
-    private record SkillWzFacts(Set<Integer> disabled, Map<String, Integer> sixthCounts, Map<String, Integer> reqLevels,
+    private record SkillWzFacts(Set<Integer> disabled, Set<Integer> invisible, Map<String, Integer> sixthCounts, Map<String, Integer> reqLevels,
                                 Map<String, int[]> superBinds, Map<String, Set<Integer>> triggerSkills,
                                 Map<String, Set<String>> summonActions) {
     }
@@ -1046,6 +1046,7 @@ public class SkillData {
 
     private static SkillWzFacts readSkillWzFacts(int root) {
         Set<Integer> disabled = new HashSet<>();
+        Set<Integer> invisible = new HashSet<>();
         Map<String, Integer> sixthCounts = new HashMap<>();
         Map<String, Integer> reqLevels = new HashMap<>();
         Map<String, int[]> superBinds = new HashMap<>();
@@ -1067,6 +1068,9 @@ public class SkillData {
                             && Util.isNumber(p.getValue().toString().trim())
                             && Double.parseDouble(p.getValue().toString().trim()) != 0) {
                         disabled.add(Integer.parseInt(name));
+                    }
+                    if (wzInt(node.getChild("invisible")) != 0) {
+                        invisible.add(Integer.parseInt(name));
                     }
                     int sixthCount = wzInt(node.getChildByPath(SIXTH_COUNT_NODE));
                     if (sixthCount != 0) {
@@ -1108,7 +1112,7 @@ public class SkillData {
                 }
             }
         }
-        return new SkillWzFacts(Set.copyOf(disabled), Map.copyOf(sixthCounts), Map.copyOf(reqLevels),
+        return new SkillWzFacts(Set.copyOf(disabled), Set.copyOf(invisible), Map.copyOf(sixthCounts), Map.copyOf(reqLevels),
                 Map.copyOf(superBinds), Map.copyOf(triggerSkills), Map.copyOf(summonActions));
     }
 
@@ -1135,10 +1139,20 @@ public class SkillData {
      * own skill file and those whose level is another skill's, which the client takes from that skill (Sia's Empowered
      * Ray and Enhanced Boom). The disable=1 skills of a beginner file (Blessing of the Fairy, Empress's Blessing, Noble
      * Mind, Zero's Temple Recall and Burst Jump) are still listed: the window shows them at level 0 without a record.
+     * Also left out: the invisible skills of a class's own 6th job file that no HEXA node names (Hero's Final Blade, Ren's
+     * Raining Blossoms); the window would list any of them that has a record.
      */
     public static boolean isLeftOutOfSkillRecords(int skillId) {
         return (isDisabled(skillId) && !JobConstants.isBeginnerJob(SkillConstants.getSkillRootFromSkill(skillId)))
-                || SkillConstants.getLevelSourceSkill(skillId) != 0;
+                || SkillConstants.getLevelSourceSkill(skillId) != 0
+                || isUnnamedSixthJobSkill(skillId);
+    }
+
+    /** Skill.wz invisible=1 of a class's own 6th job file, and no HEXA node's connectSkill */
+    public static boolean isUnnamedSixthJobSkill(int skillId) {
+        int root = SkillConstants.getSkillRootFromSkill(skillId);
+        return HexaCoreData.isSixthJobSkillRoot(root) && !HexaCoreData.isNodeSkill(skillId)
+                && skillWzFacts(root).invisible().contains(skillId);
     }
 
     /**

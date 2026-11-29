@@ -12,9 +12,6 @@ import java.util.Arrays;
 /** Beauty Album packets (USER_BEAUTY_DATA_RESULT, BeautyAlbumResult) and the dress-up look. */
 public final class BeautyAlbumPacket {
 
-    /** DRESS_UP_INFO_MODIFIED's record type (meaning not mapped). */
-    private static final int DRESS_UP_RECORD_TYPE = 1;
-
     private BeautyAlbumPacket() {
     }
 
@@ -92,12 +89,10 @@ public final class BeautyAlbumPacket {
         return out;
     }
 
-    /** DRESS_UP_INFO_MODIFIED (347): the local user's dress-up look, no character id */
+    /** DRESS_UP_INFO_MODIFIED: the local user's dress-up look, no character id */
     public static OutPacket dressUpInfoModified(DressUpInfo info) {
         OutPacket out = new OutPacket(OutHeader.DRESS_UP_INFO_MODIFIED);
-        // v271 reads type 1 + its own record (meaning not mapped): sent as "no record" until it is
-        out.encodeInt(DRESS_UP_RECORD_TYPE);
-        out.encodeByte(false); // has record
+        info.encode(out);
         return out;
     }
 }

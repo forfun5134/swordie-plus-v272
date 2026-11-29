@@ -9,6 +9,7 @@ import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.handlers.user.ClientRecordHandler;
 import net.swordie.ms.util.Util;
+import net.swordie.ms.world.events.SunnySunday;
 import net.swordie.ms.world.field.Field;
 
 import java.util.Collections;
@@ -86,7 +87,8 @@ public class RuneStoneFieldModule {
         field.setRuneStone(null);
         net.swordie.ms.client.character.achievement.MapleAchievements.onRuneUse(chr, runeStone.getRuneType().getVal());
 
-        field.setNextRuneStoneSpawn(System.currentTimeMillis() + (GameConstants.RUNE_RESPAWN_TIME * 60 * 1000));
+        field.setNextRuneStoneSpawn(System.currentTimeMillis()
+                + SunnySunday.runeMinutes(field, GameConstants.RUNE_RESPAWN_TIME) * 60 * 1000L);
         countUse(chr);
     }
 

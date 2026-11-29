@@ -998,6 +998,8 @@ public class BowMaster extends Archer {
                 o1.tOption = si.getValue(time, slv);
                 tsm.putCharacterStatValue(ExtraSkillCTS, o1);
                 tsm.putCharacterStatValue(TempSecondaryStat, new Option(1, skillId, si.getValue(time, slv)));
+                chr.write(UserPacket.inhumanSpeedAfterimage(chr.getId(), true,
+                        tsm.stretchedMillis(skillId, si.getValue(time, slv))));
                 break;
             case QUIVER_BARRAGE_ATOM:
                 barrageArrow(inPacket);

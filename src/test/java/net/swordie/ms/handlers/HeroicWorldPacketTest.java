@@ -114,9 +114,9 @@ public class HeroicWorldPacketTest {
         ByteBuffer data = listEnd(Login.sendWorldInformationEnd(1, records, worlds).getData(), 1);
         int[] rest = {
                 2, 1, 1, 45, 2, // world -> group
-                2, 1, 45, // the listed worlds, Interactive first
+                2, 45, 1, // the listed worlds, Heroic first as on GMS
                 2, 1, 1, 45, 1, // world -> list state
-                2, 1, 1, 2, 1}; // group -> its world count
+                2, 2, 1, 1, 1}; // group -> its world count
         for (int value : rest) assertEquals(value, data.getInt());
         assertFalse(data.hasRemaining());
     }

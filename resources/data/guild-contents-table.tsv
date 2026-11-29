@@ -1,0 +1,23 @@
+# GMS v272 GUILD_CONTENTS_TABLE (the guild contents page's table), sent as GMS sends it, row by row in packet order.
+# member: the per-member weekly mission point cap (value).
+# content: one row of a content list (list 0 Flag Race, 2 Culvert, 3 weekly mission), rows of a list together:
+#   from = the day the row applies from (client date; empty = none, sent as 1900-01-01), ranks = rank,SP pairs,
+#   tops = top%,SP pairs, scores = score,SP pairs (highest first), value = the gauge maximum. The weekly mission's
+#   score steps are also the Noblesse SP a settled week pays (GuildNoblesse); its gauge is the guild's weekly goal.
+# After the lists: pairs = int count then the pairs in value; ints = the ints in value as they are; date = a client
+#   date (from); levels = the guild EXP (total) each guild level starts at, level 1 first, sent as ints (GuildLevel).
+#   In order: the weekly cap table, its pair, its steps, levels, two dates, six closing ints.
+kind	list	from	ranks	tops	scores	value
+member						10
+content	0	2022-02-14			10000,10,9000,9,8000,8,7000,7,6000,6,5000,5,4000,4,3000,3,2000,2,1000,1	10000
+content	0		1,20,2,17,3,15,4,13,5,13,6,13,7,13,8,13,9,13,10,13	10,11,20,9,30,7,40,5,50,4,60,3,70,2,80,1,90,0,100,0		0
+content	2	2022-02-14	1,40,2,38,3,36,4,34,5,34,6,32,7,32,8,32,9,32,10,32	5,29,10,27,15,25,20,23,25,21,30,19,40,17,60,15,80,13	60000,25,40000,23,20000,21,10000,19,5000,17,3000,15,1500,13,500,10	60000
+content	2		1,20,2,18,3,16,4,15,5,15,6,15,7,15,8,15,9,15,10,15	10,14,20,12,30,12,40,10,50,10,60,10,70,5,80,5,90,0,100,0		0
+content	3				200,10,180,9,160,8,140,7,120,6,100,5,80,4,60,3,40,2,20,1	200
+pairs						0,150000,1,225000,2,1500,3,10000
+ints						30,15
+pairs						15,50,30,100,60,1000,100,2000
+levels						0,15000,60000,135000,240000,375000,540000,735000,960000,1215000,1500000,1815000,2160000,2535000,2940000,3375000,3840000,4335000,4860000,5415000,6000000,6615000,7260000,7935000,8640000,12528000,18165600,26340120,38193170,68747700
+date		2015-07-08				
+date		2015-09-02				
+ints						1000,150000000,10000,150000000,35000,6

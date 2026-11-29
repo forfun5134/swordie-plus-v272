@@ -427,7 +427,7 @@ public class LoginHandler {
         // The world select result is the client's only setter of its current world, channel and channel list, which
         // the in-game Channel Change window draws from (without it: world 0, no channels).
         packets.add(Login.selectWorldResult(user, c.getAccount(), (byte) 0, world, channelId, false,
-                QuickStart.load(user)));
+                quickStart(user)));
         packets.add(startTransfer(c, targetId, user, world, channel));
         packets.forEach(c::write);
         saveLastPlayed(user, world, channel, targetId);
@@ -441,7 +441,7 @@ public class LoginHandler {
             log.info(String.format("[Switch] %s: login id %d still on world select, character list sent",
                     c.getIP(), user.getId()));
             c.write(Login.selectWorldResult(user, c.getAccount(), (byte) 0, world, channelId, false,
-                    QuickStart.load(user)));
+                    quickStart(user)));
             c.write(Login.selectCharacterResult(LoginType.Success, (byte) 0, channel.getPort(), targetId, world));
         }, SWITCH_LIST_FALLBACK_MS);
         log.info(String.format("[Switch] %s: login id %d straight into character %d (channel %d)", c.getIP(),
@@ -500,7 +500,7 @@ public class LoginHandler {
         deleteExpiredCharacters(c.getAccount(), world);
         ChallengerLeap.onWorldSelect(c.getAccount());
         sendWorldSetup(c, user, world);
-        c.write(Login.selectWorldResult(user, c.getAccount(), (byte) 0, world, channelId, false, QuickStart.load(user)));
+        c.write(Login.selectWorldResult(user, c.getAccount(), (byte) 0, world, channelId, false, quickStart(user)));
     }
 
     /**
@@ -579,8 +579,13 @@ public class LoginHandler {
      * channel, so without a saved target it names the Quick Login character; a login without characters gets none
      * (the first world).
      */
+    /** The saved Quick Start records in the worlds this start runs: a closed world's character is never a target. */
+    private static QuickStart.Records quickStart(User user) {
+        return QuickStart.load(user).inWorlds(id -> Server.getInstance().getWorldById(id) != null);
+    }
+
     private static QuickStart.Records quickStartRecords(User user, QuickLoginPick pick) {
-        QuickStart.Records saved = QuickStart.load(user);
+        QuickStart.Records saved = quickStart(user);
         if (user == null || pick == null || QuickStart.findChar(user, saved.target()) != null) {
             return saved;
         }
@@ -655,8 +660,6 @@ public class LoginHandler {
             return;
         }
 
-        JobConstants.JobEnum job = loginJob.getBeginJob();
-
         short curSelectedSubJob = inPacket.decodeShort();
         byte gender = inPacket.decodeByte();
         byte skin = inPacket.decodeByte();
@@ -706,10 +709,30 @@ public class LoginHandler {
             return;
         }
 
-        int jobId = job.getJobId();
-
-        Char chr = new Char(acc, name, keySettingType, eventNewCharSaleJob, jobId,
+        Char chr = createCharacter(acc, c.getWorld(), name, keySettingType, eventNewCharSaleJob, loginJob,
                 curSelectedSubJob, gender, skin, face, hair, items);
+        recordCharacterMade(c.getIP(), acc.getWorldId());
+
+        c.setAuthorized(true); // character is immediately allowed to login
+
+        // false: the client asks the Burning question on the creation screen, then enters the game (in-op 184).
+        // true goes back to character select, where that dialog never closes.
+        c.write(Login.createNewCharacterResult(LoginType.Success, chr, false));
+        log.info(String.format("[Login] %s created %s (id %d, race %d, job %d, map %d) for login id %d", c.getIP(),
+                chr.getName(), chr.getId(), curSelectedRace, chr.getJob(), chr.getFieldID(), acc.getUser().getId()));
+
+    }
+
+    /**
+     * Makes and saves a new character on the account as the creation screen does (the class's beginner job, keys,
+     * starting equips and the world's creation hooks), from what a create request carries.
+     */
+    public static Char createCharacter(Account acc, World world, String name, int keySettingType,
+                                       int eventNewCharSaleJob, JobConstants.LoginJob loginJob, short subJob,
+                                       byte gender, byte skin, int face, int hair, int[] items) {
+        int jobId = loginJob.getBeginJob().getJobId();
+        Char chr = new Char(acc, name, keySettingType, eventNewCharSaleJob, jobId, subJob, gender, skin, face, hair,
+                items);
         chr.setUserId(acc.getUser().getId());
 
         List<FuncKeyMap> fkms = new ArrayList<>();
@@ -732,7 +755,7 @@ public class LoginHandler {
         charDao.saveOrUpdate(acc, chr);
         PerfLog.end("creation", "initial character save", initialSave);
         CharacterStat cs = chr.getAvatarData().getCharacterStat();
-        if (curSelectedRace == JobConstants.LoginJob.DUAL_BLADE.getJobType()) {
+        if (loginJob == JobConstants.LoginJob.DUAL_BLADE) {
             cs.setSubJob(1);
         }
         cs.setCharacterId(chr.getId());
@@ -757,7 +780,7 @@ public class LoginHandler {
         codex.setBagIndex(BodyPart.MonsterBook.getVal());
         chr.addItemToInventory(EQUIPPED, codex, true);
 
-        if (curSelectedRace == 15) { // Zero hack for adding 2nd weapon (removing it in hairequips for zero look)
+        if (loginJob == JobConstants.LoginJob.ZERO) { // Zero hack for adding 2nd weapon (removing it in hairequips for zero look)
             Equip equip = ItemData.getEquipDeepCopy(ItemConstants.MASSIVE_SHADOW, false);
             equip.setBagIndex(ItemConstants.getBodyPartFromItem(
                     equip.getItemId(), chr.getAvatarData().getAvatarLook().getGender()));
@@ -770,29 +793,20 @@ public class LoginHandler {
         acc.applyCompletedAccountQuests(chr);
         net.swordie.ms.client.character.AutoAbilityModule.setDefaultOn(chr);
         AutoSkillPointModule.setDefaultOn(chr);
-        HeroicPassives.sync(chr, c.getWorld().getWorldType());
+        HeroicPassives.sync(chr, world.getWorldType());
 
         long finalSave = PerfLog.start();
         charDao.saveOrUpdate(chr);
         PerfLog.end("creation", "final character save", finalSave);
-        recordCharacterMade(c, acc.getWorldId());
         ChallengerWorld.onCharacterCreated(acc);
-
-        c.setAuthorized(true); // character is immediately allowed to login
-
-        // false: the client asks the Burning question on the creation screen, then enters the game (in-op 184).
-        // true goes back to character select, where that dialog never closes.
-        c.write(Login.createNewCharacterResult(LoginType.Success, chr, false));
-        log.info(String.format("[Login] %s created %s (id %d, race %d, job %d, map %d) for login id %d", c.getIP(),
-                chr.getName(), chr.getId(), curSelectedRace, jobId, chr.getFieldID(), acc.getUser().getId()));
-
+        return chr;
     }
 
     /**
      * The world registry's record that the world had a character, which keeps it from being deleted or retyped. A test
      * server sharing the live database writes it too: its characters are real characters there.
      */
-    static void recordCharacterMade(Client c, int worldId) {
+    public static void recordCharacterMade(String who, int worldId) {
         WorldRegistryService registry = Server.getInstance().getWorldRegistry();
         if (registry == null) {
             return;
@@ -801,7 +815,7 @@ public class LoginHandler {
             registry.characterMade(worldId);
         } catch (SQLException e) {
             log.error(String.format("[Login] %s: couldn't record that world %d had a character; the next character "
-                    + "made there records it", c.getIP(), worldId), e);
+                    + "made there records it", who, worldId), e);
         }
     }
 
@@ -1531,7 +1545,7 @@ public class LoginHandler {
      */
     private static QuickLoginPick quickLoginPick(User user) {
         try {
-            QuickStart.Entry entry = QuickStart.load(user).target();
+            QuickStart.Entry entry = quickStart(user).target();
             Char chr = QuickStart.findChar(user, entry);
             if (chr == null) {
                 for (Account acc : user.getAccounts()) {

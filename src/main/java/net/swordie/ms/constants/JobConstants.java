@@ -351,6 +351,14 @@ public class JobConstants {
     public static boolean isYeti(int job) {
         return job == JobEnum.YETI_0.getJobId() || job == JobEnum.YETI.getJobId();
     }
+
+    /** @return whether the job is a beginner's or an advancement before the class's 4th job */
+    public static boolean isBeforeFourthJob(int job) {
+        if (isPinkBean(job) || isYeti(job)) {
+            return false;
+        }
+        return getAdvancementTier(job) < (isDualBlade(job) ? 6 : 4);
+    }
     // endregion
 
     // endregion
@@ -471,6 +479,20 @@ public class JobConstants {
     public static boolean requiresLuckyDice(int jobId) { // Extra Skill from Loaded Dice, for those jobs that don't have  Throw Die  skill.
         return isXenon(jobId) || isJett(jobId) || isThunderBreaker(jobId) || isShade(jobId) || isAngelicBuster(jobId) || isArk(jobId);
     }
+
+    /**
+     * The GMS v272 client's no-MP job check: these jobs get no MP from equipment, and their MP can't be raised
+     * with AP. Demon Slayer and Demon Avenger (3001, 3100-3199), Zero (10000, 10100-10199) and the 12006 / 12200
+     * collaboration jobs. Angelic Buster, Kanna and Kinesis are not in it.
+     */
+    public static boolean isNoMpJob(int job) {
+        return isDemon(job) || job == JobEnum.ZERO.getJobId() || job / 100 == JobEnum.ZERO_1.getJobId() / 100
+                || job == COLLAB_BEGINNER_NO_MP || job == COLLAB_NO_MP;
+    }
+
+    /** The collaboration jobs in the client's no-MP check (Skill.wz 12006 and 12200, not playable here). */
+    private static final int COLLAB_BEGINNER_NO_MP = 12006;
+    private static final int COLLAB_NO_MP = 12200;
 
     public static boolean isNoManaJob(int job) {
         // v271: Kanna (v266 rewrite) and Kinesis (v270 Redux) use MP

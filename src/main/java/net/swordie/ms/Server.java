@@ -748,27 +748,27 @@ public class Server extends Properties {
 	 * <ul>
 	 *     <li>SkillData 2: Skill.wz notCooltimeReduce</li>
 	 *     <li>ItemData 2: meso prizes of reward boxes; 3: cosmetic coupons, EXP items, coupon charm EXP</li>
-	 *     <li>VCoreData 2: the validtime of V core options</li>
+	 *     <li>VCoreData 2: the validtime of V core options; 3: a Boost core's job given as one value (v272)</li>
 	 *     <li>setItemInfos 2: all stat and boss damage set effects added up correctly; 3: every id of a multi-id part (ItemID/n/1..k)</li>
 	 *     <li>ItemData 4: equip IUCMax (golden hammer limit) and accountSharable</li>
 	 *     <li>ItemData 5: one-of-a-kind (only) and expireOnLogout of non-equip items; 6: equip reqSpecJob/reqJob2</li>
-	 *     <li>MobData 2: the map each ban (banish) destination is for; 3: info/ex; 4: HitParts; 5: info/ignoreMovable; 6: info/damagedByMob; 7: info/quanahExp; 8: frame box (stand/0 lt/rb)</li>
+	 *     <li>MobData 2: the map each ban (banish) destination is for; 3: info/ex; 4: HitParts; 5: info/ignoreMovable; 6: info/damagedByMob; 7: info/quanahExp; 8: frame box (stand/0 lt/rb); 9: revives in Mob.wz order with repeats</li>
 	 *     <li>FieldData 2: linked maps (info/link), reactor names/respawn times, needSkillForFly, limitedName;
 	 *     3: Gollux heart exit portal script; 4: barrierAut (Authentic Force)</li>
 	 *     <li>ReactorData 2: reactor info read for every reactor</li>
-	 *     <li>StringData 2: names trimmed</li>
+	 *     <li>StringData 2: names trimmed; 3: item descriptions (strings/itemDescs.dat)</li>
 	 *     <li>commodityItems 2: gameWorld, termStart and termEnd; 3: LimitMax and Limit</li>
 	 * </ul>
 	 */
 	private static final Map<String, Integer> DAT_PART_VERSIONS = Map.ofEntries(
 			Map.entry("SkillData", 14), // 3: every affectedOtherSkill of a mob skill; 4: SkillStat basicStatUp, w3, w4; 5: info/mes; 6: keyFlags; 7: summon buff icon flag; 8: every delay of an extraSkillInfo node; 9: canNotStealableSkill; 10: mob skill consumeItemCoolTime; 11: SkillStat s3, dummyStr-dummyStr6; 12: skillList, skillList2, ... of each skill; 14: unleashCooltime
 			Map.entry("ItemData", 26), // 8: v265 chair types; 9: ridingSkillID, damageSkinID, slotExpand, incHonorExp, meso, maplepoint; 10: rate coupons, cash pet food pets; 11: equip exceptUpgrade; 12: addTime, maxDays, protectTime, stateChangeItem, limitMin, spec cures; 13: info/exp, consumeItem (raise items); 14: equip Etuc; 15: Bypass Key minusLevel, selectedSlot; 16: pet lifeWaterType; 17: equip incMHPr, incMMPr (an item's own Max HP/MP %); 18: info/condition minGrade, maxGrade (Circulators); 19: info/nickSkill (the skill a title carries); 20: pet consumeHP; 21: equip tucIgnoreForPotential, timeLimited, tutorial; 22: info/successRates (scrolls); 23: equip undecomposable; 24: the game data's slotMax (23 kept the 32,767 Spell Trace cap); 25: a bag's spec/type as its bag type; 26: equip unchangeable
-			Map.entry("VCoreData", 2),
+			Map.entry("VCoreData", 3),
 			Map.entry("setItemInfos", 3),
 			Map.entry("FieldData", 4),
 			Map.entry("ReactorData", 2),
-			Map.entry("StringData", 2),
-			Map.entry("MobData", 8), // 3: info/ex; 4: HitParts; 5: info/ignoreMovable; 6: info/damagedByMob; 7: info/quanahExp; 8: frame box
+			Map.entry("StringData", 3),
+			Map.entry("MobData", 9), // 3: info/ex; 4: HitParts; 5: info/ignoreMovable; 6: info/damagedByMob; 7: info/quanahExp; 8: frame box; 9: revives in Mob.wz order
 			Map.entry("NpcData", 3), // 2: trunkGet/trunkPut -1 when absent (v265 keepers have 0); 3: info/forceMove
 			Map.entry("mobCollectionRegions", 2), // 2: sessions, groups and mobs from Etc.wz/mobCollection.img (v1 had regions only)
 			Map.entry("commodityItems", 3),

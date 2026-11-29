@@ -40,11 +40,19 @@ sm.sendSay("But the scale is still shining.")
 sm.setSpeakerID(mir)
 response = sm.sendAskAccept("Master, take this scale. It feels like I've shed something to take another step forward.")
 if response:
-    if sm.canHold(heroSuccessor):
-        sm.giveSkill(echo)
-        sm.giveItem(heroSuccessor)
+    completed = False
+    if sm.hasItem(heroSuccessor):
         sm.startQuest(parentID)
-        sm.completeQuest(parentID)
+        sm.completeQuestNoRewards(parentID)
+        completed = True
+    elif sm.canHold(heroSuccessor):
+        sm.startQuest(parentID)
+        completed = sm.completeQuest(parentID)
+    else:
+        sm.sendSayOkay("Master, make some space in your Equip inventory first.")
+    if completed:
+        if not sm.hasSkill(echo):
+            sm.giveSkill(echo)
 
         sm.setPlayerAsSpeaker()
         sm.sendNext(sm.join(["(You received #p", repr(mir), "#'s dragon scale. "
@@ -54,5 +62,3 @@ if response:
 
         sm.setSpeakerID(mir)
         sm.sendPrev("Hehe. Congratulations, master. Let's keep on growing to surpass our predecessors!")
-    else:
-        sm.sendSayOkay("Master, make some space in your Equip inventory first.")

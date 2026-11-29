@@ -467,7 +467,7 @@ public final class HexaModule {
         return core;
     }
 
-    // 272 0x1445050c5 casts HEXA Beam Blade as Final Blade only with Final Blade at a level above 0; no node names it
+    // Final Blade attacks at the HEXA Beam Blade node's level; no node names it, so GMS lists no record for it
     private static final Map<Integer, List<Integer>> CAST_IN_PLACE = Map.of(Hero.HEXA_BEAM_BLADE, List.of(Hero.FINAL_BLADE));
 
     /** The node's skills and the skills the client casts in place of one of them */

@@ -181,7 +181,7 @@ public final class BeautyModule {
         return isAngelicBuster(chr) && chr.getBeautyAlbum().isDressOn();
     }
 
-    /** The look the character list shows: Angelic Buster in the form she logged out in, anyone else as they are. */
+    /** The look the character list and the field show: Angelic Buster in her current form, anyone else as they are. */
     public static AvatarLook selectLook(Char chr) {
         AvatarLook al = chr.getAvatarData().getAvatarLook();
         if (!isDressedUp(chr)) {
@@ -246,7 +246,13 @@ public final class BeautyModule {
         return skin > 0 ? skin : chr.getAvatarData().getAvatarLook().getSkin();
     }
 
-    /** Changes AB's dress-up hair, face or skin (DRESS_UP_INFO_MODIFIED goes to her only: it has no character id) */
+    /** Her client redraws the dress-up look from DRESS_UP_INFO_MODIFIED (no character id); others get her new look */
+    public static void dressUpLookChanged(Char chr) {
+        chr.write(BeautyAlbumPacket.dressUpInfoModified(dressUpInfo(chr)));
+        chr.broadcastRemoteAvatarModified();
+    }
+
+    /** Changes AB's dress-up hair, face or skin */
     public static boolean changeDressUpLook(Char chr, int look) {
         if (!isAngelicBuster(chr)) {
             return false;
@@ -262,7 +268,7 @@ public final class BeautyModule {
             return false;
         }
         ALBUM_DAO.save(album);
-        chr.write(BeautyAlbumPacket.dressUpInfoModified(dressUpInfo(chr)));
+        dressUpLookChanged(chr);
         return true;
     }
 

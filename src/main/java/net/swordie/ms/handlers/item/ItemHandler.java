@@ -1,5 +1,6 @@
 package net.swordie.ms.handlers.item;
 
+import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.ZeroWeaponModule;
 import net.swordie.ms.ServerConstants;
@@ -12,6 +13,7 @@ import net.swordie.ms.client.character.BeautyMix;
 import net.swordie.ms.client.character.BeautyModule;
 import net.swordie.ms.client.character.BossMileage;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.damage.DamageSkinType;
 import net.swordie.ms.client.character.HeroicGiftClaims;
 import net.swordie.ms.client.character.HeroicGiftRewards;
 import net.swordie.ms.client.character.HeroicMonsterCollection;
@@ -50,7 +52,6 @@ import net.swordie.ms.loaders.containerclasses.ItemInfo;
 import net.swordie.ms.loaders.containerclasses.MakingSkillRecipe;
 import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.Util;
-import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.Portal;
 import org.apache.logging.log4j.LogManager;
@@ -725,39 +726,20 @@ public class ItemHandler {
         }
     }
 
-    /** World map double-click: a Hyper Teleport Rock move to that field (the rock is not used up). */
+    /** World map double-click: a free move every five minutes on every world, none with a rental or a rock (not used up). */
     @Handler(op = InHeader.USER_WORLD_MAP_TELEPORT_REQUEST)
     public static void handleUserWorldMapTeleportRequest(Client c, InPacket inPacket) {
         Char chr = c.getChr();
-        if (HeroicRules.type(chr).isHeroic() && inPacket.getUnreadAmount() < 4) {
+        if (inPacket.getUnreadAmount() < 4) {
             chr.dispose();
             return;
         }
-        int fieldId = inPacket.decodeInt();
-        if (chr.getWorld().isReboot()) {
-            var result = WorldMapTravel.travel(chr, fieldId);
-            if (result == WorldMapTravel.TravelResult.COOLDOWN)
-                chr.chatMessage("Free World Map travel is available every five minutes. Please wait for the cooldown.");
-            else if (result == WorldMapTravel.TravelResult.RETRY)
-                chr.chatMessage("Travel could not be confirmed. Reconnect and try again.");
-            if (result != WorldMapTravel.TravelResult.MOVED) chr.dispose();
-            return;
-        }
-        if (!chr.hasItem(ItemConstants.HYPER_TELEPORT_ROCK)) {
-            chr.chatMessage("You need a Hyper Teleport Rock to move from the World Map.");
-            chr.dispose();
-            return;
-        }
-        if (chr.getField().getInstance() != null) {
-            chr.chatMessage("You can't use a hyper teleport rock inside an instance.");
-            chr.dispose();
-            return;
-        }
-        if (fieldId == chr.getFieldID()) {
-            chr.dispose();
-            return;
-        }
-        ItemHandlerModule.teleportRockToField(chr, fieldId);
+        var result = WorldMapTravel.travel(chr, inPacket.decodeInt());
+        if (result == WorldMapTravel.TravelResult.COOLDOWN)
+            chr.chatMessage("Free World Map travel is available every five minutes. Please wait for the cooldown.");
+        else if (result == WorldMapTravel.TravelResult.RETRY)
+            chr.chatMessage("Travel could not be confirmed. Reconnect and try again.");
+        if (result != WorldMapTravel.TravelResult.MOVED) chr.dispose();
     }
 
     @Handler(op = InHeader.USER_STAT_CHANGE_ITEM_USE_REQUEST)
@@ -947,12 +929,12 @@ public class ItemHandler {
             chr.dispose();
             return;
         }
-        if (DamageSkinConstants.isUnitSkinItem(itemID)) {
-            // Unit and Symbol skins stay in the inventory and replace the unit skin, they never join the collection
-            SkillHandler.activateUnitDamageSkin(chr, itemID);
-        } else if (chr.addDamageSkin(itemID)) {
-            var itemName = StringData.getItemStringById(itemID);
-            chr.chatMessage(String.format("the %s has been added to your account's damage skin collection.", itemName != null ? itemName : "Unknown Damage Skin"));
+        // the client sends this for the damage skin items with no script ("(Unit)", "(Symbol)" and plain ones, sender
+        // 0x145F25160) once the player confirms the change: the skin replaces the regular one and the item is used
+        // up; the window's Save button stores it
+        DamageSkinType error = chr.applyDamageSkinItem(itemID);
+        if (error != null) {
+            UserLocal.sendDamageSkinResult(chr, DamageSkinType.Req_Active, error);
         }
         chr.write(UserLocal.itemUseUnlock());
     }
@@ -1074,7 +1056,7 @@ public class ItemHandler {
         // Damage Skin Check
         if (DamageSkinConstants.isHandledDamageSkinItemId(itemID)) {
             var success = chr.addDamageSkin(itemID);
-            if (success && DamageSkinConstants.getDamageSkinIdByItemId(itemID) != 0) {
+            if (success) {
                 var itemName = StringData.getItemStringById(itemID);
                 chr.chatMessage(String.format("the %s has been added to your account's damage skin collection.", itemName != null ? itemName : "Unknown Damage Skin"));
             }
@@ -1432,6 +1414,9 @@ public class ItemHandler {
         chr.dispose();
     }
 
+    static final String CHALLENGER_SLOT_REFUSED = "Character slots can't be added in a Challenger World. "
+            + "Use the coupon on a character in another world.";
+
     // client: short slot, int item
     @Handler(op = InHeader.USER_CHAR_SLOT_INC_ITEM_USE_REQUEST)
     public static void handleUserCharSlotIncItemUseRequest(Char chr, InPacket inPacket) {
@@ -1440,6 +1425,12 @@ public class ItemHandler {
         Item item = findCoupon(chr, slot, itemId);
         var user = chr.getUser();
         if (item == null || user == null) {
+            chr.dispose();
+            return;
+        }
+        if (ChallengerWorld.isChallengerWorld(chr.getAccount().getWorldId())) {
+            // a Challenger World has the season's own character count, so the slot would land where it can't be seen
+            chr.chatMessage(CHALLENGER_SLOT_REFUSED);
             chr.dispose();
             return;
         }

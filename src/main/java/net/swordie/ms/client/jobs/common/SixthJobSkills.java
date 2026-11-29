@@ -178,6 +178,12 @@ public final class SixthJobSkills {
         sendCounts(chr, counts);
     }
 
+    /** An Ascent skill (or one of its hits) that has Skill.wz 6thCount uses in a boss run. */
+    public static boolean hasRunUses(int skillId) {
+        int id = SkillConstants.getCorrectCooltimeSkillID(skillId);
+        return isOriginOrAscent(id) && SkillData.getSixthCount(id) > 0;
+    }
+
     private static Map<Integer, Integer> ascentCounts(Char chr) {
         Map<Integer, Integer> counts = new HashMap<>();
         for (Skill skill : new ArrayList<>(chr.getSkills())) {

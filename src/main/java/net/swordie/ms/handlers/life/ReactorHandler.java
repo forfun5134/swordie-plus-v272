@@ -45,6 +45,7 @@ public class ReactorHandler {
             return;
         }
         Reactor reactor = (Reactor) life;
+        reactor.setHitDelay(delay);
         int templateID = reactor.getTemplateId();
         String action = getReactorAction(templateID);
         chr.getScriptManager().startScript(templateID, objId, action, ScriptType.Reactor);

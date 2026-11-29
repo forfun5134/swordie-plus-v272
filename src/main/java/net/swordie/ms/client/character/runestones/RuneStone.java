@@ -9,6 +9,7 @@ import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.connection.packet.UserLocal;
 import net.swordie.ms.constants.GameConstants;
+import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.*;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.AffectedArea;
@@ -19,6 +20,7 @@ import net.swordie.ms.loaders.ReactorData;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Util;
+import net.swordie.ms.world.events.SunnySunday;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.modules.EliteFieldModule;
 
@@ -215,7 +217,7 @@ public class RuneStone {
         SkillInfo si = SkillData.getSkillInfoById(skill.getSkillId());
         Option o1 = new Option();
         o1.rOption = skillID;
-        o1.nOption = si.getValue(indieExp, slv);
+        o1.nOption = SunnySunday.runeExpBuff(ServerFeatures.forCharacter(chr), si.getValue(indieExp, slv));
         o1.tOption = (int) (si.getValue(time, slv) * (chr.getTotalStat(BaseStat.runeBuffTimerR) / 100D));
         tsm.putCharacterStatValue(IndieEXP, o1);
         tsm.sendSetStatPacket();

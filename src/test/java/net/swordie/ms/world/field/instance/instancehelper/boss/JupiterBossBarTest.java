@@ -4,17 +4,20 @@ import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.loaders.containerclasses.MobInfo;
 import net.swordie.ms.world.field.Field;
+import net.swordie.ms.world.field.fieldeffect.FieldEffect;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -51,16 +54,56 @@ public class JupiterBossBarTest {
         JupiterInstanceHelper.showBar(field, holder, form);
 
         ArgumentCaptor<OutPacket> sent = ArgumentCaptor.forClass(OutPacket.class);
-        verify(field).broadcastPacket(sent.capture());
-        ByteBuffer b = ByteBuffer.wrap(sent.getValue().getData()).order(ByteOrder.LITTLE_ENDIAN);
+        verify(field, times(2)).broadcastPacket(sent.capture());
+        assertTag(sent.getAllValues().get(0), JUPITER, 2_100_000_000L); // full bar
+        assertTag(sent.getAllValues().get(1), HOLDER, 2_100_000_000L);
+        assertEquals(JUPITER, holder.getHpTagFace().getTemplateId());
+    }
+
+    /**
+     * Tagging only 8882001 (at the split and on every hit) leaves the client without a bar.
+     * GMS v272 Limbo follows the form's tag (8881300) with its spawned holder's (8881306);
+     * a hit on Jupiter now does the same, form first.
+     */
+    @Test
+    public void aHitAfterTheFormEnteredTagsTheFormThenTheHolder() {
+        Mob holder = mob(HOLDER, 1);
+        Mob form = mob(JUPITER, 1);
+        JupiterInstanceHelper.showBar(mock(Field.class), holder, form);
+        holder.setHp(HP / 2);
+
+        List<FieldEffect> tags = holder.hpTags();
+
+        assertEquals(2, tags.size());
+        assertEquals(JUPITER, tags.get(0).getArg1());
+        assertEquals(HOLDER, tags.get(1).getArg1());
+        assertEquals(1_050_000_000L, tags.get(1).getArg7(), 1);
+        assertEquals(tags.get(0).getArg7(), tags.get(1).getArg7());
+        assertEquals(1, tags.get(1).getArg4());
+        assertEquals(5, tags.get(1).getArg5());
+    }
+
+    /** Holders that never asked for it (Baldrix phase 2's stand-in, Seren) keep the one tag under the form's id. */
+    @Test
+    public void aHolderNotMarkedKeepsOneTag() {
+        Mob holder = mob(HOLDER, 1);
+        holder.setHpTagFace(mob(JUPITER, 1));
+
+        List<FieldEffect> tags = holder.hpTags();
+
+        assertEquals(1, tags.size());
+        assertEquals(JUPITER, tags.get(0).getArg1());
+    }
+
+    private static void assertTag(OutPacket packet, int templateId, long hp) {
+        ByteBuffer b = ByteBuffer.wrap(packet.getData()).order(ByteOrder.LITTLE_ENDIAN);
         b.position(OPCODE_BYTES);
         assertEquals(9, b.get()); // MobHPTag
-        assertEquals(JUPITER, b.getInt());
-        assertEquals(2_100_000_000L, b.getLong()); // full bar
+        assertEquals(templateId, b.getInt());
+        assertEquals(hp, b.getLong());
         assertEquals(2_100_000_000L, b.getLong());
         assertEquals(1, b.get());
         assertEquals(5, b.get());
-        assertEquals(JUPITER, holder.getHpTagFace().getTemplateId());
     }
 
     @Test

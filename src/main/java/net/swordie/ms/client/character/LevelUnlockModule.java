@@ -166,6 +166,11 @@ public final class LevelUnlockModule {
             log.error("Could not give the owed Erel Light items of " + chr.getName(), e);
         }
         try {
+            JobMedals.giveOwed(chr); // a job medal a full tab held back
+        } catch (Exception e) {
+            log.error("Could not give the owed job medals of " + chr.getName(), e);
+        }
+        try {
             if (chr.getJob() == JobConstants.JobEnum.PINK_BEAN_0.getJobId()) {
                 chr.advanceJob(JobConstants.JobEnum.PINK_BEAN_1.getJobId()); // made before Pink Bean started at 13100
             }

@@ -75,6 +75,23 @@ public class DamageCalc {
         this.chr = chr;
     }
 
+    private DamageCalc(Char chr, Rand32 rand) {
+        this.rand = rand;
+        this.chr = chr;
+    }
+
+    /**
+     * The same random numbers, for another character played on the same session: the client seeds its damage random
+     * numbers once per SET_FIELD with character data and goes on with them whichever character it plays.
+     */
+    public DamageCalc forChar(Char other) {
+        return new DamageCalc(other, rand);
+    }
+
+    public Char getChr() {
+        return chr;
+    }
+
     public void onForceAtomCollision(int skillId, int atomCount) {
         collidedAtomSkillId = skillId;
         collidedAtomCount = Math.max(1, atomCount);

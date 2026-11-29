@@ -215,6 +215,16 @@ public class BroadcastMsg {
         return broadcastMsg;
     }
 
+    /** Type 6 with no linked item: the blue line GMS sends when a Horntail head appears. */
+    public static BroadcastMsg blueChat(String string) {
+        BroadcastMsg broadcastMsg = new BroadcastMsg();
+        broadcastMsg.setBroadcastMsgType(BroadcastMsgType.BlueChat_ItemInfo);
+
+        broadcastMsg.setString(string);
+
+        return broadcastMsg;
+    }
+
     public static BroadcastMsg blueChatWithItemInfo(String string, Item item) {
         BroadcastMsg broadcastMsg = new BroadcastMsg();
         broadcastMsg.setBroadcastMsgType(BroadcastMsgType.BlueChat_ItemInfo);

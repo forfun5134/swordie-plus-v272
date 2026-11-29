@@ -3,6 +3,7 @@ package net.swordie.ms.client.character;
 import net.swordie.ms.client.character.events.TeraBlinkRun;
 import net.swordie.ms.client.character.events.TeraBlinkSummons;
 import net.swordie.ms.client.character.items.Item;
+import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.jobs.SkillBuffs;
 import net.swordie.ms.connection.packet.MobPool;
 import net.swordie.ms.connection.packet.UserLocal;
@@ -30,6 +31,7 @@ import net.swordie.ms.world.field.modules.EliteFieldModule;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
@@ -81,8 +83,10 @@ public final class HyperBlinkMissions {
     static final int MISSION_UI_X = 30;
     static final int MISSION_UI_Y = 150;
     private static final int DOOR_HELP_SKILL = 80003565;
-    private static final int DOOR_HELP_HP_PERCENT = 95;
     private static final String DOOR_HIT_KEY = "95";
+    private static final String HELP_OFFERED = "1";
+    private static final String HELP_GIVEN = "2";
+    private static final String MET = "1";
     private static final String DOOR_KEY = "door";
     private static final String REWARD_KEY = "reward";
     private static final String FINAL_KEY = "final";
@@ -95,6 +99,10 @@ public final class HyperBlinkMissions {
     private static final int HAT_EFFECT = 5010321;
     private static final int HAT_CHAIR = 3019187;
     static final String ALL_DONE = "You've completed every mission for [Hyper Blink] World Inside the Hat!";
+
+    /** Each wave mission and the record key its end sets: once set, its waves don't come back. */
+    private static final Map<Integer, String> WAVE_MET_KEYS = Map.of(LEVEL_HUNT_QUEST, SUCCESS_KEY,
+            ELITE_MONSTER_QUEST, ELITE_MOB_KEY, ELITE_BOSS_QUEST, ELITE_BOSS_KEY);
 
     private static final Map<Field, Waves> WAVES = new ConcurrentHashMap<>();
     private static final Logger log = LogManager.getLogger();
@@ -111,10 +119,16 @@ public final class HyperBlinkMissions {
 
     /** @return the waves of the run whose rules govern the character's hat, else v272's */
     static WaveRules waveRules(Char chr) {
-        if (chr == null) {
-            return WaveRules.V272;
-        }
-        return TeraBlinkRun.governing(chr).map(run -> WaveRules.of(TeraBlinkRun.summons(run))).orElse(WaveRules.V272);
+        return rulesOf(runSummons(chr));
+    }
+
+    private static WaveRules rulesOf(Optional<TeraBlinkSummons> run) {
+        return run.map(WaveRules::of).orElse(WaveRules.V272);
+    }
+
+    /** @return the summons of the run whose rules govern the character's hat; empty for v272's hat */
+    private static Optional<TeraBlinkSummons> runSummons(Char chr) {
+        return chr == null ? Optional.empty() : TeraBlinkRun.governing(chr).map(TeraBlinkRun::summons);
     }
 
     static final class Waves {
@@ -143,18 +157,87 @@ public final class HyperBlinkMissions {
         if (field == null || !HyperBlink.inHat(chr)) {
             return;
         }
+        openMission(chr);
+        if (questId == DOOR_QUEST) {
+            spawnDoor(field, runSummons(chr));
+        } else if (WAVE_MET_KEYS.containsKey(questId)) {
+            startWaves(field, questId, waveRules(chr));
+        }
+    }
+
+    /** Back in the hat, a new instance each visit: the fight mission under way gets its door or its waves again. */
+    public static void resume(Char chr) {
+        if (HyperBlink.inHat(chr)) {
+            resume(chr, chr.getField(), runSummons(chr));
+        }
+    }
+
+    /** Brings back nothing the field already has, and nothing for a mission already met. */
+    static void resume(Char chr, Field field, Optional<TeraBlinkSummons> run) {
+        QuestManager qm = chr.getQuestManager();
+        ScriptManagerImpl sm = chr.getScriptManager();
+        if (qm.hasQuestInProgress(DOOR_QUEST)) {
+            String door = sm.getQRValue(DOOR_QUEST, DOOR_KEY);
+            if ((door == null || door.isEmpty()) && !hasDoor(field)) {
+                openMission(chr);
+                spawnDoor(field, run);
+                if (HELP_OFFERED.equals(sm.getQRValue(DOOR_QUEST, DOOR_HIT_KEY))) {
+                    EventManager.addEvent(() -> offerHelpAgain(chr, field), FIRST_WAVE_MS);
+                }
+            }
+            return;
+        }
+        if (WAVES.containsKey(field)) {
+            return;
+        }
+        for (Map.Entry<Integer, String> mission : WAVE_MET_KEYS.entrySet()) {
+            int questId = mission.getKey();
+            if (!qm.hasQuestInProgress(questId) || MET.equals(sm.getQRValue(questId, mission.getValue()))
+                    || (questId == LEVEL_HUNT_QUEST && chr.getLevel() >= LEVEL_HUNT_GOAL)) {
+                continue;
+            }
+            openMission(chr);
+            startWaves(field, questId, rulesOf(run));
+            return;
+        }
+    }
+
+    private static void offerHelpAgain(Char chr, Field field) {
+        if (chr.getField() == field) {
+            chr.write(UserLocal.addPopupSay(SPIEGELMANN, POPUP_MS, DOOR_HELP_POPUP, "", false));
+        }
+    }
+
+    private static void openMission(Char chr) {
         chr.write(FieldPacket.openUI(MISSION_UI));
         chr.write(FieldPacket.uiWindowPosition(MISSION_UI, MISSION_UI_X, MISSION_UI_Y));
-        if (questId == DOOR_QUEST) {
-            spawn(field, DOOR, DOOR_X, 0);
-            return;
-        }
-        if (questId != ELITE_MONSTER_QUEST && questId != ELITE_BOSS_QUEST && questId != LEVEL_HUNT_QUEST) {
-            return;
-        }
-        Waves waves = begin(field, questId, waveRules(chr));
+    }
+
+    private static void startWaves(Field field, int questId, WaveRules rules) {
+        Waves waves = begin(field, questId, rules);
         waves.refill = EventManager.addFixedRateEvent(() -> refill(field, waves), FIRST_WAVE_MS,
                 waves.rules.refillMs());
+    }
+
+    /** The door at the run's HP while a run governs the hat; v272's keeps its game data (Mob.wz 9834332). */
+    private static void spawnDoor(Field field, Optional<TeraBlinkSummons> run) {
+        Mob door = MobData.getMobDeepCopyById(DOOR);
+        if (door == null) {
+            log.error("Worlds Beyond door {} not found for field {}", DOOR, field.getId());
+            return;
+        }
+        run.ifPresent(summons -> summons.door(door));
+        place(field, door, new Position(DOOR_X, GROUND_Y));
+        field.spawnLife(door, null);
+    }
+
+    private static boolean hasDoor(Field field) {
+        return field.getMobs().stream().anyMatch(m -> m.getTemplateId() == DOOR && m.getHp() > 0);
+    }
+
+    /** @return the field's waves, or null */
+    static Waves waves(Field field) {
+        return WAVES.get(field);
     }
 
     /** The field's waves from now on: an earlier mission's stop. */
@@ -328,7 +411,7 @@ public final class HyperBlinkMissions {
         if (!chr.getQuestManager().hasQuestInProgress(questId)) {
             return;
         }
-        chr.getScriptManager().setQRValue(questId, key, "1");
+        chr.getScriptManager().setQRValue(questId, key, MET);
         HyperBlink.notice(chr, questId);
     }
 
@@ -433,10 +516,13 @@ public final class HyperBlinkMissions {
         return drop;
     }
 
-    /** The door down to 95% HP: Spiegelmann offers his help (record 95=1 and his pop-up). */
+    /**
+     * The door's first hit: Spiegelmann offers his help (record 95=1 and his pop-up). Record key 95 is GMS's 95% mark,
+     * but at the door's PDRate 130 a character without Ignore Defense does 1 damage a hit and never reaches it.
+     */
     public static void onMobHp(Mob mob) {
-        if (mob.getTemplateId() != DOOR || mob.getField() == null || mob.getMaxHp() <= 0
-                || mob.getHp() * 100 > mob.getMaxHp() * DOOR_HELP_HP_PERCENT) {
+        if (mob.getTemplateId() != DOOR || mob.getField() == null || mob.getHp() <= 0
+                || mob.getHp() >= mob.getMaxHp()) {
             return;
         }
         Char chr = owner(mob.getField(), mob);
@@ -448,14 +534,14 @@ public final class HyperBlinkMissions {
         if (hit != null && !hit.isEmpty()) {
             return;
         }
-        sm.setQRValue(DOOR_QUEST, DOOR_HIT_KEY, "1");
+        sm.setQRValue(DOOR_QUEST, DOOR_HIT_KEY, HELP_OFFERED);
         chr.write(UserLocal.addPopupSay(SPIEGELMANN, POPUP_MS, DOOR_HELP_POPUP, "", false));
     }
 
     /** Spiegelmann's help with the door: his Ignore Defense buff (record 95=2). */
     public static void doorHelp(Char chr) {
         SkillBuffs.giveIndieBuff(chr, DOOR_HELP_SKILL, 1);
-        chr.getScriptManager().setQRValue(DOOR_QUEST, DOOR_HIT_KEY, "2");
+        chr.getScriptManager().setQRValue(DOOR_QUEST, DOOR_HIT_KEY, HELP_GIVEN);
     }
 
     /** Through the opened door: the necklace and the buff go, the hat's last rewards come and every mission is done. */

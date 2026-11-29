@@ -14,7 +14,7 @@ import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
-/** GMS v260+ World Map travel for Heroic; legacy Interactive handlers keep their behavior. */
+/** GMS v272 World Map travel on every world: a free move every five minutes, none with a rental or a Hyper Teleport Rock. */
 public final class WorldMapTravel {
     public enum Entitlement { PREMIUM, FREE, COOLDOWN }
     public enum TravelResult { MOVED, COOLDOWN, INVALID_DESTINATION, RETRY }
@@ -41,8 +41,8 @@ public final class WorldMapTravel {
     static long extendedUntil(long now,long current,int minutes) {
         return Math.addExact(Math.max(now,current),Math.multiplyExact((long)minutes,60_000));
     }
-    private static boolean heroic(Char chr) {
-        return chr!=null && chr.getWorld()!=null && chr.getWorld().isReboot() && chr.getAccount()!=null
+    static boolean owned(Char chr) {
+        return chr!=null && chr.getWorld()!=null && chr.getAccount()!=null
                 && chr.getId()>0 && chr.getUserId()>0 && chr.getAccount().getWorldId()==chr.getWorld().getWorldId().getVal();
     }
     private static void owner(Connection c,Char chr) throws SQLException {
@@ -91,7 +91,7 @@ public final class WorldMapTravel {
     }
     public static RentalResult purchaseRental(Char chr,int minutes) {
         long price=rentalPrice(minutes);
-        if(!heroic(chr) || price<0)return RentalResult.INVALID_OFFER;
+        if(!owned(chr) || price<0)return RentalResult.INVALID_OFFER;
         CharacterMutation.LOCK.lock();
         try {
             CharacterMutation.requireMutable(chr);
@@ -115,7 +115,7 @@ public final class WorldMapTravel {
     }
     /** Called after character restoration; resolves a crash between travel reservation and completion. */
     public static void sync(Char chr) {
-        if(!heroic(chr))return;
+        if(!owned(chr))return;
         CharacterMutation.LOCK.lock();
         try {
             CharacterMutation.requireMutable(chr);
@@ -126,7 +126,7 @@ public final class WorldMapTravel {
         }finally{CharacterMutation.LOCK.unlock();}
     }
     public static TravelResult travel(Char chr,int mapId) {
-        if(!heroic(chr) || chr.getHP()<=0 || chr.getField()==null || chr.getField().getInstance()!=null || mapId==chr.getFieldID())return TravelResult.INVALID_DESTINATION;
+        if(!owned(chr) || chr.getHP()<=0 || chr.getField()==null || chr.getField().getInstance()!=null || mapId==chr.getFieldID())return TravelResult.INVALID_DESTINATION;
         synchronized(chr) {
             // Map/quest validation and actual warp must stay outside the economic lock.
             if(ItemHandlerModule.teleportRockDestination(chr,mapId)==null)return TravelResult.INVALID_DESTINATION;

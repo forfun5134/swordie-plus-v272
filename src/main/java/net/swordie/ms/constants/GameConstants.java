@@ -267,6 +267,7 @@ public class GameConstants {
     public static final int ONBOARDING_QR = 89999980; // server-only record: which welcome messages/tips were shown
     public static final int ONBOARDING_WELCOME_BOX_MAX_LEVEL = 30;
     public static final int FIRST_JOB_SP_QR = 89999990; // server-only record: the 1st job SP check of a job path character is done
+    public static final int TEST_KIT_QR = 89999972; // server-only record: the job TestCharacterKit gives at the next login
     // the server's day and weekend (buffed channels, rested EXP)
     public static final boolean CASH_SHOP_PREFER_PREPAID = true; // NX purchases spend NX Prepaid first, whichever NX type is selected
     // the EXP, drop, meso and NX rates are in ServerRates (the server_rates table)
@@ -677,7 +678,6 @@ public class GameConstants {
     public static final double IGP_PER_CONTRIBUTION = 0.7;
     public static final int GUILD_BBS_RECORDS_PER_PAGE = 6;
     public static final int GGP_FOR_SKILL_RESET = 5;
-    public static final int MAX_GUILD_LV = 30;
     public static final int MAX_GUILD_MEMBERS = 200;
 
     // Monster Collection
@@ -722,7 +722,6 @@ public class GameConstants {
     public static int[] traitExp = new int[100];
     private static int[][] enchantSuccessRates = new int[25][2];
     private static int[][] enchantSuccessRatesSuperior = new int[15][2];
-    private static int[] guildExp = new int[MAX_GUILD_LV];
     public static final int MAX_CHAR_LEVEL = charExp.length;
 
     // Auction
@@ -825,7 +824,6 @@ public class GameConstants {
         initTraitExp();
         initEnchantRates();
         initEnchantRatesSuperior();
-        initGuildExp();
         initGatherDrops();
     }
 
@@ -1081,13 +1079,6 @@ public class GameConstants {
                 {20, 500},
                 {10, 500},
         };
-    }
-
-    public static void initGuildExp() {
-        guildExp[1] = 15000;
-        for (int i = 2; i < guildExp.length; i++) {
-            guildExp[i] = guildExp[i - 1] + 30000;
-        }
     }
 
     private static void initGatherDrops() {
@@ -1889,13 +1880,6 @@ public class GameConstants {
     public static long applyTax(long money) {
         // 5% global tax starting from v180ish
         return Math.round(money * 0.95);
-    }
-
-    public static int getExpRequiredForNextGuildLevel(int curLevel) {
-        if (curLevel >= guildExp.length || curLevel < 1) {
-            return Integer.MAX_VALUE;
-        }
-        return guildExp[curLevel];
     }
 
     // -1 if not in Maplerunner

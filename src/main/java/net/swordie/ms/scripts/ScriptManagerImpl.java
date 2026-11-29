@@ -10,6 +10,7 @@ import net.swordie.ms.world.events.Track;
 import net.swordie.ms.world.field.instance.instancehelper.quanah.BattlesimInstanceHelper;
 import net.swordie.ms.world.field.instance.instancehelper.InstanceHelperFactory;
 import net.swordie.ms.client.character.BeginnerRewards;
+import net.swordie.ms.client.character.BroadcastMsg;
 import net.swordie.ms.client.character.CharacterBossClears;
 import net.swordie.ms.client.character.ContentsGuideRewards;
 import net.swordie.ms.client.character.TutorialModule;
@@ -21,6 +22,7 @@ import net.swordie.ms.client.character.events.ItemBurningEquipment;
 import net.swordie.ms.client.character.events.ItemBurningProgress;
 import net.swordie.ms.client.character.events.ItemBurningWindow;
 import net.swordie.ms.client.character.events.TeraBlinkRun;
+import net.swordie.ms.client.character.JobAdvanceGearModule;
 import net.swordie.ms.client.character.JobPathModule;
 import net.swordie.ms.client.character.AutoAbilityModule;
 import net.swordie.ms.client.character.JobMedalModule;
@@ -1600,6 +1602,7 @@ public class ScriptManagerImpl implements ScriptManager {
         Map<Stat, Object> stats = new HashMap<>();
         stats.put(Stat.job, chr.getJob());
         chr.write(WvsContext.statChanged(chr, stats, chr.getSubJob()));
+        JobAdvanceGearModule.upgradeSecondaryOnAdvance(chr);
         if (sp > 0) {
             lastAdvancement = new ScriptAdvancement(chr.getJob(), Thread.currentThread(), System.currentTimeMillis());
         }
@@ -1956,11 +1959,11 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public void addLevel(int level) {
-        int curLevel = getChr().getLevel();
-        for (int i = curLevel + 1; i <= curLevel + level; i++) {
-            getChr().setStat(Stat.level, i);
+        // one level up from the live level each time: a level jump on another thread would be undone by set levels
+        for (int n = 0; n < level && getChr().getLevel() < GameConstants.MAX_CHAR_LEVEL; n++) {
+            getChr().addStat(Stat.level, 1);
             Map<Stat, Object> stats = new HashMap<>();
-            stats.put(Stat.level, i);
+            stats.put(Stat.level, getChr().getStat(Stat.level));
             stats.put(Stat.exp, (long) 0);
             ContentsGuideRewards.send(getChr());
             chrOrStop().write(WvsContext.statChanged(getChr(), stats));
@@ -4145,6 +4148,14 @@ public class ScriptManagerImpl implements ScriptManager {
 
     public void systemMessage(String message) {
         chrOrStop().write(WvsContext.message(MessagePacket.systemMessage(message)));
+    }
+
+    public void systemMessageToField(String message) {
+        getField().broadcastPacket(WvsContext.message(MessagePacket.systemMessage(message)));
+    }
+
+    public void blueChatToField(String text) {
+        getField().broadcastPacket(WvsContext.broadcastMsg(BroadcastMsg.blueChat(text)));
     }
 
     /** The character a packet goes to; a map's own scene whose player left the map stops quietly. */

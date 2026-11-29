@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.swordie.ms.Server;
@@ -109,7 +110,9 @@ public class BurningModule {
             {101244, 200}, {101245, 210}, {101251, 215}, {101246, 220}, {101247, 225}, {101248, 230},
             {101249, 235}, {101261, 240}, {101262, 245}, {101250, 250}, {101526, 255}, {101527, 260},
     };
-    private static final String GIFT_READY = "start=1";
+    private static final String GIFT_START_KEY = "start";
+    private static final String GIFT_START_VALUE = "1";
+    private static final String GIFT_READY = GIFT_START_KEY + "=" + GIFT_START_VALUE;
 
     /** @return a gift level's quest (UI.wz step questID), 0 when the table has none */
     static int giftQuest(int level) {
@@ -961,16 +964,40 @@ public class BurningModule {
             setRecord(chr, EXPIRY_RECORD, expiryValue(challenger, hyper, end));
             setRecord(chr, TERA_BLINK_RECORD, TERA_BLINK_NOT_DONE);
         }
+        syncHyperRecords(chr, type, level, run);
         if (run.isPresent() && !RunBurns.on(run.get(), RunBurns.STEP_RECORDS)) {
             return;
         }
+        ensureGiftStepRecords(chr, level);
+        setRecord(chr, PROGRESS_RECORD, "before=" + level);
+    }
+
+    /**
+     * Ensures every Hyper Burning MAX level step above the burn's start level carries start=1: HyperStepup and
+     * QuanahBurning hide and disable any level step without it.
+     */
+    static void ensureGiftStepRecords(Char chr, int startLevel) {
+        QuestManager qm = chr == null ? null : chr.getQuestManager();
+        if (qm == null) {
+            return;
+        }
         for (int[] q : GIFT_QUESTS) {
-            if (q[1] > level) {
-                setRecord(chr, q[0], GIFT_READY);
+            if (q[1] <= startLevel) {
+                continue;
+            }
+            Quest quest = qm.getQuestById(q[0]);
+            if (quest != null && GIFT_START_VALUE.equals(quest.getProperty(GIFT_START_KEY))) {
+                continue;
+            }
+            if (quest == null) {
+                quest = new Quest(q[0], QuestStatus.NotStarted);
+                qm.getQuests().put(q[0], quest);
+            }
+            quest.putRecordKeys(Map.of(GIFT_START_KEY, GIFT_START_VALUE));
+            if (isOnline(chr)) {
+                chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)));
             }
         }
-        setRecord(chr, PROGRESS_RECORD, "before=" + level);
-        syncHyperRecords(chr, type, level, run);
     }
 
     /**
@@ -994,8 +1021,10 @@ public class BurningModule {
         if (!expiry.equals(record(chr, EXPIRY_RECORD))) {
             setRecord(chr, EXPIRY_RECORD, expiry);
         }
-        // a run that keeps the existing-character window off writes no season for it
-        if (!isChallenger && run.isPresent() && !RunBurns.on(run.get(), RunBurns.EXISTING_WINDOW)) {
+        // a run that keeps the existing-character window off writes no season for an existing character's burn; a new
+        // character's still needs it, or the Event List hides its Hyper Burning MAX entry
+        if (!isChallenger && run.isPresent() && !RunBurns.on(run.get(), RunBurns.EXISTING_WINDOW)
+                && existing.hasStartRange() && startLevel >= existing.startMin()) {
             return;
         }
         String season = startRecordValue(isChallenger ? challenger : existing, startLevel);
@@ -1410,10 +1439,13 @@ public class BurningModule {
         return FileTime.currentTime();
     }
 
-    /** @return whether the account can still start a Hyper Burning MAX, so the client may offer one */
+    /**
+     * @return whether the account can still start a Hyper Burning MAX, so the client may offer one: where a run
+     * governs it, whether the run's burn limit still takes a character of the account
+     */
     static boolean offersHyper(Account acc, FeatureValues settings) {
         if (acc != null && RunBurns.governs(acc.getWorldId(), Track.HYPER_MAX, now())) {
-            return true;
+            return BurningEventEnrollment.newCharacterBlocker(acc, Track.HYPER_MAX) == null;
         }
         return acc != null && settings != null && settings.on(ServerFeatures.Feature.BURNING)
                 && getActiveBurningChars(acc, 0).size() < MAX_BURNING_PER_ACCOUNT
@@ -1426,8 +1458,8 @@ public class BurningModule {
      * byte 0, int (unused), int charId, byte burning type (the dialog's pick: 1 Mega, 3 Tera, 5 Hyper, 6 Hyper for
      * 200+, 7/8 Remaster, 10 Beyond; 3 starts Tera Burning, 10 Burning Beyond, the others Hyper Burning MAX), int job.
      * Answered with the account's new {@link BurningCounts}, then CHARACTER_BURNING: byte 1, int charId, the stat extra
-     * block (the character list entry gets the flame); a refusal shows a pop-up with the reason and sends the
-     * character's unchanged block.
+     * block (the character list entry gets the flame); a refusal sends the character's unchanged block
+     * ({@link #refuseAtLogin}).
      */
     public static void handleLoginRequest(Client c, InPacket inPacket) {
         inPacket.decodeByte();
@@ -1441,11 +1473,7 @@ public class BurningModule {
         String blocker = chr == null || chr.getAvatarData() == null ? NOT_FOUND : start(chr, typeOfClient(clientType),
                 false, ServerFeatures.forAccount(acc));
         if (blocker != null) {
-            log.info(String.format("Burning: request for character %d refused: %s", charId, blocker));
-            c.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage(blocker)));
-            if (chr != null && chr.getAvatarData() != null) {
-                c.write(characterBurning(BURNING_SET, charId, chr.getAvatarData().getCharacterStat()));
-            }
+            refuseAtLogin(c, chr, charId, blocker);
             return;
         }
         long save = PerfLog.start();
@@ -1459,6 +1487,21 @@ public class BurningModule {
         c.write(BurningCounts.of(acc).packet());
         c.write(characterBurning(BURNING_SET, charId, chr.getAvatarData().getCharacterStat()));
     }
+
+    /**
+     * The login screen shows no notice from the server, so the reason waits for the character's first field; the
+     * character's unchanged block answers the dialog.
+     */
+    static void refuseAtLogin(Client c, Char chr, int charId, String blocker) {
+        log.info(String.format("Burning: request for character %d refused: %s", charId, blocker));
+        if (chr == null || chr.getAvatarData() == null) {
+            return;
+        }
+        chr.chatMessageAtNextField(ChatType.Notice2, String.format(REFUSED_AT_LOGIN, blocker));
+        c.write(characterBurning(BURNING_SET, charId, chr.getAvatarData().getCharacterStat()));
+    }
+
+    private static final String REFUSED_AT_LOGIN = "This character didn't start Burning: %s";
 
     static int typeOfClient(int clientType) {
         Window w = BurningWindows.byClientType(clientType);

@@ -1045,10 +1045,13 @@ public class CashShopHandler {
         var trunk = chr.getAccount().getTrunk();
         var item = trunk.getLockerItemBySn(id);
 
-        CashItemInfo got = opensInLocker(item) && (item.getQuantity() == 1 || !trunk.isFullLocker())
-                ? rollSurpriseItem(chr, item) : null;
+        boolean noRoom = opensInLocker(item) && item.getQuantity() > 1 && trunk.isFullLocker();
+        CashItemInfo got = opensInLocker(item) && !noRoom ? rollSurpriseItem(chr, item) : null;
         if (got == null) {
-            chr.write(CCashShop.surpriseItemFailed());
+            log.info("[Cash] {} could not open locker item {} ({}{})", chr.getName(), id,
+                    item == null ? "not in the locker" : item.getItemId() + " x " + item.getQuantity(),
+                    noRoom ? ", the locker is full" : "");
+            chr.write(CCashShop.surpriseItemFailed(noRoom ? CashItemType.BuyFailed_TooManyCashItems : null));
             chr.write(CCashShop.releaseRequestLock());
             return;
         }
@@ -1093,6 +1096,7 @@ public class CashShopHandler {
         var mode = fromCashInventory ? WvsContext.GachaponWindowMode.CASH_INVENTORY
                 : WvsContext.GachaponWindowMode.CASH_SHOP;
         List<CashItemInfo> got = new ArrayList<>();
+        boolean noRoom = false;
         for (int i = 0; i < n && inPacket.getUnreadAmount() >= 16; i++) {
             long sn = inPacket.decodeLong();
             inPacket.decodeInt();
@@ -1106,6 +1110,7 @@ public class CashShopHandler {
             if (open != box.getQuantity() || open > free + 1) {
                 open = Math.min(open, free);
             }
+            noRoom |= open == 0;
             List<CashItemInfo> rolled = new ArrayList<>();
             for (int j = 0; j < open; j++) {
                 CashItemInfo item = rollSurpriseItem(chr, box);
@@ -1125,17 +1130,15 @@ public class CashShopHandler {
                 }
             }
         }
-        if (!got.isEmpty()) {
-            // locker and request lock before the result, which opens the reveal window (modal) with its own Use buttons
-            c.write(CCashShop.loadLockerDone(chr.getAccount()));
-            c.write(CCashShop.releaseRequestLock());
-            c.write(WvsContext.cashGachaponResult(mode, boxId,
-                    got.stream().map(CashItemInfo::getItem).toList()));
-            return;
-        }
-        c.write(CCashShop.surpriseItemFailed());
+        log.debug("[Cash] {} used {} x {} ({}): opened {}{}", chr.getName(), n, boxId, mode, got.size(),
+                got.isEmpty() && noRoom ? ", the locker is full (" + trunk.getLocker().size() + ")" : "");
+        // 272 0x14608b810: only this result closes the reveal window the click opened, also with no items
+        c.write(CCashShop.loadLockerDone(chr.getAccount()));
         c.write(CCashShop.releaseRequestLock());
-        chr.dispose();
+        c.write(WvsContext.cashGachaponResult(mode, boxId, got.stream().map(CashItemInfo::getItem).toList()));
+        if (got.isEmpty() && noRoom) {
+            c.write(CCashShop.message(CashItemType.BuyFailed_TooManyCashItems));
+        }
     }
 
 }

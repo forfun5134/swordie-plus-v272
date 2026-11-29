@@ -1634,6 +1634,15 @@ public class ItemData {
         return info != null && info.isExpireOnLogout();
     }
 
+    /** @return whether the item data has an entry for this stack item, without logging a miss */
+    public static boolean hasItemInfo(int itemId) {
+        if (getItems().containsKey(itemId)) {
+            return true;
+        }
+        loadItemOffsets();
+        return itemOffsets.containsKey(itemId);
+    }
+
     private static void loadItemOffsets() {
         if (itemOffsets == null) {
             synchronized (ItemData.class) { // loaded once; the map is shown only when it's complete

@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.InPacket;
@@ -52,11 +53,21 @@ public class WorldMapTravelTest {
         assertEquals(86_500_000L,WorldMapTravel.extendedUntil(100_000,0,1440));
         assertEquals(86_600_000L,WorldMapTravel.extendedUntil(100_000,200_000,1440));
     }
-    @Test public void interactiveRentalIsNotRoutedIntoHeroicWallet() {
-        Char chr=WorldTestUtil.player(WorldType.Normal);
-        chr.getAvatarData().getCharacterStat().setMoney(100_000_000);
-        assertEquals(WorldMapTravel.RentalResult.INVALID_OFFER,WorldMapTravel.purchaseRental(chr,1440));
-        assertEquals(100_000_000,chr.getMoney());
+    @Test public void everyWorldTypeGetsWorldMapTravel() {
+        for(WorldType type:WorldType.values()) {
+            Char chr=WorldTestUtil.player(type);chr.setUserId(90002);
+            assertTrue(type.name(),WorldMapTravel.owned(chr));
+        }
+        Char other=WorldTestUtil.player(WorldType.Normal);other.setUserId(90002);
+        other.setAccount(new Account(201,other.getWorld().getWorldId().getVal()+1));
+        assertFalse(WorldMapTravel.owned(other));
+    }
+    @Test public void normalWorldRentalIsChargedLikeHeroic() {
+        Char chr=WorldTestUtil.player(WorldType.Normal);chr.setUserId(90002);
+        chr.getAvatarData().getCharacterStat().setMoney(5_199_999);
+        assertEquals(WorldMapTravel.RentalResult.INSUFFICIENT_MESOS,WorldMapTravel.purchaseRental(chr,1440));
+        assertEquals(5_199_999,chr.getMoney());
+        assertEquals(WorldMapTravel.RentalResult.INVALID_OFFER,WorldMapTravel.purchaseRental(chr,-1));
     }
     private void destinationCheck(WorldType type,long fieldLimit,int quest,boolean allowed) {
         var fromInfo=new FieldInfo(100000000);fromInfo.setTown(true);

@@ -190,6 +190,7 @@ public class AttackHandler {
                 SkillMobStatus.applyFromData(chr, attackInfo, si);
                 SkillMobStatus.applySuperBind(chr, attackInfo);
             }
+            chr.keepStacksFullOnCdBypass(attackInfo.skillId);
 
             if (!sourceJobHandler.sendsFinalAttackRequest()) {
                 sendFinalAttackRequest(chr, attackInfo);

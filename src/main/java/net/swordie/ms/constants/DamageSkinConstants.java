@@ -1142,14 +1142,22 @@ public class DamageSkinConstants {
         return PERIOD_DAYS.get().getOrDefault(itemId, 0);
     }
 
+    /** The Install items the v272 client applies to the separate damage skin slot (MVP skins, Install/0313.img). */
+    public static final int SEPARATE_SLOT_ITEM_FIRST = 3130000, SEPARATE_SLOT_ITEM_END = 3140000;
+
     /**
-     * A unit (or symbol) skin item: it has an info/damageSkinID but no spec and no script, so the damage skin window
-     * applies it as the unit skin and the item stays in the inventory.
+     * An item for the separate damage skin slot: the v272 client sends its damage skin request type 3 (Req_ActiveUnit,
+     * sender 0x1460A3510) only for items 3130000..3139999 (item - 0x2fc290 < 0x2710), the MVP skins such as
+     * 3130000 MVP Special and 3130004 MVP Basic (Unit). They stay in the inventory and are toggled on and off.
+     * The Consume damage skin items with no script ("(Unit)", "(Symbol)" and plain ones, 0274.img) are not: the client
+     * sends them as USER_DAMAGE_SKIN_ITEM_REPLACE_REQUEST (sender 0x145F25160) to replace the regular skin.
      */
-    public static boolean isUnitSkinItem(int itemId) {
-        var ii = getDamageSkinIdByItemId(itemId) >= 0 ? ItemData.getItemInfoByID(itemId) : null;
-        return ii != null && ii.getSpecStats().isEmpty()
-                && (ii.getScript() == null || ii.getScript().isEmpty());
+    public static boolean isSeparateSlotSkinItem(int itemId) {
+        if (itemId < SEPARATE_SLOT_ITEM_FIRST || itemId >= SEPARATE_SLOT_ITEM_END) {
+            return false;
+        }
+        var ii = ItemData.getItemInfoByID(itemId);
+        return ii != null && ii.getDamageSkinId() >= 0;
     }
 
     public static boolean isHandledDamageSkinItemId(int itemId) {

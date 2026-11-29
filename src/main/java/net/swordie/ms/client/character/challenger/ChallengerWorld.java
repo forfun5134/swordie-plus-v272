@@ -445,6 +445,12 @@ public final class ChallengerWorld {
         if (ui != WINDOW || !isChallenger(chr)) {
             return;
         }
+        if (ChallengerMissions.isTierRewardButton(button)) {
+            if (!ChallengerMissions.claimTierReward(chr, button)) {
+                chr.chatMessage("This Challenger World reward cannot be claimed now.");
+            }
+            return;
+        }
         switch (button) {
             case BUTTON_CREATION_GIFT -> chr.getScriptManager().startScript(0, "2606Challengers_getReward", ScriptType.Npc);
             case BUTTON_SHOP -> {

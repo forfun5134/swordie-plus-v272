@@ -1,0 +1,25 @@
+# Items that land with the client's reward light (Effect/BasicEff.img/RewardEffect/DropEff: DROP_ENTER_FIELD's byte after the explosive flag, 272 0x1437ad490 -> drop+0x2a8, drawn by 0x1437b7ce0) and make their monster play the reward burst once (MOB_REWARD_EFFECT). Read by RareDropEffect.
+# Inferred list, the server's choice. Names: v272 String.wz. from..to is inclusive; one id leaves to empty.
+from	to	note
+2644202		Mark of Destruction
+2644204	2644208	Exceptional Hammers (Belt, Face Acc, Eye Acc, Earrings, Medal)
+1012632		Berserked
+1022278		Magic Eyepatch
+1032316		Commanding Force Earring
+1113306		Endless Terror
+1113341		Whisper of the Source
+1122430		Source of Suffering
+1122447		Oath of Death
+1132308		Dreamy Belt
+1143471		Immortal Legacy
+1162080	1162083	Cursed Spellbooks
+1182285		Genesis Badge
+1190555	1190559	Mitra's Rage
+1672076		Black Heart
+1672082		Black Heart
+1672095		Total Control
+2539001	2539004	Grindstones of Life and Faith
+2633927		Mitra's Rage Selection Box
+2633921		AbsoLab Weapon Box
+2633923		Arcane Umbra Weapon Box
+2635400		Arcane Umbra Weapon Box

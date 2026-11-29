@@ -616,10 +616,14 @@ public class FieldEffect {
     private static final long HP_TAG_SCALE = 2_100_000_000L;
 
     public static FieldEffect mobHPTagFieldEffect(Mob mob) {
+        return mobHPTagFieldEffect(mob, mob.getHpTagFace());
+    }
+
+    /** The boss bar for this mob's HP under the given mob's id and colors (the form that was hit, or the mob itself). */
+    public static FieldEffect mobHPTagFieldEffect(Mob mob, Mob face) {
         FieldEffect fieldEffect = new FieldEffect(FieldEffectType.MobHPTag);
 
         long max = mob.getMaxHp(), hp = Math.max(0, Math.min(mob.getHp(), max));
-        Mob face = mob.getHpTagFace();
         fieldEffect.setArg1(face.getTemplateId());
         fieldEffect.setArg7(max > HP_TAG_SCALE ? (long) Math.ceil(hp * (double) HP_TAG_SCALE / max) : hp);
         fieldEffect.setArg8(Math.min(max, HP_TAG_SCALE));

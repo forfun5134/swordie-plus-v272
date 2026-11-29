@@ -1,5 +1,8 @@
 package net.swordie.ms.client.character.commands;
 
+import net.swordie.ms.client.character.TestCharacterKit;
+import net.swordie.ms.client.character.JobStarterKit;
+import net.swordie.ms.connection.ClientText;
 import net.swordie.ms.client.character.CharacterBossClears;
 import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.constants.ItemConstants;
@@ -1223,6 +1226,23 @@ public class AdminCommands {
         }
     }
 
+    @Command(names = {"back"}, requiredType = Tester)
+    public static class Back extends AdminCommand {
+        public static void execute(Char chr, String[] args) {
+            int last = chr.getLastMapId();
+            if (last <= 0) {
+                chr.chatMessage("No map to go back to yet this login.");
+                return;
+            }
+            Field toField = chr.getOrCreateFieldForGmWarp(last);
+            if (toField != null) {
+                chr.warp(toField);
+            } else {
+                chr.chatMessage(Notice2, "Could not find a field with id " + last);
+            }
+        }
+    }
+
     @Command(names = {"setmap", "warp"}, requiredType = Tester)
     public static class SetMap extends AdminCommand {
         public static void execute(Char chr, String[] args) {
@@ -1530,6 +1550,52 @@ public class AdminCommands {
                 chr.write(net.swordie.ms.connection.packet.WvsContext.inventoryOperation(true, false,
                         net.swordie.ms.enums.InventoryOperation.Move, from, (short) -slot, 0, equip));
             }
+        }
+    }
+
+    @Command(names = {"allclasses"}, requiredType = Admin)
+    public static class AllClasses extends AdminCommand {
+        private static final String DEFAULT_PREFIX = "Test";
+        private static final int MAX_PREFIX = 5;
+
+        // !allclasses [world] [name prefix]: one character of every class the account lacks (<prefix><class>, e.g.
+        // TestDK), each test-ready at its first login; test logins only (test.allClassesAccounts)
+        public static void execute(Char chr, String[] args) {
+            if (!TestCharacterKit.isTestLogin(chr.getUser())) {
+                chr.chatMessage(TestCharacterKit.notTestLogin(chr.getUser()));
+                return;
+            }
+            int i = 1;
+            int worldId = chr.getAccount().getWorldId();
+            if (args.length > i && Util.isNumber(args[i])) {
+                worldId = Integer.parseInt(args[i++]);
+            }
+            String prefix = args.length > i ? args[i] : DEFAULT_PREFIX;
+            if (prefix.length() > MAX_PREFIX || !ClientText.isNameText(prefix)) {
+                chr.chatMessage("Usage: !allclasses [world] [name prefix, letters and digits, at most 5]");
+                return;
+            }
+            chr.chatMessage(TestCharacterKit.createAllClasses(chr.getUser(), worldId,
+                    prefix, chr));
+        }
+    }
+
+    @Command(names = {"testready"}, requiredType = Admin)
+    public static class TestReady extends AdminCommand {
+        // !testready [job id]: this character as its class (or the job's) at level 300, every skill, V Matrix, HEXA,
+        // Hyper Stats and endgame gear; test logins only (test.allClassesAccounts)
+        public static void execute(Char chr, String[] args) {
+            if (!TestCharacterKit.isTestLogin(chr.getUser())) {
+                chr.chatMessage(TestCharacterKit.notTestLogin(chr.getUser()));
+                return;
+            }
+            int job = args.length > 1 && Util.isNumber(args[1]) ? Integer.parseInt(args[1]) : chr.getJob();
+            if (JobConstants.isBeginnerJob(job) || JobEnum.getJobById(job) == null) {
+                chr.chatMessage("Usage: !testready [job id] (a beginner needs one, e.g. !testready 112)");
+                return;
+            }
+            chr.chatMessage(TestCharacterKit.makeReady(chr,
+                    JobStarterKit.kitJob(job)));
         }
     }
 
@@ -2629,6 +2695,7 @@ public class AdminCommands {
                 for (var skillId : chr.getSkillCoolTimes().keySet()) {
                     chr.resetSkillCoolTime(skillId);
                 }
+                chr.fillStackSkills();
             }
             chr.chatMessage(Notice2, "Skill Cooldown bypass: " + chr.hasSkillCDBypass());
             chr.dispose();

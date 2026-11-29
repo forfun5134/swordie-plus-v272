@@ -12,17 +12,23 @@ import java.util.function.Supplier;
 /**
  * Noblesse (guild battle) skill points. GMS v272 guilds buy the four Noblesse skills with them (GUILD_REQUEST 39) and
  * earn them from last week's guild contents (client 0x365d: "You can get SP through guild ranking in the Flag Race,
- * Sharenian Culvert, or weekly mission"); here only the weekly mission runs (resources/data/guild-noblesse-sp.tsv).
+ * Sharenian Culvert, or weekly mission"); here only the weekly mission runs (its score steps, the list 3
+ * row of resources/data/guild-contents-table.tsv).
  */
 public final class GuildNoblesse {
 
     private record Step(int score, int sp) {
     }
 
-    private static final Supplier<List<Step>> STEPS = DataTable.cached("guild-noblesse-sp", t -> {
+    private static final Supplier<List<Step>> STEPS = DataTable.cached("guild-contents-table", t -> {
         List<Step> steps = new ArrayList<>();
         for (var r : t.rows()) {
-            steps.add(new Step(r.i("score"), r.i("sp")));
+            if (r.str("kind").trim().equals("content") && r.i("list", -1) == GuildContents.WEEKLY_MISSION) {
+                int[] scores = r.ints("scores");
+                for (int i = 0; i + 1 < scores.length; i += 2) {
+                    steps.add(new Step(scores[i], scores[i + 1]));
+                }
+            }
         }
         return List.copyOf(steps);
     });
@@ -39,15 +45,6 @@ public final class GuildNoblesse {
             }
         }
         return sp;
-    }
-
-    /** The weekly mission's {score, SP} steps. */
-    public static List<int[]> missionSteps() {
-        List<int[]> steps = new ArrayList<>();
-        for (Step step : STEPS.get()) {
-            steps.add(new int[]{step.score(), step.sp()});
-        }
-        return steps;
     }
 
     /** All four skills at their Skill.wz maxLevel: SP beyond this buys nothing (0 when the skill data is missing). */

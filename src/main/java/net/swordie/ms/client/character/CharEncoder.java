@@ -48,6 +48,7 @@ import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.FileTime;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.client.character.keys.CustomKeyRecords;
+import net.swordie.ms.handlers.user.ClientRecordHandler;
 import net.swordie.ms.handlers.user.GameSettingHandler;
 
 import java.util.*;
@@ -526,7 +527,7 @@ public class CharEncoder {
         QuestManager qm = chr.getQuestManager();
         outPacket.encodeByte(true);
         var inProgress = qm.getQuestsInProgress().stream()
-                .filter(q -> !GmsRecordIds.isQuestExOnly(q.getQRKey())).toList(); // GMS carries those in F16 only
+                .filter(q -> !GmsRecordIds.isQuestExOnly(q)).toList(); // GMS carries hidden records in F16 only
         outPacket.encodeShort(inProgress.size());
         for (Quest quest : inProgress) {
             outPacket.encodeInt(quest.getQRKey());
@@ -1243,12 +1244,15 @@ public class CharEncoder {
         return chr.getAccount() == null ? DamageSkinConstants.START_SLOTS : chr.getAccount().getDamageSkinSlots();
     }
 
-    /** The collection as the client lists it (its requests name a skin by index in this list): no default skin, by id. */
+    /**
+     * The collection as the client lists it (its requests name a skin by index in this list), by id. The Basic skin
+     * (id 0) is listed once a player stores it; the hidden one every collection holds and unset skins (-1) are not.
+     */
     public static List<DamageSkinSaveData> savedDamageSkins(Char chr) {
         if (chr.getAccount() == null) {
             return List.of();
         }
-        return chr.getSavedDamageSkins().stream().filter(skin -> skin.getDamageSkinID() != 0)
+        return chr.getSavedDamageSkins().stream().filter(skin -> skin.getDamageSkinID() >= 0 && !skin.isHiddenDefault())
                 .sorted(java.util.Comparator.comparingInt(DamageSkinSaveData::getDamageSkinID)
                         .thenComparingInt(DamageSkinSaveData::getItemID)).toList();
     }
@@ -1453,6 +1457,7 @@ public class CharEncoder {
         List<Quest> records = new ArrayList<>(BossClearRecords.getWorldShareRecords(chr));
         records.addAll(CustomKeyRecords.forWorldShare(chr));
         records.addAll(CustomKeyRecords.forWorldShare(chr, GameSettingHandler.SETTINGS_RECORDS));
+        records.addAll(CustomKeyRecords.forWorldShare(chr, ClientRecordHandler.CASH_GACHAPON_SKIP_RECORDS));
         outPacket.encodeShort(1 + records.size());
         outPacket.encodeInt(LevelUnlockModule.ACHIEVEMENTS_WSR);
         outPacket.encodeString(achievementsOpen ? LevelUnlockModule.ACHIEVEMENTS_WSR_VALUE

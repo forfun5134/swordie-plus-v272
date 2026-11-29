@@ -12,10 +12,11 @@ RECORD_OF_POWER = QuestConstants.FIFTH_JOB_QUEST
 MAPLE_GUIDE_5TH_JOB = 102620
 
 if ServerHooks.isAutomated(chr):
+    if not sm.hasQuest(parentID) and not sm.startQuestIfAble(parentID):
+        sm.dispose()
     missing = [q for q in GODDESS_QUESTS if not sm.hasQuestCompleted(q)]
     if chr.getInventoryByType(InvType.CONSUME).getEmptySlots() < len(missing):
         sm.dispose()
-    sm.startQuest(parentID)
     for q in missing:
         sm.completeQuestNoCheck(q)
     sm.completeQuest(parentID)

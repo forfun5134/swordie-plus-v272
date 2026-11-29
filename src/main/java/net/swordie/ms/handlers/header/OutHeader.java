@@ -365,7 +365,7 @@ public enum OutHeader {
     UNK_POTENTIAL_GRADES_357(357), // 272 0x140679f80: list keyed by potential grade names (Normal..Legendary, additional*, B*, R*, Custom); the same for every account
     MESO_FLAME_ITEM(591), // v271 only: ctx 0x1421e2950, 4 flame id; a bonus-stat reset for mesos sends -id (0 = off)
     UNK_TABLE_592(592), // 272 0x1425ba470 (no read order in the export): no strings, the same for every account
-    DRESS_UP_INFO_MODIFIED(UNVERIFIED_OP), // v265 347; v271 352 is BLACK_FLAME_OF_RESURRECTION_MODIFIED (flame info reader 0x140793190)
+    DRESS_UP_INFO_MODIFIED(358), // 272 0x145f3ee50: GW_DressUpInfo (0x1407ed430 with 0: 4 4 4 1 4 1 4), then redraws the user
     MIRACLE_CIRCULATOR_RESULT(359), // v271 (v265 348): ctx table, reads as v265
     UNK_200_270(UNVERIFIED_OP), // v232 287
     RESET_STATE_FOR_OFF_SKILL(UNVERIFIED_OP), // v232 288
@@ -968,6 +968,7 @@ public enum OutHeader {
     MOB_PATTERN_EVENT_RESULT(980), // v271 field 0x1434e5430: 4 mob, 4 run id (0x1428b3510), 4 event (0x1427e5ea0 -> run callback); 9: 4 facing (1 = left), 4 action group (0x141a0bb10); 10: 8 position, 4 key, 4 has facing, [4 facing] (0x141a0b7c0)
     FIELD_PLAYER_GAUGE_LIST(983), // v271 field 0x1434e6990: 4 stamp (server ms tick, an older one is ignored), 4 n, n x (4 char id, 4 value); Limbo erosion per party member
     FIELD_PLAYER_GAUGE_REMOVE(984), // v271 field 0x1434e6c20: 4 stamp, 4 char id (hides that member's entry)
+    MOB_REWARD_EFFECT(985), // 272 0x1438ef270 (export 984): 4 mob template, 1 by template (0: the int is a mob object id), 4 x, 4 y; RewardEffect/ScreenEff above x, y by half the template's stand height
     MOB_PATTERN_RESUME(1003), // v271: field 0x1434e6690 (978..986); 4 mob: clears the "pattern used" flag; 4 mob: clears the "pattern used, waiting for the server" flag the client sets on each use
     MOB_PATTERN_SYNC(1004), // 272 0x142c66f50: 4 mob, 4 owner, 4 controller, 4 run number, 4 run + 4 n x 4, queue as 1008 (4 n x 4, 4 tail -1, 0x142c678b0), 4 n (<= 100) x (4 key, 4 mob, 4 key, 4 state, 4 cooltime left, 4 shared delay left, 4 value, 4 100, 1, 1, 4)
     MOB_PATTERN_RUN_NUMBER(1006), // client 0x14289aa50 case 0x3d6: 4 mob, 4 run number (+0x28, sent back in the next MOB_REQUEST 0x0e); 981 sets it only when it differs
@@ -997,6 +998,7 @@ public enum OutHeader {
     JUPITER_THUNDER_CREATED(1090), // v271 (v265 1008): user common table, reads 4 1 4 as v265
     JUPITER_THUNDER_REMOVED(1091), // v271 (v265 1009): user common table, reads as v265
     JUPITER_THUNDER_UPDATE_RESULT(1092), // v271 (v265 1010): user common table, reads as v265
+    INHUMAN_SPEED_AFTERIMAGE(1096), // 272 0x14576e420 (272.1 export; GMS 272.2 sends it as 1095, 4 1 4, after each cast): 4 char id, 1 on, 4 ms; on sets user+0x999c = now + ms, off clears it. The cast Inhuman Speed afterimage only fires while that time is ahead
     USER_ITEM_EFFECT_SETTING(1101), // 272 0x14576e5a0 (user table 0x145bdf5c0 case 0x44c): 4 char id, 10 look effect flags (0x1407f24c0); the local user's request lock is released
     USER_PETS_REFRESH(1102), // 271.5 0x145311460: user common table, 1 byte to the user's vfunc +0x1f8, then re-inits its 3 pets (0x1453114b0)
     UNK228_782(UNVERIFIED_OP), // v232 774

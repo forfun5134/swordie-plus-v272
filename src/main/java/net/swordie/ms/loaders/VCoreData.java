@@ -110,6 +110,21 @@ public class VCoreData {
         nameToJob.get("all").addAll(nameToJob.get("pirate"));
     }
 
+    /** A core's jobs: a list (skill cores), or one job as the node's own value (v272 Boost cores). */
+    static List<String> jobValues(WzObject<?, ?> jobNode) {
+        List<String> jobs = new ArrayList<>();
+        if (jobNode == null) {
+            return jobs;
+        }
+        for (Object job : jobNode) {
+            jobs.add(job.toString().trim());
+        }
+        if (jobs.isEmpty() && jobNode instanceof WzProperty<?> p && p.getValue() != null) {
+            jobs.add(p.toString().trim());
+        }
+        return jobs;
+    }
+
     public static void loadVCoreDataFromWz() {
         WzFile file = new WzFile(ServerConstants.WZ_DIR + "/Etc.wz");
         WzObject<?, ?> topNode = file.getChild("VCore.img");
@@ -152,9 +167,7 @@ public class VCoreData {
             }
 
             vci.setMaxLevel(((WzProperty) iconIdNode.getChild("maxLevel", 0)).getIntValue());
-            for (Object jobNodeObj : iconIdNode.getChild("job")) {
-                WzObject<?, ?> jobNode = (WzObject<?, ?>) jobNodeObj;
-                String val = jobNode.toString().trim();
+            for (String val : jobValues(iconIdNode.getChild("job"))) {
                 if (Util.isNumber(val)) {
                     addInfo(Integer.parseInt(val), vci);
                 } else {

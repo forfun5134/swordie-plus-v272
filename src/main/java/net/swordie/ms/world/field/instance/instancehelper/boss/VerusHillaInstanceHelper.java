@@ -12,6 +12,7 @@ import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.life.mob.skill.MobSkillID;
 import net.swordie.ms.loaders.containerclasses.MobSkillInfo;
+import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
 
@@ -52,6 +53,9 @@ public class VerusHillaInstanceHelper extends BossMechanicsHelper {
     private static final int MOLD_HARD_MOB = 8880412;
     private static final int EVIL_HAND_MOB = 8880451;
     private static final int MOLD_NORMAL_MOB = 8880452;
+    private static final int MOLD_HARD_MIST_LEVEL = 1;
+    private static final int ADD_Y = 266;
+    private static final int MOLD_NORMAL_MIST_LEVEL = 3;
     private static final int NECRO_DAMIEN_MOB = 8880454;
     private static final int NECRO_LOTUS_MOB = 8880461;
     private static final int NECRO_LOTUS_MOB_2 = 8880462;
@@ -96,8 +100,11 @@ public class VerusHillaInstanceHelper extends BossMechanicsHelper {
             getBoss().addBlockedSkill(MobSkillID.TrueHillaScreenSwipe, SOUL_SPLIT_LEVEL);
         }
         boolean hard = isHard();
-        spawnAdd(hard ? EVIL_HAND_HARD_MOB : EVIL_HAND_MOB, new net.swordie.ms.util.Position(0, 266), 0); // Evil Hand: the Red Threads
-        spawnAdd(hard ? MOLD_HARD_MOB : MOLD_NORMAL_MOB, new net.swordie.ms.util.Position(0, 266), 0); // Mold: the poison mist
+        spawnAdd(hard ? EVIL_HAND_HARD_MOB : EVIL_HAND_MOB, new Position(0, ADD_Y), 0); // Evil Hand: the Red Threads
+        Mob mold = spawnAdd(hard ? MOLD_HARD_MOB : MOLD_NORMAL_MOB, new Position(0, ADD_Y), 0); // Mold: the poison mist
+        if (mold != null) {
+            mold.setForcedSkill(MobSkillID.TrueHillaMultiScaleInstallArea.getVal(), hard ? MOLD_HARD_MIST_LEVEL : MOLD_NORMAL_MIST_LEVEL);
+        }
         every(1000, this::tick);
         every(5000, this::blockPotions);
     }
@@ -277,7 +284,7 @@ public class VerusHillaInstanceHelper extends BossMechanicsHelper {
      * A Red Thread caught the player (their client's VERUS_HILLA_RED_THREAD_CATCH): the thread's Stun (246's
      * affectedOtherSkill, 123 level 83) and one Spirit Stone turns red.
      */
-    public void onRedThreadCatch(Char chr, int handObjectId, net.swordie.ms.util.Position pos, List<Integer> fragments) {
+    public void onRedThreadCatch(Char chr, int handObjectId, Position pos, List<Integer> fragments) {
         Field field = getField();
         if (field == null || chr.getField() != field || chr.isDead()) {
             return;
@@ -297,7 +304,7 @@ public class VerusHillaInstanceHelper extends BossMechanicsHelper {
     }
 
     /** One of the player's Spirit Stones turns red; the soul's fragments are shown falling where they were caught. */
-    private void takeStone(Char chr, Mob hand, net.swordie.ms.util.Position pos, List<Integer> fragments) {
+    private void takeStone(Char chr, Mob hand, Position pos, List<Integer> fragments) {
         if (isBossDead() || chr.getDeathCount() <= 0) {
             return;
         }

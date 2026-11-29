@@ -35,7 +35,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntPredicate;
+import java.util.function.IntUnaryOperator;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * Created by Sjonnie on 2/28/2017.
@@ -433,18 +435,71 @@ public class Login {
         return sendWorldInformationEnd(worldId, qs, Map.of(worldId, worldGroup(type)));
     }
 
-    /** The list end for every world the server runs, each under its own group (Interactive before Heroic). */
+    /** The list end for every world the server runs, each under its own group, in the order of {@link #listOrder}. */
     public static OutPacket sendWorldInformationEnd(int worldId, QuickStart.Records qs, Collection<World> worlds) {
         return sendWorldInformationEnd(worldId, qs, worlds, ChallengerWorld::isLeapTarget);
     }
 
     public static OutPacket sendWorldInformationEnd(int worldId, QuickStart.Records qs, Collection<World> worlds,
                                                     IntPredicate leapTarget) {
+        return sendWorldInformationEnd(worldId, qs, worlds, leapTarget,
+                id -> ServerFeatures.forWorld(id).getInt(ServerFeatures.Feature.WORLD_LIST_POSITION));
+    }
+
+    static OutPacket sendWorldInformationEnd(int worldId, QuickStart.Records qs, Collection<World> worlds,
+                                             IntPredicate leapTarget, IntUnaryOperator listPosition) {
         Map<Integer, Integer> groups = new LinkedHashMap<>();
-        worlds.stream().map(world -> Map.entry(world.getWorldId().getVal(), leapTarget.test(world.getWorldId().getVal())
-                        ? WORLD_GROUP_EVENT : worldGroup(world.getWorldType())))
-                .sorted(Map.Entry.comparingByValue()).forEach(e -> groups.put(e.getKey(), e.getValue()));
-        return sendWorldInformationEnd(worldId, qs, groups);
+        Map<Integer, Integer> positions = new LinkedHashMap<>();
+        for (World world : worlds) {
+            int id = world.getWorldId().getVal();
+            groups.put(id, leapTarget.test(id) ? WORLD_GROUP_EVENT : worldGroup(world.getWorldType()));
+            positions.put(id, listPosition.applyAsInt(id));
+        }
+        return sendWorldInformationEnd(worldId, qs, listOrder(groups, positions));
+    }
+
+    /**
+     * World select's order. Without list positions (world_list_position 0) it is GMS's: Heroic, Interactive, then
+     * Seasonal, GMS_WORLD_ORDER inside a group and other worlds after it by id. Worlds with a position come first
+     * inside their group, lowest first, and a group with one goes where its lowest is, so a group stays under one
+     * heading; groups without one follow in GMS's order.
+     *
+     * @param groups    world -> its list group
+     * @param positions world -> its list position, 0 for none
+     * @return world -> group, in display order
+     */
+    static Map<Integer, Integer> listOrder(Map<Integer, Integer> groups, Map<Integer, Integer> positions) {
+        Map<Integer, Integer> groupPosition = new LinkedHashMap<>();
+        groups.forEach((id, group) -> {
+            int position = positions.getOrDefault(id, 0);
+            if (position > 0) {
+                groupPosition.merge(group, position, Math::min);
+            }
+        });
+        Comparator<Map.Entry<Integer, Integer>> order = Comparator
+                .comparingInt((Map.Entry<Integer, Integer> e) -> groupPosition.getOrDefault(e.getValue(),
+                        Integer.MAX_VALUE))
+                .thenComparingInt(e -> groupRank(e.getValue()))
+                .thenComparingInt(e -> {
+                    int position = positions.getOrDefault(e.getKey(), 0);
+                    return position > 0 ? position : Integer.MAX_VALUE;
+                })
+                .thenComparingInt(e -> gmsListPosition(e.getKey()));
+        Map<Integer, Integer> ordered = new LinkedHashMap<>();
+        groups.entrySet().stream().sorted(order).forEach(e -> ordered.put(e.getKey(), e.getValue()));
+        return ordered;
+    }
+
+    /** GMS v272's world select order (NA worlds, the NA Challenger World, then EU) */
+    private static final List<Integer> GMS_WORLD_ORDER = List.of(45, 70, 52, 46, 54, 19, 1, 48, 30, 49, 40, 42);
+
+    static int gmsListPosition(int worldId) {
+        int i = GMS_WORLD_ORDER.indexOf(worldId);
+        return i >= 0 ? i : GMS_WORLD_ORDER.size() + worldId;
+    }
+
+    static int groupRank(int group) {
+        return group == WORLD_GROUP_HEROIC ? 0 : group == WORLD_GROUP_NORMAL ? 1 : 2;
     }
 
     private static int worldGroup(WorldType type) {
@@ -488,9 +543,10 @@ public class Login {
 
         // world -> list group (1 Normal = Interactive, 2 Reboot = Heroic, 4 Seasonal title). The client sizes a
         // one-world list without room for a group title, so its title and "?" overflow the box; group 0 draws none.
+        // GMS sends these by world id; the list below carries the display order
         boolean titled = groups.size() > 1;
         outPacket.encodeInt(groups.size());
-        groups.forEach((id, group) -> {
+        new TreeMap<>(groups).forEach((id, group) -> {
             outPacket.encodeInt(id);
             outPacket.encodeInt(titled ? group : WORLD_GROUP_UNTITLED);
         });
@@ -501,7 +557,7 @@ public class Login {
 
         // GMS leaves its event worlds (Quanah 40 among them) out of this table
         List<Integer> stated = groups.entrySet().stream().filter(e -> e.getValue() != WORLD_GROUP_EVENT)
-                .map(Map.Entry::getKey).toList();
+                .map(Map.Entry::getKey).sorted().toList();
         outPacket.encodeInt(stated.size());
         stated.forEach(id -> {
             outPacket.encodeInt(id);

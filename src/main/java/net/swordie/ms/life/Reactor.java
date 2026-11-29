@@ -24,6 +24,7 @@ public class Reactor extends Life {
     private int reactorTime;
     private boolean phantomForest;
     private int hitCount;
+    private short hitDelay;
 
     public Reactor(int templateId) {
         super(templateId);
@@ -153,6 +154,15 @@ public class Reactor extends Life {
 
     public void incHitCount() {
         setHitCount(getHitCount() + 1);
+    }
+
+    /** The delay (ms) the client sent with its last hit; GMS shows the next state after it. */
+    public short getHitDelay() {
+        return hitDelay;
+    }
+
+    public void setHitDelay(short hitDelay) {
+        this.hitDelay = hitDelay;
     }
 
     public boolean isHarvestable() {

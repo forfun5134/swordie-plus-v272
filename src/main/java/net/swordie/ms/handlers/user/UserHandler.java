@@ -82,6 +82,7 @@ import net.swordie.ms.util.FileTime;
 import net.swordie.ms.util.ResetClock;
 import net.swordie.ms.util.container.Tuple;
 import net.swordie.ms.world.eventlist.EventListClicks;
+import net.swordie.ms.world.events.SunnySunday;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.Portal;
 import net.swordie.ms.world.field.modules.RuneStoneFieldModule;
@@ -666,7 +667,8 @@ public class UserHandler {
         runeStone.activateRuneStoneEffect(chr);
         // the end notice locked the client's requests; only the Giants' Potion needs them back before it is drunk
         chr.write(FieldPacket.runeStoneUseEnd(runeStone.getRuneType() == RuneType.Might));
-        chr.addSkillCoolTime(RuneStone.SEALED_RUNE_POWER, GameConstants.RUNE_COOLDOWN_TIME * 60 * 1000);
+        chr.addSkillCoolTime(RuneStone.SEALED_RUNE_POWER,
+                SunnySunday.runeMinutes(chr, GameConstants.RUNE_COOLDOWN_TIME) * 60 * 1000);
     }
 
     @Handler(op = InHeader.RUNE_STONE_ARROW_INPUT)
@@ -769,6 +771,7 @@ public class UserHandler {
     @Handler(op = InHeader.BOSS_UI_REQUEST)
     public static void handleBossUiRequest(Char chr, InPacket inPacket) {
         BossUiPacket.Request request = BossUiPacket.Request.decode(inPacket);
+        ChampionTrials.onBossUiEnter(chr, request.boss(), request.difficulty());
         int difficulty = ChampionTrials.entryDifficulty(chr, request.boss(), request.difficulty());
         BossUiEntry.press(chr, request.boss(), difficulty, request.practice(),
                 BossUiAccess.getEntry(request.boss(), difficulty));

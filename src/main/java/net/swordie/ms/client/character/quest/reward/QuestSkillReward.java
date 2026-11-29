@@ -3,6 +3,9 @@ package net.swordie.ms.client.character.quest.reward;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.loaders.DatSerializable;
+import net.swordie.ms.loaders.SkillData;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.io.RandomAccessFile;
@@ -14,6 +17,8 @@ import java.util.Set;
  * character's job is in the listed jobs. Existing levels are never lowered.
  */
 public class QuestSkillReward implements QuestReward {
+
+    private static final Logger log = LogManager.getLogger();
 
     private int status;
     private int skillID;
@@ -65,6 +70,10 @@ public class QuestSkillReward implements QuestReward {
     @Override
     public void giveReward(Char chr) {
         if (!getJobs().isEmpty() && !getJobs().contains(chr.getJob())) {
+            return;
+        }
+        if (SkillData.getSkillDeepCopyById(getSkillID()) == null) {
+            log.info("Quest skill reward {} is not in Skill.wz (GMS Act.img has it too); nothing to teach", getSkillID());
             return;
         }
         Skill cur = chr.getSkill(getSkillID());

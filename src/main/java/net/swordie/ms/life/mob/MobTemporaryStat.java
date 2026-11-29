@@ -790,13 +790,12 @@ public class MobTemporaryStat {
 			mob.getField().broadcastPacket(MobPool.freezeEffect(getMob()));
 		}
 		mob.getField().broadcastPacket(statSetPacket(delay));
-		if (!followed || mobStat == Freeze) {
+		// GMS v272 sends no bind register for a mob skill's stat (never one with caster 0)
+		if (!followed || mobStat == Freeze || chr == null) {
 			return;
 		}
 		// the reference follows every other stat set with these
-		if (chr != null) {
-			mob.getField().broadcastPacket(MobPool.affected(getMob(), bindSkillId(chr, option), 5, true, (short) 0));
-		}
+		mob.getField().broadcastPacket(MobPool.affected(getMob(), bindSkillId(chr, option), 5, true, (short) 0));
 		mob.getField().broadcastPacket(bindRegisterPacket(chr, mobStat, option));
 	}
 

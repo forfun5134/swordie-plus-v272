@@ -6,4 +6,4 @@ if not chr.getWorld().isReboot():
 else:
     sm.setSpeakerType(4)
     sm.setSpeakerID(9010000)
-    sm.sendSayOkay(HeroicGiftClaims.message(sm.acquireHeroicGift()))
+    sm.sendSayOkay(HeroicGiftClaims.acquireMessage(chr, sm.acquireHeroicGift()))

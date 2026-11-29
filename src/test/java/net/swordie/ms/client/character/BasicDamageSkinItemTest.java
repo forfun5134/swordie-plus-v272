@@ -22,7 +22,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.spy;
 
-/** The Basic Damage Skin item puts the Basic skin back on: never "already stored", and the list stays as it was. */
+/**
+ * The Basic Damage Skin item puts the Basic skin on and stores it the first time;
+ * using it again just puts it back on, never "already stored", and storage keeps one Basic.
+ */
 public class BasicDamageSkinItemTest {
 
     @Rule
@@ -66,6 +69,7 @@ public class BasicDamageSkinItemTest {
         Assert.assertTrue(chr.addDamageSkin(BASIC_DAMAGE_SKIN_ITEM));
 
         Assert.assertEquals(0, chr.getDamageSkin().getDamageSkinID());
-        Assert.assertEquals(listed, CharEncoder.savedDamageSkins(chr).size());
+        Assert.assertEquals(listed + 1, CharEncoder.savedDamageSkins(chr).size());
+        Assert.assertEquals(1, CharEncoder.savedDamageSkins(chr).stream().filter(d -> d.getDamageSkinID() == 0).count());
     }
 }

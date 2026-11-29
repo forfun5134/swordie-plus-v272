@@ -21,9 +21,15 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.longThat;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -121,7 +127,92 @@ public class MultiScaleInstallAreaTest {
         InOrder order = inOrder(field);
         order.verify(field).spawnAffectedArea(any(AffectedArea.class), eq(0));
         order.verify(field).removeLife(2830, false);
-        org.mockito.Mockito.verify(field, org.mockito.Mockito.never()).removeLife(2831, false);
+        verify(field, never()).removeLife(2831, false);
+    }
+
+    private static MobSkillInfo withInterval(int seconds) {
+        MobSkillInfo msi = new MobSkillInfo();
+        msi.putMobSkillStat(MobSkillStat.interval, String.valueOf(seconds));
+        return msi;
+    }
+
+    @Test
+    public void theNextMistComesOnTheTickAfterThisOneRunsOut() {
+        AffectedArea aa = MobSkillModule.multiScaleArea(mold(), SKILL, (short) 1, new MobSkillInfo(), levelOne());
+        long shown = aa.getDelay() * 100L + aa.getDuration();
+        for (int i = 0; i < 200; i++) {
+            long next = MultiScaleInstallArea.nextAreaIn(aa);
+            Assert.assertTrue("next " + next + " shown " + shown, next >= shown && next < shown + 1000);
+        }
+    }
+
+    @Test
+    public void aFollowUpWaitsTheIntervalOnlyWhenItOutlastsTheMist() {
+        MultiScaleInstallArea.Shape shape = levelOne().pickShape();
+        for (int i = 0; i < 200; i++) {
+            short hard = levelOne().pickFollowUpDelay(shape, 10_000);
+            short normal = levelOne().pickFollowUpDelay(shape, 20_000);
+            Assert.assertTrue("hard " + hard, hard >= 0 && hard < 15);
+            Assert.assertTrue("normal " + normal, normal >= 200 && normal < 215);
+        }
+    }
+
+    @Test
+    public void theControllerIsNotOfferedTheMistBeforeTheNextOne() {
+        Mob mob = mold();
+        Field field = mock(Field.class);
+        when(field.getAffectedAreas()).thenReturn(Set.of());
+        long before = System.currentTimeMillis();
+
+        AffectedArea aa = MobSkillModule.placeMultiScaleArea(mob, SKILL, (short) 1, withInterval(10), field, levelOne(), false);
+
+        long shown = aa.getDelay() * 100L + aa.getDuration();
+        verify(mob).putSkillCooldown(eq((int) SKILL), eq(1), longThat(t -> t >= before + shown + 1000));
+    }
+
+    @Test
+    public void theMoldCastsTheNextMistItself() {
+        Mob mob = mold();
+        AffectedArea last = AffectedArea.getMobAAWithoutRect(mob, SKILL, (short) 3, new MobSkillInfo());
+        last.setObjectId(4363);
+        Field field = mock(Field.class);
+        when(field.getAffectedAreas()).thenReturn(Set.of(last));
+        when(field.getLifeByObjectID(MOLD_OBJECT_ID)).thenReturn(mob);
+        when(mob.getHp()).thenReturn(1L);
+
+        MobSkillModule.nextMultiScaleArea(mob, SKILL, (short) 3, withInterval(20), field, levelOne(), last);
+
+        verify(field).spawnAffectedArea(argThat(aa -> aa.getDelay() >= 200 && aa.getDelay() < 215), eq(0));
+        verify(field).removeLife(4363, false);
+        verify(mob).putSkillCooldown(eq((int) SKILL), eq(3), anyLong());
+    }
+
+    @Test
+    public void theChainEndsWithTheMold() {
+        Mob mob = mold();
+        AffectedArea last = AffectedArea.getMobAAWithoutRect(mob, SKILL, (short) 1, new MobSkillInfo());
+        last.setObjectId(2830);
+        Field field = mock(Field.class);
+        when(field.getAffectedAreas()).thenReturn(Set.of(last));
+
+        MobSkillModule.nextMultiScaleArea(mob, SKILL, (short) 1, withInterval(10), field, levelOne(), last);
+
+        verify(field).removeLife(2830, false);
+        verify(field, never()).spawnAffectedArea(any(AffectedArea.class), eq(0));
+    }
+
+    @Test
+    public void aReplacedMistStartsNoSecondChain() {
+        Mob mob = mold();
+        AffectedArea last = AffectedArea.getMobAAWithoutRect(mob, SKILL, (short) 1, new MobSkillInfo());
+        Field field = mock(Field.class);
+        when(field.getAffectedAreas()).thenReturn(Set.of());
+        when(field.getLifeByObjectID(MOLD_OBJECT_ID)).thenReturn(mob);
+
+        MobSkillModule.nextMultiScaleArea(mob, SKILL, (short) 1, withInterval(10), field, levelOne(), last);
+
+        verify(field, never()).spawnAffectedArea(any(AffectedArea.class), eq(0));
+        verify(mob, never()).putSkillCooldown(anyInt(), anyInt(), anyLong());
     }
 
     @Test

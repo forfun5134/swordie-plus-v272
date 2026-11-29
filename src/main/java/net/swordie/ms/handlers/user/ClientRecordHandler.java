@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.WorldMapTravel;
 import net.swordie.ms.client.character.avatar.ItemEffectSetting;
 import net.swordie.ms.client.character.avatar.WeaponMotion;
+import net.swordie.ms.client.character.keys.CustomKeyRecords;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.constants.QuestConstants;
@@ -14,16 +15,19 @@ import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.enums.OpenUrlType;
 import net.swordie.ms.handlers.Handler;
 import net.swordie.ms.handlers.header.InHeader;
+import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.QuestData;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.swordie.ms.connection.OutPacket;
-import net.swordie.ms.world.HeroicRules;
 
 /**
  * Client requests GMS answers with a quest-ex record (MESSAGE type 13), as GMS v271.
@@ -34,6 +38,9 @@ public class ClientRecordHandler {
     private static final DateTimeFormatter NOTICE_TIME = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
     /** The quest-ex record In 1991 fills. */
     static final int UI_OPTION_RECORD = 102702;
+    /** The world-share record of the gachapon reveal window's Skip box, one key per box id. */
+    public static final int CASH_GACHAPON_SKIP_RECORD = 685;
+    public static final int[] CASH_GACHAPON_SKIP_RECORDS = {CASH_GACHAPON_SKIP_RECORD};
 
     /** Sets a whole quest-ex record and sends it, as GMS does. */
     public static void setQuestEx(Char chr, int questId, String value) {
@@ -121,7 +128,6 @@ public class ClientRecordHandler {
 
     // GMS: 1 day 5.2m, 7 days 25m, 31 days 100m mesos
     private static final int[][] HYPER_ROCK_OPTIONS = {{1440, 5_200_000}, {10080, 25_000_000}, {44640, 100_000_000}};
-    private static final DateTimeFormatter HYPER_ROCK_TIME = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss");
 
     @Handler(op = InHeader.HYPER_ROCK_PRICE_REQUEST)
     public static void handleHyperRockPriceRequest(Char chr, InPacket inPacket) {
@@ -131,42 +137,15 @@ public class ClientRecordHandler {
     // GMS answers quest-ex 1953 "can=<now>;time=<new end>", the mesos, then the result
     @Handler(op = InHeader.HYPER_ROCK_BUY_REQUEST)
     public static void handleHyperRockBuyRequest(Char chr, InPacket inPacket) {
-        if (HeroicRules.type(chr).isHeroic() && inPacket.getUnreadAmount() < 4) {
+        if (inPacket.getUnreadAmount() < 4) {
             chr.write(UserLocal.hyperRockBuyResult(false, 0));
             return;
         }
         int idx = inPacket.decodeInt();
-        if (chr.getWorld() != null && chr.getWorld().isReboot()) {
-            int minutes = idx >= 0 && idx < HYPER_ROCK_OPTIONS.length ? HYPER_ROCK_OPTIONS[idx][0] : -1;
-            var result = WorldMapTravel.purchaseRental(chr, minutes);
-            boolean bought = result == WorldMapTravel.RentalResult.PURCHASED;
-            chr.write(UserLocal.hyperRockBuyResult(bought, bought ? minutes : 0));
-            return;
-        }
-        if (idx < 0 || idx >= HYPER_ROCK_OPTIONS.length || chr.getMoney() < HYPER_ROCK_OPTIONS[idx][1]) {
-            chr.write(UserLocal.hyperRockBuyResult(false, 0));
-            return;
-        }
-        int minutes = HYPER_ROCK_OPTIONS[idx][0];
-        LocalDateTime now = LocalDateTime.now();
-        LocalDateTime end = now;
-        Quest q = chr.getQuestManager().getQuestById(1953);
-        if (q != null) {
-            String t = q.getProperty("time");
-            if (t != null && !t.isEmpty()) {
-                try {
-                    LocalDateTime cur = LocalDateTime.parse(t, HYPER_ROCK_TIME);
-                    if (cur.isAfter(now)) {
-                        end = cur;
-                    }
-                } catch (Exception ignored) {
-                }
-            }
-        }
-        end = end.plusMinutes(minutes);
-        setQuestEx(chr, 1953, "can=" + now.format(HYPER_ROCK_TIME) + ";time=" + end.format(HYPER_ROCK_TIME));
-        chr.deductMoney(HYPER_ROCK_OPTIONS[idx][1]);
-        chr.write(UserLocal.hyperRockBuyResult(true, minutes));
+        int minutes = idx >= 0 && idx < HYPER_ROCK_OPTIONS.length ? HYPER_ROCK_OPTIONS[idx][0] : -1;
+        var result = WorldMapTravel.purchaseRental(chr, minutes);
+        boolean bought = result == WorldMapTravel.RentalResult.PURCHASED;
+        chr.write(UserLocal.hyperRockBuyResult(bought, bought ? minutes : 0));
     }
 
     @Handler(op = InHeader.SCENE_SKIP_REQUEST)
@@ -259,6 +238,47 @@ public class ClientRecordHandler {
             chr.broadcastRemoteAvatarModified();
         }
         chr.dispose();
+    }
+
+    // The reveal window reads its Skip box from world-share 685 under the box's key, not its id (272.3 0x14608e930)
+    @Handler(op = InHeader.CASH_GACHAPON_SKIP_REQUEST)
+    public static void handleCashGachaponSkip(Char chr, InPacket inPacket) {
+        int boxId = inPacket.decodeInt();
+        boolean skip = inPacket.decodeByte() != 0;
+        Quest record = setCashGachaponSkip(chr, boxId, skip);
+        if (record != null) {
+            chr.write(WvsContext.message(MessagePacket.worldShareRecordMessage(record)));
+        }
+        chr.dispose();
+    }
+
+    /** resources/data/gachapon-skip-keys.tsv: box item id -> its key in record 685 (272.3 0x1409b3fe0). */
+    private static final Supplier<Map<Integer, String>> CASH_GACHAPON_SKIP_KEYS = DataTable.cached(
+            "gachapon-skip-keys", t -> {
+                Map<Integer, String> m = new HashMap<>();
+                for (var r : t.rows()) {
+                    m.put(r.i("item"), r.str("key"));
+                }
+                return Map.copyOf(m);
+            });
+
+    static String cashGachaponSkipKey(int boxId) {
+        return CASH_GACHAPON_SKIP_KEYS.get().get(boxId);
+    }
+
+    static Quest setCashGachaponSkip(Char chr, int boxId, boolean skip) {
+        String key = cashGachaponSkipKey(boxId);
+        if (key == null) {
+            return null;
+        }
+        CustomKeyRecords.forWorldShare(chr, CASH_GACHAPON_SKIP_RECORDS);
+        Quest record = chr.getQuestManager().getOrCreateQuestById(CASH_GACHAPON_SKIP_RECORD);
+        if (record == null) {
+            return null;
+        }
+        record.convertQRValueToProperties();
+        record.setProperty(key, skip ? 1 : 0);
+        return record;
     }
 
     @Handler(op = InHeader.USER_ITEM_EFFECT_SETTING_REQUEST)

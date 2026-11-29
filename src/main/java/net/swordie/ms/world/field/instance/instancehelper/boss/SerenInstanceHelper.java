@@ -2,6 +2,8 @@ package net.swordie.ms.world.field.instance.instancehelper.boss;
 
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.skills.Option;
+import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
+import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.MobPool;
 import net.swordie.ms.connection.packet.field.FieldPacket;
@@ -11,6 +13,10 @@ import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.life.mob.MobStat;
+import net.swordie.ms.life.mob.skill.MobSkillID;
+import net.swordie.ms.life.mob.skill.MobSkillStat;
+import net.swordie.ms.loaders.SkillData;
+import net.swordie.ms.loaders.containerclasses.MobSkillInfo;
 import net.swordie.ms.loaders.MobData;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Util;
@@ -79,6 +85,10 @@ public class SerenInstanceHelper extends BossMechanicsHelper {
             SEREN_DAWN, new int[]{0, 25});
     private static final String SEREN_DEATH_SCREEN = "UI/UIWindow7.img/SerenDeath";
     private static final String SEREN_DEATH_SOUND = "Sound/Field.img/SerenDeath/effect";
+    // a full gauge locks the player in the sun: mob skill 182 level 3 (its affected animation), set before the screen
+    private static final int SUN_LOCK_LEVEL = 3;
+    private static final CharacterTemporaryStat[] SUN_LOCK_COMPANIONS = {
+            CharacterTemporaryStat.IgnorePriestDispel, CharacterTemporaryStat.LimitRecovery};
     private final Map<Integer, Integer> sunGauge = new ConcurrentHashMap<>();
 
     private int form = 0;
@@ -202,12 +212,46 @@ public class SerenInstanceHelper extends BossMechanicsHelper {
         if (phase2) {
             onCurseFull();
         }
+        sunLock(chr);
         chr.write(FieldPacket.fieldEffect(FieldEffect.screen(SEREN_DEATH_SCREEN)));
         chr.write(FieldPacket.playEventSound(SEREN_DEATH_SOUND));
         chr.write(SerenFieldPacket.sunGauge(0, gaugeMax()));
         if (phase2) {
             dieAfterHit(chr);
         }
+    }
+
+    private static void sunLock(Char chr) {
+        MobSkillInfo msi = SkillData.getMobSkillInfoByIdAndLevel(MobSkillID.GiveMeHeal.getVal(), SUN_LOCK_LEVEL);
+        if (msi == null) {
+            log.warn("No mob skill {} level {} for Seren's sun lock (char {})", MobSkillID.GiveMeHeal.getVal(),
+                    SUN_LOCK_LEVEL, chr.getId());
+            return;
+        }
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        putSunLock(tsm, (int) TimeUnit.SECONDS.toMillis(msi.getSkillStatIntValue(MobSkillStat.time)));
+        tsm.sendSetStatPacket();
+    }
+
+    /** GiveMeHeal for the lock's time, and only if it landed its two companions (no dispel, no recovery) with it. */
+    static void putSunLock(TemporaryStatManager tsm, int ms) {
+        Option lock = sunLockOption(ms);
+        tsm.putCharacterStatValueFromMobSkill(CharacterTemporaryStat.GiveMeHeal, lock);
+        if (tsm.getOption(CharacterTemporaryStat.GiveMeHeal) != lock) {
+            return;
+        }
+        for (CharacterTemporaryStat cts : SUN_LOCK_COMPANIONS) {
+            Option o = sunLockOption(ms);
+            o.byMob = true;
+            o.rOption = lock.rOption;
+            tsm.putCharacterStatValue(cts, o, true);
+        }
+    }
+
+    private static Option sunLockOption(int ms) {
+        Option o = new Option(1, MobSkillID.GiveMeHeal.getVal(), SUN_LOCK_LEVEL, ms);
+        o.setInMillis(true);
+        return o;
     }
 
     /** Phase 2's curse kills: after the hit that filled it is done, so a revive skill can't take the death back. */

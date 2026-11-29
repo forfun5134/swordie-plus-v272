@@ -4,6 +4,7 @@ import net.swordie.ms.client.jobs.flora.Khali;
 import net.swordie.ms.client.jobs.shine.ErelLight;
 import net.swordie.ms.client.jobs.resistance.Blaster;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.BeautyModule;
 import net.swordie.ms.client.character.avatar.AvatarLook;
 import net.swordie.ms.client.character.chair.PortableChair;
 import net.swordie.ms.client.character.info.HitInfo;
@@ -217,7 +218,7 @@ public class UserRemote {
 
     public static OutPacket avatarModified(Char chr, byte mask, byte carryItemEffect) {
         boolean isBeta = chr.isZeroBeta();
-        AvatarLook al = chr.getAvatarData().getAvatarLook(isBeta);
+        AvatarLook al = isBeta ? chr.getAvatarData().getAvatarLook(true) : BeautyModule.selectLook(chr);
         AvatarLook zeroAL = chr.getAvatarData().getAvatarLook(!isBeta);
 
         TemporaryStatManager tsm = chr.getTemporaryStatManager();

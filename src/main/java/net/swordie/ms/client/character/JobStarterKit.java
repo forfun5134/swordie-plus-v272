@@ -3,11 +3,15 @@ package net.swordie.ms.client.character;
 import net.swordie.ms.client.character.items.BodyPart;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.EquipDropFilter;
+import net.swordie.ms.client.character.items.Inventory;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.jobs.nova.AngelicBuster;
+import net.swordie.ms.connection.packet.ItemOperation;
+import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.constants.JobConstants.JobEnum;
+import net.swordie.ms.enums.InventoryOperation;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.StringData;
@@ -262,18 +266,50 @@ public class JobStarterKit {
         if (secondary != 0 && !wasGiven(chr, secondary)) {
             if (holdsSecondary(chr, secondary)) {
                 markGiven(chr, secondary);
-            } else if (chr.canHold(secondary, 1)) {
-                chr.addItemToInventory(secondary, 1);
-                markGiven(chr, secondary);
-                chr.chatMessage("Your class's skills need a secondary weapon: you received "
-                        + StringData.getItemStringById(secondary) + (AngelicBuster.wearCarriedSoulRing(chr)
-                        ? ", now worn as your secondary weapon." : ". Equip it from your Equip tab."));
-                return;
+            } else {
+                int toGive = JobAdvanceGearModule.resolveKitSecondary(chr, secondary);
+                if (chr.canHold(toGive, 1)) {
+                    chr.addItemToInventory(toGive, 1);
+                    markGiven(chr, secondary);
+                    boolean wornNow = wearCarriedUnchangeableSecondary(chr);
+                    chr.chatMessage("Your class's skills need a secondary weapon: you received "
+                            + StringData.getItemStringById(toGive) + (wornNow
+                            ? ", now worn as your secondary weapon." : ". Equip it from your Equip tab."));
+                    return;
+                }
             }
         }
-        if (AngelicBuster.wearCarriedSoulRing(chr)) {
-            chr.chatMessage("Your Pink Soul Ring is now worn as your secondary weapon.");
+        if (wearCarriedUnchangeableSecondary(chr)) {
+            Item worn = chr.getEquippedItemByBodyPart(BodyPart.Shield);
+            String name = worn == null ? null : StringData.getItemStringById(worn.getItemId());
+            chr.chatMessage("Your " + (name == null ? "secondary weapon" : name)
+                    + " is now worn as your secondary weapon.");
         }
+    }
+
+    /**
+     * Equips an unchangeable class secondary sitting in the Equip tab while slot -10 is empty (the client won't let
+     * the player equip it by hand), then catches it up to the character's current job tier.
+     */
+    private static boolean wearCarriedUnchangeableSecondary(Char chr) {
+        if (AngelicBuster.wearCarriedSoulRing(chr)) {
+            JobAdvanceGearModule.repairSecondary(chr);
+            return true;
+        }
+        Equip carried = JobAdvanceGearModule.carriedUnchangeableSecondary(chr);
+        if (carried == null) {
+            return false;
+        }
+        int slot = BodyPart.Shield.getVal();
+        short from = (short) carried.getBagIndex();
+        Inventory equipTab = chr.getEquipInventory();
+        equipTab.removeItem(carried, false);
+        carried.setBagIndex(slot);
+        chr.equip(carried, slot);
+        chr.write(WvsContext.scriptEquip(
+                List.of(new ItemOperation(InventoryOperation.Move, carried, from, (short) -slot)), null));
+        JobAdvanceGearModule.repairSecondary(chr);
+        return true;
     }
 
     /**
@@ -291,7 +327,8 @@ public class JobStarterKit {
     private static List<Item> getKit(Char chr, int finalJob) {
         List<Item> kit = getKit(finalJob);
         kit.removeIf(item -> chr.isOneOfAKindBlocked(item.getItemId(), item.getQuantity())
-                || ItemConstants.isEquip(item.getItemId()) && chr.hasItem(item.getItemId()));
+                || ItemConstants.isEquip(item.getItemId()) && (chr.hasItem(item.getItemId())
+                || JobAdvanceGearModule.isSupersededStarterSecondary(chr, item.getItemId())));
         return kit;
     }
 
@@ -332,10 +369,20 @@ public class JobStarterKit {
     public static List<String> give(Char chr, int finalJob) {
         List<String> names = new ArrayList<>();
         for (Item item : getKit(chr, finalJob)) {
-            boolean worn = giveItem(chr, finalJob, item);
-            String name = StringData.getItemStringById(item.getItemId());
-            name = name == null ? String.valueOf(item.getItemId()) : name;
-            names.add(item.getQuantity() > 1 ? name + " x" + item.getQuantity() : worn ? name + " (equipped)" : name);
+            int kitId = item.getItemId();
+            int givenId = JobAdvanceGearModule.resolveKitSecondary(chr, kitId);
+            Item given = givenId == kitId ? item : ItemData.getItemDeepCopy(givenId);
+            if (given == null) {
+                given = item;
+                givenId = kitId;
+            }
+            if (givenId != kitId && chr.hasItem(givenId)) {
+                continue;
+            }
+            boolean worn = giveItem(chr, finalJob, kitId, given);
+            String name = StringData.getItemStringById(givenId);
+            name = name == null ? String.valueOf(givenId) : name;
+            names.add(given.getQuantity() > 1 ? name + " x" + given.getQuantity() : worn ? name + " (equipped)" : name);
         }
         return names;
     }
@@ -352,8 +399,12 @@ public class JobStarterKit {
         }
         Item item = ItemData.getItemDeepCopy(id);
         if (item != null) {
-            giveItem(chr, kitJob, item);
+            giveItem(chr, kitJob, id, item);
         }
+    }
+
+    private static boolean giveItem(Char chr, int finalJob, Item item) {
+        return giveItem(chr, finalJob, item.getItemId(), item);
     }
 
     /**
@@ -363,11 +414,14 @@ public class JobStarterKit {
      *
      * @return whether it was put on
      */
-    private static boolean giveItem(Char chr, int finalJob, Item item) {
+    private static boolean giveItem(Char chr, int finalJob, int kitId, Item item) {
+        if (ItemConstants.isSecondary(kitId)) {
+            markGiven(chr, kitId);
+        }
         if (ItemConstants.isSecondary(item.getItemId())) {
             markGiven(chr, item.getItemId());
         }
-        if (isWornOnGive(chr, finalJob, item)) {
+        if (isWornOnGive(chr, finalJob, kitId, item)) {
             chr.getScriptManager().giveAndEquip(item.getItemId());
             return true;
         }
@@ -380,13 +434,13 @@ public class JobStarterKit {
      * on) over whatever is worn there, a weapon not in it only on an empty weapon slot, and only one the character
      * can wear. A worn cash item, or one whose tab is full, stays on.
      */
-    private static boolean isWornOnGive(Char chr, int finalJob, Item item) {
+    private static boolean isWornOnGive(Char chr, int finalJob, int kitId, Item item) {
         int id = item.getItemId();
         if (!ItemConstants.isEquip(id) || !(item instanceof Equip equip)) {
             return false;
         }
         int part = ItemConstants.getBodyPartFromItem(id, chr.getAvatarData().getAvatarLook().getGender());
-        boolean listed = worn(kitJob(finalJob)).contains(id);
+        boolean listed = worn(kitJob(finalJob)).contains(kitId);
         if (!listed && part != BodyPart.Weapon.getVal()) {
             return false;
         }

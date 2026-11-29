@@ -8,7 +8,6 @@ import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.SkillStat;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.connection.*;
-import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.client.guild.result.GuildResult;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.handlers.header.OutHeader;
@@ -167,7 +166,7 @@ public class HeroicGuildRulesTest {
     @Test public void aLevelUpGrantsThatLevelsSkills() {
         Guild g=guild(WorldType.Reboot);g.setLevel(4);g.syncLevelSkills(false);
         assertNull(g.getSkillById(91000042));
-        g.addGuildPoints(GameConstants.getExpRequiredForNextGuildLevel(4)-g.getPoints());
+        g.addGuildPoints(GuildLevel.start(5)-g.getPoints());
         assertEquals(5,g.getLevel());assertEquals(1,g.getSkillById(91000042).getLevel());
     }
     // GMS v272: a level-10 guild holds no Noblesse skill; they are bought with SP

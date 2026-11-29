@@ -6,6 +6,7 @@ import net.swordie.ms.client.character.avatar.AvatarData;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.db.IdAssigner;
 import net.swordie.ms.enums.InvType;
+import net.swordie.ms.enums.SpecStat;
 import net.swordie.ms.life.drop.Drop;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.containerclasses.ItemInfo;
@@ -15,10 +16,12 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.Assert.assertEquals;
@@ -29,6 +32,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -45,6 +49,13 @@ public class CanHoldAgreesWithAddTest {
     private static final int POTION = 2000000;
     private static final int CRYSTAL = 4001886; // slotMax 1
     private static final int SLOT_MAX = 100;
+    private static final int SWORD = 1403004;
+    private static final int SHOES = 1072114;
+    private static final int HERB_BAG = 4330000;
+    private static final int HERB = 4022000;
+    private static final int OTHER_HERB = 4022001;
+    private static final int HERB_BAG_TYPE = 1;
+    private static final long RIVAL_WAIT_MS = 300; // the rival blocks this long when the pickup holds the tab
 
     private final Map<Integer, ItemInfo> saved = new HashMap<>();
     private final AtomicLong ids = new AtomicLong(1);
@@ -53,6 +64,13 @@ public class CanHoldAgreesWithAddTest {
     public void registerItems() {
         register(POTION, InvType.CONSUME, SLOT_MAX);
         register(CRYSTAL, InvType.ETC, 1);
+        register(HERB_BAG, InvType.ETC, 1);
+        ItemData.getItemInfoByID(HERB_BAG).setBagType(HERB_BAG_TYPE);
+        ItemData.getItemInfoByID(HERB_BAG).putSpecStat(SpecStat.slotCount, 1);
+        for (int herb : new int[]{HERB, OTHER_HERB}) {
+            register(herb, InvType.ETC, SLOT_MAX);
+            ItemData.getItemInfoByID(herb).setBagType(HERB_BAG_TYPE);
+        }
         Item.setIdAssigner(mock(IdAssigner.class));
     }
 
@@ -179,6 +197,98 @@ public class CanHoldAgreesWithAddTest {
         verify(broken).releaseClaim();
         verify(field, never()).removeDrop(eq(1), anyInt(), anyBoolean(), anyInt());
         verify(field).removeDrop(eq(2), anyInt(), anyBoolean(), anyInt());
+    }
+
+    /**
+     * Burn ticks of several mobs run on their own timer threads, so two kills can auto-loot into the same character at
+     * once. Here another add takes the last free Equip slot after the pickup's room check: the drop must stay on the
+     * ground (addDrop false) instead of the add throwing.
+     */
+    @Test
+    public void autoLootLosingTheLastSlotToAnotherThreadLeavesTheDrop() throws Exception {
+        Char chr = newChar();
+        Inventory equips = new Inventory(InvType.EQUIP, 2);
+        chr.setEquipInventory(equips);
+        equips.addItem(equip(SHOES, 1));
+        Equip other = equip(SHOES, 0);
+        Equip sword = spy(equip(SWORD, 0));
+        AtomicBoolean raced = new AtomicBoolean();
+        doAnswer(inv -> {
+            if (raced.compareAndSet(false, true)) {
+                Thread rival = new Thread(() -> {
+                    try {
+                        chr.addItemToInventory(other);
+                    } catch (IllegalStateException e) {
+                        // the pickup got the slot first
+                    }
+                });
+                rival.start();
+                rival.join(RIVAL_WAIT_MS);
+            }
+            return inv.callRealMethod();
+        }).when(sword).hasAttribute(any());
+        Drop drop = mock(Drop.class);
+        when(drop.getItem()).thenReturn(sword);
+        when(drop.getOwnerID()).thenReturn(chr.getId());
+
+        boolean added;
+        try {
+            added = chr.addDrop(drop, false);
+        } catch (IllegalStateException e) {
+            fail("the pickup passed the room check, then the add threw: " + e.getMessage());
+            return;
+        }
+
+        assertTrue("the rival add never ran", raced.get());
+        assertEquals(added, equips.getItems().contains(sword));
+        assertTrue(equips.getItemsNotInBag().size() <= equips.getSlots());
+    }
+
+    private Equip equip(int itemId, int slot) {
+        Equip equip = new Equip();
+        equip.setItemId(itemId);
+        equip.setBagIndex(slot);
+        equip.setInvType(InvType.EQUIP);
+        equip.setType(Item.Type.EQUIP);
+        equip.setQuantity(1);
+        equip.setDateExpire(FileTime.MAX_TIME());
+        equip.setOptions(new ArrayList<>(List.of(0, 0, 0, 0, 0, 0, 0)));
+        equip.setId(ids.getAndIncrement());
+        return equip;
+    }
+
+    /**
+     * A herb picked up with the Etc tab full goes into the opened herb bag with room, by hand and by pet alike (as
+     * placeItem does); with the bag full too the pickup is refused and nothing moves.
+     */
+    @Test
+    public void pickupWithAFullTabGoesIntoAnOpenedBag() {
+        Char chr = newChar();
+        Inventory etc = new Inventory(InvType.ETC, 2);
+        chr.setEtcInventory(etc);
+        Item bag = item(HERB_BAG, InvType.ETC, 1, 1, FileTime.MAX_TIME());
+        bag.setBagItemIndex(0);
+        etc.addItem(bag);
+        etc.addItem(item(CRYSTAL, InvType.ETC, 2, 1, FileTime.MAX_TIME()));
+        assertTrue(etc.isFull());
+
+        Item herb = item(HERB, InvType.ETC, 0, 1, FileTime.MAX_TIME());
+        assertTrue("the herb stayed on the ground although the bag has room", chr.addDrop(pickup(herb), true));
+        assertTrue(etc.getItems().contains(herb));
+        assertTrue(herb.isInBag());
+        assertEquals(0, herb.getBagItemIndex());
+
+        Item other = item(OTHER_HERB, InvType.ETC, 0, 1, FileTime.MAX_TIME());
+        assertFalse(chr.addDrop(pickup(other), false));
+        assertFalse(etc.getItems().contains(other));
+        assertEquals(3, etc.getItems().size());
+    }
+
+    private static Drop pickup(Item item) {
+        Drop drop = mock(Drop.class);
+        when(drop.getItem()).thenReturn(item);
+        when(drop.getOwnerID()).thenReturn(1000001);
+        return drop;
     }
 
     private static Drop drop(Field field, int objectId) {

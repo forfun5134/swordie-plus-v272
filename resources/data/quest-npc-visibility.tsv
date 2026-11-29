@@ -733,6 +733,7 @@ key	3006342	38416	42	h1	h0
 key	3006343	38416	43	h1	h0		
 key	3006345	38416	45	h1	h0		
 key	3006346	38416	46	h1	h0		
+key	3006347	38416	47	h1	h0		
 key	3006384	38600	84	h1	h0		
 key	3006388	38600	goddess1	off			
 key	3006400	38630	00	h1	h0		
@@ -857,3 +858,6 @@ own	9270198					66245	Purrfect Rangers
 own	9270199					66246	Purrfect Rangers
 own	9270200					66247	Purrfect Rangers
 own	9270201					66248	Purrfect Rangers
+# covers: a look-alike visible by default stands where the NPC shows (quests = its id); while the NPC is needed,
+# the look-alike's record key holds the value that hides it (hide), and goes back to the one that shows it (show) after
+covers	3006347	38416	87	h1	h0	3006187	Chouxian (Battle of the Abyss) over the Shangri-La Chouxian

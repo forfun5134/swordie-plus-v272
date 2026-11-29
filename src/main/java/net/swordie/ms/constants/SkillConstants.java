@@ -592,7 +592,7 @@ public class SkillConstants {
 
     /** 272: melee requests that send an orb id after the key-down int, in the grenade id's place (an orb count, 0 then 1) */
     public static boolean isKeyDownOrbSkill(int skillID) {
-        return skillID == IceLightning.HEXA_LIGHTNING_ORB;
+        return skillID == IceLightning.LIGHTNING_ORB || skillID == IceLightning.HEXA_LIGHTNING_ORB;
     }
 
     public static boolean isRushBombSkill(int skillID) {

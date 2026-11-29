@@ -2,6 +2,14 @@
 # Bindings: count, item.
 from net.swordie.ms.client.character.events import LuxeSauna
 
-if sm.sendAskYesNo(LuxeSauna.couponQuestion(item, count)):
+# only LuxeSauna.askCoupons starts this, with the coupon and count; started bare it just closes
+try:
+    item
+except NameError:
+    item = None
+
+if item is None:
+    sm.dispose()
+elif sm.sendAskYesNo(LuxeSauna.couponQuestion(item, count)):
     if LuxeSauna.chargeCoupons(chr, item, count):
         sm.sendSayOkay(LuxeSauna.chargedText(chr, LuxeSauna.couponMinutes(count)))

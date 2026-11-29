@@ -8,6 +8,7 @@ import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.world.field.instance.Instance;
 import net.swordie.ms.world.field.instance.instancehelper.boss.*;
 import net.swordie.ms.world.field.instance.instancehelper.events.InfernoWolfInstanceHelper;
+import net.swordie.ms.world.field.instance.instancehelper.events.SpecterBlastInstanceHelper;
 import net.swordie.ms.world.field.instance.instancehelper.events.PiggyBarInstanceHelper;
 import net.swordie.ms.world.field.instance.instancehelper.events.courtshipdancing.CourtshipDancingInstanceHelper;
 import net.swordie.ms.world.field.instance.instancehelper.events.monsterdefense.BountyHuntInstanceHelper;
@@ -363,6 +364,11 @@ public class InstanceHelperFactory {
         }
         if (MayrinData.modeOfFight(fieldId) != null) {
             instance.setInstanceHelper(new MayrinInstanceHelper());
+        }
+
+        // Specter Blast (Operation Ultima)
+        if (fieldId == SpecterBlastInstanceHelper.ENTRANCE) {
+            instance.setInstanceHelper(new SpecterBlastInstanceHelper());
         }
 
         // Inferno Wolf Den

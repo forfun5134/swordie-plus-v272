@@ -147,12 +147,18 @@ public class EventSettingsValidationTest {
 
     @Test
     public void whatShapesTheRunCantChangeOnceItStarted() {
-        assertRefused(Reason.NOT_EDITABLE, EventSettings.MISSION_RULE, refused(ALL_TRACKS, RunPhase.ACTIVE,
-                Track.TERA_BLINK, rule(EventSettings.MISSION_RULE, "EXP")));
         assertRefused(Reason.NOT_EDITABLE, EventSettings.STAGE_PROFILE, refused(ALL_TRACKS, RunPhase.ACTIVE,
                 Track.ITEM_BURNING_PLUS, rule(EventSettings.STAGE_PROFILE, "EIGHT")));
         assertRefused(Reason.NOT_EDITABLE, EventSettings.LIMIT_SCOPE, refused(ALL_TRACKS, RunPhase.ACTIVE,
                 Track.HYPER_MAX, rule(EventSettings.LIMIT_SCOPE, "LOGIN")));
+    }
+
+    @Test
+    public void theMissionRuleCanChangeWhileMissionsArePaid() throws BurningEventRefusal {
+        EventSettings.validate(SHIPPED, run(ALL_TRACKS), RunPhase.ACTIVE, Track.TERA_BLINK, RunOverrides.EMPTY,
+                List.of(rule(EventSettings.MISSION_RULE, "EXP")));
+        assertRefused(Reason.NOT_EDITABLE, EventSettings.MISSION_RULE, refused(ALL_TRACKS, RunPhase.CLAIM_ONLY,
+                Track.TERA_BLINK, rule(EventSettings.MISSION_RULE, "LEVEL")));
     }
 
     @Test

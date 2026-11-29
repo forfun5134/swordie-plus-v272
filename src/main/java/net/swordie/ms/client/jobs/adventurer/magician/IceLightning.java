@@ -282,12 +282,20 @@ public class IceLightning extends Magician {
         return ids;
     }
 
-    /** The stack count after a hit: ice adds (up to 5), lightning takes one off and leaves an unfrozen enemy alone. */
-    static int freezingStacksAfterHit(int stacks, boolean ice, int iceStacks) {
+    /** The stack count after a hit: ice adds (up to max), lightning takes one off and leaves an unfrozen enemy alone. */
+    static int freezingStacksAfterHit(int stacks, boolean ice, int iceStacks, int max) {
         if (ice) {
-            return Math.min(FREEZING_CRUSH_MAX_STACKS, stacks + iceStacks);
+            return Math.min(max, stacks + iceStacks);
         }
         return Math.max(0, stacks - 1);
+    }
+
+    /** 5, or Glacial Fury's x (8) while it is on: GlacialFury's n is the max Freeze stacks. */
+    static int maxFreezingStacks(TemporaryStatManager tsm) {
+        if (tsm != null && tsm.hasStat(GlacialFury)) {
+            return Math.max(FREEZING_CRUSH_MAX_STACKS, tsm.getOption(GlacialFury).nOption);
+        }
+        return FREEZING_CRUSH_MAX_STACKS;
     }
 
     private static void removeFreezingStacks(MobTemporaryStat mts) {
@@ -311,6 +319,7 @@ public class IceLightning extends Magician {
             // Spirit of Snow adds its z (3) stacks only against a single target
             int iceStacks = skillID == SPIRIT_OF_SNOW && attackInfo.mobAttackInfo.size() == 1
                     ? Math.max(1, si.getValue(z, slv)) : 1;
+            int maxStacks = maxFreezingStacks(chr.getTemporaryStatManager());
             List<Integer> cryoShockTargets = new ArrayList<>();
             for (MobAttackInfo mai : attackInfo.mobAttackInfo) {
                 Mob mob = (Mob) chr.getField().getLifeByObjectID(mai.mobId);
@@ -322,7 +331,7 @@ public class IceLightning extends Magician {
                 int counter = 0;
                 if (mts.hasCurrentMobStat(MobStat.Speed)) {
                     counter = mts.getCurrentOptionsByMobStat(MobStat.Speed).mOption;
-                    if (counter >= FREEZING_CRUSH_MAX_STACKS && !isIceSkill && chr.hasSkill(CRYO_SHOCK)) {
+                    if (counter >= maxStacks && !isIceSkill && chr.hasSkill(CRYO_SHOCK)) {
                         // Cryo Shock: a lightning hit on a fully frozen enemy shatters the stacks
                         removeFreezingStacks(mts);
                         cryoShockTargets.add(mob.getObjectId());
@@ -332,7 +341,7 @@ public class IceLightning extends Magician {
                 if (counter == 0 && !isIceSkill) {
                     continue; // lightning on an unfrozen enemy does nothing
                 }
-                int next = freezingStacksAfterHit(counter, isIceSkill, iceStacks);
+                int next = freezingStacksAfterHit(counter, isIceSkill, iceStacks, maxStacks);
                 if (next == 0) {
                     removeFreezingStacks(mts);
                     continue;

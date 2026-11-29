@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character.events;
 
+import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterMutation;
@@ -97,6 +98,8 @@ public final class BurningEventEnrollment {
     private static final String SCOPE_PREFIX = "burning-event:";
     private static final String OPERATION_PREFIX = "enroll:";
     private static final String RELEASE_DELETED = "DELETED";
+    /** the id a character the account would make has before it exists */
+    private static final int NEW_CHARACTER = 0;
 
     private static final String HYPER_EXISTING_MIN = "hyper.existing_min_level";
     private static final String HYPER_EXISTING_MAX = "hyper.existing_max_level";
@@ -414,7 +417,11 @@ public final class BurningEventEnrollment {
 
     /** @return the characters of the character's account in its world, when the limit counts them */
     private static Collection<Char> accounts(Char chr, Limit limit) {
-        return limit.accountWorld() && chr.getAccount() != null ? chr.getAccount().getCharacters() : List.of();
+        return accounts(chr.getAccount(), limit);
+    }
+
+    private static Collection<Char> accounts(Account acc, Limit limit) {
+        return limit.accountWorld() && acc != null ? acc.getCharacters() : List.of();
     }
 
     private static int rule(BurningEventData profile, String key) {
@@ -723,13 +730,35 @@ public final class BurningEventEnrollment {
      * without locks, so the enrollment decides again
      */
     public static String limitBlocker(Char chr, EventContext ctx) {
+        return limitBlocker(ctx, chr.getId(), chr.getAccount());
+    }
+
+    /**
+     * What the creation dialog and the character select Burning button offer: whether the run active in the
+     * account's world would still take a character of it now, by {@link #limitBlocker(Char, EventContext)}.
+     *
+     * @return why the run's burn limit leaves out a new character of the account, or null (also with no run)
+     */
+    public static String newCharacterBlocker(Account acc, Track track) {
+        return newCharacterBlocker(BurningEventService.get(), acc, track, BurningModule.now());
+    }
+
+    static String newCharacterBlocker(BurningEventService service, Account acc, Track track, Instant now) {
+        if (acc == null || acc.getUser() == null) {
+            return null;
+        }
+        return service.active(acc.getUser().getId(), NEW_CHARACTER, acc.getWorldId(), track, now)
+                .map(ctx -> limitBlocker(ctx, NEW_CHARACTER, acc)).orElse(null);
+    }
+
+    private static String limitBlocker(EventContext ctx, int characterId, Account acc) {
         try (Connection con = HikariCPDataSource.getConnection()) {
             Limit limit = Limit.of(ctx.track(), ctx.profile());
             List<Holder> holders = holders(con, ctx, limit, false);
             con.rollback();
-            return refusal(holders, ctx.track(), chr.getId(), limit, accounts(chr, limit));
+            return refusal(holders, ctx.track(), characterId, limit, accounts(acc, limit));
         } catch (SQLException | RuntimeException e) {
-            log.error("[Burning events] Could not read the places of login " + chr.getUserId(), e);
+            log.error("[Burning events] Could not read the places of login " + ctx.userId(), e);
             return null;
         }
     }

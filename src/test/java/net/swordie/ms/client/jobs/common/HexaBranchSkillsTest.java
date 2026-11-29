@@ -37,6 +37,7 @@ import net.swordie.ms.constants.JobConstants.JobEnum;
 import net.swordie.ms.enums.AssistType;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.enums.EnterType;
+import net.swordie.ms.enums.LeaveType;
 import net.swordie.ms.enums.MoveAbility;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.handlers.header.OutHeader;
@@ -265,6 +266,55 @@ public class HexaBranchSkillsTest {
     public void hexaFuryOfTheWildTakesRavensPlace() {
         assertFuryReplacesTheBird(Pathfinder::new, JobEnum.PATHFINDER_4, Pathfinder.RAVEN,
                 Archer.HEXA_FURY_OF_THE_WILD_ANCIENT_BOW);
+    }
+
+    private int leaveTypeOf(Summon summon) {
+        byte[] oid = {(byte) summon.getObjectId(), (byte) (summon.getObjectId() >> 8),
+                (byte) (summon.getObjectId() >> 16), (byte) (summon.getObjectId() >> 24)};
+        return broadcast.stream()
+                .filter(p -> p.getHeader() == OutHeader.SUMMONED_REMOVED.getValue() && contains(p.getData(), oid))
+                .mapToInt(p -> p.getData()[p.getData().length - 1]).findFirst().orElse(-1);
+    }
+
+    @Test
+    public void furyOfTheWildTakesTheBirdOffAsReplacedAndLeavesWithoutAnimation() {
+        birdOut(BowMaster.PHOENIX);
+        Summon phoenix = summonOf(BowMaster.PHOENIX);
+        cast(BowMaster::new, JobEnum.BOWMASTER, Archer.FURY_OF_THE_WILD);
+        // GMS v272: SUMMONED_REMOVED Phoenix leave type 18 on the cast, the Fury leave type 0 when it ends
+        assertEquals(LeaveType.REPLACED.getVal(), leaveTypeOf(phoenix));
+        Summon fury = summonOf(Archer.FURY_OF_THE_WILD);
+        field.removeLife(fury.getObjectId(), true);
+        assertEquals(LeaveType.NO_ANIMATION.getVal(), leaveTypeOf(fury));
+        assertNotNull("the Phoenix comes back", summonOf(BowMaster.PHOENIX));
+    }
+
+    @Test
+    public void hexaFuryOfTheWildLeavesItsFlamesToTheClient() {
+        // the client plays the sweep itself (SUMMONED_AREA_NOTICE 500001025, 4000 ms) and drops on a server-made one
+        int[][] cases = {{Archer.HEXA_FURY_OF_THE_WILD_BOW, BowMaster.PHOENIX, 500001025},
+                {Archer.HEXA_FURY_OF_THE_WILD_XBOW, Marksman.FREEZER, 500001027}};
+        for (int[] c : cases) {
+            data(info(c[2], true, "time", "4"));
+            birdOut(c[1]);
+            cast(c[1] == BowMaster.PHOENIX ? BowMaster::new : Marksman::new,
+                    c[1] == BowMaster.PHOENIX ? JobEnum.BOWMASTER : JobEnum.MARKSMAN, c[0]);
+            assertSummoned(c[0]);
+            assertEquals(null, summonOf(c[2]));
+            assertFalse(sent(broadcast, OutHeader.SUMMONED_CREATED, c[2]));
+        }
+    }
+
+    @Test
+    public void theEndOfHexaFuryOfTheWildBringsBackHexaPhoenix() {
+        data(info(BowMaster.HEXA_PHOENIX, true, "time", "600", "attackDelay", "3000"));
+        learn(BowMaster.PHOENIX);
+        birdOut(BowMaster.HEXA_PHOENIX);
+        cast(BowMaster::new, JobEnum.BOWMASTER, Archer.HEXA_FURY_OF_THE_WILD_BOW);
+        Summon fury = summonOf(Archer.HEXA_FURY_OF_THE_WILD_BOW);
+        field.removeLife(fury.getObjectId(), true);
+        assertNotNull(summonOf(BowMaster.HEXA_PHOENIX));
+        assertEquals(null, summonOf(BowMaster.PHOENIX));
     }
 
     @Test

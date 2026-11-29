@@ -111,7 +111,18 @@ public final class MobPatternDriver {
     public record SelectorState(int key, int cooltimeLeftMs, int sharedDelayLeftMs) {
     }
 
+    /**
+     * Godslayer Baldrix's skillAfter13 (the blast of the skill13 zone, Condition controlType 1, no cooltime): no
+     * GMS v272 record shows who starts it, and queued on its own while that zone was up it closed the client.
+     */
+    private static final Set<Integer> ZONE_FOLLOW_UPS = Set.of(106000009, 106001009);
+
     private MobPatternDriver() {
+    }
+
+    /** Whether the server may pick this pattern to queue: not one GMS orders, nor a zone's follow-up. */
+    public static boolean picked(PatternInfo p) {
+        return !p.serverOrdered() && !ZONE_FOLLOW_UPS.contains(p.id());
     }
 
     /** How many answered run ends a monster remembers, so a run's later reports go unanswered. */
@@ -203,7 +214,7 @@ public final class MobPatternDriver {
         List<PatternInfo> ready = new ArrayList<>();
         for (PatternInfo p : set) {
             long at = st.readyAt.computeIfAbsent(p.id(), k -> st.spawnedAt + p.startCooltimeMs());
-            if (!p.serverOrdered() && at + CLIENT_CLOCK_SLACK_MS <= now) {
+            if (picked(p) && at + CLIENT_CLOCK_SLACK_MS <= now) {
                 ready.add(p);
             }
         }
@@ -228,6 +239,8 @@ public final class MobPatternDriver {
         st.pairSentAt = now;
         controller.write(resume(mob));
         controller.write(queue(mob, pick.id()));
+        log.debug(String.format("[Patterns] %d queued %d for %s (last run %d)", mob.getTemplateId(), pick.id(),
+                controller.getName(), st.runSeq - 1));
         if (logged.add(mob.getTemplateId())) {
             log.info(String.format("[Patterns] %d (category %d/%02d, %d patterns): first pattern %d sent to %s",
                     mob.getTemplateId(), sys[0], sys[1], set.size(), pick.id(), controller.getName()));

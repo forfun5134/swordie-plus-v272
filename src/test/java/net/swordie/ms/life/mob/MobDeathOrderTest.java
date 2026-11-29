@@ -2,14 +2,19 @@ package net.swordie.ms.life.mob;
 
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.constants.BossConstants;
+import net.swordie.ms.constants.MobConstants;
 import net.swordie.ms.connection.packet.MobPool;
 import net.swordie.ms.connection.packet.PacketBytes;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.handlers.header.OutHeader;
+import net.swordie.ms.life.Life;
+import net.swordie.ms.loaders.MobData;
 import net.swordie.ms.loaders.containerclasses.MobInfo;
 import net.swordie.ms.mockutil.MockUtil;
 import net.swordie.ms.world.field.Field;
 import org.junit.Test;
+import org.mockito.MockedStatic;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +22,9 @@ import java.util.List;
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
 
 /**
@@ -143,6 +150,79 @@ public class MobDeathOrderTest {
         mob.die(true);
         assertEquals(List.of("revive", "MOB_LEAVE_FIELD"), order.stream()
                 .filter(e -> e.equals("revive") || e.equals("MOB_LEAVE_FIELD")).toList());
+    }
+
+    /**
+     * GMS v272, Chaos Horntail's summon at its removeAfter: the controller loses it, its revives come in Mob.wz order
+     * (the parts fading in, Horntail itself in its place), then it leaves; no HP bar.
+     */
+    @Test
+    public void anExpiringSummonLosesItsControllerThenRevivesInMobWzOrder() {
+        int summon = BossConstants.CHAOS_HORNTAIL_SUMMON;
+        List<Integer> revives = List.of(8810102, 8810103, 8810104, 8810105, 8810106, 8810107, 8810108, 8810109,
+                BossConstants.HORNTAIL_HARD);
+        List<String> order = new ArrayList<>();
+        Field field = new Field(BossConstants.CHAOS_HORNTAIL_FIELDID_3) {
+            @Override
+            public void broadcastPacket(OutPacket outPacket) {
+                order.add(OutHeader.getOutHeaderByOp(outPacket.getHeader()).name());
+            }
+
+            @Override
+            public void spawnLife(Life life, Char onlyChar) {
+                Mob revive = (Mob) life;
+                order.add(revive.getTemplateId() + " " + revive.getAppearType());
+            }
+
+            @Override
+            public void onMobDeath(Mob dead) {
+            }
+        };
+        MobInfo info = new MobInfo(summon);
+        revives.forEach(info::addRevive);
+        Char controller = spy(MockUtil.createChar());
+        doAnswer(call -> order.add("to controller " + PacketBytes.hex(call.<OutPacket>getArgument(0))))
+                .when(controller).write(any(OutPacket.class));
+        Mob mob;
+        try (MockedStatic<MobData> data = mockStatic(MobData.class)) {
+            data.when(() -> MobData.getMobDeepCopyById(anyInt())).thenAnswer(call -> new Mob(call.<Integer>getArgument(0)));
+            data.when(() -> MobData.getMobInfoById(anyInt())).thenAnswer(call -> call.<Integer>getArgument(0) == summon
+                    ? info : new MobInfo(call.<Integer>getArgument(0)));
+            mob = new Mob(summon);
+            mob.setObjectId(0x009147B2);
+            field.addLife(mob);
+            field.getLifeToControllers().put(mob, controller);
+            mob.expire();
+        }
+        List<String> expected = new ArrayList<>();
+        expected.add("to controller " + PacketBytes.hex(MobPool.changeController(mob, false, false)));
+        revives.forEach(r -> expected.add(r + (r == BossConstants.HORNTAIL_HARD ? " -3" : " -2")));
+        expected.add("MOB_LEAVE_FIELD");
+        assertEquals(expected, order.stream().filter(e -> !e.startsWith("MOB_") || e.equals("MOB_LEAVE_FIELD")
+                || e.equals("MOB_HP_INDICATOR")).toList());
+    }
+
+    /** Mob.wz order and repeats: GMS v272 revives Balrog's 8230008 into three 8230009. */
+    @Test
+    public void revivesKeepMobWzOrderAndRepeats() {
+        MobInfo info = new MobInfo(8820108);
+        info.addRevive(8820109);
+        info.addRevive(8820100);
+        assertEquals(List.of(8820109, 8820100), info.getRevives());
+        MobInfo balrog = new MobInfo(8230008);
+        for (int i = 0; i < 3; i++) {
+            balrog.addRevive(8230009);
+        }
+        assertEquals(List.of(8230009, 8230009, 8230009), balrog.getRevives());
+        assertEquals(MobAppearType.REVIVED, MobConstants.reviveAppearType(8820108, 8820109));
+    }
+
+    /** GMS v272 removes a mob at the first whole second after its removeAfter is up. */
+    @Test
+    public void anExpiryWaitsForTheNextWholeSecond() {
+        assertEquals(1750, Mob.expireDelayMs(1, 10_000_250L));
+        assertEquals(2000, Mob.expireDelayMs(1, 10_000_000L));
+        assertEquals(5001, Mob.expireDelayMs(5, 10_000_999L));
     }
 
     /** The window GMS closes for a kill that gives EXP, before the EXP message. */

@@ -27,7 +27,8 @@ if chr.getParty() is None:
         elif chr.getParty() is not None:
             MonsterParkExtreme.enter(chr)
         else:
-            party = sm.createSoloParty()  # ends with the instance, like the boss entries' solo party
+            party = sm.createSoloParty()
+            party.setBossSolo(False)  # GMS keeps this party after the run, unlike a boss entry's solo party
             if not MonsterParkExtreme.enter(chr):
                 party.disband(False)
 else:

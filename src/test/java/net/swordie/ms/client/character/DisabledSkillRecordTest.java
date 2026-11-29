@@ -160,7 +160,9 @@ public class DisabledSkillRecordTest {
                     wrong.add(id);
                 }
                 skills.add(skill(id));
-                expected.add(id);
+                if (!SkillData.isUnnamedSixthJobSkill(id)) {
+                    expected.add(id);
+                }
             }
         }
         assertEquals("skills whose disable flag the server reads wrong", List.of(), wrong);

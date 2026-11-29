@@ -132,6 +132,22 @@ public class BossUiAccess {
         return res;
     }
 
+    /**
+     * Whether the client is shown this quest as completed by the boss-window bypass (not saved in {@link QuestManager}):
+     * follow-up quests the client unlocks because of it must agree.
+     */
+    public static boolean isShownCompleted(Char chr, int questId) {
+        if (chr == null || chr.getQuestManager() == null) {
+            return false;
+        }
+        Integer reqLevel = getRequiredQuests().get(questId);
+        if (reqLevel == null || chr.getLevel() < reqLevel) {
+            return false;
+        }
+        QuestManager qm = chr.getQuestManager();
+        return !qm.hasQuestCompleted(questId) && !qm.hasQuestInProgress(questId) && isBypassOn(chr);
+    }
+
     // ------------------------------------------------------------------------------------------------ boss list
 
     private static final Logger log = LogManager.getLogger(BossUiAccess.class);

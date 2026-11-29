@@ -9,6 +9,7 @@ import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.MaxSlotsModule;
 import net.swordie.ms.client.character.items.Inventory;
+import net.swordie.ms.enums.WorldId;
 import net.swordie.ms.life.drop.EquipCatalogDrops;
 import net.swordie.ms.world.Channel;
 import net.swordie.ms.world.WorldType;
@@ -119,6 +120,16 @@ public final class ServerFeatures {
         public static final String UNLIMITED = "unlimited";
 
         private EpicDungeonRuns() {
+        }
+    }
+
+    /** The choices of {@link Feature#SUNNY_SUNDAY} */
+    public static final class SunnySundayMode {
+        public static final String SUNDAYS = "sundays";
+        public static final String ON = "on";
+        public static final String OFF = "off";
+
+        private SunnySundayMode() {
         }
     }
 
@@ -562,6 +573,14 @@ public final class ServerFeatures {
         WINTER_FILLS_PER_WEEK("winter_fills_per_week", Category.EVENTS, Scope.WORLD, "Special Mission fills per week",
                 "Special Power fills an account can make each week (from Thursday). The game's window stops offering Fill at 5. Only matters while Winter Countdown is on.",
                 5, 1, 5, false),
+        SUNNY_SUNDAY("sunny_sunday", Category.EVENTS, Scope.WORLD, "Sunny Sunday",
+                "The Sunny Sunday perks and the Special Sunny Sunday window at every map entry (resources/data/sunny-sunday.tsv: runes every 10 minutes, a stronger rune EXP buff, Combo Kill orb, Monster Park clear and hunting Sol Erda bonuses). Sundays: on every Sunday in the server's time zone, as GMS. On / Off: always / never, whatever the day.",
+                SunnySundayMode.SUNDAYS, new String[]{SunnySundayMode.SUNDAYS, SunnySundayMode.ON, SunnySundayMode.OFF},
+                new String[]{"Sundays", "On", "Off"}, false),
+
+        WORLD_LIST_POSITION("world_list_position", Category.SERVER, Scope.WORLD, "Place in the world list",
+                "Where this world shows in world select. 0 = the usual place: Heroic worlds first, then Interactive, then Seasonal, each in the official order. 1 and up: worlds with a number come first, lowest number first, and each group's heading goes where its first numbered world is, so its other worlds follow under it. Worlds left on 0 come after the numbered ones of their group, in the usual order. Changes show at the next world select.",
+                0, 0, WorldId.values().length, false),
 
         // server
         AUTOSAVE_MINUTES("autosave_minutes", Category.SERVER, Scope.SERVER, "Autosave (minutes)",

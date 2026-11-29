@@ -27,6 +27,7 @@ public final class MultiScaleInstallArea {
     private static final int AREA_INDEX = 0;
     /** Levels are keyed skill * LEVEL_KEY + level, as the other MobSkill caches. */
     private static final int LEVEL_KEY = 1000;
+    static final int NEXT_AREA_TICK_MS = 1000;
 
     /** One step of a scale pattern: how long it lasts, the size it grows or shrinks to (%), the tile it shows. */
     public record Step(int time, int scale, String tile) {
@@ -96,6 +97,20 @@ public final class MultiScaleInstallArea {
     /** The area's spawn delay in the area packet's 100 ms steps, below info randomDelay. */
     public short pickDelay() {
         return (short) Util.getRandom(0, randomDelay / AffectedArea.DELAY_STEP_MS);
+    }
+
+    /**
+     * The delay of an area cast as the previous one ends: below info randomDelay, plus the skill's interval when that is
+     * longer than an area lasts (GMS: 0-14 on Hard, level 1, 10 s; 201-205 on Normal, level 3, 20 s).
+     */
+    public short pickFollowUpDelay(Shape shape, int intervalMs) {
+        int wait = intervalMs > randomDelay + shape.duration() + NEXT_AREA_TICK_MS ? intervalMs : 0;
+        return (short) (pickDelay() + wait / AffectedArea.DELAY_STEP_MS);
+    }
+
+    /** When the next area is cast: once this one has shown and run out, on the next server tick (GMS: 0.1-1 s later). */
+    public static long nextAreaIn(AffectedArea aa) {
+        return (long) aa.getDelay() * AffectedArea.DELAY_STEP_MS + aa.getDuration() + Util.getRandom(0, NEXT_AREA_TICK_MS);
     }
 
     /** The level's data, or null when the skill level has no multiScaleInstallArea. */

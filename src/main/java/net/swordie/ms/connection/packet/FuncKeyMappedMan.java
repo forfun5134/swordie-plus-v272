@@ -34,7 +34,24 @@ public class FuncKeyMappedMan {
     static OutPacket funcKeyMappedManInit(List<FuncKeyMap> funcKeyMaps, List<Integer> quickslotKeys,
                                           boolean perPreset) {
         OutPacket outPacket = new OutPacket(OutHeader.FUNC_KEY_MAPPED_MAN_INIT);
+        encodeKeyPresets(outPacket, funcKeyMaps, perPreset);
+        boolean hasQuickslots = quickslotKeys != null && !quickslotKeys.isEmpty();
+        outPacket.encodeByte(hasQuickslots);
+        if (hasQuickslots) {
+            for (int i = 0; i < GameConstants.QUICKSLOT_LENGTH; i++) {
+                outPacket.encodeInt(i < quickslotKeys.size() ? quickslotKeys.get(i) : 0);
+            }
+        }
 
+        return outPacket;
+    }
+
+    /** The key presets as FUNC_KEY_MAPPED_MAN_INIT has them (also a Legion Champion's key maps). */
+    public static void encodeKeyPresets(OutPacket outPacket, Char chr) {
+        encodeKeyPresets(outPacket, chr.getFuncKeyMap(), !JobConstants.isBeastTamer(chr.getJob()));
+    }
+
+    private static void encodeKeyPresets(OutPacket outPacket, List<FuncKeyMap> funcKeyMaps, boolean perPreset) {
         FuncKeyMap first = funcKeyMaps == null || funcKeyMaps.isEmpty() ? null : funcKeyMaps.get(0);
         for (int i = 0; i < KeyPresets.COUNT; i++) {
             FuncKeyMap funcKeyMap;
@@ -52,15 +69,6 @@ public class FuncKeyMappedMan {
                 funcKeyMap.encode(outPacket);
             }
         }
-        boolean hasQuickslots = quickslotKeys != null && !quickslotKeys.isEmpty();
-        outPacket.encodeByte(hasQuickslots);
-        if (hasQuickslots) {
-            for (int i = 0; i < GameConstants.QUICKSLOT_LENGTH; i++) {
-                outPacket.encodeInt(i < quickslotKeys.size() ? quickslotKeys.get(i) : 0);
-            }
-        }
-
-        return outPacket;
     }
 
     /**

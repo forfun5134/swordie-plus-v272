@@ -1258,6 +1258,16 @@ public class FieldPacket {
         return outPacket;
     }
 
+    /** The reward burst (Effect/BasicEff.img/RewardEffect/ScreenEff) where a monster of this template left a rare item. */
+    public static OutPacket mobRewardEffect(int mobTemplateId, Position at) {
+        OutPacket outPacket = new OutPacket(OutHeader.MOB_REWARD_EFFECT);
+        outPacket.encodeInt(mobTemplateId);
+        outPacket.encodeByte(true);
+        outPacket.encodeInt(at.getX());
+        outPacket.encodeInt(at.getY());
+        return outPacket;
+    }
+
     /**
      * Creates a packet for changing the elite state of a field.
      *

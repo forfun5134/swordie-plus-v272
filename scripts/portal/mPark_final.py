@@ -18,10 +18,10 @@ try:
 except:
     exp = 0
 
-# first clear of the day for this character (GMS: 20 coins); Sundays give +50% EXP
+# first clear of the day for this character (GMS: 20 coins); Sundays give +50% EXP, Sunny Sunday its own percent
 firstClear = MonsterPark.isFirstClearToday(chr)
 bonus = MonsterPark.FIRST_CLEAR_COINS if firstClear else 0
-exp = MonsterPark.getClearExp(exp)
+exp = MonsterPark.getClearExp(chr, exp)
 
 fieldID = sm.getFieldID()
 if not sm.hasMobsInField():

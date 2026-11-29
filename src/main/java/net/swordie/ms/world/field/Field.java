@@ -37,9 +37,11 @@ import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.life.*;
 import net.swordie.ms.life.drop.Drop;
 import net.swordie.ms.life.drop.DropInfo;
+import net.swordie.ms.life.drop.RareDropEffect;
 import net.swordie.ms.life.mob.BossAppear;
 import net.swordie.ms.life.mob.ChangeableMobStats;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.life.mob.MobAppearType;
 import net.swordie.ms.life.mob.MobEnterTags;
 import net.swordie.ms.life.mob.MobMoveAction;
 import net.swordie.ms.life.mob.MobStat;
@@ -392,8 +394,8 @@ public class Field {
                 // grant twice, the first time for a monster its client didn't have yet
                 determineNewLifeControllerIfAbsent(life, entering == null);
                 life.broadcastSpawnPacket(onlyChar, enterType);
-                if (entering != null && entering.getAppearType() != -2) {
-                    entering.setAppearType((byte) -2); // the entrance plays once; later views see a plain mob
+                if (entering != null && entering.getAppearType() != MobAppearType.REGEN) {
+                    entering.setAppearType(MobAppearType.NORMAL); // the entrance plays once; GMS re-sends it standing
                 }
                 lifesSentBeforeLoad.forEach((chr, sent) -> {
                     if (onlyChar == null || onlyChar.equals(chr)) {
@@ -429,13 +431,22 @@ public class Field {
 
     /** @param notify false when the spawn packet that follows goes to every character and carries the controller */
     private void determineNewLifeControllerIfAbsent(Life life, boolean notify) {
+        determineNewLifeControllerIfAbsent(life, notify, null);
+    }
+
+    /** @param spawnTarget the one character the spawn packet that follows goes to; it carries that character's grant */
+    private void determineNewLifeControllerIfAbsent(Life life, Char spawnTarget) {
+        determineNewLifeControllerIfAbsent(life, true, spawnTarget);
+    }
+
+    private void determineNewLifeControllerIfAbsent(Life life, boolean notify, Char spawnTarget) {
         Char controller = null;
         if (getLifeToControllers().containsKey(life)) {
             controller = getLifeToControllers().get(life);
         }
         if (controller == null) {
             // an NPC's spawn packet that follows carries the controller
-            setRandomController(life, notify && !(life instanceof Npc));
+            setRandomController(life, notify && !(life instanceof Npc), spawnTarget);
         }
     }
 
@@ -444,6 +455,10 @@ public class Field {
     }
 
     private void setRandomController(Life life, boolean notify) {
+        setRandomController(life, notify, null);
+    }
+
+    private void setRandomController(Life life, boolean notify, Char spawnTarget) {
         // No chars -> set controller to null, so a controller will be assigned next time someone enters this field
         Char controller = null;
         if (getChars().size() > 0) {
@@ -452,7 +467,8 @@ public class Field {
             // Server-driven characters have no client to move what they control, so they never get control
             possibleControllers.removeIf(net.swordie.ms.ext.ServerHooks::isAutomated);
             controller = Util.getRandomFromCollection(possibleControllers);
-            if (notify) {
+            // a grant before the monster's MOB_ENTER_FIELD crashes the 272.3 client (OnMobChangeController 0x1440dd530)
+            if (notify && (spawnTarget == null || !spawnTarget.equals(controller))) {
                 life.notifyControllerChange(controller);
             }
             if (life instanceof Mob && CustomConstants.AUTO_AGGRO && FieldConstants.isAggroField(this.getId())) {
@@ -634,7 +650,7 @@ public class Field {
                 if (alreadySent != null && alreadySent.contains(life)) {
                     continue;
                 }
-                determineNewLifeControllerIfAbsent(life);
+                determineNewLifeControllerIfAbsent(life, chr);
                 life.broadcastSpawnPacket(chr, EnterType.NoAnimation);
                 areaShown |= life instanceof AffectedArea;
             }
@@ -1356,6 +1372,7 @@ public class Field {
                 }
 
                 drop.setItem(item);
+                drop.setRewardEffect(RareDropEffect.shows(itemID));
                 ItemInfo ii = ItemData.getItemInfoByID(itemID);
                 if (ii != null && ii.isQuest()) {
                     quests = ii.getQuestIDs();
@@ -1378,6 +1395,10 @@ public class Field {
                     chr.write(DropPool.dropEnterField(drop, posFrom, posTo, ownerId, drop.canBePickedUpBy(chr)));
                 }
             }
+        }
+        // also for a silent drop: auto-loot takes it before it is ever shown, but the kill still dropped it
+        if (mob != null && drop.hasRewardEffect() && mob.claimRewardEffect()) {
+            broadcastPacket(FieldPacket.mobRewardEffect(mob.getTemplateId(), mob.getPosition()));
         }
         Events.onItemDroppedByMob(this, dropInfo.getQuantity(), drop.getPosition(), drop);
     }
@@ -1745,7 +1766,9 @@ public class Field {
         mob.setCurFoodhold(fh);
         mob.setHomeFoothold(fh);
         spawnLife(mob, null);
-        mob.setAppearType((byte) -2); // also when nobody was here to see it
+        if (mob.getAppearType() != MobAppearType.REGEN) {
+            mob.setAppearType(MobAppearType.NORMAL); // also when nobody was here to see it
+        }
         return mob;
     }
 
@@ -2363,7 +2386,6 @@ public class Field {
     public void onMobDeath(Mob mob) {
         boolean heroicBoss = heroicBossWorld(mob) != null;
         GenesisLiberation.onMobDeath(this, mob); // Genesis Weapon trace quests
-        net.swordie.ms.client.character.union.ChampionTrials.onMobDeath(this, mob); // Legion Champion trials
         net.swordie.ms.client.character.MonsterParkExtreme.onMobDeath(this, mob);
         startScript(mob.getMobInfo().getDeathScript(), mob);
         var onClearScript = getInfo().getFieldClearScript();

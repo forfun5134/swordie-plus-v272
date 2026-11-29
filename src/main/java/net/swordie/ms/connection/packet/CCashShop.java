@@ -433,8 +433,8 @@ public class CCashShop {
     }
 
     private static final int REQUEST_LOCK_ONLY = 4; // outside the sub-window modes 1-3
-    // CASH_SHOP_SURPRISE_ITEM_RESULT sub types (client 0x14203f340)
-    private static final int SURPRISE_DONE = 0xb8, SURPRISE_FAILED = 0xb9;
+    // CASH_SHOP_SURPRISE_ITEM_RESULT sub types, 272 0x1423ad670 (271.5 0x14203f340 had 0xb8 / 0xb9)
+    static final int SURPRISE_DONE = 0xc4, SURPRISE_FAILED = 0xc5;
 
     /** Releases the Cash Shop window's request lock (set by requests such as Use 1 / Use All) without other effects. */
     public static OutPacket releaseRequestLock() {
@@ -457,10 +457,11 @@ public class CCashShop {
         return outPacket;
     }
 
-    public static OutPacket surpriseItemFailed() {
+    /** @param reason BuyFailed_TooManyCashItems shows the too many Cash Items text, null the unknown error. */
+    public static OutPacket surpriseItemFailed(CashItemType reason) {
         OutPacket outPacket = new OutPacket(OutHeader.CASH_SHOP_SURPRISE_ITEM_RESULT);
         outPacket.encodeByte(SURPRISE_FAILED);
-        outPacket.encodeByte(0); // 63 = too many cash items, else unknown error
+        outPacket.encodeByte(reason == null ? 0 : reason.getVal());
         return outPacket;
     }
 }

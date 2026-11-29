@@ -42,6 +42,17 @@ public class DropOrbEnterFieldTest {
                 DropPool.dropEnterFieldCollisionPickUp(drop, DropEnterType.Default, at, GMS_V272_ORB_SOURCE));
     }
 
+    /** A rare item's light is the byte after the explosive flag; the rest is the GMS drop unchanged. */
+    @Test
+    public void aRareDropCarriesTheRewardLightAfterTheExplosiveFlag() {
+        Position at = new Position(-496, -94);
+        Drop drop = orb(461810, GameConstants.PURPLE_EXP_ORB_ID, GMS_V272_CHARACTER, at);
+        drop.setRewardEffect(true);
+        assertBytes(String.format(PURPLE_ORB_HEAD, "00") + ZEROS_UP_TO_THE_MONEY_TYPE
+                        + ORB_TAIL.replaceFirst("00000000 00 00", "00000000 00 01"),
+                DropPool.dropEnterFieldCollisionPickUp(drop, DropEnterType.Default, at, GMS_V272_ORB_SOURCE));
+    }
+
     /** An Elite Champion orb lands away from where it floats in from; its body is the Combo Kill orb's. */
     @Test
     public void eliteChampionOrbMatchesGms() {

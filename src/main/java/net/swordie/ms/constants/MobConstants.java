@@ -3,6 +3,7 @@ package net.swordie.ms.constants;
 import net.swordie.ms.client.character.commerce.voyage.VoyageConstants;
 import net.swordie.ms.life.mob.ForcedMobStat;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.life.mob.MobAppearType;
 import net.swordie.ms.loaders.MobData;
 import net.swordie.ms.util.container.Tuple;
 import net.swordie.ms.world.field.fieldevents.timedfieldevents.elitechampions.BlackCrescendoSlimeEvent;
@@ -296,6 +297,17 @@ public class MobConstants {
         }
 
         return mob;
+    }
+
+    /**
+     * The appear type a revive enters with: the dead mob's place (-3) as GMS v272 sends every revive, but for the
+     * Chaos Horntail summon only Horntail itself takes it; its parts fade in (-2).
+     */
+    public static byte reviveAppearType(int deadTemplateId, int reviveTemplateId) {
+        if (deadTemplateId == BossConstants.CHAOS_HORNTAIL_SUMMON && reviveTemplateId != BossConstants.HORNTAIL_HARD) {
+            return MobAppearType.REGEN;
+        }
+        return MobAppearType.REVIVED;
     }
 
     public static boolean isDoNotReviveMob(int templateId) {

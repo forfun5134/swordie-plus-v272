@@ -1799,10 +1799,10 @@
 22036 - Fern Face
 22037 - Stark Face
 22038 - Himmel Face
-22039 - Übel Face
+22039 - ?bel Face
 22040 - Aura Face
 22041 - Linie Face
-22042 - Lügner Face
+22042 - L?gner Face
 22043 - Saitama Face
 22044 - Job Seeker Saitama Face
 22045 - Genos Face
@@ -1864,10 +1864,10 @@
 22136 - Fern Face
 22137 - Stark Face
 22138 - Himmel Face
-22139 - Übel Face
+22139 - ?bel Face
 22140 - Aura Face
 22141 - Linie Face
-22142 - Lügner Face
+22142 - L?gner Face
 22143 - Saitama Face
 22144 - Job Seeker Saitama Face
 22145 - Genos Face
@@ -1929,10 +1929,10 @@
 22236 - Fern Face
 22237 - Stark Face
 22238 - Himmel Face
-22239 - Übel Face
+22239 - ?bel Face
 22240 - Aura Face
 22241 - Linie Face
-22242 - Lügner Face
+22242 - L?gner Face
 22243 - Saitama Face
 22244 - Job Seeker Saitama Face
 22245 - Genos Face
@@ -1994,10 +1994,10 @@
 22336 - Fern Face
 22337 - Stark Face
 22338 - Himmel Face
-22339 - Übel Face
+22339 - ?bel Face
 22340 - Aura Face
 22341 - Linie Face
-22342 - Lügner Face
+22342 - L?gner Face
 22343 - Saitama Face
 22344 - Job Seeker Saitama Face
 22345 - Genos Face
@@ -2059,10 +2059,10 @@
 22436 - Fern Face
 22437 - Stark Face
 22438 - Himmel Face
-22439 - Übel Face
+22439 - ?bel Face
 22440 - Aura Face
 22441 - Linie Face
-22442 - Lügner Face
+22442 - L?gner Face
 22443 - Saitama Face
 22444 - Job Seeker Saitama Face
 22445 - Genos Face
@@ -2124,10 +2124,10 @@
 22536 - Fern Face
 22537 - Stark Face
 22538 - Himmel Face
-22539 - Übel Face
+22539 - ?bel Face
 22540 - Aura Face
 22541 - Linie Face
-22542 - Lügner Face
+22542 - L?gner Face
 22543 - Saitama Face
 22544 - Job Seeker Saitama Face
 22545 - Genos Face
@@ -2189,10 +2189,10 @@
 22636 - Fern Face
 22637 - Stark Face
 22638 - Himmel Face
-22639 - Übel Face
+22639 - ?bel Face
 22640 - Aura Face
 22641 - Linie Face
-22642 - Lügner Face
+22642 - L?gner Face
 22643 - Saitama Face
 22644 - Job Seeker Saitama Face
 22645 - Genos Face
@@ -2254,10 +2254,10 @@
 22736 - Fern Face
 22737 - Stark Face
 22738 - Himmel Face
-22739 - Übel Face
+22739 - ?bel Face
 22740 - Aura Face
 22741 - Linie Face
-22742 - Lügner Face
+22742 - L?gner Face
 22743 - Saitama Face
 22744 - Job Seeker Saitama Face
 22745 - Genos Face
@@ -2308,10 +2308,10 @@
 22836 - Fern Face
 22837 - Stark Face
 22838 - Himmel Face
-22839 - Übel Face
+22839 - ?bel Face
 22840 - Aura Face
 22841 - Linie Face
-22842 - Lügner Face
+22842 - L?gner Face
 22843 - Saitama Face
 22844 - Job Seeker Saitama Face
 22845 - Genos Face
@@ -14503,14 +14503,14 @@
 42595 - Himmel Hair
 42596 - Himmel Hair
 42597 - Himmel Hair
-42600 - Übel Hair
-42601 - Übel Hair
-42602 - Übel Hair
-42603 - Übel Hair
-42604 - Übel Hair
-42605 - Übel Hair
-42606 - Übel Hair
-42607 - Übel Hair
+42600 - ?bel Hair
+42601 - ?bel Hair
+42602 - ?bel Hair
+42603 - ?bel Hair
+42604 - ?bel Hair
+42605 - ?bel Hair
+42606 - ?bel Hair
+42607 - ?bel Hair
 42610 - Saitama Hair
 42611 - Saitama Hair
 42612 - Saitama Hair
@@ -35461,7 +35461,7 @@
 1006909 - Abyssal Aristocrat
 1006910 - Aura Hair (Hat)
 1006911 - Linie Hair (Hat)
-1006912 - Lügner Hair (Hat)
+1006912 - L?gner Hair (Hat)
 1006913 - Adversary's Head Decoration
 1006914 - Legendary Flower Crown
 1006915 - Strange Mateon Hat
@@ -38528,7 +38528,7 @@
 1050530 - Sky Whisper
 1050531 - Night Stroll Outfit
 1050532 - Night Magician
-1050533 - Marron Glacé
+1050533 - Marron Glac?
 1050534 - Le Luna
 1050535 - Band Uniform
 1050536 - Halloween Festival
@@ -38880,7 +38880,7 @@
 1050898 - Elegant Jockey Uniform
 1050899 - Pink Bunny Blazer
 1050900 - Argent Guard Suit
-1050901 - Precise Mise-en-Scène
+1050901 - Precise Mise-en-Sc?ne
 1050902 - Kanna Kariginu
 1050903 - Hayato O-yoroi
 1050904 - Mo Xuan Fighter Garb
@@ -39436,7 +39436,7 @@
 1051601 - Gentle Bud
 1051602 - Night Stroll Outfit
 1051603 - Night Magician
-1051604 - Marron Glacé
+1051604 - Marron Glac?
 1051605 - La Luna
 1051606 - Band Uniform
 1051607 - Soft Pink Hoodie
@@ -39799,7 +39799,7 @@
 1051979 - Saccharine Wishes
 1051980 - Sol Maverick
 1051981 - Graceful Jockey Uniform
-1051982 - Pristine Mise-en-Scène
+1051982 - Pristine Mise-en-Sc?ne
 1051983 - Kanna Kariginu
 1051984 - Hayato O-yoroi
 1051985 - Mo Xuan Fighter Garb
@@ -41612,10 +41612,10 @@
 1054559 - Fern's Winter Clothes
 1054560 - Stark's Clothes
 1054561 - Himmel's Clothes
-1054562 - Übel's Clothes
+1054562 - ?bel's Clothes
 1054563 - Aura's Clothes
 1054564 - Linie's Clothes
-1054565 - Lügner's Clothes
+1054565 - L?gner's Clothes
 1054566 - Red Night Banquet Garb
 1054567 - Red Night Gluttony Gown
 1054568 - Dreamkeeper Suit
@@ -44350,7 +44350,7 @@
 1073741 - Sparkling Luna Shoes
 1073742 - Afternoon Stroll
 1073743 - Apricot Footsteps
-1073744 - Soft Soufflé
+1073744 - Soft Souffl?
 1073745 - Lonely Walk
 1073751 - Meow Sneakers
 1073752 - Striped Shoes
@@ -44732,10 +44732,10 @@
 1074235 - Fern's Shoes
 1074236 - Stark's Shoes
 1074237 - Himmel's Shoes
-1074238 - Übel's Shoes
+1074238 - ?bel's Shoes
 1074239 - Aura's Shoes
 1074240 - Linie's Shoes
-1074241 - Lügner's Shoes
+1074241 - L?gner's Shoes
 1074242 - Observer's Footsteps
 1074243 - Tangerine Slippers
 1074244 - Blood Pentacle
@@ -44828,7 +44828,7 @@
 1074341 - Steward Pup Shoes
 1074342 - Jupiter Shoes
 1074343 - Blue Flame Tracks
-1074344 - Blue Flame Prowlers 
+1074344 - Blue Flame Prowlers?
 1074345 - High-Top Sneakers
 1074346 - Mismatched Sneakers
 1074347 - Cloud Strollers
@@ -45682,7 +45682,7 @@
 1082875 - Lumiere Chronometer
 1082876 - Lumiere Chronometer
 1082877 - Stark's Gloves
-1082878 - Übel's Gloves
+1082878 - ?bel's Gloves
 1082879 - Aura's Gloves
 1082880 - Hands United
 1082881 - Present Owl's Wings
@@ -47664,7 +47664,7 @@
 1104044 - Sol Shoulder Cape
 1104045 - Sol Cape
 1104046 - Sol Carriage
-1104047 - Pony Écarlate
+1104047 - Pony ?carlate
 1104048 - Flower Quokka Friends
 1104049 - Rock Star Jam Session
 1104050 - Brilliant Halo of the Host
@@ -58494,7 +58494,7 @@
 1662269 - Fernroid
 1662270 - Starkroid
 1662271 - Himmelroid
-1662272 - Übelroid
+1662272 - ?belroid
 1662273 - Churyroid
 1662274 - Hoonyroid
 1662275 - Joeyroid
@@ -60306,7 +60306,7 @@
 1703723 - Fern's Staff
 1703724 - Stark's Axe
 1703725 - Himmel's Sword
-1703726 - Übel's Staff
+1703726 - ?bel's Staff
 1703727 - Aura's Scales of Obedience
 1703740 - Zodiac Staff
 1703741 - Zippy Citrus Snail
@@ -61507,7 +61507,7 @@
 1803148 - Lil Frieren's Staff
 1803149 - Lil Fern's Staff
 1803150 - Lil Stark's Axe
-1803151 - Lil Übel's Staff
+1803151 - Lil ?bel's Staff
 1803152 - Heroparrot's Sword
 1803153 - Marksparrot's Crossbow
 1803154 - Bishoparrot's Staff
@@ -61592,7 +61592,7 @@
 1803247 - Lil Frieren's Staff
 1803248 - Lil Fern's Staff
 1803249 - Lil Stark's Axe
-1803250 - Lil Übel's Staff
+1803250 - Lil ?bel's Staff
 1812000 - Meso Magnet
 1812001 - Item Pouch
 1812002 - Auto HP Potion Pouch

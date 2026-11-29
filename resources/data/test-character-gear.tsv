@@ -1,0 +1,31 @@
+# Endgame gear TestCharacterKit puts on a test character (!testready, !allclasses): GMS's endgame set, the Genesis
+# weapon of the class (it counts toward the Eternal set, Etc.wz SetItemInfo 886-890) with Eternal armor and the Pitched
+# Boss (677) and Dawn Boss (869) accessories. items: ids (the first the class can use), or name:<prefix> (the class's
+# weapon or secondary of that name). slot: a BodyPart name, empty for the item's own slot. stars: Star Force, capped at
+# the item's own maximum. potential: three Legendary lines, stat = the class's main stat %, att = Attack Power % or
+# Magic ATT % by the main stat (Item.wz ItemOption 040041-040044, 040051, 040052).
+part	slot	items	stars	potential	note
+weapon		name:Genesis	22	att	Genesis weapon
+secondary		name:Princess No's	0	att	Princess No secondary
+secondary		1562010	0	att	Genesis Lapis (Zero)
+emblem		1190555,1190556,1190557,1190558,1190559	0	att	Mitra's Rage
+armor		1005980,1005981,1005982,1005983,1005984	22	stat	Eternal hat
+armor		1042433,1042434,1042435,1042436,1042437	22	stat	Eternal top
+armor		1062285,1062286,1062287,1062288,1062289	22	stat	Eternal bottom
+armor		1082760,1082761,1082762,1082763,1082764	22	stat	Eternal gloves
+armor		1073629,1073630,1073631,1073632,1073633	22	stat	Eternal shoes
+armor		1103433,1103434,1103435,1103436,1103437	22	stat	Eternal cape
+armor		1152212,1152213,1152214,1152215,1152216	22	stat	Eternal shoulder
+accessory		1012632	22	stat	Berserked
+accessory		1022278	22	stat	Magic Eyepatch
+accessory		1032316	22	stat	Commanding Force Earring
+accessory		1132308	22	stat	Dreamy Belt
+accessory	Pendant	1122430	22	stat	Source of Suffering
+accessory	ExtendedPendant	1122443	22	stat	Daybreak Pendant
+accessory	Ring1	1113306	22	stat	Endless Terror
+accessory	Ring2	1113316	22	stat	Dawn Guardian Angel Ring
+accessory		1162080,1162081,1162082,1162083	0		Cursed Spellbook
+accessory		1182285	0		Genesis Badge
+accessory		1672095	22	stat	Total Control
+arcane		1712001,1712002,1712003,1712004,1712005,1712006	0		Arcane Symbols, level 20, from slot 1600
+sacred		1713000,1713001,1713002,1713003,1713004,1713005	0		Sacred Symbols, level 11, from slot 1700

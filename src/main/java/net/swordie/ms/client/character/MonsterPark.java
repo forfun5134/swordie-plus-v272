@@ -13,6 +13,7 @@ import net.swordie.ms.enums.DailyEntry;
 import net.swordie.ms.enums.InvType;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.util.ResetClock;
+import net.swordie.ms.world.events.SunnySunday;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -281,6 +282,12 @@ public class MonsterPark {
     /** EXP for a clear: +50% on Sundays (GMS). */
     public static long getClearExp(long exp) {
         return net.swordie.ms.util.ResetClock.today().getDayOfWeek() == DayOfWeek.SUNDAY ? exp * 3 / 2 : exp;
+    }
+
+    /** EXP for a character's clear: the Sunny Sunday percent while its world has one, else {@link #getClearExp(long)}. */
+    public static long getClearExp(Char chr, long exp) {
+        long sunny = SunnySunday.monsterParkClearExp(ServerFeatures.forCharacter(chr), exp);
+        return sunny >= 0 ? sunny : getClearExp(exp);
     }
 
     /** A dialog text as a chat line. */

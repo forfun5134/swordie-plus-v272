@@ -1,6 +1,7 @@
 package net.swordie.ms.handlers.user;
 
 import net.swordie.ms.client.character.BurningGifts;
+import net.swordie.ms.client.character.HeroicGiftClaims;
 import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
@@ -22,7 +23,7 @@ import net.swordie.ms.client.character.challenger.ItemBurningPlus;
 import net.swordie.ms.client.character.challenger.NewRecruitMissions;
 import net.swordie.ms.client.character.familiar.FamiliarPolicy;
 import net.swordie.ms.client.jobs.Zero;
-import net.swordie.ms.client.jobs.nova.AngelicBuster;
+import net.swordie.ms.client.character.JobAdvanceGearModule;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.Server;
@@ -250,6 +251,9 @@ public class MigrationHandler {
         BurningModule.prepareBeyondWindow(chr);
         ChallengerPass.prepare(chr);
         BurningGifts.prepareBeyond(chr);
+        BurningGifts.prepareHyper(chr);
+        BurningGifts.reopenUnclaimedSupport(chr);
+        HeroicGiftClaims.prepareOffer(chr);
         chr.warp(field, true);
         sendAfterSetField(chr);
         sendLoginState(c, chr, acc);
@@ -503,10 +507,9 @@ public class MigrationHandler {
         chr.write(LoginPackets.tamingMobInfo(chr));
         // a channel change must pay any level mission the level-up hook missed, without a relog
         ChallengerMissions.catchUp(chr);
-        // Angelic Busters who advanced before the tier Soul Rings were given; swaps through packets, so after SET_FIELD
-        if (JobConstants.isAngelicBuster(chr.getJob())) {
-            AngelicBuster.repairSoulRing(chr);
-        }
+        // Classes whose job advancements upgrade the worn secondary (Kaiser, Angelic Buster, Xenon, Demon, Mihile);
+        // swaps through packets, so after SET_FIELD
+        JobAdvanceGearModule.repairSecondary(chr);
         if (JobConstants.isZero(chr.getJob())) {
             Zero.repairDualCombat(chr);
         }

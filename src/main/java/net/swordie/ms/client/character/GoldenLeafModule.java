@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.User;
@@ -275,7 +276,7 @@ public final class GoldenLeafModule {
             case "nx" -> most = Math.min(most, (Integer.MAX_VALUE - chr.getAccount().getNxCredit()) / Math.max(1, o.quantity()));
             case "charSlot" -> {
                 User user = chr.getUser();
-                if (user == null || user.getCharacterSlots() >= ServerConstants.MAX_CHARACTERS) {
+                if (user == null || user.getCharacterSlots() >= ServerConstants.MAX_CHARACTERS || inChallengerWorld(chr)) {
                     return 0;
                 }
             }
@@ -283,6 +284,11 @@ public final class GoldenLeafModule {
             }
         }
         return Math.max(0, most);
+    }
+
+    /** A Challenger World has the season's own character count, so a slot bought there would never show. */
+    private static boolean inChallengerWorld(Char chr) {
+        return chr.getAccount() != null && ChallengerWorld.isChallengerWorld(chr.getAccount().getWorldId());
     }
 
     /** Why an offer can't be bought, or null. */
@@ -295,7 +301,8 @@ public final class GoldenLeafModule {
                     ? "Sol Erda is for characters with the 6th job." : maxBuy(chr, o) <= 0
                     ? "Your HEXA Matrix holds as much Sol Erda as it can." : null;
             case "nx" -> maxBuy(chr, o) <= 0 ? "Your account holds as much NX credit as it can." : null;
-            case "charSlot" -> maxBuy(chr, o) <= 0 ? "Your account has the most character slots there are." : null;
+            case "charSlot" -> inChallengerWorld(chr) ? "Character slots can't be added in a Challenger World."
+                    : maxBuy(chr, o) <= 0 ? "Your account has the most character slots there are." : null;
             default -> null;
         };
     }

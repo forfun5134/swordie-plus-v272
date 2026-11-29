@@ -45,6 +45,24 @@ public final class ChallengerMissions {
     static final int ADVANCED_POINT_RECORD = 600536;
     /** The window's tier rewards: t0..t9 once that tier is reached. */
     static final int TIER_REWARD_RECORD = 600537;
+    /** The emerald-and-up tier reward rows' claimed counts (UI.wz 2606Challengers button:reward:*). */
+    static final int TIER_CLAIM_RECORD = 600582;
+    /** The record every seasonal quest's Check/0 infoNumber compares, keyed by its exVariable (Quest.wz 506014-506047). */
+    static final int SEASONAL_CONDITION_RECORD = 600539;
+    /** The seasonal tab's seasonMissionClearQR (UI.wz 2606Challengers): s<row> = 1 once that row's mission is done. */
+    static final int SEASONAL_CLEAR_RECORD = 600551;
+
+    record TierReward(int button, int tier, int record, String key, int count, int item) {
+    }
+
+    private static final Supplier<Map<Integer, TierReward>> TIER_REWARDS = DataTable.cached("challenger-tier-rewards", t -> {
+        Map<Integer, TierReward> map = new HashMap<>();
+        for (var r : t.rows()) {
+            map.put(r.i("button"), new TierReward(r.i("button"), r.i("tier"), r.i("record"), r.str("key").trim(),
+                    r.i("count"), r.i("item")));
+        }
+        return Map.copyOf(map);
+    });
     /**
      * The window's main (level) mission rows: UI.wz mainMission gives every level the record 600212 under its level
      * key, and the points label reads 600212 point. GMS sends it as a quest-ex record (resources/data ex list).
@@ -105,6 +123,95 @@ public final class ChallengerMissions {
 
     static List<Tier> tiers() {
         return TIERS.get();
+    }
+
+    /** @return the mission's row among the seasonal missions (the s-key of 600551), or -1 */
+    static int seasonalIndex(Mission mission) {
+        int index = 0;
+        for (Mission m : missions()) {
+            if (m.kind() != Kind.SEASONAL) {
+                continue;
+            }
+            if (m.quest() == mission.quest()) {
+                return index;
+            }
+            index++;
+        }
+        return -1;
+    }
+
+    private static void markSeasonalClear(Char chr, Mission m) {
+        if (m.kind() != Kind.SEASONAL) {
+            return;
+        }
+        int index = seasonalIndex(m);
+        if (index >= 0) {
+            setRecord(chr, SEASONAL_CLEAR_RECORD, "s" + index, "1");
+        }
+    }
+
+    /** Sets the CLEAR key of every seasonal mission already done, so one done before the key was written shows CLEAR. */
+    public static void syncSeasonalDone(Char chr) {
+        QuestManager qm = chr.getQuestManager();
+        if (qm == null) {
+            return;
+        }
+        Map<String, String> clear = new LinkedHashMap<>();
+        for (Mission m : missions()) {
+            if (m.kind() == Kind.SEASONAL && qm.hasQuestCompleted(m.quest())) {
+                int index = seasonalIndex(m);
+                if (index >= 0) {
+                    clear.put("s" + index, "1");
+                }
+            }
+        }
+        if (!clear.isEmpty()) {
+            setRecords(chr, SEASONAL_CLEAR_RECORD, clear);
+        }
+    }
+
+    static boolean isTierRewardButton(int button) {
+        return TIER_REWARDS.get().containsKey(button);
+    }
+
+    /**
+     * Claims a tier reward row: the tier must be reached, and the row pays once, its key set to the row's count so
+     * the window greys it out.
+     *
+     * @return whether the row paid now
+     */
+    public static boolean claimTierReward(Char chr, int button) {
+        TierReward reward = TIER_REWARDS.get().get(button);
+        if (reward == null || chr.getQuestManager() == null) {
+            return false;
+        }
+        if (!"1".equals(recordValue(chr, TIER_REWARD_RECORD, "t" + reward.tier()))) {
+            return false;
+        }
+        if (claimedCount(recordValue(chr, reward.record(), reward.key())) >= reward.count()) {
+            return false;
+        }
+        // the marker first: a gift that fails to save must not leave the row claimable again
+        setRecord(chr, reward.record(), reward.key(), String.valueOf(reward.count()));
+        EventGifts.give(chr, reward.item(), reward.count(), "Challenger World tier " + reward.tier() + " reward");
+        return true;
+    }
+
+    static String recordValue(Char chr, int record, String key) {
+        Quest quest = chr.getQuestManager() == null ? null : chr.getQuestManager().getQuestById(record);
+        if (quest == null) {
+            return null;
+        }
+        String value = quest.getProperty(key);
+        return value != null ? value : quest.getPropertyEx(key);
+    }
+
+    private static int claimedCount(String value) {
+        try {
+            return value == null || value.isEmpty() ? 0 : Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     static String seasonKey(ChallengerSeason season, String key) {
@@ -169,6 +276,7 @@ public final class ChallengerMissions {
             payCompletedLevels(chr, season);
             syncMainMissions(chr, season);
             ChallengerWorld.syncWeekly(chr);
+            syncSeasonalDone(chr);
         } catch (Exception e) {
             log.error("Challenger World: login of " + chr.getName(), e);
         }
@@ -452,20 +560,24 @@ public final class ChallengerMissions {
             return;
         }
         Map<Integer, Map<String, String>> byRecord = new HashMap<>();
+        Map<String, String> conditions = new LinkedHashMap<>();
         for (SeasonalRate row : SEASONAL_RATES.get()) {
             int threshold = row.cap();
             String key = row.key();
+            long value = "ap".equals(key) ? chr.getCombatPower() / 10_000_000L
+                    : Math.max(0, ChallengerGoals.value(chr, key));
             long rate;
             if ("ap".equals(key)) {
                 // combat power is compared against 10m per point; the window shows the rate in 1/100 %
                 rate = chr.getCombatPower() * 10_000L / (threshold * 10_000_000L);
             } else {
-                long value = Math.max(0, ChallengerGoals.value(chr, key));
                 rate = value * 10_000L / threshold;
             }
             byRecord.computeIfAbsent(row.record(), k -> new LinkedHashMap<>())
                     .put(row.rate(), String.valueOf((int) Math.min(10_000L, rate)));
+            conditions.put(key, String.valueOf(value));
         }
+        byRecord.put(SEASONAL_CONDITION_RECORD, conditions);
         byRecord.forEach((record, values) -> setRecords(chr, record, values));
     }
 
@@ -538,6 +650,7 @@ public final class ChallengerMissions {
                 if (ledger.has(chr.getAccount().getId(), ChallengerWorld.LEDGER_KIND, seasonKey(season, "m:" + m.quest()),
                         SwordieCoinRewards.EVER)) {
                     completeQuest(chr, m.quest());
+                    markSeasonalClear(chr, m);
                 } else {
                     complete(chr, season, m);
                 }
@@ -762,6 +875,7 @@ public final class ChallengerMissions {
 
     private static boolean pay(Char chr, Mission m) {
         completeQuest(chr, m.quest());
+        markSeasonalClear(chr, m);
         chr.chatMessage(ChatType.Notice2, String.format("Challenger mission done: %s (%,d points, %,d coins%s).",
                 m.note(), m.points(), m.coins(), m.advanced() > 0 ? ", " + m.advanced() + " Advanced Challenger Coins" : ""));
         return giveCoins(chr, m);

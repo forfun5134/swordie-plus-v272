@@ -154,7 +154,32 @@ The launcher's Server pages only edit the places below. Without the launcher, ch
 | Preset of an existing server's settings | `features.preset` in `server.properties` (`swordie_plus`, `gms_like`, `casual`, `heroic`): the first start after the per-world update copies the old settings into each world with it; after that it changes no world (it still fills the four shared settings that have no row) | that start |
 | Ports, game data folder, HTTPS, backups, packet filter | `server.properties` (yours) over `resources\server.defaults.properties` | next server start |
 | Worlds and channels (which worlds exist, their type, how many channels, open or closed) | the launcher's Game page, Worlds tab; kept in the `world_registry` table. `resources\world\*.properties` only seed the first start (see "The update to the world registry") | a launch, close or reopen and a new type or channel count at the next server start (the launcher can restart it); making, editing and deleting a world that isn't launched yet, at once |
+| World select order | each world's `world_list_position` (Place in the world list), on the launcher's Game page, World settings, Server group (see "World select order and closed worlds" below) | the next time a player opens world select |
 | Database connection | `database.properties` | next server start |
+
+#### World select order and closed worlds
+
+By default world select lists Heroic worlds first, then Interactive, then Seasonal, each in the official order. To
+change it, give worlds a number in **Place in the world list** (`world_list_position`):
+
+1. Open the launcher's Game page, World settings, and pick a world.
+2. Set **Place in the world list** to 1 for the world you want at the top, 2 for the next, and so on. 0 leaves a world
+   in its usual place.
+3. Save. The new order shows the next time a player opens world select, no restart needed.
+
+Worlds with a number come first in their group, lowest number first. A group's heading goes where its lowest number
+is, so a group always stays under one heading: Bera at 1 and Kronos at 2 lists the Interactive worlds first, with Bera
+on top. Worlds left on 0 come after the numbered ones of their group, and a group with no numbered world comes after
+the others, in the usual order.
+
+Without the launcher, the admin API takes the same setting: `PUT /api/admin/features?scope=world&worldId=1` with
+`{"expectedRevision": 3, "values": {"world_list_position": "1"}}`.
+
+To close a world, close it in the Worlds tab (or `POST /api/admin/settings/worlds/<id>/close`). After the next server
+start it's gone from world select and nobody can log in to it. Its characters stay in the database as they are, and a
+Quick Start or last played character there is skipped, so the client never gets sent into it. Open it again and
+restart to bring it back. Closing waits for a restart because the world's channels and the players in them keep
+running until then.
 
 A rate or shared setting with no row in its table uses its default. A world always has a row for each of its settings:
 a new world starts from the preset of its type (Interactive: GMS-like, Heroic: Heroic), and an existing server's worlds
@@ -243,6 +268,21 @@ To make another account an admin (for example your own player account):
 
 The same list sets the other account types (Player, Tester, Intern, GameMaster). Nobody can take admin away from the
 account they're logged in with, so there's always at least one admin.
+
+### Test characters for every class
+
+For testing classes, an admin login can get one character of every class, each at level 300 with every skill, the
+5th and 6th job, the V Matrix and HEXA at their top levels, Hyper Stats spent and endgame gear (a Genesis weapon,
+Eternal armor, the Pitched and Dawn Boss accessories, 22 stars and three Legendary lines, every Arcane and Sacred
+Symbol at its maximum). It only works on the logins you list, so a live server's accounts can't be filled by mistake:
+
+1. In `server.properties`, set `test.allClassesAccounts` to the login id(s), comma separated (People > Logins in the
+   launcher shows the id), and restart the server.
+2. In the game, on that login, type `!allclasses [world] [name prefix]`. It makes the classes the account doesn't
+   have yet on that world (default: the one you're on), named `<prefix><class>` (default prefix `Test`, e.g. `TestDK`;
+   a digit is added when a name is taken), and raises the login's character slots to fit them.
+3. Log in to each one: it becomes ready on its first login. `!testready [job id]` does the same for the character
+   you're on (a beginner needs the job id, e.g. `!testready 112`).
 
 ## 10. Players connecting
 

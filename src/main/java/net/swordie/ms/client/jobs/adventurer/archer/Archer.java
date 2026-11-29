@@ -44,6 +44,29 @@ public class Archer extends Beginner {
                 || skillId == HEXA_FURY_OF_THE_WILD_XBOW || skillId == HEXA_FURY_OF_THE_WILD_ANCIENT_BOW;
     }
 
+    /**
+     * The bird Fury of the Wild gives back when it ends, as GMS does: the HEXA one once learned (inferred, its Skill.wz
+     * entry needs the bird), 0 when the job has none.
+     */
+    public static int furyBirdOf(Char chr) {
+        int bird = 0;
+        int hexaBird = 0;
+        if (JobConstants.isBowMaster(chr.getJob())) {
+            bird = BowMaster.PHOENIX;
+            hexaBird = BowMaster.HEXA_PHOENIX;
+        } else if (JobConstants.isMarksman(chr.getJob())) {
+            bird = Marksman.FREEZER;
+            hexaBird = Marksman.HEXA_FREEZER;
+        } else if (JobConstants.isPathFinder(chr.getJob())) {
+            bird = Pathfinder.RAVEN;
+            hexaBird = Pathfinder.HEXA_RAVEN;
+        }
+        if (hexaBird != 0 && chr.hasSkill(hexaBird)) {
+            return hexaBird;
+        }
+        return bird != 0 && chr.hasSkill(bird) ? bird : 0;
+    }
+
     public static boolean isFuryBird(int skillId) {
         return skillId == BowMaster.PHOENIX || skillId == BowMaster.HEXA_PHOENIX
                 || skillId == Marksman.FREEZER || skillId == Marksman.HEXA_FREEZER
@@ -150,6 +173,7 @@ public class Archer extends Beginner {
                 if (oldSummon == null) {
                     return;
                 }
+                oldSummon.setReplaced(true);
                 chr.getField().removeLife(oldSummon.getObjectId(), true);
                 tsm.removeStatsBySkill(BowMaster.PHOENIX);
                 tsm.removeStatsBySkill(Marksman.FREEZER);

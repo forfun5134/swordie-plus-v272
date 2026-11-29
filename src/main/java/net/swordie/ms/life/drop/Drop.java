@@ -1,6 +1,7 @@
 package net.swordie.ms.life.drop;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.union.ChampionRaid;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.connection.packet.DropPool;
@@ -30,6 +31,7 @@ public class Drop extends Life {
     private DropType dropType;
     private int ownerID;
     private boolean explosiveDrop;
+    private boolean rewardEffect;
     private boolean canBePickedUpByPet;
     private FileTime expireTime;
     private long mobExp;
@@ -121,6 +123,15 @@ public class Drop extends Life {
         this.explosiveDrop = explosiveDrop;
     }
 
+    /** @return whether the drop lands with the client's reward light (RareDropEffect) */
+    public boolean hasRewardEffect() {
+        return rewardEffect;
+    }
+
+    public void setRewardEffect(boolean rewardEffect) {
+        this.rewardEffect = rewardEffect;
+    }
+
     public FileTime getExpireTime() {
         return expireTime;
     }
@@ -187,7 +198,7 @@ public class Drop extends Life {
         }
         return owner == chr.getId() ||
                 (chr.getParty() != null && chr.getParty().hasPartyMember(owner))
-                || owner == 0;
+                || owner == 0 || ChampionRaid.sameSquad(owner, chr);
     }
 
     // set while a pickup of this drop is being handled, so two pickups (e.g. auto-loot on a scheduler thread and a

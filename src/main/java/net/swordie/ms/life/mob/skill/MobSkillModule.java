@@ -789,14 +789,42 @@ public class MobSkillModule {
     }
 
     static void placeMultiScaleArea(Mob mob, short skill, short slv, MobSkillInfo msi, Field field, MultiScaleInstallArea data) {
+        placeMultiScaleArea(mob, skill, slv, msi, field, data, false);
+    }
+
+    /**
+     * Places one mist and lines up the next: as on GMS, the Mold casts again on its own once this mist has come and
+     * gone, and the controller isn't offered the skill meanwhile.
+     */
+    static AffectedArea placeMultiScaleArea(Mob mob, short skill, short slv, MobSkillInfo msi, Field field,
+                                            MultiScaleInstallArea data, boolean followUp) {
         List<AffectedArea> previous = field.getAffectedAreas().stream()
                 .filter(a -> a.isMobOwnedAA() && a.getMobOwnerOID() == mob.getObjectId() && a.getSkillID() == skill)
                 .toList();
         AffectedArea aa = multiScaleArea(mob, skill, slv, msi, data);
+        if (followUp) {
+            aa.setDelay(data.pickFollowUpDelay(aa.getMultiScale(), (int) TimeUnit.SECONDS.toMillis(msi.getSkillStatIntValue(MobSkillStat.interval))));
+        }
         field.spawnAffectedArea(aa, 0);
         for (AffectedArea old : previous) {
             field.removeLife(old.getObjectId(), false);
         }
+        long next = MultiScaleInstallArea.nextAreaIn(aa);
+        mob.putSkillCooldown(skill, slv, System.currentTimeMillis() + next + MultiScaleInstallArea.NEXT_AREA_TICK_MS);
+        EventManager.addEvent(() -> nextMultiScaleArea(mob, skill, slv, msi, field, data, aa), next);
+        return aa;
+    }
+
+    static void nextMultiScaleArea(Mob mob, short skill, short slv, MobSkillInfo msi, Field field,
+                                   MultiScaleInstallArea data, AffectedArea last) {
+        if (!field.getAffectedAreas().contains(last)) {
+            return;
+        }
+        if (field.getLifeByObjectID(mob.getObjectId()) != mob || mob.getHp() <= 0) {
+            field.removeLife(last.getObjectId(), false);
+            return;
+        }
+        placeMultiScaleArea(mob, skill, slv, msi, field, data, true);
     }
 
     static AffectedArea multiScaleArea(Mob mob, short skill, short slv, MobSkillInfo msi, MultiScaleInstallArea data) {

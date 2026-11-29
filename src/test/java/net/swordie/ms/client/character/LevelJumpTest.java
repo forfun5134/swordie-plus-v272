@@ -5,12 +5,15 @@ import net.swordie.ms.client.character.avatar.AvatarData;
 import net.swordie.ms.client.character.commands.AdminCommands;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.union.Union;
+import net.swordie.ms.client.jobs.Job;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.JobConstants.JobEnum;
 import net.swordie.ms.enums.Stat;
 import net.swordie.ms.enums.WorldId;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.mockutil.StandInDatabase;
+import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.world.World;
 import net.swordie.ms.world.WorldType;
 import net.swordie.ms.world.field.Field;
@@ -34,6 +37,12 @@ import static org.junit.Assert.assertTrue;
 public class LevelJumpTest {
     @Rule
     public StandInDatabase db = new StandInDatabase();
+
+    /** Resi_tutor10 / enter_993166000: a tutorial skip levels a new character to 10 (here mid-jump). */
+    private static final int TUTORIAL_SKIP_LEVELS = 9;
+    private static final int LEVEL_AT_THE_SKIP = 50;
+    /** Below 140, whose milestone completes a quest from the WZ data. */
+    private static final int JUMP_TARGET = 139;
 
     private final List<OutPacket> sent = new ArrayList<>();
     private final List<OutPacket> toSelf = new ArrayList<>();
@@ -145,5 +154,44 @@ public class LevelJumpTest {
         AdminCommands.Level.execute(chr, new String[]{"level", "31"});
         assertTrue(toSelf.isEmpty());
         assertEquals(1, toOthers.size());
+    }
+
+    @Test
+    public void aScriptsLevelUpDuringAJumpNeitherUndoesNorPassesIt() {
+        Char chr = hero(30);
+        ScriptManagerImpl script = new ScriptManagerImpl(chr);
+        boolean[] skipped = {false};
+        chr.setJobHandler(new Job(chr) {
+            @Override
+            public boolean isHandlerOfJob(short id) {
+                return true;
+            }
+
+            @Override
+            public void handleLevelUp() {
+                super.handleLevelUp();
+                if (chr.getLevel() == LEVEL_AT_THE_SKIP && !skipped[0]) {
+                    skipped[0] = true;
+                    script.addLevel(TUTORIAL_SKIP_LEVELS);
+                }
+            }
+        });
+        chr.jumpToLevel(JUMP_TARGET);
+        assertTrue(skipped[0]);
+        assertEquals(JUMP_TARGET, chr.getLevel());
+    }
+
+    @Test
+    public void aScriptsLevelsStopAtTheCap() {
+        Char chr = hero(LEVEL_AT_THE_SKIP);
+        chr.setJobHandler(new Job(chr) {
+            @Override
+            public boolean isHandlerOfJob(short id) {
+                return true;
+            }
+        });
+        chr.getAvatarData().getCharacterStat().setLevel(GameConstants.MAX_CHAR_LEVEL - 2);
+        new ScriptManagerImpl(chr).addLevel(TUTORIAL_SKIP_LEVELS);
+        assertEquals(GameConstants.MAX_CHAR_LEVEL, chr.getLevel());
     }
 }

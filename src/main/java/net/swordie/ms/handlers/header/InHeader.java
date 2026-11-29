@@ -877,6 +877,7 @@ public enum InHeader {
     USER_QUICK_SLOT_MODIFIED(1156), // v271 (v265 1129): same layout, 63 game-setting keys // T value: game settings (int type, byte count, int key/value pairs)
     USER_MEDAL_MODIFIED(1120), // v265 1099 // v265 RE (ref): toggle medal display on/off
     USER_TITLE_MODIFIED(1121), // v265 1100 // v265 RE (ref): toggle title display on/off
+    CASH_GACHAPON_SKIP_REQUEST(1123), // 272.3 0x14608e980: int box item id, byte Skip; sent when it differs from world-share 685 key skip/wonderBerrySkip (0x14608e930, key 0x1409b3fe0), takes the request lock
     USER_ITEM_EFFECT_SETTING_REQUEST(1124), // 272 0x145f5c1b0: Decoration Inventory Effect Settings, the 10 look effect flags (0x1407f2420), 1 each; holds the request lock until Out 1100
     USER_OUTFIT_PRESET_CHANGE_REQUEST(1138), // v271 by send-site alignment (high, same encode order), sender 0x1459abf90
     USER_OUTFIT_PRESET_TOGGLE_REQUEST(1139), // v265 1115 // client 0x1453a3bf0: byte (outfit window check box)

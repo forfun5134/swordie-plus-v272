@@ -13,6 +13,7 @@ import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.util.FileTime;
+import net.swordie.ms.world.events.SunnySunday;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.FieldCustom;
 import net.swordie.ms.world.shop.cashshop.CashShop;
@@ -168,7 +169,7 @@ public class Stage {
         outPacket.encodeString("");
         outPacket.encodeString("");
 
-        outPacket.encodeByte(false); // popup to open on login (Sunny Sunday in the reference tree)
+        SunnySunday.encodeWindow(outPacket, chr);
 
         outPacket.encodeInt(0); // nUiOnLogin?
         outPacket.encodeInt(0); // unknown, GMS sends 0

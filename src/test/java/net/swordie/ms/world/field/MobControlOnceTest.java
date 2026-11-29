@@ -120,4 +120,22 @@ public class MobControlOnceTest {
         field.spawnLife(mob, null);
         assertEquals(CHAR_ID, field.getLifeToControllers().get(mob).getId());
     }
+
+    @Test
+    public void aMonsterAlreadyInTheMapIsGrantedOnceAfterItEntersForAnArrivingPlayer() {
+        List<Integer> headers = new ArrayList<>();
+        Field field = field();
+        Mob mob = mob(0x0F4241);
+        field.spawnLife(mob, null);
+        Char chr = recording(headers);
+        field.addChar(chr);
+        headers.clear();
+        field.spawnLifesForChar(chr);
+        int enter = headers.indexOf((int) OutHeader.MOB_ENTER_FIELD.getValue());
+        int grant = headers.indexOf((int) OutHeader.MOB_CHANGE_CONTROLLER.getValue());
+        assertEquals(headers.toString(), 1, count(headers, OutHeader.MOB_CHANGE_CONTROLLER));
+        assertEquals(headers.toString(), 1, count(headers, OutHeader.MOB_NEXT_TARGET_FROM_SVR));
+        assertEquals(headers.toString(), true, enter >= 0 && grant > enter);
+        assertEquals(CHAR_ID, field.getLifeToControllers().get(mob).getId());
+    }
 }

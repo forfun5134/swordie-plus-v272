@@ -224,6 +224,14 @@ public class UserStatHandler {
                 || stat == Stat.mmp;
     }
 
+    /**
+     * Whether a job can put AP into the stat. The GMS v272 client takes no AP into Max MP for its no-MP jobs
+     * (Demon Slayer, Demon Avenger, Zero, see JobConstants.isNoMpJob).
+     */
+    public static boolean canTakeAbilityPoints(int job, Stat stat) {
+        return isAbilityStat(stat) && !(stat == Stat.mmp && JobConstants.isNoMpJob(job));
+    }
+
     /** Server-side Auto Assign: as a mass AP request, clamped at the stat limits. */
     public static boolean assignAbilityPoints(Char chr, Map<Stat, Integer> allocations) {
         return applyAbilityPoints(chr, allocations, true);
@@ -258,6 +266,11 @@ public class UserStatHandler {
             Stat stat = entry.getKey();
             int points = entry.getValue();
             if (!isAbilityStat(stat) || points < 0) {
+                chr.dispose();
+                return false;
+            }
+            if (points > 0 && !canTakeAbilityPoints(chr.getJob(), stat)) {
+                chr.chatMessage("Your job's Max MP can't be raised with AP.");
                 chr.dispose();
                 return false;
             }
@@ -419,7 +432,7 @@ public class UserStatHandler {
         }
         Effect effect;
         if (skillId == Job.INVINCIBLE_BELIEF) {
-            int slv = SkillConstants.getOriginAndLinkByStackingLink(skillId).stream().mapToInt(chr::getSkillLevel).sum();
+            int slv = Job.stackingLinkLevel(chr, skillId);
             effect = Effect.skillUse(skillId, chr.getLevel(), slv, 0);
         } else if (Lynn.isFocusHealSkill(skillId)) {
             effect = Effect.skillSpecialAffected(skillId, chr.getSkillLevel(skillId), chr.getLevel());

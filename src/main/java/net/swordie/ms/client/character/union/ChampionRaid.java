@@ -12,6 +12,7 @@ import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.jobs.JobManager;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.db.DatabaseManager;
+import net.swordie.ms.connection.db.SaveRetry;
 import net.swordie.ms.connection.packet.ContentPacket;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.field.FieldPacket;
@@ -32,6 +33,9 @@ import net.swordie.ms.world.field.fieldeffect.FieldEffect;
 import net.swordie.ms.world.field.instance.Instance;
 import net.swordie.ms.world.field.instance.instancehelper.InstanceHelper;
 import net.swordie.ms.world.field.Portal;
+import net.swordie.ms.world.World;
+import net.swordie.orm.dao.CharDao;
+import net.swordie.orm.dao.SworDaoFactory;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -45,6 +49,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
@@ -123,11 +128,13 @@ public class ChampionRaid {
     /** FIGHT: a stage is on (missions, or between them); CLEARED: its last mission is done; FINISHED: time is up. */
     private enum State {SETUP, FIGHT, CLEARED, FINISHED, ENDED}
 
-    private static final class Member {
+    static final class Member {
         final int slot;
         final Char chr;
         final long posMap;
         int remainingMs = PLAY_MS;
+        /** Was tagged in at least once: its character played on the owner's session and has to be saved. */
+        boolean played;
 
         Member(int slot, Char chr) {
             this.slot = slot;
@@ -136,7 +143,7 @@ public class ChampionRaid {
         }
     }
 
-    private static final class Run {
+    static final class Run {
         final Char owner;
         final Client client;
         final Instance instance;
@@ -194,7 +201,10 @@ public class ChampionRaid {
 
     private static final Map<Integer, Run> runsByOwner = new ConcurrentHashMap<>();
     private static final Map<Client, Run> runsByClient = new ConcurrentHashMap<>();
+    /** The owner and every squad member by character id, while their run is on. */
+    private static final Map<Integer, Run> runsByMember = new ConcurrentHashMap<>();
     private static final Object COIN_LOCK = new Object();
+    static Consumer<Char> championSave = ChampionRaid::saveNow;
 
     // ------------------------------------------------------------------------------------------------ entry
 
@@ -288,7 +298,8 @@ public class ChampionRaid {
         run.members.addAll(squad(chr));
         runsByOwner.put(chr.getId(), run);
         runsByClient.put(run.client, run);
-        new Helper(run).setup(inst);
+        register(run);
+        attachHelper(run);
         run.setup = EventManager.addEvent(() -> start(run), SETUP_SECONDS * 1000L);
         chr.write(FieldPacket.clock(net.swordie.ms.world.field.ClockPacket.secondsClock(SETUP_SECONDS)));
         notice(chr, String.format("Your squad: %d Champions, %d s each. Talk to Sir Hamselot when you're ready; the "
@@ -406,6 +417,63 @@ public class ChampionRaid {
     private static Char current(Run run) {
         Member a = run.active;
         return a == null ? run.owner : a.chr;
+    }
+
+    /** The run's instance events (monster deaths and damage, a champion's death) go to the raid. */
+    static void attachHelper(Run run) {
+        Helper helper = new Helper(run);
+        run.instance.setInstanceHelper(helper);
+        helper.setup(run.instance);
+    }
+
+    static void register(Run run) {
+        runsByMember.put(run.owner.getId(), run);
+        for (Member m : run.members) {
+            runsByMember.put(m.chr.getId(), run);
+        }
+    }
+
+    static void unregister(Run run) {
+        runsByMember.values().removeIf(r -> r == run);
+    }
+
+    private static Run squadRun(Char chr) {
+        Run run = chr == null ? null : runsByMember.get(chr.getId());
+        if (run == null || run.state == State.ENDED) {
+            return null;
+        }
+        if (chr == run.owner) {
+            return run;
+        }
+        for (Member m : run.members) {
+            if (m.chr == chr) {
+                return run;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The character the client plays while a raid is on: the squad is one player, so what any squad member does or
+     * gets (damage, kills, loot) is the champion's on screen, as GMS v272 keeps one character for the whole raid.
+     * Anyone else is themselves.
+     */
+    public static Char onScreen(Char chr) {
+        Run run = squadRun(chr);
+        return run == null ? chr : current(run);
+    }
+
+    /** Whether the character with this id is in chr's running raid squad (the squad's drops are any member's). */
+    public static boolean sameSquad(int charId, Char chr) {
+        Run run = squadRun(chr);
+        return run != null && runsByMember.get(charId) == run;
+    }
+
+    /** The damage the champion tagged away did to the stage's mobs is the one tagged in's (so are its kills). */
+    static void handOverDamage(Field field, Char from, Char next) {
+        for (Mob mob : field.getMobs()) {
+            mob.handOverDamage(from, next);
+        }
     }
 
     private static Field field(Run run) {
@@ -771,6 +839,9 @@ public class ChampionRaid {
             from.chr.write(ContentPacket.championRaidResult(ChampionRaidResult.timeOver(from.slot)));
         }
         swapTo(run, to);
+        if (from != null && from.remainingMs <= 0) {
+            saveChampion(run, from);
+        }
         Char c = to.chr;
         c.write(ContentPacket.championRaidResult(ChampionRaidResult.swap(to.slot, ++run.swaps)));
         c.write(ContentPacket.championRaidResult(ChampionRaidResult.swapDone()));
@@ -783,7 +854,7 @@ public class ChampionRaid {
     }
 
     /** Moves the session from the active character to another squad member (no packets about the swap itself). */
-    private static void swapTo(Run run, Member to) {
+    static void swapTo(Run run, Member to) {
         Char from = current(run);
         Char next = to.chr;
         if (from == next) {
@@ -802,6 +873,7 @@ public class ChampionRaid {
         }
 
         takeOver(next, run.client, run.owner.getUser(), run.owner.getAccount());
+        next.continueSessionOf(from);
         User user = next.getUser();
         Account acc = next.getAccount();
         if (field != null) {
@@ -816,6 +888,7 @@ public class ChampionRaid {
                     field.putLifeController(e.getKey(), next);
                 }
             }
+            handOverDamage(field, from, next);
         }
         run.instance.getChars().remove(from);
         if (!run.instance.getChars().contains(next)) {
@@ -825,6 +898,7 @@ public class ChampionRaid {
         if (from != run.owner) {
             from.setInstance(null);
         }
+        to.played = true;
         run.client.setChr(next);
         if (user != null) {
             user.setCurrentChr(next);
@@ -840,12 +914,19 @@ public class ChampionRaid {
      * now on, or its first attack or skill is refused as an offline character's and the player is sent to the title.
      */
     static void takeOver(Char next, Client client, User user, Account acc) {
+        boolean wasOnline = next.isOnline();
         next.setClient(client);
         next.setUser(user);
         next.setAccount(acc);
         next.setOnlineSilently(true);
         if (next.getJobHandler() == null) {
             next.setJobHandler(JobManager.getJobById(next.getJob(), next));
+        }
+        if (!wasOnline) {
+            // what the login works out before SET_FIELD: its gear's star force and its passives' stats (buff and
+            // summon time, MP cost, drop rate...) count from the tag on
+            next.initEquips();
+            next.initBaseStats();
         }
     }
 
@@ -866,6 +947,7 @@ public class ChampionRaid {
         }
         runsByOwner.remove(run.owner.getId());
         runsByClient.remove(run.client);
+        unregister(run);
         Char owner = run.owner;
         try {
             Char cur = current(run);
@@ -888,6 +970,9 @@ public class ChampionRaid {
                         m.chr.getJobHandler().stopTimers();
                     }
                 }
+            }
+            for (Member m : run.members) {
+                saveChampion(run, m);
             }
         } catch (Exception e) {
             log.error("Champion Raid end failed for " + owner.getName(), e);
@@ -1087,6 +1172,36 @@ public class ChampionRaid {
         }
         sendCoins(chr, after);
         return true;
+    }
+
+    /**
+     * Saves a champion other than the owner that played on the owner's session (its loot, EXP and the rest, as a
+     * logout saves), unless another copy of that character is logged in, whose progress the save would overwrite.
+     */
+    static void saveChampion(Run run, Member m) {
+        if (m == null || !m.played || m.chr == run.owner) {
+            return;
+        }
+        World world = run.client == null ? null : run.client.getWorld();
+        Char online = world == null ? null : world.getCharByID(m.chr.getId());
+        if (online != null && online != m.chr) {
+            log.warn("Champion Raid of {}: champion {} is logged in elsewhere, the raid's copy is not saved",
+                    run.owner.getId(), m.chr.getId());
+            return;
+        }
+        try {
+            championSave.accept(m.chr);
+        } catch (RuntimeException e) {
+            log.error("Champion Raid of " + run.owner.getId() + ": saving champion " + m.chr.getId() + " failed", e);
+        }
+    }
+
+    private static void saveNow(Char chr) {
+        CharDao dao = (CharDao) SworDaoFactory.getByClass(Char.class);
+        if (SaveRetry.run("Champion Raid", chr.getName() + " (" + chr.getId() + ")",
+                () -> dao.saveOrUpdate(chr.getAccount(), chr))) {
+            log.info("Champion Raid: champion {} ({}) saved", chr.getName(), chr.getId());
+        }
     }
 
     private static void notice(Char chr, String msg) {

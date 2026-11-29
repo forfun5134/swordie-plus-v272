@@ -82,6 +82,8 @@ import net.swordie.ms.client.character.hexa.HexaStat;
 import net.swordie.ms.client.character.skills.vmatrix.MatrixSlot;
 import net.swordie.ms.client.character.skills.vmatrix.SpecialNode;
 import net.swordie.ms.client.character.skills.vmatrix.V271Matrix;
+import net.swordie.ms.client.character.union.ChampionRaid;
+import net.swordie.ms.client.character.union.ChampionTrials;
 import net.swordie.ms.client.character.union.Union;
 import net.swordie.ms.client.character.union.UnionStatResult;
 import net.swordie.ms.client.character.union.UnionArtifactModule;
@@ -101,6 +103,7 @@ import net.swordie.ms.client.jobs.Job;
 import net.swordie.ms.client.jobs.common.LinkSkillHandler;
 import net.swordie.ms.client.jobs.common.HexaSkillHandler;
 import net.swordie.ms.client.jobs.JobManager;
+import net.swordie.ms.client.jobs.Zero;
 import net.swordie.ms.client.jobs.adventurer.magician.Bishop;
 import net.swordie.ms.client.jobs.legend.Evan;
 import net.swordie.ms.client.jobs.legend.Luminous;
@@ -161,6 +164,7 @@ import net.swordie.ms.world.auction.AuctionItemSearchCriteria;
 import net.swordie.ms.world.field.ClockPacket;
 import net.swordie.ms.world.field.modules.RuneStoneFieldModule;
 import net.swordie.ms.world.field.modules.SpineEffectFieldModule;
+import net.swordie.ms.world.events.SunnySunday;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.VanishPetFields;
 import net.swordie.ms.world.field.FieldInstanceType;
@@ -215,6 +219,7 @@ public class Char {
     private static final Logger log = LogManager.getLogger();
     /** the move action's lowest bit: set when the character faces left */
     private static final int FACING_LEFT_BIT = 1;
+    private static final int CD_BYPASS_STACK_FILL_MS = 500;
     /** A shop's buy-back tab keeps the last 10 sales; the next sale drops the oldest. */
     public static final int BUY_BACK_MAX = 10;
 
@@ -389,6 +394,7 @@ public class Char {
     private transient net.swordie.ms.client.character.items.VioletCubeChoice violetCubeChoice;
     private transient net.swordie.ms.client.character.items.UnicubeRoll unicubeRoll;
     private boolean skillCDBypass = false;
+    private transient long cdBypassStackFillAt;
     // TODO Move this to CharacterStat?
     private Map<BaseStat, Long> baseStats = new HashMap<>();
     private Map<BaseStat, List<Integer>> nonAddBaseStats = new HashMap<>();
@@ -396,6 +402,7 @@ public class Char {
     private TownPortal townPortal;
     private boolean battleRecordOn;
     private long nextRandomPortalTime;
+    private int lastMapId;
     private Map<Integer, Integer> currentDirectionNode = new HashMap<>();
     private boolean tutor = false;
     private int transferField = 0;
@@ -679,11 +686,18 @@ public class Char {
     }
 
     public void addItemToInventory(InvType type, Item item, boolean hasCorrectBagIndex, boolean noAnswer) {
+        if (!addItemIfRoom(type, item, hasCorrectBagIndex, noAnswer)) {
+            throw new IllegalStateException("Cannot add item to a full inventory.");
+        }
+    }
+
+    /** addItemToInventory that leaves everything as it was and returns false when the item has no room. */
+    private boolean addItemIfRoom(InvType type, Item item, boolean hasCorrectBagIndex, boolean noAnswer) {
         boolean mutationLocked = CharacterMutation.lockMutable(this);
         try {
 
             if (item == null) {
-                return;
+                return true;
             }
             // charm EXP and symbol merging below follow the world's settings, read before the item goes in
             FeatureValues settings = ServerFeatures.forCharacter(this);
@@ -695,17 +709,19 @@ public class Char {
             if (!hasCorrectBagIndex && ItemConstants.isFamiliar(item.getItemId()) && getFamiliarCodexManager() != null
                     && getFamiliarCodexManager().registerCard(item.getItemId(), Math.max(1, item.getQuantity()))) {
                 chatMessage(ChatType.SystemNotice, "The familiar card was added to your Familiar Codex.");
-                return;
+                return true;
             }
             var qm = getQuestManager();
             var questsWaitingForItem = qm == null ? null : qm.getQuestsNotReadyNeedingItem(item.getItemId());
-            addItemToInventoryInternal(type, item, hasCorrectBagIndex, noAnswer);
-            // only once the item is really in the inventory (a full inventory throws above)
+            if (!placeItem(type, item, hasCorrectBagIndex, noAnswer)) {
+                return false;
+            }
             giveItemCharmExp(item, settings);
             SymbolAutoMergeModule.onObtained(this, item, settings); // a symbol merges into the same equipped one
             if (questsWaitingForItem != null && !questsWaitingForItem.isEmpty()) {
                 qm.notifyQuestsReady(questsWaitingForItem);
             }
+            return true;
 
         } finally { CharacterMutation.unlock(mutationLocked); }
     }
@@ -724,18 +740,38 @@ public class Char {
     }
 
     private void addItemToInventoryInternal(InvType type, Item item, boolean hasCorrectBagIndex, boolean noAnswer) {
+        if (!placeItem(type, item, hasCorrectBagIndex, noAnswer)) {
+            throw new IllegalStateException("Cannot add item to a full inventory.");
+        }
+    }
+
+    /**
+     * Puts the item in its tab (or an opened bag) when it has room, else changes nothing and returns false. The room
+     * check and the add hold the tab's lock: kills on other threads (burn ticks) auto-loot into the same tab.
+     */
+    private boolean placeItem(InvType type, Item item, boolean hasCorrectBagIndex, boolean noAnswer) {
         if (item == null) {
-            return;
+            return true;
         }
         Inventory inventory = getInventoryByType(type);
+        if (inventory == null) {
+            return false;
+        }
+        synchronized (inventory) {
+            return placeItemLocked(inventory, type, item, hasCorrectBagIndex, noAnswer);
+        }
+    }
+
+    private boolean placeItemLocked(Inventory inventory, InvType type, Item item, boolean hasCorrectBagIndex,
+                                    boolean noAnswer) {
         ItemInfo ii = ItemData.getItemInfoByID(item.getItemId());
         // a new herb, ore, boss loot, ... goes into an opened bag of its kind with room, even when the tab is full
         Item bag = hasCorrectBagIndex || ii == null || item.getQuantity() > ii.getSlotMax() ? null
                 : BagItemModule.bagFor(this, type, item.getItemId());
         // only room is checked here: the one-of-a-kind rule is for getting items (canHold), and an item given back
         // or moved (a cancelled trade, a reclaimed auction item, NX equips moved at login) must never be lost
-        if (inventory == null || (bag == null && !hasSpaceFor(item))) {
-            throw new IllegalStateException("Cannot add item to a full inventory.");
+        if (bag == null && !hasSpaceFor(item)) {
+            return false;
         }
         int quantity = item.getQuantity();
         Item existingItem = inventory.getStackFor(item.getItemId(), item.getDateExpire());
@@ -788,6 +824,7 @@ public class Char {
             }
         }
         setBulletIDForAttack(calculateBulletIDForAttack());
+        return true;
     }
 
     public void addItemToInventory(Item item) {
@@ -1755,7 +1792,8 @@ public class Char {
         if (SkillConstants.isGuildContentSkill(skill.getSkillId())
                 && !HeroicGuildRules.allows(HeroicRules.type(this),
                 skill.getSkillId(),skill.getCurrentLevel())) return;
-        if (isPassiveOfOtherClass(skill.getSkillId()) || skill.getSkillId() == inactiveBlessingSkillId) {
+        if (isPassiveOfOtherClass(skill.getSkillId()) || skill.getSkillId() == inactiveBlessingSkillId
+                || isPassiveOfOtherZeroForm(skill.getSkillId())) {
             return;
         }
         addToBaseStatCache(skill.getSkillId(), cacheLevel(skill, true));
@@ -1896,8 +1934,14 @@ public class Char {
         stats.forEach(this::addBaseStat);
     }
 
+    /** Zero's Alpha-only and Beta-only passives count only in their own form (Zero.isPassiveOfOtherForm). */
+    private boolean isPassiveOfOtherZeroForm(int skillId) {
+        return JobConstants.isZero(getJob()) && Zero.isPassiveOfOtherForm(skillId, isZeroBeta());
+    }
+
     public void removeFromBaseStatCache(Skill skill) {
-        if (isPassiveOfOtherClass(skill.getSkillId()) || skill.getSkillId() == inactiveBlessingSkillId) {
+        if (isPassiveOfOtherClass(skill.getSkillId()) || skill.getSkillId() == inactiveBlessingSkillId
+                || isPassiveOfOtherZeroForm(skill.getSkillId())) {
             return; // was never added
         }
         if (skill.getSkillId() == HeroicPassives.LEVEL_SCALED && levelScaledPassiveLevel == 0) {
@@ -2484,6 +2528,11 @@ public class Char {
         }
     }
 
+    /** Held until the next SET_FIELD: what a character is told before it is in a field (on the login screen). */
+    public void chatMessageAtNextField(ChatType type, String text) {
+        pendingFieldChatMessages.add(new FieldChatMessage(type, text));
+    }
+
     /**
      * Sends a formatted message to this Char with a given {@link ChatType colour}.
      *
@@ -2595,6 +2644,9 @@ public class Char {
         int bodyPart = ItemConstants.getBodyPartFromItem(itemId, getAvatarData().getAvatarLook().getGender());
         Item oldEquip = equipInv.getItemBySlot(bodyPart);
         if (oldEquip != null) {
+            if (oldEquip.getItemId() == itemId) {
+                return;
+            }
             newEquip.setOptions(new ArrayList<>(((Equip) oldEquip).getOptions()));
             consumeItemFull(oldEquip);
         }
@@ -3144,6 +3196,9 @@ public class Char {
         if (toField == null) {
             return;
         }
+        if (currentField != null) {
+            lastMapId = LastMap.after(lastMapId, currentField.getId(), currentField.isChannelField(), toField.getId());
+        }
         if (currentField != null && getScriptManager() != null) {
             getScriptManager().endSceneOnFieldLeave(currentField.getId());
         }
@@ -3232,17 +3287,14 @@ public class Char {
 
         Events.onWarp(this, currentField, getField());
         net.swordie.ms.client.character.achievement.MapleAchievements.onFieldEnter(this, getField().getId());
-        net.swordie.ms.client.character.union.ChampionTrials.onFieldEnter(this, getField());
+        ChampionTrials.onFieldEnter(this, getField());
 
         if (bossInstance != null && getInstance() != bossInstance && resetCooldownsAfterBoss) {
             resetAllSkillCoolTimes();
         }
         if (FieldConstants.isBossWaitingRoom(toField.getInfo()) && !sameFieldReload) {
             resetSkillCoolTimesOnWaitingRoomEntry();
-            SixthJobSkills.onWaitingRoomEntry(this);
-            if (getJobHandler() != null) {
-                getJobHandler().fillStacksOnWaitingRoomEntry();
-            }
+            fillStackSkills();
         }
         GenesisWeaponSkills.sync(this);
         AstraInfusion.sync(this);
@@ -3485,7 +3537,8 @@ public class Char {
         ItemBurningPlus.sync(this); // 102992 start=0 lets 1798 open
         NewPlayerModule.onLogin(this); // rested EXP
         ProgressionLog.onLogin(this);
-        net.swordie.ms.client.jobs.Zero.onLogin(this); // both forms' max HP for the level
+        Zero.onLogin(this); // both forms' max HP for the level, AP put into Max MP comes back
+        TestCharacterKit.onLogin(this); // a character !allclasses made
 
         initBlacklist();
     }
@@ -4069,7 +4122,8 @@ public class Char {
         int honor = 0;
         levelUpStats = stats;
         try {
-            for (; level < end; level++) {
+            // the live level, not a count: a map script can level the character at the same time (a tutorial skip)
+            for (int steps = 0; getLevel() < end && steps < GameConstants.MAX_CHAR_LEVEL; steps++) {
                 addStat(Stat.level, 1);
                 readyLevelUpShockwave();
                 getOrCreateJobHandler().handleLevelUp();
@@ -4078,6 +4132,7 @@ public class Char {
         } finally {
             levelUpStats = null;
         }
+        level = getLevel();
         stats.put(Stat.level, getStat(Stat.level));
         getAvatarData().getCharacterStat().setExp(0L);
         stats.put(Stat.exp, 0L);
@@ -4356,9 +4411,15 @@ public class Char {
         return DamageSkinSaveData.DEFAULT_SKIN;
     }
 
-    /** The unit damage skin applied from the damage skin window, or null. */
+    /**
+     * The skin in the separate slot (an MVP skin), or null. A Consume skin item an older build put there is ignored:
+     * the client never puts those in that slot and won't store a skin while the slot is in use.
+     */
     public DamageSkinSaveData getUnitDamageSkin() {
         int itemId = getAvatarData().getCharacterStat().getUnitDamageSkinItem();
+        if (!DamageSkinConstants.isSeparateSlotSkinItem(itemId)) {
+            return null;
+        }
         int skinId = unitDamageSkinIdOf(itemId);
         return skinId < 0 ? null : new DamageSkinSaveData(skinId, itemId, false, StringData.getItemStringById(itemId));
     }
@@ -4373,6 +4434,11 @@ public class Char {
         CharacterStat cs = getAvatarData().getCharacterStat();
         cs.setUnitDamageSkinItem(itemId);
         cs.setUnitDamageSkinTime(appliedAt);
+    }
+
+    /** Takes the unit skin off: it shows ahead of the regular skin, so a regular skin put on must clear it. */
+    public void clearUnitDamageSkin() {
+        setUnitDamageSkin(0, null);
     }
 
     public void setPremiumDamageSkin(DamageSkinSaveData premiumDamageSkin) {
@@ -4423,7 +4489,18 @@ public class Char {
         if (!(JobConstants.isZero(getJob())) || getZeroInfo() == null) {
             return;
         }
+        List<Skill> formPassives = getSkills().stream()
+                .filter(s -> Zero.isFormPassive(s.getSkillId())
+                        && SkillConstants.isPassiveSkill_NoPsdSkillsCheck(s.getSkillId())) // as initBaseStats
+                .toList();
+        formPassives.forEach(this::removeFromBaseStatCache); // the form leaving: its own passives stop counting
         Map<Stat, Object> updatedStats = flipZeroForm();
+        formPassives.forEach(this::addToBaseStatCache); // and the form coming in: its own start
+        // a form's HP never shows above its own max (Alpha has Reinforce Body's Max HP, Beta doesn't)
+        if (getHP() > getMaxHP()) {
+            setStat(Stat.hp, getMaxHP());
+            updatedStats.put(Stat.hp, getHP());
+        }
         if (leftFormTimeForce >= 0 && leftFormTimeForce <= getZeroInfo().getSubMMP()) {
             getZeroInfo().setSubMP(leftFormTimeForce);
         }
@@ -4565,7 +4642,7 @@ public class Char {
             MapleAchievements.onComboOrb(this, itemID);
             long expGain = (long) (drop.getMobExp()
                     * GameConstants.getExpOrbExpModifierById(itemID, getCurrentLevelExpRate())
-                    * (getTotalStat(BaseStat.comboKillOrbExpR) / 100D)
+                    * (SunnySunday.comboOrbExpRate(settings, getTotalStat(BaseStat.comboKillOrbExpR)) / 100D)
             );
 
             write(UserPacket.effect(Effect.fieldItemConsumed((int) (expGain > Integer.MAX_VALUE ? Integer.MAX_VALUE : expGain))));
@@ -4634,7 +4711,7 @@ public class Char {
             }
             Events.onItemLooted(this, item, item.getQuantity());
             return true;
-        } else if (canHold(item)) {
+        } else {
             if (item instanceof Equip) {
                 Equip equip = (Equip) item;
                 if (equip.hasAttribute(EquipAttribute.UntradableAfterTransaction)) {
@@ -4649,7 +4726,10 @@ public class Char {
                 item.setQuantity(itemInfo.getSlotMax());
             }
             var itemQuantity = item.getQuantity();
-            addItemToInventory(item.getInvType(), item, false, byPet);
+            if (!addItemIfRoom(item.getInvType(), item, false, byPet)) {
+                // another kill's auto-loot on another thread took the room since canHold: the drop stays
+                return refusePickupNoSpace();
+            }
             if (SymbolAutoMergeModule.isGone(this, item)) {
                 // merged into the equipped symbol, or turned to dust (its own message)
                 Events.onItemLooted(this, item, itemQuantity);
@@ -4674,10 +4754,12 @@ public class Char {
             Events.onItemLooted(this, item, itemQuantity);
 
             return true;
-        } else {
-            write(WvsContext.message(MessagePacket.dropPickupMessage(0, 0, DropPickupMessageType.Fail_NoSpace, (short) 0, (short) 0)));
-            return false;
         }
+    }
+
+    private boolean refusePickupNoSpace() {
+        write(WvsContext.message(MessagePacket.dropPickupMessage(0, 0, DropPickupMessageType.Fail_NoSpace, (short) 0, (short) 0)));
+        return false;
     }
 
     private final AtomicInteger statChangePoint = new AtomicInteger();
@@ -4866,6 +4948,10 @@ public class Char {
      * @return The max mp of this Char
      */
     public int getMaxMP() {
+        if (JobConstants.isZero(getJob())) {
+            // the GMS v272 client counts only Zero's base Max MP (no gear, no trait): 100 in GMS
+            return Math.min(GameConstants.MAX_HP_MP, getStat(Stat.mmp));
+        }
         return Math.min(GameConstants.MAX_HP_MP, getTotalStat(BaseStat.mmp) + GameConstants.getTraitHPMP(GameConstants.getTraitLevel(getStat(Stat.senseEXP))));
     }
 
@@ -5917,6 +6003,13 @@ public class Char {
 
     private transient BossUiEntry.Pending bossUiPending;
 
+    private final transient ChampionTrials.Session championTrialSession = new ChampionTrials.Session();
+
+    /** The Legion Champion Trial's Champion Mode state of this session. */
+    public ChampionTrials.Session getChampionTrialSession() {
+        return championTrialSession;
+    }
+
     public BossUiEntry.Pending getBossUiPending() {
         return bossUiPending;
     }
@@ -6363,16 +6456,43 @@ public class Char {
         if (savedDamageSkins == null) {
             savedDamageSkins = new HashSet<>(dssdDao.byChar(this));
             if (savedDamageSkins.stream().noneMatch(d -> d.getDamageSkinID() == 0)) {
-                savedDamageSkins.add(new DamageSkinSaveData(0, ItemConstants.BASIC_DAMAGE_SKIN, false, "The default damage skin."));
+                savedDamageSkins.add(new DamageSkinSaveData(0, ItemConstants.BASIC_DAMAGE_SKIN, false,
+                        DamageSkinSaveData.DEFAULT_DESCRIPTION));
             }
         }
         return savedDamageSkins;
     }
 
     public void saveDamageSkin(DamageSkinSaveData dssd) {
+        if (dssd.getDamageSkinID() == 0) {
+            if (getStoredDamageSkinBySkinID(0) != null) {
+                return; // one Basic in storage, whichever of its items gave it
+            }
+            // the Basic skin: the hidden copy becomes the stored one, so the collection keeps a single Basic
+            DamageSkinSaveData hidden = getSavedDamageSkins().stream().filter(DamageSkinSaveData::isHiddenDefault)
+                    .findAny().orElse(null);
+            if (hidden != null) {
+                hidden.setItemID(dssd.getItemID());
+                hidden.setDescription(dssd.getDescription());
+                hidden.setDateExpire(dssd.getDateExpire());
+                return;
+            }
+        }
         if (getSavedDamageSkinByItemID(dssd.getItemID()) == null) {
             getSavedDamageSkins().add(dssd);
         }
+    }
+
+    /** A skin of this id the player stored (shown in storage); the hidden Basic skin doesn't count. */
+    public DamageSkinSaveData getStoredDamageSkinBySkinID(int skinID) {
+        return getSavedDamageSkins().stream().filter(d -> d.getDamageSkinID() == skinID && !d.isHiddenDefault())
+                .findAny().orElse(null);
+    }
+
+    /** A stored skin from this item (shown in storage); the hidden Basic skin doesn't count. */
+    public DamageSkinSaveData getStoredDamageSkinByItemID(int itemID) {
+        return getSavedDamageSkins().stream().filter(d -> d.getItemID() == itemID && !d.isHiddenDefault())
+                .findAny().orElse(null);
     }
 
     public void removeSavedDamageSkin(DamageSkinSaveData dssd) {
@@ -6620,6 +6740,17 @@ public class Char {
 
     public DamageCalc getDamageCalc() {
         return damageCalc;
+    }
+
+    /**
+     * This character takes the session over from another without a SET_FIELD (a Champion Raid tag): the client keeps
+     * its per-session state, so this character's damage random numbers and field keys go on from from's.
+     */
+    public void continueSessionOf(Char from) {
+        if (from.getDamageCalc() != null) {
+            setDamageCalc(from.getDamageCalc().forChar(this));
+        }
+        fieldKey = from.fieldKey;
     }
 
     /**
@@ -7785,6 +7916,32 @@ public class Char {
         this.skillCDBypass = skillCDBypass;
     }
 
+    /** Every skill that stores uses gets them all back, as entering a boss waiting room gives: Ascent uses and job stacks. */
+    public void fillStackSkills() {
+        SixthJobSkills.onWaitingRoomEntry(this);
+        if (getJobHandler() != null) {
+            getJobHandler().fillStacksOnWaitingRoomEntry();
+        }
+    }
+
+    /** With the cooldown bypass on, a cast's spent stacks come straight back (at most every CD_BYPASS_STACK_FILL_MS). */
+    public void keepStacksFullOnCdBypass(int skillId) {
+        if (!hasSkillCDBypass()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - cdBypassStackFillAt < CD_BYPASS_STACK_FILL_MS) {
+            return;
+        }
+        cdBypassStackFillAt = now;
+        if (SixthJobSkills.hasRunUses(skillId)) {
+            SixthJobSkills.onWaitingRoomEntry(this);
+        }
+        if (getJobHandler() != null) {
+            getJobHandler().fillStacksOnWaitingRoomEntry();
+        }
+    }
+
 
     public Set<StolenSkill> getStolenSkills() {
         if (stolenSkills == null) {
@@ -8227,6 +8384,11 @@ public class Char {
 
     public int getPreviousFieldID() {
         return previousFieldID == 0 || previousFieldID == GameConstants.NO_MAP_ID ? FieldConstants.HENESYS_FIELD_ID : previousFieldID;
+    }
+
+    /** The last channel map left this login, for !back; 0 for none. */
+    public int getLastMapId() {
+        return lastMapId;
     }
 
     public void setPreviousFieldID(int previousFieldID) {
@@ -10423,7 +10585,7 @@ public class Char {
     }
 
     public void vacItems() {
-        if (!hasPetVac() || getMiniRoom() != null
+        if (ChampionRaid.onScreen(this) != this || !hasPetVac() || getMiniRoom() != null
                 || !ServerFeatures.forCharacter(this).on(ServerFeatures.Feature.ITEM_VAC)) {
             return;
         }
@@ -10907,16 +11069,53 @@ public class Char {
         write(WvsContext.clientStateCheck());
     }
 
+    /**
+     * A damage skin item the client sends as USER_DAMAGE_SKIN_ITEM_REPLACE_REQUEST (no script: "(Unit)", "(Symbol)"
+     * and plain ones): its skin replaces the regular one and the item is used up. It is not stored: the player stores
+     * it with the window's Save button. A "(30 Days)" item's skin runs out that long after now; the item's own expiry
+     * is not carried over.
+     *
+     * @return null when applied, else why not (nothing is used up then)
+     */
+    public DamageSkinType applyDamageSkinItem(int itemID) {
+        DamageSkinSaveData skin = DamageSkinSaveData.usedFromItem(itemID, ResetClock.millis());
+        if (skin == null || skin.getDamageSkinID() < 0 || DamageSkinConstants.isSeparateSlotSkinItem(itemID)) {
+            return DamageSkinType.Res_Fail_Unknown;
+        }
+        if (!hasItem(itemID)) {
+            return DamageSkinType.Res_Fail_ServerValueBlock;
+        }
+        consumeItem(itemID, 1);
+        setDamageSkin(skin);
+        clearUnitDamageSkin();
+        QuestManager qm = getQuestManager();
+        Quest q = qm.getQuestById(QuestConstants.DAMAGE_SKIN);
+        if (q == null) {
+            q = QuestData.createQuestFromId(QuestConstants.DAMAGE_SKIN);
+            qm.addQuest(q);
+        }
+        q.setQrValue(String.valueOf(skin.getDamageSkinID()));
+        UserLocal.sendDamageSkinResult(this, DamageSkinType.Req_Active, DamageSkinType.Res_Success);
+        if (getField() != null) {
+            getField().broadcastPacket(UserPacket.setDamageSkin(this));
+        } else {
+            write(UserPacket.setDamageSkin(this));
+        }
+        write(WvsContext.message(MessagePacket.questRecordMessage(q)));
+        return null;
+    }
+
     public boolean addDamageSkin(int itemID) {
         Account acc = getAccount();
         DamageSkinType error = null;
         DamageSkinSaveData skin = DamageSkinSaveData.usedFromItem(itemID, ResetClock.millis());
-        boolean basic = skin != null && skin.getDamageSkinID() == 0;
+        // the Basic skin item always puts it back on; it's stored the first time, if there's room
+        boolean basicStored = skin != null && skin.getDamageSkinID() == 0 && getStoredDamageSkinBySkinID(0) != null;
         if (skin == null) {
             error = DamageSkinType.Res_Fail_Unknown;
-        } else if (basic) {
-            // the Basic skin is never in the list (GMS keeps it out too): its item only puts it back on
-        } else if (getSavedDamageSkinByItemID(itemID) != null) {
+        } else if (basicStored) {
+            // already in storage: just put it on
+        } else if (getStoredDamageSkinByItemID(itemID) != null) {
             error = DamageSkinType.Res_Fail_AlreadyExist;
         } else if (CharEncoder.savedDamageSkins(this).size() >= CharEncoder.damageSkinSlots(this)) {
             error = DamageSkinType.Res_Fail_SlotCount;
@@ -10933,10 +11132,9 @@ public class Char {
             consumeItem(itemID, 1);
             DamageSkinSaveData dssd = skin;
             q.setQrValue(String.valueOf(dssd.getDamageSkinID()));
-            if (!basic) {
-                saveDamageSkin(dssd);
-            }
+            saveDamageSkin(dssd); // the Basic skin (id 0) too
             setDamageSkin(dssd);
+            clearUnitDamageSkin(); // or the unit skin keeps showing over the new one
             UserLocal.sendDamageSkinResult(this, DamageSkinType.Req_Reg, DamageSkinType.Res_Success);
             if (getField() != null) {
                 getField().broadcastPacket(UserPacket.setDamageSkin(this));

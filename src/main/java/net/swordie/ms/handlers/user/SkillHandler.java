@@ -66,6 +66,7 @@ import net.swordie.ms.life.npc.Npc;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.QuestData;
 import net.swordie.ms.loaders.SkillData;
+import net.swordie.ms.loaders.StringData;
 import net.swordie.ms.loaders.VCoreData;
 import net.swordie.ms.loaders.containerclasses.VCoreInfo;
 import net.swordie.ms.loaders.containerclasses.VNodeInfo;
@@ -335,16 +336,18 @@ public class SkillHandler {
         Account acc = chr.getAccount();
         QuestManager qm = chr.getQuestManager();
         if (dst == DamageSkinType.Req_Reg) {
-            // saves the skin in use; the client sends no skin id
-            if (curSkin == null || curSkin.getItemID() == 0 || curSkin.getDamageSkinID() == 0 || curSkin.isNotSave()) {
+            // saves the skin in use (the unit skin when one shows); the client sends no skin id
+            DamageSkinSaveData showing = storableShownSkin(chr);
+            if (showing == null) {
                 UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Fail_NotSave);
-            } else if (chr.getSavedDamageSkinBySkinID(curSkin.getDamageSkinID()) != null) {
+            } else if (chr.getStoredDamageSkinBySkinID(showing.getDamageSkinID()) != null) {
                 UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Fail_AlreadyExist);
             } else if (CharEncoder.savedDamageSkins(chr).size() >= CharEncoder.damageSkinSlots(chr)) {
                 UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Fail_SlotCount);
             } else {
-                DamageSkinSaveData stored = DamageSkinSaveData.getByItemID(curSkin.getItemID());
-                stored.setDateExpire(curSkin.getDateExpire());
+                DamageSkinSaveData stored = new DamageSkinSaveData(showing.getDamageSkinID(), showing.getItemID(), false,
+                        StringData.getItemStringById(showing.getItemID()));
+                stored.setDateExpire(showing.getDateExpire());
                 chr.saveDamageSkin(stored);
                 UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Success);
             }
@@ -365,20 +368,32 @@ public class SkillHandler {
         }
         switch (dst) {
             case Req_Remove:
-                // several items share a skin id (the basic skin has two): drop every copy
+                // several items share a skin id (the basic skin has three): drop every copy, but the Basic skin goes
+                // back to the hidden copy every collection keeps, so it can still be put back on
+                boolean hidOne = false;
                 for (DamageSkinSaveData same : new ArrayList<>(chr.getSavedDamageSkins())) {
-                    if (same.getDamageSkinID() == skinId) {
+                    if (same.getDamageSkinID() != skinId) {
+                        continue;
+                    }
+                    if (skinId == 0 && !hidOne) {
+                        same.setDescription(DamageSkinSaveData.DEFAULT_DESCRIPTION);
+                        same.setDateExpire(null);
+                        hidOne = true;
+                    } else {
                         chr.removeSavedDamageSkin(same);
                     }
                 }
                 UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Success);
                 break;
             case Req_Active:
-                if (curSkin != null && dssd.getDamageSkinID() == curSkin.getDamageSkinID()) {
+                // "already applied" only when it is the skin showing: a unit skin shows ahead of the regular one
+                if (chr.getUnitDamageSkin() == null && curSkin != null
+                        && dssd.getDamageSkinID() == curSkin.getDamageSkinID()) {
                     UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Fail_AlreadyActive);
                     return;
                 }
                 chr.setDamageSkin(dssd);
+                chr.clearUnitDamageSkin();
                 UserLocal.sendDamageSkinResult(chr, dst, DamageSkinType.Res_Success);
                 if (chr.getField() != null) {
                     chr.getField().broadcastPacket(UserPacket.setDamageSkin(chr));
@@ -397,13 +412,35 @@ public class SkillHandler {
         }
     }
 
-    /** The item stays in the inventory; the skin goes in the collection's unit record and shows on the character. */
+    /**
+     * The skin the Save button stores: the regular one. Nothing while an MVP skin is on in the separate slot (the
+     * client refuses Save then too, sender 0x1460A2A60) or while the default skin is on; the Basic skin (id 0) is
+     * stored like the rest.
+     */
+    static DamageSkinSaveData storableShownSkin(Char chr) {
+        if (chr.getUnitDamageSkin() != null) {
+            return null;
+        }
+        DamageSkinSaveData skin = chr.getDamageSkin();
+        if (skin == null || skin.getItemID() == 0 || skin.getDamageSkinID() < 0 || skin.isNotSave()) {
+            return null;
+        }
+        return skin;
+    }
+
+    /**
+     * The separate slot's toggle (request type 3): an MVP skin item (3130000..3139999) goes on and stays in the
+     * inventory; item 0 takes it off again (the client sends 0 when that skin is already on, sender 0x1460A3510).
+     */
     public static void activateUnitDamageSkin(Char chr, int itemId) {
-        if (!chr.hasItem(itemId) || Char.unitDamageSkinIdOf(itemId) < 0) {
+        if (itemId == 0) {
+            chr.clearUnitDamageSkin();
+        } else if (!DamageSkinConstants.isSeparateSlotSkinItem(itemId) || !chr.hasItem(itemId)) {
             UserLocal.sendDamageSkinResult(chr, DamageSkinType.Req_ActiveUnit, DamageSkinType.Res_Fail_ServerValueBlock);
             return;
+        } else {
+            chr.setUnitDamageSkin(itemId, FileTime.currentTime());
         }
-        chr.setUnitDamageSkin(itemId, FileTime.currentTime());
         UserLocal.sendDamageSkinResult(chr, DamageSkinType.Req_ActiveUnit, DamageSkinType.Res_Success);
         if (chr.getField() != null) {
             chr.getField().broadcastPacket(UserPacket.setDamageSkin(chr));
@@ -757,6 +794,7 @@ public class SkillHandler {
             SkillBuffs.giveUnhandledIndieBuff(chr, skillId, slv);
         }
         SkillBuffs.giveSummonBuffIcon(chr, skillId, slv);
+        chr.keepStacksFullOnCdBypass(skillId);
     }
 
     /** Lure Beacon's installed position follows the common use info, even when option bit 4 is clear. */
@@ -796,6 +834,7 @@ public class SkillHandler {
                     bySummonedID, slv, left, attackSpeed), chr);
             Job jobHandler = chr.getJobHandler();
             jobHandler.handleSkill(chr, chr.getTemporaryStatManager(), skillID, (byte) slv, inPacket, skillUseInfo);
+            chr.keepStacksFullOnCdBypass(skillID);
         }
 
         var copy = chr.getCopy();
@@ -1343,6 +1382,7 @@ public class SkillHandler {
         if (chr.payForSkill(skillUseInfo.skillID, skillUseInfo.slv, new AttackInfo(), skillUseInfo, SkillUseSource.ShootObjCreateRequest)) {
             Job jobHandler = chr.getJobHandler();
             jobHandler.handleShootObj(chr, shootObjectSkillInfo);
+            chr.keepStacksFullOnCdBypass(skillUseInfo.skillID);
             Events.onShootObject(chr, skillUseInfo.skillID);
 
             chr.write(UserLocal.shootObjectCreated(shootObjectSkillInfo));

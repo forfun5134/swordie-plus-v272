@@ -3,8 +3,9 @@ package net.swordie.ms.client.character.union;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharEncoder;
 import net.swordie.ms.client.character.Macro;
-import net.swordie.ms.client.character.keys.FuncKeyMap;
+import net.swordie.ms.client.character.keys.KeyPresets;
 import net.swordie.ms.connection.OutPacket;
+import net.swordie.ms.connection.packet.FuncKeyMappedMan;
 import net.swordie.ms.constants.FeatureValues;
 
 import java.util.ArrayList;
@@ -20,7 +21,7 @@ public class ChampionInfo {
     public enum Part {
         /** The champion's CharacterData (0x140680fe0: the window's avatar and stats). */
         CharacterData(0),
-        /** Its key maps (four FuncKeyMaps in v271; byte 1 = the default map). */
+        /** Its key presets, as FUNC_KEY_MAPPED_MAN_INIT has them (byte 1 = the default map). */
         KeyMaps(1),
         /** Its quick slots (0x1421feb30: byte has, then 32 ints). */
         QuickSlots(2),
@@ -45,7 +46,6 @@ public class ChampionInfo {
         }
     }
 
-    private static final int KEY_MAPS = 4;
     private static final int QUICK_SLOTS = 32;
     private static final int MAX_MACROS = 5;
 
@@ -110,14 +110,12 @@ public class ChampionInfo {
     }
 
     private void encodeKeyMaps(OutPacket outPacket) {
-        List<FuncKeyMap> maps = champion == null ? null : champion.getFuncKeyMap();
-        FuncKeyMap map = maps == null || maps.isEmpty() ? null : maps.get(0);
-        for (int i = 0; i < KEY_MAPS; i++) {
-            if (map == null) {
-                outPacket.encodeByte(true); // the default map
-            } else {
-                map.encode(outPacket);
-            }
+        if (champion != null) {
+            FuncKeyMappedMan.encodeKeyPresets(outPacket, champion);
+            return;
+        }
+        for (int i = 0; i < KeyPresets.COUNT; i++) {
+            outPacket.encodeByte(true); // the default map
         }
     }
 

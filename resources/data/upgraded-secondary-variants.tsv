@@ -1,0 +1,13 @@
+# Class secondaries outside job-advance-gear.tsv that a job advancement upgrades in place (JobAdvanceGearModule): class, item, advancement tier (0 = before 1st job)
+class	item	tier	note
+KAISER	1352504	0	Nova's Essence (tutorial, reqLevel 0)
+ANGELIC_BUSTER	1352600	0	Pink Soul Ring (tutorial, reqLevel 0)
+XENON	1353000	0	Dual Core Controller (tutorial, reqLevel 1)
+DEMON_SLAYER	1099001	0	Force Shield of Patience (reqLevel 0)
+DEMON_SLAYER	1099019	1	Force Shield of Patience (reqLevel 10)
+DEMON_SLAYER	1099020	2	Force Shield of Will (reqLevel 30)
+DEMON_AVENGER	1099001	0	Force Shield of Patience (reqLevel 0)
+DEMON_AVENGER	1099021	1	Force Shield of Patience (reqLevel 10)
+DEMON_AVENGER	1099022	2	Force Shield of Will (reqLevel 30)
+MIHILE	1098010	1	Soul Shield of Protection (reqLevel 10)
+MIHILE	1098011	2	Soul Shield of Pride (reqLevel 30)

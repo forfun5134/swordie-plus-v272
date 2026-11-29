@@ -6,6 +6,7 @@ import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.*;
 import net.swordie.ms.connection.packet.model.MessagePacket;
+import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.ArtifactMissionType;
 import net.swordie.ms.enums.QuestStatus;
@@ -250,7 +251,8 @@ public final class AccountArtifactService {
     }
     /** Called before rewards (Heroic: Mob.die(true); other worlds: the kill); membership includes disconnected admitted participants. */
     public static void recordBossDefeat(Mob mob,World world,Instance fieldInstance){
-        if(world==null || !ArtifactData.isReady() || !knownBoss(mob.getTemplateId()))return;
+        int credited=BossConstants.clearCreditMob(mob.getTemplateId(),mob.getField()==null?0:mob.getField().getId());
+        if(world==null || !ArtifactData.isReady() || !knownBoss(credited))return;
         var online=new HashSet<>(mob.getDamageDone().keySet());var instances=new HashSet<Instance>();
         if(fieldInstance!=null)instances.add(fieldInstance);
         for(var chr:online)if(chr.getInstance()!=null)instances.add(chr.getInstance());
@@ -258,10 +260,10 @@ public final class AccountArtifactService {
         for(var instance:instances){online.addAll(instance.getChars());all.addAll(instance.getCharIds());for(int id:instance.getCharIds())if(instance.wasBossPracticeParticipant(id))practice.add(id);}
         for(var chr:online){
             all.remove(chr.getId());if(chr.isBossPractice() || practice.contains(chr.getId()))continue;
-            if(chr.getWorld()!=null){if(recordBossClear(chr,mob.getTemplateId())==Result.RETRY)failed(chr,"Artifact clear was not confirmed");}
-            else offlineBoss(world,chr.getId(),mob.getTemplateId());
+            if(chr.getWorld()!=null){if(recordBossClear(chr,credited)==Result.RETRY)failed(chr,"Artifact clear was not confirmed");}
+            else offlineBoss(world,chr.getId(),credited);
         }
-        for(int id:all)if(!practice.contains(id))offlineBoss(world,id,mob.getTemplateId());
+        for(int id:all)if(!practice.contains(id))offlineBoss(world,id,credited);
     }
     private static void offlineBoss(World world,int character,int mob){
         try{recordOfflineBoss(character,world.getWorldId().getVal(),mob);}

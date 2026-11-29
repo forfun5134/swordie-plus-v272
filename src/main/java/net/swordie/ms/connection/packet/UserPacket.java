@@ -239,6 +239,17 @@ public class UserPacket {
         return outPacket;
     }
 
+    /** How long the cast Inhuman Speed's afterimage keeps shooting: the client fires it only until now + durationMs. */
+    public static OutPacket inhumanSpeedAfterimage(int chrId, boolean on, int durationMs) {
+        OutPacket outPacket = new OutPacket(OutHeader.INHUMAN_SPEED_AFTERIMAGE);
+
+        outPacket.encodeInt(chrId);
+        outPacket.encodeByte(on);
+        outPacket.encodeInt(durationMs);
+
+        return outPacket;
+    }
+
     public static OutPacket itemEffectSetting(int chrId, int effectSetting) {
         OutPacket outPacket = new OutPacket(OutHeader.USER_ITEM_EFFECT_SETTING);
 

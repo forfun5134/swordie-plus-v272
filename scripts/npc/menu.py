@@ -513,6 +513,10 @@ def ability_page():
         name = MenuModule.getAbilityName(stat)
         can_add = MenuModule.getAddableAbility(chr, stat)
         can_take = MenuModule.getReturnableAbility(chr, stat)
+        block = MenuModule.getAbilityBlock(chr, stat)
+        if block is not None and can_take <= 0:
+            say(block)
+            continue
         if can_add <= 0 and can_take <= 0:
             say("No points to add, and {} is at its minimum ({}).".format(name, MenuModule.MIN_ABILITY_STAT))
             continue

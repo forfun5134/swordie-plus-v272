@@ -732,8 +732,19 @@ public final class MenuModule {
     /** The most unspent AP a character can hold (the client reads it as a short). */
     private static final int MAX_AP = Short.MAX_VALUE;
 
+    /** @return why no AP can go into the stat for this character's job, or null when it can */
+    public static String getAbilityBlock(Char chr, int index) {
+        if (!UserStatHandler.canTakeAbilityPoints(chr.getJob(), abilityStat(index))) {
+            return "Your job's " + getAbilityName(index) + " can't be raised with AP.";
+        }
+        return null;
+    }
+
     /** @return how many ability points can go into a stat */
     public static int getAddableAbility(Char chr, int index) {
+        if (getAbilityBlock(chr, index) != null) {
+            return 0;
+        }
         if (isHpMp(index)) {
             int room = Math.max(0, GameConstants.MAX_HP_MP - getAbility(chr, index)) / GameConstants.HP_MP_PER_AP;
             return Math.max(0, Math.min(chr.getStat(Stat.ap), room));
@@ -750,6 +761,10 @@ public final class MenuModule {
     public static String allocateAbility(Char chr, int index, int amount) {
         Stat stat = abilityStat(index);
         String name = getAbilityName(index);
+        String block = getAbilityBlock(chr, index);
+        if (amount > 0 && block != null) {
+            return block;
+        }
         if (isHpMp(index)) {
             int before = chr.getStat(stat);
             if (amount <= 0 || !UserStatHandler.assignAbilityPoints(chr, Map.of(stat, Math.min(amount,

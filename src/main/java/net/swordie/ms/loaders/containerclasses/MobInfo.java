@@ -109,7 +109,7 @@ public class MobInfo {
     private List<MobSkill> skills = new ArrayList<>();
     private List<MobSkill> attacks = new ArrayList<>();
     private Set<Integer> quests = new HashSet<>();
-    private Set<Integer> revives = new HashSet<>();
+    private final List<Integer> revives = new ArrayList<>();
     private Set<Integer> mobSet = new HashSet<>(); // for quests: a list of mobs
     private Set<Integer> parentMobSet = new HashSet<>(); // for quests: which mobs this mob corresponds to
     private Map<Integer, Rect> mobZones = new HashMap<>(); // mobZones such as Magnus' Blue shield
@@ -948,7 +948,8 @@ public class MobInfo {
         return patrolMob;
     }
 
-    public Set<Integer> getRevives() {
+    /** Mob.wz info/revive in its order, a template listed twice coming twice. */
+    public List<Integer> getRevives() {
         return revives;
     }
 

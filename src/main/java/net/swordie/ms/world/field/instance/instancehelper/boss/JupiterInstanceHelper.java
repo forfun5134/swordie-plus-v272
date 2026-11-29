@@ -17,7 +17,6 @@ import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.Portal;
-import net.swordie.ms.world.field.fieldeffect.FieldEffect;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -878,13 +877,16 @@ public class JupiterInstanceHelper extends StagedBossHelper {
 
     /**
      * The boss bar shows as soon as a form enters, named after it, with the pooled HP (GMS v272, Baldrix: the tag follows each tagged form's MOB_ENTER_FIELD); without it the bar waited for a hit.
+     * The holder's own tag follows (GMS v272 Limbo: form, then its spawned holder): from the form's tag alone the
+     * client draws no bar for Jupiter.
      */
     static void showBar(Field field, Mob holder, Mob form) {
         if (field == null || holder == null || form == null || !form.hasHpTag()) {
             return;
         }
         holder.setHpTagFace(form);
-        field.broadcastPacket(FieldPacket.fieldEffect(FieldEffect.mobHPTagFieldEffect(holder)));
+        holder.setHpTagSelfToo(true); // 8882000 is in the client's field and owns the HP (Mob.wz info/syncHpMob)
+        holder.broadcastHpTags(field);
     }
 
     /** An invisible helper (or small object) of the mode; its patterns are left to the server when manual. */

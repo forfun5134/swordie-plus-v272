@@ -5,7 +5,6 @@ import net.swordie.ms.client.character.info.ZeroInfo;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.AndroidPacket;
-import net.swordie.ms.connection.packet.BeautyAlbumPacket;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.enums.Stat;
 import net.swordie.ms.life.android.Android;
@@ -144,8 +143,7 @@ public class BeautyMix {
                 album.setDressHair(AvatarLook.baseId(album.getDressHair()));
             }
             BeautyModule.ALBUM_DAO.save(album);
-            chr.write(BeautyAlbumPacket.dressUpInfoModified(BeautyModule.dressUpInfo(chr)));
-            chr.broadcastRemoteAvatarModified();
+            BeautyModule.dressUpLookChanged(chr);
             return;
         }
         boolean beta = target == TARGET_BETA;
@@ -238,8 +236,7 @@ public class BeautyMix {
             album.setDressHair(AvatarLook.mixedId(AvatarLook.withHairColor(current, m[0]), m[1], m[2]));
         }
         BeautyModule.ALBUM_DAO.save(album);
-        chr.write(BeautyAlbumPacket.dressUpInfoModified(BeautyModule.dressUpInfo(chr)));
-        chr.broadcastRemoteAvatarModified();
+        BeautyModule.dressUpLookChanged(chr);
         appliedMessage(chr, eye, m[2], null);
         return true;
     }

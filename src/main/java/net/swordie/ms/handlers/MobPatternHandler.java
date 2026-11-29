@@ -66,7 +66,8 @@ public class MobPatternHandler {
     // 272 0x141eaa580 (Baldrix's skillAfter4): hits the user within slot 0 of the mob's position moved by point 0
     private static final Set<Integer> ZONE_HIT_PATTERNS = Set.of(104100005, 104101005);
     // 272 0x1404069f0: the zone these runs leave lasts to their deadline 0; 0x141ebabb0 checks it has passed
-    private static final Set<Integer> ZONE_TIMER_PATTERNS = Set.of(104100003, 104101003);
+    // Godslayer Baldrix's skill13 zone (106000006, 106001006) is built like phase 1's: timeless, a mobZone and x ms
+    private static final Set<Integer> ZONE_TIMER_PATTERNS = Set.of(104100003, 104101003, 106000006, 106001006);
     private static final int PATTERNS_PER_CATEGORY = 100000;
     // Specter A: the only charges confirmed for GMS
     private static final int SPECTER_A_CATEGORY = 1010;
@@ -327,8 +328,9 @@ public class MobPatternHandler {
     }
 
     /**
-     * Run +0x108 (ms left, the client adds its tick) for a pattern without tool data: Baldrix's zone
-     * ({@link #ZONE_TIMER_PATTERNS}) stays SkillData/x ms. Everything else: empty.
+     * Run +0x108 (ms left, the client adds its tick) for a pattern without tool data: Baldrix's zones
+     * ({@link #ZONE_TIMER_PATTERNS}) stay SkillData/x ms. Without it the timeless run never ends on the client.
+     * Everything else: empty.
      */
     static List<Integer> legacyDeadlines(int patternId, PatternHotfixHandler.PatternInfo info) {
         if (info == null || info.tool() || !ZONE_TIMER_PATTERNS.contains(patternId) || info.skillX() <= 0) {

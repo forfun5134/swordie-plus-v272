@@ -48,7 +48,7 @@ public class UserPool {
 
     public static OutPacket userEnterField(Char chr) {
         CharacterStat cs = chr.getAvatarData().getCharacterStat();
-        AvatarLook al = chr.getAvatarData().getAvatarLook();
+        AvatarLook al = BeautyModule.selectLook(chr);
         TemporaryStatManager tsm = chr.getTemporaryStatManager();
 
         OutPacket outPacket = new OutPacket(OutHeader.USER_ENTER_FIELD);

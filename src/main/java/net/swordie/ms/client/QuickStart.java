@@ -7,6 +7,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntPredicate;
 
 /**
  * Login screen Quick Start. The client keeps two records, each (world, channel index, character id): the Quick Start
@@ -30,6 +31,12 @@ public class QuickStart {
         /** The character Quick Start enters with: the favourite, else the last played. */
         public Entry target() {
             return favourite.isSet() ? favourite : last;
+        }
+
+        /** @return these records without the entries in worlds that aren't running (a closed world's are kept saved) */
+        public Records inWorlds(IntPredicate running) {
+            return new Records(running.test(last.world()) ? last : Entry.NONE,
+                    running.test(favourite.world()) ? favourite : Entry.NONE);
         }
     }
 

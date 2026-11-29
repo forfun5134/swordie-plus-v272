@@ -12,7 +12,7 @@ sm.invokeAfterDelay(2680, "playSound", "Sound/Etc.img/Baldrix1PhaseEnter0_1", 10
 sm.invokeAfterDelay(5780, "playSound", "Sound/Etc.img/Baldrix1PhaseEnter1_1", 100)
 if ServerHooks.isAutomated(sm.getChr()):
     sm.invokeAfterDelay(10860, "lockInGameUI", False)
-    sm.invokeAfterDelay(11040, "warp", HALLOWED_SANCTUARY, 0)
+    sm.warpLaterIfStillIn(11040, fieldId, HALLOWED_SANCTUARY)
 else:
     sm.warpLaterIfStillIn(70860, fieldId, HALLOWED_SANCTUARY)
     sm.sendDelay(10860)

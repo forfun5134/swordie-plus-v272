@@ -1,0 +1,11 @@
+# Sunny Sunday perks: one row per line the Special Sunny Sunday window lists (GMS v272), in its order.
+# value: treasure_hunter_exp and sol_erda_hunting a percent of the normal amount, rune_minutes the rune respawn and cooldown in minutes,
+# rune_exp_buff and combo_orb_exp percent added to the rune EXP buff and the Combo Kill orb EXP rate, monster_park_clear_exp a percent of the clear EXP.
+# line: the window text after its #sunday# bullet.
+perk	value	line
+treasure_hunter_exp	300	#fnArial##fs17##fc0xFFFFD800#3x #fc0xFFFFFFFF#Treasure Hunter EXP!
+rune_minutes	10	#fnArial##fs17##fc0xFFFFFFFF#Rune appearance/cooldown reduced to #fc0xFFFFD800#10 minutes#fc0xFFFFFFFF#!
+rune_exp_buff	100	#fnArial##fs17##fc0xFFFFD800#+100% #fc0xFFFFFFFF#Rune EXP buff effect!
+combo_orb_exp	300	#fnArial##fs17##fc0xFFFFD800#+300% #fc0xFFFFFFFF#Combo Kill Orb EXP!
+monster_park_clear_exp	250	#fnArial##fs17##fc0xFFFFD800#250% #fc0xFFFFFFFF#Monster Park Clear EXP!
+sol_erda_hunting	200	#fnArial##fs17##fc0xFFFFD800#2x #fc0xFFFFFFFF#Sol Erda from hunting!

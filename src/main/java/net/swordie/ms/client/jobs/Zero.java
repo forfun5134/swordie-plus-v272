@@ -456,13 +456,75 @@ public class Zero extends Job {
         }
     }
 
+    /**
+     * The idle form's HP and MP grow up to its base max (subMHP / subMMP). Its HP with gear is usually above that and
+     * is left as it is, never lowered here; tagging in caps it at the form's real max (Char.swapZeroState).
+     */
     public static void regenerate(ZeroInfo zi, int hp, int mp) {
-        if (hp > 0 && zi.getSubHP() > 0) {
+        if (hp > 0 && zi.getSubHP() > 0 && zi.getSubHP() < zi.getSubMHP()) {
             zi.setSubHP((int) Math.min(zi.getSubMHP(), (long) zi.getSubHP() + hp));
         }
-        if (mp > 0) {
+        if (mp > 0 && zi.getSubMP() < zi.getSubMMP()) {
             zi.setSubMP((int) Math.min(zi.getSubMMP(), (long) zi.getSubMP() + mp));
         }
+    }
+
+    /** The hundreds digit of Zero's form-only passives (isPassiveOfOtherForm). */
+
+    /** Zero's own skill books (10100-10112); the beginner book 10000 is shared by both forms. */
+    private static boolean isZeroJobSkill(int skillId) {
+        return SkillConstants.getSkillRootFromSkill(skillId) / 100 == JobConstants.JobEnum.ZERO_1.getJobId() / 100;
+    }
+
+    /**
+     * Whether a passive is the other form's: in Zero's skill books the hundreds digit is the form, 1 for Beta (Heavy
+     * Sword Mastery 101000103, Solid Body 101100102) and 2 for Alpha (Long Sword Mastery 101000203, Reinforce Body
+     * 101100203, whose text says "Permanently Increases Alpha's HP"). Such a passive counts only in its own form.
+     */
+    public static boolean isPassiveOfOtherForm(int skillId, boolean beta) {
+        if (!isZeroJobSkill(skillId)) {
+            return false;
+        }
+        int form = (skillId / 100) % 10;
+        return beta ? form == Limits.FORM_ALPHA_DIGIT : form == Limits.FORM_BETA_DIGIT;
+    }
+
+    /** Whether the skill is a passive that counts in only one of the two forms (see isPassiveOfOtherForm). */
+    public static boolean isFormPassive(int skillId) {
+        return isPassiveOfOtherForm(skillId, true) || isPassiveOfOtherForm(skillId, false);
+    }
+
+    /** The most unspent AP a character can hold (the client reads it as a short). */
+
+    /**
+     * GMS v272 Zero's Max MP never moves from its start value (JobConstants.isNoMpJob: no AP into it). AP put into
+     * either form's Max MP before that was enforced goes back to unspent AP, the way an AP Reset would, and the
+     * form's Max MP returns to the base. Only what unspent AP can hold comes back; the rest stays in Max MP.
+     *
+     * @return the AP given back
+     */
+    public static int refundMpAbility(CharacterStat cs, ZeroInfo zi, int baseMmp) {
+        int given = 0;
+        int room = Math.max(0, Limits.MAX_UNSPENT_AP - cs.getAp());
+        int back = Math.min(room, (Math.max(0, cs.getMaxMp() - baseMmp)) / GameConstants.HP_MP_PER_AP);
+        if (back > 0 || cs.getMaxMp() > baseMmp) {
+            cs.setMaxMp(back * GameConstants.HP_MP_PER_AP >= cs.getMaxMp() - baseMmp ? baseMmp
+                    : cs.getMaxMp() - back * GameConstants.HP_MP_PER_AP);
+            given += back;
+            room -= back;
+        }
+        cs.setMp(Math.min(cs.getMp(), cs.getMaxMp()));
+        if (zi != null) {
+            back = Math.min(room, (Math.max(0, zi.getSubMMP() - baseMmp)) / GameConstants.HP_MP_PER_AP);
+            if (back > 0 || zi.getSubMMP() > baseMmp) {
+                zi.setSubMMP(back * GameConstants.HP_MP_PER_AP >= zi.getSubMMP() - baseMmp ? baseMmp
+                        : zi.getSubMMP() - back * GameConstants.HP_MP_PER_AP);
+                given += back;
+            }
+            zi.setSubMP(Math.min(zi.getSubMP(), zi.getSubMMP()));
+        }
+        cs.setAp(cs.getAp() + given);
+        return given;
     }
 
     /**
@@ -520,15 +582,25 @@ public class Zero extends Job {
             return;
         }
         CharacterStat cs = chr.getAvatarData().getCharacterStat();
-        if (raiseToLevel(cs, chr.getZeroInfo(), chr.getLevel())) {
+        boolean raised = raiseToLevel(cs, chr.getZeroInfo(), chr.getLevel());
+        int refunded = refundMpAbility(cs, chr.getZeroInfo(), hpMp().mmpAt(chr.getLevel()));
+        if (raised || refunded > 0) {
             Map<Stat, Object> stats = new HashMap<>();
             stats.put(Stat.mhp, cs.getMaxHp());
             stats.put(Stat.mmp, cs.getMaxMp());
+            stats.put(Stat.mp, cs.getMp());
+            stats.put(Stat.ap, (short) cs.getAp());
             chr.write(WvsContext.statChanged(chr, stats));
             if (chr.getZeroInfo() != null) {
                 chr.updateZeroInfo();
             }
         }
+        if (refunded > 0) {
+            chr.chatMessage(String.format("Zero's Max MP can't be raised with AP: %,d AP from Max MP is back as "
+                    + "unspent AP.", refunded));
+        }
+        // HP and MP saved above the form's real max (Beta's HP healed with Alpha's Reinforce Body counted) come down
+        chr.capHpMpToMax();
     }
 
     @Override
@@ -1305,5 +1377,15 @@ public class Zero extends Job {
     public void onWarp(Field oldField, Field newField) {
         super.onWarp(oldField, newField);
         chr.updateWpCoin();
+    }
+
+    /** Not skill ids: kept out of Zero's own int constants, which the class pin tests read as skill ids. */
+    private static final class Limits {
+        static final int FORM_BETA_DIGIT = 1;
+        static final int FORM_ALPHA_DIGIT = 2;
+        static final int MAX_UNSPENT_AP = Short.MAX_VALUE;
+
+        private Limits() {
+        }
     }
 }

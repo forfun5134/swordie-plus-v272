@@ -83,6 +83,8 @@ public class HexaCoreData {
     private static final TreeMap<Integer, Integer> solErdaSlotMaxByLevel = new TreeMap<>();
     private static final Map<Integer, Integer> energyItems = new HashMap<>(); // item -> Sol Erda energy
     private static boolean loaded;
+    private static Set<Integer> nodeSkills;
+    private static Set<Integer> sixthJobSkillRoots;
 
     /** At server start: read lazily, the first fight after a restart stalled about 2 s inside an attack. */
     public static void preload() {
@@ -319,6 +321,35 @@ public class HexaCoreData {
             skillCores.forEach((id, core) -> coreSkills.put(id, core.connectSkills));
             return Set.copyOf(otherJobsSkills(jobCores, coreSkills, j, COMMON_CORE));
         });
+    }
+
+    /** Whether a HEXA node of any category names the skill (connectSkill) */
+    public static boolean isNodeSkill(int skillId) {
+        ensureSkillSets();
+        return nodeSkills.contains(skillId);
+    }
+
+    /** Whether the skill root is a class's own 6th job file: one a skill or mastery node's skill is in (not 50000.img) */
+    public static boolean isSixthJobSkillRoot(int root) {
+        ensureSkillSets();
+        return sixthJobSkillRoots.contains(root);
+    }
+
+    private static synchronized void ensureSkillSets() {
+        ensureLoaded();
+        if (nodeSkills != null) {
+            return;
+        }
+        Set<Integer> named = new HashSet<>();
+        Set<Integer> roots = new HashSet<>();
+        for (SkillCore core : skillCores.values()) {
+            named.addAll(core.connectSkills);
+            if (core.getCategory() == SKILL_CORE || core.getCategory() == MASTERY_CORE) {
+                core.connectSkills.forEach(skill -> roots.add(SkillConstants.getSkillRootFromSkill(skill)));
+            }
+        }
+        sixthJobSkillRoots = Set.copyOf(roots);
+        nodeSkills = Set.copyOf(named);
     }
 
     /** @return the skill roots of the skills the job's own nodes give, the shared ones left out */
