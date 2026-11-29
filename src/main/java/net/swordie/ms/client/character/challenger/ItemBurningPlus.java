@@ -124,6 +124,10 @@ public final class ItemBurningPlus {
     private static final String KEY_COOLDOWN_HAT = "useCooldownCap";
     private static final String KEY_REWARD = "r";
     private static final String KEY_COIN = "coin";
+    /** Challenger Key (2340001): 2 from each of the first four stages, for the Ignitia set effect. */
+    private static final int CHALLENGER_KEY = 2340001;
+    /** A record key marking that a stage's Challenger Keys were handed out (they were added after the event ran). */
+    private static final String KEY_STAGE_KEY = "key";
     private static final String DONE = "1";
     private static final String MISSION_KEY = "mission";
     private static final String SETS_PREFIX = "sets:";
@@ -821,6 +825,7 @@ public final class ItemBurningPlus {
         }
         resetWeek(chr);
         payHuntCrests(chr, questKey(chr, HUNT_QUEST, KEY_HUNT));
+        grantMissedStageKeys(chr);
         syncRecord(chr, MAIN_RECORD);
         syncRecord(chr, COIN_RECORD);
         Quest hunt = chr.getQuestManager().getQuestById(HUNT_QUEST);
@@ -831,8 +836,29 @@ public final class ItemBurningPlus {
         }
     }
 
-    public static void open(Char chr) {
-        if (started(chr)) {
+    /**
+     * Stages 1-4 (Lv. 225/250/255/260) pay 2 Challenger Keys. A character that cleared them before that reward was
+     * implemented gets them here, once per stage (record key key&lt;stage&gt;).
+     */
+    static void grantMissedStageKeys(Char chr) {
+        if (!started(chr) || chr.getQuestManager() == null) {
+            return;
+        }
+        for (int stage = 0; stage <= 3; stage++) {
+            if (!DONE.equals(key(chr, MAIN_RECORD, KEY_REWARD + stage))) {
+                continue;
+            }
+            String marker = KEY_STAGE_KEY + stage;
+            if (DONE.equals(key(chr, MAIN_RECORD, marker))) {
+                continue;
+            }
+            setKey(chr, MAIN_RECORD, marker, DONE);
+            net.swordie.ms.client.character.EventGifts.give(chr, CHALLENGER_KEY, 2,
+                    "Item Burning Plus stage " + (stage + 1) + " Challenger Key");
+        }
+    }
+
+    public static void open(Char chr) {        if (started(chr)) {
             if (key(chr, COIN_RECORD, KEY_COIN) == null) {
                 setKey(chr, COIN_RECORD, KEY_COIN, "0");
             }
@@ -1088,7 +1114,21 @@ public final class ItemBurningPlus {
 
     /** Why the window's pass button can't buy a pass, in the order they are checked; null when it can buy one. */
     public enum PassRefusal {
-        NOT_STARTED, NO_PASSES, ALL_EARNED, NO_POINTS
+        NOT_STARTED("You have not started the Item Burning Plus event."),
+        NO_PASSES("You have used all of this week's Item Burning Plus passes."),
+        ALL_EARNED("You have already earned this week's Challenge Crests by hunting."),
+        NO_POINTS("Please make sure you have enough Maple Points and try again.");
+
+        private final String message;
+
+        PassRefusal(String message) {
+            this.message = message;
+        }
+
+        /** The Maple Administrator's line for it, as GMS v272 words it. */
+        public String message() {
+            return message;
+        }
     }
 
     /** The passes this week still to buy; the weekly reset puts it back to five. */
@@ -1098,44 +1138,55 @@ public final class ItemBurningPlus {
     }
 
     /**
-     * Whether the window's pass button can buy a pass: the event started, a pass left this week, a Weekly Hunting
+     * Whether the window's pass button can buy one pass: the event started, a pass left this week, a Weekly Hunting
      * Mission hunting has not already earned, and 1,000 Maple Points to pay with.
      */
     public static PassRefusal passRefusal(Char chr) {
+        return passRefusal(chr, 1);
+    }
+
+    /** Whether it can buy the given number of passes, all or nothing, for the same reasons as one pass. */
+    static PassRefusal passRefusal(Char chr, int count) {
         if (!started(chr)) {
             return PassRefusal.NOT_STARTED;
         }
         resetWeek(chr);
         int passes = intKey(chr, COIN_RECORD, KEY_PASS);
-        if (passes <= 0) {
+        if (count < 1 || count > passes) {
             return PassRefusal.NO_PASSES;
         }
-        if (intKey(chr, COIN_RECORD, KEY_HUNT_PAID) >= passes) {
+        // hunting already paid for missions a pass would buy; bought and hunted missions never pass five
+        if (passes - intKey(chr, COIN_RECORD, KEY_HUNT_PAID) < count) {
             return PassRefusal.ALL_EARNED;
         }
-        if (chr.getNX() < MAPLE_POINTS_PER_PASS) {
+        if (chr.getNX() < count * MAPLE_POINTS_PER_PASS) {
             return PassRefusal.NO_POINTS;
         }
         return null;
     }
 
     /**
-     * The window's pass button, after the player confirms: 1,000 Maple Points for the 100 Challenge Crests of a Weekly
-     * Hunting Mission this week did not earn (v272: "a missed Weekly Hunting Mission"). The pass and the crests move
-     * together, so no mission is paid by both hunting and a pass.
+     * The window's pass button, after the player chooses how many: 1,000 Maple Points per pass for the 100 Challenge
+     * Crests of that many Weekly Hunting Missions this week did not earn (v272: "a missed Weekly Hunting Mission").
+     * The passes and the crests move together, so no mission is paid by both hunting and a pass.
      *
      * @return null when bought, else why not (nothing is charged then)
      */
-    public static PassRefusal buyPass(Char chr) {
-        PassRefusal refusal = passRefusal(chr);
+    public static PassRefusal buyPasses(Char chr, int count) {
+        PassRefusal refusal = passRefusal(chr, count);
         if (refusal != null) {
             return refusal;
         }
         int passes = intKey(chr, COIN_RECORD, KEY_PASS);
-        chr.deductNX(MAPLE_POINTS_PER_PASS);
-        setKey(chr, COIN_RECORD, KEY_PASS, String.valueOf(passes - 1));
-        addCrests(chr, CREST_PER_PASS);
+        chr.deductNX(count * MAPLE_POINTS_PER_PASS);
+        setKey(chr, COIN_RECORD, KEY_PASS, String.valueOf(passes - count));
+        addCrests(chr, count * CREST_PER_PASS);
         return null;
+    }
+
+    /** One pass, the number box's default. */
+    public static PassRefusal buyPass(Char chr) {
+        return buyPasses(chr, 1);
     }
 
     private static int intKey(Char chr, int record, String key) {
@@ -1202,6 +1253,12 @@ public final class ItemBurningPlus {
         }
         setKey(chr, MAIN_RECORD, KEY_REWARD + stage, DONE);
         setKey(chr, MAIN_RECORD, KEY_STEP, String.valueOf(stage + 1));
+        // stages 1-4 (Lv. 225, 250, 255, 260) each pay 2 Challenger Keys (v272 event page)
+        if (stage <= 3) {
+            net.swordie.ms.client.character.EventGifts.give(chr, CHALLENGER_KEY, 2,
+                    "Item Burning Plus stage " + (stage + 1) + " Challenger Key");
+            setKey(chr, MAIN_RECORD, KEY_STAGE_KEY + stage, DONE);
+        }
         return true;
     }
 

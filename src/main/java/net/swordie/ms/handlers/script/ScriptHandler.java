@@ -291,6 +291,8 @@ public class ScriptHandler {
     public static final short RUN_SCRIPT_MENU_STORAGE_ROOM = 113; // 271.5 sent 112
     public static final short RUN_SCRIPT_UNION_CHAMPION_BATTLEGROUND = 17;
     public static final short RUN_SCRIPT_UNION_HELP = 18;
+    /** An Operation Ultima window asking for its live-event skills (capture 2026-11-27, USER_RUN_SCRIPT 0x44). */
+    public static final short RUN_SCRIPT_EVENT_SKILL_WINDOW = 68;
     private static final short RUN_SCRIPT_UNION_COIN = 19;
 
     @Handler(op = InHeader.USER_RUN_SCRIPT)
@@ -339,6 +341,28 @@ public class ScriptHandler {
         }
         if (type == ItemBurningPlus.RUN_SCRIPT_MISSION_GEAR) {
             ItemBurningPlus.sendGear(chr);
+            return;
+        }
+        if (type == RUN_SCRIPT_EVENT_SKILL_WINDOW) {
+            // an Operation Ultima window sends this when a row is pressed (capture 2026-11-27): type 68, a constant,
+            // the window id, then the skill's 0-based index (0 = Attack Power & Magic ATT, 1 = Boss Damage, ...).
+            // GMS sends the window's records itself; the Training Report's rows are qrex-gated, so they are re-sent
+            // before the dialog, as GMS does after the window opens.
+            if (inPacket.getUnreadAmount() >= 8) {
+                inPacket.decodeInt();
+                int ui = inPacket.decodeInt();
+                int row = inPacket.getUnreadAmount() >= 4 ? inPacket.decodeInt() : 0;
+                if (ui == net.swordie.ms.client.character.ultima.UltimaEvent.TRAINING) {
+                    net.swordie.ms.client.character.ultima.UltimaTraining.refresh(chr);
+                    if (row >= 0 && row <= 16) {
+                        chr.getScriptManager().startScript(
+                                net.swordie.ms.client.character.ultima.UltimaReport.COUPON_NPC, "ultima_train",
+                                net.swordie.ms.scripts.ScriptType.Npc, java.util.Map.of("slot", row));
+                    }
+                } else if (ui == net.swordie.ms.client.character.ultima.ShadowSupplies.WINDOW) {
+                    net.swordie.ms.client.character.ultima.ShadowSupplies.refresh(chr);
+                }
+            }
             return;
         }
         if (type == RUN_SCRIPT_UNION_COIN) {

@@ -1,0 +1,66 @@
+# Shadow Bounties (window 1726, UI.wz UIWindowEvent4.img/2512BossEvent): the Bounty Coins one boss clear made in a
+# 1-person party pays, per boss and difficulty. The first 33 rows are docs/v272-event-rewards.md, section "Shadow
+# Bounties", the only page source with a per-boss table (the page prints 32 and one "Chaos or higher" row); the rows
+# at the end come from the reward window's own slots, which agree with the page wherever both name a boss.
+# Where the page prints a range - Guardian Angel Slime Normal, Lucid Easy, Will Easy and Mitsuhide Normal, all
+# "1,500 ~ 2,000" - this takes the upper bound, 2,000: the page never gives the roll rule, and a fixed amount is
+# what the server can pay without inventing one.
+# Kalos the Guardian Extreme is the page's "Chaos or higher" row applied to the window's own Extreme entry
+# (bossPic 41); the page prints a single row for both difficulties.
+# boss/difficulty: the pair BossFirstClearModule.clearOf reports for the dying monster, which is what a clear is
+# looked up by. Akechi Mitsuhide's clear reports no difficulty (the boss window lists only Normal), so its cell is
+# empty. mobs: the clear monsters that report this row (comma separated; from boss-clear-mobs.tsv and the ids
+# BossConstants and BossFirstClearModule add), checked against the clear table by ShadowBountiesTest.
+# The coins themselves are quest records 506230/506231/506232 point (balances) and 506229 wPoint/wPoint2/wPoint3
+# (this week's totals, capped 3,000/2,000/100).
+boss	difficulty	mobs	basic	intermediate	advanced
+Lotus	Normal	8950002,8881103	1000	0	0
+Lotus	Hard	8950102,8881153	3000	200	0
+Lotus	Extreme	8881203	3000	2000	30
+Damien	Normal	8880111,8950111	1000	0	0
+Damien	Hard	8880101,8950112	3000	200	0
+Guardian Angel Slime	Normal	9210052,8880726	2000	0	0
+Guardian Angel Slime	Chaos	9210051,8880725	3000	800	0
+Lucid	Easy	8880156	2000	0	0
+Lucid	Normal	8880167	2500	0	0
+Lucid	Hard	8880177	3000	600	0
+Will	Easy	8880362,8950113	2000	0	0
+Will	Normal	8880342,8950114	2500	0	0
+Will	Hard	8880302,8950115	3000	600	0
+Akechi Mitsuhide		9601623	2000	0	0
+Gloom	Normal	8644650	2500	0	0
+Gloom	Chaos	8644655,9210046	3000	800	0
+Darknell	Normal	8645009	2500	0	0
+Darknell	Hard	8645066	3000	1000	0
+Verus Hilla	Normal	8880450	3000	600	0
+Verus Hilla	Hard	8880410	3000	1200	0
+Mayrin	Normal	8882110	3000	1300	0
+Mayrin	Hard	8882210	3000	2000	10
+Chosen Seren	Normal	8880644	3000	1400	0
+Chosen Seren	Hard	8880615,8880614	3000	2000	0
+Kalos the Guardian	Easy	8881018	3000	1600	0
+Kalos the Guardian	Normal	8880808	3000	2000	10
+Kalos the Guardian	Chaos	8881038	3000	2000	100
+Kalos the Guardian	Extreme	8881058	3000	2000	100
+First Adversary	Easy	8881715	3000	1800	0
+First Adversary	Normal	8881745	3000	2000	15
+Kaling	Easy	8880915	3000	2000	5
+Kaling	Normal	8880845	3000	2000	50
+Malefic Star	Normal	8881904	3000	2000	50
+
+# Added from the reward window itself (UIWindowEvent4.img/2512BossEventReward slots), whose groups match this
+# table wherever a row already existed: every entry below sits in a slot worth 3,000 / 2,000 / 100.
+# The window names Jupiter luppiter, Malefic Star ymir (its boss field-set) and Gloom dusk.
+# Clear mob = the boss constant the first-clear table uses (base + chest/phase offset).
+Jupiter	Normal	8882013	3000	2000	100
+Jupiter	Hard	8882063	3000	2000	100
+Baldrix	Normal	8881624	3000	2000	100
+Baldrix	Hard	8881674	3000	2000	100
+Limbo	Normal	8881334	3000	2000	100
+Limbo	Hard	8881384	3000	2000	100
+Malefic Star	Hard	8881954	3000	2000	100
+Kaling	Hard	8880945	3000	2000	100
+Kaling	Extreme	8880975	3000	2000	100
+First Adversary	Hard	8881775	3000	2000	100
+First Adversary	Extreme	8881805	3000	2000	100
+Chosen Seren	Extreme	8880664	3000	2000	100
