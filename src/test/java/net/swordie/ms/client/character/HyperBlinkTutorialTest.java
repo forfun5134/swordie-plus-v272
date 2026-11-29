@@ -10,15 +10,21 @@ import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.enums.QuestStatus;
+import net.swordie.ms.scripts.ScriptManagerImpl;
+import net.swordie.ms.scripts.ScriptType;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static net.swordie.ms.connection.packet.PacketBytes.assertBytes;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * The Hyper Blink Tutorial window (UI 1802) as GMS v272 answers it: its icon (button 1002) opens it, Spiegelette's
@@ -77,5 +83,19 @@ public class HyperBlinkTutorialTest {
     @Test
     public void spiritEndsAsEtcWzSays() {
         assertEquals("2/9/2027 (Tue) 11:59 PM", HyperBlinkTutorial.spiritEndText());
+    }
+
+    @Test
+    public void aGreaterPowerDetailsButtonRunsEntry27() {
+        int aGreaterPowerEntry = 27;
+        int spiegelette = 9063744;
+        Char chr = mock(Char.class);
+        ScriptManagerImpl sm = mock(ScriptManagerImpl.class);
+        when(chr.getScriptManager()).thenReturn(sm);
+
+        assertTrue(HyperBlinkTutorial.onButton(chr, HyperBlinkTutorial.WINDOW,
+                HyperBlinkTutorial.BUTTON_DETAILS + aGreaterPowerEntry));
+        verify(sm).startScript(spiegelette, "hyperBlinkTutorial", ScriptType.Npc,
+                Map.of("action", "details", "entry", aGreaterPowerEntry));
     }
 }
