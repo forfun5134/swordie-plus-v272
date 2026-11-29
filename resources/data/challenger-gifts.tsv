@@ -6,7 +6,8 @@
 # Cryptic Chest 2433444 (it holds the Frozen gear) is the one GMS v272 gives with Hyper Burning MAX's support gift.
 kind	interactive_only	item	count	note
 creation	0	2435851	1	Pearl Maple Armor Set Box
-creation	1	4001832	1000	Spell Trace
+creation	0	2000019	1000	Power Elixir
+creation	1	4000999	1000	Spell Trace
 tera	0	2439178	1	Mysterious Cryptic Chest
 tera	0	2435742	1	Lv. 30 Equipment Box
 tera	0	2433444	1	Legendary Cryptic Chest

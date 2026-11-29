@@ -170,6 +170,7 @@ public class CharacterPotentialMan {
         } else {
             chr.write(WvsContext.characterPotentialSet(chr, potential.getPreset()));
         }
+        net.swordie.ms.client.character.challenger.ChallengerMissions.checkSeasonal(chr);
     }
 
     /**
@@ -364,6 +365,7 @@ public class CharacterPotentialMan {
             }
         }
         chr.write(WvsContext.characterPotentialSet(chr, preset, exclRequest));
+        net.swordie.ms.client.character.challenger.ChallengerMissions.checkSeasonal(chr);
     }
 
     // ------------------------------------------------------------------- Miracle Circulator (keep or discard)
