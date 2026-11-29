@@ -3805,7 +3805,9 @@ public class Char {
         if (helper != null && !helper.usesField(fieldId)) {
             return true;
         }
-        return !instance.getFields().containsKey(fieldId)
+        // the entry map is never outside the instance: story maps (993060011, Moonbridge) are their own forcedReturn,
+        // and the first warp in comes before the instance has loaded that map
+        return !instance.getFields().containsKey(fieldId) && fieldId != instance.getEnterFieldId()
                 && (fieldId == instance.getForcedReturn() || gmWarp);
     }
 
