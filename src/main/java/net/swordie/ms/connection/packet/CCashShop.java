@@ -3,7 +3,6 @@ package net.swordie.ms.connection.packet;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.Char;
-import net.swordie.ms.client.character.BroadcastMsg;
 import net.swordie.ms.client.character.RewardPointShop;
 import net.swordie.ms.client.character.RewardPointWallet;
 import net.swordie.ms.client.character.items.Item;
@@ -11,13 +10,11 @@ import net.swordie.ms.client.trunk.Trunk;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.enums.CashItemType;
-import net.swordie.ms.enums.Stat;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.util.FileTime;
 import net.swordie.ms.world.shop.cashshop.CashItemInfo;
 import net.swordie.ms.world.shop.cashshop.CashShopLists;
 import net.swordie.ms.world.shop.cashshop.StyleCouponTable;
-import net.swordie.ms.world.shop.cashshop.BeautyCatalog;
 
 import java.util.List;
 
@@ -97,40 +94,6 @@ public class CCashShop {
         out.encodeInt(POPUP_RESULT_OK);
         out.encodeInt(0);
         return out;
-    }
-
-    public static OutPacket beautyApplyMessage(String message) {
-        // 2713 opens a URL in the OS browser; use the global in-game popup instead.
-        return WvsContext.broadcastMsg(BroadcastMsg.popUpMessage(message));
-    }
-
-    public static OutPacket beautyStatsChanged(int face, int hair) {
-        // 0x14203b7a0 calls 0x145a6dee0 / 0x140783230 directly, NOT the normal STAT_CHANGED handler.
-        // It reads only the 8-byte mask and selected stat values: no three-byte prefix or two-byte suffix.
-        var packet = new OutPacket(OutHeader.CASH_SHOP_CHAR_STAT_CHANGED);
-        packet.encodeLong(Stat.face.getVal() | Stat.hair.getVal());
-        packet.encodeInt(face);
-        packet.encodeInt(hair);
-        return packet;
-    }
-
-    public static OutPacket beautyCatalog(BeautyCatalog catalog, boolean refresh) {
-        var packet = new OutPacket(OutHeader.CASH_SHOP_BEAUTY_CATALOG_RESULT);
-        packet.encodeByte(refresh);
-        packet.encodeLong(catalog.version());
-        var entries = catalog.entries();
-        packet.encodeInt(entries.size());
-        for (var entry : entries) entry.encode(packet);
-        return packet;
-    }
-
-    public static OutPacket beautyData(BeautyCatalog catalog, int couponId) {
-        var packet = new OutPacket(OutHeader.CASH_SHOP_BEAUTY_DATA_RESULT);
-        packet.encodeInt(couponId);
-        var entry = catalog.find(couponId);
-        packet.encodeByte(entry != null);
-        if (entry != null) entry.encode(packet);
-        return packet;
     }
 
     /** v271 14205DD70: count followed by 8-byte highlight records. Inventory changes arrive separately. */

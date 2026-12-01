@@ -46,8 +46,6 @@ import net.swordie.ms.util.Util;
 import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.world.shop.cashshop.CashItemInfo;
 import net.swordie.ms.world.shop.cashshop.CashShop;
-import net.swordie.ms.world.shop.cashshop.BeautyCatalog;
-import net.swordie.ms.world.shop.cashshop.BeautyPreviewApply;
 import net.swordie.ms.world.shop.cashshop.HeroicCatalog;
 import net.swordie.ms.world.shop.cashshop.StyleBoxRates;
 import org.apache.logging.log4j.LogManager;
@@ -64,22 +62,6 @@ import java.util.Set;
  */
 public class CashShopHandler {
     private static final Logger log = LogManager.getLogger();
-
-    @Handler(op = InHeader.CASH_SHOP_BEAUTY_DATA_REQUEST)
-    public static void handleBeautyDataRequest(Char chr, InPacket packet) {
-        if (chr == null || !chr.isInCashShop() || packet.getUnreadAmount() != 16) return;
-        int couponId = packet.decodeInt();
-        packet.decodeInt(); // cached data type; never authorizes or changes a server catalog entry
-        packet.decodeLong(); // cached catalog version
-        chr.write(CCashShop.beautyData(BeautyCatalog.get(), couponId));
-    }
-
-    @Handler(op = InHeader.CASH_SHOP_BEAUTY_CATALOG_REQUEST)
-    public static void handleBeautyCatalogRequest(Char chr, InPacket packet) {
-        if (chr == null || !chr.isInCashShop() || packet.getUnreadAmount() != 8) return;
-        packet.decodeLong(); // A complete snapshot also repairs a stale client cache.
-        chr.write(CCashShop.beautyCatalog(BeautyCatalog.get(), true));
-    }
     /** payment method values the client sends (purchase dialog 0x142039a90) */
     private static final int PAY_NX_CREDIT = 1;
     private static final int PAY_MAPLE_POINTS = 2;
@@ -1074,27 +1056,6 @@ public class CashShopHandler {
 
     @Handler(op = InHeader.CASH_SHOP_LOOK_REQUEST)
     public static void handleCashShopLookRequest(Char chr, InPacket inPacket) {
-        if (chr == null || !chr.isInCashShop()) return;
-        if (inPacket.getUnreadAmount() >= 4) {
-            InPacket preview = inPacket.clone();
-            int type = preview.decodeInt();
-            if (type == BeautyPreviewApply.REQUEST_TYPE) {
-                inPacket.decodeArr(inPacket.getUnreadAmount());
-                var look = BeautyPreviewApply.decode(preview);
-                String result = look.map(value -> BeautyPreviewApply.apply(chr, value, BeautyCatalog.get()))
-                        .orElse("The Beauty preview request was incomplete or invalid.");
-                chr.write(CCashShop.releaseRequestLock());
-                chr.write(CCashShop.beautyApplyMessage(result));
-                return;
-            }
-            if (type == 1) {
-                inPacket.decodeArr(inPacket.getUnreadAmount());
-                chr.write(CCashShop.releaseRequestLock());
-                chr.write(CCashShop.beautyApplyMessage("Direct Beauty apply needs the matching client patch. "
-                        + "Close the game and run PatchBeautyClient.cmd beside your client."));
-                return;
-            }
-        }
         log.info("[Cash] request 1874 not served: {}", inPacket);
         chr.write(CCashShop.queryCashResult(chr));
     }
