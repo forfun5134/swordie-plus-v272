@@ -1,15 +1,19 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.ServerConstants;
+import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.client.character.skills.Skill;
+import net.swordie.ms.client.character.skills.info.SkillInfo;
+import net.swordie.ms.client.jobs.cygnus.Mihile;
 import net.swordie.ms.client.jobs.flora.Adele;
 import net.swordie.ms.client.jobs.flora.Ark;
 import net.swordie.ms.client.jobs.jianghu.MoXuan;
 import net.swordie.ms.client.jobs.legend.Luminous;
 import net.swordie.ms.client.jobs.legend.Phantom;
-import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.packet.Effect;
 import net.swordie.ms.connection.packet.UserRemote;
 import net.swordie.ms.constants.JobConstants;
+import net.swordie.ms.loaders.SkillData;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -147,11 +151,61 @@ public final class ClassQuestSetupModule {
         }
     }
 
+    private static final int TRAILS_OF_THE_WIND = 36643;
+    private static final int TRAILS_OF_THE_FLAME = 36644;
+    private static final int TRAILS_OF_THE_LIGHTNING = 36645;
+    private static final int TRAILS_OF_THE_DARK = 36646;
+
+    /** Mihile's Trails of the Wind/Flame/Lightning/Dark quests (Quest.wz Act is empty; GMS end scripts raise Noble Mind). */
+    static final int[][] MIHILE_NOBLE_MIND_QUESTS = {
+            {TRAILS_OF_THE_WIND, 1},
+            {TRAILS_OF_THE_FLAME, 2},
+            {TRAILS_OF_THE_LIGHTNING, 4},
+            {TRAILS_OF_THE_DARK, 6},
+    };
+
+    /** Raises Mihile's Noble Mind to the highest level earned by completed Trails quests without lowering existing levels. */
+    public static void syncMihileNobleMind(Char chr) {
+        if (chr == null || !JobConstants.isMihile(chr.getJob()) || chr.getQuestManager() == null) {
+            return;
+        }
+        QuestManager qm = chr.getQuestManager();
+        int targetLevel = 0;
+        for (int[] row : MIHILE_NOBLE_MIND_QUESTS) {
+            if (qm.hasQuestCompleted(row[0])) {
+                targetLevel = Math.max(targetLevel, row[1]);
+            }
+        }
+        if (targetLevel <= 0) {
+            return;
+        }
+        SkillInfo si = SkillData.getSkillInfoById(Mihile.NOBLE_MIND);
+        if (si == null || si.getMaxLevel() <= 0) {
+            log.warn("Missing skill data for Mihile Noble Mind {} (charId={})", Mihile.NOBLE_MIND, chr.getId());
+            return;
+        }
+        int maxLevel = si.getMaxLevel();
+        Skill cur = chr.getSkill(Mihile.NOBLE_MIND);
+        int curLevel = cur == null ? 0 : cur.getCurrentLevel();
+        int curMaster = cur == null ? 0 : cur.getMasterLevel();
+        int newLevel = Math.max(curLevel, Math.min(targetLevel, maxLevel));
+        int newMaster = Math.max(curMaster, maxLevel);
+        if (cur == null || newLevel != curLevel || newMaster != curMaster) {
+            chr.addSkill(Mihile.NOBLE_MIND, newLevel, newMaster);
+        }
+    }
+
     /** Called after a quest was completed (QuestManager#completeQuest). */
     public static void onQuestCompleted(Char chr, int questId) {
         for (int[] a : ADVANCE_ON_COMPLETE) {
             if (a[0] == questId && chr.getJob() == a[1]) {
                 advanceFor(chr, a, "quest " + questId);
+            }
+        }
+        for (int[] row : MIHILE_NOBLE_MIND_QUESTS) {
+            if (row[0] == questId) {
+                syncMihileNobleMind(chr);
+                break;
             }
         }
         runDoneScript(chr, questId);
@@ -257,6 +311,7 @@ public final class ClassQuestSetupModule {
             completeRequiredQuests(chr);
             setStoryRecords(chr);
             repairMissedAdvancements(chr);
+            syncMihileNobleMind(chr);
             JobMedalModule.check(chr);
         } catch (Exception e) {
             log.error("Could not set up the job advancement quests of " + chr.getName(), e);

@@ -46,6 +46,7 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
  */
 public class Mihile extends Job {
     public static final int IMPERIAL_RECALL = 50001245;
+    public static final int NOBLE_MIND = 50000202;
 
     public static final int ROYAL_GUARD_STACK_BUFF = 51001005;
     public static final int ROYAL_GUARD = 51001006; //Special Buff/Attack

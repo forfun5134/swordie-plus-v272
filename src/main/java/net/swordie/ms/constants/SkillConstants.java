@@ -2953,6 +2953,7 @@ public class SkillConstants {
         return switch (skillID) {
             case SiaAstelle.EMPOWERED_RAY, SiaAstelle.ENHANCED_BOOM -> SiaAstelle.STELLAR_ENHANCEMENT_II;
             case NightWalker.SHADOW_BAT_ATOM, NightWalker.SHADOW_BAT_FROM_MOB_ATOM -> NightWalker.SHADOW_BAT;
+            case Noblesse.ELEMENTAL_SHIFT_HIGH -> Noblesse.ELEMENTAL_SHIFT_FLASH;
             default -> 0;
         };
     }
@@ -5662,6 +5663,9 @@ public class SkillConstants {
             case NightWalker.SHADOW_BAT_ATOM:
             case NightWalker.SHADOW_BAT_FROM_MOB_ATOM:
                 return NightWalker.SHADOW_BAT;
+            // 272 0x141121500: Elemental Shift upward jump reads Elemental Shift's level
+            case Noblesse.ELEMENTAL_SHIFT_HIGH:
+                return Noblesse.ELEMENTAL_SHIFT_FLASH;
         }
 
         return skillId;

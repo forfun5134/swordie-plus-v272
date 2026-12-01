@@ -16,6 +16,7 @@ import net.swordie.ms.client.character.skills.vmatrix.V271SpecialNodes;
 import net.swordie.ms.client.character.union.AccountArtifactService;
 import net.swordie.ms.client.guild.HeroicGuildRules;
 import net.swordie.ms.constants.FieldConstants;
+import net.swordie.ms.client.jobs.cygnus.Mihile;
 import net.swordie.ms.client.jobs.cygnus.Noblesse;
 import net.swordie.ms.client.jobs.common.SixthJobSkills;
 import net.swordie.ms.Server;
@@ -9078,7 +9079,7 @@ public class Char {
     // Empress's Blessing goes up to this level; each level of the Cygnus/Mihile character's Noble Mind adds to it
     // (up to 30)
     private static final int EMPRESS_BLESSING_BASE_MAX_LEVEL = 24;
-    private static final int[] NOBLE_MIND_SKILLS = {10000202, 50000202};
+    private static final int[] NOBLE_MIND_SKILLS = {Noblesse.NOBLE_MIND, Mihile.NOBLE_MIND};
 
     /**
      * Blessing of the Fairy (1 level per 10 levels of the highest other character, max 20) and Empress's Blessing (1
@@ -9191,6 +9192,8 @@ public class Char {
         int job = getJob();
         if (JobConstants.isCygnusKnight(job) && job / 100 >= 11 && job / 100 <= 15 && getSkill(Noblesse.NOBLE_MIND) == null) {
             addSkill(Noblesse.NOBLE_MIND, 0, 6);
+        } else if (JobConstants.isMihile(job)) {
+            ClassQuestSetupModule.syncMihileNobleMind(this);
         }
     }
 

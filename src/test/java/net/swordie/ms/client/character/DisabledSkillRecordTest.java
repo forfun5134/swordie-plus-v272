@@ -160,7 +160,7 @@ public class DisabledSkillRecordTest {
                     wrong.add(id);
                 }
                 skills.add(skill(id));
-                if (!SkillData.isUnnamedSixthJobSkill(id)) {
+                if (!SkillData.isUnnamedSixthJobSkill(id) && SkillConstants.getLevelSourceSkill(id) == 0) {
                     expected.add(id);
                 }
             }
