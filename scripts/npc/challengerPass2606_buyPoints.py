@@ -9,11 +9,16 @@ else:
     price = ChallengerPass.buyPointsPrice(chr)
     account = chr.getAccount()
     cash = max(0, account.getNxPrepaid()) + max(0, account.getNxCredit())
-    offer = "#bfree#k" if price <= 0 else "#b%s Cash#k" % "{:,}".format(price)
-    points = sm.sendAskNumber("You can spend %s to purchase #b#e100 Challenger Pass Points#k!\r\n\r\n"
-                              "Enter how many #bChallenger Pass Points#k you want to purchase.\r\n"
+    if price <= 0:
+        lead = "You can claim #b#e100 Challenger Pass Points#k for #bfree#k!"
+        action = "claim"
+    else:
+        lead = "You can spend #b%s Cash#k to purchase #b#e100 Challenger Pass Points#k!" % "{:,}".format(price)
+        action = "purchase"
+    points = sm.sendAskNumber("%s\r\n\r\n"
+                              "Enter how many #bChallenger Pass Points#k you want to %s.\r\n"
                               "It must be a multiple of 100 (up to %s a week).\r\n\r\n"
-                              "Cash Owned: %d" % (offer, "{:,}".format(cap), cash), 0, 0, cap)
+                              "Cash Owned: %d" % (lead, action, "{:,}".format(cap), cash), 0, 0, cap)
     if points and points > 0:
         sm.sendSayOkay(ChallengerPass.buyPoints(chr, points))
     else:

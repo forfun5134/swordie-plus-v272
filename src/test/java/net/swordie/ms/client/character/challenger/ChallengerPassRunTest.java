@@ -670,14 +670,173 @@ public class ChallengerPassRunTest {
         assertNull(ChallengerPass.cashShopRefusal(chrA, ChallengerPass.PREMIUM_PASS_SN));
     }
 
+    @Test
+    public void nearLevelKillBufferingFlushAnd40kCapShortCircuit() {
+        long runId = 18L;
+        installRun(runId, Set.of(BERA), Map.of(
+                "challenger.world_scope", "ANY",
+                "challenger.weekly_exp_cap", "500"), Map.of());
+
+        Char chr = player(70, 500, BERA, WorldType.Normal, 270, null);
+        Field field = mock(Field.class);
+        ChallengerPass.prepare(chr);
+        ChallengerPass.sync(chr);
+
+        // Single kills below batch size 50 must NOT hit store.update until flushed
+        store.resetCounts();
+        for (int i = 0; i < 10; i++) {
+            killMob(chr, field, 8640000, 270, false);
+        }
+        assertEquals(0, store.updateCalls);
+        assertEquals("10", chr.getScriptManager().getQRValue(ChallengerPass.PROGRESS_RECORD, "m0"));
+        assertEquals("10", chr.getScriptManager().getQRValue(506186, "m0"));
+        assertEquals(0, store.load(runId, 500, BERA).orElseThrow().m0());
+
+        // Flushing persists buffered kills cleanly
+        ChallengerPass.flushPendingKills(chr);
+        assertEquals(1, store.updateCalls);
+        assertEquals(10, store.load(runId, 500, BERA).orElseThrow().m0());
+        // Second flush with empty buffer does zero DB work
+        ChallengerPass.flushPendingKills(chr);
+        assertEquals(1, store.updateCalls);
+
+        // Batch of 50 kills flushes exactly once on the 50th kill
+        store.resetCounts();
+        for (int i = 0; i < 49; i++) {
+            killMob(chr, field, 8640000, 270, false);
+        }
+        assertEquals(0, store.updateCalls);
+        killMob(chr, field, 8640000, 270, false);
+        assertEquals(1, store.updateCalls);
+        assertEquals(60, store.load(runId, 500, BERA).orElseThrow().m0());
+
+        // Crossing a hunt threshold (10,000) flushes immediately and credits mission 506186
+        store.update(runId, 500, BERA, s -> s.toBuilder().m0(9_995).build(), WEEK_1.toEpochMilli());
+        ChallengerPass.sync(chr);
+        store.resetCounts();
+        for (int i = 0; i < 4; i++) {
+            killMob(chr, field, 8640000, 270, false);
+        }
+        assertEquals(0, store.updateCalls);
+        killMob(chr, field, 8640000, 270, false);
+        assertEquals(1, store.updateCalls);
+        assertEquals(10_000, store.load(runId, 500, BERA).orElseThrow().m0());
+        assertEquals(QuestStatus.Completed, chr.getQuestManager().getQuestById(506186).getStatus());
+        assertEquals("1", chr.getScriptManager().getQRValue(ChallengerPass.PROGRESS_RECORD, "c8"));
+
+        // Flushing on open() persists buffered kills cleanly without hitting store.update before open()
+        store.update(runId, 500, BERA, s -> s.toBuilder().m0(19_990).build(), WEEK_1.toEpochMilli());
+        ChallengerPass.sync(chr);
+        store.resetCounts();
+        for (int i = 0; i < 5; i++) {
+            killMob(chr, field, 8640000, 270, false);
+        }
+        assertEquals(0, store.updateCalls);
+        ChallengerPass.open(chr);
+        assertEquals(1, store.updateCalls);
+        assertEquals(19_995, store.load(runId, 500, BERA).orElseThrow().m0());
+
+        // Crossing 20,000 flushes and credits mission 506187
+        store.resetCounts();
+        for (int i = 0; i < 4; i++) {
+            killMob(chr, field, 8640000, 270, false);
+        }
+        assertEquals(0, store.updateCalls);
+        killMob(chr, field, 8640000, 270, false);
+        assertEquals(1, store.updateCalls);
+        assertEquals(20_000, store.load(runId, 500, BERA).orElseThrow().m0());
+        assertEquals(QuestStatus.Completed, chr.getQuestManager().getQuestById(506187).getStatus());
+
+        // Reaching 40,000 flushes once, then subsequent kills short-circuit with zero DB calls
+        store.update(runId, 500, BERA, s -> s.toBuilder().m0(39_999).build(), WEEK_1.toEpochMilli());
+        ChallengerPass.sync(chr);
+        store.resetCounts();
+        killMob(chr, field, 8640000, 270, false);
+        assertEquals(1, store.updateCalls);
+        assertEquals(40_000, store.load(runId, 500, BERA).orElseThrow().m0());
+        assertEquals(QuestStatus.Completed, chr.getQuestManager().getQuestById(506189).getStatus());
+
+        store.resetCounts();
+        for (int i = 0; i < 100; i++) {
+            killMob(chr, field, 8640000, 270, false);
+        }
+        assertEquals(0, store.updateCalls);
+        assertEquals(0, store.ensureCalls);
+        assertEquals(0, store.loadCalls);
+    }
+
+    @Test
+    public void claimAllUsesStoreClaimAllPerActiveTrackAndClaimsAllNinetySlots() {
+        GameDataAssume.dats();
+        long runId = 19L;
+        installRun(runId, Set.of(BERA), Map.of("challenger.world_scope", "ANY"), Map.of());
+
+        Char chr = player(80, 600, BERA, WorldType.Normal, 270, null);
+        ChallengerPass.prepare(chr);
+        ChallengerPass.sync(chr);
+        store.update(runId, 600, BERA,
+                s -> s.toBuilder().lv(30).expActive(true).premiumActive(true).build(),
+                WEEK_1.toEpochMilli());
+        ChallengerPass.sync(chr);
+
+        store.resetCounts();
+        ChallengerPass.onButton(chr, ChallengerPass.WINDOW, 9999);
+        assertTrue("claimAll must use at most 3 store.claimAll calls, was " + store.claimAllCalls,
+                store.claimAllCalls <= 3);
+        assertEquals(3, store.claimAllCalls);
+        assertEquals(0, store.claimSlotCalls);
+
+        for (int lv = 1; lv <= 30; lv++) {
+            assertEquals("normal:" + lv, "1", chr.getScriptManager().getQRValue(ChallengerPass.NORMAL_RECORD, "r" + lv));
+            assertEquals("exp:" + lv, "1", chr.getScriptManager().getQRValue(ChallengerPass.EXP_RECORD, "r" + lv));
+            assertEquals("premium:" + lv, "1",
+                    chr.getScriptManager().getQRValue(ChallengerPass.PREMIUM_RECORD, "r" + lv));
+        }
+    }
+
+    @Test
+    public void prepareRollsOverWeekBeforeSetField() {
+        long runId = 20L;
+        installRun(runId, Set.of(BERA), Map.of("challenger.world_scope", "ANY"), Map.of());
+
+        Char chrA = player(90, 700, BERA, WorldType.Normal, 270, null);
+        ChallengerPass.prepare(chrA);
+        ChallengerPass.sync(chrA);
+        ChallengerPass.onEpicDungeonClear(chrA);
+        assertEquals("1", chrA.getScriptManager().getQRValue(ChallengerPass.PROGRESS_RECORD, "da"));
+        assertEquals("1", chrA.getScriptManager().getQRValue(ChallengerPass.PROGRESS_RECORD, "ed"));
+
+        at(WEEK_2);
+        Char chrB = player(91, 700, BERA, WorldType.Normal, 270, null);
+        ChallengerPass.prepare(chrB);
+        assertEquals("26/11/18", chrB.getScriptManager().getQRValue(ChallengerPass.PROGRESS_RECORD, "resetDate"));
+        assertEquals("0", chrB.getScriptManager().getQRValue(ChallengerPass.PROGRESS_RECORD, "da"));
+        assertEquals("0", chrB.getScriptManager().getQRValue(ChallengerPass.PROGRESS_RECORD, "ed"));
+        assertEquals("0", chrB.getScriptManager().getQRValue(ChallengerPass.PROGRESS_RECORD, "m0"));
+        assertEquals("0", chrB.getScriptManager().getQRValue(ChallengerPass.MAIN_RECORD, "thisWeekExp"));
+    }
+
     /** In-memory test double for ChallengerPassStore avoiding live MySQL in unit tests. */
     private static final class InMemoryPassStore extends ChallengerPassStore {
         private final Map<String, State> rows = new HashMap<>();
+        int updateCalls;
+        int ensureCalls;
+        int loadCalls;
+        int claimSlotCalls;
+        int claimAllCalls;
 
         InMemoryPassStore() {
             super(() -> {
                 throw new UnsupportedOperationException("No SQL connection in unit test");
             });
+        }
+
+        void resetCounts() {
+            updateCalls = 0;
+            ensureCalls = 0;
+            loadCalls = 0;
+            claimSlotCalls = 0;
+            claimAllCalls = 0;
         }
 
         private static String key(long runId, int accountId, int worldId) {
@@ -686,11 +845,13 @@ public class ChallengerPassRunTest {
 
         @Override
         public Optional<State> load(long runId, int accountId, int worldId) {
+            loadCalls++;
             return Optional.ofNullable(rows.get(key(runId, accountId, worldId)));
         }
 
         @Override
         public synchronized State ensure(long runId, int accountId, int worldId, long nowMs) {
+            ensureCalls++;
             return rows.computeIfAbsent(key(runId, accountId, worldId),
                     k -> State.empty(runId, accountId, worldId, nowMs));
         }
@@ -698,6 +859,7 @@ public class ChallengerPassRunTest {
         @Override
         public synchronized State update(long runId, int accountId, int worldId, UnaryOperator<State> mutator,
                                          long nowMs) {
+            updateCalls++;
             State current = ensure(runId, accountId, worldId, nowMs);
             State next = mutator.apply(current).withUpdatedAtMs(nowMs);
             rows.put(key(runId, accountId, worldId), next);
@@ -707,6 +869,7 @@ public class ChallengerPassRunTest {
         @Override
         public synchronized ClaimResult claimSlot(long runId, int accountId, int worldId, PassTrack track, int level,
                                                   long nowMs) {
+            claimSlotCalls++;
             State current = ensure(runId, accountId, worldId, nowMs);
             if (level < MIN_LEVEL || level > MAX_LEVEL || !current.isTrackActive(track)
                     || current.lv() < level || current.isClaimed(track, level)) {
@@ -720,6 +883,7 @@ public class ChallengerPassRunTest {
         @Override
         public synchronized ClaimAllResult claimAll(long runId, int accountId, int worldId, PassTrack track,
                                                     long nowMs) {
+            claimAllCalls++;
             State current = ensure(runId, accountId, worldId, nowMs);
             if (!current.isTrackActive(track) || current.lv() < MIN_LEVEL) {
                 return new ClaimAllResult(List.of(), current);

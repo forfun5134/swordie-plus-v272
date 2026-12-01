@@ -2,11 +2,13 @@ package net.swordie.ms.client.character.challenger;
 
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.Char.ChallengerPassPending;
 import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.client.character.EventGifts;
 import net.swordie.ms.client.character.SwordieCoinRewards;
 import net.swordie.ms.client.character.challenger.ChallengerPassStore.ActivateResult;
 import net.swordie.ms.client.character.challenger.ChallengerPassStore.BuyPointsResult;
+import net.swordie.ms.client.character.challenger.ChallengerPassStore.ClaimAllResult;
 import net.swordie.ms.client.character.challenger.ChallengerPassStore.ClaimResult;
 import net.swordie.ms.client.character.challenger.ChallengerPassStore.PassTrack;
 import net.swordie.ms.client.character.challenger.ChallengerPassStore.PurchaseResult;
@@ -55,6 +57,7 @@ import java.time.LocalDateTime;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -110,6 +113,7 @@ public final class ChallengerPass {
     private static final int BUTTON_EXP_TRACK = 3200;
     private static final int BUTTON_PREMIUM_TRACK = 4200;
     private static final int NEAR_LEVEL_KILL_CAP = 40_000;
+    private static final int KILL_BATCH_SIZE = 50;
     private static final int ADMIN_NPC = 9010000;
     private static final int HEROIC_CUBE_LEVEL = 29;
     private static final int HEROIC_CUBE_ITEM = 2710054;
@@ -310,6 +314,7 @@ public final class ChallengerPass {
 
     public static void open(Char chr) {
         if (!eligible(chr)) {
+            flushPendingKills(chr);
             return;
         }
         ensure(chr);
@@ -326,11 +331,13 @@ public final class ChallengerPass {
         Context ctx = resolve(chr, now);
         if (ctx.governed()) {
             if (!eligible(chr, ctx)) {
+                flushPendingKills(chr, ctx, now);
                 reconcileSkill(chr, ctx, now, null);
                 return;
             }
             ensure(chr);
             if (!started(chr)) {
+                flushPendingKills(chr, ctx, now);
                 return;
             }
             startMainRecord(chr);
@@ -342,6 +349,7 @@ public final class ChallengerPass {
             resendAll(chr);
             return;
         }
+        flushPendingKills(chr, ctx, now);
         reconcileSkill(chr, ctx, now, null);
         if (!eligible(chr, ctx)) {
             return;
@@ -379,6 +387,7 @@ public final class ChallengerPass {
         Instant now = nowInstant();
         Context ctx = resolve(chr, now);
         if (!eligible(chr, ctx)) {
+            flushPendingKills(chr, ctx, now);
             reconcileSkill(chr, ctx, now, null);
             return;
         }
@@ -387,15 +396,29 @@ public final class ChallengerPass {
             startMainRecord(chr);
         }
         if (ctx.governed()) {
+            flushPendingKills(chr, ctx, now);
             try {
-                State state = store.ensure(ctx.run().id(), chr.getAccount().getId(),
-                        chr.getAccount().getWorldId(), now.toEpochMilli());
+                long runId = ctx.run().id();
+                int accId = chr.getAccount().getId();
+                int worldId = chr.getAccount().getWorldId();
+                long nowMs = now.toEpochMilli();
+                State state = store.ensure(runId, accId, worldId, nowMs);
+                if (ctx.phase().progressionOpen()) {
+                    String weekKey = weekKey(ctx.rules().weeklyReset(), now);
+                    if (!weekKey.equals(state.resetDate())) {
+                        state = store.update(runId, accId, worldId,
+                                current -> rolloverIfNeeded(current, weekKey), nowMs);
+                    }
+                }
                 projectState(chr, ctx, state, now);
                 reconcileSkill(chr, ctx, now, state);
             } catch (SQLException e) {
                 log.error("Challenger Pass: prepare store failed for char {}", chr.getId(), e);
             }
         } else {
+            if (started(chr)) {
+                resetWeek(chr);
+            }
             reconcileSkill(chr, ctx, now, null);
         }
     }
@@ -526,17 +549,154 @@ public final class ChallengerPass {
             return;
         }
         if (ctx.governed()) {
-            applyProgress(chr, ctx, now, s -> {
-                if (s.m0() >= NEAR_LEVEL_KILL_CAP) {
-                    return s;
+            String weekKey = weekKey(ctx.rules().weeklyReset(), now);
+            String projectedWeek = chr.getScriptManager().getQRValue(PROGRESS_RECORD, "resetDate");
+            int projectedM0 = intValue(chr, PROGRESS_RECORD, KEY_KILL_COUNTER);
+            ChallengerPassPending existingPending = chr.getChallengerPassPending();
+            if (weekKey.equals(projectedWeek) && projectedM0 >= NEAR_LEVEL_KILL_CAP
+                    && existingPending.kills() == 0) {
+                return;
+            }
+            if (existingPending.kills() > 0 && (existingPending.runId() != ctx.run().id()
+                    || !weekKey.equals(existingPending.weekKey()))) {
+                flushPendingKills(chr, ctx, now);
+                projectedWeek = chr.getScriptManager().getQRValue(PROGRESS_RECORD, "resetDate");
+                projectedM0 = intValue(chr, PROGRESS_RECORD, KEY_KILL_COUNTER);
+            }
+            if (!weekKey.equals(projectedWeek)) {
+                applyProgress(chr, ctx, now, s -> s.m0() >= NEAR_LEVEL_KILL_CAP ? s
+                        : s.toBuilder().m0(Math.min(NEAR_LEVEL_KILL_CAP, s.m0() + 1)).build());
+                return;
+            }
+            if (projectedM0 >= NEAR_LEVEL_KILL_CAP) {
+                if (chr.getChallengerPassPending().kills() > 0) {
+                    flushPendingKills(chr, ctx, now);
                 }
-                return s.toBuilder().m0(Math.min(NEAR_LEVEL_KILL_CAP, s.m0() + 1)).build();
-            });
+                return;
+            }
+            int pending = chr.addChallengerPassPendingKill(ctx.run().id(), weekKey);
+            int nextM0 = Math.min(NEAR_LEVEL_KILL_CAP, projectedM0 + 1);
+            if (pending >= KILL_BATCH_SIZE || crossesHuntThreshold(projectedM0, nextM0)) {
+                flushPendingKills(chr, ctx, now);
+            } else {
+                updateLocalKillCounter(chr, nextM0);
+            }
             return;
         }
+        String projectedWeek = chr.getScriptManager().getQRValue(PROGRESS_RECORD, "resetDate");
+        int projectedM0 = intValue(chr, PROGRESS_RECORD, KEY_KILL_COUNTER);
+        if (weekKey().equals(projectedWeek) && projectedM0 >= NEAR_LEVEL_KILL_CAP) {
+            return;
+        }
+        resetWeek(chr);
         int kills = Math.min(NEAR_LEVEL_KILL_CAP, intValue(chr, PROGRESS_RECORD, KEY_KILL_COUNTER) + 1);
         set(chr, PROGRESS_RECORD, KEY_KILL_COUNTER, String.valueOf(kills));
         checkMissions(chr);
+    }
+
+    /** Persists any buffered near-level mob kills on this character to {@link ChallengerPassStore}. */
+    public static void flushPendingKills(Char chr) {
+        if (chr == null) {
+            return;
+        }
+        ChallengerPassPending pending = chr.getChallengerPassPending();
+        if (pending.kills() <= 0) {
+            return;
+        }
+        Instant now = nowInstant();
+        flushPendingKills(chr, resolve(chr, now), now);
+    }
+
+    private static void flushPendingKills(Char chr, Context ctx, Instant now) {
+        if (chr == null) {
+            return;
+        }
+        ChallengerPassPending pending = drainMatchingPending(chr, ctx);
+        if (pending.kills() <= 0) {
+            return;
+        }
+        int accId = chr.getAccount().getId();
+        int worldId = chr.getAccount().getWorldId();
+        String weekKey = weekKey(ctx.rules().weeklyReset(), now);
+        try {
+            State next = store.update(ctx.run().id(), accId, worldId,
+                    current -> applyPendingKillsToState(current, pending, weekKey, ctx.rules()),
+                    now.toEpochMilli());
+            projectState(chr, ctx, next, now);
+        } catch (SQLException e) {
+            restorePending(chr, pending);
+            log.error("Challenger Pass: pending kill flush failed for char {}", chr.getId(), e);
+        }
+    }
+
+    private static ChallengerPassPending drainMatchingPending(Char chr, Context ctx) {
+        ChallengerPassPending drained = chr.drainChallengerPassPending();
+        if (drained.kills() <= 0) {
+            return drained;
+        }
+        if (!ctx.governed() || chr.getAccount() == null || ctx.run() == null
+                || drained.runId() != ctx.run().id()) {
+            return new ChallengerPassPending(0L, null, 0);
+        }
+        return drained;
+    }
+
+    private static void restorePending(Char chr, ChallengerPassPending pending) {
+        if (pending != null && pending.kills() > 0) {
+            chr.restoreChallengerPassPending(pending.runId(), pending.weekKey(), pending.kills());
+        }
+    }
+
+    private static State applyPendingKillsToState(State current, ChallengerPassPending pending,
+                                                   String currentWeekKey, Rules rules) {
+        if (pending == null || pending.kills() <= 0 || pending.weekKey() == null
+                || pending.weekKey().isEmpty()) {
+            return current;
+        }
+        if (!current.resetDate().isEmpty() && pending.weekKey().compareTo(current.resetDate()) < 0) {
+            return rolloverIfNeeded(current, currentWeekKey);
+        }
+        State weekState = rolloverIfNeeded(current, pending.weekKey());
+        int nextM0 = (int) Math.min(NEAR_LEVEL_KILL_CAP, (long) weekState.m0() + pending.kills());
+        State withKills = nextM0 == weekState.m0() ? weekState : weekState.toBuilder().m0(nextM0).build();
+        State evaluated = evaluateMissions(rules, withKills);
+        return rolloverIfNeeded(evaluated, currentWeekKey);
+    }
+
+    private static boolean crossesHuntThreshold(int prevM0, int nextM0) {
+        for (Mission m : MISSIONS) {
+            if (KEY_KILL_COUNTER.equals(m.counter()) && prevM0 < m.need() && nextM0 >= m.need()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void updateLocalKillCounter(Char chr, int m0) {
+        set(chr, PROGRESS_RECORD, KEY_KILL_COUNTER, String.valueOf(m0));
+        QuestManager qm = chr.getQuestManager();
+        if (qm == null) {
+            return;
+        }
+        for (Mission m : MISSIONS) {
+            if (m.mode() != CounterMode.EX) {
+                continue;
+            }
+            String cappedStr = String.valueOf(Math.min(m0, m.need()));
+            Quest q = qm.getQuestById(m.questId());
+            if (q == null) {
+                q = QuestData.createQuestFromId(m.questId());
+                if (q == null) {
+                    q = new Quest(m.questId(), QuestStatus.Started);
+                }
+                q.setStatus(QuestStatus.Started);
+                qm.addRecord(q);
+            }
+            if (!cappedStr.equals(q.getPropertyEx(KEY_KILL_COUNTER))) {
+                q.putPropertiesEx(Map.of(KEY_KILL_COUNTER, cappedStr));
+                chr.write(WvsContext.message(MessagePacket.questRecordExMessage(q)));
+            }
+        }
     }
 
     private static boolean isWeeklyBossClearMob(int templateId) {
@@ -582,9 +742,69 @@ public final class ChallengerPass {
     }
 
     private static int claimAll(Char chr) {
+        if (chr == null) {
+            return 0;
+        }
+        Instant now = nowInstant();
+        Context ctx = resolve(chr, now);
+        if (!eligible(chr, ctx)) {
+            return 0;
+        }
+        if (ctx.governed()) {
+            flushPendingKills(chr, ctx, now);
+            long runId = ctx.run().id();
+            int accId = chr.getAccount().getId();
+            int worldId = chr.getAccount().getWorldId();
+            State state;
+            try {
+                state = store.ensure(runId, accId, worldId, now.toEpochMilli());
+            } catch (SQLException e) {
+                log.error("Challenger Pass: claimAll ensure failed for char {}", chr.getId(), e);
+                return 0;
+            }
+            if (state.lv() < 1) {
+                return 0;
+            }
+            List<PassTrack> tracks = new ArrayList<>(3);
+            tracks.add(PassTrack.NORMAL);
+            if (state.expActive()) {
+                tracks.add(PassTrack.EXP);
+            }
+            if (state.premiumActive()) {
+                tracks.add(PassTrack.PREMIUM);
+            }
+            State latest = state;
+            int claimed = 0;
+            int expiryDays = ctx.rules().rewardExpiryDays();
+            for (PassTrack track : tracks) {
+                ClaimAllResult res;
+                try {
+                    res = store.claimAll(runId, accId, worldId, track, now.toEpochMilli());
+                } catch (SQLException e) {
+                    log.error("Challenger Pass: claimAll failed for char {} track {}", chr.getId(), track, e);
+                    continue;
+                }
+                latest = res.state();
+                String trackName = trackNameOf(track);
+                for (int level : res.levels()) {
+                    Reward reward = findReward(trackName, level);
+                    if (reward == null) {
+                        log.warn("Challenger Pass: reward definition missing for {}:{}", trackName, level);
+                        continue;
+                    }
+                    ResolvedReward resolved = resolveReward(ctx, chr, reward);
+                    giveReward(chr, resolved, expiryDays, now, claimReason(reward));
+                    claimed++;
+                }
+            }
+            if (claimed > 0) {
+                projectState(chr, ctx, latest, now);
+            }
+            return claimed;
+        }
         int claimed = 0;
         for (Reward reward : REWARDS.get()) {
-            if (claimInternal(chr, reward)) {
+            if (claimLegacy(chr, reward, now)) {
                 claimed++;
             }
         }
@@ -592,8 +812,7 @@ public final class ChallengerPass {
     }
 
     private static void claim(Char chr, String track, int level) {
-        Reward reward = REWARDS.get().stream()
-                .filter(r -> r.track().equals(track) && r.level() == level).findFirst().orElse(null);
+        Reward reward = findReward(track, level);
         if (reward == null) {
             return;
         }
@@ -615,11 +834,10 @@ public final class ChallengerPass {
         if (!eligible(chr, ctx)) {
             return false;
         }
-        PassTrack passTrack = passTrackOf(reward.track());
-        ResolvedReward resolved = resolveReward(ctx, chr, reward);
-        String reason = String.format("Challenger Pass Lv.%d %s reward", reward.level(),
-                reward.track().equals(TRACK_NORMAL) ? "" : reward.track() + " ");
         if (ctx.governed()) {
+            flushPendingKills(chr, ctx, now);
+            PassTrack passTrack = passTrackOf(reward.track());
+            ResolvedReward resolved = resolveReward(ctx, chr, reward);
             try {
                 ClaimResult res = store.claimSlot(ctx.run().id(), chr.getAccount().getId(),
                         chr.getAccount().getWorldId(), passTrack, reward.level(), now.toEpochMilli());
@@ -627,7 +845,7 @@ public final class ChallengerPass {
                     return false;
                 }
                 projectState(chr, ctx, res.state(), now);
-                giveReward(chr, resolved, ctx.rules().rewardExpiryDays(), now, reason);
+                giveReward(chr, resolved, ctx.rules().rewardExpiryDays(), now, claimReason(reward));
                 return true;
             } catch (SQLException e) {
                 log.error("Challenger Pass: claimSlot failed for char {} reward {}:{}",
@@ -635,6 +853,11 @@ public final class ChallengerPass {
                 return false;
             }
         }
+        return claimLegacy(chr, reward, now);
+    }
+
+    private static boolean claimLegacy(Char chr, Reward reward, Instant now) {
+        PassTrack passTrack = passTrackOf(reward.track());
         int trackRecord = recordForTrack(reward.track());
         if (passTrack != PassTrack.NORMAL && !isActive(chr, trackRecord)) {
             return false;
@@ -646,8 +869,24 @@ public final class ChallengerPass {
         }
         // the marker first: a gift box that fails to save must not leave the reward claimable again
         set(chr, trackRecord, "r" + reward.level(), "1");
-        giveReward(chr, resolved, 0, now, reason);
+        ResolvedReward resolved = resolveReward(new Context(Mode.LEGACY, null, null, Rules.DEFAULTS, RunPhase.ACTIVE),
+                chr, reward);
+        giveReward(chr, resolved, 0, now, claimReason(reward));
         return true;
+    }
+
+    private static Reward findReward(String track, int level) {
+        for (Reward r : REWARDS.get()) {
+            if (r.track().equals(track) && r.level() == level) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    private static String claimReason(Reward reward) {
+        return String.format("Challenger Pass Lv.%d %s reward", reward.level(),
+                reward.track().equals(TRACK_NORMAL) ? "" : reward.track() + " ");
     }
 
     private static ResolvedReward resolveReward(Context ctx, Char chr, Reward base) {
@@ -668,13 +907,13 @@ public final class ChallengerPass {
         if (reward.count() <= 0) {
             return;
         }
-        if (rewardExpiryDays <= 0 && reward.symbolLevel() <= 0) {
-            EventGifts.give(chr, reward.item(), reward.count(), reason);
-            return;
-        }
         Item copy = ItemData.getItemDeepCopy(reward.item());
         if (copy == null) {
             log.error("Challenger Pass: reward item {} missing from item data ({})", reward.item(), reason);
+            return;
+        }
+        if (rewardExpiryDays <= 0 && reward.symbolLevel() <= 0) {
+            EventGifts.give(chr, reward.item(), reward.count(), reason);
             return;
         }
         if (!ItemConstants.isEquip(reward.item())) {
@@ -756,6 +995,7 @@ public final class ChallengerPass {
             if (!eligible(chr, ctx)) {
                 return notEligibleText(ctx.rules());
             }
+            flushPendingKills(chr, ctx, now);
             State state;
             try {
                 state = store.ensure(ctx.run().id(), chr.getAccount().getId(),
@@ -1145,6 +1385,7 @@ public final class ChallengerPass {
     }
 
     private static String buyPointsGoverned(Char chr, Account account, Context ctx, int points, Instant now) {
+        flushPendingKills(chr, ctx, now);
         Rules rules = ctx.rules();
         int weeklyCap = rules.buyPointsWeeklyCap();
         long costLong = (long) (points / EXP_PER_LEVEL) * rules.buyPointsPrice();
@@ -1322,20 +1563,27 @@ public final class ChallengerPass {
         int accId = chr.getAccount().getId();
         int worldId = chr.getAccount().getWorldId();
         long nowMs = now.toEpochMilli();
+        String weekKey = weekKey(ctx.rules().weeklyReset(), now);
+        ChallengerPassPending pending = drainMatchingPending(chr, ctx);
         try {
             if (!ctx.phase().progressionOpen()) {
+                if (pending.kills() > 0) {
+                    return store.update(ctx.run().id(), accId, worldId,
+                            current -> applyPendingKillsToState(current, pending, weekKey, ctx.rules()), nowMs);
+                }
                 return store.ensure(ctx.run().id(), accId, worldId, nowMs);
             }
-            String weekKey = weekKey(ctx.rules().weeklyReset(), now);
             String today = ResetClock.dayOf(nowMs).toString();
             return store.update(ctx.run().id(), accId, worldId, current -> {
-                State base = rolloverIfNeeded(current, weekKey);
+                State withPending = applyPendingKillsToState(current, pending, weekKey, ctx.rules());
+                State base = rolloverIfNeeded(withPending, weekKey);
                 if (!today.equals(base.lastLoginDate())) {
                     base = base.toBuilder().lastLoginDate(today).da(base.da() + 1).build();
                 }
                 return evaluateMissions(ctx.rules(), base);
             }, nowMs);
         } catch (SQLException e) {
+            restorePending(chr, pending);
             log.error("Challenger Pass: login store sync failed for char {}", chr.getId(), e);
             return null;
         }
@@ -1345,14 +1593,17 @@ public final class ChallengerPass {
         int accId = chr.getAccount().getId();
         int worldId = chr.getAccount().getWorldId();
         String weekKey = weekKey(ctx.rules().weeklyReset(), now);
+        ChallengerPassPending pending = drainMatchingPending(chr, ctx);
         try {
             State next = store.update(ctx.run().id(), accId, worldId, current -> {
-                State base = rolloverIfNeeded(current, weekKey);
+                State withPending = applyPendingKillsToState(current, pending, weekKey, ctx.rules());
+                State base = rolloverIfNeeded(withPending, weekKey);
                 State progressed = updater.apply(base);
                 return evaluateMissions(ctx.rules(), progressed);
             }, now.toEpochMilli());
             projectState(chr, ctx, next, now);
         } catch (SQLException e) {
+            restorePending(chr, pending);
             log.error("Challenger Pass: progress update failed for char {}", chr.getId(), e);
         }
     }
@@ -1674,6 +1925,14 @@ public final class ChallengerPass {
             case TRACK_EXP -> PassTrack.EXP;
             case TRACK_PREMIUM -> PassTrack.PREMIUM;
             default -> PassTrack.NORMAL;
+        };
+    }
+
+    private static String trackNameOf(PassTrack track) {
+        return switch (track) {
+            case EXP -> TRACK_EXP;
+            case PREMIUM -> TRACK_PREMIUM;
+            default -> TRACK_NORMAL;
         };
     }
 

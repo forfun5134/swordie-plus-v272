@@ -435,6 +435,10 @@ public class Char {
     private transient int storySkipLanding;
     /** the account-level Item Burning Plus start, read from the ledger the first time this session asks */
     private transient Boolean itemBurningPlusStarted;
+    private transient long challengerPassPendingRunId;
+    private transient String challengerPassPendingWeek;
+    private transient int challengerPassPendingKills;
+    private final transient Object challengerPassPendingLock = new Object();
     private final transient CharState session = new CharState();
     private static final Map<Integer, CharState> KEPT_STATE = new ConcurrentHashMap<>();
     private transient boolean fieldBuffRuleOn;
@@ -5951,6 +5955,7 @@ public class Char {
             NewPlayerModule.onLogout(this); // when, for rested EXP
             ProgressionLog.onLogout(this);
             WinterCountdown.onLogout(this); // the kills counted in memory
+            ChallengerPass.flushPendingKills(this);
             net.swordie.ms.ext.ServerHooks.onLogout(this);
 
         } catch (Exception e) {
@@ -6047,6 +6052,51 @@ public class Char {
 
     public void setLuxeSaunaStay(LuxeSauna.Stay luxeSaunaStay) {
         this.luxeSaunaStay = luxeSaunaStay;
+    }
+
+    /** Buffered Challenger Pass near-level kills not yet flushed to ChallengerPassStore. */
+    public record ChallengerPassPending(long runId, String weekKey, int kills) {
+    }
+
+    public int addChallengerPassPendingKill(long runId, String weekKey) {
+        synchronized (challengerPassPendingLock) {
+            challengerPassPendingRunId = runId;
+            challengerPassPendingWeek = weekKey;
+            return ++challengerPassPendingKills;
+        }
+    }
+
+    public ChallengerPassPending getChallengerPassPending() {
+        synchronized (challengerPassPendingLock) {
+            return new ChallengerPassPending(challengerPassPendingRunId, challengerPassPendingWeek,
+                    challengerPassPendingKills);
+        }
+    }
+
+    public ChallengerPassPending drainChallengerPassPending() {
+        synchronized (challengerPassPendingLock) {
+            ChallengerPassPending pending = new ChallengerPassPending(challengerPassPendingRunId,
+                    challengerPassPendingWeek, challengerPassPendingKills);
+            challengerPassPendingRunId = 0L;
+            challengerPassPendingWeek = null;
+            challengerPassPendingKills = 0;
+            return pending;
+        }
+    }
+
+    public void restoreChallengerPassPending(long runId, String weekKey, int kills) {
+        if (kills <= 0 || runId <= 0 || weekKey == null || weekKey.isEmpty()) {
+            return;
+        }
+        synchronized (challengerPassPendingLock) {
+            if (challengerPassPendingKills == 0) {
+                challengerPassPendingRunId = runId;
+                challengerPassPendingWeek = weekKey;
+                challengerPassPendingKills = kills;
+            } else if (challengerPassPendingRunId == runId && weekKey.equals(challengerPassPendingWeek)) {
+                challengerPassPendingKills += kills;
+            }
+        }
     }
 
     public void setBossPractice(boolean bossPractice) {
