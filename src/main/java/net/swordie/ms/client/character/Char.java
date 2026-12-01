@@ -2,6 +2,7 @@ package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
+import net.swordie.ms.client.character.events.BurningExpress;
 import net.swordie.ms.client.jobs.common.ContinuousRing;
 import net.swordie.ms.client.jobs.common.GuildSkillHandler;
 import net.swordie.ms.client.character.challenger.EmergencyEscape;
@@ -439,6 +440,13 @@ public class Char {
     private transient String challengerPassPendingWeek;
     private transient int challengerPassPendingKills;
     private final transient Object challengerPassPendingLock = new Object();
+    private transient long burningExpressPendingRunId;
+    private transient String burningExpressPendingDate;
+    private transient int burningExpressPendingKills;
+    private transient int burningExpressKnownKills;
+    private transient int burningExpressKnownDay;
+    private transient boolean burningExpressCompletedToday;
+    private final transient Object burningExpressPendingLock = new Object();
     private final transient CharState session = new CharState();
     private static final Map<Integer, CharState> KEPT_STATE = new ConcurrentHashMap<>();
     private transient boolean fieldBuffRuleOn;
@@ -5956,6 +5964,7 @@ public class Char {
             ProgressionLog.onLogout(this);
             WinterCountdown.onLogout(this); // the kills counted in memory
             ChallengerPass.flushPendingKills(this);
+            BurningExpress.flushPendingKills(this);
             net.swordie.ms.ext.ServerHooks.onLogout(this);
 
         } catch (Exception e) {
@@ -6095,6 +6104,74 @@ public class Char {
                 challengerPassPendingKills = kills;
             } else if (challengerPassPendingRunId == runId && weekKey.equals(challengerPassPendingWeek)) {
                 challengerPassPendingKills += kills;
+            }
+        }
+    }
+
+    /** Buffered Burning Express near-level kills and snapshot not yet flushed to BurningExpressStore. */
+    public record BurningExpressPending(long runId, String dateKey, int pendingKills, int knownKills, int day,
+                                        boolean completedToday) {
+    }
+
+    /** Result of buffering one Burning Express mob kill in memory. */
+    public record BurningExpressKillTick(int pendingKills, int totalKills) {
+    }
+
+    public void syncBurningExpressSnapshot(long runId, String dateKey, int knownKills, int day,
+                                           boolean completedToday) {
+        synchronized (burningExpressPendingLock) {
+            burningExpressPendingRunId = runId;
+            burningExpressPendingDate = dateKey;
+            burningExpressKnownKills = knownKills;
+            burningExpressKnownDay = day;
+            burningExpressCompletedToday = completedToday;
+        }
+    }
+
+    public BurningExpressKillTick addBurningExpressPendingKill(long runId, String dateKey, int killsPerDay) {
+        synchronized (burningExpressPendingLock) {
+            if (burningExpressPendingRunId != runId || !dateKey.equals(burningExpressPendingDate)) {
+                burningExpressPendingRunId = runId;
+                burningExpressPendingDate = dateKey;
+                burningExpressKnownKills = 0;
+                burningExpressPendingKills = 0;
+                burningExpressCompletedToday = false;
+            }
+            burningExpressPendingKills++;
+            int total = Math.min(killsPerDay, burningExpressKnownKills + burningExpressPendingKills);
+            return new BurningExpressKillTick(burningExpressPendingKills, total);
+        }
+    }
+
+    public BurningExpressPending getBurningExpressPending() {
+        synchronized (burningExpressPendingLock) {
+            return new BurningExpressPending(burningExpressPendingRunId, burningExpressPendingDate,
+                    burningExpressPendingKills, burningExpressKnownKills, burningExpressKnownDay,
+                    burningExpressCompletedToday);
+        }
+    }
+
+    public BurningExpressPending drainBurningExpressPending() {
+        synchronized (burningExpressPendingLock) {
+            BurningExpressPending pending = new BurningExpressPending(burningExpressPendingRunId,
+                    burningExpressPendingDate, burningExpressPendingKills, burningExpressKnownKills,
+                    burningExpressKnownDay, burningExpressCompletedToday);
+            burningExpressPendingKills = 0;
+            return pending;
+        }
+    }
+
+    public void restoreBurningExpressPending(long runId, String dateKey, int kills) {
+        if (kills <= 0 || runId <= 0 || dateKey == null || dateKey.isEmpty()) {
+            return;
+        }
+        synchronized (burningExpressPendingLock) {
+            if (burningExpressPendingKills == 0) {
+                burningExpressPendingRunId = runId;
+                burningExpressPendingDate = dateKey;
+                burningExpressPendingKills = kills;
+            } else if (burningExpressPendingRunId == runId && dateKey.equals(burningExpressPendingDate)) {
+                burningExpressPendingKills += kills;
             }
         }
     }
@@ -11287,6 +11364,7 @@ public class Char {
         MonsterPark.syncClientClearRecords(this);
         AccountArtifactService.onNewDay(this);
         ChallengerPass.onNewDay(this);
+        BurningExpress.onNewDay(this);
         if (familiarCodexManager != null) {
             familiarCodexManager.onNewDay();
         }

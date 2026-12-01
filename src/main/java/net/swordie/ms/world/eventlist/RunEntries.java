@@ -4,6 +4,7 @@ import net.swordie.ms.Server;
 import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
+import net.swordie.ms.client.character.events.BurningExpress;
 import net.swordie.ms.client.character.events.ItemBurningWindow;
 import net.swordie.ms.connection.packet.EventListPacket;
 import net.swordie.ms.constants.ServerFeatures;
@@ -73,7 +74,8 @@ public final class RunEntries {
             ServerFeatures.Feature.WINTER_DDAY, ServerFeatures.Feature.WINTER_END);
 
     private static final Supplier<List<Row>> ROWS = DataTable.cached("burning-events/event-list-runs", RunEntries::rows);
-    private static final List<Injector> INJECTORS = new CopyOnWriteArrayList<>();
+    private static final List<Injector> INJECTORS = new CopyOnWriteArrayList<>(
+            List.of(BurningExpress.EVENT_LIST_INJECTOR));
 
     private RunEntries() {
     }

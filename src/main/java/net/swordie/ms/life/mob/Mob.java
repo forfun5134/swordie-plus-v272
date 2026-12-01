@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.union.ChampionTrials;
 import net.swordie.ms.client.character.BlueberryFarm;
 import net.swordie.ms.client.character.NewPlayerModule;
 import net.swordie.ms.client.character.challenger.ChallengerPass;
+import net.swordie.ms.client.character.events.BurningExpress;
 import net.swordie.ms.client.character.hexa.SixthJobQuest;
 import net.swordie.ms.client.guild.GuildMission;
 import net.swordie.ms.client.guild.GuildPointsModule;
@@ -1693,6 +1694,11 @@ public class Mob extends Life {
             ChallengerPass.onMobKilled(this); // pass points
         } catch (Exception e) {
             log.error("Challenger Pass: kill for monster " + getTemplateId(), e);
+        }
+        try {
+            BurningExpress.onMobKilled(this); // daily attendance kills
+        } catch (Exception e) {
+            log.error("Burning Express: kill for monster " + getTemplateId(), e);
         }
         try {
             GenesisPassPlus.onMobKilled(this);

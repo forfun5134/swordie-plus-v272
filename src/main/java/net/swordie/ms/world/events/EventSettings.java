@@ -64,6 +64,13 @@ public final class EventSettings {
     public static final String CHALLENGER_CATCHUP_MISSED_ONLY = "challenger.catchup_missed_only";
     public static final String CHALLENGER_GRANT_SUPPORT_SKILL = "challenger.grant_support_skill";
     public static final String CHALLENGER_REWARD_EXPIRY_DAYS = "challenger.reward_expiry_days";
+    public static final String EXPRESS_MIN_LEVEL = "express.min_level";
+    public static final String EXPRESS_MAX_DAYS = "express.max_days";
+    public static final String EXPRESS_KILLS_PER_DAY = "express.kills_per_day";
+    public static final String EXPRESS_PASS_PRICE = "express.pass_price";
+    public static final String EXPRESS_CATCHUP_ENABLED = "express.catchup_enabled";
+    public static final String EXPRESS_CATCHUP_PRICE = "express.catchup_price";
+    public static final String EXPRESS_REWARD_EXPIRY_DAYS = "express.reward_expiry_days";
     public static final int MIN_SUMMON_ROWS = 2;
     public static final int MAX_SUMMON_ROWS = 50;
     public static final int MIN_SUMMON_LEVEL = 1;
@@ -135,6 +142,10 @@ public final class EventSettings {
     private static final int MAX_CHALLENGER_BUY_POINTS_PRICE = 100_000;
     private static final int MAX_CHALLENGER_BUY_POINTS_CAP = 3_000;
     private static final int MAX_REWARD_EXPIRY_DAYS = 365;
+    private static final int MAX_EXPRESS_DAYS = 21;
+    private static final int MAX_EXPRESS_KILLS_PER_DAY = 50_000;
+    private static final int MAX_EXPRESS_PASS_PRICE = 1_000_000;
+    private static final int MAX_EXPRESS_CATCHUP_PRICE = 100_000;
 
     private static final List<EventSetting> ALL = List.of(
             new EventSetting("hyper.bonus_levels", Track.HYPER_MAX, "Levelling", Kind.WHOLE, "Extra levels per level up", "", "levels", 0, 10, null, ANY_LIVE, ""),
@@ -201,7 +212,14 @@ public final class EventSettings {
             new EventSetting(CHALLENGER_BUY_POINTS_WEEKLY_CAP, Track.CHALLENGER_PASS, "Points purchase", Kind.WHOLE, "Weekly purchased points cap", "", "points", 0, MAX_CHALLENGER_BUY_POINTS_CAP, null, ANY_LIVE, ""),
             new EventSetting(CHALLENGER_CATCHUP_MISSED_ONLY, Track.CHALLENGER_PASS, "Points purchase", Kind.SWITCH, "Catch-up missed points only", "Limits bought points to missed mission points from earlier weeks of the run", "", 0, 0, null, ANY_LIVE, ""),
             new EventSetting(CHALLENGER_GRANT_SUPPORT_SKILL, Track.CHALLENGER_PASS, "Extras", Kind.SWITCH, "Support passive skill", "Grants skill 80000894 while EXP or Premium Pass is active during the run", "", 0, 0, null, ANY_LIVE, ""),
-            new EventSetting(CHALLENGER_REWARD_EXPIRY_DAYS, Track.CHALLENGER_PASS, "Rewards", Kind.WHOLE, "Reward item expiry", "0 keeps items permanent", "days", 0, MAX_REWARD_EXPIRY_DAYS, null, ANY_LIVE, ""));
+            new EventSetting(CHALLENGER_REWARD_EXPIRY_DAYS, Track.CHALLENGER_PASS, "Rewards", Kind.WHOLE, "Reward item expiry", "0 keeps items permanent", "days", 0, MAX_REWARD_EXPIRY_DAYS, null, ANY_LIVE, ""),
+            new EventSetting(EXPRESS_MIN_LEVEL, Track.BURNING_EXPRESS, "General", Kind.WHOLE, "Joins from level", "", "", 1, LEVEL_CAP, null, ANY_LIVE, ""),
+            new EventSetting(EXPRESS_MAX_DAYS, Track.BURNING_EXPRESS, "General", Kind.WHOLE, "Days", "", "days", 1, MAX_EXPRESS_DAYS, null, ANY_LIVE, ""),
+            new EventSetting(EXPRESS_KILLS_PER_DAY, Track.BURNING_EXPRESS, "Daily mission", Kind.WHOLE, "Daily near-level monster kills", "", "kills", 1, MAX_EXPRESS_KILLS_PER_DAY, null, ANY_LIVE, ""),
+            new EventSetting(EXPRESS_PASS_PRICE, Track.BURNING_EXPRESS, "Passes", Kind.WHOLE, "Flame Pass price", "0 gives it for free", "NX", 0, MAX_EXPRESS_PASS_PRICE, null, ANY_LIVE, ""),
+            new EventSetting(EXPRESS_CATCHUP_ENABLED, Track.BURNING_EXPRESS, "Catch-up", Kind.SWITCH, "Allow catch-up", "Lets players buy missed days during the active run", "", 0, 0, null, ANY_LIVE, ""),
+            new EventSetting(EXPRESS_CATCHUP_PRICE, Track.BURNING_EXPRESS, "Catch-up", Kind.WHOLE, "Catch-up price per day", "0 gives catch-up for free", "NX", 0, MAX_EXPRESS_CATCHUP_PRICE, null, ANY_LIVE, ""),
+            new EventSetting(EXPRESS_REWARD_EXPIRY_DAYS, Track.BURNING_EXPRESS, "Rewards", Kind.WHOLE, "Reward item expiry", "0 keeps items permanent", "days", 0, MAX_REWARD_EXPIRY_DAYS, null, ANY_LIVE, ""));
 
     /** what {@link #all()} lists: {@link #ALL}, and the entries a test adds to it */
     private static volatile List<EventSetting> catalogue = ALL;

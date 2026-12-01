@@ -95,6 +95,9 @@ public final class RewardDisplay {
     private static final String CHALLENGER_PREMIUM = "premium";
     private static final int CHALLENGER_HEROIC_CUBE_LEVEL = 29;
     private static final int CHALLENGER_HEROIC_CUBE_ITEM = 2710054;
+    private static final String EXPRESS_SLOT_PREFIX = "express:";
+    private static final String EXPRESS_GENERAL = "general";
+    private static final String EXPRESS_SPECIAL = "special";
 
     private RewardDisplay() {
     }
@@ -105,6 +108,7 @@ public final class RewardDisplay {
         Optional<EventContext> beyondRun = beyondRun(chr);
         Optional<EventContext> itemRun = itemRun(chr);
         Optional<EventContext> challengerRun = challengerRun(chr);
+        Optional<EventContext> expressRun = expressRun(chr);
         boolean heroic = CharacterMutation.guards(chr);
         WinterCountdown.Settings settings = chr.getAccount() == null ? null : WinterCountdown.settingsOf(chr);
         boolean winterOn = settings != null && settings.on() && settings.schedule() != null;
@@ -118,7 +122,7 @@ public final class RewardDisplay {
                 winterOn = false;
             }
         }
-        return build(hyperRun, beyondRun, itemRun, challengerRun, heroic, winter,
+        return build(hyperRun, beyondRun, itemRun, challengerRun, expressRun, heroic, winter,
                 winterOn ? settings.schedule() : null, winterOn);
     }
 
@@ -161,24 +165,39 @@ public final class RewardDisplay {
                         chr.getId(), worldId, now));
     }
 
-    /** One run that offers any subset of Hyper, Beyond, Item Burning Plus, and Challenger Pass. */
+    private static Optional<EventContext> expressRun(Char chr) {
+        if (chr.getAccount() == null) {
+            return Optional.empty();
+        }
+        int worldId = chr.getAccount().getWorldId();
+        Instant now = BurningModule.now();
+        BurningEventService service = BurningEventService.get();
+        return service.openIn(worldId, Track.BURNING_EXPRESS, now)
+                .map(r -> new EventContext(r, service.profile(r), Track.BURNING_EXPRESS, chr.getUserId(),
+                        chr.getId(), worldId, now));
+    }
+
+    /** One run that offers any subset of Hyper, Beyond, Item Burning Plus, Challenger Pass, and Burning Express. */
     public static DisplayList build(Optional<EventContext> run, Map<Integer, RewardValue> winter,
                                     WinterSchedule worldDates, boolean winterOn) {
         return build(run, run, run.filter(c -> c.run().offers(Track.ITEM_BURNING_PLUS)),
-                run.filter(c -> c.run().offers(Track.CHALLENGER_PASS)), false, winter, worldDates, winterOn);
+                run.filter(c -> c.run().offers(Track.CHALLENGER_PASS)),
+                run.filter(c -> c.run().offers(Track.BURNING_EXPRESS)), false, winter, worldDates, winterOn);
     }
 
     /** The Hyper windows follow the Hyper track's run and the Beyond window the Beyond track's. */
     public static DisplayList build(Optional<EventContext> hyperRun, Optional<EventContext> beyondRun,
                                     Map<Integer, RewardValue> winter, WinterSchedule worldDates, boolean winterOn) {
-        return build(hyperRun, beyondRun, Optional.empty(), Optional.empty(), false, winter, worldDates, winterOn);
+        return build(hyperRun, beyondRun, Optional.empty(), Optional.empty(), Optional.empty(), false, winter,
+                worldDates, winterOn);
     }
 
     /** Hyper, Beyond, and Item Burning Plus windows each follow their respective open run in the world. */
     public static DisplayList build(Optional<EventContext> hyperRun, Optional<EventContext> beyondRun,
                                     Optional<EventContext> itemRun, Map<Integer, RewardValue> winter,
                                     WinterSchedule worldDates, boolean winterOn) {
-        return build(hyperRun, beyondRun, itemRun, Optional.empty(), false, winter, worldDates, winterOn);
+        return build(hyperRun, beyondRun, itemRun, Optional.empty(), Optional.empty(), false, winter,
+                worldDates, winterOn);
     }
 
     /** Hyper, Beyond, Item Burning Plus, and Challenger Pass windows each follow their respective open run in the world. */
@@ -186,20 +205,30 @@ public final class RewardDisplay {
                                     Optional<EventContext> itemRun, Optional<EventContext> challengerRun,
                                     boolean heroic, Map<Integer, RewardValue> winter,
                                     WinterSchedule worldDates, boolean winterOn) {
+        return build(hyperRun, beyondRun, itemRun, challengerRun, Optional.empty(), heroic, winter,
+                worldDates, winterOn);
+    }
+
+    /** Hyper, Beyond, Item Burning Plus, Challenger Pass, and Burning Express windows each follow their open run. */
+    public static DisplayList build(Optional<EventContext> hyperRun, Optional<EventContext> beyondRun,
+                                    Optional<EventContext> itemRun, Optional<EventContext> challengerRun,
+                                    Optional<EventContext> expressRun, boolean heroic, Map<Integer, RewardValue> winter,
+                                    WinterSchedule worldDates, boolean winterOn) {
         return build(RewardDisplayData.slots(), RewardDisplayData.dates(), hyperRun, beyondRun, itemRun,
-                challengerRun, heroic, winter, worldDates, winterOn);
+                challengerRun, expressRun, heroic, winter, worldDates, winterOn);
     }
 
     static DisplayList build(List<Slot> slots, List<DateNode> dates, Optional<EventContext> hyperRun,
                              Optional<EventContext> beyondRun, Map<Integer, RewardValue> winter,
                              WinterSchedule worldDates, boolean winterOn) {
-        return build(slots, dates, hyperRun, beyondRun, Optional.empty(), Optional.empty(), false, winter,
-                worldDates, winterOn);
+        return build(slots, dates, hyperRun, beyondRun, Optional.empty(), Optional.empty(), Optional.empty(), false,
+                winter, worldDates, winterOn);
     }
 
     static DisplayList build(List<Slot> slots, List<DateNode> dates, Optional<EventContext> hyperRun,
                              Optional<EventContext> beyondRun, Optional<EventContext> itemRun,
-                             Optional<EventContext> challengerRun, boolean heroic, Map<Integer, RewardValue> winter,
+                             Optional<EventContext> challengerRun, Optional<EventContext> expressRun,
+                             boolean heroic, Map<Integer, RewardValue> winter,
                              WinterSchedule worldDates, boolean winterOn) {
         List<Entry> entries = new ArrayList<>();
         List<Reward> hyperRewards = RunRewards.all(hyperRun);
@@ -222,6 +251,8 @@ public final class RewardDisplay {
                 case ITEM_KEY -> itemKeyEntries(entries, slot, itemRun);
                 case CHALLENGER_NORMAL, CHALLENGER_EXP, CHALLENGER_PREMIUM ->
                         challengerEntries(entries, slot, challengerRun, heroic);
+                case EXPRESS_GENERAL, EXPRESS_SPECIAL ->
+                        expressEntries(entries, slot, expressRun);
                 case ICON -> {
                 }
             }
@@ -331,6 +362,25 @@ public final class RewardDisplay {
             if (slot.countShown() && override.count() != clientCount) {
                 entries.add(Entry.number(slot.path() + SEPARATOR + ITEM_COUNT_REBOOT, override.count()));
             }
+        }
+    }
+
+    private static void expressEntries(List<Entry> entries, Slot slot, Optional<EventContext> expressRun) {
+        if (expressRun.isEmpty()) {
+            return;
+        }
+        String track = slot.kind() == SlotKind.EXPRESS_SPECIAL ? EXPRESS_SPECIAL : EXPRESS_GENERAL;
+        String key = EXPRESS_SLOT_PREFIX + track + CHALLENGER_KEY_SEPARATOR + slot.level();
+        RewardValue override = expressRun.get().profile().overrides().rewards().get(key);
+        if (override == null) {
+            return;
+        }
+        int clientCount = slot.clientText().isEmpty() ? 0 : Integer.parseInt(slot.clientText());
+        if (override.item() != slot.clientItem()) {
+            entries.add(Entry.number(slot.path() + SEPARATOR + ITEM_ID, override.item()));
+        }
+        if (slot.countShown() && override.count() != clientCount) {
+            entries.add(Entry.number(slot.path() + SEPARATOR + ITEM_COUNT, override.count()));
         }
     }
 

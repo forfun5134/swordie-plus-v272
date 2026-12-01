@@ -14,6 +14,7 @@ import net.swordie.ms.client.character.challenger.ChallengerSeason;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
 import net.swordie.ms.client.character.challenger.NewRecruitMissions;
 import net.swordie.ms.client.character.challenger.ChallengerPass;
+import net.swordie.ms.client.character.events.BurningExpress;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.items.ItemRental;
 import net.swordie.ms.client.character.ultima.EtherionRelics;
@@ -132,6 +133,7 @@ public class UserHandler {
         ChallengerWorld.onButton(chr, ui, button);
         NewRecruitMissions.onButton(chr, ui, button);
         ChallengerPass.onButton(chr, ui, button);
+        BurningExpress.onButton(chr, ui, button);
         UltimaReport.onButton(chr, ui, button);
         UltimaTraining.onButton(chr, ui, button);
         UltimaArchive.onButton(chr, ui, button);

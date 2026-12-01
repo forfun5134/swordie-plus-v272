@@ -10,6 +10,7 @@ import net.swordie.ms.client.character.events.TeraBlinkRun;
 import net.swordie.ms.client.character.CharState;
 import net.swordie.ms.client.character.challenger.ChallengerMissions;
 import net.swordie.ms.client.character.challenger.ChallengerPass;
+import net.swordie.ms.client.character.events.BurningExpress;
 import net.swordie.ms.client.character.challenger.EmergencyEscape;
 import net.swordie.ms.client.character.challenger.ChallengerLeap;
 import net.swordie.ms.client.character.CharacterMutation;
@@ -467,6 +468,7 @@ public class MigrationHandler {
         NewRecruitMissions.sync(chr);
         LuxeSauna.sync(chr); // 600190/600191/102109/102967 for the Luxe Sauna windows
         ChallengerPass.sync(chr);
+        BurningExpress.sync(chr);
         ItemBurningPlus.sync(chr);
         UltimaEvent.sync(chr); // Operation Ultima windows and records
         BurningGifts.syncBeyond(chr);

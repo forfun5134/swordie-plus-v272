@@ -6,6 +6,7 @@ import net.swordie.ms.client.Client;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.challenger.ChallengerPass;
+import net.swordie.ms.client.character.events.BurningExpress;
 import net.swordie.ms.client.surprisemission.SurpriseMissionModule;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.WvsContext;
@@ -221,6 +222,7 @@ public class Channel {
             try {
                 WinterCountdown.flushKills(chr); // before the pool and the clients close
                 ChallengerPass.flushPendingKills(chr);
+                BurningExpress.flushPendingKills(chr);
             } catch (Exception e) {
                 ErrorLogger.logAsClientError(e);
             }

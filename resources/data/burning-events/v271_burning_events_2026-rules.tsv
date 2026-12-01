@@ -165,3 +165,10 @@ challenger.buy_points_weekly_cap	1000	RESOLVED	P-02
 challenger.catchup_missed_only	off	RESOLVED	P-02
 challenger.grant_support_skill	on	RESOLVED	P-02
 challenger.reward_expiry_days	0	RESOLVED	P-02
+express.min_level	260	RESOLVED	P-03
+express.max_days	21	RESOLVED	P-03
+express.kills_per_day	1000	RESOLVED	P-03
+express.pass_price	29900	RESOLVED	P-03
+express.catchup_enabled	on	RESOLVED	P-03
+express.catchup_price	3000	RESOLVED	P-03
+express.reward_expiry_days	0	RESOLVED	P-03

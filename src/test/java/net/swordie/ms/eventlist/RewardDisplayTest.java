@@ -44,12 +44,13 @@ public class RewardDisplayTest {
     private static final String WINTER = "UI/UIWindowEvent4.img/2511WinterCountDown/";
     private static final String EVENT4 = "UI/UIWindowEvent4.img/";
     private static final String CHALLENGER = EVENT4 + "2606ChallengersPass/";
+    private static final String EXPRESS = EVENT4 + "2601burningExpress/";
     private static final String ITEM_ELEVEN = EVENT4 + "2606ItemBurningPlus/";
     private static final String ITEM_EIGHT = EVENT4 + "itemBurningPlus/";
     private static final String EVENT = "UI/UIWindowEvent.img/";
     private static final List<String> VALUE_NAMES = List.of("itemID", "itemCount", "itemID_Reboot", "itemCount_Reboot",
             "tooltipItemID", "rewardID", "rewardStr", "start", "end", "alertTimeStart", "alertTimeEnd", "text");
-    private static final List<String> WINDOW_PREFIXES = List.of(WINTER, CHALLENGER, ITEM_ELEVEN, ITEM_EIGHT,
+    private static final List<String> WINDOW_PREFIXES = List.of(WINTER, CHALLENGER, EXPRESS, ITEM_ELEVEN, ITEM_EIGHT,
             EVENT + "HyperStepup/", EVENT + "HyperStepup2/", EVENT + "HyperStepup3/", EVENT + "QuanahBurning/",
             EVENT + "burningBeyond/");
     private static final int HYPER_LEVEL = 215, HYPER_SLOT = 1, HYPER_KEY = 151;
@@ -453,5 +454,42 @@ public class RewardDisplayTest {
                 interactiveCube, true, defaultWinter(), WinterSchedule.CLIENT, true);
         assertNull(find(heroicOverrideToBonus, p29 + "itemID"));
         assertEquals(2730018, find(heroicOverrideToBonus, p29 + "itemID_Reboot").number());
+    }
+
+    @Test
+    public void burningExpressHasAll42SlotsAndEmitsOnlyOverriddenItemAndCountWithinWhitelist() {
+        List<Slot> expressSlots = RewardDisplayData.slots().stream()
+                .filter(s -> "2601burningExpress".equals(s.window()))
+                .toList();
+        assertEquals(42, expressSlots.size());
+        assertEquals(21, expressSlots.stream().filter(s -> s.kind() == SlotKind.EXPRESS_GENERAL).count());
+        assertEquals(21, expressSlots.stream().filter(s -> s.kind() == SlotKind.EXPRESS_SPECIAL).count());
+
+        Optional<EventContext> unedited = runWithRules(Track.BURNING_EXPRESS, Map.of(), Map.of(),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        assertEquals(List.of(), RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), unedited, false, defaultWinter(), WinterSchedule.CLIENT, true).entries());
+
+        Optional<EventContext> edited = runWithRules(Track.BURNING_EXPRESS, Map.of(),
+                Map.of("express:general:1", new RewardValue(POTION, 5, 0),
+                        "express:special:4", new RewardValue(OTHER_ITEM, 12, 0),
+                        "express:general:21", new RewardValue(POTION, 20, 0)),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        DisplayList list = RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), edited, false, defaultWinter(), WinterSchedule.CLIENT, true);
+
+        String base = EXPRESS + "scrollBox:0/rewardSlot/";
+        assertEquals(POTION, find(list, base + "general/itemslot:1/itemID").number());
+        assertNull("general:1 shipped count is already 5", find(list, base + "general/itemslot:1/itemCount"));
+        assertEquals(OTHER_ITEM, find(list, base + "special/itemslot:4/itemID").number());
+        assertEquals(12, find(list, base + "special/itemslot:4/itemCount").number());
+        assertEquals(POTION, find(list, base + "general/itemslot:21/itemID").number());
+        assertEquals(20, find(list, base + "general/itemslot:21/itemCount").number());
+        assertEquals(5, list.entries().size());
+        for (Entry e : list.entries()) {
+            assertTrue(e.path(), e.path().startsWith(EXPRESS));
+            String leaf = e.path().substring(e.path().lastIndexOf('/') + 1);
+            assertTrue(e.path(), Set.of("itemID", "itemCount").contains(leaf));
+        }
     }
 }

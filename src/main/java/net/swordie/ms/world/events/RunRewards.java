@@ -4,6 +4,7 @@ import net.swordie.ms.client.character.BurningRewards;
 import net.swordie.ms.client.character.BurningRewards.Reward;
 import net.swordie.ms.client.character.BurningWindows.Kind;
 import net.swordie.ms.client.character.challenger.ChallengerPass;
+import net.swordie.ms.client.character.events.BurningExpress;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.loaders.HexaCoreData;
@@ -76,6 +77,9 @@ public final class RunRewards {
     private static final String CHALLENGER_GROUP_NORMAL = "Normal";
     private static final String CHALLENGER_GROUP_EXP = "EXP Support";
     private static final String CHALLENGER_GROUP_PREMIUM = "Premium";
+    private static final String EXPRESS_SLOT_PREFIX = "express:";
+    private static final String EXPRESS_GROUP_NORMAL = "Normal";
+    private static final String EXPRESS_GROUP_SPECIAL = "Flame Pass";
     private static final Map<String, SlotSpec> PASS_SLOTS = registerPassSlots();
 
     private static Map<String, SlotSpec> registerPassSlots() {
@@ -90,6 +94,12 @@ public final class RunRewards {
             };
             register(map, new SlotSpec(CHALLENGER_SLOT_PREFIX + reward.track() + SEPARATOR + reward.level(),
                     Track.CHALLENGER_PASS, group, reward.level(),
+                    new RewardValue(reward.item(), reward.count(), 0), false, false));
+        }
+        for (BurningExpress.Reward reward : BurningExpress.shippedRewards()) {
+            String group = "special".equals(reward.track()) ? EXPRESS_GROUP_SPECIAL : EXPRESS_GROUP_NORMAL;
+            register(map, new SlotSpec(EXPRESS_SLOT_PREFIX + reward.track() + SEPARATOR + reward.day(),
+                    Track.BURNING_EXPRESS, group, reward.day(),
                     new RewardValue(reward.item(), reward.count(), 0), false, false));
         }
         return Collections.unmodifiableMap(map);
