@@ -78,6 +78,9 @@ public final class ShinePass {
     public static final int EVENT_ID = 90;
     public static final int ADMIN_NPC = 9010000;
     public static final String HELP_SCRIPT = "eventlist/shinePass";
+    public static final String REFUSAL_SCRIPT = "eventlist/shinePassRefusal";
+    private static final byte DIALOG_SPEAKER_TYPE = 3;
+    private static final int DIALOG_PARAM = 4;
 
     public static final int RECORD_PROGRESS = ShinePassPacket.QUEST_PROGRESS_ID;
     public static final int RECORD_LEVEL_REWARDS = ShinePassPacket.QUEST_LEVEL_REWARDS_ID;
@@ -431,14 +434,14 @@ public final class ShinePass {
         if (!ctx.claimsOpen()) {
             return;
         }
-        if (!isEligibleJob(chr.getJob(), ctx.rules().allowSia())) {
-            chr.chatMessage(ctx.rules().allowSia()
-                    ? "Shine Pass is only available for Erel Light and Sia Astelle characters."
-                    : "Shine Pass is only available for Erel Light characters.");
-            return;
-        }
-        if (ctx.rules().newCharactersOnly() && !createdAtOrAfterRunStart(chr, ctx.run())) {
-            chr.chatMessage("Shine Pass is only open to characters created after the event started.");
+        String refusal = refusalReason(chr, ctx);
+        if (refusal != null) {
+            ScriptManagerImpl sm = chr.getScriptManager();
+            if (sm != null && !chr.isTalkingToNpc()) {
+                sm.startScript(ADMIN_NPC, REFUSAL_SCRIPT, ScriptType.Npc);
+            } else {
+                chr.chatMessage(refusal);
+            }
             return;
         }
         syncContext(chr, ctx, now, false);
@@ -792,6 +795,50 @@ public final class ShinePass {
             log.error("Shine Pass: failed loading perk state for char {}", chr.getId(), e);
             return false;
         }
+    }
+
+    /**
+     * @return null when this character is eligible for Shine Pass, otherwise a Maple Administrator dialog refusal
+     * reason (closed run, ineligible job, or created before event start)
+     */
+    public static String refusalReason(Char chr) {
+        if (chr == null || chr.getAccount() == null) {
+            return "You cannot participate in the event right now.";
+        }
+        return refusalReason(chr, resolve(chr, defaultRuns(), nowInstant()));
+    }
+
+    private static String refusalReason(Char chr, Context ctx) {
+        if (!ctx.claimsOpen()) {
+            return "You cannot participate in the event right now.";
+        }
+        if (!isEligibleJob(chr.getJob(), ctx.rules().allowSia())) {
+            String jobs = ctx.rules().allowSia()
+                    ? "#bErel Light#k and #bSia Astelle#k"
+                    : "#bErel Light#k";
+            return "You cannot participate in the event.\r\n\r\nOnly " + jobs
+                    + " characters can participate in Shine Pass.";
+        }
+        if (ctx.rules().newCharactersOnly() && !createdAtOrAfterRunStart(chr, ctx.run())) {
+            return "You cannot participate in the event.\r\n\r\n"
+                    + "Shine Pass is available only to characters created during the event.";
+        }
+        return null;
+    }
+
+    /** Maple Administrator refusal dialog called from {@code scripts/npc/eventlist/shinePassRefusal.py}. */
+    public static void talkRefusal(ScriptManagerImpl sm, Char chr) {
+        if (sm == null || chr == null) {
+            return;
+        }
+        String reason = refusalReason(chr);
+        if (reason == null) {
+            return;
+        }
+        sm.setSpeakerType(DIALOG_SPEAKER_TYPE);
+        sm.setParam(DIALOG_PARAM);
+        sm.setInnerOverrideSpeakerTemplateID(ADMIN_NPC);
+        sm.sendSayOkay(reason);
     }
 
     /** Maple Administrator help dialog called from {@code scripts/npc/eventlist/shinePass.py}. */

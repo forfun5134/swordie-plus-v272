@@ -962,10 +962,30 @@ public class ShinePassTest {
         assertEquals(1, RunEntries.injected(RunEntries.SERVER, hero, 5, DAY_1).size());
         assertTrue(RunEntries.injected(RunEntries.SERVER, kronosErel, 5, DAY_1).isEmpty());
 
-        // Clicking 5/90 as an ineligible job refuses with a clear chat message and does not open UI 140080
-        EventListClicks.onEntry(hero, 5, 90, false);
+        // Clicking 5/90 as an ineligible job opens the Maple Administrator refusal modal and does not open UI 140080
+        ScriptManagerImpl refusalSm = mock(ScriptManagerImpl.class);
+        Char heroWithMockSm = new Char() {
+            @Override
+            public ScriptManagerImpl getScriptManager() {
+                return refusalSm;
+            }
+        };
+        heroWithMockSm.setAccount(hero.getAccount());
+        heroWithMockSm.setAvatarData(hero.getAvatarData());
+        heroWithMockSm.setQuestManager(new QuestManager(heroWithMockSm));
+        heroWithMockSm.setClient(hero.getClient());
+        EventListClicks.onEntry(heroWithMockSm, 5, 90, false);
         assertTrue(packetsOf(heroSent, OutHeader.OPEN_UI).isEmpty());
-        assertTrue(heroSent.stream().anyMatch(p -> new String(p.getData()).contains("Erel Light")));
+        verify(refusalSm).startScript(ShinePass.ADMIN_NPC, ShinePass.REFUSAL_SCRIPT, ScriptType.Npc);
+
+        // Maple Administrator refusal modal displays the job eligibility message
+        ShinePass.talkRefusal(refusalSm, heroWithMockSm);
+        verify(refusalSm).setSpeakerType((byte) 3);
+        verify(refusalSm).setParam(4);
+        verify(refusalSm).setInnerOverrideSpeakerTemplateID(ShinePass.ADMIN_NPC);
+        verify(refusalSm).sendSayOkay(ShinePass.refusalReason(heroWithMockSm));
+        assertTrue(ShinePass.refusalReason(heroWithMockSm).contains("Erel Light"));
+        assertNull(ShinePass.refusalReason(erel));
 
         // Clicking 5/90 as Erel Light syncs records, sends 2886, and opens UI 140080
         EventListClicks.onEntry(erel, 5, 90, false);
