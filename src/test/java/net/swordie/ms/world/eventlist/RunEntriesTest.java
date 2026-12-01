@@ -50,8 +50,13 @@ public class RunEntriesTest {
     private static final Instant NOW = Instant.parse("2026-11-21T12:00:00Z");
 
     private static BurningEventRun run(Track track, Instant start, Instant end, Instant cancelled) {
-        var draft = new RunDraft("Test", Set.of(WORLD, AURORA), Set.of(track), start, end, end.plusSeconds(86400),
-                end.plusSeconds(86400), "p");
+        return run(track, start, end, end, cancelled);
+    }
+
+    private static BurningEventRun run(Track track, Instant start, Instant end, Instant claimDeadline,
+                                       Instant cancelled) {
+        var draft = new RunDraft("Test", Set.of(WORLD, AURORA), Set.of(track), start, end, claimDeadline,
+                claimDeadline, "p");
         return new BurningEventRun(1, draft, null, cancelled, RunPhase.SCHEDULED, 1, "t", START);
     }
 
@@ -118,16 +123,16 @@ public class RunEntriesTest {
     @Test
     public void endedRunShowsV272Entry() {
         var entry = EventList.find(2, 1);
-        var ended = run(Track.HYPER_MAX, START, END, null);
+        var ended = run(Track.HYPER_MAX, START, END, END.plusSeconds(86400), null);
         assertSame(entry, RunEntries.overlay(runs(ended, false), chr(WORLD, 0), entry, END.plus(Duration.ofDays(30))));
-        var cancelled = run(Track.HYPER_MAX, START, END, NOW);
+        var cancelled = run(Track.HYPER_MAX, START, END, END.plusSeconds(86400), NOW);
         assertSame(entry, RunEntries.overlay(runs(cancelled, false), chr(WORLD, 0), entry, NOW));
     }
 
     @Test
     public void anActiveOrClaimOnlyRunShowsItsDates() {
         var entry = EventList.find(2, 1);
-        var run = run(Track.HYPER_MAX, START, END, null);
+        var run = run(Track.HYPER_MAX, START, END, END.plusSeconds(86400), null);
         assertNotSame(entry, RunEntries.overlay(runs(run, false), chr(WORLD, 0), entry, NOW));
         assertNotSame(entry, RunEntries.overlay(runs(run, false), chr(WORLD, 0), entry, END.plusSeconds(3600)));
     }

@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
@@ -173,9 +174,25 @@ public final class EventList {
 
     /** {@link #encodeGroups(OutPacket, ChallengerSeason)} with each entry as the overlay returns it (null: left out). */
     public static void encodeGroups(OutPacket out, ChallengerSeason season, UnaryOperator<Entry> overlay) {
+        encodeGroups(out, season, overlay, c -> List.of());
+    }
+
+    /**
+     * {@link #encodeGroups(OutPacket, ChallengerSeason, UnaryOperator)} with dynamic entries appended to each category.
+     */
+    public static void encodeGroups(OutPacket out, ChallengerSeason season, UnaryOperator<Entry> overlay,
+                                    IntFunction<List<Entry>> extraForCategory) {
         for (Group g : groups()) {
-            List<Entry> shown = entries(g.category()).stream().map(overlay).filter(Objects::nonNull).toList();
-            g.encode(out, shown, season);
+            List<Entry> base = entries(g.category()).stream().map(overlay).filter(Objects::nonNull).toList();
+            List<Entry> extra = extraForCategory == null ? List.of() : extraForCategory.apply(g.category());
+            if (extra == null || extra.isEmpty()) {
+                g.encode(out, base, season);
+            } else {
+                List<Entry> combined = new ArrayList<>(base.size() + extra.size());
+                combined.addAll(base);
+                combined.addAll(extra);
+                g.encode(out, combined, season);
+            }
         }
     }
 

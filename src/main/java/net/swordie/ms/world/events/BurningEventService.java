@@ -609,12 +609,7 @@ public final class BurningEventService {
             }
             log.info(String.format("[Burning events] %s edited run %d", by, id));
             BurningEventRun edited = refresh(con, id);
-            try {
-                RunEntries.refresh(listed);
-            } catch (RuntimeException e) {
-                log.error("[Burning events] Run " + id + "'s online characters ask for the Event List at their next "
-                        + "login", e);
-            }
+            refreshEventLists(listed, id);
             sendRewardDisplays(listed, id);
             return edited;
         }
@@ -753,9 +748,20 @@ public final class BurningEventService {
             BurningEventRun saved = refresh(con, runId);
             worlds = saved == null ? Set.of() : saved.config().worlds();
         }
+        refreshEventLists(worlds, runId);
         sendRewardDisplays(worlds, runId);
         missionRuleChanged(changed, worlds, runId);
         return settings(runId, now);
+    }
+
+    /** After a commit: the online characters of the run's worlds ask for the Event List again. */
+    private static void refreshEventLists(Collection<Integer> worlds, long runId) {
+        try {
+            RunEntries.refresh(worlds);
+        } catch (RuntimeException e) {
+            log.error("[Burning events] Run " + runId + "'s online characters ask for the Event List at their next "
+                    + "login", e);
+        }
     }
 
     /** After a commit: the online characters of the run's worlds get the rewards it now shows. */
@@ -845,6 +851,7 @@ public final class BurningEventService {
             BurningEventRun filledRun = refresh(con, runId);
             worlds = filledRun == null ? Set.of() : filledRun.config().worlds();
         }
+        refreshEventLists(worlds, runId);
         sendRewardDisplays(worlds, runId);
         missionRuleChanged(changed, worlds, runId);
         return new Filled(settings(runId, now), List.copyOf(changed));
