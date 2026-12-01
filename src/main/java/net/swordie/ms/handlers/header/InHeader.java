@@ -926,6 +926,7 @@ public enum InHeader {
     // 14 = 1 slot, 4 badge (255 = none; current preset), 15 = Mystic Frontier (v265 12)
     FAMILIAR_EDIT_REQUEST(1254),
     FAMILIAR_SHOP_OPEN_REQUEST(1255), // v271 (v265 1183): empty (senders 0x1412c34b0 / 0x1464592f0)
+    USER_MYSTICAL_FAMILIAR_CARD_USE_REQUEST(2071), // 272 0x146058390 (Consume 2855000/2855001 from CUIFamiliarCubeFree): 4 tick, 2 slot, 4 item, 4 familiarId
 
     GUILD_BBS(1267), // v271 (v265 1195): literal 0x4d2 in the board senders 0x1418ccf00..0x1418ce1e0; v232 1001; v265 RE medium (types 0/1/2/4/5/6/8, mgp_newArticle UI); 1157 is a periodic 13-byte client report in v265 (T: no handler)
     USER_SKILL_USE_STAT_REPORT(1193), // 272 0x1460eb8d0, every 30 s: skills sent per attack/skill opcode; GMS answers none

@@ -335,6 +335,18 @@ public class ItemHandler {
         chr.dispose();
     }
 
+    @Handler(op = InHeader.USER_MYSTICAL_FAMILIAR_CARD_USE_REQUEST)
+    public static void handleUserMysticalFamiliarCardUseRequest(Client c, InPacket inPacket) {
+        Char chr = c.getChr();
+        if (chr == null || inPacket.getUnreadAmount() < 14) {
+            if (chr != null) {
+                chr.dispose();
+            }
+            return;
+        }
+        ItemHandlerModule.handleMysticalFamiliarCard(inPacket, chr);
+    }
+
     // client: int tick, short slot, short equip, int, byte, byte, string (no Reset x3 count on this path)
     @Handler(op = InHeader.USER_FREE_MIRACLE_CUBE_ITEM_USE_REQUEST)
     public static void handleUserFreeMiracleCubeItemUseRequest(Client c, InPacket inPacket)
