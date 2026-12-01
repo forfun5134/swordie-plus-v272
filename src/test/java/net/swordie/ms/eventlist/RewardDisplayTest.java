@@ -492,4 +492,63 @@ public class RewardDisplayTest {
             assertTrue(e.path(), Set.of("itemID", "itemCount").contains(leaf));
         }
     }
+
+    @Test
+    public void shinePassHasAll57SlotsAndEmitsOnlyOverriddenItemAndCountWithinWhitelist() {
+        String shineWindow = "ErelLight_Pass";
+        String timeWindow = "ErelLight_premiumTimeGift";
+        String shinePrefix = "UI/UIWindowGL.img/" + shineWindow + "/";
+        String timePrefix = "UI/UIWindowGL.img/" + timeWindow + "/";
+
+        List<Slot> passSlots = RewardDisplayData.slots().stream()
+                .filter(s -> shineWindow.equals(s.window()) || timeWindow.equals(s.window()))
+                .toList();
+        assertEquals(57, passSlots.size());
+        assertEquals(15, passSlots.stream().filter(s -> s.kind() == SlotKind.SHINE_NORMAL).count());
+        assertEquals(15, passSlots.stream().filter(s -> s.kind() == SlotKind.SHINE_PREMIUM).count());
+        assertEquals(9, passSlots.stream().filter(s -> s.kind() == SlotKind.SHINE_COMPLETE).count());
+        assertEquals(14, passSlots.stream().filter(s -> s.kind() == SlotKind.SHINE_FASHION).count());
+        assertEquals(4, passSlots.stream().filter(s -> s.kind() == SlotKind.SHINE_TIME).count());
+
+        Optional<EventContext> unedited = runWithRules(Track.SHINE_PASS, Map.of(), Map.of(),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        assertEquals(List.of(), RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), Optional.empty(), unedited, false, defaultWinter(), WinterSchedule.CLIENT, true)
+                .entries());
+
+        Optional<EventContext> edited = runWithRules(Track.SHINE_PASS, Map.of(),
+                Map.of("shine:normal:0", new RewardValue(POTION, POTION_COUNT, 0),
+                        "shine:premium:15", new RewardValue(OTHER_ITEM, 3, 0),
+                        "shine:complete:30", new RewardValue(POTION, 30, 0),
+                        "shine:complete:36", new RewardValue(OTHER_ITEM, 1, 0),
+                        "shine:fashion:39", new RewardValue(POTION, 2, 0),
+                        "shine:time:0", new RewardValue(OTHER_ITEM, 5, 0)),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+
+        DisplayList list = RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), Optional.empty(), edited, false, defaultWinter(), WinterSchedule.CLIENT, true);
+        DisplayList combinedList = RewardDisplay.build(edited, defaultWinter(), WinterSchedule.CLIENT, true);
+        for (Entry e : list.entries()) {
+            assertTrue(e.path(), combinedList.entries().contains(e));
+        }
+        assertEquals(POTION, find(list, shinePrefix + "itemslot:0/itemID").number());
+        assertEquals(POTION_COUNT, find(list, shinePrefix + "itemslot:0/itemCount").number());
+        assertEquals(OTHER_ITEM, find(list, shinePrefix + "itemslot:15/itemID").number());
+        assertEquals(3, find(list, shinePrefix + "itemslot:15/itemCount").number());
+        assertEquals(POTION, find(list, shinePrefix + "itemslot:30/itemID").number());
+        assertNull("complete:30 shipped WZ count is already 30", find(list, shinePrefix + "itemslot:30/itemCount"));
+        assertEquals(OTHER_ITEM, find(list, shinePrefix + "itemslot:36/itemID").number());
+        assertNull("complete:36 shipped WZ count is already 1", find(list, shinePrefix + "itemslot:36/itemCount"));
+        assertEquals(POTION, find(list, shinePrefix + "itemslot:39/itemID").number());
+        assertEquals(2, find(list, shinePrefix + "itemslot:39/itemCount").number());
+        assertEquals(OTHER_ITEM, find(list, timePrefix + "itemslot/itemslot:0/itemID").number());
+        assertNull("time:0 has no itemCountPos so no itemCount emitted",
+                find(list, timePrefix + "itemslot/itemslot:0/itemCount"));
+        assertEquals(9, list.entries().size());
+        for (Entry e : list.entries()) {
+            assertTrue(e.path(), e.path().startsWith(shinePrefix) || e.path().startsWith(timePrefix));
+            String leaf = e.path().substring(e.path().lastIndexOf('/') + 1);
+            assertTrue(e.path(), Set.of("itemID", "itemCount").contains(leaf));
+        }
+    }
 }

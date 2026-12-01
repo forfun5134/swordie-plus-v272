@@ -2754,7 +2754,7 @@ public enum OutHeader {
     FIELD_ATTACK_RESULT_BOARD(2977),
     FIELD_ATTACK_RESULT_GET_OFF(2978),
     FIELD_ATTACK_PUSH_ACT(2979),
-    UNK_PERIODS_2885(2886), // 272 0x1405e8510: B4 B4 B8 B8 4 x11 B4 B4; GMS sends 4 (index 0-3, two FILETIMEs each) at login
+    SHINE_PASS_CONFIG(2886), // 272 UI::OnPacket 0x144989100 -> 0x1405e9a50 -> 0x1405e9940: int type (3), int flag (0 inactive / 1 active -> start FT, end FT, 9 ints, int capSec, int n, n x long thresholds, int bonusExpPct, int bonusDropPct)
     UNK_203_1930(UNVERIFIED_OP), // v232 2235
     FIELD_ATTACK_INFO(UNVERIFIED_OP), // v232 2236
 

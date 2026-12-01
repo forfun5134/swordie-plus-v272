@@ -71,6 +71,22 @@ public final class EventSettings {
     public static final String EXPRESS_CATCHUP_ENABLED = "express.catchup_enabled";
     public static final String EXPRESS_CATCHUP_PRICE = "express.catchup_price";
     public static final String EXPRESS_REWARD_EXPIRY_DAYS = "express.reward_expiry_days";
+    public static final String SHINE_ALLOW_SIA = "shine.allow_sia";
+    public static final String SHINE_NEW_CHARACTERS_ONLY = "shine.new_characters_only";
+    public static final String SHINE_PREMIUM_PASS_PRICE = "shine.premium_pass_price";
+    public static final String SHINE_FASHION_PASS_PRICE = "shine.fashion_pass_price";
+    public static final String SHINE_FASHION_DAILY_UNLOCK = "shine.fashion_daily_unlock";
+    public static final String SHINE_BONUS_EXP_PCT = "shine.bonus_exp_pct";
+    public static final String SHINE_BONUS_DROP_PCT = "shine.bonus_drop_pct";
+    public static final String SHINE_REVIVE_IN_PLACE = "shine.revive_in_place";
+    public static final String SHINE_DAILY_TIME_CAP_MINUTES = "shine.daily_time_cap_minutes";
+    public static final String SHINE_TIME_GIFT_HOURS_1 = "shine.time_gift_hours_1";
+    public static final String SHINE_TIME_GIFT_HOURS_2 = "shine.time_gift_hours_2";
+    public static final String SHINE_TIME_GIFT_HOURS_3 = "shine.time_gift_hours_3";
+    public static final String SHINE_TIME_GIFT_HOURS_4 = "shine.time_gift_hours_4";
+    public static final String SHINE_REWARD_EXPIRY_DAYS = "shine.reward_expiry_days";
+    private static final List<String> SHINE_TIME_GIFT_HOURS = List.of(
+            SHINE_TIME_GIFT_HOURS_1, SHINE_TIME_GIFT_HOURS_2, SHINE_TIME_GIFT_HOURS_3, SHINE_TIME_GIFT_HOURS_4);
     public static final int MIN_SUMMON_ROWS = 2;
     public static final int MAX_SUMMON_ROWS = 50;
     public static final int MIN_SUMMON_LEVEL = 1;
@@ -146,6 +162,12 @@ public final class EventSettings {
     private static final int MAX_EXPRESS_KILLS_PER_DAY = 50_000;
     private static final int MAX_EXPRESS_PASS_PRICE = 1_000_000;
     private static final int MAX_EXPRESS_CATCHUP_PRICE = 100_000;
+    private static final int MAX_SHINE_PRICE = 1_000_000;
+    private static final int MAX_SHINE_PCT = 500;
+    private static final int MIN_SHINE_MINUTES = 1;
+    private static final int MAX_SHINE_MINUTES = 1_440;
+    private static final int MIN_SHINE_HOURS = 1;
+    private static final int MAX_SHINE_HOURS = 2_000;
 
     private static final List<EventSetting> ALL = List.of(
             new EventSetting("hyper.bonus_levels", Track.HYPER_MAX, "Levelling", Kind.WHOLE, "Extra levels per level up", "", "levels", 0, 10, null, ANY_LIVE, ""),
@@ -219,7 +241,21 @@ public final class EventSettings {
             new EventSetting(EXPRESS_PASS_PRICE, Track.BURNING_EXPRESS, "Passes", Kind.WHOLE, "Flame Pass price", "0 gives it for free", "NX", 0, MAX_EXPRESS_PASS_PRICE, null, ANY_LIVE, ""),
             new EventSetting(EXPRESS_CATCHUP_ENABLED, Track.BURNING_EXPRESS, "Catch-up", Kind.SWITCH, "Allow catch-up", "Lets players buy missed days during the active run", "", 0, 0, null, ANY_LIVE, ""),
             new EventSetting(EXPRESS_CATCHUP_PRICE, Track.BURNING_EXPRESS, "Catch-up", Kind.WHOLE, "Catch-up price per day", "0 gives catch-up for free", "NX", 0, MAX_EXPRESS_CATCHUP_PRICE, null, ANY_LIVE, ""),
-            new EventSetting(EXPRESS_REWARD_EXPIRY_DAYS, Track.BURNING_EXPRESS, "Rewards", Kind.WHOLE, "Reward item expiry", "0 keeps items permanent", "days", 0, MAX_REWARD_EXPIRY_DAYS, null, ANY_LIVE, ""));
+            new EventSetting(EXPRESS_REWARD_EXPIRY_DAYS, Track.BURNING_EXPRESS, "Rewards", Kind.WHOLE, "Reward item expiry", "0 keeps items permanent", "days", 0, MAX_REWARD_EXPIRY_DAYS, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_ALLOW_SIA, Track.SHINE_PASS, "Who can join", Kind.SWITCH, "Allow Sia Astelle", "Lets Sia Astelle characters join in addition to Erel Light", "", 0, 0, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_NEW_CHARACTERS_ONLY, Track.SHINE_PASS, "Who can join", Kind.SWITCH, "New characters only", "Only characters created during the run can join", "", 0, 0, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_PREMIUM_PASS_PRICE, Track.SHINE_PASS, "Passes", Kind.WHOLE, "Premium Pass price", "0 gives it for free", "NX", 0, MAX_SHINE_PRICE, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_FASHION_PASS_PRICE, Track.SHINE_PASS, "Passes", Kind.WHOLE, "Fashion Pass price", "0 gives it for free", "NX", 0, MAX_SHINE_PRICE, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_FASHION_DAILY_UNLOCK, Track.SHINE_PASS, "Passes", Kind.SWITCH, "Unlock Fashion slots daily", "Unlocks one Fashion Pass slot per day since purchase; off unlocks all 14 at once", "", 0, 0, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_BONUS_EXP_PCT, Track.SHINE_PASS, "Perks", Kind.WHOLE, "Bonus hunting EXP", "Extra EXP percentage while Premium Pass is active during the run", "%", 0, MAX_SHINE_PCT, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_BONUS_DROP_PCT, Track.SHINE_PASS, "Perks", Kind.WHOLE, "Bonus item drop rate", "Extra drop rate percentage while Premium Pass is active during the run", "%", 0, MAX_SHINE_PCT, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_REVIVE_IN_PLACE, Track.SHINE_PASS, "Perks", Kind.SWITCH, "Free revive in place", "Lets Premium Pass holders revive on normal fields without using a Safety Charm", "", 0, 0, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_DAILY_TIME_CAP_MINUTES, Track.SHINE_PASS, "Time Gift", Kind.WHOLE, "Daily online time cap", "", "minutes", MIN_SHINE_MINUTES, MAX_SHINE_MINUTES, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_TIME_GIFT_HOURS_1, Track.SHINE_PASS, "Time Gift", Kind.WHOLE, "Time Gift threshold 1", "Accumulated hours needed for the first Time Gift reward", "hours", MIN_SHINE_HOURS, MAX_SHINE_HOURS, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_TIME_GIFT_HOURS_2, Track.SHINE_PASS, "Time Gift", Kind.WHOLE, "Time Gift threshold 2", "Accumulated hours needed for the second Time Gift reward", "hours", MIN_SHINE_HOURS, MAX_SHINE_HOURS, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_TIME_GIFT_HOURS_3, Track.SHINE_PASS, "Time Gift", Kind.WHOLE, "Time Gift threshold 3", "Accumulated hours needed for the third Time Gift reward", "hours", MIN_SHINE_HOURS, MAX_SHINE_HOURS, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_TIME_GIFT_HOURS_4, Track.SHINE_PASS, "Time Gift", Kind.WHOLE, "Time Gift threshold 4", "Accumulated hours needed for the fourth Time Gift reward", "hours", MIN_SHINE_HOURS, MAX_SHINE_HOURS, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_REWARD_EXPIRY_DAYS, Track.SHINE_PASS, "Rewards", Kind.WHOLE, "Reward item expiry", "0 keeps items permanent", "days", 0, MAX_REWARD_EXPIRY_DAYS, null, ANY_LIVE, ""));
 
     /** what {@link #all()} lists: {@link #ALL}, and the entries a test adds to it */
     private static volatile List<EventSetting> catalogue = ALL;
@@ -466,6 +502,14 @@ public final class EventSettings {
                 }
             }
         }
+        if (SHINE_TIME_GIFT_HOURS.stream().anyMatch(rules::containsKey)
+                && strictAscendingProblem(shipped, SHINE_TIME_GIFT_HOURS, rules, RunOverrides.EMPTY) != null) {
+            for (String key : SHINE_TIME_GIFT_HOURS) {
+                if (rules.remove(key) != null) {
+                    ignored.add(ruleRows.get(key));
+                }
+            }
+        }
         return RunOverrides.of(rules, dialogue, summons, rewards);
     }
 
@@ -521,6 +565,12 @@ public final class EventSettings {
             if (problem != null) {
                 throw refusal(Reason.INVALID_SETTING, problem, run, event,
                         after.containsKey(s.key()) ? s.key() : s.pairKey());
+            }
+        }
+        if (SHINE_TIME_GIFT_HOURS.stream().anyMatch(after::containsKey)) {
+            AscendingRefusal ascending = strictAscendingProblem(shipped, SHINE_TIME_GIFT_HOURS, after, current);
+            if (ascending != null) {
+                throw refusal(Reason.INVALID_SETTING, ascending.message(), run, event, ascending.key());
             }
         }
     }
@@ -778,6 +828,31 @@ public final class EventSettings {
             value = current.rule(key).orElseGet(() -> shippedRule(shipped, key).orElse(null));
         }
         return value == null ? null : value.trim();
+    }
+
+    private record AscendingRefusal(String key, String message) {
+    }
+
+    private static AscendingRefusal strictAscendingProblem(BurningEventData shipped, List<String> orderedKeys,
+                                                           Map<String, String> values, RunOverrides current) {
+        for (int i = 0; i + 1 < orderedKeys.size(); i++) {
+            String lowKey = orderedKeys.get(i);
+            String highKey = orderedKeys.get(i + 1);
+            String low = pairValue(shipped, lowKey, values, current);
+            String high = pairValue(shipped, highKey, values, current);
+            if (low == null || high == null || !WHOLE_NUMBER.matcher(low).matches()
+                    || !WHOLE_NUMBER.matcher(high).matches()) {
+                continue;
+            }
+            if (Long.parseLong(low) >= Long.parseLong(high)) {
+                String culprit = values.containsKey(highKey) && !values.containsKey(lowKey) ? highKey
+                        : values.containsKey(lowKey) ? lowKey : highKey;
+                String msg = label(Scope.RULE, lowKey) + " (" + low + ") must be strictly less than "
+                        + label(Scope.RULE, highKey) + " (" + high + ").";
+                return new AscendingRefusal(culprit, msg);
+            }
+        }
+        return null;
     }
 
     /** @return a rule's shipped value; empty when the profile or the wave table has none, or it isn't resolved */

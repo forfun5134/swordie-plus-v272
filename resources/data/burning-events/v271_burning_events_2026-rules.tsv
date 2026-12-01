@@ -172,3 +172,17 @@ express.pass_price	29900	RESOLVED	P-03
 express.catchup_enabled	on	RESOLVED	P-03
 express.catchup_price	3000	RESOLVED	P-03
 express.reward_expiry_days	0	RESOLVED	P-03
+shine.allow_sia	off	RESOLVED	P-04
+shine.new_characters_only	off	RESOLVED	P-04
+shine.premium_pass_price	35000	RESOLVED	P-04
+shine.fashion_pass_price	20000	RESOLVED	P-04
+shine.fashion_daily_unlock	on	RESOLVED	P-04
+shine.bonus_exp_pct	50	RESOLVED	P-04
+shine.bonus_drop_pct	10	RESOLVED	P-04
+shine.revive_in_place	on	RESOLVED	P-04
+shine.daily_time_cap_minutes	300	RESOLVED	P-04
+shine.time_gift_hours_1	25	RESOLVED	P-04
+shine.time_gift_hours_2	50	RESOLVED	P-04
+shine.time_gift_hours_3	75	RESOLVED	P-04
+shine.time_gift_hours_4	100	RESOLVED	P-04
+shine.reward_expiry_days	0	RESOLVED	P-04

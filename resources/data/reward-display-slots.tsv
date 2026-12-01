@@ -424,3 +424,60 @@ itemBurningPlus	ITEM_KEY	UI/UIWindowEvent4.img/itemBurningPlus/itemslot/itemslot
 2601burningExpress	EXPRESS_SPECIAL	UI/UIWindowEvent4.img/2601burningExpress/scrollBox:0/rewardSlot/special/itemslot:19	19		2831482	5	1
 2601burningExpress	EXPRESS_SPECIAL	UI/UIWindowEvent4.img/2601burningExpress/scrollBox:0/rewardSlot/special/itemslot:20	20		2831482	5	1
 2601burningExpress	EXPRESS_SPECIAL	UI/UIWindowEvent4.img/2601burningExpress/scrollBox:0/rewardSlot/special/itemslot:21	21		2831482	5	1
+ErelLight_Pass	SHINE_NORMAL	UI/UIWindowGL.img/ErelLight_Pass/itemslot:0	0		2832117	0	1
+ErelLight_Pass	SHINE_NORMAL	UI/UIWindowGL.img/ErelLight_Pass/itemslot:1	1		2832118	0	1
+ErelLight_Pass	SHINE_NORMAL	UI/UIWindowGL.img/ErelLight_Pass/itemslot:2	2		2832119	0	1
+ErelLight_Pass	SHINE_NORMAL	UI/UIWindowGL.img/ErelLight_Pass/itemslot:3	3		2832120	0	1
+ErelLight_Pass	SHINE_NORMAL	UI/UIWindowGL.img/ErelLight_Pass/itemslot:4	4		2832121	0	1
+ErelLight_Pass	SHINE_NORMAL	UI/UIWindowGL.img/ErelLight_Pass/itemslot:5	5		2832122	0	1
+ErelLight_Pass	SHINE_NORMAL	UI/UIWindowGL.img/ErelLight_Pass/itemslot:6	6		2832123	0	1
+ErelLight_Pass	SHINE_NORMAL	UI/UIWindowGL.img/ErelLight_Pass/itemslot:7	7		2832124	0	1
+ErelLight_Pass	SHINE_NORMAL	UI/UIWindowGL.img/ErelLight_Pass/itemslot:8	8		2832125	0	1
+ErelLight_Pass	SHINE_NORMAL	UI/UIWindowGL.img/ErelLight_Pass/itemslot:9	9		2832126	0	1
+ErelLight_Pass	SHINE_NORMAL	UI/UIWindowGL.img/ErelLight_Pass/itemslot:10	10		2832127		1
+ErelLight_Pass	SHINE_NORMAL	UI/UIWindowGL.img/ErelLight_Pass/itemslot:11	11		2832128		1
+ErelLight_Pass	SHINE_NORMAL	UI/UIWindowGL.img/ErelLight_Pass/itemslot:12	12		2832129		1
+ErelLight_Pass	SHINE_NORMAL	UI/UIWindowGL.img/ErelLight_Pass/itemslot:13	13		2832130		1
+ErelLight_Pass	SHINE_NORMAL	UI/UIWindowGL.img/ErelLight_Pass/itemslot:14	14		2832131		1
+ErelLight_Pass	SHINE_PREMIUM	UI/UIWindowGL.img/ErelLight_Pass/itemslot:15	15		2832132		1
+ErelLight_Pass	SHINE_PREMIUM	UI/UIWindowGL.img/ErelLight_Pass/itemslot:16	16		2832133		1
+ErelLight_Pass	SHINE_PREMIUM	UI/UIWindowGL.img/ErelLight_Pass/itemslot:17	17		2832134		1
+ErelLight_Pass	SHINE_PREMIUM	UI/UIWindowGL.img/ErelLight_Pass/itemslot:18	18		2832135		1
+ErelLight_Pass	SHINE_PREMIUM	UI/UIWindowGL.img/ErelLight_Pass/itemslot:19	19		2832136		1
+ErelLight_Pass	SHINE_PREMIUM	UI/UIWindowGL.img/ErelLight_Pass/itemslot:20	20		2832137		1
+ErelLight_Pass	SHINE_PREMIUM	UI/UIWindowGL.img/ErelLight_Pass/itemslot:21	21		2832138		1
+ErelLight_Pass	SHINE_PREMIUM	UI/UIWindowGL.img/ErelLight_Pass/itemslot:22	22		2832139		1
+ErelLight_Pass	SHINE_PREMIUM	UI/UIWindowGL.img/ErelLight_Pass/itemslot:23	23		2832140		1
+ErelLight_Pass	SHINE_PREMIUM	UI/UIWindowGL.img/ErelLight_Pass/itemslot:24	24		2832141		1
+ErelLight_Pass	SHINE_PREMIUM	UI/UIWindowGL.img/ErelLight_Pass/itemslot:25	25		2832142		1
+ErelLight_Pass	SHINE_PREMIUM	UI/UIWindowGL.img/ErelLight_Pass/itemslot:26	26		2832143		1
+ErelLight_Pass	SHINE_PREMIUM	UI/UIWindowGL.img/ErelLight_Pass/itemslot:27	27		2832144		1
+ErelLight_Pass	SHINE_PREMIUM	UI/UIWindowGL.img/ErelLight_Pass/itemslot:28	28		2832145		1
+ErelLight_Pass	SHINE_PREMIUM	UI/UIWindowGL.img/ErelLight_Pass/itemslot:29	29		2832146		1
+ErelLight_Pass	SHINE_COMPLETE	UI/UIWindowGL.img/ErelLight_Pass/itemslot:30	30		2436078	30	1
+ErelLight_Pass	SHINE_COMPLETE	UI/UIWindowGL.img/ErelLight_Pass/itemslot:31	31		2637353	1000	1
+ErelLight_Pass	SHINE_COMPLETE	UI/UIWindowGL.img/ErelLight_Pass/itemslot:32	32		2639826	5	1
+ErelLight_Pass	SHINE_COMPLETE	UI/UIWindowGL.img/ErelLight_Pass/itemslot:33	33		2450185	5	1
+ErelLight_Pass	SHINE_COMPLETE	UI/UIWindowGL.img/ErelLight_Pass/itemslot:34	34		2637353	5000	1
+ErelLight_Pass	SHINE_COMPLETE	UI/UIWindowGL.img/ErelLight_Pass/itemslot:35	35		2639826	10	1
+ErelLight_Pass	SHINE_COMPLETE	UI/UIWindowGL.img/ErelLight_Pass/itemslot:36	36		2049796	1	1
+ErelLight_Pass	SHINE_COMPLETE	UI/UIWindowGL.img/ErelLight_Pass/itemslot:37	37		4009548	50	1
+ErelLight_Pass	SHINE_COMPLETE	UI/UIWindowGL.img/ErelLight_Pass/itemslot:38	38		2637338	3	1
+ErelLight_Pass	SHINE_FASHION	UI/UIWindowGL.img/ErelLight_Pass/itemslot:39	39		2832370		1
+ErelLight_Pass	SHINE_FASHION	UI/UIWindowGL.img/ErelLight_Pass/itemslot:40	40		2832371		1
+ErelLight_Pass	SHINE_FASHION	UI/UIWindowGL.img/ErelLight_Pass/itemslot:41	41		2639918		1
+ErelLight_Pass	SHINE_FASHION	UI/UIWindowGL.img/ErelLight_Pass/itemslot:42	42		2639919		1
+ErelLight_Pass	SHINE_FASHION	UI/UIWindowGL.img/ErelLight_Pass/itemslot:43	43		2639920		1
+ErelLight_Pass	SHINE_FASHION	UI/UIWindowGL.img/ErelLight_Pass/itemslot:44	44		2639921		1
+ErelLight_Pass	SHINE_FASHION	UI/UIWindowGL.img/ErelLight_Pass/itemslot:45	45		2832372		1
+ErelLight_Pass	SHINE_FASHION	UI/UIWindowGL.img/ErelLight_Pass/itemslot:46	46		2635609		1
+ErelLight_Pass	SHINE_FASHION	UI/UIWindowGL.img/ErelLight_Pass/itemslot:47	47		2832373		1
+ErelLight_Pass	SHINE_FASHION	UI/UIWindowGL.img/ErelLight_Pass/itemslot:48	48		2832374		1
+ErelLight_Pass	SHINE_FASHION	UI/UIWindowGL.img/ErelLight_Pass/itemslot:49	49		2831765		1
+ErelLight_Pass	SHINE_FASHION	UI/UIWindowGL.img/ErelLight_Pass/itemslot:50	50		2831766		1
+ErelLight_Pass	SHINE_FASHION	UI/UIWindowGL.img/ErelLight_Pass/itemslot:51	51		2832296		1
+ErelLight_Pass	SHINE_FASHION	UI/UIWindowGL.img/ErelLight_Pass/itemslot:52	52		2832201		1
+ErelLight_premiumTimeGift	SHINE_TIME	UI/UIWindowGL.img/ErelLight_premiumTimeGift/itemslot/itemslot:0	0		2832147		0
+ErelLight_premiumTimeGift	SHINE_TIME	UI/UIWindowGL.img/ErelLight_premiumTimeGift/itemslot/itemslot:1	1		2832148		0
+ErelLight_premiumTimeGift	SHINE_TIME	UI/UIWindowGL.img/ErelLight_premiumTimeGift/itemslot/itemslot:2	2		2832149		0
+ErelLight_premiumTimeGift	SHINE_TIME	UI/UIWindowGL.img/ErelLight_premiumTimeGift/itemslot/itemslot:3	3		2832150		0

@@ -367,4 +367,60 @@ public class EventSettingsValidationTest {
 
         assertEquals(List.of("First\r\nSecond"), overrides.dialogue(1, "guide").orElseThrow());
     }
+
+    @Test
+    public void shinePassRulesSwitchesBoundsAndStrictlyAscendingTimeThresholds() throws BurningEventRefusal {
+        Set<Track> shine = Set.of(Track.SHINE_PASS);
+        EventSettings.validate(SHIPPED, run(shine), RunPhase.ACTIVE, Track.SHINE_PASS, RunOverrides.EMPTY, List.of(
+                rule(EventSettings.SHINE_ALLOW_SIA, EventSetting.ON),
+                rule(EventSettings.SHINE_NEW_CHARACTERS_ONLY, EventSetting.ON),
+                rule(EventSettings.SHINE_PREMIUM_PASS_PRICE, "0"),
+                rule(EventSettings.SHINE_FASHION_PASS_PRICE, "1000000"),
+                rule(EventSettings.SHINE_FASHION_DAILY_UNLOCK, EventSetting.OFF),
+                rule(EventSettings.SHINE_BONUS_EXP_PCT, "500"),
+                rule(EventSettings.SHINE_BONUS_DROP_PCT, "0"),
+                rule(EventSettings.SHINE_REVIVE_IN_PLACE, EventSetting.OFF),
+                rule(EventSettings.SHINE_DAILY_TIME_CAP_MINUTES, "1440"),
+                rule(EventSettings.SHINE_TIME_GIFT_HOURS_1, "1"),
+                rule(EventSettings.SHINE_TIME_GIFT_HOURS_2, "2"),
+                rule(EventSettings.SHINE_TIME_GIFT_HOURS_3, "1999"),
+                rule(EventSettings.SHINE_TIME_GIFT_HOURS_4, "2000"),
+                rule(EventSettings.SHINE_REWARD_EXPIRY_DAYS, "365")));
+
+        assertRefused(Reason.INVALID_SETTING, EventSettings.SHINE_ALLOW_SIA,
+                refused(shine, RunPhase.ACTIVE, Track.SHINE_PASS, rule(EventSettings.SHINE_ALLOW_SIA, "yes")));
+        assertRefused(Reason.INVALID_SETTING, EventSettings.SHINE_BONUS_EXP_PCT,
+                refused(shine, RunPhase.ACTIVE, Track.SHINE_PASS, rule(EventSettings.SHINE_BONUS_EXP_PCT, "501")));
+        assertRefused(Reason.INVALID_SETTING, EventSettings.SHINE_DAILY_TIME_CAP_MINUTES,
+                refused(shine, RunPhase.ACTIVE, Track.SHINE_PASS,
+                        rule(EventSettings.SHINE_DAILY_TIME_CAP_MINUTES, "0")));
+        assertRefused(Reason.INVALID_SETTING, EventSettings.SHINE_TIME_GIFT_HOURS_4,
+                refused(shine, RunPhase.ACTIVE, Track.SHINE_PASS, rule(EventSettings.SHINE_TIME_GIFT_HOURS_4, "2001")));
+
+        assertRefused(Reason.INVALID_SETTING, EventSettings.SHINE_TIME_GIFT_HOURS_2,
+                refused(shine, RunPhase.ACTIVE, Track.SHINE_PASS, rule(EventSettings.SHINE_TIME_GIFT_HOURS_2, "25")));
+        assertRefused(Reason.INVALID_SETTING, EventSettings.SHINE_TIME_GIFT_HOURS_2,
+                refused(shine, RunPhase.ACTIVE, Track.SHINE_PASS, rule(EventSettings.SHINE_TIME_GIFT_HOURS_2, "20")));
+        assertRefused(Reason.INVALID_SETTING, EventSettings.SHINE_TIME_GIFT_HOURS_3,
+                refused(shine, RunPhase.ACTIVE, Track.SHINE_PASS, rule(EventSettings.SHINE_TIME_GIFT_HOURS_3, "100")));
+
+        RunOverrides current = RunOverrides.of(Map.of(EventSettings.SHINE_TIME_GIFT_HOURS_1, "60",
+                EventSettings.SHINE_TIME_GIFT_HOURS_2, "70"), Map.of(), null);
+        try {
+            EventSettings.validate(SHIPPED, run(shine), RunPhase.ACTIVE, Track.SHINE_PASS, current,
+                    List.of(new SettingChange(Scope.RULE, EventSettings.SHINE_TIME_GIFT_HOURS_2, null, true)));
+            fail("expected refusal when resetting hours_2 below existing override hours_1");
+        } catch (BurningEventRefusal e) {
+            assertRefused(Reason.INVALID_SETTING, EventSettings.SHINE_TIME_GIFT_HOURS_2, e);
+        }
+
+        List<Stored> ignored = new ArrayList<>();
+        RunOverrides loaded = EventSettings.overrides(SHIPPED, run(shine), List.of(
+                new Stored(RUN, Scope.RULE, EventSettings.SHINE_TIME_GIFT_HOURS_1, "60"),
+                new Stored(RUN, Scope.RULE, EventSettings.SHINE_TIME_GIFT_HOURS_2, "60"),
+                new Stored(RUN, Scope.RULE, EventSettings.SHINE_BONUS_EXP_PCT, "80")), ignored);
+        assertEquals(2, ignored.size());
+        assertEquals("80", loaded.rule(EventSettings.SHINE_BONUS_EXP_PCT).orElseThrow());
+        assertTrue(loaded.rule(EventSettings.SHINE_TIME_GIFT_HOURS_1).isEmpty());
+    }
 }

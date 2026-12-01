@@ -3,6 +3,7 @@ package net.swordie.ms.world.events;
 import net.swordie.ms.EnvOverrides;
 import net.swordie.ms.client.character.challenger.ChallengerPassStore;
 import net.swordie.ms.client.character.events.BurningExpressStore;
+import net.swordie.ms.client.character.events.ShinePassStore;
 import net.swordie.ms.mockutil.HeroicTestDatabase;
 import net.swordie.ms.world.settings.FreshWorldSettingsIntegrationTest.FirstStartMigrations;
 import net.swordie.orm.migration.MigrationManager;
@@ -187,6 +188,8 @@ public class BurningEventsUpgradeAcceptanceTest {
                 present.contains(ChallengerPassStore.TABLE));
         assertTrue("Missing Burning Express table: " + BurningExpressStore.TABLE,
                 present.contains(BurningExpressStore.TABLE));
+        assertTrue("Missing Shine Pass table: " + ShinePassStore.TABLE,
+                present.contains(ShinePassStore.TABLE));
         assertEquals(1, tableCount(WINTER_TABLE));
     }
 

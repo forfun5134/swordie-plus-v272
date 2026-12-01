@@ -79,7 +79,7 @@ public final class BurningEventData {
             Map.entry(Track.TERA_BURNING, Set.of(Table.RULES)),
             Map.entry(Track.CHALLENGER_PASS, Set.of(Table.RULES)),
             Map.entry(Track.BURNING_EXPRESS, Set.of(Table.RULES)),
-            Map.entry(Track.SHINE_PASS, Set.of())));
+            Map.entry(Track.SHINE_PASS, Set.of(Table.RULES))));
 
     /**
      * One row of a profile table.
@@ -191,6 +191,7 @@ public final class BurningEventData {
                 Track ruleTrack = switch (prefix) {
                     case "challenger" -> Track.CHALLENGER_PASS;
                     case "express" -> Track.BURNING_EXPRESS;
+                    case "shine" -> Track.SHINE_PASS;
                     default -> Track.byManifestKey(prefix.toUpperCase(Locale.ROOT));
                 };
                 yield known(ruleTrack, table, line, key);

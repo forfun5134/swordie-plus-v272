@@ -934,6 +934,7 @@ public enum InHeader {
     UNION_CHAMPION_REQUEST(1154), // 272 0x141a44110: OutPacketInit 0x482; int type (0 register 0x141a41150, 1 release, 2 rank up 0x141a43fc0), byte slot, [type 0: long], byte n + n x (byte has, [long]) (0x142b33140), [type 0: int charId, int]
     UNION_CHAMPION_RAID_REQUEST(1190), // v271 (v265 1154): send-site/ctx alignment; v265 RE: champion raid; type 0 from field script "clearchampioninfo" (0x14183f650), type 1 + int + byte = tag/replace member (0x1421e8410)
     ERDA_LINK_REQUEST(1331), // v265 1267 // v265 RE 0x14211dbb0 (type 0 activate) / 0x1421203b0 (type 1 enhance): B4 type, 4, 4 stone, B4 category, [type 0 cat 3/4: 4 ints] [type 1: 4 from, 4 to]
+    SHINE_PASS_INIT_REQUEST(1332), // 272 0x534, sender 0x1414f6d70 (Shine Pass init/sync): int passIndex (3), int subtype (2), salted tail
     IGNITIA_KEY_APPLY_REQUEST(1333), // 272 0x145f93de0: 2 Use slot, 4 Challenger Key id, 4 worn slot negated (11 = weapon)
     // v265 client reports / periodic packets with no server answer (log noise; discard-only)
     MOB_STATE_RESET_NOTICE(1365), // v271 (v265 1296): send-site alignment, 4

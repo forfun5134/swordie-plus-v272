@@ -7,6 +7,7 @@ import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.events.BurningExpress;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.loaders.BurningEventData;
+import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.HexaCoreData;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.RewardDisplayData;
@@ -80,6 +81,12 @@ public final class RunRewards {
     private static final String EXPRESS_SLOT_PREFIX = "express:";
     private static final String EXPRESS_GROUP_NORMAL = "Normal";
     private static final String EXPRESS_GROUP_SPECIAL = "Flame Pass";
+    private static final String SHINE_TABLE = "shine-pass-272";
+    private static final String SHINE_GROUP_NORMAL = "Normal";
+    private static final String SHINE_GROUP_PREMIUM = "Premium";
+    private static final String SHINE_GROUP_COMPLETE = "Complete";
+    private static final String SHINE_GROUP_FASHION = "Fashion";
+    private static final String SHINE_GROUP_TIME = "Time Gift";
     private static final Map<String, SlotSpec> PASS_SLOTS = registerPassSlots();
 
     private static Map<String, SlotSpec> registerPassSlots() {
@@ -101,6 +108,17 @@ public final class RunRewards {
             register(map, new SlotSpec(EXPRESS_SLOT_PREFIX + reward.track() + SEPARATOR + reward.day(),
                     Track.BURNING_EXPRESS, group, reward.day(),
                     new RewardValue(reward.item(), reward.count(), 0), false, false));
+        }
+        for (DataTable.Row row : DataTable.read(SHINE_TABLE).rows()) {
+            String group = switch (row.str("group").trim()) {
+                case "premium" -> SHINE_GROUP_PREMIUM;
+                case "complete" -> SHINE_GROUP_COMPLETE;
+                case "fashion" -> SHINE_GROUP_FASHION;
+                case "time" -> SHINE_GROUP_TIME;
+                default -> SHINE_GROUP_NORMAL;
+            };
+            register(map, new SlotSpec(row.str("slot_key").trim(), Track.SHINE_PASS, group, row.i("index"),
+                    new RewardValue(row.i("item_id"), row.i("count"), 0), false, false));
         }
         return Collections.unmodifiableMap(map);
     }
