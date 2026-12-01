@@ -10,6 +10,8 @@ import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.constants.ServerFeatures.Feature;
 import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.eventlist.WinterCountdown;
+import net.swordie.ms.scripts.ScriptManagerImpl;
+import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.world.events.BurningEventRun;
 import net.swordie.ms.world.events.RunDraft;
 import net.swordie.ms.world.events.RunPhase;
@@ -19,11 +21,13 @@ import net.swordie.ms.world.settings.WorldFeatureService;
 import org.junit.After;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
+import org.python.util.PythonInterpreter;
 
 import java.time.Clock;
 import java.time.ZoneOffset;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -240,19 +244,83 @@ public class RunEntriesTest {
     }
 
     @Test
-    public void anEightStageRunOpensTheItemBurningWindow() {
+    public void anEightStageRunOpensTheItemBurningWindowOrStartsJoinScript() {
         Char chr = chr(WORLD, 0);
+        ScriptManagerImpl sm = mock(ScriptManagerImpl.class);
+        when(chr.getScriptManager()).thenReturn(sm);
         var ibp = runs(run(Track.ITEM_BURNING_PLUS, START, END, null), true);
         try (var window = mockStatic(ItemBurningWindow.class)) {
             window.when(() -> ItemBurningWindow.open(chr)).thenReturn(true);
             assertTrue(RunEntries.onClick(ibp, chr, 1, 2, false, NOW));
             window.verify(() -> ItemBurningWindow.open(chr));
+            verify(sm, never()).startScript(anyInt(), any(), any());
         }
         try (var window = mockStatic(ItemBurningWindow.class)) {
             window.when(() -> ItemBurningWindow.open(chr)).thenReturn(false);
-            assertTrue(RunEntries.onClick(ibp, chr, 1, 2, false, NOW));
-            verify(chr).chatMessage(ChatType.Notice2, RunEntries.ITEM_BURNING_JOIN);
+            assertTrue(RunEntries.onClick(ibp, chr, 1, 2, true, NOW));
+            verify(sm).startScript(RunEntries.MAPLE_ADMINISTRATOR, RunEntries.ITEM_BURNING_JOIN_SCRIPT, ScriptType.Npc);
+            verify(chr, never()).chatMessage(eq(ChatType.Notice2), any());
         }
+    }
+
+    private static List<String> runJoinScript(boolean hasWindow, boolean canJoin, String refusal, String joinResult,
+                                              boolean answerYes) {
+        List<String> sent = new ArrayList<>();
+        try (var py = new PythonInterpreter()) {
+            py.execfile("src/test/resources/flows/script_stand_in.py");
+            py.exec(String.join("\n",
+                    "class JoinStandIn(StandIn):",
+                    "    def __init__(self, out, player, has_window, can_join, refusal, join_result):",
+                    "        StandIn.__init__(self, out, player, {}, {}, set())",
+                    "        self._has_window = has_window",
+                    "        self._can_join = can_join",
+                    "        self._refusal = refusal",
+                    "        self._join_result = join_result",
+                    "    def hasItemBurningWindow(self):",
+                    "        return self._has_window",
+                    "    def openItemBurningWindow(self):",
+                    "        self.line('open_window')",
+                    "    def canJoinItemBurning(self):",
+                    "        return self._can_join",
+                    "    def itemBurningJoinRefusal(self):",
+                    "        return self._refusal",
+                    "    def joinItemBurning(self):",
+                    "        self.line('join')",
+                    "        return self._join_result",
+                    "def run_join(out, player, has_window, can_join, refusal, join_result, yes):",
+                    "    sm = JoinStandIn(out, player, has_window, can_join, refusal, join_result)",
+                    "    sm.answers = [('yesno', ['>yes' if yes else '>no'], yes)]",
+                    "    try:",
+                    "        execfile('scripts/npc/itemBurningJoin.py', {'sm': sm, 'chr': player})",
+                    "    except StopScript:",
+                    "        pass"));
+            py.set("out", sent);
+            py.set("player", mock(Char.class));
+            py.set("has_window", hasWindow);
+            py.set("can_join", canJoin);
+            py.set("refusal", refusal);
+            py.set("join_result", joinResult);
+            py.set("yes", answerYes);
+            py.exec("run_join(out, player, has_window, can_join, refusal, join_result, yes)");
+        }
+        return sent;
+    }
+
+    @Test
+    public void itemBurningJoinScriptHandlesJoinRefusalAndWindow() {
+        List<String> joined = runJoinScript(false, true, "", "", true);
+        assertTrue("expected join call: " + joined, joined.contains("join"));
+        assertTrue("expected box prompt: " + joined,
+                joined.stream().anyMatch(l -> l.contains("Item Burning Box")));
+
+        List<String> refused = runJoinScript(false, false, "Item Burning Plus is for characters made during the event.",
+                "", true);
+        assertFalse("must not join when ineligible: " + refused, refused.contains("join"));
+        assertTrue("expected refusal text: " + refused,
+                refused.stream().anyMatch(l -> l.contains("characters made during the event")));
+
+        List<String> active = runJoinScript(true, false, "", "", true);
+        assertTrue("expected window open: " + active, active.contains("open_window"));
     }
 
     @Test

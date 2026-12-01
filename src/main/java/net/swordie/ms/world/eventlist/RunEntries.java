@@ -13,6 +13,8 @@ import net.swordie.ms.enums.ChatType;
 import net.swordie.ms.eventlist.WinterCountdown;
 import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.loaders.DataTable;
+import net.swordie.ms.scripts.ScriptManagerImpl;
+import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.FileTime;
 import net.swordie.ms.util.ResetClock;
 import net.swordie.ms.world.events.BurningEventRun;
@@ -69,7 +71,8 @@ public final class RunEntries {
     private static final int EIGHT_STAGE_CREST_FIRST_STAGE = 4;
     private static final int WINTER_CATEGORY = 3;
     private static final int WINTER_ID = 7;
-    static final String ITEM_BURNING_JOIN = "Item Burning Plus: talk to the Maple Administrator to join this event.";
+    static final int MAPLE_ADMINISTRATOR = 9010000;
+    static final String ITEM_BURNING_JOIN_SCRIPT = "itemBurningJoin";
 
     private static final Set<ServerFeatures.Feature> WINTER_SETTINGS = EnumSet.of(
             ServerFeatures.Feature.WINTER_COUNTDOWN, ServerFeatures.Feature.WINTER_START,
@@ -394,8 +397,9 @@ public final class RunEntries {
     }
 
     /**
-     * A click on a run-driven row. Item Burning Plus of an 8-stage run opens its window; Participate on a leveling burn
-     * row joins the character to the run that governs it, when the character burns no other way.
+     * A click on a run-driven row. Item Burning Plus of an 8-stage run opens its window, or starts its join dialog
+     * when the character's equipment isn't out yet; Participate on a leveling burn row joins the character to the run
+     * that governs it, when the character burns no other way.
      *
      * @return whether the click was answered here (false: v272's answer stands)
      */
@@ -425,7 +429,10 @@ public final class RunEntries {
                 return false;
             }
             if (!ItemBurningWindow.open(chr)) {
-                chr.chatMessage(ChatType.Notice2, ITEM_BURNING_JOIN);
+                ScriptManagerImpl sm = chr.getScriptManager();
+                if (sm != null) {
+                    sm.startScript(MAPLE_ADMINISTRATOR, ITEM_BURNING_JOIN_SCRIPT, ScriptType.Npc);
+                }
             }
             return true;
         }
