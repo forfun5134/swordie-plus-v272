@@ -46,6 +46,12 @@ public final class EventSettings {
     public static final String MISSION_RULE = "tera.mission_rule";
     public static final String STAGE_PROFILE = "item.stage_profile";
     public static final String WORLD_SCOPE = "item.world_scope";
+    public static final String ITEM_NEW_CHARACTERS_ONLY = "item.new_characters_only";
+    public static final String ITEM_LIMIT_SCOPE = "item.limit_scope";
+    public static final String ITEM_CREST_PER_PASS = "item.crest_per_pass";
+    public static final String ITEM_PASSES_PER_WEEK = "item.passes_per_week";
+    public static final String ITEM_KILLS_PER_PASS = "item.kills_per_pass";
+    public static final String ITEM_PASS_PRICE = "item.pass_price";
     public static final int MIN_SUMMON_ROWS = 2;
     public static final int MAX_SUMMON_ROWS = 50;
     public static final int MIN_SUMMON_LEVEL = 1;
@@ -105,6 +111,10 @@ public final class EventSettings {
     private static final int MAX_HP = 2_000_000_000;
     private static final int MAX_HINT_LENGTH = 300;
     private static final int MAX_KEYS = 100;
+    private static final int MAX_CREST_PER_PASS = 10_000;
+    private static final int MAX_PASSES_PER_WEEK = 100;
+    private static final int MAX_KILLS_PER_PASS = 50_000;
+    private static final int MAX_PASS_PRICE = 1_000_000;
 
     private static final List<EventSetting> ALL = List.of(
             new EventSetting("hyper.bonus_levels", Track.HYPER_MAX, "Levelling", Kind.WHOLE, "Extra levels per level up", "", "levels", 0, 10, null, ANY_LIVE, ""),
@@ -153,7 +163,13 @@ public final class EventSettings {
             new EventSetting("item.prerequisite_hint", Track.ITEM_BURNING_PLUS, "General", Kind.TEXT, "What the player is told before the quest is done", "", "", 0, MAX_HINT_LENGTH, null, ANY_LIVE, ""),
             new EventSetting("item.keys_per_stage", Track.ITEM_BURNING_PLUS, "General", Kind.WHOLE, "Keys per stage", "", "keys", 0, MAX_KEYS, null, ANY_LIVE, ""),
             new EventSetting("item.key_stages", Track.ITEM_BURNING_PLUS, "General", Kind.WHOLE, "Stages that take keys", "", "stages", 0, 8, null, ANY_LIVE, ""),
-            new EventSetting("item.crest_week_start", Track.ITEM_BURNING_PLUS, "General", Kind.WEEK_START, "Crest week starts", "A weekday and a time in UTC, like THURSDAY 00:00 UTC; it can be changed until the run starts", "", 0, 0, null, SCHEDULED_ONLY, ""));
+            new EventSetting("item.crest_week_start", Track.ITEM_BURNING_PLUS, "General", Kind.WEEK_START, "Crest week starts", "A weekday and a time in UTC, like THURSDAY 00:00 UTC; it can be changed until the run starts", "", 0, 0, null, SCHEDULED_ONLY, ""),
+            new EventSetting(ITEM_NEW_CHARACTERS_ONLY, Track.ITEM_BURNING_PLUS, "General", Kind.SWITCH, "New characters only", "Only characters created during the run can join", "", 0, 0, null, ANY_LIVE, ""),
+            new EventSetting(ITEM_LIMIT_SCOPE, Track.ITEM_BURNING_PLUS, "General", Kind.CHOICE, "Participation limit", "ACCOUNT_WORLD_EVER: once per account in a world (legacy); PER_RUN_LOGIN: once per login in each run", "", 0, 0, null, ANY_LIVE, "", names(ItemLimitScope.values())),
+            new EventSetting(ITEM_CREST_PER_PASS, Track.ITEM_BURNING_PLUS, "Passes", Kind.WHOLE, "Crests per pass", "", "crests", 1, MAX_CREST_PER_PASS, null, ANY_LIVE, ""),
+            new EventSetting(ITEM_PASSES_PER_WEEK, Track.ITEM_BURNING_PLUS, "Passes", Kind.WHOLE, "Passes per week", "", "passes", 0, MAX_PASSES_PER_WEEK, null, ANY_LIVE, ""),
+            new EventSetting(ITEM_KILLS_PER_PASS, Track.ITEM_BURNING_PLUS, "Passes", Kind.WHOLE, "Kills per pass", "", "kills", 1, MAX_KILLS_PER_PASS, null, ANY_LIVE, ""),
+            new EventSetting(ITEM_PASS_PRICE, Track.ITEM_BURNING_PLUS, "Passes", Kind.WHOLE, "Pass price", "0 gives passes for free", "NX", 0, MAX_PASS_PRICE, null, ANY_LIVE, ""));
 
     /** what {@link #all()} lists: {@link #ALL}, and the entries a test adds to it */
     private static volatile List<EventSetting> catalogue = ALL;
@@ -187,6 +203,9 @@ public final class EventSettings {
 
     /** Which worlds of a run hold its Item Burning Plus. */
     public enum WorldScope { ANY, CHALLENGER }
+
+    /** How Item Burning Plus limits participation across characters. */
+    public enum ItemLimitScope { ACCOUNT_WORLD_EVER, PER_RUN_LOGIN }
 
     /** Which Item Burning Plus a run plays, and the worlds it holds unless the run sets them. */
     public enum StageProfile {
@@ -243,6 +262,12 @@ public final class EventSettings {
     public static WorldScope worldScope(BurningEventData profile) {
         return profile.overrides().rule(WORLD_SCOPE).map(WorldScope::valueOf)
                 .orElseGet(() -> stageProfile(profile).worlds());
+    }
+
+    /** @return how Item Burning Plus counts participation across characters */
+    public static ItemLimitScope itemLimitScope(BurningEventData profile) {
+        return profile.optionalRule(ITEM_LIMIT_SCOPE).map(ItemLimitScope::valueOf)
+                .orElse(ItemLimitScope.ACCOUNT_WORLD_EVER);
     }
 
     /**
@@ -632,7 +657,9 @@ public final class EventSettings {
                 }
             }
             case QUEST -> {
-                if (id(value) == null || !exists(() -> QuestData.getQuestInfoById(id(value)))) {
+                Integer questId = id(value);
+                if (questId == null || questId < 0
+                        || (questId > 0 && !exists(() -> QuestData.getQuestInfoById(questId)))) {
                     return s.label() + ": there is no quest " + value + ".";
                 }
             }

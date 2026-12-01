@@ -287,7 +287,8 @@ public final class BurningEventEnrollment {
                 if (level < min) {
                     yield String.format("Item Burning Plus starts at level %d.", min);
                 }
-                yield c.completedQuest().test(rule(profile, ITEM_QUEST)) ? null : itemQuestNeeded(profile);
+                int quest = rule(profile, ITEM_QUEST);
+                yield quest <= 0 || c.completedQuest().test(quest) ? null : itemQuestNeeded(profile);
             }
             case TERA_BURNING -> BurningModule.teraLevelBlocker(level, c.job());
             case TERA_BLINK -> throw new IllegalStateException("Tera Blink was handled above");
@@ -704,25 +705,126 @@ public final class BurningEventEnrollment {
         return SCOPE_PREFIX + key.runId() + ":" + key.userId() + ":" + key.track().name();
     }
 
-    /** @return the character's server-made creation instant, or null; refused unless the login owns it in that world */
-    private static Instant owner(Connection con, Char chr, EventContext ctx) throws SQLException {
+    /** Whether a character is owned by the login in that world and its creation timestamp. */
+    public record OwnerCheck(boolean owned, Instant createdAt) {
+    }
+
+    /** @return whether the login already holds an enrollment for the run and track */
+    public static boolean hasRunEnrollment(Connection con, long runId, int userId, Track track) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("SELECT 1 FROM " + BurningEventStore.ENROLLMENTS_TABLE
+                + " WHERE run_id = ? AND user_id = ? AND track = ? AND state = ? LIMIT 1")) {
+            ps.setLong(1, runId);
+            ps.setInt(2, userId);
+            ps.setString(3, track.name());
+            ps.setString(4, Enrollment.State.ENROLLED.name());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    /** @return whether this character holds an enrollment for the run and track */
+    public static boolean isCharacterEnrolled(Connection con, long runId, int characterId, Track track)
+            throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("SELECT 1 FROM " + BurningEventStore.ENROLLMENTS_TABLE
+                + " WHERE run_id = ? AND character_id = ? AND track = ? AND state = ? LIMIT 1")) {
+            ps.setLong(1, runId);
+            ps.setInt(2, characterId);
+            ps.setString(3, track.name());
+            ps.setString(4, Enrollment.State.ENROLLED.name());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    /** @return the runs in which this character holds an enrollment for the track */
+    public static List<Long> enrolledRuns(Connection con, int characterId, Track track) throws SQLException {
+        List<Long> res = new ArrayList<>();
+        try (PreparedStatement ps = con.prepareStatement("SELECT run_id FROM " + BurningEventStore.ENROLLMENTS_TABLE
+                + " WHERE character_id = ? AND track = ? AND state = ? ORDER BY run_id")) {
+            ps.setInt(1, characterId);
+            ps.setString(2, track.name());
+            ps.setString(3, Enrollment.State.ENROLLED.name());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    res.add(rs.getLong(1));
+                }
+            }
+        }
+        return res;
+    }
+
+    /** Checks character ownership in that world and returns its server-made creation instant. */
+    public static OwnerCheck ownerCheck(Connection con, Char chr, int userId, int worldId) throws SQLException {
         try (PreparedStatement ps = con.prepareStatement("SELECT ch.created_at_ms FROM characters ch JOIN accounts a "
                 + "ON a.id = ch.accid WHERE ch.id = ? AND ch.userid = ? AND ch.accid = ? AND a.userid = ? "
                 + "AND a.worldid = ? FOR SHARE")) {
             ps.setInt(1, chr.getId());
-            ps.setInt(2, ctx.userId());
+            ps.setInt(2, userId);
             ps.setInt(3, chr.getAccount().getId());
-            ps.setInt(4, ctx.userId());
-            ps.setInt(5, ctx.worldId());
+            ps.setInt(4, userId);
+            ps.setInt(5, worldId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
-                    throw new Refused(ActionResult.INELIGIBLE, "the login doesn't own the character in world "
-                            + ctx.worldId());
+                    return new OwnerCheck(false, null);
                 }
                 long created = rs.getLong(1);
-                return rs.wasNull() ? null : Instant.ofEpochMilli(created);
+                return new OwnerCheck(true, rs.wasNull() ? null : Instant.ofEpochMilli(created));
             }
         }
+    }
+
+    /**
+     * Enrolls a character into an 11-stage {@code PER_RUN_LOGIN} Item Burning Plus run on the caller's transaction.
+     *
+     * @return the new enrollment, or null if the login already holds an enrollment in this run
+     */
+    public static Enrollment enrollElevenStage(Connection con, BurningEventRun run, Char chr, int worldId,
+                                               Instant createdAt, Instant now) throws SQLException {
+        EventContext.QuotaKey key = new EventContext.QuotaKey(run.id(), chr.getUserId(), Track.ITEM_BURNING_PLUS);
+        try (PreparedStatement ps = con.prepareStatement(HOLDERS_OF_TRACK_LOCKED)) {
+            ps.setLong(1, key.runId());
+            ps.setInt(2, key.userId());
+            ps.setString(3, key.track().name());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    if (Enrollment.State.valueOf(rs.getString(4)) == Enrollment.State.ENROLLED) {
+                        return null;
+                    }
+                }
+            }
+        }
+        Enrollment enrollment = new Enrollment(key.runId(), key.userId(), Track.ITEM_BURNING_PLUS,
+                lastRecipient(con, key) + 1, chr.getId(), worldId, chr.getLevel(), now,
+                CreationEvidence.of(createdAt, run, now), createdAt, Enrollment.State.ENROLLED);
+        insertQuota(con, enrollment);
+        insertRecipient(con, enrollment);
+        return enrollment;
+    }
+
+    /** Publishes a committed enrollment onto the character's in-memory progress cache. */
+    public static void publishEnrollment(Char chr, Enrollment enrollment) {
+        if (chr != null && enrollment != null) {
+            chr.getBurningEvents().publish(enrollment);
+        }
+    }
+
+    /** Forgets the character's cached enrollments so the next question reads committed state again. */
+    public static void forgetEnrollments(Char chr) {
+        if (chr != null) {
+            chr.getBurningEvents().forget();
+        }
+    }
+
+    /** @return the character's server-made creation instant, or null; refused unless the login owns it in that world */
+    private static Instant owner(Connection con, Char chr, EventContext ctx) throws SQLException {
+        OwnerCheck check = ownerCheck(con, chr, ctx.userId(), ctx.worldId());
+        if (!check.owned()) {
+            throw new Refused(ActionResult.INELIGIBLE, "the login doesn't own the character in world "
+                    + ctx.worldId());
+        }
+        return check.createdAt();
     }
 
     /**

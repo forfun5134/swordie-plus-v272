@@ -365,6 +365,12 @@ public final class ItemBurningMissions {
         }
     }
 
+    /** @return the start of the week containing {@code at} under {@code rule}, in that rule's zone */
+    public static ZonedDateTime weekStartOf(String rule, Instant at) {
+        WeekStart ws = weekStart(rule);
+        return ws.of(at).atZone(ws.zone());
+    }
+
     /** @return whether these clears meet the stage's boss (no boss: always) */
     static boolean meetsBoss(Target target, List<Encounter> proofs) {
         if (!target.needsBoss()) {

@@ -56,12 +56,14 @@ public final class BurningEventExpiry {
     private static final String ITEM_COLUMN = "item";
     private static final String TERA_MISSIONS_TABLE = "burning_event_tera_missions";
     private static final String TERA_GRANTS_TABLE = "burning_event_tera_grants";
-    /** every character the run handed something to: its Item Burning, claims and Tera Blink ledgers, one run id each */
+    /** every character the run handed something to: its Item Burning, claims, enrollments and Tera Blink ledgers, one run id each */
     private static final String RUN_CHARACTERS = "SELECT character_id FROM " + ItemBurningProgress.PROGRESS_TABLE
             + " WHERE run_id = ? UNION SELECT character_id FROM " + BurningEventStore.CLAIMS_TABLE
             + " WHERE run_id = ? UNION SELECT character_id FROM " + TERA_MISSIONS_TABLE
-            + " WHERE run_id = ? UNION SELECT character_id FROM " + TERA_GRANTS_TABLE + " WHERE run_id = ?";
-    private static final int RUN_CHARACTER_TABLES = 4;
+            + " WHERE run_id = ? UNION SELECT character_id FROM " + TERA_GRANTS_TABLE
+            + " WHERE run_id = ? UNION SELECT character_id FROM " + BurningEventStore.ENROLLMENTS_TABLE
+            + " WHERE run_id = ?";
+    private static final int RUN_CHARACTER_TABLES = 5;
 
     /** @param items per character, the item rows that got the new expiry */
     public record Extended(Instant to, Map<Integer, Set<Long>> items) {

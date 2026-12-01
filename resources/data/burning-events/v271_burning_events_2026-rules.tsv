@@ -147,3 +147,9 @@ item.world_scope	CHALLENGER	RESOLVED	V-04
 tera_burning.bonus_levels	2	RESOLVED	V-05
 tera_burning.min_level	10	RESOLVED	V-05
 tera_burning.max_level	200	RESOLVED	V-05
+item.new_characters_only	off	RESOLVED	I-01
+item.limit_scope	ACCOUNT_WORLD_EVER	RESOLVED	V-04
+item.crest_per_pass	100	RESOLVED	I-43
+item.passes_per_week	5	RESOLVED	I-43
+item.kills_per_pass	2000	RESOLVED	I-43
+item.pass_price	1000	RESOLVED	I-43
