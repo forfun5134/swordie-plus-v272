@@ -291,6 +291,7 @@ public final class BurningEventEnrollment {
             }
             case TERA_BURNING -> BurningModule.teraLevelBlocker(level, c.job());
             case TERA_BLINK -> throw new IllegalStateException("Tera Blink was handled above");
+            case CHALLENGER_PASS, BURNING_EXPRESS, SHINE_PASS -> null;
         };
     }
 

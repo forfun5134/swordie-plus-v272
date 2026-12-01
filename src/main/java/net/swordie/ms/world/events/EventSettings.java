@@ -280,8 +280,7 @@ public final class EventSettings {
      */
     public static Optional<Track> trackIn(Scope scope, String key, Set<Track> held) {
         if (scope == Scope.REWARD) {
-            return RunRewards.slotOf(key).map(RunRewards::track)
-                    .filter(held::contains);
+            return RunRewards.track(key).filter(held::contains);
         }
         if (scope != Scope.RULE) {
             return held.contains(Track.TERA_BLINK) ? Optional.of(Track.TERA_BLINK) : Optional.empty();
@@ -332,15 +331,15 @@ public final class EventSettings {
                         .orElseThrow(() -> new IllegalStateException("No shipped moment " + key))).toString();
             }
             case SUMMONS -> tableJson(TeraBlinkSummons.shippedTable());
-            case REWARD -> RunRewards.json(RunRewards.valueOf(RunRewards.slotOf(key)
-                    .orElseThrow(() -> new IllegalStateException("No shipped reward slot " + key))));
+            case REWARD -> RunRewards.json(RunRewards.specOf(key)
+                    .orElseThrow(() -> new IllegalStateException("No shipped reward slot " + key)).shipped());
         };
     }
 
     /** @return the event a row of that scope and key belongs to; empty for a key the catalogue doesn't have */
     public static Optional<Track> track(Scope scope, String key) {
         if (scope == Scope.REWARD) {
-            return RunRewards.slotOf(key).map(RunRewards::track);
+            return RunRewards.track(key);
         }
         return scope == Scope.RULE ? of(key).map(EventSetting::track) : Optional.of(Track.TERA_BLINK);
     }
@@ -519,8 +518,8 @@ public final class EventSettings {
                         .equals(lines(key, value));
             }
             case SUMMONS -> TeraBlinkSummons.shippedTable().equals(table(value));
-            case REWARD -> RunRewards.slotOf(key).map(RunRewards::valueOf).filter(RunRewards.parse(value)::equals)
-                    .isPresent();
+            case REWARD -> RunRewards.specOf(key).map(RunRewards.SlotSpec::shipped)
+                    .filter(RunRewards.parse(value)::equals).isPresent();
         };
     }
 
@@ -558,7 +557,7 @@ public final class EventSettings {
     /** @return why the row isn't one of the run's event's settings, or null */
     private static String unknown(BurningEventData shipped, BurningEventRun run, Track event, Scope scope,
                                   String key) {
-        if (scope == Scope.REWARD && key != null && RunRewards.slotOf(key).isEmpty()) {
+        if (scope == Scope.REWARD && key != null && RunRewards.specOf(key).isEmpty()) {
             return null;
         }
         Set<Track> events = key == null ? Set.of() : scope == Scope.RULE

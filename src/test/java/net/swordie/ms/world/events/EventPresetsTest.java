@@ -58,7 +58,7 @@ public class EventPresetsTest {
 
     @Test
     public void theIdsAreThe2715AndV272Presets() {
-        assertEquals(List.of(P2715, V272), EventPresets.ids());
+        assertEquals(List.of(P2715, V272, "v272-any-world"), EventPresets.ids());
     }
 
     @Test

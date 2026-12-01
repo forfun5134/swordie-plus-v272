@@ -276,7 +276,7 @@ public class BurningEventScheduleTest {
             assertEquals(shipped.blockers(track).isEmpty(), shipped.available(track));
         }
         assertEquals(Set.of(Track.HYPER_MAX, Track.BEYOND, Track.TERA_BLINK, Track.ITEM_BURNING_PLUS,
-                        Track.TERA_BURNING),
+                        Track.TERA_BURNING, Track.CHALLENGER_PASS, Track.BURNING_EXPRESS, Track.SHINE_PASS),
                 Arrays.stream(Track.values())
                 .filter(shipped::available).collect(Collectors.toSet()));
         assertEquals("HYPER_MAX: its step rewards are the game's own, nothing is withheld.",
@@ -296,5 +296,24 @@ public class BurningEventScheduleTest {
                 () -> profile.rows(BurningEventData.Table.STAGES, Track.ITEM_BURNING_PLUS));
         assertEquals(1, profile.rows(BurningEventData.Table.TERA, Track.TERA_BLINK).size());
         assertEquals("4", profile.rule("hyper.bonus_levels"));
+    }
+
+    @Test
+    public void contract4PassTracksAreAvailableAndAllowedOnBeraByDefault() throws Exception {
+        BurningEventData shipped = BurningEventData.load();
+        for (Track track : List.of(Track.CHALLENGER_PASS, Track.BURNING_EXPRESS, Track.SHINE_PASS)) {
+            assertTrue(track.name(), shipped.available(track));
+            assertTrue(track.name(), shipped.blockers(track).isEmpty());
+            assertFalse(RunBurns.title(track).isEmpty());
+        }
+        BurningEventService.checkChallengerWorlds(Set.of(BERA), Set.of(Track.CHALLENGER_PASS), shipped, List.of());
+        assertCode(Reason.NEEDS_CHALLENGER_WORLD, () -> BurningEventService.checkChallengerWorlds(
+                Set.of(BERA), Set.of(Track.CHALLENGER_PASS), shipped,
+                List.of(new RunOverrideStore.Stored(1, RunOverrideStore.Scope.RULE, "challenger.world_scope",
+                        "CHALLENGER"))));
+        BurningEventService.validate(draft(Set.of(BERA), Set.of(Track.ITEM_BURNING_PLUS), START, END), profile,
+                List.of(), KNOWN, worldId -> null, id -> "Bera", NOW,
+                List.of(new RunOverrideStore.Stored(0, RunOverrideStore.Scope.RULE, EventSettings.STAGE_PROFILE,
+                        EventSettings.StageProfile.ELEVEN.name())));
     }
 }

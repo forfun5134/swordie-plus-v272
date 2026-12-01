@@ -71,12 +71,15 @@ public final class BurningEventData {
         }
     }
 
-    private static final Map<Track, Set<Table>> NEEDS = new EnumMap<>(Map.of(
-            Track.HYPER_MAX, Set.of(Table.RULES),
-            Track.BEYOND, Set.of(Table.RULES),
-            Track.TERA_BLINK, Set.of(Table.RULES, Table.TERA, Table.REWARDS),
-            Track.ITEM_BURNING_PLUS, Set.of(Table.RULES, Table.STAGES, Table.CRESTS, Table.EQUIPMENT),
-            Track.TERA_BURNING, Set.of(Table.RULES)));
+    private static final Map<Track, Set<Table>> NEEDS = new EnumMap<>(Map.ofEntries(
+            Map.entry(Track.HYPER_MAX, Set.of(Table.RULES)),
+            Map.entry(Track.BEYOND, Set.of(Table.RULES)),
+            Map.entry(Track.TERA_BLINK, Set.of(Table.RULES, Table.TERA, Table.REWARDS)),
+            Map.entry(Track.ITEM_BURNING_PLUS, Set.of(Table.RULES, Table.STAGES, Table.CRESTS, Table.EQUIPMENT)),
+            Map.entry(Track.TERA_BURNING, Set.of(Table.RULES)),
+            Map.entry(Track.CHALLENGER_PASS, Set.of()),
+            Map.entry(Track.BURNING_EXPRESS, Set.of()),
+            Map.entry(Track.SHINE_PASS, Set.of())));
 
     /**
      * One row of a profile table.

@@ -550,9 +550,18 @@ public class WorldsRouteIntegrationTest {
 
     @Test
     public void readOnlyTestServer() throws Exception {
-        assertEquals(Map.of("worldSettings", true, "sharedSettingsSave", true, "settingsVersion", 2,
-                "worldManagement", true, "eventRuns", EventRunsRoute.VERSION, "eventSettings", EventRunSettingsRoute.VERSION,
-                "winterCountdown", WinterCountdownRoute.VERSION, "eventRunPresets", 1, "eventRunRewards", 1, "winterCountdownRewards", 1), settings().capabilities(session.admin));
+        assertEquals(Map.ofEntries(
+                Map.entry("worldSettings", true),
+                Map.entry("sharedSettingsSave", true),
+                Map.entry("settingsVersion", 2),
+                Map.entry("worldManagement", true),
+                Map.entry("eventRuns", EventRunsRoute.VERSION),
+                Map.entry("eventSettings", EventRunSettingsRoute.VERSION),
+                Map.entry("winterCountdown", WinterCountdownRoute.VERSION),
+                Map.entry("eventRunPresets", 1),
+                Map.entry("eventRunRewards", 1),
+                Map.entry("eventRunPasses", 1),
+                Map.entry("winterCountdownRewards", 1)), settings().capabilities(session.admin));
         testServer = true;
         assertEquals(false, settings().capabilities(session.admin).get("worldManagement"));
         List<List<Object>> registryBefore = registryRows();

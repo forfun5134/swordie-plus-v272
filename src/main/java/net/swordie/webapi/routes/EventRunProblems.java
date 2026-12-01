@@ -94,8 +94,8 @@ final class EventRunProblems {
         }
         if (!(asked instanceof Number n) || n.doubleValue() != n.intValue() || !EventRunContract.known(n.intValue())) {
             throw answer(Response.Status.BAD_REQUEST, "This server speaks the event run contracts "
-                    + EventRunContract.LAUNCHER_090 + ", " + EventRunContract.PRESETS + " and "
-                    + EventRunContract.REWARDS + ".", Map.of("field", CONTRACT));
+                    + EventRunContract.LAUNCHER_090 + ", " + EventRunContract.PRESETS + ", "
+                    + EventRunContract.REWARDS + " and " + EventRunContract.PASSES + ".", Map.of("field", CONTRACT));
         }
         return n.intValue();
     }

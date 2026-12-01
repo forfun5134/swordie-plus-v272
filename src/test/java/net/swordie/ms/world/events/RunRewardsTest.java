@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -131,5 +132,23 @@ public class RunRewardsTest {
         assertNotNull(RunRewards.problem("hyper:215:9", RunRewards.json(new RewardValue(POTION, 1, 0))));
         assertNotNull(RunRewards.problem("hyper:215:1", RunRewards.json(new RewardValue(POTION, 0, 0))));
         assertNotNull(RunRewards.problem("hyper:215:1", "{}"));
+    }
+
+    @Test
+    public void itemKeySlotAllowsArbitraryCountWithoutCountPictureAndAllowsDuplicates() {
+        GameDataAssume.dats();
+        RunRewards.SlotSpec spec = RunRewards.specOf("item:key").orElseThrow();
+        assertEquals(Track.ITEM_BURNING_PLUS, spec.track());
+        assertEquals("Stage Key", spec.group());
+        assertEquals(1, spec.index());
+        assertEquals(new RewardValue(2340001, 2, 0), spec.shipped());
+        assertFalse(spec.requiresCountPicture());
+        assertFalse(spec.checkDuplicateInStep());
+        assertTrue(RunRewards.specsFor(Track.ITEM_BURNING_PLUS).contains(spec));
+        assertEquals(Optional.of(Track.ITEM_BURNING_PLUS), RunRewards.track("item:key"));
+
+        assertNull(RunRewards.checkForSave("item:key", json(POTION, 3, 0)));
+        assertNotNull(RunRewards.checkForSave("item:key", json(SOL_ERDA, 1, 0)));
+        assertTrue(!RunRewards.sharesItem(Map.of("item:key", new RewardValue(POTION, 3, 0)), "item:key"));
     }
 }

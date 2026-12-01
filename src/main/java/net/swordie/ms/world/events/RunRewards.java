@@ -14,6 +14,8 @@ import org.json.JSONObject;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
@@ -31,6 +33,11 @@ public final class RunRewards {
     public record RewardValue(int item, int count, int symbolLevel) {
     }
 
+    /** Metadata for any configurable reward slot across burning steps, item keys, and passes. */
+    public record SlotSpec(String key, Track track, String group, int index, RewardValue shipped,
+                           boolean requiresCountPicture, boolean checkDuplicateInStep) {
+    }
+
     /** which check of a slot's new value it failed */
     public enum Problem {
         ITEM_UNKNOWN, COUNT_RANGE, SYMBOL_LEVEL_RANGE, SLOT_UNKNOWN, DUPLICATE_IN_STEP, COUNT_NOT_SHOWN, SYMBOL_NOT_GIVEN
@@ -41,7 +48,7 @@ public final class RunRewards {
 
     /** The kinds of slot that differ in which items they take. */
     public enum SlotKind {
-        RUN, BEYOND, WINTER;
+        RUN, BEYOND, WINTER, PASS;
 
         public static SlotKind of(Kind burningKind) {
             return burningKind == Kind.BEYOND ? BEYOND : RUN;
@@ -59,6 +66,22 @@ public final class RunRewards {
     private static final String COUNT = "count";
     private static final String SYMBOL_LEVEL = "symbolLevel";
     private static final String SOL_ERDA_NAME = "Sol Erda";
+    private static final String ITEM_KEY_SLOT = "item:key";
+    private static final String ITEM_KEY_GROUP = "Stage Key";
+    private static final int CHALLENGER_KEY_ITEM = 2340001;
+    private static final int CHALLENGER_KEY_COUNT = 2;
+    private static final Map<String, SlotSpec> PASS_SLOTS = registerPassSlots();
+
+    private static Map<String, SlotSpec> registerPassSlots() {
+        Map<String, SlotSpec> map = new LinkedHashMap<>();
+        register(map, new SlotSpec(ITEM_KEY_SLOT, Track.ITEM_BURNING_PLUS, ITEM_KEY_GROUP, 1,
+                new RewardValue(CHALLENGER_KEY_ITEM, CHALLENGER_KEY_COUNT, 0), false, false));
+        return Map.copyOf(map);
+    }
+
+    private static void register(Map<String, SlotSpec> map, SlotSpec spec) {
+        map.put(spec.key(), spec);
+    }
 
     private RunRewards() {
     }
@@ -89,7 +112,15 @@ public final class RunRewards {
 
     /** @return whether another slot of the slot's level gives the same item once the overrides are applied */
     public static boolean sharesItem(Map<String, RewardValue> overrides, String key) {
-        Reward slot = slotOf(key).orElseThrow();
+        Optional<SlotSpec> spec = specOf(key);
+        if (spec.isEmpty() || !spec.get().checkDuplicateInStep()) {
+            return false;
+        }
+        Optional<Reward> burning = slotOf(key);
+        if (burning.isEmpty()) {
+            return false;
+        }
+        Reward slot = burning.get();
         List<Reward> level = resolve(overrides).stream()
                 .filter(r -> r.kind() == slot.kind() && r.level() == slot.level()).toList();
         int item = level.stream().filter(r -> r.slot() == slot.slot()).findFirst().orElseThrow().item();
@@ -108,6 +139,49 @@ public final class RunRewards {
     /** @return the event a reward belongs to */
     public static Track track(Reward reward) {
         return reward.kind() == Kind.BEYOND ? Track.BEYOND : Track.HYPER_MAX;
+    }
+
+    /** @return the event a reward slot key belongs to, or empty when unknown */
+    public static Optional<Track> track(String key) {
+        return specOf(key).map(SlotSpec::track);
+    }
+
+    /** @return the metadata of any configurable reward slot (Hyper, Beyond, item key, or pass), or empty */
+    public static Optional<SlotSpec> specOf(String key) {
+        if (key == null) {
+            return Optional.empty();
+        }
+        SlotSpec pass = PASS_SLOTS.get(key);
+        if (pass != null) {
+            return Optional.of(pass);
+        }
+        return slotOf(key).map(RunRewards::toSpec);
+    }
+
+    /** @return every configurable reward slot of that event, in display order */
+    public static List<SlotSpec> specsFor(Track track) {
+        if (track == null) {
+            return List.of();
+        }
+        List<SlotSpec> res = new ArrayList<>();
+        if (track == Track.HYPER_MAX || track == Track.BEYOND) {
+            Kind kind = track == Track.BEYOND ? Kind.BEYOND : Kind.HYPER;
+            BurningRewards.all().stream()
+                    .filter(r -> r.kind() == kind && slotOf(key(kind, r.level(), r.slot())).isPresent())
+                    .sorted(Comparator.comparingInt(Reward::level).thenComparingInt(Reward::slot))
+                    .map(RunRewards::toSpec)
+                    .forEach(res::add);
+        }
+        PASS_SLOTS.values().stream()
+                .filter(s -> s.track() == track)
+                .sorted(Comparator.comparingInt(SlotSpec::index))
+                .forEach(res::add);
+        return List.copyOf(res);
+    }
+
+    private static SlotSpec toSpec(Reward reward) {
+        return new SlotSpec(key(reward.kind(), reward.level(), reward.slot()), track(reward),
+                LEVEL_TEXT + " " + reward.level(), reward.slot(), valueOf(reward), true, true);
     }
 
     /** @return the shipped reward in that slot */
@@ -167,8 +241,8 @@ public final class RunRewards {
 
     /** @return why the value can't be the slot's, or null */
     public static Refusal check(String key, String value) {
-        Optional<Reward> slot = slotOf(key);
-        if (slot.isEmpty()) {
+        Optional<SlotSpec> spec = specOf(key);
+        if (spec.isEmpty()) {
             return new Refusal(Problem.SLOT_UNKNOWN, key + " isn't a reward slot.");
         }
         RewardValue v;
@@ -187,7 +261,8 @@ public final class RunRewards {
         if (v.symbolLevel() < 0) {
             return new Refusal(Problem.SYMBOL_LEVEL_RANGE, "A symbol level can't be negative.");
         }
-        Refusal itemRefusal = itemRefusal(item, SlotKind.of(slot.get().kind()));
+        SlotKind slotKind = slotOf(key).map(r -> SlotKind.of(r.kind())).orElse(SlotKind.PASS);
+        Refusal itemRefusal = itemRefusal(item, slotKind);
         if (itemRefusal != null) {
             return itemRefusal;
         }
@@ -211,10 +286,10 @@ public final class RunRewards {
      * gives something these refuse can still be left as it is.
      */
     public static Refusal checkForSave(String key, String value) {
-        Optional<Reward> slot = slotOf(key);
-        if (slot.isPresent()) {
+        Optional<SlotSpec> spec = specOf(key);
+        if (spec.isPresent()) {
             try {
-                if (parse(value).equals(valueOf(slot.get()))) {
+                if (parse(value).equals(spec.get().shipped())) {
                     return null;
                 }
             } catch (IllegalArgumentException e) {
@@ -230,7 +305,8 @@ public final class RunRewards {
             return new Refusal(Problem.COUNT_RANGE, "That item is given in a count from 1 to " + maxCount(v.item())
                     + ".");
         }
-        if (!shownCounts(slot.orElseThrow().kind()).contains(countText(v))) {
+        if (spec.orElseThrow().requiresCountPicture()
+                && !shownCounts(slotOf(key).orElseThrow().kind()).contains(countText(v))) {
             return new Refusal(Problem.COUNT_NOT_SHOWN, "The client has no picture for " + countText(v)
                     + " in that event's window.");
         }
@@ -253,7 +329,8 @@ public final class RunRewards {
         if (item == SOL_ERDA_ITEM && kind == SlotKind.RUN) {
             return new Refusal(Problem.ITEM_UNKNOWN, "Only a Beyond step can give Sol Erda.");
         }
-        if (item < SOL_ERDA_ITEM || (item == SOL_ERDA_ITEM && kind == SlotKind.WINTER) || !isRewardItem(item)) {
+        if (item < SOL_ERDA_ITEM || (item == SOL_ERDA_ITEM && (kind == SlotKind.WINTER || kind == SlotKind.PASS))
+                || !isRewardItem(item)) {
             return new Refusal(Problem.ITEM_UNKNOWN, "No item has the id " + item + ".");
         }
         if (kind == SlotKind.BEYOND && ItemConstants.isSymbol(item)) {
@@ -270,7 +347,8 @@ public final class RunRewards {
         if (ItemConstants.isEquip(item) || ItemConstants.isSymbol(item)) {
             return SINGLE;
         }
-        return ItemData.getItemInfoByID(item).getSlotMax();
+        var info = ItemData.getItemInfoByID(item);
+        return info == null ? SINGLE : info.getSlotMax();
     }
 
     /** @return what the client's window writes for the value: its count, or {@code Lv.<n>} for a symbol */
