@@ -230,14 +230,15 @@ public class GuardianAngelSlimeInstanceHelper extends BossMechanicsHelper {
     private void surface(long stunMs) {
         cancelPhase();
         wave = false;
-        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_ALL, OBJ_ALL_ON)));
-        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(new String[0], false)));
-        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_HOLES, true)));
-        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_BOTTOM, false)));
+        broadcast(FieldPacket.fieldObjectView(VIEW_LAYER, false, VIEW_RECT));
         broadcast(FieldPacket.footholdsOnExcept(FH_ALL, FH_ALL_OFF));
+        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_ALL, OBJ_ALL_ON)));
         broadcast(FieldPacket.footholdsOnOff(FH_BOTTOM, false));
+        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(new String[0], false)));
         broadcast(FieldPacket.footholdsOnOff(FH_HOLES, false));
+        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_HOLES, true)));
         broadcast(FieldPacket.footholdsOnOff(FH_TOP, true));
+        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_BOTTOM, false)));
         broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.crystalDropsCleared()));
         broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.phase(2, SURFACE_MS)));
         synchronized (crystals) {
@@ -357,20 +358,19 @@ public class GuardianAngelSlimeInstanceHelper extends BossMechanicsHelper {
         layout = next;
         broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.magmaClear()));
         spots.clear();
-        if (prev >= 0) {
-            broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_SET[prev], false)));
-        }
-        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_BOTTOM, true)));
-        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_SET[next], true)));
-        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(new String[0], false)));
-        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_HOLES, false)));
+        broadcast(FieldPacket.fieldObjectView(VIEW_LAYER, true, VIEW_RECT));
         if (prev >= 0) {
             broadcast(FieldPacket.footholdsOnOff(FH_SET[prev], true));
+            broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_SET[prev], false)));
         }
         broadcast(FieldPacket.footholdsOnOff(FH_TOP, false));
+        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_BOTTOM, true)));
         broadcast(FieldPacket.footholdsOnOff(FH_SET[next], false));
+        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_SET[next], true)));
         broadcast(FieldPacket.footholdsOnOff(FH_BOTTOM, true));
+        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(new String[0], false)));
         broadcast(FieldPacket.footholdsOnOff(FH_HOLES, true));
+        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_HOLES, false)));
         broadcast(WvsContext.weatherEffectNotice(WeatherEffNoticeType.GuardianAngelSlime, "The Guardian Wave is going to fall! Set up the Crystal Drop to "
                 + "control the flow of the wave. I'll help!", 5000));
         broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.waveLayout(next)));
@@ -394,8 +394,8 @@ public class GuardianAngelSlimeInstanceHelper extends BossMechanicsHelper {
         }
         cancelPhase();
         wave = false;
-        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_HOLES, true)));
         broadcast(FieldPacket.footholdsOnOff(FH_HOLES, false));
+        broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.objects(OBJ_HOLES, true)));
         broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.waveRemove()));
         broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.crystalDropsCleared()));
         broadcast(GuardianAngelSlimeFieldPacket.result(GuardianSlimeResult.waveFlag(false)));

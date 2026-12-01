@@ -143,8 +143,8 @@ public class MobSkillModule {
         }
     }
 
-    private static final Map<Integer, Integer> SEREN_STRIKE_LINES = Map.of(1, 8, 2, 12);
-    private static final Map<Integer, Integer> SEREN_STRIKE_DELAY_MS = Map.of(1, 1800, 2, 1320); // MobSkill 264 attackDelay
+    private static final Map<Integer, Integer> SEREN_STRIKE_LINES = Map.of(1, 8, 2, 12, 3, 8);
+    private static final Map<Integer, Integer> SEREN_STRIKE_DELAY_MS = Map.of(1, 1800, 2, 1320, 3, 1800); // MobSkill 264 attackDelay
     private static final Position SEREN_STRIKE_ORIGIN = new Position(0, -107);
     private static final int SEREN_STRIKE_LENGTH = 2600;
     private static final int SEREN_STRIKE_FIRST_ANGLE = 180;
@@ -1390,6 +1390,10 @@ public class MobSkillModule {
             ms.setSkillID(other[0]);
             ms.setLevel(other[1]);
             applyEffect(chr, ms, source);
+        }
+        var instance = chr.getInstance();
+        if (instance != null && instance.getInstanceHelper() != null) {
+            instance.getInstanceHelper().onChrHitByMobSkill(chr, source, skillId, slv);
         }
     }
 

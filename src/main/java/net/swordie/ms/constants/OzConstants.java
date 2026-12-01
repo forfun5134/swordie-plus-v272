@@ -23,7 +23,7 @@ public class OzConstants {
     public static final int CLEVER_LADY_HOTLINE = 2432461;
     public static final int MAX_FLOORS_PER_DAY = 200;
     public static final int MAX_PILL_SLOTS = 5;
-    public static final int START_TIME = 10 * 60;
+    public static final int START_TIME = 20 * 60; // GMS v272: a run's timer starts at 1,200,000 ms
     public static final int OZ_LOBBY = 992_000_000;
     /** floor n's map is OZ_LOBBY + n * FLOOR_FIELD_STEP */
     public static final int FLOOR_FIELD_STEP = 1_000;

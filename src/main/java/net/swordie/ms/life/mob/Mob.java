@@ -820,6 +820,31 @@ public class Mob extends Life {
         }
     }
 
+    /** Pause after a held skill (holdForSkill) before the next attack or skill. */
+    private static final long SKILL_HOLD_GAP_MS = 1000;
+    private final AtomicLong skillHoldUntil = new AtomicLong();
+
+    /** A used skill plays out in full ("skill{action}" animation) before the mob's next attack or skill. */
+    public void holdForSkill(int action) {
+        long hold = Math.max(0, MobPatternDriver.animLength(getTemplateId(), "skill" + action));
+        extendSkillHold(hold + SKILL_HOLD_GAP_MS);
+    }
+
+    /** Holds the mob's attacks and skills for ms from now, if that is longer than the hold it has. */
+    public void extendSkillHold(long ms) {
+        long until = System.currentTimeMillis() + ms;
+        skillHoldUntil.accumulateAndGet(until, Math::max);
+        requestedAttackUntil.accumulateAndGet(until, Math::max);
+        if (getNextPossibleSkillTime() < until) {
+            setNextPossibleSkillTime(until);
+        }
+    }
+
+    /** Whether a held skill still plays out: no new attack may start. */
+    public boolean isHeldForSkill() {
+        return System.currentTimeMillis() < skillHoldUntil.get();
+    }
+
     /**
      * For a mob that is spawned again after dying.
      */

@@ -506,6 +506,7 @@ public class SkillConstants {
     }
 
     public static boolean isEvanForceSkill(int skillId) {
+        // the 272.3 magic writer's list (0x145AD7230): these magic attacks carry one more byte before the speed
         switch (skillId) {
             case Evan.DRAGON_DIVE_2:
             case Evan.WIND_CIRCLE:
@@ -519,7 +520,6 @@ public class SkillConstants {
             case Evan.THUNDER_CIRCLE:
             case Evan.DRAGON_DIVE:
             case Evan.DRAGON_SLAM:
-            case Evan.WYRMKINGS_BREATH:
             case 400021012:
             case 22201002: // HEXA fusion variants carry the same extra byte
             case 22201003:
@@ -527,6 +527,10 @@ public class SkillConstants {
             case 22201007:
             case 22201010:
             case 22201011:
+            case 22200506: // Vertical Plummet
+            case 22200507: // Return Soar
+            case 22201505: // Dragon Soar
+            case 500061041: // Elemental Barrage
                 return true;
         }
         return false;
@@ -596,17 +600,15 @@ public class SkillConstants {
     }
 
     public static boolean isRushBombSkill(int skillID) {
-        // the client's is_rushbomb_skill (v265 0x1410443e0, v271 0x140ff2670): melee/magic attacks of these carry the grenade id
+        // the client's is_rushbomb_skill (v265 0x1410443e0, v271 0x140ff2670, 272.3 0x1411E2120): melee/magic attacks of these carry the grenade id
         switch (skillID) {
             case 2221012: // Frozen Orb
             case 2241002: // HEXA Frozen Orb
             case 5301001: // Barrel Bomb
             case 11101029: // Cosmic Matter
-            case 11101030: // Cosmic Matter
             case 12121001: // Blazing Extinction
             case 12141007: // HEXA Blazing Extinction
             case 14101028: // Shadow Spark
-            case 14101029: // Shadow Spark
             case 15101028: // Sea Wave
             case 15141009: // HEXA Sea Wave
             case 22140015: // Thunder Dive
@@ -869,7 +871,7 @@ public class SkillConstants {
             case 61141007: // HEXA Tempest Blades
             case 152141000: // HEXA Radiant Javelin
             case 152141001: // HEXA Radiant Javelin
-            // processtype / additional_process has 11 (0x140f3d820 -> 0x1410990e0(id, 11))
+            // processtype / additional_process has 11 (0x140f3d820 -> 0x1410990e0(id, 11); 272.3 0x141129B40 -> 0x14128E130)
             case 3321035: // Ancient Astra
             case 3321036: // Ancient Astra (Deluge)
             case 3321038: // Ancient Astra (Burst)
@@ -879,6 +881,13 @@ public class SkillConstants {
             case 3341013: // HEXA Ancient Astra (Burst)
             case 3341015: // HEXA Ancient Astra (Torrent)
             case 27141500: // Harmonic Paradox
+            case 5341504: // Bombastic Bombard
+            case 31241506: // Total Carnage
+            case 61141503: // Draconic Devastation
+            case 61141504: // Draconic Devastation
+            case 80004341: // [Chaos] Dragon Burst/Fatal Blitz
+            case 80013011: // Inspector's Dragon Burst/Fatal Blitz
+            case 151141503: // Aether Torrent
             case 33121000: // Wild Arrow Blast: Apex
             case 33141000: // HEXA Wild Arrow Blast: Apex
             case 63121006: // [Execute] Poison Needle
@@ -963,7 +972,7 @@ public class SkillConstants {
     }
 
     public static boolean isUsercloneSummonedAbleSkill(int skillID) {
-        // the client's list (0x140577850, used by every attack writer): these attacks carry an extra int
+        // the client's list (v271 0x140577850, 272.3 0x1412040A0, used by every attack writer): these attacks carry an extra int
         switch (skillID) {
             case 11111130: // Flicker
             case 11111230: // Bluster
@@ -1008,6 +1017,9 @@ public class SkillConstants {
             case 23141010: // HEXA Stunning Strikes
             case 23141011: // HEXA Unicorn Spike
             case 23141012: // HEXA Gust Dive
+            case 23141507: // Glory of Belit (272.3 list 0x1412040A0)
+            case 23141508: // Glory of Belit
+            case 23141509: // Glory of Belit
             case 101000100: // Air Raid
             case 101000101: // Air Riot
             case 101000200: // Piercing Thrust
@@ -2992,6 +3004,7 @@ public class SkillConstants {
             case 80011250: // Divine Shield
             case 80011251: // Divine Brilliance
             case 80011261: // Monolith
+            case 80012584: // Chains of Resentment
             case 80011295: // Scouter
             case 80011346: // Ribbit Ring
             case 80011347: // Krrr Ring
@@ -4478,8 +4491,11 @@ public class SkillConstants {
     }
 
     public static boolean isGrenadeSkill(int skillID) {
+        // the client's 0x1411E2010: its rush-bomb list plus these; 11101030 and 14101029 send no grenade id in attacks
         return SkillConstants.isRushBombSkill(skillID)
                 || skillID == 5300007
+                || skillID == DawnWarrior.COSMIC_MATTER_FOLLOW_UP
+                || skillID == NightWalker.SHADOW_SPARK_FINISHER
                 || skillID == 27120211
                 || skillID == 14111023
                 || skillID == 400031003

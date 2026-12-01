@@ -5,7 +5,7 @@ import net.swordie.ms.handlers.header.OutHeader;
 
 import java.util.List;
 
-/** Hard Hilla's vampire phase (opcodes not mapped for v271 yet). */
+/** Hard Hilla's vampire phase. */
 public class HillaFieldPacket {
 
     public static OutPacket vampStart(int hillaObjectId) {

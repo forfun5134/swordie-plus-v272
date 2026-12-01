@@ -704,6 +704,7 @@ BaldrixHorsePenalty	968	685	exact	BaldrixHorsePenalty
 MobFlashBang	893	600	exact	MobFlashBang
 MitsuhideStigma	1069	791	exact	MitsuhideStigma	770	MobPatternNoDamageBlink
 UserTrackingAreaWarning	977	694	exact	UserTrackingAreaWarning
+RPEventStat	978	695	exact	RPEventStat
 IgnorePriestDispel	894	601	exact	IgnorePriestDispel
 LimitRecovery	895	602	exact	LimitRecovery
 BossFieldFinalDamR	920	629	exact	BossFieldFinalDamR

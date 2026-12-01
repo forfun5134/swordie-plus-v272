@@ -410,12 +410,14 @@ public class MobPool {
         return outPacket;
     }
 
-    public static OutPacket effectBySkill(Mob mob, int skillID) {
+    public static OutPacket effectBySkill(Mob mob, int skillID, int charId) {
         OutPacket outPacket = new OutPacket(OutHeader.MOB_EFFECT_BY_SKILL);
 
-        outPacket.encodeInt(EFFECT_BY_SKILL_ENTRIES); // loop size
+        outPacket.encodeInt(EFFECT_BY_SKILL_ENTRIES);
         outPacket.encodeInt(mob.getObjectId());
         outPacket.encodeInt(skillID);
+        outPacket.encodeByte(false);
+        outPacket.encodeInt(charId);
 
         return outPacket;
     }

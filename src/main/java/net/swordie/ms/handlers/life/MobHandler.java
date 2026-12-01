@@ -57,6 +57,7 @@ import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.Portal;
 import net.swordie.ms.world.field.fieldeffect.FieldEffect;
 import net.swordie.ms.world.field.fieldevents.timedfieldevents.elitechampions.IllusionFlowerEvent;
+import net.swordie.ms.world.field.instance.instancehelper.boss.SerenInstanceHelper;
 import net.swordie.ms.world.field.instance.instancehelper.boss.VonBonInstanceHelper;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -635,6 +636,9 @@ public class MobHandler {
             } else if (hitType == 1 && chr.getInstance() != null && chr.getInstance().getInstanceHelper()
                     instanceof net.swordie.ms.world.field.instance.instancehelper.boss.GloomInstanceHelper gloom) {
                 gloom.onMeteorHit(chr, key);
+            } else if (hitType == 1 && chr.getInstance() != null
+                    && chr.getInstance().getInstanceHelper() instanceof SerenInstanceHelper seren) {
+                seren.onMeteorHit(chr, key);
             }
         }
     }

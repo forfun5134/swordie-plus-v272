@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.character.events.SpecterBlast;
 import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.constants.MobConstants;
@@ -258,6 +259,7 @@ public final class SwordieCoinRewards {
         if (mob == null || mob.getField() == null) {
             return;
         }
+        SpecterBlast.onMobKilled(mob); // champion EXP and room clears
         boolean clear = MobConstants.isBossClearNxMob(mob.getTemplateId());
         BossPay pay = bossPay(mob.getTemplateId());
         if (!clear && pay == null) {

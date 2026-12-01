@@ -1,5 +1,6 @@
 package net.swordie.ms.handlers.user;
 
+import net.swordie.ms.client.character.events.SpecterBlast;
 import net.swordie.ms.client.character.FastTravelFavorites;
 import net.swordie.ms.client.character.MapleGuideRewards;
 import net.swordie.ms.constants.FieldConstants;
@@ -24,6 +25,7 @@ import net.swordie.ms.client.character.ultima.UltimaReport;
 import net.swordie.ms.client.character.ultima.UltimaTraining;
 import net.swordie.ms.client.character.HeroicMonsterCollection;
 import net.swordie.ms.client.character.RewardPointWallet;
+import net.swordie.ms.client.jobs.adventurer.pirate.Cannoneer;
 import net.swordie.ms.client.jobs.adventurer.pirate.Jett;
 import net.swordie.ms.client.jobs.cygnus.ThunderBreaker;
 import net.swordie.ms.Server;
@@ -140,6 +142,16 @@ public class UserHandler {
         ShadowSupplies.onButton(chr, ui, button);
     }
 
+    @Handler(op = InHeader.EVENT_SKILL_START_REQUEST)
+    public static void handleEventSkillStartRequest(Char chr, InPacket inPacket) {
+        ShadowSupplies.onSkillStartRequest(chr, inPacket.decodeInt());
+    }
+
+    @Handler(op = InHeader.EVENT_SKILL_END_REQUEST)
+    public static void handleEventSkillEndRequest(Char chr, InPacket inPacket) {
+        ShadowSupplies.onSkillEndRequest(chr, inPacket.decodeInt());
+    }
+
     @Handler(op = InHeader.TEMPORARY_SKILL_BAR_LOADOUT_REQUEST)
     public static void handleTemporarySkillBarLoadout(Char chr, InPacket inPacket) {
         int bar = inPacket.decodeInt();
@@ -153,7 +165,9 @@ public class UserHandler {
             String key = inPacket.decodeString();
             slots.put(key, inPacket.decodeInt());
         }
-        BattlesimInstanceHelper.saveLoadout(chr, bar, slots);
+        if (!SpecterBlast.saveKeys(chr, bar, slots)) {
+            BattlesimInstanceHelper.saveLoadout(chr, bar, slots);
+        }
     }
 
     @Handler(op = InHeader.EVENT_LIST_ENTRY_REQUEST)
@@ -194,6 +208,10 @@ public class UserHandler {
         MovementInfo movementInfo = new MovementInfo(inPacket);
         movementInfo.applyTo(chr);
         net.swordie.ms.ext.ServerHooks.onUserMove(chr, movementInfo);
+        var instance = chr.getInstance();
+        if (instance != null && instance.getInstanceHelper() != null) {
+            instance.getInstanceHelper().onCharMove(chr);
+        }
         field.checkCharInAffectedAreas(chr);
         field.checkCharsInMobZone();
         field.broadcastPacket(UserRemote.move(chr, movementInfo), chr);
@@ -976,7 +994,8 @@ public class UserHandler {
         } else if (SkillConstants.isUnregisteredSkill(skillId)) { // 'Unregistered' Skills
             effect = Effect.showUnregisteredSkill(skillId, slv, 0, chr.isLeft());
 
-        } else if (SkillConstants.isHomeTeleportSkill(skillId)) {
+        } else if (SkillConstants.isHomeTeleportSkill(skillId) || skillId == Cannoneer.MONKEY_MORTAR
+                || skillId == Cannoneer.HEXA_MONKEY_MORTAR) {
             effect = Effect.skillUse(skillId, chr.getLevel(), slv, 0);
 
         } else if (BattleMage.isDarkShock(skillId)) {

@@ -24,7 +24,7 @@ public class FPSModeHandler {
         boolean eagleHunt = EagleHunt.isField(field);
         for (var i = 0; i < mobsHit; i++) {
             var mob = field.getLifeByObjectID(Mob.class, inPacket.decodeInt());
-            inPacket.decodeArr(19); // position, three flags, four shorts
+            inPacket.decodeArr(22);
             if (mob == null) {
                 continue;
             }

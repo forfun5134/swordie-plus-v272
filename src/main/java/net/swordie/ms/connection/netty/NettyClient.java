@@ -181,6 +181,7 @@ public class NettyClient {
         if (isUnverifiedHeader(msg) || isHeldByFieldTest(msg)) {
             return;
         }
+        OutShapeLog.record(msg);
         msg = overridden(msg);
         sent(msg);
         if (msg.size() > MAX_PACKET_SIZE) {
@@ -435,6 +436,7 @@ public class NettyClient {
             if (isUnverifiedHeader(msg) || isHeldByFieldTest(msg)) {
                 continue;
             }
+            OutShapeLog.record(msg);
             msg = overridden(msg);
             sent(msg);
             if (msg.size() > MAX_PACKET_SIZE) {

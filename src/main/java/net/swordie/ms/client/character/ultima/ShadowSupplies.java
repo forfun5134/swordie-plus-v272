@@ -97,7 +97,7 @@ public final class ShadowSupplies {
     private static final int NEAR_LEVEL = 20;
 
     /** The event skill the HUD is drawn from (Skill.wz 800041.img, the window's {@code data/skillID}). */
-    private static final int SKILL = 80004175;
+    static final int SKILL = 80004175;
     /**
      * The stat that carries the skill: GMS's packet has mask bit 82 and an Indie entry at index 82 whose
      * option is {@code rOption 80004175, nOption 1}, with indie values {1=2, 2=feverCnt, 3=0}. resources/
@@ -114,6 +114,15 @@ public final class ShadowSupplies {
 
     private static final CharState.Key<Boolean> BOX_UP = CharState.key();
     private static final CharState.Key<Mob> BOX_MOB = CharState.key();
+    // the gauge-full effect is playing; the client's EVENT_SKILL_START_REQUEST after it summons the box
+    private static final CharState.Key<Field> BOX_PENDING = CharState.key();
+    // GMS: the gauge-full effect runs 3920 ms, the cast after the box 3000 ms
+    private static final int EFFECT_MS = 3_920;
+    private static final int CAST_MS = 3_000;
+    private static final String START_EFFECT = "Effect/EventEffect3.img/2606materialSupport/startEff";
+    private static final String START_EFFECT_NAME = "2606materialSupport/startEff";
+    // the box still comes if the client never answers the effect (it left the field, or lost the packet)
+    private static final long EFFECT_FALLBACK_MS = 8_000;
 
     private static final Logger log = LogManager.getLogger(ShadowSupplies.class);
 
@@ -197,7 +206,7 @@ public final class ShadowSupplies {
                 // GMS's order: mobCnt -> 500 with FL=0, then the box, then feverCnt-1 and mobCnt=0
                 setIfChanged(chr, SUPPLY_RECORD, KEY_GAUGE, String.valueOf(GAUGE));
                 setIfChanged(chr, SUPPLY_RECORD, KEY_FULL_FLAG, "0");
-                spawnBox(chr);
+                startEffect(chr);
             } else {
                 setIfChanged(chr, SUPPLY_RECORD, KEY_GAUGE, String.valueOf(gauge));
             }
@@ -228,12 +237,52 @@ public final class ShadowSupplies {
     }
 
     /**
-     * Spends the full gauge's supply and summons the Shadowdealers' Box at the character.
-     * GMS waits for the gauge-full effect first; the effect packets are not sent here,
-     * so the box follows the last gauge write directly.
+     * The gauge is full: GMS plays the 2606materialSupport start effect first, and the box comes when the client
+     * answers it (EVENT_SKILL_START_REQUEST with the skill, about four seconds later). Kills in between are already
+     * held back, as while the box is up.
      */
+    private static void startEffect(Char chr) {
+        if (chr.getSession().has(BOX_UP)) {
+            return;
+        }
+        chr.getSession().put(BOX_UP, true);
+        chr.getSession().put(BOX_PENDING, chr.getField());
+        chr.write(FieldPacket.eventSkillEffect(SKILL, EFFECT_MS, START_EFFECT, START_EFFECT_NAME));
+        EventManager.addEvent(() -> {
+            if (chr.getSession().has(BOX_PENDING)) {
+                onSkillStartRequest(chr, SKILL);
+            }
+        }, EFFECT_FALLBACK_MS);
+    }
+
+    /** The client's answer to the start effect: the box comes, with GMS's 3 s cast on the event skill. */
+    public static void onSkillStartRequest(Char chr, int skillId) {
+        if (skillId != SKILL) {
+            return;
+        }
+        Field field = chr.getSession().remove(BOX_PENDING);
+        if (field == null) {
+            return;
+        }
+        if (chr.getField() != field) {
+            // left the hunting field during the effect: the gauge stays full and the next kill there starts it again
+            chr.getSession().remove(BOX_UP);
+            return;
+        }
+        spawnBox(chr);
+        chr.write(FieldPacket.eventSkillStart(SKILL, CAST_MS));
+    }
+
+    /** The cast ran out on the client; GMS closes it. */
+    public static void onSkillEndRequest(Char chr, int skillId) {
+        if (skillId == SKILL) {
+            chr.write(FieldPacket.eventSkillEnd(SKILL));
+        }
+    }
+
+    /** Spends the full gauge's supply and summons the Shadowdealers' Box at the character. */
     static void spawnBox(Char chr) {
-        if (chr == null || chr.getField() == null || chr.getSession().has(BOX_UP)) {
+        if (chr == null || chr.getField() == null || chr.getSession().has(BOX_MOB)) {
             return;
         }
         chr.getSession().put(BOX_UP, true);

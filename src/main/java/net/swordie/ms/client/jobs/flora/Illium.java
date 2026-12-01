@@ -417,7 +417,7 @@ public class Illium extends Job {
 
         for (Mob mob : mobs) {
             applyUmbralBrand(mob);
-            chr.getField().broadcastPacket(MobPool.effectBySkill(mob, RESONANCE));
+            chr.getField().broadcastPacket(MobPool.effectBySkill(mob, RESONANCE, chr.getId()));
         }
         for (Char pChr : chrs) {
             pChr.heal(pChr.getHPPerc(si.getValue(damage, slv)));

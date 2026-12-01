@@ -20,7 +20,8 @@ public enum FriendType {
     FriendReq_RefuseEventBestFriend(11), // 4 requester's char id (the dialog's no / close)
     FriendReq_SetFriendGroups(12), // 4 n, n x (1 group, S name)
 
-    // v271 results (FRIEND_RESULT 224, client 0x145b6fc30)
+    // results (FRIEND_RESULT; 272.3 client 0x1460f9b50, switch on type - 13). 34 has no case; from 35 on every
+    // type is one higher than the v271 numbers (272.1 has the login notice at 41 too)
     FriendRes_LoadFriend_Done(13), // 4 n, B(n x 0x174) records
     FriendRes_NotifyChange_FriendInfo(15), // 4 char id, 4 account id, record
     FriendRes_GroupNames(16), // 4 n, n x (4 group, S name)
@@ -30,29 +31,29 @@ public enum FriendType {
     FriendRes_MaxSendRequestMe(20),
     FriendRes_MaxFriendOther(21),
     FriendRes_MaxReceiveRequestOther(22),
-    FriendRes_SetFriend_RemainCharacterFriend(23), // still waiting to be added
+    FriendRes_SetFriend_AlreadyFriend(23), // "That character is already registered as your buddy."
     FriendRes_SetFriend_AlreadyRequested(24),
-    FriendRes_SetFriend_FullMe(25),
+    FriendRes_SetFriend_PendingFromOther(25), // "You already have a pending friend request from this character..."
     FriendRes_SetFriend_CantSelf(26),
-    FriendRes_SetFriend_AlreadySet(27),
-    FriendRes_SetFriend_FullOther(28),
+    FriendRes_SetFriend_GmNotAvailable(27), // "Gamemaster is not available as a buddy."
+    FriendRes_SetFriend_NotRegistered(28), // "That character is not registered."
     FriendRes_SetFriend_Unknown(29), // 1 has, [S text]; else "unknown error"
     FriendRes_SetFriend_BlackListed(30), // S name, 4, 4
     FriendRes_SetAllowRequests(31), // 1
     FriendRes_SendSingleFriendInfo(32), // record (added, or replaced by account id)
     FriendRes_SendFriendInfos(33), // 4 n, n x record
-    FriendRes_DeleteFriend_Done(35), // 4 account id
-    FriendRes_RejectAll_Done(37), // as the load, plus "all requests rejected"
-    FriendRes_AcceptFriend_Unknown(38),
-    FriendRes_RejectAll_NoRequest(39),
-    FriendRes_LoginNotice(40), // 4 char id, 4 account id, 4 channel (-1 off), 1, 1, S char name, B8: updates the
+    FriendRes_DeleteFriend_Done(36), // 4 account id
+    FriendRes_RejectAll_Done(38), // as the load, plus "all requests rejected"
+    FriendRes_AcceptFriend_Unknown(39),
+    FriendRes_RejectAll_NoRequest(40),
+    FriendRes_LoginNotice(41), // 4 char id, 4 account id, 4 channel (-1 off), 1, 1, S char name, B8: updates the
                                // record, "%s has logged in" when it goes from offline to a channel
-    FriendRes_AlreadyMadeRequest(41),
-    FriendRes_Refused(43), // S name: declined the request
-    FriendRes_EventBestFriend_Close(44), // 4 char id: drops the pending best-friend notice of that requester
-    FriendRes_EventBestFriend_Invite(45), // 4 requester's char id, S name: the accept / refuse dialog
-    FriendRes_EventBestFriend_Refused(46), // S name
-    FriendRes_NotAccepting(47), // S name
+    FriendRes_AlreadyMadeRequest(42),
+    FriendRes_Refused(44), // S name: declined the request
+    FriendRes_EventBestFriend_Close(45), // 4 char id: drops the pending best-friend notice of that requester
+    FriendRes_EventBestFriend_Invite(46), // 4 requester's char id, S name: the accept / refuse dialog
+    FriendRes_EventBestFriend_Refused(47), // S name
+    FriendRes_NotAccepting(48), // S name
     ;
 
     private int val;

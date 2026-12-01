@@ -10,12 +10,13 @@ public enum BlackListResult {
     BlackListInsertRequestDone(3),
     BlackListDeleteRequestDone(5),
     EncodeBlackListView(6),
-    // 7-9 and 12 are plain notices; which text each shows is unverified
+    // 7-9 and 12 are plain notices (272.3 0x145f6b970): request failed, not on the list, admin, yourself
     FailedRequest(7),
     CharacterNotInList(8),
     CannotAddAdminCharacter(9),
     IsAlreadyRegistered(10),
     IsAlreadyBeingUsed(11),
+    CannotAddSelf(12), // "You may not enter yourself in the Blacklist"
     IsInFriendList(13),
     IsInFriendList2(14),
     ;

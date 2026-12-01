@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.partyquests.towerofoz.OzTowerModule;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
 import net.swordie.ms.client.jobs.common.ContinuousRing;
 import net.swordie.ms.client.jobs.common.GuildSkillHandler;
@@ -185,6 +186,7 @@ import java.time.Instant;
 import net.swordie.ms.client.character.events.BurningEventProgress;
 import net.swordie.ms.client.character.events.ItemBurningEquipment;
 import net.swordie.ms.client.character.events.ItemBurningProgress;
+import net.swordie.ms.client.character.events.SpecterBlast;
 import net.swordie.ms.client.character.events.LuxeSauna;
 import net.swordie.ms.client.character.events.TeraBlinkRun;
 import net.swordie.ms.client.character.achievement.MapleAchievements;
@@ -2708,12 +2710,7 @@ public class Char {
             return false;
         }
 
-        if (equip.isEquipTradeBlock()) {
-            equip.setTradeBlock(true);
-            equip.setEquipTradeBlock(false);
-            equip.setEquippedDate(FileTime.currentTime());
-            equip.addAttribute(EquipAttribute.Untradable);
-        }
+        equip.bindOnEquip();
 
         getInventoryByType(equip.isCash() ? DEC : EQUIP).removeItem(item, false);
         getInventoryByType(EQUIPPED).addItem(item);
@@ -3228,6 +3225,7 @@ public class Char {
             write(WvsContext.extraSystemInit());
             RuneStoneFieldModule.onLeaving(this, currentField);
             LuxeSauna.onFieldLeave(this, currentField, toField); // its result record, before SET_FIELD
+            OzTowerModule.onFieldLeave(this, currentField.getId(), toField.getId());
             if (FieldConstants.isPapulatusField(currentField.getId()) && toField != currentField) {
                 write(PapulatusFieldPacket.papulatusClock(PapulatusClock.off())); // GMS, before SET_FIELD
             }
@@ -3248,6 +3246,9 @@ public class Char {
 
         updateFieldBuffRule(toField, characterData && currentField == toField);
         initCharInNewField(toField, portal, characterData, currentField != null);
+        if (currentField != null) {
+            OzTowerModule.onFieldEntered(this, currentField.getId(), toField.getId());
+        }
         if (characterData && questManager != null) {
             questManager.onCharacterDataSent();
             BossUiAccess.onLogin(this);
@@ -5090,7 +5091,7 @@ public class Char {
             }
         }
 
-        int maxHP = getMaxHP();
+        int maxHP = SpecterBlast.capHp(this, getMaxHP());
         int curHP;
         int newHP;
         boolean killed;
@@ -5147,7 +5148,7 @@ public class Char {
     /** As healMP, but the new MP goes into {@code changed} for the caller to send with its other stats (sent at once when null). */
     public void healMP(int amount, int healMPSourceId, Map<Stat, Object> changed) {
         int curMP = getMP();
-        int maxMP = getMaxMP();
+        int maxMP = SpecterBlast.capMp(this, getMaxMP());
 
         if (getJobHandler() != null) {
             var replaceMP = getJobHandler().alterHealMP(curMP, amount, healMPSourceId);
@@ -8237,6 +8238,14 @@ public class Char {
         int lives = getDeathCount();
         synchronized (hpLock) {
             setStat(Stat.hp, 0);
+        }
+        if (SpecterBlast.revivesInPlace(this)) {
+            // Specter Blast: the champion goes down where it stands and gets up 10 s later (GMS)
+            synchronized (hpLock) {
+                setStatAndSendPacket(Stat.hp, 0);
+            }
+            SpecterBlast.onChampionDeath(this);
+            return;
         }
 
         boolean down = false;

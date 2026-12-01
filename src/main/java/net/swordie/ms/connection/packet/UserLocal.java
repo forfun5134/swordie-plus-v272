@@ -661,6 +661,15 @@ public class UserLocal {
         return outPacket;
     }
 
+    public static OutPacket reviveInPlace(int charId, Position position) {
+        OutPacket outPacket = new OutPacket(OutHeader.USER_REVIVE_IN_PLACE);
+
+        outPacket.encodeInt(charId);
+        outPacket.encodePositionInt(position);
+
+        return outPacket;
+    }
+
     public static OutPacket setBuffProtector(int itemID, boolean active) {
         OutPacket outPacket = new OutPacket(OutHeader.SET_BUFF_PROTECTOR);
 
@@ -1457,6 +1466,14 @@ public class UserLocal {
             outPacket.encodeInt(remaining);
             outPacket.encodeInt(time);
         }
+
+        return outPacket;
+    }
+
+    public static OutPacket artsAstraTrigger(int skillId) {
+        OutPacket outPacket = new OutPacket(OutHeader.ARTS_ASTRA_TRIGGER);
+
+        outPacket.encodeInt(skillId);
 
         return outPacket;
     }

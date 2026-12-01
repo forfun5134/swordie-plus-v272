@@ -229,7 +229,7 @@ public class FriendHandler {
             other = charDao.getByNameAndWorld(name, chr.getClient().getWorldId());
         }
         if (other == null) {
-            write(chr, FriendResult.message(FriendType.FriendRes_SetFriend_Unknown, "That character is not registered."));
+            write(chr, FriendResult.message(FriendType.FriendRes_SetFriend_NotRegistered));
             return;
         }
         if (other.getUserId() == chr.getUserId()) {
@@ -241,12 +241,12 @@ public class FriendHandler {
             switch (existing.getV271Flag()) {
                 case Friend.V271_REQUEST -> accept(chr, world, other.getUserId());
                 case Friend.V271_WAITING -> write(chr, FriendResult.message(FriendType.FriendRes_SetFriend_AlreadyRequested));
-                default -> write(chr, FriendResult.message(FriendType.FriendRes_SetFriend_AlreadySet));
+                default -> write(chr, FriendResult.message(FriendType.FriendRes_SetFriend_AlreadyFriend));
             }
             return;
         }
         if (v271List(chr).size() >= chr.getBuddyCapacity()) {
-            write(chr, FriendResult.message(FriendType.FriendRes_SetFriend_FullMe));
+            write(chr, FriendResult.message(FriendType.FriendRes_MaxFriendMe));
             return;
         }
         User otherUser = userOf(world, other.getUserId());

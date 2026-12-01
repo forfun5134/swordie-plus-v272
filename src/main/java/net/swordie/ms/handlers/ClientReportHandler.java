@@ -64,7 +64,9 @@ public class ClientReportHandler {
             InHeader.BOSS_DEBUFF_WINDOW_REQUEST, InHeader.USER_STATE_REFRESH_REQUEST,
             InHeader.CLIENT_ITEM_LIST_STATE_REPORT_1084, InHeader.MOB_STATUS_EXPIRY_REQUEST,
             InHeader.FIELD_ENTER_STATE_REPORT, InHeader.USER_DEBUFF_OBJ_COLLISION,
-            InHeader.UNKNOWN_OPCODE_941_SINK, InHeader.AUTH_CODE_CHANGED_REPLY, InHeader.UNKNOWN_OPCODE_572_SINK, InHeader.UNKNOWN_OPCODE_438_SINK, InHeader.UNKNOWN_OPCODE_298_SINK, InHeader.UNKNOWN_OPCODE_299_SINK, InHeader.UNKNOWN_OPCODE_1933_SINK, InHeader.UNKNOWN_OPCODE_1934_SINK
+            InHeader.UNKNOWN_OPCODE_941_SINK, InHeader.AUTH_CODE_CHANGED_REPLY, InHeader.UNKNOWN_OPCODE_572_SINK, InHeader.UNKNOWN_OPCODE_438_SINK, InHeader.UNKNOWN_OPCODE_298_SINK, InHeader.UNKNOWN_OPCODE_299_SINK, InHeader.RAISE_UI_STATE,
+            InHeader.LOGIN_FILE_LIST_REPORT_SINK, InHeader.LOGIN_SCREEN_REPORT_SINK, InHeader.LOGIN_LOCALE_REPORT_SINK,
+            InHeader.CREATE_SECURITY_HANDLE, InHeader.UNKNOWN_OPCODE_848_SINK
     })
     public static void handleIgnoredClientPacket(Client c, InPacket inPacket) {
         // sent on login, field entry or as a periodic client report; the client expects no reply

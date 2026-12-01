@@ -268,6 +268,9 @@ public enum OutHeader {
     UNK_SHOP_ENTRIES_648(648), // 272 0x145f3ff00: shop entries with "qState" and the Hero's Potion text; sent after a shop opens (not at login)
     // Contributed by Arixal (from GitLab).
     SKILL_CHAIN_RESULT(665), // v271: ctx 0x145b64c70: int type; 0 = byte ok, int skill (ok clears the next step's pending flag, 0 rolls back a step); 1 = int root skill (resets the chain)
+    EVENT_SKILL_START(1542), // 272 0x145a5ad80: 4 ms, 4 skill, 1 (1 adds 1, 4); GMS: Shadow Supplies 3000 ms when the box spawns
+    EVENT_SKILL_END(1543), // 272 0x145a5b2c0: 4 skill, 1
+    EVENT_SKILL_EFFECT(1558), // 272 0x145a4a450: 4 skill, 4 ms, str effect path, str, 1; the client answers with EVENT_SKILL_START_REQUEST when it ends
     SET_MONSTER_DEBUFF_MARK(1544), // v271 (v265 1463): local table
     SET_PASSENGER_REQUEST(270), // v271 (v265 261): 4
     SCRIPT_PROGRESS_MESSAGE_BY_SOUL(271), // v271 (v265 262): S 4
@@ -533,6 +536,16 @@ public enum OutHeader {
     MIDNIGHT_CHASER_OBJECTS(2636), // v271 (v265 2523); 0x142972CA0 -> 0x1429731D0: byte n, n x (byte area key, byte furniture) -> "%s/area/%d/pos:object/%d"; 271.5 2595, 272 0xa4b from the client
     MIDNIGHT_CHASER_STATE(2637), // v271 (v265 2524); 0x142972ED0: int 1 start, 2 clear (also finishes the hint bar), 3 fail; 271.5 2596, 272 0xa4c from the client
     MIDNIGHT_CHASER_STEP_RESULT(2638), // v271 (v265 2525); 0x142972F70: byte minimap index (0x142FED870 indexes field/pos:area), byte success; 271.5 2597, 272 0xa4d from the client
+    // RP Dungeon (Blast) fields, OnPacket 0x142d26880; field ops are per class
+    RP_DUNGEON_MEMBER_EFFECT(2639), // 272 0x142d26c80: 4 member, 4 value: effect + the field list at +0x87c
+    RP_DUNGEON_OPEN_SELECT(2641), // 272 0x142d26d80 -> 0x145a654c0: 4 value, opens Champ Select (builder 0x144f825b0)
+    RP_DUNGEON_MAP_ROOMS(2642), // 272 0x142d26f20: 4 (999999999 = none), then the Dungeon Map's room map ids (user+0x56e8, drawn by 0x144f8f460 as randomField nodes)
+    RP_DUNGEON_WINDOW(2643), // 272 0x142d27000: 1 on; when on, a 12-byte record for the window at DAT_149564900
+    RP_DUNGEON_MAP_CLEARED(2644), // 272 0x142d27050: int list (user+0x5700) for the Dungeon Map's refresh 0x144f90b60: the cleared rooms (Inferred)
+    RP_DUNGEON_SELECT_MARK(2645), // 272 0x142d26dd0: 4 champion, 1 flag, 1 refresh (Champ Select window)
+    SPECTER_CHARACTER_SELECT(2655), // 272 Specter Blast Entrance (fieldType 482, OnPacket 0x142cbc4e0 -> 0x142cbc5c0): 4 sub; 0: 4 mode (5 opens window 1805 UIMiniGame.img/2026specterBlast/characterSelect in party mode, 0x141b5d030); 1: 4 character id, 4 champion (1 Gaon, 2 Keira, 3 random; another player's pick, 0x141b5d3a0); 2: 4 champion (refused: the pick is cleared, 0x141b5d420); 3: 4 champion (marked, 0x141b5d480)
+    RP_DUNGEON_SELECT_PICK(2646), // 272 0x142d26e50: 4 character id, 4, 4 champion (Champ Select: who picked what)
+    RP_DUNGEON_RESET(2647), // 272 0x142d271e0: no body; ends the run's UI
     // v265 RE: Spirit Savior field (fieldType 168) handles 2816 in its own vfunc (slot 15, 0x143106340)
     SPIRIT_SAVIOR_SAVING_COUNT(2968), // v271 (v265 2816): 0x143704c30 cmp 0xb5f, 4; int -> UI/UIWindow6.img/spiritSavior/savingCount/%d
     // v265 RE: Erda Spectrum fields 220 (OnPacket 0x142bc7c30) and 222 (0x142bca530); 221 is a plain field. Names are guesses
@@ -860,6 +873,7 @@ public enum OutHeader {
     EPIC_DUNGEON_FIELD(923), // v271 (v265 847): field class 0x1428dc8b0 -> 0x1428dcd80, reads equal; High Mountain fields 0x142349ab0: int type; 0 int x, int y, int max (heal altar); 1 int value; 2 byte success; 3 int id, int delayMs; 271.5 897, 272 0x39a from the client
     EPIC_DUNGEON2_OBJECTS(UNVERIFIED_OP), // v271 (v265 849): Angler field class 0x1428dd3a0 -> 0x1428ddb50, reads equal; 271.5 900, 272 number not verified
     EPIC_DUNGEON2_OBJECT(UNVERIFIED_OP), // v271 (v265 850): 0x1428ddbc0, reads equal; 271.5 901, 272 number not verified
+    RP_DUNGEON_STATE(2309), // 272 0x905: RP Dungeon fields (vtable +0x5a0 = 0x142cc3bf0): int sub; sub 0 -> +0x5a8 (Specter Entrance 0x142cbc520 -> base 0x142cc3c50): int state, long, int ms; sub 1 -> +0x5b0 (0x142cc3c90); state 3 in the Entrance readies window 1805 (clears "Loading. Please wait.", 0x141b5d4c0) and starts its timer gauge (0x141b5d4f0)
     ELITE_BOSS_BGM(2312), // 272 0x907, numbered from GMS: str BGM path ("Bgm36.img/RoyalGuard"), sent as World Inside the Hat's waves end and its Elite Boss comes
     ELITE_BOSS_BGM_END(2313), // 272 0x908 on GMS: no body, sent as that Elite Boss dies
     TYNOS_FLASH(2314), // v271 (v265 2210): field class 0x14284abd0, reads equal; Tynos fields (358/363, OnPacket 0x1422bca70) 0x1422bcc30: no body, 1.5 s screen flash; 271.5 2274, 272 0x909 from the client
@@ -998,6 +1012,7 @@ public enum OutHeader {
     JUPITER_THUNDER_CREATED(1090), // v271 (v265 1008): user common table, reads 4 1 4 as v265
     JUPITER_THUNDER_REMOVED(1091), // v271 (v265 1009): user common table, reads as v265
     JUPITER_THUNDER_UPDATE_RESULT(1092), // v271 (v265 1010): user common table, reads as v265
+    USER_REVIVE_IN_PLACE(1093), // 272 0x145a1a140: 4 char (local only), 4 x, 4 y; stands the character up there with the revive grace time. GMS answers USER_IN_BOSS_REVIVE_REQUEST with it
     INHUMAN_SPEED_AFTERIMAGE(1096), // 272 0x14576e420 (272.1 export; GMS 272.2 sends it as 1095, 4 1 4, after each cast): 4 char id, 1 on, 4 ms; on sets user+0x999c = now + ms, off clears it. The cast Inhuman Speed afterimage only fires while that time is ahead
     USER_ITEM_EFFECT_SETTING(1101), // 272 0x14576e5a0 (user table 0x145bdf5c0 case 0x44c): 4 char id, 10 look effect flags (0x1407f24c0); the local user's request lock is released
     USER_PETS_REFRESH(1102), // 271.5 0x145311460: user common table, 1 byte to the user's vfunc +0x1f8, then re-inits its 3 pets (0x1453114b0)
@@ -1096,8 +1111,8 @@ public enum OutHeader {
     REMOTE_SHOOT_ATTACK(1182), // v271 (v265 1096)
     REMOTE_MAGIC_ATTACK(1183), // v271 (v265 1097)
     REMOTE_BODY_ATTACK(1184), // v271 (v265 1098)
-    REMOTE_SKILL_PREPARE(UNVERIFIED_OP), // v265 1099; v271 1099 is a pet packet; v271 reader 0x145699030 (remote attacks) changed, number not mapped
-    REMOTE_MOVING_SHOOT_ATTACK_PREPARE(UNVERIFIED_OP), // v265 1100; v271 1100 is a pet packet; v271 reader 0x145699030 (remote attacks) changed, number not mapped
+    REMOTE_SKILL_PREPARE(1185), // 272 remote router 0x145be0610 case 1 -> 0x145c12500: 4 skill, 1 level, 2 action, 1 speed (v265 1099)
+    REMOTE_MOVING_SHOOT_ATTACK_PREPARE(1186), // 272 remote router case 2 -> 0x145c12c00: 1 1 [4] 2 1 (v265 1100)
     REMOTE_SKILL_CANCEL(1187), // v271 (v265 1101): ta-uremote, reads 4 4
     REMOTE_HIT(1188), // 272 0x145c11f60: type, damage, crit, flag (set = ends, never in GMS), byte, record; type -12 reads one int more
     REMOTE_EMOTION(1189), // v271 (v265 1103): 4 4 1
@@ -1247,10 +1262,10 @@ public enum OutHeader {
     TRAP_SEED_TRIGGERED(1591), // v271: remote handler 0x14550ba80, 4 area object id, 4 tick, 1, 4 n, n x 4 seed index; the owner's In 627
     AETHER_FORGE_ATTACK(1593), // 272 0x1459ef1f0: local-user case, 4 skill id; the client looks the skill up and attacks with it (271.5 1568)
     FINAL_ATTACK_REQUEST(1353), // 272 0x1458fd8b0: local-user table case 1352, reads 4 4 4 4 4 4 [4] as 271.5 0x1453b6510
-    SET_GUN(UNVERIFIED_OP), // v265 1262; v271 1262 is SET_STAND_ALONE_MODE
-    SET_AMMO(UNVERIFIED_OP), // v265 1263; v271 1263 is HIRE_TUTOR
-    CREATE_GUN(UNVERIFIED_OP), // v265 1264; v271 1264 is TUTOR_MSG
-    CLEAR_GUN(UNVERIFIED_OP), // v265 1265; v271 1265 is HIRE_TUTOR_BY_ID
+    SET_GUN(1354), // 272 local-user case -> 0x1459d82a0: S S 4 4 B16 (v265 1262, +92 like its neighbours)
+    SET_AMMO(1355), // 272 0x1459d84b0: 4 (v265 1263)
+    CREATE_GUN(1356), // 272 0x1459d81f0: no body (v265 1264)
+    CLEAR_GUN(1357), // 272 0x1459d8260: no body (v265 1265)
     RESULT_SHOOT_ATTACK_IN_FPS_MODE(1358), // v271 (v265 1266): CUserLocal table, reads as v265
     UNK209_949(UNVERIFIED_OP), // v232 982
     MIRROR_DUNGEON_ENTER_FAIL(1360), // v265 1268 // CUserLocal 0x144ed23d0: byte reason (1-7), 3/4/6 add names
@@ -1420,6 +1435,7 @@ public enum OutHeader {
     POOLMAKER(1511), // v271 (v265 1426): CUserLocal table, reads as v265
     UNK218_1106(UNVERIFIED_OP), // v232 1136
     EGO_WEAPON(1513), // v271 (v265 1428): CUserLocal table, reads as v265
+    ARTS_ASTRA_TRIGGER(1515), // 272 0x145a52580 (local-user table): 4 skill; only 400041087 counts: the client fires Arts: Astra if it has it off cooldown. GMS sends it when an Arts skill hits
     DEATH_BLESSING(1517), // 272 0x145a40d30: local-user table case 1516, reads 4 4 4 [4 4 4] as 271.5 0x1454eeb10
     DEATH_BLESSING_MATERIALISATION(1518), // v271 (v265 1434): local 0x145501950
     REMAIN_INCENSE_ACTIVATION(1520), // v271 (v265 1436): local 0x1454f2a80
@@ -1571,7 +1587,7 @@ public enum OutHeader {
     MOB_CHANGE_CONTROLLER(1734), // v271 (v265 1644): handler 0x143cac900 -> 0x143cacff0 reads as v265 (no new string); init as MOB_ENTER_FIELD
     MOB_SET_AFTER_ATTACK(1735), // v271 (v265 1645): CMobPool stub 13 0x143cac980, 4 2 4 4 1 as v265
     MOB_BLOCK_ATTACK(UNVERIFIED_OP), // v232 1271
-    MOB_EFFECT_BY_SKILL(1736), // v271 (v265 1646): CMobPool stub 14 0x143caca20, 4 4 4 as v265
+    MOB_EFFECT_BY_SKILL(1738), // 272 0x1440dda00: 4 n, n x (4 mob, 4 skill, 1 has pos, [4 x, 4 y], 4 char); GMS sends it for each mob Illium's Resonance touches
     MOB_UNK212_1195(UNVERIFIED_OP), // v232 1274
     MOB_UNK218_1214(UNVERIFIED_OP), // v232 1275
     // CrcKeyChanged (below)
@@ -1700,20 +1716,20 @@ public enum OutHeader {
 
     // CNpcPool::OnNpcPacket      v223.1
     NPC_MOVE(1889), // v271 (v265 1791): NPC router 0x143dabc40 (base 1847, same 28 cases as v265)
-    NPC_UPDATE_LIMITED_INFO(UNVERIFIED_OP), // v265 1792; v271 1792 is MOB_BURNED_INFO_REMOVE
-    NPC_SET_QUIZ_SCORE(UNVERIFIED_OP), // v265 1793; v271 1793 is MOB_SPECIAL_SELECTED_EFFECT_BY_SKILL
-    NPC_SET_QUIZ_SCORE_ANI(1826),
+    NPC_UPDATE_LIMITED_INFO(1890), // 272 NPC router 0x1441dcfc0 (1889-1908, v265 1791-1810 +98): 1
+    NPC_SET_QUIZ_SCORE(1891), // 272 NPC router: no body
+    NPC_SET_QUIZ_SCORE_ANI(1892), // 272 NPC router: 1 1 1
     NPC_SET_FORCE_MOVE(1893), // v271 (v265 1795): NPC router 0x143dabc40 (base 1847, same 28 cases as v265)
     NPC_SET_FORCE_FLIP(1894), // v271 (v265 1796): NPC router 0x143dabc40 (base 1847, same 28 cases as v265)
-    NPC_SET_EMOTION(1829),
-    NPC_SET_CHARACTER_BASE_ACTION(1830),
-    NPC_VIEW_OR_HIDE(UNVERIFIED_OP), // v265 1799; v271 1799 is MOB_STATUS_EFFECT_BY_SKILL
-    NPC_PRESENT_ITEM_SET(1832),
-    NPC_PRESENT_TIME_SET(UNVERIFIED_OP), // v265 1801; v271 1801 is VERUS_HILLA_BLACK_HAND
+    NPC_SET_EMOTION(1895), // 272 NPC router: 4 4 1
+    NPC_SET_CHARACTER_BASE_ACTION(1896), // 272 NPC router: S 4 1
+    NPC_VIEW_OR_HIDE(1897), // 272 NPC router 0x1441a9000: 1 1 (v265 1799)
+    NPC_PRESENT_ITEM_SET(1898), // 272 NPC router: 4 4
+    NPC_PRESENT_TIME_SET(1899), // 272 NPC router: 1 4
     NPC_RESET_SPECIAL_ACTION(1901), // v271 (v265 1802) NPC router 0x143d763e0: 4 object id
     NPC_SET_ALPHA(1905), // v271.5: 4 object id, 4 alpha, 4 fade ms; GMS fades the story NPCs in and out with it
     NPC_LOCAL_NPC_REPEAT_EFFECT(1902), // v271 (v265 1804): NPC router 0x143d77d80 (+62), reads S as v265
-    NPC_SET_NOTICE_BOARD_INFO(1837), // 271.5 1805, 272 0x72c from the client
+    NPC_SET_NOTICE_BOARD_INFO(1903), // 272 NPC router 0x1441a92e0: 4 4 (v265 1805)
     NPC_UNK200_1222(UNVERIFIED_OP), // v232 1405
     NPC_UNK200_1223(UNVERIFIED_OP), // v232 1406
     NPC_UNK200_1224(UNVERIFIED_OP), // v232 1407
@@ -1783,11 +1799,11 @@ public enum OutHeader {
     // CFishingZonePool::OnPacket      v223.1
     FISHING_INFO(UNVERIFIED_OP), // v265-era 1857; v271 1857 is NPC_SET_FORCE_MOVE
     FISHING_REWARD(UNVERIFIED_OP), // v265-era 1858; v271 1858 is NPC_SET_FORCE_FLIP
-    FISHING_ZONE_INFO(1895),
+    FISHING_ZONE_INFO(UNVERIFIED_OP), // 1895 is an NPC router case in 272
 
     // CPersonalMapObjectPool::OnPacket      v223.1
-    DECOMPOSER_ENTER_FIELD(1896),
-    DECOMPOSER_LEAVE_FIELD(1897),
+    DECOMPOSER_ENTER_FIELD(UNVERIFIED_OP), // 1896 is an NPC router case in 272
+    DECOMPOSER_LEAVE_FIELD(UNVERIFIED_OP), // 1897 is an NPC router case in 272
 
     // CUnk::OnPacket      v223.1
     UNK203_1284(UNVERIFIED_OP), // v232 1450
@@ -2233,9 +2249,9 @@ public enum OutHeader {
     UNK227_1706(UNVERIFIED_OP), // v232 1738
 
     //These somehow only work in Hilla's Tower(262031300)
-    HILLA_VAMP_EFFECT_START(UNVERIFIED_OP), // v232 1739
-    HILLA_VAMP_EFFECT_MOB_ABSORB(UNVERIFIED_OP), // v232 1740
-    HILLA_VAMP_EFFECT_HILLA_ABSORB(UNVERIFIED_OP), // v232 1741
+    HILLA_VAMP_EFFECT_START(2259), // 272 0x1439ecc90 (Hilla field 0x1439ecb80): 4 Hilla object id (v232 1739); GMS sends it as the vamp starts
+    HILLA_VAMP_EFFECT_MOB_ABSORB(2260), // 272 0x1439ed1b0: 4 Hilla, 4 n, n x 4 mob object id (v232 1740); GMS: every ~2.3 s while it lasts
+    HILLA_VAMP_EFFECT_HILLA_ABSORB(2261), // 272 0x1439ede30: 4 Hilla (v232 1741); not seen in GMS's ticks
 
     // CFieldUnk
     UNK227_1710(UNVERIFIED_OP), // v232 1742
@@ -2376,6 +2392,7 @@ public enum OutHeader {
     TEMPORARY_SKILL_2319(UNVERIFIED_OP), // v265 2319 (0x143bf74a0: 4 4 4); v271 2383 likely
     TEMPORARY_SKILL_BAR_RECORDS(2424), // 272 0x1438d1b10 case 0x977: 4 bar (only the shown bar), then (1 more, record 0x1413dd7a0) until 1 = 0; updates skills already on the bar. GMS: a Battlesim Program taken
     TEMPORARY_SKILL_2321(2425), // v271 (v265 2321): 0x144219380, 4 1 4 4 4 + records; 271.5 2385, 272 0x978 from the client
+    TEMPORARY_SKILL_ACTIVE(2428), // 272 0x1446902f0 (via 0x1438d3380): 4 skill, 1 on; lights a toggle skill on the temporary bar. GMS: Kai's Chrono Rend 1 when it starts, 0 when it ends
     UNK_FIELD_SKILL_COUNT_2428(2429), // 272 no exported handler: 4 skill id, 4 count; GMS sends 80013271 and 5 when a Battlesim run starts
     TEMPORARY_SKILL_2322(UNVERIFIED_OP), // v265 2322 (0x143bf7a20: 4); v271 2386..2390 not paired
     TEMPORARY_SKILL_2323(UNVERIFIED_OP), // v265 2323 (0x143bf7b90: 4); v271 2386..2390 not paired
@@ -2615,7 +2632,7 @@ public enum OutHeader {
     UNK200_1781(UNVERIFIED_OP), // v232 2084
     UNK200_1782(UNVERIFIED_OP), // v232 2085
     UNK200_1783(UNVERIFIED_OP), // v232 2086
-    TOWER_OF_OZ_TIMER_INFO(UNVERIFIED_OP), // v232 2087
+    TOWER_OF_OZ_TIMER_INFO(2797), // 272 0x144989c70: 4 timer type, then the type-1 (Tower of Oz) window 0x1454acc20: 4 state, 4 ms left, 4, 4 max ms, 4 quest (42011); GMS answers every USER_TIMER_REQ with it
     // 1 skipped
     CLEAR_RESULT(UNVERIFIED_OP), // v232 2089
     UNK200_1786(UNVERIFIED_OP), // v232 2090
@@ -2921,6 +2938,7 @@ public enum OutHeader {
     // pattern-system boss fields, Baldrix 411-417 (OnPacket 0x1417a63d0)
     BOSS_PATTERN_FIELD_RESULT(2708), // v271 (v265 2593): pattern field 0x141b6d940 -> 0x141b6e5d0 -> 0x141b6e7a0 (= v265 0x1417a70a0, 39 reads); 0x1417a7060: int type; 7 = byte effect, int value for the 4-digit deathCountNumber (0x1417a70a0); 271.5 2666, 272 0xa93 from the client
     UNK_CHAR_ID_2713(2714), // 272 no exported handler: 4 character id (own at login, others in the map later)
+    BLAST_PARTY(2716), // 272 Blast field OnPacket 0x141b58730 (0xa9c): 4 sub; 0 add (4 id, str, 4), 1 remove (4 id), 2 level/EXP (4 id, 4, 4, double ratio -> main UI EXP bar), 3 (4 id, str, 4), 4 (4 id, 4)
     LUXE_SAUNA_EXP(2717), // 272.3 Luxe Sauna Room field (993263300, type 448) override 0x145dc8630: 8 EXP gained so far, 8 of it under the Red PC penalty; each send counts a tick in the room window; see LuxeSaunaPacket
     MVP_RESORT_EXP(2718), // 272 MVP Resort field (993267600) override 0x145dd7160 of CField 0x143863540: 8 EXP gained so far, 8 (on GMS); stored at field+0x868 (+0x18, +0x28), UI refresh 0x145ddc820. GMS: every 5 s while in the resort, +40,328,634 per send
     UNK_FIELD_INT_2723(2724), // 272 0x1438f40f0: 4 n, records with strings; 0 at every field entry (512 sends)
@@ -2964,6 +2982,7 @@ public enum OutHeader {
     UNK_LOCAL_LONGS_1528(1529), // 272 local-user dispatcher 0x145bdda50 (case not resolved): 8 8, different at every send (on GMS)
     FIELD_ANNUAL_EVENT_INFO(895), // v271 field table 0x1434bf470: 1, 4, 4, 4, S image path under UI/UIAnnualEvent.img, 4, 4, 1, 8 double, 1, 1, 1, 1 [4, 4, 1, 8]; GMS sends the same event record at every field entry
     UNK_915(942), // v271 field table (handler stub 0x14345f8ea, layout unresolved): GMS sends 1 byte, 0 (1 in about 1 percent)
+    FIELD_OBJECT_VIEW(946), // 272 0x1438E5700: int mode, 1 -> field vtable +0x438 (CField 0x1438E5740: str tag, int on; CField_GuardianAngelSlime 0x143151C30 adds a 16-byte view rect)
     UNK_916(943), // v271 field table (handler stub 0x14345f8ea, layout unresolved): GMS sends int 0 at every field entry
     USER_PAIR_LIST(1016), // v271 user pool 0x145678250: 4 n (capped at 1,000,000), n x (4 char id, 4 char id) replaces the list at 0x145678240; GMS sends 0 at every field entry, one pair only in a Lucid/Will run
     CTX_RATIO_SYNC(530), // v271 ctx 0x1459ffd30: 4 value; when it differs from the client's own ((a * b / 20 + 1) * 100 / 20, or -2) the client answers In 477 with its value; GMS sends -1/-2 first, then the answer back after every SET_FIELD
@@ -2975,6 +2994,8 @@ public enum OutHeader {
     CHARACTER_CREATE_TIME(503), // v271 ctx 0x145ac8120: FILETIME (UTC, to the minute) kept at ctx+0x44e8; Send Package refuses characters made less than 3 days ago (0x143e24b10, StringPool 0x23af), events check it against their start
     ITEM_USE_UNLOCK(1575), // v271 0x14550ea30: empty; clears the request lock at ctx+0x24b8 and restarts its timer (0x1459ab710), which 0x1459ab560 checks before item use; GMS sends it last after every potion use
     FIELD_TAG_INT_INIT(818), // v271 field table 0x1434eced0: 4 n, n x (S tag, 4); GMS sends 0 at every field entry
+    UNK_DEATH_1105(1105), // 272: GMS sends it as a Specter Blast champion goes down (4 char id, 4 1889530, 4 44, 8 -1, 1 1; fields Unknown)
+    UNK_RESPAWN_COUNTDOWN_2406(2406), // 272: 4 seconds; GMS sends 10 as a Specter Blast champion goes down (the respawn follows 10 s later)
     NO(UNVERIFIED_OP), // 271.5 9999, 272 number not verified
     ;
 

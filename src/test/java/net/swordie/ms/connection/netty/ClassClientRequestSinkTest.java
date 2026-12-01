@@ -76,15 +76,9 @@ public class ClassClientRequestSinkTest {
         check(InHeader.UNKNOWN_OPCODE_299_SINK, 299, "AB724C00");
     }
 
-    /** [1889] 0x0761: object 0x406524, 1 (5 bytes) */
+    /** [1889] 0x0761: raise item 4220196, 1 (5 bytes) */
     @Test
-    public void unknownOpcode1933() throws Exception {
-        check(InHeader.UNKNOWN_OPCODE_1933_SINK, 1933, "2465400001");
-    }
-
-    /** [1890] 0x0762: object 0x406524, 6, 4036503, 37169 (14 bytes) */
-    @Test
-    public void unknownOpcode1934() throws Exception {
-        check(InHeader.UNKNOWN_OPCODE_1934_SINK, 1934, "24654000060097973D0031910000");
+    public void raiseUiState() throws Exception {
+        check(InHeader.RAISE_UI_STATE, 1933, "2465400001");
     }
 }

@@ -8,5 +8,5 @@ sm.lockInGameUI(False, False)
 
 # the Tower of Oz records (42000-42003) are record-only (no Quest.wz quest); OzTowerModule makes them when missing
 if chr is not None:
-    OzTowerModule.updateOzTimer(chr, True)
+    OzTowerModule.updateOzTimer(chr)
     OzTowerModule.giveOzRewards(chr)

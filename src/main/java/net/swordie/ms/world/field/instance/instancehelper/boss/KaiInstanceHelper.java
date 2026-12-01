@@ -358,6 +358,7 @@ public class KaiInstanceHelper extends StagedBossHelper {
             ctx.add(chr, "Gauge", -REND_COST);
             ctx.set(chr, "BulletTime", 1);
             rendSince.put(chr.getId(), System.currentTimeMillis());
+            chr.write(FieldPacket.temporarySkillActive(CHRONO_REND, true));
         }
         ctx.flush(getField(), false);
     }
@@ -366,6 +367,7 @@ public class KaiInstanceHelper extends StagedBossHelper {
         if (rendSince.remove(chr.getId()) != null) {
             ctx.set(chr, "BulletTime", 0);
             rendReadyAt.put(chr.getId(), System.currentTimeMillis() + REND_COOLDOWN_MS);
+            chr.write(FieldPacket.temporarySkillActive(CHRONO_REND, false));
         }
     }
 

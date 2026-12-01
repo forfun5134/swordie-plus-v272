@@ -1,10 +1,16 @@
 package net.swordie.ms.world.field.instance.instancehelper.boss;
 
+import net.swordie.ms.util.Rect;
+
 /** Guardian Angel Slime fight map layout (160040000 / 160020000), as GMS v271 toggles it. */
 final class GuardianAngelSlimeData {
 
     private GuardianAngelSlimeData() {
     }
+
+    /** The map layer GMS hides for the surface and shows during a wave, with the view rect it sends along. */
+    static final String VIEW_LAYER = "base";
+    static final Rect VIEW_RECT = new Rect(0, 0, 0, 1150);
 
     /** Map objects (tags) in the order of the full reset list, and their state after a reset. */
     static final String[] OBJ_ALL = {

@@ -17,9 +17,11 @@ text2 = {
              "witness my greatness?\r\n#L0#Yeah, let's go.#l\r\n#L1#Nah, not now.#l"
 }
 
-# the minigames that work here: Pollo's Bounty Hunt and Guard the Castle Gates, Fritto's Egg Stealing and Eagle Hunt
+# the minigames that work here: Pollo's Bounty Hunt and Guard the Castle Gates, Fritto's Egg Stealing
 # (Midnight Hunt, Stormwing and Treasure Catch aren't coded), each with its time limit in seconds. Courtship Dance
 # (993000400) is left out: the v265 client builds fieldType 133 as a plain field, so its dance UI never appears.
+# Eagle Hunt (993000200) is left out: the v272 client needs UI/UIWindow3.img/PoloFritto_EagleHunting for fieldType 131
+# and the v272 data has no such node, so the client closes a few seconds after entering.
 maps = {
     POLLO : [
         [993000000, 180],  # Bounty Hunt
@@ -27,7 +29,6 @@ maps = {
      ],
     FRITTO : [
         [993000300, 30],   # Egg Stealing
-        [993000200, 30],   # Eagle Hunt
     ]
 }
 

@@ -96,8 +96,8 @@ public class RuneUseUnlockTest {
             }
         }
         assertTrue("no RUNE_STONE_SKILL_ACK", ack >= 0 && ack + 1 < sent.size());
-        // SKILL_ACK 05 00000000, then STAT_CHANGED 01 00 01 ...
-        assertBytes("6B050500000000", sent.get(ack));
+        // SKILL_ACK int 5, then STAT_CHANGED 01 00 01 ...
+        assertBytes("6B0505000000", sent.get(ack));
         assertBytes("A40001000100000000000000000000", sent.get(ack + 1));
         assertEquals(OutHeader.STAT_CHANGED.getValue(), sent.get(ack + 1).getHeader());
     }

@@ -24,6 +24,9 @@ public class InLayoutLog {
     private static final Logger log = LogManager.getLogger(InLayoutLog.class);
     private static final String FILE = "logs/in-layout.tsv";
     private static final int MAX_PER_KEY = 3;
+    private static final int SHORT_HEX = 160;
+    // attack and shoot-object requests run past 160 bytes and their tail is what differs
+    private static final int FULL_HEX = 2048;
     private static final Map<String, AtomicInteger> seen = new ConcurrentHashMap<>();
 
     public static void leftover(InHeader header, int op, InPacket packet) {
@@ -42,7 +45,7 @@ public class InLayoutLog {
             return;
         }
         String line = String.format("%s\t%s\t%d\t%s\t%d\t%d\t%s", LocalDateTime.now(), kind, op, header, len, unread,
-                hex(packet.getData(), 160));
+                hex(packet.getData(), fullHex(header) ? FULL_HEX : SHORT_HEX));
         synchronized (InLayoutLog.class) {
             File file = new File(FILE);
             if (file.getParentFile() != null) {
@@ -54,6 +57,10 @@ public class InLayoutLog {
                 log.debug("Could not write to " + FILE, e);
             }
         }
+    }
+
+    private static boolean fullHex(InHeader header) {
+        return header != null && (header.name().contains("ATTACK") || header.name().contains("SHOOT_OBJECT"));
     }
 
     private static String hex(byte[] b, int max) {

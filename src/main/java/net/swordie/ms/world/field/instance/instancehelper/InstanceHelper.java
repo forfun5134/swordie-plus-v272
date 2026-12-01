@@ -5,6 +5,7 @@ import net.swordie.ms.handlers.MobPatternHandler;
 import net.swordie.ms.handlers.PatternHotfixHandler;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.life.mob.skill.MobSkill;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.instance.Instance;
 
@@ -194,6 +195,18 @@ public class InstanceHelper extends InstanceEvents {
 
     /** A mob of this instance started a pattern the client asked for (MOB_REQUEST use request). */
     public void onPatternStarted(Mob mob, PatternHotfixHandler.PatternInfo pattern) {
+    }
+
+    /** A mob of this instance started this skill (MobModule.doSkill). */
+    public void onMobSkillStarted(Mob mob, MobSkill skill) {
+    }
+
+    /** A character in this instance moved (every USER_MOVE: keep it cheap). */
+    public void onCharMove(Char chr) {
+    }
+
+    /** A character in this instance was hit by a mob skill the client draws itself (MobSkillModule.onMobSkillHit). */
+    public void onChrHitByMobSkill(Char chr, Mob source, int skillId, int slv) {
     }
 
     public void clearInstance(boolean clearInstance) {

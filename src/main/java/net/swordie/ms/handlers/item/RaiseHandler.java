@@ -14,16 +14,12 @@ import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.QuestData;
 import net.swordie.ms.loaders.containerclasses.ItemInfo;
 import net.swordie.ms.loaders.containerclasses.QuestInfo;
-import net.swordie.ms.util.Util;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * "Raise" items (Item.wz/Etc/0422, info/uiData = UI/UIWindow2/raise/N): a quest item that is filled by dragging
@@ -40,7 +36,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class RaiseHandler {
 
     private static final Logger log = LogManager.getLogger(RaiseHandler.class);
-    private static final AtomicBoolean loggedLayout = new AtomicBoolean(false);
+    // v272: raise item id (4), slot (2), item id (4), quest id (4)
+    private static final int V272_INC_EXP_SIZE = 14;
 
     private record Raise(int itemId, int questId, int capacity, List<Integer> takes) {
     }
@@ -62,50 +59,61 @@ public class RaiseHandler {
         return raises;
     }
 
+    /** The record the raise item's quest keeps its fill in: the quest's infoNumber when it has one. */
+    private static int recordId(int questId) {
+        QuestInfo qi = QuestData.getQuestInfoById(questId);
+        return qi != null && qi.getInfoNumber() > 0 ? qi.getInfoNumber() : questId;
+    }
+
+    /** Opening a raise item's window: GMS answers its quest's record, "0" before anything was put in. */
+    @Handler(op = InHeader.RAISE_REFRESH)
+    public static void handleRaiseRefresh(Char chr, InPacket inPacket) {
+        if (inPacket.getUnreadAmount() < 4) {
+            return;
+        }
+        int raiseItemId = inPacket.decodeInt();
+        Raise raise = heldRaises(chr).stream().filter(r -> r.itemId() == raiseItemId).findFirst().orElse(null);
+        if (raise == null) {
+            return;
+        }
+        QuestManager qm = chr.getQuestManager();
+        Quest record = qm.getQuestById(recordId(raise.questId()));
+        if (record == null) {
+            return;
+        }
+        if (record.getQRValue() == null || record.getQRValue().isEmpty()) {
+            record.setQrValue("0");
+        }
+        chr.write(WvsContext.message(MessagePacket.questRecordMessage(record)));
+    }
+
     @Handler(op = InHeader.RAISE_INC_EXP)
     public static void handleRaiseIncExp(Char chr, InPacket inPacket) {
-        byte[] raw = inPacket.getUnreadAmount() > 0 ? inPacket.decodeArr(inPacket.getUnreadAmount()) : new byte[0];
-        if (loggedLayout.compareAndSet(false, true)) {
-            log.info("RAISE_INC_EXP from {} (first this run): {}", chr.getName(), Util.readableByteArray(raw));
-        } else {
-            log.debug("RAISE_INC_EXP from {}: {}", chr.getName(), Util.readableByteArray(raw));
-        }
         try {
-            incExp(chr, raw);
+            if (inPacket.getUnreadAmount() < V272_INC_EXP_SIZE) {
+                log.warn("RAISE_INC_EXP from {}: {} bytes, expected {}", chr.getName(), inPacket.getUnreadAmount(),
+                        V272_INC_EXP_SIZE);
+                return;
+            }
+            int raiseItemId = inPacket.decodeInt();
+            short slot = inPacket.decodeShort();
+            int itemId = inPacket.decodeInt();
+            inPacket.decodeInt(); // the raise item's quest
+            fill(chr, heldRaises(chr), raiseItemId, slot, itemId);
         } finally {
             chr.dispose();
         }
     }
 
-    private static void incExp(Char chr, byte[] raw) {
-        List<Raise> raises = heldRaises(chr);
-        Set<Integer> takes = new HashSet<>();
-        raises.forEach(r -> takes.addAll(r.takes()));
-        // older clients send nItemIT (1), nSlotPosition (2), nItemID (4); if that doesn't read as an item a raise
-        // item takes, look for the item id anywhere in the packet and use the first stack of it
-        int itemId = 0;
-        int slot = -1;
-        if (raw.length >= 7 && takes.contains(readInt(raw, 3))) {
-            itemId = readInt(raw, 3);
-            slot = (raw[1] & 0xFF) | ((raw[2] & 0xFF) << 8);
-        } else {
-            for (int i = 0; i + 4 <= raw.length; i++) {
-                if (takes.contains(readInt(raw, i))) {
-                    itemId = readInt(raw, i);
-                    break;
-                }
-            }
-        }
-        if (itemId == 0) {
-            log.warn("RAISE_INC_EXP from {}: no raise ingredient in {}", chr.getName(), Util.readableByteArray(raw));
-            return;
-        }
+    /** One item dragged onto a raise item's window (raiseItemId 0 when the client didn't say which). */
+    private static void fill(Char chr, List<Raise> raises, int raiseItemId, int slot, int itemId) {
         ItemInfo ingredientInfo = ItemData.getItemInfoByID(itemId);
         int exp = ingredientInfo == null ? 0 : ingredientInfo.getInfoExp();
         QuestManager qm = chr.getQuestManager();
         Raise raise = null;
         for (Raise r : raises) {
-            if (r.takes().contains(itemId) && qm.hasQuestInProgress(r.questId())) {
+            if ((raiseItemId == 0 || r.itemId() == raiseItemId) && r.takes().contains(itemId)
+                    && qm.hasQuestInProgress(r.questId())) {
                 raise = r;
                 break;
             }
@@ -113,11 +121,7 @@ public class RaiseHandler {
         if (raise == null || exp <= 0) {
             return;
         }
-        int recordId = raise.questId();
-        QuestInfo qi = QuestData.getQuestInfoById(raise.questId());
-        if (qi != null && qi.getInfoNumber() > 0) {
-            recordId = qi.getInfoNumber();
-        }
+        int recordId = recordId(raise.questId());
         Quest record = qm.getQuestById(recordId);
         if (record == null) {
             record = QuestData.createQuestFromId(recordId);
@@ -155,10 +159,8 @@ public class RaiseHandler {
         chr.consumeItem(ingredient, 1);
         record.setQrValue(String.valueOf(Math.min(raise.capacity(), filled + exp)));
         chr.write(WvsContext.message(MessagePacket.questRecordMessage(record)));
-        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(record)));
-    }
-
-    private static int readInt(byte[] b, int i) {
-        return (b[i] & 0xFF) | ((b[i + 1] & 0xFF) << 8) | ((b[i + 2] & 0xFF) << 16) | ((b[i + 3] & 0xFF) << 24);
+        if (recordId != raise.questId()) {
+            chr.write(WvsContext.message(MessagePacket.questRecordExMessage(record)));
+        }
     }
 }

@@ -74,7 +74,7 @@ if sm.sendAskYesNo("Do you want to enter the Tower of Oz?"):
     # warp in
     sm.setNextInstanceDeathCount(10)
     sm.warpInstanceIn(enter_field, 0, True)
-    sm.setInstanceTime(60 * 30 * 30, OzConstants.OZ_LOBBY)
+    sm.setInstanceTime(oz_time, OzConstants.OZ_LOBBY)  # the run ends when the Oz timer runs out
     instance = chr.getInstance()
     instance.addProperty(OzConstants.MAX_TIME, oz_time)
 

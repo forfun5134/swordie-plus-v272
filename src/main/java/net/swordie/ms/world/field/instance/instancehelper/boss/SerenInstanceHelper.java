@@ -12,8 +12,12 @@ import net.swordie.ms.connection.packet.field.SerenSunClock;
 import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.enums.ObstacleAtomCreateType;
+import net.swordie.ms.life.mob.MobSkillMove;
 import net.swordie.ms.life.mob.MobStat;
+import net.swordie.ms.life.mob.skill.MobSkill;
 import net.swordie.ms.life.mob.skill.MobSkillID;
+import net.swordie.ms.life.mob.skill.MobSkillModule;
 import net.swordie.ms.life.mob.skill.MobSkillStat;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.loaders.containerclasses.MobSkillInfo;
@@ -23,12 +27,16 @@ import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.fieldeffect.FieldEffect;
 import net.swordie.ms.world.field.fieldskill.SerenMegaAttack;
+import net.swordie.ms.world.field.obstacleatom.ObstacleAtomInfo;
+import net.swordie.ms.world.field.obstacleatom.ObstacleDiagonalInfo;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static net.swordie.ms.constants.BossConstants.*;
 
@@ -37,7 +45,7 @@ import static net.swordie.ms.constants.BossConstants.*;
  * has its own maps and monsters ({@link BossConstants#SEREN_FIELD_BASE}).
  * <ul>
  *     <li>Phase 1 (Palace Main Hall): Chosen Seren. Each player's sun gauge fills as they are hit; a full gauge
- *     stuns them for 8 seconds and empties. When she falls, the party is taken to the Barrier Between Worlds.</li>
+ *     locks them in the sun for 5 seconds and empties. When she falls, the party is taken to the Barrier Between Worlds.</li>
  *     <li>Phase 2: the sun's cycle. Seren turns through Midday, Dusk, Twilight (the short window to burst her) and Dawn
  *     (Avatars of Nerota and Nerota's Power; her white shield heals her when Midday returns). Curse gauges that fill
  *     shorten Midnight; when it's gone the fight is lost.
@@ -83,6 +91,8 @@ public class SerenInstanceHelper extends BossMechanicsHelper {
             SEREN_MIDDAY + 1, new int[]{200, 100},
             SEREN_DUSK, new int[]{0, 0, 10},
             SEREN_DAWN, new int[]{0, 25});
+    // inferred: no GMS value known, as her dash
+    private static final int SUN_GAUGE_P1_STRIKE = 100;
     private static final String SEREN_DEATH_SCREEN = "UI/UIWindow7.img/SerenDeath";
     private static final String SEREN_DEATH_SOUND = "Sound/Field.img/SerenDeath/effect";
     // a full gauge locks the player in the sun: mob skill 182 level 3 (its affected animation), set before the screen
@@ -153,8 +163,247 @@ public class SerenInstanceHelper extends BossMechanicsHelper {
     protected void startMechanics() {
         every(1000, this::tick);
         every(SUN_CYCLE_MS / DEGREES, this::dialTick);
-        for (Char chr : getInstance().getChars()) {
-            chr.write(SerenFieldPacket.sunGauge(0, gaugeMax()));
+        later(PHASE1_START_FALLBACK_MS, () -> startPhase1(getField()));
+    }
+
+    // inferred: phase 1 starts by itself if no client reports a move by then
+    private static final long PHASE1_START_FALLBACK_MS = 6_000;
+    private static final Position SEREN_P1_POS = new Position(200, 275);
+    private final AtomicBoolean phase1Started = new AtomicBoolean();
+
+    /** Phase 1's Seren and her mechanics start once the first player has loaded the map (their first move). */
+    @Override
+    public void onCharMove(Char chr) {
+        if (phase1Started.get()) {
+            return;
+        }
+        Field field = chr.getField();
+        if (field != null && field.getId() == serenP1Field(mode())) {
+            startPhase1(field);
+        }
+    }
+
+    private void startPhase1(Field field) {
+        if (field == null || field.getId() != serenP1Field(mode()) || fieldId != serenP1Field(mode())
+                || isBossDead() || !phase1Started.compareAndSet(false, true)) {
+            return;
+        }
+        if (countAlive(mob(SEREN_P1)) == 0) {
+            field.spawnMob(mob(SEREN_P1), SEREN_P1_POS.getX(), SEREN_P1_POS.getY(), false, SEREN_HP[mode()][0]);
+        }
+        groundExplosion = spawnAdd(mob(SEREN_P1 + 1), GROUND_EXPLOSION_POS, GROUND_EXPLOSION_HP);
+        every(GROUND_EXPLOSION_MS, this::groundExplosion);
+        every(THRUST_CHECK_MS, this::thrustWhenNear);
+        every(METEOR_WAVE_MS, this::meteors);
+        for (Char c : field.getChars()) {
+            c.write(SerenFieldPacket.sunGauge(0, gaugeMax()));
+        }
+    }
+
+    // Ground Explosion: the onlyFsm attack 0 of the mob after phase 1's Seren (notDamaged, 10 preset floor areas),
+    // spawned with her and started about every 5.7 s; the client draws the warning and the pillars
+    private static final int GROUND_EXPLOSION_MS = 5_700;
+    private static final int GROUND_EXPLOSION_ATTACK = 0;
+    private static final Position GROUND_EXPLOSION_POS = new Position(0, 275);
+    private static final long GROUND_EXPLOSION_HP = 100_000_000L;
+    private static final String GROUND_EXPLOSION_SOUND = "Mob/8880601/Attack1";
+    private volatile Mob groundExplosion;
+
+    private void groundExplosion() {
+        Field field = getField();
+        if (field == null || fieldId != serenP1Field(mode()) || countAlive(mob(SEREN_P1)) == 0
+                || field.getChars().isEmpty()) {
+            return;
+        }
+        Mob caster = groundExplosion;
+        if (caster == null || caster.isDead() || caster.getField() != field) {
+            groundExplosion = spawnAdd(mob(SEREN_P1 + 1), GROUND_EXPLOSION_POS, GROUND_EXPLOSION_HP);
+            return;
+        }
+        field.broadcastPacket(MobPool.forceAttack(caster.getObjectId(), GROUND_EXPLOSION_ATTACK));
+        // Sound.wz Mob.img/8880601/Attack1, played with the pillars' first frame
+        field.broadcastPacket(FieldPacket.fieldEffect(FieldEffect.playSound(GROUND_EXPLOSION_SOUND, 100)));
+    }
+
+    // Mob.wz attack2: the thrust, ordered whenever a player is in its range and she isn't busy
+    private static final int THRUST_ATTACK = 1;
+    private static final long THRUST_CHECK_MS = 300;
+    /** A character's body above its feet, for the range check. */
+    private static final int BODY_HEIGHT = 70;
+    private volatile long nextThrustAt;
+
+    private void thrustWhenNear() {
+        Field field = getField();
+        long now = System.currentTimeMillis();
+        if (field == null || fieldId != serenP1Field(mode()) || now < nextThrustAt) {
+            return;
+        }
+        Mob seren = null;
+        for (Mob m : new ArrayList<>(field.getMobs())) {
+            if (m.getTemplateId() == mob(SEREN_P1) && !m.isDead()) {
+                seren = m;
+                break;
+            }
+        }
+        if (seren == null || seren.isBlockEverything() || seren.isBlockAttack() || seren.isInAttack()
+                || seren.isHeldForSkill() || seren.getPreparedSkill() != null || seren.getForcedSkill() != null) {
+            return;
+        }
+        var thrust = seren.getAttackById(THRUST_ATTACK);
+        Char controller = field.getLifeToControllers().get(seren);
+        if (thrust == null || thrust.getRange() == null || controller == null) {
+            return;
+        }
+        if (swordAura(seren, controller, now)) {
+            return;
+        }
+        if (orderAtNearest(seren, controller, now, RUSH_ATTACK, RUSH_GAP_MS, lastRushAt)) {
+            lastRushAt = now;
+            return;
+        }
+        var r = thrust.getRange();
+        for (Char c : field.getChars()) {
+            if (c.isDead()) {
+                continue;
+            }
+            int dx = c.getPosition().getX() - seren.getX(), feet = c.getPosition().getY() - seren.getY();
+            // Mob.wz ranges face left; to her right the range is mirrored
+            boolean inX = dx <= 0 ? dx >= r.getLeft() && dx <= r.getRight() : dx >= -r.getRight() && dx <= -r.getLeft();
+            boolean inY = feet - BODY_HEIGHT <= r.getBottom() && feet >= r.getTop();
+            if (inX && inY) {
+                int anim = MobSkillMove.attackLength(seren.getTemplateId(), THRUST_ATTACK);
+                nextThrustAt = now + anim;
+                seren.extendSkillHold(anim);
+                controller.write(MobPool.setAfterAttack(seren.getObjectId(), (short) THRUST_ATTACK,
+                        seren.getMoveAction(), 1, dx <= 0));
+                return;
+            }
+        }
+    }
+
+    // Mob.wz attack3: the Sword Aura wave toward the nearest player, at most once per its cooltime
+    private static final int SWORD_AURA_ATTACK = 2;
+    private static final long SWORD_AURA_GAP_MS = 9_500; // Mob.wz info/attack/2/cooltime
+    private volatile long lastSwordAuraAt;
+
+    // Mob.wz attack1: her dash at the nearest player whenever its cooltime is up, before the thrust
+    private static final int RUSH_ATTACK = 0;
+    private static final long RUSH_GAP_MS = 9_000; // Mob.wz info/attack/0/cooltime
+    private volatile long lastRushAt;
+
+    /** Sword Aura at any range: sent whenever its cooltime is up, before the thrust. */
+    private boolean swordAura(Mob seren, Char controller, long now) {
+        if (!orderAtNearest(seren, controller, now, SWORD_AURA_ATTACK, SWORD_AURA_GAP_MS, lastSwordAuraAt)) {
+            return false;
+        }
+        lastSwordAuraAt = now;
+        return true;
+    }
+
+    /** Orders this attack toward the nearest living player once `gap` has passed since `last`; holds her until it played. */
+    private boolean orderAtNearest(Mob seren, Char controller, long now, int attack, long gap, long last) {
+        Field field = seren.getField();
+        if (now - last < gap || seren.getAttackById(attack) == null || field == null) {
+            return false;
+        }
+        Char nearest = null;
+        int nearestDx = 0;
+        for (Char c : field.getChars()) {
+            if (c.isDead()) {
+                continue;
+            }
+            int dx = c.getPosition().getX() - seren.getX();
+            if (nearest == null || Math.abs(dx) < Math.abs(nearestDx)) {
+                nearest = c;
+                nearestDx = dx;
+            }
+        }
+        if (nearest == null) {
+            return false;
+        }
+        int anim = MobSkillMove.attackLength(seren.getTemplateId(), attack);
+        nextThrustAt = now + anim;
+        seren.extendSkillHold(anim);
+        controller.write(MobPool.setAfterAttack(seren.getObjectId(), (short) attack,
+                seren.getMoveAction(), 1, nearestDx <= 0));
+        return true;
+    }
+
+    // sun meteors (Effect.wz BasicEff.img ObtacleAtom/84) fall straight down across the map, 15% and blind; the
+    // length stays a bit under the distance (v272 client 0x1441f6127 ends an atom once that length is reached)
+    private static final int SEREN_METEOR_TYPE = 84;
+    private static final int METEOR_WAVE_MS = 3_000;
+    private static final int METEORS_PER_WAVE_MIN = 4, METEORS_PER_WAVE_MAX = 4;
+    private static final int METEOR_GAP_MIN_MS = 300, METEOR_GAP_MAX_MS = 700;
+    private static final int METEOR_PERCENT = 15;
+    private static final int METEOR_HITBOX = 45;
+    // the atom's speed value (not px/s)
+    private static final int METEOR_SPEED_MIN = 120, METEOR_SPEED_MAX = 140;
+    private static final int METEOR_SKY_ABOVE_FLOOR = 700;
+    private static final int METEOR_CREATE_EFFECT = 300; // BasicEff.img ObtacleAtomCreate (6 or 300)
+    private static final int METEOR_LENGTH_SLACK = 10;
+
+    private void meteors() {
+        Field field = getField();
+        if (field == null || fieldId != serenP1Field(mode()) || countAlive(mob(SEREN_P1)) == 0
+                || field.getChars().isEmpty()) {
+            return;
+        }
+        var fi = field.getInfo();
+        int left = fi.getVrLeft() + 50, right = fi.getVrRight() - 50;
+        int floorY = GROUND_EXPLOSION_POS.getY();
+        int skyY = floorY - METEOR_SKY_ABOVE_FLOOR;
+        int speed = Util.getRandom(METEOR_SPEED_MIN, METEOR_SPEED_MAX);
+        int delay = 0;
+        Set<ObstacleAtomInfo> atoms = new HashSet<>();
+        int count = Util.getRandom(METEORS_PER_WAVE_MIN, METEORS_PER_WAVE_MAX);
+        for (int i = 0; i < count; i++) {
+            int endX = Util.getRandom(left, right);
+            var fh = field.findFootHoldBelow(new Position(endX, skyY));
+            int endY = fh == null || fh.getX1() == fh.getX2() ? floorY : fh.getYFromX(endX);
+            Position end = new Position(endX, endY);
+            Position start = new Position(endX, skyY);
+            int distance = (int) Math.hypot(end.getX() - start.getX(), end.getY() - start.getY());
+            int length = Math.max(1, distance - Math.max(METEOR_LENGTH_SLACK, distance / 50));
+            var atom = new ObstacleAtomInfo(SEREN_METEOR_TYPE, 0, start, end,
+                    METEOR_HITBOX, METEOR_PERCENT, 0, delay, 0, speed, 1, length, 0);
+            atom.setNoHitRect(true);
+            atom.setObstacleDiagonalInfo(new ObstacleDiagonalInfo(METEOR_CREATE_EFFECT, start.getX(), start.getY(), 0, 0));
+            atoms.add(atom);
+            delay += Util.getRandom(METEOR_GAP_MIN_MS, METEOR_GAP_MAX_MS);
+        }
+        field.broadcastPacket(FieldPacket.createObstacle(ObstacleAtomCreateType.DIAGONAL, null, null, atoms));
+    }
+
+    /** A sun meteor hit this player (OBSTACLE_ATOM_COLLISION, key = the type): blind for 5 s. */
+    public void onMeteorHit(Char chr, int key) {
+        if (key != SEREN_METEOR_TYPE || chr.getField() == null || chr.getField().getId() != serenP1Field(mode())
+                || chr.isDead()) {
+            return;
+        }
+        MobSkillModule.applyEffect(chr, groundExplosionMiss(), null);
+    }
+
+    /** MobSkill 121 level 29 (5 s), as the sword strike leaves it. */
+    private static MobSkill groundExplosionMiss() {
+        MobSkill miss = new MobSkill();
+        miss.setSkillID(MobSkillID.Darkness.getVal());
+        miss.setLevel(GROUND_EXPLOSION_MISS_LEVEL);
+        return miss;
+    }
+
+    /** Phase 1's Seren plays her skill (Mob.wz skill{action}) out before any thrust or other attack starts. */
+    @Override
+    public void onMobSkillStarted(Mob mob, MobSkill skill) {
+        if (mob.getTemplateId() == mob(SEREN_P1)) {
+            mob.holdForSkill(skill.getAction());
+        }
+    }
+
+    @Override
+    public void onChrHitByMobSkill(Char chr, Mob source, int skillId, int slv) {
+        if (skillId == MobSkillID.SerenAttack.getVal() && source != null) {
+            onChrHitBySerenStrike(chr, source.getTemplateId());
         }
     }
 
@@ -198,8 +447,26 @@ public class SerenInstanceHelper extends BossMechanicsHelper {
         if (!phase2 && fid != serenP1Field(mode()) || phase2 && FORMS[form] == SEREN_TWILIGHT) {
             return;
         }
+        if (!phase2 && mobTemplateId == mob(SEREN_P1 + 1) && attackIdx == GROUND_EXPLOSION_ATTACK) {
+            // a light pillar leaves Miss for 5 s; the attack has no disease in Mob.wz
+            MobSkillModule.applyEffect(chr, groundExplosionMiss(), groundExplosion);
+        }
         int[] perAttack = SUN_GAUGE_PER_ATTACK.get(mobTemplateId - serenMob(mode(), 0));
         int add = perAttack == null || attackIdx >= perAttack.length ? 0 : perAttack[attackIdx];
+        addSunGauge(chr, add, phase2);
+    }
+
+    private static final int GROUND_EXPLOSION_MISS_LEVEL = 29;
+    /** Phase 1's sword strike (MobSkill 264, reported as a skill hit, not an attack) fills the sun gauge too. */
+    private void onChrHitBySerenStrike(Char chr, int mobTemplateId) {
+        if (isBossDead() || chr.getField() == null || chr.getField().getId() != serenP1Field(mode())
+                || mobTemplateId != mob(SEREN_P1)) {
+            return;
+        }
+        addSunGauge(chr, SUN_GAUGE_P1_STRIKE, false);
+    }
+
+    private void addSunGauge(Char chr, int add, boolean phase2) {
         if (add <= 0) {
             return;
         }
@@ -287,6 +554,8 @@ public class SerenInstanceHelper extends BossMechanicsHelper {
         int m = mode();
         if (mob.getTemplateId() == mob(SEREN_P1) && field.getId() == serenP1Field(m)) {
             field.broadcastPacket(FieldPacket.obstacleSuppressKey(NO_OBSTACLE_KEY));
+            despawn(groundExplosion);
+            groundExplosion = null;
             EventManager.addEvent(() -> {
                 fieldId = serenP2Field(m);
                 sunGauge.clear();

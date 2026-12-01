@@ -87,7 +87,7 @@ public final class V271LocalStats {
             WeakeningAura, AuraScythe, IceAura, ParashockGuard, DivineForce, IncarnationAura, BlizzardTempest, PhotonRay,
             AbyssalLightning, CrystalGate, HolyWater, MuscleMemoryFinale, DarknessAura, SerpentScrew, ThanatosDescent,
             NABrutalPang, Magnet, YetiFuryGauge, YetiFuryMode, AT_Clone, YetiCook, NewFlying, ReincarnationMission,
-            QuiverBarrage, ElementalFocus, AdrenalinBoost, DarkCloud, Stun,
+            QuiverBarrage, ElementalFocus, AdrenalinBoost, DarkCloud, Stun, RPEventStat,
             CommonItemSkillContinuous, BMageDeath, LamourCarte, AdrenalinMaximum, RapidFire, Nightmare, SixthJavelinStack,
             SixthGloryWingJavelinStack, DslayerMetamorphosis, RenPlumSwordEx, SpiritAwakeningStack, Larkness,
             DemonMageChainCommand,
@@ -533,6 +533,18 @@ public final class V271LocalStats {
                                     Map<CharacterTemporaryStat, List<Option>> stats, CharacterTemporaryStat cts) {
         Option o = opt(stats, cts);
         switch (cts) {
+            case RPEventStat -> {
+                // 24 x Decode4 into RP slots 2.. (0x141326a50): LEVEL, EXP, the 19 RP stats, 3
+                // Unknown (SpecterBlast.rpTail in dOption); without a tail, the level alone
+                int[] tail = o.dOption;
+                for (int i = 0; i < TemporaryStatManager.RP_TAIL_INTS; i++) {
+                    if (tail != null) {
+                        out.encodeInt(i < tail.length ? tail[i] : 0);
+                    } else {
+                        out.encodeInt(i == 0 ? o.xOption : 0);
+                    }
+                }
+            }
             case Dice -> {
                 int[] dice = tsm.getDiceInfo();
                 for (int i = 0; i < 21; i++) {

@@ -59,6 +59,7 @@ public class DawnWarrior extends Noblesse {
     public static final int RISING_SUN = 11001025; // stance
 
     public static final int COSMIC_MATTER = 11101029;
+    public static final int COSMIC_MATTER_FOLLOW_UP = 11101030;
     public static final int EQUINOX_CYCLE = 11100031; // v271 (v265 toggle 11101031)
     public static final int EQUINOX_CYCLE_MOON = 11101032;
     public static final int EQUINOX_CYCLE_SUN = 11101033;

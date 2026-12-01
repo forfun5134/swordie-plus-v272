@@ -2109,6 +2109,7 @@ public class WvsContext {
             case CharacterNotInList: // This character isn't on the list yet.
                 break;
             case CannotAddAdminCharacter: // You cannot add the Administrator character as your friend.
+            case CannotAddSelf:
                 break;
             case IsAlreadyRegistered: // {0} already has their {1} registered.
                 outPacket.encodeString(entry.getTargetName());

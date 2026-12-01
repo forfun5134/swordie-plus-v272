@@ -1,5 +1,6 @@
 package net.swordie.ms.handlers.user;
 
+import net.swordie.ms.client.character.events.SpecterBlast;
 import net.swordie.ms.client.character.BlueberryFarm;
 import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.events.Events;
@@ -41,6 +42,7 @@ import net.swordie.ms.client.jobs.cygnus.DawnWarrior;
 import net.swordie.ms.client.jobs.cygnus.NightWalker;
 import net.swordie.ms.client.jobs.legend.Evan;
 import net.swordie.ms.client.jobs.nova.Cadena;
+import net.swordie.ms.client.jobs.nova.Kain;
 import net.swordie.ms.client.jobs.nova.Kaiser;
 import net.swordie.ms.client.jobs.resistance.BattleMage;
 import net.swordie.ms.connection.InPacket;
@@ -76,6 +78,7 @@ import org.apache.logging.log4j.Logger;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import net.swordie.ms.client.jobs.SkillMobStatus;
 
@@ -83,6 +86,15 @@ import static net.swordie.ms.enums.ChatType.Mob;
 
 public class AttackHandler {
     private static final String MAGIC_WRITER = "User Magic Skill System";
+    /** The shoot-object writer (272.3 0x145b6ced0): its own tail after the position. */
+    private static final String SHOOT_OBJECT_WRITER = "User Shoot Object";
+    /** In the client's list (0x141215d20) but not in Skill.wz. */
+    private static final int CLIENT_LIST_ONLY_SKILL = 4134856;
+    private static final int HEXA_CANNON_BARRAGE = 5341000;
+    /** Skills the shoot-object writer sends a second object int for (0x145b6ced0, 0x141215d20). */
+    private static final Set<Integer> SHOOT_OBJECT_SECOND_INT = Set.of(3001004 /* Arrow Blow */,
+            CLIENT_LIST_ONLY_SKILL, HEXA_CANNON_BARRAGE, Kain.SCATTERING_SHOT, Kain.HEXA_SCATTERING_SHOT,
+            BattleMage.ALTAR_OF_ANNIHILATION, NightWalker.RAPID_THROW);
     private static final int MAGIC_SKILL_HEAD_BYTES = 34;
     private static final String VARIABLE_RECT_WRITER = "Summon Variable Rect";
 
@@ -119,10 +131,14 @@ public class AttackHandler {
             chr.setInTrunk(false);
         }
 
-        if (skillID != 0 && (!FieldConstants.isBypassFieldLimitCheckField(field.getId()) && (field.getInfo().getFieldLimit() & FieldOption.SkillLimit.getVal()) > 0
+        // a Specter Blast champion's skills are the room's own (its maps forbid the character's skills)
+        if (!SpecterBlast.isChampionSkill(chr, skillID) && skillID != 0 && (!FieldConstants.isBypassFieldLimitCheckField(field.getId()) && (field.getInfo().getFieldLimit() & FieldOption.SkillLimit.getVal()) > 0
                 || (field.getInfo().getFieldLimit() & FieldOption.MoveSkillOnly.getVal()) > 0)) {
             // don't allow skills on maps where it's not allowed
             return;
+        }
+        if (SpecterBlast.isChampionSkill(chr, skillID)) {
+            SpecterBlast.onChampionSkill(chr, skillID); // the cast: its cooltime and Gaon's NF (GMS ~40 ms after)
         }
         if (FieldSkillRules.dropsAttack(field, attackInfo)) {
             if (attackInfo.attackHeader != OutHeader.SUMMONED_ATTACK) {
@@ -736,7 +752,7 @@ public class AttackHandler {
         inPacket.decodeInt();
 
         // START UNKNOWNATTACKPACKETDATA
-        decodeUnknownAttackPacketData(inPacket, ai);
+        ai.writer = decodeUnknownAttackPacketData(inPacket, ai);
         // END UNKNOWNATTACKPACKETDATA
 
         // START USER SKILL ENCODE FUNC
@@ -976,6 +992,12 @@ public class AttackHandler {
     private static void decodeMagicAttackTail(InPacket inPacket, AttackInfo ai, int skillID) {
         short forcedX = inPacket.decodeShort();
         short forcedY = inPacket.decodeShort();
+        if (SHOOT_OBJECT_WRITER.equals(ai.writer)) {
+            ai.forcedX = forcedX;
+            ai.forcedY = forcedY;
+            decodeShootObjectWriterTail(inPacket, ai, skillID, true);
+            return;
+        }
         if (SkillConstants.isKinesisPsychicLockSkillExtraEncode(skillID)) {
             inPacket.decodeByte();
         }
@@ -1060,6 +1082,28 @@ public class AttackHandler {
         }
     }
 
+    /** The shoot-object writer's tail after the position (0x145b6ced0); the magic request adds a flagged block. */
+    private static void decodeShootObjectWriterTail(InPacket inPacket, AttackInfo ai, int skillID, boolean magic) {
+        ai.shootObjId = inPacket.decodeInt();
+        if (SHOOT_OBJECT_SECOND_INT.contains(skillID)) {
+            inPacket.decodeInt();
+        }
+        ai.pos3 = inPacket.decodePosition();
+        ai.idk5 = inPacket.decodeByte();
+        inPacket.decodeInt();
+        inPacket.decodeInt();
+        inPacket.decodeInt();
+        if (magic && inPacket.decodeByte() != 0) {
+            inPacket.decodeShort();
+            inPacket.decodeShort();
+            inPacket.decodeShort();
+            inPacket.decodeShort();
+            inPacket.decodeByte();
+            inPacket.decodeByte();
+            inPacket.decodeByte();
+        }
+    }
+
     /** What a melee attack sends after its targets: the character or target position and skill extras. */
     private static void decodeMeleeAttackTail(Char chr, InPacket inPacket, AttackInfo ai, int skillID) {
         if (skillID == Kaiser.ANCESTRAL_PROMINENCE || skillID == Xenon.ORBITAL_CATACLYSM || skillID == BeastTamer.TABLE_FLIP || skillID == BeastTamer.TABLE_FLIP_2
@@ -1089,8 +1133,9 @@ public class AttackHandler {
             }
         }
 
-        // MeleeAttack || ShootObjAttack
-        if (SkillConstants.isSomeAA(skillID) || SkillConstants.isShootObj(skillID)) {
+        if (SHOOT_OBJECT_WRITER.equals(ai.writer)) {
+            decodeShootObjectWriterTail(inPacket, ai, skillID, false);
+        } else if (SkillConstants.isSomeAA(skillID) || SkillConstants.isShootObj(skillID)) {
             ai.shootObjId = inPacket.decodeInt(); // ShootObj Id
             ai.pos3 = inPacket.decodePosition(); // end point of ShootObj
             ai.idk5 = inPacket.decodeByte(); // true for isSomePathFinderSkill skills, 0 for others

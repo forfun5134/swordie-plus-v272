@@ -16,6 +16,7 @@ import net.swordie.ms.client.character.events.ItemBurningMissions;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.items.PowerCrystal;
 import net.swordie.ms.client.character.runestones.RuneStone;
+import net.swordie.ms.client.jobs.common.ItemSkillHandler;
 import net.swordie.ms.world.field.modules.RuneStoneFieldModule;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.TownPortal;
@@ -130,6 +131,8 @@ public class Field {
     private volatile int consumeItemCoolTime;
     private final long createdAt = System.currentTimeMillis();
     private final AtomicInteger fieldActorIds = new AtomicInteger();
+    /** One spawn pass at a time: the channel's timer and a spawn totem's extra passes run on different threads. */
+    private final Object mobGenLock = new Object();
     private final List<SkillAreaActor> skillAreaActors = new CopyOnWriteArrayList<>();
 
     public Field(int fieldID) {
@@ -634,6 +637,8 @@ public class Field {
     }
 
     public void spawnLifesForChar(Char chr) {
+        // the Monolith (Frenzy Totem) manager: without it the client won't cast the totem at all
+        chr.write(ActorPacket.monolithManager());
         for (Char c : getCharsReadOnly()) {
             if (!c.equals(chr)) {
                 c.spawnCharForOther(chr);
@@ -1834,6 +1839,11 @@ public class Field {
         setBurningFieldLevel(getBurningFieldLevel() - 1);
     }
 
+    /** Whether a standing spawn totem speeds up respawns here: hunting maps of a channel, not towns. */
+    public boolean isSpawnTotemField() {
+        return isChannelField() && !getMobGens().isEmpty() && !getInfo().isTown();
+    }
+
     public boolean canBeBurningField() {
         // As official, only hunting maps with monsters of level 100 and up, not towns
         return isChannelField() && getMobGens().size() > 0 && !getInfo().isTown()
@@ -2023,6 +2033,12 @@ public class Field {
      * @param init if this is the first time that this method is called.
      */
     public void generateMobs(boolean init) {
+        synchronized (mobGenLock) {
+            generateMobsLocked(init);
+        }
+    }
+
+    private void generateMobsLocked(boolean init) {
         if (init || getChars().size() > 0) {
             // Buffed channels are a setting with a schedule (weekends), see BuffedChannels
             boolean buffed = isChannelField() && BuffedChannels.isBuffed(getChannelWorld(), getChannel());
@@ -2134,7 +2150,23 @@ public class Field {
 
     /** How many monsters this map holds right now (depends on how many players are in it, and its world). */
     public int getMobCapacity() {
-        return getInfo().getMobCapacity(getChars().size(), ServerFeatures.forField(this));
+        int capacity = getInfo().getMobCapacity(getChars().size(), ServerFeatures.forField(this));
+        int percent = getSpawnTotemCapacityPercent();
+        return percent > 100 ? capacity * percent / 100 : capacity;
+    }
+
+    /** The strongest spawn totem standing here, as the map's monster count in % of the normal; 100 for none. */
+    public int getSpawnTotemCapacityPercent() {
+        int best = 100;
+        if (!isSpawnTotemField()) {
+            return best;
+        }
+        for (Summon summon : getSummons()) {
+            if (ItemSkillHandler.isSpawnTotem(summon.getSkillID())) {
+                best = Math.max(best, ItemSkillHandler.totemCapacityPercent(summon.getSkillID(), summon.getSlv()));
+            }
+        }
+        return best;
     }
 
     public boolean isChannelField() {

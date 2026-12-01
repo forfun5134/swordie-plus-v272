@@ -915,6 +915,10 @@ public enum CharacterTemporaryStat implements Comparator<CharacterTemporaryStat>
     OrbitalExplosion(763),
     DragonSlave(764),
     FlameOrbMultiAttack(799),
+    // v272 index 978, the client's "RPEventStat" (getter 0x141326a50): RP slot 0 = r (the look:
+    // 80004244 GaonRP, 80004245 KeiraRP), slot 1 = n (look offset 760 / 761), t = time, then a 24-int tail = slots 2..
+    // (slot 2 the level key). See SpecterBlast.lookOption and V271LocalStats.
+    RPEventStat(798),
     EnhanceInfernalBreath(823),
     SelfHyperBodyMaxHP(848),
     BossDamageRate(856),

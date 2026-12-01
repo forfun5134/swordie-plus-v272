@@ -112,6 +112,18 @@ public class BlackListRequestTest {
     }
 
     @Test
+    public void ownCharacterNoticeIsTypeTwelveWithNoBody() {
+        // 272.3 0x145f6b970 case 12: "You may not enter yourself in the Blacklist", nothing more read
+        var entry = new BlackListEntry(BlackListTabType.Individual.ordinal(), TARGET, ALIAS, TARGET_ID, 0);
+        InPacket in = new InPacket(WvsContext.blackList(BlackListTabType.Individual, BlackListResult.CannotAddSelf,
+                entry, null).getData());
+        assertEquals(OutHeader.BLACK_LIST.getValue(), in.decodeShort());
+        assertEquals(BlackListTabType.Individual.ordinal(), in.decodeByte());
+        assertEquals(12, in.decodeByte());
+        assertEquals(0, in.getUnreadAmount());
+    }
+
+    @Test
     public void addingIsRequestTwo() {
         assertEquals(2, BlackListRequest.BlackListInsertRequest.getVal());
 

@@ -22,7 +22,12 @@ public class SpecterBlastInstanceHelperTest {
 
     @Test
     public void stageMonstersComeOnce() {
-        assertFalse(new SpecterBlastInstanceHelper().canRespawnMobs(new Field(993301200)));
+        var helper = new SpecterBlastInstanceHelper();
+        Field room = new Field(993301200);
+        assertTrue(helper.canRespawnMobs(room, 100_000L)); // a wave
+        assertTrue(helper.canRespawnMobs(room, 100_010L)); // every spawn point of the same tick joins it
+        assertFalse(helper.canRespawnMobs(room, 102_000L)); // no second wave before the next tick
+        assertTrue(helper.canRespawnMobs(room, 105_000L)); // the next 5 s tick brings the next wave
     }
 
     @Test

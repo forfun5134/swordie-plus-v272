@@ -1908,6 +1908,44 @@ public class Equip extends Item {
         return hasAttribute(EquipAttribute.UntradableAfterTransaction) || !hasAttribute(EquipAttribute.Untradable) && !isTradeBlock();
     }
 
+    /**
+     * Surprise Style Box rewards on GMS: a cash equip that can be traded until it is worn. The client shows a cash
+     * equip without flags as "Untradeable" and one with UntradableAfterTransaction as "Tradeable until Used". Other
+     * equips, and cash equips already bound, are left as they are.
+     */
+    public void makeTradableUntilUsed() {
+        if (isCash() && !isTradeBlock() && !isAccountSharable() && !hasAttribute(EquipAttribute.Untradable)) {
+            addAttribute(EquipAttribute.UntradableAfterTransaction);
+        }
+    }
+
+    /**
+     * @return whether this is a cash equip that can be traded until it is worn (see makeTradableUntilUsed); a cash
+     * equip that is also bound (Platinum Scissors on a trade-blocked one) keeps its one trade only
+     */
+    public boolean isTradableUntilUsed() {
+        return isCash() && hasAttribute(EquipAttribute.UntradableAfterTransaction) && !isTradeBlock()
+                && !isAccountSharable() && !hasAttribute(EquipAttribute.Untradable);
+    }
+
+    /**
+     * Binds the equip as it is put on: equipTradeBlock items (Cannot be traded when equipped) and cash equips that
+     * were tradable until used become untradable.
+     */
+    public void bindOnEquip() {
+        boolean untilUsed = isTradableUntilUsed();
+        if (isEquipTradeBlock()) {
+            setTradeBlock(true);
+            setEquipTradeBlock(false);
+            setEquippedDate(FileTime.currentTime());
+            addAttribute(EquipAttribute.Untradable);
+        }
+        if (untilUsed) {
+            removeAttribute(EquipAttribute.UntradableAfterTransaction);
+            addAttribute(EquipAttribute.Untradable);
+        }
+    }
+
     @Override
     public boolean isAccountSharable() {
         var info = getInfo();

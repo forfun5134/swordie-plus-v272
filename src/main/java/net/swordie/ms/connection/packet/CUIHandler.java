@@ -1,5 +1,6 @@
 package net.swordie.ms.connection.packet;
 
+import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.union.UnionBoard;
 import net.swordie.ms.client.character.union.UnionMember;
@@ -18,7 +19,8 @@ import java.util.stream.Collectors;
 public class CUIHandler {
 
     /** TOWER_OF_OZ_TIMER_INFO: the timer type, its state and the quest that keeps it. */
-    private static final int OZ_TIMER_TYPE = 1, OZ_TIMER_PAUSE = 1, OZ_TIMER_COUNTDOWN = 2, OZ_TIMER_QUEST = 42011;
+    private static final int OZ_TIMER_TYPE = 1, OZ_TIMER_IDLE = 0, OZ_TIMER_PAUSE = 1, OZ_TIMER_COUNTDOWN = 2, OZ_TIMER_END = 3,
+            OZ_TIMER_QUEST = QuestConstants.TOWER_OF_OZ_TIMER;
 
     /**
      * Opens the Legion window (client 0x143ec10d0): int unclaimed raid coins (the Claim Coins tooltip shows it against
@@ -202,10 +204,24 @@ public class CUIHandler {
     }
 
     public static OutPacket towerOfOzUpdate(boolean pause, int remainingTimeMS, int maxTimeMS) {
+        return towerOfOzTimer(pause ? OZ_TIMER_PAUSE : OZ_TIMER_COUNTDOWN, remainingTimeMS, maxTimeMS);
+    }
+
+    /** Outside a run (login, the lobby): the full time the next run gets, not counting. */
+    public static OutPacket towerOfOzIdle(int timeMS) {
+        return towerOfOzTimer(OZ_TIMER_IDLE, timeMS, timeMS);
+    }
+
+    /** The run is over or the character left the tower: GMS's state 3, with -1 ms and no max. */
+    public static OutPacket towerOfOzEnd() {
+        return towerOfOzTimer(OZ_TIMER_END, -1, 0);
+    }
+
+    private static OutPacket towerOfOzTimer(int state, int remainingTimeMS, int maxTimeMS) {
         OutPacket outPacket = new OutPacket(OutHeader.TOWER_OF_OZ_TIMER_INFO);
 
         outPacket.encodeInt(OZ_TIMER_TYPE);
-        outPacket.encodeInt(pause ? OZ_TIMER_PAUSE : OZ_TIMER_COUNTDOWN);
+        outPacket.encodeInt(state);
         outPacket.encodeInt(remainingTimeMS);
         outPacket.encodeInt(0); // meaning not mapped
         outPacket.encodeInt(maxTimeMS);

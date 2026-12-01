@@ -274,12 +274,7 @@ public class InventoryModule {
             unequipItem(chr, equip, oldPos, true);
         }
 
-        if (equip.isEquipTradeBlock()) {
-            equip.setTradeBlock(true);
-            equip.setEquipTradeBlock(false);
-            equip.setEquippedDate(FileTime.currentTime());
-            equip.addAttribute(EquipAttribute.Untradable);
-        }
+        equip.bindOnEquip();
 
         chr.getInventoryByType(EQUIP).removeItem(equip, false);
         chr.getInventoryByType(EQUIPPED).addItem(equip);

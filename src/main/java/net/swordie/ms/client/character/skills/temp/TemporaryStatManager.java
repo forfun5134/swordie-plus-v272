@@ -1088,6 +1088,9 @@ public class TemporaryStatManager {
         if (hasNewStat(newStats, ShineMageHourglass)) {
             outPacket.encodeInt(getOption(newStats, ShineMageHourglass).xOption);
         }
+        if (hasNewStat(newStats, RPEventStat)) {
+            encodeRpSlots(outPacket);
+        }
     }
 
 
@@ -1284,8 +1287,26 @@ public class TemporaryStatManager {
             outPacket.encodeInt(o.xOption);
             outPacket.encodeInt(o.yOption);
         }
+        if (ctsSet.contains(RPEventStat)) {
+            encodeRpSlots(outPacket); // right after Stun (0x13b) in the remote decoder (0x1416332ba)
+        }
         if (ctsSet.contains(NewFlying)) {
             outPacket.encodeInt(newStats.get(NewFlying).getFirst().xOption);
+        }
+    }
+
+    /**
+     * RPEventStat's tail: with index 978 in the flag, the client reads 24 more ints after the
+     * generic n / r (/ t) — the local decoders 0x14162b565 / 0x14163a7e4 and the remote one 0x1416332ba each read
+     * 24 x Decode4 (0x140ef6850) into RP slots, the last block before the 0x338 / 0x335 tails. Without them the packet
+     * ran short and the client threw (Error 38, HRESULT 0x26 = end of data). Their meaning is Unknown: sent as 0.
+     */
+    public static final int RP_TAIL_INTS = 24;
+    private static final int RP_TAIL_EMPTY = 0;
+
+    private static void encodeRpSlots(OutPacket outPacket) {
+        for (int i = 0; i < RP_TAIL_INTS; i++) {
+            outPacket.encodeInt(RP_TAIL_EMPTY);
         }
     }
 
@@ -2106,7 +2127,8 @@ public class TemporaryStatManager {
 
     /** A stat whose time its own code keeps (the Continuous Ring's preparation pauses in boss fights): never run out here. */
     private static boolean isOwnClock(CharacterTemporaryStat cts) {
-        return cts == CommonItemSkillContinuous;
+        // RPEventStat: t is the Specter champion's level (RP slot 2), not a time
+        return cts == CommonItemSkillContinuous || cts == RPEventStat;
     }
 
     /**

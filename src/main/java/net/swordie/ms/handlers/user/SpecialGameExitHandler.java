@@ -1,5 +1,7 @@
 package net.swordie.ms.handlers.user;
 
+import net.swordie.ms.client.character.events.SpecterBlast;
+import net.swordie.ms.world.field.instance.instancehelper.events.SpecterBlastInstanceHelper;
 import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.union.ChampionRaid;
@@ -50,6 +52,13 @@ public class SpecialGameExitHandler {
         // field type, not the map): out to the game's exit map, the run is lost
         if (chr.getInstance() != null && chr.getInstance().getInstanceHelper()
                 instanceof ArcaneInstanceHelper arcane && arcane.leave(chr)) {
+            return;
+        }
+        // Specter Blast's Leave button (the client sends 12 and the field type, 482-484): out to Escape, the run ends
+        if (chr.getInstance() != null && chr.getInstance().getInstanceHelper()
+                instanceof SpecterBlastInstanceHelper) {
+            SpecterBlast.leave(chr);
+            chr.getScriptManager().warpInstanceOut(SpecterBlastInstanceHelper.ESCAPE, 0);
             return;
         }
         // the Legion Raid's Retreat sends its field type (155), not the map

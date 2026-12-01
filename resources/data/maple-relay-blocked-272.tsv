@@ -57,3 +57,11 @@ field
 993299773
 993299780
 993299790
+# Specter Blast: the Entrance and the five rooms are 1 in GMS v272 (GMS plays them as instance
+# ids such as 993301105 and 993301204, listed here by the map file the client has)
+993301100
+993301200
+993301300
+993301400
+993301500
+993301600

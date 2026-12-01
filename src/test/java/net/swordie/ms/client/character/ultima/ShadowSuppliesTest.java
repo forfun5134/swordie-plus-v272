@@ -166,8 +166,9 @@ public class ShadowSuppliesTest {
         set(chr, SUPPLY, "mobCnt", String.valueOf(ShadowSupplies.GAUGE - 1));
 
         kill(chr, 1);
+        ShadowSupplies.onSkillStartRequest(chr, ShadowSupplies.SKILL);
 
-        // GMS: feverCnt 49 -> 48 exactly when mobCnt reached 500, then mobCnt 0
+        // GMS: feverCnt 49 -> 48 when the client answers the gauge-full effect, then mobCnt 0
         assertEquals(48, ShadowSupplies.supplies(chr));
         assertEquals(0, ShadowSupplies.gauge(chr));
     }
@@ -185,11 +186,33 @@ public class ShadowSuppliesTest {
     }
 
     @Test
+    public void theBoxWaitsForTheClientsAnswerToTheEffect() {
+        Char chr = player();
+        set(chr, SUPPLY, "mobCnt", String.valueOf(ShadowSupplies.GAUGE - 1));
+
+        kill(chr, 1);
+        // the effect is playing: no supply spent yet, the gauge still full
+        assertEquals(ShadowSupplies.MAX_SUPPLIES, ShadowSupplies.supplies(chr));
+        assertEquals(ShadowSupplies.GAUGE, ShadowSupplies.gauge(chr));
+
+        ShadowSupplies.onSkillStartRequest(chr, 80004040); // another skill's answer does nothing
+        assertEquals(ShadowSupplies.MAX_SUPPLIES, ShadowSupplies.supplies(chr));
+
+        ShadowSupplies.onSkillStartRequest(chr, ShadowSupplies.SKILL);
+        assertEquals(ShadowSupplies.MAX_SUPPLIES - 1, ShadowSupplies.supplies(chr));
+        assertEquals(0, ShadowSupplies.gauge(chr));
+
+        ShadowSupplies.onSkillStartRequest(chr, ShadowSupplies.SKILL); // a repeat spends nothing more
+        assertEquals(ShadowSupplies.MAX_SUPPLIES - 1, ShadowSupplies.supplies(chr));
+    }
+
+    @Test
     public void killsDoNotFillTheGaugeWhileTheBoxIsUp() {
         Char chr = player();
         set(chr, SUPPLY, "mobCnt", String.valueOf(ShadowSupplies.GAUGE - 1));
 
-        kill(chr, 1);   // fills the gauge, summons the box, spends one supply
+        kill(chr, 1);   // fills the gauge and plays the start effect
+        ShadowSupplies.onSkillStartRequest(chr, ShadowSupplies.SKILL); // the client's answer: box, one supply
         kill(chr, 5);   // swallowed by the box
 
         assertEquals(ShadowSupplies.MAX_SUPPLIES - 1, ShadowSupplies.supplies(chr));
@@ -201,6 +224,7 @@ public class ShadowSuppliesTest {
         Char chr = player();
         set(chr, SUPPLY, "mobCnt", String.valueOf(ShadowSupplies.GAUGE - 1));
         kill(chr, 1);
+        ShadowSupplies.onSkillStartRequest(chr, ShadowSupplies.SKILL);
 
         Mob box = mock(Mob.class);
         when(box.getField()).thenReturn(field);
@@ -247,7 +271,9 @@ public class ShadowSuppliesTest {
 
         kill(chr, 6);
 
-        // two kills reach 500 and summon the box (spending one supply); the four after it are swallowed by the box
+        // two kills reach 500 and start the effect; its answer summons the box (spending one supply); the four
+        // after it are swallowed, as while the box is up
+        ShadowSupplies.onSkillStartRequest(chr, ShadowSupplies.SKILL);
         assertEquals(ShadowSupplies.MAX_SUPPLIES - 1, ShadowSupplies.supplies(chr));
         assertEquals(0, ShadowSupplies.gauge(chr));
     }

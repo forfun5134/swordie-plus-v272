@@ -1,7 +1,6 @@
 package net.swordie.ms.client.partyquests.towerofoz;
 
 import net.swordie.ms.client.character.union.ArtifactMissionService;
-import net.swordie.ms.world.field.ClockPacket;
 
 import net.swordie.ms.Server;
 import net.swordie.ms.client.character.Char;
@@ -10,8 +9,10 @@ import net.swordie.ms.client.rankings.RankingModule;
 import net.swordie.ms.client.rankings.RankingResult;
 import net.swordie.ms.client.rankings.RankingType;
 import net.swordie.ms.connection.packet.*;
+import net.swordie.ms.connection.packet.CUIHandler;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.connection.packet.model.MessagePacket;
+import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.constants.OzConstants;
 import net.swordie.ms.constants.QuestConstants;
 import net.swordie.ms.enums.BaseStat;
@@ -36,6 +37,29 @@ import java.util.stream.Collectors;
  * @author Asura
  */
 public class OzTowerModule {
+
+    /** The Tower of Oz area: the lobby and every floor. */
+    public static boolean isOzArea(int fieldId) {
+        return fieldId == OzConstants.OZ_LOBBY || FieldConstants.isTowerOfOzField(fieldId);
+    }
+
+    /** Leaving the tower for another map ends its timer window, as GMS's state 3 does at the end of a run. */
+    public static void onFieldLeave(Char chr, int fromFieldId, int toFieldId) {
+        if (isOzArea(fromFieldId) && !isOzArea(toFieldId)) {
+            chr.write(CUIHandler.towerOfOzEnd());
+        }
+    }
+
+    /**
+     * The client only drops its timer windows when the UI goes into direction mode, and only rebuilds the Oz one on a
+     * 992 map when it comes out, so a mode on/off pair after SET_FIELD of the new map takes the window away.
+     */
+    public static void onFieldEntered(Char chr, int fromFieldId, int toFieldId) {
+        if (isOzArea(fromFieldId) && !isOzArea(toFieldId)) {
+            chr.write(UserLocal.setInGameDirectionMode(true, false, false));
+            chr.write(UserLocal.setInGameDirectionMode(false, false, false));
+        }
+    }
 
     private static final CharDao chrDao = (CharDao) SworDaoFactory.getByClass(Char.class);
 
@@ -184,7 +208,7 @@ public class OzTowerModule {
     }
 
     public static int getTimeByInstance(Char partyLeader, Party party) {
-        return (int) party.getPartyMembersInField(partyLeader).stream().mapToInt(OzTowerModule::getTimeByChr).average().orElse(10 * 60);
+        return (int) party.getPartyMembersInField(partyLeader).stream().mapToInt(OzTowerModule::getTimeByChr).average().orElse(OzConstants.START_TIME);
     }
 
     public static int getTimeByChr(Char chr) {
@@ -266,15 +290,13 @@ public class OzTowerModule {
         q.setProperty(key, ozPill.getVal());
         chr.write(WvsContext.message(MessagePacket.questRecordExMessage(q)));
 
-        // Update Timer
-        updateOzTimer(chr, true);
+        updateOzTimer(chr);
         return true;
     }
 
-    public static void updateOzTimer(Char chr, boolean pause) {
-        var ozTimerSec = getTimeByChr(chr);
-        // the v265 client has no Oz timer packet (TOWER_OF_OZ_TIMER_INFO is unbound); use the field clock
-        chr.write(FieldPacket.clock(ClockPacket.pauseTimer(pause, ozTimerSec)));
+    /** The Tower of Oz timer window outside a run: the time the next run gets, pills included. */
+    public static void updateOzTimer(Char chr) {
+        chr.write(CUIHandler.towerOfOzIdle(getTimeByChr(chr) * 1000));
     }
 
     /**

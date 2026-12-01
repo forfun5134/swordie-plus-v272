@@ -28,6 +28,17 @@ public class ActorPacket {
     public static final int LYNN_CONTROLLER_HASH = 0x243ff351;
     public static final int USER_CONTROLLER_HASH = 0x825ad512;
     public static final int SKILL_AFFECTED_AREA_HASH = 0x352dd199;
+    /**
+     * ASkillMonolithManager: the field's Monolith (Frenzy Totem) manager. The client refuses to cast 80011261 (and
+     * Chains of Resentment 80012584) without it, sending nothing, so the server sends it on every field entry as GMS
+     * does. AActor slots 1 and 8-19 as in a stream of its own, slot 20 bSummonableField, slot 21 three bytes.
+     */
+    public static final int MONOLITH_MANAGER_HASH = 0xB7F7589B;
+    /** The manager's object id on a field's channel, apart from the ids {@code Field.nextFieldActorId} counts up. */
+    public static final int MONOLITH_MANAGER_ID = 0x30000001;
+    private static final short SLOT_MONOLITH_SUMMONABLE_FIELD = 20;
+    private static final short SLOT_MONOLITH_LAST = 21;
+    private static final int MONOLITH_LAST_SLOT_SIZE = 3;
     public static final int BASE_RPC_COUNT = 50;
     public static final byte ROLE_SIMULATED = 1;
     public static final byte ROLE_AUTONOMOUS = 2;
@@ -162,6 +173,30 @@ public class ActorPacket {
         }
         return stream(charId, objects.getData())
                 .setActorNote(new ActorNote(ActorNote.Kind.DESTROY, charId, gone, null));
+    }
+
+    /** The field's ASkillMonolithManager, an actor of no one; {@code summonable} lets a Monolith be placed. */
+    public static void encodeMonolithManager(OutPacket outPacket, int objectId, boolean summonable) {
+        beginObject(outPacket, objectId, MONOLITH_MANAGER_HASH);
+        encodeObjectRef(outPacket, 1, 0);
+        encodeStandaloneSlots(outPacket);
+        encodeActorBase(outPacket, 0, 0);
+        outPacket.encodeShort(SLOT_MONOLITH_SUMMONABLE_FIELD);
+        outPacket.encodeByte(summonable);
+        outPacket.encodeShort(SLOT_MONOLITH_LAST);
+        outPacket.encodeArr(new byte[MONOLITH_LAST_SLOT_SIZE]);
+        endObject(outPacket);
+    }
+
+    /** GMS marks towns and instances summonable as well (nearly every field entry on v272). */
+    public static OutPacket monolithManager() {
+        return monolithManager(MONOLITH_MANAGER_ID, true);
+    }
+
+    static OutPacket monolithManager(int objectId, boolean summonable) {
+        OutPacket objects = new OutPacket();
+        encodeMonolithManager(objects, objectId, summonable);
+        return fieldStream(objects.getData());
     }
 
     /** An object stream on the field's actor channel (FIELD_ACTOR_REPLICATION): no character id. */

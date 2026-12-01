@@ -74,6 +74,7 @@ public class AttackInfo {
     public int updateTime;
     public int bulletID;
     public byte[] clientTail; // last 9 bytes of the attack request
+    public String writer; // the client attack writer's name, sent in the request
     public short mobMove;
     public boolean isJablin;
     public int bulletCount;

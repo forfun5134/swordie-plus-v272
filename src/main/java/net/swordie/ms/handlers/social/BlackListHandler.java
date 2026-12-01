@@ -70,8 +70,7 @@ public class BlackListHandler {
 
                     // Blacklist character in own account:
                     if (account.hasCharacter(targetChr.getId())) {
-                        result = BlackListResult.FailedRequest;
-                        chr.chatMessage("You cannot blacklist your own character");
+                        result = BlackListResult.CannotAddSelf;
                         chr.write(WvsContext.blackList(tab, result, entry, null));
                         return;
                     }

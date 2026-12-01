@@ -932,7 +932,7 @@ public class JobSkillHandler {
             // is in party check, is not null check
             int chrId = inPacket.decodeInt();
             Char pChr = field.getCharByID(chrId);
-            if (pChr != null && chr.isInAPartyWith(pChr)) {
+            if (pChr != null && (pChr == chr || chr.isInAPartyWith(pChr))) {
                 chrs.add(pChr);
             }
         }

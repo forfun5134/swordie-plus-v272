@@ -20,7 +20,6 @@ import net.swordie.ms.connection.packet.UserLocal;
 import net.swordie.ms.connection.packet.UserPacket;
 import net.swordie.ms.connection.packet.UserRemote;
 import net.swordie.ms.connection.packet.WvsContext;
-import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.client.jobs.resistance.demon.Lethe;
 import net.swordie.ms.constants.JobConstants;
@@ -718,13 +717,13 @@ public class UserStatHandler {
             }
             chr.write(UserLocal.setBuffProtector(buffProtector.getItemId(), true));
         } else {
-            chr.getDeathHold().reviveKeepingBuffs(chr);
+            chr.getDeathHold().reviveKeepingBuffs(chr); // sends SET_BUFF_PROTECTOR 0/0 as GMS
         }
 
         if (chr.getDeathCount() > 0) {
-            chr.write(FieldPacket.teleport(chr.getPosition(), chr));
+            chr.write(UserLocal.reviveInPlace(chr.getId(), chr.getPosition()));
         } else if (chr.reviveByFightGauge()) {
-            chr.write(FieldPacket.teleport(chr.getPosition(), chr)); // the gauge took the death: back up in place
+            chr.write(UserLocal.reviveInPlace(chr.getId(), chr.getPosition())); // the gauge took the death: back up in place
         } else {
             var inst = chr.getInstance();
             if (inst != null) {

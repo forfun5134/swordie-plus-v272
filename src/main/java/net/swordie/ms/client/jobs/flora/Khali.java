@@ -25,6 +25,7 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.IndieNotDamaged;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.Oblivion;
 import net.swordie.ms.client.Client;
+import net.swordie.ms.connection.packet.UserLocal;
 
 /**
  * Khali (Flora thief, Chakram). Job ids 15003, 15400-15412.
@@ -208,6 +209,11 @@ public class Khali extends Job {
                     chr.reduceSkillCoolTime(onCd, cut * 1000);
                 }
             }
+        }
+        // Arts: Astra fires on an Arts hit; the client throws it and the Astra attack starts the cooldown
+        if (uFrom != null && !attackInfo.mobAttackInfo.isEmpty() && chr.hasSkill(ARTS_ASTRA)
+                && chr.getRemainingCoolTime(ARTS_ASTRA) <= 0) {
+            chr.write(UserLocal.artsAstraTrigger(ARTS_ASTRA));
         }
         if (id == VOID_BURST && !chr.getTemporaryStatManager().hasAOptByCTSAndSkill(IndieNotDamaged, VOID_BURST)) {
             SkillInfo vsi = SkillData.getSkillInfoById(VOID_BURST);

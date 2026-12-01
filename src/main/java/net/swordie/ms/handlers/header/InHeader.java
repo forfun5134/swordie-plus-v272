@@ -348,7 +348,7 @@ public enum InHeader {
     ZERO_TAG(489), // v271 (v265 468): send-site alignment, 4 4
     ZERO_SHARE_CASH_EQUIP_PART(490), // 272 sender 0x145feb220: 4 body part, 1 share, 4 outfit page (-1 worn, 0-2 cash preset)
     ZERO_LAST_ASSIST_STATE(491), // v271 (v265 470): send-site alignment; 470 is USER_DAZZLE_HIT
-    SHOOT_ATTACK_IN_FPS_REQUEST(UNVERIFIED_OP), // v265 471; v271 number taken, not mapped; v265 RE 0x144ed1780: 4 tick, 2 x, 2 y, 4 n, n x (4 mob, 4 4 1 1 1 2 2 2 2)
+    SHOOT_ATTACK_IN_FPS_REQUEST(492), // 272 sender 0x1459d8790 (v265 471): 4 tick, 2 x, 2 y, 4 n, n x (4 mob, 4, 4, 1, 4, 1, 2 2 2 2); GMS answers Out 1358 (1)
 
     USER_DRAGON_ACTION(495), // v271 (v265 474): send-site alignment, 4 4 4 as v265
     USER_DRAGON_BREATH_EARTH_EFFECT(496), // v271 (v265 475): send-site alignment, 4 4 4 4 4 4 as v265
@@ -452,6 +452,8 @@ public enum InHeader {
     ENTRY_RECORD_REQUEST(584), // v265 567
     SET_MAX_GAUGE(585), // v265 568
     USER_RETURN_EFFECT_RESPONSE(586), // v271 by send-site alignment (high, same encode order), sender 0x143efd1d0
+    EVENT_SKILL_START_REQUEST(1126), // 272: 4 skill; the client sends it when an EVENT_SKILL_EFFECT has played (GMS: Shadow Supplies 80004175, then the box spawns)
+    EVENT_SKILL_END_REQUEST(1130), // 272: 4 skill; sent when the EVENT_SKILL_START time runs out
     UI_BUTTON_REQUEST(1125), // 272 0x465, client 0x145f88850: int ui id, int button; salted (0x145eeab60 lists it with 0x495, 0x49a, 0x49e, 0x4a1: int seed, then (mt19937(seed) % 10) + 1 bytes). GMS: 140145 (UIMake QuanahBurning) and 1346 (HyperStepup) 10000 as it opens, 0 support gift, 1 Lv. 200 menu, 3000 take all
     EVENT_LIST_ENTRY_REQUEST(1176), // 272 0x498, client 0x145232c40: int 0, int category, int entry, byte; category 2 entry 8 opens Challenger Hyper Burning MAX (GMS answers CLOSE_UI 1663, CLOSE_UI 1346, OPEN_UI 140145), entry 1 a type 5 one's (CLOSE_UI 1663, CLOSE_UI 140145, OPEN_UI 1346)
     GET_SERVER_TIME(588), // 272 0x146050230: empty; the client asks when its clock has drifted from its tick count (checked every 10 min, 30 min apart), answered by Out GET_SERVER_TIME
@@ -816,6 +818,7 @@ public enum InHeader {
     HEXA_SOL_JANUS_REQUEST(1145), // v271 (v265 1121): send-site alignment, 4
     SOL_HECATE_SKIN_REQUEST(673), // 272.3 0x14195bb80 / 0x14195bc10: 4 type (1 wear, 2 unlock), 4 skin id / family
     HEXA_SOL_HECATE_PACTUM_REQUEST(1146), // 272 0x1425fe9b0: 4 value, 4 slot; its 9 call sites pass slot 0 (Charon command), 1, 2 (bound skills)
+    RP_DUNGEON_MOB_HIT(1148), // 272 0x1458cca10: 4 mob, 4 tick, 4 attack index (-1 body), 4 side, 1; sent instead of USER_HIT while the user plays an RP champion, with no damage: the server takes the HP
     HEXA_MATRIX_OPERATION(1150), // v271 (v265 1124): all 10 senders as v265
     HEXA_ERDA_CONVERSION(1151), // v271 (v265 1125): | 4 4
     ITEM_USE_COUNT_REQUEST(1152), // v271 only, sender 0x14298f3af: 4 item id, 4 count (the "how many?" box; Sol Erda energy)
@@ -947,8 +950,6 @@ public enum InHeader {
     UNKNOWN_OPCODE_1109_SINK(1131), // v271 (v265 1109) // 0x144f4ff70: byte
     UNKNOWN_OPCODE_212_SINK(212), // 0x1404a4080..: int type 0/1/3/4, int
     UNKNOWN_OPCODE_1930_SINK(1974), // 0x143471790 / 0x143481e70: empty (world list release)
-    UNKNOWN_OPCODE_1934_SINK(1934), // 272 0x144f282d0 (271.5 In 1890): 4 object id, 2 short, 4, 4 (6, 4036503, quest 37169 seen); Night Walker; GMS answers nothing (24 requests, no reply within 120 ms of any)
-    UNKNOWN_OPCODE_1933_SINK(1933), // 272 0x144f22940 (271.5 In 1889): 4 object id, 1 flag (1 on open, 0 from the object's destructor); Night Walker; GMS answers nothing (6 requests)
     UNKNOWN_OPCODE_299_SINK(299), // 272 0x145fe95c0 (271.5 In 296): 4 item id 5010090 to 5010092, 0 when it goes off; sent with In 298; GMS answers nothing (4 requests)
     UNKNOWN_OPCODE_298_SINK(298), // 272 0x145fe95c0 (271.5 In 295): 4 item id 5010087 to 5010089, 0 when it goes off; GMS answers nothing (4 requests)
     UNKNOWN_OPCODE_438_SINK(438), // 272 0x143c51df0 (271.5 In 430): 4 skill (61111100 seen), 4 value, 1 flag, then -1; Kaiser, every 330 ms; GMS answers nothing (28 requests, no reply within 120 ms of any)
@@ -979,6 +980,9 @@ public enum InHeader {
     CLIENT_LOAD_DONE_NOTICE(235), // v271 0x14398a5a0 (v265 232): empty, the login loader thread finished its four loads
     SELECT_WORLD_RESULT_ACK(236), // v271 0x1439c63a0 (v265 233): empty, end of the select-world result handler
     QUICK_LOGIN_REQUEST(218), // v271 0x1439acad0, new: empty, login screen opened; answered with QUICK_LOGIN
+    LOGIN_FILE_LIST_REPORT_SINK(120), // 272 0x1416ffc70: 8 ints and a string, then hashed file entries; sent at the world pick next to 178, GMS answers none
+    LOGIN_SCREEN_REPORT_SINK(219), // 272 0x143dca9e0, the login screen's version label: 4 1 1 4 1 Buf 4 ...; sometimes empty
+    LOGIN_LOCALE_REPORT_SINK(240), // 272 0x141489120 / 0x14148c4c0 at the game server login: 1 flag, then 4 4 or a string ("en-US")
     QUICK_LOGIN_WORLD_CHANGE(2028), // v271 0x143a6c380: empty, Quick Login state dropped when another world is picked
     QUICK_LOGIN_CANCEL(2031), // v271 0x145a5fde0 (from 0x145b17e80): empty, Quick Login state dropped; no reply
     FIELD_INIT_NOTICE_789(819), // v271 (v265 789) // 0x14536c3b0: empty, first field entry after migrate (with 846)
@@ -1010,6 +1014,7 @@ public enum InHeader {
     UNKNOWN_OPCODE_1063_SINK(1083), // v271 0x141ad39d0 and others: 4 type + ints, UI step/skip/done report
     SHOP_COLLECTOR_CHECK_REQUEST(1096), // v271 0x140c57120/0x140c56ab0: 4 + 8 + 8, the collector period it holds; sent again only after SHOP_COLLECTOR_INIT
     UNKNOWN_OPCODE_1098_SINK(1118), // v271 0x1454d2030: empty, at most once a second
+    RP_DUNGEON_PING(1760), // 272 RP Dungeon field 0x142d27300 (+0x142d23990, 0x142d27c70): empty, at most once a minute
     UNKNOWN_OPCODE_1241_SINK(1241), // 272 0x1419068d0: 2 type 9, 8 meso, sent after a meso change while above 9,999,999 (other types 0x140fe2230/0x141c62c20); GMS answers none
     MOB_PATTERN_RUN_END_REQUEST(1761), // 4 mob, 4 run, 4 state (0 = the run ended), 1 trailing byte; answered by Out 953 with the same 13 bytes
     MOB_PATTERN_AREA_HIT_NOTICE(1763), // 272 0x142c97650 (271.5 In 1728): 4 mob, 4 template, 4 run key, 4 1, 1, 4 x, 4 y when the user's box meets a pattern area; GMS answers nothing (Limbo, 33)
@@ -1147,7 +1152,7 @@ public enum InHeader {
     PEACEMAKER_TRAVEL_CONTACT_COUNT(UNVERIFIED_OP), // v232 1197
     PEACEMAKER_EXPLOSION_CONTACT_COUNT(1467), // v265 1395 // v265 RE 0x144f180f0: 4 skill 4 4 B16 rect 4 4 (caller checks 400021077)
 
-    ILLIUM_RESONANCE_LINK(UNVERIFIED_OP), // v232 1202
+    ILLIUM_RESONANCE_LINK(1471), // 272 (271.5 1436): 4 skill, 2 2 beam start, 2 2 beam end, 4 n, n x 4 mob, 4 n, n x 4 char; once a second while Resonance is on, GMS answers EFFECT type 4
 
 
     B_E_G_I_N__R_H_Y_T_H_M_G_A_M_E(UNVERIFIED_OP), // v232 1194
@@ -1246,6 +1251,9 @@ public enum InHeader {
     SSFS_EXIT(UNVERIFIED_OP), // v232 1271
     SPECIAL_GAME_EXIT(873), // v271 (v265 845): exit-button UI 0x1446a0f50 (int type, int field type) and a confirm dialog 0x142721090 (type 12); v265 RE exit-button UI 0x1440710a0: int type (2 Legion raid, 3 Spirit Savior), int current map id
     MIDNIGHT_CHASER_REQUEST(1789), // v271 (v265 1716), send-site alignment; empty body, sent right after each USER_PORTAL_TELEPORT_REQUEST in the field; not a search, GMS answers nothing; 271.5 1753
+    RP_DUNGEON_KEY_SETTING(1791), // 272 0x144f81790: 4 mode (1-4), 6 x 4 key slots (0 = empty); 0x144f96ab0: 4, n x 4
+    RP_DUNGEON_PICK(1792), // 272 Champ Select 0x144f881e0: 4 (window+0x30c, the champion picked, Inferred)
+    RP_DUNGEON_SELECT(1799), // 272 0x144f996b0: a value (0x141b5deb0), then 4; Select / confirm (Inferred)
     ACTOR_RPC_ALT(1773), // v271 (v265 1700): same body as USER_ACTOR_RPC; the client picks it when its other actor channel is unset
     SPIRIT_SAVIOR_REQUEST(1701), // v271 (v265 1630), send-site alignment; v265 RE 0x143108b60 (Spirit Savior field, mouse-up): empty body
     // 272.3 sender 0x143964a10 (a field attack object's action, sent by its rider): int object id, int rider char id,
@@ -1386,10 +1394,10 @@ public enum InHeader {
     UNK227_1500(UNVERIFIED_OP), // v232 1533
 
     B_E_G_I_N__R_A_I_S_E(UNVERIFIED_OP), // v232 1536
-    RAISE_REFRESH(UNVERIFIED_OP), // v232 1537
-    RAISE_UI_STATE(UNVERIFIED_OP), // v232 1538
-    RAISE_INC_EXP(UNVERIFIED_OP), // v232 1539
-    RAISE_ADD_PIECE(UNVERIFIED_OP), // v232 1540
+    RAISE_REFRESH(1932), // v232 1537; 272 0x144f24570 (271.5 In 1888): 4 raise item id, sent on opening its window; GMS answers the item quest's record
+    RAISE_UI_STATE(1933), // v232 1538; 272 0x144f22940 (271.5 In 1889): 4 raise item id, 1 flag (1 on open, 0 from the window's destructor); GMS answers nothing
+    RAISE_INC_EXP(1934), // v232 1539; 272 0x144f282d0 (271.5 In 1890): 4 raise item id, 2 slot, 4 item id, 4 quest id; GMS answers the quest record + the item taken
+    RAISE_ADD_PIECE(1935), // v232 1540; 272 0x144f2a3e0 (271.5 In 1891): 4 raise item id, 2 slot, 4 item id, 4; no GMS sample, no handler
     E_N_D__R_A_I_S_E(UNVERIFIED_OP), // v232 1541
 
     SEND_MATE_MAIL(UNVERIFIED_OP), // v232 1542

@@ -208,14 +208,19 @@ public class TradingRoom extends MiniRoom {
 
     private static void transfer(Char from, Char to, TradeOffer offer, UUID tradeUuid) {
         for (var item : offer.getOfferedItems().values()) {
-            if (item instanceof Equip equip) {
-                equip.removeScissor();
-            }
+            spendTrade(item);
             deliver(to, item);
             TransactionLogger.addTradeTransaction(tradeUuid, item, from, to);
         }
         TransactionLogger.addTradeTransaction(tradeUuid, offer.getMoney(), from, to);
         to.addMoney(offer.getMoney());
+    }
+
+    /** A trade uses up Scissors of Karma; a cash equip tradable until used stays tradable until worn. */
+    static void spendTrade(Item item) {
+        if (item instanceof Equip equip && !equip.isTradableUntilUsed()) {
+            equip.removeScissor();
+        }
     }
 
     /** A traded item that doesn't go in after all (the inventory changed since the check) goes to the storage. */

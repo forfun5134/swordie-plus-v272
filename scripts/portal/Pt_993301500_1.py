@@ -1,3 +1,3 @@
 # Inside the Mind: Ferocity (993301500), pt_1: back to Stirring.
-sm.warp(993301300, 0)
-sm.dispose()
+execfile("scripts/portal/_specter_room.py")
+go(993301300, False)

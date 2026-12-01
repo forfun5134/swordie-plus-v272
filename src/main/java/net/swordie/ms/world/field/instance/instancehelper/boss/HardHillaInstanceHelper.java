@@ -24,7 +24,9 @@ public class HardHillaInstanceHelper extends InstanceHelper {
     private ScheduledFuture vampCheckTimer;
     private ScheduledFuture vampEndTimer;
     private static final int VAMP_DURATION = 25000; //ms,can be found in skill info
-    private static final int VAMP_TICK_TIME = 1000; //ms
+    // GMS v272 (Hard Hilla): the first absorb ~4.4 s after the vamp starts, then one every ~2.3 s
+    private static final int VAMP_FIRST_TICK = 4400;
+    private static final int VAMP_TICK_TIME = 2300;
     // 251 is left out: it is the Gray Maiden summon at 50% (summonOnce in MobSkill 200)
     private List<Integer> possibleSpawnSlvs = Arrays.asList(new Integer[]{249, 252, 253, 256});
     private static final int AZWAN_GHOST = 8870107;
@@ -43,7 +45,7 @@ public class HardHillaInstanceHelper extends InstanceHelper {
         if (vampCheckTimer != null) {
             EventManager.stopTimer(vampCheckTimer);
         }
-        vampCheckTimer = addTimer(EventManager.addFixedRateEvent(() -> onVampTick(), VAMP_TICK_TIME, VAMP_TICK_TIME));
+        vampCheckTimer = addTimer(EventManager.addFixedRateEvent(() -> onVampTick(), VAMP_FIRST_TICK, VAMP_TICK_TIME));
 
         if (vampEndTimer != null) {
             EventManager.stopTimer(vampEndTimer);
@@ -71,7 +73,6 @@ public class HardHillaInstanceHelper extends InstanceHelper {
 
 
         hilla.heal((int) (hilla.getMaxHp() * 0.01D * fieldMobs.size()));
-        field.broadcastPacket(HillaFieldPacket.vampHillaAbsorb(hilla.getObjectId()));
     }
 
     public void onVampFinished() {

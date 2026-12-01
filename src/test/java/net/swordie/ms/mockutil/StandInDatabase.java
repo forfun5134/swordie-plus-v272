@@ -18,6 +18,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,9 +38,9 @@ import java.util.regex.Pattern;
 public final class StandInDatabase extends ExternalResource {
 
     /** The rows written and committed, each as its parameters in order. */
-    public final List<List<Object>> saved = new ArrayList<>();
-    /** What the database saw, for a failing case's message. */
-    public final List<String> events = new ArrayList<>();
+    public final List<List<Object>> saved = Collections.synchronizedList(new ArrayList<>());
+    /** What the database saw, for a failing case's message. Other threads (a save the level-up starts) write here too. */
+    public final List<String> events = Collections.synchronizedList(new ArrayList<>());
     private final Map<String, List<List<Object>>> answers = new LinkedHashMap<>();
     private final List<String> failing = new ArrayList<>();
     private final List<String> failingReads = new ArrayList<>();

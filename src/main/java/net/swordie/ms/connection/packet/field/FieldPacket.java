@@ -68,6 +68,8 @@ public class FieldPacket {
 
     private static final int RUNE_DISAPPEAR_DELAY = 100;
     private static final int RUNE_ACT_SUCCESS_VALUE = 3;
+    /** The only FIELD_OBJECT_VIEW mode the client handles (0x1438E5700). */
+    private static final int FIELD_OBJECT_VIEW_SET = 1;
     private static final byte RUNE_STONE_USE_END_VALUE = 1;
 
     public static OutPacket quickslotInit(List<Integer> keys) {
@@ -1231,9 +1233,8 @@ public class FieldPacket {
 
     public static OutPacket runeStoneSkillAck(RuneType runeType) {
         OutPacket outPacket = new OutPacket(OutHeader.RUNE_STONE_SKILL_ACK);
-
-        outPacket.encodeByte(runeType.getVal());
-        outPacket.encodeInt(0);
+        // 272.3 0x1459e0920 reads one int: 0 plays the Destruction effect, 2 shows the giant potion text
+        outPacket.encodeInt(runeType.getVal());
 
         return outPacket;
     }
@@ -1390,6 +1391,16 @@ public class FieldPacket {
         return outPacket;
     }
 
+    /** A toggle skill on the temporary bar shown as on or off (Kai's Chrono Rend while it runs). */
+    public static OutPacket temporarySkillActive(int skillId, boolean on) {
+        var outPacket = new OutPacket(OutHeader.TEMPORARY_SKILL_ACTIVE);
+
+        outPacket.encodeInt(skillId);
+        outPacket.encodeByte(on);
+
+        return outPacket;
+    }
+
     /** A temporary-bar skill's cooltime; byCast is 1 when the player's cast started it, 0 when the fight set it. */
     public static OutPacket bossFieldSkillCooltime(int skillId, int cooltimeMs, boolean byCast) {
         var outPacket = new OutPacket(OutHeader.BOSS_FIELD_SKILL_COOLTIME);
@@ -1398,6 +1409,39 @@ public class FieldPacket {
         outPacket.encodeInt(cooltimeMs);
         outPacket.encodeInt(0);
         outPacket.encodeByte(byCast);
+
+        return outPacket;
+    }
+
+    /** An event skill's effect (Shadow Supplies' gauge-full start); the client answers when it ends. */
+    public static OutPacket eventSkillEffect(int skillId, int durationMs, String effect, String name) {
+        var outPacket = new OutPacket(OutHeader.EVENT_SKILL_EFFECT);
+
+        outPacket.encodeInt(skillId);
+        outPacket.encodeInt(durationMs);
+        outPacket.encodeString(effect);
+        outPacket.encodeString(name);
+        outPacket.encodeByte(0);
+
+        return outPacket;
+    }
+
+    /** An event skill's timed cast. */
+    public static OutPacket eventSkillStart(int skillId, int durationMs) {
+        var outPacket = new OutPacket(OutHeader.EVENT_SKILL_START);
+
+        outPacket.encodeInt(durationMs);
+        outPacket.encodeInt(skillId);
+        outPacket.encodeByte(0);
+
+        return outPacket;
+    }
+
+    public static OutPacket eventSkillEnd(int skillId) {
+        var outPacket = new OutPacket(OutHeader.EVENT_SKILL_END);
+
+        outPacket.encodeInt(skillId);
+        outPacket.encodeByte(0);
 
         return outPacket;
     }
@@ -2004,6 +2048,16 @@ public class FieldPacket {
             outPacket.encodeInt(id);
             outPacket.encodeByte(on.test(id));
         }
+        return outPacket;
+    }
+
+    /** FIELD_OBJECT_VIEW: shows or hides a tagged map layer; the view rect is read by fields that override it. */
+    public static OutPacket fieldObjectView(String tag, boolean on, Rect viewRect) {
+        OutPacket outPacket = new OutPacket(OutHeader.FIELD_OBJECT_VIEW);
+        outPacket.encodeInt(FIELD_OBJECT_VIEW_SET);
+        outPacket.encodeString(tag);
+        outPacket.encodeInt(on ? 1 : 0);
+        outPacket.encodeRectInt(viewRect);
         return outPacket;
     }
 

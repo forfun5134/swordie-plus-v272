@@ -194,6 +194,7 @@ public class MobModule {
                 && !mob.isBlockAttack()
                 && mob.getAttackCooldown() == 0
                 && mob.hasAttackOffCooldown(AFTER_DELAY_KEY) // the pause after the last attack
+                && !mob.isHeldForSkill()
                 && Util.succeedProp(GameConstants.MOB_ATTACK_CHANCE);
 
         mob.setInAttack(afterAttackCount > 0);
@@ -287,6 +288,10 @@ public class MobModule {
         }
 
         mob.setPreparedSkill(null);
+        var instance = field.getInstance();
+        if (instance != null && instance.getInstanceHelper() != null) {
+            instance.getInstanceHelper().onMobSkillStarted(mob, mobSkill);
+        }
         return true;
     }
 

@@ -1,5 +1,6 @@
 package net.swordie.ms.handlers.user;
 
+import net.swordie.ms.client.character.events.SpecterBlast;
 import net.swordie.ms.client.character.skills.SkillCooldownStart;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.events.Events;
@@ -590,7 +591,7 @@ public class SkillHandler {
         inPacket.decodeInt(); // crc
         inPacket.decodeInt(); // v271: the int after the skill id moved here (-1)
         int skillID = inPacket.decodeInt();
-        if (refusesCast(chr.getField(), skillID)) {
+        if ((refusesCast(chr.getField(), skillID) && !SpecterBlast.isChampionSkill(chr, skillID))) {
             chr.dispose();
             return;
         }
@@ -724,7 +725,7 @@ public class SkillHandler {
      * @return false when the field allows no skills
      */
     public static boolean castToggleAtLogin(Char chr, int skillID, int slv) {
-        if (chr.getField() == null || refusesCast(chr.getField(), skillID)) {
+        if (chr.getField() == null || (refusesCast(chr.getField(), skillID) && !SpecterBlast.isChampionSkill(chr, skillID))) {
             return false;
         }
         SkillUseInfo skillUseInfo = new SkillUseInfo();

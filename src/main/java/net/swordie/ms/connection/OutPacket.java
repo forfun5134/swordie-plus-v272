@@ -2,6 +2,7 @@ package net.swordie.ms.connection;
 
 import io.netty.util.internal.OutOfDirectMemoryError;
 import net.swordie.ms.connection.api.ApiOutHeader;
+import net.swordie.ms.connection.netty.OutShapeLog;
 import net.swordie.ms.connection.packet.ActorNote;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.util.*;
@@ -21,6 +22,8 @@ public class OutPacket extends Packet {
     private short op;
     private ActorNote actorNote;
     private String headerName;
+    private StringBuilder shape;
+    private int quiet;
     private static final Logger log = LogManager.getRootLogger();
 
     /**
@@ -41,6 +44,33 @@ public class OutPacket extends Packet {
         }
         encodeShort(op);
         this.op = op;
+        if (OutShapeLog.ON) {
+            shape = new StringBuilder(32);
+        }
+    }
+
+    private void tok(String t) {
+        if (shape != null && quiet == 0) {
+            shape.append(t);
+        }
+    }
+
+    /** Starts recording field widths for this packet (OutShapeLog does it for every packet while it is on). */
+    public OutPacket recordShape() {
+        if (shape == null) {
+            shape = new StringBuilder(32);
+        }
+        return this;
+    }
+
+    /** The field widths written so far (see OutShapeLog), once: later calls return null. */
+    public synchronized String takeShape() {
+        if (shape == null) {
+            return null;
+        }
+        String s = shape.toString();
+        shape = null;
+        return s;
     }
 
     /**
@@ -122,6 +152,7 @@ public class OutPacket extends Packet {
      * @param b The byte to encode.
      */
     public void encodeByte(byte b) {
+        tok("1");
         if (baosPtr >= baos.length) {
             byte[] newBaos = new byte[baos.length * 2];
             System.arraycopy(baos, 0, newBaos, 0, baos.length);
@@ -137,9 +168,12 @@ public class OutPacket extends Packet {
      * @param bArr The byte array to encode.
      */
     public void encodeArr(byte[] bArr) {
+        tok("A" + bArr.length + ";");
+        quiet++;
         for (byte b : bArr) {
             encodeByte(b);
         }
+        quiet--;
     }
 
     /**
@@ -175,18 +209,27 @@ public class OutPacket extends Packet {
      * @param s The short to encode.
      */
     public void encodeShort(short s) {
+        tok("2");
+        quiet++;
         encodeByte(s & 0xFF);
         encodeByte((s >>> 8) & 0xFF);
+        quiet--;
     }
 
     public void encodeShortBE(short s) {
+        tok("2");
+        quiet++;
         encodeByte((s >>> 8) & 0xFF);
         encodeByte(s & 0xFF);
+        quiet--;
     }
 
     public void encodeIntBE(int i) {
+        tok("4");
+        quiet++;
         encodeShort((i >>> 16) & 0xFFFF);
         encodeShort(i & 0xFFFF);
+        quiet--;
     }
 
     /**
@@ -195,8 +238,11 @@ public class OutPacket extends Packet {
      * @param i The integer to encode.
      */
     public void encodeInt(int i) {
+        tok("4");
+        quiet++;
         encodeShort(i & 0xFFFF);
         encodeShort((i >>> 16) & 0xFFFF);
+        quiet--;
     }
 
     /**
@@ -205,8 +251,11 @@ public class OutPacket extends Packet {
      * @param l The long to encode.
      */
     public void encodeLong(long l) {
+        tok("8");
+        quiet++;
         encodeInt((int) (l & 0xFFFFFFFFL));
         encodeInt((int) ((l >>> 32L) & 0xFFFFFFFFL));
+        quiet--;
     }
 
     /**
@@ -215,12 +264,18 @@ public class OutPacket extends Packet {
      * @param l The long to encode.
      */
     public void encodeLongBE(long l) {
+        tok("8");
+        quiet++;
         encodeIntBE((int) ((l >>> 32L) & 0xFFFFFFFFL));
         encodeIntBE((int) (l & 0xFFFFFFFFL));
+        quiet--;
     }
 
     public void encodeDouble(double d) {
+        tok("d");
+        quiet++;
         encodeLong(Double.doubleToRawLongBits(d));
+        quiet--;
     }
 
     /**
@@ -238,8 +293,11 @@ public class OutPacket extends Packet {
             log.error("Tried to encode a string that is too big.");
             return;
         }
+        tok("S");
+        quiet++;
         encodeShort((short) b.length);
         encodeArr(b);
+        quiet--;
     }
 
     /**
@@ -249,18 +307,24 @@ public class OutPacket extends Packet {
      * @param length The size of the field in bytes.
      */
     public void encodeString(String s, short length) {
+        tok("A" + length + ";");
+        quiet++;
         byte[] b = ClientText.bytes(s, length);
         encodeArr(b);
         for (int i = b.length; i < length; i++) {
             encodeByte((byte) 0);
         }
+        quiet--;
     }
 
     /** Writes a String into a field of exactly <code>size</code> bytes whose last byte is always a terminating zero. */
     public void encodeFixedString(String s, int size) {
+        tok("A" + size + ";");
+        quiet++;
         byte[] b = ClientText.bytes(s, size - 1);
         encodeArr(b);
         encodeArr(new byte[size - b.length]);
+        quiet--;
     }
 
     @Override
@@ -330,12 +394,15 @@ public class OutPacket extends Packet {
 
     /** The client's compact signed int (DecodeCSInt): zigzag, 7 bits a byte, low first, high bit = more. */
     public void encodeCompactInt(int value) {
+        tok("c");
+        quiet++;
         int z = (value << 1) ^ (value >> 31);
         while ((z & ~0x7F) != 0) {
             encodeByte((z & 0x7F) | 0x80);
             z >>>= 7;
         }
         encodeByte(z);
+        quiet--;
     }
 
     public void encodeString(String name, int length) {
