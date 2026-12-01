@@ -18,6 +18,7 @@ import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.CCashShop;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.field.FieldPacket;
@@ -30,8 +31,10 @@ import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.loaders.DataTable;
+import net.swordie.ms.loaders.EtcData;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.QuestData;
+import net.swordie.ms.loaders.containerclasses.CommodityItem;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.util.FileTime;
@@ -46,9 +49,11 @@ import net.swordie.ms.world.events.RunPhase;
 import net.swordie.ms.world.events.RunRewards;
 import net.swordie.ms.world.events.Track;
 import net.swordie.ms.world.field.instance.Instance;
+import net.swordie.ms.world.shop.cashshop.CashShop.CommodityOverride;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.DayOfWeek;
 import java.time.Duration;
@@ -103,6 +108,8 @@ public final class ChallengerPass {
     /** The Cash Shop commodity serial numbers of the two pass items. */
     public static final int EXP_PASS_SN = 130000122;
     public static final int PREMIUM_PASS_SN = 130000123;
+    private static final byte CASH_WORLD_ELIGIBLE_ALL = 1;
+    private static final int PASS_LIMIT_TYPE = 3;
 
     private static final int BUTTON_MISSIONS = 1011;
     private static final int BUTTON_BUY_POINTS = 1012;
@@ -274,7 +281,7 @@ public final class ChallengerPass {
     }
 
     /** Installs a store instance (returns the previous one); tests use an in-memory double here. */
-    static ChallengerPassStore useStore(ChallengerPassStore replacement) {
+    public static ChallengerPassStore useStore(ChallengerPassStore replacement) {
         ChallengerPassStore previous = store;
         store = replacement == null ? new ChallengerPassStore() : replacement;
         return previous;
@@ -1058,6 +1065,98 @@ public final class ChallengerPass {
         return name + " activated: Special Challenger Pass Support.";
     }
 
+    /** Result codes for purchasing a Challenger Pass through Cash Shop. */
+    public enum CashPurchaseOutcome {
+        PURCHASED,
+        ALREADY_BOUGHT,
+        EXP_REQUIRED,
+        INELIGIBLE,
+        NOT_RUNNING,
+        FREE_PASS,
+        CLAIM_PERIOD_ZERO_LEVEL,
+        INVALID_SN
+    }
+
+    /** Outcome and updated state returned by an in-transaction Cash Shop pass purchase. */
+    public record CashPurchaseResult(CashPurchaseOutcome outcome, State state, long runId) {
+        public boolean ok() {
+            return outcome == CashPurchaseOutcome.PURCHASED;
+        }
+    }
+
+    /** @return whether this commodity serial number belongs to one of the two Challenger Passes */
+    public static boolean isPassSn(int sn) {
+        return recordForSn(sn) != 0;
+    }
+
+    /** Cash Shop commodity overrides for the Challenger passes (130000122 / 130000123) on this character's world. */
+    public static List<CommodityOverride> cashShopOverrides(Char chr) {
+        if (chr == null || chr.getAccount() == null) {
+            return List.of();
+        }
+        Context ctx = resolve(chr, nowInstant());
+        if (ctx.mode() == Mode.LEGACY) {
+            return List.of();
+        }
+        return List.of(buildPassOverride(chr, ctx, EXP_PASS_SN), buildPassOverride(chr, ctx, PREMIUM_PASS_SN));
+    }
+
+    /** @return the Cash Shop commodity override for {@code sn}, or null when WZ values apply unchanged */
+    public static CommodityOverride cashShopOverride(Char chr, int sn) {
+        if (!isPassSn(sn) || chr == null || chr.getAccount() == null) {
+            return null;
+        }
+        Context ctx = resolve(chr, nowInstant());
+        if (ctx.mode() == Mode.LEGACY) {
+            return null;
+        }
+        return buildPassOverride(chr, ctx, sn);
+    }
+
+    private static CommodityOverride buildPassOverride(Char chr, Context ctx, int sn) {
+        if (ctx.mode() != Mode.GOVERNED || !ctx.phase().claimsOpen() || !ctx.worldAllowed(chr)) {
+            return CommodityOverride.offSale(sn);
+        }
+        int price = sn == PREMIUM_PASS_SN ? ctx.rules().premiumPassPrice() : ctx.rules().expPassPrice();
+        if (price <= 0) {
+            return CommodityOverride.offSale(sn);
+        }
+        LocalDateTime termStart = LocalDateTime.ofInstant(ctx.run().config().start(), FileTime.clientZone());
+        LocalDateTime termEnd = LocalDateTime.ofInstant(ctx.run().config().claimDeadline(), FileTime.clientZone());
+        return new CommodityOverride(sn, true, CASH_WORLD_ELIGIBLE_ALL, price, termStart, termEnd, true);
+    }
+
+    /** @return the effective Cash Shop NX price of {@code ci} for this character */
+    public static int cashShopPrice(Char chr, CommodityItem ci) {
+        if (ci == null) {
+            return 0;
+        }
+        CommodityOverride override = cashShopOverride(chr, ci.getSn());
+        if (override != null) {
+            if (Boolean.FALSE.equals(override.onSale())) {
+                return 0;
+            }
+            if (override.price() != null) {
+                return override.price();
+            }
+        }
+        return ci.getPrice();
+    }
+
+    /** How many of a Challenger Pass commodity this account bought in its current run, or null otherwise. */
+    public static OutPacket limitInfo(Char chr, int sn, int type) {
+        if (chr == null || !isPassSn(sn)) {
+            return null;
+        }
+        CommodityItem ci = EtcData.getCommodityItem(sn);
+        int expectedType = ci != null && ci.getLimitType() > 0 ? ci.getLimitType() : PASS_LIMIT_TYPE;
+        if (type != expectedType) {
+            return null;
+        }
+        int bought = boughtBySn(chr, sn) ? 1 : 0;
+        return CCashShop.cashItemLimit(sn, type, bought, FileTime.MAX_TIME());
+    }
+
     /** Marks a pass bought from the Cash Shop, before the player double-clicks it in the Cash inventory. */
     public static void markPurchased(Char chr, int sn) {
         int record = recordForSn(sn);
@@ -1102,40 +1201,189 @@ public final class ChallengerPass {
     /** Why the Cash Shop may not sell this pass now, or null when it may. */
     public static String cashShopRefusal(Char chr, int sn) {
         int record = recordForSn(sn);
-        if (record == 0) {
+        if (record == 0 || chr == null) {
             return null;
         }
-        String name = record == EXP_RECORD ? "Challenger EXP Pass" : "Challenger Premium Pass";
         Instant now = nowInstant();
         Context ctx = resolve(chr, now);
+        State s = null;
+        if (ctx.governed()) {
+            flushPendingKills(chr, ctx, now);
+            s = loadOptional(chr, ctx);
+        }
+        return refusalMessage(refusalOutcome(chr, sn, ctx, s), record, ctx.rules());
+    }
+
+    /** Runs outside a DB transaction to flush buffered kills and pre-validate a Heroic Cash Shop pass checkout. */
+    public static CashPurchaseOutcome precheckCashShop(Char chr, int sn) {
+        if (!isPassSn(sn)) {
+            return CashPurchaseOutcome.INVALID_SN;
+        }
+        Instant now = nowInstant();
+        Context ctx = resolve(chr, now);
+        State s = null;
+        if (ctx.governed()) {
+            flushPendingKills(chr, ctx, now);
+            s = loadOptional(chr, ctx);
+        }
+        return refusalOutcome(chr, sn, ctx, s);
+    }
+
+    /**
+     * Validates and marks a Challenger Pass purchased inside an open JDBC transaction (Heroic Cash Shop checkout).
+     * Never commits, rolls back, or opens another SQL connection.
+     */
+    public static CashPurchaseResult purchaseInCashShop(Connection con, Char chr, int sn, long nowMs)
+            throws SQLException {
+        int record = recordForSn(sn);
+        if (record == 0 || chr == null) {
+            return new CashPurchaseResult(CashPurchaseOutcome.INVALID_SN, null, 0L);
+        }
+        Instant now = Instant.ofEpochMilli(nowMs);
+        Context ctx = resolve(chr, now);
+        if (!ctx.governed()) {
+            return new CashPurchaseResult(refusalOutcome(chr, sn, ctx, null), null, 0L);
+        }
+        if (chr.getAccount() == null) {
+            return new CashPurchaseResult(CashPurchaseOutcome.NOT_RUNNING, null, 0L);
+        }
+        long runId = ctx.run().id();
+        if (!eligible(chr, ctx)) {
+            return new CashPurchaseResult(CashPurchaseOutcome.INELIGIBLE, null, runId);
+        }
+        int price = record == EXP_RECORD ? ctx.rules().expPassPrice() : ctx.rules().premiumPassPrice();
+        if (price <= 0) {
+            return new CashPurchaseResult(CashPurchaseOutcome.FREE_PASS, null, runId);
+        }
+        int accId = chr.getAccount().getId();
+        int worldId = chr.getAccount().getWorldId();
+        State locked = ChallengerPassStore.ensure(con, runId, accId, worldId, nowMs);
+        CashPurchaseOutcome check = refusalOutcome(chr, sn, ctx, locked);
+        if (check != CashPurchaseOutcome.PURCHASED) {
+            return new CashPurchaseResult(check, locked, runId);
+        }
+        PassTrack track = record == EXP_RECORD ? PassTrack.EXP : PassTrack.PREMIUM;
+        PurchaseResult res = ChallengerPassStore.markPurchased(con, runId, accId, worldId, track, false, nowMs);
+        if (!res.purchased()) {
+            return new CashPurchaseResult(CashPurchaseOutcome.ALREADY_BOUGHT, res.state(), runId);
+        }
+        return new CashPurchaseResult(CashPurchaseOutcome.PURCHASED, res.state(), runId);
+    }
+
+    /**
+     * Marks a Challenger Pass purchased for Interactive Cash Shop checkouts after balance verification.
+     *
+     * @return null on success, or the player-facing refusal text
+     */
+    public static String purchaseCashPass(Char chr, int sn) {
+        int record = recordForSn(sn);
+        if (record == 0 || chr == null) {
+            return "The Challenger Pass cannot be purchased right now.";
+        }
+        Instant now = nowInstant();
+        Context ctx = resolve(chr, now);
+        if (ctx.governed() && chr.getAccount() != null) {
+            flushPendingKills(chr, ctx, now);
+            long runId = ctx.run().id();
+            int accId = chr.getAccount().getId();
+            int worldId = chr.getAccount().getWorldId();
+            long nowMs = now.toEpochMilli();
+            try {
+                State current = store.ensure(runId, accId, worldId, nowMs);
+                CashPurchaseOutcome check = refusalOutcome(chr, sn, ctx, current);
+                if (check != CashPurchaseOutcome.PURCHASED) {
+                    return refusalMessage(check, record, ctx.rules());
+                }
+                PassTrack track = record == EXP_RECORD ? PassTrack.EXP : PassTrack.PREMIUM;
+                PurchaseResult res = store.markPurchased(runId, accId, worldId, track, false, nowMs);
+                if (!res.purchased()) {
+                    return refusalMessage(CashPurchaseOutcome.ALREADY_BOUGHT, record, ctx.rules());
+                }
+                ensure(chr);
+                projectState(chr, ctx, res.state(), now);
+                return null;
+            } catch (SQLException e) {
+                log.error("Challenger Pass: purchaseCashPass failed for char {} sn {}", chr.getId(), sn, e);
+                return "Try again.";
+            }
+        }
+        CashPurchaseOutcome check = refusalOutcome(chr, sn, ctx, null);
+        if (check != CashPurchaseOutcome.PURCHASED) {
+            return refusalMessage(check, record, ctx.rules());
+        }
+        set(chr, record, KEY_PURCHASED, "1");
+        return null;
+    }
+
+    /** Projects committed Cash Shop purchase state onto the character after DB commit. */
+    public static void afterCashShopPurchase(Char chr, int sn, State state) {
+        int record = recordForSn(sn);
+        if (record == 0 || chr == null) {
+            return;
+        }
+        Instant now = nowInstant();
+        Context ctx = resolve(chr, now);
+        if (ctx.governed()) {
+            if (state != null) {
+                ensure(chr);
+                projectState(chr, ctx, state, now);
+            }
+            return;
+        }
+        set(chr, record, KEY_PURCHASED, "1");
+    }
+
+    private static CashPurchaseOutcome refusalOutcome(Char chr, int sn, Context ctx, State s) {
+        int record = recordForSn(sn);
+        if (record == 0 || chr == null) {
+            return CashPurchaseOutcome.INVALID_SN;
+        }
         if (ctx.mode() == Mode.CLOSED_BY_RUN) {
-            return "The Challenger Pass is not running right now.";
+            return CashPurchaseOutcome.NOT_RUNNING;
         }
         if (ctx.governed()) {
             if (!eligible(chr, ctx)) {
-                return notEligibleText(ctx.rules());
+                return CashPurchaseOutcome.INELIGIBLE;
             }
-            State s = loadOptional(chr, ctx);
+            int price = record == EXP_RECORD ? ctx.rules().expPassPrice() : ctx.rules().premiumPassPrice();
+            if (price <= 0) {
+                return CashPurchaseOutcome.FREE_PASS;
+            }
             int lv = s == null ? 0 : s.lv();
             if (!ctx.phase().progressionOpen() && lv < 1) {
-                return "You need at least Challenger Pass Lv. 1 to purchase a pass during the claim period.";
+                return CashPurchaseOutcome.CLAIM_PERIOD_ZERO_LEVEL;
             }
             PassTrack track = record == EXP_RECORD ? PassTrack.EXP : PassTrack.PREMIUM;
             if (s != null && (s.isTrackActive(track) || s.isTrackPurchased(track))) {
-                return name + " is already active.";
+                return CashPurchaseOutcome.ALREADY_BOUGHT;
             }
             if (record == PREMIUM_RECORD && (s == null || !s.expActive())) {
-                return "Buy the Challenger EXP Pass first.";
+                return CashPurchaseOutcome.EXP_REQUIRED;
             }
-            return null;
+            return CashPurchaseOutcome.PURCHASED;
         }
         if (isActive(chr, record) || isPurchased(chr, record)) {
-            return name + " is already active.";
+            return CashPurchaseOutcome.ALREADY_BOUGHT;
         }
         if (record == PREMIUM_RECORD && !isActive(chr, EXP_RECORD)) {
-            return "Buy the Challenger EXP Pass first.";
+            return CashPurchaseOutcome.EXP_REQUIRED;
         }
-        return null;
+        return CashPurchaseOutcome.PURCHASED;
+    }
+
+    private static String refusalMessage(CashPurchaseOutcome outcome, int record, Rules rules) {
+        String name = record == EXP_RECORD ? "Challenger EXP Pass" : "Challenger Premium Pass";
+        return switch (outcome) {
+            case PURCHASED -> null;
+            case NOT_RUNNING -> "The Challenger Pass is not running right now.";
+            case INELIGIBLE -> notEligibleText(rules);
+            case FREE_PASS -> name + " is free right now. Claim it in the Challenger Pass window.";
+            case CLAIM_PERIOD_ZERO_LEVEL ->
+                    "You need at least Challenger Pass Lv. 1 to purchase a pass during the claim period.";
+            case ALREADY_BOUGHT -> name + " is already active.";
+            case EXP_REQUIRED -> "Buy the Challenger EXP Pass first.";
+            case INVALID_SN -> "Try again.";
+        };
     }
 
     private static int recordForSn(int sn) {
@@ -1152,11 +1400,20 @@ public final class ChallengerPass {
 
     /** Double-clicking the Cash Shop pass item activates its track; the pass is kept when it can't be used yet. */
     public static void useCashPass(Char chr, Item item) {
+        if (chr == null || item == null) {
+            return;
+        }
         int record = item.getItemId() == EXP_PASS_ITEM ? EXP_RECORD : PREMIUM_RECORD;
         String name = item.getItemId() == EXP_PASS_ITEM ? "Challenger EXP Pass" : "Challenger Premium Pass";
         Instant now = nowInstant();
         Context ctx = resolve(chr, now);
+        if (ctx.mode() == Mode.CLOSED_BY_RUN) {
+            chr.chatMessage("The Challenger Pass is not running right now.");
+            chr.dispose();
+            return;
+        }
         if (ctx.governed()) {
+            flushPendingKills(chr, ctx, now);
             String refusal = governedUseRefusal(chr, ctx, record, name);
             if (refusal != null) {
                 chr.chatMessage(refusal);
@@ -1168,10 +1425,12 @@ public final class ChallengerPass {
                 ActivateResult activated = store.activateTrack(ctx.run().id(), chr.getAccount().getId(),
                         chr.getAccount().getWorldId(), track, now.toEpochMilli());
                 if (!activated.activated()) {
-                    chr.chatMessage(name + " is already active.");
+                    chr.chatMessage(record == PREMIUM_RECORD && !activated.state().expActive()
+                            ? "Use the Challenger EXP Pass first." : name + " is already active.");
                     chr.dispose();
                     return;
                 }
+                ensure(chr);
                 chr.consumeItem(item, 1);
                 keepTrackQuestStarted(chr, record);
                 projectState(chr, ctx, activated.state(), now);
