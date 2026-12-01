@@ -67,6 +67,12 @@ public class ScriptHandler {
         NpcMessageType nmt = smi.getNpcScriptInfo().getMessageType();
         // whether the server itself sent this dialog type (otherwise it's taken from the client)
         boolean serverSentType = nmt != null && smi.isActive(smi.getLastActiveScriptType());
+        // a scene's camera move or delay answering late (client 0x143C751E0) is never the answer to an open dialog:
+        // taken as one, it would close the line early and the next line would arrive over it
+        if (serverSentType && lastType == NpcMessageType.AskIngameDirection.getVal()
+                && nmt != NpcMessageType.AskIngameDirection) {
+            return;
+        }
         if (nmt == null) {
             nmt = lastType < NpcMessageType.values().length
                     ? Arrays.stream(NpcMessageType.values()).filter(n -> n.getVal() == lastType).findAny().orElse(NpcMessageType.None)
@@ -160,7 +166,9 @@ public class ScriptHandler {
             case AskIngameDirection:
                 action = inPacket.decodeByte();
                 InGameDirectionAsk answerType = InGameDirectionAsk.getByVal(action);
-                if (answerType == null || answerType == InGameDirectionAsk.NOT) {
+                // a skipped scene's camera moves and delays still answer after the scene has moved on: with no wait
+                // open they would end the next scene's first wait at once and send its next dialog over an open one
+                if (answerType == null || answerType == InGameDirectionAsk.NOT || !smi.isWaitingForAnswer()) {
                     return;
                 }
                 if (inPacket.getUnreadAmount() >= 2) {

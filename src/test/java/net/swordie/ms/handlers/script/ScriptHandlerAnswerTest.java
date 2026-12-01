@@ -18,7 +18,35 @@ public class ScriptHandlerAnswerTest {
     private static Client clientWaitingFor(NpcMessageType type) {
         Client client = Mockito.mock(Client.class, Mockito.RETURNS_DEEP_STUBS);
         Mockito.when(client.getChr().getScriptManager().getNpcScriptInfo().getMessageType()).thenReturn(type);
+        Mockito.when(client.getChr().getScriptManager().isWaitingForAnswer()).thenReturn(true);
         return client;
+    }
+
+    @Test
+    public void lateDelayAnswerDoesNotCloseAnOpenSayLine() {
+        // Lucid's Dream 940200124: a delay answer came in while Lucid's first line was open
+        Client client = clientWaitingFor(NpcMessageType.SayNext);
+        Mockito.when(client.getChr().getScriptManager().isActive(Mockito.any())).thenReturn(true);
+        InPacket in = new InPacket(new byte[]{0, 0, 0, 0, 0x15, 0x01, 0x00, 0x00, 0x01, 0, 0, 0,
+                (byte) 0xB5, (byte) 0x81, 0x55, 0x01, (byte) 0xC2, 0x7F, 0x55, 0x01});
+        ScriptHandler.handleUserScriptMessageAnswer(client, in);
+        var smi = client.getChr().getScriptManager();
+        Mockito.verify(smi, Mockito.never())
+                .handleAction(Mockito.any(NpcMessageType.class), Mockito.anyByte(), Mockito.anyInt());
+        Mockito.verify(smi, Mockito.never())
+                .handleAction(Mockito.any(NpcMessageType.class), Mockito.anyByte(), Mockito.<String>any());
+        Mockito.verify(smi, Mockito.never()).dispose(Mockito.anyBoolean());
+    }
+
+    @Test
+    public void cameraAnswerWithNoWaitOpenIsDropped() {
+        // a skipped scene's camera move answering after the next scene's script started (Lucid's Dream 940200103)
+        Client client = clientWaitingFor(NpcMessageType.AskIngameDirection);
+        Mockito.when(client.getChr().getScriptManager().isWaitingForAnswer()).thenReturn(false);
+        InPacket in = new InPacket(new byte[]{0, 0, 0, 0, 0x15, 0x03, 0x00, 0x01, 0, 0, 0, 0});
+        ScriptHandler.handleUserScriptMessageAnswer(client, in);
+        Mockito.verify(client.getChr().getScriptManager(), Mockito.never())
+                .handleAction(Mockito.any(NpcMessageType.class), Mockito.anyByte(), Mockito.anyInt());
     }
 
     @Test
