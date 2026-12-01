@@ -10,6 +10,7 @@ import net.swordie.ms.client.character.items.SlotCoupons;
 import net.swordie.ms.client.character.items.EternalSources;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.skills.vmatrix.NodestoneModule;
+import net.swordie.ms.connection.netty.NettyClient;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.enums.InvType;
 import net.swordie.ms.handlers.header.InHeader;
@@ -37,6 +38,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.mock;
@@ -250,6 +252,7 @@ public class ShinePassRewardItemsTest {
     @Test
     public void mysticalFamiliarCardOpcodeMatchesV272Client() {
         assertEquals(2071, InHeader.USER_MYSTICAL_FAMILIAR_CARD_USE_REQUEST.getValue());
+        assertTrue(NettyClient.FIELD_TEST_IN_ALLOW.contains(InHeader.USER_MYSTICAL_FAMILIAR_CARD_USE_REQUEST.name()));
     }
 
     private static void runScript(ScriptManagerImpl sm, Char chr, int itemId, String file) {
@@ -283,7 +286,7 @@ public class ShinePassRewardItemsTest {
         when(low.getLevel()).thenReturn((short) 199);
 
         runScript(sm, low, 2637353, "scripts/item/consume_2637353.py");
-        verify(low, never()).addExp(anyInt());
+        verify(low, never()).addExp(anyLong());
         verify(sm).sendSayOkay(contains("Lv. 200"));
 
         ScriptManagerImpl smZero = mock(ScriptManagerImpl.class);
@@ -295,7 +298,7 @@ public class ShinePassRewardItemsTest {
         when(qm.hasQuestCompleted(40914)).thenReturn(false);
 
         runScript(smZero, zero, 2637353, "scripts/item/consume_2637353.py");
-        verify(zero, never()).addExp(anyInt());
+        verify(zero, never()).addExp(anyLong());
         verify(smZero).sendSayOkay(contains("Story Quest Act 2"));
     }
 

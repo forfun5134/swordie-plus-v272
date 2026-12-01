@@ -2258,7 +2258,6 @@ public class ItemHandlerModule {
     private static void rerollFamiliarPotential(Char chr, Item item, int familiarId, boolean canGradeUp) {
         Familiar f = chr.getFamiliarByID(familiarId);
         if (f == null) {
-            chr.dispose();
             return;
         }
         FeatureValues settings = ServerFeatures.forCharacter(chr);
@@ -2266,7 +2265,6 @@ public class ItemHandlerModule {
         if (canGradeUp && Util.succeedProp(GameConstants.boosted(GameConstants.RANK_UP_CHANCE, settings))) {
             f.doGradeUp(chr, settings);
         }
-        chr.write(UserLocal.familiarAddResult(f, FamiliarModifiedMask.PotLines0.getVal() + FamiliarModifiedMask.PotLines1.getVal()));
         chr.write(UserLocal.familiarModifyResult(FamiliarModifiedType.ReleaseOption, true));
         chr.consumeItem(item);
     }
