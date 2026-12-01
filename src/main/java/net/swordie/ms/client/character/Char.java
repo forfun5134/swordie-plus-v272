@@ -1,5 +1,6 @@
 package net.swordie.ms.client.character;
 
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
 import net.swordie.ms.client.jobs.common.ContinuousRing;
 import net.swordie.ms.client.jobs.common.GuildSkillHandler;
@@ -11235,6 +11236,7 @@ public class Char {
         MapleTour.sync(this);
         MonsterPark.syncClientClearRecords(this);
         AccountArtifactService.onNewDay(this);
+        ChallengerPass.onNewDay(this);
         if (familiarCodexManager != null) {
             familiarCodexManager.onNewDay();
         }

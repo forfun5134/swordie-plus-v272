@@ -3,6 +3,7 @@ package net.swordie.ms.world.events;
 import net.swordie.ms.client.character.BurningRewards;
 import net.swordie.ms.client.character.BurningRewards.Reward;
 import net.swordie.ms.client.character.BurningWindows.Kind;
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.loaders.HexaCoreData;
@@ -14,6 +15,7 @@ import org.json.JSONObject;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -70,13 +72,27 @@ public final class RunRewards {
     private static final String ITEM_KEY_GROUP = "Stage Key";
     private static final int CHALLENGER_KEY_ITEM = 2340001;
     private static final int CHALLENGER_KEY_COUNT = 2;
+    private static final String CHALLENGER_SLOT_PREFIX = "challenger:";
+    private static final String CHALLENGER_GROUP_NORMAL = "Normal";
+    private static final String CHALLENGER_GROUP_EXP = "EXP Support";
+    private static final String CHALLENGER_GROUP_PREMIUM = "Premium";
     private static final Map<String, SlotSpec> PASS_SLOTS = registerPassSlots();
 
     private static Map<String, SlotSpec> registerPassSlots() {
         Map<String, SlotSpec> map = new LinkedHashMap<>();
         register(map, new SlotSpec(ITEM_KEY_SLOT, Track.ITEM_BURNING_PLUS, ITEM_KEY_GROUP, 1,
                 new RewardValue(CHALLENGER_KEY_ITEM, CHALLENGER_KEY_COUNT, 0), false, false));
-        return Map.copyOf(map);
+        for (ChallengerPass.Reward reward : ChallengerPass.shippedRewards()) {
+            String group = switch (reward.track()) {
+                case "exp" -> CHALLENGER_GROUP_EXP;
+                case "premium" -> CHALLENGER_GROUP_PREMIUM;
+                default -> CHALLENGER_GROUP_NORMAL;
+            };
+            register(map, new SlotSpec(CHALLENGER_SLOT_PREFIX + reward.track() + SEPARATOR + reward.level(),
+                    Track.CHALLENGER_PASS, group, reward.level(),
+                    new RewardValue(reward.item(), reward.count(), 0), false, false));
+        }
+        return Collections.unmodifiableMap(map);
     }
 
     private static void register(Map<String, SlotSpec> map, SlotSpec spec) {
@@ -174,7 +190,6 @@ public final class RunRewards {
         }
         PASS_SLOTS.values().stream()
                 .filter(s -> s.track() == track)
-                .sorted(Comparator.comparingInt(SlotSpec::index))
                 .forEach(res::add);
         return List.copyOf(res);
     }

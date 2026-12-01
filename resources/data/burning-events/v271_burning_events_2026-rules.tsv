@@ -153,3 +153,15 @@ item.crest_per_pass	100	RESOLVED	I-43
 item.passes_per_week	5	RESOLVED	I-43
 item.kills_per_pass	2000	RESOLVED	I-43
 item.pass_price	1000	RESOLVED	I-43
+challenger.world_scope	CHALLENGER	RESOLVED	P-02
+challenger.min_level	260	RESOLVED	P-02
+challenger.weekly_reset	WEDNESDAY 00:00 UTC	RESOLVED	P-02
+challenger.weekly_exp_cap	500	RESOLVED	P-02
+challenger.points_per_mission	100	RESOLVED	P-02
+challenger.exp_pass_price	19800	RESOLVED	P-02
+challenger.premium_pass_price	19800	RESOLVED	P-02
+challenger.buy_points_price	1000	RESOLVED	P-02
+challenger.buy_points_weekly_cap	1000	RESOLVED	P-02
+challenger.catchup_missed_only	off	RESOLVED	P-02
+challenger.grant_support_skill	on	RESOLVED	P-02
+challenger.reward_expiry_days	0	RESOLVED	P-02

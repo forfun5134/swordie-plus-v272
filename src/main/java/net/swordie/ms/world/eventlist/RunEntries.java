@@ -47,7 +47,13 @@ public final class RunEntries {
     private static final String UNTIL_PREFIX = "Until ";
     private static final String UNTIL_SUFFIX = " UTC";
     private static final String CLAIM_PERIOD_PREFIX = "\\n[Claim Period] ";
-    private static final String CHALLENGER_WORLD_SCOPE = "challenger.world_scope";
+    private static final String CHALLENGER_WORLD_SCOPE = EventSettings.CHALLENGER_WORLD_SCOPE;
+    private static final String CHALLENGER_MIN_LEVEL = EventSettings.CHALLENGER_MIN_LEVEL;
+    private static final int DEFAULT_CHALLENGER_MIN_LEVEL = 260;
+    private static final int CHALLENGER_MAIN_RECORD = 506175;
+    private static final int[] CHALLENGER_TRACK_RECORDS = {506176, 506177, 506178};
+    private static final int CHALLENGER_MAX_LEVEL = 30;
+    private static final String CHALLENGER_ALERT_TERMS = buildChallengerAlertTerms();
     private static final String ITEM_MIN_LEVEL = "item.min_level";
     private static final String ITEM_PREREQ_QUEST = "item.prerequisite_quest";
     private static final int DEFAULT_ITEM_MIN_LEVEL = 200;
@@ -198,6 +204,7 @@ public final class RunEntries {
         byte[] shownIf = entry.shownIf();
         byte[][] states = entry.states();
         byte[] alertIf = entry.alertIf();
+        int minLevel = entry.minLevel();
         if (row.track() == Track.ITEM_BURNING_PLUS) {
             BurningEventData profile = runs.profile(run.get());
             if (EventSettings.worldScope(profile) == EventSettings.WorldScope.ANY) {
@@ -209,12 +216,18 @@ public final class RunEntries {
                 states = itemEight.states();
                 alertIf = itemEight.alertIf();
             }
+        } else if (row.track() == Track.CHALLENGER_PASS) {
+            BurningEventData profile = runs.profile(run.get());
+            int passMinLevel = itemRuleInt(profile, CHALLENGER_MIN_LEVEL, DEFAULT_CHALLENGER_MIN_LEVEL);
+            eligibility = challengerEligibility(challengerScope(profile), passMinLevel);
+            alertIf = challengerAlertIf(run.get().config().start(), visibleEnd);
+            minLevel = Math.min(minLevel, passMinLevel);
         }
         return inWorld(new EventList.Entry(entry.category(), entry.id(), text(row.title(), entry.title()),
                 text(row.description(), entry.description()), eligibility, period, from, clientDate.format(visibleEnd),
                 from, "", entry.action(), entry.openAction(), entry.coverFlags(),
                 row.ui() == 0 ? entry.ui() : row.ui(), entry.icon(), entry.background(), entry.tag(),
-                entry.minLevel(), entry.jobs(), entry.ranks(), entry.worlds(), shownIf, states,
+                minLevel, entry.jobs(), entry.ranks(), entry.worlds(), shownIf, states,
                 alertIf, entry.rewards(), entry.endFlags(), entry.stateMode(), entry.click()), world);
     }
 
@@ -271,6 +284,42 @@ public final class RunEntries {
     private static EventSettings.WorldScope challengerScope(BurningEventData profile) {
         return ruleValue(profile, CHALLENGER_WORLD_SCOPE).map(EventSettings.WorldScope::valueOf)
                 .orElse(EventSettings.WorldScope.CHALLENGER);
+    }
+
+    private static String challengerEligibility(EventSettings.WorldScope scope, int minLevel) {
+        return scope == EventSettings.WorldScope.ANY
+                ? "Lv. " + minLevel + "+ characters or Lv. " + minLevel
+                + "+ Zero characters that have completed Story Quest Act 2"
+                : "Lv. " + minLevel + "+ Challenger World characters or Lv. " + minLevel
+                + "+ Zero characters that have completed Story Quest Act 2";
+    }
+
+    private static String buildChallengerAlertTerms() {
+        StringBuilder terms = new StringBuilder();
+        for (int t = 0; t < CHALLENGER_TRACK_RECORDS.length; t++) {
+            int record = CHALLENGER_TRACK_RECORDS[t];
+            boolean needsActive = t > 0;
+            for (int lv = 1; lv <= CHALLENGER_MAX_LEVEL; lv++) {
+                if (terms.length() > 0) {
+                    terms.append(',');
+                }
+                terms.append("[0,[[4,").append(CHALLENGER_MAIN_RECORD).append(",\">=\",\"lv\",0,\"")
+                        .append(lv).append("\"],[4,").append(record).append(",\"==\",\"r").append(lv)
+                        .append("\",1,\"0\"]");
+                if (needsActive) {
+                    terms.append(",[4,").append(record).append(",\"==\",\"active\",1,\"1\"]");
+                }
+                terms.append("]]");
+            }
+        }
+        return terms.toString();
+    }
+
+    private static byte[] challengerAlertIf(Instant start, Instant end) {
+        long startFt = FileTime.fromEpochMillis(start.toEpochMilli()).toClientFileTime();
+        long endFt = FileTime.fromEpochMillis(end.toEpochMilli()).toClientFileTime();
+        return EventListConditions.encode("{\"expr\":[0,[[1,[" + CHALLENGER_ALERT_TERMS + "]],[9,"
+                + startFt + "," + endFt + "]]]}");
     }
 
     private static String itemAnyWorldEligibility(BurningEventData profile) {

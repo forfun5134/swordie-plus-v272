@@ -52,6 +52,18 @@ public final class EventSettings {
     public static final String ITEM_PASSES_PER_WEEK = "item.passes_per_week";
     public static final String ITEM_KILLS_PER_PASS = "item.kills_per_pass";
     public static final String ITEM_PASS_PRICE = "item.pass_price";
+    public static final String CHALLENGER_WORLD_SCOPE = "challenger.world_scope";
+    public static final String CHALLENGER_MIN_LEVEL = "challenger.min_level";
+    public static final String CHALLENGER_WEEKLY_RESET = "challenger.weekly_reset";
+    public static final String CHALLENGER_WEEKLY_EXP_CAP = "challenger.weekly_exp_cap";
+    public static final String CHALLENGER_POINTS_PER_MISSION = "challenger.points_per_mission";
+    public static final String CHALLENGER_EXP_PASS_PRICE = "challenger.exp_pass_price";
+    public static final String CHALLENGER_PREMIUM_PASS_PRICE = "challenger.premium_pass_price";
+    public static final String CHALLENGER_BUY_POINTS_PRICE = "challenger.buy_points_price";
+    public static final String CHALLENGER_BUY_POINTS_WEEKLY_CAP = "challenger.buy_points_weekly_cap";
+    public static final String CHALLENGER_CATCHUP_MISSED_ONLY = "challenger.catchup_missed_only";
+    public static final String CHALLENGER_GRANT_SUPPORT_SKILL = "challenger.grant_support_skill";
+    public static final String CHALLENGER_REWARD_EXPIRY_DAYS = "challenger.reward_expiry_days";
     public static final int MIN_SUMMON_ROWS = 2;
     public static final int MAX_SUMMON_ROWS = 50;
     public static final int MIN_SUMMON_LEVEL = 1;
@@ -115,6 +127,14 @@ public final class EventSettings {
     private static final int MAX_PASSES_PER_WEEK = 100;
     private static final int MAX_KILLS_PER_PASS = 50_000;
     private static final int MAX_PASS_PRICE = 1_000_000;
+    private static final int MIN_CHALLENGER_WEEKLY_CAP = 100;
+    private static final int MAX_CHALLENGER_WEEKLY_CAP = 3_000;
+    private static final int MIN_CHALLENGER_MISSION_POINTS = 10;
+    private static final int MAX_CHALLENGER_MISSION_POINTS = 1_000;
+    private static final int MAX_CHALLENGER_PASS_PRICE = 1_000_000;
+    private static final int MAX_CHALLENGER_BUY_POINTS_PRICE = 100_000;
+    private static final int MAX_CHALLENGER_BUY_POINTS_CAP = 3_000;
+    private static final int MAX_REWARD_EXPIRY_DAYS = 365;
 
     private static final List<EventSetting> ALL = List.of(
             new EventSetting("hyper.bonus_levels", Track.HYPER_MAX, "Levelling", Kind.WHOLE, "Extra levels per level up", "", "levels", 0, 10, null, ANY_LIVE, ""),
@@ -169,7 +189,19 @@ public final class EventSettings {
             new EventSetting(ITEM_CREST_PER_PASS, Track.ITEM_BURNING_PLUS, "Passes", Kind.WHOLE, "Crests per pass", "", "crests", 1, MAX_CREST_PER_PASS, null, ANY_LIVE, ""),
             new EventSetting(ITEM_PASSES_PER_WEEK, Track.ITEM_BURNING_PLUS, "Passes", Kind.WHOLE, "Passes per week", "", "passes", 0, MAX_PASSES_PER_WEEK, null, ANY_LIVE, ""),
             new EventSetting(ITEM_KILLS_PER_PASS, Track.ITEM_BURNING_PLUS, "Passes", Kind.WHOLE, "Kills per pass", "", "kills", 1, MAX_KILLS_PER_PASS, null, ANY_LIVE, ""),
-            new EventSetting(ITEM_PASS_PRICE, Track.ITEM_BURNING_PLUS, "Passes", Kind.WHOLE, "Pass price", "0 gives passes for free", "NX", 0, MAX_PASS_PRICE, null, ANY_LIVE, ""));
+            new EventSetting(ITEM_PASS_PRICE, Track.ITEM_BURNING_PLUS, "Passes", Kind.WHOLE, "Pass price", "0 gives passes for free", "NX", 0, MAX_PASS_PRICE, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_WORLD_SCOPE, Track.CHALLENGER_PASS, "General", Kind.CHOICE, "Worlds", "ANY: every world of the run; CHALLENGER: its Challenger worlds", "", 0, 0, null, ANY_LIVE, "", names(WorldScope.values())),
+            new EventSetting(CHALLENGER_MIN_LEVEL, Track.CHALLENGER_PASS, "General", Kind.WHOLE, "Joins from level", "", "", 1, LEVEL_CAP, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_WEEKLY_RESET, Track.CHALLENGER_PASS, "General", Kind.WEEK_START, "Mission week starts", "A weekday and a time in UTC, like WEDNESDAY 00:00 UTC; it can be changed until the run starts", "", 0, 0, null, SCHEDULED_ONLY, ""),
+            new EventSetting(CHALLENGER_WEEKLY_EXP_CAP, Track.CHALLENGER_PASS, "Missions", Kind.WHOLE, "Weekly mission points cap", "", "points", MIN_CHALLENGER_WEEKLY_CAP, MAX_CHALLENGER_WEEKLY_CAP, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_POINTS_PER_MISSION, Track.CHALLENGER_PASS, "Missions", Kind.WHOLE, "Points per mission", "", "points", MIN_CHALLENGER_MISSION_POINTS, MAX_CHALLENGER_MISSION_POINTS, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_EXP_PASS_PRICE, Track.CHALLENGER_PASS, "Passes", Kind.WHOLE, "EXP Pass price", "0 gives it for free", "NX", 0, MAX_CHALLENGER_PASS_PRICE, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_PREMIUM_PASS_PRICE, Track.CHALLENGER_PASS, "Passes", Kind.WHOLE, "Premium Pass price", "0 gives it for free", "NX", 0, MAX_CHALLENGER_PASS_PRICE, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_BUY_POINTS_PRICE, Track.CHALLENGER_PASS, "Points purchase", Kind.WHOLE, "Price per 100 points", "0 gives points for free", "NX", 0, MAX_CHALLENGER_BUY_POINTS_PRICE, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_BUY_POINTS_WEEKLY_CAP, Track.CHALLENGER_PASS, "Points purchase", Kind.WHOLE, "Weekly purchased points cap", "", "points", 0, MAX_CHALLENGER_BUY_POINTS_CAP, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_CATCHUP_MISSED_ONLY, Track.CHALLENGER_PASS, "Points purchase", Kind.SWITCH, "Catch-up missed points only", "Limits bought points to missed mission points from earlier weeks of the run", "", 0, 0, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_GRANT_SUPPORT_SKILL, Track.CHALLENGER_PASS, "Extras", Kind.SWITCH, "Support passive skill", "Grants skill 80000894 while EXP or Premium Pass is active during the run", "", 0, 0, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_REWARD_EXPIRY_DAYS, Track.CHALLENGER_PASS, "Rewards", Kind.WHOLE, "Reward item expiry", "0 keeps items permanent", "days", 0, MAX_REWARD_EXPIRY_DAYS, null, ANY_LIVE, ""));
 
     /** what {@link #all()} lists: {@link #ALL}, and the entries a test adds to it */
     private static volatile List<EventSetting> catalogue = ALL;
@@ -268,6 +300,12 @@ public final class EventSettings {
     public static ItemLimitScope itemLimitScope(BurningEventData profile) {
         return profile.optionalRule(ITEM_LIMIT_SCOPE).map(ItemLimitScope::valueOf)
                 .orElse(ItemLimitScope.ACCOUNT_WORLD_EVER);
+    }
+
+    /** @return which worlds of a run hold its Challenger Pass */
+    public static WorldScope challengerWorldScope(BurningEventData profile) {
+        return profile.optionalRule(CHALLENGER_WORLD_SCOPE).map(WorldScope::valueOf)
+                .orElse(WorldScope.CHALLENGER);
     }
 
     /**

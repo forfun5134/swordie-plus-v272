@@ -20,6 +20,7 @@ import net.swordie.ms.world.events.Track;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.BurningWindows.Kind;
 import net.swordie.ms.client.character.BurningWindows.Window;
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
@@ -584,6 +585,7 @@ public class BurningModule {
                 boolean held = CharacterMutation.lockMutable(chr);
                 try {
                     syncRunBurn(chr);
+                    ChallengerPass.reconcileSkill(chr);
                 } finally {
                     CharacterMutation.unlock(held);
                 }

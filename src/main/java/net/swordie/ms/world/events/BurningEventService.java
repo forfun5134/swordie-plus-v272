@@ -76,7 +76,6 @@ public final class BurningEventService {
     /** why each default run that isn't scheduled yet waits, as last logged */
     private final Map<String, String> notices = new ConcurrentHashMap<>();
     private static final String NO_LONGER_APPLIED = "nothing (it no longer applied)";
-    private static final String CHALLENGER_WORLD_SCOPE = "challenger.world_scope";
 
     /** One run as the host's list shows it. */
     public record RunStatus(BurningEventRun run, RunPhase phase, Map<Track, Integer> participants) {
@@ -364,17 +363,13 @@ public final class BurningEventService {
         return raw.map(EventSettings.StageProfile.ELEVEN.name()::equals).orElse(false);
     }
 
-    /** @return the worlds the run's Challenger Pass holds; defaults to ANY unless challenger.world_scope is CHALLENGER */
+    /** @return the worlds the run's Challenger Pass holds; defaults to CHALLENGER unless challenger.world_scope is ANY */
     public static EventSettings.WorldScope challengerScope(BurningEventData profile, List<Stored> rows) {
-        Optional<String> scope = rule(rows, CHALLENGER_WORLD_SCOPE);
-        if (scope.isEmpty()) {
-            try {
-                scope = profile.optionalRule(CHALLENGER_WORLD_SCOPE);
-            } catch (IllegalStateException e) {
-                return EventSettings.WorldScope.ANY;
-            }
+        Optional<String> scope = rule(rows, EventSettings.CHALLENGER_WORLD_SCOPE);
+        if (scope.isPresent()) {
+            return EventSettings.WorldScope.valueOf(scope.get());
         }
-        return scope.map(EventSettings.WorldScope::valueOf).orElse(EventSettings.WorldScope.ANY);
+        return EventSettings.challengerWorldScope(profile);
     }
 
     /** @return the worlds the run's Item Burning Plus holds by its stored rows: its world scope, else its stages' */
@@ -709,12 +704,15 @@ public final class BurningEventService {
         if (EventRunContract.hasPasses(contract)) {
             return own.size();
         }
+        int hiddenRules = (int) EventSettings.all().stream()
+                .filter(s -> !EventRunContract.shows(s.track(), contract) && own.rule(s.key()).isPresent())
+                .count();
         if (!EventRunContract.editsRewards(contract)) {
-            return own.size() - own.rewards().size();
+            return own.size() - own.rewards().size() - hiddenRules;
         }
         int hiddenRewards = (int) own.rewards().keySet().stream()
                 .filter(k -> RunRewards.slotOf(k).isEmpty()).count();
-        return own.size() - hiddenRewards;
+        return own.size() - hiddenRewards - hiddenRules;
     }
 
     /**

@@ -131,7 +131,8 @@ public class EventSettingsTest {
 
     @Test
     public void theCrestWeekAndWhatShapesTheRunAreLockedOnceTheRunHasStarted() {
-        Set<String> locked = Set.of("item.crest_week_start", EventSettings.STAGE_PROFILE, EventSettings.LIMIT_SCOPE);
+        Set<String> locked = Set.of("item.crest_week_start", EventSettings.CHALLENGER_WEEKLY_RESET,
+                EventSettings.STAGE_PROFILE, EventSettings.LIMIT_SCOPE);
         for (EventSetting s : EventSettings.all()) {
             assertEquals(s.key(), !locked.contains(s.key()), s.editableIn().contains(RunPhase.ACTIVE));
         }

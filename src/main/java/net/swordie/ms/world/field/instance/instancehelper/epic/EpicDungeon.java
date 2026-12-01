@@ -4,6 +4,7 @@ import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.connection.packet.EpicDungeonPacket;
 import net.swordie.ms.client.character.BroadcastMsg;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.WvsContext;
@@ -296,6 +297,7 @@ public class EpicDungeon {
             rec.put("everClear", "1");
             rec.put("expbonus", "0");
             rec.put("erdabonus", "0");
+            ChallengerPass.onEpicDungeonClear(chr);
         }
         saveRecord(chr, d, rec);
         chr.write(WvsContext.message(MessagePacket.nxRecordMessage(d.nxRecord, nxValue(chr, d))));

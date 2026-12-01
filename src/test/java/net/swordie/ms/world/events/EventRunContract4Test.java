@@ -195,6 +195,20 @@ public class EventRunContract4Test {
     }
 
     @Test
+    public void challengerPassOnBeraNeedsInitialSettingsOrAnyWorldPreset() throws Exception {
+        JSONObject withoutScope = draftBody(Set.of("CHALLENGER_PASS")).put("contract", CONTRACT_4);
+        refusal(400, "NEEDS_CHALLENGER_WORLD", () -> runsRoute().create(withoutScope.toString(), session.admin));
+        assertEquals(0, db.scalar("SELECT COUNT(*) FROM " + BurningEventStore.RUNS_TABLE));
+
+        JSONObject withPreset = draftBody(Set.of("CHALLENGER_PASS"))
+                .put("contract", CONTRACT_4)
+                .put("preset", "v272-any-world");
+        Map<String, Object> created = runsRoute().create(withPreset.toString(), session.admin);
+        long id = ((Number) ((Map<?, ?>) created.get("run")).get("id")).longValue();
+        assertEquals(EventSettings.WorldScope.ANY, EventSettings.challengerWorldScope(service.profile(id)));
+    }
+
+    @Test
     public void initialSettingsValidationAndContractGating() throws Exception {
         JSONObject onContract3 = draftBody(Set.of("HYPER_MAX")).put("contract", CONTRACT_3)
                 .put("initialSettings", new JSONObject().put("hyper.bonus_levels", 3));
@@ -222,7 +236,9 @@ public class EventRunContract4Test {
         JSONObject create = draftBody(Set.of("HYPER_MAX", "ITEM_BURNING_PLUS", "CHALLENGER_PASS", "BURNING_EXPRESS",
                 "SHINE_PASS"))
                 .put("contract", CONTRACT_4)
-                .put("initialSettings", new JSONObject().put(EventSettings.WORLD_SCOPE, "ANY"));
+                .put("initialSettings", new JSONObject()
+                        .put(EventSettings.WORLD_SCOPE, "ANY")
+                        .put(EventSettings.CHALLENGER_WORLD_SCOPE, "ANY"));
         Map<String, Object> created = runsRoute().create(create.toString(), session.admin);
         long id = ((Number) ((Map<?, ?>) created.get("run")).get("id")).longValue();
         long rev = service.run(id).orElseThrow().revision();
@@ -272,8 +288,8 @@ public class EventRunContract4Test {
                     service.profile(id).overrides().rewards().containsKey("item:key"));
         }
         JSONObject listed4 = new JSONObject(runsRoute().list(session.admin, CONTRACT_4));
-        assertEquals("contract 4 counts both item.world_scope and item:key",
-                2, listed4.getJSONArray("runs").getJSONObject(0).getInt("changedSettings"));
+        assertEquals("contract 4 counts item.world_scope, challenger.world_scope, and item:key",
+                3, listed4.getJSONArray("runs").getJSONObject(0).getInt("changedSettings"));
     }
 
     @Test
