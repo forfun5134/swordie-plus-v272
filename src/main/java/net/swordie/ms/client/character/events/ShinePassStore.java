@@ -14,12 +14,12 @@ import java.util.function.UnaryOperator;
 
 /**
  * Transactional per-(run_id, account_id, world_id) storage for Shine Pass state, pass activations, online time,
- * and reward claims ({@code V361_Shine_Pass_Runs.sql}). Static {@link Connection} methods run on the caller's
+ * and reward claims ({@code V353_Shine_Pass_Runs.sql}). Static {@link Connection} methods run on the caller's
  * transaction and never commit, roll back, or close it.
  */
 public class ShinePassStore {
 
-    public static final String MIGRATION = "V361_Shine_Pass_Runs.sql";
+    public static final String MIGRATION = "V353_Shine_Pass_Runs.sql";
     public static final String TABLE = "burning_event_shine_pass";
     public static final int MIN_CHAR_LEVEL = 1;
 

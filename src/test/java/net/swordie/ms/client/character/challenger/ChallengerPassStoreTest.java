@@ -41,7 +41,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import static org.junit.Assert.*;
 
 /**
- * Unit and JDBC-contract tests for {@link ChallengerPassStore} and {@code V359_Challenger_Pass_Runs.sql}
+ * Unit and JDBC-contract tests for {@link ChallengerPassStore} and {@code V351_Challenger_Pass_Runs.sql}
  * running without an external database.
  */
 public class ChallengerPassStoreTest {

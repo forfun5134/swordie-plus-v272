@@ -12,12 +12,12 @@ import java.util.Optional;
 
 /**
  * Transactional per-(run_id, account_id, world_id) storage for Burning Express progress, pass purchase, and reward
- * claims ({@code V360_Burning_Express_Runs.sql}). Static {@link Connection} methods work on the caller's transaction
+ * claims ({@code V352_Burning_Express_Runs.sql}). Static {@link Connection} methods work on the caller's transaction
  * and never commit, roll back, or close it.
  */
 public class BurningExpressStore {
 
-    public static final String MIGRATION = "V360_Burning_Express_Runs.sql";
+    public static final String MIGRATION = "V352_Burning_Express_Runs.sql";
     public static final String TABLE = "burning_event_burning_express";
     public static final int MIN_DAY = 1;
     public static final int MAX_DAYS = 21;

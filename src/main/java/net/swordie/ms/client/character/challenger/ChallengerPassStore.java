@@ -16,12 +16,12 @@ import java.util.function.UnaryOperator;
 
 /**
  * Transactional per-(run_id, account_id, world_id) storage for Challenger Pass progress, track purchases, and
- * reward claims ({@code V359_Challenger_Pass_Runs.sql}). Static {@link Connection} methods work on the caller's
+ * reward claims ({@code V351_Challenger_Pass_Runs.sql}). Static {@link Connection} methods work on the caller's
  * transaction and never commit, roll back, or close it.
  */
 public class ChallengerPassStore {
 
-    public static final String MIGRATION = "V359_Challenger_Pass_Runs.sql";
+    public static final String MIGRATION = "V351_Challenger_Pass_Runs.sql";
     public static final String TABLE = "burning_event_challenger_pass";
     public static final int MIN_LEVEL = 1;
     public static final int MAX_LEVEL = 30;

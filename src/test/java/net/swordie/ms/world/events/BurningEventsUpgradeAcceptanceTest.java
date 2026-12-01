@@ -44,7 +44,7 @@ public class BurningEventsUpgradeAcceptanceTest {
     private static final String WINTER_TABLE = "winter_countdown_accounts";
     /**
      * V321 five, V322-V324 one each, V325 two, V326 four; V327 adds keys only; V328 one; V330 one; V331 keys only;
-     * V332 (Winter rewards) is not a burning_event table. Later migrations (V359+) add additional burning_event_* tables.
+     * V332 (Winter rewards) is not a burning_event table. Later migrations (V351+) add additional burning_event_* tables.
      */
     private static final List<String> CORE_EVENT_TABLES = List.of(
             "burning_event_runs",

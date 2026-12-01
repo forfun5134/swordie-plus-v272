@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.Assert.*;
 
 /**
- * Real MariaDB/MySQL integration tests for {@link ChallengerPassStore} and {@code V359_Challenger_Pass_Runs.sql}.
+ * Real MariaDB/MySQL integration tests for {@link ChallengerPassStore} and {@code V351_Challenger_Pass_Runs.sql}.
  */
 public class ChallengerPassStoreIntegrationTest {
     @Rule public HeroicTestDatabase db = new HeroicTestDatabase();

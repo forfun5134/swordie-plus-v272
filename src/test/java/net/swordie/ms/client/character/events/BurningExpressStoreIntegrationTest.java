@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.Assert.*;
 
 /**
- * Real MariaDB/MySQL integration tests for {@link BurningExpressStore} and {@code V360_Burning_Express_Runs.sql}.
+ * Real MariaDB/MySQL integration tests for {@link BurningExpressStore} and {@code V352_Burning_Express_Runs.sql}.
  */
 public class BurningExpressStoreIntegrationTest {
     @Rule public HeroicTestDatabase db = new HeroicTestDatabase();

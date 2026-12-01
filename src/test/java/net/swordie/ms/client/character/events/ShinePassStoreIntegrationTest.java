@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.Assert.*;
 
 /**
- * Real MariaDB/MySQL integration tests for {@link ShinePassStore} and {@code V361_Shine_Pass_Runs.sql}.
+ * Real MariaDB/MySQL integration tests for {@link ShinePassStore} and {@code V353_Shine_Pass_Runs.sql}.
  */
 public class ShinePassStoreIntegrationTest {
     @Rule public HeroicTestDatabase db = new HeroicTestDatabase();

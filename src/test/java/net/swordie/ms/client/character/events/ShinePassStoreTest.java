@@ -37,7 +37,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import static org.junit.Assert.*;
 
 /**
- * Unit and JDBC-contract tests for {@link ShinePassStore} and {@code V361_Shine_Pass_Runs.sql}
+ * Unit and JDBC-contract tests for {@link ShinePassStore} and {@code V353_Shine_Pass_Runs.sql}
  * running without an external database.
  */
 public class ShinePassStoreTest {

@@ -38,7 +38,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import static org.junit.Assert.*;
 
 /**
- * Unit and JDBC-contract tests for {@link BurningExpressStore} and {@code V360_Burning_Express_Runs.sql}
+ * Unit and JDBC-contract tests for {@link BurningExpressStore} and {@code V352_Burning_Express_Runs.sql}
  * running without an external database.
  */
 public class BurningExpressStoreTest {
