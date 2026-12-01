@@ -1,12 +1,16 @@
 package net.swordie.ms.world.field.instance.instancehelper;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.connection.packet.MobPool;
+import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.handlers.MobPatternHandler;
 import net.swordie.ms.handlers.PatternHotfixHandler;
 import net.swordie.ms.handlers.executors.EventManager;
+import net.swordie.ms.life.DeathType;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.life.mob.skill.MobSkill;
 import net.swordie.ms.world.field.Field;
+import net.swordie.ms.world.field.fieldeffect.FieldEffect;
 import net.swordie.ms.world.field.instance.Instance;
 
 import java.util.ArrayList;
@@ -237,5 +241,19 @@ public class InstanceHelper extends InstanceEvents {
      */
     protected List<Integer> getIgnoredMobs() {
         return new ArrayList<>();
+    }
+
+    /**
+     * Takes away a boss form that another form replaces. The client keeps a boss bar per template, so the old one is
+     * emptied, and the old mob's burns and stats stop, so nothing damages it or shows its bar again.
+     */
+    protected static void removeReplacedForm(Field field, Mob mob, DeathType leaveType) {
+        mob.setBroadcastLeaveField(true);
+        field.removeLife(mob.getObjectId());
+        mob.setHp(0);
+        field.broadcastPacket(FieldPacket.fieldEffect(FieldEffect.mobHPTagFieldEffect(mob)));
+        mob.getTemporaryStat().removeAllMobStats(false);
+        field.broadcastPacket(MobPool.leaveField(mob.getObjectId(), leaveType));
+        mob.clear();
     }
 }

@@ -5,7 +5,6 @@ import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.skills.Option;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
-import net.swordie.ms.connection.packet.MobPool;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.connection.packet.field.LucidFieldPacket;
 import net.swordie.ms.constants.BossConstants;
@@ -302,15 +301,7 @@ public class PierreInstanceHelper extends InstanceHelper {
 
     private void removeMob(Mob mob) {
         Field field = getInstance().getField(isChaos ? BossConstants.PIERRE_CHAOS_FIELDID : BossConstants.PIERRE_NORMAL_FIELDID);
-        //Kill off current mob
-        mob.setBroadcastLeaveField(true);
-        field.removeLife(mob.getObjectId());
-        // the client keeps a boss bar per template: empty the old one so it doesn't stay on screen
-        mob.setHp(0);
-        field.broadcastPacket(FieldPacket.fieldEffect(FieldEffect.mobHPTagFieldEffect(mob)));
-        mob.getTemporaryStat().removeAllMobStats(false);
-        field.broadcastPacket(MobPool.leaveField(mob.getObjectId(), DeathType.EXPLODE));
-        mob.clear();
+        removeReplacedForm(field, mob, DeathType.EXPLODE);
     }
 
     private void transformMob(int transformTarget, Mob originalMob) {
