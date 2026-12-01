@@ -3,6 +3,7 @@ package net.swordie.ms.life.mob;
 import net.swordie.ms.client.character.union.ChampionRaid;
 import net.swordie.ms.client.character.union.ChampionTrials;
 import net.swordie.ms.client.character.BlueberryFarm;
+import net.swordie.ms.client.character.items.VipBooster;
 import net.swordie.ms.client.character.NewPlayerModule;
 import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.events.BurningExpress;
@@ -1584,9 +1585,10 @@ public class Mob extends Life {
         long appliedExpPre = (long) (exp * damagePerc * mobExpRate);
         long appliedExpPost = appliedExpPre;
         ExpIncreaseInfo eei = new ExpIncreaseInfo();
+        boolean ignoreExpBuff = VipBooster.ignoresExpBuff(getTemplateId());
 
         // Burning Field
-        if (getField().getBurningFieldLevel() > 0) {
+        if (!ignoreExpBuff && getField().getBurningFieldLevel() > 0) {
             // long: with the EXP curve's high multipliers a kill can be worth more than an int
             long burningFieldBonusExp = appliedExpPre * getField().getBonusExpByBurningFieldLevel() / 100;
             eei.setRestFieldBonusExp(Util.maxInt(burningFieldBonusExp)); // shown in the EXP message
@@ -1595,7 +1597,7 @@ public class Mob extends Life {
         }
 
         // + Exp% MobStats
-        if (getTemporaryStat().hasCurrentMobStat(MobStat.Treasure) && getTemporaryStat().getCurrentOptionsByMobStat(MobStat.Treasure).xOption > 0) { // xOption for Exp%
+        if (!ignoreExpBuff && getTemporaryStat().hasCurrentMobStat(MobStat.Treasure) && getTemporaryStat().getCurrentOptionsByMobStat(MobStat.Treasure).xOption > 0) { // xOption for Exp%
             int expIncrease = getTemporaryStat().getCurrentOptionsByMobStat(MobStat.Treasure).xOption;
             long mobStatBonusExp = ((appliedExpPre * expIncrease) / 100);
             eei.setBaseAddExp((int) mobStatBonusExp);
@@ -1603,14 +1605,14 @@ public class Mob extends Life {
         }
 
         // the guild's Guild Expertise (+5% from normal monsters Lv. 101-200)
-        int guildExpR = GuildModule.getExpertiseExpR(chr,
+        int guildExpR = ignoreExpBuff ? 0 : GuildModule.getExpertiseExpR(chr,
                 getForcedMobStat().getLevel(), isBoss());
         if (guildExpR > 0) {
             appliedExpPost += appliedExpPre * guildExpR / 100;
         }
 
         // 2x/3x EXP coupon (Cash tab, in its time window)
-        int couponRate = BlueberryFarm.isFarm(getField()) ? 1 // no EXP buff effects there
+        int couponRate = ignoreExpBuff || BlueberryFarm.isFarm(getField()) ? 1 // no EXP buff effects there
                 : RateCoupons.getRate(chr, RateCoupons.EXP);
         if (couponRate > 1) {
             long couponExp = appliedExpPre * (couponRate - 1);
@@ -1636,11 +1638,17 @@ public class Mob extends Life {
         eei.setLastHit(true);
         eei.setIncEXP(appliedExpPre);
         // Sprout party bonus and rested EXP (new player help)
-        appliedExpPost += NewPlayerModule.getKillBonus(chr, appliedExpPost, eei);
+        if (!ignoreExpBuff) {
+            appliedExpPost += NewPlayerModule.getKillBonus(chr, appliedExpPost, eei);
+        }
         if (appliedExpPost > 0) {
             chr.write(FieldPacket.closeUI(KILL_EXP_CLOSED_UI));
         }
-        chr.addExp(appliedExpPost, eei);
+        if (ignoreExpBuff) {
+            chr.addExactExp(appliedExpPost, true);
+        } else {
+            chr.addExp(appliedExpPost, eei);
+        }
         SixthJobQuest.onHuntExp(chr, appliedExpPost); // Arcane Stones
         HuntExpRecords.onHuntExp(chr, appliedExpPost); // quest records filled by hunting
     }

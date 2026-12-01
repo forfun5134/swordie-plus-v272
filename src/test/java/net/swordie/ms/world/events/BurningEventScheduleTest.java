@@ -306,11 +306,13 @@ public class BurningEventScheduleTest {
             assertTrue(track.name(), shipped.blockers(track).isEmpty());
             assertFalse(RunBurns.title(track).isEmpty());
         }
-        BurningEventService.checkChallengerWorlds(Set.of(BERA), Set.of(Track.CHALLENGER_PASS), shipped, List.of());
         assertCode(Reason.NEEDS_CHALLENGER_WORLD, () -> BurningEventService.checkChallengerWorlds(
-                Set.of(BERA), Set.of(Track.CHALLENGER_PASS), shipped,
-                List.of(new RunOverrideStore.Stored(1, RunOverrideStore.Scope.RULE, "challenger.world_scope",
-                        "CHALLENGER"))));
+                Set.of(BERA), Set.of(Track.CHALLENGER_PASS), shipped, List.of()));
+        BurningEventService.checkChallengerWorlds(Set.of(BERA), Set.of(Track.CHALLENGER_PASS), shipped,
+                List.of(new RunOverrideStore.Stored(1, RunOverrideStore.Scope.RULE, EventSettings.CHALLENGER_WORLD_SCOPE,
+                        EventSettings.WorldScope.ANY.name())));
+        BurningEventService.checkChallengerWorlds(Set.of(BERA),
+                Set.of(Track.BURNING_EXPRESS, Track.SHINE_PASS), shipped, List.of());
         BurningEventService.validate(draft(Set.of(BERA), Set.of(Track.ITEM_BURNING_PLUS), START, END), profile,
                 List.of(), KNOWN, worldId -> null, id -> "Bera", NOW,
                 List.of(new RunOverrideStore.Stored(0, RunOverrideStore.Scope.RULE, EventSettings.STAGE_PROFILE,
