@@ -8,11 +8,13 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.client.character.EconomicTransaction;
 import net.swordie.ms.client.character.EventGifts;
+import net.swordie.ms.client.character.FirstEnterReward;
 import net.swordie.ms.client.character.HeroicItemReward;
 import net.swordie.ms.client.character.SwordieCoinRewards;
 import net.swordie.ms.client.character.events.BurningEventEnrollment;
 import net.swordie.ms.client.character.events.CreationEvidence;
 import net.swordie.ms.client.character.events.ItemBurningMissions;
+import net.swordie.ms.client.character.events.ItemBurningProgress;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.GiftBoxes;
 import net.swordie.ms.client.character.items.Item;
@@ -40,6 +42,7 @@ import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.EtcData;
 import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.StringData;
+import net.swordie.ms.loaders.containerclasses.EquipItemInfo;
 import net.swordie.ms.loaders.containerclasses.SetItemInfo;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.scripts.ScriptType;
@@ -124,9 +127,20 @@ public final class ItemBurningPlus {
     static final int BUTTON_IN_PROGRESS = 1;
     static final int ISSUED = -1;
     private static final int HAT = 1;
+    private static final int SHOULDER = 7;
     private static final int WEAPON = 8;
     /** The order GMS adds the pieces in (bow, hat, shoes, cape, gloves, top, pants, shoulder). */
     private static final int[] ISSUE_ORDER = {WEAPON, HAT, 4, 5, 6, 2, 3, 7};
+    /** Zero receives the seven armor pieces only; Lapis/Lazuli keep their own item and borrow the set effect. */
+    private static final int[] ISSUE_ORDER_ZERO = {HAT, 4, 5, 6, 2, 3, 7};
+    private static final int BUTTON_ZERO_WEAPON = 1200;
+    private static final int ZERO_SET_RECORD = 41907;
+    private static final int ZERO_CHALLENGER_SET = 1015;
+    private static final int ZERO_IGNITIA_SET = 1112;
+    private static final int ZERO_WEAPON_SLOT = 11;
+    private static final int KANNA_CHALLENGER_FAN = 1552151;
+    private static final int LYNN_CHALLENGER_SCEPTER = 1252128;
+    private static final int SIA_CHALLENGER_LIGHT = 1253028;
     /** Etc.wz GL_ItemBurningChallenge.img itemBurningChallenge: one p<n> / s<n> key pair per piece, and its season. */
     private static final int CHALLENGE_PIECES = 8;
     private static final String CHALLENGE_SEASON = "2606";
@@ -154,8 +168,43 @@ public final class ItemBurningPlus {
     private static final String SETS_PREFIX = "sets:";
     private static final String COOLDOWN_KEY = "_cooldownCap";
     private static final int TIER_OPTIONS = 10000;
+    private static final int HP_PERCENT_OFFSET = 45;
+    private static final int ALL_STAT_PERCENT_OFFSET = 86;
     private static final int ATTACK_PERCENT = 51;
     private static final int MAGIC_ATTACK_PERCENT = 52;
+    private static final int XENON_MIN_ALL_STAT_TIER = 2;
+    private static final int XENON_ISSUED_ALL_STAT_LINES = 2;
+    private static final int DA_HP_PER_MAIN = 50;
+    private static final int BONUS_ATT_RARE_FLAT = 2011;
+    private static final int BONUS_ATT_EPIC_FLAT = 12011;
+    private static final int BONUS_MATT_RARE_FLAT = 2012;
+    private static final int BONUS_MATT_EPIC_FLAT = 12012;
+    private static final int BONUS_ATT_PERCENT_RARE = 12051;
+    private static final int BONUS_ATT_PERCENT_EPIC = 22051;
+    private static final int BONUS_ATT_PERCENT_UNIQUE = 32051;
+    private static final int BONUS_MATT_PERCENT_RARE = 12052;
+    private static final int BONUS_MATT_PERCENT_EPIC = 22052;
+    private static final int BONUS_MATT_PERCENT_UNIQUE = 32053;
+    private static final int BONUS_EPIC_STAT_BASE = 22040;
+    private static final int BONUS_EPIC_HP = 22045;
+    private static final int BONUS_EPIC_ALL_STAT = 22086;
+    private record ScrollTrace(int main, int hp, int def, int att, boolean allStatOn15, boolean weapon) {
+    }
+    private static final ScrollTrace TRACE_HAT_70 = new ScrollTrace(48, 840, 60, 1, false, false);
+    private static final ScrollTrace TRACE_ARMOR_70 = new ScrollTrace(32, 560, 40, 1, false, false);
+    private static final ScrollTrace TRACE_GLOVES_70 = new ScrollTrace(0, 0, 0, 16, false, false);
+    private static final ScrollTrace TRACE_SHOULDER_70 = new ScrollTrace(8, 140, 10, 0, false, false);
+    private static final ScrollTrace TRACE_WEAPON_70 = new ScrollTrace(18, 0, 0, 45, false, true);
+    private static final ScrollTrace TRACE_HAT_15 = new ScrollTrace(120, 2040, 180, 1, true, false);
+    private static final ScrollTrace TRACE_ARMOR_15 = new ScrollTrace(80, 1360, 120, 1, true, false);
+    private static final ScrollTrace TRACE_GLOVES_15 = new ScrollTrace(0, 0, 0, 32, true, false);
+    private static final ScrollTrace TRACE_SHOULDER_15 = new ScrollTrace(20, 340, 30, 0, true, false);
+    private static final ScrollTrace TRACE_WEAPON_15 = new ScrollTrace(36, 0, 0, 81, false, true);
+    private static final Map<String, ScrollTrace> SCROLL_TRACES = Map.of(
+            "hat70", TRACE_HAT_70, "armor70", TRACE_ARMOR_70, "gloves70", TRACE_GLOVES_70,
+            "shoulder70", TRACE_SHOULDER_70, "weapon70", TRACE_WEAPON_70,
+            "hat15", TRACE_HAT_15, "armor15", TRACE_ARMOR_15, "gloves15", TRACE_GLOVES_15,
+            "shoulder15", TRACE_SHOULDER_15, "weapon15", TRACE_WEAPON_15);
     private static final String LEDGER_KIND = "item_burning_plus";
     private static final String LEDGER_KEY = "start";
     private static final String SCRIPT = "IBP2606_mission";
@@ -176,7 +225,8 @@ public final class ItemBurningPlus {
         }
     }
 
-    record Gear(int step, int[] pieces, int stars, String potential, String cooldown, String flames, int flameUp) {
+    record Gear(int step, int[] pieces, int stars, String potential, String cooldown, String flames, int flameUp,
+                String bonusPotential, String scrolls) {
         boolean has(int piece) {
             return Arrays.stream(pieces).anyMatch(p -> p == piece);
         }
@@ -200,7 +250,9 @@ public final class ItemBurningPlus {
 
     private static final Supplier<List<Gear>> GEAR = DataTable.cached("item-burning-plus-gear-272", t -> t.rows()
             .stream().map(r -> new Gear(r.i("step"), r.ints("pieces"), r.i("stars"), r.str("potential"),
-                    r.str("cooldown"), r.str("flames"), r.i("flame_up"))).toList());
+                    r.str("cooldown"), r.str("flames"), r.i("flame_up"),
+                    r.has("bonus_potential") ? r.str("bonus_potential").trim() : "",
+                    r.has("scrolls") ? r.str("scrolls").trim() : "")).toList());
 
     private ItemBurningPlus() {
     }
@@ -382,8 +434,17 @@ public final class ItemBurningPlus {
             String[] parts = token.trim().split(":");
             switch (parts[0]) {
                 case "stat" -> {
-                    if (stat != null) {
-                        out.add(stat.option(Integer.parseInt(parts[1])));
+                    int tier = Integer.parseInt(parts[1]);
+                    if (JobConstants.isDemonAvenger(job)) {
+                        out.add(tier * TIER_OPTIONS + HP_PERCENT_OFFSET);
+                    } else if (JobConstants.isXenon(job)) {
+                        if (tier >= XENON_MIN_ALL_STAT_TIER) {
+                            out.add(tier * TIER_OPTIONS + ALL_STAT_PERCENT_OFFSET);
+                        } else if (out.size() < XENON_ISSUED_ALL_STAT_LINES) {
+                            out.add(XENON_MIN_ALL_STAT_TIER * TIER_OPTIONS + ALL_STAT_PERCENT_OFFSET);
+                        }
+                    } else if (stat != null) {
+                        out.add(stat.option(tier));
                     }
                 }
                 case "att" -> out.add(Integer.parseInt(parts[1]) * TIER_OPTIONS
@@ -405,13 +466,16 @@ public final class ItemBurningPlus {
             return out;
         }
         BaseStat main = JobConstants.getMainStatByJob(job);
+        boolean da = JobConstants.isDemonAvenger(job);
+        boolean xenon = JobConstants.isXenon(job);
+        boolean weapon = spec.contains("boss");
         for (String token : spec.split(",")) {
             String[] parts = token.trim().split(":");
             FlameStat stat = switch (parts[0]) {
-                case "main" -> single(main);
-                case "pair" -> pair(main);
+                case "main" -> da ? FlameStat.MaxHP : single(main);
+                case "pair" -> da ? FlameStat.STR : (xenon ? FlameStat.STRDEX : pair(main));
                 case "att" -> magic(job) ? FlameStat.MagicAttack : FlameStat.Attack;
-                case "allstat" -> FlameStat.AllStats;
+                case "allstat" -> da && weapon ? FlameStat.MaxHP : FlameStat.AllStats;
                 case "boss" -> FlameStat.BossDamage;
                 case "damage" -> FlameStat.Damage;
                 default -> null;
@@ -449,8 +513,16 @@ public final class ItemBurningPlus {
         };
     }
 
-    /** Sets a piece to its state at a step (ISSUED: as given): stars, potential lines and bonus stats. */
+    /** Sets a Heroic piece to its state at a step (ISSUED: as given). */
     static void apply(Equip equip, int job, int step, int piece, boolean cooldownHat) {
+        apply(equip, job, step, piece, cooldownHat, true);
+    }
+
+    /**
+     * Sets a piece to its state at a step (ISSUED: as given): stars, potential lines and bonus stats, plus Interactive
+     * scroll stats and bonus potential when {@code heroic} is false.
+     */
+    static void apply(Equip equip, int job, int step, int piece, boolean cooldownHat, boolean heroic) {
         Gear gear = gear(step, piece);
         Gear issued = gear(ISSUED, piece);
         if (gear == null || issued == null) {
@@ -468,6 +540,111 @@ public final class ItemBurningPlus {
         } else {
             equip.setFlameLines(flames);
         }
+        if (heroic) {
+            for (int i = 0; i < Equip.BASE_OPTIONS; i++) {
+                equip.setOptionBonus(i, 0);
+            }
+            return;
+        }
+        List<Integer> bonus = bonusPotential(job, gear.bonusPotential());
+        for (int i = 0; i < Equip.BASE_OPTIONS; i++) {
+            equip.setOptionBonus(i, i < bonus.size() ? bonus.get(i) : 0);
+        }
+        applyScrolls(equip, job, gear.scrolls());
+    }
+
+    private static List<Integer> bonusPotential(int job, String spec) {
+        if (spec == null || spec.isBlank()) {
+            return List.of();
+        }
+        boolean magic = magic(job);
+        return switch (spec) {
+            case "armor:rare" -> List.of(magic ? BONUS_MATT_EPIC_FLAT : BONUS_ATT_EPIC_FLAT,
+                    magic ? BONUS_MATT_RARE_FLAT : BONUS_ATT_RARE_FLAT);
+            case "armor:epic" -> {
+                int first = epicBonusStatOption(job);
+                int second = magic ? BONUS_MATT_EPIC_FLAT : BONUS_ATT_EPIC_FLAT;
+                yield first == 0 ? List.of(second) : List.of(first, second);
+            }
+            case "weapon:epic" -> List.of(magic ? BONUS_MATT_PERCENT_EPIC : BONUS_ATT_PERCENT_EPIC,
+                    magic ? BONUS_MATT_PERCENT_RARE : BONUS_ATT_PERCENT_RARE);
+            case "weapon:unique" -> List.of(magic ? BONUS_MATT_PERCENT_UNIQUE : BONUS_ATT_PERCENT_UNIQUE,
+                    magic ? BONUS_MATT_PERCENT_EPIC : BONUS_ATT_PERCENT_EPIC);
+            default -> List.of();
+        };
+    }
+
+    private static int epicBonusStatOption(int job) {
+        if (JobConstants.isDemonAvenger(job)) {
+            return BONUS_EPIC_HP;
+        }
+        if (JobConstants.isXenon(job)) {
+            return BONUS_EPIC_ALL_STAT;
+        }
+        GiftBoxes.PotentialStat stat = GiftBoxes.mainPotential(job);
+        return stat == null ? 0 : BONUS_EPIC_STAT_BASE + stat.getIndex();
+    }
+
+    private static void applyScrolls(Equip equip, int job, String spec) {
+        if (spec == null || spec.isBlank()) {
+            return;
+        }
+        ScrollTrace trace = SCROLL_TRACES.get(spec);
+        if (trace == null) {
+            return;
+        }
+        EquipItemInfo info = ItemData.getEquipInfoById(equip.getItemId());
+        int str = info == null ? 0 : info.getiStr();
+        int dex = info == null ? 0 : info.getiDex();
+        int inte = info == null ? 0 : info.getiInt();
+        int luk = info == null ? 0 : info.getiLuk();
+        int hp = (info == null ? 0 : info.getiMaxHp()) + trace.hp()
+                + (JobConstants.isDemonAvenger(job) ? trace.main() * DA_HP_PER_MAIN : 0);
+        int mp = info == null ? 0 : info.getiMaxMp();
+        int pad = (info == null ? 0 : info.getiPad()) + (magic(job) ? 0 : trace.att());
+        int mad = (info == null ? 0 : info.getiMad()) + (magic(job) ? trace.att() : 0);
+        int pdd = (info == null ? 0 : info.getiPDD()) + trace.def();
+        if (!JobConstants.isDemonAvenger(job) && trace.main() > 0) {
+            if (JobConstants.isXenon(job)) {
+                if (trace.allStatOn15() && !trace.weapon()) {
+                    int all = trace.main() * 2 / 5;
+                    str += all;
+                    dex += all;
+                    inte += all;
+                    luk += all;
+                } else {
+                    luk += trace.main();
+                }
+            } else {
+                BaseStat main = JobConstants.getMainStatByJob(job);
+                if (main == BaseStat.str) {
+                    str += trace.main();
+                } else if (main == BaseStat.dex) {
+                    dex += trace.main();
+                } else if (main == BaseStat.inte) {
+                    inte += trace.main();
+                } else if (main == BaseStat.luk) {
+                    luk += trace.main();
+                }
+            }
+        }
+        equip.setiStr((short) str);
+        equip.setiDex((short) dex);
+        equip.setiInt((short) inte);
+        equip.setiLuk((short) luk);
+        equip.setiMaxHp(hp);
+        equip.setiMaxMp((short) mp);
+        equip.setiPad((short) pad);
+        equip.setiMad((short) mad);
+        equip.setiPDD((short) pdd);
+    }
+
+    private static boolean heroic(Char chr) {
+        return CharacterMutation.guards(chr);
+    }
+
+    private static int[] issueOrder(Char chr) {
+        return JobConstants.isZero(chr.getJob()) ? ISSUE_ORDER_ZERO : ISSUE_ORDER;
     }
 
     /** The piece of a challenger-gear.tsv row the character gets, 0 when its class has none. */
@@ -511,7 +688,7 @@ public final class ItemBurningPlus {
             return startInRun(chr, run.get().run(), pieces);
         }
         List<Item> issued = new ArrayList<>();
-        for (int piece : ISSUE_ORDER) {
+        for (int piece : issueOrder(chr)) {
             issued.add(pieces.get(piece - 1));
         }
         // room first: the account's marker is written before the gear, so nothing may be saved unless the gear fits
@@ -534,7 +711,8 @@ public final class ItemBurningPlus {
 
     /** What a start shows before the pieces: the weapon and stage records, the window's gear of every stage. */
     private static void beforeGear(Char chr, List<Equip> pieces) {
-        setKey(chr, MAIN_RECORD, KEY_WEAPON, String.valueOf(pieces.get(WEAPON - 1).getItemId()));
+        int weaponId = pieces.size() >= WEAPON ? pieces.get(WEAPON - 1).getItemId() : 0;
+        setKey(chr, MAIN_RECORD, KEY_WEAPON, String.valueOf(weaponId));
         sendMissionGear(chr, pieces, false);
         ScriptManagerImpl sm = chr.getScriptManager();
         for (String prefix : List.of("p", "s")) {
@@ -602,6 +780,10 @@ public final class ItemBurningPlus {
                 }
             }
         }
+        res.add(KANNA_CHALLENGER_FAN);
+        res.add(ItemConstants.getClientSafeItemId(KANNA_CHALLENGER_FAN));
+        res.add(LYNN_CHALLENGER_SCEPTER);
+        res.add(SIA_CHALLENGER_LIGHT);
         return res;
     }
 
@@ -859,9 +1041,10 @@ public final class ItemBurningPlus {
             }
             List<HeroicItemReward.Grant> grants = new ArrayList<>();
             long expires = run.config().equipmentExpiry().toEpochMilli();
-            for (int piece : ISSUE_ORDER) {
+            boolean heroic = heroic(chr);
+            for (int piece : issueOrder(chr)) {
                 grants.add(new HeroicItemReward.Grant(pieces.get(piece - 1).getItemId(), 1, 0, expires,
-                        item -> apply((Equip) item, chr.getJob(), ISSUED, piece, false)));
+                        item -> apply((Equip) item, chr.getJob(), ISSUED, piece, false, heroic)));
             }
             List<HeroicItemReward> plans;
             try {
@@ -973,18 +1156,20 @@ public final class ItemBurningPlus {
         chr.setItemBurningPlusStarted(false);
     }
 
-    /** The eight pieces as issued, in challenger-gear.tsv row order; null when one is missing from the item data. */
+    /** The seven (Zero) or eight pieces as issued, in challenger-gear.tsv row order; null when one is missing. */
     static List<Equip> issuedPieces(Char chr) {
         List<Equip> pieces = new ArrayList<>();
         FileTime until = expiry(chr);
-        for (int piece = HAT; piece <= WEAPON; piece++) {
+        boolean heroic = heroic(chr);
+        int lastPiece = JobConstants.isZero(chr.getJob()) ? SHOULDER : WEAPON;
+        for (int piece = HAT; piece <= lastPiece; piece++) {
             int itemId = itemOf(chr, piece);
             Item item = itemId == 0 ? null : ItemData.getItemDeepCopy(itemId);
             if (!(item instanceof Equip equip)) {
                 log.error("Item Burning Plus piece {} ({}) of {} is not in the item data", piece, itemId, chr.getId());
                 return null;
             }
-            apply(equip, chr.getJob(), ISSUED, piece, false);
+            apply(equip, chr.getJob(), ISSUED, piece, false, heroic);
             if (until != null) {
                 equip.setDateExpire(until);
             }
@@ -1022,7 +1207,8 @@ public final class ItemBurningPlus {
         if (!started(chr) || chr.getQuestManager() == null) {
             return;
         }
-        KeyReward keys = keyReward(governing(chr, serverNow()));
+        Optional<Governing> run = governing(chr, serverNow());
+        KeyReward keys = keyReward(run);
         if (keys.count() <= 0) {
             return;
         }
@@ -1037,6 +1223,7 @@ public final class ItemBurningPlus {
             setKey(chr, MAIN_RECORD, marker, DONE);
             EventGifts.give(chr, keys.itemId(), keys.count(),
                     "Item Burning Plus stage " + (stage + 1) + " Challenger Key");
+            applyKeyExpiry(chr, run, keys.itemId(), keys.count());
         }
     }
 
@@ -1099,16 +1286,17 @@ public final class ItemBurningPlus {
     /** The gear after every stage from the first not cleared (or all, from the issue): mission<n> and its cooldown hat. */
     static void sendMissionGear(Char chr, List<Equip> pieces, boolean cooldownHat) {
         int job = chr.getJob();
+        boolean heroic = heroic(chr);
         for (Step step : steps()) {
             List<Item> shown = new ArrayList<>();
             Equip hat = null;
-            for (int piece = HAT; piece <= WEAPON; piece++) {
+            for (int piece = HAT; piece <= pieces.size(); piece++) {
                 Equip copy = (Equip) pieces.get(piece - 1).deepCopy();
-                apply(copy, job, step.step(), piece, cooldownHat);
+                apply(copy, job, step.step(), piece, cooldownHat, heroic);
                 shown.add(copy);
                 if (piece == HAT) {
                     hat = (Equip) pieces.get(piece - 1).deepCopy();
-                    apply(hat, job, step.step(), piece, true);
+                    apply(hat, job, step.step(), piece, true, heroic);
                 }
             }
             chr.write(ItemBurningPlusPacket.stage(LISTENER, MISSION_KEY + step.step(), shown));
@@ -1433,9 +1621,13 @@ public final class ItemBurningPlus {
         }
     }
 
-    /** A button of the window (2000 + 10 x stage + kind): claim clears the stage, in progress tells the missions are open. */
+    /** A button of the window (2000 + 10 x stage + kind, 1200 Zero set, 3002 pass): claim clears the stage. */
     public static void onButton(Char chr, int window, int button) {
         if (window != WINDOW || !started(chr)) {
+            return;
+        }
+        if (button == BUTTON_ZERO_WEAPON) {
+            applyZeroWeaponSet(chr);
             return;
         }
         if (button == BUTTON_CREST_PASS) {
@@ -1458,6 +1650,57 @@ public final class ItemBurningPlus {
         }
     }
 
+    private static String zeroSetRecord(Char chr) {
+        Quest q = chr.getQuestManager().getQuestById(ZERO_SET_RECORD);
+        return q == null || q.getQRValue() == null || q.getQRValue().isEmpty() ? "0" : q.getQRValue();
+    }
+
+    private static void applyZeroWeaponSet(Char chr) {
+        if (!JobConstants.isZero(chr.getJob()) || !participating(chr) || chr.getQuestManager() == null) {
+            return;
+        }
+        String target = String.valueOf(ZERO_CHALLENGER_SET);
+        String current = zeroSetRecord(chr);
+        if (target.equals(current) || String.valueOf(ZERO_IGNITIA_SET).equals(current)) {
+            return;
+        }
+        Quest q = chr.getQuestManager().getQuestById(ZERO_SET_RECORD);
+        if (q == null) {
+            q = new Quest(ZERO_SET_RECORD, QuestStatus.Started);
+            chr.getQuestManager().getQuests().put(ZERO_SET_RECORD, q);
+        }
+        q.setStatus(QuestStatus.Started);
+        q.setQrValue(target);
+        chr.write(WvsContext.message(MessagePacket.questRecordMessage(q)));
+        if (chr.getEquippedInventory() != null) {
+            chr.getEquippedInventory().recalcBaseStats(chr);
+        }
+        chr.chatMessage("The Challenger equipment set effect has been applied to Lapis and Lazuli.");
+    }
+
+    /**
+     * Zero's worn Lazuli counts as a piece of the Challenger Warrior set (1015) while participating in 11-stage Item
+     * Burning Plus and carrying its set record (41907 = 1015). Skips if an active 8-stage overlay is loaded.
+     */
+    public static void addSetPieces(Char chr, Map<Integer, Integer> setCount) {
+        if (chr == null || !JobConstants.isZero(chr.getJob()) || chr.getQuestManager() == null || !participating(chr)) {
+            return;
+        }
+        if (chr.getItemBurning() != null && chr.getItemBurning().isLoaded()
+                && chr.getItemBurning().current().filter(p -> p.state() == ItemBurningProgress.State.ACTIVE)
+                        .isPresent()) {
+            return;
+        }
+        if (!String.valueOf(ZERO_CHALLENGER_SET).equals(zeroSetRecord(chr))) {
+            return;
+        }
+        Item worn = chr.getEquippedInventory() == null ? null
+                : chr.getEquippedInventory().getItemBySlot(ZERO_WEAPON_SLOT);
+        if (worn instanceof Equip e && ItemConstants.isLongOrBigSword(e.getItemId()) && !e.isVestige()) {
+            setCount.merge(ZERO_CHALLENGER_SET, 1, Integer::sum);
+        }
+    }
+
     /** Clears a stage whose missions are done: each Challenger piece the character holds levels up to the stage's state. */
     public static boolean clear(Char chr, int stage) {
         Step step = step(stage);
@@ -1470,11 +1713,12 @@ public final class ItemBurningPlus {
             return false;
         }
         boolean cooldownHat = DONE.equals(key(chr, MAIN_RECORD, KEY_COOLDOWN_HAT));
+        boolean heroic = heroic(chr);
         boolean worn = false;
         for (int piece = HAT; piece <= WEAPON; piece++) {
             int itemId = itemOf(chr, piece);
             for (Item item : held(chr, itemId)) {
-                apply((Equip) item, chr.getJob(), stage, piece, cooldownHat);
+                apply((Equip) item, chr.getJob(), stage, piece, cooldownHat, heroic);
                 item.updateToChar(chr);
                 worn |= item.getInvType() == InvType.EQUIPPED;
             }
@@ -1488,9 +1732,46 @@ public final class ItemBurningPlus {
         if (stage < keys.keyStages() && keys.count() > 0) {
             EventGifts.give(chr, keys.itemId(), keys.count(),
                     "Item Burning Plus stage " + (stage + 1) + " Challenger Key");
+            applyKeyExpiry(chr, run, keys.itemId(), keys.count());
             setKey(chr, MAIN_RECORD, KEY_STAGE_KEY + stage, DONE);
         }
         return true;
+    }
+
+    private static void applyKeyExpiry(Char chr, Optional<Governing> run, int itemId, int count) {
+        if (itemId != CHALLENGER_KEY) {
+            return;
+        }
+        FileTime keyExpiry = run.map(r -> FileTime.fromEpochMillis(r.run().config().equipmentExpiry().toEpochMilli()))
+                .orElseGet(ItemBurningPlus::expiry);
+        if (keyExpiry == null) {
+            return;
+        }
+        FileTime permanent = FileTime.MAX_TIME();
+        boolean updatedConsume = false;
+        if (chr.getConsumeInventory() != null) {
+            for (Item item : chr.getConsumeInventory().getItems()) {
+                if (item.getItemId() == CHALLENGER_KEY
+                        && (item.getDateExpire() == null || permanent.equals(item.getDateExpire()))) {
+                    item.setDateExpire(keyExpiry);
+                    item.updateToChar(chr);
+                    updatedConsume = true;
+                }
+            }
+        }
+        if (!updatedConsume && !chr.canHold(CHALLENGER_KEY, count) && chr.getFirstEnterRewards() != null) {
+            for (FirstEnterReward reward : chr.getFirstEnterRewards()) {
+                if (reward.getItemId() == CHALLENGER_KEY && reward.getItem() == null) {
+                    Item keyItem = ItemData.getItemDeepCopy(CHALLENGER_KEY);
+                    if (keyItem != null) {
+                        keyItem.setQuantity(reward.getQuantity());
+                        keyItem.setDateExpire(keyExpiry);
+                        reward.setItem(keyItem);
+                        reward.setExpireTime(keyExpiry);
+                    }
+                }
+            }
+        }
     }
 
     /** A key of a record GMS keeps as quest-ex beside its started quest record (102992, 102993). */
@@ -1525,13 +1806,14 @@ public final class ItemBurningPlus {
         if (itemId == 0) {
             return out;
         }
+        int safeId = ItemConstants.getClientSafeItemId(itemId);
         for (Item item : chr.getEquippedInventory().getItems()) {
-            if (item.getItemId() == itemId && item instanceof Equip) {
+            if ((item.getItemId() == itemId || item.getItemId() == safeId) && item instanceof Equip) {
                 out.add(item);
             }
         }
         for (Item item : chr.getEquipInventory().getItems()) {
-            if (item.getItemId() == itemId && item instanceof Equip) {
+            if ((item.getItemId() == itemId || item.getItemId() == safeId) && item instanceof Equip) {
                 out.add(item);
             }
         }

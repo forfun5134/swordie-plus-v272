@@ -3,6 +3,7 @@ package net.swordie.ms.client.character.events;
 import net.swordie.ms.Server;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.EconomicTransaction;
+import net.swordie.ms.client.character.challenger.IgnitiaSet;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
 import net.swordie.ms.client.character.items.Inventory;
 import net.swordie.ms.client.character.items.Item;
@@ -169,7 +170,7 @@ public final class BurningEventExpiry {
      * @return the items the run hands out with its item expiry: its available tracks' run rewards, and Item Burning's
      * box, Challenger Keys and every piece it bound
      */
-    private static Set<Integer> templates(Connection con, BurningEventRun run, BurningEventData profile)
+    static Set<Integer> templates(Connection con, BurningEventRun run, BurningEventData profile)
             throws SQLException {
         Set<Integer> res = new TreeSet<>();
         for (Track track : run.config().tracks()) {
@@ -183,8 +184,9 @@ public final class BurningEventExpiry {
             }
         }
         if (run.offers(Track.ITEM_BURNING_PLUS)) {
-            // an 11-stage start's pieces: its characters are in the claims ledger
+            // an 11-stage start's pieces and Challenger Keys: its characters are in the claims ledger
             res.addAll(ItemBurningPlus.gearTemplates());
+            res.add(IgnitiaSet.KEY_ITEM);
         }
         if (run.offers(Track.ITEM_BURNING_PLUS) && profile.available(Track.ITEM_BURNING_PLUS)) {
             res.add(ItemBurningProfile.of(profile).box());

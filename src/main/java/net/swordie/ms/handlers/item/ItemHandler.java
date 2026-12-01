@@ -7,6 +7,7 @@ import net.swordie.ms.client.character.ZeroWeaponModule;
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.HyperBlink;
+import net.swordie.ms.client.character.events.IgnitiaEffects;
 import net.swordie.ms.client.character.events.ItemBurningEquipment;
 import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.connection.packet.WvsContext;
@@ -1031,6 +1032,11 @@ public class ItemHandler {
             return;
         }
         if (itemID == IgnitiaSet.KEY_ITEM) {
+            if (IgnitiaEffects.eightStageContext(chr).isPresent()) {
+                chr.chatMessage("Drag the Challenger Key onto an item you are wearing in your Equipment window.");
+                chr.dispose();
+                return;
+            }
             IgnitiaSet.use(chr, item);
             return;
         }

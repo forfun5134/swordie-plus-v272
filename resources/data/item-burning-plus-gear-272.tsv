@@ -1,48 +1,73 @@
-# Item Burning Plus gear (Challenger World, Heroic) at each stage, as GMS v272 issued it and showed every stage's result
-# (the issue's inventory add and the 22 mission packets; a
-# Bowmaster, DEX). step -1 = as issued, n = after stage n cleared. pieces: rows of challenger-gear.tsv (1 hat, 2 top,
-# 3 pants, 4 shoes, 5 cape, 6 gloves, 7 shoulder, 8 weapon). potential: the lines, stat:<tier> = the class's main stat %,
-# att:<tier> = Attack Power % or Magic ATT % by the main stat, else an ItemOption id. cooldown: the hat's lines when the
-# player picks the cooldown hat (record 102992 useCooldownCap), empty = the same lines. flames (issue rows): the bonus
-# stat lines in exGradeOption order, main = the main stat, pair = main + secondary stat, att = Attack Power or Magic ATT
-# by the main stat (the same lines on a Lethe's Challenger gear). flame_up: tiers added to every issued line.
-step	pieces	stars	potential	cooldown	flames	flame_up
--1	1,2,3,4,5,6	17	stat:2,stat:1,stat:1		main:3,pair:3,att:3,allstat:3	0
--1	7	17	stat:2,stat:1,stat:1			0
--1	8	17	20291,att:1,att:1		att:4,boss:3,damage:3,allstat:3	0
-0	1,2,3,4,5,6,7	18	stat:3,stat:2			1
-0	8	18	30602,20291,att:2			1
-1	1,2,3,4,5,6,7	18	stat:3,stat:3			2
-1	8	18	30602,20291,att:2			2
-2	1,2,3,4,5,6,7	18	stat:3,stat:3			2
-2	8	18	40603,30291,att:3			2
-3	1	18	stat:4,stat:3	40557,stat:3		2
-3	2,3,4,5,6,7	18	stat:3,stat:3			2
-3	8	18	40603,30291,att:3			2
-4	1	18	stat:4,stat:3	40557,stat:3		2
-4	2,3,7	18	stat:3,stat:3			2
-4	4,5,6	19	stat:3,stat:3			2
-4	8	18	40603,30291,att:3			2
-5	1	19	stat:4,stat:3	40557,stat:3		2
-5	2,3,7	19	stat:3,stat:3			2
-5	4,5,6	19	stat:3,stat:3			2
-5	8	18	40603,30291,att:3			2
-6	1	19	stat:4,stat:3	40557,stat:3		2
-6	2,3,7	19	stat:3,stat:3			2
-6	4,5,6	20	stat:3,stat:3			2
-6	8	18	40603,30291,att:3			2
-7	1	20	stat:4,stat:3	40557,stat:3		2
-7	2,3,7	20	stat:3,stat:3			2
-7	4,5,6	20	stat:3,stat:3			2
-7	8	18	40603,30291,att:3			2
-8	1	20	stat:4,stat:3	40557,stat:3		2
-8	2,3,7	20	stat:3,stat:3			2
-8	4,5,6	21	stat:3,stat:3			2
-8	8	18	40603,30291,att:3			2
-9	1	21	stat:4,stat:3	40557,stat:3		2
-9	2,3,7	21	stat:3,stat:3			2
-9	4,5,6	21	stat:3,stat:3			2
-9	8	18	40603,30291,att:3			2
-10	1	22	stat:4,stat:3	40557,stat:3		2
-10	2,3,4,5,6,7	22	stat:3,stat:3			2
-10	8	18	40603,30291,att:3			2
+# Item Burning Plus gear at each stage, as GMS v272 issued it and showed every stage's result (step -1 = as issued,
+# n = after stage n cleared). pieces: rows of challenger-gear.tsv (1 hat, 2 top, 3 pants, 4 shoes, 5 cape, 6 gloves,
+# 7 shoulder, 8 weapon). potential: stat:<tier> = class main stat % (HP% for DA, AllStat% for Xenon), att:<tier> = ATT %
+# or MATT %, else an ItemOption id. cooldown: hat lines when the player picks the cooldown hat (record 102992
+# useCooldownCap). flames (issue rows): bonus stat lines in exGradeOption order. flame_up: tiers added per stage.
+# bonus_potential / scrolls: Interactive worlds only (left off Heroic gear).
+step	pieces	stars	potential	cooldown	flames	flame_up	bonus_potential	scrolls
+-1	1	17	stat:2,stat:1,stat:1		main:3,pair:3,att:3,allstat:3	0	armor:rare	hat70
+-1	2,3,4,5	17	stat:2,stat:1,stat:1		main:3,pair:3,att:3,allstat:3	0	armor:rare	armor70
+-1	6	17	stat:2,stat:1,stat:1		main:3,pair:3,att:3,allstat:3	0	armor:rare	gloves70
+-1	7	17	stat:2,stat:1,stat:1			0	armor:rare	shoulder70
+-1	8	17	20291,att:1,att:1		att:4,boss:3,damage:3,allstat:3	0	weapon:epic	weapon70
+0	1	18	stat:3,stat:2			1	armor:rare	hat70
+0	2,3,4,5	18	stat:3,stat:2			1	armor:rare	armor70
+0	6	18	stat:3,stat:2			1	armor:rare	gloves70
+0	7	18	stat:3,stat:2			1	armor:rare	shoulder70
+0	8	18	30602,20291,att:2			1	weapon:epic	weapon70
+1	1	18	stat:3,stat:3			2	armor:epic	hat15
+1	2,3,4,5	18	stat:3,stat:3			2	armor:epic	armor15
+1	6	18	stat:3,stat:3			2	armor:epic	gloves15
+1	7	18	stat:3,stat:3			2	armor:epic	shoulder15
+1	8	18	30602,20291,att:2			2	weapon:unique	weapon15
+2	1	18	stat:3,stat:3			2	armor:epic	hat15
+2	2,3,4,5	18	stat:3,stat:3			2	armor:epic	armor15
+2	6	18	stat:3,stat:3			2	armor:epic	gloves15
+2	7	18	stat:3,stat:3			2	armor:epic	shoulder15
+2	8	18	40603,30291,att:3			2	weapon:unique	weapon15
+3	1	18	stat:4,stat:3	40557,stat:3		2	armor:epic	hat15
+3	2,3,4,5	18	stat:3,stat:3			2	armor:epic	armor15
+3	6	18	stat:3,stat:3			2	armor:epic	gloves15
+3	7	18	stat:3,stat:3			2	armor:epic	shoulder15
+3	8	18	40603,30291,att:3			2	weapon:unique	weapon15
+4	1	18	stat:4,stat:3	40557,stat:3		2	armor:epic	hat15
+4	2,3	18	stat:3,stat:3			2	armor:epic	armor15
+4	7	18	stat:3,stat:3			2	armor:epic	shoulder15
+4	4,5	19	stat:3,stat:3			2	armor:epic	armor15
+4	6	19	stat:3,stat:3			2	armor:epic	gloves15
+4	8	18	40603,30291,att:3			2	weapon:unique	weapon15
+5	1	19	stat:4,stat:3	40557,stat:3		2	armor:epic	hat15
+5	2,3	19	stat:3,stat:3			2	armor:epic	armor15
+5	7	19	stat:3,stat:3			2	armor:epic	shoulder15
+5	4,5	19	stat:3,stat:3			2	armor:epic	armor15
+5	6	19	stat:3,stat:3			2	armor:epic	gloves15
+5	8	18	40603,30291,att:3			2	weapon:unique	weapon15
+6	1	19	stat:4,stat:3	40557,stat:3		2	armor:epic	hat15
+6	2,3	19	stat:3,stat:3			2	armor:epic	armor15
+6	7	19	stat:3,stat:3			2	armor:epic	shoulder15
+6	4,5	20	stat:3,stat:3			2	armor:epic	armor15
+6	6	20	stat:3,stat:3			2	armor:epic	gloves15
+6	8	18	40603,30291,att:3			2	weapon:unique	weapon15
+7	1	20	stat:4,stat:3	40557,stat:3		2	armor:epic	hat15
+7	2,3	20	stat:3,stat:3			2	armor:epic	armor15
+7	7	20	stat:3,stat:3			2	armor:epic	shoulder15
+7	4,5	20	stat:3,stat:3			2	armor:epic	armor15
+7	6	20	stat:3,stat:3			2	armor:epic	gloves15
+7	8	18	40603,30291,att:3			2	weapon:unique	weapon15
+8	1	20	stat:4,stat:3	40557,stat:3		2	armor:epic	hat15
+8	2,3	20	stat:3,stat:3			2	armor:epic	armor15
+8	7	20	stat:3,stat:3			2	armor:epic	shoulder15
+8	4,5	21	stat:3,stat:3			2	armor:epic	armor15
+8	6	21	stat:3,stat:3			2	armor:epic	gloves15
+8	8	18	40603,30291,att:3			2	weapon:unique	weapon15
+9	1	21	stat:4,stat:3	40557,stat:3		2	armor:epic	hat15
+9	2,3	21	stat:3,stat:3			2	armor:epic	armor15
+9	7	21	stat:3,stat:3			2	armor:epic	shoulder15
+9	4,5	21	stat:3,stat:3			2	armor:epic	armor15
+9	6	21	stat:3,stat:3			2	armor:epic	gloves15
+9	8	18	40603,30291,att:3			2	weapon:unique	weapon15
+10	1	22	stat:4,stat:3	40557,stat:3		2	armor:epic	hat15
+10	2,3,4,5	22	stat:3,stat:3			2	armor:epic	armor15
+10	6	22	stat:3,stat:3			2	armor:epic	gloves15
+10	7	22	stat:3,stat:3			2	armor:epic	shoulder15
+10	8	18	40603,30291,att:3			2	weapon:unique	weapon15

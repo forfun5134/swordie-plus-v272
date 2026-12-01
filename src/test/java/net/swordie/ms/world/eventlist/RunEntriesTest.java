@@ -141,8 +141,34 @@ public class RunEntriesTest {
     public void eightStageRowCarriesTheEightStageWindowAndElevenKeepsV272s() {
         var entry = EventList.find(1, 2);
         var run = run(Track.ITEM_BURNING_PLUS, START, END, null);
-        assertEquals(ItemBurningWindow.UI, RunEntries.overlay(runs(run, true), chr(WORLD, 0), entry, NOW).ui());
-        assertEquals(entry.ui(), RunEntries.overlay(runs(run, false), chr(WORLD, 0), entry, NOW).ui());
+        var eight = RunEntries.overlay(runs(run, true), chr(WORLD, 0), entry, NOW);
+        var eleven = RunEntries.overlay(runs(run, false), chr(WORLD, 0), entry, NOW);
+        assertEquals(ItemBurningWindow.UI, eight.ui());
+        assertEquals(entry.ui(), eleven.ui());
+
+        assertArrayEquals(entry.shownIf(), eleven.shownIf());
+        assertArrayEquals(entry.states(), eleven.states());
+        assertArrayEquals(entry.alertIf(), eleven.alertIf());
+
+        assertArrayEquals(EventListConditions.encode(
+                "{\"expr\":[0,[[17,\"!=\",100],[1,[[4,102705,\"==\",\"start\",0,\"1\"],[33,[[53,[3,\"1\"]],[59,11,\"start\",1]]]]]]]}"),
+                eight.shownIf());
+        assertArrayEquals(EventListConditions.encode("{\"expr\":[4,102705,\"==\",\"start\",1,\"0\"]}"),
+                eight.states()[0]);
+        assertArrayEquals(EventListConditions.encode("{\"expr\":[4,102705,\"==\",\"start\",1,\"1\"]}"),
+                eight.states()[1]);
+        assertArrayEquals(EventListConditions.encode("{\"sets\":[[[2,102705,\"same\",\"r7\",\"1\"]]]}"),
+                eight.states()[2]);
+        assertArrayEquals(EventListConditions.encode("{\"expr\":[1,["
+                + "[0,[[4,102705,\"==\",\"step\",0,\"0\"],[2,102707,2,\"\",4,0],[2,102715,2,\"\",4,0]]],"
+                + "[0,[[4,102705,\"==\",\"step\",0,\"1\"],[2,102708,2,\"\",4,0],[2,102716,2,\"\",4,0]]],"
+                + "[0,[[4,102705,\"==\",\"step\",0,\"2\"],[2,102709,2,\"\",4,0],[2,102717,2,\"\",4,0]]],"
+                + "[0,[[4,102705,\"==\",\"step\",0,\"3\"],[2,102710,2,\"\",4,0],[2,102718,2,\"\",4,0]]],"
+                + "[0,[[4,102705,\"==\",\"step\",0,\"4\"],[2,102711,2,\"\",4,0],[2,102719,2,\"\",4,0],[2,102790,2,\"\",4,0]]],"
+                + "[0,[[4,102705,\"==\",\"step\",0,\"5\"],[2,102712,2,\"\",4,0],[2,102720,2,\"\",4,0],[2,102791,2,\"\",4,0]]],"
+                + "[0,[[4,102705,\"==\",\"step\",0,\"6\"],[2,102713,2,\"\",4,0],[2,102721,2,\"\",4,0],[2,102792,2,\"\",4,0]]],"
+                + "[0,[[4,102705,\"==\",\"step\",0,\"7\"],[4,102705,\"!=\",\"r7\",1,\"1\"],[2,102714,2,\"\",4,0],[2,102722,2,\"\",4,0],[2,102793,2,\"\",4,0]]]"
+                + "]]}"), eight.alertIf());
     }
 
     @Test

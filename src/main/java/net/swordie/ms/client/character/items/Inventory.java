@@ -3,6 +3,7 @@ package net.swordie.ms.client.character.items;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.client.character.EquipPresetModule;
+import net.swordie.ms.client.character.challenger.ItemBurningPlus;
 import net.swordie.ms.client.character.events.IgnitiaEffects;
 import net.swordie.ms.client.character.events.ItemBurningEquipment;
 import net.swordie.ms.constants.ItemConstants;
@@ -446,6 +447,7 @@ public class Inventory {
 
         if (chr != null && this == chr.getEquippedInventory()) {
             ItemBurningEquipment.addSetPieces(chr, setCount);
+            ItemBurningPlus.addSetPieces(chr, setCount);
             net.swordie.ms.client.character.GoldenLeafModule.onSetsWorn(chr, setCount); // before the joker counts
         }
         applySets(setCount, jokerItems);

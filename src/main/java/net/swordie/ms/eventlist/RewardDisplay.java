@@ -5,6 +5,8 @@ import net.swordie.ms.client.character.BurningRewards.Reward;
 import net.swordie.ms.client.character.BurningWindows.Kind;
 import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.challenger.ChallengerWorld;
+import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.loaders.RewardDisplayData;
 import net.swordie.ms.loaders.RewardDisplayData.Anchor;
 import net.swordie.ms.loaders.RewardDisplayData.DateNode;
@@ -13,6 +15,7 @@ import net.swordie.ms.loaders.RewardDisplayData.SlotKind;
 import net.swordie.ms.util.FileTime;
 import net.swordie.ms.world.events.BurningEventService;
 import net.swordie.ms.world.events.EventContext;
+import net.swordie.ms.world.events.EventSettings;
 import net.swordie.ms.world.events.RunBurns;
 import net.swordie.ms.world.events.RunRewards;
 import net.swordie.ms.world.events.RunRewards.RewardValue;
@@ -25,10 +28,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -67,6 +72,20 @@ public final class RewardDisplay {
     static final int BEYOND_KEY_BLOCK = 10;
     private static final int HASH_BASE = 31;
     private static final LocalTime FIRST_MINUTE = LocalTime.MIN, LAST_MINUTE = LocalTime.of(23, 59);
+    private static final String WINDOW_ITEM_ELEVEN = "2606ItemBurningPlus";
+    private static final String WINDOW_ITEM_EIGHT = "itemBurningPlus";
+    private static final String ITEM_ELEVEN_LABELS = "UI/UIWindowEvent4.img/2606ItemBurningPlus/labels/";
+    private static final List<String> ITEM_DATE_LABELS = List.of(
+            ITEM_ELEVEN_LABELS + "label:levelDesc/text",
+            ITEM_ELEVEN_LABELS + "label:bossDesc/text",
+            ITEM_ELEVEN_LABELS + "label:crestDesc/text");
+    private static final String ITEM_LABEL_DEFAULT = "2026 .02 .12 ~ 2026 .04 .15";
+    private static final DateTimeFormatter ITEM_LABEL_DATE = DateTimeFormatter.ofPattern("yyyy .MM .dd", Locale.ROOT);
+    private static final String ITEM_KEY_SLOT = "item:key";
+    private static final String ITEM_KEY_ITEM_RULE = "item.key_item";
+    private static final String ITEM_KEYS_PER_STAGE_RULE = "item.keys_per_stage";
+    private static final int DEFAULT_KEY_ITEM = 2340001;
+    private static final int DEFAULT_KEYS_PER_STAGE = 2;
 
     private RewardDisplay() {
     }
@@ -75,6 +94,7 @@ public final class RewardDisplay {
     public static DisplayList forCharacter(Char chr) {
         Optional<EventContext> hyperRun = BurningGifts.run(chr);
         Optional<EventContext> beyondRun = beyondRun(chr);
+        Optional<EventContext> itemRun = itemRun(chr);
         WinterCountdown.Settings settings = chr.getAccount() == null ? null : WinterCountdown.settingsOf(chr);
         boolean winterOn = settings != null && settings.on() && settings.schedule() != null;
         Map<Integer, RewardValue> winter = Map.of();
@@ -87,7 +107,7 @@ public final class RewardDisplay {
                 winterOn = false;
             }
         }
-        return build(hyperRun, beyondRun, winter, winterOn ? settings.schedule() : null, winterOn);
+        return build(hyperRun, beyondRun, itemRun, winter, winterOn ? settings.schedule() : null, winterOn);
     }
 
     /** @return the Beyond run that governs the character's world, else one still taking its claims */
@@ -101,22 +121,49 @@ public final class RewardDisplay {
                 : BurningEventService.get().held(chr, Track.BEYOND, now).stream().findFirst();
     }
 
-    /** One run that offers both tracks: it decides the Hyper and the Beyond windows alike. */
+    private static Optional<EventContext> itemRun(Char chr) {
+        if (chr.getAccount() == null) {
+            return Optional.empty();
+        }
+        int worldId = chr.getAccount().getWorldId();
+        Instant now = BurningModule.now();
+        BurningEventService service = BurningEventService.get();
+        return service.itemRunIn(worldId, now)
+                .filter(r -> EventSettings.worldScope(service.profile(r)) == EventSettings.WorldScope.ANY
+                        || ChallengerWorld.isChallenger(chr))
+                .map(r -> new EventContext(r, service.profile(r), Track.ITEM_BURNING_PLUS, chr.getUserId(),
+                        chr.getId(), worldId, now));
+    }
+
+    /** One run that offers any subset of Hyper, Beyond, and Item Burning Plus. */
     public static DisplayList build(Optional<EventContext> run, Map<Integer, RewardValue> winter,
                                     WinterSchedule worldDates, boolean winterOn) {
-        return build(run, run, winter, worldDates, winterOn);
+        return build(run, run, run.filter(c -> c.run().offers(Track.ITEM_BURNING_PLUS)), winter, worldDates, winterOn);
     }
 
     /** The Hyper windows follow the Hyper track's run and the Beyond window the Beyond track's. */
     public static DisplayList build(Optional<EventContext> hyperRun, Optional<EventContext> beyondRun,
                                     Map<Integer, RewardValue> winter, WinterSchedule worldDates, boolean winterOn) {
-        return build(RewardDisplayData.slots(), RewardDisplayData.dates(), hyperRun, beyondRun, winter, worldDates,
-                winterOn);
+        return build(hyperRun, beyondRun, Optional.empty(), winter, worldDates, winterOn);
+    }
+
+    /** Hyper, Beyond, and Item Burning Plus windows each follow their respective open run in the world. */
+    public static DisplayList build(Optional<EventContext> hyperRun, Optional<EventContext> beyondRun,
+                                    Optional<EventContext> itemRun, Map<Integer, RewardValue> winter,
+                                    WinterSchedule worldDates, boolean winterOn) {
+        return build(RewardDisplayData.slots(), RewardDisplayData.dates(), hyperRun, beyondRun, itemRun, winter,
+                worldDates, winterOn);
     }
 
     static DisplayList build(List<Slot> slots, List<DateNode> dates, Optional<EventContext> hyperRun,
                              Optional<EventContext> beyondRun, Map<Integer, RewardValue> winter,
                              WinterSchedule worldDates, boolean winterOn) {
+        return build(slots, dates, hyperRun, beyondRun, Optional.empty(), winter, worldDates, winterOn);
+    }
+
+    static DisplayList build(List<Slot> slots, List<DateNode> dates, Optional<EventContext> hyperRun,
+                             Optional<EventContext> beyondRun, Optional<EventContext> itemRun,
+                             Map<Integer, RewardValue> winter, WinterSchedule worldDates, boolean winterOn) {
         List<Entry> entries = new ArrayList<>();
         List<Reward> hyperRewards = RunRewards.all(hyperRun);
         List<Reward> beyondRewards = RunRewards.all(beyondRun);
@@ -135,13 +182,16 @@ public final class RewardDisplay {
                         winterEntries(entries, slot, winter.get(slot.level()));
                     }
                 }
+                case ITEM_KEY -> itemKeyEntries(entries, slot, itemRun);
                 case ICON -> {
                 }
             }
         }
         for (DateNode node : dates) {
-            dateEntry(node, beyondWindows.contains(node.window()) ? beyondRun : hyperRun, worldDates, winterOn).ifPresent(entries::add);
+            dateEntry(node, beyondWindows.contains(node.window()) ? beyondRun : hyperRun, worldDates, winterOn)
+                    .ifPresent(entries::add);
         }
+        itemDateLabels(entries, itemRun);
         return new DisplayList(revision(entries), List.copyOf(entries));
     }
 
@@ -191,6 +241,72 @@ public final class RewardDisplay {
         }
         if (slot.countShown() && !String.valueOf(value.count()).equals(slot.clientText())) {
             entries.add(Entry.number(slot.path() + SEPARATOR + ITEM_COUNT, value.count()));
+        }
+    }
+
+    private static void itemKeyEntries(List<Entry> entries, Slot slot, Optional<EventContext> itemRun) {
+        if (itemRun.isEmpty()) {
+            return;
+        }
+        boolean eightStages = EventSettings.stageProfile(itemRun.get().profile()) == EventSettings.StageProfile.EIGHT;
+        String targetWindow = eightStages ? WINDOW_ITEM_EIGHT : WINDOW_ITEM_ELEVEN;
+        if (!slot.window().equals(targetWindow)) {
+            return;
+        }
+        RewardValue key = effectiveItemKey(itemRun.get().profile());
+        if (key.item() != slot.clientItem()) {
+            entries.add(Entry.number(slot.path() + SEPARATOR + ITEM_ID, key.item()));
+        }
+        int clientCount = slot.clientText().isEmpty() ? 0 : Integer.parseInt(slot.clientText());
+        if (slot.countShown() && key.count() != clientCount) {
+            entries.add(Entry.number(slot.path() + SEPARATOR + ITEM_COUNT, key.count()));
+        }
+    }
+
+    private static RewardValue effectiveItemKey(BurningEventData profile) {
+        Optional<RewardValue> override = profile.overrides().reward(ITEM_KEY_SLOT);
+        if (override.isPresent()) {
+            return override.get();
+        }
+        int itemId = ruleInt(profile, ITEM_KEY_ITEM_RULE, DEFAULT_KEY_ITEM);
+        int count = ruleInt(profile, ITEM_KEYS_PER_STAGE_RULE, DEFAULT_KEYS_PER_STAGE);
+        return new RewardValue(itemId, count, 0);
+    }
+
+    private static int ruleInt(BurningEventData profile, String key, int fallback) {
+        if (profile == null) {
+            return fallback;
+        }
+        Optional<String> raw = profile.overrides().rule(key);
+        if (raw.isEmpty()) {
+            try {
+                raw = profile.optionalRule(key);
+            } catch (IllegalStateException e) {
+                return fallback;
+            }
+        }
+        if (raw.isEmpty()) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(raw.get().trim());
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    private static void itemDateLabels(List<Entry> entries, Optional<EventContext> itemRun) {
+        if (itemRun.isEmpty() || EventSettings.stageProfile(itemRun.get().profile()) == EventSettings.StageProfile.EIGHT) {
+            return;
+        }
+        DateTimeFormatter fmt = ITEM_LABEL_DATE.withZone(FileTime.clientZone());
+        String range = fmt.format(itemRun.get().run().config().start()) + " ~ "
+                + fmt.format(itemRun.get().run().progressionEnd());
+        if (range.equals(ITEM_LABEL_DEFAULT)) {
+            return;
+        }
+        for (String path : ITEM_DATE_LABELS) {
+            entries.add(Entry.text(path, range));
         }
     }
 

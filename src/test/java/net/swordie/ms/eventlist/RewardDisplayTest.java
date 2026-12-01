@@ -14,6 +14,7 @@ import net.swordie.ms.loaders.RewardDisplayData.SlotKind;
 import net.swordie.ms.util.ResetClock;
 import net.swordie.ms.world.events.BurningEventRun;
 import net.swordie.ms.world.events.EventContext;
+import net.swordie.ms.world.events.EventSettings;
 import net.swordie.ms.world.events.RunDraft;
 import net.swordie.ms.world.events.RunOverrides;
 import net.swordie.ms.world.events.RunPhase;
@@ -41,11 +42,15 @@ import static org.junit.Assert.assertTrue;
 /** What the client is told to draw instead of its own UI.wz values. */
 public class RewardDisplayTest {
     private static final String WINTER = "UI/UIWindowEvent4.img/2511WinterCountDown/";
+    private static final String EVENT4 = "UI/UIWindowEvent4.img/";
+    private static final String ITEM_ELEVEN = EVENT4 + "2606ItemBurningPlus/";
+    private static final String ITEM_EIGHT = EVENT4 + "itemBurningPlus/";
     private static final String EVENT = "UI/UIWindowEvent.img/";
     private static final List<String> VALUE_NAMES = List.of("itemID", "itemCount", "tooltipItemID", "rewardID",
-            "rewardStr", "start", "end", "alertTimeStart", "alertTimeEnd");
-    private static final List<String> WINDOW_PREFIXES = List.of(WINTER, EVENT + "HyperStepup/",
-            EVENT + "HyperStepup2/", EVENT + "HyperStepup3/", EVENT + "QuanahBurning/", EVENT + "burningBeyond/");
+            "rewardStr", "start", "end", "alertTimeStart", "alertTimeEnd", "text");
+    private static final List<String> WINDOW_PREFIXES = List.of(WINTER, ITEM_ELEVEN, ITEM_EIGHT,
+            EVENT + "HyperStepup/", EVENT + "HyperStepup2/", EVENT + "HyperStepup3/", EVENT + "QuanahBurning/",
+            EVENT + "burningBeyond/");
     private static final int HYPER_LEVEL = 215, HYPER_SLOT = 1, HYPER_KEY = 151;
     private static final int POTION = 2000005, POTION_COUNT = 5, OTHER_ITEM = 2000006;
     private static final int SYMBOL = 1712002, SYMBOL_LEVEL = 10;
@@ -62,11 +67,16 @@ public class RewardDisplayTest {
     }
 
     private static Optional<EventContext> run(Track track, Map<String, RewardValue> rewards, Instant end) {
-        BurningEventData profile = BurningEventData.load().with(RunOverrides.of(Map.of(), Map.of(), null, rewards));
-        RunDraft draft = new RunDraft("Test", Set.of(WORLD), Set.of(track), START, end,
+        return runWithRules(track, Map.of(), rewards, START, end);
+    }
+
+    private static Optional<EventContext> runWithRules(Track track, Map<String, String> rules,
+                                                       Map<String, RewardValue> rewards, Instant start, Instant end) {
+        BurningEventData profile = BurningEventData.load().with(RunOverrides.of(rules, Map.of(), null, rewards));
+        RunDraft draft = new RunDraft("Test", Set.of(WORLD), Set.of(track), start, end,
                 end.plusSeconds(86400), end.plusSeconds(86400), "p");
-        BurningEventRun run = new BurningEventRun(1, draft, null, null, RunPhase.ACTIVE, 1, "t", START);
-        return Optional.of(new EventContext(run, profile, track, 1, 1, WORLD, START.plusSeconds(60)));
+        BurningEventRun run = new BurningEventRun(1, draft, null, null, RunPhase.ACTIVE, 1, "t", start);
+        return Optional.of(new EventContext(run, profile, track, 1, 1, WORLD, start.plusSeconds(60)));
     }
 
     private static Optional<EventContext> run(Map<String, RewardValue> rewards, Instant end) {
@@ -287,6 +297,55 @@ public class RewardDisplayTest {
     }
 
     @Test
+    public void elevenStageItemBurningEmitsLabelDatesAndKeySlot() {
+        ResetClock.useForTest(ZoneOffset.UTC, Clock.systemUTC());
+        Optional<EventContext> itemRun = runWithRules(Track.ITEM_BURNING_PLUS,
+                Map.of(EventSettings.STAGE_PROFILE, EventSettings.StageProfile.ELEVEN.name(),
+                        "item.keys_per_stage", "4"),
+                Map.of("item:key", new RewardValue(POTION, POTION_COUNT, 0)),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        DisplayList list = RewardDisplay.build(Optional.empty(), Optional.empty(), itemRun, defaultWinter(),
+                WinterSchedule.CLIENT, true);
+
+        String expectedDates = "2026 .11 .11 ~ 2027 .02 .09";
+        assertEquals(expectedDates, find(list, ITEM_ELEVEN + "labels/label:levelDesc/text").text());
+        assertEquals(expectedDates, find(list, ITEM_ELEVEN + "labels/label:bossDesc/text").text());
+        assertEquals(expectedDates, find(list, ITEM_ELEVEN + "labels/label:crestDesc/text").text());
+        assertEquals(POTION, find(list, ITEM_ELEVEN + "itemInfo/itemslot/itemslot:key/itemID").number());
+        assertEquals(POTION_COUNT, find(list, ITEM_ELEVEN + "itemInfo/itemslot/itemslot:key/itemCount").number());
+        assertNull(find(list, ITEM_EIGHT + "itemslot/itemslot:key/itemID"));
+    }
+
+    @Test
+    public void elevenStageItemBurningOmitsLabelsAndKeyWhenMatchingClientDefaults() {
+        ResetClock.useForTest(ZoneOffset.UTC, Clock.systemUTC());
+        Optional<EventContext> itemRun = runWithRules(Track.ITEM_BURNING_PLUS,
+                Map.of(EventSettings.STAGE_PROFILE, EventSettings.StageProfile.ELEVEN.name()),
+                Map.of(),
+                Instant.parse("2026-02-12T00:00:00Z"),
+                Instant.parse("2026-04-15T23:59:00Z"));
+        DisplayList list = RewardDisplay.build(Optional.empty(), Optional.empty(), itemRun, defaultWinter(),
+                WinterSchedule.CLIENT, true);
+        assertEquals(List.of(), list.entries());
+    }
+
+    @Test
+    public void eightStageItemBurningEmitsEightStageKeySlotOnly() {
+        ResetClock.useForTest(ZoneOffset.UTC, Clock.systemUTC());
+        Optional<EventContext> itemRun = runWithRules(Track.ITEM_BURNING_PLUS,
+                Map.of(EventSettings.STAGE_PROFILE, EventSettings.StageProfile.EIGHT.name(),
+                        "item.keys_per_stage", "3"),
+                Map.of(),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        DisplayList list = RewardDisplay.build(Optional.empty(), Optional.empty(), itemRun, defaultWinter(),
+                WinterSchedule.CLIENT, true);
+        assertNull(find(list, ITEM_EIGHT + "itemslot/itemslot:key/itemID")); // matches WZ default 2340001
+        assertEquals(3, find(list, ITEM_EIGHT + "itemslot/itemslot:key/itemCount").number());
+        assertNull(find(list, ITEM_ELEVEN + "labels/label:levelDesc/text"));
+        assertNull(find(list, ITEM_ELEVEN + "itemInfo/itemslot/itemslot:key/itemCount"));
+    }
+
+    @Test
     public void everyPathIsAllowed() {
         ResetClock.useForTest(ZoneOffset.ofHours(PACIFIC_OFFSET_HOURS), Clock.systemUTC());
         Map<String, RewardValue> edits = Map.of(RunRewards.key(Kind.HYPER, HYPER_LEVEL, HYPER_SLOT),
@@ -295,8 +354,12 @@ public class RewardDisplayTest {
         Map<Integer, RewardValue> winter = winterWith(COUNTED_WINTER, new RewardValue(OTHER_ITEM, EDITED_COUNT, 0));
         winter.put(UNCOUNTED_WINTER, new RewardValue(OTHER_ITEM, 1, 0));
         winter.put(tooltipSlot().level(), new RewardValue(OTHER_ITEM, 1, 0));
-        DisplayList list = RewardDisplay.build(run(edits, Instant.parse(RUN_END_DAY)), winter,
-                world(20261201, 20261225, 20270107), true);
+        Optional<EventContext> itemRun = runWithRules(Track.ITEM_BURNING_PLUS,
+                Map.of(EventSettings.STAGE_PROFILE, EventSettings.StageProfile.ELEVEN.name()),
+                Map.of("item:key", new RewardValue(POTION, POTION_COUNT, 0)),
+                START, Instant.parse(RUN_END_DAY));
+        DisplayList list = RewardDisplay.build(run(edits, Instant.parse(RUN_END_DAY)), Optional.empty(), itemRun,
+                winter, world(20261201, 20261225, 20270107), true);
         assertFalse(list.entries().isEmpty());
         for (Entry e : list.entries()) {
             assertTrue(e.path(), WINDOW_PREFIXES.stream().anyMatch(e.path()::startsWith));
@@ -304,5 +367,7 @@ public class RewardDisplayTest {
         }
         assertTrue(list.entries().stream().anyMatch(e -> e.path().endsWith("/alertTimeStart")));
         assertTrue(list.entries().stream().anyMatch(e -> e.path().endsWith("/tooltipItemID")));
+        assertTrue(list.entries().stream().anyMatch(e -> e.path().equals(ITEM_ELEVEN + "labels/label:levelDesc/text")));
+        assertTrue(list.entries().stream().anyMatch(e -> e.path().equals(ITEM_ELEVEN + "itemInfo/itemslot/itemslot:key/itemID")));
     }
 }

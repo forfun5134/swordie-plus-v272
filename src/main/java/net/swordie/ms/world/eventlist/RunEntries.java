@@ -52,6 +52,12 @@ public final class RunEntries {
     private static final String ITEM_PREREQ_QUEST = "item.prerequisite_quest";
     private static final int DEFAULT_ITEM_MIN_LEVEL = 200;
     private static final int DEFAULT_ITEM_PREREQ_QUEST = 1466;
+    private static final int EIGHT_STAGE_WINDOW_RECORD = 102705;
+    private static final int EIGHT_STAGE_LEVEL_QUEST_START = 102707;
+    private static final int EIGHT_STAGE_BOSS_QUEST_START = 102715;
+    private static final int EIGHT_STAGE_CREST_QUEST_START = 102790;
+    private static final int EIGHT_STAGE_COUNT = 8;
+    private static final int EIGHT_STAGE_CREST_FIRST_STAGE = 4;
     private static final int WINTER_CATEGORY = 3;
     private static final int WINTER_ID = 7;
     static final String ITEM_BURNING_JOIN = "Item Burning Plus: talk to the Maple Administrator to join this event.";
@@ -189,18 +195,77 @@ public final class RunEntries {
         String period = UNTIL_PREFIX + UNTIL.format(progEnd) + UNTIL_SUFFIX
                 + (hasClaimWindow ? CLAIM_PERIOD_PREFIX + UNTIL_PREFIX + UNTIL.format(claimEnd) + UNTIL_SUFFIX : "");
         String eligibility = text(row.eligibility(), entry.eligibility());
+        byte[] shownIf = entry.shownIf();
+        byte[][] states = entry.states();
+        byte[] alertIf = entry.alertIf();
         if (row.track() == Track.ITEM_BURNING_PLUS) {
             BurningEventData profile = runs.profile(run.get());
             if (EventSettings.worldScope(profile) == EventSettings.WorldScope.ANY) {
                 eligibility = itemAnyWorldEligibility(profile);
+            }
+            if (runs.eightStages(run.get())) {
+                ConditionOverlay itemEight = itemEightStageConditions(profile);
+                shownIf = itemEight.shownIf();
+                states = itemEight.states();
+                alertIf = itemEight.alertIf();
             }
         }
         return inWorld(new EventList.Entry(entry.category(), entry.id(), text(row.title(), entry.title()),
                 text(row.description(), entry.description()), eligibility, period, from, clientDate.format(visibleEnd),
                 from, "", entry.action(), entry.openAction(), entry.coverFlags(),
                 row.ui() == 0 ? entry.ui() : row.ui(), entry.icon(), entry.background(), entry.tag(),
-                entry.minLevel(), entry.jobs(), entry.ranks(), entry.worlds(), entry.shownIf(), entry.states(),
-                entry.alertIf(), entry.rewards(), entry.endFlags(), entry.stateMode(), entry.click()), world);
+                entry.minLevel(), entry.jobs(), entry.ranks(), entry.worlds(), shownIf, states,
+                alertIf, entry.rewards(), entry.endFlags(), entry.stateMode(), entry.click()), world);
+    }
+
+    private record ConditionOverlay(byte[] shownIf, byte[][] states, byte[] alertIf) {
+    }
+
+    private static ConditionOverlay itemEightStageConditions(BurningEventData profile) {
+        int record = itemRuleInt(profile, "item.window_record", EIGHT_STAGE_WINDOW_RECORD);
+        int levelStart = ruleRangeStart(profile, "item.level_quests", EIGHT_STAGE_LEVEL_QUEST_START);
+        int bossStart = ruleRangeStart(profile, "item.boss_quests", EIGHT_STAGE_BOSS_QUEST_START);
+        int crestStart = ruleRangeStart(profile, "item.crest_quests", EIGHT_STAGE_CREST_QUEST_START);
+        int stages = EIGHT_STAGE_COUNT;
+        int crestFirstStage = EIGHT_STAGE_CREST_FIRST_STAGE;
+        String lastR = "r" + (stages - 1);
+        byte[] shownIf = EventListConditions.encode("{\"expr\":[0,[[17,\"!=\",100],[1,[[4," + record
+                + ",\"==\",\"start\",0,\"1\"],[33,[[53,[3,\"1\"]],[59,11,\"start\",1]]]]]]]}");
+        byte[][] states = new byte[][]{
+                EventListConditions.encode("{\"expr\":[4," + record + ",\"==\",\"start\",1,\"0\"]}"),
+                EventListConditions.encode("{\"expr\":[4," + record + ",\"==\",\"start\",1,\"1\"]}"),
+                EventListConditions.encode("{\"sets\":[[[2," + record + ",\"same\",\"" + lastR + "\",\"1\"]]]}")
+        };
+        StringBuilder terms = new StringBuilder();
+        for (int stage = 0; stage < stages; stage++) {
+            if (stage > 0) {
+                terms.append(',');
+            }
+            terms.append("[0,[[4,").append(record).append(",\"==\",\"step\",0,\"").append(stage).append("\"]");
+            if (stage == stages - 1) {
+                terms.append(",[4,").append(record).append(",\"!=\",\"").append(lastR).append("\",1,\"1\"]");
+            }
+            terms.append(",[2,").append(levelStart + stage).append(",2,\"\",4,0]");
+            terms.append(",[2,").append(bossStart + stage).append(",2,\"\",4,0]");
+            if (stage >= crestFirstStage) {
+                terms.append(",[2,").append(crestStart + stage - crestFirstStage).append(",2,\"\",4,0]");
+            }
+            terms.append("]]");
+        }
+        byte[] alertIf = EventListConditions.encode("{\"expr\":[1,[" + terms + "]]}");
+        return new ConditionOverlay(shownIf, states, alertIf);
+    }
+
+    private static int ruleRangeStart(BurningEventData profile, String key, int fallback) {
+        Optional<String> raw = profile == null ? Optional.empty() : ruleValue(profile, key);
+        if (raw.isEmpty() || raw.get().isBlank()) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(raw.get().split("-")[0].trim());
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 
     private static EventSettings.WorldScope challengerScope(BurningEventData profile) {
