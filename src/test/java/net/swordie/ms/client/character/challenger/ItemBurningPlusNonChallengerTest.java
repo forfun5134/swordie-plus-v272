@@ -263,24 +263,17 @@ public class ItemBurningPlusNonChallengerTest {
         assertEquals("0", mainRecordStart(beraChr));
         assertNull(ItemBurningPlus.refusal(beraChr));
 
-        try (MockedStatic<EventGifts> gifts = mockStatic(EventGifts.class)) {
-            gifts.when(() -> EventGifts.give(org.mockito.ArgumentMatchers.any(), anyInt(), anyInt(),
-                    org.mockito.ArgumentMatchers.anyString())).thenAnswer(inv -> {
-                grantedGifts.add(new int[]{inv.getArgument(1), inv.getArgument(2)});
-                return null;
-            });
+        assertNull(ItemBurningPlus.start(beraChr));
+        assertTrue(ItemBurningPlus.participating(beraChr));
+        assertEquals(ItemBurningPlus.gearSlots(), beraChr.getEquipInventory().getItems().size());
 
-            assertNull(ItemBurningPlus.start(beraChr));
-            assertTrue(ItemBurningPlus.participating(beraChr));
-            assertEquals(ItemBurningPlus.gearSlots(), beraChr.getEquipInventory().getItems().size());
-
-            markStage0Clearable(beraChr);
-            assertTrue(ItemBurningPlus.clear(beraChr, 0));
-            assertEquals("1", ItemBurningPlus.key(beraChr, ItemBurningPlus.MAIN_RECORD, "step"));
-            assertEquals(1, grantedGifts.size());
-            assertEquals(CHALLENGER_KEY, grantedGifts.get(0)[0]);
-            assertEquals(2, grantedGifts.get(0)[1]);
-        }
+        markStage0Clearable(beraChr);
+        assertTrue(ItemBurningPlus.clear(beraChr, 0));
+        assertEquals("1", ItemBurningPlus.key(beraChr, ItemBurningPlus.MAIN_RECORD, "step"));
+        Item key = beraChr.getConsumeInventory().getItemByItemID(CHALLENGER_KEY);
+        assertNotNull(key);
+        assertEquals(2, key.getQuantity());
+        assertEquals(CLAIMS_END.toEpochMilli(), key.getDateExpire().toMillis());
     }
 
     @Test
@@ -379,6 +372,7 @@ public class ItemBurningPlusNonChallengerTest {
 
     @Test
     public void keysPerStageKeyStagesAndItemKeyOverrideAreAppliedInClear() {
+        loadItemData();
         BurningEventRun r = run(16L, Set.of(BERA));
         bindRun(r, Map.of(
                 EventSettings.WORLD_SCOPE, "ANY",
@@ -389,24 +383,23 @@ public class ItemBurningPlusNonChallengerTest {
         chr.setItemBurningPlusStarted(true);
         ItemBurningPlus.setKey(chr, ItemBurningPlus.MAIN_RECORD, "step", "0");
 
+        for (int s = 0; s < 3; s++) {
+            ItemBurningPlus.Step step = ItemBurningPlus.step(s);
+            chr.getQuestManager().addCustomQuest(new Quest(step.bossQuest(), QuestStatus.Completed));
+            ItemBurningPlus.setKey(chr, ItemBurningPlus.COIN_RECORD, "coin", String.valueOf(step.crest()));
+            assertTrue(ItemBurningPlus.clear(chr, s));
+        }
+        Item keys = chr.getConsumeInventory().getItemByItemID(CHALLENGER_KEY);
+        assertNotNull(keys);
+        assertEquals(6, keys.getQuantity());
+        assertEquals(CLAIMS_END.toEpochMilli(), keys.getDateExpire().toMillis());
+
         try (MockedStatic<EventGifts> gifts = mockStatic(EventGifts.class)) {
             gifts.when(() -> EventGifts.give(org.mockito.ArgumentMatchers.any(), anyInt(), anyInt(),
                     org.mockito.ArgumentMatchers.anyString())).thenAnswer(inv -> {
                 grantedGifts.add(new int[]{inv.getArgument(1), inv.getArgument(2)});
                 return null;
             });
-
-            for (int s = 0; s < 3; s++) {
-                ItemBurningPlus.Step step = ItemBurningPlus.step(s);
-                chr.getQuestManager().addCustomQuest(new Quest(step.bossQuest(), QuestStatus.Completed));
-                ItemBurningPlus.setKey(chr, ItemBurningPlus.COIN_RECORD, "coin", String.valueOf(step.crest()));
-                assertTrue(ItemBurningPlus.clear(chr, s));
-            }
-            assertEquals(2, grantedGifts.size());
-            assertEquals(CHALLENGER_KEY, grantedGifts.get(0)[0]);
-            assertEquals(3, grantedGifts.get(0)[1]);
-            assertEquals(CHALLENGER_KEY, grantedGifts.get(1)[0]);
-            assertEquals(3, grantedGifts.get(1)[1]);
 
             grantedGifts.clear();
             bindRun(r, Map.of(

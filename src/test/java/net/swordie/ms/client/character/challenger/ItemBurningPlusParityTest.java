@@ -8,6 +8,7 @@ import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.AccountLedger;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.EventGifts;
+import net.swordie.ms.client.character.FirstEnterReward;
 import net.swordie.ms.client.character.events.IgnitiaEffects;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
@@ -19,6 +20,7 @@ import net.swordie.ms.connection.db.IdAssigner;
 import net.swordie.ms.constants.FeatureOverrides;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.constants.ServerFeatures.Feature;
+import net.swordie.ms.enums.EnchantStat;
 import net.swordie.ms.enums.FlameStat;
 import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.enums.WorldId;
@@ -32,8 +34,10 @@ import net.swordie.ms.loaders.StringData;
 import net.swordie.ms.loaders.containerclasses.EquipItemInfo;
 import net.swordie.ms.mockutil.GameDataAssume;
 import net.swordie.ms.mockutil.MockUtil;
+import net.swordie.ms.mockutil.StandInDatabase;
 import net.swordie.ms.util.FileTime;
 import net.swordie.ms.util.ResetClock;
+import net.swordie.ms.world.AutoSave;
 import net.swordie.ms.world.events.ActionResult;
 import net.swordie.ms.world.events.BurningEventRun;
 import net.swordie.ms.world.events.BurningEventService;
@@ -44,9 +48,12 @@ import net.swordie.ms.world.events.RunOverrides;
 import net.swordie.ms.world.events.RunPhase;
 import net.swordie.ms.world.events.RunRewards;
 import net.swordie.ms.world.events.Track;
+import net.swordie.orm.dao.FirstEnterRewardDao;
+import net.swordie.orm.dao.SworDaoFactory;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.BeforeClass;
+import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
@@ -123,6 +130,9 @@ public class ItemBurningPlusParityTest {
     private static final Instant END = Instant.parse("2027-02-09T23:59:00Z");
     private static final Instant EXPIRY = Instant.parse("2027-04-01T00:00:00Z");
     private static final Instant NOW = Instant.parse("2026-11-20T12:00:00Z");
+
+    @Rule
+    public final StandInDatabase db = new StandInDatabase();
 
     private final MockedStatic<QuestData> questData = mockStatic(QuestData.class);
     private final Map<Integer, EquipItemInfo> savedEquips = new HashMap<>();
@@ -214,6 +224,7 @@ public class ItemBurningPlusParityTest {
         info.setiPad((short) iPad);
         info.setiMad((short) iMad);
         info.setiPDD((short) iPdd);
+        info.setTuc((short) 8);
         info.setOptions(new ArrayList<>(Collections.nCopies(7, 0)));
         ItemData.getEquips().put(itemId, info);
     }
@@ -336,6 +347,26 @@ public class ItemBurningPlusParityTest {
         assertEquals(List.of(32053, 22052, 0), bonusLines(mageWeapon));
         assertEquals(81, mageWeapon.getiMad());
         assertEquals(18 + 18, mageWeapon.getiInt()); // base 0 + 36
+
+        // Star Force enchantStats on Interactive pieces reflect scrolled stats (higher than unscrolled, matching recalc)
+        Equip heroicBow = fresh(BOW);
+        ItemBurningPlus.apply(heroicBow, BOWMASTER, 1, WEAPON, false, true);
+        assertTrue(bow.getEnchantStat(EnchantStat.PAD) > heroicBow.getEnchantStat(EnchantStat.PAD));
+        Equip bowCopy = (Equip) bow.deepCopy();
+        bowCopy.recalcEnchantmentStats();
+        assertEquals(bowCopy.getEnchantStat(EnchantStat.PAD), bow.getEnchantStat(EnchantStat.PAD));
+
+        assertTrue(mageWeapon.getEnchantStat(EnchantStat.MAD) > 0);
+        Equip mageWeaponCopy = (Equip) mageWeapon.deepCopy();
+        mageWeaponCopy.recalcEnchantmentStats();
+        assertEquals(mageWeaponCopy.getEnchantStat(EnchantStat.MAD), mageWeapon.getEnchantStat(EnchantStat.MAD));
+
+        Equip heroicHatStage1 = fresh(HAT_BOWMAN);
+        ItemBurningPlus.apply(heroicHatStage1, BOWMASTER, 1, HAT, false, true);
+        assertTrue(hat.getEnchantStat(EnchantStat.DEF) > heroicHatStage1.getEnchantStat(EnchantStat.DEF));
+        Equip hatCopy = (Equip) hat.deepCopy();
+        hatCopy.recalcEnchantmentStats();
+        assertEquals(hatCopy.getEnchantStat(EnchantStat.DEF), hat.getEnchantStat(EnchantStat.DEF));
     }
 
     @Test
@@ -532,6 +563,115 @@ public class ItemBurningPlusParityTest {
         Item potion = chr.getConsumeInventory().getItemByItemID(2000005);
         assertNotNull(potion);
         assertEquals(FileTime.MAX_TIME(), potion.getDateExpire());
+    }
+
+    @Test
+    public void stageKeysStackIntoTimedStackWhenConsumeInventoryIsFull() {
+        loadFullDats();
+
+        BurningEventData profile = BurningEventData.load();
+        BurningEventRun r = run(78L, Set.of(BERA));
+        BurningEventData elevenView = profile.with(RunOverrides.of(
+                Map.of(EventSettings.STAGE_PROFILE, EventSettings.StageProfile.ELEVEN.name(),
+                        EventSettings.WORLD_SCOPE, EventSettings.WorldScope.ANY.name()),
+                Map.of(), null, Map.of()));
+        when(mockService.itemRunIn(eq(BERA), any())).thenReturn(Optional.of(r));
+        when(mockService.profile(r)).thenReturn(elevenView);
+
+        Char chr = player(32, BERA, BOWMASTER, 260);
+        chr.setItemBurningPlusStarted(true);
+        ItemBurningPlus.setKey(chr, ItemBurningPlus.MAIN_RECORD, "step", "0");
+        ItemBurningPlus.Step step0 = ItemBurningPlus.step(0);
+        chr.getQuestManager().addCustomQuest(new Quest(step0.bossQuest(), QuestStatus.Completed));
+        ItemBurningPlus.setKey(chr, ItemBurningPlus.COIN_RECORD, "coin", String.valueOf(step0.crest()));
+        assertTrue(ItemBurningPlus.clear(chr, 0));
+
+        // Fill every remaining Consume slot so only the existing timed 2340001 stack has room
+        while (!chr.getConsumeInventory().isFull()) {
+            Item filler = ItemData.getItemDeepCopy(2000005);
+            assertNotNull(filler);
+            filler.setQuantity(1);
+            filler.setBagIndex(chr.getConsumeInventory().getFirstOpenSlot());
+            chr.getConsumeInventory().addItem(filler);
+        }
+        assertTrue(chr.getConsumeInventory().isFull());
+
+        ItemBurningPlus.Step step1 = ItemBurningPlus.step(1);
+        chr.getQuestManager().addCustomQuest(new Quest(step1.bossQuest(), QuestStatus.Completed));
+        ItemBurningPlus.setKey(chr, ItemBurningPlus.COIN_RECORD, "coin", String.valueOf(step1.crest()));
+        assertTrue(ItemBurningPlus.clear(chr, 1));
+
+        List<Item> keyStacks = chr.getConsumeInventory().getItems().stream()
+                .filter(i -> i.getItemId() == IgnitiaSet.KEY_ITEM)
+                .toList();
+        assertEquals(1, keyStacks.size());
+        assertEquals(4, keyStacks.get(0).getQuantity());
+        assertEquals(EXPIRY.toEpochMilli(), keyStacks.get(0).getDateExpire().toMillis());
+        assertTrue(chr.getFirstEnterRewards().isEmpty());
+    }
+
+    @Test
+    public void stageKeysOverflowToPersistentTimedGiftWhenConsumeIsFullWithoutMatchingStack() {
+        loadFullDats();
+        db.keepTables("items", "first_enter_rewards");
+
+        BurningEventData profile = BurningEventData.load();
+        BurningEventRun r = run(79L, Set.of(BERA));
+        BurningEventData elevenView = profile.with(RunOverrides.of(
+                Map.of(EventSettings.STAGE_PROFILE, EventSettings.StageProfile.ELEVEN.name(),
+                        EventSettings.WORLD_SCOPE, EventSettings.WorldScope.ANY.name()),
+                Map.of(), null, Map.of()));
+        when(mockService.itemRunIn(eq(BERA), any())).thenReturn(Optional.of(r));
+        when(mockService.profile(r)).thenReturn(elevenView);
+
+        Char chr = player(33, BERA, BOWMASTER, 260);
+        chr.getConsumeInventory().setId(9901);
+        chr.setItemBurningPlusStarted(true);
+        while (!chr.getConsumeInventory().isFull()) {
+            Item filler = ItemData.getItemDeepCopy(2000005);
+            assertNotNull(filler);
+            filler.setQuantity(1);
+            filler.setBagIndex(chr.getConsumeInventory().getFirstOpenSlot());
+            chr.getConsumeInventory().addItem(filler);
+        }
+
+        ItemBurningPlus.setKey(chr, ItemBurningPlus.MAIN_RECORD, "step", "0");
+        ItemBurningPlus.Step step0 = ItemBurningPlus.step(0);
+        chr.getQuestManager().addCustomQuest(new Quest(step0.bossQuest(), QuestStatus.Completed));
+        ItemBurningPlus.setKey(chr, ItemBurningPlus.COIN_RECORD, "coin", String.valueOf(step0.crest()));
+        assertTrue(ItemBurningPlus.clear(chr, 0));
+
+        assertNull(chr.getConsumeInventory().getItemByItemID(IgnitiaSet.KEY_ITEM));
+        assertEquals(1, chr.getFirstEnterRewards().size());
+        FirstEnterReward gift = chr.getFirstEnterRewards().iterator().next();
+        assertNotNull(gift.getItem());
+        assertTrue(gift.getItem().getId() > 0);
+        assertEquals(IgnitiaSet.KEY_ITEM, gift.getItem().getItemId());
+        assertEquals(2, gift.getItem().getQuantity());
+        assertEquals(EXPIRY.toEpochMilli(), gift.getItem().getDateExpire().toMillis());
+        assertEquals(1, db.rows("first_enter_rewards").size());
+        assertEquals(gift.getItem().getId(), ((Number) db.rows("first_enter_rewards").get(0).get("storeditemid")).longValue());
+        assertEquals(1, db.rows("items").size());
+
+        // Reloading after a relog and claiming into a freed slot preserves the timed item
+        FirstEnterRewardDao dao = (FirstEnterRewardDao) SworDaoFactory.getByClass(FirstEnterReward.class);
+        Char reloaded = player(33, BERA, BOWMASTER, 260);
+        reloaded.getConsumeInventory().setId(9901);
+        Set<FirstEnterReward> loadedGifts = dao.getFirstEnterRewardsByAccount(reloaded, reloaded.getAccount());
+        assertEquals(1, loadedGifts.size());
+        FirstEnterReward loadedGift = loadedGifts.iterator().next();
+        assertNotNull(loadedGift.getItem());
+        assertEquals(EXPIRY.toEpochMilli(), loadedGift.getItem().getDateExpire().toMillis());
+
+        reloaded.getFirstEnterRewards().addAll(loadedGifts);
+        try (MockedStatic<AutoSave> autoSave = mockStatic(AutoSave.class)) {
+            autoSave.when(() -> AutoSave.saveNow(any())).thenReturn(true);
+            assertNull(FirstEnterReward.claim(reloaded, loadedGift.getId()));
+        }
+        Item claimedKey = reloaded.getConsumeInventory().getItemByItemID(IgnitiaSet.KEY_ITEM);
+        assertNotNull(claimedKey);
+        assertEquals(2, claimedKey.getQuantity());
+        assertEquals(EXPIRY.toEpochMilli(), claimedKey.getDateExpire().toMillis());
     }
 
     @Test

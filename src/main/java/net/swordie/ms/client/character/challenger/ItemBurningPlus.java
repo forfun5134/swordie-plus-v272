@@ -8,7 +8,6 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.client.character.EconomicTransaction;
 import net.swordie.ms.client.character.EventGifts;
-import net.swordie.ms.client.character.FirstEnterReward;
 import net.swordie.ms.client.character.HeroicItemReward;
 import net.swordie.ms.client.character.SwordieCoinRewards;
 import net.swordie.ms.client.character.events.BurningEventEnrollment;
@@ -551,6 +550,7 @@ public final class ItemBurningPlus {
             equip.setOptionBonus(i, i < bonus.size() ? bonus.get(i) : 0);
         }
         applyScrolls(equip, job, gear.scrolls());
+        equip.recalcEnchantmentStats();
     }
 
     private static List<Integer> bonusPotential(int job, String spec) {
@@ -1220,10 +1220,9 @@ public final class ItemBurningPlus {
             if (DONE.equals(key(chr, MAIN_RECORD, marker))) {
                 continue;
             }
-            setKey(chr, MAIN_RECORD, marker, DONE);
-            EventGifts.give(chr, keys.itemId(), keys.count(),
-                    "Item Burning Plus stage " + (stage + 1) + " Challenger Key");
-            applyKeyExpiry(chr, run, keys.itemId(), keys.count());
+            if (giveStageKeys(chr, run, keys, stage)) {
+                setKey(chr, MAIN_RECORD, marker, DONE);
+            }
         }
     }
 
@@ -1729,49 +1728,41 @@ public final class ItemBurningPlus {
         setKey(chr, MAIN_RECORD, KEY_REWARD + stage, DONE);
         setKey(chr, MAIN_RECORD, KEY_STEP, String.valueOf(stage + 1));
         KeyReward keys = keyReward(run);
-        if (stage < keys.keyStages() && keys.count() > 0) {
-            EventGifts.give(chr, keys.itemId(), keys.count(),
-                    "Item Burning Plus stage " + (stage + 1) + " Challenger Key");
-            applyKeyExpiry(chr, run, keys.itemId(), keys.count());
+        if (stage < keys.keyStages() && keys.count() > 0 && giveStageKeys(chr, run, keys, stage)) {
             setKey(chr, MAIN_RECORD, KEY_STAGE_KEY + stage, DONE);
         }
         return true;
     }
 
-    private static void applyKeyExpiry(Char chr, Optional<Governing> run, int itemId, int count) {
-        if (itemId != CHALLENGER_KEY) {
-            return;
-        }
-        FileTime keyExpiry = run.map(r -> FileTime.fromEpochMillis(r.run().config().equipmentExpiry().toEpochMilli()))
-                .orElseGet(ItemBurningPlus::expiry);
-        if (keyExpiry == null) {
-            return;
-        }
-        FileTime permanent = FileTime.MAX_TIME();
-        boolean updatedConsume = false;
-        if (chr.getConsumeInventory() != null) {
-            for (Item item : chr.getConsumeInventory().getItems()) {
-                if (item.getItemId() == CHALLENGER_KEY
-                        && (item.getDateExpire() == null || permanent.equals(item.getDateExpire()))) {
-                    item.setDateExpire(keyExpiry);
-                    item.updateToChar(chr);
-                    updatedConsume = true;
-                }
+    private static boolean giveStageKeys(Char chr, Optional<Governing> run, KeyReward keys, int stage) {
+        String reason = "Item Burning Plus stage " + (stage + 1) + " Challenger Key";
+        if (keys.itemId() == CHALLENGER_KEY && run.isPresent()) {
+            FileTime keyExpiry = FileTime.fromEpochMillis(run.get().run().config().equipmentExpiry().toEpochMilli());
+            Item key = ItemData.getItemDeepCopy(keys.itemId());
+            if (key == null) {
+                log.error("Item Burning Plus stage {} Challenger Key ({}) missing from item data", stage + 1,
+                        keys.itemId());
+                return false;
             }
-        }
-        if (!updatedConsume && !chr.canHold(CHALLENGER_KEY, count) && chr.getFirstEnterRewards() != null) {
-            for (FirstEnterReward reward : chr.getFirstEnterRewards()) {
-                if (reward.getItemId() == CHALLENGER_KEY && reward.getItem() == null) {
-                    Item keyItem = ItemData.getItemDeepCopy(CHALLENGER_KEY);
-                    if (keyItem != null) {
-                        keyItem.setQuantity(reward.getQuantity());
-                        keyItem.setDateExpire(keyExpiry);
-                        reward.setItem(keyItem);
-                        reward.setExpireTime(keyExpiry);
-                    }
-                }
+            key.setQuantity(keys.count());
+            key.setDateExpire(keyExpiry);
+            if (chr.canHold(List.of(key))) {
+                chr.addItemToInventory(key);
+                chr.chatMessage(String.format("You received a reward: %s.", reason));
+                return true;
             }
+            if (chr.addItemGift(key, reason)) {
+                chr.checkFirstEnterReward();
+                chr.chatMessage(String.format("Your inventory is full, so your reward (%s) went to your gift box.",
+                        reason));
+                return true;
+            }
+            log.error("Item Burning Plus stage {} Challenger Key gift of character {} could not be saved",
+                    stage + 1, chr.getId());
+            return false;
         }
+        EventGifts.give(chr, keys.itemId(), keys.count(), reason);
+        return true;
     }
 
     /** A key of a record GMS keeps as quest-ex beside its started quest record (102992, 102993). */
