@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.events.BurningExpress;
+import net.swordie.ms.client.character.events.ShinePass;
 import net.swordie.ms.client.character.events.ItemBurningWindow;
 import net.swordie.ms.connection.packet.EventListPacket;
 import net.swordie.ms.constants.ServerFeatures;
@@ -13,6 +14,7 @@ import net.swordie.ms.eventlist.WinterCountdown;
 import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.util.FileTime;
+import net.swordie.ms.util.ResetClock;
 import net.swordie.ms.world.events.BurningEventRun;
 import net.swordie.ms.world.events.BurningEventService;
 import net.swordie.ms.world.events.EventSettings;
@@ -74,8 +76,6 @@ public final class RunEntries {
             ServerFeatures.Feature.WINTER_DDAY, ServerFeatures.Feature.WINTER_END);
 
     private static final Supplier<List<Row>> ROWS = DataTable.cached("burning-events/event-list-runs", RunEntries::rows);
-    private static final List<Injector> INJECTORS = new CopyOnWriteArrayList<>(
-            List.of(BurningExpress.EVENT_LIST_INJECTOR));
 
     private RunEntries() {
     }
@@ -136,6 +136,9 @@ public final class RunEntries {
             return BurningEventService.get().profile(run);
         }
     };
+
+    private static final List<Injector> INJECTORS = new CopyOnWriteArrayList<>(
+            List.of(BurningExpress.EVENT_LIST_INJECTOR, ShinePass.EVENT_LIST_INJECTOR));
 
     public static void registerInjector(Injector injector) {
         if (injector != null && !INJECTORS.contains(injector)) {
@@ -387,7 +390,7 @@ public final class RunEntries {
     }
 
     public static boolean onClick(Char chr, int category, int id, boolean participate) {
-        return onClick(SERVER, chr, category, id, participate, Instant.now());
+        return onClick(SERVER, chr, category, id, participate, ResetClock.now().toInstant());
     }
 
     /**

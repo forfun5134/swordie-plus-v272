@@ -6,6 +6,7 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.events.BurningEventExpiry;
+import net.swordie.ms.client.character.events.ShinePass;
 import net.swordie.ms.eventlist.RewardDisplaySender;
 import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.world.events.BurningEventRefusal.Reason;
@@ -503,7 +504,12 @@ public final class BurningEventService {
             if (initialSettings != null && !initialSettings.isEmpty()) {
                 log.info("[Burning events] Run " + id + " initialSettings applied: " + initialSettings.keySet());
             }
-            return new Scheduled(refresh(con, id), copied.leftOut());
+            BurningEventRun scheduledRun = refresh(con, id);
+            if (scheduledRun != null && scheduledRun.phase(now).claimsOpen()
+                    && scheduledRun.offers(Track.SHINE_PASS)) {
+                pushShinePass(scheduledRun.config().worlds(), id);
+            }
+            return new Scheduled(scheduledRun, copied.leftOut());
         }
     }
 
@@ -606,6 +612,9 @@ public final class BurningEventService {
             BurningEventRun edited = refresh(con, id);
             refreshEventLists(listed, id);
             sendRewardDisplays(listed, id);
+            if (edited != null && edited.offers(Track.SHINE_PASS)) {
+                pushShinePass(listed, id);
+            }
             return edited;
         }
     }
@@ -748,8 +757,20 @@ public final class BurningEventService {
         }
         refreshEventLists(worlds, runId);
         sendRewardDisplays(worlds, runId);
+        if (event == Track.SHINE_PASS) {
+            pushShinePass(worlds, runId);
+        }
         missionRuleChanged(changed, worlds, runId);
         return settings(runId, now);
+    }
+
+    /** After a commit: online characters of Shine Pass worlds get updated 2886 config and state. */
+    private static void pushShinePass(Collection<Integer> worlds, long runId) {
+        try {
+            ShinePass.worldsChanged(worlds);
+        } catch (RuntimeException e) {
+            log.error("[Burning events] Run " + runId + "'s online characters sync Shine Pass at their next login", e);
+        }
     }
 
     /** After a commit: the online characters of the run's worlds ask for the Event List again. */
@@ -822,6 +843,7 @@ public final class BurningEventService {
         String by = actor(actor);
         List<Written> changed = new ArrayList<>();
         Collection<Integer> worlds;
+        boolean offersShinePass;
         try (Connection con = HikariCPDataSource.getConnection()) {
             try {
                 BurningEventRun run = locked(con, runId, expectedRevision, now);
@@ -848,9 +870,13 @@ public final class BurningEventService {
             }
             BurningEventRun filledRun = refresh(con, runId);
             worlds = filledRun == null ? Set.of() : filledRun.config().worlds();
+            offersShinePass = filledRun != null && filledRun.offers(Track.SHINE_PASS);
         }
         refreshEventLists(worlds, runId);
         sendRewardDisplays(worlds, runId);
+        if (offersShinePass) {
+            pushShinePass(worlds, runId);
+        }
         missionRuleChanged(changed, worlds, runId);
         return new Filled(settings(runId, now), List.copyOf(changed));
     }

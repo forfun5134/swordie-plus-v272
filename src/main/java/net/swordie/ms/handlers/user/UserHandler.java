@@ -15,6 +15,7 @@ import net.swordie.ms.client.character.challenger.ItemBurningPlus;
 import net.swordie.ms.client.character.challenger.NewRecruitMissions;
 import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.events.BurningExpress;
+import net.swordie.ms.client.character.events.ShinePass;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.items.ItemRental;
 import net.swordie.ms.client.character.ultima.EtherionRelics;
@@ -124,7 +125,8 @@ public class UserHandler {
         if (BattlesimInstanceHelper.onButton(chr, ui, button) || HyperBlinkTutorial.onButton(chr, ui, button)
                 || ItemBurningWindow.onButton(chr, ui, button) || WinterCountdown.onButton(chr, ui, button)
                 || GuildBaseReturn.onButton(chr, ui, button)
-                || LuxeSauna.onButton(chr, ui, button)) {
+                || LuxeSauna.onButton(chr, ui, button)
+                || ShinePass.onButton(chr, ui, button)) {
             return;
         }
         net.swordie.ms.client.character.BurningGifts.onButton(chr, ui, button);
@@ -1201,6 +1203,11 @@ public class UserHandler {
             chr.write(WvsContext.message(MessagePacket.questRecordExMessage(q)));
         }
         chr.dispose();
+    }
+
+    @Handler(op = InHeader.SHINE_PASS_INIT_REQUEST)
+    public static void handleShinePassInitRequest(Char chr, InPacket inPacket) {
+        ShinePass.handleInitRequest(chr, inPacket);
     }
 
     @Handler(op = InHeader.USER_TITLE_MODIFIED)

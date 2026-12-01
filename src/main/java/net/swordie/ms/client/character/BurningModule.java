@@ -11,6 +11,7 @@ import net.swordie.ms.Server;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.events.BurningEventEnrollment;
 import net.swordie.ms.client.character.events.BurningEventEnrollment.Enrollment;
+import net.swordie.ms.client.character.events.ShinePass;
 import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.world.events.ActionResult;
 import net.swordie.ms.world.events.BurningEventRun;
@@ -599,6 +600,11 @@ public class BurningModule {
         } catch (RuntimeException e) {
             log.error("Burning: the online characters of the runs' worlds see the new rewards at their next channel "
                     + "entry", e);
+        }
+        try {
+            ShinePass.runPhasesChanged(changed);
+        } catch (RuntimeException e) {
+            log.error("Burning: the online characters of Shine Pass runs sync at their next login", e);
         }
     }
 

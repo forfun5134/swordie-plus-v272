@@ -3,6 +3,7 @@ package net.swordie.ms.client.character;
 import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
 import net.swordie.ms.client.character.events.BurningExpress;
+import net.swordie.ms.client.character.events.ShinePass;
 import net.swordie.ms.client.jobs.common.ContinuousRing;
 import net.swordie.ms.client.jobs.common.GuildSkillHandler;
 import net.swordie.ms.client.character.challenger.EmergencyEscape;
@@ -447,6 +448,14 @@ public class Char {
     private transient int burningExpressKnownDay;
     private transient boolean burningExpressCompletedToday;
     private final transient Object burningExpressPendingLock = new Object();
+    private transient long shinePassTimeGiftRunId;
+    private transient String shinePassTimeGiftSessionDate;
+    private transient long shinePassTimeGiftStartMs;
+    private transient long shinePassKnownRunId;
+    private transient long shinePassKnownEpoch;
+    private transient boolean shinePassKnownLoaded;
+    private transient boolean shinePassKnownPremium;
+    private final transient Object shinePassLock = new Object();
     private final transient CharState session = new CharState();
     private static final Map<Integer, CharState> KEPT_STATE = new ConcurrentHashMap<>();
     private transient boolean fieldBuffRuleOn;
@@ -4031,8 +4040,9 @@ public class Char {
         }
         long incExp = eii == null ? amount : eii.getIncEXP();
         // the Blueberry Farm applies no EXP buff effects
+        long extraExpPct = (getTotalStat(BaseStat.expR) - 100L) + ShinePass.bonusExpPct(this);
         long expFromExtraExpR = BlueberryFarm.isFarm(getField()) ? 0
-                : (long) (incExp * ((getTotalStat(BaseStat.expR) - 100) / 100D)); // int capped big gains
+                : (long) (incExp * (extraExpPct / 100D)); // int capped big gains
         if (eii != null) {
             eii.setIndieBonusExp(Util.maxInt(expFromExtraExpR));
         }
@@ -5965,6 +5975,7 @@ public class Char {
             WinterCountdown.onLogout(this); // the kills counted in memory
             ChallengerPass.flushPendingKills(this);
             BurningExpress.flushPendingKills(this);
+            ShinePass.onLogout(this);
             net.swordie.ms.ext.ServerHooks.onLogout(this);
 
         } catch (Exception e) {
@@ -6173,6 +6184,83 @@ public class Char {
             } else if (burningExpressPendingRunId == runId && dateKey.equals(burningExpressPendingDate)) {
                 burningExpressPendingKills += kills;
             }
+        }
+    }
+
+    public record ShinePassTimeGiftSession(long runId, String sessionDate, long startMs) {
+    }
+
+    public void startShinePassTimeGift(long runId, String sessionDate, long startMs) {
+        if (runId <= 0 || sessionDate == null || sessionDate.isEmpty() || startMs <= 0) {
+            return;
+        }
+        synchronized (shinePassLock) {
+            shinePassTimeGiftRunId = runId;
+            shinePassTimeGiftSessionDate = sessionDate;
+            shinePassTimeGiftStartMs = startMs;
+        }
+    }
+
+    public ShinePassTimeGiftSession getShinePassTimeGiftSession() {
+        synchronized (shinePassLock) {
+            if (shinePassTimeGiftRunId <= 0 || shinePassTimeGiftStartMs <= 0) {
+                return null;
+            }
+            return new ShinePassTimeGiftSession(shinePassTimeGiftRunId, shinePassTimeGiftSessionDate,
+                    shinePassTimeGiftStartMs);
+        }
+    }
+
+    public ShinePassTimeGiftSession drainShinePassTimeGiftSession() {
+        synchronized (shinePassLock) {
+            ShinePassTimeGiftSession session = shinePassTimeGiftRunId > 0 && shinePassTimeGiftStartMs > 0
+                    ? new ShinePassTimeGiftSession(shinePassTimeGiftRunId, shinePassTimeGiftSessionDate,
+                            shinePassTimeGiftStartMs)
+                    : null;
+            shinePassTimeGiftRunId = 0L;
+            shinePassTimeGiftSessionDate = null;
+            shinePassTimeGiftStartMs = 0L;
+            return session;
+        }
+    }
+
+    public void restoreShinePassTimeGiftSession(long runId, String sessionDate, long startMs) {
+        if (runId <= 0 || sessionDate == null || sessionDate.isEmpty() || startMs <= 0) {
+            return;
+        }
+        synchronized (shinePassLock) {
+            if (shinePassTimeGiftStartMs <= 0) {
+                shinePassTimeGiftRunId = runId;
+                shinePassTimeGiftSessionDate = sessionDate;
+                shinePassTimeGiftStartMs = startMs;
+            }
+        }
+    }
+
+    public void updateShinePassCache(long runId, boolean premiumActive, long epoch) {
+        synchronized (shinePassLock) {
+            shinePassKnownRunId = runId;
+            shinePassKnownEpoch = epoch;
+            shinePassKnownLoaded = true;
+            shinePassKnownPremium = premiumActive;
+        }
+    }
+
+    public Boolean getCachedShinePassPremium(long runId, long epoch) {
+        synchronized (shinePassLock) {
+            if (!shinePassKnownLoaded || shinePassKnownRunId != runId || shinePassKnownEpoch != epoch) {
+                return null;
+            }
+            return shinePassKnownPremium;
+        }
+    }
+
+    public void clearShinePassCache() {
+        synchronized (shinePassLock) {
+            shinePassKnownLoaded = false;
+            shinePassKnownRunId = 0L;
+            shinePassKnownEpoch = 0L;
+            shinePassKnownPremium = false;
         }
     }
 
@@ -7101,6 +7189,9 @@ public class Char {
         // HEXA Stat main stat
         stat += HexaEffects.getMainStat(this, baseStat);
         stat += ErdaLinkEffects.getFlatStat(this, baseStat);
+        if (baseStat == BaseStat.dropR) {
+            stat += ShinePass.bonusDropPct(this);
+        }
         return stat;
     }
 
@@ -8411,6 +8502,7 @@ public class Char {
     public void changeChannelAndWarp(int channelId, int fieldId) {
         if(familiarCodexManager!=null)familiarCodexManager.suspendGauge();
         setChangingChannel(true);
+        ShinePass.flushTimeGift(this);
         Field field = getField();
         if (field != null && getScriptManager() != null) {
             getScriptManager().endSceneOnFieldLeave(field.getId());
@@ -10273,6 +10365,9 @@ public class Char {
 
     public void setInCashShop(boolean inCashShop) {
         this.inCashShop = inCashShop;
+        if (inCashShop) {
+            ShinePass.pauseTimeGift(this);
+        }
     }
 
     public void addMatrixRecord(MatrixRecord mr) {
@@ -10446,6 +10541,9 @@ public class Char {
 
     public void setInAuctionHouse(boolean inAuctionHouse) {
         this.inAuctionHouse = inAuctionHouse;
+        if (inAuctionHouse) {
+            ShinePass.pauseTimeGift(this);
+        }
     }
 
     public void sendToAuctionHouse() {
@@ -11365,6 +11463,7 @@ public class Char {
         AccountArtifactService.onNewDay(this);
         ChallengerPass.onNewDay(this);
         BurningExpress.onNewDay(this);
+        ShinePass.onNewDay(this);
         if (familiarCodexManager != null) {
             familiarCodexManager.onNewDay();
         }

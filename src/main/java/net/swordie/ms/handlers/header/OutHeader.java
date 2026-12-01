@@ -2754,7 +2754,7 @@ public enum OutHeader {
     FIELD_ATTACK_RESULT_BOARD(2977),
     FIELD_ATTACK_RESULT_GET_OFF(2978),
     FIELD_ATTACK_PUSH_ACT(2979),
-    SHINE_PASS_CONFIG(2886), // 272 UI::OnPacket 0x144989100 -> 0x1405e9a50 -> 0x1405e9940: int type (3), int flag (0 inactive / 1 active -> start FT, end FT, 9 ints, int capSec, int n, n x long thresholds, int bonusExpPct, int bonusDropPct)
+    SHINE_PASS_CONFIG(2886), // 272 UI::OnPacket 0x144989100 -> 0x1405e9a50 -> 0x1405e9940: int type (3), int flag (0 inactive / 1 active -> start FT, end FT, 8 ints, int capSec, int n, n x long thresholds, int bonusExpPct, int bonusDropPct)
     UNK_203_1930(UNVERIFIED_OP), // v232 2235
     FIELD_ATTACK_INFO(UNVERIFIED_OP), // v232 2236
 
