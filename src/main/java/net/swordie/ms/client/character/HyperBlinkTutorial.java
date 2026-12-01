@@ -21,6 +21,8 @@ public final class HyperBlinkTutorial {
     static final int BUTTON_OPEN = 1002;
     /** UI.wz HyperBlink entities/N/childWnd:0/button:guideB id: 4000 + the entry */
     static final int BUTTON_DETAILS = 4000;
+    /** UI.wz HyperBlink entities/N/childWnd:0/button:guideA id: 5000 + the entry (Replay once watched) */
+    static final int BUTTON_REPLAY = 5000;
     static final int ENTRIES = 32;
     /** the 5th job guide record; guide=1 once Spiegelette has greeted */
     static final int GUIDE_RECORD = 102620;
@@ -42,6 +44,8 @@ public final class HyperBlinkTutorial {
             open(chr);
         } else if (button >= BUTTON_DETAILS && button < BUTTON_DETAILS + ENTRIES) {
             run(chr, "details", button - BUTTON_DETAILS);
+        } else if (button >= BUTTON_REPLAY && button < BUTTON_REPLAY + ENTRIES) {
+            run(chr, "details", button - BUTTON_REPLAY);
         }
         return true;
     }
