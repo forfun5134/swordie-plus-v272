@@ -16,6 +16,8 @@ def say(speaker, text, first=False):
     else:
         sm.sendSay(text)
 
+# the scene's delays and camera moves are answered only in direction mode
+sm.lockInGameUI(True, False)
 sm.forcedFlip(True)
 sm.zoomCamera(0, 2000, 0, 2300, 120)
 sm.sendDelay(1200)
@@ -67,5 +69,6 @@ say(SAKUNO, "#face0#There's much I would ask you. For example, about your #brese
 say(HARUAKI, "#face0#As you wish, #bPrincess#k.")
 sm.sendDelay(1000)
 sm.sendDelay(500)
+sm.lockInGameUI(False, True)
 sm.completeQuest(parentID)
 sm.dispose()

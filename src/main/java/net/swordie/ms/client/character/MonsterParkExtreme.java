@@ -158,6 +158,7 @@ public class MonsterParkExtreme {
             ps.executeUpdate();
             // Contributed by Arixal (from GitLab).
             con.commit();
+            MonsterParkMedals.onClear(chr, true); // the day-of-the-week medals (15181-15187)
         } catch (Exception e) {
             log.error("Could not save a Monster Park Extreme clear", e);
         }

@@ -1376,14 +1376,14 @@
 2636143	all	2434917*1*10	Pollo and Fritto Entry Ticket x1 Coupon
 2636144	all	2049009*1*0	Pure Clean Slate Scroll 10% x1 Coupon
 2636224	all	2710055*1*7	Karma Bright Cube Coupon
-2635178	all	2670050*1*0;2670051*1*0	Expanded Halloween Manor Metal Roof Pack
-2635179	all	2670052*1*0;2670053*1*0;2670054*1*0	Expanded Halloween Manor Neon Party Roof Pack
-2635180	all	2670056*1*0;2670057*1*0	Expanded Halloween Manor Roof Decoration Pack
-2635181	all	2670072*1*0;2670058*1*0	Expanded Halloween Manor Flooring Pack
-2635182	all	2670060*1*0;2670061*1*0	Expanded Halloween Manor Exterior Wall Pack
-2635183	all	2670063*1*0;2670064*1*0	Expanded Halloween Manor Wall Pack
-2635184	all	2670066*1*0;2670067*1*0	Expanded Halloween Manor Window Pack
-2635185	all	2670068*1*0;2670069*1*0;2670070*1*0	Expanded Halloween Manor Neon Window Pack
+2635178	all	2670233*1*0;2670234*1*0	Expanded Halloween Manor Metal Roof Pack
+2635179	all	2670235*1*0;2670236*1*0;2670237*1*0	Expanded Halloween Manor Neon Party Roof Pack
+2635180	all	2670238*1*0;2670239*1*0	Expanded Halloween Manor Roof Decoration Pack
+2635181	all	2670250*1*0;2670240*1*0	Expanded Halloween Manor Flooring Pack
+2635182	all	2670241*1*0;2670242*1*0	Expanded Halloween Manor Exterior Wall Pack
+2635183	all	2670243*1*0;2670244*1*0	Expanded Halloween Manor Wall Pack
+2635184	all	2670245*1*0;2670246*1*0	Expanded Halloween Manor Window Pack
+2635185	all	2670247*1*0;2670248*1*0;2670249*1*0	Expanded Halloween Manor Neon Window Pack
 2635186	all	2670251*1*0;2670252*1*0;2670253*1*0	Expanded Halloween Manor Spooky Roof Pack
 2636537	all	5538646*1*0	Count Pink Bean Chat Emoticon (Toast)
 2636538	all	5538647*1*0	Count Pink Bean Chat Emoticon (Busy)
@@ -1404,13 +1404,13 @@
 2636960	all	5062505*1*0	Bonus Glowing Cube x1 Coupon
 2634364	all	1001137*1*0	Dusky Clue Queen Wig (F) Coupon
 2634365	all	1000115*1*0	Dusky Puzzle King Wig (M) Coupon
-2635390	all	2670114*1*0;2670123*1*0;2670129*1*0	Expanded Green Gable Roof With Snow Pack
-2635391	all	2670116*1*0;2670131*1*0	Expanded Maplemas Cracker Hut Pack
-2635392	all	2670115*1*0;2670124*1*0;2670130*1*0	Expanded Orange Gable Roof With Snow Pack
-2635393	all	2670135*1*0;2670120*1*0;2670126*1*0	Expanded Maplemas Santa Claus Hut Pack
-2635394	all	2670117*1*0;2670132*1*0	Expanded Maplemas Choco Hut Pack
-2635395	all	2670118*1*0;2670133*1*0	Expanded Maplemas Biscuit Hut Pack
-2635396	all	2670136*1*0;2670121*1*0;2670127*1*0	Expanded Maplemas Gingerbread Man Hut Pack
+2635390	all	2670261*1*0;2670270*1*0;2670276*1*0	Expanded Green Gable Roof With Snow Pack
+2635391	all	2670263*1*0;2670278*1*0	Expanded Maplemas Cracker Hut Pack
+2635392	all	2670262*1*0;2670271*1*0;2670277*1*0	Expanded Orange Gable Roof With Snow Pack
+2635393	all	2670282*1*0;2670267*1*0;2670273*1*0	Expanded Maplemas Santa Claus Hut Pack
+2635394	all	2670264*1*0;2670279*1*0	Expanded Maplemas Choco Hut Pack
+2635395	all	2670265*1*0;2670280*1*0	Expanded Maplemas Biscuit Hut Pack
+2635396	all	2670283*1*0;2670268*1*0;2670274*1*0	Expanded Maplemas Gingerbread Man Hut Pack
 2635397	all	2670284*1*0;2670287*1*0	Expanded Maplemas Pine Tree Hut Pack
 2635398	all	2670285*1*0;2670288*1*0	Expanded Maplemas Fir Hut Pack
 2635399	all	2670286*1*0;2670289*1*0	Expanded Maplemas Birch Hut Pack
@@ -2846,6 +2846,29 @@
 2831922	all	2672326*1*0	One Card Deck Coupon
 2832151	choose	1007160*1*0;1007161*1*0;1007162*1*0	Maple Invasion Hairband Selector Coupon
 2830867	all	2350001*5*0	Character Slot Expansion x5 Coupon
+# modernms: Halloween Ethereal Atelier coupons (@atelier), contents from Nexon's Halloween Ethereal Atelier post
+2832994	all	3700901*1*0	Halloween Atelier Premium Title Coupon
+2832995	choose	3700829*1*0;3700830*1*0	Halloween Atelier Title Selector Coupon
+2832996	all	1006781*1*0;1054400*1*0;1074120*1*0;1103856*1*0;1703633*1*0;3700901*1*0	Love on Tap Set Coupon
+2832997	all	1006782*1*0;1054401*1*0;1074121*1*0;1103856*1*0;1703633*1*0;3700901*1*0	Love Heals All Set Coupon
+2830707	gender	1006970*1*0;1050847*1*0;1070206*1*0;1103947*1*0;1703760*1*0;3700829*1*0;1006971*1*0;1051927*1*0;1071217*1*0;3700830*1*0	Amethyst Gothic Set Selector Coupon
+2830708	gender	1006972*1*0;1050848*1*0;1070207*1*0;1103948*1*0;1703761*1*0;1006973*1*0;1051928*1*0;1071218*1*0	Pumpkin Witch Set Selector Coupon
+2832998	all	1006883*1*0;1005896*1*0;1012870*1*0;1053791*1*0;1103905*1*0;1703691*1*0	Ribbon Little Ghost Set Coupon
+2832999	all	1006882*1*0;1005896*1*0;1012870*1*0;1053790*1*0;1103905*1*0;1703691*1*0	Simple Little Ghost Set Coupon
+2833000	all	1006311*1*0;1054036*1*0;1054037*1*0;1103615*1*0;1073785*1*0;1703393*1*0	Dapper Abyss Set Coupon
+2833039	all	1006962*1*0;1054598*1*0;1074266*1*0;1103945*1*0;1703758*1*0	Ghost Mummy Bear Set
+2833040	all	1006963*1*0;1054599*1*0;1074267*1*0;1103946*1*0;1703759*1*0	Hallow Skeleton Set
+2833001	all	1006309*1*0;1054034*1*0;1103614*1*0	Mischievous Kitty Pumpkin Set Coupon
+2833002	all	1006310*1*0;1054035*1*0;1103614*1*0	Mischievous Kitty Ribbon Set Coupon
+2833042	choose	1006964*1*0;1006965*1*0;1006966*1*0	Skeleton Mask Selector Coupon
+2833005	choose	1012903*1*0;1012821*1*0;1012830*1*0;1012750*1*0;1012803*1*0;1012836*1*0	Halloween Face Accessory Selector Coupon
+2833023	all	1005222*1*0;1012661*1*0;1053346*1*0;1103131*1*0;1702861*1*0	One-Eyed Grim Reaper Set Coupon
+2833025	gender	1006131*1*0;1050674*1*0;1051747*1*0;1073706*1*0;1103534*1*0;1703286*1*0	Meow Candy Set Coupon
+2833026	all	1004001*1*0;1052675*1*0;1072878*1*0;1102631*1*0;1702472*1*0	Vampire Phantom Set Coupon
+2833024	all	1004113*1*0;1012462*1*0;1052726*1*0;1072920*1*0;1102673*1*0	Ghost Bride Set Coupon
+2832775	choose	1012928*1*0;1012748*1*0;1012834*1*0	Toothy Smirk Face Accessory Selector Coupon
+2833041	choose	3018708*1*0;3018738*1*0;3018849*1*0;3019064*1*0;3019241*1*0;3019616*1*0	Arcane River Pop-Up Book Chair Selector Coupon
+2830576	random	1012877*1*0;1012878*1*0;1012879*1*0;1012880*1*0;1012881*1*0;1012882*1*0;1012883*1*0;1012884*1*0;1012885*1*0;1012886*1*0;1012887*1*0;1012888*1*0;1012889*1*0;1012890*1*0;1012891*1*0;1012892*1*0;1012893*1*0;1012894*1*0;1012895*1*0;1012896*1*0;1012897*1*0;1012898*1*0;1012899*1*0;1012900*1*0;1012901*1*0	Mystery Expression Face Accessory Box
 # StoreMS: Libae's Prototype Ring Boxes, one ring of your choice at the box's level, lasting 30 days (GMS)
 2832816	choose	1113361*1*30*1*5;1113362*1*30*1*5;1113363*1*30*1*5;1113364*1*30*1*5;1113365*1*30*1*5;1113366*1*30*1*5	Lv. 5 Prototype Ring Box
 2832817	choose	1113361*1*30*1*6;1113362*1*30*1*6;1113363*1*30*1*6;1113364*1*30*1*6;1113365*1*30*1*6;1113366*1*30*1*6	Lv. 6 Prototype Ring Box

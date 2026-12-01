@@ -46,6 +46,8 @@ import net.swordie.ms.util.Util;
 import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.world.shop.cashshop.CashItemInfo;
 import net.swordie.ms.world.shop.cashshop.CashShop;
+import net.swordie.ms.world.shop.cashshop.BeautyCatalog;
+import net.swordie.ms.world.shop.cashshop.BeautyPreviewApply;
 import net.swordie.ms.world.shop.cashshop.HeroicCatalog;
 import net.swordie.ms.world.shop.cashshop.StyleBoxRates;
 import org.apache.logging.log4j.LogManager;
@@ -62,6 +64,22 @@ import java.util.Set;
  */
 public class CashShopHandler {
     private static final Logger log = LogManager.getLogger();
+
+    @Handler(op = InHeader.CASH_SHOP_BEAUTY_DATA_REQUEST)
+    public static void handleBeautyDataRequest(Char chr, InPacket packet) {
+        if (chr == null || !chr.isInCashShop() || packet.getUnreadAmount() != 16) return;
+        int couponId = packet.decodeInt();
+        packet.decodeInt(); // cached data type; never authorizes or changes a server catalog entry
+        packet.decodeLong(); // cached catalog version
+        chr.write(CCashShop.beautyData(BeautyCatalog.get(), couponId));
+    }
+
+    @Handler(op = InHeader.CASH_SHOP_BEAUTY_CATALOG_REQUEST)
+    public static void handleBeautyCatalogRequest(Char chr, InPacket packet) {
+        if (chr == null || !chr.isInCashShop() || packet.getUnreadAmount() != 8) return;
+        packet.decodeLong(); // A complete snapshot also repairs a stale client cache.
+        chr.write(CCashShop.beautyCatalog(BeautyCatalog.get(), true));
+    }
     /** payment method values the client sends (purchase dialog 0x142039a90) */
     private static final int PAY_NX_CREDIT = 1;
     private static final int PAY_MAPLE_POINTS = 2;
@@ -481,12 +499,19 @@ public class CashShopHandler {
         cii = trunk.getLockerItemBySn(itemSn);
 
         if (cii == null) {
-            chr.write(CCashShop.fullInventoryMsg());
+            // modernms: already gone on the server (the client hadn't caught up): resync the client instead of an error
+            chr.write(CCashShop.loadLockerDone(chr.getAccount()));
+            chr.write(CCashShop.releaseRequestLock());
+            chr.write(CCashShop.queryCashResult(chr));
             return;
         }
 
         trunk.deleteCashItem(cii);
         chr.write(CCashShop.rebateDone(cii));
+        // modernms: the v271 client didn't drop the item on rebateDone (its result code is v265's), so the item stayed
+        // until the Cash Shop was re-entered; resend the locker like box opening does
+        chr.write(CCashShop.loadLockerDone(chr.getAccount()));
+        chr.write(CCashShop.releaseRequestLock());
         chr.write(CCashShop.queryCashResult(chr));
     }
 
@@ -748,7 +773,7 @@ public class CashShopHandler {
             // an ordinary offer checked out with "RP (Partial)" ticked: NX plus the offer's Reward Point share
             boolean mixed=!rewardPointItem && nx && flag==USE_REWARD_POINTS;
             if (mp!=(payment==PAY_MAPLE_POINTS?1:0) || flag!=0 && !rewardPoints && !mixed || flag2!=0 || batch<0
-                    || batch>GameConstants.MAX_LOCKER_SIZE) { c.write(CCashShop.error());return; }
+                    || batch>GameConstants.MAX_LOCKER_BATCH_SIZE) { c.write(CCashShop.error());return; }
             if (rewardPoints) {
                 // Each request purchases one pack; batch count describes UI acknowledgments, not quantity.
                 var result=RewardPointShop.buy(chr,sn,1);
@@ -1049,6 +1074,27 @@ public class CashShopHandler {
 
     @Handler(op = InHeader.CASH_SHOP_LOOK_REQUEST)
     public static void handleCashShopLookRequest(Char chr, InPacket inPacket) {
+        if (chr == null || !chr.isInCashShop()) return;
+        if (inPacket.getUnreadAmount() >= 4) {
+            InPacket preview = inPacket.clone();
+            int type = preview.decodeInt();
+            if (type == BeautyPreviewApply.REQUEST_TYPE) {
+                inPacket.decodeArr(inPacket.getUnreadAmount());
+                var look = BeautyPreviewApply.decode(preview);
+                String result = look.map(value -> BeautyPreviewApply.apply(chr, value, BeautyCatalog.get()))
+                        .orElse("The Beauty preview request was incomplete or invalid.");
+                chr.write(CCashShop.releaseRequestLock());
+                chr.write(CCashShop.beautyApplyMessage(result));
+                return;
+            }
+            if (type == 1) {
+                inPacket.decodeArr(inPacket.getUnreadAmount());
+                chr.write(CCashShop.releaseRequestLock());
+                chr.write(CCashShop.beautyApplyMessage("Direct Beauty apply needs the matching client patch. "
+                        + "Close the game and run PatchBeautyClient.cmd beside your client."));
+                return;
+            }
+        }
         log.info("[Cash] request 1874 not served: {}", inPacket);
         chr.write(CCashShop.queryCashResult(chr));
     }
@@ -1099,6 +1145,20 @@ public class CashShopHandler {
             return null;
         }
         Set<DropInfo> dropInfos = SSBConstants.getCurrentSSBInfo();
+        // modernms: ssb.noDuplicates (default true) skips items the account already has in the Cash Inventory or the
+        // character has (equipped, Equip or Cash tab); with everything owned it rolls the whole pool as before
+        if (dropInfos != null && ServerSettings.getBoolean("ssb.noDuplicates", true)) {
+            Set<Integer> owned = ownedItemIds(chr);
+            Set<DropInfo> fresh = new java.util.HashSet<>();
+            for (DropInfo di : dropInfos) {
+                if (!owned.contains(di.getItemID())) {
+                    fresh.add(di);
+                }
+            }
+            if (!fresh.isEmpty()) {
+                dropInfos = fresh;
+            }
+        }
         var drop = dropInfos == null ? null : Util.getRandomDropInfoByChance(dropInfos);
         return drop == null ? null : tradableUntilUsed(CashItemInfo.fromNewItem(chr, drop.getItemID(), 1));
     }
@@ -1109,6 +1169,22 @@ public class CashShopHandler {
             equip.makeTradableUntilUsed();
         }
         return cii;
+    }
+
+    /** modernms: item ids the account's Cash Inventory or the character (equipped, Equip and Cash tabs) has. */
+    private static Set<Integer> ownedItemIds(Char chr) {
+        Set<Integer> owned = new java.util.HashSet<>();
+        for (CashItemInfo cii : chr.getAccount().getTrunk().getLocker()) {
+            if (cii.getItem() != null) {
+                owned.add(cii.getItem().getItemId());
+            }
+        }
+        for (Inventory inv : List.of(chr.getEquippedInventory(), chr.getEquipInventory(), chr.getCashInventory())) {
+            for (Item item : inv.getItems()) {
+                owned.add(item.getItemId());
+            }
+        }
+        return owned;
     }
 
     /** Use 1 / Use All on a Cash Inventory box: opens up to the asked count from each locker stack. */
@@ -1165,3 +1241,5 @@ public class CashShopHandler {
     }
 
 }
+
+

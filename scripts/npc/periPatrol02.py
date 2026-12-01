@@ -1,10 +1,2 @@
-# Perion Warning Post (1022107) | Dusty Wind Hill
-if sm.hasQuest(22530):
-    if not sm.canHold(1952000):
-        sm.sendSayOkay("You need inventory space.")
-    else:
-        sm.completeQuestNoRewards(22530)
-        sm.giveItem(1952000)
-        sm.sendSayOkay("You examine the sign. Finished the guard's request.")
-else:
-    sm.sendSayOkay("It's a sign.")
+# Perion Warning Post (1022107): the same Warning Sign as 1022110 (v95 bound both to periPatrol).
+execfile("scripts/npc/periPatrol.py")

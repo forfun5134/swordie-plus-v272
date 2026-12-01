@@ -519,6 +519,7 @@ public class Field {
     public void addChar(Char chr) {
         if (!getChars().contains(chr)) {
             initTimers();
+            StrangeOrnateChest.refresh(this);
 
             synchronized (this) {
                 lifesSentBeforeLoad.put(chr, new HashSet<>());
@@ -2372,6 +2373,9 @@ public class Field {
         }
 
         var foothold = getRandomWalkableFoothold();
+        if (foothold == null) {
+            return;
+        }
         var position = foothold.getRandomPosition();
 
         var isHerb = Util.succeedProp(50); // else a vein
@@ -2579,6 +2583,9 @@ public class Field {
     }
 
     public void update() {
+        if (!getChars().isEmpty()) {
+            StrangeOrnateChest.refresh(this);
+        }
         removeExpiredDrops();
         removeOwnerOfExpiredDrops();
         getMobs().forEach(Mob::update);

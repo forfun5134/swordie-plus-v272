@@ -182,7 +182,7 @@ public class ItemHandlerModule {
     private static final int EXPERIENCE_NODESTONE = 2632290;
     private static final int EXPERIENCE_NODESTONE_V_POINTS = 3;
 
-    /** Energy drinks and revitalizers: profession fatigue is gone in v265, so they do nothing (as in GMS) */
+    /** Legacy energy drinks and revitalizers without a supported v271 effect. */
     private static final Set<Integer> FATIGUE_ITEMS = Set.of(2430212, 2430213, 2430214, 2430220, 2430227, 2430231,
             2431940); // hardcode-ok
 
@@ -283,7 +283,7 @@ public class ItemHandlerModule {
             return true;
         }
         if (FATIGUE_ITEMS.contains(itemId)) {
-            chr.chatMessage("Professions no longer cause fatigue, so this item has no effect.");
+            chr.chatMessage("This legacy revitalizer is no longer usable.");
             chr.dispose();
             return true;
         }
@@ -1749,11 +1749,10 @@ public class ItemHandlerModule {
         safeGuard &= equip.canSafeguardHyperUpgrade();
         FeatureValues settings = ServerFeatures.forCharacter(chr);
         boolean alwaysSucceeds = settings.on(ServerFeatures.Feature.STAR_FORCE_ALWAYS_SUCCEEDS);
-        // GMS Interactive: an item with upgrade slots left gets no cost or rates, and the window's
-        // confirm stays inert without a display reply (272 0x142577b70); the enhance request refuses it too
-        if (equip.getBaseStat(tuc) != 0 && !c.getWorld().isReboot()) {
-            return;
-        }
+        // Star Force no longer needs the upgrade slots used up, in any world: MapleStory Wiki (Star Force
+        // Enhancement), "this requirement has been removed and all items can be Star Forced immediately" (GMS:
+        // Carcion Octo Fest Update, before v272); GMS's Hyper Blink has Spiegelmann's Ordinary Necklace (3 slots)
+        // Star Forced to 8 stars as it comes
         c.write(FieldPacket.hyperUpgradeDisplay(equip,
                 GameConstants.canStarForceDrop(equip),
                 GameConstants.starForceCost(equip, mode, safeGuard),
@@ -1955,12 +1954,6 @@ public class ItemHandlerModule {
             return;
         }
         if (ItemRestrictions.refuse(chr, equip, ItemRestrictions.Operation.ENHANCE)) {
-            chr.write(FieldPacket.showUnknownEnchantFailResult((byte) 0));
-            return;
-        }
-
-        if (ItemConstants.isUpgradable(equip.getItemId()) && equip.getBaseStat(tuc) != 0 && !c.getWorld().isReboot()) {
-            chr.chatMessage("Use up this item's upgrade slots (scrolls or Spell Traces) before Star Force.");
             chr.write(FieldPacket.showUnknownEnchantFailResult((byte) 0));
             return;
         }

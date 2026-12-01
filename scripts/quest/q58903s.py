@@ -1,37 +1,33 @@
-# Regards, Takeda Shingen (Sengoku Era) Questline (Stage 2) | Near Momiji Hills 1 (811000001)
-# Starts stage 2 of pre-quest
-# Author: Tiger
+# 58903 [Princess No] Takeda Shingen's Request 2 (start; Takeda 9130102). The herb is grown in 811000006 (herbcheck).
+# From a GMS 272.3 packet capture (Princess-No-01, 2026-11-28, Sena): Takeda (9401180) as the inner speaker, box
+# chat with param 0x24; the accept prompt is an AskYesNo.
+TAKEDA = 9401180
+QUEST = 58903
 
-TAKEDA = 9000427
 
-ITEMID = 4034128 # Bitter Resurrection Herb
-ITEMID_2 = 4009378 # Contaminated Goblin Detritus
+def takeda(text, say=True):
+    sm.setParam(0x24)
+    sm.setInnerOverrideSpeakerTemplateID(TAKEDA)
+    return sm.sendSay(text) if say else sm.sendNext(text)
 
-MAPID_1 = 811000004 # Hidden Field of Momiji Hills 1
-MAPID_2 = 811000005 # Hidden Field of Momiji Hills 2
-MAPID_3 = 811000006 # Hidden Field of Momiji Hills 3
 
-MOBID_1 = 9450026 # Contaminated Goblin 1
-MOBID_2 = 9450027 # Contaminated Goblin 2
+def ask(text):
+    sm.setParam(0x24)
+    sm.setInnerOverrideSpeakerTemplateID(TAKEDA)
+    return sm.sendAskYesNo(text)
 
-sm.setSpeakerID(TAKEDA)
-sm.flipSpeaker()
 
-sm.sendNext("Looking at those spell scrolls, I was able to remember the instructions on that letter on how to lift the spell. Just needed to jump-start the of noggin")
-
-response = sm.sendAskYesNo("Unfortunately for you, lifting the spell requires more materials.\r\nBetter get to it!")
-
-if response:
-    sm.flipSpeaker()
-    sm.sendNext("This #v" + str(ITEMID) + "##z" + str(ITEMID) + "# is just what we need.")
-
-    sm.flipSpeaker()
-    sm.sendSay("So, go to #m" + str(MAPID_1) + "#, #m" + str(MAPID_2) + "#, and #m" + str(MAPID_3) + "#. Hunt #o" + str(MOBID_1) + "# and #o" + str(MOBID_2) +
-        "# monsters to get these #i" + str(ITEMID_2) + "# #z" + str(ITEMID_2) + "# items. We need them to grow the #i" + str(ITEMID) + "# #z" + str(ITEMID) + "#.")
-
-    sm.flipSpeaker()
-    sm.sendSay("If you run around #m" + str(MAPID_1) + "#, #m" + str(MAPID_2) + "#, and #m" + str(MAPID_3) + "#. You'll see herb sprouts. Just drop one #z" + str(ITEMID_2) + "# on them.")
-
-    sm.flipSpeaker()
-    sm.sendSay("You want to grow #v" + str(ITEMID) + "##z" + str(ITEMID) + "# to Stage 4 and you need 10 #z" + str(ITEMID_2) + "# items for each stage")
-    sm.startQuest(parentID)
+takeda("#face0#Looking at those spell scrolls, I was able to jog my memory on what that letter said about how to lift "
+       "the spell. Just needed to jump-start the ol' noggin!", False)
+if ask("#face0#I need something more to break this spell. But I'll skip the convincing you to help part--I already "
+       "know you will! Ha ha ha!"):
+    takeda("#face0#This #i4034128:# #t4034128:# is just what we need.", False)
+    takeda("#face0#Head to #m811000004:#, #m811000005:#, and #m811000006:#, and hunt the #o9450026:# and #o9450027:# "
+           "there to get #i4009286:# #t4009286:#. Those are nutrients you'll need to sprout the #i4034128:# "
+           "#t4034128:#.")
+    takeda("#face0#If you run around #m811000004:#, #m811000005:#, and #m811000006:#, you'll see herb sprouts. Just "
+           "drop the #t4009286:# right on top of them.")
+    takeda("#face1#Give 3 of the #i4009286:# #t4009286:# as nutrient to #i4034128:# #t4034128:# for it to completely "
+           "grow.")
+    sm.startQuest(QUEST)
+sm.dispose()

@@ -3,6 +3,7 @@ package net.swordie.ms.connection.packet;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.BroadcastMsg;
 import net.swordie.ms.client.character.RewardPointShop;
 import net.swordie.ms.client.character.RewardPointWallet;
 import net.swordie.ms.client.character.items.Item;
@@ -10,11 +11,13 @@ import net.swordie.ms.client.trunk.Trunk;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.enums.CashItemType;
+import net.swordie.ms.enums.Stat;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.util.FileTime;
 import net.swordie.ms.world.shop.cashshop.CashItemInfo;
 import net.swordie.ms.world.shop.cashshop.CashShopLists;
 import net.swordie.ms.world.shop.cashshop.StyleCouponTable;
+import net.swordie.ms.world.shop.cashshop.BeautyCatalog;
 
 import java.util.List;
 
@@ -94,6 +97,40 @@ public class CCashShop {
         out.encodeInt(POPUP_RESULT_OK);
         out.encodeInt(0);
         return out;
+    }
+
+    public static OutPacket beautyApplyMessage(String message) {
+        // 2713 opens a URL in the OS browser; use the global in-game popup instead.
+        return WvsContext.broadcastMsg(BroadcastMsg.popUpMessage(message));
+    }
+
+    public static OutPacket beautyStatsChanged(int face, int hair) {
+        // 0x14203b7a0 calls 0x145a6dee0 / 0x140783230 directly, NOT the normal STAT_CHANGED handler.
+        // It reads only the 8-byte mask and selected stat values: no three-byte prefix or two-byte suffix.
+        var packet = new OutPacket(OutHeader.CASH_SHOP_CHAR_STAT_CHANGED);
+        packet.encodeLong(Stat.face.getVal() | Stat.hair.getVal());
+        packet.encodeInt(face);
+        packet.encodeInt(hair);
+        return packet;
+    }
+
+    public static OutPacket beautyCatalog(BeautyCatalog catalog, boolean refresh) {
+        var packet = new OutPacket(OutHeader.CASH_SHOP_BEAUTY_CATALOG_RESULT);
+        packet.encodeByte(refresh);
+        packet.encodeLong(catalog.version());
+        var entries = catalog.entries();
+        packet.encodeInt(entries.size());
+        for (var entry : entries) entry.encode(packet);
+        return packet;
+    }
+
+    public static OutPacket beautyData(BeautyCatalog catalog, int couponId) {
+        var packet = new OutPacket(OutHeader.CASH_SHOP_BEAUTY_DATA_RESULT);
+        packet.encodeInt(couponId);
+        var entry = catalog.find(couponId);
+        packet.encodeByte(entry != null);
+        if (entry != null) entry.encode(packet);
+        return packet;
     }
 
     /** v271 14205DD70: count followed by 8-byte highlight records. Inventory changes arrive separately. */
@@ -220,18 +257,60 @@ public class CCashShop {
 
         // v265: trunk slots, character slots, int, then the locker list (no over-max part, no trailing shorts)
         Trunk trunk = account.getTrunk();
-        List<CashItemInfo> locker = trunk.getLocker();
-        int lockerSize = Math.min(locker.size(), GameConstants.MAX_LOCKER_SIZE);
+        List<CashItemInfo> locker = visibleLocker(trunk.getLocker());
 
         outPacket.encodeShort(trunk.getSlotCount());
         outPacket.encodeShort(account.getUser().getCharacterSlots());
         outPacket.encodeInt(0);
-        outPacket.encodeShort(lockerSize);
-        for (int i = 0; i < lockerSize; i++) {
-            locker.get(i).encode(outPacket);
+        outPacket.encodeShort(locker.size());
+        for (CashItemInfo cii : locker) {
+            cii.encode(outPacket);
         }
 
         return outPacket;
+    }
+
+    /**
+     * modernms: the client gets at most cashShop.lockerLimit locker entries. Past that, upstream sent the oldest ones, so a
+     * box stack and the items just rolled from it dropped out of view. Keep box stacks, then the newest items; the
+     * hidden (oldest) ones stay saved and come back into view as room is made. Locker order is kept.
+     */
+    private static List<CashItemInfo> visibleLocker(List<CashItemInfo> locker) {
+        int max = GameConstants.lockerLimit();
+        if (locker.size() <= max) {
+            return locker;
+        }
+        boolean[] keep = new boolean[locker.size()];
+        int kept = 0;
+        for (int i = 0; i < locker.size() && kept < max; i++) {
+            if (isBox(locker.get(i))) {
+                keep[i] = true;
+                kept++;
+            }
+        }
+        for (int i = locker.size() - 1; i >= 0 && kept < max; i--) {
+            if (!keep[i]) {
+                keep[i] = true;
+                kept++;
+            }
+        }
+        List<CashItemInfo> visible = new java.util.ArrayList<>(max);
+        for (int i = 0; i < locker.size(); i++) {
+            if (keep[i]) {
+                visible.add(locker.get(i));
+            }
+        }
+        return visible;
+    }
+
+    private static boolean isBox(CashItemInfo cii) {
+        Item item = cii.getItem();
+        if (item == null) {
+            return false;
+        }
+        int id = item.getItemId();
+        return id == net.swordie.ms.constants.ItemConstants.SURPRISE_STYLE_BOX
+                || net.swordie.ms.client.character.items.WonderPets.isWonderberry(id);
     }
 
     public static OutPacket rebateDone(CashItemInfo deletedItem) {
@@ -365,6 +444,15 @@ public class CCashShop {
         return outPacket;
     }
 
+    public static OutPacket unk3() {
+        OutPacket outPacket = new OutPacket(OutHeader.CASH_SHOP_CASH_ITEM_RESULT);
+
+        outPacket.encodeInt(0);
+
+        return outPacket;
+    }
+
+
     public static OutPacket unk6() {
         OutPacket outPacket = new OutPacket(OutHeader.CASH_SHOP_CASH_ITEM_RESULT);
 
@@ -465,3 +553,5 @@ public class CCashShop {
         return outPacket;
     }
 }
+
+

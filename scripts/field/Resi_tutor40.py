@@ -1,10 +1,18 @@
+from net.swordie.ms.connection.packet.field import ScenePacket
 BOX = 37
 VITA = 2159007
 BOX_FLIP = 57
 NEGLECTED_ROCKY_MOUNTAIN = 931000020
 
+# 931000011: GMS 272.3 (packet capture resistance-opening, 2026-11-27) comes in on a white screen (the vat breaking's
+# white-out), spawns Vita out of her vat (the map's life has no NPCs) and moves the player to her
 sm.lockInGameUI(True, False)
 sm.blind(True, 255, 0, 0, 0, 0)
+sm.blind(True, 255, 240, 240, 240, 0)
+vita = sm.sendNpcController(VITA, 923, -187)
+sm.showNpcSpecialActionByObjectId(vita, "summon", 0)
+sm.getChr().write(ScenePacket.actionLayerRelMove(VITA, 0, 30, 0))
+sm.teleportInScene(865, -154)
 sm.zoomCamera(0, 2000, 0, 858, -129)
 sm.sendDelay(600)
 sm.forcedAction(4, 2500)
@@ -32,5 +40,6 @@ sm.sendSay("Then hurry up! Let's go!")
 sm.blind(True, 255, 0, 0, 0, 500, 2)
 sm.sendDelay(500)
 sm.lockInGameUI(False, True)
+sm.sendNpcController(vita, False)
 sm.warp(NEGLECTED_ROCKY_MOUNTAIN)
 sm.dispose()

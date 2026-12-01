@@ -89,9 +89,10 @@ public class InGameDirectionEvent implements Encodable {
                     outPacket.encodeInt(arg2); // nScale
                     outPacket.encodeInt(arg3); // nTimePos
                     outPacket.encodePositionInt(pos);
-                    outPacket.encodeInt(arg5); // 272: the zoom's curve (GMS v272: 0, 1, 3 or 5)
-                    // a string and two bytes (meaning not mapped)
-                    outPacket.encodeString("");
+                    outPacket.encodeInt(arg5); // 272: the zoom's curve (the v272 logs: 0, 1, 3 or 5)
+                    // a string and two bytes: GMS 272.3 sends curve -1 with the curve's name here ("easy ease in",
+                    // Resistance intro capture 2026-11-27); the bytes' meaning isn't mapped
+                    outPacket.encodeString(str == null ? "" : str);
                     outPacket.encodeByte(false);
                     outPacket.encodeByte(false);
                 }
@@ -326,6 +327,14 @@ public class InGameDirectionEvent implements Encodable {
         return igdr;
     }
 
+    /** A zoom with a named curve, as GMS 272.3 sends it: curve -1 and the name ("easy ease in"). */
+    public static InGameDirectionEvent cameraZoom(int time, int scale, int timePos, Position position,
+                                                  String curveName) {
+        InGameDirectionEvent igdr = cameraZoom(time, scale, timePos, position, -1);
+        igdr.str = curveName;
+        return igdr;
+    }
+
     /** The camera back to its normal zoom. */
     public static InGameDirectionEvent cameraZoomBack() {
         InGameDirectionEvent igdr = new InGameDirectionEvent(InGameDirectionEventType.CameraZoom);
@@ -345,6 +354,11 @@ public class InGameDirectionEvent implements Encodable {
         InGameDirectionEvent igdr = new InGameDirectionEvent(InGameDirectionEventType.CameraReleaseFromUserPoint);
         igdr.arg1 = timeMs;
         return igdr;
+    }
+
+    /** cameraReleaseFromUserPoint with no time (the fork's scripts call it so). */
+    public static InGameDirectionEvent cameraReleaseFromUserPoint() {
+        return cameraReleaseFromUserPoint(0);
     }
 
     /**

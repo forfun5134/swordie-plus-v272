@@ -213,7 +213,7 @@ public final class HeroicNxShop {
                 }
                 long slots = WALLET.scalar(c, "SELECT COUNT(*) FROM cashiteminfos WHERE trunkid=?", trunk.getId())
                         + trunk.getLocker().stream().filter(CashItemInfo::isInit).count();
-                if (slots + added.size() > GameConstants.MAX_LOCKER_SIZE) {
+                if (slots + added.size() > GameConstants.lockerLimit()) {
                     throw new Rejected(Result.NO_SPACE);
                 }
                 for (CashItemInfo cii : added) {

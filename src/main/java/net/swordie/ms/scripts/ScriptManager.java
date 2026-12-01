@@ -1379,6 +1379,8 @@ public interface ScriptManager {
 	 */
 	void rideVehicle(int mountID);
 
+	void rideVehicle(int mountID, int skillID);
+
 
 
 	// InGameDirectionEvent methods ------------------------------------------------------------------------------------

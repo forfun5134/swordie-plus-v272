@@ -39,3 +39,11 @@ sm.flipDialoguePlayerAsSpeaker()
 sm.sendSay("More like we won't ever see each other again. I'll head in first, I'm feeling a bad energy.")
 
 sm.forcedInput(1)
+# modernms: the next scene (eunwol_tuto_1_1) was started by the client reporting the direction node it walks into,
+# but DIRECTION_NODE_COLLISION has no v271 opcode yet, so the intro froze here. Walk a moment, then run it directly.
+# a scene delay (sendDelay) waits for the client to answer, which it doesn't during the forced walk; sleep on the
+# server instead (scripts run on their own thread), then stop the walk
+from java.lang import Thread
+Thread.sleep(2500)
+sm.forcedInput(0)
+execfile("scripts/field/eunwol_tuto_1_1.py")

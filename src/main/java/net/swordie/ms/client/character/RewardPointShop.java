@@ -73,7 +73,7 @@ public final class RewardPointShop {
         try{
             var o=offer(offerId);
             if(!RewardPointWallet.heroic(chr) || chr.getAccount()==null || chr.getUserId()<=0 || chr.getAccount().getWorldId()!=chr.getWorld().getWorldId().getVal()
-                    || o==null || packs<=0 || packs>GameConstants.MAX_LOCKER_SIZE)return Result.INVALID_OFFER;
+                    || o==null || packs<=0 || packs>GameConstants.MAX_LOCKER_BATCH_SIZE)return Result.INVALID_OFFER;
             CharacterMutation.requireMutable(chr);
             var trunk=chr.getAccount().getTrunk();if(trunk==null || trunk.getId()<=0)return Result.RETRY;
             int cost=Math.multiplyExact(o.price(),packs);long now=ResetClock.millis();String month=YearMonth.from(ResetClock.today()).toString(),request=UUID.randomUUID().toString();
@@ -85,7 +85,7 @@ public final class RewardPointShop {
                 if(balance.spendable()<cost)reject(Result.INSUFFICIENT_POINTS);
                 // Include unsaved ordinary purchases as well as committed rows another character loaded.
                 long slots=WALLET.scalar(c,"SELECT COUNT(*) FROM cashiteminfos WHERE trunkid=?",trunk.getId())+trunk.getLocker().stream().filter(CashItemInfo::isInit).count();
-                if(slots+packs>GameConstants.MAX_LOCKER_SIZE)reject(Result.NO_SPACE);
+                if(slots+packs>GameConstants.lockerLimit())reject(Result.NO_SPACE);
                 for(int i=0;i<packs;i++){
                     Item item=ItemData.getItemDeepCopy(o.itemId());if(item==null)reject(Result.RETRY);
                     item.assignId();item.setQuantity(o.quantity());item.setCash(true);item.setCashItemSerialNumber(item.getId());
@@ -143,7 +143,7 @@ public final class RewardPointShop {
                 }else{
                     var item=inventory.inventory().getItems().stream().filter(i->i.getId()==itemId).findFirst().orElse(null);
                     if(item==null || expired(item) || !item.isNotInBag() || item instanceof PetItem pet && pet.getActiveState()!=0)throw new TransferRejected(TransferResult.INVALID_ITEM);
-                    if(WALLET.scalar(c,"SELECT COUNT(*) FROM cashiteminfos WHERE trunkid=?",trunk.getId())+trunk.getLocker().stream().filter(CashItemInfo::isInit).count()>=GameConstants.MAX_LOCKER_SIZE)throw new TransferRejected(TransferResult.NO_SPACE);
+                    if(WALLET.scalar(c,"SELECT COUNT(*) FROM cashiteminfos WHERE trunkid=?",trunk.getId())+trunk.getLocker().stream().filter(CashItemInfo::isInit).count()>=GameConstants.lockerLimit())throw new TransferRejected(TransferResult.NO_SPACE);
                     inventory.write(c);var stored=HeroicCashInventory.copy(item);stored.setInventory(null);stored.setTrunk(null);stored.setBagIndex(0);
                     var q=ITEMS.snapshotForTransaction(stored);if(update(c,q.getQuery(),q.getArgs())!=1)throw new SQLException("Cash storage transfer failed");
                     var cii=new CashItemInfo();cii.setItem(stored);cii.setAccountID(chr.getAccount().getId());cii.setCharacterID(chr.getId());cii.setCommodityID(origin);cii.setBuyCharacterID("");

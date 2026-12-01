@@ -196,8 +196,8 @@ public class AutoEnhanceModule {
             plan.traces += (long) scroll.getCost() * plan.scrolls * (mode == Mode.BEST ? GameConstants.AUTO_ENHANCE_BEST_SCROLL_COST_MULTIPLIER : 1);
             sim.addStat(EquipBaseStat.tuc, -plan.scrolls);
         }
-        // Star Force, with all slots used (as by hand)
-        if (canStarForce(sim) && (sim.getTuc() == 0 || chr.getWorld().isReboot())) {
+        // Star Force (slots left or not: GMS dropped the used-slots requirement, see ItemHandlerModule)
+        if (canStarForce(sim)) {
             int max = Math.min(plan.starCap, GameConstants.getMaxStars(sim));
             while (sim.getChuc() < max) {
                 plan.mesos += GameConstants.starForceCost(sim, plan.starMode, plan.safeguard);
@@ -548,9 +548,8 @@ public class AutoEnhanceModule {
      */
     private static void starForce(Char chr, Plan plan, Result r, FeatureValues settings) {
         Equip equip = plan.equip;
-        if (!canStarForce(equip)
-                || (equip.getTuc() > 0 && !chr.getWorld().isReboot())) {
-            return; // a slot is still free (e.g. an Upgrade Salvation kept one): Star Force needs every slot used
+        if (!canStarForce(equip)) {
+            return;
         }
         // the markup is applied to the running total of the by-hand prices (as the plan applied it to their sum), so
         // rounding per attempt can't charge more than shown or stop an attempt the price covered

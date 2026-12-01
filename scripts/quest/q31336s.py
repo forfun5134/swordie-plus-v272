@@ -1,50 +1,20 @@
-# [Stone Colossus] Rolling with Kupo
-
-from net.swordie.ms.client.character.skills.temp import CharacterTemporaryStat
-
+# [Stone Colossus] Rolling with Kupo. GMS 272.3 capture Stone-Colossus-02 (2026-11-24): Kupo's lines and the test drive
+# question; yes takes you to the test drive scene (Hidden Street: Stone Colossus 924030001), which starts the quest at
+# its end. What "no" does isn't captured.
 KUPO = 2210002
-KUPOS_RIDE = 1932165
+TEST_DRIVE = 924030001
 
+sm.setSpeakerType(4)
 sm.setSpeakerID(KUPO)
-sm.sendNext("Who are you? Come to meet the famous driver, master of the wheel, Kupo?! I knew it. "
-            "My fame is spreading across Maple World. "
-            "It'll be a hundred million mesos for an autograph, but i'll let you take a picture with me for 75.")
-
-sm.sendSay("Not even a chuckle?\r\n"
-           "Let me introduce myself like a proper gent. The name's Kupo.\r\n"
-           "Rhymes with 'eww, slow'.")
-
-sm.sendSay("You're not much for small talk, are you? I get it. I respect your need for speed.\r\n"
-           "Getting up to the Stone Colossus ain't exactly a walk in the park, but I've got the ride that will make it a trip to remember. "
-           "of course, nobody rides for free...")
-
-response = sm.sendAskYesNo("Your job's simple enough. I keep the motor running, you do everything else. "
-                "Don't worry about messing up, just trust your instincts. "
-                "You think you can handle that?")
-
-if response:
+sm.sendNext("Who are you? Come to meet the famous driver, master of the wheel, Kupo?! I knew it. My fame is spreading "
+            "across Maple World. It'll be a hundred million Mesos for an autograph, but I'll let you take a picture with "
+            "me for 75.")
+sm.sendSay("Not even a chuckle? Let me introduce myself like a proper gent. The name's Kupo. Rhymes with 'eww, slow'.")
+sm.sendSay("You're not much for small talk, are you? I get it. I respect your need for speed. As you may know, getting up "
+           "to the Stone Colossus ain't exactly a walk in the park. ")
+if sm.sendAskYesNo("But I've got a ride that will make it a trip to remember! Don't believe me? Then how about a #btest "
+                   "drive#k? "):
+    sm.setParam(1)
     sm.sendNext("That's right! Let's do this!")
-    sm.startQuest(parentID)
-    sm.warpInstanceIn(240090800) # Kupo's Ride  The Road Up
-    sm.rideVehicle(KUPOS_RIDE)
-    sm.lockInGameUI(True, False)
-
-    sm.sendDelay(10000)
-    sm.sendNext("So...\r\n"
-                "What's your favourite hobby?\r\n\r\n"
-                "Mine is driving!")
-
-    sm.sendDelay(10000)
-    sm.sendNext("You don't like talking?..\r\nAlright..")
-
-    sm.sendDelay(5000)
-    sm.sendNext("#fs 18##eALRIGHT, IF YOU'RE NOT GONNA TALK TO ME, I'M TURNING THIS CAR AROUND!!!")
-
-    sm.sendDelay(2000)
-    sm.warpInstanceOut(240090000)
-    sm.removeCTS(CharacterTemporaryStat.RideVehicle)
-    sm.lockInGameUI(False)
-    sm.sendSayOkay("..Maybe I was a bit too harsh on you.. I'm sorry\r\n"
-                   "I would give you a ride to the other side, but my car is out of fuel!")
-else:
-    sm.sendSayOkay("No?..")
+    sm.warp(TEST_DRIVE)
+sm.dispose()

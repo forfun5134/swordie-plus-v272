@@ -66,7 +66,11 @@ public class FieldEffect {
                 outPacket.encodeInt(0);
                 outPacket.encodeInt(0);
                 outPacket.encodeInt(0);
-                outPacket.encodeInt(0);
+                outPacket.encodeInt(getArg2()); // GMS 1 for a sound it stops later (StopSound), else 0
+                break;
+            case StopSound:
+                outPacket.encodeString(getString());
+                outPacket.encodeInt(getArg1());
                 break;
             case MobHPTag:
                 outPacket.encodeInt(getArg1());     // Mob Template ID
@@ -264,7 +268,8 @@ public class FieldEffect {
                 outPacket.encodeInt(arg9); // repeat
                 outPacket.encodeInt(0); // GMS sends 0
                 outPacket.encodeInt(arg10); // alpha
-                outPacket.encodeByte(0); // GMS sends 0
+                // 0 nearly always; 1 on the Resistance intro's first escape illustration, which GMS shows shaking
+                outPacket.encodeByte((int) arg8);
                 outPacket.encodeString(string4 == null ? "" : string4); // the memory layer it is drawn on
                 break;
             case IllustrationRemove:
@@ -451,6 +456,21 @@ public class FieldEffect {
         fieldEffect.arg6 = animate ? 1 : 0;
         fieldEffect.arg9 = repeat;
         fieldEffect.arg10 = alpha;
+        return fieldEffect;
+    }
+
+    /**
+     * An illustration with the flag byte after its alpha set: GMS sends 1 for the Resistance intro's first escape
+     * illustration (Effect/Direction45.img/2025_resistance/illust/0, packet capture resistance-opening, 2026-11-27),
+     * which shows shaking there; its other illustrations, and every other one captured, send 0. What the byte means
+     * beyond that isn't known.
+     */
+    public static FieldEffect illustrationShow(String key, String path, boolean flip, int x, int y, int z,
+                                               int fadeInMs, String origin, boolean animate, IllustrationLayer layer,
+                                               int repeat, int alpha, boolean flag) {
+        FieldEffect fieldEffect = illustrationShow(key, path, flip, x, y, z, fadeInMs, origin, animate, layer, repeat,
+                alpha);
+        fieldEffect.arg8 = flag ? 1 : 0;
         return fieldEffect;
     }
 
@@ -810,6 +830,24 @@ public class FieldEffect {
         fieldEffect.setString(sound);
         fieldEffect.setArg1(vol);
 
+        return fieldEffect;
+    }
+
+    /**
+     * A sound GMS stops later with stopSound (Resistance intro capture 2026-11-27: the helicopter sounds); its last
+     * int is 1 where playSound's is 0 (likely: keep playing until stopped).
+     */
+    public static FieldEffect playSoundUntilStopped(String sound, int vol) {
+        FieldEffect fieldEffect = playSound(sound, vol);
+        fieldEffect.setArg2(1);
+        return fieldEffect;
+    }
+
+    /** Stops a sound started with playSoundUntilStopped. GMS sends -1, or 400 or 1000 (likely a fade, ms). */
+    public static FieldEffect stopSound(String sound, int value) {
+        FieldEffect fieldEffect = new FieldEffect(FieldEffectType.StopSound);
+        fieldEffect.setString(sound);
+        fieldEffect.setArg1(value);
         return fieldEffect;
     }
 

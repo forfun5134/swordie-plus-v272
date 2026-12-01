@@ -40,7 +40,7 @@ public class QuestData {
      * Version of the quests.dat layout. Bump this whenever the layout written by saveAllQuestInfos changes; an
      * outdated quests.dat is then regenerated from Quest.wz automatically.
      */
-    private static final int QUESTS_DAT_VERSION = 13; // 13: pet set requirements and alternate IDs
+    private static final int QUESTS_DAT_VERSION = 15; // 15: Upstream Commit 4e4752aa; 14: QuestInfo.img autoStart (infoAutoStart); 13: v272.3 port (12 was the fail script upstream and the Twilight Perion reward corrections in the fork)
     private static final int ARCANE_SYMBOL_CHU_CHU_ISLAND = 1712002;
     private static final int ARCANE_SYMBOL_LACHELEIN = 1712003;
     private static final int ARCANE_SYMBOL_ARCANA = 1712004;
@@ -582,6 +582,9 @@ public class QuestData {
                 reqNode = (WzProperty) statusNode.getChild("exp");
                 if (reqNode != null) {
                     qi.addReward(new QuestExpReward(reqNode.getLongValue(), status));
+                } else if (id == 31915 && status == 1 && statusNode.getChild("expTable") == null) {
+                    // Restless Sleep's documented completion EXP is absent from Act.img.
+                    qi.addReward(new QuestExpReward(101_534_775, status));
                 }
 
                 WzObject<?, ?> expTableNode = statusNode.getChild("expTable");
@@ -635,7 +638,9 @@ public class QuestData {
                         qir.setStatus(status);
                         qir.setId(((WzProperty) itemNode.getChild("id", 0)).getIntValue());
                         qir.setProp(((WzProperty) itemNode.getChild("prop", 0)).getIntValue());
-                        qir.setQuantity((short) ((WzProperty) itemNode.getChild("count", 0)).getIntValue());
+                        // GMS takes the Piece of Memory at hand-in. Its Act entry has no count.
+                        int defaultCount = id == 31913 && status == 1 && qir.getId() == 2431554 ? -1 : 0;
+                        qir.setQuantity((short) ((WzProperty) itemNode.getChild("count", defaultCount)).getIntValue());
                         qir.setPotentialGrade(((WzProperty<String>) itemNode.getChild("potentialGrade", "")).getValue());
                         // absent gender = both genders
                         qir.setGender(((WzProperty) itemNode.getChild("gender", QuestItemReward.GENDER_BOTH)).getIntValue());
@@ -735,6 +740,7 @@ public class QuestData {
             qi.setSelfStart(((WzProperty) qiNode.getChild("selfStart", 0)).getIntValue() != 0);
             qi.setSelfComplete(((WzProperty) qiNode.getChild("selfComplete", 0)).getIntValue() != 0);
             qi.setStartNavi(((WzProperty) qiNode.getChild("startNavi", 0)).getIntValue() != 0);
+            qi.setInfoAutoStart(((WzProperty) qiNode.getChild("autoStart", 0)).getIntValue() != 0);
             boolean blocked = ((WzProperty) qiNode.getChild("blocked", 0)).getIntValue() != 0;
             qi.setBlocked(blocked);
             qi.setHiddenInQuestLog(((WzProperty) qiNode.getChild("disableAtPerformTab", 0)).getIntValue() != 0
@@ -944,6 +950,7 @@ public class QuestData {
                 raf.writeInt(qi.getFieldSetKeepTime());
                 raf.writeUTF(qi.getFieldSet());
                 raf.writeBoolean(qi.isAutoStart());
+                raf.writeBoolean(qi.isInfoAutoStart());
                 raf.writeInt(qi.getDeathCount());
                 raf.writeShort(qi.getScenarios().size());
                 for (int i : qi.getScenarios()) {
@@ -1073,6 +1080,7 @@ public class QuestData {
             qi.setFieldSetKeepTime(raf.readInt());
             qi.setFieldSet(raf.readUTF());
             qi.setAutoStart(raf.readBoolean());
+            qi.setInfoAutoStart(raf.readBoolean());
             qi.setDeathCount(raf.readInt());
             size = raf.readShort();
             for (int i = 0; i < size; i++) {

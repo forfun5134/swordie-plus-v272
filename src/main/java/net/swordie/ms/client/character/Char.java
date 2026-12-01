@@ -313,6 +313,7 @@ public class Char {
 
     private int partyID = 0; // Just for DB purposes
     private int previousFieldID;
+    private transient int ornateChestEntrance;
     private int location;
 
     private List<Integer> towerChairs;
@@ -3185,6 +3186,23 @@ public class Char {
      * @param toField The {@link Field} to warp to.
      * @param portal  The {@link Portal} where to spawn at.
      */
+    private static final int KUPOS_RIDE = 1932165; // Stone Colossus: Kupo's car (scripts q31336s/q31339s, portals)
+
+    /**
+     * Kupo's car is ridden only on his roads (240090800/801): leaving them takes you off it. The ride scripts remove
+     * it on a timer, which didn't fire when the instance timer warped the character first (stuck riding it in
+     * Kupo's Station, 2026-11-22), so a map change does it too.
+     */
+    private void dismountKuposRide(Field toField) {
+        TemporaryStatManager tsm = getTemporaryStatManager();
+        if (tsm == null || toField.getId() / 10 == 24009080 || !tsm.hasStat(CharacterTemporaryStat.RideVehicle)
+                || tsm.getOption(CharacterTemporaryStat.RideVehicle).nOption != KUPOS_RIDE) {
+            return;
+        }
+        tsm.removeStat(CharacterTemporaryStat.RideVehicle);
+        getScriptManager().lockInGameUI(false, false);
+    }
+
     public void warp(Field toField, Portal portal, boolean characterData) {
         // leaving a boss encounter (its instance) resets every skill cooldown by the world's setting; both worked out
         // before the warp changes anything
@@ -3244,6 +3262,7 @@ public class Char {
             characterData = true; // quest records a story skip kept back (QuestManager#isQuiet)
         }
 
+        dismountKuposRide(toField);
         updateFieldBuffRule(toField, characterData && currentField == toField);
         initCharInNewField(toField, portal, characterData, currentField != null);
         if (currentField != null) {
@@ -3451,6 +3470,7 @@ public class Char {
      */
     private void initCharData() {
         setOnline(true);
+        Professions.resetFatigueIfNeeded(this);
         getTemporaryStatManager().discardLostStatResetPackets();
         initSoulMP();
         write(WvsContext.mesoFlameItem(ItemUpgradeHandler.mesoFlameItemId(this)));
@@ -3523,6 +3543,26 @@ public class Char {
         write(WvsContext.emptyBossRewardStorage()); // no party reward distribution here, so it stays empty
     }
 
+    /**
+     * The new-quest alert (quest-ex 1099 "qid=N") over the character's head stays until the client says it was seen.
+     * One naming a quest that isn't in progress any more (finished, dropped, or from before an update) can't be opened
+     * and never clears: it is cleared on login.
+     */
+    private void clearStaleQuestAlert() {
+        String alert = getScriptManager().getQRValue(QuestConstants.QUEST_ALERT, "qid");
+        if (alert == null || alert.isEmpty()) {
+            return;
+        }
+        try {
+            if (getQuestManager().hasQuestInProgress(Integer.parseInt(alert.trim()))) {
+                return;
+            }
+        } catch (NumberFormatException ignored) {
+            // not a quest id: clear it
+        }
+        net.swordie.ms.handlers.user.ClientRecordHandler.setQuestEx(this, QuestConstants.QUEST_ALERT, "");
+    }
+
     public void login() {
         applyNewDayUponLogin(); // Dailies Reset if character wasn't online
         getAccount().applyCompletedAccountQuests(this);
@@ -3531,7 +3571,17 @@ public class Char {
         HexaModule.onLogin(this); // HEXA Matrix costs
         getQuestManager().withRecordsHeld(() -> UnionArtifactModule.onLogin(this));
         WorldMapTravel.sync(this);
+        clearStaleQuestAlert();
+        if (!hasItem(ItemConstants.HYPER_TELEPORT_ROCK)) {
+            // as on GMS, every character has the permanent Hyper Teleport Rock (Zero is given it at creation; the
+            // other classes, Lethe among them, weren't): one is added on a login without it
+            Item rock = ItemData.getItemDeepCopy(ItemConstants.HYPER_TELEPORT_ROCK);
+            if (rock != null) {
+                addItemToInventory(rock);
+            }
+        }
         ClassQuestSetupModule.onLogin(this); // job advancement quests reachable for classes created past their tutorial
+        HoYoungSkillFix.onLogin(this); // modernms: Ho Young's 1st job skills and trimmed SP
         OnboardingModule.onLogin(this); // a welcome on the first login
         net.swordie.ms.client.character.items.InverseCodex.onLogin(this); // the codex's daily anti-magic loss
         TutorialModule.onLogin(this);
@@ -5622,8 +5672,9 @@ public class Char {
         }
         Drop drop = new Drop(-1, item, true);
         drop.setMobExp(mob.getForcedMobStat().getExp());
-        drop.setMinLevelToPickup(mob.getForcedMobStat().getLevel());
+        // modernms: no minimum level to pick up a combo orb (it was the monster's level, which GMS doesn't have)
         drop.setOwnerID(getId());
+        // GMS puts the orb where the monster that made the combo died, not on the player
         getField().drop(drop, mob.getPosition().deepCopy());
     }
 
@@ -8429,6 +8480,14 @@ public class Char {
         this.previousFieldID = previousFieldID;
     }
 
+    public int getOrnateChestEntrance() {
+        return ornateChestEntrance;
+    }
+
+    public void setOrnateChestEntrance(int ornateChestEntrance) {
+        this.ornateChestEntrance = ornateChestEntrance;
+    }
+
     public void trySpawnRandomPortal() {
         var field = getField();
         if (field.isChannelField() && getNextRandomPortalTime() <= System.currentTimeMillis()
@@ -8899,6 +8958,9 @@ public class Char {
     public void addMakingSkillProficiency(int skillID, int amount) {
         int makingSkillID = SkillConstants.recipeCodeToMakingSkillCode(skillID);
         int level = getMakingSkillLevel(makingSkillID);
+        if (level >= Professions.maxLevel(makingSkillID)) {
+            return;
+        }
 
         int neededExp = SkillConstants.getNeededProficiency(level);
         if (neededExp <= 0) {
@@ -8906,7 +8968,8 @@ public class Char {
         }
         int exp = getMakingSkillProficiency(makingSkillID);
         if (exp >= neededExp) {
-            write(UserLocal.chatMsg(ChatType.GameDesc, "You can't gain any more Herbalism mastery until you level your skill."));
+            write(UserLocal.chatMsg(ChatType.GameDesc, "You can't gain any more " + SkillConstants.getMakingSkillName(makingSkillID)
+                    + " mastery until you level your skill."));
             write(UserLocal.chatMsg(ChatType.GameDesc, "See the appropriate NPC in Ardentmill to level up."));
             setMakingSkillProficiency(makingSkillID, neededExp);
             return;
@@ -8923,6 +8986,9 @@ public class Char {
 
     public void makingSkillLevelUp(int skillID) {
         int level = getMakingSkillLevel(skillID);
+        if (level >= Professions.maxLevel(skillID)) {
+            return;
+        }
         int neededExp = SkillConstants.getNeededProficiency(level);
         if (neededExp <= 0) {
             return;
@@ -9352,6 +9418,21 @@ public class Char {
     private static final CharacterTemporaryStat[] CURE_STATS = {CharacterTemporaryStat.Poison,
             CharacterTemporaryStat.Seal, CharacterTemporaryStat.Darkness, CharacterTemporaryStat.Weakness,
             CharacterTemporaryStat.Curse};
+
+    /** Whether the item's cure flags match a debuff currently on this character. */
+    public boolean hasDebuffCuredBy(ItemInfo itemInfo) {
+        int flags = itemInfo.getCureFlags();
+        TemporaryStatManager tsm = getTemporaryStatManager();
+        if (flags == (1 << CURE_STATS.length) - 1) {
+            return tsm.hasCleansableDebuff();
+        }
+        for (int i = 0; i < CURE_STATS.length; i++) {
+            if ((flags & (1 << i)) != 0 && tsm.hasStat(CURE_STATS[i])) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /**
      * The cures of Item.wz spec poison/seal/darkness/weakness/curse: Antidote, Eyedrop, Tonic, Holy Water and the
@@ -11235,11 +11316,9 @@ public class Char {
      * Invoked on the start of each new day (server Time)
      */
     public void onNewDay() {
-        chatMessage("Your dailies have been refreshed.");
+        resetDailyQuestsIfNeeded();
         Server.getInstance().getDailiesManager().reset(this, true);
-        getAccount().refreshDailyEntriesList();
-        Server.getInstance().getDailiesManager().resetQuests(this);
-        getQuestManager().setHiddenRecord(DAILY_QUESTS_RESET_QR, net.swordie.ms.util.ResetClock.today().toString());
+        chatMessage("Your dailies have been refreshed.");
         RewardPointWallet.sync(this);
         MapleTour.sync(this);
         MonsterPark.syncClientClearRecords(this);
@@ -11253,13 +11332,19 @@ public class Char {
      * If user was not online when 'onServerNewDay' was invoked. Apply it upon login.
      */
     public void applyNewDayUponLogin() {
-        // each daily resets by its own date
+        resetDailyQuestsIfNeeded();
         Server.getInstance().getDailiesManager().reset(this, false);
-        // the region dailies are cleared once a day, at the first login of a new day
-        String today = net.swordie.ms.util.ResetClock.today().toString();
-        if (!today.equals(getQuestManager().getHiddenRecord(DAILY_QUESTS_RESET_QR))) {
-            Server.getInstance().getDailiesManager().resetQuests(this);
-            getQuestManager().setHiddenRecord(DAILY_QUESTS_RESET_QR, today);
+    }
+
+    private void resetDailyQuestsIfNeeded() {
+        var quests = getQuestManager();
+        synchronized (quests) {
+            // Login and the midnight timer can both reach this character on the same day.
+            String today = net.swordie.ms.util.ResetClock.today().toString();
+            if (!today.equals(quests.getHiddenRecord(DAILY_QUESTS_RESET_QR))) {
+                Server.getInstance().getDailiesManager().resetQuests(this);
+                quests.setHiddenRecord(DAILY_QUESTS_RESET_QR, today);
+            }
         }
     }
 

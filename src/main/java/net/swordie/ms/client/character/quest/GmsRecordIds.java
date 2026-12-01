@@ -78,4 +78,31 @@ public final class GmsRecordIds {
     public static boolean isQuestExOnly(Quest quest) {
         return !quest.keepsExBesideRecord() && isQuestExOnly(quest.getQRKey());
     }
+
+    /**
+     * @return whether a started quest goes among a login's quests in progress: all but the hidden quest-ex-only
+     * records, and a self-start quest even when the sample logins only carried its extra data.
+     */
+    public static boolean sendsInProgressAtLogin(Quest quest) {
+        if (quest.getStatus() != QuestStatus.Started) {
+            return false;
+        }
+        if (!isQuestExOnly(quest)) {
+            return true;
+        }
+        QuestInfo info = QuestData.getQuestInfoById(quest.getQRKey());
+        if (info != null && info.getStartScript() != null && !info.getStartScript().isEmpty()
+                && quest.getQRKey() >= HAT_MISSION_FIRST
+                && quest.getQRKey() <= HAT_MISSION_LAST) {
+            // the hat's missions are hidden from the quest log and the sample logins only had them done (quest ex),
+            // but one in progress must reach the client as in progress, or after a relog the client offers it again
+            // and the server answers "You're already on this quest" (Sena, 2026-12-01: 102441)
+            return true;
+        }
+        return info != null && info.isSelfStart();
+    }
+
+    /** Hyper Blink's World Inside the Hat: its mission quests (Quest.wz 102425-102449). */
+    private static final int HAT_MISSION_FIRST = 102425;
+    private static final int HAT_MISSION_LAST = 102449;
 }

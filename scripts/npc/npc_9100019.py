@@ -1,6 +1,6 @@
 # Ari (9100019), Free Market: the server's NX shop. Enhancing scrolls by tier, cash-shop cubes and assist scrolls
-# at their Cash Shop price, utility items (resets, slots, storage, teleport), pet items, EXP coupons, damage skins
-# (only skins that show the full number, no K/M/B units), megaphones and other conveniences, and Platinum Scissors
+# at their Cash Shop price, utility items (resets, slots, storage, teleport), pet items, EXP coupons, every damage
+# skin (searchable, with a preview of its numbers), megaphones and other conveniences, and Platinum Scissors
 # of Karma used on an untradable item.
 # Bulk discount on every stack: see BULK.
 from net.swordie.ms.constants import ItemConstants
@@ -107,56 +107,10 @@ SCISSORS_NX = 4000
 BULK = [[100, 20], [50, 15], [10, 10]]
 MAX_PER_PURCHASE = 1000
 
-# Damage skins without unit numbers (Etc/DamageSkin.img skins with no NoCustom set), one item per skin, by name
-DAMAGE_SKINS = [
-    2438759, 2438235, 2438885, 2632976, 2634800, 2438290, 2438840, 2631610, 2630137, 2740029, 2438245, 2438168,
-    2438971, 2439338, 2636267, 2634765, 2435213, 2433907, 2438218, 2438228, 2633052, 2438287, 2632281, 2438353,
-    2637344, 2630747, 2438823, 2633821, 2434499, 2434374, 2632187, 2632430, 2433901, 2635970, 2740138, 2438854,
-    2433271, 2438254, 2634453, 2740199, 2631991, 2635843, 2438206, 2438303, 2634259, 2438229, 2435546, 2631098,
-    2433267, 2438246, 2438260, 2635749, 2435512, 2636640, 2630235, 2635435, 2438276, 2636278, 2438230, 2637026,
-    2740191, 2636784, 2634279, 2634458, 2631994, 2438302, 2438862, 2438219, 2632736, 2435335, 2438217, 2435906,
-    2435905, 2630745, 2439397, 2439617, 2432591, 2438305, 2740180, 2438264, 2438291, 2433113, 2433588, 2438819,
-    2438492, 2438238, 2636943, 2435523, 2740148, 2438841, 2438210, 2438250, 2438257, 2438196, 2634461, 2637537,
-    2438165, 2438772, 2631885, 2436643, 2636275, 2636785, 2438295, 2438187, 2435195, 2438237, 2632739, 2435101,
-    2436230, 2740077, 2438831, 2433902, 2435194, 2438753, 2435522, 2434980, 2435521, 2436596, 2434817, 2435336,
-    2632993, 2439442, 2633818, 2631815, 2438236, 2438788, 2632742, 2433107, 2438752, 2630749, 2630222, 2633815,
-    2633478, 2740187, 2636043, 2633475, 2438270, 2439925, 2633573, 2438834, 2433260, 2438413, 2438223, 2438637,
-    2438169, 2438790, 2433252, 2637161, 2634416, 2433904, 2438307, 2630400, 2434978, 2634406, 2438833, 2438778,
-    2636213, 2631916, 2438415, 2633268, 2438294, 2635002, 2635001, 2635004, 2635003, 2635000, 2438220, 2438296,
-    2630652, 2438289, 2634251, 2438227, 2635459, 2631513, 2438213, 2635278, 2438771, 2435950, 2632964, 2438284,
-    2439336, 2636040, 2740105, 2438226, 2740159, 2635193, 2438216, 2632498, 2438845, 2634706, 2438297, 2637383,
-    2438199, 2633732, 2438279, 2438183, 2438672, 2634703, 2438861, 2438863, 2438824, 2438253, 2438267, 2438269,
-    2631917, 2635281, 2630804, 2635015, 2633441, 2434658, 2438855, 2638046, 2635529, 2438178, 2740089, 2631135,
-    2638163, 2435948, 2438271, 2439769, 2634277, 2438179, 2438268, 2636727, 2631094, 2433261, 2439652, 2438234,
-    2434545, 2438214, 2433905, 2438379, 2438417, 2438243, 2435692, 2435694, 2435693, 2435666, 2435665, 2435695,
-    2438275, 2438869, 2438799, 2438802, 2634064, 2632967, 2438293, 2438848, 2630743, 2438419, 2636929, 2438310,
-    2438288, 2436651, 2436645, 2435516, 2438751, 2634746, 2433182, 2438818, 2438208, 2433270, 2633700, 2438843,
-    2434544, 2438781, 2433262, 2635633, 2437485, 2438822, 2636620, 2438773, 2438161, 2439393, 2438258, 2635018,
-    2633557, 2634640, 2634700, 2438244, 2438311, 2438776, 2632888, 2630266, 2439408, 2637453, 2434795, 2633055,
-    2438239, 2433903, 2636940, 2436228, 2631401, 2438769, 2438308, 2634150, 2438285, 2637772, 2633196, 2438832,
-    2637774, 2631786, 2438190, 2438795, 2437877, 2631189, 2439381, 2435380, 2438283, 2740006, 2434975, 2635752,
-    2438193, 2438222, 2634061, 2632012, 2435374, 2438232, 2433897, 2438240, 2740047, 2438881, 2635664, 2634762,
-    2438207, 2438225, 2637159, 2635432, 2631183, 2438191, 2438202, 2438261, 2634803, 2438224, 2438865, 2438205,
-    2740037, 2438248, 2438180, 2438775, 2436655, 2438251, 2438215, 2630366, 2630365, 2635408, 2636786, 2438189,
-    2637155, 2438203, 2631426, 2433898, 2632745, 2438830, 2438755, 2438849, 2740161, 2740050, 2632009, 2740099,
-    2434818, 2433266, 2434794, 2630214, 2433269, 2438309, 2631942, 2438162, 2438477, 2630224, 2740115, 2438286,
-    2637341, 2438825, 2740057, 2438272, 2438315, 2439927, 2635840, 2633218, 2434742, 2634450, 2630560, 2630481,
-    2630558, 2630556, 2630485, 2630479, 2630554, 2630483, 2630552, 2630477, 2438259, 2438314, 2438201, 2438299,
-    2438247, 2438304, 2434248, 2634409, 2635109, 2635661, 2633265, 2438262, 2438770, 2438485, 2630751, 2635446,
-    2438852, 2438274, 2433265, 2438281, 2438789, 2633045, 2438231, 2438282, 2630178, 2632544, 2438814, 2436654,
-    2438839, 2438313, 2633313, 2438812, 2436746, 2438860, 2631471, 2438249, 2632010, 2636210, 2438194, 2433906,
-    2438198, 2635667, 2435379, 2435382, 2435381, 2630262, 2630264, 2636270, 2438280, 2438277, 2439298, 2631423,
-    2436182, 2633273, 2438197, 2433263, 2438856, 2630385, 2434741, 2634176, 2638509, 2438842, 2438798, 2438221,
-    2434976, 2636724, 2438278, 2636935, 2634743, 2438713, 2435100, 2438209, 2637380, 2438298, 2438252, 2435524,
-    2438233, 2633812, 2630434, 2740130, 2631492, 2438864, 2740064, 2435510, 2438263, 2438300, 2438273, 2636932,
-    2438306, 2635914, 2434979, 2635658, 2635196, 2435545, 2437049, 2438200, 2433183, 2438147, 2637157, 2630516,
-    2433264, 2438805, 2437712, 2438192, 2635113, 2632184, 2635438, 2630436, 2435949, 2434570, 2635972, 2438146,
-    2437467, 2637416, 2635968, 2634709, 2437051, 2438774, 2438853, 2438530, 2438265, 2636637, 2740182, 2636542,
-    2635655, 2438266, 2438195, 2435183, 2438857, 2438256, 2438850, 2740042, 2740040, 2633599, 2433251, 2438796,
-    2438797, 2436657, 2438473, 2434051, 2434045, 2435390, 2434057, 2434053, 2434055, 2433184, 2634262, 2631798,
-    2633276, 2438151, 2635516, 2438378, 2635462, 2438292, 2438184, 2633220, 2632712, 2636545, 2438851, 2438204,
-]
-SKINS_PER_PAGE = 40
+# Every damage skin, one item each, with its preview: resources/data/damage-skins.tsv (made from Item.wz and
+# String/Consume.img).
+SKINS_PER_PAGE = 25
+SKIN_SEARCH, SKIN_ALL, SKIN_FULL, SKIN_UNIT, SKIN_NOT_OWNED = range(5)
 
 TABS = [(InvType.EQUIP, "Equip"), (InvType.CONSUME, "Use"), (InvType.ETC, "Etc"), (InvType.INSTALL, "Set-up"),
         (InvType.CASH, "Cash")]
@@ -254,35 +208,110 @@ def enhancing():
         item_menu(ENHANCING[sel][0], ENHANCING[sel][1])
 
 
+def skin_catalog():
+    from net.swordie.ms.loaders import DataTable
+    # names go through str.format, which in Jython fails on anything outside ASCII
+    return [(r.i("item"), [r.i("skin")] + list(r.ints("also")), r.b("unit"), r.b("sample"),
+             r.str("name").encode("ascii", "ignore"))
+            for r in DataTable.read("damage-skins").rows()]
+
+
+def owns_skin(skins):
+    # one look can have several skin IDs (a 30-day copy, a re-release): owning any of them counts
+    acc = chr.getAccount()
+    return acc is not None and any(acc.getDamageSkinBySkinID(s) is not None for s in skins)
+
+
+def skin_preview(item):
+    # info/sample: a picture of the skin's damage numbers (#f shows an image straight from the game data)
+    return "#fItem/Consume/0{}.img/0{}/info/sample#".format(item // 10000, item)
+
+
 def damage_skins():
-    pages = (len(DAMAGE_SKINS) + SKINS_PER_PAGE - 1) // SKINS_PER_PAGE
-    text = "Every damage skin is #b{}#k NX. These all show your full damage (no K/M/B units).\r\n\r\n#b".format(
+    skins = skin_catalog()
+    text = "Every damage skin is #b{}#k NX. Pick one to see its numbers before you buy.\r\n\r\n#b".format(
         fmt(DAMAGE_SKIN_NX))
-    for p in range(pages):
-        first = DAMAGE_SKINS[p * SKINS_PER_PAGE]
-        last = DAMAGE_SKINS[min(len(DAMAGE_SKINS), (p + 1) * SKINS_PER_PAGE) - 1]
-        text += "#L{}##t{}#  ...  #t{}##l\r\n".format(p, first, last)
-    p = sm.sendNext(text)
-    if p < 0 or p >= pages:
-        return
-    skins = DAMAGE_SKINS[p * SKINS_PER_PAGE:(p + 1) * SKINS_PER_PAGE]
-    text = "Which damage skin? (#b{}#k NX, you have #b{}#k)\r\n\r\n#b".format(fmt(DAMAGE_SKIN_NX), fmt(chr.getNX()))
-    for i in range(len(skins)):
-        text += "#L{}##v{}# #t{}##l\r\n".format(i, skins[i], skins[i])
+    text += "#L{}#Search by name#l\r\n".format(SKIN_SEARCH)
+    text += "#L{}#All skins ({})#l\r\n".format(SKIN_ALL, len(skins))
+    text += "#L{}#Full numbers only ({})#l\r\n".format(SKIN_FULL, len([s for s in skins if not s[2]]))
+    text += "#L{}#Unit skins: shorten big numbers ({})#l\r\n".format(SKIN_UNIT, len([s for s in skins if s[2]]))
+    text += "#L{}#Ones my account doesn't have#l".format(SKIN_NOT_OWNED)
     sel = sm.sendNext(text)
-    if sel < 0 or sel >= len(skins):
+    if sel == SKIN_SEARCH:
+        query = sm.sendAskText("Skin name (or part of it):", "", 2, 30)
+        if not query:
+            return
+        query = query.strip().lower()
+        skins = [s for s in skins if query in s[4].lower()]
+        title = "matching \"{}\"".format(query)
+    elif sel == SKIN_ALL:
+        title = "all"
+    elif sel == SKIN_FULL:
+        skins = [s for s in skins if not s[2]]
+        title = "full numbers"
+    elif sel == SKIN_UNIT:
+        skins = [s for s in skins if s[2]]
+        title = "unit"
+    elif sel == SKIN_NOT_OWNED:
+        skins = [s for s in skins if not owns_skin(s[1])]
+        title = "not on your account"
+    else:
         return
-    itemId = skins[sel]
+    if len(skins) == 0:
+        sm.sendSayOkay("No damage skins found.")
+        return
+    skin_pages(skins, title)
+
+
+def skin_pages(skins, title):
+    start = 0
+    while True:
+        end = min(len(skins), start + SKINS_PER_PAGE)
+        text = "Damage skins, {} ({}-{} of {}). #r(owned)#k marks ones your account has.\r\n\r\n#b".format(
+            title, start + 1, end, len(skins))
+        for i in range(start, end):
+            item, skin, unit, sample, name = skins[i]
+            text += "#L{}##v{}# {}{}{}#l\r\n".format(i, item, name, " #k(unit)#b" if unit else "",
+                                                     " #r(owned)#b" if owns_skin(skin) else "")
+        more = len(skins)
+        if end < len(skins):
+            text += "\r\n#L{}##dNext page#l".format(more)
+        if start > 0:
+            text += "\r\n#L{}##dPrevious page#l".format(more + 1)
+        sel = sm.sendNext(text)
+        if start <= sel < end:
+            if not skin_offer(skins[sel]):
+                return
+        elif sel == more and end < len(skins):
+            start = end
+        elif sel == more + 1 and start > 0:
+            start = max(0, start - SKINS_PER_PAGE)
+        else:
+            return
+
+
+def skin_offer(entry):
+    """Shows one skin's numbers and sells it. True goes back to the list."""
+    item, skin, unit, sample, name = entry
+    text = "#e{}#n{}\r\n\r\n".format(name, " (shortens big numbers to K/M/B)" if unit else "")
+    text += skin_preview(item) if sample else "#v{}# (no preview image for this one)".format(item)
+    text += "\r\n\r\n"
+    if owns_skin(skin):
+        text += "#rYour account already has this skin.#k\r\n"
+    text += "#b{}#k NX (you have #b{}#k)\r\n\r\n#b#L0#Buy it#l\r\n#L1#Back to the list#l".format(
+        fmt(DAMAGE_SKIN_NX), fmt(chr.getNX()))
+    sel = sm.sendNext(text)
+    if sel != 0:
+        return sel == 1
     if chr.getNX() < DAMAGE_SKIN_NX:
         sm.sendSayOkay("You need #b{}#k NX for a damage skin.".format(fmt(DAMAGE_SKIN_NX)))
-    elif not sm.sendAskYesNo("Buy #v{}# #t{}# for #b{}#k NX?".format(itemId, itemId, fmt(DAMAGE_SKIN_NX))):
-        return
-    elif not sm.canHold(itemId, 1):
+    elif not sm.canHold(item, 1):
         sm.sendSayOkay("Please make some space in your Use inventory first.")
     else:
         chr.deductNX(DAMAGE_SKIN_NX)
-        sm.giveItem(itemId, 1)
-        sm.sendSayOkay("Here you go: #v{}# #t{}#. Use it to apply the skin.".format(itemId, itemId))
+        sm.giveItem(item, 1)
+        sm.sendSayOkay("Here you go: #v{}# #t{}#. Use it to apply the skin.".format(item, item))
+    return False
 
 
 def scissors():

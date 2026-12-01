@@ -5,7 +5,11 @@ import net.swordie.ms.loaders.DataTable;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Maps whose Map.wz info has vanishPet = 1 (resources/data/vanish-pet-fields.tsv): active pets aren't summoned into them and return on the next map. */
+/**
+ * Maps whose Map.wz info has vanishPet = 1 (resources/data/vanish-pet-fields.tsv): active pets aren't summoned into
+ * them and return on the next map. The client keeps a pet it was sent there running (auto-buffs into a map that blocks
+ * skills, holding its request lock), so the server doesn't send it.
+ */
 public final class VanishPetFields {
 
     private static volatile Set<Integer> fields;

@@ -14,6 +14,8 @@ def say(speaker, text, first=False):
     else:
         sm.sendSay(text)
 
+# the scene's delays and camera moves are answered only in direction mode
+sm.lockInGameUI(True, False)
 sm.forcedFlip(True)
 sm.sendDelay(1200)
 sm.sendDelay(1400)
@@ -53,6 +55,7 @@ sm.sendDelay(900)
 say(SAKUNO, "#face0##bHaruaki#k, forgive me if I ask for too much, but will you help the #bthe Sengoku Warriors#k face this strange world?")
 say(HARUAKI, "#face0#Naturally. We're all in this together, aren't we?")
 say(HARUAKI, "#face0#Besides, I have unfinished business with my former student, #rRanmaru#k. It would be my pleasure to help out however I can.")
+sm.lockInGameUI(False, True)
 sm.startQuestNoCheck(parentID)
 sm.completeQuest(parentID)
 sm.dispose()

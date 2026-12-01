@@ -1,5 +1,6 @@
 package net.swordie.ms.world.field.modules;
 
+
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.runestones.RuneStone;

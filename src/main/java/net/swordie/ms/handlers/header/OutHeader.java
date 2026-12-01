@@ -2599,8 +2599,11 @@ public enum OutHeader {
     CASH_SHOP_GIFT_RESULT(UNVERIFIED_OP), // v232 2046
     CASH_SHOP_POPUP_NOTICE(2759), // 272 0x1423cd750: 4 mode, 4 result, 4 n (max 6) x B480; mode 1/2 open UI/CashShop.img/CSPopup/4|5/notice; GMS sends 0 0 0 on every Cash Shop entry
     STYLE_COUPON_TABLE(2765), // 272 0x1423cdce0: 1 mode (0), B8 load time, 4 n, n x (4 revision, 4 coupon item, B4 style type, B8, B8, 4 n, n x (1 gender, B4, 4 n, n x (4 style, 4 weight))); 363 coupons (5150000 ...) on Cash Shop entry
-    CASH_SHOP_CHAR_STAT_CHANGED(2756), // v271 (v265 2628): table position (unused)
+    CASH_SHOP_CHAR_STAT_CHANGED(2756), // v271.5 2706 (0x14203b7a0) forwards to CWvsContext stat-change decoder
     CASH_SHOP_REQUEST_LOCK_RESULT(2761), // v271 CCashShop table 0x142058140 case 0xa97: clears the window's request lock, then byte 1-3 drive a sub window
+    CASH_SHOP_BEAUTY_CATALOG_RESULT(2765), // v271.5 2715 (0x14205fa50): byte refresh, 8-byte version, int count, Beauty records; in 272.3 the same slot as STYLE_COUPON_TABLE // v272.3: verified (272.3 Cash Shop switch (base 2752) case 2765 is v271.5 2715's handler, instruction for instruction)
+    CASH_SHOP_OPEN_URL(2763), // v271.5 2713 (0x142058530): string; clears request lock and opens URL in browser (NOT a notice) // v272.3: verified (272.3 Cash Shop switch case 2763 is v271.5 2713's handler)
+    CASH_SHOP_BEAUTY_DATA_RESULT(2766), // v271.5 2716 (0x14205f900): int coupon, byte present, optional Beauty record // v272.3: verified (272.3 Cash Shop switch case 2766 is v271.5 2716's handler)
     CASH_SHOP_UNK_208_1851(UNVERIFIED_OP), // v232 2048
     CASH_SHOP_UNK_208_1852(UNVERIFIED_OP), // v232 2049
     CASH_SHOP_OUTFIT(UNVERIFIED_OP), // v232 2050
@@ -3108,3 +3111,4 @@ public enum OutHeader {
         }
     }
 }
+

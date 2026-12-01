@@ -571,6 +571,10 @@ public class ScriptPacketParser {
                 sm.addLine("sm.setCameraOnNpc(%d)", inPacket.decodeInt());
                 break;
             case CameraZoom:
+                if (inPacket.decodeByte() != 0) {
+                    sm.addLine("# Camera zoom reset requires manual handling");
+                    break;
+                }
                 sm.addLine("sm.zoomCamera(%d, %d, %d, %d, %d)", inPacket.decodeInt(), inPacket.decodeInt(),
                         inPacket.decodeInt(), inPacket.decodeInt(), inPacket.decodeInt());
                 break;

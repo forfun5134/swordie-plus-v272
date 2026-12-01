@@ -49,6 +49,8 @@ def count(item):
 
 if sm.sendAskYesNo("(The children's secret Snack Hoard. It looks delicious...)\r\n\r\nEat all the snacks?"):
     A.setWeather(chr, "rain")
+    if not sm.hasQuestCompleted(63056):
+        sm.completeQuestNoCheck(63056)
     me("(You eat every last snack. Somewhere, a child starts to cry... and it begins to rain all over the "
        "Afterlands.)")
 

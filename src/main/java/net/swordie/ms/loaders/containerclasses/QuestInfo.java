@@ -33,6 +33,8 @@ public class QuestInfo {
     private int fieldSetKeepTime;
     private String fieldSet;
     private boolean autoStart;
+    /** QuestInfo.img's autoStart: the client offers the quest with the lightbulb over the character. */
+    private boolean infoAutoStart;
     private int deathCount;
     private List<Integer> scenarios = new ArrayList<>();
     private List<String> speech = new ArrayList<>();
@@ -240,6 +242,14 @@ public class QuestInfo {
 
     public boolean isAutoStart() {
         return autoStart;
+    }
+
+    public boolean isInfoAutoStart() {
+        return infoAutoStart;
+    }
+
+    public void setInfoAutoStart(boolean infoAutoStart) {
+        this.infoAutoStart = infoAutoStart;
     }
 
     public void setDeathCount(int deathCount) {

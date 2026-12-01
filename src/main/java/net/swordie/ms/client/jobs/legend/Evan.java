@@ -181,6 +181,46 @@ public class Evan extends Job {
         chr.getField().spawnLife(dragon, null);
     }
 
+    /**
+     * The dragon's spawn packet carries the owner's job, which the client draws Mir's form from (and the new job's
+     * dragon skills act on). Advancing within Evan keeps this handler, so Mir kept the old form until a relog or warp,
+     * and the new skills could crash the client. Spawn him again with the new job.
+     */
+    @Override
+    public void onJobChanged() {
+        super.onJobChanged();
+        if (chr.getField() == null || chr.getJob() == JobConstants.JobEnum.EVAN_NOOB.getJobId()) {
+            return;
+        }
+        Dragon dragon = getDragon();
+        if (dragon != null && dragon.getField() != null) {
+            // only a Mir that's already out: his first appearance belongs to the Evan story
+            dragon.getField().removeLife(dragon);
+            spawnMir();
+        }
+    }
+
+    public int getEvanSkill(int skillID) {
+        switch (skillID) {
+            case MANA_BURST_I:
+            case MANA_BURST_II:
+            case MANA_BURST_III:
+            case MANA_BURST_IV_1:
+            case MANA_BURST_IV_2:
+            case WIND_CIRCLE:
+            case THUNDER_CIRCLE:
+            case EARTH_CIRCLE:
+            case DARK_FOG:
+            case HEXA_MANA_BURST: // HEXA Mana Burst
+            case HEXA_WIND_CIRCLE: // HEXA Wind Circle
+            case HEXA_THUNDER_CIRCLE: // HEXA Thunder Circle
+            case HEXA_EARTH_CIRCLE: // HEXA Earth Circle
+                return 1;
+        }
+        return skillID;
+    }
+
+
     @Override
     public boolean isHandlerOfJob(short id) {
         return JobConstants.isEvan(id);

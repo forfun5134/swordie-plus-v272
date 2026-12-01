@@ -358,6 +358,7 @@ public class Server extends Properties {
 				return false;
 			}
 			QuestData.ensureDatUpToDate(); // before players can log in: rebuilding it while quests are read isn't safe
+			NpcData.ensureDatUpToDate(); // the same for npcs.dat
 			loadWzData();
 		} catch (IllegalAccessException | InvocationTargetException e) {
 			log.error("Server.init", e);
@@ -684,9 +685,13 @@ public class Server extends Properties {
 	 * Invoked on the start of each new day (ResetClock)
 	 */
 	private void onNewDay() {
-		dailiesManager.onNewDayGlobal();
-		for (var world : getWorlds()) {
-			world.onNewDay();
+		try {
+			dailiesManager.onNewDayGlobal();
+		} finally {
+			// Character quest resets must run even if the global account reset fails.
+			for (var world : getWorlds()) {
+				world.onNewDay();
+			}
 		}
 	}
 
@@ -765,11 +770,11 @@ public class Server extends Properties {
 			Map.entry("ItemData", 26), // 8: v265 chair types; 9: ridingSkillID, damageSkinID, slotExpand, incHonorExp, meso, maplepoint; 10: rate coupons, cash pet food pets; 11: equip exceptUpgrade; 12: addTime, maxDays, protectTime, stateChangeItem, limitMin, spec cures; 13: info/exp, consumeItem (raise items); 14: equip Etuc; 15: Bypass Key minusLevel, selectedSlot; 16: pet lifeWaterType; 17: equip incMHPr, incMMPr (an item's own Max HP/MP %); 18: info/condition minGrade, maxGrade (Circulators); 19: info/nickSkill (the skill a title carries); 20: pet consumeHP; 21: equip tucIgnoreForPotential, timeLimited, tutorial; 22: info/successRates (scrolls); 23: equip undecomposable; 24: the game data's slotMax (23 kept the 32,767 Spell Trace cap); 25: a bag's spec/type as its bag type; 26: equip unchangeable
 			Map.entry("VCoreData", 3),
 			Map.entry("setItemInfos", 3),
-			Map.entry("FieldData", 4),
+			Map.entry("FieldData", 5), // Rebuild map geometry and life placements from v272 WZ.
 			Map.entry("ReactorData", 2),
 			Map.entry("StringData", 3),
 			Map.entry("MobData", 9), // 3: info/ex; 4: HitParts; 5: info/ignoreMovable; 6: info/damagedByMob; 7: info/quanahExp; 8: frame box; 9: revives in Mob.wz order
-			Map.entry("NpcData", 3), // 2: trunkGet/trunkPut -1 when absent (v265 keepers have 0); 3: info/forceMove
+			Map.entry("NpcData", 4), // 2: trunkGet/trunkPut -1 when absent (v265 keepers have 0); 3: info/forceMove; 4: refresh templates from v272 WZ
 			Map.entry("mobCollectionRegions", 2), // 2: sessions, groups and mobs from Etc.wz/mobCollection.img (v1 had regions only)
 			Map.entry("commodityItems", 3),
 			Map.entry("eliteMobSkills", 2) // 2: every EliteMobSkill.img row with its own level (v1 kept one level per skill)

@@ -1,9 +1,11 @@
 # Maple Admin
 # 9000088
 # Nautilus (120000100)
-# Warps to Ardentmill; return field is stored so the Ardentmill exit portal (out_profession) brings the player back.
+# Opens Ardentmill from Quick Move or the Nautilus NPC.
+
+from net.swordie.ms.client.character import Professions
 
 response = sm.sendAskYesNo("Would you like to visit #m910001000#?")
 if response:
-    sm.setReturnField()
-    sm.warp(910001000)
+    Professions.rememberReturnField(chr)
+    sm.warp(Professions.ARDENTMILL)

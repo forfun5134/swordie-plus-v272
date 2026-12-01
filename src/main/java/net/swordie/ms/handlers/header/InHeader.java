@@ -1386,7 +1386,9 @@ public enum InHeader {
 
     CASH_SHOP_ACTION(1917), // v271 (v265 1819): sender 0x1420eda50, 1 4 S
     CASH_SHOP_SN_TEXT_REQUEST(1916), // v271 (v265 1818): sender 0x142036cc0 (priced commodity + two texts), 4 sn S S; meaning unknown
-    CASH_SHOP_LOOK_REQUEST(1918), // v271 (v265 1820): 0x14202f9d0 `4 1, look` (locks the window) / 0x14202fb40 `4 2, ...`
+    CASH_SHOP_LOOK_REQUEST(1918), // v272.3 client 0x14239f988 builds 0x77e (verified; v271.5 1874 0x752, v265 1820): v271.5 0x14202f9d0 `4 1, look` (locks the window) / 0x14202fb40 `4 2, ...`
+    CASH_SHOP_BEAUTY_DATA_REQUEST(1922), // v271.5 1878 (0x1403e36cc): int coupon, int cached data type, 8-byte catalog version // v272.3: verified (272.3 client 0x140403da6 builds 0x782 where v271.5 built 1878)
+    CASH_SHOP_BEAUTY_CATALOG_REQUEST(1923), // v271.5 1879 (0x1403e3601): 8-byte catalog version // v272.3: verified (272.3 client 0x140403cdd builds 0x783 where v271.5 built 1879)
     CASH_SHOP_BUTTON_PRESS(UNVERIFIED_OP), // v232 1530
     E_N_D__C_A_S_H_S_H_O_P(UNVERIFIED_OP), // v232 1531
 

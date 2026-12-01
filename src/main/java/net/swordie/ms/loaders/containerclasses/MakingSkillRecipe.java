@@ -1,9 +1,9 @@
 package net.swordie.ms.loaders.containerclasses;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.Professions;
 import net.swordie.ms.connection.packet.UserLocal;
 import net.swordie.ms.constants.SkillConstants;
-import net.swordie.ms.enums.Stat;
 import net.swordie.ms.util.container.Tuple;
 
 import java.util.ArrayList;
@@ -221,23 +221,18 @@ public class MakingSkillRecipe {
             chr.write(UserLocal.noticeMsg("You must be a Meister to craft this.", true));
             return false;
         }
-        if (chr.getStat(Stat.fatigue) >= chr.getMakingFatigueCap()) {
+        if (!Professions.hasFatigueRoom(chr, getIncFatigability())) {
             chr.write(UserLocal.noticeMsg("You are too fatigued.", true));
             return false;
         }
-        for (TargetElem target : getTarget()) {
-            if (!chr.canHoldItem(target.itemID, target.count)) {// should handle count too
-                chr.write(UserLocal.noticeMsg("Please make some space in your inventory.", true));
-                return false;
-            }
-        }
-        // TODO: handle check if the player have req items to craft.
-        // TODO: handle cooldown repices.
+        // The crafting handler checks the selected output's inventory capacity before charging.
+        // v249+ crafting has no recipe cooldown, even where old WZ data includes a timer.
 
-        if (chr.getMoney() >= getReqMeso()) {
-            return true;
+        if (chr.getMoney() < getReqMeso()) {
+            chr.write(UserLocal.noticeMsg("You need more mesos.", true));
+            return false;
         }
-        return false;
+        return true;
     }
 
     public int getIncProficiency(Char chr, boolean success) {
