@@ -1,6 +1,7 @@
 package net.swordie.ms.world.events;
 
 import net.swordie.ms.EnvOverrides;
+import net.swordie.ms.client.character.challenger.ChallengerPassStore;
 import net.swordie.ms.mockutil.HeroicTestDatabase;
 import net.swordie.ms.world.settings.FreshWorldSettingsIntegrationTest.FirstStartMigrations;
 import net.swordie.orm.migration.MigrationManager;
@@ -39,8 +40,27 @@ public class BurningEventsUpgradeAcceptanceTest {
     private static final int FIRST_271_5_MIGRATION = 1000;
     private static final String EVENT_TABLES = "burning\\_event\\_%";
     private static final String WINTER_TABLE = "winter_countdown_accounts";
-    /** V321 five, V322-V324 one each, V325 two, V326 four; V327 adds keys only; V328 one; V330 one; V331 keys only; V332 (Winter rewards) is not a burning_event table. */
-    private static final int EVENT_TABLE_COUNT = 16;
+    /**
+     * V321 five, V322-V324 one each, V325 two, V326 four; V327 adds keys only; V328 one; V330 one; V331 keys only;
+     * V332 (Winter rewards) is not a burning_event table. Later migrations (V359+) add additional burning_event_* tables.
+     */
+    private static final List<String> CORE_EVENT_TABLES = List.of(
+            "burning_event_runs",
+            "burning_event_run_worlds",
+            "burning_event_run_tracks",
+            "burning_event_enrollments",
+            "burning_event_claims",
+            "burning_event_recipients",
+            "burning_event_tera_missions",
+            "burning_event_tera_grants",
+            "burning_event_item_progress",
+            "burning_event_item_bindings",
+            "burning_event_item_boss_proofs",
+            "burning_event_item_crest_weeks",
+            "burning_event_item_stage_claims",
+            "burning_event_item_keys",
+            "burning_event_run_overrides",
+            "burning_event_default_runs");
     private static final long RUN_START_MS = 1_800_000_000_000L;
 
     @After
@@ -62,8 +82,7 @@ public class BurningEventsUpgradeAcceptanceTest {
         }
         assertEquals("no 271.5 row on a fresh install", 0, db.scalar("SELECT COUNT(*) FROM "
                 + MigrationManager.MIGRATION_HISTORY_TABLE_NAME + " WHERE version >= " + FIRST_271_5_MIGRATION));
-        assertEquals(EVENT_TABLE_COUNT, eventTables().size());
-        assertEquals(1, tableCount(WINTER_TABLE));
+        assertEventTablesExist();
         assertEquals("no run, claim or designation appears by itself", 0, db.scalar("SELECT COUNT(*) FROM "
                 + "burning_event_runs"));
     }
@@ -102,8 +121,7 @@ public class BurningEventsUpgradeAcceptanceTest {
             assertEquals((long) FIRST_EVENT_MIGRATION + i, ((Number) history.get(i).get(0)).longValue());
         }
         assertEquals("the rows come through unchanged", before, eventRows());
-        assertEquals(EVENT_TABLE_COUNT, eventTables().size());
-        assertEquals(1, tableCount(WINTER_TABLE));
+        assertEventTablesExist();
 
         long recorded = db.scalar("SELECT COUNT(*) FROM " + MigrationManager.MIGRATION_HISTORY_TABLE_NAME);
         start(Path.of(System.getProperty("user.dir")));
@@ -157,6 +175,16 @@ public class BurningEventsUpgradeAcceptanceTest {
                     + "TABLE_NAME LIKE '" + EVENT_TABLES + "' ORDER BY TABLE_NAME").stream()
                     .map(row -> (String) row.get(0)).toList();
         }
+    }
+
+    private void assertEventTablesExist() throws SQLException {
+        List<String> present = eventTables();
+        for (String table : CORE_EVENT_TABLES) {
+            assertTrue("Missing V321-V332 event table: " + table, present.contains(table));
+        }
+        assertTrue("Missing Challenger Pass table: " + ChallengerPassStore.TABLE,
+                present.contains(ChallengerPassStore.TABLE));
+        assertEquals(1, tableCount(WINTER_TABLE));
     }
 
     private long tableCount(String table) throws SQLException {

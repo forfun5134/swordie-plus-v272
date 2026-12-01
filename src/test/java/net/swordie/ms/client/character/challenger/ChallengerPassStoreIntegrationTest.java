@@ -250,4 +250,51 @@ public class ChallengerPassStoreIntegrationTest {
         assertEquals(0, capped.state().exp());
         assertFalse(store.buyPoints(RUN_1, ACCOUNT_1, WORLD_1, 100, 1_000, 1_000, NOW + 5).bought());
     }
+
+    @Test
+    public void concurrentFreshRowLockOrCreateCompletesWithoutDeadlock() throws Exception {
+        assertEquals(Optional.empty(), store.load(RUN_1, ACCOUNT_1, WORLD_1));
+
+        int threads = 8;
+        CountDownLatch go = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            List<Future<State>> updates = new ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                long ts = NOW + i;
+                updates.add(pool.submit(() -> {
+                    go.await();
+                    return store.update(RUN_1, ACCOUNT_1, WORLD_1, s -> s.toBuilder().da(s.da() + 1).build(), ts);
+                }));
+            }
+            go.countDown();
+            for (Future<State> f : updates) {
+                assertNotNull(f.get(15, TimeUnit.SECONDS));
+            }
+            assertEquals(threads, store.load(RUN_1, ACCOUNT_1, WORLD_1).orElseThrow().da());
+
+            CountDownLatch buyGo = new CountDownLatch(1);
+            List<Future<BuyPointsResult>> buys = new ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                buys.add(pool.submit(() -> {
+                    buyGo.await();
+                    return store.buyPoints(RUN_1, ACCOUNT_1, WORLD_1, 100, 1_000,
+                            s -> Math.max(0, 300 - s.totalBought()), NOW + 100);
+                }));
+            }
+            buyGo.countDown();
+            int wins = 0;
+            for (Future<BuyPointsResult> f : buys) {
+                if (f.get(15, TimeUnit.SECONDS).bought()) {
+                    wins++;
+                }
+            }
+            assertEquals(3, wins);
+        } finally {
+            pool.shutdownNow();
+        }
+        State loaded = store.load(RUN_1, ACCOUNT_1, WORLD_1).orElseThrow();
+        assertEquals(300, loaded.totalBought());
+        assertEquals(3, loaded.lv());
+    }
 }

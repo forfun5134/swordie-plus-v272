@@ -29,11 +29,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
 
 import static org.junit.Assert.*;
@@ -121,6 +123,7 @@ public class ChallengerPassStoreTest {
         assertTrue(s.isTrackActive(PassTrack.NORMAL));
         assertFalse(s.isTrackActive(PassTrack.EXP));
         assertFalse(s.isTrackActive(PassTrack.PREMIUM));
+        assertThrows(NullPointerException.class, () -> s.withClaimed(null, 0));
     }
 
     @Test
@@ -251,6 +254,99 @@ public class ChallengerPassStoreTest {
         assertFalse(store.buyPoints(RUN_1, ACC_1, WORLD_1, 100, 1_000, 1_000, NOW + 5).bought());
     }
 
+    @Test
+    public void lockOrCreateUsesOnDuplicateKeyUpdateAndNotInsertIgnore() throws Exception {
+        store.update(RUN_1, ACC_1, WORLD_1, s -> s.toBuilder().lv(1).build(), NOW);
+        store.update(RUN_1, ACC_1, WORLD_1, s -> s.toBuilder().lv(2).build(), NOW + 1);
+
+        assertTrue(db.sawOnDuplicateKeyUpdate);
+        assertTrue(db.sawForUpdate);
+        assertTrue(db.executedSql.stream().anyMatch(s -> s.contains("ON DUPLICATE KEY UPDATE")));
+        assertTrue(db.executedSql.stream().noneMatch(s -> s.contains("INSERT IGNORE")));
+    }
+
+    @Test
+    public void ensureReadsWithoutLockWhenPresentAndLocksWhenAbsent() throws Exception {
+        State created = store.ensure(RUN_1, ACC_1, WORLD_1, NOW);
+        assertEquals(NOW, created.updatedAtMs());
+        assertTrue(db.executedSql.stream().anyMatch(s -> s.contains("ON DUPLICATE KEY UPDATE")));
+        assertTrue(db.executedSql.stream().anyMatch(s -> s.endsWith(" FOR UPDATE")));
+
+        db.executedSql.clear();
+        State existing = store.ensure(RUN_1, ACC_1, WORLD_1, NOW + 500);
+        assertEquals(created, existing);
+        assertEquals(1, db.executedSql.size());
+        assertTrue(db.executedSql.get(0).startsWith("SELECT "));
+        assertFalse(db.executedSql.get(0).endsWith(" FOR UPDATE"));
+    }
+
+    @Test
+    public void buyPointsOverloadComputesAllowanceFromLockedStateAndPreventsIntOverflow() throws Exception {
+        store.update(RUN_1, ACC_1, WORLD_1, s -> s.toBuilder().priorEarned(400).totalBought(100).build(), NOW);
+
+        CountDownLatch go = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        try {
+            List<Future<BuyPointsResult>> futures = new ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                futures.add(pool.submit(() -> {
+                    go.await();
+                    return store.buyPoints(RUN_1, ACC_1, WORLD_1, 300, 1_000,
+                            s -> Math.max(0, 1_000 - s.priorEarned() - s.totalBought()), NOW + 1);
+                }));
+            }
+            go.countDown();
+            int wins = 0;
+            for (Future<BuyPointsResult> f : futures) {
+                if (f.get(10, TimeUnit.SECONDS).bought()) {
+                    wins++;
+                }
+            }
+            assertEquals(1, wins);
+        } finally {
+            pool.shutdownNow();
+        }
+        State afterConcurrent = store.load(RUN_1, ACC_1, WORLD_1).orElseThrow();
+        assertEquals(400, afterConcurrent.totalBought());
+        assertEquals(3, afterConcurrent.lv());
+
+        store.update(RUN_2, ACC_1, WORLD_1, s -> s.toBuilder().lv(0).exp(Integer.MAX_VALUE - 50).build(), NOW + 2);
+        BuyPointsResult highExp = store.buyPoints(RUN_2, ACC_1, WORLD_1, 100, 1_000, 1_000, NOW + 3);
+        assertTrue(highExp.bought());
+        assertEquals(30, highExp.state().lv());
+        assertEquals(0, highExp.state().exp());
+
+        store.update(RUN_2, ACC_2, WORLD_1, s -> s.toBuilder().totalBought(Integer.MAX_VALUE - 50).build(), NOW + 4);
+        assertThrows(ArithmeticException.class,
+                () -> store.buyPoints(RUN_2, ACC_2, WORLD_1, 100, 1_000, 1_000, NOW + 5));
+    }
+
+    @Test
+    public void inTransactionRollsBackAndClosesConnectionOnError() {
+        AtomicBoolean rolledBack = new AtomicBoolean();
+        AtomicBoolean closed = new AtomicBoolean();
+        Connection failing = (Connection) Proxy.newProxyInstance(ChallengerPassStoreTest.class.getClassLoader(),
+                new Class<?>[]{Connection.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "setAutoCommit" -> null;
+                    case "prepareStatement" -> throw new AssertionError("boom");
+                    case "rollback" -> {
+                        rolledBack.set(true);
+                        yield null;
+                    }
+                    case "close" -> {
+                        closed.set(true);
+                        yield null;
+                    }
+                    default -> throw new UnsupportedOperationException(method.getName());
+                });
+        ChallengerPassStore failingStore = new ChallengerPassStore(() -> failing);
+        AssertionError err = assertThrows(AssertionError.class,
+                () -> failingStore.ensure(RUN_1, ACC_1, WORLD_1, NOW));
+        assertEquals("boom", err.getMessage());
+        assertTrue(rolledBack.get());
+        assertTrue(closed.get());
+    }
+
     private static Connection callerTransaction(Connection con) {
         return (Connection) Proxy.newProxyInstance(ChallengerPassStoreTest.class.getClassLoader(),
                 new Class<?>[]{Connection.class}, (proxy, method, args) -> {
@@ -271,11 +367,13 @@ public class ChallengerPassStoreTest {
     private record Key(long runId, int accountId, int worldId) {
     }
 
-    /** Minimal transactional in-memory JDBC fake supporting INSERT IGNORE, SELECT ... FOR UPDATE, and UPDATE. */
+    /** Minimal transactional in-memory JDBC fake supporting ON DUPLICATE KEY UPDATE, SELECT ... FOR UPDATE, and UPDATE. */
     private static final class FakeDatabase {
         final Map<Key, State> committed = new ConcurrentHashMap<>();
         final Map<Key, ReentrantLock> rowLocks = new ConcurrentHashMap<>();
+        final List<String> executedSql = new CopyOnWriteArrayList<>();
         volatile boolean sawForUpdate;
+        volatile boolean sawOnDuplicateKeyUpdate;
 
         Connection open() {
             Map<Key, State> staged = new HashMap<>();
@@ -333,7 +431,15 @@ public class ChallengerPassStoreTest {
 
         private int executeUpdate(String sql, Map<Integer, Object> params, Map<Key, State> staged,
                                   Set<Key> heldLocks, boolean autoCommit) throws SQLException {
-            if (sql.startsWith("INSERT IGNORE INTO " + ChallengerPassStore.TABLE.toUpperCase(Locale.ROOT))) {
+            executedSql.add(sql);
+            if (sql.startsWith("INSERT IGNORE ")) {
+                throw new SQLException("INSERT IGNORE must not be used: " + sql);
+            }
+            if (sql.startsWith("INSERT INTO " + ChallengerPassStore.TABLE.toUpperCase(Locale.ROOT))) {
+                if (!sql.contains("ON DUPLICATE KEY UPDATE")) {
+                    throw new SQLException("Expected ON DUPLICATE KEY UPDATE: " + sql);
+                }
+                sawOnDuplicateKeyUpdate = true;
                 Key key = new Key(((Number) params.get(1)).longValue(), ((Number) params.get(2)).intValue(),
                         ((Number) params.get(3)).intValue());
                 long nowMs = ((Number) params.get(4)).longValue();
@@ -387,6 +493,7 @@ public class ChallengerPassStoreTest {
 
         private ResultSet executeQuery(String sql, Map<Integer, Object> params, Map<Key, State> staged,
                                        Set<Key> heldLocks) throws SQLException {
+            executedSql.add(sql);
             if (!sql.startsWith("SELECT ")) {
                 throw new SQLException("Unsupported query: " + sql);
             }

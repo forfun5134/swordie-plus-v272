@@ -2,8 +2,6 @@ package net.swordie.ms.client.character.challenger;
 
 import net.swordie.ms.client.character.EconomicTransaction;
 import net.swordie.orm.connection.HikariCPDataSource;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -13,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.ToIntFunction;
 import java.util.function.UnaryOperator;
 
 /**
@@ -21,7 +20,6 @@ import java.util.function.UnaryOperator;
  * transaction and never commit, roll back, or close it.
  */
 public class ChallengerPassStore {
-    private static final Logger log = LogManager.getLogger(ChallengerPassStore.class);
 
     public static final String MIGRATION = "V359_Challenger_Pass_Runs.sql";
     public static final String TABLE = "burning_event_challenger_pass";
@@ -36,8 +34,9 @@ public class ChallengerPassStore {
     private static final String SELECT_SQL = "SELECT " + COLUMNS + " FROM " + TABLE
             + " WHERE run_id = ? AND account_id = ? AND world_id = ?";
     private static final String SELECT_LOCK_SQL = SELECT_SQL + " FOR UPDATE";
-    private static final String INSERT_IGNORE_SQL = "INSERT IGNORE INTO " + TABLE
-            + " (run_id, account_id, world_id, updated_at_ms) VALUES (?, ?, ?, ?)";
+    private static final String LOCK_OR_CREATE_SQL = "INSERT INTO " + TABLE
+            + " (run_id, account_id, world_id, updated_at_ms) VALUES (?, ?, ?, ?) "
+            + "ON DUPLICATE KEY UPDATE run_id = run_id";
     private static final String UPDATE_SQL = "UPDATE " + TABLE + " SET lv = ?, exp = ?, this_week_exp = ?, "
             + "prior_earned = ?, total_bought = ?, reset_date = ?, last_login_date = ?, da = ?, ed = ?, mp = ?, "
             + "wb = ?, m0 = ?, bp = ?, missions_mask = ?, exp_purchased = ?, exp_active = ?, premium_purchased = ?, "
@@ -144,6 +143,7 @@ public class ChallengerPassStore {
         }
 
         public State withClaimed(PassTrack track, int level) {
+            Objects.requireNonNull(track, "track");
             if (level < MIN_LEVEL || level > MAX_LEVEL) {
                 return this;
             }
@@ -415,7 +415,13 @@ public class ChallengerPassStore {
 
     public BuyPointsResult buyPoints(long runId, int accountId, int worldId, int points, int weeklyCap,
                                      int maxAllowance, long nowMs) throws SQLException {
-        return inTransaction(con -> buyPoints(con, runId, accountId, worldId, points, weeklyCap, maxAllowance, nowMs));
+        return buyPoints(runId, accountId, worldId, points, weeklyCap, s -> maxAllowance, nowMs);
+    }
+
+    public BuyPointsResult buyPoints(long runId, int accountId, int worldId, int points, int weeklyCap,
+                                     ToIntFunction<State> maxAllowanceFn, long nowMs) throws SQLException {
+        Objects.requireNonNull(maxAllowanceFn, "maxAllowanceFn");
+        return inTransaction(con -> buyPoints(con, runId, accountId, worldId, points, weeklyCap, maxAllowanceFn, nowMs));
     }
 
     public static Optional<State> load(Connection con, long runId, int accountId, int worldId) throws SQLException {
@@ -424,8 +430,11 @@ public class ChallengerPassStore {
 
     public static State ensure(Connection con, long runId, int accountId, int worldId, long nowMs)
             throws SQLException {
-        insertIgnore(con, runId, accountId, worldId, nowMs);
-        return selectRequired(con, runId, accountId, worldId, false);
+        State existing = select(con, runId, accountId, worldId, false);
+        if (existing != null) {
+            return existing;
+        }
+        return lockOrCreate(con, runId, accountId, worldId, nowMs);
     }
 
     public static State update(Connection con, long runId, int accountId, int worldId, UnaryOperator<State> mutator,
@@ -551,13 +560,21 @@ public class ChallengerPassStore {
 
     public static BuyPointsResult buyPoints(Connection con, long runId, int accountId, int worldId, int points,
                                             int weeklyCap, int maxAllowance, long nowMs) throws SQLException {
+        return buyPoints(con, runId, accountId, worldId, points, weeklyCap, s -> maxAllowance, nowMs);
+    }
+
+    public static BuyPointsResult buyPoints(Connection con, long runId, int accountId, int worldId, int points,
+                                            int weeklyCap, ToIntFunction<State> maxAllowanceFn, long nowMs)
+            throws SQLException {
+        Objects.requireNonNull(maxAllowanceFn, "maxAllowanceFn");
         State current = lockOrCreate(con, runId, accountId, worldId, nowMs);
+        int maxAllowance = maxAllowanceFn.applyAsInt(current);
         if (points <= 0 || current.lv() >= MAX_LEVEL || weeklyCap < 0 || maxAllowance < 0
                 || (long) current.bp() + points > weeklyCap || points > maxAllowance) {
             return new BuyPointsResult(false, current);
         }
         int lv = current.lv();
-        int exp = current.exp() + points;
+        long exp = (long) current.exp() + points;
         while (exp >= EXP_PER_LEVEL && lv < MAX_LEVEL) {
             exp -= EXP_PER_LEVEL;
             lv++;
@@ -568,9 +585,9 @@ public class ChallengerPassStore {
         }
         State next = current.toBuilder()
                 .lv(lv)
-                .exp(exp)
-                .bp(current.bp() + points)
-                .totalBought(current.totalBought() + points)
+                .exp(Math.toIntExact(exp))
+                .bp(Math.addExact(current.bp(), points))
+                .totalBought(Math.addExact(current.totalBought(), points))
                 .updatedAtMs(nowMs)
                 .build();
         write(con, next);
@@ -579,20 +596,15 @@ public class ChallengerPassStore {
 
     private static State lockOrCreate(Connection con, long runId, int accountId, int worldId, long nowMs)
             throws SQLException {
-        // INSERT IGNORE before SELECT ... FOR UPDATE prevents InnoDB gap-lock deadlocks on fresh rows.
-        insertIgnore(con, runId, accountId, worldId, nowMs);
-        return selectRequired(con, runId, accountId, worldId, true);
-    }
-
-    private static void insertIgnore(Connection con, long runId, int accountId, int worldId, long nowMs)
-            throws SQLException {
-        try (PreparedStatement ps = con.prepareStatement(INSERT_IGNORE_SQL)) {
+        // ON DUPLICATE KEY UPDATE acquires X directly (no S->X upgrade deadlock) before SELECT ... FOR UPDATE.
+        try (PreparedStatement ps = con.prepareStatement(LOCK_OR_CREATE_SQL)) {
             ps.setLong(1, runId);
             ps.setInt(2, accountId);
             ps.setInt(3, worldId);
             ps.setLong(4, nowMs);
             ps.executeUpdate();
         }
+        return selectRequired(con, runId, accountId, worldId, true);
     }
 
     private static State selectRequired(Connection con, long runId, int accountId, int worldId, boolean lock)
@@ -686,30 +698,20 @@ public class ChallengerPassStore {
     }
 
     private <T> T inTransaction(SqlWork<T> work) throws SQLException {
-        Connection con = connections.open();
-        T result;
-        try {
-            con.setAutoCommit(false);
-            result = work.run(con);
-            con.commit();
-        } catch (SQLException | RuntimeException e) {
+        try (Connection con = connections.open()) {
             try {
-                con.rollback();
-            } catch (SQLException rollback) {
-                e.addSuppressed(rollback);
+                con.setAutoCommit(false);
+                T result = work.run(con);
+                con.commit();
+                return result;
+            } catch (Throwable t) {
+                try {
+                    con.rollback();
+                } catch (Throwable rollback) {
+                    t.addSuppressed(rollback);
+                }
+                throw t;
             }
-            try {
-                con.close();
-            } catch (SQLException close) {
-                e.addSuppressed(close);
-            }
-            throw e;
         }
-        try {
-            con.close();
-        } catch (SQLException e) {
-            log.warn("[Challenger Pass] Connection failed to close after commit", e);
-        }
-        return result;
     }
 }
