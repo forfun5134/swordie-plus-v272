@@ -5,6 +5,7 @@ import net.swordie.ms.client.character.BurningRewards.Reward;
 import net.swordie.ms.client.character.BurningWindows.Kind;
 import net.swordie.ms.client.character.BurningModule;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.loaders.RewardDisplayData;
@@ -65,6 +66,7 @@ public final class RewardDisplay {
 
     static final String REWARD_ID = "rewardID", REWARD_STR = "rewardStr", ITEM_ID = "itemID", ITEM_COUNT = "itemCount",
             TOOLTIP_ITEM_ID = "tooltipItemID";
+    private static final String ITEM_ID_REBOOT = "itemID_Reboot", ITEM_COUNT_REBOOT = "itemCount_Reboot";
     private static final String SEPARATOR = "/";
     /** a Hyper step's qrexKey is its gift's key base (a multiple of this) plus the slot */
     static final int HYPER_KEY_BLOCK = 50;
@@ -86,6 +88,13 @@ public final class RewardDisplay {
     private static final String ITEM_KEYS_PER_STAGE_RULE = "item.keys_per_stage";
     private static final int DEFAULT_KEY_ITEM = 2340001;
     private static final int DEFAULT_KEYS_PER_STAGE = 2;
+    private static final String CHALLENGER_SLOT_PREFIX = "challenger:";
+    private static final String CHALLENGER_KEY_SEPARATOR = ":";
+    private static final String CHALLENGER_NORMAL = "normal";
+    private static final String CHALLENGER_EXP = "exp";
+    private static final String CHALLENGER_PREMIUM = "premium";
+    private static final int CHALLENGER_HEROIC_CUBE_LEVEL = 29;
+    private static final int CHALLENGER_HEROIC_CUBE_ITEM = 2710054;
 
     private RewardDisplay() {
     }
@@ -95,6 +104,8 @@ public final class RewardDisplay {
         Optional<EventContext> hyperRun = BurningGifts.run(chr);
         Optional<EventContext> beyondRun = beyondRun(chr);
         Optional<EventContext> itemRun = itemRun(chr);
+        Optional<EventContext> challengerRun = challengerRun(chr);
+        boolean heroic = CharacterMutation.guards(chr);
         WinterCountdown.Settings settings = chr.getAccount() == null ? null : WinterCountdown.settingsOf(chr);
         boolean winterOn = settings != null && settings.on() && settings.schedule() != null;
         Map<Integer, RewardValue> winter = Map.of();
@@ -107,7 +118,8 @@ public final class RewardDisplay {
                 winterOn = false;
             }
         }
-        return build(hyperRun, beyondRun, itemRun, winter, winterOn ? settings.schedule() : null, winterOn);
+        return build(hyperRun, beyondRun, itemRun, challengerRun, heroic, winter,
+                winterOn ? settings.schedule() : null, winterOn);
     }
 
     /** @return the Beyond run that governs the character's world, else one still taking its claims */
@@ -135,35 +147,60 @@ public final class RewardDisplay {
                         chr.getId(), worldId, now));
     }
 
-    /** One run that offers any subset of Hyper, Beyond, and Item Burning Plus. */
+    private static Optional<EventContext> challengerRun(Char chr) {
+        if (chr.getAccount() == null) {
+            return Optional.empty();
+        }
+        int worldId = chr.getAccount().getWorldId();
+        Instant now = BurningModule.now();
+        BurningEventService service = BurningEventService.get();
+        return service.openIn(worldId, Track.CHALLENGER_PASS, now)
+                .filter(r -> EventSettings.challengerWorldScope(service.profile(r)) == EventSettings.WorldScope.ANY
+                        || ChallengerWorld.isChallenger(chr))
+                .map(r -> new EventContext(r, service.profile(r), Track.CHALLENGER_PASS, chr.getUserId(),
+                        chr.getId(), worldId, now));
+    }
+
+    /** One run that offers any subset of Hyper, Beyond, Item Burning Plus, and Challenger Pass. */
     public static DisplayList build(Optional<EventContext> run, Map<Integer, RewardValue> winter,
                                     WinterSchedule worldDates, boolean winterOn) {
-        return build(run, run, run.filter(c -> c.run().offers(Track.ITEM_BURNING_PLUS)), winter, worldDates, winterOn);
+        return build(run, run, run.filter(c -> c.run().offers(Track.ITEM_BURNING_PLUS)),
+                run.filter(c -> c.run().offers(Track.CHALLENGER_PASS)), false, winter, worldDates, winterOn);
     }
 
     /** The Hyper windows follow the Hyper track's run and the Beyond window the Beyond track's. */
     public static DisplayList build(Optional<EventContext> hyperRun, Optional<EventContext> beyondRun,
                                     Map<Integer, RewardValue> winter, WinterSchedule worldDates, boolean winterOn) {
-        return build(hyperRun, beyondRun, Optional.empty(), winter, worldDates, winterOn);
+        return build(hyperRun, beyondRun, Optional.empty(), Optional.empty(), false, winter, worldDates, winterOn);
     }
 
     /** Hyper, Beyond, and Item Burning Plus windows each follow their respective open run in the world. */
     public static DisplayList build(Optional<EventContext> hyperRun, Optional<EventContext> beyondRun,
                                     Optional<EventContext> itemRun, Map<Integer, RewardValue> winter,
                                     WinterSchedule worldDates, boolean winterOn) {
-        return build(RewardDisplayData.slots(), RewardDisplayData.dates(), hyperRun, beyondRun, itemRun, winter,
-                worldDates, winterOn);
+        return build(hyperRun, beyondRun, itemRun, Optional.empty(), false, winter, worldDates, winterOn);
+    }
+
+    /** Hyper, Beyond, Item Burning Plus, and Challenger Pass windows each follow their respective open run in the world. */
+    public static DisplayList build(Optional<EventContext> hyperRun, Optional<EventContext> beyondRun,
+                                    Optional<EventContext> itemRun, Optional<EventContext> challengerRun,
+                                    boolean heroic, Map<Integer, RewardValue> winter,
+                                    WinterSchedule worldDates, boolean winterOn) {
+        return build(RewardDisplayData.slots(), RewardDisplayData.dates(), hyperRun, beyondRun, itemRun,
+                challengerRun, heroic, winter, worldDates, winterOn);
     }
 
     static DisplayList build(List<Slot> slots, List<DateNode> dates, Optional<EventContext> hyperRun,
                              Optional<EventContext> beyondRun, Map<Integer, RewardValue> winter,
                              WinterSchedule worldDates, boolean winterOn) {
-        return build(slots, dates, hyperRun, beyondRun, Optional.empty(), winter, worldDates, winterOn);
+        return build(slots, dates, hyperRun, beyondRun, Optional.empty(), Optional.empty(), false, winter,
+                worldDates, winterOn);
     }
 
     static DisplayList build(List<Slot> slots, List<DateNode> dates, Optional<EventContext> hyperRun,
                              Optional<EventContext> beyondRun, Optional<EventContext> itemRun,
-                             Map<Integer, RewardValue> winter, WinterSchedule worldDates, boolean winterOn) {
+                             Optional<EventContext> challengerRun, boolean heroic, Map<Integer, RewardValue> winter,
+                             WinterSchedule worldDates, boolean winterOn) {
         List<Entry> entries = new ArrayList<>();
         List<Reward> hyperRewards = RunRewards.all(hyperRun);
         List<Reward> beyondRewards = RunRewards.all(beyondRun);
@@ -183,6 +220,8 @@ public final class RewardDisplay {
                     }
                 }
                 case ITEM_KEY -> itemKeyEntries(entries, slot, itemRun);
+                case CHALLENGER_NORMAL, CHALLENGER_EXP, CHALLENGER_PREMIUM ->
+                        challengerEntries(entries, slot, challengerRun, heroic);
                 case ICON -> {
                 }
             }
@@ -260,6 +299,38 @@ public final class RewardDisplay {
         int clientCount = slot.clientText().isEmpty() ? 0 : Integer.parseInt(slot.clientText());
         if (slot.countShown() && key.count() != clientCount) {
             entries.add(Entry.number(slot.path() + SEPARATOR + ITEM_COUNT, key.count()));
+        }
+    }
+
+    private static void challengerEntries(List<Entry> entries, Slot slot, Optional<EventContext> challengerRun,
+                                          boolean heroic) {
+        if (challengerRun.isEmpty()) {
+            return;
+        }
+        String track = switch (slot.kind()) {
+            case CHALLENGER_EXP -> CHALLENGER_EXP;
+            case CHALLENGER_PREMIUM -> CHALLENGER_PREMIUM;
+            default -> CHALLENGER_NORMAL;
+        };
+        String key = CHALLENGER_SLOT_PREFIX + track + CHALLENGER_KEY_SEPARATOR + slot.level();
+        RewardValue override = challengerRun.get().profile().overrides().rewards().get(key);
+        if (override == null) {
+            return;
+        }
+        int clientCount = slot.clientText().isEmpty() ? 0 : Integer.parseInt(slot.clientText());
+        if (override.item() != slot.clientItem()) {
+            entries.add(Entry.number(slot.path() + SEPARATOR + ITEM_ID, override.item()));
+        }
+        if (slot.countShown() && override.count() != clientCount) {
+            entries.add(Entry.number(slot.path() + SEPARATOR + ITEM_COUNT, override.count()));
+        }
+        if (heroic && slot.kind() == SlotKind.CHALLENGER_PREMIUM && slot.level() == CHALLENGER_HEROIC_CUBE_LEVEL) {
+            if (override.item() != CHALLENGER_HEROIC_CUBE_ITEM) {
+                entries.add(Entry.number(slot.path() + SEPARATOR + ITEM_ID_REBOOT, override.item()));
+            }
+            if (slot.countShown() && override.count() != clientCount) {
+                entries.add(Entry.number(slot.path() + SEPARATOR + ITEM_COUNT_REBOOT, override.count()));
+            }
         }
     }
 

@@ -43,12 +43,13 @@ import static org.junit.Assert.assertTrue;
 public class RewardDisplayTest {
     private static final String WINTER = "UI/UIWindowEvent4.img/2511WinterCountDown/";
     private static final String EVENT4 = "UI/UIWindowEvent4.img/";
+    private static final String CHALLENGER = EVENT4 + "2606ChallengersPass/";
     private static final String ITEM_ELEVEN = EVENT4 + "2606ItemBurningPlus/";
     private static final String ITEM_EIGHT = EVENT4 + "itemBurningPlus/";
     private static final String EVENT = "UI/UIWindowEvent.img/";
-    private static final List<String> VALUE_NAMES = List.of("itemID", "itemCount", "tooltipItemID", "rewardID",
-            "rewardStr", "start", "end", "alertTimeStart", "alertTimeEnd", "text");
-    private static final List<String> WINDOW_PREFIXES = List.of(WINTER, ITEM_ELEVEN, ITEM_EIGHT,
+    private static final List<String> VALUE_NAMES = List.of("itemID", "itemCount", "itemID_Reboot", "itemCount_Reboot",
+            "tooltipItemID", "rewardID", "rewardStr", "start", "end", "alertTimeStart", "alertTimeEnd", "text");
+    private static final List<String> WINDOW_PREFIXES = List.of(WINTER, CHALLENGER, ITEM_ELEVEN, ITEM_EIGHT,
             EVENT + "HyperStepup/", EVENT + "HyperStepup2/", EVENT + "HyperStepup3/", EVENT + "QuanahBurning/",
             EVENT + "burningBeyond/");
     private static final int HYPER_LEVEL = 215, HYPER_SLOT = 1, HYPER_KEY = 151;
@@ -369,5 +370,88 @@ public class RewardDisplayTest {
         assertTrue(list.entries().stream().anyMatch(e -> e.path().endsWith("/tooltipItemID")));
         assertTrue(list.entries().stream().anyMatch(e -> e.path().equals(ITEM_ELEVEN + "labels/label:levelDesc/text")));
         assertTrue(list.entries().stream().anyMatch(e -> e.path().equals(ITEM_ELEVEN + "itemInfo/itemslot/itemslot:key/itemID")));
+
+        Optional<EventContext> challengerRun = runWithRules(Track.CHALLENGER_PASS,
+                Map.of(EventSettings.CHALLENGER_WORLD_SCOPE, "ANY"),
+                Map.of("challenger:normal:1", new RewardValue(POTION, POTION_COUNT, 0),
+                        "challenger:premium:29", new RewardValue(POTION, POTION_COUNT, 0),
+                        "challenger:premium:30", new RewardValue(POTION, POTION_COUNT, 0)),
+                START, Instant.parse(RUN_END_DAY));
+        DisplayList challengerList = RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                challengerRun, true, winter, world(20261201, 20261225, 20270107), true);
+        for (Entry e : challengerList.entries()) {
+            assertTrue(e.path(), WINDOW_PREFIXES.stream().anyMatch(e.path()::startsWith));
+            assertTrue(e.path(), VALUE_NAMES.contains(e.path().substring(e.path().lastIndexOf('/') + 1)));
+        }
+        assertTrue(challengerList.entries().stream().anyMatch(e -> e.path().endsWith("/itemID_Reboot")));
+        assertTrue(challengerList.entries().stream().anyMatch(e -> e.path().endsWith("/itemCount_Reboot")));
+    }
+
+    @Test
+    public void challengerPassHasAllNinetySlotsAndRoutesLv1To29InsideScrollBoxAndLv30Outside() {
+        List<Slot> cpSlots = RewardDisplayData.slots().stream()
+                .filter(s -> "2606ChallengersPass".equals(s.window()))
+                .toList();
+        assertEquals(90, cpSlots.size());
+
+        Optional<EventContext> challengerRun = runWithRules(Track.CHALLENGER_PASS,
+                Map.of(EventSettings.CHALLENGER_WORLD_SCOPE, "ANY"),
+                Map.of("challenger:normal:1", new RewardValue(POTION, POTION_COUNT, 0),
+                        "challenger:exp:29", new RewardValue(POTION, 1, 0),
+                        "challenger:normal:30", new RewardValue(OTHER_ITEM, 7, 0),
+                        "challenger:exp:30", new RewardValue(OTHER_ITEM, 3, 0),
+                        "challenger:premium:30", new RewardValue(POTION, 12, 0)),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        DisplayList list = RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                challengerRun, false, defaultWinter(), WinterSchedule.CLIENT, true);
+
+        String scroll = CHALLENGER + "scrollBox:reward/rewardSlot/";
+        assertEquals(POTION, find(list, scroll + "itemslot:normal1/itemID").number());
+        assertNull("normal1 shipped count is already 5", find(list, scroll + "itemslot:normal1/itemCount"));
+        assertEquals(POTION, find(list, scroll + "itemslot:exp29/itemID").number());
+        assertEquals(1, find(list, scroll + "itemslot:exp29/itemCount").number());
+        assertEquals(OTHER_ITEM, find(list, CHALLENGER + "rewardNormal/itemslot:normal30/itemID").number());
+        assertEquals(7, find(list, CHALLENGER + "rewardNormal/itemslot:normal30/itemCount").number());
+        assertEquals(OTHER_ITEM, find(list, CHALLENGER + "rewardExp/itemslot:exp30/itemID").number());
+        assertEquals(3, find(list, CHALLENGER + "rewardExp/itemslot:exp30/itemCount").number());
+        assertEquals(POTION, find(list, CHALLENGER + "rewardPremium/itemslot:premium30/itemID").number());
+        assertEquals(12, find(list, CHALLENGER + "rewardPremium/itemslot:premium30/itemCount").number());
+        assertEquals(9, list.entries().size());
+    }
+
+    @Test
+    public void challengerPassHeroicPremium29EmitsRebootKeysWhileInteractiveAndUnchangedDoNot() {
+        Optional<EventContext> unedited = runWithRules(Track.CHALLENGER_PASS, Map.of(), Map.of(),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        assertEquals(List.of(), RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                unedited, true, defaultWinter(), WinterSchedule.CLIENT, true).entries());
+
+        Optional<EventContext> edited = runWithRules(Track.CHALLENGER_PASS, Map.of(),
+                Map.of("challenger:premium:29", new RewardValue(POTION, POTION_COUNT, 0)),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        String p29 = CHALLENGER + "scrollBox:reward/rewardSlot/itemslot:premium29/";
+
+        DisplayList interactive = RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                edited, false, defaultWinter(), WinterSchedule.CLIENT, true);
+        assertEquals(POTION, find(interactive, p29 + "itemID").number());
+        assertEquals(POTION_COUNT, find(interactive, p29 + "itemCount").number());
+        assertNull(find(interactive, p29 + "itemID_Reboot"));
+        assertNull(find(interactive, p29 + "itemCount_Reboot"));
+
+        DisplayList heroic = RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                edited, true, defaultWinter(), WinterSchedule.CLIENT, true);
+        assertEquals(POTION, find(heroic, p29 + "itemID").number());
+        assertEquals(POTION_COUNT, find(heroic, p29 + "itemCount").number());
+        assertEquals(POTION, find(heroic, p29 + "itemID_Reboot").number());
+        assertEquals(POTION_COUNT, find(heroic, p29 + "itemCount_Reboot").number());
+
+        // Setting Heroic premium:29 explicitly back to Bonus Bright Cube (2730018) still overrides Heroic WZ itemID_Reboot
+        Optional<EventContext> interactiveCube = runWithRules(Track.CHALLENGER_PASS, Map.of(),
+                Map.of("challenger:premium:29", new RewardValue(2730018, 20, 0)),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        DisplayList heroicOverrideToBonus = RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                interactiveCube, true, defaultWinter(), WinterSchedule.CLIENT, true);
+        assertNull(find(heroicOverrideToBonus, p29 + "itemID"));
+        assertEquals(2730018, find(heroicOverrideToBonus, p29 + "itemID_Reboot").number());
     }
 }
