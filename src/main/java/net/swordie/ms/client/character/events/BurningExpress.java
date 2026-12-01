@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character.events;
 
 import net.swordie.ms.client.Account;
+import net.swordie.ms.client.AccountCash;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.Char.BurningExpressPending;
 import net.swordie.ms.client.character.EventGifts;
@@ -17,7 +18,6 @@ import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.connection.packet.CCashShop;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.ItemConstants;
-import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.loaders.DataTable;
@@ -542,27 +542,36 @@ public final class BurningExpress {
                 chr.chatMessage("Flame Pass is already active.");
                 return;
             }
-            if (!hasCash(account, price)) {
+            if (!AccountCash.has(account, price)) {
                 chr.chatMessage(String.format(Locale.US, "The Flame Pass costs %,d Cash. You have %,d.",
-                        price, availableCash(account)));
+                        price, AccountCash.available(account)));
+                return;
+            }
+            AccountCash.Deduction spent = AccountCash.deduct(account, price);
+            if (spent == null) {
+                log.error("Burning Express: buyPass cash deduction failed unexpectedly for char {}", chr.getId());
                 return;
             }
             BuyPassResult res;
             try {
                 res = store.buyPass(runId, accId, worldId, nowMs);
             } catch (SQLException e) {
+                AccountCash.refund(account, spent);
                 log.error("Burning Express: buyPass failed for char {}", chr.getId(), e);
                 chr.chatMessage("Try again.");
                 return;
+            } catch (RuntimeException e) {
+                AccountCash.refund(account, spent);
+                throw e;
             }
             if (!res.bought()) {
+                AccountCash.refund(account, spent);
                 projectState(chr, ctx, res.state(), now);
                 chr.chatMessage("Flame Pass is already active.");
                 return;
             }
-            if (price > 0 && !deductCash(chr, price)) {
-                log.error("Burning Express: buyPass cash deduction failed unexpectedly for char {}", chr.getId());
-                return;
+            if (spent.total() > 0 && chr.getUser() != null) {
+                chr.write(CCashShop.queryCashResult(chr));
             }
             projectState(chr, ctx, res.state(), now);
             chr.chatMessage(price <= 0 ? "Flame Pass activated for free!"
@@ -608,27 +617,36 @@ public final class BurningExpress {
                 chr.chatMessage("No missed Burning Express days are available for catch-up.");
                 return;
             }
-            if (!hasCash(account, price)) {
+            if (!AccountCash.has(account, price)) {
                 chr.chatMessage(String.format(Locale.US, "Catch-up costs %,d Cash. You have %,d.",
-                        price, availableCash(account)));
+                        price, AccountCash.available(account)));
+                return;
+            }
+            AccountCash.Deduction spent = AccountCash.deduct(account, price);
+            if (spent == null) {
+                log.error("Burning Express: catchupPass cash deduction failed unexpectedly for char {}", chr.getId());
                 return;
             }
             CatchupResult res;
             try {
                 res = store.catchupPass(runId, accId, worldId, elapsed, maxDays, nowMs);
             } catch (SQLException e) {
+                AccountCash.refund(account, spent);
                 log.error("Burning Express: catchupPass failed for char {}", chr.getId(), e);
                 chr.chatMessage("Try again.");
                 return;
+            } catch (RuntimeException e) {
+                AccountCash.refund(account, spent);
+                throw e;
             }
             if (!res.caughtUp()) {
+                AccountCash.refund(account, spent);
                 projectState(chr, ctx, res.state(), now);
                 chr.chatMessage("No missed Burning Express days are available for catch-up.");
                 return;
             }
-            if (price > 0 && !deductCash(chr, price)) {
-                log.error("Burning Express: catchupPass cash deduction failed unexpectedly for char {}", chr.getId());
-                return;
+            if (spent.total() > 0 && chr.getUser() != null) {
+                chr.write(CCashShop.queryCashResult(chr));
             }
             projectState(chr, ctx, res.state(), now);
             chr.chatMessage(price <= 0
@@ -831,39 +849,6 @@ public final class BurningExpress {
                 new boolean[]{true, false},
                 0,
                 new EventList.Click(EventList.ClickKind.UI, WINDOW));
-    }
-
-    private static long availableCash(Account account) {
-        return (long) Math.max(0, account.getNxPrepaid()) + Math.max(0, account.getNxCredit());
-    }
-
-    private static boolean hasCash(Account account, int cost) {
-        return cost <= 0 || availableCash(account) >= cost;
-    }
-
-    private static boolean deductCash(Char chr, int cost) {
-        if (cost <= 0) {
-            return true;
-        }
-        Account account = chr.getAccount();
-        if (account == null) {
-            return false;
-        }
-        int prepaid = Math.max(0, account.getNxPrepaid());
-        int credit = Math.max(0, account.getNxCredit());
-        boolean prepaidFirst = ServerFeatures.forAccount(account)
-                .on(ServerFeatures.Feature.CASH_SHOP_PREFER_PREPAID);
-        int fromPrepaid = prepaidFirst ? Math.min(cost, prepaid) : Math.max(0, cost - credit);
-        int fromCredit = cost - fromPrepaid;
-        if (fromPrepaid > prepaid || fromCredit > credit) {
-            return false;
-        }
-        account.setNxPrepaid(prepaid - fromPrepaid);
-        account.setNxCredit(credit - fromCredit);
-        if (chr.getUser() != null) {
-            chr.write(CCashShop.queryCashResult(chr));
-        }
-        return true;
     }
 
     private static void writeQuestExIfChanged(ScriptManagerImpl sm, int recordId, Map<String, String> values) {

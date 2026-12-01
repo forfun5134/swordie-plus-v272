@@ -2,6 +2,7 @@ package net.swordie.ms.client.character.challenger;
 
 import java.util.LinkedHashMap;
 import net.swordie.ms.client.Account;
+import net.swordie.ms.client.AccountCash;
 import net.swordie.ms.client.character.AccountLedger;
 import net.swordie.ms.client.character.BossFirstClearModule;
 import net.swordie.ms.client.character.Char;
@@ -29,7 +30,6 @@ import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.constants.JobConstants;
-import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.enums.BossCooldown;
 import net.swordie.ms.enums.FlameStat;
@@ -1548,7 +1548,7 @@ public final class ItemBurningPlus {
             return PassRefusal.ALL_EARNED;
         }
         long totalCost = (long) count * passPrice(chr);
-        if (totalCost > 0 && availableCash(chr) < totalCost) {
+        if (totalCost > 0 && (totalCost > Integer.MAX_VALUE || availableCash(chr) < totalCost)) {
             return PassRefusal.NO_POINTS;
         }
         return null;
@@ -1562,29 +1562,33 @@ public final class ItemBurningPlus {
      * @return null when bought, else why not (nothing is charged then)
      */
     public static PassRefusal buyPasses(Char chr, int count) {
+        if (chr == null) {
+            return PassRefusal.NOT_STARTED;
+        }
+        Account account = chr.getAccount();
+        if (account != null) {
+            synchronized (account) {
+                return buyPassesLocked(chr, account, count);
+            }
+        }
+        return buyPassesLocked(chr, null, count);
+    }
+
+    private static PassRefusal buyPassesLocked(Char chr, Account account, int count) {
         PassRefusal refusal = passRefusal(chr, count);
         if (refusal != null) {
             return refusal;
         }
         long totalCost = (long) count * passPrice(chr);
         if (totalCost > 0) {
-            Account account = chr.getAccount();
-            if (account == null) {
+            if (account == null || totalCost > Integer.MAX_VALUE) {
                 return PassRefusal.NO_POINTS;
             }
-            boolean prepaidFirst = ServerFeatures.forAccount(account)
-                    .on(ServerFeatures.Feature.CASH_SHOP_PREFER_PREPAID);
-            int prepaid = Math.max(0, account.getNxPrepaid());
-            int credit = Math.max(0, account.getNxCredit());
-            int cost = (int) totalCost;
-            int fromPrepaid = prepaidFirst ? Math.min(cost, prepaid) : Math.max(0, cost - credit);
-            int fromCredit = cost - fromPrepaid;
-            if (fromPrepaid > prepaid || fromCredit > credit) {
+            AccountCash.Deduction spent = AccountCash.deduct(account, (int) totalCost);
+            if (spent == null) {
                 return PassRefusal.NO_POINTS;
             }
-            account.setNxPrepaid(prepaid - fromPrepaid);
-            account.setNxCredit(credit - fromCredit);
-            if (fromPrepaid > 0) {
+            if (spent.prepaid() > 0) {
                 chr.write(WvsContext.setMaplePoints(account.getNxPrepaid()));
             }
             if (chr.getUser() != null) {
@@ -1951,10 +1955,6 @@ public final class ItemBurningPlus {
 
     /** @return total spendable NX Cash (Prepaid + Credit) on {@code chr}'s account */
     public static long availableCash(Char chr) {
-        Account account = chr == null ? null : chr.getAccount();
-        if (account == null) {
-            return 0L;
-        }
-        return (long) Math.max(0, account.getNxPrepaid()) + Math.max(0, account.getNxCredit());
+        return chr == null ? 0L : AccountCash.available(chr.getAccount());
     }
 }

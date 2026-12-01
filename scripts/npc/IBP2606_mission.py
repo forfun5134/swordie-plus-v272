@@ -30,10 +30,10 @@ def buy_passes():
                     " #b" + fmt(crests) + " Challenge Crests#k.\r\n\r\nHow many times would you like to use it?\r\n\r\n"
                     "#bAvailable Passes: " + str(left) + "#k")
     else:
-        question = ("You can spend #b" + fmt(price) + " Maple Points#k to use the #b" + PASS + "#k once and obtain"
+        question = ("You can spend #b" + fmt(price) + " NX#k to use the #b" + PASS + "#k once and obtain"
                     " #b" + fmt(crests) + " Challenge Crests#k.\r\n\r\nHow many times would you like to use it?\r\n\r\n"
                     "#bAvailable Passes: " + str(left) + "#k\r\n"
-                    "#bMaple Points Owned: " + fmt(ItemBurningPlus.availableCash(chr)) + "#k")
+                    "#bNX Owned: " + fmt(ItemBurningPlus.availableCash(chr)) + "#k")
     count = sm.sendAskNumber(question, 1, 1, left)
     if count < 1:
         return
@@ -43,7 +43,7 @@ def buy_passes():
                    + fmt(count * crests) + " Challenge Crests#k?")
     else:
         confirm = ("Use #b" + str(count) + " " + PASS + plural + "#k for #b" + fmt(count * price)
-                   + " Maple Points#k and receive #b" + fmt(count * crests) + " Challenge Crests#k?")
+                   + " NX#k and receive #b" + fmt(count * crests) + " Challenge Crests#k?")
     if not sm.sendAskYesNo(confirm):
         return
     refusal = ItemBurningPlus.buyPasses(chr, count)

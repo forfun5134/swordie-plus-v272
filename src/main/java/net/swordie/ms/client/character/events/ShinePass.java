@@ -2,6 +2,7 @@ package net.swordie.ms.client.character.events;
 
 import net.swordie.ms.Server;
 import net.swordie.ms.client.Account;
+import net.swordie.ms.client.AccountCash;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.Char.ShinePassTimeGiftSession;
 import net.swordie.ms.client.character.EventGifts;
@@ -19,7 +20,6 @@ import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.JobConstants.JobEnum;
-import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.loaders.DataTable;
@@ -953,28 +953,37 @@ public final class ShinePass {
                 chr.chatMessage("Shine Pass Premium is already active.");
                 return;
             }
-            if (!hasCash(account, price)) {
+            if (!AccountCash.has(account, price)) {
                 chr.chatMessage(String.format(Locale.US, "Premium Pass costs %,d Cash. You have %,d.",
-                        price, availableCash(account)));
+                        price, AccountCash.available(account)));
+                return;
+            }
+            AccountCash.Deduction spent = AccountCash.deduct(account, price);
+            if (spent == null) {
+                log.error("Shine Pass: buyPremium cash deduction failed unexpectedly for char {}", chr.getId());
                 return;
             }
             ActivateResult res;
             try {
                 res = store.activatePremium(runId, accId, worldId, nowMs);
             } catch (SQLException e) {
+                AccountCash.refund(account, spent);
                 log.error("Shine Pass: activatePremium failed for char {}", chr.getId(), e);
                 chr.chatMessage("Try again.");
                 return;
+            } catch (RuntimeException e) {
+                AccountCash.refund(account, spent);
+                throw e;
             }
             if (!res.activated()) {
+                AccountCash.refund(account, spent);
                 chr.updateShinePassCache(runId, res.state().premiumActive(), storeEpoch.get());
                 projectState(chr, ctx, res.state(), now);
                 chr.chatMessage("Shine Pass Premium is already active.");
                 return;
             }
-            if (price > 0 && !deductCash(chr, price)) {
-                log.error("Shine Pass: buyPremium cash deduction failed unexpectedly for char {}", chr.getId());
-                return;
+            if (spent.total() > 0 && chr.getUser() != null) {
+                chr.write(CCashShop.queryCashResult(chr));
             }
             chr.updateShinePassCache(runId, true, storeEpoch.get());
             ensureTimeGiftSession(chr, ctx, res.state(), now);
@@ -1011,27 +1020,36 @@ public final class ShinePass {
                 chr.chatMessage("Fashion Pass is already active.");
                 return;
             }
-            if (!hasCash(account, price)) {
+            if (!AccountCash.has(account, price)) {
                 chr.chatMessage(String.format(Locale.US, "Fashion Pass costs %,d Cash. You have %,d.",
-                        price, availableCash(account)));
+                        price, AccountCash.available(account)));
+                return;
+            }
+            AccountCash.Deduction spent = AccountCash.deduct(account, price);
+            if (spent == null) {
+                log.error("Shine Pass: buyFashion cash deduction failed unexpectedly for char {}", chr.getId());
                 return;
             }
             ActivateResult res;
             try {
                 res = store.activateFashion(runId, accId, worldId, todayUtc, nowMs);
             } catch (SQLException e) {
+                AccountCash.refund(account, spent);
                 log.error("Shine Pass: activateFashion failed for char {}", chr.getId(), e);
                 chr.chatMessage("Try again.");
                 return;
+            } catch (RuntimeException e) {
+                AccountCash.refund(account, spent);
+                throw e;
             }
             if (!res.activated()) {
+                AccountCash.refund(account, spent);
                 projectState(chr, ctx, res.state(), now);
                 chr.chatMessage("Fashion Pass is already active.");
                 return;
             }
-            if (price > 0 && !deductCash(chr, price)) {
-                log.error("Shine Pass: buyFashion cash deduction failed unexpectedly for char {}", chr.getId());
-                return;
+            if (spent.total() > 0 && chr.getUser() != null) {
+                chr.write(CCashShop.queryCashResult(chr));
             }
             projectState(chr, ctx, res.state(), now);
             chr.chatMessage(price <= 0 ? "Fashion Pass activated for free!"
@@ -1305,39 +1323,6 @@ public final class ShinePass {
         Instant progEnd = run.progressionEnd();
         Instant claimEnd = run.config().claimDeadline();
         return claimEnd.isAfter(progEnd) ? claimEnd : progEnd;
-    }
-
-    private static long availableCash(Account account) {
-        return (long) Math.max(0, account.getNxPrepaid()) + Math.max(0, account.getNxCredit());
-    }
-
-    private static boolean hasCash(Account account, int cost) {
-        return cost <= 0 || availableCash(account) >= cost;
-    }
-
-    private static boolean deductCash(Char chr, int cost) {
-        if (cost <= 0) {
-            return true;
-        }
-        Account account = chr.getAccount();
-        if (account == null) {
-            return false;
-        }
-        int prepaid = Math.max(0, account.getNxPrepaid());
-        int credit = Math.max(0, account.getNxCredit());
-        boolean prepaidFirst = ServerFeatures.forAccount(account)
-                .on(ServerFeatures.Feature.CASH_SHOP_PREFER_PREPAID);
-        int fromPrepaid = prepaidFirst ? Math.min(cost, prepaid) : Math.max(0, cost - credit);
-        int fromCredit = cost - fromPrepaid;
-        if (fromPrepaid > prepaid || fromCredit > credit) {
-            return false;
-        }
-        account.setNxPrepaid(prepaid - fromPrepaid);
-        account.setNxCredit(credit - fromCredit);
-        if (chr.getUser() != null) {
-            chr.write(CCashShop.queryCashResult(chr));
-        }
-        return true;
     }
 
     private static void writeQuestExIfChanged(ScriptManagerImpl sm, int recordId, Map<String, String> values) {

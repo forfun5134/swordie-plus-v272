@@ -9,6 +9,7 @@ import net.swordie.ms.Server;
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.ServerSettings;
 import net.swordie.ms.client.Account;
+import net.swordie.ms.client.AccountCash;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.BossMileage;
@@ -847,18 +848,24 @@ public class CashShopHandler {
                 return;
             }
             synchronized (account) {
-                if (!canAffordNx(account, paymentMethod, unitPrice)) {
-                    c.write(CCashShop.message(CashItemType.FailReason_NotEnoughMaplePoint));
-                    log.warn("Character {} does not have {} NX Cash for commodity {}",
-                            chr.getId(), unitPrice, commoditySn);
-                    return;
-                }
-                String purchaseRefusal = ChallengerPass.purchaseCashPass(chr, commoditySn);
-                if (purchaseRefusal != null) {
-                    refuseOutsideCheckout(c, purchaseRefusal);
-                    return;
-                }
+                int prepaidBefore = account.getNxPrepaid();
+                int creditBefore = account.getNxCredit();
                 if (!applyCost(c, user, account, paymentMethod, unitPrice, comItem.getItemId(), 1, 0)) {
+                    return;
+                }
+                AccountCash.Deduction spent = new AccountCash.Deduction(
+                        prepaidBefore - account.getNxPrepaid(),
+                        creditBefore - account.getNxCredit());
+                String purchaseRefusal;
+                try {
+                    purchaseRefusal = ChallengerPass.purchaseCashPass(chr, commoditySn);
+                } catch (RuntimeException e) {
+                    AccountCash.refund(account, spent);
+                    throw e;
+                }
+                if (purchaseRefusal != null) {
+                    AccountCash.refund(account, spent);
+                    refuseOutsideCheckout(c, purchaseRefusal);
                     return;
                 }
             }
@@ -935,21 +942,6 @@ public class CashShopHandler {
             return false;
         }
         return true;
-    }
-
-    private static boolean canAffordNx(Account account, int paymentMethod, long cost) {
-        if (cost < 0 || cost > Integer.MAX_VALUE) {
-            return false;
-        }
-        if (ServerFeatures.forAccount(account).on(ServerFeatures.Feature.CASH_SHOP_PREFER_PREPAID)
-                && (paymentMethod == PAY_NX_CREDIT || paymentMethod == PAY_NX_PREPAID)) {
-            return account.getNxPrepaid() >= cost || account.getNxCredit() >= cost;
-        }
-        return switch (paymentMethod) {
-            case PAY_NX_CREDIT -> account.getNxCredit() >= cost || account.getNxPrepaid() >= cost;
-            case PAY_NX_PREPAID -> account.getNxPrepaid() >= cost;
-            default -> false;
-        };
     }
 
     /**

@@ -986,10 +986,51 @@ public class ShinePassTest {
         assertEquals(0, readIntLe(lastConfigPacket(erelSent).getData(), 6));
     }
 
+    @Test
+    public void buyPremiumAndFashionRefundNxOnStoreRefusalOrSqlException() {
+        installRun(9L, Set.of(BERA), Map.of(
+                "shine.premium_pass_price", "4000",
+                "shine.fashion_pass_price", "3000"), Map.of());
+        Char erel = player(94, 84, BERA, WorldType.Normal, EREL_4, 120, START, new ArrayList<>());
+        erel.getAccount().setNxPrepaid(1500);
+        erel.getAccount().setNxCredit(3500);
+
+        store.refuseActivatePremium = true;
+        ShinePass.onButton(erel, ShinePass.UI_MAIN, ShinePass.BUTTON_BUY_PREMIUM);
+        assertEquals(1500, erel.getAccount().getNxPrepaid());
+        assertEquals(3500, erel.getAccount().getNxCredit());
+        assertFalse(store.ensure(9L, 84, BERA, DAY_1.toEpochMilli()).premiumActive());
+
+        store.refuseActivatePremium = false;
+        store.throwOnActivatePremium = true;
+        ShinePass.onButton(erel, ShinePass.UI_MAIN, ShinePass.BUTTON_BUY_PREMIUM);
+        assertEquals(1500, erel.getAccount().getNxPrepaid());
+        assertEquals(3500, erel.getAccount().getNxCredit());
+        assertFalse(store.ensure(9L, 84, BERA, DAY_1.toEpochMilli()).premiumActive());
+        store.throwOnActivatePremium = false;
+
+        store.refuseActivateFashion = true;
+        ShinePass.onButton(erel, ShinePass.UI_MAIN, ShinePass.BUTTON_BUY_FASHION);
+        assertEquals(1500, erel.getAccount().getNxPrepaid());
+        assertEquals(3500, erel.getAccount().getNxCredit());
+        assertFalse(store.ensure(9L, 84, BERA, DAY_1.toEpochMilli()).fashionActive());
+
+        store.refuseActivateFashion = false;
+        store.throwOnActivateFashion = true;
+        ShinePass.onButton(erel, ShinePass.UI_MAIN, ShinePass.BUTTON_BUY_FASHION);
+        assertEquals(1500, erel.getAccount().getNxPrepaid());
+        assertEquals(3500, erel.getAccount().getNxCredit());
+        assertFalse(store.ensure(9L, 84, BERA, DAY_1.toEpochMilli()).fashionActive());
+    }
+
     private static final class InMemoryShineStore extends ShinePassStore {
         private final Map<String, State> rows = new ConcurrentHashMap<>();
         final AtomicInteger claimSuccessCount = new AtomicInteger();
         final AtomicInteger activatePremiumSuccessCount = new AtomicInteger();
+        boolean refuseActivatePremium;
+        boolean throwOnActivatePremium;
+        boolean refuseActivateFashion;
+        boolean throwOnActivateFashion;
 
         private static String key(long runId, int accId, int worldId) {
             return runId + ":" + accId + ":" + worldId;
@@ -1025,8 +1066,15 @@ public class ShinePassTest {
         }
 
         @Override
-        public ActivateResult activatePremium(long runId, int accountId, int worldId, long nowMs) {
+        public ActivateResult activatePremium(long runId, int accountId, int worldId, long nowMs) throws SQLException {
+            if (throwOnActivatePremium) {
+                throw new SQLException("Simulated activatePremium failure");
+            }
             String k = key(runId, accountId, worldId);
+            if (refuseActivatePremium) {
+                return new ActivateResult(false, rows.computeIfAbsent(k,
+                        x -> State.empty(runId, accountId, worldId, nowMs)));
+            }
             boolean[] activated = new boolean[1];
             State next = rows.compute(k, (ignored, cur) -> {
                 State base = cur != null ? cur : State.empty(runId, accountId, worldId, nowMs);
@@ -1043,8 +1091,16 @@ public class ShinePassTest {
         }
 
         @Override
-        public ActivateResult activateFashion(long runId, int accountId, int worldId, String todayUtc, long nowMs) {
+        public ActivateResult activateFashion(long runId, int accountId, int worldId, String todayUtc, long nowMs)
+                throws SQLException {
+            if (throwOnActivateFashion) {
+                throw new SQLException("Simulated activateFashion failure");
+            }
             String k = key(runId, accountId, worldId);
+            if (refuseActivateFashion) {
+                return new ActivateResult(false, rows.computeIfAbsent(k,
+                        x -> State.empty(runId, accountId, worldId, nowMs)));
+            }
             boolean[] activated = new boolean[1];
             State next = rows.compute(k, (ignored, cur) -> {
                 State base = cur != null ? cur : State.empty(runId, accountId, worldId, nowMs);

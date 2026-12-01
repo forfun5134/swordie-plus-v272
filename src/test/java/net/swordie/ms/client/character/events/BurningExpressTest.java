@@ -525,9 +525,52 @@ public class BurningExpressTest {
         assertFalse(packetsOf(sent, OutHeader.OPEN_UI).isEmpty());
     }
 
+    @Test
+    public void buyPassAndCatchupRefundNxOnStoreRefusalOrSqlException() {
+        installRun(5L, Set.of(BERA), Map.of(
+                "express.pass_price", "5000",
+                "express.catchup_enabled", "on",
+                "express.catchup_price", "3000"), Map.of());
+        at(DAY_4);
+        Char chr = player(14, 41, BERA, WorldType.Normal, 260, new ArrayList<>());
+        chr.getAccount().setNxPrepaid(2000);
+        chr.getAccount().setNxCredit(4000);
+
+        store.refuseBuyPass = true;
+        BurningExpress.onButton(chr, BurningExpress.WINDOW, BurningExpress.BUTTON_BUY_PASS);
+        assertEquals(2000, chr.getAccount().getNxPrepaid());
+        assertEquals(4000, chr.getAccount().getNxCredit());
+        assertFalse(store.ensure(5L, 41, BERA, DAY_4.toEpochMilli()).passBought());
+
+        store.refuseBuyPass = false;
+        store.throwOnBuyPass = true;
+        BurningExpress.onButton(chr, BurningExpress.WINDOW, BurningExpress.BUTTON_BUY_PASS);
+        assertEquals(2000, chr.getAccount().getNxPrepaid());
+        assertEquals(4000, chr.getAccount().getNxCredit());
+        assertFalse(store.ensure(5L, 41, BERA, DAY_4.toEpochMilli()).passBought());
+        store.throwOnBuyPass = false;
+
+        store.refuseCatchup = true;
+        BurningExpress.onButton(chr, BurningExpress.WINDOW, BurningExpress.BUTTON_CATCHUP);
+        assertEquals(2000, chr.getAccount().getNxPrepaid());
+        assertEquals(4000, chr.getAccount().getNxCredit());
+        assertEquals(0, store.ensure(5L, 41, BERA, DAY_4.toEpochMilli()).day());
+
+        store.refuseCatchup = false;
+        store.throwOnCatchup = true;
+        BurningExpress.onButton(chr, BurningExpress.WINDOW, BurningExpress.BUTTON_CATCHUP);
+        assertEquals(2000, chr.getAccount().getNxPrepaid());
+        assertEquals(4000, chr.getAccount().getNxCredit());
+        assertEquals(0, store.ensure(5L, 41, BERA, DAY_4.toEpochMilli()).day());
+    }
+
     private static final class InMemoryExpressStore extends BurningExpressStore {
         private final Map<String, State> rows = new ConcurrentHashMap<>();
         final AtomicInteger writeCount = new AtomicInteger();
+        boolean refuseBuyPass;
+        boolean throwOnBuyPass;
+        boolean refuseCatchup;
+        boolean throwOnCatchup;
 
         private static String key(long runId, int accId, int worldId) {
             return runId + ":" + accId + ":" + worldId;
@@ -571,9 +614,15 @@ public class BurningExpressTest {
         }
 
         @Override
-        public BuyPassResult buyPass(long runId, int accountId, int worldId, long nowMs) {
+        public BuyPassResult buyPass(long runId, int accountId, int worldId, long nowMs) throws SQLException {
+            if (throwOnBuyPass) {
+                throw new SQLException("Simulated buyPass failure");
+            }
             String k = key(runId, accountId, worldId);
             State current = rows.computeIfAbsent(k, x -> State.empty(runId, accountId, worldId, nowMs));
+            if (refuseBuyPass) {
+                return new BuyPassResult(false, current);
+            }
             BuyPassResult res = computeBuyPass(current, nowMs);
             if (!res.state().equals(current)) {
                 writeCount.incrementAndGet();
@@ -584,9 +633,15 @@ public class BurningExpressTest {
 
         @Override
         public CatchupResult catchupPass(long runId, int accountId, int worldId, int maxAllowedDay, int maxDays,
-                                         long nowMs) {
+                                         long nowMs) throws SQLException {
+            if (throwOnCatchup) {
+                throw new SQLException("Simulated catchupPass failure");
+            }
             String k = key(runId, accountId, worldId);
             State current = rows.computeIfAbsent(k, x -> State.empty(runId, accountId, worldId, nowMs));
+            if (refuseCatchup) {
+                return new CatchupResult(false, current);
+            }
             CatchupResult res = computeCatchup(current, maxAllowedDay, maxDays, nowMs);
             if (!res.state().equals(current)) {
                 writeCount.incrementAndGet();

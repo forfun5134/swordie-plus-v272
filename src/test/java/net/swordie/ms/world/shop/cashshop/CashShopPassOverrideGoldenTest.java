@@ -569,6 +569,42 @@ public class CashShopPassOverrideGoldenTest {
     }
 
     @Test
+    public void interactiveBuyRefundsNxOnPurchaseFailureAndIneligibleDirectCallSkipsStoreEnsure() {
+        installRun(32L, Set.of(BERA), RUN1_START, RUN1_END, RUN1_CLAIM, Map.of(
+                "challenger.world_scope", "ANY",
+                "challenger.min_level", "260",
+                "challenger.exp_pass_price", "5000",
+                "challenger.premium_pass_price", "0"));
+        at(RUN1_ACTIVE_NOW);
+
+        // Ineligible or 0-price direct purchaseCashPass must not create an empty store row
+        Char under = player(24, 203, BERA, WorldType.Normal, 259, new ArrayList<>());
+        assertNotNull(ChallengerPass.purchaseCashPass(under, EXP_SN));
+        assertTrue(store.load(32L, 203, BERA).isEmpty());
+
+        Char ok = player(25, 204, BERA, WorldType.Normal, 260, new ArrayList<>());
+        assertNotNull(ChallengerPass.purchaseCashPass(ok, PREMIUM_SN));
+        assertTrue(store.load(32L, 204, BERA).isEmpty());
+
+        ok.getAccount().setNxCredit(10_000);
+        ok.getAccount().setNxPrepaid(3_000);
+
+        store.refuseMarkPurchased = true;
+        interactiveBuy(ok, false, PAY_NX_CREDIT, false, EXP_SN);
+        assertEquals(10_000, ok.getAccount().getNxCredit());
+        assertEquals(3_000, ok.getAccount().getNxPrepaid());
+        assertTrue(ok.getAccount().getTrunk().getLocker().isEmpty());
+
+        store.refuseMarkPurchased = false;
+        store.throwOnMarkPurchased = true;
+        interactiveBuy(ok, false, PAY_NX_CREDIT, false, EXP_SN);
+        assertEquals(10_000, ok.getAccount().getNxCredit());
+        assertEquals(3_000, ok.getAccount().getNxPrepaid());
+        assertTrue(ok.getAccount().getTrunk().getLocker().isEmpty());
+        store.throwOnMarkPurchased = false;
+    }
+
+    @Test
     public void heroicNxShopEnforcesPerRunStoreTransactionRollbackAndMultipleRuns() throws Exception {
         FakeHeroicJdbc fake = new FakeHeroicJdbc();
         Field poolField = HikariCPDataSource.class.getDeclaredField("ds");
@@ -869,6 +905,8 @@ public class CashShopPassOverrideGoldenTest {
     /** In-memory test double for ChallengerPassStore for unit tests without live MySQL. */
     private static final class InMemoryPassStore extends ChallengerPassStore {
         private final Map<String, State> rows = new HashMap<>();
+        boolean refuseMarkPurchased;
+        boolean throwOnMarkPurchased;
 
         InMemoryPassStore() {
             super(() -> {
@@ -914,8 +952,14 @@ public class CashShopPassOverrideGoldenTest {
 
         @Override
         public synchronized PurchaseResult markPurchased(long runId, int accountId, int worldId, PassTrack track,
-                                                       boolean alsoActivate, long nowMs) {
+                                                       boolean alsoActivate, long nowMs) throws SQLException {
+            if (throwOnMarkPurchased) {
+                throw new SQLException("Simulated markPurchased failure");
+            }
             State current = ensure(runId, accountId, worldId, nowMs);
+            if (refuseMarkPurchased) {
+                return new PurchaseResult(false, current);
+            }
             if (track == PassTrack.EXP) {
                 if (current.expPurchased() || current.expActive()) {
                     return new PurchaseResult(false, current);

@@ -59,6 +59,7 @@ import org.mockito.MockedStatic;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -816,6 +817,58 @@ public class ChallengerPassRunTest {
         assertEquals("0", chrB.getScriptManager().getQRValue(ChallengerPass.MAIN_RECORD, "thisWeekExp"));
     }
 
+    @Test
+    public void projectTrackClearsStalePurchasedAcrossRuns() {
+        installRun(201L, Set.of(BERA), Map.of("challenger.world_scope", "ANY"), Map.of());
+        Char chr = player(92, 701, BERA, WorldType.Normal, 270, null);
+        chr.getScriptManager().setQRValue(ChallengerPass.EXP_RECORD, "purchased", "1");
+        chr.getScriptManager().setQRValue(ChallengerPass.PREMIUM_RECORD, "purchased", "1");
+
+        ChallengerPass.prepare(chr);
+
+        assertEquals("0", chr.getScriptManager().getQRValue(ChallengerPass.EXP_RECORD, "purchased"));
+        assertEquals("0", chr.getScriptManager().getQRValue(ChallengerPass.PREMIUM_RECORD, "purchased"));
+    }
+
+    @Test
+    public void buyWithCashAndBuyPointsRefundNxOnStoreRefusalOrSqlException() {
+        installRun(202L, Set.of(BERA), Map.of(
+                "challenger.world_scope", "ANY",
+                "challenger.exp_pass_price", "5000",
+                "challenger.buy_points_price", "1000"), Map.of());
+        Char chr = player(93, 702, BERA, WorldType.Normal, 270, new ArrayList<>());
+        ChallengerPass.prepare(chr);
+        chr.getAccount().setNxPrepaid(2000);
+        chr.getAccount().setNxCredit(4000);
+
+        store.refuseActivate = true;
+        ChallengerPass.buyWithCash(chr, false);
+        assertEquals(2000, chr.getAccount().getNxPrepaid());
+        assertEquals(4000, chr.getAccount().getNxCredit());
+        assertFalse(store.load(202L, 702, BERA).orElseThrow().expActive());
+
+        store.refuseActivate = false;
+        store.throwOnActivate = true;
+        assertEquals("Try again.", ChallengerPass.buyWithCash(chr, false));
+        assertEquals(2000, chr.getAccount().getNxPrepaid());
+        assertEquals(4000, chr.getAccount().getNxCredit());
+        assertFalse(store.load(202L, 702, BERA).orElseThrow().expActive());
+        store.throwOnActivate = false;
+
+        store.refuseBuyPoints = true;
+        ChallengerPass.buyPoints(chr, 100);
+        assertEquals(2000, chr.getAccount().getNxPrepaid());
+        assertEquals(4000, chr.getAccount().getNxCredit());
+        assertEquals(0, store.load(202L, 702, BERA).orElseThrow().bp());
+
+        store.refuseBuyPoints = false;
+        store.throwOnBuyPoints = true;
+        assertEquals("Try again.", ChallengerPass.buyPoints(chr, 100));
+        assertEquals(2000, chr.getAccount().getNxPrepaid());
+        assertEquals(4000, chr.getAccount().getNxCredit());
+        assertEquals(0, store.load(202L, 702, BERA).orElseThrow().bp());
+    }
+
     /** In-memory test double for ChallengerPassStore avoiding live MySQL in unit tests. */
     private static final class InMemoryPassStore extends ChallengerPassStore {
         private final Map<String, State> rows = new HashMap<>();
@@ -824,6 +877,10 @@ public class ChallengerPassRunTest {
         int loadCalls;
         int claimSlotCalls;
         int claimAllCalls;
+        boolean refuseActivate;
+        boolean throwOnActivate;
+        boolean refuseBuyPoints;
+        boolean throwOnBuyPoints;
 
         InMemoryPassStore() {
             super(() -> {
@@ -932,8 +989,14 @@ public class ChallengerPassRunTest {
 
         @Override
         public synchronized ActivateResult activateTrack(long runId, int accountId, int worldId, PassTrack track,
-                                                       long nowMs) {
+                                                       long nowMs) throws SQLException {
+            if (throwOnActivate) {
+                throw new SQLException("Simulated activateTrack failure");
+            }
             State current = ensure(runId, accountId, worldId, nowMs);
+            if (refuseActivate) {
+                return new ActivateResult(false, current);
+            }
             if (track == PassTrack.EXP && !current.expActive()) {
                 State next = current.toBuilder().expPurchased(true).expActive(true).updatedAtMs(nowMs).build();
                 rows.put(key(runId, accountId, worldId), next);
@@ -950,8 +1013,15 @@ public class ChallengerPassRunTest {
 
         @Override
         public synchronized BuyPointsResult buyPoints(long runId, int accountId, int worldId, int points,
-                                                      int weeklyCap, ToIntFunction<State> maxAllowanceFn, long nowMs) {
+                                                      int weeklyCap, ToIntFunction<State> maxAllowanceFn, long nowMs)
+                throws SQLException {
+            if (throwOnBuyPoints) {
+                throw new SQLException("Simulated buyPoints failure");
+            }
             State current = ensure(runId, accountId, worldId, nowMs);
+            if (refuseBuyPoints) {
+                return new BuyPointsResult(false, current);
+            }
             int maxAllowance = maxAllowanceFn.applyAsInt(current);
             if (points <= 0 || current.lv() >= MAX_LEVEL || weeklyCap < 0 || maxAllowance < 0
                     || (long) current.bp() + points > weeklyCap || points > maxAllowance) {

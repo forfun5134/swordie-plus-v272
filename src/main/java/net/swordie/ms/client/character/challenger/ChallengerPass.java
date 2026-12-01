@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character.challenger;
 
 import net.swordie.ms.client.Account;
+import net.swordie.ms.client.AccountCash;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.Char.ChallengerPassPending;
 import net.swordie.ms.client.character.CharacterMutation;
@@ -25,7 +26,6 @@ import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.constants.ItemConstants;
-import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.BossCooldown;
 import net.swordie.ms.enums.QuestStatus;
 import net.swordie.ms.life.mob.Mob;
@@ -991,6 +991,7 @@ public final class ChallengerPass {
         if (chr == null || chr.getAccount() == null) {
             return "Try again.";
         }
+        Account account = chr.getAccount();
         Instant now = nowInstant();
         Context ctx = resolve(chr, now);
         String name = premium ? "Challenger Premium Pass" : "Challenger EXP Pass";
@@ -1003,66 +1004,83 @@ public final class ChallengerPass {
                 return notEligibleText(ctx.rules());
             }
             flushPendingKills(chr, ctx, now);
-            State state;
-            try {
-                state = store.ensure(ctx.run().id(), chr.getAccount().getId(),
-                        chr.getAccount().getWorldId(), now.toEpochMilli());
-            } catch (SQLException e) {
-                log.error("Challenger Pass: buyWithCash load failed for char {}", chr.getId(), e);
-                return "Try again.";
+            synchronized (account) {
+                State state;
+                try {
+                    state = store.ensure(ctx.run().id(), account.getId(),
+                            account.getWorldId(), now.toEpochMilli());
+                } catch (SQLException e) {
+                    log.error("Challenger Pass: buyWithCash load failed for char {}", chr.getId(), e);
+                    return "Try again.";
+                }
+                if (!ctx.phase().progressionOpen() && state.lv() < 1) {
+                    return "You need at least Challenger Pass Lv. 1 to purchase a pass during the claim period.";
+                }
+                if (state.isTrackActive(track) || state.isTrackPurchased(track)) {
+                    return name + " is already active.";
+                }
+                if (premium && !state.expActive()) {
+                    return "Buy the Challenger EXP Pass first.";
+                }
+                int price = premium ? ctx.rules().premiumPassPrice() : ctx.rules().expPassPrice();
+                if (!AccountCash.has(account, price)) {
+                    return String.format("The %s costs %,d Cash. You have %,d.", name, price,
+                            AccountCash.available(account));
+                }
+                AccountCash.Deduction spent = AccountCash.deduct(account, price);
+                if (spent == null) {
+                    return "Not enough Cash.";
+                }
+                ActivateResult activated;
+                try {
+                    activated = store.activateTrack(ctx.run().id(), account.getId(),
+                            account.getWorldId(), track, now.toEpochMilli());
+                } catch (SQLException e) {
+                    AccountCash.refund(account, spent);
+                    log.error("Challenger Pass: buyWithCash activateTrack failed for char {}", chr.getId(), e);
+                    return "Try again.";
+                } catch (RuntimeException e) {
+                    AccountCash.refund(account, spent);
+                    throw e;
+                }
+                if (!activated.activated()) {
+                    AccountCash.refund(account, spent);
+                    return premium && !activated.state().expActive()
+                            ? "Buy the Challenger EXP Pass first." : name + " is already active.";
+                }
+                if (spent.total() > 0 && chr.getUser() != null) {
+                    chr.write(CCashShop.queryCashResult(chr));
+                }
+                int record = premium ? PREMIUM_RECORD : EXP_RECORD;
+                keepTrackQuestStarted(chr, record);
+                projectState(chr, ctx, activated.state(), now);
+                reconcileSkill(chr, ctx, now, activated.state());
+                chr.chatMessage(name + " activated: Special Challenger Pass Support.");
+                return name + " activated: Special Challenger Pass Support.";
             }
-            if (!ctx.phase().progressionOpen() && state.lv() < 1) {
-                return "You need at least Challenger Pass Lv. 1 to purchase a pass during the claim period.";
-            }
-            if (state.isTrackActive(track) || state.isTrackPurchased(track)) {
+        }
+        synchronized (account) {
+            int record = premium ? PREMIUM_RECORD : EXP_RECORD;
+            if (isActive(chr, record) || isPurchased(chr, record)) {
                 return name + " is already active.";
             }
-            if (premium && !state.expActive()) {
+            if (premium && !isActive(chr, EXP_RECORD)) {
                 return "Buy the Challenger EXP Pass first.";
             }
-            int price = premium ? ctx.rules().premiumPassPrice() : ctx.rules().expPassPrice();
-            if (!hasCash(chr.getAccount(), price)) {
-                return String.format("The %s costs %,d Cash. You have %,d.", name, price,
-                        availableCash(chr.getAccount()));
+            if (!AccountCash.has(account, SUPPORT_CASH_COST)) {
+                return String.format("The %s costs %,d Cash. You have %,d.", name, SUPPORT_CASH_COST,
+                        AccountCash.available(account));
             }
-            ActivateResult activated;
-            try {
-                activated = store.activateTrack(ctx.run().id(), chr.getAccount().getId(),
-                        chr.getAccount().getWorldId(), track, now.toEpochMilli());
-            } catch (SQLException e) {
-                log.error("Challenger Pass: buyWithCash activateTrack failed for char {}", chr.getId(), e);
-                return "Try again.";
-            }
-            if (!activated.activated()) {
-                return premium && !activated.state().expActive()
-                        ? "Buy the Challenger EXP Pass first." : name + " is already active.";
-            }
-            if (!deductCash(chr, price)) {
+            AccountCash.Deduction spent = AccountCash.deduct(account, SUPPORT_CASH_COST);
+            if (spent == null) {
                 return "Not enough Cash.";
             }
-            int record = premium ? PREMIUM_RECORD : EXP_RECORD;
-            keepTrackQuestStarted(chr, record);
-            projectState(chr, ctx, activated.state(), now);
-            reconcileSkill(chr, ctx, now, activated.state());
-            chr.chatMessage(name + " activated: Special Challenger Pass Support.");
+            if (spent.total() > 0 && chr.getUser() != null) {
+                chr.write(CCashShop.queryCashResult(chr));
+            }
+            activateLegacyTrack(chr, record, name);
             return name + " activated: Special Challenger Pass Support.";
         }
-        int record = premium ? PREMIUM_RECORD : EXP_RECORD;
-        if (isActive(chr, record) || isPurchased(chr, record)) {
-            return name + " is already active.";
-        }
-        if (premium && !isActive(chr, EXP_RECORD)) {
-            return "Buy the Challenger EXP Pass first.";
-        }
-        if (!hasCash(chr.getAccount(), SUPPORT_CASH_COST)) {
-            return String.format("The %s costs %,d Cash. You have %,d.", name, SUPPORT_CASH_COST,
-                    availableCash(chr.getAccount()));
-        }
-        if (!deductCash(chr, SUPPORT_CASH_COST)) {
-            return "Not enough Cash.";
-        }
-        activateLegacyTrack(chr, record, name);
-        return name + " activated: Special Challenger Pass Support.";
     }
 
     /** Result codes for purchasing a Challenger Pass through Cash Shop. */
@@ -1283,6 +1301,13 @@ public final class ChallengerPass {
         Instant now = nowInstant();
         Context ctx = resolve(chr, now);
         if (ctx.governed() && chr.getAccount() != null) {
+            if (!eligible(chr, ctx)) {
+                return refusalMessage(CashPurchaseOutcome.INELIGIBLE, record, ctx.rules());
+            }
+            int price = record == EXP_RECORD ? ctx.rules().expPassPrice() : ctx.rules().premiumPassPrice();
+            if (price <= 0) {
+                return refusalMessage(CashPurchaseOutcome.FREE_PASS, record, ctx.rules());
+            }
             flushPendingKills(chr, ctx, now);
             long runId = ctx.run().id();
             int accId = chr.getAccount().getId();
@@ -1620,27 +1645,33 @@ public final class ChallengerPass {
         if (ctx.governed()) {
             return buyPointsGoverned(chr, account, ctx, points, now);
         }
-        resetWeek(chr);
-        int lv = intValue(chr, MAIN_RECORD, "lv");
-        if (lv >= MAX_LEVEL) {
-            return "You have already reached the maximum Challenger Pass level.";
+        synchronized (account) {
+            resetWeek(chr);
+            int lv = intValue(chr, MAIN_RECORD, "lv");
+            if (lv >= MAX_LEVEL) {
+                return "You have already reached the maximum Challenger Pass level.";
+            }
+            int bought = intValue(chr, PROGRESS_RECORD, "bp");
+            int room = POINTS_PURCHASE_CAP - bought;
+            if (points > room) {
+                return String.format("You can buy %,d Challenger Pass Points a week: %,d left this week.",
+                        POINTS_PURCHASE_CAP, Math.max(0, room));
+            }
+            int cost = points / EXP_PER_LEVEL * CASH_PER_100_POINTS;
+            if (!AccountCash.has(account, cost)) {
+                return String.format("That costs %,d Cash. You have %,d.", cost, AccountCash.available(account));
+            }
+            AccountCash.Deduction spent = AccountCash.deduct(account, cost);
+            if (spent == null) {
+                return "Not enough Cash.";
+            }
+            if (spent.total() > 0 && chr.getUser() != null) {
+                chr.write(CCashShop.queryCashResult(chr));
+            }
+            set(chr, PROGRESS_RECORD, "bp", String.valueOf(bought + points));
+            grantPurchasedPointsLegacy(chr, points);
+            return formatBuyPointsSuccess(points, cost);
         }
-        int bought = intValue(chr, PROGRESS_RECORD, "bp");
-        int room = POINTS_PURCHASE_CAP - bought;
-        if (points > room) {
-            return String.format("You can buy %,d Challenger Pass Points a week: %,d left this week.",
-                    POINTS_PURCHASE_CAP, Math.max(0, room));
-        }
-        int cost = points / EXP_PER_LEVEL * CASH_PER_100_POINTS;
-        if (!hasCash(account, cost)) {
-            return String.format("That costs %,d Cash. You have %,d.", cost, availableCash(account));
-        }
-        if (!deductCash(chr, cost)) {
-            return "Not enough Cash.";
-        }
-        set(chr, PROGRESS_RECORD, "bp", String.valueOf(bought + points));
-        grantPurchasedPointsLegacy(chr, points);
-        return formatBuyPointsSuccess(points, cost);
     }
 
     private static String buyPointsGoverned(Char chr, Account account, Context ctx, int points, Instant now) {
@@ -1652,90 +1683,68 @@ public final class ChallengerPass {
             return "Not enough Cash.";
         }
         int cost = (int) costLong;
-        if (!hasCash(account, cost)) {
-            return String.format("That costs %,d Cash. You have %,d.", cost, availableCash(account));
-        }
-        String weekKey = weekKey(rules.weeklyReset(), now);
-        State rolled;
-        try {
-            rolled = store.update(ctx.run().id(), account.getId(), account.getWorldId(),
-                    s -> rolloverIfNeeded(s, weekKey), now.toEpochMilli());
-        } catch (SQLException e) {
-            log.error("Challenger Pass: buyPoints rollover failed for char {}", chr.getId(), e);
-            return "Try again.";
-        }
-        if (rolled.lv() >= MAX_LEVEL) {
-            return "You have already reached the maximum Challenger Pass level.";
-        }
-        BuyPointsResult result;
-        try {
-            result = store.buyPoints(ctx.run().id(), account.getId(), account.getWorldId(), points, weeklyCap,
-                    s -> rules.catchupMissedOnly() ? catchupAllowance(ctx, s, now) : Integer.MAX_VALUE,
-                    now.toEpochMilli());
-        } catch (SQLException e) {
-            log.error("Challenger Pass: buyPoints failed for char {}", chr.getId(), e);
-            return "Try again.";
-        }
-        if (!result.bought()) {
-            State current = result.state();
-            if (current.lv() >= MAX_LEVEL) {
+        synchronized (account) {
+            if (!AccountCash.has(account, cost)) {
+                return String.format("That costs %,d Cash. You have %,d.", cost, AccountCash.available(account));
+            }
+            String weekKey = weekKey(rules.weeklyReset(), now);
+            State rolled;
+            try {
+                rolled = store.update(ctx.run().id(), account.getId(), account.getWorldId(),
+                        s -> rolloverIfNeeded(s, weekKey), now.toEpochMilli());
+            } catch (SQLException e) {
+                log.error("Challenger Pass: buyPoints rollover failed for char {}", chr.getId(), e);
+                return "Try again.";
+            }
+            if (rolled.lv() >= MAX_LEVEL) {
                 return "You have already reached the maximum Challenger Pass level.";
             }
-            int weeklyRoom = Math.max(0, weeklyCap - current.bp());
-            if (points > weeklyRoom) {
-                return String.format("You can buy %,d Challenger Pass Points a week: %,d left this week.",
-                        weeklyCap, weeklyRoom);
+            AccountCash.Deduction spent = AccountCash.deduct(account, cost);
+            if (spent == null) {
+                return "Not enough Cash.";
             }
-            int allowance = rules.catchupMissedOnly() ? catchupAllowance(ctx, current, now) : weeklyRoom;
-            return String.format("You can only catch up on missed weekly mission points: %,d left to buy.",
-                    Math.max(0, allowance));
+            BuyPointsResult result;
+            try {
+                result = store.buyPoints(ctx.run().id(), account.getId(), account.getWorldId(), points, weeklyCap,
+                        s -> rules.catchupMissedOnly() ? catchupAllowance(ctx, s, now) : Integer.MAX_VALUE,
+                        now.toEpochMilli());
+            } catch (SQLException e) {
+                AccountCash.refund(account, spent);
+                log.error("Challenger Pass: buyPoints failed for char {}", chr.getId(), e);
+                return "Try again.";
+            } catch (RuntimeException e) {
+                AccountCash.refund(account, spent);
+                throw e;
+            }
+            if (!result.bought()) {
+                AccountCash.refund(account, spent);
+                State current = result.state();
+                if (current.lv() >= MAX_LEVEL) {
+                    return "You have already reached the maximum Challenger Pass level.";
+                }
+                int weeklyRoom = Math.max(0, weeklyCap - current.bp());
+                if (points > weeklyRoom) {
+                    return String.format("You can buy %,d Challenger Pass Points a week: %,d left this week.",
+                            weeklyCap, weeklyRoom);
+                }
+                int allowance = rules.catchupMissedOnly() ? catchupAllowance(ctx, current, now) : weeklyRoom;
+                return String.format("You can only catch up on missed weekly mission points: %,d left to buy.",
+                        Math.max(0, allowance));
+            }
+            if (spent.total() > 0 && chr.getUser() != null) {
+                chr.write(CCashShop.queryCashResult(chr));
+            }
+            projectState(chr, ctx, result.state(), now);
+            resend(chr, MAIN_RECORD);
+            resend(chr, PROGRESS_RECORD);
+            return formatBuyPointsSuccess(points, cost);
         }
-        if (!deductCash(chr, cost)) {
-            return "Not enough Cash.";
-        }
-        projectState(chr, ctx, result.state(), now);
-        resend(chr, MAIN_RECORD);
-        resend(chr, PROGRESS_RECORD);
-        return formatBuyPointsSuccess(points, cost);
     }
 
     private static String formatBuyPointsSuccess(int points, int cost) {
         return cost == 0
                 ? String.format("Bought %,d Challenger Pass Points for free.", points)
                 : String.format("Bought %,d Challenger Pass Points for %,d Cash.", points, cost);
-    }
-
-    private static long availableCash(Account account) {
-        return (long) Math.max(0, account.getNxPrepaid()) + Math.max(0, account.getNxCredit());
-    }
-
-    private static boolean hasCash(Account account, int cost) {
-        return cost <= 0 || availableCash(account) >= cost;
-    }
-
-    private static boolean deductCash(Char chr, int cost) {
-        if (cost <= 0) {
-            return true;
-        }
-        Account account = chr.getAccount();
-        if (account == null) {
-            return false;
-        }
-        int prepaid = Math.max(0, account.getNxPrepaid());
-        int credit = Math.max(0, account.getNxCredit());
-        boolean prepaidFirst = ServerFeatures.forAccount(account)
-                .on(ServerFeatures.Feature.CASH_SHOP_PREFER_PREPAID);
-        int fromPrepaid = prepaidFirst ? Math.min(cost, prepaid) : Math.max(0, cost - credit);
-        int fromCredit = cost - fromPrepaid;
-        if (fromPrepaid > prepaid || fromCredit > credit) {
-            return false;
-        }
-        account.setNxPrepaid(prepaid - fromPrepaid);
-        account.setNxCredit(credit - fromCredit);
-        if (chr.getUser() != null) {
-            chr.write(CCashShop.queryCashResult(chr));
-        }
-        return true;
     }
 
     /** Bought points raise lv/exp without inflating weekly mission thisWeekExp. */
@@ -1999,9 +2008,7 @@ public final class ChallengerPass {
         Map<String, String> values = new LinkedHashMap<>();
         if (track != PassTrack.NORMAL) {
             values.put(KEY_ACTIVE, s.isTrackActive(track) ? "1" : "0");
-            if (s.isTrackPurchased(track)) {
-                values.put(KEY_PURCHASED, "1");
-            }
+            values.put(KEY_PURCHASED, s.isTrackPurchased(track) ? "1" : "0");
         }
         for (int lv = 1; lv <= MAX_LEVEL; lv++) {
             values.put("r" + lv, s.isClaimed(track, lv) ? "1" : "0");
