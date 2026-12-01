@@ -1285,31 +1285,31 @@
 2633653	all	2670095*1*0;2670096*1*0	Townhouse Exterior Wall Pack
 2633655	all	2670101*1*0;2670102*1*0	Townhouse Flooring Pack
 2633656	all	2670111*1*0;2670112*1*0	Townhouse Door Pack
-2633659	all	2670008*1*0;2670009*1*0	Expanded Mushroom House Roof Pack
-2633660	all	2670010*1*0;2670012*1*0;2670036*1*0	Expanded Mushroom House Morning Glory Roof Pack
-2633661	all	2670013*1*0;2670014*1*0;2670015*1*0	Expanded Mushroom House Tiled Roof Pack
+2633659	all	2670138*1*0;2670139*1*0	Expanded Mushroom House Roof Pack
+2633660	all	2670140*1*0;2670141*1*0;2670142*1*0	Expanded Mushroom House Morning Glory Roof Pack
+2633661	all	2670143*1*0;2670144*1*0;2670145*1*0	Expanded Mushroom House Tiled Roof Pack
 2633662	all	2670146*1*0;2670147*1*0;2670148*1*0	Expanded Mushroom House Horny Roof Pack
-2633663	all	2670011*1*0;2670035*1*0	Expanded Mushroom House Wall Pack
-2633664	all	2670033*1*0;2670034*1*0	Expanded Mushroom House Flooring Pack
-2633665	all	2670043*1*0;2670044*1*0	Expanded Mushroom House Window Pack
-2633666	all	2670016*1*0;2670045*1*0;2670046*1*0	Expanded Mushroom House Ellinia Window Pack
-2633667	all	2670017*1*0;2670047*1*0;2670048*1*0	Expanded Mushroom House Awning Window Pack
-2633668	all	2670018*1*0;2670019*1*0	Expanded Colonial-Style Home Tiled Roof Pack
-2633669	all	2670021*1*0;2670022*1*0;2670023*1*0	Expanded Colonial-Style Home Domed Roof Pack
-2633670	all	2670024*1*0;2670025*1*0;2670037*1*0	Expanded Colonial-Style Home Gable Roof Pack
+2633663	all	2670150*1*0;2670151*1*0	Expanded Mushroom House Wall Pack
+2633664	all	2670153*1*0;2670154*1*0	Expanded Mushroom House Flooring Pack
+2633665	all	2670156*1*0;2670157*1*0	Expanded Mushroom House Window Pack
+2633666	all	2670158*1*0;2670159*1*0;2670160*1*0	Expanded Mushroom House Ellinia Window Pack
+2633667	all	2670161*1*0;2670162*1*0;2670163*1*0	Expanded Mushroom House Awning Window Pack
+2633668	all	2670165*1*0;2670166*1*0	Expanded Colonial-Style Home Tiled Roof Pack
+2633669	all	2670167*1*0;2670168*1*0;2670169*1*0	Expanded Colonial-Style Home Domed Roof Pack
+2633670	all	2670170*1*0;2670171*1*0;2670172*1*0	Expanded Colonial-Style Home Gable Roof Pack
 2633671	all	2670173*1*0;2670174*1*0;2670175*1*0	Expanded Colonial-Style Home Spire Roof Pack
-2633672	all	2670027*1*0;2670038*1*0	Expanded Colonial-Style Home Wall Pack
-2633673	all	2670041*1*0;2670042*1*0	Expanded Colonial-Style Home Interior Wall Pack
-2633674	all	2670029*1*0;2670039*1*0	Expanded Colonial-Style Home Flooring Pack
-2633675	all	2670031*1*0;2670032*1*0	Expanded Colonial-Style Home Window Pack
-2633676	all	2670089*1*0;2670092*1*0;2670093*1*0	Expanded Townhouse Roof Pack
-2633677	all	2670090*1*0;2670091*1*0	Expanded Townhouse Windmill Roof Pack
-2633678	all	2670095*1*0;2670096*1*0	Expanded Townhouse Exterior Wall Pack
-2633679	all	2670098*1*0;2670099*1*0	Expanded Townhouse Wallpaper Pack
-2633680	all	2670101*1*0;2670102*1*0	Expanded Townhouse Flooring Pack
-2633681	all	2670111*1*0;2670112*1*0	Expanded Townhouse Door Pack
-2633682	all	2670104*1*0;2670105*1*0	Expanded Townhouse Window Pack
-2633683	all	2670107*1*0;2670108*1*0	Expanded Townhouse Parasol Pack
+2633672	all	2670177*1*0;2670178*1*0	Expanded Colonial-Style Home Wall Pack
+2633673	all	2670180*1*0;2670181*1*0	Expanded Colonial-Style Home Interior Wall Pack
+2633674	all	2670183*1*0;2670184*1*0	Expanded Colonial-Style Home Flooring Pack
+2633675	all	2670186*1*0;2670187*1*0	Expanded Colonial-Style Home Window Pack
+2633676	all	2670189*1*0;2670192*1*0;2670193*1*0	Expanded Townhouse Roof Pack
+2633677	all	2670190*1*0;2670191*1*0	Expanded Townhouse Windmill Roof Pack
+2633678	all	2670195*1*0;2670196*1*0	Expanded Townhouse Exterior Wall Pack
+2633679	all	2670198*1*0;2670199*1*0	Expanded Townhouse Wallpaper Pack
+2633680	all	2670201*1*0;2670202*1*0	Expanded Townhouse Flooring Pack
+2633681	all	2670211*1*0;2670212*1*0	Expanded Townhouse Door Pack
+2633682	all	2670204*1*0;2670205*1*0	Expanded Townhouse Window Pack
+2633683	all	2670207*1*0;2670208*1*0	Expanded Townhouse Parasol Pack
 2633684	all	2670214*1*0;2670215*1*0;2670216*1*0	Expanded Townhouse Flowerbed Pack
 2633785	all	2670096*1*0;2670099*1*0;2670105*1*0	Townhouse Playful Exteriors Pack
 2633786	all	2670111*1*0;2670107*1*0	Townhouse Tropical Decor Pack
@@ -1323,9 +1323,9 @@
 2634093	all	2670054*1*0;2670070*1*0;2670057*1*0	Halloween Manor Arcadia Neon Pack
 2634210	all	2670135*1*0;2670120*1*0;2670126*1*0	Maplemas Santa Claus Hut Set
 2634213	all	2670136*1*0;2670121*1*0;2670127*1*0	Maplemas Gingerbread Man Hut Set
-2634340	all	2670073*1*0;2670075*1*0;2670076*1*0	Expanded Eastern-Style Home Tiled Roof Pack
-2634341	all	2670085*1*0;2670086*1*0;2670087*1*0	Expanded Eastern-Style Home Wallpaper Pack
-2634342	all	2670078*1*0;2670079*1*0	Expanded Eastern-Style Home Flooring Pack
+2634340	all	2670217*1*0;2670220*1*0;2670221*1*0	Expanded Eastern-Style Home Tiled Roof Pack
+2634341	all	2670230*1*0;2670231*1*0;2670232*1*0	Expanded Eastern-Style Home Wallpaper Pack
+2634342	all	2670223*1*0;2670224*1*0	Expanded Eastern-Style Home Flooring Pack
 2633784	all	2670095*1*0;2670098*1*0;2670104*1*0	Townhouse Warm Exteriors Pack
 2634101	all	4001832*2*0	Spell Trace x2 Coupon
 2634102	all	4001832*5*0	Spell Trace x5 Coupon
@@ -2883,3 +2883,23 @@
 2634220	all	2702008*3*0	Black Circulator x3 Coupon
 2831136	all	2710042*2*0	Karma Solid Cube x2 Coupon
 2638098	all	1672073*1*0	Fairy Heart Coupon
+# Home packs v272 adds or the v265 data missed (the Townhouse, Expanded Townhouse decor, Maplemas Set and Eastern-Style
+# packs): each part named in the pack's v272 String.wz description, the Expanded ones the expanded houses' parts. Names
+# the description spells differently (inferred): Gingerbread Window (flavor) = that flavor's Ginger Cookie window;
+# Natural Parasol = Thatch Umbrella (the Expanded Townhouse Parasol Pack pairs it with White Canvas Parasol).
+2633654	all	2670098*1*0;2670099*1*0	Townhouse Wallpaper Pack
+2633657	all	2670104*1*0;2670105*1*0	Townhouse Window Pack
+2633658	all	2670108*1*0;2670107*1*0	Townhouse Parasol Pack
+2633788	all	2670195*1*0;2670198*1*0;2670204*1*0	Expanded Townhouse Warm Exteriors Pack
+2633789	all	2670196*1*0;2670199*1*0;2670205*1*0	Expanded Townhouse Playful Exteriors Pack
+2633790	all	2670211*1*0;2670207*1*0	Expanded Townhouse Tropical Decor Pack
+2633791	all	2670212*1*0;2670208*1*0	Expanded Townhouse Ocean Decor Pack
+2634207	all	2670114*1*0;2670123*1*0;2670129*1*0	Green Gable Roof With Snow Set
+2634208	all	2670116*1*0;2670131*1*0	Maplemas Cracker Hut Set
+2634209	all	2670115*1*0;2670124*1*0;2670130*1*0	Orange Gable Roof With Snow Set
+2634211	all	2670117*1*0;2670132*1*0	Maplemas Choco Hut Set
+2634212	all	2670118*1*0;2670133*1*0	Maplemas Biscuit Hut Set
+2634335	all	2670073*1*0;2670078*1*0	Antique Eastern-Style Home Pack
+2634336	all	2670085*1*0;2670086*1*0	Antique Eastern-Style Home Wallpaper Pack
+2634337	all	2670076*1*0;2670079*1*0	Eastern-Style Home Golden New Year Pack
+2634338	all	2670075*1*0;2670083*1*0	Eastern-Style Home Autumn Foliage Pack

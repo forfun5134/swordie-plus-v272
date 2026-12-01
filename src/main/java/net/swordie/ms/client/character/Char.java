@@ -3358,6 +3358,7 @@ public class Char {
             write(FieldPacket.momentAreaOffAll(true, fi.getAreaControl()));
         }
         SpineEffectFieldModule.onEnter(this, getFieldID());
+        net.swordie.ms.client.character.home.HomeEpisodes.onFieldEnter(this, getFieldID());
         FieldEntryStates.sendAfterUsers(this);
         QuestMapTags.onEnter(this);
 
@@ -3526,6 +3527,7 @@ public class Char {
     public void login() {
         applyNewDayUponLogin(); // Dailies Reset if character wasn't online
         getAccount().applyCompletedAccountQuests(this);
+        net.swordie.ms.client.character.home.Home.shareFinishedTutorial(this); // the Home is the account's
         getQuestManager().withRecordsHeld(() -> LevelUnlockModule.check(this)); // Inner Ability, 5th job and Legion unlock without their quests
         MapleAchievements.sendLogin(this); // the v271 character data carries no achievement block
         HexaModule.onLogin(this); // HEXA Matrix costs
@@ -5878,6 +5880,12 @@ public class Char {
      * login doesn't land in a map whose instance is gone.
      */
     public void leaveForcedReturnMap(Field field) {
+        if (field != null && net.swordie.ms.client.character.home.Home.isHomeMap(field.getId())) {
+            // GMS: logging out in your Home puts you back in Querencia's town square at the house portal (goHome)
+            setFieldID(net.swordie.ms.client.character.home.Home.RETURN_MAP);
+            getAvatarData().getCharacterStat().setPortal(net.swordie.ms.client.character.home.Home.returnPortalId());
+            return;
+        }
         if (field != null && field.getInfo() != null && field.getInfo().getForcedReturn() != GameConstants.NO_MAP_ID) {
             setFieldID(field.getInfo().getForcedReturn());
         }

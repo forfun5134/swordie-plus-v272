@@ -62,6 +62,7 @@ public final class GmsRecordIds {
             return false;
         }
         return QuestNpcVisibility.isShowRecord(quest.getQRKey())
+                || net.swordie.ms.client.character.home.HomeEpisodes.isStepRecord(quest.getQRKey())
                 || quest.getStatus() == QuestStatus.Started && value.contains("=");
     }
 

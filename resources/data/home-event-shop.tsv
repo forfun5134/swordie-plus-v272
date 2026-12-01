@@ -1,0 +1,391 @@
+# Miranda's Shop (9400952), not GMS: the [Home] event houses' blueprints, building packs and event furnishings
+# (Halloween Manor, Two-Story Maplemas Cabin, Eastern-Style Home), which GMS gave only in limited events, for Home
+# Coin (4310273), while the world setting home_event_shop is on (MirandaShop). Prices are this server's choice.
+# The shop's rows: sql/migration/V359_Home_Event_Shop.sql.
+item	price	kind
+2631049	20	blueprint
+2632707	20	blueprint
+2631436	20	blueprint
+2635187	30	expansion blueprint
+2635309	30	expansion blueprint
+2634289	30	expansion blueprint
+2634087	5	building pack
+2634088	5	building pack
+2634089	5	building pack
+2634090	5	building pack
+2634091	5	building pack
+2634092	5	building pack
+2634093	5	building pack
+2634207	5	building pack
+2634208	5	building pack
+2634209	5	building pack
+2634210	5	building pack
+2634211	5	building pack
+2634212	5	building pack
+2634213	5	building pack
+2634335	5	building pack
+2634336	5	building pack
+2634337	5	building pack
+2634338	5	building pack
+2634340	5	building pack
+2634341	5	building pack
+2634342	5	building pack
+2635178	5	building pack
+2635179	5	building pack
+2635180	5	building pack
+2635181	5	building pack
+2635182	5	building pack
+2635183	5	building pack
+2635184	5	building pack
+2635185	5	building pack
+2635186	5	building pack
+2635390	5	building pack
+2635391	5	building pack
+2635392	5	building pack
+2635393	5	building pack
+2635394	5	building pack
+2635395	5	building pack
+2635396	5	building pack
+2635397	5	building pack
+2635398	5	building pack
+2635399	5	building pack
+2670087	3	building customization
+2670081	3	building customization
+2671055	2	Halloween furnishing
+2671056	2	Halloween furnishing
+2671057	2	Halloween furnishing
+2671058	2	Halloween furnishing
+2671059	2	Halloween furnishing
+2671060	2	Halloween furnishing
+2671140	2	Halloween furnishing
+2672077	2	Halloween furnishing
+2672078	2	Halloween furnishing
+2672079	2	Halloween furnishing
+2672080	2	Halloween furnishing
+2672081	2	Halloween furnishing
+2672082	2	Halloween furnishing
+2672083	2	Halloween furnishing
+2672084	2	Halloween furnishing
+2672085	2	Halloween furnishing
+2672086	2	Halloween furnishing
+2672087	2	Halloween furnishing
+2672088	2	Halloween furnishing
+2672089	2	Halloween furnishing
+2672090	2	Halloween furnishing
+2672091	2	Halloween furnishing
+2672092	2	Halloween furnishing
+2672093	2	Halloween furnishing
+2672094	2	Halloween furnishing
+2671061	2	Halloween furnishing
+2671062	2	Halloween furnishing
+2671063	2	Halloween furnishing
+2671064	2	Halloween furnishing
+2671065	2	Halloween furnishing
+2671066	2	Halloween furnishing
+2671117	2	Christmas furnishing
+2671118	2	Christmas furnishing
+2671119	2	Christmas furnishing
+2671120	2	Christmas furnishing
+2671121	2	Christmas furnishing
+2671122	2	Christmas furnishing
+2671123	2	Christmas furnishing
+2671130	2	Christmas furnishing
+2671131	2	Christmas furnishing
+2672151	2	Christmas furnishing
+2672152	2	Christmas furnishing
+2672153	2	Christmas furnishing
+2672154	2	Christmas furnishing
+2672155	2	Christmas furnishing
+2672156	2	Christmas furnishing
+2672157	2	Christmas furnishing
+2672158	2	Christmas furnishing
+2672159	2	Christmas furnishing
+2672160	2	Christmas furnishing
+2672162	2	Christmas furnishing
+2672163	2	Christmas furnishing
+2672164	2	Christmas furnishing
+2672165	2	Christmas furnishing
+2672166	2	Christmas furnishing
+2672167	2	Christmas furnishing
+2671124	2	Christmas furnishing
+2671125	2	Christmas furnishing
+2671126	2	Christmas furnishing
+2671127	2	Christmas furnishing
+2671128	2	Christmas furnishing
+2671129	2	Christmas furnishing
+2671141	2	Christmas furnishing
+2672193	2	Christmas furnishing
+2671067	2	NewYear furnishing
+2671068	2	NewYear furnishing
+2671069	2	NewYear furnishing
+2671070	2	NewYear furnishing
+2671071	2	NewYear furnishing
+2671072	2	NewYear furnishing
+2671073	2	NewYear furnishing
+2671074	2	NewYear furnishing
+2671075	2	NewYear furnishing
+2671076	2	NewYear furnishing
+2671077	2	NewYear furnishing
+2671078	2	NewYear furnishing
+2671079	2	NewYear furnishing
+2671080	2	NewYear furnishing
+2671081	2	NewYear furnishing
+2671082	2	NewYear furnishing
+2671083	2	NewYear furnishing
+2672096	2	NewYear furnishing
+2672097	2	NewYear furnishing
+2672098	2	NewYear furnishing
+2672099	2	NewYear furnishing
+2672100	2	NewYear furnishing
+2672101	2	NewYear furnishing
+2672102	2	NewYear furnishing
+2672103	2	NewYear furnishing
+2672104	2	NewYear furnishing
+2672105	2	NewYear furnishing
+2672106	2	NewYear furnishing
+2672107	2	NewYear furnishing
+2672108	2	NewYear furnishing
+2672109	2	NewYear furnishing
+2672110	2	NewYear furnishing
+2672190	2	NewYear furnishing
+2671008	2	other furnishing (Glimmering Mirror Ball)
+2671021	2	other furnishing (First Mushroom Poster)
+2671022	2	other furnishing (Dreamweaver Poster)
+2671023	2	other furnishing (My Empress Poster)
+2671024	2	other furnishing (I Won't Forget You Poster)
+2671025	2	other furnishing (Into Arcana Poster)
+2671026	2	other furnishing (Chief Knights Poster)
+2671027	2	other furnishing (Queen of the Elves Poster)
+2671028	2	other furnishing (Sengoku Warriors Poster)
+2671029	2	other furnishing (Stellar Detectives Poster)
+2671030	2	other furnishing (Knights In Action Poster)
+2671084	2	other furnishing (Provincial Canopy)
+2671085	2	other furnishing (Set of Flower Portraits)
+2671086	2	other furnishing (Visible Garden Window)
+2671087	2	other furnishing (Dried Bouquet)
+2671088	2	other furnishing (Elegant Wall Lamp)
+2671089	2	other furnishing (Wedding Cake)
+2671090	2	other furnishing (White Seaside Villa Balcony Doors)
+2671099	2	other furnishing ([Summer Trading Card] Cygnus)
+2671100	2	other furnishing ([Summer Trading Card] Neinheart)
+2671101	2	other furnishing ([Summer Trading Card] Claudine)
+2671102	2	other furnishing ([Summer Trading Card] Mihile)
+2671103	2	other furnishing ([Summer Trading Card] Irena)
+2671104	2	other furnishing ([Summer Trading Card] Eckhart)
+2671105	2	other furnishing ([Summer Trading Card] Hawkeye)
+2671106	2	other furnishing ([Summer Trading Card] Oz)
+2671107	2	other furnishing ([Summer Trading Card] Blaster)
+2671108	2	other furnishing ([Summer Trading Card] Battle Mage)
+2671109	2	other furnishing ([Summer Trading Card] Wild Hunter)
+2671110	2	other furnishing ([Summer Trading Card] Checky)
+2671113	2	other furnishing (Bird Cage)
+2671115	2	other furnishing (Horn Chandelier)
+2671132	2	other furnishing (Neo Castle Crystal Chandelier)
+2671133	2	other furnishing (Mini Castle Wall Lamp)
+2671134	2	other furnishing (Neo Castle Poster)
+2671213	2	other furnishing (Witch's Transformation Mirror)
+2671230	2	other furnishing (Katana Maintenance Shelf)
+2671231	2	other furnishing (Kanna Scroll)
+2671232	2	other furnishing (Haku's Face Mask)
+2671233	2	other furnishing (Wide Shoji Window)
+2671234	2	other furnishing (Twenteena's Calendar)
+2671235	2	other furnishing (Diamond Dimensional Power Plaque)
+2671240	2	other furnishing (Dorm Display Case)
+2671272	2	other furnishing (21st Anniversary Wall Clock Decoration)
+2671277	2	other furnishing (Malefic Star Scroll)
+2671278	2	other furnishing (Inkwell Portrait)
+2671279	2	other furnishing (Althea Poster)
+2672014	2	other furnishing (Old Hardwood Single Bed)
+2672021	2	other furnishing (Orange Mushroom Stool)
+2672047	2	other furnishing (Ursus's Potted Lifetree)
+2672071	2	other furnishing (Julieta's Fish Tank)
+2672095	2	other furnishing (Decorated Maplemas Tree)
+2672111	2	other furnishing (Provincial Bed)
+2672112	2	other furnishing (Provincial Bedside Table)
+2672113	2	other furnishing (Rocking Chair)
+2672114	2	other furnishing (Cupboard of Stories)
+2672115	2	other furnishing (Cupid Statue)
+2672116	2	other furnishing (Romantic Dining Table)
+2672117	2	other furnishing (Romantic Wedding Arch)
+2672118	2	other furnishing (Romantic Floral Pillar (L))
+2672119	2	other furnishing (Romantic Floral Pillar)
+2672120	2	other furnishing (Romantic Floral Pillar (S))
+2672140	2	other furnishing (Smilodon Stone Bed)
+2672141	2	other furnishing (Goblin Throne)
+2672142	2	other furnishing (Lizard Table)
+2672143	2	other furnishing (Goblin Chime)
+2672144	2	other furnishing (Palm Leaf Fan)
+2672145	2	other furnishing (Triple Layer Safe)
+2672146	2	other furnishing (Neophron Statue)
+2672147	2	other furnishing (Goblin Warrior Statue)
+2672148	2	other furnishing (Full Moon Swing Chair)
+2672149	2	other furnishing (Bunny Doll Mood Lamp)
+2672150	2	other furnishing (Eastern Earthenware Fountain)
+2672175	2	other furnishing (Neo Castle Palatial Bed)
+2672176	2	other furnishing (Neo Castle Crystal Swing Chair)
+2672177	2	other furnishing (Neo Castle Diamond Coffee Table)
+2672178	2	other furnishing (Castle Snow Globe)
+2672186	2	other furnishing (Ancient Magic Orb Table)
+2672187	2	other furnishing (Goblin Special Hardwood Countertop)
+2672191	2	other furnishing (CAPOO's Cat Tower)
+2672192	2	other furnishing (Peekaboo Ghost Kid Cupboard)
+2672195	2	other furnishing (Cathode Ray Tube TV)
+2672196	2	other furnishing (Maple Computer Desk)
+2672197	2	other furnishing (Shroom Buddies Comic Cabinet)
+2672200	2	other furnishing (Memory Cabinet)
+2672201	2	other furnishing (Respect Personal Preferences Bunk Bed)
+2672236	2	other furnishing (Sleepywood Sauna Bathtub)
+2672241	2	other furnishing (Sleepywood Sink)
+2672281	2	other furnishing (Ribbon Piggy Bank)
+2672282	2	other furnishing (Golden Display Case)
+2672283	2	other furnishing (Ritzy Mannequin)
+2672284	2	other furnishing (Pitched Display Case)
+2672285	2	other furnishing (Henesys Stall)
+2672286	2	other furnishing (Potion Station)
+2672287	2	other furnishing (Mushroom Refrigerator)
+2672288	2	other furnishing (Slime Storage)
+2672289	2	other furnishing (Purple Safe)
+2672300	2	other furnishing (Comfy Teddy Bear)
+2672301	2	other furnishing (Sweet Three-Tier Cake)
+2672302	2	other furnishing (Jumbo Junior Yeti Doll)
+2672313	2	other furnishing (Warrior Armor Decoration)
+2672314	2	other furnishing (Sword Training Dummy)
+2672315	2	other furnishing (Spirit Walker Rack)
+2672316	2	other furnishing (Sengoku Warriors Arch Shelf)
+2672317	2	other furnishing (Traditional Kotatsu)
+2672318	2	other furnishing (Twentoona's Aquarium)
+2672319	2	other furnishing (Twenteena's Treasure)
+2672320	2	other furnishing (Planet Twent Chair)
+2672321	2	other furnishing (Planet Twent Exercise Ball)
+2672322	2	other furnishing (Mesotron-S Liquid Nitrogen Fridge)
+2672323	2	other furnishing (Night Troupe Bed)
+2672324	2	other furnishing ([One-Punch Man] TV)
+2672325	2	other furnishing ([One-Punch Man] Table)
+2672326	2	other furnishing (One Card Deck)
+2672327	2	other furnishing (Sleepywood Sauna Bathtub)
+2672328	2	other furnishing (Sleepywood Foot Bath)
+2672329	2	other furnishing (Luxe Sauna Cafe)
+2672335	2	other furnishing (Pink Bean Stan Gull)
+2672336	2	other furnishing (Maple U Crest Statue)
+2672337	2	other furnishing (Dorm Bed)
+2672338	2	other furnishing (Lecture Hall Seat)
+2672339	2	other furnishing (Monster Translator)
+2672340	2	other furnishing (Lecture Hall Podium)
+2672341	2	other furnishing (Mini Slime Recycling Bin)
+2672345	2	other furnishing (Dark Sea Model Temple)
+2672348	2	other furnishing (Kazax Statue)
+2672349	2	other furnishing (Large Libae Doll)
+2672350	2	other furnishing (Inkwell Cushion)
+2672352	2	other furnishing (Life Core)
+2672353	2	other furnishing (Unsanctioned Creation)
+2676000	2	other furnishing (Dorm Window)
+2676001	2	other furnishing (Dorm Calendar)
+2676002	2	other furnishing (Jacket Hook)
+2676003	2	other furnishing (Dorm Wall Display Case)
+2676004	2	other furnishing (Lecture Hall Window)
+2676005	2	other furnishing (Lecture Hall Chalkboard)
+2676006	2	other furnishing (Lecture Hall Full Bulletin Board)
+2676007	2	other furnishing (Lecture Hall Sparse Bulletin Board)
+2676011	2	other furnishing (Maple U Pink Bean Tapestry)
+2676012	2	other furnishing (Superstar Pink Bean Poster)
+2676013	2	other furnishing (Maple U Stringed Pennants)
+2676014	2	other furnishing (Teddy Window)
+2676016	2	other furnishing (Lucid's Dreamcatcher)
+2676017	2	other furnishing (Assemble Poster)
+2676018	2	other furnishing (Wanderer's Hanging Scroll)
+2676019	2	other furnishing (Sword Mount)
+2676020	2	other furnishing (Anima Window)
+2676021	2	other furnishing (Anima Lantern)
+2676023	2	other furnishing (Nightmarish Curtained Window)
+2676024	2	other furnishing (Autographed Angelic Buster Poster)
+2676025	2	other furnishing (New Leaf Mall Neon Sign)
+2676026	2	other furnishing (Maple World Map)
+2676027	2	other furnishing (NLM Yeti Wall Art)
+2676028	2	other furnishing ([One-Punch Man] Wall AC Unit)
+2676029	2	other furnishing ([One-Punch Man] Fluorescent Light)
+2676030	2	other furnishing ([One-Punch Man] Saitama Poster)
+2676031	2	other furnishing ([One-Punch Man] Saitama and Genos Poster)
+2676032	2	other furnishing ([One-Punch Man] Terrible Tornado Poster)
+2676033	2	other furnishing (Collectible Card Frame (Mini))
+2676034	2	other furnishing (Collectible Card Frame (Large))
+2676035	2	other furnishing (Crown Poster)
+2676037	2	other furnishing (Malefic Star Scroll)
+2676085	2	other furnishing (Priest's Medallion)
+2677000	2	other furnishing (Dorm Desk)
+2677001	2	other furnishing (Dorm Bed)
+2677002	2	other furnishing (Potted Bloom)
+2677003	2	other furnishing (Potted Sprout)
+2677004	2	other furnishing (Dorm Bedside Table)
+2677005	2	other furnishing (Dorm Bookcase)
+2677006	2	other furnishing (Dorm Coat Tree)
+2677007	2	other furnishing (Lecture Hall Seat)
+2677008	2	other furnishing (Lecture Hall Podium)
+2677009	2	other furnishing (Maple U Crest Statue)
+2677010	2	other furnishing (Well-Loved Cat Tower)
+2677011	2	other furnishing (Sweet Challet)
+2677012	2	other furnishing (Textbook Stack)
+2677013	2	other furnishing (University Lockers)
+2677014	2	other furnishing (Mini Slime Recycling Bin)
+2677015	2	other furnishing (Maple Leaf Mood Lamp)
+2677016	2	other furnishing (Monster Translator)
+2677017	2	other furnishing (The Thinking Yeti)
+2677019	2	other furnishing (Pink Bean Racekart Bed)
+2677020	2	other furnishing (Legendary Holographic Throne)
+2677021	2	other furnishing (Plum Blossom Bonsai)
+2677022	2	other furnishing (Anima Folding Screen)
+2677023	2	other furnishing (Anima Cushion)
+2677024	2	other furnishing (Stray Puppy)
+2677025	2	other furnishing (Mother-of-Pearl Wardrobe)
+2677026	2	other furnishing (Traditional Tea Set)
+2677027	2	other furnishing (Let's Get Stacking! Mini-Game Cabinet)
+2677028	2	other furnishing (Game of Yut Board)
+2677029	2	other furnishing (Wolf Dog Statue)
+2677030	2	other furnishing (Evernia Display Case)
+2677031	2	other furnishing (Limited Display Case)
+2677032	2	other furnishing (Kaling Canopy Bed)
+2677033	2	other furnishing (Specter's Clutch Chair)
+2677034	2	other furnishing (Mini Sleipnir)
+2677035	2	other furnishing (Weapon Mount)
+2677036	2	other furnishing (Netherworld Display Case)
+2677037	2	other furnishing (Maple Desk Calendar)
+2677038	2	other furnishing (Nodestone Popcorn Maker)
+2677039	2	other furnishing (Nodestone Bean Bag)
+2677040	2	other furnishing (Experience Nodestone Bean Bag)
+2677041	2	other furnishing (Mirror World Nodestone Bean Bag)
+2677042	2	other furnishing (Mitra's Nodestone Bean Bag)
+2677043	2	other furnishing (Bright Treasure Chest)
+2677044	2	other furnishing (Mini Circulator)
+2677045	2	other furnishing (Display Case)
+2677046	2	other furnishing (King Size Luxury Golden Bed)
+2677047	2	other furnishing (Sleepywood Foot Bath)
+2677048	2	other furnishing (Roboserver Pink Bean)
+2677049	2	other furnishing (New Leaf Mall Bean Bag)
+2677050	2	other furnishing (New Leaf Mall Sofa)
+2677051	2	other furnishing (New Leaf Mall PC)
+2677052	2	other furnishing (Autumn Lights Display Case)
+2677053	2	other furnishing (Jaguar on Break)
+2677054	2	other furnishing ([One-Punch Man] Book and Comic Pile)
+2677055	2	other furnishing ([One-Punch Man] TV)
+2677056	2	other furnishing ([One-Punch Man] Table)
+2677057	2	other furnishing ([One-Punch Man] Alarm Clock)
+2677058	2	other furnishing ([One-Punch Man] Mattress)
+2677059	2	other furnishing ([One-Punch Man] Small Bookcase)
+2677060	2	other furnishing ([One-Punch Man] Open Window)
+2677061	2	other furnishing ([One-Punch Man] Closed Window)
+2677062	2	other furnishing ([One-Punch Man] Desk and Chair)
+2677063	2	other furnishing ([One-Punch Man] Microwave)
+2677064	2	other furnishing ([One-Punch Man] Watering Can)
+2677065	2	other furnishing ([One-Punch Man] Rice Cooker)
+2677066	2	other furnishing (Fishbowl)
+2677067	2	other furnishing (Collectible Card Binder)
+2677068	2	other furnishing (Luxe Sauna Cafe)
+2677069	2	other furnishing (Knight Statue)
+2677070	2	other furnishing (Tallahart-Style Brazier)
+2677071	2	other furnishing (Phantasmal Tree)
+2677072	2	other furnishing (Dark Sea Model Temple)
+2677073	2	other furnishing (Ellanos)
+2677075	2	other furnishing (Well-Loved Athena Pierce Doll)
+2677076	2	other furnishing (Mercedes Pillow)
+2677077	2	other furnishing (Giant Mushroom Garden Pool)
+2677078	2	other furnishing (Teddy Bear)
+2677079	2	other furnishing (Scorched Scripture)

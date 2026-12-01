@@ -66,10 +66,13 @@ public enum UserEffectType {
     ReservedEffectRepeat(57),
     RobbinsBomb(58),
     SkillMode(59),
+    // GMS 272.3 packet captures (2026-11-21, the [Home] tutorial): the speech balloon is 60 and the field text 65,
+    // two below v271's 62 and 67. Where the shift starts below 60 isn't known; ActQuestComplete and Point keep
+    // their v271 numbers until a capture shows them.
+    SpeechBalloon(60),
     ActQuestComplete(60),
     Point(61),
-    SpeechBalloon(62),
-    TextEffect(67),
+    TextEffect(65),
     SkillPreLoopEnd(68),
     Aiming(69),
     Unk70(70),

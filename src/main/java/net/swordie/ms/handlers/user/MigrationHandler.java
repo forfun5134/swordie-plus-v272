@@ -255,7 +255,12 @@ public class MigrationHandler {
         BurningGifts.prepareHyper(chr);
         BurningGifts.reopenUnclaimedSupport(chr);
         HeroicGiftClaims.prepareOffer(chr);
-        chr.warp(field, true);
+        var homePortal = net.swordie.ms.client.character.home.Home.loginPortal(chr, field);
+        if (homePortal != null) {
+            chr.warp(field, homePortal, true); // logged out in the Home: at the town square's house portal (GMS)
+        } else {
+            chr.warp(field, true);
+        }
         sendAfterSetField(chr);
         sendLoginState(c, chr, acc);
     }
@@ -458,6 +463,7 @@ public class MigrationHandler {
             LinkSkillsModule.initLinkSkills(acc, chr);
 
             chr.login();
+            net.swordie.ms.client.character.home.Home.notifyFinishedShoppingOnLogin(chr);
             ToggleSkillMemory.onLogin(chr, SkillHandler::castToggleAtLogin);
 
             chr.setInit(true);
@@ -788,6 +794,19 @@ public class MigrationHandler {
         byte portalID = inPacket.decodeByte();
         String portalName = inPacket.decodeString();
         Portal portal = chr.getField().getInfo().getPortalByName(portalName);
+        if (portal == null) {
+            // a Home is drawn from its Construction template's map, whose portals the client then uses
+            int image = net.swordie.ms.client.character.home.Home.mapImageFor(chr, chr.getField());
+            var info = image == 0 ? null : net.swordie.ms.loaders.FieldData.getFieldInfoById(image);
+            portal = info == null ? null : info.getPortalByName(portalName);
+            // Expanded Colonial homes repeat these touch requests while crossing the zone. Until a GMS
+            // capture establishes the response, leave movement to the client and skip the missing script.
+            if (portal != null && ("myHome_3rdMove00".equals(portal.getScript())
+                    || "myHome_3rdMove01".equals(portal.getScript()))
+                    && !ScriptManagerImpl.scriptFileExists("portal", portal.getScript())) {
+                return;
+            }
+        }
         String script = portalName;
         if (portal != null) {
             portalID = (byte) portal.getId();

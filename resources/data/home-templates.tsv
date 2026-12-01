@@ -1,0 +1,42 @@
+# Etc/myHome.img/Construction: template number, its house map (templateMapID), category, type, name
+template	map	category	type	name
+1	871100000	tutorial_basic	default	Little Mushroom House
+2	871100001	mushroom_normal	curved	Cozy Mushroom House Plan A
+3	871100002	mushroom_normal	diagonal	Cozy Mushroom House Plan B
+4	871100003	mushroom_normal	ladder	Cozy Mushroom House Plan C
+5	871100004	mansion_normal	curved	Colonial-Style Home Plan A
+6	871100005	mansion_normal	diagonal	Colonial-Style Home Plan B
+7	871100006	mansion_normal	ladder	Colonial-Style Home Plan C
+8	871100007	halloween_normal	center	Halloween Manor - Grand Staircases
+9	871100008	halloween_normal	curved	Halloween Manor - Quarter Staircases
+10	871100009	halloween_normal	ladder	Halloween Manor - Ladders
+11	871100010	NewYear_normal	default	Eastern-Style Home - Normal
+12	871100011	terrace_normal	diagonal	Beach Townhouse - Straight Staircases
+13	871100012	terrace_normal	curved	Beach Townhouse - Quarter Staircases
+14	871100013	terrace_normal	ladder	Beach Townhouse - Ladder & Stairs
+15	871100014	Christmas_normal	diagonal	Two-Story Maplemas Cabin - Straight Staircase
+16	871100015	Christmas_normal	ladder	Two-Story Maplemas Cabin - Ladder
+17	871100016	Christmas_normal	hidden	Two-Story Maplemas Cabin - Enclosed Staircase
+18	871100017	mushroom_expanded	curved	Expanded Cozy Mushroom House: Quarter Staircases
+19	871100018	mushroom_expanded	diagonal	Expanded Cozy Mushroom House: Straight Staircases
+20	871100019	mushroom_expanded	ladder	Expanded Cozy Mushroom House: Ladders
+21	871100020	mansion_expanded	diagonal	Expanded Colonial-Style Home: Straight Staircases
+22	871100021	mansion_expanded	curved	Expanded Colonial-Style Home: Quarter Staircases
+23	871100022	mansion_expanded	ladder	Expanded Colonial-Style Home: Ladders
+24	871100023	terrace_expanded	diagonal	Expanded Beach Townhouse: Straight Staircases
+25	871100024	terrace_expanded	curved	Expanded Beach Townhouse: Quarter Staircases
+26	871100025	terrace_expanded	ladder	Expanded Beach Townhouse: Ladder & Stairs
+27	871100026	NewYear_expanded	ladder	Expanded Eastern-Style Home - Ladders
+28	871100027	NewYear_expanded	curved	Exp. Eastern-Style Home - Staircases
+29	871100028	halloween_expanded	center	Expanded Halloween Manor: Grand Staircases
+30	871100029	halloween_expanded	curved	Expanded Halloween Manor: Quarter Staircases
+31	871100030	halloween_expanded	ladder	Expanded Halloween Manor: Ladders
+32	871100031	Christmas_expanded	diagonal	Exp. Maplemas Hut - Straight Stairs
+33	871100032	Christmas_expanded	ladder	Expanded Maplemas Hut - Ladders
+34	871100033	Christmas_expanded	hidden	Expanded Maplemas Hut - Enclosed Staircases
+44	871100043	onepunchman_limited	default	Saitama's Place
+45	871100044	onepunchman_limited	leftside	Saitama's Place
+46	871100045	onepunchman_limited	rightside	Saitama's Place
+47	871100046	School_limited	default	Maple University
+48	871100047	School_limited	rightside	Maple School - Right side Staircase
+49	871100048	School_limited	leftside	Maple School - Left side Staircase

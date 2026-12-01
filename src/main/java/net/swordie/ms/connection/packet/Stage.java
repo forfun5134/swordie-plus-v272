@@ -94,7 +94,10 @@ public class Stage {
             outPacket.encodeInt(field.getId());
             outPacket.encodeByte(portal);
             outPacket.encodeInt(chr.getAvatarData().getCharacterStat().getHp());
-            outPacket.encodeInt(0); // unknown, GMS sends 0
+            // the map whose image the field is drawn from, 0 for the field's own (v271: kept at CharacterData +0x2a9,
+            // handed to the field's load as +0x30, 0x143455470 loads it in place of the field id's). A Home uses it:
+            // field 871200000 (fieldType 500) drawn from its Construction template's map, housingGrid included.
+            outPacket.encodeInt(net.swordie.ms.client.character.home.Home.mapImageFor(chr, field));
             outPacket.encodeByte(false); // has position (int x, int y)
         }
 

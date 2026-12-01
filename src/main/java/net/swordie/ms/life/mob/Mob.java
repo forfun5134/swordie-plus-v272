@@ -62,6 +62,7 @@ import net.swordie.ms.life.drop.Drop;
 import net.swordie.ms.life.drop.DropInfo;
 import net.swordie.ms.life.drop.DropTuning;
 import net.swordie.ms.life.drop.EquipCatalogDrops;
+import net.swordie.ms.life.drop.HomeFurnishingDrops;
 import net.swordie.ms.life.drop.KillRates;
 import net.swordie.ms.life.drop.MesoDrops;
 import net.swordie.ms.life.drop.SpellTraceDrops;
@@ -1239,6 +1240,7 @@ public class Mob extends Life {
         if (ordinary && !golluxNoEquips) {
             EquipCatalogDrops.add(dropInfoSet, getForcedMobStat().getLevel(), mostDamageChar, users, settings);
         }
+        HomeFurnishingDrops.add(dropInfoSet, getTemplateId(), getField(), settings);
         if (getField().getInstance() != null && getField().getInstance().getInstanceHelper() != null) {
             getField().getInstance().getInstanceHelper().adjustMobDrops(this, mostDamageChar, dropInfoSet);
         }

@@ -1309,8 +1309,9 @@ public enum OutHeader {
     GRAY_BACKGROUND(UNVERIFIED_OP), // v265 1306; v271 1306 is DEATH_COUNT_INFO_2
     GET_NPC_CURRENT_ACTION(1399), // v265 1307
     CAMERA_ROTATION(UNVERIFIED_OP), // v265 1036; v271 1036 is TOSSED_BY_MOB_SKILL
-    CAMERA_SWITCH(1402), // v271 (v265 1311): local table, reads as v265
-    NETWORK(1403), // v265 1312
+    CAMERA_SWITCH(1403), // GMS 272.3 capture (2026-11-21, the Home tutorial scenes): byte type, then for types with values
+    // a zero byte and ints (FieldPacket.cameraSwitch); 1402 had no GMS packet. (v271 1376, v265 1311)
+    NETWORK(UNVERIFIED_OP), // v265 1312; 272.3's 1403 is CAMERA_SWITCH (GMS capture)
     USER_SET_FIELD_FLOATING(1404), // v265 1313
     ADD_POPUP_SAY(1405), // v271 (v265 1314): local table, 4 4 S S 1 4 1 1 4 1
     REMOVE_POPUP_SAY(UNVERIFIED_OP), // v265 1315; v271 1315 is SET_FLIP_THE_COIN_ENABLED
@@ -2747,6 +2748,7 @@ public enum OutHeader {
     UNK_EVENT_ACHIEVEMENTS_2865(2866), // 272 0x14498b570: 4 4 4 n x (4 4 S S 4 4 4 S 4 4 4): Nenne/TuTu hunts ("Hunt 100 Tutu Clones", keys 59600_1 ...); the same for every account
     UNK_JOB_STAGES_2866(2867), // 272 0x14498b5d0: 4 S 4 n x (4 4 4 S 4 4 S S 4) per job (Aran, Demon, Evan, Lumi ...) with BtNormal/BtQuestion/Stage/cdirec_N; the same for every account
     UNK_2868(2869), // 272 0x14498b6e0: 4 n, n x (4 x9 S 4 4 4 4 S S 4 S 4); the same for every account
+    OPEN_NAMED_UI(2874), // v272.3: 1, string "UIHousingManager"
     UNK_EVENT_BENEFITS_2874(2875), // 272 0x14498b810: event item benefits ("Double-click to obtain the Viva Unlimited Elixir", Hyper Teleport Rock every 30 minutes); a few variants
     UNK_REWARD_POINTS_2875(2876), // 272 0x14498c040: n x (4 4 B8 B8 ... S ... S 4 4): "Press the [Button] to receive 100 Reward Points." rows; the same for every account
     EGO_EQUIP_COMPLETE(2957), // v271 (v265 2805): 0x14461b4b0 (cmp 0xb51); v271 2805 is GUILD_ATTEND_MAP_INFO; v265 RE: 1 success, 1 effect (2794 is a CField sub-router, not this)

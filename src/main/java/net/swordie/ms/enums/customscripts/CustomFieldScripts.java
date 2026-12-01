@@ -39,6 +39,9 @@ public enum CustomFieldScripts { // Custom Field Scripts
     zero_lost_time(328090310), // Zero's story: The Right Choice (40704)
     commerci_canal_end(865020500), // Commerci: The Raging River (17703), [Mission] Eliminate Riverson (17922)
     navigator_relic_room(912070000), // Explorer pirates: Investigating the Discovery (1501)
+    ardentmill_herb_field(910001001), // Saffron's Herb Field: the lecture's Silver Herbs (3195, 3196)
+    ardentmill_mine(910001002), // Cole's Mine: the lecture's Silver Veins (3197, 3198)
+    myHomeOnUserEnter(871200000), // the Home field (fieldType 500), as the house maps' own onUserEnter: Home actors
     ;
     private int id;
 

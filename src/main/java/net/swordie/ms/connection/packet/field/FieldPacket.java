@@ -2103,4 +2103,23 @@ public class FieldPacket {
         out.encodeString(value);
         return out;
     }
+
+
+    /**
+     * CAMERA_SWITCH as GMS 272.3 sends it (packet capture 2026-11-21, the Home tutorial): a type byte, then for types
+     * with values a zero byte and ints. Seen: 9 and 8 (scene camera on), 12 (0, x, y: camera to a map position),
+     * 13 (ms, dx, dy: pan by an offset), 14 (0, 2000, 1000), 17 (ms, timePos, scale, x, y: zoom on a map position),
+     * 18 (the same, relative to the player), 19 (0: back to normal). Scripts pass GMS's values as they are. Scripts continue immediately. A client camera reply can arrive after the next prompt.
+     */
+    public static OutPacket cameraSwitch(int type, int... values) {
+        OutPacket outPacket = new OutPacket(OutHeader.CAMERA_SWITCH);
+        outPacket.encodeByte(type);
+        if (values.length > 0) {
+            outPacket.encodeByte(0);
+            for (int value : values) {
+                outPacket.encodeInt(value);
+            }
+        }
+        return outPacket;
+    }
 }

@@ -61,9 +61,18 @@ public final class ClassQuestSetupModule {
             // Find Altar Key 1-3, Power of the Relic -> Research and Rescue (35904), Relic's Guidance - Partem (35939)
             return new int[]{35900, 35901, 35902, 35903};
         }
+        if (JobConstants.isKanna(job) && job >= JobConstants.JobEnum.KANNA_2.getJobId()) {
+            // modernms: a Kanna past her 2nd job by another way (@job, a skip) never did Back on Your Feet (68537, 2nd
+            // job), and as 4210+ can't take it anymore: A New Home (68538, 3rd job) needs it
+            return new int[]{57439, 68537};
+        }
         if (JobConstants.isKanna(job) && job >= JobConstants.JobEnum.KANNA_1.getJobId()) {
             // Kanna's own tutorial doesn't exist here (she plays Hayato's), so her story quest is never completed
             return new int[]{57439}; // -> Maple Adjustment Period (57458)
+        }
+        if (JobConstants.isHayato(job) && job >= JobConstants.JobEnum.HAYATO_2.getJobId()) {
+            // modernms: the same for Hayato: Back on Your Feet (68517, 2nd job) -> A New Home (68518, 3rd job)
+            return new int[]{68517};
         }
         if (JobConstants.isCadena(job) && job >= JobConstants.JobEnum.CADENA_1.getJobId()) {
             // The Nightmare to Seeking Treatment -> Beginner's Luck (34604); First Fighting Tactic -> Second (34657)

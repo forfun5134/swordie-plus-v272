@@ -215,6 +215,7 @@ public class GameConstants {
     // Custom quest records (not in Quest.wz) used to remember things across logins.
     public static final int FREE_MARKET_RETURN_QR = 89999950; // map to return to when leaving the Free Market
     public static final int VISITED_TOWNS_QR = 89999951; // towns visited, for @go
+    public static final int HOME_QR = 89999941; // server-only record: Home dailies and cooldowns (caretaker support, crystal ball)
     public static final int MENU_RECENT_QR = 89999948; // server-only record: the last places @menu took the character
 
     // ---- Rebirth (@rebirth / the NPC Lawry, see RebirthModule) ----

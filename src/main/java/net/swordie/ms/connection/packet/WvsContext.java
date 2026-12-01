@@ -2387,6 +2387,104 @@ public class WvsContext {
         return outPacket;
     }
 
+    /** Type 14, owner state on entry to the Home. Stored furniture follows in type 16 updates. */
+    public static OutPacket extraSystemHousingStorageOwner(int userId, long homeId) {
+        return extraSystemHousingStorageOwner(userId, homeId, 12);
+    }
+
+    /** As above with the visitor permissions (property 22, AuthorityFlag: 12 all ... 8 none). */
+    public static OutPacket extraSystemHousingStorageOwner(int userId, long homeId, long authorityFlag) {
+        return extraSystemHousingStorageOwner(userId, homeId, authorityFlag, java.util.List.of());
+    }
+
+    /**
+     * An int list property of the storage, as GMS 272.3 lays them out (packet capture 2026-11-22, the storage blob):
+     * the key, the element count (zigzag), each element's index (1-based short) and value, then a 0 short.
+     */
+    public static void encodeHousingIntList(OutPacket out, int key, java.util.Collection<Integer> values) {
+        out.encodeShort(key);
+        out.encodeCompactInt(values.size());
+        int index = 1;
+        for (int value : values) {
+            out.encodeShort(index++);
+            out.encodeInt(value);
+        }
+        out.encodeShort(0);
+    }
+
+    /** Property 10 is UnlockInventory, shared by blueprint keys and Construction part item IDs. */
+    public static OutPacket extraSystemHousingStorageOwner(int userId, long homeId, long authorityFlag,
+                                                          java.util.Collection<Integer> unlockInventory) {
+        var storage = new OutPacket();
+        storage.encodeShort(1);
+        storage.encodeInt(userId); // same account ID as the Home actors' NetOwnerID
+        storage.encodeShort(2);
+        storage.encodeInt(1); // 0 before acquiring the house, 1 afterwards in GMS
+        storage.encodeShort(6);
+        storage.encodeLong(homeId); // ModernMS keys each persistent house by character ID
+        if (!unlockInventory.isEmpty()) {
+            encodeHousingIntList(storage, 10, unlockInventory);
+        }
+        storage.encodeShort(22);
+        storage.encodeLong(authorityFlag); // visitor permissions: 12 all visitors (GMS, before and after the tutorial)
+        storage.encodeShort(0); // end of properties
+        storage.encodeShort(0); // no sub-blocks
+
+        byte[] data = storage.getData();
+        var outPacket = startExtraSystem(ExtraSystemType.HousingStorage);
+        outPacket.encodeCompactInt(data.length);
+        outPacket.encodeArr(data);
+        return outPacket;
+    }
+
+    /** Type 14 with some storage properties (already laid out: short key, value, ..., then 0 0), as GMS sends a change. */
+    public static OutPacket extraSystemHousingStorageData(byte[] data) {
+        var outPacket = startExtraSystem(ExtraSystemType.HousingStorage);
+        outPacket.encodeCompactInt(data.length);
+        outPacket.encodeArr(data);
+        return outPacket;
+    }
+
+    /** Type 15 (v272.3, GMS capture 2026-11-23; v271.5 14): a building customization (Construction part item) unlocked (int item id; storage +0x178). */
+    public static OutPacket extraSystemHousingUnlock(int itemId) {
+        var outPacket = startExtraSystem(ExtraSystemType.HousingUnlock);
+
+        outPacket.encodeInt(itemId);
+
+        return outPacket;
+    }
+
+    /** Type 16 (v272.3; v271.5 15): a furniture put into the Home furnishing storage (long FurnitureSN, int item id; 0x14617e9d0). */
+    public static OutPacket extraSystemHousingStorageAdd(long sn, int itemId) {
+        var outPacket = startExtraSystem(ExtraSystemType.HousingStorageAdd);
+
+        outPacket.encodeLong(sn);
+        outPacket.encodeInt(itemId);
+
+        return outPacket;
+    }
+
+    /** Type 17 (v272.3, unverified; v271.5 16): a furniture taken out of the Home furnishing storage (long FurnitureSN; 0x14617ec80). */
+    public static OutPacket extraSystemHousingStorageRemove(long sn) {
+        var outPacket = startExtraSystem(ExtraSystemType.HousingStorageRemove);
+
+        outPacket.encodeLong(sn);
+
+        return outPacket;
+    }
+
+    /** GMS v272.3 sends subtype 19 without arguments when the caretaker has finished shopping. */
+    public static OutPacket extraSystemHousingShoppingComplete() {
+        return startExtraSystem(ExtraSystemType.HousingShoppingComplete);
+    }
+
+    /** Type 20: the Home furnishing a character sits on (int item id), sent before the chair's TELEPORT. */
+    public static OutPacket extraSystemHousingSit(int itemId) {
+        var outPacket = startExtraSystem(ExtraSystemType.HousingSit);
+        outPacket.encodeInt(itemId);
+        return outPacket;
+    }
+
     /** Type 48, no body: GMS sends it after the three gauge slot clears of each field entry. */
     public static OutPacket extraSystemGaugesCleared() {
         return startExtraSystem(ExtraSystemType.GaugesCleared);
