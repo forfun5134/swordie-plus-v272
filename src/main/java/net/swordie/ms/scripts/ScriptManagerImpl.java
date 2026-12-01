@@ -2083,6 +2083,15 @@ public class ScriptManagerImpl implements ScriptManager {
 
     /** A scene GMS gives no skip button (its key is empty) passes skipButton false. */
     public void lockInGameUI(boolean lock, boolean blackFrame, boolean skipButton) {
+        lockInGameUI(lock, blackFrame, skipButton, false);
+    }
+
+    /** The Mushroom Park capture enters direction mode with an empty key and no standalone-mode packet. */
+    public void enterNativeCameraDirectionMode() {
+        lockInGameUI(true, false, false, true);
+    }
+
+    private void lockInGameUI(boolean lock, boolean blackFrame, boolean skipButton, boolean nativeCameraEntry) {
         boolean wasLocked = uiLocked;
         uiLocked = lock;
         markDirectionMode(lock);
@@ -2114,14 +2123,16 @@ public class ScriptManagerImpl implements ScriptManager {
             if (lock != wasLocked) {
                 runner.write(FieldPacket.setTemporarySkillSet(0, 0, false)); // GMS clears the skill bar before each mode change
             }
-            if (lock && net.swordie.ms.ServerSettings.getBoolean("scene.skipButton", true)) {
+            if (nativeCameraEntry) {
+                runner.write(UserLocal.setInGameDirectionModeWithSkip(false, ""));
+            } else if (lock && net.swordie.ms.ServerSettings.getBoolean("scene.skipButton", true)) {
                 // a party scene skips together from the leader's button; GMS's empty key makes a member's button local only
                 String skipKey = skipButton && leadsPartyScene() ? "skip_" + runner.getFieldID() : "";
                 runner.write(UserLocal.setInGameDirectionModeWithSkip(blackFrame, skipKey));
             } else {
                 runner.write(UserLocal.setInGameDirectionMode(lock, blackFrame, false));
             }
-            if (lock != wasLocked) {
+            if (lock != wasLocked && !nativeCameraEntry) {
                 if (lock) {
                     runner.write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.sceneStart()));
                 }
@@ -2663,6 +2674,31 @@ public class ScriptManagerImpl implements ScriptManager {
 
     public void warpInstanceOut() {
         warpInstance(-1, false, 0, false);
+    }
+
+    /** A house map's onUserEnter (myHomeOnUserEnter): sends the Home's actors (Home). */
+    public void enterHome() {
+        net.swordie.ms.client.character.home.Home.onUserEnter(getChr());
+    }
+
+    /** As {@link #enterHome()}, with Home test options (Home.onUserEnter). */
+    /** Unlocks Home Construction templates (a blueprint); returns how many weren't unlocked yet. */
+    public int unlockHomeTemplates(int... templates) {
+        return net.swordie.ms.client.character.home.Home.unlockTemplates(getChr(), templates);
+    }
+
+    /** Unlocks a Home building customization (a Construction part item); false when already owned. */
+    public boolean unlockHomePart(int itemId) {
+        return net.swordie.ms.client.character.home.Home.unlockPart(getChr(), itemId);
+    }
+
+    /** Puts a furniture item into the Home furnishing storage; false when the storage is full. */
+    public boolean addHomeFurniture(int itemId) {
+        return net.swordie.ms.client.character.home.Home.addToStorage(getChr(), itemId);
+    }
+
+    public void enterHome(String options) {
+        net.swordie.ms.client.character.home.Home.onUserEnter(getChr(), options);
     }
 
     public void warpInstanceIn(int id, int portal) {
@@ -3510,6 +3546,23 @@ public class ScriptManagerImpl implements ScriptManager {
 
     /** spawnNpc that returns the NPC's object id (0 if not in the data), for scenes with several of one NPC. */
     public int spawnNpcGetObjectId(int npcId, int x, int y, boolean flip) {
+        return spawnNpcGetObjectId(npcId, x, y, flip, 0);
+    }
+
+    /**
+     * spawnNpcGetObjectId with a fade-in: GMS (packet capture 2026-11-21) spawns Alvin in the first-visit scene with
+     * 1000 in the spawn field after the notice board type (Npc.alpha), and he fades in over about a second.
+     */
+    public int spawnNpcGetObjectId(int npcId, int x, int y, boolean flip, int fadeInMs) {
+        return spawnNpcGetObjectId(npcId, x, y, flip, fadeInMs, -1);
+    }
+
+    /**
+     * spawnNpcGetObjectId on a given foothold (fh &lt; 0: the one below (x, y) in this field). A Home is drawn from its
+     * template map, whose footholds the field's own don't match: GMS spawns the house's scene NPCs on foothold 3, the
+     * house floor (packet capture 2026-11-21, recording-03).
+     */
+    public int spawnNpcGetObjectId(int npcId, int x, int y, boolean flip, int fadeInMs, int fh) {
         Npc npc = NpcData.getNpcDeepCopyById(npcId);
         if (npc == null) {
             return 0; // not in this version's Npc.wz (logged by NpcData)
@@ -3521,9 +3574,12 @@ public class ScriptManagerImpl implements ScriptManager {
         npc.setRx1(x + 50);
         npc.setFlip(flip);
         npc.setMove(npc.isForceMove());
-        Foothold fh = getField().findFootHoldBelow(new Position(x, y - 2));
-        if (fh != null) {
-            npc.setFh(fh.getId());
+        npc.setAlpha(fadeInMs);
+        Foothold below = fh >= 0 ? null : getField().findFootHoldBelow(new Position(x, y - 2));
+        if (fh >= 0) {
+            npc.setFh(fh);
+        } else if (below != null) {
+            npc.setFh(below.getId());
         }
         npc.setNotRespawnable(true);
         if (npc.getField() == null) {
@@ -5941,6 +5997,11 @@ public class ScriptManagerImpl implements ScriptManager {
         chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.avatarLookSet(equipIDs)));
     }
 
+    /** In-game direction event 28 with {@code value}: GMS's last event of a scene (700), see InGameDirectionEvent#sceneEnd. */
+    public void directionSceneEnd(int value) {
+        getChr().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.sceneEnd(value)));
+    }
+
     public void removeAdditionalEffect() {
         chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.removeAdditionalEffect()));
     }
@@ -6428,6 +6489,16 @@ public class ScriptManagerImpl implements ScriptManager {
 
     public void setMapTaggedObjectSmoothVisible(String key, boolean visible, int manual, int delay) {
         chrOrStop().write(MapLoadable.setMapTaggedObjectSmoothVisible(new MapTaggedObject(key, visible, manual, delay)));
+    }
+
+    /** SET_MAP_TAGGED_OBJECT_ANIMATION for one tag (v271 0x143aecb60: 4 n, n x (S 4)). */
+    public void setMapTaggedObjectAnimation(String key, int delay) {
+        getChr().write(MapLoadable.setMapTaggedObjectAnimation(new MapTaggedObject(key, true, 0, delay)));
+    }
+
+    /** CAMERA_SWITCH with GMS's values (FieldPacket.cameraSwitch); the v272.3 camera reply does not resume a script wait. */
+    public void cameraSwitch(int type, int... values) {
+        getChr().write(FieldPacket.cameraSwitch(type, values));
     }
 
     public void setMapTaggedObjectVisible(String key, boolean visible, int manual, int delay) {

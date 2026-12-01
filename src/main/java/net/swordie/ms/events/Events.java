@@ -286,6 +286,7 @@ public class Events {
      * @param mob mob that has died
      */
     public static void onMobDeath(Field field, Mob mob) {
+        net.swordie.ms.client.character.home.HomeEpisodes.onMobDeath(field, mob);
         net.swordie.ms.life.mob.boss.papulatus.PapulatusPhases.onDeath(mob);
         PapulatusSealTime.onMobDeath(field, mob);
         var instanceHelper = InstanceHelperFactory.getHelperByInstance(field.getInstance());

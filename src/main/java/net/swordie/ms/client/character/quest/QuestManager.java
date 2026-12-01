@@ -1194,6 +1194,7 @@ public class QuestManager {
         net.swordie.ms.client.character.achievement.MapleAchievements.onQuestState(chr, questId, 2);
         if (firstCompletion) {
             HyperBlink.onQuestCompleted(chr, questId);
+            net.swordie.ms.client.character.home.HomeEpisodes.onQuestCompleted(chr, questId);
         }
         if (giveRewards) {
             net.swordie.ms.world.HolidayEvents.onQuestCompleted(chr, questId); // holiday event rewards

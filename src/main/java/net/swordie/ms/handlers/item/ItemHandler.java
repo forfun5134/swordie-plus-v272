@@ -1084,6 +1084,11 @@ public class ItemHandler {
         }
 
 
+        if (net.swordie.ms.client.character.home.Home.isPartPack(itemID)) { // Home house packs unlock their parts
+            net.swordie.ms.client.character.home.Home.usePartPack(chr, item);
+            return;
+        }
+
         if (net.swordie.ms.client.character.BurningModule.isBurninator(itemID)) {
             String why = net.swordie.ms.client.character.BurningModule.useBurninator(chr, itemID);
             if (why == null) {

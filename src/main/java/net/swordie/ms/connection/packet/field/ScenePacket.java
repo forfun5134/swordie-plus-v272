@@ -127,6 +127,21 @@ public final class ScenePacket {
         return UserLocal.inGameDirectionEvent(InGameDirectionEvent.face(expression, durationMs));
     }
 
+    /**
+     * FORCED_STAT_SET with one byte per set bit, as GMS 272.3 sends it on entering the Town Square tour
+     * (871000012, packet capture 2026-11-21, re-exported recording-02): mask 0x1400, then 55 and 55. Bits 0x400 and
+     * 0x1000 are speed and max speed in older forced-stat layouts; the walk in that scene is slower than a normal
+     * character's.
+     */
+    public static OutPacket forcedStatBytes(int mask, int... values) {
+        OutPacket out = new OutPacket(OutHeader.FORCED_STAT_SET);
+        out.encodeInt(mask);
+        for (int value : values) {
+            out.encodeByte(value);
+        }
+        return out;
+    }
+
     /** the avatar's walking speed for a scripted walk (GMS scenes: 80-300) */
     public static OutPacket moveSpeed(int speed) {
         OutPacket out = new OutPacket(OutHeader.FORCED_STAT_SET);
@@ -167,6 +182,32 @@ public final class ScenePacket {
         out.encodeInt(NAVIGATION_TO_NPC);
         out.encodeString(String.valueOf(npcId));
         out.encodeInt(questId);
+        return out;
+    }
+
+    /**
+     * The guide arrow to a portal of a map (GMS 272.3 packet capture 2026-11-21: kind 0 and the portal's name, e.g.
+     * "goHome" in the Querencia square, "out00" in a Home).
+     */
+    public static OutPacket navigationToPortal(int fieldId, String portalName) {
+        OutPacket out = new OutPacket(OutHeader.START_NAVIGATION);
+        out.encodeInt(fieldId);
+        out.encodeInt(0);
+        out.encodeString(portalName);
+        out.encodeInt(0);
+        return out;
+    }
+
+    /**
+     * An NPC partner that follows the character in this map (SET_PARTNER; GMS 272.3 packet capture 2026-11-21: Amy
+     * and Alvin follow you through the Querencia square, byte 1, the NPC template, an id per partner, byte 0).
+     */
+    public static OutPacket partner(int npcTemplateId, int partnerId) {
+        OutPacket out = new OutPacket(OutHeader.SET_PARTNER);
+        out.encodeByte(1);
+        out.encodeInt(npcTemplateId);
+        out.encodeInt(partnerId);
+        out.encodeByte(0);
         return out;
     }
 

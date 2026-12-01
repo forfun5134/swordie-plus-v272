@@ -1,0 +1,37 @@
+# Home trophy furnishings bosses drop (HomeFurnishingDrops): the boss and difficulties as BossFirstClearModule names a
+# clear (boss-clear-mobs.tsv and the mobs BossConstants owns), the furnishing, and the source. Bosses and difficulties:
+# maplestorywiki.net Home/Furnishings, Trophy section (2026-11-29). GMS publishes no rate: the world's
+# home_furnishing_drop_chance setting is the chance per clear. Not here: Balrog-Horn Throne (2672045, Easy Balrog: the
+# server's Balrog drops nothing yet) and Tengu Feather Dreamcatcher (2671053, the wiki names no boss fight for it).
+# Rows with boss "mob" name monsters by id instead (bosses with no clear record): Dorothy (Tower of Oz), Dyle and Seruf,
+# from the MapleStory Housing Info Sheet (r2dtu, "confirmed to drop"); all three are in Etc.wz's Boss collection.
+boss	difficulties	item	note
+Gollux	Hell	2672074	Gollux Wood Bench
+OMNI-CLN		2672049	OMNI-CLN Vacuum (one difficulty)
+Horntail	Chaos	2672070	Horntail Fountain
+Von Leon	Hard	2672069	Lion Ice Sculpture
+Arkarium	Normal	2672073	Arkarium Statue
+Hilla	Normal,Hard	2672013	Hilla Obelisk Floor Lamp
+Pink Bean	Normal,Chaos	2672075	Pink Bean Armchair
+Cygnus	Easy,Normal	2671112	Plush Cygnus Shelf
+Zakum	Normal,Chaos	2672046	Zakum Hand Table
+Pierre	Normal,Chaos	2672051	Pierre Umbrella Stand
+Von Bon	Normal,Chaos	2671111	Von Bon Windup Clock
+Crimson Queen	Normal,Chaos	2672052	Crimson Queen Vanity Table
+Magnus	Normal,Hard	2672048	Magnus Horn Throne
+Vellum	Normal,Chaos	2672053	Vellum Lava Bathtub
+Papulatus	Normal,Chaos	2671019	Papulatus Wall Clock
+Damien	Normal,Hard	2672137	Damien's Sword
+Lotus	Normal,Hard,Extreme	2672072	Orchid's Plush Bunny
+Lucid	Normal,Hard	2672076	Lucid's Canopy Bed
+Will	Normal,Hard	2672136	Will's Web Swing Chair
+Guardian Angel Slime	Normal,Chaos	2672182	Guardian Angel Slime Fountain
+Gloom	Normal,Chaos	2672183	Gloom Dark Bean Bag
+Darknell	Normal,Hard	2671136	Darknell's Helmet Decoration
+Verus Hilla	Normal,Hard	2672184	Soul Candle
+Chosen Seren	Normal,Hard,Extreme	2671137	Holy Sword Wall Decoration
+Kalos the Guardian	Normal	2671135	Kalos Ceiling Fan
+Black Mage	Hard,Extreme	2672185	Black Mage's Mirror
+mob	9309207	2671054	Ryude's Sword (Dorothy)
+mob	6220000	2672180	Dyle's Board Game Table (Dyle)
+mob	4220000,4220001	2672181	Seruf's Clam Bed (Seruf)

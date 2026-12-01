@@ -114,6 +114,32 @@ public class AdminCommands {
     private static final RemovedNpcTemplateDao removedNpcTemplateDao = (RemovedNpcTemplateDao) SworDaoFactory.getByClass(RemovedNpcTemplate.class);
 
     /**
+     * Home Build window test: !homeparts <1-6> sends this house's customization options in one candidate layout
+     * (Home.PART_FORMATS), to find the one the Build window lists. Nothing is saved; a relog undoes it.
+     */
+    @Command(names = {"homeparts"}, requiredType = Admin)
+    public static class HomeParts extends AdminCommand {
+
+        public static void execute(Char chr, String[] args) {
+            String[] formats = net.swordie.ms.client.character.home.Home.PART_FORMATS;
+            int format = -1;
+            try {
+                format = args.length > 1 ? Integer.parseInt(args[1]) : -1;
+            } catch (NumberFormatException ignored) {
+            }
+            if (format < 1 || format > formats.length) {
+                chr.chatMessage("Usage: !homeparts <1-" + formats.length + ">, then open Build");
+                for (int i = 0; i < formats.length; i++) {
+                    chr.chatMessage((i + 1) + ": " + formats[i]);
+                }
+                return;
+            }
+            int sent = net.swordie.ms.client.character.home.Home.testPartsFormat(chr, format);
+            chr.chatMessage("Sent " + sent + " as " + formats[format - 1] + ". Open Build to check.");
+        }
+    }
+
+    /**
      * Black Mage gauge test (only on the admin using it): !bmgauge <553|554|555> <amount> [seconds] puts
      * CurseOfCreation / CurseOfDestruction / BlackMageDebuff on this character, to see which bar the client draws.
      */
@@ -2647,6 +2673,78 @@ public class AdminCommands {
                 chr.chatMessage("Could not find quest with id " + args[1] + ", but still adding it.");
                 chr.getScriptManager().startQuestNoCheck(Integer.parseInt(args[1]));
             }
+        }
+    }
+
+    /**
+     * Replays a step of the [Home] tutorial without a new character: resets the tutorial quests (500763,
+     * 64590-64610) and the Home record, then sets up the chosen step. Steps: flyer, park, house, bed, armchair,
+     * tour, trudy.
+     */
+    @Command(names = {"homescene"}, requiredType = Tester)
+    public static class HomeScene extends AdminCommand {
+
+        public static void execute(Char chr, String[] args) {
+            String step = args.length < 2 ? "" : args[1].toLowerCase();
+            var steps = java.util.List.of("flyer", "park", "house", "bed", "armchair", "tour", "trudy");
+            if (!steps.contains(step)) {
+                chr.chatMessage(SpeakerChannel, "Format: !homescene <" + String.join("|", steps) + ">");
+                return;
+            }
+            net.swordie.ms.client.character.home.Home.resetTutorial(chr);
+            var sm = chr.getScriptManager();
+            if (step.equals("flyer")) {
+                sm.startScript(500763, "q500763s", ScriptType.Quest);
+                return;
+            }
+            sm.startQuestNoCheck(500763);
+            if (step.equals("park")) {
+                sm.startQuestNoCheck(64590);
+                sm.setQRValue(64590, "rMap", String.valueOf(chr.getFieldID()));
+                chr.warp(871000010, 0);
+                return;
+            }
+            sm.completeQuestNoRewards(500763); // GMS completes it at Mushroom Park
+            sm.completeQuestNoRewards(64590);
+            if (step.equals("house")) {
+                sm.startQuestNoCheck(64591);
+                net.swordie.ms.client.character.home.Home.goHome(chr);
+                return;
+            }
+            sm.completeQuestNoRewards(64591);
+            // bed: 64592 open (move the bed); armchair / trudy: talk to Alvin for 64594 / 64596 (he gives the
+            // armchair, Trudy visits); tour: 64595 open, played on the square scene
+            int[] done = switch (step) {
+                case "bed" -> new int[]{};
+                case "armchair" -> new int[]{64592, 64593};
+                case "tour" -> new int[]{64592, 64593, 64594};
+                default -> new int[]{64592, 64593, 64594, 64595};
+            };
+            for (int q : done) {
+                sm.completeQuestNoRewards(q);
+            }
+            if (step.equals("bed")) {
+                sm.startQuestNoCheck(64592);
+            }
+            if (step.equals("tour")) {
+                sm.startQuestNoCheck(64595);
+                chr.warp(871000012, 0);
+            } else {
+                net.swordie.ms.client.character.home.Home.goHome(chr);
+            }
+            chr.chatMessage("[Home] tutorial reset to " + step);
+        }
+    }
+
+    /** Undoes the whole [Home] tutorial (quests, their records and the house), so the flyer can start it again. */
+    @Command(names = {"resethome", "homereset"}, requiredType = Tester)
+    public static class ResetHome extends AdminCommand {
+
+        public static void execute(Char chr, String[] args) {
+            String result = net.swordie.ms.client.character.home.Home.resetTutorial(chr);
+            chr.chatMessage("[Home] reset: the tutorial (500763, 64590-64610), the Home's records (shopping, caretakers,"
+                    + " collections, settings) and your house (" + result + "). Change channel or relog to clear what"
+                    + " the client still shows.");
         }
     }
 

@@ -56,7 +56,7 @@ public class Npc extends Life {
         outPacket.encodeInt(getPresentItemTime());
         outPacket.encodeLong(94354848000000000L); // as GMS
         outPacket.encodeInt(getNoticeBoardType());
-        outPacket.encodeInt(getAlpha());
+        outPacket.encodeInt(getAlpha()); // GMS: 1000 for Alvin in the Home scene, who fades in (a fade-in time, ms)
         outPacket.encodeInt(0);
         outPacket.encodeString(getLocalRepeatEffect());
         outPacket.encodeByte(0); // true: an AvatarLook follows

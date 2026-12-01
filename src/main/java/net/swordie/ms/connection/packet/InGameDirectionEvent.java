@@ -261,6 +261,13 @@ public class InGameDirectionEvent implements Encodable {
         return igdr;
     }
 
+    /** Type 28 (reads an int): GMS sends it with 700 as a scene's last event, before direction mode goes off. */
+    public static InGameDirectionEvent sceneEnd(int value) {
+        InGameDirectionEvent igdr = new InGameDirectionEvent(InGameDirectionEventType.Unk22);
+        igdr.arg1 = value;
+        return igdr;
+    }
+
     public static InGameDirectionEvent forcedInput(int forcedInput) {
         InGameDirectionEvent igdr = new InGameDirectionEvent(InGameDirectionEventType.ForcedInput);
 

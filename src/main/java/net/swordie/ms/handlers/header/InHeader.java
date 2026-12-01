@@ -964,7 +964,8 @@ public enum InHeader {
     TELEMETRY_FIELD_POS_SINK(921), // v271 (v265 894) // 0x145303940: doubles, longs
     TELEMETRY_895_SINK(922), // v271 (v265 895): bracket, same 20-byte shape
     TELEMETRY_CLIENT_REPORT_SINK(1046), // v271 (v265 1022) // 0x145401ad0: CHAR_JOB / VER_CLIENT report
-    TELEMETRY_RPCTEST_SINK(1962), // v271 (v265 1865); also a 13-byte periodic form // 0x142f64eb0: "/rpctest"
+    GAME_USER_RPC(1962), // v271.5 1918 (v265 1865; upstream's TELEMETRY_RPCTEST_SINK): int 0x0a1a383a (GameUser), u16 method (GameUserRpc), args; the Home
+    // requests, /rpctest (0x142f64eb0) and a 13-byte periodic call come here too. GameUserRpcHandler
     // character snapshot log, sent as one burst by 0x1454093a0 (int reason 1..6): 1900 first, then the rest
     TELEMETRY_SNAPSHOT_START(1994), // v271 (v265 1900) // int reason, str
     TELEMETRY_SNAPSHOT_1892(1936), // 0x145453440: common head (str date, ints, str name, ...), then lists

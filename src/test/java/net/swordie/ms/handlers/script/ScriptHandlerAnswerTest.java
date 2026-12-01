@@ -32,6 +32,22 @@ public class ScriptHandlerAnswerTest {
     }
 
     @Test
+    public void flyerMenuWaitsForThePlayersChoiceAfterTheCameraReply() {
+        for (byte choice : new byte[]{0, 1}) {
+            Client client = clientWaitingFor(NpcMessageType.AskMenu);
+            var sm = client.getChr().getScriptManager();
+            // HomeTest v272.3: camera reset completed, then the player answered the flier.
+            ScriptHandler.handleUserScriptMessageAnswer(client,
+                    new InPacket(new byte[]{0, 0, 0, 0, 0x3B, 0x13, 1, 0, 0, 0}));
+            Mockito.verify(sm, Mockito.never()).handleAction(Mockito.any(), Mockito.anyByte(), Mockito.anyInt());
+            Mockito.verify(sm, Mockito.never()).dispose(false);
+            ScriptHandler.handleUserScriptMessageAnswer(client,
+                    new InPacket(new byte[]{0, 0, 0, 0, 6, 1, choice, 0, 0, 0}));
+            Mockito.verify(sm).handleAction(NpcMessageType.AskMenu, (byte) 1, (int) choice);
+        }
+    }
+
+    @Test
     public void forcedMoveEndResumesTheScript() {
         // 49 00 after a ForcedMove sent with its answer flag
         Client client = clientWaitingFor(NpcMessageType.ForcedMoveDone);

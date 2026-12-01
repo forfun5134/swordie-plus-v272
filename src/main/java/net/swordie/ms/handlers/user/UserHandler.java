@@ -212,6 +212,9 @@ public class UserHandler {
         if (instance != null && instance.getInstanceHelper() != null) {
             instance.getInstanceHelper().onCharMove(chr);
         }
+        if (instance != null) {
+            net.swordie.ms.client.character.home.Home.onUserMove(chr);
+        }
         field.checkCharInAffectedAreas(chr);
         field.checkCharsInMobZone();
         field.broadcastPacket(UserRemote.move(chr, movementInfo), chr);
@@ -486,6 +489,7 @@ public class UserHandler {
         int fieldSeatId = inPacket.decodeShort();
 
         if (fieldSeatId == -1) {
+            net.swordie.ms.client.character.home.Home.standUp(chr); // off a Home chair first (GMS order)
             chr.getUp();
         }
     }

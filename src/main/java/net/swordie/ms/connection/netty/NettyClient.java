@@ -279,7 +279,7 @@ public class NettyClient {
 
     /** Suffixes of the test.fieldAllow* / test.fieldInAllow* lists; "Audit" holds numbers checked by the opcode audit. */
     public static final String[] GATE_SUFFIXES = {"", "Endgame", "Boss", "Social", "Cash", "Life", "Multi",
-            "Familiar", "Enhance", "Loop", "Jobs", "Login", "Audit"};
+            "Familiar", "Enhance", "Loop", "Jobs", "Login", "Audit", "Home"};
 
     /** Out headers sent while the field test gate is on (test.fieldAllow*, minus test.fieldDeny). */
     public static final Set<String> FIELD_TEST_OUT_ALLOW = gateList("test.fieldAllow", "test.fieldDeny", "SET_FIELD");
