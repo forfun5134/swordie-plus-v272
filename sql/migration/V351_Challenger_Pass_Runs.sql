@@ -1,0 +1,30 @@
+-- Challenger Pass progress per (run_id, account_id, world_id), shared by eligible characters of that account in that
+-- world for a given run. No foreign keys: event ledgers outlive characters, accounts, and worlds.
+CREATE TABLE IF NOT EXISTS burning_event_challenger_pass (
+    run_id BIGINT NOT NULL,
+    account_id INT NOT NULL,
+    world_id INT NOT NULL,
+    lv INT NOT NULL DEFAULT 0,
+    exp INT NOT NULL DEFAULT 0,
+    this_week_exp INT NOT NULL DEFAULT 0,
+    prior_earned INT NOT NULL DEFAULT 0,
+    total_bought INT NOT NULL DEFAULT 0,
+    reset_date VARCHAR(16) NOT NULL DEFAULT '',
+    last_login_date VARCHAR(16) NOT NULL DEFAULT '',
+    da INT NOT NULL DEFAULT 0,
+    ed INT NOT NULL DEFAULT 0,
+    mp INT NOT NULL DEFAULT 0,
+    wb INT NOT NULL DEFAULT 0,
+    m0 INT NOT NULL DEFAULT 0,
+    bp INT NOT NULL DEFAULT 0,
+    missions_mask INT NOT NULL DEFAULT 0,
+    exp_purchased TINYINT(1) NOT NULL DEFAULT 0,
+    exp_active TINYINT(1) NOT NULL DEFAULT 0,
+    premium_purchased TINYINT(1) NOT NULL DEFAULT 0,
+    premium_active TINYINT(1) NOT NULL DEFAULT 0,
+    normal_claimed_mask BIGINT NOT NULL DEFAULT 0,
+    exp_claimed_mask BIGINT NOT NULL DEFAULT 0,
+    premium_claimed_mask BIGINT NOT NULL DEFAULT 0,
+    updated_at_ms BIGINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (run_id, account_id, world_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

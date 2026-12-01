@@ -64,6 +64,10 @@ public final class RunOverrides {
         return Optional.ofNullable(rewards.get(RunRewards.key(kind, level, slot)));
     }
 
+    public Optional<RewardValue> reward(String key) {
+        return Optional.ofNullable(rewards.get(key));
+    }
+
     public boolean isEmpty() {
         return size() == 0;
     }

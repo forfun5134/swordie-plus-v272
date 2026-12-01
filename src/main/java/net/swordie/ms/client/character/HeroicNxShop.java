@@ -2,6 +2,8 @@ package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.challenger.ChallengerPass;
+import net.swordie.ms.client.character.challenger.ChallengerPass.CashPurchaseOutcome;
+import net.swordie.ms.client.character.challenger.ChallengerPass.CashPurchaseResult;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.items.PetItem;
 import net.swordie.ms.client.trunk.Trunk;
@@ -99,6 +101,11 @@ public final class HeroicNxShop {
     }
 
     static Result buy(Char chr, CommodityItem ci, boolean useRewardPoints, EconomicTransaction transactions) {
+        if (ci != null && ChallengerPass.isPassSn(ci.getSn())) {
+            if (useRewardPoints || ChallengerPass.cashShopPrice(chr, ci) <= 0) {
+                return Result.INVALID_OFFER;
+            }
+        }
         int points = useRewardPoints ? rewardPointShare(ci) : 0;
         if (useRewardPoints && points <= 0) {
             return Result.INVALID_OFFER;
@@ -112,14 +119,14 @@ public final class HeroicNxShop {
     }
 
     static Result buyPackage(Char chr, CommodityItem pack, EconomicTransaction transactions) {
-        if (pack == null) {
+        if (pack == null || ChallengerPass.isPassSn(pack.getSn())) {
             return Result.INVALID_OFFER;
         }
         List<CommodityItem> contents = new ArrayList<>();
         for (int sn : EtcData.getCashPackage(pack.getItemId())) {
             CommodityItem content = EtcData.getCommodityItem(sn);
-            if (content == null) {
-                log.warn("Package {} lists commodity {}, which doesn't exist", pack.getSn(), sn);
+            if (content == null || ChallengerPass.isPassSn(content.getSn())) {
+                log.warn("Package {} lists commodity {}, which is unavailable", pack.getSn(), sn);
                 return Result.INVALID_OFFER;
             }
             contents.add(content);
@@ -129,18 +136,19 @@ public final class HeroicNxShop {
 
     /** How many of a limited offer this user bought, for the client's Can Buy count, or null for anything else. */
     public static OutPacket limitInfo(Char chr, int sn, int type) {
+        if (!RewardPointWallet.heroic(chr) || chr.getUserId() <= 0) {
+            return null;
+        }
+        if (ChallengerPass.isPassSn(sn)) {
+            return ChallengerPass.limitInfo(chr, sn, type);
+        }
         CommodityItem ci = EtcData.getCommodityItem(sn);
-        if (!RewardPointWallet.heroic(chr) || ci == null || ci.getLimitMax() <= 0 || type != ci.getLimitType()
-                || chr.getUserId() <= 0) {
+        if (ci == null || ci.getLimitMax() <= 0 || type != ci.getLimitType()) {
             return null;
         }
         try (var c = HikariCPDataSource.getConnection()) {
             int bought = (int) WALLET.scalar(c, "SELECT COUNT(*) FROM heroic_cash_purchases WHERE user_id=? "
                     + "AND commodity_sn=?", chr.getUserId(), sn);
-            // the event window's direct buy keeps its own record; the pass may not be bought twice either way
-            if (ChallengerPass.boughtBySn(chr, sn)) {
-                bought = Math.max(bought, 1);
-            }
             return CCashShop.cashItemLimit(sn, type, bought, FileTime.MAX_TIME());
         } catch (SQLException e) {
             log.error("Purchase limit of commodity {} for user {} could not be read", sn, chr.getUserId(), e);
@@ -148,15 +156,31 @@ public final class HeroicNxShop {
         }
     }
 
+    private static Result mapPassOutcome(CashPurchaseOutcome outcome) {
+        return outcome == CashPurchaseOutcome.ALREADY_BOUGHT ? Result.LIMIT_REACHED : Result.INVALID_OFFER;
+    }
+
     private static Result checkout(Char chr, CommodityItem offer, List<CommodityItem> contents, int points,
                                    boolean isPackage, EconomicTransaction transactions) {
         CharacterMutation.LOCK.lock();
         try {
             Account account = chr.getAccount();
+            boolean passSn = offer != null && ChallengerPass.isPassSn(offer.getSn());
+            if (passSn && (isPackage || points != 0)) {
+                return Result.INVALID_OFFER;
+            }
+            int effectivePrice = offer == null ? 0
+                    : (passSn ? ChallengerPass.cashShopPrice(chr, offer) : offer.getPrice());
             if (!RewardPointWallet.heroic(chr) || account == null || chr.getUserId() <= 0 || offer == null
-                    || offer.getPrice() <= 0 || contents.isEmpty()
+                    || effectivePrice <= 0 || contents.isEmpty()
                     || account.getWorldId() != chr.getWorld().getWorldId().getVal()) {
                 return Result.INVALID_OFFER;
+            }
+            if (passSn) {
+                CashPurchaseOutcome precheck = ChallengerPass.precheckCashShop(chr, offer.getSn());
+                if (precheck != CashPurchaseOutcome.PURCHASED) {
+                    return mapPassOutcome(precheck);
+                }
             }
             // the buyer's world decides which NX is spent first; read once, before anything is charged
             boolean prepaidFirst = ServerFeatures.forAccount(account)
@@ -166,7 +190,7 @@ public final class HeroicNxShop {
             if (trunk == null || trunk.getId() <= 0) {
                 return Result.RETRY;
             }
-            NxSplit paid = split(account, offer.getPrice() - points, prepaidFirst);
+            NxSplit paid = split(account, effectivePrice - points, prepaidFirst);
             if (paid == null) {
                 return Result.INSUFFICIENT_NX;
             }
@@ -197,6 +221,7 @@ public final class HeroicNxShop {
             }
             int prepaidLeft = account.getNxPrepaid() - paid.prepaid();
             int creditLeft = account.getNxCredit() - paid.credit();
+            CashPurchaseResult[] passResult = {null};
             var outcome = transactions.execute("rp:" + chr.getUserId(), request, c -> {
                 var balance = RewardPointWallet.lockWallet(c, chr);
                 if (WALLET.scalar(c, "SELECT COUNT(*) FROM accounts a JOIN trunks t ON t.id=a.trunkid WHERE a.id=? "
@@ -204,8 +229,8 @@ public final class HeroicNxShop {
                         account.getWorldId(), trunk.getId()) != 1) {
                     throw new Rejected(Result.INVALID_OFFER);
                 }
-                if (offer.getLimitMax() > 0 && WALLET.scalar(c, "SELECT COUNT(*) FROM heroic_cash_purchases WHERE "
-                        + "user_id=? AND commodity_sn=?", chr.getUserId(), offer.getSn()) >= offer.getLimitMax()) {
+                if (!passSn && offer.getLimitMax() > 0 && WALLET.scalar(c, "SELECT COUNT(*) FROM heroic_cash_purchases "
+                        + "WHERE user_id=? AND commodity_sn=?", chr.getUserId(), offer.getSn()) >= offer.getLimitMax()) {
                     throw new Rejected(Result.LIMIT_REACHED);
                 }
                 if (points > 0 && balance.spendable() < points) {
@@ -215,6 +240,13 @@ public final class HeroicNxShop {
                         + trunk.getLocker().stream().filter(CashItemInfo::isInit).count();
                 if (slots + added.size() > GameConstants.MAX_LOCKER_SIZE) {
                     throw new Rejected(Result.NO_SPACE);
+                }
+                if (passSn) {
+                    CashPurchaseResult res = ChallengerPass.purchaseInCashShop(c, chr, offer.getSn(), now);
+                    if (!res.ok()) {
+                        throw new Rejected(mapPassOutcome(res.outcome()));
+                    }
+                    passResult[0] = res;
                 }
                 for (CashItemInfo cii : added) {
                     var query = ITEMS.snapshotForTransaction(cii.getItem());
@@ -252,6 +284,9 @@ public final class HeroicNxShop {
             }
             account.setNxPrepaid(prepaidLeft);
             account.setNxCredit(creditLeft);
+            if (passSn && passResult[0] != null) {
+                ChallengerPass.afterCashShopPurchase(chr, offer.getSn(), passResult[0].state());
+            }
             for (CashItemInfo cii : added) {
                 cii.getItem().setInit(false);
                 cii.getItem().setLastSavedHash();

@@ -10,6 +10,7 @@ import net.swordie.ms.client.character.Char;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.IntFunction;
 import java.util.function.UnaryOperator;
 
 /** The star menu's Event List: 383 -> 0x145f65350 (groups 0x1410becc0, entries 0x1410bcf50, reset 0x1410bf3e0). */
@@ -27,15 +28,22 @@ public final class EventListPacket {
     /** The list as this character's world runs it: run-driven rows take their run's dates ({@link RunEntries}). */
     public static OutPacket list(Char chr, ChallengerSeason season, List<EventListDataRecord> events) {
         Instant now = Instant.now();
-        return list(entry -> RunEntries.overlay(chr, entry, now), season, events);
+        return list(entry -> RunEntries.overlay(chr, entry, now), cat -> RunEntries.injected(chr, cat, now),
+                season, events);
     }
 
     /** @param overlay each GMS entry as the list shows it (null: not listed) */
     public static OutPacket list(UnaryOperator<EventList.Entry> overlay, ChallengerSeason season,
                                 List<EventListDataRecord> events) {
+        return list(overlay, c -> List.of(), season, events);
+    }
+
+    /** @param overlay each GMS entry as the list shows it (null: not listed); {@code extra} adds dynamic entries per category */
+    public static OutPacket list(UnaryOperator<EventList.Entry> overlay, IntFunction<List<EventList.Entry>> extra,
+                                ChallengerSeason season, List<EventListDataRecord> events) {
         var out = new OutPacket(OutHeader.NEW_EVENT_LIST);
         out.encodeInt(EventList.groups().size() + events.size());
-        EventList.encodeGroups(out, season, overlay);
+        EventList.encodeGroups(out, season, overlay, extra);
         for (var event : events) {
             group(out, event.id());
             entry(out, event.id(), event.title(), event.description(), date(event.startDate(), event.startTime()),

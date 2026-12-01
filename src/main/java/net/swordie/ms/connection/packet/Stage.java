@@ -3,6 +3,7 @@ package net.swordie.ms.connection.packet;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharEncoder;
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.damage.DamageCalc;
 import net.swordie.ms.client.character.modules.CustomTitleModule;
 import net.swordie.ms.ServerSettings;
@@ -17,6 +18,7 @@ import net.swordie.ms.world.events.SunnySunday;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.FieldCustom;
 import net.swordie.ms.world.shop.cashshop.CashShop;
+import net.swordie.ms.world.shop.cashshop.CashShop.CommodityOverride;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
@@ -294,12 +296,17 @@ public class Stage {
     }
 
     public static OutPacket setCashShop(Char chr, CashShop cashShop, List<Integer> offSale) {
+        return setCashShop(chr, cashShop, offSale, ChallengerPass.cashShopOverrides(chr));
+    }
+
+    public static OutPacket setCashShop(Char chr, CashShop cashShop, List<Integer> offSale,
+                                        List<CommodityOverride> overrides) {
         OutPacket outPacket = new OutPacket(OutHeader.SET_CASH_SHOP.getValue());
 
         // v271 (handler 0x144120c50): B8 time, CharacterData (0x1407c9950 mode 0, as SET_FIELD), CCashShop body
         outPacket.encodeFT(FileTime.currentTime());
         CharEncoder.encodeV271Minimal(chr, outPacket);
-        cashShop.encodeV271(outPacket, offSale);
+        cashShop.encodeV271(outPacket, offSale, overrides);
 
         return outPacket;
     }

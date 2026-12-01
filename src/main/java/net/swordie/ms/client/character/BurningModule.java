@@ -11,6 +11,7 @@ import net.swordie.ms.Server;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.events.BurningEventEnrollment;
 import net.swordie.ms.client.character.events.BurningEventEnrollment.Enrollment;
+import net.swordie.ms.client.character.events.ShinePass;
 import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.world.events.ActionResult;
 import net.swordie.ms.world.events.BurningEventRun;
@@ -20,6 +21,7 @@ import net.swordie.ms.world.events.Track;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.BurningWindows.Kind;
 import net.swordie.ms.client.character.BurningWindows.Window;
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
@@ -584,6 +586,7 @@ public class BurningModule {
                 boolean held = CharacterMutation.lockMutable(chr);
                 try {
                     syncRunBurn(chr);
+                    ChallengerPass.reconcileSkill(chr);
                 } finally {
                     CharacterMutation.unlock(held);
                 }
@@ -597,6 +600,11 @@ public class BurningModule {
         } catch (RuntimeException e) {
             log.error("Burning: the online characters of the runs' worlds see the new rewards at their next channel "
                     + "entry", e);
+        }
+        try {
+            ShinePass.runPhasesChanged(changed);
+        } catch (RuntimeException e) {
+            log.error("Burning: the online characters of Shine Pass runs sync at their next login", e);
         }
     }
 

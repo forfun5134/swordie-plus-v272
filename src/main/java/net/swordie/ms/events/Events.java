@@ -4,6 +4,7 @@ import net.swordie.ms.client.character.union.UnionStatResult;
 import net.swordie.ms.connection.packet.CUIHandler;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.events.LuxeSauna;
+import net.swordie.ms.client.character.events.ShinePass;
 import net.swordie.ms.client.character.ArcaneRiverSkipModule;
 import net.swordie.ms.client.character.JobMedalModule;
 import net.swordie.ms.client.character.AutoAbilityModule;
@@ -383,6 +384,7 @@ public class Events {
         SwordieCoinRewards.onLevelUp(chr, startLevel, level); // coins at 200/250/260/270, once per account
         ChallengerMissions.onLevelUp(chr, startLevel, level);
         PlusGiftBoxes.onLevelUp(chr); // the stage boxes, once per account
+        ShinePass.onLevelUp(chr, startLevel, level);
         ProgressionLog.onLevelUp(chr);
         if (chr.getUnion() != null) {
             try {
@@ -453,6 +455,7 @@ public class Events {
             if (instanceHelper != null) {
                 instanceHelper.onWarp(chr, currentField, newField);
             }
+            ShinePass.onFieldEnter(chr);
         }
     }
 

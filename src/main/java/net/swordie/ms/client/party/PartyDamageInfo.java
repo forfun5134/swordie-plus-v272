@@ -2,6 +2,7 @@ package net.swordie.ms.client.party;
 
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.info.ExpIncreaseInfo;
+import net.swordie.ms.client.character.items.VipBooster;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.util.Util;
@@ -50,6 +51,7 @@ public class PartyDamageInfo {
         Set<Char> eligibleMembers = possibleMembers.stream().filter(this::isEligible).collect(Collectors.toSet());
         double expRate = GameConstants.getPartyExpRateByAttackersAndLeechers(attackers, eligibleMembers.size());
         var runeMulti = RuneStoneFieldModule.getRuneCurseMultiplier(mostDamageChar, mostDamageChar.getField()) / 100D;
+        boolean ignoreExpBuff = VipBooster.ignoresExpBuff(mob.getTemplateId());
 
         for (Char chr : eligibleMembers) {
             long exp = (long) (totalExp * (0.2 * damageDone.getOrDefault(chr, 0D)
@@ -58,6 +60,13 @@ public class PartyDamageInfo {
             exp *= expRate;
             exp *= runeMulti;
             exp *= chr.getCurrentLevelExpRate();
+
+            if (ignoreExpBuff) {
+                if (exp > 0) {
+                    chr.addExactExp(exp, true);
+                }
+                continue;
+            }
 
             ExpIncreaseInfo eii = new ExpIncreaseInfo();
             if (!damageDone.containsKey(chr)) {

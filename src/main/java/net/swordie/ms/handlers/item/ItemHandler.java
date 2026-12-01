@@ -7,6 +7,7 @@ import net.swordie.ms.client.character.ZeroWeaponModule;
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.HyperBlink;
+import net.swordie.ms.client.character.events.IgnitiaEffects;
 import net.swordie.ms.client.character.events.ItemBurningEquipment;
 import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.connection.packet.WvsContext;
@@ -332,6 +333,18 @@ public class ItemHandler {
             }
         }
         chr.dispose();
+    }
+
+    @Handler(op = InHeader.USER_MYSTICAL_FAMILIAR_CARD_USE_REQUEST)
+    public static void handleUserMysticalFamiliarCardUseRequest(Client c, InPacket inPacket) {
+        Char chr = c.getChr();
+        if (chr == null || inPacket.getUnreadAmount() < 14) {
+            if (chr != null) {
+                chr.dispose();
+            }
+            return;
+        }
+        ItemHandlerModule.handleMysticalFamiliarCard(inPacket, chr);
     }
 
     // client: int tick, short slot, short equip, int, byte, byte, string (no Reset x3 count on this path)
@@ -1031,6 +1044,11 @@ public class ItemHandler {
             return;
         }
         if (itemID == IgnitiaSet.KEY_ITEM) {
+            if (IgnitiaEffects.eightStageContext(chr).isPresent()) {
+                chr.chatMessage("Drag the Challenger Key onto an item you are wearing in your Equipment window.");
+                chr.dispose();
+                return;
+            }
             IgnitiaSet.use(chr, item);
             return;
         }

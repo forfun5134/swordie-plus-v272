@@ -2238,17 +2238,33 @@ public class ItemHandlerModule {
 
     public static void handleRedFamiliarCard(InPacket inPacket, Char chr, Item item) {
         int familiarId = inPacket.decodeInt();
+        rerollFamiliarPotential(chr, item, familiarId, true);
+    }
+
+    public static void handleMysticalFamiliarCard(InPacket inPacket, Char chr) {
+        inPacket.decodeInt(); // tick
+        short pos = inPacket.decodeShort();
+        int itemId = inPacket.decodeInt();
+        int familiarId = inPacket.decodeInt();
+        Item item = chr.getConsumeInventory().getItemBySlot(pos);
+        if (item == null || item.getItemId() != itemId || !ItemConstants.isMysticalFamiliarCard(itemId)) {
+            chr.dispose();
+            return;
+        }
+        rerollFamiliarPotential(chr, item, familiarId, false);
+        chr.dispose();
+    }
+
+    private static void rerollFamiliarPotential(Char chr, Item item, int familiarId, boolean canGradeUp) {
         Familiar f = chr.getFamiliarByID(familiarId);
         if (f == null) {
-            chr.dispose();
             return;
         }
         FeatureValues settings = ServerFeatures.forCharacter(chr);
         f.rerollPotentialLines(chr, settings);
-        if (Util.succeedProp(GameConstants.boosted(GameConstants.RANK_UP_CHANCE, settings))) {
+        if (canGradeUp && Util.succeedProp(GameConstants.boosted(GameConstants.RANK_UP_CHANCE, settings))) {
             f.doGradeUp(chr, settings);
         }
-        chr.write(UserLocal.familiarAddResult(f, FamiliarModifiedMask.PotLines0.getVal() + FamiliarModifiedMask.PotLines1.getVal()));
         chr.write(UserLocal.familiarModifyResult(FamiliarModifiedType.ReleaseOption, true));
         chr.consumeItem(item);
     }

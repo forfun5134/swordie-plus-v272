@@ -6477,6 +6477,31 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     /**
+     * @return why the character can't join its world's 8-stage Item Burning Plus run now, or "" when it can
+     */
+    public String itemBurningJoinRefusal() {
+        Optional<EventContext> ctx = ItemBurningEquipment.context(getChr());
+        if (ctx.isEmpty() || !ctx.get().profile().available(Track.ITEM_BURNING_PLUS)
+                || !ItemBurningWindow.eightStages(ctx.get().profile())) {
+            return ItemBurningEquipment.message(ActionResult.INELIGIBLE);
+        }
+        Optional<ItemBurningProgress.Participation> existing = getChr().getItemBurning()
+                .participation(ctx.get().run().id());
+        if (existing.isPresent()) {
+            return switch (existing.get().state()) {
+                case BOX -> "Open the #bItem Burning Box#k in your Use tab to get your Challenger equipment.";
+                case ACTIVE -> "";
+                case EXPIRED, RELEASED -> ItemBurningEquipment.message(ActionResult.ALREADY_APPLIED);
+            };
+        }
+        if (!ctx.get().progressionOpen()) {
+            return "Item Burning Plus is not open for new characters right now.";
+        }
+        String why = BurningEventEnrollment.blocker(getChr(), ctx.get());
+        return why != null ? why : "";
+    }
+
+    /**
      * Joins the world's Item Burning Plus run and hands out its box.
      *
      * @return "" when done, else what to tell the player

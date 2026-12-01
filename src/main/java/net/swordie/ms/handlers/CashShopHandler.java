@@ -9,6 +9,7 @@ import net.swordie.ms.Server;
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.ServerSettings;
 import net.swordie.ms.client.Account;
+import net.swordie.ms.client.AccountCash;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.BossMileage;
@@ -25,6 +26,7 @@ import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.trunk.Trunk;
 import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.CCashShop;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.constants.GameConstants;
@@ -45,6 +47,7 @@ import net.swordie.ms.util.Util;
 import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.world.shop.cashshop.CashItemInfo;
 import net.swordie.ms.world.shop.cashshop.CashShop;
+import net.swordie.ms.world.shop.cashshop.CashShop.CommodityOverride;
 import net.swordie.ms.world.shop.cashshop.HeroicCatalog;
 import net.swordie.ms.world.shop.cashshop.StyleBoxRates;
 import org.apache.logging.log4j.LogManager;
@@ -55,6 +58,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntPredicate;
 
 /**
  * Created on 4/23/2018.
@@ -70,6 +74,8 @@ public class CashShopHandler {
     private static final int PACKAGE_REQUEST_SIZE = 13;
     /** v271 meso checkout request type; the legacy CashItemType names this value CashItemGachapon */
     private static final byte MESO_CHECKOUT_REQUEST = 0x40;
+    private static final int PACKAGE_ITEM_DIVISOR = 1_000_000;
+    private static final int PACKAGE_ITEM_PREFIX = 9;
 
     @Handler(op = InHeader.CASH_SHOP_QUERY_CASH_REQUEST)
     public static void handleCashShopQueryCashRequest(Client c, InPacket inPacket) {
@@ -106,13 +112,12 @@ public class CashShopHandler {
             sns.add(inPacket.decodeInt());
         }
         c.write(CCashShop.cashItemLimitList(request, limitType, sns));
-        if (!chr.getWorld().isReboot()) {
-            return;
-        }
+        boolean heroic = chr.getWorld().isReboot();
         for (int sn : sns) {
-            var limit = RewardPointShop.limitInfo(chr, sn, limitType);
+            OutPacket limit = heroic ? RewardPointShop.limitInfo(chr, sn, limitType) : null;
             if (limit == null) {
-                limit = HeroicNxShop.limitInfo(chr, sn, limitType);
+                limit = heroic ? HeroicNxShop.limitInfo(chr, sn, limitType)
+                        : ChallengerPass.limitInfo(chr, sn, limitType);
             }
             if (limit != null) {
                 c.write(limit);
@@ -183,12 +188,17 @@ public class CashShopHandler {
                 // the client asks for every item it shows (4 sn, 4 3); GMS answers only items with a sale period,
                 // with Out 362 (4 sn, 4 3, 4 1, FT end). This shop has none, so no answer, as GMS for most items
                 int sn = inPacket.decodeInt();
-                if (chr.getWorld().isReboot() && inPacket.getUnreadAmount() >= 4) {
-                    // Heroic's limited Maple Rewards offers: without an answer the client shows Can Buy 0
+                if (inPacket.getUnreadAmount() >= Integer.BYTES) {
+                    // Heroic's limited Maple Rewards offers and Challenger Passes: without an answer Can Buy shows 0
                     int limitType = inPacket.decodeInt();
-                    var limit = RewardPointShop.limitInfo(chr, sn, limitType);
-                    if (limit == null) {
-                        limit = HeroicNxShop.limitInfo(chr, sn, limitType);
+                    OutPacket limit = null;
+                    if (chr.getWorld().isReboot()) {
+                        limit = RewardPointShop.limitInfo(chr, sn, limitType);
+                        if (limit == null) {
+                            limit = HeroicNxShop.limitInfo(chr, sn, limitType);
+                        }
+                    } else {
+                        limit = ChallengerPass.limitInfo(chr, sn, limitType);
                     }
                     if (limit != null) {
                         c.write(limit);
@@ -347,10 +357,15 @@ public class CashShopHandler {
         inPacket.decodeString();
 
         CommodityItem comItem = EtcData.getCommodityItem(commoditySn);
-        if (comItem == null || !validCommodity(c, comItem, id -> id / 1000000 != 9)) { // hardcode-ok
-            if (comItem == null) {
-                c.write(CCashShop.error());
-            }
+        if (comItem == null) {
+            c.write(CCashShop.error());
+            return;
+        }
+        if (ChallengerPass.isPassSn(commoditySn)) {
+            refuseOutsideCheckout(c, "Challenger Passes can't be sent as a gift.");
+            return;
+        }
+        if (!validCommodity(c, comItem, id -> id / PACKAGE_ITEM_DIVISOR != PACKAGE_ITEM_PREFIX)) {
             return;
         }
         if (chr.getWorld().isReboot() && HeroicNxShop.needsCheckout(comItem)) {
@@ -695,13 +710,18 @@ public class CashShopHandler {
     /** A Heroic NX checkout, with the offer's Reward Point share when "RP (Partial)" is ticked (HeroicNxShop). */
     private static void handleHeroicNxBuy(Client c, Char chr, int sn, boolean useRewardPoints) {
         CommodityItem ci = EtcData.getCommodityItem(sn);
-        if (!validCommodity(c, ci, id -> id / 1000000 != 9)) { // hardcode-ok
-            return;
+        if (ci != null && ChallengerPass.isPassSn(sn)) {
+            if (useRewardPoints) {
+                refuseOutsideCheckout(c, "Challenger Passes can only be bought with NX Cash.");
+                return;
+            }
+            String passRefusal = ChallengerPass.cashShopRefusal(chr, sn);
+            if (passRefusal != null) {
+                refuseOutsideCheckout(c, passRefusal);
+                return;
+            }
         }
-        String passRefusal = ChallengerPass.cashShopRefusal(chr, sn);
-        if (passRefusal != null) {
-            c.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage(passRefusal)));
-            c.write(CCashShop.error());
+        if (!validCommodity(c, ci, id -> id / PACKAGE_ITEM_DIVISOR != PACKAGE_ITEM_PREFIX)) {
             return;
         }
         String genesisRefusal = GenesisPass.cashShopRefusal(chr, sn);
@@ -711,9 +731,6 @@ public class CashShopHandler {
             return;
         }
         var result = HeroicNxShop.buy(chr, ci, useRewardPoints);
-        if (result == HeroicNxShop.Result.PURCHASED) {
-            ChallengerPass.markPurchased(chr, sn);
-        }
         writeHeroicNxFailure(c, result);
     }
 
@@ -760,7 +777,7 @@ public class CashShopHandler {
                 return;
             }
             CommodityItem offer = EtcData.getCommodityItem(sn);
-            if (offer != null && HeroicNxShop.needsCheckout(offer)) {
+            if (offer != null && (HeroicNxShop.needsCheckout(offer) || ChallengerPass.isPassSn(sn))) {
                 refuseOutsideCheckout(c, "Maple Points can't pay for this item here. Please buy it with NX.");
                 return;
             }
@@ -770,7 +787,7 @@ public class CashShopHandler {
             inPacket=new InPacket(bytes);
         }
         // v271 (cart send 0x14203a0d0): 1 Maple Points, 4 payment, 1 use Reward Points, 1, 4 sn, 4 batch count
-        inPacket.decodeByte();
+        int maplePointsFlag = inPacket.decodeByte();
         int paymentMethod = inPacket.decodeInt();
         boolean useRewardPoints = inPacket.decodeByte() != 0;
         inPacket.decodeByte();
@@ -793,13 +810,21 @@ public class CashShopHandler {
             log.warn("Requested item could not be found.");
             return;
         }
-        if (!validCommodity(c, comItem, id -> id / 1000000 != 9)) { // hardcode-ok
-            return;
+        boolean passSn = ChallengerPass.isPassSn(commoditySn);
+        if (passSn) {
+            boolean nxCashOnly = maplePointsFlag == 0 && !useRewardPoints
+                    && (paymentMethod == PAY_NX_CREDIT || paymentMethod == PAY_NX_PREPAID);
+            if (!nxCashOnly) {
+                refuseOutsideCheckout(c, "Challenger Passes can only be bought with NX Cash.");
+                return;
+            }
+            String passRefusal = ChallengerPass.cashShopRefusal(chr, commoditySn);
+            if (passRefusal != null) {
+                refuseOutsideCheckout(c, passRefusal);
+                return;
+            }
         }
-        String passRefusal = ChallengerPass.cashShopRefusal(chr, commoditySn);
-        if (passRefusal != null) {
-            c.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage(passRefusal)));
-            c.write(CCashShop.error());
+        if (!validCommodity(c, comItem, id -> id / PACKAGE_ITEM_DIVISOR != PACKAGE_ITEM_PREFIX)) {
             return;
         }
         String genesisRefusal = GenesisPass.cashShopRefusal(chr, commoditySn);
@@ -816,8 +841,37 @@ public class CashShopHandler {
             return;
         }
 
-        if (!applyCostWithRewardPoints(c, chr, user, account, paymentMethod, comItem, useRewardPoints)) return;
-        ChallengerPass.markPurchased(chr, commoditySn);
+        if (passSn) {
+            int unitPrice = ChallengerPass.cashShopPrice(chr, comItem);
+            if (unitPrice <= 0) {
+                c.write(CCashShop.error());
+                return;
+            }
+            synchronized (account) {
+                int prepaidBefore = account.getNxPrepaid();
+                int creditBefore = account.getNxCredit();
+                if (!applyCost(c, user, account, paymentMethod, unitPrice, comItem.getItemId(), 1, 0)) {
+                    return;
+                }
+                AccountCash.Deduction spent = new AccountCash.Deduction(
+                        prepaidBefore - account.getNxPrepaid(),
+                        creditBefore - account.getNxCredit());
+                String purchaseRefusal;
+                try {
+                    purchaseRefusal = ChallengerPass.purchaseCashPass(chr, commoditySn);
+                } catch (RuntimeException e) {
+                    AccountCash.refund(account, spent);
+                    throw e;
+                }
+                if (purchaseRefusal != null) {
+                    AccountCash.refund(account, spent);
+                    refuseOutsideCheckout(c, purchaseRefusal);
+                    return;
+                }
+            }
+        } else if (!applyCostWithRewardPoints(c, chr, user, account, paymentMethod, comItem, useRewardPoints)) {
+            return;
+        }
 
         if (similarItem != null) {
             similarItem.addQuantity(cii.getQuantity());
@@ -849,7 +903,7 @@ public class CashShopHandler {
             ItemConstants.VIOLET_CUBE
     );
 
-    private static boolean validCommodity(Client c, CommodityItem ci, java.util.function.IntPredicate itemIdOk) {
+    private static boolean validCommodity(Client c, CommodityItem ci, IntPredicate itemIdOk) {
         if (ci != null && c.getChr() != null && ChallengerWorld.blocksCashItem(c.getChr(), ci.getItemId())) {
             c.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage("This item can't be bought in a Challenger World.")));
             c.write(CCashShop.error());
@@ -872,11 +926,17 @@ public class CashShopHandler {
             c.write(CCashShop.error());
             return false;
         }
-        if (ci == null || !ci.isOnSale() || ci.getPrice() <= 0 || !itemIdOk.test(ci.getItemId())
+        CommodityOverride passOverride = ci != null && c.getChr() != null
+                ? ChallengerPass.cashShopOverride(c.getChr(), ci.getSn()) : null;
+        boolean onSale = passOverride != null && passOverride.onSale() != null
+                ? passOverride.onSale() : ci != null && ci.isOnSale();
+        int effectivePrice = ci == null ? 0
+                : (c.getChr() != null ? ChallengerPass.cashShopPrice(c.getChr(), ci) : ci.getPrice());
+        if (ci == null || !onSale || effectivePrice <= 0 || !itemIdOk.test(ci.getItemId())
                 || PULLED_ITEMS.contains(ci.getItemId())) {
             log.warn(String.format("Cash shop: refused commodity %s (item %d, on sale %b, price %d) for chr %s.",
                     ci == null ? "?" : String.valueOf(ci.getSn()), ci == null ? 0 : ci.getItemId(),
-                    ci != null && ci.isOnSale(), ci == null ? 0 : ci.getPrice(),
+                    onSale, effectivePrice,
                     c.getChr() == null ? "?" : String.valueOf(c.getChr().getId())));
             c.write(CCashShop.error());
             return false;
@@ -913,11 +973,17 @@ public class CashShopHandler {
 
     private static boolean applyCost(Client c, User user, Account account, int paymentMethod, CommodityItem comItem,
                                      int quantity, int paidWithPoints) {
-        if (!HeroicRules.allowsNxPurchase(c.getWorld().getWorldType(),comItem.getItemId())) {
+        return applyCost(c, user, account, paymentMethod, comItem.getPrice(), comItem.getItemId(), quantity,
+                paidWithPoints);
+    }
+
+    private static boolean applyCost(Client c, User user, Account account, int paymentMethod, int unitPrice, int itemId,
+                                     int quantity, int paidWithPoints) {
+        if (!HeroicRules.allowsNxPurchase(c.getWorld().getWorldType(), itemId)) {
             c.write(CCashShop.error());
             return false;
         }
-        long cost = comItem.getPrice();
+        long cost = unitPrice;
         cost *= quantity;
         cost -= paidWithPoints;
 

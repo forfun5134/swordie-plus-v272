@@ -75,7 +75,8 @@ public final class RunBurns {
                     : BurningModule.TYPE_HYPER_MAX;
             case BEYOND -> BurningModule.TYPE_BEYOND;
             case TERA_BURNING -> BurningModule.TYPE_TERA;
-            case TERA_BLINK, ITEM_BURNING_PLUS -> throw new IllegalArgumentException(track + " gives no burn");
+            case TERA_BLINK, ITEM_BURNING_PLUS, CHALLENGER_PASS, BURNING_EXPRESS, SHINE_PASS ->
+                    throw new IllegalArgumentException(track + " gives no burn");
         };
     }
 
@@ -99,6 +100,9 @@ public final class RunBurns {
             case TERA_BLINK -> "Tera Blink";
             case ITEM_BURNING_PLUS -> "Item Burning Plus";
             case TERA_BURNING -> "Tera Burning";
+            case CHALLENGER_PASS -> "Challenger Pass";
+            case BURNING_EXPRESS -> "Burning Express";
+            case SHINE_PASS -> "Shine Pass";
         };
     }
 

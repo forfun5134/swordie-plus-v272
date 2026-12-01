@@ -4,8 +4,6 @@ from net.swordie.ms.client.character.challenger import ItemBurningPlus
 MAPLE_ADMINISTRATOR = 9010000
 PARAM = 4
 PASS = "Item Burning Plus Pass"
-MAPLE_POINTS_PER_PASS = 1000
-CRESTS_PER_PASS = 100
 
 
 def fmt(n):
@@ -24,21 +22,33 @@ def buy_passes():
     if refusal is not None:
         sm.sendSayOkay(refusal.message())
         return
-    question = ("You can spend #b1,000 Maple Points#k to use the #bItem Burning Plus Pass#k once and obtain"
-                " #b100 Challenge Crests#k.\r\n\r\nHow many times would you like to use it?\r\n\r\n"
-                "#bAvailable Passes: " + str(ItemBurningPlus.passesLeft(chr)) + "#k\r\n"
-                "#bMaple Points Owned: " + fmt(chr.getNX()) + "#k")
-    count = sm.sendAskNumber(question, 1, 1, ItemBurningPlus.passesLeft(chr))
+    price = ItemBurningPlus.passPrice(chr)
+    crests = ItemBurningPlus.crestPerPass(chr)
+    left = ItemBurningPlus.passesLeft(chr)
+    if price <= 0:
+        question = ("You can use the #b" + PASS + "#k for free to obtain"
+                    " #b" + fmt(crests) + " Challenge Crests#k.\r\n\r\nHow many times would you like to use it?\r\n\r\n"
+                    "#bAvailable Passes: " + str(left) + "#k")
+    else:
+        question = ("You can spend #b" + fmt(price) + " NX#k to use the #b" + PASS + "#k once and obtain"
+                    " #b" + fmt(crests) + " Challenge Crests#k.\r\n\r\nHow many times would you like to use it?\r\n\r\n"
+                    "#bAvailable Passes: " + str(left) + "#k\r\n"
+                    "#bNX Owned: " + fmt(ItemBurningPlus.availableCash(chr)) + "#k")
+    count = sm.sendAskNumber(question, 1, 1, left)
     if count < 1:
         return
     plural = "" if count == 1 else "es"
-    confirm = ("Use #b" + str(count) + " " + PASS + plural + "#k for #b" + fmt(count * MAPLE_POINTS_PER_PASS)
-               + " Maple Points#k and receive #b" + fmt(count * CRESTS_PER_PASS) + " Challenge Crests#k?")
+    if price <= 0:
+        confirm = ("Use #b" + str(count) + " " + PASS + plural + "#k for free and receive #b"
+                   + fmt(count * crests) + " Challenge Crests#k?")
+    else:
+        confirm = ("Use #b" + str(count) + " " + PASS + plural + "#k for #b" + fmt(count * price)
+                   + " NX#k and receive #b" + fmt(count * crests) + " Challenge Crests#k?")
     if not sm.sendAskYesNo(confirm):
         return
     refusal = ItemBurningPlus.buyPasses(chr, count)
     if refusal is None:
-        sm.sendSayOkay("You received #b" + fmt(count * CRESTS_PER_PASS) + " Challenge Crests#k.")
+        sm.sendSayOkay("You received #b" + fmt(count * crests) + " Challenge Crests#k.")
     else:
         sm.sendSayOkay(refusal.message())
 

@@ -10,6 +10,8 @@ import net.swordie.ms.client.character.events.TeraBlinkRun;
 import net.swordie.ms.client.character.CharState;
 import net.swordie.ms.client.character.challenger.ChallengerMissions;
 import net.swordie.ms.client.character.challenger.ChallengerPass;
+import net.swordie.ms.client.character.events.BurningExpress;
+import net.swordie.ms.client.character.events.ShinePass;
 import net.swordie.ms.client.character.challenger.EmergencyEscape;
 import net.swordie.ms.client.character.challenger.ChallengerLeap;
 import net.swordie.ms.client.character.CharacterMutation;
@@ -467,6 +469,8 @@ public class MigrationHandler {
         NewRecruitMissions.sync(chr);
         LuxeSauna.sync(chr); // 600190/600191/102109/102967 for the Luxe Sauna windows
         ChallengerPass.sync(chr);
+        BurningExpress.sync(chr);
+        ShinePass.sync(chr);
         ItemBurningPlus.sync(chr);
         UltimaEvent.sync(chr); // Operation Ultima windows and records
         BurningGifts.syncBeyond(chr);
@@ -719,6 +723,9 @@ public class MigrationHandler {
                 // a story instance with no way out (Demon Slayer's guard fight 927000020): leaving it sent the player
                 // to Henesys, out of the story; they come back in its return map instead, as a retry
                 chr.warp(storyRetryField(chr, fieldInfo));
+            } else if (ShinePass.canReviveInPlace(chr)) {
+                chr.write(FieldPacket.teleport(chr.getPosition(), chr));
+                revivedInPlace = true;
             } else {
                 var inst = chr.getInstance();
                 if (inst != null) {

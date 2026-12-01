@@ -73,6 +73,7 @@ public class ItemConstants {
     public static final int PLATINUM_SCISSORS_OF_KARMA = 5520001;
     public static final int FAMILIAR_SLOT_COUPON = 5060081, FAMILIAR_SLOT_COUPON_2 = 5742004;
     public static final int RED_FAMILIAR_CARD = 5060075, RED_FAMILIAR_CARD_2 = 5743005;
+    public static final int MYSTICAL_FAMILIAR_CARD = 2855000, MYSTICAL_FAMILIAR_CARD_2 = 2855001;
     public static final int FAMILIAR_BREAKTHROUGH_CARD = 5060076, FAMILIAR_BREAKTHROUGH_CARD_2 = 5742001;
     public static final int CARTA_INDIGO_PEARL = 5155000, CARTA_TEAL_PEARL = 5155004, CARTA_SCARLET_PEARL = 5155005;
     public static final int ANGELIC_BUSTER_DEFAULT_WING = 5010093;
@@ -3010,6 +3011,10 @@ public class ItemConstants {
 
     public static boolean isFauxmiliarCard(int itemId) {
         return itemId == 2871250 || itemId == 2871251;
+    }
+
+    public static boolean isMysticalFamiliarCard(int itemId) {
+        return itemId == MYSTICAL_FAMILIAR_CARD || itemId == MYSTICAL_FAMILIAR_CARD_2;
     }
 
     public static boolean isDemonAegis(int itemId) {

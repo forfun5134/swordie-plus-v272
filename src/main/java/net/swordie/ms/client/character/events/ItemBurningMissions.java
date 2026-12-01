@@ -6,6 +6,7 @@ import net.swordie.ms.client.character.EconomicTransaction;
 import net.swordie.ms.client.character.HeroicItemReward;
 import net.swordie.ms.client.character.SwordieCoinRewards;
 import net.swordie.ms.client.character.challenger.ChallengerMissions;
+import net.swordie.ms.client.character.challenger.IgnitiaSet;
 import net.swordie.ms.client.character.events.EventBossEncounters.Difficulty;
 import net.swordie.ms.client.character.events.EventBossEncounters.Encounter;
 import net.swordie.ms.client.character.events.ItemBurningEquipment.Extra;
@@ -27,6 +28,7 @@ import net.swordie.ms.world.events.BurningEventRun;
 import net.swordie.ms.world.events.BurningEventService;
 import net.swordie.ms.world.events.BurningEventStore;
 import net.swordie.ms.world.events.EventContext;
+import net.swordie.ms.world.events.RunRewards;
 import net.swordie.ms.world.events.Track;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.instance.Instance;
@@ -51,6 +53,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -87,6 +90,7 @@ public final class ItemBurningMissions {
     static final String KEY_ITEM_RULE = "item.key_item";
     static final String KEYS_PER_STAGE_RULE = "item.keys_per_stage";
     static final String KEY_STAGES_RULE = "item.key_stages";
+    static final String ITEM_KEY_SLOT = "item:key";
     static final String CREST_RECORD_RULE = "item.crest_record";
     static final String CREST_KEY_RULE = "item.crest_key";
 
@@ -365,6 +369,12 @@ public final class ItemBurningMissions {
         }
     }
 
+    /** @return the start of the week containing {@code at} under {@code rule}, in that rule's zone */
+    public static ZonedDateTime weekStartOf(String rule, Instant at) {
+        WeekStart ws = weekStart(rule);
+        return ws.of(at).atZone(ws.zone());
+    }
+
     /** @return whether these clears meet the stage's boss (no boss: always) */
     static boolean meetsBoss(Target target, List<Encounter> proofs) {
         if (!target.needsBoss()) {
@@ -611,22 +621,21 @@ public final class ItemBurningMissions {
                 throw new Refused(ActionResult.INELIGIBLE, "stage " + stage + " needs " + target.crests()
                         + " crests, the character has " + balance);
             }
-            int keys = stage <= Integer.parseInt(profile.rule(KEY_STAGES_RULE))
-                    ? Integer.parseInt(profile.rule(KEYS_PER_STAGE_RULE)) : 0;
-            int keyItem = keys > 0 ? Integer.parseInt(profile.rule(KEY_ITEM_RULE)) : 0;
+            KeyGrant key = keyGrant(profile, stage, p.expiresAt());
             List<HeroicItemReward> plans = List.of();
-            if (keys > 0) {
-                plans = HeroicItemReward.prepareGrants(chr, List.of(new HeroicItemReward.Grant(keyItem, keys, 0,
-                        p.expiresAt().toEpochMilli(), null)), false);
+            if (!key.isEmpty()) {
+                plans = HeroicItemReward.prepareGrants(chr, List.of(new HeroicItemReward.Grant(key.itemId(), key.count(),
+                        0, key.expiresAt(), null)), false);
                 if (plans == null) {
                     throw new Refused(ActionResult.FULL_INVENTORY, "the Challenger Keys don't fit");
                 }
             }
+            int granted = key.isEmpty() ? 0 : key.count();
+            int keyItem = key.itemId();
             EconomicTransaction.update(con, "INSERT INTO " + ItemBurningProgress.STAGE_CLAIMS_TABLE + " (run_id, "
                             + "character_id, stage, crests_spent, keys_granted, claimed_at_ms) VALUES (?, ?, ?, ?, ?, ?)",
-                    run.id(), chr.getId(), stage, target.crests(), keys, now.toEpochMilli());
+                    run.id(), chr.getId(), stage, target.crests(), granted, now.toEpochMilli());
             int left = balance - target.crests();
-            int granted = keys;
             return new Extra(plans, () -> {
                 chr.getItemBurning().publishCrests(run.id(), left);
                 project(chr, profile, true);
@@ -639,6 +648,31 @@ public final class ItemBurningMissions {
                 }
             });
         };
+    }
+
+    record KeyGrant(int itemId, int count, long expiresAt) {
+        boolean isEmpty() {
+            return count <= 0 || itemId <= 0;
+        }
+    }
+
+    static KeyGrant keyGrant(BurningEventData profile, int stage, Instant expiresAt) {
+        int keyStages = Integer.parseInt(profile.rule(KEY_STAGES_RULE));
+        if (stage > keyStages) {
+            return new KeyGrant(0, 0, 0L);
+        }
+        Optional<RunRewards.RewardValue> override = profile.overrides().reward(ITEM_KEY_SLOT);
+        int keyItem;
+        int keys;
+        if (override.isPresent()) {
+            keyItem = override.get().item();
+            keys = override.get().count();
+        } else {
+            keys = Integer.parseInt(profile.rule(KEYS_PER_STAGE_RULE));
+            keyItem = keys > 0 ? Integer.parseInt(profile.rule(KEY_ITEM_RULE)) : 0;
+        }
+        long expiry = keyItem == IgnitiaSet.KEY_ITEM && expiresAt != null ? expiresAt.toEpochMilli() : 0L;
+        return new KeyGrant(keyItem, keys, expiry);
     }
 
     /** @return the run's stored fights of the character */

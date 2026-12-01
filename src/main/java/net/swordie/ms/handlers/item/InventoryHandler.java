@@ -6,6 +6,8 @@ import net.swordie.ms.enums.AvatarModifiedMask;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.challenger.IgnitiaSet;
+import net.swordie.ms.client.character.events.IgnitiaEffects;
+import net.swordie.ms.client.character.events.ItemBurningEquipment;
 import net.swordie.ms.client.character.EquipPresetModule;
 import net.swordie.ms.client.character.SymbolAreas;
 import net.swordie.ms.client.character.ZeroWeaponModule;
@@ -42,6 +44,8 @@ import net.swordie.ms.loaders.StringData;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.container.Tuple;
 import net.swordie.ms.world.HeroicRules;
+import net.swordie.ms.world.events.ActionResult;
+import net.swordie.ms.world.events.EventContext;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.Foothold;
 import org.apache.logging.log4j.LogManager;
@@ -51,6 +55,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import static net.swordie.ms.enums.InvType.*;
@@ -95,13 +100,22 @@ public class InventoryHandler {
         int itemId = inPacket.decodeInt();
         int equipSlot = inPacket.decodeInt();
         Item key = chr.getInventoryByType(InvType.CONSUME).getItemBySlot(slot);
-        if (itemId != IgnitiaSet.KEY_ITEM || key == null
-                || key.getItemId() != itemId) {
+        if (itemId != IgnitiaSet.KEY_ITEM || key == null || key.getItemId() != itemId) {
             chr.dispose();
             return;
         }
-        if (equipSlot <= 0 || chr.getEquippedInventory().getItemBySlot((short) -equipSlot) == null) {
+        Item target = equipSlot <= 0 ? null : chr.getEquippedInventory().getItemBySlot((short) -equipSlot);
+        if (target == null) {
             chr.chatMessage("Drop the key onto an item you are wearing.");
+            chr.dispose();
+            return;
+        }
+        Optional<EventContext> eightStage = IgnitiaEffects.eightStageContext(chr);
+        if (eightStage.isPresent()) {
+            ActionResult result = IgnitiaEffects.apply(chr, eightStage.get(), key.getId(), target.getId());
+            if (result != ActionResult.APPLIED) {
+                chr.chatMessage(ItemBurningEquipment.message(result));
+            }
             chr.dispose();
             return;
         }

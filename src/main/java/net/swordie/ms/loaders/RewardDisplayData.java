@@ -11,7 +11,12 @@ import java.util.function.Supplier;
 
 /** The client's own values for its event reward windows, written from UI.wz by tools/reward-display/extract.jsh. */
 public final class RewardDisplayData {
-    public enum SlotKind { HYPER, BEYOND, WINTER, WINTER_TOOLTIP, ICON }
+    public enum SlotKind {
+        HYPER, BEYOND, WINTER, WINTER_TOOLTIP, ICON, ITEM_KEY,
+        CHALLENGER_NORMAL, CHALLENGER_EXP, CHALLENGER_PREMIUM,
+        EXPRESS_GENERAL, EXPRESS_SPECIAL,
+        SHINE_NORMAL, SHINE_PREMIUM, SHINE_COMPLETE, SHINE_FASHION, SHINE_TIME
+    }
 
     public enum Anchor { WINTER_START, WINTER_DDAY, WINTER_END, RUN_END_START, RUN_END_END }
 

@@ -1,21 +1,32 @@
 package net.swordie.ms.world.field.instance.instancehelper.epic;
 
+import net.swordie.ms.client.Account;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.User;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.Packet;
+import net.swordie.ms.constants.FeatureOverrides;
+import net.swordie.ms.constants.ServerFeatures.Feature;
 import net.swordie.ms.enums.MessageType;
+import net.swordie.ms.enums.WorldId;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.mockutil.GameDataAssume;
 import net.swordie.ms.mockutil.StandInDatabase;
 import net.swordie.ms.mockutil.WorldTestUtil;
+import net.swordie.ms.util.ResetClock;
 import net.swordie.ms.world.WorldType;
+import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.Assert.*;
 
@@ -62,5 +73,27 @@ public class EpicDungeonRecordsTest {
         assertEquals(1, afterClear.size());
         assertTrue(afterClear.get(0).startsWith(EpicDungeon.HM_NX_RECORD + ":clearStage=3;"));
         assertEquals(afterClear, nxRecords(sent));
+    }
+
+    @After
+    public void restoreTestOverrides() {
+        FeatureOverrides.clear();
+        ResetClock.useForTest(ResetClock.DEFAULT_ZONE, Clock.systemUTC());
+    }
+
+    @Test
+    public void completingFinalStageTriggersChallengerPassWhileIntermediateStageDoesNot() {
+        FeatureOverrides.setWorld(WorldId.Challenger.getVal(), Map.of(Feature.CHALLENGER_WORLD, true));
+        ResetClock.useForTest(ZoneOffset.UTC, Clock.fixed(Instant.parse("2026-12-01T12:00:00Z"), ZoneOffset.UTC));
+        Char chr = WorldTestUtil.player(WorldType.Normal);
+        chr.setAccount(new Account(1, WorldId.Challenger.getVal()));
+        chr.getAvatarData().getCharacterStat().setLevel(260);
+        ChallengerPass.prepare(chr);
+
+        EpicDungeon.setClearedStages(chr, EpicDungeon.Dungeon.HIGH_MOUNTAIN, 5);
+        assertEquals("0", chr.getScriptManager().getQRValue(506195, "ed"));
+
+        EpicDungeon.setClearedStages(chr, EpicDungeon.Dungeon.HIGH_MOUNTAIN, EpicDungeon.Dungeon.HIGH_MOUNTAIN.stages);
+        assertEquals("1", chr.getScriptManager().getQRValue(506195, "ed"));
     }
 }
