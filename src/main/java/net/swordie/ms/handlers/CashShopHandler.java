@@ -205,19 +205,23 @@ public class CashShopHandler {
     }
 
     /** v271 meso checkout64 and legacy request38: one int commodity SN, one catalog pack paid with mesos. */
-    private static void handleBuyNormal(Client c, InPacket packet, Char chr) {
+    static void handleBuyNormal(Client c, InPacket packet, Char chr) {
         if (packet.getUnreadAmount()!=4) {
-            c.write(CCashShop.buyNormalFailed(CashItemType.FailReason_WrongCommoditySN));return;
+            c.write(CCashShop.buyNormalFailed(CashItemType.FailReason_WrongCommoditySN));
+        } else {
+            var result=HeroicUtilityShop.buy(chr,packet.decodeInt(),1);
+            if (result==HeroicUtilityShop.Result.PURCHASED) c.write(CCashShop.buyNormalDone());
+            else c.write(CCashShop.buyNormalFailed(switch(result) {
+                case INVALID_OFFER -> CashItemType.FailReason_WrongCommoditySN;
+                case INSUFFICIENT_FUNDS -> CashItemType.FailReason_NoRemainMeso;
+                case LIMIT_REACHED -> CashItemType.FailReason_PurchaseLimitOver;
+                case NO_SPACE -> CashItemType.FailReason_NoEmptyPos;
+                default -> CashItemType.FailReason_DBQueryFailed;
+            }));
         }
-        var result=HeroicUtilityShop.buy(chr,packet.decodeInt(),1);
-        if (result==HeroicUtilityShop.Result.PURCHASED) c.write(CCashShop.buyNormalDone());
-        else c.write(CCashShop.buyNormalFailed(switch(result) {
-            case INVALID_OFFER -> CashItemType.FailReason_WrongCommoditySN;
-            case INSUFFICIENT_FUNDS -> CashItemType.FailReason_NoRemainMeso;
-            case LIMIT_REACHED -> CashItemType.FailReason_PurchaseLimitOver;
-            case NO_SPACE -> CashItemType.FailReason_NoEmptyPos;
-            default -> CashItemType.FailReason_DBQueryFailed;
-        }));
+        // the v272 client buys several Monster Park tickets one checkout at a time with Exit locked (0x1423A5660)
+        // and sends the next one only on a balance result (0x1423C8460), so every checkout reply is followed by one
+        c.write(CCashShop.queryCashResult(chr));
     }
 
     /**
