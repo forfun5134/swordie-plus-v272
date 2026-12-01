@@ -220,18 +220,60 @@ public class CCashShop {
 
         // v265: trunk slots, character slots, int, then the locker list (no over-max part, no trailing shorts)
         Trunk trunk = account.getTrunk();
-        List<CashItemInfo> locker = trunk.getLocker();
-        int lockerSize = Math.min(locker.size(), GameConstants.MAX_LOCKER_SIZE);
+        List<CashItemInfo> locker = visibleLocker(trunk.getLocker());
 
         outPacket.encodeShort(trunk.getSlotCount());
         outPacket.encodeShort(account.getUser().getCharacterSlots());
         outPacket.encodeInt(0);
-        outPacket.encodeShort(lockerSize);
-        for (int i = 0; i < lockerSize; i++) {
-            locker.get(i).encode(outPacket);
+        outPacket.encodeShort(locker.size());
+        for (CashItemInfo cii : locker) {
+            cii.encode(outPacket);
         }
 
         return outPacket;
+    }
+
+    /**
+     * modernms: the client gets at most cashShop.lockerLimit locker entries. Past that, upstream sent the oldest ones, so a
+     * box stack and the items just rolled from it dropped out of view. Keep box stacks, then the newest items; the
+     * hidden (oldest) ones stay saved and come back into view as room is made. Locker order is kept.
+     */
+    private static List<CashItemInfo> visibleLocker(List<CashItemInfo> locker) {
+        int max = GameConstants.lockerLimit();
+        if (locker.size() <= max) {
+            return locker;
+        }
+        boolean[] keep = new boolean[locker.size()];
+        int kept = 0;
+        for (int i = 0; i < locker.size() && kept < max; i++) {
+            if (isBox(locker.get(i))) {
+                keep[i] = true;
+                kept++;
+            }
+        }
+        for (int i = locker.size() - 1; i >= 0 && kept < max; i--) {
+            if (!keep[i]) {
+                keep[i] = true;
+                kept++;
+            }
+        }
+        List<CashItemInfo> visible = new java.util.ArrayList<>(max);
+        for (int i = 0; i < locker.size(); i++) {
+            if (keep[i]) {
+                visible.add(locker.get(i));
+            }
+        }
+        return visible;
+    }
+
+    private static boolean isBox(CashItemInfo cii) {
+        Item item = cii.getItem();
+        if (item == null) {
+            return false;
+        }
+        int id = item.getItemId();
+        return id == net.swordie.ms.constants.ItemConstants.SURPRISE_STYLE_BOX
+                || net.swordie.ms.client.character.items.WonderPets.isWonderberry(id);
     }
 
     public static OutPacket rebateDone(CashItemInfo deletedItem) {
@@ -365,6 +407,15 @@ public class CCashShop {
         return outPacket;
     }
 
+    public static OutPacket unk3() {
+        OutPacket outPacket = new OutPacket(OutHeader.CASH_SHOP_CASH_ITEM_RESULT);
+
+        outPacket.encodeInt(0);
+
+        return outPacket;
+    }
+
+
     public static OutPacket unk6() {
         OutPacket outPacket = new OutPacket(OutHeader.CASH_SHOP_CASH_ITEM_RESULT);
 
@@ -465,3 +516,5 @@ public class CCashShop {
         return outPacket;
     }
 }
+
+

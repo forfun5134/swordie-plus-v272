@@ -455,7 +455,10 @@ public class WvsContext {
         for (Skill skill : listed) {
             outPacket.encodeInt(skill.getSkillId());
             outPacket.encodeInt(skill.getCurrentLevel());
-            outPacket.encodeInt(skill.getMasterLevel());
+            // GMS 272.3 sends 0 for a skill without a master level (Reactive Focus, Identify Weakness): a master
+            // level there makes the client stop one point short of the skill's max (it sends a 0-point skill up)
+            outPacket.encodeInt(CharEncoder.needsMasterLevelV271(skill.getSkillId())
+                    ? skill.getMasterLevel() : 0);
             outPacket.encodeFT(FileTime.MAX_TIME());
         }
         outPacket.encodeByte(statChangePoint);

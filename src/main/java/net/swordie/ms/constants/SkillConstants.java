@@ -3210,12 +3210,8 @@ public class SkillConstants {
     }
 
     public static boolean isDecompositionRecipe(int recipeID) {
-        if (isMakingSkillRecipe(recipeID) && recipeCodeToMakingSkillCode(recipeID) == 92040000 && recipeID == 92049000
-                || isDecompositionRecipeScroll(recipeID)
-                || isDecompositionRecipeScroll(recipeID)) {
-            return true;
-        }
-        return false;
+        return recipeID == 92049000 || isDecompositionRecipeCube(recipeID)
+                || isDecompositionRecipeScroll(recipeID);
     }
 
     public static int getFairyBlessingByJob(short job) {

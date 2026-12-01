@@ -38,7 +38,33 @@ public final class ScenePacket {
                 animate, layer, repeat, alpha));
     }
 
+    /** See FieldEffect.illustrationShow with the flag byte. */
+    public static OutPacket illustrationShow(String key, String path, boolean flip, int x, int y, int z, int fadeInMs,
+                                             String origin, boolean animate, IllustrationLayer layer, int repeat,
+                                             int alpha, boolean flag) {
+        return FieldPacket.fieldEffect(FieldEffect.illustrationShow(key, path, flip, x, y, z, fadeInMs, origin,
+                animate, layer, repeat, alpha, flag));
+    }
+
+    /**
+     * FIELD_TAG_FADE: fades the map objects and backgrounds tagged with the tag out (visible false) or in. As GMS
+     * sends it in the Resistance intro (packet capture resistance-opening, 2026-11-27): the tag, 0, 0 ms, then a 0
+     * byte.
+     */
+    public static OutPacket fieldTagFade(String tag, boolean visible, int timeMs) {
+        OutPacket out = new OutPacket(OutHeader.FIELD_TAG_FADE);
+        out.encodeString(tag);
+        out.encodeInt(visible ? 1 : 0);
+        out.encodeInt(timeMs);
+        out.encodeByte(0); // GMS sends 0
+        return out;
+    }
+
     /** See FieldEffect.spineScene. */
+    public static OutPacket cameraZoomBack() {
+        return UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoomBack());
+    }
+
     public static OutPacket spineScene(String key, String path, String animation) {
         return FieldPacket.fieldEffect(FieldEffect.spineScene(key, path, animation));
     }
@@ -78,10 +104,6 @@ public final class ScenePacket {
     /** See InGameDirectionEvent.sceneAlpha. */
     public static OutPacket sceneAlpha(int alpha, int timeMs) {
         return UserLocal.inGameDirectionEvent(InGameDirectionEvent.sceneAlpha(alpha, timeMs));
-    }
-
-    public static OutPacket cameraZoomBack() {
-        return UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoomBack());
     }
 
     /** See FieldEffect.memoryOpen. */
@@ -152,6 +174,20 @@ public final class ScenePacket {
         out.encodeInt(speed);
         out.encodeByte(on);
         out.encodeInt(timeMs);
+        return out;
+    }
+
+    /**
+     * ACTION_LAYER_RELMOVE as GMS 272.3 sends it (Resistance intro capture 2026-11-27): an NPC's template id and three
+     * ints (0, 30, 0 for Vita out of her vat; 0, -420, 0 for J as he jumps down). What the ints mean isn't known
+     * (likely a relative move of the NPC's layer); scripts send GMS's values as they are.
+     */
+    public static OutPacket actionLayerRelMove(int npcTemplateId, int a, int b, int c) {
+        OutPacket out = new OutPacket(OutHeader.ACTION_LAYER_RELMOVE);
+        out.encodeInt(npcTemplateId);
+        out.encodeInt(a);
+        out.encodeInt(b);
+        out.encodeInt(c);
         return out;
     }
 

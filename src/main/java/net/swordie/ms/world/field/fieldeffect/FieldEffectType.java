@@ -19,7 +19,7 @@ public enum FieldEffectType {
     BGMVolume(12),
     Unk10(5),
     Unk11(6),
-    Unk12(8),
+    StopSound(8), // GMS 272.3 (Resistance intro capture 2026-11-27): S sound, 4 (-1, or a fade time: 400, 1000)
     Unk13(13),
     Unk14(14),
     RewardRoulette(18),

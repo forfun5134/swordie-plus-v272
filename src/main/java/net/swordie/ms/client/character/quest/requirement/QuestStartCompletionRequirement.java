@@ -50,6 +50,8 @@ public class QuestStartCompletionRequirement implements QuestStartRequirement {
     public boolean hasRequirements(Char chr) {
         QuestManager qm = chr.getQuestManager();
         switch (getQuestStatus()) {
+            // modernms: a boss window prerequisite the client was shown as completed (BossUiAccess) counts as completed
+            // here too, so the server accepts the follow-up quests the client offers
             case 0: // Not started
                 return !qm.hasQuestInProgress(getQuestID()) && !qm.hasQuestCompleted(getQuestID())
                         && !BossUiAccess.isShownCompleted(chr, getQuestID());

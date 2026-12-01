@@ -67,7 +67,8 @@ public class NpcPool {
 		outPacket.encodeInt(duration);
 
 		if (move) {
-			outPacket.encode(movementInfo);
+			// v272.3 NPC_MOVE ends after the last path element, including for idle reports.
+			movementInfo.encodeWithoutKeyPads(outPacket);
 		}
 
 		return outPacket;

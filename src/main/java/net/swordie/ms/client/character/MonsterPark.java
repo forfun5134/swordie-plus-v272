@@ -333,6 +333,7 @@ public class MonsterPark {
         }
         addClear(chr);
         syncClientClearRecords(chr);
+        MonsterParkMedals.onClear(chr, false); // the day-of-the-week medals (15181-15187)
         return null;
     }
 

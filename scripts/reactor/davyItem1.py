@@ -1,4 +1,4 @@
-# Lord Pirate's treasure chest (stages 2 and 3): it only opens with the Lord Pirate's Key to Chest, which nothing
-# gives any more
-sm.chat("The chest is locked tight. It needs the Lord Pirate's Key to Chest.")
+# Lord Pirate's treasure chest. The instance handles the key dropped on it.
+if reactor.getState() == 1:
+    sm.chat("Drop the Lord Pirate's Key to Chest in front of the chest.")
 sm.dispose()

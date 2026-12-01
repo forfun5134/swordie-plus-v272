@@ -809,6 +809,7 @@ public class SkillHandler {
         }
     }
 
+
     @Handler(op = InHeader.USER_THROW_GRENADE)
     public static void handleUserThrowGrenade(Char chr, InPacket inPacket) {
         SkillUseInfo skillUseInfo = new SkillUseInfo();
@@ -1398,12 +1399,13 @@ public class SkillHandler {
     @Handler(op = InHeader.MAKING_SKILL_REQUEST)
     public static void handleMakingSkillRequest(Char chr, InPacket inPacket) {
         var typeVal = inPacket.decodeInt();
-        if (typeVal > MakingSkillType.Fuse.getVal()) {
+        var requestTypes = MakingSkillRequestType.values();
+        if (typeVal < 0 || typeVal >= requestTypes.length) {
             chr.chatMessage("Unknown profession request.");
             return;
         }
 
-        var type = MakingSkillRequestType.values()[typeVal];
+        var type = requestTypes[typeVal];
         switch (type) {
             case MakeRecipe:
                 int recipeID = inPacket.decodeInt();
@@ -1411,6 +1413,17 @@ public class SkillHandler {
                 break;
             case Extract:
                 EquipExtraction.handle(chr, inPacket);
+                break;
+            case Fuse:
+                // Mode 2 is confirmed in the v271 client, but its pair-of-equips payload
+                // has not yet been decoded. Never consume inventory items on an inferred
+                // layout. Opt in locally to a bounded sample when testing the client.
+                if (net.swordie.ms.ServerSettings.getBoolean("test.professions.captureFusion", false)) {
+                    String payload = inPacket.toString();
+                    log.info("[Professions] v271 fusion request ({} bytes): {}",
+                            inPacket.getUnreadAmount(), payload.substring(0, Math.min(payload.length(), 512)));
+                }
+                chr.chatMessage("Equipment fusion is not available yet.");
                 break;
             default:
                 log.error("Unhandled MakingSkillRequestType " + type);

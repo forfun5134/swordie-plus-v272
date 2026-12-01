@@ -8,7 +8,8 @@ time = 7 * 60 # 7 MINUTES
 
 sm.setSpeakerID(CAVE_ENTRANCE)
 
-if sm.hasQuest(BOULDER_MOUNTAIN_MENACE) or sm.hasQuestCompleted(BOULDER_MOUNTAIN_MENACE):
+if (sm.hasQuest(36357) or sm.hasQuest(BOULDER_MOUNTAIN_MENACE)
+        or sm.hasQuestCompleted(BOULDER_MOUNTAIN_MENACE)):
     response = sm.sendAskYesNo("You sense something inside the dark cave. "
                                "Do you want to enter?")
     if response:

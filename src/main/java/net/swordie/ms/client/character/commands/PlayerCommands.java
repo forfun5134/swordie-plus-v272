@@ -907,6 +907,106 @@ public class PlayerCommands {
         }
     }
 
+    /** modernms: @frieren opens the Frieren collab shop (scripts/npc/frierenShop.py): hair, faces and other items
+     * the Cash Shop can't list, for NX. */
+    @Command(names = {"frieren"}, requiredType = Player)
+    public static class FrierenShop extends PlayerCommand {
+        public static void execute(Char chr, String[] args) {
+            chr.getScriptManager().startScript(9010000, "frierenShop", net.swordie.ms.scripts.ScriptType.Npc);
+        }
+    }
+
+    /** modernms: @atelier opens the Halloween Ethereal Atelier (scripts/npc/atelier.py): Pumpkin Candle exchange. */
+    @Command(names = {"atelier", "candles"}, requiredType = Player)
+    public static class Atelier extends PlayerCommand {
+        public static void execute(Char chr, String[] args) {
+            chr.getScriptManager().startScript(9010000, "atelier", net.swordie.ms.scripts.ScriptType.Npc);
+        }
+    }
+
+    /**
+     * modernms: @missingtalks (testers and up) lists every quest "talk to this NPC" step (Check.img npcSpeech) whose
+     * script isn't in scripts/quest. Those NPCs show the quest icon, say nothing, and the talk just counts. Writes
+     * missing-quest-talks.tsv next to the server.
+     */
+    @Command(names = {"missingtalks"}, requiredType = AccountType.Tester)
+    public static class MissingTalks extends PlayerCommand {
+        public static void execute(Char chr, String[] args) {
+            java.util.Map<Integer, Integer> offsets = new java.util.HashMap<>();
+            net.swordie.ms.loaders.IOHelper.loadOffsets(offsets,
+                    net.swordie.ms.ServerConstants.DAT_DIR + "/quests.dat");
+            java.util.List<String> rows = new java.util.ArrayList<>();
+            rows.add("quest\tname\tscript\tnpc+order");
+            int talks = 0;
+            for (int id : new java.util.TreeSet<>(offsets.keySet())) {
+                var qi = net.swordie.ms.loaders.QuestData.getQuestInfoById(id);
+                if (qi == null || qi.getSpeech() == null) {
+                    continue;
+                }
+                java.util.List<String> speech = qi.getSpeech();
+                for (int i = 0; i < speech.size(); i++) {
+                    String script = speech.get(i);
+                    if (script == null || script.startsWith("NpcSpeech=")) {
+                        continue;
+                    }
+                    talks++;
+                    if (net.swordie.ms.scripts.ScriptManagerImpl.scriptFileExists("quest", script)) {
+                        continue;
+                    }
+                    String mark = "";
+                    if (i + 1 < speech.size() && speech.get(i + 1) != null
+                            && speech.get(i + 1).startsWith("NpcSpeech=")) {
+                        String[] done = speech.get(i + 1).substring("NpcSpeech=".length()).split("/");
+                        mark = done.length == 0 ? "" : done[done.length - 1];
+                    }
+                    String name = net.swordie.ms.loaders.StringData.getQuestStringById(id);
+                    rows.add(id + "\t" + (name == null ? "" : name) + "\t" + script + "\t" + mark);
+                }
+            }
+            java.nio.file.Path out = java.nio.file.Paths.get("missing-quest-talks.tsv").toAbsolutePath();
+            try {
+                java.nio.file.Files.write(out, rows, java.nio.charset.StandardCharsets.UTF_8);
+                chr.chatMessage((rows.size() - 1) + " of " + talks + " quest talks have no script. List: " + out);
+            } catch (java.io.IOException e) {
+                chr.chatMessage("Couldn't write " + out + ": " + e.getMessage());
+            }
+        }
+    }
+
+    /** modernms: @whogives <itemId> (testers and up) lists the quests whose Quest.wz rewards include that item. */
+    @Command(names = {"whogives"}, requiredType = AccountType.Tester)
+    public static class WhoGives extends PlayerCommand {
+        public static void execute(Char chr, String[] args) {
+            int itemId;
+            try {
+                itemId = Integer.parseInt(args[1]);
+            } catch (RuntimeException e) {
+                chr.chatMessage("Usage: @whogives <itemId>");
+                return;
+            }
+            java.util.Map<Integer, Integer> offsets = new java.util.HashMap<>();
+            net.swordie.ms.loaders.IOHelper.loadOffsets(offsets,
+                    net.swordie.ms.ServerConstants.DAT_DIR + "/quests.dat");
+            int found = 0;
+            for (int id : new java.util.TreeSet<>(offsets.keySet())) {
+                var qi = net.swordie.ms.loaders.QuestData.getQuestInfoById(id);
+                if (qi == null) {
+                    continue;
+                }
+                for (var r : qi.getQuestRewards()) {
+                    if (r instanceof net.swordie.ms.client.character.quest.reward.QuestItemReward qir
+                            && qir.getId() == itemId && qir.getQuantity() > 0) {
+                        String name = net.swordie.ms.loaders.StringData.getQuestStringById(id);
+                        chr.chatMessage(id + " " + (name == null ? "" : name) + " ("
+                                + (qir.getStatus() == 0 ? "on start" : "on completion") + ")");
+                        found++;
+                    }
+                }
+            }
+            chr.chatMessage(found == 0 ? "No quest gives item " + itemId + "." : found + " quest reward(s) give " + itemId + ".");
+        }
+    }
+
     /** The character's linked Friendship and Couple Rings (scripts/npc/friendship.py). Contributed by sn00py. */
     @Command(names = {"friendship"}, requiredType = Player)
     public static class Friendship extends PlayerCommand {

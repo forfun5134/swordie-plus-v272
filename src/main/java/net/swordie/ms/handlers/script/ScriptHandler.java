@@ -38,6 +38,7 @@ import org.apache.logging.log4j.Logger;
 import java.util.*;
 
 public class ScriptHandler {
+    private static final int CAMERA_SWITCH_ANSWER = 0x3B; // v272.3 USER_SCRIPT_MESSAGE_ANSWER wire type
     private static final int MYSTIC_FACE_ACCESSORY = 1012331;
     private static final int MYSTIC_EYE_ACCESSORY = 1022148;
     private static final int MYSTIC_EARRINGS = 1032156;
@@ -63,7 +64,12 @@ public class ScriptHandler {
         Char chr = c.getChr();
         ScriptManagerImpl smi = chr.getScriptManager();
         var serverType = inPacket.decodeInt(); // given in type 0 scriptmessage, unused for now
-        byte lastType = (byte) NpcMessageType.fromV271(inPacket.decodeByte()); // the client's v271 number
+        int wireType = Byte.toUnsignedInt(inPacket.decodeByte());
+        // CAMERA_SWITCH runs asynchronously. Its reply can arrive while the next menu or delay is waiting.
+        if (wireType == CAMERA_SWITCH_ANSWER) {
+            return;
+        }
+        byte lastType = (byte) NpcMessageType.fromV271(wireType);
         NpcMessageType nmt = smi.getNpcScriptInfo().getMessageType();
         // whether the server itself sent this dialog type (otherwise it's taken from the client)
         boolean serverSentType = nmt != null && smi.isActive(smi.getLastActiveScriptType());
@@ -165,6 +171,12 @@ public class ScriptHandler {
                 }
                 if (inPacket.getUnreadAmount() >= 2) {
                     inPacket.decodeByte(); // v271 0x1438626a0: context flag before success
+                }
+                var activeType = smi.getLastActiveScriptType();
+                var directionScript = activeType == null ? null : smi.getScriptInfoByType(activeType);
+                if (directionScript != null && directionScript.acceptDirection(answerType,
+                        inPacket.getUnreadAmount() > 0 && inPacket.decodeByte() == 1)) {
+                    return;
                 }
                 chr.getScriptManager().handleAction(nmt, (byte) 1, answerType.getVal());
                 return;

@@ -188,6 +188,7 @@ item	henesys	4020005	5	417	etc	0	Sapphire Ore
 item	henesys	4020006	5	417	etc	0	Topaz Ore
 item	henesys	4020007	5	417	etc	0	Diamond Ore
 item	henesys	4020008	5	417	etc	0	Black Crystal Ore
+item	henesys	4001116	1	417	etc	0	Hectagon Necklace
 item	henesys	1102041	1	800	uncommon	0	Pink Adventurer Cape
 item	henesys	1102042	1	800	uncommon	0	Purple Adventurer Cape
 item	henesys	1442018	1	800	uncommon	0	Frozen Tuna
@@ -628,6 +629,7 @@ item	perion	4020005	5	417	etc	0	Sapphire Ore
 item	perion	4020006	5	417	etc	0	Topaz Ore
 item	perion	4020007	5	417	etc	0	Diamond Ore
 item	perion	4020008	5	417	etc	0	Black Crystal Ore
+item	perion	4001197	1	417	etc	0	Bluish Mineral
 item	perion	1082149	1	800	uncommon	0	Brown Work Gloves
 item	perion	1002391	1	800	uncommon	0	Green Bandana
 item	perion	1102041	1	800	uncommon	0	Pink Adventurer Cape
@@ -780,6 +782,7 @@ item	kerning	4020005	5	417	etc	0	Sapphire Ore
 item	kerning	4020006	5	417	etc	0	Topaz Ore
 item	kerning	4020007	5	417	etc	0	Diamond Ore
 item	kerning	4020008	5	417	etc	0	Black Crystal Ore
+item	kerning	4001116	1	417	etc	0	Hectagon Necklace
 item	kerning	1082149	1	889	uncommon	0	Brown Work Gloves
 item	kerning	1102041	1	889	uncommon	0	Pink Adventurer Cape
 item	kerning	2022179	5	889	uncommon	0	Onyx Apple
@@ -1204,6 +1207,7 @@ item	sleepywood	4020005	5	417	etc	0	Sapphire Ore
 item	sleepywood	4020006	5	417	etc	0	Topaz Ore
 item	sleepywood	4020007	5	417	etc	0	Diamond Ore
 item	sleepywood	4020008	5	417	etc	0	Black Crystal Ore
+item	sleepywood	4001116	1	417	etc	0	Hectagon Necklace
 item	sleepywood	1082149	1	889	uncommon	0	Brown Work Gloves
 item	sleepywood	1442018	1	889	uncommon	0	Frozen Tuna
 item	sleepywood	2022179	5	889	uncommon	0	Onyx Apple

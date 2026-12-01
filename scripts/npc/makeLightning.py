@@ -49,6 +49,8 @@ def count(item):
 
 if sm.sendAskYesNo("(A fort built from Ludi-blocks. It looks very important to somebody.)\r\n\r\nKnock it over?"):
     A.setWeather(chr, "lightning")
+    if not sm.hasQuestCompleted(63056):
+        sm.completeQuestNoCheck(63056)
     me("(CRASH. The children scream in fury... and thunder rolls across the Afterlands.)")
 
 sm.dispose()

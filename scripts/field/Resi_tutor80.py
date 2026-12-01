@@ -4,9 +4,17 @@ VITA = 2159007
 BOX_FLIP = 57
 EDELSTEIN = 310000000
 
+# 931000030: GMS 272.3 (packet capture resistance-opening, 2026-11-27) spawns J (2159010 here; his lines still name
+# 2159009) and Vita, as the map's life has no NPCs, and moves the player between them
+J_NPC = 2159010
 sm.lockInGameUI(True, False)
 sm.blind(True, 255, 0, 0, 0, 0)
+j = sm.sendNpcController(J_NPC, 284, 20)
+sm.showNpcSpecialActionByObjectId(j, "summon", 0)
+vita = sm.sendNpcController(VITA, 122, 20, False)
+sm.showNpcSpecialActionByObjectId(vita, "summon", 0)
 sm.zoomCamera(0, 1500, 0, 251, 33)
+sm.teleportInScene(171, 20)
 sm.sendDelay(600)
 sm.forcedFlip(False)
 sm.sendDelay(600)
@@ -67,5 +75,7 @@ sm.sendSay("#face0#That's a promise, kiddo. Now, I must be off, but perhaps we w
 sm.blind(True, 255, 0, 0, 0, 500, 2)
 sm.sendDelay(500)
 sm.lockInGameUI(False, True)
+sm.sendNpcController(j, False)
+sm.sendNpcController(vita, False)
 sm.warp(EDELSTEIN, 8)
 sm.dispose()

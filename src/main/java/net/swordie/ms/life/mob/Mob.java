@@ -1760,6 +1760,11 @@ public class Mob extends Life {
             log.error("Boss clear records failed", e);
         }
         try {
+            net.swordie.ms.client.character.HardHillaMedals.onMobKilled(this); // Phoenix / Light of Azwan medals
+        } catch (Exception e) {
+            log.error("Hard Hilla medal records failed", e);
+        }
+        try {
             StoryBossRecords.onMobKilled(this); // story quests' boss records
         } catch (Exception e) {
             log.error("Story boss records failed for mob " + getTemplateId(), e);

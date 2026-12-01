@@ -64,6 +64,7 @@ import static net.swordie.ms.enums.QuestStatus.*;
 public class QuestManager {
 
     private static final Logger log = LogManager.getLogger();
+    private static final int GUWARUS_MARK = 25649;
     /** server-only record ids (quest ids Quest.wz does not use) */
     public static final int HIDDEN_RECORD_FIRST = 89999900, HIDDEN_RECORD_LAST = 89999999;
     private static final QuestDao questDao = (QuestDao) SworDaoFactory.getByClass(Quest.class);
@@ -1019,6 +1020,9 @@ public class QuestManager {
      * @return whether or not all of them are met
      */
     public boolean meetsCompleteRequirements(int questID) {
+        if (questID == GUWARUS_MARK && !"clear".equals(chr.getScriptManager().getQRValueByKey(questID, "vestiges"))) {
+            return false;
+        }
         QuestInfo qi = QuestData.getQuestInfoById(questID);
         if (qi == null) {
             return true;

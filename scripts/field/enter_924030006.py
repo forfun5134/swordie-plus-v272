@@ -7,6 +7,9 @@ IT_AINT_NATURAL = 31331
 
 if not sm.hasQuest(IT_AINT_NATURAL):
     sm.dispose()
+# The scene's pauses (sendDelay) are answered by the client only while the UI is locked for a scene: without the lock
+# the first one never came back and the screen stayed black (2026-11-22).
+sm.lockInGameUI(True, False)
 sm.blind(True, 255, 0, 0, 0, 0)
 sm.zoomCamera(0, 1500, 0, -50, 300)
 sm.sendDelay(1000)
@@ -35,5 +38,6 @@ sm.sendNext("Seriously?! You're investigating the Stone Colossus on behalf of Ch
 sm.sendSay("Wow, that's amazing! That's precisely why we're here too!")
 sm.blind(True, 255, 0, 0, 0, 500)
 sm.sendDelay(500)
+sm.lockInGameUI(False, False)
 sm.warp(CROSSROAD)
 sm.dispose()

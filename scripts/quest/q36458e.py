@@ -9,6 +9,8 @@ sm.setParam(BOX_CLOSEABLE)
 sm.setColor(1)
 sm.setInnerOverrideSpeakerTemplateID(KIKU)
 sm.sendNext("#face0#Not bad. You're almost on par with the knights in training.")
-sm.consumeItem(FEATHER, FEATHER_COUNT)
-sm.completeQuest(parentID)
+# complete first: completeQuest checks Check.img's items (the feathers), so taking them beforehand failed the
+# completion. Act.img doesn't remove them, so they are taken here once the quest is done.
+if sm.completeQuest(parentID):
+    sm.consumeItem(FEATHER, FEATHER_COUNT)
 sm.dispose()

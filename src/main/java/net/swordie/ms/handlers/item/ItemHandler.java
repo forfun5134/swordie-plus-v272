@@ -1128,7 +1128,11 @@ public class ItemHandler {
             chr.dispose();
             return;
         }
-        if (!itemScriptExists(script) && !HeroicPetLife.usesWaterScript(chr, itemID)) {
+        // modernms: a box the server has contents for opens even when its Item.wz script is the uncoded
+        // placeholder ("undefined": "This item can't be used right now"), e.g. the Halloween Atelier coupons
+        boolean placeholderScript = "undefined".equals(script)
+                && (SetBoxes.get(itemID) != null || ItemBoxRewards.get(itemID) != null);
+        if ((!itemScriptExists(script) || placeholderScript) && !HeroicPetLife.usesWaterScript(chr, itemID)) {
             if (ItemHandlerModule.handleScriptlessItem(chr, ii, item)) {
                 return;
             }
@@ -1744,30 +1748,40 @@ public class ItemHandler {
 
     @Handler(op = InHeader.USER_RECIPE_OPEN_ITEM_USE_REQUEST)
     public static void handleUserRecipeOpenItemUseRequest(Char chr, InPacket inPacket) {
-        inPacket.decodeInt();// tick
-        short pos = inPacket.decodeShort();// // nPOS
-        int itemId = inPacket.decodeInt();// nItemID
+        inPacket.decodeInt(); // tick
+        short pos = inPacket.decodeShort();
+        int itemId = inPacket.decodeInt();
 
-        Item item = chr.getInventoryByType(CONSUME).getItemBySlot(pos);
-        if (item.getItemId() != itemId) {
-            chr.dispose();
-            return;
-        }
-        if (chr != null && chr.getHP() > 0 && ItemConstants.isRecipeOpenItem(itemId)) {
-            ItemInfo recipe = ItemData.getItemInfoByID(itemId);
-            if (recipe != null) {
-                int recipeId = recipe.getSpecStats().getOrDefault(SpecStat.recipe, 0);
-                int reqSkillLevel = recipe.getSpecStats().getOrDefault(SpecStat.reqSkillLevel, 0);
-                MakingSkillRecipe msr = SkillData.getRecipeById(recipeId);
-                if (msr != null && msr.isNeedOpenItem()) {
-                    if (chr.getSkillLevel(msr.getReqSkillID()) < reqSkillLevel || chr.getSkillLevel(recipeId) > 0) {
-                        chr.chatMessage("You need a higher Profession level to learn this recipe.");
-                        return;
-                    }
-                    chr.consumeItem(itemId, 1);
-                    chr.addSkill(recipeId, 1, 1);
-                }
+        boolean locked = net.swordie.ms.client.character.CharacterMutation.lockMutable(chr);
+        try {
+            Item item = chr.getInventoryByType(CONSUME).getItemBySlot(pos);
+            if (item == null || item.getItemId() != itemId || chr.getHP() <= 0
+                    || !ItemConstants.isRecipeOpenItem(itemId)) {
+                return;
             }
+            ItemInfo info = ItemData.getItemInfoByID(itemId);
+            if (info == null) {
+                return;
+            }
+            int recipeId = info.getSpecStats().getOrDefault(SpecStat.recipe, 0);
+            int reqSkillLevel = info.getSpecStats().getOrDefault(SpecStat.reqSkillLevel, 0);
+            MakingSkillRecipe recipe = SkillData.getRecipeById(recipeId);
+            if (recipe == null || !recipe.isNeedOpenItem()) {
+                return;
+            }
+            if (chr.getMakingSkillLevel(recipe.getReqSkillID()) < Math.max(1, reqSkillLevel)) {
+                chr.chatMessage("You need a higher Profession level to learn this recipe.");
+                return;
+            }
+            if (chr.getRemainRecipeUseCount(recipeId) > 0) {
+                chr.chatMessage("You have already learned this recipe.");
+                return;
+            }
+            chr.consumeItem(item, 1);
+            chr.addSkill(recipeId, 1, 1);
+        } finally {
+            net.swordie.ms.client.character.CharacterMutation.unlock(locked);
+            chr.dispose();
         }
     }
 
@@ -1971,6 +1985,12 @@ public class ItemHandler {
                 }
                 return Map.copyOf(m);
             });
+    private static final int BUND_FIELD = 701103010;
+    private static final int RED_BEAN_PORRIDGE = 2270041;
+    private static final int JIANGSHI_ERADICATION_TALISMAN = 2270043;
+    private static final int PORRIDGE_TRIAL = 62144;
+    private static final int TALISMAN_TRIAL = 62146;
+
     private static final int BRIDLE_RANGE_SLACK = 60; // the server's mob positions lag a little behind the client's
 
     private static Bridle getBridleItem(int itemId) {
@@ -2018,6 +2038,23 @@ public class ItemHandler {
         }
         if (bridle.maxHp() > 0 && mob.getMaxHp() > 0 && mob.getHp() * 100 > (long) bridle.maxHp() * mob.getMaxHp()) {
             chr.chatMessage("The monster is still too strong. Weaken it first.");
+            chr.dispose();
+            return;
+        }
+        int trialQuest = switch (itemId) {
+            case RED_BEAN_PORRIDGE -> PORRIDGE_TRIAL;
+            case JIANGSHI_ERADICATION_TALISMAN -> TALISMAN_TRIAL;
+            default -> 0;
+        };
+        if (trialQuest != 0) {
+            // These are failed attempts to repel the Jiangshi, not monster captures.
+            if (field.getId() == BUND_FIELD && chr.getQuestManager().hasQuestInProgress(trialQuest)) {
+                chr.consumeItem(item, 1);
+                // Item.wz bridleProp = 0 (never catches) and its bridlePropZeroMsg
+                chr.chatMessage(itemId == RED_BEAN_PORRIDGE
+                        ? "You've sprinkled so much red bean porridge, but nothing happens!"
+                        : "You have failed to place the talisman on the jiangshi.");
+            }
             chr.dispose();
             return;
         }

@@ -13,7 +13,10 @@ import net.swordie.orm.dao.SworDaoFactory;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -33,6 +36,9 @@ public class NpcData {
     private static final Logger log = LogManager.getLogger();
     private static final boolean LOG_UNKS = false;
     private static final String NPCS_FILE = ServerConstants.DAT_DIR + "/npcs.dat";
+    private static final String NPCS_VERSION_FILE = NPCS_FILE + ".version";
+    /** Bump when what loadNpcsFromWz puts in npcs.dat changes: an older npcs.dat is then rebuilt at startup. */
+    private static final int NPCS_DAT_VERSION = 1; // 1: info/forceMove NPCs can move (Amy, Alvin, Trudy ...)
 
     private static Map<Integer, Npc> npcs = new java.util.concurrent.ConcurrentHashMap<>(); // filled lazily by many threads at once
     private static HashMap<Integer, Integer> npcOffsets;
@@ -237,7 +243,36 @@ public class NpcData {
         long start = System.currentTimeMillis();
         loadNpcsFromWz();
         saveNpcsToDat(NPCS_FILE);
+        try {
+            Files.write(new File(NPCS_VERSION_FILE).toPath(),
+                    String.valueOf(NPCS_DAT_VERSION).getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            log.error("Could not write " + NPCS_VERSION_FILE, e);
+        }
         log.info(String.format("Completed generating npc data in %dms.", System.currentTimeMillis() - start));
+    }
+
+    /** Rebuilds npcs.dat from Npc.wz when an older version of this loader wrote it. Called at startup. */
+    public static synchronized void ensureDatUpToDate() {
+        int version = 0;
+        File versionFile = new File(NPCS_VERSION_FILE);
+        if (versionFile.exists()) {
+            try {
+                version = Integer.parseInt(new String(Files.readAllBytes(versionFile.toPath()),
+                        StandardCharsets.UTF_8).trim());
+            } catch (IOException | NumberFormatException e) {
+                version = 0;
+            }
+        }
+        if (version != NPCS_DAT_VERSION || !new File(NPCS_FILE).exists()) {
+            log.warn(String.format("npcs.dat is outdated (version %d, expected %d). Regenerating it from Npc.wz.",
+                    version, NPCS_DAT_VERSION));
+            getBaseNpcs().clear();
+            npcOffsets = null;
+            generateDatFiles();
+            getBaseNpcs().clear(); // read back from the new npcs.dat on demand, as usual
+            npcOffsets = null;
+        }
     }
 
     public static Map<Integer, Npc> getBaseNpcs() {

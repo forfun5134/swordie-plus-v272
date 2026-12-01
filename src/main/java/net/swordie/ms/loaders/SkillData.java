@@ -46,7 +46,7 @@ public class SkillData {
     private static Map<Integer, List<Tuple<Integer, Integer>>> eliteMobSkills = new HashMap<>();
     private static Map<Short, Map<Short, MobSkillInfo>> mobSkillInfos = new HashMap<>();
     private static volatile Map<Integer, Integer> mobSkillInfoOffsets;
-    private static Map<Integer, MakingSkillRecipe> makingSkillRecipes = new HashMap<>();
+    private static final Map<Integer, MakingSkillRecipe> makingSkillRecipes = new java.util.concurrent.ConcurrentHashMap<>();
     private static volatile Map<Integer, Integer> makingSkillRecipeOffsets;
     private static final Logger log = LogManager.getRootLogger();
     private static final boolean LOG_UNKS = false;
@@ -1246,8 +1246,10 @@ public class SkillData {
         if (!makingSkillRecipeOffsets.containsKey(recipeID)) {
             return null;
         }
-        loadRecipe(recipeID);
-        return getMakingSkillRecipes().get(recipeID);
+        if (!makingSkillRecipes.containsKey(recipeID)) {
+            loadRecipe(recipeID);
+        }
+        return makingSkillRecipes.get(recipeID);
     }
 
     public static void addMobSkillInfo(MobSkillInfo msi) {

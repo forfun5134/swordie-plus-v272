@@ -566,7 +566,8 @@ public class Login {
 
         // group -> its world count; v271 0x143a7ff40 (a world's group popup) gives up for a group missing here
         Map<Integer, Integer> groupSizes = new LinkedHashMap<>();
-        groups.values().forEach(group -> groupSizes.merge(group, 1, Integer::sum));
+        // counted under the group sent above (0 for a one-world list), or the group popup finds its group missing
+        groups.values().forEach(group -> groupSizes.merge(titled ? group : WORLD_GROUP_UNTITLED, 1, Integer::sum));
         outPacket.encodeInt(groupSizes.size());
         groupSizes.forEach((group, size) -> {
             outPacket.encodeInt(group);

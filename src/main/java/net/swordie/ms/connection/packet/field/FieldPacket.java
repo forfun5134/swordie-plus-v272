@@ -1202,6 +1202,15 @@ public class FieldPacket {
         return outPacket;
     }
 
+    /**
+     * Ends the rune-liberating action the client holds after a rune. Its handler reads nothing: it clears the user's
+     * rune stone action and puts the character back in its normal stance. After a Rune of Might (whose effect, the
+     * Giants' Potion, isn't a buff) the client keeps that action, and with it everything else locked, until this arrives.
+     */
+    public static OutPacket resetRuneStoneAction() {
+        return new OutPacket(OutHeader.RESET_RUNE_STONE_ACTION);
+    }
+
     public static OutPacket runeStoneDisappear(int charID) {
         OutPacket outPacket = new OutPacket(OutHeader.RUNE_STONE_DISAPPEAR);
 

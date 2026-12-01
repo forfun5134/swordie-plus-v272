@@ -481,12 +481,19 @@ public class CashShopHandler {
         cii = trunk.getLockerItemBySn(itemSn);
 
         if (cii == null) {
-            chr.write(CCashShop.fullInventoryMsg());
+            // modernms: already gone on the server (the client hadn't caught up): resync the client instead of an error
+            chr.write(CCashShop.loadLockerDone(chr.getAccount()));
+            chr.write(CCashShop.releaseRequestLock());
+            chr.write(CCashShop.queryCashResult(chr));
             return;
         }
 
         trunk.deleteCashItem(cii);
         chr.write(CCashShop.rebateDone(cii));
+        // modernms: the v271 client didn't drop the item on rebateDone (its result code is v265's), so the item stayed
+        // until the Cash Shop was re-entered; resend the locker like box opening does
+        chr.write(CCashShop.loadLockerDone(chr.getAccount()));
+        chr.write(CCashShop.releaseRequestLock());
         chr.write(CCashShop.queryCashResult(chr));
     }
 
@@ -748,7 +755,7 @@ public class CashShopHandler {
             // an ordinary offer checked out with "RP (Partial)" ticked: NX plus the offer's Reward Point share
             boolean mixed=!rewardPointItem && nx && flag==USE_REWARD_POINTS;
             if (mp!=(payment==PAY_MAPLE_POINTS?1:0) || flag!=0 && !rewardPoints && !mixed || flag2!=0 || batch<0
-                    || batch>GameConstants.MAX_LOCKER_SIZE) { c.write(CCashShop.error());return; }
+                    || batch>GameConstants.MAX_LOCKER_BATCH_SIZE) { c.write(CCashShop.error());return; }
             if (rewardPoints) {
                 // Each request purchases one pack; batch count describes UI acknowledgments, not quantity.
                 var result=RewardPointShop.buy(chr,sn,1);
@@ -1099,6 +1106,20 @@ public class CashShopHandler {
             return null;
         }
         Set<DropInfo> dropInfos = SSBConstants.getCurrentSSBInfo();
+        // modernms: ssb.noDuplicates (default true) skips items the account already has in the Cash Inventory or the
+        // character has (equipped, Equip or Cash tab); with everything owned it rolls the whole pool as before
+        if (dropInfos != null && ServerSettings.getBoolean("ssb.noDuplicates", true)) {
+            Set<Integer> owned = ownedItemIds(chr);
+            Set<DropInfo> fresh = new java.util.HashSet<>();
+            for (DropInfo di : dropInfos) {
+                if (!owned.contains(di.getItemID())) {
+                    fresh.add(di);
+                }
+            }
+            if (!fresh.isEmpty()) {
+                dropInfos = fresh;
+            }
+        }
         var drop = dropInfos == null ? null : Util.getRandomDropInfoByChance(dropInfos);
         return drop == null ? null : tradableUntilUsed(CashItemInfo.fromNewItem(chr, drop.getItemID(), 1));
     }
@@ -1109,6 +1130,22 @@ public class CashShopHandler {
             equip.makeTradableUntilUsed();
         }
         return cii;
+    }
+
+    /** modernms: item ids the account's Cash Inventory or the character (equipped, Equip and Cash tabs) has. */
+    private static Set<Integer> ownedItemIds(Char chr) {
+        Set<Integer> owned = new java.util.HashSet<>();
+        for (CashItemInfo cii : chr.getAccount().getTrunk().getLocker()) {
+            if (cii.getItem() != null) {
+                owned.add(cii.getItem().getItemId());
+            }
+        }
+        for (Inventory inv : List.of(chr.getEquippedInventory(), chr.getEquipInventory(), chr.getCashInventory())) {
+            for (Item item : inv.getItems()) {
+                owned.add(item.getItemId());
+            }
+        }
+        return owned;
     }
 
     /** Use 1 / Use All on a Cash Inventory box: opens up to the asked count from each locker stack. */
@@ -1165,3 +1202,5 @@ public class CashShopHandler {
     }
 
 }
+
+

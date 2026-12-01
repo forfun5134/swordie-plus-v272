@@ -63,6 +63,7 @@ import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.life.npc.Npc;
 import net.swordie.ms.loaders.EtcData;
 import net.swordie.ms.loaders.NpcData;
+import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.world.TransferInfo;
 import net.swordie.ms.enums.FieldOption;
@@ -246,6 +247,7 @@ public class MigrationHandler {
         if (createdTime != null) {
             chr.write(WvsContext.characterCreateTime(createdTime));
         }
+        net.swordie.ms.client.character.InventorySlotFix.beforeEnter(chr); // modernms: two items in one slot
         // these records must be in the CharacterData that SET_FIELD carries: the Cash Shop's CheckQuest and the
         // Beyond window's step checks read the quest list, and a record sent after SET_FIELD can be ignored
         SurpriseMissionModule.forfeitLeftoverMissions(chr);

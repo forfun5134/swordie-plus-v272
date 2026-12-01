@@ -923,9 +923,18 @@ public class ScriptManagerImpl implements ScriptManager {
             default:
                 ScriptMemory sm = getMemory();
                 if (lastType.isPrevPossible() && response == 0) {
-                    // back button pressed
+                    // back button pressed. Only while the script still waits on a dialog: an answer that arrives after
+                    // it moved on (a scene that already closed its dialogs, e.g. Stone Colossus Heart 2026-11-24)
+                    // made the old page come back outside the scene and crashed the client (error 553648131).
+                    ScriptInfo waitingScript = getScriptInfoByType(scriptType);
+                    if (waitingScript == null || !waitingScript.isWaiting()) {
+                        log.debug("[Script] back answer with no dialog waiting: ignored");
+                        break;
+                    }
                     NpcScriptInfo prev = sm.getPreviousScriptInfo();
-                    chrOrStop().write(ScriptMan.scriptMessage(prev, prev.getMessageType()));
+                    if (prev != null) {
+                        chrOrStop().write(ScriptMan.scriptMessage(prev, prev.getMessageType()));
+                    }
                 } else {
                     if (getMemory().isInMemory()) {
                         NpcScriptInfo next = sm.getNextScriptInfo();
@@ -3412,6 +3421,8 @@ public class ScriptManagerImpl implements ScriptManager {
         Char chr = getChr();
         Position position = new Position(x, y);
         chr.setPosition(position);
+        // the character's own id: the captures show 0 here, but that is the capture tool blanking the character's id
+        // (sent as 0, the teleport didn't apply and the character disappeared, 2026-11-27)
         chr.write(FieldPacket.sceneTeleport(chr.getId(), position));
     }
 
@@ -5620,11 +5631,16 @@ public class ScriptManagerImpl implements ScriptManager {
 
     @Override
     public void rideVehicle(int mountID) {
+        rideVehicle(mountID, 0);
+    }
+
+    /** Puts the character on a mount the way its riding skill does: the vehicle as nOption, the skill as rOption. */
+    public void rideVehicle(int mountID, int skillID) {
         TemporaryStatManager tsm = getChr().getTemporaryStatManager();
         TemporaryStatBase tsb = tsm.getTSBByTSIndex(TSIndex.RideVehicle);
 
         tsb.setNOption(mountID);
-        tsb.setROption(0);
+        tsb.setROption(skillID);
         tsm.putCharacterStatValue(RideVehicle, tsb.getOption());
         tsm.sendSetStatPacket();
     }
@@ -5680,14 +5696,22 @@ public class ScriptManagerImpl implements ScriptManager {
     }
 
     public int zoomCamera(int time, int scale, int timePos, int x, int y, int curve) {
+        return zoomCamera(InGameDirectionEvent.cameraZoom(time, scale, timePos, new Position(x, y), curve));
+    }
+
+    /** A zoom with a named curve as GMS 272.3 sends it ("easy ease in"). */
+    public int zoomCamera(int time, int scale, int timePos, int x, int y, String curveName) {
+        return zoomCamera(InGameDirectionEvent.cameraZoom(time, scale, timePos, new Position(x, y), curveName));
+    }
+
+    private int zoomCamera(InGameDirectionEvent zoom) {
         if (sceneSkipping) {
             return 1;
         }
         getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
         cameraZoomed = true;
         cameraPinned = true;
-        chrOrStop().write(UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoom(time, scale, timePos,
-                new Position(x, y), curve)));
+        chrOrStop().write(UserLocal.inGameDirectionEvent(zoom));
         Object response = null;
         var lastActiveScriptType = getLastActiveScriptType();
         if (isActive(lastActiveScriptType)) {
@@ -5814,6 +5838,45 @@ public class ScriptManagerImpl implements ScriptManager {
         getNpcScriptInfo().setText(text);
         chrOrStop().write(ScenePacket.narration(text, clear, offsetY, fadeMs, align, backColor));
         return awaitDirectionAnswer();
+    }
+
+    /** Field-entry replies from the preceding map may still be queued when this scene starts. */
+    public void confirmedSceneEntryZoom(int scale, int x, int y) {
+        cameraZoomed = true;
+        cameraPinned = true;
+        awaitSceneCommand(InGameDirectionEvent.cameraZoom(0, scale, 0, new Position(x, y), 0),
+                InGameDirectionAsk.CAMERA_MOVE_TIME);
+    }
+
+    public void confirmedSceneDelay(int milliseconds) {
+        awaitSceneCommand(InGameDirectionEvent.delay(milliseconds), InGameDirectionAsk.DELAY);
+    }
+
+    private void awaitSceneCommand(InGameDirectionEvent event, InGameDirectionAsk expected) {
+        if (sceneSkipping) {
+            return;
+        }
+        var type = getLastActiveScriptType();
+        var script = getScriptInfoByType(type);
+        if (script == null || !script.isActive()) {
+            throw new NullPointerException(INTENDED_NPE_MSG);
+        }
+        script.expectDirection(expected);
+        try {
+            getNpcScriptInfo().setMessageType(NpcMessageType.AskIngameDirection);
+            chrOrStop().write(UserLocal.inGameDirectionEvent(event));
+            while (!sceneSkipping) {
+                Object response = script.awaitResponse();
+                if (response == null || !script.isActive()) {
+                    throw new NullPointerException(INTENDED_NPE_MSG);
+                }
+                if (response == expected) {
+                    return;
+                }
+            }
+        } finally {
+            script.expectDirection(null);
+        }
     }
 
     private int awaitDirectionAnswer() {
@@ -6091,6 +6154,16 @@ public class ScriptManagerImpl implements ScriptManager {
         writeToChr(FieldPacket.fieldEffect(FieldEffect.playSound(sound, vol)));
     }
 
+    /** A sound that plays until stopSound stops it (as GMS sends a scene's helicopter sounds). */
+    public void playSoundUntilStopped(String sound, int vol) {
+        writeToChr(FieldPacket.fieldEffect(FieldEffect.playSoundUntilStopped(sound, vol)));
+    }
+
+    /** Stops a sound from playSoundUntilStopped; value as GMS sends it (-1, or a fade time in ms: 400, 1000). */
+    public void stopSound(String sound, int value) {
+        writeToChr(FieldPacket.fieldEffect(FieldEffect.stopSound(sound, value)));
+    }
+
     public void blind(int enable, int x, int color, int time) {
         blind(enable, x, color, 0, 0, time);
     }
@@ -6182,6 +6255,12 @@ public class ScriptManagerImpl implements ScriptManager {
         chrOrStop().write(UserPacket.effect(Effect.fadeInOut(fadeIn, delay, fadeOut, alpha)));
     }
 
+    /** The text effect with GMS's ints as it sends them (Effect.textEffectAsGms). */
+    public void textEffectAsGms(String msg, java.util.List<Integer> ints) {
+        getChr().write(UserPacket.effect(Effect.textEffectAsGms(msg,
+                ints.stream().mapToInt(Integer::intValue).toArray())));
+    }
+
     public void createFieldTextEffect(String msg, int letterDelay, int showTime, int clientPosition,
                                       int x, int y, int align, int lineSpace, int type,
                                       int enterType, int leaveType) {
@@ -6193,6 +6272,11 @@ public class ScriptManagerImpl implements ScriptManager {
     public void speechBalloon(boolean normal, int idx, int linkType, String speech, int time, int align, int x,
                               int y, int z, int lineSpace, int npcTemplateId, int idk) {
         chrOrStop().write(UserPacket.effect(Effect.speechBalloon(normal, idx, linkType, speech, time, align, x, y, z, lineSpace, npcTemplateId, idk)));
+    }
+
+    /** A speech balloon as GMS 272.3 sends it (Effect.speechBalloonAsGms); npcTemplateId 0 puts it on the player. */
+    public void speechBalloonAsGms(String key, String speech, int timeMs, int npcTemplateId, int tail) {
+        chrOrStop().write(UserPacket.effect(Effect.speechBalloonAsGms(key, speech, timeMs, npcTemplateId, tail)));
     }
 
     /** A balloon over an NPC for this character only. */

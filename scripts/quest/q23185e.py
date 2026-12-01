@@ -11,8 +11,10 @@ if not sm.hasItem(BLACK_WINGS_HAT):
     line(VON, "#face0#Hold on. You were going to give it to me, right? Take it off and hand it over!\r\n\r\n#b(Unequip the hat and try again.)")
     sm.dispose()
 line(VON, "#face0#Oh right, I owe you for saving me. I'll pay you back the cost of the hat.")
-sm.consumeItem(BLACK_WINGS_HAT)
-sm.giveMesos(HAT_REFUND)
-sm.completeQuest(parentID)
+# complete first: completeQuest checks Check.img's item (the hat), so taking it beforehand made the completion fail
+# and lost the hat. Act.img doesn't remove it, so it is taken here once the quest is done.
+if sm.completeQuest(parentID):
+    sm.consumeItem(BLACK_WINGS_HAT)
+    sm.giveMesos(HAT_REFUND)
 line(VON, "#face0#Okay, I'm going on. Since you helped me so far, you're welcome to come with!")
 sm.dispose()

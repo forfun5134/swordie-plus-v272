@@ -32,21 +32,21 @@ if sm.hasQuest(UNDERGROUND_PASSAGE) or sm.hasQuest(GOODBYE_SEAL):
             sm.sendSayOkay("#b(I think I can open the door! But I should report to Edea before I go in.)")
         else:
             sm.sendSay("#b(Maybe that's not enough? I thought it was 30 of the Purple Reagent and 20 of the Red Reagent... I should check my inventory.)#k")
-    sm.dispose()
-SEALED = sm.hasQuestCompleted(31506) and not sm.hasQuestCompleted(31510) and not sm.hasQuest(31510)
-if sm.hasQuest(31510) and sm.getQRValue(31569) != "1":
-    sm.setPlayerAsSpeaker()
-    sm.sendNext("The seal on the door just melted... and so did the doorknob... and some of the door. I should tell #b#p3001100##k.")
-    sm.setQRValue(31569, "1")
-elif SEALED:
-    if sm.getQRValue(31568) != "1":
-        sm.setQRValue(31568, "1")
-    sm.chatScript("Treglow's Laboratory is sealed with some kind of power.")
 else:
-    if sm.getParty() is None:
-        sm.createSoloParty()
-    if not sm.isPartyLeader():
-        sm.sendSayOkay("Please have your party leader enter if you wish to face Treglow.")
-    elif sm.checkParty():
-        sm.warpInstanceIn(401052200, 0, True)
+    SEALED = sm.hasQuestCompleted(31506) and not sm.hasQuestCompleted(31510) and not sm.hasQuest(31510)
+    if sm.hasQuest(31510) and sm.getQRValue(31569) != "1":
+        sm.setPlayerAsSpeaker()
+        sm.sendNext("The seal on the door just melted... and so did the doorknob... and some of the door. I should tell #b#p3001100##k.")
+        sm.setQRValue(31569, "1")
+    elif SEALED:
+        if sm.getQRValue(31568) != "1":
+            sm.setQRValue(31568, "1")
+        sm.chatScript("Treglow's Laboratory is sealed with some kind of power.")
+    else:
+        if sm.getParty() is None:
+            sm.createSoloParty()
+        if not sm.isPartyLeader():
+            sm.sendSayOkay("Please have your party leader enter if you wish to face Treglow.")
+        elif sm.checkParty():
+            sm.warpInstanceIn(401052200, 0, True)
 sm.dispose()

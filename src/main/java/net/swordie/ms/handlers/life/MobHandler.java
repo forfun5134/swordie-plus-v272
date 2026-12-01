@@ -66,6 +66,9 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 public class MobHandler {
+    private static final int IFIA_ESCORT_MOB = 9300295;
+    private static final int SECRET_CORRIDOR = 921140000;
+    private static final int TRUE_CURSE_QUEST = 1560;
     private static final int WEALTHY_MERCHANTS_WAGON_MOB = 8230000;
     private static final int CHAOS_HEART_BOMB_MOB = 8920004;
 
@@ -405,8 +408,18 @@ public class MobHandler {
         Mob mob = (Mob) life;
         if (mob.getMobInfo().isEscortMob()) {
 
-            // [Grand Athenaeum] Ariant : Escort Hatsar's Servant
-            if (mob.getTemplateId() == WEALTHY_MERCHANTS_WAGON_MOB) {
+            if (mob.getTemplateId() == IFIA_ESCORT_MOB && field.getId() == SECRET_CORRIDOR
+                    && chr.getInstance() != null && chr.getInstance().hasProperty("ifiaTrueCurse")
+                    && chr.getQuestManager().hasQuestInProgress(TRUE_CURSE_QUEST)) {
+                if (mob.isFinishedEscort() && mob.getCurrentDestIndex() == 0) {
+                    // Ifia's spawn and the far portal are on the same continuous corridor foothold.
+                    mob.addEscortDest(1811, -139, -1);
+                    mob.addEscortDest(-780, -139, 0);
+                }
+                if (!mob.isFinishedEscort()) {
+                    mob.escortFullPath(-1);
+                }
+            } else if (mob.getTemplateId() == WEALTHY_MERCHANTS_WAGON_MOB) {
                 mob.addEscortDest(-1616, 233, -1);
                 mob.addEscortDest(1898, 233, 0);
                 mob.escortFullPath(-1);
@@ -427,6 +440,9 @@ public class MobHandler {
         Mob mob = (Mob) life;
         int collision = inPacket.decodeInt();
 
+        if (collision < 1 || collision > mob.getEscortDest().size()) {
+            return;
+        }
         EscortDest escortDest = mob.getEscortDest().get(collision - 1);
         if (escortDest != null) {
             // mob movement don't updating mob position so I disabled it until it will.

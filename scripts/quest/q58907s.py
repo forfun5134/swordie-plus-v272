@@ -1,25 +1,28 @@
-# Regards, Takeda Shingen (Sengoku Era) Questline (Stage 3) | Near Momiji Hills 1 (811000001)
-# Starts part 3 of prequest
-# Author: Tiger
+# 58907 [Princess No] Takeda Shingen's Request 3 (start; Takeda 9130102): the medicine (4034129) is given on accept.
+# From a GMS 272.3 packet capture (Princess-No-01, 2026-11-28, Sena): Takeda (9401180) as the inner speaker, box
+# chat with param 0x24; the accept prompt is an AskYesNo.
+TAKEDA = 9401180
+QUEST = 58907
+MEDICINE = 4034129
 
-TAKEDA = 9000427
-NPCID = 9130006 # Mouri Motonari
-ITEMID = 4034129 # Mega Bitter Medicine
-MAPID = 807000000 # Momijigaoka
 
-sm.setSpeakerID(TAKEDA)
+def takeda(text, say=True):
+    sm.setParam(0x24)
+    sm.setInnerOverrideSpeakerTemplateID(TAKEDA)
+    return sm.sendSay(text) if say else sm.sendNext(text)
 
-sm.flipSpeaker()
-sm.sendNext("I've made the medicine. It stinks like burning hair, so take it to #p" + str(NPCID) + "# ASAP.")
 
-sm.flipSpeaker()
-sm.sendSay("No way, this stuff smells viel. You do it.")
+def ask(text):
+    sm.setParam(0x24)
+    sm.setInnerOverrideSpeakerTemplateID(TAKEDA)
+    return sm.sendAskYesNo(text)
 
-sm.flipSpeaker()
-sm.sendSay("I can't go right now anyway, so just drop it off. Also ask her how and why she traveled all the way here.")
 
-response = sm.sendAskYesNo("Please bring this #i" + str(ITEMID) + "##z " + str(ITEMID) + "# to #p" + str(NPCID) + "# in #m" + str(MAPID) + "#.")
-
-if response:
-    sm.giveItem(ITEMID, 1) # give mega bitter medicine
-    sm.startQuest(parentID) # start quest #3
+takeda("#face0#Up to do me one more favor?", False)
+takeda("#face2#I'd deliver the medicine myself, but it stinks something fierce.")
+takeda("#face2#Besides, I can't go right now anyway, so just drop it off for me. Also ask her how and why she traveled "
+       "all the way here.")
+if ask("#face1#Please take this #i4034129:# #t4034129:# to #p9130008:# in #m807000000:#."):
+    sm.giveItem(MEDICINE)
+    sm.startQuest(QUEST)
+sm.dispose()

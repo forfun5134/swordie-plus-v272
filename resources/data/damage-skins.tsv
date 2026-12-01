@@ -1,0 +1,708 @@
+# Every damage skin, one item each (Item.wz Consume info/damageSkinID; names from String/Consume.img), for Ari's damage
+# skin catalog. unit = 1 for skins that shorten big numbers (golden-leaf-damage-skins.tsv, or Unit in the name).
+# sample = 1 when the item has info/sample, the preview of its numbers.
+# Items whose name and info/sample picture match (a 30-day copy, a re-release) are one row; their other damage skin IDs
+# go in also, so owning any of them counts. Same name with a different picture: numbered #1, #2 by skin ID.
+item	skin	unit	sample	name	also
+2438759	1047	0	1	12th Anniversary Damage Skin	
+2438235	101	0	1	12th Anniversary Maple Leaf Damage Skin	
+2438885	207	0	1	14th Street Damage Skin	
+2632976	288	0	1	2021 Twelve Branches Damage Skin	
+2634800	1485	0	1	3D Connect the Dots Damage Skin	
+2740129	1608	1	0	3D Lettering Damage Skin (Unit)	
+2634812	314	1	1	7000-Day Damage Skin (Unit)	
+2740044	371	1	0	8,000-Day Damage Skin (Unit)	
+2740066	1588	1	0	8-Bit Damage Skin (Unit)	
+2438290	164	0	1	AbsoLab Damage Skin	
+2438840	1290	0	1	Acorn Damage Skin	
+2631610	270	0	1	Adele Damage Skin	
+2630137	227	0	1	Adventure Damage Skin #1	
+2630381	231	0	1	Adventure Damage Skin #2	
+2740029	1575	0	0	Afternoon Tea Damage Skin (Symbol)	
+2438245	111	0	1	Algebraic Damage Skin	
+2438168	9	0	1	Alicia's Damage Skin	
+2438971	1041	0	1	Alishan Damage Skin	
+2439338	212	0	1	Alliance Damage Skin	
+2740169	391	1	1	Amusement Damage Skin (Unit)	
+2636267	1517	0	1	Ancient Slate Damage Skin	
+2634765	1478	0	1	Angelic Alphabet Damage Skin	
+2740177	1622	1	0	Angelic Alphabet Damage Skin (Unit)	
+2637048	347	1	1	Angelic Buster Damage Skin (Unit)	
+2435213	1080	0	1	Antellion Damage Skin	
+2433907	1024	0	1	Antique Fantasy Damage Skin	
+2438218	84	0	1	Antique Gold Damage Skin	
+2438228	94	0	1	April Fools' Damage Skin	
+2633052	1435	0	1	Arabian Nights Damage Skin	
+2637868	363	1	1	Aran Damage Skin (Unit)	
+2438287	161	0	1	Arcana Damage Skin	
+2632281	278	0	1	Arena Damage Skin: Season 1	
+2438353	193	0	1	Ark Damage Skin	
+2637344	1536	0	1	Arma Damage Skin	
+2630747	254	0	1	Ash Damage Skin	
+2438823	1260	0	1	Aspire Industries Damage Skin	
+2740072	376	1	0	Assemble Damage Skin (Unit)	
+2635081	1476	1	1	Aufheben Damage Skin (Unit)	
+2632816	286	1	1	Aurora Damage Skin (Unit)	
+2633821	1454	0	1	Autumn Damage Skin	
+2434499	1049	0	1	Autumn Festival Fireworks Damage Skin	
+2434374	1048	0	1	Autumn Festival Full Moon Damage Skin	
+2632187	1419	0	1	Autumn Leaves Damage Skin	
+2632430	281	0	1	Autumn Sunset Damage Skin	
+2632124	277	1	1	Awake Damage Skin (Unit)	
+2433901	1007	0	1	Azure Beasts of Fury Damage Skin	
+2635970	333	0	1	Balloon Damage Skin	
+2740017	367	1	0	Banquet Gem Damage Skin (Unit)	
+2740084	1593	1	0	Bare Tree Damage Skin (Unit)	
+2740138	1627	0	0	Bargain Sale Damage Skin	
+2438854	1321	0	1	Baseball Jacket Damage Skin	
+2433271	0	0	0	Basic Damage Skin	
+2438871	208	1	1	Basic Damage Skin (Unit)	1426
+2438254	125	0	1	Batty Damage Skin	1161
+2634453	1466	0	1	BBQ Party Damage Skin	
+2740199	1633	0	0	Beachside Summer Damage Skin	
+2631991	1416	0	1	Beads Damage Skin	
+2638640	1567	1	1	Bellamoa Damage Skin (Unit)	
+2635843	1512	0	1	Beware of Shark Damage Skin	
+2740175	1621	1	0	Beware of Shark Damage Skin (Unit)	
+2438206	52	0	1	Black Heaven Damage Skin	1031
+2438303	177	0	1	Black Rose Damage Skin	
+2634259	306	0	1	Black Tiger Damage Skin #1	
+2634154	1460	0	1	Black Tiger Damage Skin #2	
+2438229	95	0	1	Blackheart Day Damage Skin	
+2435546	1093	0	1	Blaster Damage Skin	
+2631098	262	0	1	Blaze Damage Skin	
+2635966	335	1	1	Bling Bubbles Action Damage Skin (Unit)	
+2433267	1002	0	1	Blood Damage Skin	1051
+2639530	294	1	1	Blooming Forest Damage Skin (Unit)	
+2635233	319	1	1	Blue Flame Action Damage Skin (Unit)	
+2438246	112	0	1	Blue Flame Damage Skin	1061
+2740114	1605	1	0	Blue Porcelain Damage Skin (Unit)	
+2438260	131	0	1	Blue Shock Damage Skin	
+2638638	1566	1	1	Blueprint Damage Skin (Unit)	
+2635749	1508	0	1	Blur Heart Damage Skin	
+2435512	1045	0	1	Bonfire Damage Skin	
+2636640	1524	0	1	Bountiful Thanksgiving Damage Skin	
+2630235	232	0	1	Brawlosseum Damage Skin	
+2635435	1499	0	1	Bread Symbol Damage Skin	
+2438276	148	0	1	Breakthrough Damage Skin	
+2636278	1520	0	1	Brown Stripe Damage Skin	
+2438230	96	0	1	Bubble April Fools' Damage Skin	107
+2637026	346	0	1	Bubble Bubble Damage Skin	
+2740191	1630	0	0	Bubble Soap Damage Skin (Symbol)	
+2636784	342	0	1	Bubble Time Damage Skin	
+2634279	309	0	1	Budding Sprout Damage Skin	
+2630269	1030	0	1	Bunny Cakes Damage Skin	
+2634458	1467	0	1	Butterfly Sign Damage Skin	
+2631994	1417	0	1	Cactus Damage Skin	
+2438302	1313	0	1	Cadena Damage Skin	176
+2438862	1329	0	1	Cake Icing Damage Skin	
+2438219	85	0	1	Calligraphy Damage Skin	
+2632736	1427	0	1	Candle Damage Skin	
+2435335	1081	0	1	Candles Damage Skin	
+2438217	83	0	1	Candy Damage Skin	
+2435906	1115	0	1	Cat Face Damage Skin	
+2435905	1114	0	1	Cat Paw Damage Skin	
+2630745	253	0	1	Celestial Damage Skin	
+2740025	1572	0	0	Censored Damage Skin (Symbol)	
+2439397	1010	0	1	Chalk Damage Skin	1019
+2439617	218	0	1	Challenge Damage Skin: Season 1	
+2432591	1000	0	1	Cherry Blossoms Damage Skin	
+2438305	179	0	1	Chess Damage Skin #1	
+2438763	1063	0	1	Chess Damage Skin #2	
+2740180	1625	0	1	Chess Symbol Damage Skin (Symbol)	
+2438264	135	0	1	Chestnut Damage Skin	1306
+2438291	165	0	1	Chick Damage Skin	1134
+2433113	1008	0	1	Chinese Marshmallow Damage Skin	
+2433588	1023	0	1	Chinese Spring Fireworks Damage Skin	
+2438819	1252	0	1	Chinese Text Damage Skin #1	1253
+2438820	1254	0	1	Chinese Text Damage Skin #2	1255
+2438492	201	0	1	Choco Bonbon Damage Skin	
+2438238	104	0	1	Choco Donut Damage Skin	
+2636943	1534	0	1	Choco Strawberry Damage Skin	
+2435523	118	0	1	Chocolate Damage Skin	
+2740148	1614	0	0	Choo Choo Rock Spirit Damage Skin (Symbol)	
+2438841	1292	0	1	Christmas Cane Damage Skin	
+2438210	76	0	1	Christmas Lights Damage Skin	1062
+2438250	121	0	1	Chrome Damage Skin (Ver. 1)	
+2438257	128	0	1	Chu Chu Damage Skin	
+2634020	302	1	1	Chu Chu Festival Damage Skin (Unit)	
+2438196	42	0	1	Churro Damage Skin	
+2740164	390	1	1	Churro Damage Skin (Unit)	
+2638426	1562	1	1	Circuit Board Damage Skin (Unit)	
+2634461	1468	0	1	Clockwork Damage Skin	
+2637537	1544	0	1	Clothesline Damage Skin	
+2438165	6	0	1	Club Henesys Damage Skin	
+2438772	1074	0	1	Cold Flame Damage Skin	
+2631885	275	0	1	Color Light Damage Skin	
+2436643	1245	0	1	Color Pop Damage Skin	1246
+2636275	1519	0	1	Colorful Moment Damage Skin	
+2740046	1582	1	0	Colorful Neon Sign Damage Skin (Unit)	
+2636785	343	0	1	Comfy Bear Damage Skin	
+2438295	169	0	1	Constellation Damage Skin	1310
+2438187	29	0	1	Cookie Pop Damage Skin	
+2435195	1076	0	1	Corrupted Magician Damage Skin	
+2438237	103	0	1	Cosmic Damage Skin	
+2632739	1428	0	1	Cotton Ball Damage Skin	
+2632350	280	1	1	Cotton Candy Damage Skin (Unit)	
+2435101	24	0	1	Couples Army Damage Skin	
+2436230	1143	0	1	Cozy Christmas Damage Skin	1142
+2740077	1592	0	0	Crashing Waves Damage Skin (Symbol)	
+2438831	1275	0	1	Crayon Damage Skin	
+2433902	1021	0	1	Crimson Beasts of Fury Damage Skin	
+2435194	1075	0	1	Crimson Knight Damage Skin	
+2438753	1044	0	1	Cross Damage Skin	
+2435522	117	0	1	Crow Damage Skin	1079
+2434980	16	0	1	Crown Damage Skin	
+2740121	383	1	0	Crown Damage Skin (Unit)	
+2435521	116	0	1	Crystal Damage Skin	
+2634761	276	1	1	Crystal Gold Damage Skin (Unit)	
+2436596	160	0	1	Crystalline Damage Skin	
+2434817	1068	0	1	Cube Damage Skin	
+2435336	1082	0	1	Cupcakes Damage Skin	
+2632993	1286	0	1	Custom Kitty Damage Skin	
+2439442	1353	0	1	Custom Puppy Damage Skin	
+2633818	1453	0	1	Cute Halloween Damage Skin	
+2631815	274	0	1	Cute Pink Bean Damage Skin	
+2438236	102	0	1	Cyber Damage Skin	
+2740001	365	1	0	Cyber-Tirnog Action Damage Skin (Unit)	
+2438788	1098	0	1	Cygnus Water Warrior Damage Skin	
+2632742	1429	0	1	Dairy Cow Damage Skin	
+2433107	12	0	1	Damage Skin - Springtime Breeze	
+2438752	1043	0	1	Damien's Band Damage Skin	
+2740142	1612	0	0	Dancing Alpaca Damage Skin (Symbol)	
+2740014	1568	1	0	Dark Maplemas Damage Skin (Unit)	
+2630749	255	0	1	Dawn Damage Skin	
+2630222	228	0	1	Dazzling Ruby Damage Skin	
+2638049	1555	1	1	Deadly Poison Damage Skin (Unit)	
+2633815	1452	0	1	Defeated Damage Skin	
+2633478	1445	0	1	Desert Oasis Damage Skin	
+2740187	392	0	1	Desert Rabbit Damage Skin	
+2636043	1514	0	1	Desert Rabbit Face Damage Skin	
+2633475	1444	0	1	Desert Sunset Damage Skin	
+2438270	141	0	1	Detective Damage Skin	
+2439925	224	0	1	Detective Yettson and Peplock Damage Skin	
+2633573	297	0	1	Diamond Damage Skin	
+2438834	1281	0	1	Dice Master Damage Skin	
+2433260	1	0	1	Digitized Damage Skin	
+2740134	1610	1	0	Discount Coupon Damage Skin (Unit)	
+2438413	196	0	1	Discovery Damage Skin	
+2438223	89	0	1	Donut Damage Skin	1059
+2438637	203	0	1	Doodle Damage Skin	
+2438169	10	0	1	Dorothy's Damage Skin	
+2438790	1100	0	1	Dragon Fireworks Damage Skin	
+2433252	1011	0	1	Dragon's Fire Damage Skin	
+2637161	354	0	1	Dream Guide Damage Skin	
+2637010	350	1	1	Dreamer Action Damage Skin (Unit)	
+2634416	310	0	1	Dreaming of Adventure Damage Skin	
+2433904	1027	0	1	Dried Out Damage Skin	
+2438307	181	0	1	Drizzly Damage Skin	
+2630400	238	0	1	Drowsy Rabbit Damage Skin	
+2740173	1620	1	0	Drowsy Rabbit Damage Skin (Unit)	
+2434978	1040	0	1	Earth Day Damage Skin	
+2634406	1463	0	1	Easter Bunny Damage Skin	
+2438833	1279	0	1	Embroidery Damage Skin	
+2438778	1087	0	1	Epic Lulz Damage Skin #1	
+2438779	1088	0	1	Epic Lulz Damage Skin #2	
+2436066	1090	0	1	Epic Lulz Damage Skin #3	1089
+2740185	1624	1	0	Erel Light Damage Skin (Unit)	
+2636213	1516	0	1	Erimos Damage Skin	
+2631916	1396	0	1	Error Message Damage Skin	
+2438415	197	0	1	Esfera Damage Skin	
+2633268	1438	0	1	Event Ticket Damage Skin	
+2740111	1600	1	0	Every Precious Thing Damage Skin (Unit)	
+2438294	168	0	1	Evolution Damage Skin	
+2635002	1482	0	1	Explorer Bowman Damage Skin	
+2635001	1481	0	1	Explorer Magician Damage Skin	
+2635004	1484	0	1	Explorer Pirate Damage Skin	
+2635003	1483	0	1	Explorer Thief Damage Skin	
+2635000	1480	0	1	Explorer Warrior Damage Skin	
+2438220	86	0	1	Explosion Damage Skin	
+2438296	170	0	1	Extraterrestrial Damage Skin	
+2630652	251	0	1	Extreme Breakthrough Damage Skin	
+2438289	163	0	1	Fafnir Damage Skin	
+2634251	305	0	1	Fantastic Item Damage Skin	
+2438227	93	0	1	Festival Tortoise Damage Skin	
+2635459	1501	0	1	Filigree Gold Damage Skin	
+2631513	1398	0	1	Fire Raccoon Damage Skin	
+2438213	79	0	1	Fireworks Damage Skin	1307
+2635278	1494	0	1	Fireworks Symbol Damage Skin	
+2438771	1073	0	1	Flame Damage Skin	
+2435950	1120	0	1	Floofy Bichon Damage Skin	
+2740076	1591	1	0	Floral Vine Damage Skin (Unit)	
+2632964	1432	0	1	Flower Garden Damage Skin	
+2438284	157	0	1	Foamy Friends Damage Skin	
+2439336	210	0	1	Foggy Damage Skin	211
+2636040	1513	0	1	Food Tray Damage Skin	
+2740105	1602	0	0	Forced March Damage Skin (Symbol)	
+2438226	92	0	1	Forest of Tenacity Damage Skin	
+2632288	279	1	1	Forest of Tenacity Damage Skin (Unit)	
+2740159	1617	0	1	Foxfire Damage Skin (Symbol)	
+2635193	1492	0	1	Free Cursive Writing Damage Skin	
+2438216	82	0	1	Freeze Tag Damage Skin	
+2740026	1573	1	0	Fried Egg Damage Skin (Unit)	
+2632498	283	0	1	Frightful Night Damage Skin	
+2438845	1312	0	1	Frigid Ice Damage Skin	
+2634706	1472	0	1	Frosty Delights Damage Skin	
+2438297	171	0	1	Frozen Treat Damage Skin	
+2637383	1540	0	1	Full HP Damage Skin	
+2438199	45	0	1	Full Moon Damage Skin	
+2633732	1450	0	1	Full Moon Lantern Damage Skin	
+2438279	152	0	1	Full of Hearts Damage Skin #1	
+2436475	1231	0	1	Full of Hearts Damage Skin #2	1234
+2438183	25	0	1	Full of Stars Damage Skin #1	
+2438811	1232	0	1	Full of Stars Damage Skin #2	1235
+2438672	204	0	1	Funky Fools Damage Skin	
+2634703	1471	0	1	Galactic Sound Damage Skin	
+2438861	1328	0	1	Garden Damage Skin	
+2740151	1615	1	0	Gardening Damage Skin (Unit)	
+2438863	1331	0	1	Gaudy Damage Skin	
+2438824	1261	0	1	Gifts of the Ryuul Damage Skin	
+2438253	124	0	1	Gilded Damage Skin	1160
+2438267	138	0	1	Gilded Moonlight Damage Skin	1299
+2438269	140	0	1	Gingko Leaf Damage Skin	
+2631917	1397	0	1	Glitch Damage Skin	
+2635281	1495	0	1	Glittering Merry Maplemas Damage Skin	
+2630754	257	0	1	Glory Guard Damage Skin #1	
+2630804	258	0	1	Glory Guard Damage Skin #2	
+2740146	1613	1	0	Goddess's Blessing Damage Skin (Unit)	
+2635015	1487	0	1	Golem Damage Skin	
+2633441	1441	0	1	Goo Damage Skin	
+2633442	1442	1	1	Goo Damage Skin (Unit)	
+2434658	1055	0	1	Gourmet Damage Skin	
+2438855	1322	0	1	Graffiti Damage Skin	
+2638046	1554	0	1	Grassy Damage Skin (Symbol)	
+2635529	326	0	1	Gummy Cat Action Damage Skin	
+2438178	20	0	1	Halloween Damage Skin #1	
+2434977	1006	0	1	Halloween Damage Skin #2	
+2740089	1596	0	0	Halloween Door Damage Skin (Symbol)	
+2631135	263	0	1	Halloween Night Damage Skin	
+2638163	1557	0	1	Halloween Pumpkin Damage Skin (Symbol)	
+2638166	1558	1	1	Halloween Spooky Cat Damage Skin (Unit)	
+2435948	1118	0	1	Halloween Town Damage Skin	
+2438271	143	0	1	Hallowkitty Damage Skin	
+2439769	223	0	1	Hallowkitty Damage Skin V2	
+2634277	308	0	1	Hamster Damage Skin	
+2438179	21	0	1	Hangul Day Damage Skin	
+2439684	221	0	1	Hangul Day Damage Skin (KR)	
+2438268	139	0	1	Hangul Day Traditional Damage Skin	
+2439686	222	0	1	Hangul Day Traditional Damage Skin (KR)	
+2636727	1526	0	1	Happy Maplemas Damage Skin	
+2631094	260	0	1	Happy New Year Damage Skin	
+2631095	261	1	1	Happy New Year Damage Skin (Unit)	
+2433261	4	0	1	Hard-Hitting Damage Skin	
+2439652	219	0	1	Harvest Damage Skin	
+2438234	100	0	1	Haste Damage Skin	
+2434545	1054	0	1	Hayato Damage Skin	
+2433905	1026	0	1	Heart Balloon Damage Skin	80
+2638423	1561	1	1	Heart Teddy Damage Skin (Unit)	
+2438379	195	0	1	Heartthrob Damage Skin	
+2438417	198	0	1	Heavenly Damage Skin	
+2438243	109	0	1	Henesys Damage Skin	
+2435692	1095	0	1	Heroes Aran Damage Skin	
+2435694	1097	0	1	Heroes Evan Damage Skin	
+2435693	1096	0	1	Heroes Luminous Damage Skin	
+2435666	78	0	1	Heroes Mercedes Damage Skin	
+2435665	77	0	1	Heroes Phantom Damage Skin	
+2435695	1094	0	1	Heroes Shade Damage Skin	
+2438275	147	0	1	Hieroglyph Damage Skin	
+2438869	1337	0	1	High Noon Damage Skin	
+2438799	1132	0	1	Highlighter Damage Skin	
+2438802	1137	0	1	Hinamatsuri Damage Skin	
+2634064	1457	0	1	Holiday Snowman Damage Skin	
+2632967	1433	0	1	Honey Bee Damage Skin	
+2438293	167	0	1	Honeybee Damage Skin	
+2438848	1315	0	1	Hong Bao Damage Skin	
+2630743	252	0	1	Hoyoung Damage Skin	
+2438419	199	0	1	Hybrid Damage Skin	
+2740086	1594	1	0	I Am A Monster Damage Skin (Unit)	
+2636929	1530	0	1	Ice Gem Damage Skin	
+2636301	338	1	1	Identisk Action Damage Skin (Unit)	
+2634925	315	1	1	Ignition Fireworks Damage Skin (Unit)	
+2438310	184	0	1	Illium Damage Skin	
+2438288	162	0	1	Imperial Damage Skin	
+2740082	379	1	0	Imugi Spirit Basic Damage Skin (Unit)	
+2740144	386	1	0	Inferno Wolf Action Damage Skin (Unit)	
+2740070	375	1	0	Ink and Blossoms Damage Skin (Unit)	
+2436651	1237	0	1	Ink Damage Skin	1238
+2436645	1247	0	1	Intense Damage Skin	1248
+2435516	115	0	1	Invisible Damage Skin	1050
+2637518	355	1	1	Invisible Damage Skin (Unit)	
+2438751	1042	0	1	Irena's Band Damage Skin	
+2634746	1475	0	1	Ivy Damage Skin	
+2433182	1018	0	1	Jack o' Lantern Damage Skin	
+2438818	1250	0	1	Japanese Kanji Character Damage Skin	1251
+2438208	74	0	1	Jelly Bean Damage Skin	1058
+2433270	1005	0	1	Jett Damage Skin	
+2633700	299	0	1	Kain Damage Skin	1443
+2438843	1300	0	1	Kaleidoscope Damage Skin	
+2434544	1053	0	1	Kanna Damage Skin	
+2438781	1091	0	1	KEKEKE Damage Skin	
+2433262	11	0	1	Keyboard Warrior Damage Skin	
+2740096	381	1	0	Keyboard Warrior Damage Skin (Unit)	
+2635633	327	0	1	Khali Damage Skin	
+2740125	384	1	0	Kinetic Damage Skin (Unit)	
+2437485	1287	0	1	Kitty Face Damage Skin	
+2438822	1258	0	1	Knife Wound Damage Skin	1259
+2634941	316	1	1	Knights Damage Skin (Unit)	
+2636620	1527	0	1	KONOSUBA Damage Skin	
+2438773	1077	0	1	Krakian Damage Skin	
+2438161	2	0	1	Kritias Damage Skin	
+2439393	214	0	1	Labyrinth Flame Damage Skin #1	
+2439395	215	0	1	Labyrinth Flame Damage Skin #2	
+2438258	129	0	1	Lachelein Damage Skin	
+2637124	348	1	1	Lachelein Damage Skin (Unit)	
+2635018	1488	0	1	Lantern Symbol Damage Skin	
+2633557	296	0	1	Lara Damage Skin	
+2634640	312	0	1	Laser Blade Damage Skin	
+2634700	1470	0	1	Lavender Damage Skin	
+2438244	110	0	1	Leafre Damage Skin	
+2438311	185	0	1	Lightning Damage Skin	1330
+2438776	1085	0	1	Lingling Damage Skin	
+2632888	287	0	1	Liquid Cat Damage Skin	
+2630266	236	0	1	Little Oinkers Damage Skin	
+2439408	216	0	1	Living Chain Damage Skin	
+2637453	1542	0	1	Look at my Face Damage Skin	
+2434795	1033	0	1	Lotus Damage Skin	
+2633055	1436	0	1	Lotus Flower Damage Skin	
+2438239	105	0	1	Lovely Damage Skin #1	1308
+2433903	1028	0	1	Lovely Damage Skin #2	
+2636940	1533	0	1	Lovestruck Damage Skin	
+2436228	1141	0	1	Lucid Butterfly Damage Skin	1140
+2740153	387	1	1	Lucid Damage Skin (Unit)	
+2631401	266	0	1	Lucky Seven Damage Skin	
+2740063	1586	1	0	Ludibrium Block Damage Skin (Unit)	
+2438769	1071	0	1	Luminous Damage Skin	
+2438308	182	0	1	Luxe Damage Skin	
+2637206	1543	1	1	Lynn Damage Skin (Unit)	
+2634150	1459	0	1	Macaroon Damage Skin	
+2740008	1570	1	0	Made with Love Choco Damage Skin (Unit)	
+2740204	1634	1	0	Magatia Damage Skin (Unit)	
+2637822	361	1	1	Magic of Memories Action Damage Skin (Unit)	
+2438285	158	0	1	Magpie's Feather Damage Skin	
+2637772	1549	0	1	Maple Boys Damage Skin	
+2633196	1434	0	1	Maple Cafe on a Spring Day Damage Skin	
+2438868	1336	0	1	Maple China Damage Skin	
+2438832	1277	0	1	Maple Damage Skin	
+2438866	1334	0	1	Maple Japan Damage Skin	
+2637774	1550	0	1	Maple Punk Damage Skin	
+2438867	1335	0	1	Maple Taiwan Damage Skin	
+2740167	1618	1	0	Maple University Damage Skin (Unit)	
+2631786	1407	0	1	Maple Welcome Damage Skin	
+2438312	186	0	1	MapleStory Damage Skin	
+2638418	1559	1	1	MapleStory Fest 2024 Damage Skin	
+2637734	1547	1	1	Marine Damage Skin (Unit)	
+2438190	36	0	1	Marshmallow Damage Skin	
+2438795	1124	0	1	Masque's Puzzle Damage Skin	
+2437877	190	0	1	Master Crimson Damage Skin	
+2631189	264	0	1	Master Shadow Damage Skin	
+2439381	213	0	1	Master Stellar Damage Skin	
+2435380	1065	0	1	Math Symbol Damage Skin	
+2635996	334	1	1	Mayple Damage Skin (Unit)	
+2438283	156	0	1	Mecha Damage Skin	
+2740006	1569	0	0	Meow Punch Damage Skin (Symbol)	
+2434975	7	0	1	Merry Christmas Damage Skin	
+2635752	1509	0	1	Metal Badge Damage Skin	
+2438193	39	0	1	Mighty Ursus Damage Skin	
+2438222	88	0	1	Miho Damage Skin	
+2637780	360	1	1	MILESTONE Action Damage Skin (Unit)	
+2636697	341	1	1	Minar Picnic Damage Skin (Unit)	
+2634061	1456	0	1	Mistletoe Damage Skin	
+2632012	1415	0	1	Mitsuhide Damage Skin	
+2639531	313	1	1	Momentree Damage Skin (Unit)	
+2435374	1070	0	1	Monkey Damage Skin	
+2438232	98	0	1	Monochrome April Fools' Damage Skin	126
+2433897	17	0	1	Monotone Damage Skin	
+2438240	106	0	1	Monster Balloon Damage Skin	
+2740047	1583	0	0	Monster Can Damage Skin (Symbol)	
+2438881	206	0	1	Monster Damage Skin	
+2635664	1507	0	1	Monster Hat Damage Skin	
+2634762	1477	0	1	Monster Milk Carton Damage Skin	
+2438207	53	0	1	Monster Park Damage Skin	
+2438225	91	0	1	Moon Bunny Damage Skin	
+2637159	353	0	1	Moonlight Damage Skin	
+2635432	1497	0	1	Morse Code Damage Skin	
+2631183	265	0	1	Mu Lung Dojo Conqueror Damage Skin	
+2438191	37	0	1	Mu Lung Dojo Damage Skin	
+2438202	48	0	1	Murgoth Damage Skin	
+2438261	132	0	1	Music Power Damage Skin	
+2634803	1486	0	1	Musical Note I Drew	
+2438224	90	0	1	Musical Score Damage Skin	
+2438865	1333	0	1	Mustache Damage Skin	
+2438205	51	0	1	MVP Special Damage Skin	
+2740037	1580	0	0	My Animal Doodle Damage Skin (Symbol)	
+2438248	114	0	1	Nanopixel Damage Skin	
+2438180	22	0	1	Nene Chicken Damage Skin	
+2438775	1084	0	1	Nenne Damage Skin	
+2635782	330	1	1	Neon Action Damage Skin (Unit)	
+2436655	1241	0	1	Neon Easter Egg Damage Skin	1242
+2438251	122	0	1	Neon Lights Damage Skin	
+2438215	81	0	1	Neon Sign Damage Skin	
+2636151	337	1	1	NEW AGE Action Damage Skin (Unit)	
+2630366	1367	0	1	New Year Golden Piggy Damage Skin	
+2630365	1366	0	1	New Year Message Damage Skin	
+2740005	366	1	0	NEXT Action Damage Skin (Unit)	
+2635408	320	0	1	Night Cat Damage Skin	
+2740171	1619	1	0	Night Cat Damage Skin (Unit)	
+2636786	344	0	1	Night Magician Damage Skin	
+2438189	35	0	1	Night Sky Damage Skin	1020
+2637155	351	0	1	Night Waves Action Damage Skin	
+2438203	49	0	1	Nine-Tailed Fox Damage Skin #1	
+2438760	1057	0	1	Nine-Tailed Fox Damage Skin #2	
+2630969	259	1	1	Nine-Tailed Fox Unit Damage Skin	
+2631426	1395	0	1	Ninja Castle Damage Skin	
+2740094	380	1	0	NLM Special Ramen Damage Skin (Unit)	
+2433898	1017	0	1	Noise Damage Skin	
+2632745	1430	0	1	Nostalgia Damage Skin	
+2438830	1273	0	1	Note Damage Skin	
+2740190	1629	1	0	Number Queue Damage Skin (Unit)	
+2438755	1046	0	1	Nyanta Damage Skin	
+2438849	1316	0	1	Nyen Damage Skin	
+2740161	1616	0	1	Ocean's Fool Damage Skin (Symbol)	
+2740050	372	0	0	Octo Damage Skin	
+2740034	369	1	0	Octo Fest Damage Skin (Unit)	
+2632009	1413	0	1	Oda Damage Skin	
+2638512	1564	1	1	Old Parchment Scroll Damage Skin (Unit)	
+2740099	1599	0	0	Omegas Damage Skin (Symbol)	
+2434818	1069	0	1	One Winter Night Damage Skin	
+2433266	15	0	1	Orange Mushroom Damage Skin	
+2635689	328	1	1	Orange Mushroom Damage Skin (Unit)	
+2434794	1032	0	1	Orchid Damage Skin	
+2630214	230	0	1	Origami Damage Skin	
+2634514	311	1	1	Origami Damage Skin (Unit)	
+2433269	1001	0	1	Ostentatious Damage Skin	
+2438309	183	0	1	Palm Frond Damage Skin	
+2740036	1579	1	0	Paper Clip Damage Skin (Unit)	
+2631452	267	0	1	Paper Ribbon Damage Skin #1	
+2631942	1412	0	1	Paper Ribbon Damage Skin #2	
+2438162	3	0	1	Party Quest Damage Skin #1	
+2438301	175	0	1	Party Quest Damage Skin #2	
+2633995	301	1	1	Party Quest Damage Skin (Unit)	
+2438477	1326	0	1	Pastel Easter Egg Damage Skin	
+2630224	233	0	1	Pathfinder Damage Skin	
+2740032	1576	1	0	Pebble Damage Skin (Unit)	
+2740115	1606	0	0	Penguin Party Damage Skin (Symbol)	
+2438286	159	0	1	Persimmon Tree Damage Skin	
+2637341	1535	0	1	Pet Plant Damage Skin	
+2438825	1262	0	1	Petal Damage Skin	1266,1263
+2740057	1585	0	0	Pew Pew Buttons Damage Skin (Symbol)	
+2438272	144	0	1	Pew Pew Damage Skin	
+2438315	189	0	1	Pew Pew Damage Skin (Ver. 2)	
+2439927	225	0	1	Pew Pew Damage Skin (Ver. 3)	
+2635840	1511	0	1	Pineapple Damage Skin	
+2633218	292	0	1	Pink Bean Crayon Damage Skin	
+2434742	28	0	1	Pink Bean Damage Skin	
+2634450	1465	0	1	Pink Bean Nom Nom Meat Damage Skin	
+2630560	250	0	1	Pixel 12th Anniversary Maple Leaf Damage Skin	
+2630481	243	0	1	Pixel Basic Damage Skin	
+2630558	249	0	1	Pixel Crow Damage Skin	
+2630556	248	0	1	Pixel Full of Hearts Damage Skin	
+2637450	1541	1	1	Pixel Monochrome Damage Skin (Unit)	
+2630485	245	0	1	Pixel Neon Lights Damage Skin	
+2630479	242	0	1	Pixel Nine-Tailed Fox Damage Skin	
+2630554	247	0	1	Pixel Scorching Heat Damage Skin	
+2630483	244	0	1	Pixel Snowstorm Damage Skin	
+2630552	246	0	1	Pixel Star Planet Damage Skin	
+2630477	241	0	1	Pixel Starry Damage Skin	
+2740080	378	1	0	Plum Blossom Basic Damage Skin (Unit)	
+2438259	130	0	1	Poison Flame Damage Skin	
+2438314	188	0	1	Popcorn Damage Skin	
+2635128	318	1	1	Primary Colors Damage Skin (Unit)	
+2438201	47	0	1	Princess No Damage Skin #1	
+2438747	1004	0	1	Princess No Damage Skin #2	
+2438299	173	0	1	Prism Damage Skin	1133
+2740097	1598	1	0	Puffy Damage Skin (Unit)	
+2438247	113	0	1	Purple Damage Skin	
+2438304	178	0	1	Puzzle Damage Skin	
+2434248	34	0	1	Rainbow Boom Damage Skin	
+2634409	1464	0	1	Raindrop Damage Skin	
+2635109	1490	0	1	Rainy Day Damage Skin	
+2635661	1506	0	1	Ramen Damage Skin	
+2633265	1437	0	1	Random Style Damage Skin	
+2438262	133	0	1	Ransom Note Damage Skin	
+2438770	1072	0	1	Rare Master Thief Damage Skin	
+2740136	1628	1	0	Receipt Damage Skin (Unit)	
+2438485	200	0	1	Red Circuit Damage Skin	
+2630751	256	0	1	Red Flame Damage Skin	
+2635446	1503	0	1	Red Fox Damage Skin	
+2438852	1319	0	1	Red-Orange Damage Skin	
+2438274	146	0	1	Relic Damage Skin	
+2433265	14	0	1	Reminiscence Damage Skin	1145
+2438281	154	0	1	Remnant of the Goddess Damage Skin	1029
+2438789	1099	0	1	Resistance Water Warrior Damage Skin	
+2633045	289	0	1	Resplendent Damage Skin	
+2633048	290	1	1	Resplendent Damage Skin (Unit)	
+2438231	97	0	1	Retro April Fools' Damage Skin	
+2438282	155	0	1	Returned Legend Damage Skin	
+2637608	356	1	1	Returned Legend Damage Skin (Ver. 5) (Unit)	
+2740061	374	1	0	Returned Legend Damage Skin (Ver. 6) (Unit)	
+2630178	229	0	1	Returned Legend Damage Skin (Ver.2)	
+2632544	282	0	1	Returned Legend Damage Skin (Ver.3)	
+2635056	317	1	1	Returned Legend Damage Skin (Ver.4) (Unit)	
+2438814	1239	0	1	Reverse Damage Skin	1240
+2637540	1545	1	1	Ribbit Damage Skin (Unit)	
+2438839	1288	0	1	Ribbon Damage Skin	
+2438313	187	0	1	Rice Cake Damage Skin	
+2740011	1565	1	0	Ride or Die Damage Skin (Unit)	
+2740103	1601	1	0	Rippling Numbers Damage Skin (Unit)	
+2635470	321	1	1	Rock Spirit Action Damage Skin (Unit)	
+2633313	295	0	1	Rock Spirit Damage Skin	
+2438812	1236	0	1	Rocket Damage Skin	
+2436746	1256	0	1	Roman Numeral Damage Skin	1257
+2438860	1327	0	1	Round 'n' Round Damage Skin	
+2631471	268	0	1	Royal Classic Damage Skin	
+2438249	120	0	1	Royal Damage Skin	
+2632010	1414	0	1	Sakuno Damage Skin	
+2636210	1515	0	1	Sandcastle Symbol Damage Skin	
+2438194	40	0	1	Scorching Heat Damage Skin	
+2633074	291	1	1	Scorching Heat Damage Skin (Unit)	
+2433906	1025	0	1	Scribble Crush Damage Skin	
+2438198	44	0	1	Scribbler Damage Skin	
+2635667	1510	0	1	Sea Fishing Damage Skin	
+2740179	1623	1	0	Sea Fishing Damage Skin (Unit)	
+2435379	1064	0	1	Secret Music Damage Skin	
+2435382	1067	0	1	Secret Question Mark Damage Skin	
+2435381	1066	0	1	Secret Sign Damage Skin	
+2740119	1604	1	0	Sengoku Warrior Damage Skin (Unit)	
+2630262	234	0	1	Serpent Damage Skin	
+2637879	364	1	1	Shade Damage Skin (Unit)	
+2630264	235	0	1	Shadow Damage Skin	
+2636270	1518	0	1	Shangri-La Damage Skin	
+2740088	1595	1	0	Sharp Damage Skin (Unit)	
+2438280	153	0	1	Sheep Damage Skin	1022
+2438277	149	0	1	Sheriff Damage Skin #1	
+2438777	1086	0	1	Sheriff Damage Skin #2	
+2439298	209	0	1	Shinsoo Damage Skin	
+2631423	1394	0	1	Showa Town Damage Skin	
+2740059	1590	1	0	Sia Astelle Damage Skin (Unit)	
+2436182	142	0	1	Silly Ghost Damage Skin	
+2633273	1439	0	1	Simple Line Damage Skin	
+2438197	43	0	1	Singapore Night Damage Skin	
+2433263	13	0	1	Singles Army Damage Skin	
+2438856	1323	0	1	Skull Damage Skin	
+2630385	237	0	1	Sleek Slither Damage Skin	
+2740019	368	1	0	Sleek Slither Damage Skin (Unit)	
+2434741	27	0	1	Slime and Mushroom Damage Skin	
+2634176	304	0	1	Slime Damage Skin #1	
+2637738	1548	0	1	Slime Damage Skin #2	
+2638509	1563	0	1	Snow Angel Damage Skin (Symbol)	
+2438842	1294	0	1	Snow Crystal Damage Skin	
+2438798	1127	0	1	Snow Monster Damage Skin	
+2438221	87	0	1	Snow-wing Damage Skin	
+2434976	8	0	1	Snowflake Damage Skin	
+2636724	1525	0	1	Snowflakes on Tree Damage Skin	
+2438278	150	0	1	Snowstorm Damage Skin	
+2636935	1531	0	1	Snowy Winter Action Damage Skin	
+2634743	1474	0	1	Soap Bubble Damage Skin	
+2438713	205	0	1	Soccer Uniform Damage Skin	
+2435100	1060	0	1	Soft Serve Damage Skin	
+2438209	75	0	1	Soft-serve Damage Skin	
+2637380	1539	0	1	Sol Erda Damage Skin	
+2438298	172	0	1	Solar Eclipse Damage Skin	1311
+2438252	123	0	1	Spades Damage Skin	1159
+2740054	373	1	0	Spark Action Damage Skin (Unit)	
+2435524	119	0	1	Spark Damage Skin #1	
+2633985	300	0	1	Spark Damage Skin #2	
+2438233	99	0	1	Sparkling April Fools' Damage Skin	108
+2633812	1451	0	1	Spooky Stencil Damage Skin	
+2630434	239	0	1	Spring Day Pup Damage Skin	
+2740130	1609	0	0	Spring Oil Painting Damage Skin (Symbol)	
+2631492	269	0	1	Stained Glass Damage Skin	
+2438864	1332	0	1	Stamp Damage Skin #1	
+2633730	1449	0	1	Stamp Damage Skin #2	
+2740064	1587	0	0	Star Fragment Damage Skin (Symbol)	
+2637914	362	1	1	Star Galaxy Action Damage Skin (Unit)	
+2435510	18	0	1	Star Planet Damage Skin	
+2439572	217	1	1	Star Planet Unit Damage Skin	
+2740068	1589	1	0	Stargazer Damage Skin (Unit)	
+2438263	134	0	1	Starlight Aurora Damage Skin	
+2634268	307	1	1	Starlight Damage Skin (Unit)	
+2438300	174	0	1	Starry Sky Damage Skin	
+2438273	145	0	1	Steamed Bun Damage Skin	
+2636932	1532	0	1	Sticker Action Damage Skin	
+2438306	180	0	1	Stormcloud Damage Skin	
+2635914	331	0	1	Strawberry Damage Skin	
+2740198	1632	1	0	Street Art Damage Skin (Unit)	
+2434979	23	0	1	Striped Damage Skin	
+2635658	1505	0	1	Strong Damage Skin	
+2635196	1493	0	1	Submerged Damage Skin	
+2435545	1092	0	1	Summer Damage Skin	
+2437049	1267	0	1	Summer Sands Damage Skin	
+2438200	46	0	1	Sunny Damage Skin	
+2433183	1015	0	1	Super Spooky Damage Skin	
+2438147	192	0	1	Superstar Damage Skin	
+2438927	1342	0	1	Surfing Damage Skin	
+2630104	226	0	1	Sweet Crispy Cookie Damage Skin	
+2637157	352	0	1	Sweet Dream Damage Skin	
+2630516	1343	0	1	Sweet Peach Damage Skin	
+2433264	5	0	1	Sweet Tea Cake Damage Skin	
+2438805	1144	0	1	Sweetheart Choco Damage Skin	
+2740127	385	1	0	Tallahart Fantasia Damage Skin (Unit)	
+2437712	1309	0	1	Teddy Damage Skin	
+2438192	38	0	1	Teddy Ursus Damage Skin	
+2635113	1491	0	1	Thorn Tree Damage Skin	
+2632184	1418	0	1	Thumbs Up Damage Skin	
+2635438	1500	0	1	Tin Robot Toy Symbol Damage Skin	
+2630436	240	0	1	Toben Hair Trend Damage Skin	
+2435949	1119	0	1	Too Spooky Damage Skin	
+2434570	1056	0	1	Tot's Damage Skin	
+2635972	336	0	1	Toy Block Damage Skin	
+2438146	191	0	1	Transcendent of Time Damage Skin	
+2437467	1271	0	1	Treasures of Eluna Damage Skin	
+2637416	1538	0	1	Tree Branch Damage Skin	
+2635968	332	0	1	Trophy Action Damage Skin	
+2634709	1473	0	1	Tropical Damage Skin	
+2437051	1269	0	1	Tropical Sunset Damage Skin	
+2438774	1083	0	1	TuTu Damage Skin	
+2438853	1320	0	1	Tweed Damage Skin	
+2438530	202	0	1	Twelve Branches Damage Skin	
+2438265	136	0	1	Twilight Damage Skin	1304
+2740074	377	1	0	Twilight Eve Damage Skin (Unit)	
+2636637	1523	0	1	Typography Damage Skin	
+2740182	1626	0	1	Unbearable Rage Symbol Damage Skin (Symbol)	
+2636542	1521	0	1	Under Construction Damage Skin	
+2635794	329	1	1	Unripe Tangerine Damage Skin (Unit)	
+2635655	1504	0	1	Unusual Easter Bunny Damage Skin	
+2438266	137	0	1	Unyielding Fury Damage Skin	1305
+2438195	41	0	1	USA Damage Skin	
+2435183	1078	0	1	Valentine Chocolate Damage Skin	
+2438857	1324	0	1	Valentine's Day Damage Skin	
+2438256	127	0	1	Vanishing Journey Damage Skin	
+2438850	1317	0	1	Vengeful Nyen Damage Skin	
+2637707	359	1	1	Victoria Cup Damage Skin (Unit)	
+2740042	1578	0	0	Victoria Monster Collection Damage Skin (Symbol)	
+2740040	1577	0	0	Victoria Soccer Uniform Damage Skin	
+2633599	298	0	1	Vintage Comic Book Damage Skin	
+2433251	1012	0	1	Violetta's Charming Damage Skin	
+2438796	1125	0	1	Wandering Soul Damage Skin	
+2438797	1126	0	1	War of Roses Damage Skin	
+2436657	1243	0	1	Watercolor Damage Skin	1244
+2740056	1584	1	0	Watermelon Damage Skin (Unit)	
+2438473	1325	0	1	White Chocolate Damage Skin	
+2434051	1038	0	1	White Heaven Lightning Damage Skin	
+2434045	1035	0	1	White Heaven Rain Damage Skin	
+2435390	1036	0	1	White Heaven Rainbow Damage Skin	
+2434057	1037	0	1	White Heaven Snow Damage Skin	
+2434053	1034	0	1	White Heaven Sun Damage Skin	
+2434055	1039	0	1	White Heaven Wind Damage Skin	
+2636635	339	1	1	White Pink Damage Skin (Unit)	
+2637629	357	1	1	White Snow Pika Damage Skin (Unit)	
+2433184	1016	0	1	Wicked Witch Damage Skin	
+2634262	1462	0	1	Wild Heart Damage Skin	
+2740102	382	1	0	Wild Hunter Damage Skin (Unit)	
+2631798	273	0	1	Wind Damage Skin	
+2637683	358	1	1	Wing Master Damage Skin (Unit)	
+2633276	1440	0	1	Wings Damage Skin	
+2438151	1302	0	1	Winter Night Damage Skin	
+2635516	324	0	1	Winter Steamed Bun Action Damage Skin	
+2635535	325	1	1	Wongstaurant Damage Skin (Unit)	
+2740140	1611	1	0	Wooden Damage Skin (Unit)	
+2438378	194	0	1	Woof Woof Damage Skin	
+2635462	1502	0	1	Word Bubble Damage Skin	
+2438292	166	0	1	XOXO Damage Skin	1230,1233
+2740051	1581	1	0	Xuanshan Damage Skin (Unit)	
+2438184	26	0	1	Yeti and Pepe Damage Skin	
+2633220	293	0	1	Yeti Crayon Damage Skin	
+2632712	284	0	1	Yeti x Yeti Damage Skin	
+2636545	1522	0	1	Yummy Sunflower Seeds Damage Skin	
+2438851	1318	0	1	Zodiac Dog Damage Skin	
+2438204	50	0	1	Zombie Damage Skin	1003,1052

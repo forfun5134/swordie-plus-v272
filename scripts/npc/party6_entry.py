@@ -3,9 +3,17 @@ from net.swordie.ms.enums import UIType
 from net.swordie.ms.world.field.instance.instancehelper.pq import PoisonHazeInstanceHelper as PH
 
 sm.setSpeakerID(2133000)
+replacements = {}
+if sm.getFieldID() == 300030010:
+    if sm.hasQuest(36353) and sm.hasQuestCompleted(36354) and not sm.hasItem(4036860):
+        replacements[4] = 4036860
+    if sm.hasQuest(36359) and not sm.hasItem(4036858):
+        replacements[5] = 4036858
+options = "".join("\r\n#L%d#Ask for #z%d#.#l" % (choice, item_id)
+                  for choice, item_id in sorted(replacements.items()))
 sel = sm.sendNext("#e<Party Quest: Forest of Poison Haze>#n\r\n\r\nA mysterious man in a black robe has poisoned part "
                   "of our forest! Will you help me purify it?\r\n\r\n#b#L0#Enter the Forest of Poison Haze.#l\r\n"
-                  "#L1#Find party members.#l\r\n#L2#How many more times can I enter today?#l\r\n#L3#Tell me more.#l")
+                  "#L1#Find party members.#l\r\n#L2#How many more times can I enter today?#l\r\n#L3#Tell me more.#l" + options)
 if sel == 0:
     blocker = PH.getEntryBlocker(chr)
     if blocker is not None:
@@ -25,3 +33,10 @@ elif sel == 3:
                    "#e-Reward#n: EXP, Willpower and Insight, and #b10 Party Points#k to spend at the Pub in "
                    "Spiegelmann's Guest House.\r\n\r\nPurify the Lord Trees, dilute the poison to clear the thorns, find "
                    "me in the haze, free the Sprights, find the Purple Stone of Magic and defeat the Poison Golem.")
+elif sel in replacements:
+    item_id = replacements[sel]
+    if not sm.hasItem(item_id):
+        if sm.canHold(item_id, 1):
+            sm.giveItem(item_id)
+        else:
+            sm.sendSayOkay("Make room in your Etc inventory first.")

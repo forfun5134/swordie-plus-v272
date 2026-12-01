@@ -155,7 +155,8 @@ public class NpcHandler {
                 script = GameConstants.DEFAULT_SHOP_SCRIPT;
             }
         }
-        if (script == null) {
+        if (script == null || (!ScriptManagerImpl.scriptFileExists("npc", script)
+                && ScriptManagerImpl.scriptFileExists("npc", String.valueOf(npc.getTemplateId())))) {
             script = String.valueOf(npc.getTemplateId());
         }
         if (!chr.isTalkingToNpc()) {

@@ -1,23 +1,22 @@
-# Regards, Takeda Shingen (Sengoku Era) Questline (Stage 3) | Momijigaoka (807000000)
-# Completes part 3 of prequest
-# Author: Tiger
+# 58907 [Princess No] Takeda Shingen's Request 3 (end; NPC 9130008 in Momijigaoka, speaking as 9401182).
+# From a GMS 272.3 packet capture (Princess-No-01, 2026-11-28, Sena): box chat with param 0x24; the quest completes
+# and the medicine is taken after the first line.
+SPEAKER = 9401182
+QUEST = 58907
+MEDICINE = 4034129
 
-MOURI = 9130006 # Mouri Motonari
-ITEMID = 4034129 # Mega Bitter Medicine
 
-sm.setSpeakerID(MOURI)
+def say(text, nxt=False):
+    sm.setParam(0x24)
+    sm.setInnerOverrideSpeakerTemplateID(SPEAKER)
+    return sm.sendNext(text) if nxt else sm.sendSay(text)
 
-sm.flipSpeaker()
-sm.sendNext("Hm? Shingen didn't come here himself? How disappointing.")
 
-sm.flipSpeaker()
-sm.sendSay("Regardless, I pass on the #i" + str(ITEMID) + "##z" + str(ITEMID) + "# to treat the warrior.")
-
-sm.flipSpeaker()
-sm.sendSay("I'm sure she will awaken soon. Go to the Master Room to meet her")
-
-sm.flipSpeaker()
-sm.sendSay("The Master Room is to the left.")
-
-sm.completeQuest(parentID)
-sm.consumeItem(ITEMID) # remove mega Bitter Medicine from user
+say("#face0#Hmm? ", True)
+if sm.completeQuest(QUEST):
+    sm.consumeItem(MEDICINE, 1)
+    say("#face3#Shingen pawned this task off on you? How disappointing...")
+    say("#face0#Regardless, I shall pass on this #i4034129:# #t4034129:# to treat the warrior.")
+    say("#face1#I'm sure she will awaken soon. Go to the Master Room to meet her.")
+    say("#face1#The Master Room is to the left.")
+sm.dispose()

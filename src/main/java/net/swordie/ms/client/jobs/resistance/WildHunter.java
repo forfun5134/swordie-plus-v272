@@ -226,13 +226,19 @@ public class WildHunter extends Citizen {
         super.handleAttack(c, attackInfo);
     }
 
-    /** The explosion is an extra skill the client casts where the server last saw the caster, facing as they face. */
+    /**
+     * The explosion is an extra skill the client casts where the server last saw the caster, facing as they face. It is
+     * registered under Overdrive, the skill whose hits bring it, as other extra skills are under their parent (Evan's
+     * Elemental Barrage, Blaster). Registered under the explosion itself, each explosion the client cast set off the
+     * next one: the client cast it without end, past the key's release, until the map changed (server log
+     * 2026-12-01: 230 casts of 400031073 from one hold).
+     */
     void overdriveExplosion(int skillId, boolean landed) {
         if (skillId != WILD_ARROW_BLAST_OVERDRIVE || !landed) {
             return;
         }
         if (overdriveHits++ % OVERDRIVE_HITS_PER_EXPLOSION == 0) {
-            chr.write(FieldPacket.registerExtraSkill(chr, WILD_ARROW_BLAST_OVERDRIVE_EXPLOSION,
+            chr.write(FieldPacket.registerExtraSkill(chr, WILD_ARROW_BLAST_OVERDRIVE,
                     List.of(WILD_ARROW_BLAST_OVERDRIVE_EXPLOSION)));
         }
     }
@@ -461,6 +467,7 @@ public class WildHunter extends Citizen {
         summon.setAssistType(AssistType.None);
         summon.setTemplateId(0);
         summon.setMaxWalkDistance(0);
+        // Position the summon before constructing its area, so the visual and effect rectangle agree.
         AffectedArea beacon = AffectedArea.getPassiveAA(chr, skillId, slv, summon.getPosition().deepCopy());
         beacon.setDelay(LURE_BEACON_AREA_DELAY);
         beacon.setDuration(summon.getSummonTerm() - LURE_BEACON_AREA_DELAY * AffectedArea.DELAY_UNIT_MS);

@@ -3,6 +3,8 @@ package net.swordie.ms.handlers;
 import net.swordie.ms.client.character.AutoSkillPointModule;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.challenger.ChallengerLeap;
+import java.util.concurrent.ThreadLocalRandom;
+import net.swordie.ms.ServerSettings;
 import net.swordie.ms.Server;
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.Account;
@@ -79,6 +81,19 @@ public class LoginHandler {
 
     /** The login screens' background tags (UI.wz LoginBack.img WorldSelect), one at random per login as GMS sends them. */
     private static final List<String> LOGIN_BACKGROUNDS = List.of("event1", "event2", "event3", "event4", "event5");
+
+    /**
+     * modernms: world select background. login.background in server.properties (a Map.wz\Obj\login.img\WorldSelect tag,
+     * or a comma-separated list to pick one at random) overrides GMS's random one.
+     */
+    private static String loginBackground() {
+        String setting = ServerSettings.getString("login.background", "");
+        if (setting == null || setting.isBlank()) {
+            return Util.getRandomFromCollection(LOGIN_BACKGROUNDS);
+        }
+        String[] tags = setting.split(",");
+        return tags[ThreadLocalRandom.current().nextInt(tags.length)].trim();
+    }
     private static final int RORO_THE_FAMILIAR_MANAGER = 1172000;
     /** A new character's quick slot keys (the client's default layout). */
     private static final List<Integer> DEFAULT_QUICKSLOT_KEYS = List.of(42, 82, 71, 73, 29, 83, 79, 81, 2, 3, 4, 5, 16,
@@ -168,7 +183,7 @@ public class LoginHandler {
             sendWorldListOrSwitch(c, c.getUser());
             return;
         }
-        c.write(Login.setLoginBackground(Util.getRandomFromCollection(LOGIN_BACKGROUNDS)));
+        c.write(Login.setLoginBackground(loginBackground()));
         World first = null;
         for (World world : Server.getInstance().getWorlds()) {
             if (first == null) {
@@ -547,7 +562,7 @@ public class LoginHandler {
 
     private static List<OutPacket> worldListPackets(Client c) {
         List<OutPacket> packets = new ArrayList<>();
-        packets.add(Login.setLoginBackground(Util.getRandomFromCollection(LOGIN_BACKGROUNDS)));
+        packets.add(Login.setLoginBackground(loginBackground()));
         User user = c.getUser();
         List<World> worlds = Server.getInstance().getWorlds();
         World first = worlds.isEmpty() ? null : worlds.get(0);

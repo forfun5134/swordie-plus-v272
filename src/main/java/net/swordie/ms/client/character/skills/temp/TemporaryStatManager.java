@@ -1710,45 +1710,16 @@ public class TemporaryStatManager {
         }
     }
 
+    private static final List<CharacterTemporaryStat> CLEANSABLE_DEBUFFS = List.of(
+            Stun, Poison, Seal, Darkness, Thaw, Weakness, Curse, Slow, Blind, Attract, FireBomb, PainMark, DeathMark);
+
+    public boolean hasCleansableDebuff() {
+        return CLEANSABLE_DEBUFFS.stream().anyMatch(this::hasStat);
+    }
+
     public void removeAllDebuffs() {
-        if (hasStat(Stun)) {
-            removeStat(CharacterTemporaryStat.Stun);
-        }
-        if (hasStat(Poison)) {
-            removeStat(CharacterTemporaryStat.Poison);
-        }
-        if (hasStat(Seal)) {
-            removeStat(CharacterTemporaryStat.Seal);
-        }
-        if (hasStat(Darkness)) {
-            removeStat(CharacterTemporaryStat.Darkness);
-        }
-        if (hasStat(Thaw)) {
-            removeStat(CharacterTemporaryStat.Thaw);
-        }
-        if (hasStat(Weakness)) {
-            removeStat(CharacterTemporaryStat.Weakness);
-        }
-        if (hasStat(Curse)) {
-            removeStat(CharacterTemporaryStat.Curse);
-        }
-        if (hasStat(Slow)) {
-            removeStat(CharacterTemporaryStat.Slow);
-        }
-        if (hasStat(Blind)) {
-            removeStat(CharacterTemporaryStat.Blind);
-        }
-        if (hasStat(Attract)) {
-            removeStat(Attract);
-        }
-        if (hasStat(FireBomb)) {
-            removeStat(FireBomb);
-        }
-        if (hasStat(PainMark)) {
-            removeStat(PainMark);
-        }
-        if (hasStat(DeathMark)) {
-            removeStat(DeathMark);
+        for (var stat : CLEANSABLE_DEBUFFS) {
+            removeStat(stat);
         }
         sendResetStatPacket();
     }

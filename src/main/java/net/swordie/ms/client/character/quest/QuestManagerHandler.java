@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character.quest;
 
 import net.swordie.ms.client.character.CharState;
+import net.swordie.ms.client.character.Professions;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.connection.packet.model.MessagePacket;
@@ -47,6 +48,7 @@ public class QuestManagerHandler {
      */
     public static void handleMobKill(QuestManager manager, Mob mob) {
         var chr = manager.getChr();
+        Professions.onMobKill(chr, mob);
         for (int questID : mob.getMobInfo().getQuests()) {
             Quest q = manager.getQuestById(questID);
             if (q != null && !q.isComplete(chr)) {

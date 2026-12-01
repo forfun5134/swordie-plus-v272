@@ -50,6 +50,12 @@ public class LordPirateInstanceHelper extends PartyQuestInstanceHelper {
     public static final int OUT_MAP = 925100700;
 
     public static final int OLD_METAL_KEY = 4001117;
+    private static final int TREASURE_QUEST = 3829;
+    private static final int TREASURE_CHEST = 2512001;
+    private static final int TREASURE_KEY = 4031437;
+    private static final int LORD_PIRATE_TREASURES = 4031551;
+    private static final byte TREASURE_CHEST_LOCKED = 1;
+    private static final byte TREASURE_CHEST_OPEN = 2;
     public static final int ROOKIE_MARK = 4001120;
     public static final int RISING_MARK = 4001121;
     public static final int VETERAN_MARK = 4001122;
@@ -176,6 +182,11 @@ public class LordPirateInstanceHelper extends PartyQuestInstanceHelper {
                 synchronized (this) {
                     if (tier == 0 && newField.getMobs().isEmpty()) {
                         spawnTier(newField);
+                    }
+                    if (newField.getLifeByTemplateId(TREASURE_CHEST) instanceof Reactor treasure
+                            && treasure.getState() == 0) {
+                        treasure.setState(TREASURE_CHEST_LOCKED);
+                        treasure.broadcastChangeState();
                     }
                 }
             } else if (newField.getId() == STAGE_BOSS) {
@@ -399,11 +410,33 @@ public class LordPirateInstanceHelper extends PartyQuestInstanceHelper {
         return null;
     }
 
-    /** An Old Metal Key dropped at an open door closes it too (the door's Reactor.wz event asks for the key). */
+    private Reactor treasureChestFor(Char chr, Item item, Position position) {
+        Field field = chr.getField();
+        if (field == null || field.getId() != STAGE_2 || item == null || item.getItemId() != TREASURE_KEY
+                || position == null || !chr.hasQuestInProgress(TREASURE_QUEST) || chr.hasItem(LORD_PIRATE_TREASURES)
+                || !(field.getLifeByTemplateId(TREASURE_CHEST) instanceof Reactor chest)
+                || chest.getState() != TREASURE_CHEST_LOCKED) {
+            return null;
+        }
+        // Reactor.wz 2512001, state 1: the key event's bounds relative to the chest.
+        int x = position.getX() - chest.getPosition().getX();
+        int y = position.getY() - chest.getPosition().getY();
+        return x >= -69 && x <= 7 && y >= -50 && y <= 8 ? chest : null;
+    }
+
+    /** Stage 2 trades the chest key for the treasure. Stage 3 doors take Old Metal Keys. */
     @Override
     public synchronized void onItemDropped(Char chr, Item item, int quantity, Position position, Drop drop) {
         super.onItemDropped(chr, item, quantity, position, drop);
-        Reactor door = drop == null ? null : doorFor(chr, item, position);
+        if (drop == null) {
+            return;
+        }
+        Reactor chest = treasureChestFor(chr, item, position);
+        if (chest != null) {
+            openTreasureChest(chr, chest, drop);
+            return;
+        }
+        Reactor door = doorFor(chr, item, position);
         if (door == null) {
             return;
         }
@@ -416,6 +449,31 @@ public class LordPirateInstanceHelper extends PartyQuestInstanceHelper {
         }
         field.removeLife(door.getObjectId(), false);
         shut(field, door.getObjectId());
+    }
+
+    private void openTreasureChest(Char chr, Reactor chest, Drop key) {
+        Field field = chest.getField();
+        if (field.getLifeByObjectID(key.getObjectId()) != key || !chr.canHold(LORD_PIRATE_TREASURES, 1)) {
+            return;
+        }
+        var treasure = ItemData.getItemDeepCopy(LORD_PIRATE_TREASURES);
+        if (treasure == null || !key.tryClaim()) {
+            return;
+        }
+        try {
+            treasure.setQuantity(1);
+            chr.addItemToInventory(treasure);
+            if (!chr.hasItem(LORD_PIRATE_TREASURES)) {
+                return;
+            }
+            field.removeDrop(key.getObjectId(), 0, false, -1);
+            chest.setState(TREASURE_CHEST_OPEN);
+            chest.broadcastChangeState();
+        } finally {
+            if (field.getLifeByObjectID(key.getObjectId()) == key) {
+                key.releaseClaim();
+            }
+        }
     }
 
     public static boolean isDoor(int reactorTemplate) {

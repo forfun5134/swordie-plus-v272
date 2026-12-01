@@ -2,6 +2,7 @@ package net.swordie.ms.handlers.user;
 
 import net.swordie.ms.ServerSettings;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.CharacterMutation;
 import net.swordie.ms.client.character.items.Equip;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.items.ItemRestrictions;
@@ -34,8 +35,16 @@ public class EquipExtraction {
     private static final int MAX_ITEMS = 30;
 
     public static void handle(Char chr, InPacket inPacket) {
-        inPacket.decodeInt(); // extractor owner (0 = own skill)
+        int extractorOwner = inPacket.decodeInt(); // 0 = own skill
         int n = inPacket.decodeInt();
+        // Only self-extraction is implemented. Do not accept arbitrary owners or malformed
+        // batches: the current implementation cannot validate another player's extractor.
+        if (extractorOwner != 0 || n <= 0 || n > MAX_ITEMS || inPacket.getUnreadAmount() < (long) n * 28) {
+            chr.chatMessage("Invalid disassembly request.");
+            return;
+        }
+        boolean locked = CharacterMutation.lockMutable(chr);
+        try {
         FeatureValues settings = ServerFeatures.forCharacter(chr);
         List<MakingSkillItem> done = new ArrayList<>();
         Set<Integer> usedSlots = new HashSet<>();
@@ -47,11 +56,14 @@ public class EquipExtraction {
             int a = inPacket.decodeInt();
             int b = inPacket.decodeInt();
             int c = inPacket.decodeInt();
+            if (recipe != EXTRACT_RECIPE) {
+                continue;
+            }
             Equip equip = findEquip(chr, itemId, usedSlots, b, a, c);
             if (equip == null) {
                 continue;
             }
-            int got = extract(chr, equip, settings);
+            int got = extract(chr, equip, settings, traces);
             if (got < 0) {
                 continue;
             }
@@ -72,6 +84,9 @@ public class EquipExtraction {
         }
         chr.write(FieldPacket.makingSkillResult(chr.getId(), EXTRACT_RECIPE, MakingSkillType.Extraction,
                 done.isEmpty() ? MakingSkillType.Fail_Unknown : MakingSkillType.Success_Cool, done, null, 0));
+        } finally {
+            CharacterMutation.unlock(locked);
+        }
     }
 
     /** The equip in one of the given slots with this item id, not already taken by this request. */
@@ -90,7 +105,7 @@ public class EquipExtraction {
     }
 
     /** Extracts one equip; the Spell Trace count it adds in the world of these settings, or -1 when refused. */
-    private static int extract(Char chr, Equip equip, FeatureValues settings) {
+    private static int extract(Char chr, Equip equip, FeatureValues settings, int pendingTraces) {
         int itemId = equip.getItemId();
         String name = StringData.getItemStringById(itemId);
         var info = ItemData.getItemInfoByID(itemId);
@@ -107,15 +122,36 @@ public class EquipExtraction {
                     name, need));
             return -1;
         }
-        if (chr.getEtcInventory().isFull()) {
-            chr.chatMessage("Please make some more space in your ETC inventory.");
+        // Verify room for the actual powder quantity before destroying the equipment.
+        // Merely checking isFull() is insufficient for stack limits and one-of-a-kind rules.
+        int reward = GameConstants.getExtractionReward(reqLevel);
+        int quantity = Util.getRandom(1, Math.max(1, reqLevel / 20));
+        int traces = settings.on(ServerFeatures.Feature.EXTRACT_SPELL_TRACES)
+                && ServerSettings.getBoolean("extract.spellTraces", true)
+                ? spellTraces(reqLevel, equip.getBaseGrade()) : 0;
+        // Test the powder and the entire pending Spell Trace batch together:
+        // two individually valid stacks may still compete for the same last ETC slot.
+        Item powder = ItemData.getItemDeepCopy(reward);
+        Item traceStack = traces > 0 ? ItemData.getItemDeepCopy(ItemConstants.SPELL_TRACE_ID) : null;
+        if (powder == null || (traces > 0 && traceStack == null)) {
+            chr.chatMessage("Disassembly rewards are unavailable.");
             return -1;
         }
-        // Magic Powder by level (Recipe_9204 92049000 targets)
-        chr.addItemToInventory(GameConstants.getExtractionReward(reqLevel), Util.getRandom(1, Math.max(1, reqLevel / 20)));
+        powder.setQuantity(quantity);
+        List<Item> rewards = new ArrayList<>();
+        rewards.add(powder);
+        if (traceStack != null) {
+            traceStack.setQuantity(pendingTraces + traces);
+            rewards.add(traceStack);
+        }
+        if (!chr.canHold(rewards)) {
+            chr.chatMessage("Make room for the disassembly materials and Spell Traces first.");
+            return -1;
+        }
+        chr.addItemToInventory(reward, quantity);
         chr.consumeItemFull(equip);
         net.swordie.ms.client.character.achievement.MapleAchievements.onExtract(chr);
-        return settings.on(ServerFeatures.Feature.EXTRACT_SPELL_TRACES) && ServerSettings.getBoolean("extract.spellTraces", true) ? spellTraces(reqLevel, equip.getBaseGrade()) : 0;
+        return traces;
     }
 
     /** Item.wz info/undecomposable: GMS refuses Quanah's Hologram equipment here. */

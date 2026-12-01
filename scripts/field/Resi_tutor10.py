@@ -24,13 +24,14 @@ if sm.askTutorialSkip(SECRET_PLAZA):
     sm.lockInGameUI(False, True)
     sm.warp(SECRET_PLAZA)
 else:
-    jun = sm.sendNpcController(JUN, -50, 20)
+    # facing as GMS 272.3 spawns them (packet capture resistance-opening, 2026-11-27): Jun and Cutie face right
+    jun = sm.sendNpcController(JUN, -50, 20, False)
     sm.showNpcSpecialActionByObjectId(jun, "summon", 0)
     ulrika = sm.sendNpcController(ULRIKA, 100, 20)
     sm.showNpcSpecialActionByObjectId(ulrika, "summon", 0)
     von = sm.sendNpcController(VON, 190, 20)
     sm.showNpcSpecialActionByObjectId(von, "summon", 0)
-    cutie = sm.sendNpcController(CUTIE, 10, 20)
+    cutie = sm.sendNpcController(CUTIE, 10, 20, False)
     sm.showNpcSpecialActionByObjectId(cutie, "summon", 0)
     fattie = sm.sendNpcController(FATTIE, 250, 20)
     sm.showNpcSpecialActionByObjectId(fattie, "summon", 0)
@@ -96,6 +97,9 @@ else:
     sm.setParam(BOX)
     sm.setInnerOverrideSpeakerTemplateID(ULRIKA)
     sm.sendSay("#face0#No it's not! I mean, what else would we even play here, huh?!")
+    # everyone's "......" balloon over the wait, the player's too (GMS 272.3 packet capture resistance-opening)
+    for key, npc in (("01", JUN), ("03", VON), ("04", CUTIE), ("05", FATTIE), ("06", 0)):
+        sm.speechBalloonAsGms(key, "......", 3000, npc, 400)
     sm.sendDelay(3000)
     sm.sendNext("#face0#See? Now that that's decided, #h0# was late so they're 'it' first!")
     sm.sendSay("#face0#Close your eyes and count to ten. We'll all go hide!")

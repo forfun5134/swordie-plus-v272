@@ -250,6 +250,11 @@ public class ChannelHandler extends SimpleChannelInboundHandler<InPacket> {
                     op & 0xFFFF, inHeader,
                     inPacket.getUnreadAmount(), System.currentTimeMillis() % 100000, inPacket));
         }
+        if (chr != null && chr.isDebugMode() && net.swordie.ms.handlers.ClientRequestLock.isLocking(op & 0xFFFF)) {
+            // debug mode: the requests the client then waits on an answer for (a stuck one locks portals, NPCs, items)
+            chr.chatMessage(net.swordie.ms.enums.ChatType.Mob, "[request] " + (inHeader == null ? "?" : inHeader.name())
+                    + " (" + (op & 0xFFFF) + ")");
+        }
         if (inHeader == null) {
             handleUnknown(inPacket, op, chr);
             return;
