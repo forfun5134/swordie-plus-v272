@@ -320,14 +320,26 @@ public class ChallengerPassRunTest {
                 "challenger.world_scope", "ANY",
                 "challenger.min_level", "220"), Map.of());
 
-        Char under = player(1, 77, BERA, WorldType.Normal, 219, null);
+        List<OutPacket> underSent = new ArrayList<>();
+        Char under = player(1, 77, BERA, WorldType.Normal, 219, underSent);
         Char beraA = player(2, 77, BERA, WorldType.Normal, 220, null);
         Char beraB = player(3, 77, BERA, WorldType.Normal, 260, null);
         Char kronos = player(4, 77, KRONOS, WorldType.Reboot, 260, null);
 
         assertFalse(ChallengerPass.eligible(under));
+        assertEquals("Only Lv. 220+ characters can participate in Challenger Pass.", ChallengerPass.refusalReason(under));
+        assertNull(ChallengerPass.refusalReason(beraA));
         assertTrue(ChallengerPass.eligible(beraA));
         assertTrue(ChallengerPass.eligible(kronos));
+
+        ChallengerPass.start(under);
+        assertTrue(underSent.stream().anyMatch(p -> new String(p.getData()).contains("Lv. 220+")));
+        assertTrue(underSent.stream().noneMatch(p -> p.getHeader() == OutHeader.OPEN_UI.getValue()));
+
+        underSent.clear();
+        ChallengerPass.open(under);
+        assertTrue(underSent.stream().anyMatch(p -> new String(p.getData()).contains("Lv. 220+")));
+        assertTrue(underSent.stream().noneMatch(p -> p.getHeader() == OutHeader.OPEN_UI.getValue()));
 
         ChallengerPass.prepare(beraA);
         ChallengerPass.sync(beraA);

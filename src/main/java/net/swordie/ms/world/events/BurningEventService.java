@@ -505,9 +505,11 @@ public final class BurningEventService {
                 log.info("[Burning events] Run " + id + " initialSettings applied: " + initialSettings.keySet());
             }
             BurningEventRun scheduledRun = refresh(con, id);
-            if (scheduledRun != null && scheduledRun.phase(now).claimsOpen()
-                    && scheduledRun.offers(Track.SHINE_PASS)) {
-                pushShinePass(scheduledRun.config().worlds(), id);
+            if (scheduledRun != null && scheduledRun.phase(now).claimsOpen()) {
+                refreshEventLists(scheduledRun.config().worlds(), id);
+                if (scheduledRun.offers(Track.SHINE_PASS)) {
+                    pushShinePass(scheduledRun.config().worlds(), id);
+                }
             }
             return new Scheduled(scheduledRun, copied.leftOut());
         }

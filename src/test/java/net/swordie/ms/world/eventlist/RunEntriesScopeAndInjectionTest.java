@@ -250,4 +250,35 @@ public class RunEntriesScopeAndInjectionTest {
         EventListClicks.onEntry(player, 2, 90, true);
         assertTrue("Click on injected entry 2/90 must reach RunEntries.onClick", clicked.get());
     }
+
+    @Test
+    public void injectingIntoHiddenGroupCategory5MarksGroupShown() {
+        EventList.Group cat5 = EventList.groups().stream().filter(g -> g.category() == 5).findFirst().orElseThrow();
+        assertFalse("event-list-groups-272.tsv ships category 5 with shown=false", cat5.shown());
+
+        EventList.Entry template = EventList.find(5, 0);
+        EventList.Entry dynamicPass = new EventList.Entry(5, 90, "Dynamic Pass", "Desc", "All", "Until end",
+                "202611111400", "202701152359", "202611111400", "",
+                new EventList.Action(EventList.ActionKind.SCRIPT, "dynamicPass"),
+                new EventList.Action(EventList.ActionKind.SCRIPT, "dynamicPass"),
+                template.coverFlags(), 140080, template.icon(), template.background(), "", 1,
+                new int[0], new int[0], new int[]{BERA}, template.shownIf(), template.states(),
+                template.alertIf(), new int[0], template.endFlags(), 0,
+                new EventList.Click(EventList.ClickKind.UI, 140080));
+
+        OutPacket withoutExtra = new OutPacket();
+        EventList.encodeGroups(withoutExtra, null, e -> e, cat -> List.of());
+        OutPacket withExtra = new OutPacket();
+        EventList.encodeGroups(withExtra, null, e -> e, cat -> cat == 5 ? List.of(dynamicPass) : List.of());
+
+        String marker = "Event Pass" + new String(new byte[]{0, 0}, StandardCharsets.ISO_8859_1);
+        String plainBytes = new String(withoutExtra.getData(), StandardCharsets.ISO_8859_1);
+        String extraBytes = new String(withExtra.getData(), StandardCharsets.ISO_8859_1);
+        int plainIdx = plainBytes.indexOf(marker);
+        int extraIdx = extraBytes.indexOf(marker);
+        assertTrue(plainIdx > 0);
+        assertTrue(extraIdx > 0);
+        assertEquals(0, plainBytes.charAt(plainIdx + marker.length()));
+        assertEquals(1, extraBytes.charAt(extraIdx + marker.length()));
+    }
 }

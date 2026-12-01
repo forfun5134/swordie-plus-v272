@@ -19,7 +19,6 @@ import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.constants.JobConstants;
-import net.swordie.ms.constants.JobConstants.JobEnum;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.loaders.DataTable;
@@ -107,25 +106,7 @@ public final class ShinePass {
     private static final int COMPLETE_LV_2 = 235;
     private static final int COMPLETE_LV_3 = 260;
 
-    private static final int[] EREL_JOBS = {
-            JobEnum.EREL_LIGHT.getJobId(),
-            JobEnum.EREL_LIGHT_1.getJobId(),
-            JobEnum.EREL_LIGHT_2.getJobId(),
-            JobEnum.EREL_LIGHT_3.getJobId(),
-            JobEnum.EREL_LIGHT_4.getJobId()
-    };
-    private static final int[] EREL_AND_SIA_JOBS = {
-            JobEnum.EREL_LIGHT.getJobId(),
-            JobEnum.EREL_LIGHT_1.getJobId(),
-            JobEnum.EREL_LIGHT_2.getJobId(),
-            JobEnum.EREL_LIGHT_3.getJobId(),
-            JobEnum.EREL_LIGHT_4.getJobId(),
-            JobEnum.SIA_ASTELLE.getJobId(),
-            JobEnum.SIA_ASTELLE_1.getJobId(),
-            JobEnum.SIA_ASTELLE_2.getJobId(),
-            JobEnum.SIA_ASTELLE_3.getJobId(),
-            JobEnum.SIA_ASTELLE_4.getJobId()
-    };
+    private static final String EVENT_OPEN_SCRIPT = "shinePass_openUI";
 
     private static final int DEFAULT_PREMIUM_PRICE = 35_000;
     private static final int DEFAULT_FASHION_PRICE = 20_000;
@@ -158,7 +139,7 @@ public final class ShinePass {
     private static final String FLAG_CLAIMABLE = "1";
     private static final String FLAG_CLAIMED = "2";
     private static final String EVENT_TITLE = "Shine Pass";
-    private static final String EVENT_DESC = "Reach level milestones with Erel Light to earn rewards!\n"
+    private static final String EVENT_DESC = "Reach level milestones with Erel Light to earn rewards!\\n"
             + "Unlock the Premium Pass for hunting bonuses, Time Gift rewards, and extra milestone gifts.";
     private static final String EVENT_ICON = "UI/UIEventList/icon/221";
     private static final String EVENT_BACKGROUND = "UI/UIEventList/backgrnd/98";
@@ -177,7 +158,7 @@ public final class ShinePass {
                 return List.of();
             }
             Context ctx = resolve(chr, runs, now);
-            if (!ctx.claimsOpen() || !isEligibleCharacter(chr, ctx)) {
+            if (!ctx.claimsOpen()) {
                 return List.of();
             }
             return List.of(buildEventListEntry(ctx, chr.getAccount().getWorldId()));
@@ -451,7 +432,9 @@ public final class ShinePass {
             return;
         }
         if (!isEligibleJob(chr.getJob(), ctx.rules().allowSia())) {
-            chr.chatMessage("Only eligible Shine Pass characters can use this event.");
+            chr.chatMessage(ctx.rules().allowSia()
+                    ? "Shine Pass is only available for Erel Light and Sia Astelle characters."
+                    : "Shine Pass is only available for Erel Light characters.");
             return;
         }
         if (ctx.rules().newCharactersOnly() && !createdAtOrAfterRunStart(chr, ctx.run())) {
@@ -1287,7 +1270,7 @@ public final class ShinePass {
                 : jobLabel;
         byte[] emptyCond = EventListConditions.encode("");
         byte[][] states = {emptyCond, emptyCond, emptyCond};
-        int[] jobs = rules.allowSia() ? EREL_AND_SIA_JOBS.clone() : EREL_JOBS.clone();
+        EventList.Action openAction = new EventList.Action(EventList.ActionKind.SCRIPT, EVENT_OPEN_SCRIPT);
         return new EventList.Entry(
                 EVENT_CATEGORY,
                 EVENT_ID,
@@ -1299,15 +1282,15 @@ public final class ShinePass {
                 clientDate.format(visibleEnd),
                 from,
                 "",
-                new EventList.Action(EventList.ActionKind.NONE, ""),
-                new EventList.Action(EventList.ActionKind.NONE, ""),
+                openAction,
+                openAction,
                 new boolean[]{false, false, false},
                 UI_MAIN,
                 EVENT_ICON,
                 EVENT_BACKGROUND,
                 "",
                 ShinePassStore.MIN_CHAR_LEVEL,
-                jobs,
+                new int[0],
                 new int[0],
                 new int[]{worldId},
                 EventListConditions.encode("{\"expr\":[17,\"!=\",100]}"),

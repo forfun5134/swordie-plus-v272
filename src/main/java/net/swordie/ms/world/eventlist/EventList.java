@@ -191,7 +191,9 @@ public final class EventList {
                 List<Entry> combined = new ArrayList<>(base.size() + extra.size());
                 combined.addAll(base);
                 combined.addAll(extra);
-                g.encode(out, combined, season);
+                Group group = g.shown() ? g
+                        : new Group(g.category(), g.tab(), g.title(), g.subtitle(), true, g.section());
+                group.encode(out, combined, season);
             }
         }
     }

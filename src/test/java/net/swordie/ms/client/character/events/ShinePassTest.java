@@ -951,14 +951,23 @@ public class ShinePassTest {
         assertEquals(90, entry.id());
         assertEquals("Shine Pass", entry.title());
         assertEquals(ShinePass.UI_MAIN, entry.ui());
-        assertTrue(Arrays.stream(entry.jobs()).anyMatch(j -> j == EREL_4));
-        assertFalse(Arrays.stream(entry.jobs()).anyMatch(j -> j == SIA_4));
+        assertEquals(EventList.ActionKind.SCRIPT, entry.action().kind());
+        assertEquals(EventList.ActionKind.SCRIPT, entry.openAction().kind());
+        assertEquals(0, entry.jobs().length);
+        assertTrue(entry.eligibility(), entry.eligibility().contains("Erel Light"));
+        assertFalse(entry.eligibility(), entry.eligibility().contains("Sia Astelle"));
         assertTrue(RunEntries.injected(RunEntries.SERVER, erel, 2, DAY_1).isEmpty());
-        assertTrue(RunEntries.injected(RunEntries.SERVER, sia, 5, DAY_1).isEmpty());
-        assertTrue(RunEntries.injected(RunEntries.SERVER, hero, 5, DAY_1).isEmpty());
+        // Visible to all characters in the world so non-Erel players see the pass and get a clear click refusal
+        assertEquals(1, RunEntries.injected(RunEntries.SERVER, sia, 5, DAY_1).size());
+        assertEquals(1, RunEntries.injected(RunEntries.SERVER, hero, 5, DAY_1).size());
         assertTrue(RunEntries.injected(RunEntries.SERVER, kronosErel, 5, DAY_1).isEmpty());
 
-        // Clicking 5/90 syncs records, sends 2886, and opens UI 140080
+        // Clicking 5/90 as an ineligible job refuses with a clear chat message and does not open UI 140080
+        EventListClicks.onEntry(hero, 5, 90, false);
+        assertTrue(packetsOf(heroSent, OutHeader.OPEN_UI).isEmpty());
+        assertTrue(heroSent.stream().anyMatch(p -> new String(p.getData()).contains("Erel Light")));
+
+        // Clicking 5/90 as Erel Light syncs records, sends 2886, and opens UI 140080
         EventListClicks.onEntry(erel, 5, 90, false);
         assertNotNull(erel.getQuestManager().getQuestById(ShinePass.RECORD_PROGRESS));
         assertFalse(packetsOf(erelSent, OutHeader.SHINE_PASS_CONFIG).isEmpty());
@@ -973,8 +982,7 @@ public class ShinePassTest {
         assertEquals(1, packetsOf(siaSent, OutHeader.SHINE_PASS_CONFIG).size());
         assertEquals(1, readIntLe(lastConfigPacket(siaSent).getData(), 6));
         assertTrue(packetsOf(kronosSent, OutHeader.SHINE_PASS_CONFIG).isEmpty());
-        assertTrue(Arrays.stream(RunEntries.injected(RunEntries.SERVER, sia, 5, DAY_1).get(0).jobs())
-                .anyMatch(j -> j == SIA_4));
+        assertTrue(RunEntries.injected(RunEntries.SERVER, sia, 5, DAY_1).get(0).eligibility().contains("Sia Astelle"));
 
         // Claim-only period still lists 5/90; ended hides 5/90 and pushes inactive 2886
         assertEquals(1, RunEntries.injected(RunEntries.SERVER, erel, 5, CLAIM_NOW).size());

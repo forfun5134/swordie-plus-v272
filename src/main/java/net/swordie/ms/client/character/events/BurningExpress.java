@@ -82,6 +82,8 @@ public final class BurningExpress {
 
     private static final int EVENT_CATEGORY = 2;
     private static final int EVENT_ID = 90;
+    private static final int EVENT_LIST_MIN_LEVEL = 101;
+    private static final String EVENT_OPEN_SCRIPT = "burningExpress_openUI";
     private static final int DAYS = BurningExpressStore.MAX_DAYS;
     private static final int GAUGE_MAX = 1000;
     private static final int NEAR_LEVEL = 20;
@@ -106,7 +108,7 @@ public final class BurningExpress {
     private static final String KEY_SCROLL_POS = "scrollPos";
 
     private static final String EVENT_TITLE = "Burning Express";
-    private static final String EVENT_DESC = "Defeat monsters near your level every day to earn rewards!\n"
+    private static final String EVENT_DESC = "Defeat monsters near your level every day to earn rewards!\\n"
             + "Unlock the Flame Pass for extra daily rewards.";
     private static final String EVENT_ICON = "UI/UIEventList/icon/54";
     private static final String EVENT_BACKGROUND = "UI/UIEventList/backgrnd/5";
@@ -820,6 +822,7 @@ public final class BurningExpress {
                 + "+ Zero characters that have completed Story Quest Act 2";
         byte[] emptyCond = EventListConditions.encode("");
         byte[][] states = {emptyCond, emptyCond, emptyCond};
+        EventList.Action openAction = new EventList.Action(EventList.ActionKind.SCRIPT, EVENT_OPEN_SCRIPT);
         return new EventList.Entry(
                 EVENT_CATEGORY,
                 EVENT_ID,
@@ -831,14 +834,14 @@ public final class BurningExpress {
                 clientDate.format(visibleEnd),
                 from,
                 "",
-                new EventList.Action(EventList.ActionKind.NONE, ""),
-                new EventList.Action(EventList.ActionKind.NONE, ""),
+                openAction,
+                openAction,
                 new boolean[]{false, false, false},
                 WINDOW,
                 EVENT_ICON,
                 EVENT_BACKGROUND,
                 "",
-                rules.minLevel(),
+                Math.min(EVENT_LIST_MIN_LEVEL, rules.minLevel()),
                 new int[0],
                 new int[0],
                 new int[]{worldId},

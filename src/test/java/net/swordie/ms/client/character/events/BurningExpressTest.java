@@ -504,6 +504,8 @@ public class BurningExpressTest {
 
         List<OutPacket> sent = new ArrayList<>();
         Char bera = player(12, 40, BERA, WorldType.Normal, 220, sent);
+        List<OutPacket> underSent = new ArrayList<>();
+        Char underLevel = player(14, 41, BERA, WorldType.Normal, 200, underSent);
         Char kronos = player(13, 40, KRONOS, WorldType.Reboot, 260, new ArrayList<>());
 
         List<EventList.Entry> beraEntries = RunEntries.injected(RunEntries.SERVER, bera, 2, DAY_1);
@@ -512,6 +514,9 @@ public class BurningExpressTest {
         assertEquals(2, entry.category());
         assertEquals(90, entry.id());
         assertEquals("Burning Express", entry.title());
+        assertEquals(EventList.ActionKind.SCRIPT, entry.action().kind());
+        assertEquals(EventList.ActionKind.SCRIPT, entry.openAction().kind());
+        assertEquals(101, entry.minLevel());
         assertTrue(entry.eligibility(), entry.eligibility().contains("Lv. 220+"));
         assertTrue(Arrays.stream(entry.worlds()).anyMatch(w -> w == BERA));
         assertTrue(entry.period(), entry.period().contains("[Claim Period]"));
@@ -519,6 +524,10 @@ public class BurningExpressTest {
         assertTrue(RunEntries.injected(RunEntries.SERVER, kronos, 2, DAY_1).isEmpty());
         assertTrue(RunEntries.injected(RunEntries.SERVER, bera, 1, DAY_1).isEmpty());
         assertTrue(RunEntries.injected(RunEntries.SERVER, bera, 2, ENDED_NOW).isEmpty());
+
+        EventListClicks.onEntry(underLevel, 2, 90, false);
+        assertTrue(packetsOf(underSent, OutHeader.OPEN_UI).isEmpty());
+        assertTrue(underSent.stream().anyMatch(p -> new String(p.getData()).contains("Lv. 220+")));
 
         EventListClicks.onEntry(bera, 2, 90, false);
         assertNotNull(bera.getQuestManager().getQuestById(BurningExpress.RECORD_STATE));

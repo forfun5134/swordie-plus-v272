@@ -312,7 +312,13 @@ public final class ChallengerPass {
     }
 
     public static void start(Char chr) {
-        if (!eligible(chr)) {
+        if (chr == null) {
+            return;
+        }
+        Context ctx = resolve(chr, nowInstant());
+        String refusal = refusalReason(chr, ctx);
+        if (refusal != null) {
+            chr.chatMessage(refusal);
             return;
         }
         ensure(chr);
@@ -320,8 +326,14 @@ public final class ChallengerPass {
     }
 
     public static void open(Char chr) {
-        if (!eligible(chr)) {
+        if (chr == null) {
+            return;
+        }
+        Context ctx = resolve(chr, nowInstant());
+        String refusal = refusalReason(chr, ctx);
+        if (refusal != null) {
             flushPendingKills(chr);
+            chr.chatMessage(refusal);
             return;
         }
         ensure(chr);
@@ -2095,6 +2107,48 @@ public final class ChallengerPass {
                 qm.sendRecord(q);
             }
         }
+    }
+
+    /**
+     * @return null when this character can participate in or open Challenger Pass, otherwise a user-facing refusal
+     * reason (closed run, Challenger-only world, or below the minimum level)
+     */
+    public static String refusalReason(Char chr) {
+        if (chr == null) {
+            return "Challenger Pass is not currently open.";
+        }
+        return refusalReason(chr, resolve(chr, nowInstant()));
+    }
+
+    private static String refusalReason(Char chr, Context ctx) {
+        return switch (ctx.mode()) {
+            case GOVERNED -> {
+                if (!ctx.phase().claimsOpen()) {
+                    yield "Challenger Pass is not currently open.";
+                }
+                if (!ctx.worldAllowed(chr)) {
+                    yield "Challenger Pass is only available in Challenger World.";
+                }
+                int minLevel = ctx.rules().minLevel();
+                if (chr.getLevel() < minLevel) {
+                    yield "Only Lv. " + minLevel + "+ characters can participate in Challenger Pass.";
+                }
+                yield null;
+            }
+            case CLOSED_BY_RUN -> "Challenger Pass is not currently open.";
+            case LEGACY -> {
+                if (!inPeriod()) {
+                    yield "Challenger Pass is not currently open.";
+                }
+                if (!ChallengerWorld.isChallenger(chr)) {
+                    yield "Challenger Pass is only available in Challenger World.";
+                }
+                if (chr.getLevel() < MIN_LEVEL) {
+                    yield "Only Lv. " + MIN_LEVEL + "+ characters can participate in Challenger Pass.";
+                }
+                yield null;
+            }
+        };
     }
 
     /**
