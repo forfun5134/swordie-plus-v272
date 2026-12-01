@@ -1584,8 +1584,8 @@ public class Mob extends Life {
         int mobExpRate = chr.getCurrentLevelExpRate();
         long appliedExpPre = (long) (exp * damagePerc * mobExpRate);
         long appliedExpPost = appliedExpPre;
-        ExpIncreaseInfo eei = new ExpIncreaseInfo();
         boolean ignoreExpBuff = VipBooster.ignoresExpBuff(getTemplateId());
+        ExpIncreaseInfo eei = ignoreExpBuff ? null : new ExpIncreaseInfo();
 
         // Burning Field
         if (!ignoreExpBuff && getField().getBurningFieldLevel() > 0) {
@@ -1635,10 +1635,10 @@ public class Mob extends Life {
             appliedExpPre = (long) (appliedExpPre * deathFactor);
         }
 
-        eei.setLastHit(true);
-        eei.setIncEXP(appliedExpPre);
         // Sprout party bonus and rested EXP (new player help)
         if (!ignoreExpBuff) {
+            eei.setLastHit(true);
+            eei.setIncEXP(appliedExpPre);
             appliedExpPost += NewPlayerModule.getKillBonus(chr, appliedExpPost, eei);
         }
         if (appliedExpPost > 0) {

@@ -2,6 +2,7 @@ package net.swordie.ms.client.character.items;
 
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.client.party.Party;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.QuestConstants;
@@ -16,17 +17,23 @@ import org.junit.Test;
 import org.python.util.PythonInterpreter;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -36,6 +43,12 @@ public class ExpressBoosterTest {
 
     private static final int EXPRESS_BOOSTER = 2831482;
     private static final int SEARING_FLAME = 9834700;
+    private static final int FLAME_MONSTER = 9834331;
+    private static final int BURNING_FIELD_MAP_ID = 450016100;
+    private static final long MOB_BASE_EXP = 100_000L;
+    private static final int LEVEL_EXP_RATE = 2;
+    private static final int BURNING_BONUS_PERCENT = 100;
+    private static final int LEVEL_260 = 260;
 
     @Test
     public void recognizesExpressAndVipBoosters() {
@@ -147,6 +160,93 @@ public class ExpressBoosterTest {
         runScript(sm, chr);
         verify(sm, times(1)).consumeItem();
         verify(sm, times(1)).sendSayOkay(anyString());
+    }
+
+    @Test
+    public void searingFlameSoloKillIgnoresExpBuffs() {
+        Field field = burningField();
+
+        Char soloFlameChar = mockHunter(field, null);
+        Mob searingFlame = boosterMob(SEARING_FLAME, field);
+        searingFlame.getDamageDone().put(soloFlameChar, 1L);
+        searingFlame.distributeExp();
+
+        verify(soloFlameChar).addExactExp(MOB_BASE_EXP * LEVEL_EXP_RATE, true);
+        verify(soloFlameChar, never()).addExp(anyLong(), any());
+
+        Char normalChar = mockHunter(field, null);
+        Mob normalFlame = boosterMob(FLAME_MONSTER, field);
+        normalFlame.getDamageDone().put(normalChar, 1L);
+        normalFlame.distributeExp();
+
+        verify(normalChar).addExp(eq(MOB_BASE_EXP * LEVEL_EXP_RATE * 2), any());
+        verify(normalChar, never()).addExactExp(anyLong(), anyBoolean());
+    }
+
+    @Test
+    public void searingFlamePartyKillIgnoresExpBuffs() {
+        Field field = burningField();
+
+        Party searingParty = mock(Party.class);
+        Char searingAttacker = mockHunter(field, searingParty);
+        Char searingLeecher = mockHunter(field, searingParty);
+        when(searingParty.getOnlineChars()).thenReturn(List.of(searingAttacker, searingLeecher));
+        when(searingParty.getAvgPartyLevel(any())).thenReturn(LEVEL_260);
+        when(searingAttacker.isInSameField(searingLeecher)).thenReturn(true);
+
+        Mob searingFlame = boosterMob(SEARING_FLAME, field);
+        searingFlame.getDamageDone().put(searingAttacker, 1L);
+        searingFlame.distributeExp();
+
+        verify(searingAttacker).addExactExp(MOB_BASE_EXP * LEVEL_EXP_RATE, true);
+        verify(searingAttacker).addExactExp(MOB_BASE_EXP * LEVEL_EXP_RATE / 4, true);
+        verify(searingLeecher).addExactExp((MOB_BASE_EXP * 4 / 5) * LEVEL_EXP_RATE / 4, true);
+        verify(searingAttacker, never()).addExp(anyLong(), any());
+        verify(searingLeecher, never()).addExp(anyLong(), any());
+
+        Party normalParty = mock(Party.class);
+        Char normalAttacker = mockHunter(field, normalParty);
+        Char normalLeecher = mockHunter(field, normalParty);
+        when(normalParty.getOnlineChars()).thenReturn(List.of(normalAttacker, normalLeecher));
+        when(normalParty.getAvgPartyLevel(any())).thenReturn(LEVEL_260);
+        when(normalAttacker.isInSameField(normalLeecher)).thenReturn(true);
+
+        Mob normalFlame = boosterMob(FLAME_MONSTER, field);
+        normalFlame.getDamageDone().put(normalAttacker, 1L);
+        normalFlame.distributeExp();
+
+        verify(normalAttacker).addExp(eq(MOB_BASE_EXP * LEVEL_EXP_RATE * 2), any());
+        verify(normalAttacker).addExp(eq(MOB_BASE_EXP * LEVEL_EXP_RATE / 2), any());
+        verify(normalLeecher).addExp(eq((MOB_BASE_EXP * 4 / 5) * LEVEL_EXP_RATE / 2), any());
+        verify(normalAttacker, never()).addExactExp(anyLong(), anyBoolean());
+        verify(normalLeecher, never()).addExactExp(anyLong(), anyBoolean());
+    }
+
+    private static Field burningField() {
+        Field field = mock(Field.class);
+        when(field.getId()).thenReturn(BURNING_FIELD_MAP_ID);
+        when(field.getBurningFieldLevel()).thenReturn(10);
+        when(field.getBonusExpByBurningFieldLevel()).thenReturn(BURNING_BONUS_PERCENT);
+        return field;
+    }
+
+    private static Mob boosterMob(int templateId, Field field) {
+        Mob mob = spy(new Mob(templateId));
+        doReturn(false).when(mob).isBoss();
+        mob.getForcedMobStat().setLevel(LEVEL_260);
+        mob.getForcedMobStat().setExp(MOB_BASE_EXP);
+        mob.setField(field);
+        return mob;
+    }
+
+    private static Char mockHunter(Field field, Party party) {
+        Char chr = mock(Char.class);
+        when(chr.getField()).thenReturn(field);
+        when(chr.getLevel()).thenReturn((short) LEVEL_260);
+        when(chr.getCurrentLevelExpRate()).thenReturn(LEVEL_EXP_RATE);
+        when(chr.getQuestManager()).thenReturn(mock(QuestManager.class));
+        when(chr.getParty()).thenReturn(party);
+        return chr;
     }
 
     private static void runScript(ScriptManagerImpl sm, Char chr) {
