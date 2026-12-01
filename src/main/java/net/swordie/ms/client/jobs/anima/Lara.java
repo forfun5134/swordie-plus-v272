@@ -59,6 +59,8 @@ public class Lara extends Job {
     private static final int SUNRISE_WELL_FIRST_TICK_MS = 1000;
     private static final int SUNRISE_WELL_TICK_MS = 3000;
     private static final int SUNRISE_WELL_UPGRADED_TICK_MS = 2000;
+    /** Where Wakeup Call's forces start around their vein */
+    private static final Rect WAKEUP_FORCE_SPREAD = new Rect(-200, -400, 200, 0);
     // Where the River Courses: its two ends (IndieSummon n) and their second atom templates
     private static final int RIVER_FIRST_STAGE = 1;
     private static final int RIVER_SECOND_STAGE = 2;
@@ -188,7 +190,9 @@ public class Lara extends Job {
     public static final int WINDING_MOUNTAIN_RIDGE_2 = 400021131;
     public static final int HEXA_WAKEUP_CALL = 162141020; // HEXA Wakeup Call
     public static final int HEXA_ERUPTION_HEAVING_RIVER = 162141002;
+    public static final int HEXA_ERUPTION_HEAVING_RIVER_SURGE = 162141003;
     public static final int HEXA_ERUPTION_WHIRLWIND = 162141005;
+    public static final int HEXA_ERUPTION_WHIRLWIND_SURGE = 162141006;
     public static final int HEXA_ERUPTION_SUNRISE_WELL = 162141007;
     public static final int HEXA_ERUPTION_SUNRISE_WELL_LAVA = 162141008; // Affected Area (creates second atoms)
     public static final int HEXA_ERUPTION_SUNRISE_WELL_ATOM = 162141009;
@@ -331,6 +335,8 @@ public class Lara extends Job {
         if (skillUseInfo.targetPosition != null) {
             vein = chr.getSecondAtoms().values().stream().filter(sa -> sa.getDataIndex() == 20 && skillUseInfo.targetPosition.getRectAround(new Rect(-20, -20, 20, 20)).hasPositionInside(sa.getPosition())).findFirst().orElse(null);
         }
+        // v272 reports no vein reading, so the server keeps no veins: the client casts on a vein at targetPosition
+        Position veinPosition = vein != null ? vein.getPosition() : skillUseInfo.targetPosition;
 
         var field = chr.getField();
         switch (skillId) {
@@ -379,27 +385,25 @@ public class Lara extends Job {
             // region 3rd Job Skills Handling
             }
             case MANIFESTATION_SUNLIGHT_FILLED_GROUND_ACTIVE_1: {
-                if (vein != null) {
-                    manifestSunVein(vein);
+                if (veinPosition != null) {
+                    manifestSunVein(veinPosition);
                 }
                 break;
             }
 
             case MANIFESTATION_WIND_SWING_ACTIVE_1: {
-                if (vein != null) {
-                    manifestWindVein(vein);
+                if (veinPosition != null) {
+                    manifestWindVein(veinPosition);
                 }
                 break;
             }
 
             case MANIFESTATION_WHERE_THE_RIVER_COURSES_ACTIVE_1:
-                castManifestationWhereTheRiverCoursesActive1(chr, tsm, skillId, slv, vein, skillUseInfo);
+                castManifestationWhereTheRiverCoursesActive1(chr, tsm, skillId, slv, veinPosition, skillUseInfo);
                 break;
             case WAKEUP_CALL:
             case HEXA_WAKEUP_CALL: {
-                if (vein != null) {
-                    wakeupCall(si, slv, vein, false);
-                }
+                wakeupCall(si, slv, false);
                 break;
             }
 
@@ -465,9 +469,7 @@ public class Lara extends Job {
             // region V Skill Handling
             }
             case BIG_STRETCH: {
-                if (vein != null) {
-                    wakeupCall(si, slv, vein, true);
-                }
+                wakeupCall(si, slv, true);
                 break;
             }
 
@@ -479,14 +481,14 @@ public class Lara extends Job {
         tsm.sendSetStatPacket();
     }
 
-    private void castManifestationWhereTheRiverCoursesActive1(Char chr, TemporaryStatManager tsm, int skillId, int slv, SecondAtom vein, SkillUseInfo skillUseInfo) {
+    private void castManifestationWhereTheRiverCoursesActive1(Char chr, TemporaryStatManager tsm, int skillId, int slv, Position veinPosition, SkillUseInfo skillUseInfo) {
         Position position;
         Option opt = tsm.getOptByCTSAndSkill(IndieSummon, MANIFESTATION_WHERE_THE_RIVER_COURSES_ACTIVE_1);
         if (opt == null || opt.nOption == RIVER_SECOND_STAGE) {
-            if (vein != null) {
+            if (veinPosition != null) {
                 // remove previous courses
                 chr.removeSecondAtom(chr.getSecondAtoms().values().stream().filter(sa -> sa.getDataIndex() == RIVER_FIRST_ATOM || sa.getDataIndex() == RIVER_SECOND_ATOM).map(sa -> sa.getObjectId()).collect(Collectors.toList()));
-                manifestWhereTheRiverCoursesFirst(vein);
+                manifestWhereTheRiverCoursesFirst(veinPosition);
             }
         } else if (opt.nOption == RIVER_FIRST_STAGE) {
             var firstVein = chr.getSecondAtoms().values().stream().filter(sa -> sa.getDataIndex() == RIVER_FIRST_ATOM).findFirst().orElse(null);
@@ -909,7 +911,8 @@ public class Lara extends Job {
         }
         var summon = Summon.getSummonBy(chr, summonId, Math.max(1, slv));
         summon.setMoveAbility(MoveAbility.Stop);
-        summon.setAssistType(AssistType.SequenceAttack);
+        // v272 client: assist 18 runs the eruption surge timer (0x1445CFDB0, case 18), firing 162101004 / 162101007
+        summon.setAssistType(AssistType.ExplosionAttack);
         summon.setPosition(position);
         summon.setFlip(river);
         summon.setCurFoothold((short) 0);
@@ -935,12 +938,12 @@ public class Lara extends Job {
     // endregion
 
     // region Manifestation methods
-    private void manifestSunVein(SecondAtom vein) {
+    private void manifestSunVein(Position veinPosition) {
         var field = chr.getField();
         var si = SkillData.getSkillInfoById(MANIFESTATION_SUNLIGHT_FILLED_GROUND_ACTIVE_1);
         var slv = chr.getSkillLevel(MANIFESTATION_SUNLIGHT_FILLED_GROUND_ACTIVE_1);
         var aa = AffectedArea.getPassiveAA(chr, MANIFESTATION_SUNLIGHT_FILLED_GROUND_ACTIVE_1, slv);
-        aa.setPosition(vein.getPosition());
+        aa.setPosition(veinPosition);
         aa.setRect(aa.getPosition().getRectAround(si.getFirstRect()));
 
         // spawn aa
@@ -952,12 +955,12 @@ public class Lara extends Job {
         consumeDragonVein();
     }
 
-    private void manifestWindVein(SecondAtom vein) {
+    private void manifestWindVein(Position veinPosition) {
         var field = chr.getField();
         var si = SkillData.getSkillInfoById(MANIFESTATION_WIND_SWING_ACTIVE_1);
         var slv = chr.getSkillLevel(MANIFESTATION_WIND_SWING_ACTIVE_1);
         var aa = AffectedArea.getPassiveAA(chr, MANIFESTATION_WIND_SWING_ACTIVE_1, slv);
-        aa.setPosition(vein.getPosition());
+        aa.setPosition(veinPosition);
         aa.setRect(aa.getPosition().getRectAround(si.getFirstRect()));
         aa.setRect2(aa.getPosition().getRectAround(si.getRects().get(2))); // get third rect
 
@@ -967,8 +970,8 @@ public class Lara extends Job {
         consumeDragonVein();
     }
 
-    private void manifestWhereTheRiverCoursesFirst(SecondAtom vein) {
-        spawnRiverCourse(RIVER_FIRST_STAGE, vein.getPosition(), 0, s);
+    private void manifestWhereTheRiverCoursesFirst(Position veinPosition) {
+        spawnRiverCourse(RIVER_FIRST_STAGE, veinPosition, 0, s);
         consumeDragonVein();
     }
 
@@ -1005,11 +1008,22 @@ public class Lara extends Job {
 
     /** Dragon Vein Absorption: takes the attribute of the vein picked for the cast and starts its spirit. */
     private void absorbDragonVein(Position cast, boolean hexa, int slv) {
-        var field = chr.getField();
-        if (field == null) {
+        if (chr.getField() == null) {
             return;
         }
+        var vein = DragonVeinAbsorption.pick(cast, eruptedVeins(), lastEruptedVein, lastAbsorbedVein);
+        lastEruptedVein = null;
+        lastAbsorbedVein = vein;
+        startAbsorption(DragonVeinAbsorption.Spirit.byVein(vein), hexa, slv);
+    }
+
+    /** v272's veins: Lara's Eruption summons and areas still on the field, with their attribute. */
+    private List<DragonVeinAbsorption.Vein> eruptedVeins() {
         var veins = new ArrayList<DragonVeinAbsorption.Vein>();
+        var field = chr.getField();
+        if (field == null) {
+            return veins;
+        }
         for (Summon summon : field.getSummons()) {
             var spirit = DragonVeinAbsorption.Spirit.byEruption(summon.getSkillID());
             if (spirit != null && summon.getChr() == chr) {
@@ -1022,10 +1036,7 @@ public class Lara extends Job {
                 veins.add(new DragonVeinAbsorption.Vein(spirit.vein, aa.getPosition()));
             }
         }
-        var vein = DragonVeinAbsorption.pick(cast, veins, lastEruptedVein, lastAbsorbedVein);
-        lastEruptedVein = null;
-        lastAbsorbedVein = vein;
-        startAbsorption(DragonVeinAbsorption.Spirit.byVein(vein), hexa, slv);
+        return veins;
     }
 
     /** One Absorption at a time: puts the spirit's buff and summon up and ends the Eruption at its vein. */
@@ -1130,41 +1141,45 @@ public class Lara extends Job {
     // endregion
 
     // region wakeup call
-    private void wakeupCall(SkillInfo si, int slv, SecondAtom vein, boolean byBigStretch) {
-        var count = si.getValue(bulletCount, slv);
-        var sai = si.getSecondAtomInfos().get(0);
-        var veinType = getVeinTypeByVein(vein);
-        if (veinType == null) {
+    /**
+     * v272 has no vein objects and its cast carries no vein type: the dormant veins Wakeup Call awakens are Lara's
+     * Eruptions on the field, each sending forces of its own attribute. No range: casts 400-550 px from the spirit
+     * were expected to wake it, and Absorption takes its nearest Eruption at any distance too.
+     */
+    private void wakeupCall(SkillInfo si, int slv, boolean byBigStretch) {
+        if (si == null || si.getSecondAtomInfos().isEmpty()) {
             return;
         }
-        var dataIndex = 0;
-        switch (veinType) {
-            case WATER_VEIN:
-                dataIndex = byBigStretch ? 24 : 22; // 22
-                break;
-            case WIND_VEIN:
-                dataIndex = byBigStretch ? 28 : 25; // 25
-                break;
-            case SUN_VEIN:
-                dataIndex = byBigStretch ? 29 : 26; // 26
-                break;
-            case DRAGON_VEIN:
-                dataIndex = byBigStretch ? 30 : 27; // 27
-                break;
-        }
+        var count = si.getValue(bulletCount, slv);
+        var sai = si.getSecondAtomInfos().get(0);
         var saList = new ArrayList<SecondAtom>();
-        var rect = vein.getPosition().getRectAround(new Rect(-200, -400, 200, 0));
-        for (var i = 0; i < count; i++) {
-            var sa = SecondAtom.createFromInfo(chr, byBigStretch ? BIG_STRETCH : WAKEUP_CALL, sai);
-            sa.setDataIndex(dataIndex);
-            sa.setPosition(rect.getRandomPositionInside());
-
-            saList.add(sa);
+        for (var vein : eruptedVeins()) {
+            int dataIndex = wakeupAtomIndex(vein.type(), byBigStretch);
+            var rect = vein.position().getRectAround(WAKEUP_FORCE_SPREAD);
+            for (var i = 0; i < count; i++) {
+                var sa = SecondAtom.createFromInfo(chr, byBigStretch ? BIG_STRETCH : WAKEUP_CALL, sai);
+                sa.setDataIndex(dataIndex);
+                sa.setPosition(rect.getRandomPositionInside());
+                saList.add(sa);
+            }
+        }
+        if (saList.isEmpty()) {
+            return;
         }
 
         chr.spawnSecondAtoms(saList);
 
         consumeDragonVein();
+    }
+
+    /** Etc.wz SecondAtom.img: 22/25/26/27 play Wakeup Call (AMroughEruption), 24/28/29/30 Big Stretch (AMeruptionAll). */
+    private static int wakeupAtomIndex(VeinType type, boolean byBigStretch) {
+        return switch (type) {
+            case WATER_VEIN -> byBigStretch ? 24 : 22;
+            case WIND_VEIN -> byBigStretch ? 28 : 25;
+            case SUN_VEIN -> byBigStretch ? 29 : 26;
+            case DRAGON_VEIN -> byBigStretch ? 30 : 27;
+        };
     }
     // endregion
 
