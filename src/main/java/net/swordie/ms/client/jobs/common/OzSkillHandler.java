@@ -17,6 +17,7 @@ import net.swordie.ms.connection.packet.UserPacket;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.enums.EquipBaseStat;
+import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.life.AffectedArea;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.Util;
@@ -144,7 +145,11 @@ public class OzSkillHandler implements ICommonSkillHandler {
                 aa.setDelay(RestraintZone.DELAY);
                 aa.setDuration(zoneMs);
                 field.spawnAffectedAreaAndRemoveOld(aa);
+                // The client keeps the skill pressable for the recast gap; the 120 s cooldown belongs to the zone's
+                // end, not to the cast. The cooldown table sends 120 s at every cast, so replace it on a recast too.
+                chr.addSkillCoolTime(RING_OF_RESTRAINT, (int) RestraintZone.RECAST_GAP_MS);
                 if (liveZone == null) {
+                    EventManager.addEvent(() -> chr.addSkillCoolTime(RING_OF_RESTRAINT, 120_000), zoneMs);
                     // as on GMS: the caster's buff icon counts down the zone's time (Skill.wz 800038.img 80003878 shows this skill's icon)
                     for (CharacterTemporaryStat iconStat : new CharacterTemporaryStat[]{IndieBuffIcon, IndieFloating}) {
                         Option zoneIcon = new Option(1, RESTRAINT_ZONE_ICON, si.getValue(time, slv));
