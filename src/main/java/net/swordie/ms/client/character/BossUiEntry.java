@@ -9,6 +9,7 @@ import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.constants.FieldConstants;
 import net.swordie.ms.client.party.PartyResult;
 import net.swordie.ms.enums.BossCooldown;
+import net.swordie.ms.ext.ServerHooks;
 import net.swordie.ms.handlers.user.ClientRecordHandler;
 import net.swordie.ms.loaders.DataTable;
 import net.swordie.ms.loaders.FieldData;
@@ -141,23 +142,51 @@ public final class BossUiEntry {
 
     /** Opens the boss window for a boss on the character's client. */
     public static void open(Char chr, int boss) {
-        List<BossUiPacket.Entry> entries = BossUiAccess.getLevelMins(boss).entrySet().stream()
-                .map(e -> chr.getLevel() >= e.getValue()
-                        ? new BossUiPacket.Entry(e.getKey(), BossUiPacket.EntryState.ENTERABLE,
-                        PRACTICE.get().contains(new Button(boss, e.getKey())))
-                        : new BossUiPacket.Entry(e.getKey(), BossUiPacket.EntryState.LEVEL_TOO_LOW))
-                .collect(Collectors.toCollection(ArrayList::new));
-        int championBase = ChampionTrials.championBaseDifficulty(boss, ChampionTrials.CHAMPION_DIFFICULTY);
-        BossUiPacket.Entry champion = entries.isEmpty() ? null : ChampionTrials.championEntry(chr, boss,
-                PRACTICE.get().contains(new Button(boss, championBase)));
-        if (champion != null) {
-            entries.add(champion);
-        }
+        List<BossUiPacket.Entry> entries = entries(chr, boss, BossUiAccess.getLevelMins(boss));
         if (entries.isEmpty()) {
             log.warn("The boss window has no entries for boss {}", boss);
             return;
         }
         chr.write(BossUiPacket.open(boss, entries));
+    }
+
+    static List<BossUiPacket.Entry> entries(Char chr, int boss, Map<Integer, Integer> levelMins) {
+        List<BossUiPacket.Entry> entries = levelMins.entrySet().stream()
+                .map(e -> entry(chr, boss, e.getKey(), e.getValue()))
+                .collect(Collectors.toCollection(ArrayList::new));
+        int championBase = ChampionTrials.championBaseDifficulty(boss, ChampionTrials.CHAMPION_DIFFICULTY);
+        BossUiPacket.Entry champion = entries.isEmpty() ? null : ChampionTrials.championEntry(chr, boss,
+                PRACTICE.get().contains(new Button(boss, championBase)));
+        if (champion != null) {
+            if (champion.state() == BossUiPacket.EntryState.ENTERABLE && !isAvailable(chr, boss, championBase)) {
+                champion = new BossUiPacket.Entry(champion.difficulty(), BossUiPacket.EntryState.ALREADY_CLEARED,
+                        champion.practice());
+            }
+            entries.add(champion);
+        }
+        return entries;
+    }
+
+    private static BossUiPacket.Entry entry(Char chr, int boss, int difficulty, int levelMin) {
+        if (chr.getLevel() < levelMin) {
+            return new BossUiPacket.Entry(difficulty, BossUiPacket.EntryState.LEVEL_TOO_LOW);
+        }
+        BossUiPacket.EntryState state = isAvailable(chr, boss, difficulty)
+                ? BossUiPacket.EntryState.ENTERABLE
+                : BossUiPacket.EntryState.ALREADY_CLEARED;
+        return new BossUiPacket.Entry(difficulty, state, PRACTICE.get().contains(new Button(boss, difficulty)));
+    }
+
+    private static boolean isAvailable(Char chr, int boss, int difficulty) {
+        Row row = row(boss, difficulty);
+        if (row == null || row.cooldown() == null) {
+            return true;
+        }
+        if (!CharacterBossClears.isHeroic(chr) && chr.getAccount() == null) {
+            return true;
+        }
+        return CharacterBossClears.isAvailable(chr, row.cooldown())
+                || ServerHooks.ignoresBossCooldown(chr, chr);
     }
 
     /** What the Enter button does for a boss and difficulty. */
