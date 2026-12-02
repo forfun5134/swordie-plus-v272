@@ -76,6 +76,9 @@ public final class UltimaEvent {
         if (window == SUPPLY || window == TRAINING || window == ARCHIVE) {
             chr.write(FieldPacket.openUI(REPORT));
         }
+        if (window == TRAINING) {
+            UltimaTraining.onOpen(chr);
+        }
         if (window == EtherionRelics.ACTIVATE || window == EtherionRelics.ENCHANT
                 || window == EtherionRelics.LEVEL_REWARDS) {
             chr.write(FieldPacket.openUI(RELICS));

@@ -17,6 +17,18 @@ import java.util.Map;
 public class UltimaRewardTableTest {
 
     @Test
+    public void theWholeTreeIsSentWhenTheDataFileIsThere() throws Exception {
+        byte[] tree = java.nio.file.Files.readAllBytes(java.nio.file.Path.of(
+                net.swordie.ms.ServerConstants.RESOURCES_DIR, "ultima", "dailydata-693.bin"));
+        OutPacket table = UltimaRewardTable.table();
+        Assert.assertNotNull("the 693 table the Supply Report icons bind to", table);
+        byte[] sent = table.getData();
+        Assert.assertEquals("opcode and the tree", tree.length + 2, sent.length);
+        Assert.assertArrayEquals("the tree is sent whole", tree,
+                java.util.Arrays.copyOfRange(sent, 2, sent.length));
+    }
+
+    @Test
     public void rewardRowsComeFromTheDataTables() {
         OutPacket section = new OutPacket(OutHeader.ULTIMA_DAILY_ATTEND_TABLE);
         section.encodeInt(UltimaRewardTable.REWARD_SECTION);
