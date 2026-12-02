@@ -1,5 +1,6 @@
 package net.swordie.ms.handlers.user;
 
+import net.swordie.ms.client.character.ArcaneRewards;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
@@ -15,6 +16,7 @@ import net.swordie.ms.loaders.containerclasses.QuestInfo;
 import net.swordie.ms.loaders.containerclasses.SchedulerContent;
 import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.util.ResetClock;
+import net.swordie.ms.util.Util;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -128,6 +130,88 @@ public class MaplePlannerHandlerTest {
         ArgumentCaptor<OutPacket> writes = ArgumentCaptor.forClass(OutPacket.class);
         verify(chr, times(2)).write(writes.capture());
         assertArrayEquals(accepted(2), writes.getAllValues().get(0).getData());
+    }
+
+    /** console-20261202-1949.log: Complete All's Yes with five done Arcane dailies, EXP unchecked, and an empty row. */
+    private static final String COMPLETE_ALL = "04 00 00 00 06 00 00 00 "
+            + "33 96 00 00 01 00 00 00 02 00 00 00 00 00 01 01 37 96 00 00 01 00 00 00 03 00 00 00 00 00 01 01 "
+            + "3C 96 00 00 01 00 00 00 04 00 00 00 00 00 01 01 41 96 00 00 01 00 00 00 05 00 00 00 00 00 01 01 "
+            + "44 96 00 00 01 00 00 00 06 00 00 00 00 00 01 01 FF FF FF FF";
+    private static final List<Integer> LOGGED_DAILIES = List.of(38451, 38455, 38460, 38465, 38468);
+
+    private Map<Integer, SchedulerContent> arcaneRows() {
+        return Map.of(
+                0, new SchedulerContent("contents", 0, List.of(), 951000000, 105, 0, "", 0),
+                2, questRow(38450, List.of(38451, 38452, 38453)),
+                3, questRow(38454, List.of(38455, 38456, 38457)),
+                4, questRow(38458, List.of(38459, 38460, 38461)),
+                5, questRow(38462, List.of(38463, 38464, 38465)),
+                6, questRow(38466, List.of(38467, 38468, 38469)));
+    }
+
+    private void allDone() {
+        when(chr.getQuestManager()).thenReturn(quests);
+        for (int questId : LOGGED_DAILIES) {
+            when(quests.isComplete(questId)).thenReturn(true);
+            when(quests.meetsCompleteRequirements(questId)).thenReturn(true);
+        }
+    }
+
+    @Test
+    public void completeAllClaimsEveryListedDailyWithItsExpCheck() {
+        allDone();
+        try (var data = mockStatic(QuestData.class); var scheduler = mockStatic(EtcData.class);
+             var rewards = mockStatic(ArcaneRewards.class); var questHandler = mockStatic(QuestHandler.class)) {
+            scheduler.when(() -> EtcData.getSchedulerContents("daily")).thenReturn(arcaneRows());
+            for (int questId : LOGGED_DAILIES) {
+                data.when(() -> QuestData.getQuestInfoById(questId)).thenReturn(mock(QuestInfo.class));
+                rewards.when(() -> ArcaneRewards.handles(chr, questId)).thenReturn(true);
+            }
+
+            MaplePlannerHandler.handleMaplePlannerModified(chr, new InPacket(Util.getByteArrayByString(COMPLETE_ALL)));
+
+            for (int questId : LOGGED_DAILIES) {
+                rewards.verify(() -> ArcaneRewards.claimDaily(chr, questId, false));
+            }
+            questHandler.verifyNoInteractions();
+        }
+        ArgumentCaptor<OutPacket> reply = ArgumentCaptor.forClass(OutPacket.class);
+        verify(chr).write(reply.capture());
+        InPacket body = new InPacket(reply.getValue().getData());
+        assertEquals(OutHeader.MAPLE_PLANNER_UPDATE.getValue(), body.decodeShort());
+        assertEquals(4, body.decodeInt());
+    }
+
+    @Test
+    public void completeAllOpensTheFirstRewardDialogItCannotBatch() {
+        allDone();
+        QuestInfo scripted = mock(QuestInfo.class);
+        when(scripted.getEndScript()).thenReturn("q38451e");
+        try (var data = mockStatic(QuestData.class); var scheduler = mockStatic(EtcData.class);
+             var rewards = mockStatic(ArcaneRewards.class); var questHandler = mockStatic(QuestHandler.class)) {
+            scheduler.when(() -> EtcData.getSchedulerContents("daily")).thenReturn(arcaneRows());
+            for (int questId : LOGGED_DAILIES) {
+                data.when(() -> QuestData.getQuestInfoById(questId)).thenReturn(questId == 38451 || questId == 38455
+                        ? scripted : mock(QuestInfo.class));
+            }
+
+            MaplePlannerHandler.handleMaplePlannerModified(chr, new InPacket(Util.getByteArrayByString(COMPLETE_ALL)));
+
+            verify(quests).completeQuest(38460, true);
+            verify(quests).completeQuest(38465, true);
+            verify(quests).completeQuest(38468, true);
+            verify(quests, never()).completeQuest(38451, true);
+            questHandler.verify(() -> QuestHandler.openQuestScript(chr, scripted, false, 0), times(1));
+        }
+    }
+
+    @Test
+    public void completeAllPopupClosingDoesNothing() {
+        when(chr.getQuestManager()).thenReturn(quests);
+        MaplePlannerHandler.handleMaplePlannerModified(chr,
+                new InPacket(Util.getByteArrayByString("08" + COMPLETE_ALL.substring(2))));
+        verify(quests, never()).completeQuest(anyInt(), anyBoolean());
+        verify(chr).write(org.mockito.ArgumentMatchers.any());
     }
 
     private static byte[] accepted(int count) {
