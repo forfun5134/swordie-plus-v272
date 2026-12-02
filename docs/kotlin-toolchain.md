@@ -122,6 +122,28 @@ overloaded method) - from Java nothing changed. `new OutPacket(header)` with a b
 meaning, because a `short` is also an opcode: those six call sites now pass `header.getValue()`.
 `PacketCodecTest` covers the round trips, the boundary reads, the shape log and the encrypted-buffer pair.
 
+## The fourth batch: the Netty pipeline
+
+`net.swordie.ms.connection.netty` is Kotlin now, except `ChannelHandler`, `NettyClient`, `Client` and the two acceptors
+(they subclass or hand out Netty and Java types that are next in line):
+
+* `PacketDecoder` / `PacketEncoder` - the frame reader and writer. The frame header helpers are `@JvmStatic` so
+  `PacketFrameHeaderTest` and `CashLockerCapacityTest` keep calling `PacketEncoder.frameHeader(...)`.
+* `PacketMetrics`, `OutShapeLog`, `InLayoutLog`, `LoginOrder`, `LogoutsInProgress`, `FieldGateMode`,
+  `TempSkillBarWatch`, `SwitchCharWatch`, `UnknownPacketLog` - stateless helpers that are Kotlin `object`s. Their
+  static methods are `@JvmStatic`d, but Java still reaches them through the instance (`FieldGateMode.INSTANCE.isHold()`,
+  `LoginOrder.INSTANCE.sort(...)`); reading the object name from Kotlin gives `FieldGateMode.isHold()`.
+* `SendTrail` / `SendTrails` - plain classes, so the Java tests keep `new SendTrail()` and `new SendTrails()`.
+  Their `getLastMillis()`/`isDropped()` stay methods because a Kotlin `val lastMillis` would have renamed them.
+
+Two things behave differently, both on purpose:
+
+* `PacketEncoder` now only writes `Packet`s. The old Java signature was `MessageToByteEncoder<Packet>`, but an
+  `InPacket` that reached it went out uncrypted-and-unframed; the pipeline now ends with `InPacketReleaser`, which
+  gives such a packet's buffer back and writes nothing.
+* The diagnostic logs (`InLayoutLog`, `UnknownPacketLog`, `OutShapeLog`) still fail soft: a log file that cannot be
+  written is a debug line, never an exception in the packet path.
+
 ## Still Maven-only
 
 The fat jar (`bin/maplestory-<version>.jar`, with the log4j `Multi-Release` manifest entry and the merged

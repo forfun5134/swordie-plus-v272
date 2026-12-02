@@ -95,7 +95,7 @@ public class Client extends NettyClient {
 			held = fieldInitializationPackets;
 			fieldInitializationPackets = null;
 			if (held != null) {
-				for (var packet : LoginOrder.sort(held)) super.write(packet);
+				for (var packet : LoginOrder.INSTANCE.sort(held)) super.write(packet);
 			}
 		}
 	}

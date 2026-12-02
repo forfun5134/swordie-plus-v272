@@ -11,17 +11,20 @@ import static org.junit.Assert.assertNotEquals;
 /** Packets of headers with no v272 opcode share 65535 on the wire; the shape log keeps them apart by name. */
 public class OutShapeLogKeyTest {
 
+    // The key is a Kotlin data class inside a Kotlin object now: Java reaches it through the instance.
+    private static OutShapeLog.Key key(int op, String name) {
+        return OutShapeLog.INSTANCE.new Key(op, name);
+    }
+
     @Test
     public void unmappedHeadersStayApartByName() {
-        assertNotEquals(new OutShapeLog.Key(65535, "A_HEADER"), new OutShapeLog.Key(65535, "B_HEADER"));
-        assertEquals(new OutShapeLog.Key(1741, null), new OutShapeLog.Key(1741, null));
+        assertNotEquals(key(65535, "A_HEADER"), key(65535, "B_HEADER"));
+        assertEquals(key(1741, null), key(1741, null));
     }
 
     @Test
     public void sortedByOpcodeThenName() {
-        var keys = new TreeSet<>(List.of(new OutShapeLog.Key(65535, "B"), new OutShapeLog.Key(65535, "A"),
-                new OutShapeLog.Key(40, null), new OutShapeLog.Key(65535, null)));
-        assertEquals(List.of(new OutShapeLog.Key(40, null), new OutShapeLog.Key(65535, "A"),
-                new OutShapeLog.Key(65535, "B"), new OutShapeLog.Key(65535, null)), List.copyOf(keys));
+        var keys = new TreeSet<>(List.of(key(65535, "B"), key(65535, "A"), key(40, null), key(65535, null)));
+        assertEquals(List.of(key(40, null), key(65535, "A"), key(65535, "B"), key(65535, null)), List.copyOf(keys));
     }
 }

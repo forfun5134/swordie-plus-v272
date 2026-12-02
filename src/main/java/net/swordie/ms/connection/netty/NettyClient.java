@@ -181,7 +181,7 @@ public class NettyClient {
         if (isUnverifiedHeader(msg) || isHeldByFieldTest(msg)) {
             return;
         }
-        OutShapeLog.record(msg);
+        OutShapeLog.INSTANCE.record(msg);
         msg = overridden(msg);
         sent(msg);
         if (msg.size() > MAX_PACKET_SIZE) {
@@ -374,7 +374,7 @@ public class NettyClient {
             }
             return false;
         }
-        if (!FieldGateMode.isHold()) {
+        if (!FieldGateMode.INSTANCE.isHold()) {
             // log mode: not on the allow list, sent anyway; one warning per opcode and connection, at most 100 names
             int n = notListedByFieldTest.merge(name, 1, Integer::sum);
             if (n == 1) {
@@ -436,7 +436,7 @@ public class NettyClient {
             if (isUnverifiedHeader(msg) || isHeldByFieldTest(msg)) {
                 continue;
             }
-            OutShapeLog.record(msg);
+            OutShapeLog.INSTANCE.record(msg);
             msg = overridden(msg);
             sent(msg);
             if (msg.size() > MAX_PACKET_SIZE) {

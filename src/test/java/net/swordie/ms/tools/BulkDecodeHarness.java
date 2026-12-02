@@ -171,6 +171,6 @@ public class BulkDecodeHarness {
         if (detail.length() > DETAIL_MAX) {
             detail = detail.substring(0, DETAIL_MAX);
         }
-        return (InLayoutLog.isPastEnd(t) ? "UNDERRUN" : "EXC") + "\t" + unread + "\t" + detail;
+        return (InLayoutLog.INSTANCE.isPastEnd(t) ? "UNDERRUN" : "EXC") + "\t" + unread + "\t" + detail;
     }
 }

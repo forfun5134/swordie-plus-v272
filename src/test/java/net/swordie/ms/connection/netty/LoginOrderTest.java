@@ -28,12 +28,12 @@ public class LoginOrderTest {
                 new OutPacket(OutHeader.EVENT_NAME_TAG), new OutPacket(OutHeader.HOUR_CHANGED),
                 new OutPacket(OutHeader.FORCED_STAT_RESET));
         Assert.assertEquals(List.of("EVENT_NAME_TAG", "SET_FIELD", "HOUR_CHANGED", "MESSAGE", "USER_PAIR_LIST",
-                        "FORCED_STAT_RESET", "MESSAGE"), names(LoginOrder.sort(sent, order)));
+                        "FORCED_STAT_RESET", "MESSAGE"), names(LoginOrder.INSTANCE.sort(sent, order)));
     }
 
     @Test
     public void theOrderFileLoads() {
-        Map<String, List<Integer>> order = LoginOrder.load(Path.of("resources", "data", "login-order.tsv"));
+        Map<String, List<Integer>> order = LoginOrder.INSTANCE.load(Path.of("resources", "data", "login-order.tsv"));
         Assert.assertTrue(order.get("SET_FIELD").get(0) > order.get("EVENT_NAME_TAG").get(0));
         Assert.assertTrue(order.get("MESSAGE").size() > 50);
     }

@@ -161,7 +161,7 @@ public class ChannelHandler extends SimpleChannelInboundHandler<InPacket> {
             Char chr = net.swordie.ms.client.character.union.ChampionRaid.onDisconnect(c.getChr());
             if (chr != null && !chr.isChangingChannel() && c == chr.getClient()) {
                 // client is gone without getting a new connection, and we're not expecting it
-                LogoutsInProgress.run(chr.getUser() == null ? 0 : chr.getUser().getId(), chr::logout);
+                LogoutsInProgress.INSTANCE.run(chr.getUser() == null ? 0 : chr.getUser().getId(), chr::logout);
             } else if (chr != null) {
                 // changing channel, or client changed (AKA this function is called after handleMigrateIn)
                 // Remove the character from the channel owned by the connection that just closed; if a new connection already
@@ -192,7 +192,7 @@ public class ChannelHandler extends SimpleChannelInboundHandler<InPacket> {
             } else if (user != null) {
                 // from char select => alt+f4/crash
                 // just save user, just in case (make users wait 2 min to ensure old client is gone)
-                LogoutsInProgress.run(user.getId(), () -> {
+                LogoutsInProgress.INSTANCE.run(user.getId(), () -> {
                     saveOnClose(user, null);
                     Server.getInstance().removeUser(user);
                 });
@@ -226,13 +226,13 @@ public class ChannelHandler extends SimpleChannelInboundHandler<InPacket> {
         if (op == -1 || !Server.OPCODE_ENCRYPTION) {
 //            op = inPacket.decodeShort();
         }
-        TempSkillBarWatch.onIn(c, op, inPacket.getLength());
+        TempSkillBarWatch.INSTANCE.onIn(c, op, inPacket.getLength());
         SwitchCharWatch.onIn(c, op, inPacket.getLength());
         InHeader inHeader = InHeader.getInHeaderByOp(op);
         if (c.isFieldTestGate() && (inHeader == null || !NettyClient.FIELD_TEST_IN_ALLOW.contains(inHeader.name()))) {
             // v271 field test: the in-game In numbers are still v265's, so nothing is handled; first one of each logged
             if (c.noteUnhandledByFieldTest(op & 0xFFFF)) {
-                if (FieldGateMode.isHold() || inHeader == null) {
+                if (FieldGateMode.INSTANCE.isHold() || inHeader == null) {
                     log.info(String.format("[Test] %s field test: In %d (v265 name %s), %d bytes at %d, not handled | %s",
                             c.logWho(), op & OP_MASK, inHeader, inPacket.getUnreadAmount(),
                             System.currentTimeMillis() % LOG_CLOCK, inPacket));
@@ -241,7 +241,7 @@ public class ChannelHandler extends SimpleChannelInboundHandler<InPacket> {
                             op & OP_MASK, inHeader));
                 }
             }
-            if (FieldGateMode.isHold() || inHeader == null) {
+            if (FieldGateMode.INSTANCE.isHold() || inHeader == null) {
                 ClientRequestLock.release(c, op);
                 return;
             }
@@ -293,13 +293,13 @@ public class ChannelHandler extends SimpleChannelInboundHandler<InPacket> {
                         log.error("Unhandled first param type of handler {}, type = {}", method.getName(), clazz);
                     }
                     if (inPacket.getUnreadAmount() > 0) {
-                        InLayoutLog.leftover(inHeader, op & 0xFFFF, inPacket);
+                        InLayoutLog.INSTANCE.leftover(inHeader, op & 0xFFFF, inPacket);
                     }
                 } catch (IllegalAccessException | InvocationTargetException e) {
                     PacketMetrics.INSTANCE.failed(inHeader.name(),
                             e instanceof InvocationTargetException && e.getCause() != null ? e.getCause() : e);
-                    if (InLayoutLog.isPastEnd(e)) {
-                        InLayoutLog.pastEnd(inHeader, op & 0xFFFF, inPacket);
+                    if (InLayoutLog.INSTANCE.isPastEnd(e)) {
+                        InLayoutLog.INSTANCE.pastEnd(inHeader, op & 0xFFFF, inPacket);
                     }
                     boolean details = Server.DEBUG || inHeader.isAlwaysShowExceptions()
                             || (Server.SHOW_EXCEPTIONS && !inHeader.isIgnoreShowExceptions());
@@ -344,7 +344,7 @@ public class ChannelHandler extends SimpleChannelInboundHandler<InPacket> {
         if (!InHeader.isSpamHeader(header)) {
             log.debug(String.format("Unhandled opcode %s/0x%s, packet %s", opCode, Integer.toHexString(opCode).toUpperCase(), inPacket));
             // keep samples of unnamed/unhandled packets to help identify them (logs/unknown_packets.log)
-            UnknownPacketLog.record("in", opCode, header, inPacket, chr);
+            UnknownPacketLog.INSTANCE.record("in", opCode, header, inPacket, chr);
         }
     }
 

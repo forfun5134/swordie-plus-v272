@@ -18,8 +18,8 @@ import static org.junit.Assert.*;
 
 public class EventListTransportTest {
     private boolean gateWasHold;
-    @org.junit.Before public void gateOnHold(){gateWasHold=FieldGateMode.isHold();FieldGateMode.setHold(true);}
-    @org.junit.After public void gateRestore(){FieldGateMode.setHold(gateWasHold);}
+    @org.junit.Before public void gateOnHold(){gateWasHold=FieldGateMode.INSTANCE.isHold();FieldGateMode.INSTANCE.setHold(true);}
+    @org.junit.After public void gateRestore(){FieldGateMode.INSTANCE.setHold(gateWasHold);}
 
     @Test
     public void modernGiftListAndRefreshReachTheClientThroughTheQaFilterAndEncoder() {

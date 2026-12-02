@@ -120,7 +120,7 @@ public final class CharacterSwitch {
                 return;
             }
             c.write(WvsContext.returnToTitle());
-            SwitchCharWatch.onTitleSent(c);
+            SwitchCharWatch.INSTANCE.onTitleSent(c);
         } catch (Exception e) {
             log.error("[Switch] request failed, back to the title screen", e);
             c.write(WvsContext.returnToTitle());
@@ -138,7 +138,7 @@ public final class CharacterSwitch {
             log.info(String.format("[Switch] %s: login id %d, cookie for the character list", c.getIP(),
                     user == null ? 0 : user.getId()));
             c.write(reloginCookie(newCookie(), 0));
-            SwitchCharWatch.onTitleSent(c);
+            SwitchCharWatch.INSTANCE.onTitleSent(c);
             return;
         }
         Ticket ticket = user == null ? null : tickets.get(user.getId());
@@ -155,7 +155,7 @@ public final class CharacterSwitch {
         log.info(String.format("[Switch] %s: login id %d, cookie for character %d", c.getIP(), user.getId(),
                 targetId));
         c.write(reloginCookie(cookie, targetId));
-        SwitchCharWatch.onTitleSent(c);
+        SwitchCharWatch.INSTANCE.onTitleSent(c);
     }
 
     private static void titleIfNoCookieRequest(Client c, int userId, Ticket ticket) {
@@ -165,7 +165,7 @@ public final class CharacterSwitch {
         log.info(String.format("[Switch] %s: login id %d sent no cookie request, back to the title", c.getIP(),
                 userId));
         c.write(WvsContext.returnToTitle());
-        SwitchCharWatch.onTitleSent(c);
+        SwitchCharWatch.INSTANCE.onTitleSent(c);
     }
 
     /** GMS's cookie: 206 characters of A-Z a-z 0-9 _ ~ (v272 ISSUE_RELOGIN_COOKIE, 212 bytes with the target id). */

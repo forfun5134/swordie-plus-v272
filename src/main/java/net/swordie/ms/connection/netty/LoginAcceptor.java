@@ -44,7 +44,7 @@ public class LoginAcceptor implements Runnable{
                 protected void initChannel(SocketChannel ch) {
 
                     ChannelHandler.addIdleReaper(ch.pipeline());
-                    ch.pipeline().addLast(new PacketDecoder(), new ChannelHandler(true), new PacketEncoder());
+                    ch.pipeline().addLast(new PacketDecoder(), new ChannelHandler(true), new PacketEncoder(), new InPacketReleaser());
 
                     byte[] siv = new byte[4];
                     byte[] riv = new byte[4];

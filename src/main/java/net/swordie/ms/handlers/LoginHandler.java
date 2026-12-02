@@ -330,7 +330,7 @@ public class LoginHandler {
             refuse(c, LoginType.TempBlocked, answer);
             return null;
         }
-        long waited = LogoutsInProgress.await(userId, LOGOUT_WAIT_MILLIS);
+        long waited = LogoutsInProgress.INSTANCE.await(userId, LOGOUT_WAIT_MILLIS);
         if (waited != 0) {
             log.info(String.format("[Login] %s login id %d waited %s for its closed connection's logout", c.getIP(),
                     userId, waited < 0 ? "over " + LOGOUT_WAIT_MILLIS + " ms" : waited + " ms"));

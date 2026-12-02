@@ -27,12 +27,12 @@ public class FieldGateModeTest {
 
     @Before
     public void remember() {
-        before = FieldGateMode.isHold();
+        before = FieldGateMode.INSTANCE.isHold();
     }
 
     @After
     public void restore() {
-        FieldGateMode.setHold(before);
+        FieldGateMode.INSTANCE.setHold(before);
     }
 
     /** An Out header the gate has no entry for that still reaches the gate (not an unverified number). */
@@ -42,7 +42,7 @@ public class FieldGateModeTest {
                 var channel = new EmbeddedChannel();
                 var client = new Client(channel, new byte[4], new byte[4]);
                 client.setFieldTestGate(true);
-                FieldGateMode.setHold(false);
+                FieldGateMode.INSTANCE.setHold(false);
                 client.write(new OutPacket(h.getValue()));
                 boolean sent = channel.readOutbound() != null;
                 channel.finishAndReleaseAll();
@@ -60,7 +60,7 @@ public class FieldGateModeTest {
         var channel = new EmbeddedChannel();
         var client = new Client(channel, new byte[4], new byte[4]);
         client.setFieldTestGate(true);
-        FieldGateMode.setHold(false);
+        FieldGateMode.INSTANCE.setHold(false);
         try (var logs = SettingsRouteFixture.Logs.of(NettyClient.class.getName())) {
             for (int i = 0; i < 3; i++) {
                 OutPacket p = new OutPacket(h.getValue());
@@ -82,7 +82,7 @@ public class FieldGateModeTest {
         var channel = new EmbeddedChannel();
         var client = new Client(channel, new byte[4], new byte[4]);
         client.setFieldTestGate(true);
-        FieldGateMode.setHold(true);
+        FieldGateMode.INSTANCE.setHold(true);
         try {
             client.write(new OutPacket(h.getValue()));
             assertNull(channel.readOutbound());
@@ -98,7 +98,7 @@ public class FieldGateModeTest {
             var channel = new EmbeddedChannel();
             var client = new Client(channel, new byte[4], new byte[4]);
             client.setFieldTestGate(true);
-            FieldGateMode.setHold(hold);
+            FieldGateMode.INSTANCE.setHold(hold);
             try {
                 OutPacket p = new OutPacket(OutHeader.RUNE_STONE_USE_END);
                 client.write(p);
@@ -111,14 +111,14 @@ public class FieldGateModeTest {
 
     @Test
     public void theSystemPropertyAndVariableWinOverTheFileValue() {
-        assertFalse(FieldGateMode.resolveHold(null, null, "log"));
-        assertTrue(FieldGateMode.resolveHold(null, null, "hold"));
-        assertTrue(FieldGateMode.resolveHold("hold", null, "log"));
-        assertFalse(FieldGateMode.resolveHold("log", null, "hold"));
-        assertTrue(FieldGateMode.resolveHold(null, "HOLD", "log"));
-        assertTrue(FieldGateMode.resolveHold("hold", "log", "log"));
-        assertTrue(FieldGateMode.resolveHold(" ", "", "hold"));
-        assertFalse(FieldGateMode.resolveHold(null, null, null));
+        assertFalse(FieldGateMode.INSTANCE.resolveHold(null, null, "log"));
+        assertTrue(FieldGateMode.INSTANCE.resolveHold(null, null, "hold"));
+        assertTrue(FieldGateMode.INSTANCE.resolveHold("hold", null, "log"));
+        assertFalse(FieldGateMode.INSTANCE.resolveHold("log", null, "hold"));
+        assertTrue(FieldGateMode.INSTANCE.resolveHold(null, "HOLD", "log"));
+        assertTrue(FieldGateMode.INSTANCE.resolveHold("hold", "log", "log"));
+        assertTrue(FieldGateMode.INSTANCE.resolveHold(" ", "", "hold"));
+        assertFalse(FieldGateMode.INSTANCE.resolveHold(null, null, null));
     }
 
     @Test
