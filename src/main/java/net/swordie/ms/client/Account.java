@@ -27,6 +27,7 @@ import net.swordie.ms.enums.BossCooldown;
 import net.swordie.ms.enums.DailyEntry;
 import net.swordie.ms.loaders.StringData;
 import net.swordie.ms.util.FileTime;
+import net.swordie.ms.util.ResetClock;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.auction.AuctionItem;
 import net.swordie.orm.dao.*;
@@ -462,8 +463,9 @@ public class Account {
         if (!full && entryMinutes <= 0) {
             return;
         }
-        FileTime ft = full ? FileTime.fromEpochMillis(bc.nextResetMillis(System.currentTimeMillis()))
-                : FileTime.fromDate(FileTime.currentTime().toLocalDateTime().plusMinutes(entryMinutes));
+        long now = ResetClock.millis();
+        FileTime ft = full ? FileTime.fromEpochMillis(bc.nextResetMillis(now))
+                : FileTime.fromEpochMillis(Math.addExact(now, entryMinutes * 60_000L));
         AccountBossCooldown abc = Util.findWithPred(getBossCooldowns(), cd -> cd.getBossCooldown() == bc);
         if (abc == null) {
             abc = new AccountBossCooldown();
@@ -479,11 +481,12 @@ public class Account {
 
     /** Ends the lock on bc's whole clear group (every difficulty that shares it). */
     public void clearBossCooldown(BossCooldown bc) {
-        FileTime now = FileTime.currentTime();
+        long now = ResetClock.millis();
+        FileTime ft = FileTime.fromEpochMillis(now);
         for (AccountBossCooldown abc : getBossCooldowns()) {
             if (bc.sharesWith(abc.getBossCooldown()) && abc.getNextEntryTime() != null
-                    && !abc.getNextEntryTime().isExpired()) {
-                abc.setNextEntryTime(now);
+                    && (abc.getNextEntryTime().isMaxTime() || abc.getNextEntryTime().toMillis() > now)) {
+                abc.setNextEntryTime(ft);
             }
         }
     }
@@ -494,7 +497,8 @@ public class Account {
             return false;
         }
         AccountBossCooldown abc = getBossCooldown(bc);
-        return abc != null && !abc.getNextEntryTime().isExpired();
+        return abc != null && (abc.getNextEntryTime().isMaxTime()
+                || abc.getNextEntryTime().toMillis() > ResetClock.millis());
     }
 
     public Set<AccountBossCooldown> getBossCooldowns() {
