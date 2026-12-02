@@ -98,6 +98,30 @@ What did change: `MethodResult` is immutable (`result`, `isSuccess`, `errorMessa
 `Tuple` keeps value equality. Kotlin code that wants the geometry uses `moe.maple.miho` (`Position.toMoe()` bridges the
 two).
 
+## The third batch: the packet layer
+
+`net.swordie.ms.connection.Packet`, `InPacket` and `OutPacket` are Kotlin now
+(`src/main/kotlin/net/swordie/ms/connection`). These two classes sit on the hot path of every connection (every byte a
+client sends goes through one `InPacket`, every byte the server sends through one `OutPacket`), so the rewrite kept the
+allocation behaviour of the Java originals and only removed dead weight:
+
+* `ByteBufOutPacket` was unreachable (nothing constructed it) and is gone. `OutPacket` grew past the 64 KiB Netty
+  buffer long ago and has its own `byte[]`, which is what actually runs.
+* `InPacket` no longer allocates a throwaway `Unpooled.buffer()` per instance just to have a default field value.
+* The cipher state a long packet keeps for `useShortFirstBlock()` is one small object instead of three nullable fields,
+  so re-decrypting the tail needs no null checks (`cipherCrypto!!` in the Java version would have thrown a bare
+  `NullPointerException` if the bookkeeping were ever wrong).
+* `decodeUByte()` returns `int` (it was a `short`, which every caller widened anyway - one call site had to be
+  adjusted).
+* `getData()` gives each caller its own array (the Java version handed out its live buffer), so a release cannot race
+  with a log line.
+
+The overloads the call sites depend on are kept exactly: `encodeShort(int)`/`encodeString(String, int)` would have
+clashed on the JVM with their `short` versions (Kotlin gives them distinct mangled names, Java still sees one
+overloaded method) - from Java nothing changed. `new OutPacket(header)` with a bare `OutHeader` variable *did* change
+meaning, because a `short` is also an opcode: those six call sites now pass `header.getValue()`.
+`PacketCodecTest` covers the round trips, the boundary reads, the shape log and the encrypted-buffer pair.
+
 ## Still Maven-only
 
 The fat jar (`bin/maplestory-<version>.jar`, with the log4j `Multi-Release` manifest entry and the merged

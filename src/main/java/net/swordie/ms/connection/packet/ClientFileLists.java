@@ -49,7 +49,7 @@ public class ClientFileLists {
     }
 
     private static OutPacket encode(OutHeader header, List<String> names) {
-        OutPacket outPacket = new OutPacket(header);
+        OutPacket outPacket = new OutPacket(header.getValue());
         outPacket.encodeInt(names.size());
         for (String name : names) {
             outPacket.encodeString(name);

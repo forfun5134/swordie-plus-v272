@@ -42,7 +42,7 @@ public class EpicDungeonPacket {
      */
     public static OutPacket rewardWindow(OutHeader header, int nxRecord, long exp, int[][] items, boolean bonus,
                                          int[] bonusCost, int[] expMult, int[][][] expItems, int[][][] erdaItems) {
-        OutPacket out = new OutPacket(header);
+        OutPacket out = new OutPacket(header.getValue());
         out.encodeInt(nxRecord);
         out.encodeLong(exp);
         encodeItems(out, items);

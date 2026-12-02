@@ -43,7 +43,7 @@ public class FieldGateModeTest {
                 var client = new Client(channel, new byte[4], new byte[4]);
                 client.setFieldTestGate(true);
                 FieldGateMode.setHold(false);
-                client.write(new OutPacket(h));
+                client.write(new OutPacket(h.getValue()));
                 boolean sent = channel.readOutbound() != null;
                 channel.finishAndReleaseAll();
                 if (sent) {
@@ -63,7 +63,7 @@ public class FieldGateModeTest {
         FieldGateMode.setHold(false);
         try (var logs = SettingsRouteFixture.Logs.of(NettyClient.class.getName())) {
             for (int i = 0; i < 3; i++) {
-                OutPacket p = new OutPacket(h);
+                OutPacket p = new OutPacket(h.getValue());
                 client.write(p);
                 assertSame(p, channel.readOutbound());
             }
@@ -84,7 +84,7 @@ public class FieldGateModeTest {
         client.setFieldTestGate(true);
         FieldGateMode.setHold(true);
         try {
-            client.write(new OutPacket(h));
+            client.write(new OutPacket(h.getValue()));
             assertNull(channel.readOutbound());
             assertTrue(client.fieldTestHeldSummary().contains(h.name()));
         } finally {

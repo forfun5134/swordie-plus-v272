@@ -93,7 +93,7 @@ public class UserRemote {
     public static OutPacket attack(Char chr, AttackInfo ai) {
         OutHeader attackType = ai.attackHeader;
         int skillID = ai.skillId;
-        OutPacket outPacket = new OutPacket(attackType);
+        OutPacket outPacket = new OutPacket(attackType.getValue());
         outPacket.encodeInt(chr.getId());
 
         // GMS shows other players the Level Up! attack without its hits; the count comes from the list the loop writes.

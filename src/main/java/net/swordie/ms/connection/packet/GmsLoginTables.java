@@ -46,7 +46,7 @@ public final class GmsLoginTables {
         List<OutPacket> packets = new ArrayList<>();
         for (Table t : TABLES.get()) {
             if (t.slot() == slot) {
-                OutPacket out = new OutPacket(t.header());
+                OutPacket out = new OutPacket(t.header().getValue());
                 out.encodeArr(t.body());
                 packets.add(out);
             }

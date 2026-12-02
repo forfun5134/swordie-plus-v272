@@ -137,7 +137,7 @@ public class SendTrailTest {
     }
 
     private static OutPacket withBody(OutHeader header, int bytes) {
-        OutPacket out = new OutPacket(header);
+        OutPacket out = new OutPacket(header.getValue());
         out.encodeArr(new byte[bytes]);
         return out;
     }

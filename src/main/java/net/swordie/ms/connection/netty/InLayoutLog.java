@@ -38,8 +38,8 @@ public class InLayoutLog {
     }
 
     private static void record(String kind, InHeader header, int op, InPacket packet, int unread) {
-        // getLength() is the unread part: the whole packet is the data array
-        int len = packet.getData() == null ? 0 : packet.getData().length;
+        // getLength() is the unread part; the whole frame is what getData() returns
+        int len = packet.getData().length;
         String key = kind + op + "/" + len;
         if (seen.computeIfAbsent(key, k -> new AtomicInteger()).incrementAndGet() > MAX_PER_KEY) {
             return;

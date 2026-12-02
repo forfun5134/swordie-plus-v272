@@ -1433,7 +1433,7 @@ public class ItemHandlerModule {
             chr.dispose();
             return false;
         }
-        short type = inPacket.decodeUByte();
+        int type = inPacket.decodeUByte();
         if (type == 0) {
             if (inPacket.getUnreadAmount() < 4) {
                 chr.dispose();

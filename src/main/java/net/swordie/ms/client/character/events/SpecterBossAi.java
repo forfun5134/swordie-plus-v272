@@ -205,7 +205,7 @@ public final class SpecterBossAi {
         if (step.kind() == Kind.STAT_SET || step.kind() == Kind.STAT_RESET) {
             body[body.length - 1] = (byte) ++state.statChanges; // the mob's stat change counter
         }
-        OutPacket out = new OutPacket(step.kind().header);
+        OutPacket out = new OutPacket(step.kind().header.getValue());
         out.encodeInt(mob.getObjectId());
         out.encodeArr(body);
         return out;

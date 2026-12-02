@@ -241,7 +241,7 @@ public class AdminCommands {
             }
             short op = Short.parseShort(args[1]);
 
-            OutPacket outPacket = new OutPacket(op);
+            OutPacket outPacket = new OutPacket((int) op);
             StringBuilder data = new StringBuilder();
             for (int j = 2; j < args.length; j++) {
                 data.append(" ").append(args[j]);

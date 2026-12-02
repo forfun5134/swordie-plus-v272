@@ -2000,7 +2000,7 @@ public class WvsContext {
     }
 
     private static OutPacket sixthSkillCount(OutHeader header, Map<Integer, Integer> counts) {
-        OutPacket outPacket = new OutPacket(header);
+        OutPacket outPacket = new OutPacket(header.getValue());
 
         outPacket.encodeInt(counts.size());
         for (var entry : counts.entrySet()) {
