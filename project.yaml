@@ -1,0 +1,15 @@
+# Kotlin Toolchain 0.14 project (https://kotlin-toolchain.org).
+#
+# The server is one JVM application, built from src/main/java (Java, still the bulk of the code) and
+# src/main/kotlin (the re-implementations). Both languages compile into the same module, so Kotlin can call
+# into the Java sources and the Java sources can call into the Kotlin ones without any shim.
+#
+# Everyday commands (wrapper: ./kotlin, on Windows: kotlin.bat):
+#   ./kotlin build              compile everything (debug)
+#   ./kotlin test               compile and run the unit tests
+#   ./kotlin package            make the runnable server jar
+#   ./kotlin show modules       show what the build sees
+#
+# Maven (pom.xml) still works and reads the same directories; see docs/kotlin-toolchain.md.
+modules:
+  - .

@@ -106,6 +106,10 @@ mvn package
 
 The first build downloads what it needs and takes a few minutes. You get `bin\maplestory-1.77.3.jar`.
 
+The sources also build with the JetBrains Kotlin Toolchain 0.14.1 (Kotlin 2.5.0), which needs no Maven: run
+`kotlin.bat build` or `./kotlin build` in the server folder, `kotlin.bat test` for the tests. It downloads its own
+Toolchain and, if `JAVA_HOME` is not a Java 21 JDK, a JDK. See [docs/kotlin-toolchain.md](docs/kotlin-toolchain.md).
+
 The build skips the unit tests, since every release is tested before it ships. To run them yourself:
 `mvn -DskipTests=false package` (or `mvn -DskipTests=false test`).
 The tests run in one JVM capped at 3 GB of heap (4 GB with `-Pfull-dats`); `-Dtest.heap=4g` raises it.

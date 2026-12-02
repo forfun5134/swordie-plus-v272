@@ -574,7 +574,7 @@ public class FieldInfo {
     public Foothold findFootHoldBelow(Position pos, int maxDistance) {
         var space = getFhSpace();
         var fh = space.getFootholdUnderneath(pos.getX(), pos.getY(), maxDistance);
-        return fh == null ? null : getFootholdById(fh.id());
+        return fh == null ? null : getFootholdById(fh.getId());
     }
 
     private Foothold findFootholdAbove(Position pos) {

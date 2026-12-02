@@ -24,6 +24,27 @@ unit_tests:
     when: always
     reports:
       junit: target/surefire-reports/TEST-*.xml
+# The Kotlin Toolchain build (see docs/kotlin-toolchain.md). Runs next to the Maven job while the Kotlin rewrite is in
+# progress: the same sources, built and tested with Kotlin 2.5.0 on the Toolchain 0.14.1 wrapper.
+kotlin_toolchain:
+  stage: test
+  image: eclipse-temurin:21-jdk
+  script:
+  - chmod +x ./kotlin
+  - ./kotlin test
+  cache:
+    key: kotlin-toolchain
+    paths:
+    - .kotlin-ci-cache/
+  variables:
+    # keep the Toolchain's downloads inside the project so the cache above picks them up
+    KOTLIN_CLI_BOOTSTRAP_CACHE_DIR: $CI_PROJECT_DIR/.kotlin-ci-cache/cli
+    GRADLE_USER_HOME: $CI_PROJECT_DIR/.kotlin-ci-cache/gradle
+  artifacts:
+    when: always
+    reports:
+      junit: build/**/test-results/**/*.xml
+
 secret_detection:
   stage: secret-detection
 include:

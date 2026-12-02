@@ -46,7 +46,9 @@ still here but v271 uses a newer layer on top of them.
 
 ## Setup
 
-See [SETUP.md](SETUP.md): Java, MySQL, the game data, building with Maven and starting the server. Players use the
+See [SETUP.md](SETUP.md): Java, MySQL, the game data, building with Maven and starting the server. The sources also
+build with JetBrains Kotlin Toolchain 0.14.1 on Kotlin 2.5.0 (`./kotlin build`, `./kotlin test`); see
+[docs/kotlin-toolchain.md](docs/kotlin-toolchain.md). Players use the
 launcher from [swordie-plus-launcher](https://gitlab.com/agentshawnx/swordie-plus-launcher-v271), version 0.8.1
 or newer (the first one for the v272.3 game).
 

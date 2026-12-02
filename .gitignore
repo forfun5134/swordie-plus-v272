@@ -5,6 +5,7 @@
 
 # Build output
 /bin/
+/build/
 /build-work/
 /target/
 /run/

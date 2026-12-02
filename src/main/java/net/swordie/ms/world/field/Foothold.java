@@ -1,6 +1,6 @@
 package net.swordie.ms.world.field;
 
-import moe.maple.miho.foothold.MoeFoothold;
+import moe.maple.miho.foothold.FootholdKt;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Util;
 
@@ -209,8 +209,12 @@ public class Foothold {
         return getX1() < x && x < getX2();
     }
 
-    public MoeFoothold toMoe() {
-        return new MoeFoothold(getId(), getLayerId(), getGroupId(), getPrev(), getNext(),
+    /**
+     * This foothold as the Kotlin geometry type (moe.maple.miho.foothold.Foothold) the space index holds.
+     * Kotlin classes have no static members for their constructors, so this goes through the Kotlin factory.
+     */
+    public moe.maple.miho.foothold.Foothold toMoe() {
+        return FootholdKt.of(getId(), getLayerId(), getGroupId(), getPrev(), getNext(),
                 getX1(), getY1(), getX2(), getY2());
     }
 

@@ -1,0 +1,107 @@
+# Building with the Kotlin Toolchain
+
+The server still builds with Maven (`mvn package`, see [SETUP.md](../SETUP.md)), and it also builds with
+**JetBrains Kotlin Toolchain 0.14.1** on **Kotlin 2.5.0**. Both read the same sources and write to the same kind of
+runnable jar, so you can use either while the Kotlin rewrite is in progress.
+
+## What is where
+
+| File                        | What it is                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------- |
+| `project.yaml`              | the Toolchain project: the list of modules (one, for now)                        |
+| `module.yaml`               | the server module: product type, Kotlin/JDK versions, dependencies, test settings |
+| `kotlin`, `kotlin.bat`      | the wrapper: `./kotlin build`, `kotlin.bat build` (Windows)                      |
+| `src/main/kotlin`           | Kotlin sources, starting with `moe.maple.miho`                                   |
+| `src/test/kotlin`           | Kotlin tests                                                                     |
+
+The module uses the **Maven-like layout** (`layout: maven-like`), so `src/main/java`, `src/main/kotlin`,
+`src/main/resources`, `src/test/java` and `src/test/kotlin` all keep the places they already had. Java and Kotlin
+sources compile into one module, which is why the Java code can call the Kotlin classes and the other way round.
+
+## Commands
+
+```shell
+./kotlin build                # compile everything
+./kotlin test                 # compile and run the unit tests
+./kotlin package              # the runnable jar: build/tasks/_/executableJarJvm/<module>-jvm-executable.jar
+./kotlin show modules         # what the build sees
+./kotlin show settings -m .   # the effective module configuration
+```
+
+The first run downloads the Kotlin Toolchain distribution (about a minute) and a JDK if `JAVA_HOME` does not already
+point at a Java 21 JDK. The wrapper checks the distribution against the SHA-256 in `kotlin`/`kotlin.bat`
+(`kotlin_cli_sha256`): when a new Toolchain version is adopted, that value has to be updated with it.
+
+## The versions, and why
+
+* **Kotlin 2.5.0** is pinned in `module.yaml` (`settings.kotlin.version`). The Toolchain has a default Kotlin version
+  that moves with every Toolchain release; pinning keeps a build reproducible.
+* **Language and API version 2.5**, so the compiler rejects code that would need a newer stdlib.
+* **JDK 21, `release: 21`**: the same target as `maven.compiler.release` in `pom.xml`. The Toolchain only accepts a
+  Temurin 21 JDK for this module; if `JAVA_HOME` is something else it downloads one.
+* **JUnit 4**: the unit tests are JUnit 4 (`org.junit.Assert`, `@Test`), so `settings.junit: junit-4` selects that
+  runner and `kotlin-test-junit` for the Kotlin tests.
+* The test process gets `-Xmx3g`, `-Dnet.bytebuddy.experimental=true`, `SWORDIE_DATA_DAT_DIR`, `SWORDIE_DATA_WZ_DIR`
+  and `test.fullDats=false`, the same environment `maven-surefire-plugin` in `pom.xml` gives it.
+
+The dependencies in `module.yaml` are the ones in `pom.xml`, with the same versions. When you add a library, add it to
+both files until Maven is retired.
+
+## The Kotlin rewrite
+
+`moe.maple.miho` (the foothold geometry library, 40 Java files) is now Kotlin, in `src/main/kotlin/moe/maple/miho`, and
+the Java sources that use it (`net.swordie.ms.util.Position`, `net.swordie.ms.world.field.Foothold`,
+`net.swordie.ms.loaders.containerclasses.FieldInfo`) call the Kotlin classes.
+
+What changed in the rewrite:
+
+* **Fewer types.** `Point` is the immutable point (`Point.of`), `MutablePoint` is the mutable one; `ImmutablePoint`,
+  `MoePoint` and the `Point`/`MutablePoint` interface pair are gone. The same for `Line`/`MutableLine`/`Foothold` and
+  `Rect`/`MutableRect`. `Self`-factories (`Line.of`, `Foothold.of`, ...) are companion members, so the calling code
+  reads the same as before.
+* **Properties.** `rect.width`, `point.x`, `foothold.isWall`, `line.x1`: reads from Kotlin without parentheses. The
+  `x1()` style stays where Java reads it, and setters that Java needs are declared as methods (`line.x1(10)`).
+* **No utility classes with instance methods.** `PackedPoint`, `PackedLine`, `PackedRect` and `Spaces` are `object`s:
+  the same static calls as before (`PackedPoint.of(x, y)`), next to extension properties (`packed.pointX`) for Kotlin.
+* **Bugs fixed while porting** (each one has a test in `src/test/kotlin/moe/maple/miho/GeometryTest.kt`):
+  * `ImmutableLine(start, end)` set `y2` from `end.x()`. Any line built from two points had its end y replaced by its
+    end x.
+  * `Rect.intersects(...)` assigned `xmax` when clipping to the left edge, so a segment crossing the left edge never
+    shrank and the loop never ended: hang. It clips to the left edge now.
+  * `PackedRect.of(joinedPointA, joinedPointB)` passed `mnx - 1` as the y coordinate as well.
+  * `MoeBstRoot` never set its `rootBounds`, so `searchDown` (the "what is under this point" query) only ever looked
+    at the root's direct children, and the bounds queries threw a `NullPointerException` on a tree that had none.
+  * `Foothold.above`/`below` were inverted (`y1 != y2 && !super.above(...)`) and disagreed with `Line.above`; they are
+    now the plain side test, independent of the segment's direction.
+
+Things that are deliberately still the same, because other code depends on the exact numbers: the distance rounding in
+`Point.distance`, the Cantor pairing in `Point.hashCode`, `Line.max`/`Line.min` starting from (0, 0), and the
+deprecated quad tree's behaviour.
+
+## The second batch: the value types
+
+`net.swordie.ms.util.Position`, `Rect`, `MethodResult` and `container.Tuple`/`container.Triple` are Kotlin now
+(`src/main/kotlin/net/swordie/ms/util`). Unlike `moe.maple.miho`, these are read by things that do not go through the
+compiler:
+
+* the ORM (`net.swordie.orm.loader.EntityField`) looks its getters and setters up **by name** (`getX`, `setLeft`, ...),
+* the web API serialises the getters of entities,
+* the tests find fields by reflection.
+
+So these classes keep their bean shape: `var x`, `var left`, ... with the `getX()`/`setX()` accessors the JVM
+generates, the same constructors (`()`, `(x, y)`, `(Position, Position)`, `(java.awt.Point, ...)`), and `Rect`'s
+`encode`/`hasPositionInside`/`move*`/`scaleLinear` methods. `PositionRectTest` checks the bean shape with
+`java.beans.Introspector`, so a rename would fail the build rather than at runtime.
+
+What did change: `MethodResult` is immutable (`result`, `isSuccess`, `errorMessage`, plus
+`MethodResult.success`/`failure`), `Triple` is nullable-component (`Triple<L, M, R>()` still makes an empty one), and
+`Tuple` keeps value equality. Kotlin code that wants the geometry uses `moe.maple.miho` (`Position.toMoe()` bridges the
+two).
+
+## Still Maven-only
+
+The fat jar (`bin/maplestory-<version>.jar`, with the log4j `Multi-Release` manifest entry and the merged
+`META-INF/services`) is a Maven Shade product. `./kotlin package` makes an executable jar with the dependencies kept
+as jars inside it, which runs the same `net.swordie.ms.Server` main class; the build output paths in the scripts
+(`Start Server.bat` looks for `bin/maplestory-*.jar`) still expect the Maven jar, so keep building with Maven for
+release jars until that is moved over.
