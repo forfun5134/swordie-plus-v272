@@ -123,7 +123,8 @@ public class ProbeCrashScriptsTest {
      */
     @Test
     public void operationUltimaEntryScriptsOpenTheirWindows() {
-        assertUltimaScript("scripts/npc/q102982s.py", List.of("FE0402070000", "FE0403070000"));
+        // opening the report completes 102982, so the Event List is asked to refresh (Out 385) first
+        assertUltimaScript("scripts/npc/q102982s.py", List.of("8101", "FE0402070000", "FE0403070000"));
         assertUltimaScript("scripts/npc/1794_openUI.py", List.of("FE0402070000", "FE0403070000"));
         assertUltimaScript("scripts/npc/ultima_skill_checkUI.py", List.of("FE0402070000", "FE0404070000"));
         // Etherion and Shadow Bounties are standalone windows: they open alone, without the report parent

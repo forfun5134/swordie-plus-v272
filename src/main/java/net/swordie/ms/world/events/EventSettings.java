@@ -33,9 +33,12 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /** The burning-event settings an admin can override per run, and the shipped value each one starts from. */
 public final class EventSettings {
+    private static final Logger log = LogManager.getLogger(EventSettings.class);
     public static final String WAVE_PREFIX = "tera.wave.";
     public static final String SUMMONS_KEY = "table";
     public static final int MAX_LINES = 10;
@@ -138,7 +141,9 @@ public final class EventSettings {
     private static final int HYPER_CAP = BurningModule.HYPER_MAX_LEVEL;
     private static final String ZERO_MIN_LEVEL = "hyper.zero_min_level";
     /** Zero's first burning level as the shipped profile has it: a run may raise it, never lower it */
-    private static final int ZERO_MIN_LEVEL_FLOOR = Integer.parseInt(BurningEventData.load().rule(ZERO_MIN_LEVEL));
+    /** H-03 in the shipped rules: used when the rules file can't be found, so a missing data folder can't stop the start */
+    private static final int ZERO_MIN_LEVEL_DEFAULT = 100;
+    private static final int ZERO_MIN_LEVEL_FLOOR = zeroMinLevelFloor();
     private static final int MAX_ENTRY_MINUTES = (int) Duration.ofDays(1).toMinutes();
     private static final int MIN_RESPAWN_MS = 100;
     private static final int MAX_RESPAWN_MS = 60_000;
@@ -990,5 +995,18 @@ public final class EventSettings {
 
     private static String number(double n) {
         return n == Math.rint(n) ? String.format(Locale.ROOT, "%,d", (long) n) : Double.toString(n);
+    }
+
+    private static int zeroMinLevelFloor() {
+        try {
+            return BurningEventData.load().optionalRule(ZERO_MIN_LEVEL).map(Integer::parseInt).orElseGet(() -> {
+                log.error("[Burning events] " + BurningEventData.DIR.toAbsolutePath() + " has no " + ZERO_MIN_LEVEL
+                        + " rule (is the server running from its source folder?); using " + ZERO_MIN_LEVEL_DEFAULT);
+                return ZERO_MIN_LEVEL_DEFAULT;
+            });
+        } catch (RuntimeException e) {
+            log.error("[Burning events] Could not read " + ZERO_MIN_LEVEL + "; using " + ZERO_MIN_LEVEL_DEFAULT, e);
+            return ZERO_MIN_LEVEL_DEFAULT;
+        }
     }
 }

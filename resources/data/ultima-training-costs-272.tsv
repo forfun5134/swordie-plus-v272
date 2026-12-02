@@ -1,0 +1,9 @@
+# Cards one level of a Training Report skill costs, by the level reached
+# (Etc.wz UIEvent.img skillData/2606UltimaSkill/LevelUpReq: 1=1, 2=2, 3=5, 4=12, 5=25, 6=30).
+level	cards
+1	1
+2	2
+3	5
+4	12
+5	25
+6	30

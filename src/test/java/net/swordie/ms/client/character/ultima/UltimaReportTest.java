@@ -102,6 +102,12 @@ public class UltimaReportTest {
 
     private static void set(Char chr, int record, String key, String value) {
         chr.getScriptManager().setQRValue(record, key, value);
+        if (record == KILLS) {
+            Quest quest = chr.getQuestManager().getQuestById(record);
+            if (quest != null) {
+                quest.setProperty(key, value);
+            }
+        }
     }
 
     private static String get(Char chr, int record, String key) {

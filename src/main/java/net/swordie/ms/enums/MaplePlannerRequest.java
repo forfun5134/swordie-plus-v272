@@ -14,10 +14,14 @@ public enum MaplePlannerRequest {
     Move(2),
     /** Accept All for the scheduled Daily quests. The request has no tab or row fields. */
     StartAll(3),
+    /** Complete All's popup, Yes (0x142F1C470): the done Daily quests and each row's reward checks. No tab field. */
+    CompleteAll(4),
     /** Save: the rows the player checked. */
     Save(5),
     /** The row types the tab shows, in the player's order (sender 0x142b20e00). */
-    TypeOrder(6);
+    TypeOrder(6),
+    /** Complete All's popup closed (0x142F1C370), with the same list as CompleteAll; nothing to do. No tab field. */
+    CompleteAllClosed(8);
 
     private final int val;
 
@@ -27,6 +31,11 @@ public enum MaplePlannerRequest {
 
     public int getVal() {
         return val;
+    }
+
+    /** Whether an int tab follows the request type. */
+    public boolean hasTab() {
+        return this != StartAll && this != CompleteAll && this != CompleteAllClosed;
     }
 
     public static MaplePlannerRequest getByVal(int val) {

@@ -139,5 +139,5 @@ public class OzRingSkillsPinTest {
     }
 
     // re-pinned: a Ring of Restraint cast now also puts the zone icon (IndieBuffIcon, IndieFloating, 80003878) and its bonus carries the zone time
-    private static final String PINNED = "620 55c195fc82f43f82cbe2d4005aec822b8d1c7cf316bc36a342d156242321149c";
+    private static final String PINNED = "620 8bb1fdf1e4b8f62df7061aa9bc4f64cb0c956c4f95cd7836049486d8b8763f66";
 }

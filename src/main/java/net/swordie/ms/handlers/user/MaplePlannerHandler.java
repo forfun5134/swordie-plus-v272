@@ -1,5 +1,6 @@
 package net.swordie.ms.handlers.user;
 
+import net.swordie.ms.client.character.ArcaneRewards;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.quest.DailyHuntQuest;
 import net.swordie.ms.client.character.quest.Quest;
@@ -44,6 +45,11 @@ public class MaplePlannerHandler {
 
     private static final int INT_SIZE = 4;
     private static final int NO_NPC = 0;
+    private static final int NO_QUEST = -1;
+    /** A Complete All entry after its quest id: int, int row, four check bytes. */
+    private static final int COMPLETE_ALL_ENTRY_REST = 2 * INT_SIZE + 4;
+    /** The checks after EXP: unused, symbol, symbol auto-use. */
+    private static final int COMPLETE_ALL_OTHER_CHECKS = 3;
     private static final char CHECKED = '1';
     private static final char UNCHECKED = '0';
     private static final String SCHEDULED_KEY = "scheduled";
@@ -71,7 +77,7 @@ public class MaplePlannerHandler {
             return;
         }
         MaplePlannerRequest request = MaplePlannerRequest.getByVal(requestVal);
-        MaplePlannerTab tab = request != MaplePlannerRequest.StartAll && inPacket.getUnreadAmount() >= INT_SIZE
+        MaplePlannerTab tab = request != null && request.hasTab() && inPacket.getUnreadAmount() >= INT_SIZE
                 ? MaplePlannerTab.getByVal(inPacket.decodeInt()) : null;
         if (request == null) {
             log.debug("Unknown Maple Planner request {} ({} bytes left)", requestVal, inPacket.getUnreadAmount());
@@ -90,8 +96,11 @@ public class MaplePlannerHandler {
                 }
                 case Move -> move(chr, tab, inPacket);
                 case StartAll -> startAll(chr);
+                case CompleteAll -> completeAll(chr, inPacket);
                 case Save -> save(chr, tab, inPacket);
                 case TypeOrder -> saveTypeOrder(chr, tab, inPacket);
+                case CompleteAllClosed -> {
+                }
             }
         }
         chr.write(UserLocal.maplePlannerUpdate(requestVal));
@@ -214,6 +223,58 @@ public class MaplePlannerHandler {
             }
         }
         chr.write(WvsContext.message(MessagePacket.systemMessage(String.format(ACCEPTED_ALL, accepted))));
+    }
+
+    /**
+     * Complete All's Yes: int n, then n entries, each -1 (a row with nothing done) or a done quest (0x142F18870): int
+     * quest, int, int row, then the row's checks: EXP, unused, symbol, symbol auto-use. Quests whose reward runs a
+     * dialog can't be batched: the first of them opens, as its row's Complete does.
+     */
+    private static void completeAll(Char chr, InPacket inPacket) {
+        int count = inPacket.getUnreadAmount() >= INT_SIZE ? inPacket.decodeInt() : 0;
+        QuestInfo dialog = null;
+        for (int i = 0; i < count && inPacket.getUnreadAmount() >= INT_SIZE; i++) {
+            int questId = inPacket.decodeInt();
+            if (questId == NO_QUEST) {
+                continue;
+            }
+            if (inPacket.getUnreadAmount() < COMPLETE_ALL_ENTRY_REST) {
+                break;
+            }
+            inPacket.decodeInt();
+            int row = inPacket.decodeInt();
+            boolean exp = inPacket.decodeByte() != 0;
+            inPacket.decodeArr(COMPLETE_ALL_OTHER_CHECKS);
+            SchedulerContent content = content(MaplePlannerTab.Daily, row);
+            if (content == null || !content.quests().contains(questId)) {
+                continue;
+            }
+            QuestInfo waiting = finishQuietly(chr, questId, exp);
+            if (dialog == null) {
+                dialog = waiting;
+            }
+        }
+        if (dialog != null) {
+            QuestHandler.openQuestScript(chr, dialog, false, NO_NPC);
+        }
+    }
+
+    /** Completes a done quest without a dialog. @return the quest when its reward needs its dialog, else null */
+    private static QuestInfo finishQuietly(Char chr, int questId, boolean exp) {
+        QuestManager qm = chr.getQuestManager();
+        QuestInfo qi = QuestData.getQuestInfoById(questId);
+        if (qi == null || !qm.isComplete(questId) || !qm.meetsCompleteRequirements(questId)) {
+            return null;
+        }
+        if (ArcaneRewards.handles(chr, questId)) {
+            ArcaneRewards.claimDaily(chr, questId, exp);
+            return null;
+        }
+        if (hasScript(qi.getEndScript())) {
+            return qi;
+        }
+        qm.completeQuest(questId, true);
+        return null;
     }
 
     /** Completes the first of the row's quests that is in progress and done. */
