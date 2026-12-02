@@ -100,11 +100,126 @@ public class UltimaTrainingTest {
 
     private static void set(Char chr, int record, String key, String value) {
         chr.getScriptManager().setQRValue(record, key, value);
+        Quest quest = chr.getQuestManager().getQuestById(record);
+        if (quest != null) {
+            quest.setProperty(key, value);
+        }
     }
 
     private static int get(Char chr, int record, String key) {
         String value = chr.getScriptManager().getQRValue(record, key);
         return value == null || value.isEmpty() ? 0 : Integer.parseInt(value);
+    }
+
+    @Test
+    public void openingTheWindowAfterTheWeeklyResetStartsTheNewWeek() {
+        Char chr = player(0);
+        set(chr, KILLS, "m0", "9612");
+        set(chr, DEFENCE, "wCnt", "3");
+        set(chr, DEFENCE, "resetDate", "26/11/11");
+
+        ResetClock.useForTest(ResetClock.DEFAULT_ZONE, Clock.fixed(Instant.parse("2026-11-25T20:00:00Z"), ZoneOffset.UTC));
+        UltimaTraining.onOpen(chr);
+
+        assertEquals("the kills start the new week at 0", 0, UltimaTraining.kills(chr));
+        assertEquals("the claims start the new week at 0", 0, UltimaTraining.claimed(chr));
+        assertEquals("the reset date is the new Wednesday", "26/11/25",
+                chr.getScriptManager().getQRValue(DEFENCE, "resetDate"));
+    }
+
+    @Test
+    public void openingHealsACardExThatLostItsLevels() {
+        Char chr = player(0);
+        Quest card = chr.getQuestManager().getQuestById(CARDS);
+        card.setQrValueEx("sp1=33;sp2=38;totalSp1=30;totalSp2=30");
+
+        UltimaTraining.onOpen(chr);
+
+        assertEquals("the ex message is the whole record again", card.getQRValue(), card.exMessageValue());
+        org.junit.Assert.assertTrue("the levels are back", card.exMessageValue().contains("9=")
+                && card.exMessageValue().contains("0="));
+    }
+
+    @Test
+    public void aTrainWriteKeepsTheOtherQuestExKeys() {
+        Char chr = player(0);
+        Quest loaded = QuestData.createQuestFromId(CARDS);
+        loaded.setQrValue("start=1;sp1=23;sp2=28;0=3");
+        loaded.setQrValueEx("start=1;sp1=23;sp2=28;0=3");
+        chr.getQuestManager().getQuests().put(CARDS, loaded);
+
+        UltimaTraining.trainFromDialog(chr, 0);
+
+        assertEquals("the trained level", "4", loaded.getProperty("0"));
+        assertEquals("the 3 -> 4 level costs 12 cards", "11", clientValue(chr, CARDS, "sp1"));
+        assertEquals("the other card kind is untouched", "28", clientValue(chr, CARDS, "sp2"));
+    }
+
+    @Test
+    public void levelTwoToThreeCostsFiveCards() {
+        Char chr = player(0);
+        set(chr, CARDS, "0", "2");
+        set(chr, CARDS, "sp1", "6");
+
+        UltimaTraining.trainFromDialog(chr, 0);
+
+        assertEquals("the level reached", 3, UltimaTraining.level(chr, 0));
+        assertEquals("the LevelUpReq cost of level 3", 1, UltimaTraining.cards(chr, false));
+    }
+
+    @Test
+    public void aTrainWriteUpdatesTheRecordAndSpendsTheCard() {
+        Char chr = player(0);
+        set(chr, CARDS, "0", "0");
+        set(chr, CARDS, "sp1", "3");
+
+        UltimaTraining.trainFromDialog(chr, 0);
+
+        assertEquals("the trained level reaches the record", 1, UltimaTraining.level(chr, 0));
+        assertEquals("the card is spent", 2, UltimaTraining.cards(chr, false));
+    }
+
+    @Test
+    public void openingTheWindowHealsTheRecordAndExKillCopies() {
+        Char chr = player(0);
+        Quest quest = chr.getQuestManager().getQuestById(KILLS);
+        quest.setProperty("m0", "4000");
+        quest.setPropertyEx("m0", "9612");
+
+        UltimaTraining.onOpen(chr);
+
+        assertEquals("the record is the week's kills", 4000, UltimaTraining.kills(chr));
+        assertEquals("the client's copy is healed from the record", "4000", clientValue(chr, KILLS, "m0"));
+    }
+
+    @Test
+    public void theWeeklyResetWritesTheQuestExCopyTheClientReads() {
+        Char chr = player(0);
+        set(chr, KILLS, "m0", "9612");
+        assertEquals("9612", clientValue(chr, KILLS, "m0"));
+
+        ResetClock.useForTest(ResetClock.DEFAULT_ZONE, Clock.fixed(Instant.parse("2026-11-25T20:00:00Z"), ZoneOffset.UTC));
+        UltimaTraining.onOpen(chr);
+        assertEquals("the client's counter starts the new week at 0", "0", clientValue(chr, KILLS, "m0"));
+        assertEquals(0, UltimaTraining.kills(chr));
+
+        kill(chr);
+        assertEquals("a new kill reaches the client", "1", clientValue(chr, KILLS, "m0"));
+        assertEquals(1, UltimaTraining.kills(chr));
+    }
+
+    private static String clientValue(Char chr, int record, String key) {
+        Quest quest = chr.getQuestManager().getQuestById(record);
+        if (quest == null) {
+            return null;
+        }
+        for (String part : quest.exMessageValue().split(";")) {
+            int split = part.indexOf('=');
+            if (split > 0 && part.substring(0, split).equals(key)) {
+                return part.substring(split + 1);
+            }
+        }
+        return null;
     }
 
     @Test
@@ -280,8 +395,8 @@ public class UltimaTrainingTest {
         for (UltimaTraining.Skill skill : UltimaTraining.skills()) {
             assertEquals(0, UltimaTraining.level(chr, skill.slot()));
         }
-        // two levels on slot 0 and three on slot 5 are Combat; one on slot 11 is Special
-        assertEquals(5, UltimaTraining.cards(chr, false));
+        // slot 0 at Lv. 2 spent 1+2, slot 5 at Lv. 3 spent 1+2+5; slot 11 at Lv. 1 spent 1
+        assertEquals(11, UltimaTraining.cards(chr, false));
         assertEquals(1, UltimaTraining.cards(chr, true));
     }
 
@@ -300,3 +415,4 @@ public class UltimaTrainingTest {
         assertEquals("26/11/18", chr.getScriptManager().getQRValue(DEFENCE, "resetDate"));
     }
 }
+

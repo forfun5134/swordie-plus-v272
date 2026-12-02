@@ -14,7 +14,9 @@ import org.apache.logging.log4j.Logger;
 
 import java.time.DayOfWeek;
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.connection.packet.UserPacket;
@@ -119,6 +121,28 @@ public final class UltimaTraining {
                     List.of(r.str("lv1").trim(), r.str("lv2").trim(), r.str("lv3").trim(), r.str("lv4").trim(),
                             r.str("lv5").trim(), r.str("lv6").trim()))).toList());
 
+    /** Cards a level costs, by the level reached: 1, 2, 5, 12, 25, 30 (LevelUpReq). */
+    private static final Supplier<Map<Integer, Integer>> COSTS = DataTable.cached("ultima-training-costs-272", t -> {
+        Map<Integer, Integer> costs = new HashMap<>();
+        for (DataTable.Row row : t.rows()) {
+            costs.put(row.i("level"), row.i("cards"));
+        }
+        return Map.copyOf(costs);
+    });
+
+    static int cost(int level) {
+        return COSTS.get().getOrDefault(level, 0);
+    }
+
+    /** Cards spent to reach a level: the sum of every level's cost up to it. */
+    static int spent(int level) {
+        int total = 0;
+        for (int i = 1; i <= level; i++) {
+            total += cost(i);
+        }
+        return total;
+    }
+
     private UltimaTraining() {
     }
 
@@ -198,7 +222,8 @@ public final class UltimaTraining {
         }
         ensure(chr);
         resetWeek(chr);
-        mirrorKills(chr, kills(chr));
+        syncCard(chr);
+        setKills(chr, kills(chr));
         resend(chr, CARD_RECORD);
         resend(chr, DEFENCE_RECORD);
         resend(chr, CREDIT_RECORD);
@@ -338,14 +363,15 @@ public final class UltimaTraining {
         }
         String card = skill.cardName();
         int cards = cards(chr, skill.special());
-        if (cards < 1) {
+        int cost = cost(level + 1);
+        if (cards < cost) {
             return null;
         }
         return String.format("#eTraining Field: #b%s (Lv. %d -> Lv. %d)\r\n\r\n"
                         + "#kStats After Training: #r%s\r\n#k#n\r\n"
-                        + "Are you sure you want to use #e#b%s x1#n#k\r\n"
+                        + "Are you sure you want to use #e#b%s x%d#n#k\r\n"
                         + "to enhance #b#e%s#k#n\r\nto #r#eLv.%d#n#k ?#n",
-                skill.name(), level, level + 1, skill.levels().get(level), card, skill.name(), level + 1);
+                skill.name(), level, level + 1, skill.levels().get(level), card, cost, skill.name(), level + 1);
     }
 
     /** A Train click's script entry: the level-up proper (record, toast, chat). */
@@ -363,17 +389,19 @@ public final class UltimaTraining {
             return;
         }
         int cards = cards(chr, skill.special());
-        if (cards <= 0) {
-            chr.chatMessage(String.format("You need a %s to train %s.", skill.cardName(), skill.name()));
+        int cost = cost(level + 1);
+        if (cards < cost) {
+            chr.chatMessage(String.format("You need %d %s to train %s to Lv. %d.", cost, skill.cardName(),
+                    skill.name(), level + 1));
             return;
         }
-        set(chr, CARD_RECORD, skill.cardKey(), String.valueOf(cards - 1));
+        set(chr, CARD_RECORD, skill.cardKey(), String.valueOf(cards - cost));
         set(chr, CARD_RECORD, String.valueOf(slot), String.valueOf(level + 1));
         // GMS answers a training with this toast (0x0110 SCRIPT_PROGRESS_MESSAGE)
         chr.write(UserPacket.scriptProgressMessage(
                 String.format("%s is now Lv. %d.", skill.name(), level + 1)));
         chr.chatMessage(String.format("%s: level %d/%d. %d %s left.",
-                skill.name(), level + 1, MAX_LEVEL, cards - 1, skill.cardName()));
+                skill.name(), level + 1, MAX_LEVEL, cards - cost, skill.cardName()));
     }
 
     /** The 1003 click: every skill back to 0, and the cards spent on them returned. */
@@ -386,9 +414,9 @@ public final class UltimaTraining {
                 continue;
             }
             if (skill.special()) {
-                special += level;
+                special += spent(level);
             } else {
-                combat += level;
+                combat += spent(level);
             }
             set(chr, CARD_RECORD, String.valueOf(skill.slot()), "0");
         }
@@ -399,6 +427,32 @@ public final class UltimaTraining {
         addCards(chr, combat, special);
         chr.chatMessage(String.format("Reset all %d Training Report skills to level 0; returned %d Combat and %d "
                 + "Special Training Cards.", skills().size(), combat, special));
+    }
+
+    /**
+     * The window's own open path (scripts/npc/ultima_skill_checkUI.py) only sends the window, so a week that turned
+     * while the character stayed logged in would show last week's kills until a relog or a click. Reset and re-send
+     * the counters before the window is drawn.
+     */
+    public static void onOpen(Char chr) {
+        if (chr == null || chr.getQuestManager() == null || chr.getScriptManager() == null) {
+            return;
+        }
+        ensure(chr);
+        resetWeek(chr);
+        syncCard(chr);
+        setKills(chr, kills(chr));
+        refresh(chr);
+    }
+
+    /** The record carries every skill level; a partial ex copy can hide them, so the ex copy is rebuilt whole. */
+    private static void syncCard(Char chr) {
+        Quest card = chr.getQuestManager().getQuestById(CARD_RECORD);
+        if (card == null) {
+            return;
+        }
+        card.setQrValueEx(card.getQRValue());
+        sendEx(chr, card);
     }
 
     /** Creates the records a fresh character lacks; a record that already exists is left as it is. */
@@ -515,10 +569,13 @@ public final class UltimaTraining {
         if (quest == null) {
             chr.getScriptManager().setQRValue(record, key, value);
             quest = chr.getQuestManager().getQuestById(record);
-        } else {
+        }
+        if (quest != null) {
+            quest.convertQRValueToProperties();
             quest.setProperty(key, value);
         }
-        sendEx(chr, quest);
+        // the window's Train buttons and level labels read qrex leaves, which read the ex copy only; keep both in step
+        chr.getScriptManager().setQuestEx(record, Map.of(key, value));
     }
 
     /** Sends the record the way GMS does after a Train press or a claim: the quest-ex message. */

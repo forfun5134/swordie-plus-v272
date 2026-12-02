@@ -19,6 +19,9 @@ sm.sendSay("All of the #r#eOperation Ultima#n#k events will be started at once.\
 # GMS shows "Quest complete! [Operation Ultima] Start." here; the completed quest is what hides the row 0 entry
 # and makes the sub-events (rows 1, 2, ...) appear.
 sm.completeQuestNoCheck(103101)
+if not sm.hasQuestCompleted(102982):
+    # 102982 "[Check In Event] Ultima Report" gates the Training Report row; completing 103101 satisfies its check
+    sm.completeQuestNoCheck(102982)
 # the Event List keeps the rows it worked out when it was opened; asking for it again shows the sub-events now
 chr.write(EventListPacket.invalidate())
 
