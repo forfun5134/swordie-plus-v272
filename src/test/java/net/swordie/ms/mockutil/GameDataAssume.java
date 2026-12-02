@@ -34,6 +34,12 @@ public final class GameDataAssume {
         Assume.assumeTrue("no " + name + " in " + ServerConstants.DAT_DIR, Files.isRegularFile(Path.of(ServerConstants.DAT_DIR, name)));
     }
 
+    /** Skips a test that reads the item names or set item data, which the test dat folder may lack. */
+    public static void itemStringsAndSets() {
+        dat("strings/items.dat");
+        dat("setItemInfos.dat");
+    }
+
     /** Skips a test that reads the generated item, skill and V Matrix data when the dat folder (SWORDIE_DATA_DAT_DIR) lacks it. */
     public static void dats() {
         for (String dat : new String[]{"items.dat", "equips.dat", "skills.dat", "vcore_data.dat"}) {

@@ -61,7 +61,7 @@ public class ToggleRestoreCastTest {
     public void aFieldThatForbidsSkillsCastsNothing() {
         when(info.getFieldLimit()).thenReturn(FieldOption.SkillLimit.getVal());
 
-        assertFalse(SkillHandler.castToggleAtLogin(chr, SILHOUETTE_MIRAGE, LEVEL));
+        assertFalse(SkillHandler.castToggleAtLogin(chr, SILHOUETTE_MIRAGE, LEVEL, 1));
         verify(job, never()).handleSkill(any(), any(), anyInt(), anyInt(), any(), any());
     }
 
@@ -70,7 +70,7 @@ public class ToggleRestoreCastTest {
         when(chr.hasSkill(SILHOUETTE_MIRAGE)).thenReturn(true);
         when(chr.getSkillLevel(SILHOUETTE_MIRAGE)).thenReturn(LEVEL);
 
-        assertTrue(SkillHandler.castToggleAtLogin(chr, HEXA_SILHOUETTE_MIRAGE, 1));
+        assertTrue(SkillHandler.castToggleAtLogin(chr, HEXA_SILHOUETTE_MIRAGE, 1, 1));
 
         verify(job).handleSkill(eq(chr), eq(tsm), eq(SILHOUETTE_MIRAGE), eq(LEVEL), any(), any());
         verify(chr, never()).payForSkill(anyInt(), anyInt(), any(), any(), any());
@@ -100,7 +100,7 @@ public class ToggleRestoreCastTest {
         si.addRect(range);
         try (var skills = mockStatic(SkillData.class)) {
             skills.when(() -> SkillData.getSkillInfoById(skillId)).thenReturn(si);
-            assertTrue(SkillHandler.castToggleAtLogin(chr, skillId, 1));
+            assertTrue(SkillHandler.castToggleAtLogin(chr, skillId, 1, 1));
         }
 
         verify(job).handleSkill(eq(chr), eq(tsm), eq(skillId), eq(1), any(), any());

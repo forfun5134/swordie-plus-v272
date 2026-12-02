@@ -1,5 +1,6 @@
 package net.swordie.ms.constants;
 
+import net.swordie.ms.client.character.skills.SkillCooldownStart;
 import net.swordie.ms.client.jobs.Job;
 import net.swordie.ms.client.jobs.Zero;
 import net.swordie.ms.client.jobs.shine.ErelLight;
@@ -8,6 +9,8 @@ import net.swordie.ms.client.jobs.flora.Adele;
 import net.swordie.ms.client.jobs.resistance.demon.Lethe;
 import org.junit.Assert;
 import org.junit.Test;
+
+import java.util.List;
 
 /** HEXA skills are on the cooldown of the skill they replace, as the client keeps it. */
 public class HexaBranchCooldownKeyTest {
@@ -109,6 +112,19 @@ public class HexaBranchCooldownKeyTest {
         }
         Assert.assertEquals(Job.CONVERSION_OVERDRIVE, SkillConstants.getCooltimeTimeSkillID(Job.CONVERSION_OVERDRIVE));
         Assert.assertEquals(Job.ERDA_SHOWER, SkillConstants.getCooltimeTimeSkillID(Job.ERDA_FOUNTAIN));
+    }
+
+    @Test
+    public void hexaRingOfSamsaraIsOnPowerOfDestinysKey() {
+        Assert.assertEquals(List.of(new SkillCooldownStart.Rule(SkillCooldownStart.Trigger.cast, Job.POWER_OF_DESTINY,
+                Job.POWER_OF_DESTINY_MIGHT, 0)), SkillCooldownStart.started(Job.POWER_OF_DESTINY,
+                SkillCooldownStart.Trigger.cast));
+        for (int samsara : new int[]{Job.HEXA_RING_OF_SAMSARA, Job.HEXA_RING_OF_SAMSARA_2}) {
+            Assert.assertEquals(Job.POWER_OF_DESTINY, SkillConstants.getCorrectCooltimeSkillID(samsara));
+            Assert.assertEquals(samsara, SkillConstants.getCooltimeTimeSkillID(samsara));
+            Assert.assertEquals(List.of(new SkillCooldownStart.Rule(SkillCooldownStart.Trigger.cast, Job.POWER_OF_DESTINY,
+                    samsara, 0)), SkillCooldownStart.started(samsara, SkillCooldownStart.Trigger.cast));
+        }
     }
 
     @Test

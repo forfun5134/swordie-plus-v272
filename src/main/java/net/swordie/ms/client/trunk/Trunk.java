@@ -244,7 +244,7 @@ public class Trunk {
     }
 
     public boolean isFullLocker() {
-        return getLocker().size() >= GameConstants.MAX_LOCKER_SIZE;
+        return getLocker().size() >= GameConstants.lockerLimit();
     }
 
     public boolean isFullItems() {

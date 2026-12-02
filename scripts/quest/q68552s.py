@@ -26,6 +26,8 @@ if sm.getFieldID() != HONNOU_JI:
     if sm.sendAskYesNo("#face0#(This quest takes place in #b#m807000000##k. Would you like to travel there now?)"):
         sm.warp(HONNOU_JI)
     sm.dispose()
+# the scene's delays and camera moves are answered only in direction mode
+sm.lockInGameUI(True, False)
 sm.forcedFlip(True)
 sm.sendDelay(1200)
 sm.sendDelay(1400)
@@ -59,5 +61,6 @@ say(KENSHIN, "#face0#Hm... Then we'll all go.")
 say(KENSHIN, "#face0##b#h0##k, I'll head there first. Meet me at the #bshrine#k whenever you're ready.")
 say(KENSHIN, "#face0#The name of the shrine is #bMushroom Shrine#k. I'll leave you to learn why it's called that.")
 say(KANNA, "#face0#(Kenshin and Haruaki went ahead. Meet them at #bMushroom Shrine#k.)")
+sm.lockInGameUI(False, True)
 sm.startQuestNoCheck(parentID)
 sm.dispose()

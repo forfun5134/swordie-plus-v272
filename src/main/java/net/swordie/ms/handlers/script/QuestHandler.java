@@ -229,6 +229,14 @@ public class QuestHandler {
         if (!qm.hasQuestInProgress(questID)) {
             return;
         }
+        String endScript = qi.getEndScript();
+        if (HyperBlink.hasMissionReward(questID) && endScript != null
+                && !endScript.isEmpty()) {
+            // a Hyper Blink mission with an end script handed in as a plain completion (the medal
+            // mission completed without q102435e, so its level never came): its end script, which pays the level
+            completeScript(chr, qm, qi, request);
+            return;
+        }
         Quest quest = qm.getQuestById(questID);
         if (quest.isComplete(chr) && qm.meetsCompleteRequirements(questID)) {
             if (qm.completeQuest(questID, true, request.selection())) {

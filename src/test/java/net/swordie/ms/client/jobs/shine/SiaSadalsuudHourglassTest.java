@@ -56,6 +56,7 @@ public class SiaSadalsuudHourglassTest {
     private final Set<ImmovableObj> objs = new LinkedHashSet<>();
     private final List<OutPacket> broadcast = new ArrayList<>();
     private final List<Integer> order = new ArrayList<>();
+    private final List<OutPacket> written = new ArrayList<>();
     private Field field;
     private Char chr;
     private SiaAstelle sia;
@@ -89,6 +90,7 @@ public class SiaSadalsuudHourglassTest {
             @Override
             public void write(OutPacket outPacket) {
                 order.add(outPacket.getHeader());
+                written.add(outPacket);
             }
 
             @Override
@@ -151,6 +153,28 @@ public class SiaSadalsuudHourglassTest {
         assertEquals("y", Y, b.getInt());
         assertEquals("duration (Skill.wz time 20 s)", 20000, b.getInt());
         assertEquals("extra", 0, b.getInt());
+    }
+
+    // the client takes the burst's 20 s delay from Sadalsuud's extraSkillInfo entry 0 (as GMS's HEXA Wish Unending
+    // blasts name their entries), so the hourglass goes off by itself without a second press
+    @Test
+    public void theBurstIsRegisteredWithItsSkillDataEntry() {
+        cast();
+
+        List<OutPacket> extra = written.stream()
+                .filter(p -> p.getHeader() == OutHeader.REGISTER_EXTRA_SKILL.getValue()).toList();
+        assertEquals(1, extra.size());
+        ByteBuffer b = body(extra.get(0));
+        assertEquals(SiaAstelle.STELLAR_XII_SADALSUUD, b.getInt());
+        assertEquals(1, b.getShort());
+        assertEquals("wave", 0, b.getInt());
+        assertEquals(SiaAstelle.SADALSUUD_BURST, b.getInt());
+        b.getInt();
+        b.getInt();
+        b.getShort();
+        assertEquals("delay", 0, b.getInt());
+        assertEquals(1, b.getInt());
+        assertEquals("extraSkillInfo entry", 0, b.getInt());
     }
 
     @Test

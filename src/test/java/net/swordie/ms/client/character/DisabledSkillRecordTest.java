@@ -2,6 +2,7 @@ package net.swordie.ms.client.character;
 
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.client.character.skills.Skill;
+import net.swordie.ms.client.jobs.cygnus.Noblesse;
 import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.connection.InPacket;
@@ -160,7 +161,7 @@ public class DisabledSkillRecordTest {
                     wrong.add(id);
                 }
                 skills.add(skill(id));
-                if (!SkillData.isUnnamedSixthJobSkill(id)) {
+                if (!SkillData.isUnnamedSixthJobSkill(id) && SkillConstants.getLevelSourceSkill(id) == 0) {
                     expected.add(id);
                 }
             }
@@ -284,6 +285,23 @@ public class DisabledSkillRecordTest {
         Map<Integer, Integer> record = loginRecord(chr);
         for (int id : ids) {
             assertEquals("level of " + id + " in the login record", (Integer) 1, record.get(id));
+        }
+    }
+
+    /** GMS lists only 10001254: a 272 Dawn Warrior login has no 10001253, which the client still casts (up + jump). */
+    @Test
+    public void cygnusLoginRecordListsElementalShiftOnce() {
+        skillWz();
+        for (short job : new short[]{1000, 1112, 1212, 1312, 1412, 1512}) {
+            Char chr = WorldTestUtil.player(WorldType.Normal);
+            chr.getAvatarData().getCharacterStat().setJob(job);
+            chr.setSkills(ConcurrentHashMap.newKeySet());
+            chr.addSkill(skill(Noblesse.ELEMENTAL_SHIFT_HIGH));
+            chr.addSkill(skill(Noblesse.ELEMENTAL_SHIFT_FLASH));
+            Map<Integer, Integer> record = loginRecord(chr);
+            assertEquals("job " + job, Set.of(Noblesse.ELEMENTAL_SHIFT_FLASH), record.keySet());
+            assertEquals(List.of(Noblesse.ELEMENTAL_SHIFT_FLASH), changeSkillRecordIds(List.copyOf(chr.getSkills())));
+            assertTrue("the server keeps the upward jump", chr.getSkill(Noblesse.ELEMENTAL_SHIFT_HIGH) != null);
         }
     }
 }

@@ -171,7 +171,7 @@ public class ItemBoxRewards {
         return ItemConstants.getGenderFromId(itemId);
     }
 
-    private static List<Item> toItems(List<Reward> rewards, FeatureValues settings) {
+    private static List<Item> toItems(List<Reward> rewards, FeatureValues settings, short job) {
         List<Item> items = new ArrayList<>();
         for (Reward r : rewards) {
             if (!r.kind().equals("item")) {
@@ -191,11 +191,10 @@ public class ItemBoxRewards {
                 }
                 if (item instanceof Equip equip) {
                     if (ItemConstants.isSymbol(r.itemId())) {
-                        // the stars column is the symbol's level ("Lv. 10 Arcane Symbol: Morass Coupon"); adding it
-                        // to the inventory sets its stats for that level
+                        // the stars column is the symbol's level ("Lv. 10 Arcane Symbol: Morass Coupon")
                         if (r.stars() > 0) {
-                            equip.setSymbolLevel((short) Math.min(r.stars(),
-                                    ItemConstants.getMaxSymbolLevel(r.itemId())));
+                            int level = Math.min(r.stars(), ItemConstants.getMaxSymbolLevel(r.itemId()));
+                            equip.initSymbolStats(level, 1, job);
                         }
                     } else if (ItemConstants.isOzRing(r.itemId()) || r.itemId() == LEVELED_RING || isLibaeRing(r.itemId())) {
                         // the stars column is the ring's level
@@ -243,7 +242,7 @@ public class ItemBoxRewards {
         if (box == null || box.getQuantity() <= 0 || rewards.isEmpty()) {
             return "This box can't be opened.";
         }
-        List<Item> items = toItems(rewards, ServerFeatures.forCharacter(chr));
+        List<Item> items = toItems(rewards, ServerFeatures.forCharacter(chr), chr.getJob());
         if (items == null) {
             log.warn("Box " + box.getItemId() + " names an item the server doesn't have.");
             return "This box can't be opened right now.";

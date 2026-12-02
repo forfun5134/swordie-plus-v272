@@ -201,13 +201,28 @@ public class ActorPacket {
 
     /** An object stream on the field's actor channel (FIELD_ACTOR_REPLICATION): no character id. */
     public static OutPacket fieldStream(byte[] objects) {
-        OutPacket outPacket = new OutPacket(OutHeader.FIELD_ACTOR_REPLICATION);
-        outPacket.encodeByte(OBJECT_STREAM);
+        OutPacket outPacket = fieldChannel(OBJECT_STREAM);
         outPacket.encodeArr(objects);
         return outPacket;
     }
 
-    private static OutPacket stream(int charId, byte[] objects) {
+    /** One RPC call on an object of the field's actor channel; {@code rpcIndex} counts the bases' functions too. */
+    public static OutPacket fieldActorRpc(int objectId, int rpcIndex, byte[] args) {
+        OutPacket outPacket = fieldChannel(RPC_CALLS);
+        outPacket.encodeShort(Integer.BYTES + Short.BYTES + args.length);
+        outPacket.encodeInt(objectId);
+        outPacket.encodeShort(rpcIndex);
+        outPacket.encodeArr(args);
+        return outPacket;
+    }
+
+    private static OutPacket fieldChannel(byte kind) {
+        OutPacket outPacket = new OutPacket(OutHeader.FIELD_ACTOR_REPLICATION);
+        outPacket.encodeByte(kind);
+        return outPacket;
+    }
+
+    public static OutPacket stream(int charId, byte[] objects) {
         OutPacket outPacket = new OutPacket(OutHeader.USER_ACTOR_REPLICATION);
         outPacket.encodeInt(charId);
         outPacket.encodeByte(OBJECT_STREAM);

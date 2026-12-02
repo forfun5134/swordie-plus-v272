@@ -3,7 +3,7 @@
 # store: tsm = the cast puts a temp stat with no duration; on at logout -> cast again at the next login (toggle_skills_kept)
 #        questex = the client's own quest record keeps it already (right-click toggles 1544, Sol Janus 21770, ...)
 #        none = not kept, the note says why
-# kind: onoff, or mode = the value of `stat` (nOption) is kept too and the login cast is repeated until it matches
+# kind: onoff, or mode = the value of `stat` (nOption) is kept too and the login cast puts it back as it was
 skill	name	kind	store	stat	note
 1301013	Evil Eye	onoff	tsm
 1321020	Accept Final Pact	onoff	tsm

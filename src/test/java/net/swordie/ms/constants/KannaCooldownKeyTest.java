@@ -22,6 +22,21 @@ public class KannaCooldownKeyTest {
                 SkillConstants.getCorrectCooltimeSkillID(Kanna.HEXA_ORDER_SPINNING_STRIKE));
         Assert.assertEquals(Kanna.ORDER_SHADE_FLETCHED_ARROW,
                 SkillConstants.getCorrectCooltimeSkillID(Kanna.HEXA_ORDER_SHADE_FLETCHED_ARROW));
+        Assert.assertEquals(Kanna.ORDER_PULVERIZING_STRIKE,
+                SkillConstants.getCorrectCooltimeSkillID(Kanna.HEXA_ORDER_PULVERIZING_STRIKE));
+        Assert.assertEquals(Kanna.ORDER_EXECUTE, SkillConstants.getCorrectCooltimeSkillID(Kanna.HEXA_ORDER_EXECUTE));
+    }
+
+    @Test
+    public void hexaHeartWreckTalismanUsesHeartWreckTalisman() {
+        Assert.assertEquals(Kanna.HEART_WRECK_TALISMAN,
+                SkillConstants.getCorrectCooltimeSkillID(Kanna.HEXA_HEART_WRECK_TALISMAN));
+    }
+
+    @Test
+    public void hexaPulverizingStrikeResonanceKeepsItsOwnKey() {
+        Assert.assertEquals(Kanna.HEXA_ORDER_PULVERIZING_STRIKE_2,
+                SkillConstants.getCorrectCooltimeSkillID(Kanna.HEXA_ORDER_PULVERIZING_STRIKE_2));
     }
 
     @Test

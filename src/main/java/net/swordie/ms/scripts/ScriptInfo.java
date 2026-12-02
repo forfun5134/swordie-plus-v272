@@ -1,5 +1,7 @@
 package net.swordie.ms.scripts;
 
+import net.swordie.ms.enums.InGameDirectionAsk;
+
 import javax.script.Bindings;
 import javax.script.Invocable;
 import java.util.LinkedList;
@@ -134,6 +136,30 @@ public class ScriptInfo {
 
     /** Whether the script is waiting for the player to answer a dialog right now. */
     private volatile boolean waiting;
+
+    // An acknowledged direction command is owned by this script invocation.
+    private InGameDirectionAsk expectedDirection;
+    private boolean directionDelivered;
+
+    public void expectDirection(InGameDirectionAsk expected) {
+        synchronized (lock) {
+            expectedDirection = expected;
+            directionDelivered = false;
+        }
+    }
+
+    public boolean acceptDirection(InGameDirectionAsk type, boolean success) {
+        synchronized (lock) {
+            if (expectedDirection == null) {
+                return false;
+            }
+            if (type == expectedDirection && success && !directionDelivered) {
+                directionDelivered = true;
+                addResponse(type);
+            }
+            return true;
+        }
+    }
 
     public boolean isWaiting() {
         return waiting;

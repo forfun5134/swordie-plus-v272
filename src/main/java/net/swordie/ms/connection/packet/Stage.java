@@ -3,6 +3,7 @@ package net.swordie.ms.connection.packet;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharEncoder;
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.damage.DamageCalc;
 import net.swordie.ms.client.character.modules.CustomTitleModule;
 import net.swordie.ms.ServerSettings;
@@ -17,12 +18,14 @@ import net.swordie.ms.world.events.SunnySunday;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.FieldCustom;
 import net.swordie.ms.world.shop.cashshop.CashShop;
+import net.swordie.ms.world.shop.cashshop.CashShop.CommodityOverride;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import net.swordie.ms.client.character.home.Home;
 
 /**
  * Created on 12/14/2017.
@@ -94,7 +97,10 @@ public class Stage {
             outPacket.encodeInt(field.getId());
             outPacket.encodeByte(portal);
             outPacket.encodeInt(chr.getAvatarData().getCharacterStat().getHp());
-            outPacket.encodeInt(0); // unknown, GMS sends 0
+            // the map whose image the field is drawn from, 0 for the field's own (v271: kept at CharacterData +0x2a9,
+            // handed to the field's load as +0x30, 0x143455470 loads it in place of the field id's). A Home uses it:
+            // field 871200000 (fieldType 500) drawn from its Construction template's map, housingGrid included.
+            outPacket.encodeInt(Home.mapImageFor(chr, field));
             outPacket.encodeByte(false); // has position (int x, int y)
         }
 
@@ -294,12 +300,17 @@ public class Stage {
     }
 
     public static OutPacket setCashShop(Char chr, CashShop cashShop, List<Integer> offSale) {
+        return setCashShop(chr, cashShop, offSale, ChallengerPass.cashShopOverrides(chr));
+    }
+
+    public static OutPacket setCashShop(Char chr, CashShop cashShop, List<Integer> offSale,
+                                        List<CommodityOverride> overrides) {
         OutPacket outPacket = new OutPacket(OutHeader.SET_CASH_SHOP.getValue());
 
         // v271 (handler 0x144120c50): B8 time, CharacterData (0x1407c9950 mode 0, as SET_FIELD), CCashShop body
         outPacket.encodeFT(FileTime.currentTime());
         CharEncoder.encodeV271Minimal(chr, outPacket);
-        cashShop.encodeV271(outPacket, offSale);
+        cashShop.encodeV271(outPacket, offSale, overrides);
 
         return outPacket;
     }

@@ -9,6 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import net.swordie.ms.ServerSettings;
 
 /**
  * Created on 14/04/2021.
@@ -23,9 +26,13 @@ public class SSBConstants {
 
     public static Set<DropInfo> getCurrentSSBInfo() {
         if(CustomConstants.SSB_AUTOMATIC_ROTATION){
+            // ssb.rotationDays in server.properties: days each pool stays (default 14); 0 = every pool at once
+            int rotationDays = ServerSettings.getInt("ssb.rotationDays", 14);
+            if (rotationDays <= 0) {
+                return allSsbInfos();
+            }
             int daysSinceStart = (int)ChronoUnit.DAYS.between(SSBStartDate, net.swordie.ms.util.ResetClock.today());
-            int odd = ((daysSinceStart / 7) % 2);
-            int index = (((daysSinceStart / 7) - odd) / 2) % (SSBConstants.SSBs.size());
+            int index = (daysSinceStart / rotationDays) % (SSBConstants.SSBs.size());
             return SSBs.get(index);
         } else {
             switch (CURRENT_SSB) {
@@ -2317,6 +2324,19 @@ public class SSBConstants {
 
     static {
         initializeSSBInfos();
+    }
+
+    private static volatile Set<DropInfo> allSsbInfos;
+
+    /** Every pool's items in one set, for ssb.rotationDays=0. */
+    private static Set<DropInfo> allSsbInfos() {
+        Set<DropInfo> all = allSsbInfos;
+        if (all == null) {
+            Set<DropInfo> merged = new LinkedHashSet<>();
+            SSBs.forEach(merged::addAll);
+            all = allSsbInfos = Collections.unmodifiableSet(merged);
+        }
+        return all;
     }
 
     private static void initializeSSBInfos(){

@@ -137,9 +137,18 @@ public class WorldFeaturesRouteIntegrationTest {
 
     @Test
     public void capabilitiesAndWorldChoices() throws Exception {
-        assertEquals(Map.of("worldSettings", true, "sharedSettingsSave", true, "settingsVersion", 2,
-                "worldManagement", true, "eventRuns", EventRunsRoute.VERSION, "eventSettings", EventRunSettingsRoute.VERSION,
-                "winterCountdown", WinterCountdownRoute.VERSION, "eventRunPresets", 1, "eventRunRewards", 1, "winterCountdownRewards", 1), settings().capabilities(session.admin));
+        assertEquals(Map.ofEntries(
+                Map.entry("worldSettings", true),
+                Map.entry("sharedSettingsSave", true),
+                Map.entry("settingsVersion", 2),
+                Map.entry("worldManagement", true),
+                Map.entry("eventRuns", EventRunsRoute.VERSION),
+                Map.entry("eventSettings", EventRunSettingsRoute.VERSION),
+                Map.entry("winterCountdown", WinterCountdownRoute.VERSION),
+                Map.entry("eventRunPresets", 1),
+                Map.entry("eventRunRewards", 1),
+                Map.entry("eventRunPasses", 1),
+                Map.entry("winterCountdownRewards", 1)), settings().capabilities(session.admin));
         List<Map<String, Object>> expected = List.of(
                 choice(BERA, "Bera", "interactive", true, true),
                 choice(AURORA, "Aurora", "interactive", false, false),
@@ -626,9 +635,18 @@ public class WorldFeaturesRouteIntegrationTest {
     @Test
     public void aTestServerSharingTheLiveDatabaseNeverSaves() throws Exception {
         testServer = true;
-        assertEquals("same keys, nothing to save with", Map.of("worldSettings", false, "sharedSettingsSave", false,
-                "settingsVersion", 2, "worldManagement", false, "eventRuns", EventRunsRoute.VERSION, "eventSettings",
-                EventRunSettingsRoute.VERSION, "winterCountdown", WinterCountdownRoute.VERSION, "eventRunPresets", 1, "eventRunRewards", 1, "winterCountdownRewards", 1),
+        assertEquals("same keys, nothing to save with", Map.ofEntries(
+                Map.entry("worldSettings", false),
+                Map.entry("sharedSettingsSave", false),
+                Map.entry("settingsVersion", 2),
+                Map.entry("worldManagement", false),
+                Map.entry("eventRuns", EventRunsRoute.VERSION),
+                Map.entry("eventSettings", EventRunSettingsRoute.VERSION),
+                Map.entry("winterCountdown", WinterCountdownRoute.VERSION),
+                Map.entry("eventRunPresets", 1),
+                Map.entry("eventRunRewards", 1),
+                Map.entry("eventRunPasses", 1),
+                Map.entry("winterCountdownRewards", 1)),
                 settings().capabilities(session.admin));
         Profile before = service.state(BERA).profile();
         List<List<Object>> rows = settingsRows(db);

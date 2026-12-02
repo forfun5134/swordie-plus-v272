@@ -1,5 +1,6 @@
 package net.swordie.ms.life.drop;
 
+import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.loaders.DataTable;
 
 import java.util.Map;
@@ -9,7 +10,8 @@ import java.util.function.Supplier;
 
 /** The Spell Trace ordinary monsters drop, one per kill, at a chance that depends on the monster's level. */
 public final class SpellTraceDrops {
-    public static final int ITEM_ID = 4000999;
+    /** The Spell Trace scroll and Star Force enhancements spend (4000999 is an old one that only sells for mesos). */
+    public static final int ITEM_ID = ItemConstants.SPELL_TRACE_ID;
 
     private static final Supplier<TreeMap<Integer, Integer>> CHANCES = DataTable.cached("spell-trace-drop", t -> {
         TreeMap<Integer, Integer> m = new TreeMap<>();

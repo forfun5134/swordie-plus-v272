@@ -54,3 +54,6 @@ skill	base	name
 192141013	192121004	Edict: Dread Advance
 # Zero: HEXA Shadow Rain is cast from Shadow Rain's key (not in the client table; v272.3 live 11-23, the client cast it again with a cooldown on the HEXA id)
 101141033	100001283	Shadow Rain
+# HEXA Ring of Samsara is on Power of Destiny's key (not in the client table; Skill.wz 272 50000.img 500001141 and 500001142 info/CooltimeCheckSkillID_WZ2 = 400001092)
+500001141	400001092	Power of Destiny
+500001142	400001092	Power of Destiny

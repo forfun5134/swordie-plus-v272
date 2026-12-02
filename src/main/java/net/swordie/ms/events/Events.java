@@ -4,6 +4,7 @@ import net.swordie.ms.client.character.union.UnionStatResult;
 import net.swordie.ms.connection.packet.CUIHandler;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.events.LuxeSauna;
+import net.swordie.ms.client.character.events.ShinePass;
 import net.swordie.ms.client.character.ArcaneRiverSkipModule;
 import net.swordie.ms.client.character.JobMedalModule;
 import net.swordie.ms.client.character.AutoAbilityModule;
@@ -45,6 +46,7 @@ import net.swordie.ms.world.SeasonalEvents;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.Portal;
 import net.swordie.ms.world.field.instance.instancehelper.InstanceHelperFactory;
+import net.swordie.ms.client.character.home.HomeEpisodes;
 
 /**
  * Created on 08/02/2022.
@@ -286,6 +288,7 @@ public class Events {
      * @param mob mob that has died
      */
     public static void onMobDeath(Field field, Mob mob) {
+        HomeEpisodes.onMobDeath(field, mob);
         net.swordie.ms.life.mob.boss.papulatus.PapulatusPhases.onDeath(mob);
         PapulatusSealTime.onMobDeath(field, mob);
         var instanceHelper = InstanceHelperFactory.getHelperByInstance(field.getInstance());
@@ -383,6 +386,7 @@ public class Events {
         SwordieCoinRewards.onLevelUp(chr, startLevel, level); // coins at 200/250/260/270, once per account
         ChallengerMissions.onLevelUp(chr, startLevel, level);
         PlusGiftBoxes.onLevelUp(chr); // the stage boxes, once per account
+        ShinePass.onLevelUp(chr, startLevel, level);
         ProgressionLog.onLevelUp(chr);
         if (chr.getUnion() != null) {
             try {
@@ -453,6 +457,7 @@ public class Events {
             if (instanceHelper != null) {
                 instanceHelper.onWarp(chr, currentField, newField);
             }
+            ShinePass.onFieldEnter(chr);
         }
     }
 

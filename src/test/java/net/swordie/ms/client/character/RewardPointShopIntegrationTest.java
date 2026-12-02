@@ -38,6 +38,8 @@ import java.time.*;
 import java.util.*;
 import static org.junit.Assert.*;
 import static net.swordie.ms.client.character.RewardPointShop.Result.*;
+import net.swordie.ms.ServerSettings;
+import org.mockito.Mockito;
 
 public class RewardPointShopIntegrationTest {
     @Rule public HeroicTestDatabase db=new HeroicTestDatabase();
@@ -125,6 +127,19 @@ public class RewardPointShopIntegrationTest {
         var chr=player(90901);points(5000,NOW+86400000);
         assertEquals(RETRY,RewardPointShop.buy(chr,110300069,1,fault(false)));assertEquals(5000,RewardPointWallet.snapshot(chr).spendable());assertEquals(0,db.scalar("SELECT COUNT(*) FROM cashiteminfos WHERE trunkid=90901"));
         assertEquals(PURCHASED,RewardPointShop.buy(chr,110300069,1,fault(true)));assertEquals(2600,RewardPointWallet.snapshot(chr).spendable());assertEquals(1,chr.getAccount().getTrunk().getLocker().size());assertEquals(1,db.scalar("SELECT COUNT(*) FROM heroic_rp_purchases"));
+    }
+    @Test public void configuredLockerCapacityAllowsPurchasesPastTheOldTwoHundredItemLimit() throws Exception {
+        var chr = player(90901); points(5000, NOW + 86400000);
+        for (int i = 0; i < 250; i++) chr.getAccount().getTrunk().getLocker().add(new CashItemInfo());
+        try (var settings = Mockito.mockStatic(ServerSettings.class,
+                Mockito.CALLS_REAL_METHODS)) {
+            settings.when(() -> ServerSettings.getInt("cashShop.lockerLimit", GameConstants.MAX_LOCKER_SIZE)).thenReturn(500);
+            assertEquals(PURCHASED, RewardPointShop.buy(chr, 110300069, 1));
+            assertEquals(2600, RewardPointWallet.snapshot(chr).spendable());
+            for (int i = 0; i < 249; i++) chr.getAccount().getTrunk().getLocker().add(new CashItemInfo());
+            assertEquals(NO_SPACE, RewardPointShop.buy(chr, 110300069, 1));
+            assertEquals(2600, RewardPointWallet.snapshot(chr).spendable());
+        }
     }
     @Test public void fullLockerNoDebitAndConcurrentLastMonthlyPurchase()throws Exception {
         var a=player(90901);var b=player(90902);points(10000,NOW+86400000);

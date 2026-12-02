@@ -146,6 +146,7 @@ public class Kanna extends Job implements ActorOwner {
     public static final int HEXA_ORDER_PULVERIZING_STRIKE_2 = 42141012;
     public static final int HEXA_ORDER_SHADE_FLETCHED_ARROW = 42141015;
     public static final int HEXA_ORDER_SHADE_FLETCHED_ARROW_2 = 42141017;
+    public static final int HEXA_ORDER_EXECUTE = 42141023;
     public static final int ADVENT_OF_CRIMSON = 42141500;
     public static final int FINAL_REST = 42141501;
 
@@ -520,8 +521,14 @@ public class Kanna extends Job implements ActorOwner {
      * SET_FIELD carries none: they are created again once the map is up.
      */
     public static boolean encodeFieldActorsFor(Char chr, OutPacket outPacket, boolean characterData) {
-        return chr != null && JobConstants.isKanna(chr.getJob()) && chr.getJobHandler() instanceof Kanna kanna
-                && ServerSettings.getBoolean(FIELD_ACTORS, true) && kanna.encodeFieldActors(outPacket, characterData);
+        if (chr == null || !JobConstants.isKanna(chr.getJob()) || !(chr.getJobHandler() instanceof Kanna kanna)) {
+            return false;
+        }
+        if (!ServerSettings.getBoolean(FIELD_ACTORS, true)) {
+            kanna.idsFromSetField = false;
+            return false;
+        }
+        return kanna.encodeFieldActors(outPacket, characterData);
     }
 
     private boolean encodeFieldActors(OutPacket outPacket, boolean characterData) {
@@ -716,10 +723,11 @@ public class Kanna extends Job implements ActorOwner {
         boolean carried = actorsCarried;
         // the client dropped the old actors even when the map is the same one: new ids, none live until created
         actorsField = null;
+        // a character-data SET_FIELD runs this twice (char data, then the warp's end); the ids that SET_FIELD gave
+        // stay, or the ones already sent to the others in the map go stale and they keep copies of the summons
         if (!idsFromSetField) {
             actorBlock = 0;
         }
-        idsFromSetField = false;
         actorsCarried = false;
         int warp = ++warpCount;
         // created once the client has its map up; until then the AI sends nothing for the new ids

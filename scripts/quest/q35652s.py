@@ -1,6 +1,7 @@
 # [Genesis Weapon] What the Black Mage Left Behind (35652). Neinheart gives you a Sealed Genesis Weapon for
 # your class (official: a box to open; here the weapon itself).
 from net.swordie.ms.client.character.items import EquipDropFilter
+from net.swordie.ms.constants import JobConstants
 
 # Sealed Genesis weapons (the unsealed one is always the next item id).
 SEALED = (1212128, 1213021, 1214021, 1222121, 1232121, 1242138, 1242140, 1252105, 1262050, 1272039, 1282039, 1292021,
@@ -46,6 +47,6 @@ def give_sealed():
 
 sm.setSpeakerID(9063150)
 if not sm.hasQuest(parentID) and not sm.hasQuestCompleted(parentID):
-    if owns_genesis() or give_sealed():
+    if JobConstants.isZero(chr.getJob()) or owns_genesis() or give_sealed():
         sm.questStartDialogue(parentID)
 sm.dispose()

@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character.quest.requirement;
 
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.Professions;
 import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.loaders.DatSerializable;
 
@@ -51,7 +52,8 @@ public class QuestSkillRequirement implements QuestStartRequirement {
     @Override
     public boolean hasRequirements(Char chr) {
         Skill skill = chr.getSkill(getSkillID());
-        int curLevel = skill == null ? 0 : skill.getCurrentLevel();
+        int curLevel = Professions.isProfessionSkill(skillID) ? chr.getMakingSkillLevel(skillID)
+                : skill == null ? 0 : skill.getCurrentLevel();
         int masterLevel = skill == null ? 0 : skill.getMasterLevel();
         if (!isAcquire() && getLevel() <= 0) {
             // must not have learned this skill

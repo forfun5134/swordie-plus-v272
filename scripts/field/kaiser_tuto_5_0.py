@@ -122,7 +122,7 @@ sm.sendSay("Oh, but don't worry. I'm merciful enough to end your life with my ow
 
 sm.sendDelay(2000)
 sm.avatarOriented("Effect/OnUserEff.img/normalEffect/demonSlayer/chatBalloon0")
-sm.reservedEffect("Effect/Direction9.img/kaiserTutorial/Scene2")
+sm.reservedEffect("Effect/Direction9.img/KaiserTutorial/Scene2")
 
 
 sm.setSpeakerID(3000131)

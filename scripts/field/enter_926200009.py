@@ -168,10 +168,11 @@ sm.setInnerOverrideSpeakerTemplateID(MEDINA)
 sm.sendSay("#face0#This is reality. The Hilla you met was a fake, an illusion crafted by magic...")
 sm.sendSay("#face0#It's good you didn't succumb to her words. Otherwise, I'd never be able to free you from her spell.")
 sm.sendSay("#face0#Let's get out of here. We can talk more at the refuge.")
+# the scene stopped here instead of returning to the Refuge Zone. The fade-out waits on the server instead
+# of on scene delays the client has to answer (sendDelay), so nothing the client does can hold up the warp.
+from java.lang import Thread
 sm.blind(True, 255, 0, 0, 0, 800)
-sm.sendDelay(1200)
-sm.blind(True, 255, 0, 0, 0, 500)
-sm.sendDelay(500)
+Thread.sleep(1200)
 sm.lockInGameUI(False, True)
 sm.sendNpcController(medina, False)
 sm.warp(AZWAN_REFUGE_ZONE)

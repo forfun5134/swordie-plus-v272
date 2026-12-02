@@ -193,8 +193,8 @@ bossinfos = {
     MuLungDojoF76 : [[9305674, 3885000000000], [0, 0, 0], 1], # wukong
     MuLungDojoF77 : [[9305675, 4200000000000], [0, 0, 0], 1], # sondal
     MuLungDojoF78 : [[9305676, 4550000000000], [0, 0, 0], 1], # gold dragon
-    MuLungDojoF79 : [[9305640, 4900000000000], [0, 0, 0], 1], # Red tiger
-    MuLungDojoF80 : [[9305339, 5250000000000], [0, 0, 0], 1], # Mu Gong
+    MuLungDojoF79 : [[9305677, 4900000000000], [0, 0, 0], 1], # Red tiger
+    MuLungDojoF80 : [[9305640, 5250000000000], [0, 0, 0], 1], # Mu Gong
     MuLungDojoF81 : [[9305709, 5600000000000], [0, 0, 0], 1],  # Aranea
     MuLungDojoF82 : [[9305710, 5950000000000], [0, 0, 0], 1],  # Light Executor
     MuLungDojoF83 : [[9305711, 6300000000000], [0, 0, 0], 1],  # Hyades

@@ -26,9 +26,12 @@ import net.swordie.ms.loaders.containerclasses.QuestInfo;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 
@@ -658,40 +661,128 @@ public final class ArcaneRiverSkipModule {
     }
 
     private static void onLevelUp(Char chr, List<Area> areas, int oldLevel, int newLevel) {
+        if (oldLevel >= newLevel) {
+            return;
+        }
         boolean bot = ServerHooks.isAutomated(chr);
-        int next = -1;
+        for (int next : dueAreas(chr, areas, oldLevel, newLevel, bot)) {
+            boolean started = false;
+            boolean unfinished = false;
+            for (int i = 0; i < next; i++) {
+                started |= hasStarted(chr, areas.get(i));
+                unfinished |= !getSkippable(chr, areas.get(i)).isEmpty();
+            }
+            // players get the new area's skip as soon as they can enter it, also when they finished or skipped the
+            // areas before it; bots only while still on an earlier area's story
+            if (!started || bot && !unfinished || hasStarted(chr, areas.get(next))) {
+                continue; // not on the region's story, done with it, or already on the new area's story
+            }
+            // once per area (a rebirth or a second level up to the same level doesn't ask again)
+            if (markOnce(chr, (areas == GRANDIS_AREAS ? "g" : "") + next)) {
+                queueOffer(chr, areas, next);
+            }
+        }
+    }
+
+    /**
+     * @return the areas a level-up from oldLevel to newLevel offers, lowest first: players every area whose level it
+     * crosses (a big EXP gain under Burning crosses several), plus the highest area their level enters, so an offer
+     * they couldn't get comes at the next level up (markOnce keeps it to one offer per area); bots only the highest
+     * area this level-up reaches
+     */
+    static List<Integer> dueAreas(Char chr, List<Area> areas, int oldLevel, int newLevel, boolean bot) {
+        TreeSet<Integer> due = new TreeSet<>();
+        int highest = -1;
         for (int i = 1; i < areas.size(); i++) {
             int lv = areas.get(i).level;
             if (!areas.get(i).allowsExtra(chr)) {
                 continue; // a custom extra area (Tallahart) with its setting off isn't offered
             }
-            // players: the highest area their level enters, so an offer they couldn't get (busy) comes at the next
-            // level up; markOnce keeps it to one offer per area. Bots: only the area this level up reaches.
+            if (!bot && oldLevel < lv && lv <= newLevel) {
+                due.add(i);
+            }
             if (lv <= newLevel && (!bot || oldLevel < lv)) {
-                next = i;
+                highest = i;
             }
         }
-        if (next < 0 || oldLevel >= newLevel) {
+        if (highest >= 0) {
+            due.add(highest);
+        }
+        return new ArrayList<>(due);
+    }
+
+    private record Offer(List<Area> areas, int next) {
+    }
+
+    /** The offers due and not yet shown: one prompt at a time, in the order they came due. */
+    private static final class Offers {
+        final Deque<Offer> waiting = new ArrayDeque<>();
+        boolean showing;
+    }
+
+    private static final CharState.Key<Offers> OFFERS = CharState.key();
+
+    /** Queues an offer; it opens after the level up has been handled (quest scripts, level up effects, ...). */
+    private static void queueOffer(Char chr, List<Area> areas, int next) {
+        Offers offers = chr.getSession().computeIfAbsent(OFFERS, Offers::new);
+        synchronized (offers) {
+            offers.waiting.add(new Offer(areas, next));
+            if (offers.showing) {
+                return;
+            }
+            offers.showing = true;
+        }
+        EventManager.addEvent(() -> openNextOffer(chr), PROMPT_DELAY_MS);
+    }
+
+    /** @return the names of the areas whose offers wait their turn, in order */
+    static List<String> waitingOffers(Char chr) {
+        Offers offers = chr.getSession().get(OFFERS);
+        if (offers == null) {
+            return List.of();
+        }
+        synchronized (offers) {
+            return offers.waiting.stream().map(o -> o.areas().get(o.next()).name).toList();
+        }
+    }
+
+    private static void openNextOffer(Char chr) {
+        Offers offers = chr.getSession().get(OFFERS);
+        if (offers == null) {
             return;
         }
-        boolean started = false;
-        boolean unfinished = false;
-        for (int i = 0; i < next; i++) {
-            started |= hasStarted(chr, areas.get(i));
-            unfinished |= !getSkippable(chr, areas.get(i)).isEmpty();
+        Offer offer;
+        synchronized (offers) {
+            offer = offers.waiting.poll();
+            if (offer == null) {
+                offers.showing = false;
+                return;
+            }
         }
-        // players get the new area's skip as soon as they can enter it, also when they finished or skipped the areas
-        // before it; bots only while still on an earlier area's story
-        if (!started || bot && !unfinished || hasStarted(chr, areas.get(next))) {
-            return; // not on the region's story, done with it, or already on the new area's story
-        }
-        // once per area (a rebirth or a second level up to the same level doesn't ask again)
-        if (!markOnce(chr, (areas == GRANDIS_AREAS ? "g" : "") + next)) {
+        tryOpenPrompt(chr, offer.areas(), offer.next(), 0);
+    }
+
+    /** The shown offer is over (answered, timed out, given as a chat notice or gone): the next one follows. */
+    private static void offerDone(Char chr) {
+        Offers offers = chr.getSession().get(OFFERS);
+        if (offers == null) {
             return;
         }
-        int area = next;
-        // after the level up has been handled (quest scripts, level up effects, ...)
-        EventManager.addEvent(() -> tryOpenPrompt(chr, areas, area), PROMPT_DELAY_MS);
+        synchronized (offers) {
+            if (chr.getClient() == null) {
+                for (Offer o : offers.waiting) {
+                    if (o.areas() == GRANDIS_AREAS) {
+                        markUnoffered(chr, "g" + o.next());
+                    }
+                }
+                offers.waiting.clear();
+            }
+            if (offers.waiting.isEmpty()) {
+                offers.showing = false;
+                return;
+            }
+        }
+        EventManager.addEvent(() -> openNextOffer(chr), PROMPT_DELAY_MS);
     }
 
     /** The prompt opens this long after the level up or login, once that has been handled (quest scripts, effects) */
@@ -715,7 +806,7 @@ public final class ArcaneRiverSkipModule {
                     || getSkippable(chr, cernium).isEmpty() || !markOnce(chr, CERNIUM_KEY)) {
                 return;
             }
-            EventManager.addEvent(() -> tryOpenPrompt(chr, GRANDIS_AREAS, 0), PROMPT_DELAY_MS);
+            queueOffer(chr, GRANDIS_AREAS, 0);
         } catch (Exception e) {
             log.error("Could not check the Cernium skip offer for " + chr.getName(), e);
         }
@@ -736,11 +827,7 @@ public final class ArcaneRiverSkipModule {
                 ? "Spiegelmann in any Arcane River town." : "Chief Legato in Nameless Town.");
     }
 
-    private static void tryOpenPrompt(Char chr, List<Area> areas, int next) {
-        tryOpenPrompt(chr, areas, next, 0);
-    }
-
-    /** Retry for an offer that came due on a boss, waiting or reward map: every 15 s, for 10 minutes */
+    /** Retry for an offer that came due on a boss, waiting or reward map or while busy: every 15 s, for 10 minutes */
     private static final int OFFER_RETRY_MS = 15_000;
     private static final int OFFER_RETRIES = 40;
 
@@ -752,26 +839,33 @@ public final class ArcaneRiverSkipModule {
     }
 
     private static void tryOpenPrompt(Char chr, List<Area> areas, int next, int retries) {
-        if (chr.getClient() == null || chr.getField() == null) {
-            return; // logged out
+        if (chr.getClient() == null) {
+            offerDone(chr); // logged out
+            return;
         }
         Area area = areas.get(next);
-        if (!isOfferField(chr) && retries < OFFER_RETRIES) {
-            // a boss, waiting or reward map (or an instance): the offer waits until the player is somewhere calm
+        if (next > 0 && hasStarted(chr, area)) {
+            offerDone(chr); // an earlier offer or the player took the area's story meanwhile
+            return;
+        }
+        // a boss, waiting or reward map (or an instance), or an earlier offer's dialog still closing: the offer waits
+        // until the player is somewhere calm and free
+        boolean busy = chr.getField() == null || !isOfferField(chr) || chr.getHP() <= 0 || chr.isTalkingToNpc()
+                || chr.getShop() != null || chr.getMiniRoom() != null || chr.isInTrunk() || chr.getSession().has(PROMPT);
+        if (busy && retries < OFFER_RETRIES) {
             EventManager.addEvent(() -> tryOpenPrompt(chr, areas, next, retries + 1), OFFER_RETRY_MS);
             return;
         }
-        boolean busy = !isOfferField(chr) || chr.getInstance() != null || chr.getHP() <= 0 || chr.isTalkingToNpc() || chr.getShop() != null
-                || chr.getMiniRoom() != null || chr.isInTrunk() || chr.getSession().has(PROMPT);
         if (busy) {
             if (areas == GRANDIS_AREAS) {
                 markUnoffered(chr, "g" + next); // asked again at the next level up
-                return;
+            } else {
+                chr.chatMessage(ChatType.SystemNotice, String.format("You've reached level %d. If you'd like to skip "
+                        + "the rest of the Arcane River story and head to %s, talk to %s any time.", area.level,
+                        area.name, isSpiegelmannShown(chr) ? "Spiegelmann in any Arcane River town"
+                                : "Chief Legato in Nameless Town"));
             }
-            chr.chatMessage(ChatType.SystemNotice, String.format("You've reached level %d. If you'd like to skip the "
-                    + "rest of the Arcane River story and head to %s, talk to %s any time.", area.level, area.name,
-                    isSpiegelmannShown(chr) ? "Spiegelmann in any Arcane River town"
-                            : "Chief Legato in Nameless Town"));
+            offerDone(chr);
             return;
         }
         startPrompt(chr, areas, next);
@@ -830,6 +924,7 @@ public final class ArcaneRiverSkipModule {
         if (prompt == null) {
             return;
         }
+        offerDone(chr);
         if (prompt.timeout != null) {
             prompt.timeout.cancel(false);
         }

@@ -504,7 +504,7 @@ public class CharEncoder {
      * its changes: every Beast Tamer 4th job skill (11212xxxx), 4320005 and 33120010 have one; 33120012 and 5221029
      * don't. Checked by running both clients' functions over every Skill.wz id.
      */
-    static boolean needsMasterLevelV271(int skillId) {
+    public static boolean needsMasterLevelV271(int skillId) {
         switch (skillId) {
             case BladeMaster.VENOM_DB:
             case WildHunter.WILD_INSTINCT:
@@ -527,7 +527,7 @@ public class CharEncoder {
         QuestManager qm = chr.getQuestManager();
         outPacket.encodeByte(true);
         var inProgress = qm.getQuestsInProgress().stream()
-                .filter(q -> !GmsRecordIds.isQuestExOnly(q)).toList(); // GMS carries hidden records in F16 only
+                .filter(GmsRecordIds::sendsInProgressAtLogin).toList(); // GMS carries hidden records in F16 only
         outPacket.encodeShort(inProgress.size());
         for (Quest quest : inProgress) {
             outPacket.encodeInt(quest.getQRKey());

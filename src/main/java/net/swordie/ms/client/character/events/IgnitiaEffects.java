@@ -18,6 +18,7 @@ import net.swordie.ms.world.events.BurningEventRun;
 import net.swordie.ms.world.events.BurningEventService;
 import net.swordie.ms.world.events.BurningEventStore;
 import net.swordie.ms.world.events.EventContext;
+import net.swordie.ms.world.events.EventSettings;
 import net.swordie.ms.world.events.Track;
 import net.swordie.orm.connection.HikariCPDataSource;
 import org.apache.logging.log4j.LogManager;
@@ -128,6 +129,16 @@ public final class IgnitiaEffects {
      */
     public static ActionResult apply(Char chr, EventContext ctx, long keyItemSn, long targetItemSn) {
         return SERVER.applyNow(chr, ctx, keyItemSn, targetItemSn, 0);
+    }
+
+    /** @return the character's 8-stage Item Burning Plus context while claims are open, empty for 11-stage or none */
+    public static Optional<EventContext> eightStageContext(Char chr) {
+        if (chr == null || chr.getAccount() == null) {
+            return Optional.empty();
+        }
+        return ItemBurningEquipment.context(chr)
+                .filter(ctx -> EventSettings.stageProfile(ctx.profile()) == EventSettings.StageProfile.EIGHT
+                        && ItemBurningWindow.eightStages(ctx.profile()));
     }
 
     /** Zero's NPC: uses one of the character's Challenger Keys on the weapon slot (the worn Lazuli). */
@@ -421,8 +432,9 @@ public final class IgnitiaEffects {
             return;
         }
         Optional<Participation> p = chr.getItemBurning().current();
-        Set<Integer> lit = p.isPresent() && Instant.now().isBefore(p.get().expiresAt())
-                ? chr.getItemBurning().ignitia(p.get().runId()) : Set.of();
+        boolean active = p.isPresent() && p.get().state() == State.ACTIVE
+                && Instant.now().isBefore(p.get().expiresAt());
+        Set<Integer> lit = active ? chr.getItemBurning().ignitia(p.get().runId()) : Set.of();
         Map<String, String> put = new HashMap<>();
         Set<String> remove = new HashSet<>();
         for (int slot : rules.slots()) {
@@ -432,7 +444,7 @@ public final class IgnitiaEffects {
                 remove.add(rules.flagOf(slot));
             }
         }
-        if (lit.isEmpty()) {
+        if (!active) {
             if (chr.getQuestManager().getQuestById(rules.record()) == null) {
                 return;
             }

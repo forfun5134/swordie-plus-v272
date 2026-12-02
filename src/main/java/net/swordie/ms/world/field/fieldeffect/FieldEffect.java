@@ -66,7 +66,11 @@ public class FieldEffect {
                 outPacket.encodeInt(0);
                 outPacket.encodeInt(0);
                 outPacket.encodeInt(0);
-                outPacket.encodeInt(0);
+                outPacket.encodeInt(getArg2()); // GMS 1 for a sound it stops later (StopSound), else 0
+                break;
+            case StopSound:
+                outPacket.encodeString(getString());
+                outPacket.encodeInt(getArg1());
                 break;
             case MobHPTag:
                 outPacket.encodeInt(getArg1());     // Mob Template ID
@@ -264,7 +268,8 @@ public class FieldEffect {
                 outPacket.encodeInt(arg9); // repeat
                 outPacket.encodeInt(0); // GMS sends 0
                 outPacket.encodeInt(arg10); // alpha
-                outPacket.encodeByte(0); // GMS sends 0
+                // 0 nearly always; 1 on the Resistance intro's first escape illustration, which GMS shows shaking
+                outPacket.encodeByte((int) arg8);
                 outPacket.encodeString(string4 == null ? "" : string4); // the memory layer it is drawn on
                 break;
             case IllustrationRemove:
@@ -454,6 +459,21 @@ public class FieldEffect {
         return fieldEffect;
     }
 
+    /**
+     * An illustration with the flag byte after its alpha set: GMS sends 1 for the Resistance intro's first escape
+     * illustration (Effect/Direction45.img/2025_resistance/illust/0),
+     * which shows shaking there; its other illustrations, and every other one logged, send 0. What the byte means
+     * beyond that isn't known.
+     */
+    public static FieldEffect illustrationShow(String key, String path, boolean flip, int x, int y, int z,
+                                               int fadeInMs, String origin, boolean animate, IllustrationLayer layer,
+                                               int repeat, int alpha, boolean flag) {
+        FieldEffect fieldEffect = illustrationShow(key, path, flip, x, y, z, fadeInMs, origin, animate, layer, repeat,
+                alpha);
+        fieldEffect.arg8 = flag ? 1 : 0;
+        return fieldEffect;
+    }
+
     public static String npcOrigin(int npcObjectId) {
         return ILLUSTRATION_ORIGIN_NPC + npcObjectId;
     }
@@ -594,12 +614,18 @@ public class FieldEffect {
     }
 
     private static final int TREMBLE_ON = 1;
+    private static final int TREMBLE_LIGHT = 0;
     private static final int TREMBLE_STRENGTH = 30;
 
     /** The screen shake GMS sends when a Zakum arm lands its slam. */
     public static FieldEffect tremble(int delayMs) {
+        return tremble(true, delayMs);
+    }
+
+    /** heavy: GMS's byte 1 (Zakum's slam); 0 for the Tower of Oz barrier hit */
+    public static FieldEffect tremble(boolean heavy, int delayMs) {
         FieldEffect fieldEffect = new FieldEffect(FieldEffectType.Tremble);
-        fieldEffect.arg1 = TREMBLE_ON;
+        fieldEffect.arg1 = heavy ? TREMBLE_ON : TREMBLE_LIGHT;
         fieldEffect.arg2 = delayMs;
         fieldEffect.arg3 = TREMBLE_STRENGTH;
         return fieldEffect;
@@ -804,12 +830,39 @@ public class FieldEffect {
         return fieldEffect;
     }
 
+    /** A UI image from the client's effect files on a numbered slot (Tower of Oz 14F: colossus/msg1 on 7, colossus/exit on 8). */
+    public static FieldEffect floatingUI(String path, int slot, boolean show) {
+        FieldEffect fieldEffect = new FieldEffect(FieldEffectType.FloatingUI);
+        fieldEffect.setString(path);
+        fieldEffect.setArg1(slot);
+        fieldEffect.setArg2(show ? 1 : 0);
+        return fieldEffect;
+    }
+
     public static FieldEffect playSound(String sound, int vol) {
         FieldEffect fieldEffect = new FieldEffect(FieldEffectType.PlaySound);
 
         fieldEffect.setString(sound);
         fieldEffect.setArg1(vol);
 
+        return fieldEffect;
+    }
+
+    /**
+     * A sound GMS stops later with stopSound (Resistance intro log: the helicopter sounds); its last
+     * int is 1 where playSound's is 0 (likely: keep playing until stopped).
+     */
+    public static FieldEffect playSoundUntilStopped(String sound, int vol) {
+        FieldEffect fieldEffect = playSound(sound, vol);
+        fieldEffect.setArg2(1);
+        return fieldEffect;
+    }
+
+    /** Stops a sound started with playSoundUntilStopped. GMS sends -1, or 400 or 1000 (likely a fade, ms). */
+    public static FieldEffect stopSound(String sound, int value) {
+        FieldEffect fieldEffect = new FieldEffect(FieldEffectType.StopSound);
+        fieldEffect.setString(sound);
+        fieldEffect.setArg1(value);
         return fieldEffect;
     }
 

@@ -1,8 +1,7 @@
 from net.swordie.ms.constants import OzConstants
 from net.swordie.ms.util import Util
 
-
-sm.lockInGameUI(False, False)  # Used as you enter F15 from doing the FPS Mode Floor14
+ALICIA_SPEAKER = 2540000
 
 instance = chr.getInstance()
 if instance is not None:
@@ -12,3 +11,13 @@ if instance is not None:
 
         if Util.succeedProp(OzConstants.F15_MEDAL_DROP_RATE):
             sm.dropItem(OzConstants.CAMPER_OF_OZ, -34, 141)
+
+sm.lockDirection(True)
+sm.setSpeakerType(3)
+sm.setSpeakerID(0)
+sm.setOverrideSpeakerTemplateID(ALICIA_SPEAKER)
+sm.setParam(1)
+sm.sendNext("You made it to floor 15. Your bull-headed perseverance is something all brainless folks should aspire towards.")
+sm.sendSay("Take the medal at the lobby. I insist. Really.")
+sm.sendSay("Keep it up and get to the final floor!")
+sm.lockDirection(False)

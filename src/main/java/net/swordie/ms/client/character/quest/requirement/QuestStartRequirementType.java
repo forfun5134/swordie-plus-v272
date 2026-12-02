@@ -20,7 +20,8 @@ public enum QuestStartRequirementType {
     EQUIP(8),
     WORLD(9),
     TIME(10),
-    PET(11)
+    PET(11),
+    UNION_LEVEL(12)
     ;
 
     private byte val;
@@ -45,7 +46,8 @@ public enum QuestStartRequirementType {
                 o instanceof QuestEquipRequirement ? EQUIP :
                 o instanceof QuestWorldRequirement ? WORLD :
                 o instanceof QuestTimeRequirement ? TIME :
-                o instanceof QuestPetRequirement ? PET
+                o instanceof QuestPetRequirement ? PET :
+                o instanceof QuestStartUnionLevelRequirement ? UNION_LEVEL
                 : null;
     }
 
@@ -81,6 +83,8 @@ public enum QuestStartRequirementType {
                 return (QuestStartRequirement) new QuestTimeRequirement().load(dis);
             case PET:
                 return (QuestStartRequirement) new QuestPetRequirement().load(dis);
+            case UNION_LEVEL:
+                return (QuestStartRequirement) new QuestStartUnionLevelRequirement().load(dis);
             default:
                 return null;
         }

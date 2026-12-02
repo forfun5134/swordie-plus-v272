@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
-import net.swordie.ms.client.character.challenger.ChallengerPass;
 
 /**
  * The Operation Ultima Shadow Bounties (window 1726; UI.wz UIWindowEvent4.img/2512BossEvent): Bounty Coins for a boss
@@ -227,8 +226,6 @@ public final class ShadowBounties {
         }
         ensure(chr);
         resetWeek(chr);
-        // a bounty clear is a weekly boss clear for the Challenger Pass missions
-        ChallengerPass.onWeeklyBoss(chr);
         // the window's "This Week's Boss Clear" shows this boss's picture and name (506229:bossPic), paid or capped
         Integer pic = PICS.get().get(row.key());
         if (pic != null) {

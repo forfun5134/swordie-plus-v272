@@ -14,6 +14,7 @@ import net.swordie.ms.loaders.RewardDisplayData.SlotKind;
 import net.swordie.ms.util.ResetClock;
 import net.swordie.ms.world.events.BurningEventRun;
 import net.swordie.ms.world.events.EventContext;
+import net.swordie.ms.world.events.EventSettings;
 import net.swordie.ms.world.events.RunDraft;
 import net.swordie.ms.world.events.RunOverrides;
 import net.swordie.ms.world.events.RunPhase;
@@ -41,11 +42,17 @@ import static org.junit.Assert.assertTrue;
 /** What the client is told to draw instead of its own UI.wz values. */
 public class RewardDisplayTest {
     private static final String WINTER = "UI/UIWindowEvent4.img/2511WinterCountDown/";
+    private static final String EVENT4 = "UI/UIWindowEvent4.img/";
+    private static final String CHALLENGER = EVENT4 + "2606ChallengersPass/";
+    private static final String EXPRESS = EVENT4 + "2601burningExpress/";
+    private static final String ITEM_ELEVEN = EVENT4 + "2606ItemBurningPlus/";
+    private static final String ITEM_EIGHT = EVENT4 + "itemBurningPlus/";
     private static final String EVENT = "UI/UIWindowEvent.img/";
-    private static final List<String> VALUE_NAMES = List.of("itemID", "itemCount", "tooltipItemID", "rewardID",
-            "rewardStr", "start", "end", "alertTimeStart", "alertTimeEnd");
-    private static final List<String> WINDOW_PREFIXES = List.of(WINTER, EVENT + "HyperStepup/",
-            EVENT + "HyperStepup2/", EVENT + "HyperStepup3/", EVENT + "QuanahBurning/", EVENT + "burningBeyond/");
+    private static final List<String> VALUE_NAMES = List.of("itemID", "itemCount", "itemID_Reboot", "itemCount_Reboot",
+            "tooltipItemID", "rewardID", "rewardStr", "start", "end", "alertTimeStart", "alertTimeEnd", "text");
+    private static final List<String> WINDOW_PREFIXES = List.of(WINTER, CHALLENGER, EXPRESS, ITEM_ELEVEN, ITEM_EIGHT,
+            EVENT + "HyperStepup/", EVENT + "HyperStepup2/", EVENT + "HyperStepup3/", EVENT + "QuanahBurning/",
+            EVENT + "burningBeyond/");
     private static final int HYPER_LEVEL = 215, HYPER_SLOT = 1, HYPER_KEY = 151;
     private static final int POTION = 2000005, POTION_COUNT = 5, OTHER_ITEM = 2000006;
     private static final int SYMBOL = 1712002, SYMBOL_LEVEL = 10;
@@ -62,11 +69,16 @@ public class RewardDisplayTest {
     }
 
     private static Optional<EventContext> run(Track track, Map<String, RewardValue> rewards, Instant end) {
-        BurningEventData profile = BurningEventData.load().with(RunOverrides.of(Map.of(), Map.of(), null, rewards));
-        RunDraft draft = new RunDraft("Test", Set.of(WORLD), Set.of(track), START, end,
+        return runWithRules(track, Map.of(), rewards, START, end);
+    }
+
+    private static Optional<EventContext> runWithRules(Track track, Map<String, String> rules,
+                                                       Map<String, RewardValue> rewards, Instant start, Instant end) {
+        BurningEventData profile = BurningEventData.load().with(RunOverrides.of(rules, Map.of(), null, rewards));
+        RunDraft draft = new RunDraft("Test", Set.of(WORLD), Set.of(track), start, end,
                 end.plusSeconds(86400), end.plusSeconds(86400), "p");
-        BurningEventRun run = new BurningEventRun(1, draft, null, null, RunPhase.ACTIVE, 1, "t", START);
-        return Optional.of(new EventContext(run, profile, track, 1, 1, WORLD, START.plusSeconds(60)));
+        BurningEventRun run = new BurningEventRun(1, draft, null, null, RunPhase.ACTIVE, 1, "t", start);
+        return Optional.of(new EventContext(run, profile, track, 1, 1, WORLD, start.plusSeconds(60)));
     }
 
     private static Optional<EventContext> run(Map<String, RewardValue> rewards, Instant end) {
@@ -287,6 +299,55 @@ public class RewardDisplayTest {
     }
 
     @Test
+    public void elevenStageItemBurningEmitsLabelDatesAndKeySlot() {
+        ResetClock.useForTest(ZoneOffset.UTC, Clock.systemUTC());
+        Optional<EventContext> itemRun = runWithRules(Track.ITEM_BURNING_PLUS,
+                Map.of(EventSettings.STAGE_PROFILE, EventSettings.StageProfile.ELEVEN.name(),
+                        "item.keys_per_stage", "4"),
+                Map.of("item:key", new RewardValue(POTION, POTION_COUNT, 0)),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        DisplayList list = RewardDisplay.build(Optional.empty(), Optional.empty(), itemRun, defaultWinter(),
+                WinterSchedule.CLIENT, true);
+
+        String expectedDates = "2026 .11 .11 ~ 2027 .02 .09";
+        assertEquals(expectedDates, find(list, ITEM_ELEVEN + "labels/label:levelDesc/text").text());
+        assertEquals(expectedDates, find(list, ITEM_ELEVEN + "labels/label:bossDesc/text").text());
+        assertEquals(expectedDates, find(list, ITEM_ELEVEN + "labels/label:crestDesc/text").text());
+        assertEquals(POTION, find(list, ITEM_ELEVEN + "itemInfo/itemslot/itemslot:key/itemID").number());
+        assertEquals(POTION_COUNT, find(list, ITEM_ELEVEN + "itemInfo/itemslot/itemslot:key/itemCount").number());
+        assertNull(find(list, ITEM_EIGHT + "itemslot/itemslot:key/itemID"));
+    }
+
+    @Test
+    public void elevenStageItemBurningOmitsLabelsAndKeyWhenMatchingClientDefaults() {
+        ResetClock.useForTest(ZoneOffset.UTC, Clock.systemUTC());
+        Optional<EventContext> itemRun = runWithRules(Track.ITEM_BURNING_PLUS,
+                Map.of(EventSettings.STAGE_PROFILE, EventSettings.StageProfile.ELEVEN.name()),
+                Map.of(),
+                Instant.parse("2026-02-12T00:00:00Z"),
+                Instant.parse("2026-04-15T23:59:00Z"));
+        DisplayList list = RewardDisplay.build(Optional.empty(), Optional.empty(), itemRun, defaultWinter(),
+                WinterSchedule.CLIENT, true);
+        assertEquals(List.of(), list.entries());
+    }
+
+    @Test
+    public void eightStageItemBurningEmitsEightStageKeySlotOnly() {
+        ResetClock.useForTest(ZoneOffset.UTC, Clock.systemUTC());
+        Optional<EventContext> itemRun = runWithRules(Track.ITEM_BURNING_PLUS,
+                Map.of(EventSettings.STAGE_PROFILE, EventSettings.StageProfile.EIGHT.name(),
+                        "item.keys_per_stage", "3"),
+                Map.of(),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        DisplayList list = RewardDisplay.build(Optional.empty(), Optional.empty(), itemRun, defaultWinter(),
+                WinterSchedule.CLIENT, true);
+        assertNull(find(list, ITEM_EIGHT + "itemslot/itemslot:key/itemID")); // matches WZ default 2340001
+        assertEquals(3, find(list, ITEM_EIGHT + "itemslot/itemslot:key/itemCount").number());
+        assertNull(find(list, ITEM_ELEVEN + "labels/label:levelDesc/text"));
+        assertNull(find(list, ITEM_ELEVEN + "itemInfo/itemslot/itemslot:key/itemCount"));
+    }
+
+    @Test
     public void everyPathIsAllowed() {
         ResetClock.useForTest(ZoneOffset.ofHours(PACIFIC_OFFSET_HOURS), Clock.systemUTC());
         Map<String, RewardValue> edits = Map.of(RunRewards.key(Kind.HYPER, HYPER_LEVEL, HYPER_SLOT),
@@ -295,8 +356,12 @@ public class RewardDisplayTest {
         Map<Integer, RewardValue> winter = winterWith(COUNTED_WINTER, new RewardValue(OTHER_ITEM, EDITED_COUNT, 0));
         winter.put(UNCOUNTED_WINTER, new RewardValue(OTHER_ITEM, 1, 0));
         winter.put(tooltipSlot().level(), new RewardValue(OTHER_ITEM, 1, 0));
-        DisplayList list = RewardDisplay.build(run(edits, Instant.parse(RUN_END_DAY)), winter,
-                world(20261201, 20261225, 20270107), true);
+        Optional<EventContext> itemRun = runWithRules(Track.ITEM_BURNING_PLUS,
+                Map.of(EventSettings.STAGE_PROFILE, EventSettings.StageProfile.ELEVEN.name()),
+                Map.of("item:key", new RewardValue(POTION, POTION_COUNT, 0)),
+                START, Instant.parse(RUN_END_DAY));
+        DisplayList list = RewardDisplay.build(run(edits, Instant.parse(RUN_END_DAY)), Optional.empty(), itemRun,
+                winter, world(20261201, 20261225, 20270107), true);
         assertFalse(list.entries().isEmpty());
         for (Entry e : list.entries()) {
             assertTrue(e.path(), WINDOW_PREFIXES.stream().anyMatch(e.path()::startsWith));
@@ -304,5 +369,186 @@ public class RewardDisplayTest {
         }
         assertTrue(list.entries().stream().anyMatch(e -> e.path().endsWith("/alertTimeStart")));
         assertTrue(list.entries().stream().anyMatch(e -> e.path().endsWith("/tooltipItemID")));
+        assertTrue(list.entries().stream().anyMatch(e -> e.path().equals(ITEM_ELEVEN + "labels/label:levelDesc/text")));
+        assertTrue(list.entries().stream().anyMatch(e -> e.path().equals(ITEM_ELEVEN + "itemInfo/itemslot/itemslot:key/itemID")));
+
+        Optional<EventContext> challengerRun = runWithRules(Track.CHALLENGER_PASS,
+                Map.of(EventSettings.CHALLENGER_WORLD_SCOPE, "ANY"),
+                Map.of("challenger:normal:1", new RewardValue(POTION, POTION_COUNT, 0),
+                        "challenger:premium:29", new RewardValue(POTION, POTION_COUNT, 0),
+                        "challenger:premium:30", new RewardValue(POTION, POTION_COUNT, 0)),
+                START, Instant.parse(RUN_END_DAY));
+        DisplayList challengerList = RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                challengerRun, true, winter, world(20261201, 20261225, 20270107), true);
+        for (Entry e : challengerList.entries()) {
+            assertTrue(e.path(), WINDOW_PREFIXES.stream().anyMatch(e.path()::startsWith));
+            assertTrue(e.path(), VALUE_NAMES.contains(e.path().substring(e.path().lastIndexOf('/') + 1)));
+        }
+        assertTrue(challengerList.entries().stream().anyMatch(e -> e.path().endsWith("/itemID_Reboot")));
+        assertTrue(challengerList.entries().stream().anyMatch(e -> e.path().endsWith("/itemCount_Reboot")));
+    }
+
+    @Test
+    public void challengerPassHasAllNinetySlotsAndRoutesLv1To29InsideScrollBoxAndLv30Outside() {
+        List<Slot> cpSlots = RewardDisplayData.slots().stream()
+                .filter(s -> "2606ChallengersPass".equals(s.window()))
+                .toList();
+        assertEquals(90, cpSlots.size());
+
+        Optional<EventContext> challengerRun = runWithRules(Track.CHALLENGER_PASS,
+                Map.of(EventSettings.CHALLENGER_WORLD_SCOPE, "ANY"),
+                Map.of("challenger:normal:1", new RewardValue(POTION, POTION_COUNT, 0),
+                        "challenger:exp:29", new RewardValue(POTION, 1, 0),
+                        "challenger:normal:30", new RewardValue(OTHER_ITEM, 7, 0),
+                        "challenger:exp:30", new RewardValue(OTHER_ITEM, 3, 0),
+                        "challenger:premium:30", new RewardValue(POTION, 12, 0)),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        DisplayList list = RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                challengerRun, false, defaultWinter(), WinterSchedule.CLIENT, true);
+
+        String scroll = CHALLENGER + "scrollBox:reward/rewardSlot/";
+        assertEquals(POTION, find(list, scroll + "itemslot:normal1/itemID").number());
+        assertNull("normal1 shipped count is already 5", find(list, scroll + "itemslot:normal1/itemCount"));
+        assertEquals(POTION, find(list, scroll + "itemslot:exp29/itemID").number());
+        assertEquals(1, find(list, scroll + "itemslot:exp29/itemCount").number());
+        assertEquals(OTHER_ITEM, find(list, CHALLENGER + "rewardNormal/itemslot:normal30/itemID").number());
+        assertEquals(7, find(list, CHALLENGER + "rewardNormal/itemslot:normal30/itemCount").number());
+        assertEquals(OTHER_ITEM, find(list, CHALLENGER + "rewardExp/itemslot:exp30/itemID").number());
+        assertEquals(3, find(list, CHALLENGER + "rewardExp/itemslot:exp30/itemCount").number());
+        assertEquals(POTION, find(list, CHALLENGER + "rewardPremium/itemslot:premium30/itemID").number());
+        assertEquals(12, find(list, CHALLENGER + "rewardPremium/itemslot:premium30/itemCount").number());
+        assertEquals(9, list.entries().size());
+    }
+
+    @Test
+    public void challengerPassHeroicPremium29EmitsRebootKeysWhileInteractiveAndUnchangedDoNot() {
+        Optional<EventContext> unedited = runWithRules(Track.CHALLENGER_PASS, Map.of(), Map.of(),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        assertEquals(List.of(), RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                unedited, true, defaultWinter(), WinterSchedule.CLIENT, true).entries());
+
+        Optional<EventContext> edited = runWithRules(Track.CHALLENGER_PASS, Map.of(),
+                Map.of("challenger:premium:29", new RewardValue(POTION, POTION_COUNT, 0)),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        String p29 = CHALLENGER + "scrollBox:reward/rewardSlot/itemslot:premium29/";
+
+        DisplayList interactive = RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                edited, false, defaultWinter(), WinterSchedule.CLIENT, true);
+        assertEquals(POTION, find(interactive, p29 + "itemID").number());
+        assertEquals(POTION_COUNT, find(interactive, p29 + "itemCount").number());
+        assertNull(find(interactive, p29 + "itemID_Reboot"));
+        assertNull(find(interactive, p29 + "itemCount_Reboot"));
+
+        DisplayList heroic = RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                edited, true, defaultWinter(), WinterSchedule.CLIENT, true);
+        assertEquals(POTION, find(heroic, p29 + "itemID").number());
+        assertEquals(POTION_COUNT, find(heroic, p29 + "itemCount").number());
+        assertEquals(POTION, find(heroic, p29 + "itemID_Reboot").number());
+        assertEquals(POTION_COUNT, find(heroic, p29 + "itemCount_Reboot").number());
+
+        // Setting Heroic premium:29 explicitly back to Bonus Bright Cube (2730018) still overrides Heroic WZ itemID_Reboot
+        Optional<EventContext> interactiveCube = runWithRules(Track.CHALLENGER_PASS, Map.of(),
+                Map.of("challenger:premium:29", new RewardValue(2730018, 20, 0)),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        DisplayList heroicOverrideToBonus = RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                interactiveCube, true, defaultWinter(), WinterSchedule.CLIENT, true);
+        assertNull(find(heroicOverrideToBonus, p29 + "itemID"));
+        assertEquals(2730018, find(heroicOverrideToBonus, p29 + "itemID_Reboot").number());
+    }
+
+    @Test
+    public void burningExpressHasAll42SlotsAndEmitsOnlyOverriddenItemAndCountWithinWhitelist() {
+        List<Slot> expressSlots = RewardDisplayData.slots().stream()
+                .filter(s -> "2601burningExpress".equals(s.window()))
+                .toList();
+        assertEquals(42, expressSlots.size());
+        assertEquals(21, expressSlots.stream().filter(s -> s.kind() == SlotKind.EXPRESS_GENERAL).count());
+        assertEquals(21, expressSlots.stream().filter(s -> s.kind() == SlotKind.EXPRESS_SPECIAL).count());
+
+        Optional<EventContext> unedited = runWithRules(Track.BURNING_EXPRESS, Map.of(), Map.of(),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        assertEquals(List.of(), RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), unedited, false, defaultWinter(), WinterSchedule.CLIENT, true).entries());
+
+        Optional<EventContext> edited = runWithRules(Track.BURNING_EXPRESS, Map.of(),
+                Map.of("express:general:1", new RewardValue(POTION, 5, 0),
+                        "express:special:4", new RewardValue(OTHER_ITEM, 12, 0),
+                        "express:general:21", new RewardValue(POTION, 20, 0)),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        DisplayList list = RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), edited, false, defaultWinter(), WinterSchedule.CLIENT, true);
+
+        String base = EXPRESS + "scrollBox:0/rewardSlot/";
+        assertEquals(POTION, find(list, base + "general/itemslot:1/itemID").number());
+        assertNull("general:1 shipped count is already 5", find(list, base + "general/itemslot:1/itemCount"));
+        assertEquals(OTHER_ITEM, find(list, base + "special/itemslot:4/itemID").number());
+        assertEquals(12, find(list, base + "special/itemslot:4/itemCount").number());
+        assertEquals(POTION, find(list, base + "general/itemslot:21/itemID").number());
+        assertEquals(20, find(list, base + "general/itemslot:21/itemCount").number());
+        assertEquals(5, list.entries().size());
+        for (Entry e : list.entries()) {
+            assertTrue(e.path(), e.path().startsWith(EXPRESS));
+            String leaf = e.path().substring(e.path().lastIndexOf('/') + 1);
+            assertTrue(e.path(), Set.of("itemID", "itemCount").contains(leaf));
+        }
+    }
+
+    @Test
+    public void shinePassHasAll57SlotsAndEmitsOnlyOverriddenItemAndCountWithinWhitelist() {
+        String shineWindow = "ErelLight_Pass";
+        String timeWindow = "ErelLight_premiumTimeGift";
+        String shinePrefix = "UI/UIWindowGL.img/" + shineWindow + "/";
+        String timePrefix = "UI/UIWindowGL.img/" + timeWindow + "/";
+
+        List<Slot> passSlots = RewardDisplayData.slots().stream()
+                .filter(s -> shineWindow.equals(s.window()) || timeWindow.equals(s.window()))
+                .toList();
+        assertEquals(57, passSlots.size());
+        assertEquals(15, passSlots.stream().filter(s -> s.kind() == SlotKind.SHINE_NORMAL).count());
+        assertEquals(15, passSlots.stream().filter(s -> s.kind() == SlotKind.SHINE_PREMIUM).count());
+        assertEquals(9, passSlots.stream().filter(s -> s.kind() == SlotKind.SHINE_COMPLETE).count());
+        assertEquals(14, passSlots.stream().filter(s -> s.kind() == SlotKind.SHINE_FASHION).count());
+        assertEquals(4, passSlots.stream().filter(s -> s.kind() == SlotKind.SHINE_TIME).count());
+
+        Optional<EventContext> unedited = runWithRules(Track.SHINE_PASS, Map.of(), Map.of(),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+        assertEquals(List.of(), RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), Optional.empty(), unedited, false, defaultWinter(), WinterSchedule.CLIENT, true)
+                .entries());
+
+        Optional<EventContext> edited = runWithRules(Track.SHINE_PASS, Map.of(),
+                Map.of("shine:normal:0", new RewardValue(POTION, POTION_COUNT, 0),
+                        "shine:premium:15", new RewardValue(OTHER_ITEM, 3, 0),
+                        "shine:complete:30", new RewardValue(POTION, 30, 0),
+                        "shine:complete:36", new RewardValue(OTHER_ITEM, 1, 0),
+                        "shine:fashion:39", new RewardValue(POTION, 2, 0),
+                        "shine:time:0", new RewardValue(OTHER_ITEM, 5, 0)),
+                START, Instant.parse("2027-02-09T23:59:00Z"));
+
+        DisplayList list = RewardDisplay.build(Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), Optional.empty(), edited, false, defaultWinter(), WinterSchedule.CLIENT, true);
+        DisplayList combinedList = RewardDisplay.build(edited, defaultWinter(), WinterSchedule.CLIENT, true);
+        for (Entry e : list.entries()) {
+            assertTrue(e.path(), combinedList.entries().contains(e));
+        }
+        assertEquals(POTION, find(list, shinePrefix + "itemslot:0/itemID").number());
+        assertEquals(POTION_COUNT, find(list, shinePrefix + "itemslot:0/itemCount").number());
+        assertEquals(OTHER_ITEM, find(list, shinePrefix + "itemslot:15/itemID").number());
+        assertEquals(3, find(list, shinePrefix + "itemslot:15/itemCount").number());
+        assertEquals(POTION, find(list, shinePrefix + "itemslot:30/itemID").number());
+        assertNull("complete:30 shipped WZ count is already 30", find(list, shinePrefix + "itemslot:30/itemCount"));
+        assertEquals(OTHER_ITEM, find(list, shinePrefix + "itemslot:36/itemID").number());
+        assertNull("complete:36 shipped WZ count is already 1", find(list, shinePrefix + "itemslot:36/itemCount"));
+        assertEquals(POTION, find(list, shinePrefix + "itemslot:39/itemID").number());
+        assertEquals(2, find(list, shinePrefix + "itemslot:39/itemCount").number());
+        assertEquals(OTHER_ITEM, find(list, timePrefix + "itemslot/itemslot:0/itemID").number());
+        assertNull("time:0 has no itemCountPos so no itemCount emitted",
+                find(list, timePrefix + "itemslot/itemslot:0/itemCount"));
+        assertEquals(9, list.entries().size());
+        for (Entry e : list.entries()) {
+            assertTrue(e.path(), e.path().startsWith(shinePrefix) || e.path().startsWith(timePrefix));
+            String leaf = e.path().substring(e.path().lastIndexOf('/') + 1);
+            assertTrue(e.path(), Set.of("itemID", "itemCount").contains(leaf));
+        }
     }
 }

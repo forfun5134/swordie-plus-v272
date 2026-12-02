@@ -192,7 +192,9 @@ public final class BossPrereqModule {
             return 0;
         }
         for (int q : quests) {
-            if (qm.hasQuestCompleted(q)) {
+            // or shown completed by the boss window bypass (BossUiAccess). Its client hides the quest then,
+            // so it can't be done and the boss would stay shut for good.
+            if (qm.hasQuestCompleted(q) || BossUiAccess.isShownCompleted(chr, q)) {
                 return 0;
             }
         }

@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import net.swordie.ms.client.character.items.Equip;
 
 /**
  * Hyper Blink's World Inside the Hat: Spiegelmann's missions (quests 102425-102448) in a map of their own, as GMS v272
@@ -96,6 +97,8 @@ public final class HyperBlink {
     public static final int STAR_FORCE_QUEST = 102441;
     public static final int ORDINARY_NECKLACE = 1122444;
     private static final String CUR_STAR_KEY = "curStar";
+    /** Quest.wz v272 102441 Check/1 infoex ruc=0 (the necklace's upgrade slots all used), with curStar=8 (AND option) */
+    private static final String RUC_KEY = "ruc";
     /** Quest.wz 102441 Check/1 infoex curStar */
     static final int STAR_GOAL = 8;
     private static final String SUCCESS_KEY = "success";
@@ -343,6 +346,12 @@ public final class HyperBlink {
      * governing meanwhile gets v272's level. Under its EXP rule the mission's EXP was paid as its quest completed
      * ({@link #onQuestCompleted}), so no level is set.
      */
+    /** Whether the quest is a Hyper Blink mission that raises the character's level (hyper-blink.tsv). */
+    public static boolean hasMissionReward(int questId) {
+        Mission m = mission(questId);
+        return m != null && m.level() > 0;
+    }
+
     public static void reward(Char chr, int questId) {
         Mission m = mission(questId);
         if (m != null && m.level() > 0) {
@@ -513,9 +522,47 @@ public final class HyperBlink {
         }
         String countKey = success ? SUCCESS_KEY : FAIL_KEY;
         sm.setQRValue(STAR_FORCE_QUEST, countKey, String.valueOf(intOr(sm.getQRValue(STAR_FORCE_QUEST, countKey), 0) + 1));
-        if (success && stars == STAR_GOAL) {
+        refreshEnhancement(chr);
+        if (success && stars == STAR_GOAL && allMet(chr, STAR_FORCE_QUEST)) {
             notice(chr, STAR_FORCE_QUEST);
         }
+    }
+
+    /**
+     * [Hyper Blink] Learn About Equipment Enhancement! (v272 102441) asks for both of the necklace's records: ruc=0,
+     * every upgrade slot used (scrolls or Spell Traces), and curStar=8. The scrolls go through many paths, so the
+     * necklace (worn or in the inventory, the most enhanced one) is read when it's Star Forced and when the hand-in
+     * is refused (q102441f); a mission met by then gets its notice.
+     *
+     * @return whether the mission is met now
+     */
+    public static boolean refreshEnhancement(Char chr) {
+        if (!chr.getQuestManager().hasQuestInProgress(STAR_FORCE_QUEST)) {
+            return false;
+        }
+        Equip best = null;
+        for (var inv : List.of(chr.getEquippedInventory(), chr.getEquipInventory())) {
+            for (var item : inv.getItems()) {
+                if (item.getItemId() == ORDINARY_NECKLACE && item instanceof Equip e
+                        && (best == null || e.getTuc() < best.getTuc()
+                        || e.getTuc() == best.getTuc() && e.getChuc() > best.getChuc())) {
+                    best = e;
+                }
+            }
+        }
+        if (best == null) {
+            return false;
+        }
+        ScriptManagerImpl sm = chr.getScriptManager();
+        String ruc = String.valueOf(best.getTuc());
+        if (!ruc.equals(sm.getQRValue(STAR_FORCE_QUEST, RUC_KEY))) {
+            sm.setQRValue(STAR_FORCE_QUEST, RUC_KEY, ruc);
+        }
+        String star = String.valueOf(best.getChuc());
+        if (!star.equals(sm.getQRValue(STAR_FORCE_QUEST, CUR_STAR_KEY))) {
+            sm.setQRValue(STAR_FORCE_QUEST, CUR_STAR_KEY, star);
+        }
+        return allMet(chr, STAR_FORCE_QUEST);
     }
 
     /** AP spent: the AP mission checks again. */

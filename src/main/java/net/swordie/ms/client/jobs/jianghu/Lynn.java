@@ -26,6 +26,7 @@ import net.swordie.ms.constants.JobConstants;
 import net.swordie.ms.constants.JobConstants.JobEnum;
 import net.swordie.ms.enums.BaseStat;
 import net.swordie.ms.handlers.executors.EventManager;
+import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Rect;
@@ -38,6 +39,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.LinkedHashSet;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -128,6 +130,10 @@ public class Lynn extends Job implements ActorOwner {
     private static final long FISSURE_ASSET = 0xb0af0515d43ec251L;
     private static final long FOREST_ASSET = 0x4be2867d7e034041L;
     private static final int FOREST_ZONE_INTERVAL_MS = 500;
+    /** Peck's bird looks for a target this often (a 2024 player guide's ~1500 ms attack cycle; inferred). */
+    private static final long PECK_SEARCH_MS = 1500;
+    /** Where Peck's bird looks around Lynn: Skill.wz has no range for Peck, so about a screen (inferred). */
+    private static final Rect PECK_SEARCH_RANGE = new Rect(-700, -400, 700, 300);
     /** The value-map keys of the zone's two buff entries: the damage reduction names the skill, the negation 1. */
     private static final int FOREST_REDUCE_KEY = 1001;
     private static final int FOREST_NEGATION_KEY = 0;
@@ -193,6 +199,7 @@ public class Lynn extends Job implements ActorOwner {
     private ScheduledFuture natureTouchTimer;
     private ScheduledFuture beakStrikeTimer;
     private ScheduledFuture forestTimer;
+    private ScheduledFuture peckTimer;
     private SkillAreaActor fissure;
     private SkillAreaActor forestArea;
 
@@ -474,6 +481,10 @@ public class Lynn extends Job implements ActorOwner {
                 MobAttackInfo mai = hits.get((int) (Math.random() * hits.size()));
                 peckTargetMob = mai.mobId;
                 syncController();
+            } else if (peckSkill != 0 && !hasPeckTarget()) {
+                // the client reacts to a target the server sets (OnRep of ActivatingPeckingTargetMobID, 0x1464B43D8)
+                peckTargetMob = hits.get(0).mobId;
+                syncController();
             }
             int unity = unityOf(skillId);
             if (unity != 0) {
@@ -488,6 +499,16 @@ public class Lynn extends Job implements ActorOwner {
             int count = tsm.hasStat(StackOverTimeSkill) ? tsm.getOption(StackOverTimeSkill).nOption : 0;
             setSweep(Math.max(count - 1, 0));
         }
+    }
+
+    int getPeckTargetMob() {
+        return peckTargetMob;
+    }
+
+    /** Whether Peck's bird has a target that is still on Lynn's field. */
+    private boolean hasPeckTarget() {
+        return peckTargetMob != 0 && chr.getField() != null
+                && chr.getField().getLifeByObjectID(Mob.class, peckTargetMob) != null;
     }
 
     /** The Spirit Guide Unity passive a skill counts for (Pan, Penni or Paeon), 0 for none. */
@@ -648,7 +669,7 @@ public class Lynn extends Job implements ActorOwner {
     }
 
     /** Peck on (a Peck skill id) or off (0): the client's bird follows ActivatingPeckingSkillID. */
-    private void setPeck(int skillId, int slv) {
+    void setPeck(int skillId, int slv) {
         if (peckSkill == skillId && peckLevel == slv) {
             return;
         }
@@ -658,7 +679,47 @@ public class Lynn extends Job implements ActorOwner {
         if (skillId == 0) {
             beakStrikeTurnedPeckOn = false;
         }
+        EventManager.stopTimer(peckTimer);
+        peckTimer = null;
+        if (skillId != 0) {
+            peckTargetMob = nearestPeckTarget();
+            peckTimer = EventManager.addFixedRateEvent(this::findPeckTarget, PECK_SEARCH_MS, PECK_SEARCH_MS);
+        }
         syncController();
+    }
+
+    /**
+     * Peck chases one enemy by itself (player guides: "single target, guided"), and the client only dives at the
+     * target the server sets: while the bird has none, it takes the mob nearest to Lynn around her.
+     */
+    void findPeckTarget() {
+        if (peckSkill == 0) {
+            EventManager.stopTimer(peckTimer);
+            peckTimer = null;
+            return;
+        }
+        if (chr.getField() == null || hasPeckTarget()) {
+            return;
+        }
+        int target = nearestPeckTarget();
+        if (target != peckTargetMob) {
+            peckTargetMob = target;
+            syncController();
+        }
+    }
+
+    /** The mob nearest to Lynn within Peck's search range, 0 for none. */
+    private int nearestPeckTarget() {
+        Field field = chr.getField();
+        Position at = chr.getPosition();
+        if (field == null || at == null) {
+            return 0;
+        }
+        return field.getMobsInRect(at.getRectAround(PECK_SEARCH_RANGE)).stream()
+                .filter(mob -> mob.getPosition() != null)
+                .min(Comparator.comparingDouble(mob -> mob.getPosition().distanceTo(at)))
+                .map(Mob::getObjectId)
+                .orElse(0);
     }
 
     /** Sneak Attack on (its skill id) or off (0); Paeon hides while it waits (GuardianFlags 125). */
@@ -1106,6 +1167,8 @@ public class Lynn extends Job implements ActorOwner {
         beakStrikeTimer = null;
         EventManager.stopTimer(forestTimer);
         forestTimer = null;
+        EventManager.stopTimer(peckTimer);
+        peckTimer = null;
         forestZone = null;
         super.stopTimers();
     }

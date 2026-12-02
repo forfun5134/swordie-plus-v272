@@ -38,7 +38,8 @@ import java.util.function.Supplier;
  *     <li>Legion: as soon as the account qualifies (Legion level 500 with 3 eligible characters, quest 16013). The
  *     introduction (16059) at level 60, except for players, who are offered it by Dame Appropriation;
  *     once the Legion is founded, the Legion Artifact (503149) and the Legion
- *     Champions (504775), whose windows the client keeps locked until those quests are done.</li>
+ *     Champions (504775, once the Legion is Legendary I with a Lv. 260+ character), whose windows the client keeps
+ *     locked until those quests are done.</li>
  *     <li>Maple Achievements: at level 33 (quest 16370). The client opens the window only once the account's
  *     achievement 1 "Begin Maple Achievements" is complete, which the end of quest 16370 does; the login offers the
  *     quest in the quest list when it never reached the player.</li>
@@ -439,7 +440,7 @@ public final class LevelUnlockModule {
             chr.chatMessage(ChatType.SystemNotice, "The Legion Artifact is unlocked! Open it from the Legion "
                     + "window; its missions power up the Artifact's crystals.");
         }
-        if (completeSilently(chr, ChampionModule.PATH_QUEST)) {
+        if (ChampionModule.pathQualified(chr.getAccount()) && completeSilently(chr, ChampionModule.PATH_QUEST)) {
             ChampionModule.sendRecords(chr);
             chr.chatMessage(ChatType.SystemNotice, "Legion Champions are unlocked! Register your Champions in the "
                     + "Champion tab of the Legion window; Sir Hamselot explains the Champion Trials.");

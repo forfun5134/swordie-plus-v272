@@ -49,6 +49,27 @@ elif sm.getFieldID() == 104020000:
         sm.spawnNpcIfAbsent(1520000, 300, 395)
     if sm.hasQuest(32246) or sm.hasQuest(32247) or sm.hasQuest(32248) or sm.hasQuest(32249)             or sm.hasQuestCompleted(32246) and not sm.hasQuestCompleted(32249):
         sm.spawnNpcIfAbsent(1520001, -150, 395)
+    # Rondo's Hat (36326, Explorer magicians' 2nd job). GMS plays a scene here in which Rondo's hat flies
+    # off; this server had the scene on a Rondo click (npc/1541007.py), but the Rondo standing here never ran it, so
+    # the quest couldn't go on. Play it on arrival instead and hand the hat back in the same scene.
+    if sm.hasQuest(36326):
+        HAT = 4036848
+        RONDO = 1541007
+        sm.setSpeakerID(RONDO)
+        sm.sendNext("Waah! You scared me! Don't sneak up on people like that!")
+        sm.sendSay("My hat! It flew off! It must have landed in the #bbushes#k around here. Please, you have to find it!")
+        sm.setPlayerAsSpeaker()
+        sm.sendSay("#b(You search the bushes along the road... and find an old hat.)#k")
+        if not sm.hasItem(HAT) and sm.canHold(HAT):
+            sm.giveItem(HAT)
+        sm.setSpeakerID(RONDO)
+        sm.sendSay("That's it! That's my hat! Phew... Thank you.")
+        sm.sendSay("...You didn't see anything, did you? Under the hat, I mean.")
+        if sm.completeQuest(36326) or sm.completeQuestNoCheck(36326):
+            if sm.hasItem(HAT):
+                sm.consumeItem(HAT, 1)
+            sm.sendSayOkay("Good. Let's keep it that way.")
+        sm.dispose()
     # Tess (32253 bowmen / 32263 pirates) on his way to the Nautilus, until his rabbit fight (32254 / 32264) is over
     for follow, fight in ((32253, 32254), (32263, 32264)):
         if sm.hasQuest(follow) or sm.hasQuestCompleted(follow) and not sm.hasQuestCompleted(fight):

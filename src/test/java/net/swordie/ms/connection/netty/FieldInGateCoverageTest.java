@@ -38,7 +38,7 @@ public class FieldInGateCoverageTest {
     private static final String SHARED = "unverified for v272: the v272 sender shares a function with the next number and writes a literal that differs";
 
     /** Login-stage requests (login, world and character screens, MIGRATE_IN): sent before the gate is on. */
-    private static final String[] LOGIN_STAGE = {"AUTH_FAILURE", "CHANGE_SPW_REQUEST", "CHAR_POSITION_CHANGE",
+    private static final String[] LOGIN_STAGE = {"CHANGE_SPW_REQUEST", "CHAR_POSITION_CHANGE",
             "CHECK_LOGIN_AUTH_INFO", "CHECK_SPW_EXIST_REQUEST", "CHECK_SPW_REQUEST", "CLIENT_LOCALE_REPORT",
             "CREATE_NEW_CHARACTER", "LOGIN_FILE_CHECK_REPORT_SINK", "LOGIN_FILE_LIST_REPORT_SINK",
             "LOGIN_LOCALE_REPORT_SINK", "LOGIN_PANEL_NOTICE", "LOGIN_SCREEN_REPORT_SINK", "MIGRATE_IN", "PRIVATE_SERVER_PACKET", "QUICK_LOGIN_CANCEL",

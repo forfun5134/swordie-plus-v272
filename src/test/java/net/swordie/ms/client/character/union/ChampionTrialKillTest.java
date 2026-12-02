@@ -41,6 +41,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -133,6 +134,36 @@ public class ChampionTrialKillTest {
             verify(qm, never()).removeQuest(anyInt());
             qd.verify(() -> QuestData.createQuestFromId(anyInt()));
         }
+    }
+
+    @Test
+    public void theTwentyMinutesRunFromTheFightNotTheWaitingRoom() {
+        int hardFightClock = 1800;
+        int championFightClock = 1200;
+        Quest run = mock(Quest.class);
+        Field waitingRoom = mock(Field.class);
+        when(waitingRoom.getId()).thenReturn(LOTUS_HARD_WAITING_ROOM);
+        try (MockedStatic<QuestData> qd = mockStatic(QuestData.class);
+             MockedStatic<EventManager> em = mockStatic(EventManager.class)) {
+            qd.when(() -> QuestData.createQuestFromId(ChampionTrials.RUN_QUESTS[0])).thenReturn(run);
+            ChampionTrials.onBossUiEnter(chr, LOTUS, ChampionTrials.CHAMPION_DIFFICULTY);
+            ChampionTrials.onFieldEnter(chr, waitingRoom);
+            when(qm.hasQuestInProgress(ChampionTrials.RUN_QUESTS[0])).thenReturn(true);
+
+            assertEquals(championFightClock, ChampionTrials.fightClock(chr, LOTUS_HARD_WAITING_ROOM, hardFightClock));
+            ArgumentCaptor<Runnable> clocks = ArgumentCaptor.forClass(Runnable.class);
+            em.verify(() -> EventManager.addEvent(clocks.capture(), eq(ChampionTrials.timeLimitMs(0)),
+                    eq(TimeUnit.MILLISECONDS)), times(2));
+            clocks.getAllValues().get(0).run();
+            verify(qm, never()).removeQuest(anyInt());
+            clocks.getAllValues().get(1).run();
+            verify(qm).removeQuest(ChampionTrials.RUN_QUESTS[0]);
+        }
+    }
+
+    @Test
+    public void theHardButtonKeepsTheHardFightClock() {
+        assertEquals(1800, ChampionTrials.fightClock(chr, LOTUS_HARD_WAITING_ROOM, 1800));
     }
 
     @Test

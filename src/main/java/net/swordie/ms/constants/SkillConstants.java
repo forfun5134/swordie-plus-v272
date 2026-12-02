@@ -2953,6 +2953,7 @@ public class SkillConstants {
         return switch (skillID) {
             case SiaAstelle.EMPOWERED_RAY, SiaAstelle.ENHANCED_BOOM -> SiaAstelle.STELLAR_ENHANCEMENT_II;
             case NightWalker.SHADOW_BAT_ATOM, NightWalker.SHADOW_BAT_FROM_MOB_ATOM -> NightWalker.SHADOW_BAT;
+            case Noblesse.ELEMENTAL_SHIFT_HIGH -> Noblesse.ELEMENTAL_SHIFT_FLASH;
             default -> 0;
         };
     }
@@ -3209,13 +3210,12 @@ public class SkillConstants {
         return isMakingSkillRecipe(recipeID) && recipeCodeToMakingSkillCode(recipeID) == 92040000 && recipeID == 92049002;
     }
 
+    /** Skill.wz Recipe_9204 92049000, the recipe the equipment extraction request uses (EquipExtraction). */
+    public static final int EQUIP_EXTRACTION_RECIPE = 92049000;
+
     public static boolean isDecompositionRecipe(int recipeID) {
-        if (isMakingSkillRecipe(recipeID) && recipeCodeToMakingSkillCode(recipeID) == 92040000 && recipeID == 92049000
-                || isDecompositionRecipeScroll(recipeID)
-                || isDecompositionRecipeScroll(recipeID)) {
-            return true;
-        }
-        return false;
+        return recipeID == EQUIP_EXTRACTION_RECIPE || isDecompositionRecipeCube(recipeID)
+                || isDecompositionRecipeScroll(recipeID);
     }
 
     public static int getFairyBlessingByJob(short job) {
@@ -3638,6 +3638,15 @@ public class SkillConstants {
                 return Kanna.ORDER_SPINNING_STRIKE;
             case Kanna.HEXA_ORDER_SHADE_FLETCHED_ARROW:
                 return Kanna.ORDER_SHADE_FLETCHED_ARROW;
+            // Skill.wz 42141010 info/CooltimeCheckSkillID_WZ2
+            case Kanna.HEXA_ORDER_PULVERIZING_STRIKE:
+                return Kanna.ORDER_PULVERIZING_STRIKE;
+            // Skill.wz 42141023 info/CooltimeCheckSkillID_WZ2
+            case Kanna.HEXA_ORDER_EXECUTE:
+                return Kanna.ORDER_EXECUTE;
+            // Skill.wz 42141001 info/CooltimeCheckSkillID_WZ2
+            case Kanna.HEXA_HEART_WRECK_TALISMAN:
+                return Kanna.HEART_WRECK_TALISMAN;
 
             case BeastTamer.AERIAL_RELIEF + 1:
             case BeastTamer.AERIAL_RELIEF + 2:
@@ -5662,6 +5671,9 @@ public class SkillConstants {
             case NightWalker.SHADOW_BAT_ATOM:
             case NightWalker.SHADOW_BAT_FROM_MOB_ATOM:
                 return NightWalker.SHADOW_BAT;
+            // 272 0x141121500: Elemental Shift upward jump reads Elemental Shift's level
+            case Noblesse.ELEMENTAL_SHIFT_HIGH:
+                return Noblesse.ELEMENTAL_SHIFT_FLASH;
         }
 
         return skillId;

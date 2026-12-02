@@ -15,6 +15,8 @@ import net.swordie.ms.client.character.challenger.ChallengerSeason;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
 import net.swordie.ms.client.character.challenger.NewRecruitMissions;
 import net.swordie.ms.client.character.challenger.ChallengerPass;
+import net.swordie.ms.client.character.events.BurningExpress;
+import net.swordie.ms.client.character.events.ShinePass;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.items.ItemRental;
 import net.swordie.ms.client.character.ultima.EtherionRelics;
@@ -34,6 +36,7 @@ import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.BossUiAccess;
 import net.swordie.ms.client.character.BossUiEntry;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.hexa.HexaModule;
 import net.swordie.ms.client.character.FirstEnterReward;
 import net.swordie.ms.client.character.MonsterCollection;
 import net.swordie.ms.client.character.MonsterCollectionReward;
@@ -108,6 +111,7 @@ import net.swordie.ms.client.guild.GuildBaseReturn;
 import net.swordie.ms.world.field.GenesisPassPlus;
 
 import static net.swordie.ms.enums.ChatType.SystemNotice;
+import net.swordie.ms.client.character.home.Home;
 
 public class UserHandler {
 
@@ -125,7 +129,8 @@ public class UserHandler {
         if (BattlesimInstanceHelper.onButton(chr, ui, button) || HyperBlinkTutorial.onButton(chr, ui, button)
                 || ItemBurningWindow.onButton(chr, ui, button) || WinterCountdown.onButton(chr, ui, button)
                 || GuildBaseReturn.onButton(chr, ui, button)
-                || LuxeSauna.onButton(chr, ui, button)) {
+                || LuxeSauna.onButton(chr, ui, button)
+                || ShinePass.onButton(chr, ui, button)) {
             return;
         }
         net.swordie.ms.client.character.BurningGifts.onButton(chr, ui, button);
@@ -134,6 +139,7 @@ public class UserHandler {
         ChallengerWorld.onButton(chr, ui, button);
         NewRecruitMissions.onButton(chr, ui, button);
         ChallengerPass.onButton(chr, ui, button);
+        BurningExpress.onButton(chr, ui, button);
         UltimaReport.onButton(chr, ui, button);
         UltimaTraining.onButton(chr, ui, button);
         UltimaArchive.onButton(chr, ui, button);
@@ -211,6 +217,9 @@ public class UserHandler {
         var instance = chr.getInstance();
         if (instance != null && instance.getInstanceHelper() != null) {
             instance.getInstanceHelper().onCharMove(chr);
+        }
+        if (instance != null) {
+            Home.onUserMove(chr);
         }
         field.checkCharInAffectedAreas(chr);
         field.checkCharsInMobZone();
@@ -486,6 +495,7 @@ public class UserHandler {
         int fieldSeatId = inPacket.decodeShort();
 
         if (fieldSeatId == -1) {
+            Home.standUp(chr); // off a Home chair first (GMS order)
             chr.getUp();
         }
     }
@@ -890,11 +900,26 @@ public class UserHandler {
             case Exploration:
                 MonsterCollectionExploration mce = mc.getExploration(region, session, group);
                 if (mce != null && mce.getEndDate().isExpired()) {
+                    // the group's Exploration Box (client result 9: "An Exploration Box has been awarded.")
+                    Item box = ItemData.getItemDeepCopy(MonsterCollectionData.getExplorationBox(region, session, group));
+                    if (box == null) {
+                        chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.CollectionCompletionRewardError, null));
+                        break;
+                    }
+                    box.setQuantity(1);
+                    if (!chr.canHold(box)) {
+                        chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.FullInventory,
+                                List.of(new Tuple<>((int) box.getInvType().getVal(), 1))));
+                        break;
+                    }
                     mc.removeExploration(mce);
                     net.swordie.ms.client.character.achievement.MapleAchievements.onExplorationDone(chr,
                             net.swordie.ms.loaders.MonsterCollectionData.getExplorationMinutes(region, session, group));
+                    chr.addItemToInventory(box);
                     chr.write(WvsContext.message(MessagePacket.collectionRecordMessage(mce.getPosition(), mce.getValue(false))));
-                    chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.CollectionCompletionRewardSuccess, null));
+                    chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.ExplorationBoxSuccess,
+                            List.of(new Tuple<>(box.getItemId(), 1))));
+                    chr.write(UserPacket.effect(Effect.gainQuestItem(box.getItemId(), 1)));
                 } else {
                     chr.write(WvsContext.monsterCollectionResult(MonsterCollectionResultType.TryAgainInAMoment, null));
                 }
@@ -964,7 +989,7 @@ public class UserHandler {
         Field field = chr.getField();
         Effect effect = null;
 
-        if (!chr.hasSkill(skillId)) {
+        if (!chr.hasSkill(skillId) && HexaModule.listedSkillLevel(chr, skillId) <= 0) {
             chr.getOffenseManager().addOffense(String.format("Character {%d} tried to use a skill {%d} they do not have.", chrId, skillId));
             return;
         }
@@ -1218,6 +1243,16 @@ public class UserHandler {
             chr.write(WvsContext.message(MessagePacket.questRecordExMessage(q)));
         }
         chr.dispose();
+    }
+
+    @Handler(op = InHeader.SHINE_PASS_INIT_REQUEST)
+    public static void handleShinePassInitRequest(Char chr, InPacket inPacket) {
+        if (inPacket.getUnreadAmount() < Integer.BYTES * 2) {
+            return;
+        }
+        int passIndex = inPacket.decodeInt();
+        inPacket.decodeInt(); // subtype (client sends 2)
+        ShinePass.handleInitRequest(chr, passIndex);
     }
 
     @Handler(op = InHeader.USER_TITLE_MODIFIED)

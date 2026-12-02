@@ -47,8 +47,14 @@ public final class ChallengerGear {
     static final String KEY = "ib2";
     private static final String LEDGER_KIND = "challenger_gear";
     private static final int UNIQUE_TIER = 3;
+    private static final int TIER_OPTIONS = 10000;
+    private static final int HP_PERCENT_OFFSET = 45;
+    private static final int ALL_STAT_PERCENT_OFFSET = 86;
     private static final int ATTACK_PERCENT_EPIC = 20051;
     private static final int MAGIC_ATTACK_PERCENT_EPIC = 20052;
+    private static final int KANNA_CHALLENGER_FAN = 1552151;
+    private static final int LYNN_CHALLENGER_SCEPTER = 1252128;
+    private static final int SIA_CHALLENGER_LIGHT = 1253028;
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
     private static final DateTimeFormatter UNTIL = DateTimeFormatter.ofPattern("M/d/yyyy (EEE) hh:mm a", Locale.US);
     private static AccountLedger ledger = AccountLedger.DATABASE;
@@ -80,6 +86,21 @@ public final class ChallengerGear {
 
     /** The piece of a row the character gets, 0 when its class has none. */
     static int itemOf(Char chr, Row row) {
+        if ("weapon".equals(row.kind())) {
+            int job = chr.getJob();
+            if (JobConstants.isZero(job)) {
+                return 0;
+            }
+            if (JobConstants.isKanna(job)) {
+                return KANNA_CHALLENGER_FAN;
+            }
+            if (JobConstants.isLynn(job) || JobConstants.isBeastTamer(job)) {
+                return LYNN_CHALLENGER_SCEPTER;
+            }
+            if (JobConstants.isSiaAstelle(job)) {
+                return SIA_CHALLENGER_LIGHT;
+            }
+        }
         String part = "weapon".equals(row.kind()) ? "weapon" : "secondary";
         if (row.items().startsWith("sets:")) {
             for (String set : row.items().substring("sets:".length()).split(",")) {
@@ -118,7 +139,11 @@ public final class ChallengerGear {
         for (String token : potential.split(",")) {
             switch (token.trim()) {
                 case "stat" -> {
-                    if (stat != null) {
+                    if (JobConstants.isDemonAvenger(job)) {
+                        out.add(UNIQUE_TIER * TIER_OPTIONS + HP_PERCENT_OFFSET);
+                    } else if (JobConstants.isXenon(job)) {
+                        out.add(UNIQUE_TIER * TIER_OPTIONS + ALL_STAT_PERCENT_OFFSET);
+                    } else if (stat != null) {
                         out.add(stat.option(UNIQUE_TIER));
                     }
                 }
@@ -165,6 +190,12 @@ public final class ChallengerGear {
     }
 
     private static String statName(int job) {
+        if (JobConstants.isDemonAvenger(job)) {
+            return "Max HP";
+        }
+        if (JobConstants.isXenon(job)) {
+            return "All Stat";
+        }
         GiftBoxes.PotentialStat stat = GiftBoxes.mainPotential(job);
         return stat == null ? "main" : stat.name();
     }

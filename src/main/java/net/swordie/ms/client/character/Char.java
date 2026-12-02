@@ -1,7 +1,10 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.client.partyquests.towerofoz.OzTowerModule;
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.challenger.ItemBurningPlus;
+import net.swordie.ms.client.character.events.BurningExpress;
+import net.swordie.ms.client.character.events.ShinePass;
 import net.swordie.ms.client.jobs.common.ContinuousRing;
 import net.swordie.ms.client.jobs.common.GuildSkillHandler;
 import net.swordie.ms.client.character.challenger.EmergencyEscape;
@@ -16,6 +19,7 @@ import net.swordie.ms.client.character.skills.vmatrix.V271SpecialNodes;
 import net.swordie.ms.client.character.union.AccountArtifactService;
 import net.swordie.ms.client.guild.HeroicGuildRules;
 import net.swordie.ms.constants.FieldConstants;
+import net.swordie.ms.client.jobs.cygnus.Mihile;
 import net.swordie.ms.client.jobs.cygnus.Noblesse;
 import net.swordie.ms.client.jobs.common.SixthJobSkills;
 import net.swordie.ms.Server;
@@ -211,6 +215,9 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
 import static net.swordie.ms.enums.ChatType.SystemNotice;
 import static net.swordie.ms.enums.InvType.*;
 import static net.swordie.ms.enums.InventoryOperation.*;
+import net.swordie.ms.handlers.user.ClientRecordHandler;
+import net.swordie.ms.client.character.home.Home;
+import net.swordie.ms.client.character.home.HomeEpisodes;
 
 /**
  * Created on 11/17/2017.
@@ -313,6 +320,7 @@ public class Char {
 
     private int partyID = 0; // Just for DB purposes
     private int previousFieldID;
+    private transient int ornateChestEntrance;
     private int location;
 
     private List<Integer> towerChairs;
@@ -436,6 +444,25 @@ public class Char {
     private transient int storySkipLanding;
     /** the account-level Item Burning Plus start, read from the ledger the first time this session asks */
     private transient Boolean itemBurningPlusStarted;
+    private transient long challengerPassPendingRunId;
+    private transient String challengerPassPendingWeek;
+    private transient int challengerPassPendingKills;
+    private final transient Object challengerPassPendingLock = new Object();
+    private transient long burningExpressPendingRunId;
+    private transient String burningExpressPendingDate;
+    private transient int burningExpressPendingKills;
+    private transient int burningExpressKnownKills;
+    private transient int burningExpressKnownDay;
+    private transient boolean burningExpressCompletedToday;
+    private final transient Object burningExpressPendingLock = new Object();
+    private transient long shinePassTimeGiftRunId;
+    private transient String shinePassTimeGiftSessionDate;
+    private transient long shinePassTimeGiftStartMs;
+    private transient long shinePassKnownRunId;
+    private transient long shinePassKnownEpoch;
+    private transient boolean shinePassKnownLoaded;
+    private transient boolean shinePassKnownPremium;
+    private final transient Object shinePassLock = new Object();
     private final transient CharState session = new CharState();
     private static final Map<Integer, CharState> KEPT_STATE = new ConcurrentHashMap<>();
     private transient boolean fieldBuffRuleOn;
@@ -3176,6 +3203,31 @@ public class Char {
         warp(toField, toPortal, false);
     }
 
+    private static final int KUPOS_RIDE = 1932165; // Stone Colossus: Kupo's car (scripts q31336s/q31339s, portals)
+    private static final int KUPOS_ROADS = 24009080; // field id / 10 of Kupo's roads 240090800/801
+    private static final int RIENA_SKIFF = 1930000; // Helmsman Tanya's skiff (enter_141060000, riena_anchor)
+    private static final int RIENA_STRAIT = 141060000;
+
+    /**
+     * Kupo's car is ridden only on his roads (240090800/801): leaving them takes you off it. The ride scripts remove
+     * it on a timer, which didn't fire when the instance timer warped the character first (stuck riding it in
+     * Kupo's Station), so a map change does it too.
+     */
+    private void dismountKuposRide(Field toField) {
+        TemporaryStatManager tsm = getTemporaryStatManager();
+        if (tsm == null || !tsm.hasStat(CharacterTemporaryStat.RideVehicle)) {
+            return;
+        }
+        int ride = tsm.getOption(CharacterTemporaryStat.RideVehicle).nOption;
+        if (ride == KUPOS_RIDE && toField.getId() / 10 != KUPOS_ROADS) {
+            tsm.removeStat(CharacterTemporaryStat.RideVehicle);
+            getScriptManager().lockInGameUI(false, false);
+        } else if (ride == RIENA_SKIFF && toField.getId() != RIENA_STRAIT) {
+            // the anchor portals take it off; a warp out any other way (return scroll, GM warp, death) did not
+            tsm.removeStat(CharacterTemporaryStat.RideVehicle);
+        }
+    }
+
     /**
      * Warps this character to a given field, at a given portal.
      * Ensures that the previous map does not contain this Char anymore, and that the new field
@@ -3244,6 +3296,7 @@ public class Char {
             characterData = true; // quest records a story skip kept back (QuestManager#isQuiet)
         }
 
+        dismountKuposRide(toField);
         updateFieldBuffRule(toField, characterData && currentField == toField);
         initCharInNewField(toField, portal, characterData, currentField != null);
         if (currentField != null) {
@@ -3358,6 +3411,7 @@ public class Char {
             write(FieldPacket.momentAreaOffAll(true, fi.getAreaControl()));
         }
         SpineEffectFieldModule.onEnter(this, getFieldID());
+        HomeEpisodes.onFieldEnter(this, getFieldID());
         FieldEntryStates.sendAfterUsers(this);
         QuestMapTags.onEnter(this);
 
@@ -3397,7 +3451,7 @@ public class Char {
     /** The instance's clock on entering one of its maps: the Tower of Oz bar, or the clock it runs (GMS rounds up). */
     public void sendInstanceClock(Instance instance) {
         if (FieldConstants.isTowerOfOzField(getFieldID())) {
-            write(CUIHandler.towerOfOzUpdate(FieldConstants.isTowerOfOzRestField(getFieldID()), (int) instance.getRemainingTime(), (int) instance.getProperty(OzConstants.MAX_TIME) * 1000));
+            OzTowerModule.sendFloorClock(this, instance);
         } else if (instance.getClockPacket() != null && instance.getClockPacket().getClockType() == ClockType.SecondsClock) {
             write(FieldPacket.clock(ClockPacket.secondsClock((int) Math.ceil(instance.getRemainingTime() / 1000.0))));
         } else if (instance.getClockPacket() != null && instance.getClockPacket().getClockType() == ClockType.ElapsedTimer) {
@@ -3523,15 +3577,38 @@ public class Char {
         write(WvsContext.emptyBossRewardStorage()); // no party reward distribution here, so it stays empty
     }
 
+    /**
+     * The new-quest alert (quest-ex 1099 "qid=N") over the character's head stays until the client says it was seen.
+     * One naming a quest that isn't in progress any more (finished, dropped, or from before an update) can't be opened
+     * and never clears: it is cleared on login.
+     */
+    private void clearStaleQuestAlert() {
+        String alert = getScriptManager().getQRValue(QuestConstants.QUEST_ALERT, "qid");
+        if (alert == null || alert.isEmpty()) {
+            return;
+        }
+        try {
+            if (getQuestManager().hasQuestInProgress(Integer.parseInt(alert.trim()))) {
+                return;
+            }
+        } catch (NumberFormatException ignored) {
+            // not a quest id: clear it
+        }
+        ClientRecordHandler.setQuestEx(this, QuestConstants.QUEST_ALERT, "");
+    }
+
     public void login() {
         applyNewDayUponLogin(); // Dailies Reset if character wasn't online
         getAccount().applyCompletedAccountQuests(this);
+        Home.shareFinishedTutorial(this); // the Home is the account's
         getQuestManager().withRecordsHeld(() -> LevelUnlockModule.check(this)); // Inner Ability, 5th job and Legion unlock without their quests
         MapleAchievements.sendLogin(this); // the v271 character data carries no achievement block
         HexaModule.onLogin(this); // HEXA Matrix costs
         getQuestManager().withRecordsHeld(() -> UnionArtifactModule.onLogin(this));
         WorldMapTravel.sync(this);
+        clearStaleQuestAlert();
         ClassQuestSetupModule.onLogin(this); // job advancement quests reachable for classes created past their tutorial
+        HoYoungSkillFix.onLogin(this); // Ho Young's 1st job skills and trimmed SP
         OnboardingModule.onLogin(this); // a welcome on the first login
         net.swordie.ms.client.character.items.InverseCodex.onLogin(this); // the codex's daily anti-magic loss
         TutorialModule.onLogin(this);
@@ -3550,6 +3627,7 @@ public class Char {
         UltimaEvent.sync(this); // the Ultima windows' records
         NewPlayerModule.onLogin(this); // rested EXP
         ProgressionLog.onLogin(this);
+        EarStyle.syncRecord(this); // ears saved before the ear record was written
         Zero.onLogin(this); // both forms' max HP for the level, AP put into Max MP comes back
         TestCharacterKit.onLogin(this); // a character !allclasses made
 
@@ -4019,8 +4097,9 @@ public class Char {
         }
         long incExp = eii == null ? amount : eii.getIncEXP();
         // the Blueberry Farm applies no EXP buff effects
+        long extraExpPct = (getTotalStat(BaseStat.expR) - 100L) + ShinePass.bonusExpPct(this);
         long expFromExtraExpR = BlueberryFarm.isFarm(getField()) ? 0
-                : (long) (incExp * ((getTotalStat(BaseStat.expR) - 100) / 100D)); // int capped big gains
+                : (long) (incExp * (extraExpPct / 100D)); // int capped big gains
         if (eii != null) {
             eii.setIndieBonusExp(Util.maxInt(expFromExtraExpR));
         }
@@ -5622,8 +5701,9 @@ public class Char {
         }
         Drop drop = new Drop(-1, item, true);
         drop.setMobExp(mob.getForcedMobStat().getExp());
-        drop.setMinLevelToPickup(mob.getForcedMobStat().getLevel());
+        // no minimum level to pick up a combo orb (it was the monster's level, which GMS doesn't have)
         drop.setOwnerID(getId());
+        // GMS puts the orb where the monster that made the combo died, not on the player
         getField().drop(drop, mob.getPosition().deepCopy());
     }
 
@@ -5878,8 +5958,18 @@ public class Char {
      * login doesn't land in a map whose instance is gone.
      */
     public void leaveForcedReturnMap(Field field) {
+        if (field != null && Home.isHomeMap(field.getId())) {
+            // GMS: logging out in your Home puts you back in Querencia's town square at the house portal (goHome)
+            setFieldID(Home.RETURN_MAP);
+            getAvatarData().getCharacterStat().setPortal(Home.returnPortalId());
+            return;
+        }
         if (field != null && field.getInfo() != null && field.getInfo().getForcedReturn() != GameConstants.NO_MAP_ID) {
             setFieldID(field.getInfo().getForcedReturn());
+        } else if (field != null && field.getInfo() != null && ScriptManagerImpl.isBossWaitingRoom(field.getId())
+                && field.getInfo().getReturnMap() != GameConstants.NO_MAP_ID && field.getInfo().getReturnMap() > 0) {
+            // a boss waiting room whose Map.wz has no forcedReturn: GMS still logs you in outside it
+            setFieldID(field.getInfo().getReturnMap());
         }
     }
 
@@ -5951,6 +6041,9 @@ public class Char {
             NewPlayerModule.onLogout(this); // when, for rested EXP
             ProgressionLog.onLogout(this);
             WinterCountdown.onLogout(this); // the kills counted in memory
+            ChallengerPass.flushPendingKills(this);
+            BurningExpress.flushPendingKills(this);
+            ShinePass.onLogout(this);
             net.swordie.ms.ext.ServerHooks.onLogout(this);
 
         } catch (Exception e) {
@@ -6047,6 +6140,196 @@ public class Char {
 
     public void setLuxeSaunaStay(LuxeSauna.Stay luxeSaunaStay) {
         this.luxeSaunaStay = luxeSaunaStay;
+    }
+
+    /** Buffered Challenger Pass near-level kills not yet flushed to ChallengerPassStore. */
+    public record ChallengerPassPending(long runId, String weekKey, int kills) {
+    }
+
+    public int addChallengerPassPendingKill(long runId, String weekKey) {
+        synchronized (challengerPassPendingLock) {
+            challengerPassPendingRunId = runId;
+            challengerPassPendingWeek = weekKey;
+            return ++challengerPassPendingKills;
+        }
+    }
+
+    public ChallengerPassPending getChallengerPassPending() {
+        synchronized (challengerPassPendingLock) {
+            return new ChallengerPassPending(challengerPassPendingRunId, challengerPassPendingWeek,
+                    challengerPassPendingKills);
+        }
+    }
+
+    public ChallengerPassPending drainChallengerPassPending() {
+        synchronized (challengerPassPendingLock) {
+            ChallengerPassPending pending = new ChallengerPassPending(challengerPassPendingRunId,
+                    challengerPassPendingWeek, challengerPassPendingKills);
+            challengerPassPendingRunId = 0L;
+            challengerPassPendingWeek = null;
+            challengerPassPendingKills = 0;
+            return pending;
+        }
+    }
+
+    public void restoreChallengerPassPending(long runId, String weekKey, int kills) {
+        if (kills <= 0 || runId <= 0 || weekKey == null || weekKey.isEmpty()) {
+            return;
+        }
+        synchronized (challengerPassPendingLock) {
+            if (challengerPassPendingKills == 0) {
+                challengerPassPendingRunId = runId;
+                challengerPassPendingWeek = weekKey;
+                challengerPassPendingKills = kills;
+            } else if (challengerPassPendingRunId == runId && weekKey.equals(challengerPassPendingWeek)) {
+                challengerPassPendingKills += kills;
+            }
+        }
+    }
+
+    /** Buffered Burning Express near-level kills and snapshot not yet flushed to BurningExpressStore. */
+    public record BurningExpressPending(long runId, String dateKey, int pendingKills, int knownKills, int day,
+                                        boolean completedToday) {
+    }
+
+    /** Result of buffering one Burning Express mob kill in memory. */
+    public record BurningExpressKillTick(int pendingKills, int totalKills) {
+    }
+
+    public void syncBurningExpressSnapshot(long runId, String dateKey, int knownKills, int day,
+                                           boolean completedToday) {
+        synchronized (burningExpressPendingLock) {
+            burningExpressPendingRunId = runId;
+            burningExpressPendingDate = dateKey;
+            burningExpressKnownKills = knownKills;
+            burningExpressKnownDay = day;
+            burningExpressCompletedToday = completedToday;
+        }
+    }
+
+    public BurningExpressKillTick addBurningExpressPendingKill(long runId, String dateKey, int killsPerDay) {
+        synchronized (burningExpressPendingLock) {
+            if (burningExpressPendingRunId != runId || !dateKey.equals(burningExpressPendingDate)) {
+                burningExpressPendingRunId = runId;
+                burningExpressPendingDate = dateKey;
+                burningExpressKnownKills = 0;
+                burningExpressPendingKills = 0;
+                burningExpressCompletedToday = false;
+            }
+            burningExpressPendingKills++;
+            int total = Math.min(killsPerDay, burningExpressKnownKills + burningExpressPendingKills);
+            return new BurningExpressKillTick(burningExpressPendingKills, total);
+        }
+    }
+
+    public BurningExpressPending getBurningExpressPending() {
+        synchronized (burningExpressPendingLock) {
+            return new BurningExpressPending(burningExpressPendingRunId, burningExpressPendingDate,
+                    burningExpressPendingKills, burningExpressKnownKills, burningExpressKnownDay,
+                    burningExpressCompletedToday);
+        }
+    }
+
+    public BurningExpressPending drainBurningExpressPending() {
+        synchronized (burningExpressPendingLock) {
+            BurningExpressPending pending = new BurningExpressPending(burningExpressPendingRunId,
+                    burningExpressPendingDate, burningExpressPendingKills, burningExpressKnownKills,
+                    burningExpressKnownDay, burningExpressCompletedToday);
+            burningExpressPendingKills = 0;
+            return pending;
+        }
+    }
+
+    public void restoreBurningExpressPending(long runId, String dateKey, int kills) {
+        if (kills <= 0 || runId <= 0 || dateKey == null || dateKey.isEmpty()) {
+            return;
+        }
+        synchronized (burningExpressPendingLock) {
+            if (burningExpressPendingKills == 0) {
+                burningExpressPendingRunId = runId;
+                burningExpressPendingDate = dateKey;
+                burningExpressPendingKills = kills;
+            } else if (burningExpressPendingRunId == runId && dateKey.equals(burningExpressPendingDate)) {
+                burningExpressPendingKills += kills;
+            }
+        }
+    }
+
+    public record ShinePassTimeGiftSession(long runId, String sessionDate, long startMs) {
+    }
+
+    public void startShinePassTimeGift(long runId, String sessionDate, long startMs) {
+        if (runId <= 0 || sessionDate == null || sessionDate.isEmpty() || startMs <= 0) {
+            return;
+        }
+        synchronized (shinePassLock) {
+            shinePassTimeGiftRunId = runId;
+            shinePassTimeGiftSessionDate = sessionDate;
+            shinePassTimeGiftStartMs = startMs;
+        }
+    }
+
+    public ShinePassTimeGiftSession getShinePassTimeGiftSession() {
+        synchronized (shinePassLock) {
+            if (shinePassTimeGiftRunId <= 0 || shinePassTimeGiftStartMs <= 0) {
+                return null;
+            }
+            return new ShinePassTimeGiftSession(shinePassTimeGiftRunId, shinePassTimeGiftSessionDate,
+                    shinePassTimeGiftStartMs);
+        }
+    }
+
+    public ShinePassTimeGiftSession drainShinePassTimeGiftSession() {
+        synchronized (shinePassLock) {
+            ShinePassTimeGiftSession session = shinePassTimeGiftRunId > 0 && shinePassTimeGiftStartMs > 0
+                    ? new ShinePassTimeGiftSession(shinePassTimeGiftRunId, shinePassTimeGiftSessionDate,
+                            shinePassTimeGiftStartMs)
+                    : null;
+            shinePassTimeGiftRunId = 0L;
+            shinePassTimeGiftSessionDate = null;
+            shinePassTimeGiftStartMs = 0L;
+            return session;
+        }
+    }
+
+    public void restoreShinePassTimeGiftSession(long runId, String sessionDate, long startMs) {
+        if (runId <= 0 || sessionDate == null || sessionDate.isEmpty() || startMs <= 0) {
+            return;
+        }
+        synchronized (shinePassLock) {
+            if (shinePassTimeGiftStartMs <= 0) {
+                shinePassTimeGiftRunId = runId;
+                shinePassTimeGiftSessionDate = sessionDate;
+                shinePassTimeGiftStartMs = startMs;
+            }
+        }
+    }
+
+    public void updateShinePassCache(long runId, boolean premiumActive, long epoch) {
+        synchronized (shinePassLock) {
+            shinePassKnownRunId = runId;
+            shinePassKnownEpoch = epoch;
+            shinePassKnownLoaded = true;
+            shinePassKnownPremium = premiumActive;
+        }
+    }
+
+    public Boolean getCachedShinePassPremium(long runId, long epoch) {
+        synchronized (shinePassLock) {
+            if (!shinePassKnownLoaded || shinePassKnownRunId != runId || shinePassKnownEpoch != epoch) {
+                return null;
+            }
+            return shinePassKnownPremium;
+        }
+    }
+
+    public void clearShinePassCache() {
+        synchronized (shinePassLock) {
+            shinePassKnownLoaded = false;
+            shinePassKnownRunId = 0L;
+            shinePassKnownEpoch = 0L;
+            shinePassKnownPremium = false;
+        }
     }
 
     public void setBossPractice(boolean bossPractice) {
@@ -6974,6 +7257,9 @@ public class Char {
         // HEXA Stat main stat
         stat += HexaEffects.getMainStat(this, baseStat);
         stat += ErdaLinkEffects.getFlatStat(this, baseStat);
+        if (baseStat == BaseStat.dropR) {
+            stat += ShinePass.bonusDropPct(this);
+        }
         return stat;
     }
 
@@ -7332,8 +7618,9 @@ public class Char {
 
     public long getRemainingCoolTime(int skillId) {
         var nextAvailableTime = getSkillCooltimeBySkillId(skillId);
-        if (System.currentTimeMillis() < nextAvailableTime) {
-            return Math.max(0, nextAvailableTime - System.currentTimeMillis());
+        long now = Util.getCurrentTimeLong();
+        if (now < nextAvailableTime) {
+            return nextAvailableTime - now;
         }
         return 0L;
     }
@@ -7345,7 +7632,7 @@ public class Char {
      * @return whether or not a skill is currently on cooldown
      */
     public boolean hasSkillOnCooldown(int skillID) {
-        return getSkillCooltimeBySkillId(skillID) > System.currentTimeMillis();
+        return getSkillCooltimeBySkillId(skillID) > Util.getCurrentTimeLong();
     }
 
     /**
@@ -7411,6 +7698,10 @@ public class Char {
         } else if (skill == null && attackInfo != null) {
             // a HEXA-boosted attack (Shadow Bite VI): its level comes with the boost node
             slv = HexaModule.boostedCastLevel(this, skillID, attackInfo.slv);
+            if (slv <= 0) {
+                // a skill a HEXA node only lists has no record: the node's level
+                slv = HexaModule.listedSkillLevel(this, skillID);
+            }
         }
         return slv;
     }
@@ -8292,6 +8583,7 @@ public class Char {
     public void changeChannelAndWarp(int channelId, int fieldId) {
         if(familiarCodexManager!=null)familiarCodexManager.suspendGauge();
         setChangingChannel(true);
+        ShinePass.flushTimeGift(this);
         Field field = getField();
         if (field != null && getScriptManager() != null) {
             getScriptManager().endSceneOnFieldLeave(field.getId());
@@ -8429,6 +8721,14 @@ public class Char {
         this.previousFieldID = previousFieldID;
     }
 
+    public int getOrnateChestEntrance() {
+        return ornateChestEntrance;
+    }
+
+    public void setOrnateChestEntrance(int ornateChestEntrance) {
+        this.ornateChestEntrance = ornateChestEntrance;
+    }
+
     public void trySpawnRandomPortal() {
         var field = getField();
         if (field.isChannelField() && getNextRandomPortalTime() <= System.currentTimeMillis()
@@ -8521,6 +8821,12 @@ public class Char {
                     : new java.util.concurrent.CopyOnWriteArrayList<>(HexaModule.DAO.skillsByChar(this));
         }
         return hexaSkills;
+    }
+
+    /** The HEXA nodes already loaded (at login), empty when they are not: never reads the database. */
+    public List<HexaSkill> getLoadedHexaSkills() {
+        List<HexaSkill> loaded = hexaSkills;
+        return loaded == null ? List.of() : loaded;
     }
 
     public List<HexaStat> getHexaStats() {
@@ -8899,6 +9205,9 @@ public class Char {
     public void addMakingSkillProficiency(int skillID, int amount) {
         int makingSkillID = SkillConstants.recipeCodeToMakingSkillCode(skillID);
         int level = getMakingSkillLevel(makingSkillID);
+        if (level >= Professions.maxLevel(makingSkillID)) {
+            return;
+        }
 
         int neededExp = SkillConstants.getNeededProficiency(level);
         if (neededExp <= 0) {
@@ -8906,7 +9215,8 @@ public class Char {
         }
         int exp = getMakingSkillProficiency(makingSkillID);
         if (exp >= neededExp) {
-            write(UserLocal.chatMsg(ChatType.GameDesc, "You can't gain any more Herbalism mastery until you level your skill."));
+            write(UserLocal.chatMsg(ChatType.GameDesc, "You can't gain any more " + SkillConstants.getMakingSkillName(makingSkillID)
+                    + " mastery until you level your skill."));
             write(UserLocal.chatMsg(ChatType.GameDesc, "See the appropriate NPC in Ardentmill to level up."));
             setMakingSkillProficiency(makingSkillID, neededExp);
             return;
@@ -8923,6 +9233,9 @@ public class Char {
 
     public void makingSkillLevelUp(int skillID) {
         int level = getMakingSkillLevel(skillID);
+        if (level >= Professions.maxLevel(skillID)) {
+            return;
+        }
         int neededExp = SkillConstants.getNeededProficiency(level);
         if (neededExp <= 0) {
             return;
@@ -9078,7 +9391,7 @@ public class Char {
     // Empress's Blessing goes up to this level; each level of the Cygnus/Mihile character's Noble Mind adds to it
     // (up to 30)
     private static final int EMPRESS_BLESSING_BASE_MAX_LEVEL = 24;
-    private static final int[] NOBLE_MIND_SKILLS = {10000202, 50000202};
+    private static final int[] NOBLE_MIND_SKILLS = {Noblesse.NOBLE_MIND, Mihile.NOBLE_MIND};
 
     /**
      * Blessing of the Fairy (1 level per 10 levels of the highest other character, max 20) and Empress's Blessing (1
@@ -9191,6 +9504,8 @@ public class Char {
         int job = getJob();
         if (JobConstants.isCygnusKnight(job) && job / 100 >= 11 && job / 100 <= 15 && getSkill(Noblesse.NOBLE_MIND) == null) {
             addSkill(Noblesse.NOBLE_MIND, 0, 6);
+        } else if (JobConstants.isMihile(job)) {
+            ClassQuestSetupModule.syncMihileNobleMind(this);
         }
     }
 
@@ -9352,6 +9667,21 @@ public class Char {
     private static final CharacterTemporaryStat[] CURE_STATS = {CharacterTemporaryStat.Poison,
             CharacterTemporaryStat.Seal, CharacterTemporaryStat.Darkness, CharacterTemporaryStat.Weakness,
             CharacterTemporaryStat.Curse};
+
+    /** Whether the item's cure flags match a debuff currently on this character. */
+    public boolean hasDebuffCuredBy(ItemInfo itemInfo) {
+        int flags = itemInfo.getCureFlags();
+        TemporaryStatManager tsm = getTemporaryStatManager();
+        if (flags == (1 << CURE_STATS.length) - 1) {
+            return tsm.hasCleansableDebuff();
+        }
+        for (int i = 0; i < CURE_STATS.length; i++) {
+            if ((flags & (1 << i)) != 0 && tsm.hasStat(CURE_STATS[i])) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /**
      * The cures of Item.wz spec poison/seal/darkness/weakness/curse: Antidote, Eyedrop, Tonic, Holy Water and the
@@ -10154,6 +10484,9 @@ public class Char {
 
     public void setInCashShop(boolean inCashShop) {
         this.inCashShop = inCashShop;
+        if (inCashShop) {
+            ShinePass.pauseTimeGift(this);
+        }
     }
 
     public void addMatrixRecord(MatrixRecord mr) {
@@ -10327,6 +10660,9 @@ public class Char {
 
     public void setInAuctionHouse(boolean inAuctionHouse) {
         this.inAuctionHouse = inAuctionHouse;
+        if (inAuctionHouse) {
+            ShinePass.pauseTimeGift(this);
+        }
     }
 
     public void sendToAuctionHouse() {
@@ -11235,15 +11571,16 @@ public class Char {
      * Invoked on the start of each new day (server Time)
      */
     public void onNewDay() {
-        chatMessage("Your dailies have been refreshed.");
+        resetDailyQuestsIfNeeded();
         Server.getInstance().getDailiesManager().reset(this, true);
-        getAccount().refreshDailyEntriesList();
-        Server.getInstance().getDailiesManager().resetQuests(this);
-        getQuestManager().setHiddenRecord(DAILY_QUESTS_RESET_QR, net.swordie.ms.util.ResetClock.today().toString());
+        chatMessage("Your dailies have been refreshed.");
         RewardPointWallet.sync(this);
         MapleTour.sync(this);
         MonsterPark.syncClientClearRecords(this);
         AccountArtifactService.onNewDay(this);
+        ChallengerPass.onNewDay(this);
+        BurningExpress.onNewDay(this);
+        ShinePass.onNewDay(this);
         if (familiarCodexManager != null) {
             familiarCodexManager.onNewDay();
         }
@@ -11253,13 +11590,19 @@ public class Char {
      * If user was not online when 'onServerNewDay' was invoked. Apply it upon login.
      */
     public void applyNewDayUponLogin() {
-        // each daily resets by its own date
+        resetDailyQuestsIfNeeded();
         Server.getInstance().getDailiesManager().reset(this, false);
-        // the region dailies are cleared once a day, at the first login of a new day
-        String today = net.swordie.ms.util.ResetClock.today().toString();
-        if (!today.equals(getQuestManager().getHiddenRecord(DAILY_QUESTS_RESET_QR))) {
-            Server.getInstance().getDailiesManager().resetQuests(this);
-            getQuestManager().setHiddenRecord(DAILY_QUESTS_RESET_QR, today);
+    }
+
+    private void resetDailyQuestsIfNeeded() {
+        var quests = getQuestManager();
+        synchronized (quests) {
+            // Login and the midnight timer can both reach this character on the same day.
+            String today = ResetClock.today().toString();
+            if (!today.equals(quests.getHiddenRecord(DAILY_QUESTS_RESET_QR))) {
+                Server.getInstance().getDailiesManager().resetQuests(this);
+                quests.setHiddenRecord(DAILY_QUESTS_RESET_QR, today);
+            }
         }
     }
 

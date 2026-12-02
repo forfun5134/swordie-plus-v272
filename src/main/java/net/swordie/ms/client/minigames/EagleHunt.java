@@ -23,7 +23,7 @@ public class EagleHunt {
     public static final int REWARD_FIELD = 993000601;
     private static final int SCORE_QR = 15141;
     private static final String SCORE_KEY = "point";
-    private static final int MISSION_QR = 31359; // a "mission" value here blocks the client's shots
+    public static final int MISSION_QR = 31359; // a "mission" value here blocks the client's shots
     private static final int TIME = 30;
     private static final int ON_SCREEN = 8;
     private static final int EAGLE_MOB = 9833000;

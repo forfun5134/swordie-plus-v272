@@ -14,6 +14,8 @@ def say(speaker, text, first=False):
     else:
         sm.sendSay(text)
 
+# the scene's delays and camera moves are answered only in direction mode
+sm.lockInGameUI(True, False)
 sm.forcedFlip(True)
 sm.zoomCamera(0, 700, 0, 2690, -860)
 sm.sendDelay(1200)
@@ -95,6 +97,7 @@ sm.sendDelay(1000)
 say(KANNA, "#face0#As you wish, Princess. I'll be back.")
 sm.sendDelay(600)
 sm.sendDelay(500)
+sm.lockInGameUI(False, True)
 if chr.getJob() == 4200:
     if not sm.canHold(CACOPHONOUS_KANNA):
         sm.sendNext("Please make space in your Equip inventory.")

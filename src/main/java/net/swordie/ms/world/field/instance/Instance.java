@@ -50,6 +50,7 @@ public class Instance {
     // guild
     private int enterFieldId;
     private int entryDeathCount;
+    private int startDeathCount; // the lives everyone entered with (0: no death count)
     private int enterPortalId;
     private int forcedReturn;
     /** where a removed player goes when the enter map has no forced return (999999999) */
@@ -114,6 +115,16 @@ public class Instance {
 
     public Map<Integer, Long> getBossDamage() {
         return bossDamage;
+    }
+
+    /** The lives each character entered with (0 when the instance has no death count). */
+    public int getStartDeathCount() {
+        return startDeathCount;
+    }
+
+    /** When the instance started (currentTimeMillis). */
+    public long getStartTime() {
+        return startTime;
     }
 
     public void setEntryDeathCount(int entryDeathCount) {
@@ -494,6 +505,7 @@ public class Instance {
         // Warp all chars to the field
         //
         int deaths = entryDeathCount > 0 || instanceHelper == null ? entryDeathCount : instanceHelper.entryDeathCount();
+        startDeathCount = deaths;
         for (Char chr : getChars()) {
             warpIn(chr, fieldId, portalId, deaths);
         }
@@ -918,12 +930,26 @@ public class Instance {
         }
     }
 
+    /** Takes ms off the time left; the clear timer follows unless the clock is stopped. */
+    public void cutRemainingTime(long ms) {
+        warpOutTimeout -= ms;
+        if (pauseTime == 0L) {
+            updateWarpOutTimer();
+        }
+    }
+
     public void pauseTimer() {
         if (pauseTime > 0L) { // Clock is already paused
             return;
         }
         pauseTime = Util.getCurrentTimeLong(); // save the start of the pause. Later to be calculated to know how much time has been added to the instance.
         EventManager.stopTimer(warpOutTimer); // stop the warpout timer.
+    }
+
+    /** Stops the clock with exactly this many seconds left. */
+    public void pauseTimerAt(int seconds) {
+        pauseTimer();
+        warpOutTimeout = pauseTime + seconds * 1000L;
     }
 
     public void resumeTimer() {

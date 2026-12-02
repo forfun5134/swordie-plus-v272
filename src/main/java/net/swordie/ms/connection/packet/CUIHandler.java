@@ -21,6 +21,8 @@ public class CUIHandler {
     /** TOWER_OF_OZ_TIMER_INFO: the timer type, its state and the quest that keeps it. */
     private static final int OZ_TIMER_TYPE = 1, OZ_TIMER_IDLE = 0, OZ_TIMER_PAUSE = 1, OZ_TIMER_COUNTDOWN = 2, OZ_TIMER_END = 3,
             OZ_TIMER_QUEST = QuestConstants.TOWER_OF_OZ_TIMER;
+    /** The floor timer's type: no client window has it (272 0x1454aaf80 builds types 1-8 only), so 0x144989c70 drops it. */
+    private static final int OZ_FLOOR_TIMER_TYPE = 0, OZ_FLOOR_TIMER_QUEST = QuestConstants.TOWER_OF_OZ_FLOOR_TIMER;
 
     /**
      * Opens the Legion window (client 0x143ec10d0): int unclaimed raid coins (the Claim Coins tooltip shows it against
@@ -217,15 +219,24 @@ public class CUIHandler {
         return towerOfOzTimer(OZ_TIMER_END, -1, 0);
     }
 
+    /** The end of a floor's own timer (quest 42029), sent as a floor is left and on the lobby return. */
+    public static OutPacket towerOfOzFloorTimerEnd() {
+        return towerOfOzTimer(OZ_FLOOR_TIMER_TYPE, OZ_TIMER_END, -1, 0, OZ_FLOOR_TIMER_QUEST);
+    }
+
     private static OutPacket towerOfOzTimer(int state, int remainingTimeMS, int maxTimeMS) {
+        return towerOfOzTimer(OZ_TIMER_TYPE, state, remainingTimeMS, maxTimeMS, OZ_TIMER_QUEST);
+    }
+
+    private static OutPacket towerOfOzTimer(int type, int state, int remainingTimeMS, int maxTimeMS, int questId) {
         OutPacket outPacket = new OutPacket(OutHeader.TOWER_OF_OZ_TIMER_INFO);
 
-        outPacket.encodeInt(OZ_TIMER_TYPE);
+        outPacket.encodeInt(type);
         outPacket.encodeInt(state);
         outPacket.encodeInt(remainingTimeMS);
         outPacket.encodeInt(0); // meaning not mapped
         outPacket.encodeInt(maxTimeMS);
-        outPacket.encodeInt(OZ_TIMER_QUEST);
+        outPacket.encodeInt(questId);
 
         return outPacket;
     }

@@ -1,5 +1,6 @@
 package net.swordie.ms.handlers.user;
 
+import net.swordie.ms.ServerSettings;
 import net.swordie.ms.client.character.events.SpecterBlast;
 import net.swordie.ms.client.character.skills.SkillCooldownStart;
 import net.swordie.ms.constants.GameConstants;
@@ -17,6 +18,7 @@ import net.swordie.ms.client.jobs.adventurer.PinkBean;
 import net.swordie.ms.client.jobs.adventurer.Kinesis;
 import net.swordie.ms.client.jobs.Zero;
 import net.swordie.ms.client.character.skills.SkillStat;
+import net.swordie.ms.client.character.hexa.HexaModule;
 import net.swordie.ms.client.jobs.common.SixthJobSkills;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.Client;
@@ -94,6 +96,8 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.KeyDownMoving;
 
 public class SkillHandler {
+
+    private static final int MAX_LOGGED_FUSION_CHARS = 512;
 
     private static final Logger log = LogManager.getLogger();
     private static final int MAX_MULTI_AREA_DOT_RECTS = 32;
@@ -456,7 +460,11 @@ public class SkillHandler {
         int objID = inPacket.decodeInt();
         int skillID = inPacket.decodeInt();
         int skillID2 = SkillConstants.getActualSkillIDfromSkillID(skillID);
-        if (!chr.hasSkill(skillID) && !chr.hasSkill(skillID2)) {
+        // HEXA Storm Break and its field have no skill record: the Zero node only lists them
+        int slv = chr.hasSkill(skillID2) ? chr.getSkill(skillID2).getCurrentLevel()
+                : chr.hasSkill(skillID) ? chr.getSkill(skillID).getCurrentLevel()
+                : HexaModule.listedSkillLevel(chr, skillID2);
+        if (slv <= 0) {
             chr.getOffenseManager().addOffense("Tried creating an aura by grenade with unavailable skill.", 0, skillID);
             return;
         }
@@ -465,11 +473,9 @@ public class SkillHandler {
         // HEXA Storm Break's field has no data of its own: it has Severe Storm Break's shape
         int shapeID = skillID == Zero.HEXA_STORM_BREAK_FIELD ? Zero.ADV_STORM_BREAK_SHOCKWAVE : skillID;
         SkillInfo fci = SkillData.getSkillInfoOrLog(shapeID, "aura by grenade");
-        var skill = chr.hasSkill(skillID2) ? chr.getSkill(skillID2) : chr.getSkill(skillID);
-        if (fci == null || fci.getFirstRect() == null || skill == null) {
+        if (fci == null || fci.getFirstRect() == null) {
             return;
         }
-        int slv = skill.getCurrentLevel();
         AffectedArea aa = AffectedArea.getPassiveAA(chr, skillID, slv);
         aa.setPosition(position);
         aa.setSkillID(skillID);
@@ -720,17 +726,18 @@ public class SkillHandler {
 
     /**
      * A toggle that was on at logout, cast again at login as its key would be: the same HEXA mapping and party reach,
-     * without the cost, the cooldown or the cast effect (GMS sends only the stats at login).
+     * without the cost, the cooldown or the cast effect (GMS sends only the stats at login), in the mode it had.
      *
      * @return false when the field allows no skills
      */
-    public static boolean castToggleAtLogin(Char chr, int skillID, int slv) {
+    public static boolean castToggleAtLogin(Char chr, int skillID, int slv, int keptMode) {
         if (chr.getField() == null || (refusesCast(chr.getField(), skillID) && !SpecterBlast.isChampionSkill(chr, skillID))) {
             return false;
         }
         SkillUseInfo skillUseInfo = new SkillUseInfo();
         skillUseInfo.skillID = skillID;
         skillUseInfo.slv = slv;
+        skillUseInfo.keptMode = keptMode;
         applySkill(chr, new InPacket(), skillID, slv, skillUseInfo);
         return true;
     }
@@ -808,6 +815,7 @@ public class SkillHandler {
             packet.decodePosition();
         }
     }
+
 
     @Handler(op = InHeader.USER_THROW_GRENADE)
     public static void handleUserThrowGrenade(Char chr, InPacket inPacket) {
@@ -1398,12 +1406,13 @@ public class SkillHandler {
     @Handler(op = InHeader.MAKING_SKILL_REQUEST)
     public static void handleMakingSkillRequest(Char chr, InPacket inPacket) {
         var typeVal = inPacket.decodeInt();
-        if (typeVal > MakingSkillType.Fuse.getVal()) {
+        var requestTypes = MakingSkillRequestType.values();
+        if (typeVal < 0 || typeVal >= requestTypes.length) {
             chr.chatMessage("Unknown profession request.");
             return;
         }
 
-        var type = MakingSkillRequestType.values()[typeVal];
+        var type = requestTypes[typeVal];
         switch (type) {
             case MakeRecipe:
                 int recipeID = inPacket.decodeInt();
@@ -1411,6 +1420,17 @@ public class SkillHandler {
                 break;
             case Extract:
                 EquipExtraction.handle(chr, inPacket);
+                break;
+            case Fuse:
+                // Mode 2 is confirmed in the v271 client, but its pair-of-equips payload
+                // has not yet been decoded. Never consume inventory items on an inferred
+                // layout. Opt in locally to a bounded sample when testing the client.
+                if (ServerSettings.getBoolean("test.professions.logFusion", false)) {
+                    String payload = inPacket.toString();
+                    log.info("[Professions] v271 fusion request ({} bytes): {}",
+                            inPacket.getUnreadAmount(), payload.substring(0, Math.min(payload.length(), MAX_LOGGED_FUSION_CHARS)));
+                }
+                chr.chatMessage("Equipment fusion is not available yet.");
                 break;
             default:
                 log.error("Unhandled MakingSkillRequestType " + type);

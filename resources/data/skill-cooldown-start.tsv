@@ -268,7 +268,7 @@ skill	trigger	key	from	sent_ms	wz_ms	ms_rule	n	requests	seen	note
 400001057	cast	400001057		120000	120000	wz	12	12	cast=12	Princess Sakuno's Blessing
 400001059	attack	400001059		216200	230000	reduced:6	43	53	attack=53	Solar Crest
 400001061	mixed	400001061		400000	400000	wz	10	18	cast=18	Lotus Flower (cast=10 other:?=8)
-400001092	cast	400001092		112800	1000	fixed	4	4	cast=4	Power of Destiny
+400001092	cast	400001092	400001093	112800	120000	reduced:6	4	4	cast=4	Power of Destiny
 400001097	mixed	400001097		56400	60000	reduced:6	9	16	cast=16	Decent Holy Fountain (cast=9 other:?=7)
 400011000	cast	400011000		112800	120000	reduced:6	146	146	cast=146	Weapon Aura
 400011026	cast	400011026		120000	120000	wz	1	1	cast=1	Shogetsu Form

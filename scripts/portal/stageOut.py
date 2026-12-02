@@ -24,10 +24,7 @@ if instance is not None and FieldConstants.isTowerOfOzField(fieldId):
 
     # Can continue to next floor Check.
     if instance.getProperty(OzConstants.UNLOCKED_FLOOR) > cur_field:
-        next_fieldId = fieldId + 1000
-
-        if next_fieldId == 992014000:
-            next_fieldId = 992014001
+        next_fieldId = OzTowerModule.getFieldByFloor(cur_field + 1)
 
         # Coming from a rest floor -> resume timer.
         if FieldConstants.isTowerOfOzRestField(fieldId):

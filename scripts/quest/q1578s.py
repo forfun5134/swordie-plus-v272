@@ -10,5 +10,6 @@ sm.sendSay("Anyway, I'm still confused about this Elixir of Everlasting Youth bu
 sm.sendSay("We looked into it and found out that #rsomething like the Elixir of Everlasting Youth#k really was traded there. But if what you said is true, what's really going on here?")
 if sm.sendAskAccept2("Mind if I ask you to go get this elixir thing from Ariant? We already know where it is, you just need to go get it. So, you in?\r\n\r\n#b#e(If you accept, you will automatically move to the Marketplace back alley.)#n#k"):
     sm.startQuest(parentID)
-    sm.warp(ARIANT_MARKET_BACK_ALLEY)
+    if sm.hasQuest(parentID):
+        sm.warpInstanceIn(ARIANT_MARKET_BACK_ALLEY, 0)
 sm.dispose()

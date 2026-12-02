@@ -3,6 +3,7 @@ package net.swordie.ms.client.jobs;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.hexa.HexaModule;
 import net.swordie.ms.client.character.CharacterStat;
 import net.swordie.ms.client.character.ExtendSP;
 import net.swordie.ms.client.character.avatar.AvatarLook;
@@ -682,6 +683,13 @@ public class Zero extends Job {
             si = SkillData.getSkillInfoById(skill.getSkillId());
             slv = (byte) skill.getCurrentLevel();
             skillID = skill.getSkillId();
+        } else {
+            // HEXA Falling Star, HEXA Wind Striker and the other skills Zero's nodes only list have no skill record
+            slv = HexaModule.listedSkillLevel(chr, attackInfo.skillId);
+            if (slv > 0) {
+                si = SkillData.getSkillInfoById(attackInfo.skillId);
+                skillID = attackInfo.skillId;
+            }
         }
 
         boolean assistHit = attackInfo.zeroTag != 0;
@@ -816,12 +824,10 @@ public class Zero extends Job {
      * its shock wave 101141004: the client sends that attack and nothing else for the field.
      */
     private void castGroundbreakerShockField(Char chr, int skillId) {
-        if (chr.getSkill(skillId) == null) {
-            return;
-        }
-        int slv = chr.getSkill(skillId).getCurrentLevel();
+        // HEXA Groundbreaker has no skill record: its node only lists it
+        int slv = HexaModule.listedSkillLevel(chr, skillId);
         SkillInfo fci = SkillData.getSkillInfoById(skillId);
-        if (fci == null) {
+        if (slv <= 0 || fci == null) {
             return;
         }
         AffectedArea aa = AffectedArea.getPassiveAA(chr, skillId, slv);

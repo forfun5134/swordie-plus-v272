@@ -32,6 +32,7 @@ import net.swordie.ms.life.mob.boss.will.WillModule;
 import net.swordie.ms.life.movement.MovementInfo;
 import net.swordie.ms.life.pet.Pet;
 import net.swordie.ms.life.pet.PetSkill;
+import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.life.pet.PetSkillSettings;
 import net.swordie.ms.loaders.NpcData;
 import net.swordie.ms.loaders.SkillData;
@@ -43,6 +44,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -130,6 +132,11 @@ public class PetHandler {
         }
         if (petItem.getActiveState() == 0 && VanishPetFields.vanishesPets(chr.getField())) {
             chr.chatMessage("You can't summon a pet here.");
+            chr.dispose();
+            return;
+        }
+        if (petItem.getActiveState() == 0 && VanishPetFields.vanishesPets(chr.getField())) {
+            chr.chatMessage("You can't summon a pet here."); // Map.wz vanishPet
             chr.dispose();
             return;
         }
@@ -325,51 +332,58 @@ public class PetHandler {
 
     @Handler(op = InHeader.PET_STAT_CHANGE_ITEM_USE_REQUEST)
     public static void handlePetStatChangeItemUseRequest(Char chr, InPacket inPacket) {
-        if (chr.getHP() <= 0) { // a dead character's pet doesn't heal it back up behind the revive window
-            chr.dispose();
-            return;
+        if (!tryUsePetStatChangeItem(chr, inPacket)) {
+            chr.write(WvsContext.statChanged(chr, Collections.emptyMap(), true));
+        }
+        // Both healing and cleansing wait on the client's item-use lock.
+        chr.write(UserLocal.itemUseUnlock());
+    }
+
+    private static boolean tryUsePetStatChangeItem(Char chr, InPacket inPacket) {
+        if (chr.getHP() <= 0 || inPacket.getUnreadAmount() < 11) {
+            return false;
         }
         var field = chr.getField();
-        if ((field.getInfo().getFieldLimit() & FieldOption.StatChangeItemConsumeLimit.getVal()) > 0) {
-            chr.dispose();
-            return;
+        if (field == null || (field.getInfo().getFieldLimit() & FieldOption.StatChangeItemConsumeLimit.getVal()) != 0) {
+            return false;
         }
 
         var statChangeItemCooltimeSec = field.getConsumeItemCoolTime();
         var consumeTimeDelta = chr.getNextAvailableConsumeItemTime() - System.currentTimeMillis();
         if (statChangeItemCooltimeSec > 0 && consumeTimeDelta > 0) {
             chr.chatMessage("You cannot use consumable items (%d second(s) left).", consumeTimeDelta / 1000);
-            chr.dispose();
-            return;
+            return false;
         }
 
-        if (FieldConstants.isWillP2Field(chr.getField().getId()) && !WillModule.canUseConsumable(chr)) {
+        if (FieldConstants.isWillP2Field(field.getId()) && !WillModule.canUseConsumable(chr)) {
             chr.chatMessage("You will need the power of moonlight in order to use that here.");
-            chr.dispose();
-            return;
+            return false;
         }
 
+        inPacket.decodeByte(); // pet slot
         inPacket.decodeInt(); // tick
-        inPacket.decodeByte(); // check later
         short pos = inPacket.decodeShort();
         int itemID = inPacket.decodeInt();
         Item item = chr.getConsumeInventory().getItemBySlot(pos);
         if (item == null || itemID != item.getItemId()) {
             chr.chatMessage("Could not find the potion for your pet to use.");
-            chr.dispose(); // the client waits for an answer, and its inventory stays locked without one
-            return;
+            return false;
         }
         if (chr.getItemCoolTimes().refuse(chr, itemID)) {
-            return;
+            return false;
         }
-        // already at full HP and MP by the server's count: the potion isn't used up, the request is just answered
-        // (the client keeps asking when its own idea of max HP is higher)
-        if (chr.getHP() >= chr.getMaxHP() && chr.getMP() >= chr.getMaxMP()) {
-            chr.dispose();
-            return;
+        var itemInfo = ItemData.getItemInfoByID(itemID);
+        if (itemInfo == null) {
+            return false;
+        }
+        // The client's recovery thresholds can disagree with the server's (it keeps asking when its own idea of max
+        // HP is higher). At full HP and MP the potion is only used if its cure flags match a debuff still active.
+        if (chr.getHP() >= chr.getMaxHP() && chr.getMP() >= chr.getMaxMP()
+                && !chr.hasDebuffCuredBy(itemInfo)) {
+            return false;
         }
         chr.useStatChangeItem(item, true);
-        chr.write(UserLocal.itemUseUnlock());
+        return true;
     }
 
     @Handler(op = InHeader.USER_REGISTER_PET_AUTO_BUFF_REQUEST)

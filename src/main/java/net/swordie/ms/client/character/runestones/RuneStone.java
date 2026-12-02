@@ -8,6 +8,7 @@ import net.swordie.ms.client.character.skills.Skill;
 import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.client.character.skills.temp.TemporaryStatManager;
 import net.swordie.ms.connection.packet.UserLocal;
+import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.GameConstants;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.enums.*;
@@ -24,11 +25,14 @@ import net.swordie.ms.world.events.SunnySunday;
 import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.modules.EliteFieldModule;
 
+
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 import static net.swordie.ms.client.character.skills.SkillStat.*;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
+import net.swordie.ms.ServerSettings;
+import net.swordie.ms.connection.packet.ReactorPool;
 
 /**
  * Created by Asura on 6-6-2018.
@@ -177,7 +181,14 @@ public class RuneStone {
                 applyRuneThunder(chr);
                 break;
             case Might:
-                spawnGiantsPotion(chr);
+                // GMS drops the Giants' Potion. It has been seen to leave the client locked out of portals, the Cash
+                // Shop, pet potions and EXP orbs until relog; runes.giantsPotion=false makes the character a giant at once.
+                if (ServerSettings.getBoolean("runes.giantsPotion", true)) {
+                    spawnGiantsPotion(chr);
+                    chr.write(FieldPacket.resetRuneStoneAction());
+                } else {
+                    applyGiantsPotion(chr);
+                }
                 break;
             case Darkness:
                 applyRuneDarkness(chr);
@@ -378,6 +389,12 @@ public class RuneStone {
                 GIANTS_POTION_READY_DELAY_MS + GIANTS_POTION_LIFETIME_MS, TimeUnit.MILLISECONDS);
     }
 
+    /** Takes the potion off the field and off the clients: Field.removeLife alone leaves it in every client's view. */
+    private static void removeGiantsPotion(Field field, Reactor potion) {
+        field.broadcastPacket(ReactorPool.reactorLeaveField(potion));
+        field.removeLife(potion.getObjectId());
+    }
+
     private static void readyGiantsPotion(Field field, Reactor potion) {
         synchronized (potion) {
             if (potion.getState() != GIANTS_POTION_SPAWNED || field.getLifeByObjectID(potion.getObjectId()) != potion) {
@@ -396,14 +413,15 @@ public class RuneStone {
             potion.setState(GIANTS_POTION_GONE);
         }
         potion.broadcastChangeState(null, (short) 0, 0);
-        field.removeLife(potion.getObjectId());
+        EventManager.addEvent(() -> removeGiantsPotion(field, potion), GIANTS_POTION_FADE_DELAY_MS, TimeUnit.MILLISECONDS);
     }
 
     /** The touch of the Giants' Potion the Rune of Giants leaves behind: the first character to reach it drinks it. */
     public static void drinkGiantsPotion(Char chr, Reactor potion) {
         Field field = chr.getField();
         synchronized (potion) {
-            if (potion.getState() != GIANTS_POTION_READY || field.getLifeByObjectID(potion.getObjectId()) != potion) {
+            boolean onField = field.getLifeByObjectID(potion.getObjectId()) == potion;
+            if (potion.getState() != GIANTS_POTION_READY || !onField) {
                 return;
             }
             potion.setState(GIANTS_POTION_DRUNK);
@@ -414,7 +432,7 @@ public class RuneStone {
         EventManager.addEvent(() -> {
             potion.setState(GIANTS_POTION_GONE);
             potion.broadcastChangeState(null, (short) 0, 0);
-            field.removeLife(potion.getObjectId());
+            EventManager.addEvent(() -> removeGiantsPotion(field, potion), GIANTS_POTION_FADE_DELAY_MS, TimeUnit.MILLISECONDS);
         }, GIANTS_POTION_FADE_DELAY_MS, TimeUnit.MILLISECONDS);
     }
 

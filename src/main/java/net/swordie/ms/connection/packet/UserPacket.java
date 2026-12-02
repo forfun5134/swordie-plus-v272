@@ -169,6 +169,14 @@ public class UserPacket {
     /** The int that closes a local effect: no target. */
     private static final int EFFECT_NO_TARGET = -1;
 
+    /** 272 0x145755e90: the Meister profession (92020000, 92030000 or 92040000) whose effect the user shows; another id clears it. */
+    public static OutPacket setMakingMeisterSkillEff(int chrId, int meisterSkillId) {
+        OutPacket outPacket = new OutPacket(OutHeader.SET_MAKING_MEISTER_SKILL_EFF);
+        outPacket.encodeInt(chrId);
+        outPacket.encodeInt(meisterSkillId);
+        return outPacket;
+    }
+
     public static OutPacket effect(Effect effect) {
         OutPacket outPacket = new OutPacket(OutHeader.EFFECT);
 

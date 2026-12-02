@@ -1,11 +1,14 @@
 package net.swordie.ms.client.character.events;
 
+import net.swordie.ms.client.character.challenger.IgnitiaSet;
 import net.swordie.ms.client.character.events.EventBossEncounters.Difficulty;
 import net.swordie.ms.client.character.events.EventBossEncounters.Encounter;
 import net.swordie.ms.client.character.events.ItemBurningMissions.Target;
 import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.enums.BossCooldown;
 import net.swordie.ms.loaders.BurningEventData;
+import net.swordie.ms.world.events.RunOverrides;
+import net.swordie.ms.world.events.RunRewards;
 import net.swordie.ms.world.events.Track;
 import org.junit.Test;
 
@@ -185,5 +188,28 @@ public class ItemBurningMissionsTest {
         assertThrows(IllegalArgumentException.class, () -> ItemBurningMissions.target("boss:Zakum/Chaos"));
         assertThrows(IllegalArgumentException.class, () -> ItemBurningMissions.target("level:200;boss:Zakum/Insane"));
         assertTrue(BurningEventData.load().available(Track.ITEM_BURNING_PLUS));
+    }
+
+    @Test
+    public void itemKeyOverrideReplacesEightStageKeyRewardAndExpiryRule() {
+        BurningEventData shipped = BurningEventData.load();
+        Instant expiry = Instant.parse("2027-04-01T00:00:00Z");
+
+        assertEquals(new ItemBurningMissions.KeyGrant(IgnitiaSet.KEY_ITEM, 2, expiry.toEpochMilli()),
+                ItemBurningMissions.keyGrant(shipped, 1, expiry));
+        assertTrue(ItemBurningMissions.keyGrant(shipped, 5, expiry).isEmpty());
+
+        BurningEventData potionOverride = shipped.with(RunOverrides.of(
+                Map.of(), Map.of(), null,
+                Map.of(ItemBurningMissions.ITEM_KEY_SLOT, new RunRewards.RewardValue(2000005, 5, 0))));
+        assertEquals(new ItemBurningMissions.KeyGrant(2000005, 5, 0L),
+                ItemBurningMissions.keyGrant(potionOverride, 1, expiry));
+        assertTrue(ItemBurningMissions.keyGrant(potionOverride, 5, expiry).isEmpty());
+
+        BurningEventData keyCountOverride = shipped.with(RunOverrides.of(
+                Map.of(), Map.of(), null,
+                Map.of(ItemBurningMissions.ITEM_KEY_SLOT, new RunRewards.RewardValue(IgnitiaSet.KEY_ITEM, 4, 0))));
+        assertEquals(new ItemBurningMissions.KeyGrant(IgnitiaSet.KEY_ITEM, 4, expiry.toEpochMilli()),
+                ItemBurningMissions.keyGrant(keyCountOverride, 4, expiry));
     }
 }

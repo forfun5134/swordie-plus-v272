@@ -3,11 +3,13 @@ package net.swordie.ms.world.field.instance.instancehelper.pq;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.client.character.skills.Option;
+import net.swordie.ms.client.minigames.EagleHunt;
 import net.swordie.ms.client.partyquests.towerofoz.OzTowerModule;
 import net.swordie.ms.connection.packet.ReactorPool;
 import net.swordie.ms.connection.packet.UserLocal;
 import net.swordie.ms.connection.packet.UserPacket;
 import net.swordie.ms.connection.packet.WvsContext;
+import net.swordie.ms.connection.packet.model.MessagePacket;
 import net.swordie.ms.connection.packet.field.FieldPacket;
 import net.swordie.ms.constants.OzConstants;
 import net.swordie.ms.enums.WeatherEffNoticeType;
@@ -22,6 +24,7 @@ import net.swordie.ms.loaders.containerclasses.MobSkillInfo;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Rect;
 import net.swordie.ms.util.Util;
+import net.swordie.ms.world.field.fieldeffect.FieldEffect;
 import net.swordie.ms.util.container.Tuple;
 import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.world.field.Field;
@@ -37,6 +40,8 @@ import java.util.concurrent.TimeUnit;
  * @author Asura
  */
 public class TowerOfOzInstanceHelper extends PartyQuestInstanceHelper {
+    private static final org.apache.logging.log4j.Logger log =
+            org.apache.logging.log4j.LogManager.getLogger(TowerOfOzInstanceHelper.class);
     private static final int TURTLE_EGG_DROPS = 7;
     private static final int TURTLE_EGG_CHANCE = 4000;
     private static final int TURTLE_EGG_MIN = 2;
@@ -107,12 +112,12 @@ public class TowerOfOzInstanceHelper extends PartyQuestInstanceHelper {
             }
             case 6 -> {
                 if (killed) {
-                    onKingSlimeFloorKill(attacker, field, mob, instance, fieldId, templateId);
+                    onKingSlimeFloorKill(attacker, instance, fieldId, templateId);
                 }
             }
             case 8 -> {
                 if (killed) {
-                    countKill(instance, attacker, fieldId, OzConstants.F8_KILL_COUNT);
+                    countKill(instance, attacker, fieldId, OzConstants.F8_COUNTER, OzConstants.F8_KILL_COUNT);
                 }
             }
             case 10 -> {
@@ -122,18 +127,18 @@ public class TowerOfOzInstanceHelper extends PartyQuestInstanceHelper {
             }
             case 11 -> {
                 if (killed) {
-                    countKill(instance, attacker, fieldId, OzConstants.F11_KILL_COUNT);
+                    countKill(instance, attacker, fieldId, OzConstants.F11_COUNTER, OzConstants.F11_KILL_COUNT);
                 }
             }
             case 13 -> {
                 // Upon clearing this stage with meteors. Stop the meteor rain
-                if (killed && countKill(instance, attacker, fieldId, OzConstants.F13_KILL_COUNT)) {
+                if (killed && countKill(instance, attacker, fieldId, OzConstants.F13_COUNTER, OzConstants.F13_KILL_COUNT)) {
                     attacker.getScriptManager().stopFieldEvents();
                 }
             }
             case 16 -> {
                 if (killed) {
-                    countKill(instance, attacker, fieldId, OzConstants.F16_KILL_COUNT);
+                    countKill(instance, attacker, fieldId, OzConstants.F16_COUNTER, OzConstants.F16_KILL_COUNT);
                 }
             }
             case 20 -> {
@@ -232,13 +237,32 @@ public class TowerOfOzInstanceHelper extends PartyQuestInstanceHelper {
      * @return whether this kill reached the count
      */
     private static boolean countKill(Instance instance, Char attacker, int fieldId, int required) {
+        return countKill(instance, attacker, fieldId, OzConstants.KILLS_COUNTER, required, false);
+    }
+
+    /**
+     * as above, with the floor's own counter name (GMS "Volcano Bugs: 1/100"); GMS also counts every kill in the kill
+     * record and repeats the floor's clear line on each kill from the clearing one on
+     */
+    private static boolean countKill(Instance instance, Char attacker, int fieldId, String counter, int required) {
+        return countKill(instance, attacker, fieldId, counter, required, true);
+    }
+
+    private static boolean countKill(Instance instance, Char attacker, int fieldId, String counter, int required,
+                                     boolean gmsRecord) {
+        boolean clearedBefore = OzTowerModule.hasClearedThisFloor(instance, fieldId);
         var killCount = (int) instance.getProperty(OzConstants.KILL_COUNT);
         killCount++;
         instance.addProperty(OzConstants.KILL_COUNT, killCount);
+        if (gmsRecord) {
+            instance.getChars().forEach(chr -> OzTowerModule.recordFloorKill(chr, 1));
+        }
 
-        if (!OzTowerModule.hasClearedThisFloor(instance, fieldId)) {
-            var msg = String.format("Kills: %d/%d", killCount, required);
-            instance.broadcast(UserPacket.scriptProgressMessage(msg));
+        if (!clearedBefore) {
+            instance.broadcast(UserPacket.scriptProgressMessage(OzTowerModule.counterLine(counter, killCount, required)));
+        }
+        if (gmsRecord && (clearedBefore || killCount >= required)) {
+            broadcastClearLine(instance, fieldId);
         }
 
         if (killCount >= required) {
@@ -246,6 +270,19 @@ public class TowerOfOzInstanceHelper extends PartyQuestInstanceHelper {
             return true;
         }
         return false;
+    }
+
+    /** the floor's clear line: a system line on 6F/11F, Alicia's notice on 8F/13F, which GMS sends with forced 0 */
+    private static void broadcastClearLine(Instance instance, int fieldId) {
+        switch (OzTowerModule.getFloorOfMainField(fieldId)) {
+            case 6, 11 -> instance.broadcast(WvsContext.message(MessagePacket.systemMessage(OzConstants.KILL_FLOOR_CLEAR_LINE)));
+            case 8 -> instance.broadcast(WvsContext.weatherEffectNotice(WeatherEffNoticeType.Oz_Alicia,
+                    OzConstants.F8_CLEAR_NOTICE, OzConstants.FLOOR_NOTICE_MS, false));
+            case 13 -> instance.broadcast(WvsContext.weatherEffectNotice(WeatherEffNoticeType.Oz_Alicia,
+                    OzConstants.F13_CLEAR_NOTICE, OzConstants.FLOOR_NOTICE_MS, false));
+            default -> {
+            }
+        }
     }
 
     /** 1F: 100 Ancient Slimes or the Ancient King Slime (GMS) */
@@ -312,31 +349,28 @@ public class TowerOfOzInstanceHelper extends PartyQuestInstanceHelper {
         }
     }
 
-    /** 6F: slimes count once, King Slimes several times; a slime can bring out a King Slime */
-    private static void onKingSlimeFloorKill(Char attacker, Field field, Mob mob, Instance instance, int fieldId, int templateId) {
-        var killCount = (int) instance.getProperty(OzConstants.KILL_COUNT);
-        var added = templateId == OzConstants.KING_SLIME ? OzConstants.KING_SLIME_MULTIPLIER : 1;
-        killCount += added;
+    /**
+     * 6F: a slime counts once, a King Slime 30 times; the count shows while it is at most the goal, so the King Slime
+     * kill that passes 300 shows none (GMS 289 -> 319). The King Slimes come from OzKingSlimes.
+     */
+    private static void onKingSlimeFloorKill(Char attacker, Instance instance, int fieldId, int templateId) {
+        boolean king = templateId == OzConstants.KING_SLIME;
+        int count = king ? OzConstants.KING_SLIME_MULTIPLIER : 1;
+        instance.getChars().forEach(chr -> OzTowerModule.recordFloorKill(chr, count));
+        if (OzTowerModule.hasClearedThisFloor(instance, fieldId)) {
+            broadcastClearLine(instance, fieldId);
+            return;
+        }
+        var killCount = (int) instance.getProperty(OzConstants.KILL_COUNT) + count;
         instance.addProperty(OzConstants.KILL_COUNT, killCount);
 
-        if (!OzTowerModule.hasClearedThisFloor(instance, fieldId)) {
-            var msg = String.format(templateId == OzConstants.KING_SLIME ? "King Slimes Eliminated: %d/%d" : "Slimes: %d/%d",
-                    killCount, OzConstants.F6_KILL_COUNT);
-            instance.broadcast(UserPacket.scriptProgressMessage(msg));
-        } else {
-            return;
+        if (killCount <= OzConstants.F6_KILL_COUNT) {
+            instance.broadcast(UserPacket.scriptProgressMessage(OzTowerModule.counterLine(
+                    king ? OzConstants.F6_KING_COUNTER : OzConstants.F6_COUNTER, killCount, OzConstants.F6_KILL_COUNT)));
         }
-
         if (killCount >= OzConstants.F6_KILL_COUNT) {
+            broadcastClearLine(instance, fieldId);
             OzTowerModule.clearStage(instance, attacker);
-            return;
-        }
-
-        // Spawn King Slime at small % chance
-        if (templateId == OzConstants.SLIME && Util.succeedProp(OzConstants.KING_SLIME_SPAWN_PROP)) {
-            field.spawnMob(OzConstants.KING_SLIME, mob.getX(), mob.getY(), false, OzConstants.KING_SLIME_HP);
-            instance.broadcast(WvsContext.weatherEffectNotice(WeatherEffNoticeType.Oz_Alicia,
-                    "King Slime has appeared somewhere on the map! Defeat it before it disappears!", OzConstants.EVENT_NOTICE_MS));
         }
     }
 
@@ -439,17 +473,60 @@ public class TowerOfOzInstanceHelper extends PartyQuestInstanceHelper {
         }
     }
 
-    /** 14F FPS room: the last kill clears the floor and moves everyone up */
+    /**
+     * 14F FPS room: the last bat ends the mission (GMS: the success record, clearF and the clear sound), then everyone
+     * goes to the clear room, whose exit portal leads to 15F.
+     */
     private void onFpsMobDamaged(Char attacker, Field field, Instance instance, long newHp) {
-        if (newHp <= 0 && field.getMobs().size() <= 1) { // the dying mob is still counted
-            OzTowerModule.clearStage(instance, attacker);
-            int next = OzTowerModule.getFloorByFieldId(OzConstants.F14_FPS_FIELD) + 1;
-            addTimer(EventManager.addEvent(() -> {
-                instance.warp(OzTowerModule.getFieldByFloor(next));
-                OzTowerModule.clearKillAndDamageInfo(instance);
-                instance.addProperty(OzConstants.CURRENT_FLOOR, next);
-                instance.broadcast(UserLocal.clearGun());
-            }, 4, TimeUnit.SECONDS));
+        if (newHp > 0 || field.getMobs().size() > 1 || OzTowerModule.hasClearedThisFloor(instance, field.getId())) {
+            return; // the dying mob is still counted
+        }
+        for (Char chr : field.getChars()) {
+            chr.getScriptManager().setQRValue(EagleHunt.MISSION_QR, OzConstants.F14_MISSION_SUCCESS);
+        }
+        OzTowerModule.clearStage(instance, attacker);
+        field.broadcastPacket(FieldPacket.fieldEffect(FieldEffect.playSound(OzConstants.F14_CLEAR_SOUND,
+                OzConstants.F14_CLEAR_SOUND_VOLUME)));
+        addTimer(EventManager.addEvent(() -> {
+            for (Char chr : new ArrayList<>(field.getChars())) {
+                chr.setGun(null);
+                chr.warp(OzConstants.F14_CLEAR_FIELD);
+            }
+        }, OzConstants.F14_CLEAR_WARP_MS, TimeUnit.MILLISECONDS));
+    }
+
+    /** 13F from event/start: GMS's five waves, each one's mobs first and then Alicia's notice for it. */
+    public void startFloor13Waves(Field field) {
+        long delay = 0;
+        for (int i = 0; i < OzConstants.F13_WAVES.size(); i++) {
+            var wave = OzConstants.F13_WAVES.get(i);
+            if (i == 0) {
+                spawnFloor13Wave(field, wave);
+            } else {
+                addTimer(EventManager.addEvent(() -> spawnFloor13Wave(field, wave), delay, TimeUnit.MILLISECONDS));
+            }
+            delay += i == 0 ? OzConstants.F13_FIRST_WAVE_GAP_MS : OzConstants.F13_WAVE_INTERVAL_MS;
+        }
+    }
+
+    private static void spawnFloor13Wave(Field field, OzConstants.OzWave wave) {
+        var instance = field.getInstance();
+        if (instance == null || OzTowerModule.hasClearedThisFloor(instance, field.getId())) {
+            return;
+        }
+        var ground = field.getNonWallFootholdsWithinRect(OzConstants.F13_SPAWN_ZONE);
+        if (ground.isEmpty()) {
+            log.error("Oz 13F: no ground footholds in the wave zone of field {}", field.getId());
+            return;
+        }
+        wave.mobs().forEach((templateId, count) -> {
+            for (int n = 0; n < count; n++) {
+                field.spawnMob(templateId, Util.getRandomFromCollection(ground).getRandomPosition());
+            }
+        });
+        if (wave.notice() != null) {
+            field.broadcastPacket(WvsContext.weatherEffectNotice(WeatherEffNoticeType.Oz_Alicia, wave.notice(),
+                    OzConstants.F13_WAVE_NOTICE_MS, false));
         }
     }
 

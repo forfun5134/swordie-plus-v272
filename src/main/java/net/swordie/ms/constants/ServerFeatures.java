@@ -11,6 +11,7 @@ import net.swordie.ms.client.character.MaxSlotsModule;
 import net.swordie.ms.client.character.items.Inventory;
 import net.swordie.ms.enums.WorldId;
 import net.swordie.ms.life.drop.EquipCatalogDrops;
+import net.swordie.ms.life.drop.HomeFurnishingDrops;
 import net.swordie.ms.world.Channel;
 import net.swordie.ms.world.WorldType;
 import net.swordie.ms.eventlist.RewardDisplaySender;
@@ -305,6 +306,12 @@ public final class ServerFeatures {
         STORY_SKIP("story_skip", Category.QUESTS, Scope.WORLD, "Heroic: job story skip (level 30)",
                 "Heroic worlds (Interactive worlds always have it): the SKIP / PLAY screen at the start of a class tutorial: SKIP takes the character to level 30 with its 2nd job and its job story quests done. Off: the screen isn't shown and the tutorial plays.",
                 true, false),
+        HOME_SHOPPING_TIME("home_shopping_time", Category.QUESTS, Scope.WORLD, "Home: shopping trip time (%)",
+                "How long a caretaker's Home shopping trip takes, in percent of the official time (the 6-hour packs take 6 hours at 100, 36 minutes at 10, about 4 at 1). The caretaker's Shopping bonus comes off first; a shortened trip ends on the next whole minute. 0 = instant: the caretaker comes straight back with the furnishing. 100 = official.",
+                100, 0, 100, false),
+        HOME_EVENT_SHOP("home_event_shop", Category.QUESTS, Scope.WORLD, "Home: event houses in Miranda's Shop",
+                "Not official: Miranda's Shop also sells the Halloween Manor, Two-Story Maplemas Cabin and Eastern-Style Home blueprints (and their expansions), building packs and furnishings for Home Coins, as the official servers gave them only in limited events (resources/data/home-event-shop.tsv). Off: official, the shop sells only its own items.",
+                false, false),
         PLUS_GIFT_BOXES("plus_gift_boxes", Category.ACCOUNTS, Scope.WORLD, "Plus Gift Boxes",
                 "Each account gets the eight Plus Gift Boxes once, the first time one of its characters reaches level 30, 50, 60, 80, 90, 110, 120 and 150 (characters already past a level get theirs on their next login). Contents in resources/item-box-rewards.tsv. Off: no new boxes are given; boxes already given still open.",
                 true, false),
@@ -398,6 +405,9 @@ public final class ServerFeatures {
         EQUIP_DROP_CHANCE("equip_drop_chance", Category.DROPS, Scope.WORLD, "Equipment drop chance (per 10,000)",
                 "Ordinary monsters drop the armor and weapons of their level band (its level ±10, from resources/data/equip-drop-catalog.tsv), whatever the killer's level: this is the chance a kill drops one of them, out of 10,000, before the drop rate and drop-rate gear. GMS is about 119 (1.19%). Class-only or every class follows Equips for your class only. 0 = off: monsters drop only the equipment on their own drop table.",
                 EquipCatalogDrops.DEFAULT_CHANCE, 0, GameConstants.MAX_DROP_CHANCE, false),
+        HOME_FURNISHING_DROP_CHANCE("home_furnishing_drop_chance", Category.DROPS, Scope.WORLD, "Home boss furnishing drop chance (per 10,000)",
+                "The chance, out of 10,000 and before the drop rate and drop-rate gear, that a boss clear drops its Home trophy furnishing (resources/data/home-boss-furnishings.tsv: Zakum's Hand Table, Lucid's Canopy Bed and the rest, on the difficulties GMS drops them). GMS publishes no rate and players find them rare, so 100 (1%) is a guess. 0 = off.",
+                HomeFurnishingDrops.DEFAULT_CHANCE, 0, GameConstants.MAX_DROP_CHANCE, false),
         CHARM_EXP_MULTIPLIER("charm_exp_multiplier", Category.DROPS, Scope.WORLD, "Charm EXP from items (x)",
                 "Charm EXP from equipping or using items and from titles is multiplied by this. 1 = official.",
                 GameConstants.CHARM_EXP_MULTIPLIER, 1, 50, false),
@@ -917,6 +927,8 @@ public final class ServerFeatures {
                     m.put(Feature.EPIC_DUNGEON_RUNS, EpicDungeonRuns.OFFICIAL);
                     m.put(Feature.BURNING, true); // the official servers have Hyper Burning
                     m.put(Feature.PLUS_GIFT_BOXES, false);
+                    m.put(Feature.HOME_SHOPPING_TIME, 100); // official shopping trip hours
+                    m.put(Feature.HOME_EVENT_SHOP, false); // the event houses were limited-time officially
                     m.put(Feature.LUCK_BOOST, 100); // official odds
                     m.put(Feature.MOB_SPAWN_RATE, 100); // official monster density
                 }

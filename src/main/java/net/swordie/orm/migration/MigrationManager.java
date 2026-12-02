@@ -13,9 +13,12 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -32,7 +35,7 @@ public class MigrationManager {
     private static final String SQL_MIGRATION_FOLDER_PATH = ServerConstants.DIR + "/sql/migration";
     public static final String MIGRATION_HISTORY_TABLE_NAME = "migration_history";
     private static final String FILE_VERSION_FORMAT = "V%d_";
-    private static final int MAX_SKIPS = 5;
+    private static final Pattern FILE_VERSION = Pattern.compile("^V(\\d+)_.*\\.sql$");
     /**
      * 271.5's own migrations number from here, apart from the main line v272 continues, so a 271.5 database taken to
      * v272 still runs v272's files below it. Each line counts its latest version on its own.
@@ -87,19 +90,13 @@ public class MigrationManager {
     }
 
     /**
-     * The migration files of one line not run yet, in order: every version above the line's latest one and below
-     * its end, until MAX_SKIPS version numbers in a row have no file.
+     * The migration files of one line not run yet, in order: every version in sql/migration above the line's latest
+     * one and below its end. Gaps in the numbering are skipped whatever their size (renumbered files leave some).
      */
     private List<Pending> pendingScripts(int latestMigrationVersion, int end) {
         List<Pending> ret = new ArrayList<>();
-        var curSkip = 0;
-        for (var version = latestMigrationVersion + 1; curSkip <= MAX_SKIPS && version < end; version++) {
+        for (var version : versionsBetween(knownFileNames(), latestMigrationVersion, end)) {
             var files = findMigrationFileNames(version);
-            if (files.isEmpty()) {
-                curSkip++;
-                continue;
-            }
-            curSkip = 0;
             var done = getMigrationByVersion(version).stream().map(MigrationVersion::getScriptName).toList();
             for (var file : files) {
                 if (!done.contains(file.getName())) {
@@ -108,6 +105,13 @@ public class MigrationManager {
             }
         }
         return ret;
+    }
+
+    /** The versions of these migration file names (V{n}_name.sql) above latest and below end, ascending. */
+    static List<Integer> versionsBetween(Collection<String> fileNames, int latest, int end) {
+        return fileNames.stream().map(FILE_VERSION::matcher).filter(Matcher::matches)
+                .map(m -> Integer.parseInt(m.group(1))).filter(v -> v > latest && v < end).distinct().sorted()
+                .toList();
     }
 
     private record Pending(int version, File file) {

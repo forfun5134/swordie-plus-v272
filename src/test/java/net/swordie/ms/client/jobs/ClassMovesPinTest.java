@@ -90,5 +90,5 @@ public class ClassMovesPinTest {
     private static final String KAISER_ATTACKS = "87 c939040cb791d859006fd74d83cabbcd856d90d2a61fff8de9004a6f7d8ca4b9";
     private static final String DEMON_SLAYER_ATTACKS = "55 7cb6c1fa7d319d8c6f49948487268125c8617c5f80ff0c534f9b775f9ab6fa05";
     private static final String FIRE_POISON_ATTACKS = "50 6bb2db74b216e2918d8ebb5eeef2ec9d186041c0768efcfe9068679b9702dea4";
-    private static final String ZERO_ATTACKS = "81 1962cbaed368b25a67b54cfbb86cc4f31196fc11f461b60ccebf7bcec9d567c3";
+    private static final String ZERO_ATTACKS = "81 60f5d776b34d482accf84bc5a206ffa2cee109e20a7ef51cdafb0c48cd82aa0e";
 }

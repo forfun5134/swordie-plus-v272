@@ -53,6 +53,28 @@ public class GmsRecordIdsLoginTest {
     }
 
     @Test
+    public void diggingDeeperIsSentAsStartedEvenWithAnEmptyRecord() {
+        int id = 20996;
+        QuestInfo info = new QuestInfo();
+        info.setQuestID(id);
+        info.setSelfStart(true);
+        info.setHiddenInQuestLog(true); // a hidden record GMS sends in F16 only, unless it is a self-start quest
+        var previous = QuestData.getBaseQuests().put(id, info);
+        try {
+            assertTrue(GmsRecordIds.sendsInProgressAtLogin(quest(id, QuestStatus.Started, "")));
+            assertFalse(GmsRecordIds.sendsInProgressAtLogin(quest(id, QuestStatus.NotStarted, "")));
+            info.setSelfStart(false);
+            assertFalse(GmsRecordIds.sendsInProgressAtLogin(quest(id, QuestStatus.Started, "")));
+        } finally {
+            if (previous == null) {
+                QuestData.getBaseQuests().remove(id);
+            } else {
+                QuestData.getBaseQuests().put(id, previous);
+            }
+        }
+    }
+
+    @Test
     public void aRecordThatShowsAHiddenNpcIsSentAtLogin() {
         assertTrue(GmsRecordIds.sendsAtLogin(quest(RONDO_RECORD, QuestStatus.NotStarted, "07=h1")));
         assertTrue(GmsRecordIds.sendsAtLogin(quest(RONDO_RECORD, QuestStatus.Completed, "07=h1")));

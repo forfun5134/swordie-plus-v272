@@ -121,6 +121,7 @@ public class BattlesimInstanceHelper extends InstanceHelper {
     static final int SECTOR = 1;
     /** Skill.wz 80013244 time and 80013256 w: Quality Assurance's and Memory Leak's period */
     static final int PROGRAM_TICK_SECONDS = 10;
+    static final String TIME_UP = "Time is up. The Battlesim run has ended.";
     static final Set<Integer> CHARGE_SKILLS = Set.of(BattlesimProgramEffects.DEBUGGY, BattlesimProgramEffects.DUMMY_MAPAE,
             80013293, 80013294);
     static final int GARBAGE_COLLECTION = 80013293;
@@ -367,6 +368,7 @@ public class BattlesimInstanceHelper extends InstanceHelper {
         clockEnd = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(RUN_SECONDS);
         pausedLeft = -1;
         chr.write(FieldPacket.clock(ClockPacket.secondsClock(RUN_SECONDS)));
+        scheduleTimeOut(chr);
         potionsLeft = POTIONS;
         removeProgramStats(chr);
         qualityStacks = 0;
@@ -431,6 +433,7 @@ public class BattlesimInstanceHelper extends InstanceHelper {
             chr.write(FieldPacket.clock(ClockPacket.pauseTimer(false, pausedLeft, 0)));
             clockEnd = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(pausedLeft);
             pausedLeft = -1;
+            scheduleTimeOut(chr);
         }
         chr.warp(chr.getOrCreateFieldByCurrentInstanceType(to.map()));
     }
@@ -746,6 +749,25 @@ public class BattlesimInstanceHelper extends InstanceHelper {
     public static void leave(Char chr) {
         chr.write(BattlesimPacket.skillBar(BattlesimPacket.NO_BAR, 0, List.of()));
         chr.getScriptManager().warpInstanceOut(HOLOGRAM_ROOM, 0);
+    }
+
+    private void scheduleTimeOut(Char chr) {
+        addTimer(EventManager.addEvent(() -> timeOut(chr), Math.max(0, clockEnd - System.currentTimeMillis())));
+    }
+
+    /**
+     * The run's clock reached 0 on a floor (not paused by a clear or a console): the run ends as a leave does, what it
+     * picked up is lost and the player goes back to the Hologram Projection Room. Inferred, no GMS run timed out.
+     */
+    synchronized void timeOut(Char chr) {
+        if (current == null || chr.getField() != current || current.getId() == EXIT_ROOM || pausedLeft >= 0
+                || secondsLeft() > 0) {
+            return; // paused, resumed with time left, or already out
+        }
+        storage.clear();
+        extracting = false;
+        chr.chatMessage(ChatType.SystemNotice, TIME_UP);
+        leave(chr);
     }
 
     /** A death loses what the run picked up; GMS sends nothing for it. */

@@ -220,5 +220,5 @@ public class TowerOfOzMobDamagedPinTest {
         assertEquals(PINNED, runs + " " + HexFormat.of().formatHex(digest.digest()));
     }
 
-    private static final String PINNED = "73600 7c431c660010b74205da2687123f181e090bded1a0152c135602c2b21b070c99";
+    private static final String PINNED = "70400 01d2cf68d9d146c1270f779ca92125ba53fc1101d1fb8f2cb02ba503f2c12557";
 }

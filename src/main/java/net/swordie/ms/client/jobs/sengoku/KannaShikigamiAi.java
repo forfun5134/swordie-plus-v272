@@ -77,6 +77,8 @@ final class KannaShikigamiAi {
     private static final int HEXA_SHADE_FLETCHED_ARROW_ATTACK = 42141016;
     private static final int PULVERIZING_STRIKE_ATTACK = 42121055;
     private static final int HEXA_PULVERIZING_STRIKE_ATTACK = 42141011;
+    private static final int EXECUTE_ATTACK = 42121010;
+    private static final int HEXA_EXECUTE_ATTACK = 42141024;
     private static final int SOUL_SEARING_VENOM_ATTACK = 400021156;
     private static final int TARGET_RANGE_SKILL = HEXA_SPINNING_STRIKE_ATTACK;
 
@@ -99,6 +101,8 @@ final class KannaShikigamiAi {
             Map.entry(Kanna.ORDER_PULVERIZING_STRIKE_2, new Order(Kanna.ONI, PULVERIZING_STRIKE_ATTACK)),
             Map.entry(Kanna.HEXA_ORDER_PULVERIZING_STRIKE, new Order(Kanna.ONI, HEXA_PULVERIZING_STRIKE_ATTACK)),
             Map.entry(Kanna.HEXA_ORDER_PULVERIZING_STRIKE_2, new Order(Kanna.ONI, HEXA_PULVERIZING_STRIKE_ATTACK)),
+            Map.entry(Kanna.ORDER_EXECUTE, new Order(Kanna.OROCHI, EXECUTE_ATTACK)),
+            Map.entry(Kanna.HEXA_ORDER_EXECUTE, new Order(Kanna.OROCHI, HEXA_EXECUTE_ATTACK)),
             Map.entry(Kanna.UNLEASH_SOUL_SEARING_VENOM, new Order(Kanna.OROCHI, SOUL_SEARING_VENOM_ATTACK, false)));
     private static final int[] SUMMONED = {Kanna.ONI, Kanna.TENGU, Kanna.OROCHI};
 

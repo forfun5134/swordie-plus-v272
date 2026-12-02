@@ -15,8 +15,12 @@ response = sm.sendAskYesNo("This is Ephenia's Hideout.\r\n"
                 "Enter anyway?")
 
 if response:
-    chrHasQuest = True
-    if not sm.getParty() is None:
+    if sm.hasQuest(36360) and not sm.isComplete(36360):
+        # The story quest needs the same boss, in a solo instance.
+        sm.warpInstanceIn(QUEENS_HIDING_PLACE)
+        sm.setInstanceTime(time, FAIRY_FOREST_2)
+    elif sm.getParty() is not None:
+        chrHasQuest = True
         for partyChr in sm.getPartyMembersInSameField(chr):
             partysm = partyChr.getScriptManager()
             if not partysm.hasQuest(LADY_OF_THE_CORRUPTED_FOREST) and not partysm.hasQuestCompleted(LADY_OF_THE_CORRUPTED_FOREST):

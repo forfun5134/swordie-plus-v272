@@ -623,7 +623,7 @@ public class EventRunSettingsRouteTest {
         assertEquals("CHOICE", choice.getString("kind"));
         assertEquals(List.of("a", "b", "c"), choice.getJSONArray("choices").toList());
         assertFalse(setting(event(two, Track.HYPER_MAX), BONUS).has("choices"));
-        assertBadField("contract", () -> settingsRoute().settings(run.id(), session.admin, 4));
+        assertBadField("contract", () -> settingsRoute().settings(run.id(), session.admin, 5));
     }
 
     @Test
@@ -685,7 +685,7 @@ public class EventRunSettingsRouteTest {
         assertEquals(List.of("HYPER_MAX"), json(answer).getJSONObject("run").getJSONArray("tracks").toList());
 
         assertBadField("contract", () -> runsRoute().edit(run.id(),
-                edit.put("expectedRevision", revision(run)).put("contract", 4).toString(), session.admin));
+                edit.put("expectedRevision", revision(run)).put("contract", 5).toString(), session.admin));
         edit.put("expectedRevision", revision(run)).put("contract", 2);
         runsRoute().edit(run.id(), edit.toString(), session.admin);
         assertEquals(Set.of(Track.HYPER_MAX), service.run(run.id()).orElseThrow().config().tracks());
@@ -722,7 +722,7 @@ public class EventRunSettingsRouteTest {
         assertEquals(List.of("HYPER_MAX", "TERA_BLINK"),
                 json(two).getJSONObject("run").getJSONArray("tracks").toList());
         assertBadField("contract", () -> runsRoute().end(second.id(), new JSONObject()
-                .put("expectedRevision", revision(second)).put("contract", 4).toString(), session.admin));
+                .put("expectedRevision", revision(second)).put("contract", 5).toString(), session.admin));
     }
 
     @Test
@@ -746,7 +746,7 @@ public class EventRunSettingsRouteTest {
         Map<String, Object> answer = runsRoute().create(draftBody(Set.of("HYPER_MAX", "TERA_BLINK"))
                 .put("contract", 2).put("preset", P2715).toString(), session.admin);
 
-        assertEquals(List.of(P2715, "v272"), json(answer).getJSONArray("presets").toList());
+        assertEquals(List.of(P2715, "v272", "v272-any-world"), json(answer).getJSONArray("presets").toList());
         long id = ((Number) ((Map<?, ?>) answer.get("run")).get("id")).longValue();
         JSONObject size = setting(event(json(settingsRoute().settings(id, session.admin, 2)), Track.TERA_BLINK),
                 WAVE_SIZE);
@@ -839,7 +839,7 @@ public class EventRunSettingsRouteTest {
     private static final int NO_SUCH_ITEM = 2_100_000_000;
     private static final int PET = 5000000;
     private static final int CONTRACT_3 = 3;
-    private static final int CONTRACT_4 = 4;
+    private static final int CONTRACT_5 = 5;
 
     private static JSONObject reward(String key, int item, int count, int symbolLevel) {
         return new JSONObject().put("scope", "REWARD").put("key", key).put("value",
@@ -1158,10 +1158,10 @@ public class EventRunSettingsRouteTest {
     }
 
     @Test
-    public void contract4Refused() throws Exception {
+    public void contract5Refused() throws Exception {
         BurningEventRun run = run(Set.of(Track.HYPER_MAX));
-        assertBadField("contract", () -> settingsRoute().settings(run.id(), session.admin, CONTRACT_4));
-        assertBadField("contract", () -> runsRoute().list(session.admin, CONTRACT_4));
+        assertBadField("contract", () -> settingsRoute().settings(run.id(), session.admin, CONTRACT_5));
+        assertBadField("contract", () -> runsRoute().list(session.admin, CONTRACT_5));
     }
 
     private static final int FIRST_LOGIN = 41001;

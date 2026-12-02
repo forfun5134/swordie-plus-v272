@@ -63,6 +63,7 @@ public class Effect {
 
     private UserEffectType userEffectType;
     private String string;
+    private boolean avatarOrientedTail;
     private List<Tuple<Integer, Integer>> list = new ArrayList<>();
     private List<int[]> speedMirages = new ArrayList<>(); // x, y, left (0/1), angle
     private SkillUseInfo skillUseInfo;
@@ -119,7 +120,7 @@ public class Effect {
     }
 
     public void encode(OutPacket outPacket) { // v204.1
-        int type271 = v271Type(getUserEffectType());
+        int type271 = gmsType >= 0 ? gmsType : v271Type(getUserEffectType());
         outPacket.encodeByte(type271 < 0 ? 0xFF : type271); // 0xFF: no client case, nothing is read
 
         int skillID = getArg1();
@@ -297,6 +298,9 @@ public class Effect {
                 break;
             case AvatarOriented:
                 outPacket.encodeString(getString());
+                if (avatarOrientedTail) {
+                    outPacket.encodeInt(getArg1());
+                }
                 break;
             case AvatarOrientedRepeat:
                 outPacket.encodeByte(getArg1());
@@ -434,6 +438,26 @@ public class Effect {
                 outPacket.encodeInt(getArg2()); // PosY ?
                 break;
             case SpeechBalloon:
+                if (gmsBalloonKey != null) {
+                    // 272.3 0x1455A09E5 (effect 0x3e): the key, then 0x3c's balloon fields; the byte after the line space is read and dropped
+                    outPacket.encodeString(gmsBalloonKey);
+                    outPacket.encodeByte(true); // normal balloon, false = crySingle
+                    outPacket.encodeInt(GMS_BALLOON_STYLE);
+                    outPacket.encodeInt(GMS_BALLOON_LINK_TYPE);
+                    outPacket.encodeString(string);
+                    outPacket.encodeInt(arg4); // time
+                    outPacket.encodeInt(GMS_BALLOON_ALIGN);
+                    outPacket.encodeInt(arg10); // npcTemplateId
+                    outPacket.encodeInt(GMS_BALLOON_OFFSET); // x
+                    outPacket.encodeInt(GMS_BALLOON_OFFSET); // y
+                    outPacket.encodeInt(GMS_BALLOON_OFFSET); // z
+                    outPacket.encodeInt(GMS_BALLOON_LINE_SPACE);
+                    outPacket.encodeByte(false);
+                    outPacket.encodeByte(true);
+                    outPacket.encodeInt(gmsBalloonTail);
+                    outPacket.encodeByte(false);
+                    break;
+                }
                 outPacket.encodeByte(arg1);  // normal
                 outPacket.encodeInt(arg2); // idx
                 outPacket.encodeInt(arg3); // linkType
@@ -449,6 +473,16 @@ public class Effect {
                 outPacket.encodeInt(arg12); // ?
                 break;
             case TextEffect:
+                if (gmsTextInts != null) {
+                    outPacket.encodeString(getString());
+                    for (int value : gmsTextInts) {
+                        outPacket.encodeInt(value);
+                    }
+                    outPacket.encodeString("");
+                    outPacket.encodeInt(0);
+                    outPacket.encodeByte(false);
+                    break;
+                }
                 outPacket.encodeString(getString());
                 outPacket.encodeInt(getArg1()); // letter delay
                 outPacket.encodeInt(getArg2()); // box duration
@@ -779,6 +813,54 @@ public class Effect {
         return effect;
     }
 
+
+    /**
+     * The text effect with GMS 272.3's ten ints as it sends them; UserPacket.effect adds the -1 GMS ends it with
+     * (Resistance intro log: "Find the kids!" with 10, 3000, 4, 0, -80, 1, 4, 1, 800, 1000). The last
+     * three ints don't fit createFieldTextEffect's enter, leave and type, so they go as sent.
+     */
+    public static Effect textEffectAsGms(String msg, int[] ints) {
+        Effect effect = new Effect(TextEffect);
+        effect.setString(msg);
+        effect.gmsTextInts = ints.clone();
+        effect.gmsType = GMS_TEXT_EFFECT;
+        return effect;
+    }
+
+    /**
+     * Effect type bytes as the GMS 272.3 client has them (Resistance intro):
+     * v271Type maps neither of these right (it gives 0x3a for the balloon and 0x3f for the text).
+     */
+    private static final int GMS_SPEECH_BALLOON = 0x3e;
+    private static final int GMS_TEXT_EFFECT = 0x41;
+    /** the type byte to send instead of v271Type's (-1: v271Type) */
+    private int gmsType = -1;
+
+    private int[] gmsTextInts;
+    private static final int GMS_BALLOON_STYLE = 0;
+    private static final int GMS_BALLOON_LINK_TYPE = 0;
+    private static final int GMS_BALLOON_ALIGN = 1;
+    private static final int GMS_BALLOON_OFFSET = 0;
+    private static final int GMS_BALLOON_LINE_SPACE = 0;
+    private String gmsBalloonKey;
+    private int gmsBalloonTail;
+
+    /**
+     * A speech balloon as GMS 272.3 sends it (Resistance intro log): a key string ("00", "10" ...),
+     * 1, 0, 0, the text, its time (ms), 1, the NPC's template id (0: the player), 17 zero bytes, 1, an int (400 or
+     * 90 in the log), 0, then the -1 UserPacket.effect ends every effect with. The type byte is 0x3e and the
+     * layout isn't speechBalloon's; the fields between are sent as GMS has them.
+     */
+    public static Effect speechBalloonAsGms(String key, String speech, int timeMs, int npcTemplateId, int tail) {
+        Effect effect = new Effect(SpeechBalloon);
+        effect.gmsBalloonKey = key;
+        effect.setString(speech);
+        effect.setArg4(timeMs);
+        effect.setArg10(npcTemplateId);
+        effect.gmsBalloonTail = tail;
+        effect.gmsType = GMS_SPEECH_BALLOON;
+        return effect;
+    }
 
     public static Effect createFieldTextEffect(String msg, int letterDelay, int showTime, int clientPosition,
                                                Position boxPos, int align, int lineSpace, TextEffectType type,
@@ -1329,6 +1411,16 @@ public class Effect {
         effect.setArg2(delay);
         effect.setArg3(fadeOut);
         effect.setArg4(alpha);
+        return effect;
+    }
+
+    /**
+     * As GMS 272.3 sends the profession-learned effect (log professions_02): the path, then int -1.
+     */
+    public static Effect avatarOrientedWithTail(String effectPath, int tail) {
+        Effect effect = avatarOriented(effectPath);
+        effect.avatarOrientedTail = true;
+        effect.setArg1(tail);
         return effect;
     }
 

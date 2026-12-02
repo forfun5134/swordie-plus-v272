@@ -57,6 +57,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static net.swordie.ms.enums.QuestStatus.*;
+import net.swordie.ms.client.character.home.HomeEpisodes;
 
 /**
  * Created on 12/20/2017.
@@ -64,6 +65,7 @@ import static net.swordie.ms.enums.QuestStatus.*;
 public class QuestManager {
 
     private static final Logger log = LogManager.getLogger();
+    private static final int GUWARUS_MARK = 25649;
     /** server-only record ids (quest ids Quest.wz does not use) */
     public static final int HIDDEN_RECORD_FIRST = 89999900, HIDDEN_RECORD_LAST = 89999999;
     private static final QuestDao questDao = (QuestDao) SworDaoFactory.getByClass(Quest.class);
@@ -653,7 +655,8 @@ public class QuestManager {
                 || qsr instanceof QuestSkillRequirement
                 || qsr instanceof QuestEquipRequirement
                 || qsr instanceof QuestWorldRequirement
-                || qsr instanceof QuestTimeRequirement;
+                || qsr instanceof QuestTimeRequirement
+                || qsr instanceof QuestStartUnionLevelRequirement;
     }
 
     /**
@@ -814,6 +817,9 @@ public class QuestManager {
     private String playerReason(QuestStartRequirement r, String what) {
         if (r instanceof QuestStartMinStatRequirement ms && ms.getStat() == Stat.level) {
             return String.format("You need to be level %d to %s this quest.", ms.getReqAmount(), what);
+        }
+        if (r instanceof QuestStartUnionLevelRequirement ul) {
+            return String.format("Your Legion needs to be level %d to %s this quest.", ul.getLevel(), what);
         }
         if (r instanceof QuestStartMaxLevelRequirement ml) {
             return String.format("This quest is only for characters up to level %d.", ml.getLevel());
@@ -1019,6 +1025,9 @@ public class QuestManager {
      * @return whether or not all of them are met
      */
     public boolean meetsCompleteRequirements(int questID) {
+        if (questID == GUWARUS_MARK && !"clear".equals(chr.getScriptManager().getQRValueByKey(questID, "vestiges"))) {
+            return false;
+        }
         QuestInfo qi = QuestData.getQuestInfoById(questID);
         if (qi == null) {
             return true;
@@ -1194,6 +1203,7 @@ public class QuestManager {
         net.swordie.ms.client.character.achievement.MapleAchievements.onQuestState(chr, questId, 2);
         if (firstCompletion) {
             HyperBlink.onQuestCompleted(chr, questId);
+            HomeEpisodes.onQuestCompleted(chr, questId);
         }
         if (giveRewards) {
             net.swordie.ms.world.HolidayEvents.onQuestCompleted(chr, questId); // holiday event rewards

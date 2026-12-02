@@ -748,7 +748,10 @@ public final class CastHarness {
         return SENT_AT;
     }
 
-    /** Util's clock stops when each attack is handled, so the times the attack sends are {@link #lastAttackClock()}. */
+    /**
+     * Util's clock stops when each attack is handled, so the times the attack sends are {@link #lastAttackClock()} and
+     * the events it schedules never come due.
+     */
     public static void freezeClockAtAttack(boolean freeze) {
         freezeAtAttack = freeze;
         attackClock = null;
@@ -774,7 +777,7 @@ public final class CastHarness {
             util.when(Util::getCurrentTime).thenAnswer(inv -> attackClock != null ? (int) (long) attackClock : inv.callRealMethod());
             try (MockedStatic<EventManager> events = mockStatic(EventManager.class, CALLS_REAL_METHODS)) {
                 events.when(() -> EventManager.addEvent(org.mockito.ArgumentMatchers.<Runnable>any(), anyLong())).thenAnswer(inv -> {
-                    if (!capturing) {
+                    if (!capturing && attackClock == null) {
                         return inv.callRealMethod();
                     }
                     CAPTURED.add(new Object[]{inv.getArgument(0), inv.getArgument(1)});

@@ -58,7 +58,7 @@ public class EventPresetsTest {
 
     @Test
     public void theIdsAreThe2715AndV272Presets() {
-        assertEquals(List.of(P2715, V272), EventPresets.ids());
+        assertEquals(List.of(P2715, V272, "v272-any-world"), EventPresets.ids());
     }
 
     @Test
@@ -92,7 +92,9 @@ public class EventPresetsTest {
         assertEquals(EventSettings.LimitScope.LOGIN.name(), view.rule(EventSettings.LIMIT_SCOPE));
         assertEquals("1", view.rule(EventSettings.MAX_CHARACTERS));
         for (EventSetting s : EventSettings.all()) {
-            if (s.kind() == EventSetting.Kind.SWITCH && !s.key().endsWith(LEVEL_REWARDS) && !s.key().equals(STEP_RECORDS)) {
+            if (s.track().sinceContract() < EventRunContract.PASSES
+                    && s.kind() == EventSetting.Kind.SWITCH && !s.key().endsWith(LEVEL_REWARDS)
+                    && !s.key().equals(STEP_RECORDS)) {
                 assertEquals(s.key(), EventSetting.OFF, view.rule(s.key()));
             }
         }

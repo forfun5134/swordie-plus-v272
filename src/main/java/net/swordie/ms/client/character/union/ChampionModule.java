@@ -63,6 +63,8 @@ public class ChampionModule {
     /** GMS refuses a champion below Lv. 260 or before the 4th job advancement (Sir Hamselot's Say, {@link #TOO_LOW}). */
     public static final int MIN_LEVEL = 260;
     private static final int FOURTH_JOB_LEVEL = 4;
+    /** Quest.wz 504775 Check/0 unionlevelMin: the Legion level of Legendary Legion I. */
+    public static final int PATH_LEGION_LEVEL = 8000;
     public static final String REGISTER_SCRIPT = "union_champion_add";
     public static final String TOO_LOW_SCRIPT = "union_champion_too_low";
     public static final String TOO_LOW = "Only #bLv. 260+ characters that have completed the 4th Job Advancement#k can be"
@@ -293,6 +295,18 @@ public class ChampionModule {
             }
         }
         return slots[slot] != null ? RES_COMMON : 0;
+    }
+
+    /**
+     * Sir Hamselot's hand-in of Champion's Path: the Legion is Legendary Legion I or higher and one character of the
+     * world is Lv. 260+ (GMS refusal text in q504775e).
+     */
+    public static boolean pathQualified(Account acc) {
+        if (acc == null || acc.getUnion() == null || acc.getCharacters() == null) {
+            return false;
+        }
+        return acc.getUnion().getUnionLevel() >= PATH_LEGION_LEVEL
+                && acc.getCharacters().stream().anyMatch(c -> c.getLevel() >= MIN_LEVEL);
     }
 
     public static boolean canBeChampion(Char c) {

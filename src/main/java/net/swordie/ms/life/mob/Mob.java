@@ -3,8 +3,10 @@ package net.swordie.ms.life.mob;
 import net.swordie.ms.client.character.union.ChampionRaid;
 import net.swordie.ms.client.character.union.ChampionTrials;
 import net.swordie.ms.client.character.BlueberryFarm;
+import net.swordie.ms.client.character.items.VipBooster;
 import net.swordie.ms.client.character.NewPlayerModule;
 import net.swordie.ms.client.character.challenger.ChallengerPass;
+import net.swordie.ms.client.character.events.BurningExpress;
 import net.swordie.ms.client.character.hexa.SixthJobQuest;
 import net.swordie.ms.client.guild.GuildMission;
 import net.swordie.ms.client.guild.GuildPointsModule;
@@ -62,6 +64,7 @@ import net.swordie.ms.life.drop.Drop;
 import net.swordie.ms.life.drop.DropInfo;
 import net.swordie.ms.life.drop.DropTuning;
 import net.swordie.ms.life.drop.EquipCatalogDrops;
+import net.swordie.ms.life.drop.HomeFurnishingDrops;
 import net.swordie.ms.life.drop.KillRates;
 import net.swordie.ms.life.drop.MesoDrops;
 import net.swordie.ms.life.drop.SpellTraceDrops;
@@ -102,6 +105,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import net.swordie.ms.client.character.HardHillaMedals;
 
 public class Mob extends Life {
     private volatile Mob hpLinkMob;
@@ -1239,6 +1243,7 @@ public class Mob extends Life {
         if (ordinary && !golluxNoEquips) {
             EquipCatalogDrops.add(dropInfoSet, getForcedMobStat().getLevel(), mostDamageChar, users, settings);
         }
+        HomeFurnishingDrops.add(dropInfoSet, getTemplateId(), getField(), settings);
         if (getField().getInstance() != null && getField().getInstance().getInstanceHelper() != null) {
             getField().getInstance().getInstanceHelper().adjustMobDrops(this, mostDamageChar, dropInfoSet);
         }
@@ -1607,10 +1612,11 @@ public class Mob extends Life {
         int mobExpRate = chr.getCurrentLevelExpRate();
         long appliedExpPre = (long) (exp * damagePerc * mobExpRate);
         long appliedExpPost = appliedExpPre;
-        ExpIncreaseInfo eei = new ExpIncreaseInfo();
+        boolean ignoreExpBuff = VipBooster.ignoresExpBuff(getTemplateId());
+        ExpIncreaseInfo eei = ignoreExpBuff ? null : new ExpIncreaseInfo();
 
         // Burning Field
-        if (getField().getBurningFieldLevel() > 0) {
+        if (!ignoreExpBuff && getField().getBurningFieldLevel() > 0) {
             // long: with the EXP curve's high multipliers a kill can be worth more than an int
             long burningFieldBonusExp = appliedExpPre * getField().getBonusExpByBurningFieldLevel() / 100;
             eei.setRestFieldBonusExp(Util.maxInt(burningFieldBonusExp)); // shown in the EXP message
@@ -1619,7 +1625,7 @@ public class Mob extends Life {
         }
 
         // + Exp% MobStats
-        if (getTemporaryStat().hasCurrentMobStat(MobStat.Treasure) && getTemporaryStat().getCurrentOptionsByMobStat(MobStat.Treasure).xOption > 0) { // xOption for Exp%
+        if (!ignoreExpBuff && getTemporaryStat().hasCurrentMobStat(MobStat.Treasure) && getTemporaryStat().getCurrentOptionsByMobStat(MobStat.Treasure).xOption > 0) { // xOption for Exp%
             int expIncrease = getTemporaryStat().getCurrentOptionsByMobStat(MobStat.Treasure).xOption;
             long mobStatBonusExp = ((appliedExpPre * expIncrease) / 100);
             eei.setBaseAddExp((int) mobStatBonusExp);
@@ -1627,14 +1633,14 @@ public class Mob extends Life {
         }
 
         // the guild's Guild Expertise (+5% from normal monsters Lv. 101-200)
-        int guildExpR = GuildModule.getExpertiseExpR(chr,
+        int guildExpR = ignoreExpBuff ? 0 : GuildModule.getExpertiseExpR(chr,
                 getForcedMobStat().getLevel(), isBoss());
         if (guildExpR > 0) {
             appliedExpPost += appliedExpPre * guildExpR / 100;
         }
 
         // 2x/3x EXP coupon (Cash tab, in its time window)
-        int couponRate = BlueberryFarm.isFarm(getField()) ? 1 // no EXP buff effects there
+        int couponRate = ignoreExpBuff || BlueberryFarm.isFarm(getField()) ? 1 // no EXP buff effects there
                 : RateCoupons.getRate(chr, RateCoupons.EXP);
         if (couponRate > 1) {
             long couponExp = appliedExpPre * (couponRate - 1);
@@ -1657,14 +1663,20 @@ public class Mob extends Life {
             appliedExpPre = (long) (appliedExpPre * deathFactor);
         }
 
-        eei.setLastHit(true);
-        eei.setIncEXP(appliedExpPre);
         // Sprout party bonus and rested EXP (new player help)
-        appliedExpPost += NewPlayerModule.getKillBonus(chr, appliedExpPost, eei);
+        if (!ignoreExpBuff) {
+            eei.setLastHit(true);
+            eei.setIncEXP(appliedExpPre);
+            appliedExpPost += NewPlayerModule.getKillBonus(chr, appliedExpPost, eei);
+        }
         if (appliedExpPost > 0) {
             chr.write(FieldPacket.closeUI(KILL_EXP_CLOSED_UI));
         }
-        chr.addExp(appliedExpPost, eei);
+        if (ignoreExpBuff) {
+            chr.addExactExp(appliedExpPost, true);
+        } else {
+            chr.addExp(appliedExpPost, eei);
+        }
         SixthJobQuest.onHuntExp(chr, appliedExpPost); // Arcane Stones
         HuntExpRecords.onHuntExp(chr, appliedExpPost); // quest records filled by hunting
     }
@@ -1720,6 +1732,11 @@ public class Mob extends Life {
             log.error("Challenger Pass: kill for monster " + getTemplateId(), e);
         }
         try {
+            BurningExpress.onMobKilled(this); // daily attendance kills
+        } catch (Exception e) {
+            log.error("Burning Express: kill for monster " + getTemplateId(), e);
+        }
+        try {
             GenesisPassPlus.onMobKilled(this);
         } catch (Exception e) {
             log.error("Genesis Pass Plus: boss mission for monster " + getTemplateId(), e);
@@ -1758,6 +1775,11 @@ public class Mob extends Life {
             BossClearRecords.onMobKilled(this); // boss window and Contents Guide checks
         } catch (Exception e) {
             log.error("Boss clear records failed", e);
+        }
+        try {
+            HardHillaMedals.onMobKilled(this); // Phoenix / Light of Azwan medals
+        } catch (Exception e) {
+            log.error("Hard Hilla medal records failed", e);
         }
         try {
             StoryBossRecords.onMobKilled(this); // story quests' boss records

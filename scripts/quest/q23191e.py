@@ -19,5 +19,9 @@ else:
     line(CLAUDINE, "#face1#...!")
     line(CLAUDINE, "#face1#...! This is...impressive work. Anything that gives us a glimpse into the Black Wings's plans can give us an edge.")
     line(CLAUDINE, "#face2#I'll have the Resistance instructors take a look. Thank you very much.")
-sm.completeQuest(parentID)
+if sm.completeQuest(parentID):
+    sm.consumeItem(4037289)
+    sm.giveExp(481409)
+    if not JobConstants.isResistance(sm.getChr().getJob()):
+        sm.setQRValue(23191, "quest", "1")
 sm.dispose()

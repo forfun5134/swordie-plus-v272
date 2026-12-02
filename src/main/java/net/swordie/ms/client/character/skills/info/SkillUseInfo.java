@@ -41,6 +41,8 @@ public class SkillUseInfo {
     public int phantomRiftBreaksRemaining; // Used by Rift Break
     public int lifeObjectId;
     public int fieldId;
+    /** The mode a toggle had at logout when a login puts it back; 0 for a key cast. */
+    public int keptMode;
     // Dark Omen: the client's own bat animation handles (CUserLocal +0xb59c/+0xb5a0)
     public int[] effectIds = new int[2];
 

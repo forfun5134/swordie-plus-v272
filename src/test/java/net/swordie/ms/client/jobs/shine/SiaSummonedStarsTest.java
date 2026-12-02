@@ -1,5 +1,6 @@
 package net.swordie.ms.client.jobs.shine;
 
+import net.swordie.ms.client.character.skills.SkillStat;
 import net.swordie.ms.client.Account;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.CharacterStat;
@@ -10,6 +11,7 @@ import net.swordie.ms.client.character.skills.info.SkillUseInfo;
 import net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.enums.BaseStat;
+import net.swordie.ms.enums.MoveAbility;
 import net.swordie.ms.enums.WorldId;
 import net.swordie.ms.life.Summon;
 import net.swordie.ms.loaders.SkillData;
@@ -197,6 +199,35 @@ public class SiaSummonedStarsTest {
         Assert.assertEquals(WOLF_Y, howl.getPosition().getY());
         Assert.assertNotNull(chr.getTemporaryStatManager().getOptByCTSAndSkill(
                 CharacterTemporaryStat.IndieIgnoreMobpdpR, SiaAstelle.SIRIUS_HOWL));
+    }
+
+    /** Skill.wz footholdInstallSummoned: the wolf and its howl stay where they were summoned, both forms. */
+    @Test
+    public void theWolfAndItsHowlStayWhereSummoned() {
+        for (int wolfId : new int[]{SiaAstelle.STELLAR_XI_SIRIUS, SiaAstelle.STELLAR_XI_SIRIUS_FUSION}) {
+            summons.clear();
+            cast(wolfId);
+            Summon wolf = summons.iterator().next();
+            Assert.assertEquals(MoveAbility.Stop, wolf.getMoveAbility());
+            summons.remove(wolf);
+            sia.howl(wolf, SiaAstelle.SIRIUS_HOWL, SLV);
+            Assert.assertEquals(MoveAbility.Stop, summons.iterator().next().getMoveAbility());
+        }
+    }
+
+    /** The fusion's Ignore Defense holds for the wolf's time plus the howl's x, under the visible Sirius id. */
+    @Test
+    public void theFusionHowlBuffShowsUnderSiriusForTheWolfAndTheHowl() {
+        cast(SiaAstelle.STELLAR_XI_SIRIUS_FUSION);
+        var tsm = chr.getTemporaryStatManager();
+        Assert.assertNull(tsm.getOptByCTSAndSkill(CharacterTemporaryStat.IndieIgnoreMobpdpR,
+                SiaAstelle.STELLAR_XI_SIRIUS_FUSION));
+        var opt = tsm.getOptByCTSAndSkill(CharacterTemporaryStat.IndieIgnoreMobpdpR, SiaAstelle.STELLAR_XI_SIRIUS);
+        Assert.assertNotNull(opt);
+        var fusion = SkillData.getSkillInfoById(SiaAstelle.STELLAR_XI_SIRIUS_FUSION);
+        var sirius = SkillData.getSkillInfoById(SiaAstelle.STELLAR_XI_SIRIUS);
+        Assert.assertEquals(fusion.getValue(SkillStat.indieIgnoreMobpdpR, SLV), opt.nOption);
+        Assert.assertEquals((fusion.getValue(SkillStat.time, SLV) + sirius.getValue(SkillStat.x, SLV)) * 1000, opt.tOption);
     }
 
     @Test

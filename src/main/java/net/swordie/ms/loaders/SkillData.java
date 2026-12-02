@@ -1137,7 +1137,7 @@ public class SkillData {
     /**
      * Skills GMS never lists in a skill record (login and CHANGE_SKILL_RECORD_RESULT): the disable=1 ones of a job's
      * own skill file and those whose level is another skill's, which the client takes from that skill (Sia's Empowered
-     * Ray and Enhanced Boom). The disable=1 skills of a beginner file (Blessing of the Fairy, Empress's Blessing, Noble
+     * Ray and Enhanced Boom, the Cygnus upward Elemental Shift). The disable=1 skills of a beginner file (Blessing of the Fairy, Empress's Blessing, Noble
      * Mind, Zero's Temple Recall and Burst Jump) are still listed: the window shows them at level 0 without a record.
      * Also left out: the invisible skills of a class's own 6th job file that no HEXA node names (Hero's Final Blade, Ren's
      * Raining Blossoms); the window would list any of them that has a record.

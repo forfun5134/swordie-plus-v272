@@ -1,5 +1,6 @@
 package net.swordie.ms.loaders;
 
+import net.swordie.ms.client.character.ExplorationBox;
 import net.swordie.ms.ServerConstants;
 import net.swordie.ms.jwzlib.WzFile;
 import net.swordie.ms.jwzlib.WzObject;
@@ -285,6 +286,11 @@ public class MonsterCollectionData {
     public static int getExplorationMinutes(int region, int session, int groupId) {
         var group = getGroup(region, session, groupId);
         return group.getExplorationCycle();
+    }
+
+    /** @return the Exploration Box a finished exploration of this group gives (Etc.wz exploraionReward 0-3) */
+    public static int getExplorationBox(int region, int session, int groupId) {
+        return ExplorationBox.forTier(getGroup(region, session, groupId).getExplorationReward());
     }
 
     public static Set<Integer> getGroupIds(int region, int session) {

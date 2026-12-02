@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static net.swordie.ms.connection.netty.NettyClient.CLIENT_KEY;
+import net.swordie.ms.enums.ChatType;
 
 
 /**
@@ -249,6 +250,11 @@ public class ChannelHandler extends SimpleChannelInboundHandler<InPacket> {
             log.info(String.format("[Test] %s field test: In %d %s, %d bytes at %d, handled | %s", c.logWho(),
                     op & 0xFFFF, inHeader,
                     inPacket.getUnreadAmount(), System.currentTimeMillis() % 100000, inPacket));
+        }
+        if (chr != null && chr.isDebugMode() && ClientRequestLock.isLocking(Short.toUnsignedInt(op))) {
+            // debug mode: the requests the client then waits on an answer for (a stuck one locks portals, NPCs, items)
+            chr.chatMessage(ChatType.Mob, "[request] " + (inHeader == null ? "?" : inHeader.name())
+                    + " (" + Short.toUnsignedInt(op) + ")");
         }
         if (inHeader == null) {
             handleUnknown(inPacket, op, chr);

@@ -1,4 +1,1 @@
-# Town portal to Ardentmill (profession15): crafting is retired, so this opens the crafted goods shop instead
-chr.chatMessage("Crafting has been retired. Crafted goods are sold here and in @menu > Shops; cubes and flames at Fredrick.")
-sm.openShop(9031003)
-sm.dispose()
+execfile("scripts/portal/enter_ardentmill.py")

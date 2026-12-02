@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.ServerSettings;
+import net.swordie.ms.client.character.events.ShinePass;
 import net.swordie.ms.client.character.items.Item;
 import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.constants.GameConstants;
@@ -62,7 +63,7 @@ public class DeathPenaltyModule {
      * one and the death isn't part of the content. Remembers the offer for the revive request that answers it.
      */
     public static ReviveType reviveType(Char chr, boolean boss) {
-        boolean token = !boss && respawnToken(chr) != null && !isContentDeath(chr);
+        boolean token = !boss && !ShinePass.canReviveInPlace(chr) && respawnToken(chr) != null && !isContentDeath(chr);
         chr.setRespawnTokenOffered(token);
         return boss ? ReviveType.BOSS : token ? ReviveType.RESPAWN_TOKEN : ReviveType.NORMAL;
     }

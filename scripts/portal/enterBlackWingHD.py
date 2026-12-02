@@ -8,7 +8,9 @@
 #   Black Wing Master (23147): Gelimer and Orchid at the entrance to Gelimer's Lab (blackwingmarster).
 DIARY_A = 4033095
 
-if sm.hasQuest(23144):
+if sm.hasQuest(23193) and (not sm.hasItem(4037288) or sm.getQRValueByKey(23193, "quest") != "1"):
+    sm.warpInstanceIn(931000640, 0)
+elif sm.hasQuest(23144):
     sm.warpInstanceIn(931000631, 0)
 elif sm.hasQuest(23146) and not sm.hasItem(DIARY_A):
     if sm.canHold(DIARY_A):
@@ -20,5 +22,5 @@ elif sm.hasQuest(23146) and not sm.hasItem(DIARY_A):
 elif sm.hasQuest(23147) and sm.getQRValue(23150) != "1":
     sm.warpInstanceIn(931000650, 0)
 else:
-    sm.warp(931050720,2)
+    sm.warp(931050720, 0)
 sm.dispose()

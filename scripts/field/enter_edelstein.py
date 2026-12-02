@@ -11,3 +11,10 @@ if chr.getJob() // 1000 == 3 and sm.getQRValue(23977) != "1":
 for quest, record in ((23938, 23984), (23970, 23982), (23940, 23979)):
     if sm.hasQuest(quest) and sm.getQRValue(record) != "1":
         sm.setQRValue(record, "1", False)
+
+# Phantom's Who Watches the Watchmen? (25407) starts by itself once quest record 25443 = 1 (Check.img infoNumber) and
+# The Black Heart of Edelstein (25406) is done; its text: "It's time to disembark from the Lumiere and investigate the
+# Black Wings in Edelstein". Nothing set the record, so the quest never appeared. Arriving here is the disembarking.
+if chr.getJob() // 100 == 24 and sm.hasQuestCompleted(25406) and not sm.hasQuest(25407) \
+        and not sm.hasQuestCompleted(25407) and sm.getQRValue(25443) != "1":
+    sm.setQRValue(25443, "1", False)

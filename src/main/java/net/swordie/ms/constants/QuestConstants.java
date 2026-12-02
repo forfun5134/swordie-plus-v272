@@ -128,6 +128,10 @@ public class QuestConstants {
     // Dailies
     public static final int DAILIES_QUEST = 9_999_998; // DailyTypeVal=LastUpdate
 
+    /** The Ring of Samsara pick Power of Destiny casts: "date=yyyyMMdd;id=<400001093..096>" (272 login quest-ex). */
+    public static final int POWER_OF_DESTINY_PICK = 66948;
+    public static final String POWER_OF_DESTINY_PICK_KEY = "id";
+
     //Power Crystal
     public static final int POWER_CRYSTAL_QUEST = 501619; // client reads count/max here (0x140c56b30), not 66449
     public static final int POWER_CRYSTAL_CHAR_QUEST = 101990; // character row max (0x140c56bf0)
@@ -166,12 +170,15 @@ public class QuestConstants {
     public static final int TOWER_OF_OZ_REWARD = 42002; // reward=1;Scr=0;f=0;t=99999999
     public static final int OZ_POINTS = 42003; // point=X
     public static final int TOWER_OF_OZ_TIMER = 42011; // time=MS;type=1
+    public static final int TOWER_OF_OZ_MISSED_SHOTS = 42103; // missShot=N, the 14F FPS room's misses
     public static final int TOWER_OF_OZ_TIMER_START = 42012; // timeAtStart=SECONDS
     public static final int TOWER_OF_OZ_CLEAR_INFO_1 = 42017; // 1=0 ~ 10=0 | Floors that are cleared. 0=not, 1=cleared
     public static final int TOWER_OF_OZ_CLEAR_INFO_2 = 42018; // 11=0 ~ 20=0 | Floors that are cleared. 0=not, 1=cleared
     public static final int TOWER_OF_OZ_CLEAR_INFO_3 = 42019; // 21=0 ~ 30=0 | Floors that are cleared. 0=not, 1=cleared
     public static final int TOWER_OF_OZ_CLEAR_INFO_4 = 42020; // 40=0;31=0;32=0;33=0;34=0;35=0;36=0;37=0;38=0;39=0;24_Q1=0;24_Q2=0;24_Q3=0;24_Q4=0
     public static final int TOWER_OF_OZ_CLEAR_INFO_5 = 42021; // 41=0 ~ 50=0 | Floors that are cleared. 0=not, 1=cleared
+    public static final int TOWER_OF_OZ_FLOOR_TIMER = 42029; // type=1;time=MS | 10000000 at a floor's start, 0 at its end
+    public static final int TOWER_OF_OZ_FLOOR_KILLS = 42101; // kc=0;isClear=0;kc2=0;kc3=0;kc4=0;dt=yy/MM/dd/HH/mm | the floor's kills
 
     public static final int TOWER_OF_OZ_TIME_INFO = 42109; // ht=120;rt=720
 

@@ -2,6 +2,7 @@ package net.swordie.ms.handlers.life;
 
 import net.swordie.ms.client.character.CharState;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.Professions;
 import net.swordie.ms.client.character.runestones.RuneStone;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.ContentPacket;
@@ -12,10 +13,13 @@ import net.swordie.ms.constants.SkillConstants;
 import net.swordie.ms.enums.HarvestResultType;
 import net.swordie.ms.events.Events;
 import net.swordie.ms.handlers.Handler;
+import net.swordie.ms.handlers.executors.EventManager;
 import net.swordie.ms.handlers.header.InHeader;
 import net.swordie.ms.life.Life;
 import net.swordie.ms.life.Reactor;
+import net.swordie.ms.life.drop.Drop;
 import net.swordie.ms.life.mob.Mob;
+import net.swordie.ms.loaders.ItemData;
 import net.swordie.ms.loaders.ReactorData;
 import net.swordie.ms.loaders.containerclasses.ReactorInfo;
 import net.swordie.ms.scripts.ScriptType;
@@ -23,12 +27,19 @@ import net.swordie.ms.world.field.Field;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.util.concurrent.TimeUnit;
 
 public class ReactorHandler {
 
     private static final Logger log = LogManager.getLogger();
-    private static final int HARVEST_REACTOR_BASE = 100000;
-    private static final int HARVEST_REACTOR_END = 299999;
+    private static final int ABANDONED_FARMS = 701102010;
+    private static final int JIANGSHI_PORRIDGE = 62142;
+    private static final int RICE_PLANT = 7492039;
+    private static final int RED_BEAN_PLANT = 7492040;
+    private static final int GLUTINOUS_RICE = 4034642;
+    private static final int RED_BEANS = 4034641;
+    private static final byte FARM_PLANT_HARVESTED = 4;
+    private static final long FARM_PLANT_REGROW_MILLIS = 9000;
 
 
     @Handler(op = InHeader.REACTOR_HIT)
@@ -40,15 +51,47 @@ public class ReactorHandler {
             inPacket.decodeInt(); // always 0 (the reference server reads only up to the short)
         }
 
-        Life life = chr.getField().getLifeByObjectID(objId);
-        if (!(life instanceof Reactor)) {
+        Field field = chr.getField();
+        Life life = field.getLifeByObjectID(objId);
+        if (!(life instanceof Reactor reactor)) {
             return;
         }
-        Reactor reactor = (Reactor) life;
+        if (reactor.isHarvestable()) {
+            return;
+        }
         reactor.setHitDelay(delay);
         int templateID = reactor.getTemplateId();
+        if (field.getId() == ABANDONED_FARMS && (templateID == RICE_PLANT || templateID == RED_BEAN_PLANT)) {
+            hitAbandonedFarmPlant(chr, field, reactor, delay);
+            return;
+        }
         String action = getReactorAction(templateID);
         chr.getScriptManager().startScript(templateID, objId, action, ScriptType.Reactor);
+    }
+
+    private static void hitAbandonedFarmPlant(Char chr, Field field, Reactor plant, short delay) {
+        if (!chr.getQuestManager().hasQuestInProgress(JIANGSHI_PORRIDGE)) {
+            return;
+        }
+        synchronized (plant) {
+            if (plant.getState() >= FARM_PLANT_HARVESTED) {
+                return;
+            }
+            plant.increaseState();
+            field.broadcastPacket(ReactorPool.reactorChangeState(plant, delay, 0));
+            if (plant.getState() == FARM_PLANT_HARVESTED) {
+                int itemId = plant.getTemplateId() == RICE_PLANT ? GLUTINOUS_RICE : RED_BEANS;
+                field.drop(new Drop(-1, ItemData.getItemDeepCopy(itemId)), plant.getPosition(), true);
+                EventManager.addEvent((Runnable) () -> {
+                    synchronized (plant) {
+                        if (field.getLifeByObjectID(plant.getObjectId()) == plant) {
+                            plant.setState((byte) 0);
+                            field.broadcastPacket(ReactorPool.reactorChangeState(plant, (short) 0, 0));
+                        }
+                    }
+                }, FARM_PLANT_REGROW_MILLIS);
+            }
+        }
     }
 
     @Handler(op = InHeader.REACTOR_CLICK)
@@ -99,8 +142,10 @@ public class ReactorHandler {
         }
     }
 
-    /** The reactor object id a character is gathering (set on a successful request, used by the end notice). */
-    private static final CharState.Key<Integer> GATHERING = CharState.key();
+    /** The reactor the character is gathering: set on a successful request, used by the end notice. */
+    private static final CharState.Key<Reactor> GATHERING = CharState.key();
+    private static final int GATHER_TIMEOUT_SECONDS = 10;
+    private static final int FARM_EXIT_DELAY_SECONDS = 5;
 
     // GMS: the key press on a searchable reactor (Midnight Chaser furniture, quest objects): 4 object id, 2;
     // answered with REACTOR_CHANGE_STATE and the content's own packets
@@ -143,7 +188,7 @@ public class ReactorHandler {
         var reactor = (Reactor) life;
         var templateId = reactor.getTemplateId();
 
-        if (templateId < HARVEST_REACTOR_BASE || templateId > HARVEST_REACTOR_END) {
+        if (!reactor.isHarvestable()) {
             // the harvest key on a scripted reactor (Spirit Savior's freed spirits): its script
             String action = getReactorAction(templateId);
             var inst = chr.getInstance();
@@ -158,37 +203,39 @@ public class ReactorHandler {
             chr.dispose();
             return;
         }
-        boolean herb = templateId < GameConstants.HARVEST_VEIN_START;
-        int skill = herb ? SkillConstants.HERBALISM_SKILL : SkillConstants.MINING_SKILL;
-        if (chr.getMakingSkillLevel(skill) <= 0) {
-            chr.write(UserLocal.gatherRequestResult(objId,
-                    herb ? HarvestResultType.HerbalismNoSkill : HarvestResultType.MiningNoSkill));
-            return;
+        HarvestResultType result = Professions.checkGather(chr, reactor);
+        if (result == HarvestResultType.Success) {
+            chr.getSession().put(GATHERING, reactor);
+            EventManager.addEvent(() -> chr.getSession().remove(GATHERING, reactor),
+                    GATHER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         }
-        chr.getSession().put(GATHERING, objId);
-        chr.write(UserLocal.gatherRequestResult(objId, HarvestResultType.Success));
+        chr.write(UserLocal.gatherRequestResult(objId, result));
     }
 
-    /** The gather animation finished (client 0x144ebfbd0: int reactor object id): drops, mastery, reactor gone. */
+    /** Award materials only after the harvest animation on the matching reactor. */
     @Handler(op = InHeader.GATHER_END_NOTICE)
     public static void handleGatherEndNotice(Char chr, InPacket inPacket) {
         int objId = inPacket.decodeInt();
-        Integer pending = chr.getSession().remove(GATHERING);
+        Reactor reactor = chr.getSession().remove(GATHERING);
         Field field = chr.getField();
-        Life life = field == null ? null : field.getLifeByObjectID(objId);
-        if (pending == null || pending != objId || !(life instanceof Reactor reactor) || !reactor.isHarvestable()) {
-            if (field != null) {
-                field.broadcastPacket(ContentPacket.gatherResult(chr.getId(), false));
-            }
+        if (field == null) {
             return;
         }
-        // the reactor script (reactor/gather0.py) drops on its 4th hit; the end notice is the whole gather
-        reactor.setHitCount(Math.max(reactor.getHitCount(), 3));
-        int templateID = reactor.getTemplateId();
-        chr.getScriptManager().startScript(templateID, objId, getReactorAction(templateID), ScriptType.Reactor);
-        // the script's mastery step sends the result (success by mastery level)
+        if (reactor == null || reactor.getObjectId() != objId || !Professions.gather(chr, reactor)) {
+            field.broadcastPacket(ContentPacket.gatherResult(chr.getId(), false));
+            return;
+        }
         net.swordie.ms.client.character.achievement.MapleAchievements.onGather(chr,
-                templateID < GameConstants.HARVEST_VEIN_START ? SkillConstants.HERBALISM_SKILL : SkillConstants.MINING_SKILL);
+                reactor.getTemplateId() < GameConstants.HARVEST_VEIN_START
+                        ? SkillConstants.HERBALISM_SKILL : SkillConstants.MINING_SKILL);
+        if (Professions.isFarm(field.getId()) && !Professions.hasFatigueRoom(chr)) {
+            chr.chatMessage("You're out of fatigue. Pick up your materials before leaving the farm.");
+            EventManager.addEvent(() -> {
+                if (chr.getField() == field && !Professions.hasFatigueRoom(chr)) {
+                    chr.getScriptManager().warpInstanceOut(Professions.ARDENTMILL);
+                }
+            }, FARM_EXIT_DELAY_SECONDS, TimeUnit.SECONDS);
+        }
     }
 
     /**

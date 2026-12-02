@@ -1,3 +1,27 @@
+from net.swordie.ms.client.partyquests.towerofoz import OzTowerModule
+from net.swordie.ms.constants import OzConstants
 from net.swordie.ms.enums import WeatherEffNoticeType
 
-sm.showWeatherNotice("Avoid the bananas the Lupins throw and get to the top!", WeatherEffNoticeType.Oz_Alicia, 15000)
+sm.lockDirection(True)
+sm.blind(1, OzConstants.INTRO_BLIND_ALPHA, 0, OzConstants.INTRO_BLIND_MS)
+sm.sendDelay(OzConstants.INTRO_DELAY_MS)
+sm.sayMonologue("#fs40#B - 7 F", False)
+sm.sayMonologue("#fs18#Oh no, the enraged Lupins are throwing bananas.", False)
+sm.sayMonologue("Avoid the bananas and climb to the top.", True)
+sm.blind(0, 0, 0, OzConstants.INTRO_BLIND_MS)
+sm.sendDelay(OzConstants.INTRO_DELAY_MS)
+sm.moveCamera(False, 1200, -452, 220)
+sm.sendDelay(2323)
+sm.moveCamera(True, 0, 0, 0)
+sm.sendDelay(600)
+sm.blind(1, OzConstants.INTRO_BLIND_ALPHA, 0, OzConstants.INTRO_BLIND_MS)
+sm.sendDelay(OzConstants.INTRO_DELAY_MS)
+sm.sayMonologue("The door to the next floor is over there.", False)
+sm.sayMonologue("If you get hit by a banana, you may fall, so be careful!", True)
+sm.blind(0, 0, 0, OzConstants.INTRO_BLIND_MS)
+sm.sendDelay(OzConstants.INTRO_DELAY_MS)
+sm.lockDirection(False)
+OzTowerModule.startFloor(chr)
+sm.showFieldEffectToChr("event/start")
+sm.showWeatherNoticeToChr("Avoid the bananas the Lupins throw and get to the top!", WeatherEffNoticeType.Oz_Alicia, OzConstants.FLOOR_NOTICE_MS)
+sm.teleportByPortal(OzConstants.INTRO_PORTAL_ID)

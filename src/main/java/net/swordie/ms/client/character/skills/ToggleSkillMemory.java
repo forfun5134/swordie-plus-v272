@@ -27,7 +27,6 @@ public final class ToggleSkillMemory {
     public static final int RECORD = 89999910;
     /** quests.qrvalue is a TEXT column */
     static final int RECORD_MAX_LENGTH = 65_535;
-    static final int MODE_CASTS_MAX = 3;
     private static final int ON = 1;
 
     public enum Kind {
@@ -41,9 +40,12 @@ public final class ToggleSkillMemory {
     public record Row(int skill, Kind kind, Store store, CharacterTemporaryStat stat) {
     }
 
-    /** Casts a skill on the character as its skill key would, without the cost or the cooldown; false if it can't. */
+    /**
+     * Casts a skill on the character as its skill key would, without the cost or the cooldown, in the kept mode
+     * (1 for an on/off toggle); false if it can't.
+     */
     public interface Caster {
-        boolean cast(Char chr, int skillId, int slv);
+        boolean cast(Char chr, int skillId, int slv, int keptMode);
     }
 
     private static final Supplier<Map<Integer, Row>> TABLE = DataTable.cached("toggle-skills", t -> {
@@ -111,17 +113,10 @@ public final class ToggleSkillMemory {
                 continue;
             }
             try {
-                int casts = 0;
-                do {
-                    if (!caster.cast(chr, keySkill, slv)) {
-                        log.info(String.format("Character %d: field %d allows no skills, toggle skill %d stays off",
-                                chr.getId(), chr.getFieldID(), skillId));
-                        break;
-                    }
-                    casts++;
-                } while (row.kind() == Kind.mode && casts < MODE_CASTS_MAX && tsm.hasStatBySkillId(skillId)
-                        && modeOf(tsm, row) != e.getValue());
-                if (tsm.hasStatBySkillId(skillId)) {
+                if (!caster.cast(chr, keySkill, slv, row.kind() == Kind.mode ? e.getValue() : ON)) {
+                    log.info(String.format("Character %d: field %d allows no skills, toggle skill %d stays off",
+                            chr.getId(), chr.getFieldID(), skillId));
+                } else if (tsm.hasStatBySkillId(skillId)) {
                     restored.add(skillId);
                 }
             } catch (RuntimeException ex) {

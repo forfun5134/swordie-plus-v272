@@ -146,8 +146,18 @@ def chaseMenu(text):
 
 
 def returnMapOf(fallback):
+    # The stored field can be absent or malformed on older characters. Never
+    # throw from the quest's exit dialogue or send the player to a nonexistent map.
+    from net.swordie.ms.loaders import FieldData
     value = sm.getQRValue(RETURN_MAP_RECORD)
-    return int(value) if value else fallback
+    try:
+        field_id = int(value) if value else 0
+    except (TypeError, ValueError):
+        field_id = 0
+    if field_id <= 0 or field_id in (867111000, 867111001, 867111002, 867111003,
+                                    867111004, 867111005):
+        return fallback
+    return field_id if FieldData.getFieldInfoById(field_id) is not None else fallback
 
 
 def stranded():
@@ -158,7 +168,12 @@ def stranded():
 
 
 def rememberReturnMap():
-    sm.createQuestWithQRValue(RETURN_MAP_RECORD, str(sm.getFieldID()), False)
+    # Re-entering a diary scene must not replace the real return field with
+    # another instance map; scene completion should always lead back outside.
+    current = sm.getFieldID()
+    if 867111000 <= current <= 867111099:
+        return
+    sm.createQuestWithQRValue(RETURN_MAP_RECORD, str(current), False)
 
 
 # server-only (not in Quest.wz): "<quest>;<scene map>" of the last scene a quest start opened. Not 59747: upstream's

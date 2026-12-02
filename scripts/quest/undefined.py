@@ -28,6 +28,7 @@ STORY_FLAG_RECORDS = (
     (58720, 58821, (58736, 58818)),
     (32600, 32700, (32626, 32627, 32628, 32650)),  # Grand Athenaeum episodes' check flags
     (34400, 34440, (34436, 34437)),  # Kerning Tower 'go to ...' flags
+    (68500, 68564, (68500,)),  # Hayato/Kanna and Sengoku Warriors scenes' 'end' flag (record 68500)
 )
 
 
@@ -109,6 +110,28 @@ def finishes_on_start(qid):
     return quest is not None and quest.isComplete(chr) and qm.meetsCompleteRequirements(qid)
 
 
+# [Temple of Time] Memory Keeper (3507) waits for record 7081 = 1 (Check.img infoNumber), which each job's own
+# "Seeking Lost Memories" / "A Quick Look Back" quest sets when it is finished (the written ones all end with it).
+# The versions without a script (Khali 36694, 61739, 65978, 66953, 67307, ...) are the quests that need 3507 in
+# progress, so finishing one of those here sets it too. Their scenes aren't in the client data and are skipped.
+MEMORY_KEEPER = 3507
+RECOVERED_MEMORY = 7081
+
+
+def recover_lost_memory(qid):
+    if not sm.hasQuestCompleted(qid) or not sm.hasQuest(MEMORY_KEEPER) or sm.getQRValue(RECOVERED_MEMORY) == "1":
+        return
+    info = QuestData.getQuestInfoById(qid)
+    if info is None:
+        return
+    for req in info.getQuestStartRequirements():
+        if isinstance(req, QuestStartCompletionRequirement) and req.getQuestID() == MEMORY_KEEPER \
+                and req.getQuestStatus() == 1:
+            sm.startRecordQRValue(RECOVERED_MEMORY, "", False)
+            sm.setQRValue(RECOVERED_MEMORY, "1", False)
+            return
+
+
 def quest_npc():
     try:
         return questNpc  # the NPC the quest was started/handed in at (QuestHandler)
@@ -131,6 +154,7 @@ if startQuest:
         elif started_now:
             # the move the missing script made: Quest.wz Act's start transferField
             chr.getQuestManager().moveAfterScriptStart(parentID)
+    recover_lost_memory(parentID)
 elif not resignQuest and sm.hasQuest(parentID):
     satisfy_own_record_flags(parentID)
     if PLAY_DIALOGUE:
@@ -141,4 +165,5 @@ elif not resignQuest and sm.hasQuest(parentID):
         sm.chat("You haven't met all of this quest's requirements yet.")  # no official stop line
     else:
         satisfy_next_quest_flags(parentID)
+        recover_lost_memory(parentID)
 sm.dispose()

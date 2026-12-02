@@ -1,7 +1,6 @@
 package net.swordie.ms.world.field.instance.instancehelper.boss;
 
 import net.swordie.ms.life.DeathType;
-import net.swordie.ms.connection.packet.MobPool;
 import net.swordie.ms.constants.BossConstants;
 import net.swordie.ms.life.mob.Mob;
 import net.swordie.ms.util.Position;
@@ -104,7 +103,6 @@ public class CrimsonQueenInstanceHelper extends BossMechanicsHelper {
             FaceLine line = CHAOS_FACE_LINES[next];
             field.broadcastBlowWeather(line.weatherItem(), line.text(), FACE_LINE_SECONDS, false);
         }
-        field.broadcastPacket(MobPool.leaveField(boss.getObjectId(), DeathType.STAY));
-        field.removeLife(boss.getObjectId());
+        removeReplacedForm(field, boss, DeathType.STAY);
     }
 }

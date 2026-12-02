@@ -402,6 +402,12 @@ public class Quest extends TrackedObject {
         return propertiesEx.keySet().contains(key);
     }
 
+    /** Drops every quest-ex key (a record whose ex keys are replaced as a whole). */
+    public synchronized void clearPropertiesEx() {
+        propertiesEx.clear();
+        customQrExValue = "";
+    }
+
     public synchronized void setPropertyEx(String key, String value) {
         propertiesEx.put(key, value);
         setQRExValueToPropertiesEx();

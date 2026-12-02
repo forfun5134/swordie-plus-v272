@@ -44,13 +44,14 @@ public class ToggleSkillMemoryTest {
         when(chr.getTemporaryStatManager()).thenReturn(tsm);
     }
 
-    private final ToggleSkillMemory.Caster caster = (c, skillId, slv) -> {
+    private final List<Integer> modes = new ArrayList<>();
+
+    private final ToggleSkillMemory.Caster caster = (c, skillId, slv, keptMode) -> {
         casts.add(skillId);
+        modes.add(keptMode);
         int handled = SkillConstants.getHexaBoostBaseSkill(skillId);
         if (handled == QUIVER_CARTRIDGE) {
-            Option on = tsm.getOptByCTSAndSkill(CharacterTemporaryStat.QuiverCatridge, handled);
-            tsm.putCharacterStatValue(CharacterTemporaryStat.QuiverCatridge,
-                    new Option(on != null && on.nOption == 1 ? BLOOD_ARROWS : 1, handled, 0));
+            tsm.putCharacterStatValue(CharacterTemporaryStat.QuiverCatridge, new Option(keptMode, handled, 0));
         } else {
             tsm.putCharacterStatValue(CharacterTemporaryStat.IndieDamR, new Option(1, handled, 0), true);
         }
@@ -119,7 +120,8 @@ public class ToggleSkillMemoryTest {
         List<Integer> restored = ToggleSkillMemory.restore(chr, kept, caster);
 
         assertEquals(List.of(HASTY_AURA, QUIVER_CARTRIDGE), restored);
-        assertEquals(List.of(HASTY_AURA, QUIVER_CARTRIDGE, QUIVER_CARTRIDGE), casts);
+        assertEquals(List.of(HASTY_AURA, QUIVER_CARTRIDGE), casts);
+        assertEquals(List.of(1, BLOOD_ARROWS), modes);
         assertEquals(BLOOD_ARROWS,
                 tsm.getOptByCTSAndSkill(CharacterTemporaryStat.QuiverCatridge, QUIVER_CARTRIDGE).nOption);
     }
@@ -140,11 +142,11 @@ public class ToggleSkillMemoryTest {
         Map<Integer, Integer> kept = new LinkedHashMap<>();
         kept.put(DARK_AURA, 1);
         kept.put(HASTY_AURA, 1);
-        ToggleSkillMemory.Caster failsOnDark = (c, skillId, slv) -> {
+        ToggleSkillMemory.Caster failsOnDark = (c, skillId, slv, keptMode) -> {
             if (skillId == DARK_AURA) {
                 throw new IllegalStateException("cast failed");
             }
-            return caster.cast(c, skillId, slv);
+            return caster.cast(c, skillId, slv, keptMode);
         };
 
         assertEquals(List.of(HASTY_AURA), ToggleSkillMemory.restore(chr, kept, failsOnDark));
@@ -171,7 +173,7 @@ public class ToggleSkillMemoryTest {
     @Test
     public void aFieldWithoutSkillsLeavesTheTogglesOff() {
         when(chr.getSkillLevel(QUIVER_CARTRIDGE)).thenReturn(1);
-        ToggleSkillMemory.Caster noSkills = (c, skillId, slv) -> {
+        ToggleSkillMemory.Caster noSkills = (c, skillId, slv, keptMode) -> {
             casts.add(skillId);
             return false;
         };

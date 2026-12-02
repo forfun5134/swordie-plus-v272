@@ -4,6 +4,7 @@ import net.swordie.ms.client.partyquests.towerofoz.OzPillType;
 import net.swordie.ms.util.Position;
 import net.swordie.ms.util.Rect;
 import net.swordie.ms.util.Util;
+import net.swordie.ms.util.container.Tuple;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -212,13 +213,32 @@ public class OzConstants {
     public static final String MAX_TIME = "MT"; // Max time allow
     public static final String DAMAGE_DEALT = "DmgDealt"; // Amount of total damage dealt
     public static final String KILL_COUNT = "KillCount"; // Amount of mobs killed
+    public static final String KILLS_COUNTER = "Kills";
     public static final String ITEMS_LOOTED = "ItemsLooted"; // Amount of items looted
     public static final String ITEMS_DROPPED = "ItemsDropped"; // Amount of items dropped
 
 
     // Alicia's notices: floor goals and clears stay up 15 s, events 5 s (GMS)
     public static final int FLOOR_NOTICE_MS = 15_000;
+    /** the floor timer record (42029) at a floor's start, and its timer type key */
+    public static final int FLOOR_TIMER_START_MS = 10_000_000;
+    public static final int FLOOR_TIMER_TYPE = 1;
+    /** the clear line of 6F and 11F (a system line) and of 8F and 13F (Alicia's notice), again on every later kill */
+    public static final String KILL_FLOOR_CLEAR_LINE = "You've eliminated 300 monsters. Move on to the next floor.";
+    public static final String F8_CLEAR_NOTICE = "You did it! You can head on down to the next floor.";
+    public static final String F13_CLEAR_NOTICE = "You got rid of the monsters. Take the exit portal on the far right to continue.";
     public static final int EVENT_NOTICE_MS = 5_000;
+
+    // The floor intros end with a teleport to the floor's first portal; a scene teleport lands this far above it (GMS)
+    public static final int INTRO_PORTAL_ID = 1;
+    public static final int INTRO_SCENE_TELEPORT_RISE = 40;
+    // The intro's fades: the black alpha and the fade time
+    public static final int INTRO_BLIND_ALPHA = 200;
+    public static final int INTRO_BLIND_MS = 800;
+    public static final int INTRO_DELAY_MS = 1_000;
+    // Floors 1-5 (inferred): the 6-16 intro without Alicia's lines. Its direction off is what
+    // makes the client build the Oz timer window on a 992 map (272 0x145f45ba0 -> 0x1454aaf80, which then sends USER_TIMER_REQ)
+    public static final String EARLY_FLOOR_TITLE = "#fs40#B - {:02d} F";
 
     // F1
     public static final int F1_KILL_COUNT = 100; // Ancient Slimes, or the Ancient King Slime once (GMS)
@@ -255,17 +275,26 @@ public class OzConstants {
 
     // F6
     public static final int F6_KILL_COUNT = 300;
+    public static final String F6_COUNTER = "Slimes";
+    public static final String F6_KING_COUNTER = "King Slimes Eliminated";
     public static final int SLIME = 9309001;
     public static final int KING_SLIME = 9309127;
-    public static final long KING_SLIME_HP = 1_000_000_000L;
-    public static final int KING_SLIME_SPAWN_PROP = 2;
     public static final int KING_SLIME_MULTIPLIER = 30;
+    public static final String KING_SLIME_LINE = "King Slime has appeared! It will vanish in 10 seconds.";
+    public static final String KING_SLIME_NOTICE = "King Slime has appeared somewhere on the map! Defeat it before it disappears!";
+    // inferred from the GMS 272 6F log: the blue-line King Slime is back 30.5-30.6 s after the last one went, the
+    // notice King Slime comes 15.4 s after the floor is entered and then every 30.2 s
+    public static final long KING_SLIME_RETURN_MS = 30_500;
+    public static final long KING_SLIME_TIMED_FIRST_MS = 15_400;
+    public static final long KING_SLIME_TIMED_MS = 30_200;
+    public static final long KING_SLIME_TICK_MS = 200;
 
     // F7
     // Jump Quest
 
     // F8
-    public static final int F8_KILL_COUNT = 200;
+    public static final int F8_KILL_COUNT = 100;
+    public static final String F8_COUNTER = "Volcano Bugs";
 
     // F9
     public static final String F9_ORDER = "F9_ORDER"; // puzzle order.
@@ -276,7 +305,8 @@ public class OzConstants {
     public static final long GIANT_SPIDER_HP = 50_000_000L;
 
     // F11
-    public static final int F11_KILL_COUNT = 500;
+    public static final int F11_KILL_COUNT = 300;
+    public static final String F11_COUNTER = "Golems Eliminated";
 
     // F12
     // JumpQuest
@@ -285,12 +315,38 @@ public class OzConstants {
     public static final String F13_ROCK_HITS = "F13_RH"; // Holds the amount of mobs have hit the rock.
     public static final int F13_MAX_ROCK_HITS = 5;
     public static final int F13_KILL_COUNT = 80;
+    public static final String F13_COUNTER = "Monsters eliminated";
 
-    public static final long F13_MOB_HP = 10_000_000L;
     public static final int BLUE_FLOWER_COW = 9309048;
     public static final int GREEN_FLOWER_COW = 9309049;
     public static final int WHITE_THORNY_BEAR = 9309104;
     public static final int BROWN_THORNY_BEAR = 9309105;
+    /** GMS spawns the waves on the ground footholds 19-62 (x 0-3510), the mobs walk left to the stone */
+    public static final Rect F13_SPAWN_ZONE = new Rect(0, 260, 3510, 280);
+    public static final int F13_WAVE_SIZE = 15;
+    /** GMS: wave 2 came 21 s after event/start, waves 3-5 every 14-15 s after it */
+    public static final int F13_FIRST_WAVE_GAP_MS = 21_000;
+    public static final int F13_WAVE_INTERVAL_MS = 15_000;
+    public static final int F13_WAVE_NOTICE_MS = 10_000;
+    public static final int F13_LAST_BLUE_COWS = 6;
+    public static final int F13_LAST_GREEN_COWS = 5;
+    public static final int F13_LAST_WHITE_BEARS = 4;
+    public static final int F13_LAST_BROWN_BEARS = 10;
+    public static final List<OzWave> F13_WAVES = List.of(
+            new OzWave(Map.of(BLUE_FLOWER_COW, F13_WAVE_SIZE), null),
+            new OzWave(Map.of(GREEN_FLOWER_COW, F13_WAVE_SIZE),
+                    "The Green Flower Cows have appeared. Make sure to catch'em all!"),
+            new OzWave(Map.of(WHITE_THORNY_BEAR, F13_WAVE_SIZE),
+                    "Now the White Thorny Bears. Do the same as you did and hunt them all down."),
+            new OzWave(Map.of(BROWN_THORNY_BEAR, F13_WAVE_SIZE),
+                    "It's the Brown Thorny Bears this time. The end is near, so keep it up!"),
+            new OzWave(Map.of(BLUE_FLOWER_COW, F13_LAST_BLUE_COWS, GREEN_FLOWER_COW, F13_LAST_GREEN_COWS,
+                    WHITE_THORNY_BEAR, F13_LAST_WHITE_BEARS, BROWN_THORNY_BEAR, F13_LAST_BROWN_BEARS),
+                    "That's all the monsters! This is really the end, you can do it!"));
+
+    /** a floor's monster wave: template id to count, and Alicia's notice when it comes (null: none) */
+    public record OzWave(Map<Integer, Integer> mobs, String notice) {
+    }
 
     public static final int METEOR_GREEN_ATOM_EXECUTION_DELAY = 1000;
     public static final int METEOR_GREEN_ATOM_DAMAGE = 50;
@@ -307,16 +363,57 @@ public class OzConstants {
     // F14
     public static final int YELLOW_MUSHROOM_BAT = 9309116;
     public static final int RED_MUSHROOM_BAT = 9309117;
-    public static final int YELLOW_MUSHROOM_BAT_2 = 9309118; // Different Flight Pattern
-    public static final int RED_MUSHROOM_BAT_2 = 9309119; // Different Flight Pattern
-    public static final int F14_MOBS_SPAWNED = 5; // the mobs above are spawned 5x (so 10 mobs)
-    public static final Rect F14_SPAWN_RECT = new Rect(-300, -300, 300, 300);
+    private static final Position F14_SPOT_CENTRE = new Position(70, 35);
+    private static final Position F14_SPOT_CENTRE_LEFT = new Position(-40, 35);
+    private static final Position F14_SPOT_LOW_LEFT = new Position(-277, 335);
+    private static final Position F14_SPOT_LOW_FAR_LEFT = new Position(-400, 335);
+    private static final Position F14_SPOT_HIGH_RIGHT = new Position(290, -145);
+    private static final Position F14_SPOT_RIGHT = new Position(334, 155);
+    private static final Tuple<Integer, Position> F14_YELLOW_CENTRE = new Tuple<>(YELLOW_MUSHROOM_BAT, F14_SPOT_CENTRE);
+    private static final Tuple<Integer, Position> F14_YELLOW_CENTRE_LEFT = new Tuple<>(YELLOW_MUSHROOM_BAT, F14_SPOT_CENTRE_LEFT);
+    private static final Tuple<Integer, Position> F14_RED_LOW_LEFT = new Tuple<>(RED_MUSHROOM_BAT, F14_SPOT_LOW_LEFT);
+    private static final Tuple<Integer, Position> F14_YELLOW_LOW_FAR_LEFT = new Tuple<>(YELLOW_MUSHROOM_BAT, F14_SPOT_LOW_FAR_LEFT);
+    private static final Tuple<Integer, Position> F14_RED_HIGH_RIGHT = new Tuple<>(RED_MUSHROOM_BAT, F14_SPOT_HIGH_RIGHT);
+    private static final Tuple<Integer, Position> F14_YELLOW_RIGHT = new Tuple<>(YELLOW_MUSHROOM_BAT, F14_SPOT_RIGHT);
+    /** GMS's 15 bats of the FPS room, in groups on fixed points */
+    public static final List<Tuple<Integer, Position>> F14_BATS = List.of(
+            F14_YELLOW_CENTRE, F14_YELLOW_CENTRE,
+            F14_YELLOW_CENTRE_LEFT, F14_YELLOW_CENTRE_LEFT, F14_YELLOW_CENTRE_LEFT,
+            F14_RED_LOW_LEFT, F14_RED_LOW_LEFT,
+            F14_YELLOW_LOW_FAR_LEFT, F14_YELLOW_LOW_FAR_LEFT,
+            F14_RED_HIGH_RIGHT, F14_RED_HIGH_RIGHT, F14_RED_HIGH_RIGHT,
+            F14_YELLOW_RIGHT, F14_YELLOW_RIGHT, F14_YELLOW_RIGHT);
+    /** 14F's clear room, where the exit portal to 15F is */
+    public static final int F14_CLEAR_FIELD = 992_014_002;
+    /** GMS warps to the clear room 2.2 s after the last bat */
+    public static final int F14_CLEAR_WARP_MS = 2_200;
+    public static final int F14_FREE_MISSES = 3;
+    public static final int F14_MISS_STAGE_PENALTY_S = 15;
+    public static final int F14_MISS_TOWER_PENALTY_S = 30;
+    public static final int F14_TREMBLE_DELAY_MS = 120;
+    public static final String F14_START_EFFECT = "killing/first/start";
+    public static final String F14_MSG_EFFECT = "colossus/msg1";
+    public static final String F14_EXIT_EFFECT = "colossus/exit";
+    public static final int F14_MSG_UI = 7;
+    public static final int F14_EXIT_UI = 8;
+    public static final String F14_CLEAR_SOUND = "Party1/Clear";
+    public static final int F14_CLEAR_SOUND_VOLUME = 100;
+    public static final String F14_MISS_KEY = "missShot";
+    public static final String F14_MISSION_SUCCESS = "mission=success";
+    public static final String F14_STAGE_END = "F14_End"; // the FPS room's own clock, ms since epoch
+    public static final String F14_MISSES = "F14_Miss";
+    public static final String F14_MISS_LINE = "You missed and hit the barrier!";
+    public static final String F14_MISS_NOTICE = "Be careful! You missed %d time(s)! This barrier can only withstand up to %d missed shots!";
+    public static final String F14_DAMAGE_LINE = "The barrier is damaged! Stage time down by %d sec and Clever Lady Hotline time down by %d sec.";
+    public static final String F14_DAMAGE_NOTICE = "Be careful! You missed %d shot(s)!  The Clever Lady Hotline time is reduced by %d seconds and you have %d second(s) remaining!";
+    public static final String F14_CLEAR_NOTICE = "Great job! Now go through the exit on the right.";
 
     // F15
     // Rest Floor
 
     // F16
-    public static final int F16_KILL_COUNT = 400;
+    public static final int F16_KILL_COUNT = 200;
+    public static final String F16_COUNTER = "Monsters Eliminated";
 
     // F17
     // JumpQuest

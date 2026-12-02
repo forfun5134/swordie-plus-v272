@@ -1,19 +1,18 @@
-# 240090000
-
-from net.swordie.ms.client.character.skills.temp import CharacterTemporaryStat
-
-KUPOS_RIDE = 1932165
+# Explorer Base (240090000), pt_mid: Kupo's ride up. GMS 272.3 log Stone-Colossus-Rides : Kupo asks;
+# yes takes you to Kupo's Ride: The Road Up (240090800) on his car (RideVehicle 1932165, skill 80001277), whose 5-second
+# time limit (Map.wz) ends at Kupo's Station. No UI lock. Who may ride (here: once Sudden Earthquake is started) and
+# what Kupo says to anyone else aren't logged.
 KUPO = 2210002
-TIME = 20
+KUPOS_RIDE = 1932165
+KUPOS_RIDE_SKILL = 80001277
+SUDDEN_EARTHQUAKE = 31339
 
-if sm.hasQuestCompleted(31339) or sm.hasQuest(31339):
-    sm.warpInstanceIn(240090800, 0) # Kupo's Ride  The Road Up
-    sm.rideVehicle(KUPOS_RIDE)
-    sm.lockInGameUI(True, False)
-    sm.setInstanceTime(TIME)
-    sm.invokeAfterDelay(TIME*999, "lockInGameUI", False)
-    sm.invokeAfterDelay(TIME*1000, "removeCTS", CharacterTemporaryStat.RideVehicle)
-else:
-    sm.setSpeakerID(KUPO)
-    sm.sendSayOkay("Hey Hey Hey.. Where do you think you are going, buddy?\r\n"
-                   "This path isn't meant for you. Sorry")
+if sm.hasQuest(SUDDEN_EARTHQUAKE) or sm.hasQuestCompleted(SUDDEN_EARTHQUAKE):
+    sm.setSpeakerType(8)
+    sm.setParam(4)
+    sm.setInnerOverrideSpeakerTemplateID(KUPO)
+    if sm.sendAskYesNo("You want to go higher, don't you?"):
+        sm.warpInstanceIn(240090800, 0) # Kupo's Ride: The Road Up
+        sm.rideVehicle(KUPOS_RIDE, KUPOS_RIDE_SKILL)
+        sm.setInstanceTime(5, 240091000)
+sm.dispose()

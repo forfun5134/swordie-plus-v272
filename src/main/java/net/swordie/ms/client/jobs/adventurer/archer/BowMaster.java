@@ -175,7 +175,26 @@ public class BowMaster extends Archer {
      * SkillMode user effect (checked in game on 272.3; HEXA Quiver Cartridge swaps show the same one).
      */
     static Effect quiverSwapEffect(int quiverMode) {
-        return Effect.skillModeEffect(QUIVER_CARTRIDGE, quiverMode == 2 ? 1 : 0, 0);
+        return Effect.skillModeEffect(QUIVER_CARTRIDGE, quiverMode == QuiverMode.BLOOD_ARROWS ? 1 : 0, 0);
+    }
+
+    /**
+     * The arrowheads a cast loads: the key swaps Magic Arrows for Blood Arrows (Enchanted Quiver or HEXA Quiver
+     * Cartridge) and back; a login puts the kept ones back as they were, in one stat set and without the swap.
+     */
+    static int quiverMode(int current, boolean bloodArrows, int keptMode) {
+        int wanted = keptMode > 0 ? keptMode
+                : current == QuiverMode.MAGIC_ARROWS ? QuiverMode.BLOOD_ARROWS : QuiverMode.MAGIC_ARROWS;
+        return wanted == QuiverMode.BLOOD_ARROWS && bloodArrows ? QuiverMode.BLOOD_ARROWS : QuiverMode.MAGIC_ARROWS;
+    }
+
+    /** QuiverCatridge nOption. */
+    static final class QuiverMode {
+        static final int MAGIC_ARROWS = 1;
+        static final int BLOOD_ARROWS = 2;
+
+        private QuiverMode() {
+        }
     }
 
     // QuiverCatridge nOption: 1 Magic Arrows, 2 Blood Arrows; Quiver Barrage fires both
@@ -969,12 +988,13 @@ public class BowMaster extends Archer {
                 break;
             case QUIVER_CARTRIDGE:
             case HEXA_QUIVER_CARTRIDGE:
-                // Blood Arrows come with Enchanted Quiver; HEXA Quiver Cartridge brings them itself
-                o1.nOption = tsm.hasStat(QuiverCatridge) && tsm.getOption(QuiverCatridge).nOption == 1
-                        && (skillId == HEXA_QUIVER_CARTRIDGE || chr.hasSkill(ENCHANTED_QUIVER)) ? 2 : 1;
+                o1.nOption = quiverMode(tsm.hasStat(QuiverCatridge) ? tsm.getOption(QuiverCatridge).nOption : 0,
+                        skillId == HEXA_QUIVER_CARTRIDGE || chr.hasSkill(ENCHANTED_QUIVER), skillUseInfo.keptMode);
                 o1.rOption = skillId;
                 tsm.putCharacterStatValue(QuiverCatridge, o1);
-                chr.write(UserPacket.effect(quiverSwapEffect(o1.nOption)));
+                if (skillUseInfo.keptMode == 0) {
+                    chr.write(UserPacket.effect(quiverSwapEffect(o1.nOption)));
+                }
                 break;
             case CONCENTRATION:
                 o1.nOption = si.getValue(indiePad, slv);

@@ -1,6 +1,7 @@
-# Portal script "enterSuar"
-# Generated: Map.wz gives no target for this portal, so the destination is the only map whose
-# portal leads back here. The original script may add conditions (quests, items, levels).
-# From 310020100 (Concrete Road : Edelstein Park 2)
-
-sm.warp(931000440, 2)  # Hidden Street : Neglected Park, portal out00
+# Portal enterSuar: the Neglected Park, or a new Protecting Surl attempt after an interruption.
+if sm.hasQuest(23127) and not sm.getQuestEx(23127, "kept"):
+    execfile("scripts/quest/_protect_surl.py")
+    protectSurl()
+else:
+    sm.warp(931000440, 2)
+sm.dispose()

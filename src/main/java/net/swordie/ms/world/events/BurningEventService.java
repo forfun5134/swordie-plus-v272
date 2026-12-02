@@ -6,6 +6,7 @@ import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.HyperBlink;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.client.character.events.BurningEventExpiry;
+import net.swordie.ms.client.character.events.ShinePass;
 import net.swordie.ms.eventlist.RewardDisplaySender;
 import net.swordie.ms.loaders.BurningEventData;
 import net.swordie.ms.world.events.BurningEventRefusal.Reason;
@@ -26,6 +27,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -39,6 +41,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -235,6 +238,13 @@ public final class BurningEventService {
     public static void validate(RunDraft draft, BurningEventData profile, Collection<BurningEventRun> others,
                                 IntPredicate worldExists, IntFunction<String> closedReason,
                                 IntFunction<String> worldName, Instant now) throws BurningEventRefusal {
+        validate(draft, profile, others, worldExists, closedReason, worldName, now, List.of());
+    }
+
+    static void validate(RunDraft draft, BurningEventData profile, Collection<BurningEventRun> others,
+                         IntPredicate worldExists, IntFunction<String> closedReason,
+                         IntFunction<String> worldName, Instant now, List<Stored> pendingRows)
+            throws BurningEventRefusal {
         String name = draft.name().trim();
         if (name.isEmpty() || name.length() > MAX_NAME) {
             throw new BurningEventRefusal(Reason.INVALID_NAME, "The name must be 1 to " + MAX_NAME + " characters.")
@@ -268,7 +278,11 @@ public final class BurningEventService {
                     "Tera Blink needs Hyper Burning MAX in the same run.")
                     .at(Track.TERA_BLINK);
         }
+        boolean elevenStageItem = isElevenStageItem(profile, pendingRows);
         for (Track track : draft.tracks()) {
+            if (track == Track.ITEM_BURNING_PLUS && elevenStageItem) {
+                continue;
+            }
             if (!profile.available(track)) {
                 throw new BurningEventRefusal(Reason.TRACK_UNAVAILABLE, track + " is not available yet: "
                         + String.join("; ", profile.blockers(track)) + ".").at(track);
@@ -324,14 +338,39 @@ public final class BurningEventService {
             return;
         }
         for (Track track : tracks.stream().sorted().toList()) {
-            boolean challengerOnly = track.requiresChallengerWorld() || track == Track.ITEM_BURNING_PLUS
-                    && itemScope(profile, rows) == EventSettings.WorldScope.CHALLENGER;
+            boolean challengerOnly = track.requiresChallengerWorld()
+                    || track == Track.ITEM_BURNING_PLUS
+                    && itemScope(profile, rows) == EventSettings.WorldScope.CHALLENGER
+                    || track == Track.CHALLENGER_PASS
+                    && challengerScope(profile, rows) == EventSettings.WorldScope.CHALLENGER;
             if (challengerOnly) {
                 throw new BurningEventRefusal(Reason.NEEDS_CHALLENGER_WORLD, RunBurns.title(track) + " is held in "
                         + "Challenger worlds only: pick one among the run's worlds.").at(RunDraft.Field.WORLDS)
                         .at(track);
             }
         }
+    }
+
+    /** @return whether the run's Item Burning Plus resolves to 11 stages (which uses v272 client data, not 271.5 TSVs) */
+    private static boolean isElevenStageItem(BurningEventData profile, List<Stored> rows) {
+        Optional<String> raw = rule(rows, EventSettings.STAGE_PROFILE);
+        if (raw.isEmpty()) {
+            try {
+                raw = profile.optionalRule(EventSettings.STAGE_PROFILE);
+            } catch (IllegalStateException e) {
+                return false;
+            }
+        }
+        return raw.map(EventSettings.StageProfile.ELEVEN.name()::equals).orElse(false);
+    }
+
+    /** @return the worlds the run's Challenger Pass holds; defaults to CHALLENGER unless challenger.world_scope is ANY */
+    public static EventSettings.WorldScope challengerScope(BurningEventData profile, List<Stored> rows) {
+        Optional<String> scope = rule(rows, EventSettings.CHALLENGER_WORLD_SCOPE);
+        if (scope.isPresent()) {
+            return EventSettings.WorldScope.valueOf(scope.get());
+        }
+        return EventSettings.challengerWorldScope(profile);
     }
 
     /** @return the worlds the run's Item Burning Plus holds by its stored rows: its world scope, else its stages' */
@@ -402,9 +441,26 @@ public final class BurningEventService {
      */
     public synchronized Scheduled scheduleFrom(RunDraft draft, Instant now, String actor, Long settingsFrom,
                                                String preset) throws BurningEventRefusal, SQLException {
+        return scheduleFrom(draft, now, actor, settingsFrom, preset, Map.of());
+    }
+
+    /**
+     * @param settingsFrom    the run whose settings the new run starts from, for the events both hold (rows that don't
+     *                        validate for the new run are left out); null for the defaults
+     * @param preset          the preset ({@link EventPresets}) the new run's settings are filled from first, the copied
+     *                        ones then on top; null for none
+     * @param initialSettings contract-4 rule overrides applied on top of preset and copied settings before world-scope checks
+     * @return the new run and the rows of the copy that were left out
+     * @throws BurningEventRefusal UNKNOWN_PRESET as well as the draft's refusals
+     */
+    public synchronized Scheduled scheduleFrom(RunDraft draft, Instant now, String actor, Long settingsFrom,
+                                               String preset, Map<String, String> initialSettings)
+            throws BurningEventRefusal, SQLException {
         String by = actor(actor);
         keepOldRunsOn2715(now);
         List<Stored> filled = preset == null ? List.of() : EventPresets.overrides(preset, draft.tracks(), profile);
+        Map<Track, List<SettingChange>> initialByTrack = groupInitialSettings(draft.tracks(), initialSettings);
+        List<Stored> pending = pendingRules(initialSettings, filled);
         try (Connection con = HikariCPDataSource.getConnection()) {
             long id;
             Copy copied = new Copy(0, List.of());
@@ -413,10 +469,20 @@ public final class BurningEventService {
                 recordPhases(con, all, now);
                 Map<Integer, WorldRecord> registry = existingWorlds(con);
                 validate(draft, profile, all, registry::containsKey, closedReason(registry),
-                        registryName(registry), now);
+                        registryName(registry), now, pending);
                 id = insert(con, draft, filled, by, now);
                 if (settingsFrom != null) {
                     copied = copySettings(con, settingsFrom, id, by, now);
+                }
+                if (!initialByTrack.isEmpty()) {
+                    BurningEventRun created = BurningEventStore.read(con, id);
+                    for (Track event : draft.tracks().stream().sorted().toList()) {
+                        List<SettingChange> changes = initialByTrack.get(event);
+                        if (changes != null && !changes.isEmpty()) {
+                            List<Stored> rows = RunOverrideStore.read(con, id);
+                            write(con, created, RunPhase.SCHEDULED, event, rows, changes, by, now);
+                        }
+                    }
                 }
                 checkChallengerWorlds(con, id, draft);
                 con.commit();
@@ -435,8 +501,51 @@ public final class BurningEventService {
             if (settingsFrom != null) {
                 log.info("[Burning events] Run " + id + " " + copied.describe(settingsFrom));
             }
-            return new Scheduled(refresh(con, id), copied.leftOut());
+            if (initialSettings != null && !initialSettings.isEmpty()) {
+                log.info("[Burning events] Run " + id + " initialSettings applied: " + initialSettings.keySet());
+            }
+            BurningEventRun scheduledRun = refresh(con, id);
+            if (scheduledRun != null && scheduledRun.phase(now).claimsOpen()) {
+                refreshEventLists(scheduledRun.config().worlds(), id);
+                if (scheduledRun.offers(Track.SHINE_PASS)) {
+                    pushShinePass(scheduledRun.config().worlds(), id);
+                }
+            }
+            return new Scheduled(scheduledRun, copied.leftOut());
         }
+    }
+
+    private static Map<Track, List<SettingChange>> groupInitialSettings(Set<Track> tracks,
+                                                                        Map<String, String> initialSettings)
+            throws BurningEventRefusal {
+        if (initialSettings == null || initialSettings.isEmpty()) {
+            return Map.of();
+        }
+        Map<Track, List<SettingChange>> grouped = new EnumMap<>(Track.class);
+        for (Map.Entry<String, String> entry : initialSettings.entrySet()) {
+            String key = entry.getKey();
+            Track owner = EventSettings.trackIn(RunOverrideStore.Scope.RULE, key, tracks).orElse(null);
+            if (owner == null) {
+                throw new BurningEventRefusal(Reason.UNKNOWN_SETTING,
+                        EventSettings.label(RunOverrideStore.Scope.RULE, key) + " isn't one of this run's settings.")
+                        .about(key);
+            }
+            grouped.computeIfAbsent(owner, k -> new ArrayList<>())
+                    .add(new SettingChange(RunOverrideStore.Scope.RULE, key, entry.getValue(), false));
+        }
+        return grouped;
+    }
+
+    private static List<Stored> pendingRules(Map<String, String> initialSettings, List<Stored> filled) {
+        if ((initialSettings == null || initialSettings.isEmpty()) && filled.isEmpty()) {
+            return List.of();
+        }
+        List<Stored> rows = new ArrayList<>();
+        if (initialSettings != null) {
+            initialSettings.forEach((k, v) -> rows.add(new Stored(0, RunOverrideStore.Scope.RULE, k, v)));
+        }
+        rows.addAll(filled);
+        return rows;
     }
 
     /**
@@ -476,7 +585,7 @@ public final class BurningEventService {
                             .filter(r -> r.id() != id).toList();
                     Map<Integer, WorldRecord> registry = existingWorlds(con);
                     validate(draft, profile, others, registry::containsKey, closedReason(registry),
-                            registryName(registry), now);
+                            registryName(registry), now, RunOverrideStore.read(con, id));
                     checkChallengerWorlds(con, id, draft);
                 } else if (!run.phase(now).claimsOpen() || !run.config().onlyExtends(draft)) {
                     throw new BurningEventRefusal(Reason.NOT_EDITABLE, "A started run can only give claims and event "
@@ -503,13 +612,11 @@ public final class BurningEventService {
             }
             log.info(String.format("[Burning events] %s edited run %d", by, id));
             BurningEventRun edited = refresh(con, id);
-            try {
-                RunEntries.refresh(listed);
-            } catch (RuntimeException e) {
-                log.error("[Burning events] Run " + id + "'s online characters ask for the Event List at their next "
-                        + "login", e);
-            }
+            refreshEventLists(listed, id);
             sendRewardDisplays(listed, id);
+            if (edited != null && edited.offers(Track.SHINE_PASS)) {
+                pushShinePass(listed, id);
+            }
             return edited;
         }
     }
@@ -602,10 +709,21 @@ public final class BurningEventService {
         return profile(runId).overrides().size();
     }
 
-    /** @return {@link #changedSettings(long)} as a launcher speaking the contract sees it: reward slots only from contract 3 */
+    /** @return {@link #changedSettings(long)} as a launcher speaking the contract sees it */
     public int changedSettings(long runId, int contract) {
         RunOverrides own = profile(runId).overrides();
-        return EventRunContract.editsRewards(contract) ? own.size() : own.size() - own.rewards().size();
+        if (EventRunContract.hasPasses(contract)) {
+            return own.size();
+        }
+        int hiddenRules = (int) EventSettings.all().stream()
+                .filter(s -> !EventRunContract.shows(s.track(), contract) && own.rule(s.key()).isPresent())
+                .count();
+        if (!EventRunContract.editsRewards(contract)) {
+            return own.size() - own.rewards().size() - hiddenRules;
+        }
+        int hiddenRewards = (int) own.rewards().keySet().stream()
+                .filter(k -> RunRewards.slotOf(k).isEmpty()).count();
+        return own.size() - hiddenRewards - hiddenRules;
     }
 
     /**
@@ -639,9 +757,32 @@ public final class BurningEventService {
             BurningEventRun saved = refresh(con, runId);
             worlds = saved == null ? Set.of() : saved.config().worlds();
         }
+        refreshEventLists(worlds, runId);
         sendRewardDisplays(worlds, runId);
+        if (event == Track.SHINE_PASS) {
+            pushShinePass(worlds, runId);
+        }
         missionRuleChanged(changed, worlds, runId);
         return settings(runId, now);
+    }
+
+    /** After a commit: online characters of Shine Pass worlds get updated 2886 config and state. */
+    private static void pushShinePass(Collection<Integer> worlds, long runId) {
+        try {
+            ShinePass.worldsChanged(worlds);
+        } catch (RuntimeException e) {
+            log.error("[Burning events] Run " + runId + "'s online characters sync Shine Pass at their next login", e);
+        }
+    }
+
+    /** After a commit: the online characters of the run's worlds ask for the Event List again. */
+    private static void refreshEventLists(Collection<Integer> worlds, long runId) {
+        try {
+            RunEntries.refresh(worlds);
+        } catch (RuntimeException e) {
+            log.error("[Burning events] Run " + runId + "'s online characters ask for the Event List at their next "
+                    + "login", e);
+        }
     }
 
     /** After a commit: the online characters of the run's worlds get the rewards it now shows. */
@@ -685,16 +826,33 @@ public final class BurningEventService {
     public synchronized Filled applyPreset(long runId, long expectedRevision, String preset, Instant now,
                                            String actor, boolean resetRewards)
             throws BurningEventRefusal, SQLException {
+        return applyPreset(runId, expectedRevision, preset, now, actor,
+                key -> resetRewards);
+    }
+
+    /** Resets only the reward slots visible to {@code contract} when {@link EventRunContract#editsRewards(int)}. */
+    public synchronized Filled applyPreset(long runId, long expectedRevision, String preset, Instant now,
+                                           String actor, int contract)
+            throws BurningEventRefusal, SQLException {
+        return applyPreset(runId, expectedRevision, preset, now, actor,
+                key -> EventRunContract.hasPasses(contract)
+                        || EventRunContract.editsRewards(contract) && RunRewards.slotOf(key).isPresent());
+    }
+
+    private Filled applyPreset(long runId, long expectedRevision, String preset, Instant now,
+                               String actor, Predicate<String> resetReward)
+            throws BurningEventRefusal, SQLException {
         String by = actor(actor);
         List<Written> changed = new ArrayList<>();
         Collection<Integer> worlds;
+        boolean offersShinePass;
         try (Connection con = HikariCPDataSource.getConnection()) {
             try {
                 BurningEventRun run = locked(con, runId, expectedRevision, now);
                 List<Stored> filled = EventPresets.overrides(preset, run.config().tracks(), profile);
                 List<Stored> rows = RunOverrideStore.read(con, runId);
                 for (Track event : run.config().tracks().stream().sorted().toList()) {
-                    List<SettingChange> changes = fill(event, run.config().tracks(), rows, filled, resetRewards);
+                    List<SettingChange> changes = fill(event, run.config().tracks(), rows, filled, resetReward);
                     if (!changes.isEmpty()) {
                         changed.addAll(write(con, run, run.phase(now), event, rows, changes, by, now));
                     }
@@ -714,8 +872,13 @@ public final class BurningEventService {
             }
             BurningEventRun filledRun = refresh(con, runId);
             worlds = filledRun == null ? Set.of() : filledRun.config().worlds();
+            offersShinePass = filledRun != null && filledRun.offers(Track.SHINE_PASS);
         }
+        refreshEventLists(worlds, runId);
         sendRewardDisplays(worlds, runId);
+        if (offersShinePass) {
+            pushShinePass(worlds, runId);
+        }
         missionRuleChanged(changed, worlds, runId);
         return new Filled(settings(runId, now), List.copyOf(changed));
     }
@@ -784,6 +947,11 @@ public final class BurningEventService {
      */
     private static List<SettingChange> fill(Track event, Set<Track> held, List<Stored> rows, List<Stored> filled,
                                             boolean resetRewards) {
+        return fill(event, held, rows, filled, key -> resetRewards);
+    }
+
+    private static List<SettingChange> fill(Track event, Set<Track> held, List<Stored> rows, List<Stored> filled,
+                                            Predicate<String> resetReward) {
         List<SettingChange> res = new ArrayList<>();
         for (Stored row : filled) {
             boolean already = rows.stream().anyMatch(r -> r.scope() == row.scope() && r.key().equals(row.key())
@@ -795,7 +963,7 @@ public final class BurningEventService {
         for (Stored row : rows) {
             boolean ofEvent = EventSettings.trackIn(row.scope(), row.key(), held).orElse(null) == event;
             boolean kept = filled.stream().anyMatch(f -> f.scope() == row.scope() && f.key().equals(row.key()));
-            if (ofEvent && !kept && (resetRewards || row.scope() != RunOverrideStore.Scope.REWARD)) {
+            if (ofEvent && !kept && (row.scope() != RunOverrideStore.Scope.REWARD || resetReward.test(row.key()))) {
                 res.add(new SettingChange(row.scope(), row.key(), null, true));
             }
         }
@@ -1251,7 +1419,7 @@ public final class BurningEventService {
         return switch (track) {
             case HYPER_MAX, BEYOND, TERA_BURNING, ITEM_BURNING_PLUS -> chr.getBurningEvents()
                     .enrollment(run.id(), track).filter(e -> e.characterId() == chr.getId()).isPresent();
-            case TERA_BLINK -> false;
+            case TERA_BLINK, CHALLENGER_PASS, BURNING_EXPRESS, SHINE_PASS -> false;
         };
     }
 

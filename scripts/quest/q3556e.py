@@ -14,4 +14,7 @@ sm.sendDelay(3000)
 sm.lockInGameUI(False, True)
 sm.sendNext("It's weird to say it after all this time... it feels strange. M-my name is #e#bKao#k#n! That's who I am. That's who I was...")
 sm.createQuestWithQRValue(18418, "B=32973")
-sm.warp(270020200)
+# Act/1: exp 8640858. (The logged script also warped to Road of Regrets 2, which Quest.wz doesn't call for and
+# skips past the Memory Keeper the next quest sends you to; dropped.)
+sm.completeQuest(parentID)
+sm.dispose()

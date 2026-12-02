@@ -77,7 +77,9 @@ public class MapLoadable {
     public static OutPacket setMapTaggedObjectVisible(Set<MapTaggedObject> objects) {
         OutPacket outPacket = new OutPacket(OutHeader.SET_MAP_TAGGED_OBJECT_VISISBLE);
 
-        outPacket.encodeInt(objects.size()); // v265 (reference): int count
+        // int count (v271 0x143ad52e0; 272.3 opcode 130). The byte-count toggles in the GMS v272.3 log are
+        // SET_MAP_TAGGED_OBJECT_SMOOTH_VISIBLE (opcode 129), see setMapTaggedObjectSmoothVisible.
+        outPacket.encodeInt(objects.size());
         for (MapTaggedObject mto : objects) {
             outPacket.encode(mto);
         }

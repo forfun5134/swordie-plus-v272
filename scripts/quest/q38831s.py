@@ -9,5 +9,6 @@ sm.sendSay("The operation is simple! Following our attack, the enemy troops retr
 sm.giveExp(1764)
 sm.sendSay("Once we've driven them into the valley, Edea will handle the rest! You'll see she's not just a Supreme Commander, but a #rMagician with incredible combat prowess#k!")
 if sm.sendAskAccept2("Now let's go! To Heliseum!"):
+    sm.startQuest(parentID)
     sm.warp(PREDATORY_FOREST)
 sm.dispose()

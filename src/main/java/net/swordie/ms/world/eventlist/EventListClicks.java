@@ -22,12 +22,12 @@ public final class EventListClicks {
 
     /** @param participate the entry's Participate button (its action) rather than the entry itself (its open action) */
     public static void onEntry(Char chr, int category, int id, boolean participate) {
+        if (RunEntries.onClick(chr, category, id, participate)) {
+            return;
+        }
         EventList.Entry entry = EventList.find(category, id);
         if (entry == null) {
             log.warn("Event List click on {}/{} by {}: no such entry", category, id, chr.getName());
-            return;
-        }
-        if (RunEntries.onClick(chr, category, id, participate)) {
             return;
         }
         var click = entry.click();

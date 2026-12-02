@@ -896,6 +896,7 @@ public class FieldPacket {
 
     private static final int TELEPORT_CALLING_TYPE = 6;
     private static final int SCENE_TELEPORT_CALLING_TYPE = 3;
+    private static final int SEAT_TELEPORT_CALLING_TYPE = 5;
 
     public static OutPacket teleport(Position position, Char chr, Portal portal) {
         return teleport(position, chr.getId(), portal, false);
@@ -906,10 +907,19 @@ public class FieldPacket {
     }
 
     private static OutPacket teleport(Position position, int charId, Portal portal, boolean scene) {
+        return teleport(position, charId, portal, !scene, scene ? SCENE_TELEPORT_CALLING_TYPE : TELEPORT_CALLING_TYPE);
+    }
+
+    /** A Home chair: GMS 272.3 moves the character onto the seat with calling type 5 before it sits. */
+    public static OutPacket seatTeleport(int charId, Position position) {
+        return teleport(position, charId, null, true, SEAT_TELEPORT_CALLING_TYPE);
+    }
+
+    private static OutPacket teleport(Position position, int charId, Portal portal, boolean exclRequest, int callingType) {
         OutPacket outPacket = new OutPacket(OutHeader.TELEPORT);
         if (portal == null) {
-            outPacket.encodeByte(!scene);
-            outPacket.encodeByte(scene ? SCENE_TELEPORT_CALLING_TYPE : TELEPORT_CALLING_TYPE);
+            outPacket.encodeByte(exclRequest);
+            outPacket.encodeByte(callingType);
             outPacket.encodeInt(charId);
             outPacket.encodePosition(position);
             // v271: byte (set: hold the position while the user is busy) and an int passed to the move
@@ -1200,6 +1210,16 @@ public class FieldPacket {
         outPacket.encodeArr(arrows.getBlock()); // key, length, encrypted body
 
         return outPacket;
+    }
+
+
+    /**
+     * Ends the rune-liberating action the client holds after a rune. Its handler reads nothing: it clears the user's
+     * rune stone action and puts the character back in its normal stance. After a Rune of Might (whose effect, the
+     * Giants' Potion, isn't a buff) the client keeps that action, and with it everything else locked, until this arrives.
+     */
+    public static OutPacket resetRuneStoneAction() {
+        return new OutPacket(OutHeader.RESET_RUNE_STONE_ACTION);
     }
 
     public static OutPacket runeStoneDisappear(int charID) {
@@ -2103,4 +2123,6 @@ public class FieldPacket {
         out.encodeString(value);
         return out;
     }
+
+
 }

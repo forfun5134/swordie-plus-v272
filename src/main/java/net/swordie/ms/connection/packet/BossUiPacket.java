@@ -16,6 +16,8 @@ public final class BossUiPacket {
     public enum EntryState {
         ENTERABLE(7),
         LEVEL_TOO_LOW(8),
+        /** 272 0x142f37750 / 0x142f37690: disabled with SID_BOSSENTER_FAILTYPE_CLEARCOUNTCHECK; practice stays enabled. */
+        ALREADY_CLEARED(13),
         /** v272: the Champion and Genesis Mission buttons of a character that can't take them (shown greyed). */
         CONDITIONS_NOT_MET(59);
 

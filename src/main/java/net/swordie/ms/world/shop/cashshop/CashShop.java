@@ -2,20 +2,74 @@ package net.swordie.ms.world.shop.cashshop;
 
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.constants.GameConstants;
+import net.swordie.ms.loaders.EtcData;
+import net.swordie.ms.loaders.containerclasses.CommodityItem;
 import net.swordie.ms.util.Util;
 
+import java.time.LocalDateTime;
 import java.util.*;
 
 /**
  * Created on 4/21/2018.
  */
 public class CashShop {
-    // CS_COMMODITY modified-field flag of the OnSale byte (struct +116)
-    private static final long COMMODITY_ON_SALE = 0x400;
-    /** The CheckQuest field's flag in the same mask (the field after LimitMax). */
-    private static final long COMMODITY_CHECK_QUEST = 0x20000L;
-    /** The two Challenger pass commodities; their client CheckQuest is an event record the client can't resolve. */
-    private static final int[] CHALLENGER_PASS_SNS = {130000122, 130000123};
+    private static final long COMMODITY_PRICE = 0x4L;
+    private static final long COMMODITY_ON_SALE = 0x400L;
+    private static final long COMMODITY_TERM_START = 0x80000L;
+    private static final long COMMODITY_TERM_END = 0x100000L;
+    private static final long COMMODITY_GAME_WORLD = 0x1000000L;
+    // 272 0x14067fa25: DecodeModifiedData sign-extends 0x80000000, so any flag >= bit 31 reads 1-byte mileageRate (+0xe0) before bit 33
+    private static final long COMMODITY_MILEAGE_RATE_SIGN_BUG = 0xFFFF_FFFF_8000_0000L;
+    // 272 0x14067fa41: CheckQuest (+0xe8) is bit 33 (4-byte int); bit 17 (0x20000L) is a 2-byte field at +0x58
+    private static final long COMMODITY_CHECK_QUEST = 1L << 33;
+    private static final int NO_CHECK_QUEST = 0;
+
+    /** Server-side modified fields for a CS_COMMODITY entry carried in SET_CASH_SHOP. */
+    public record CommodityOverride(int sn, Boolean onSale, Byte gameWorld, Integer price,
+                                    LocalDateTime termStart, LocalDateTime termEnd, boolean clearCheckQuest) {
+
+        public static CommodityOverride offSale(int sn) {
+            return new CommodityOverride(sn, false, null, null, null, null, false);
+        }
+
+        public static CommodityOverride clearQuest(int sn) {
+            return new CommodityOverride(sn, null, null, null, null, null, true);
+        }
+
+        public long mask() {
+            long flags = 0L;
+            if (price != null) {
+                flags |= COMMODITY_PRICE;
+            }
+            if (onSale != null) {
+                flags |= COMMODITY_ON_SALE;
+            }
+            if (termStart != null) {
+                flags |= COMMODITY_TERM_START;
+            }
+            if (termEnd != null) {
+                flags |= COMMODITY_TERM_END;
+            }
+            if (gameWorld != null) {
+                flags |= COMMODITY_GAME_WORLD;
+            }
+            if (clearCheckQuest) {
+                flags |= COMMODITY_CHECK_QUEST;
+            }
+            return flags;
+        }
+
+        private CommodityOverride merge(CommodityOverride extra) {
+            return new CommodityOverride(
+                    sn,
+                    extra.onSale != null ? extra.onSale : onSale,
+                    extra.gameWorld != null ? extra.gameWorld : gameWorld,
+                    extra.price != null ? extra.price : price,
+                    extra.termStart != null ? extra.termStart : termStart,
+                    extra.termEnd != null ? extra.termEnd : termEnd,
+                    clearCheckQuest || extra.clearCheckQuest);
+        }
+    }
 
     private Map<CashShopCategory, List<CashShopItem>> items;
     private List<CashShopCategory> categories;
@@ -125,25 +179,30 @@ public class CashShop {
     }
 
     /**
-     * @param checkQuestClear commodities whose client CheckQuest should be cleared (the Challenger passes name an
-     *                        event record the client cannot resolve)
+     * v272 0x14067f710 CS_COMMODITY::DecodeModifiedData field order: bit 2 Price, bit 10 OnSale, bit 19 termStart,
+     * bit 20 termEnd, bit 24 gameWorld, 1-byte mileageRate on any flag &gt;= bit 31, bit 33 CheckQuest.
      */
-    public void encodeV271(OutPacket outPacket, List<Integer> offSale, List<Integer> checkQuestClear) {
+    public void encodeV271(OutPacket outPacket, List<Integer> offSale, List<CommodityOverride> overrides) {
         for (boolean flag : V272_FLAGS) {
             outPacket.encodeByte(flag);
         }
-        outPacket.encodeShort(offSale.size() + checkQuestClear.size());
-        for (int sn : offSale) {
-            outPacket.encodeInt(sn);
-            outPacket.encodeLong(COMMODITY_ON_SALE);
-            outPacket.encodeByte(false);
+        Map<Integer, CommodityOverride> bySn = new LinkedHashMap<>();
+        if (offSale != null) {
+            for (int sn : offSale) {
+                bySn.put(sn, CommodityOverride.offSale(sn));
+            }
         }
-        // the client's CheckQuest for the passes names an event record it cannot resolve; clear it as GMS's event
-        // shop does, and let the server's purchase check and the limit list decide who may still buy one
-        for (int sn : checkQuestClear) {
-            outPacket.encodeInt(sn);
-            outPacket.encodeLong(COMMODITY_CHECK_QUEST);
-            outPacket.encodeInt(0);
+        if (overrides != null) {
+            for (CommodityOverride o : overrides) {
+                if (o != null && o.mask() != 0L) {
+                    bySn.merge(o.sn(), o, CommodityOverride::merge);
+                }
+            }
+        }
+        List<CommodityOverride> entries = bySn.values().stream().filter(o -> o.mask() != 0L).toList();
+        outPacket.encodeShort(entries.size());
+        for (CommodityOverride entry : entries) {
+            encodeModifiedCommodity(outPacket, entry);
         }
         outPacket.encodeShort(0);
         CashShopLists.encodePackages(outPacket);
@@ -151,6 +210,43 @@ public class CashShop {
         CashShopLists.encodeLimits(outPacket);
         outPacket.encodeShort(0);
         CashShopLists.encodeGoods(outPacket);
+    }
+
+    private static void encodeModifiedCommodity(OutPacket outPacket, CommodityOverride entry) {
+        long flags = entry.mask();
+        outPacket.encodeInt(entry.sn());
+        outPacket.encodeLong(flags);
+        if ((flags & COMMODITY_PRICE) != 0L) {
+            outPacket.encodeInt(entry.price());
+        }
+        if ((flags & COMMODITY_ON_SALE) != 0L) {
+            outPacket.encodeByte(entry.onSale());
+        }
+        if ((flags & COMMODITY_TERM_START) != 0L) {
+            encodeTerm(outPacket, entry.termStart());
+        }
+        if ((flags & COMMODITY_TERM_END) != 0L) {
+            encodeTerm(outPacket, entry.termEnd());
+        }
+        if ((flags & COMMODITY_GAME_WORLD) != 0L) {
+            outPacket.encodeByte(entry.gameWorld());
+        }
+        if ((flags & COMMODITY_MILEAGE_RATE_SIGN_BUG) != 0L) {
+            CommodityItem ci = EtcData.getCommodityItem(entry.sn());
+            outPacket.encodeByte(ci == null ? 0 : (byte) ci.getMileageRate());
+        }
+        if ((flags & COMMODITY_CHECK_QUEST) != 0L) {
+            outPacket.encodeInt(NO_CHECK_QUEST);
+        }
+    }
+
+    private static void encodeTerm(OutPacket outPacket, LocalDateTime time) {
+        outPacket.encodeShort(time.getYear());
+        outPacket.encodeShort(time.getMonthValue());
+        outPacket.encodeShort(time.getDayOfMonth());
+        outPacket.encodeShort(time.getHour());
+        outPacket.encodeShort(time.getMinute());
+        outPacket.encodeShort(time.getSecond());
     }
 
     public void encode(OutPacket outPacket) {

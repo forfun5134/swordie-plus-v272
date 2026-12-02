@@ -46,6 +46,47 @@ public final class EventSettings {
     public static final String MISSION_RULE = "tera.mission_rule";
     public static final String STAGE_PROFILE = "item.stage_profile";
     public static final String WORLD_SCOPE = "item.world_scope";
+    public static final String ITEM_NEW_CHARACTERS_ONLY = "item.new_characters_only";
+    public static final String ITEM_LIMIT_SCOPE = "item.limit_scope";
+    public static final String ITEM_CREST_PER_PASS = "item.crest_per_pass";
+    public static final String ITEM_PASSES_PER_WEEK = "item.passes_per_week";
+    public static final String ITEM_KILLS_PER_PASS = "item.kills_per_pass";
+    public static final String ITEM_PASS_PRICE = "item.pass_price";
+    public static final String CHALLENGER_WORLD_SCOPE = "challenger.world_scope";
+    public static final String CHALLENGER_MIN_LEVEL = "challenger.min_level";
+    public static final String CHALLENGER_WEEKLY_RESET = "challenger.weekly_reset";
+    public static final String CHALLENGER_WEEKLY_EXP_CAP = "challenger.weekly_exp_cap";
+    public static final String CHALLENGER_POINTS_PER_MISSION = "challenger.points_per_mission";
+    public static final String CHALLENGER_EXP_PASS_PRICE = "challenger.exp_pass_price";
+    public static final String CHALLENGER_PREMIUM_PASS_PRICE = "challenger.premium_pass_price";
+    public static final String CHALLENGER_BUY_POINTS_PRICE = "challenger.buy_points_price";
+    public static final String CHALLENGER_BUY_POINTS_WEEKLY_CAP = "challenger.buy_points_weekly_cap";
+    public static final String CHALLENGER_CATCHUP_MISSED_ONLY = "challenger.catchup_missed_only";
+    public static final String CHALLENGER_GRANT_SUPPORT_SKILL = "challenger.grant_support_skill";
+    public static final String CHALLENGER_REWARD_EXPIRY_DAYS = "challenger.reward_expiry_days";
+    public static final String EXPRESS_MIN_LEVEL = "express.min_level";
+    public static final String EXPRESS_MAX_DAYS = "express.max_days";
+    public static final String EXPRESS_KILLS_PER_DAY = "express.kills_per_day";
+    public static final String EXPRESS_PASS_PRICE = "express.pass_price";
+    public static final String EXPRESS_CATCHUP_ENABLED = "express.catchup_enabled";
+    public static final String EXPRESS_CATCHUP_PRICE = "express.catchup_price";
+    public static final String EXPRESS_REWARD_EXPIRY_DAYS = "express.reward_expiry_days";
+    public static final String SHINE_ALLOW_SIA = "shine.allow_sia";
+    public static final String SHINE_NEW_CHARACTERS_ONLY = "shine.new_characters_only";
+    public static final String SHINE_PREMIUM_PASS_PRICE = "shine.premium_pass_price";
+    public static final String SHINE_FASHION_PASS_PRICE = "shine.fashion_pass_price";
+    public static final String SHINE_FASHION_DAILY_UNLOCK = "shine.fashion_daily_unlock";
+    public static final String SHINE_BONUS_EXP_PCT = "shine.bonus_exp_pct";
+    public static final String SHINE_BONUS_DROP_PCT = "shine.bonus_drop_pct";
+    public static final String SHINE_REVIVE_IN_PLACE = "shine.revive_in_place";
+    public static final String SHINE_DAILY_TIME_CAP_MINUTES = "shine.daily_time_cap_minutes";
+    public static final String SHINE_TIME_GIFT_HOURS_1 = "shine.time_gift_hours_1";
+    public static final String SHINE_TIME_GIFT_HOURS_2 = "shine.time_gift_hours_2";
+    public static final String SHINE_TIME_GIFT_HOURS_3 = "shine.time_gift_hours_3";
+    public static final String SHINE_TIME_GIFT_HOURS_4 = "shine.time_gift_hours_4";
+    public static final String SHINE_REWARD_EXPIRY_DAYS = "shine.reward_expiry_days";
+    private static final List<String> SHINE_TIME_GIFT_HOURS = List.of(
+            SHINE_TIME_GIFT_HOURS_1, SHINE_TIME_GIFT_HOURS_2, SHINE_TIME_GIFT_HOURS_3, SHINE_TIME_GIFT_HOURS_4);
     public static final int MIN_SUMMON_ROWS = 2;
     public static final int MAX_SUMMON_ROWS = 50;
     public static final int MIN_SUMMON_LEVEL = 1;
@@ -105,6 +146,28 @@ public final class EventSettings {
     private static final int MAX_HP = 2_000_000_000;
     private static final int MAX_HINT_LENGTH = 300;
     private static final int MAX_KEYS = 100;
+    private static final int MAX_CREST_PER_PASS = 10_000;
+    private static final int MAX_PASSES_PER_WEEK = 100;
+    private static final int MAX_KILLS_PER_PASS = 50_000;
+    private static final int MAX_PASS_PRICE = 1_000_000;
+    private static final int MIN_CHALLENGER_WEEKLY_CAP = 100;
+    private static final int MAX_CHALLENGER_WEEKLY_CAP = 3_000;
+    private static final int MIN_CHALLENGER_MISSION_POINTS = 10;
+    private static final int MAX_CHALLENGER_MISSION_POINTS = 1_000;
+    private static final int MAX_CHALLENGER_PASS_PRICE = 1_000_000;
+    private static final int MAX_CHALLENGER_BUY_POINTS_PRICE = 100_000;
+    private static final int MAX_CHALLENGER_BUY_POINTS_CAP = 3_000;
+    private static final int MAX_REWARD_EXPIRY_DAYS = 365;
+    private static final int MAX_EXPRESS_DAYS = 21;
+    private static final int MAX_EXPRESS_KILLS_PER_DAY = 50_000;
+    private static final int MAX_EXPRESS_PASS_PRICE = 1_000_000;
+    private static final int MAX_EXPRESS_CATCHUP_PRICE = 100_000;
+    private static final int MAX_SHINE_PRICE = 1_000_000;
+    private static final int MAX_SHINE_PCT = 500;
+    private static final int MIN_SHINE_MINUTES = 1;
+    private static final int MAX_SHINE_MINUTES = 1_440;
+    private static final int MIN_SHINE_HOURS = 1;
+    private static final int MAX_SHINE_HOURS = 2_000;
 
     private static final List<EventSetting> ALL = List.of(
             new EventSetting("hyper.bonus_levels", Track.HYPER_MAX, "Levelling", Kind.WHOLE, "Extra levels per level up", "", "levels", 0, 10, null, ANY_LIVE, ""),
@@ -153,7 +216,46 @@ public final class EventSettings {
             new EventSetting("item.prerequisite_hint", Track.ITEM_BURNING_PLUS, "General", Kind.TEXT, "What the player is told before the quest is done", "", "", 0, MAX_HINT_LENGTH, null, ANY_LIVE, ""),
             new EventSetting("item.keys_per_stage", Track.ITEM_BURNING_PLUS, "General", Kind.WHOLE, "Keys per stage", "", "keys", 0, MAX_KEYS, null, ANY_LIVE, ""),
             new EventSetting("item.key_stages", Track.ITEM_BURNING_PLUS, "General", Kind.WHOLE, "Stages that take keys", "", "stages", 0, 8, null, ANY_LIVE, ""),
-            new EventSetting("item.crest_week_start", Track.ITEM_BURNING_PLUS, "General", Kind.WEEK_START, "Crest week starts", "A weekday and a time in UTC, like THURSDAY 00:00 UTC; it can be changed until the run starts", "", 0, 0, null, SCHEDULED_ONLY, ""));
+            new EventSetting("item.crest_week_start", Track.ITEM_BURNING_PLUS, "General", Kind.WEEK_START, "Crest week starts", "A weekday and a time in UTC, like THURSDAY 00:00 UTC; it can be changed until the run starts", "", 0, 0, null, SCHEDULED_ONLY, ""),
+            new EventSetting(ITEM_NEW_CHARACTERS_ONLY, Track.ITEM_BURNING_PLUS, "General", Kind.SWITCH, "New characters only", "Only characters created during the run can join", "", 0, 0, null, ANY_LIVE, ""),
+            new EventSetting(ITEM_LIMIT_SCOPE, Track.ITEM_BURNING_PLUS, "General", Kind.CHOICE, "Participation limit", "ACCOUNT_WORLD_EVER: once per account in a world (legacy); PER_RUN_LOGIN: once per login in each run", "", 0, 0, null, ANY_LIVE, "", names(ItemLimitScope.values())),
+            new EventSetting(ITEM_CREST_PER_PASS, Track.ITEM_BURNING_PLUS, "Passes", Kind.WHOLE, "Crests per pass", "", "crests", 1, MAX_CREST_PER_PASS, null, ANY_LIVE, ""),
+            new EventSetting(ITEM_PASSES_PER_WEEK, Track.ITEM_BURNING_PLUS, "Passes", Kind.WHOLE, "Passes per week", "", "passes", 0, MAX_PASSES_PER_WEEK, null, ANY_LIVE, ""),
+            new EventSetting(ITEM_KILLS_PER_PASS, Track.ITEM_BURNING_PLUS, "Passes", Kind.WHOLE, "Kills per pass", "", "kills", 1, MAX_KILLS_PER_PASS, null, ANY_LIVE, ""),
+            new EventSetting(ITEM_PASS_PRICE, Track.ITEM_BURNING_PLUS, "Passes", Kind.WHOLE, "Pass price", "0 gives passes for free", "NX", 0, MAX_PASS_PRICE, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_WORLD_SCOPE, Track.CHALLENGER_PASS, "General", Kind.CHOICE, "Worlds", "ANY: every world of the run; CHALLENGER: its Challenger worlds", "", 0, 0, null, ANY_LIVE, "", names(WorldScope.values())),
+            new EventSetting(CHALLENGER_MIN_LEVEL, Track.CHALLENGER_PASS, "General", Kind.WHOLE, "Joins from level", "", "", 1, LEVEL_CAP, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_WEEKLY_RESET, Track.CHALLENGER_PASS, "General", Kind.WEEK_START, "Mission week starts", "A weekday and a time in UTC, like WEDNESDAY 00:00 UTC; it can be changed until the run starts", "", 0, 0, null, SCHEDULED_ONLY, ""),
+            new EventSetting(CHALLENGER_WEEKLY_EXP_CAP, Track.CHALLENGER_PASS, "Missions", Kind.WHOLE, "Weekly mission points cap", "", "points", MIN_CHALLENGER_WEEKLY_CAP, MAX_CHALLENGER_WEEKLY_CAP, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_POINTS_PER_MISSION, Track.CHALLENGER_PASS, "Missions", Kind.WHOLE, "Points per mission", "", "points", MIN_CHALLENGER_MISSION_POINTS, MAX_CHALLENGER_MISSION_POINTS, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_EXP_PASS_PRICE, Track.CHALLENGER_PASS, "Passes", Kind.WHOLE, "EXP Pass price", "0 gives it for free", "NX", 0, MAX_CHALLENGER_PASS_PRICE, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_PREMIUM_PASS_PRICE, Track.CHALLENGER_PASS, "Passes", Kind.WHOLE, "Premium Pass price", "0 gives it for free", "NX", 0, MAX_CHALLENGER_PASS_PRICE, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_BUY_POINTS_PRICE, Track.CHALLENGER_PASS, "Points purchase", Kind.WHOLE, "Price per 100 points", "0 gives points for free", "NX", 0, MAX_CHALLENGER_BUY_POINTS_PRICE, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_BUY_POINTS_WEEKLY_CAP, Track.CHALLENGER_PASS, "Points purchase", Kind.WHOLE, "Weekly purchased points cap", "", "points", 0, MAX_CHALLENGER_BUY_POINTS_CAP, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_CATCHUP_MISSED_ONLY, Track.CHALLENGER_PASS, "Points purchase", Kind.SWITCH, "Catch-up missed points only", "Limits bought points to missed mission points from earlier weeks of the run", "", 0, 0, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_GRANT_SUPPORT_SKILL, Track.CHALLENGER_PASS, "Extras", Kind.SWITCH, "Support passive skill", "Grants skill 80000894 while EXP or Premium Pass is active during the run", "", 0, 0, null, ANY_LIVE, ""),
+            new EventSetting(CHALLENGER_REWARD_EXPIRY_DAYS, Track.CHALLENGER_PASS, "Rewards", Kind.WHOLE, "Reward item expiry", "0 keeps items permanent", "days", 0, MAX_REWARD_EXPIRY_DAYS, null, ANY_LIVE, ""),
+            new EventSetting(EXPRESS_MIN_LEVEL, Track.BURNING_EXPRESS, "General", Kind.WHOLE, "Joins from level", "", "", 1, LEVEL_CAP, null, ANY_LIVE, ""),
+            new EventSetting(EXPRESS_MAX_DAYS, Track.BURNING_EXPRESS, "General", Kind.WHOLE, "Days", "", "days", 1, MAX_EXPRESS_DAYS, null, ANY_LIVE, ""),
+            new EventSetting(EXPRESS_KILLS_PER_DAY, Track.BURNING_EXPRESS, "Daily mission", Kind.WHOLE, "Daily near-level monster kills", "", "kills", 1, MAX_EXPRESS_KILLS_PER_DAY, null, ANY_LIVE, ""),
+            new EventSetting(EXPRESS_PASS_PRICE, Track.BURNING_EXPRESS, "Passes", Kind.WHOLE, "Flame Pass price", "0 gives it for free", "NX", 0, MAX_EXPRESS_PASS_PRICE, null, ANY_LIVE, ""),
+            new EventSetting(EXPRESS_CATCHUP_ENABLED, Track.BURNING_EXPRESS, "Catch-up", Kind.SWITCH, "Allow catch-up", "Lets players buy missed days during the active run", "", 0, 0, null, ANY_LIVE, ""),
+            new EventSetting(EXPRESS_CATCHUP_PRICE, Track.BURNING_EXPRESS, "Catch-up", Kind.WHOLE, "Catch-up price per day", "0 gives catch-up for free", "NX", 0, MAX_EXPRESS_CATCHUP_PRICE, null, ANY_LIVE, ""),
+            new EventSetting(EXPRESS_REWARD_EXPIRY_DAYS, Track.BURNING_EXPRESS, "Rewards", Kind.WHOLE, "Reward item expiry", "0 keeps items permanent", "days", 0, MAX_REWARD_EXPIRY_DAYS, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_ALLOW_SIA, Track.SHINE_PASS, "Who can join", Kind.SWITCH, "Allow Sia Astelle", "Lets Sia Astelle characters join in addition to Erel Light", "", 0, 0, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_NEW_CHARACTERS_ONLY, Track.SHINE_PASS, "Who can join", Kind.SWITCH, "New characters only", "Only characters created during the run can join", "", 0, 0, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_PREMIUM_PASS_PRICE, Track.SHINE_PASS, "Passes", Kind.WHOLE, "Premium Pass price", "0 gives it for free", "NX", 0, MAX_SHINE_PRICE, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_FASHION_PASS_PRICE, Track.SHINE_PASS, "Passes", Kind.WHOLE, "Fashion Pass price", "0 gives it for free", "NX", 0, MAX_SHINE_PRICE, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_FASHION_DAILY_UNLOCK, Track.SHINE_PASS, "Passes", Kind.SWITCH, "Unlock Fashion slots daily", "Unlocks one Fashion Pass slot per day since purchase; off unlocks all 14 at once", "", 0, 0, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_BONUS_EXP_PCT, Track.SHINE_PASS, "Perks", Kind.WHOLE, "Bonus hunting EXP", "Extra EXP percentage while Premium Pass is active during the run", "%", 0, MAX_SHINE_PCT, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_BONUS_DROP_PCT, Track.SHINE_PASS, "Perks", Kind.WHOLE, "Bonus item drop rate", "Extra drop rate percentage while Premium Pass is active during the run", "%", 0, MAX_SHINE_PCT, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_REVIVE_IN_PLACE, Track.SHINE_PASS, "Perks", Kind.SWITCH, "Free revive in place", "Lets Premium Pass holders revive on normal fields without using a Safety Charm", "", 0, 0, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_DAILY_TIME_CAP_MINUTES, Track.SHINE_PASS, "Time Gift", Kind.WHOLE, "Daily online time cap", "", "minutes", MIN_SHINE_MINUTES, MAX_SHINE_MINUTES, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_TIME_GIFT_HOURS_1, Track.SHINE_PASS, "Time Gift", Kind.WHOLE, "Time Gift threshold 1", "Accumulated hours needed for the first Time Gift reward", "hours", MIN_SHINE_HOURS, MAX_SHINE_HOURS, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_TIME_GIFT_HOURS_2, Track.SHINE_PASS, "Time Gift", Kind.WHOLE, "Time Gift threshold 2", "Accumulated hours needed for the second Time Gift reward", "hours", MIN_SHINE_HOURS, MAX_SHINE_HOURS, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_TIME_GIFT_HOURS_3, Track.SHINE_PASS, "Time Gift", Kind.WHOLE, "Time Gift threshold 3", "Accumulated hours needed for the third Time Gift reward", "hours", MIN_SHINE_HOURS, MAX_SHINE_HOURS, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_TIME_GIFT_HOURS_4, Track.SHINE_PASS, "Time Gift", Kind.WHOLE, "Time Gift threshold 4", "Accumulated hours needed for the fourth Time Gift reward", "hours", MIN_SHINE_HOURS, MAX_SHINE_HOURS, null, ANY_LIVE, ""),
+            new EventSetting(SHINE_REWARD_EXPIRY_DAYS, Track.SHINE_PASS, "Rewards", Kind.WHOLE, "Reward item expiry", "0 keeps items permanent", "days", 0, MAX_REWARD_EXPIRY_DAYS, null, ANY_LIVE, ""));
 
     /** what {@link #all()} lists: {@link #ALL}, and the entries a test adds to it */
     private static volatile List<EventSetting> catalogue = ALL;
@@ -187,6 +289,9 @@ public final class EventSettings {
 
     /** Which worlds of a run hold its Item Burning Plus. */
     public enum WorldScope { ANY, CHALLENGER }
+
+    /** How Item Burning Plus limits participation across characters. */
+    public enum ItemLimitScope { ACCOUNT_WORLD_EVER, PER_RUN_LOGIN }
 
     /** Which Item Burning Plus a run plays, and the worlds it holds unless the run sets them. */
     public enum StageProfile {
@@ -245,6 +350,18 @@ public final class EventSettings {
                 .orElseGet(() -> stageProfile(profile).worlds());
     }
 
+    /** @return how Item Burning Plus counts participation across characters */
+    public static ItemLimitScope itemLimitScope(BurningEventData profile) {
+        return profile.optionalRule(ITEM_LIMIT_SCOPE).map(ItemLimitScope::valueOf)
+                .orElse(ItemLimitScope.ACCOUNT_WORLD_EVER);
+    }
+
+    /** @return which worlds of a run hold its Challenger Pass */
+    public static WorldScope challengerWorldScope(BurningEventData profile) {
+        return profile.optionalRule(CHALLENGER_WORLD_SCOPE).map(WorldScope::valueOf)
+                .orElse(WorldScope.CHALLENGER);
+    }
+
     /**
      * @return the value a rule has when the run sets none: the shipped one, or for {@link #WORLD_SCOPE} the one the
      * run's stages hold
@@ -280,8 +397,7 @@ public final class EventSettings {
      */
     public static Optional<Track> trackIn(Scope scope, String key, Set<Track> held) {
         if (scope == Scope.REWARD) {
-            return RunRewards.slotOf(key).map(RunRewards::track)
-                    .filter(held::contains);
+            return RunRewards.track(key).filter(held::contains);
         }
         if (scope != Scope.RULE) {
             return held.contains(Track.TERA_BLINK) ? Optional.of(Track.TERA_BLINK) : Optional.empty();
@@ -332,15 +448,15 @@ public final class EventSettings {
                         .orElseThrow(() -> new IllegalStateException("No shipped moment " + key))).toString();
             }
             case SUMMONS -> tableJson(TeraBlinkSummons.shippedTable());
-            case REWARD -> RunRewards.json(RunRewards.valueOf(RunRewards.slotOf(key)
-                    .orElseThrow(() -> new IllegalStateException("No shipped reward slot " + key))));
+            case REWARD -> RunRewards.json(RunRewards.specOf(key)
+                    .orElseThrow(() -> new IllegalStateException("No shipped reward slot " + key)).shipped());
         };
     }
 
     /** @return the event a row of that scope and key belongs to; empty for a key the catalogue doesn't have */
     public static Optional<Track> track(Scope scope, String key) {
         if (scope == Scope.REWARD) {
-            return RunRewards.slotOf(key).map(RunRewards::track);
+            return RunRewards.track(key);
         }
         return scope == Scope.RULE ? of(key).map(EventSetting::track) : Optional.of(Track.TERA_BLINK);
     }
@@ -383,6 +499,14 @@ public final class EventSettings {
                     if (rules.remove(key) != null) {
                         ignored.add(ruleRows.get(key));
                     }
+                }
+            }
+        }
+        if (SHINE_TIME_GIFT_HOURS.stream().anyMatch(rules::containsKey)
+                && strictAscendingProblem(shipped, SHINE_TIME_GIFT_HOURS, rules, RunOverrides.EMPTY) != null) {
+            for (String key : SHINE_TIME_GIFT_HOURS) {
+                if (rules.remove(key) != null) {
+                    ignored.add(ruleRows.get(key));
                 }
             }
         }
@@ -441,6 +565,12 @@ public final class EventSettings {
             if (problem != null) {
                 throw refusal(Reason.INVALID_SETTING, problem, run, event,
                         after.containsKey(s.key()) ? s.key() : s.pairKey());
+            }
+        }
+        if (SHINE_TIME_GIFT_HOURS.stream().anyMatch(after::containsKey)) {
+            AscendingRefusal ascending = strictAscendingProblem(shipped, SHINE_TIME_GIFT_HOURS, after, current);
+            if (ascending != null) {
+                throw refusal(Reason.INVALID_SETTING, ascending.message(), run, event, ascending.key());
             }
         }
     }
@@ -519,8 +649,8 @@ public final class EventSettings {
                         .equals(lines(key, value));
             }
             case SUMMONS -> TeraBlinkSummons.shippedTable().equals(table(value));
-            case REWARD -> RunRewards.slotOf(key).map(RunRewards::valueOf).filter(RunRewards.parse(value)::equals)
-                    .isPresent();
+            case REWARD -> RunRewards.specOf(key).map(RunRewards.SlotSpec::shipped)
+                    .filter(RunRewards.parse(value)::equals).isPresent();
         };
     }
 
@@ -558,7 +688,7 @@ public final class EventSettings {
     /** @return why the row isn't one of the run's event's settings, or null */
     private static String unknown(BurningEventData shipped, BurningEventRun run, Track event, Scope scope,
                                   String key) {
-        if (scope == Scope.REWARD && key != null && RunRewards.slotOf(key).isEmpty()) {
+        if (scope == Scope.REWARD && key != null && RunRewards.specOf(key).isEmpty()) {
             return null;
         }
         Set<Track> events = key == null ? Set.of() : scope == Scope.RULE
@@ -633,7 +763,9 @@ public final class EventSettings {
                 }
             }
             case QUEST -> {
-                if (id(value) == null || !exists(() -> QuestData.getQuestInfoById(id(value)))) {
+                Integer questId = id(value);
+                if (questId == null || questId < 0
+                        || (questId > 0 && !exists(() -> QuestData.getQuestInfoById(questId)))) {
                     return s.label() + ": there is no quest " + value + ".";
                 }
             }
@@ -696,6 +828,31 @@ public final class EventSettings {
             value = current.rule(key).orElseGet(() -> shippedRule(shipped, key).orElse(null));
         }
         return value == null ? null : value.trim();
+    }
+
+    private record AscendingRefusal(String key, String message) {
+    }
+
+    private static AscendingRefusal strictAscendingProblem(BurningEventData shipped, List<String> orderedKeys,
+                                                           Map<String, String> values, RunOverrides current) {
+        for (int i = 0; i + 1 < orderedKeys.size(); i++) {
+            String lowKey = orderedKeys.get(i);
+            String highKey = orderedKeys.get(i + 1);
+            String low = pairValue(shipped, lowKey, values, current);
+            String high = pairValue(shipped, highKey, values, current);
+            if (low == null || high == null || !WHOLE_NUMBER.matcher(low).matches()
+                    || !WHOLE_NUMBER.matcher(high).matches()) {
+                continue;
+            }
+            if (Long.parseLong(low) >= Long.parseLong(high)) {
+                String culprit = values.containsKey(highKey) && !values.containsKey(lowKey) ? highKey
+                        : values.containsKey(lowKey) ? lowKey : highKey;
+                String msg = label(Scope.RULE, lowKey) + " (" + low + ") must be strictly less than "
+                        + label(Scope.RULE, highKey) + " (" + high + ").";
+                return new AscendingRefusal(culprit, msg);
+            }
+        }
+        return null;
     }
 
     /** @return a rule's shipped value; empty when the profile or the wave table has none, or it isn't resolved */

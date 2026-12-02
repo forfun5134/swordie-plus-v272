@@ -1,3 +1,4 @@
+from net.swordie.ms.client.partyquests.towerofoz import OzTowerModule
 import random
 
 from net.swordie.ms.constants import OzConstants
@@ -17,4 +18,18 @@ if instance is not None:
 
         instance.addProperty(OzConstants.F9_ORDER, puzzle_order)
         instance.addProperty(OzConstants.F9_CORRECT_PORTALS, 0)
-        sm.showWeatherNotice("Find the portal to the next floor.", WeatherEffNoticeType.Oz_Alicia, 5000)
+
+sm.lockDirection(True)
+sm.blind(1, OzConstants.INTRO_BLIND_ALPHA, 0, OzConstants.INTRO_BLIND_MS)
+sm.sendDelay(OzConstants.INTRO_DELAY_MS)
+sm.sayMonologue("#fs40#B - 9 F", False)
+sm.sayMonologue("#fs20#Oh, shoot. The path is all broken up!", False)
+sm.sayMonologue("I can put them together again, but they keep getting all jumbled!", False)
+sm.sayMonologue("Just go through the right portals and you'll reach the door to the next floor.", True)
+sm.blind(0, 0, 0, OzConstants.INTRO_BLIND_MS)
+sm.sendDelay(OzConstants.INTRO_DELAY_MS)
+sm.lockDirection(False)
+OzTowerModule.startFloor(chr)
+sm.showFieldEffectToChr("event/start")
+sm.showWeatherNoticeToChr("Find the portal to the next floor.", WeatherEffNoticeType.Oz_Alicia, OzConstants.FLOOR_NOTICE_MS)
+sm.teleportInSceneAbovePortal(OzConstants.INTRO_PORTAL_ID, OzConstants.INTRO_SCENE_TELEPORT_RISE)

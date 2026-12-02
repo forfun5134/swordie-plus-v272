@@ -1,5 +1,6 @@
 package net.swordie.ms.connection.packet;
 
+import net.swordie.ms.client.character.home.HomeActors;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.client.LinkSkill;
 import net.swordie.ms.client.alliance.AllianceResult;
@@ -62,6 +63,8 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import static net.swordie.ms.enums.InvType.EQUIPPED;
+import java.util.Collection;
+import java.util.List;
 
 /**
  * Created on 12/22/2017.
@@ -455,7 +458,10 @@ public class WvsContext {
         for (Skill skill : listed) {
             outPacket.encodeInt(skill.getSkillId());
             outPacket.encodeInt(skill.getCurrentLevel());
-            outPacket.encodeInt(skill.getMasterLevel());
+            // GMS 272.3 sends 0 for a skill without a master level (Reactive Focus, Identify Weakness): a master
+            // level there makes the client stop one point short of the skill's max (it sends a 0-point skill up)
+            outPacket.encodeInt(CharEncoder.needsMasterLevelV271(skill.getSkillId())
+                    ? skill.getMasterLevel() : 0);
             outPacket.encodeFT(FileTime.MAX_TIME());
         }
         outPacket.encodeByte(statChangePoint);
@@ -1303,12 +1309,21 @@ public class WvsContext {
 
     /** type from data (boss pattern files) */
     public static OutPacket weatherEffectNotice(int type, String text, int duration) {
+        return weatherEffectNotice(type, text, duration, WeatherEffNoticeType.isForced(type));
+    }
+
+    /** forced: 272 0x145f43b10 opens the notice window for it; unforced shows only while one is already up */
+    public static OutPacket weatherEffectNotice(WeatherEffNoticeType type, String text, int duration, boolean forced) {
+        return weatherEffectNotice(type.getVal(), text, duration, forced);
+    }
+
+    private static OutPacket weatherEffectNotice(int type, String text, int duration, boolean forced) {
         OutPacket outPacket = new OutPacket(OutHeader.WEATHER_EFFECT_NOTICE);
 
         outPacket.encodeString(text); // Text
         outPacket.encodeInt(type); // Weather Notice Type
         outPacket.encodeInt(duration); // Duration in ms
-        outPacket.encodeByte(WeatherEffNoticeType.isForced(type));
+        outPacket.encodeByte(forced);
 
         return outPacket;
     }
@@ -2384,6 +2399,112 @@ public class WvsContext {
         outPacket.encodeByte(0); // unknown, GMS sends 0
         outPacket.encodeByte(seq);
 
+        return outPacket;
+    }
+
+    /** Type 14, owner state on entry to the Home. Stored furniture follows in type 16 updates. */
+    public static OutPacket extraSystemHousingStorageOwner(int userId, long homeId) {
+        return extraSystemHousingStorageOwner(userId, homeId, 12);
+    }
+
+    /** As above with the visitor permissions (property 22, AuthorityFlag: 12 all ... 8 none). */
+    public static OutPacket extraSystemHousingStorageOwner(int userId, long homeId, long authorityFlag) {
+        return extraSystemHousingStorageOwner(userId, homeId, authorityFlag, List.of());
+    }
+
+    /**
+     * An int list property of the storage, as GMS 272.3 lays them out (GMS 272.3, the storage blob):
+     * the key, the element count (zigzag), each element's index (1-based short) and value, then a 0 short.
+     */
+    public static void encodeHousingIntList(OutPacket out, int key, Collection<Integer> values) {
+        out.encodeShort(key);
+        out.encodeCompactInt(values.size());
+        int index = 1;
+        for (int value : values) {
+            out.encodeShort(index++);
+            out.encodeInt(value);
+        }
+        out.encodeShort(HomeActors.PROPERTY_LIST_END);
+    }
+
+    public static final int HOUSING_PROPERTY_USER_ID = 1;
+    public static final int HOUSING_PROPERTY_ACQUIRED = 2;
+    public static final int HOUSING_PROPERTY_NAME = 3;
+    public static final int HOUSING_PROPERTY_HOME_ID = 6;
+    public static final int HOUSING_PROPERTY_UNLOCK_INVENTORY = 10;
+    public static final int HOUSING_PROPERTY_AUTHORITY = 22;
+    private static final int HOUSING_ACQUIRED = 1;
+
+    /** Property 10 is UnlockInventory, shared by blueprint keys and Construction part item IDs. */
+    public static OutPacket extraSystemHousingStorageOwner(int userId, long homeId, long authorityFlag,
+                                                          Collection<Integer> unlockInventory) {
+        var storage = new OutPacket();
+        storage.encodeShort(HOUSING_PROPERTY_USER_ID);
+        storage.encodeInt(userId); // same account ID as the Home actors' NetOwnerID
+        storage.encodeShort(HOUSING_PROPERTY_ACQUIRED);
+        storage.encodeInt(HOUSING_ACQUIRED); // 0 before acquiring the house, 1 afterwards in GMS
+        storage.encodeShort(HOUSING_PROPERTY_HOME_ID);
+        storage.encodeLong(homeId); // ModernMS keys each persistent house by character ID
+        if (!unlockInventory.isEmpty()) {
+            encodeHousingIntList(storage, HOUSING_PROPERTY_UNLOCK_INVENTORY, unlockInventory);
+        }
+        storage.encodeShort(HOUSING_PROPERTY_AUTHORITY);
+        storage.encodeLong(authorityFlag); // visitor permissions: 12 all visitors (GMS, before and after the tutorial)
+        storage.encodeShort(0); // end of properties
+        storage.encodeShort(0); // no sub-blocks
+
+        byte[] data = storage.getData();
+        var outPacket = startExtraSystem(ExtraSystemType.HousingStorage);
+        outPacket.encodeCompactInt(data.length);
+        outPacket.encodeArr(data);
+        return outPacket;
+    }
+
+    /** Type 14 with some storage properties (already laid out: short key, value, ..., then 0 0), as GMS sends a change. */
+    public static OutPacket extraSystemHousingStorageData(byte[] data) {
+        var outPacket = startExtraSystem(ExtraSystemType.HousingStorage);
+        outPacket.encodeCompactInt(data.length);
+        outPacket.encodeArr(data);
+        return outPacket;
+    }
+
+    /** Type 15 (v272.3, GMS run; v271.5 14): a building customization (Construction part item) unlocked (int item id; storage +0x178). */
+    public static OutPacket extraSystemHousingUnlock(int itemId) {
+        var outPacket = startExtraSystem(ExtraSystemType.HousingUnlock);
+
+        outPacket.encodeInt(itemId);
+
+        return outPacket;
+    }
+
+    /** Type 16 (v272.3; v271.5 15): a furniture put into the Home furnishing storage (long FurnitureSN, int item id; 0x14617e9d0). */
+    public static OutPacket extraSystemHousingStorageAdd(long sn, int itemId) {
+        var outPacket = startExtraSystem(ExtraSystemType.HousingStorageAdd);
+
+        outPacket.encodeLong(sn);
+        outPacket.encodeInt(itemId);
+
+        return outPacket;
+    }
+
+    /** Type 17 (v272.3, unverified; v271.5 16): a furniture taken out of the Home furnishing storage (long FurnitureSN; 0x14617ec80). */
+    public static OutPacket extraSystemHousingStorageRemove(long sn) {
+        var outPacket = startExtraSystem(ExtraSystemType.HousingStorageRemove);
+
+        outPacket.encodeLong(sn);
+
+        return outPacket;
+    }
+
+    /** GMS v272.3 sends subtype 19 without arguments when the caretaker has finished shopping. */
+    public static OutPacket extraSystemHousingShoppingComplete() {
+        return startExtraSystem(ExtraSystemType.HousingShoppingComplete);
+    }
+
+    /** Type 20: the Home furnishing a character sits on (int item id), sent before the chair's TELEPORT. */
+    public static OutPacket extraSystemHousingSit(int itemId) {
+        var outPacket = startExtraSystem(ExtraSystemType.HousingSit);
+        outPacket.encodeInt(itemId);
         return outPacket;
     }
 

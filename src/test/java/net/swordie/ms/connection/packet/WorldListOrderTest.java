@@ -82,6 +82,17 @@ public class WorldListOrderTest {
         assertArrayEquals(expected, tables(Login.sendWorldInformationEnd(1, NO_RECORDS, worlds).getData()));
     }
 
+    @Test public void aOneWorldListCountsItsWorldUnderTheGroupItSends() {
+        var worlds = List.of(world(WorldId.Kronos, WorldType.Reboot));
+        FeatureOverrides.setWorld(WorldId.Kronos.getVal(), Map.of());
+        int[] expected = {
+                1, 45, 0, // world -> group: one world draws no group title
+                1, 45, // the listed worlds
+                1, 45, 1, // world -> list state
+                1, 0, 1}; // group -> its world count, under the same group 0
+        assertArrayEquals(expected, tables(Login.sendWorldInformationEnd(45, NO_RECORDS, worlds).getData()));
+    }
+
     @Test public void unsetPositionsSendTheSameBytesAsGmsOrder() {
         var worlds = List.of(world(WorldId.Bera, WorldType.Normal), world(WorldId.Kronos, WorldType.Reboot),
                 world(WorldId.Quanah, WorldType.Reboot));

@@ -6,6 +6,7 @@ import net.swordie.ms.client.character.JobStarterKit;
 import net.swordie.ms.connection.ClientText;
 import net.swordie.ms.client.character.CharacterBossClears;
 import net.swordie.ms.client.character.HyperBlink;
+import net.swordie.ms.client.character.items.BodyPart;
 import net.swordie.ms.constants.ItemConstants;
 import net.swordie.ms.client.jobs.cygnus.NightWalker;
 import net.swordie.ms.constants.SkillConstants;
@@ -98,6 +99,8 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
 import static net.swordie.ms.enums.AccountType.*;
 import static net.swordie.ms.enums.ChatType.*;
 import static net.swordie.ms.enums.InventoryOperation.Add;
+import java.util.List;
+import net.swordie.ms.client.character.home.Home;
 
 /**
  * Created on 12/22/2017.
@@ -112,6 +115,32 @@ public class AdminCommands {
     private static final UserDao userDao = (UserDao) SworDaoFactory.getByClass(User.class);
     private static final PlacedNpcTemplateDao placedNpcTemplateDao = (PlacedNpcTemplateDao) SworDaoFactory.getByClass(PlacedNpcTemplate.class);
     private static final RemovedNpcTemplateDao removedNpcTemplateDao = (RemovedNpcTemplateDao) SworDaoFactory.getByClass(RemovedNpcTemplate.class);
+
+    /**
+     * Home Build window test: !homeparts <1-6> sends this house's customization options in one candidate layout
+     * (Home.PART_FORMATS), to find the one the Build window lists. Nothing is saved; a relog undoes it.
+     */
+    @Command(names = {"homeparts"}, requiredType = Admin)
+    public static class HomeParts extends AdminCommand {
+
+        public static void execute(Char chr, String[] args) {
+            String[] formats = Home.PART_FORMATS;
+            int format = -1;
+            try {
+                format = args.length > 1 ? Integer.parseInt(args[1]) : -1;
+            } catch (NumberFormatException ignored) {
+            }
+            if (format < 1 || format > formats.length) {
+                chr.chatMessage("Usage: !homeparts <1-" + formats.length + ">, then open Build");
+                for (int i = 0; i < formats.length; i++) {
+                    chr.chatMessage((i + 1) + ": " + formats[i]);
+                }
+                return;
+            }
+            int sent = Home.testPartsFormat(chr, format);
+            chr.chatMessage("Sent " + sent + " as " + formats[format - 1] + ". Open Build to check.");
+        }
+    }
 
     /**
      * Black Mage gauge test (only on the admin using it): !bmgauge <553|554|555> <amount> [seconds] puts
@@ -1375,7 +1404,7 @@ public class AdminCommands {
                 chr.chatMessage("Unknown job " + args[1]);
                 return;
             }
-            short id = (short) job.getJobId();
+            short id = (short) JobStarterKit.classJob(job.getJobId());
             int level = args.length > 2 ? Integer.parseInt(args[2]) : 260;
             Job.execute(chr, new String[]{"job", String.valueOf(id)});
             var ad = chr.getAvatarData();
@@ -1468,8 +1497,17 @@ public class AdminCommands {
             // the previous class's secondary blocks every skill of the new one
             int shieldSlot = net.swordie.ms.client.character.items.BodyPart.Shield.getVal();
             boolean kitHasSecondary = kit.stream().anyMatch(i -> i != null
-                    && net.swordie.ms.constants.ItemConstants.isEquip(i.getItemId())
-                    && net.swordie.ms.constants.ItemConstants.getBodyPartFromItem(i.getItemId(), gender) == shieldSlot);
+                    && ItemConstants.isEquip(i.getItemId())
+                    && ItemConstants.getBodyPartFromItem(i.getItemId(), gender) == shieldSlot);
+            int weaponSlot = BodyPart.Weapon.getVal();
+            boolean kitHasWeapon = kit.stream().anyMatch(i -> i != null
+                    && ItemConstants.isEquip(i.getItemId())
+                    && ItemConstants.getBodyPartFromItem(i.getItemId(), gender) == weaponSlot);
+            var oldWeapon = chr.getEquippedInventory().getItemBySlot(weaponSlot);
+            if (!kitHasWeapon && oldWeapon != null
+                    && JobStarterKit.isKitEquip(oldWeapon.getItemId())) {
+                deleteEquipped(chr, oldWeapon, weaponSlot);
+            }
             if (!kitHasSecondary) {
                 var oldSecondary = chr.getEquippedInventory().getItemBySlot(shieldSlot);
                 if (oldSecondary != null) {
@@ -2642,11 +2680,94 @@ public class AdminCommands {
             Quest q = QuestData.createQuestFromId(Integer.parseInt(args[1]));
             if (q != null) {
                 chr.getQuestManager().addQuest(q);
-                chr.chatMessage("Started quest " + args[1]);
+                Quest held = chr.getQuestManager().getQuestById(q.getQRKey());
+                if (held == q) {
+                    chr.chatMessage("Started quest " + args[1]);
+                } else if (held.getStatus() == QuestStatus.Completed) {
+                    chr.chatMessage("Quest " + args[1] + " is already completed. !removequest " + args[1]
+                            + " first to take it again.");
+                } else {
+                    chr.chatMessage("Quest " + args[1] + " is already in progress. !removequest " + args[1]
+                            + " first to start it over.");
+                }
             } else {
                 chr.chatMessage("Could not find quest with id " + args[1] + ", but still adding it.");
                 chr.getScriptManager().startQuestNoCheck(Integer.parseInt(args[1]));
             }
+        }
+    }
+
+    /**
+     * Replays a step of the [Home] tutorial without a new character: resets the tutorial quests (500763,
+     * 64590-64610) and the Home record, then sets up the chosen step. Steps: flyer, park, house, bed, armchair,
+     * tour, trudy.
+     */
+    @Command(names = {"homescene"}, requiredType = Tester)
+    public static class HomeScene extends AdminCommand {
+
+        public static void execute(Char chr, String[] args) {
+            String step = args.length < 2 ? "" : args[1].toLowerCase();
+            var steps = List.of("flyer", "park", "house", "bed", "armchair", "tour", "trudy");
+            if (!steps.contains(step)) {
+                chr.chatMessage(SpeakerChannel, "Format: !homescene <" + String.join("|", steps) + ">");
+                return;
+            }
+            Home.resetTutorial(chr);
+            var sm = chr.getScriptManager();
+            if (step.equals("flyer")) {
+                sm.startScript(Home.QUEST_FLYER, "q500763s", ScriptType.Quest);
+                return;
+            }
+            sm.startQuestNoCheck(Home.QUEST_FLYER);
+            if (step.equals("park")) {
+                sm.startQuestNoCheck(Home.QUEST_PLACE_OF_YOUR_OWN);
+                sm.setQRValue(Home.QUEST_PLACE_OF_YOUR_OWN, "rMap", String.valueOf(chr.getFieldID()));
+                chr.warp(Home.TUTORIAL_PARK, 0);
+                return;
+            }
+            sm.completeQuestNoRewards(Home.QUEST_FLYER); // GMS completes it at Mushroom Park
+            sm.completeQuestNoRewards(Home.QUEST_PLACE_OF_YOUR_OWN);
+            if (step.equals("house")) {
+                sm.startQuestNoCheck(Home.QUEST_HOME_SWEET_HOME);
+                Home.goHome(chr);
+                return;
+            }
+            sm.completeQuestNoRewards(Home.QUEST_HOME_SWEET_HOME);
+            // bed: 64592 open (move the bed); armchair / trudy: talk to Alvin for 64594 / 64596 (he gives the
+            // armchair, Trudy visits); tour: 64595 open, played on the square scene
+            int[] done = switch (step) {
+                case "bed" -> new int[]{};
+                case "armchair" -> new int[]{Home.QUEST_SUNNY_SPACE, Home.QUEST_MOMENTS_REST};
+                case "tour" -> new int[]{Home.QUEST_SUNNY_SPACE, Home.QUEST_MOMENTS_REST,
+                        Home.QUEST_NICE_PLACE_TO_SIT};
+                default -> new int[]{Home.QUEST_SUNNY_SPACE, Home.QUEST_MOMENTS_REST, Home.QUEST_NICE_PLACE_TO_SIT,
+                        Home.QUEST_TOUR_OF_TOWN_SQUARE};
+            };
+            for (int q : done) {
+                sm.completeQuestNoRewards(q);
+            }
+            if (step.equals("bed")) {
+                sm.startQuestNoCheck(Home.QUEST_SUNNY_SPACE);
+            }
+            if (step.equals("tour")) {
+                sm.startQuestNoCheck(Home.QUEST_TOUR_OF_TOWN_SQUARE);
+                chr.warp(Home.TOUR_SCENE, 0);
+            } else {
+                Home.goHome(chr);
+            }
+            chr.chatMessage("[Home] tutorial reset to " + step);
+        }
+    }
+
+    /** Undoes the whole [Home] tutorial (quests, their records and the house), so the flyer can start it again. */
+    @Command(names = {"resethome", "homereset"}, requiredType = Tester)
+    public static class ResetHome extends AdminCommand {
+
+        public static void execute(Char chr, String[] args) {
+            String result = Home.resetTutorial(chr);
+            chr.chatMessage("[Home] reset: the tutorial (500763, 64590-64610), the Home's records (shopping, caretakers,"
+                    + " collections, settings) and your house (" + result + "). Change channel or relog to clear what"
+                    + " the client still shows.");
         }
     }
 

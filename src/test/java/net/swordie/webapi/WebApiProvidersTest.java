@@ -87,9 +87,11 @@ public class WebApiProvidersTest {
             MockHttpResponse capabilities = send(dispatcher, MockHttpRequest.get("/admin/settings/capabilities")
                     .header(ApiConstants.TOKEN_HEADER, token));
             Assert.assertEquals(200, capabilities.getStatus());
-            Assert.assertEquals(Map.of("worldSettings", false, "sharedSettingsSave", false, "settingsVersion", 2,
-                    "worldManagement", false, "eventRuns", EventRunsRoute.VERSION, "eventSettings",
-                    EventRunSettingsRoute.VERSION, "winterCountdown", WinterCountdownRoute.VERSION, "eventRunPresets", 1, "eventRunRewards", 1, "winterCountdownRewards", 1),
+            Assert.assertEquals(Map.ofEntries(Map.entry("worldSettings", false), Map.entry("sharedSettingsSave", false),
+                    Map.entry("settingsVersion", 2), Map.entry("worldManagement", false),
+                    Map.entry("eventRuns", EventRunsRoute.VERSION), Map.entry("eventSettings", EventRunSettingsRoute.VERSION),
+                    Map.entry("winterCountdown", WinterCountdownRoute.VERSION), Map.entry("eventRunPresets", 1),
+                    Map.entry("eventRunRewards", 1), Map.entry("eventRunPasses", 1), Map.entry("winterCountdownRewards", 1)),
                     new JSONObject(capabilities.getContentAsString()).toMap());
 
             MockHttpResponse badId = send(dispatcher, MockHttpRequest.get("/admin/features?scope=world&worldId=Bera")

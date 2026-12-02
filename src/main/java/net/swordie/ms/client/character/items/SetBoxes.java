@@ -89,6 +89,8 @@ public class SetBoxes {
     }
 
     private static final Map<String, List<Integer>> itemsBySet = new ConcurrentHashMap<>();
+    /** id / 1000 tells the weapon kinds apart (1213xxx Bladecaster, 1212xxx Shining Rod). */
+    private static final int WEAPON_KIND_ID_DIVISOR = 1000;
 
     /**
      * The set's items of that part (weapon / secondary), lowest id first. Kept once found: the first look reads the
@@ -131,6 +133,47 @@ public class SetBoxes {
                 out.add(id);
             }
         }
+        Collections.sort(out);
+        return List.copyOf(out);
+    }
+
+    /**
+     * The weapons of a set named by its prefix (e.g. "Fafnir"), katara included: one per weapon type and job group, the
+     * lowest id that isn't a time-limited copy. The list a weapon selection box offers every class from.
+     */
+    public static List<Integer> setWeapons(String setName) {
+        String key = setName + "/weapons";
+        var cached = itemsBySet.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        var found = findSetWeapons(setName);
+        if (found.isEmpty()) {
+            // not kept: the item names may not be loaded yet, a later look finds them
+            log.error(String.format("No %s weapons found (%d item names loaded)", setName,
+                    StringData.getItemStrings().size()));
+            return found;
+        }
+        itemsBySet.put(key, found);
+        return found;
+    }
+
+    private static List<Integer> findSetWeapons(String setName) {
+        Map<String, Integer> byKind = new TreeMap<>();
+        for (var e : StringData.getItemStrings().entrySet()) {
+            int id = e.getKey();
+            String name = e.getValue();
+            if (name == null || !name.startsWith(setName + " ")
+                    || !(ItemConstants.isWeapon(id) || ItemConstants.isKatara(id))) {
+                continue;
+            }
+            var info = ItemData.getEquipInfoById(id);
+            if (info == null || info.isTimeLimited()) {
+                continue;
+            }
+            byKind.merge(id / WEAPON_KIND_ID_DIVISOR + "/" + info.getrJob(), id, Math::min);
+        }
+        List<Integer> out = new ArrayList<>(byKind.values());
         Collections.sort(out);
         return List.copyOf(out);
     }

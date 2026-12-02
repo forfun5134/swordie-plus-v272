@@ -213,6 +213,63 @@ public class ZeroWeaponModule {
         }
     }
 
+    private static BodyPart slotOf(int itemId) {
+        return ItemConstants.isLapis(itemId) ? BodyPart.Shield : BodyPart.Weapon;
+    }
+
+    private static Equip wornWhole(Char chr, BodyPart slot) {
+        Item worn = chr.getEquippedItemByBodyPart(slot);
+        return worn instanceof Equip e && belongsIn(slot, e.getItemId()) && !e.isVestige() ? e : null;
+    }
+
+    /**
+     * Drops the worn pair and puts the new pair on in its own slots (Lazuli in the weapon slot, Lapis in the secondary);
+     * the Equip inventory needs {@link #WEAPON_SLOTS} free slots for the swap.
+     */
+    public static void swapPair(Char chr, List<Equip> worn, List<Equip> next) {
+        for (Equip old : worn) {
+            chr.unequip(old);
+        }
+        for (Equip old : worn) {
+            old.setBagIndex(0);
+            chr.getEquipInventory().removeItem(old, true);
+        }
+        for (Equip equip : next) {
+            int bodyPart = slotOf(equip.getItemId()).getVal();
+            equip.setBagIndex(bodyPart);
+            chr.equip(equip, bodyPart);
+        }
+        for (Equip equip : next) {
+            equip.updateToChar(chr);
+        }
+    }
+
+    /**
+     * Turns the worn pair into {@code lazuliId} and {@code lapisId} where it is worn, every enhancement kept and the
+     * Star Force set to {@code stars}. @return false (nothing changed) when the pair isn't worn whole, the Equip
+     * inventory has no room for the swap, or an id isn't that half of a pair
+     */
+    public static boolean replacePair(Char chr, int lazuliId, int lapisId, short stars) {
+        Equip lazuli = wornWhole(chr, BodyPart.Weapon);
+        Equip lapis = wornWhole(chr, BodyPart.Shield);
+        if (lazuli == null || lapis == null || chr.getEquipInventory().getEmptySlots() < WEAPON_SLOTS) {
+            return false;
+        }
+        Equip nextLazuli = ItemConstants.isLazuli(lazuliId) ? ItemData.getEquipDeepCopy(lazuliId, false) : null;
+        Equip nextLapis = ItemConstants.isLapis(lapisId) ? ItemData.getEquipDeepCopy(lapisId, false) : null;
+        if (nextLazuli == null || nextLapis == null) {
+            log.error("Zero {}: no pair {}/{} to replace {}/{}", chr.getId(), lazuliId, lapisId, lazuli.getItemId(),
+                    lapis.getItemId());
+            return false;
+        }
+        nextLazuli.copySecondaryStatsFrom(lazuli);
+        nextLapis.copySecondaryStatsFrom(lapis);
+        nextLazuli.setChuc(stars);
+        nextLapis.setChuc(stars);
+        swapPair(chr, List.of(lazuli, lapis), List.of(nextLazuli, nextLapis));
+        return true;
+    }
+
     public static boolean hasTraces(Char chr) {
         for (Item item : chr.getEquipInventory().getItems()) {
             if (item instanceof Equip e && ItemConstants.isLongOrBigSword(e.getItemId())

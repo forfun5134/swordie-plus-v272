@@ -47,6 +47,8 @@ public class SettingsRoute extends BaseResource {
     static final int EVENT_RUN_PRESETS = 1;
     /** Step rewards: the run routes answer {@code ?contract=3} (Hyper and Beyond rewards, one slot at a time). */
     static final int EVENT_RUN_REWARDS = 1;
+    /** Event run passes: the run routes answer {@code ?contract=4} (pass tracks, initialSettings, generalized rewards). */
+    static final int EVENT_RUN_PASSES = 1;
     /** Winter Countdown rewards per world: the Winter route answers {@code ?contract=2} and takes the rewards save. */
     static final int WINTER_COUNTDOWN_REWARDS = 1;
     static final String FEATURES = "features";
@@ -69,6 +71,7 @@ public class SettingsRoute extends BaseResource {
         res.put("winterCountdownRewards", WINTER_COUNTDOWN_REWARDS);
         res.put("eventRunPresets", EVENT_RUN_PRESETS);
         res.put("eventRunRewards", EVENT_RUN_REWARDS);
+        res.put("eventRunPasses", EVENT_RUN_PASSES);
         return res;
     }
 

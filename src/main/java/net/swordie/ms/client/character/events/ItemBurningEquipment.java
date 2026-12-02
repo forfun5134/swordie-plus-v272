@@ -691,6 +691,7 @@ public final class ItemBurningEquipment {
                 plan.publish();
             }
             projectZeroSet(chr, true);
+            IgnitiaEffects.project(chr, profiles.apply(ctx.run().id()), true);
             chr.getEquippedInventory().recalcBaseStats(chr);
             for (HeroicItemReward plan : c.plans()) {
                 for (Item item : plan.added()) {
@@ -917,9 +918,7 @@ public final class ItemBurningEquipment {
                 chr.getItemBurning().publish(c.participation(), c.bindings());
                 projectZeroSet(chr, true);
                 boolean lit = !chr.getItemBurning().ignitia(p.runId()).isEmpty();
-                if (lit) {
-                    IgnitiaEffects.project(chr, profiles.apply(p.runId()), chr.isOnline() && chr.getClient() != null);
-                }
+                IgnitiaEffects.project(chr, profiles.apply(p.runId()), chr.isOnline() && chr.getClient() != null);
                 if (worn || lit || JobConstants.isZero(chr.getJob())) {
                     chr.getEquippedInventory().recalcBaseStats(chr);
                 }

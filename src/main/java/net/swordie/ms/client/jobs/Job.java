@@ -21,6 +21,8 @@ import net.swordie.ms.client.jobs.resistance.demon.DemonAvenger;
 import net.swordie.ms.client.character.JobPathModule;
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.quest.Quest;
+import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.CharacterStat;
 import net.swordie.ms.client.character.CombatPower;
 import net.swordie.ms.client.character.info.HitInfo;
@@ -66,6 +68,7 @@ import net.swordie.ms.client.jobs.sengoku.Kanna;
 import net.swordie.ms.client.party.Party;
 import net.swordie.ms.client.party.PartyMember;
 import net.swordie.ms.connection.InPacket;
+import net.swordie.ms.handlers.user.ClientRecordHandler;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.*;
 import net.swordie.ms.connection.packet.field.FieldPacket;
@@ -98,6 +101,9 @@ import net.swordie.ms.world.field.Field;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
@@ -244,7 +250,7 @@ public abstract class Job {
     public static final int TRANSCENDENT_LIFE = 400001070;
     public static final int TRANSCENDENT_TIME = 400001071;
     public static final int DECENT_HOLY_FOUNTAIN = 400001097;
-    public static final int POWER_OF_DESTINY = 400001092; // the picked effect arrives as 400001093-096
+    public static final int POWER_OF_DESTINY = 400001092;
     public static final int POWER_OF_DESTINY_MIGHT = 400001093;
     public static final int POWER_OF_DESTINY_PERCEIVE = 400001094;
     public static final int POWER_OF_DESTINY_BOON = 400001095;
@@ -310,8 +316,7 @@ public abstract class Job {
     private static final int MOB_SKILL_ID_MASK = 0xFFFF;
     private static final int GUIDED_ARROW_START_DELAY = 840;
     private static final int GUIDED_ARROW_ARRIVE_RANGE = 300;
-    private static final int FREUDS_WISDOM_COOLDOWN_MS = 25000;
-    private static final int FREUDS_WISDOM_6_COOLDOWN_MS = 240000;
+
     public static final int GUIDED_ARROW_ATOM = 400031001;
     private static final int GUIDED_ARROW_ON = 1;
     public static final int VENOM_BURST_HIDDEN = 400040000;
@@ -1369,8 +1374,10 @@ public abstract class Job {
                     field.spawnSummonAndRemoveOld(summon);
                     break;
                 case POWER_OF_DESTINY:
-                case RING_OF_SAMSARA: // the pick is the client's
-                    log.debug("[PowerOfDestiny] skill use " + skillId + " lv " + slv + ", unread " + inPacket.getUnreadAmount());
+                    castPowerOfDestiny(chr, tsm, slv);
+                    break;
+                case RING_OF_SAMSARA: // the pick comes as the number key's own skill (400001093..096)
+                    log.info("[PowerOfDestiny] Ring of Samsara cast lv " + slv + ", rest " + inPacket);
                     break;
                 case HEXA_RING_OF_SAMSARA: // one buff with all of Power of Destiny's stats
                 case HEXA_RING_OF_SAMSARA_2:
@@ -1701,27 +1708,72 @@ public abstract class Job {
         putIndieIfSet(tsm, IndieLUK, si.getValue(indieLUK, slv), skillId, dur);
     }
 
+    /**
+     * A number key after Ring of Samsara: the effect is picked, kept in quest-ex 66948 for Power of Destiny to cast. The
+     * pick can change once a day (00:00 UTC, the skill's description). Inferred, not yet confirmed on GMS.
+     */
     private void castPowerOfDestinyMight(Char chr, TemporaryStatManager tsm, int skillId, int slv, SkillInfo si, Skill skill) {
-        // these share Power of Destiny's level
-        int pdLv = slv > 0 ? slv : chr.getSkillLevel(POWER_OF_DESTINY);
-        if (pdLv <= 0) {
+        log.info("[PowerOfDestiny] char " + chr.getId() + " picks " + skillId);
+        String record = powerOfDestinyPickRecord(chr, skillId, LocalDate.now(ZoneOffset.UTC));
+        if (record != null) {
+            ClientRecordHandler.setQuestEx(chr, QuestConstants.POWER_OF_DESTINY_PICK, record);
+        }
+    }
+
+    /** @return the record value for a pick made today, or null when today's pick is already made or the id is no effect */
+    static String powerOfDestinyPickRecord(Char chr, int pick, LocalDate today) {
+        if (pick < POWER_OF_DESTINY_MIGHT || pick > POWER_OF_DESTINY_JOURNEY) {
+            return null;
+        }
+        String day = today.format(DateTimeFormatter.BASIC_ISO_DATE);
+        QuestManager qm = chr.getQuestManager();
+        Quest held = qm == null ? null : qm.getQuestById(QuestConstants.POWER_OF_DESTINY_PICK);
+        if (held != null && day.equals(held.getProperty("date")) && powerOfDestinyPick(chr) != 0) {
+            return null;
+        }
+        return "date=" + day + ";" + QuestConstants.POWER_OF_DESTINY_PICK_KEY + "=" + pick;
+    }
+
+    /** Power of Destiny casts the Ring of Samsara pick kept in its quest-ex record, at Power of Destiny's level. */
+    private void castPowerOfDestiny(Char chr, TemporaryStatManager tsm, int slv) {
+        int pick = powerOfDestinyPick(chr);
+        SkillInfo pickInfo = pick == 0 ? null : SkillData.getSkillInfoById(pick);
+        if (pickInfo == null) {
+            log.debug("[PowerOfDestiny] char " + chr.getId() + " cast with no Ring of Samsara pick (record "
+                    + QuestConstants.POWER_OF_DESTINY_PICK + ")");
             return;
         }
-        int dur = si.getValue(time, pdLv);
-        if (skillId == POWER_OF_DESTINY_MIGHT) {
-            tsm.putCharacterStatValue(IndieDamR, new Option(si.getValue(indieDamR, pdLv), skillId, dur));
-        } else if (skillId == POWER_OF_DESTINY_PERCEIVE) {
-            tsm.putCharacterStatValue(IndieIgnoreMobpdpR, new Option(si.getValue(indieIgnoreMobpdpR, pdLv), skillId, dur));
-        } else if (skillId == POWER_OF_DESTINY_BOON) {
-            tsm.putCharacterStatValue(IndiePAD, new Option(si.getValue(indiePad, pdLv), skillId, dur));
-            tsm.putCharacterStatValue(IndieMAD, new Option(si.getValue(indieMad, pdLv), skillId, dur));
-            tsm.putCharacterStatValue(IndieSTR, new Option(si.getValue(indieSTR, pdLv), skillId, dur));
-            tsm.putCharacterStatValue(IndieDEX, new Option(si.getValue(indieDEX, pdLv), skillId, dur));
-            tsm.putCharacterStatValue(IndieINT, new Option(si.getValue(indieINT, pdLv), skillId, dur));
-            tsm.putCharacterStatValue(IndieLUK, new Option(si.getValue(indieLUK, pdLv), skillId, dur));
-        } else {
-            // indieNBDR = x (not a loaded skill stat)
-            tsm.putCharacterStatValue(IndieNBDR, new Option(pdLv, skillId, dur));
+        putPowerOfDestinyPick(tsm, pick, slv, pickInfo);
+    }
+
+    /** The picked effect's id from the record, or 0 when there is none or it is no Power of Destiny effect. */
+    static int powerOfDestinyPick(Char chr) {
+        QuestManager qm = chr.getQuestManager();
+        Quest record = qm == null ? null : qm.getQuestById(QuestConstants.POWER_OF_DESTINY_PICK);
+        String id = record == null ? null : record.getProperty(QuestConstants.POWER_OF_DESTINY_PICK_KEY);
+        if (id == null || !id.matches("\\d{1,9}")) {
+            return 0;
+        }
+        int pick = Integer.parseInt(id);
+        return pick >= POWER_OF_DESTINY_MIGHT && pick <= POWER_OF_DESTINY_JOURNEY ? pick : 0;
+    }
+
+    static void putPowerOfDestinyPick(TemporaryStatManager tsm, int pick, int level, SkillInfo si) {
+        int dur = si.getValue(time, level);
+        switch (pick) {
+            case POWER_OF_DESTINY_MIGHT -> putIndieIfSet(tsm, IndieDamR, si.getValue(indieDamR, level), pick, dur);
+            case POWER_OF_DESTINY_PERCEIVE -> putIndieIfSet(tsm, IndieIgnoreMobpdpR, si.getValue(indieIgnoreMobpdpR, level), pick, dur);
+            case POWER_OF_DESTINY_BOON -> {
+                putIndieIfSet(tsm, IndiePAD, si.getValue(indiePad, level), pick, dur);
+                putIndieIfSet(tsm, IndieMAD, si.getValue(indieMad, level), pick, dur);
+                putIndieIfSet(tsm, IndieSTR, si.getValue(indieSTR, level), pick, dur);
+                putIndieIfSet(tsm, IndieDEX, si.getValue(indieDEX, level), pick, dur);
+                putIndieIfSet(tsm, IndieINT, si.getValue(indieINT, level), pick, dur);
+                putIndieIfSet(tsm, IndieLUK, si.getValue(indieLUK, level), pick, dur);
+            }
+            case POWER_OF_DESTINY_JOURNEY -> putIndieIfSet(tsm, IndieNBDR, si.getValue(indieNBDR, level), pick, dur);
+            default -> {
+            }
         }
     }
 
@@ -1783,11 +1835,32 @@ public abstract class Job {
         o6.tOption = si.getValue(time, slv);
         tsm.putCharacterStatValue(FreudBlessing, o6);
 
-        int cooldown = FREUDS_WISDOM_COOLDOWN_MS;
-        if (skillId == FREUDS_WISDOM_6) {
-            cooldown = FREUDS_WISDOM_6_COOLDOWN_MS;
+        SkillInfo base = SkillData.getSkillInfoById(FREUDS_WISDOM);
+        if (base == null) {
+            return;
         }
-        chr.addSkillCoolTime(FREUDS_WISDOM, cooldown); // value isn't included in SkillId
+        int baseSlv = chr.getSkillLevel(FREUDS_WISDOM);
+        SkillStat cooldown = skillId == FREUDS_WISDOM_6 ? y : cooltime;
+        chr.addSkillCoolTime(FREUDS_WISDOM, base.getValue(cooldown, baseSlv) * 1000);
+    }
+
+    /**
+     * Freud's Wisdom goes on its long cooldown (y) when the blessing ends or the character dies short of the last
+     * stack; a cooldown longer than the cast's own means the long one already runs (last stack, or a death before).
+     */
+    private void startFreudsWisdomLongCooldown(Option blessing) {
+        if (blessing == null || blessing.rOption < FREUDS_WISDOM_1 || blessing.rOption > FREUDS_WISDOM_6) {
+            return;
+        }
+        SkillInfo base = SkillData.getSkillInfoById(FREUDS_WISDOM);
+        if (base == null) {
+            return;
+        }
+        int slv = chr.getSkillLevel(FREUDS_WISDOM);
+        if (chr.getRemainingCoolTime(FREUDS_WISDOM) > base.getValue(cooltime, slv) * 1000L) {
+            return;
+        }
+        chr.addSkillCoolTime(FREUDS_WISDOM, base.getValue(y, slv) * 1000);
     }
 
     private void castHexaFreudsWisdom1(Char chr, TemporaryStatManager tsm, int skillId, int slv, SkillInfo si) {
@@ -2639,6 +2712,11 @@ public abstract class Job {
             return BypassCheck;
         }
 
+        // Ring of Restraint pressed again while its zone is up: the zone moves, the first press's cooldown runs on
+        if (source.isSkillRequest() && OzSkillHandler.isRestraintRecast(chr, skillId)) {
+            return BypassCheckAndCooldown;
+        }
+
         // 6th job Ascent skills in a boss run: every use the run gives is free of the cooldown
         if (source.isSkillRequest() && SixthJobSkills.useWithoutCooldown(chr, skillId)) {
             return BypassCheckAndCooldown;
@@ -3000,6 +3078,10 @@ public abstract class Job {
 
     /** The death, right before its summons leave the field. */
     public void handleDeath() {
+        TemporaryStatManager tsm = chr.getTemporaryStatManager();
+        if (tsm.hasStat(FreudBlessing)) {
+            startFreudsWisdomLongCooldown(tsm.getOption(FreudBlessing));
+        }
     }
 
     public void handleRevive() {
@@ -3210,12 +3292,8 @@ public abstract class Job {
 
         switch (cts) {
             // Job related
-            case None:
-                if (option.nOption != 6) {
-                    SkillInfo si = SkillData.getSkillInfoById(FREUDS_WISDOM);
-                    int slv = chr.getSkillLevel(FREUDS_WISDOM);
-                    chr.addSkillCoolTime(FREUDS_WISDOM, (si.getValue(y, slv) * 1000));
-                }
+            case FreudBlessing:
+                startFreudsWisdomLongCooldown(option);
                 break;
             case Overdrive:
                 if (option.nOption > 0) {

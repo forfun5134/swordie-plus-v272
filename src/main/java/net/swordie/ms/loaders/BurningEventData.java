@@ -71,12 +71,15 @@ public final class BurningEventData {
         }
     }
 
-    private static final Map<Track, Set<Table>> NEEDS = new EnumMap<>(Map.of(
-            Track.HYPER_MAX, Set.of(Table.RULES),
-            Track.BEYOND, Set.of(Table.RULES),
-            Track.TERA_BLINK, Set.of(Table.RULES, Table.TERA, Table.REWARDS),
-            Track.ITEM_BURNING_PLUS, Set.of(Table.RULES, Table.STAGES, Table.CRESTS, Table.EQUIPMENT),
-            Track.TERA_BURNING, Set.of(Table.RULES)));
+    private static final Map<Track, Set<Table>> NEEDS = new EnumMap<>(Map.ofEntries(
+            Map.entry(Track.HYPER_MAX, Set.of(Table.RULES)),
+            Map.entry(Track.BEYOND, Set.of(Table.RULES)),
+            Map.entry(Track.TERA_BLINK, Set.of(Table.RULES, Table.TERA, Table.REWARDS)),
+            Map.entry(Track.ITEM_BURNING_PLUS, Set.of(Table.RULES, Table.STAGES, Table.CRESTS, Table.EQUIPMENT)),
+            Map.entry(Track.TERA_BURNING, Set.of(Table.RULES)),
+            Map.entry(Track.CHALLENGER_PASS, Set.of(Table.RULES)),
+            Map.entry(Track.BURNING_EXPRESS, Set.of(Table.RULES)),
+            Map.entry(Track.SHINE_PASS, Set.of(Table.RULES))));
 
     /**
      * One row of a profile table.
@@ -185,7 +188,13 @@ public final class BurningEventData {
                 if (prefix.equals(ALL_TRACKS) || prefix.equals(BURNS)) {
                     yield null;
                 }
-                yield known(Track.byManifestKey(prefix.toUpperCase(Locale.ROOT)), table, line, key);
+                Track ruleTrack = switch (prefix) {
+                    case "challenger" -> Track.CHALLENGER_PASS;
+                    case "express" -> Track.BURNING_EXPRESS;
+                    case "shine" -> Track.SHINE_PASS;
+                    default -> Track.byManifestKey(prefix.toUpperCase(Locale.ROOT));
+                };
+                yield known(ruleTrack, table, line, key);
             }
             case REWARDS -> known(Track.byManifestKey(cells.get("track")), table, line, cells.get("track"));
             case TERA -> Track.TERA_BLINK;

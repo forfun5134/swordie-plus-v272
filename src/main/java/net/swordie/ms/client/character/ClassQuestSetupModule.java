@@ -1,15 +1,19 @@
 package net.swordie.ms.client.character;
 
 import net.swordie.ms.ServerConstants;
+import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.client.character.skills.Skill;
+import net.swordie.ms.client.character.skills.info.SkillInfo;
+import net.swordie.ms.client.jobs.cygnus.Mihile;
 import net.swordie.ms.client.jobs.flora.Adele;
 import net.swordie.ms.client.jobs.flora.Ark;
 import net.swordie.ms.client.jobs.jianghu.MoXuan;
 import net.swordie.ms.client.jobs.legend.Luminous;
 import net.swordie.ms.client.jobs.legend.Phantom;
-import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.connection.packet.Effect;
 import net.swordie.ms.connection.packet.UserRemote;
 import net.swordie.ms.constants.JobConstants;
+import net.swordie.ms.loaders.SkillData;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -30,6 +34,9 @@ import java.util.stream.IntStream;
  */
 public final class ClassQuestSetupModule {
     private static final int KINGS_SEAT_FIELD = 101050010;
+    private static final int INTERNAL_AFFAIRS = 57439;
+    private static final int KANNA_BACK_ON_YOUR_FEET = 68537;
+    private static final int HAYATO_BACK_ON_YOUR_FEET = 68517;
 
     private static final Logger log = LogManager.getLogger(ClassQuestSetupModule.class);
 
@@ -61,9 +68,18 @@ public final class ClassQuestSetupModule {
             // Find Altar Key 1-3, Power of the Relic -> Research and Rescue (35904), Relic's Guidance - Partem (35939)
             return new int[]{35900, 35901, 35902, 35903};
         }
+        if (JobConstants.isKanna(job) && job >= JobConstants.JobEnum.KANNA_2.getJobId()) {
+            // a Kanna past her 2nd job by another way (@job, a skip) never did Back on Your Feet (68537, 2nd
+            // job), and as 4210+ can't take it anymore: A New Home (68538, 3rd job) needs it
+            return new int[]{INTERNAL_AFFAIRS, KANNA_BACK_ON_YOUR_FEET};
+        }
         if (JobConstants.isKanna(job) && job >= JobConstants.JobEnum.KANNA_1.getJobId()) {
             // Kanna's own tutorial doesn't exist here (she plays Hayato's), so her story quest is never completed
-            return new int[]{57439}; // -> Maple Adjustment Period (57458)
+            return new int[]{INTERNAL_AFFAIRS}; // -> Maple Adjustment Period (57458)
+        }
+        if (JobConstants.isHayato(job) && job >= JobConstants.JobEnum.HAYATO_2.getJobId()) {
+            // the same for Hayato: Back on Your Feet (68517, 2nd job) -> A New Home (68518, 3rd job)
+            return new int[]{HAYATO_BACK_ON_YOUR_FEET};
         }
         if (JobConstants.isCadena(job) && job >= JobConstants.JobEnum.CADENA_1.getJobId()) {
             // The Nightmare to Seeking Treatment -> Beginner's Luck (34604); First Fighting Tactic -> Second (34657)
@@ -147,11 +163,61 @@ public final class ClassQuestSetupModule {
         }
     }
 
+    private static final int TRAILS_OF_THE_WIND = 36643;
+    private static final int TRAILS_OF_THE_FLAME = 36644;
+    private static final int TRAILS_OF_THE_LIGHTNING = 36645;
+    private static final int TRAILS_OF_THE_DARK = 36646;
+
+    /** Mihile's Trails quests (Quest.wz Act is empty, the end scripts raise Noble Mind); the levels are inferred. */
+    static final int[][] MIHILE_NOBLE_MIND_QUESTS = {
+            {TRAILS_OF_THE_WIND, 1},
+            {TRAILS_OF_THE_FLAME, 2},
+            {TRAILS_OF_THE_LIGHTNING, 4},
+            {TRAILS_OF_THE_DARK, 6},
+    };
+
+    /** Raises Mihile's Noble Mind to the highest level earned by completed Trails quests without lowering existing levels. */
+    public static void syncMihileNobleMind(Char chr) {
+        if (chr == null || !JobConstants.isMihile(chr.getJob()) || chr.getQuestManager() == null) {
+            return;
+        }
+        QuestManager qm = chr.getQuestManager();
+        int targetLevel = 0;
+        for (int[] row : MIHILE_NOBLE_MIND_QUESTS) {
+            if (qm.hasQuestCompleted(row[0])) {
+                targetLevel = Math.max(targetLevel, row[1]);
+            }
+        }
+        if (targetLevel <= 0) {
+            return;
+        }
+        SkillInfo si = SkillData.getSkillInfoById(Mihile.NOBLE_MIND);
+        if (si == null || si.getMaxLevel() <= 0) {
+            log.warn("Missing skill data for Mihile Noble Mind {} (charId={})", Mihile.NOBLE_MIND, chr.getId());
+            return;
+        }
+        int maxLevel = si.getMaxLevel();
+        Skill cur = chr.getSkill(Mihile.NOBLE_MIND);
+        int curLevel = cur == null ? 0 : cur.getCurrentLevel();
+        int curMaster = cur == null ? 0 : cur.getMasterLevel();
+        int newLevel = Math.max(curLevel, Math.min(targetLevel, maxLevel));
+        int newMaster = Math.max(curMaster, maxLevel);
+        if (cur == null || newLevel != curLevel || newMaster != curMaster) {
+            chr.addSkill(Mihile.NOBLE_MIND, newLevel, newMaster);
+        }
+    }
+
     /** Called after a quest was completed (QuestManager#completeQuest). */
     public static void onQuestCompleted(Char chr, int questId) {
         for (int[] a : ADVANCE_ON_COMPLETE) {
             if (a[0] == questId && chr.getJob() == a[1]) {
                 advanceFor(chr, a, "quest " + questId);
+            }
+        }
+        for (int[] row : MIHILE_NOBLE_MIND_QUESTS) {
+            if (row[0] == questId) {
+                syncMihileNobleMind(chr);
+                break;
             }
         }
         runDoneScript(chr, questId);
@@ -257,6 +323,7 @@ public final class ClassQuestSetupModule {
             completeRequiredQuests(chr);
             setStoryRecords(chr);
             repairMissedAdvancements(chr);
+            syncMihileNobleMind(chr);
             JobMedalModule.check(chr);
         } catch (Exception e) {
             log.error("Could not set up the job advancement quests of " + chr.getName(), e);

@@ -428,9 +428,29 @@ public final class HexaModule {
         return skill;
     }
 
-    /** A learned mastery node's skill (HEXA Dominion) cast without a skill record: the level the node holds, at most the one sent. */
+    /**
+     * The level of a skill a node of the job lists without giving it (connectSkillForDesc: HEXA Groundbreaker and HEXA
+     * Storm Break with the Zero node 20000038): the skill's own record when it has one, else the highest such node's
+     * among the nodes loaded at login (0 when none are).
+     */
+    public static int listedSkillLevel(Char chr, int skillId) {
+        int own = chr.getSkillLevel(skillId);
+        if (own > 0) {
+            return own;
+        }
+        return chr.getLoadedHexaSkills().stream().filter(hs -> hs.getLevel() > 0).mapToInt(hs -> {
+            HexaCoreData.SkillCore core = HexaCoreData.getSkillCore(hs.getCoreId());
+            boolean lists = core != null && core.descSkills.contains(skillId) && HexaCoreData.isJobCore(chr.getJob(), core.id);
+            return lists ? Math.min(core.maxLevel, hs.getLevel()) : 0;
+        }).max().orElse(0);
+    }
+
+    /**
+     * A learned mastery node's skill (HEXA Dominion) cast without a skill record: the level the node loaded at login
+     * holds, at most the one sent.
+     */
     private static int masteryCastLevel(Char chr, int skillId, int sentLevel) {
-        return new ArrayList<>(chr.getHexaSkills()).stream().filter(hs -> hs.getLevel() > 0).mapToInt(hs -> {
+        return chr.getLoadedHexaSkills().stream().filter(hs -> hs.getLevel() > 0).mapToInt(hs -> {
             HexaCoreData.SkillCore core = HexaCoreData.getSkillCore(hs.getCoreId());
             boolean owns = core != null && core.getCategory() == HexaCoreData.MASTERY_CORE
                     && core.connectSkills.contains(skillId);

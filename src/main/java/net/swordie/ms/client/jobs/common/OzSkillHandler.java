@@ -22,6 +22,8 @@ import net.swordie.ms.loaders.SkillData;
 import net.swordie.ms.util.Util;
 import net.swordie.ms.world.field.Field;
 
+import java.util.concurrent.TimeUnit;
+
 import static net.swordie.ms.client.character.skills.SkillStat.*;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.*;
 
@@ -72,10 +74,54 @@ public class OzSkillHandler implements ICommonSkillHandler {
 
     private static final int CLEANSING_RING_ASR = 100; // hardcode-ok: full immunity ("immune ... for 3 sec.")
 
+    /** Ring of Restraint's zone: "Use the skill again to recreate the zone" (String.wz Skill.img 80001455 h). */
+    public static final class RestraintZone {
+        /** Skill.wz 800014.img 80001455 dummyStr (1 s): the shortest time between two creations of the zone. */
+        static final long RECAST_GAP_MS = 1000;
+        /** The delay GMS 272.3 sends on the zone at each cast. */
+        static final short DELAY = 1;
+
+        private RestraintZone() {
+        }
+    }
+
     private Char chr;
 
     public OzSkillHandler(Char chr) {
         this.chr = chr;
+    }
+
+    /** @return the caster's Ring of Restraint zone still up in their field, or null */
+    static AffectedArea restraintZone(Char chr) {
+        Field field = chr.getField();
+        if (field == null) {
+            return null;
+        }
+        long now = System.currentTimeMillis();
+        return field.getAffectedAreas().stream()
+                .filter(aa -> aa.getSkillID() == RING_OF_RESTRAINT && aa.getCharID() == chr.getId()
+                        && aa.getExpireAtMs() > now)
+                .findFirst().orElse(null);
+    }
+
+    private static int remainingZoneMs(AffectedArea zone) {
+        return (int) Math.max(0, zone.getExpireAtMs() - System.currentTimeMillis());
+    }
+
+    /**
+     * A press of Ring of Restraint while its zone is up recreates the zone under the caster and leaves the
+     * cooldown the first press started alone; a press within the recast gap of the zone's creation does not.
+     */
+    public static boolean isRestraintRecast(Char chr, int skillId) {
+        if (skillId != RING_OF_RESTRAINT) {
+            return false;
+        }
+        AffectedArea zone = restraintZone(chr);
+        if (zone == null) {
+            return false;
+        }
+        long createdAt = zone.getExpireAtMs() - zone.getDuration();
+        return System.currentTimeMillis() - createdAt >= RestraintZone.RECAST_GAP_MS;
     }
 
     @Override
@@ -91,13 +137,19 @@ public class OzSkillHandler implements ICommonSkillHandler {
 
         switch (skillId) {
             case RING_OF_RESTRAINT:
-                // as on GMS: a recast moves the zone to the caster; the zone stays for its time wherever they go
+                AffectedArea liveZone = restraintZone(chr);
+                int zoneMs = liveZone == null ? (int) TimeUnit.SECONDS.toMillis(si.getValue(time, slv))
+                        : remainingZoneMs(liveZone);
                 AffectedArea aa = AffectedArea.getPassiveAA(chr, skillId, slv);
+                aa.setDelay(RestraintZone.DELAY);
+                aa.setDuration(zoneMs);
                 field.spawnAffectedAreaAndRemoveOld(aa);
-                // as on GMS: the caster's buff icon counts down the zone's time (Skill.wz 800038.img 80003878 shows this skill's icon)
-                for (CharacterTemporaryStat iconStat : new CharacterTemporaryStat[]{IndieBuffIcon, IndieFloating}) {
-                    Option zoneIcon = new Option(1, RESTRAINT_ZONE_ICON, si.getValue(time, slv));
-                    tsm.putCharacterStatValue(iconStat, zoneIcon, true);
+                if (liveZone == null) {
+                    // as on GMS: the caster's buff icon counts down the zone's time (Skill.wz 800038.img 80003878 shows this skill's icon)
+                    for (CharacterTemporaryStat iconStat : new CharacterTemporaryStat[]{IndieBuffIcon, IndieFloating}) {
+                        Option zoneIcon = new Option(1, RESTRAINT_ZONE_ICON, si.getValue(time, slv));
+                        tsm.putCharacterStatValue(iconStat, zoneIcon, true);
+                    }
                 }
                 break;
 

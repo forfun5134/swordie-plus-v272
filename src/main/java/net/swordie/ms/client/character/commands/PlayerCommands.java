@@ -25,6 +25,21 @@ import java.util.stream.Collectors;
 
 import static net.swordie.ms.enums.AccountType.Player;
 import static net.swordie.ms.enums.ChatType.SpeakerChannel;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.TreeSet;
+import net.swordie.ms.ServerConstants;
+import net.swordie.ms.client.character.quest.reward.QuestItemReward;
+import net.swordie.ms.loaders.IOHelper;
+import net.swordie.ms.loaders.QuestData;
+import net.swordie.ms.loaders.StringData;
+import net.swordie.ms.scripts.ScriptManagerImpl;
 
 public class PlayerCommands {
 
@@ -904,6 +919,89 @@ public class PlayerCommands {
     public static class Social extends PlayerCommand {
         public static void execute(Char chr, String[] args) {
             MenuModule.openPage(chr, "social", "");
+        }
+    }
+
+    /**
+     * @missingtalks (testers and up) lists every quest "talk to this NPC" step (Check.img npcSpeech) whose
+     * script isn't in scripts/quest. Those NPCs show the quest icon, say nothing, and the talk just counts. Writes
+     * missing-quest-talks.tsv next to the server.
+     */
+    @Command(names = {"missingtalks"}, requiredType = AccountType.Tester)
+    public static class MissingTalks extends PlayerCommand {
+        public static void execute(Char chr, String[] args) {
+            Map<Integer, Integer> offsets = new HashMap<>();
+            IOHelper.loadOffsets(offsets,
+                    ServerConstants.DAT_DIR + "/quests.dat");
+            List<String> rows = new ArrayList<>();
+            rows.add("quest\tname\tscript\tnpc+order");
+            int talks = 0;
+            for (int id : new TreeSet<>(offsets.keySet())) {
+                var qi = QuestData.getQuestInfoById(id);
+                if (qi == null || qi.getSpeech() == null) {
+                    continue;
+                }
+                List<String> speech = qi.getSpeech();
+                for (int i = 0; i < speech.size(); i++) {
+                    String script = speech.get(i);
+                    if (script == null || script.startsWith("NpcSpeech=")) {
+                        continue;
+                    }
+                    talks++;
+                    if (ScriptManagerImpl.scriptFileExists("quest", script)) {
+                        continue;
+                    }
+                    String mark = "";
+                    if (i + 1 < speech.size() && speech.get(i + 1) != null
+                            && speech.get(i + 1).startsWith("NpcSpeech=")) {
+                        String[] done = speech.get(i + 1).substring("NpcSpeech=".length()).split("/");
+                        mark = done.length == 0 ? "" : done[done.length - 1];
+                    }
+                    String name = StringData.getQuestStringById(id);
+                    rows.add(id + "\t" + (name == null ? "" : name) + "\t" + script + "\t" + mark);
+                }
+            }
+            Path out = Paths.get("missing-quest-talks.tsv").toAbsolutePath();
+            try {
+                Files.write(out, rows, StandardCharsets.UTF_8);
+                chr.chatMessage((rows.size() - 1) + " of " + talks + " quest talks have no script. List: " + out);
+            } catch (IOException e) {
+                chr.chatMessage("Couldn't write " + out + ": " + e.getMessage());
+            }
+        }
+    }
+
+    /** @whogives <itemId> (testers and up) lists the quests whose Quest.wz rewards include that item. */
+    @Command(names = {"whogives"}, requiredType = AccountType.Tester)
+    public static class WhoGives extends PlayerCommand {
+        public static void execute(Char chr, String[] args) {
+            int itemId;
+            try {
+                itemId = Integer.parseInt(args[1]);
+            } catch (RuntimeException e) {
+                chr.chatMessage("Usage: @whogives <itemId>");
+                return;
+            }
+            Map<Integer, Integer> offsets = new HashMap<>();
+            IOHelper.loadOffsets(offsets,
+                    ServerConstants.DAT_DIR + "/quests.dat");
+            int found = 0;
+            for (int id : new TreeSet<>(offsets.keySet())) {
+                var qi = QuestData.getQuestInfoById(id);
+                if (qi == null) {
+                    continue;
+                }
+                for (var r : qi.getQuestRewards()) {
+                    if (r instanceof QuestItemReward qir
+                            && qir.getId() == itemId && qir.getQuantity() > 0) {
+                        String name = StringData.getQuestStringById(id);
+                        chr.chatMessage(id + " " + (name == null ? "" : name) + " ("
+                                + (qir.getStatus() == 0 ? "on start" : "on completion") + ")");
+                        found++;
+                    }
+                }
+            }
+            chr.chatMessage(found == 0 ? "No quest gives item " + itemId + "." : found + " quest reward(s) give " + itemId + ".");
         }
     }
 

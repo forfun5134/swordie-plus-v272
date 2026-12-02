@@ -1,5 +1,7 @@
 package net.swordie.ms.client.jobs.shine;
 
+import net.swordie.ms.client.character.skills.ExtraSkillInfo;
+import net.swordie.ms.client.character.skills.info.SkillInfo;
 import net.swordie.ms.handlers.executors.EventManager;
 import java.util.concurrent.TimeUnit;
 import net.swordie.ms.client.character.Char;
@@ -483,15 +485,34 @@ public class SiaAstelle extends Job {
     private void putSirius(int skillId, int slv) {
         boolean fusion = skillId == STELLAR_XI_SIRIUS_FUSION;
         Summon wolf = Summon.getSummonBy(chr, skillId, slv);
+        // Skill.wz footholdInstallSummoned, as Antares, which GMS spawns with move ability 0
+        wolf.setMoveAbility(MoveAbility.Stop);
         chr.getField().spawnSummonAndRemoveOld(wolf);
-        if (fusion) {
-            SkillBuffs.giveIndieBuff(chr, skillId, slv);
-        }
         cancelHowl();
-        int howlId = fusion ? SIRIUS_HOWL_FUSION : SIRIUS_HOWL;
-        if (wolf.getSummonTerm() > 0) {
-            siriusHowl = EventManager.addEvent(() -> howl(wolf, howlId, slv), wolf.getSummonTerm());
+        if (fusion) {
+            giveFusionHowl(slv);
+        } else if (wolf.getSummonTerm() > 0) {
+            siriusHowl = EventManager.addEvent(() -> howl(wolf, SIRIUS_HOWL, slv), wolf.getSummonTerm());
         }
+    }
+
+    // Skill.wz h: the fusion "Grants the Howl buff while the wolf is active", and players see its icon for the wolf's
+    // time plus the howl's x seconds with no howl at the end. 400021145 is invisible=1, so the buff goes under the
+    // visible Sirius id or the client draws no icon
+    void giveFusionHowl(int slv) {
+        var fusion = SkillData.getSkillInfoById(STELLAR_XI_SIRIUS_FUSION);
+        var sirius = SkillData.getSkillInfoById(STELLAR_XI_SIRIUS);
+        if (fusion == null || sirius == null) {
+            return;
+        }
+        int value = fusion.getValue(indieIgnoreMobpdpR, slv);
+        int duration = fusion.getValue(time, slv) + sirius.getValue(x, slv);
+        if (value <= 0 || duration <= 0) {
+            return;
+        }
+        var tsm = chr.getTemporaryStatManager();
+        tsm.putCharacterStatValue(CharacterTemporaryStat.IndieIgnoreMobpdpR, new Option(value, STELLAR_XI_SIRIUS, duration));
+        tsm.sendSetStatPacket();
     }
 
     /** The howl has its own summon (Skill.wz 400021144 / 400021146: summoned, stand, attack1, 6 s): it stands where the wolf was. */
@@ -801,7 +822,22 @@ public class SiaAstelle extends Job {
         var tsm = chr.getTemporaryStatManager();
         tsm.putCharacterStatValue(ShineMageHourglass, o);
         tsm.sendSetStatPacket();
-        registerExtraSkills(skillId);
+        registerTimedBurst(si);
+    }
+
+    // GMS sends an extra skill's place in the main skill's extraSkillInfo, and the client takes its delay from there:
+    // the burst then goes off by itself when the hourglass runs out (Skill.wz delay 20000), or on a second press
+    private void registerTimedBurst(SkillInfo si) {
+        List<ExtraSkillInfo> entries = new ArrayList<>();
+        var infos = si.getExtraSkillInfo();
+        for (int i = 0; i < infos.size(); i++) {
+            for (int extraSkillId : infos.get(i).keySet()) {
+                entries.add(new ExtraSkillInfo(extraSkillId, chr.getPosition(), chr.isLeft(), 0, 1).withDataIndex(i));
+            }
+        }
+        if (!entries.isEmpty()) {
+            chr.write(FieldPacket.registerExtraSkill(si.getSkillId(), entries));
+        }
     }
 
     // the client draws the hourglass only while she owns an immovable object (see ImmovableObjType.ShineMageHourglass)

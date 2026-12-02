@@ -3,6 +3,7 @@ package net.swordie.ms.world.shop.cashshop;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.HeroicUtilityShop;
 import net.swordie.ms.client.character.RewardPointShop;
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.loaders.EtcData;
 import net.swordie.ms.loaders.containerclasses.CommodityItem;
 import net.swordie.ms.util.ResetClock;
@@ -21,10 +22,16 @@ public final class HeroicCatalog {
     private HeroicCatalog() {
     }
 
-    /** The client's data offers the row in the character's world now (gameWorld, termStart, termEnd). */
+    /** The client's data offers the row in the character's world now (gameWorld, termStart, termEnd, or server override). */
     public static boolean offered(Char chr, CommodityItem ci) {
-        return ci != null && chr.getWorld() != null
-                && ci.isSoldIn(chr.getWorld().getWorldId().getVal(), ResetClock.millis());
+        if (ci == null || chr.getWorld() == null) {
+            return false;
+        }
+        CashShop.CommodityOverride override = ChallengerPass.cashShopOverride(chr, ci.getSn());
+        if (override != null && override.onSale() != null) {
+            return override.onSale();
+        }
+        return ci.isSoldIn(chr.getWorld().getWorldId().getVal(), ResetClock.millis());
     }
 
     /** Offers the client shows in the character's Heroic world that nothing here delivers. */

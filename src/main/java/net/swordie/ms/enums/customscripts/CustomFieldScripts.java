@@ -1,5 +1,7 @@
 package net.swordie.ms.enums.customscripts;
 
+import net.swordie.ms.client.character.home.Home;
+
 import java.util.Arrays;
 
 /**
@@ -39,8 +41,16 @@ public enum CustomFieldScripts { // Custom Field Scripts
     zero_lost_time(328090310), // Zero's story: The Right Choice (40704)
     commerci_canal_end(865020500), // Commerci: The Raging River (17703), [Mission] Eliminate Riverson (17922)
     navigator_relic_room(912070000), // Explorer pirates: Investigating the Discovery (1501)
+    ardentmill_herb_field(Ardentmill.HERB_FIELD), // Saffron's Herb Field: the lecture's Silver Herbs (3195, 3196)
+    ardentmill_mine(Ardentmill.MINE), // Cole's Mine: the lecture's Silver Veins (3197, 3198)
+    myHomeOnUserEnter(Home.HOME_FIELD), // the Home field (fieldType 500), as the house maps' own onUserEnter: Home actors
     ;
     private int id;
+
+    private static final class Ardentmill {
+        static final int HERB_FIELD = 910001001;
+        static final int MINE = 910001002;
+    }
 
     CustomFieldScripts(int val) {
         this.id = val;

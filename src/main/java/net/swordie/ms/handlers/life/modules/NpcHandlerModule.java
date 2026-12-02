@@ -1,5 +1,7 @@
 package net.swordie.ms.handlers.life.modules;
 
+import net.swordie.ms.client.character.BroadcastMsg;
+import net.swordie.ms.connection.packet.WvsContext;
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.character.ProgressionLog;
 import net.swordie.ms.client.character.items.Equip;
@@ -36,8 +38,7 @@ public class NpcHandlerModule {
         InvType invType = ItemConstants.getInvTypeByItemID(itemId);
         Item item = chr.getInventoryByType(invType).getItemBySlot(slot);
         if (item != null && !HeroicRules.allowsOrdinaryStorage(HeroicRules.type(chr), item)) {
-            chr.write(FieldPacket.trunkDlg(TrunkDlg.message(TrunkType.TrunkRes_PutUnknown)));
-            chr.dispose();
+            refuseUntradable(chr);
             return;
         }
         if (item == null || quantity <= 0 || item.getQuantity() < quantity || item.getItemId() != itemId) {
@@ -49,6 +50,18 @@ public class NpcHandlerModule {
                 ? TrunkDlg.update(TrunkType.TrunkRes_PutSuccess, trunk)
                 : TrunkDlg.message(failure)));
     }
+
+    /**
+     * A Heroic world keeps the item out of storage the way the client keeps an untradable one: its own notice (string
+     * 0x1007). The dialog is let go with a result that shows nothing (0x1446ff280 has no text for it).
+     */
+    static void refuseUntradable(Char chr) {
+        chr.write(WvsContext.broadcastMsg(BroadcastMsg.popUpMessage(UNTRADABLE)));
+        chr.write(FieldPacket.trunkDlg(TrunkDlg.message(TrunkType.TrunkRes_Quiet)));
+        chr.dispose();
+    }
+
+    static final String UNTRADABLE = "The item you selected is untradable.";
 
     private static TrunkType storeItem(Char chr, Trunk trunk, Item item, int quantity) {
         int itemId = item.getItemId();
@@ -171,8 +184,7 @@ public class NpcHandlerModule {
                 return;
             }
             if (!HeroicRules.allowsOrdinaryStorage(HeroicRules.type(chr), trunkItem)) {
-                chr.write(FieldPacket.trunkDlg(TrunkDlg.message(TrunkType.TrunkRes_GetUnknown)));
-                chr.dispose();
+                refuseUntradable(chr);
                 return;
             }
             if (ItemConstants.isEquip(trunkItem.getItemId())) {

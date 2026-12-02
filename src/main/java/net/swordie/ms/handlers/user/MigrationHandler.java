@@ -10,6 +10,8 @@ import net.swordie.ms.client.character.events.TeraBlinkRun;
 import net.swordie.ms.client.character.CharState;
 import net.swordie.ms.client.character.challenger.ChallengerMissions;
 import net.swordie.ms.client.character.challenger.ChallengerPass;
+import net.swordie.ms.client.character.events.BurningExpress;
+import net.swordie.ms.client.character.events.ShinePass;
 import net.swordie.ms.client.character.challenger.EmergencyEscape;
 import net.swordie.ms.client.character.challenger.ChallengerLeap;
 import net.swordie.ms.client.character.CharacterMutation;
@@ -63,6 +65,7 @@ import net.swordie.ms.world.HeroicRules;
 import net.swordie.ms.life.npc.Npc;
 import net.swordie.ms.loaders.EtcData;
 import net.swordie.ms.loaders.NpcData;
+import net.swordie.ms.scripts.ScriptManagerImpl;
 import net.swordie.ms.scripts.ScriptType;
 import net.swordie.ms.world.TransferInfo;
 import net.swordie.ms.enums.FieldOption;
@@ -94,6 +97,9 @@ import net.swordie.ms.client.friend.FriendshipRingService;
 import net.swordie.ms.client.character.ultima.UltimaEvent;
 
 import static net.swordie.ms.enums.ChatType.Notice2;
+import net.swordie.ms.client.character.InventorySlotFix;
+import net.swordie.ms.client.character.home.Home;
+import net.swordie.ms.loaders.FieldData;
 
 public class MigrationHandler {
 
@@ -246,6 +252,7 @@ public class MigrationHandler {
         if (createdTime != null) {
             chr.write(WvsContext.characterCreateTime(createdTime));
         }
+        InventorySlotFix.beforeEnter(chr); // two items in one slot
         // these records must be in the CharacterData that SET_FIELD carries: the Cash Shop's CheckQuest and the
         // Beyond window's step checks read the quest list, and a record sent after SET_FIELD can be ignored
         SurpriseMissionModule.forfeitLeftoverMissions(chr);
@@ -255,7 +262,12 @@ public class MigrationHandler {
         BurningGifts.prepareHyper(chr);
         BurningGifts.reopenUnclaimedSupport(chr);
         HeroicGiftClaims.prepareOffer(chr);
-        chr.warp(field, true);
+        var homePortal = Home.loginPortal(chr, field);
+        if (homePortal != null) {
+            chr.warp(field, homePortal, true); // logged out in the Home: at the town square's house portal (GMS)
+        } else {
+            chr.warp(field, true);
+        }
         sendAfterSetField(chr);
         sendLoginState(c, chr, acc);
     }
@@ -458,6 +470,7 @@ public class MigrationHandler {
             LinkSkillsModule.initLinkSkills(acc, chr);
 
             chr.login();
+            Home.notifyFinishedShoppingOnLogin(chr);
             ToggleSkillMemory.onLogin(chr, SkillHandler::castToggleAtLogin);
 
             chr.setInit(true);
@@ -467,6 +480,8 @@ public class MigrationHandler {
         NewRecruitMissions.sync(chr);
         LuxeSauna.sync(chr); // 600190/600191/102109/102967 for the Luxe Sauna windows
         ChallengerPass.sync(chr);
+        BurningExpress.sync(chr);
+        ShinePass.sync(chr);
         ItemBurningPlus.sync(chr);
         UltimaEvent.sync(chr); // Operation Ultima windows and records
         BurningGifts.syncBeyond(chr);
@@ -719,6 +734,9 @@ public class MigrationHandler {
                 // a story instance with no way out (Demon Slayer's guard fight 927000020): leaving it sent the player
                 // to Henesys, out of the story; they come back in its return map instead, as a retry
                 chr.warp(storyRetryField(chr, fieldInfo));
+            } else if (ShinePass.canReviveInPlace(chr)) {
+                chr.write(FieldPacket.teleport(chr.getPosition(), chr));
+                revivedInPlace = true;
             } else {
                 var inst = chr.getInstance();
                 if (inst != null) {
@@ -788,6 +806,19 @@ public class MigrationHandler {
         byte portalID = inPacket.decodeByte();
         String portalName = inPacket.decodeString();
         Portal portal = chr.getField().getInfo().getPortalByName(portalName);
+        if (portal == null) {
+            // a Home is drawn from its Construction template's map, whose portals the client then uses
+            int image = Home.mapImageFor(chr, chr.getField());
+            var info = image == 0 ? null : FieldData.getFieldInfoById(image);
+            portal = info == null ? null : info.getPortalByName(portalName);
+            // Expanded Colonial homes repeat these touch requests while crossing the zone. Until a GMS
+            // GMS run establishes the response, leave movement to the client and skip the missing script.
+            if (portal != null && ("myHome_3rdMove00".equals(portal.getScript())
+                    || "myHome_3rdMove01".equals(portal.getScript()))
+                    && !ScriptManagerImpl.scriptFileExists("portal", portal.getScript())) {
+                return;
+            }
+        }
         String script = portalName;
         if (portal != null) {
             portalID = (byte) portal.getId();
@@ -1163,7 +1194,12 @@ public class MigrationHandler {
     @Handler(op = InHeader.DIMENSIONAL_MIRROR_WARP_REQUEST)
     public static void handleDimensionalMirrorWarpRequest(Char chr, InPacket inpacket) {
         int tick = inpacket.decodeInt();
-        DimensionalMirrorType dmt = DimensionalMirrorType.getBySlot(inpacket.decodeInt()); // the card slot
+        int slot = inpacket.decodeInt();
+        DimensionalMirrorType dmt = DimensionalMirrorType.getBySlot(slot); // the card slot
+        if (dmt == null && slot >= 0 && slot < DimensionalMirrorType.SLOTS.length) {
+            // a card this server has no destination for (the Dimensional Battleground) says so instead of nothing
+            chr.chatMessage(Notice2, "That destination isn't available.");
+        }
         warpByDimensionalMirror(chr, dmt, true);
     }
 

@@ -2,6 +2,7 @@ package net.swordie.ms.handlers.social.minigame;
 
 import net.swordie.ms.client.character.Char;
 import net.swordie.ms.client.minigames.EagleHunt;
+import net.swordie.ms.client.partyquests.towerofoz.OzTowerModule;
 import net.swordie.ms.connection.InPacket;
 import net.swordie.ms.connection.packet.UserLocal;
 import net.swordie.ms.handlers.Handler;
@@ -47,6 +48,9 @@ public class FPSModeHandler {
         }
 
         chr.write(UserLocal.resultShootAttackInFPSMode());
+        if (mobsHit == 0) {
+            OzTowerModule.onFpsMiss(chr);
+        }
     }
 
     @Handler(op = InHeader.FPS_MODE_EXIT_REQUEST)

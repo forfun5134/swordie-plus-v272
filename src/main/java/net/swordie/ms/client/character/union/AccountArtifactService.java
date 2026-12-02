@@ -20,6 +20,7 @@ import net.swordie.orm.dao.AccountArtifactStateDao;
 import org.apache.logging.log4j.*;
 import java.sql.*;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.*;
 import static net.swordie.ms.client.character.EconomicTransaction.update;
 
@@ -172,6 +173,41 @@ public final class AccountArtifactService {
         if(exp<0 || points<0)return Result.INELIGIBLE;
         return execute(chr,TX,(c,state)->{if(!award(c,chr,"grant:"+UUID.randomUUID(),exp,points))reject(Result.INELIGIBLE);});
     }
+    /** Artifact Booster (5681074): Normal Mission Artifact EXP x2 in the world it's used in, for 4 weekly resets. */
+    public enum Booster {APPLIED,NO_ARTIFACT,LEVEL_TOO_HIGH,AT_MAXIMUM,RESET_TIME,RETRY}
+    public static final int BOOSTER_ITEM=5681074;
+    public static final int BOOSTER_QUEST=503149;
+    static final int BOOSTER_MAX_LEVEL=60;
+    static final int BOOSTER_WEEKS=4;
+    static final int BOOSTER_MAX_WEEKS=52;
+    private static final int DAYS_PER_WEEK=7;
+    private static final int RESET_HOUR=23;
+    private static final int RESET_MINUTE=30;
+    /** From the item's text: below Artifact Level 60, extended 4 weeks at a time up to 52, not in the half hour before the reset. */
+    public static Booster useBooster(Char chr){
+        if(!valid(chr) || !chr.getQuestManager().hasQuestCompleted(BOOSTER_QUEST))return Booster.NO_ARTIFACT;
+        var now=ResetClock.now();
+        if(now.getDayOfWeek()==DayOfWeek.WEDNESDAY && (now.getHour()>RESET_HOUR || now.getHour()==RESET_HOUR && now.getMinute()>=RESET_MINUTE))return Booster.RESET_TIME;
+        Booster[] refused={null};
+        Result r=execute(chr,TX,(c,state)->{
+            if(state.level()>=BOOSTER_MAX_LEVEL){refused[0]=Booster.LEVEL_TOO_HIGH;reject(Result.INELIGIBLE);}
+            int id=chr.getAccount().getId();String week=weekKey();
+            int thisWeek=(int)LocalDate.parse(week).toEpochDay();
+            int until=DAO.boosterUntil(c,id);boolean active=until>thisWeek;
+            int next=(active?until:thisWeek)+BOOSTER_WEEKS*DAYS_PER_WEEK;
+            if(next>thisWeek+BOOSTER_MAX_WEEKS*DAYS_PER_WEEK){refused[0]=Booster.AT_MAXIMUM;reject(Result.INELIGIBLE);}
+            DAO.setBoosterUntil(c,id,next);
+            // missions done this week before the booster was on are paid their bonus now
+            int done=active?0:DAO.normalMissionExp(c,id,week);
+            if(done>0)award(c,id,chr.getId(),"booster:"+week,done,0);
+        });
+        if(refused[0]!=null)return refused[0];
+        return r==Result.APPLIED?Booster.APPLIED:Booster.RETRY;
+    }
+    /** A Normal Mission's EXP, doubled while a booster is on for that week. */
+    private static int boosted(Connection c,int id,String week,int exp)throws SQLException {
+        return exp>0 && DAO.boosterUntil(c,id)>LocalDate.parse(week).toEpochDay()?exp*2:exp;
+    }
     /** Before SET_FIELD: the character data then carries the account's records, so nothing is sent. */
     public static void hydrate(Char chr){
         if(!valid(chr) || CharacterMutation.isQuarantined(chr))return;
@@ -219,7 +255,7 @@ public final class AccountArtifactService {
         var missions=ArtifactData.getCommonMissions();
         for(int i=0;i<missions.size();i++){
             var mission=missions.get(i);if(!type.equals(mission.type) || count<mission.value)continue;
-            if(award(c,chr,"common:"+week+":"+i,mission.exp,mission.point))
+            if(award(c,chr,"common:"+week+":"+i,boosted(c,chr.getAccount().getId(),week,mission.exp),mission.point))
                 update(c,"INSERT INTO heroic_artifact_progress(account_id,period_key,kind,progress_key,value) VALUES(?,?,'common',?,2)",chr.getAccount().getId(),week,String.valueOf(i));
         }
     }
@@ -243,7 +279,7 @@ public final class AccountArtifactService {
             int before=DAO.topBossTotal(c,id,state.weekKey());
             if(update(c,"INSERT IGNORE INTO heroic_artifact_progress(account_id,period_key,kind,progress_key,value) VALUES(?,?,'boss',?,?)",id,state.weekKey(),String.valueOf(hunt[0]),hunt[1])>0){
                 changed=true;delta=DAO.topBossTotal(c,id,state.weekKey())-before;
-                if(delta>0)award(c,id,character,"boss:"+state.weekKey()+":"+hunt[0],delta,delta);
+                if(delta>0)award(c,id,character,"boss:"+state.weekKey()+":"+hunt[0],boosted(c,id,state.weekKey(),delta),delta);
             }
         }
         if(changed && delta==0)DAO.save(c,id,copy(state,state.level(),state.exp(),state.points(),state.crystals(),state.attendanceDay(),state.attendance(),state.mobCount()));

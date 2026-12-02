@@ -2,6 +2,7 @@ package net.swordie.ms.client.jobs.cygnus;
 
 import net.swordie.ms.client.Client;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.character.hexa.HexaModule;
 import net.swordie.ms.client.character.info.HitInfo;
 import net.swordie.ms.client.character.skills.ExtraSkillInfo;
 import net.swordie.ms.client.character.skills.Option;
@@ -46,6 +47,7 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
  */
 public class Mihile extends Job {
     public static final int IMPERIAL_RECALL = 50001245;
+    public static final int NOBLE_MIND = 50000202;
 
     public static final int ROYAL_GUARD_STACK_BUFF = 51001005;
     public static final int ROYAL_GUARD = 51001006; //Special Buff/Attack
@@ -476,7 +478,7 @@ public class Mihile extends Job {
     private void radiantSoulBlind(AttackInfo attackInfo, SkillInfo si, int slv) {
         if (si == null) {
             si = SkillData.getSkillInfoById(attackInfo.skillId);
-            slv = Math.max(1, chr.getSkillLevel(attackInfo.skillId));
+            slv = Math.max(1, HexaModule.listedSkillLevel(chr, attackInfo.skillId));
         }
         if (si == null) {
             return;

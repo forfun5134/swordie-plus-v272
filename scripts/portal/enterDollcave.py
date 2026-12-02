@@ -5,7 +5,9 @@
 field = sm.getFieldID()
 if field == 102010100 and (sm.hasQuest(20912) or sm.hasQuest(20913)):
     sm.warpInstanceIn(910510002, 0)
-elif field == 101030500 and sm.hasQuest(21731):
+elif field == 101030500 and (sm.hasQuest(21731) or sm.hasQuest(36926)):
+    # 36926 Puppeteer Takedown is 21731's v271 quest (21731 is blocked in the v271 Quest.wz); its text sends Aran to
+    # the same cave: "head to #m910510201# and defeat #o9300344#"
     sm.warpInstanceIn(910510201, 0)
 elif field == 101030500 and sm.hasQuest(21728):
     if sm.getQRValue(21761) != "0":

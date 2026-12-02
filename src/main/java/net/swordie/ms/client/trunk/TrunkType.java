@@ -43,6 +43,8 @@ public enum TrunkType {
     TrunkRes_BlockedBehavior(35),
     TrunkRes_GetItemExpired(36),
     TrunkRes_BlockFunction(37),
+    /** the client lets the dialog go and shows nothing */
+    TrunkRes_Quiet(38),
     ;
 
     private int val;

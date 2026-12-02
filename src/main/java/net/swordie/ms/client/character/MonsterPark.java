@@ -1,6 +1,7 @@
 package net.swordie.ms.client.character;
 
 import java.util.function.Supplier;
+import net.swordie.ms.client.character.challenger.ChallengerPass;
 import net.swordie.ms.client.character.challenger.ChallengerWorld;
 import net.swordie.ms.constants.ServerFeatures;
 import net.swordie.ms.loaders.DataTable;
@@ -166,6 +167,7 @@ public class MonsterPark {
         sm.setQRValue(ENTRY_QUEST, "date", today());
         sm.setQRValue(ENTRY_QUEST, "count", String.valueOf(count));
         ChallengerWorld.onMonsterParkClear(chr);
+        ChallengerPass.onMonsterParkClear(chr);
     }
 
     /** the character's world's setting monster_park_unlimited: no daily limits or tickets */
@@ -333,6 +335,7 @@ public class MonsterPark {
         }
         addClear(chr);
         syncClientClearRecords(chr);
+        MonsterParkMedals.onClear(chr, false); // the day-of-the-week medals (15181-15187)
         return null;
     }
 

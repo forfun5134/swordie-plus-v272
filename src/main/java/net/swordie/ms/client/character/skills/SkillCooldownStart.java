@@ -90,9 +90,9 @@ public final class SkillCooldownStart {
             if (r.trigger() != kind) {
                 continue;
             }
-            // an inherited rule keeps the base's key and the HEXA skill's own cooltime
-            boolean ownTime = inherited && r.timeSkill() == r.key();
-            out.add(ownTime ? new Rule(r.trigger(), r.key(), skillId, r.fixedMs()) : r);
+            // an inherited rule keeps the base's key and the HEXA skill's own cooltime, also where the base's time
+            // comes from another skill (Power of Destiny's from its pick)
+            out.add(inherited ? new Rule(r.trigger(), r.key(), skillId, r.fixedMs()) : r);
         }
         return out;
     }

@@ -56,6 +56,7 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Optional;
@@ -106,8 +107,11 @@ public class EventRunSettingsRoute extends BaseResource {
 
     /** The contract version the capabilities answer advertises as eventSettings. */
     public static final int VERSION = 1;
-    /** the most changes one save can hold: every setting, every dialogue moment and the level table once */
-    static final int MAX_CHANGES = EventSettings.all().size() + TeraBlinkDialogue.moments().size() + 1;
+    /** headroom for generalized Contract 4 pass and item reward slots in one save */
+    private static final int REWARD_SLOTS_HEADROOM = 250;
+    /** the most changes one save can hold: every setting, every dialogue moment, and pass reward slots */
+    static final int MAX_CHANGES = EventSettings.all().size() + TeraBlinkDialogue.moments().size()
+            + REWARD_SLOTS_HEADROOM;
     /** the longest value a setting can be sent with; the longest text setting fits well within it */
     static final int MAX_RULE_VALUE = 1_000;
     /** the largest save body: every change at the most lines a moment holds, twice over for the JSON around them */
@@ -221,8 +225,7 @@ public class EventRunSettingsRoute extends BaseResource {
         }
         BurningEventService events = events();
         try {
-            Filled filled = events.applyPreset(id, expected, preset, now(), admin.getName(),
-                    EventRunContract.editsRewards(contract));
+            Filled filled = events.applyPreset(id, expected, preset, now(), admin.getName(), contract);
             RunSettings saved = filled.settings();
             Map<String, Object> res = view(events, saved, contract);
             List<Map<String, Object>> changed = new ArrayList<>();
@@ -264,18 +267,29 @@ public class EventRunSettingsRoute extends BaseResource {
         for (SettingChange c : changes) {
             boolean hiddenRule = c.scope() == Scope.RULE
                     && EventSettings.of(c.key()).filter(s -> !s.shownAt(contract)).isPresent();
-            boolean hiddenReward = c.scope() == Scope.REWARD && !EventRunContract.editsRewards(contract);
+            boolean hiddenReward = c.scope() == Scope.REWARD && isHiddenReward(c.key(), contract);
             if (hiddenRule || hiddenReward) {
+                int required = hiddenReward && RunRewards.slotOf(c.key()).isEmpty()
+                        ? EventRunContract.PASSES
+                        : hiddenReward ? EventRunContract.REWARDS : EventRunContract.PRESETS;
                 Map<String, Object> details = new LinkedHashMap<>();
                 details.put(CODE, Reason.UNKNOWN_SETTING.name());
                 details.put("runId", id);
                 details.put("track", event.name());
                 details.put(KEY, c.key());
                 throw answer(Response.Status.BAD_REQUEST, EventSettings.label(c.scope(), c.key())
-                        + " can be changed only with contract "
-                        + (hiddenReward ? EventRunContract.REWARDS : EventRunContract.PRESETS) + ".", details);
+                        + " can be changed only with contract " + required + ".", details);
             }
         }
+    }
+
+    private static boolean isHiddenReward(String key, int contract) {
+        if (!EventRunContract.editsRewards(contract)) {
+            return true;
+        }
+        return !EventRunContract.hasPasses(contract)
+                && RunRewards.specOf(key).isPresent()
+                && RunRewards.slotOf(key).isEmpty();
     }
 
     private static List<SettingChange> changes(JSONObject body) {
@@ -400,7 +414,7 @@ public class EventRunSettingsRoute extends BaseResource {
 
     /** @return whether a launcher at this contract can't show the row's setting or event, so can't clear it either */
     private boolean hidden(Stored row, int contract) {
-        return row.scope() == Scope.REWARD && !EventRunContract.editsRewards(contract)
+        return row.scope() == Scope.REWARD && isHiddenReward(row.key(), contract)
                 || EventSettings.track(row.scope(), row.key()).filter(t -> !shows(t, contract)).isPresent()
                 || row.scope() == Scope.RULE
                 && EventSettings.of(row.key()).filter(s -> !s.shownAt(contract)).isPresent();
@@ -435,9 +449,14 @@ public class EventRunSettingsRoute extends BaseResource {
             m.put("dialogue", dialogue(shipped, overrides));
             m.put("summons", summons(overrides));
         }
-        if ((track == Track.HYPER_MAX || track == Track.BEYOND) && shipped.available(track)) {
+        List<RunRewards.SlotSpec> specs = RunRewards.specsFor(track);
+        if (EventRunContract.hasPasses(contract)) {
+            if (!specs.isEmpty() && (!(track == Track.HYPER_MAX || track == Track.BEYOND) || shipped.available(track))) {
+                m.put("rewards", rewardSlots(run.view(), track, editable, claims, contract));
+            }
+        } else if ((track == Track.HYPER_MAX || track == Track.BEYOND) && shipped.available(track)) {
             m.put("rewards", EventRunContract.editsRewards(contract)
-                    ? rewardSlots(run.view(), track, editable, claims) : rewards(shipped, track));
+                    ? rewardSlots(run.view(), track, editable, claims, contract) : rewards(shipped, track));
         }
         return m;
     }
@@ -550,29 +569,59 @@ public class EventRunSettingsRoute extends BaseResource {
         return res;
     }
 
-    /** @return one entry per step slot of the track: the shipped reward, the run's, and who has taken it */
+    /** @return one entry per reward slot of the track: the shipped reward, the run's, and who has taken it */
     private static List<Map<String, Object>> rewardSlots(BurningEventData view, Track track, boolean editable,
-                                                         Map<String, Integer> claims) {
-        BurningWindows.Kind kind = track == Track.BEYOND ? BurningWindows.Kind.BEYOND : BurningWindows.Kind.HYPER;
-        List<String> shown = RunRewards.shownCounts(kind);
-        List<Map<String, Object>> res = new ArrayList<>();
-        for (Reward current : RunRewards.of(view, kind).stream()
-                .sorted(Comparator.comparingInt(Reward::level).thenComparingInt(Reward::slot)).toList()) {
-            String key = RunRewards.key(kind, current.level(), current.slot());
-            Optional<Reward> shippedReward = RunRewards.slotOf(key);
-            if (shippedReward.isEmpty()) {
-                continue;
+                                                         Map<String, Integer> claims, int contract) {
+        if (!EventRunContract.hasPasses(contract)) {
+            BurningWindows.Kind kind = track == Track.BEYOND ? BurningWindows.Kind.BEYOND : BurningWindows.Kind.HYPER;
+            List<String> shown = RunRewards.shownCounts(kind);
+            List<Map<String, Object>> res = new ArrayList<>();
+            for (Reward current : RunRewards.of(view, kind).stream()
+                    .sorted(Comparator.comparingInt(Reward::level).thenComparingInt(Reward::slot)).toList()) {
+                String key = RunRewards.key(kind, current.level(), current.slot());
+                Optional<Reward> shippedReward = RunRewards.slotOf(key);
+                if (shippedReward.isEmpty()) {
+                    continue;
+                }
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put(KEY, key);
+                m.put(LEVEL, current.level());
+                m.put("slot", current.slot());
+                m.put("default", rewardValue(RunRewards.valueOf(shippedReward.get())));
+                m.put(VALUE, rewardValue(RunRewards.valueOf(current)));
+                m.put("changed", view.overrides().reward(kind, current.level(), current.slot()).isPresent());
+                m.put("editable", editable);
+                m.put("claimedBy", claims.getOrDefault(current.key(), 0));
+                m.put("shownCounts", shown);
+                res.add(m);
             }
+            return res;
+        }
+        List<Map<String, Object>> res = new ArrayList<>();
+        for (RunRewards.SlotSpec spec : RunRewards.specsFor(track)) {
+            Optional<RunRewards.RewardValue> own = view.overrides().reward(spec.key());
+            RunRewards.RewardValue current = own.orElse(spec.shipped());
+            Optional<Reward> burning = RunRewards.slotOf(spec.key());
+            int level = burning.map(Reward::level).orElse(spec.index());
+            int slot = burning.map(Reward::slot).orElse(spec.index());
+            String claimKey = burning.map(r -> r.kind().name().toLowerCase(Locale.ROOT) + ":" + r.level()
+                    + ":" + current.item()).orElse(spec.key());
+            List<String> shown = spec.requiresCountPicture()
+                    ? RunRewards.shownCounts(burning.orElseThrow().kind()) : List.of();
             Map<String, Object> m = new LinkedHashMap<>();
-            m.put(KEY, key);
-            m.put(LEVEL, current.level());
-            m.put("slot", current.slot());
-            m.put("default", rewardValue(RunRewards.valueOf(shippedReward.get())));
-            m.put(VALUE, rewardValue(RunRewards.valueOf(current)));
-            m.put("changed", view.overrides().reward(kind, current.level(), current.slot()).isPresent());
-            m.put("editable", editable);
-            m.put("claimedBy", claims.getOrDefault(current.key(), 0));
+            m.put(KEY, spec.key());
+            m.put("group", spec.group());
+            m.put(LEVEL, level);
+            m.put("slot", slot);
+            m.put("default", rewardValue(spec.shipped()));
+            m.put(VALUE, rewardValue(current));
+            m.put("changed", own.isPresent());
+            m.put("claimedBy", claims.getOrDefault(claimKey, 0));
+            m.put("maxCount", RunRewards.maxCount(current.item()));
             m.put("shownCounts", shown);
+            m.put("freeCount", !spec.requiresCountPicture());
+            m.put("allowDuplicates", !spec.checkDuplicateInStep());
+            m.put("editable", editable);
             res.add(m);
         }
         return res;

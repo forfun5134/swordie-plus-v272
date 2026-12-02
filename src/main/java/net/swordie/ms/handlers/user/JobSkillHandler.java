@@ -427,7 +427,13 @@ public class JobSkillHandler {
 
             case Lara.MANIFESTATION_WIND_SWING_ACTIVE_1:
                 var tsm = chr.getTemporaryStatManager();
-                var o = new Option(1, Lara.WIND_SWING_FLY_SKILLID, 4500);
+                SkillInfo swing = SkillData.getSkillInfoById(Lara.WIND_SWING_FLY_SKILLID);
+                if (swing == null) {
+                    break;
+                }
+                // Skill.wz 80003059 time is the swing's float in ms (4500 = the Wind Swing tooltip's 4.5 s)
+                var o = new Option(1, Lara.WIND_SWING_FLY_SKILLID, swing.getValue(SkillStat.time, 1));
+                o.setInMillis(true);
                 tsm.putCharacterStatValue(CharacterTemporaryStat.NewFlying, o);
                 tsm.sendSetStatPacket();
                 break;

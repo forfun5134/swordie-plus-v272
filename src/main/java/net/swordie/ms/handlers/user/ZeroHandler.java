@@ -23,6 +23,7 @@ import net.swordie.ms.scripts.ScriptType;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.util.List;
 import java.util.Random;
 
 /**
@@ -254,26 +255,7 @@ public class ZeroHandler {
             }
         }
 
-        int bodyPartLapis = ItemConstants.getBodyPartFromItem(newLapis.getItemId(), chr.getAvatarData().getAvatarLook().getGender());
-        int bodyPartLazuli = ItemConstants.getBodyPartFromItem(newLazuli.getItemId(), chr.getAvatarData().getAvatarLook().getGender());
-
-        newLapis.setBagIndex(bodyPartLapis);
-        newLazuli.setBagIndex(bodyPartLazuli);
-
-        chr.unequip(oldLapis);
-        chr.unequip(oldLazuli);
-
-        oldLapis.setBagIndex(0);
-        oldLazuli.setBagIndex(0);
-
-        equipInv.removeItem(oldLapis, true);
-        equipInv.removeItem(oldLazuli, true);
-
-        chr.equip(newLapis, bodyPartLapis);
-        chr.equip(newLazuli, bodyPartLazuli);
-
-        newLapis.updateToChar(chr);
-        newLazuli.updateToChar(chr);
+        ZeroWeaponModule.swapPair(chr, List.of(oldLapis, oldLazuli), List.of(newLapis, newLazuli));
 
         chr.write(ZeroPool.inheritanceComplete(newLapis.getItemId() == GENESIS_LAZULI));
     }

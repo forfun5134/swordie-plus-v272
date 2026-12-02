@@ -29,6 +29,7 @@ import net.swordie.ms.world.events.EventRunContract;
 import net.swordie.ms.world.events.EventSettings;
 import net.swordie.ms.world.events.RunDraft;
 import net.swordie.ms.world.events.RunDraft.Field;
+import net.swordie.ms.world.events.RunOverrideStore.Scope;
 import net.swordie.ms.world.events.RunPhase;
 import net.swordie.ms.world.events.Track;
 import net.swordie.ms.world.registry.WorldNames;
@@ -98,6 +99,7 @@ public class EventRunsRoute extends BaseResource {
     private static final String QUOTA_SCOPE = "LOGIN";
     private static final String SETTINGS_FROM = "settingsFrom";
     private static final String PRESET = EventPresets.PRESET;
+    private static final String INITIAL_SETTINGS = "initialSettings";
     private static final String QUOTA_REST = " One Item Burning Plus character per login across the run's worlds. "
             + "Tera Blink follows the run's Hyper Burning MAX character.";
 
@@ -171,9 +173,10 @@ public class EventRunsRoute extends BaseResource {
         RunDraft draft = draft(body, contract);
         Long settingsFrom = settingsFrom(body);
         String preset = preset(body, contract);
+        Map<String, String> initialSettings = initialSettings(body, contract);
         AtomicReference<Scheduled> scheduled = new AtomicReference<>();
         return write(admin, (events, now) -> {
-            scheduled.set(events.scheduleFrom(draft, now, admin.getName(), settingsFrom, preset));
+            scheduled.set(events.scheduleFrom(draft, now, admin.getName(), settingsFrom, preset, initialSettings));
             return scheduled.get().run();
         }, run -> "Scheduled " + run.config().name() + " (run " + run.id() + ")."
                 + EventRunSettingsRoute.notCopied(scheduled.get().leftOut()), contract);
@@ -324,6 +327,47 @@ public class EventRunsRoute extends BaseResource {
                     Map.of("field", PRESET));
         }
         return name;
+    }
+
+    static Map<String, String> initialSettings(JSONObject body, int contract) {
+        Object value = body.opt(INITIAL_SETTINGS);
+        if (value == null || value == JSONObject.NULL) {
+            return Map.of();
+        }
+        if (!EventRunContract.hasPasses(contract)) {
+            throw answer(Response.Status.BAD_REQUEST,
+                    "Initial settings need contract " + EventRunContract.PASSES + ".",
+                    Map.of("field", INITIAL_SETTINGS));
+        }
+        if (!(value instanceof JSONObject obj)) {
+            throw answer(Response.Status.BAD_REQUEST, INITIAL_SETTINGS + " must be a JSON object.",
+                    Map.of("code", BurningEventRefusal.Reason.INVALID_SETTING.name(), "field", INITIAL_SETTINGS));
+        }
+        Map<String, String> res = new LinkedHashMap<>();
+        for (String key : obj.keySet()) {
+            if (key.isEmpty()) {
+                throw answer(Response.Status.BAD_REQUEST, "Each initial setting needs a non-empty key.",
+                        Map.of("code", BurningEventRefusal.Reason.INVALID_SETTING.name(), "field", INITIAL_SETTINGS));
+            }
+            Object entry = obj.get(key);
+            if (entry instanceof String text) {
+                if (text.length() > EventRunSettingsRoute.MAX_RULE_VALUE) {
+                    throw answer(Response.Status.BAD_REQUEST, EventSettings.label(Scope.RULE, key)
+                                    + " can be at most " + EventRunSettingsRoute.MAX_RULE_VALUE + " characters.",
+                            Map.of("code", BurningEventRefusal.Reason.INVALID_SETTING.name(),
+                                    "field", INITIAL_SETTINGS, "key", key));
+                }
+                res.put(key, text);
+            } else if (entry instanceof Number number) {
+                res.put(key, JSONObject.numberToString(number));
+            } else {
+                throw answer(Response.Status.BAD_REQUEST,
+                        "The value of " + key + " in " + INITIAL_SETTINGS + " must be text or a number.",
+                        Map.of("code", BurningEventRefusal.Reason.INVALID_SETTING.name(),
+                                "field", INITIAL_SETTINGS, "key", key));
+            }
+        }
+        return res;
     }
 
     private RunDraft draft(JSONObject body, int contract) {

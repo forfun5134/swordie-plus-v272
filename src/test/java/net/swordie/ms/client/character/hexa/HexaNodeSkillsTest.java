@@ -11,6 +11,7 @@ import net.swordie.ms.client.character.CharacterStat;
 import net.swordie.ms.client.character.avatar.AvatarData;
 import net.swordie.ms.client.character.quest.QuestManager;
 import net.swordie.ms.client.character.union.Union;
+import net.swordie.ms.client.jobs.Zero;
 import net.swordie.ms.client.jobs.adventurer.warrior.Hero;
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.enums.WorldId;
@@ -25,9 +26,11 @@ import org.junit.Rule;
 import org.junit.Test;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -51,6 +54,8 @@ public class HexaNodeSkillsTest {
     private static final int EYE_OF_ETERNITY = 192141500;
     private static final int SHIN_QUICK_DRAW = 41141500;
     private static final int BEAM_BLADE_NODE = 20000100;
+    private static final short ZERO = 10112;
+    private static final int ZERO_MASTERY_NODE = 20000038;
 
     private Char chr;
 
@@ -196,5 +201,67 @@ public class HexaNodeSkillsTest {
         assertTrue(HexaCoreData.getJobSkillRoots(LETHE).contains(EYE_OF_ETERNITY / 10000));
         assertTrue(HexaCoreData.getJobSkillRoots(HAYATO).contains(SHIN_QUICK_DRAW / 10000));
         assertFalse(HexaCoreData.getJobSkillRoots(LETHE).contains(SHIN_QUICK_DRAW / 10000));
+    }
+
+    @Test
+    public void zerosNodeListsHexaGroundbreakerAndStormBreakAtItsLevelWithoutRecords() {
+        HexaCoreData.SkillCore core = HexaCoreData.getSkillCore(ZERO_MASTERY_NODE);
+        assertFalse(core.connectSkills.contains(Zero.HEXA_GROUNDBREAKER));
+        assertTrue(core.descSkills.containsAll(List.of(Zero.HEXA_GROUNDBREAKER, Zero.HEXA_STORM_BREAK)));
+        chr.getAvatarData().getCharacterStat().setJob(ZERO);
+        assertEquals(0, HexaModule.listedSkillLevel(chr, Zero.HEXA_GROUNDBREAKER));
+
+        HexaModule.setNodeLevel(chr, ZERO_MASTERY_NODE, 17);
+
+        assertNull(chr.getSkill(Zero.HEXA_GROUNDBREAKER));
+        assertNull(chr.getSkill(Zero.HEXA_STORM_BREAK));
+        assertEquals(17, HexaModule.listedSkillLevel(chr, Zero.HEXA_GROUNDBREAKER));
+        assertEquals(17, HexaModule.listedSkillLevel(chr, Zero.HEXA_STORM_BREAK));
+        assertEquals(0, HexaModule.listedSkillLevel(chr, Zero.HEXA_STORM_BREAK_FIELD));
+    }
+
+    @Test
+    public void anotherJobsNodeListsNothing() {
+        HexaModule.setNodeLevel(chr, ZERO_MASTERY_NODE, 30);
+
+        assertEquals(0, HexaModule.listedSkillLevel(chr, Zero.HEXA_GROUNDBREAKER));
+    }
+
+    /** Listed-only skills the server reads a level of: Zero's attacks, Mihile's Radiant Cross - Assault, the common node's 500001008 */
+    private static final List<Integer> LISTED_SKILLS_READ = List.of(101141001, 101141003, 101141008, 101141009,
+            101141015, 101141019, 101141022, 101141024, 101141027, 101141030, 101141031, 51141001, 500001008);
+    private static final int LISTED_LEVEL = 17;
+
+    @Test
+    public void everyListedOnlySkillGoesAtItsNodesLevelForAMatrixOnlyCharacter() {
+        List<String> wrong = new ArrayList<>();
+        Set<Integer> covered = new HashSet<>();
+        for (int job = 0; job <= Short.MAX_VALUE; job++) {
+            if (!HexaCoreData.hasJobCores(job)) {
+                continue;
+            }
+            chr.getAvatarData().getCharacterStat().setJob((short) job);
+            for (int coreId : HexaCoreData.getJobCores(job)) {
+                HexaCoreData.SkillCore core = HexaCoreData.getSkillCore(coreId);
+                if (core == null) {
+                    continue;
+                }
+                for (int skillId : core.descSkills) {
+                    if (core.connectSkills.contains(skillId)) {
+                        continue;
+                    }
+                    chr.getHexaSkills().clear();
+                    new ArrayList<>(chr.getSkills()).forEach(s -> chr.removeSkill(s.getSkillId()));
+                    int level = Math.min(core.maxLevel, LISTED_LEVEL);
+                    HexaModule.setNodeLevel(chr, coreId, level);
+                    covered.add(skillId);
+                    if (chr.getSkill(skillId) != null || HexaModule.listedSkillLevel(chr, skillId) != level) {
+                        wrong.add(job + "/" + coreId + ":" + skillId);
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), wrong);
+        assertTrue(covered.containsAll(LISTED_SKILLS_READ));
     }
 }

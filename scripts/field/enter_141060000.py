@@ -2,6 +2,9 @@
 from net.swordie.ms.client.character.skills.temp import CharacterTemporaryStat
 
 RIENA_SKIFF = 1930000
+# Map.wz ridingField: the skiff is skill 80001298 (Riena Skiff); the client expects the mount to carry it, like any
+# riding skill does (nOption vehicle, rOption skill)
+RIENA_SKIFF_SKILL = 80001298
 HELMSMAN_TANYA = 1510006
 NORA = 1510007
 SPEAKER_PARAM = 4
@@ -26,7 +29,7 @@ SAILING_LINES = [
 
 if sm.hasCTS(CharacterTemporaryStat.RideVehicle) and sm.getnOptionByCTS(CharacterTemporaryStat.RideVehicle) != RIENA_SKIFF:
     sm.removeCTS(CharacterTemporaryStat.RideVehicle)
-sm.rideVehicle(RIENA_SKIFF)
+sm.rideVehicle(RIENA_SKIFF, RIENA_SKIFF_SKILL)
 
 for quest, speaker, lines in SAILING_LINES:
     if sm.hasQuest(quest):

@@ -162,7 +162,8 @@ public final class ClientText {
             if (c >= 0x20 && c < 0x7F || c >= 0xA0 && c <= 0xFF) {
                 continue;
             }
-            if (c < PAST_LATIN1 || !isHigh(c)) {
+            // the bytes 1252 leaves undefined are lead bytes of other code pages' text, e.g. a translated emoticon name
+            if (!isHigh(c)) {
                 return false;
             }
         }

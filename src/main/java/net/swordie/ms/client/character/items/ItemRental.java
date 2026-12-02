@@ -5,6 +5,9 @@ import net.swordie.ms.client.character.RewardPointWallet;
 import net.swordie.ms.client.character.modules.InventoryModule;
 import net.swordie.ms.client.character.quest.Quest;
 import net.swordie.ms.client.character.quest.QuestManager;
+import net.swordie.ms.constants.JobConstants;
+import net.swordie.ms.enums.EquipBaseStat;
+import net.swordie.ms.enums.FlameStat;
 import net.swordie.ms.connection.packet.Effect;
 import net.swordie.ms.connection.packet.ItemRentalPacket;
 import net.swordie.ms.connection.packet.UserPacket;
@@ -32,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
+import java.util.Arrays;
 
 /**
  * Arthur's Equipment Rental (Event List, Challenger World group; window UIMake 140063): each item of
@@ -71,6 +75,35 @@ public final class ItemRental {
     private static final Supplier<List<Rental>> RENTALS = DataTable.cached("item-rental-272", t -> t.rows().stream()
             .map(r -> new Rental(r.i("row"), r.i("item"), r.i("quest"), r.l("meso_heroic"), r.l("meso_interactive"),
                     r.i("mp_first"), r.i("mp_second"))).toList());
+
+    /**
+     * A rented item's preset for a group of jobs (resources/data/item-rental-presets-272.tsv, from the item's
+     * Character.wz showTuc, showExOption and showOption): what GMS's rental window shows the item with.
+     */
+    record Preset(int item, List<Integer> jobs, String scrollType, int scrollValue, List<Equip.FlameLine> flames,
+                  List<Integer> options) {
+    }
+
+    private static final Supplier<List<Preset>> PRESETS = DataTable.cached("item-rental-presets-272", t -> t.rows()
+            .stream().map(r -> {
+                String[] scroll = r.str("scroll").split(":");
+                List<Equip.FlameLine> flames = new ArrayList<>();
+                for (String flame : r.str("flames").split(";")) {
+                    String[] parts = flame.split(":");
+                    flames.add(new Equip.FlameLine(FlameStat.getByExGrade(Integer.parseInt(parts[0])),
+                            Integer.parseInt(parts[1])));
+                }
+                return new Preset(r.i("item"), Arrays.stream(r.str("jobs").split(","))
+                        .map(Integer::parseInt).toList(), scroll[0], Integer.parseInt(scroll[1]), flames,
+                        Arrays.stream(r.str("options").split(";")).map(Integer::parseInt).toList());
+            }).toList());
+
+    /**
+     * The Star Force the preset items come with. Not in the WZ data: GMS's rental window shows the Red Beryl Face
+     * Accessory at 20 stars, its STR +115 and Attack Power +70 from them (the Star Force of a Lv. 200 item at 20
+     * stars; a GMS screenshot). Taken as the same for the other preset items (inferred).
+     */
+    static final int PRESET_STARS = 20;
 
     private ItemRental() {
     }
@@ -213,6 +246,9 @@ public final class ItemRental {
         }
         LocalDateTime end = now.plusDays(RENTAL_DAYS);
         item.setDateExpire(FileTime.fromClientDate(end));
+        if (item instanceof Equip equip) {
+            applyPreset(equip, chr.getJob());
+        }
         if (!InventoryModule.canHold(chr, List.of(item))) {
             chr.write(WvsContext.message(MessagePacket.systemMessage(EQUIP_FULL)));
             return;
@@ -239,6 +275,64 @@ public final class ItemRental {
         chr.write(WvsContext.message(MessagePacket.systemMessage(RENTED)));
         ScriptManagerImpl.writeStepEffect(chr, UserPacket.effect(Effect.gainQuestItem(
                 new ArrayList<>(List.of(new Tuple<>(rental.item(), 1))))));
+    }
+
+    /** The preset for this item and job: the job's own group, else the group of its main stat (GMS's groups). */
+    static Preset preset(int item, int job) {
+        List<Preset> presets = PRESETS.get().stream().filter(p -> p.item() == item).toList();
+        for (Preset preset : presets) {
+            if (preset.jobs().contains(job)) {
+                return preset;
+            }
+        }
+        // a job the WZ groups don't name (a newer class): the group of a job with its main stat
+        String type = switch (JobConstants.getMainStatByJob(job)) {
+            case str -> "str";
+            case dex -> "dex";
+            case inte -> "int";
+            case luk -> "luk";
+            case null, default -> null;
+        };
+        return presets.stream().filter(p -> p.scrollType().equals(type)).findFirst().orElse(null);
+    }
+
+    /**
+     * The rented item as GMS's rental window shows it: every scroll slot used with the preset's scroll, the preset's
+     * bonus stats and potential (three lines, two bonus lines) and PRESET_STARS stars. Items without a preset (the
+     * rings and totems) come as they are.
+     */
+    static void applyPreset(Equip equip, int job) {
+        Preset preset = preset(equip.getItemId(), job);
+        if (preset == null) {
+            return;
+        }
+        int slots = equip.getTuc();
+        EquipBaseStat[] stats = switch (preset.scrollType()) {
+            case "str" -> new EquipBaseStat[]{EquipBaseStat.iStr};
+            case "dex" -> new EquipBaseStat[]{EquipBaseStat.iDex};
+            case "int" -> new EquipBaseStat[]{EquipBaseStat.iInt};
+            case "luk" -> new EquipBaseStat[]{EquipBaseStat.iLuk};
+            case "MaxHP" -> new EquipBaseStat[]{EquipBaseStat.iMaxHP};
+            case "All" -> new EquipBaseStat[]{EquipBaseStat.iStr, EquipBaseStat.iDex, EquipBaseStat.iInt,
+                    EquipBaseStat.iLuk};
+            default -> new EquipBaseStat[0];
+        };
+        for (int i = 0; i < slots; i++) {
+            for (EquipBaseStat stat : stats) {
+                equip.addStat(stat, preset.scrollValue());
+            }
+            equip.addStat(EquipBaseStat.tuc, -1);
+            equip.addStat(EquipBaseStat.cuc, 1);
+        }
+        equip.setFlameLines(preset.flames());
+        for (int i = 0; i < 3; i++) {
+            equip.setOptionBase(i, preset.options().get(i));
+        }
+        for (int i = 0; i < 2; i++) {
+            equip.setOptionBonus(i, preset.options().get(3 + i));
+        }
+        equip.setOptionBonus(2, 0);
+        equip.setChuc((short) PRESET_STARS);
     }
 
     private static void refund(Char chr, Price price) {

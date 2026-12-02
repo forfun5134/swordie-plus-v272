@@ -21,6 +21,8 @@ import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.IndieMADR;
 import static net.swordie.ms.client.character.skills.temp.CharacterTemporaryStat.IndiePADR;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 
@@ -110,6 +112,41 @@ public class RingOfRestraintZoneTest {
         moveTo(START);
         assertEquals("the zone did not follow back", 1, zones().size());
         assertEquals("no bonus where the old zone was", false, hasBonus());
+    }
+
+    /** How far the tests move the zone's clock back: past the zone's recast gap (Skill.wz dummyStr, 1 s). */
+    private static final long AGED_MS = 5000;
+
+    private void ageZone(AffectedArea zone) {
+        zone.setExpireAtMs(zone.getExpireAtMs() - AGED_MS);
+    }
+
+    @Test
+    public void aPressWhileTheZoneIsUpIsARecastOnceTheGapHasPassed() {
+        assertFalse("no zone yet: a first cast", OzSkillHandler.isRestraintRecast(chr, OzSkillHandler.RING_OF_RESTRAINT));
+        cast();
+        assertFalse("right after the cast: within the gap", OzSkillHandler.isRestraintRecast(chr, OzSkillHandler.RING_OF_RESTRAINT));
+        ageZone(zones().get(0));
+        assertTrue(OzSkillHandler.isRestraintRecast(chr, OzSkillHandler.RING_OF_RESTRAINT));
+        assertFalse("another ring is no recast", OzSkillHandler.isRestraintRecast(chr, OzSkillHandler.ULTIMATUM_RING));
+    }
+
+    @Test
+    public void aRecastKeepsTheZonesRemainingTimeAndItsIcon() {
+        cast();
+        AffectedArea first = zones().get(0);
+        assertEquals(15000, first.getDuration());
+        ageZone(first);
+        var icon = chr.getTemporaryStatManager().getOptByCTSAndSkill(IndieBuffIcon, OzSkillHandler.RESTRAINT_ZONE_ICON);
+        moveTo(OUTSIDE);
+
+        cast();
+        AffectedArea moved = zones().get(0);
+        assertTrue("the moved zone has what was left: " + moved.getDuration(),
+                moved.getDuration() <= 15000 - AGED_MS && moved.getDuration() > 0);
+        assertTrue(Math.abs(moved.getExpireAtMs() - first.getExpireAtMs()) < 1000);
+        assertTrue("the icon is not put again", icon == chr.getTemporaryStatManager()
+                .getOptByCTSAndSkill(IndieBuffIcon, OzSkillHandler.RESTRAINT_ZONE_ICON));
     }
 
     @Test

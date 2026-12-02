@@ -209,9 +209,31 @@ public class ChampionTrials {
             return;
         }
         qm.addQuest(run);
-        long start = System.currentTimeMillis();
-        chr.getChampionTrialSession().runStart = start;
+        startRunClock(chr, trial);
+    }
+
+    private static void startRunClock(Char chr, int trial) {
+        Session session = chr.getChampionTrialSession();
+        long start = Math.max(System.currentTimeMillis(), session.runStart + 1);
+        session.runStart = start;
         EventManager.addEvent(() -> endRunClock(chr, trial, start), timeLimitMs(trial), TimeUnit.MILLISECONDS);
+    }
+
+    /**
+     * The waiting room's Yes: Champion Mode is fought on a 20 minute fight clock that starts here, and the run's clock
+     * starts again with it. GMS sends 1200 s at the first fight map, where the waiting room showed Hard's 1800 s, though
+     * the run quest started at the room's entry.
+     *
+     * @return the fight clock (s) the party leaves this waiting room with
+     */
+    public static int fightClock(Char chr, int room, int clock) {
+        int trial = trialOfField(room);
+        if (!inChampionMode(chr, trial)) {
+            return clock;
+        }
+        startRunClock(chr, trial);
+        int limit = (int) TimeUnit.MILLISECONDS.toSeconds(timeLimitMs(trial));
+        return clock > 0 ? Math.min(clock, limit) : limit;
     }
 
     private static void endRunClock(Char chr, int trial, long start) {

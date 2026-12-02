@@ -164,21 +164,25 @@ public class BellonaDataTest {
         assumeBellonaData();
         var set = BellonaData.fieldSet();
         int[][] expected = {{8882400, 8882405, 8882410}, {8882450, 8882455, 8882460}, {8882500, 8882505, 8882510}};
-        WzFile mobWz = new WzFile(ServerConstants.WZ_DIR + "/Mob.wz");
         for (int d = EASY; d <= HARD; d++) {
             Assert.assertEquals(expected[d][0], set.mob(BellonaData.MOB_PHASE1, d));
             Assert.assertEquals(expected[d][1], set.mob(BellonaData.MOB_PHASE2, d));
             Assert.assertEquals(expected[d][2], set.mob(BellonaData.MOB_REWARD, d));
-            assertPatternSys(mobWz, expected[d][0], PHASE1_CATEGORY, d);
-            assertPatternSys(mobWz, expected[d][1], PHASE2_CATEGORY, d);
-            WzObject<?, ?> ark = mobWz.getChild(expected[d][2] + ".img");
+            assertPatternSys(expected[d][0], PHASE1_CATEGORY, d);
+            assertPatternSys(expected[d][1], PHASE2_CATEGORY, d);
+            WzObject<?, ?> ark = image("Mob.wz", expected[d][2] + ".img");
             Assert.assertNotNull("Mob.wz has no " + expected[d][2], ark);
             Assert.assertEquals(1, intAt(ark, "info/explosiveReward"));
         }
     }
 
-    private static void assertPatternSys(WzFile mobWz, int mob, int category, int difficulty) {
-        WzObject<?, ?> image = mobWz.getChild(mob + ".img");
+    /** One image, read alone: listing the whole export (Map.wz 24,000 files) took minutes under a loaded merge gate. */
+    private static WzObject<?, ?> image(String wz, String path) {
+        return WzFile.image(ServerConstants.WZ_DIR + "/" + wz, path);
+    }
+
+    private static void assertPatternSys(int mob, int category, int difficulty) {
+        WzObject<?, ?> image = image("Mob.wz", mob + ".img");
         Assert.assertNotNull("Mob.wz has no " + mob, image);
         Assert.assertEquals(category, intAt(image, "info/patternSys/category"));
         Assert.assertEquals(difficulty, intAt(image, "info/patternSys/difficulty"));
@@ -189,26 +193,31 @@ public class BellonaDataTest {
     @Test
     public void realMapsAreTheWaitingRoomTheTwoFightsAndTheRewardMap() throws Exception {
         assumeBellonaData();
-        WzFile mapWz = new WzFile(ServerConstants.WZ_DIR + "/Map.wz");
+
         String[] script = {"g_reset", "Bellona_1phase_direction", "enter_1phase_Bellona", "Bellona_2phase_direction",
                 "enter_2phase_Bellona", ""};
         for (BellonaData.Mode m : BellonaData.modes().values()) {
             int[] fields = {m.waitingRoom(), m.intro1(), m.fight1(), m.intro2(), m.fight2(), m.reward()};
             for (int i = 0; i < fields.length; i++) {
-                WzObject<?, ?> info = mapWz.getChildByPath("Map/Map4/" + fields[i] + ".img/info");
+                WzObject<?, ?> info = mapInfo(fields[i]);
                 Assert.assertNotNull("Map.wz has no " + fields[i], info);
                 Assert.assertEquals("onUserEnter of " + fields[i], script[i], stringAt(info, "onUserEnter"));
                 Assert.assertEquals(LEVEL, intAt(info, "lvLimit"));
             }
             Assert.assertEquals(WAITING_ROOM_TYPE,
-                    intAt(mapWz.getChildByPath("Map/Map4/" + m.waitingRoom() + ".img/info"), "fieldType"));
+                    intAt(mapInfo(m.waitingRoom()), "fieldType"));
             for (int fight : new int[]{m.fight1(), m.fight2()}) {
-                WzObject<?, ?> info = mapWz.getChildByPath("Map/Map4/" + fight + ".img/info");
+                WzObject<?, ?> info = mapInfo(fight);
                 Assert.assertEquals(FIGHT_TYPE, intAt(info, "fieldType"));
                 Assert.assertEquals(m.name().toLowerCase(), stringAt(info, "mode"));
             }
-            Assert.assertEquals(1, intAt(mapWz.getChildByPath("Map/Map4/" + m.reward() + ".img/info"), "rewardMap"));
+            Assert.assertEquals(1, intAt(mapInfo(m.reward()), "rewardMap"));
         }
+    }
+
+    private static WzObject<?, ?> mapInfo(int field) {
+        WzObject<?, ?> map = image("Map.wz", "Map/Map4/" + field + ".img");
+        return map == null ? null : map.getChildByPath("info");
     }
 
     private static int intAt(WzObject<?, ?> node, String path) {

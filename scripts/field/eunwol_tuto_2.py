@@ -99,8 +99,16 @@ if chr.getJob() == 2005:
     # the walk right reaches direction node 0 (x 1918), which runs eunwol_tuto_2_2; the screen stays locked
     # until then (dispose() would unlock it and stop the walk)
     sm.forcedInput(2)
+    # DIRECTION_NODE_COLLISION has no v271 opcode yet, so the client's node report never arrives and the
+    # intro froze here. Walk a moment, then run the next scene directly.
+    # a scene delay (sendDelay) waits for the client to answer, which it doesn't during the forced walk; sleep on the
+    # server instead (scripts run on their own thread), then stop the walk
+    from java.lang import Thread
+    Thread.sleep(2500)
+    sm.forcedInput(0)
+    execfile("scripts/field/eunwol_tuto_2_2.py")
 elif chr.getJob() == 2004:
-    # TODO: replace the invokeAfterDelay to sendDelay.
+    # the scene runs on invokeAfterDelay rather than sendDelay
     WHITE_PRIEST = 2159360
     BLACK_PRIEST = 2159361
 

@@ -95,13 +95,13 @@ public class HeroicWorldPacketTest {
         int worldId = type == WorldType.Reboot ? 45 : 1;
         ByteBuffer data = listEnd(Login.sendWorldInformationEnd(worldId, records, type).getData(), worldId);
         assertEquals(1, data.getInt()); // one world -> group entry
-        // a lone world is filed under group 0: the client's one-world box has no room for a group title
+        // a lone world is filed under group 0: the client's one-world box has no room for a group title; its count is filed there too
         assertEquals(worldId, data.getInt()); assertEquals(0, data.getInt());
         tail(data, worldId, expectedGroup);
     }
-    @Test public void loneHeroicWorldCountsUnderHeroicGroup() { check(WorldType.Reboot, 2); }
+    @Test public void loneHeroicWorldCountsUnderHeroicGroup() { check(WorldType.Reboot, 0); }
     @Test public void interactiveWorldRetainsItsPacketLayout() {
-        check(WorldType.Normal, 1);
+        check(WorldType.Normal, 0);
         var records = new QuickStart.Records(QuickStart.Entry.NONE, QuickStart.Entry.NONE);
         assertArrayEquals(Login.sendWorldInformationEnd(1, records).getData(),
                 Login.sendWorldInformationEnd(1, records, WorldType.Normal).getData());
@@ -126,7 +126,7 @@ public class HeroicWorldPacketTest {
         var packet = Login.sendWorldInformationEnd(1, records, List.of(world(WorldType.Normal)));
         assertEquals(OutHeader.WORLD_INFORMATION.getValue(), packet.getHeader());
         ByteBuffer data = listEnd(packet.getData(), 1);
-        int[] rest = {1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1};
+        int[] rest = {1, 1, 0, 1, 1, 1, 1, 1, 1, 0, 1};
         for (int value : rest) assertEquals(value, data.getInt());
         assertFalse(data.hasRemaining());
     }

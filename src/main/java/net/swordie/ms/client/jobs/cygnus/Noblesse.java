@@ -30,7 +30,6 @@ public class Noblesse extends Job {
     private static final int[] addedSkills = {
             IMPERIAL_RECALL,
             ELEMENTAL_SLASH,
-            ELEMENTAL_SHIFT_HIGH,
             ELEMENTAL_SHIFT_FLASH,
     };
 

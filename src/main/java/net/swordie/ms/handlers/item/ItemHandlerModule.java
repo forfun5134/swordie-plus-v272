@@ -182,7 +182,7 @@ public class ItemHandlerModule {
     private static final int EXPERIENCE_NODESTONE = 2632290;
     private static final int EXPERIENCE_NODESTONE_V_POINTS = 3;
 
-    /** Energy drinks and revitalizers: profession fatigue is gone in v265, so they do nothing (as in GMS) */
+    /** Legacy energy drinks and revitalizers without a supported v271 effect. */
     private static final Set<Integer> FATIGUE_ITEMS = Set.of(2430212, 2430213, 2430214, 2430220, 2430227, 2430231,
             2431940); // hardcode-ok
 
@@ -283,7 +283,7 @@ public class ItemHandlerModule {
             return true;
         }
         if (FATIGUE_ITEMS.contains(itemId)) {
-            chr.chatMessage("Professions no longer cause fatigue, so this item has no effect.");
+            chr.chatMessage("This legacy revitalizer is no longer usable.");
             chr.dispose();
             return true;
         }
@@ -2238,17 +2238,33 @@ public class ItemHandlerModule {
 
     public static void handleRedFamiliarCard(InPacket inPacket, Char chr, Item item) {
         int familiarId = inPacket.decodeInt();
+        rerollFamiliarPotential(chr, item, familiarId, true);
+    }
+
+    public static void handleMysticalFamiliarCard(InPacket inPacket, Char chr) {
+        inPacket.decodeInt(); // tick
+        short pos = inPacket.decodeShort();
+        int itemId = inPacket.decodeInt();
+        int familiarId = inPacket.decodeInt();
+        Item item = chr.getConsumeInventory().getItemBySlot(pos);
+        if (item == null || item.getItemId() != itemId || !ItemConstants.isMysticalFamiliarCard(itemId)) {
+            chr.dispose();
+            return;
+        }
+        rerollFamiliarPotential(chr, item, familiarId, false);
+        chr.dispose();
+    }
+
+    private static void rerollFamiliarPotential(Char chr, Item item, int familiarId, boolean canGradeUp) {
         Familiar f = chr.getFamiliarByID(familiarId);
         if (f == null) {
-            chr.dispose();
             return;
         }
         FeatureValues settings = ServerFeatures.forCharacter(chr);
         f.rerollPotentialLines(chr, settings);
-        if (Util.succeedProp(GameConstants.boosted(GameConstants.RANK_UP_CHANCE, settings))) {
+        if (canGradeUp && Util.succeedProp(GameConstants.boosted(GameConstants.RANK_UP_CHANCE, settings))) {
             f.doGradeUp(chr, settings);
         }
-        chr.write(UserLocal.familiarAddResult(f, FamiliarModifiedMask.PotLines0.getVal() + FamiliarModifiedMask.PotLines1.getVal()));
         chr.write(UserLocal.familiarModifyResult(FamiliarModifiedType.ReleaseOption, true));
         chr.consumeItem(item);
     }
@@ -2397,7 +2413,7 @@ public class ItemHandlerModule {
     public static void handleCartasPearl(InPacket inPacket, Char chr, Item item) {
         var newEarVal = inPacket.decodeInt();
 
-        if (newEarVal >= EarStyle.values().length) {
+        if (newEarVal < 0 || newEarVal >= EarStyle.values().length) {
             chr.chatMessage("Unknown selected value.");
             return;
         }
@@ -2417,6 +2433,7 @@ public class ItemHandlerModule {
 
         chr.consumeItem(item);
 
+        EarStyle.writeRecord(chr, newStyle);
         chr.getField().broadcastPacket(UserRemote.avatarModified(chr, AvatarModifiedMask.AvatarLook.getVal(), (byte) 0), chr);
     }
 

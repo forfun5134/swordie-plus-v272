@@ -1,5 +1,6 @@
 # Operation Ultima (Event List tab 4, row 0, Participate): its story quest and the Ultima windows
 # (GMS sends three lines: 103101 s=1;rMap=450001005, OPEN_UI 1794 and 1795).
+from net.swordie.ms.connection.packet import EventListPacket
 if not sm.hasQuestCompleted(103101) and not sm.hasQuest(103101):
     sm.startQuestNoCheck(103101)
 sm.setQRValue(103101, "s", "1")
@@ -18,6 +19,8 @@ sm.sendSay("All of the #r#eOperation Ultima#n#k events will be started at once.\
 # GMS shows "Quest complete! [Operation Ultima] Start." here; the completed quest is what hides the row 0 entry
 # and makes the sub-events (rows 1, 2, ...) appear.
 sm.completeQuestNoCheck(103101)
+# the Event List keeps the rows it worked out when it was opened; asking for it again shows the sub-events now
+chr.write(EventListPacket.invalidate())
 
 sm.openUI(1794)
 sm.openUI(1795)

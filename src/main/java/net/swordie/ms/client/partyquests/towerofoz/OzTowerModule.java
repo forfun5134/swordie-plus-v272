@@ -4,10 +4,12 @@ import net.swordie.ms.client.character.union.ArtifactMissionService;
 
 import net.swordie.ms.Server;
 import net.swordie.ms.client.character.Char;
+import net.swordie.ms.client.minigames.EagleHunt;
 import net.swordie.ms.client.party.Party;
 import net.swordie.ms.client.rankings.RankingModule;
 import net.swordie.ms.client.rankings.RankingResult;
 import net.swordie.ms.client.rankings.RankingType;
+import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.*;
 import net.swordie.ms.connection.packet.CUIHandler;
 import net.swordie.ms.connection.packet.field.FieldPacket;
@@ -22,11 +24,17 @@ import net.swordie.ms.util.Util;
 import net.swordie.ms.util.container.Tuple;
 import net.swordie.ms.world.field.fieldeffect.FieldEffect;
 import net.swordie.ms.world.World;
+import net.swordie.ms.world.field.ClockPacket;
+import net.swordie.ms.world.field.Field;
 import net.swordie.ms.world.field.instance.Instance;
 import net.swordie.orm.dao.CharDao;
 import net.swordie.orm.dao.SworDaoFactory;
 
+import net.swordie.ms.util.ResetClock;
+
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -47,7 +55,196 @@ public class OzTowerModule {
     public static void onFieldLeave(Char chr, int fromFieldId, int toFieldId) {
         if (isOzArea(fromFieldId) && !isOzArea(toFieldId)) {
             chr.write(CUIHandler.towerOfOzEnd());
+        } else if (chr.getInstance() != null && FieldConstants.isTowerOfOzField(fromFieldId)
+                && FieldConstants.isTowerOfOzField(toFieldId) && getFloorByFieldId(fromFieldId) != getFloorByFieldId(toFieldId)) {
+            chr.write(runClock(chr.getInstance(), true));
+            endFloorTimer(chr);
         }
+    }
+
+    private static final DateTimeFormatter FLOOR_KILLS_DATE = DateTimeFormatter.ofPattern("yy/MM/dd/HH/mm");
+
+    /**
+     * A floor's start, before its event/start: the kill record (42101) goes back to 0 and takes the start time, each
+     * sent only when it changes, then the floor timer record (42029) starts.
+     */
+    public static void startFloor(Char chr) {
+        var kills = record(chr, QuestConstants.TOWER_OF_OZ_FLOOR_KILLS);
+        String start = kills.getProperty("dt");
+        if (kills.getIntProperty("kc") != 0) {
+            writeFloorKills(chr, 0, start);
+        }
+        String now = ResetClock.wallTime(System.currentTimeMillis()).format(FLOOR_KILLS_DATE);
+        if (!now.equals(start)) {
+            writeFloorKills(chr, 0, now);
+        }
+        writeFloorTimer(chr, OzConstants.FLOOR_TIMER_START_MS);
+    }
+
+    /** A kill on a counting floor, also after it is cleared: the kill record (42101) counts it as the floor does. */
+    public static void recordFloorKill(Char chr, int count) {
+        var kills = record(chr, QuestConstants.TOWER_OF_OZ_FLOOR_KILLS);
+        writeFloorKills(chr, kills.getIntProperty("kc") + count, kills.getProperty("dt"));
+    }
+
+    private static void writeFloorKills(Char chr, int kills, String start) {
+        var q = record(chr, QuestConstants.TOWER_OF_OZ_FLOOR_KILLS);
+        var values = new LinkedHashMap<String, String>();
+        values.put("kc", String.valueOf(kills));
+        for (String key : List.of("isClear", "kc2", "kc3", "kc4")) {
+            values.put(key, String.valueOf(q.getIntProperty(key)));
+        }
+        values.put("dt", start == null ? "" : start);
+        q.replaceProperties(values);
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(q)));
+    }
+
+    private static void writeFloorTimer(Char chr, int timeMS) {
+        var q = record(chr, QuestConstants.TOWER_OF_OZ_FLOOR_TIMER);
+        var values = new LinkedHashMap<String, String>();
+        values.put("type", String.valueOf(OzConstants.FLOOR_TIMER_TYPE));
+        values.put("time", String.valueOf(timeMS));
+        q.replaceProperties(values);
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(q)));
+    }
+
+    /** GMS ends a started floor timer with a type-0 TIMER_INFO and the record at 0; a rest floor has none to end. */
+    public static void endFloorTimer(Char chr) {
+        if (record(chr, QuestConstants.TOWER_OF_OZ_FLOOR_TIMER).getIntProperty("time") == 0) {
+            return;
+        }
+        chr.write(CUIHandler.towerOfOzFloorTimerEnd());
+        writeFloorTimer(chr, 0);
+    }
+
+    /**
+     * The run's clock on entering a floor. A rest floor stops it at its whole seconds, which become the run's new
+     * full time, and shows them as a window that does not count.
+     */
+    public static void sendFloorClock(Char chr, Instance instance) {
+        if (FieldConstants.isTowerOfOzRestField(chr.getFieldID())) {
+            int seconds = (int) (instance.getRemainingTime() / 1000);
+            instance.pauseTimerAt(seconds);
+            instance.addProperty(OzConstants.MAX_TIME, seconds);
+            chr.write(CUIHandler.towerOfOzEnd());
+            updateOzTimer(chr);
+            chr.write(CUIHandler.towerOfOzIdle(seconds * 1000));
+        } else {
+            chr.write(runClock(instance, instance.isTimerPaused()));
+        }
+    }
+
+    /**
+     * USER_TIMER_REQ, which the client sends every second while the window counts down and once when it builds the
+     * window; a rest floor answers its stopped clock as idle, as GMS does on floor 15.
+     */
+    public static void answerTimerRequest(Char chr) {
+        int fieldId = chr.getFieldID();
+        Instance instance = chr.getInstance();
+        if (fieldId == OzConstants.OZ_LOBBY) {
+            updateOzTimer(chr);
+        } else if (instance != null && FieldConstants.isTowerOfOzRestField(fieldId)) {
+            chr.write(CUIHandler.towerOfOzIdle(maxSeconds(instance) * 1000));
+        } else if (instance != null && FieldConstants.isTowerOfOzField(fieldId)) {
+            chr.write(runClock(instance, instance.isTimerPaused()));
+        }
+    }
+
+    /** The run's clock to everyone in it, after its time changed. */
+    public static void broadcastRunClock(Instance instance) {
+        instance.broadcast(runClock(instance, instance.isTimerPaused()));
+    }
+
+    /** 14F FPS room entry, before the direction lock (GMS): the mission record emptied and the room's own clock. */
+    public static void startFpsClock(Char chr) {
+        Instance instance = chr.getInstance();
+        if (instance == null) {
+            return;
+        }
+        chr.getScriptManager().setQRValue(EagleHunt.MISSION_QR, "");
+        if (!(instance.getProperty(OzConstants.F14_STAGE_END) instanceof Long)) {
+            long limit = TimeUnit.SECONDS.toMillis(chr.getField().getInfo().getTimeLimit());
+            instance.addProperty(OzConstants.F14_STAGE_END, System.currentTimeMillis() + limit);
+            instance.addProperty(OzConstants.F14_MISSES, 0);
+        }
+        chr.write(FieldPacket.clock(ClockPacket.secondsClock(fpsSecondsLeft(instance))));
+    }
+
+    /** 14F FPS room after the direction lock (GMS): the start effect, Alicia's message and the exit marker. */
+    public static void showFpsStart(Char chr) {
+        chr.write(FieldPacket.fieldEffect(FieldEffect.getFieldEffectFromWz(OzConstants.F14_START_EFFECT, 0)));
+        chr.write(FieldPacket.fieldEffect(FieldEffect.floatingUI(OzConstants.F14_MSG_EFFECT, OzConstants.F14_MSG_UI, true)));
+        chr.write(FieldPacket.fieldEffect(FieldEffect.floatingUI(OzConstants.F14_EXIT_EFFECT, OzConstants.F14_EXIT_UI, true)));
+    }
+
+    /**
+     * A 14F shot that hit no bat hits the barrier (GMS): a light shake and Alicia's warning; from the fourth miss on,
+     * the room's clock and the run's clock both lose time.
+     */
+    public static void onFpsMiss(Char chr) {
+        Instance instance = chr.getInstance();
+        Field field = chr.getField();
+        if (instance == null || field.getId() != OzConstants.F14_FPS_FIELD || hasClearedThisFloor(instance, field.getId())) {
+            return;
+        }
+        int misses = (instance.getProperty(OzConstants.F14_MISSES) instanceof Integer n ? n : 0) + 1;
+        instance.addProperty(OzConstants.F14_MISSES, misses);
+        boolean damaged = misses > OzConstants.F14_FREE_MISSES;
+        if (damaged) {
+            instance.cutRemainingTime(TimeUnit.SECONDS.toMillis(OzConstants.F14_MISS_TOWER_PENALTY_S));
+            broadcastRunClock(instance);
+            long end = instance.getProperty(OzConstants.F14_STAGE_END) instanceof Long e ? e : System.currentTimeMillis();
+            instance.addProperty(OzConstants.F14_STAGE_END, end - TimeUnit.SECONDS.toMillis(OzConstants.F14_MISS_STAGE_PENALTY_S));
+            field.broadcastPacket(FieldPacket.clock(ClockPacket.secondsClock(fpsSecondsLeft(instance))));
+        }
+        field.broadcastPacket(FieldPacket.fieldEffect(FieldEffect.tremble(false, OzConstants.F14_TREMBLE_DELAY_MS)));
+        chr.getScriptManager().setQRValue(QuestConstants.TOWER_OF_OZ_MISSED_SHOTS, OzConstants.F14_MISS_KEY, String.valueOf(misses));
+        String line;
+        String notice;
+        if (damaged) {
+            int cut = (misses - OzConstants.F14_FREE_MISSES) * OzConstants.F14_MISS_TOWER_PENALTY_S;
+            int left = (int) (Math.max(0L, instance.getRemainingTime()) / 1000);
+            line = String.format(OzConstants.F14_DAMAGE_LINE, OzConstants.F14_MISS_STAGE_PENALTY_S, OzConstants.F14_MISS_TOWER_PENALTY_S);
+            notice = String.format(OzConstants.F14_DAMAGE_NOTICE, misses, cut, left);
+        } else {
+            line = OzConstants.F14_MISS_LINE;
+            notice = String.format(OzConstants.F14_MISS_NOTICE, misses, OzConstants.F14_FREE_MISSES);
+        }
+        field.broadcastPacket(UserPacket.scriptProgressMessage(line));
+        field.broadcastPacket(WvsContext.weatherEffectNotice(WeatherEffNoticeType.Oz_Alicia, notice, OzConstants.EVENT_NOTICE_MS));
+    }
+
+    private static int fpsSecondsLeft(Instance instance) {
+        long end = instance.getProperty(OzConstants.F14_STAGE_END) instanceof Long e ? e : System.currentTimeMillis();
+        return (int) Math.max(0, Math.ceil((end - System.currentTimeMillis()) / 1000.0));
+    }
+
+    private static int maxSeconds(Instance instance) {
+        return instance.getProperty(OzConstants.MAX_TIME) instanceof Integer max ? max : OzConstants.START_TIME;
+    }
+
+    private static OutPacket runClock(Instance instance, boolean paused) {
+        return CUIHandler.towerOfOzUpdate(paused, (int) instance.getRemainingTime(), maxSeconds(instance) * 1000);
+    }
+
+    /**
+     * GMS's lobby entry: direction mode off, on with the UI shown and no skip key, a cleared blind, the scene end and
+     * off again. No skill bar reset, stand-alone mode or skip window, which the script scene lock would add.
+     */
+    public static List<OutPacket> lobbyEntryPackets() {
+        return List.of(
+                UserLocal.setInGameDirectionMode(false, true, false),
+                UserLocal.inGameDirectionMode(new InGameDirectionMode(true, false, false, true, "")),
+                FieldPacket.fieldEffect(FieldEffect.blind(0, 0, 0, 0, 0, 0)),
+                UserLocal.inGameDirectionEvent(InGameDirectionEvent.sceneEnd()),
+                UserLocal.setInGameDirectionMode(false, true, false));
+    }
+
+    public static void enterLobby(Char chr) {
+        lobbyEntryPackets().forEach(chr::write);
+        updateOzTimer(chr);
+        endFloorTimer(chr);
+        giveOzRewards(chr);
     }
 
     /**
@@ -58,6 +255,9 @@ public class OzTowerModule {
         if (isOzArea(fromFieldId) && !isOzArea(toFieldId)) {
             chr.write(UserLocal.setInGameDirectionMode(true, false, false));
             chr.write(UserLocal.setInGameDirectionMode(false, false, false));
+        }
+        if (getFloorOfMainField(toFieldId) == OzKingSlimes.FLOOR && chr.getInstance() != null) {
+            OzKingSlimes.start(chr.getInstance(), chr.getField());
         }
     }
 
@@ -83,6 +283,11 @@ public class OzTowerModule {
     // Helper Method
     public static int getFloorByFieldId(int fieldId) {
         return (fieldId % 100_000) / OzConstants.FLOOR_FIELD_STEP;
+    }
+
+    /** a floor's kill counter line, "Slimes: 1/300" (GMS SCRIPT_PROGRESS_MESSAGE) */
+    public static String counterLine(String counter, int count, int goal) {
+        return String.format("%s: %d/%d", counter, count, goal);
     }
 
     public static int getFieldByFloor(int floor) {

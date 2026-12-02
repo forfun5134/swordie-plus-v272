@@ -13,6 +13,7 @@ import net.swordie.ms.util.Util;
 
 import java.util.*;
 import java.util.function.Supplier;
+import net.swordie.ms.ServerSettings;
 
 /**
  * Created on 1/23/2018.
@@ -113,7 +114,7 @@ public class GameConstants {
     // "Tablet for ..."); special scrolls (chaos, clean slate, potential, event scrolls, ...) still drop.
     public static final boolean NO_GENERIC_SCROLL_DROPS = true;
     /** Swordie Plus: monsters never drop crafting recipes (or the boxes that give random ones). */
-    public static final boolean NO_RECIPE_DROPS = true;
+    public static final boolean NO_RECIPE_DROPS = false;
     // @enhance (Scroll & Star Force) charges extra for the convenience, in %: Spell Traces +10%, mesos +100%
     public static final int AUTO_ENHANCE_TRACE_MARKUP_PERCENT = 10;
     public static final int AUTO_ENHANCE_MESO_MARKUP_PERCENT = 100;
@@ -215,6 +216,7 @@ public class GameConstants {
     // Custom quest records (not in Quest.wz) used to remember things across logins.
     public static final int FREE_MARKET_RETURN_QR = 89999950; // map to return to when leaving the Free Market
     public static final int VISITED_TOWNS_QR = 89999951; // towns visited, for @go
+    public static final int HOME_QR = 89999941; // server-only record: Home dailies and cooldowns (caretaker support, crystal ball)
     public static final int MENU_RECENT_QR = 89999948; // server-only record: the last places @menu took the character
 
     // ---- Rebirth (@rebirth / the NPC Lawry, see RebirthModule) ----
@@ -605,6 +607,15 @@ public class GameConstants {
     // Cash Shop
     public static final int MAX_CS_ITEMS_PER_PAGE = 12;
     public static final int MAX_LOCKER_SIZE = 200;
+    // Per-request purchase work stays bounded independently of total stored items.
+    public static final int MAX_LOCKER_BATCH_SIZE = 200;
+    // The native load-locker response reads an unsigned 16-bit entry count.
+    private static final int MAX_LOCKER_ENTRIES_SENT = 0xFFFF;
+    /** Cash Inventory entries the client gets and buying stops at; server.properties cashShop.lockerLimit. */
+    public static int lockerLimit() {
+        return Math.max(1, Math.min(MAX_LOCKER_ENTRIES_SENT,
+                ServerSettings.getInt("cashShop.lockerLimit", MAX_LOCKER_SIZE)));
+    }
     public static final int MAX_CASH_SHOP_BUY_QUANT = 100;
 
     // Surprise Missions
@@ -770,11 +781,12 @@ public class GameConstants {
 
     public static final int MIN_LEVEL_FOR_HIGH_LEVEL_HARVESTING = 130;
     public static final int MAX_HARVESTABLE_REACTORS = 3;
-    /**
-     * Crafting (professions) is retired on this server: no herbs or veins appear on maps and the Ardentmill NPCs sell
-     * the useful crafted goods instead (also in @menu > Shops). Set to false to bring harvesting back.
-     */
-    public static final boolean CRAFTING_RETIRED = true;
+    public static final int CLARY_SAGE = 4022022;
+    public static final int FADED_SILVER_ORE = 4010008;
+    public static final int LECTURE_HARVEST_NODE = 10;
+    public static final int LECTURE_HARVEST_CHANCE = 100;
+    /** Whether to suppress gathering nodes on the field. */
+    public static final boolean CRAFTING_RETIRED = false;
     public static final int HARVEST_TIMER = 3; // every 3 minutes
     public static final int MAX_TRAIT_EXP = 93_596;
 
@@ -1291,6 +1303,17 @@ public class GameConstants {
         silverVeinDropMap.put(4034815, 80);
         silverVeinDropMap.put(4010001, 80);
         gatherDrops.put(HARVEST_VEIN_START, silverVeinDropMap);
+
+        // Saffron's Herb Field (910001001) and Cole's Mine (910001002), the Ardentmill lectures' fields: the second
+        // Silver Herb (100010) and Silver Vein (200010) of Reactor.wz, level 1 and placed on no map, give the lectures'
+        // Clary Sage and Faded Silver Ore ("Obtain 1 Clary Sage by harvesting Silver Herb in Saffron's Herb Field",
+        // "... Faded Silver Ore by harvesting Silver Vein in Cole's Mine", quests 3195-3198). field/ardentmill_farm.py
+        var lectureHerbDropMap = new HashMap<Integer, Integer>();
+        lectureHerbDropMap.put(CLARY_SAGE, LECTURE_HARVEST_CHANCE);
+        gatherDrops.put(HARVEST_HERB_START + LECTURE_HARVEST_NODE, lectureHerbDropMap);
+        var lectureVeinDropMap = new HashMap<Integer, Integer>();
+        lectureVeinDropMap.put(FADED_SILVER_ORE, LECTURE_HARVEST_CHANCE);
+        gatherDrops.put(HARVEST_VEIN_START + LECTURE_HARVEST_NODE, lectureVeinDropMap);
 
         // Magenta Vein
         var magentaVeinDropMap = new HashMap<Integer, Integer>();

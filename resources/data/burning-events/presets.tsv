@@ -20,3 +20,5 @@ preset	track	scope	key	value
 271.5	TERA	RULE	tera.wave.door_hp	40
 271.5	TERA	SUMMONS	table	[{"level":90,"hp":2,"exp":33282},{"level":95,"hp":2,"exp":38855},{"level":125,"hp":2,"exp":173392},{"level":175,"hp":2,"exp":1120362}]
 271.5	ITEM	RULE	item.stage_profile	EIGHT
+v272-any-world	ITEM	RULE	item.world_scope	ANY
+v272-any-world	CHALLENGER_PASS	RULE	challenger.world_scope	ANY

@@ -77,6 +77,25 @@ public final class AccountArtifactStateDao {
         update(c,"UPDATE heroic_artifact_state SET revision=?,level=?,exp=?,points=?,attendance_day=?,attendance=?,mob_count=?,week_key=? WHERE account_id=?",
                 state.revision(),state.level(),state.exp(),state.points(),state.attendanceDay(),state.attendance(),state.mobCount(),state.weekKey(),id);
     }
+    /** The first day of the week the account's Artifact Booster no longer covers (epoch day), 0 for none. */
+    public int boosterUntil(Connection c,int id)throws SQLException {
+        try(var s=c.prepareStatement("SELECT value FROM heroic_artifact_progress WHERE account_id=? AND period_key='LIFETIME' AND kind='booster' AND progress_key='until'")){
+            s.setInt(1,id);
+            try(var r=s.executeQuery()){return r.next()?r.getInt(1):0;}
+        }
+    }
+    public void setBoosterUntil(Connection c,int id,int epochDay)throws SQLException {
+        try(var s=c.prepareStatement("INSERT INTO heroic_artifact_progress(account_id,period_key,kind,progress_key,value) VALUES(?,'LIFETIME','booster','until',?) ON DUPLICATE KEY UPDATE value=VALUES(value)")){
+            s.setInt(1,id);s.setInt(2,epochDay);s.executeUpdate();
+        }
+    }
+    /** The Artifact EXP the week's Normal Missions (the weekly ones and the boss hunts) have paid so far. */
+    public int normalMissionExp(Connection c,int id,String week)throws SQLException {
+        try(var s=c.prepareStatement("SELECT COALESCE(SUM(earned_exp),0) FROM heroic_artifact_receipts WHERE account_id=? AND (receipt_key LIKE ? OR receipt_key LIKE ?)")){
+            s.setInt(1,id);s.setString(2,"common:"+week+":%");s.setString(3,"boss:"+week+":%");
+            try(var r=s.executeQuery()){return r.next()?(int)Math.min(Integer.MAX_VALUE,r.getLong(1)):0;}
+        }
+    }
     public int topBossTotal(Connection c,int id,String week)throws SQLException {
         try(var s=c.prepareStatement("SELECT value FROM heroic_artifact_progress WHERE account_id=? AND period_key=? AND kind='boss' ORDER BY value DESC LIMIT ?")){
             s.setInt(1,id);s.setString(2,week);s.setInt(3,ArtifactData.getHuntMaxCount());int total=0;

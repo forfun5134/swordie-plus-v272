@@ -64,6 +64,16 @@ public class ClientRecordHandler {
         setQuestEx(chr, QuestConstants.QUEST_ALERT, "");
     }
 
+    // v272.3 opcode 204, one byte: 1 when the quest alert bubble over the character is clicked (a stuck qid=17931
+    // bubble), 0 seen at other times. QUEST_ALERT_SEEN (1177) never arrived, so the alert stayed forever; a
+    // 1 clears it as QUEST_ALERT_SEEN does (inferred: what 0 means isn't known).
+    @Handler(op = InHeader.UNKNOWN_OPCODE_202_SINK)
+    public static void handleQuestAlertClick(Char chr, InPacket inPacket) {
+        if (inPacket.getUnreadAmount() >= 1 && inPacket.decodeByte() == 1) {
+            setQuestEx(chr, QuestConstants.QUEST_ALERT, "");
+        }
+    }
+
     // The client starts navigating to a quest's target (QuestInfo startNavi/targetMapID) and tells us the map and quest;
     // GMS keeps them in quest-ex 1951.
     @Handler(op = InHeader.QUEST_NAVIGATION_TARGET)

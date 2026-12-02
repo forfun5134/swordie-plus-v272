@@ -929,6 +929,7 @@ public enum InHeader {
     // 14 = 1 slot, 4 badge (255 = none; current preset), 15 = Mystic Frontier (v265 12)
     FAMILIAR_EDIT_REQUEST(1254),
     FAMILIAR_SHOP_OPEN_REQUEST(1255), // v271 (v265 1183): empty (senders 0x1412c34b0 / 0x1464592f0)
+    USER_MYSTICAL_FAMILIAR_CARD_USE_REQUEST(2071), // 272 0x146058390 (Consume 2855000/2855001 from CUIFamiliarCubeFree): 4 tick, 2 slot, 4 item, 4 familiarId
 
     GUILD_BBS(1267), // v271 (v265 1195): literal 0x4d2 in the board senders 0x1418ccf00..0x1418ce1e0; v232 1001; v265 RE medium (types 0/1/2/4/5/6/8, mgp_newArticle UI); 1157 is a periodic 13-byte client report in v265 (T: no handler)
     USER_SKILL_USE_STAT_REPORT(1193), // 272 0x1460eb8d0, every 30 s: skills sent per attack/skill opcode; GMS answers none
@@ -937,6 +938,7 @@ public enum InHeader {
     UNION_CHAMPION_REQUEST(1154), // 272 0x141a44110: OutPacketInit 0x482; int type (0 register 0x141a41150, 1 release, 2 rank up 0x141a43fc0), byte slot, [type 0: long], byte n + n x (byte has, [long]) (0x142b33140), [type 0: int charId, int]
     UNION_CHAMPION_RAID_REQUEST(1190), // v271 (v265 1154): send-site/ctx alignment; v265 RE: champion raid; type 0 from field script "clearchampioninfo" (0x14183f650), type 1 + int + byte = tag/replace member (0x1421e8410)
     ERDA_LINK_REQUEST(1331), // v265 1267 // v265 RE 0x14211dbb0 (type 0 activate) / 0x1421203b0 (type 1 enhance): B4 type, 4, 4 stone, B4 category, [type 0 cat 3/4: 4 ints] [type 1: 4 from, 4 to]
+    SHINE_PASS_INIT_REQUEST(1332), // 272 0x534, sender 0x1414f6d70 (Shine Pass init/sync): int passIndex (3), int subtype (2), salted tail
     IGNITIA_KEY_APPLY_REQUEST(1333), // 272 0x145f93de0: 2 Use slot, 4 Challenger Key id, 4 worn slot negated (11 = weapon)
     // v265 client reports / periodic packets with no server answer (log noise; discard-only)
     MOB_STATE_RESET_NOTICE(1365), // v271 (v265 1296): send-site alignment, 4
@@ -964,7 +966,8 @@ public enum InHeader {
     TELEMETRY_FIELD_POS_SINK(921), // v271 (v265 894) // 0x145303940: doubles, longs
     TELEMETRY_895_SINK(922), // v271 (v265 895): bracket, same 20-byte shape
     TELEMETRY_CLIENT_REPORT_SINK(1046), // v271 (v265 1022) // 0x145401ad0: CHAR_JOB / VER_CLIENT report
-    TELEMETRY_RPCTEST_SINK(1962), // v271 (v265 1865); also a 13-byte periodic form // 0x142f64eb0: "/rpctest"
+    GAME_USER_RPC(1962), // v271.5 1918 (v265 1865; upstream's TELEMETRY_RPCTEST_SINK): int 0x0a1a383a (GameUser), u16 method (GameUserRpc), args; the Home
+    // requests, /rpctest (0x142f64eb0) and a 13-byte periodic call come here too. GameUserRpcHandler
     // character snapshot log, sent as one burst by 0x1454093a0 (int reason 1..6): 1900 first, then the rest
     TELEMETRY_SNAPSHOT_START(1994), // v271 (v265 1900) // int reason, str
     TELEMETRY_SNAPSHOT_1892(1936), // 0x145453440: common head (str date, ints, str name, ...), then lists

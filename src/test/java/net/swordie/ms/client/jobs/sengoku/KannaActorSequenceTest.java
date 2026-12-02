@@ -399,8 +399,30 @@ public class KannaActorSequenceTest {
     public void orderWithoutTableEntrySendsNothing() {
         kanna.summonActor(Kanna.ONI, 55);
         owner.clear();
-        new KannaShikigamiAi(kanna, chr, () -> ONI_CLOCK).onOrder(Kanna.ORDER_EXECUTE);
+        new KannaShikigamiAi(kanna, chr, () -> ONI_CLOCK).onOrder(Kanna.SUMMON_ONI);
         Assert.assertTrue(owner.isEmpty());
+    }
+
+    /** GMS 272.3: [Order] Execute plays the order on Orochi and begins 42121010, then stamps. */
+    @Test
+    public void orderExecuteSendsOrochiIntoItsAttack() {
+        assertOrochiOrder(Kanna.ORDER_EXECUTE, "32B78202");
+    }
+
+    @Test
+    public void hexaOrderExecuteSendsOrochiIntoTheHexaAttack() {
+        assertOrochiOrder(Kanna.HEXA_ORDER_EXECUTE, le(42141024));
+    }
+
+    private void assertOrochiOrder(int skillId, String attackSkillLe) {
+        kanna.summonActor(Kanna.OROCHI, 55);
+        owner.clear();
+        others.clear();
+        new KannaShikigamiAi(kanna, chr, () -> ONI_CLOCK).onOrder(skillId);
+        assertSent(owner,
+                rpc(4, 43, "4D00 03 0500 6F00 7200 6400 6500 7200 00000000 00000000 0000803F 0000803F 00000000 0000803F"),
+                rpc(4, 26, "5300 " + attackSkillLe + " 01 00 00000000000000000000 00000000"),
+                update(STAMP, STAMP, STAMP, STAMP, STAMP));
     }
 
     @Test

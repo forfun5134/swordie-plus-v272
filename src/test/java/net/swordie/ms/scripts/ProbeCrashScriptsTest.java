@@ -66,6 +66,7 @@ public class ProbeCrashScriptsTest {
                 + "class Chr:\n"
                 + "    def getFieldID(self): return " + fieldId + "\n"
                 + "    def getInstance(self): return None\n"
+                + "    def write(self, packet): pass\n"
                 + "    def getInventoryByType(self, t): return Inventory()\n"
                 + "class Recorder:\n"
                 + "    def __init__(self):\n"

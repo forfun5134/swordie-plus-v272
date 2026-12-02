@@ -9,6 +9,7 @@ import net.swordie.ms.loaders.containerclasses.ItemInfo;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.swordie.ms.client.character.home.MirandaShop;
 
 /**
  * Created on 3/27/2018.
@@ -114,6 +115,21 @@ public class NpcShopDlg {
 
 	/** The shop as this character is offered it (ShopQuestUnlocks); itself when every row is offered. */
 	public NpcShopDlg visibleTo(Char chr) {
+		if (getShopID() == MirandaShop.SHOP) {
+			List<NpcShopItem> offered = new ArrayList<>();
+			for (NpcShopItem nsi : getItems()) {
+				if (MirandaShop.offered(chr, nsi.getItemID())) {
+					offered.add(nsi);
+				}
+			}
+			NpcShopDlg view = new NpcShopDlg();
+			view.shopID = shopID;
+			view.selectNpcItemID = selectNpcItemID;
+			view.npcTemplateID = npcTemplateID;
+			view.shopVerNo = shopVerNo;
+			view.items = offered;
+			return view;
+		}
 		if (!ShopQuestUnlocks.hasUnlocks(getShopID())) {
 			return this;
 		}

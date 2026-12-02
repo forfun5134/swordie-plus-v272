@@ -9,7 +9,10 @@ public enum Track {
     TERA_BLINK("TERA", true, EventRunContract.LAUNCHER_090),
     BEYOND("BEYOND", true, EventRunContract.LAUNCHER_090),
     ITEM_BURNING_PLUS("ITEM", false, EventRunContract.LAUNCHER_090),
-    TERA_BURNING("TERA_BURNING", true, EventRunContract.PRESETS);
+    TERA_BURNING("TERA_BURNING", true, EventRunContract.PRESETS),
+    CHALLENGER_PASS("CHALLENGER_PASS", false, EventRunContract.PASSES),
+    BURNING_EXPRESS("BURNING_EXPRESS", false, EventRunContract.PASSES),
+    SHINE_PASS("SHINE_PASS", false, EventRunContract.PASSES);
 
     private final String manifestKey;
     private final boolean levelingBurn;

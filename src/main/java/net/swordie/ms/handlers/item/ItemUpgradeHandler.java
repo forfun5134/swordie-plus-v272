@@ -42,7 +42,7 @@ import static net.swordie.ms.enums.InvType.*;
 
 public class ItemUpgradeHandler {
     private static final int BLACK_REBIRTH_FLAME = 2048753;
-    private static final Set<Integer> EVENT_RING_LEGENDARY_POTENTIAL_SCROLLS = Set.of(2644100, 2644101);
+    private static final Set<Integer> LEGENDARY_POTENTIAL_SCROLLS_UP_TO_UNIQUE = Set.of(2644100, 2644101, 2644103);
     private static final int ADVANCED_EQUIP_ENHANCEMENT_SCROLL = 2049023;
     private static final int ADVANCED_EQUIP_ENHANCEMENT_SCROLL_2 = 2049300;
     private static final int EQUIPMENT_ENHANCEMENT_SCROLL = 2049301;
@@ -877,7 +877,7 @@ public class ItemUpgradeHandler {
      * third line chance}, or null (Potential Stamps are retired: their data only runs a script now).
      */
     static int[] potentialScrollInfo(int scrollId) {
-        if (EVENT_RING_LEGENDARY_POTENTIAL_SCROLLS.contains(scrollId)) {
+        if (LEGENDARY_POTENTIAL_SCROLLS_UP_TO_UNIQUE.contains(scrollId)) {
             return new int[]{0, ItemGrade.HiddenLegendary.getVal(), ItemGrade.HiddenUnique.getVal(),
                     ItemConstants.getThirdLineChance()};
         }

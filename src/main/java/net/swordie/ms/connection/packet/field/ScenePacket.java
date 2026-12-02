@@ -2,6 +2,7 @@ package net.swordie.ms.connection.packet.field;
 
 import net.swordie.ms.connection.OutPacket;
 import net.swordie.ms.connection.packet.InGameDirectionEvent;
+import net.swordie.ms.connection.packet.MapLoadable;
 import net.swordie.ms.connection.packet.UserLocal;
 import net.swordie.ms.handlers.header.OutHeader;
 import net.swordie.ms.world.field.fieldeffect.FieldEffect;
@@ -38,7 +39,24 @@ public final class ScenePacket {
                 animate, layer, repeat, alpha));
     }
 
+    /** See FieldEffect.illustrationShow with the flag byte. */
+    public static OutPacket illustrationShow(String key, String path, boolean flip, int x, int y, int z, int fadeInMs,
+                                             String origin, boolean animate, IllustrationLayer layer, int repeat,
+                                             int alpha, boolean flag) {
+        return FieldPacket.fieldEffect(FieldEffect.illustrationShow(key, path, flip, x, y, z, fadeInMs, origin,
+                animate, layer, repeat, alpha, flag));
+    }
+
+    /** FIELD_TAG_FADE: fades the map objects and backgrounds tagged with the tag out (visible false) or in. */
+    public static OutPacket fieldTagFade(String tag, boolean visible, int timeMs) {
+        return MapLoadable.tagFade(tag, visible, timeMs);
+    }
+
     /** See FieldEffect.spineScene. */
+    public static OutPacket cameraZoomBack() {
+        return UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoomBack());
+    }
+
     public static OutPacket spineScene(String key, String path, String animation) {
         return FieldPacket.fieldEffect(FieldEffect.spineScene(key, path, animation));
     }
@@ -78,10 +96,6 @@ public final class ScenePacket {
     /** See InGameDirectionEvent.sceneAlpha. */
     public static OutPacket sceneAlpha(int alpha, int timeMs) {
         return UserLocal.inGameDirectionEvent(InGameDirectionEvent.sceneAlpha(alpha, timeMs));
-    }
-
-    public static OutPacket cameraZoomBack() {
-        return UserLocal.inGameDirectionEvent(InGameDirectionEvent.cameraZoomBack());
     }
 
     /** See FieldEffect.memoryOpen. */
@@ -127,12 +141,13 @@ public final class ScenePacket {
         return UserLocal.inGameDirectionEvent(InGameDirectionEvent.face(expression, durationMs));
     }
 
+
     /** the avatar's walking speed for a scripted walk (GMS scenes: 80-300) */
     public static OutPacket moveSpeed(int speed) {
-        OutPacket out = new OutPacket(OutHeader.FORCED_STAT_SET);
-        out.encodeInt(FORCED_MOVE_SPEED);
-        out.encodeInt(speed);
-        return out;
+        OutPacket packet = new OutPacket(OutHeader.FORCED_STAT_SET);
+        packet.encodeInt(FORCED_MOVE_SPEED);
+        packet.encodeInt(speed);
+        return packet;
     }
 
     /**
@@ -155,6 +170,20 @@ public final class ScenePacket {
         return out;
     }
 
+    /**
+     * ACTION_LAYER_RELMOVE as GMS 272.3 sends it (Resistance intro log): an NPC's template id and three
+     * ints (0, 30, 0 for Vita out of her vat; 0, -420, 0 for J as he jumps down). What the ints mean isn't known
+     * (likely a relative move of the NPC's layer); scripts send GMS's values as they are.
+     */
+    public static OutPacket actionLayerRelMove(int npcTemplateId, int a, int b, int c) {
+        OutPacket out = new OutPacket(OutHeader.ACTION_LAYER_RELMOVE);
+        out.encodeInt(npcTemplateId);
+        out.encodeInt(a);
+        out.encodeInt(b);
+        out.encodeInt(c);
+        return out;
+    }
+
     /** the guide arrow to an NPC in a map */
     public static OutPacket navigationToNpc(int fieldId, int npcId) {
         return navigationToNpc(fieldId, npcId, 0);
@@ -162,11 +191,28 @@ public final class ScenePacket {
 
     /** the guide arrow to an NPC in a map for a quest (GMS sends the quest id last when a quest script starts it) */
     public static OutPacket navigationToNpc(int fieldId, int npcId, int questId) {
-        OutPacket out = new OutPacket(OutHeader.START_NAVIGATION);
-        out.encodeInt(fieldId);
-        out.encodeInt(NAVIGATION_TO_NPC);
-        out.encodeString(String.valueOf(npcId));
-        out.encodeInt(questId);
+        OutPacket packet = new OutPacket(OutHeader.START_NAVIGATION);
+        packet.encodeInt(fieldId);
+        packet.encodeInt(NAVIGATION_TO_NPC);
+        packet.encodeString(String.valueOf(npcId));
+        packet.encodeInt(questId);
+        return packet;
+    }
+
+
+    private static final int PARTNER_SET = 1;
+    private static final int PARTNER_FLAG_NONE = 0;
+
+    /**
+     * An NPC partner that follows the character in this map (SET_PARTNER; GMS 272.3: Amy
+     * and Alvin follow you through the Querencia square, byte 1, the NPC template, an id per partner, byte 0).
+     */
+    public static OutPacket partner(int npcTemplateId, int partnerId) {
+        OutPacket out = new OutPacket(OutHeader.SET_PARTNER);
+        out.encodeByte(PARTNER_SET);
+        out.encodeInt(npcTemplateId);
+        out.encodeInt(partnerId);
+        out.encodeByte(PARTNER_FLAG_NONE);
         return out;
     }
 

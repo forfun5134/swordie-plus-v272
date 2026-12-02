@@ -108,6 +108,30 @@ public class JobStarterKit {
         return best == -1 ? job : best;
     }
 
+    /**
+     * The job whose kit a class named or numbered by its beginner (Lethe 19000) uses: the last job of the class's path.
+     * A job that has a kit, or belongs to no class branch, comes back unchanged. Of several paths in one branch
+     * (Noblesse) the first is taken.
+     */
+    public static int classJob(int job) {
+        int kit = kitJob(job);
+        if (kits().containsKey(kit)) {
+            return kit;
+        }
+        JobEnum entry = JobEnum.getJobById(job);
+        if (entry == null || entry.getBeginnerJobId() == 0) {
+            return job;
+        }
+        int best = -1;
+        for (int k : kits().keySet()) {
+            JobEnum candidate = JobEnum.getJobById(k);
+            if (candidate != null && candidate.getBeginnerJobId() == entry.getBeginnerJobId() && (best == -1 || k < best)) {
+                best = k;
+            }
+        }
+        return best == -1 ? job : best;
+    }
+
     /** @return the level-30 secondary of the path the given job belongs to, or 0 */
     public static int getSecondaryAt30(int job) {
         return secondaryAt30().getOrDefault(kitJob(job), 0);
