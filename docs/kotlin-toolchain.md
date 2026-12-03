@@ -385,6 +385,40 @@ Tests that cover this batch and still compile against the same names: `ServerPro
 `LaunchTokenTest`, `TokenReloginTest`, `TestDataDirTest`, `ServerDatabaseStartupIntegrationTest`,
 `WorldSettingsStartupTest` and `WorldSettingsUpgradeAcceptanceTest`.
 
+## The eleventh batch: the offline tools
+
+`net.swordie.ms.tools` (782 lines, three `main` programs, no production call sites): `ResetSim` (the reset-clock
+simulator), `RollTest` (the cube/flame/Star Force rate harness) and `EquipDropCatalogGenerator` (the drop-catalog
+generator). They stay in `src/main/kotlin/net/swordie/ms/tools`, so the `java -cp … net.swordie.ms.tools.X` lines in
+the scripts and in `docs/equipment-drops/README.md` keep working; each becomes an `object` with a `@JvmStatic main`
+(no `static void main` on a Kotlin class without a companion).
+
+* **`RollTest.worldId` is `@JvmStatic`, and that is the whole point of the batch's one test.** `RollTestWorldTest`
+  calls `RollTest.worldId(new String[]{…})` directly, so the entry point keeps the Java signature
+  (`int worldId(String[])`, same `IllegalArgumentException` with the same "RollTest needs --world <id>" prefix).
+* **A record became a class, because Java reads the *components*.** `ResetSim`'s `Key` was a local record; it is now a
+  private class with the same `name()`/`turns()`/`value()`-shaped uses inside the file. `EquipDropCatalogGenerator`'s
+  `Listed` and `Row` keep their field names, since the generator's own logic reads them (`l.tier`, `r.evidence`).
+* **`Rows.sort(Comparator.comparing(Row::kind).thenComparingInt(Row::tier)…)` has no `thenBy` for an enum**; the port
+  writes the comparison out (kind, then tier, then item id) rather than relying on `compareBy`'s selector types.
+* **`Map.merge(k, 1, Integer::sum)` would count twice**: `Integer::sum` resolves to an `Int`-returning function that
+  the `Map<String, Int>` merge then boxes, so the port passes `{ a, b -> a + b }` and keeps the plain `Map<String,
+  Int>` (which is what the Java's `TreeMap<String, Integer>` was).
+* **`StringData.getItemStringById` is a platform type that can be null** (`getOrDefault(id, null)`), so the generator
+  keeps the Java's `info == null || name == null || name.isBlank()` guard instead of letting Kotlin call
+  `isBlank()` on a null.
+* **Reflection stayed reflection.** `RollTest` reads the package-private `Equip.rollFlameTier(int, FeatureValues)`
+  through `getDeclaredMethod(...); isAccessible = true` and casts the `Int` back; `ResetSim` still calls the week keys
+  by name (`Class.forName(...).declaredMethods`) so a class it can't load prints as a line instead of failing the run.
+* **`EquipDropCatalogGenerator` calls `System.exit(0)` at the end**, as the Java did: the tool is a program, not a
+  library, and it runs with the server's Hikari pool and loader threads alive.
+
+`LockMonitorRulesTest` was widened with this batch: it walked `src/main/java` only for `synchronized (lock)` on a
+`java.util.concurrent` lock field. The Kotlin spelling (`private val lock: ReentrantLock`, `var … = ReentrantLock()`)
+has no modifier keyword in the position the Java pattern expects, so a Kotlin `lock` would have been invisible to the
+rule. The test now walks both trees and applies the Kotlin pattern (`val`/`var` + `: ` type or `= ReentrantLock(`) to
+`.kt` files, the Java pattern to `.java` files; `NettyClient.kt` and `TransactionLogger.kt` are clean under it.
+
 ## Still Maven-only
 
 The fat jar (`bin/maplestory-<version>.jar`, with the log4j `Multi-Release` manifest entry and the merged
