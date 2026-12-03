@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Collections
+import java.util.regex.Pattern
 
 /**
  * The lists a Cash Shop opens with (resources/data/cashshop-lists-272.tsv, GMS v272
@@ -16,6 +17,10 @@ import java.util.Collections
  */
 object CashShopLists {
     private const val FILE = "cashshop-lists-272.tsv"
+
+    /** Java's `split("\t", -1)`: the limit keeps trailing empty columns, which the fixed field indexes below need. */
+    private val TAB = Pattern.compile("\t")
+    private val SEMICOLON = Pattern.compile(";")
 
     @JvmRecord
     private data class Package(val key: Int, val serialNumbers: IntArray)
@@ -69,16 +74,16 @@ object CashShopLists {
                 if (line.isBlank() || line.startsWith("#")) {
                     continue
                 }
-                val c = line.split("\t".toRegex()).toTypedArray()
+                val c = TAB.split(line, -1)
                 when (c[0]) {
                     "package" -> PACKAGES.add(
-                        Package(c[1].toInt(), c[2].split(",").map { it.trim().toInt() }.toIntArray())
+                        Package(c[1].toInt(), c[2].split(",").map { it.toInt() }.toIntArray())
                     )
                     "best" -> BEST.add(Best(c[1].toInt(), c[2].toInt()))
                     "limit" -> {
                         val schedules = ArrayList<Schedule>()
                         for (s in c[2].split("|")) {
-                            val f = s.split(";".toRegex(), 4).toTypedArray()
+                            val f = SEMICOLON.split(s, 4)
                             schedules.add(
                                 Schedule(f[0].toInt(), f[1].toLong(), f[2].toLong(), f[3])
                             )
@@ -104,7 +109,7 @@ object CashShopLists {
         }
     }
 
-    private fun ints(csv: String): IntArray = csv.split(",").map { it.trim().toInt() }.toIntArray()
+    private fun ints(csv: String): IntArray = csv.split(",").map { it.toInt() }.toIntArray()
 
     /** Packages: int n, n x (int key, int n, n x int serial number). */
     @JvmStatic
