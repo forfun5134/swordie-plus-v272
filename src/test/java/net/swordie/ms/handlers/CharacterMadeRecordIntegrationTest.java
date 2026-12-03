@@ -70,7 +70,8 @@ public class CharacterMadeRecordIntegrationTest {
             credentials.setProperty("useSSL", "false");
             String url = EnvOverrides.get(EnvOverrides.DB_PREFIX, DATABASE_URL);
             WorldFeatureService.Connections connections = () -> DriverManager.getConnection(url, credentials);
-            Field registry = Server.class.getDeclaredField("worldRegistry");
+            // the Kotlin field is `registry` (it can't be `worldRegistry`: that would clash with getWorldRegistry())
+            Field registry = Server.class.getDeclaredField("registry");
             registry.setAccessible(true);
             registry.set(Server.getInstance(), new WorldRegistryService(connections,
                     new WorldFeatureService(connections), id -> true));

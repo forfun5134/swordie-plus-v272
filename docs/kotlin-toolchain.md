@@ -317,6 +317,74 @@ Seven Java test files (`DisplayClockTest`, `RewardDisplayTest`, `RewardDisplaySe
 `WinterCountdownTest`, `WinterCountdownAccountsIntegrationTest`, `WinterRewardStoreIntegrationTest`) and the web API's
 `WinterCountdownRoute` still compile against the same names.
 
+## The tenth batch: the root package (`Server` and its settings)
+
+The nine classes of `net.swordie.ms` itself: `Server` (1,387 lines), `ServerConstants`, `ServerSettings`,
+`ServerPropertiesFile`, `ServerPropertyTable`, `ServerConfig`, `ServerStatus`, `ConsoleLog` and `EnvOverrides`. Their
+Java files are gone; `src/main/java/net/swordie/ms` now holds only the packages that are not Kotlin yet (`client`,
+`connection`, `constants`, `enums`, `handlers`, `jwzlib`, `life`, `loaders`, `scripts`, `tools`, `world`).
+
+The setting classes stay `object`s of `@JvmStatic` functions: nothing calls them through an instance, and `ServerConstants`
+in particular is read from Java as `ServerConstants.VERSION`, which a Kotlin `object` only answers with a real static
+field:
+
+* **`ServerConstants` mixes `const val` and `@JvmField`.** `const val` gives a real `static final` for the four
+  `import static net.swordie.ms.ServerConstants.UNVERIFIED_OP` call sites (`HeaderCheck`, `InHeader`, `OutHeader` and
+  `AllianceOpcodesV272Test`) and keeps `VERSION` usable in `case` labels and annotations. The fields that are read from
+  `server.properties` at class load (`WZ_DIR`, `DAT_DIR`, `LOGIN_PORT`, the `WEB_*` switches) or are built from `DIR`
+  (`BAT_DIR`, `LOG_DIR`, `HOTFIX_FILE`, …) cannot be compile-time constants, so they are `@JvmField val`s — same
+  `static final` shape, initialised once in the object's initialiser. `CHECK_WZ_ON_LOGIN` is the only mutable one
+  (`@JvmField var`, `static`), and so are `Server.DEBUG`/`DEBUG_MOVEMENT`/`DEBUG_PACKET_TIMES`/`OPCODE_ENCRYPTION`,
+  which `!packetlog` and `LoginAcceptor` flip at runtime.
+* **`Server` is an `open class` with `open` methods.** It still extends `java.util.Properties` (the Java did, for no
+  reason anyone remembers; nothing reads a key from it), and `ServerIsPlayingTest`, `MigrateInTransferTest` and
+  `MigrateInWaitTest` subclass or mock it with Mockito, which needs non-final classes and methods. The constructor stays
+  public because `WorldSettingsStartupTest` and `WorldSettingsUpgradeAcceptanceTest` make a new `Server()` per start.
+  `Server.getInstance()` is `@JvmStatic`.
+* **The start steps stay a package-visible-by-Java `interface Startup`.** It is now `Server.Startup`, still reflected on
+  as `Server.class.getName() + "$Startup"` by `WorldSettingsUpgradeAcceptanceTest` (the binary name is unchanged) and
+  implemented by `RecordedStartup` in `WorldSettingsStartupTest`. Its methods are `open fun`s; the nested `LiveStartup`
+  is an inner class, as the Java's was.
+* **The state names changed, the accessors did not.** A Kotlin property and a same-named `fun` collide on the JVM
+  (`getWorldRegistry()`/`val worldRegistry`), so the fields were renamed and the Java getter names kept:
+  `shuttingDown`/`isInShutdown()`, `minsRemaining`/`getMinutesRemaining()`, `scheduledMinutes`/
+  `getShutdownScheduledMinutes()`, `startedAt`/`getStartedTime()`, `shop`/`getCashShop()`, `dailyManager`/
+  `getDailiesManager()`, `registry`/`getWorldRegistry()` and `tokenStore`/`getAuthTokens()`.
+* **`ServerPropertiesFile.write` still takes the class's monitor.** The Java was `static synchronized` and
+  `ServerPropertiesRoute` does `synchronized (ServerPropertiesFile.class) { read; write; read; }`; an `object`'s
+  `@Synchronized` would lock `INSTANCE` instead and let a write slip into that critical section, so `write` does
+  `synchronized(ServerPropertiesFile::class.java) { … }` explicitly.
+* **`ServerPropertyTable.Setting` is a plain class with record accessors.** It keeps `key()`/`type()`/`choices()`/
+  `section()`/`simple()`/`restart()`/`label()`/`description()`, `normalize(String)` and `equals`/`hashCode`/`toString`,
+  because the web route and two tests build and read them; `Type.of` stays a `@JvmStatic` on the enum's companion.
+  `ServerPropertiesFile`'s null-valued `Map<String, String?>` changes keep their meaning: a null removes the key's line.
+
+What changed beyond the syntax:
+
+* **`ServerSettings` reads `server.properties` and the defaults file exactly once**, in the object's initialiser, as the
+  Java's static fields did. `setLive`, `current`, `defaultValue`, `fileValueInUse` and `isFromEnv` are unchanged.
+* **`Server.java`'s one reflection trick stays reflection.** `loadWzData` reads `@Loader(varName = …)` off the dat
+  loaders and calls `generateDatFiles` on the `DataClasses.datCreators`; both are Java classes with public statics, so
+  the Kotlin port calls `getAnnotation`, `getMethod` and `invoke` the same way. `updateDatParts`, `checkAndCreateDat`,
+  `readDatsVersion` and the `dats.parts` file are in the companion, where the Java's statics were.
+* **`TestCharacterKit`-style test hooks are untouched.** `Server.test…` properties (`TEST_READ_MOSTLY`, `TEST_BOTS`,
+  `LAUNCH_TOKEN_MINUTES`, `GAME_TOKEN_WRONG_ADDRESS`, `SHOW_EXCEPTIONS`) are `@JvmField`/`const val` so the Java tests
+  read them as `Server.TEST_READ_MOSTLY` and `Server.LAUNCH_TOKEN_MINUTES`.
+* **`ServerPropertyTableTest.everyKeyIsReadByTheServer` now walks `src/main/java` and `src/main/kotlin`.** It greps the
+  sources for `ServerSettings.get…` and asserts every table key is read somewhere; with the settings moved to Kotlin the
+  Java-only walk would have stopped seeing `ServerConstants` and the other readers. This is the first test change the
+  rewrite needed, and it is a widening, not a loosening: the same assertion over more files.
+* **One test read the old private field name.** `CharacterMadeRecordIntegrationTest` set `worldRegistry` on
+  `Server.getInstance()` by reflection; it now asks for `registry`, the field's name in Kotlin (see above). The public
+  name it relies on, `getWorldRegistry()`, did not change.
+* **`RewardDisplaySender.worldsChanged` calls `getAllOnlineCharacters()`** instead of reading a Kotlin property as
+  `allOnlineCharacters` (the Java bean name is what the rest of the code base uses).
+
+Tests that cover this batch and still compile against the same names: `ServerPropertiesFileTest`, `ServerPropertyTableTest`,
+`ServerPropertiesRouteTest`, `LauncherAdminRoutesTest`, `ConsoleLogTest`, `EnvOverridesTest`, `ServerIsPlayingTest`,
+`LaunchTokenTest`, `TokenReloginTest`, `TestDataDirTest`, `ServerDatabaseStartupIntegrationTest`,
+`WorldSettingsStartupTest` and `WorldSettingsUpgradeAcceptanceTest`.
+
 ## Still Maven-only
 
 The fat jar (`bin/maplestory-<version>.jar`, with the log4j `Multi-Release` manifest entry and the merged

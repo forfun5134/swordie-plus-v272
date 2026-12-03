@@ -84,16 +84,20 @@ public class ServerPropertyTableTest {
     @Test
     public void everyKeyIsReadByTheServer() throws IOException {
         List<String> sources = new ArrayList<>();
-        try (Stream<Path> files = Files.walk(Path.of("src", "main", "java"))) {
-            for (Path p : files.filter(f -> f.toString().endsWith(".java")).toList()) {
-                String text = Files.readString(p);
-                if (text.contains("ServerSettings.get")) {
-                    sources.add(text);
+        // the sources are Java and Kotlin (the Kotlin rewrite moves class after class into src/main/kotlin)
+        for (String root : List.of("java", "kotlin")) {
+            try (Stream<Path> files = Files.walk(Path.of("src", "main", root))) {
+                for (Path p : files.filter(f -> f.toString().endsWith(".java") || f.toString().endsWith(".kt"))
+                        .toList()) {
+                    String text = Files.readString(p);
+                    if (text.contains("ServerSettings.get")) {
+                        sources.add(text);
+                    }
                 }
             }
         }
         for (String key : table().keySet()) {
-            assertTrue(key + " isn't read through ServerSettings in src/main/java", isRead(key, sources));
+            assertTrue(key + " isn't read through ServerSettings in src/main", isRead(key, sources));
         }
     }
 

@@ -44,7 +44,7 @@ object RewardDisplaySender {
     fun worldsChanged(worldIds: Collection<Int>) {
         worldsChanged(
             worldIds,
-            Server.getInstance().allOnlineCharacters,
+            Server.getInstance().getAllOnlineCharacters(),
             Function { c -> RewardDisplay.forCharacter(c) },
         )
     }
