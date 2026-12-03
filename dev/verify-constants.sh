@@ -29,6 +29,7 @@ src/main/java/net/swordie/ms/client/character/skills/info/ToBaseStat.java
 src/main/java/net/swordie/ms/world/field/Portal.java
 src/main/java/net/swordie/ms/client/character/home/Home.java
 src/main/java/net/swordie/ms/client/character/commerce/voyage/VoyageConstants.java
+src/main/java/net/swordie/ms/life/drop/DropInfo.java
 "
 export JAVA_DEPS
 
@@ -37,6 +38,8 @@ exec sh dev/verify-compile.sh \
     net/swordie/ms/enums/customscripts \
     net/swordie/ms/constants \
     net/swordie/ms/constants/questlineconstants \
+    net/swordie/ms/constants/lootconstants/common \
+    net/swordie/ms/constants/lootconstants/voyage \
     "net/swordie/ms/util/ResetClock.kt:net/swordie/ms/util/FileTime.kt" \
     "net/swordie/ms/util/Util.kt"
 
