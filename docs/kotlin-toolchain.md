@@ -329,7 +329,8 @@ Seven Java test files (`DisplayClockTest`, `RewardDisplayTest`, `RewardDisplaySe
 The nine classes of `net.swordie.ms` itself: `Server` (1,387 lines), `ServerConstants`, `ServerSettings`,
 `ServerPropertiesFile`, `ServerPropertyTable`, `ServerConfig`, `ServerStatus`, `ConsoleLog` and `EnvOverrides`. Their
 Java files are gone; `src/main/java/net/swordie/ms` now holds only the packages that are not Kotlin yet (`client`,
-`connection`, `constants`, `enums`, `handlers`, `jwzlib`, `life`, `loaders`, `scripts`, `tools`, `world`).
+`connection`, `constants`, `enums`, `handlers`, `life`, `loaders`, `scripts`, `tools`, `world`; `jwzlib` followed in
+the thirteenth batch, `tools` in the eleventh).
 
 The setting classes stay `object`s of `@JvmStatic` functions: nothing calls them through an instance, and `ServerConstants`
 in particular is read from Java as `ServerConstants.VERSION`, which a Kotlin `object` only answers with a real static
@@ -447,6 +448,72 @@ Not a rewrite batch: the things that kept `./kotlin test` and `./kotlin package`
   `tools/resetsim.sh` / `tools/rolltest.sh` with `target/classes` on the class path; there is no `tools/` script and
   `pom.xml` puts the classes in `bin/classes` (`<build><directory>` is `bin`). They now say
   `java -cp "bin/classes;<mvn dependency:build-classpath>"`, the same form `EquipDropCatalogGenerator` already used.
+
+## The thirteenth batch: `net.swordie.ms.jwzlib` (the .wz reader and its key crypto)
+
+All 24 files of the package (4,180 Java lines), in `src/main/kotlin/net/swordie/ms/jwzlib` and its `common`, `io` and
+`util` sub-packages: the .wz reader itself (`WzFile`, `WzDirectory`, `WzImage`, `WzProperty`, `WzEmpty`, `WzObject`,
+`WzDataException`), the two non-binary readers (`WzDataReader` for the 64-bit client's Data folder and its `.ms` packs,
+`WzXmlReader` for an XML export), `WzMsPack` (the pack format and its ChaCha20), the input streams (`WzInputStream`,
+`WzMappedInputStream`, `WzBufferInputStream`, `WzAsynchInputStream`), the string-key crypto (`WzTool`, `util.AES`,
+`util.BitTool`), the canvas/sound types (`common.PNG`, `common.MP3`, `util.DDSLineReader`), and the little helpers
+(`common.WzHeader`, `common.WzVersion`, `common.WzDataTool`, `util.GenericUtil`). This is the widest-reaching batch since
+the packet layer: 74 files outside the package open a `WzFile`, 68 handle a `WzObject`, 67 test `instanceof
+WzProperty<?>`.
+
+* **The Java signatures that Java code depends on are kept as they are, down to the unchecked casts.** `WzProperty<E>`
+  still has the `(String, E, Type)` and `(String, E, Type, boolean)` constructors (via `@JvmOverloads`; the Java tests
+  build trees with `new WzProperty<>(name, value, WzProperty.Type.STRING)`), `getValue()` still returns `E?`,
+  `getChildren()` returns `MutableMap<String, …>?` (Java tested it for null *and* called `.put()` on it — a test does
+  `mission.getChildren().put(...)`), and `getChild(name, default)` / `getChild(default, names…)` still return a `T`
+  that is really a `WzEmpty`. `WzEmpty` itself is still a `WzProperty` subclass, because `QuestData` checks
+  `instanceof WzEmpty`.
+* **`getPropertyType()` keeps its name.** A Kotlin `val pType` would have put an implicit `getPType()` on the class as
+  well, so the field is private (plain fields, no accessor) and the getter is written out. The same applies to
+  `WzImage`/`WzDirectory`/`WzFile`'s name/offset/size fields and to `PNG`/`MP3`, whose getters are the API
+  (`getWidth()`, `getLength()`, …). Where a private `val` shared a name with a written-out getter — `WzImage.children`,
+  `WzDirectory.images`/`directories`, `WzMsPack.path` — the field is renamed (`kids`, `imgs`, `dirs`, `packPath`).
+* **`@JvmOverloads` is only on `WzProperty`'s constructor**, where Java needs the three-argument form. It is *not* on
+  `getChild`: the one-argument overload it would generate reads as the plain `getChild(String)`, which Java callers use
+  with a null result.
+* **The whole `jwzlib` package still reads binary files byte for byte.** The ports keep the arithmetic that decides
+  every string and every offset: `readOffset()`'s hash ($-1$'s complement, `0x581C3F6D`, `rotateLeft` by the low five
+  bits, XOR with the int at the position, plus `2 * FILE_START`), the `0xAA`/`0xAAAA` string XOR counters, the
+  little-endian UTF-16 code-unit XOR, `decodeBuffer`'s block XOR, `WzTool.generateKey`'s 0x200000-byte key (fixed AES
+  key, per-version IVs, the last 15-byte block), and `AES` itself (tables, row shifts, `mul` on the log/antilog
+  tables). A single wrong bit in any of these makes every string in every .wz garbage, so they were translated
+  expression by expression rather than rewritten.
+* **The .ms pack reader keeps its ChaCha20 and key derivation intact** (`WzMsPack`): the filler length, the salt
+  scramble, the FNV-1a of the salt, the seed scramble (`d + 11 * (k / 11) + (c ^ (k >> 2)) + (a ^ b)`), the two 32-byte
+  keys from the file name and salt, and the table reader that restarts its counter on a block boundary.
+* **Kotlin's shifts take an `Int`**, so `WzTool.rotateLeft/rotateRight` and `DDSLineReader`'s alpha-block shifts write
+  `.toInt()` at the call and keep the Java parameter type (`byte`). `WzProperty.getIntValue()` keeps the Java's explicit
+  `UnsupportedOperationException` for a value type it cannot convert.
+* **`WzObject` keeps its raw-ish generic contract** (`E : WzObject<*, *>`, `T : WzObject<*, *>`). Java writes
+  `WzObject<?, ?>` in ~2,000 places and iterates it as `for (WzObject<?, ?> n : node)`, which needs the same two
+  wildcards and an `Iterable<T>` whose `iterator()` is `Iterator<T>`; `resolve()` keeps the unchecked `this as E` (it
+  is what makes `WzFile` a `WzObject<WzFile, …>` without a cast), and `clear()` keeps the "image means unparse,
+  anything else clears its children" split.
+* **`internal` replaced Java's package-private on the members only the package uses** (`putChild`, `setXmlSource`,
+  `WzImage.getOffset`, `WzEmpty`'s constructor) and on the two reader classes themselves (`WzDataReader`,
+  `WzXmlReader`, both package-private in the Java); `WzMsPack` and its nested types likewise. `WzObject.getPropertyValue`
+  became `internal` where Java had `protected`: only `WzFile` reads it, on another node.
+* **`WzBufInputStream` keeps the Java's odd little-endian `ByteBuffer`** with absolute `get(int)` (the order does not
+  affect absolute byte gets, but the map order is part of what the class does), and `WzMappedInputStream` still keeps
+  its `RandomAccessFile` open for `subMap` so an image is copied out of the map without a per-byte read.
+* **`PNG` still decodes the four `.wz` canvas formats and both DXT ones** through `DDSLineReader` (its arithmetic,
+  including the `int` parameters that are unsigned bytes and the `(char)` casts of `unpackRBG565`, is the upstream
+  Java-DDS code kept as it was), and produces the same `TYPE_4BYTE_ABGR` raster with band order `{2, 1, 0, 3}`.
+* **`WzTool.isList` is unchanged, quirk included**: it returns `readInteger() != 0x31474B50`, i.e. it says a file is a
+  list when it *is* a `PKG1` package. Nothing calls it (the readers decide the layout themselves), so it is ported as
+  it stands rather than fixed silently.
+* **`WzFile.OPENED` still caches a file per name** (`computeIfAbsent`) and `WzFile.image` still parses an image while
+  holding that file's monitor, because a binary .wz's images share one stream; the XML-export path still reads a single
+  image's file without listing the export.
+* **`BitToolTest` compiles against the same three methods** (`toInt16`, `toInt32`, `toInt64`, all `@JvmStatic` on the
+  `object`), and the ~40 Java test files that build small `WzProperty` trees (`ReactorItemEventsTest`,
+  `MobRequestStateTest`, `ErelLightErdaLinkTest`, …) still compile: same constructors, same `addChild`, same
+  `getChildren().put`.
 
 ## Still Maven-only
 
