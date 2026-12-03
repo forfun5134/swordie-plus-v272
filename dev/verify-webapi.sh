@@ -114,6 +114,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/webapi/site/SiteConfig.kt" \
     "net/swordie/webapi/site/LogTail.kt" \
     "net/swordie/webapi/site/News.kt" \
+    "net/swordie/webapi/ServiceKey.kt:net/swordie/webapi/TrustedProxies.kt:net/swordie/webapi/WebTls.kt:net/swordie/ms/ServerConstants.kt" \
     "net/swordie/ms/connection/crypto/MapleCrypto.kt" \
     "net/swordie/ms/world/shop/cashshop/CashShopCategory.kt" \
     "net/swordie/ms/world/shop/cashshop/CashShopLists.kt" \

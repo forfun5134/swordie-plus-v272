@@ -205,6 +205,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/character/skills/info/SkillUseInfo.kt:net/swordie/ms/client/character/skills/info/SecondAtomInfo.kt:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt:net/swordie/ms/jwzlib" \
     "net/swordie/orm/util/ORMUtil.kt:net/swordie/orm/util/ScriptRunner.kt" \
     "net/swordie/webapi/site/SiteConfig.kt:net/swordie/webapi/site/LogTail.kt:net/swordie/webapi/site/News.kt" \
+    "net/swordie/webapi/ServiceKey.kt:net/swordie/webapi/TrustedProxies.kt:net/swordie/webapi/WebTls.kt" \
     "net/swordie/ms/world/shop/cashshop/CashShopCategory.kt:net/swordie/ms/world/shop/cashshop/CashShopLists.kt" \
     "net/swordie/ms/client/character/events/EventBossEncounters.kt:net/swordie/ms/client/character/events/TeraObjective.kt" \
     "net/swordie/ms/client/character/events/EventBossClear.kt:net/swordie/ms/client/character/events/CreationEvidence.kt:net/swordie/ms/client/character/events/AccountRecords.kt" \
