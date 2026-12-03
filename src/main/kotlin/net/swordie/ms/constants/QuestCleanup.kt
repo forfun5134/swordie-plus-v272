@@ -1,22 +1,18 @@
-package net.swordie.ms.constants;
-
-import java.util.Arrays;
-import java.util.Set;
-import java.util.stream.Collectors;
+package net.swordie.ms.constants
 
 /**
  * Quests the game data has but that only clutter the quest list on this server.
- * <ul>
- * <li>{@link #REMOVED_QUESTS}: never started any more (players can't accept them, see QuestHandler), and the copies
- * characters had in progress were deleted (sql/migration/V87). These are the nameless 2018 event markers named "2",
- * "1-1" and "1-2" (16874-16877, 16913, 16914) and Korean/Japanese-only quests left over from the KMS/JMS data that
- * have no English text, no NPCs here, show up as garbled names, and that no other quest needs. Quests like that
- * which another quest requires, or that have a script, are kept.</li>
- * </ul>
+ *
+ * [REMOVED_QUESTS] are never started any more (players can't accept them, see QuestHandler), and the copies characters
+ * had in progress were deleted (sql/migration/V87). These are the nameless 2018 event markers named "2", "1-1" and
+ * "1-2" (16874-16877, 16913, 16914) and Korean/Japanese-only quests left over from the KMS/JMS data that have no
+ * English text, no NPCs here, show up as garbled names, and that no other quest needs. Quests like that which another
+ * quest requires, or that have a script, are kept.
  */
-public class QuestCleanup {
+object QuestCleanup {
 
-    public static final Set<Integer> REMOVED_QUESTS = Arrays.stream(new int[]{
+    @JvmField
+    val REMOVED_QUESTS: Set<Int> = hashSetOf(
             4003, 4004, 4005, 4006, 4007, 4008, 4009, 4010, 4011, 4012, 4013, 4014,
             4101, 4102, 4103, 4104, 4105, 4106, 4107, 4108, 4109, 4201, 4202, 4203,
             4204, 4205, 4206, 4207, 4208, 4209, 4213, 4214, 4215, 4216, 4217, 4218,
@@ -77,10 +73,9 @@ public class QuestCleanup {
             500561, 500562, 500563, 500564, 500565, 500566, 500567, 500568, 500569, 500620, 500838, 500852,
             500863, 500866, 500869, 500870, 500878, 500879, 500923, 500930, 500946, 500949, 500950, 500951,
             500962, 500963, 501000, 501035, 501049, 501072, 501085, 501165, 501166, 501230, 501282, 501298,
-            501316, 501349, 501363, 501409, 501447, 501596, 501597, 501598, 501599, 501650,
-    }).boxed().collect(Collectors.toUnmodifiableSet());
+            501316, 501349, 501363, 501409, 501447, 501596, 501597, 501598, 501599, 501650
+    )
 
-    public static boolean isRemoved(int questId) {
-        return REMOVED_QUESTS.contains(questId);
-    }
+    @JvmStatic
+    fun isRemoved(questId: Int): Boolean = REMOVED_QUESTS.contains(questId)
 }
