@@ -52,6 +52,9 @@ src/main/java/net/swordie/ms/loaders/SoulCollectionData.java
 src/main/java/net/swordie/ms/world/HeroicEconomy.java
 src/main/java/net/swordie/ms/world/WorldType.java
 src/main/java/net/swordie/ms/client/character/ExceptionalEnchantModule.java
+src/main/java/net/swordie/ms/world/WorldConfig.java
+src/main/java/net/swordie/ms/world/settings/WorldFeatureService.java
+src/main/java/net/swordie/ms/world/settings/WorldFeatureStore.java
 src/main/java/net/swordie/ms/world/field/Field.java
 src/main/java/net/swordie/ms/world/field/instance/Instance.java
 src/main/java/net/swordie/ms/constants/JobConstants.java
