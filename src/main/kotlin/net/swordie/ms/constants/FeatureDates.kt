@@ -23,9 +23,9 @@ object FeatureDates {
     /** The Special Mission ends five days before the D-day: the countdown needs at least a day of it. */
     const val WINTER_MIN_DAYS_TO_DDAY: Int = 6
 
-    /** The three Winter Countdown dates, as the client names them. */
-    @JvmStatic
-    fun winterDates(): Set<Feature> = setOf(Feature.WINTER_START, Feature.WINTER_DDAY, Feature.WINTER_END)
+    /** The three Winter Countdown dates, as the client names them. Used as a method reference by WorldFeatureStore. */
+    @JvmField
+    val WINTER_DATES: Set<Feature> = setOf(Feature.WINTER_START, Feature.WINTER_DDAY, Feature.WINTER_END)
 
     private val SHOWN: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/dd/yyyy", Locale.ROOT)
 
