@@ -508,11 +508,6 @@ object OzConstants {
         Position(-1250, -630)
     )
 
-    const val F14_START_EFFECT: String = "killing/first/start"
-    const val F14_MSG_EFFECT: String = "colossus/msg1"
-    const val F14_EXIT_EFFECT: String = "colossus/exit"
-    const val F14_CLEAR_SOUND: String = "Party1/Clear"
-
     @JvmStatic
     fun getUnlockCost(slotNumber: Int): Int = UNLOCK_SLOT_COST.getOrDefault(slotNumber, 0)
 
