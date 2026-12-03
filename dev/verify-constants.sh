@@ -168,7 +168,6 @@ src/main/java/net/swordie/orm/connection/*Helpers.java
 # SkillConstants reaches into every job class and the skill data structures, so pull those in wholesale.
 JAVA_DEPS="$JAVA_DEPS
 $(find src/main/java/net/swordie/ms/client/jobs -name '*.java' | sort)
-src/main/java/net/swordie/ms/client/character/skills/SkillStat.java
 src/main/java/net/swordie/ms/client/character/skills/Skill.java
 src/main/java/net/swordie/ms/client/character/skills/info/SkillInfo.java
 src/main/java/net/swordie/ms/client/character/skills/info/SecondAtomInfo.java
@@ -197,5 +196,6 @@ exec sh dev/verify-compile.sh \
     net/swordie/ms/eventlist \
     net/swordie/ms/util/container \
     "net/swordie/ms/connection/db/TrackedObject.kt:net/swordie/ms/connection/db/Saveable.kt:net/swordie/ms/connection/db/UnitOfWork.kt:net/swordie/ms/connection/db/DatabaseException.kt" \
-    "net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt"
+    "net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt" \
+    "net/swordie/ms/client/character/skills/SkillStat.kt"
 
