@@ -32,7 +32,7 @@ src/main/java/net/swordie/ms/client/User.java
 src/main/java/net/swordie/webapi/modules/UserModule.java
 src/main/java/net/swordie/ms/connection/ClientText.java
 src/main/java/net/swordie/ms/connection/packet/ActorNote.java
-src/main/java/net/swordie/ms/connection/api/ApiOutHeader.java
+src/main/kotlin/net/swordie/ms/connection/api/ApiOutHeader.kt
 src/main/java/net/swordie/ms/loaders/DataTable.java
 src/main/java/net/swordie/ms/client/partyquests/towerofoz/OzPillType.java
 "

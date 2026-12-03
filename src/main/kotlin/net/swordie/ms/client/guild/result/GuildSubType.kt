@@ -1,6 +1,7 @@
-package net.swordie.ms.client.guild.result;
+package net.swordie.ms.client.guild.result
 
-public enum GuildSubType {
+/** The reason a guild request was refused. */
+enum class GuildSubType(private val v: Int) {
     NotEnoughGGP(3),
     Cooltime(4),
 
@@ -16,21 +17,13 @@ public enum GuildSubType {
     NotGuildmaster(17),
 
     LimitSummonField(20),
+
     // 21~100 unk
     Failed_Unknown(100),
     NoGuild2(101),
     NoGuildOrGuildMaster(102),
     CharAlreadyInAlliance(103),
-    AllyInDifferentChannel(110),
-    ;
+    AllyInDifferentChannel(110);
 
-    private final int val;
-
-    GuildSubType(int val) {
-        this.val = val;
-    }
-
-    public int getVal() {
-        return val;
-    }
+    fun getVal(): Int = v
 }

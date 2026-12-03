@@ -30,7 +30,6 @@ src/main/java/net/swordie/ms/loaders/MobData.java
 src/main/java/net/swordie/ms/loaders/StringData.java
 src/main/java/net/swordie/ms/client/character/items/BodyPart.java
 src/main/java/net/swordie/ms/client/character/items/ScrollUpgradeInfo.java
-src/main/java/net/swordie/ms/life/pet/PetSkill.java
 src/main/java/net/swordie/ms/client/character/items/Item.java
 src/main/java/net/swordie/ms/client/character/items/Equip.java
 src/main/java/net/swordie/ms/loaders/ItemData.java
@@ -48,7 +47,6 @@ src/main/java/net/swordie/ms/loaders/containerclasses/MonsterCollectionMobInfo.j
 src/main/java/net/swordie/ms/connection/Encodable.java
 src/main/java/net/swordie/ms/connection/ClientText.java
 src/main/java/net/swordie/ms/connection/packet/ActorNote.java
-src/main/java/net/swordie/ms/connection/api/ApiOutHeader.java
 src/main/java/net/swordie/ms/connection/packet/WvsContext.java
 src/main/java/net/swordie/ms/connection/packet/model/MessagePacket.java
 src/main/java/net/swordie/ms/connection/packet/model/*.java
@@ -212,6 +210,12 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/character/events/EventBossEncounters.kt:net/swordie/ms/client/character/events/TeraObjective.kt" \
     "net/swordie/ms/client/character/events/EventBossClear.kt:net/swordie/ms/client/character/events/CreationEvidence.kt:net/swordie/ms/client/character/events/AccountRecords.kt" \
     "net/swordie/ms/world/events/ActionResult.kt:net/swordie/ms/world/events/RunPhase.kt:net/swordie/ms/world/events/RewardChoice.kt:net/swordie/ms/world/events/EventRunContract.kt:net/swordie/ms/world/events/Track.kt:net/swordie/ms/world/events/RunDraft.kt:net/swordie/ms/world/events/BurningEventRun.kt" \
+    "net/swordie/ms/client/character/cards/CharacterCard.kt:net/swordie/ms/client/character/cards/MonsterBookInfo.kt:net/swordie/ms/constants/ItemConstants.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
+    "net/swordie/ms/client/character/familiar/FamiliarBadgeInfo.kt:net/swordie/ms/client/character/familiar/FamiliarCodexUpdateMask.kt:net/swordie/ms/client/character/familiar/FamiliarModifiedMask.kt:net/swordie/ms/client/character/familiar/FamiliarModifiedType.kt:net/swordie/ms/client/character/familiar/FamiliarSkillTarget.kt" \
+    "net/swordie/ms/client/guild/GuildEmblemImage.kt:net/swordie/ms/client/guild/GuildPermission.kt:net/swordie/ms/client/guild/bbs/GuildBBSType.kt:net/swordie/ms/client/guild/result/GuildRequestType.kt:net/swordie/ms/client/guild/result/GuildSubType.kt" \
+    "net/swordie/ms/world/shop/BuyLimitInfo.kt:net/swordie/ms/world/shop/ShopRequestType.kt:net/swordie/ms/world/shop/ShopTabIndex.kt:net/swordie/ms/world/shop/result/ShopResultType.kt:net/swordie/ms/util/FileTime.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt" \
+    "net/swordie/ms/life/AreaStrike.kt:net/swordie/ms/life/DeathType.kt:net/swordie/ms/life/mob/EscortDest.kt:net/swordie/ms/life/mob/MobEffect.kt:net/swordie/ms/life/mob/MobMoveAction.kt:net/swordie/ms/life/mob/RelMobZoneType.kt:net/swordie/ms/life/pet/PetSkill.kt:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
+    "net/swordie/ms/connection/api/ApiInHeader.kt:net/swordie/ms/connection/api/ApiOutHeader.kt" \
     "net/swordie/ms/client/character/BeautyAlbum.kt:net/swordie/ms/client/character/ClientFieldLoad.kt:net/swordie/ms/client/character/CoupleRecord.kt:net/swordie/ms/client/character/EconomicTransaction.kt:net/swordie/ms/client/character/FarmPotential.kt:net/swordie/ms/client/character/HeroicGiftRewards.kt:net/swordie/ms/client/character/ItemPot.kt:net/swordie/ms/client/character/LastMap.kt:net/swordie/ms/client/character/LikePoint.kt:net/swordie/ms/client/character/Macro.kt:net/swordie/ms/client/character/MarriageRecord.kt:net/swordie/ms/client/character/MiniRoom.kt:net/swordie/ms/client/character/MonsterCollectionReward.kt:net/swordie/ms/client/character/NonCombatStatDayLimit.kt:net/swordie/ms/client/character/Ranking.kt:net/swordie/ms/client/character/RunnerGameRecord.kt:net/swordie/ms/client/character/SPSet.kt:net/swordie/ms/client/character/TestClassRotation.kt" \
     net/swordie/ms/client/character/items \
     "net/swordie/ms/enums/ItemGrade.kt" \

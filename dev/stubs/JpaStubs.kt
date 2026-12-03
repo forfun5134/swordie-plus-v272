@@ -43,3 +43,15 @@ interface AttributeConverter<X, Y> {
 enum class GenerationType { TABLE, SEQUENCE, IDENTITY, AUTO }
 
 enum class EnumType { ORDINAL, STRING }
+
+@Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY, AnnotationTarget.PROPERTY_GETTER)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class ElementCollection
+
+@Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY, AnnotationTarget.PROPERTY_GETTER)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class CollectionTable(val name: String = "", val joinColumns: Array<JoinColumn> = [])
+
+@Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY, AnnotationTarget.PROPERTY_GETTER, AnnotationTarget.ANNOTATION_CLASS)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class JoinColumn(val name: String = "", val referencedColumnName: String = "")

@@ -5,6 +5,8 @@
 package net.swordie.ms.constants
 
 object ItemConstants {
+    const val MOB_CARD_BASE_ID: Int = 2380000
+
     fun isArcaneSymbol(itemId: Int): Boolean = false
 
     fun isAuthenticForceSymbol(itemId: Int): Boolean = false

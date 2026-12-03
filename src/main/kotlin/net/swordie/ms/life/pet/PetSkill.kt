@@ -1,9 +1,7 @@
-package net.swordie.ms.life.pet;
+package net.swordie.ms.life.pet
 
-/**
- * Created on 4/20/2018.
- */
-public enum PetSkill {
+/** A pet's unlocked abilities, one bit each. */
+enum class PetSkill(private val v: Int) {
     ITEM_PICKUP(0x1),
     EXPANDED_AUTO_MOVE(0x2),
     AUTO_MOVE(0x4),
@@ -17,17 +15,7 @@ public enum PetSkill {
     PET_SHOP(0x400),
     RECALL(0x800),
     AUTO_SPEAKING(0x1000),
-    AUTO_ALL_CURE(0x2000),
+    AUTO_ALL_CURE(0x2000);
 
-    ;
-
-    private final int val;
-
-    public int getVal() {
-        return val;
-    }
-
-    PetSkill(int val) {
-        this.val = val;
-    }
+    fun getVal(): Int = v
 }
