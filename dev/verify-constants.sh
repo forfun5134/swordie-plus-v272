@@ -11,8 +11,7 @@ set -eu
 cd "$(dirname "$0")/.."
 
 JAVA_DEPS="
-src/main/java/net/swordie/ms/constants/ServerRates.java
-src/main/java/net/swordie/ms/constants/ItemConstants.java
+src/main/java/net/swordie/ms/constants/SkillConstants.java
 src/main/java/net/swordie/ms/client/character/Char.java
 src/main/java/net/swordie/ms/loaders/DataTable.java
 src/main/java/net/swordie/ms/loaders/FieldData.java
@@ -23,12 +22,21 @@ src/main/java/net/swordie/ms/client/character/skills/info/ToBaseStat.java
 src/main/java/net/swordie/ms/world/field/Portal.java
 src/main/java/net/swordie/ms/client/character/home/Home.java
 src/main/java/net/swordie/ms/client/character/commerce/voyage/VoyageConstants.java
+src/main/java/net/swordie/ms/life/drop/Drop.java
 src/main/java/net/swordie/ms/life/drop/DropInfo.java
 src/main/java/net/swordie/ms/life/mob/Mob.java
 src/main/java/net/swordie/ms/life/mob/ForcedMobStat.java
 src/main/java/net/swordie/ms/life/mob/MobAppearType.java
 src/main/java/net/swordie/ms/loaders/MobData.java
 src/main/java/net/swordie/ms/loaders/StringData.java
+src/main/java/net/swordie/ms/client/character/items/BodyPart.java
+src/main/java/net/swordie/ms/client/character/items/EquipPrefix.java
+src/main/java/net/swordie/ms/client/character/items/RequiredJob.java
+src/main/java/net/swordie/ms/client/character/items/ScrollUpgradeInfo.java
+src/main/java/net/swordie/ms/client/character/items/SymbolType.java
+src/main/java/net/swordie/ms/client/character/items/FlameRules.java
+src/main/java/net/swordie/ms/client/character/items/ItemOption.java
+src/main/java/net/swordie/ms/life/pet/PetSkill.java
 src/main/java/net/swordie/ms/client/character/items/Item.java
 src/main/java/net/swordie/ms/client/character/items/Equip.java
 src/main/java/net/swordie/ms/loaders/ItemData.java

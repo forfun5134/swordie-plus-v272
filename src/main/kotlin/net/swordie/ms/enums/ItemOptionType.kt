@@ -18,5 +18,8 @@ enum class ItemOptionType(private val v: Int) {
 
     fun getVal(): Int = v
 
-    fun getByVal(`val`: Int): ItemOptionType? = values().firstOrNull { it.getVal().toInt() == `val` }
+    companion object {
+        @JvmStatic
+        fun getByVal(`val`: Int): ItemOptionType? = values().firstOrNull { it.getVal() == `val` }
+    }
 }
