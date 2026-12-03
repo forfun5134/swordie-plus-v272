@@ -201,6 +201,48 @@ carry a `sic` note.
 (`src/test/kotlin`) use `kotlin.test` and run on the JUnit 4 runner this module configures, which needs that bridge.
 Without it `./kotlin test` compiles the test sources but cannot load `kotlin.test.Test`.
 
+## The seventh batch: the rest of `net.swordie.ms.util`
+
+The whole package is Kotlin now. Besides `Util` and `FileTime` (previous batch) that is `ResetClock`, `PerfLog`,
+`Randomizer`, `UserUtil`, `LoginAttemptLimiter`, `ErrorLogger`, `XMLApi`, `AntiMacro`, `MetaProgramming`,
+`ClassSizeChecker`, `HeapDumper`, `FileMd5`, `SharkPropertyMaker`, `MobDropEntryNamer`, `SystemTime`,
+`HandleTimeInfo`, `IntegerValue`, `Loader` and `Saver`.
+
+The same rule as `Util` applies, for the same reason: these are statics, so their helpers are Kotlin `object`s whose
+members are `@JvmStatic`, and the constants Java reads (`ResetClock.DEFAULT_ZONE`, `UserUtil.MAX_PIC_LENGTH`,
+`PerfLog.REPORT_MINUTES`, `AntiMacro.FONTS`, `LoginAttemptLimiter.WINDOW_MINUTES`, `ClassSizeChecker.UNSAFE`) are
+`@JvmField`s. `ResetClock` alone has ~500 Java call sites and ~140 tests calling `ResetClock.useForTest(...)`, so a
+`ResetClock.INSTANCE` sweep was not worth it. `Mockito.mockStatic(Randomizer.class)` in `EtherionRelicsTest` and
+`Randomizer.isSuccess(anyInt())` mock the *static* methods, which only works because they are still static.
+
+What has to stay exactly as it was, and why:
+
+* **`Loader`/`Saver` are Kotlin annotations.** `Server` and the loaders read them reflectively
+  (`method.getAnnotation(Loader.class)`), and the annotated methods are Java; a Kotlin annotation with the same
+  `varName()` element is the same class file shape, so nothing on either side changed.
+* **`SystemTime` is a JPA entity.** `id` is a `@JvmField`; `year` and `month` stay properties with `@Column` on the
+  accessors, because a `@JvmField year` would have to live next to a `getYear()` that clashes with
+  `java.lang.reflect.AnnotatedElement.getYear()` in the hierarchy a Kotlin class inherits from. The ORM's
+  `EntityHolder` reads entities through the bean accessors, which is what it did before.
+* **`AntiMacro`'s enums keep `getVal()`.** `WvsContext.antiMacroResult` calls `antiMacroType.getVal()` and passes a
+  `byte`, so a Kotlin property would have renamed the method to `getVal()` -> fine, but `val` is a keyword: the backing
+  property is private and `getVal()` is spelled out.
+
+Three things are *not* a straight port, on purpose:
+
+* `XMLApi.getRoot(File)` and `getNodeByPath(...)` return null instead of throwing a `NullPointerException` out of
+  `dBuilder.parse(...)` when the document builder itself could not be made (the old code logged that and then called
+  `parse` on null). Callers already checked for null.
+* `HeapDumper` keeps its `while (exists)` loop, but no longer reassigns its parameter to build the name; the loop
+  builds `fileName` from the base name each time, so a second call does not keep appending timestamps.
+* `MobDropEntryNamer` and `SharkPropertyMaker` keep their `main`s, so `java -cp ... net.swordie.ms.util.X` still works.
+
+`MetaProgramming` is a straight port as well, including the ~150 hard-coded item names in `checkItemIds` and the
+`D:\Swordie\...` scratch paths; those tools are run by hand and their paths are part of what they are.
+
+`src/test/kotlin/net/swordie/ms/util/ResetClockAndUtilsTest.kt` covers the reset day (fixed clocks, zone changes,
+weekly/monthly resets, `dayOf(FileTime)`), the login rules and the failure window.
+
 ## Still Maven-only
 
 The fat jar (`bin/maplestory-<version>.jar`, with the log4j `Multi-Release` manifest entry and the merged
