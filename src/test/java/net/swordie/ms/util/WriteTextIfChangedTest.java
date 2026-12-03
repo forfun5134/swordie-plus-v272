@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.time.Instant;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -35,7 +36,7 @@ public class WriteTextIfChangedTest {
     public void sameContentIsNotRewritten() throws Exception {
         Path file = tmp.getRoot().toPath().resolve("Etc.txt");
         Files.write(file, utf8("4210012 - Eternal Fiancé Ring\r\n\r\n"));
-        FileTime old = FileTime.fromMillis(1_000_000_000_000L);
+        FileTime old = FileTime.from(Instant.ofEpochMilli(1_000_000_000_000L));
         Files.setLastModifiedTime(file, old);
         assertFalse(Util.writeTextIfChanged(file, "4210012 - Eternal Fiancé Ring\n\n"));
         assertFalse(Util.writeTextIfChanged(file, "4210012 - Eternal Fiancé Ring\r\n\r\n"));
@@ -46,7 +47,7 @@ public class WriteTextIfChangedTest {
     public void lfFileKeepsLf() throws Exception {
         Path file = tmp.getRoot().toPath().resolve("Use.txt");
         Files.write(file, utf8("2000004 - Elixir\n\n"));
-        FileTime old = FileTime.fromMillis(1_000_000_000_000L);
+        FileTime old = FileTime.from(Instant.ofEpochMilli(1_000_000_000_000L));
         Files.setLastModifiedTime(file, old);
         assertFalse(Util.writeTextIfChanged(file, "2000004 - Elixir\n\n"));
         assertEquals(old, Files.getLastModifiedTime(file));

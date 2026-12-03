@@ -17,8 +17,8 @@ import java.util.function.Supplier
  * says at each step. A key that should turn at the reset zone's midnight but doesn't (or turns at another zone's
  * midnight) is code that reads the real clock or its own time zone: those lines are marked.
  *
- * Run from the server folder after a compile (`tools/resetsim.sh`): `java -cp target/classes;deps
- * net.swordie.ms.tools.ResetSim [Wed date]`.
+ * Run from the server folder after a compile: `java -cp "bin/classes;<mvn dependency:build-classpath>"
+ * net.swordie.ms.tools.ResetSim [Wed date]` (Maven writes its output to bin/classes, see pom.xml).
  */
 object ResetSim {
 

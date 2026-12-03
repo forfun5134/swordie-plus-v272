@@ -23,8 +23,9 @@ import java.util.EnumMap
  * real server code and prints the measured rates next to the GMS numbers we use. A rate more than 4 standard errors
  * off is marked "<-- MISMATCH".
  *
- * Run from the server folder after a compile (`tools/rolltest.sh`):
- * `java -cp target/classes;deps net.swordie.ms.tools.RollTest --world <id> [--server] [N] [item]`.
+ * Run from the server folder after a compile: `java -cp "bin/classes;<mvn dependency:build-classpath>"
+ * net.swordie.ms.tools.RollTest --world <id> [--server] [N] [item]` (Maven writes its output to bin/classes, see
+ * pom.xml).
  *
  * Uses the dat files (dat/equips.dat, dat/itemOptions.dat) and reads the database (the game settings of the world
  * named by --world), so with --server the rates are what that world rolls (luck_boost, prime_line_chance...). Each
