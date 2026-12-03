@@ -165,6 +165,42 @@ What kept the Java-visible surface intact:
 re-entrancy: a packet that reaches the overridden `write` while a login sequence is running is queued, and
 `finishLoginSequence` sorts the queue before sending.
 
+## The sixth batch: `Util` and `FileTime`
+
+`net.swordie.ms.util.Util` and `net.swordie.ms.util.FileTime` are Kotlin now, with no Java call site touched: both keep
+every name the server uses, so the roughly 1700 `Util.` calls and the ~1170 `FileTime` uses compile as they are.
+
+`Util` is an `object`, and every member is `@JvmStatic`. That is the deliberate exception to the "no Java-friendly
+surface" rule: without it every one of those call sites would have to become `Util.INSTANCE.x(...)`, a large mechanical
+diff across ~250 files that buys nothing. Two fields are `@JvmField` because Java reads them as plain statics and
+because their property accessors would collide:
+
+* `random` - `Collections.shuffle(order, Util.random)`, `RangeScrolls.roll(range, Util.random::nextInt)`, and
+  `Option.keyRng = Util.random`;
+* `EMPTY_SET` - handed out as the "no life of this type" answer. It is a `LinkedHashSet` (as before, a `HashSet`) that
+  nothing mutates; the `@JvmField` also stops `Util.getEmptySet()` from being generated next to `getRandom`.
+
+The method named `makeSet(int[])` stays an overload of `makeSet(T...)`: they are different JVM descriptors, so the Java
+call sites that pass an `int...` (`Util.makeSet(templateIds)`) keep working, and Kotlin callers pick by the argument.
+
+`FileTime` stays a class with the same constructors, the same `getLowDateTime()`/`getHighDateTime()`/`getId()`/
+`setId()`/`setConvertedForClient()` methods and a public `Type` enum, because the ORM writes it through
+`FileTimeConverter`, `Item.dateExpire` is a `FileTime`, and the packet code calls `encodeFT`. Two details worth knowing:
+
+* the sentinels are compared by value (`equals` on the low/high pair), not by identity, exactly as before, so
+  `FileTime(FileTime.Type.MAX_TIME.val)` is stamped "converted for client" by the constructor;
+* the tick constant is `116444736000000000L`, not the `116444592000000000L` that sits (unused) in `Type.FT_UT_OFFSET`.
+  Copying the enum value over would have moved every emitted time by 16 seconds.
+
+`isAfter(LocalDateTime)` still returns `toLocalDateTime().isBefore(...)`, which is backwards, and `getLongValue()` keeps
+the old `(low + high) << 32` precedence, which is not `toLong()`. Both are kept because no call site passes a
+`LocalDateTime` and nothing compares the two longs; changing behaviour under a rewrite is worse than a comment, so both
+carry a `sic` note.
+
+`module.yaml` also gained `org.jetbrains.kotlin:kotlin-test-junit:2.5.0` in `test-dependencies`: the Kotlin tests
+(`src/test/kotlin`) use `kotlin.test` and run on the JUnit 4 runner this module configures, which needs that bridge.
+Without it `./kotlin test` compiles the test sources but cannot load `kotlin.test.Test`.
+
 ## Still Maven-only
 
 The fat jar (`bin/maplestory-<version>.jar`, with the log4j `Multi-Release` manifest entry and the merged
