@@ -1,0 +1,52 @@
+#!/bin/sh
+#
+# Compiles one or more packages with a plain kotlinc, without the Kotlin Toolchain or Maven.
+#
+# The Toolchain provisions its own JDK and dependencies from the internet. This script is for the case where a
+# kotlinc and a dependency set already exist locally (a CI image, or a sandbox without Maven): give it KOTLINC (the
+# kotlinc launcher), JAVA_HOME and JARS (a directory holding the pom's dependencies as jars) and the package paths to
+# check. It only works for packages that do not reach into the Java-only side of the tree (Java cannot be compiled
+# without javac, so a package whose sources call, say, `net.swordie.ms.client.character.Char` is out of scope).
+#
+# Usage: dev/verify-compile.sh net/swordie/ms/enums moe/maple/miho
+#        JARS=~/.m2/repository tools/verify-compile.sh net/swordie/ms/enums
+
+set -eu
+
+KOTLINC="${KOTLINC:-kotlinc}"
+JAVA_HOME="${JAVA_HOME:-}"
+JARS="${JARS:-}"
+OUT="${OUT:-build/verify-compile}"
+
+if [ -n "$JAVA_HOME" ]; then
+    PATH="$JAVA_HOME/bin:$PATH"
+    export PATH
+fi
+
+if [ -z "$JARS" ]; then
+    echo "set JARS to a directory of jars (the dependencies in module.yaml), or to a Maven repository" >&2
+    exit 2
+fi
+
+cd "$(dirname "$0")/.."
+
+CP=$(find "$JARS" -name '*.jar' | tr '\n' ':')
+
+SOURCES=""
+for package in "$@"; do
+    for file in $(find "src/main/kotlin/$package" -name '*.kt'); do
+        SOURCES="$SOURCES $file"
+    done
+done
+
+if [ -z "$SOURCES" ]; then
+    echo "usage: $0 <package under src/main/kotlin>..." >&2
+    exit 2
+fi
+
+rm -rf "$OUT"
+echo "compiling into $OUT:"
+echo "$SOURCES" | tr ' ' '\n' | sed '/^$/d' | sed 's|src/main/kotlin/||' | sed 's|/[^/]*$||' | sort | uniq -c
+# shellcheck disable=SC2086
+"$KOTLINC" -nowarn -jvm-target 21 -cp "$CP" $SOURCES -d "$OUT"
+echo "ok"
