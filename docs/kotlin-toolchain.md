@@ -515,6 +515,37 @@ WzProperty<?>`.
   `MobRequestStateTest`, `ErelLightErdaLinkTest`, …) still compile: same constructors, same `addChild`, same
   `getChildren().put`.
 
+### The correction sweep over the `jwzlib` port
+
+Nothing here could be compiled (no JDK, Maven or `kotlinc` in the sandbox), so the port was re-read line by line and
+the following were fixed; they are the Kotlin traps that a Java translation hits in this package.
+
+* **Generic inference on `WzProperty`**: `WzProperty(name, null, Type.NULL)` cannot infer `E`, and a bare `null` value
+  (containers, `UOL`, sound, canvas) or a `Point`/`PNG`/`MP3` value picks nothing either. Every constructor call now
+  names its type argument — `Any?` for containers and null-valued nodes, `Short`/`Int`/`Float`/`Double`/`String`/
+  `Long`/`Point`/`PNG`/`MP3` where the stored value is known (the four property tags in `WzProperty.parse`, the
+  extended tags, `WzXmlReader.readProperty`, `WzDataReader`, and `WzFile.addDataWzProperty`, which now switches on the
+  boxed value type instead of passing it to an inferred constructor).
+* **`getIntValue()`/`getLongValue()`** use `when (v) { is Int -> … }`: `v == null || v is String` leaves a smart cast
+  that is not usable in the following branch.
+* **No `!!` left in the package.** `WzObject.getChildByPath` returns null instead (`cur?.getChild(child) ?: return
+  null`), `clear()` uses `getChildren()?.clear()` so a leaf stays a no-op instead of throwing as `!!` would, and
+  `WzFile.logOnce`/`WzDataReader` use `?.`/local copies.
+* **Definite assignment**: Java's zero-initialised fields became `private var` with defaults (`WzImage`, `WzDirectory`,
+  `WzFile`), since Kotlin requires every constructor to initialise every property.
+* **`const val` is not `static final`**: `AES`'s `ROUNDS`/`BLOCK_SIZE`/`KEY_LENGTH`/`COL_SIZE`/`NUM_COLS`/`ROOT` are
+  `@JvmField val` in the companion (a `const` would be inlined into callers), and `WzDataReader.WRONG_VERSION` is a
+  plain `val` because it concatenates `ServerConstants.VERSION`, which is not a constant expression.
+* **Kotlin does not inherit nested types into a subclass's scope**, so `WzEmpty` spells out
+  `WzProperty.Type.STRING`; the companion's `parse` is lexically inside `WzProperty` and can still write `Type.NULL`.
+* **`+=` on an array element** (`x[a] += x[b]`) resolves to `plusAssign` if the element type has one; `WzMsPack`'s
+  ChaCha20 quarter-round writes `x[a] = x[a] + x[b]`.
+* **`ByteBuffer` has no property syntax** for its getters: `WzMappedInputStream`/`WzMsPack` read `getInt()` at a
+  `0L` offset (`FileChannel.map`/`ByteBuffer.map` take a `long`), and `PNG.inflateData()` keeps `index` branch-local so
+  no `val` is assigned twice.
+* **A `val` assigned only inside `try` does not compile** — `WzMappedInputStream`'s and `WzXmlReader`'s helpers use the
+  try-expression form (`= try { … } catch …`), and `ArrayDeque.peek()` is nullable, so its callers take a local.
+
 ## Still Maven-only
 
 The fat jar (`bin/maplestory-<version>.jar`, with the log4j `Multi-Release` manifest entry and the merged
