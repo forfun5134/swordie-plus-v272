@@ -546,6 +546,36 @@ the following were fixed; they are the Kotlin traps that a Java translation hits
 * **A `val` assigned only inside `try` does not compile** — `WzMappedInputStream`'s and `WzXmlReader`'s helpers use the
   try-expression form (`= try { … } catch …`), and `ArrayDeque.peek()` is nullable, so its callers take a local.
 
+## Verifying without the Toolchain (and what it found)
+
+The Toolchain needs the internet for its JDK and dependencies. When only a `kotlinc` and a set of jars are available,
+`dev/verify-compile.sh` compiles one or more packages directly:
+
+```shell
+JAVA_HOME=/path/to/jdk KOTLINC=/path/to/kotlinc JARS=/path/to/jars \
+    dev/verify-compile.sh net/swordie/ms/enums moe/maple/miho
+```
+
+Packages that reach into the Java-only side of the tree cannot be checked this way (Java cannot be compiled without
+`javac`), so the script is meant for the packages whose Java sources are gone.
+
+**Running it for the first time found real errors that the line-by-line review had missed**, which is why it is now
+part of the routine for every batch:
+
+| Where | What was wrong | Fix |
+| ----- | -------------- | --- |
+| `moe.maple.miho.line.MutableLine` | declared `class`, so `Foothold` could not extend it — Kotlin classes are final by default | `open class` |
+| `moe.maple.miho.line.ImmutableLine` | called `compX`/`compY`/`plot` without the `Line` companion receiver | `Line.compX(...)` |
+| `moe.maple.miho.rect.PackedRect` | `x(rect)`/`y(rect)`/`w(rect)`/`h(rect)` return `Short`; Java widened implicitly, Kotlin does not | private `xi`/`yi`/`wi`/`hi` for the arithmetic, public signatures unchanged |
+| `moe.maple.miho.space.PhysicalSpace2D` | the `bst`/`quad` imports were missing; `AbstractQuad` had no `stream()`; `streamQuads` used Kotlin's `flatMap` | imports, `stream() = values.stream()`, `java.util.Arrays.stream(quads)` |
+| `net.swordie.ms.jwzlib.WzObject` | the Java's raw self-referential bound (`E extends WzObject`) is the *finite bound restriction* in Kotlin | `abstract class WzObject<E : WzObject<E, *>, T : WzObject<*, *>>` |
+| `net.swordie.ms.jwzlib` | a star-projected `T` is not a `WzObject<*, *>` | the unchecked cast the Java made implicitly |
+| `net.swordie.ms.jwzlib.WzXmlReader` | Kotlin does not see a Java interface's static `newFactory()` | `XMLInputFactory::class.java.getMethod("newFactory").invoke(null)` |
+| `net.swordie.ms.connection.Packet` | `clone()` has to be `open`: `Any.clone()` is protected and final, and the Java overrode it in `InPacket`/`OutPacket` | `public open fun clone()` |
+
+The enums batch also had to deal with the Kotlin keyword `val` (the Java field `val` is `v` here; `getVal()` keeps
+the Java name) and with `Enum.name` being final (`MaplePlannerRowType`'s field is `rowName`).
+
 ## Still Maven-only
 
 The fat jar (`bin/maplestory-<version>.jar`, with the log4j `Multi-Release` manifest entry and the merged
