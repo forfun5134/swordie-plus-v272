@@ -281,6 +281,42 @@ Two things are deliberately not "fixed":
 rollback actions), the batch gate, id assignment on rollback, and the converters including the FILETIME sentinels. The
 proxy-driver tests (`UnitOfWorkTest`, `BackgroundWritesTest`, ...) stay Java and keep exercising the statement path.
 
+## The ninth batch: `events`, `eventlist`, `ext`, `logging`, `socialbot`
+
+Five small-to-medium packages in one batch: `net.swordie.ms.events` (`Events`), `net.swordie.ms.eventlist` (all ten
+classes), `net.swordie.ms.ext` (`ServerExtension`, `ServerHooks`), `net.swordie.ms.logging` (`TradeTransaction`,
+`TransactionLogger`) and `net.swordie.ms.socialbot` (`SocialBots`, `SocialBotFilter`, `SocialBotHooks`, `journey/*`).
+Their Java directories are gone; 4,256 lines of Java became ~4,100 lines of Kotlin.
+
+Most of it is mechanical, but four things are not:
+
+* **`Events` stays an `object` of `@JvmStatic` functions.** Seventeen files import it and call
+  `Events.onMobDeath(field, mob)`; there is no state worth an instance. Two `sic`s are kept: `JobMedalModule.check`
+  and `ReactorItemEvents.onItemDropped` both return a value the Java dropped, and `fieldOwnershipManager` is still
+  dereferenced without a null check in `onMobDamaged` (the field is set before any mob can be damaged).
+* **The record-shaped classes keep their accessor names.** `WinterSchedule` is a plain class with private
+  `startDate`/`ddayDate`/`endDate` and `start()`/`dday()`/`end()` accessors plus `equals`/`hashCode`, because
+  `WinterSchedule.CLIENT` is compared with `equals` and the web route, the tests and `RewardDisplay` all call the
+  accessors. The same pattern is used for `WinterProgress` (fields renamed `daysCounted`, `killsThisWeek`, … with the
+  old getter names), `WinterCountdown.Settings`/`Ctx`/`View`/`CheckIn`/`Pass`, `WinterAccounts.Decision`/`Done`,
+  `RewardDisplay.Entry`/`DisplayList` and `WinterRewardStore.StaleRevisionException`. Kotlin gives a property and a
+  same-named function the same JVM signature for a getter, so a field and an accessor can never both be `countdownDays`.
+* **`ext.ServerHooks.Hooks` is still an interface with default bodies.** `WebsiteExtension` implements it as
+  `ServerHooks.Hooks` and calls `Hooks.super.onServerStarted()`, and about a dozen tests implement it anonymously; an
+  abstract class would break both. `ServerHooks` itself is an object with `@JvmStatic` `load`/`loadOnly`.
+* **`TransactionLogger` resolves its dao lazily.** A `by lazy` field replaces the Java static initialiser, so
+  `TradeTransactionDao` isn't class-initialised before the database exists (a deliberate, small deviation: the first
+  logged transaction instead of the class load pays for it).
+
+`WinterCountdown` is the one large file (1,460 Java lines). It is a straight port: the account row still decides inside
+its own transaction with the row locked, the items are still prepared before the commit and written in it, and the
+kill counter is still per-account in memory and flushed at logout. `internal`-only members became public where the Java
+tests in `net.swordie.ms.eventlist` reach them (`context`, `view`, `use`, `useRewards`, `claimGifts`, the button ids).
+
+Seven Java test files (`DisplayClockTest`, `RewardDisplayTest`, `RewardDisplaySenderTest`, `WinterScheduleTest`,
+`WinterCountdownTest`, `WinterCountdownAccountsIntegrationTest`, `WinterRewardStoreIntegrationTest`) and the web API's
+`WinterCountdownRoute` still compile against the same names.
+
 ## Still Maven-only
 
 The fat jar (`bin/maplestory-<version>.jar`, with the log4j `Multi-Release` manifest entry and the merged
