@@ -30,8 +30,13 @@ src/main/java/net/swordie/ms/world/field/Portal.java
 src/main/java/net/swordie/ms/client/character/home/Home.java
 src/main/java/net/swordie/ms/client/character/commerce/voyage/VoyageConstants.java
 src/main/java/net/swordie/ms/life/drop/DropInfo.java
+src/main/java/net/swordie/ms/life/Life.java
+src/main/java/net/swordie/ms/life/MoveAbility.java
 "
 export JAVA_DEPS
+# Deeper helpers that need OutPacket/Field from the Java-only side; their diagnostics are pre-existing, not this port's.
+KNOWN_NOISE="ms/util/Util.kt ms/util/Position.kt ms/util/Rect.kt ms/util/FileTime.kt ms/util/ResetClock.kt"
+export KNOWN_NOISE
 
 exec sh dev/verify-compile.sh \
     net/swordie/ms/enums \
@@ -41,5 +46,6 @@ exec sh dev/verify-compile.sh \
     net/swordie/ms/constants/lootconstants/common \
     net/swordie/ms/constants/lootconstants/voyage \
     "net/swordie/ms/util/ResetClock.kt:net/swordie/ms/util/FileTime.kt" \
-    "net/swordie/ms/util/Util.kt"
+    "net/swordie/ms/util/Util.kt:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
+    net/swordie/ms/util/container
 

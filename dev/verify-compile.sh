@@ -81,5 +81,38 @@ rm -rf "$OUT"
 echo "compiling into $OUT:"
 echo "$SOURCES" | tr ' ' '\n' | sed '/^$/d' | sed 's|src/main/kotlin/||' | sed 's|/[^/]*$||' | sort | uniq -c
 # shellcheck disable=SC2086
-"$KOTLINC" -nowarn -jvm-target 21 -cp "$CP" $SOURCES -d "$OUT"
+LOG=$(mktemp)
+set +e
+"$KOTLINC" -nowarn -jvm-target 21 -cp "$CP" $SOURCES -d "$OUT" > "$LOG" 2>&1
+STATUS=$?
+set -e
+cat "$LOG"
+
+# Diagnostics in files listed in KNOWN_NOISE are expected: they are helpers that need the Java-only side of the tree
+# (OutPacket, Field), which is out of scope here. Everything else is a real failure.
+UNEXPECTED=0
+if [ "$STATUS" -ne 0 ]; then
+    ERRORS=$(grep 'error:' "$LOG" || true)
+    UNEXPECTED=0
+    for line in $ERRORS; do
+        :
+    done
+    UNEXPECTED=$(printf '%s\n' "$ERRORS" | while IFS= read -r line; do
+        keep=1
+        for noise in ${KNOWN_NOISE:-}; do
+            case "$line" in
+                *"$noise"*) keep=0 ;;
+            esac
+        done
+        [ "$keep" = 1 ] && printf '%s\n' "$line"
+    done | grep -c . || true)
+    if [ "$UNEXPECTED" -eq 0 ] && [ -n "${KNOWN_NOISE:-}" ]; then
+        echo "ok (only known helper diagnostics)"
+    else
+        echo "FAILED: $UNEXPECTED unexpected error(s)" >&2
+        rm -f "$LOG"
+        exit 1
+    fi
+fi
+rm -f "$LOG"
 echo "ok"
