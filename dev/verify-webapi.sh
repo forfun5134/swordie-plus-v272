@@ -33,6 +33,8 @@ src/main/java/net/swordie/webapi/modules/UserModule.java
 src/main/java/net/swordie/ms/connection/ClientText.java
 src/main/java/net/swordie/ms/connection/packet/ActorNote.java
 src/main/java/net/swordie/ms/connection/api/ApiOutHeader.java
+src/main/java/net/swordie/ms/loaders/DataTable.java
+src/main/java/net/swordie/ms/client/partyquests/towerofoz/OzPillType.java
 "
 
 # Build the stand-in jar, redoing it whenever dev/stubs changes.
@@ -115,6 +117,9 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/connection/crypto/MapleCrypto.kt" \
     "net/swordie/ms/world/shop/cashshop/CashShopCategory.kt" \
     "net/swordie/ms/world/shop/cashshop/CashShopLists.kt" \
+    "net/swordie/ms/client/character/events/EventBossEncounters.kt" \
+    "net/swordie/ms/enums/BossCooldown.kt:net/swordie/ms/constants/BossConstants.kt:net/swordie/ms/constants/OzConstants.kt:net/swordie/ms/constants/BossHpCuts.kt" \
+    "net/swordie/ms/client/character/events/TeraObjective.kt" \
     "net/swordie/ms/world/field/ClockPacket.kt" \
     "net/swordie/ms/world/field/FieldLight.kt" \
     "net/swordie/ms/world/field/DebuffObject.kt" \

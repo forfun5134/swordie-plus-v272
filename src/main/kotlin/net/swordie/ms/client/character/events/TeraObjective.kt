@@ -1,11 +1,11 @@
-package net.swordie.ms.client.character.events;
+package net.swordie.ms.client.character.events
 
 /**
  * The record keys of Tera Blink's mission quests (Quest.wz Check.img infoex exVariable on the quest's own record).
  * An action key is set by the game system where the player does it; a state key is judged from the character when
  * the mission is started, looked at or handed in.
  */
-public enum TeraObjective {
+enum class TeraObjective(private val key: String, private val state: Boolean) {
     POTION("potion", false),
     SKILL_SP("sp", false),
     QUICK_SLOT("quickSlot", false),
@@ -18,39 +18,33 @@ public enum TeraObjective {
     ELITE_MONSTER("eliteMob", false),
     ELITE_BOSS("eliteBoss", false),
     LEAVE_THE_HAT("final", false),
+
     /** "Reach Lv. 30": the next mission's level */
     HUNT("1", true),
+
     /** "Reach Lv. 100": the next mission's level */
     SECOND_HUNT("success", true),
     ALL_AP("ap", true),
     ALL_SCROLLS("ruc", true),
     STAR_FORCE("curStar", true),
-    ALL_HYPER_SP("hyper", true);
+    ALL_HYPER_SP("hyper", true),
+    ;
 
-    private final String key;
-    private final boolean state;
-
-    TeraObjective(String key, boolean state) {
-        this.key = key;
-        this.state = state;
-    }
-
-    public String key() {
-        return key;
-    }
+    fun key(): String = key
 
     /** @return whether it is judged from the character rather than set by an action */
-    public boolean state() {
-        return state;
-    }
+    fun state(): Boolean = state
 
-    /** @return the objective with that record key, or null */
-    public static TeraObjective byKey(String key) {
-        for (TeraObjective objective : values()) {
-            if (objective.key.equals(key)) {
-                return objective;
+    companion object {
+        /** @return the objective with that record key, or null */
+        @JvmStatic
+        fun byKey(key: String): TeraObjective? {
+            for (objective in entries) {
+                if (objective.key == key) {
+                    return objective
+                }
             }
+            return null
         }
-        return null;
     }
 }
