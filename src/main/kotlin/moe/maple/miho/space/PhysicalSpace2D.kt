@@ -28,6 +28,8 @@ import moe.maple.miho.line.Line.Companion.max
 import moe.maple.miho.line.Line.Companion.min
 import moe.maple.miho.point.Point
 import moe.maple.miho.rect.Rect
+import moe.maple.miho.space.bst.MoeBstFootholdTree
+import moe.maple.miho.space.quad.MoeFootholdQuadTree
 import moe.maple.miho.tree.PointTree
 import java.util.function.Supplier
 
@@ -38,6 +40,12 @@ import java.util.function.Supplier
  * footholds and compute the bounds from them, or take explicit bounds.
  */
 interface PhysicalSpace2D : Iterable<Foothold> {
+
+    /**
+     * The Java interface only inherited `iterator()` from `Iterable`; spelling it out with the JVM type keeps every
+     * implementation's override (which returns a `java.util.Iterator`) matching.
+     */
+    override fun iterator(): kotlin.collections.Iterator<Foothold>
 
     val tree: PointTree<Foothold>
 

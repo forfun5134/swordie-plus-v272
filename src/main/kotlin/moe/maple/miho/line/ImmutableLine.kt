@@ -93,7 +93,7 @@ open class ImmutableLine : Line {
         return PackedPoint.of(rx, ry)
     }
 
-    override fun compareX(x: Int): Int = compX(x1, x2, x)
+    override fun compareX(x: Int): Int = Line.compX(x1, x2, x)
 
     override fun compareX(o: Line): Int = when {
         x2 < o.x1 -> -1
@@ -101,7 +101,7 @@ open class ImmutableLine : Line {
         else -> 0
     }
 
-    override fun compareY(y: Int): Int = compY(y1, y2, y)
+    override fun compareY(y: Int): Int = Line.compY(y1, y2, y)
 
     override fun compareY(o: Line): Int = when {
         y2 < o.y1 -> -1
@@ -118,7 +118,7 @@ open class ImmutableLine : Line {
 
     override fun intersects(line: Line): Boolean = false // todo, as in the Java version
 
-    override fun path(action: PointConsumer) = plot(x1, y1, x2, y2, action)
+    override fun path(action: PointConsumer) = Line.plot(x1, y1, x2, y2, action)
 
     override fun toString(): String = """{ "x1": $x1, "y1": $y1, "x2": $x2, "y2": $y2 }"""
 }

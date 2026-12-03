@@ -31,7 +31,7 @@ import moe.maple.miho.rect.Rect
  * Kotlin code moves a segment with `line.x1 = 10`; Java code calls `x1(int)`, which Kotlin generates for the setters
  * of a class (but not for properties of an interface). The setters are declared here, on the class, for that reason.
  */
-class MutableLine : ImmutableLine {
+open class MutableLine : ImmutableLine {
 
     constructor() : super()
 

@@ -26,7 +26,7 @@ import moe.maple.miho.foothold.Foothold
 import moe.maple.miho.rect.Rect
 import moe.maple.miho.tree.PointTree
 import moe.maple.miho.tree.Result
-import java.util.Iterator
+import java.util.Iterator as JavaIterator
 
 /**
  * The shared behaviour of the foothold spaces: a tree to search, and the "foothold underneath" query every map needs.

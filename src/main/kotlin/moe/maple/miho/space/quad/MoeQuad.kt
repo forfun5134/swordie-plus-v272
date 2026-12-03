@@ -93,7 +93,7 @@ class MoeQuad(depth: Int, low: Point, high: Point) : AbstractQuad<Foothold>(dept
 
     override fun split() {
         val center = center
-        val quads = arrayOfNulls<AbstractQuad<Foothold>>(4)
+        val quads = arrayOfNulls<AbstractQuad<Foothold>>(4) as Array<AbstractQuad<Foothold>>
         quads[Quadrants.QUAD_NW] = MoeQuad(depth + 1, low, center)
         quads[Quadrants.QUAD_NE] = MoeQuad(depth + 1, Point.of(cx, ly), Point.of(hx, cy))
         quads[Quadrants.QUAD_SW] = MoeQuad(depth + 1, Point.of(lx, cy), Point.of(cx, hy))

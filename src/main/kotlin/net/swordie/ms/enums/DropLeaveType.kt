@@ -1,0 +1,18 @@
+package net.swordie.ms.enums
+
+/**
+ * Created on 2/21/2018.
+ */
+enum class DropLeaveType(private val v: Byte) {
+
+    Fade(0),
+    NoFade(1),
+    CharPickup1(2),
+    CharPickup2(3),
+    DelayedPickup(4),
+    PetPickup(5),
+    Fade2(6),
+    Absorb(7); // CAnimationDisplayer::RegisterAbsorbItemAnimationJP ?
+
+    fun getVal(): Byte = v
+}

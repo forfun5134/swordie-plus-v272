@@ -73,6 +73,13 @@ object PackedRect {
     @JvmStatic
     fun h(rect: Long): Short = PackedPoint.y(wh(rect))
 
+    // Kotlin reads the four fields as ints through these: `x(rect)` stays the Java's Short, so the arithmetic below
+    // would otherwise meet Kotlin's "no implicit Short -> Int" rule.
+    private fun xi(rect: Long): Int = x(rect).toInt()
+    private fun yi(rect: Long): Int = y(rect).toInt()
+    private fun wi(rect: Long): Int = w(rect).toInt()
+    private fun hi(rect: Long): Int = h(rect).toInt()
+
     @JvmStatic
     fun xy(rect: Long): Int = (rect ushr 32).toInt()
 
@@ -86,12 +93,12 @@ object PackedRect {
     }
 
     @JvmStatic
-    fun center(rect: Long): Int = PackedPoint.of(x(rect) + w(rect) / 2, y(rect) + h(rect) / 2)
+    fun center(rect: Long): Int = PackedPoint.of(xi(rect) + wi(rect) / 2, yi(rect) + hi(rect) / 2)
 
     @JvmStatic
     fun center(rect: Long, x: Int, y: Int): Long {
-        val w = w(rect)
-        val h = h(rect)
+        val w = wi(rect)
+        val h = hi(rect)
         return y(x(rect, x - w / 2), y - h / 2)
     }
 
@@ -104,9 +111,9 @@ object PackedRect {
 
     @JvmStatic
     fun contains(rect: Long, x: Int, y: Int): Boolean {
-        val rx = x(rect)
-        val ry = y(rect)
-        return x >= rx && y >= ry && x < rx + w(rect) && y < ry + h(rect)
+        val rx = xi(rect)
+        val ry = yi(rect)
+        return x >= rx && y >= ry && x < rx + wi(rect) && y < ry + hi(rect)
     }
 
     @JvmStatic
@@ -118,10 +125,10 @@ object PackedRect {
 
     @JvmStatic
     fun containsR(rect: Long, other: Long): Boolean =
-        contains(rect, x(other), y(other)) &&
-            contains(rect, x(other), y(other) + h(other)) &&
-            contains(rect, x(other) + w(other), y(other) + h(other)) &&
-            contains(rect, x(other) + w(other), y(other))
+        contains(rect, xi(other), yi(other)) &&
+            contains(rect, xi(other), yi(other) + hi(other)) &&
+            contains(rect, xi(other) + wi(other), yi(other) + hi(other)) &&
+            contains(rect, xi(other) + wi(other), yi(other))
 
     @JvmStatic
     fun contains(rect: Long, other: Rect): Boolean = containsR(rect, of(other))
@@ -149,10 +156,10 @@ object PackedRect {
 
     @JvmStatic
     fun unionR(rect: Long, other: Long): Long {
-        val x1 = minOf(x(rect), x(other))
-        val x2 = maxOf(x(rect) + w(rect), x(other) + w(other))
-        val y1 = minOf(y(rect), y(other))
-        val y2 = maxOf(y(rect) + h(rect), y(other) + h(other))
+        val x1 = minOf(xi(rect), xi(other))
+        val x2 = maxOf(xi(rect) + wi(rect), xi(other) + wi(other))
+        val y1 = minOf(yi(rect), yi(other))
+        val y2 = maxOf(yi(rect) + hi(rect), yi(other) + hi(other))
         return of(x1, y1, x2 - x1, y2 - y1)
     }
 
@@ -167,10 +174,10 @@ object PackedRect {
 
     @JvmStatic
     fun union(rect: Long, x: Int, y: Int): Long {
-        val x1 = minOf(x(rect), x)
-        val y1 = minOf(y(rect), y)
-        val x2 = maxOf(x(rect) + w(rect), x)
-        val y2 = maxOf(y(rect) + h(rect), y)
+        val x1 = minOf(xi(rect), x)
+        val y1 = minOf(yi(rect), y)
+        val x2 = maxOf(xi(rect) + wi(rect), x)
+        val y2 = maxOf(yi(rect) + hi(rect), y)
         return of(x1, y1, x2 - x1, y2 - y1)
     }
 

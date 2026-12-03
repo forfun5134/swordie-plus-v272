@@ -115,9 +115,11 @@ abstract class AbstractQuad<T>(override val depth: Int, low: Point, high: Point)
         }
     }
 
+    override fun stream(): Stream<T> = values.stream()
+
     override fun streamQuads(): Stream<QuadTree<T>> {
         val quads = quadrants ?: return Stream.of(this)
-        return Stream.concat(Stream.of(this), quads.asSequence().flatMap { it.streamQuads().asSequence() }.stream())
+        return Stream.concat(Stream.of(this), java.util.Arrays.stream(quads).flatMap { it.streamQuads() })
     }
 
 }
