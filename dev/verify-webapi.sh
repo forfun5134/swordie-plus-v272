@@ -94,6 +94,10 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/life/npc/PlacedNpcTemplate.kt" \
     "net/swordie/ms/life/npc/RemovedNpcTemplate.kt" \
     "net/swordie/ms/life/npc/ScreenInfo.kt" \
+    "net/swordie/ms/client/friend/FriendRecord.kt" \
+    "net/swordie/ms/client/friend/FriendType.kt" \
+    "net/swordie/ms/client/friend/FriendshipPair.kt" \
+    "net/swordie/ms/client/friend/FriendshipRingRecord.kt" \
     "net/swordie/ms/world/field/ClockPacket.kt" \
     "net/swordie/ms/world/field/FieldLight.kt" \
     "net/swordie/ms/world/field/DebuffObject.kt" \

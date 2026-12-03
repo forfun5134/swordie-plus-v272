@@ -1,10 +1,13 @@
-package net.swordie.ms.client.friend;
+package net.swordie.ms.client.friend
 
 /**
  * Created on 3/31/2018.
  * Thanks to PacketBakery for these
+ *
+ * The Java field is `val`; a Kotlin property of that name would shadow the keyword, so the backing field is `v`
+ * behind the explicit getVal(), the same shape as [net.swordie.ms.enums.ClockType].
  */
-public enum FriendType {
+enum class FriendType(private val v: Int) {
     // v271 requests (FRIEND_REQUEST 516; senders 0x143468bc0..0x143469d70, 0x144f7d8a0, 0x144f80310, 0x145a6a180).
     // Friends are account friends only; every id below is the account id.
     FriendReq_SetFriend(1), // S name, S group, S memo, S nickname
@@ -47,7 +50,7 @@ public enum FriendType {
     FriendRes_AcceptFriend_Unknown(39),
     FriendRes_RejectAll_NoRequest(40),
     FriendRes_LoginNotice(41), // 4 char id, 4 account id, 4 channel (-1 off), 1, 1, S char name, B8: updates the
-                               // record, "%s has logged in" when it goes from offline to a channel
+    // record, "%s has logged in" when it goes from offline to a channel
     FriendRes_AlreadyMadeRequest(42),
     FriendRes_Refused(44), // S name: declined the request
     FriendRes_EventBestFriend_Close(45), // 4 char id: drops the pending best-friend notice of that requester
@@ -56,13 +59,5 @@ public enum FriendType {
     FriendRes_NotAccepting(48), // S name
     ;
 
-    private int val;
-
-    FriendType(int val) {
-        this.val = val;
-    }
-
-    public int getVal() {
-        return val;
-    }
+    fun getVal(): Int = v
 }
