@@ -195,6 +195,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/handlers/header/OutHeader.kt" \
     net/swordie/ms/loaders/containerclasses \
     "net/swordie/ms/connection/db/converters/FileTimeConverter.kt" \
+    "net/swordie/ms/world/field/DebuffObject.kt:net/swordie/ms/world/field/FieldCustom.kt:net/swordie/ms/world/field/FieldInstanceType.kt" \
     "net/swordie/ms/client/character/BeautyAlbum.kt:net/swordie/ms/client/character/ClientFieldLoad.kt:net/swordie/ms/client/character/CoupleRecord.kt:net/swordie/ms/client/character/EconomicTransaction.kt:net/swordie/ms/client/character/FarmPotential.kt:net/swordie/ms/client/character/HeroicGiftRewards.kt:net/swordie/ms/client/character/ItemPot.kt:net/swordie/ms/client/character/LastMap.kt:net/swordie/ms/client/character/LikePoint.kt:net/swordie/ms/client/character/Macro.kt:net/swordie/ms/client/character/MarriageRecord.kt:net/swordie/ms/client/character/MiniRoom.kt:net/swordie/ms/client/character/MonsterCollectionReward.kt:net/swordie/ms/client/character/NonCombatStatDayLimit.kt:net/swordie/ms/client/character/Ranking.kt:net/swordie/ms/client/character/RunnerGameRecord.kt:net/swordie/ms/client/character/SPSet.kt:net/swordie/ms/client/character/TestClassRotation.kt" \
     net/swordie/ms/client/character/items \
     "net/swordie/ms/enums/ItemGrade.kt" \

@@ -44,8 +44,9 @@ fi
 
 export JAVA_DEPS
 # The packet and geometry helpers bring their own pre-existing gaps (OutPacket's netty side, FileTime's clock,
-# Util's callers); they are not part of this port, and the list matches dev/verify-constants.sh's.
-KNOWN_NOISE="${KNOWN_NOISE:-ms/connection/OutPacket.kt ms/connection/Packet.kt ms/connection/netty/ ms/util/Position.kt ms/util/Rect.kt ms/util/FileTime.kt ms/util/ResetClock.kt ms/enums/BaseStat.kt}"
+# Util's callers, and Util itself for its own netty/Life gaps); they are not part of this port, and the list
+# matches dev/verify-constants.sh's.
+KNOWN_NOISE="${KNOWN_NOISE:-ms/connection/OutPacket.kt ms/connection/Packet.kt ms/connection/netty/ ms/util/Position.kt ms/util/Rect.kt ms/util/FileTime.kt ms/util/ResetClock.kt ms/enums/BaseStat.kt ms/util/Util.kt}"
 export KNOWN_NOISE
 
 # AccountType is already Kotlin and tiny; it travels with the dto package.
@@ -82,6 +83,19 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/connection/db/converters/FileTimeConverter.kt" \
     "net/swordie/ms/client/character/TestClassRotation.kt" \
     net/swordie/ms/connection/packet/field \
+    "net/swordie/ms/enums/ClockType.kt" \
+    "net/swordie/ms/enums/DebuffObjectType.kt" \
+    "net/swordie/ms/enums/FieldLightAction.kt" \
+    "net/swordie/ms/enums/FieldLightType.kt" \
+    "net/swordie/ms/ServerConstants.kt:net/swordie/ms/ServerSettings.kt:net/swordie/ms/EnvOverrides.kt" \
+    net/swordie/ms/jwzlib \
+    "net/swordie/ms/util/Util.kt" \
+    "net/swordie/ms/world/field/ClockPacket.kt" \
+    "net/swordie/ms/world/field/FieldLight.kt" \
+    "net/swordie/ms/world/field/DebuffObject.kt" \
+    "net/swordie/ms/world/field/FieldCustom.kt" \
+    "net/swordie/ms/world/field/FieldInstanceType.kt" \
+    "net/swordie/ms/world/field/MapDynamicObjects.kt" \
     net/swordie/ms/loaders/containerclasses \
     net/swordie/ms/util/container/Tuple.kt \
     net/swordie/ms/connection/crypto \
