@@ -12,11 +12,18 @@ runnable jar, so you can use either while the Kotlin rewrite is in progress.
 | `module.yaml`               | the server module: product type, Kotlin/JDK versions, dependencies, test settings |
 | `kotlin`, `kotlin.bat`      | the wrapper: `./kotlin build`, `kotlin.bat build` (Windows)                      |
 | `src/main/kotlin`           | Kotlin sources, starting with `moe.maple.miho`                                   |
+| `src/main/resources`        | `log4j.properties`, `log4j2.properties` and `META-INF/services` (the extensions) |
 | `src/test/kotlin`           | Kotlin tests                                                                     |
 
 The module uses the **Maven-like layout** (`layout: maven-like`), so `src/main/java`, `src/main/kotlin`,
 `src/main/resources`, `src/test/java` and `src/test/kotlin` all keep the places they already had. Java and Kotlin
 sources compile into one module, which is why the Java code can call the Kotlin classes and the other way round.
+
+The resources only work from `src/main/resources`. They used to sit next to the Java sources (`src/main/java`, which
+Maven's `<resources>` entry picked up), which the Toolchain does not read: `./kotlin package` then made a jar without
+`log4j2.properties` and without the `ServiceLoader` file, so the server logged with log4j's fallback config and
+`ServerHooks` found no `ServerExtension`. `pom.xml` now points `<resources>` at the standard directory too, so both
+builds read the same files.
 
 ## Commands
 
@@ -418,6 +425,28 @@ the scripts and in `docs/equipment-drops/README.md` keep working; each becomes a
 has no modifier keyword in the position the Java pattern expects, so a Kotlin `lock` would have been invisible to the
 rule. The test now walks both trees and applies the Kotlin pattern (`val`/`var` + `: ` type or `= ReentrantLock(`) to
 `.kt` files, the Java pattern to `.java` files; `NettyClient.kt` and `TransactionLogger.kt` are clean under it.
+
+## The twelfth batch: the test build fixes and the resources
+
+Not a rewrite batch: the things that kept `./kotlin test` and `./kotlin package` from being trustworthy.
+
+* **The resources moved to `src/main/resources`** (see "What is where"): `log4j.properties`, `log4j2.properties` and
+  `META-INF/services/net.swordie.ms.ext.ServerExtension`. Maven read them from `src/main/java` through an explicit
+  `<resources>` entry; the Toolchain reads the standard directory, so its jar had neither file. `pom.xml`'s
+  `<resources>` now names `src/main/resources`, which is the file that used to say "everything in `src/main/java` that
+  isn't a `.java`". Nothing else referenced the old paths.
+* **`WriteTextIfChangedTest` did not compile.** It called `java.nio.file.attribute.FileTime.fromMillis(long)`, which
+  that class does not have (it is Guava's `FileTime.fromMillis`; the JDK has `FileTime.from(Instant)`), so the whole
+  test source set failed before any test ran. Both uses are now
+  `FileTime.from(Instant.ofEpochMilli(1_000_000_000_000L))` and the assertions are unchanged: the test compares the
+  file's `lastModifiedTime` before and after a write that should not happen.
+* **`PerfLogGcTest` stays as it is**, and it is the test that proves the `PerfLog` port's GC listener works:
+  `PerfLog.watchGcPauses()` must return more than zero (a JVM with only concurrent collectors would return 0, which
+  is why the record skips them), and a `System.gc()` must show up in `PerfLog.runs("gc")` within five seconds.
+* **The three tool Javadocs stopped pointing at files that do not exist.** `ResetSim` and `RollTest` said to run
+  `tools/resetsim.sh` / `tools/rolltest.sh` with `target/classes` on the class path; there is no `tools/` script and
+  `pom.xml` puts the classes in `bin/classes` (`<build><directory>` is `bin`). They now say
+  `java -cp "bin/classes;<mvn dependency:build-classpath>"`, the same form `EquipDropCatalogGenerator` already used.
 
 ## Still Maven-only
 
