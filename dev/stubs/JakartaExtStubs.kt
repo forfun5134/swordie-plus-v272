@@ -10,3 +10,14 @@ interface ExceptionMapper<E : Throwable> {
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.RUNTIME)
 annotation class Provider
+
+/** A writer-side interceptor: the filters that add headers to an answer run here. */
+interface WriterInterceptor {
+    fun aroundWriteTo(writerInterceptorContext: WriterInterceptorContext)
+}
+
+interface WriterInterceptorContext {
+    fun getHeaders(): jakarta.ws.rs.core.MultivaluedMap<String, Any>
+
+    fun proceed()
+}

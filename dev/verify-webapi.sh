@@ -41,7 +41,7 @@ src/main/kotlin/net/swordie/ms/client/partyquests/towerofoz/OzPillType.kt
 STUB_JAR="${JARS:-}/webapi-stubs.jar"
 if [ -n "${JARS:-}" ] && [ ! -f "$STUB_JAR" -o -n "$(find dev/stubs -name '*.kt' -newer "$STUB_JAR" 2>/dev/null)" ]; then
     echo "building $STUB_JAR from dev/stubs"
-    "$KOTLINC" -nowarn -jvm-target 21 dev/stubs/*.kt -d "$STUB_JAR" >/dev/null
+    "$KOTLINC" -nowarn -jvm-target 21 dev/stubs/*.kt dev/stubs/constants/*.kt -d "$STUB_JAR" >/dev/null
 fi
 
 export JAVA_DEPS
@@ -56,6 +56,9 @@ export KNOWN_NOISE
 # shellcheck disable=SC2086
 exec sh dev/verify-compile.sh \
     "net/swordie/ms/enums/AccountType.kt" \
+    "net/swordie/webapi/interceptor/RequestInterceptor.kt:net/swordie/webapi/interceptor/CorsPreflightFilter.kt" \
+    "net/swordie/webapi/routes/SSBRoute.kt:net/swordie/webapi/routes/SkillChangeRoute.kt:net/swordie/webapi/protocol/result/SsbResult.kt:net/swordie/webapi/protocol/result/SkillChangeResult.kt" \
+    "net/swordie/webapi/http/HttpUtil.kt" \
     "net/swordie/ms/handlers/header/OutHeader.kt" \
     "net/swordie/ms/client/character/info/ExpIncreaseInfo.kt" \
     "net/swordie/ms/enums/ExpIncreaseInfoFlags.kt" \

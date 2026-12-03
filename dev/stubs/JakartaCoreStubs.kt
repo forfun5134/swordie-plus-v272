@@ -56,3 +56,9 @@ class Response {
         fun noContent(): ResponseBuilder = throw UnsupportedOperationException()
     }
 }
+
+/** The headers of an answer or a request: the interceptor sets each of them with [putSingle]. */
+interface MultivaluedMap<K, V> {
+    fun putSingle(key: K, value: V)
+    fun getFirst(key: K): V?
+}
