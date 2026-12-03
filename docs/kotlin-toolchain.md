@@ -243,6 +243,44 @@ Three things are *not* a straight port, on purpose:
 `src/test/kotlin/net/swordie/ms/util/ResetClockAndUtilsTest.kt` covers the reset day (fixed clocks, zone changes,
 weekly/monthly resets, `dayOf(FileTime)`), the login rules and the failure window.
 
+## The eighth batch: `net.swordie.ms.connection.db`
+
+The whole DB package is Kotlin (`src/main/kotlin/net/swordie/ms/connection/db`, with `converters/` and `managers/`), and
+`src/main/java/net/swordie/ms/connection/db` is gone. That is `DatabaseManager`, `UnitOfWork`, `BackgroundWrites`,
+`QueryHolder`, `BatchQueryHolder`, `IdAssigner`, `SaveSteps`, `SaveRetry`, `QueuedAccountChanges`, `DbBackup`,
+`Saveable`, `TrackedObject`, `DatabaseException`, the six `converters` and `IDatabaseManager` /
+`SwordieSqlDatabaseManager`.
+
+This batch is where "port it faithfully" costs the most, because four different Java reflection/shape assumptions meet
+in these classes:
+
+* **The ORM's own accessors.** `QueryHolder` keeps `getQuery`/`setQuery`/`getArgs`/`setArgs`/`needsId`/`assignId`/
+  `unassignId`/`captureHash`/`setLastSavedHash` as functions, because ~40 `orm.dao` classes build these and
+  `SwordieSqlDatabaseManager` reads them back. `getArgs()` is typed `Array<Any>` rather than `Array<Any?>`: the Java
+  hands it straight to `EconomicTransaction.update(Connection, String, Object...)`, which does not accept `Object?[]`.
+* **`TrackedObject` is `abstract`, not `interface` + default methods.** 21 entities extend it and `Item`/`Familiar`
+  override `setLastSavedHash()` and `isClean()`, so those are `open`, and `getId`/`setId` stay the `Saveable` pair with
+  Java's `long`.
+* **Package-private things the tests use are public now.** `SaveRetry.Entry`, the five-argument `SaveRetry.run`,
+  `UnitOfWork.ConnectionSource` plus its three-argument `run`, and `DbBackup.backups`/`DONE_MARK` are public, because
+  Kotlin `internal` members get their names mangled on the JVM and the Java tests in the same package could not call
+  them otherwise. `@JvmStatic` is on every static the Java touches.
+* **`DatabaseManager.dbClasses` is a `@JvmField`**, and the three converters that entities name in
+  `@Convert(converter = ...)` are still classes with a public no-arg constructor and the JPA `AttributeConverter`
+  interface; `FileTimeConverter`, `InlinedInt*Converter` and `BlobByteArrayConverter` keep their static
+  `toDbColumn`/`fromDbColumn` because the daos call those directly.
+
+Two things are deliberately not "fixed":
+
+* `InlinedIntMapConverter` writes `key=key` instead of `key=value` (the Java did too). No entity uses it, and changing
+  the format would reinterpret any row ever written with it; it is marked as such instead.
+* `SwordieSqlDatabaseManager` still commits after every select and update, and a failed batch still throws — the
+  comments explaining why a failure must never look like a save moved with the code.
+
+`src/test/kotlin/net/swordie/ms/connection/db/DbSaveTest.kt` covers the save helpers (parts, retry, after-commit and
+rollback actions), the batch gate, id assignment on rollback, and the converters including the FILETIME sentinels. The
+proxy-driver tests (`UnitOfWorkTest`, `BackgroundWritesTest`, ...) stay Java and keep exercising the statement path.
+
 ## Still Maven-only
 
 The fat jar (`bin/maplestory-<version>.jar`, with the log4j `Multi-Release` manifest entry and the merged
