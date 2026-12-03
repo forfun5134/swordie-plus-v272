@@ -31,6 +31,8 @@ src/main/java/net/swordie/ms/life/mob/ForcedMobStat.java
 src/main/java/net/swordie/ms/life/mob/MobAppearType.java
 src/main/java/net/swordie/ms/loaders/MobData.java
 src/main/java/net/swordie/ms/loaders/StringData.java
+src/main/java/net/swordie/ms/client/character/items/Item.java
+src/main/java/net/swordie/ms/client/character/items/Equip.java
 src/main/java/net/swordie/ms/loaders/ItemData.java
 src/main/java/net/swordie/ms/loaders/containerclasses/ItemInfo.java
 src/main/java/net/swordie/ms/loaders/containerclasses/MobInfo.java
@@ -84,5 +86,6 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/util/Util.kt:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
     "net/swordie/ms/ServerConstants.kt:net/swordie/ms/ServerSettings.kt:net/swordie/ms/EnvOverrides.kt" \
     net/swordie/ms/util/container \
+    "net/swordie/ms/connection/db/TrackedObject.kt:net/swordie/ms/connection/db/Saveable.kt:net/swordie/ms/connection/db/UnitOfWork.kt:net/swordie/ms/connection/db/DatabaseException.kt" \
     "net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt"
 
