@@ -65,12 +65,16 @@ if [ -z "$SOURCES" ]; then
 fi
 
 # A zero-byte or truncated source compiles to nothing and reports nothing, so check for the shape a source file must
-# have before the compiler gets a chance to be silent about it.
+# have before the compiler gets a chance to be silent about it: a class/object/interface body leaves the braces
+# unbalanced, and one-liner subclasses (class X(m: String?) : RuntimeException(m)) have no braces at all, so the
+# test is "braces balance", not "the file ends with a brace".
 for file in $SOURCES; do
     case "$file" in
         *.kt)
-            if [ "$(wc -c < "$file")" -lt 40 ] || ! tail -c 200 "$file" | grep -q '}'; then
-                echo "error: $file looks truncated (no closing brace)" >&2
+            opens=$(tr -cd '{' < "$file" | wc -c)
+            closes=$(tr -cd '}' < "$file" | wc -c)
+            if [ "$(wc -c < "$file")" -lt 40 ] || [ "$opens" -ne "$closes" ]; then
+                echo "error: $file looks truncated ($opens '{' vs $closes '}')" >&2
                 exit 1
             fi
             ;;
