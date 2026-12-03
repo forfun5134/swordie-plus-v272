@@ -291,6 +291,9 @@ b = E + 'ExpIncreaseInfoFlags.kt'
 t = open(b).read()
 if 'internal var v: Long' in t or 'internal val v: Long' in t:
     head, sep, tail = t.partition('    ;\n')
+    if not sep:
+        head, sep, tail = t.partition(';\n')
+    assert sep, 'ExpIncreaseInfoFlags: constant list terminator not found'
     def lit(m):
         v = m.group(1)
         if v.endswith('L'): return v

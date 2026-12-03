@@ -64,6 +64,19 @@ if [ -z "$SOURCES" ]; then
     exit 2
 fi
 
+# A zero-byte or truncated source compiles to nothing and reports nothing, so check for the shape a source file must
+# have before the compiler gets a chance to be silent about it.
+for file in $SOURCES; do
+    case "$file" in
+        *.kt)
+            if [ "$(wc -c < "$file")" -lt 40 ] || ! tail -c 200 "$file" | grep -q '}'; then
+                echo "error: $file looks truncated (no closing brace)" >&2
+                exit 1
+            fi
+            ;;
+    esac
+done
+
 rm -rf "$OUT"
 echo "compiling into $OUT:"
 echo "$SOURCES" | tr ' ' '\n' | sed '/^$/d' | sed 's|src/main/kotlin/||' | sed 's|/[^/]*$||' | sort | uniq -c

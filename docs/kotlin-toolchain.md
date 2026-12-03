@@ -569,13 +569,18 @@ JAVA_DEPS="src/main/java/net/swordie/ms/client/character/Char.java \
   src/main/java/net/swordie/ms/constants/QuestConstants.java \
   src/main/java/net/swordie/ms/constants/ItemConstants.java \
   src/main/java/net/swordie/ms/client/character/skills/Option.java \
-  src/main/java/net/swordie/ms/client/character/skills/info/ToBaseStat.java" \
-  KOTLINC=/path/to/kotlinc JARS=/path/to/jars dev/verify-compile.sh net/swordie/ms/enums
+  src/main/java/net/swordie/ms/client/character/skills/info/ToBaseStat.java \
+  src/main/java/net/swordie/ms/constants/BossConstants.java \
+  src/main/java/net/swordie/ms/constants/OzConstants.java" \
+  KOTLINC=/path/to/kotlinc JARS=/path/to/jars \
+  dev/verify-compile.sh net/swordie/ms/enums:net/swordie/ms/util/ResetClock.kt:net/swordie/ms/util/FileTime.kt
 ```
 
-That command is what proved this batch: **139 Kotlin enum files plus 9 Java dependency files, 0 errors**. Mixed
-compilation does not produce `.class` files for the Java inputs (that still needs `javac`), so it checks the Kotlin
-side against the Java declarations rather than building a runnable tree.
+That command is what proved this batch: **139 Kotlin enum files plus 11 Java dependency files, 0 errors in `enums`**.
+The only remaining diagnostics are 9 inside `util/FileTime.kt` and `util/ResetClock.kt`, all from `OutPacket` and
+`ServerFeatures` not being on the command line — the same pre-existing state as before this batch, not enum fallout.
+Mixed compilation does not produce `.class` files for the Java inputs (that still needs `javac`), so it checks the
+Kotlin side against the Java declarations rather than building a runnable tree.
 
 **Running it for the first time found real errors that the line-by-line review had missed**, which is why it is now
 part of the routine for every batch:
