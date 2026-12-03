@@ -132,20 +132,20 @@ src/main/java/net/swordie/ms/life/drop/CubeDrops.java
 src/main/java/net/swordie/ms/life/drop/EquipCatalogDrops.java
 src/main/java/net/swordie/ms/life/drop/HomeFurnishingDrops.java
 src/main/java/net/swordie/ms/world/Channel.java
-src/main/java/net/swordie/ms/world/WorldType.java
+src/main/kotlin/net/swordie/ms/world/WorldType.kt
 src/main/java/net/swordie/ms/world/eventlist/RunEntries.java
 src/main/java/net/swordie/ms/world/field/Field.java
 src/main/java/net/swordie/ms/world/field/instance/Instance.java
 src/main/java/net/swordie/ms/world/settings/WorldFeatureService.java
 src/main/java/net/swordie/ms/ServerSettings.java
 src/main/java/net/swordie/ms/ServerConstants.java
-src/main/java/net/swordie/ms/client/partyquests/towerofoz/OzPillType.java
+src/main/kotlin/net/swordie/ms/client/partyquests/towerofoz/OzPillType.kt
 src/main/java/net/swordie/ms/client/soulcollection/BossSoulType.java
 src/main/java/net/swordie/ms/client/jobs/common/SoulSkillHandler.java
 src/main/java/net/swordie/ms/client/jobs/common/ICommonSkillHandler.java
 src/main/java/net/swordie/ms/loaders/SoulCollectionData.java
 src/main/java/net/swordie/ms/world/HeroicEconomy.java
-src/main/java/net/swordie/ms/world/WorldType.java
+src/main/kotlin/net/swordie/ms/world/WorldType.kt
 src/main/java/net/swordie/ms/client/character/ExceptionalEnchantModule.java
 src/main/java/net/swordie/ms/world/WorldConfig.java
 src/main/java/net/swordie/ms/world/settings/WorldFeatureService.java
@@ -210,6 +210,12 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/character/events/EventBossEncounters.kt:net/swordie/ms/client/character/events/TeraObjective.kt" \
     "net/swordie/ms/client/character/events/EventBossClear.kt:net/swordie/ms/client/character/events/CreationEvidence.kt:net/swordie/ms/client/character/events/AccountRecords.kt" \
     "net/swordie/ms/world/events/ActionResult.kt:net/swordie/ms/world/events/RunPhase.kt:net/swordie/ms/world/events/RewardChoice.kt:net/swordie/ms/world/events/EventRunContract.kt:net/swordie/ms/world/events/Track.kt:net/swordie/ms/world/events/RunDraft.kt:net/swordie/ms/world/events/BurningEventRun.kt" \
+    "net/swordie/ms/client/character/skills/vmatrix/SpecialNodeCondition.kt:net/swordie/ms/client/character/skills/vmatrix/SpecialNodeWindow.kt" \
+    "net/swordie/ms/client/jobs/common/StackTickClock.kt:net/swordie/ms/client/jobs/legend/Foxlights.kt:net/swordie/ms/client/jobs/resistance/JaguarFlag.kt" \
+    "net/swordie/ms/client/party/PartyAnswer.kt:net/swordie/ms/client/partyquests/towerofoz/OzPillType.kt:net/swordie/ms/client/rankings/RankingType.kt" \
+    "net/swordie/ms/client/social/miniroom/MiniRoomType.kt:net/swordie/ms/client/social/miniroom/gameroom/GameKindType.kt:net/swordie/ms/client/soulcollection/BossSoulType.kt:net/swordie/ms/client/trunk/TrunkType.kt:net/swordie/ms/client/ResetType.kt" \
+    "net/swordie/ms/client/character/achievement/AchievementState.kt:net/swordie/ms/client/character/achievement/AchievementMedalState.kt:net/swordie/ms/client/character/achievement/AchievementManager.kt:net/swordie/ms/client/minigames/monsterpyramid/MonsterPyramid.kt:net/swordie/ms/client/surprisemission/SurpriseMissionRewards.kt:net/swordie/ms/client/quicktimeevent/ArrowInput.kt:net/swordie/ms/client/character/quest/progress/QuestValueRequirement.kt:net/swordie/ms/loaders/DatSerializable.kt" \
+    "net/swordie/ms/connection/packet/potential/PotentialRpcResultType.kt:net/swordie/ms/world/mesomarket/MesoMarketStatus.kt:net/swordie/ms/world/mesomarket/MesoMarketView.kt:net/swordie/ms/life/mob/boss/will/NarrowWebType.kt:net/swordie/ms/world/field/fieldeffect/IllustrationLayer.kt:net/swordie/ms/world/WorldType.kt" \
     "net/swordie/ms/client/character/cards/CharacterCard.kt:net/swordie/ms/client/character/cards/MonsterBookInfo.kt:net/swordie/ms/constants/ItemConstants.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
     "net/swordie/ms/client/character/familiar/FamiliarBadgeInfo.kt:net/swordie/ms/client/character/familiar/FamiliarCodexUpdateMask.kt:net/swordie/ms/client/character/familiar/FamiliarModifiedMask.kt:net/swordie/ms/client/character/familiar/FamiliarModifiedType.kt:net/swordie/ms/client/character/familiar/FamiliarSkillTarget.kt" \
     "net/swordie/ms/client/guild/GuildEmblemImage.kt:net/swordie/ms/client/guild/GuildPermission.kt:net/swordie/ms/client/guild/bbs/GuildBBSType.kt:net/swordie/ms/client/guild/result/GuildRequestType.kt:net/swordie/ms/client/guild/result/GuildSubType.kt" \

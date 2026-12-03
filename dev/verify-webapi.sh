@@ -34,7 +34,7 @@ src/main/java/net/swordie/ms/connection/ClientText.java
 src/main/java/net/swordie/ms/connection/packet/ActorNote.java
 src/main/kotlin/net/swordie/ms/connection/api/ApiOutHeader.kt
 src/main/java/net/swordie/ms/loaders/DataTable.java
-src/main/java/net/swordie/ms/client/partyquests/towerofoz/OzPillType.java
+src/main/kotlin/net/swordie/ms/client/partyquests/towerofoz/OzPillType.kt
 "
 
 # Build the stand-in jar, redoing it whenever dev/stubs changes.
