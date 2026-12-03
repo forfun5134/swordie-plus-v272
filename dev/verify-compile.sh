@@ -54,7 +54,13 @@ for package in "$@"; do
                 SOURCES="$SOURCES $file"
             done
         else
-            SOURCES="$SOURCES src/main/kotlin/$part"
+            # `dir:one.kt` names either a package under src/main/kotlin or a repository path (moe/...). The package
+            # side is a file or a directory and wins; only what it doesn't hold is taken as written.
+            if [ -e "src/main/kotlin/$part" ]; then
+                SOURCES="$SOURCES src/main/kotlin/$part"
+            else
+                SOURCES="$SOURCES $part"
+            fi
         fi
     done
 done

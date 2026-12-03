@@ -194,6 +194,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/character/skills/SkillStat.kt" \
     "net/swordie/ms/handlers/header/OutHeader.kt" \
     net/swordie/ms/loaders/containerclasses \
+    "net/swordie/ms/loaders/containerclasses/MobSkillInfo.kt:net/swordie/ms/client/character/skills/AreaDotRect.kt:net/swordie/ms/client/character/skills/BypassCooldownCheckType.kt:net/swordie/ms/client/character/skills/SkillUseSource.kt:net/swordie/ms/client/character/skills/Core.kt:net/swordie/ms/client/character/skills/PsychicArea.kt:net/swordie/ms/life/npc/NpcScriptInfo.kt:net/swordie/ms/life/mob/skill/MobSkillStat.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt" \
     "net/swordie/ms/connection/db/converters/FileTimeConverter.kt" \
     "net/swordie/ms/world/field/DebuffObject.kt:net/swordie/ms/world/field/FieldCustom.kt:net/swordie/ms/world/field/FieldInstanceType.kt" \
     "net/swordie/ms/life/npc/NpcMessageType.kt:net/swordie/ms/life/npc/PlacedNpcTemplate.kt:net/swordie/ms/life/npc/RemovedNpcTemplate.kt:net/swordie/ms/life/npc/ScreenInfo.kt" \
