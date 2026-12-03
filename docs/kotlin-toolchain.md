@@ -595,6 +595,9 @@ part of the routine for every batch:
 | `net.swordie.ms.jwzlib` | a star-projected `T` is not a `WzObject<*, *>` | the unchecked cast the Java made implicitly |
 | `net.swordie.ms.jwzlib.WzXmlReader` | Kotlin does not see a Java interface's static `newFactory()` | `XMLInputFactory::class.java.getMethod("newFactory").invoke(null)` |
 | `net.swordie.ms.connection.Packet` | `clone()` has to be `open`: `Any.clone()` is protected and final, and the Java overrode it in `InPacket`/`OutPacket` | `public open fun clone()` |
+| `constants/FeatureDates` | `import java.util.Set` makes every `Set` in the file the Java type, so returning a Kotlin `setOf` is a type mismatch | drop the import, return a Kotlin `Set` |
+| `constants/FeatureDates` | a `java.util.Set<Feature>` field cannot be initialised from `setOf`/`EnumSet.of` without a cast | no caller needed it: replaced by a `winterDates()` returning a Kotlin `Set` |
+| `constants/FeatureValues` | `EnumMap`, `Collections` are not default imports | add `java.util.EnumMap` / `java.util.Collections` |
 
 The enums batch also had to deal with the Kotlin keyword `val` (the Java field `val` is `v` here; `getVal()` keeps
 the Java name) and with `Enum.name` being final (`MaplePlannerRowType`'s field is `rowName`, `DimensionalMirrorType`'s

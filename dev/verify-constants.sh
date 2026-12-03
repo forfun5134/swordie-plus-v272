@@ -1,0 +1,42 @@
+#!/bin/sh
+# Checks the Kotlin packages net.swordie.ms.enums and net.swordie.ms.constants, mixed with the Java files they call.
+#
+# The Java side of the tree has no javac in this environment, so the Kotlin is type-checked against the Java sources
+# that kotlinc reads off its command line. Expected to print "ok"; the only diagnostics left are the pre-existing
+# OutPacket/ServerFeatures gaps in util/FileTime.kt and util/ResetClock.kt, which are not part of these packages.
+#
+# Usage: JAVA_HOME=/path/to/jdk KOTLINC=/path/to/kotlinc JARS=/path/to/jars dev/verify-constants.sh
+set -eu
+
+cd "$(dirname "$0")/.."
+
+JAVA_DEPS="
+src/main/java/net/swordie/ms/constants/ServerFeatures.java
+src/main/java/net/swordie/ms/constants/ServerRates.java
+src/main/java/net/swordie/ms/constants/GameConstants.java
+src/main/java/net/swordie/ms/constants/MobConstants.java
+src/main/java/net/swordie/ms/constants/ItemConstants.java
+src/main/java/net/swordie/ms/constants/QuestConstants.java
+src/main/java/net/swordie/ms/constants/BossConstants.java
+src/main/java/net/swordie/ms/constants/OzConstants.java
+src/main/java/net/swordie/ms/client/character/Char.java
+src/main/java/net/swordie/ms/loaders/DataTable.java
+src/main/java/net/swordie/ms/loaders/FieldData.java
+src/main/java/net/swordie/ms/loaders/containerclasses/FieldInfo.java
+src/main/java/net/swordie/ms/client/character/skills/temp/CharacterTemporaryStat.java
+src/main/java/net/swordie/ms/client/character/skills/Option.java
+src/main/java/net/swordie/ms/client/character/skills/info/ToBaseStat.java
+src/main/java/net/swordie/ms/world/field/Portal.java
+src/main/java/net/swordie/ms/client/character/home/Home.java
+src/main/java/net/swordie/ms/client/character/commerce/voyage/VoyageConstants.java
+"
+export JAVA_DEPS
+
+exec sh dev/verify-compile.sh \
+    net/swordie/ms/enums \
+    net/swordie/ms/enums/customscripts \
+    net/swordie/ms/constants \
+    net/swordie/ms/constants/questlineconstants \
+    "net/swordie/ms/util/ResetClock.kt:net/swordie/ms/util/FileTime.kt" \
+    "net/swordie/ms/util/Util.kt"
+
