@@ -1,0 +1,11 @@
+package net.swordie.ms.connection.packet.field.kaling
+
+/** KALING_FIELD_EVENT sub-types (CField_Kaling, client 0x14245ed90). */
+enum class KalingFlameEventType(private val v: Int) {
+    Flames(0x3e9),
+    FlameStates(0x3ea),
+    FlameAttack(0x3eb),
+    ZoneRules(0x3ec);
+
+    fun getVal(): Int = v
+}
