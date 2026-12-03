@@ -11,7 +11,6 @@ set -eu
 cd "$(dirname "$0")/.."
 
 JAVA_DEPS="
-src/main/java/net/swordie/ms/constants/SkillConstants.java
 src/main/java/net/swordie/ms/client/character/Char.java
 src/main/java/net/swordie/ms/loaders/DataTable.java
 src/main/java/net/swordie/ms/loaders/FieldData.java
@@ -165,6 +164,19 @@ src/main/java/net/swordie/ms/world/field/instance/Instance.java
 src/main/java/net/swordie/ms/client/character/union/UnionRaid.java
 src/main/java/net/swordie/orm/connection/HikariCPDataSource.java
 src/main/java/net/swordie/orm/connection/*Helpers.java
+"
+# SkillConstants reaches into every job class and the skill data structures, so pull those in wholesale.
+JAVA_DEPS="$JAVA_DEPS
+$(find src/main/java/net/swordie/ms/client/jobs -name '*.java' | sort)
+src/main/java/net/swordie/ms/client/character/skills/SkillStat.java
+src/main/java/net/swordie/ms/client/character/skills/Skill.java
+src/main/java/net/swordie/ms/client/character/skills/info/SkillInfo.java
+src/main/java/net/swordie/ms/client/character/skills/info/SecondAtomInfo.java
+src/main/java/net/swordie/ms/client/character/runestones/RuneStone.java
+src/main/java/net/swordie/ms/life/Summon.java
+src/main/java/net/swordie/ms/loaders/SkillData.java
+src/main/java/net/swordie/ms/enums/BaseStat.java
+src/main/java/net/swordie/ms/enums/Stat.java
 "
 export JAVA_DEPS
 # Deeper helpers that need OutPacket/Field from the Java-only side; their diagnostics are pre-existing, not this port's.
