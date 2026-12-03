@@ -12,7 +12,6 @@ cd "$(dirname "$0")/.."
 
 JAVA_DEPS="
 src/main/java/net/swordie/ms/constants/ServerRates.java
-src/main/java/net/swordie/ms/constants/GameConstants.java
 src/main/java/net/swordie/ms/constants/ItemConstants.java
 src/main/java/net/swordie/ms/client/character/Char.java
 src/main/java/net/swordie/ms/loaders/DataTable.java
@@ -34,6 +33,7 @@ src/main/java/net/swordie/ms/client/character/items/Item.java
 src/main/java/net/swordie/ms/client/character/items/Equip.java
 src/main/java/net/swordie/ms/loaders/ItemData.java
 src/main/java/net/swordie/ms/loaders/containerclasses/ItemInfo.java
+src/main/java/net/swordie/ms/loaders/containerclasses/EquipItemInfo.java
 src/main/java/net/swordie/ms/loaders/containerclasses/MobInfo.java
 src/main/java/net/swordie/ms/world/field/fieldevents/timedfieldevents/elitechampions/BlackCrescendoSlimeEvent.java
 src/main/java/net/swordie/ms/world/field/fieldevents/timedfieldevents/elitechampions/EliteChampionFieldEvent.java
@@ -118,6 +118,9 @@ src/main/java/net/swordie/ms/client/jobs/resistance/demon/Demon.java
 src/main/java/net/swordie/ms/client/jobs/cygnus/Noblesse.java
 src/main/java/net/swordie/ms/client/jobs/resistance/Citizen.java
 src/main/java/net/swordie/ms/connection/packet/ActorOwner.java
+src/main/java/net/swordie/ms/connection/packet/QuickMoveInfo.java
+src/main/java/net/swordie/ms/client/party/Party.java
+src/main/java/net/swordie/ms/client/party/PartyMember.java
 src/main/java/net/swordie/ms/client/Account.java
 src/main/java/net/swordie/ms/client/Client.java
 src/main/java/net/swordie/ms/client/character/BeautyAlbum.java
