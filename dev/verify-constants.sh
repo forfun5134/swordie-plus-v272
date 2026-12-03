@@ -29,12 +29,7 @@ src/main/java/net/swordie/ms/life/mob/MobAppearType.java
 src/main/java/net/swordie/ms/loaders/MobData.java
 src/main/java/net/swordie/ms/loaders/StringData.java
 src/main/java/net/swordie/ms/client/character/items/BodyPart.java
-src/main/java/net/swordie/ms/client/character/items/EquipPrefix.java
-src/main/java/net/swordie/ms/client/character/items/RequiredJob.java
 src/main/java/net/swordie/ms/client/character/items/ScrollUpgradeInfo.java
-src/main/java/net/swordie/ms/client/character/items/SymbolType.java
-src/main/java/net/swordie/ms/client/character/items/FlameRules.java
-src/main/java/net/swordie/ms/client/character/items/ItemOption.java
 src/main/java/net/swordie/ms/life/pet/PetSkill.java
 src/main/java/net/swordie/ms/client/character/items/Item.java
 src/main/java/net/swordie/ms/client/character/items/Equip.java
@@ -197,5 +192,9 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/connection/db/TrackedObject.kt:net/swordie/ms/connection/db/Saveable.kt:net/swordie/ms/connection/db/UnitOfWork.kt:net/swordie/ms/connection/db/DatabaseException.kt" \
     "net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt" \
     "net/swordie/ms/client/character/skills/SkillStat.kt" \
-    "net/swordie/ms/handlers/header/OutHeader.kt"
+    "net/swordie/ms/handlers/header/OutHeader.kt" \
+    net/swordie/ms/client/character/items \
+    "net/swordie/ms/enums/ItemGrade.kt" \
+    "net/swordie/ms/enums/FlameStat.kt" \
+    "net/swordie/ms/enums/BaseStat.kt"
 

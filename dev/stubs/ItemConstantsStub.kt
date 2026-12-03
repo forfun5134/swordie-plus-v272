@@ -1,0 +1,13 @@
+// Signature-only stand-in for net.swordie.ms.constants.ItemConstants.
+//
+// The real file reads the item database as it loads, which drags in the loader tree; the items package only asks it
+// three predicate questions, so only those are declared. A signature that drifts shows up at the call site.
+package net.swordie.ms.constants
+
+object ItemConstants {
+    fun isArcaneSymbol(itemId: Int): Boolean = false
+
+    fun isAuthenticForceSymbol(itemId: Int): Boolean = false
+
+    fun isGrandSymbol(itemId: Int): Boolean = false
+}

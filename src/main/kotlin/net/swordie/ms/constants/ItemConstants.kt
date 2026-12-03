@@ -1157,7 +1157,7 @@ object ItemConstants {
                     { io -> io.getOptionType() == ItemOptionType.Weapon.getVal()
                             && io.hasMatchingGrade(grade.getVal())
                             && io.isBonus() == bonus
-                            && !io.getString().contains("Boss") /*(Emblem Specific Filter)*/ }).toMutableSet())
+                            && io.getString()?.contains("Boss") != true /*(Emblem Specific Filter)*/ }).toMutableSet())
         } else {
             res.addAll(data.filter(
                     { io -> io.getOptionType() == ItemOptionType.AnyExceptWeapon.getVal()
@@ -1198,7 +1198,7 @@ object ItemConstants {
                             { io -> io.getOptionType() == ItemOptionType.Glove.getVal()
                                     && io.hasMatchingGrade(grade.getVal())
                                     && io.isBonus() == bonus
-                                    && !io.getString().contains("Auto Steal") }).toMutableSet())
+                                    && io.getString()?.contains("Auto Steal") != true }).toMutableSet())
 
                     if (isUniqueOrHigher) {
                         res.addAll(data.filter({ io -> (io.getOptionType() == ItemOptionType.ArmorExceptGlove.getVal())

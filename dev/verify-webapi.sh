@@ -42,7 +42,7 @@ fi
 export JAVA_DEPS
 # The packet and geometry helpers bring their own pre-existing gaps (OutPacket's netty side, FileTime's clock,
 # Util's callers); they are not part of this port, and the list matches dev/verify-constants.sh's.
-KNOWN_NOISE="${KNOWN_NOISE:-ms/connection/OutPacket.kt ms/connection/Packet.kt ms/connection/netty/ ms/util/Position.kt ms/util/Rect.kt ms/util/FileTime.kt ms/util/ResetClock.kt}"
+KNOWN_NOISE="${KNOWN_NOISE:-ms/connection/OutPacket.kt ms/connection/Packet.kt ms/connection/netty/ ms/util/Position.kt ms/util/Rect.kt ms/util/FileTime.kt ms/util/ResetClock.kt ms/enums/BaseStat.kt}"
 export KNOWN_NOISE
 
 # AccountType is already Kotlin and tiny; it travels with the dto package.
@@ -58,7 +58,11 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/life/mob/MobRequestResult.kt" \
     "net/swordie/ms/client/party/PartyType.kt" \
     "net/swordie/ms/world/field/Foothold.kt" \
-    "net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
+    net/swordie/ms/client/character/items \
+    "net/swordie/ms/enums/ItemGrade.kt" \
+    "net/swordie/ms/enums/FlameStat.kt" \
+    "net/swordie/ms/enums/BaseStat.kt" \
+    "net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt:net/swordie/ms/util/FileTime.kt:net/swordie/ms/util/ResetClock.kt" \
     "net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt" \
     moe \
     $API_PACKAGES

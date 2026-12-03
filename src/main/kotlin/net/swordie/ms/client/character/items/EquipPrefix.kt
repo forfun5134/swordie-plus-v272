@@ -1,11 +1,9 @@
-package net.swordie.ms.client.character.items;
-
-import java.util.Arrays;
+package net.swordie.ms.client.character.items
 
 /**
  * Created on 24/9/2018.
  */
-public enum EquipPrefix {
+enum class EquipPrefix(private val v: Int) {
     Hat(100),
     FaceAccessory(101),
     EyeAccessory(102),
@@ -84,19 +82,13 @@ public enum EquipPrefix {
     EvanHat(194),
     EvanPendant(195),
     EvanWing(196),
-    EvanShoes(197);
+    EvanShoes(197),
+    ;
 
-    private int val;
+    fun getVal(): Int = v
 
-    EquipPrefix(int val) {
-        this.val = val;
-    }
-
-    public int getVal() {
-        return val;
-    }
-
-    public static EquipPrefix getByVal(int prefix) {
-        return Arrays.stream(values()).filter(ep -> ep.getVal() == prefix).findAny().orElse(null);
+    companion object {
+        @JvmStatic
+        fun getByVal(prefix: Int): EquipPrefix? = entries.firstOrNull { it.getVal() == prefix }
     }
 }

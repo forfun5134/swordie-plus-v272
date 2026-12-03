@@ -1,9 +1,9 @@
-package net.swordie.ms.client.character.items;
+package net.swordie.ms.client.character.items
 
 /**
  * Created on 1/25/2018.
  */
-public enum EquipAttribute {
+enum class EquipAttribute(private val v: Int) {
     Locked(0x1),
     PreventSlipping(0x2),
     PreventColdness(0x4),
@@ -19,16 +19,9 @@ public enum EquipAttribute {
     TradedOnceWithinAccount(0x1000),
     UpgradeCountProtection(0x2000),
     ScrollProtection(0x4000),
-    ReturnScroll(0x8000);
+    ReturnScroll(0x8000),
 
+    ;
 
-    private int val;
-
-    EquipAttribute(int val) {
-        this.val = val;
-    }
-
-    public int getVal() {
-        return val;
-    }
+    fun getVal(): Int = v
 }

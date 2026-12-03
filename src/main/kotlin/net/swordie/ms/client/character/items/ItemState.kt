@@ -1,9 +1,9 @@
-package net.swordie.ms.client.character.items;
+package net.swordie.ms.client.character.items
 
 /**
  * Created on 1/25/2018.
  */
-public enum ItemState {
+enum class ItemState(private val v: Int) {
     MiraculousEnhancement(0x1),
     RefundableGachaponItem(0x8),
     RefundableEventGachaponItem(0x10),
@@ -13,15 +13,9 @@ public enum ItemState {
     AmazingHyperUpgradeChecked(0x100),
     AmazingHyperUpgradeUsed_Log(0x200),
     AmazingHyperUpgradeUsed_Stat(0x400),
-    AmazingHyperUpgradeUsed_Sync(0x800);
+    AmazingHyperUpgradeUsed_Sync(0x800),
 
-    private int val;
+    ;
 
-    ItemState(int val) {
-        this.val = val;
-    }
-
-    public int getVal() {
-        return val;
-    }
+    fun getVal(): Int = v
 }
