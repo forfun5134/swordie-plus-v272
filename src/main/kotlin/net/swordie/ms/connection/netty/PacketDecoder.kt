@@ -26,7 +26,7 @@ class PacketDecoder : ByteToMessageDecoder() {
         val crypto = chc.channel().attr(NettyClient.CRYPTO_KEY).get() ?: return
         val iv = client.recvIV
 
-        if (client.storedLength == -1) {
+        if (client.getStoredLength() == -1) {
             if (input.readableBytes() < 4) {
                 return
             }
@@ -54,14 +54,14 @@ class PacketDecoder : ByteToMessageDecoder() {
                     return
                 }
             }
-            client.storedLength = length
+            client.setStoredLength(length)
         }
 
-        val storedLength = client.storedLength
+        val storedLength = client.getStoredLength()
         if (input.readableBytes() >= storedLength) {
             var data = ByteArray(storedLength)
             input.readBytes(data)
-            client.storedLength = -1
+            client.setStoredLength(-1)
 
             // v271 sends some long packets with a 1452-byte first block; keep what a re-read needs
             val keep = data.size > InPacket.SHORT_FIRST_BLOCK && data.size < Packet.MAX_SHORT_PACKET_SIZE

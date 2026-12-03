@@ -144,6 +144,27 @@ Two things behave differently, both on purpose:
 * The diagnostic logs (`InLayoutLog`, `UnknownPacketLog`, `OutShapeLog`) still fail soft: a log file that cannot be
   written is a debug line, never an exception in the packet path.
 
+## The fifth batch: the connection itself
+
+`NettyClient` and `ChannelHandler` are Kotlin now (`src/main/kotlin/net/swordie/ms/connection/netty`).
+`Client`, `ChannelAcceptor`, `LoginAcceptor`, `ApiAcceptor`, `ApiDecoder`/`ApiEncoder`/`ApiHandler` stay Java: `Client`
+is the thing 72 tests mock, and the acceptors are one `initChannel` each.
+
+What kept the Java-visible surface intact:
+
+* accessors whose names a Kotlin property would have changed are spelled out (`getSendIV()`, `getRecvIV()`,
+  `getStoredLength()`, `isDropped()`, `getLastMillis()`); `fieldTestGate` keeps `isFieldTestGate()`/
+  `setFieldTestGate()` through `@get:JvmName`/`@set:JvmName`, so Java still sees a bean with those two names;
+* `CLIENT_KEY`, `CRYPTO_KEY`, `GATE_SUFFIXES`, `FIELD_TEST_OUT_ALLOW`, `FIELD_TEST_IN_ALLOW`, `timeInfo` are `@JvmField`s
+  (the acceptors, `HeaderCheck`, `Server` and the tests read them as plain static fields);
+* `handlers` stays a private static field, because six tests swap entries through
+  `ChannelHandler.class.getDeclaredField("handlers")`;
+* `initHandlers`, `addIdleReaper`, `shortHex`, `parseNames` are `@JvmStatic`.
+
+`Client` still writes `super.write(packet)` in its login-sequence override, which is what it always did - including the
+re-entrancy: a packet that reaches the overridden `write` while a login sequence is running is queued, and
+`finishLoginSequence` sorts the queue before sending.
+
 ## Still Maven-only
 
 The fat jar (`bin/maplestory-<version>.jar`, with the log4j `Multi-Release` manifest entry and the merged
