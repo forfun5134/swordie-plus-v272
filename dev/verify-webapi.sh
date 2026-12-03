@@ -40,10 +40,21 @@ if [ -n "${JARS:-}" ] && [ ! -f "$STUB_JAR" -o -n "$(find dev/stubs -name '*.kt'
 fi
 
 export JAVA_DEPS
-# No helper leniency here: these packages must compile clean.
-KNOWN_NOISE="${KNOWN_NOISE:-}"
+# The packet and geometry helpers bring their own pre-existing gaps (OutPacket's netty side, FileTime's clock,
+# Util's callers); they are not part of this port, and the list matches dev/verify-constants.sh's.
+KNOWN_NOISE="${KNOWN_NOISE:-ms/connection/OutPacket.kt ms/connection/Packet.kt ms/connection/netty/ ms/util/Position.kt ms/util/Rect.kt ms/util/FileTime.kt ms/util/ResetClock.kt}"
 export KNOWN_NOISE
 
 # AccountType is already Kotlin and tiny; it travels with the dto package.
+# The ported geometry-adjacent types: their checks live here too, since they are not constants-enums.
 # shellcheck disable=SC2086
-exec sh dev/verify-compile.sh "net/swordie/ms/enums/AccountType.kt" $API_PACKAGES
+exec sh dev/verify-compile.sh \
+    "net/swordie/ms/enums/AccountType.kt" \
+    "net/swordie/ms/life/mob/MobStat.kt" \
+    "net/swordie/ms/life/mob/MobRequestResult.kt" \
+    "net/swordie/ms/client/party/PartyType.kt" \
+    "net/swordie/ms/world/field/Foothold.kt" \
+    "net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
+    "net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt" \
+    moe \
+    $API_PACKAGES

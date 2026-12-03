@@ -1,16 +1,12 @@
-package net.swordie.ms.client.party;
-
-import net.swordie.ms.util.Util;
-
-import java.io.File;
-import java.io.FileNotFoundException;
-import java.util.Arrays;
-import java.util.Scanner;
+package net.swordie.ms.client.party
 
 /**
- * Created on 3/19/2018.
+ * The party request/result opcodes, as they go on the wire.
+ *
+ * Several names share a number on purpose: the same opcode means different things on the request and result side, and
+ * the v265 client renumbered a run of them. [getByVal] therefore finds the first match, exactly like the Java did.
  */
-public enum PartyType {
+enum class PartyType(v: Int) {
     PartyReq_LoadParty(0),
     PartyReq_CreateNewParty(1),
     PartyReq_WithdrawParty(3), // v265 client: type 3 + a byte
@@ -24,7 +20,6 @@ public enum PartyType {
     PartyReq_ClearIntrusion(10),
     PartyReq_CreateNewParty_Group(11),
     PartyReq_PartySetting(13), // v265 client
-
     PartyRes_InstanceEnter(28), // v271 29, no payload: sent as a party goes into a boss instance
     PartyRes_LoadParty_Done(29), // *
     PartyRes_CreateNewParty_Done(30),
@@ -32,24 +27,19 @@ public enum PartyType {
     PartyRes_CreateNewParty_Beginner(32),
     PartyRes_CreateNewParty_Unknown(21),
     PartyRes_CreateNewParty_ByNonBoss(22),
-
     PartyRes_WithdrawParty_Done(33),
     PartyRes_WithdrawParty_NotJoined(34),
     PartyRes_WithdrawParty_Unknown(25),
-
     PartyRes_JoinParty_Done(35),
     PartyRes_JoinParty_Done2(36),
-
     PartyRes_JoinParty_AlreadyJoined(37),
     PartyRes_JoinParty_AlreadyFull(38),
     PartyRes_JoinParty_OverDesiredSize(30),
     PartyRes_JoinParty_UnknownUser(31),
     PartyRes_JoinParty_Unknown(32),
     PartyRes_JoinParty_OtherUserFieldLimit(33),
-
     PartyRes_JoinIntrusion_Done(34),
     PartyRes_JoinIntrusion_UnknownParty(35),
-
     PartyRes_InviteParty_Sent(36),
     PartyRes_InviteParty_BlockedUser(37),
     PartyRes_InviteParty_AlreadyInvited(38),
@@ -58,32 +48,26 @@ public enum PartyType {
     PartyRes_InviteParty_Accepted(41),
     PartyRes_InviteParty_FieldLimit(42),
     PartyRes_InviteParty_OtherUserFieldLimit(43), // *
-
     PartyRes_InviteIntrusion_Sent(44),
     PartyRes_InviteIntrusion_BlockedUser(45),
     PartyRes_JoinRequestResult(46),
     PartyRes_InviteIntrusion_AlreadyInvitedByInviter(47),
     PartyRes_InviteIntrusion_Rejected(48),
     PartyRes_InviteIntrusion_Accepted(49),
-
     PartyRes_KickParty_Done(50),
     PartyRes_KickParty_FieldLimit(51),
     PartyRes_KickParty_New(52),
     PartyRes_KickParty_Unknown(53),
-
     PartyRes_ChangePartyBoss_Done(58),
     PartyRes_ChangePartyBoss_NotSameField(55),
     PartyRes_ChangePartyBoss_NoMemberInSameField(56),
     PartyRes_ChangePartyBoss_NotSameChannel(57),
     PartyRes_ChangePartyBoss_Unknown(58),
     PartyRes_ChangePartyBoss_EntryWaitTimeLimit(59),
-
     PartyRes_AdminCannotCreate(60),
     PartyRes_AdminCannotInvite(61),
-
     PartyRes_InAnotherWorld(62),
     PartyRes_InAnotherChanelBlockedUser(63),
-
     PartyRes_UpdateDataMember(66), // v265 (reference): byte 1, int char, int field type, value
     PartyRes_UserMigration(64),
     PartyRes_ChangeLevelOrJob(65),
@@ -94,7 +78,6 @@ public enum PartyType {
     PartyRes_ReceivePQReward(70),
     PartyRes_FailToRequestPQReward(71),
     PartyRes_FieldLimit(72),
-
     PartyRes_ApplyParty_Sent(73),
     PartyRes_ApplyParty_UnknownParty(74),
     PartyRes_ApplyParty_BlockedUser(75),
@@ -103,20 +86,16 @@ public enum PartyType {
     PartyRes_ApplyParty_AlreadyFull(78),
     PartyRes_ApplyParty_Rejected(79),
     PartyRes_ApplyParty_Accepted(80),
-
     PartyRes_FoundPossibleMember(81),
     PartyRes_FoundPossibleParty(82),
-
     PartyRes_PartySettingDone(69),
     PartyRes_Load_StarGrade_Result(84),
     PartyRes_Load_StarGrade_Result2(85),
     PartyRes_Member_Rename(86),
-
     PartyInfo_TownPortalChanged(87),
     PartyInfo_OpenGate(88),
 
     // Unused ----------------------------------------
-
     ExpeditionReq_Load(90),
     ExpeditionReq_CreateNew(91),
     ExpeditionReq_Invite(92),
@@ -126,7 +105,6 @@ public enum PartyType {
     ExpeditionReq_ChangeMaster(96),
     ExpeditionReq_ChangePartyBoss(97),
     ExpeditionReq_RelocateMember(98),
-
     ExpeditionNoti_Load_Done(99),
     ExpeditionNoti_Load_Fail(100),
     ExpeditionNoti_CreateNew_Done(101),
@@ -148,7 +126,6 @@ public enum PartyType {
     ExpeditionNoti_Invite_Fail_By_Over_Weekly_Counter(117),
     ExpeditionNoti_Apply_Fail_By_Over_Weekly_Counter(118),
     ExpeditionNoti_Invite_Fail_By_Blocked_Behavior(119),
-
     AdverNoti_LoadDone(120),
     AdverNoti_Change(121),
     AdverNoti_Remove(122),
@@ -166,62 +143,15 @@ public enum PartyType {
     // v265 client: int reason + String name; 46 shows the join-request wording of the same reasons
     PartyRes_InviteResult(44),
 
-    No(-1);
+    No(-1),
+    ;
 
-    private byte val;
+    /** Java stored a `byte`, so 128..132 come back negative; the wire uses the same bytes. */
+    @get:JvmName("getVal")
+    val `val`: Byte = v.toByte()
 
-    PartyType(int val) {
-        this.val = (byte) val;
-    }
-
-    public static PartyType getByVal(byte type) {
-        return Util.findWithPred(values(), v -> v.getVal() == type);
-    }
-
-    public byte getVal() {
-        return val;
-    }
-
-    public static void main(String[] args) {
-        File file = new File("D:\\Swordie\\Swordie\\src\\main\\java\\net\\swordie\\ms\\client\\party\\PartyType.java");
-        int change = 1;
-        boolean check = false;
-        PartyType checkOp = null;
-        try (Scanner s = new Scanner(file)) {
-            while (s.hasNextLine()) {
-                String line = s.nextLine();
-                if (line.contains(",") && line.contains("(")) {
-                    String[] split = line.split("[()]");
-                    String name = split[0];
-                    if (!Util.isNumber(split[1])) {
-                        org.apache.logging.log4j.LogManager.getLogger(PartyType.class).info(line);
-                        continue;
-                    }
-                    int val = Integer.parseInt(split[1]);
-                    PartyType oh = Arrays.stream(PartyType.values()).filter(o -> o.toString().equals(name.trim())).findFirst().orElse(null);
-                    if (oh != null) {
-                        PartyType start = PartyRes_InviteParty_OtherUserFieldLimit;
-                        if (oh.ordinal() >= start.ordinal() && oh.ordinal() < No.ordinal()) {
-                            if (line.contains("*")) {
-                                check = true;
-                                checkOp = oh;
-                            }
-                            val += change;
-                            org.apache.logging.log4j.LogManager.getLogger(PartyType.class).info(String.format("%s(%d), %s", name, val, start == oh ? "// *" : ""));
-                        } else {
-                            org.apache.logging.log4j.LogManager.getLogger(PartyType.class).info(line);
-                        }
-                    }
-                } else {
-                    org.apache.logging.log4j.LogManager.getLogger(PartyType.class).info(line);
-                }
-            }
-        } catch (FileNotFoundException e) {
-            org.apache.logging.log4j.LogManager.getLogger(PartyType.class).error("PartyType.main", e);
-        }
-        if (check) {
-            org.apache.logging.log4j.LogManager.getLogger(PartyType.class).error(String.format("Current op (%s) contains a * (= updated). Be sure to check for overlap.", checkOp));
-        }
-
+    companion object {
+        @JvmStatic
+        fun getByVal(type: Byte): PartyType? = entries.firstOrNull { it.`val` == type }
     }
 }

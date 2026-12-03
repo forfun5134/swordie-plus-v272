@@ -1,8 +1,13 @@
-package net.swordie.ms.life.mob;
+package net.swordie.ms.life.mob
 
-import java.util.Comparator;
+/**
+ * A temporary stat on a mob: the client's bit positions, as the server reads and writes them.
+ *
+ * The value is a bit in the client's n/r/t blocks: [bitPos] picks the block ([pos], one int every 32 bits) and the bit
+ * ([val]). Negative positions are stats this server keeps but never sends.
+ */
+enum class MobStat(private val bitPos: Int) : Comparator<MobStat> {
 
-public enum MobStat implements Comparator<MobStat> {
     IndiePdr(0), // IndiePDR
     IndieMdr(1), // IndieMDR
     IndieAddFinalDamSkill(2),
@@ -157,89 +162,50 @@ public enum MobStat implements Comparator<MobStat> {
     SeperateSoulP(-1),
     SeperateSoulC(-1),
     Ember(-1),
-
     No(-1),
     ;
 
-    public static final int LENGTH = 5;
-    private final int val, pos, bitPos;
+    /** Position in the client's n/r/t block (MobStat::DecodeTemporary reads bits 11..118 in bit order), or -1 for
+     * stats that only have their own fields after it. */
+    fun getOrder(): Int = if (bitPos >= PAD.bitPos && bitPos <= AfterImage.bitPos) bitPos else -1
 
-    MobStat(int bitPos) {
-        this.bitPos = bitPos;
-        this.val = bitPos < 0 ? 0 : 1 << (31 - bitPos % 32);
-        this.pos = bitPos < 0 ? 0 : bitPos / 32;
-    }
+    fun isSent(): Boolean = bitPos >= 0
 
-    /**
-     * Position in the client's n/r/t block (MobStat::DecodeTemporary reads bits 11..118 in bit order), or -1 for
-     * stats that only have their own fields after it.
-     */
-    public int getOrder() {
-        return bitPos >= PAD.bitPos && bitPos <= AfterImage.bitPos ? bitPos : -1;
-    }
+    /** The block this stat lives in: one 32-bit int every 32 bit positions. */
+    fun getPos(): Int = if (bitPos < 0) 0 else bitPos / 32
 
-    public boolean isSent() {
-        return bitPos >= 0;
-    }
-
-    public int getPos() {
-        return pos;
-    }
-
-    public int getVal() {
-        return val;
-    }
+    /** The bit inside [pos]. */
+    fun getVal(): Int = if (bitPos < 0) 0 else 1 shl (31 - bitPos % 32)
 
     /**
      * The client's set (mask constant at 0x147f3c238, tested by 0x140b8d650) plus OriginDebuff, which the reference
      * sends the moving byte for (MOB_STAT_RESET).
      */
-    public boolean isMovementAffectingStat() {
-        switch (this) {
-            case StatResetSkill:
-            case Speed:
-            case Stun:
-            case Freeze:
-            case RiseByToss:
-            case Lifting:
-            case Smite:
-            case TempMoveAbility:
-            case RWLiftPress:
-            case OriginDebuff:
-            case IndieSlow:
-                return true;
-            default:
-                return false;
+    fun isMovementAffectingStat(): Boolean =
+        when (this) {
+            StatResetSkill, Speed, Stun, Freeze, RiseByToss, Lifting, Smite, TempMoveAbility, RWLiftPress,
+            OriginDebuff, IndieSlow,
+            -> true
+            else -> false
         }
-    }
 
-    public int getBitPos() {
-        return bitPos;
-    }
+    fun getBitPos(): Int = bitPos
 
-    public boolean isIndie() {
-        return bitPos >= 0 && bitPos < PAD.bitPos;
-    }
+    fun isIndie(): Boolean = bitPos >= 0 && bitPos < PAD.bitPos
 
-    public boolean isMobStun() { // MobStat that prevents mob from attacking & moving
-        return this.equals(Stun) || this.equals(Freeze);
-    }
+    /** MobStat that prevents mob from attacking and moving. */
+    fun isMobStun(): Boolean = this == Stun || this == Freeze
 
-    public boolean isCrash() { // MobStat that prevents mob from using buffs
-        return this.equals(MagicCrash);
-    }
+    /** MobStat that prevents mob from using buffs. */
+    fun isCrash(): Boolean = this == MagicCrash
 
-    public static MobStat getByBitPos(int bitPos) {
-        for (MobStat ms : values()) {
-            if (ms.bitPos == bitPos && bitPos >= 0) {
-                return ms;
-            }
-        }
-        return null;
-    }
+    override fun compare(o1: MobStat, o2: MobStat): Int = o1.bitPos.compareTo(o2.bitPos)
 
-    @Override
-    public int compare(MobStat o1, MobStat o2) {
-        return Integer.compare(o1.bitPos, o2.bitPos);
+    companion object {
+        const val LENGTH: Int = 5
+
+        @JvmStatic
+        fun getByBitPos(bitPos: Int): MobStat? =
+            entries.firstOrNull { it.bitPos == bitPos && bitPos >= 0 }
     }
 }

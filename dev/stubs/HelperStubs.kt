@@ -27,4 +27,7 @@ object UserUtil {
 
 object Util {
     fun isNullOrEmpty(str: String?): Boolean = str.isNullOrEmpty()
+
+    /** A random number from [startIn] up to (not including) [endIn]; the bounds are swapped if reversed. */
+    fun getRandom(startIn: Int, endIn: Int): Int = 0
 }
