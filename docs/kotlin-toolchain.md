@@ -582,6 +582,19 @@ The only remaining diagnostics are 9 inside `util/FileTime.kt` and `util/ResetCl
 Mixed compilation does not produce `.class` files for the Java inputs (that still needs `javac`), so it checks the
 Kotlin side against the Java declarations rather than building a runnable tree.
 
+**A converted class keeps its Java callers only if every member they name still exists.** Two checks matter, because
+both have caught real breakage in this port:
+
+* `Class.member` in Java (a field, a constant, a static call) — grep the Java tree for the class name and compare
+  against the Kotlin declarations.
+* `Class::member` — a method reference does not match `Class.member`, so a plain field grep misses it.
+  `FeatureDates.WINTER_DATES::contains` in `WorldFeatureStore` was lost exactly this way; the field had to go back to
+  `@JvmField val` (a Kotlin `val` compiles to a private field plus a getter, and only `@JvmField` gives Java a field).
+
+A good check is to take the deleted `.java` out of git (`git show <commit>^:path`), extract its `public` members, and
+confirm each one is declared in the Kotlin. Kotlin properties surface as `getX()`/`setX()` on the Java side, so
+`var y` already covers `getY()`/`setY()`; a `val` never covers `setX()`.
+
 **Running it for the first time found real errors that the line-by-line review had missed**, which is why it is now
 part of the routine for every batch:
 
