@@ -1,16 +1,8 @@
-package net.swordie.ms.constants.lootconstants.common.boss;
+package net.swordie.ms.constants.lootconstants.common.boss
 
-import net.swordie.ms.life.drop.DropInfo;
+import net.swordie.ms.life.drop.DropInfo
 
-import java.util.ArrayList;
-import java.util.List;
-
-/**
- * Created on 30/12/2021.
- *
- * @author Asura
- */
-public class BronzeLootConstants {
+object BronzeLootConstants {
     /**
      * Tier Bronze 1
      *
@@ -20,10 +12,9 @@ public class BronzeLootConstants {
      * - Pink Bean (Chaos)
      *
      */
-    public static final List<DropInfo> TIER_1_LOOT = new ArrayList<>() {{
-
-    }};
-
+    @JvmField
+    val TIER_1_LOOT: MutableList<DropInfo> = ArrayList<DropInfo>().apply {
+    }
 
     /**
      * Tier Bronze 2
@@ -33,10 +24,9 @@ public class BronzeLootConstants {
      * - Zakum (Chaos)
      *
      */
-    public static final List<DropInfo> TIER_2_LOOT = new ArrayList<>() {{
-
-    }};
-
+    @JvmField
+    val TIER_2_LOOT: MutableList<DropInfo> = ArrayList<DropInfo>().apply {
+    }
 
     /**
      * Tier Bronze 3
@@ -48,10 +38,9 @@ public class BronzeLootConstants {
      * - Princess No (Normal)
      *
      */
-    public static final List<DropInfo> TIER_3_LOOT = new ArrayList<>() {{
-
-    }};
-
+    @JvmField
+    val TIER_3_LOOT: MutableList<DropInfo> = ArrayList<DropInfo>().apply {
+    }
 
     /**
      * Tier Bronze 4
@@ -61,10 +50,9 @@ public class BronzeLootConstants {
      * - Magnus (Hard)
      *
      */
-    public static final List<DropInfo> TIER_4_LOOT = new ArrayList<>() {{
-
-    }};
-
+    @JvmField
+    val TIER_4_LOOT: MutableList<DropInfo> = ArrayList<DropInfo>().apply {
+    }
 
     /**
      * Tier Bronze 5
@@ -76,10 +64,9 @@ public class BronzeLootConstants {
      * - Akechi Mitsuhide (Normal)
      *
      */
-    public static final List<DropInfo> TIER_5_LOOT = new ArrayList<>() {{
-
-    }};
-
+    @JvmField
+    val TIER_5_LOOT: MutableList<DropInfo> = ArrayList<DropInfo>().apply {
+    }
 
     /**
      * Tier Bronze 6
@@ -88,10 +75,9 @@ public class BronzeLootConstants {
      * - Lucid (Easy)
      * - Guardian Angel Slime (Normal)
      */
-    public static final List<DropInfo> TIER_6_LOOT = new ArrayList<>() {{
-
-    }};
-
+    @JvmField
+    val TIER_6_LOOT: MutableList<DropInfo> = ArrayList<DropInfo>().apply {
+    }
 
     /**
      * Tier Bronze 7
@@ -101,10 +87,9 @@ public class BronzeLootConstants {
      * - Will (Normal)
      *
      */
-    public static final List<DropInfo> TIER_7_LOOT = new ArrayList<>() {{
-
-    }};
-
+    @JvmField
+    val TIER_7_LOOT: MutableList<DropInfo> = ArrayList<DropInfo>().apply {
+    }
 
     /**
      * Tier Bronze 8
@@ -112,10 +97,9 @@ public class BronzeLootConstants {
      * Boss:
      *
      */
-    public static final List<DropInfo> TIER_8_LOOT = new ArrayList<>() {{
-
-    }};
-
+    @JvmField
+    val TIER_8_LOOT: MutableList<DropInfo> = ArrayList<DropInfo>().apply {
+    }
 
     /**
      * Tier Bronze 9
@@ -123,7 +107,7 @@ public class BronzeLootConstants {
      * Boss:
      *
      */
-    public static final List<DropInfo> TIER_9_LOOT = new ArrayList<>() {{
-
-    }};
+    @JvmField
+    val TIER_9_LOOT: MutableList<DropInfo> = ArrayList<DropInfo>().apply {
+    }
 }
