@@ -58,6 +58,8 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/life/mob/MobRequestResult.kt" \
     "net/swordie/ms/client/party/PartyType.kt" \
     "net/swordie/ms/world/field/Foothold.kt" \
+    net/swordie/ms/loaders/containerclasses \
+    net/swordie/ms/util/container/Tuple.kt \
     net/swordie/ms/connection/crypto \
     net/swordie/ms/client/character/hexa \
     net/swordie/ms/client/character/items \
