@@ -11,7 +11,6 @@ set -eu
 cd "$(dirname "$0")/.."
 
 JAVA_DEPS="
-src/main/java/net/swordie/ms/constants/ServerFeatures.java
 src/main/java/net/swordie/ms/constants/ServerRates.java
 src/main/java/net/swordie/ms/constants/GameConstants.java
 src/main/java/net/swordie/ms/constants/ItemConstants.java
@@ -119,6 +118,24 @@ src/main/java/net/swordie/ms/client/jobs/resistance/demon/Demon.java
 src/main/java/net/swordie/ms/client/jobs/cygnus/Noblesse.java
 src/main/java/net/swordie/ms/client/jobs/resistance/Citizen.java
 src/main/java/net/swordie/ms/connection/packet/ActorOwner.java
+src/main/java/net/swordie/ms/client/Account.java
+src/main/java/net/swordie/ms/client/Client.java
+src/main/java/net/swordie/ms/client/character/BeautyAlbum.java
+src/main/java/net/swordie/ms/client/character/BurningModule.java
+src/main/java/net/swordie/ms/client/character/GoldenLeafModule.java
+src/main/java/net/swordie/ms/client/character/MaxSlotsModule.java
+src/main/java/net/swordie/ms/client/character/hexa/HexaEffects.java
+src/main/java/net/swordie/ms/client/character/items/Inventory.java
+src/main/java/net/swordie/ms/enums/WorldId.java
+src/main/java/net/swordie/ms/life/drop/CubeDrops.java
+src/main/java/net/swordie/ms/life/drop/EquipCatalogDrops.java
+src/main/java/net/swordie/ms/life/drop/HomeFurnishingDrops.java
+src/main/java/net/swordie/ms/world/Channel.java
+src/main/java/net/swordie/ms/world/WorldType.java
+src/main/java/net/swordie/ms/world/eventlist/RunEntries.java
+src/main/java/net/swordie/ms/world/field/Field.java
+src/main/java/net/swordie/ms/world/field/instance/Instance.java
+src/main/java/net/swordie/ms/world/settings/WorldFeatureService.java
 src/main/java/net/swordie/ms/ServerSettings.java
 src/main/java/net/swordie/ms/ServerConstants.java
 src/main/java/net/swordie/ms/client/partyquests/towerofoz/OzPillType.java
@@ -140,7 +157,7 @@ src/main/java/net/swordie/orm/connection/*Helpers.java
 "
 export JAVA_DEPS
 # Deeper helpers that need OutPacket/Field from the Java-only side; their diagnostics are pre-existing, not this port's.
-KNOWN_NOISE="ms/connection/OutPacket.kt ms/connection/netty/OutShapeLog.kt ms/util/Util.kt ms/util/Position.kt ms/util/Rect.kt ms/util/FileTime.kt ms/util/ResetClock.kt"
+KNOWN_NOISE="ms/connection/OutPacket.kt ms/connection/netty/ ms/Server.kt ms/eventlist/ ms/util/Util.kt ms/util/Position.kt ms/util/Rect.kt ms/util/FileTime.kt ms/util/ResetClock.kt"
 export KNOWN_NOISE
 
 exec sh dev/verify-compile.sh \
@@ -153,6 +170,8 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/util/ResetClock.kt:net/swordie/ms/util/FileTime.kt" \
     "net/swordie/ms/util/Util.kt:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
     "net/swordie/ms/ServerConstants.kt:net/swordie/ms/ServerSettings.kt:net/swordie/ms/EnvOverrides.kt" \
+    "net/swordie/ms/Server.kt:net/swordie/ms/util/ResetClock.kt:net/swordie/ms/util/FileTime.kt:net/swordie/ms/connection/netty/NettyClient.kt" \
+    net/swordie/ms/eventlist \
     net/swordie/ms/util/container \
     "net/swordie/ms/connection/db/TrackedObject.kt:net/swordie/ms/connection/db/Saveable.kt:net/swordie/ms/connection/db/UnitOfWork.kt:net/swordie/ms/connection/db/DatabaseException.kt" \
     "net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt"

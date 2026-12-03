@@ -1,77 +1,77 @@
-package net.swordie.ms.constants;
+package net.swordie.ms.constants
 
-import net.swordie.ms.ServerConstants;
-import net.swordie.ms.Server;
-import net.swordie.ms.client.Account;
-import net.swordie.ms.client.Client;
-import net.swordie.ms.client.character.BeautyAlbum;
-import net.swordie.ms.client.character.BurningModule;
-import net.swordie.ms.client.character.Char;
-import net.swordie.ms.client.character.MaxSlotsModule;
-import net.swordie.ms.client.character.items.Inventory;
-import net.swordie.ms.enums.WorldId;
-import net.swordie.ms.life.drop.EquipCatalogDrops;
-import net.swordie.ms.life.drop.HomeFurnishingDrops;
-import net.swordie.ms.world.Channel;
-import net.swordie.ms.world.WorldType;
-import net.swordie.ms.eventlist.RewardDisplaySender;
-import net.swordie.ms.world.eventlist.RunEntries;
-import net.swordie.ms.world.field.Field;
-import net.swordie.ms.world.field.instance.Instance;
-import net.swordie.ms.world.settings.WorldFeatureService;
-import net.swordie.orm.connection.HikariCPDataSource;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.CopyOnWriteArrayList;
+import net.swordie.ms.Server
+import net.swordie.ms.ServerConstants
+import net.swordie.ms.ServerSettings
+import net.swordie.ms.client.Account
+import net.swordie.ms.client.Client
+import net.swordie.ms.client.character.BeautyAlbum
+import net.swordie.ms.client.character.BurningModule
+import net.swordie.ms.client.character.Char
+import net.swordie.ms.client.character.GoldenLeafModule
+import net.swordie.ms.client.character.MaxSlotsModule
+import net.swordie.ms.client.character.hexa.HexaEffects
+import net.swordie.ms.client.character.items.Inventory
+import net.swordie.ms.enums.WorldId
+import net.swordie.ms.eventlist.RewardDisplaySender
+import net.swordie.ms.life.drop.CubeDrops
+import net.swordie.ms.life.drop.EquipCatalogDrops
+import net.swordie.ms.life.drop.HomeFurnishingDrops
+import net.swordie.ms.util.ResetClock
+import net.swordie.ms.world.Channel
+import net.swordie.ms.world.WorldType
+import net.swordie.ms.world.eventlist.RunEntries
+import net.swordie.ms.world.field.Field
+import net.swordie.ms.world.field.instance.Instance
+import net.swordie.ms.world.settings.WorldFeatureService
+import net.swordie.orm.connection.HikariCPDataSource
+import org.apache.logging.log4j.LogManager
+import java.sql.Connection
+import java.sql.SQLException
+import java.time.ZoneId
+import java.util.Collections
+import java.util.EnumMap
+import java.util.EnumSet
+import java.util.LinkedHashMap
+import java.util.Locale
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Quality-of-life switches. A setting missing from its table uses its default, so the defaults below are the server's
  * normal behaviour.
- * <p>
- * Each world has its own game settings, from the installed {@link WorldFeatureService}, read through the world of
- * whatever owns the read: {@link #forWorld}, {@link #forAccount}, {@link #forCharacter} or {@link #forField}. There is
- * no server-wide value of a world setting.
- * <p>
- * The server-wide settings (scope SERVER) are saved in the server_features table and read with {@link #getInt},
- * {@link #get} and the others: they come from an immutable snapshot, so they never touch the database or take a lock.
- * {@link #reload()} reads the table again and swaps the snapshot; settings marked "needs restart" keep the value they
- * had when the server started. The table's rows for world settings are what each world was set up from on the first
- * start after the upgrade ({@code WorldFeatureBootstrap}); they no longer change any world.
- * <p>
+ *
+ * Each world has its own game settings, from the installed [WorldFeatureService], read through the world of whatever
+ * owns the read: [forWorld], [forAccount], [forCharacter] or [forField]. There is no server-wide value of a world
+ * setting.
+ *
+ * The server-wide settings (scope SERVER) are saved in the server_features table and read with [getInt], [get] and the
+ * others: they come from an immutable snapshot, so they never touch the database or take a lock. [reload] reads the
+ * table again and swaps the snapshot; settings marked "needs restart" keep the value they had when the server started.
+ * The table's rows for world settings are what each world was set up from on the first start after the upgrade
+ * (`WorldFeatureBootstrap`); they no longer change any world.
+ *
  * Static initialization here stays trivial on purpose: nothing below can throw while the class loads.
  */
-public final class ServerFeatures {
-    private static final Logger log = LogManager.getLogger();
+object ServerFeatures {
 
-    public static final String TABLE = "server_features";
-    public static final String LOG_TABLE = "server_feature_log";
+    private val log = LogManager.getLogger()
 
-    public enum Scope {
+    const val TABLE = "server_features"
+    const val LOG_TABLE = "server_feature_log"
+
+    enum class Scope {
         SERVER, WORLD
     }
 
-    public enum Type {
+    enum class Type {
         BOOL, INT, CHOICE,
+
         /** a time zone id (IANA, e.g. America/Los_Angeles); choices are suggestions, any valid zone is accepted */
         ZONE
     }
 
     /** The groups the admin page shows, in this order. */
-    public enum Category {
+    enum class Category(private val label: String) {
         DROPS("Drops and rates"),
         MONSTERS("Monsters"),
         POWER("Power items"),
@@ -89,52 +89,57 @@ public final class ServerFeatures {
         SERVER("Server"),
         ;
 
-        private final String label;
-
-        Category(String label) {
-            this.label = label;
-        }
-
-        public String getLabel() {
-            return label;
-        }
+        fun getLabel(): String = label
     }
 
     /** Winter Countdown's defaults for a world that hasn't set its own */
-    static final class WinterDefaults {
+    internal object WinterDefaults {
         /** Maple Points a Winter Pass use costs (no GMS source: the Event List package's price) */
-        static final int PASS_PRICE = 3000;
+        const val PASS_PRICE = 3000
+
         /** the kills the window's "2,000 enemies" names */
-        static final int KILLS_PER_FILL = 2000;
+        const val KILLS_PER_FILL = 2000
+    }
 
-        private WinterDefaults() {
+    /** The choices of [Feature.EPIC_DUNGEON_RUNS] */
+    class EpicDungeonRuns private constructor() {
+        companion object {
+            /** two clears a week per account, one dungeon per character (Thursday reset) */
+            const val OFFICIAL = "official"
+
+            /** every character clears each Epic Dungeon once a week */
+            const val PER_CHARACTER = "per_character"
+
+            /** a run starts over as soon as its clear reward is claimed */
+            const val UNLIMITED = "unlimited"
         }
     }
 
-    /** The choices of {@link Feature#EPIC_DUNGEON_RUNS} */
-    public static final class EpicDungeonRuns {
-        /** two clears a week per account, one dungeon per character (Thursday reset) */
-        public static final String OFFICIAL = "official";
-        /** every character clears each Epic Dungeon once a week */
-        public static final String PER_CHARACTER = "per_character";
-        /** a run starts over as soon as its clear reward is claimed */
-        public static final String UNLIMITED = "unlimited";
-
-        private EpicDungeonRuns() {
+    /** The choices of [Feature.SUNNY_SUNDAY] */
+    class SunnySundayMode private constructor() {
+        companion object {
+            const val SUNDAYS = "sundays"
+            const val ON = "on"
+            const val OFF = "off"
         }
     }
 
-    /** The choices of {@link Feature#SUNNY_SUNDAY} */
-    public static final class SunnySundayMode {
-        public static final String SUNDAYS = "sundays";
-        public static final String ON = "on";
-        public static final String OFF = "off";
-
-        private SunnySundayMode() {
-        }
-    }
-
-    public enum Feature {
+    enum class Feature(
+            val key: String,
+            private val category: Category,
+            val scope: Scope,
+            val label: String,
+            private val description: String,
+            val type: Type,
+            /** Text form of the default: "1"/"0" for switches, a number, or one of [choices]. */
+            private val defaultText: String,
+            private val min: Int,
+            private val max: Int,
+            choices: Array<String>?,
+            /** Names the page shows for the choices (same order as [choices]); empty: the choices themselves. */
+            choiceLabels: Array<String>?,
+            private val restartRequired: Boolean
+        ) {
         HEROIC_FAMILIAR_OFFICIAL_LIKE("heroic_familiar_official_like", Category.ACCOUNTS, Scope.WORLD,
                 "Official-like Familiar progression (Heroic)",
                 "Opt in to manual card registration, familiar leveling, badge-based summon slots, a daily summon gauge and rank-up chances with guarantees. Existing familiars, levels and unlocked slots are kept. Familiar conveniences remain the default in every preset; card drops and potential weights are unchanged.",
@@ -338,9 +343,9 @@ public final class ServerFeatures {
                 true, false),
         EPIC_DUNGEON_RUNS("epic_dungeon_runs", Category.RESETS, Scope.WORLD, "Epic Dungeon runs",
                 "How often Epic Dungeons (High Mountain, Angler Company) can be run. Official: two clears a week per account, one dungeon per character (Thursday reset). Every character weekly: every character can clear each Epic Dungeon once a week. Unlimited: a dungeon can be run again as soon as the last clear reward is claimed, with the full clear reward every time.",
-                EpicDungeonRuns.UNLIMITED, new String[]{EpicDungeonRuns.OFFICIAL, EpicDungeonRuns.PER_CHARACTER,
-                        EpicDungeonRuns.UNLIMITED},
-                new String[]{"Official", "Every character weekly", "Unlimited"}, false),
+                EpicDungeonRuns.UNLIMITED, arrayOf(EpicDungeonRuns.OFFICIAL, EpicDungeonRuns.PER_CHARACTER,
+                        EpicDungeonRuns.UNLIMITED),
+                arrayOf("Official", "Every character weekly", "Unlimited"), false),
         MONSTER_PARK_UNLIMITED("monster_park_unlimited", Category.RESETS, Scope.WORLD, "Unlimited Monster Park",
                 "Monster Park can be cleared any number of times a day, with no entry tickets; the first clear of the day still gives the bonus coins. Off: as on the official servers: 7 clears a day per character, 14 per world, the first 2 free and the rest a ticket each.",
                 true, false),
@@ -353,16 +358,16 @@ public final class ServerFeatures {
 
         RESET_TIME_ZONE("reset_time_zone", Category.SERVER, Scope.SERVER, "Reset time zone",
                 "Daily, weekly and monthly resets (dailies, Daily Gift, boss clears, weekly quests, guild weeks, Monster Park, Arcane River, ...) happen at midnight in this time zone, and the game's clock shows this zone's time, so the day players see turns with the resets. A new server starts on UTC (as GMS); a server that already existed keeps its zone, Pacific (Los Angeles) if it never saved one. Takes effect at the next server start. When it changes, no day is repeated: moving to a later midnight, the current day runs on until midnight in the new zone; moving to an earlier one, the next day starts at the restart.",
-                Type.ZONE, net.swordie.ms.util.ResetClock.DEFAULT_ZONE_ID, 0, 0,
-                new String[]{"America/Los_Angeles", "America/Denver", "America/Phoenix", "America/Chicago",
+                Type.ZONE, ResetClock.DEFAULT_ZONE_ID, 0, 0,
+                arrayOf("America/Los_Angeles", "America/Denver", "America/Phoenix", "America/Chicago",
                         "America/New_York", "America/Anchorage", "Pacific/Honolulu", "America/Sao_Paulo", "UTC",
                         "Europe/London", "Europe/Berlin", "Europe/Moscow", "Asia/Singapore", "Asia/Shanghai",
-                        "Asia/Seoul", "Asia/Tokyo", "Australia/Sydney"},
-                new String[]{"Pacific (Los Angeles)", "Mountain (Denver)", "Mountain, no daylight saving (Phoenix)",
+                        "Asia/Seoul", "Asia/Tokyo", "Australia/Sydney"),
+                arrayOf("Pacific (Los Angeles)", "Mountain (Denver)", "Mountain, no daylight saving (Phoenix)",
                         "Central (Chicago)", "Eastern (New York)", "Alaska (Anchorage)", "Hawaii (Honolulu)",
                         "Brasilia (Sao Paulo)", "UTC (as GMS)", "UK (London)", "Central Europe (Berlin)",
                         "Moscow", "Singapore (as MapleSEA)", "China (Shanghai)", "Korea (Seoul, as KMS)",
-                        "Japan (Tokyo)", "Australia East (Sydney)"}, true),
+                        "Japan (Tokyo)", "Australia East (Sydney)"), true),
 
         // Heroic factors stack with existing rates; they never replace the server's saved tuning.
         HEROIC_MESO_MULTIPLIER("heroic_meso_multiplier", Category.DROPS, Scope.WORLD, "Heroic monster mesos (x)",
@@ -384,7 +389,7 @@ public final class ServerFeatures {
         // drops and rates
         MOB_SPAWN_RATE("mob_spawn_rate", Category.DROPS, Scope.WORLD, "Mob spawn rate %",
                 "Mobs a map holds, in % of the official count.",
-                (int) Math.round(GameConstants.MOB_SPAWN_RATE_MULTIPLIER * 100), 25, 400, false),
+                Math.round(GameConstants.MOB_SPAWN_RATE_MULTIPLIER * 100).toInt(), 25, 400, false),
         MOB_CAPACITY_MAX("mob_capacity_max", Category.DROPS, Scope.WORLD, "Max mobs per map",
                 "Cap on mobs in one map with a single player, however big the map.",
                 GameConstants.MAX_FIELD_MOB_CAPACITY, 10, 200, false),
@@ -393,7 +398,7 @@ public final class ServerFeatures {
                 "Cap a map grows to when " + GameConstants.FIELD_MOB_CAPACITY_FULL_USERS + " or more players are in it.",
                 GameConstants.MAX_FIELD_MOB_CAPACITY_BUSY, 10, 300, false),
         MOB_SPAWN_SPACING("mob_spawn_spacing", Category.DROPS, Scope.WORLD, "Mob spawn spacing",
-                "A spawn point waits while a monster is within " + GameConstants.MOB_CHECK_RECT.getRight()
+                "A spawn point waits while a monster is within " + GameConstants.MOB_CHECK_RECT.right
                         + " pixels of it. Off: monsters can stack on it until the map is full.",
                 false, false),
         SPELL_TRACE_DROP_CHANCE("spell_trace_drop_chance", Category.DROPS, Scope.WORLD, "Spell Trace drop chance (%)",
@@ -415,10 +420,10 @@ public final class ServerFeatures {
         // power items
         SOL_ERDA_ENERGY_CHANCE("sol_erda_energy_chance", Category.POWER, Scope.WORLD, "Faint Sol Erda Energy chance (per 10,000)",
                 "Chance a Lv. 260+ monster in Grandis drops Faint Sol Erda Energy for a 6th job killer, out of 10,000, before the drop rate and the Sol Erda rate. 0 = none.",
-                net.swordie.ms.client.character.hexa.HexaEffects.FAINT_ENERGY_DROP_CHANCE, 0, 10000, false),
+                HexaEffects.FAINT_ENERGY_DROP_CHANCE, 0, 10000, false),
         SOL_ERDA_FRAGMENT_CHANCE("sol_erda_fragment_chance", Category.POWER, Scope.WORLD, "Sol Erda Fragment chance (per 10,000)",
                 "Chance a Lv. 260+ monster in Grandis drops a Sol Erda Fragment for a 6th job killer, out of 10,000, before the drop rate and the Sol Erda rate. 0 = none.",
-                net.swordie.ms.client.character.hexa.HexaEffects.FRAGMENT_DROP_CHANCE, 0, 10000, false),
+                HexaEffects.FRAGMENT_DROP_CHANCE, 0, 10000, false),
         ARCANE_SYMBOL_CHANCE("arcane_symbol_chance", Category.POWER, Scope.WORLD, "Arcane Symbol drops (per 10,000)",
                 "How often Arcane River monsters drop Arcane Symbols, out of 10,000 of this server's tables (about 10% a kill before the drop rate). Official is about 6. 100 = 1%. 0 = none.",
                 6, 0, 100000, false),
@@ -433,7 +438,7 @@ public final class ServerFeatures {
                 ItemConstants.MEDAL_OF_HONOR_DROP_CHANCE, 0, 10000, false),
         MOB_CUBE_FLAME_CHANCE("mob_cube_flame_chance", Category.POWER, Scope.WORLD, "Cubes and flames from monsters (per 10,000)",
                 "Chance a monster of level 30 and up drops a cube (Mystical below 120, Hard to 199, Solid from 200), and separately one of level 60 and up a Rebirth Flame (Powerful below 160, Eternal from 160), out of 10,000, before the drop rate. 2 = 1 in 5,000 kills. 0 = none. Bosses drop the cubes on their own drop tables whatever this is set to.",
-                net.swordie.ms.life.drop.CubeDrops.MOB_CHANCE, 0, 10000, false),
+                CubeDrops.MOB_CHANCE, 0, 10000, false),
         HEROIC_MESO_FLAME("heroic_meso_flame", Category.POWER, Scope.WORLD, "Flame resets for mesos",
                 "The flame window can reroll bonus stats for mesos, like on Heroic worlds. Off: flames only.",
                 true, false),
@@ -521,7 +526,7 @@ public final class ServerFeatures {
                 true, false),
         GOLDEN_LEAF_KEEP("golden_leaf_keep", Category.SHOPS, Scope.WORLD, "Mesos kept before Leaves (billions)",
                 "Mesos up to this many billions stay mesos. Only matters while Golden Maple Leaves is on.",
-                (int) (net.swordie.ms.client.character.GoldenLeafModule.KEEP_MESOS / 1_000_000_000L), 1, 99, false),
+                (GoldenLeafModule.KEEP_MESOS / 1_000_000_000L).toInt(), 1, 99, false),
         CASH_SHOP_PREFER_PREPAID("cash_shop_prefer_prepaid", Category.SHOPS, Scope.WORLD, "Cash Shop spends NX Prepaid first",
                 "Cash Shop buys use NX Prepaid first, whichever NX type is picked.",
                 GameConstants.CASH_SHOP_PREFER_PREPAID, false),
@@ -585,12 +590,12 @@ public final class ServerFeatures {
                 5, 1, 5, false),
         SUNNY_SUNDAY("sunny_sunday", Category.EVENTS, Scope.WORLD, "Sunny Sunday",
                 "The Sunny Sunday perks and the Special Sunny Sunday window at every map entry (resources/data/sunny-sunday.tsv: runes every 10 minutes, a stronger rune EXP buff, Combo Kill orb, Monster Park clear and hunting Sol Erda bonuses). Sundays: on every Sunday in the server's time zone, as GMS. On / Off: always / never, whatever the day.",
-                SunnySundayMode.SUNDAYS, new String[]{SunnySundayMode.SUNDAYS, SunnySundayMode.ON, SunnySundayMode.OFF},
-                new String[]{"Sundays", "On", "Off"}, false),
+                SunnySundayMode.SUNDAYS, arrayOf(SunnySundayMode.SUNDAYS, SunnySundayMode.ON, SunnySundayMode.OFF),
+                arrayOf("Sundays", "On", "Off"), false),
 
         WORLD_LIST_POSITION("world_list_position", Category.SERVER, Scope.WORLD, "Place in the world list",
                 "Where this world shows in world select. 0 = the usual place: Heroic worlds first, then Interactive, then Seasonal, each in the official order. 1 and up: worlds with a number come first, lowest number first, and each group's heading goes where its first numbered world is, so its other worlds follow under it. Worlds left on 0 come after the numbered ones of their group, in the usual order. Changes show at the next world select.",
-                0, 0, WorldId.values().length, false),
+                0, 0, WorldId.entries.size, false),
 
         // server
         AUTOSAVE_MINUTES("autosave_minutes", Category.SERVER, Scope.SERVER, "Autosave (minutes)",
@@ -601,488 +606,476 @@ public final class ServerFeatures {
                 GameConstants.CONNECTION_IDLE_SECONDS, 0, GameConstants.CONNECTION_IDLE_SECONDS_MAX, false),
         ATOMIC_CHAR_SAVE("atomic_char_save", Category.SERVER, Scope.SERVER, "One transaction per character save",
                 "A character is saved on one database connection in one transaction: all of it is written or none of it, so an error half way leaves the last good save. Off: each part is written on its own.",
-                false, false),
-        ;
+                false, false);
 
-        private final String key;
-        private final Category category;
-        private final Scope scope;
-        private final String label;
-        private final String description;
-        private final Type type;
-        /** Text form of the default: "1"/"0" for switches, a number, or one of {@link #choices}. */
-        private final String defaultText;
-        private final int min;
-        private final int max;
-        private final List<String> choices;
-        /** Names the page shows for the choices (same order as {@link #choices}); empty: the choices themselves. */
-        private final Map<String, String> choiceLabels;
-        private final boolean restartRequired;
+            private val choices: List<String> = if (choices == null) listOf() else choices.toList()
 
-        /** An on/off switch. */
-        Feature(String key, Category category, Scope scope, String label, String description, boolean defaultValue,
-                boolean restartRequired) {
-            this(key, category, scope, label, description, Type.BOOL, defaultValue ? "1" : "0", 0, 1, null, restartRequired);
-        }
+            private val choiceLabels: Map<String, String> = LinkedHashMap<String, String>().also { labels ->
+                if (choices != null && choiceLabels != null) {
+                    for (i in 0 until minOf(choices.size, choiceLabels.size)) {
+                        labels[choices[i]] = choiceLabels[i]
+                    }
+                }
+            }.let { Collections.unmodifiableMap(it) }
 
-        /** A whole number between min and max. */
-        Feature(String key, Category category, Scope scope, String label, String description, int defaultValue, int min, int max,
-                boolean restartRequired) {
-            this(key, category, scope, label, description, Type.INT, String.valueOf(defaultValue), min, max, null,
-                    restartRequired);
-        }
+            /** An on/off switch. */
+            constructor(
+                key: String, category: Category, scope: Scope, label: String, description: String,
+                defaultValue: Boolean, restartRequired: Boolean
+            ) : this(
+                key, category, scope, label, description, Type.BOOL, if (defaultValue) "1" else "0", 0, 1, null,
+                null, restartRequired
+            )
 
-        /** One of a fixed list of values. */
-        Feature(String key, Category category, Scope scope, String label, String description, String defaultValue,
-                String[] choices, boolean restartRequired) {
-            this(key, category, scope, label, description, Type.CHOICE, defaultValue, 0, 0, choices, null, restartRequired);
-        }
+            /** A whole number between min and max. */
+            constructor(
+                key: String, category: Category, scope: Scope, label: String, description: String,
+                defaultValue: Int, min: Int, max: Int, restartRequired: Boolean
+            ) : this(
+                key, category, scope, label, description, Type.INT, defaultValue.toString(), min, max, null, null,
+                restartRequired
+            )
 
-        /** One of a fixed list of values, each with the name the page shows for it (choiceLabels[i] for choices[i]). */
-        Feature(String key, Category category, Scope scope, String label, String description, String defaultValue,
-                String[] choices, String[] choiceLabels, boolean restartRequired) {
-            this(key, category, scope, label, description, Type.CHOICE, defaultValue, 0, 0, choices, choiceLabels,
-                    restartRequired);
-        }
+            /** One of a fixed list of values. */
+            constructor(
+                key: String, category: Category, scope: Scope, label: String, description: String,
+                defaultValue: String, choices: Array<String>, restartRequired: Boolean
+            ) : this(
+                key, category, scope, label, description, Type.CHOICE, defaultValue, 0, 0, choices, null,
+                restartRequired
+            )
 
-        Feature(String key, Category category, Scope scope, String label, String description, Type type, String defaultText,
-                int min, int max, String[] choices, boolean restartRequired) {
-            this(key, category, scope, label, description, type, defaultText, min, max, choices, null, restartRequired);
-        }
+            /** One of a fixed list of values, each with the name the page shows for it (choiceLabels[i] for choices[i]). */
+            constructor(
+                key: String, category: Category, scope: Scope, label: String, description: String,
+                defaultValue: String, choices: Array<String>, choiceLabels: Array<String>, restartRequired: Boolean
+            ) : this(
+                key, category, scope, label, description, Type.CHOICE, defaultValue, 0, 0, choices, choiceLabels,
+                restartRequired
+            )
 
-        Feature(String key, Category category, Scope scope, String label, String description, Type type, String defaultText,
-                int min, int max, String[] choices, String[] choiceLabels, boolean restartRequired) {
-            this.key = key;
-            this.category = category;
-            this.scope = scope;
-            this.label = label;
-            this.description = description;
-            this.type = type;
-            this.defaultText = defaultText;
-            this.min = min;
-            this.max = max;
-            this.choices = choices == null ? List.of() : List.of(choices);
-            Map<String, String> labels = new LinkedHashMap<>();
-            if (choices != null && choiceLabels != null) {
-                for (int i = 0; i < Math.min(choices.length, choiceLabels.length); i++) {
-                    labels.put(choices[i], choiceLabels[i]);
+            constructor(
+                key: String, category: Category, scope: Scope, label: String, description: String, type: Type,
+                defaultText: String, min: Int, max: Int, choices: Array<String>?, restartRequired: Boolean
+            ) : this(
+                key, category, scope, label, description, type, defaultText, min, max, choices, null, restartRequired
+            )
+
+            fun getKey(): String = key
+
+            fun getDefaultText(): String = defaultText
+
+            fun getCategory(): Category = category
+
+            fun getScope(): Scope = scope
+
+            fun isApplicableTo(worldType: WorldType?): Boolean = when (this) {
+                HEROIC_FAMILIAR_OFFICIAL_LIKE, HEROIC_ARTIFACT_STARTING_POINTS,
+                HEROIC_MESO_MULTIPLIER, HEROIC_CRYSTAL_MULTIPLIER, HEROIC_BOSS_MIN_DAMAGE,
+                HEROIC_CUSTOM_CUBE_PRICES, STORY_SKIP -> worldType == WorldType.Reboot
+
+                else -> worldType != null
+            }
+
+            /** As [isApplicableTo] with a world type, also leaving out a setting another of the world's settings overrides. */
+            fun isApplicableTo(worldType: WorldType?, values: FeatureValues): Boolean {
+                if (this == FAMILIAR_SUMMON_GAUGE && HEROIC_FAMILIAR_OFFICIAL_LIKE.isApplicableTo(worldType) &&
+                    values.on(HEROIC_FAMILIAR_OFFICIAL_LIKE)
+                ) {
+                    return false
+                }
+                return isApplicableTo(worldType)
+            }
+
+            fun getLabel(): String = label
+
+            fun getDescription(): String = description
+
+            fun getType(): Type = type
+
+            fun getMin(): Int = min
+
+            fun getMax(): Int = max
+
+            fun getChoices(): List<String> = choices
+
+            /** @return choice -> the name the page shows for it (empty when the choices are shown as they are) */
+            fun getChoiceLabels(): Map<String, String> = choiceLabels
+
+            fun isRestartRequired(): Boolean = restartRequired
+
+            /**
+             * @return the official servers' value in the same text form as the default, or null when there's no official
+             * equivalent (our own features)
+             */
+            fun getVanillaText(): String? = when (this) {
+                AUTO_LOOT, AUTO_LOOT_BOSS, ITEM_VAC, EQUIP_DROPS_FOR_KILLER_ONLY, NO_GENERIC_SCROLL_DROPS,
+                NO_RECIPE_DROPS, BOSS_UI_IGNORE_QUESTS, SCROLLS_ALWAYS_SUCCEED, STAR_FORCE_ALWAYS_SUCCEEDS,
+                ARCANE_SKIP, CUSTOM_EXP_CURVE, ERDA_REQUEST_DAILY, MONSTER_PARK_UNLIMITED,
+                MONSTER_PARK_EXTREME_UNLIMITED,
+                ARCANE_WEEKLY_UNLIMITED, HEROIC_MESO_FLAME, HEROIC_MESO_POTENTIAL_RESET,
+                BOSS_FIRST_CLEAR_ANNOUNCE, NO_MAXED_SYMBOL_DROPS, AUTO_MERGE_SYMBOLS, SUMMARIZE_EQUIP_LOOT,
+                RESET_COOLDOWNS_AFTER_BOSS, QUEST_READY_NOTICE, GOLDEN_LEAVES, CASH_SHOP_PREFER_PREPAID,
+                GENERIC_LEVEL_DROPS, STAR_FORCE_BLUE_MAX_STARS -> "0"
+
+                QUEST_DROPS_ONLY_WHILE_NEEDED, BOSS_COOLDOWNS, BURNING, BURNING_SKILLS, HYPER_BLINK,
+                BURNING_LEVEL_REWARDS, TERA_BURNING, TOGGLE_SKILLS_KEPT -> "1"
+
+                LUCK_BOOST, MOB_SPAWN_RATE -> "100"
+
+                CHARM_EXP_MULTIPLIER, CRA_RUNES, PIECE_BOXES, SACRED_SYMBOL_DROPS -> "1"
+
+                SOUL_SHARD_DROPS, NODESTONE_DROPS -> "3"
+
+                ARCANE_SYMBOL_CHANCE -> "6"
+
+                BOSS_CORES_DROPLETS -> "50"
+
+                PIECE_BOX_CHANCE -> "35"
+
+                GOLLUX_PENNIES -> "33"
+
+                GOLLUX_COINS -> "20"
+
+                ETERNAL_BOX_DROPS -> "10"
+
+                BOSS_EQUIP_BOOST, CRYSTAL_TOP_PRICE, PRIME_LINE_CHANCE, HEROIC_ARTIFACT_STARTING_POINTS -> "0"
+
+                RESET_TIME_ZONE -> "UTC"
+
+                EPIC_DUNGEON_RUNS -> EpicDungeonRuns.OFFICIAL
+
+                else -> null
+            }
+
+            /** @return the official servers' value as Boolean, Integer or String, or null (see [getVanillaText]) */
+            fun getVanillaValue(): Any? {
+                val t = getVanillaText()
+                return if (t == null) null else parse(t)
+            }
+
+            /** @return the default as Boolean, Integer or String (by type) */
+            fun getDefaultValue(): Any {
+                val v = parse(defaultText)
+                return v ?: fallback()
+            }
+
+            /** Only reached when an entry's own default is invalid (reported by [load]). */
+            private fun fallback(): Any = when (type) {
+                Type.BOOL -> false
+                Type.INT -> min
+                Type.CHOICE, Type.ZONE -> if (choices.isEmpty()) "" else choices[0]
+            }
+
+            /**
+             * @return the text read from the table (or sent by the page) as Boolean, Integer or String, or null when it
+             * isn't valid for this setting
+             */
+            fun parse(text: String?): Any? {
+                if (text == null) {
+                    return null
+                }
+                val t = text.trim()
+                return when (type) {
+                    Type.BOOL -> parseBool(t)
+                    Type.INT -> parseInt(t)
+                    Type.CHOICE -> parseChoice(t)
+                    Type.ZONE -> parseZone(t)
                 }
             }
-            this.choiceLabels = Collections.unmodifiableMap(labels);
-            this.restartRequired = restartRequired;
-        }
 
-        public String getKey() {
-            return key;
-        }
-
-        public Category getCategory() {
-            return category;
-        }
-
-        public Scope getScope() {
-            return scope;
-        }
-
-        public boolean isApplicableTo(WorldType worldType) {
-            return switch (this) {
-                case HEROIC_FAMILIAR_OFFICIAL_LIKE, HEROIC_ARTIFACT_STARTING_POINTS,
-                     HEROIC_MESO_MULTIPLIER, HEROIC_CRYSTAL_MULTIPLIER, HEROIC_BOSS_MIN_DAMAGE,
-                     HEROIC_CUSTOM_CUBE_PRICES, STORY_SKIP -> worldType == WorldType.Reboot;
-                default -> worldType != null;
-            };
-        }
-
-        /** As {@link #isApplicableTo(WorldType)}, also leaving out a setting another of the world's settings overrides. */
-        public boolean isApplicableTo(WorldType worldType, FeatureValues values) {
-            if (this == FAMILIAR_SUMMON_GAUGE && HEROIC_FAMILIAR_OFFICIAL_LIKE.isApplicableTo(worldType)
-                    && values.on(HEROIC_FAMILIAR_OFFICIAL_LIKE)) {
-                return false;
+            private fun parseInt(t: String): Int? {
+                val v = t.toIntOrNull() ?: return null
+                return if (v < min || v > max || isDate() && FeatureDates.date(v) == null) null else v
             }
-            return isApplicableTo(worldType);
-        }
 
-        public String getLabel() {
-            return label;
-        }
+            /** @return whether the whole number is a calendar date written yyyyMMdd */
+            fun isDate(): Boolean = this == WINTER_START || this == WINTER_DDAY || this == WINTER_END
 
-        public String getDescription() {
-            return description;
-        }
-
-        public Type getType() {
-            return type;
-        }
-
-        public int getMin() {
-            return min;
-        }
-
-        public int getMax() {
-            return max;
-        }
-
-        public List<String> getChoices() {
-            return choices;
-        }
-
-        /** @return choice -> the name the page shows for it (empty when the choices are shown as they are) */
-        public Map<String, String> getChoiceLabels() {
-            return choiceLabels;
-        }
-
-        public boolean isRestartRequired() {
-            return restartRequired;
-        }
-
-        /**
-         * @return the official servers' value in the same text form as the default, or null when there's no official
-         * equivalent (our own features)
-         */
-        public String getVanillaText() {
-            return switch (this) {
-                case AUTO_LOOT, AUTO_LOOT_BOSS, ITEM_VAC, EQUIP_DROPS_FOR_KILLER_ONLY, NO_GENERIC_SCROLL_DROPS,
-                     NO_RECIPE_DROPS, BOSS_UI_IGNORE_QUESTS, SCROLLS_ALWAYS_SUCCEED, STAR_FORCE_ALWAYS_SUCCEEDS,
-                     ARCANE_SKIP, CUSTOM_EXP_CURVE, ERDA_REQUEST_DAILY, MONSTER_PARK_UNLIMITED,
-                     MONSTER_PARK_EXTREME_UNLIMITED,
-                     ARCANE_WEEKLY_UNLIMITED, HEROIC_MESO_FLAME, HEROIC_MESO_POTENTIAL_RESET,
-                     BOSS_FIRST_CLEAR_ANNOUNCE, NO_MAXED_SYMBOL_DROPS, AUTO_MERGE_SYMBOLS, SUMMARIZE_EQUIP_LOOT,
-                     RESET_COOLDOWNS_AFTER_BOSS, QUEST_READY_NOTICE, GOLDEN_LEAVES, CASH_SHOP_PREFER_PREPAID,
-                     GENERIC_LEVEL_DROPS, STAR_FORCE_BLUE_MAX_STARS -> "0";
-                case QUEST_DROPS_ONLY_WHILE_NEEDED, BOSS_COOLDOWNS, BURNING, BURNING_SKILLS, HYPER_BLINK,
-                     BURNING_LEVEL_REWARDS, TERA_BURNING, TOGGLE_SKILLS_KEPT -> "1";
-                case LUCK_BOOST, MOB_SPAWN_RATE -> "100";
-                case CHARM_EXP_MULTIPLIER, CRA_RUNES, PIECE_BOXES, SACRED_SYMBOL_DROPS -> "1";
-                case SOUL_SHARD_DROPS, NODESTONE_DROPS -> "3";
-                case ARCANE_SYMBOL_CHANCE -> "6";
-                case BOSS_CORES_DROPLETS -> "50";
-                case PIECE_BOX_CHANCE -> "35";
-                case GOLLUX_PENNIES -> "33";
-                case GOLLUX_COINS -> "20";
-                case ETERNAL_BOX_DROPS -> "10";
-                case BOSS_EQUIP_BOOST, CRYSTAL_TOP_PRICE, PRIME_LINE_CHANCE, HEROIC_ARTIFACT_STARTING_POINTS -> "0";
-                case RESET_TIME_ZONE -> "UTC";
-                case EPIC_DUNGEON_RUNS -> EpicDungeonRuns.OFFICIAL;
-                default -> null;
-            };
-        }
-
-        /** @return the official servers' value as Boolean, Integer or String, or null (see {@link #getVanillaText}) */
-        public Object getVanillaValue() {
-            String t = getVanillaText();
-            return t == null ? null : parse(t);
-        }
-
-        /** @return the default as Boolean, Integer or String (by type) */
-        public Object getDefaultValue() {
-            Object v = parse(defaultText);
-            return v != null ? v : fallback();
-        }
-
-        /** Only reached when an entry's own default is invalid (reported by {@link #load()}). */
-        private Object fallback() {
-            return switch (type) {
-                case BOOL -> Boolean.FALSE;
-                case INT -> min;
-                case CHOICE, ZONE -> choices.isEmpty() ? "" : choices.get(0);
-            };
-        }
-
-        /**
-         * @return the text read from the table (or sent by the page) as Boolean, Integer or String, or null when it
-         * isn't valid for this setting
-         */
-        public Object parse(String text) {
-            if (text == null) {
-                return null;
+            private fun parseChoice(t: String): String? {
+                for (c in choices) {
+                    if (c.equals(t, ignoreCase = true)) {
+                        return c
+                    }
+                }
+                return null
             }
-            String t = text.trim();
-            return switch (type) {
-                case BOOL -> parseBool(t);
-                case INT -> parseInt(t);
-                case CHOICE -> parseChoice(t);
-                case ZONE -> parseZone(t);
-            };
-        }
 
-        private static String parseZone(String t) {
-            java.time.ZoneId z = net.swordie.ms.util.ResetClock.parseZone(t);
-            return z == null ? null : z.getId();
-        }
-
-        private static Boolean parseBool(String t) {
-            return switch (t.toLowerCase(Locale.ROOT)) {
-                case "1", "true", "on", "yes" -> Boolean.TRUE;
-                case "0", "false", "off", "no" -> Boolean.FALSE;
-                default -> null;
-            };
-        }
-
-        private Integer parseInt(String t) {
-            try {
-                int v = Integer.parseInt(t);
-                return v < min || v > max || isDate() && FeatureDates.date(v) == null ? null : v;
-            } catch (NumberFormatException e) {
-                return null;
+            /** @return the text a value is saved as */
+            fun format(value: Any?): String {
+                if (value is Boolean) {
+                    return if (value) "1" else "0"
+                }
+                return value.toString()
             }
-        }
 
-        /** @return whether the whole number is a calendar date written yyyyMMdd */
-        public boolean isDate() {
-            return this == WINTER_START || this == WINTER_DDAY || this == WINTER_END;
-        }
+            companion object {
+                @JvmStatic
+                fun getByKey(key: String): Feature? {
+                    for (f in entries) {
+                        if (f.key.equals(key, ignoreCase = true)) {
+                            return f
+                        }
+                    }
+                    return null
+                }
 
-        private String parseChoice(String t) {
-            for (String c : choices) {
-                if (c.equalsIgnoreCase(t)) {
-                    return c;
+                private fun parseZone(t: String): String? {
+                    val z: ZoneId = ResetClock.parseZone(t) ?: return null
+                    return z.id
+                }
+
+                private fun parseBool(t: String): Boolean? = when (t.lowercase(Locale.ROOT)) {
+                    "1", "true", "on", "yes" -> true
+                    "0", "false", "off", "no" -> false
+                    else -> null
                 }
             }
-            return null;
         }
-
-        /** @return the text a value is saved as */
-        public String format(Object value) {
-            if (value instanceof Boolean b) {
-                return b ? "1" : "0";
-            }
-            return String.valueOf(value);
-        }
-
-        public static Feature getByKey(String key) {
-            for (Feature f : values()) {
-                if (f.key.equalsIgnoreCase(key)) {
-                    return f;
-                }
-            }
-            return null;
-        }
-    }
 
     /**
      * Sets of values the admin page and the desktop app can fill in (they only fill the form; nothing is saved until
      * someone saves). Each preset gives every setting a value: the ones it names, the rest their default. Exported in
      * definitions.json ("presets") and in GET /api/admin/features.
      */
-    public enum Preset {
+    enum class Preset(private val presetName: String, private val description: String) {
         SWORDIE_PLUS("Swordie Plus", "Every setting at its default: how Swordie Plus normally plays."),
-        GMS_LIKE("GMS-like", "As close to the official servers as the settings go: no auto-loot, item vac or loot "
-                + "filters, real scroll and Star Force odds, boss cooldowns, official monster density, official EXP table, job quests only, no "
-                + "@job, no rebirths, no story or Arcane River skips, no services or helper commands from anywhere, no new player "
-                + "helpers, official drop "
-                + "chances and boss reward amounts where we know them. Burning stays on, as on the official servers."),
-        HEROIC("Heroic", "GMS v271 Heroic rules with existing custom drops and saved choices preserved. "
-                + "Meso pets and auto-loot remain available until pet collection is verified."),
-        CASUAL("Casual", "The conveniences without the automation: job paths with automatic job advancement, the "
-                + "gentler EXP curve, scrolls and Star Force that never fail, no boss cooldowns, every command, "
-                + "service and new player helper; but loot drops on the ground, no item vac or loot filters, the "
-                + "boss window needs its quests, and @enhance costs as usual."),
+        GMS_LIKE(
+            "GMS-like",
+            "As close to the official servers as the settings go: no auto-loot, item vac or loot " +
+                    "filters, real scroll and Star Force odds, boss cooldowns, official monster density, official EXP table, job quests only, no " +
+                    "@job, no rebirths, no story or Arcane River skips, no services or helper commands from anywhere, no new player " +
+                    "helpers, official drop " +
+                    "chances and boss reward amounts where we know them. Burning stays on, as on the official servers."
+        ),
+        HEROIC(
+            "Heroic", "GMS v271 Heroic rules with existing custom drops and saved choices preserved. " +
+                    "Meso pets and auto-loot remain available until pet collection is verified."
+        ),
+        CASUAL(
+            "Casual", "The conveniences without the automation: job paths with automatic job advancement, the " +
+                    "gentler EXP curve, scrolls and Star Force that never fail, no boss cooldowns, every command, " +
+                    "service and new player helper; but loot drops on the ground, no item vac or loot filters, the " +
+                    "boss window needs its quests, and @enhance costs as usual."
+        ),
         ;
 
-        private final String name;
-        private final String description;
+        fun getName(): String = presetName
 
-        Preset(String name, String description) {
-            this.name = name;
-            this.description = description;
-        }
-
-        public String getName() {
-            return name;
-        }
-
-        public String getDescription() {
-            return description;
-        }
+        fun getDescription(): String = description
 
         /** @return every setting's value in this preset (built on each call, so nothing runs while the class loads) */
-        public Map<Feature, Object> getValues() {
-            Map<Feature, Object> m = new EnumMap<>(Feature.class);
-            for (Feature f : Feature.values()) {
-                m.put(f, f.getDefaultValue());
+        fun getValues(): Map<Feature, Any> {
+            val m = EnumMap<Feature, Any>(Feature::class.java)
+            for (f in Feature.entries) {
+                m[f] = f.getDefaultValue()
             }
-            switch (this) {
-                case GMS_LIKE -> {
-                    for (Feature f : Feature.values()) {
-                        Object v = f.getVanillaValue();
+            when (this) {
+                GMS_LIKE -> {
+                    for (f in Feature.entries) {
+                        val v = f.getVanillaValue()
                         if (v != null && f.getType() != Type.ZONE) {
-                            m.put(f, v);
+                            m[f] = v
                         }
                     }
                     // every switch group off; boss cooldowns on (the official servers have them)
-                    setAll(m, false, Feature.AUTO_LOOT, Feature.AUTO_LOOT_BOSS, Feature.SILENT_LOOT, Feature.ITEM_VAC,
-                            Feature.BOSS_UI_IGNORE_QUESTS, Feature.FREE_ENHANCE, Feature.SCROLLS_ALWAYS_SUCCEED,
-                            Feature.STAR_FORCE_ALWAYS_SUCCEEDS, Feature.JOB_PATHS, Feature.CUSTOM_EXP_CURVE,
-                            Feature.REBIRTH);
-                    setAll(m, false, LOOT_FILTERS);
-                    setAll(m, false, NEW_PLAYER_HELPERS);
-                    setAll(m, false, SERVICE_SWITCHES);
-                    setCategory(m, false, Category.COMMANDS);
-                    m.put(Feature.QUEST_DROPS_ONLY_WHILE_NEEDED, true);
-                    m.put(Feature.BOSS_COOLDOWNS, true);
-                    setAll(m, false, Feature.ARCANE_SKIP,
-                            Feature.ARCANE_SKIP_SYMBOLS, Feature.ARCANE_WEEKLY_MINIGAMES);
-                    setAll(m, false, Feature.ERDA_REQUEST_DAILY, Feature.MONSTER_PARK_UNLIMITED,
-                            Feature.MONSTER_PARK_EXTREME_UNLIMITED, Feature.ARCANE_WEEKLY_UNLIMITED);
-                    m.put(Feature.EPIC_DUNGEON_RUNS, EpicDungeonRuns.OFFICIAL);
-                    m.put(Feature.BURNING, true); // the official servers have Hyper Burning
-                    m.put(Feature.PLUS_GIFT_BOXES, false);
-                    m.put(Feature.HOME_SHOPPING_TIME, 100); // official shopping trip hours
-                    m.put(Feature.HOME_EVENT_SHOP, false); // the event houses were limited-time officially
-                    m.put(Feature.LUCK_BOOST, 100); // official odds
-                    m.put(Feature.MOB_SPAWN_RATE, 100); // official monster density
+                    setAll(
+                        m, false, Feature.AUTO_LOOT, Feature.AUTO_LOOT_BOSS, Feature.SILENT_LOOT, Feature.ITEM_VAC,
+                        Feature.BOSS_UI_IGNORE_QUESTS, Feature.FREE_ENHANCE, Feature.SCROLLS_ALWAYS_SUCCEED,
+                        Feature.STAR_FORCE_ALWAYS_SUCCEEDS, Feature.JOB_PATHS, Feature.CUSTOM_EXP_CURVE,
+                        Feature.REBIRTH
+                    )
+                    setAll(m, false, *LOOT_FILTERS)
+                    setAll(m, false, *NEW_PLAYER_HELPERS)
+                    setAll(m, false, *SERVICE_SWITCHES)
+                    setCategory(m, false, Category.COMMANDS)
+                    m[Feature.QUEST_DROPS_ONLY_WHILE_NEEDED] = true
+                    m[Feature.BOSS_COOLDOWNS] = true
+                    setAll(
+                        m, false, Feature.ARCANE_SKIP,
+                        Feature.ARCANE_SKIP_SYMBOLS, Feature.ARCANE_WEEKLY_MINIGAMES
+                    )
+                    setAll(
+                        m, false, Feature.ERDA_REQUEST_DAILY, Feature.MONSTER_PARK_UNLIMITED,
+                        Feature.MONSTER_PARK_EXTREME_UNLIMITED, Feature.ARCANE_WEEKLY_UNLIMITED
+                    )
+                    m[Feature.EPIC_DUNGEON_RUNS] = EpicDungeonRuns.OFFICIAL
+                    m[Feature.BURNING] = true // the official servers have Hyper Burning
+                    m[Feature.PLUS_GIFT_BOXES] = false
+                    m[Feature.HOME_SHOPPING_TIME] = 100 // official shopping trip hours
+                    m[Feature.HOME_EVENT_SHOP] = false // the event houses were limited-time officially
+                    m[Feature.LUCK_BOOST] = 100 // official odds
+                    m[Feature.MOB_SPAWN_RATE] = 100 // official monster density
                 }
-                case HEROIC -> {
-                    m.putAll(GMS_LIKE.getValues());
+
+                HEROIC -> {
+                    m.putAll(GMS_LIKE.getValues())
                     // official map caps and spawn spacing, as the Heroic preset had before upstream's density settings
-                    m.put(Feature.MOB_CAPACITY_MAX, 40);
-                    m.put(Feature.MOB_CAPACITY_MAX_BUSY, 80);
-                    m.put(Feature.MOB_SPAWN_SPACING, true);
-                    m.put(Feature.PLUS_GIFT_BOXES, Feature.PLUS_GIFT_BOXES.getDefaultValue());
-                    m.put(Feature.STORY_SKIP, false); // Heroic worlds play the job story (upstream made it always on)
-                    m.put(Feature.ARCANE_WEEKLY_MINIGAMES, true);
-                    m.put(Feature.BEAUTY_ALBUM_COUPONS, true); // the official Beauty Album growth
-                    for (Feature f : preservedHeroicDropFeatures()) {
-                        m.put(f, f.getDefaultValue());
+                    m[Feature.MOB_CAPACITY_MAX] = 40
+                    m[Feature.MOB_CAPACITY_MAX_BUSY] = 80
+                    m[Feature.MOB_SPAWN_SPACING] = true
+                    m[Feature.PLUS_GIFT_BOXES] = Feature.PLUS_GIFT_BOXES.getDefaultValue()
+                    m[Feature.STORY_SKIP] = false // Heroic worlds play the job story (upstream made it always on)
+                    m[Feature.ARCANE_WEEKLY_MINIGAMES] = true
+                    m[Feature.BEAUTY_ALBUM_COUPONS] = true // the official Beauty Album growth
+                    for (f in preservedHeroicDropFeatures()) {
+                        m[f] = f.getDefaultValue()
                     }
-                    setAll(m, true, Feature.HEROIC_MESO_FLAME, Feature.HEROIC_CUBE_SHOP,
-                            Feature.REMOTE_PETS, Feature.AUTO_LOOT, Feature.AUTO_LOOT_BOSS);
-                    setAll(m, false, Feature.HEROIC_MESO_POTENTIAL_RESET, Feature.HEROIC_CUSTOM_CUBE_PRICES);
+                    setAll(
+                        m, true, Feature.HEROIC_MESO_FLAME, Feature.HEROIC_CUBE_SHOP,
+                        Feature.REMOTE_PETS, Feature.AUTO_LOOT, Feature.AUTO_LOOT_BOSS
+                    )
+                    setAll(m, false, Feature.HEROIC_MESO_POTENTIAL_RESET, Feature.HEROIC_CUSTOM_CUBE_PRICES)
                     // Retain the existing fallback until real-client pet collection passes acceptance.
-                    m.put(Feature.ITEM_VAC, Feature.ITEM_VAC.getDefaultValue());
+                    m[Feature.ITEM_VAC] = Feature.ITEM_VAC.getDefaultValue()
                 }
-                case CASUAL -> {
-                    setAll(m, false, Feature.AUTO_LOOT, Feature.AUTO_LOOT_BOSS, Feature.SILENT_LOOT, Feature.ITEM_VAC,
-                            Feature.BOSS_UI_IGNORE_QUESTS, Feature.FREE_ENHANCE, Feature.BOSS_COOLDOWNS);
-                    setAll(m, false, LOOT_FILTERS);
-                    setAll(m, true, Feature.SCROLLS_ALWAYS_SUCCEED, Feature.STAR_FORCE_ALWAYS_SUCCEEDS,
-                            Feature.JOB_PATHS, Feature.CUSTOM_EXP_CURVE);
-                    setAll(m, true, NEW_PLAYER_HELPERS);
-                    setAll(m, true, SERVICE_SWITCHES);
-                    setCategory(m, true, Category.COMMANDS);
+
+                CASUAL -> {
+                    setAll(
+                        m, false, Feature.AUTO_LOOT, Feature.AUTO_LOOT_BOSS, Feature.SILENT_LOOT, Feature.ITEM_VAC,
+                        Feature.BOSS_UI_IGNORE_QUESTS, Feature.FREE_ENHANCE, Feature.BOSS_COOLDOWNS
+                    )
+                    setAll(m, false, *LOOT_FILTERS)
+                    setAll(
+                        m, true, Feature.SCROLLS_ALWAYS_SUCCEED, Feature.STAR_FORCE_ALWAYS_SUCCEEDS,
+                        Feature.JOB_PATHS, Feature.CUSTOM_EXP_CURVE
+                    )
+                    setAll(m, true, *NEW_PLAYER_HELPERS)
+                    setAll(m, true, *SERVICE_SWITCHES)
+                    setCategory(m, true, Category.COMMANDS)
                 }
-                default -> {
+
+                else -> {
                 }
             }
-            return Collections.unmodifiableMap(m);
+            return Collections.unmodifiableMap(m)
         }
 
         /** @return the preset as key -> the text a value is saved as ("1"/"0", a number or a choice) */
-        public Map<String, String> getValueTexts() {
-            Map<String, String> res = new LinkedHashMap<>();
-            for (Map.Entry<Feature, Object> e : getValues().entrySet()) {
-                if (e.getKey().getType() == Type.ZONE) {
-                    continue; // a server's time zone isn't part of a preset
+        fun getValueTexts(): Map<String, String> {
+            val res = LinkedHashMap<String, String>()
+            for ((feature, value) in getValues()) {
+                if (feature.getType() == Type.ZONE) {
+                    continue // a server's time zone isn't part of a preset
                 }
-                res.put(e.getKey().getKey(), e.getKey().format(e.getValue()));
+                res[feature.getKey()] = feature.format(value)
             }
-            return res;
+            return res
         }
 
-        private static final Feature[] LOOT_FILTERS = {Feature.EQUIP_DROPS_FOR_KILLER_ONLY,
-                Feature.NO_GENERIC_SCROLL_DROPS, Feature.NO_RECIPE_DROPS, Feature.QUEST_DROPS_ONLY_WHILE_NEEDED};
-        private static final Feature[] NEW_PLAYER_HELPERS = {Feature.NEXT_HELPER,
-                Feature.SPROUT_BONUS, Feature.RESTED_EXP, Feature.ONBOARDING_TIPS};
-        private static final Feature[] SERVICE_SWITCHES = {Feature.SWORDIE_COINS, Feature.REMOTE_SHOPS,
+        companion object {
+            private val LOOT_FILTERS = arrayOf(
+                Feature.EQUIP_DROPS_FOR_KILLER_ONLY,
+                Feature.NO_GENERIC_SCROLL_DROPS, Feature.NO_RECIPE_DROPS, Feature.QUEST_DROPS_ONLY_WHILE_NEEDED
+            )
+            private val NEW_PLAYER_HELPERS = arrayOf(
+                Feature.NEXT_HELPER,
+                Feature.SPROUT_BONUS, Feature.RESTED_EXP, Feature.ONBOARDING_TIPS
+            )
+            private val SERVICE_SWITCHES = arrayOf(
+                Feature.SWORDIE_COINS, Feature.REMOTE_SHOPS,
                 Feature.REMOTE_SELL, Feature.REMOTE_ARI, Feature.REMOTE_PETS, Feature.REMOTE_STORAGE,
                 Feature.REMOTE_ENHANCE, Feature.REMOTE_OPTIMIZE, Feature.REMOTE_VMATRIX, Feature.REMOTE_REBIRTH,
-                Feature.REMOTE_BOSS_ENTRY};
+                Feature.REMOTE_BOSS_ENTRY
+            )
 
-        private static void setAll(Map<Feature, Object> m, boolean on, Feature... features) {
-            for (Feature f : features) {
-                m.put(f, on);
+            private fun setAll(m: MutableMap<Feature, Any>, on: Boolean, vararg features: Feature) {
+                for (f in features) {
+                    m[f] = on
+                }
             }
-        }
 
-        private static void setCategory(Map<Feature, Object> m, boolean on, Category category) {
-            for (Feature f : Feature.values()) {
-                if (f.getCategory() == category && f.getType() == Type.BOOL) {
-                    m.put(f, on);
+            private fun setCategory(m: MutableMap<Feature, Any>, on: Boolean, category: Category) {
+                for (f in Feature.entries) {
+                    if (f.getCategory() == category && f.getType() == Type.BOOL) {
+                        m[f] = on
+                    }
                 }
             }
         }
     }
 
     /** Drop tuning restored after inheriting non-drop progression from GMS-like. */
-    public static Set<Feature> preservedHeroicDropFeatures() {
-        EnumSet<Feature> features = EnumSet.of(Feature.SPELL_TRACE_DROP_CHANCE,
-                Feature.SOL_ERDA_ENERGY_CHANCE, Feature.SOL_ERDA_FRAGMENT_CHANCE,
-                Feature.ARCANE_SYMBOL_CHANCE, Feature.SACRED_SYMBOL_DROPS, Feature.NODESTONE_DROPS,
-                Feature.MEDAL_OF_HONOR_CHANCE, Feature.MOB_CUBE_FLAME_CHANCE,
-                Feature.EQUIP_DROPS_FOR_KILLER_ONLY, Feature.NO_GENERIC_SCROLL_DROPS,
-                Feature.NO_RECIPE_DROPS, Feature.QUEST_DROPS_ONLY_WHILE_NEEDED, Feature.NO_MAXED_SYMBOL_DROPS);
-        for (Feature feature : Feature.values()) {
+    @JvmStatic
+    fun preservedHeroicDropFeatures(): Set<Feature> {
+        val features = EnumSet.of(
+            Feature.SPELL_TRACE_DROP_CHANCE,
+            Feature.SOL_ERDA_ENERGY_CHANCE, Feature.SOL_ERDA_FRAGMENT_CHANCE,
+            Feature.ARCANE_SYMBOL_CHANCE, Feature.SACRED_SYMBOL_DROPS, Feature.NODESTONE_DROPS,
+            Feature.MEDAL_OF_HONOR_CHANCE, Feature.MOB_CUBE_FLAME_CHANCE,
+            Feature.EQUIP_DROPS_FOR_KILLER_ONLY, Feature.NO_GENERIC_SCROLL_DROPS,
+            Feature.NO_RECIPE_DROPS, Feature.QUEST_DROPS_ONLY_WHILE_NEEDED, Feature.NO_MAXED_SYMBOL_DROPS
+        )
+        for (feature in Feature.entries) {
             if (feature.getCategory() == Category.BOSS_REWARDS) {
-                features.add(feature);
+                features.add(feature)
             }
         }
-        return Collections.unmodifiableSet(features);
+        return Collections.unmodifiableSet(features)
     }
 
     /** Called after a reload changed values in effect, with the settings that changed. */
-    @FunctionalInterface
-    public interface Listener {
-        void changed(Set<Feature> changed);
+    fun interface Listener {
+        fun changed(changed: Set<Feature>)
     }
 
     /** Every default; building it can't throw (parse never does). */
-    private static final Map<Feature, Object> DEFAULTS = defaults();
+    private val DEFAULTS: Map<Feature, Any> = defaults()
 
     /** server.properties key: a preset whose values replace the defaults for settings with no row in the table. */
-    public static final String PRESET_PROPERTY = "features.preset";
+    const val PRESET_PROPERTY = "features.preset"
 
-    private static String presetKey(String name) {
-        return name == null ? "" : name.replaceAll("[\\s_-]", "").toLowerCase(Locale.ROOT);
-    }
+    private fun presetKey(name: String?): String =
+        if (name == null) "" else name.replace("[\\s_-]".toRegex(), "").lowercase(Locale.ROOT)
 
-    /** @return the preset named by {@link #PRESET_PROPERTY} ("gms_like", "GMS-like", "casual", ...), or null */
-    public static Preset configuredPreset() {
-        String name;
-        try {
-            name = net.swordie.ms.ServerSettings.getString(PRESET_PROPERTY, "");
-        } catch (Exception e) {
-            return null;
+    /** @return the preset named by [PRESET_PROPERTY] ("gms_like", "GMS-like", "casual", ...), or null */
+    @JvmStatic
+    fun configuredPreset(): Preset? {
+        val name = try {
+            ServerSettings.getString(PRESET_PROPERTY, "")
+        } catch (e: Exception) {
+            return null
         }
-        String n = presetKey(name);
+        val n = presetKey(name)
         if (n.isEmpty()) {
-            return null;
+            return null
         }
-        for (Preset p : Preset.values()) {
-            if (presetKey(p.name()).equals(n) || presetKey(p.getName()).equals(n)) {
-                return p;
+        for (p in Preset.entries) {
+            if (presetKey(p.name).equals(n) || presetKey(p.getName()).equals(n)) {
+                return p
             }
         }
-        log.warn("[Features] Unknown " + PRESET_PROPERTY + " \"" + name + "\"; using the defaults.");
-        return null;
+        log.warn("[Features] Unknown $PRESET_PROPERTY \"$name\"; using the defaults.")
+        return null
     }
 
     /** @return the values settings without a saved row have: the configured preset's, else the defaults */
-    private static Map<Feature, Object> base() {
-        Preset p = configuredPreset();
-        return p == null ? DEFAULTS : p.getValues();
+    private fun base(): Map<Feature, Any> {
+        val p = configuredPreset()
+        return if (p == null) DEFAULTS else p.getValues()
     }
-    /** The server-wide values in effect; null until the first load, which means {@link #DEFAULTS}. */
-    private static volatile Map<Feature, Object> active;
-    /** The server-wide values read when the server started; "needs restart" settings keep these. */
-    private static volatile Map<Feature, Object> atBoot;
-    private static final List<Listener> listeners = new CopyOnWriteArrayList<>();
-    /** Each world's game settings; null until the server installs them. */
-    private static volatile WorldFeatureService worldFeatures;
 
-    private ServerFeatures() {
-    }
+    /** The server-wide values in effect; null until the first load, which means [DEFAULTS]. */
+    @Volatile
+    private var active: Map<Feature, Any>? = null
+
+    /** The server-wide values read when the server started; "needs restart" settings keep these. */
+    @Volatile
+    private var atBoot: Map<Feature, Any>? = null
+
+    private val listeners = CopyOnWriteArrayList<Listener>()
+
+    /** Each world's game settings; null until the server installs them. */
+    @Volatile
+    private var worldFeatures: WorldFeatureService? = null
 
     // ------------------------------------------------------------------------------------------------- reading
 
-    private static Map<Feature, Object> snapshot() {
-        Map<Feature, Object> v = active;
-        return v != null ? v : DEFAULTS;
-    }
+    private fun snapshot(): Map<Feature, Any> = active ?: DEFAULTS
 
-    private static Object value(Feature f) {
-        requireServerScope(f);
-        Object v = snapshot().get(f);
-        return v != null ? v : f.getDefaultValue();
+    private fun value(f: Feature): Any {
+        requireServerScope(f)
+        return snapshot()[f] ?: f.getDefaultValue()
     }
 
     /**
@@ -1090,111 +1083,100 @@ public final class ServerFeatures {
      *
      * @throws IllegalArgumentException the setting is a world setting
      */
-    private static void requireServerScope(Feature f) {
-        if (f.getScope() != Scope.SERVER) {
-            throw new IllegalArgumentException(f.getKey() + " is a world setting: read it through the world of the "
-                    + "account, character, map or world it is for (forAccount, forCharacter, forField, forWorld)");
+    private fun requireServerScope(f: Feature) {
+        require(f.getScope() == Scope.SERVER) {
+            f.getKey() + " is a world setting: read it through the world of the " +
+                    "account, character, map or world it is for (forAccount, forCharacter, forField, forWorld)"
         }
     }
 
     /**
      * @return whether a server-wide on/off setting is on now (false for a setting that isn't on/off)
-     * @throws IllegalArgumentException a world setting (see {@link #forCharacter} and the others)
+     * @throws IllegalArgumentException a world setting (see [forCharacter] and the others)
      */
-    public static boolean on(Feature f) {
-        return Boolean.TRUE.equals(value(f));
-    }
+    @JvmStatic
+    fun on(f: Feature): Boolean = value(f) == true
 
     /**
      * @return the number in effect for a server-wide number setting (0 for a setting that isn't a number)
      * @throws IllegalArgumentException a world setting
      */
-    public static int getInt(Feature f) {
-        return value(f) instanceof Integer i ? i : 0;
-    }
+    @JvmStatic
+    fun getInt(f: Feature): Int = value(f) as? Int ?: 0
 
     /**
      * @return the choice in effect for a server-wide choice setting ("" for a setting that isn't a choice)
      * @throws IllegalArgumentException a world setting
      */
-    public static String choice(Feature f) {
-        Object v = value(f);
-        return f.getType() == Type.CHOICE && v instanceof String s ? s : "";
+    @JvmStatic
+    fun choice(f: Feature): String {
+        val v = value(f)
+        return if (f.getType() == Type.CHOICE && v is String) v else ""
     }
 
     /**
      * @return the value in effect of a server-wide setting as Boolean, Integer or String
      * @throws IllegalArgumentException a world setting
      */
-    public static Object get(Feature f) {
-        return value(f);
-    }
+    @JvmStatic
+    fun get(f: Feature): Any = value(f)
 
     /**
      * Puts each world's game settings in effect, once, as the server starts. The admin API edits this same service.
      *
      * @param service loaded with every world's profile
      */
-    public static synchronized void installWorldFeatures(WorldFeatureService service) {
-        if (service == null) {
-            throw new IllegalArgumentException("No world settings to install");
-        }
-        if (worldFeatures != null) {
-            throw new IllegalStateException("The world settings are already installed");
-        }
-        worldFeatures = service;
-        RunEntries.watchWinter(service, () -> Server.getInstance().getAllOnlineCharacters());
-        RewardDisplaySender.watchWinter(service, () -> Server.getInstance().getAllOnlineCharacters());
+    @Synchronized
+    @JvmStatic
+    fun installWorldFeatures(service: WorldFeatureService?) {
+        requireNotNull(service) { "No world settings to install" }
+        check(worldFeatures == null) { "The world settings are already installed" }
+        worldFeatures = service
+        RunEntries.watchWinter(service) { Server.getInstance().getAllOnlineCharacters() }
+        RewardDisplaySender.watchWinter(service) { Server.getInstance().getAllOnlineCharacters() }
     }
 
     /** @return the world settings the server installed */
-    public static WorldFeatureService getWorldFeatures() {
-        WorldFeatureService installed = worldFeatures;
-        if (installed == null) {
-            throw new IllegalStateException("The world settings aren't installed yet");
-        }
-        return installed;
+    @JvmStatic
+    fun getWorldFeatures(): WorldFeatureService {
+        return worldFeatures ?: throw IllegalStateException("The world settings aren't installed yet")
     }
 
     /** @return the installed world settings, or null before the server installs them (the export of a build) */
-    static WorldFeatureService installedWorldFeatures() {
-        return worldFeatures;
-    }
+    internal fun installedWorldFeatures(): WorldFeatureService? = worldFeatures
 
     /**
      * @return the game settings in effect in a world (one that isn't running keeps those it had at the start); the
      * server's own settings for a world that has none
      */
-    public static FeatureValues forWorld(int worldId) {
-        return worldValues(worldId);
-    }
+    @JvmStatic
+    fun forWorld(worldId: Int): FeatureValues = worldValues(worldId)
 
     /** @return the game settings of the account's world, also for an account that isn't logged in */
-    public static FeatureValues forAccount(Account account) {
+    @JvmStatic
+    fun forAccount(account: Account?): FeatureValues {
         if (account == null) {
-            return serverScope(NoWorld.NO_ACCOUNT);
+            return serverScope(NoWorld.NO_ACCOUNT)
         }
-        return worldValues(account.getWorldId());
+        return worldValues(account.getWorldId())
     }
 
     /**
      * @return the game settings of the character's account's world, so it works before the character has a client or
      * a map; the server's own settings for a character without an account
      */
-    public static FeatureValues forCharacter(Char chr) {
+    @JvmStatic
+    fun forCharacter(chr: Char?): FeatureValues {
         if (chr == null) {
-            return serverScope(NoWorld.NO_CHARACTER);
+            return serverScope(NoWorld.NO_CHARACTER)
         }
-        Account account = chr.getAccount();
-        if (account == null) {
-            return serverScope(NoWorld.CHARACTER_WITHOUT_ACCOUNT);
+        val account = chr.getAccount() ?: return serverScope(NoWorld.CHARACTER_WITHOUT_ACCOUNT)
+        val worldId = account.getWorldId()
+        val client = chr.getClient()
+        if (client != null && client.getWorldId().toInt() != worldId) {
+            warnOnce(NoWorld.CLIENT_IN_OTHER_WORLD)
         }
-        int worldId = account.getWorldId();
-        Client client = chr.getClient();
-        if (client != null && client.getWorldId() != worldId) {
-            warnOnce(NoWorld.CLIENT_IN_OTHER_WORLD);
-        }
-        return worldValues(worldId);
+        return worldValues(worldId)
     }
 
     /**
@@ -1204,48 +1186,50 @@ public final class ServerFeatures {
      * @throws IllegalArgumentException no character, or a character without an account
      * @throws IllegalStateException    the character's client is in another world
      */
-    public static int worldIdOf(Char chr) {
-        if (chr == null) {
-            throw new IllegalArgumentException("No character to find the world of");
+    @JvmStatic
+    fun worldIdOf(chr: Char?): Int {
+        requireNotNull(chr) { "No character to find the world of" }
+        val account = chr.getAccount()
+            ?: throw IllegalArgumentException("Character " + chr.getId() + " has no account, so it is in no world")
+        val worldId = account.getWorldId()
+        val client = chr.getClient()
+        if (client != null && client.getWorldId().toInt() != worldId) {
+            throw IllegalStateException(
+                String.format(
+                    "Character %d's account is in world %d but its client is in " +
+                            "world %d", chr.getId(), worldId, client.getWorldId().toInt()
+                )
+            )
         }
-        Account account = chr.getAccount();
-        if (account == null) {
-            throw new IllegalArgumentException("Character " + chr.getId() + " has no account, so it is in no world");
-        }
-        int worldId = account.getWorldId();
-        Client client = chr.getClient();
-        if (client != null && client.getWorldId() != worldId) {
-            throw new IllegalStateException(String.format("Character %d's account is in world %d but its client is in "
-                    + "world %d", chr.getId(), worldId, client.getWorldId()));
-        }
-        return worldId;
+        return worldId
     }
 
     /**
      * @return the game settings of the map's world, whoever is on it: the world of its channel, or of the instance it
      * was copied for; the server's own settings for a map in neither
      */
-    public static FeatureValues forField(Field field) {
+    @JvmStatic
+    fun forField(field: Field?): FeatureValues {
         if (field == null) {
-            return serverScope(NoWorld.NO_MAP);
+            return serverScope(NoWorld.NO_MAP)
         }
-        Channel channel = field.getChannelInstance();
-        Instance instance = field.getInstance();
+        val channel = field.getChannelInstance()
+        val instance = field.getInstance()
         if (channel == null && instance == null) {
-            return serverScope(NoWorld.MAP_WITHOUT_WORLD);
+            return serverScope(NoWorld.MAP_WITHOUT_WORLD)
         }
         if (channel == null) {
-            return worldValues(instance.getWorldId());
+            return worldValues(instance!!.getWorldId())
         }
-        int worldId = channel.getWorldId().getVal();
+        val worldId = channel.getWorldId().getVal()
         if (instance != null && instance.getWorldId() != worldId) {
-            warnOnce(NoWorld.INSTANCE_IN_OTHER_WORLD);
+            warnOnce(NoWorld.INSTANCE_IN_OTHER_WORLD)
         }
-        return worldValues(worldId);
+        return worldValues(worldId)
     }
 
     /** Reads of world settings that have no world (or two), each logged once */
-    private enum NoWorld {
+    private enum class NoWorld(private val text: String) {
         NO_ACCOUNT("a read for no account"),
         NO_CHARACTER("a read for no character"),
         CHARACTER_WITHOUT_ACCOUNT("a character without an account"),
@@ -1256,83 +1240,84 @@ public final class ServerFeatures {
         NOT_INSTALLED("a read before the world settings are installed"),
         UNKNOWN_WORLD("a world without game settings");
 
-        private final String text;
-
-        NoWorld(String text) {
-            this.text = text;
-        }
+        fun text(): String = text
     }
 
-    private static final Set<NoWorld> warned = EnumSet.noneOf(NoWorld.class);
-    private static volatile FeatureValues serverScopeValues;
+    private val warned: MutableSet<NoWorld> = EnumSet.noneOf(NoWorld::class.java)
 
-    private static void warnOnce(NoWorld kind) {
-        synchronized (warned) {
+    @Volatile
+    private var serverScopeValues: FeatureValues? = null
+
+    private fun warnOnce(kind: NoWorld) {
+        synchronized(warned) {
             if (!warned.add(kind)) {
-                return;
+                return
             }
         }
-        log.warn("[World settings] " + kind.text + ": using the server's own settings where no world has them."
-                + " Logged once.");
+        log.warn(
+            "[World settings] " + kind.text() + ": using the server's own settings where no world has them." +
+                    " Logged once."
+        )
     }
 
-    private static FeatureValues serverScope(NoWorld kind) {
-        warnOnce(kind);
-        return forServer();
+    private fun serverScope(kind: NoWorld): FeatureValues {
+        warnOnce(kind)
+        return forServer()
     }
 
     /** @return the world settings a read with no world gets: the configured preset's, else the defaults */
-    public static FeatureValues forServer() {
-        FeatureValues values = serverScopeValues;
-        if (values == null) {
-            Map<Feature, Object> world = new EnumMap<>(Feature.class);
-            Map<Feature, Object> base = base();
-            for (Feature f : Feature.values()) {
-                if (f.getScope() == Scope.WORLD) {
-                    Object v = base.get(f);
-                    world.put(f, v != null ? v : f.getDefaultValue());
-                }
+    @JvmStatic
+    fun forServer(): FeatureValues {
+        serverScopeValues?.let { return it }
+        val world = EnumMap<Feature, Any>(Feature::class.java)
+        val base = base()
+        for (f in Feature.entries) {
+            if (f.getScope() == Scope.WORLD) {
+                world[f] = base[f] ?: f.getDefaultValue()
             }
-            values = new FeatureValues(world);
-            serverScopeValues = values;
         }
-        return values;
+        val values = FeatureValues(world)
+        serverScopeValues = values
+        return values
     }
 
     /**
      * @return the settings of the character's account's world as that world has them, or null when they can't be read
      * (no account, no installed settings, a world without a state): never the server-wide stand-in
      */
-    public static FeatureValues ownWorldValues(Char chr) {
-        WorldFeatureService installed = worldFeatures;
+    @JvmStatic
+    fun ownWorldValues(chr: Char?): FeatureValues? {
+        val installed = worldFeatures
         if (chr == null || chr.getAccount() == null || installed == null) {
-            return null;
+            return null
         }
-        try {
-            return installed.state(chr.getAccount().getWorldId()).runtime();
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return null;
-        }
-    }
-
-    private static FeatureValues worldValues(int worldId) {
-        WorldFeatureService installed = worldFeatures;
-        if (installed == null) {
-            return serverScope(NoWorld.NOT_INSTALLED);
-        }
-        try {
-            return installed.state(worldId).runtime();
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return serverScope(NoWorld.UNKNOWN_WORLD);
+        return try {
+            installed.state(chr.getAccount().getWorldId()).runtime()
+        } catch (e: IllegalArgumentException) {
+            null
+        } catch (e: IllegalStateException) {
+            null
         }
     }
 
-    public static Map<Feature, Object> defaults() {
-        Map<Feature, Object> m = new EnumMap<>(Feature.class);
-        for (Feature f : Feature.values()) {
-            m.put(f, f.getDefaultValue());
+    private fun worldValues(worldId: Int): FeatureValues {
+        val installed = worldFeatures ?: return serverScope(NoWorld.NOT_INSTALLED)
+        return try {
+            installed.state(worldId).runtime()
+        } catch (e: IllegalArgumentException) {
+            serverScope(NoWorld.UNKNOWN_WORLD)
+        } catch (e: IllegalStateException) {
+            serverScope(NoWorld.UNKNOWN_WORLD)
         }
-        return Collections.unmodifiableMap(m);
+    }
+
+    @JvmStatic
+    fun defaults(): Map<Feature, Any> {
+        val m = EnumMap<Feature, Any>(Feature::class.java)
+        for (f in Feature.entries) {
+            m[f] = f.getDefaultValue()
+        }
+        return Collections.unmodifiableMap(m)
     }
 
     // ------------------------------------------------------------------------------------------------- loading
@@ -1340,7 +1325,17 @@ public final class ServerFeatures {
     /**
      * The outcome of a reload: ok is false when the table couldn't be read (the values in effect were kept).
      */
-    public record ReloadResult(boolean ok, Set<Feature> changed) {
+    class ReloadResult(private val ok: Boolean, private val changed: Set<Feature>) {
+        fun ok(): Boolean = ok
+
+        fun changed(): Set<Feature> = changed
+
+        override fun equals(other: Any?): Boolean =
+            other is ReloadResult && ok == other.ok && changed == other.changed
+
+        override fun hashCode(): Int = 31 * ok.hashCode() + changed.hashCode()
+
+        override fun toString(): String = "ReloadResult[ok=$ok, changed=$changed]"
     }
 
     /**
@@ -1348,24 +1343,28 @@ public final class ServerFeatures {
      *
      * @return whether the table could be read (if not, the defaults are in effect)
      */
-    public static synchronized boolean load() {
-        List<String> problems = new ArrayList<>();
-        for (Feature f : Feature.values()) {
-            if (f.parse(f.defaultText) == null) {
-                problems.add(f.getKey() + " has an invalid default (" + f.defaultText + ")");
+    @Synchronized
+    @JvmStatic
+    fun load(): Boolean {
+        val problems = ArrayList<String>()
+        for (f in Feature.entries) {
+            if (f.parse(f.getDefaultText()) == null) {
+                problems.add(f.getKey() + " has an invalid default (" + f.getDefaultText() + ")")
             }
         }
-        Map<Feature, Object> read = readOrNull(problems);
-        Map<Feature, Object> res = read != null ? read : serverScope(base());
-        Preset preset = configuredPreset();
+        val read = readOrNull(problems)
+        val res = read ?: serverScope(base())
+        val preset = configuredPreset()
         if (preset != null) {
-            log.info("[Features] Preset " + preset.getName() + " (" + PRESET_PROPERTY + ") for the settings not saved "
-                    + "in " + TABLE + ".");
+            log.info(
+                "[Features] Preset " + preset.getName() + " (" + PRESET_PROPERTY + ") for the settings not saved " +
+                        "in " + TABLE + "."
+            )
         }
-        atBoot = res;
-        active = res;
-        warn(problems, read == null);
-        return read != null;
+        atBoot = res
+        active = res
+        warn(problems, read == null)
+        return read != null
     }
 
     /**
@@ -1374,131 +1373,138 @@ public final class ServerFeatures {
      *
      * @return whether the table was read, and the settings whose value in effect changed
      */
-    public static ReloadResult reload() {
-        Set<Feature> changed = EnumSet.noneOf(Feature.class);
-        synchronized (ServerFeatures.class) {
-            if (atBoot == null) {
+    @JvmStatic
+    fun reload(): ReloadResult {
+        val changed = EnumSet.noneOf(Feature::class.java)
+        synchronized(ServerFeatures::class.java) {
+            val boot = atBoot
+            if (boot == null) {
                 // not loaded at boot yet: this first read is the boot read, so there's nothing to compare against
-                return new ReloadResult(load(), Collections.emptySet());
+                return ReloadResult(load(), Collections.emptySet())
             }
-            List<String> problems = new ArrayList<>();
-            Map<Feature, Object> read = readOrNull(problems);
-            if (read == null) {
-                warn(problems, false);
-                log.warn("[Features] Kept the settings in effect.");
-                return new ReloadResult(false, Collections.emptySet());
+            val problems = ArrayList<String>()
+            val read = readOrNull(problems) ?: run {
+                warn(problems, false)
+                log.warn("[Features] Kept the settings in effect.")
+                return ReloadResult(false, Collections.emptySet())
             }
-            Map<Feature, Object> boot = atBoot;
-            Map<Feature, Object> old = snapshot();
-            Map<Feature, Object> next = new EnumMap<>(Feature.class);
-            for (Feature f : read.keySet()) {
-                Object v = f.isRestartRequired() ? boot.get(f) : read.get(f);
+            val old = snapshot()
+            val next = EnumMap<Feature, Any>(Feature::class.java)
+            for (f in read.keys) {
+                var v: Any? = if (f.isRestartRequired()) boot[f] else read[f]
                 if (v == null) {
-                    v = f.getDefaultValue();
+                    v = f.getDefaultValue()
                 }
-                next.put(f, v);
-                if (!v.equals(old.get(f))) {
-                    changed.add(f);
+                next[f] = v
+                if (v != old[f]) {
+                    changed.add(f)
                 }
             }
-            active = Collections.unmodifiableMap(next);
-            warn(problems, false);
+            active = Collections.unmodifiableMap(next)
+            warn(problems, false)
         }
-        Set<Feature> result = Collections.unmodifiableSet(changed);
-        if (!changed.isEmpty()) {
-            log.info("[Features] Reloaded, changed: " + changed);
-            for (Listener l : listeners) {
+        val result: Set<Feature> = Collections.unmodifiableSet(changed)
+        if (changed.isNotEmpty()) {
+            log.info("[Features] Reloaded, changed: $changed")
+            for (l in listeners) {
                 try {
-                    l.changed(result);
-                } catch (Exception e) {
-                    log.warn("[Features] A listener failed: " + e);
+                    l.changed(result)
+                } catch (e: Exception) {
+                    log.warn("[Features] A listener failed: $e")
                 }
             }
         }
-        return new ReloadResult(true, result);
+        return ReloadResult(true, result)
     }
 
     /**
      * @return every server-wide setting's saved value (defaults for missing or invalid rows), or null if the table
      * can't be read
      */
-    private static Map<Feature, Object> readOrNull(List<String> problems) {
-        Map<String, String> raw;
-        try (Connection con = HikariCPDataSource.getConnection()) {
-            raw = readRaw(con);
-            con.rollback();
-        } catch (Exception e) {
-            problems.add("could not read the " + TABLE + " table (" + e.getMessage() + ")");
-            return null;
+    private fun readOrNull(problems: MutableList<String>): Map<Feature, Any>? {
+        val raw: Map<String, String> = try {
+            HikariCPDataSource.getConnection().use { con ->
+                val r = readRaw(con)
+                con.rollback()
+                r
+            }
+        } catch (e: Exception) {
+            problems.add("could not read the " + TABLE + " table (" + e.message + ")")
+            return null
         }
-        Map<String, String> serverRows = new LinkedHashMap<>();
-        for (Feature f : Feature.values()) {
+        val serverRows = LinkedHashMap<String, String>()
+        for (f in Feature.entries) {
             if (f.getScope() == Scope.SERVER && raw.containsKey(f.getKey())) {
-                serverRows.put(f.getKey(), raw.get(f.getKey()));
+                serverRows[f.getKey()] = raw.getValue(f.getKey())
             }
         }
-        return serverScope(resolve(configuredPreset(), serverRows, problems));
+        return serverScope(resolve(configuredPreset(), serverRows, problems))
     }
 
-    private static Map<Feature, Object> serverScope(Map<Feature, Object> all) {
-        Map<Feature, Object> server = new EnumMap<>(Feature.class);
-        all.forEach((feature, value) -> {
+    private fun serverScope(all: Map<Feature, Any>): Map<Feature, Any> {
+        val server = EnumMap<Feature, Any>(Feature::class.java)
+        all.forEach { (feature, value) ->
             if (feature.getScope() == Scope.SERVER) {
-                server.put(feature, value);
+                server[feature] = value
             }
-        });
-        return Collections.unmodifiableMap(server);
+        }
+        return Collections.unmodifiableMap(server)
     }
 
     /** Resolve saved overrides without database access; shared by startup and reload. */
-    public static Map<Feature, Object> resolve(Preset preset, Map<String, String> raw, List<String> problems) {
-        Map<Feature, Object> base = preset == null ? DEFAULTS : preset.getValues();
-        Map<Feature, Object> res = new EnumMap<>(Feature.class);
-        for (Feature f : Feature.values()) {
-            String text = raw.get(f.getKey());
-            Object v = text == null ? null : f.parse(text);
+    @JvmStatic
+    fun resolve(preset: Preset?, raw: Map<String, String>, problems: MutableList<String>): Map<Feature, Any> {
+        val base = if (preset == null) DEFAULTS else preset.getValues()
+        val res = EnumMap<Feature, Any>(Feature::class.java)
+        for (f in Feature.entries) {
+            val text = raw[f.getKey()]
+            val v = if (text == null) null else f.parse(text)
             if (text != null && v == null) {
-                problems.add(f.getKey() + " has an invalid value (" + text + ")");
+                problems.add(f.getKey() + " has an invalid value (" + text + ")")
             }
-            Object b = base.get(f);
-            res.put(f, v != null ? v : b != null ? b : f.getDefaultValue());
+            val b = base[f]
+            res[f] = v ?: b ?: f.getDefaultValue()
         }
-        return Collections.unmodifiableMap(res);
+        return Collections.unmodifiableMap(res)
     }
 
-    private static void warn(List<String> problems, boolean usingDefaults) {
-        if (!problems.isEmpty()) {
-            log.warn("[Features] " + String.join("; ", problems)
-                    + (usingDefaults ? ". Using the defaults." : ". Those use their defaults."));
+    private fun warn(problems: List<String>, usingDefaults: Boolean) {
+        if (problems.isNotEmpty()) {
+            log.warn(
+                "[Features] " + problems.joinToString("; ") +
+                        if (usingDefaults) ". Using the defaults." else ". Those use their defaults."
+            )
         }
     }
 
     /**
      * @return every row of the table as key -> saved text, unknown keys included (lower-cased keys, in table order)
      */
-    public static Map<String, String> readRaw(Connection con) throws SQLException {
-        Map<String, String> res = new LinkedHashMap<>();
-        try (PreparedStatement ps = con.prepareStatement("SELECT name, value FROM " + TABLE + " ORDER BY name");
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                String name = rs.getString(1);
-                if (name != null) {
-                    res.put(name.toLowerCase(Locale.ROOT), rs.getString(2));
+    @JvmStatic
+    @Throws(SQLException::class)
+    fun readRaw(con: Connection): Map<String, String> {
+        val res = LinkedHashMap<String, String>()
+        con.prepareStatement("SELECT name, value FROM $TABLE ORDER BY name").use { ps ->
+            ps.executeQuery().use { rs ->
+                while (rs.next()) {
+                    val name = rs.getString(1)
+                    if (name != null) {
+                        res[name.lowercase(Locale.ROOT)] = rs.getString(2)
+                    }
                 }
             }
         }
-        return res;
+        return res
     }
 
     /**
      * @return the value a server-wide setting had when the server started (its default before the first load)
-     * @throws IllegalArgumentException a world setting: its start values are its world's ({@link WorldFeatureService})
+     * @throws IllegalArgumentException a world setting: its start values are its world's ([WorldFeatureService])
      */
-    public static Object getAtBoot(Feature f) {
-        requireServerScope(f);
-        Map<Feature, Object> b = atBoot;
-        Object v = b == null ? null : b.get(f);
-        return v != null ? v : f.getDefaultValue();
+    @JvmStatic
+    fun getAtBoot(f: Feature): Any {
+        requireServerScope(f)
+        return atBoot?.get(f) ?: f.getDefaultValue()
     }
 
     // ----------------------------------------------------------------------------------------------- listeners
@@ -1507,13 +1513,15 @@ public final class ServerFeatures {
      * Runs after a reload changed values, on the thread that reloaded (the web API or AutoControl): keep it short and
      * hand anything heavy to the game's scheduler.
      */
-    public static void addListener(Listener l) {
+    @JvmStatic
+    fun addListener(l: Listener?) {
         if (l != null) {
-            listeners.add(l);
+            listeners.add(l)
         }
     }
 
-    public static void removeListener(Listener l) {
-        listeners.remove(l);
+    @JvmStatic
+    fun removeListener(l: Listener?) {
+        listeners.remove(l)
     }
 }
