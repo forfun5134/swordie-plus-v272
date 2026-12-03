@@ -9,7 +9,9 @@
 # without javac, so a package whose sources call, say, `net.swordie.ms.client.character.Char` is out of scope).
 #
 # Usage: dev/verify-compile.sh net/swordie/ms/enums moe/maple/miho
-#        JARS=~/.m2/repository tools/verify-compile.sh net/swordie/ms/enums
+#        dev/verify-compile.sh net/swordie/ms/jwzlib:net/swordie/ms/ServerConstants.kt
+#
+# A package may be followed by single files with `:` (jwzlib needs ServerConstants, ServerSettings and EnvOverrides).
 
 set -eu
 
@@ -34,8 +36,17 @@ CP=$(find "$JARS" -name '*.jar' | tr '\n' ':')
 
 SOURCES=""
 for package in "$@"; do
-    for file in $(find "src/main/kotlin/$package" -name '*.kt'); do
-        SOURCES="$SOURCES $file"
+    # `dir` or `dir:one.kt:another.kt`
+    first=1
+    for part in $(echo "$package" | tr ':' ' '); do
+        if [ "$first" = 1 ]; then
+            first=0
+            for file in $(find "src/main/kotlin/$part" -name '*.kt'); do
+                SOURCES="$SOURCES $file"
+            done
+        else
+            SOURCES="$SOURCES src/main/kotlin/$part"
+        fi
     done
 done
 

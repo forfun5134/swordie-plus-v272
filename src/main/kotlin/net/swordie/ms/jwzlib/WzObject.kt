@@ -11,9 +11,13 @@ import java.util.Collections
  * Java-visible: this class is generic exactly as the Java was, and [getChild] keeps returning a possibly-null `T`
  * (the callers test `getChild("x") == null`).
  *
+ * Kotlin does not accept the Java's raw self-referential bound (`E extends WzObject`): a type parameter's bound may
+ * not mention the class it is declared on without a wildcard. `WzObject<*, *>` is the wildcard form of the same
+ * bound; the erased signature Java sees is unchanged.
+ *
  * @author Brenterino
  */
-abstract class WzObject<E : WzObject<*, *>, T : WzObject<*, *>> : Comparable<E>, Iterable<T> {
+abstract class WzObject<E : WzObject<E, *>, T> : Comparable<E>, Iterable<T> {
 
     private var par: WzObject<*, *>? = null
 
@@ -45,7 +49,10 @@ abstract class WzObject<E : WzObject<*, *>, T : WzObject<*, *>> : Comparable<E>,
         var cur: WzObject<*, *>? = this
         for (child in split) {
             // the Java did `cur = cur.getChild(...)` and then broke on null: an NPE on a badly nested path either way
-            cur = cur?.getChild(child) ?: return null
+            // getChild returns the raw T here (a star-projected one), which Kotlin cannot see as a WzObject untill
+            // it is cast; the Java assignment was the same unchecked one
+            @Suppress("UNCHECKED_CAST")
+            cur = (cur?.getChild(child) as WzObject<*, *>?) ?: return null
         }
         return cur
     }
@@ -92,7 +99,8 @@ abstract class WzObject<E : WzObject<*, *>, T : WzObject<*, *>> : Comparable<E>,
         val split = path.split("/")
         var cur: WzObject<*, *>? = getParent() // supposed to be parent (?)
         for (s in split) {
-            cur = if (s == "..") cur?.getParent() else cur?.getChild(s)
+            @Suppress("UNCHECKED_CAST")
+            cur = if (s == "..") cur?.getParent() else cur?.getChild(s) as WzObject<*, *>?
         }
         return cur as? WzProperty<*>
     }

@@ -156,7 +156,8 @@ class WzFile : WzObject<WzFile, WzObject<*, *>> {
             if (curNode == null) {
                 break
             }
-            curNode = curNode.getChild(subPaths[i])
+            @Suppress("UNCHECKED_CAST")
+            curNode = curNode.getChild(subPaths[i]) as WzObject<*, *>?
         }
         val valueNodeName = subPaths[subPaths.size - 1]
         if (curNode != null) {

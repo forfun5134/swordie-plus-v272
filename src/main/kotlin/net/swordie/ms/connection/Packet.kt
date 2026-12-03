@@ -47,7 +47,9 @@ open class Packet(data: ByteArray) {
 
     override fun toString(): String = "[Pck] | " + Util.readableByteArray(data)
 
-    public fun clone(): Packet = Packet(dataOf()).also { it.setExtraSection(hasExtraSection()) }
+    // `open`: the Java class implemented Cloneable and declared `public Packet clone()`, which InPacket and OutPacket
+    // overrode. Kotlin's Any.clone() is protected and final, so this has to be an explicit `open` member.
+    public open fun clone(): Packet = Packet(dataOf()).also { it.setExtraSection(hasExtraSection()) }
 
     /** Whether the packet ends with an extra section the client reads apart from the main body (flagged in the frame). */
     fun hasExtraSection(): Boolean = extraSection

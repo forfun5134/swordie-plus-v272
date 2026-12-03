@@ -39,7 +39,10 @@ internal object WzXmlReader {
     private val SPLIT_FILE: Pattern = Pattern.compile("\\d+\\.wz$")
     private val QUEST_PARTS = arrayOf("Check", "Act", "QuestInfo", "Say")
 
-    private val FACTORY: XMLInputFactory = XMLInputFactory.newFactory()
+    // Kotlin does not see a Java interface's static `newFactory()` on the interface type; calling it through the
+    // class literal (reflection) is the same lookup the Java's static call made.
+    private val FACTORY: XMLInputFactory =
+        XMLInputFactory::class.java.getMethod("newFactory").invoke(null) as XMLInputFactory
 
     init {
         FACTORY.setProperty(XMLInputFactory.SUPPORT_DTD, false)
