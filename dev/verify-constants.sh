@@ -31,6 +31,8 @@ src/main/java/net/swordie/ms/life/mob/ForcedMobStat.java
 src/main/java/net/swordie/ms/life/mob/MobAppearType.java
 src/main/java/net/swordie/ms/loaders/MobData.java
 src/main/java/net/swordie/ms/loaders/StringData.java
+src/main/java/net/swordie/ms/loaders/ItemData.java
+src/main/java/net/swordie/ms/loaders/containerclasses/ItemInfo.java
 src/main/java/net/swordie/ms/loaders/containerclasses/MobInfo.java
 src/main/java/net/swordie/ms/world/field/fieldevents/timedfieldevents/elitechampions/BlackCrescendoSlimeEvent.java
 src/main/java/net/swordie/ms/world/field/fieldevents/timedfieldevents/elitechampions/EliteChampionFieldEvent.java
