@@ -14,7 +14,6 @@ JAVA_DEPS="
 src/main/java/net/swordie/ms/constants/ServerFeatures.java
 src/main/java/net/swordie/ms/constants/ServerRates.java
 src/main/java/net/swordie/ms/constants/GameConstants.java
-src/main/java/net/swordie/ms/constants/MobConstants.java
 src/main/java/net/swordie/ms/constants/ItemConstants.java
 src/main/java/net/swordie/ms/client/character/Char.java
 src/main/java/net/swordie/ms/loaders/DataTable.java
@@ -27,6 +26,15 @@ src/main/java/net/swordie/ms/world/field/Portal.java
 src/main/java/net/swordie/ms/client/character/home/Home.java
 src/main/java/net/swordie/ms/client/character/commerce/voyage/VoyageConstants.java
 src/main/java/net/swordie/ms/life/drop/DropInfo.java
+src/main/java/net/swordie/ms/life/mob/Mob.java
+src/main/java/net/swordie/ms/life/mob/ForcedMobStat.java
+src/main/java/net/swordie/ms/life/mob/MobAppearType.java
+src/main/java/net/swordie/ms/loaders/MobData.java
+src/main/java/net/swordie/ms/loaders/containerclasses/MobInfo.java
+src/main/java/net/swordie/ms/world/field/fieldevents/timedfieldevents/elitechampions/BlackCrescendoSlimeEvent.java
+src/main/java/net/swordie/ms/world/field/fieldevents/timedfieldevents/elitechampions/EliteChampionFieldEvent.java
+src/main/java/net/swordie/ms/world/field/fieldevents/timedfieldevents/TimedFieldEvent.java
+src/main/java/net/swordie/ms/world/field/fieldevents/FieldEvent.java
 src/main/java/net/swordie/ms/life/Life.java
 src/main/java/net/swordie/ms/life/MoveAbility.java
 src/main/java/net/swordie/ms/loaders/HexaCoreData.java
