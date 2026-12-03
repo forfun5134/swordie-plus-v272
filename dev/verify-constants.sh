@@ -36,6 +36,8 @@ src/main/java/net/swordie/ms/loaders/HexaCoreData.java
 src/main/java/net/swordie/ms/constants/MonsterCollectionSession.java
 src/main/java/net/swordie/ms/loaders/containerclasses/MonsterCollectionMobInfo.java
 src/main/java/net/swordie/ms/handlers/header/OutHeader.java
+src/main/java/net/swordie/orm/connection/HikariCPDataSource.java
+src/main/java/net/swordie/orm/connection/*Helpers.java
 "
 export JAVA_DEPS
 # Deeper helpers that need OutPacket/Field from the Java-only side; their diagnostics are pre-existing, not this port's.
