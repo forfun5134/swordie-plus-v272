@@ -33,6 +33,8 @@ src/main/java/net/swordie/ms/life/drop/DropInfo.java
 src/main/java/net/swordie/ms/life/Life.java
 src/main/java/net/swordie/ms/life/MoveAbility.java
 src/main/java/net/swordie/ms/loaders/HexaCoreData.java
+src/main/java/net/swordie/ms/constants/MonsterCollectionSession.java
+src/main/java/net/swordie/ms/loaders/containerclasses/MonsterCollectionMobInfo.java
 "
 export JAVA_DEPS
 # Deeper helpers that need OutPacket/Field from the Java-only side; their diagnostics are pre-existing, not this port's.
