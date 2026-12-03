@@ -16,9 +16,6 @@ src/main/java/net/swordie/ms/constants/ServerRates.java
 src/main/java/net/swordie/ms/constants/GameConstants.java
 src/main/java/net/swordie/ms/constants/MobConstants.java
 src/main/java/net/swordie/ms/constants/ItemConstants.java
-src/main/java/net/swordie/ms/constants/QuestConstants.java
-src/main/java/net/swordie/ms/constants/BossConstants.java
-src/main/java/net/swordie/ms/constants/OzConstants.java
 src/main/java/net/swordie/ms/client/character/Char.java
 src/main/java/net/swordie/ms/loaders/DataTable.java
 src/main/java/net/swordie/ms/loaders/FieldData.java
