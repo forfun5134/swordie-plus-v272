@@ -28,9 +28,15 @@ annotation class Column(val name: String = "", val nullable: Boolean = true)
 @Retention(AnnotationRetention.RUNTIME)
 annotation class Convert(val converter: kotlin.reflect.KClass<*>)
 
+@Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY_GETTER)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class Enumerated(val value: EnumType = EnumType.ORDINAL)
+
 interface AttributeConverter<X, Y> {
     fun convertToDatabaseColumn(attribute: X?): Y?
     fun convertToEntityAttribute(dbData: Y?): X?
 }
 
 enum class GenerationType { TABLE, SEQUENCE, IDENTITY, AUTO }
+
+enum class EnumType { ORDINAL, STRING }
