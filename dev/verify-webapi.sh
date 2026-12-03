@@ -120,6 +120,8 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/character/events/EventBossEncounters.kt" \
     "net/swordie/ms/enums/BossCooldown.kt:net/swordie/ms/constants/BossConstants.kt:net/swordie/ms/constants/OzConstants.kt:net/swordie/ms/constants/BossHpCuts.kt" \
     "net/swordie/ms/client/character/events/TeraObjective.kt" \
+    "net/swordie/ms/connection/Encodable.kt" \
+    "net/swordie/ms/life/drop/DropInfo.kt" \
     "net/swordie/ms/world/field/ClockPacket.kt" \
     "net/swordie/ms/world/field/FieldLight.kt" \
     "net/swordie/ms/world/field/DebuffObject.kt" \

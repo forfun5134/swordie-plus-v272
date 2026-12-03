@@ -66,7 +66,7 @@ object SSBConstants {
 
     @JvmStatic
     fun getCurrentSsbItemIds(): Set<Int> =
-        getCurrentSSBInfo()!!.stream().map { it.getItemID() }.collect(Collectors.toSet())
+        getCurrentSSBInfo()!!.stream().map { it.itemID }.collect(Collectors.toSet())
 
     // Pyonta - Adventure
     @JvmField

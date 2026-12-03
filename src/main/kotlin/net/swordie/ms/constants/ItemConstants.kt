@@ -2551,7 +2551,7 @@ object ItemConstants {
                         DropInfo(3, 150), // equip level 3
                         DropInfo(4, 10) // equip level 4
                 ))
-                return if (di == null) 1 else di.getItemID()
+                return if (di == null) 1 else di.itemID
             }
             // Durability Ring, Critical Damage Ring, Weapon Jump S/D/I/L Ring, Risk Taker Ring, Crisis HM Ring
             1113103, 1113104, 1113113, 1113114, 1113115, 1113116, 1113122, 1113125 -> {
@@ -2561,7 +2561,7 @@ object ItemConstants {
                         DropInfo(3, 170), // equip level 3
                         DropInfo(4, 40) // equip level 4
                 ))
-                return if (di == null) 1 else di.getItemID()
+                return if (di == null) 1 else di.itemID
             }
             else -> { // every other Oz Ring
                 val di = Util.getRandomDropInfoByChance(mutableSetOf(
@@ -2570,7 +2570,7 @@ object ItemConstants {
                         DropInfo(3, 200), // equip level 3
                         DropInfo(4, 100) // equip level 4
                 ))
-                return if (di == null) 1 else di.getItemID()
+                return if (di == null) 1 else di.itemID
             }
         }
     }

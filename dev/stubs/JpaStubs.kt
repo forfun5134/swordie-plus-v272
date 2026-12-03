@@ -24,6 +24,9 @@ annotation class GeneratedValue(val strategy: GenerationType = GenerationType.AU
 @Retention(AnnotationRetention.RUNTIME)
 annotation class Column(val name: String = "", val nullable: Boolean = true)
 
+@Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY, AnnotationTarget.PROPERTY_GETTER, AnnotationTarget.PROPERTY_SETTER)
+annotation class Transient
+
 @Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY_GETTER)
 @Retention(AnnotationRetention.RUNTIME)
 annotation class Convert(val converter: kotlin.reflect.KClass<*>)
