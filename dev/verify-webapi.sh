@@ -102,6 +102,9 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/life/mob/skill/ShootingMoveStat.kt" \
     "net/swordie/ms/life/mob/skill/FieldSkillID.kt" \
     "net/swordie/ms/life/mob/skill/MobSkillStat.kt" \
+    "net/swordie/ms/world/field/obstacleatom/ObstacleInRowInfo.kt" \
+    "net/swordie/ms/world/field/obstacleatom/ObstacleDiagonalInfo.kt" \
+    "net/swordie/ms/world/field/obstacleatom/ObstacleRadianInfo.kt" \
     "net/swordie/ms/world/field/ClockPacket.kt" \
     "net/swordie/ms/world/field/FieldLight.kt" \
     "net/swordie/ms/world/field/DebuffObject.kt" \
