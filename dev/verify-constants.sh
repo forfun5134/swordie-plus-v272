@@ -54,5 +54,6 @@ exec sh dev/verify-compile.sh \
     net/swordie/ms/constants/lootconstants/voyage \
     "net/swordie/ms/util/ResetClock.kt:net/swordie/ms/util/FileTime.kt" \
     "net/swordie/ms/util/Util.kt:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
+    "net/swordie/ms/ServerConstants.kt:net/swordie/ms/ServerSettings.kt:net/swordie/ms/EnvOverrides.kt" \
     net/swordie/ms/util/container
 
