@@ -73,6 +73,14 @@ for file in $SOURCES; do
         *.kt)
             opens=$(tr -cd '{' < "$file" | wc -c)
             closes=$(tr -cd '}' < "$file" | wc -c)
+            # A brace inside a string literal or a comment (a regex such as "[^\s\"',;&}]+" is one) throws the raw
+            # count off; pay for the exact pass only when the raw counts already disagree, so a real truncation is
+            # still caught and an ordinary file costs nothing.
+            if [ "$opens" -ne "$closes" ] && [ -x dev/brace-balance.py ]; then
+                exact=$(dev/brace-balance.py "$file")
+                opens=${exact% *}
+                closes=${exact#* }
+            fi
             if [ "$(wc -c < "$file")" -lt 40 ] || [ "$opens" -ne "$closes" ]; then
                 echo "error: $file looks truncated ($opens '{' vs $closes '}')" >&2
                 exit 1
