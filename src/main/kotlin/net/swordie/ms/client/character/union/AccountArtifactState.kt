@@ -37,6 +37,29 @@ class AccountArtifactState(
         fun withExpiry(value: Long): Crystal = Crystal(id, level, skillIds, value)
     }
 
+    // Java record accessors: the Java side reads these as state.revision(), state.freeAp() and so on.
+    fun revision(): Long = revision
+
+    fun level(): Int = level
+
+    fun exp(): Int = exp
+
+    fun points(): Int = points
+
+    fun freeAp(): Int = freeAp
+
+    fun missionProgress(): Map<Int, Int> = missionProgress
+
+    fun crystals(): Map<Int, Crystal> = crystals
+
+    fun weekKey(): String? = weekKey
+
+    fun attendanceDay(): String? = attendanceDay
+
+    fun attendance(): Int = attendance
+
+    fun mobCount(): Int = mobCount
+
     operator fun component1(): Long = revision
     operator fun component2(): Int = level
     operator fun component3(): Int = exp
