@@ -5,13 +5,19 @@
 # The Toolchain provisions its own JDK and dependencies from the internet. This script is for the case where a
 # kotlinc and a dependency set already exist locally (a CI image, or a sandbox without Maven): give it KOTLINC (the
 # kotlinc launcher), JAVA_HOME and JARS (a directory holding the pom's dependencies as jars) and the package paths to
-# check. It only works for packages that do not reach into the Java-only side of the tree (Java cannot be compiled
-# without javac, so a package whose sources call, say, `net.swordie.ms.client.character.Char` is out of scope).
+# check.
 #
 # Usage: dev/verify-compile.sh net/swordie/ms/enums moe/maple/miho
 #        dev/verify-compile.sh net/swordie/ms/jwzlib:net/swordie/ms/ServerConstants.kt
 #
 # A package may be followed by single files with `:` (jwzlib needs ServerConstants, ServerSettings and EnvOverrides).
+#
+# A Kotlin package that calls into the Java-only side of the tree can still be checked, because kotlinc reads `.java`
+# files on its command line: list them in JAVA_DEPS (space separated, relative to the repository root) and they are
+# compiled together with the Kotlin sources. No `.class` files are produced for them (that needs javac); the point is
+# that the Kotlin side is type-checked against the Java declarations instead of against missing symbols.
+#
+#   JAVA_DEPS="src/main/java/net/swordie/ms/client/character/Char.java" dev/verify-compile.sh net/swordie/ms/enums
 
 set -eu
 
@@ -35,6 +41,9 @@ cd "$(dirname "$0")/.."
 CP=$(find "$JARS" -name '*.jar' | tr '\n' ':')
 
 SOURCES=""
+for dep in ${JAVA_DEPS:-}; do
+    SOURCES="$SOURCES $dep"
+done
 for package in "$@"; do
     # `dir` or `dir:one.kt:another.kt`
     first=1

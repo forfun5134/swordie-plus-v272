@@ -44,7 +44,7 @@ enum class ItemGrade(
         fun getGradeByOption(option: Int): ItemGrade {
         var itemGrade = None
         if (option < 0) {
-            itemGrade = values().firstOrNull { it.v == Math.abs(option) } ?: None ?: None ?: None ?: None ?: None ?: None ?: None
+            itemGrade = values().firstOrNull { it.v == Math.abs(option) } ?: None
         }
         if ((option > 0 && option < 10000)) {
             itemGrade = RareSecondary

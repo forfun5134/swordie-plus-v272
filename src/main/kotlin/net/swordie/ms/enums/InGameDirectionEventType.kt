@@ -43,6 +43,6 @@ enum class InGameDirectionEventType(
 
     companion object {
         @JvmStatic
-        fun getByVal(value: Byte): InGameDirectionEventType? = values().firstOrNull { it.v == value.toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt() }
+        fun getByVal(value: Byte): InGameDirectionEventType? = values().firstOrNull { it.v == value.toInt() }
     }
 }

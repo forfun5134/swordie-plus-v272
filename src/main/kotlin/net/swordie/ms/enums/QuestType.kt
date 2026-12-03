@@ -47,6 +47,6 @@ enum class QuestType(
 
     companion object {
         @JvmStatic
-        fun getQTFromByte(type: Byte): QuestType? = values().firstOrNull { it.v == type.toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt() }
+        fun getQTFromByte(type: Byte): QuestType? = values().firstOrNull { it.v == type.toInt() }
     }
 }

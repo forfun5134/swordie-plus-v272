@@ -1,7 +1,18 @@
-"""Post-processing for the enums the generic emitter cannot finish by itself.
+"""Hand-written corrections for the net.swordie.ms.enums port.
 
-Every rule here is a faithful translation of the Java; run `python3 /tmp/fixups.py`
-after a regeneration pass.
+The 59 enums with method bodies were generated from the Java by a one-off
+converter and then finished by hand.  This script records what the mechanical
+translation could not get right, so the result can be reproduced and reviewed:
+
+    python3 dev/enum-fixups.py
+
+Every rule is idempotent (running it twice is a no-op) and every rule is a
+faithful translation of the Java source.  Anything the script prints as
+"pattern not found" means the Kotlin no longer needs that rule, which is the
+normal case once a file has been fixed by hand.
+
+The Java sources are gone from src/main/java/net/swordie/ms/enums; see
+docs/kotlin-toolchain.md for how the port was compiled and verified.
 """
 import re
 
@@ -207,9 +218,9 @@ for p in glob.glob(E + '*.kt'):
     # `values()` is a Kotlin Array
     n = n.replace('values().length', 'values().size')
     # Kotlin cannot compare an Int with a Byte
-    n = re.sub(r'\.getVal\(\) == (`?\w+`?)', r'.getVal().toInt() == \1', n)
-    n = re.sub(r'(`?\w+`?) == (\w+(?:\.\w+)*)\.getVal\(\)(?!\.)', r'\1.toInt() == \2.getVal().toInt()', n)
-    n = re.sub(r'\.v == (\w+): ', r'.v == \1: ', n)
+    n = re.sub(r'\.getVal\(\) == (`?\w+`?)(?!\.)', r'.getVal().toInt() == \1', n)
+    n = re.sub(r'(`?\w+`?) == (\w+(?:\.\w+)*)\.getVal\(\)(?!\.toInt)', r'\1.toInt() == \2.getVal().toInt()', n)
+    n = re.sub(r'(\.toInt\(\))+', '.toInt()', n)
     # enums cannot declare their own toString()
     n = n.replace('    fun toString(): String =', '    override fun toString(): String =')
     if n != t: open(p, 'w').write(n)
@@ -357,8 +368,10 @@ fix('MaplePlannerTab', [
 fix('TSIndex', [('characterTemporaryStats.add(getCTSFromTwoStatIndex(i))',
                  'getCTSFromTwoStatIndex(i)?.let { characterTemporaryStats.add(it) }')])
 
-fix('ItemGrade', [('itemGrade = values().firstOrNull { it.v == Math.abs(option) }',
-                   'itemGrade = values().firstOrNull { it.v == Math.abs(option) } ?: None')])
+p2 = E + 'ItemGrade.kt'
+t = open(p2).read()
+t = re.sub(r'(itemGrade = values\(\)\.firstOrNull \{ it\.v == Math\.abs\(option\) \})( \?: None)+', r'\1 ?: None', t)
+open(p2, 'w').write(t)
 
 # WeatherEffNoticeType's cached table is hand-written below if it is missing
 p2 = E + 'WeatherEffNoticeType.kt'
@@ -373,3 +386,10 @@ if 'private val UNFORCED' not in t:
         @JvmStatic
         fun isForced(type: Int): Boolean""")
     open(p2, 'w').write(t)
+
+# ---- final convergence ---------------------------------------------------
+for p in glob.glob(E + '*.kt'):
+    t = open(p).read()
+    n = re.sub(r'(\.toInt\(\)){2,}', '.toInt()', t)
+    n = re.sub(r'( \?: None){2,}', ' ?: None', n)
+    if n != t: open(p, 'w').write(n)

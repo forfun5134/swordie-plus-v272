@@ -59,6 +59,6 @@ enum class MessageType(
 
     companion object {
         @JvmStatic
-        fun getByVal(type: Byte): MessageType? = values().firstOrNull { it.v == type.toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt() }
+        fun getByVal(type: Byte): MessageType? = values().firstOrNull { it.v == type.toInt() }
     }
 }

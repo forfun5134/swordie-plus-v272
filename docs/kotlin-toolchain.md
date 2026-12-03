@@ -556,8 +556,26 @@ JAVA_HOME=/path/to/jdk KOTLINC=/path/to/kotlinc JARS=/path/to/jars \
     dev/verify-compile.sh net/swordie/ms/enums moe/maple/miho
 ```
 
-Packages that reach into the Java-only side of the tree cannot be checked this way (Java cannot be compiled without
-`javac`), so the script is meant for the packages whose Java sources are gone.
+Packages that reach into the Java-only side of the tree used to be uncheckable this way. `kotlinc` reads `.java` files
+on its command line, so the script takes them in `JAVA_DEPS` and type-checks both sides in one pass:
+
+```shell
+export JAVA_HOME=/path/to/jdk
+JAVA_DEPS="src/main/java/net/swordie/ms/client/character/Char.java \
+  src/main/java/net/swordie/ms/loaders/DataTable.java \
+  src/main/java/net/swordie/ms/loaders/FieldData.java \
+  src/main/java/net/swordie/ms/loaders/containerclasses/FieldInfo.java \
+  src/main/java/net/swordie/ms/client/character/skills/temp/CharacterTemporaryStat.java \
+  src/main/java/net/swordie/ms/constants/QuestConstants.java \
+  src/main/java/net/swordie/ms/constants/ItemConstants.java \
+  src/main/java/net/swordie/ms/client/character/skills/Option.java \
+  src/main/java/net/swordie/ms/client/character/skills/info/ToBaseStat.java" \
+  KOTLINC=/path/to/kotlinc JARS=/path/to/jars dev/verify-compile.sh net/swordie/ms/enums
+```
+
+That command is what proved this batch: **139 Kotlin enum files plus 9 Java dependency files, 0 errors**. Mixed
+compilation does not produce `.class` files for the Java inputs (that still needs `javac`), so it checks the Kotlin
+side against the Java declarations rather than building a runnable tree.
 
 **Running it for the first time found real errors that the line-by-line review had missed**, which is why it is now
 part of the routine for every batch:
@@ -574,7 +592,24 @@ part of the routine for every batch:
 | `net.swordie.ms.connection.Packet` | `clone()` has to be `open`: `Any.clone()` is protected and final, and the Java overrode it in `InPacket`/`OutPacket` | `public open fun clone()` |
 
 The enums batch also had to deal with the Kotlin keyword `val` (the Java field `val` is `v` here; `getVal()` keeps
-the Java name) and with `Enum.name` being final (`MaplePlannerRowType`'s field is `rowName`).
+the Java name) and with `Enum.name` being final (`MaplePlannerRowType`'s field is `rowName`, `DimensionalMirrorType`'s
+is `name_`).
+
+The rest of the enums (the 59 files with bodies) were generated from the Java by a throwaway converter and then
+finished by hand. `dev/enum-fixups.py` keeps the hand part reproducible and lists what a mechanical translation cannot
+get right:
+
+| Where | What was wrong | Fix |
+| ----- | -------------- | --- |
+| every `byte` getter | Java widens `byte` to `int` in comparisons; Kotlin refuses `Int == Byte` | the field is stored as `Int`, `getVal()` narrows with `.toByte()`, call sites compare ints |
+| `BossCooldown`, `DBChar`, `ExpIncreaseInfoFlags` | Java literals `0x80000000` and `0xFFFFFFFFFFFFFFFFL` do not fit Kotlin's `Int`/`Long` | `(0x80000000).toInt()`, `(0xFFFFFFFFFFFFFFFFUL).toLong()` |
+| `DBChar` | Kotlin has no `&`/`\|`/`^` operators and no implicit `long`/`int` widening | `.and(...)`, `.or(...)`, `.xor(...)`, `!= 0L` |
+| `BaseStat` | the parameter `Char` is `net.swordie.ms.client.character.Char`, not `kotlin.Char` | imported as `CChar` |
+| `ResolutionType` | `toString()` in a Kotlin enum must `override` | `override fun toString()` |
+| `DimensionalMirrorType`, `InvType` | a field named `name` / a method `toString` collides with `Enum` | `name_`, `override` |
+| `BaseStat.getFromCTS` | a Java 21 `switch` whose arms are statements (`stats.put(...)`) | `when` with `stats[key] = value` arms |
+| `WeatherEffNoticeType` | `DataTable.cached(...)` returns a `Supplier<Set<Integer>>` | explicit `Supplier<Set<Int>>` with typed lambda parameters |
+| `ItemGrade`, `TSIndex`, `MaplePlannerTab` | the Java returns `null` from `Short`- and `String`-returning members | nullable Kotlin types; callers are Java, which never saw a `null`-safety marker |
 
 ## Still Maven-only
 

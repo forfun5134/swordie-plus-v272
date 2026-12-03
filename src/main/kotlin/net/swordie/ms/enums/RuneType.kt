@@ -28,6 +28,6 @@ enum class RuneType(
         @JvmStatic
         fun spawnable(): List<RuneType> = values().filter { it.isInClient() && it != Contact }
         @JvmStatic
-        fun getByVal(value: Byte): RuneType? = if (value < 0) null else values().firstOrNull { it.v == value.toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt() }
+        fun getByVal(value: Byte): RuneType? = if (value < 0) null else values().firstOrNull { it.v == value.toInt() }
     }
 }

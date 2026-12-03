@@ -30,6 +30,6 @@ enum class EquipmentEnchantType(
 
     companion object {
         @JvmStatic
-        fun getByVal(value: Byte): EquipmentEnchantType? = values().firstOrNull { it.v == value.toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt() }
+        fun getByVal(value: Byte): EquipmentEnchantType? = values().firstOrNull { it.v == value.toInt() }
     }
 }
