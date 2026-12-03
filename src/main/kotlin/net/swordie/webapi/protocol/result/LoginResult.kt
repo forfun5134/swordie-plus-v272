@@ -24,7 +24,7 @@ class LoginResult {
 
     constructor()
 
-    constructor(token: ByteArray?, user: User?) {
+    constructor(token: ByteArray?, user: User) {
         this.token = String(token!!)
         this.user = UserDto.fromUser(user)
     }

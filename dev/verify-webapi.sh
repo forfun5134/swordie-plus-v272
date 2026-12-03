@@ -18,8 +18,9 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
-# Packages ported so far; extend as the tree moves over.
-API_PACKAGES="${API_PACKAGES:-net/swordie/orm/exception net/swordie/orm/strategies net/swordie/webapi/protocol}"
+# Packages ported so far; extend as the tree moves over. `net/swordie/webapi/dto` is partial: CharacterLook and
+# AccountCharacters still read the database and the avatar model, so only UserDto is Kotlin there.
+API_PACKAGES="${API_PACKAGES:-net/swordie/orm/exception net/swordie/orm/strategies net/swordie/webapi/protocol net/swordie/webapi/dto}"
 
 # The Java side of the tree still holds what these packages call: the ORM DAOs and entities behind the account/trade
 # requests, and the DTOs the results hand back. Listed so the Kotlin is type-checked against them.
@@ -28,7 +29,6 @@ src/main/java/net/swordie/orm/dao/SworDaoFactory.java
 src/main/java/net/swordie/orm/dao/UserDao.java
 src/main/java/net/swordie/orm/dao/SworDao.java
 src/main/java/net/swordie/ms/client/User.java
-src/main/java/net/swordie/webapi/dto/UserDto.java
 src/main/java/net/swordie/webapi/modules/UserModule.java
 "
 
@@ -44,5 +44,6 @@ export JAVA_DEPS
 KNOWN_NOISE="${KNOWN_NOISE:-}"
 export KNOWN_NOISE
 
+# AccountType is already Kotlin and tiny; it travels with the dto package.
 # shellcheck disable=SC2086
-exec sh dev/verify-compile.sh $API_PACKAGES
+exec sh dev/verify-compile.sh "net/swordie/ms/enums/AccountType.kt" $API_PACKAGES
