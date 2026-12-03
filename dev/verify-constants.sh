@@ -34,6 +34,10 @@ src/main/java/net/swordie/ms/constants/MonsterCollectionSession.java
 src/main/java/net/swordie/ms/loaders/containerclasses/MonsterCollectionMobInfo.java
 src/main/java/net/swordie/ms/handlers/header/OutHeader.java
 src/main/java/net/swordie/ms/client/partyquests/towerofoz/OzPillType.java
+src/main/java/net/swordie/ms/client/soulcollection/BossSoulType.java
+src/main/java/net/swordie/ms/client/jobs/common/SoulSkillHandler.java
+src/main/java/net/swordie/ms/client/jobs/common/ICommonSkillHandler.java
+src/main/java/net/swordie/ms/loaders/SoulCollectionData.java
 src/main/java/net/swordie/orm/connection/HikariCPDataSource.java
 src/main/java/net/swordie/orm/connection/*Helpers.java
 "
