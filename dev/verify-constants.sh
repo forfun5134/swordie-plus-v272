@@ -38,6 +38,9 @@ src/main/java/net/swordie/ms/client/soulcollection/BossSoulType.java
 src/main/java/net/swordie/ms/client/jobs/common/SoulSkillHandler.java
 src/main/java/net/swordie/ms/client/jobs/common/ICommonSkillHandler.java
 src/main/java/net/swordie/ms/loaders/SoulCollectionData.java
+src/main/java/net/swordie/ms/world/HeroicEconomy.java
+src/main/java/net/swordie/ms/world/WorldType.java
+src/main/java/net/swordie/ms/client/character/ExceptionalEnchantModule.java
 src/main/java/net/swordie/orm/connection/HikariCPDataSource.java
 src/main/java/net/swordie/orm/connection/*Helpers.java
 "
