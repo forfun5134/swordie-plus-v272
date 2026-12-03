@@ -20,7 +20,7 @@ cd "$(dirname "$0")/.."
 
 # Packages ported so far; extend as the tree moves over. `net/swordie/webapi/dto` is partial: CharacterLook and
 # AccountCharacters still read the database and the avatar model, so only UserDto is Kotlin there.
-API_PACKAGES="${API_PACKAGES:-net/swordie/orm/exception net/swordie/orm/strategies net/swordie/webapi/protocol net/swordie/webapi/dto}"
+API_PACKAGES="${API_PACKAGES:-net/swordie/orm/exception net/swordie/orm/strategies net/swordie/webapi/protocol net/swordie/webapi/dto net/swordie/webapi/exceptions net/swordie/webapi/ApiConstants.kt}"
 
 # The Java side of the tree still holds what these packages call: the ORM DAOs and entities behind the account/trade
 # requests, and the DTOs the results hand back. Listed so the Kotlin is type-checked against them.
