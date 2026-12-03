@@ -1,9 +1,9 @@
-package net.swordie.ms.life.mob.skill;
+package net.swordie.ms.life.mob.skill
 
 /**
  * Created on 3/18/2018.
  */
-public enum MobSkillStat {
+enum class MobSkillStat {
     x,
     mpCon,
     interval,
@@ -69,16 +69,16 @@ public enum MobSkillStat {
     consumeItemCoolTime,
     ;
 
-    private static final java.util.Map<String, MobSkillStat> BY_NAME = new java.util.HashMap<>();
+    companion object {
+        /**
+         * The Java built this in a static block that ran after the constants existed. A Kotlin companion property
+         * would be initialized in the companion's own <clinit>, so it is lazy: the map is still built once, and only
+         * when [byName] is first asked.
+         */
+        private val BY_NAME: Map<String, MobSkillStat> by lazy { entries.associateBy { it.name } }
 
-    static {
-        for (MobSkillStat stat : values()) {
-            BY_NAME.put(stat.name(), stat);
-        }
-    }
-
-    /** The stat with this Skill.wz name, or null for nodes that are no stat. */
-    public static MobSkillStat byName(String name) {
-        return BY_NAME.get(name);
+        /** The stat with this Skill.wz name, or null for nodes that are no stat. */
+        @JvmStatic
+        fun byName(name: String): MobSkillStat? = BY_NAME[name]
     }
 }

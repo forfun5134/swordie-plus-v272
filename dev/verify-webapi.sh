@@ -98,6 +98,10 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/friend/FriendType.kt" \
     "net/swordie/ms/client/friend/FriendshipPair.kt" \
     "net/swordie/ms/client/friend/FriendshipRingRecord.kt" \
+    "net/swordie/ms/life/mob/skill/CallSkillWithData.kt" \
+    "net/swordie/ms/life/mob/skill/ShootingMoveStat.kt" \
+    "net/swordie/ms/life/mob/skill/FieldSkillID.kt" \
+    "net/swordie/ms/life/mob/skill/MobSkillStat.kt" \
     "net/swordie/ms/world/field/ClockPacket.kt" \
     "net/swordie/ms/world/field/FieldLight.kt" \
     "net/swordie/ms/world/field/DebuffObject.kt" \
