@@ -58,6 +58,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/life/mob/MobRequestResult.kt" \
     "net/swordie/ms/client/party/PartyType.kt" \
     "net/swordie/ms/world/field/Foothold.kt" \
+    net/swordie/ms/client/character/hexa \
     net/swordie/ms/client/character/items \
     "net/swordie/ms/enums/ItemGrade.kt" \
     "net/swordie/ms/enums/FlameStat.kt" \
