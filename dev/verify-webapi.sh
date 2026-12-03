@@ -30,6 +30,9 @@ src/main/java/net/swordie/orm/dao/UserDao.java
 src/main/java/net/swordie/orm/dao/SworDao.java
 src/main/java/net/swordie/ms/client/User.java
 src/main/java/net/swordie/webapi/modules/UserModule.java
+src/main/java/net/swordie/ms/connection/ClientText.java
+src/main/java/net/swordie/ms/connection/packet/ActorNote.java
+src/main/java/net/swordie/ms/connection/api/ApiOutHeader.java
 "
 
 # Build the stand-in jar, redoing it whenever dev/stubs changes.
@@ -78,6 +81,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/character/SPSet.kt" \
     "net/swordie/ms/connection/db/converters/FileTimeConverter.kt" \
     "net/swordie/ms/client/character/TestClassRotation.kt" \
+    net/swordie/ms/connection/packet/field \
     net/swordie/ms/loaders/containerclasses \
     net/swordie/ms/util/container/Tuple.kt \
     net/swordie/ms/connection/crypto \
