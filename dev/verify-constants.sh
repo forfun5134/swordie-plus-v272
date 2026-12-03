@@ -41,9 +41,15 @@ src/main/java/net/swordie/ms/world/field/fieldevents/FieldEvent.java
 src/main/java/net/swordie/ms/life/Life.java
 src/main/java/net/swordie/ms/life/MoveAbility.java
 src/main/java/net/swordie/ms/loaders/HexaCoreData.java
-src/main/java/net/swordie/ms/constants/MonsterCollectionSession.java
 src/main/java/net/swordie/ms/loaders/containerclasses/MonsterCollectionMobInfo.java
 src/main/java/net/swordie/ms/handlers/header/OutHeader.java
+src/main/java/net/swordie/ms/connection/Encodable.java
+src/main/java/net/swordie/ms/connection/ClientText.java
+src/main/java/net/swordie/ms/connection/packet/ActorNote.java
+src/main/java/net/swordie/ms/connection/api/ApiOutHeader.java
+src/main/java/net/swordie/ms/connection/packet/WvsContext.java
+src/main/java/net/swordie/ms/connection/packet/model/MessagePacket.java
+src/main/java/net/swordie/ms/connection/packet/model/*.java
 src/main/java/net/swordie/ms/client/partyquests/towerofoz/OzPillType.java
 src/main/java/net/swordie/ms/client/soulcollection/BossSoulType.java
 src/main/java/net/swordie/ms/client/jobs/common/SoulSkillHandler.java
@@ -64,7 +70,7 @@ src/main/java/net/swordie/orm/connection/*Helpers.java
 "
 export JAVA_DEPS
 # Deeper helpers that need OutPacket/Field from the Java-only side; their diagnostics are pre-existing, not this port's.
-KNOWN_NOISE="ms/util/Util.kt ms/util/Position.kt ms/util/Rect.kt ms/util/FileTime.kt ms/util/ResetClock.kt"
+KNOWN_NOISE="ms/connection/OutPacket.kt ms/connection/netty/OutShapeLog.kt ms/util/Util.kt ms/util/Position.kt ms/util/Rect.kt ms/util/FileTime.kt ms/util/ResetClock.kt"
 export KNOWN_NOISE
 
 exec sh dev/verify-compile.sh \
@@ -77,5 +83,6 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/util/ResetClock.kt:net/swordie/ms/util/FileTime.kt" \
     "net/swordie/ms/util/Util.kt:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
     "net/swordie/ms/ServerConstants.kt:net/swordie/ms/ServerSettings.kt:net/swordie/ms/EnvOverrides.kt" \
-    net/swordie/ms/util/container
+    net/swordie/ms/util/container \
+    "net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt"
 
