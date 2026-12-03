@@ -20,12 +20,14 @@ class AES {
 
     companion object {
 
-        const val ROUNDS = 14
-        const val BLOCK_SIZE = 16
-        const val KEY_LENGTH = 32
-        const val COL_SIZE = 4
-        const val NUM_COLS = BLOCK_SIZE / COL_SIZE
-        const val ROOT = 0x11B
+        // the Java's were plain `static final`; they stay read-only `val`s here (nothing outside this package uses
+        // them, and a `const` would be inlined into callers)
+        @JvmField val ROUNDS = 14
+        @JvmField val BLOCK_SIZE = 16
+        @JvmField val KEY_LENGTH = 32
+        @JvmField val COL_SIZE = 4
+        @JvmField val NUM_COLS = BLOCK_SIZE / COL_SIZE
+        @JvmField val ROOT = 0x11B
 
         private val S: ByteArray = byteArrayOf(
             99, 124, 119, 123, -14, 107, 111, -59, 48, 1, 103, 43, -2, -41, -85, 118,

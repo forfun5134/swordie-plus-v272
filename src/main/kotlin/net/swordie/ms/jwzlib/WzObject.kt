@@ -44,10 +44,8 @@ abstract class WzObject<E : WzObject<*, *>, T : WzObject<*, *>> : Comparable<E>,
         val split = name.split("/")
         var cur: WzObject<*, *>? = this
         for (child in split) {
-            cur = cur!!.getChild(child)
-            if (cur == null) {
-                break
-            }
+            // the Java did `cur = cur.getChild(...)` and then broke on null: an NPE on a badly nested path either way
+            cur = cur?.getChild(child) ?: return null
         }
         return cur
     }
@@ -123,7 +121,8 @@ abstract class WzObject<E : WzObject<*, *>, T : WzObject<*, *>> : Comparable<E>,
         if (this is WzImage) {
             unparse()
         } else {
-            getChildren()!!.clear()
+            // a leaf has nothing to clear; the Java would have thrown on its null map here
+            getChildren()?.clear()
         }
     }
 

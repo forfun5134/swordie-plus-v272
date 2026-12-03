@@ -7,11 +7,12 @@ import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.regex.Pattern
-import java.util.stream.Stream
 import javax.xml.stream.XMLInputFactory
 import javax.xml.stream.XMLStreamConstants
 import javax.xml.stream.XMLStreamException
 import javax.xml.stream.XMLStreamReader
+import net.swordie.ms.jwzlib.common.MP3
+import net.swordie.ms.jwzlib.common.PNG
 import java.awt.Point
 
 /**
@@ -289,38 +290,42 @@ internal object WzXmlReader {
         val name = nameOverride ?: r.getAttributeValue(null, "name")
         val value = r.getAttributeValue(null, "value")
         val prop: WzProperty<*>
+        // the whole tree this builds is a tree of properties, so the collected containers are typed as such
         var container = false
         when (tag) {
             "imgdir", "dir" -> {
-                prop = WzProperty(name, null, WzProperty.Type.SUB_PROPERTY, true)
+                prop = WzProperty<Any?>(name, null, WzProperty.Type.SUB_PROPERTY, true)
                 container = true
             }
 
             "canvas", "png" -> {
-                prop = WzProperty(name, null, WzProperty.Type.CANVAS, true)
+                prop = WzProperty<PNG>(name, null, WzProperty.Type.CANVAS, true)
                 container = true
             }
 
             "extended", "convex" -> {
-                prop = WzProperty(name, null, WzProperty.Type.CONVEX, true)
+                prop = WzProperty<Any?>(name, null, WzProperty.Type.CONVEX, true)
                 container = true
             }
 
-            "int", "int32" -> prop = WzProperty(name, parseLong(value).toInt(), WzProperty.Type.COMPRESSED_INTEGER)
-            "short", "int16" -> prop = WzProperty(name, parseLong(value).toShort(), WzProperty.Type.UNSIGNED_SHORT)
+            "int", "int32" -> prop =
+                WzProperty(name, parseLong(value).toInt(), WzProperty.Type.COMPRESSED_INTEGER)
+            "short", "int16" -> prop =
+                WzProperty(name, parseLong(value).toShort(), WzProperty.Type.UNSIGNED_SHORT)
             "long", "int64" -> prop = WzProperty(name, parseLong(value), WzProperty.Type.COMPRESSED_LONG)
-            "float", "single" -> prop = WzProperty(name, parseDouble(value).toFloat(), WzProperty.Type.BYTE_FLOAT)
+            "float", "single" -> prop =
+                WzProperty(name, parseDouble(value).toFloat(), WzProperty.Type.BYTE_FLOAT)
             "double" -> prop = WzProperty(name, parseDouble(value), WzProperty.Type.DOUBLE)
             "string" -> prop = WzProperty(name, value ?: "", WzProperty.Type.STRING)
-            "uol" -> prop = WzProperty(name, value, WzProperty.Type.UOL)
+            "uol" -> prop = WzProperty<String?>(name, value, WzProperty.Type.UOL)
             "vector" -> prop = WzProperty(name, parseVector(r, value), WzProperty.Type.VECTOR)
-            "sound" -> prop = WzProperty(name, null, WzProperty.Type.SOUND)
-            "null" -> prop = WzProperty(name, null, WzProperty.Type.NULL)
+            "sound" -> prop = WzProperty<MP3>(name, null, WzProperty.Type.SOUND)
+            "null" -> prop = WzProperty<Any?>(name, null, WzProperty.Type.NULL)
             else -> {
                 if (value != null) {
                     prop = WzProperty(name, value, WzProperty.Type.STRING)
                 } else {
-                    prop = WzProperty(name, null, WzProperty.Type.SUB_PROPERTY, true)
+                    prop = WzProperty<Any?>(name, null, WzProperty.Type.SUB_PROPERTY, true)
                     container = true
                 }
             }

@@ -1,5 +1,6 @@
 package net.swordie.ms.jwzlib
 
+import net.swordie.ms.jwzlib.common.MP3
 import net.swordie.ms.jwzlib.common.PNG
 import net.swordie.ms.jwzlib.io.WzInputStream
 import org.apache.logging.log4j.LogManager
@@ -41,26 +42,31 @@ open class WzProperty<E> @JvmOverloads constructor(
 
     fun getValue(): E? = value
 
-    /** The value as an int: an int, a short, a long, a float or a string holding one; 0 for null and "". */
+    /**
+     * The value as an int: an int, a short, a long, a float or a string holding one; 0 for null and "". Anything
+     * else throws, as the Java did (a caller that hits it is reading the wrong property).
+     */
     fun getIntValue(): Int {
         val v = value
-        return when {
-            v is Int -> v
-            v == null || v is String -> if (v == null || "" == v) 0 else (v as String).trim().toInt()
-            v is Short -> v.toInt()
-            v is Long -> v.toInt()
-            v is Float -> v.toInt()
-            else -> throw UnsupportedOperationException("Cannot get int value of class " + v!!::class.java)
+        return when (v) {
+            is Int -> v
+            is Short -> v.toInt()
+            is Long -> v.toInt()
+            is Float -> v.toInt()
+            is String -> if (v.isEmpty()) 0 else v.trim().toInt()
+            null -> 0
+            else -> throw UnsupportedOperationException("Cannot get int value of class " + v::class.java)
         }
     }
 
     fun getLongValue(): Long {
         val v = value
-        return when {
-            v is Long -> v
-            v is Int -> v.toLong()
-            v == null || v is String -> if (v == null || "" == v) 0L else (v as String).trim().toLong()
-            else -> throw UnsupportedOperationException("Cannot get long value of class " + v!!::class.java)
+        return when (v) {
+            is Long -> v
+            is Int -> v.toLong()
+            is String -> if (v.isEmpty()) 0L else v.trim().toLong()
+            null -> 0L
+            else -> throw UnsupportedOperationException("Cannot get long value of class " + v::class.java)
         }
     }
 
@@ -140,40 +146,43 @@ open class WzProperty<E> @JvmOverloads constructor(
          * that isn't read (bitmaps, sounds).
          */
         @JvmStatic
-        fun parse(input: WzInputStream, offset: Int, parent: WzObject<*, WzProperty<*>>) {
+        fun parse(input: WzInputStream, offset: Int, parent: WzObject<*, *>) {
+            // the nodes this reads into are always containers of properties (an image, a SubProperty, a canvas)
+            @Suppress("UNCHECKED_CAST")
+            val target = parent as WzObject<*, WzProperty<*>>
             val count = input.readCompressedInteger()
             for (i in 0 until count) {
                 val name = input.readStringBlock(offset)
                 val t = input.read()
                 when (t) {
-                    0x00 -> parent.addChild(WzProperty(name, null, Type.NULL))
-                    0x02, 0x0B -> parent.addChild(WzProperty(name, input.readShort(), Type.UNSIGNED_SHORT))
+                    0x00 -> target.addChild(WzProperty<Any?>(name, null, Type.NULL))
+                    0x02, 0x0B -> target.addChild(WzProperty<Short>(name, input.readShort(), Type.UNSIGNED_SHORT))
                     0x03, 0x13 ->
-                        parent.addChild(WzProperty(name, input.readCompressedInteger(), Type.COMPRESSED_INTEGER))
+                        target.addChild(WzProperty<Int>(name, input.readCompressedInteger(), Type.COMPRESSED_INTEGER))
 
                     0x04 -> {
                         val s = input.read()
                         when (s) {
-                            0x00 -> parent.addChild(WzProperty(name, 0.0f, Type.BYTE_FLOAT))
-                            0x80 -> parent.addChild(WzProperty(name, input.readFloat(), Type.BYTE_FLOAT))
+                            0x00 -> target.addChild(WzProperty<Float>(name, 0.0f, Type.BYTE_FLOAT))
+                            0x80 -> target.addChild(WzProperty<Float>(name, input.readFloat(), Type.BYTE_FLOAT))
                             else -> {}
                         }
                     }
 
-                    0x05 -> parent.addChild(WzProperty(name, input.readDouble(), Type.DOUBLE))
-                    0x08 -> parent.addChild(WzProperty(name, input.readStringBlock(offset), Type.STRING))
+                    0x05 -> target.addChild(WzProperty<Double>(name, input.readDouble(), Type.DOUBLE))
+                    0x08 -> target.addChild(WzProperty<String>(name, input.readStringBlock(offset), Type.STRING))
                     0x09 -> {
                         val bsize = input.readInteger()
                         val eob = bsize + input.getPosition()
                         val extended = parseExtended(input, name, offset)
                         if (extended != null) {
                             extended.setBlocksize(bsize)
-                            parent.addChild(extended)
+                            target.addChild(extended)
                         }
                         input.seek(eob)
                     }
 
-                    0x14 -> parent.addChild(WzProperty(name, input.readCompressedLong(), Type.COMPRESSED_LONG))
+                    0x14 -> target.addChild(WzProperty<Long>(name, input.readCompressedLong(), Type.COMPRESSED_LONG))
                     else -> {}
                 }
             }
@@ -190,14 +199,14 @@ open class WzProperty<E> @JvmOverloads constructor(
                 // the Java's `break`s left its `if`; a branch here leaves the `when` the same way
                 when (iname[0]) {
                     'P' -> {
-                        child = WzProperty(name, null, Type.SUB_PROPERTY, true)
+                        child = WzProperty<Any?>(name, null, Type.SUB_PROPERTY, true)
                         input.skip(2)
                         parse(input, offset, child)
                     }
 
                     'C' -> {
                         if (iname == "Canvas") {
-                            val canvas = WzProperty(name, null, Type.CANVAS, true)
+                            val canvas = WzProperty<PNG>(name, null, Type.CANVAS, true)
                             canvas.setOffset(input.getPosition())
                             input.skip(1)
                             if (input.read() == 1) {
@@ -216,9 +225,9 @@ open class WzProperty<E> @JvmOverloads constructor(
                                 val vector = Point()
                                 vector.x = input.readCompressedInteger()
                                 vector.y = input.readCompressedInteger()
-                                child = WzProperty(name, vector, Type.VECTOR)
+                                child = WzProperty<Point>(name, vector, Type.VECTOR)
                             } else {
-                                val convex = WzProperty(name, null, Type.CONVEX, true)
+                                val convex = WzProperty<Any?>(name, null, Type.CONVEX, true)
                                 child = convex
                                 val ccount = input.readCompressedInteger()
                                 for (x in 0 until ccount) {
@@ -229,7 +238,7 @@ open class WzProperty<E> @JvmOverloads constructor(
 
                         'o' -> {
                             // the sound data isn't used: the caller skips to the end of the block
-                            child = WzProperty(name, null, Type.SOUND)
+                            child = WzProperty<MP3>(name, null, Type.SOUND)
                         }
 
                         else -> {}
@@ -245,7 +254,7 @@ open class WzProperty<E> @JvmOverloads constructor(
                             else -> {}
                         }
                         if (link != null) {
-                            child = WzProperty(name, link, Type.UOL)
+                            child = WzProperty<String>(name, link, Type.UOL)
                         }
                     }
 

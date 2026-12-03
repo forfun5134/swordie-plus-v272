@@ -14,7 +14,7 @@ import java.util.Objects
  */
 class WzDirectory : WzObject<WzDirectory, WzObject<*, *>> {
 
-    private val dirName: String
+    private var dirName: String = ""
     private var cksum: Int = 0
     private var blockSize: Int = 0
     private var dirOffset: Int = 0
@@ -104,7 +104,9 @@ class WzDirectory : WzObject<WzDirectory, WzObject<*, *>> {
         var c = combined
         if (c == null) {
             // the type arguments are spelled out: the two maps' value types differ, and the Java merged them raw
-            c = LinkedHashMap(GenericUtil.combineMaps<String, WzObject<*, *>>(imgs, dirs))
+            c = LinkedHashMap<String, WzObject<*, *>>(
+                GenericUtil.combineMaps<String, WzObject<*, *>>(imgs, dirs),
+            )
             combined = c
         }
         return c

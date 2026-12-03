@@ -193,13 +193,13 @@ internal class WzMsPack private constructor(
 
         private fun quarter(a: Int, b: Int, c: Int, d: Int) {
             val x = work
-            x[a] += x[b]
+            x[a] = x[a] + x[b]
             x[d] = Integer.rotateLeft(x[d] xor x[a], 16)
-            x[c] += x[d]
+            x[c] = x[c] + x[d]
             x[b] = Integer.rotateLeft(x[b] xor x[c], 12)
-            x[a] += x[b]
+            x[a] = x[a] + x[b]
             x[d] = Integer.rotateLeft(x[d] xor x[a], 8)
-            x[c] += x[d]
+            x[c] = x[c] + x[d]
             x[b] = Integer.rotateLeft(x[b] xor x[c], 7)
         }
     }

@@ -19,8 +19,8 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class WzFile : WzObject<WzFile, WzObject<*, *>> {
 
-    private val wzName: String
-    private val wzVersion: Short
+    private var wzName: String = ""
+    private var wzVersion: Short = 0
     private var rootDir: WzDirectory? = null
     private var srcPath: Path? = null
 
@@ -162,10 +162,18 @@ class WzFile : WzObject<WzFile, WzObject<*, *>> {
         if (curNode != null) {
             val child = curNode.getChild(valueNodeName)
             if (child == null) {
-                (curNode as WzProperty<*>).addChild(
-                    WzProperty(valueNodeName, value?.getValue(), WzProperty.Type.UNSIGNED_SHORT)
-                )
+                // a missing node is added with the hotfix value's own type; the Java's `new WzProperty<>` read the
+                // value's static type as E, which here has to be spelled out
+                val v = value?.getValue()
+                val added: WzProperty<*> = when (v) {
+                    is Int -> WzProperty(valueNodeName, v, WzProperty.Type.UNSIGNED_SHORT)
+                    is Short -> WzProperty(valueNodeName, v, WzProperty.Type.UNSIGNED_SHORT)
+                    is String -> WzProperty(valueNodeName, v, WzProperty.Type.UNSIGNED_SHORT)
+                    else -> WzProperty<Any?>(valueNodeName, v, WzProperty.Type.UNSIGNED_SHORT)
+                }
+                (curNode as WzProperty<*>).addChild(added)
             } else {
+                // the hotfix may change a value's type (a string becoming an int), so the node keeps its own E
                 @Suppress("UNCHECKED_CAST")
                 (child as WzProperty<Any?>).setValue(value?.getValue())
             }
@@ -181,7 +189,8 @@ class WzFile : WzObject<WzFile, WzObject<*, *>> {
         private val LOGGED: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
         private fun logOnce(message: String?) {
-            if (LOGGED.add(message!!)) {
+            // the Java passed the message straight to the set: a null message is logged once as its "null" text
+            if (LOGGED.add(message ?: "null")) {
                 log.error(message)
             }
         }

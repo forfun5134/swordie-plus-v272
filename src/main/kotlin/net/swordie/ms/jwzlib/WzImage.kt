@@ -23,10 +23,10 @@ class WzImage : WzObject<WzImage, WzProperty<*>> {
 
     // plain fields, because getName()/getOffset()/getChecksum()/getBlocksize() are written out: a `val name` would
     // be given an implicit getName() on the JVM next to the explicit one
-    private val imgName: String
-    private var imgOffset: Int
-    private var cksum: Int
-    private var blockSize: Int
+    private var imgName: String = ""
+    private var imgOffset: Int = 0
+    private var cksum: Int = 0
+    private var blockSize: Int = 0
     private var parsed: Boolean = false
     private var store: WzInputStream? = null
 

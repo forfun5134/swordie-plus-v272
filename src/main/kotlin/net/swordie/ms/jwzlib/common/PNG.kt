@@ -47,7 +47,6 @@ class PNG(
 
     fun inflateData() {
         var len = 0
-        var index: Int
         var size = width * height
 
         when (format) {
@@ -93,7 +92,7 @@ class PNG(
                     val r = unc[i + 1].toInt() and 0xF8
                     val g = ((unc[i + 1].toInt() and 0x07) shl 5) or ((unc[i].toInt() and 0xE0) ushr 3)
                     val b = (unc[i].toInt() * 0x1F) shl 3
-                    index = i shl 1
+                    var index = i shl 1
                     decBuff[index] = (b or (b ushr 5)).toByte()
                     decBuff[index + 1] = (g or (g ushr 6)).toByte()
                     decBuff[index + 2] = (r or (r ushr 5)).toByte()
@@ -107,7 +106,7 @@ class PNG(
                     for (j in 0 until 8) {
                         val a = ((unc[i].toInt() and (0x01 shl (7 - j))) ushr (7 - j)) * 0xFF
                         for (k in 0 until 16) {
-                            index = (i shl 9) + (j shl 6) + k * 2
+                            val index = (i shl 9) + (j shl 6) + k * 2
                             decBuff[index] = a.toByte()
                             decBuff[index + 1] = a.toByte()
                             decBuff[index + 2] = a.toByte()

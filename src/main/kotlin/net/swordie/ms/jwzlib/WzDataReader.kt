@@ -198,8 +198,9 @@ internal object WzDataReader {
             val value = line.substring(eq + 3).trim()
             val prop: WzProperty<*>
             val container = value == "{"
+            // the container branch names the type argument: a bare `null` value does not tell Kotlin what E is
             if (container) {
-                prop = WzProperty(name, null, WzProperty.Type.SUB_PROPERTY, true)
+                prop = WzProperty<Any?>(name, null, WzProperty.Type.SUB_PROPERTY, true)
             } else if (value.matches(Regex("-?[0-9]{1,18}"))) {
                 val v = value.toLong()
                 prop = if (v == v.toInt().toLong()) {
@@ -213,7 +214,7 @@ internal object WzDataReader {
             if (open.isEmpty()) {
                 image.addChild(prop)
             } else {
-                open.peek().addChild(prop)
+                open.peek()!!.addChild(prop)
             }
             if (container) {
                 open.push(prop)
@@ -467,7 +468,9 @@ internal object WzDataReader {
             val questId = quest.getName().replace(".img", "")
             val src = quest.getChild(part)
             if (src != null) {
-                val copy = WzProperty(questId, src.getValue(), src.getPropertyType(), src.getChildren() != null)
+                val copy = WzProperty<Any?>(
+                    questId, src.getValue(), src.getPropertyType(), src.getChildren() != null,
+                )
                 val children = src.getChildren()
                 if (children != null) {
                     for (child in ArrayList(children.values)) {
@@ -504,7 +507,7 @@ internal object WzDataReader {
 
     const val COPY_AGAIN: String = "Copy the client's Data folder into the wz folder again."
 
-    @JvmField
+    // a `const val` cannot be built from ServerConstants.VERSION (a Short const), so this is a plain `val`
     val WRONG_VERSION: String = "The wz folder needs the Data folder of the v" + ServerConstants.VERSION +
         " client (64-bit, Steam build); copy it again from that client."
 

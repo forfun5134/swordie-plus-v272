@@ -19,7 +19,9 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 abstract class WzInputStream {
 
-    // private properties get no accessor on the JVM, so these are plain fields; the getters/setters below are the API
+    // private properties get no accessor on the JVM, so these are plain fields; the getters/setters below are the API.
+    // Nothing ever set the key on a stream (the string key is passed in by the caller), and the string decrypt
+    // methods keep the Java's "no key means key bytes of 0".
     private var hash: Int = 0
     private var key: ByteArray? = null
     private var header: WzHeader? = null
