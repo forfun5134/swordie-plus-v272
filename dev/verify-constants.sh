@@ -50,7 +50,6 @@ src/main/java/net/swordie/ms/life/Life.java
 src/main/java/net/swordie/ms/life/MoveAbility.java
 src/main/java/net/swordie/ms/loaders/HexaCoreData.java
 src/main/java/net/swordie/ms/loaders/containerclasses/MonsterCollectionMobInfo.java
-src/main/java/net/swordie/ms/handlers/header/OutHeader.java
 src/main/java/net/swordie/ms/connection/Encodable.java
 src/main/java/net/swordie/ms/connection/ClientText.java
 src/main/java/net/swordie/ms/connection/packet/ActorNote.java
@@ -197,5 +196,6 @@ exec sh dev/verify-compile.sh \
     net/swordie/ms/util/container \
     "net/swordie/ms/connection/db/TrackedObject.kt:net/swordie/ms/connection/db/Saveable.kt:net/swordie/ms/connection/db/UnitOfWork.kt:net/swordie/ms/connection/db/DatabaseException.kt" \
     "net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt" \
-    "net/swordie/ms/client/character/skills/SkillStat.kt"
+    "net/swordie/ms/client/character/skills/SkillStat.kt" \
+    "net/swordie/ms/handlers/header/OutHeader.kt"
 

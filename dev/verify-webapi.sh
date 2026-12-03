@@ -50,6 +50,7 @@ export KNOWN_NOISE
 # shellcheck disable=SC2086
 exec sh dev/verify-compile.sh \
     "net/swordie/ms/enums/AccountType.kt" \
+    "net/swordie/ms/handlers/header/OutHeader.kt" \
     "net/swordie/ms/life/mob/MobStat.kt" \
     "net/swordie/ms/life/mob/MobRequestResult.kt" \
     "net/swordie/ms/client/party/PartyType.kt" \
