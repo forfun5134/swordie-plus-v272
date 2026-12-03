@@ -206,6 +206,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/orm/util/ORMUtil.kt:net/swordie/orm/util/ScriptRunner.kt" \
     "net/swordie/webapi/site/SiteConfig.kt:net/swordie/webapi/site/LogTail.kt:net/swordie/webapi/site/News.kt" \
     "net/swordie/webapi/ServiceKey.kt:net/swordie/webapi/TrustedProxies.kt:net/swordie/webapi/WebTls.kt" \
+    "net/swordie/ms/life/mob/boss/lucid/Butterfly.kt:net/swordie/ms/life/mob/boss/lucid/ButterflyActionType.kt:net/swordie/ms/life/mob/boss/lucid/ButterflyType.kt:net/swordie/ms/life/mob/boss/lucid/FairyDust.kt:net/swordie/ms/life/mob/boss/lucid/LucidSkillType.kt:net/swordie/ms/life/mob/boss/lucid/LucidDreamBubble.kt" \
     "net/swordie/ms/world/shop/cashshop/CashShopCategory.kt:net/swordie/ms/world/shop/cashshop/CashShopLists.kt" \
     "net/swordie/ms/client/character/events/EventBossEncounters.kt:net/swordie/ms/client/character/events/TeraObjective.kt" \
     "net/swordie/ms/client/character/events/EventBossClear.kt:net/swordie/ms/client/character/events/CreationEvidence.kt:net/swordie/ms/client/character/events/AccountRecords.kt" \
