@@ -51,6 +51,8 @@ export KNOWN_NOISE
 exec sh dev/verify-compile.sh \
     "net/swordie/ms/enums/AccountType.kt" \
     "net/swordie/ms/handlers/header/OutHeader.kt" \
+    "net/swordie/ms/client/character/info/ExpIncreaseInfo.kt" \
+    "net/swordie/ms/enums/ExpIncreaseInfoFlags.kt" \
     "net/swordie/ms/life/mob/MobStat.kt" \
     "net/swordie/ms/life/mob/MobRequestResult.kt" \
     "net/swordie/ms/client/party/PartyType.kt" \
