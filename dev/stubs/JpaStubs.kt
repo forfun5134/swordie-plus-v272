@@ -24,4 +24,13 @@ annotation class GeneratedValue(val strategy: GenerationType = GenerationType.AU
 @Retention(AnnotationRetention.RUNTIME)
 annotation class Column(val name: String = "", val nullable: Boolean = true)
 
+@Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY_GETTER)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class Convert(val converter: kotlin.reflect.KClass<*>)
+
+interface AttributeConverter<X, Y> {
+    fun convertToDatabaseColumn(attribute: X?): Y?
+    fun convertToEntityAttribute(dbData: Y?): X?
+}
+
 enum class GenerationType { TABLE, SEQUENCE, IDENTITY, AUTO }

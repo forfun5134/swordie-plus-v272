@@ -58,6 +58,26 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/life/mob/MobRequestResult.kt" \
     "net/swordie/ms/client/party/PartyType.kt" \
     "net/swordie/ms/world/field/Foothold.kt" \
+    "net/swordie/ms/client/character/BeautyAlbum.kt" \
+    "net/swordie/ms/client/character/ClassTestReport.kt" \
+    "net/swordie/ms/client/character/ClientFieldLoad.kt" \
+    "net/swordie/ms/client/character/CoupleRecord.kt" \
+    "net/swordie/ms/client/character/EconomicTransaction.kt" \
+    "net/swordie/ms/client/character/FarmPotential.kt" \
+    "net/swordie/ms/client/character/HeroicGiftRewards.kt" \
+    "net/swordie/ms/client/character/ItemPot.kt" \
+    "net/swordie/ms/client/character/LastMap.kt" \
+    "net/swordie/ms/client/character/LikePoint.kt" \
+    "net/swordie/ms/client/character/Macro.kt" \
+    "net/swordie/ms/client/character/MarriageRecord.kt" \
+    "net/swordie/ms/client/character/MiniRoom.kt" \
+    "net/swordie/ms/client/character/MonsterCollectionReward.kt" \
+    "net/swordie/ms/client/character/NonCombatStatDayLimit.kt" \
+    "net/swordie/ms/client/character/Ranking.kt" \
+    "net/swordie/ms/client/character/RunnerGameRecord.kt" \
+    "net/swordie/ms/client/character/SPSet.kt" \
+    "net/swordie/ms/connection/db/converters/FileTimeConverter.kt" \
+    "net/swordie/ms/client/character/TestClassRotation.kt" \
     net/swordie/ms/loaders/containerclasses \
     net/swordie/ms/util/container/Tuple.kt \
     net/swordie/ms/connection/crypto \

@@ -124,7 +124,6 @@ src/main/java/net/swordie/ms/client/party/Party.java
 src/main/java/net/swordie/ms/client/party/PartyMember.java
 src/main/java/net/swordie/ms/client/Account.java
 src/main/java/net/swordie/ms/client/Client.java
-src/main/java/net/swordie/ms/client/character/BeautyAlbum.java
 src/main/java/net/swordie/ms/client/character/BurningModule.java
 src/main/java/net/swordie/ms/client/character/GoldenLeafModule.java
 src/main/java/net/swordie/ms/client/character/MaxSlotsModule.java
@@ -170,6 +169,7 @@ src/main/java/net/swordie/ms/life/Summon.java
 src/main/java/net/swordie/ms/loaders/SkillData.java
 src/main/java/net/swordie/ms/enums/BaseStat.java
 src/main/java/net/swordie/ms/enums/Stat.java
+dev/stubs/JpaStubs.kt
 "
 export JAVA_DEPS
 # Deeper helpers that need OutPacket/Field from the Java-only side; their diagnostics are pre-existing, not this port's.
@@ -193,6 +193,9 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt" \
     "net/swordie/ms/client/character/skills/SkillStat.kt" \
     "net/swordie/ms/handlers/header/OutHeader.kt" \
+    net/swordie/ms/loaders/containerclasses \
+    "net/swordie/ms/connection/db/converters/FileTimeConverter.kt" \
+    "net/swordie/ms/client/character/BeautyAlbum.kt:net/swordie/ms/client/character/ClientFieldLoad.kt:net/swordie/ms/client/character/CoupleRecord.kt:net/swordie/ms/client/character/EconomicTransaction.kt:net/swordie/ms/client/character/FarmPotential.kt:net/swordie/ms/client/character/HeroicGiftRewards.kt:net/swordie/ms/client/character/ItemPot.kt:net/swordie/ms/client/character/LastMap.kt:net/swordie/ms/client/character/LikePoint.kt:net/swordie/ms/client/character/Macro.kt:net/swordie/ms/client/character/MarriageRecord.kt:net/swordie/ms/client/character/MiniRoom.kt:net/swordie/ms/client/character/MonsterCollectionReward.kt:net/swordie/ms/client/character/NonCombatStatDayLimit.kt:net/swordie/ms/client/character/Ranking.kt:net/swordie/ms/client/character/RunnerGameRecord.kt:net/swordie/ms/client/character/SPSet.kt:net/swordie/ms/client/character/TestClassRotation.kt" \
     net/swordie/ms/client/character/items \
     "net/swordie/ms/enums/ItemGrade.kt" \
     "net/swordie/ms/enums/FlameStat.kt" \
