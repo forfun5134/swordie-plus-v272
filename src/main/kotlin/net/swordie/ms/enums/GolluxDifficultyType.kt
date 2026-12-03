@@ -9,5 +9,5 @@ enum class GolluxDifficultyType(private val v: Byte) {
 
     fun getVal(): Byte = v
 
-    fun getByVal(`val`: Byte): GolluxDifficultyType? = values().firstOrNull { it.getVal() == `val` }
+    fun getByVal(`val`: Byte): GolluxDifficultyType? = values().firstOrNull { it.getVal().toInt() == `val`.toInt() }
 }

@@ -10,5 +10,5 @@ enum class StylishKillType(private val v: Byte) {
 
     fun getVal(): Byte = v
 
-    fun getByVal(`val`: Byte): StylishKillType? = values().firstOrNull { it.getVal() == `val` }
+    fun getByVal(`val`: Byte): StylishKillType? = values().firstOrNull { it.getVal().toInt() == `val`.toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt().toInt() }
 }

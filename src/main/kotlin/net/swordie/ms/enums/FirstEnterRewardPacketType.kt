@@ -16,5 +16,5 @@ enum class FirstEnterRewardPacketType(private val v: Int) {
 
     fun getVal(): Int = v
 
-    fun getByVal(`val`: Int): FirstEnterRewardPacketType? = values().firstOrNull { it.getVal() == `val` }
+    fun getByVal(`val`: Int): FirstEnterRewardPacketType? = values().firstOrNull { it.getVal().toInt() == `val` }
 }

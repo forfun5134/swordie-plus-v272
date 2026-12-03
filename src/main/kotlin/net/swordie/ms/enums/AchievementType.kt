@@ -14,5 +14,5 @@ enum class AchievementType(private val v: Int) {
 
     fun getVal(): Int = v
 
-    fun getByVal(`val`: Int): AchievementType? = values().firstOrNull { it.getVal() == `val` }
+    fun getByVal(`val`: Int): AchievementType? = values().firstOrNull { it.getVal().toInt() == `val` }
 }

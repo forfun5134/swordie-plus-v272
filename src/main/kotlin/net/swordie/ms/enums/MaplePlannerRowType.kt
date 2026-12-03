@@ -17,6 +17,6 @@ enum class MaplePlannerRowType(private val v: Int, private val rowName: String) 
 
     companion object {
         @JvmStatic
-        fun getByVal(`val`: Int): MaplePlannerRowType? = values().firstOrNull { it.getVal() == `val` }
+        fun getByVal(`val`: Int): MaplePlannerRowType? = values().firstOrNull { it.getVal().toInt() == `val` }
     }
 }

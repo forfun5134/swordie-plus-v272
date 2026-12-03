@@ -11,5 +11,5 @@ enum class DeathPenaltyType(private val v: Int) {
 
     fun getVal(): Int = v
 
-    fun getByVal(`val`: Int): DeathPenaltyType? = values().firstOrNull { it.getVal() == `val` }
+    fun getByVal(`val`: Int): DeathPenaltyType? = values().firstOrNull { it.getVal().toInt() == `val` }
 }

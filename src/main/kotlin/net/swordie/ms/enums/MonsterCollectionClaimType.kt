@@ -12,5 +12,5 @@ enum class MonsterCollectionClaimType(private val v: Int) {
 
     fun getVal(): Int = v
 
-    fun getByVal(`val`: Int): MonsterCollectionClaimType? = values().firstOrNull { it.getVal() == `val` }
+    fun getByVal(`val`: Int): MonsterCollectionClaimType? = values().firstOrNull { it.getVal().toInt() == `val` }
 }

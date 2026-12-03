@@ -12,5 +12,5 @@ enum class GuideForceAtomType(private val v: Int) {
 
     fun getVal(): Int = v
 
-    fun getByVal(`val`: Int): GuideForceAtomType = values().firstOrNull { it.getVal() == `val` } ?: Mob
+    fun getByVal(`val`: Int): GuideForceAtomType = values().firstOrNull { it.getVal().toInt() == `val` } ?: Mob
 }

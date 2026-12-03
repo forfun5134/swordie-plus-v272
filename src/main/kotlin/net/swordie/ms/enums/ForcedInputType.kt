@@ -17,5 +17,5 @@ enum class ForcedInputType(private val v: Int) {
 
     fun getVal(): Int = v
 
-    fun getByVal(`val`: Int): ForcedInputType? = values().firstOrNull { it.getVal() == `val` }
+    fun getByVal(`val`: Int): ForcedInputType? = values().firstOrNull { it.getVal().toInt() == `val` }
 }

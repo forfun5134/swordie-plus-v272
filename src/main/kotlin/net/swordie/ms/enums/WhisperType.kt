@@ -18,5 +18,5 @@ enum class WhisperType(private val v: Int) {
 
     fun getVal(): Int = v
 
-    fun getByVal(`val`: Int): WhisperType? = values().firstOrNull { it.getVal() == `val` }
+    fun getByVal(`val`: Int): WhisperType? = values().firstOrNull { it.getVal().toInt() == `val` }
 }

@@ -10,5 +10,5 @@ enum class CustomTitleResult(private val v: Int) {
 
     fun getVal(): Int = v
 
-    fun getByVal(`val`: Int): CustomTitleResult? = values().firstOrNull { it.getVal() == `val` }
+    fun getByVal(`val`: Int): CustomTitleResult? = values().firstOrNull { it.getVal().toInt() == `val` }
 }

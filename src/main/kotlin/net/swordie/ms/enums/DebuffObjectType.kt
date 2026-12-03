@@ -6,5 +6,5 @@ enum class DebuffObjectType(private val v: Int) {
 
     fun getVal(): Int = v
 
-    fun getByVal(`val`: Int): DebuffObjectType? = values().firstOrNull { it.getVal() == `val` }
+    fun getByVal(`val`: Int): DebuffObjectType? = values().firstOrNull { it.getVal().toInt() == `val` }
 }
