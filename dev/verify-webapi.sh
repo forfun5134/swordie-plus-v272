@@ -90,6 +90,10 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/ServerConstants.kt:net/swordie/ms/ServerSettings.kt:net/swordie/ms/EnvOverrides.kt" \
     net/swordie/ms/jwzlib \
     "net/swordie/ms/util/Util.kt" \
+    "net/swordie/ms/life/npc/NpcMessageType.kt" \
+    "net/swordie/ms/life/npc/PlacedNpcTemplate.kt" \
+    "net/swordie/ms/life/npc/RemovedNpcTemplate.kt" \
+    "net/swordie/ms/life/npc/ScreenInfo.kt" \
     "net/swordie/ms/world/field/ClockPacket.kt" \
     "net/swordie/ms/world/field/FieldLight.kt" \
     "net/swordie/ms/world/field/DebuffObject.kt" \

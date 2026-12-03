@@ -1,11 +1,16 @@
-package net.swordie.ms.life.npc;
+package net.swordie.ms.life.npc
 
-import net.swordie.ms.util.Util;
+import net.swordie.ms.util.Util
 
 /**
  * Dialog types; values from 27 up are v265.3 (the reference server's table).
+ *
+ * The Java's fields are `val`, `prevPossible`, `nextPossible`, `delay` and `responseType`; a Kotlin `val`/`var` called
+ * `val` would clash with the explicit `getVal()` on the JVM, so the backing fields are named differently and the
+ * accessors stay exactly as the Java declared them.
  */
-public enum NpcMessageType {
+enum class NpcMessageType {
+
     SayOk(0, false, false, ResponseType.Response),
     SayNext(0, false, true, ResponseType.Response),
     SayPrev(0, true, false, ResponseType.Response),
@@ -79,72 +84,70 @@ public enum NpcMessageType {
     None(-1, ResponseType.Answer),
     ;
 
-    private byte val;
-    private boolean prevPossible, nextPossible;
-    private int delay;
-    private ResponseType responseType;
+    private val v: Byte
+    private val prevPossible: Boolean
+    private val nextPossible: Boolean
+    private var delay: Int = 0
+    private val responseType: ResponseType
 
-    NpcMessageType(int val, ResponseType responseType) {
-        this.val = (byte) val;
-        prevPossible = false;
-        nextPossible = false;
-        this.responseType = responseType;
+    constructor(`val`: Int, responseType: ResponseType) {
+        this.v = `val`.toByte()
+        this.prevPossible = false
+        this.nextPossible = false
+        this.responseType = responseType
     }
 
-    NpcMessageType(int val, boolean prev, boolean next, ResponseType responseType) {
-        this.val = (byte) val;
-        prevPossible = prev;
-        nextPossible = next;
-        this.responseType = responseType;
+    constructor(`val`: Int, prev: Boolean, next: Boolean, responseType: ResponseType) {
+        this.v = `val`.toByte()
+        this.prevPossible = prev
+        this.nextPossible = next
+        this.responseType = responseType
     }
 
-    public static NpcMessageType getByVal(byte val) {
-        return Util.findWithPred(values(), v -> v.getVal() == val);
-    }
-
-    public byte getVal() {
-        return val;
-    }
+    fun getVal(): Byte = v
 
     /**
      * The v271 client's number for this type (SCRIPT_MESSAGE switch 0x143f3acc0 aligned with v265 0x143926400 by each
      * case's reader): 0-39 the same, then one type inserted after 39, one after 56 and one after 67.
      */
-    public byte getV271Val() {
-        return (byte) toV271(val);
+    fun getV271Val(): Byte = toV271(v.toInt()).toByte()
+
+    fun isPrevPossible(): Boolean = prevPossible
+
+    fun isNextPossible(): Boolean = nextPossible
+
+    fun getDelay(): Int = delay
+
+    fun setDelay(delay: Int) {
+        this.delay = delay
     }
 
-    public static int toV271(int v) {
-        return v <= 39 ? v : v <= 56 ? v + 1 : v <= 67 ? v + 2 : v + 3;
+    fun getResponseType(): ResponseType = responseType
+
+    enum class ResponseType {
+        Response,
+        Answer,
+        Text,
     }
 
-    /** The server number of a v271 client type, -1 for the inserted v271 types (40, 58, 70). */
-    public static int fromV271(int v) {
-        return v <= 39 ? v : v == 40 || v == 58 || v == 70 ? -1 : v <= 57 ? v - 1 : v <= 69 ? v - 2 : v - 3;
-    }
+    companion object {
+        /**
+         * The Java parameter was named `val` too, which Kotlin reserves; it keeps the same JVM signature because
+         * parameter names are not part of it.
+         */
+        @JvmStatic
+        fun getByVal(`val`: Byte): NpcMessageType? = Util.findWithPred(entries) { v: NpcMessageType -> v.getVal() == `val` }
 
-    public boolean isPrevPossible() {
-        return prevPossible;
-    }
+        @JvmStatic
+        fun toV271(v: Int): Int = if (v <= 39) v else if (v <= 56) v + 1 else if (v <= 67) v + 2 else v + 3
 
-    public boolean isNextPossible() {
-        return nextPossible;
-    }
-
-    public int getDelay() {
-        return delay;
-    }
-
-    public void setDelay(int delay) {
-        this.delay = delay;
-    }
-
-
-    public ResponseType getResponseType() {
-        return responseType;
-    }
-
-    public enum ResponseType {
-        Response, Answer, Text
+        /** The server number of a v271 client type, -1 for the inserted v271 types (40, 58, 70). */
+        @JvmStatic
+        fun fromV271(v: Int): Int =
+            if (v <= 39) v
+            else if (v == 40 || v == 58 || v == 70) -1
+            else if (v <= 57) v - 1
+            else if (v <= 69) v - 2
+            else v - 3
     }
 }
