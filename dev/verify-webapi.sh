@@ -112,6 +112,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/webapi/site/SiteConfig.kt" \
     "net/swordie/webapi/site/LogTail.kt" \
     "net/swordie/webapi/site/News.kt" \
+    "net/swordie/ms/connection/crypto/MapleCrypto.kt" \
     "net/swordie/ms/world/field/ClockPacket.kt" \
     "net/swordie/ms/world/field/FieldLight.kt" \
     "net/swordie/ms/world/field/DebuffObject.kt" \
