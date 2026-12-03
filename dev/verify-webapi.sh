@@ -1,22 +1,43 @@
 #!/bin/sh
-# Checks the Kotlin packages under net.swordie.orm (plus whatever Java they still call) on their own.
+# Checks the Kotlin packages under net.swordie.orm and net.swordie.webapi (plus whatever Java they still call) on
+# their own.
 #
 # Same idea as dev/verify-constants.sh: no javac here, so the Kotlin is type-checked against the Java sources listed
 # in JAVA_DEPS together with the Kotlin sources. Unlike the constants check this one only pulls in the packages it is
-# asked about (ORM_PACKAGES), so a broken unrelated package cannot mask a regression in these.
+# asked about (API_PACKAGES), so a broken unrelated package cannot mask a regression in these.
+#
+# The jars the real build takes from Maven are not available in the sandbox, so dev/stubs/ carries signature-only
+# stand-ins for jakarta.ws.rs and the Jackson annotations; they are compiled into "$JARS/webapi-stubs.jar" first and
+# put on the classpath. They are for type checking only — nothing here is shipped, and the real ones win in the build.
+# dev/stubs/ also holds stubs for the Kotlin helpers these packages call (UserUtil, Util, ServerConstants): the real
+# files reach ServerHooks and the whole game tree, which this check is not about.
 #
 # Usage: JAVA_HOME=/path/to/jdk KOTLINC=/path/to/kotlinc JARS=/path/to/jars dev/verify-webapi.sh
-#        JAVA_HOME=... KOTLINC=... JARS=... ORM_PACKAGES="net/swordie/orm/exception net/swordie/orm/strategies" dev/verify-webapi.sh
+#        JAVA_HOME=... KOTLINC=... JARS=... API_PACKAGES="net/swordie/orm/exception" dev/verify-webapi.sh
 set -eu
 
 cd "$(dirname "$0")/.."
 
-# Packages ported so far; extend as the orm tree moves over.
-ORM_PACKAGES="${ORM_PACKAGES:-net/swordie/orm/exception net/swordie/orm/strategies}"
+# Packages ported so far; extend as the tree moves over.
+API_PACKAGES="${API_PACKAGES:-net/swordie/orm/exception net/swordie/orm/strategies net/swordie/webapi/protocol}"
 
-# The Java side of the tree still holds the ORM helpers these packages are read by. Nothing here is imported by the
-# Kotlin above (the dependencies point the other way), so the list stays empty until a ported package needs one.
-JAVA_DEPS="${JAVA_DEPS:-}"
+# The Java side of the tree still holds what these packages call: the ORM DAOs and entities behind the account/trade
+# requests, and the DTOs the results hand back. Listed so the Kotlin is type-checked against them.
+JAVA_DEPS="${JAVA_DEPS:-}
+src/main/java/net/swordie/orm/dao/SworDaoFactory.java
+src/main/java/net/swordie/orm/dao/UserDao.java
+src/main/java/net/swordie/orm/dao/SworDao.java
+src/main/java/net/swordie/ms/client/User.java
+src/main/java/net/swordie/webapi/dto/UserDto.java
+src/main/java/net/swordie/webapi/modules/UserModule.java
+"
+
+# Build the stand-in jar, redoing it whenever dev/stubs changes.
+STUB_JAR="${JARS:-}/webapi-stubs.jar"
+if [ -n "${JARS:-}" ] && [ ! -f "$STUB_JAR" -o -n "$(find dev/stubs -name '*.kt' -newer "$STUB_JAR" 2>/dev/null)" ]; then
+    echo "building $STUB_JAR from dev/stubs"
+    "$KOTLINC" -nowarn -jvm-target 21 dev/stubs/*.kt -d "$STUB_JAR" >/dev/null
+fi
 
 export JAVA_DEPS
 # No helper leniency here: these packages must compile clean.
@@ -24,4 +45,4 @@ KNOWN_NOISE="${KNOWN_NOISE:-}"
 export KNOWN_NOISE
 
 # shellcheck disable=SC2086
-exec sh dev/verify-compile.sh $ORM_PACKAGES
+exec sh dev/verify-compile.sh $API_PACKAGES
