@@ -55,3 +55,57 @@ annotation class CollectionTable(val name: String = "", val joinColumns: Array<J
 @Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY, AnnotationTarget.PROPERTY_GETTER, AnnotationTarget.ANNOTATION_CLASS)
 @Retention(AnnotationRetention.RUNTIME)
 annotation class JoinColumn(val name: String = "", val referencedColumnName: String = "")
+
+// The relation annotations EntityField reads; only their shapes matter to the type check.
+enum class CascadeType { ALL, PERSIST, MERGE, REMOVE, REFRESH, DETACH }
+
+enum class FetchType { LAZY, EAGER }
+
+@Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY, AnnotationTarget.PROPERTY_GETTER)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class OneToOne(
+    val cascade: Array<CascadeType> = [],
+    val fetch: FetchType = FetchType.EAGER,
+    val mappedBy: String = "",
+    val orphanRemoval: Boolean = false,
+)
+
+@Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY, AnnotationTarget.PROPERTY_GETTER)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class OneToMany(
+    val cascade: Array<CascadeType> = [],
+    val fetch: FetchType = FetchType.LAZY,
+    val mappedBy: String = "",
+    val orphanRemoval: Boolean = false,
+)
+
+@Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY, AnnotationTarget.PROPERTY_GETTER)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class ManyToOne(
+    val cascade: Array<CascadeType> = [],
+    val fetch: FetchType = FetchType.EAGER,
+)
+
+@Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY, AnnotationTarget.PROPERTY_GETTER)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class ManyToMany(
+    val cascade: Array<CascadeType> = [],
+    val fetch: FetchType = FetchType.LAZY,
+    val mappedBy: String = "",
+)
+
+@Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY, AnnotationTarget.PROPERTY_GETTER)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class JoinTable(
+    val name: String = "",
+    val joinColumns: Array<JoinColumn> = [],
+    val inverseJoinColumns: Array<JoinColumn> = [],
+)
+
+@Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY, AnnotationTarget.PROPERTY_GETTER)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class MapKeyColumn(
+    val name: String = "",
+    val unique: Boolean = false,
+    val nullable: Boolean = true,
+)
