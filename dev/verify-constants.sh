@@ -310,5 +310,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/world/field/fieldskill/FieldSkillInfo.kt:net/swordie/ms/util/Rect.kt:net/swordie/ms/util/Position.kt" \
     "net/swordie/ms/world/field/Portal.kt:net/swordie/ms/world/field/PortalType.kt" \
     "net/swordie/ms/scripts/ScriptInfo.kt:net/swordie/ms/scripts/ScriptType.kt:net/swordie/ms/enums/InGameDirectionAsk.kt:src/main/java/net/swordie/ms/life/mob/Mob.java" \
+    "net/swordie/orm/strategies:net/swordie/orm/exception" \
+    "net/swordie/ms/util/container" \
     "net/swordie/ms/world/registry/WorldRegistryImport.kt:net/swordie/ms/world/registry/WorldRegistryStore.kt:net/swordie/ms/world/registry/WorldRecord.kt:net/swordie/ms/world/settings/WorldInventory.kt:net/swordie/ms/world/WorldConfig.kt:net/swordie/ms/world/WorldType.kt"
 
