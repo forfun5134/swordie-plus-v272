@@ -43,6 +43,13 @@ src/main/java/net/swordie/webapi/routes/BaseResource.java
 src/main/kotlin/net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionGroup.kt
 src/main/kotlin/net/swordie/ms/client/character/chair/CustomChairType.kt
 src/main/kotlin/net/swordie/ms/world/field/instance/instancehelper/boss/GuardianAngelSlimeData.kt
+src/main/java/net/swordie/ms/connection/packet/field/kaling/KalingResult.java
+src/main/java/net/swordie/ms/connection/packet/field/kaling/KalingFlameEvent.java
+src/main/java/net/swordie/ms/connection/packet/field/kaling/HundunResult.java
+src/main/java/net/swordie/ms/connection/packet/field/kaling/QiongqiResult.java
+src/main/java/net/swordie/ms/connection/packet/field/kaling/TaowuEvent.java
+src/main/java/net/swordie/ms/connection/packet/field/kalos/KalosResult.java
+src/main/java/net/swordie/ms/connection/packet/field/slime/GuardianSlimeResult.java
 "
 
 # Build the stand-in jar, redoing it whenever dev/stubs changes.
