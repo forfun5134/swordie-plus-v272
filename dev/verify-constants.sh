@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 
 JAVA_DEPS="
 src/main/java/net/swordie/ms/client/character/Char.java
-src/main/java/net/swordie/ms/loaders/DataTable.java
+src/main/kotlin/net/swordie/ms/loaders/DataTable.kt
 src/main/java/net/swordie/ms/loaders/FieldData.java
 src/main/java/net/swordie/ms/loaders/containerclasses/FieldInfo.java
 src/main/java/net/swordie/ms/client/character/skills/temp/CharacterTemporaryStat.java
@@ -272,7 +272,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/world/registry/WorldRecord.kt:net/swordie/ms/world/WorldConfig.kt:net/swordie/ms/world/WorldType.kt" \
     "net/swordie/ms/life/mob/boss/demian/sword/DemianFlyingSwordNodeType.kt:net/swordie/ms/life/mob/boss/demian/sword/DemianFlyingSwordType.kt:net/swordie/ms/life/mob/boss/demian/sword/DemianFlyingSwordPathIdx.kt:net/swordie/ms/life/mob/boss/demian/stigma/StigmaDeliveryType.kt" \
     "net/swordie/ms/world/events/SettingChange.kt:net/swordie/ms/world/events/RunOverrideStore.kt" \
-    "net/swordie/ms/loaders/FinalAttackData.kt:src/main/java/net/swordie/ms/loaders/DataTable.java" \
+    "net/swordie/ms/loaders/FinalAttackData.kt:src/main/kotlin/net/swordie/ms/loaders/DataTable.kt" \
     "net/swordie/ms/world/field/instance/instancehelper/quests/ProtectSurlInstanceHelper.kt:net/swordie/ms/world/field/instance/instancehelper/quests/PygmyGrassInstanceHelper.kt:src/main/java/net/swordie/ms/world/field/instance/instancehelper/quests/HoldFieldInstanceHelper.java:src/main/java/net/swordie/ms/world/field/instance/instancehelper/InstanceHelper.java:src/main/java/net/swordie/ms/world/field/instance/instancehelper/InstanceEvents.java" \
     "net/swordie/ms/client/character/skills/temp/TwoStateTemporaryStat.kt:src/main/java/net/swordie/ms/client/character/skills/temp/TemporaryStatBase.java" \
     "net/swordie/ms/client/character/commands/PlayerCommand.kt:src/main/java/net/swordie/ms/client/character/commands/ICommand.java" \
@@ -314,7 +314,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/scripts/ScriptInfo.kt:net/swordie/ms/scripts/ScriptType.kt:net/swordie/ms/enums/InGameDirectionAsk.kt:src/main/java/net/swordie/ms/life/mob/Mob.java" \
     "net/swordie/orm/strategies:net/swordie/orm/exception" \
     "net/swordie/ms/client/character/skills/info/MobAttackInfo.kt:src/main/java/net/swordie/ms/life/mob/Mob.java:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
-    "net/swordie/ms/world/HeroicRules.kt:net/swordie/ms/world/WorldType.kt:src/main/java/net/swordie/ms/client/character/Char.java:src/main/java/net/swordie/ms/client/character/items/Equip.java:src/main/java/net/swordie/ms/client/character/items/Item.java:src/main/java/net/swordie/ms/loaders/DataTable.java:src/main/java/net/swordie/ms/loaders/ItemData.java:src/main/java/net/swordie/ms/loaders/containerclasses/EquipItemInfo.java:net/swordie/ms/enums/InvType.kt" \
+    "net/swordie/ms/world/HeroicRules.kt:net/swordie/ms/world/WorldType.kt:src/main/java/net/swordie/ms/client/character/Char.java:src/main/java/net/swordie/ms/client/character/items/Equip.java:src/main/java/net/swordie/ms/client/character/items/Item.java:src/main/kotlin/net/swordie/ms/loaders/DataTable.kt:src/main/java/net/swordie/ms/loaders/ItemData.java:src/main/java/net/swordie/ms/loaders/containerclasses/EquipItemInfo.java:net/swordie/ms/enums/InvType.kt" \
     "net/swordie/ms/util/container" \
     "net/swordie/ms/world/registry/WorldRegistryImport.kt:net/swordie/ms/world/registry/WorldRegistryStore.kt:net/swordie/ms/world/registry/WorldRecord.kt:net/swordie/ms/world/settings/WorldInventory.kt:net/swordie/ms/world/WorldConfig.kt:net/swordie/ms/world/WorldType.kt"
 
