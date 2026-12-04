@@ -8,4 +8,8 @@ package net.swordie.ms.constants
 object MobConstants {
     @JvmStatic
     fun actionPath(templateId: Int, action: String): String = "Mob/$templateId.img/$action"
+
+    /** A boss clear hands out its NX from its own drop rows, so the kill itself must not roll cubes. */
+    @JvmStatic
+    fun isBossClearNxMob(templateId: Int): Boolean = false
 }
