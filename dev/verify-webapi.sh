@@ -156,6 +156,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/connection/packet/field/kaling:src/main/java/net/swordie/ms/connection/packet/field/kaling/SeasonPickResult.java:net/swordie/ms/connection/OutPacket.kt" \
     "net/swordie/ms/connection/packet/CastleColumn.kt:net/swordie/ms/client/minigames/castlecolumn:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/handlers/header/OutHeader.kt" \
     "net/swordie/ms/world/field/SpineEffect.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Encodable.kt" \
+    "net/swordie/ms/connection/packet/CourtshipDancingPacket.kt:net/swordie/ms/client/quicktimeevent:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/handlers/header/OutHeader.kt" \
     "net/swordie/orm/loader/EntityField.kt:net/swordie/orm/loader/EntityHolder.kt:net/swordie/orm/loader/Loader.kt" \
     "net/swordie/webapi/routes/UpdateCheckRoute.kt:src/main/java/net/swordie/webapi/routes/BaseResource.java:src/main/java/net/swordie/ms/world/SourceUpdate.java" \
     "net/swordie/ms/handlers/Handler.kt:src/main/java/net/swordie/ms/handlers/header/InHeader.java" \
