@@ -1,10 +1,11 @@
-package net.swordie.ms.handlers.user;
+package net.swordie.ms.handlers.user
 
 /**
  * The v271 client's GameUser RPC methods, by the index it sends (the client's registry at 0x145f609a0 lists the
- * GameUser:: names in this order). See {@link GameUserRpcHandler}.
+ * GameUser:: names in this order). See [GameUserRpcHandler].
  */
-public enum GameUserRpc {
+enum class GameUserRpc(private val clientName: String) {
+
     GET_SLASH_COMMAND_LIST("GetSlashCommandList"),
     EXIT_RETRO_WORLD("ExitRetroWorld"),
     GET_MELODY_EVENT("GetMelodyEvent"),
@@ -60,20 +61,13 @@ public enum GameUserRpc {
     ON_BUG_CAT2_HELP_REQUEST("OnBugCat2HelpRequest"),
     CHANGE_STAR_STAMP("ChangeStarStamp");
 
-    private static final GameUserRpc[] BY_INDEX = values();
+    fun getClientName(): String = clientName
 
-    private final String clientName;
+    companion object {
+        private val BY_INDEX: List<GameUserRpc> = entries
 
-    GameUserRpc(String clientName) {
-        this.clientName = clientName;
-    }
-
-    public String getClientName() {
-        return clientName;
-    }
-
-    /** The method the client sent, or null for an index this client doesn't have. */
-    public static GameUserRpc byIndex(int index) {
-        return index >= 0 && index < BY_INDEX.length ? BY_INDEX[index] : null;
+        /** The method the client sent, or null for an index this client doesn't have. */
+        @JvmStatic
+        fun byIndex(index: Int): GameUserRpc? = if (index >= 0 && index < BY_INDEX.size) BY_INDEX[index] else null
     }
 }

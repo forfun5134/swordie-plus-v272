@@ -222,6 +222,9 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/world/events/RewardKey.kt:net/swordie/ms/world/events/Track.kt:net/swordie/ms/world/events/EventRunContract.kt" \
     "net/swordie/ms/world/events/RunOverrideStore.kt" \
     "net/swordie/orm/dao/NonCombatStatDayLimitDao.kt:net/swordie/ms/client/character/NonCombatStatDayLimit.kt" \
+    "net/swordie/ms/handlers/user/GameUserRpc.kt" \
+    "net/swordie/ms/client/character/quest/requirement/QuestStartRequirementType.kt:net/swordie/ms/loaders/DatSerializable.kt" \
+    "net/swordie/ms/world/settings/WorldInventory.kt:net/swordie/ms/world/registry/WorldRecord.kt:src/main/java/net/swordie/ms/world/WorldConfig.java:src/main/java/net/swordie/ms/world/registry/WorldRegistryStore.java" \
     "net/swordie/ms/handlers/user/MakingSkillItem.kt" \
     "net/swordie/orm/dao/ContentResetDao.kt:net/swordie/ms/client/dailies/ContentReset.kt:net/swordie/ms/enums/DailyEntry.kt:net/swordie/ms/util/FileTime.kt:net/swordie/ms/util/ResetClock.kt" \
     "net/swordie/ms/client/AccountCash.kt:src/main/java/net/swordie/ms/client/Account.java:net/swordie/ms/constants/ServerFeatures.kt" \
