@@ -138,7 +138,6 @@ src/main/java/net/swordie/ms/client/character/MaxSlotsModule.java
 src/main/java/net/swordie/ms/client/character/hexa/HexaEffects.java
 src/main/java/net/swordie/ms/client/character/items/Inventory.java
 src/main/kotlin/net/swordie/ms/enums/WorldId.kt
-src/main/java/net/swordie/ms/life/drop/EquipCatalogDrops.java
 src/main/java/net/swordie/ms/life/drop/HomeFurnishingDrops.java
 src/main/java/net/swordie/ms/world/Channel.java
 src/main/kotlin/net/swordie/ms/world/WorldType.kt
@@ -269,6 +268,8 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/character/items/MemorialFlameInfo.kt:src/main/java/net/swordie/ms/client/character/items/Equip.java:src/main/kotlin/net/swordie/ms/client/character/items/Item.kt:net/swordie/ms/connection/Encodable.kt" \
     "net/swordie/ms/client/character/BurnType.kt:net/swordie/ms/constants/ServerFeatures.kt" \
     "net/swordie/ms/life/drop/CubeDrops.kt:net/swordie/ms/life/drop/DropInfo.kt:net/swordie/ms/constants/FeatureValues.kt:net/swordie/ms/constants/ServerFeatures.kt" \
+    "net/swordie/ms/life/drop/EquipDropCatalog.kt:net/swordie/ms/loaders/DataTable.kt:net/swordie/ms/ServerConstants.kt" \
+    "net/swordie/ms/life/drop/EquipCatalogDrops.kt:net/swordie/ms/life/drop/EquipDropCatalog.kt:net/swordie/ms/life/drop/DropInfo.kt:net/swordie/ms/loaders/DataTable.kt:net/swordie/ms/constants/FeatureValues.kt:net/swordie/ms/constants/ServerFeatures.kt:src/main/java/net/swordie/ms/client/character/items/EquipDropFilter.java:src/main/java/net/swordie/ms/client/character/Char.java" \
     "net/swordie/ms/world/field/bosses/gollux/FallingCatcher.kt:net/swordie/ms/util/Position.kt" \
     "net/swordie/ms/world/HeroicEconomy.kt:net/swordie/ms/world/WorldType.kt" \
     "net/swordie/ms/client/character/AccountLedger.kt:src/main/java/net/swordie/ms/client/character/SwordieCoinRewards.java" \
