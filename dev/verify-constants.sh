@@ -53,7 +53,7 @@ src/main/kotlin/net/swordie/ms/enums/MoveAbility.kt
 src/main/java/net/swordie/ms/loaders/HexaCoreData.java
 src/main/kotlin/net/swordie/ms/loaders/containerclasses/MonsterCollectionMobInfo.kt
 src/main/kotlin/net/swordie/ms/connection/Encodable.kt
-src/main/java/net/swordie/ms/connection/ClientText.java
+src/main/kotlin/net/swordie/ms/connection/ClientText.kt
 src/main/kotlin/net/swordie/ms/connection/packet/ActorNote.kt
 src/main/java/net/swordie/ms/connection/packet/WvsContext.java
 src/main/java/net/swordie/ms/connection/packet/model/MessagePacket.java

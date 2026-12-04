@@ -30,7 +30,7 @@ src/main/java/net/swordie/orm/dao/UserDao.java
 src/main/kotlin/net/swordie/orm/dao/SworDao.kt
 src/main/java/net/swordie/ms/client/User.java
 src/main/java/net/swordie/webapi/modules/UserModule.java
-src/main/java/net/swordie/ms/connection/ClientText.java
+src/main/kotlin/net/swordie/ms/connection/ClientText.kt
 src/main/kotlin/net/swordie/ms/connection/packet/ActorNote.kt
 src/main/kotlin/net/swordie/ms/connection/api/ApiOutHeader.kt
 src/main/kotlin/net/swordie/ms/loaders/DataTable.kt
