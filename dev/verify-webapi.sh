@@ -165,6 +165,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/character/skills/atom/forceatom/StopForceAtom.kt:net/swordie/ms/client/party/TownPortal.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/util/Position.kt" \
     "net/swordie/ms/connection/packet/PetPacket.kt:net/swordie/ms/connection/packet/UIGuidePacket.kt:net/swordie/ms/connection/packet/VoyageFieldPool.kt:net/swordie/ms/client/character/commerce/voyage/VoyageFieldInfo.kt:net/swordie/ms/client/character/commerce/voyage/voyagefield/VoyageFieldType.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/handlers/header/OutHeader.kt" \
     "net/swordie/ms/client/character/challenger/ChallengerSeason.kt:net/swordie/ms/ServerSettings.kt:net/swordie/ms/util/ResetClock.kt:net/swordie/ms/world/field/MapTaggedObject.kt:net/swordie/ms/connection/packet/MonsterPyramid.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/handlers/header/OutHeader.kt" \
+    "net/swordie/ms/client/character/union/UnionArtifact.kt:net/swordie/ms/client/character/UiPermission.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/util/FileTime.kt:net/swordie/ms/util/Util.kt" \
     "net/swordie/orm/loader/EntityField.kt:net/swordie/orm/loader/EntityHolder.kt:net/swordie/orm/loader/Loader.kt" \
     "net/swordie/webapi/routes/UpdateCheckRoute.kt:src/main/java/net/swordie/webapi/routes/BaseResource.java:src/main/java/net/swordie/ms/world/SourceUpdate.java" \
     "net/swordie/ms/handlers/Handler.kt:src/main/java/net/swordie/ms/handlers/header/InHeader.java" \

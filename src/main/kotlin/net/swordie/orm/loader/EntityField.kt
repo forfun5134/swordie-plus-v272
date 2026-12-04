@@ -51,7 +51,7 @@ class EntityField(
 
     init {
         setColumnName(name)
-        cascadeTypes = LinkedHashSet()
+        cascadeTypes = HashSet()
     }
 
     fun getField(): Field = field
@@ -152,7 +152,7 @@ class EntityField(
 
     private fun handleOneToMany(annotation: OneToMany) {
         val cascadeTypes = annotation.cascade
-        setCascadeTypes(LinkedHashSet(Util.makeSet(*cascadeTypes)))
+        setCascadeTypes(Util.makeSet(*cascadeTypes))
 
         val joinTable = getField().getAnnotation(JoinTable::class.java)
         if (joinTable != null) {
@@ -165,7 +165,7 @@ class EntityField(
 
     private fun handleOneToOne(annotation: OneToOne) {
         val cascadeTypes = annotation.cascade
-        setCascadeTypes(LinkedHashSet(Util.makeSet(*cascadeTypes)))
+        setCascadeTypes(Util.makeSet(*cascadeTypes))
 
         val joinTable = getField().getAnnotation(JoinColumn::class.java)
         var name = getClazz().simpleName + "_id"

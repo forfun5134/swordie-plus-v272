@@ -129,9 +129,14 @@ object Util {
         return null
     }
 
-    /** A set holding [elems]. */
+    /**
+     * A set holding [elems].
+     *
+     * A HashSet, not a LinkedHashSet: the Java original was `new HashSet<>(Arrays.asList(elems))`, and the iteration
+     * order of a HashSet is part of what the client sees wherever one of these sets is written out entry by entry.
+     */
     @JvmStatic
-    fun <T> makeSet(vararg elems: T): Set<T> = LinkedHashSet(elems.toList())
+    fun <T> makeSet(vararg elems: T): Set<T> = HashSet(elems.toList())
 
     /**
      * A set holding the ints of [elems].
@@ -142,7 +147,7 @@ object Util {
      */
     @JvmStatic
     fun makeSet(elems: IntArray): MutableSet<Int> {
-        val set = LinkedHashSet<Int>()
+        val set = HashSet<Int>()
         for (e in elems) {
             set.add(e)
         }
