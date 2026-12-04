@@ -155,11 +155,16 @@ src/main/java/net/swordie/ms/world/field/Field.java
 src/main/java/net/swordie/ms/world/field/instance/Instance.java
 src/main/java/net/swordie/ms/client/character/union/UnionRaid.java
 src/main/java/net/swordie/orm/connection/HikariCPDataSource.java
+src/main/java/net/swordie/ms/world/World.java
+src/main/java/net/swordie/ms/world/events/BurningEventService.java
+src/main/java/net/swordie/ms/client/character/quest/QuestManager.java
+src/main/java/net/swordie/ms/scripts/ScriptManagerImpl.java
+src/main/java/net/swordie/ms/scripts/ScriptManager.java
 "
 # SkillConstants reaches into every job class and the skill data structures, so pull those in wholesale.
 JAVA_DEPS="$JAVA_DEPS
 $(find src/main/java/net/swordie/ms/client/jobs -name '*.java' | sort)
-src/main/java/net/swordie/ms/client/character/skills/Skill.java
+src/main/kotlin/net/swordie/ms/client/character/skills/Skill.kt
 src/main/java/net/swordie/ms/client/character/skills/info/SkillInfo.java
 src/main/kotlin/net/swordie/ms/client/character/skills/info/SecondAtomInfo.kt
 src/main/java/net/swordie/ms/client/character/runestones/RuneStone.java
@@ -202,7 +207,6 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/life/mob/skill/FieldSkillID.kt:net/swordie/ms/life/mob/skill/MobSkillStat.kt:net/swordie/ms/life/mob/skill/CallSkillWithData.kt:net/swordie/ms/life/mob/skill/ShootingMoveStat.kt" \
     "net/swordie/ms/world/field/obstacleatom/ObstacleInRowInfo.kt:net/swordie/ms/world/field/obstacleatom/ObstacleDiagonalInfo.kt:net/swordie/ms/world/field/obstacleatom/ObstacleRadianInfo.kt" \
     "net/swordie/ms/client/character/skills/info/SkillUseInfo.kt:net/swordie/ms/client/character/skills/info/SecondAtomInfo.kt:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt:net/swordie/ms/jwzlib" \
-    "net/swordie/orm/util/ORMUtil.kt:net/swordie/orm/util/ScriptRunner.kt" \
     "net/swordie/webapi/site/SiteConfig.kt:net/swordie/webapi/site/LogTail.kt:net/swordie/webapi/site/News.kt" \
     "net/swordie/webapi/ServiceKey.kt:net/swordie/webapi/TrustedProxies.kt:net/swordie/webapi/WebTls.kt" \
     "net/swordie/ms/life/mob/boss/lucid/Butterfly.kt:net/swordie/ms/life/mob/boss/lucid/ButterflyActionType.kt:net/swordie/ms/life/mob/boss/lucid/ButterflyType.kt:net/swordie/ms/life/mob/boss/lucid/FairyDust.kt:net/swordie/ms/life/mob/boss/lucid/LucidSkillType.kt:net/swordie/ms/life/mob/boss/lucid/LucidDreamBubble.kt" \
@@ -216,15 +220,11 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/social/miniroom/MiniRoomType.kt:net/swordie/ms/client/social/miniroom/gameroom/GameKindType.kt:net/swordie/ms/client/soulcollection/BossSoulType.kt:net/swordie/ms/client/trunk/TrunkType.kt:net/swordie/ms/client/ResetType.kt" \
     "net/swordie/ms/client/character/achievement/AchievementState.kt:net/swordie/ms/client/character/achievement/AchievementMedalState.kt:net/swordie/ms/client/character/achievement/AchievementManager.kt:net/swordie/ms/client/minigames/monsterpyramid/MonsterPyramid.kt:net/swordie/ms/client/surprisemission/SurpriseMissionRewards.kt:net/swordie/ms/client/quicktimeevent/ArrowInput.kt:net/swordie/ms/client/character/quest/progress/QuestValueRequirement.kt:net/swordie/ms/loaders/DatSerializable.kt" \
     "net/swordie/ms/connection/packet/potential/PotentialRpcResultType.kt:net/swordie/ms/world/mesomarket/MesoMarketStatus.kt:net/swordie/ms/world/mesomarket/MesoMarketView.kt:net/swordie/ms/life/mob/boss/will/NarrowWebType.kt:net/swordie/ms/world/field/fieldeffect/IllustrationLayer.kt:net/swordie/ms/world/WorldType.kt" \
-    "net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/SecondAtomStateModule.kt:net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/SecondAtomStateType.kt:src/main/java/net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/ISecondAtomState.java:net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/SecondAtomChaseUser.kt" \
-    "net/swordie/orm/dao/MonsterCollectionMobsDao.kt:net/swordie/ms/loaders/containerclasses/MonsterCollectionMobInfo.kt" \
-    "net/swordie/orm/loader/Loader.kt:net/swordie/orm/loader/EntityHolder.kt:net/swordie/orm/exception/NoValidConstructorException.kt:net/swordie/orm/exception/UnmappedEntityException.kt" \
+    "net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/SecondAtomStateModule.kt:net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/SecondAtomStateType.kt:src/main/java/net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/ISecondAtomState.java:net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/SecondAtomChaseUser.kt:src/main/java/net/swordie/ms/client/character/skills/atom/secondatom/SecondAtom.java" \
     "net/swordie/ms/loaders/ItemSearch.kt" \
     "net/swordie/ms/world/events/RewardKey.kt:net/swordie/ms/world/events/Track.kt:net/swordie/ms/world/events/EventRunContract.kt" \
     "net/swordie/ms/world/events/RunOverrideStore.kt" \
-    "net/swordie/orm/dao/NonCombatStatDayLimitDao.kt:net/swordie/ms/client/character/NonCombatStatDayLimit.kt" \
     "net/swordie/ms/handlers/user/GameUserRpc.kt" \
-    "net/swordie/ms/client/character/quest/requirement/QuestStartRequirementType.kt:net/swordie/ms/loaders/DatSerializable.kt" \
     "net/swordie/ms/world/settings/WorldInventory.kt:net/swordie/ms/world/registry/WorldRecord.kt:net/swordie/ms/world/WorldConfig.kt:net/swordie/ms/world/registry/WorldRegistryStore.kt" \
     "net/swordie/ms/client/character/HeroicGiftTransaction.kt:src/main/java/net/swordie/ms/client/character/HeroicGiftClaims.java" \
     "net/swordie/ms/life/mob/V271MobStat.kt:net/swordie/ms/life/mob/MobStat.kt" \
@@ -233,8 +233,6 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/life/movement/MovePathAttribute.kt" \
     "net/swordie/ms/loaders/WzValues.kt:net/swordie/ms/jwzlib" \
     "net/swordie/ms/world/events/BurningEventRefusal.kt:net/swordie/ms/world/events/RunDraft.kt:net/swordie/ms/world/events/Track.kt:src/main/java/net/swordie/ms/world/events/RunRewards.java" \
-    "net/swordie/orm/dao/RemovedNpcTemplateDao.kt:net/swordie/ms/life/npc/RemovedNpcTemplate.kt" \
-    "net/swordie/orm/dao/PlacedNpcTemplateDao.kt:net/swordie/ms/life/npc/PlacedNpcTemplate.kt" \
     "net/swordie/ms/client/character/chair/CustomChairType.kt" \
     "net/swordie/ms/loaders/RewardDisplayData.kt:net/swordie/ms/util/container" \
     "net/swordie/ms/client/guild/result/GuildType.kt" \
@@ -243,11 +241,9 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/loaders/containerclasses/monsterdefense/MonsterDefenseInfo.kt:net/swordie/ms/loaders/containerclasses/monsterdefense/MonsterDefenseMobGenInfo.kt:net/swordie/ms/loaders/containerclasses/monsterdefense/MonsterDefenseWaveInfo.kt" \
     "net/swordie/ms/world/field/instance/instancehelper/boss/GuardianAngelSlimeData.kt:net/swordie/ms/util/Rect.kt" \
     "net/swordie/ms/handlers/user/MakingSkillItem.kt" \
-    "net/swordie/orm/dao/ContentResetDao.kt:net/swordie/ms/client/dailies/ContentReset.kt:net/swordie/ms/enums/DailyEntry.kt:net/swordie/ms/util/FileTime.kt:net/swordie/ms/util/ResetClock.kt" \
     "net/swordie/ms/client/AccountCash.kt:src/main/java/net/swordie/ms/client/Account.java:net/swordie/ms/constants/ServerFeatures.kt" \
     "net/swordie/ms/client/character/scene/EffectInfo.kt:net/swordie/ms/enums/SceneType.kt" \
     "net/swordie/ms/client/character/CharState.kt:src/main/java/net/swordie/ms/client/character/Char.java" \
-    "net/swordie/ms/client/character/quest/reward/QuestRewardType.kt:net/swordie/ms/loaders/DatSerializable.kt:src/main/java/net/swordie/ms/client/character/quest/reward/QuestReward.java" \
     "net/swordie/ms/world/registry/WorldNames.kt:net/swordie/ms/world/registry/WorldRecord.kt:net/swordie/ms/enums/WorldId.kt:net/swordie/ms/world/WorldConfig.kt" \
     "net/swordie/ms/world/events/EventSetting.kt:net/swordie/ms/world/events/Track.kt:net/swordie/ms/world/events/RunPhase.kt:net/swordie/ms/world/events/EventRunContract.kt" \
     "net/swordie/ms/client/character/skills/temp/DiceStat.kt:net/swordie/ms/enums/BaseStat.kt" \
@@ -255,9 +251,6 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/world/gach/GachaponInfo.kt" \
     "net/swordie/ms/client/character/damage/Rand32.kt" \
     "net/swordie/ms/client/character/quest/QuestRecordOrder.kt" \
-    "net/swordie/orm/dao/BeautyAlbumDao.kt:net/swordie/ms/client/character/BeautyAlbum.kt:net/swordie/ms/connection/db/DatabaseManager.kt" \
-    "net/swordie/orm/dao/MonsterBookInfoDao.kt:net/swordie/orm/dao/CharacterCardDao.kt:net/swordie/ms/client/character/cards/MonsterBookInfo.kt:net/swordie/ms/client/character/cards/CharacterCard.kt" \
-    "net/swordie/orm/migration/MigrationVersionDao.kt:src/main/java/net/swordie/orm/migration/MigrationManager.java" \
     "net/swordie/ms/loaders/containerclasses/monsterdefense/MonsterDefenseWaveInfo.kt:net/swordie/ms/loaders/containerclasses/monsterdefense/MonsterDefenseMobGenInfo.kt" \
     "net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionMob.kt:net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionSession.kt:src/main/kotlin/net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionGroup.kt" \
     "net/swordie/ms/client/character/emoticons/Emoticon.kt" \
@@ -267,14 +260,8 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/character/items/MemorialFlameInfo.kt:src/main/java/net/swordie/ms/client/character/items/Equip.java:src/main/java/net/swordie/ms/client/character/items/Item.java:net/swordie/ms/connection/Encodable.kt" \
     "net/swordie/ms/client/character/BurnType.kt:net/swordie/ms/constants/ServerFeatures.kt" \
     "net/swordie/ms/world/field/bosses/gollux/FallingCatcher.kt:net/swordie/ms/util/Position.kt" \
-    "net/swordie/orm/dao/StringColumnDao.kt:net/swordie/orm/dao/SworDao.kt" \
-    "net/swordie/orm/dao/CharacterBossClearDao.kt" \
-    "net/swordie/orm/dao/WorldMapTravelDao.kt" \
-    "net/swordie/orm/dao/PowerCrystalSaleDao.kt" \
-    "net/swordie/orm/migration/MigrationResult.kt" \
     "net/swordie/ms/world/HeroicEconomy.kt:net/swordie/ms/world/WorldType.kt" \
     "net/swordie/ms/client/character/AccountLedger.kt:src/main/java/net/swordie/ms/client/character/SwordieCoinRewards.java" \
-    "net/swordie/ms/client/character/ContentAccess.kt:net/swordie/ms/client/character/BossPrereqModule.kt:src/main/java/net/swordie/ms/client/character/Char.java:src/main/java/net/swordie/ms/client/character/BossUiAccess.java:src/main/java/net/swordie/ms/client/character/quest/QuestManager.java:net/swordie/ms/enums/BossCooldown.kt:net/swordie/ms/ext/ServerHooks.kt" \
     "net/swordie/ms/client/character/MonsterParkMedals.kt:src/main/java/net/swordie/ms/client/character/Char.java:net/swordie/ms/util/ResetClock.kt" \
     "net/swordie/ms/client/character/emoticons/EmoticonType.kt" \
     "net/swordie/ms/client/character/info/ZeroInfoFlag.kt" \
@@ -284,14 +271,12 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/life/mob/boss/demian/sword/DemianFlyingSwordNodeType.kt:net/swordie/ms/life/mob/boss/demian/sword/DemianFlyingSwordType.kt:net/swordie/ms/life/mob/boss/demian/sword/DemianFlyingSwordPathIdx.kt:net/swordie/ms/life/mob/boss/demian/stigma/StigmaDeliveryType.kt" \
     "net/swordie/ms/world/events/SettingChange.kt:net/swordie/ms/world/events/RunOverrideStore.kt" \
     "net/swordie/ms/loaders/FinalAttackData.kt:src/main/java/net/swordie/ms/loaders/DataTable.java" \
-    "net/swordie/orm/dao/IntegerDao.kt:net/swordie/orm/dao/IntegerColumnDao.kt:net/swordie/orm/dao/SworDao.kt" \
     "net/swordie/ms/world/field/instance/instancehelper/quests/ProtectSurlInstanceHelper.kt:net/swordie/ms/world/field/instance/instancehelper/quests/PygmyGrassInstanceHelper.kt:src/main/java/net/swordie/ms/world/field/instance/instancehelper/quests/HoldFieldInstanceHelper.java:src/main/java/net/swordie/ms/world/field/instance/instancehelper/InstanceHelper.java:src/main/java/net/swordie/ms/world/field/instance/instancehelper/InstanceEvents.java" \
     "net/swordie/ms/client/character/skills/temp/TwoStateTemporaryStat.kt:src/main/java/net/swordie/ms/client/character/skills/temp/TemporaryStatBase.java" \
     "net/swordie/ms/client/character/commands/PlayerCommand.kt:src/main/java/net/swordie/ms/client/character/commands/ICommand.java" \
     "net/swordie/ms/client/character/EventGifts.kt:net/swordie/ms/enums/FirstEnterRewardType.kt:src/main/java/net/swordie/ms/client/character/FirstEnterReward.java:src/main/java/net/swordie/ms/client/character/Char.java" \
     "net/swordie/ms/client/character/skills/atom/forceatom/GuideForceAtomInfo.kt:net/swordie/ms/client/character/skills/atom/forceatom/ForceAtomCollisionInfo.kt:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
     "net/swordie/ms/connection/packet/ActorNote.kt:net/swordie/ms/connection/packet/ActorOwner.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt:src/main/java/net/swordie/ms/client/character/Char.java" \
-    "net/swordie/orm/dao/IdManager.kt:net/swordie/orm/dao/SworDao.kt:net/swordie/orm/dao/Batchable.kt" \
     "net/swordie/ms/client/character/items/UnicubeRoll.kt:net/swordie/ms/client/character/items/VioletCubeChoice.kt:src/main/java/net/swordie/ms/client/character/items/Equip.java:src/main/java/net/swordie/ms/client/character/items/Item.java:net/swordie/ms/connection/Encodable.kt" \
     "net/swordie/ms/world/mesomarket/MesoMarketType.kt:net/swordie/ms/loaders/containerclasses/achievement/AchievementMission.kt:net/swordie/ms/client/character/achievement/AchievementType.kt" \
     "net/swordie/ms/client/character/commerce/voyage/VoyageFieldInfo.kt:net/swordie/ms/client/character/commerce/voyage/voyagefield/VoyageFieldType.kt:net/swordie/ms/life/mob/MobAppearType.kt:net/swordie/ms/client/friend/FriendFlag.kt" \
@@ -325,6 +310,5 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/world/field/fieldskill/FieldSkillInfo.kt:net/swordie/ms/util/Rect.kt:net/swordie/ms/util/Position.kt" \
     "net/swordie/ms/world/field/Portal.kt:net/swordie/ms/world/field/PortalType.kt" \
     "net/swordie/ms/scripts/ScriptInfo.kt:net/swordie/ms/scripts/ScriptType.kt:net/swordie/ms/enums/InGameDirectionAsk.kt:src/main/java/net/swordie/ms/life/mob/Mob.java" \
-    "net/swordie/ms/handlers/executors/EventManager.kt:net/swordie/ms/handlers/executors/CatchingScheduledThreadPoolExecutor.kt" \
     "net/swordie/ms/world/registry/WorldRegistryImport.kt:net/swordie/ms/world/registry/WorldRegistryStore.kt:net/swordie/ms/world/registry/WorldRecord.kt:net/swordie/ms/world/settings/WorldInventory.kt:net/swordie/ms/world/WorldConfig.kt:net/swordie/ms/world/WorldType.kt"
 

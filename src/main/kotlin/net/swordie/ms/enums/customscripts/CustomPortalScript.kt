@@ -21,7 +21,7 @@ enum class CustomPortalScript(private val fieldId: Int, private val portalId: In
         @JvmStatic
         fun applyCustomScript(portal: Portal, fieldId: Int, portalId: Int) {
             values().firstOrNull { it.fieldId == fieldId && it.portalId == portalId }
-                ?.let { portal.script = it.name }
+                ?.let { portal.setScript(it.name) }
         }
     }
 }

@@ -115,7 +115,7 @@ echo "$SOURCES" | tr ' ' '\n' | sed '/^$/d' | sed 's|src/main/kotlin/||' | sed '
 # shellcheck disable=SC2086
 LOG=$(mktemp)
 set +e
-"$KOTLINC" -nowarn -jvm-target 21 -cp "$CP" $SOURCES -d "$OUT" > "$LOG" 2>&1
+"$KOTLINC" -J-Xmx2g -nowarn -jvm-target 21 -cp "$CP" $SOURCES -d "$OUT" > "$LOG" 2>&1
 STATUS=$?
 set -e
 cat "$LOG"
@@ -138,6 +138,15 @@ if [ "$STATUS" -ne 0 ]; then
         done
         [ "$keep" = 1 ] && printf '%s\n' "$line"
     done | grep -c . || true)
+    # A compiler that died (OutOfMemoryError, a crash) prints no `error:` lines at all, so counting errors alone
+    # would report success for a run that never finished reading the sources. Anything fatal in the log is a failure
+    # in its own right, whatever the error count says.
+    FATAL=$(grep -cE '^(exception|error): (java\.lang\.(OutOfMemoryError|StackOverflowError))|^	at ' "$LOG" 2>/dev/null || true)
+    if [ "${FATAL:-0}" -gt 0 ]; then
+        echo "FAILED: the compiler died (see the exception in the output above); nothing after it was checked" >&2
+        rm -f "$LOG"
+        exit 1
+    fi
     if [ "$UNEXPECTED" -eq 0 ] && [ -n "${KNOWN_NOISE:-}" ]; then
         echo "ok (only known helper diagnostics)"
     else

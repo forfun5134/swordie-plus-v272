@@ -61,7 +61,7 @@ object DefinitionsExport {
     fun definitions(worlds: WorldFeatureService?): JSONObject {
         val onlyWorld = onlyConfiguredWorld(worlds)
         val onlyWorldDefaults: Map<Feature, Any?>? = if (onlyWorld == null) null
-        else worlds!!.state(onlyWorld.worldId()).profile().defaults().values()
+        else worlds!!.state(onlyWorld.worldId).profile().defaults().values()
         val root = JSONObject()
         root.put("version", VERSION)
         root.put("build", buildStamp())
@@ -183,7 +183,7 @@ object DefinitionsExport {
             .put("worlds", worldList).put("rates", rates)
         val onlyWorld = onlyConfiguredWorld(worlds)
         if (onlyWorld != null) {
-            val state = worlds.state(onlyWorld.worldId())
+            val state = worlds.state(onlyWorld.worldId)
             root.put("values", merged(texts(state.runtime().values()), serverValues))
             root.put("atBoot", merged(texts(state.atBoot().values()), serverAtBoot))
         }
@@ -201,8 +201,8 @@ object DefinitionsExport {
 
     /** enabled is whether this start runs the world: a close or a launch saved since changes it at the next start. */
     private fun identity(world: WorldConfig.Descriptor, worlds: WorldFeatureService): JSONObject {
-        return JSONObject().put("id", world.worldId()).put("name", world.name())
-            .put("type", WorldConfig.typeName(world.type())).put("enabled", worlds.runs(world.worldId()))
+        return JSONObject().put("id", world.worldId).put("name", world.name)
+            .put("type", WorldConfig.typeName(world.type)).put("enabled", worlds.runs(world.worldId))
     }
 
     private fun scopeName(scope: Scope): String = scope.name.lowercase(Locale.ROOT)
